@@ -58,8 +58,7 @@ function toggle(list: string[], key: string): string[] {
 // (t-2103 finding 9)
 function countText(s: WorkState): string {
   const v = s.view
-  if (s.error) return `Список: ошибка -- ${s.error.split('
-')[0].slice(0, 120)}`
+  if (s.error) return `Список: ошибка -- ${s.error.split('\n')[0].slice(0, 120)}`
   if (!v) return 'Список: не прочитан'
   if (!v.counts) return v.empty === 'no records yet' ? 'Список: пусто' : `Список: ${v.empty ?? 'не прочитан'}`
   const p = v.counts.per_priority
@@ -171,8 +170,7 @@ export const register: Register = on => {
           <Button key="refresh" plain onPress={() => void refresh($)}>обновить</Button>
         </Box>
         {s.error && <Text color={RED}>{s.error}</Text>}
-        {s.view?.release_error && <Text color={RED}>release: unknown -- {s.view.release_error.split('
-')[0]}</Text>}
+        {s.view?.release_error && <Text color={RED}>release: unknown -- {s.view.release_error.split('\n')[0]}</Text>}
         {s.view?.empty && <Text dimColor>{s.view.empty}</Text>}
         {(s.view?.groups ?? []).map(g => {
           const key = `g:${g.key}`

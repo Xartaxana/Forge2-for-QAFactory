@@ -37,8 +37,10 @@ EVENTS = ("dispatch", "accept", "reject", "return", "session_end", "cap_warning"
 # only dispatch opens one; a late defect is recorded against accepted work, never by reopening it (COORDINATOR.md)
 # (open_tasks); an escalated task stays open and the higher tier's dispatch continues it (the Lead's answer to t-2061)
 NEEDS_TASK = ("dispatch", "accept", "reject", "return", "cap_warning", "cut", "escalated", "defect_found", "takeover")
-# B14 (its C1-4 amends): the takeover note is `L-<n> from <session>: <reason>` and its task is that L-<n>
-TAKEOVER_NOTE_RE = re.compile(r"(L-[1-9]\d*) from [A-Za-z0-9_-]{1,128}: \S")
+SESSION_RE = re.compile(r"[A-Za-z0-9_-]{1,128}")
+# B14 (its C1-4 amends): the takeover note is `L-<n> from <session>: <reason>` and its task is that L-<n>;
+# the session part is SESSION_RE itself, never a copy that drifts (t-2103 finding 20)
+TAKEOVER_NOTE_RE = re.compile(r"(L-[1-9]\d*) from (?:%s): \S" % SESSION_RE.pattern)
 # the line has no agent field: these events carry the agent as the note's prefix `<agent>: <reason>` (t-2061)
 AGENT_NOTE = ("dispatch_skipped", "escalated", "lead_degraded", "lead_restored", "defect_found")
 AGENT_NOTE_RE = re.compile(r"[a-z][a-z0-9-]*: ")
@@ -46,7 +48,6 @@ AGENT_NOTE_RE = re.compile(r"[a-z][a-z0-9-]*: ")
 # a dispatch; the task stays open and is listed RESULT PENDING until its accept or reject
 CLOSING = ("accept", "reject")
 NOTE_MAX = 300
-SESSION_RE = re.compile(r"[A-Za-z0-9_-]{1,128}")
 LOCK_WAIT_S = 10
 
 

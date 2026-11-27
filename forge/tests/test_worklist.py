@@ -286,8 +286,9 @@ def test_take_and_take_over(box):  # B14: one holder per record; a take-over nee
     # t-2103 finding 11, B14 2: the journal line `takeover` through journal.py's writer, its note form from the card
     got = [json.loads(x) for x in open(os.path.join(box.root, "logs", "journal", "s2.jsonl"), encoding="utf-8")]
     assert [(o["event"], o["task"], o["note"]) for o in got] == [("takeover", a, "L-1 from s1: s1 died")]
-    code, out = box("--session", "s3", "set", a, "--take-over", "--reason", "y" * 400)  # over the journal's 300-char note
-    assert (code, "takeover line not written: the note is" in out, box.store()["records"][0]["by"]) == (0, True, "s3")
+    # t-2103 finding 19: a note over journal.NOTE_MAX is known before the write, so nothing is written (no record without its line)
+    code, out = box("--session", "s3", "set", a, "--take-over", "--reason", "y" * 400)
+    assert (code, "shorten the reason" in out, box.store()["records"][0]["by"]) == (2, True, "s2")
 
 
 def test_second_writer_waits_then_refuses(box, monkeypatch):  # card: lock, 10 s then `list busy`, nothing written

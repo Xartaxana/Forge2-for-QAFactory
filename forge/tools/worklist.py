@@ -401,11 +401,11 @@ def state_fields(rec, a, session, ts, root):
         rec["by"], rec["since"] = session, ts
 
 
-def journal_takeover(root, session, rid, took):
+def journal_takeover(root, session, rid, note):
     """B14 2: the journal line `takeover` through journal.py's writer (one road); returns None or the writer's words."""
     try:
         r = subprocess.run([sys.executable, "-B", os.path.join(HERE, "journal.py"), "--root", root, "--session", session, "--event",
-                            "takeover", "--task", rid, "--note", "%s from %s: %s" % (rid, took[0], took[1])],
+                            "takeover", "--task", rid, "--note", note],
                            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
     except (OSError, subprocess.SubprocessError) as e:
         return str(e)
@@ -428,6 +428,10 @@ def cmd_set(root, a):
             if rec["state"] != "in_work" or rec.get("by") == session:
                 raise Refuse("--take-over is for a record another session holds in_work")
             took = (rec["by"], text_check(a.reason or "", "reason"))
+            note = "%s from %s: %s" % (a.id, took[0], took[1])
+            if len(note) > journal.NOTE_MAX:  # t-2103 finding 19: refused before the write, never a record without its line
+                raise Refuse("the takeover note is %d characters, over the journal's %d; door: shorten the reason"
+                             % (len(note), journal.NOTE_MAX))
             hist(rec, ts, rec["state"], rec["state"], "take-over: %s (%s -> %s)" % (took[1], took[0], session))
             rec["by"], rec["since"] = session, ts
         old = rec["state"]
@@ -447,7 +451,7 @@ def cmd_set(root, a):
         save(root, data)
         print("set %s" % a.id)
         if took:  # the record is already written: a failed journal line is printed, never silent (t-2103 finding 11)
-            why = journal_takeover(root, session, a.id, took)
+            why = journal_takeover(root, session, a.id, note)
             if why:
                 print("takeover line not written: %s" % why)
         return 0
