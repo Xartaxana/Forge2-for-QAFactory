@@ -36,6 +36,7 @@ LIST, ROWS, SCHEMA = "forge/worklist.yaml", "forge/worklist-rows.yaml", "worklis
 STATES = ("open", "in_work", "held", "done", "dropped")
 FOR, PRIO, TEXT_MAX, MAX_AHEAD = ("lead", "architect", "owner"), ("P1", "P2", "P3"), 500, 366
 ID_RE, WID_RE, SHA_RE = re.compile(r"L-[1-9]\d*"), re.compile(r"W-[1-9]\d*"), re.compile(r"[0-9a-f]{7,40}")
+PANE_RE = re.compile(r"pane \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")  # the form now_ts() writes
 DATE_RE, WHO_RE = re.compile(r"\d{4}-\d{2}-\d{2}"), re.compile(r"lead|owner|ci:[\w.-]+|[a-z][a-z0-9-]*")
 REQUIRED = ("id", "kind", "topic", "text", "source", "created", "state")
 BY_DOOR = "the owner presses the control in the pane, or tells the Lead, who writes it with her W-id"
@@ -301,7 +302,8 @@ def agent_fields(rec, a, ts, session, root):
 
 
 def topic_candidates(data, topic):
-    return ordered([r for r in data["records"] if r["topic"] == topic and r["state"] != "done"], today())
+    # the card: newest activity first (ordered() is her priority first and stays so for view and line)
+    return sorted([r for r in data["records"] if r["topic"] == topic and r["state"] != "done"], key=lambda r: (activity(r), idnum(r)), reverse=True)
 
 
 def cmd_add(root, a):
@@ -570,7 +572,7 @@ def cmd_list(root, a):
         return 0 if note.startswith("no") else 2
     for r in ordered(data["records"], today()):
         hay = json.dumps(r, ensure_ascii=False).lower()
-        if (a.all or a.state or r["state"] not in ("done", "dropped")) and all(
+        if (a.all or a.state or a.grep or r["state"] not in ("done", "dropped")) and all(
                 (not v or r.get(k, "lead") == v) for k, v in (("topic", a.topic), ("kind", a.kind), ("state", a.state), ("for", a.for_))) \
                 and (not a.grep or a.grep.lower() in hay):
             print("%s %s %s %s %s: %s" % (r["id"], r["state"], r["kind"], r["topic"], r.get("priority", "-"), r["text"]))
@@ -601,7 +603,7 @@ def field_problems(rec, root):
             out.append("%s: field without a source" % f)
         if own and agent:
             out.append("%s: both owner_source and agent_source" % f)
-        if own and not (own.startswith("pane ") or (WID_RE.fullmatch(own) and (words.resolve_id(root, own) or (0,))[0] == "word")):
+        if own and not (PANE_RE.fullmatch(own) or (WID_RE.fullmatch(own) and (words.resolve_id(root, own) or (0,))[0] == "word")):
             out.append("%s: owner_source %r is neither a live-kind word W-<n> nor `pane <ts>`" % (f, own))
         if (own or agent) and not any(h.get("field") == f for h in rec.get("history", [])):
             out.append("%s: no history entry" % f)
@@ -656,7 +658,10 @@ def git_list(root, ref):
     if git(root, "rev-parse", "--verify", ref + "^{commit}")[1]:
         return None, "cannot read ref %s" % ref
     out, err = git(root, "show", "%s:%s" % (ref, LIST))
-    return (None, None) if err else parse_store(out, "%s@%s" % (LIST, ref))
+    if err:
+        # only "the path is not at that revision" is absence; a timeout or any other git error is an unknown (t-2103 finding 2)
+        return (None, None) if re.search(r"does not exist in|exists on disk, but not in", err) else (None, err)
+    return parse_store(out, "%s@%s" % (LIST, ref))
 
 
 def cmd_check(root, a):
@@ -706,6 +711,8 @@ def cmd_reseal(root, a):
         if probs:
             raise Refuse("\n".join(probs))
         head, why = git_list(root, "HEAD")
+        if why:
+            raise Refuse("cannot judge: " + why)
         if head:
             was = {r["id"]: r for r in head["records"]}
             for r in data["records"]:

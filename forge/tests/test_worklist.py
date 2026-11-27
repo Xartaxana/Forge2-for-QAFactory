@@ -224,7 +224,7 @@ def test_default_view_hides_closed_list_all_finds(box):  # K6, RELATED_WORK sect
     a, b = box.add("closed thing"), box.add("open thing")
     box("set", a, "--state", "done", "--commit", "abc1234")
     assert "closed thing" not in box("view")[1] + box("line")[1] and "open thing" in box("view")[1]
-    assert "closed thing" in box("list", "--all")[1] and "closed thing" in box("list", "--grep", "CLOSED", "--all")[1]
+    assert "closed thing" in box("list", "--all")[1] and "closed thing" in box("list", "--grep", "CLOSED")[1]
     assert "closed thing" not in box("list")[1] and b == "L-2"
 
 
@@ -311,3 +311,27 @@ def test_linked_worktree_root_refused(box, monkeypatch):  # B14 K6: the single w
         assert code == 2 and box.store()["records"][0]["history"] == []
     finally:
         subprocess.run(["git", "-C", box.root, "worktree", "remove", "--force", wt], check=True)
+
+
+def test_git_error_is_unknown_never_absent(box, monkeypatch):  # t-2103 findings 1, 2: a git timeout is neither "no list" nor a reseal pass
+    box.add()
+    repo(box)
+    real = wl.git
+    monkeypatch.setattr(wl, "git", lambda r, *a: (None, "timed out") if "show" in a else real(r, *a))
+    assert box("check", "--base", "HEAD")[0] == 2 and box("reseal", "--reason", "x")[0] == 2
+
+
+def test_pane_source_needs_full_form(box):  # t-2103 finding 3: `pane <ts>` is parsed, not a prefix
+    box.add()
+    box("owner-set", "L-1", "--priority", "P1", "--by", "pane")
+    assert box("check")[0] == 0
+    edit(box, lambda d: d["records"][0]["owner_source"].update(priority="pane x"))
+    assert "neither" in box("check")[1]
+
+
+def test_add_candidates_newest_activity_first(box):  # t-2103 finding 5: the card's order, not her priority first
+    box.add("older")
+    box.add("newer")
+    box("owner-set", "L-1", "--priority", "P1", "--word", "W-1")
+    out = box("add", "--kind", "task", "--topic", "gates", "--text", "s", "--source", "session:s1")[1]
+    assert out.index("L-2") < out.index("L-1")
