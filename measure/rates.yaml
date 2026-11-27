@@ -1,5 +1,5 @@
 # Forge price rates (card B4, revised by B12). ONE writer: `python -B measure/tools/price.py add-rate ...`; append-only,
-# a row is never edited (job `rates`: `price.py check --base <ref>`). One row per line: a YAML flow mapping.
+# a row is never edited (job `rates`: `price.py check --base <ref>`). One row per line: a `- {JSON object}` (JSON syntax, valid YAML, read with json).
 # Keys: model (exact id), in, out, cache_read, cache_write (per million tokens), currency, tariff_date (YYYY-MM-DD),
 # source (URL or words), basis (list_price); optional: cache_write_1h, speed (standard|fast), prompt_over (tokens).
 # No row is written without a named source and its date. With no rows every price reads `unmeasured: no rate`.

@@ -9,12 +9,12 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "measure", "tools"))
 import price  # noqa: E402
 
-A = '- {model: "m-a", in: 3.0, out: 15.0, cache_read: 0.30, cache_write: 3.75, currency: "USD", tariff_date: "2026-01-01", source: "s", basis: "list_price"}\n'
+A = '- {"model": "m-a", "in": 3.0, "out": 15.0, "cache_read": 0.30, "cache_write": 3.75, "currency": "USD", "tariff_date": "2026-01-01", "source": "s", "basis": "list_price"}\n'
 A2 = A.replace("3.0", "6.0").replace("2026-01-01", "2026-06-01")
-B = '- {model: "m-b", in: 1, out: 5, cache_read: 0, cache_write: 1, currency: "USD", tariff_date: "2026-01-01", source: "s", basis: "list_price"}\n'
+B = '- {"model": "m-b", "in": 1, "out": 5, "cache_read": 0, "cache_write": 1, "currency": "USD", "tariff_date": "2026-01-01", "source": "s", "basis": "list_price"}\n'
 EUR = B.replace('"USD"', '"EUR"')
-FAST = A.replace('"m-a"', '"m-a", speed: "fast"').replace("3.0", "9.0")
-LONG = A.replace('"m-a"', '"m-a", prompt_over: 200000, cache_write_1h: 6.0')
+FAST = A.replace('"m-a"', '"m-a", "speed": "fast"').replace("3.0", "9.0")
+LONG = A.replace('"m-a"', '"m-a", "prompt_over": 200000, "cache_write_1h": 6.0')
 M = 10**6
 T = {"in": M, "out": M, "cache_read": 0, "cache_write": 0}
 

@@ -14,8 +14,6 @@ import subprocess
 import sys
 from decimal import Decimal
 
-import yaml
-
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RATES = os.path.join(ROOT, "measure", "rates.yaml")
 KINDS = ("in", "out", "cache_read", "cache_write", "cache_write_1h")
@@ -30,9 +28,9 @@ def read_rows(path):
     for line in open(path, encoding="utf-8").read().splitlines():
         if not line.strip() or line.lstrip().startswith("#"):
             continue
-        row = yaml.safe_load(line.strip()[1:])
+        row = json.loads(line.strip()[1:])  # `- {JSON object}`: JSON syntax, valid YAML, no PyYAML
         row["_d"] = {k: len(m.group(1) or "") for k in KINDS
-                     for m in [re.search(r"[{ ,]%s: *-?\d+(?:\.(\d+))?" % k, line)] if m}
+                     for m in [re.search(r'"%s": *-?\d+(?:\.(\d+))?' % k, line)] if m}
         rows.append(row)
     return rows
 
@@ -119,18 +117,18 @@ def add_rate(a, path=RATES):
     key = row_id(a.model, a.speed or "standard", a.prompt_over)
     if any(row_key(r) == key and str(r["tariff_date"]) == a.tariff_date for r in rows):
         sys.exit("refused: a row for %s with tariff_date %s exists; rows are never edited" % (key, a.tariff_date))
-    parts = {"model": json.dumps(a.model)}
+    parts = {'"model"': json.dumps(a.model)}
     for k in KINDS:
         v = getattr(a, k)
         if v is not None:
             Decimal(v)  # a bad number raises before anything is written
-            parts[k] = v
-    parts.update(currency=json.dumps(a.currency), tariff_date=json.dumps(a.tariff_date), source=json.dumps(a.source),
-                 basis=json.dumps(a.basis))
+            parts['"%s"' % k] = v
+    parts.update({'"currency"': json.dumps(a.currency), '"tariff_date"': json.dumps(a.tariff_date),
+                  '"source"': json.dumps(a.source), '"basis"': json.dumps(a.basis)})
     if a.speed:
-        parts["speed"] = json.dumps(a.speed)
+        parts['"speed"'] = json.dumps(a.speed)
     if a.prompt_over:
-        parts["prompt_over"] = str(a.prompt_over)
+        parts['"prompt_over"'] = str(a.prompt_over)
     with open(path, "a", encoding="utf-8") as f:
         f.write("- {" + ", ".join("%s: %s" % kv for kv in parts.items()) + "}\n")
 
