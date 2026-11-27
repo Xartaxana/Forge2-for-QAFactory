@@ -7,11 +7,11 @@ price.py check --base <ref>      every rate row at <ref> is byte-identical at he
 price.py --run <folder> [--at D]  price per agent, stage, story (factory journal.jsonl copy) and per run row
 Never an invented rate: no row -> `unmeasured`, never 0, never a partial total."""
 import argparse
+import datetime
 import json
 import math
 import os
 import re
-import subprocess
 import sys
 from decimal import Decimal
 
@@ -19,9 +19,43 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 RATES = os.path.join(ROOT, "measure", "rates.yaml")
 KINDS = ("in", "out", "cache_read", "cache_write", "cache_write_1h")
 UNCHECKED = "unchecked -- one source"
-NUMBER = re.compile(r"\d+(\.\d+)?")  # the only forms json reads back: `.5`, `3.`, `+3`, `1_000`, `NaN`, `1E-1` poison the file (t-2105 F1)
+NUMBER = re.compile(r"\d+(\.\d+)?", re.ASCII)  # the only forms json reads back: `.5`, `+3`, `NaN`, `1E-1`, a Unicode digit poison the file (F1, F10)
+DATE = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)  # `2026-6-1` sorts after `2026-07-01` as text: the wrong row priced (t-2105 F10)
 sys.path.insert(0, os.path.join(ROOT, "forge", "tools"))
 import ratchets  # noqa: E402  (base_of, git, Refuse: one base resolution for every forge tool, t-2105 F5)
+
+
+def day(text):
+    """The date of a YYYY-MM-DD text, or None: only this form, and only a real date, is compared (F10)."""
+    try:
+        return datetime.date.fromisoformat(text) if isinstance(text, str) and DATE.fullmatch(text) else None
+    except ValueError:  # 2026-02-30
+        return None
+
+
+def figure(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def positive(v):
+    return isinstance(v, int) and not isinstance(v, bool) and v > 0
+
+
+def row_why(row):
+    """Why a hand-edited row cannot be read, or None; every field a reader uses is checked here, never a traceback (F10, F11)."""
+    if not isinstance(row, dict):
+        return "not an object"
+    missing = [k for k in ("model", "currency", "tariff_date") if k not in row]
+    if missing:
+        return "rate row lacks " + ", ".join(missing)
+    if day(row["tariff_date"]) is None:
+        return "tariff_date %r is not a date YYYY-MM-DD" % (row["tariff_date"],)
+    if not all(isinstance(row.get(k, ""), str) for k in ("model", "currency", "speed")):
+        return "model, currency and speed are text"
+    if "prompt_over" in row and not positive(row["prompt_over"]):
+        return "prompt_over %r is not a positive integer" % (row["prompt_over"],)
+    bad = [k for k in KINDS if row.get(k) is not None and not figure(row[k])]
+    return "rate %s is not a number" % ", ".join(bad) if bad else None
 
 
 def read_rows(path):
@@ -36,11 +70,12 @@ def read_rows(path):
             continue
         try:
             row = json.loads(line.strip()[1:])  # `- {JSON object}`: JSON syntax, valid YAML, no PyYAML
-            missing = [k for k in ("model", "currency", "tariff_date") if k not in row]
-        except (ValueError, TypeError) as exc:
+        except ValueError as exc:
             raise ratchets.Refuse("%s:%d: not a rate row (%s)" % (path, n, exc))
-        if missing:
-            raise ratchets.Refuse("%s:%d: rate row lacks %s" % (path, n, ", ".join(missing)))
+        why = row_why(row)
+        if why:
+            raise ratchets.Refuse("%s:%d: %s" % (path, n, why))
+        row["_date"] = day(row["tariff_date"])
         row["_d"] = {k: len(m.group(1) or "") for k in KINDS
                      for m in [re.search(r'"%s": *-?\d+(?:\.(\d+))?' % k, line)] if m}
         rows.append(row)
@@ -65,8 +100,17 @@ def bucket(model, speed="standard", prompt_tokens=0, path=RATES):
 
 
 def pick(rows, key, at):
-    ok = [r for r in rows if row_key(r) == key and (not at or str(r["tariff_date"]) <= at)]
-    return max(ok, key=lambda r: str(r["tariff_date"])) if ok else None
+    ok = [r for r in rows if row_key(r) == key and (at is None or r["_date"] <= at)]
+    return max(ok, key=lambda r: r["_date"]) if ok else None
+
+
+def at_day(at):
+    """--at, or compute's at: None, else a YYYY-MM-DD date; any other text is refused, never compared as text (F10)."""
+    if at is None:
+        return None
+    if day(at) is None:
+        raise ratchets.Refuse("--at %r is not a date YYYY-MM-DD" % (at,))
+    return day(at)
 
 
 def unmeasured(why):
@@ -92,6 +136,7 @@ def compute(tokens_by_model, harness_cost=None, at=None, path=RATES):
     """tokens_by_model: {bucket id (a model id for plain use): {in, out, cache_read, cache_write[, cache_write_1h]}}.
     cache_write = 5-minute writes ONLY; 1-hour writes go in cache_write_1h (a total in cache_write would price them twice).
     harness_cost: number or {amount, currency}; anything else is no figure. Returns price | from/to, currency, rate_rows, agree, finding."""
+    at = at_day(at)
     rows = read_rows(path)
     if rows is None:
         return unmeasured("no rates file")
@@ -122,7 +167,7 @@ def compute(tokens_by_model, harness_cost=None, at=None, path=RATES):
     out = {"currency": cur.pop(), "rate_rows": {k: str(r["tariff_date"]) for k, r in used.items()}}
     h = harness_cost if isinstance(harness_cost, dict) else {"amount": harness_cost, "currency": out["currency"]}
     amount = h.get("amount")
-    if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not math.isfinite(amount):  # `unmeasured: <why>` is no figure (F2)
+    if not figure(amount):  # `unmeasured: <why>` is no figure (F2)
         return dict(out, price=float(total), agree="one source", label=UNCHECKED)
     if h.get("currency") != out["currency"]:
         return dict(out, price=float(total), agree="not comparable: currency",
@@ -145,16 +190,21 @@ def show(res):
 
 
 def add_rate(a, path=RATES):
+    """The one writer: a field its reader would misread is refused before anything is written (F1, F10), by Refuse (F14)."""
     rows = read_rows(path) or []
+    if day(a.tariff_date) is None:
+        raise ratchets.Refuse("--tariff-date %r is not a date YYYY-MM-DD" % (a.tariff_date,))
+    if a.prompt_over is not None and not positive(a.prompt_over):  # `>-5` takes every prompt, and a row is never removed
+        raise ratchets.Refuse("--prompt-over %r is not a positive integer" % (a.prompt_over,))
     key = row_id(a.model, a.speed or "standard", a.prompt_over)
-    if any(row_key(r) == key and str(r["tariff_date"]) == a.tariff_date for r in rows):
-        sys.exit("refused: a row for %s with tariff_date %s exists; rows are never edited" % (key, a.tariff_date))
+    if any(row_key(r) == key and r["_date"] == day(a.tariff_date) for r in rows):
+        raise ratchets.Refuse("a row for %s with tariff_date %s exists; rows are never edited" % (key, a.tariff_date))
     parts = {'"model"': json.dumps(a.model)}
     for k in KINDS:
         v = getattr(a, k)
         if v is not None:
             if not NUMBER.fullmatch(v):  # F1: refuse before anything is written
-                sys.exit("refused: --%s %r is not a plain decimal (digits, optional .digits)" % (k.replace("_", "-"), v))
+                raise ratchets.Refuse("--%s %r is not a plain decimal (digits, optional .digits)" % (k.replace("_", "-"), v))
             parts['"%s"' % k] = v
     parts.update({'"currency"': json.dumps(a.currency), '"tariff_date"': json.dumps(a.tariff_date),
                   '"source"': json.dumps(a.source), '"basis"': json.dumps(a.basis)})
@@ -178,20 +228,41 @@ def check(base, path=RATES, out=print):
     if shown.returncode:
         out("born: %s holds no %s, nothing to protect" % (commit[:12], os.path.basename(path)))
         return []
-    with open(path, "rb") as f:
-        head = f.read().splitlines() if os.path.isfile(path) else []
+    head = []  # rates.yaml deleted at head: every base row is named as removed, red (F12)
+    if os.path.isfile(path):
+        with open(path, "rb") as f:
+            head = f.read().splitlines()
     return [x.decode() for x in shown.stdout.splitlines() if x.strip() and not x.startswith(b"#") and x not in head]
 
 
 def add_event(groups, e):
-    """One launch event into the three groups; a token field that is no count makes its total None (unmeasured, F6)."""
+    """One launch event into the three groups; a token field that is no count makes its total None (unmeasured, F6);
+    a field outside KINDS is carried as None under its own name, so compute names it, never drops it (F11)."""
     tokens = e.get("tokens") if isinstance(e.get("tokens"), dict) else {}
     for g in groups:
         tot = groups[g].setdefault(e.get(g), {}).setdefault(e.get("model"), dict.fromkeys(KINDS, 0))
+        tot.update(dict.fromkeys(set(tokens) - set(KINDS)))
         for k in KINDS:
             v = tokens.get(k, 0 if k == "cache_write_1h" else None)
             ok = isinstance(v, int) and not isinstance(v, bool) and v >= 0
             tot[k] = tot[k] + v if ok and tot[k] is not None else None
+
+
+def objects(path, skip_blank):
+    """The JSON objects of a jsonl store; a torn or non-object line is a refusal naming file:line, never a traceback (F11)."""
+    with open(path, encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    for n, line in enumerate(lines, 1):
+        if skip_blank and not line.strip():
+            continue
+        try:
+            obj = json.loads(line)
+        except ValueError:
+            obj = None
+        # a list or an object as a group or model name cannot key a total
+        if not isinstance(obj, dict) or any(isinstance(obj.get(k), (list, dict)) for k in ("agent", "stage", "story", "model")):
+            raise ratchets.Refuse("%s:%d: not a %s line" % (path, n, os.path.basename(path)))
+        yield obj
 
 
 def journal_groups(folder):
@@ -199,23 +270,22 @@ def journal_groups(folder):
     groups = {"agent": {}, "stage": {}, "story": {}}
     for dirpath, _, names in os.walk(folder):
         for n in (n for n in names if n == "journal.jsonl"):
-            with open(os.path.join(dirpath, n), encoding="utf-8") as f:
-                events = [json.loads(line) for line in f if line.strip()]
-            for e in (e for e in events if e.get("event") == "launch"):
-                add_event(groups, e)
+            for e in objects(os.path.join(dirpath, n), skip_blank=True):
+                if e.get("event") == "launch":
+                    add_event(groups, e)
     return groups
 
 
 def run_report(folder, at=None, path=RATES):
+    at_day(at)  # a bad --at is refused even when nothing is priced
     lines = []
     for g, items in journal_groups(folder).items():
         lines += ["%s %s: %s" % (g, k, show(compute(v, at=at, path=path))) for k, v in sorted(items.items(), key=str)]
     p = os.path.join(folder, "runs.jsonl")
     if os.path.isfile(p):
-        with open(p, encoding="utf-8") as f:
-            for i, line in enumerate(f):
-                r = json.loads(line)
-                lines.append("run %d: %s" % (i, show(compute(r.get("tokens"), r.get("harness_cost"), at, path))))
+        # runs.jsonl has one writer (arm.py): a blank line there is damage, refused (dispatch t-2105 attempt 3, edge F11)
+        for i, r in enumerate(objects(p, skip_blank=False)):
+            lines.append("run %d: %s" % (i, show(compute(r.get("tokens"), r.get("harness_cost"), at, path))))
     return lines
 
 

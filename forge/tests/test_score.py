@@ -1,6 +1,7 @@
 # card: B4
 """Tables for measure/tools/price.py (card B4, revised by B12). Each row ends with `expected from:`. Rates are fixtures."""
 import os
+import re
 import subprocess
 import sys
 
@@ -17,6 +18,8 @@ FAST = A.replace('"m-a"', '"m-a", "speed": "fast"').replace("3.0", "9.0")
 LONG = A.replace('"m-a"', '"m-a", "prompt_over": 200000, "cache_write_1h": 6.0')
 M = 10**6
 T = {"in": M, "out": M, "cache_read": 0, "cache_write": 0}
+J = '{"event": "launch", "agent": "%s", "stage": "s", "story": "t", "model": "%s", "tokens": %s}\n'
+FULL = '{"in": 1000000, "out": 1000000, "cache_read": 0, "cache_write": 0}'
 
 
 def rates(tmp_path, *rows):
@@ -48,6 +51,8 @@ def test_per_model_and_at(tmp_path):
     r = price.compute({"m-a": T}, path=p)
     assert r["price"] == 21.0 and r["rate_rows"] == {"m-a": "2026-06-01"}
     assert price.compute({"m-a": T}, at="2026-06-01", path=p)["price"] == 21.0  # AT the tariff date: the row dated that day
+    with pytest.raises(price.ratchets.Refuse, match="not a date"):  # dispatch t-2105 edge F10: --at only YYYY-MM-DD
+        price.compute({"m-a": T}, at="2026-1-15", path=p)
 
 
 @pytest.mark.parametrize("toks, rows, why", [
@@ -82,54 +87,17 @@ def test_bucket(tmp_path):
     assert price.compute({"m-a>200000": dict(T, cache_write_1h=M)}, path=p)["price"] == 24.0
 
 
-def test_writer_and_ratchet(tmp_path):
-    # expected from: B4 K6, Delivers: add-rate refuses a row equal in model + tariff_date; check red on an edited or
-    # removed row, green on an appended one.
-    p = rates(tmp_path, A)
-    ns = price.argparse.Namespace
-    args = ns(model="m-a", out="1", cache_read="1", cache_write="1", cache_write_1h=None, currency="USD",
-              tariff_date="2026-01-01", source="s", basis="list_price", speed=None, prompt_over=None)
-    setattr(args, "in", "1")
-    with pytest.raises(SystemExit):
-        price.add_rate(args, p)
-    git = lambda *x: subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *x], check=True, capture_output=True)  # noqa: E731
-    git("init", "-q"), git("add", "-A"), git("commit", "-q", "--no-verify", "-m", "x")
-    args.tariff_date = "2026-07-01"
-    price.add_rate(args, p)
-    assert price.check("HEAD", p) == []
-    open(p, "w").write("# header\n" + A.replace("15.0", "16.0"))
-    assert price.check("HEAD", p) == [A.rstrip()]
-
-
 def args_of(**kw):
     a = dict(model="m-a", out="1", cache_read="1", cache_write="1", cache_write_1h=None, currency="USD", tariff_date="2027-01-01",
-             source="s", basis="list_price", speed=None, prompt_over=None)
-    a.update(kw)
-    ns = price.argparse.Namespace(**a)
-    setattr(ns, "in", a.get("in", "1"))
-    return ns
+             source="s", basis="list_price", speed=None, prompt_over=None, **{"in": "1"})
+    return price.argparse.Namespace(**dict(a, **kw))
 
 
-@pytest.mark.parametrize("bad", [".5", "3.", "+3", "1_000", "NaN", "-3", "1.5E-1", ""])
-def test_add_rate_refuses_what_json_cannot_read(tmp_path, bad):
-    # expected from: B12 edge "rates.yaml malformed -> refusal": a row the next read cannot parse is never written; "1.5" is the control.
-    p = rates(tmp_path, A)
-    with pytest.raises(SystemExit):
-        price.add_rate(args_of(**{"in": bad}), p)
-    assert open(p).read() == "# header\n" + A
-    price.add_rate(args_of(**{"in": "1.5"}), p)
-    assert price.read_rows(p)[-1]["in"] == 1.5
-
-
-@pytest.mark.parametrize("row", ["- {not json\n", '- {"model": "m-a"}\n'])
-def test_malformed_row_is_a_refusal_naming_the_line(tmp_path, row):
-    # expected from: B12 edge: a malformed or incomplete row shows B4's refusal text with the file:line, not a traceback.
-    with pytest.raises(price.ratchets.Refuse, match=r"rates.yaml:3"):
-        price.read_rows(rates(tmp_path, A, row, A2))
-
-
-def test_check_base(tmp_path):
-    # expected from: forge/tools/ratchets.py::base_of: a base that is no commit is refused (exit 2); a commit holding no file is born.
+def test_writer_and_ratchet(tmp_path):
+    # expected from: B4 K6, Delivers: add-rate refuses a row equal in model + tariff_date; check red on an edited or removed
+    # row, green on an appended one; dispatch t-2105 edge F12: rates.yaml deleted at head names the removed rows (red);
+    # ratchets.py::base_of: a base that is no commit is refused (exit 2), a commit holding no file is born; edge F10:
+    # prompt_over 1 is AT the limit (a positive integer); B12 edge: what add-rate writes reads back.
     p = rates(tmp_path, A)
     git = lambda *x: subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *x], check=True, capture_output=True)  # noqa: E731
     git("init", "-q"), git("commit", "-q", "--no-verify", "--allow-empty", "-m", "e")
@@ -137,15 +105,51 @@ def test_check_base(tmp_path):
     assert price.check("HEAD", p, seen.append) == [] and "born" in seen[0]
     with pytest.raises(price.ratchets.Refuse, match="not a commit"):
         price.check("no-such-ref-xyz", p)
+    with pytest.raises(price.ratchets.Refuse, match="exists"):
+        price.add_rate(args_of(tariff_date="2026-01-01"), p)
+    git("add", "-A"), git("commit", "-q", "--no-verify", "-m", "x")
+    price.add_rate(args_of(prompt_over=1, **{"in": "1.5"}), p)
+    assert price.read_rows(p)[-1]["in"] == 1.5 and price.read_rows(p)[-1]["prompt_over"] == 1 and price.check("HEAD", p) == []
+    open(p, "w").write("# header\n" + A.replace("15.0", "16.0"))
+    assert price.check("HEAD", p) == [A.rstrip()]
+    os.remove(p)
+    assert price.check("HEAD", p) == [A.rstrip()]
+
+
+@pytest.mark.parametrize("field, bad", [("in", v) for v in (".5", "3.", "+3", "1_000", "NaN", "-3", "1.5E-1", "", "٣", "３")] + [
+    ("tariff_date", "2026-6-1"), ("tariff_date", "2026-02-30"), ("tariff_date", "20260601"), ("prompt_over", 0), ("prompt_over", -5)])
+def test_add_rate_refuses_what_its_reader_misreads(tmp_path, field, bad):
+    # expected from: B12 edge "rates.yaml malformed -> refusal": a row the next read cannot parse is never written; dispatch
+    # t-2105 edge F10: tariff_date only YYYY-MM-DD and a real date, prompt_over only a positive integer (0 BEYOND, 1 AT above).
+    p = rates(tmp_path, A)
+    with pytest.raises(price.ratchets.Refuse):
+        price.add_rate(args_of(**{field: bad}), p)
+    assert open(p).read() == "# header\n" + A
+
+
+@pytest.mark.parametrize("name, bad", [
+    ("rates.yaml", "- {not json\n"), ("rates.yaml", '- {"model": "m-a"}\n'), ("rates.yaml", A.replace("2026-01-01", "2026-6-1")),
+    ("rates.yaml", A.replace('"m-a"', '"m-a", "prompt_over": -5')), ("rates.yaml", A.replace("3.0", '"x"')),
+    ("journal.jsonl", '{"event": "launch", "agent": "a"\n'), ("journal.jsonl", "[1]\n"), ("runs.jsonl", "\n")])
+def test_broken_line_is_a_refusal_naming_it(tmp_path, name, bad):
+    # expected from: B12 edge: a malformed or incomplete row shows B4's refusal text with the file:line, not a traceback;
+    # dispatch t-2105 edges F10 (a hand-written tariff_date not YYYY-MM-DD), F11 (a torn journal line, a blank runs.jsonl line).
+    good = {"rates.yaml": "# header\n" + A, "journal.jsonl": J % ("a", "m-a", FULL), "runs.jsonl": '{"tokens": {"m-a": %s}}\n' % FULL}
+    for n, text in good.items():
+        (tmp_path / n).write_text(text + (bad if n == name else ""), encoding="utf-8")
+    with pytest.raises(price.ratchets.Refuse, match=re.escape(name) + ":%d:" % (3 if name == "rates.yaml" else 2)):
+        price.run_report(str(tmp_path), path=str(tmp_path / "rates.yaml"))
 
 
 def test_run_report(tmp_path):
     # expected from: C4-6/frame 2f: a field with no carrier is `unmeasured`; a non-launch event is no launch; the harness_cost
-    # `unmeasured: <why>` row is priced as one source. Two launches of 1M in + 1M out at 3.0 + 15.0 = 36.0; one run row = 18.0.
-    j = '{"event": "launch", "agent": "%s", "stage": "s", "story": "t", "model": "%s", "tokens": %s}\n'
-    full = '{"in": 1000000, "out": 1000000, "cache_read": 0, "cache_write": 0}'
-    (tmp_path / "journal.jsonl").write_text(j % ("a", "m-a", full) * 2 + '{"agent": "a", "tokens": {}}\n' + j % ("b", "m-b", '{"in": "x"}'), encoding="utf-8")
-    (tmp_path / "runs.jsonl").write_text('{"tokens": {"m-a": %s}, "harness_cost": "unmeasured: none"}\n' % full, encoding="utf-8")
+    # `unmeasured: <why>` row is priced as one source. Two launches of 1M in + 1M out at 3.0 + 15.0 = 36.0; one run row = 18.0;
+    # dispatch t-2105 edge F11: an unknown token field on the --run road -> unmeasured, as compute does.
+    extra = FULL.replace("}", ', "cache_write_5m": 1000000}')
+    (tmp_path / "journal.jsonl").write_text(J % ("a", "m-a", FULL) * 2 + '{"agent": "a", "tokens": {}}\n' + J % ("b", "m-b", '{"in": "x"}')
+                                            + J % ("c", "m-a", extra), encoding="utf-8")
+    (tmp_path / "runs.jsonl").write_text('{"tokens": {"m-a": %s}, "harness_cost": "unmeasured: none"}\n' % FULL, encoding="utf-8")
     out = price.run_report(str(tmp_path), path=rates(tmp_path, A, B))
     assert "agent a: 36.0 USD (tariff 2026-01-01; unchecked -- one source)" in out
     assert "agent b: unmeasured: token field in of m-b" in out and "run 0: 18.0 USD (tariff 2026-01-01; unchecked -- one source)" in out
+    assert "agent c: unmeasured: unknown token field cache_write_5m of m-a" in out
