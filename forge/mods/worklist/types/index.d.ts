@@ -11,6 +11,8 @@ export type WorkView = {
   top: WorkRecord[]
   groups: WorkGroup[]
   empty: string | null
+  newest_tag: string | null
+  release_error: string | null
 }
 export type WorkState = { view: WorkView | null; error: string; updatedAt: string; releaseOnly: boolean }
 

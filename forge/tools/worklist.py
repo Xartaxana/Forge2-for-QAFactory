@@ -296,8 +296,13 @@ def agent_fields(rec, a, ts, session, root):
         theirs = rec.get("owner_source", {}).get(f)
         if theirs:
             raise Refuse("%s set by the owner (%s): her word, then `worklist.py owner-set`" % (f, theirs))
-        if f == "release" and rec.get("release") == "yes" and passed_tag(rec, newest_tag(root)[0]):
-            raise Refuse("release passed %s: ask the owner (door: owner-set)" % newest_tag(root)[0])
+        if f == "release" and rec.get("release") == "yes":
+            # t-2103 finding 7: unreadable tags skipped this refusal, so an agent moved a passed mark; unknown refuses too
+            tag, err = newest_tag(root)
+            if err:
+                raise Refuse("release: unknown -- %s: a marked record is not moved on no data (door: owner-set)" % err)
+            if passed_tag(rec, tag):
+                raise Refuse("release passed %s: ask the owner (door: owner-set)" % tag)
         change_field(rec, f, None if raw == "none" else raw, ts, session, False, root)
 
 
@@ -396,6 +401,17 @@ def state_fields(rec, a, session, ts, root):
         rec["by"], rec["since"] = session, ts
 
 
+def journal_takeover(root, session, rid, took):
+    """B14 2: the journal line `takeover` through journal.py's writer (one road); returns None or the writer's words."""
+    try:
+        r = subprocess.run([sys.executable, "-B", os.path.join(HERE, "journal.py"), "--root", root, "--session", session, "--event",
+                            "takeover", "--task", rid, "--note", "%s from %s: %s" % (rid, took[0], took[1])],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
+    except (OSError, subprocess.SubprocessError) as e:
+        return str(e)
+    return None if r.returncode == 0 else ((r.stdout + r.stderr).strip() or "journal.py exit %d" % r.returncode)
+
+
 def cmd_set(root, a):
     def run():
         _, data = writable(root)
@@ -430,9 +446,10 @@ def cmd_set(root, a):
             hist(rec, ts, rec["state"], rec["state"], text_check(a.note))
         save(root, data)
         print("set %s" % a.id)
-        if took:
-            subprocess.run([sys.executable, "-B", os.path.join(HERE, "journal.py"), "--root", root, "--session", session, "--event",
-                            "takeover", "--task", a.id, "--note", "%s from %s: %s" % (a.id, took[0], took[1])], capture_output=True)
+        if took:  # the record is already written: a failed journal line is printed, never silent (t-2103 finding 11)
+            why = journal_takeover(root, session, a.id, took)
+            if why:
+                print("takeover line not written: %s" % why)
         return 0
     return locked(root, run)
 
@@ -556,6 +573,8 @@ def cmd_view(root, a):
             print("%s %s %s%s%s %s" % (r["id"], r["state"], r["priority"] or "-", " re-decide" if r["due"] else "",
                                        " release passed: %s" % r["release_passed"] if r["release_passed"] else "", r["text"]))
     print(view["empty"] or "held: %d" % view["counts"]["held"])
+    if view["release_error"]:  # the card's edge: unknown in the release view, never shown as none passed (finding 8)
+        print("release: unknown -- %s" % view["release_error"].splitlines()[0])
     return 0
 
 
@@ -657,11 +676,21 @@ def git_list(root, ref):
     """(data, error) of the list at a git ref; data None with no error = the file is absent there."""
     if git(root, "rev-parse", "--verify", ref + "^{commit}")[1]:
         return None, "cannot read ref %s" % ref
-    out, err = git(root, "show", "%s:%s" % (ref, LIST))
+    # absence is an empty ls-tree, never a git message read in English (t-2103 findings 2, 17: a localized git or a
+    # timeout is an unknown, not "no list")
+    names, err = git(root, "ls-tree", "--name-only", ref, "--", LIST)
     if err:
-        # only "the path is not at that revision" is absence; a timeout or any other git error is an unknown (t-2103 finding 2)
-        return (None, None) if re.search(r"does not exist in|exists on disk, but not in", err) else (None, err)
-    return parse_store(out, "%s@%s" % (LIST, ref))
+        return None, err
+    if not names.strip():
+        return None, None
+    out, err = git(root, "show", "%s:%s" % (ref, LIST))
+    return (None, err) if err else parse_store(out, "%s@%s" % (LIST, ref))
+
+
+def unborn(root):
+    """True when git reads the repository and it holds no commit yet (the card's `no list at HEAD`); False on any error."""
+    out, err = git(root, "rev-list", "-n", "1", "--all")
+    return err is None and not out.strip()
 
 
 def cmd_check(root, a):
@@ -683,8 +712,9 @@ def cmd_check(root, a):
             red.append("duplicate id %s at lines %d and %d" % (r["id"], seen[r["id"]], i + 2))
         seen[r["id"]] = i + 2
         red += ["%s: %s" % (r["id"], p) for p in record_problems(r, rows, root)]
-        if r["state"] == "done" and r.get("commit") and SHA_RE.fullmatch(r["commit"]) and git(root, "cat-file", "-e", r["commit"] + "^{commit}")[1]:
-            info.append("%s: commit not found locally" % r["id"])
+        why = git(root, "cat-file", "-e", r["commit"] + "^{commit}")[1] if r["state"] == "done" and SHA_RE.fullmatch(str(r.get("commit"))) else None
+        if why:  # cannot judge, named; the git words stay beside it, so an unreadable git is not read as a missing commit
+            info.append("%s: commit not found locally (%s)" % (r["id"], why.splitlines()[0][:120]))
     if data.get("seal") != seal_of(data["records"]):
         red.append("written outside worklist.py (seal mismatch)")
     if a.base:
@@ -710,7 +740,10 @@ def cmd_reseal(root, a):
         probs = [p for r in data["records"] for p in ["%s: %s" % (r["id"], x) for x in record_problems(r, rows, root)]]
         if probs:
             raise Refuse("\n".join(probs))
-        head, why = git_list(root, "HEAD")
+        # the card reseals on "git unreadable" too; its own edge invariant ("no value of hers changes ... without her
+        # recorded word or her press in the pane") contradicts that, so unreadable git refuses (the safer, t-2103
+        # finding 6); a repository with no commit is the card's "no list at HEAD"
+        head, why = (None, None) if unborn(root) else git_list(root, "HEAD")
         if why:
             raise Refuse("cannot judge: " + why)
         if head:

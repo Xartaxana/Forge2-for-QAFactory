@@ -28,33 +28,40 @@ async function run($: any, args: string[]): Promise<{ ok: boolean; out: string }
   return { ok: ran.exitCode === 0, out: ran.exitCode === 0 ? ran.stdout : (ran.stdout + ran.stderr || `${SCRIPT} failed`).slice(-400) }
 }
 
-async function refresh($: any, releaseOnly?: boolean): Promise<void> {
+// keep: an error that must survive this refresh (a refused owner-set; t-2103 finding 10: a good read wiped it at once)
+async function refresh($: any, releaseOnly?: boolean, keep = ''): Promise<void> {
+  const both = (e: string) => (keep ? `${keep}
+${e}` : e)
   try {
     const only = releaseOnly ?? (await read($, state)).releaseOnly
     const got = await run($, ['view', '--json', ...(only ? ['--release'] : [])])
     if (!got.ok) {
-      await update($, state, s => ({ ...s, view: null, error: got.out }))
+      await update($, state, s => ({ ...s, view: null, error: both(got.out) }))
       return
     }
-    await update($, state, () => ({ view: JSON.parse(got.out), error: '', updatedAt: new Date().toLocaleTimeString(), releaseOnly: only }))
+    await update($, state, () => ({ view: JSON.parse(got.out), error: keep, updatedAt: new Date().toLocaleTimeString(), releaseOnly: only }))
   } catch (err) {
-    await update($, state, s => ({ ...s, view: null, error: String(err).slice(0, 400) }))
+    await update($, state, s => ({ ...s, view: null, error: both(String(err).slice(0, 400)) }))
   }
 }
 
 async function ownerSet($: any, id: string, flag: string, value: string): Promise<void> {
   const got = await run($, ['owner-set', id, flag, value, '--by', 'pane'])
-  if (!got.ok) await update($, state, s => ({ ...s, error: got.out }))
-  await refresh($)
+  await refresh($, undefined, got.ok ? '' : got.out)
 }
 
 function toggle(list: string[], key: string): string[] {
   return list.includes(key) ? list.filter(k => k !== key) : [...list, key]
 }
 
+// AR-27/28: an unreadable list or a read not yet done is never `пусто`; `пусто` only for the tool's `no records yet`
+// (t-2103 finding 9)
 function countText(s: WorkState): string {
   const v = s.view
-  if (!v || !v.counts) return 'Список: пусто'
+  if (s.error) return `Список: ошибка -- ${s.error.split('
+')[0].slice(0, 120)}`
+  if (!v) return 'Список: не прочитан'
+  if (!v.counts) return v.empty === 'no records yet' ? 'Список: пусто' : `Список: ${v.empty ?? 'не прочитан'}`
   const p = v.counts.per_priority
   return `Список: ${v.counts.total} открыто · П1 ${p.P1} · Архитектору ${v.counts.for_architect} · ${v.counts.redecide} пересмотреть`
 }
@@ -94,7 +101,7 @@ export const register: Register = on => {
       <Box flexDirection="column">
         {below}
         <Box flexDirection="row">
-          <Text dimColor>{countText(s)}{'  '}</Text>
+          {s.error ? <Text color={RED}>{countText(s)}{'  '}</Text> : <Text dimColor>{countText(s)}{'  '}</Text>}
           <Button key="worklist-open" label="Открыть" onPress={() => { void $.ui.open({ id: PANE, title: TITLE }); void refresh($) }} />
           <Box flexGrow={1} />
           <Button
@@ -156,7 +163,7 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column">
         <Box flexDirection="row">
-          <Text weight="semibold">{countText(s)}{'  '}</Text>
+          <Text weight="semibold" color={s.error ? RED : undefined}>{countText(s)}{'  '}</Text>
           <Button key="release-filter" plain onPress={() => void refresh($, !s.releaseOnly)}>{s.releaseOnly ? '[В релиз]' : 'В релиз'}{' '}</Button>
         </Box>
         <Box flexDirection="row">
@@ -164,6 +171,8 @@ export const register: Register = on => {
           <Button key="refresh" plain onPress={() => void refresh($)}>обновить</Button>
         </Box>
         {s.error && <Text color={RED}>{s.error}</Text>}
+        {s.view?.release_error && <Text color={RED}>release: unknown -- {s.view.release_error.split('
+')[0]}</Text>}
         {s.view?.empty && <Text dimColor>{s.view.empty}</Text>}
         {(s.view?.groups ?? []).map(g => {
           const key = `g:${g.key}`

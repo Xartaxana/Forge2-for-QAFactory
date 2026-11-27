@@ -140,23 +140,29 @@ def test_release_passed_by_newer_tag(box):  # K15, plan record 22:40: a v* tag i
 
 def test_release_no_tag_and_unreadable(box):  # card edge: no v* tag -> none passed; tags unreadable -> unknown, never `0 passed`
     box.add()
-    assert box("owner-set", "L-1", "--release", "yes", "--by", "pane")[0] == 2  # git absent here: refused, unknown
+    assert box("--session", "s", "set", "L-1", "--release", "yes")[0] == 2  # git absent here: refused, unknown
     repo(box)
-    assert box("owner-set", "L-1", "--release", "yes", "--by", "pane")[0] == 0
+    assert box("--session", "s", "set", "L-1", "--release", "yes")[0] == 0
     assert box.store()["records"][0]["marked_after_tag"] == "none" and "release" not in box("line")[1]
     os.rename(os.path.join(box.root, ".git"), os.path.join(box.root, ".gone"))
-    assert "release: unknown" in box("line")[1]
+    # t-2103 finding 7, the card: "only her answer moves the mark" -- an unknown tag read never lets an agent unmark
+    code, out = box("--session", "s", "set", "L-1", "--release", "no")
+    assert (code, "release: unknown" in out, box.store()["records"][0]["release"]) == (2, True, "yes")
+    assert "release: unknown" in box("line")[1] and "release: unknown" in box("view", "--release")[1]  # finding 8
 
 
 def test_add_shows_candidates_then_writes(box):  # K1, plan record 22:20 item 3: code never compares wording
     first = box.add("open one")
-    dropped = box.add("dropped one")
+    dropped, held, taken = box.add("dropped one"), box.add("held one"), box.add("taken one")
     box("set", dropped, "--state", "dropped", "--reason", "not worth it")
+    box("set", held, "--state", "held", "--redecide", "2026-12-01")
+    box("--session", "s1", "set", taken, "--state", "in_work")
     args = ["add", "--kind", "task", "--topic", "gates", "--text", "similar", "--source", "session:s1"]
     code, out = box(*args)
-    assert code == 4 and "not worth it" in out and "candidates shown: rerun with --new" in out and len(box.store()["records"]) == 2
-    assert box(*args, "--new")[0] == 0 and len(box.store()["records"]) == 3
-    assert box("add", "--kind", "task", "--topic", "stages", "--text", "other", "--source", "session:s1")[1].strip() == "L-4"
+    assert code == 4 and "not worth it" in out and "candidates shown: rerun with --new" in out and len(box.store()["records"]) == 4
+    assert "L-3 held" in out and "L-4 in_work" in out  # finding 15: the card's four states shown, done alone excluded
+    assert box(*args, "--new")[0] == 0 and len(box.store()["records"]) == 5
+    assert box("add", "--kind", "task", "--topic", "stages", "--text", "other", "--source", "session:s1")[1].strip() == "L-6"
     assert first == "L-1"
 
 
@@ -240,7 +246,7 @@ def test_for_groups_and_view_keys(box):  # K11, K7: architect group first, count
 
 @pytest.mark.parametrize("kw,ok,said", [  # rule 11, card edges: text 500 accepted, 501 refused, never cut
     ({"text": "x" * 500}, True, ""), ({"text": "x" * 501}, False, "501 characters"), ({"text": ""}, False, "empty"),
-    ({"text": "a\nb"}, False, "newline"), ({"topic": "nope"}, False, "forge/worklist-rows.yaml"),
+    ({"text": "a\nb"}, False, "newline"), ({"text": "\ud800"}, False, "not UTF-8"), ({"topic": "nope"}, False, "forge/worklist-rows.yaml"),
     ({"kind": "nope"}, False, "unknown kind"), ({"source": "session:"}, False, "no value"),
     ({"source": "retro:logs/retro/absent.md"}, False, "does not exist"), ({"source": "owner:W-9"}, False, "cannot resolve W-9"),
     ({"source": "owner:W-1"}, True, "")])
@@ -277,6 +283,11 @@ def test_take_and_take_over(box):  # B14: one holder per record; a take-over nee
     code, out = box("--session", "s1", "set", a, "--note", "still mine")
     assert code == 2 and "s2" in out and "take-over: s1 died" in out and box.store()["records"][0]["by"] == "s2"
     assert box("set", a, "--state", "open")[0] == 2  # no session id: refused
+    # t-2103 finding 11, B14 2: the journal line `takeover` through journal.py's writer, its note form from the card
+    got = [json.loads(x) for x in open(os.path.join(box.root, "logs", "journal", "s2.jsonl"), encoding="utf-8")]
+    assert [(o["event"], o["task"], o["note"]) for o in got] == [("takeover", a, "L-1 from s1: s1 died")]
+    code, out = box("--session", "s3", "set", a, "--take-over", "--reason", "y" * 400)  # over the journal's 300-char note
+    assert (code, "takeover line not written: the note is" in out, box.store()["records"][0]["by"]) == (0, True, "s3")
 
 
 def test_second_writer_waits_then_refuses(box, monkeypatch):  # card: lock, 10 s then `list busy`, nothing written
@@ -321,6 +332,14 @@ def test_git_error_is_unknown_never_absent(box, monkeypatch):  # t-2103 findings
     assert box("check", "--base", "HEAD")[0] == 2 and box("reseal", "--reason", "x")[0] == 2
 
 
+def test_reseal_without_commit_is_no_list(box):  # card r1 F1: "no list at HEAD -> the line ..., the reseal done" (finding 6)
+    box.add()
+    subprocess.run(["git", "-C", box.root, "init", "-q"], check=True)
+    edit(box, lambda d: d["records"][0].update(text="by hand"), reseal=False)
+    code, out = box("reseal", "--reason", "x")
+    assert (code, "no committed list: priority and release not judged" in out) == (0, True)
+
+
 def test_pane_source_needs_full_form(box):  # t-2103 finding 3: `pane <ts>` is parsed, not a prefix
     box.add()
     box("owner-set", "L-1", "--priority", "P1", "--by", "pane")
@@ -329,9 +348,24 @@ def test_pane_source_needs_full_form(box):  # t-2103 finding 3: `pane <ts>` is p
     assert "neither" in box("check")[1]
 
 
-def test_add_candidates_newest_activity_first(box):  # t-2103 finding 5: the card's order, not her priority first
+def test_add_candidates_newest_activity_first(box, monkeypatch):  # t-2103 findings 5, 13: the card's order, not hers first
+    monkeypatch.setenv("WORKLIST_TODAY", "2026-11-20")  # days apart: the order never rests on the clock's second
     box.add("older")
+    box("owner-set", "L-1", "--priority", "P1", "--word", "W-1")  # her P1 on the OLDER record, its activity stays 11-20
+    monkeypatch.setenv("WORKLIST_TODAY", "2026-11-25")
     box.add("newer")
-    box("owner-set", "L-1", "--priority", "P1", "--word", "W-1")
     out = box("add", "--kind", "task", "--topic", "gates", "--text", "s", "--source", "session:s1")[1]
-    assert out.index("L-2") < out.index("L-1")
+    assert out.index("L-2 ") < out.index("L-1 ")
+
+
+def test_k14_hook_refuses_pane_road(box):  # card K14 (C1-5's table; the rows move to test_hooks.py when the .next is placed)
+    import importlib.machinery
+    import importlib.util
+    path = os.path.join(REPO, "forge", "hooks", "foreign_write.py.next")
+    spec = importlib.util.spec_from_loader("fw_next", importlib.machinery.SourceFileLoader("fw_next", path))
+    fw = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fw)
+    cmd = "python -B forge/tools/worklist.py owner-set L-1 --priority P1 "
+    for tail, code in (("--by pane", 2), ("--by=pane", 2), ("--word W-1", 0)):
+        assert fw.body({"tool_name": "Bash", "tool_input": {"command": cmd + tail}}, "", box.root) == code, tail
+    assert fw.PANE_DOOR == wl.BY_DOOR  # finding 16: one door text in two files, held equal here
