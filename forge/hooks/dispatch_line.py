@@ -1,0 +1,89 @@
+# card: wl-8
+# hook: PostToolUse
+"""PostToolUse hook on the Agent tool (owner's word W-210): writes the journal `dispatch` line after a launch returns, so the Lead
+spends no turn on it. It writes ONLY `dispatch` (accept, reject, return stay the Lead's) and never blocks: exit 0 always.
+
+dispatch_line.py [--root D]   the tool call JSON arrives on the input. The description (tool_input.description) is
+`<role>: ... t-<n> ...`: role = the prefix (builder|critic|designer|scout), task = the first `t-<n>` token. The handle = the
+agent id of the launch: the tool response's `agentId` key, else the text `agentId: <hex>` of its content (measured on a real
+async launch result of this harness: toolUseResult {"isAsync":true,"status":"async_launched","agentId":"a8f0..."} and the text
+"agentId: a8f0... (internal ID ...)"). Note: `role:<role> handle:<id>`, plus `node: <id>` when the description names one
+(`node: <id>`) and `reviewed:<sha>` when it carries one. No task id, an unknown role or no agent id -> no line, one stderr note.
+No session id -> no line (journal.py's own rule); journal busy or refusing -> a stderr note. An unreadable input -> guard's line.
+"""
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from hio import io as HIO  # noqa: E402
+
+ROLES = ("builder", "critic", "designer", "scout")
+TASK = re.compile(r"(?<![\w-])t-\d+\b")
+NODE = re.compile(r"\bnode:\s*([A-Za-z0-9_-]+)")
+REVIEWED = re.compile(r"\breviewed:\s*([0-9a-fA-F]{4,40})\b")
+AGENT_ID = re.compile(r"agentId:\s*([0-9a-fA-F]+)")
+
+
+def agent_id(resp):
+    """The launch's agent id from a tool response (a dict with `agentId`, a string, or content blocks of text), else None."""
+    if isinstance(resp, dict):
+        v = resp.get("agentId")
+        if isinstance(v, str) and v:
+            return v
+        resp = resp.get("content")
+    if isinstance(resp, str):
+        m = AGENT_ID.search(resp)
+        return m.group(1) if m else None
+    if isinstance(resp, list):
+        for b in resp:
+            got = agent_id(b.get("text") if isinstance(b, dict) and "text" in b else b)
+            if got:
+                return got
+    return None
+
+
+def plan(payload):
+    """(note, task) of the line to write, or (stderr note, None) when no line is owed."""
+    ti = payload.get("tool_input")
+    desc = ti.get("description") if isinstance(ti, dict) else None
+    desc = desc if isinstance(desc, str) else ""
+    m = re.match(r"\s*([A-Za-z]+):", desc)
+    role = m.group(1).lower() if m else None
+    t = TASK.search(desc)
+    if not t:
+        return "dispatch_line: no task id in description", None
+    if role not in ROLES:
+        return "dispatch_line: role %r is not one of %s" % (role, "|".join(ROLES)), None
+    aid = agent_id(payload.get("tool_response"))
+    if not aid:
+        return "dispatch_line: no agent id in the tool result", None
+    note = "role:%s handle:%s" % (role, aid)
+    for pat, fmt in ((NODE, " node: %s"), (REVIEWED, " reviewed:%s")):
+        f = pat.search(desc)
+        note += fmt % f.group(1) if f else ""
+    return note, t.group(0)
+
+
+def body(payload, note, root):
+    if payload is None:
+        print("dispatch_line not checked: %s" % note, file=sys.stderr)
+        return 0
+    if payload.get("tool_name") not in ("Agent", "Task"):
+        return 0
+    text, task = plan(payload)
+    if task is None:
+        print(text, file=sys.stderr)
+        return 0
+    HIO.journal(root, "dispatch", "lead", payload.get("session_id"), text, task)  # a refusal is its own stderr line
+    return 0
+
+
+def run(v, n, argv):
+    return HIO.run_root("dispatch_line", __doc__, os.path.dirname(os.path.dirname(HERE)), argv, lambda root: body(v, n, root))
+
+
+if __name__ == "__main__":
+    sys.exit(HIO.guard(lambda v, n: run(v, n, sys.argv[1:]), "pass", "json"))
