@@ -1,0 +1,313 @@
+# card: B11
+"""worklist.py against fixture lists in a temp root; expected values come from the card's keys and plan records 22:20,
+22:40, 22:50 (named per row), never from a run of the code."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "tools"))
+import journal  # noqa: E402
+import worklist as wl  # noqa: E402
+
+REPO = os.path.dirname(os.path.dirname(HERE))
+WORDS = {"schema": "words/2", "records": [
+    {"id": "W-1", "kind": "word"}, {"id": "W-2", "kind": "word"}, {"id": "W-3", "kind": "word", "supersedes": "W-2"},
+    {"id": "D-1", "kind": "decision"}]}
+
+
+@pytest.fixture
+def box(tmp_path, monkeypatch, capsys):
+    root = str(tmp_path)
+    os.makedirs(os.path.join(root, "forge"))
+    shutil.copy(os.path.join(REPO, wl.ROWS), os.path.join(root, wl.ROWS))
+    with open(os.path.join(root, "forge", "owner-words.yaml"), "w") as fh:
+        json.dump(WORDS, fh)
+    monkeypatch.setenv("WORKLIST_TODAY", "2026-11-27")
+    monkeypatch.delenv("FORGE_SESSION", raising=False)
+    real = wl.words.linked_worktree  # two git calls per write: off for speed, one row below runs the real one
+    monkeypatch.setattr(wl.words, "linked_worktree", lambda r: False)
+
+    def cli(*args):
+        code = wl.main(["--root", root] + [str(a) for a in args])
+        return code, capsys.readouterr().out
+
+    def add(text="a thing", *extra, topic="gates", kind="task"):
+        code, out = cli("add", "--kind", kind, "--topic", topic, "--text", text, "--source", "session:s1", "--new", *extra)
+        assert code == 0, out
+        return out.strip()
+
+    def store():
+        return wl.read_store(root)[0]
+    cli.root, cli.add, cli.store, cli.real = root, add, store, real
+    return cli
+
+
+def edit(box, fn, reseal=True):
+    """A hand edit of the list: fn changes the data; the seal is kept stale unless reseal."""
+    data = box.store()
+    fn(data)
+    text = wl.render(data["records"], data["reseals"])
+    if not reseal:
+        text = text.replace(wl.seal_of(data["records"]), "0" * 64)
+    with open(os.path.join(box.root, wl.LIST), "w", encoding="utf-8") as fh:
+        fh.write(text)
+
+
+def repo(box, tags=()):
+    g = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", box.root]
+    subprocess.run(["git", "-C", box.root, "init", "-q"], check=True)
+    subprocess.run(g + ["add", "-A"], check=True)
+    subprocess.run(g + ["commit", "-q", "-m", "base"], check=True)
+    for t in tags:
+        subprocess.run(g + ["tag", t], check=True)
+
+
+def tag(box, t):
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", box.root, "commit", "-q", "--allow-empty", "-m", t], check=True)
+    subprocess.run(["git", "-C", box.root, "tag", t], check=True)
+
+
+@pytest.mark.parametrize("args,code,said", [  # expected from: plan record 22:50 (r0b), card K12
+    (["--word", "W-1", "--priority", "P1"], 0, "owner-set L-1 (W-1)"),
+    (["--word", "D-1", "--priority", "P1"], 2, "not a word id"),
+    (["--word", "W-9", "--priority", "P1"], 2, "cannot resolve W-9"),
+    (["--word", "W-2", "--priority", "P1"], 2, "superseded by W-3"),
+    (["--priority", "P1"], 2, "exactly one road"),
+])
+def test_owner_set_roads(box, args, code, said):
+    box.add()
+    got, out = box("owner-set", "L-1", *args)
+    assert (got, said in out) == (code, True)
+    assert (box.store()["records"][0].get("priority") == "P1") == (code == 0)
+
+
+def test_owner_value_closed_to_agents(box):  # K12: agent writes a free field, never her value (her `none` included); she overrides
+    box.add()
+    assert box("--session", "s9", "set", "L-1", "--priority", "P2")[0] == 0
+    assert box.store()["records"][0]["agent_source"] == {"priority": "s9"}
+    assert box("owner-set", "L-1", "--priority", "none", "--word", "W-1")[0] == 0
+    code, out = box("--session", "s9", "set", "L-1", "--priority", "P3")
+    rec = box.store()["records"][0]
+    assert (code, "set by the owner (W-1)" in out, rec.get("priority"), rec["owner_source"]) == (2, True, None, {"priority": "W-1"})
+    assert box("set", "L-1", "--priority", "P3")[1].startswith("refused: no session id: pass --session")  # K5 of B14
+
+
+def test_check_sources_and_owner_change(box):  # K13
+    box.add()
+    box("owner-set", "L-1", "--priority", "P1", "--by", "pane")
+    repo(box)
+    assert box("check", "--base", "HEAD")[0] == 0
+    edit(box, lambda d: d["records"][0].update(priority="P3"))
+    code, out = box("check", "--base", "HEAD")
+    assert (code, "the owner's value changed without her" in out) == (1, True)
+    edit(box, lambda d: d["records"][0]["owner_source"].clear())
+    assert "field without a source" in box("check")[1]
+
+
+def test_order_her_priority_over_repeats_and_dates(box):  # K15, plan record 22:40: nothing a counter or a date does outranks her word
+    a, b = box.add("unset many repeats"), box.add("p3 quiet")
+    box("--session", "s", "set", b, "--priority", "P3")
+    for _ in range(9):
+        box("repeat", a, "--source", "session:s2")
+    box("set", a, "--state", "held", "--redecide", "2026-11-28")
+    assert box("--session", "s", "set", a, "--state", "open")[0] == 0
+    edit(box, lambda d: d["records"][0].update(state="held", redecide="2026-11-26"))
+    top = json.loads(box("view", "--json")[1])["top"]
+    assert [t["id"] for t in top] == [b, a] and top[1]["due"] == "2026-11-26"
+    assert "top: L-2 P3" in box("line")[1]
+
+
+def test_release_passed_by_newer_tag(box):  # K15, plan record 22:40: a v* tag is the release; only her answer clears the mark
+    a = box.add()
+    repo(box, ["v1.0"])
+    assert box("--session", "s", "set", a, "--release", "yes")[0] == 0
+    assert "release passed" not in box("view", "--release")[1]
+    tag(box, "v1.1")
+    out = box("view", "--release")[1]
+    assert "release passed: v1.0" not in out and "release passed: v1.1" in out
+    assert "release v1.1: 1 marked not done -- ask the owner" in box("line")[1]
+    for flag in ("yes", "no"):
+        code, said = box("--session", "s", "set", a, "--release", flag)
+        assert (code, "release passed v1.1: ask the owner" in said) == (2, True)
+    assert box("owner-set", a, "--release", "yes", "--word", "W-1")[0] == 0
+    assert "release passed" not in box("view", "--release")[1]
+
+
+def test_release_no_tag_and_unreadable(box):  # card edge: no v* tag -> none passed; tags unreadable -> unknown, never `0 passed`
+    box.add()
+    assert box("owner-set", "L-1", "--release", "yes", "--by", "pane")[0] == 2  # git absent here: refused, unknown
+    repo(box)
+    assert box("owner-set", "L-1", "--release", "yes", "--by", "pane")[0] == 0
+    assert box.store()["records"][0]["marked_after_tag"] == "none" and "release" not in box("line")[1]
+    os.rename(os.path.join(box.root, ".git"), os.path.join(box.root, ".gone"))
+    assert "release: unknown" in box("line")[1]
+
+
+def test_add_shows_candidates_then_writes(box):  # K1, plan record 22:20 item 3: code never compares wording
+    first = box.add("open one")
+    dropped = box.add("dropped one")
+    box("set", dropped, "--state", "dropped", "--reason", "not worth it")
+    args = ["add", "--kind", "task", "--topic", "gates", "--text", "similar", "--source", "session:s1"]
+    code, out = box(*args)
+    assert code == 4 and "not worth it" in out and "candidates shown: rerun with --new" in out and len(box.store()["records"]) == 2
+    assert box(*args, "--new")[0] == 0 and len(box.store()["records"]) == 3
+    assert box("add", "--kind", "task", "--topic", "stages", "--text", "other", "--source", "session:s1")[1].strip() == "L-4"
+    assert first == "L-1"
+
+
+def test_repeat_reopens(box):  # K2 and plan record 22:20: a repeat moves a record up; dropped reopens with its reason kept
+    a = box.add()
+    box("set", a, "--state", "dropped", "--reason", "nope")
+    box("repeat", a, "--source", "session:s2")
+    rec = box.store()["records"][0]
+    assert rec["state"] == "open" and "reason" not in rec and "nope" in rec["history"][-1]["note"] and len(rec["repeats"]) == 1
+
+
+@pytest.mark.parametrize("args,said", [  # K3: required field per state; redecide bounds 366/367
+    (["--state", "held"], "held needs"), (["--state", "done"], "--commit"), (["--state", "dropped"], "reason is empty"),
+    (["--state", "held", "--redecide", "2026-11-27"], "after today"), (["--state", "held", "--redecide", "2027-11-29"], "366"),
+    (["--state", "held", "--redecide", "2027-11-28"], None), (["--state", "done", "--commit", "abc1234"], None),
+    (["--state", "held", "--probe-action", "measure", "--probe-who", "ci:tests"], None)])
+def test_state_required_fields(box, args, said):
+    a = box.add()
+    code, out = box("set", a, *args)
+    assert (code == 0) == (said is None) and (said is None or said in out)
+
+
+def test_question_done_needs_answer(box):  # K3
+    q = box.add("ask her", kind="question")
+    assert box("set", q, "--state", "done", "--commit", "abc1234")[0] == 2
+    assert box("set", q, "--state", "done", "--answer", "W-1")[0] == 0 and box.store()["records"][0]["for"] == "owner"
+
+
+def test_due_date_on_top_and_check_reads_no_clock(box, monkeypatch):  # K4: a date passing never turns CI red
+    box.add("later")
+    h = box.add("held")
+    box("set", h, "--state", "held", "--redecide", "2026-11-28")
+    edit(box, lambda d: d["records"][1].update(redecide="2026-11-26"))
+    assert "L-2 held - re-decide" in box("view")[1]
+    for day in ("2026-12-31", "2026-01-01"):
+        monkeypatch.setenv("WORKLIST_TODAY", day)
+        assert box("check")[0] == 0
+
+
+@pytest.mark.parametrize("case", ["removed", "history", "seal", "topic", "dup"])
+def test_check_base_red(box, case):  # K5, AR-14
+    box.add("one")
+    box("set", "L-1", "--note", "a note")
+    box.add("two")
+    repo(box)
+    cuts = {"removed": lambda d: d["records"].pop(), "history": lambda d: d["records"][0]["history"].pop(),
+            "topic": lambda d: d["records"][0].update(topic="nowhere"), "dup": lambda d: d["records"].append(dict(d["records"][0])),
+            "seal": lambda d: d["records"][0].update(text="changed")}
+    edit(box, cuts[case], reseal=case != "seal")
+    code, out = box("check", "--base", "HEAD")
+    assert code == 1 and out.startswith("red:")
+    assert {"seal": "written outside", "dup": "duplicate id L-1", "topic": "nowhere", "removed": "L-2"}.get(case, "history") in out
+
+
+def test_check_without_base_and_born(box):  # r1 F3: no base never a bare green
+    box.add()
+    assert "no base: owner-value and history rules not judged" in box("check")[1]
+    repo(box)
+    subprocess.run(["git", "-C", box.root, "rm", "-q", "--cached", wl.LIST], check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", box.root, "commit", "-q", "-m", "x"], check=True)
+    assert box("check", "--base", "HEAD")[1].count("born") == 1
+
+
+def test_default_view_hides_closed_list_all_finds(box):  # K6, RELATED_WORK section 8 item 3
+    a, b = box.add("closed thing"), box.add("open thing")
+    box("set", a, "--state", "done", "--commit", "abc1234")
+    assert "closed thing" not in box("view")[1] + box("line")[1] and "open thing" in box("view")[1]
+    assert "closed thing" in box("list", "--all")[1] and "closed thing" in box("list", "--grep", "CLOSED", "--all")[1]
+    assert "closed thing" not in box("list")[1] and b == "L-2"
+
+
+def test_for_groups_and_view_keys(box):  # K11, K7: architect group first, counted in the line
+    box.add("topic one", "--for", "architect")
+    box.add("topic two")
+    view = json.loads(box("view", "--json")[1])
+    assert view["schema"] == "worklist-view/1" and [g["key"] for g in view["groups"]] == ["architect", "topic:gates"]
+    assert view["counts"]["for_architect"] == 1 and "architect: 1" in box("line")[1]
+    assert set(view) >= {"counts", "top", "groups", "empty"} and view["groups"][0]["records"][0]["priority_by"] == "agent"
+    assert [r["id"] for r in json.loads(box("view", "--json", "--for", "architect")[1])["top"]] == ["L-1"]
+
+
+@pytest.mark.parametrize("kw,ok,said", [  # rule 11, card edges: text 500 accepted, 501 refused, never cut
+    ({"text": "x" * 500}, True, ""), ({"text": "x" * 501}, False, "501 characters"), ({"text": ""}, False, "empty"),
+    ({"text": "a\nb"}, False, "newline"), ({"topic": "nope"}, False, "forge/worklist-rows.yaml"),
+    ({"kind": "nope"}, False, "unknown kind"), ({"source": "session:"}, False, "no value"),
+    ({"source": "retro:logs/retro/absent.md"}, False, "does not exist"), ({"source": "owner:W-9"}, False, "cannot resolve W-9"),
+    ({"source": "owner:W-1"}, True, "")])
+def test_add_battery(box, kw, ok, said):
+    args = {**dict(kind="task", topic="gates", text="fine", source="session:s1"), **kw}
+    code, out = box("add", *[x for k, v in args.items() for x in ("--" + k, v)])
+    assert (code == 0, said in out) == (ok, True) and len(box.store()["records"] if ok else [1]) == 1
+    if not ok:
+        assert box.store() is None
+
+
+def test_absent_and_broken_inputs(box):  # card edges: first world is not `0 open`; unreadable store never overwritten
+    assert box("view")[1].strip() == "no records yet" and box("line")[1].strip() == "work list: no records yet"
+    assert box("check") == (0, "not created yet\n") and json.loads(box("view", "--json")[1])["empty"] == "no records yet"
+    box.add()
+    path = os.path.join(box.root, wl.LIST)
+    good = open(path, "rb").read()
+    open(path, "wb").write(good.replace(b'"state": "open"', b"<<<<<<< x\n"))
+    for cmd in (["add", "--kind", "task", "--topic", "gates", "--text", "t", "--source", "session:s1", "--new"], ["line"]):
+        code, out = box(*cmd)
+        assert code == 2 and "forge/worklist.yaml:" in out
+    assert open(path, "rb").read() != good and b"<<<<<<<" in open(path, "rb").read()
+    os.remove(os.path.join(box.root, wl.ROWS))
+    assert box("line")[1].startswith("work list: unknown -- rows file") and box("view")[0] == 2
+
+
+def test_take_and_take_over(box):  # B14: one holder per record; a take-over needs its reason; the old holder is refused
+    a = box.add()
+    assert box("--session", "s1", "set", a, "--state", "in_work")[0] == 0
+    code, out = box("--session", "s2", "set", a, "--state", "in_work")
+    assert code == 2 and "s1" in out and box.store()["records"][0]["by"] == "s1"
+    assert box("--session", "s2", "set", a, "--take-over")[0] == 2
+    assert box("--session", "s2", "set", a, "--take-over", "--reason", "s1 died")[0] == 0
+    code, out = box("--session", "s1", "set", a, "--note", "still mine")
+    assert code == 2 and "s2" in out and "take-over: s1 died" in out and box.store()["records"][0]["by"] == "s2"
+    assert box("set", a, "--state", "open")[0] == 2  # no session id: refused
+
+
+def test_second_writer_waits_then_refuses(box, monkeypatch):  # card: lock, 10 s then `list busy`, nothing written
+    box.add()
+    monkeypatch.setattr(journal, "LOCK_WAIT_S", 0.2)
+    fd = journal.take_lock(wl.lock_path(box.root))
+    try:
+        code, out = box("add", "--kind", "task", "--topic", "gates", "--text", "t", "--source", "session:s1", "--new")
+    finally:
+        journal.release_lock(fd)
+    assert code == 2 and "list busy: another worklist.py write is running" in out and len(box.store()["records"]) == 1
+
+
+def test_reseal_refuses_owner_fields_by_hand(box):  # r1 F1: a hand edit of her fields is not resealed
+    box.add()
+    box("owner-set", "L-1", "--priority", "P1", "--by", "pane")
+    repo(box)
+    edit(box, lambda d: d["records"][0].update(priority="P2"), reseal=False)
+    assert box("reseal", "--reason", "x")[0] == 2
+    edit(box, lambda d: d["records"][0].update(priority="P1"), reseal=False)
+    assert box("reseal", "--reason", "fixed by hand")[0] == 0 and box("check")[0] == 0
+
+
+def test_linked_worktree_root_refused(box, monkeypatch):  # B14 K6: the single writer refuses a linked worktree, names the main script
+    box.add()
+    repo(box)
+    wt = box.root + "-wt"
+    subprocess.run(["git", "-C", box.root, "worktree", "add", "-q", wt, "-b", "w"], check=True)
+    monkeypatch.setattr(wl.words, "linked_worktree", box.real)
+    try:
+        code = wl.main(["--root", wt, "set", "L-1", "--note", "n"])
+        assert code == 2 and box.store()["records"][0]["history"] == []
+    finally:
+        subprocess.run(["git", "-C", box.root, "worktree", "remove", "--force", wt], check=True)
