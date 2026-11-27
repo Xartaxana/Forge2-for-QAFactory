@@ -8,6 +8,7 @@ price.py --run <folder> [--at D]  price per agent, stage, story (factory journal
 Never an invented rate: no row -> `unmeasured`, never 0, never a partial total."""
 import argparse
 import json
+import math
 import os
 import re
 import subprocess
@@ -18,6 +19,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 RATES = os.path.join(ROOT, "measure", "rates.yaml")
 KINDS = ("in", "out", "cache_read", "cache_write", "cache_write_1h")
 UNCHECKED = "unchecked -- one source"
+NUMBER = re.compile(r"\d+(\.\d+)?")  # the only forms json reads back: `.5`, `3.`, `+3`, `1_000`, `NaN`, `1E-1` poison the file (t-2105 F1)
+sys.path.insert(0, os.path.join(ROOT, "forge", "tools"))
+import ratchets  # noqa: E402  (base_of, git, Refuse: one base resolution for every forge tool, t-2105 F5)
 
 
 def read_rows(path):
@@ -25,10 +29,18 @@ def read_rows(path):
     if not os.path.isfile(path):
         return None
     rows = []
-    for line in open(path, encoding="utf-8").read().splitlines():
+    with open(path, encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    for n, line in enumerate(lines, 1):
         if not line.strip() or line.lstrip().startswith("#"):
             continue
-        row = json.loads(line.strip()[1:])  # `- {JSON object}`: JSON syntax, valid YAML, no PyYAML
+        try:
+            row = json.loads(line.strip()[1:])  # `- {JSON object}`: JSON syntax, valid YAML, no PyYAML
+            missing = [k for k in ("model", "currency", "tariff_date") if k not in row]
+        except (ValueError, TypeError) as exc:
+            raise ratchets.Refuse("%s:%d: not a rate row (%s)" % (path, n, exc))
+        if missing:
+            raise ratchets.Refuse("%s:%d: rate row lacks %s" % (path, n, ", ".join(missing)))
         row["_d"] = {k: len(m.group(1) or "") for k in KINDS
                      for m in [re.search(r'"%s": *-?\d+(?:\.(\d+))?' % k, line)] if m}
         rows.append(row)
@@ -46,8 +58,8 @@ def row_key(r):
 def bucket(model, speed="standard", prompt_tokens=0, path=RATES):
     """The id of the rate bucket one usage belongs to; exact model match, the tier by the rows' own prompt_over."""
     speed = speed or "standard"
-    overs = sorted({r["prompt_over"] for r in read_rows(path) or [] if r["model"] == model
-                    and r.get("speed", "standard") == speed and r.get("prompt_over")})
+    # thresholds of the model whatever the speed: a fast long prompt with no fast tier row is unknown, never the short rate (F4)
+    overs = sorted({r["prompt_over"] for r in read_rows(path) or [] if r["model"] == model and r.get("prompt_over")})
     hit = [t for t in overs if prompt_tokens > t]
     return row_id(model, speed, hit[-1] if hit else None)
 
@@ -61,23 +73,42 @@ def unmeasured(why):
     return {"price": "unmeasured: " + why}
 
 
+def token_why(key, tok):
+    """Why one bucket's tokens cannot be priced, or None. An unknown field is never read as zero (AR-27, AR-28)."""
+    if not isinstance(key, str):
+        return "no model named"
+    tok = tok if isinstance(tok, dict) else {}
+    for k in tok:
+        if k not in KINDS:
+            return "unknown token field %s of %s" % (k, key)
+    for k in KINDS:
+        v = tok.get(k)
+        if k not in tok and k != "cache_write_1h" or k in tok and not (isinstance(v, int) and not isinstance(v, bool) and v >= 0):
+            return "token field %s of %s" % (k, key)
+    return None
+
+
 def compute(tokens_by_model, harness_cost=None, at=None, path=RATES):
     """tokens_by_model: {bucket id (a model id for plain use): {in, out, cache_read, cache_write[, cache_write_1h]}}.
-    harness_cost: number or {amount, currency}. Returns price | from/to, currency, rate_rows, agree, finding."""
+    cache_write = 5-minute writes ONLY; 1-hour writes go in cache_write_1h (a total in cache_write would price them twice).
+    harness_cost: number or {amount, currency}; anything else is no figure. Returns price | from/to, currency, rate_rows, agree, finding."""
     rows = read_rows(path)
     if rows is None:
         return unmeasured("no rates file")
+    if not isinstance(tokens_by_model, dict) or not tokens_by_model:
+        return unmeasured("no tokens")
     used, total, tol = {}, Decimal(0), Decimal(0)
     for key, tok in tokens_by_model.items():
         if str(key).startswith("mixed:"):  # a total reported for several models: one rate never prices another's tokens
             return unmeasured("mixed models")
+        why = token_why(key, tok)
+        if why:
+            return unmeasured(why)
         row = pick(rows, key, at)
         if row is None:
             return unmeasured("no rate for " + key)
         for k in KINDS:
-            n = (tok or {}).get(k)
-            if n is None and k != "cache_write_1h":
-                return unmeasured("token field %s of %s" % (k, key))
+            n = tok.get(k)
             if not n:
                 continue
             if row.get(k) is None:
@@ -90,7 +121,8 @@ def compute(tokens_by_model, harness_cost=None, at=None, path=RATES):
         return unmeasured("refused, mixed currency in " + ", ".join("%s(%s)" % (k, r["currency"]) for k, r in used.items()))
     out = {"currency": cur.pop(), "rate_rows": {k: str(r["tariff_date"]) for k, r in used.items()}}
     h = harness_cost if isinstance(harness_cost, dict) else {"amount": harness_cost, "currency": out["currency"]}
-    if h.get("amount") is None:
+    amount = h.get("amount")
+    if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not math.isfinite(amount):  # `unmeasured: <why>` is no figure (F2)
         return dict(out, price=float(total), agree="one source", label=UNCHECKED)
     if h.get("currency") != out["currency"]:
         return dict(out, price=float(total), agree="not comparable: currency",
@@ -121,7 +153,8 @@ def add_rate(a, path=RATES):
     for k in KINDS:
         v = getattr(a, k)
         if v is not None:
-            Decimal(v)  # a bad number raises before anything is written
+            if not NUMBER.fullmatch(v):  # F1: refuse before anything is written
+                sys.exit("refused: --%s %r is not a plain decimal (digits, optional .digits)" % (k.replace("_", "-"), v))
             parts['"%s"' % k] = v
     parts.update({'"currency"': json.dumps(a.currency), '"tariff_date"': json.dumps(a.tariff_date),
                   '"source"': json.dumps(a.source), '"basis"': json.dumps(a.basis)})
@@ -129,43 +162,60 @@ def add_rate(a, path=RATES):
         parts['"speed"'] = json.dumps(a.speed)
     if a.prompt_over:
         parts['"prompt_over"'] = str(a.prompt_over)
+    line = "- {" + ", ".join("%s: %s" % kv for kv in parts.items()) + "}\n"
+    json.loads(line[1:])  # what is appended reads back; a file with one bad row would stop every later run
     with open(path, "a", encoding="utf-8") as f:
-        f.write("- {" + ", ".join("%s: %s" % kv for kv in parts.items()) + "}\n")
+        f.write(line)
 
 
-def check(base, path=RATES):
+def check(base, path=RATES, out=print):
+    """Rate rows at base missing from head. A base that is no commit is a refusal; no file at the base is `born`."""
     cwd = os.path.dirname(path)
-    git = subprocess.run(["git", "-C", cwd, "show", "%s:./%s" % (base, os.path.basename(path))], capture_output=True)
-    if git.returncode:
-        return []  # no file at the base: nothing to protect
-    head = open(path, "rb").read().splitlines() if os.path.isfile(path) else []
-    return [x.decode() for x in git.stdout.splitlines() if x.strip() and not x.startswith(b"#") and x not in head]
+    commit = ratchets.base_of(cwd, base)
+    if commit is None:
+        raise ratchets.Refuse("no base given")
+    shown = ratchets.git(cwd, "show", "%s:./%s" % (commit, os.path.basename(path)))
+    if shown.returncode:
+        out("born: %s holds no %s, nothing to protect" % (commit[:12], os.path.basename(path)))
+        return []
+    with open(path, "rb") as f:
+        head = f.read().splitlines() if os.path.isfile(path) else []
+    return [x.decode() for x in shown.stdout.splitlines() if x.strip() and not x.startswith(b"#") and x not in head]
+
+
+def add_event(groups, e):
+    """One launch event into the three groups; a token field that is no count makes its total None (unmeasured, F6)."""
+    tokens = e.get("tokens") if isinstance(e.get("tokens"), dict) else {}
+    for g in groups:
+        tot = groups[g].setdefault(e.get(g), {}).setdefault(e.get("model"), dict.fromkeys(KINDS, 0))
+        for k in KINDS:
+            v = tokens.get(k, 0 if k == "cache_write_1h" else None)
+            ok = isinstance(v, int) and not isinstance(v, bool) and v >= 0
+            tot[k] = tot[k] + v if ok and tot[k] is not None else None
 
 
 def journal_groups(folder):
     """Launch events of the factory story journal copied into the run folder, tokens per model per group."""
     groups = {"agent": {}, "stage": {}, "story": {}}
     for dirpath, _, names in os.walk(folder):
-        for line in (l for n in names if n == "journal.jsonl" for l in open(os.path.join(dirpath, n), encoding="utf-8")):
-            e = json.loads(line)
-            if e.get("event", "launch") != "launch":
-                continue
-            for g in groups:
-                tot = groups[g].setdefault(e.get(g), {}).setdefault(e.get("model"), dict.fromkeys(KINDS[:4], 0))
-                for k in KINDS[:4]:
-                    v = (e.get("tokens") or {}).get(k)
-                    tot[k] = None if v is None or tot[k] is None else tot[k] + v
+        for n in (n for n in names if n == "journal.jsonl"):
+            with open(os.path.join(dirpath, n), encoding="utf-8") as f:
+                events = [json.loads(line) for line in f if line.strip()]
+            for e in (e for e in events if e.get("event") == "launch"):
+                add_event(groups, e)
     return groups
 
 
-def run_report(folder, at=None):
+def run_report(folder, at=None, path=RATES):
     lines = []
     for g, items in journal_groups(folder).items():
-        lines += ["%s %s: %s" % (g, k, show(compute(v, at=at))) for k, v in sorted(items.items(), key=str)]
+        lines += ["%s %s: %s" % (g, k, show(compute(v, at=at, path=path))) for k, v in sorted(items.items(), key=str)]
     p = os.path.join(folder, "runs.jsonl")
-    for i, line in enumerate(open(p, encoding="utf-8") if os.path.isfile(p) else []):
-        r = json.loads(line)
-        lines.append("run %d: %s" % (i, show(compute(r.get("tokens") or {}, r.get("harness_cost"), at))))
+    if os.path.isfile(p):
+        with open(p, encoding="utf-8") as f:
+            for i, line in enumerate(f):
+                r = json.loads(line)
+                lines.append("run %d: %s" % (i, show(compute(r.get("tokens"), r.get("harness_cost"), at, path))))
     return lines
 
 
@@ -183,6 +233,14 @@ def main(argv):
     s.add_argument("--speed", choices=("standard", "fast"))
     s.add_argument("--prompt-over", type=int, dest="prompt_over")
     a = p.parse_args(argv)
+    try:
+        return dispatch(p, a)
+    except ratchets.Refuse as exc:
+        print("refused: %s" % exc)
+        return 2
+
+
+def dispatch(p, a):
     if a.cmd == "add-rate":
         add_rate(a)
     elif a.cmd == "check":
