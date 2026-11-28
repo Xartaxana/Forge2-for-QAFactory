@@ -21,6 +21,17 @@
         ]
       }
     ],
+    "PostToolUse": [
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/forge/hooks/dispatch_line.py\""
+          }
+        ]
+      }
+    ],
     "SessionStart": [
       {
         "hooks": [

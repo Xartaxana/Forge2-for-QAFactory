@@ -1,4 +1,4 @@
-# card: wl-8
+# card: C1-5
 """Edge table of the dispatch_line hook (W-210). expected from: the dispatch's edges list; the agentId shapes are measured on a
 real async Agent launch result of the harness (toolUseResult key and the text `agentId: <hex>`)."""
 import json
@@ -32,10 +32,11 @@ def journal_lines(root):
 
 @pytest.mark.parametrize("desc,resp,note", [
     ("builder: wl-8 t-2109 hook", {"agentId": "ab12"}, "role:builder handle:ab12"),
-    ("critic: t-2109 reviewed:abc1234 node: wl-8", {"content": TEXT},
-     "role:critic handle:a8f05955ffdf6c1da node: wl-8 reviewed:abc1234"),
+    ("critic: reviewed:abc1234 t-2109 node: wl-8 replaces:ab34", {"content": TEXT},
+     "role:critic handle:a8f05955ffdf6c1da node: wl-8 reviewed:abc1234 replaces:ab34"),
     # F6: a synchronous report quoting another id mid-text is no handle; the launch text has it at a line start
     ("builder: t-2109 x", {"agentId": "", "content": [{"type": "text", "text": "report quoting agentId: deadbeef of another"}]}, None),
+    ("builder: t-2109 x", {"content": [{"type": "text", "text": "Completed report\nagentId: deadbeef (internal ID of another worker)"}]}, None),
 ])
 def test_line_written_or_not(tmp_path, desc, resp, note):
     r = launch(tmp_path, json.dumps(pay(desc, resp)))
@@ -57,6 +58,14 @@ def test_no_line_is_said_to_the_lead(tmp_path, desc, resp, why):
     assert r.returncode == 0 and out["hookEventName"] == "PostToolUse"
     assert "dispatch line NOT written" in out["additionalContext"] and why in out["additionalContext"]
     assert why in r.stderr.decode() and journal_lines(tmp_path) == []
+
+
+@pytest.mark.parametrize("extra", [{"tool_name": "SendMessage"}, {"agent_id": "abcd"}])
+def test_calls_outside_the_leads_launch_are_ignored(tmp_path, extra):
+    result = launch(tmp_path, json.dumps(pay("builder: t-2109 x", {"agentId": "ab12"}, **extra)))
+    assert result.returncode == 0
+    assert result.stdout == result.stderr == b""
+    assert journal_lines(tmp_path) == []
 
 
 def test_journal_refusal_is_said_to_the_lead(tmp_path):

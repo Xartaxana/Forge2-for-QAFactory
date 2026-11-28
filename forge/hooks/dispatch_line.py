@@ -1,14 +1,14 @@
-# card: wl-8
+# card: C1-5
 # hook: PostToolUse
 """PostToolUse hook on the Agent tool (owner's word W-210): writes the journal `dispatch` line after a launch returns, so the Lead
 spends no turn on it. It writes ONLY `dispatch` (accept, reject, return stay the Lead's) and never blocks: exit 0 always.
 
 dispatch_line.py [--root D]   the tool call JSON arrives on the input. The description (tool_input.description) is
 `<role>: ... t-<n> ...`: role = the prefix (builder|critic|designer|scout), task = the first `t-<n>` token. The handle = the
-agent id of the launch: the tool response's `agentId` key, else the text `agentId: <hex>` of its content (measured on a real
+agent id of the launch: the tool response's `agentId` key, else the measured async launch marker in its text (measured on a real
 async launch result of this harness: toolUseResult {"isAsync":true,"status":"async_launched","agentId":"a8f0..."} and the text
 "agentId: a8f0... (internal ID ...)"). Note: `role:<role> handle:<id>`, plus `node: <id>` when the description names one
-(`node: <id>`) and `reviewed:<sha>` when it carries one. No task id, an unknown role or no agent id -> no line, one stderr note.
+(`node: <id>`), `reviewed:<sha>` for a review and `replaces:<old handle>` for a replacement. Worker launches are ignored. No task id, an unknown role or no agent id -> no line, one stderr note.
 No session id -> no line (journal.py's own rule); journal busy or refusing -> a note. Every no-line case is said on stderr AND
 as additionalContext on stdout (the Lead sees only the latter). An unreadable input -> the same note, once from this body.
 """
@@ -37,8 +37,9 @@ ROLES = load_roles()
 TASK = re.compile(r"(?<![\w-])t-\d+\b")
 NODE = re.compile(r"\bnode:\s*([A-Za-z0-9_-]+)")
 REVIEWED = re.compile(r"\breviewed:\s*([0-9a-fA-F]{4,40})\b")
-# a whole line start and a whole hex token: a report quoting `agentId: x` mid-text is no handle (t-2109 F6)
-AGENT_ID = re.compile(r"(?m)^agentId:[ 	]*([0-9a-fA-F]+)(?![0-9A-Za-z])")
+REPLACES = re.compile(r"\breplaces:[ \t]*([A-Za-z0-9_.@:-]+)")
+# Only the measured harness launch message is a handle carrier; a worker report may quote an agentId.
+ASYNC_AGENT_ID = re.compile(r"\AAsync agent launched successfully\.\s+agentId:[ \t]*([0-9a-fA-F]+)[ \t]+\(internal ID\b")
 
 
 def agent_id(resp):
@@ -49,7 +50,7 @@ def agent_id(resp):
             return v
         resp = resp.get("content")
     if isinstance(resp, str):
-        m = AGENT_ID.search(resp)
+        m = ASYNC_AGENT_ID.match(resp)
         return m.group(1) if m else None
     if isinstance(resp, list):
         for b in resp:
@@ -75,7 +76,7 @@ def plan(payload):
     if not aid:
         return "dispatch_line: no agent id in the tool result", None
     note = "role:%s handle:%s" % (role, aid)
-    for pat, fmt in ((NODE, " node: %s"), (REVIEWED, " reviewed:%s")):
+    for pat, fmt in ((NODE, " node: %s"), (REVIEWED, " reviewed:%s"), (REPLACES, " replaces:%s")):
         f = pat.search(desc)
         note += fmt % f.group(1) if f else ""
     return note, t.group(0)
@@ -94,6 +95,8 @@ def body(payload, note, root):
         return 0
     if payload.get("tool_name") not in ("Agent", "Task"):
         return 0
+    if isinstance(payload.get("agent_id"), str) and payload["agent_id"]:
+        return 0  # Claude identifies calls from workers with agent_id, as in budget.py.
     text, task = plan(payload)
     if task is None:
         tell(text)
