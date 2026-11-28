@@ -558,12 +558,12 @@ def test_session_start_crash_and_cap(tmp_path, monkeypatch, capsys):
     out = start(root, "clear")[1]
     assert "ab�cd\nforge/BOOT.md not UTF-8: shown with replacement characters, fix the file" in out and "cut" not in out
     put(root + "/forge/BOOT.md", "B")
-    jl(root, ("t" * 70, "dispatch"))  # past CUT: the `last:` field stays 64 characters while the open list grows
-    pad = 6144 - len(start(root, "resume")[1])  # B2-5: a text AT the cap is emitted whole, one byte more cuts the list
-    jl(root, ("t" * (pad + 70), "dispatch"))
-    at = start(root, "resume")[1]
-    jl(root, ("t" * (pad + 71), "dispatch"))
-    assert len(at.encode()) == 6144 and "[cut" not in at and "[cut: open list]" in start(root, "resume")[1]
+    jl(root, ("t1", "dispatch"))
+    pad = 6144 - len(start(root, "clear")[1])  # B2-5: a text AT the cap is emitted whole, one byte more cuts the list
+    put(root + "/forge/BOOT.md", "B" * (1 + pad))  # t-2106 F1: ids are clipped now, so a valid BOOT carries the padding
+    at = start(root, "clear")[1]
+    put(root + "/forge/BOOT.md", "B" * (2 + pad))
+    assert len(at.encode()) == 6144 and "[cut" not in at and "[cut: open list]" in start(root, "clear")[1]
     monkeypatch.setattr(sst, "compose", lambda *a: 1 / 0)
     assert sst.body(None, "", root) == 0 and "reminder failed: division by zero; read forge/BOOT.md by hand" in capsys.readouterr().out
 
@@ -637,8 +637,8 @@ def test_session_start_old_processes(tmp_path, monkeypatch):  # K6
             (16, 3, now - 9000, "node " + root + "-old/y.js"),  # a sibling prefix: not this tree
             (17, 3, now - 9100, "node D:\\wt\\other\\z.js")]  # a linked worktree outside the root: listed
     monkeypatch.setattr(sst, "process_list", lambda now_s: (rows, 1, ""))
-    monkeypatch.setattr(sst, "tree_roots", lambda r: ([r, "D:/wt/other"], ""))
-    full, short = sst.old_text(root, now)
+    wt = ([{"worktree": root}, {"worktree": "D:/wt/other"}], None)
+    full, short = sst.old_text(root, now, wt)
     assert full.startswith("old processes: 4 started from this tree, older than 7200 s: 17 2h31m parent 3 node D:\\wt\\other\\z.js; ")
     assert "; 12 2h13m parent gone python.exe forge/tools/b.py --root " in full and "; 15 2h01m parent 3 " in full
     assert "; 11 2h00m parent gone python " in full and full.endswith(" (1 rows unreadable)")
@@ -646,9 +646,9 @@ def test_session_start_old_processes(tmp_path, monkeypatch):  # K6
     assert short == "old processes: 4 started from this tree, older than 7200 s [cut: rows] (1 rows unreadable)"
     for n, more in ((5, False), (6, True)):
         monkeypatch.setattr(sst, "process_list", lambda now_s: ([(100 + i, 1, now - 7300 - i, "x " + root) for i in range(n)], 0, ""))
-        assert sst.old_text(root, now)[0].endswith(" and 1 more") == more
+        assert sst.old_text(root, now, wt)[0].endswith(" and 1 more") == more
     monkeypatch.setattr(sst, "process_list", lambda now_s: (None, 0, "process list slower than 5 s"))
-    assert sst.old_text(root, now)[0] == "old processes: ? (process list slower than 5 s)"
+    assert sst.old_text(root, now, wt)[0] == "old processes: ? (process list slower than 5 s)"
 
 
 def test_session_start_process_parsers_and_budget(tmp_path, monkeypatch):
@@ -657,8 +657,83 @@ def test_session_start_process_parsers_and_budget(tmp_path, monkeypatch):
     monkeypatch.setattr(sst, "T0", time.monotonic())  # the hook started now ...
     monkeypatch.setattr(sst, "START_BUDGET_S", 0)  # ... and its budget is spent: a call past it never starts
     assert sst.main_sync(str(tmp_path)) == "main: ahead/behind unknown (not collected: start budget)"
-    assert sst.old_text(str(tmp_path), 0)[0] == "old processes: ? (not collected: start budget)"
-    assert sst.worktrees_text(str(tmp_path), [], "ok", [])[0] == "worktrees: ? -- not collected: start budget"
+    assert sst.old_text(str(tmp_path), 0, (None, "x"))[0] == "old processes: ? (not collected: start budget)"
+    assert sst.worktrees_text(sst.worktree_blocks(str(tmp_path)), [], "ok", [])[0] == "worktrees: ? -- not collected: start budget"
+
+
+# expected from: t-2106 verdict F1-F7 and card B17 (c) (d) edges; each row names its finding
+def test_session_start_f1_outside_values(tmp_path):  # F1: a newline id and a lone surrogate never forge a line or kill the print
+    root = mkroot(tmp_path, ci=False)
+    jl(root, ("a\nb: injected", "dispatch"), ("x\ud800", "dispatch"))
+    code, out = start(root, "startup")
+    assert code == 0 and "\nb: injected" not in out and "open: a\\u000ab: injected, x" in out and "reminder failed" not in out
+    assert sst.emitted("x\ud800") == 3 and sst.previous([("t\nz", "f", 1, "", {"event": "d"})], True).endswith("after t\\u000az -- read the snapshot")
+
+
+def test_session_start_f2_git_failure_is_unknown(tmp_path, monkeypatch):  # F2: AR-27/AR-28, a failed call is `?`, never `0 of n`
+    root = mkrepo(tmp_path)
+    put(root + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
+    real = sst.git_out
+    monkeypatch.setattr(sst, "git_out", lambda r, *a: (None, "git exit 128") if "ls-files" in a else real(r, *a))
+    assert sst.git_hooks_text(root) == "hooksPath unset, 1 files, tracked ? (git exit 128)"
+    monkeypatch.setattr(sst, "START_BUDGET_S", 0)
+    monkeypatch.setattr(sst, "T0", time.monotonic())
+    monkeypatch.setattr(sst, "git_out", real)
+    assert sst.git_hooks_text(root) == "? (not collected: start budget)"
+
+
+def test_session_start_f3_f4_f6(tmp_path, monkeypatch):
+    seen = []  # F3: T0 is taken in run() before guard reads stdin
+    monkeypatch.setattr(sst, "T0", None)
+    monkeypatch.setattr(sst.HIO, "guard", lambda *a: seen.append(sst.T0))
+    sst.run(["--root", str(tmp_path)])
+    assert seen[0] is not None
+    root = mkrepo(tmp_path / "r")  # F4: one `git worktree list` per run; F6: a linked worktree reads the main checkout's hooks
+    commit(root, "a")
+    put(root + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
+    git(root, "config", "core.hooksPath", "forge/hooks/git")
+    git(root, "worktree", "add", "-q", str(tmp_path / "wt"), "-b", "w/t1")
+    calls, real = [], sst.git_out
+    monkeypatch.setattr(sst, "git_out", lambda r, *a: calls.append(a) or real(r, *a))
+    monkeypatch.setattr(sst, "T0", None)
+    sst.compose(str(tmp_path / "wt"), "resume", False)
+    assert sum(a[:2] == ("worktree", "list") for a in calls) == 1
+    # N1: git resolves a relative hooksPath in the worktree it runs in; the linked one has no such folder -> wrong
+    assert sst.git_hooks_text(str(tmp_path / "wt")) == "hooksPath wrong: forge/hooks/git, 0 of 1 tracked executable (1 untracked)"
+    assert sst.git_hooks_text(root).startswith("hooksPath ok")
+
+
+class Run:
+    def __init__(self, out=b"", code=0, boom=None):
+        self.stdout, self.returncode, self.boom = out, code, boom
+
+    def __call__(self, *a, **k):
+        if self.boom:
+            raise self.boom
+        return self
+
+
+@pytest.mark.parametrize("res,why", [  # F7: the process_list battery of card B17 (d)
+    (Run(boom=subprocess.TimeoutExpired("ps", 5)), "process list slower than 5 s"), (Run(b""), "process list exit 0, 0 bytes"),
+    (Run(b"nope"), "process list unreadable: Expecting value"), (Run(b"\xff"), "process list unreadable: 'utf-8' codec"),
+    (Run(b"[1]", 0), "all rows unreadable"), (Run(b"[]", 1), "process list exit 1, 2 bytes"),
+    (Run(boom=OSError("denied")), "process list unreadable: denied")])
+def test_session_start_f7_process_list(monkeypatch, res, why):
+    monkeypatch.setattr(sst.subprocess, "run", res)
+    monkeypatch.setattr(sst.os, "name", "nt")
+    rows, _, got = sst.process_list(0)
+    assert rows is None and got.startswith(why)
+
+
+def test_session_start_f7_rows_and_long_command(monkeypatch):
+    big = [{"ProcessId": i, "ParentProcessId": 1, "CreationDate": "/Date(1000)/", "CommandLine": "x" * 65536 if i == 0 else "p"}
+           for i in range(10000)]
+    monkeypatch.setattr(sst.subprocess, "run", Run(json.dumps(big).encode()))
+    monkeypatch.setattr(sst.os, "name", "nt")
+    rows, bad, _ = sst.process_list(0)
+    assert len(rows) == 10000 and bad == 0 and len(sst.head(rows[0][3])) <= 64 
+    # N2: past the CMD_MAX cut a path is not found, inside it is
+    assert not sst.from_tree("x" * 65536 + " /zz/a", ["/zz"]) and sst.from_tree("x" * 100 + " /zz/a", ["/zz"])
 
 
 def test_session_start_worktrees(tmp_path):
@@ -863,3 +938,59 @@ def test_budget_newest_line_without_usage_keeps_last_value(tmp_path):
     with open(tp.replace(".jsonl", "") + "/subagents/agent-a1.jsonl", "a") as fh:
         fh.write(json.dumps({"type": "user", "message": {"content": "r" * 80000}}) + "\n")
     assert "tokens 260000 of 250000 spend 261000" in call(root, tp)[1]
+
+
+def test_codex_budget_reads_dispatch_and_cumulative_usage(tmp_path):
+    import budget
+
+    path = tmp_path / "rollout.jsonl"
+    dispatch = {"type": "event_msg", "payload": {"type": "user_message", "message": "role: builder\ntask: fixture"}}
+    event = {"type": "event_msg", "payload": {"type": "token_count", "info": {
+        "last_token_usage": {"input_tokens": 300}, "total_token_usage": {"total_tokens": 700}}}}
+    path.write_text("\n".join(map(json.dumps, [dispatch, event, event])) + "\n", encoding="utf-8")
+    worker, key, transcript = budget.keys({"forge_host": "codex", "agent_id": "fixture-worker", "transcript_path": str(path)})
+    assert (worker, key, transcript) == (True, "fixture-worker", str(path))
+    state = budget.fresh()
+    budget.read_dispatch(state, transcript)
+    assert state["role"] == "builder" and state["task"] == "fixture"
+    assert budget.scan(transcript, state, codex=True)
+    assert (state["ctx"], state["spend"]) == (300, 700)
+
+
+@pytest.mark.parametrize("name,stdin,args,seen", [
+    ("pre-commit", b"", [], "env-file"),
+    ("pre-push", b"invalid ref line\n", ["origin", "o"], "cannot judge pushed line"),
+])
+def test_git_launches_hook_interpreter(tmp_path, name, stdin, args, seen):
+    root = mkrepo(tmp_path / "g")
+    hook_dir = tmp_path / "g" / "forge" / "hooks"
+    shutil.copytree(HOOKS, hook_dir, ignore=shutil.ignore_patterns("__pycache__"))
+    put(root + "/.env", "FIXTURE=1\n")
+    git(root, "add", "-f", "--", ".env")
+    input_file = tmp_path / "hook-stdin"
+    input_file.write_bytes(stdin)
+    code, out = git(root, "-c", "core.hooksPath=forge/hooks/git", "hook", "run", f"--to-stdin={input_file}", name, "--", *args)
+    assert code == 1 and f"{name}: refused" in out and seen in out
+
+
+# expected from: C1-5 foreign-write refusal and B5 edit-path budget checks.
+@pytest.mark.parametrize("name,inputs,code", [
+    (None, None, 0),
+    ("other", None, 0),
+    ("Bash", {"command": "Get-Location", "shell": "pwsh", "workdir": "{root}"}, 0),
+    ("apply_patch", {"command": "*** Begin Patch\n*** End Patch"}, 0),
+    ("apply_patch", {"command": "*** Add File: safe.txt\n*** Update File: also-safe.txt"}, 0),
+    ("apply_patch", {"command": "*** Update File: safe.txt\n*** Move to: {root}/outside/new.txt"}, 2),
+])
+def test_codex_hook_event_dispatch(tmp_path, monkeypatch, capsys, name, inputs, code):
+    import codex_hook
+
+    root = tmp_path.as_posix()
+    monkeypatch.setattr(codex_hook, "ROOT", root)
+    put(root + "/forge/hooks/protected-roots.json", json.dumps({"roots": [root + "/outside"]}))
+    shutil.copyfile(os.path.join(ROOT, "forge", "caps.json"), root + "/forge/caps.json")
+    tool_input = {k: v.replace("{root}", root) for k, v in inputs.items()} if inputs else inputs
+    payload = {"tool_name": name, "tool_input": tool_input, "session_id": "fixture", "cwd": root}
+    assert codex_hook.body(payload if name else None, "empty input") == code
+    if code:
+        assert "foreign_write: refused" in capsys.readouterr().err
