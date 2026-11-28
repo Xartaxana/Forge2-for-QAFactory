@@ -29,7 +29,7 @@ def rates(tmp_path, *rows):
 
 
 @pytest.mark.parametrize("harness, agree, price_", [
-    (18.05, "yes", 18.0), (18.10, "yes", 18.0), (18.11, "no", None), (18.5, "no", None), (None, "one source", 18.0),
+    (18.05, "yes", 18.0), (18.10, "yes", 18.0), (18.11, "no", None), (18.5, "no", None), (None, "one source", 18.0), (10**400, "one source", 18.0),
     ("unmeasured: no figure", "one source", 18.0), ({"amount": "unmeasured: x", "currency": "USD"}, "one source", 18.0),
     ({"amount": 18.0, "currency": "EUR"}, "not comparable: currency", 18.0)])
 def test_two_sources(tmp_path, harness, agree, price_):
@@ -117,7 +117,8 @@ def test_writer_and_ratchet(tmp_path):
 
 
 @pytest.mark.parametrize("field, bad", [("in", v) for v in (".5", "3.", "+3", "1_000", "NaN", "-3", "1.5E-1", "", "٣", "３")] + [
-    ("tariff_date", "2026-6-1"), ("tariff_date", "2026-02-30"), ("tariff_date", "20260601"), ("prompt_over", 0), ("prompt_over", -5)])
+    ("tariff_date", "2026-6-1"), ("tariff_date", "2026-02-30"), ("tariff_date", "20260601"), ("prompt_over", 0), ("prompt_over", -5),
+    ("in", "1"*400), ("in", "1"*400+".0")])
 def test_add_rate_refuses_what_its_reader_misreads(tmp_path, field, bad):
     # expected from: B12 edge "rates.yaml malformed -> refusal": a row the next read cannot parse is never written; dispatch
     # t-2105 edge F10: tariff_date only YYYY-MM-DD and a real date, prompt_over only a positive integer (0 BEYOND, 1 AT above).
@@ -130,6 +131,7 @@ def test_add_rate_refuses_what_its_reader_misreads(tmp_path, field, bad):
 @pytest.mark.parametrize("name, bad", [
     ("rates.yaml", "- {not json\n"), ("rates.yaml", '- {"model": "m-a"}\n'), ("rates.yaml", A.replace("2026-01-01", "2026-6-1")),
     ("rates.yaml", A.replace('"m-a"', '"m-a", "prompt_over": -5')), ("rates.yaml", A.replace("3.0", '"x"')),
+    ("rates.yaml", A.replace("3.0", "-3.0")), ("journal.jsonl", '{"event": "launch", "agent": ["a"]}\n'),
     ("journal.jsonl", '{"event": "launch", "agent": "a"\n'), ("journal.jsonl", "[1]\n"), ("runs.jsonl", "\n")])
 def test_broken_line_is_a_refusal_naming_it(tmp_path, name, bad):
     # expected from: B12 edge: a malformed or incomplete row shows B4's refusal text with the file:line, not a traceback;
@@ -146,7 +148,7 @@ def test_run_report(tmp_path):
     # `unmeasured: <why>` row is priced as one source. Two launches of 1M in + 1M out at 3.0 + 15.0 = 36.0; one run row = 18.0;
     # dispatch t-2105 edge F11: an unknown token field on the --run road -> unmeasured, as compute does.
     extra = FULL.replace("}", ', "cache_write_5m": 1000000}')
-    (tmp_path / "journal.jsonl").write_text(J % ("a", "m-a", FULL) * 2 + '{"agent": "a", "tokens": {}}\n' + J % ("b", "m-b", '{"in": "x"}')
+    (tmp_path / "journal.jsonl").write_text(J % ("a", "m-a", FULL) * 2 + '{"event": "note", "agent": ["a"], "tokens": {}}\n' + J % ("b", "m-b", '{"in": "x"}')
                                             + J % ("c", "m-a", extra), encoding="utf-8")
     (tmp_path / "runs.jsonl").write_text('{"tokens": {"m-a": %s}, "harness_cost": "unmeasured: none"}\n' % FULL, encoding="utf-8")
     out = price.run_report(str(tmp_path), path=rates(tmp_path, A, B))

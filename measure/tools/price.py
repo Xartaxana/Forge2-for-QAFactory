@@ -34,7 +34,12 @@ def day(text):
 
 
 def figure(v):
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    if not isinstance(v, (int, float)) or isinstance(v, bool):
+        return False
+    try:
+        return math.isfinite(v)
+    except OverflowError:
+        return False
 
 
 def positive(v):
@@ -54,8 +59,8 @@ def row_why(row):
         return "model, currency and speed are text"
     if "prompt_over" in row and not positive(row["prompt_over"]):
         return "prompt_over %r is not a positive integer" % (row["prompt_over"],)
-    bad = [k for k in KINDS if row.get(k) is not None and not figure(row[k])]
-    return "rate %s is not a number" % ", ".join(bad) if bad else None
+    bad = [k for k in KINDS if row.get(k) is not None and (not figure(row[k]) or row[k] < 0)]
+    return "rate %s must be a finite non-negative number" % ", ".join(bad) if bad else None
 
 
 def read_rows(path):
@@ -191,14 +196,6 @@ def show(res):
 
 def add_rate(a, path=RATES):
     """The one writer: a field its reader would misread is refused before anything is written (F1, F10), by Refuse (F14)."""
-    rows = read_rows(path) or []
-    if day(a.tariff_date) is None:
-        raise ratchets.Refuse("--tariff-date %r is not a date YYYY-MM-DD" % (a.tariff_date,))
-    if a.prompt_over is not None and not positive(a.prompt_over):  # `>-5` takes every prompt, and a row is never removed
-        raise ratchets.Refuse("--prompt-over %r is not a positive integer" % (a.prompt_over,))
-    key = row_id(a.model, a.speed or "standard", a.prompt_over)
-    if any(row_key(r) == key and r["_date"] == day(a.tariff_date) for r in rows):
-        raise ratchets.Refuse("a row for %s with tariff_date %s exists; rows are never edited" % (key, a.tariff_date))
     parts = {'"model"': json.dumps(a.model)}
     for k in KINDS:
         v = getattr(a, k)
@@ -210,10 +207,19 @@ def add_rate(a, path=RATES):
                   '"source"': json.dumps(a.source), '"basis"': json.dumps(a.basis)})
     if a.speed:
         parts['"speed"'] = json.dumps(a.speed)
-    if a.prompt_over:
+    if a.prompt_over is not None:
         parts['"prompt_over"'] = str(a.prompt_over)
     line = "- {" + ", ".join("%s: %s" % kv for kv in parts.items()) + "}\n"
-    json.loads(line[1:])  # what is appended reads back; a file with one bad row would stop every later run
+    try:
+        row = json.loads(line[1:])
+    except ValueError as exc:
+        raise ratchets.Refuse("not a rate row: %s" % exc) from exc
+    why = row_why(row)
+    if why:
+        raise ratchets.Refuse(why)
+    key, tariff_day = row_key(row), day(row["tariff_date"])
+    if any(row_key(r) == key and r["_date"] == tariff_day for r in read_rows(path) or ()):
+        raise ratchets.Refuse("a row for %s with tariff_date %s exists; rows are never edited" % (key, a.tariff_date))
     with open(path, "a", encoding="utf-8") as f:
         f.write(line)
 
@@ -259,10 +265,19 @@ def objects(path, skip_blank):
             obj = json.loads(line)
         except ValueError:
             obj = None
-        # a list or an object as a group or model name cannot key a total
-        if not isinstance(obj, dict) or any(isinstance(obj.get(k), (list, dict)) for k in ("agent", "stage", "story", "model")):
+        if not isinstance(obj, dict):
             raise ratchets.Refuse("%s:%d: not a %s line" % (path, n, os.path.basename(path)))
-        yield obj
+        yield n, obj
+
+
+def journal_launches(path):
+    """Only launch records become group keys; other events carry their own data."""
+    for number, event in objects(path, skip_blank=True):
+        if event.get("event") != "launch":
+            continue
+        if any(isinstance(event.get(key), (list, dict)) for key in ("agent", "stage", "story", "model")):
+            raise ratchets.Refuse("%s:%d: invalid launch group key" % (path, number))
+        yield event
 
 
 def journal_groups(folder):
@@ -270,9 +285,8 @@ def journal_groups(folder):
     groups = {"agent": {}, "stage": {}, "story": {}}
     for dirpath, _, names in os.walk(folder):
         for n in (n for n in names if n == "journal.jsonl"):
-            for e in objects(os.path.join(dirpath, n), skip_blank=True):
-                if e.get("event") == "launch":
-                    add_event(groups, e)
+            for e in journal_launches(os.path.join(dirpath, n)):
+                add_event(groups, e)
     return groups
 
 
@@ -283,8 +297,8 @@ def run_report(folder, at=None, path=RATES):
         lines += ["%s %s: %s" % (g, k, show(compute(v, at=at, path=path))) for k, v in sorted(items.items(), key=str)]
     p = os.path.join(folder, "runs.jsonl")
     if os.path.isfile(p):
-        # runs.jsonl has one writer (arm.py): a blank line there is damage, refused (dispatch t-2105 attempt 3, edge F11)
-        for i, r in enumerate(objects(p, skip_blank=False)):
+        # runs.jsonl has one writer (seeded.py::append): a blank line there is damage, refused (dispatch t-2105 attempt 3, edge F11)
+        for i, (_, r) in enumerate(objects(p, skip_blank=False)):
             lines.append("run %d: %s" % (i, show(compute(r.get("tokens"), r.get("harness_cost"), at, path))))
     return lines
 
