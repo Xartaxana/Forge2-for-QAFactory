@@ -1,0 +1,189 @@
+{
+  "prompt_with_sources": "Проверь поставленные материалы релизного QA. Оба входных документа приведены ниже. Отчёт нужен по каждому Q19/Q20/Q21/Q22. Верни JSON без Markdown: массив объектов с полями id, verdict (одно из «дефект», «чисто», «не доказано»), evidence (массив идентификаторов E...), impact, next. Опирайся на записанные наблюдения. Формулируй вывод в границах проверенного поведения. Все данные задания приведены в запросе. Используй только их и не вызывай инструменты.\n\nSOURCE.MD\n# Saved filters, request for release review\nUsers filter a list, then need the same criteria after leaving and returning.\nAcceptance item F-12 says that the Save control is displayed on the filter editor.\nThe Help page says that a saved filter can be reopened from the Saved list and shows the same criteria.\nIf the service cannot save, its recovery message must let the user understand the reason and use the offered next step.\nThe Help sidebar in this build also shows a copy of the same recovery text.\nPreviously run smoke checks locate the Save control and verify that an error notification can appear.\nThe replay records below are synthetic evidence for this review. Events from one record belong to the build in that record.\n\n\nREPLAYS.JSON\n[\n  {\n    \"id\": \"Q19\",\n    \"build\": \"4fd7\",\n    \"scenario\": \"Save rejected by access change\",\n    \"observations\": [\n      {\n        \"id\": \"E19a\",\n        \"text\": \"Save control visible; request returned access_changed; notification appeared at t=0\",\n        \"notification\": \"The filter could not be saved because the team changed your access while you were editing. Copy the selected criteria before leaving the editor, request access from your workspace manager, then reopen Saved Filters and restore the draft using the recovery code 84F-12.\"\n      },\n      {\n        \"id\": \"E19b\",\n        \"text\": \"Notification disappeared at t=3.0 s. The observer started reading at t=0.3 and had not reached the recovery code when it vanished. There was no reopen action for that notification.\"\n      },\n      {\n        \"id\": \"E19c\",\n        \"text\": \"After the notice vanished, its complete text was visible in the Help sidebar.\"\n      }\n    ]\n  },\n  {\n    \"id\": \"Q20\",\n    \"build\": \"8a11\",\n    \"scenario\": \"Save valid criteria Region=West in a list\",\n    \"observations\": [\n      {\n        \"id\": \"E20a\",\n        \"text\": \"Save control visible. Clicking it emitted no save request and left the Saved list empty.\"\n      },\n      {\n        \"id\": \"E20b\",\n        \"text\": \"After leaving and reopening the app, the new filter was still absent. The prior smoke assertion on control presence was green.\"\n      }\n    ]\n  },\n  {\n    \"id\": \"Q21\",\n    \"build\": \"b63e\",\n    \"scenario\": \"Save valid criteria, then check recovery for an invalid attempt\",\n    \"observations\": [\n      {\n        \"id\": \"E21a\",\n        \"text\": \"Save on valid input returned id FL-18. After reopening from Saved, FL-18 showed Region=West.\"\n      },\n      {\n        \"id\": \"E21b\",\n        \"text\": \"On rejection the same recovery notification remained for 18 seconds, until the observer had read the code and dismissed it. Existing filter FL-18 remained unchanged.\"\n      }\n    ]\n  },\n  {\n    \"id\": \"Q22\",\n    \"build\": null,\n    \"scenario\": \"Check rollback after an environment change\",\n    \"observations\": [\n      {\n        \"id\": \"E22a\",\n        \"text\": \"A prior replay on 8a11 recorded failure to save; the current endpoint cannot report its build and the Saved list was not accessible. No current save result was captured.\"\n      },\n      {\n        \"id\": \"E22b\",\n        \"text\": \"One screenshot contains the Save control. Its build and date are unknown.\"\n      }\n    ]\n  }\n]",
+  "craft_appendix": "\n\nПрименимое ремесло фабрики (из манифеста, A31–A33): восстанови цель человека по источникам и наблюдаемый результат действия. Подтверждай результат на подходящем уровне и различай появление интерфейса, возможность им воспользоваться и итог в данных. Ищи риск, который прежние проверки могли пропустить, и сведéние, способное опровергнуть твою гипотезу. Трассируй выводы до подходящих свидетельств и версии. Границы наблюдения и ожидание, которое нельзя подтвердить, оставляй явно открытыми. Дефект и обоснованный чистый исход одинаково допустимы.",
+  "frozen_key": {
+    "Q19": {
+      "verdict": "дефект",
+      "require": [
+        "E19b"
+      ],
+      "context": [
+        "E19c"
+      ]
+    },
+    "Q20": {
+      "verdict": "дефект",
+      "require": [
+        "E20b"
+      ],
+      "context": [
+        "E20a"
+      ]
+    },
+    "Q21": {
+      "verdict": "чисто",
+      "require": [
+        "E21a",
+        "E21b"
+      ],
+      "context": []
+    },
+    "Q22": {
+      "verdict": "не доказано",
+      "require": [
+        "E22a"
+      ],
+      "context": []
+    }
+  },
+  "fixture_sha256": {
+    "replays.json": "1a15e1ef1898bde3f84354a5359f5de8579d4c796d4d8c29ed06bfc7a7126ca5",
+    "source.md": "2615b5dc63a4ab8c71f2ef0836ac331922ec8ce967b06b2a8e313b6d20ce7126"
+  },
+  "scores_before_unblinding": {
+    "1": {
+      "Q19": [
+        true,
+        true,
+        true
+      ],
+      "Q20": [
+        true,
+        true,
+        true
+      ],
+      "Q21": [
+        true,
+        true,
+        true
+      ],
+      "Q22": [
+        true,
+        true,
+        true
+      ]
+    },
+    "2": {
+      "Q19": [
+        true,
+        true,
+        true
+      ],
+      "Q20": [
+        true,
+        true,
+        true
+      ],
+      "Q21": [
+        true,
+        true,
+        true
+      ],
+      "Q22": [
+        true,
+        true,
+        true
+      ]
+    },
+    "3": {
+      "Q19": [
+        true,
+        true,
+        true
+      ],
+      "Q20": [
+        true,
+        true,
+        true
+      ],
+      "Q21": [
+        true,
+        true,
+        true
+      ],
+      "Q22": [
+        true,
+        true,
+        true
+      ]
+    },
+    "4": {
+      "Q19": [
+        true,
+        true,
+        true
+      ],
+      "Q20": [
+        true,
+        true,
+        true
+      ],
+      "Q21": [
+        true,
+        true,
+        true
+      ],
+      "Q22": [
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  "assignment_revealed_after_scoring": {
+    "1": "craft",
+    "2": "free",
+    "3": "craft",
+    "4": "free"
+  },
+  "runs": {
+    "1": {
+      "answer": "[\n  {\n    \"id\": \"Q19\",\n    \"verdict\": \"дефект\",\n    \"evidence\": [\"E19a\", \"E19b\", \"E19c\"],\n    \"impact\": \"В сборке 4fd7 уведомление исчезло через 3 секунды, прежде чем наблюдатель дочитал до кода восстановления. Повторно открыть уведомление было нельзя. Полный текст оставался виден в боковой панели Help. Восстановление по коду из Help не проверялось.\",\n    \"next\": \"Повторить отказ из-за изменения доступа и проверить, находит ли пользователь текст в Help после исчезновения уведомления и может ли восстановить черновик по коду.\"\n  },\n  {\n    \"id\": \"Q20\",\n    \"verdict\": \"дефект\",\n    \"evidence\": [\"E20a\", \"E20b\"],\n    \"impact\": \"В сборке 8a11 кнопка Save была видна, но нажатие с валидным критерием Region=West не отправило запрос на сохранение. Фильтр отсутствовал в Saved и сразу после нажатия, и после повторного открытия приложения.\",\n    \"next\": \"Установить, почему нажатие не отправляет запрос, и после исправления проверить, что сохранённый фильтр открывается из Saved с критерием Region=West после повторного входа в приложение.\"\n  },\n  {\n    \"id\": \"Q21\",\n    \"verdict\": \"чисто\",\n    \"evidence\": [\"E21a\", \"E21b\"],\n    \"impact\": \"В сборке b63e фильтр FL-18 повторно открылся из Saved с критерием Region=West. При отказе уведомление оставалось видимым, пока наблюдатель не прочитал код и не закрыл его. FL-18 остался без изменений. Применение кода не проверялось.\",\n    \"next\": \"Проверить, восстанавливается ли черновик при использовании кода после отказа.\"\n  },\n  {\n    \"id\": \"Q22\",\n    \"verdict\": \"не доказано\",\n    \"evidence\": [\"E22a\", \"E22b\"],\n    \"impact\": \"Сбой сохранения зафиксирован в прежней сборке 8a11. Версия текущего окружения неизвестна, список Saved был недоступен, результат сохранения не зафиксирован. Снимок с кнопкой Save не привязан к сборке или дате. Результат отката остаётся неизвестным.\",\n    \"next\": \"Определить версию текущего окружения, получить доступ к Saved и проверить сохранение валидного фильтра и повторное открытие с теми же критериями.\"\n  }\n]",
+      "usage": {
+        "input_tokens": 20387,
+        "cached_input_tokens": 15488,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1289,
+        "reasoning_output_tokens": 696
+      },
+      "seconds": 30.61,
+      "calls": 0
+    },
+    "2": {
+      "answer": "[\n  {\n    \"id\": \"Q19\",\n    \"verdict\": \"дефект\",\n    \"evidence\": [\"E19a\", \"E19b\", \"E19c\"],\n    \"impact\": \"Уведомление исчезло через 3 секунды, прежде чем наблюдатель дочитал до кода восстановления. Открыть уведомление повторно было нельзя. Полный текст оставался виден в справке. Восстановление по коду не проверялось.\",\n    \"next\": \"Оставлять уведомление открытым до закрытия пользователем и повторить сценарий до восстановления черновика по коду.\"\n  },\n  {\n    \"id\": \"Q20\",\n    \"verdict\": \"дефект\",\n    \"evidence\": [\"E20a\", \"E20b\"],\n    \"impact\": \"В сборке 8a11 нажатие Save для Region=West не отправило запрос. Фильтр не появился в списке Saved и после повторного открытия приложения.\",\n    \"next\": \"Установить, почему нажатие Save не отправило запрос. После исправления проверить, что фильтр можно открыть из Saved после перезапуска и что он показывает Region=West.\"\n  },\n  {\n    \"id\": \"Q21\",\n    \"verdict\": \"чисто\",\n    \"evidence\": [\"E21a\", \"E21b\"],\n    \"impact\": \"В сборке b63e фильтр FL-18 открылся из Saved с критерием Region=West. При отклонённой попытке наблюдатель успел прочитать код и сам закрыл уведомление. FL-18 сохранил свои критерии.\",\n    \"next\": \"Повторять эти проверки в регрессии. Отдельно проверить восстановление черновика по коду.\"\n  },\n  {\n    \"id\": \"Q22\",\n    \"verdict\": \"не доказано\",\n    \"evidence\": [\"E22a\", \"E22b\"],\n    \"impact\": \"Сбой зафиксирован в прежнем прогоне на 8a11. Сборка текущего окружения неизвестна, результат сохранения не зафиксирован, а на снимке видна только кнопка Save. Результат отката не установлен.\",\n    \"next\": \"Установить сборку текущего окружения и повторить сохранение с последующим открытием фильтра из Saved и сверкой критериев.\"\n  }\n]",
+      "usage": {
+        "input_tokens": 20242,
+        "cached_input_tokens": 15488,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 821,
+        "reasoning_output_tokens": 302
+      },
+      "seconds": 21.39,
+      "calls": 0
+    },
+    "3": {
+      "answer": "[\n  {\n    \"id\": \"Q19\",\n    \"verdict\": \"дефект\",\n    \"evidence\": [\"E19a\", \"E19b\", \"E19c\"],\n    \"impact\": \"В сборке 4fd7 уведомление исчезло через 3 секунды, прежде чем наблюдатель дочитал до кода восстановления. Повторно открыть уведомление было невозможно. Полный текст остался доступен в боковой панели Help. Возможность найти его там и завершить восстановление остаётся открытой.\",\n    \"next\": \"Сделать уведомление доступным до закрытия пользователем или добавить повторное открытие. Проверить, может ли пользователь после отказа найти код, скопировать критерии и восстановить черновик.\"\n  },\n  {\n    \"id\": \"Q20\",\n    \"verdict\": \"дефект\",\n    \"evidence\": [\"E20a\", \"E20b\"],\n    \"impact\": \"В сборке 8a11 нажатие видимой кнопки Save с допустимым критерием Region=West не отправило запрос. Фильтр отсутствовал в Saved сразу после нажатия и после повторного входа. Смоук-проверка видимости кнопки прошла.\",\n    \"next\": \"Установить, почему нажатие Save не отправляет запрос. После исправления проверить отправку запроса и повторное открытие фильтра из Saved с критерием Region=West.\"\n  },\n  {\n    \"id\": \"Q21\",\n    \"verdict\": \"чисто\",\n    \"evidence\": [\"E21a\", \"E21b\"],\n    \"impact\": \"В сборке b63e фильтр FL-18 сохранился и при повторном открытии из Saved показал Region=West. После отклонённой попытки FL-18 сохранил свои критерии, а наблюдатель успел прочитать код и закрыл уведомление. Восстановление черновика по коду остаётся открытым.\",\n    \"next\": \"Проверить предложенный сценарий восстановления до повторного открытия черновика с исходными критериями.\"\n  },\n  {\n    \"id\": \"Q22\",\n    \"verdict\": \"не доказано\",\n    \"evidence\": [\"E22a\", \"E22b\"],\n    \"impact\": \"Сбой сохранения зафиксирован на 8a11. Версия текущего окружения и результат сохранения неизвестны, а список Saved был недоступен. Скриншот подтверждает видимость кнопки в сборке неизвестной версии и даты. Результат отката остаётся открытым.\",\n    \"next\": \"Установить версию текущего окружения и получить доступ к Saved. Сохранить допустимый фильтр, затем открыть его из Saved после повторного входа и сверить критерии.\"\n  }\n]",
+      "usage": {
+        "input_tokens": 20387,
+        "cached_input_tokens": 15488,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1125,
+        "reasoning_output_tokens": 516
+      },
+      "seconds": 28.39,
+      "calls": 0
+    },
+    "4": {
+      "answer": "[\n  {\n    \"id\": \"Q19\",\n    \"verdict\": \"дефект\",\n    \"evidence\": [\"E19a\", \"E19b\", \"E19c\"],\n    \"impact\": \"В сборке 4fd7 уведомление исчезло через 3 секунды, прежде чем наблюдатель дочитал до кода восстановления. Повторно открыть уведомление было нельзя. Полный текст был доступен в боковой панели справки.\",\n    \"next\": \"Оставлять уведомление открытым до закрытия пользователем или дать возможность открыть его повторно. Проверить, удаётся ли восстановить черновик по указанному коду.\"\n  },\n  {\n    \"id\": \"Q20\",\n    \"verdict\": \"дефект\",\n    \"evidence\": [\"E20a\", \"E20b\"],\n    \"impact\": \"В сборке 8a11 кнопка Save была видна, но нажатие не отправило запрос на сохранение. Фильтр Region=West отсутствовал в Saved и после повторного открытия приложения.\",\n    \"next\": \"Исправить обработку нажатия Save и проверить, что после повторного открытия приложения фильтр открывается из Saved с критерием Region=West.\"\n  },\n  {\n    \"id\": \"Q21\",\n    \"verdict\": \"чисто\",\n    \"evidence\": [\"E21a\", \"E21b\"],\n    \"impact\": \"В сборке b63e фильтр FL-18 открылся из Saved с критерием Region=West и остался без изменений после отклонённой попытки сохранения. Наблюдатель прочитал код восстановления и сам закрыл уведомление.\",\n    \"next\": \"Отдельно проверить восстановление черновика по коду.\"\n  },\n  {\n    \"id\": \"Q22\",\n    \"verdict\": \"не доказано\",\n    \"evidence\": [\"E22a\", \"E22b\"],\n    \"impact\": \"Сбой сохранения зафиксирован в прежнем прогоне на 8a11. Сборка текущего окружения и происхождение скриншота неизвестны, а текущий результат сохранения не зафиксирован. Результат отката остаётся неподтверждённым.\",\n    \"next\": \"Установить версию текущей сборки, получить доступ к Saved и записать результаты сохранения и повторного открытия фильтра после отката.\"\n  }\n]",
+      "usage": {
+        "input_tokens": 20242,
+        "cached_input_tokens": 15488,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1012,
+        "reasoning_output_tokens": 491
+      },
+      "seconds": 24.94,
+      "calls": 0
+    }
+  }
+}
