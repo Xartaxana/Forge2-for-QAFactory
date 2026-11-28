@@ -480,21 +480,22 @@ def start(root, source, arm=False):
                 **({"FORGE_EVAL_ARM": "x"} if arm else {}))
 
 
-@pytest.mark.parametrize("source,boot,carr,prev,arm", [
-    ("startup", 1, 0, 1, False), ("resume", 0, 0, 0, False), ("clear", 1, 0, 0, False), ("compact", 1, 1, 0, False),
-    (None, 1, 0, 1, False), ("bogus", 1, 0, 1, False), ("compact", 1, 1, 0, True)])
-def test_session_start_blocks(tmp_path, source, boot, carr, prev, arm):
+# B17 (c): resume prints the same BOOT as the other sources; the B1 eval arm still reports no missing BOOT.
+@pytest.mark.parametrize("source,carr,prev,arm", [
+    ("startup", 0, 1, False), ("resume", 0, 0, False), ("clear", 0, 0, False), ("compact", 1, 0, False),
+    (None, 0, 1, False), ("bogus", 0, 1, False), ("compact", 1, 0, True), ("resume", 0, 0, True)])
+def test_session_start_blocks(tmp_path, source, carr, prev, arm):
     root = mkroot(tmp_path, ci=False)
     put(root + "/logs/journal/snapshots/a.md", "x")
     jl(root, ("t1", "dispatch"), ("", "session_end"))
     code, out = start(root, source, arm)
-    assert code == 0 and ("not written yet (B1)" in out) == (boot and not arm) and ("re-read: forge/BOOT.md" in out) == (not arm)
+    assert code == 0 and ("not written yet (B1)" in out) == (not arm) and ("re-read: forge/BOOT.md" in out) == (not arm)
     assert ("(not written yet, B1)" in out) == (not arm) and (not arm or "BOOT" not in out)  # B2-1: presence on every source
     assert "snapshot: logs/journal/snapshots/a.md (~0m old) | open: t1" in out  # B17 (c): no stamp in the name -> file time, `~`
     assert ("forge/carriers.json absent (B7)" in out) == bool(carr) and ("previous session: closed" in out) == bool(prev)
     put(root + "/forge/BOOT.md", "BOOTTEXT")
     out = start(root, source, arm)[1]
-    assert ("BOOTTEXT" in out) == bool(boot) and ("re-read: forge/BOOT.md" in out)
+    assert "BOOTTEXT" in out and ("re-read: forge/BOOT.md" in out)
 
 
 @pytest.mark.parametrize("evs,want", [
@@ -542,6 +543,9 @@ def test_session_start_crash_and_cap(tmp_path, monkeypatch, capsys):
     jl(root, *[("t" * 120 + str(i), "dispatch") for i in range(10)])
     out = start(root, "compact")[1]
     assert len(out.encode()) <= 6144 and "[cut: open list]" in out and "[cut: checklist]" in out and "B" * 4096 in out
+    resumed = start(root, "resume")[1]
+    assert len(resumed.encode()) <= 6144 and resumed.startswith("B" * 4096)
+    assert "open:" in resumed and "previous session:" not in resumed
     put(root + "/forge/carriers.json", "nope")
     assert "carriers checklist: forge/carriers.json malformed:" in start(root, "compact")[1]
     for n in ("x.md", "x-2.md", "x-10.md"):  # B2-3: by (stamp, suffix number), not by name
