@@ -34,7 +34,7 @@ In a project the factory writes under `<work_root>/` (2a, 2f, 2g) and test code 
 
 **Invariants kept** (how -> what shows it broken).
 - AR-7, P1, FR-47: no tool is the only road but each store's writer (AR-14); a run by another road counts with `obtained_by`; manual "passed" evidence is tool-recorded (P26), else reason "executed by agent, no evidence" (why; 2c) -> a run refused for its road; agent-written proof.
-- AR-6, P5: every read route, never an LLM agent: sources land whole -> a `sources` row that is another agent's summary.
+- AR-6, P5: the performer may fetch the original data by an authorized project tool. Sources land whole with their provenance -> a `sources` row that is another agent's summary.
 - AR-8: `context.py` hands the stage its sections, pages, commands -> a performer searching the package.
 - AR-9, P15, FR-1, FR-2: a refusal names the expectation and a door the refused party has; a person's word passes it -> a doorless refusal.
 - AR-10, FR-38: every check is in the stage's page before work (F12) -> a debt the page never named.
@@ -107,7 +107,7 @@ In a project the factory writes under `<work_root>/` (2a, 2f, 2g) and test code 
 |---|---|---|
 | `waiting` | `reads` not ready | launch when ready |
 | `open` | launched | performer works, may call `exit_check.py`, asks exit |
-| `refused` | exit or `after_critic` with open debts | relaunch fresh with the debt list and its sections, back to that step (`after_critic`: re-check of changed rows, F60); same debts refused `refusal_relaunch_max` (data, 2) times -> conductor |
+| `refused` | exit or `after_critic` with open debts | re-evaluate when a trusted, scoped `passes` row has been recorded. If no other applicable debt remains, take that step's normal continuation and keep the unresolved result. Otherwise relaunch with the remaining debts and their sections (`after_critic`: re-check of changed rows, F60). Same debts refused `refusal_relaunch_max` (data, 2) times -> conductor |
 | `in_critic` | `exit` rules met, preview built, stage has a critic | `critic.py`, fresh, same page; findings -> `fix_round`; none -> `after_critic` rules: G4.5 unmet -> `critic.py` for unprobed tests; other unmet -> `refused`; met -> stop or `exited` |
 | `fix_round` | open critic findings, round n (F8) | relaunch fresh with findings and the sections they name; critic re-checks those; rounds spent -> `to_report`, go on; no critic: relaunch with the person's words, rebuild -> `at_stop` |
 | `at_stop` | rules met, document built, stage has a stop | `ask.py`; by answer (V4): approved -> `exited` (stage 3 sets `approved_plan_seq`); fixes -> `fix_round` with the words; partial -> returned rows staled, `open`; intent changed -> `approved_plan_seq` `null`, old-intent rows staled, stage 1 or 3 reopened, next approval sets it; stop -> `stopped` |
@@ -116,7 +116,7 @@ In a project the factory writes under `<work_root>/` (2a, 2f, 2g) and test code 
 | `exited` | exit met | later stage stales its rows -> `stale`; shortfall names it -> `shortfall` |
 | `stale` | rows of an exited stage staled (rule 7) | relaunch with stale rows only; met rows stay met |
 | `shortfall` | open shortfall names an exited producer | relaunch the producer with those rows only; consumer holds only dependent rows |
-| `no_move` | context over the host window, a state the data lacks, launch error | conductor seam |
+| `no_move` | context over the host window, a state the data lacks, launch error or repeated refusal | conductor seam. A trusted pass for the triggering debt resumes the original refused step with its phase and scope intact. |
 
 Conductor seam, one entry in `run_stage.py`. In: state, evidence (row ids, refusal text, journal events), options from `conductor.md` (split a group, sections by pointer, ask). Out: `decisions` rows (decision, reason, option, target state; F43) or a question via `ask.py`; runs no commands, never cuts a context.
 
