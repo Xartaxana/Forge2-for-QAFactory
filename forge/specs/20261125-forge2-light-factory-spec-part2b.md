@@ -5,6 +5,7 @@ Frame spec part 2b: card bodies of phase 2 (C2-1..C2-8), forge 2 and the light Q
 ### C2-1 Craft page form, index, page check
 - amended by: A21, A26, A32, A33, A34 (cards whose `amends:` line names this card; read them with it)
 - Delivers: page `factory/craft/<id>.md`, English: `## Outcome` (what the stage must leave), `## Craft` (each rule once, followed by its ids, e.g. `(refs:A17, slices:A14)`; a closed vocabulary cited from its data file, never copied), `## How checked` (F12 (a): generated from gate rows naming this page + authored critic criteria), `## Examples` (a language, runner or tracker only as an example, never a branch -- AR-1, AR-2, P31), `## Seeded tasks` (set id). Index `factory/data/craft-pages.yaml`: `id`, `file`, `title`, `stages` (empty allowed before C3-2), `statements`, `critic_criteria`, `seeded_set`; `not_carried` rows (`id`, `reason`). `pages_check.py`: page<->row both ways; sections present; each mapped id in exactly one page or `not_carried`; `--write-how-checked` (the one road for that section).
+- Keep the manifesto's one-line testing goal in the craft index as `manifesto_goal`, shared by every C3-2 launch. Improve the quality of the released product by investigating consequential discrepancies, preserving evidence and surfacing open questions.
 - Statement map (`refs:` = `...-recon-references.md` A1-A38, `slices:` = `...-recon-role-slices.md` A1-A27):
   - requirements (C2-2): refs:A3, A4, A5, A6, A7, A38; slices:A2, A3, A4, A26
   - questions (C2-2): refs:A24, A25, A26, A27; slices:A21
@@ -30,9 +31,10 @@ Frame spec part 2b: card bodies of phase 2 (C2-1..C2-8), forge 2 and the light Q
 ### C2-2 Pages: requirements, questions, report (owner reads pages)
 - amended by: A10, A21, A31, A35 (cards whose `amends:` line names this card; read them with it)
 - Delivers: `factory/craft/requirements.md`, `questions.md`, `report.md` in the C2-1 form with their mapped ids; rules as outcomes, no field, script or old stage name (refs:A25); written from the source lines (`C:/QAFactory/forge-repo/ai-packages/qa-factory/references/`), not the digest gist.
+- `questions`: when available checks cannot settle a material suspected discrepancy, tell the person what was observed, what remains uncertain and what input or decision is needed. Use the existing question path. Independent work continues. In unattended mode carry the question to the report. `report`: show the unresolved observation, limitation and question under the existing open items. Leave refuted hypotheses out of the final report. Applicable clean results can still support coverage.
 - owns: C:/QAFactory/forge2-repo/factory/craft/requirements.md, C:/QAFactory/forge2-repo/factory/craft/questions.md, C:/QAFactory/forge2-repo/factory/craft/report.md
 - deps: the C0-2 and C0-3 freeze commits (F5); C2-1 form (text may precede its code); C2-6 sets; the owner's reading (plan «Цена»).
-- keys: K1 `pages_check.py` green; K2 a critic compares each rule with its source lines (nothing lost, nothing added); K3 the owner's read recorded in her words; K4 each page's seeded set run with the page.
+- keys: K1 `pages_check.py` green; K2 a critic compares each rule with its source lines and recorded owner agreements; K3 the owner's read recorded in her words; K4 each page's seeded set run with the page.
 - edges: a rule naming a tracker or route -> example row or performer judgment (AR-1, AR-2); sources disagree (refs:D2) -> one rule, the commit names the dropped reading; a gate's job -> How checked only (one home); no freeze commit yet -> the page is not written (part 1 section 6).
 - test: none -- judgment text; witness: pages check, critic verdict, seeded run, owner's read.
 
@@ -48,6 +50,7 @@ Frame spec part 2b: card bodies of phase 2 (C2-1..C2-8), forge 2 and the light Q
 ### C2-4 Pages: test code, manual pass + evidence, exploration, stand (F22)
 - amended by: A4, A7, A24, A25, A26, A28, A29, A32, A33, A35 (cards whose `amends:` line names this card; read them with it)
 - Delivers: `factory/craft/test-code.md`, `manual-pass.md`, `exploration.md`, `stand.md` (F22 (a): stage 2 product, smoke, stands and test data; refs:A29, A30; slices:A9, A22, A25); the probe rule once in test-code (refs:A17, slices:A14), read by the critic's probe (G4.C).
+- `stand` points to C2-2's question rule when the available environments leave a consequential observation unresolved.
 - owns: C:/QAFactory/forge2-repo/factory/craft/test-code.md, C:/QAFactory/forge2-repo/factory/craft/manual-pass.md, C:/QAFactory/forge2-repo/factory/craft/exploration.md, C:/QAFactory/forge2-repo/factory/craft/stand.md
 - deps: as C2-2 (incl. the C0-2/C0-3 freeze); F22.
 - keys: as C2-2.
