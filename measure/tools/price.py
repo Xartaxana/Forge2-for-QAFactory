@@ -359,13 +359,13 @@ def main(argv):
 
 def dispatch(p, a):
     if a.cmd == "add-rate":
-        add_rate(a)
+        add_rate(a, RATES)
     elif a.cmd == "check":
-        bad = check(a.base)
+        bad = check(a.base, RATES)
         print("\n".join("rate row changed or removed: " + b for b in bad) or "rates: append-only holds")
         return 1 if bad else 0
     elif a.run:
-        print("\n".join(run_report(a.run, a.at)))
+        print("\n".join(run_report(a.run, a.at, RATES)))
     else:
         p.print_help()
         return 2

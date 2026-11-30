@@ -200,3 +200,31 @@ def test_add_rate_appends_after_a_missing_line_feed(tmp_path, before, rows):
     got = p.read_bytes().decode()
     assert got.startswith(before) and len(got.splitlines()) == rows + (before != "") and not got.startswith("\n")
     assert len(price.read_rows(str(p))) == rows
+
+
+ADD = ["add-rate", "--model", "m-new", "--in", "1", "--out", "1", "--cache-read", "1", "--cache-write", "1", "--currency", "USD",
+       "--tariff-date", "2027-01-01", "--source", "s"]
+
+
+@pytest.mark.parametrize("argv, edit, code, frag", [
+    (["check", "--base", "HEAD"], False, 0, "rates: append-only holds"),
+    (["check", "--base", "HEAD"], True, 1, "rate row changed or removed: " + A.rstrip()),
+    (ADD, False, 0, ""), (ADD[:4] + ["-3"] + ADD[5:], False, 2, "refused: --in '-3'"),
+    (["--run", "RUN", "--at", "2026-02-01"], False, 0, "agent a: 36.0 USD (tariff 2026-01-01; unchecked -- one source)"),
+    ([], False, 2, "usage: price.py")])
+def test_main_runs_each_command(tmp_path, monkeypatch, capsys, argv, edit, code, frag):
+    # expected from: card B4 Delivers (the commands `add-rate`, `check --base`, `--run <folder> [--at D]`; check red names the changed row
+    # and exits 1, green prints `rates: append-only holds`; a refusal prints `refused: ...` and exits 2; no command prints help, exit 2).
+    p = rates(tmp_path, A)
+    git = lambda *x: subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *x], check=True, capture_output=True)  # noqa: E731
+    git("init", "-q"), git("add", "-A"), git("commit", "-q", "--no-verify", "-m", "x")
+    (tmp_path / "run").mkdir()
+    (tmp_path / "run" / "journal.jsonl").write_text(J % ("a", "m-a", FULL) * 2, encoding="utf-8")
+    if edit:
+        open(p, "w").write("# header\n" + A.replace("15.0", "16.0"))
+    monkeypatch.setattr(price, "RATES", p)
+    assert price.main([str(tmp_path / "run") if x == "RUN" else x for x in argv]) == code
+    out = capsys.readouterr().out
+    assert frag in out
+    if argv == ADD:
+        assert price.read_rows(p)[-1]["model"] == "m-new"
