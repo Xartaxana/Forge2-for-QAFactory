@@ -59,10 +59,17 @@ async function refresh($) {
       error = 'python не найден' // no retry loop
       return
     }
+    // the exit code is read as B11's pane does: a traceback or the Store python alias (9009) is an error line, never data = {}
+    if (r.exitCode !== 0) {
+      error = ((r.stderr || '').trim().split('\n').pop() || 'band.py exit ' + r.exitCode).slice(0, 200)
+      return
+    }
     const parsed = JSON.parse(r.stdout.trim().split('\n').pop() || '{}')
     if (parsed.error) {
       error = parsed.error
       root = parsed.root ?? root
+    } else if (!parsed.main || !parsed.sub) {
+      error = 'band.py: no figures'
     } else {
       data = parsed
       error = null

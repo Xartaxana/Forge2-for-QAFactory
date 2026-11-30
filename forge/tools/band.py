@@ -32,9 +32,15 @@ def fresh():
     return {"offset": 0, "totals": zero(), "by_bucket": {}, "seen": [], "last": {}, "calls": 0, "bad": 0}
 
 
+def tally_ok(t):
+    return isinstance(t, dict) and set(t) == set(KINDS) and all(isinstance(v, int) and not isinstance(v, bool) and v >= 0 for v in t.values())
+
+
 def valid(e):
-    """A state entry of this schema; anything else is rescanned from 0, never trusted (a wrong offset would miscount silently)."""
-    return isinstance(e, dict) and all(isinstance(e.get(k), type(v)) for k, v in fresh().items()) and e["offset"] >= 0
+    """A state entry of this schema; anything else is rescanned from 0, never trusted (a wrong offset would miscount silently).
+    The contents are checked too: a shape-valid entry with empty totals or a non-str seen id would crash the fold (critic F2)."""
+    return (isinstance(e, dict) and all(isinstance(e.get(k), type(v)) for k, v in fresh().items()) and e["offset"] >= 0
+            and tally_ok(e["totals"]) and all(tally_ok(t) for t in e["by_bucket"].values()) and all(isinstance(i, str) for i in e["seen"]))
 
 
 def count(v):
@@ -60,7 +66,11 @@ def fold(e, seen, j, bucket_of):
     u, model = m.get("usage"), m.get("model")
     if j.get("type") != "assistant" or not isinstance(u, dict) or not isinstance(model, str) or not model or model == "<synthetic>":
         return
-    ident = m.get("id") or j.get("requestId") or j.get("uuid")
+    speed = u.get("speed")
+    if speed is not None and not isinstance(speed, str):
+        e["bad"] += 1  # a wrong-typed speed cannot name a bucket: the line is counted, never folded
+        return
+    ident = next((i for i in (m.get("id"), j.get("requestId"), j.get("uuid")) if isinstance(i, str) and i), None)
     if ident is not None:
         if ident in seen:
             return
@@ -68,7 +78,7 @@ def fold(e, seen, j, bucket_of):
         e["seen"].append(ident)
     t = usage_tokens(u)
     add(e["totals"], t)
-    add(e["by_bucket"].setdefault(bucket_of(model, u.get("speed"), t["in"] + t["cache_read"] + t["cache_write_5m"] + t["cache_write_1h"]), zero()), t)
+    add(e["by_bucket"].setdefault(bucket_of(model, speed, t["in"] + t["cache_read"] + t["cache_write_5m"] + t["cache_write_1h"]), zero()), t)
     e["calls"] += 1
     e["last"] = {"ts": j.get("timestamp"), "model": model, "ttl1h": t["cache_write_1h"] > 0 or e["last"].get("ttl1h") is True}
 
@@ -97,9 +107,9 @@ def scan(path, state, bucket_of):
             f.seek(e["offset"])
             buf = f.read(min(CHUNK, size - e["offset"]))
             end = buf.rfind(b"\n")
+            if end < 0 and len(buf) < CHUNK:
+                break
             if end < 0:
-                if len(buf) < CHUNK:
-                    break
                 e["offset"] += len(buf)
                 continue
             for line in buf[:end].split(b"\n"):
@@ -116,11 +126,13 @@ def find(projects, sid):
 
 
 def stamp(rates):
+    # whether price.py imported is part of the stamp: buckets cached while it was absent are bare model ids (critic F4)
+    flag = ":p" if price else ":-"
     try:
         st = os.stat(rates)
-        return "%d:%d" % (st.st_mtime_ns, st.st_size)
+        return "%d:%d%s" % (st.st_mtime_ns, st.st_size, flag)
     except OSError:
-        return "none"
+        return "none" + flag
 
 
 def load_state(path, want):
@@ -163,9 +175,10 @@ def money(buckets, rates):
 def report(sid, root, tmp, rates):
     if not isinstance(sid, str) or not SID.fullmatch(sid):
         return {"error": "no session id"}
-    main = find(os.path.join(root, "projects"), sid)
+    projects = os.path.join(root, "projects")
+    main = find(projects, sid)
     if main is None:
-        return {"error": "transcript not found", "root": root}
+        return {"error": "transcript not found", "root": projects}
     state_path = os.path.join(tmp, "cost-band-%s.json" % sid)
     state = load_state(state_path, stamp(rates))
 
