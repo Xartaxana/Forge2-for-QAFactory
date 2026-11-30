@@ -94,7 +94,9 @@ def repo(tmp_path_factory):
         ("quoted\n\n  > ratchet-raise: budgets.json factory_code -- W-9", ceil(factory_code=5), {}),
         ("ratchet-raise: budgets.json factory_code -- D-1", ceil(factory_code=6), {}),
         ("ratchet-raise: budgets.json factory_code -- W-2", ceil(factory_code=7), {}),
-        ("ratchet-raise: budgets.json factory_code -- W-1", ceil(factory_code=8), reg(None, "{not json")))]
+        ("ratchet-raise: budgets.json factory_code -- W-1", ceil(factory_code=8), reg(None, "{not json")),
+        ("the ceiling dropped", ceil(factory_code=None), plain),
+        ("ratchet-raise: budgets.json factory_code -- W-1", ceil(factory_code=None), {}))]
     return world(tmp_path_factory, steps)
 
 
@@ -117,6 +119,9 @@ def repo(tmp_path_factory):
     (6, 4, 0, 1, "scan narrowed", None),
     (7, 4, 0, 1, "scan narrowed", None),
     (8, 4, 0, 1, "cannot resolve W-9", "needs"),
+    (12, 11, 0, 1, "new: forge/budgets.json::factory_code", None),  # W-226: a dropped ceiling is a raise
+    (13, 11, 0, 0, "", "new:"),  # the line with a live word covers it
+    (13, 12, 0, 0, "", "new:"),
 ])
 def test_raises(repo, monkeypatch, head, base, env, code, has, hasnt):
     g, shas, checkout = repo
@@ -139,6 +144,9 @@ def test_raises(repo, monkeypatch, head, base, env, code, has, hasnt):
     ({"forge/budgets.json": "{not json"}, 2, ["cannot judge"]),
     ({"forge/budgets.json": json.dumps({"rows": {"x": {"unit": "bytes", "paths": ["a"], "ceiling": -1}}})}, 2, ["ceiling"]),
     ({"forge/budgets.json": json.dumps({"rows": {"crap_limit": None}})}, 2, ["unit"]),
+    ({"forge/budgets.json": json.dumps({"rows": {"x": {"unit": "bytes", "paths": ["a"], "ceiling": None}}}), "a": "12345"}, 0,
+     ["x: 5 bytes (no ceiling: measured only)"]),  # W-226
+    ({"forge/budgets.json": json.dumps({"rows": {"crap_limit": {"unit": "limit", "ceiling": None}}})}, 2, ["ceiling"]),
     ({"forge/budgets.json": json.dumps({"rows": {"stage_start_load": {"unit": "bytes"}}})}, 2, ["C4-6 not built"]),
     ({"forge/hooks/git/pre-push": "a\nb\n", "forge/tools/t.py": "x\n"}, 0, ["product: 3 lines"]),
     ({"forge/tests/old.py": b"# caf\xe9\n"}, 0, ["(ratio n/a: forge/tests/old.py: not UTF-8)"]),
