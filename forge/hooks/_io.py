@@ -19,6 +19,74 @@ def genv(keep=()):
     return {k: v for k, v in os.environ.items() if not k.startswith("GIT_") or k in keep}
 
 
+DEFAULTS = {"old_process_s": 7200, "rows_max": 5, "process_list_timeout_s": 5, "stdin_max_bytes": 16777216, "start_budget_s": 30,
+            "git_timeout_s": 5}
+
+
+def limits(path=None):
+    """(values, note): the six keys of limits.json (B17); an absent or unreadable file, a missing key, a value that is not an
+    integer >= 1 -> the default for it and the note `limits.json missing: defaults` (the line is printed by the caller)."""
+    got, bad = {}, False
+    try:
+        with open(path or os.path.join(os.path.dirname(os.path.abspath(__file__)), "limits.json"), encoding="utf-8") as fh:
+            got = json.load(fh)
+    except (OSError, ValueError):
+        bad = True
+    got = got if isinstance(got, dict) else {}
+    out = {k: got[k] if type(got.get(k)) is int and got[k] >= 1 else d for k, d in DEFAULTS.items()}
+    return out, "limits.json missing: defaults" if bad or out != {k: got.get(k) for k in DEFAULTS} else ""
+
+
+def write_output(text, deadline_s=5, stream=None):
+    """B17 (a): the final stdout write runs on a daemon thread with a deadline (FH-3038); a stuck pipe ends the hook at once
+    with no further write. Bytes go to `.buffer` when there is one (Windows' text layer would turn \n into \r\n). True when written."""
+    out, done = stream or sys.stdout, []
+
+    def put():
+        try:
+            out.flush()
+            data = text.encode("utf-8", "replace")
+            if hasattr(out, "buffer"):
+                out.buffer.write(data)
+                out.buffer.flush()
+            else:
+                out.write(text)
+                out.flush()
+            done.append(1)
+        except (OSError, ValueError):
+            pass
+
+    t = threading.Thread(target=put, daemon=True)
+    t.start()
+    t.join(deadline_s)
+    return bool(done)
+
+
+def run_steps(steps, stdin_text, hook_argv, run=subprocess.run):
+    """B17 (b): steps (name, argv, kind refuse|warn, timeout_s) run in the written order, each with the hook's stdin text and
+    its argv after its own; the FIRST refusal stops (its own exit code; a crash or timeout of a refuse step is code 1). A warn
+    step never changes the code: its text shows when a line starts with WARN, a crashed one shows in full, is not counted and is
+    named in the closing line. Returns (code, text lines)."""
+    lines, ran, missed = [], 0, []
+    for name, argv, kind, timeout_s in steps:
+        try:
+            r = run(list(argv) + list(hook_argv), input=stdin_text, capture_output=True, text=True, encoding="utf-8",
+                    errors="replace", timeout=timeout_s, env=genv())
+            text, code = (r.stdout or "") + (r.stderr or ""), r.returncode
+        except (OSError, subprocess.SubprocessError) as exc:
+            text, code = "%s did not run: %s" % (name, exc), None
+        if kind == "refuse" and code != 0:
+            return (code or 1), lines + [text.rstrip() or "%s refused (exit %s)" % (name, code)]
+        if kind == "warn" and code is None:
+            lines.append(text)
+            missed.append(name)
+            continue
+        ran += 1
+        lines += [text.rstrip()] if any(x.startswith("WARN") for x in text.splitlines()) else []
+    tail = ", %s did not run" % ", ".join(missed) if missed else ""
+    return 0, lines + ["gates: ok (%d checks%s)" % (ran, tail)]
+
+
 def _pull(fd, deadline_s, limit):
     """Return (bytes or None, note): at most limit bytes are accepted, one more is refused."""
     buf, err = [], []
@@ -46,7 +114,7 @@ def _pull(fd, deadline_s, limit):
     return (None, "input over %d bytes" % limit) if len(data) > limit else (data, "")
 
 
-def read_input(form, deadline_s=10, max_bytes=16777216, fd=None):
+def read_input(form, deadline_s=10, max_bytes=None, fd=None):
     """Return (value, note). Form json: an object, else None + why. Form lines: a list of str (None for a line that is not
     UTF-8), [] for an empty input, None + why when the input cannot be read. Form none: nothing is read."""
     if form == "none":
@@ -57,7 +125,7 @@ def read_input(form, deadline_s=10, max_bytes=16777216, fd=None):
             return None, "input is a terminal"
     except (ValueError, OSError, AttributeError) as exc:
         return None, "no input: %s" % exc
-    data, note = _pull(fd, deadline_s, max_bytes)
+    data, note = _pull(fd, deadline_s, max_bytes or limits()[0]["stdin_max_bytes"])
     if data is None:
         return None, note
     if form == "lines":

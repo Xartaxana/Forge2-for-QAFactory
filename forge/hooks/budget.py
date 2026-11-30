@@ -57,6 +57,10 @@ SHELL_TEXT = ("budget: refused for this call: logs/budget/ holds the hook's stat
 NONE = type(None)
 SHAPE = {"t0": (int, float), "offset": int, "ctx": (int, NONE), "spend": int, "last_id": (str, NONE), "role": (str, NONE),
          "handoff": (str, NONE), "task": (str, NONE), "said": list, "level_tokens": int, "level_wall": int}
+JOURNAL_EVENT = re.compile(r"journal\.py\b.*--event[ =](dispatch|accept|reject)\b")
+COORD = re.compile(r"COORDINATOR\.md$", re.I)
+REMIND = ("reminder: forge/COORDINATOR.md was not read in this session (or since the last compaction or clear); read it "
+          "before a dispatch, accept or reject. This is a reminder, not a refusal")
 MISSING = "caps missing: forge/caps.json is absent, malformed or holds no row for role:%s (card B5); no cap is judged"
 
 
@@ -262,6 +266,20 @@ def norm(p, cwd):
     return os.path.normcase(os.path.normpath(os.path.join(cwd if isinstance(cwd, str) else "", p.strip("`"))))
 
 
+def coordinator_line(st, payload):
+    """main only (wl-21): the reminder, once, when the first journal.py --event dispatch|accept|reject comes before any Read of
+    forge/COORDINATOR.md; session_start.py clears both marks on compact and clear. A print, never a refusal."""
+    tool, ti = call_of(payload)
+    if "coord_read" in st["said"] or "coord_told" in st["said"]:
+        return []
+    if tool == "Read" and COORD.search(str(ti.get("file_path", "")).strip()):
+        st["said"].append("coord_read")
+    elif tool in ("Bash", "PowerShell") and JOURNAL_EVENT.search(str(ti.get("command", ""))):
+        st["said"].append("coord_told")
+        return [REMIND]
+    return []
+
+
 def new_warn(st, measure, use, warn, is_main):
     """True when this call owes a warn: a worker once per measure; main at the warn row and each further STEP, per measure."""
     if is_main:
@@ -442,12 +460,13 @@ def evaluate(payload, root):
     forced = [cut_once(root, session, st, "role:%s %s spend %s" % (role, cause, spend_text(st)))] if cause else []
     cuts = verdict(payload, st, role, forced + cuts)
     door = None if cuts else shell_door(root, session, role, st, payload, worker)
+    remind = [] if worker or lost else coordinator_line(st, payload)
     save(sp, st)  # a lost state is rewritten here as a cut state, so the next call reads it
     if cuts:
         return 2, "\n".join([CUT_TEXT % cuts[0]] + info), []
     if door:
         return 2, "\n".join([door] + info + warns), []  # t-2045 F1: tell() journaled the warn and marked it said; show it now
-    return 0, "", info + warns
+    return 0, "", info + warns + remind
 
 
 def save(sp, st):
