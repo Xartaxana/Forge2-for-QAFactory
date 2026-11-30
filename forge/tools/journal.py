@@ -162,6 +162,19 @@ def release_lock(fd):
     os.close(fd)
 
 
+def append_bytes(path, data):
+    """Append data to path after ending an unfinished last line; existing bytes stay, an empty file gets no blank line (t-2105 N4).
+    The caller holds the lock."""
+    with open(path, "a+b") as fh:
+        fh.seek(0, 2)
+        lead = b""
+        if fh.tell():
+            fh.seek(-1, 2)
+            # a writer killed mid-line left no newline: end that broken line so it stays its own named line
+            lead = b"" if fh.read(1) == b"\n" else b"\n"
+        fh.write(lead + data)
+
+
 def write(a):
     if a.event not in EVENTS:
         print("unknown event %r; the closed list: %s" % (a.event, ", ".join(EVENTS)))
@@ -198,14 +211,7 @@ def write(a):
         return 1
     try:
         path = os.path.join(jdir(a.root), session + ".jsonl")
-        with open(path, "a+b") as fh:
-            fh.seek(0, 2)
-            lead = b""
-            if fh.tell():
-                fh.seek(-1, 2)
-                # a writer killed mid-line left no newline: end that broken line so it stays its own named line
-                lead = b"" if fh.read(1) == b"\n" else b"\n"
-            fh.write(lead + (line + "\n").encode("utf-8"))
+        append_bytes(path, (line + "\n").encode("utf-8"))
     finally:
         release_lock(fd)
     print(path)

@@ -25,6 +25,7 @@ NUMBER = re.compile(r"\d{1,12}(\.\d{1,12})?", re.ASCII)
 MAX_TOKENS = 10**12  # N2: a count above it is unmeasured
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)  # `2026-6-1` sorts after `2026-07-01` as text: the wrong row priced (t-2105 F10)
 sys.path.insert(0, os.path.join(ROOT, "forge", "tools"))
+import journal  # noqa: E402  (append_bytes: the one line-feed-before-append helper, t-2105 N4)
 import ratchets  # noqa: E402  (base_of, git, Refuse: one base resolution for every forge tool, t-2105 F5)
 
 
@@ -253,13 +254,7 @@ def add_rate(a, path=RATES):
     key, tariff_day = row_key(row), day(row["tariff_date"])
     if any(row_key(r) == key and r["_date"] == tariff_day for r in read_rows(path) or ()):
         raise ratchets.Refuse("a row for %s with tariff_date %s exists; rows are never edited" % (key, a.tariff_date))
-    with open(path, "a+b") as f:  # N4: a file whose last row lacks its line feed gets one first, never two rows on one line
-        f.seek(0, 2)
-        lead = b""
-        if f.tell():
-            f.seek(-1, 2)
-            lead = b"" if f.read(1) == b"\n" else b"\n"
-        f.write(lead + line.encode("utf-8"))
+    journal.append_bytes(path, line.encode("utf-8"))  # N4: a missing last line feed is written first, never two rows on one line
 
 
 def check(base, path=RATES, out=print):

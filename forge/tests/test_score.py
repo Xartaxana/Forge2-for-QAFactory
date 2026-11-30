@@ -133,7 +133,8 @@ def test_add_rate_refuses_what_its_reader_misreads(tmp_path, field, bad):
     ("rates.yaml", "- {not json\n"), ("rates.yaml", '- {"model": "m-a"}\n'), ("rates.yaml", A.replace("2026-01-01", "2026-6-1")),
     ("rates.yaml", A.replace('"m-a"', '"m-a", "prompt_over": -5')), ("rates.yaml", A.replace("3.0", '"x"')),
     ("rates.yaml", A.replace("3.0", "-3.0")), ("journal.jsonl", '{"event": "launch", "agent": ["a"]}\n'),
-    ("journal.jsonl", '{"event": "launch", "agent": "a"\n'), ("journal.jsonl", "[1]\n"), ("runs.jsonl", "\n")])
+    ("journal.jsonl", '{"event": "launch", "agent": "a"\n'), ("journal.jsonl", "[1]\n"), ("runs.jsonl", "\n"),
+    ("runs.jsonl", '{"tokens": {"m-a": {"in": ' + "1" * 4400 + '}}}\n')])
 def test_broken_line_is_a_refusal_naming_it(tmp_path, name, bad):
     # expected from: B12 edge: a malformed or incomplete row shows B4's refusal text with the file:line, not a traceback;
     # dispatch t-2105 edges F10 (a hand-written tariff_date not YYYY-MM-DD), F11 (a torn journal line, a blank runs.jsonl line).
