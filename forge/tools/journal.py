@@ -164,7 +164,7 @@ def release_lock(fd):
 
 def append_bytes(path, data):
     """Append data to path after ending an unfinished last line; existing bytes stay, an empty file gets no blank line (t-2105 N4).
-    The caller holds the lock."""
+    `write` calls it under the journal lock; the single-writer stores (price.py add-rate, seeded.py append) call it with none."""
     with open(path, "a+b") as fh:
         fh.seek(0, 2)
         lead = b""
