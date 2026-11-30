@@ -204,3 +204,13 @@ def test_linked_worktree_refused(tmp_path):
     code, out = run(wt, "add", "-", stdin=new)
     assert code == 2 and "linked worktree" in out and "forge2-repo/forge/tools/words.py" in out
     assert run(str(main), "add", "-", stdin=new)[0] == 0
+
+
+def test_add_after_a_missing_line_feed(tmp_path):
+    """expected from: card B4 N4 beyond B4 (D-3 item 3), error direction: a registry whose last line lacks its line feed is refused as
+    not canonical (exit 2) and its bytes stay; words.py refuses rather than guess."""
+    root = world(tmp_path, words.render([rec(1)]).encode("utf-8").rstrip(b"\n"))
+    path = os.path.join(root, words.REG)
+    before = open(path, "rb").read()
+    code, out = run(root, "add", "-", stdin=json.dumps(rec(2)).encode("ascii"))
+    assert code == 2 and "not canonical" in out and open(path, "rb").read() == before

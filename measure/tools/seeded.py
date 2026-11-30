@@ -413,8 +413,8 @@ def prior_rows(base):
 
 def append(path, rows):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "a", encoding="utf-8", newline="\n") as fh:
-        fh.writelines(json.dumps(arm.drop_money(r)) + "\n" for r in rows)
+    # N4 (D-3): a last row without its line feed gets one first, never two rows on one line
+    journal.append_bytes(path, "".join(json.dumps(arm.drop_money(r)) + "\n" for r in rows).encode("utf-8"))
 
 
 def record(ex, run_rows, scores):

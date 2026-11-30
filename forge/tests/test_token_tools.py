@@ -584,3 +584,11 @@ def test_retro_refusals_sum(tmp_path):
         f.write_bytes(data)
         out = run("retro.py", ["sum", "--since", "2026-11-20"], tmp_path)[1]
         assert "incomplete: s1" in out and "sessions since 2026-11-20: 0 (none)" in out
+
+
+# expected from: card B4 N4 beyond B4 (D-3 item 3): a last line lacking its line feed stays its own row; the next append is a second row
+def test_journal_append_after_a_missing_line_feed(tmp_path):
+    put(tmp_path, "logs/journal/s1.jsonl", b'{"ts": "2026-11-25T10:00:00Z", "task": "", "event": "refuse", "note": "a"}')
+    assert jw(tmp_path, "refuse", "b", task=None)[0] == 0
+    lines = (tmp_path / "logs" / "journal" / "s1.jsonl").read_text().splitlines()
+    assert [json.loads(x)["note"] for x in lines] == ["a", "b"]
