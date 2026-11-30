@@ -8,7 +8,7 @@ dispatch_line.py [--root D]   the tool call JSON arrives on the input. The descr
 agent id of the launch: the tool response's `agentId` key, else the measured async launch marker in its text (measured on a real
 async launch result of this harness: toolUseResult {"isAsync":true,"status":"async_launched","agentId":"a8f0..."} and the text
 "agentId: a8f0... (internal ID ...)"). Note: `role:<role> handle:<id>`, plus `node: <id>` when the description names one
-(`node: <id>`), `reviewed:<sha>` for a review and `replaces:<old handle>` for a replacement. Worker launches are ignored. No task id, an unknown role or no agent id -> no line, one stderr note.
+(`node: <id>`), `reviewed:<sha>` for a review and `replaces:<old handle>` for a replacement. Worker launches are ignored. No task id, an unknown role, an unloadable role table or no agent id -> no line, one stderr note.
 No session id -> no line (journal.py's own rule); journal busy or refusing -> a note. Every no-line case is said on stderr AND
 as additionalContext on stdout (the Lead sees only the latter). An unreadable input -> the same note, once from this body.
 """
@@ -32,12 +32,11 @@ def load_roles():
     spec.loader.exec_module(mod)
     return tuple(mod.ROLES)
 
-
-ROLES = load_roles()
 TASK = re.compile(r"(?<![\w-])t-\d+\b")
 NODE = re.compile(r"\bnode:\s*([A-Za-z0-9_-]+)")
 REVIEWED = re.compile(r"\breviewed:\s*([0-9a-fA-F]{4,40})\b")
 REPLACES = re.compile(r"\breplaces:[ \t]*([A-Za-z0-9_.@:-]+)")
+HEX = re.compile(r"[0-9a-fA-F]+")
 # Only the measured harness launch message is a handle carrier; a worker report may quote an agentId.
 ASYNC_AGENT_ID = re.compile(r"\AAsync agent launched successfully\.\s+agentId:[ \t]*([0-9a-fA-F]+)[ \t]+\(internal ID\b")
 
@@ -46,7 +45,7 @@ def agent_id(resp):
     """The launch's agent id from a tool response (a dict with `agentId`, a string, or content blocks of text), else None."""
     if isinstance(resp, dict):
         v = resp.get("agentId")
-        if isinstance(v, str) and v:
+        if isinstance(v, str) and HEX.fullmatch(v):  # G2: the text path's alphabet; a newline or space would add journal tokens
             return v
         resp = resp.get("content")
     if isinstance(resp, str):
@@ -70,8 +69,12 @@ def plan(payload):
     t = TASK.search(desc)
     if not t:
         return "dispatch_line: no task id in description", None
-    if role not in ROLES:
-        return "dispatch_line: role %r is not one of %s" % (role, "|".join(ROLES)), None
+    try:
+        roles = load_roles()  # G1: not at import; a broken dispatch.py must be said to the Lead, not kill the hook before its guard
+    except Exception as exc:  # as dispatch.py::caps_line does for budget.py
+        return "dispatch_line: role table not loadable (forge/tools/dispatch.py): %r" % exc, None
+    if role not in roles:
+        return "dispatch_line: role %r is not one of %s" % (role, "|".join(roles)), None
     aid = agent_id(payload.get("tool_response"))
     if not aid:
         return "dispatch_line: no agent id in the tool result", None

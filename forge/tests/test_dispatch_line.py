@@ -1,6 +1,7 @@
 # card: C1-5
 """Edge table of the dispatch_line hook (W-210). expected from: the dispatch's edges list; the agentId shapes are measured on a
 real async Agent launch result of the harness (toolUseResult key and the text `agentId: <hex>`)."""
+import importlib.util
 import json
 import os
 import shutil
@@ -30,42 +31,70 @@ def journal_lines(root):
     return [json.loads(x) for x in f.read_text().splitlines()] if f.exists() else []
 
 
-@pytest.mark.parametrize("desc,resp,note", [
-    ("builder: wl-8 t-2109 hook", {"agentId": "ab12"}, "role:builder handle:ab12"),
-    ("critic: reviewed:abc1234 t-2109 node: wl-8 replaces:ab34", {"content": TEXT},
-     "role:critic handle:a8f05955ffdf6c1da node: wl-8 reviewed:abc1234 replaces:ab34"),
-    # F6: a synchronous report quoting another id mid-text is no handle; the launch text has it at a line start
-    ("builder: t-2109 x", {"agentId": "", "content": [{"type": "text", "text": "report quoting agentId: deadbeef of another"}]}, None),
-    ("builder: t-2109 x", {"content": [{"type": "text", "text": "Completed report\nagentId: deadbeef (internal ID of another worker)"}]}, None),
-])
-def test_line_written_or_not(tmp_path, desc, resp, note):
-    r = launch(tmp_path, json.dumps(pay(desc, resp)))
+def dispatch_roles():
+    """The role table is dispatch.py's (F2: one copy); read by path so the test does not touch sys.path."""
+    spec = importlib.util.spec_from_file_location("dispatch_for_test", os.path.join(FORGE, "tools", "dispatch.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return tuple(mod.ROLES)
+
+
+QUOTE = {"content": [{"type": "text", "text": "report quoting agentId: deadbeef of another"}]}
+QUOTE2 = {"content": [{"type": "text", "text": "Completed report\nagentId: deadbeef (internal ID of another worker)"}]}
+# (desc, resp, extra payload keys, outcome): ("line", journal note) | ("told", reason) | ("silent", None)
+EDGES = [
+    ("builder: wl-8 t-2109 hook", {"agentId": "ab12"}, {}, ("line", "role:builder handle:ab12")),
+    ("critic: reviewed:abc1234 t-2109 node: wl-8 replaces:ab34", {"content": TEXT}, {},
+     ("line", "role:critic handle:a8f05955ffdf6c1da node: wl-8 reviewed:abc1234 replaces:ab34")),
+    # F2: one role of the single table shows the coupling to dispatch.py
+    ("%s: t-2109 x" % dispatch_roles()[-1], {"agentId": "ab12"}, {}, ("line", "role:%s handle:ab12" % dispatch_roles()[-1])),
+    # F6: a synchronous report quoting another id is no handle; the launch text has it anchored
+    ("builder: t-2109 x", {"agentId": "", **QUOTE}, {}, ("told", "no agent id")),
+    ("builder: t-2109 x", QUOTE2, {}, ("told", "no agent id")),
+    # G2: a dict handle that is not all hex is no handle (a newline or a space would add a journal token)
+    ("builder: t-2109 x", {"agentId": "a1\nevent"}, {}, ("told", "no agent id")),
+    ("builder: t-2109 x", {"agentId": "x node: evil"}, {}, ("told", "no agent id")),
+    ("builder: no id here", {"agentId": "ab12"}, {}, ("told", "no task id in description")),
+    ("critic re-review t-2105", {"agentId": "ab12"}, {}, ("told", "role None")),
+    ("lead: t-2109 x", {"agentId": "ab12"}, {}, ("told", "role 'lead'")),
+    ("scout: t-2109 x", {"status": "done"}, {}, ("told", "no agent id")),
+    ("builder: t-2109 x", {"agentId": "ab12"}, {"tool_name": "SendMessage"}, ("silent", None)),
+    ("builder: t-2109 x", {"agentId": "ab12"}, {"agent_id": "abcd"}, ("silent", None)),
+]
+
+
+@pytest.mark.parametrize("desc,resp,extra,outcome", EDGES)
+def test_edge_table(tmp_path, desc, resp, extra, outcome):
+    """F1: stderr is not seen by the model on exit 0; a no-line case is said as additionalContext JSON on stdout (as budget.py)."""
+    kind, want = outcome
+    r = launch(tmp_path, json.dumps(pay(desc, resp, **extra)))
     assert r.returncode == 0
     got = [(x["event"], x["task"], x["by"], x["note"]) for x in journal_lines(tmp_path)]
-    assert got == ([("dispatch", "t-2109", "lead", note)] if note else [])
+    assert got == ([("dispatch", "t-2109", "lead", want)] if kind == "line" else [])
+    if kind == "told":
+        out = json.loads(r.stdout)["hookSpecificOutput"]
+        assert out["hookEventName"] == "PostToolUse"
+        assert "dispatch line NOT written" in out["additionalContext"] and want in out["additionalContext"]
+        assert want in r.stderr.decode()
+    elif kind == "silent":
+        assert r.stdout == r.stderr == b""
+    else:
+        assert r.stdout == b""
 
 
-@pytest.mark.parametrize("desc,resp,why", [
-    ("builder: no id here", {"agentId": "ab12"}, "no task id in description"),
-    ("critic re-review t-2105", {"agentId": "ab12"}, "role None"),
-    ("lead: t-2109 x", {"agentId": "ab12"}, "role 'lead'"),
-    ("scout: t-2109 x", {"status": "done"}, "no agent id"),
-])
-def test_no_line_is_said_to_the_lead(tmp_path, desc, resp, why):
-    """F1: stderr is not seen by the model on exit 0; the additionalContext JSON on stdout is (as budget.py)."""
-    r = launch(tmp_path, json.dumps(pay(desc, resp)))
-    out = json.loads(r.stdout)["hookSpecificOutput"]
-    assert r.returncode == 0 and out["hookEventName"] == "PostToolUse"
-    assert "dispatch line NOT written" in out["additionalContext"] and why in out["additionalContext"]
-    assert why in r.stderr.decode() and journal_lines(tmp_path) == []
-
-
-@pytest.mark.parametrize("extra", [{"tool_name": "SendMessage"}, {"agent_id": "abcd"}])
-def test_calls_outside_the_leads_launch_are_ignored(tmp_path, extra):
-    result = launch(tmp_path, json.dumps(pay("builder: t-2109 x", {"agentId": "ab12"}, **extra)))
-    assert result.returncode == 0
-    assert result.stdout == result.stderr == b""
-    assert journal_lines(tmp_path) == []
+@pytest.mark.parametrize("breakage", ["def (", None])
+def test_unloadable_role_table_is_said_not_raised(tmp_path, breakage):
+    """G1: dispatch.py broken (a SyntaxError mid-edit) or moved must not kill the hook before its guard: exit 0, a note."""
+    forge = tmp_path / "forge"
+    shutil.copytree(os.path.join(FORGE, "hooks"), forge / "hooks", ignore=shutil.ignore_patterns("__pycache__"))
+    (forge / "tools").mkdir()
+    if breakage:
+        (forge / "tools" / "dispatch.py").write_text(breakage)
+    r = subprocess.run([sys.executable, "-B", str(forge / "hooks" / "dispatch_line.py"), "--root", str(tmp_path)],
+                       input=json.dumps(pay("builder: t-2109 x", {"agentId": "ab12"})).encode(), capture_output=True)
+    out = json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
+    assert r.returncode == 0 and "Traceback" not in r.stderr.decode()
+    assert "dispatch line NOT written" in out and "role table" in out
 
 
 def test_journal_refusal_is_said_to_the_lead(tmp_path):
@@ -73,16 +102,6 @@ def test_journal_refusal_is_said_to_the_lead(tmp_path):
     r = subprocess.run([sys.executable, "-B", HOOK, "--root", str(tmp_path)],
                        input=json.dumps(pay("builder: t-2109 x", {"agentId": "ab12"})).encode(), capture_output=True)
     assert "journal.py refused" in json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
-
-
-def test_a_role_of_dispatch_py_is_accepted(tmp_path):
-    """F2: the role table is dispatch.py's; every role of it gets a line (no second copy to drift)."""
-    sys.path.insert(0, os.path.join(FORGE, "tools"))
-    import dispatch
-    for role in dispatch.ROLES:
-        tmp = tmp_path / role
-        launch(tmp, json.dumps(pay("%s: t-2109 x" % role, {"agentId": "ab12"})))
-        assert [x["note"] for x in journal_lines(tmp)] == ["role:%s handle:ab12" % role]
 
 
 def test_no_session_id_gives_no_line(tmp_path):
