@@ -1,0 +1,7 @@
+{
+  "name": "worklist",
+  "version": "0.1.0",
+  "description": "Панель «Список работы» форджа 2: данные из worklist.py view --json, кнопки владельца П1 П2 П3 в релиз",
+  "license": "UNLICENSED",
+  "types": "./types/index.d.ts"
+}

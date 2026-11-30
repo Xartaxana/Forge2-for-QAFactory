@@ -13,9 +13,10 @@ lines: (5) `now: <date weekday HH:MM offset> | last: <ts> <event> <task> by <by>
 (6) `main: ahead <a>, behind <b> of origin/main (no fetch)` or `main: ahead/behind unknown (<why>)` (S10); (7) `old processes:
 <k> started from this tree, older than 7200 s[: <pid> <age> <parent gone|parent <pid>> <head>; ...]` (B17 (d), advice: code
 stops nothing); (8) `worktrees:` each linked worktree with its branch and task state, read-only (B17 (e)'s sweep is not built);
-(9) the previous session's end on startup. Every call shares START_BUDGET_S; a call past it prints `not collected: start budget`.
+(9) the previous session's end on startup; (10) `work list: ...` (card B11, one line from forge/tools/worklist.py `line`,
+printed on every source, placed after the facts, absent when the tool is absent). Every call shares START_BUDGET_S; a call past it prints `not collected: start budget`.
 Any error -> one line `reminder failed: <error>; read forge/BOOT.md by hand`.
-Cap 6144 emitted bytes: the open list is cut first, then the checklist, then the process and worktree rows, each with a
+Cap 6144 emitted bytes: the open list is cut first, then the work list line, then the checklist, then the process and worktree rows, each with a
 `[cut: <what>]` marker; a valid UTF-8 BOOT never; a non-UTF-8 BOOT last, to the cap, then a marker line: `shown with
 replacement characters` or `cut after file byte <k> of <total>`.
 """
@@ -387,14 +388,32 @@ def previous(entries, found):
     return "previous session: no session_end after %s -- read the snapshot" % (clip(parsed[-1][0]) if parsed else "(no journal line)")
 
 
+def work_text(root):
+    """B11 block: the work list line. A failing tool is a line, never a crash (B2's fallback is the caller's); the tool's
+    own words (`no records yet`, `unreadable -- ...`) come through whatever its exit code."""
+    if spent():
+        return "work list: not collected: start budget"
+    tool = os.path.join(root, "forge", "tools", "worklist.py")
+    if not os.path.exists(tool):
+        return ""
+    try:
+        r = subprocess.run([sys.executable, "-B", tool, "--root", root, "line"], capture_output=True, text=True,
+                           encoding="utf-8", timeout=GIT_WAIT_S * 2)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return "work list: unknown -- %s" % exc
+    first = (r.stdout.strip().splitlines() or [""])[0]
+    return first[:200] if first.startswith("work list:") else "work list: unknown -- %s" % clip((r.stderr or r.stdout).strip() or "no output")
+
+
 def render(p, cut):
-    """p: the parts dict; cut = how many cuttable pieces go, in order: the open list, the checklist, the process and
+    """p: the parts dict; cut = how many cuttable pieces go, in order: the open list, the work list line, the checklist, the process and
     worktree rows. Stable lines first, volatile last (the module docstring says why)."""
-    check = ("[cut: checklist]" if cut >= 2 else p["check"]) if p["check"] else ""
+    check = ("[cut: checklist]" if cut >= 3 else p["check"]) if p["check"] else ""
+    work = ("[cut: work list]" if cut >= 2 else p["work"]) if p["work"] else ""
     facts = "now: %s | last: %s | snapshot: %s | open: %s" % (p["now"], p["last"], p["snap"],
                                                              "[cut: open list]" if cut >= 1 else p["open"])
-    old, wt = (p["old"][1], p["wt"][1]) if cut >= 3 else (p["old"][0], p["wt"][0])
-    return "\n".join(x for x in (p["boot"], p["field"], p["hooks"], check, facts, p["git"], old, wt, p["prev"]) if x)
+    old, wt = (p["old"][1], p["wt"][1]) if cut >= 4 else (p["old"][0], p["wt"][0])
+    return "\n".join(x for x in (p["boot"], p["field"], p["hooks"], check, facts, work, p["git"], old, wt, p["prev"]) if x)
 
 
 def enc(text):
@@ -412,7 +431,7 @@ def fit(p):
     a non-UTF-8 one (p["bad"]) is cut last, to the cap, with a marker line (t-2010 B2-6)."""
     if p.get("bad") is not None:
         p = dict(p, boot=bad_boot(p["bad"], CAP))
-    for cut in range(4):
+    for cut in range(5):
         text = render(p, cut)
         if emitted(text) <= CAP:
             return text
@@ -420,7 +439,7 @@ def fit(p):
         return text
     n = CAP
     while True:
-        text = render(dict(p, boot=bad_boot(p["bad"], n)), 3)
+        text = render(dict(p, boot=bad_boot(p["bad"], n)), 4)
         if emitted(text) <= CAP or n <= 0:
             return text
         n -= max(1, emitted(text) - CAP)
@@ -474,7 +493,7 @@ def compose(root, source, eval_arm):
                 "check": checklist(root) if source == "compact" else "",
                 "now": now_text(now), "last": last_text(loaded[0], loaded[2]), "snap": newest_snapshot(root, now),
                 "open": open_text(status, tasks, bad, journal.pending(loaded[0])), "git": main_sync(root), "old": old_text(root, now_s, wt),
-                "wt": worktrees_text(wt, loaded[0], status, tasks),
+                "wt": worktrees_text(wt, loaded[0], status, tasks), "work": work_text(root),
                 "prev": previous(loaded[0], loaded[2]) if source == "startup" else ""})
 
 

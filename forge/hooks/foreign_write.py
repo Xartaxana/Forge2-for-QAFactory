@@ -8,6 +8,9 @@ LITERAL paths in a named write position count (redirects, tee, cp/install/rsync 
 its read list, the PowerShell write cmdlets...). Other tools pass. Exit 2 refuses; every case the hook cannot judge (input,
 roots file, its own error, a bad argument) exits 0 with one stderr line "foreign_write not checked: <why>". A refusal
 journals one line; a crash and a refusal with no session id journal nothing (stderr only; B17 owns the policy).
+Card B11: a shell command that invokes worklist.py `owner-set` with `--by pane` is refused (the pane's own call is a plugin
+process, never an agent tool call, so this hook never sees it); the `--word W-<n>` twin passes. Literal commands only: a
+script file or a variable holding the flag errs GREEN (residual, as the Bash paths).
 Cuts: none of its own (a path or command is judged whole). A shell line continuation (an ODD run of unquoted backslashes, in
 PowerShell backticks, before a line end) joins the lines; an even run is literal text and the line end separates; inside
 quotes nothing joins. The same character escapes a quote character on an odd run only.
@@ -435,7 +438,30 @@ def load_roots(root):
     return [norm(r) for r in roots], None
 
 
+PANE_DOOR = "the owner presses the control in the pane, or tells the Lead, who writes it with her W-id"
+
+
+def pane_road(payload):
+    """B11: True when a shell command of the payload runs worklist.py owner-set --by pane (its literal words)."""
+    ti = payload.get("tool_input")
+    cmd = ti.get("command") if isinstance(ti, dict) else None
+    if payload.get("tool_name") not in SHELLS or not isinstance(cmd, str):
+        return False
+    ps = payload["tool_name"] == "PowerShell"
+    for ev in events(cmd, ps):
+        c = None if ev[0] in "()" else parse(ev[1], "", ps)
+        a = c.args if c else []
+        by = [x for i, x in enumerate(a) if x == "--by=pane" or (a[i - 1:i] == ["--by"] and x == "pane")]
+        if c and "owner-set" in a and by and any(posixpath.basename(x.replace("\\", "/")).lower() == "worklist.py" for x in a):
+            return True
+    return False
+
+
 def body(payload, note, root):
+    if isinstance(payload, dict) and pane_road(payload):
+        print("foreign_write: refused worklist.py owner-set --by pane: %s" % PANE_DOOR, file=sys.stderr)
+        HIO.journal(root, "refuse", "foreign_write", payload.get("session_id"), "foreign_write: " + PANE_DOOR)
+        return 2
     roots, why = load_roots(root)
     if payload is None or why:
         print("foreign_write not checked: %s" % (why or note), file=sys.stderr)

@@ -1,0 +1,25 @@
+{"schema": "worklist-rows/1",
+ "kinds": [
+  {"id": "bug-factory", "label": "Баг фабрики", "color": "#e5534b"},
+  {"id": "bug-forge", "label": "Баг форджа", "color": "#e0a030"},
+  {"id": "idea", "label": "Идея", "color": "#5b8def"},
+  {"id": "task", "label": "Задача", "color": "#4caf7d"},
+  {"id": "question", "label": "Вопрос владельцу", "color": "#b07be0"}
+ ],
+ "topics": [
+  {"id": "stages", "label": "Стадии"},
+  {"id": "gates", "label": "Ворота"},
+  {"id": "person-questions", "label": "Вопросы человека"},
+  {"id": "report", "label": "Отчёт"},
+  {"id": "measure", "label": "Замеры"},
+  {"id": "forge-rules", "label": "Правила форджа"},
+  {"id": "hooks-ci", "label": "Хуки и CI"}
+ ],
+ "sources": [
+  {"id": "retro", "check": "path", "form": "logs/retro/<session>.md"},
+  {"id": "run", "check": "path", "form": "measure/runs/<folder>"},
+  {"id": "critic", "check": "path", "form": "a verdict file path"},
+  {"id": "owner", "check": "registry", "form": "W-<n>"},
+  {"id": "snag", "check": "stem", "form": "a task id"},
+  {"id": "session", "check": "stem", "form": "a journal file stem"}
+ ]}
