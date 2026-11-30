@@ -1,0 +1,117 @@
+# card: C1-5
+# hook: PostToolUse
+"""PostToolUse hook on the Agent tool (owner's word W-210): writes the journal `dispatch` line after a launch returns, so the Lead
+spends no turn on it. It writes ONLY `dispatch` (accept, reject, return stay the Lead's) and never blocks: exit 0 always.
+
+dispatch_line.py [--root D]   the tool call JSON arrives on the input. The description (tool_input.description) is
+`<role>: ... t-<n> ...`: role = the prefix (builder|critic|designer|scout), task = the first `t-<n>` token. The handle = the
+agent id of the launch: the tool response's `agentId` key, else the measured async launch marker in its text (measured on a real
+async launch result of this harness: toolUseResult {"isAsync":true,"status":"async_launched","agentId":"a8f0..."} and the text
+"agentId: a8f0... (internal ID ...)"). Note: `role:<role> handle:<id>`, plus `node: <id>` when the description names one
+(`node: <id>`), `reviewed:<sha>` for a review and `replaces:<old handle>` for a replacement. Worker launches are ignored. No task id, an unknown role, an unloadable role table or no agent id -> no line, one stderr note.
+No session id -> no line (journal.py's own rule); journal busy or refusing -> a note. Every no-line case is said on stderr AND
+as additionalContext on stdout (the Lead sees only the latter). An unreadable input -> the same note, once from this body.
+"""
+import importlib.util
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from hio import io as HIO  # noqa: E402
+
+DISPATCH = os.path.join(os.path.dirname(HERE), "tools", "dispatch.py")
+
+
+def load_roles():
+    """The role table is dispatch.py's (t-2109 F2: one copy); loaded by path, as dispatch.py loads budget.py."""
+    spec = importlib.util.spec_from_file_location("forge_tools_dispatch", DISPATCH)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return tuple(mod.ROLES)
+
+TASK = re.compile(r"(?<![\w-])t-\d+\b")
+NODE = re.compile(r"\bnode:\s*([A-Za-z0-9_-]+)")
+REVIEWED = re.compile(r"\breviewed:\s*([0-9a-fA-F]{4,40})\b")
+REPLACES = re.compile(r"\breplaces:[ \t]*([A-Za-z0-9_.@:-]+)")
+HEX = re.compile(r"[0-9a-fA-F]+")
+# Only the measured harness launch message is a handle carrier; a worker report may quote an agentId.
+ASYNC_AGENT_ID = re.compile(r"\AAsync agent launched successfully\.\s+agentId:[ \t]*([0-9a-fA-F]+)[ \t]+\(internal ID\b")
+
+
+def agent_id(resp):
+    """The launch's agent id from a tool response (a dict with `agentId`, a string, or content blocks of text), else None."""
+    if isinstance(resp, dict):
+        v = resp.get("agentId")
+        if isinstance(v, str) and HEX.fullmatch(v):  # G2: the text path's alphabet; a newline or space would add journal tokens
+            return v
+        resp = resp.get("content")
+    if isinstance(resp, str):
+        m = ASYNC_AGENT_ID.match(resp)
+        return m.group(1) if m else None
+    if isinstance(resp, list):
+        for b in resp:
+            got = agent_id(b.get("text") if isinstance(b, dict) and "text" in b else b)
+            if got:
+                return got
+    return None
+
+
+def plan(payload):
+    """(note, task) of the line to write, or (stderr note, None) when no line is owed."""
+    ti = payload.get("tool_input")
+    desc = ti.get("description") if isinstance(ti, dict) else None
+    desc = desc if isinstance(desc, str) else ""
+    m = re.match(r"\s*([A-Za-z]+):", desc)
+    role = m.group(1).lower() if m else None
+    t = TASK.search(desc)
+    if not t:
+        return "dispatch_line: no task id in description", None
+    try:
+        roles = load_roles()  # G1: not at import; a broken dispatch.py must be said to the Lead, not kill the hook before its guard
+    except Exception as exc:  # as dispatch.py::caps_line does for budget.py
+        return "dispatch_line: role table not loadable (forge/tools/dispatch.py): %r" % exc, None
+    if role not in roles:
+        return "dispatch_line: role %r is not one of %s" % (role, "|".join(roles)), None
+    aid = agent_id(payload.get("tool_response"))
+    if not aid:
+        return "dispatch_line: no agent id in the tool result", None
+    note = "role:%s handle:%s" % (role, aid)
+    for pat, fmt in ((NODE, " node: %s"), (REVIEWED, " reviewed:%s"), (REPLACES, " replaces:%s")):
+        f = pat.search(desc)
+        note += fmt % f.group(1) if f else ""
+    return note, t.group(0)
+
+
+def tell(why):
+    """Say a missed line to the Lead: stderr is invisible to the model on exit 0, additionalContext is not (t-2109 F1, as budget.py)."""
+    print(why, file=sys.stderr)
+    msg = "dispatch line NOT written: %s; write it with journal.py" % why
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": msg}}))
+
+
+def body(payload, note, root):
+    if payload is None:
+        tell("dispatch_line not checked: %s" % note)
+        return 0
+    if payload.get("tool_name") not in ("Agent", "Task"):
+        return 0
+    if isinstance(payload.get("agent_id"), str) and payload["agent_id"]:
+        return 0  # Claude identifies calls from workers with agent_id, as in budget.py.
+    text, task = plan(payload)
+    if task is None:
+        tell(text)
+        return 0
+    if not HIO.journal(root, "dispatch", "lead", payload.get("session_id"), text, task):  # its own stderr line has the cause
+        tell("dispatch_line: journal.py refused the line for %s (cause on stderr)" % task)
+    return 0
+
+
+def run(v, n, argv):
+    return HIO.run_root("dispatch_line", __doc__, os.path.dirname(os.path.dirname(HERE)), argv, lambda root: body(v, n, root))
+
+
+if __name__ == "__main__":
+    sys.exit(HIO.guard(lambda v, n: run(v, n, sys.argv[1:]), "pass", "json"))
