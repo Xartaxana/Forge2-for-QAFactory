@@ -32,7 +32,7 @@ import journal  # noqa: E402 -- one OS lock form (take_lock), session id form
 import words  # noqa: E402 -- the one resolver of W- ids, linked_worktree
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
-LIST, ROWS, SCHEMA = "forge/worklist.yaml", "forge/worklist-rows.yaml", "worklist/1"
+LIST, ROWS, SCHEMA = words.WORKLIST, "forge/worklist-rows.yaml", "worklist/1"
 STATES = ("open", "in_work", "held", "done", "dropped")
 FOR, PRIO, TEXT_MAX, MAX_AHEAD = ("lead", "architect", "owner"), ("P1", "P2", "P3"), 500, 366
 ID_RE, WID_RE, SHA_RE = re.compile(r"L-[1-9]\d*"), re.compile(r"W-[1-9]\d*"), re.compile(r"[0-9a-f]{7,40}")

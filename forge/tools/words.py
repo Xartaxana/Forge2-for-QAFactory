@@ -48,6 +48,8 @@ CITE_RE = re.compile(r"(?<![\w-])([WD])-([1-9]\d*)\b")
 CASE_W_RE = re.compile(r"\(case:\s*(W-[^)]*)\)")
 EXEMPT = (re.compile(r"decided by the owner: forge/owner-words\.yaml"), re.compile(r"phase \d+: .+ -- \S+"))
 EXEMPT_DIRS = ("forge/specs", "forge/tests")
+# B11: the work list holds forge and factory tasks alike, so a cite there is judged for existence and liveness, never for scope mismatch
+WORKLIST = "forge/worklist.yaml"
 DOOR = "run `python -B C:/QAFactory/forge2-repo/forge/tools/words.py` (the main checkout's script)"
 
 
@@ -200,7 +202,7 @@ def cite_findings(rel, n, rid, records):
     scope = rec.get("scope")
     if scope == "unknown":
         return [], [where + " scope unknown: for the owner"]
-    if scope != "both" and (scope == "forge") == rel.startswith("factory/"):
+    if rel != WORKLIST and scope != "both" and (scope == "forge") == rel.startswith("factory/"):
         msg = where + " scope mismatch (record scope: %s)" % scope
         return ([msg], []) if rec.get("scope_by") == "owner" else ([], [msg + ", named by the %s: for the owner" % rec.get("scope_by")])
     return [], []
