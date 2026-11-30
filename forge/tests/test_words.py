@@ -59,6 +59,7 @@ CHECK = [  # (records, files, exit, fragments in the output, expected from)
     ([FACT], {"CLAUDE.md": "x\n(case: W-3)"}, 1, ["CLAUDE.md:2: W-3 scope mismatch"], "card B3 check: a forge rule citing factory"),
     ([FACT], {"forge/worklist.yaml": "owner:W-3"}, 0, ["1 citations"], "card B3 check (B11): worklist cites are never judged for scope"),
     ([FORGE], {"forge/worklist.yaml": "owner:W-9"}, 1, ["forge/worklist.yaml:1: W-9 no such record"], "card B3 check (B11): worklist cites stay judged for existence"),
+    ([FACT], {"forge/COORDINATOR.md": "(case: W-3)"}, 1, ["forge/COORDINATOR.md:1: W-3 scope mismatch"], "card B3 check: only forge/worklist.yaml is skipped"),
     ([rec(1, scope="unknown", scope_by="lead")], {"CLAUDE.md": "W-1"}, 0, ["listed: CLAUDE.md:1: W-1 scope unknown"], "card B3"),
     ([FORGE], {"CLAUDE.md": "(case: W-1, D-4)"}, 1, ["decision cited as owner's word"], "card B3 check; v1.10 1694-1695"),
     ([FORGE], {"CLAUDE.md": "W-9 and D-0056 and FH-D-1"}, 1, ["CLAUDE.md:1: W-9 no such record"], "card B3 K2 (a missing id; old ids not read)"),

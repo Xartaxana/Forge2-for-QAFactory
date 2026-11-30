@@ -48,7 +48,7 @@ CITE_RE = re.compile(r"(?<![\w-])([WD])-([1-9]\d*)\b")
 CASE_W_RE = re.compile(r"\(case:\s*(W-[^)]*)\)")
 EXEMPT = (re.compile(r"decided by the owner: forge/owner-words\.yaml"), re.compile(r"phase \d+: .+ -- \S+"))
 EXEMPT_DIRS = ("forge/specs", "forge/tests")
-# B11: the work list holds forge and factory tasks alike, so a cite there is judged for existence and liveness, never for scope
+# B11: the work list holds forge and factory tasks alike, so a cite there is judged for existence and liveness, never for scope mismatch
 WORKLIST = "forge/worklist.yaml"
 DOOR = "run `python -B C:/QAFactory/forge2-repo/forge/tools/words.py` (the main checkout's script)"
 
