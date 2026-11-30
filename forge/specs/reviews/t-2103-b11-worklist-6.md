@@ -1,0 +1,26 @@
+verdict: fit -- 0 blocking findings, 0 new findings. Reviewed: 50dfd46, range 4592433..50dfd46 (the answer to verdict 5's F1, F2 and F4/15b; F3 is the Lead's edit in the acceptance commit).
+
+F1: closed -- test_takeover_edges_saved_whole_or_refused now asserts the whole note, `== "take-over: %s (s1 -> s2)" % reason`. My stripping mutant from verdict 5 (`.strip()` on the reason in cmd_set), run on a byte copy, is now killed: `1 failed`, `AssertionError: assert ('s2' == 's2' ...`. That is an assertion failure, not an import error. The control run on the same copy was green.
+F2: closed -- the first lines of work_text are now `if spent(): return "work list: not collected: start budget"`. The live hooks are untouched by the range (`git diff --stat 4592433 50dfd46 -- forge/hooks/session_start.py forge/hooks/foreign_write.py` prints nothing) and still equal origin/main. Live -> .next: session_start has 28 insertions and 9 deletions (verdict 5's B11 block plus these two lines); foreign_write has 26 insertions, unchanged.
+15b: closed -- three runs of `python -B -m pytest forge/tests/test_worklist.py -q --durations=5` gave 52 passed in 9.57s, 7.79s and 8.09s. The slowest call each time was test_release_passed_by_newer_tag (1.02s, 0.87s, 0.86s). Other agents may share this machine; I did not measure their load. All three runs are under the 10 s budget, the first one close to it. Verdict 5 measured 13.93s on the same command.
+tests (Q5): fit -- (a) the file has 27 test functions and 52 collected ids at both commits, and 77 `assert ` lines at both commits. A sorted diff of the assert lines differs only in the F1 line, which is stronger. (b) The `newest_tag` stub lives only in the test file: the range touches no file under forge/tools. The tag reader is called only from change_field (release), agent_fields (release on a marked record) and build_view (list, line). No row calls repo() without tags and then reaches those callers: those rows run check, reseal or a plain set (test_check_sources_and_owner_change, test_check_base_red, test_check_without_base_and_born, test_reseal_refuses_owner_fields_by_hand, test_linked_worktree_root_refused, test_git_error_is_unknown_never_absent). The rows that read tags restore the real reader: test_release_passed_by_newer_tag through tags, test_release_no_tag_and_unreadable through real_tags=True. The first assert of the no-tag row ("git absent here") now meets the stub. The real "not a repository" path is still run in the same row, after the restore, by the `.git -> .gone` rename (`release: unknown`). So no path that was tested before is now hidden. (c) No state leaks. A probe on a byte copy added a `git status --porcelain --untracked-files=all` check after repo()'s `commit -a`: `52 passed in 10.41s`, so `commit -a` on the template leaves nothing untracked in any row and equals the old `add -A`. The five base_red cases pass in reversed order on the command line (`5 passed`) and one case passes alone (`1 passed`). A mixed subset of take-over, release, base_red and take-and-take-over rows passes (`5 passed`). The shared parser holds only store_true and plain defaults (worklist.py build_parser), so one parse_args call cannot leak into the next.
+duplication and consistency: none found: the range adds no reader or writer to forge/tools. The template fixture repeats the box's rows/words copy, which is a test fixture, not a second implementation of the tool.
+code quality: fit -- git_template is 15 lines and the test_check_base_red branch is one level deep.
+one road / VARIETY: fit -- no new branch on a name. An unknown start budget now prints a named line instead of starting a call.
+class completeness: walked the other start-budget callers in session_start.py (git(), the open-list reader, both check spent()) and every caller of newest_tag in worklist.py. No sibling is left open.
+probe: 2 runs on byte copies in scratch mut2103b (git archive 50dfd46), not in the worktree: M1 strip mutant -> killed; the repo() untracked-files check -> green, as the measurement it is. worklist.py restored, sha256 e2d9673a... on both sides; worktree `git status --porcelain` printed nothing before and after.
+
+## Findings
+None.
+
+## Spot-checks
+- Builder claim "after 5.68 s, 8.10 s, 8.85 s, one spike 14.21 s": my three runs were 7.79 to 9.57 s. That matches the claim's range; I did not see a spike.
+- Header line `python -B -m pytest forge/tests/test_worklist.py forge/tests/test_token_tools.py -q` -> `209 passed in 38.70s` (57.09s in verdict 5).
+
+## Trail
+- `git log --oneline 4592433..50dfd46` -> one commit 50dfd46; `git diff --stat` -> session_start.py.next +2, test_worklist.py +50/-13; full diff read.
+- asserts and defs per commit via `git show <c>:forge/tests/test_worklist.py | grep -c`; sorted diff of assert lines; `--co -q` -> 52 collected.
+- `grep -n "newest_tag\|build_parser\|action=\|default="` over worklist.py; `grep -n "repo(box"` over the test file; the rows read.
+- scratch copy: control `-k takeover_edges` -> 1 passed; M1 -> 1 failed; restore sha256 equal; repo() status probe -> 52 passed in 10.41s.
+- order and subset runs, then 3 timed runs and the header line, as above.
+- `git diff --no-index --stat` for both hooks against their .next; `git diff --stat 50dfd46 origin/main -- <hooks>` -> empty.
