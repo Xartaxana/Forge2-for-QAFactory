@@ -1020,3 +1020,11 @@ def test_session_start_work_list_line(tmp_path, monkeypatch, stub, want):
     assert all((want in o) if want else ("work list" not in o) for o in outs)
     monkeypatch.setattr(sst, "spent", lambda: True)
     assert sst.work_text(root) == "work list: not collected: start budget"
+
+
+def test_session_start_cut_order_work_list_before_checklist():  # card B11 block (5): open list, work list line, checklist, rows
+    p = {"boot": "", "field": "", "hooks": "", "check": "CHECKLIST", "now": "n", "last": "l", "snap": "s", "open": "o",
+         "work": "work list: 1", "git": "", "old": ("a", "a"), "wt": ("w", "w"), "prev": ""}
+    two, three = sst.render(p, 2), sst.render(p, 3)
+    assert "[cut: work list]" in two and "CHECKLIST" in two
+    assert "[cut: checklist]" in three and "[cut: work list]" in three
