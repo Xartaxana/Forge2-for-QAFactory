@@ -46,3 +46,7 @@
 {"ts": "2026-11-30T23:07:05Z", "task": "t-2117", "event": "accept", "by": "lead", "note": "node: W-228; role:scout; the stores were measured (ideas digested, not carried row by row; topic column empty in 1920 ledger rows); used for the proposal on W-228"}
 {"ts": "2026-11-30T23:07:05Z", "task": "t-2118", "event": "accept", "by": "lead", "note": "node: W-228; role:designer; reviewed:b983702; topic ledger person-questions, 74 rows; the Lead's assessment of its 43 not fully carried rows is forge/specs/recon/carry/topic-person-questions-assessment.md"}
 {"ts": "2026-11-30T23:07:23Z", "task": "t-2119", "event": "dispatch", "by": "lead", "note": "role:critic handle:ab479d9129d677067 node: V27-collector reviewed:3ee0e9e"}
+{"ts": "2026-11-30T23:09:24Z", "task": "t-2121", "event": "dispatch", "by": "lead", "note": "role:builder handle:a08cf1ff7f4b243d1 node: B3"}
+{"ts": "2026-11-30T23:10:52Z", "task": "t-2121", "event": "dispatch", "by": "lead", "note": "role:critic handle:ac048bbe8feac6ab6 node: B3 reviewed:0b2626a"}
+{"ts": "2026-11-30T23:14:19Z", "task": "t-2119", "event": "reject", "by": "lead", "note": "node: V27-collector; role:designer; reviewed:3ee0e9e; critic blocker (reviews/t-2119-factory-problems-apart.md, d2cd77b): F1 a RULES line still sends every finding to the report; F5 redaction row Q22 misses old patterns; 9 non-blocking; cause: recon"}
+{"ts": "2026-11-30T23:14:20Z", "task": "t-2119", "event": "dispatch", "by": "lead", "note": "role:designer handle:a05e4a2d810a84778 node: V27-collector"}
