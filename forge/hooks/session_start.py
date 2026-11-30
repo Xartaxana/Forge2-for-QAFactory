@@ -7,7 +7,7 @@ session_start.py [--root D]   D defaults to this repository. Input: the event JS
 (startup|resume|clear|compact); empty, broken or unknown -> as startup.
 Order -- stable lines first, volatile ones last (owner's word 27.11.2026: the start text must not break the prompt cache; it
 is written once per session, and a stable head keeps the longest prefix byte-equal between sessions):
-(1) forge/BOOT.md on startup|clear|compact; (2) the re-read line, always; (3) `hooks: harness <w> of <n> wired[ (...)]; git:
+(1) forge/BOOT.md on every source; (2) the re-read line, always; (3) `hooks: harness <w> of <n> wired[ (...)]; git:
 hooksPath <ok|wrong: v|unset>, <t> of <m> tracked executable` (B17 (c)); (4) the carriers checklist on compact; then the volatile
 lines: (5) `now: <date weekday HH:MM offset> | last: <ts> <event> <task> by <by> | snapshot: <newest> (<age> old) | open: <ids>`;
 (6) `main: ahead <a>, behind <b> of origin/main (no fetch)` or `main: ahead/behind unknown (<why>)` (S10); (7) `old processes:
@@ -35,7 +35,6 @@ from hio import io as HIO  # noqa: E402
 CAP = 6144
 OPEN_MAX = 10
 GIT_WAIT_S = 5
-BOOT_SOURCES = ("startup", "clear", "compact")
 START_BUDGET_S = 30  # B17 (c): every call of this hook shares it, counted from the hook's start
 OLD_PROCESS_S = 7200  # B17 (d): strictly older is listed
 ROWS_MAX = 5
@@ -52,14 +51,12 @@ PS_NT = ("[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32
          "Select-Object ProcessId,ParentProcessId,CreationDate,CommandLine | ConvertTo-Json -Compress")
 
 
-def boot_block(root, eval_arm, show):
-    """Return (text, present, bad). Presence is read on every source (t-2010 B2-1/B2-2); the text only when `show`.
+def boot_block(root, eval_arm):
+    """Return (text, present, bad). B17 (c): read BOOT on every source, including resume.
     In an eval arm an absent BOOT prints nothing (B1's `without` arm, F3). bad: the raw bytes of a non-UTF-8 BOOT."""
     p = os.path.join(root, "forge", "BOOT.md")
     if not os.path.isfile(p):
-        return ("" if eval_arm or not show else "forge/BOOT.md not written yet (B1)"), False, None
-    if not show:
-        return "", True, None
+        return ("" if eval_arm else "forge/BOOT.md not written yet (B1)"), False, None
     with open(p, "rb") as fh:
         raw = fh.read()
     try:
@@ -469,7 +466,7 @@ def compose(root, source, eval_arm):
     import journal  # noqa: E402 -- lazily: a broken journal.py is a fallback line, not a crash at import
     loaded = journal.load(root)
     status, tasks, bad = journal.open_tasks(root, loaded)
-    boot, present, badtext = boot_block(root, eval_arm, source in BOOT_SOURCES)
+    boot, present, badtext = boot_block(root, eval_arm)
     rules = ", forge/COORDINATOR.md (Lead, Architect)"  # plan S6: workers get no SessionStart; the Lead's rules file is named here
     field = "re-read: forge/BOOT.md" + rules if present else "" if eval_arm else "re-read: forge/BOOT.md (not written yet, B1)" + rules
     now, now_s, wt = datetime.datetime.now().astimezone(), time.time(), worktree_blocks(root)

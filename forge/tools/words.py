@@ -37,7 +37,7 @@ P_LINE_RE = re.compile(r"- (P\d{1,2}):")
 SCHEMA = "words/2"
 KINDS = ("word", "decision")
 SCOPES = ("factory", "forge", "both", "unknown")
-WHO = ("owner", "lead")
+WHO = ("owner", "lead", "architect")  # the Architect writes decision records too (forge/COORDINATOR.md, Owner's words)
 WORDS_MAX = 8192
 COMMON = ("id", "kind", "date", "scope", "scope_by", "asked", "carrier", "executed_in", "open", "supersedes")
 FIELDS = {"word": COMMON + ("words",), "decision": COMMON + ("text", "decided_by", "rests_on", "basis")}
@@ -202,7 +202,7 @@ def cite_findings(rel, n, rid, records):
         return [], [where + " scope unknown: for the owner"]
     if scope != "both" and (scope == "forge") == rel.startswith("factory/"):
         msg = where + " scope mismatch (record scope: %s)" % scope
-        return ([msg], []) if rec.get("scope_by") == "owner" else ([], [msg + ", named by the lead: for the owner"])
+        return ([msg], []) if rec.get("scope_by") == "owner" else ([], [msg + ", named by the %s: for the owner" % rec.get("scope_by")])
     return [], []
 
 
