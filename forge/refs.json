@@ -180,11 +180,6 @@
   },
   {
    "file": "forge/COORDINATOR.md",
-   "token": "forge/worklist.yaml",
-   "reason": "names a tool not built yet (B11 worklist.py, B15 carry.py); the row goes stale when the tool lands, then it is deleted"
-  },
-  {
-   "file": "forge/COORDINATOR.md",
    "token": "carry.py",
    "reason": "names a tool not built yet (B11 worklist.py, B15 carry.py); the row goes stale when the tool lands, then it is deleted"
   }
