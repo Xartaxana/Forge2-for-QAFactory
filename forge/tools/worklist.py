@@ -311,35 +311,54 @@ def topic_candidates(data, topic):
     return sorted([r for r in data["records"] if r["topic"] == topic and r["state"] != "done"], key=lambda r: (activity(r), idnum(r)), reverse=True)
 
 
+def check_kind_topic(rows, a):
+    for what, val, key in (("kind", a.kind, "kinds"), ("topic", a.topic, "topics")):
+        known = [r for r in rows[key] if r["id"] == val and not r.get("retired")]
+        if not known:
+            door = "; add a row to forge/worklist-rows.yaml in the same commit" if what == "topic" else ""
+            raise Refuse("unknown %s %r; known: %s%s" % (what, val, ", ".join(r["id"] for r in rows[key] if not r.get("retired")), door))
+
+
+def add_checks(root, rows, a):
+    """The arguments of `add`, in the order they are refused; returns the checked text."""
+    check_kind_topic(rows, a)
+    text = text_check(a.text)
+    bad = source_problem(root, rows, a.source, True)
+    if bad:
+        raise Refuse(bad)
+    if a.goal and (a.kind != "idea" or not os.path.exists(os.path.join(root, a.goal))):
+        raise Refuse("--goal is for kind idea with an existing path")
+    if a.for_ and a.for_ not in FOR:
+        raise Refuse("--for takes %s" % "|".join(FOR))
+    return text
+
+
+def show_candidates(cands, topic):
+    for r in cands[:20]:
+        print("%s %s %s%s: %s" % (r["id"], r["state"], r["kind"], " (reason: %s)" % r["reason"] if r["state"] == "dropped" else "", r["text"][:120]))
+    if len(cands) > 20:
+        print("and %d more: worklist.py list --topic %s" % (len(cands) - 20, topic))
+    raise Refuse("candidates shown: rerun with --new, or worklist.py repeat L-<n> --source ...", 4)
+
+
+def new_record(data, a, text):
+    n = max([idnum(r) for r in data["records"]] + [0]) + 1
+    rec = {"id": "L-%d" % n, "kind": a.kind, "topic": a.topic, "text": text, "source": a.source, "created": now_ts(), "state": "open"}
+    if a.goal:
+        rec["goal"] = a.goal
+    rec["for"] = a.for_ or ("owner" if a.kind == "question" else "lead")
+    rec["repeats"], rec["history"] = [], []
+    return rec
+
+
 def cmd_add(root, a):
     def run():
         rows, data = writable(root)
-        for what, val, key in (("kind", a.kind, "kinds"), ("topic", a.topic, "topics")):
-            known = [r for r in rows[key] if r["id"] == val and not r.get("retired")]
-            if not known:
-                door = "; add a row to forge/worklist-rows.yaml in the same commit" if what == "topic" else ""
-                raise Refuse("unknown %s %r; known: %s%s" % (what, val, ", ".join(r["id"] for r in rows[key] if not r.get("retired")), door))
-        text = text_check(a.text)
-        bad = source_problem(root, rows, a.source, True)
-        if bad:
-            raise Refuse(bad)
-        if a.goal and (a.kind != "idea" or not os.path.exists(os.path.join(root, a.goal))):
-            raise Refuse("--goal is for kind idea with an existing path")
-        if a.for_ and a.for_ not in FOR:
-            raise Refuse("--for takes %s" % "|".join(FOR))
+        text = add_checks(root, rows, a)
         cands = topic_candidates(data, a.topic)
         if cands and not a.new:
-            for r in cands[:20]:
-                print("%s %s %s%s: %s" % (r["id"], r["state"], r["kind"], " (reason: %s)" % r["reason"] if r["state"] == "dropped" else "", r["text"][:120]))
-            if len(cands) > 20:
-                print("and %d more: worklist.py list --topic %s" % (len(cands) - 20, a.topic))
-            raise Refuse("candidates shown: rerun with --new, or worklist.py repeat L-<n> --source ...", 4)
-        n = max([idnum(r) for r in data["records"]] + [0]) + 1
-        rec = {"id": "L-%d" % n, "kind": a.kind, "topic": a.topic, "text": text, "source": a.source, "created": now_ts(), "state": "open"}
-        if a.goal:
-            rec["goal"] = a.goal
-        rec["for"] = a.for_ or ("owner" if a.kind == "question" else "lead")
-        rec["repeats"], rec["history"] = [], []
+            show_candidates(cands, a.topic)
+        rec = new_record(data, a, text)
         if a.priority or a.release:
             agent_fields(rec, a, rec["created"], need_session(a), root)
         data["records"].append(rec)
@@ -368,62 +387,92 @@ def cmd_repeat(root, a):
     return locked(root, run)
 
 
-def state_fields(rec, a, session, ts, root):
-    """The new state's required field; the old state's fields are dropped (history keeps them)."""
-    s, day = a.state, parse_date(today())
-    if s not in STATES:
-        raise Refuse("--state takes %s" % "|".join(STATES))
-    for k in ("probe", "redecide", "commit", "answer", "reason", "by", "since"):
-        rec.pop(k, None)  # the old state's fields stay in history, never beside the new state
-    if s == "held":
-        if a.redecide:
-            d = parse_date(a.redecide)
-            if d is None or d <= day:
-                raise Refuse("--redecide must be a date after today (a held record looks forward)")
-            if (d - day).days > MAX_AHEAD:
-                raise Refuse("--redecide is over %d days ahead: a probe, or drop with a reason" % MAX_AHEAD)
-            rec["redecide"] = a.redecide
-        elif a.probe_action and a.probe_who and WHO_RE.fullmatch(a.probe_who):
-            rec["probe"] = {"action": text_check(a.probe_action, "probe action"), "who": a.probe_who}
-        else:
-            raise Refuse("held needs --probe-action and --probe-who (lead|owner|<role>|ci:<job>) or --redecide")
-    elif s == "done" and rec["kind"] == "question":
+def held_date(rec, a):
+    day, d = parse_date(today()), parse_date(a.redecide)
+    if d is None or d <= day:
+        raise Refuse("--redecide must be a date after today (a held record looks forward)")
+    if (d - day).days > MAX_AHEAD:
+        raise Refuse("--redecide is over %d days ahead: a probe, or drop with a reason" % MAX_AHEAD)
+    rec["redecide"] = a.redecide
+
+
+def held_fields(rec, a, session, ts, root):
+    if a.redecide:
+        held_date(rec, a)
+    elif a.probe_action and a.probe_who and WHO_RE.fullmatch(a.probe_who):
+        rec["probe"] = {"action": text_check(a.probe_action, "probe action"), "who": a.probe_who}
+    else:
+        raise Refuse("held needs --probe-action and --probe-who (lead|owner|<role>|ci:<job>) or --redecide")
+
+
+def done_fields(rec, a, session, ts, root):
+    if rec["kind"] == "question":
         if not a.answer or not WID_RE.fullmatch(a.answer) or words.resolve_id(root, a.answer) is None:
             raise Refuse("done on a question needs --answer W-<n> that resolves")
         rec["answer"] = a.answer
-    elif s == "done":
-        if not a.commit or not SHA_RE.fullmatch(a.commit):
-            raise Refuse("done needs --commit <7-40 hex>")
-        rec["commit"] = a.commit
-    elif s == "dropped":
-        rec["reason"] = text_check(a.reason or "", "reason")
-    elif s == "in_work":
-        rec["by"], rec["since"] = session, ts
+        return
+    if not a.commit or not SHA_RE.fullmatch(a.commit):
+        raise Refuse("done needs --commit <7-40 hex>")
+    rec["commit"] = a.commit
+
+
+def dropped_fields(rec, a, session, ts, root):
+    rec["reason"] = text_check(a.reason or "", "reason")
+
+
+def in_work_fields(rec, a, session, ts, root):
+    rec["by"], rec["since"] = session, ts
+
+
+STATE_RULES = {"held": held_fields, "done": done_fields, "dropped": dropped_fields, "in_work": in_work_fields}  # open: no field
+
+
+def state_fields(rec, a, session, ts, root):
+    """The new state's required field; the old state's fields are dropped (history keeps them)."""
+    if a.state not in STATES:
+        raise Refuse("--state takes %s" % "|".join(STATES))
+    for k in ("probe", "redecide", "commit", "answer", "reason", "by", "since"):
+        rec.pop(k, None)  # the old state's fields stay in history, never beside the new state
+    if a.state in STATE_RULES:
+        STATE_RULES[a.state](rec, a, session, ts, root)
+
+
+def hold_refused(rec, a):
+    """A record another session holds in_work is refused to every write that is no take-over."""
+    if rec["state"] == "in_work" and rec.get("by") != session_of(a) and not a.take_over:
+        last = (rec.get("history") or [{}])[-1].get("note", "")
+        raise Refuse("%s is held in_work by %s since %s%s; door: set %s --take-over --reason \"<why>\"" % (
+            a.id, rec.get("by"), rec.get("since"), " (" + last + ")" if last.startswith("take-over") else "", a.id))
+
+
+def take_over(rec, a, session, ts):
+    """The record alone keeps a take-over (D-1): the history entry names both sessions and the reason."""
+    if rec["state"] != "in_work" or rec.get("by") == session:
+        raise Refuse("--take-over is for a record another session holds in_work")
+    took = (rec["by"], text_check(a.reason or "", "reason"))
+    hist(rec, ts, rec["state"], rec["state"], "take-over: %s (%s -> %s)" % (took[1], took[0], session))
+    rec["by"], rec["since"] = session, ts
+    return took
+
+
+def set_state(rec, a, session, ts, root):
+    old = rec["state"]
+    if a.state and not (a.state == "in_work" and old == "in_work"):
+        state_fields(rec, a, session, ts, root)
+        hist(rec, ts, old, a.state, text_check(a.note) if a.note else "")
+        rec["state"] = a.state
 
 
 def cmd_set(root, a):
     def run():
         _, data = writable(root)
         rec, ts = find(data, a.id), now_ts()
-        if rec["state"] == "in_work" and rec.get("by") != session_of(a) and not a.take_over:
-            last = (rec.get("history") or [{}])[-1].get("note", "")
-            raise Refuse("%s is held in_work by %s since %s%s; door: set %s --take-over --reason \"<why>\"" % (
-                a.id, rec.get("by"), rec.get("since"), " (" + last + ")" if last.startswith("take-over") else "", a.id))
+        hold_refused(rec, a)
         session = session_of(a)
         if a.take_over or a.state == "in_work" or a.priority or a.release:
             session = need_session(a)
-        took = None
-        if a.take_over:
-            if rec["state"] != "in_work" or rec.get("by") == session:
-                raise Refuse("--take-over is for a record another session holds in_work")
-            took = (rec["by"], text_check(a.reason or "", "reason"))
-            hist(rec, ts, rec["state"], rec["state"], "take-over: %s (%s -> %s)" % (took[1], took[0], session))
-            rec["by"], rec["since"] = session, ts
-        old = rec["state"]
-        if a.state and not (a.state == "in_work" and old == "in_work"):
-            state_fields(rec, a, session, ts, root)
-            hist(rec, ts, old, a.state, text_check(a.note) if a.note else "")
-            rec["state"] = a.state
+        took = take_over(rec, a, session, ts) if a.take_over else None
+        set_state(rec, a, session, ts, root)
         if a.for_:
             if a.for_ not in FOR:
                 raise Refuse("--for takes %s" % "|".join(FOR))
@@ -484,36 +533,39 @@ def store_or_none(root):
     return rows, data, ("no records yet" if data is None else None)
 
 
-def build_view(root, rows, data, who=None, release=False):
-    day, (tag, terr) = today(), newest_tag(root)
-    kinds = {k["id"]: k for k in rows["kinds"]}
-    recs = data["records"]
+def visible_records(recs, day, who, release):
     visible = [r for r in recs if r["state"] in ("open", "in_work") or is_due(r, day)]
     if release:
         visible = [r for r in recs if r.get("release") == "yes" and r["state"] not in ("done", "dropped")]
     if who:
         visible = [r for r in visible if r.get("for", "lead") == who]
-    due_n = sum(1 for r in visible if is_due(r, day))
-    flat = ordered(visible, day)
-    if release:
-        flat = sorted(flat, key=lambda r: 0 if passed_tag(r, tag) else 1)
+    return visible
 
-    def card(r):
-        src = r.get("owner_source", {})
-        return {"id": r["id"], "kind": r["kind"], "kind_label": kinds.get(r["kind"], {}).get("label", r["kind"]),
-                "color": kinds.get(r["kind"], {}).get("color", "#999999"), "state": r["state"], "priority": r.get("priority"),
-                "release": r.get("release", "no"), "owner_source": src, "priority_by": "owner" if "priority" in src else "agent",
-                "release_by": "owner" if "release" in src else "agent", "repeats": len(r.get("repeats", [])), "text": r["text"],
-                "due": r.get("redecide") if is_due(r, day) else None, "release_passed": passed_tag(r, tag),
-                "by": r.get("by"), "topic": r["topic"], "for": r.get("for", "lead")}
-    cards = [card(r) for r in flat]
-    topics = ids_of(rows, "topics")
-    order = ["architect", "owner"] + ["topic:" + t for t in topics]
-    gkey = lambda c: c["for"] if c["for"] in ("architect", "owner") else "topic:" + c["topic"]  # noqa: E731
+
+def card_of(r, kinds, day, tag):
+    src = r.get("owner_source", {})
+    return {"id": r["id"], "kind": r["kind"], "kind_label": kinds.get(r["kind"], {}).get("label", r["kind"]),
+            "color": kinds.get(r["kind"], {}).get("color", "#999999"), "state": r["state"], "priority": r.get("priority"),
+            "release": r.get("release", "no"), "owner_source": src, "priority_by": "owner" if "priority" in src else "agent",
+            "release_by": "owner" if "release" in src else "agent", "repeats": len(r.get("repeats", [])), "text": r["text"],
+            "due": r.get("redecide") if is_due(r, day) else None, "release_passed": passed_tag(r, tag),
+            "by": r.get("by"), "topic": r["topic"], "for": r.get("for", "lead")}
+
+
+def group_key(c):
+    return c["for"] if c["for"] in ("architect", "owner") else "topic:" + c["topic"]
+
+
+def group_cards(rows, cards):
+    order = ["architect", "owner"] + ["topic:" + t for t in ids_of(rows, "topics")]
     labels = {"architect": "Архитектору", "owner": "Владельцу"}
     labels.update({"topic:" + t["id"]: t["label"] for t in rows["topics"]})
-    groups = [{"key": k, "label": labels.get(k, k), "records": [c for c in cards if gkey(c) == k]} for k in order]
-    groups += [{"key": k, "label": k, "records": [c for c in cards if gkey(c) == k]} for k in sorted({gkey(c) for c in cards} - set(order))]
+    groups = [{"key": k, "label": labels.get(k, k), "records": [c for c in cards if group_key(c) == k]} for k in order]
+    groups += [{"key": k, "label": k, "records": [c for c in cards if group_key(c) == k]} for k in sorted({group_key(c) for c in cards} - set(order))]
+    return groups
+
+
+def view_counts(recs, cards, kinds, day, tag, due_n):
     counts = {"open": sum(1 for c in cards if c["state"] == "open"), "in_work": sum(1 for c in cards if c["state"] == "in_work"),
               "total": len(cards), "held": sum(1 for r in recs if r["state"] == "held" and not is_due(r, day)), "redecide": due_n,
               "for_architect": sum(1 for c in cards if c["for"] == "architect"), "for_owner": sum(1 for c in cards if c["for"] == "owner"),
@@ -522,8 +574,22 @@ def build_view(root, rows, data, who=None, release=False):
               "per_kind": {k: sum(1 for c in cards if c["kind"] == k) for k in kinds},
               "per_priority": {p: sum(1 for c in cards if c["priority"] == p) for p in PRIO}}
     counts["per_priority"]["unset"] = sum(1 for c in cards if c["priority"] not in PRIO)
-    return {"schema": "worklist-view/1", "counts": counts, "top": cards[:3], "groups": [g for g in groups if g["records"]],
-            "newest_tag": tag, "release_error": terr, "empty": None if cards else "0 open"}
+    return counts
+
+
+def build_view(root, rows, data, who=None, release=False):
+    day, (tag, terr) = today(), newest_tag(root)
+    kinds = {k["id"]: k for k in rows["kinds"]}
+    recs = data["records"]
+    visible = visible_records(recs, day, who, release)
+    due_n = sum(1 for r in visible if is_due(r, day))
+    flat = ordered(visible, day)
+    if release:
+        flat = sorted(flat, key=lambda r: 0 if passed_tag(r, tag) else 1)
+    cards = [card_of(r, kinds, day, tag) for r in flat]
+    groups = group_cards(rows, cards)
+    return {"schema": "worklist-view/1", "counts": view_counts(recs, cards, kinds, day, tag, due_n), "top": cards[:3],
+            "groups": [g for g in groups if g["records"]], "newest_tag": tag, "release_error": terr, "empty": None if cards else "0 open"}
 
 
 def line_of(view):
