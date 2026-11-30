@@ -13,13 +13,16 @@ import math
 import os
 import re
 import sys
-from decimal import Decimal
+from decimal import Decimal, localcontext
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RATES = os.path.join(ROOT, "measure", "rates.yaml")
 KINDS = ("in", "out", "cache_read", "cache_write", "cache_write_1h")
 UNCHECKED = "unchecked -- one source"
-NUMBER = re.compile(r"\d+(\.\d+)?", re.ASCII)  # the only forms json reads back: `.5`, `+3`, `NaN`, `1E-1`, a Unicode digit poison the file (F1, F10)
+# ONE mask for the writer and the reader (D-3 N1): digits, optional .digits, at most 12 before the point and 12 after; `.5`, `+3`, `1E-1`, NaN,
+# a Unicode digit are outside it, and 10^12 x 10^12 tokens keeps the price finite (N3)
+NUMBER = re.compile(r"\d{1,12}(\.\d{1,12})?", re.ASCII)
+MAX_TOKENS = 10**12  # N2: a count above it is unmeasured
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)  # `2026-6-1` sorts after `2026-07-01` as text: the wrong row priced (t-2105 F10)
 sys.path.insert(0, os.path.join(ROOT, "forge", "tools"))
 import ratchets  # noqa: E402  (base_of, git, Refuse: one base resolution for every forge tool, t-2105 F5)
@@ -59,12 +62,38 @@ def row_why(row):
         return "model, currency and speed are text"
     if "prompt_over" in row and not positive(row["prompt_over"]):
         return "prompt_over %r is not a positive integer" % (row["prompt_over"],)
-    bad = [k for k in KINDS if row.get(k) is not None and (not figure(row[k]) or row[k] < 0)]
-    return "rate %s must be a finite non-negative number" % ", ".join(bad) if bad else None
+    return None
+
+
+class Raw(str):
+    """The raw text of one JSON number, as the parser saw it (D-3 N1)."""
+
+
+def no_constant(text):
+    raise ValueError("%s is no number" % text)
+
+
+def one_object(pairs):
+    keys = [k for k, _ in pairs]
+    dup = sorted({k for k in keys if keys.count(k) > 1})
+    if dup:
+        raise ValueError("duplicate key " + ", ".join(dup))
+    return dict(pairs)
+
+
+def parse_row(text):
+    """A rate row's JSON with each number kept as raw text; ValueError names why it is not a rate row (D-3 N1)."""
+    row = json.loads(text, parse_float=Raw, parse_int=Raw, parse_constant=no_constant, object_pairs_hook=one_object)
+    for k in (k for k in KINDS if isinstance(row, dict) and k in row):
+        if not isinstance(row[k], Raw) or not NUMBER.fullmatch(row[k]):
+            raise ValueError("rate %s %r is not digits with optional .digits, at most 12 each side" % (k, row[k]))
+    if isinstance(row, dict):  # a number outside the rate keys (prompt_over) is read as the parser would have read it
+        row.update({k: float(v) if re.search("[.eE]", v) else int(v) for k, v in row.items() if isinstance(v, Raw) and k not in KINDS})
+    return row
 
 
 def read_rows(path):
-    """Rows with the written decimals of each rate (the tolerance is computed from them, no constant)."""
+    """Rows with each rate as Decimal of its raw text and `_d`, the digits written after the point (the tolerance is computed from them)."""
     if not os.path.isfile(path):
         return None
     rows = []
@@ -74,15 +103,15 @@ def read_rows(path):
         if not line.strip() or line.lstrip().startswith("#"):
             continue
         try:
-            row = json.loads(line.strip()[1:])  # `- {JSON object}`: JSON syntax, valid YAML, no PyYAML
+            row = parse_row(line.strip()[1:])  # `- {JSON object}`: JSON syntax, valid YAML, no PyYAML
         except ValueError as exc:
             raise ratchets.Refuse("%s:%d: not a rate row (%s)" % (path, n, exc))
         why = row_why(row)
         if why:
             raise ratchets.Refuse("%s:%d: %s" % (path, n, why))
         row["_date"] = day(row["tariff_date"])
-        row["_d"] = {k: len(m.group(1) or "") for k in KINDS
-                     for m in [re.search(r'"%s": *-?\d+(?:\.(\d+))?' % k, line)] if m}
+        row["_d"] = {k: len(row[k].partition(".")[2]) for k in KINDS if k in row}
+        row.update({k: Decimal(row[k]) for k in KINDS if k in row})
         rows.append(row)
     return rows
 
@@ -134,6 +163,8 @@ def token_why(key, tok):
         v = tok.get(k)
         if k not in tok and k != "cache_write_1h" or k in tok and not (isinstance(v, int) and not isinstance(v, bool) and v >= 0):
             return "token field %s of %s" % (k, key)
+        if v is not None and k in tok and v > MAX_TOKENS:  # N2
+            return "token field %s of %s is over %d" % (k, key, MAX_TOKENS)
     return None
 
 
@@ -163,8 +194,10 @@ def compute(tokens_by_model, harness_cost=None, at=None, path=RATES):
                 continue
             if row.get(k) is None:
                 return unmeasured("no rate for %s (%s)" % (key, k))
-            total += Decimal(str(row[k])) * n / 10**6
-            tol += Decimal(n) / 10**6 * Decimal("0.5") * Decimal(10) ** -row["_d"].get(k, 0)
+            with localcontext() as ctx:  # 12+12 digits x 10^12 tokens is past the default 28: no rounding in the sum (N1)
+                ctx.prec = 100
+                total += row[k] * n / 10**6
+                tol += Decimal(n) / 10**6 * Decimal("0.5") * Decimal(10) ** -row["_d"].get(k, 0)
         used[key] = row
     cur = {r["currency"] for r in used.values()}
     if len(cur) > 1:
@@ -211,7 +244,7 @@ def add_rate(a, path=RATES):
         parts['"prompt_over"'] = str(a.prompt_over)
     line = "- {" + ", ".join("%s: %s" % kv for kv in parts.items()) + "}\n"
     try:
-        row = json.loads(line[1:])
+        row = parse_row(line[1:])
     except ValueError as exc:
         raise ratchets.Refuse("not a rate row: %s" % exc) from exc
     why = row_why(row)
@@ -220,8 +253,13 @@ def add_rate(a, path=RATES):
     key, tariff_day = row_key(row), day(row["tariff_date"])
     if any(row_key(r) == key and r["_date"] == tariff_day for r in read_rows(path) or ()):
         raise ratchets.Refuse("a row for %s with tariff_date %s exists; rows are never edited" % (key, a.tariff_date))
-    with open(path, "a", encoding="utf-8") as f:
-        f.write(line)
+    with open(path, "a+b") as f:  # N4: a file whose last row lacks its line feed gets one first, never two rows on one line
+        f.seek(0, 2)
+        lead = b""
+        if f.tell():
+            f.seek(-1, 2)
+            lead = b"" if f.read(1) == b"\n" else b"\n"
+        f.write(lead + line.encode("utf-8"))
 
 
 def check(base, path=RATES, out=print):

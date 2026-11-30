@@ -432,3 +432,13 @@ def test_live(tmp_path, capsys, spec, extra, must, must_not, src):
     assert seeded.main(["live", "--root", str(tmp_path)]) == 0
     out = capsys.readouterr().out
     assert all(m in out for m in must) and not any(m in out for m in must_not), (out, src)
+
+
+@pytest.mark.parametrize("before, rows", [(b'{"a": 1}', 2), (b"", 1)])
+def test_append_after_a_missing_line_feed(tmp_path, before, rows):
+    # expected from: card B4 N4 beyond B4 (D-3 item 3): a last row without its line feed stays its own row; an empty file starts clean.
+    p = tmp_path / "runs.jsonl"
+    p.write_bytes(before)
+    seeded.append(str(p), [{"b": 2}])
+    got = p.read_bytes()
+    assert got.startswith(before) and len(seeded.read_jsonl(str(p))) == rows and not got.startswith(b"\n") and got.endswith(b"\n")

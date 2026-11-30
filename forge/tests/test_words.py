@@ -204,3 +204,11 @@ def test_linked_worktree_refused(tmp_path):
     code, out = run(wt, "add", "-", stdin=new)
     assert code == 2 and "linked worktree" in out and "forge2-repo/forge/tools/words.py" in out
     assert run(str(main), "add", "-", stdin=new)[0] == 0
+
+
+@pytest.mark.xfail(strict=True, reason="words.append refuses a registry that is not canonical, a missing last line feed included (analog, words.py not edited)")
+def test_add_after_a_missing_line_feed(tmp_path):
+    """expected from: card B4 N4 beyond B4 (D-3 item 3): a registry whose last line lacks its line feed, then an add -> two parseable records."""
+    root = world(tmp_path, words.render([rec(1)]).encode("utf-8").rstrip(b"\n"))
+    assert run(root, "add", "-", stdin=json.dumps(rec(2)).encode("ascii"))[0] == 0
+    assert [r["id"] for r in words.read_registry(root)[0]] == ["W-1", "W-2"]
