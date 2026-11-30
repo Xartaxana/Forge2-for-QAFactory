@@ -34,7 +34,7 @@ In a project the factory writes under `<work_root>/` (2a, 2f, 2g) and test code 
 
 **Invariants kept** (how -> what shows it broken).
 - AR-7, P1, FR-47: no tool is the only road but each store's writer (AR-14); a run by another road counts with `obtained_by`; manual "passed" evidence is tool-recorded (P26), else reason "executed by agent, no evidence" (why; 2c) -> a run refused for its road; agent-written proof.
-- AR-6, P5: every read route, never an LLM agent: sources land whole -> a `sources` row that is another agent's summary.
+- AR-6, P5: use any sufficient authorized read route. Record the original material with provenance -> a summary standing in for the source.
 - AR-8: `context.py` hands the stage its sections, pages, commands -> a performer searching the package.
 - AR-9, P15, FR-1, FR-2: a refusal names the expectation and a door the refused party has; a person's word passes it -> a doorless refusal.
 - AR-10, FR-38: every check is in the stage's page before work (F12) -> a debt the page never named.
@@ -51,7 +51,7 @@ In a project the factory writes under `<work_root>/` (2a, 2f, 2g) and test code 
 - AR-24, FR-8, FR-9: answers verbatim, with executor -> an answer with none.
 - AR-25, AR-17, P3, P22: every stage state has a move (2a); the unknown goes to one conductor seam -> a dead end.
 - AR-19 (narrowed): one exit check, one handoff form -> a check outside `gate-rules.yaml`.
-- AR-26, P23: the requirement is the unit from stage 1 to delivery -> a check with no earlier requirement (G4.1).
+- AR-26, P23: a live requirement carries traceability to delivery -> a check with no live requirement (G4.1, A23).
 - AR-27, AR-28, FR-59, P21: an unknown never passes, is reported by name; three outcomes -> `0` or green for an unmeasured fact.
 - AR-29, P27: code judges shape, joins, presence; meaning by critic or person; unlisted reasons routed up -> code judging meaning or wording.
 - P13, FR-4: a person's word passes any gate (`passes`), never the launching model's -> an unpassable gate; a pass in a comparison run.
@@ -105,30 +105,30 @@ In a project the factory writes under `<work_root>/` (2a, 2f, 2g) and test code 
 
 | State | When | Move |
 |---|---|---|
-| `waiting` | `reads` not ready | launch when ready |
+| `waiting` | required inputs in scope pending | launch when applicable prior or supplied inputs are ready |
 | `open` | launched | performer works, may call `exit_check.py`, asks exit |
-| `refused` | exit or `after_critic` with open debts | relaunch fresh with the debt list and its sections, back to that step (`after_critic`: re-check of changed rows, F60); same debts refused `refusal_relaunch_max` (data, 2) times -> conductor |
+| `refused` | exit or `after_critic` with open debts | apply a trusted, applicable pass to its named debt and re-check that step (C4-1); relaunch for remaining debts; same set refused `refusal_relaunch_max` (2) times -> conductor |
 | `in_critic` | `exit` rules met, preview built, stage has a critic | `critic.py`, fresh, same page; findings -> `fix_round`; none -> `after_critic` rules: G4.5 unmet -> `critic.py` for unprobed tests; other unmet -> `refused`; met -> stop or `exited` |
 | `fix_round` | open critic findings, round n (F8) | relaunch fresh with findings and the sections they name; critic re-checks those; rounds spent -> `to_report`, go on; no critic: relaunch with the person's words, rebuild -> `at_stop` |
 | `at_stop` | rules met, document built, stage has a stop | `ask.py`; by answer (V4): approved -> `exited` (stage 3 sets `approved_plan_seq`); fixes -> `fix_round` with the words; partial -> returned rows staled, `open`; intent changed -> `approved_plan_seq` `null`, old-intent rows staled, stage 1 or 3 reopened, next approval sets it; stop -> `stopped` |
-| `held` | all remaining rows held by open questions | others go on; the answer releases them -> `open` |
+| `held` | all remaining rows held by open questions | others go on; answer -> `open`, or the original refused step for a scoped pass |
 | `stopped` | the person said stop | record kept; on resume verify changes to requirements, answers, code and build before using saved results (V3) |
 | `exited` | exit met | later stage stales its rows -> `stale`; shortfall names it -> `shortfall` |
 | `stale` | rows of an exited stage staled (rule 7) | relaunch with stale rows only; met rows stay met |
 | `shortfall` | open shortfall names an exited producer | relaunch the producer with those rows only; consumer holds only dependent rows |
-| `no_move` | context over the host window, a state the data lacks, launch error | conductor seam |
+| `no_move` | context over the host window, repeated refusal, a state the data lacks, launch error | conductor seam. A trusted pass for the triggering debt resumes its original refused step. |
 
 Conductor seam, one entry in `run_stage.py`. In: state, evidence (row ids, refusal text, journal events), options from `conductor.md` (split a group, sections by pointer, ask). Out: `decisions` rows (decision, reason, option, target state; F43) or a question via `ask.py`; runs no commands, never cuts a context.
 
 ### 2b Stage row (`factory/data/stages.yaml`), route row (`routes.yaml`), loader
-- Stage: `id`, `name`, `reads`, `leaves` (`required|optional`), `craft`, `exit` (rule ids; due from the first, 2c), `critic` (`none`|page), `stop` (`none`|doc id|form), `grouped`, `parallel_max`. Route: `id`, `stages`; only `story` now. Stage 1 leaves `sources`, `understanding`, `requirements`, `questions`; stage 3 leaves `expectations`.
+- Stage: `id`, `name`, `outcome` (short instruction stating the stage's contribution), `reads`, optional `supplied` (subset of `reads` eligible for grounded supplied input), `leaves` (`required|optional`), `craft`, `exit` (rule ids; due from the first, 2c), `critic` (`none`|page), `stop` (`none`|doc id|form), `grouped`, `parallel_max`. Route: `id`, `stages`; only `story` now. Stage 1 leaves `sources`, `understanding`, `requirements`, `questions`; stage 3 leaves `expectations`.
 - Writer C3-2 (a change is a behaviour change, comparison run). Readers: `rows.py`, `run_stage.py`, `context.py`, `exit_check.py`, W1.
 - `rows.py` loads every `factory/data/*.yaml`: absent or unreadable -> launch refused naming the file and its card; never an empty list (AR-28).
 - No `reads`: stage 1 only on the standard route. A request outside a configured route uses the needed craft, available inputs and permitted tools. Missing page: W1 names it for the configured stage. Context over the window: use scoped rows with references via the conductor seam; preserve their whole source text.
 
 ### 2c Gate rule row (`factory/data/gate-rules.yaml`), reasons (`reasons.yaml`)
 - Fields: `id`, `over` (sections), `when` (`exit|after_critic|critic|stop|ask|ci`: every section-3 id is a row, `exit_check.py` runs the first two; F41), `checks` (a predicate of `exit_check.py`), `owner` (`data|judgment|intent`), `class`, `debt` (what is open, what closes it), `door` (tool, field or reason; always also a `passes` row), `protects` + `origin` (plan 4.3), `on_unknown` (`ask`|`default: <v>`, printed).
-- SCOPE BY SECTION: a rule falls DUE at the stage whose `exit` (2b) first names it, then runs at every exit over every live row of `over`, whoever wrote it. Debtor = the stage leaving the missing part: a row's own fields -> its `stage`; "each X has a Y" -> the stage leaving Y, never X's author; else the exiting stage. Debtor exiting -> `refused`; exited -> shortfall. Stage-4 rules see the exiting group's rows; other groups' at their own exit and the stage's last exit. Invariant (fix 5 vs rule 7): verdicts are per row and a met row stays met, so only new, revised or stale rows yield debts.
+- SCOPE BY SECTION: a rule falls DUE at its declared stage, then runs at later exits over live rows. On direct entry, apply shared guards, entered-stage gates and applicable approvals; validate supplied prerequisites at entry (C4-1). Debtor = the stage leaving the missing part: a row's own fields -> its `stage`; "each X has a Y" -> the stage leaving Y, never X's author; else the exiting stage. Debtor exiting -> `refused`; exited -> shortfall. Stage-4 rules see the exiting group's rows; other groups' at their own exit and the stage's last exit. Invariant (fix 5 vs rule 7): verdicts are per row and a met row stays met, so only new, revised or stale rows yield debts.
 - Late rows (`seq` above what the section's critic saw) go to the next critic gate by name; after G6.C to its re-check, else the report "not critiqued".
 - ORDER at G3, G4, G6: `exit` rules -> `docs_build.py` preview (none without a document) -> critic, reading it -> fix rounds (each rebuilds it; critic re-checks) -> `after_critic` rules incl. D1, G6.1 on the built document -> person stop; a failure there: fix round + re-check, never a silent rewrite. Critic-less stop (stages 1, 2, 5): `exit` rules -> build -> `after_critic` (D1) -> stop. Invariant: the person never sees a document the critic has not seen.
 - Reasons: "stand unavailable" (attempt), "no reliable expectation source", "source unavailable", "person decided not to check" (words), "code not written yet", "no tool for this surface", "executed by agent, no evidence" (why), `other` (own words + attempt). A named row closes the debt; `other` is never refused: a provisional pass routed up (next critic gate, else the person at the next stop, else the conductor), accepted or returned in `reason_verdicts` (-> shortfall). Every reason is in the report by name.
@@ -183,8 +183,8 @@ Owner: data = code; judgment = a role, accepted a tier above; intent = the perso
 | G3.4 | each source: requirements or "none" | sources, requirements | data | xref | debt |
 | G3.C | requirements vs sources; checks meaningful; pyramid; not one-to-one (advice: link ratio) | requirements, checks | judgment (critic) | - | finding |
 | G3.P | test plan approved, separate answer | - | intent | - | waits |
-| G4.1 | each check/test has a requirement of lower `seq` | checks, tests | data | xref | debt (defect) |
-| G4.2 | each planned check: autotest run, manual pass with tool evidence, or reason | checks, runs, evidence | data | presence | debt |
+| G4.1 | each check/test links a live requirement, including a sourced explicit effect under C3-2 (A23) | checks, tests, requirements | data | xref | debt (defect) |
+| G4.2 | each planned check: applicable run or tool evidence for the case, build and conditions, or reason (C4-4) | checks, runs, evidence | data | presence | debt |
 | G4.3 | links whole both ways | links, tests, evidence | data | xref | debt |
 | G4.4 | linter passes on the stage's test files, if key `linter` | tests | data | presence | `n/a` row |
 | G4.C | test checks its claim (probe, P30, rows via `record.py`); evidence shows it | tests, evidence | judgment (critic) | - | not proven |
