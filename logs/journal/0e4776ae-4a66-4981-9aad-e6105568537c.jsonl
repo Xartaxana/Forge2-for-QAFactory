@@ -50,3 +50,5 @@
 {"ts": "2026-11-30T23:10:52Z", "task": "t-2121", "event": "dispatch", "by": "lead", "note": "role:critic handle:ac048bbe8feac6ab6 node: B3 reviewed:0b2626a"}
 {"ts": "2026-11-30T23:14:19Z", "task": "t-2119", "event": "reject", "by": "lead", "note": "node: V27-collector; role:designer; reviewed:3ee0e9e; critic blocker (reviews/t-2119-factory-problems-apart.md, d2cd77b): F1 a RULES line still sends every finding to the report; F5 redaction row Q22 misses old patterns; 9 non-blocking; cause: recon"}
 {"ts": "2026-11-30T23:14:20Z", "task": "t-2119", "event": "dispatch", "by": "lead", "note": "role:designer handle:a05e4a2d810a84778 node: V27-collector"}
+{"ts": "2026-11-30T23:24:28Z", "task": "t-2121", "event": "accept", "by": "lead", "note": "node: B3; role:builder; merged PR 16 4cdccbb; reviewed:97b884e; critic fit_with_fixes, 5 fixes applied (97b884e, d0ec831); CI green 28 of 28"}
+{"ts": "2026-11-30T23:30:12Z", "task": "t-2119", "event": "dispatch", "by": "lead", "note": "role:critic handle:a67c02fbce33a49fb node: V27-collector reviewed:6a1d584"}
