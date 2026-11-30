@@ -75,12 +75,7 @@ def put(root, rel, data):
     ("defect_found", "builder: x", None, "s1", 2, "task"),
     ("defect_found", "x", "t-1", "s1", 2, "<agent>: <reason>"),  # t-2081 F9: the note form is refused for defect_found
     ("calibrated", "weekly reading through 2026-11-26", None, "s1", 0, ""),
-    ("takeover", "L-1 from s1: s1 died", "L-1", "s2", 0, ""),  # B14 2 and its C1-4 amends (t-2103 finding 11)
-    ("takeover", "s1 died", "L-1", "s2", 2, "L-<n> from <session>"),
-    ("takeover", "L-2 from s1: s1 died", "L-1", "s2", 2, "equal to --task"),
-    # t-2103 finding 20: the note's <session> is SESSION_RE itself, its 128/129 bound as for --session above
-    ("takeover", "L-1 from %s: x" % ("y" * 128), "L-1", "s2", 0, ""),
-    ("takeover", "L-1 from %s: x" % ("y" * 129), "L-1", "s2", 2, "L-<n> from <session>"),
+    ("takeover", "L-1 from s1: s1 died", "L-1", "s2", 2, "event"),  # D-1: the event is unknown again, one store for a take-over
     ("accept", "n", "t-1", "s1", 2, "--by"),  # t-2071 F4: an accept naming no acceptor is refused, never read as lead
 ])
 def test_journal_write(tmp_path, event, note, task, session, code, word):

@@ -30,17 +30,13 @@ EVENTS = ("dispatch", "accept", "reject", "return", "session_end", "cap_warning"
           "dispatch_skipped",  # t-2059 B4: COORDINATOR.md makes this event the Lead's only legal door to do a role's work itself
           "escalated",  # old rule 1047, returned by the owner 26.11.2026: work moved one tier up
           "lead_degraded", "lead_restored",  # old rules 1141-1145 (t-2066): the Lead degradation window, COORDINATOR.md
-          "defect_found", "calibrated",  # t-2071 F3: COORDINATOR.md's defect record (task = the ORIGINAL accept) and
-          # calibration record had no event the one writer accepts
-          "takeover")  # B14 2: worklist.py set --take-over writes it here, one road (t-2103 finding 11: it was refused)
-# dispatch_skipped, escalated, lead_degraded, lead_restored, defect_found, calibrated, takeover neither open nor close a task:
+          "defect_found", "calibrated")  # t-2071 F3: COORDINATOR.md's defect record (task = the ORIGINAL accept) and
+# calibration record had no event the one writer accepts
+# dispatch_skipped, escalated, lead_degraded, lead_restored, defect_found, calibrated neither open nor close a task:
 # only dispatch opens one; a late defect is recorded against accepted work, never by reopening it (COORDINATOR.md)
 # (open_tasks); an escalated task stays open and the higher tier's dispatch continues it (the Lead's answer to t-2061)
-NEEDS_TASK = ("dispatch", "accept", "reject", "return", "cap_warning", "cut", "escalated", "defect_found", "takeover")
+NEEDS_TASK = ("dispatch", "accept", "reject", "return", "cap_warning", "cut", "escalated", "defect_found")
 SESSION_RE = re.compile(r"[A-Za-z0-9_-]{1,128}")
-# B14 (its C1-4 amends): the takeover note is `L-<n> from <session>: <reason>` and its task is that L-<n>;
-# the session part is SESSION_RE itself, never a copy that drifts (t-2103 finding 20)
-TAKEOVER_NOTE_RE = re.compile(r"(L-[1-9]\d*) from (?:%s): \S" % SESSION_RE.pattern)
 # the line has no agent field: these events carry the agent as the note's prefix `<agent>: <reason>` (t-2061)
 AGENT_NOTE = ("dispatch_skipped", "escalated", "lead_degraded", "lead_restored", "defect_found")
 AGENT_NOTE_RE = re.compile(r"[a-z][a-z0-9-]*: ")
@@ -183,10 +179,6 @@ def write(a):
     m = AGENT_NOTE_RE.match(note) if a.event in AGENT_NOTE else None
     if a.event in AGENT_NOTE and not (m and note[m.end():].strip()):
         print("the note of %s must have the form `<agent>: <reason>` (agent [a-z][a-z0-9-]*, a non-blank reason)" % a.event)
-        return 2
-    t = TAKEOVER_NOTE_RE.match(note) if a.event == "takeover" else None
-    if a.event == "takeover" and not (t and t.group(1) == a.task):
-        print("the note of takeover must have the form `L-<n> from <session>: <reason>`, L-<n> equal to --task")
         return 2
     if a.event == "accept" and not a.by:  # t-2071 F4: a default acceptor read every unnamed accept as the Lead's
         print("--by is required for accept: name the acceptor, read as a rank against the executor's")

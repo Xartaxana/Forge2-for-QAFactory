@@ -283,12 +283,24 @@ def test_take_and_take_over(box):  # B14: one holder per record; a take-over nee
     code, out = box("--session", "s1", "set", a, "--note", "still mine")
     assert code == 2 and "s2" in out and "take-over: s1 died" in out and box.store()["records"][0]["by"] == "s2"
     assert box("set", a, "--state", "open")[0] == 2  # no session id: refused
-    # t-2103 finding 11, B14 2: the journal line `takeover` through journal.py's writer, its note form from the card
-    got = [json.loads(x) for x in open(os.path.join(box.root, "logs", "journal", "s2.jsonl"), encoding="utf-8")]
-    assert [(o["event"], o["task"], o["note"]) for o in got] == [("takeover", a, "L-1 from s1: s1 died")]
-    # t-2103 finding 19: a note over journal.NOTE_MAX is known before the write, so nothing is written (no record without its line)
-    code, out = box("--session", "s3", "set", a, "--take-over", "--reason", "y" * 400)
-    assert (code, "shorten the reason" in out, box.store()["records"][0]["by"]) == (2, True, "s2")
+    # D-1: a take-over lives in the record alone; a reason the text check passes is saved whole with its history, no journal line
+    assert not os.path.exists(os.path.join(box.root, "logs", "journal"))
+    rec = box.store()["records"][0]
+    assert rec["history"][-1]["note"] == "take-over: s1 died (s1 -> s2)"
+
+
+def test_takeover_edges_saved_whole_or_refused(box):  # edge: leading space, 301 characters, newline: never half
+    for reason in (" s1 died", "y" * 301, "a\nb"):
+        a = box.add()
+        box("--session", "s1", "set", a, "--state", "in_work")
+        before = box.store()["records"][-1]
+        code, out = box("--session", "s2", "set", a, "--take-over", "--reason", reason)
+        rec = box.store()["records"][-1]
+        if code == 0:
+            assert rec["by"] == "s2" and rec["history"][-1]["note"].startswith("take-over: ") and reason in rec["history"][-1]["note"]
+        else:
+            assert rec == before
+        assert not os.path.exists(os.path.join(box.root, "logs", "journal"))  # no second store either way
 
 
 def test_second_writer_waits_then_refuses(box, monkeypatch):  # card: lock, 10 s then `list busy`, nothing written
