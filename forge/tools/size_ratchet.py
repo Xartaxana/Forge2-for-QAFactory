@@ -3,6 +3,7 @@
 
 size_ratchet.py [--root D] [--base R]    exit 0 green, 1 a value above its ceiling or an unrecorded raise, 2 cannot judge
 Units: bytes, nonblank_lines, rows (of a JSON {"rows": [...]}), limit (read by another tool; only its raise is judged here).
+A row with `ceiling: null` is measured and printed, never judged (W-226); dropping a ceiling needs the raise line.
 A path with no file is `absent: 0`. `stage_start_load: null` is `not set` (F248): listed and counted, outside the exit.
 The figure line `tests: <t> lines, product: <p> lines (ratio <t/p>)` is never a verdict (B20 (f)): a file it cannot read
 makes the line n/a naming the file (t-1992 N1); a measured nonblank_lines row still reads strictly (exit 2).
@@ -28,11 +29,16 @@ def check_rows(data):
         if key == "stage_start_load":  # F3: an unknown form is never a pass; L5 (C4-6) defines the object
             raise ratchets.Refuse("%s: stage_start_load object: C4-6 not built" % REL)
         ok = isinstance(row, dict) and row.get("unit") in UNITS
-        ok = ok and type(row.get("ceiling")) is int and row["ceiling"] >= 0
+        ok = ok and (open_row(row) or type(row.get("ceiling")) is int and row["ceiling"] >= 0)
         paths = row.get("paths") if ok else None
         if not ok or (row["unit"] != "limit" and not (isinstance(paths, list) and paths and all(isinstance(p, str) for p in paths))):
             raise ratchets.Refuse("%s row %s: needs a known unit, a non-negative integer ceiling and paths" % (REL, key))
     return rows
+
+
+def open_row(row):
+    """W-226: a measured row with no ceiling; a `limit` row always has one (another tool reads it)."""
+    return row.get("ceiling") is None and row.get("unit") != "limit"
 
 
 def nonblank(root, rel):
@@ -66,6 +72,9 @@ def judge_row(root, key, row, out):
         out("%s: limit %d (read by its tool)" % (key, row["ceiling"]))
         return 0
     value = measure(root, row)
+    if open_row(row):
+        out("%s: %s (no ceiling: measured only)" % (key, "absent: 0" if value is None else "%d %s" % (value, row["unit"])))
+        return 0
     out("%s: %s (ceiling %d)" % (key, "absent: 0" if value is None else "%d %s" % (value, row["unit"]), row["ceiling"]))
     if (value or 0) <= row["ceiling"]:
         return 0
@@ -83,8 +92,8 @@ def raised(old, rows):
         elif isinstance(row, dict) and isinstance(before, dict):
             if (row["unit"], row.get("paths")) != (before["unit"], before.get("paths")):
                 keys[key] = "scan narrowed"
-            elif row["ceiling"] > before["ceiling"]:
-                keys[key] = "ceiling %d -> %d" % (before["ceiling"], row["ceiling"])
+            elif before["ceiling"] is not None and (row["ceiling"] is None or row["ceiling"] > before["ceiling"]):
+                keys[key] = "ceiling %d -> %s" % (before["ceiling"], "none" if row["ceiling"] is None else row["ceiling"])
     return {k: (what, ("word",)) for k, what in keys.items()}
 
 
