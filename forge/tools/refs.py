@@ -507,6 +507,26 @@ def cards_not_built(root, cfg=None):
     return card_states(root, cfg)[0]
 
 
+def card_index(root):
+    """B15's resolver (import, never a copy): {card id: {"files": [spec files with its heading], "keys": the `- keys:` line
+    or None, "status": the `- status:` word or None}}. A heading twice shows as two files; a section ends at the next `#` line."""
+    cfg = load_cfg(root)
+    forms, rels, out, cur = Forms(cfg["card_id"]), tracked(root), {}, None
+    for rel in (r for r in rels if SPEC_FILE.fullmatch(r)):
+        for line in ratchets.text_file(root, rel).split("\n"):
+            m = forms.heading.match(line)
+            if m:
+                cur = out.setdefault(m.group(1), {"files": [], "keys": None, "status": None})
+                cur["files"].append(rel)
+            elif line.startswith("#"):
+                cur = None
+            elif cur is not None and line.startswith("- keys:"):
+                cur["keys"] = line
+            elif cur is not None and line.startswith("- status:"):
+                cur["status"] = line[9:].split()[0] if line[9:].split() else None
+    return out
+
+
 def legacy_row(root, rel, base):
     cfg = load_cfg(root)
     raw = at_base(root, base, rel)

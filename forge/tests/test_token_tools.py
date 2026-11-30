@@ -10,7 +10,7 @@ import time
 import pytest
 
 T = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools")
-NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "test")
+NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "test", "carry")
 
 
 def run(tool, args, root, stdin=b"", env=None):
@@ -181,7 +181,7 @@ def test_journal_concurrent_writers(tmp_path):
 
 
 BASE = ["new", "--role", "builder", "--task", "t-9", "--given", "a.md", "--non-goals", "n", "--handoff", "h", "--edges",
-        "e", "--dod", "python -B x.py", "--siblings", "none -- s", "--test", "none -- t"]
+        "e", "--dod", "python -B x.py", "--siblings", "none -- s", "--card", "A1", "--carry-skip", "s", "--test", "none -- t"]
 
 
 # expected from: card C1-4 and card B5 (the caps line in both worlds, the header lines, the owns rule) and R11-f (an
@@ -245,7 +245,7 @@ def test_hook_limits_line_states_use(tmp_path, monkeypatch, age, used):  # t-211
 
 def full(tmp_path):
     return ("task: t\nrole: builder\ncaps: x\ngiven:\na.md\nowns:\n%s/a.py\nnon-goals: n\nhandoff: h\nedges: e\n"
-            "DoD: `c`\nsiblings: s\ntest: t\n" % str(tmp_path).replace("\\", "/"))
+            "DoD: `c`\nsiblings: s\ntest: t\ncarry: A1 -- skipped: s\n" % str(tmp_path).replace("\\", "/"))
 
 
 # expected from: card C1-4 and R11-f (check names each absent line; roles; one-line values; header lines are outside
@@ -593,3 +593,42 @@ def test_journal_append_after_a_missing_line_feed(tmp_path):
     assert jw(tmp_path, "refuse", "b", task=None)[0] == 0
     lines = (tmp_path / "logs" / "journal" / "s1.jsonl").read_text().splitlines()
     assert [json.loads(x)["note"] for x in lines] == ["a", "b"]
+
+
+LEDGER = "| XX-1 | a | (top) | rule | what | carried | A1;B2 | A1 K1 | - | - | - | - |\n"
+NOCARD = BASE[:BASE.index("--card")] + BASE[BASE.index("--test"):]
+CARD = lambda c: NOCARD[:-2] + ["--card", c, "--test", "t"]
+
+
+def with_ledger(tmp_path, text):
+    folder = tmp_path / "forge" / "specs" / "recon" / "carry"
+    folder.mkdir(parents=True)
+    (folder / "x.md").write_text(text)
+
+
+# expected from: card B15 DISPATCH and K8 (new --card prints `carry:` by calling carry.py rows; a builder dispatch without it
+# is `missing: carry`; --carry-skip prints the skipped line; a refusal or an absent folder makes new exit 1) and C1-4 check
+@pytest.mark.parametrize("args,ledger,code,word", [
+    (BASE, None, 0, "carry: A1 -- skipped: s"),
+    (NOCARD, None, 1, "missing: carry"),
+    (CARD("A1"), None, 1, "ledger folder absent"),
+    (CARD("A1"), LEDGER, 0, "carry: A1 -- XX-1"),
+    (CARD("B2"), LEDGER.replace("carried |", "not-found |"), 1, "blocked: B2: rows XX-1"),
+    (CARD("C9"), LEDGER, 0, "carry: C9 -- none"),
+])
+def test_dispatch_new_carry(tmp_path, args, ledger, code, word):
+    if ledger:
+        with_ledger(tmp_path, ledger)
+    got, out = run("dispatch.py", args + ["--owns", str(tmp_path).replace("\\", "/") + "/a.py"], tmp_path)
+    assert got == code and word in out
+
+
+@pytest.mark.parametrize("line,ledger,word", [
+    ("A1 -- XX-1", True, "ok"), ("A1 -- XX-9", True, "XX-9 is in no ledger"), ("A1 -- none", False, "ok"),
+    ("A1 -- XX-1", False, "ledgers unreadable"), ("typed by hand", True, "not `<card> --"),
+])
+def test_dispatch_check_carry_ids(tmp_path, line, ledger, word):
+    if ledger:
+        with_ledger(tmp_path, LEDGER)
+    text = full(tmp_path).replace("carry: A1 -- skipped: s", "carry: " + line)
+    assert word in run("dispatch.py", ["check", "-"], tmp_path, text.encode())[1]
