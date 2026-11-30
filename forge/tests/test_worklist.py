@@ -412,3 +412,77 @@ def test_pane_door_text_is_one():  # finding 16: one door text in two files, hel
     fw = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(fw)
     assert fw.PANE_DOOR == wl.BY_DOOR
+
+
+PANE, H = "pane 2026-11-27T10:00:00Z", [{"field": "priority"}]  # the one legal `pane <ts>` form; a history entry for priority
+
+
+@pytest.mark.parametrize("rec,want", [  # one malformed field per arm of field_problems (crap gate, t-2103 PR 15); arm -> row
+    ({}, []),
+    ({"priority": "P9", "owner_source": {"priority": PANE}, "history": H}, ["priority value 'P9' unknown"]),  # value not legal
+    ({"release": "yes"}, ["release: field without a source"]),  # no source (and so no history demanded)
+    ({"priority": "P1", "owner_source": {"priority": PANE}, "agent_source": {"priority": "s1"}, "history": H},
+     ["priority: both owner_source and agent_source"]),
+    ({"priority": "P1", "owner_source": {"priority": "D-1"}, "history": H},  # a decision id is not a word
+     ["priority: owner_source 'D-1' is neither a live-kind word W-<n> nor `pane <ts>`"]),
+    ({"priority": "P1", "owner_source": {"priority": "W-9"}, "history": H},  # unknown word
+     ["priority: owner_source 'W-9' is neither a live-kind word W-<n> nor `pane <ts>`"]),
+    ({"priority": "P1", "owner_source": {"priority": "pane x"}, "history": H},  # partial pane form
+     ["priority: owner_source 'pane x' is neither a live-kind word W-<n> nor `pane <ts>`"]),
+    ({"priority": "P1", "owner_source": {"priority": "W-1"}, "history": H}, []),  # live word passes
+    ({"priority": "P1", "owner_source": {"priority": PANE}}, ["priority: no history entry"]),
+    ({"release": "no", "agent_source": {"release": "s1"}, "history": [{"field": "priority"}]}, ["release: no history entry"]),
+])
+def test_field_problems_arms(box, rec, want):
+    assert wl.field_problems(rec, box.root) == want
+
+
+GOOD = {"id": "L-1", "kind": "task", "topic": "gates", "source": "session:s1", "state": "open"}
+
+
+@pytest.mark.parametrize("upd,want", [  # one malformed record per arm of record_problems; arm -> row
+    ({}, []),
+    ({"id": "X-1"}, ["id 'X-1' is not L-<n>"]),
+    ({"kind": "bogus"}, ["kind 'bogus' not in kinds"]),
+    ({"topic": "nowhere"}, ["topic 'nowhere' not in topics"]),
+    ({"source": "session:"}, ["source 'session:' has no value"]),  # source_problem's message is passed through
+    ({"state": "weird"}, ["state 'weird' unknown"]),
+    ({"state": "held"}, ["state held lacks its required field"]),
+    ({"state": "held", "probe": {"action": "measure"}}, ["state held lacks its required field"]),  # probe needs who too
+    ({"state": "held", "probe": {"action": "measure", "who": "lead"}}, []),
+    ({"state": "held", "redecide": "2026-12-01"}, []),
+    ({"state": "done"}, ["state done lacks its required field"]),  # task: commit
+    ({"state": "done", "commit": "abc1234"}, []),
+    ({"state": "done", "kind": "question", "commit": "abc1234"}, ["state done lacks its required field"]),  # question: answer
+    ({"state": "done", "kind": "question", "answer": "W-1"}, []),
+    ({"state": "dropped"}, ["state dropped lacks its required field"]),
+    ({"state": "in_work"}, ["state in_work lacks its required field"]),
+    ({"redecide": "not-a-date"}, ["redecide 'not-a-date' is not a date"]),
+    ({"goal": "g"}, ["goal on a record that is not kind idea"]),
+    ({"goal": "g", "kind": "idea"}, []),
+    ({"for": "nobody"}, ["for 'nobody' unknown"]),
+    ({"priority": "P1"}, ["priority: field without a source"]),  # the tail: field_problems is appended
+])
+def test_record_problems_arms(box, upd, want):
+    assert wl.record_problems(dict(GOOD, **upd), wl.load_rows(box.root), box.root) == want
+
+
+def test_cmd_check_unjudgeable_inputs(box):  # cmd_check arms: rows file gone, store unreadable, base ref bad, done commit unknown to git
+    a = box.add()
+    assert box("set", a, "--state", "done", "--commit", "abc1234")[0] == 0
+    code, out = box("check")
+    assert (code, "L-1: commit not found locally" in out) == (0, True)
+    assert box("check", "--base", "nope")[0] == 2
+    with open(os.path.join(box.root, wl.LIST), "w") as fh:
+        fh.write("not a list\n")
+    assert box("check")[1].startswith("cannot judge: ") and box("check")[0] == 2
+    os.remove(os.path.join(box.root, wl.ROWS))
+    assert box("check")[1].startswith("rows file ") and box("check")[0] == 2
+
+
+def test_cmd_set_for_note_and_nothing(box):  # cmd_set.run arms: --for legal, --for unknown, a bare note, no field at all
+    a = box.add()
+    assert box("set", a, "--for", "architect")[0] == 0 and box.store()["records"][0]["for"] == "architect"
+    assert "--for takes lead|architect|owner" in box("set", a, "--for", "nobody")[1]
+    assert box("set", a, "--note", "a remark")[0] == 0 and box.store()["records"][0]["history"][-1]["note"] == "a remark"
+    assert "nothing to set" in box("set", a)[1]
