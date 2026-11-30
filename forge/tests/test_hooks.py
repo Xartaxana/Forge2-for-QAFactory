@@ -380,6 +380,12 @@ def test_foreign_write_shell(tool, cmds):
     assert fw.judge(pay("Bash", cwd=P, command="git status"), RT)[0] == "pass"
 
 
+def test_foreign_write_pane_road(tmp_path):  # B11 K14: an agent's shell never takes the pane's road; the --word twin passes
+    cmd = "python -B forge/tools/worklist.py owner-set L-1 --priority P1 "
+    for tail, code in (("--by pane", 2), ("--by=pane", 2), ("--word W-1", 0)):
+        assert fw.body({"tool_name": "Bash", "tool_input": {"command": cmd + tail}}, "", str(tmp_path)) == code, tail
+
+
 def test_foreign_write_bad_argv():
     code, out = hook("foreign_write.py", ["--root"], ROOT, b"{}")  # t-1983 F10: exit 2 would block every tool call
     assert code == 0 and "not checked" in out
@@ -998,3 +1004,19 @@ def test_codex_hook_event_dispatch(tmp_path, monkeypatch, capsys, name, inputs, 
     assert codex_hook.body(payload if name else None, "empty input") == code
     if code:
         assert "foreign_write: refused" in capsys.readouterr().err
+
+
+# expected from: card B11 (B2 Delivers, block (5)): one line from worklist.py `line` on every source, absent with no tool;
+# a failing tool is a line, never a crash; past the start budget the line says so
+@pytest.mark.parametrize("stub,want", [
+    ("print('work list: 2 open, architect: 1')", "work list: 2 open, architect: 1"),
+    ("import sys; sys.stderr.write('boom'); sys.exit(3)", "work list: unknown -- boom"),
+    ("print('other words')", "work list: unknown -- other words"), (None, None)])
+def test_session_start_work_list_line(tmp_path, monkeypatch, stub, want):
+    root = mkroot(tmp_path, ci=False)
+    if stub:
+        put(root + "/forge/tools/worklist.py", stub + chr(10))
+    outs = [start(root, s)[1] for s in ("startup", "resume", "compact")]
+    assert all((want in o) if want else ("work list" not in o) for o in outs)
+    monkeypatch.setattr(sst, "spent", lambda: True)
+    assert sst.work_text(root) == "work list: not collected: start budget"

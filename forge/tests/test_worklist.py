@@ -406,14 +406,9 @@ def test_add_candidates_newest_activity_first(box, monkeypatch):  # t-2103 findi
     assert out.index("L-2 ") < out.index("L-1 ")
 
 
-def test_k14_hook_refuses_pane_road(box):  # card K14 (C1-5's table; the rows move to test_hooks.py when the .next is placed)
-    import importlib.machinery
+def test_pane_door_text_is_one():  # finding 16: one door text in two files, held equal here (K14's rows: test_hooks.py)
     import importlib.util
-    path = os.path.join(REPO, "forge", "hooks", "foreign_write.py.next")
-    spec = importlib.util.spec_from_loader("fw_next", importlib.machinery.SourceFileLoader("fw_next", path))
+    spec = importlib.util.spec_from_file_location("fw_live", os.path.join(REPO, "forge", "hooks", "foreign_write.py"))
     fw = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(fw)
-    cmd = "python -B forge/tools/worklist.py owner-set L-1 --priority P1 "
-    for tail, code in (("--by pane", 2), ("--by=pane", 2), ("--word W-1", 0)):
-        assert fw.body({"tool_name": "Bash", "tool_input": {"command": cmd + tail}}, "", box.root) == code, tail
-    assert fw.PANE_DOOR == wl.BY_DOOR  # finding 16: one door text in two files, held equal here
+    assert fw.PANE_DOOR == wl.BY_DOOR
