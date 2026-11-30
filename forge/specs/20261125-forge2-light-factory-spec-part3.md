@@ -141,7 +141,7 @@ STATUS: returned at 55347 bytes, over the cap, with the designer's `decomposable
 - owns: C:/QAFactory/forge2-repo/factory/data/delivery-targets.yaml
 - deps: C3-2.
 - keys: K1 `rows.py load()` reads the row; K2 W1 finds a reader for each field.
-- edges: an unbundled target keeps its `md` preview and can be reached by the project's authorized tool. The report gives each result its destination, actual receipt or reason it was left undelivered. After an ambiguous write, reconcile at that destination before retrying. X5 covers any outward write. Phase 7 tests simultaneous typed targets and an unavailable destination that leaves the rest of the work usable.
+- edges: an unbundled target can be reached by the project's authorized tool using the same delivery contract, with a local `md` preview. The agent can use a new source or target as soon as it has the applicable access and a way to work with it. The report gives each result its destination, actual receipt or reason it was left undelivered. After an ambiguous write, reconcile at that destination before retrying. X5 covers any outward write. Phase 7 tests simultaneous typed targets, a reachable unbundled target and an unavailable destination that leaves the rest of the work usable.
 - test: rows in `factory/tests/test_rows.py` | frame 4 index; frame 2e, axis 6.
 
 ### C3-8 Expectation-source kinds
