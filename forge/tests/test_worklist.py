@@ -20,8 +20,29 @@ WORDS = {"schema": "words/2", "records": [
     {"id": "D-1", "kind": "decision"}]}
 
 
+_SHARED = {}  # module-level caches: the argparse parser, the base_red fixture tree
+
+
+@pytest.fixture(scope="module")
+def git_template(tmp_path_factory):
+    """Perf (t-2103 15b): `git init` + `add` + `commit` cost three process starts per repo() row on Windows. One template .git,
+    committed once with the rows file, the words file and a placeholder list, is copied into the box; repo() then needs one
+    `commit -a` (modified, deleted and tracked files, as `add -A` gave: the box holds no other file)."""
+    root = tmp_path_factory.mktemp("git_template")
+    os.makedirs(os.path.join(root, "forge"))
+    shutil.copy(os.path.join(REPO, wl.ROWS), os.path.join(root, wl.ROWS))
+    for name in ("owner-words.yaml", "worklist.yaml"):
+        with open(os.path.join(root, "forge", name), "w") as fh:
+            json.dump(WORDS, fh)
+    g = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(root)]
+    subprocess.run(["git", "-C", str(root), "init", "-q", "--template="], check=True)
+    subprocess.run(g + ["add", "-A"], check=True)
+    subprocess.run(g + ["commit", "-q", "-m", "template"], check=True)
+    return os.path.join(root, ".git")
+
+
 @pytest.fixture
-def box(tmp_path, monkeypatch, capsys):
+def box(tmp_path, monkeypatch, capsys, git_template):
     root = str(tmp_path)
     os.makedirs(os.path.join(root, "forge"))
     shutil.copy(os.path.join(REPO, wl.ROWS), os.path.join(root, wl.ROWS))
@@ -31,6 +52,13 @@ def box(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("FORGE_SESSION", raising=False)
     real = wl.words.linked_worktree  # two git calls per write: off for speed, one row below runs the real one
     monkeypatch.setattr(wl.words, "linked_worktree", lambda r: False)
+    # Perf (t-2103 15b): before repo() the root is no git repository, so the tag read is one git process that can only fail;
+    # it answers that failure without the process. repo() puts the real reader back.
+    # the parser is a pure value (no state between parse_args calls): built once per module, 185 builds cost 0.8 s
+    _SHARED.setdefault("parser", wl.build_parser())
+    monkeypatch.setattr(wl, "build_parser", lambda: _SHARED["parser"])
+    real_tags = wl.newest_tag
+    monkeypatch.setattr(wl, "newest_tag", lambda r: (None, "fatal: not a git repository (or any of the parent directories): .git"))
 
     def cli(*args):
         code = wl.main(["--root", root] + [str(a) for a in args])
@@ -43,7 +71,8 @@ def box(tmp_path, monkeypatch, capsys):
 
     def store():
         return wl.read_store(root)[0]
-    cli.root, cli.add, cli.store, cli.real = root, add, store, real
+    cli.root, cli.add, cli.store, cli.real, cli.tpl = root, add, store, real, git_template
+    cli.restore_tags = lambda: monkeypatch.setattr(wl, "newest_tag", real_tags)
     return cli
 
 
@@ -58,11 +87,12 @@ def edit(box, fn, reseal=True):
         fh.write(text)
 
 
-def repo(box, tags=()):
+def repo(box, tags=(), real_tags=False):  # real_tags: the row reads tags (a tag or the no-tag answer); else the stub stays
     g = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", box.root]
-    subprocess.run(["git", "-C", box.root, "init", "-q"], check=True)
-    subprocess.run(g + ["add", "-A"], check=True)
-    subprocess.run(g + ["commit", "-q", "-m", "base"], check=True)
+    if tags or real_tags:
+        box.restore_tags()
+    shutil.copytree(box.tpl, os.path.join(box.root, ".git"))
+    subprocess.run(g + ["commit", "-q", "-a", "-m", "base"], check=True)
     for t in tags:
         subprocess.run(g + ["tag", t], check=True)
 
@@ -141,7 +171,7 @@ def test_release_passed_by_newer_tag(box):  # K15, plan record 22:40: a v* tag i
 def test_release_no_tag_and_unreadable(box):  # card edge: no v* tag -> none passed; tags unreadable -> unknown, never `0 passed`
     box.add()
     assert box("--session", "s", "set", "L-1", "--release", "yes")[0] == 2  # git absent here: refused, unknown
-    repo(box)
+    repo(box, real_tags=True)
     assert box("--session", "s", "set", "L-1", "--release", "yes")[0] == 0
     assert box.store()["records"][0]["marked_after_tag"] == "none" and "release" not in box("line")[1]
     os.rename(os.path.join(box.root, ".git"), os.path.join(box.root, ".gone"))
@@ -203,11 +233,16 @@ def test_due_date_on_top_and_check_reads_no_clock(box, monkeypatch):  # K4: a da
 
 
 @pytest.mark.parametrize("case", ["removed", "history", "seal", "topic", "dup"])
-def test_check_base_red(box, case):  # K5, AR-14
-    box.add("one")
-    box("set", "L-1", "--note", "a note")
-    box.add("two")
-    repo(box)
+def test_check_base_red(box, case, tmp_path_factory):  # K5, AR-14
+    # Perf (t-2103 15b): the five cases share one committed fixture, built by the first and copied by the rest (read-only base)
+    if "base_red" not in _SHARED:
+        box.add("one")
+        box("set", "L-1", "--note", "a note")
+        box.add("two")
+        repo(box)
+        _SHARED["base_red"] = shutil.copytree(box.root, str(tmp_path_factory.mktemp("base_red") / "t"))
+    else:
+        shutil.copytree(_SHARED["base_red"], box.root, dirs_exist_ok=True)
     cuts = {"removed": lambda d: d["records"].pop(), "history": lambda d: d["records"][0]["history"].pop(),
             "topic": lambda d: d["records"][0].update(topic="nowhere"), "dup": lambda d: d["records"].append(dict(d["records"][0])),
             "seal": lambda d: d["records"][0].update(text="changed")}
@@ -297,7 +332,7 @@ def test_takeover_edges_saved_whole_or_refused(box):  # edge: leading space, 301
         code, out = box("--session", "s2", "set", a, "--take-over", "--reason", reason)
         rec = box.store()["records"][-1]
         if code == 0:
-            assert rec["by"] == "s2" and rec["history"][-1]["note"].startswith("take-over: ") and reason in rec["history"][-1]["note"]
+            assert rec["by"] == "s2" and rec["history"][-1]["note"] == "take-over: %s (s1 -> s2)" % reason  # whole, never trimmed
         else:
             assert rec == before
         assert not os.path.exists(os.path.join(box.root, "logs", "journal"))  # no second store either way

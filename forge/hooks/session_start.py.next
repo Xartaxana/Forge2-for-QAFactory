@@ -391,6 +391,8 @@ def previous(entries, found):
 def work_text(root):
     """B11 block: the work list line. A failing tool is a line, never a crash (B2's fallback is the caller's); the tool's
     own words (`no records yet`, `unreadable -- ...`) come through whatever its exit code."""
+    if spent():
+        return "work list: not collected: start budget"
     tool = os.path.join(root, "forge", "tools", "worklist.py")
     if not os.path.exists(tool):
         return ""
