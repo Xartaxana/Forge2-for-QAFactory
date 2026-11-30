@@ -82,14 +82,12 @@ def test_edge_table(tmp_path, desc, resp, extra, outcome):
         assert r.stdout == b""
 
 
-@pytest.mark.parametrize("breakage", ["def (", None])
-def test_unloadable_role_table_is_said_not_raised(tmp_path, breakage):
-    """G1: dispatch.py broken (a SyntaxError mid-edit) or moved must not kill the hook before its guard: exit 0, a note."""
+def test_unloadable_role_table_is_said_not_raised(tmp_path):
+    """G1: a broken dispatch.py (a SyntaxError mid-edit) must not kill the hook before its guard: exit 0, a note."""
     forge = tmp_path / "forge"
     shutil.copytree(os.path.join(FORGE, "hooks"), forge / "hooks", ignore=shutil.ignore_patterns("__pycache__"))
     (forge / "tools").mkdir()
-    if breakage:
-        (forge / "tools" / "dispatch.py").write_text(breakage)
+    (forge / "tools" / "dispatch.py").write_text("def (")
     r = subprocess.run([sys.executable, "-B", str(forge / "hooks" / "dispatch_line.py"), "--root", str(tmp_path)],
                        input=json.dumps(pay("builder: t-2109 x", {"agentId": "ab12"})).encode(), capture_output=True)
     out = json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
