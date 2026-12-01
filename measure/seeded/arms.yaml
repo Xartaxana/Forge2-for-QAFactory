@@ -9,6 +9,8 @@
     "command": ["claude", "-p", "--model", "{model}", "--tools", "Read,Glob,Grep", "--output-format", "json", "--no-session-persistence", "--agent", "{role}", "{task}"],
     "judge_command": ["claude", "-p", "--model", "{model}", "--tools", "", "--output-format", "json", "--no-session-persistence", "{task}"],
     "version_command": ["claude", "--version"],
+    "sessions_dir": "{env:CLAUDE_CONFIG_DIR|~/.claude}/projects",
+    "sessions_naming": "cwd-nonalnum-dash",
     "text_key": "result",
     "models_key": "modelUsage",
     "residual": "launch tools Read, Glob, Grep in every arm: traps that need a run or a write are not exercisable (both arms)"
