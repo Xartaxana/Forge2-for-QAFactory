@@ -33,8 +33,8 @@ def lines(root, rows, tail=""):
 
 
 PREP = ("t-2", "prepare", {"owns": ["forge/tools"]})
-NOTE = "note: %s was last written by t-2 (closed, not in main): cut your worktree from w/t-2"
-ACC, REJ, BARE =("t-2", "accept", {}), ("t-2", "reject", {}), ("t-2", "prepare", {})
+NOTE = "note: %s was last written by t-2 (closed, not in main): its branch w/t-2 may hold newer bytes than main"
+ACC, REJ, BARE = ("t-2", "accept", {}), ("t-2", "reject", {}), ("t-2", "prepare", {})
 V = [PREP, ACC, ("t-2", "prepare", {"owns": ["v.md"]}), REJ]
 GOOD = ["the spec: @/spec.md heading `### B18`", "@/spec.md -- the frame", "@/spec.md", "`@/spec.md` -- prose", "@/a b/spec.md",
         "@/spec.md; @/spec.md; card C1-5", "@/spec.md,", "@/spec.md` and `z", "(@/spec.md)", "@/spec.md) more", "@/spec.md. Then",
@@ -63,8 +63,8 @@ def made(tmp_path_factory):
 
 
 # expected from: card B18 (e) edges and K5 (components: tools2 is not inside tools; ` (new)` stripped; the same task never flags;
-# a closed task only prints a note while its branch is not in main (W-281, W-282, t-9174: this dispatch); an unknown never reads as free; `held owns: <n> open dispatches carry no
-# owns` once, absent at 0, t-9118 F7) and D-4 (a refused `new` writes nothing); t-9118 N1 (a path once held by a task stays held
+# a closed task only prints a note while its branch is not in main (the owner's word of 01.12.2026, t-9174: this dispatch); an unknown never reads as free; `held owns: <n> open dispatches carry no
+# owns` once, absent at 0, t-9118 F7) and D-4 (a refused `new` writes nothing); t-9118 N1 (a path once held by a task stays noted
 # until its branch is in main, whatever a later prepare of it owns); card B18 (d), K4 and t-9118 F1, N2-N4 (a given keeps its
 # whole text when it exists, else its leading backticked span's inner text or its first word, trailing `,;:` cut; `new` backticks
 # every spaced entry; t-9118 N7: the first word loses wrapping ticks, `(` `[` and the trailing `.,;:)]` of refs.py words_of --
@@ -78,14 +78,15 @@ def made(tmp_path_factory):
     ([PREP], "forge/tools2/x.py (new)", [], None, 0, "ok"),
     ([PREP], "forge/tools/x.py (new)", ["--task", "t-2"], None, 0, "ok"),
     ([PREP, ACC], "forge/tools/x.py (new)", [], {"branch": "ahead"}, 0, NOTE % "forge/tools/x.py"),
-    ([PREP, REJ],"forge/tools/x.py (new)", [], {"branch": "ahead"}, 0, "(closed, not in main): cut your worktree from w/t-2"),  # F6: a reject too
+    ([PREP, REJ],"forge/tools/x.py (new)", [], {"branch": "ahead"}, 0, "(closed, not in main): its branch w/t-2 may hold newer bytes than main"),  # F6: a reject too
     ([PREP, ("t-3", "prepare", {"owns": ["forge/tools"]}), ACC], "forge/tools/x.py (new)", [], {"branch": "ahead"}, 1, "held: forge/tools/x.py by t-3 (open)"),  # edge 1: the open refusal wins, no note
     ([PREP, ("t-3", "prepare", {"owns": ["forge/tools"]}), ACC, ("t-3", "accept", {}), ("t-2", "prepare", {"owns": ["forge/tools"]}), ACC],
-     "forge/tools/x.py (new)", [], {"branch": "two"}, 0, "(closed, not in main): cut your worktree from w/t-2"),  # edge 2: t-2 closed last, so its bytes are newest
+     "forge/tools/x.py (new)", [], {"branch": "two"}, 0, "(closed, not in main): its branch w/t-2 may hold newer bytes than main"),  # edge 2: t-2 closed last, so its bytes are newest
     ([("t-2", "prepare", {"owns": ["forge/a b.py"]})], "forge/a b.py (new)", [], None, 1, "held: forge/a b.py by t-2 (open)"),  # spaced: unquoted
     ([PREP, ACC], "forge/tools/x.py (new)", [], {"branch": "merged"}, 0, "ok"),
     ([PREP, ACC], "forge/tools/x.py (new)", [], {}, 0, "ok"),
-    ([PREP, ACC], "forge/tools/x.py (new)", [], {"branch": "ahead", "main": "trunk"}, 1, "held owns not judged: git failed:"),
+    ([PREP, ACC], "forge/tools/x.py (new)", [], {"branch": "ahead", "main": "trunk"}, 0, "(closed, held owns not judged: git failed:"),  # F1: a finished task's git unknown is said, never a refusal
+    ([("t-2", "prepare", {"owns": "forge/tools"}), ACC], "forge/tools/x.py (new)", [], {"branch": "ahead"}, 0, "ok"),  # edge 3: a finished task's unknown blocks nobody
     ([PREP], "forge/tools/x.py (new)", [], "broken", 1, "held owns not judged: journal incomplete"),
     ([("t-2", "prepare", {"owns": "forge/tools"})], "forge/tools/x.py (new)", [], None, 1, "held owns not judged: journal incomplete"),
     ([PREP, ACC, BARE, REJ], "forge/tools/x.py (new)", [], {"branch": "ahead"}, 0, NOTE % "forge/tools/x.py"),
@@ -109,7 +110,7 @@ def test_held_owns(tmp_path, capsys, made, rows, ours, extra, git_kw, code, word
     got = dispatch.main(["--root", r] + BASE + ["--owns", r + "/" + ours, "--session", "s1"] + [x.replace("@", r) for x in extra])
     out = capsys.readouterr().out
     assert got == code and word.replace("@", r) in out and out.count("carry no owns") == ("carry no owns" in word)
-    assert ("note:" in out) == ("closed, not in main" in word and code == 0)  # the note only where a closed task is the last writer
+    assert ("note:" in out) == ("(closed," in word and code == 0)  # the note only where a closed task is the last writer
     assert (sum(f.read_text().count("\n") for f in tmp_path.glob("logs/journal/*.jsonl")) > 1 + len(rows) + ("broken" == git_kw)) == (code == 0)  # a refusal writes nothing
 
 

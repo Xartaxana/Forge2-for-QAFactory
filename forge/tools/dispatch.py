@@ -14,8 +14,8 @@ Exit: 0 ok, 1 something missing or repeated, an owns path outside the root and i
 (B14, D-4: a refusal writes nothing), 2 unknown role, a newline in a value, no session id or a file that cannot be read. Lines inside fences or after > are no header lines.
 Card B18 (d) paths: a given word that is absolute or holds a slash must exist (a given keeps its whole text when that exists, else its
 first word is judged; URLs and prose with no slash print `not a path, not checked`), an owns path must exist or end ` (new)`; more
-than 200 path entries is a refusal. (e) held owns: a path inside another open task's owns, or refuses `new`; a path last written by a closed task whose
-branch w/<task> is not in main only prints `note: ... (closed, not in main)` naming the latest such task; open dispatches with no owns print `held owns: <n> open dispatches
+than 200 path entries is a refusal. (e) held owns: a path inside another open task's owns refuses `new`; a path last written by a closed task whose
+branch w/<task> is not in main only prints `note: ... (closed, not in main)` naming the latest such task, never a refusal; open dispatches with no owns print `held owns: <n> open dispatches
 carry no owns`. (f) the `duties:` line is printed by `new`; a header without it is `missing: duties`.
 `check` gates nothing. The caps line reads forge/caps.json (card B5), a JSON array of rows with role,
 tokens_warn, tokens_stop, wall_warn_s, wall_stop_s; absent, malformed or with no worker row -> `caps: missing`; a role
@@ -286,7 +286,7 @@ def in_main(root, task):
 
 def collect(entries, task):
     """(live, closed) owns of the tasks other than `task`, {task: [owns]}: live = every prepare line since its last close (t-2133 N1),
-    closed = closed by accept or reject; an owns field that is not a list is the refusal text (an unknown never reads as free)."""
+    closed = closed by accept or reject; an owns field that is not a list, while its task is open, is the refusal text (an unknown never reads as free; a closed task's unknown blocks nobody)."""
     live, closed, bad = {}, {}, set()
     for e in entries:
         o = e[4] or {}
@@ -294,7 +294,7 @@ def collect(entries, task):
         if not t or t == task:
             continue
         if o.get("event") in journal.CLOSING:
-            if t in live:  # t-9118 N1: a path once held stays held until w/<t> is in main, whatever a later prepare owns
+            if t in live:  # t-9118 N1: a path once written stays noted until w/<t> is in main, whatever a later prepare owns
                 closed[t] = closed.pop(t, []) + live.pop(t)  # re-inserted: the dict order is the order of the close lines
                 bad.discard(t)  # an unknown of a finished task blocks nobody
         elif o.get("event") == "prepare":
@@ -307,20 +307,19 @@ def collect(entries, task):
 
 
 def judge_held(groups, owns, root):
-    """The refusal line for the first path of owns held by a task of groups ((state, {task: owns}) pairs), else None; a closed task
-    holds while its branch w/<task> is not in main (B18 (e): whichever event closed it)."""
+    """The refusal line for the first path of owns held by a task of groups ((state, {task: owns}) pairs), else None; a path of a closed
+    task whose branch w/<task> is not in main prints one note naming the latest such task (B18 (e)), never a refusal."""
     door = " -- return or accept %s if it is dead or done (B14 rule 6), or narrow your owns"
     note = None
     for state, group in groups:
         for t, qs in group.items():
             p = next((NEW.sub("", x) for x in owns for q in qs if related(x, q)), None)
             held = p is not None and (state == "open" or in_main(root, t))
-            if isinstance(held, str):
-                return held
             if held and state == "open":
-                return "held: %s by %s (%s)%s" % (p, t, state, door % t)
-            note = "note: %s was last written by %s (%s): cut your worktree from w/%s" % (p, t, state, t) if held else note
-    print(note) if note else None  # W-282: a finished task's files are free; the latest closed one is named
+                return "held: %s by %s (open)%s" % (p, t, door % t)
+            note = "note: %s was last written by %s (closed, %s): its branch w/%s may hold newer bytes than main" % (
+                p, t, held if isinstance(held, str) else "not in main", t) if held else note  # a git unknown is said, never a refusal
+    print(note) if note else None  # the owner's word of 01.12.2026: a finished task's files are free; the latest closed one is named
     return None
 
 
