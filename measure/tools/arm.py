@@ -49,13 +49,27 @@ def strings(v):
     return all(type(x) is str for x in v)
 
 
+def path_of(v):
+    # an empty path makes at_path return the whole raw document (t-9141 review r2 N1); an empty step names no key
+    return isinstance(v, list) and bool(v) and all(type(x) is str and x for x in v)
+
+
+def shown(v, form=repr):
+    """A harness value inside an `unmeasured:` text (AR-27, review r2 "similar:"): a dict or a list by its type only, never
+    its body (money keys, the agent's result text); a scalar cut at 60 characters."""
+    if isinstance(v, (dict, list)):
+        return "<%s>" % type(v).__name__
+    s = form(v)
+    return s if len(s) <= 60 else s[:57] + "..."
+
+
 def token_map(v):
     import price
     return strings(v.values()) and sorted(v.values()) == sorted(price.KINDS)
 
 
 def run_expect(v):
-    return all(isinstance(x, list) and len(x) == 2 and isinstance(x[0], list) and strings(x[0])
+    return all(isinstance(x, list) and len(x) == 2 and path_of(x[0])
                and isinstance(x[1], (str, int, float, type(None))) for x in v)
 
 
@@ -64,8 +78,9 @@ SHAPE_FORMS = {
     "zero": (list, strings, "a list of strings"), "info": (list, strings, "a list of strings"),
     "money": (list, lambda v: len(v) == 2 and strings(v), "a list of two strings"),
     "expect": (dict, lambda v: all(x is None or type(x) is str for x in v.values()), "a map of strings or null"),
-    "run_expect": (list, run_expect, "a list of [path (a list of strings), scalar or null]"),
-    "cost_key": (str, lambda v: True, ""), "cost_currency": (str, lambda v: True, ""), "speed_path": (list, strings, "a list of strings")}
+    "run_expect": (list, run_expect, "a list of [path (a non-empty list of non-empty strings), scalar or null]"),
+    "cost_key": (str, lambda v: True, ""), "cost_currency": (str, lambda v: True, ""),
+    "speed_path": (list, path_of, "a non-empty list of non-empty strings")}
 # (bad(value, limit), text); the limit is price.MAX_TOKENS, one source (finding 5)
 COUNT_CHECKS = ((lambda v, n: type(v) is not int, "is not a whole number"), (lambda v, n: v < 0, "is negative"),
                 (lambda v, n: v > n, "is over {n}"))
@@ -336,7 +351,7 @@ def expect_why(m, u, shape):
     for k, want in shape["expect"].items():
         want = m if want is None else want
         if u.get(k) != want:
-            return "%s of %s is %s, expected %s" % (k, m, u.get(k), want)
+            return "%s of %s is %s, expected %s" % (k, m, shown(u.get(k), str), want)
     return None
 
 
@@ -364,13 +379,13 @@ def cost_field(doc, models_key, shape):
     if v is ABSENT:
         return "unmeasured: no %s in raw.txt" % key
     if not price.figure(v):
-        return "unmeasured: %s %r is not a finite number" % (key, v)
+        return "unmeasured: %s %s is not a finite number" % (key, shown(v))
     if v < 0:
         return "unmeasured: %s is negative" % key
     models = doc.get(models_key)
     for m, u in models.items() if isinstance(models, dict) else ():
         if isinstance(u, dict) and u.get(shape["money"][1], "list") != "list":
-            return "unmeasured: cost basis %s of %s, not list" % (u[shape["money"][1]], m)
+            return "unmeasured: cost basis %s of %s, not list" % (shown(u[shape["money"][1]], str), m)
     return {"amount": v, "currency": shape["cost_currency"]}
 
 
@@ -398,7 +413,7 @@ def run_why(spec, run, doc, tokens):
     import price
     start = run["start"]
     if not (isinstance(start, str) and START.fullmatch(start) and price.day(start[:10])):  # 2026-02-30 is the run's own bad date, not the rates'
-        return "unmeasured: no run start date (start %r)" % (start,)
+        return "unmeasured: no run start date (start %s)" % shown(start)
     return None
 
 
@@ -409,9 +424,9 @@ def dimension_why(doc, shape):
         if v is ABSENT:
             return "unmeasured: %s absent" % ".".join(path)
         if type(v) is not type(want) or v != want:  # type-exact: 0.0, False and "0" are not 0
-            return "unmeasured: %s %r has no rate row" % (".".join(path), v)
+            return "unmeasured: %s %s has no rate row" % (".".join(path), shown(v))
     speed = at_path(doc, shape["speed_path"])
-    return None if speed in SPEEDS else "unmeasured: speed %r not reported" % (None if speed is ABSENT else speed)
+    return None if speed in SPEEDS else "unmeasured: speed %s not reported" % shown(None if speed is ABSENT else speed)
 
 
 def rate_why(doc, models_key, speed, tokens, shape, rates):
@@ -425,7 +440,7 @@ def rate_why(doc, models_key, speed, tokens, shape, rates):
         if v is ABSENT:  # an absent count is not 0 (AR-27/AR-28)
             return "unmeasured: no %s for %s" % (k, m)
         if not (type(v) is int and v == 0):
-            return "unmeasured: %s %s of %s have no rate row" % (v, k, m)
+            return "unmeasured: %s %s of %s have no rate row" % (shown(v, str), k, m)
     return None
 
 

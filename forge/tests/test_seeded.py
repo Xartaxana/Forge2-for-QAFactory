@@ -364,6 +364,8 @@ REFUSALS = [  # (what to change, expected fragment, expected from)
     ({"top": {"shapes": {"modelUsage": dict(SHAPE, map=[])}}}, "shapes modelUsage: shape field map must be a dict", "D-20 Q3 (b): wrong type"),
     ({"top": {"shapes": {"modelUsage": dict(SHAPE, money=[])}}}, "shapes modelUsage: shape field money must be a list of two strings",
      "INV-7 / t-9141 finding 3: the inner form, checked by arm.py's one check in this caller too"),
+    ({"top": {"shapes": {"modelUsage": dict(SHAPE, speed_path=[])}}},
+     "shapes modelUsage: shape field speed_path must be a non-empty list of non-empty strings", "t-9141 review r2 N1: an empty path refused here too"),
     ({"arm_field": {"closure": ["docs/GONE.md"]}}, "put source docs/GONE.md missing", "S11-1 edge: put source missing"),
     ({"arm_field": {"source": {"repo": "x", "sha": "0" * 40}}}, "frozen sha", "S11-1 edge: frozen sha unreachable"),
     ({"copies": "f2/inside"}, "outside every repo", "S11-1 edge: copies_root inside a repo"),

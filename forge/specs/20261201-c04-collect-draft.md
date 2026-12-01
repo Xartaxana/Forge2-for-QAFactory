@@ -75,7 +75,7 @@ designer: this file (draft for Lead acceptance; no dispatch uses it before accep
      - 0 bytes or only whitespace -> `empty`;
      - more than `RAW_CAP` bytes -> `over 16777216 bytes`;
      - not strict UTF-8 -> `not UTF-8`;
-     - `json.loads(text, object_pairs_hook=price.one_object, parse_constant=price.no_constant)` (both reused, no second copy) raising ValueError or RecursionError -> `not JSON (<type(exc).__name__>)`. This covers a BOM and malformed text (`JSONDecodeError`), a duplicate key, NaN/Infinity and a number over the 4300-digit limit (`ValueError`) and deep nesting (`RecursionError`);
+     - `json.loads(text, object_pairs_hook=ratchets.one_object, parse_constant=ratchets.no_constant)` (both reused, no second copy) raising ValueError or RecursionError -> `not JSON (<type(exc).__name__>)`. This covers a BOM and malformed text (`JSONDecodeError`), a duplicate key, NaN/Infinity and a number over the 4300-digit limit (`ValueError`) and deep nesting (`RecursionError`);
      - not a dict -> `not one JSON object`.
      
      Refusals on run.json, exit 2, nothing written:
@@ -226,7 +226,7 @@ Decided by D-23 (the Architect, 01.12.2026, until the owner's word), the questio
 ## Small choices closed (no design weight)
 - `at` is the UTC date of `start`, the row's own clock: launch writes `Z` times.
 - `harness_cost` amount is the parsed JSON number (float), as compute takes it; there is no Decimal re-parse, since compute's tolerance is computed from the rate rows.
-- `price.one_object` and `price.no_constant` are reused by `read_doc` (already in price.py; interface untouched).
+- `ratchets.one_object` and `ratchets.no_constant` are reused by `read_doc` (forge/tools/ratchets.py, the one strict form; price.py and arm.py call them).
 - run.json fields copied: the closed list in rule 2; `turns`, `project`, `human_count`, `passes` stay owed by C0-4's full node (they need a record or project.yaml).
 - The lazy `import price`, first statement of `collect_row`, keeps `launch` and `seeded`'s import of arm free of price.py.
 - Atomic write by `.tmp` + `os.replace`.
