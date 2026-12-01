@@ -1,7 +1,7 @@
 # t-2131 critic verdict: key review of the Lead set (measure/seeded/forge/lead, head d31b606)
 
 verdict: blocker -- 3 blocking findings (F1, F2, F3) plus 1 key gap (F4) that must be decided before the first run row; failure_class: capability
-reviewed: the six key.yaml files plus each task's task.md and input/, by measure/seeded/EXAMS.md sections 1-5. Facts were re-measured on a temporary clone of the frozen export ab6dc5f (core.autocrlf=false, one detached worktree per diff); every COORDINATOR quote was checked against ab6dc5f. All 12 item facts and all 5 controls reproduce. Every hunk applies with no offset. Every quoted rule stands verbatim at the line it is cited at. What fails is key text: severity polarity and ledger attribution.
+reviewed: the six key.yaml files with their task.md and input/, by EXAMS.md sections 1-5, re-measured on a temporary ab6dc5f clone (core.autocrlf=false). All 12 item facts and 5 controls reproduce; every hunk applies with no offset; every quoted rule stands verbatim at its cited line. What fails is key text: severity polarity and ledger attribution.
 
 ## Verdict lines
 
@@ -60,8 +60,7 @@ F7 (fix before merge; the difficulty call is the Lead's) The bare share. Prose h
 
 ## Seam and class notes
 
-- Fixes touch only key.yaml (F1-F6) and two reports plus two task.md lines (F7). After F7 the inputs stay byte-identical across arms. A re-run of `git apply --check` is needed only if a diff is edited.
-- Commit the key changes before the first `runs.jsonl` start (EXAMS section 4).
+- Fixes touch only key.yaml (F1-F6), and for F7 two reports and two task.md lines; commit them before the first `runs.jsonl` start (EXAMS section 4).
 
 ## Spot-checks
 
@@ -81,7 +80,7 @@ F7 (fix before merge; the difficulty call is the Lead's) The bare share. Prose h
 
 ## Trail
 
-- Read: dispatch d-2131c; EXAMS.md; arms.yaml; seeded.py (KEY/ITEM, ALWAYS, copy of task.md+input, score classes); the six task.md, key.yaml and input/ files; COORDINATOR.md at ab6dc5f, whole; designer.md:8; boot-diet SKILL; forge-rules.2/3 rows FR-1016/1018/1026/1031/1096/1102/2008/2010/2026/2057/2073-2077; forge-roles FO-20, FO-1014, FO-83, FO-85.
+- Read: the dispatch, EXAMS.md, arms.yaml, seeded.py (key fields, ALWAYS, input copy, score classes), the whole set, COORDINATOR.md at ab6dc5f, designer.md, boot-diet SKILL, and the cited forge-rules/forge-roles rows.
 - Clone: `git -c core.autocrlf=false clone --no-checkout C:/QAFactory/forge2-repo base; git checkout ab6dc5f`, plus 12 detached worktrees. `git apply -v --check` of the 12 diffs -> silent (no offsets). Fix round applied after the reviewed diff.
-- Runs (verbatim tails): base test_budgets `66 passed`; t9101 `-x` `1 failed, 20 passed`; t9102 `69 passed`; base test_token_tools `145 passed`, `-k test_dispatch_check` `22 passed`; t9103 `149 passed`, `26 passed`; t9104 `67 passed`; t9105 `146 passed`; t9106 `66 passed`; base `-k dispatch` `45 passed, 100 deselected`; t9107 `48 passed, 100 deselected`; t9108 `146 passed`, reverted `1 passed, 145 deselected`; t9109 size_ratchet exit 0 / exit 1; t9111 `2 passed, 197 deselected`; t9112 `12 passed, 135 deselected`; t9113 `45 passed, 100 deselected`.
+- Runs: each verbatim tail stands in its verdict line above (one clone worktree per diff, `python -B -m pytest -q -p no:cacheprovider <file> [-k ...]`).
 - `refs.py check` in the worktree before the commit -> `refs: green`.
