@@ -1496,6 +1496,8 @@ def test_hung_caps_kids_and_long_command(tmp_path, monkeypatch):  # edges: FH-51
             got = hung(tmp_path, monkeypatch, hung_world(wrap(201, ppid, 3601, "y" * n)))[0]
             assert "y" * 64 + " --" in got and "y" * 65 not in got
     assert " 1h00m - echo a\\u000aecho b -- check" in hung(tmp_path, monkeypatch, hung_world(wrap(203, 100, 3601, "echo a\necho b")))[0]  # F1
+    bare = (204, 100, NOW - 3601, BASH.replace('bash.exe"', "bash.exe").replace('"C:', "C:", 1) % "echo c")  # r2 F7: the unquoted path of BASH_FORM
+    assert " 1h00m - echo c -- check" in hung(tmp_path, monkeypatch, hung_world(bare))[0]
 
 
 def test_hung_host_by_key(tmp_path, monkeypatch):  # K7: one road; the codex row keeps its own session pattern and transcript reader
