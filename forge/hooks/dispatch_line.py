@@ -9,7 +9,7 @@ agent id of the launch: the tool response's `agentId` key, else the measured asy
 async launch result of this harness: toolUseResult {"isAsync":true,"status":"async_launched","agentId":"a8f0..."} and the text
 "agentId: a8f0... (internal ID ...)"). Note: `role:<role> handle:<id>`, plus `node: <id>` when the description names one
 (`node: <id>`), `reviewed:<sha>` for a review and `replaces:<old handle>` for a replacement. Worker launches are ignored. No task id, an unknown role, an unloadable role table or no agent id -> no line, one stderr note.
-No session id -> no line (journal.py's own rule); journal busy or refusing -> a note. Every no-line case is said on stderr AND
+No session id -> no line (journal.py's own rule), told as such with the hand-written journal.py door; journal busy or refusing -> a note. Every no-line case is said on stderr AND
 as additionalContext on stdout (the Lead sees only the latter). An unreadable input -> the same note, once from this body.
 """
 import importlib.util
@@ -32,7 +32,9 @@ def load_roles():
     spec.loader.exec_module(mod)
     return tuple(mod.ROLES)
 
-TASK = re.compile(r"(?<![\w-])t-\d+\b")
+# journal.py's TID text, byte for byte: the hook launches only ids the issuer counts (t-2133 N6); not imported, so a broken
+# journal.py never kills the hook before its guard (G1)
+TASK = re.compile(r"(?<![A-Za-z0-9-])t-(\d+)")
 NODE = re.compile(r"\bnode:\s*([A-Za-z0-9_-]+)")
 REVIEWED = re.compile(r"\breviewed:\s*([0-9a-fA-F]{4,40})\b")
 REPLACES = re.compile(r"\breplaces:[ \t]*([A-Za-z0-9_.@:-]+)")
@@ -85,10 +87,10 @@ def plan(payload):
     return note, t.group(0)
 
 
-def tell(why):
+def tell(why, door="write it with journal.py"):
     """Say a missed line to the Lead: stderr is invisible to the model on exit 0, additionalContext is not (t-2109 F1, as budget.py)."""
     print(why, file=sys.stderr)
-    msg = "dispatch line NOT written: %s; write it with journal.py" % why
+    msg = "dispatch line NOT written: %s; %s" % (why, door)
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": msg}}))
 
 
@@ -104,8 +106,16 @@ def body(payload, note, root):
     if task is None:
         tell(text)
         return 0
-    if not HIO.journal(root, "dispatch", "lead", payload.get("session_id"), text, task):  # its own stderr line has the cause
-        tell("dispatch_line: journal.py refused the line for %s (cause on stderr)" % task)
+    sid = payload.get("session_id")
+    if not isinstance(sid, str) or not sid:  # t-2133 N5: told as itself, not as an unprepared id
+        tell("dispatch_line: no session id in the hook payload", "write it yourself: python -B forge/tools/journal.py --event dispatch "
+             "--task %s --session <your session id> --note=\"%s\"" % (task, text))
+        return 0
+    res = HIO.journal(root, "dispatch", "lead", sid, text, task)
+    if res is not True and res is not None:  # True: written; None: written, once _io.journal returns its cause (t-2133 F3); else the cause
+        # D-4: a launch names a prepared, not closed id; the refusal's own text is on stderr, which the Lead never sees (t-2133 F3)
+        tell("dispatch_line: journal.py refused the line for %s: %s" % (task, res if isinstance(res, str) else "likely the id is not prepared or is closed (exact cause on stderr)"),
+             "prepare it: `dispatch.py new` (no --task) issues an id, `dispatch.py new --task %s` re-prepares one after a reject; then journal.py --event dispatch --task <id>" % task)
     return 0
 
 
