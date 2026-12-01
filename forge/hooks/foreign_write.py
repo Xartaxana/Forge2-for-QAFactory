@@ -558,26 +558,38 @@ NOVAL = {"env": ("-", "-i", "--ignore-environment", "-0", "--null", "-v", "--deb
          "time": ("-p", "-v", "-a", "--append", "--portability", "--verbose"), "command": ("-p", "-v", "-V"), "exec": ("-c", "-l")}
 
 
+def long_read(head, a, i):
+    """The readings [(long name, its value, words used)] of the `--word` or `--word=value` a[i], read as getopt_long reads it
+    (t-9123 N7: `env --spl='git clean -fd'` ran the split string): a full name of head's tables is that option, a prefix of
+    one name is that option, a prefix of several is each of them; a prefix of none is unknown (None), but its `=value` form
+    is one word."""
+    vs, name, eq, val = WRAPPERS[head], *a[i].partition("=")
+    longs = [n for n in vs + NOVAL.get(head, ()) if n.startswith("--")]
+    hits = [name] if name in longs else [n for n in longs if n.startswith(name)]
+    if not hits:
+        return [(name, val, 1)] if eq else None
+    return [(n, val, 1) if eq or n not in vs else (n, a[i + 1] if i + 1 < len(a) else "", 2) for n in hits]
+
+
 def opt_read(head, a, i):
-    """(option name, its value, words used) of the option word a[i] when WRAPPERS or NOVAL knows it (a `--long=value` form is
-    one word), else None. A short cluster is read as getopt does (t-9123 N1: `env -iS 'git clean -fd'`): letters that take
-    no value are dropped, the first value-taking letter takes the rest of the word or, when nothing follows, the next word;
-    a cluster holding an unknown letter is an unknown option."""
+    """The readings [(option name, its value, words used)] of the option word a[i] when WRAPPERS or NOVAL knows it, else None.
+    A long word is long_read's. A short cluster is read as getopt does (t-9123 N1: `env -iS 'git clean -fd'`): letters
+    that take no value are dropped, the first value-taking letter takes the rest of the word or, when nothing follows, the
+    next word; a cluster holding an unknown letter is an unknown option."""
     w, vs, nv = a[i], WRAPPERS[head], NOVAL.get(head, ())
-    name, eq, val = w.partition("=")
-    if w.startswith("--") and eq:
-        return name, val, 1
+    if w.startswith("--"):
+        return long_read(head, a, i)
     if w in vs:
-        return w, a[i + 1] if i + 1 < len(a) else "", 2
-    if w in nv or w.startswith("--") or len(w) < 2:
-        return (w, "", 1) if w in nv else None
+        return [(w, a[i + 1] if i + 1 < len(a) else "", 2)]
+    if w in nv or len(w) < 2:
+        return [(w, "", 1)] if w in nv else None
     for k in range(1, len(w)):
         o = "-" + w[k]
         if o in vs:
-            return (o, w[k + 1:], 1) if w[k + 1:] else (o, a[i + 1] if i + 1 < len(a) else "", 2)
+            return [(o, w[k + 1:], 1) if w[k + 1:] else (o, a[i + 1] if i + 1 < len(a) else "", 2)]
         if o not in nv:
             return None
-    return w, "", 1
+    return [(w, "", 1)]
 
 
 def env_effect(c, name, val, cwd, split):
@@ -604,7 +616,7 @@ def scan(c, a, i, cwd, split):
         if got is None:
             todo += [(i + 1, cwd, split), (i + 2, cwd, split)]
         elif got:
-            todo.append((i + got[2],) + env_effect(c, got[0], got[1], cwd, split))
+            todo += [(i + g[2],) + env_effect(c, g[0], g[1], cwd, split) for g in got]  # several: an ambiguous prefix (N7)
         else:
             r = (i + (a[i:i + 1] == ["--"]) + (c.head == "timeout"), cwd, split)
             out += [r] if r not in out else []
@@ -616,19 +628,22 @@ def unwrap(c):
     return [parse(split + c.args[i:], cwd, c.ps) for i, cwd, split in scan(c, c.args, 0, c.cwd, [])]
 
 
-def reaches_git(c):
-    """True when some reading of c, looked through with no bound, is a git command (t-9123 N2: the DEEP refusal stands only
-    where one does); every state is visited once, so the walk ends."""
-    todo, seen = [c], set()
+def leaves(c):
+    """(the commands of every reading of c, looked through with no bound, True when one is git): the bound branch of
+    look_through. t-9123 N2: the DEEP refusal stands only where some reading runs git; N6: with none, the commands still go
+    to targets() and judge (a write behind nine `nohup` was passed). Every state is visited once, so the walk ends."""
+    todo, seen, out = [c], set(), []
     while todo:
         x = todo.pop()
-        if not x or (x.head, tuple(x.args), tuple(x.env)) in seen:
+        key = x and (x.head, tuple(x.args), tuple(x.env.items()), x.cwd)  # cwd: a write's path is read against it
+        if not x or key in seen:
             continue
-        seen.add((x.head, tuple(x.args), tuple(x.env)))
-        if x.head == "git":
-            return True
-        todo += unwrap(x) if x.head in WRAPPERS else []
-    return False
+        seen.add(key)
+        if x.head in WRAPPERS:
+            todo += unwrap(x)
+        else:
+            out.append(x)
+    return out, any(x.head == "git" for x in out)
 
 
 def look_through(c):
@@ -637,7 +652,8 @@ def look_through(c):
     command's words and its -C/--chdir value the base it runs in (t-9123 F2: a wrapper may only ADD refusals). An option in
     neither WRAPPERS nor NOVAL has two readings (no value / one value) and BOTH are returned, so every caller judges both
     (B19, t-9123 F2 residual); past READ_MAX readings or past WRAP_MAX heads ([], True) when some reading reaches git (errs
-    toward refusing, like an unreadable status), else ([None], False): a line that runs no git is never refused (t-9123 N2)."""
+    toward refusing, like an unreadable status), else (every command of every reading, False): a line that runs no git is
+    never refused by the wrapper clause (t-9123 N2), and its writes are still judged (N6)."""
     layer, out, n = [c], [], 0
     while True:
         wrap = [x for x in layer if x and x.head in WRAPPERS]
@@ -646,7 +662,8 @@ def look_through(c):
             return [x for x in out if x] or [None], False
         layer = [r for x in wrap for r in unwrap(x)]
         if n == WRAP_MAX or len(out) + len(layer) > READ_MAX:
-            return ([], True) if reaches_git(c) else ([None], False)
+            cs, git = leaves(c)
+            return ([], True) if git else (cs or [None], False)
         n += 1
 
 
