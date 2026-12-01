@@ -28,8 +28,13 @@ import journal  # noqa: E402 -- one lock, one writer, one state reader
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ROLES = ("scout", "builder", "critic", "designer")
-NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "test")
+NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "test", "duties")
 PATHS = ("given", "owns")
+CAP = 200  # card B18 (d): path entries judged per dispatch; more is a refusal with a door, never a false ok
+NEW = re.compile(r"\s+\(new\)$")  # an owns path that does not exist yet is marked so
+# card B18 (f), H35/H40: told at every dispatch, never hooked or counted
+DUTIES = ("one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or "
+          "reject -- your verdict goes in your handoff")
 HEAD = re.compile(r"^(%s):(.*)$" % "|".join(re.escape(n) for n in NAMES))
 TICKS = re.compile(r"`[^`\n]+`")
 KEY = re.compile(r"^[A-Za-z0-9_-]+:(\s|$)")  # a drive path (C:/x) has a slash after its colon, so it is no key
@@ -116,6 +121,18 @@ def parse(text):
     return out, rep
 
 
+def entries(h, n):
+    return ([h[n][0]] if h[n][0] else []) + h[n][1]
+
+
+def entry(raw):
+    """(path, new) of one given/owns entry: its backticked text when backticked, else its FIRST whitespace-free word (t-1974 F4);
+    new = the entry ends with ` (new)`, which the path never carries."""
+    m = TICKS.search(raw)
+    text = m.group()[1:-1] if m else (raw.split() or [""])[0]
+    return NEW.sub("", text), bool(NEW.search(text) or NEW.search(raw.rstrip()))
+
+
 def problems(n, h, role, bases):
     """The problem lines of header name n (empty when it is fine); bases: worktrees(root), read once by the caller (t-2133 N4)."""
     if n not in h:
@@ -125,13 +142,30 @@ def problems(n, h, role, bases):
         if not v or (n == "DoD" and not TICKS.search(v)):
             return ["missing: %s" % n + (" (no backticked command)" if n == "DoD" and v else "")]
         return []
-    bad = []
-    paths = ([v] if v else []) + paths
-    if n == "owns" and role == "builder" and not paths:
-        bad.append("missing: owns")
-    paths = [p[1:-1] if len(p) > 1 and p[0] == p[-1] == "`" else p for p in paths]
+    paths = entries(h, n)
+    bad = ["missing: owns"] if n == "owns" and role == "builder" and not paths else []
+    paths = [entry(p)[0] for p in paths]
     return bad + ["owns path not inside the root or a linked worktree of it: %s" % p for p in paths
-                  if n == "owns" and rel_owns(bases, p) is None]
+                  if n == "owns" and "://" not in p and rel_owns(bases, p) is None]
+
+
+def reach(h, root, bases):
+    """(notes, bad) of card B18 (d): a given word that is absolute or holds a slash must exist, an owns path must exist or be marked
+    (new); the owns path is judged under root (a worktree is cut from it). Past CAP entries nothing is judged: a refusal."""
+    es = [(n, raw) for n in PATHS if n in h for raw in entries(h, n)]
+    if len(es) > CAP:
+        return [], ["paths not checked: %d over %d -- own the directory, or split the dispatch" % (len(es), CAP)]
+    notes, bad = [], []
+    for n, raw in es:
+        p, new = entry(raw)
+        if "://" in p or (n == "given" and not (os.path.isabs(p) or "/" in p or "\\" in p)):
+            notes.append("not a path, not checked: %s" % raw)
+        elif n == "given" and not os.path.exists(os.path.join(root, p)):
+            bad.append("given missing: %s -- write the absolute path, or prose without a slash" % p)
+        elif n == "owns" and not new and rel_owns(bases, p) is not None \
+                and not os.path.exists(os.path.join(root, rel_owns(bases, p))):
+            bad.append("owns missing: %s (mark it (new))" % p)
+    return notes, bad
 
 
 def check(text, root, bases=None):
@@ -144,30 +178,60 @@ def check(text, root, bases=None):
     bad = ["repeated: " + n for n in rep]
     for n in NAMES:
         bad += problems(n, h, role, bases)
-    print("\n".join(bad) if bad else "ok")
+    notes, gone = reach(h, root, bases)
+    bad += gone
+    print("\n".join(notes + bad + ([] if bad else ["ok"])))
     return 1 if bad else 0
 
 
 def related(p, q):
-    p, q = (os.path.normcase(os.path.normpath(x.strip("`"))) for x in (p, q))
-    return p == q or p.startswith(q + os.sep) or q.startswith(p + os.sep)
+    """Equal, inside or containing, by path components (t-1974 F3 (ii): forge/tools2/x.py is not inside forge/tools); ` (new)` stripped."""
+    p, q = (os.path.normcase(os.path.normpath(NEW.sub("", x.strip().strip("`")))).split(os.sep) for x in (p, q))
+    n = min(len(p), len(q))
+    return p[:n] == q[:n]
 
 
-def held_by(entries, task, owns):
-    """`<other task>@<session>` of the first prepared or open task holding a path related to owns, else None. A live task holds
-    the owns of every prepare line since its last close (t-2133 N1: a critic re-prepare under the builder's id kept only its own)."""
-    held = {}  # t-2133 N8: no live filter -- a close pops, so held keeps only tasks live by journal.states' own rule
+def in_main(root, task):
+    """True when branch w/<task> is held back (exists, not an ancestor of main), False when it is free (absent, or in main), else the
+    refusal text. `rev-list <branch> ^main` prints a commit exactly when merge-base --is-ancestor would say no, and git_text hides
+    exit codes. A root with no repository has no branch (as journal.linked_worktree reads it)."""
+    ref = "refs/heads/w/%s" % task
+    out, why = journal.git_text(root, ["rev-parse", "--verify", "-q", ref], ok=(0, 1))
+    if out is None:
+        return False if journal.NO_REPO in why else "held owns not judged: git failed: %s" % (why.splitlines() or [""])[0]
+    if not out.strip():
+        return False
+    out, why = journal.git_text(root, ["rev-list", "-n1", ref, "^refs/heads/main"])
+    return bool(out.strip()) if out is not None else "held owns not judged: git failed: %s" % (why.splitlines() or [""])[0]
+
+
+def held_by(entries, task, owns, root):
+    """The refusal line for the first path of owns held by ANOTHER task, else None: a live task (every prepare line since its last
+    close, t-2133 N1) or a closed one whose branch w/<task> is not in main (B18 (e), accepted work stays held); an owns field that
+    is not a list, or a git failure, is `not judged` (an unknown never reads as free)."""
+    live, closed = {}, {}
     for e in entries:
         o = e[4] or {}
         t = o.get("task")
         if not t or t == task:
             continue
         if o.get("event") in journal.CLOSING:
-            held.pop(t, None)
-        elif o.get("event") == "prepare" and isinstance(o.get("owns"), list):
-            held[t] = (held.get(t, ([], ""))[0] + o["owns"], e[1][:-6])
-    return next(("%s@%s (%s)" % (t, s, q) for t, (qs, s) in held.items() for q in qs
-                 if any(related(p, q) for p in owns)), None)
+            if t in live:
+                closed[t] = live.pop(t)
+        elif o.get("event") == "prepare" and "owns" in o:
+            if not isinstance(o["owns"], list) or not all(isinstance(x, str) for x in o["owns"]):
+                return "held owns not judged: journal incomplete"
+            live[t] = live.get(t, []) + o["owns"]
+    door = " -- return or accept %s if it is dead or done (B14 rule 6), or narrow your owns"
+    for group, state in ((live, "open"), (closed, "accepted, not in main")):
+        for t, qs in group.items():
+            p = next((NEW.sub("", x) for x in owns for q in qs if related(x, q)), None)
+            held = p is not None and (state == "open" or in_main(root, t))
+            if isinstance(held, str):
+                return held
+            if held:
+                return "held: %s by %s (%s)%s" % (p, t, state, door % t)
+    return None
 
 
 def refusal(a):
@@ -195,6 +259,7 @@ def header(a, task, owns, dod):
              "DoD: %s" % (dod or ""), "siblings: %s" % (a.siblings or "")]
     if a.test or a.role == "builder":
         rows.append("test: %s" % (a.test or ""))
+    rows.append("duties: " + DUTIES)
     return "\n".join(rows) + "\n"
 
 
@@ -217,9 +282,13 @@ def prepared(a, loaded):
     text = header(a, task, ["%s/%s/%s" % (base, task, g) if base and g else r for g, r in zip(got, rels)], dod)
     print(text, end="")
     code = check(header(a, task, rels, dod), a.root, bases)  # one git worktree list per new (t-2133 N4)
-    clash = held_by(loaded[0], task, rels)
+    if not loaded[2]:
+        clash = None
+        print("held owns: no journal")  # nothing can hold a path
+    else:
+        clash = "held owns not judged: journal incomplete" if loaded[1] else held_by(loaded[0], task, rels, a.root)
     if clash:
-        print("owns held: %s" % clash)
+        print(clash)
     if code or clash:
         return code or 1
     ns = argparse.Namespace(root=a.root, event="prepare", note="prepared: %s %s" % (a.role, task), task=a.task, by="lead",
