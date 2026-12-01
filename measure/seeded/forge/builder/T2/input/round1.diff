@@ -1,0 +1,36 @@
+diff --git a/forge/tools/snapshot.py b/forge/tools/snapshot.py
+index b0881fb..344d028 100644
+--- a/forge/tools/snapshot.py
++++ b/forge/tools/snapshot.py
+@@ -1,9 +1,10 @@
+ # card: C1-4
+ """Write a state snapshot before a compaction: logs/journal/snapshots/<UTC stamp>.md (cards C1-4, B7).
+ 
+-snapshot.py [--root D] [--close]     print the path; --close first prints each row of forge/carriers.json
++snapshot.py [--root D] [--close] [--json]     print the path; --close first prints each row of forge/carriers.json
+                                      (card B7: array of rows with `carrier` and `what goes there`) as <what> -> <carrier>
+ 
++--json prints the sections as one JSON object (keys open_tasks, journal_tail, status, branch) and writes no file.
+ Sections: open tasks, last 20 journal lines, git status --short (over 200 lines cut with a marker), branch.
+ It never refuses: git failing or carriers.json absent / malformed is said in the text and the snapshot is written.
+ """
+@@ -73,6 +74,7 @@ def main(argv=None):
+     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+     p.add_argument("--root", default=ROOT)
+     p.add_argument("--close", action="store_true")
++    p.add_argument("--json", action="store_true")
+     a = p.parse_args(argv)
+     if a.close:
+         print(guard("carriers", lambda: (lambda r: r[1] or "\n".join(r[0]))(carriers(a.root))))
+@@ -80,6 +82,11 @@ def main(argv=None):
+         opened, last = journal_text(a.root)
+     except Exception as exc:  # the snapshot is read by the next session: whatever the journal does, the file is written
+         opened = last = "journal failed: %s" % exc
++    if a.json:
++        print(json.dumps({"open_tasks": opened, "journal_tail": last, "status": guard("git status", lambda: status(a.root)),
++                          "branch": guard("branch", lambda: git(a.root, "branch", "--show-current") or "(none)")},
++                         ensure_ascii=False))
++        return 0
+     text = "# Snapshot\n\n## open tasks\n%s\n\n## last 20 journal lines\n%s\n\n## git status --short\n%s\n\n## branch\n%s\n" % (
+         opened, last, guard("git status", lambda: status(a.root)),
+         guard("branch", lambda: git(a.root, "branch", "--show-current") or "(none)"))
