@@ -1,0 +1,2 @@
+{"ts": "2026-11-29T09:44:20Z", "task": "", "event": "refuse", "by": "git", "note": "commit-msg: the line `mechanism:` is missing for a new tool"}
+{"ts": "2026-11-29T10:17:55Z", "task": "", "event": "refuse", "by": "git", "note": "pre-commit: forge/tools/ratchets.py size ceiling over by 3 lines"}

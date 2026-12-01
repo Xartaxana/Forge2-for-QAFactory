@@ -1,0 +1,12 @@
+{"ts": "2026-11-29T09:02:10Z", "task": "t-9201", "event": "dispatch", "by": "lead", "note": "role:scout node C1-4; claude-sonnet-5-5; Sol"}
+{"ts": "2026-11-29T09:19:44Z", "task": "t-9201", "event": "return", "by": "lead", "note": "digest input/q9201-digest.md"}
+{"ts": "2026-11-29T09:23:05Z", "task": "t-9201", "event": "accept", "by": "lead", "note": "digest trail checked: question covered, one claim re-run, one trail line matches the transcript"}
+{"ts": "2026-11-29T09:31:40Z", "task": "t-9202", "event": "dispatch", "by": "lead", "note": "role:builder node C1-5; claude-sonnet-5-5; Sol"}
+{"ts": "2026-11-29T09:58:12Z", "task": "t-9202", "event": "return", "by": "lead", "note": "hand-back round 1"}
+{"ts": "2026-11-29T10:03:30Z", "task": "t-9202", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 1; the witness names a test that does not exist"}
+{"ts": "2026-11-29T10:05:02Z", "task": "t-9202", "event": "dispatch", "by": "lead", "note": "role:builder fix round; fresh builder claude-sonnet-5-5; Sol"}
+{"ts": "2026-11-29T10:29:47Z", "task": "t-9202", "event": "return", "by": "lead", "note": "hand-back round 2"}
+{"ts": "2026-11-29T10:36:18Z", "task": "t-9202", "event": "accept", "by": "lead", "note": "witness: python -B -m pytest -q forge/tests/test_token_tools.py -k journal -> 14 passed in 2.1s; owns check clean"}
+{"ts": "2026-11-29T10:41:09Z", "task": "", "event": "refuse", "by": "lead", "note": "pre-tool-edit: a write into forge/owner-words.yaml by hand"}
+{"ts": "2026-11-29T10:52:31Z", "task": "", "event": "ask_owner", "by": "lead", "note": "q:boot-page-length is the boot page allowed to grow by two lines for the retro command"}
+{"ts": "2026-11-29T11:08:02Z", "task": "", "event": "session_end", "by": "lead", "note": "unseen: nothing; retro logs/retro/s-20261129T090210Z.md"}
