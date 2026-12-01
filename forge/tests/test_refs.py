@@ -142,3 +142,9 @@ def test_refs(tmp_path, capsys, monkeypatch, files, cfg, args, code, says):
     world(root, files, cfg)
     assert refs.main(["--root", root] + args) == code
     assert says in capsys.readouterr().out
+
+
+def test_card_index_keys(tmp_path):  # the Lead's decision (C4-1): two `- keys:` lines are both the card's keys, in file order
+    world(str(tmp_path), {"forge/specs/s.md": "### B1 one\n- keys: K1 a\n- keys: K2 b\n### B2 two\n- keys: K3 c\n"}, {})
+    idx = refs.card_index(str(tmp_path), rels=["forge/specs/s.md"])
+    assert (idx["B1"]["keys"], idx["B2"]["keys"]) == ("- keys: K1 a - keys: K2 b", "- keys: K3 c")

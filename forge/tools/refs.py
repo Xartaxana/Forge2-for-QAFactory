@@ -515,7 +515,7 @@ def card_index(root, rels=None, forms=None):
             elif line.startswith("#"):
                 cur = None
             elif cur is not None and line.startswith("- keys:"):
-                cur["keys"] = line
+                cur["keys"] = " ".join(filter(None, (cur["keys"], line)))  # C4-1 has two keys lines: both are its keys
             elif cur is not None and line.startswith("- status:"):
                 cur["status"] = line[9:].split()[0] if line[9:].split() else None
     return out

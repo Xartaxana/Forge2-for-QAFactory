@@ -37,6 +37,7 @@ NOT_LEDGERS = ("topic-person-questions.md", "topic-person-questions-assessment.m
 COLS = ["id", "source", "section", "kind", "what", "verdict", "where", "proof", "note", "searched", "decider", "topic"]
 VERDICTS = ("carried", "carried-differently", "dropped", "waits-owner", "not-found")
 UNION = "parts union not judged: no carrier glob"  # SPLIT: no data holds the carrier's globs yet
+TOPIC = "topic not judged: no worklist-rows.yaml (B11)"  # check and dropped print one text (review part 2 r2 finding 9)
 CARRIED = ("carried", "carried-differently")
 KINDS = ("mechanism", "technique", "rule", "vocabulary", "limit", "idea", "lesson")
 HEADS = ("carrier", "part", "root", "source commit", "prefix", "state", "blocks", "cap")
@@ -336,23 +337,24 @@ def themes_of(root, carrier):
             cur = (line[3:].split() + [None])[0]
             out += ["%s:%d: heading with no theme id" % (rel, n)] if not cur else []
             out += ["%s:%d: theme %s headed twice" % (rel, n, cur)] if cur in T else []
-            T.setdefault(cur, [[], None, "", None])
+            T.setdefault(cur, [[], None, "", None, collections.Counter()])
         elif cur:
             out += theme_line(rel, n, line, T[cur])
     return T, out + two_themes(rel, T)
 
 
 def theme_line(rel, n, line, row):
-    """One bullet of a theme into row = [row ids, verdict word, verdict words, decider date]; the reds of a bad id."""
+    """One bullet of a theme into row = [row ids, verdict word, verdict words, decider date, {line name: count}]; the reds of
+    a bad id."""
     if line.startswith(("- rows not-found:", "- rows partly:")):
         toks = [t for t in re.split(r"[,\s]+", line.split(":", 1)[1]) if t and t != "none"]
         row[0] += toks
         return ["%s:%d: %s is no row id" % (rel, n, t) for t in toks if not ROW_ID.fullmatch(t)]
     if line.startswith("- verdict:"):
-        w = line[10:].strip().split(" -- ", 1) + [""]
+        w, row[4]["verdict"] = line[10:].strip().split(" -- ", 1) + [""], row[4]["verdict"] + 1
         row[1], row[2] = w[0] or None, w[1]
     if line.startswith("- decider:"):  # DECIDER FORMS: a row cites the date the Architect decided the theme
-        m = re.match(r"- decider:\s*architect (\d{4}-\d{2}-\d{2})", line)
+        m, row[4]["decider"] = re.fullmatch(r"- decider:\s*architect (\d{4}-\d{2}-\d{2})\s*", line), row[4]["decider"] + 1
         row[3] = m.group(1) if m else None
     return []
 
@@ -362,7 +364,8 @@ def two_themes(rel, T):
     for t, v in T.items():
         for i in dict.fromkeys(v[0]):
             seen[i].append(t)
-    return ["%s: row %s in two themes: %s" % (rel, i, ", ".join(ts)) for i, ts in seen.items() if len(ts) > 1]
+    return ["%s: row %s in two themes: %s" % (rel, i, ", ".join(ts)) for i, ts in seen.items() if len(ts) > 1] + [
+        "%s: theme %s has two %s lines" % (rel, t, k) for t, v in T.items() for k in sorted(v[4]) if v[4][k] > 1]  # N1, AR-27
 
 
 def theme_findings(ctx, where, r, carrier, tid, date):
@@ -373,14 +376,16 @@ def theme_findings(ctx, where, r, carrier, tid, date):
         return ["%s: no themes file for %s" % (where, carrier)]
     if tid not in T:
         return ["%s: theme %s not in %s-themes.md" % (where, tid, carrier)]
-    ids, word, words, decided = T[tid]
+    ids, word, words, decided, seen = T[tid]
+    if max(seen.values(), default=0) > 1:  # N1: the themes file is red once; a row is never judged on one reading of two
+        return []
     parts = set(PART.findall(words)) if word == "split" else {word}
     if r["id"] not in ids:  # silent in the card: the refusing way, a row cites only a theme that lists it
         return ["%s: row %s is not listed in theme %s" % (where, r["id"], tid)]
     if not word:
         return ["%s: theme %s has no verdict" % (where, tid)]
     if decided != date:  # AR-27: an unknown theme decider never reads green
-        return ["%s: theme %s has no decider" % (where, tid) if decided is None else
+        return ["%s: theme %s has no architect <date> decider" % (where, tid) if decided is None else
                 "%s: theme %s is decided %s: the row says %s" % (where, tid, decided, date)]
     if len(parts) < 2 and word == "split":
         return ["%s: theme %s: split names one part" % (where, tid)]
@@ -485,8 +490,8 @@ def same_findings(items):
     for _, _, h, r in rows_of(items):
         rows.setdefault((h.get("carrier"), r["id"]), r)
     for rel, n, h, r in rows_of(items):
-        m = re.match(r"same as(?: +(\S+))?(?: |$)", r["note"])
-        tok = (m.group(1) or "").rstrip(".,;:") if m else ""
+        m = re.match(r"same as\b[:,]?\s*(\S*)", r["note"])  # N2: `same as: XX-1` names XX-1; `same as:` names none
+        tok = m.group(1).rstrip(".,;:") if m else ""
         if m and not ROW_ID.fullmatch(tok):  # K19: a missing id is red, never a plain row
             out.append("%s:%d: same as names no row id" % (rel, n))
             continue
@@ -599,7 +604,7 @@ def source_findings(root, items, src):
     out, notes = [], []
     for rel, L in items:
         if not own_root(L, src):  # one --source-root serves the ledgers whose head `root:` names it
-            notes.append("headings not judged: %s root %s is not the source root" % (rel, L["head"].get("root")))
+            notes.append("source not judged: %s root %s is not the source root" % (rel, L["head"].get("root")))
             continue
         sha, froze = L["head"].get("source commit"), dict(p for p in L["freeze"] or [] if p[0] != "-")
         at, now = glob_files(src, sha, L["globs"]), glob_files(src, "HEAD", L["globs"]) or {}
@@ -627,7 +632,7 @@ def heading_findings(root, rel, L, src, paths):
 
 def notes_of(ctx, items):
     rows = [r for _, _, _, r in rows_of(items)]
-    out = ["topic not judged: no worklist-rows.yaml (B11)"] if ctx.topics is None else []
+    out = [TOPIC] if ctx.topics is None else []
     n = sum(r["topic"] == "-" for r in rows)
     out += ["topic not set: %d rows" % n] if n else []
     if not ctx.craft and any(r["proof"].startswith("advice -- ") for r in rows):
@@ -718,7 +723,7 @@ def dropped_view(root, items):
     for _, _, _, r in rows:
         if r["verdict"] == "dropped":
             tops["topic not set" if r["topic"] == "-" else r["topic"]].append("  %s: %s | %s" % (r["id"], r["note"], r["decider"]))
-    out = ["topic not judged: no worklist-rows.yaml (B11)"] if Ctx.load_topics(root) is None else []
+    out = [TOPIC] if Ctx.load_topics(root) is None else []
     for t in sorted(tops):
         out += [t + ":"] + tops[t]
     out += ["proof waived:"] + ["  %s: %s | %s" % (r["id"], r["proof"], r["decider"]) for _, _, _, r in rows

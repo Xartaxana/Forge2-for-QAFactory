@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import carry  # noqa: E402
 
 D = "forge/specs/recon/carry"
-SPEC = "### A1 One\n- keys: K1 a; K2 b\n### A2 Two\n### A3 Three\n### B7 Dup\n### B7 Dup\n### B8 Eight\n**F5** a spec line\n"
+SPEC = "### A1 One\n- keys: K1 a; K2 b\n### A2 Two\n### A3 Three\n### B7 Dup\n### B7 Dup\n### B8 Eight\n- keys: K1 a; K2 b\n- keys: prose\n**F5** a spec line\n"
 PAGE = "a" * 20
 COLS = carry.COLS
 RC = {"schema": "rule-cuts/1", "files": ["CLAUDE.md", ".claude/skills/*/SKILL.md"], "keep": 0.6, "prefix": 4, "gist_min": 3,
@@ -74,7 +74,7 @@ CELLS = [
     (R(**dict(DROP, note="opposite: F5")), "write it `not-found`"), (R(**dict(DROP, note="opposite: F5", decider="architect 2026-11-26")), ""),
     (R(**dict(NF, searched="-")), "needs a non-empty searched"), (R(**NF), ""), (R(**dict(NF, proof="A1 K1")), "proof is - for verdict"),
     (R(proof="-"), "outside the five forms"), (R(proof="A2 K1"), "not among where"), (R(proof="A1 K9"), "K9 is not on A1"),
-    (R(proof="A2 K1", where="A2"), "A2 has no keys line"), (R(proof="gate g"), ""), (R(proof="none -- why"), ""),
+    (R(proof="A2 K1", where="A2"), "A2 has no keys line"), (R(proof="B8 K2", where="B8"), ""), (R(proof="gate g"), ""),  # B8: two keys lines (C4-1) (R(proof="none -- why"), ""),
     (R(proof="advice -- p1"), ""), (R(proof="none --"), "outside the five forms"),
     (R(what="x" * 19), "what length"), (R(what="x" * 20), ""), (R(what="x" * 240), ""), (R(what="x" * 241), "what length"),
     (R(note="n" * 300, verdict="carried-differently"), ""), (R(note="n" * 301, verdict="carried-differently"), "note length"),
@@ -154,7 +154,7 @@ LEDGERS = [
                                                   ("theme H4 -> C9", "theme H3 is now split"), ("-", "theme H3 is now split"))],
         # DECIDER FORMS: the row cites the theme's own date; a theme with no `- decider:` line is red (finding 5)
         (TH, dict(decider="architect 1999-01-01 H3"), "theme H3 is decided 2026-11-26: the row says 1999-01-01"),
-        (TH.replace("- decider: architect 2026-11-26\n", ""), {}, "theme H3 has no decider"),
+        *[(TH.replace("architect 2026-11-26\n", d), {}, "theme H3 has no architect <date> decider") for d in ("", "architect 2026-11-26x\n", "owner W-1\n")],
         (TH.replace("dropped -- why", "split -- dropped: a, carry it"), {}, "theme H3: split names one part"),
         (TH.replace("XX-1", "XX-2"), {}, "row XX-1 is not listed in theme H3"), ("", {}, "theme H3 not in"),
         ("## \n" + TH, {}, "c1-themes.md:1: heading with no theme id"), (TH.replace("none", "XX-1 zz"), {}, "zz is no row id"),
@@ -165,7 +165,9 @@ LEDGERS = [
     ({"l.md": ledger(R(note="same as XX-9"))}, "l.md:15: same as XX-9: no such row in carrier c1"),
     ({"l.md": ledger(GOOD + [row(id="XX-2", note="same as XX-1"), row(id="XX-3", note="same as XX-2.")])}, "same as XX-2.: it is itself"),
     *[({"l.md": ledger(GOOD + [row(id="XX-2", note=n)])}, w) for n, w in (("same as", "l.md:16: same as names no row id"),
-                                                                           ("same as the old one", "same as names no row id"))],
+                                                                           ("same as the old one", "same as names no row id"),
+                                                                           ("same as:", "same as names no row id"), ("same as, ", "names no row id"),
+                                                                           ("same as: XX-9", "same as XX-9: no such row"), ("same as, XX-1", ""))],  # N2
 ]
 
 
@@ -174,6 +176,12 @@ def test_ledgers(tmp_path, files, word):
     root = world(tmp_path, files)
     red, _ = carry.check(root)
     assert (word in "\n".join(red)) if word else not red
+
+
+def test_theme_lines_twice(tmp_path):  # N1, the Lead's decision: one red per theme and name; the theme's rows are not judged
+    th = TH + "- decider: architect 2026-12-01\n- verdict: carry -- x\n- verdict: dropped -- y\n"
+    red, _ = carry.check(world(tmp_path, {"l.md": ledger(R(**TD)), "c1-themes.md": th}))
+    assert red == ["%s/c1-themes.md: theme H3 has two %s lines" % (D, k) for k in ("decider", "verdict")]
 
 
 @pytest.mark.parametrize("extra,word", [(0, ""), (1, "split the carrier into parts")])  # AT 150000 bytes green, 150001 red
@@ -411,7 +419,7 @@ def test_late(tmp_path, capsys):
 
 
 # expected from: card B15 CHECK KEYS (4): every heading of a frozen file covered (a row's section or a no-mechanism line);
-# a blob that differs from its freeze line -> `source moved since freeze: re-freeze`; the old repository is read by git only
+# a blob that differs from its freeze line -> `source moved since freeze: raise source commit, then freeze`; the old repository is read by git only
 def commit(repo, msg="o"):
     git(repo, "add", "-A")
     git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", msg)
@@ -433,9 +441,6 @@ def test_source_root(tmp_path):
     for same in (str(old) + "/", str(old).upper() if os.name == "nt" else str(old)):  # the Lead's root rule: equal paths judge
         world(tmp_path / "r", {"l.md": text.replace(str(old), same)})
         assert carry.check(root, source_root=str(old))[0] == [two]
-    world(tmp_path / "r", {"l.md": text.replace(str(old), "C:/elsewhere")})  # another root: a printed line, never red
-    red, notes = carry.check(root, source_root=str(old))
-    assert red == [] and "headings not judged: %s/l.md root C:/elsewhere is not the source root" % D in notes
     for line in ("- a.md :: Two -- why", "- *.md :: (files) -- why"):  # a no-mechanism line; a `(files)` group line
         world(tmp_path / "r", {"l.md": text.replace("\n\n|", "\n%s\n\n|" % line)})
         assert carry.check(root, source_root=str(old))[0] == []
@@ -447,6 +452,9 @@ def test_source_root(tmp_path):
     assert carry.check(root, source_root=str(old))[0] == [
         "%s/l.md: a.md: source moved since freeze: raise source commit, then freeze" % D,
         "%s/l.md: ghost.md: frozen files differ from the globs at the source commit: re-freeze" % D, two]
+    world(tmp_path / "r", {"l.md": ghost.replace(str(old), "C:/elsewhere")})  # N3: another root: no heading, moved or frozen red
+    red, notes = carry.check(root, source_root=str(old))
+    assert red == [] and "source not judged: %s/l.md root C:/elsewhere is not the source root" % D in notes
 
 
 # expected from: card B15 WORLDS / HEAD (`root: <repo>/<folder>`): a file in a subfolder source root is read; a file git cannot
