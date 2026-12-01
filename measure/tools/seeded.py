@@ -5,12 +5,13 @@ seeded.py run --set <role> [--arm <id>]... [--repeat N] [--root D]   build each 
     score rows; every arm runs at least N >= 2 times (W-200); after a complete run the arm trees and the empty session
     folders the harness leaves are deleted, out/ kept (W-203)
 seeded.py score --set <role> [--date YYYYMMDD[-n]] [--rule all|majority] [--root D]   per item LOSS | GAIN | NOISE |
-    does-not-rank | held, the rank; an item is caught only when caught in every repetition (`all`, the default)
+    does-not-rank | held, the rank; an item is caught only when caught in every repetition (`all`, the default); a
+    folder without finished.txt (the run did not finish) is refused, never ranked
 seeded.py due [--root D]   per role of sets.yaml: edits of its units since the last exam; due at 3, never examined, sha unknown, model
 seeded.py live [--root D]   builder rejects by cause per builder accept over the first 27 accepts, against the old forge's baseline
 Data: measure/seeded/arms.yaml (arm rows and the harness form), measure/seeded/forge/<role>/<task>/{task.md, input/,
 key.yaml}. Both YAML files are written in JSON syntax and read with json (no PyYAML, as forge/owner-words.yaml).
-Results: measure/runs/forge-roles/<role>/<yyyymmdd>[-n]/{runs.jsonl, scores.jsonl, lot.json, judges/}; raw logs in copies_root.
+Results: measure/runs/forge-roles/<role>/<yyyymmdd>[-n]/{runs.jsonl, scores.jsonl, lot.json, judges/, finished.txt}; raw logs in copies_root.
 Exit 0 done, 2 refused naming file and row: every file is read and every source checked before the first launch.
 Processes: git (the tree export), a key's `run` command, and arm.py for every harness session (I7, C2-6 K6: the draft's
 Q1 puts the tree build here, so git is the one exception to K6's letter; no harness is ever called directly).
@@ -43,6 +44,7 @@ ARM = os.path.join(HERE, "arm.py")
 ARMS_REL = "measure/seeded/arms.yaml"
 SETS_REL = "measure/seeded/forge"
 RUNS_REL = "measure/runs/forge-roles"
+FINISHED = "finished.txt"  # D-16 G: written when every task ran; a folder without it is never scored (review 3 G)
 # I2: never in an arm tree; host_paths settings and skills join them (F3). measure/runs/forge-roles holds result rows
 # naming items and ledger rows: an arm with read tools would see them once the export is re-pinned (t-2062 F6).
 ALWAYS = ("measure/seeded", "forge/specs", "measure/runs/forge-roles")
@@ -171,7 +173,7 @@ def load_arms(root):
     for name, allowed, need in (("host_paths", HOST, HOST), ("launch", LAUNCH, LAUNCH_REQ), ("export", SOURCE, SOURCE)):
         fields(doc[name], allowed, need, "%s %s" % (ARMS_REL, name))
     types(doc["launch"], LAUNCH_TYPES, ARMS_REL + " launch")
-    rows =doc["arms"] if isinstance(doc["arms"], list) else []
+    rows = doc["arms"] if isinstance(doc["arms"], list) else []
     for i, row in enumerate(rows):
         check_row(row, i)
     check_rows(rows)
@@ -616,10 +618,13 @@ def matches(r, task, who, fp):
 
 def reusable(ex, task, row, fp):
     """An arm other than `new` reuses its earlier measured runs on the task while compare is equal in EVERY field of its
-    own fingerprint (old text is frozen, draft Q5); a field differs -> it runs again."""
+    own fingerprint (old text is frozen, draft Q5); a field differs -> it runs again. A run whose score rows hold an
+    unmeasured catch (its judge failed) is never reused: it counted as a repetition and kept the item unmeasured in
+    every later exam (D-16 H, critic t-2126 review 3 H), so that repetition is launched fresh."""
     if not fp or row["id"] == CANDIDATE:
         return []
-    return sorted(rid for rid, r in ex.prior[0].items() if matches(r, task, row["id"], fp))
+    failed = {s.get("run") for s in ex.prior[1] if s.get("catch") == "unmeasured"}
+    return sorted(rid for rid, r in ex.prior[0].items() if rid not in failed and matches(r, task, row["id"], fp))
 
 
 def once(scores):
@@ -745,12 +750,14 @@ NAMINGS = {"cwd-nonalnum-dash": lambda path: re.sub(r"[^A-Za-z0-9]", "-", path)}
 
 def projects_dir(launch):
     """The harness's session folders from the launch row: `sessions_dir` with `{env:NAME|default}` resolved, env name
-    and default both read from the row (provision 8; critic t-2126 review 2 D: no harness home coded here)."""
+    and default both read from the row (provision 8; critic t-2126 review 2 D: no harness home coded here). An unset
+    name with an empty default, or a brace left after the substitution (no closing brace, the old `{config_dir}`), is
+    unknown, None: it became the drive root or a literal relative path (D-16 I, review 3 I)."""
     template = launch.get("sessions_dir")
-    if not template:
+    if not template or any(not (os.environ.get(n) or d) for n, d in ENV_REF.findall(template)):
         return None
     home = ENV_REF.sub(lambda m: os.environ.get(m.group(1)) or os.path.expanduser(m.group(2)), template)
-    return os.path.expanduser(home)
+    return None if re.search(r"[{}]", home) else os.path.expanduser(home)
 
 
 def holds_file(path):
@@ -807,6 +814,7 @@ def run(a):
     put_file(ex.out, "residual.txt", doc["launch"]["residual"].encode("utf-8") + b"\n")  # score reads it here (R1)
     for task in sorted(keys):
         run_task(ex, task, rows)
+    put_file(ex.out, FINISHED, ex.stamp.encode("utf-8") + b"\n")  # D-16 G: after the loop, so an exception leaves none
     cleanup(ex)  # reached only when every task ran: an exception above leaves the trees for the diagnosis
     print("written: %s" % os.path.relpath(ex.out, a.root).replace("\\", "/"))
     return 0
@@ -946,7 +954,10 @@ def residual_of(folder):
 
 def score(a):
     base = os.path.join(a.root, RUNS_REL, check_set(a.set))
-    folder = os.path.join(base, day_of(a, base))
+    day = day_of(a, base)
+    folder = os.path.join(base, day)
+    if os.path.isdir(folder) and not os.path.isfile(os.path.join(folder, FINISHED)):  # D-16 G; the latest is not skipped
+        raise Refuse("%s/%s/%s: incomplete exam (run did not finish)" % (RUNS_REL, a.set, day))
     rows = read_jsonl(os.path.join(folder, "scores.jsonl"))
     if not rows:
         raise Refuse("%s/%s: no score rows" % (RUNS_REL, a.set))
