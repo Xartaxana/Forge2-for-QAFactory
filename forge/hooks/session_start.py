@@ -393,7 +393,7 @@ def tree_state(root, b, view):
         return "task open@" + holders(entries).get(task, "?") if task in tasks else "state unknown: task never dispatched"
     r, why = git_run(root, "merge-base", "--is-ancestor", "refs/heads/" + branch, "refs/heads/main")
     if r is not None and r.returncode in (0, 1):
-        return None if r.returncode == 0 else "branch not in main; task closed"
+        return None if r.returncode == 0 else "branch not in main"
     return "state unknown: git failed: %s" % (why or clip(r.stderr.strip().split("\n")[0]))
 
 
@@ -430,8 +430,8 @@ def takes(root):
 
 def neighbours(root, entries, tasks, sid, now, status="ok", bad=()):
     """B14 rule 5: (full, cut) text of the other journal files (git-hooks.jsonl never) with no session_end last: those with a
-    line in the last 24 h as rows with their open tasks and takes, the older ones as one count. No journal or an unreadable
-    file -> `neighbours: unknown` (AR-27: the Lead commits main-checkout paths only when this shows no live neighbour);
+    line in the last 24 h as rows with their open tasks and takes, the older ones as one count. No journal, an unreadable
+    file or one with no parsed line -> `neighbours: unknown` (AR-27: the Lead commits main-checkout paths only when this shows no live neighbour);
     unparsable lines -> the count plus `(incomplete)`."""
     cut = "[cut: neighbours, dirty hand files]"
     if status == "unknown":
@@ -439,6 +439,11 @@ def neighbours(root, entries, tasks, sid, now, status="ok", bad=()):
     unreadable = [b for b in bad if b.startswith("unreadable file")]
     if unreadable:
         return "neighbours: unknown -- %s" % clip(unreadable[0]), cut
+    # t-2135 N1: a file whose every line is broken (a killed session's one line) has no parsed entry: unknown, never 0 live
+    read = {e[1][:-6] for e in entries if e[4]} | {sid, "git-hooks"}
+    blind = [m.group(1) for m in (re.match(r"unparsable line \d+ in (.+)\.jsonl$", b) for b in bad) if m and m.group(1) not in read]
+    if blind:
+        return "neighbours: unknown -- no readable line in %s.jsonl" % clip(blind[0]), cut
     last = {e[1][:-6]: e for e in entries if e[4] and e[1][:-6] not in (sid, "git-hooks")}
     live = {s: e for s, e in sorted(last.items()) if e[4].get("event") != "session_end"}
     fresh, held, took = [s for s, e in live.items() if recent(e[0], now)], holders(entries), takes(root)
@@ -458,13 +463,15 @@ def nb_parts(root, entries, tasks, sid, now, status="ok", bad=()):
 
 def dirty_text(root):
     """B14 rule 4: the carriers.json rows with `writer: hand` that git lists as changed; no file, no writer column or no git
-    answer -> unknown, never none."""
-    try:
-        with open(os.path.join(root, "forge", "carriers.json"), encoding="utf-8") as fh:
-            hand = [r["carrier"] for r in json.load(fh) if r["writer"] == "hand"]
-    except OSError:
+    answer -> unknown, never none. The rows come from snapshot.carrier_rows, the one reader (AR-13, t-2135 F3)."""
+    sys.path.insert(0, os.path.join(HERE, "..", "tools"))
+    import snapshot  # noqa: E402 -- lazily, like checklist()
+    rows, error = snapshot.carrier_rows(root)
+    if error == snapshot.ABSENT:
         return "dirty hand files: unknown -- no carriers.json (B7)"
-    except (ValueError, KeyError, TypeError):
+    try:
+        hand = [r["carrier"] for r in rows if r["writer"] == "hand"]  # malformed: rows is None, the TypeError lands here
+    except (KeyError, TypeError):
         return "dirty hand files: unknown -- no writer column in carriers.json (B7)"
     # t-2135 F2: git status on a pathspec that matches nothing exits 0 with no output, so a prose carrier would read `none`
     paths = [c for c in hand if isinstance(c, str) and os.path.exists(os.path.join(root, c))]
@@ -493,23 +500,29 @@ def remove_tree(root, b):
                              "" if kept is not None and kept.returncode == 0 else "\nbranch kept: %s (git refused -d)" % clip(branch_of(b)))
 
 
+def task_tag(why):
+    """B14 rule 5 (t-2135 F8, N2): the task state a row names, from a tree_state() reason (None: closed and merged).
+    open@<s> is already the reason; a git failure is past the merge-base check, so a closed task; any other unknown is
+    `task unknown`. Applied to the reason the row prints, the re-read's when there is one."""
+    if why is None or why.startswith("state unknown: git failed"):
+        return "; task closed"
+    if why.startswith("task open@"):
+        return ""
+    return "; task unknown" if why.startswith(("state unknown", "folder gone")) else "; task closed"
+
+
 def sweep_row(root, b, view, reread, sweeping, source, why):
     """One worktree row from why = tree_state(...): then (on a sweeping startup) the re-read of (1) and (2) and the removal."""
-    # B14 rule 5 (t-2135 F8): every row names the task state; open@<s> is already the reason, a git failure after the
-    # merge-base check is a closed task, any other unknown is `task unknown`
-    tag = "" if why and why.startswith("task open@") else "; task unknown" if why and not why.startswith("state unknown: git failed") \
-        and (why.startswith("state unknown") or why.startswith("folder gone")) else "; task closed"
+    tag = task_tag(why)  # from tree_state only: remove_tree's own `state unknown: ...` is a closed task's removal failing
     if why is None and not sweeping:
         why = "removable (not swept: %s)" % source
     elif why is None:
         again = tree_state(root, b, reread())  # (2b) FH-3109: a change keeps the worktree
-        why = "changed since read: %s" % again if again else remove_tree(root, b)
+        why, tag = ("changed since read: %s" % again, task_tag(again)) if again else (remove_tree(root, b), tag)
     name = "%s (%s)" % (clip(b.get("worktree", "?")), clip(branch_of(b) or "detached"))
     if why.startswith("removed|"):
         first, _, rest = why[8:].partition("\n")
         return "- removed: %s%s%s%s" % (name, first, tag, "\n" + rest if rest else "")
-    if why.endswith("; task closed"):
-        tag = ""  # tree_state already wrote it
     return "- %s -- %s%s" % (name, why, tag)
 
 
@@ -691,6 +704,8 @@ def main_sync(root):
 
 def linked_line(root):
     """B14 edge (t-2135 F4): the one resolver of a linked worktree is words.linked_worktree; every source says it."""
+    if spent():  # t-2135 N4: words.linked_worktree runs two git calls of its own timeout; none starts past the budget
+        return "linked worktree: not judged: not collected: start budget"
     import words  # noqa: E402 -- lazily, like journal in compose
     return "this session runs in a linked worktree: single-writer tools refuse here" if words.linked_worktree(root) else ""
 

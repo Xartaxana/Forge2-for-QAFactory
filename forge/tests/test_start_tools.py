@@ -70,8 +70,12 @@ def test_block6_unknowns_and_cut(tmp_path, monkeypatch):  # card edges: no write
     root, out = block6(tmp_path, monkeypatch, {"n%d" % i: [(fresh, "", "x")] for i in range(7)}, '[{"carrier": "forge/BOOT.md"}]', lists="{broken")
     text = out()
     assert "unknown -- no writer column" in text and "- and 2 more" in text and "takes ?" in text and len([x for x in text.splitlines() if x.startswith("- n")]) == 5
+    open(os.path.join(root, "forge", "carriers.json"), "w").write("{bad")
+    assert "dirty hand files: unknown -- no writer column" in out()  # t-2135 F3: malformed is not absent
     os.remove(os.path.join(root, "forge", "carriers.json"))
     assert "dirty hand files: unknown -- no carriers.json (B7)" in out()
+    monkeypatch.setattr(snapshot, "carrier_rows", lambda r: ([{"carrier": "forge/BOOT.md", "writer": "hand"}], ""))
+    assert "dirty hand files: none" in out()  # F3 (AR-13): dirty_text reads through the one reader, never the file itself
     p = {"nb": ("neighbours: 0 dirty", "[cut: neighbours, dirty hand files]"), "sid": "s", "hooks": "h", "boot": "b", "git": "g", "field": "f", "prev": "",
          "check": "", "work": "", "now": "n", "last": "l", "snap": "s", "open": "o", "old": ("o", "o"), "wt": ("w", "w")}
     assert "refused here" in sst.render(p, 4) and "[cut: neighbours, dirty hand files]" in sst.render(p, 4)
@@ -83,6 +87,10 @@ def test_block6_unknown_edges_linked_env_closed(tmp_path, monkeypatch):  # t-213
     assert sst.neighbours(".", [], [], "me", now, "unknown", [])[0].startswith("neighbours: unknown -- no journal")  # F1: never `0 live`
     assert "neighbours: unknown -- unreadable file x.jsonl" in sst.neighbours(".", [], [], "me", now, "incomplete", ["unreadable file x.jsonl"])[0]
     fresh = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    bad = ["unparsable line 1 in nb.jsonl"]  # N1: a file with no parsed line is unknown; a broken line beside parsed ones is (incomplete)
+    assert sst.neighbours(".", [], [], "me", now, "incomplete", bad)[0] == "neighbours: unknown -- no readable line in nb.jsonl"
+    ok = [(fresh, "nb.jsonl", 2, "", {"ts": fresh, "event": "x"})]
+    assert sst.neighbours(str(tmp_path), ok, [], "me", now, "incomplete", bad)[0].startswith("neighbours: 1 live in the last 24 h (incomplete)\n")
     sub = lambda n: os.makedirs(str(tmp_path / n)) or str(tmp_path / n)
     nb = {"nb1": [(fresh, "t-2", "dispatch")]}
     root, out = block6(sub("a"), monkeypatch, nb, '[{"carrier": "the plan files in forge/specs/", "writer": "hand"}]')
@@ -96,9 +104,18 @@ def test_block6_unknown_edges_linked_env_closed(tmp_path, monkeypatch):  # t-213
     assert "(w/t-5) -- removable (not swept: resume); task closed" in out()  # F8
     assert "linked worktree: single-writer tools refuse here" in sst.compose(root + "-wt", "resume") and "linked worktree: single" not in out()  # F4
     subprocess.run(["git", "-C", root, "worktree", "remove", "--force", root + "-wt"], check=True)
-    env = tmp_path / "env.sh"
+    env, got = tmp_path / "env.sh", []
+    monkeypatch.setattr(sst, "emit", lambda t: got.append(t) or True)
     monkeypatch.setenv("CLAUDE_ENV_FILE", str(env))
-    assert sst.write_session_env("s-1") == "" and sst.write_session_env("a b").startswith(" (FORGE_SESSION not written")  # F5
-    assert env.read_text() == "export FORGE_SESSION=s-1\n"
+    sst.body({"source": "resume", "session_id": "s-1"}, "", root)  # F5, N3: through the door, body()
+    assert env.read_text() == "export FORGE_SESSION=s-1\n" and "session: s-1\n" in got[0]
     monkeypatch.delenv("CLAUDE_ENV_FILE")
-    assert "no CLAUDE_ENV_FILE" in sst.write_session_env("s-1")
+    sst.body({"source": "resume", "session_id": "s-1"}, "", root)
+    assert "session: s-1 (FORGE_SESSION not written: no CLAUDE_ENV_FILE)" in got[1] and sst.write_session_env("a b").startswith(" (FORGE_SESSION not written")
+    monkeypatch.setattr(sst, "tree_state", lambda r, b, v: v)  # N2: the re-read's state names the tag, written once
+    b = {"worktree": "C:/x/wt", "branch": "refs/heads/w/t-5"}
+    assert [sst.sweep_row(".", b, None, lambda: v, True, "startup", None) for v in ("task open@s2", "state unknown: journal incomplete")] == [
+        "- C:/x/wt (w/t-5) -- changed since read: task open@s2", "- C:/x/wt (w/t-5) -- changed since read: state unknown: journal incomplete; task unknown"]
+    monkeypatch.setattr(sst, "T0", 0.0)
+    monkeypatch.setattr(sst, "CLOCK", lambda: 1e9)
+    assert sst.linked_line(root) == "linked worktree: not judged: not collected: start budget"  # N4: no git call past the budget

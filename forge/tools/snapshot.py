@@ -37,16 +37,31 @@ def git(root, *args):
     return r.stdout.rstrip("\n") if r.returncode == 0 else "git failed: %s" % (r.stderr.strip() or r.returncode)
 
 
-def carriers(root):
-    """The one reader of forge/carriers.json (t-2010 B2-4; session_start.py is the second caller): (rows, error).
-    error is one wording for absent and for malformed, rows is [] then."""
+ABSENT = "forge/carriers.json absent (B7)"
+
+
+def carrier_rows(root):
+    """The one reader of forge/carriers.json (t-2010 B2-4, AR-13): (raw rows, "") or (None, error); error is ABSENT for no
+    file, else `... malformed: <why>`. Callers: carriers() below, session_start.py checklist() through it and dirty_text()
+    (t-2135 F3: dirty_text had its own json read)."""
     p = os.path.join(root, "forge", "carriers.json")
     if not os.path.isfile(p):
-        return [], "forge/carriers.json absent (B7)"
+        return None, ABSENT
     try:
         with open(p, encoding="utf-8") as fh:
-            return ["%s -> %s" % (r["what goes there"], r["carrier"]) for r in json.load(fh)], ""
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+            rows = json.load(fh)
+    except (OSError, ValueError) as exc:
+        return None, "forge/carriers.json malformed: %s" % exc
+    return (rows, "") if isinstance(rows, list) else (None, "forge/carriers.json malformed: not an array")
+
+
+def carriers(root):
+    """(rows as `<what> -> <carrier>`, error) from carrier_rows(); error is one wording for absent and for malformed, rows is
+    [] then."""
+    rows, error = carrier_rows(root)
+    try:
+        return (["%s -> %s" % (r["what goes there"], r["carrier"]) for r in rows], "") if rows is not None else ([], error)
+    except (KeyError, TypeError) as exc:
         return [], "forge/carriers.json malformed: %s" % exc
 
 
