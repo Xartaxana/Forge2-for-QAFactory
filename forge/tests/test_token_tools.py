@@ -10,7 +10,9 @@ import time
 import pytest
 
 T = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools")
-NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "test")
+NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "test", "duties")  # B18 (f)
+sys.path.insert(0, T)
+from dispatch import DUTIES  # noqa: E402 -- the card's exact duties text, not retyped
 
 
 def run(tool, args, root, stdin=b"", env=None, cwd=None):
@@ -130,7 +132,7 @@ def test_journal_open_and_read(tmp_path, rows, tail, code, words):
 # a traceback) and the dispatch's lock edge (a lock FILE nobody holds neither blocks nor waits)
 @pytest.mark.parametrize("files,write,code,words", [
     ({"k.jsonl": b'{"ts": "2026-11-25T10:00:00Z", "task": "t-1", "ev'}, True, 1,
-     ["unparsable line 1 in k.jsonl", "t-9@k", "incomplete"]),
+     ["unparsable line 1 in k.jsonl", "incomplete"]),  # B18 (e): `new` refuses on it and writes nothing, so no t-9@k
     ({"o.jsonl": b'{"ts": "x", "task": ["t"], "event": "dispatch"}\n'}, False, 1,
      ["unparsable line 1 in o.jsonl", "incomplete"]),
     ({"o.jsonl": b'[1]\n'}, False, 1, ["unparsable line 1 in o.jsonl"]),
@@ -144,8 +146,11 @@ def test_journal_odd_files(tmp_path, files, write, code, words):
     t0 = time.time()
     if write:
         seeded(tmp_path)
-        got, said = new(tmp_path, ["a"], "k")
-        assert got == 0 and time.time() - t0 < 5 and ("judged on an incomplete journal" in said) == (code == 1)
+        before = sorted((p.name, p.read_bytes()) for p in (tmp_path / "logs" / "journal").glob("*.jsonl") if p.is_file())
+        got, said = new(tmp_path, ["a (new)"], "k")
+        assert got == code and time.time() - t0 < 5 and ("judged on an incomplete journal" in said) == (code == 1)
+        assert ("held owns not judged: journal incomplete" in said) == (code == 1)  # B18 (e): exit 1, nothing written
+        assert code == 0 or before == sorted((p.name, p.read_bytes()) for p in (tmp_path / "logs" / "journal").glob("*.jsonl") if p.is_file())
     got, out = run("journal.py", ["open"], tmp_path)
     assert got == code and "Traceback" not in out and all(w in out for w in words)
     assert run("journal.py", ["read"], tmp_path)[0] == code
@@ -210,6 +215,8 @@ def test_dispatch_new(tmp_path, caps, owns, code, words):
     root = str(tmp_path).replace("\\", "/")
     own = {"ok": [root + "/forge/tools/x.py"], "rel": ["forge/tools/x.py"], "none": [],
            "outside": [root + "/../x.py"], "up": ["../x.py"], "spaced": [root + "/forge/a b/c.py"]}[owns]
+    for f in ("forge/tools/x.py", "forge/a b/c.py"):  # B18 (d): an owns path must exist (these rows test the header, not (new))
+        put(tmp_path, f, b"")
     got, out = run("dispatch.py", BASE + ["--owns"] + own, tmp_path)
     assert got == code and all((w % root if "%s" in w else w) in out for w in words)
     heads = [ln.split(":")[0] for ln in out.splitlines() if ln.split(":")[0] in NAMES]
@@ -245,8 +252,10 @@ def test_hook_limits_line_states_use(tmp_path, monkeypatch, age, used):  # t-211
 
 
 def full(tmp_path):
+    for f in ("a.py", "a b/c.py"):  # B18 (d): owns paths exist
+        put(tmp_path, f, b"")
     return ("task: t\nrole: builder\ncaps: x\ngiven:\na.md\nowns:\n%s/a.py\nnon-goals: n\nhandoff: h\nedges: e\n"
-            "DoD: `c`\nsiblings: s\ntest: t\n" % str(tmp_path).replace("\\", "/"))
+            "DoD: `c`\nsiblings: s\ntest: t\nduties: %s\n" % (str(tmp_path).replace("\\", "/"), DUTIES))
 
 
 # expected from: card C1-4 and R11-f (check names each absent line; roles; one-line values; header lines are outside
@@ -613,6 +622,9 @@ def test_journal_append_after_a_missing_line_feed(tmp_path):
 
 def new(root, owns, session="s1", extra=()):
     r = str(root).replace("\\", "/")
+    for o in owns:  # B18 (d): an owns path exists unless the row marks it (new)
+        if not o.endswith(" (new)"):
+            os.makedirs(r + "/" + o, exist_ok=True)
     return run("dispatch.py", BASE + ["--owns"] + [r + "/" + o for o in owns] + ["--session", session] + list(extra), root)
 
 
@@ -626,7 +638,7 @@ def test_prepare_then_dispatch_flow(tmp_path):
     seeded(tmp_path)
     assert new(tmp_path, ["a"])[1].startswith("task: t-9\n") and new(tmp_path, ["b"], "s2")[1].startswith("task: t-10\n")  # K1
     got, out = new(tmp_path, ["a/sub"], "s3")  # inside the area t-9 holds: refused naming the holder, nothing written
-    assert got == 1 and "owns held: t-9@s1" in out and len(jlines(tmp_path)) == 3
+    assert got == 1 and "held: a/sub by t-9 (open)" in out and len(jlines(tmp_path)) == 3
     assert new(tmp_path, ["c"], "s3")[0] == 0 and len(jlines(tmp_path)) == 4  # the refused request left no line behind
     p = jlines(tmp_path)[0]
     assert (p["event"], p["issued"], p["role"], p["dod"]) == ("prepare", True, "builder", "`python -B x.py`")
@@ -651,7 +663,7 @@ def test_prepare_never_demotes_a_live_task_and_reject_frees_the_area(tmp_path):
     assert new(tmp_path, ["a"])[0] == 0 and jw(tmp_path, "dispatch", "h", "t-9")[0] == 0 and jw(tmp_path, "return", "r", "t-9")[0] == 0
     assert new(tmp_path, ["r.md"], extra=["--task", "t-9"])[0] == 0 and "t-9@s1 RESULT PENDING" in run("journal.py", ["open"], tmp_path)[1]
     got, out = new(tmp_path, ["a"], "s2")  # t-2133 N1: the critic's re-prepare (r.md) keeps the builder's a held
-    assert got == 1 and "owns held: t-9@s1" in out
+    assert got == 1 and "held: a by t-9 (open)" in out
     assert jw(tmp_path, "reject", "failure_class: tooling; launch failed: x", "t-9", more=["--cause", "tooling"])[0] == 0
     assert new(tmp_path, ["c"], "s2", ["--task", "t-9"])[0] == 0 and new(tmp_path, ["a"], "s2")[0] == 0  # the retry id; a stays free (N1)
 
@@ -669,14 +681,14 @@ def test_journal_incomplete_no_note_no_git_no_session(tmp_path):
 
 def test_new_says_unread_worktrees_once(tmp_path):  # t-2133 N4: no git -> said, never a silent root; one worktree list per new
     seeded(tmp_path)
-    got, out = run("dispatch.py", BASE + ["--owns", "a"], tmp_path, env={"PATH": ""})
+    got, out = run("dispatch.py", BASE + ["--owns", "a (new)"], tmp_path, env={"PATH": ""})
     assert got == 0 and out.count("worktrees not read: ") == 1
 
 
 def test_concurrent_new_issues_distinct_ids(tmp_path):
     seeded(tmp_path)
     ps = [subprocess.Popen([sys.executable, "-B", os.path.join(T, "dispatch.py"), "--root", str(tmp_path)] + BASE[:4] + ["s%d" % i]
-                           + BASE[5:] + ["--owns", "a%d" % i], stdout=subprocess.DEVNULL) for i in range(8)]
+                           + BASE[5:] + ["--owns", "a%d (new)" % i], stdout=subprocess.DEVNULL) for i in range(8)]
     assert [p.wait(timeout=90) for p in ps] == [0] * 8 and len({x["task"] for x in jlines(tmp_path) if x["event"] == "prepare"}) == 8
 
 
@@ -688,11 +700,12 @@ def test_owns_of_a_worktree_builder(tmp_path, wt):
     repo(tmp_path / "m")
     subprocess.run(["git", "-C", str(tmp_path / "m"), "worktree", "add", "-q", str(tmp_path / wt), "-b", "w/x"], check=True, capture_output=True)
     seeded(tmp_path / "m")
-    own = ["--owns", str(tmp_path / wt / "forge" / "x.py").replace("\\", "/")]
+    put(tmp_path / "m", "forge/x.py", b"")  # B18 (d): the owns path exists in the main root (a worktree is cut from it)
+    own =["--owns", str(tmp_path / wt / "forge" / "x.py").replace("\\", "/")]
     got, out = run("dispatch.py", BASE + own + ["--worktree-base", "C:/wt"], tmp_path / "m")
     assert got == 0 and "C:/wt/t-9/forge/x.py" in out and [x for x in jlines(tmp_path / "m") if x["event"] == "prepare"][0]["owns"] == ["forge/x.py"]
     got, out = new(tmp_path / "m", ["forge"], "s2")  # held by t-9 across worktrees: the paths compare repo-relative
-    assert got == 1 and "owns held: t-9@s1" in out
+    assert got == 1 and "held: forge by t-9 (open)" in out
     got, out = run("dispatch.py", BASE + own, tmp_path / wt)
     assert got == 2 and "linked worktree" in out and "task:" not in out and len(jlines(tmp_path / "m")) == 2
 
@@ -708,7 +721,8 @@ def repo(root):
 @pytest.mark.parametrize("tracked,jour,seed,code,words", [
     (70, 30, 50, 0, ['"task": "t-71"', "largest t-70 from tracked files"]),
     (10, 30, 90, 0, ['"task": "t-91"', "largest t-90 from "]),
-    (10, 80, 50, 0, ['"task": "t-81"', "largest t-80 from journal"]),  # the largest id sits on a broken line
+    # the largest id sits on a broken line: B18 (e) a broken journal is incomplete, `new` exits 1 and writes nothing (no note to read)
+    (10, 80, 50, 1, ["task: t-81", "held owns not judged: journal incomplete"]),
     (70, 30, None, 2, ["first issue: pass --seed-from"]),
     (70, 30, "absent", 2, ["wrong path?"]),
     (70, 30, "empty", 2, ["holds no t-<digits>"]),
@@ -720,14 +734,16 @@ def test_journal_first_issue(tmp_path, tracked, jour, seed, code, words):
     if tracked:
         put(root, "forge/spec.md", b"(t-%d) /t-3/ xt-999 backlog-audit-20261101" % tracked)  # t-2133 F2: only the first two are ids
         subprocess.run(["git", "-C", str(root), "add", "."], check=True, capture_output=True)
-    put(root, "logs/journal/j.jsonl", b"{broken t-%d\n" % jour)
+    # a complete journal line holds t-30 (rows 0, 1: B18 (e) judges a broken one incomplete); row 2 keeps its broken line
+    put(root, "logs/journal/j.jsonl", b"{broken t-%d\n" % jour if jour == 80 else
+        b'{"ts": "2026-11-25T10:00:00Z", "task": "t-%d", "event": "refuse", "note": "n"}\n' % jour)
     put(tmp_path, "seed/old.jsonl", b"{}" if seed == "empty" else b"t-%d" % (seed if isinstance(seed, int) else 5))
-    args = BASE + ["--owns", str(root).replace("\\", "/") + "/x"] + (
+    args = BASE + ["--owns", str(root).replace("\\", "/") + "/x (new)"] + (
         [] if seed is None else ["--seed-from", str(tmp_path / ("no" if seed == "absent" else "seed"))])
     got, out = run("dispatch.py", args, root)
     assert got == code and all(w in out for w in words)
     if not code:  # the second issue: one higher, and the seed passed again is ignored with its line
-        again = run("dispatch.py", args + ["--owns", "y"], root)[1]  # the note holds `largest t-N`, N the first id - 1
+        again = run("dispatch.py", args + ["--owns", "y (new)"], root)[1]  # the note holds `largest t-N`, N the first id - 1
         assert 'task": "t-%d"' % (int(re.search(r'"task": "t-(\d+)"', out).group(1)) + 1) in again and "seeded already: s1.jsonl:1" in again
 
 
