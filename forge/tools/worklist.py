@@ -35,6 +35,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 LIST, ROWS, SCHEMA = words.WORKLIST, "forge/worklist-rows.yaml", "worklist/1"
 STATES = ("open", "in_work", "held", "done", "dropped")
 FOR, PRIO, TEXT_MAX, MAX_AHEAD = ("lead", "architect", "owner"), ("P1", "P2", "P3"), 500, 366
+DID_RE = re.compile(r"D-[1-9]\d*")
 ID_RE, WID_RE, SHA_RE = re.compile(r"L-[1-9]\d*"), re.compile(r"W-[1-9]\d*"), re.compile(r"[0-9a-f]{7,40}")
 PANE_RE = re.compile(r"pane \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")  # the form now_ts() writes
 DATE_RE, WHO_RE = re.compile(r"\d{4}-\d{2}-\d{2}"), re.compile(r"lead|owner|ci:[\w.-]+|[a-z][a-z0-9-]*")
@@ -210,6 +211,15 @@ def text_check(text, what="text"):
         raise Refuse("%s is %d characters, over %d: write the detail in the source and cite it, it is never cut" % (what, len(text), TEXT_MAX))
     if any(ord(c) < 32 or ord(c) == 127 for c in text):
         raise Refuse("%s holds a newline or a control character (%d characters)" % (what, len(text)))
+    # L-54: a history note 'ratchets.py:358' made refs.py red and no push could carry the store; the one judge is refs, never copied.
+    # Fail closed: a judge that cannot answer lets nothing through.
+    try:
+        import refs
+        tokens = refs.line_ref_tokens(text)
+    except Exception as e:
+        raise Refuse("%s: cannot judge line references: %s" % (what, e))
+    if tokens:
+        raise Refuse("%s cites a line reference %s: write path::symbol or a key, never a line number" % (what, tokens[0][1]))
     return text
 
 
@@ -407,8 +417,10 @@ def held_fields(rec, a, session, ts, root):
 
 def done_fields(rec, a, session, ts, root):
     if rec["kind"] == "question":
-        if not a.answer or not WID_RE.fullmatch(a.answer) or words.resolve_id(root, a.answer) is None:
-            raise Refuse("done on a question needs --answer W-<n> that resolves")
+        got = words.resolve_id(root, a.answer) if a.answer and (WID_RE.fullmatch(a.answer) or DID_RE.fullmatch(a.answer)) else None
+        # D-<n> is the Architect's answer (L-54: D-5..D-10 could not close their questions); only a decision record counts
+        if got is None or (a.answer.startswith("D-") and got[0] != "decision"):
+            raise Refuse("done on a question needs --answer W-<n> or D-<n> that resolves")
         rec["answer"] = a.answer
         return
     if not a.commit or not SHA_RE.fullmatch(a.commit):
