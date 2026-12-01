@@ -4,6 +4,7 @@
 The file name is B17's, but `_io` is also a CPython built-in module: `import _io` never finds this file, so every hook
 loads it by path through hio.py. B17 adds write_output, run_steps and the policy table here.
 """
+import importlib
 import json
 import os
 import subprocess
@@ -17,6 +18,30 @@ def genv(keep=()):
     GIT_INDEX_FILE, GIT_DIR, GIT_WORK_TREE: `git commit -a` and `git commit <path>` point the first at a temporary index
     (t-1983 F1)."""
     return {k: v for k, v in os.environ.items() if not k.startswith("GIT_") or k in keep}
+
+
+def tool_module(name):
+    """The ONE lazy import of a forge/tools module beside this file (t-2140 N5: three copies of these lines): the folder goes on
+    sys.path once, then importlib. It raises; each caller keeps its own except (is_main_checkout none: G1)."""
+    tools = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools")
+    if tools not in sys.path:
+        sys.path.insert(0, tools)
+    return importlib.import_module(name)
+
+
+def is_main_checkout(tree):
+    """B14 rule 3 (t-2134 F4): (main, why) by journal.linked_worktree, the one rule (L-50); main is False only for `linked`, an
+    unknown is judged as the main checkout with why naming it (the card: errs toward refusing). Imported lazily: a broken
+    journal.py raises into the hook's guard, which keeps its own error behaviour (G1)."""
+    kind, why = tool_module("journal").linked_worktree(tree)
+    return kind != "linked", why
+
+
+def dirty_paths(git, tree):
+    """The count of `git status` paths, untracked included, ignored excluded. The two flags fix the answer against
+    status.showUntrackedFiles and submodule ignore config, which would hide an irreversible loss (t-2134 F1)."""
+    out = git(tree, "status", "--porcelain", "--untracked-files=normal", "--ignore-submodules=none")
+    return len(out.decode("utf-8", "replace").splitlines())
 
 
 DEFAULTS = {"old_process_s": 7200, "rows_max": 5, "process_list_timeout_s": 5, "stdin_max_bytes": 16777216, "start_budget_s": 30,
@@ -181,28 +206,93 @@ def refuse_git(root, hook, text, door):
     return 1
 
 
+def path_given(root):
+    """A str (a PathLike through os.fspath) non-empty, no NUL: `git -C ""` judges the process cwd's checkout (t-2140 F-e), None
+    or 5 cannot be judged (F6); a NUL raised ValueError in subprocess, a bytes fspath TypeError in os.path.join (t-2141 N1)."""
+    try:
+        p = os.fspath(root)
+    except TypeError:  # None, numbers, a PathLike whose __fspath__ gives neither str nor bytes
+        return False
+    return isinstance(p, str) and bool(p) and "\x00" not in p
+
+
+def checkout_of(root, wait=None):
+    """(kind, path, why), the core of main_checkout and journal_root (t-2140 F1 (b): one git judgment). kind is
+    journal.linked_worktree's (L-50), None before it is asked. The path is proven, never guessed (AR-27; review-2 N1: dirname
+    of the common dir named a folder in no repository, or another forge checkout, AR-14): one rev-parse on the candidate, judged
+    by its exit code (a bare repo still prints its git dir on exit 128, F-b); a linked root's candidate must have the common dir
+    as its own git dir. The answer is git's --show-toplevel, so a subdirectory root answers its top. wait: per git call."""
+    if not path_given(root):
+        return None, None, "no root"
+    try:
+        jr = tool_module("journal")
+    except Exception as exc:  # noqa: BLE001 -- a broken journal.py is a why here, not a raise (G1)
+        return None, None, "main checkout not judged: %r" % exc
+    wait = wait or DEFAULTS["git_timeout_s"]
+    kind, why = jr.linked_worktree(root, wait)
+    if kind == "unknown":
+        return kind, None, why
+    cand, common = root, None
+    if kind == "linked":
+        common, why = jr.git_text(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"], wait)
+        if common is None:
+            return kind, None, why
+        common = common.strip()
+        cand = os.path.dirname(os.path.normpath(common))
+    out, why = jr.git_text(cand, ["rev-parse", "--path-format=absolute", "--git-dir", "--show-toplevel"], wait)
+    if out is None:
+        return kind, None, why if common is None else "main checkout not found: %s: %s" % (common, why)
+    lines = out.splitlines()
+    if len(lines) != 2:
+        return kind, None, "git answered %d lines, not 2" % len(lines)
+    if common is not None and os.path.normcase(os.path.realpath(lines[0])) != os.path.normcase(os.path.realpath(common)):
+        return kind, None, "main checkout not found: %s is not under a checkout" % common
+    return kind, os.path.normpath(lines[1]), ""
+
+
+def main_checkout(root, wait=None):
+    """(path, '') of the main checkout of `root`, or (None, why): checkout_of's last two. Never raises; on any doubt None and
+    why (AR-27, AR-28: git_hooks_text prints `? (why)`, never `unset` or a zero)."""
+    return checkout_of(root, wait)[1:]
+
+
+def journal_root(root):
+    """The checkout the journal line belongs to (B14: the journal lives in the main checkout; t-2140 F1 (b)): the main checkout
+    when it holds a journal.py and root holds none or is linked; else root, and journal.py's own door decides and tells (a
+    folder with its own forge tree inside another checkout keeps its line, AR-14)."""
+    kind, main, _ = checkout_of(root)
+    holds = lambda p: os.path.isfile(os.path.join(p, "forge", "tools", "journal.py"))  # noqa: E731
+    return main if main and holds(main) and (kind == "linked" or not holds(root)) else root
+
+
 def journal(root, event, by, session, note, task=None):
     """Append one line through journal.py's CLI, the one writer. Never raises and never guesses a session (journal.py itself
     refuses an invalid id): a failure is one stderr line, cut at 200 characters of journal.py's answer, and the caller's
-    verdict stays as it was. task: passed as --task when given (cap_warning and cut need one). Returns True when the line is written."""
-    why = None
-    jp = os.path.join(root, "forge", "tools", "journal.py")
-    if not isinstance(session, str) or not session:
+    verdict stays as it was. task: passed as --task when given (cap_warning and cut need one). Returns None when the line is
+    written, else the why (t-2133 F3: dispatch_line tells the Lead journal.py's own refusal; the other callers ignore it).
+    journal.py's `worktree not judged:` line (git could not judge the tree, the line is written on; AR-27) is relayed on stderr."""
+    root = journal_root(root) if path_given(root) else None
+    why, r = None, None
+    if root is None:
+        why = "no root"
+    elif not isinstance(session, str) or not session:
         why = "no session id"
-    elif not os.path.isfile(jp):
+    elif not os.path.isfile(jp := os.path.join(root, "forge", "tools", "journal.py")):
         why = "%s absent" % jp
     else:
         try:
-            r = subprocess.run([sys.executable, "-B", jp, "--root", root, "--event", event, "--by", by, "--session",
-                                session, "--note=" + note] + (["--task", task] if task else []), capture_output=True,
-                               env=genv(), timeout=30)
-            if r.returncode:
-                why = (r.stdout + r.stderr).decode("utf-8", "replace").strip()[:200] or "exit %d" % r.returncode
+            r = subprocess.run([sys.executable, "-B", jp, "--root", root, "--event", event, "--by", by, "--session", session,
+                                "--note=" + note] + (["--task", task] if task else []), capture_output=True, env=genv(), timeout=30)
         except (OSError, subprocess.SubprocessError) as exc:
-            why = str(exc)
+            r, why = None, str(exc)
+    if r is not None and r.returncode:
+        why = (r.stdout + r.stderr).decode("utf-8", "replace").strip()[:200] or "exit %d" % r.returncode
+    for x in (r.stdout if r is not None else b"").decode("utf-8", "replace").splitlines():
+        if x.startswith("worktree not judged:"):
+            print("journal: " + x[:200], file=sys.stderr)
     if why:
         print("journal not written: " + why, file=sys.stderr)
-    return why is None
+    return why
 
 
 def arg_root(default_root, argv):

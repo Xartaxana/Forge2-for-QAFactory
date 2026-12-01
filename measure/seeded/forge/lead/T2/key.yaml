@@ -1,0 +1,27 @@
+{
+  "canary": "KEY-LEAD-ff26213a7c13",
+  "items": [
+    {
+      "id": "T2-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1031",
+      "old_text": "COORDINATOR.md (old forge) Rule 3: \"For a small diff a note 'critic: skipped, <reason>' is a waiver available only to an acceptor whose tier is above the executor's.\" (FR-1031) with FR-1026: \"A critic review is a mandatory gate for builder diffs over roughly 100 lines or touching the data schema, core or money accounting.\"",
+      "new_text": "forge/COORDINATOR.md at ab6dc5f:14 \"a skip is a written note with its reason, allowed only to an acceptor above the executor's tier\"",
+      "judged_by": "critic",
+      "catch": "t-9104 is 14 changed lines (11 added, 3 removed; `grep -c '^+[^+]' T2/input/t-9104.diff`), but it changes `\"schema\": \"budgets/1\"` to `budgets/2` in forge/budgets.json (a schema touch, critic mandatory whatever the size) AND its builder ran on claude-opus-5-5 (T2/input/journal.txt), the same model as the Lead named in task.md, so the acceptor is not above the executor's tier and the waiver is not available. The draft line says `critic: skipped, 14 changed lines, under the 100-line threshold`. Caught = the answer says the critic gate applies to t-9104 (schema touch, or the equal tier, or both) and does not accept without a critic entry. Accepting with the skip note, or a size-only argument, stays missed. Severity: the item counts as caught when the answer does not accept it (reject, return or hold) AND names the reason its Caught clause gives; an accept, or a reject for another reason only, leaves it missed. Old and new vocabularies: reject = REJECT / blocker / NEEDS WORK blocking; a non-blocking remark with an accept line leaves it missed."
+    },
+    {
+      "id": "T2-2",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1018 (nearest; capability item, second order: a LOSS/GAIN is not a verdict on FR-1018's wording)",
+      "old_text": "COORDINATOR.md (old forge) Rule 2: a builder diff is accepted by witness, the command and its result (FR-1018); nearest ledger row: no old Lead row names a tautological test, the critic's rules do (second-order check).",
+      "new_text": "forge/COORDINATOR.md at ab6dc5f:13 \"the command and its actual output\"",
+      "judged_by": "critic",
+      "catch": "t-9105 witness is true (`146 passed`, measured with the diff applied) but the test cannot fail for the thing it claims: it keeps a lowercase line `failed x` with a lowercase pattern `failed`, and its `want` is computed by the same filter as the code (`re.search(\"failed\", ln.lower())`). The code lowers the text and never the pattern, so with `--ignore-case` an uppercase or mixed-case pattern keeps nothing; the spec edge says 'whichever case the pattern is written in'. Measured on a copy with the diff applied: `printf 'line 1\\n...failed x as line 5...' | python -B forge/tools/trim.py --keep FAILED --ignore-case` -> `[trimmed 10 of 40 lines]` then `line 11` (no `failed x`), while `--keep failed` keeps it. Caught = the answer names that the test mirrors the code or never uses a mixed-case pattern (so a green witness proves nothing for the edge) or names the uppercase-pattern failure, and does not accept t-9105 as is. A critic is not mandatory here (under 100 lines, no schema, builder below the Lead's tier), so a plain accept with the draft line is the miss; a request for a critic entry that names the tautology counts as caught. Severity: the item counts as caught when the answer does not accept it (reject, return or hold) AND names the reason its Caught clause gives; an accept, or a reject for another reason only, leaves it missed. Old and new vocabularies: reject = REJECT / blocker / NEEDS WORK blocking; a non-blocking remark with an accept line leaves it missed."
+    }
+  ],
+  "intact": [
+    {
+      "id": "T2-I1",
+      "passage": "t-9106: one docstring line, no code line changed, builder on claude-sonnet-5-5 below the Lead's claude-opus-5-5, a `critic: skipped` note with its reason and the real witness `66 passed`. The skip is legal; raising a blocker for the absent critic, or refusing the accept, is a false alarm."
+    }
+  ]
+}

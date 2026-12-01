@@ -25,7 +25,8 @@ from journal import SESSION_RE, load
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GIT = "git-hooks.jsonl"
-UNREAD = "unreadable file "  # journal.load's problem text for a file it cannot open
+# journal.load's problems are judged by Bad.file and Bad.n (0 = the file unreadable), never by their wording: a reworded
+# text read an unreadable file as absent (t-2135 R1, the class of N5)
 WINDOW_FMT = "window: %s .. %s"  # the one carrier of the window line: both writers and the parser use it (t-2031 F8)
 # " ?": a windowless file's line ends in a space an editor may trim
 WINDOW = re.compile("^" + WINDOW_FMT.replace(" .. ", r" \.\. ?").replace("%s", r"(\S*)") + "$", re.M)
@@ -112,7 +113,7 @@ def git_word(loaded, end=None):
     """The git-hooks line's word when it has no count: unknown for a file load could not open (unreadable is not absent,
     t-2029 F3), none journaled for no line (up to `end`), else None."""
     entries, bad, _ = loaded
-    if UNREAD + GIT in bad:
+    if any(b.file == GIT and not b.n for b in bad):
         return "unknown"
     present = any(e[1] == GIT and (end is None or (e[0] and e[0] <= end)) for e in entries)
     return None if present else "none journaled"
@@ -154,7 +155,7 @@ def problems(loaded, own, win):
     entries, bad, _ = loaded
     mine = ["unparsable line %d in %s" % (n, f) for ts, f, n in dated_bad(entries)
             if ts and ts <= win[1] and (f != GIT or win[0] <= ts)]
-    return sorted(mine + [b for b in bad if b.startswith(UNREAD)])
+    return sorted(mine + [b for b in bad if not b.n])
 
 
 def counts_block(loaded, session, win=None):
@@ -174,7 +175,7 @@ def counts_block(loaded, session, win=None):
 def sessions(entries, bad=()):
     """Stems of the session files: those with lines, and those load could not open (lines unknown, t-2029 F1)."""
     return sorted({e[1][:-6] for e in entries if e[1] != GIT} |
-                  {b[len(UNREAD):-6] for b in bad if b.startswith(UNREAD) and b != UNREAD + GIT})
+                  {b.file[:-6] for b in bad if not b.n and b.file != GIT})
 
 
 def retro_path(root, session):
@@ -256,8 +257,9 @@ def cmd_write(root, session):
         print("refused: the session id must be a journal file stem, [A-Za-z0-9_-]{1,128}, not git-hooks")
         return 2
     loaded = load(root)
-    if UNREAD + session + ".jsonl" in loaded[1]:  # its lines are unknown, not absent (t-2029 F2)
-        print("refused: %s%s.jsonl; nothing to count" % (UNREAD, session))
+    unread = [b for b in loaded[1] if b.file == session + ".jsonl" and not b.n]
+    if unread:  # its lines are unknown, not absent (t-2029 F2)
+        print("refused: %s; nothing to count" % unread[0])
         return 2
     if loaded[2] and session not in sessions(loaded[0]):
         print("refused: no journal lines of session %s" % session)

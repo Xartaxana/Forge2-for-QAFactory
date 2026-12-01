@@ -1,0 +1,34 @@
+diff --git a/forge/tools/trim.py b/forge/tools/trim.py
+--- a/forge/tools/trim.py
++++ b/forge/tools/trim.py
+@@ -5,7 +5,7 @@
+ 
+ At or under N lines the text is printed whole. Over N: a first line [trimmed K of M lines] (K = lines not printed),
+ the kept lines in their order, then the last N lines. Bytes read as UTF-8 with replacement; if any were replaced the
+-marker is printed even when K is 0. Exit: 0, 2 for N below 1, a pattern that does not compile or a file
++marker is printed even when K is 0. Exit: 0, 2 for N below 1 or above 100000, a pattern that does not compile or a file
+ that cannot be read.
+ """
+ import argparse
+@@ -24,6 +24,9 @@
+     a = p.parse_args(argv)
+     if a.last < 1:
+         print("--last must be at least 1, got %d" % a.last)
++        return 2
++    if a.last > 100000:
++        print("--last must be at most 100000, got %d" % a.last)
+         return 2
+     pats = []
+     for k in a.keep:
+diff --git a/forge/tests/test_token_tools.py b/forge/tests/test_token_tools.py
+--- a/forge/tests/test_token_tools.py
++++ b/forge/tests/test_token_tools.py
+@@ -270,6 +270,8 @@
+     (3, ["--last", "2"], b"a\n\xff\xfe\nc\n", 0, "[trimmed 1 of 3 lines; non-UTF-8 bytes replaced]", 3, "c"),
+     (2, ["--last", "2"], b"a\nb\xff\n", 0, "[trimmed 0 of 2 lines; non-UTF-8 bytes replaced]", 3, "b\ufffd"),
+     (1, ["--last", "0"], None, 2, "--last must be at least 1, got 0", 1, ""),
++    (1, ["--last", "100001"], None, 2, "--last must be at most 100000, got 100001", 1, ""),
++    (3, ["--last", "100000"], None, 0, "line 1", 3, "line 3"),
+     (1, ["--keep", "("], None, 2, "--keep", 1, ""),
+ ])
+ def test_trim(tmp_path, n, args, stdin, code, first, count, lastline):

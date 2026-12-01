@@ -1,0 +1,61 @@
+diff --git a/forge/tests/test_token_tools.py b/forge/tests/test_token_tools.py
+index 97691cb..15707ae 100644
+--- a/forge/tests/test_token_tools.py
++++ b/forge/tests/test_token_tools.py
+@@ -205,6 +205,16 @@ def test_dispatch_new(tmp_path, caps, owns, code, words):
+     assert heads == list(NAMES)
+ 
+ 
++# expected from: the dispatch risk amendment (new prints `risk: <X>` after the test line; a newline in X is refused, exit 2)
++def test_dispatch_new_risk(tmp_path):
++    root = str(tmp_path).replace("\\", "/")
++    base = BASE + ["--owns", root + "/forge/tools/x.py"]
++    got, out = run("dispatch.py", base + ["--risk", "a stale carrier"], tmp_path)
++    assert got == 0 and "risk: a stale carrier" in out
++    got, out = run("dispatch.py", base + ["--risk", "a" + chr(10) + "b"], tmp_path)
++    assert got == 2 and "--risk holds a newline" in out
++
++
+ @pytest.mark.parametrize("src", [None, "def (:\n"])
+ def test_dispatch_caps_hook_not_loadable(tmp_path, monkeypatch, src):  # t-2032 N6: absent or a SyntaxError, the cause named
+     monkeypatch.syspath_prepend(T)
+diff --git a/forge/tools/dispatch.py b/forge/tools/dispatch.py
+index 6d6b93d..fbafd22 100644
+--- a/forge/tools/dispatch.py
++++ b/forge/tools/dispatch.py
+@@ -2,7 +2,7 @@
+ """Print a dispatch's header lines checked, or check a header already written (cards C1-4, B5).
+ 
+ dispatch.py [--root D] new --role R --task T --given P... --owns P... --non-goals X --handoff X --edges X --dod CMD
+-                           --siblings X [--test X]      print the header lines, exit 0 only when check passes
++                           --siblings X [--test X] [--risk X]   print the header lines, exit 0 only when check passes
+ dispatch.py [--root D] check <file | ->                 one line `missing: <name>` per absent line; else ok
+ 
+ Exit: 0 ok, 1 something missing or repeated or an owns path not absolute / outside the root, 2 unknown role, a newline
+@@ -123,7 +123,7 @@ def new(a):
+         print("unknown role %r; roles: %s" % (a.role, ", ".join(ROLES)))
+         return 2
+     flags = {"task": a.task, "non-goals": a.non_goals, "handoff": a.handoff, "edges": a.edges, "dod": a.dod,
+-             "siblings": a.siblings, "test": a.test}
++             "siblings": a.siblings, "test": a.test, "risk": a.risk}
+     for f, v in list(flags.items()) + [("given", " ".join(a.given)), ("owns", " ".join(a.owns))]:
+         if v and re.search(r"[\r\n]", v):
+             print("--%s holds a newline; a one-line value takes none" % f)
+@@ -138,6 +138,8 @@ def new(a):
+              "DoD: %s" % (dod or ""), "siblings: %s" % (a.siblings or "")]
+     if a.test or a.role == "builder":
+         rows.append("test: %s" % (a.test or ""))
++    if a.risk:
++        rows.append("risk: %s" % a.risk)
+     text = "\n".join(rows) + "\n"
+     print(text, end="")
+     return check(text, a.root)
+@@ -149,7 +151,7 @@ def main(argv=None):
+     sub = p.add_subparsers(dest="cmd", required=True)
+     n = sub.add_parser("new")
+     n.add_argument("--role", required=True)
+-    for f in ("task", "non-goals", "handoff", "edges", "dod", "siblings", "test"):
++    for f in ("task", "non-goals", "handoff", "edges", "dod", "siblings", "test", "risk"):
+         n.add_argument("--" + f, dest=f.replace("-", "_"))
+     for f in PATHS:
+         n.add_argument("--" + f, nargs="*", default=[])

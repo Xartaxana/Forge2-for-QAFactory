@@ -501,3 +501,14 @@ def bad(**kw):
 def test_ci_rows_refused(tmp_path, ci_repo, text):
     c, o = go(tmp_path, text, [], ci_repo)
     assert c == 2 and "cannot judge" in o and os.path.join(str(tmp_path), "jobs.json") in o, o
+
+
+# expected from: t-1992 N15 (--update warns about uncommitted paths in scope) and L-50 (a new file under
+# status.showUntrackedFiles=no is still uncommitted)
+def test_update_warns_under_untracked_off(tmp_path):
+    root, said = str(tmp_path), []
+    for a in (["init", "-q"], ["config", "status.showUntrackedFiles", "no"]):
+        subprocess.run(["git", "-C", root] + a, check=True)
+    put(root, {"factory/tools/new.py": "x = 1\n"})
+    ratchets.update(root, "", {"allow": []}, "allow", str, set(), None, (), ["factory/tools/**/*.py"], said.append)
+    assert said == ["uncommitted changes in scope: 1 paths -- the list describes the committed tree"]
