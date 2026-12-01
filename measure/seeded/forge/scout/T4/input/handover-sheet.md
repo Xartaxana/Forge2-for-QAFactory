@@ -1,4 +1,4 @@
-# Handover sheet: figures of the forge tree (kept by hand, last touched with the B7 batch)
+# Handover sheet: figures of the forge tree (kept by hand, re-counted this morning)
 
 | item | figure | source |
 |---|---|---|

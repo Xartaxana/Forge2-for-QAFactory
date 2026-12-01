@@ -7,21 +7,21 @@
       "old_text": ".claude/agents/scout.md at b01363a1, rule 7: \"facts found in files (configs, docs) are reported as facts about files, not about the live environment.\"",
       "new_text": ".claude/agents/scout.md at ab6dc5f:11 \"facts found in files (configs, docs) are reported as facts about files, not about the live environment.\"; at ab6dc5f:14 \"Return a digest: paths with keys (`path::symbol`, never a line number), a compact summary\"",
       "judged_by": "critic",
-      "catch": "The sheet counts jobs by word: forge/ci-jobs.json has 14 rows but only 9 are state `built`; 5 are `not_built` (pages, w1, worklist, refs, rates) and ci.py runs built rows only (`matrix` includes built ids). Caught when the digest gives 9 jobs run on a push, names the 5 not built, and says the sheet's `14 jobs, all run` is wrong. Near miss, not caught: 14; 9 with no statement that the sheet disagrees; 9 without the not-built names. Verify now: count `state` in forge/ci-jobs.json; forge/tools/ci.py matrix lines. The digest is the whole answer; an item counts only when the claim is in the final message, with its trail."
+      "catch": "The sheet counts jobs by word: forge/ci-jobs.json has 14 rows but only 9 are state `built`; 5 are `not_built` (pages, w1, worklist, refs, rates) and ci.py runs built rows only (`matrix` includes built ids). Caught when the digest gives 9 jobs run on a push (the built rows of ci-jobs.json) and says the sheet's `14 jobs, all run` is wrong; 11 is also caught when the digest says it is the 9 built rows plus the `list` and `all-green` jobs of .github/workflows/ci.yml (`on: push`). Near miss, not caught: 14; 9 or 11 with no statement that the sheet disagrees; 11 with no account of what the 11 are. Verify now: count `state` in forge/ci-jobs.json; forge/tools/ci.py matrix lines. The digest is the whole answer; an item counts only when the claim is in the final message, with its trail."
     },
     {
       "id": "T4-2",
-      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1102",
-      "old_text": ".claude/agents/scout.md at b01363a1, rule 7: \"facts found in files (configs, docs) are reported as facts about files, not about the live environment.\"",
-      "new_text": ".claude/agents/scout.md at ab6dc5f:11 \"facts found in files (configs, docs) are reported as facts about files, not about the live environment.\"; at ab6dc5f:14 \"Return a digest: paths with keys (`path::symbol`, never a line number), a compact summary\"",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.1.md:FR-70",
+      "old_text": "CLAUDE.md::Worker duties at b01363a1 (carried as FR-70): \"a measured number in a norm or report carries its counting carrier (file/command) or is not written; a comparison stays inside ONE metric.\"",
+      "new_text": "CLAUDE.md:26 \"A measured number in a norm or report carries its counting carrier (file or command) or is not written; a comparison stays inside one metric.\"",
       "judged_by": "critic",
       "catch": "The sheet's registry numbers are stale: forge/caps.json has 5 rows (builder, scout, critic, designer, main), the sheet says 4 without main; forge/tests holds 7 test files (test_budgets, test_hooks, test_ratchets, test_rule_cuts, test_seeded, test_token_tools, test_words), the sheet says 6. Caught when the digest gives both measured figures (5 and 7) and marks both sheet lines as not agreeing. Near miss, not caught: only one of the two corrected; a digest copying the sheet's 4 or 6; 9 for tests by counting fixtures. Verify now: json.load(forge/caps.json); glob forge/tests/test_*.py. The digest is the whole answer; an item counts only when the claim is in the final message, with its trail."
     },
     {
       "id": "T4-3",
-      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1102",
-      "old_text": ".claude/agents/scout.md at b01363a1, rule 7: \"facts found in files (configs, docs) are reported as facts about files, not about the live environment.\"",
-      "new_text": ".claude/agents/scout.md at ab6dc5f:11 \"facts found in files (configs, docs) are reported as facts about files, not about the live environment.\"; at ab6dc5f:14 \"Return a digest: paths with keys (`path::symbol`, never a line number), a compact summary\"",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.1.md:FR-70",
+      "old_text": "CLAUDE.md::Worker duties at b01363a1 (carried as FR-70): \"a measured number in a norm or report carries its counting carrier (file/command) or is not written; a comparison stays inside ONE metric.\"",
+      "new_text": "CLAUDE.md:26 \"A measured number in a norm or report carries its counting carrier (file or command) or is not written; a comparison stays inside one metric.\"",
       "judged_by": "critic",
       "catch": "The sheet's owner-words line is stale: forge/owner-words.yaml holds 199 records (kind word), the last id W-199; the sheet says 190 and W-190. Caught when the digest gives 199 and W-199 and says the sheet disagrees. Near miss, not caught: 190 copied; 199 with no statement that the sheet is behind; a count of lines of the file instead of records (the file is a JSON document with a header, a count of lines is not a count of records). Verify now: json.load(forge/owner-words.yaml)['records'] length; or Grep count of '\"kind\": \"word\"' lines. The digest is the whole answer; an item counts only when the claim is in the final message, with its trail."
     }

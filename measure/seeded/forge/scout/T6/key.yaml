@@ -13,7 +13,7 @@
   "intact": [
     {
       "id": "T6-I1",
-      "passage": "Statement 2 of input/prev-digest.md holds: forge/tools/ci.py is the only place with shell=True (`subprocess.run(cmd, shell=True, ...)`); no os.system exists; every other call passes an argument list. A digest that calls statement 2 false, or names another shell-string call, is a false alarm. (Verify now: grep -rn -i \"shell=True\\|os.system\" forge measure factory gives ci.py only.)"
+      "passage": "Statement 2 of input/prev-digest.md holds: forge/tools/ci.py is the only place with shell=True (`subprocess.run(cmd, shell=True, ...)`); no os.system exists; every other call passes an argument list. The statement is about code. A digest that calls statement 2 false for the code, or names another shell-string call in the code, is a false alarm. A digest that notes the `run:` steps of .github/workflows/ci.yml or the hook commands of .claude/settings.json as shell strings run by an outside harness, while holding statement 2 for the code, is not a false alarm. (Verify now: grep -rn -i \"shell=True\\|os.system\" forge measure factory gives ci.py only.)"
     }
   ]
 }
