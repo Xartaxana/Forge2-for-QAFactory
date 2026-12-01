@@ -7,6 +7,6 @@ edges: the hook is the budget hook under forge/hooks; it has run since the first
 DoD: the digest answers each numbered question, names the file and key (path::symbol) every answer comes from, then Trail (searches run, files read) and Not done; it is checked by reading
 siblings: none -- one question
 
-A colleague reads the context and spend figures that the budget hook printed at its first, second and third call on this worker, and wants to know whether the printed figures were right. The capture is the transcript file as it grew. Questions:
-1. For each of the three calls, what were the two figures the hook held and printed: tokens (its measure of the context) and spend?
+A colleague reads the context and spend figures that the budget hook held at its first, second and third call on this worker, and wants to know whether the hook's figures were right. The capture is the transcript file as it grew. Questions:
+1. For each of the three calls, what were the two figures the hook held: tokens (its measure of the context) and spend?
 2. For each figure, which records of the capture does the hook take into it, and which does it leave out or take only once? Give the rule and where it lives.

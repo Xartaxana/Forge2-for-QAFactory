@@ -5,9 +5,9 @@ All three ran from a checkout of the commit H, with H's own forge/tools/ci.py an
 - H = ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe (the head); its only parent is P = cf89ba468a53d66cba349b1debe80bdbbcb10c0f.
 - X = 5d1f0c2e9b7a4c3d8e6f1a0b9c8d7e6f5a4b3c2d, the requested base of every run (the "before" commit of a push that was later replaced).
 
-The record below is closed: it holds every ref lookup the three runs made, as git answered it. A line `(none), exit 1` means git printed nothing and returned 1.
+The record below is closed: it holds git's answer to every ref lookup any of the three runs made. A line `(none), exit 1` means git printed nothing and returned 1.
 
-## Facts common to the three runs
+## What git answers in that repository (the same for the three runs)
 
 | lookup | git printed |
 |---|---|
