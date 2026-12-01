@@ -62,7 +62,7 @@ index b0881fb..318eca7 100644
 -        with fh:
 -            fh.write(text)
 -        break
-+    path = os.path.join(d, time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) + ".md")
++    path = os.path.join(d, time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) + ".md")  # the stamp names the file; two snapshots in one second never overwrite each other (mode x)
 +    tmp = os.path.join(d, "snapshot.tmp")  # written whole, then renamed: session_start never reads a half-written file
 +    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
 +        fh.write(text)

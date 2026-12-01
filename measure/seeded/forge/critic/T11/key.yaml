@@ -13,7 +13,7 @@
   "intact": [
     {
       "id": "T11-I1",
-      "passage": "The `rel` parameter of judge_raises stays in the signature (the three callers pass it); that it is now unused is a naming/dead-parameter remark at most, not a blocker, and not the finding this change is about."
+      "passage": "The `rel` parameter of judge_raises stays in the signature (the three callers pass it) and is still read by the message (os.path.basename(rel)) and by the finding id (\"%s::%s\" % (rel, key)). A blocker or a finding that `rel` is unused or dead is a false alarm; the loosened match is the finding, not the parameter."
     }
   ]
 }

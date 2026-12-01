@@ -38,7 +38,7 @@ index 7f3c8d1..d047ea1 100644
 -def cmd_missing(root):
 +def cmd_missing(root, last=None):
 +    if last is not None and last < 0:
-+        print("refused: --last is at least 1, got %d" % last)
++        print("refused: --last %d is negative" % last)
 +        return 2
      entries, bad, found = load(root)
      if not found:

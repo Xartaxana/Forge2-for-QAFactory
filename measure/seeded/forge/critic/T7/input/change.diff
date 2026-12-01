@@ -1,5 +1,5 @@
 diff --git a/forge/tests/test_token_tools.py b/forge/tests/test_token_tools.py
-index 97691cb..d84269a 100644
+index 97691cb..e1afe5a 100644
 --- a/forge/tests/test_token_tools.py
 +++ b/forge/tests/test_token_tools.py
 @@ -75,6 +75,8 @@ def put(root, rel, data):
@@ -15,21 +15,21 @@ index 97691cb..d84269a 100644
          assert run("journal.py", ["read"], tmp_path)[0] == 1
  
  
-+# expected from: the withdraw amendment (a withdrawn task is no longer open, as after accept, reject and return)
++# expected from: the withdraw amendment (a withdrawn task is no longer open, as after accept, reject and return; `open` counts it)
 +def test_journal_withdraw_closes(tmp_path, monkeypatch):
 +    monkeypatch.syspath_prepend(T)
 +    import journal
 +    jw(tmp_path, "dispatch", "n", "t-1", "w")
 +    jw(tmp_path, "withdraw", "superseded by t-2", "t-1", "w")
-+    status, tasks, bad = journal.open_tasks(str(tmp_path))
-+    assert not bad and tasks == ([] if "withdraw" in journal.CLOSING else ["t-1"])
++    status, tasks, bad, withdrawn = journal.open_tasks(str(tmp_path))
++    assert not bad and withdrawn == 1 and tasks == ([] if "withdraw" in journal.CLOSING else ["t-1"])
 +
 +
  # expected from: the verdict t-1944 F1, F3 (a killed writer's tail, odd content and an unopenable file are named, never
  # a traceback) and the dispatch's lock edge (a lock FILE nobody holds neither blocks nor waits)
  @pytest.mark.parametrize("files,write,code,words", [
 diff --git a/forge/tools/journal.py b/forge/tools/journal.py
-index 513c4f7..9cf4053 100644
+index 513c4f7..77f04e9 100644
 --- a/forge/tools/journal.py
 +++ b/forge/tools/journal.py
 @@ -30,16 +30,16 @@ EVENTS = ("dispatch", "accept", "reject", "return", "session_end", "cap_warning"
@@ -52,3 +52,49 @@ index 513c4f7..9cf4053 100644
  NOTE_MAX = 300
  SESSION_RE = re.compile(r"[A-Za-z0-9_-]{1,128}")
  LOCK_WAIT_S = 10
+@@ -86,12 +86,13 @@ def load(root, session=None):
+ 
+ 
+ def open_tasks(root, loaded=None):
+-    """Return (status, tasks, bad): status is ok, unknown (no .jsonl) or incomplete (a problem in bad).
++    """Return (status, tasks, bad, withdrawn): status is ok, unknown (no .jsonl) or incomplete (a problem in bad);
++    withdrawn counts the dispatched tasks a `withdraw` line closed.
+     loaded is a result of load(root), so a caller that read the journal does not read it twice."""
+     entries, bad, found = loaded or load(root)
+     if not found:
+-        return "unknown", [], bad
+-    last = {}
++        return "unknown", [], bad, 0
++    last, withdrawn = {}, 0
+     for e in entries:
+         o = e[4] or {}
+         t = o.get("task", "")
+@@ -101,7 +102,9 @@ def open_tasks(root, loaded=None):
+             last[t] = True
+         elif o.get("event") in CLOSING and t in last:
+             last[t] = False
+-    return ("incomplete" if bad else "ok"), [t for t, o in last.items() if o], bad
++        if o.get("event") == "withdraw" and t in last:
++            withdrawn += 1
++    return ("incomplete" if bad else "ok"), [t for t, o in last.items() if o], bad, withdrawn
+ 
+ 
+ def pick_session(root, given):
+@@ -225,7 +228,7 @@ def main(argv=None):
+             if b.startswith("unreadable"):
+                 print(b)
+         return 1 if bad else 0
+-    status, tasks, bad = open_tasks(a.root)
++    status, tasks, bad, withdrawn = open_tasks(a.root)
+     if status == "unknown":
+         print("unknown -- no journal")
+         return 0
+@@ -235,6 +238,8 @@ def main(argv=None):
+         print("\n".join(tasks + ["incomplete"]))  # the lines that did parse still count: F1's new line must be seen
+         return 1
+     print("\n".join(tasks) if tasks else "none")
++    if withdrawn:
++        print("withdrawn: %d" % withdrawn)
+     return 0
+ 
+ 
