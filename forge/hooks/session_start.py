@@ -48,17 +48,15 @@ START_BUDGET_S = HIO.DEFAULTS["start_budget_s"]  # B17 (c): every call of this h
 OLD_PROCESS_S = HIO.DEFAULTS["old_process_s"]  # B17 (d): strictly older is listed
 ROWS_MAX = HIO.DEFAULTS["rows_max"]
 PROCESS_LIST_TIMEOUT_S = HIO.DEFAULTS["process_list_timeout_s"]
-CUT = 64  # FH-4107: one cut for every outside value (journal fields, command heads, paths)
-CMD_MAX = 65536  # FH-5131
+CUT, CMD_MAX = HIO.CUT, HIO.CMD_MAX  # FH-4107, FH-5131: the one copy lives in _io.py (B17 (f))
+# the listing and its helpers moved to _io.py as the ONE copy (B17 (f)); the names stay here for the callers and tests
+PS_NT, NT_DATE, parse_nt, parse_ps, clip, age, head = HIO.PS_NT, HIO.NT_DATE, HIO.parse_nt, HIO.parse_ps, HIO.clip, HIO.age, HIO.head
 CLOCK = time.monotonic  # the one clock of the budget (tests inject it)
 T0 = None  # set by run() before the stdin read (t-2106 F3): the budget counts from the hook's start
 UTC = datetime.timezone.utc
 STAMP = re.compile(r"^(\d{8}T\d{6}Z)")
 HOOK_MARK = re.compile(r"#\s*hook:\s*(\w+)$")
 HOOK_CMD = re.compile(r'python(?:\s+-B)?\s+"\$CLAUDE_PROJECT_DIR/(forge/hooks/[\w.-]+\.py)"$')
-NT_DATE = re.compile(r"/Date\((-?\d+)\)/")
-PS_NT = ("[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process | "
-         "Select-Object ProcessId,ParentProcessId,CreationDate,CommandLine | ConvertTo-Json -Compress")
 
 
 def boot_block(root):
@@ -135,16 +133,6 @@ def apply_limits():
     START_BUDGET_S, GIT_WAIT_S, OLD_PROCESS_S = got["start_budget_s"], got["git_timeout_s"], got["old_process_s"]
     ROWS_MAX, PROCESS_LIST_TIMEOUT_S = got["rows_max"], got["process_list_timeout_s"]
     return note
-
-
-def clip(value, cut=CUT):
-    """An outside value on one line: control characters as \\uXXXX, cut at `cut` characters (FH-4107)."""
-    return "".join(c if c.isprintable() else "\\u%04x" % ord(c) for c in str(value))[:cut]
-
-
-def age(seconds):
-    m = max(0, int(seconds)) // 60
-    return "%dm" % m if m < 60 else "%dh%02dm" % divmod(m, 60) if m < 1440 else "%dd%02dh" % (m // 1440, m % 1440 // 60)
 
 
 def newest_snapshot(root, now):
@@ -262,49 +250,11 @@ def hooks_text(root):
     return "hooks: %s; git: %s" % (harness_text(root, harness_hooks(root)), git_hooks_text(root))
 
 
-def parse_nt(text):
-    data = json.loads(text)
-    data = [data] if isinstance(data, dict) else data
-    if not isinstance(data, list):
-        raise ValueError("not a list")
-    out = []
-    for d in data:
-        d = d if isinstance(d, dict) else {}
-        m, pid, ppid = NT_DATE.match(str(d.get("CreationDate") or "")), d.get("ProcessId"), d.get("ParentProcessId")
-        ok = m and isinstance(pid, int) and isinstance(ppid, int)
-        out.append((pid, ppid, int(m.group(1)) / 1000.0, d.get("CommandLine") or "") if ok else None)
-    return out
-
-
-def parse_ps(text, now_s):
-    out = []
-    for line in (x for x in text.splitlines() if x.strip()):
-        parts = line.split(None, 3)
-        ok = len(parts) >= 3 and all(p.isdigit() for p in parts[:3])
-        out.append((int(parts[0]), int(parts[1]), now_s - int(parts[2]), parts[3] if len(parts) > 3 else "") if ok else None)
-    return out
-
-
 def process_list(now_s):
-    """(rows, unreadable, why): rows [(pid, ppid, created_s, command)] from ONE OS call (FH-5121), or None with why."""
+    """The start line's listing: HIO.process_list under the start budget and the PROCESS_LIST_TIMEOUT_S limit."""
     if spent():
         return None, 0, "not collected: start budget"
-    if os.name == "nt":
-        argv, kw = ["powershell", "-NoProfile", "-NonInteractive", "-Command", PS_NT], {"creationflags": 0x08000000}
-    else:
-        argv, kw = ["ps", "-eo", "pid=,ppid=,etimes=,args="], {}
-    try:
-        r = subprocess.run(argv, capture_output=True, timeout=PROCESS_LIST_TIMEOUT_S, **kw)
-        text = r.stdout.decode("utf-8")
-        raw = (parse_nt(text) if os.name == "nt" else parse_ps(text, now_s)) if text.strip() and not r.returncode else None
-    except subprocess.TimeoutExpired:
-        return None, 0, "process list slower than %d s" % PROCESS_LIST_TIMEOUT_S
-    except (OSError, ValueError) as exc:
-        return None, 0, "process list unreadable: %s" % clip(exc)
-    if raw is None:
-        return None, 0, "process list exit %d, %d bytes" % (r.returncode, len(r.stdout))
-    rows = [x for x in raw if x]
-    return (rows or None), len(raw) - len(rows), ("" if rows else "all rows unreadable")
+    return HIO.process_list(now_s, PROCESS_LIST_TIMEOUT_S)
 
 
 def worktree_blocks(root):
@@ -326,21 +276,9 @@ def from_tree(command, roots):
     return any(re.search(re.escape(r.replace("\\", "/").rstrip("/").lower()) + r"(?=[/\"'\s]|$)", c) for r in roots)
 
 
-def head(command):
-    """The executable's basename plus its arguments, cut like every outside value (t-1973 F7 (c))."""
-    c = command.strip()
-    exe, rest = c[1:].partition('"')[::2] if c.startswith('"') else c.partition(" ")[::2]
-    return clip((re.split(r"[/\\]", exe)[-1] + " " + rest.strip()).strip())
-
-
 def ancestors(by):
-    """This hook and its ancestors; a parent link counts only when the parent is older than the child (FH-5117, FH-5118)."""
-    out, pid = set(), os.getpid()
-    while pid in by and pid not in out:
-        out.add(pid)
-        parent = by.get(by[pid][1])
-        pid = parent[0] if parent and parent[2] <= by[pid][2] else None
-    return out
+    """This hook and its ancestors (HIO.ancestors, the one walk; a list, the hook first)."""
+    return HIO.ancestors(by)
 
 
 def old_text(root, now_s, wt):
@@ -356,8 +294,7 @@ def old_text(root, now_s, wt):
                  key=lambda r: (r[2], r[0]))
 
     def parent(r):  # FH-5127: absent, or created after the child (a reused pid) -> gone
-        p = by.get(r[1])
-        return "parent %d" % r[1] if p and p[2] <= r[2] else "parent gone"
+        return "parent %d" % r[1] if HIO.valid_parent(by, r) else "parent gone"
     items = ["%d %s %s %s" % (r[0], age(now_s - r[2]), parent(r), head(r[3])) for r in old]
     more = " and %d more" % (len(items) - ROWS_MAX) if len(items) > ROWS_MAX else ""
     tail = (" (%d rows unreadable)" % unreadable if unreadable else "") + note
@@ -739,7 +676,7 @@ def reset_coordinator_mark(root, value, source):
         return
     try:
         import budget  # noqa: E402 -- lazily: a broken budget.py loses the reset, never the start text
-        budget.clear_marks(root, (value or {}).get("session_id"), ("coord_read", "coord_told"))
+        budget.clear_marks(root, (value or {}).get("session_id"), ("coord_read", "coord_told", "unmeasured", "nousage", "hung_orphans"))
     except Exception:  # noqa: BLE001 -- the start text matters more than a reminder
         pass
 

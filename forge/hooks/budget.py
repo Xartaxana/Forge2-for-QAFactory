@@ -1,4 +1,4 @@
-# card: B5
+# card: B5, B17
 # hook: PreToolUse
 """PreToolUse hook (card B5, amended by A30, B18): context size and wall time caps per forge worker launch.
 
@@ -29,6 +29,13 @@ Residuals, named: parallel calls read one snapshot, so one warn or cut may be jo
 sidecar deleted by other means is a first call (the clock restarts); a command that builds the path (a variable, a glob) is
 not seen as tampering; a read that loses all three tries to a concurrent save cuts the worker (fail closed). The hook's own
 error -> the call passes and `hook_failed` is journaled; a call with no session id journals nothing (stderr only).
+B17 (f), hung tool calls (W-211): main only, at most once per `hung_check_period_s` (the claim `hung_at` rides evaluate's one
+save), the call lists processes once and prints, after the cap lines, `hung?:` (a call of THIS session process older than
+`hung_after_s`), `orphan calls` (parent gone, once per session process) or `hung check: ? (why)` at EVERY due check when it
+cannot tell; it stops nothing and never changes the exit code. A worker call never lists. Residuals, named: a call form the
+host row does not match is missed (errs green); the text of a PowerShell call is not in the listing (the pid and start time
+are: the Lead reads them); the Lead idle -> no check until its next call; a parallel batch may list k times in one period; an
+orphan born after a session process's first due check shows at the next session process or compaction; no posix row yet.
 """
 import contextlib
 import json
@@ -57,7 +64,23 @@ SHELL_TEXT = ("budget: refused for this call: logs/budget/ holds the hook's stat
               "Grep tool. The next call is judged as usual")
 NONE = type(None)
 SHAPE = {"t0": (int, float), "offset": int, "ctx": (int, NONE), "spend": int, "last_id": (str, NONE), "role": (str, NONE),
-         "handoff": (str, NONE), "task": (str, NONE), "said": list, "level_tokens": int, "level_wall": int}
+         "handoff": (str, NONE), "task": (str, NONE), "said": list, "level_tokens": int, "level_wall": int,
+         "hung_at": (int, float, NONE)}
+# B17 (f): per host, where a worker's transcript lives, how usage is read and the process forms of this OS (measured by N0 on
+# Claude Code desktop, Windows 11: a Bash call is `bash.exe -c "source ... eval '<cmd>' ..."`, a PowerShell call is
+# `cmd.exe /d /s /c ""chcp.com" ... powershell.exe ...`, both direct children of claude.exe). codex/nt: estimate, not verified
+# (the Lead's N4 checks it in a Codex session).
+BASH_FORM = r'^"[^"]*bash\.exe" -c "source .*\beval \''
+CMD_FORM = r'^"?[^"]*cmd\.exe"? /d /s /c ""[^"]*chcp\.com" \d+ >nul & '
+NT_ROW = {"wrapper": "(?:%s)|(?:%s)" % (BASH_FORM, CMD_FORM), "inner": r"\beval '(.*)' < /dev/null"}
+DEFAULT_HOST = "claude"
+HOSTS = {DEFAULT_HOST: {"worker_path": "subagents", "usage": "message",
+                        "process": {"nt": {"session": r'^"?[^"]*?\\claude\.exe"?(?:\s|$)', **NT_ROW}}},
+         "codex": {"worker_path": "own", "usage": "token_count",
+                   "process": {"nt": {"session": r'^"?[^"]*?\\codex\.exe"?(?:\s|$)', **NT_ROW}}}}
+STDIN_WORDS = ("cat", "head", "tail", "more", "sort")
+WAIT_LOOP = re.compile(r"\b(while|until)\b[^\n]*\bsleep\b")
+SLEEP_HEADS = ("sleep", "timeout", "start-sleep")
 JOURNAL_EVENT = re.compile(r"journal\.py\b.*--event[ =](dispatch|accept|reject)\b")
 COORD = re.compile(r"COORDINATOR\.md$", re.I)
 REMIND = ("reminder: forge/COORDINATOR.md was not read in this session (or since the last compaction or clear); read it "
@@ -179,7 +202,7 @@ def spend_text(st):
 
 def fresh():
     return {"t0": None, "offset": 0, "ctx": None, "spend": 0, "last_id": None, "role": None, "handoff": None, "task": None,
-            "said": []}
+            "said": [], "hung_at": None}
 
 
 def shaped(got):
@@ -344,12 +367,18 @@ def sidecar(root, key):
     return os.path.join(root, "logs", "budget", key + ".json")
 
 
+def host_row(payload):
+    """The HOSTS row of the input's forge_host: absent, None, "", another type or an unknown name read as the default host's."""
+    h = payload.get("forge_host")
+    return HOSTS.get(h if isinstance(h, str) else DEFAULT_HOST, HOSTS[DEFAULT_HOST])
+
+
 def keys(payload):
     """(worker?, state key, transcript path or None); the key is None when no safe id exists."""
     sid, aid = payload.get("session_id"), payload.get("agent_id")
     worker = isinstance(aid, str) and bool(aid)
     key = aid if worker else main_key(sid)
-    if worker and payload.get("forge_host") == "codex":
+    if worker and host_row(payload)["worker_path"] == "own":
         path = payload.get("transcript_path")
         return worker, key, path if isinstance(path, str) and path else None
     tp = payload.get("transcript_path")
@@ -445,6 +474,128 @@ def cause_of(lost, worker, payload):
     return TAMPERED if worker and tampers(payload) == "write" else None
 
 
+def claim(st, now, period):
+    """B17 (f) (a): True when this main call owes a hung check. The first call only starts the period; AT the period acts; a
+    clock gone back re-arms. A due call stamps `hung_at` here, so evaluate's one save is the claim (no lock file, Q6)."""
+    at = st.get("hung_at")
+    if at is None:
+        st["hung_at"] = now
+        return False
+    due = now - at >= period or now < at
+    if due:
+        st["hung_at"] = now
+    return due
+
+
+def said_edit(sp, edit):
+    """The ONE re-read save of `said`: read the sidecar again, said = edit(said), save only when it changed. A vanished or
+    unreadable sidecar is never recreated (t0 None would restart the clock). Never raises."""
+    try:
+        st = state_of(sp) if os.path.exists(sp) else None
+        new = edit(list(st["said"])) if st is not None else None
+        if new is not None and new != st["said"]:
+            st["said"] = new
+            save(sp, st)
+    except Exception:  # noqa: BLE001 -- a mark must not fail a tool call
+        pass
+
+
+def clock_text(created):
+    return time.strftime("%H:%M:%S", time.localtime(created))
+
+
+def shape_of(inner, cmd, kids):
+    """FH-5128: a hint for the Lead, never a verdict: stdin | wait-loop | sleep | -. Kids are read first, then the inner
+    command (on this host the started program is not a descendant of the Bash wrapper: N0)."""
+    heads = [HIO.head(k[3]).lower() for k in kids]
+    word = inner.strip().lower()
+    if any(re.sub(r"\.exe$", "", h) in STDIN_WORDS for h in heads) or word in STDIN_WORDS:
+        return "stdin"
+    if WAIT_LOOP.search(inner or cmd):
+        return "wait-loop"
+    if any(h.startswith(SLEEP_HEADS) for h in heads) or word.split(" ")[0] in SLEEP_HEADS[:2] or "Start-Sleep" in inner:
+        return "sleep"
+    return "-"
+
+
+def inner_of(row, cmd):
+    """The command inside a wrapper (group 1 of the host's `inner` over the cut command), else the head (FH-5131)."""
+    m = re.search(row["inner"], cmd)
+    return m.group(1) if m else HIO.head(cmd)
+
+
+def kids_of(by, pid):
+    """The descendants of pid by valid_parent, oldest first."""
+    kids, todo, seen = [], [pid], {pid}
+    while todo:
+        up = todo.pop()
+        for r in by.values():
+            p = HIO.valid_parent(by, r)
+            if p and p[0] == up and r[0] not in seen:
+                seen.add(r[0])
+                kids.append(r)
+                todo.append(r[0])
+    return sorted(kids, key=lambda r: (r[2], r[0]))
+
+
+def call_text(r, row, by, now, rows_max):
+    inner = inner_of(row, r[3])
+    kids = kids_of(by, r[0])
+    text = "%d@%s %s %s %s" % (r[0], clock_text(r[2]), HIO.age(now - r[2]), shape_of(inner, r[3], kids), HIO.clip(inner))
+    if kids:
+        text += " > " + ", ".join("%d %s" % (k[0], HIO.clip(HIO.head(k[3]))) for k in kids[:rows_max])
+    return text + (" > +%d" % (len(kids) - rows_max) if len(kids) > rows_max else "")
+
+
+def hung_lines(rows, row, now, lim, said):
+    """([lines], orphan mark or None) from one listing: this session's old calls, and the dead sessions' calls once per
+    session process."""
+    by = {r[0]: r for r in rows}
+    chain = HIO.ancestors(by)
+    sess = next((by[p] for p in chain[1:] if re.search(row["session"], by[p][3])), None)
+    if sess is None:
+        return ["hung check: ? (no session process among the hook's ancestors)"], None
+    n, old = lim["rows_max"], [r for r in rows if r[0] not in chain and re.search(row["wrapper"], r[3])
+                               and now - r[2] > lim["hung_after_s"]]
+    old.sort(key=lambda r: (r[2], r[0]))
+    own = [r for r in old if (HIO.valid_parent(by, r) or (None,))[0] == sess[0]]
+    lines = []
+    if own:
+        items = [call_text(r, row, by, now, n) for r in own[:n]]
+        lines.append("hung?: %d tool calls of session %d older than %d s: %s%s -- check pid, start and command, then stop by pid "
+                     "or leave it (the Lead)" % (len(own), sess[0], lim["hung_after_s"], "; ".join(items),
+                                                 " and %d more" % (len(own) - n) if len(own) > n else ""))
+    mark = "hung_orphans:%d@%d" % (sess[0], sess[2])
+    orphans = [r for r in old if HIO.valid_parent(by, r) is None] if mark not in said else []
+    if orphans:
+        items = ["%d@%s %s %s" % (r[0], clock_text(r[2]), HIO.age(now - r[2]), HIO.clip(inner_of(row, r[3]))) for r in orphans[:n]]
+        lines.append("orphan calls (parent gone, not this session): %s%s -- as an old processes row marked parent gone" % (
+            "; ".join(items), " and %d more" % (len(orphans) - n) if len(orphans) > n else ""))
+    return lines, None if mark in said else mark
+
+
+def hung_check(sp, payload, st, now, lim):
+    """B17 (f): the lines of one due check. An unknown is `hung check: ? (why)`, never silence (AR-27); an own error too."""
+    try:
+        h = payload.get("forge_host")
+        if h is not None and not isinstance(h, str):
+            return ["hung check: ? (forge_host not a string: %s)" % type(h).__name__]
+        name = h or DEFAULT_HOST
+        row = HOSTS.get(name, {}).get("process", {}).get(os.name)
+        if row is None:
+            return ["hung check: ? (no process row for %s on %s)" % (HIO.clip(name), os.name)]
+        rows, _, why = HIO.process_list(now, lim["process_list_timeout_s"])
+        if rows is None:
+            return ["hung check: ? (%s)" % why]
+        rows = [(r[0], r[1], r[2], r[3][:HIO.CMD_MAX]) for r in rows]
+        lines, mark = hung_lines(rows, row, now, lim, st["said"])
+        if mark:
+            said_edit(sp, lambda s: s if mark in s else s + [mark])
+        return lines
+    except Exception as exc:  # noqa: BLE001 -- budget's own lines are never lost to the check
+        return ["hung check: ? (own error: %s)" % HIO.clip(repr(exc))]
+
+
 def evaluate(payload, root):
     """(exit code, stderr text, additionalContext lines)."""
     rows = load_rows(root)
@@ -458,11 +609,15 @@ def evaluate(payload, root):
     lost, info, session = st is None, [], payload.get("session_id")
     st = st or fresh()
     first = begin(st, worker, path)
+    lim, claimed = HIO.limits()[0], st.get("hung_at")
+    due = not worker and claim(st, time.time(), lim["hung_check_period_s"])  # BEFORE the one save: the claim; a worker never lists
     role, row = pick_row(st, rows, worker, info)
     if row is None:
-        return 0, "", [MISSING % role]
+        if st.get("hung_at") != claimed:  # caps missing saved nothing before; the claim needs it (t0 persists too)
+            save(sp, st)
+        return 0, "", [MISSING % role] + (hung_check(sp, payload, st, time.time(), lim) if due else [])
     at = len(info)
-    measure(st, path, first, info, payload.get("forge_host") == "codex")
+    measure(st, path, first, info, host_row(payload)["usage"] == "token_count")
     if worker and first and not lost:  # after measure: the line states the use now
         info.insert(at, caps_text(row, st["ctx"], int(time.time() - st["t0"])))
     warns, cuts = tell(root, session, role, st, [] if lost else judge(st, row, time.time(), not worker))
@@ -476,20 +631,18 @@ def evaluate(payload, root):
         return 2, "\n".join([CUT_TEXT % cuts[0]] + info), []
     if door:
         return 2, "\n".join([door] + info + warns), []  # t-2045 F1: tell() journaled the warn and marked it said; show it now
-    return 0, "", info + warns + remind
+    return 0, "", info + warns + remind + (hung_check(sp, payload, st, time.time(), lim) if due else [])  # after the save
 
 
 def clear_marks(root, session_id, names):
-    """The ONE writer of a main session's state besides `evaluate` (A22): drops `names` from `said`, so a reminder may fire once
-    more (session_start.py after a compaction or clear, wl-21). Goes through state_of and save, so it has save's os.replace retry and
-    temporary-file clean-up (t-2032 N4). An absent, unreadable or foreign-shaped file, or an unsafe id, is nothing to clear. Never raises."""
+    """The ONE writer of a main session's state besides `evaluate` (A22): drops `names` from `said` (an entry equal to a name or
+    starting `<name>:`), so a reminder may fire once more (session_start.py after a compaction or clear, wl-21). Goes through
+    said_edit (state_of and save: save's os.replace retry and temporary-file clean-up, t-2032 N4). An absent, unreadable or
+    foreign-shaped file, or an unsafe id, is nothing to clear. Never raises."""
     if not isinstance(session_id, str) or not SAFE.fullmatch(session_id):
         return
-    sp = sidecar(root, main_key(session_id))
-    st = state_of(sp) if os.path.exists(sp) else None
-    if st is not None and any(x in st["said"] for x in names):
-        st["said"] = [x for x in st["said"] if x not in names]
-        save(sp, st)
+    said_edit(sidecar(root, main_key(session_id)),
+              lambda said: [x for x in said if not any(x == n or x.startswith(n + ":") for n in names)])
 
 
 def save(sp, st):

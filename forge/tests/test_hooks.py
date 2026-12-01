@@ -1255,7 +1255,10 @@ def test_limits_defaults_and_note(tmp_path):
     got, note = hio.io.limits(str(tmp_path / "b.json"))
     assert note == "limits.json missing: defaults" and got == {**hio.io.DEFAULTS, "start_budget_s": 9}
     assert hio.io.limits(str(tmp_path / "none.json")) == (hio.io.DEFAULTS, "limits.json missing: defaults")
-    assert hio.io.limits() == (hio.io.DEFAULTS, "")  # the shipped file holds the six defaults
+    assert hio.io.limits() == (hio.io.DEFAULTS, "") and len(hio.io.DEFAULTS) == 8  # the shipped file holds the eight defaults
+    put(str(tmp_path / "o.json"), json.dumps({k: 3 for k in hio.io.DEFAULTS if not k.startswith("hung")}))  # K10: an old file lacks the two keys
+    got, note = hio.io.limits(str(tmp_path / "o.json"))
+    assert note == "limits.json missing: defaults" and (got["hung_after_s"], got["hung_check_period_s"]) == (3600, 420)
 
 
 def test_write_output_deadline():
@@ -1331,6 +1334,170 @@ def test_coordinator_reminder_once_and_reset(tmp_path):
     sst.reset_coordinator_mark(root, {"session_id": "s1"}, "clear")
     assert seen(call(root, tp, "Bash", agent=None, command="python -B forge/tools/journal.py --event=accept --task t")[1])
     assert not seen(call(root, tp, "Bash", agent="a1", command=jr)[1])  # a worker is never reminded
+
+
+# expected from: card B17 (f) keys K1-K11 of forge/specs/20261201-w211-hung-process-draft.md and its N0 amendment (W-211): the forms
+# are the two measured call forms of Claude Code on Windows, redacted; time and the process list are patched, os.name is nt.
+NOW = 1_000_000.0
+SESS = r"C:\Users\u\AppData\Local\Claude-Data\claude-code\2.1\x\claude.exe --output-format stream-json"
+BASH = r'"C:\Program Files\Git\bin\bash.exe" -c "source /c/Users/u/.claude/s.sh 2>/dev/null || true && eval ' + "'%s'" + \
+    r' < /dev/null && pwd -P >| /c/Users/u/cwd"'
+CMDF = r'C:\Windows\System32\cmd.exe /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command "x"'
+
+
+def wrap(pid, ppid, age, inner="x"):
+    return (pid, ppid, NOW - age, BASH % inner)
+
+
+def world(*extra, skip=(), sess=SESS):
+    base = [(90, 1, NOW - 90000, "explorer.exe"), (100, 90, NOW - 20000, sess), (400, 100, NOW - 1, BASH % "hook"),
+            (500, 400, NOW - 1, "python.exe C:/r/forge/hooks/budget.py")]
+    return [r for r in base if r[0] not in skip] + list(extra)
+
+
+def hung(tmp_path, monkeypatch, rows, seed=None, payload=None, caps=True, os_name="nt", pl=None, agent=None, raw=None):
+    import budget
+    root = str(tmp_path)
+    sp = root + "/logs/budget/%s.json" % (agent or "main-s1")
+    if caps:
+        os.makedirs(root + "/forge", exist_ok=True)
+        shutil.copy(os.path.join(ROOT, "forge", "caps.json"), root + "/forge/caps.json")
+    elif os.path.exists(root + "/forge/caps.json"):
+        os.remove(root + "/forge/caps.json")
+    put(sp, raw or json.dumps({**budget.fresh(), "t0": NOW - 5, "hung_at": NOW - 1000, **({"role": "builder"} if agent else {}), **(seed or {})}))
+    calls = []
+    monkeypatch.setattr(budget.time, "time", lambda: NOW)
+    monkeypatch.setattr(budget.os, "name", os_name)
+    monkeypatch.setattr(budget.os, "getpid", lambda: 500)
+    monkeypatch.setattr(budget.HIO, "process_list", pl or (lambda n, t: calls.append(1) or (rows, 0, "")))
+    out = budget.evaluate({"session_id": "s1", **({"agent_id": agent} if agent else {}), **(payload or {})}, root)
+    return "\n".join(out[2]), json.load(open(sp)) if not raw else None, calls
+
+
+def orphan_line(text):
+    return ([x for x in text.splitlines() if x.startswith("orphan calls")] or [""])[0]
+
+
+def test_hung_the_case_and_its_edge(tmp_path, monkeypatch):  # K1, K2: W-211, FH-5116; AT hung_after_s is not listed, +1 s is
+    rows = world(wrap(201, 100, 3601, "python feed.py | cat"), (202, 201, NOW - 3600, "cat"), wrap(221, 100, 5000, "python -m pytest forge/tests"),
+                 (222, 221, NOW - 4999, "python -m pytest forge/tests"))
+    text = hung(tmp_path, monkeypatch, rows)[0]
+    assert "hung?: 2 tool calls of session 100 older than 3600 s: 221@" in text
+    assert " 1h23m - python -m pytest forge/tests > 222 python -m pytest forge/tests; 201@" in text
+    assert " 1h00m stdin python feed.py | cat > 202 cat -- check pid, start and command, then stop by pid or leave it (the Lead)" in text
+    assert "hung?" not in hung(tmp_path, monkeypatch, world(wrap(201, 100, 3600)))[0]
+
+
+def test_hung_ownership_and_orphans(tmp_path, monkeypatch):  # K3: FH-5118, FH-5127; only this session's children are listed
+    rows = world(wrap(201, 100, 3601), wrap(221, 100, 5000), wrap(270, 100, 4000), (231, 100, NOW - 19000, "node mcp-server.js"),
+                 (700, 90, NOW - 30000, SESS), wrap(241, 700, 4000), wrap(251, 100, 25000), wrap(261, 999, 8000))
+    text, st, _ = hung(tmp_path, monkeypatch, rows)
+    line = orphan_line(text)
+    assert "hung?: 3 tool calls" in text and line.index("251@") < line.index("261@") and "241@" not in text and "231@" not in text
+    assert "hung_orphans:100@980000" in st["said"] and not orphan_line(hung(tmp_path, monkeypatch, rows, seed={"said": st["said"]})[0])
+    new = world(skip=(100, 400)) + [(101, 90, NOW - 50, SESS), (400, 101, NOW - 1, BASH % "hook")] + rows[4:]  # RESTART: new session process
+    five = hung(tmp_path, monkeypatch, new, seed={"said": []})[0]
+    line = orphan_line(five)
+    assert "hung?" not in five and " more" not in line and [line.index("%d@" % p) for p in (251, 261, 221, 270, 201)] == sorted(
+        line.index("%d@" % p) for p in (251, 261, 221, 270, 201))
+    line = orphan_line(hung(tmp_path, monkeypatch, new + [wrap(299, 100, 3700)], seed={"said": []})[0])
+    assert " and 1 more -- as" in line and "201@" not in line
+
+
+def test_hung_period_claim_and_no_lost_update(tmp_path, monkeypatch):  # K8: brief "a sampling period"; FH-5123; the claim rides the one save
+    rows = world(wrap(201, 100, 3601))
+    for at, listed in ((None, 0), (NOW - 419.999, 0), (NOW - 420, 1), (NOW + 5, 1)):
+        text, st, calls = hung(tmp_path, monkeypatch, rows, seed={"hung_at": at})
+        assert (len(calls), "hung?" in text) == (listed, bool(listed)) and st["hung_at"] == (at if at and not listed else NOW)
+    sp = str(tmp_path) + "/logs/budget/main-s1.json"
+
+    def pl(n, t):  # another call saved meanwhile: the claim is already on disk, and its field must survive the mark
+        mine = json.load(open(sp))
+        assert mine["hung_at"] == NOW
+        put(sp, json.dumps({**mine, "level_tokens": 7}))
+        return rows, 0, ""
+    st = hung(tmp_path, monkeypatch, rows, pl=pl)[1]
+    assert st["level_tokens"] == 7 and any(x.startswith("hung_orphans:100@") for x in st["said"])
+
+
+def boom(n, t):
+    raise AssertionError("listed")
+
+
+def test_hung_unknown_is_a_line_at_every_due_check(tmp_path, monkeypatch):  # K5, K7: AR-27/AR-28; FH-5120, FH-5126; no host row is `?`, no listing
+    for _ in range(2):
+        assert "hung check: ? (process list slower than 5 s)" in hung(tmp_path, monkeypatch, [], pl=lambda n, t: (None, 0, "process list slower than 5 s"))[0]
+    assert "? (no session process among the hook's ancestors)" in hung(tmp_path, monkeypatch, world(skip=(100,)))[0]
+    for kw, why in (({"payload": {"forge_host": "other"}}, "no process row for other on nt"), ({"os_name": "posix"}, "no process row for claude on posix"),
+                    ({"payload": {"forge_host": ["x"]}}, "forge_host not a string: list")):
+        text = hung(tmp_path, monkeypatch, [], pl=boom, **kw)[0]
+        assert "hung check: ? (%s)" % why in text and "tokens unmeasured" in text and "budget not checked" not in text
+    text = hung(tmp_path, monkeypatch, [], pl=lambda n, t: 1 / 0)[0]
+    assert "hung check: ? (own error: ZeroDivisionError(" in text and "tokens unmeasured" in text
+
+
+def test_hung_compaction_forgets_the_marks(tmp_path):  # K11: F2; `<name>:` is the only prefix that matches
+    import budget
+    sp = str(tmp_path) + "/logs/budget/main-s1.json"
+    said = ["unmeasured", "nousage", "hung_orphans:100@9", "coord_read", "hung_orphansX", "other"]
+    put(sp, json.dumps({**budget.fresh(), "t0": 1, "said": said}))
+    sst.reset_coordinator_mark(str(tmp_path), {"session_id": "s1"}, "resume")
+    assert json.load(open(sp))["said"] == said
+    sst.reset_coordinator_mark(str(tmp_path), {"session_id": "s1"}, "clear")
+    assert json.load(open(sp))["said"] == ["hung_orphansX", "other"]
+    os.remove(sp)
+    budget.said_edit(sp, lambda s: s + ["x"])  # a vanished sidecar is never recreated
+    assert not os.path.exists(sp)
+
+
+@pytest.mark.parametrize("inner,kid,shape", [("cat", None, "stdin"), ("cat notes.txt", None, "-"), ("sleep 900", None, "sleep"),
+                                             ("while true; do sleep 5; done", None, "wait-loop"), ("Start-Sleep 5", None, "sleep"),
+                                             ("x", "sleep 900", "sleep"), ("x", "sort", "stdin")])
+def test_hung_shape_hint(tmp_path, monkeypatch, inner, kid, shape):  # K4, N0 amendment 2: FH-5128, a hint read from kids and inner command
+    text = hung(tmp_path, monkeypatch, world(wrap(201, 100, 3601, inner), *([(202, 201, NOW - 3000, kid)] if kid else [])))[0]
+    assert " 1h00m %s " % shape in text
+
+
+def test_hung_hook_wrapper_never_and_powershell_form(tmp_path, monkeypatch):  # K4 + N0 amendment 1: the cmd.exe form is the PowerShell call's wrapper
+    rows = world(skip=(400,)) + [(400, 100, NOW - 4000, BASH % "hook"), (281, 100, NOW - 4000, CMDF), (282, 281, NOW - 3999, "powershell.exe -NoProfile")]
+    text = hung(tmp_path, monkeypatch, rows)[0]
+    assert "hung?: 1 tool calls" in text and "281@" in text and " - cmd.exe /d /s" in text and "> 282 powershell.exe -NoProfile" in text
+    assert "400@" not in text and "500@" not in text
+
+
+def test_hung_worker_lost_state_and_caps_missing(tmp_path, monkeypatch):  # K9: W-211 scope
+    assert hung(tmp_path, monkeypatch, [], pl=boom, agent="a1")[1]["hung_at"] == NOW - 1000  # a worker never lists nor claims
+    assert "budget state unreadable" in hung(tmp_path, monkeypatch, [], pl=boom, raw="{")[0]
+    text, st, calls = hung(tmp_path, monkeypatch, world(wrap(201, 100, 3601)), caps=False)
+    assert "caps missing" in text and "hung?" in text and st["hung_at"] == NOW and len(calls) == 1
+
+
+def test_hung_caps_kids_and_long_command(tmp_path, monkeypatch):  # edges: FH-5130, FH-5131, FH-4107
+    for n, more in ((5, False), (6, True)):
+        assert (" and 1 more -- check" in hung(tmp_path, monkeypatch, world(*[wrap(300 + i, 100, 3700 + i) for i in range(n)]))[0]) == more
+        kids = [(600 + i, 201, NOW - 3000 + i, "k%d" % i) for i in range(n)]
+        assert ("> +1 -- check" in hung(tmp_path, monkeypatch, world(wrap(201, 100, 3601), *kids))[0]) == more
+    text = hung(tmp_path, monkeypatch, world(wrap(201, 100, 3601, "x" * 70000), wrap(202, 100, 3602, "a\x07b")))[0]
+    assert "202@" in text and "a\\u0007b" in text and "bash.exe -c" in text and "x" * 65 not in text
+
+
+def test_hung_host_by_key(tmp_path, monkeypatch):  # K7: one road; the codex row keeps its own session pattern and transcript reader
+    import budget
+    cx = r"C:\Users\u\codex.exe app-server"
+    assert "hung?: 1 tool calls" in hung(tmp_path, monkeypatch, world(wrap(201, 100, 3601), sess=cx), payload={"forge_host": "codex"})[0]
+    assert "hung?" not in hung(tmp_path, monkeypatch, world(wrap(201, 100, 3601), sess=cx))[0]  # the claude row does not take codex.exe
+    ev = {"type": "event_msg", "payload": {"type": "token_count", "info": {"last_token_usage": {"input_tokens": 300}, "total_token_usage": {"total_tokens": 700}}}}
+    put(str(tmp_path / "r.jsonl"), json.dumps(ev) + "\n")
+    text, st, _ = hung(tmp_path, monkeypatch, [], payload={"forge_host": "codex", "transcript_path": str(tmp_path / "r.jsonl")})
+    assert st["ctx"] == 300 and "unmeasured" not in text
+    assert open(budget.__file__, encoding="utf-8").read().count('"codex"') == 1
+
+
+def test_process_list_takes_its_timeout(monkeypatch):  # K6: B17 (d) K6
+    def slow(*a, **k):
+        raise subprocess.TimeoutExpired("ps", 7)
+    monkeypatch.setattr(hio.io.subprocess, "run", slow)
+    assert hio.io.process_list(0, 7) == (None, 0, "process list slower than 7 s")
 
 
 # expected from: card B14 rule 3 and keys K9, K12-K15 (t-1966 F1, F2): (a) dirty-tree refusals, (b) branch moves, (c) add/commit
