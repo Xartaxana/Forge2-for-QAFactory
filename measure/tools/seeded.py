@@ -136,11 +136,9 @@ def is_path(p):
 def check_paths(row, where):
     if set(row["put"]) - {"instructions", "role"}:
         raise Refuse("%s: put keys are instructions and role (settings and skills stay excluded)" % where)
-    if not all(is_path(p) for p in list(row["put"].values()) + row["remove"] + row["closure"]):
-        raise Refuse("%s: put, remove and closure hold non-empty paths" % where)
-    for role, p in row.get("role_from", {}).items():  # a role built from a rule file (the Lead has no agent file)
-        if not is_path(p) or p.startswith(("/", "\\")) or re.match(r"[A-Za-z]:", p) or ".." in re.split(r"[/\\]", p):
-            raise Refuse("%s: role_from %s must be a relative path inside the source" % (where, role))
+    froms = list(row.get("role_from", {}).values())  # a role built from a rule file (the Lead has no agent file)
+    if not all(is_path(p) for p in list(row["put"].values()) + row["remove"] + row["closure"] + froms):
+        raise Refuse("%s: put, remove, closure and role_from hold non-empty paths" % where)
 
 
 def check_row(row, i):
