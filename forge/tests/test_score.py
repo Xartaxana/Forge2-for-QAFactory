@@ -347,6 +347,10 @@ CASES = [  # (cx kwargs, field, expected); "*" = tokens, harness_cost and price 
     (R((("usage", "service_tier"), [1])), "price", U + "usage.service_tier <list> has no rate row"),
     (R((("usage", "service_tier"), "a" * 5000)), "price", U + "usage.service_tier '" + "a" * 56 + "... has no rate row"),
     ({"spec": edited(SPEC, (("shape", "speed_path"), ["modelUsage"]))}, "price", U + "speed <dict> not reported"),
+    # review r3 R1: harness names too; the joined model ids cut as one text at 60 characters, the first ids still named
+    (R((("modelUsage",), {OPUS: USAGE, **{"claude-haiku-4-5-2025100%d" % i: USAGE for i in range(1, 7)}})), "price",
+     U + "model (row claude-opus-5-5, reported claude-haiku-4-5-20251001, claude-haiku-4-5-20251002, cla...)"),
+    (U_("k" * 300, 5), "price", U + "tokens: unknown usage key " + "k" * 57 + "... of claude-opus-5-5"),
     ({"raw": json.dumps(RAW).replace(OPUS, "claude-USD-1").encode(), "spec": edited(SPEC, (("model",), "claude-USD-1"))}, "price", U + "model id claude-USD-1 matches cost|usd|price")]
 
 

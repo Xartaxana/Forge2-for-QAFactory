@@ -255,7 +255,8 @@ def model_status(spec, models):
     """S11-1 edge: the model the harness reports must be the row's one id, else `unmeasured: model` (none reported too)."""
     reported = sorted(models) if isinstance(models, dict) else []
     if reported != [spec["model"]]:
-        return "unmeasured: model (row %s, reported %s)" % (spec["model"], ", ".join(reported) or "none")
+        # the joined ids are cut as one text: sub-agents can report many models (AR-27, review r3 R1)
+        return "unmeasured: model (row %s, reported %s)" % (spec["model"], shown(", ".join(reported) or "none", str))
     return "measured"
 
 
@@ -327,7 +328,7 @@ def key_why(m, u, shape):
     known = {*shape["map"], shape["cache_total"], *shape["zero"], *shape["info"], *shape["money"], *shape["expect"]}
     bad = [k for k in u if k not in known]
     if bad:
-        return "unknown usage key %s of %s" % (bad[0], m)
+        return "unknown usage key %s of %s" % (shown(bad[0], str), shown(m, str))
     gone = [k for k in shape["map"] if k not in u]
     return "no %s for %s" % (gone[0], m) if gone else None
 
@@ -406,7 +407,7 @@ def run_why(spec, run, doc, tokens):
         return status
     money = [m for m in sorted(doc[spec["models_key"]]) if MONEY.search(m)]  # rule 9 would drop its tokens and rate row: a price nobody can recompute
     if money:
-        return "unmeasured: model id %s matches cost|usd|price" % money[0]
+        return "unmeasured: model id %s matches cost|usd|price" % shown(money[0], str)
     bad = [tokens] if isinstance(tokens, str) else [t for t in tokens.values() if isinstance(t, str)]
     if bad:
         return "unmeasured: tokens: " + bad[0][len("unmeasured: "):]
