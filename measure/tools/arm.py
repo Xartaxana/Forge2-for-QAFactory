@@ -12,6 +12,12 @@ Run row: run, arm, mode (comparison), fingerprint, start, end, wall_s, tokens (p
 unmeasured: <why>`). A key matching cost|usd|price is dropped before anything is written (C0-4 K2). Raw stdout ->
 <out>/raw.txt, the agent's text -> <out>/out.txt, the row -> <out>/run.json (all under copies_root).
 Exit 0 a row printed (measured or not), 2 refused: spec or folder absent or malformed (the caller records `unmeasured`).
+arm.py collect --spec <launch.json> --out <dir>
+  Reads <dir>/run.json and <dir>/raw.txt of a launch and writes ONE row to <dir>/collected.json (also the last stdout line):
+  run, arm, mode, fingerprint, start, end, wall_s, status (from run.json), tokens (per model {in, out, cache_read, cache_write,
+  cache_write_1h} or `unmeasured: <why>`), harness_cost ({amount, currency} or unmeasured; a check, never the price), price (or
+  from/to), currency, rate_rows, agree, label, finding (price.compute, at the run's start date), trace. Every unknown is
+  `unmeasured: <why>`, never 0. Exit 2: run.json or the spec unreadable or of another run, nothing written. Draft t-9121 N1.
 """
 import argparse
 import datetime
@@ -28,6 +34,26 @@ SPEC_FIELDS = ("command", "version_command", "text_key", "models_key", "model", 
                "rules_bundle")
 MONEY = re.compile(r"cost|usd|price", re.I)
 ROLE_FILE = ".claude/agents/%s.md"
+MONEY_KEEP = ("harness_cost", "price", "from", "to", "currency", "rate_rows", "agree")  # the one allow-list of a collected row (INV-3)
+RAW_CAP = 16 * 2**20  # B12's chunk size; the largest of 96 real raw.txt is 13389 bytes
+MAX_MODELS = 8
+RUN_KEYS = ("run", "arm", "mode", "fingerprint", "start", "end", "wall_s", "status")
+START = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", re.ASCII)
+SPEEDS = ("standard", "fast")
+TRACE = "unchecked: no prepare record (C0-4 prepare owes the source re-read, after C0-2/C0-3)"
+ABSENT = object()
+# the harness output shape, one row per models_key (a capability key, never a harness name); from the measured raw.txt keys
+SHAPES = {"modelUsage": {
+    "map": {"inputTokens": "in", "outputTokens": "out", "cacheReadInputTokens": "cache_read",
+            "cacheCreationEphemeral5mInputTokens": "cache_write", "cacheCreationEphemeral1hInputTokens": "cache_write_1h"},
+    "cache_total": "cacheCreationInputTokens", "zero": ("webSearchRequests",),
+    "expect": {"canonicalModel": None, "provider": "firstParty"},  # None: the model's own key
+    "money": ("costUSD", "costBasis"), "info": ("contextWindow", "maxOutputTokens", "thinkingTokens"),
+    "run_expect": ((("usage", "service_tier"), "standard"), (("usage", "inference_geo"), "global"),
+                   (("usage", "fallback_credit"), None), (("fast_mode_state",), "off")),
+    "cost_key": "total_cost_usd", "cost_currency": "USD", "speed_path": ("usage", "speed")}}
+COUNT_CHECKS = ((lambda v: type(v) is not int, "is not a whole number"), (lambda v: v < 0, "is negative"),
+                (lambda v: v > 10**12, "is over 1000000000000"))
 
 
 class Refuse(Exception):
@@ -42,25 +68,48 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def drop_money(value):
-    """C0-4 K2: a key matching cost|usd|price never reaches a written row, at any depth."""
+def drop_money(value, keep=()):
+    """C0-4 K2: a key matching cost|usd|price never reaches a written row, at any depth. `keep` exempts exact names of the
+    TOP level only (a key wrongly kept is worse than one wrongly dropped, INV-3); the default is the launch behaviour."""
     if isinstance(value, dict):
-        return {k: drop_money(v) for k, v in value.items() if not MONEY.search(str(k))}
+        return {k: drop_money(v) for k, v in value.items() if k in keep or not MONEY.search(str(k))}
     return value
 
 
-def load_json(path, what):
+def read_doc(path):
+    """(dict, None) or (None, why): the ONE strict reader of launch.json, run.json and raw.txt (INV-7: no input gives a traceback)."""
+    import price
+    if not os.path.isfile(path):
+        return None, "absent"
     try:
-        with open(path, encoding="utf-8") as fh:
-            return json.load(fh)
-    except (OSError, ValueError) as exc:
-        raise Refuse("%s %s: unreadable (%s)" % (what, path, type(exc).__name__))
+        with open(path, "rb") as fh:
+            data = fh.read(RAW_CAP + 1)
+    except OSError as exc:
+        return None, "unreadable (%s)" % type(exc).__name__
+    if not data.strip():
+        return None, "empty"
+    if len(data) > RAW_CAP:
+        return None, "over %d bytes" % RAW_CAP
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None, "not UTF-8"
+    try:
+        doc = json.loads(text, object_pairs_hook=price.one_object, parse_constant=price.no_constant)
+    except (ValueError, RecursionError) as exc:
+        return None, "not JSON (%s)" % type(exc).__name__
+    return (doc, None) if isinstance(doc, dict) else (None, "not one JSON object")
+
+
+def load_json(path, what):
+    doc, why = read_doc(path)
+    if why:
+        raise Refuse("%s %s: %s" % (what, path, why))
+    return doc
 
 
 def read_spec(path):
     spec = load_json(path, "spec")
-    if not isinstance(spec, dict):
-        raise Refuse("spec %s: must be one JSON object" % path)
     missing = [f for f in SPEC_FIELDS if f not in spec]
     if missing:
         raise Refuse("spec %s: no %s" % (path, missing[0]))
@@ -186,10 +235,187 @@ def launch(a):
 
 def fingerprint_of(path):
     row = load_json(path, "run row")
-    found = row.get("fingerprint") if isinstance(row, dict) else None
+    found = row.get("fingerprint")
     if not isinstance(found, dict):
         raise Refuse("run row %s: no fingerprint" % path)
     return found
+
+
+def key_why(m, u, shape):
+    """Rule 5, first checks: an unknown usage key (any money-looking key outside `money` too), then a missing mapped key."""
+    known = {*shape["map"], shape["cache_total"], *shape["zero"], *shape["info"], *shape["money"], *shape["expect"]}
+    bad = [k for k in u if k not in known]
+    if bad:
+        return "unknown usage key %s of %s" % (bad[0], m)
+    gone = [k for k in shape["map"] if k not in u]
+    return "no %s for %s" % (gone[0], m) if gone else None
+
+
+def count_why(m, u, shape):
+    """Rule 5, counts: whole number, then sign, then size, over every count in turn; then the cache total against 5m + 1h."""
+    counts = {k: u[k] for k in (*shape["map"], shape["cache_total"]) if k in u}
+    for bad, text in COUNT_CHECKS:
+        for k, v in counts.items():
+            if bad(v):
+                return "%s of %s %s" % (k, m, text)
+    named = {name: u[k] for k, name in shape["map"].items()}
+    total = u.get(shape["cache_total"])
+    if total is not None and total != named["cache_write"] + named["cache_write_1h"]:
+        return "cache write total %s of %s is not 5m %s + 1h %s" % (total, m, named["cache_write"], named["cache_write_1h"])
+    return None
+
+
+def expect_why(m, u, shape):
+    for k, want in shape["expect"].items():
+        want = m if want is None else want
+        if u.get(k) != want:
+            return "%s of %s is %s, expected %s" % (k, m, u.get(k), want)
+    return None
+
+
+def usage_tokens(m, u, shape):
+    """One model's normalised tokens, or `unmeasured: <why>` for the FIRST failing check."""
+    if not isinstance(u, dict):
+        return "unmeasured: usage of %s is not an object" % m
+    why = key_why(m, u, shape) or count_why(m, u, shape) or expect_why(m, u, shape)
+    return "unmeasured: " + why if why else {name: u[k] for k, name in shape["map"].items()}
+
+
+def token_field(doc, models_key, shape):
+    models = doc.get(models_key)
+    if not isinstance(models, dict):
+        return "unmeasured: no %s object in raw.txt" % models_key
+    if len(models) > MAX_MODELS:
+        return "unmeasured: %d models over %d" % (len(models), MAX_MODELS)
+    return {m: usage_tokens(m, u, shape) for m, u in models.items()}
+
+
+def cost_field(doc, models_key, shape):
+    """Rule 6: the harness figure, a check and never the price; read whatever the status, never 0 by default."""
+    import price
+    key, v = shape["cost_key"], doc.get(shape["cost_key"], ABSENT)
+    if v is ABSENT:
+        return "unmeasured: no %s in raw.txt" % key
+    if not price.figure(v):
+        return "unmeasured: %s %r is not a finite number" % (key, v)
+    if v < 0:
+        return "unmeasured: %s is negative" % key
+    models = doc.get(models_key)
+    for m, u in models.items() if isinstance(models, dict) else ():
+        if isinstance(u, dict) and u.get(shape["money"][1], "list") != "list":
+            return "unmeasured: cost basis %s of %s, not list" % (u[shape["money"][1]], m)
+    return {"amount": v, "currency": shape["cost_currency"]}
+
+
+def at_path(doc, path):
+    for p in path:
+        if not isinstance(doc, dict) or p not in doc:
+            return ABSENT
+        doc = doc[p]
+    return doc
+
+
+def run_why(spec, run, doc, tokens):
+    """Rule 7 (a)-(d): the run's own state, the models, the tokens, the start date."""
+    if run.get("status") != "measured":
+        return "unmeasured: run unmeasured"
+    status = model_status(spec, doc.get(spec["models_key"]))
+    if status != "measured":
+        return status
+    bad = [tokens] if isinstance(tokens, str) else [t for t in tokens.values() if isinstance(t, str)]
+    if bad:
+        return "unmeasured: tokens: " + bad[0][len("unmeasured: "):]
+    start = run["start"]
+    if not (isinstance(start, str) and START.fullmatch(start)):
+        return "unmeasured: no run start date (start %r)" % (start,)
+    return None
+
+
+def dimension_why(doc, shape):
+    """Rule 7 (e)-(f): tier, geo, credit and fast mode are dimensions no rate row carries; only the measured values price."""
+    for path, want in shape["run_expect"]:
+        v = at_path(doc, path)
+        if v is ABSENT:
+            return "unmeasured: %s absent" % ".".join(path)
+        if v != want:
+            return "unmeasured: %s %r has no rate row" % (".".join(path), v)
+    speed = at_path(doc, shape["speed_path"])
+    return None if speed in SPEEDS else "unmeasured: speed %r not reported" % (None if speed is ABSENT else speed)
+
+
+def rate_why(doc, models_key, speed, tokens, shape, rates):
+    """Rule 7 (g)-(h): no per-call usage exists, so a tiered model is never priced at its base tier; web searches have no rate."""
+    import price
+    for m in tokens:
+        if price.bucket(m, speed, 10**12, rates) != price.bucket(m, speed, 0, rates):
+            return "unmeasured: no per-call usage for tiered model %s" % m
+    for m, k in ((m, k) for m in tokens for k in shape["zero"]):
+        v = doc[models_key][m].get(k, 0)
+        if not (type(v) is int and v == 0):
+            return "unmeasured: %s %s of %s have no rate row" % (v, k, m)
+    return None
+
+
+def price_fields(spec, run, doc, shape, tokens, cost, rates):
+    """Rule 7: the first matching line wins; the date is the run's own start, never today's (INV-2)."""
+    import price
+    mk, speed = spec["models_key"], at_path(doc, shape["speed_path"])
+    try:
+        why = run_why(spec, run, doc, tokens) or dimension_why(doc, shape) or rate_why(doc, mk, speed, tokens, shape, rates)
+        if why:
+            return {"price": why}
+        at = run["start"][:10]
+        res = price.compute({price.bucket(m, speed, 0, rates): t for m, t in tokens.items()}, cost if isinstance(cost, dict) else None, at, rates)
+    except price.ratchets.Refuse as exc:
+        return {"price": "unmeasured: rates refused (%s)" % exc}
+    p = res.get("price")
+    return {"price": p + " at " + at} if isinstance(p, str) and p.startswith("unmeasured: ") else res
+
+
+def measured_fields(spec, run, doc, rates):
+    """Rules 4-7: tokens, harness_cost, price from the ONE raw document."""
+    mk = spec["models_key"]
+    shape = SHAPES.get(mk) if isinstance(mk, str) else None
+    if shape is None:
+        return dict.fromkeys(("tokens", "harness_cost", "price"), "unmeasured: no usage shape for models_key %s" % (mk,))
+    tokens, cost = token_field(doc, mk, shape), cost_field(doc, mk, shape)
+    return {"tokens": tokens, "harness_cost": cost, **price_fields(spec, run, doc, shape, tokens, cost, rates)}
+
+
+def collect_row(spec, out_dir, rates=None):
+    """Rules 1-8: the collected row of one launch out folder (before the allow-list of rule 9); Refuse on a run row not usable."""
+    import price
+    path = os.path.join(out_dir, "run.json")
+    run = load_json(path, "run row")
+    if run.get("run") != spec["run"]:
+        raise Refuse("run row %s: run %s is not the spec's run %s" % (path, run.get("run"), spec["run"]))
+    row = {k: run[k] for k in RUN_KEYS if k in run}
+    doc, why = (None, "no harness session") if "start" not in run else read_doc(os.path.join(out_dir, "raw.txt"))
+    if why:  # the same why in the three fields; raw.txt of an earlier launch is never read for a run with no session
+        why = "unmeasured: " + (why if "start" not in run else "raw.txt " + why)
+        row.update(dict.fromkeys(("tokens", "harness_cost", "price"), why))
+    else:
+        row.update(measured_fields(spec, run, doc, rates or price.RATES))
+    return {**row, "trace": TRACE}
+
+
+def collect(a):
+    spec = read_spec(a.spec)
+    path = os.path.join(a.out, "run.json")
+    try:  # a document nested past the writer's recursion limit still parsed: the same why the reader gives
+        row = drop_money(collect_row(spec, a.out), keep=MONEY_KEEP)
+        text = json.dumps(row, indent=1) + "\n"
+    except RecursionError:
+        raise Refuse("run row %s: not JSON (RecursionError)" % path)
+    final = os.path.join(a.out, "collected.json")
+    try:
+        with open(final + ".tmp", "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
+        os.replace(final + ".tmp", final)
+    except OSError as exc:
+        raise Refuse("collected.json %s: cannot write (%s)" % (final, type(exc).__name__))
+    print(json.dumps(row))
+    return 0
 
 
 def compare_cli(a):
@@ -210,9 +436,12 @@ def main(argv):
     co.add_argument("a")
     co.add_argument("b")
     co.add_argument("--allow", action="append", default=[])
+    cl = sub.add_parser("collect")
+    for flag in ("--spec", "--out"):
+        cl.add_argument(flag, required=True)
     a = ap.parse_args(argv)
     try:
-        return (launch if a.cmd == "launch" else compare_cli)(a)
+        return {"launch": launch, "compare": compare_cli, "collect": collect}[a.cmd](a)
     except Refuse as exc:
         print("refused: %s" % exc)
         return 2

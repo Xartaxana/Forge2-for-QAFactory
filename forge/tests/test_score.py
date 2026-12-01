@@ -1,5 +1,7 @@
 # card: B4
 """Tables for measure/tools/price.py (card B4, revised by B12). Each row ends with `expected from:`. Rates are fixtures."""
+import hashlib
+import json
 import math
 import os
 import re
@@ -9,6 +11,7 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "measure", "tools"))
+import arm  # noqa: E402
 import price  # noqa: E402
 
 A = '- {"model": "m-a", "in": 3.0, "out": 15.0, "cache_read": 0.30, "cache_write": 3.75, "currency": "USD", "tariff_date": "2026-01-01", "source": "s", "basis": "list_price"}\n'
@@ -228,3 +231,169 @@ def test_main_runs_each_command(tmp_path, monkeypatch, capsys, argv, edit, code,
     assert frag in out
     if argv == ADD:
         assert price.read_rows(p)[-1]["model"] == "m-new"
+
+
+# --- arm.py collect (draft t-9121 N1; C0-4 as B4 amends it). The fixtures copy the shape of a real harness raw.txt (T1-judge-2).
+OPUS, HAIKU, U, DEL = "claude-opus-5-5", "claude-haiku-5-5", "unmeasured: ", object()
+OP = '- {"model": "%s", "in": 4, "out": 20, "cache_read": 0.20, "cache_write": 5, "cache_write_1h": 8, "currency": "USD", "tariff_date": "%s", "source": "s", "basis": "list_price"}\n'
+USAGE = {"inputTokens": 2, "outputTokens": 228, "cacheReadInputTokens": 649, "cacheCreationInputTokens": 5621, "webSearchRequests": 0, "costUSD": 0.0496658,
+         "contextWindow": 1000000, "maxOutputTokens": 128000, "thinkingTokens": 202, "cacheCreationEphemeral5mInputTokens": 0,
+         "cacheCreationEphemeral1hInputTokens": 5621, "canonicalModel": OPUS, "provider": "firstParty", "costBasis": "list"}
+RAW = {"total_cost_usd": 0.0496658, "usage": {"service_tier": "standard", "inference_geo": "global", "speed": "standard", "fallback_credit": None},
+       "fast_mode_state": "off", "modelUsage": {OPUS: USAGE}}
+RUN = {"run": "r1", "arm": "a", "mode": "comparison", "fingerprint": {"harness": "h"}, "start": "2026-11-26T23:14:57Z", "end": "2026-11-26T23:15:03Z",
+       "wall_s": 5.5, "tokens": {OPUS: {"inputTokens": 2}}, "status": "measured"}
+SPEC = dict.fromkeys(arm.SPEC_FIELDS, "x") | {"run": "r1", "model": OPUS, "models_key": "modelUsage"}
+MU = ("modelUsage", OPUS)
+
+
+def edited(base, *edits):
+    doc = json.loads(json.dumps(base))
+    for path, v in edits:
+        node = doc
+        for k in path[:-1]:
+            node = node[k]
+        if v is DEL:
+            del node[path[-1]]
+        else:
+            node[path[-1]] = v
+    return doc
+
+
+R = lambda *e: {"raw": edited(RAW, *e)}  # noqa: E731
+N = lambda *e: {"run": edited(RUN, *e)}  # noqa: E731
+U_ = lambda k, v: R((MU + (k,), v))  # noqa: E731
+HR = json.loads(json.dumps(RAW).replace(OPUS, HAIKU))
+TIER = OP % (HAIKU, "2026-11-01") + (OP % (HAIKU, "2026-11-01")).replace('"model": "%s"' % HAIKU, '"model": "%s", "prompt_over": 100000' % HAIKU)
+
+
+@pytest.fixture
+def cx(tmp_path, monkeypatch, capsys):
+    def go(raw=RAW, run=RUN, spec=SPEC, rate=OP % (OPUS, "2026-11-01")):
+        d = tmp_path / "out"
+        d.mkdir(exist_ok=True)
+        for name, v in (("raw.txt", raw), ("run.json", run), ("launch.json", spec)):
+            if v is not None:
+                (d / name).write_bytes(v if isinstance(v, bytes) else json.dumps(v).encode())
+        monkeypatch.setattr(price, "RATES", rates(tmp_path, rate))
+        code = arm.main(["collect", "--spec", str(d / "launch.json"), "--out", str(d)])
+        f = d / "collected.json"
+        return code, capsys.readouterr().out, f.exists() and json.loads(f.read_bytes()), d
+    return go
+
+
+def test_real_shape_prices_and_agrees(cx):
+    # expected from: draft 1.1 hand arithmetic 2x4 + 228x20 + 649x0.20 + 5621x8 = 49665.8 per million = 0.0496658 = the harness's total_cost_usd (B4 two sources)
+    code, out, row, _ = cx()
+    assert code == 0 and json.loads(out.splitlines()[-1]) == row
+    assert row["tokens"] == {OPUS: {"in": 2, "out": 228, "cache_read": 649, "cache_write": 0, "cache_write_1h": 5621}}
+    assert (row["price"], row["agree"], row["rate_rows"], row["harness_cost"]) == (0.0496658, "yes", {OPUS: "2026-11-01"}, {"amount": 0.0496658, "currency": "USD"})
+    bad = cx(raw=edited(RAW, (("total_cost_usd",), 0.06)))[2]
+    assert (bad["agree"], bad["from"], bad["to"], "price" in bad, bool(bad["finding"])) == ("no", 0.0496658, 0.06, False, True)
+
+
+CASES = [  # (cx kwargs, field, expected); "*" = tokens, harness_cost and price alike. expected from: draft N1 rules 3-7, each text verbatim
+    ({"rate": OP % (OPUS, "2026-12-01")}, "price", U + "no rate for claude-opus-5-5 at 2026-11-26"),
+    ({"rate": OP % (OPUS, "2026-12-01")}, "harness_cost", {"amount": 0.0496658, "currency": "USD"}),
+    (N((("start",), "x")), "price", U + "no run start date (start 'x')"),
+    (N((("start",), DEL), (("status",), U + "harness version unknown")), "*", U + "no harness session"),
+    (N((("status",), U + "harness exit 1")), "price", U + "run unmeasured"),
+    ({"spec": edited(SPEC, (("models_key",), "other"))}, "*", U + "no usage shape for models_key other"),
+    ({"raw": None}, "*", U + "raw.txt absent"), ({"raw": b""}, "*", U + "raw.txt empty"), ({"raw": b"   "}, "*", U + "raw.txt empty"),
+    ({"raw": ("﻿" + json.dumps(RAW)).encode()}, "*", U + "raw.txt not JSON (JSONDecodeError)"),
+    ({"raw": b"\xff"}, "*", U + "raw.txt not UTF-8"), ({"raw": b"[1]"}, "*", U + "raw.txt not one JSON object"),
+    ({"raw": b'{"a":1,"a":2}'}, "*", U + "raw.txt not JSON (ValueError)"), ({"raw": b"NaN"}, "*", U + "raw.txt not JSON (ValueError)"),
+    ({"raw": b"[" * 100000}, "*", U + "raw.txt not JSON (RecursionError)"),
+    (R((("total_cost_usd",), DEL)), "harness_cost", U + "no total_cost_usd in raw.txt"),
+    (R((("total_cost_usd",), "0.05")), "harness_cost", U + "total_cost_usd '0.05' is not a finite number"),
+    (R((("total_cost_usd",), True)), "harness_cost", U + "total_cost_usd True is not a finite number"),
+    ({"raw": json.dumps(RAW).replace("0.0496658", "1E400").encode()}, "harness_cost", U + "total_cost_usd inf is not a finite number"),
+    (R((("total_cost_usd",), -1)), "harness_cost", U + "total_cost_usd is negative"),
+    (U_("costBasis", "subscription"), "harness_cost", U + "cost basis subscription of claude-opus-5-5, not list"),
+    (U_("newTokens", 5), "price", U + "tokens: unknown usage key newTokens of claude-opus-5-5"),
+    (U_("cacheWriteCostTokens", 5), "price", U + "tokens: unknown usage key cacheWriteCostTokens of claude-opus-5-5"),
+    (U_("inputTokens", DEL), "price", U + "tokens: no inputTokens for claude-opus-5-5"),
+    (U_("inputTokens", 2.0), "price", U + "tokens: inputTokens of claude-opus-5-5 is not a whole number"),
+    (U_("inputTokens", True), "price", U + "tokens: inputTokens of claude-opus-5-5 is not a whole number"),
+    (U_("inputTokens", -1), "price", U + "tokens: inputTokens of claude-opus-5-5 is negative"),
+    (U_("inputTokens", 10**12 + 1), "price", U + "tokens: inputTokens of claude-opus-5-5 is over 1000000000000"),
+    (U_("cacheCreationInputTokens", 5), "price", U + "tokens: cache write total 5 of claude-opus-5-5 is not 5m 0 + 1h 5621"),
+    (U_("cacheCreationEphemeral1hInputTokens", DEL), "price", U + "tokens: no cacheCreationEphemeral1hInputTokens for claude-opus-5-5"),
+    (U_("canonicalModel", "x"), "price", U + "tokens: canonicalModel of claude-opus-5-5 is x, expected claude-opus-5-5"),
+    (U_("provider", "bedrock"), "price", U + "tokens: provider of claude-opus-5-5 is bedrock, expected firstParty"),
+    (U_("webSearchRequests", 1), "price", U + "1 webSearchRequests of claude-opus-5-5 have no rate row"),
+    (R((("usage", "service_tier"), "priority")), "price", U + "usage.service_tier 'priority' has no rate row"),
+    (R((("usage", "service_tier"), DEL)), "price", U + "usage.service_tier absent"),
+    (R((("usage", "inference_geo"), "us")), "price", U + "usage.inference_geo 'us' has no rate row"),
+    (R((("usage", "fallback_credit"), 1)), "price", U + "usage.fallback_credit 1 has no rate row"),
+    (R((("fast_mode_state",), "on")), "price", U + "fast_mode_state 'on' has no rate row"),
+    (R((("usage", "speed"), DEL)), "price", U + "speed None not reported"),
+    (R((("usage", "speed"), "fast")), "price", U + "no rate for claude-opus-5-5@fast at 2026-11-26"),
+    ({"raw": HR, "spec": edited(SPEC, (("model",), HAIKU)), "rate": TIER}, "price", U + "no per-call usage for tiered model claude-haiku-5-5"),
+    (R((("modelUsage", HAIKU), edited(USAGE, (("canonicalModel",), HAIKU)))), "price", U + "model (row claude-opus-5-5, reported claude-haiku-5-5, claude-opus-5-5)"),
+    ({"raw": HR}, "price", U + "model (row claude-opus-5-5, reported claude-haiku-5-5)"),
+    (N((("status",), U + "model (row claude-opus-5-5, reported claude-haiku-5-5, claude-opus-5-5)")), "price", U + "run unmeasured")]
+
+
+@pytest.mark.parametrize("kw, field, want", CASES)
+def test_unknown_battery(cx, kw, field, want):
+    # expected from: draft N1 test row 3 (the brief's edges 1-3, 6-9: an unknown is `unmeasured: <why>`, never a number, the row is still written)
+    code, _, row, _ = cx(**kw)
+    got = [row[f] for f in ("tokens", "harness_cost", "price")] if field == "*" else [row[field]]
+    assert code == 0 and got == [want] * len(got) and not any(isinstance(g, (int, float)) for g in got)
+
+
+@pytest.mark.parametrize("models, tens, want", [(8, 0, 8), (9, 0, U + "9 models over 8"), (1, 12, 10**12), (1, 13, U + "inputTokens of claude-opus-5-5 is over 1000000000000")])
+def test_limits_models_and_counts(cx, models, tens, want):
+    # expected from: draft N1 Limits (8 models normalised, 9 unmeasured; a count of 10^12 accepted, 10^12 + 1 unmeasured)
+    mu = {"m%d" % i: edited(USAGE, (("canonicalModel",), "m%d" % i)) for i in range(models)} if models > 1 else {OPUS: edited(USAGE, (("inputTokens",), 10**tens if tens == 12 else 10**12 + 1))}
+    toks = cx(raw=edited(RAW, (("modelUsage",), mu)))[2]["tokens"]
+    assert (len(toks) if models == 8 else toks if models == 9 else toks[OPUS]["in"] if tens == 12 else toks[OPUS]) == want
+
+
+@pytest.mark.parametrize("target, extra", [("raw", 0), ("raw", 1), ("run", 0), ("run", 1)])
+def test_caps_at_and_beyond(cx, tmp_path, target, extra):
+    # expected from: draft N1 Limits: exactly RAW_CAP bytes is read, RAW_CAP + 1 is over 16777216 bytes (raw: three fields; run.json: refusal)
+    base = json.dumps(RAW if target == "raw" else RUN).encode()
+    code, out, row, d = cx(**{target: base + b" " * (16 * 2**20 + extra - len(base))})
+    if target == "run" and extra:
+        assert (code, row, out.strip()) == (2, False, "refused: run row %s: over 16777216 bytes" % (d / "run.json"))
+    else:
+        assert code == 0 and row["price"] == (U + "raw.txt over 16777216 bytes" if extra else 0.0496658)
+
+
+def test_twice_same_bytes_and_evidence_untouched(cx):
+    # expected from: draft N1 rule 9 and keys K3, K4 (sha256 of run.json, raw.txt, launch.json before and after; second collect, same bytes, one file)
+    d = cx()[3]
+    sums = lambda: [hashlib.sha256((d / n).read_bytes()).hexdigest() for n in ("run.json", "raw.txt", "launch.json")]  # noqa: E731
+    before, first = sums(), (d / "collected.json").read_bytes()
+    assert arm.main(["collect", "--spec", str(d / "launch.json"), "--out", str(d)]) == 0
+    assert (d / "collected.json").read_bytes() == first and sums() == before and sorted(os.listdir(d)) == ["collected.json", "launch.json", "raw.txt", "run.json"]
+
+
+def test_allow_list_keeps_exact_top_level_names_only():
+    # expected from: draft 1.4 direction of error and N1 test row 5 (a key wrongly kept is worse than one wrongly dropped); default = launch behaviour
+    row = {"price": 1, "Price": 2, "harness_cost ": 3, "cost_note": 4, "tokens": {"m": {"price": 5, "costUSD": 6}}}
+    assert arm.drop_money(row, keep=arm.MONEY_KEEP) == {"price": 1, "tokens": {"m": {}}}
+    assert arm.drop_money({"harness_cost": 1}) == {}
+
+
+@pytest.mark.parametrize("run, why", [
+    (None, "absent"), (b"[]", "not one JSON object"), (edited(RUN, (("run",), "other")), "run other is not the spec's run r1"),
+    (b"[" * 100000, "not JSON (RecursionError)"), (b'{"status": "unmeasured: x", "status": "measured"}', "not JSON (ValueError)"),
+    (json.dumps(RUN).replace("5.5", "NaN").encode(), "not JSON (ValueError)"), (("﻿" + json.dumps(RUN)).encode(), "not JSON (JSONDecodeError)"),
+    (b"\xff", "not UTF-8"), (b"", "empty")])
+def test_run_row_refusals(cx, run, why):
+    # expected from: draft N1 rule 1 (exit 2, `refused: run row <p>: <why>`, nothing written; a duplicate status never flips a run to priced)
+    code, out, row, d = cx(run=run)
+    assert (code, row, out.strip()) == (2, False, "refused: run row %s: %s" % (d / "run.json", why))
+
+
+@pytest.mark.parametrize("spec, why", [(b'{"model": "a", "model": "b"}', "not JSON (ValueError)"), (b"[]", "not one JSON object"), (edited(SPEC, (("model",), DEL)), "no model")])
+def test_spec_refusals_from_collect_and_launch(cx, tmp_path, capsys, spec, why):
+    # expected from: draft N1 rule 1 and D-23 Q9 (the spec goes through the strict reader, in collect and in launch --dry-run alike)
+    code, out, row, d = cx(spec=spec)
+    want = "refused: spec %s: %s" % (d / "launch.json", why)
+    assert (code, row, out.strip()) == (2, False, want)
+    assert arm.main(["launch", "--task", str(tmp_path), "--spec", str(d / "launch.json"), "--out", str(d), "--dry-run"]) == 2
+    assert capsys.readouterr().out.strip() == want
