@@ -2,7 +2,7 @@
 
 Verdict column: carried, partly, not-found, dropped (the card's words; partly is split by the next builder). Where: card ids joined by ` + `, or none. Searched: for not-found the words searched; for partly what is missing and the words searched.
 carrier: package-agents
-part: 1 of 4
+part: 1 of 6
 root: C:/QAFactory/forge-repo
 glob: ai-packages/qa-factory/agents/qa-automator.md
 glob: ai-packages/qa-factory/agents/qa-bug-reporter.md
