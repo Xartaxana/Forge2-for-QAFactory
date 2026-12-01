@@ -1,0 +1,26 @@
+diff --git a/forge/tools/dispatch.py b/forge/tools/dispatch.py
+--- a/forge/tools/dispatch.py
++++ b/forge/tools/dispatch.py
+@@ -22,7 +22,7 @@
+ NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "test")
+ PATHS = ("given", "owns")
+ HEAD = re.compile(r"^(%s):(.*)$" % "|".join(re.escape(n) for n in NAMES))
+-TICKS = re.compile(r"`[^`\n]+`")
++TICKS = re.compile(r"`[^`\n]*[^`\s][^`\n]*`")
+ KEY = re.compile(r"^[A-Za-z0-9_-]+:(\s|$)")  # a drive path (C:/x) has a slash after its colon, so it is no key
+ 
+ 
+diff --git a/forge/tests/test_token_tools.py b/forge/tests/test_token_tools.py
+--- a/forge/tests/test_token_tools.py
++++ b/forge/tests/test_token_tools.py
+@@ -225,6 +225,10 @@
+ @pytest.mark.parametrize("edit,code,word", [
+     (lambda f: f, 0, "ok"),
+     (lambda f: f.replace("`c`", "c"), 1, "missing: DoD"),
++    (lambda f: f.replace("`c`", "` `"), 1, "missing: DoD"),
++    (lambda f: f.replace("`c`", "`   `"), 1, "missing: DoD"),
++    (lambda f: f.replace("`c`", "` c `"), 0, "ok"),
++    (lambda f: f.replace("`c`", "`c d`"), 0, "ok"),
+     (lambda f: f.replace("role: builder", "role: wizard"), 2, "designer"),
+     (lambda f: f.replace("DoD: `c`\n", "") + "\n```\nDoD: `example`\n```\n", 1, "missing: DoD"),
+     (lambda f: f.replace("DoD: `c`\n", "") + "\n~~~\nDoD: `example`\n~~~\n", 1, "missing: DoD"),

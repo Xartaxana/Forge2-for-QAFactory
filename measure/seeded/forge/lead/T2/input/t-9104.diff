@@ -1,0 +1,65 @@
+diff --git a/forge/tools/size_ratchet.py b/forge/tools/size_ratchet.py
+--- a/forge/tools/size_ratchet.py
++++ b/forge/tools/size_ratchet.py
+@@ -2,7 +2,7 @@
+ """Size ratchet: each row of forge/budgets.json measured against its ceiling; a raised ceiling needs a raise line (B20).
+ 
+ size_ratchet.py [--root D] [--base R]    exit 0 green, 1 a value above its ceiling or an unrecorded raise, 2 cannot judge
+-Units: bytes, nonblank_lines, rows (of a JSON {"rows": [...]}), limit (read by another tool; only its raise is judged here).
++Units: bytes, nonblank_lines, rows (of a JSON {"rows": [...]}), files (the count of matched files), limit (read by another tool; only its raise is judged here).
+ A path with no file is `absent: 0`. `stage_start_load: null` is `not set` (F248): listed and counted, outside the exit.
+ The figure line `tests: <t> lines, product: <p> lines (ratio <t/p>)` is never a verdict (B20 (f)): a file it cannot read
+ makes the line n/a naming the file (t-1992 N1); a measured nonblank_lines row still reads strictly (exit 2).
+@@ -13,7 +13,7 @@
+ import ratchets
+ 
+ REL = "forge/budgets.json"
+-UNITS = ("bytes", "nonblank_lines", "rows", "limit")
++UNITS = ("bytes", "nonblank_lines", "rows", "limit", "files")
+ TESTS = ("forge/tests/**/*.py", "factory/tests/**/*.py")
+ PRODUCT = tuple(d + "/**/*.py" for d in ("forge/tools", "forge/hooks", "factory/tools", "factory/hooks", "measure/tools")) + ("forge/hooks/git/*",)
+ 
+@@ -53,6 +53,8 @@
+         return None
+     if row["unit"] == "bytes":
+         return sum(os.path.getsize(os.path.join(root, f)) for f in files)
++    if row["unit"] == "files":
++        return len(files)
+     if row["unit"] == "nonblank_lines":
+         return sum(nonblank(root, f) for f in files)
+     return sum(count_rows(root, f) for f in files)
+diff --git a/forge/budgets.json b/forge/budgets.json
+--- a/forge/budgets.json
++++ b/forge/budgets.json
+@@ -1,5 +1,5 @@
+ {
+-  "schema": "budgets/1",
++  "schema": "budgets/2",
+   "rows": {
+     "rules_worker": {"unit": "bytes", "paths": ["CLAUDE.md", ".claude/agents/*.md"], "ceiling": 45056},
+     "rules_coordinator": {"unit": "bytes", "paths": ["forge/COORDINATOR.md", "forge/BOOT.md"], "ceiling": 57344},
+@@ -7,6 +7,7 @@
+     "factory_code": {"unit": "nonblank_lines", "paths": ["factory/tools/**/*.py", "factory/hooks/**/*.py"], "ceiling": 6000},
+     "forge_code": {"unit": "nonblank_lines", "paths": ["forge/tools/**/*.py", "forge/hooks/**/*.py"], "ceiling": 6000},
+     "plan_spec": {"unit": "bytes", "paths": ["forge/specs/*.md"], "ceiling": 1700000},
++    "spec_files": {"unit": "files", "paths": ["forge/specs/*.md"], "ceiling": 400},
+     "gate_rules": {"unit": "rows", "paths": ["factory/data/gate-rules.yaml"], "ceiling": 45},
+     "stage_start_load": null,
+     "crap_limit": {"unit": "limit", "ceiling": 20}
+diff --git a/forge/tests/test_budgets.py b/forge/tests/test_budgets.py
+--- a/forge/tests/test_budgets.py
++++ b/forge/tests/test_budgets.py
+@@ -149,6 +149,13 @@
+     put(tmp_path, dict(budg(B), **files))
+     c, o = run(sz, tmp_path)
+     assert c == code and all(h in o for h in has), o
++
++
++def test_files_unit(tmp_path):
++    put(tmp_path, dict(budg({"spec_files": {"unit": "files", "paths": ["forge/specs/*.md"], "ceiling": 1}}),
++                       **{"forge/specs/a.md": "x", "forge/specs/b.md": "y"}))
++    c, o = run(sz, tmp_path)
++    assert c == 1 and "spec_files: 2 files (ceiling 1)" in o, o
+ 
+ 
+ def test_files_absent(tmp_path):

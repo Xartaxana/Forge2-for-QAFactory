@@ -1,0 +1,58 @@
+verdict: fit_with_fixes -- 0 blocking findings, 5 fix before merge (N1-N5); findings 1-7 of the code verdict fixed
+N1 arm.py collect (fix round cd89b01): fit -- E1 unchanged (96 priced, 96 agree yes), A2/A3 now `unmeasured` with the draft's (e) text, every new edge safe (34 battery inputs, no traceback, exits 0/2 only)
+draft edit 8bd1b19 (plan): fit_with_fixes -- the five lines are exact in the code and conflict with no INV, K or the rule-7 order; (e) is silent on type (N4) and two neighbour lines of the draft were not updated (N5); 39572 bytes <= 40000
+tests: fit_with_fixes -- my mutant j2 (case-sensitive model-id pattern) survived (N2); duplicate rows (N1); a pin on a module constant (N3)
+duplication and consistency: fit -- the limit now has one source (price.MAX_TOKENS, price.py:25), the model-id check reuses `MONEY` (arm.py:35), the absent marker reuses `ABSENT`; none found beyond: grepped `10\*\*12|1000000000000|MAX_TOKENS|COUNT_CHECKS` over *.py/*.md (hits: price.py:25/167, arm.py:57-58/262-263/357, test rows, draft Limits)
+code quality: fit -- none found: run_why 18 lines, rate_why 13, collect 22, nesting at most 3 (collect's except: if/try); no dead branch, no unread result
+one road: fit -- the new pricing dimension is one data row of SHAPES (`run_expect`), the model-id check a data pattern; no harness, model or project name branch; `universality.py --root . --base 2bab8ff` -> exit 0, no output
+variety: fit -- server_tool_use absent/null/list, a count absent, of another type, negative or huge, a money-looking id, a non-calendar start all give `unmeasured: <why>`; no block, no silent default, no hand-off
+architecture: fit -- cd89b01 names INV-1..INV-7, AR-27, AR-28, AR-1 (finding 7); AR-27/AR-28 (never 0 by default) restored by rate_why's ABSENT; INV-2 now holds exactly where rule 9 drops (one `MONEY` object for both)
+class completeness: surface = pricing dimensions of the harness output + write surface; walked the second search report (server_tool_use: absent, null, list, 0.0, false, "0", -1, null value, 10^400), modelUsage webSearchRequests (absent, 0.0, -1), model id (usd, Price-1, claude-USD, claude-accostable-1, control claude-opus-5-5x), start (2026-02-29, 2028-02-29, 0000-01-01, 9999-12-31, 2026-02-30), write (read-only folder, collected.json a directory, collected.json.tmp a directory); neighbours in the draft: SHAPES `zero` row and the edges list (N5)
+probe: own runner mut.py on a byte copy of the tree (scratchpad t-9121-5/tree, `git archive cd89b01`; no `--root` runner exists, tool: none yet), worktree `git status --porcelain` empty; control green in worktree (155 passed in 9.77s) and in the copy (155 passed in 9.43s); j1 killed, j2 survived, j3 killed; every restore sha256 5a1e2798d1aff792
+
+## Findings 1-7 of the code verdict
+1. fixed: arm.py:360-362 (`.get(k, ABSENT)` -> `unmeasured: no webSearchRequests for <m>`) and arm.py:54 (run_expect row). Input A2 -> `unmeasured: usage.server_tool_use.web_search_requests 3 has no rate row`; A3 -> the same; webSearchRequests absent alone -> `unmeasured: no webSearchRequests for claude-opus-5-5`.
+2. fixed: arm.py:425-429. Input `<out>/collected.json` a directory -> exit 2, `refused: collected.json ...: cannot write (PermissionError)`, no `.tmp` left; read-only out folder (icacls deny add-file) -> exit 2, nothing left; `collected.json.tmp` a directory -> exit 2, only the pre-made directory stays (collect wrote nothing).
+3. fixed: arm.py:328-330. Input model `claude-costly-1` with its rate row -> `unmeasured: model id claude-costly-1 matches cost|usd|price`, tokens `{}`; `usd`, `Price-1`, `claude-USD`, `claude-accostable-1` the same; control `claude-opus-5-5x` -> priced 0.0496658, agree yes.
+4. fixed: arm.py:336. Input start `2026-02-30T00:00:00Z` -> `unmeasured: no run start date (start '2026-02-30T00:00:00Z')`; 2026-02-29 and 0000-01-01 the same; 2028-02-29 and 9999-12-31 priced (calendar dates).
+5. fixed: arm.py:57-58, 262-263, 357 read price.MAX_TOKENS. Input inputTokens 10^12 -> accepted; 10^12+1 -> `inputTokens of claude-opus-5-5 is over 1000000000000` (text unchanged).
+6. fixed: test_score.py:338 (a, two rule-7 lines), :383-387 (b, os.replace raising), :339-345 (c), :358-367 (d, per-row extractors). New gaps in N1-N3.
+7. fixed: commit cd89b01 body line 7 names INV-1..INV-7, AR-27, AR-28, AR-1.
+
+The dispatch's question on finding 5: no refusal or `unmeasured` text changed that the verdict or the draft edit does not name. COUNT_CHECKS formats `is over {n}` with n = 10**12, giving the old text byte for byte (rows :321, :364 green). dimension_why's type-exact compare changes no text for the four older rows: a JSON value equal to "standard", "global", "off" or null is always of that type. The one new behaviour that neither names is the type-exactness itself (N4).
+
+## New findings
+N1. **fix before merge** -- duplicate rows (forge/tests/test_score.py). :341 `R((WS, 1))` takes the branch of :340 `R((WS, 3))`. :344 `R((WS, "0"))` fails `v != want` without the type check, so it is the plain "value differs" branch again (`'0' != 0` is true with or without the type check). Also :376-380 `2026-02-29` and `2026-13-01` both take the `price.day` -> None branch that :347 `2026-02-30` already covers. Cut :341, :344 and :347 (or one of the two negative rows of :376); keep the 2028-02-29 positive row.
+N2. **fix before merge** -- mutant j2 survived. j2 makes the model-id check case-sensitive (`re.search("cost|usd|price", m)` instead of `MONEY`). Input: model `claude-USD` -> under j2 the price is written while rule 9 (re.I) drops `tokens["claude-USD"]` and its rate row. This is the INV-2 breach of finding 3 again, and no row catches it. Fix: give row :346 an id with an upper-case match (e.g. `claude-Costly-1`). This edits the row; it adds none.
+N3. **fix before merge** -- :370-373 `test_limit_text_is_the_price_limit` monkeypatches `price.MAX_TOKENS` to 100. It pins which constant the code reads, not a behaviour at the door, and its expected value comes from the verdict, not from the draft. The limit behaviour is already held by :364 (10^12 accepted, 10^12+1 unmeasured). Cut it; it is the weakest row the round added.
+N4. **fix before merge (spec; the Lead's draft line)** -- rule 7(e) says "whose value differs from the expected one". The builder chose type-exact on this silent point (arm.py:347; safe direction). Inputs `web_search_requests` 0.0 and false compare equal to 0 in Python, yet now give `unmeasured`. Rows :342-:343 therefore have no source in the draft text. Proposed line for (e): "a value of another JSON type than the expected one (0.0 or false for 0) differs". After that the rows are sourced.
+N5. **fix before merge (spec; the Lead's draft line)** -- two neighbours of the edited lines are stale. First, the SHAPES `zero` row still says `above 0 -> price unmeasured`, while (h) now also makes absent unmeasured. Second, the edges -> invariant list (section 2, N1) has no edge for a money-looking model id and none for an absent search count. Both lines are in the same file. The code is right, the draft is incomplete.
+
+## Draft edit as a plan
+- (b) model id: placed after `model_status` passes and before (c), so it changes no earlier first match; the text is exact (`unmeasured: model id %s matches cost|usd|price`, arm.py:330); "rule 9's money pattern" is the same `MONEY` object (re.I), so the check fires exactly where drop_money drops (battery: usd, Price-1, claude-USD, accostable -> tokens `{}` and unmeasured). No K or INV conflict; it serves INV-2.
+- (d): the text is exact; `price.day` refuses 2026-02-29, 2026-02-30 and 0000-01-01 (year 0, ValueError) and accepts 2028-02-29.
+- (h): the text is exact (`no %s for %s`, k = webSearchRequests). It does not clash with rule 5's `no <k> for <m>`: that one is a tokens text with the prefix `tokens: `.
+- run_expect row: premise "96/96 present" reproduced: 96/96 raw.txt carry `usage.server_tool_use.web_search_requests` = 0 and modelUsage webSearchRequests = 0. The row is last in table order, so the order of the older (e) lines is unchanged. server_tool_use null or a list gives `... absent`, which is the draft's "the path absent" wording.
+- rule 9: exact (remove when `.tmp` is a file, OSError suppressed, then Refuse); "nothing written" holds.
+- 7(g) and Limits still say 10**12 / 10^12 while the code reads price.MAX_TOKENS: the value is the same, so this is no conflict.
+- Size: `wc -c` -> 39572 bytes.
+
+## Seam and class notes
+- `similar:` the builder named none. I checked: `MONEY` and `ABSENT` reused, no second limit, no second strict reader added. The seeded.py/ratchets.py reader analog stays with work-list record L-62 (not under review).
+- `friction:` the critic rules cap mutants at 3 and the dispatch allows 4; I ran 3. No `--root` runner exists, so I used my own byte-copy runner, as the first review did.
+- Observed, not a finding: start 9999-12-31 prices with the newest row (2026-11-01). That is rule 7(d)'s `at = start[:10]` together with price.py's newest-row rule, which this round did not touch, and `launch` writes `start` from the clock.
+- CI not read: w/t-9121 is on no remote (`git branch -r --contains cd89b01` empty). No ratchet row added or raised (3 files in the diff). Line endings kept: arm.py and test_score.py are i/lf w/crlf as at base, and the draft is i/lf w/lf.
+
+## Spot-checks
+- E1 (fixture rate row claude-opus-5-5 4/20/0.20/5/8, tariff 2026-11-01; byte copies whose sha256 list equals the first review's real list, 770 tokens, True): 97 folders, 96 exit 0, **96 priced, 96 agree yes, 0 agree no, 0 unmeasured**, 96 harness_cost kept, 1 exit 2 (T6-judge-53, no run.json; rule 1). The new run_expect row and the absent-key rule turned no real run unmeasured: every raw.txt holds both counts = 0. The 27 hand-vs-harness differences are float noise, the same as in the first review. No `.tmp` left, and the 385 input sha256 are unchanged after the run.
+- E2: the first review's 47-case battery replayed on copies of T1-judge-2. A2 -> `unmeasured: usage.server_tool_use.web_search_requests 3 has no rate row` (harness_cost `unmeasured: no total_cost_usd in raw.txt`). A3 -> the same price text, harness_cost kept. Both are the draft's 7(e) text. The other 45 cases behave as before, except the four the round changed on purpose (A, start 2026-02-30, costly id, collected.json a directory), now as the draft writes them.
+- New-edge battery (25 cases): listed in class completeness; all exit 0 with `unmeasured: ...` or a correct price, except the three write cases at exit 2; no traceback.
+- os.replace monkeypatch: through the `monkeypatch` fixture, restored at teardown.
+
+## Trail
+- Read: the verdict t-9121-c04-collect-code.md; `git diff 2bab8ff cd89b01` whole; arm.py:60-89, 230-433; price.py:20-44; draft rules 5-9, the INV and K lists, the SHAPES table; `git log -2` bodies.
+- Ran (scratchpad t-9121-5, copies taken from t-9121-4): `python -B ../t-9121-4/e1.py <worktree> copies rates-fixture.yaml fx` -> counts above; `python -B battery.py <worktree> src bat1` (47); `python -B battery2.py <worktree> src bat2` (25); `python -B -m pytest forge/tests/test_score.py -q -p no:cacheprovider` -> `155 passed in 9.77s` (worktree), `155 passed in 9.43s` (copy); `mut.py tree mutants.json`:
+  - j1 drop `type(v) is not type(want) or` (arm.py:347) -> `1 failed, 122 passed` (kw48, 0.0 row) killed
+  - j2 model-id pattern case-sensitive (arm.py:328) -> `155 passed` survived
+  - j3 `v > n` -> `v >= n` (arm.py:58) -> `1 failed, 130 passed` (limits row 10^12) killed
+- Nothing was run on a real out folder; collect ran only on copies.

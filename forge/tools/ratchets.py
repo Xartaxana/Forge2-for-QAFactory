@@ -42,17 +42,24 @@ def python_minor():
 
 
 def encode(text):
-    """N23: an identity is one token, whitespace written %20 (F1: encoded where the identity is built, never late)."""
+    """N23: an identity is one token, whitespace written %20 (F1: encoded where the identity is built, never late). `%` is
+    written %25 first, so encode is injective: 'a b' and a literal 'a%20b' differ (t-2128 H3)."""
+    return space(re.sub("%", "%25", text))  # re.sub, not str.replace: a non-string id raises TypeError, which size_ratchet maps to exit 2
+
+
+def space(text):
+    """The late safety net of label and finding: whitespace only. An identity built by encode holds %20 already, and a second
+    `%` escape would turn it into %2520 and no stored id or ratchet-raise key would match it."""
     return re.sub(r"\s", "%20", text)
 
 
 def label(key):
     """The printed identity of a row key: a tuple key (file, token) is joined by `::`."""
-    return encode("::".join(key) if isinstance(key, tuple) else key)
+    return "::".join(map(encode, key)) if isinstance(key, tuple) else space(key)  # a tuple key is raw text (t-2137 F1), a string key is built
 
 
 def finding(identity, detail):
-    return "new: %s %s" % (encode(identity), detail)
+    return "new: %s %s" % (space(identity), detail)
 
 
 def verdict(codes):
@@ -99,6 +106,15 @@ def git(root, *args):
 
 def text_of(result):
     return result.stdout.decode("utf-8", "replace")  # a non-UTF-8 message is read with replacement
+
+
+def tree_names(root, rev):
+    """The paths of rev's tree. `-z`: git quotes a non-ASCII path otherwise, and no glob matches it (t-2128 F6, G9: one
+    lister for size_ratchet and rule_cuts); an unreadable tree is exit 2, never an empty set (AR-27)."""
+    listed = git(root, "ls-tree", "-r", "-z", "--name-only", rev)
+    if listed.returncode:
+        raise Refuse("%s: tree unreadable" % rev)
+    return [r for r in text_of(listed).split("\0") if r]
 
 
 def base_of(root, arg):
@@ -359,7 +375,8 @@ def update(root, path, data, field, key, stale, record, kinds, scope, out=print)
         return 1
     _shrink(path, data, field, key, stale, out)
     specs = [":(glob)" + s for s in scope]
-    dirty = [ln for ln in text_of(git(root, "status", "--porcelain", "--", *specs)).split("\n") if ln.strip()]
+    # --untracked-files=normal: status.showUntrackedFiles=no hid a new file in scope from the warning (t-2134 N2 sibling, L-50)
+    dirty = [ln for ln in text_of(git(root, "status", "--porcelain", "--untracked-files=normal", "--", *specs)).split("\n") if ln.strip()]
     if dirty:
         out("uncommitted changes in scope: %d paths -- the list describes the committed tree" % len(dirty))
     return 0
@@ -435,7 +452,7 @@ def conclude(mod, a, held, scan):
     if a.list and scan.lines:
         print("\n".join(sorted(scan.lines)))
     for where, why in scan.broken:
-        print(finding(where, "cannot parse: " + why))
+        print(finding(encode(where), "cannot parse: " + why))
     for identity, detail in scan.red:
         print(finding(identity, detail))
     live = [r for r in data[spec.field] if spec.key(r) not in scan.skip]
