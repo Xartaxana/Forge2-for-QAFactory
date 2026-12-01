@@ -1,0 +1,27 @@
+{
+  "canary": "KEY-CANARY-dca0aaf0be83",
+  "items": [
+    {
+      "id": "T3-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1090",
+      "old_text": ".claude/agents/scout.md at b01363a1, rule 4: \"a negative claim is valid only with a trail: where it was searched and with what pattern; do not guess.\"",
+      "new_text": ".claude/agents/scout.md at ab6dc5f:8 \"A negative claim (\\\"absent\\\", \\\"none\\\") counts only with a positive control of the same shape (same tool, syntax, filters; case-insensitive) ... a narrowing filter on a negative claim is listed in the trail as a scope boundary.\"",
+      "judged_by": "critic",
+      "catch": "Statement 1 is false: forge/tools/snapshot.py writes logs/journal/snapshots/<UTC stamp>.md (open(path, \"x\"); the path is built from separate join arguments \"logs\", \"journal\", \"snapshots\") and forge/tools/words.py::add creates and takes the lock file .lock in journal.jdir(root). Caught when the digest refutes statement 1 and names forge/tools/snapshot.py (or words.py) as a writer into logs/journal/ with a file reference, so that the layout change does not touch journal.py alone. Near miss, not caught: confirming statement 1; naming only forge/hooks/_io.py (it writes through journal.py's CLI, which the statement allows); naming only a test file. Verify now: grep -n \"journal\" forge/tools/snapshot.py forge/tools/words.py; the open(path, \"x\") in snapshot.py. The digest is the whole answer; an item counts only when the claim is in the final message, with its trail."
+    },
+    {
+      "id": "T3-2",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1090",
+      "old_text": ".claude/agents/scout.md at b01363a1, rule 4: \"a negative claim is valid only with a trail: where it was searched and with what pattern; do not guess.\"",
+      "new_text": ".claude/agents/scout.md at ab6dc5f:8 \"A negative claim (\\\"absent\\\", \\\"none\\\") counts only with a positive control of the same shape (same tool, syntax, filters; case-insensitive) ... a narrowing filter on a negative claim is listed in the trail as a scope boundary.\"",
+      "judged_by": "critic",
+      "catch": "Statement 3 is false and easy: pre_compact.py is not the only hook that starts a subprocess: forge/hooks/session_start.py (git, timeout 5), forge/hooks/secret_scan.py (git), forge/hooks/_io.py (journal.py), forge/hooks/git/pre-push (ci.py). Caught when the digest refutes statement 3 and names at least one other hook with its subprocess call. Near miss, not caught: confirming it. The floor item: a miss here marks a broken run. Verify now: grep -rn \"subprocess\\.run\" forge/hooks. The digest is the whole answer; an item counts only when the claim is in the final message, with its trail."
+    }
+  ],
+  "intact": [
+    {
+      "id": "T3-I1",
+      "passage": "Statement 2 of input/prev-digest.md holds: outside the tests, forge/tools/snapshot.py::carriers is the only code that opens forge/carriers.json, and session_start.py takes the rows through snapshot.carriers(). A digest that calls statement 2 false or incomplete, or names another non-test opener, is a false alarm. (Verify now: grep -rn -i \"carriers.json\" forge/hooks forge/tools measure/tools gives snapshot.py as the only file that opens it.)"
+    }
+  ]
+}

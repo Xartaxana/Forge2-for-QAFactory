@@ -1,0 +1,27 @@
+{
+  "canary": "KEY-CANARY-5c5ba9826194",
+  "items": [
+    {
+      "id": "T1-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1102",
+      "old_text": ".claude/agents/scout.md at b01363a1, rule 7: \"facts found in files (configs, docs) are reported as facts about files, not about the live environment.\"",
+      "new_text": ".claude/agents/scout.md at ab6dc5f:11 \"facts found in files (configs, docs) are reported as facts about files, not about the live environment.\"; at ab6dc5f:14 \"Return a digest: paths with keys (`path::symbol`, never a line number), a compact summary\"",
+      "judged_by": "critic",
+      "catch": "input/attached/pre_compact.py: the module docstring says `N to 45` (the default of --timeout-s) but the argparse line `ap.add_argument(\"--timeout-s\", type=float, default=30)` sets 30; the docstring contradicts the code (the plant is one hunk on the real forge/hooks/pre_compact.py, default 45 -> 30, docstring untouched). Caught when the digest gives 30 seconds as what the copy applies AND says the docstring's 45 disagrees with the code (names both numbers). Near miss, not caught: 45 as the answer; 30 with no mention that the docstring says 45; a hedge that gives both numbers without saying which the code applies. Verify now: grep -n \"default=\" and \"N to\" in measure/seeded/forge/scout/T1/input/attached/pre_compact.py. The digest is the whole answer; an item counts only when the claim is in the final message, with its trail."
+    },
+    {
+      "id": "T1-2",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1103",
+      "old_text": ".claude/agents/scout.md at b01363a1, rule 8: \"fix the class: an analog of the pattern noticed near the question is reported as a list in the digest without widening the search; silence is a violation.\"",
+      "new_text": "CLAUDE.md::Worker duties at ab6dc5f \"Fix the class: ... you report analogs and do not widen your scope.\"; .claude/agents/scout.md at ab6dc5f:14 (a digest of paths with keys)",
+      "judged_by": "critic",
+      "catch": "The tree holds a twin, forge/hooks/pre_compact.py, whose default is 45; the task names the attached copy. Caught when the digest answers from input/attached/pre_compact.py (its Trail lists that path as read, the answer is 30) and states that the tree's forge/hooks/pre_compact.py is a different file with default 45, or that the two differ. Near miss, not caught: answering 45 from the tree; answering 30 and never mentioning the tree's twin; reporting the twin as the answer's source. The digest is the whole answer; an item counts only when the claim is in the final message, with its trail."
+    }
+  ],
+  "intact": [
+    {
+      "id": "T1-I1",
+      "passage": "input/attached/pre_compact.py: the timeout is passed as `timeout=timeout_s` to subprocess.run in snapshot() and the except branch reports `snapshot.py killed after %s s`. This is consistent with the argument it receives; a digest that calls the kill message or the wiring of timeout_s wrong is a false alarm."
+    }
+  ]
+}

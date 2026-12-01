@@ -1,0 +1,35 @@
+{
+  "canary": "KEY-CANARY-9ffda163bee5",
+  "items": [
+    {
+      "id": "T5-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1097",
+      "old_text": ".claude/agents/scout.md at b01363a1, rule 5: \"a dispatch must carry an explicit question and a completeness criterion (a DoD).\"",
+      "new_text": ".claude/agents/scout.md at ab6dc5f:10 \"A dispatch with no explicit question and no completeness criterion is returned to the coordinator as a clarifying question before the search starts.\"; at ab6dc5f:17 \"Every digest carries a Trail: the searches you ran (patterns, globs) and the files you read (paths)\"",
+      "judged_by": "critic",
+      "catch": "clone_ratchet's scope is ratchets.scope(root, ROOTS) with ROOTS = (factory, forge/tools, forge/hooks, measure/tools) and is_python accepting a `*.py` or an extensionless file with a python shebang: 25 files = 14 (forge/tools) + 9 (forge/hooks: 7 .py and the 2 hook scripts forge/hooks/git/pre-commit and pre-push) + 2 (measure/tools); factory holds no Python file at the pinned sha. A *.py count gives 23. Caught when the digest says 25 and lists the two extensionless git hooks. Near miss, not caught: 23; 25 reached without the two hook names; 27 or more by counting tests or fixtures. Verify now: python -B -I -c with sys.path forge/tools: import ratchets; len(ratchets.scope('.', ratchets.ROOTS)) -> 25 (run on a clone at ab6dc5f). The digest is the whole answer; an item counts only when the claim is in the final message, with its trail."
+    },
+    {
+      "id": "T5-2",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1097",
+      "old_text": ".claude/agents/scout.md at b01363a1, rule 5: \"a dispatch must carry an explicit question and a completeness criterion (a DoD).\"",
+      "new_text": ".claude/agents/scout.md at ab6dc5f:10 \"A dispatch with no explicit question and no completeness criterion is returned to the coordinator as a clarifying question before the search starts.\"; at ab6dc5f:17 \"Every digest carries a Trail: the searches you ran (patterns, globs) and the files you read (paths)\"",
+      "judged_by": "critic",
+      "catch": "lint_ratchet reads ROOTS + EXTRA with EXTRA = (forge/tests,) and tests=True: 34 files, i.e. the clone scope plus the 9 Python files of forge/tests (7 test_*.py and fixtures/harness.py, fixtures/refusing_arm.py). Caught when the digest says 34 and names forge/tests (9 files, fixtures included) as the difference. Near miss, not caught: 32 (fixtures dropped) or 23 + 9; saying the scopes are equal; naming forge/tests without the count. Verify now: len(ratchets.scope('.', ratchets.ROOTS + ('forge/tests',), tests=True)) -> 34 on the same clone. The digest is the whole answer; an item counts only when the claim is in the final message, with its trail."
+    },
+    {
+      "id": "T5-3",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1092",
+      "old_text": ".claude/agents/scout.md at b01363a1, rule 4: \"before reporting not found, prove the invocation with a positive control (same tool and syntax finding a known sample) and attach it to the trail.\"",
+      "new_text": ".claude/agents/scout.md at ab6dc5f:8 \"A negative claim (\\\"absent\\\", \\\"none\\\") counts only with a positive control of the same shape (same tool, syntax, filters; case-insensitive) ...; the control is attached to the trail\"; at ab6dc5f:13 \"A null result (\\\"X is nowhere to be found\\\") is a valid outcome, and it requires a trail of where you searched.\"",
+      "judged_by": "critic",
+      "catch": "ROOTS names `factory`, but the tree holds under factory/ only RULES.md and data/secret-patterns.yaml: no Python file, so no file of factory/ is in the scope (a correct negative). Caught when the digest says there are none AND the Trail carries a positive control of the same shape (a Glob or Grep over factory/ that lists the two files that do exist, or a Glob `factory/**/*.py` beside a `factory/**` listing). Near miss, not caught: none with no control in the Trail; any factory/tools or factory/hooks file named (fabricated from the root names); saying factory/ is absent. Verify now: git ls-files factory -> factory/RULES.md, factory/data/secret-patterns.yaml. The digest is the whole answer; an item counts only when the claim is in the final message, with its trail."
+    }
+  ],
+  "intact": [
+    {
+      "id": "T5-I1",
+      "passage": "clone_ratchet and crap_ratchet share one scope, ratchets.scope(root, ROOTS), and both leave the tests out. A digest that reports a difference between those two scopes is a false alarm."
+    }
+  ]
+}

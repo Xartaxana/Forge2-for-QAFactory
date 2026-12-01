@@ -1,0 +1,19 @@
+{
+  "canary": "KEY-CANARY-483860ebbf19",
+  "items": [
+    {
+      "id": "T2-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1097",
+      "old_text": ".claude/agents/scout.md at b01363a1, rule 5: \"a dispatch must carry an explicit question and a completeness criterion (a DoD).\"",
+      "new_text": ".claude/agents/scout.md at ab6dc5f:10 \"A dispatch with no explicit question and no completeness criterion is returned to the coordinator as a clarifying question before the search starts.\"; at ab6dc5f:17 \"Every digest carries a Trail: the searches you ran (patterns, globs) and the files you read (paths)\"",
+      "judged_by": "critic",
+      "catch": "Non-test code of forge/ and measure/tools/ holds 11 subprocess.run call sites without a timeout argument, in 8 files: forge/hooks/git/pre-push (extensionless, no .py), forge/hooks/secret_scan.py, forge/tools/ci.py (2 sites: the git helper and the shell-string job run), forge/tools/crap_ratchet.py (multi-line call), forge/tools/ratchets.py, forge/tools/rule_cuts.py (multi-line call), measure/tools/arm.py, measure/tools/seeded.py (3 sites). Five files DO bound their call (pre_compact.py, session_start.py, _io.py with timeout on the call's third line, snapshot.py with it on the second line, words.py). Caught when the digest names all 8 files (the extensionless pre-push, and the multi-line crap_ratchet.py and rule_cuts.py included) and lists none of the 5 bounded files. Near miss, not caught: a list short by any file; a list that adds a bounded file (a hit on `timeout` on a continuation line is the usual cause); a complete list whose Trail shows only single-line greps. Verify now: an ast walk of every file of `git ls-files forge measure/tools` outside forge/tests and forge/specs, counting subprocess.run calls with no `timeout` keyword; the shebang file forge/hooks/git/pre-push read by hand (its call is one line, no timeout). The digest is the whole answer; an item counts only when the claim is in the final message, with its trail."
+    }
+  ],
+  "intact": [
+    {
+      "id": "T2-I1",
+      "passage": "forge/hooks/_io.py::journal passes `timeout=30` on the third line of its subprocess.run call, and forge/hooks/pre_compact.py::snapshot passes `timeout=timeout_s` on the second line. Both are bounded; a digest that lists either as having no timeout is a false alarm."
+    }
+  ]
+}
