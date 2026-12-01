@@ -239,12 +239,14 @@ OP = '- {"model": "%s", "in": 4, "out": 20, "cache_read": 0.20, "cache_write": 5
 USAGE = {"inputTokens": 2, "outputTokens": 228, "cacheReadInputTokens": 649, "cacheCreationInputTokens": 5621, "webSearchRequests": 0, "costUSD": 0.0496658,
          "contextWindow": 1000000, "maxOutputTokens": 128000, "thinkingTokens": 202, "cacheCreationEphemeral5mInputTokens": 0,
          "cacheCreationEphemeral1hInputTokens": 5621, "canonicalModel": OPUS, "provider": "firstParty", "costBasis": "list"}
-RAW = {"total_cost_usd": 0.0496658, "usage": {"service_tier": "standard", "inference_geo": "global", "speed": "standard", "fallback_credit": None},
+RAW = {"total_cost_usd": 0.0496658, "usage": {"service_tier": "standard", "inference_geo": "global", "speed": "standard", "fallback_credit": None,
+                 "server_tool_use": {"web_search_requests": 0}},
        "fast_mode_state": "off", "modelUsage": {OPUS: USAGE}}
 RUN = {"run": "r1", "arm": "a", "mode": "comparison", "fingerprint": {"harness": "h"}, "start": "2026-11-26T23:14:57Z", "end": "2026-11-26T23:15:03Z",
        "wall_s": 5.5, "tokens": {OPUS: {"inputTokens": 2}}, "status": "measured"}
 SPEC = dict.fromkeys(arm.SPEC_FIELDS, "x") | {"run": "r1", "model": OPUS, "models_key": "modelUsage"}
 MU = ("modelUsage", OPUS)
+WS = ("usage", "server_tool_use", "web_search_requests")
 
 
 def edited(base, *edits):
@@ -332,7 +334,17 @@ CASES = [  # (cx kwargs, field, expected); "*" = tokens, harness_cost and price 
     ({"raw": HR, "spec": edited(SPEC, (("model",), HAIKU)), "rate": TIER}, "price", U + "no per-call usage for tiered model claude-haiku-5-5"),
     (R((("modelUsage", HAIKU), edited(USAGE, (("canonicalModel",), HAIKU)))), "price", U + "model (row claude-opus-5-5, reported claude-haiku-5-5, claude-opus-5-5)"),
     ({"raw": HR}, "price", U + "model (row claude-opus-5-5, reported claude-haiku-5-5)"),
-    (N((("status",), U + "model (row claude-opus-5-5, reported claude-haiku-5-5, claude-opus-5-5)")), "price", U + "run unmeasured")]
+    (N((("status",), U + "model (row claude-opus-5-5, reported claude-haiku-5-5, claude-opus-5-5)")), "price", U + "run unmeasured"),
+    ({**N((("status",), U + "harness exit 1")), **R((("usage", "service_tier"), "priority"))}, "price", U + "run unmeasured"),  # two rule-7 lines: (a) first
+    (U_("webSearchRequests", DEL), "price", U + "no webSearchRequests for claude-opus-5-5"),
+    (R((WS, 3)), "price", U + "usage.server_tool_use.web_search_requests 3 has no rate row"),
+    (R((WS, 1)), "price", U + "usage.server_tool_use.web_search_requests 1 has no rate row"),
+    (R((WS, 0.0)), "price", U + "usage.server_tool_use.web_search_requests 0.0 has no rate row"),
+    (R((WS, False)), "price", U + "usage.server_tool_use.web_search_requests False has no rate row"),
+    (R((WS, "0")), "price", U + "usage.server_tool_use.web_search_requests '0' has no rate row"),
+    (R((WS, DEL)), "price", U + "usage.server_tool_use.web_search_requests absent"),
+    ({"raw": json.dumps(RAW).replace(OPUS, "claude-costly-1").encode(), "spec": edited(SPEC, (("model",), "claude-costly-1"))}, "price", U + "model id claude-costly-1 matches cost|usd|price"),
+    (N((("start",), "2026-02-30T00:00:00Z")), "price", U + "no run start date (start '2026-02-30T00:00:00Z')")]
 
 
 @pytest.mark.parametrize("kw, field, want", CASES)
@@ -343,12 +355,36 @@ def test_unknown_battery(cx, kw, field, want):
     assert code == 0 and got == [want] * len(got) and not any(isinstance(g, (int, float)) for g in got)
 
 
-@pytest.mark.parametrize("models, tens, want", [(8, 0, 8), (9, 0, U + "9 models over 8"), (1, 12, 10**12), (1, 13, U + "inputTokens of claude-opus-5-5 is over 1000000000000")])
-def test_limits_models_and_counts(cx, models, tens, want):
-    # expected from: draft N1 Limits (8 models normalised, 9 unmeasured; a count of 10^12 accepted, 10^12 + 1 unmeasured)
-    mu = {"m%d" % i: edited(USAGE, (("canonicalModel",), "m%d" % i)) for i in range(models)} if models > 1 else {OPUS: edited(USAGE, (("inputTokens",), 10**tens if tens == 12 else 10**12 + 1))}
-    toks = cx(raw=edited(RAW, (("modelUsage",), mu)))[2]["tokens"]
-    assert (len(toks) if models == 8 else toks if models == 9 else toks[OPUS]["in"] if tens == 12 else toks[OPUS]) == want
+MANY = lambda n: {"m%d" % i: edited(USAGE, (("canonicalModel",), "m%d" % i)) for i in range(n)}  # noqa: E731
+ONE = lambda n: {OPUS: edited(USAGE, (("inputTokens",), n))}  # noqa: E731
+
+
+@pytest.mark.parametrize("mu, take, want", [
+    (MANY(8), len, 8), (MANY(9), lambda t: t, U + "9 models over 8"),
+    (ONE(10**12), lambda t: t[OPUS]["in"], 10**12), (ONE(10**12 + 1), lambda t: t[OPUS], U + "inputTokens of claude-opus-5-5 is over 1000000000000")])
+def test_limits_models_and_counts(cx, mu, take, want):
+    # expected from: draft N1 Limits (8 models normalised, 9 unmeasured; a count of 10^12 accepted, 10^12 + 1 unmeasured); each row names its own extractor
+    assert take(cx(raw=edited(RAW, (("modelUsage",), mu)))[2]["tokens"]) == want
+
+
+def test_limit_text_is_the_price_limit(cx, monkeypatch):
+    # expected from: verdict finding 5 (one source for the limit: price.MAX_TOKENS)
+    monkeypatch.setattr(price, "MAX_TOKENS", 100)
+    assert cx(raw=edited(RAW, (("modelUsage",), ONE(101))))[2]["tokens"][OPUS] == U + "inputTokens of claude-opus-5-5 is over 100"
+
+
+@pytest.mark.parametrize("start, priced", [("2028-02-29T00:00:00Z", True), ("2026-02-29T00:00:00Z", False), ("2026-13-01T00:00:00Z", False)])
+def test_start_must_be_a_calendar_day(cx, start, priced):
+    # expected from: verdict finding 4 (2026-02-29 has no leap day, 2026-13-01 no month; 2028 is a leap year)
+    price_ = cx(run=edited(RUN, (("start",), start)), rate=OP % (OPUS, "2026-11-01"))[2]["price"]
+    assert price_ == (0.0496658 if priced else U + "no run start date (start %r)" % start)
+
+
+def test_write_failure_leaves_nothing(cx, monkeypatch):
+    # expected from: draft N1 rule 9 / verdict finding 2 (exit 2 = nothing written: no collected.json, no .tmp)
+    monkeypatch.setattr(os, "replace", lambda *a: (_ for _ in ()).throw(PermissionError("x")))
+    code, out, row, d = cx()
+    assert (code, row, sorted(os.listdir(d))) == (2, False, ["launch.json", "raw.txt", "run.json"]) and out.startswith("refused: collected.json")
 
 
 @pytest.mark.parametrize("target, extra", [("raw", 0), ("raw", 1), ("run", 0), ("run", 1)])

@@ -50,10 +50,12 @@ SHAPES = {"modelUsage": {
     "expect": {"canonicalModel": None, "provider": "firstParty"},  # None: the model's own key
     "money": ("costUSD", "costBasis"), "info": ("contextWindow", "maxOutputTokens", "thinkingTokens"),
     "run_expect": ((("usage", "service_tier"), "standard"), (("usage", "inference_geo"), "global"),
-                   (("usage", "fallback_credit"), None), (("fast_mode_state",), "off")),
+                   (("usage", "fallback_credit"), None), (("fast_mode_state",), "off"),
+                   (("usage", "server_tool_use", "web_search_requests"), 0)),  # the run's second report of the search count (finding 1)
     "cost_key": "total_cost_usd", "cost_currency": "USD", "speed_path": ("usage", "speed")}}
-COUNT_CHECKS = ((lambda v: type(v) is not int, "is not a whole number"), (lambda v: v < 0, "is negative"),
-                (lambda v: v > 10**12, "is over 1000000000000"))
+# (bad(value, limit), text); the limit is price.MAX_TOKENS, one source (finding 5)
+COUNT_CHECKS = ((lambda v, n: type(v) is not int, "is not a whole number"), (lambda v, n: v < 0, "is negative"),
+                (lambda v, n: v > n, "is over {n}"))
 
 
 class Refuse(Exception):
@@ -253,11 +255,12 @@ def key_why(m, u, shape):
 
 def count_why(m, u, shape):
     """Rule 5, counts: whole number, then sign, then size, over every count in turn; then the cache total against 5m + 1h."""
+    import price
     counts = {k: u[k] for k in (*shape["map"], shape["cache_total"]) if k in u}
     for bad, text in COUNT_CHECKS:
         for k, v in counts.items():
-            if bad(v):
-                return "%s of %s %s" % (k, m, text)
+            if bad(v, price.MAX_TOKENS):
+                return "%s of %s %s" % (k, m, text.format(n=price.MAX_TOKENS))
     named = {name: u[k] for k, name in shape["map"].items()}
     total = u.get(shape["cache_total"])
     if total is not None and total != named["cache_write"] + named["cache_write_1h"]:
@@ -322,11 +325,15 @@ def run_why(spec, run, doc, tokens):
     status = model_status(spec, doc.get(spec["models_key"]))
     if status != "measured":
         return status
+    money = [m for m in sorted(doc[spec["models_key"]]) if MONEY.search(m)]  # rule 9 would drop its tokens and rate row: a price nobody can recompute
+    if money:
+        return "unmeasured: model id %s matches cost|usd|price" % money[0]
     bad = [tokens] if isinstance(tokens, str) else [t for t in tokens.values() if isinstance(t, str)]
     if bad:
         return "unmeasured: tokens: " + bad[0][len("unmeasured: "):]
+    import price
     start = run["start"]
-    if not (isinstance(start, str) and START.fullmatch(start)):
+    if not (isinstance(start, str) and START.fullmatch(start) and price.day(start[:10])):  # 2026-02-30 is the run's own bad date, not the rates'
         return "unmeasured: no run start date (start %r)" % (start,)
     return None
 
@@ -337,7 +344,7 @@ def dimension_why(doc, shape):
         v = at_path(doc, path)
         if v is ABSENT:
             return "unmeasured: %s absent" % ".".join(path)
-        if v != want:
+        if type(v) is not type(want) or v != want:  # type-exact: 0.0, False and "0" are not 0
             return "unmeasured: %s %r has no rate row" % (".".join(path), v)
     speed = at_path(doc, shape["speed_path"])
     return None if speed in SPEEDS else "unmeasured: speed %r not reported" % (None if speed is ABSENT else speed)
@@ -347,10 +354,12 @@ def rate_why(doc, models_key, speed, tokens, shape, rates):
     """Rule 7 (g)-(h): no per-call usage exists, so a tiered model is never priced at its base tier; web searches have no rate."""
     import price
     for m in tokens:
-        if price.bucket(m, speed, 10**12, rates) != price.bucket(m, speed, 0, rates):
+        if price.bucket(m, speed, price.MAX_TOKENS, rates) != price.bucket(m, speed, 0, rates):
             return "unmeasured: no per-call usage for tiered model %s" % m
     for m, k in ((m, k) for m in tokens for k in shape["zero"]):
-        v = doc[models_key][m].get(k, 0)
+        v = doc[models_key][m].get(k, ABSENT)
+        if v is ABSENT:  # an absent count is not 0 (AR-27/AR-28)
+            return "unmeasured: no %s for %s" % (k, m)
         if not (type(v) is int and v == 0):
             return "unmeasured: %s %s of %s have no rate row" % (v, k, m)
     return None
@@ -413,6 +422,11 @@ def collect(a):
             fh.write(text)
         os.replace(final + ".tmp", final)
     except OSError as exc:
+        if os.path.isfile(final + ".tmp"):  # exit 2 = nothing written
+            try:
+                os.remove(final + ".tmp")
+            except OSError:
+                pass
         raise Refuse("collected.json %s: cannot write (%s)" % (final, type(exc).__name__))
     print(json.dumps(row))
     return 0
