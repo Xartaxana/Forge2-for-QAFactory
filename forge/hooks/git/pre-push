@@ -168,21 +168,12 @@ def step_release(root, name, url, act):
 def dirty_here(root):
     """B14 (F155): the count of `git status --porcelain` paths when root is the main checkout (git-dir is git-common-dir), else
     0 (a linked worktree is judged in place). git unable to say -> Cannot: the push is refused (unknown is never clean)."""
-    dirs = ss.git(root, "rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir").decode("utf-8", "replace").splitlines()
-    if len(dirs) != 2 or os.path.normcase(os.path.normpath(dirs[0])) != os.path.normcase(os.path.normpath(dirs[1])):
-        return 0
-    return len(ss.git(root, "status", "--porcelain").decode("utf-8", "replace").splitlines())
-
-
-def judged_lines(root, act):
-    """The `judged:` line of each pushed head, or [] when the tree is judged in place."""
-    n = dirty_here(root)
-    return ["judged: pushed head %s in a clean checkout (%d dirty paths here not judged)" % (sha, n)
-            for sha in sorted({f[1] for f in act})] if n else []
+    return HIO.dirty_paths(ss.git, root) if HIO.is_main_checkout(ss.git, root) else 0
 
 
 def ci_clean(root, sha):
-    """ci.py in a detached temporary worktree of sha, removed after WITHOUT force (a leftover is B17's sweep, told on stderr)."""
+    """ci.py in a detached temporary worktree of sha, removed after WITHOUT force. A leftover is B17's sweep; it is told on
+    stdout as a WARN line, the one text run_steps keeps from a passing step (t-2134 F3)."""
     tmp = None
     try:
         tmp = tempfile.mkdtemp(prefix="forge-prepush-")
@@ -195,20 +186,24 @@ def ci_clean(root, sha):
         return run_ci(wt)
     finally:
         try:
-            ss.git(root, "worktree", "remove", wt)
+            ss.git(root, "worktree", "remove", wt)  # no --force: a file ci.py left is kept and told
             os.rmdir(tmp)
         except (OSError, ss.Cannot) as exc:
-            print("temporary worktree left at %s: %s" % (wt, exc), file=sys.stderr)
+            print("WARN: temporary worktree left at %s: %s" % (wt, exc))
 
 
 def step_ci(root, name, url, act):
-    lines = judged_lines(root, act)
-    for sha, line in zip(sorted({f[1] for f in act}), lines):
-        print(line, file=sys.stderr)
+    """The tree is chosen by ONE read, and the `judged:` line comes from that read (t-2134 F2); run_steps shows the WARN
+    line of a green step, so the line reaches the output on a pass too."""
+    n = dirty_here(root)
+    if not n:
+        return run_ci(root)
+    for sha in sorted({f[1] for f in act}):
+        print("WARN: judged: pushed head %s in a clean checkout (%d dirty paths here not judged)" % (sha, n), flush=True)
         r = ci_clean(root, sha)
         if r:
             return r
-    return None if lines else run_ci(root)
+    return None
 
 
 # B17 (b): the written order, each step its own process (`pre-push --step <name> <remote> <url>`) with its timeout in seconds
@@ -258,8 +253,6 @@ def body(lines, note):
         plan = [(n, [sys.executable, "-B", os.path.abspath(__file__), "--step", n], "refuse", t) for n, (_, t) in STEP.items()
                 if n != "ci" or (act and not bad)]
         code, out = HIO.run_steps(plan, "".join((x or "") + "\n" for x in lines), sys.argv[1:], keep=ss.KEEP)
-        if not code and act and not bad:
-            out = out + judged_lines(root, act)
         if code or not bad:
             print("\n".join(out), file=sys.stderr if code else sys.stdout)
         return code or int(bool(bad))

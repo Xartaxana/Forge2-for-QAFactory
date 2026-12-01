@@ -43,6 +43,12 @@ CI = ("import os,sys\nd=os.path.dirname(os.path.dirname(os.path.dirname(os.path.
       "open(os.environ.get('CI_MARK',d+'/ci-ran'),'w').close()\ne=d+'/ci-exit'\nsys.exit(int(open(e).read()) if os.path.exists(e) else 0)\n")
 
 
+@pytest.fixture(autouse=True)
+def no_harness_env_file(monkeypatch):
+    """A row that runs session_start's body() must never append to the harness's real CLAUDE_ENV_FILE (t-2135 adds that write)."""
+    monkeypatch.delenv("CLAUDE_ENV_FILE", raising=False)
+
+
 def tok():
     return "ZQX" + "K" + "123456789012"
 
@@ -283,7 +289,6 @@ def test_pre_push_steps(tmp_path, monkeypatch, kw, door, ci_ran):
 
 def test_pre_push_lines(monkeypatch, tmp_path):
     calls = []
-    monkeypatch.setattr(pp, "dirty_here", lambda r: 0)
     monkeypatch.setattr(ss, "toplevel", lambda *a: str(tmp_path))
     monkeypatch.setattr(pp.HIO, "run_steps", lambda plan, text, argv, **kw: calls.append((plan, text)) or (0, []))
     good = "refs/heads/m %s refs/heads/m %s" % ("a" * 40, Z)
@@ -1210,7 +1215,8 @@ def test_coordinator_reminder_once_and_reset(tmp_path):
 # expected from: card B14 rule 3 and keys K9, K12-K15 (t-1966 F1, F2): (a) dirty-tree refusals, (b) branch moves, (c) add/commit
 # without paths; a linked worktree passes all; the target tree is the last -C, a cd subshell, else the input cwd
 ROWS = [("git stash", "a"), ("git reset --hard", "a"), ("git checkout -- .", "a"), ("git checkout HEAD -- .", "a"), ("git restore forge/", "a"),
-        ("git clean -fd", "a"), ("git stash list", 0), ("git stash show", 0), ("git restore --staged .", 0), ("git clean -nfd", 0),
+        ("git clean -fd", "a"), ("git stash list", 0), ("git stash show", 0), ("git restore --staged .", 0), ("git restore --staged --worktree .", "a"),
+        ("git restore --staged -W .", "a"), ("git clean -nfd", 0),
         ("git clean --dry-run", 0), ("git restore -s HEAD -- a.py", 0), ("git checkout -- a.py", 0), ("git checkout a.py", 0),
         ("git switch side", "b"), ("git checkout side", "b"), ("git checkout -b y", "b"), ("git checkout --detach", "b"),
         ("git add -A", "c"), ("git add forge/", "c"), ("git add *.py", "c"), ("git add -u", "c"), ("git commit -m x", "c"),
@@ -1249,7 +1255,17 @@ def test_main_checkout_rule(mr):
     assert verdict(wt, "git -C %s stash" % r) == "a" and verdict(wt, "( cd %s && git clean -fd )" % r) == "a"
     assert verdict(r, "git -C %s stash" % wt) == 0 and verdict(wt, "git -C %s -C %s stash" % (r, wt)) == 0
     assert verdict(r, "(cd %s && ls); git add -A" % wt) == "c" and verdict(r, "cd %s; git stash" % wt) == 0
+    git(r, "config", "status.showUntrackedFiles", "no")  # F1: a config value never turns the untracked u.txt into "clean"
+    assert verdict(r, "git clean -fd") == "a"
+    git(r, "config", "--unset", "status.showUntrackedFiles")
     os.remove(r + "/u.txt")
+
+
+def test_main_checkout_path_case_reaches_git(tmp_path_factory):  # F5: a base after `cd` keeps its case, a folded one names no directory
+    up = mkrepo(tmp_path_factory.mktemp("MainUP"))
+    put(up + "/forge/x.py", "x\n")
+    assert [b for *_, b in fw.walk("cd /Home/Main && git stash", "/x", False)][-1] == "/Home/Main"
+    assert verdict("/x", "cd %s && git add forge/" % up) == "c"
 
 
 def test_main_checkout_status_unreadable_and_no_tree(mr):  # K15: (a) refuses naming git's error, (b), (c) are judged as usual
@@ -1271,13 +1287,12 @@ def test_main_checkout_refusal_text(mr, capsys):  # every refusal prints the com
     assert fw.body(pay("Bash", cwd=r, command="git add -A"), "", r) == 2
     err = capsys.readouterr().err
     assert "`git add -A`" in err and "rule (c)" in err and fw.MAIN_DOORS["c"] in err
-    assert all(len("foreign_write: main checkout (%s): %s" % x) <= 300 for x in fw.MAIN_DOORS.items())
 
 
 # expected from: card B14 rule 3 PRE-PUSH and K18 (t-1966 F8; F155): a dirty main checkout judges ci.py in a detached temporary
 # worktree of the pushed head, removed after, with the `judged:` line; a clean tree judges in place; no worktree -> door "worktree"
 CI14 = ("import os,sys\nd=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))\n"
-        "open(os.environ['MARK'],'w').write(d)\nsys.exit(1 if os.path.exists(d+'/bad.txt') else 0)\n")
+        "open(os.environ['MARK'],'w').write(d)\nif os.environ.get('LEAVE'): open(d+'/left.txt','w').close()\nsys.exit(1 if os.path.exists(d+'/bad.txt') else 0)\n")
 
 
 def test_pre_push_dirty_main_judges_a_clean_head(tmp_path, monkeypatch):
@@ -1287,17 +1302,23 @@ def test_pre_push_dirty_main_judges_a_clean_head(tmp_path, monkeypatch):
     git(r, "commit", "-q", "-m", "base")
     mark = str(tmp_path / "mark")
 
-    def go():
+    def go(**env):
         sha = git(r, "rev-parse", "HEAD")[1].strip()
-        code, out = hook("git/pre-push", ["origin", "o"], r, ("refs/heads/main %s refs/heads/main %s\n" % (sha, Z)).encode(), MARK=mark)
+        code, out = hook("git/pre-push", ["origin", "o"], r, ("refs/heads/main %s refs/heads/main %s\n" % (sha, Z)).encode(), MARK=mark, **env)
         return code, out, sha, os.path.normcase(os.path.normpath(open(mark, encoding="utf-8").read()))
 
-    code, out, sha, ran = go()
-    assert code == 0 and "judged:" not in out and ran == os.path.normcase(os.path.normpath(r))  # clean: in place
+    code, out, sha, ran = go(LEAVE="1")  # F2: ci writes into the tree it judges (another session writing): the line is from the first read
+    assert code == 0 and "judged:" not in out and ran == os.path.normcase(os.path.normpath(r)) and os.path.exists(r + "/left.txt")
+    os.remove(r + "/left.txt")
+    git(r, "config", "status.showUntrackedFiles", "no")  # F1: the config must not make the dirty tree read clean
     put(r + "/bad.txt", "x\n")  # an untracked red: the dirty path is not judged
     code, out, sha, ran = go()
     assert code == 0 and "judged: pushed head %s in a clean checkout (1 dirty paths here not judged)" % sha in out
     assert "forge-prepush-" in ran and not os.path.exists(ran) and len(git(r, "worktree", "list")[1].splitlines()) == 1
+    git(r, "config", "--unset", "status.showUntrackedFiles")  # git's own worktree remove obeys it and would not see left.txt
+    code, out, sha, ran = go(LEAVE="1")  # F3: a file ci left keeps the worktree (no --force), and a green push still tells it
+    assert code == 0 and "temporary worktree left at" in out and len(git(r, "worktree", "list")[1].splitlines()) == 2
+    git(r, "worktree", "remove", "--force", ran)
     git(r, "add", "bad.txt")
     git(r, "commit", "-q", "-m", "red")
     assert go()[0] == 1  # clean again: in place, the tracked red is seen

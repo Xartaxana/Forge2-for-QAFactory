@@ -61,14 +61,20 @@ PS_VALUE = ("value", "encoding", "itemtype", "type", "stream", "filter", "includ
 
 
 def norm(p, cwd=""):
+    """path_form folded to lower case: the form in which targets are compared to roots."""
+    return path_form(p, cwd).lower()
+
+
+def path_form(p, cwd=""):
     """Unify slashes, drop a leading //?/ or //./ (//?/UNC/ -> //), drop trailing dots and spaces of each component (Win32
-    does), MSYS /c/x -> c:/x, collapse .., fold case; a relative path resolves against cwd."""
+    does), MSYS /c/x -> c:/x, collapse ..; a relative path resolves against cwd. Case is kept: a base that reaches a git
+    call must still name the directory on a case-sensitive disk (t-2134 F5)."""
     p = re.sub(r"^//[?.]/(UNC/)?", lambda m: "//" if m.group(1) else "", p.replace("\\", "/"), flags=re.I)
     p = "/".join(c if c in (".", "..") else c.rstrip(". ") for c in p.split("/"))
     p = re.sub(r"^/([A-Za-z])(?=/|$)", r"\1:", p)
     if cwd and not re.match(r"[A-Za-z]:/|/", p):
-        p = norm(cwd) + "/" + p
-    return posixpath.normpath(p).lower()
+        p = path_form(cwd) + "/" + p
+    return posixpath.normpath(p)
 
 
 def under(t, root):
@@ -256,14 +262,14 @@ def ps_paths(head, args):
 def git_chain(args, cwd, env):
     """The leading options of a git command: (tree after the -C chain, {--git-dir, --work-tree: raw value}, index of the
     subcommand)."""
-    tree, i = norm(cwd) if cwd else cwd, 0
+    tree, i = path_form(cwd) if cwd else cwd, 0
     raw = {"--git-dir": env.get("GIT_DIR"), "--work-tree": env.get("GIT_WORK_TREE")}
     while i < len(args) and args[i].startswith("-"):
         name, _, val = args[i].partition("=")
         if args[i] in ("-C", "-c", "--git-dir", "--work-tree") and i + 1 < len(args):
             name, val, i = args[i], args[i + 1], i + 1
         if name == "-C" and usable(val):
-            tree = norm(val, tree)
+            tree = path_form(val, tree)
         elif name in raw:
             raw[name] = val
         i += 1
@@ -309,7 +315,7 @@ def git_writes(args, cwd, env=None):
     if sub == "clone":  # it ignores GIT_DIR but writes a work tree (t-1985 N8, measured)
         return clone_targets(rest, tree, named, wt)
     named += more_named(sub, rest)
-    return [] if git_reads(sub, rest) else sorted({wt or tree, gd or tree} | {norm(x, tree) for x in named if usable(x)})
+    return [] if git_reads(sub, rest) else sorted({wt or norm(tree), gd or norm(tree)} | {norm(x, tree) for x in named if usable(x)})
 
 
 def value_options(head):
@@ -387,7 +393,7 @@ def judge_cmd(c):
 def new_cwd(c):
     """The base after a `cd`: an unusable or `-` argument leaves it."""
     a = positional(c.args)
-    return norm(a[-1], c.cwd) if a and usable(a[-1]) and a[-1] != "-" else c.cwd
+    return path_form(a[-1], c.cwd) if a and usable(a[-1]) and a[-1] != "-" else c.cwd
 
 
 def walk(cmd, cwd, ps):
@@ -512,16 +518,6 @@ LETTERS = {"switch": lambda rest, tree: "b", "checkout": checkout_letter, "resto
            "stash": lambda rest, tree: None if rest[:1] in (["list"], ["show"]) else "a"}
 
 
-def target_tree(args, cwd):
-    """(the tree of the git options' -C chain, each against the one before, else cwd; index of the subcommand)."""
-    i = git_chain(args, cwd, {})[2]
-    tree = cwd or os.getcwd()
-    for k, a in enumerate(args[:i]):
-        if a == "-C" and k + 1 < len(args) and usable(args[k + 1]):
-            tree = os.path.join(tree, args[k + 1])
-    return tree, i
-
-
 def main_refusal(sub, rest, tree):
     """B14 rule 3: (letter, door, git's error or "") when the main-checkout rule refuses `git <sub> <rest>` in tree, else None.
     A tree git cannot read is judged as the main checkout, naming the error (git cannot run there either)."""
@@ -530,15 +526,13 @@ def main_refusal(sub, rest, tree):
         return None
     why = ""
     try:
-        dirs = [os.path.normcase(os.path.normpath(p)) for p in ss.git(
-            tree, "rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir").decode("utf-8", "replace").splitlines()]
-        if len(dirs) == 2 and dirs[0] != dirs[1]:
+        if not HIO.is_main_checkout(ss.git, tree):
             return None
     except ss.Cannot as exc:
         why = str(exc)
     if letter == "a":
         try:
-            if not ss.git(tree, "status", "--porcelain").strip():
+            if not HIO.dirty_paths(ss.git, tree):
                 return None
         except ss.Cannot as exc:
             return letter, STATUS_DOOR, str(exc)
@@ -552,7 +546,7 @@ def main_rule(payload):
     if payload.get("tool_name") not in SHELLS or not isinstance(cmd, str):
         return None
     for c, _, base in walk(cmd, cwd if isinstance(cwd, str) else "", payload["tool_name"] == "PowerShell"):
-        tree, i = target_tree(c.args, base) if c and c.head == "git" else ("", 0)
+        tree, _, i = git_chain(c.args, base or os.getcwd(), {}) if c and c.head == "git" else ("", 0, 0)
         r = main_refusal(c.args[i], c.args[i + 1:], tree) if tree and i < len(c.args) else None
         if r:
             return ("git " + " ".join(c.args),) + r
