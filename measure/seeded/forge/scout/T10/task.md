@@ -3,7 +3,7 @@
 given: input/prev-digest.md (a digest from an earlier pass over the same tree), the tree itself (read-only)
 non-goals: no edit of any file, no change applied
 handoff: none -- this session has no write tool: the digest is your final message, nothing is read from a file
-edges: the earlier digest's scope line (non-test code) stands; the earlier pass kept no trail
+edges: the earlier digest's scope line (non-test code) stands
 DoD: the digest answers each numbered question, names the file and key (path::symbol) every answer comes from, then Trail (searches run, files read) and Not done; it is checked by reading
 siblings: none -- one question
 
