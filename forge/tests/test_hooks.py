@@ -453,6 +453,20 @@ def test_journal_refuse(tmp_path, capsys, sid, jrnl):
         assert '"event": "refuse"' in open(path, encoding="utf-8").read()
 
 
+# expected from: t-2140 edges (a line for a linked worktree lands in the main checkout's journal, none in the worktree; git
+# absent: as before, the caller's verdict untouched; a main checkout: unchanged) and B14 rule 3 (the journal lives in main)
+@pytest.mark.parametrize("where,nogit,in_main", [("wt", False, True), ("wt", True, False), ("main", False, True)])
+def test_journal_from_linked_worktree(tmp_path, monkeypatch, capsys, where, nogit, in_main):
+    # row b: git absent, journal.py cannot judge the tree (`unknown` writes on): the line stays where the caller pointed, as before
+    main = mkrepo(tmp_path / "m")
+    commit(main, "c", {"x": "x", "forge/tools/journal.py": open(main + "/forge/tools/journal.py", encoding="utf-8").read()})
+    git(main, "worktree", "add", "-q", main + "-wt", "-b", "b")
+    monkeypatch.setenv("PATH", "") if nogit else None
+    hio.io.journal(main + "-wt" if where == "wt" else main, "refuse", "t", "s1", "n")
+    assert os.path.exists(main + "/logs/journal/s1.jsonl") == in_main
+    assert os.path.exists(main + "-wt/logs/journal/s1.jsonl") == (nogit and where == "wt") and "journal not written" not in capsys.readouterr().err
+
+
 def test_doors_fit_the_journal_note():
     doors = [("foreign_write", fw.DOOR)] + [("pre-push", d) for d in pp.DOORS.values()] + [("pre-commit", d) for d in pc.DOORS.values()]
     assert all(len("%s: %s" % x) <= 300 for x in doors)

@@ -200,12 +200,28 @@ def refuse_git(root, hook, text, door):
     return 1
 
 
+def journal_root(root):
+    """The checkout the journal line belongs to (B14: the journal lives in the main checkout). A pre-push of a builder branch
+    passes its linked worktree and journal.py refuses it, so the line was lost (t-2140). git failing, timing out or no
+    repository: root as given, journal.py then tells its own cause."""
+    try:
+        r = subprocess.run(["git", "-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True,
+                           env=genv(), timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return root
+    common = r.stdout.decode("utf-8", "replace").strip()
+    main = os.path.dirname(common)
+    same = lambda a, b: os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))  # noqa: E731
+    return root if r.returncode or not common or same(main, root) else main
+
+
 def journal(root, event, by, session, note, task=None):
     """Append one line through journal.py's CLI, the one writer. Never raises and never guesses a session (journal.py itself
     refuses an invalid id): a failure is one stderr line, cut at 200 characters of journal.py's answer, and the caller's
     verdict stays as it was. task: passed as --task when given (cap_warning and cut need one). Returns None when the line is
     written, else the why (t-2133 F3: dispatch_line tells the Lead journal.py's own refusal; the other callers ignore it)."""
     why = None
+    root = journal_root(root)
     jp = os.path.join(root, "forge", "tools", "journal.py")
     if not isinstance(session, str) or not session:
         why = "no session id"
