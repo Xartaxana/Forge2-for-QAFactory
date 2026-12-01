@@ -569,6 +569,19 @@ def test_retro_bad_scope(tmp_path, mode, words):
         assert {"gitdir": "refuse (git hooks): unknown", "p5dir": "missing: p5, s0"}[mode] in s_out
 
 
+# expected from: t-2135 R1 (journal.Bad's file and n are the interface): an unreadable file is unknown in any wording, never absent
+def test_retro_reads_bad_facts_not_wording(tmp_path, monkeypatch, capsys):
+    sys.path.insert(0, T)
+    import journal
+    import retro
+    bad = [journal.Bad("cannot open git-hooks.jsonl", "git-hooks.jsonl"), journal.Bad("cannot open s1.jsonl", "s1.jsonl")]
+    loaded = ([], bad, True)
+    assert retro.git_word(loaded) == "unknown" and retro.sessions([], bad) == ["s1"]
+    assert retro.problems(loaded, "s1.jsonl", ("", "9")) == sorted(bad)
+    monkeypatch.setattr(retro, "load", lambda root: loaded)
+    assert retro.cmd_write(str(tmp_path), "s1") == 2 and "refused: cannot open s1.jsonl" in capsys.readouterr().out
+
+
 # expected from: t-2021 F3 (a session with no window is named), the card's refusals and the weekly sum's lists
 def test_retro_refusals_sum(tmp_path):
     retro_fixture(tmp_path)

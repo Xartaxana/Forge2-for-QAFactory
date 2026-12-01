@@ -2,6 +2,7 @@
 """Tool tests of card C1-5 (hooks, the one secret table). Pure functions run in-process; a real git fixture only where git
 itself is the thing judged. Every git subprocess runs with all GIT_* variables removed (GIT_DIR, GIT_INDEX_FILE: an
 inherited one would aim a fixture at the real repository). Tokens are built at run time, never written here."""
+import ctypes
 import datetime
 import glob
 import importlib.machinery
@@ -1051,7 +1052,7 @@ def test_session_start_work_list_line(tmp_path, monkeypatch, stub, want):
 
 def test_session_start_cut_order_work_list_before_checklist():  # card B11 block (5): open list, work list line, checklist, rows
     p = {"boot": "", "field": "", "hooks": "", "check": "CHECKLIST", "now": "n", "last": "l", "snap": "s", "open": "o",
-         "work": "work list: 1", "git": "", "old": ("a", "a"), "wt": ("w", "w"), "prev": ""}
+         "work": "work list: 1", "git": "", "old": ("a", "a"), "wt": ("w", "w")}
     two, three = sst.render(p, 2), sst.render(p, 3)
     assert "[cut: work list]" in two and "CHECKLIST" in two
     assert "[cut: checklist]" in three and "[cut: work list]" in three
@@ -1128,6 +1129,17 @@ def test_sweep_edges(tmp_path, monkeypatch):
     assert "worktrees: 1 not swept -- start budget" in out and "removable (not swept: start budget)" in out and os.path.isdir(wt)
     clock[0] = 1.0
     assert "- removed: " in sweep(root, view) and not os.path.exists(wt)  # AT: 1.0 + 1 <= 2
+    # t-2135 R3 (FH-4107): git's multi-line stderr keeps block 8 one line, its first line
+    assert sst.worktrees_text(root, "startup", (None, "fatal: one\nhint: two"), None, None) == ("worktrees: ? -- fatal: one",) * 2
+    # t-2135 R5 (L-50): the sweep asks the one rule; the main repo under its 8.3 name is swept, an unknown is told, never swept
+    buf = ctypes.create_unicode_buffer(600)
+    short = buf.value if os.name == "nt" and ctypes.windll.kernel32.GetShortPathNameW(root, buf, 600) else ""
+    if os.path.normcase(os.path.normpath(short)) in ("", os.path.normcase(os.path.normpath(root))):  # 8.3 names off here
+        short = root + "-alias"
+        monkeypatch.setattr(J, "linked_worktree", lambda r, t=30: ("main", ""))
+    assert sst.can_sweep(short, "startup") == (True, "")
+    monkeypatch.setattr(J, "linked_worktree", lambda r, t=30: ("unknown", "fatal: boom"))
+    assert sst.can_sweep(root, "startup") == (False, "worktrees: not swept -- not judged: fatal: boom")
 
 
 # expected from: card B17 (a) limits and (b) run_steps, K1-K3; wl-21 reminder

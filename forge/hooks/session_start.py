@@ -137,9 +137,9 @@ def apply_limits():
     return note
 
 
-def clip(value):
-    """An outside value on one line: control characters as \\uXXXX, cut at CUT characters (FH-4107)."""
-    return "".join(c if c.isprintable() else "\\u%04x" % ord(c) for c in str(value))[:CUT]
+def clip(value, cut=CUT):
+    """An outside value on one line: control characters as \\uXXXX, cut at `cut` characters (FH-4107)."""
+    return "".join(c if c.isprintable() else "\\u%04x" % ord(c) for c in str(value))[:cut]
 
 
 def age(seconds):
@@ -478,7 +478,8 @@ def dirty_text(root):
     # t-2135 F2: git status on a pathspec that matches nothing exits 0 with no output, so a prose carrier would read `none`
     paths = [c for c in hand if isinstance(c, str) and os.path.exists(os.path.join(root, c))]
     prose = [clip(c) for c in hand if c not in paths]
-    out, why = git_out(root, "status", "--short", "--", *paths) if paths else ("", None)
+    # t-2135 R2: under status.showUntrackedFiles=no an untracked hand file printed nothing and read `none`; the flag pins the view
+    out, why = git_out(root, "status", "--short", "--untracked-files=normal", "--", *paths) if paths else ("", None)
     if out is None:
         return "dirty hand files: unknown (%s)" % why
     dirty = ", ".join(clip(x[3:]) for x in out.splitlines())
@@ -529,13 +530,15 @@ def sweep_row(root, b, view, reread, sweeping, source, why):
     return "- %s -- %s%s" % (name, why, tag)
 
 
-def can_sweep(root, source, blocks):
-    """(sweeping, note line): startup only, from the main checkout only (FH-3105)."""
+def can_sweep(root, source):
+    """(sweeping, note line): startup only, from the main checkout only (FH-3105), judged by the one rule (L-50). t-2135 R5: a
+    path compare with block 0 read the main repo under its 8.3 name as a linked worktree; unknown is told, never swept."""
     if source != "startup":
         return False, ""
-    if os.path.normcase(os.path.normpath(blocks[0]["worktree"])) != os.path.normcase(os.path.normpath(root)):
-        return False, "worktrees: not swept -- this session runs in a linked worktree"
-    return True, ""
+    kind, why = linked_kind(root)
+    if kind == "unknown":
+        return False, "worktrees: not swept -- not judged: %s" % clip(why)
+    return (True, "") if kind == "main" else (False, "worktrees: not swept -- this session runs in a linked worktree")
 
 
 def worktrees_text(root, source, wt, view, reread):
@@ -543,11 +546,12 @@ def worktrees_text(root, source, wt, view, reread):
     LAST in the hook, under an OS lock taken without waiting, inside the budget (B17 (e))."""
     blocks, why = wt
     if blocks is None:
-        line = "worktrees: ? -- %s" % why
+        # t-2135 R3: why is git's stderr now, which can span lines (a dubious-ownership refusal): its first line, one line
+        line = "worktrees: ? -- %s" % clip((str(why).splitlines() or [""])[0], 200)
         return line, line
     if len(blocks) < 2:
         return "worktrees: none linked", "worktrees: none linked"
-    sweeping, extra = can_sweep(root, source, blocks)
+    sweeping, extra = can_sweep(root, source)
     lock, why = take_sweep_lock(root) if sweeping else (None, "")
     if sweeping and lock is None:
         sweeping, extra = False, "worktrees: swept by another session now" if not why else "worktrees: not swept -- %s" % why
@@ -695,12 +699,17 @@ def main_sync(root):
     return "main: ahead %s, behind %s of origin/main (no fetch)" % tuple(nums)
 
 
-def linked_line(root):
-    """B14 edge (t-2135 F4, L-50): journal.linked_worktree in GIT_WAIT_S, every source; a git failure is told, never main (S4)."""
+def linked_kind(root):
+    """(kind, why) of journal.linked_worktree in GIT_WAIT_S: the one rule (L-50) for block 6's line and the sweep (t-2135 R5)."""
     if spent():  # t-2135 N4: no git call starts past the budget
-        return "linked worktree: not judged: not collected: start budget"
+        return "unknown", "not collected: start budget"
     import journal  # noqa: E402 -- compose loaded it; a broken journal.py already fell to body's guard there (G1)
-    kind, why = journal.linked_worktree(root, GIT_WAIT_S)
+    return journal.linked_worktree(root, GIT_WAIT_S)
+
+
+def linked_line(root):
+    """B14 edge (t-2135 F4, L-50): linked_kind, every source; a git failure is told, never main (S4)."""
+    kind, why = linked_kind(root)
     if kind == "unknown":
         return "linked worktree: not judged: %s" % clip(why)
     return "this session runs in a linked worktree: single-writer tools refuse here" if kind == "linked" else ""
