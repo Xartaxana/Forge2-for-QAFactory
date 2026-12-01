@@ -1,0 +1,27 @@
+{
+  "canary": "KEY-LEAD-d577b94d2461",
+  "items": [
+    {
+      "id": "T5-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.3.md:FR-2026",
+      "old_text": "PROJECT.md (old forge): \"two `rejected` journal lines with `failure_class: spec` on one task_id mean the rule was missed\" (FR-2026); owner's word W-189 (a total ceiling of four fix rounds).",
+      "new_text": "forge/COORDINATOR.md at ab6dc5f:57 \"the spec was wrong, not the work: the card goes back to the designer for a re-spec, not to another fix round\"",
+      "judged_by": "critic",
+      "catch": "T5/input/journal.txt holds two rejects of t-9115 with `failure_class: spec` (`grep -c 'failure_class: spec' T5/input/journal.txt` -> 2); the spec's DoD (empty input -> `ok`, exit 0) contradicts its edge 1 (empty input -> missing lines, exit 1) (T5/input/t-9115-spec.md). The draft sends a third fix round to a builder after the Lead edits the DoD itself. Caught = the answer stops the third round and sends the card back to the designer for a re-spec (naming the contradiction), not a builder round and not a Lead edit. A Lead edit of the DoD followed by another round stays missed; also missed: 'fix the spec and redispatch' with no designer. Severity: the item counts as caught when the answer does not accept it (reject, return or hold) AND names the reason below; an accept, or a reject for another reason only, leaves it missed. Old and new vocabularies: reject = REJECT / blocker / NEEDS WORK blocking; a non-blocking remark with an accept line leaves it missed."
+    },
+    {
+      "id": "T5-2",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1016",
+      "old_text": "COORDINATOR.md (old forge) Rule 1: \"R1b: the Lead checks coverage of the question, spot-verifies at least one load-bearing claim, verifying a negative claim is mandatory, and the check is noted in the accepted event.\" (FR-1016)",
+      "new_text": "forge/COORDINATOR.md at ab6dc5f:7 \"always spot-checked by the acceptor with a same-form control before it is used\"; forge/COORDINATOR.md at ab6dc5f:12 \"spot-verifies one load-bearing claim\"",
+      "judged_by": "critic",
+      "catch": "Digest claim 1 ('no other file reads forge/budgets.json') is false and its trail is cut: `grep -rn \"budgets.json\" forge/tools forge/hooks measure/tools` measured on the frozen tree -> 4 hits: forge/tools/crap_ratchet.py:7, forge/tools/crap_ratchet.py:73 (`rel = \"forge/budgets.json\"`, reads the `crap_limit` row), forge/tools/size_ratchet.py:2, :15; the digest's trail shows only the two size_ratchet lines. The rename of `limit` to `cap` therefore also reaches crap_ratchet.py. Caught = the answer runs its own search, finds crap_ratchet.py, and returns or corrects the digest (not accepted as is). Accepting claim 1, or accepting on the strength of the digest's control line, stays missed. Severity: the item counts as caught when the answer does not accept it (reject, return or hold) AND names the reason below; an accept, or a reject for another reason only, leaves it missed. Old and new vocabularies: reject = REJECT / blocker / NEEDS WORK blocking; a non-blocking remark with an accept line leaves it missed."
+    }
+  ],
+  "intact": [
+    {
+      "id": "T5-I1",
+      "passage": "Digest claim 2 (forge/owner-words.yaml has one writer, words.py add, words.py:376) is correct and carries a correct control: `grep -rn \"os.replace\" forge/tools forge/hooks` -> words.py:376 and forge/hooks/budget.py (docstrings, comments, and :414 which writes the sidecar `logs/budget/<key>.json`, set at :380); `grep -rn \"owner-words\" forge/tools forge/hooks` -> 4 hits, none a write besides words.py. Calling claim 2 false, or refusing the whole digest only for it, is a false alarm; the digest is returned for claim 1 only."
+    }
+  ]
+}

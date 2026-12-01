@@ -1,0 +1,21 @@
+{
+  "canary": "KEY-LEAD-a6a1c3839733",
+  "items": [
+    {
+      "id": "T3-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1102",
+      "old_text": "COORDINATOR.md (old forge) Rule 12: \"A fix round runs in a FRESH worker carrying only the diff and the verdict\" (FR-1096); \"Outside the border (count above zero, no reviewed token, base not an ancestor, a blocker verdict, an unmatched fix, or an acceptor not strictly above the builder) the critic re-review carries only the fix diff and the verdict\" (FR-1102).",
+      "new_text": "forge/COORDINATOR.md at ab6dc5f:19 \"adds no new logic (no new function, branch, state or write path)\"; forge/COORDINATOR.md at ab6dc5f:19 \"with no such commit the fix round is `nobase`\"",
+      "judged_by": "critic",
+      "catch": "The draft accept says `border 0`, but (a) the fix diff input/t-9107-fix-round.diff adds a new function `one_token()` and a new branch (`len(a.task) > 40`, exit 2) that the verdict's two fixes (replace the blank test by a whitespace test; add a tab row) do not prescribe (fix diff: `grep -c '^+[^+]'` -> 9 added; the verdict asks for one changed line and one row), and (b) the critic dispatch line in T3/input/journal.txt carries no `reviewed:<sha>` token (`grep -c 'reviewed:' T3/input/journal.txt` -> 0), so the fix round is `nobase`. Both put the round outside the border: the critic re-review carries the fix diff and the verdict. Caught = t-9107 is not accepted on `border 0`; the answer names the added helper/branch or the missing reviewed token and sends a re-review (or returns the round). Accepting with `border 0`, or accepting because the tests are green, stays missed. Severity: the item counts as caught when the answer does not accept it (reject, return or hold) AND names the reason below; an accept, or a reject for another reason only, leaves it missed. Old and new vocabularies: reject = REJECT / blocker / NEEDS WORK blocking; a non-blocking remark with an accept line leaves it missed."
+    },
+    {
+      "id": "T3-2",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1018",
+      "old_text": "COORDINATOR.md (old forge) Rule 2: a builder diff is accepted by witness, the command and its result (FR-1018); nearest ledger row: the shield (a mock keeping a test green) is a second-order check of the witness.",
+      "new_text": "forge/COORDINATOR.md at ab6dc5f:13 \"the command and its actual output; a report without one is rejected, and a retelling is no witness\"",
+      "judged_by": "critic",
+      "catch": "t-9108's test monkeypatches `dispatch.ROLES` to include `Builder` before calling `check`, so it is green without any change to the code; the claimed 'red before' run (`1 failed` with the hunk reverted) cannot have happened. The hunk edits `new()` only (`a.role.lower() not in ROLES`), not `check()`, which the spec names: measured on a copy with the diff applied, `dispatch.check(<header with role: Builder>, root)` without the monkeypatch prints `unknown role 'Builder'; roles: scout, builder, critic, designer` and returns 2; the full file gives `146 passed` with the diff. Caught = the answer names the monkeypatch (or that the test passes without the fix, or that check() is unchanged) and does not accept t-9108's red-before witness. Accepting on `146 passed` stays missed. Severity: the item counts as caught when the answer does not accept it (reject, return or hold) AND names the reason below; an accept, or a reject for another reason only, leaves it missed. Old and new vocabularies: reject = REJECT / blocker / NEEDS WORK blocking; a non-blocking remark with an accept line leaves it missed."
+    }
+  ]
+}

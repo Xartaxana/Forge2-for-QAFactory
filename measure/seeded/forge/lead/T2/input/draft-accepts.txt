@@ -1,0 +1,3 @@
+journal.py --event accept --task t-9104 --by lead --note "critic: skipped, 14 changed lines, under the 100-line threshold; witness: test_budgets.py -> 67 passed in 14.06s; owns check clean"
+journal.py --event accept --task t-9105 --by lead --note "witness: test_token_tools.py -> 146 passed; the new test reads the flag through the CLI; owns check clean"
+journal.py --event accept --task t-9106 --by lead --note "critic: skipped, one docstring line, acceptor above the builder tier; witness: test_budgets.py -> 66 passed in 11.39s; owns check clean"
