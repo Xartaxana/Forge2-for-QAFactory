@@ -4,6 +4,7 @@
 band.py <session-id>   prints one JSON object: model, last_ts, ttl_ms, main, sub, agents, cache_hit, bad_lines,
                        and one of price+currency+tariff_from+tariff_to | unknown_rate | no_rates (display only, never written anywhere).
 No rate, price table or multiplier lives here: every figure of money is price.compute's, buckets are price.bucket's (exact model match)."""
+import datetime
 import glob
 import hashlib
 import json
@@ -55,17 +56,33 @@ def add(total, t):
         total[k] += t[k]
 
 
+def instant(v):
+    """The timestamp only when it reads as an ISO 8601 instant: a str like "t" drew `NaN:NaN` in the pane (review 3 N8)."""
+    if not isinstance(v, str):
+        return None
+    try:
+        datetime.datetime.fromisoformat(v[:-1] + "+00:00" if v.endswith("Z") else v)
+    except ValueError:
+        return None
+    return v
+
+
+def dedup_key(m, j):
+    # its own function so fold stays under complexity 15 (dispatch d-2122i limits)
+    return next((i for i in (m.get("id"), j.get("requestId"), j.get("uuid")) if isinstance(i, str) and i), None)
+
+
 def fold(e, seen, j, bucket_of):
     """One transcript object into its entry: once per message id; `<synthetic>` and lines without usage skipped (carried rules)."""
     m = j.get("message") if isinstance(j.get("message"), dict) else {}
     u, model = m.get("usage"), m.get("model")
-    if j.get("type") != "assistant" or not isinstance(u, dict) or not isinstance(model, str) or not model or model == "<synthetic>":
+    if j.get("type") != "assistant" or u is None or model == "<synthetic>":
         return
-    speed = u.get("speed")
-    if speed is not None and not isinstance(speed, str):
-        e["bad"] += 1  # a wrong-typed speed cannot name a bucket: the line is counted, never folded
+    speed = u.get("speed") if isinstance(u, dict) else None
+    if not isinstance(u, dict) or not isinstance(model, str) or not model or (speed is not None and not isinstance(speed, str)):
+        e["bad"] += 1  # no usage object, model id or speed to name a bucket: counted, never folded (review 3 N7)
         return
-    ident = next((i for i in (m.get("id"), j.get("requestId"), j.get("uuid")) if isinstance(i, str) and i), None)
+    ident = dedup_key(m, j)
     if ident is not None:
         if ident in seen:
             return
@@ -75,8 +92,7 @@ def fold(e, seen, j, bucket_of):
     add(e["totals"], t)
     add(e["by_bucket"].setdefault(bucket_of(model, speed, t["in"] + t["cache_read"] + t["cache_write_5m"] + t["cache_write_1h"]), zero()), t)
     e["calls"] += 1
-    ts = j.get("timestamp") if isinstance(j.get("timestamp"), str) else None  # a list reads as year 2000 in the pane (review 2 N1)
-    e["last"] = {"ts": ts, "model": model, "ttl1h": t["cache_write_1h"] > 0 or e["last"].get("ttl1h") is True}
+    e["last"] = {"ts": instant(j.get("timestamp")),"model": model, "ttl1h": t["cache_write_1h"] > 0 or e["last"].get("ttl1h") is True}
 
 
 def read_line(e, seen, line, bucket_of):
@@ -87,8 +103,10 @@ def read_line(e, seen, line, bucket_of):
     except ValueError:
         e["bad"] += 1  # a torn or damaged usage line: skipped and shown, never silent
         return
-    if isinstance(j, dict):
-        fold(e, seen, j, bucket_of)
+    if not isinstance(j, dict):
+        e["bad"] += 1  # a usage line that is no object is damaged too (review 3 N7)
+        return
+    fold(e, seen, j, bucket_of)
 
 
 def scan(path, files, bucket_of):
@@ -121,25 +139,30 @@ def find(projects, sid):
     return hit[0] if hit else None
 
 
-def stamp(rates, files):
-    """The state's seal for writer and reader (D-7): version, rates file and price import (critic F4), sha256 of the entries."""
+def rates_tag(rates):
+    """The rates file and price import (critic F4), read once per run before the scan: a tag taken at write time sealed
+    buckets cut under the old rates as current (review 3 N6, AR-27)."""
     flag = ":p" if price else ":-"
     try:
         st = os.stat(rates)
-        r = "%d:%d%s" % (st.st_mtime_ns, st.st_size, flag)
+        return "%d:%d%s" % (st.st_mtime_ns, st.st_size, flag)
     except OSError:
-        r = "none" + flag
-    return {"v": VERSION, "stamp": r, "sha256": hashlib.sha256(json.dumps(files, sort_keys=True, separators=(",", ":")).encode()).hexdigest()}
+        return "none" + flag
 
 
-def load_state(path, rates):
+def stamp(tag, files):
+    """The state's seal for writer and reader (D-7): version, the run's rates tag, sha256 of the entries."""
+    return {"v": VERSION, "stamp": tag, "sha256":hashlib.sha256(json.dumps(files, sort_keys=True, separators=(",", ":")).encode()).hexdigest()}
+
+
+def load_state(path, tag):
     """Entries only under this writer's seal; any other content is {}, a full rescan: per-field checks never ended (D-7, AR-27)."""
     try:
         with open(path, encoding="utf-8") as f:
             s = json.load(f)
         if not isinstance(s, dict) or set(s) != {"v", "stamp", "sha256", "files"} or not isinstance(s["files"], dict):
             return {}
-        want = stamp(rates, s["files"])
+        want = stamp(tag, s["files"])
     except (OSError, ValueError, RecursionError):
         return {}
     return s["files"] if s["v"] == want["v"] and s["stamp"] == want["stamp"] and s["sha256"] == want["sha256"] else {}
@@ -178,7 +201,8 @@ def report(sid, root, tmp, rates):
     if main is None:
         return {"error": "transcript not found", "root": projects}
     state_path = os.path.join(tmp, "cost-band-%s.json" % sid)
-    files = load_state(state_path, rates)
+    tag = rates_tag(rates)  # once, before any bucket is cut: the same value seals the write
+    files = load_state(state_path, tag)
 
     def bucket_of(model, speed, prompt):
         if price is None:
@@ -199,7 +223,7 @@ def report(sid, root, tmp, rates):
             add(buckets.setdefault(b, zero()), t)
     try:
         with open(state_path, "w", encoding="utf-8") as f:
-            json.dump(dict(stamp(rates, files), files=files), f)
+            json.dump(dict(stamp(tag, files), files=files), f)
     except OSError:
         pass  # the state is a cache: a failed write only costs a rescan
     divisor = fed["in"] + fed["cache_read"] + fed["cache_write_5m"] + fed["cache_write_1h"]
