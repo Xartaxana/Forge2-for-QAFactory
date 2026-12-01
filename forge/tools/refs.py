@@ -425,6 +425,7 @@ def check(root, base=None):
     legacy = {r["file"]: set(r["tokens"]) for r in cfg["legacy"]}
     scan = [r for r in matching(root, rels, [row["glob"] for row in cfg["scan"]]) if status.get(r) != "frozen"]
     found, seen, red = scan_findings(ctx, scan, status, legacy)
+    red += status_findings(root, rels, forms)
     for rel, comment in code_files(root, cfg, rels).items():
         if status.get(rel) != "frozen":
             found += card_line_findings(rel, ratchets.text_file(root, rel), comment, heads, forms)
@@ -502,23 +503,33 @@ def cards_not_built(root, cfg=None):
 
 
 def card_index(root, rels=None, forms=None):
-    """B15's resolver (import, never a copy): {card id: {"files": [spec files with its heading], "keys": the `- keys:` line
-    or None, "status": the `- status:` word or None}}. A heading twice shows as two files; a section ends at the next `#` line."""
+    """B15's resolver (import, never a copy): {card id: {"files": [spec files with its heading], "keys": its `- keys:`
+    lines joined by one space in file order, or None, "status": the word of its FIRST `- status:` line or None,
+    "status_files": [the spec file of each `- status:` line]}}; a second status line is red in check (status_findings).
+    A heading twice shows as two files; a section ends at the next `#` line."""
     forms = forms or Forms(load_cfg(root)["card_id"])
     rels, out, cur = tracked(root) if rels is None else rels, {}, None
     for rel in (r for r in rels if SPEC_FILE.fullmatch(r)):
         for line in ratchets.text_file(root, rel).split("\n"):
             m = forms.heading.match(line)
             if m:
-                cur = out.setdefault(m.group(1), {"files": [], "keys": None, "status": None})
+                cur = out.setdefault(m.group(1), {"files": [], "keys": None, "status": None, "status_files": []})
                 cur["files"].append(rel)
             elif line.startswith("#"):
                 cur = None
             elif cur is not None and line.startswith("- keys:"):
                 cur["keys"] = " ".join(filter(None, (cur["keys"], line)))  # C4-1 has two keys lines: both are its keys
-            elif cur is not None and line.startswith("- status:"):
-                cur["status"] = line[9:].split()[0] if line[9:].split() else None
+            elif cur is not None and line.startswith("- status:"):  # AR-27: the first line stays the one read; a second is red
+                cur["status_files"].append(rel)
+                cur["status"] = cur["status"] if len(cur["status_files"]) > 1 else (line[9:].split() + [None])[0]
     return out
+
+
+def status_findings(root, rels, forms):
+    """AR-27 (review t-2123 part 2 r2, the status analog of two keys lines): a card with two `- status:` lines is red once,
+    naming the file of its second line; an ambiguous card never lets one reading pass in silence."""
+    return ["%s: card %s has two status lines" % (c["status_files"][1], k) for k, c in card_index(root, rels, forms).items()
+            if len(c["status_files"]) > 1]
 
 
 def legacy_row(root, rel, base):

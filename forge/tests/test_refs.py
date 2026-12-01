@@ -57,6 +57,7 @@ ROWS = [
     # card K1, K2, K6 and edges: a key not found exactly once is red; a broken key is red
     ({"rules/r.md": "cites B99\n"}, {}, ["check"], 1, "rules/r.md:1: card id B99 has no heading"),
     ({"rules/r.md": "B2\n", "forge/specs/t.md": "### B2 again\n"}, {}, ["check"], 1, "forge/specs/s.md, forge/specs/t.md"),
+    ({"forge/specs/t.md": "### B5 f\n- status: deferred\n- status: withdrawn\n"}, {}, ["check"], 1, "forge/specs/t.md: card B5 has two status lines"),  # AR-27
     ({"rules/r.md": "cites B1 and B2 plan 3.1 and plan 3\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "cites plan 3.2\n"}, {}, ["check"], 1, "plan 3.2"),
     ({"rules/r.md": "cites L-7\n"}, {}, ["check"], 1, "cannot resolve L-7: no work list"),

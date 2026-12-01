@@ -478,12 +478,12 @@ def test_source_subfolder(tmp_path, capsys):
     assert run(root, "check", "--source-root", sub) == 2 and "g.md" in capsys.readouterr().out
 
 
-def test_card_index_reads_keys_status_and_twice(tmp_path):  # card B15: B13's resolver exported (heading twice = two files)
-    import refs
+def test_card_index_reads_keys_status_and_twice(tmp_path):  # card B15: B13's resolver exported (heading twice = two files);
+    import refs  # the Lead's decision (t-2123 status analog): the FIRST status line is read, a second is red in refs check
     root = world(tmp_path, {}).replace("\\", "/")
     open(os.path.join(root, "forge/specs/s.md"), "a").write("### C1-1 Z\n- status: deferred\n- status:\n")
     idx = refs.card_index(root)
-    assert idx["C1-1"]["status"] is None and len(idx["B7"]["files"]) == 2 and idx["A1"]["keys"].startswith("- keys: K1")
+    assert idx["C1-1"]["status"] == "deferred" and len(idx["B7"]["files"]) == 2 and idx["A1"]["keys"].startswith("- keys: K1")
 
 
 def test_unreadable_topics_are_exit_2_in_every_command(tmp_path, capsys):  # AR-28: `dropped` reads topics as `check` does
