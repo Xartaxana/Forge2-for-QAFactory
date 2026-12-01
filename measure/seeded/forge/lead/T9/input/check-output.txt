@@ -8,4 +8,4 @@ exit status: 0
 Bytes of the retro file that matter: the line of Q3 ends in the three characters `-> ` (hex 2d 3e 20) before its line end; the file is
 written with LF, and the tool reads a CRLF copy of it the same way.
 The last line of the journal file s-20261129T090210Z.jsonl is the closing session_end, dated 2026-11-29T11:08:02Z, after the window
-end the retro records (2026-11-29T10:52:31Z): the session journaled on after the retro was written.
+end the retro records (2026-11-29T10:52:31Z).
