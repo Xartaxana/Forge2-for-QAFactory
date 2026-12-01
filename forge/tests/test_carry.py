@@ -22,6 +22,12 @@ OK = dict(id="XX-1", source="a.md", section="(top)", kind="rule", what=PAGE, ver
           note="-", searched="-", decider="-", topic="-")
 
 
+@pytest.fixture(autouse=True)
+def clean_env(monkeypatch):  # the CI road sets FORGE_BASE for every job: a row names its own base or none (PR 39, 17 rows red on CI only)
+    for k in [k for k in os.environ if k.startswith("GIT_")] + ["FORGE_BASE"]:
+        monkeypatch.delenv(k, raising=False)
+
+
 def row(**kw):
     r = dict(OK, **kw)
     return "| " + " | ".join(r[c] for c in COLS) + " |"
