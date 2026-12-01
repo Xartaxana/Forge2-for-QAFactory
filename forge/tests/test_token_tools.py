@@ -830,6 +830,21 @@ def test_accept_witness(tmp_path, evs, run_, code, words):
         assert os.path.samefile(w["tree"], root)  # no worktree of w/t-5: --root
 
 
+# expected from: t-9118 F12, N5 (the --run child reads no stdin of the caller: an open pipe here, so a read would wait forever)
+def test_accept_run_reads_no_stdin(tmp_path):
+    repo(tmp_path / "r")
+    rows(tmp_path / "r", ("dispatch", B))
+    p = subprocess.Popen([sys.executable, "-B", os.path.join(T, "journal.py"), "--root", str(tmp_path / "r"), "--event", "accept", "--note",
+                          "n", "--session", "s1", "--task", "t-5", "--by", "lead", "--run", PY + " -c \"import sys; sys.stdin.read()\""],
+                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    try:
+        assert p.wait(timeout=10) == 0, p.stdout.read()
+    finally:
+        p.kill()
+        p.stdin.close()
+        p.stdout.close()
+
+
 # expected from: card B18 K7 and t-1974 F2 (the run's cwd is the linked worktree of w/<task>, head its HEAD; a prunable one is refused)
 @pytest.mark.parametrize("gone", [False, True])
 def test_accept_witness_in_the_tasks_worktree(tmp_path, gone):

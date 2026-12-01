@@ -1,11 +1,13 @@
 # card: B18
 """Dispatch half of card B18: path checks (K4), held owns (K5), the duties line (K6). Every run uses a tmp_path root."""
 import json
+import shutil
 import subprocess
 
 import pytest
 
-from test_token_tools import BASE, new, put, run, seeded
+from test_token_tools import BASE, put, run, seeded
+import dispatch  # noqa: E402 -- on sys.path through test_token_tools
 
 DOOR = "write the absolute path, or prose without a slash"
 
@@ -31,11 +33,38 @@ def lines(root, rows, tail=""):
 
 
 PREP = ("t-2", "prepare", {"owns": ["forge/tools"]})
-ACC = ("t-2", "accept", {})
+ACC, REJ, BARE = ("t-2", "accept", {}), ("t-2", "reject", {}), ("t-2", "prepare", {})
+V = [PREP, ACC, ("t-2", "prepare", {"owns": ["v.md"]}), REJ]
+GOOD = ["the spec: @/spec.md heading `### B18`", "@/spec.md -- the frame", "@/spec.md", "`@/spec.md` -- prose", "@/a b/spec.md",
+        "@/spec.md; @/spec.md; card C1-5", "@/spec.md,"]
+BAD = ["@/no/spec.md -- the frame", "`@/no/n2.md` -- prose", "@/no/n3.md;:"]
+
+
+@pytest.fixture(scope="module")
+def made(tmp_path_factory):
+    """One repo (w/t-2 ahead), each other shape one git call off a copy of it, its .git copied per row: five git calls a row broke
+    the 10 s of a new test file (TESTING.md, N6)."""
+    cache = {"ahead": tmp_path_factory.mktemp("ahead")}
+    repo(cache["ahead"], branch="ahead")
+    shapes = {"merged": ["branch", "-f", "w/t-2", "main"], "": ["branch", "-D", "w/t-2"], "trunk": ["branch", "-m", "main", "trunk"]}
+
+    def get(root, kw):
+        key = kw.get("main") or kw.get("branch", "")
+        if key not in cache:
+            cache[key] = tmp_path_factory.mktemp(key or "bare")
+            shutil.copytree(cache["ahead"] / ".git", cache[key] / ".git")
+            git(cache[key], *shapes[key])
+        shutil.copytree(cache[key] / ".git", root / ".git")
+    return get
 
 
 # expected from: card B18 (e) edges and K5 (components: tools2 is not inside tools; ` (new)` stripped; the same task never flags;
-# a closed task is held while its branch is not in main; an unknown never reads as free) and D-4 (a refused `new` writes nothing)
+# a closed task is held while its branch is not in main; an unknown never reads as free; `held owns: <n> open dispatches carry no
+# owns` once, absent at 0, t-9118 F7) and D-4 (a refused `new` writes nothing); t-9118 N1 (a path once held by a task stays held
+# until its branch is in main, whatever a later prepare of it owns); card B18 (d), K4 and t-9118 F1, N2-N4 (a given keeps its
+# whole text when it exists, else its leading backticked span's inner text or its first word, trailing `,;:` cut; `new` backticks
+# every spaced entry). `new` (not `check`) is the door: the card's own K4 example passes it. The 200 cap rows live in
+# test_token_tools.py::test_dispatch_check.
 @pytest.mark.parametrize("rows,ours,extra,git_kw,code,word", [
     ([PREP], "forge/tools/x.py (new)", [], None, 1, "held: forge/tools/x.py by t-2 (open) -- return or accept t-2 if it is dead"),
     ([PREP], "forge/tools (new)", [], None, 1, "held: forge/tools by t-2 (open)"),  # equal
@@ -43,20 +72,33 @@ ACC = ("t-2", "accept", {})
     ([PREP], "forge/tools2/x.py (new)", [], None, 0, "ok"),
     ([PREP], "forge/tools/x.py (new)", ["--task", "t-2"], None, 0, "ok"),
     ([PREP, ACC], "forge/tools/x.py (new)", [], {"branch": "ahead"}, 1, "held: forge/tools/x.py by t-2 (closed, not in main)"),
-    ([PREP, ("t-2", "reject", {})], "forge/tools/x.py (new)", [], {"branch": "ahead"}, 1, "by t-2 (closed, not in main)"),  # F6: a reject too
+    ([PREP, REJ],"forge/tools/x.py (new)", [], {"branch": "ahead"}, 1, "by t-2 (closed, not in main)"),  # F6: a reject too
     ([("t-2", "prepare", {"owns": ["forge/a b.py"]})], "forge/a b.py (new)", [], None, 1, "held: forge/a b.py by t-2 (open)"),  # spaced: unquoted
     ([PREP, ACC], "forge/tools/x.py (new)", [], {"branch": "merged"}, 0, "ok"),
     ([PREP, ACC], "forge/tools/x.py (new)", [], {}, 0, "ok"),
     ([PREP, ACC], "forge/tools/x.py (new)", [], {"branch": "ahead", "main": "trunk"}, 1, "held owns not judged: git failed:"),
     ([PREP], "forge/tools/x.py (new)", [], "broken", 1, "held owns not judged: journal incomplete"),
     ([("t-2", "prepare", {"owns": "forge/tools"})], "forge/tools/x.py (new)", [], None, 1, "held owns not judged: journal incomplete"),
+    ([PREP, ACC, BARE, REJ], "forge/tools/x.py (new)", [], {"branch": "ahead"}, 1, "held: forge/tools/x.py by t-2 (closed, not in main)"),
+    (V, "forge/tools/x.py (new)", [], {"branch": "ahead"}, 1, "held: forge/tools/x.py by t-2 (closed, not in main)"),
+    (V, "v.md (new)", [], {"branch": "ahead"}, 1, "held: v.md by t-2 (closed, not in main)"),
+    ([PREP, ACC, BARE, REJ], "forge/tools/x.py (new)", [], {"branch": "merged"}, 0, "ok"),
+    ([("t-3", "prepare", {}), ("t-4", "prepare", {})], "a (new)", [], None, 0, "held owns: 2 open dispatches carry no owns"),
+    ([], "a (new)", ["--given"] + GOOD, None, 0, "ok"),
+    ([], "a (new)", ["--given"] + BAD, None, 1, "".join("given missing: @/no/%s -- %s\n" % (f, DOOR) for f in ("spec.md", "n2.md", "n3.md"))),
 ])
-def test_held_owns(tmp_path, rows, ours, extra, git_kw, code, word):
+def test_held_owns(tmp_path, capsys, made, rows, ours, extra, git_kw, code, word):
     lines(tmp_path, rows, "{broken\n" if git_kw == "broken" else "")
+    put(tmp_path, "spec.md", b"x")
+    put(tmp_path, "a b/spec.md", b"x")
     if isinstance(git_kw, dict):
-        repo(tmp_path, **git_kw)
-    got, out = new(tmp_path, [ours], extra=extra)
-    assert got == code and word in out and (sum(f.read_text().count("\n") for f in tmp_path.glob("logs/journal/*.jsonl")) > 1 + len(rows) + ("broken" == git_kw)) == (code == 0)  # a refusal writes nothing
+        made(tmp_path, git_kw)
+    r = str(tmp_path).replace("\\", "/")
+    # in-process main(): a python start a row broke the 10 s (N6); the process road is test_duties and test_held_owns_no_journal
+    got = dispatch.main(["--root", r] + BASE + ["--owns", r + "/" + ours, "--session", "s1"] + [x.replace("@", r) for x in extra])
+    out = capsys.readouterr().out
+    assert got == code and word.replace("@", r) in out and out.count("carry no owns") == ("carry no owns" in word)
+    assert (sum(f.read_text().count("\n") for f in tmp_path.glob("logs/journal/*.jsonl")) > 1 + len(rows) + ("broken" == git_kw)) == (code == 0)  # a refusal writes nothing
 
 
 def fresh(tmp_path):
@@ -67,46 +109,14 @@ def fresh(tmp_path):
     return run("dispatch.py", BASE + ["--owns", "forge/x.py (new)", "--seed-from", str(tmp_path / "seed")], tmp_path / "m")
 
 
-def test_held_owns_no_journal(tmp_path):
-    got, out = fresh(tmp_path)
-    assert got == 0 and "held owns: no journal" in out
-
-
 HEAD = ("task: t\nrole: builder\ncaps: x\ngiven:\n%s\nowns:\n%s\nnon-goals: n\nhandoff: h\nedges: e\nDoD: `c`\nsiblings: s\n"
         "test: t\nduties: d\n")
 
 
-# expected from: card B18 (d) edges, K4 and the F1 edge of t-9118 (`new` backticks every spaced entry; the entry is judged unwrapped;
-# a given keeps its whole text when it exists, else its first word is the path). `new` (not `check`) is the door: the card's own
-# K4 example passes it. The 200 cap rows live in test_token_tools.py::test_dispatch_check.
-@pytest.mark.parametrize("given,code,word", [
-    ("the spec: @/spec.md heading `### B18`", 0, "ok"),
-    ("@/spec.md -- the frame", 0, "ok"),
-    ("@/spec.md", 0, "ok"),
-    ("@/no/spec.md -- the frame", 1, "given missing: @/no/spec.md -- " + DOOR),
-])
-def test_given_through_new(tmp_path, given, code, word):
-    seeded(tmp_path)
-    put(tmp_path, "spec.md", b"x")
-    r = str(tmp_path).replace("\\", "/")
-    got, out = new(tmp_path, ["a (new)"], extra=["--given", given.replace("@", r)])
-    assert got == code and word.replace("@", r) in out
-
-
-# expected from: card B18 (e) edge, t-9118 F7: `held owns: <n> open dispatches carry no owns` once, absent at 0
-@pytest.mark.parametrize("rows,line", [
-    ([PREP], False),
-    ([("t-3", "prepare", {}), ("t-4", "prepare", {})], True),
-])
-def test_no_owns_line(tmp_path, rows, line):
-    lines(tmp_path, rows)
-    got, out = new(tmp_path, ["a (new)"])
-    assert got == 0 and (out.count("held owns: 2 open dispatches carry no owns") == 1) == line and ("carry no owns" in out) == line
-
-
-# expected from: card B18 (f), K6 (`new` prints the duties line; a header without it is `missing: duties`)
+# expected from: card B18 (f), K6 (`new` prints the duties line; a header without it is `missing: duties`); (e) with no journal at
+# all nothing can hold a path (`held owns: no journal`, folded here from its own test: one python start fewer, N6)
 def test_duties(tmp_path):
     got, out = fresh(tmp_path)
-    assert got == 0 and "duties: one verification run after your last edit, its output in your hand-back; you never run journal.py" in out
+    assert got == 0 and "held owns: no journal" in out and "duties: one verification run after your last edit, its output in your hand-back; you never run journal.py" in out
     got, out = run("dispatch.py", ["check", "-"], tmp_path, (HEAD % ("q2a", "a (new)")).replace("duties: d\n", "").encode())
     assert got == 1 and "missing: duties" in out

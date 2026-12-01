@@ -171,12 +171,20 @@ def reach(h, root, bases):
     return notes, bad
 
 
+def candidate(t):
+    """The path a given names when its whole text is no path: a leading backticked span's inner text (card (d) `as its backticked
+    text`; t-9118 N2: `` `C:/x/journal.py` -- the writer `` was judged with its ticks), else the first word; trailing `,;:` go
+    (N3: `factory/RULES.md;` of s-2119h was refused while the file exists). Only trailing: `C:/x` keeps its drive colon."""
+    m = TICKS.match(t)
+    return (m.group(0)[1:-1] if m else (t.split() or [""])[0]).rstrip(",;:")
+
+
 def judge(n, raw, root, bases):
     """(is_note, line) for one entry, or None when it is fine. A given keeps its whole text when that exists under root, else its
     first whitespace-free word is the candidate (prose after a path is allowed); an owns entry keeps its whole text."""
     p, new = entry(raw)
     if n == "given" and not os.path.exists(os.path.join(root, p)):
-        p = (p.split() or [""])[0]
+        p = candidate(p)
     if "://" in p or (n == "given" and not (os.path.isabs(p) or "/" in p or "\\" in p)):
         return True, "not a path, not checked: %s" % raw
     if n == "given":
@@ -235,8 +243,8 @@ def collect(entries, task):
         if not t or t == task:
             continue
         if o.get("event") in journal.CLOSING:
-            if t in live:
-                closed[t] = live.pop(t)
+            if t in live:  # t-9118 N1: a path once held stays held until w/<t> is in main, whatever a later prepare owns
+                closed[t] = closed.get(t, []) + live.pop(t)
         elif o.get("event") == "prepare":
             q = o.get("owns", [])
             if not isinstance(q, list) or not all(isinstance(x, str) for x in q):
