@@ -80,6 +80,21 @@
       ],
       "bound": "claude-opus-5-5",
       "exams": []
+    },
+    "designer": {
+      "units": [
+        ".claude/agents/designer.md",
+        "CLAUDE.md#Worker duties"
+      ],
+      "bound": "claude-opus-5-5",
+      "exams": []
+    },
+    "architect": {
+      "units": [
+        "forge/COORDINATOR.md"
+      ],
+      "bound": "claude-fable-5-2",
+      "exams": []
     }
   }
 }

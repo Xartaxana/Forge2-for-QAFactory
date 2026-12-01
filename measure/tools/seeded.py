@@ -1,12 +1,13 @@
 # card: S11-1 (amends C2-6: `run --set --arm` and `score` built now; launches only through arm.py, C0-4)
 """Role-seeded sets: does a reworded forge rule still make a worker act as the old text did (draft t-2037, card S11-1).
 
-seeded.py run --set <role> [--arm <id>]... [--repeat N] [--root D]   build each arm's tree, launch it through arm.py, judge,
-    score rows; every arm runs at least N >= 2 times (W-200); after a complete run the arm trees and the empty session
+seeded.py run --set <role> [--model <id>] [--arm <id>]... [--repeat N] [--root D]   build each arm's tree, launch it through arm.py,
+    judge, score rows; the model: --model, else sets.yaml roles.<role>.bound, else the arms rows' model; every arm runs at least N >= 2 times (W-200); after a complete run the arm trees and the empty session
     folders the harness leaves are deleted, out/ kept (W-203)
 seeded.py score --set <role> [--date YYYYMMDD[-n]] [--rule all|majority] [--root D]   per item LOSS | GAIN | NOISE |
     does-not-rank | held, the rank; an item is caught only when caught in every repetition (`all`, the default); a
     folder without finished.txt (the run did not finish) is refused, never ranked
+seeded.py judge --set <role> --task <T> --answer <file> [--root D]   one given answer judged against a key, no arm run (L-83)
 seeded.py due [--root D]   per role of sets.yaml: edits of its units since the last exam; due at 3, never examined, sha unknown, model
 seeded.py live [--root D]   builder rejects by cause per builder accept over the first 27 accepts, against the old forge's baseline
 Data: measure/seeded/arms.yaml (arm rows and the harness form), measure/seeded/forge/<role>/<task>/{task.md, input/,
@@ -59,8 +60,8 @@ HEADER = ("schema", "note", "copies_root", "export", "host_paths", "launch", "sh
 HEADER_REQ = ("schema", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
 HOST = ("instructions", "role", "settings", "skills")
 LAUNCH_REQ = ("mechanism", "command", "judge_command", "version_command", "text_key", "models_key", "residual")
-LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming", "judge_model")  # session folders and the judge's own model; optional
-LAUNCH_TYPES = {"sessions_dir": str, "sessions_naming": str, "judge_model": str}  # a list crashed after scoring (critic t-2126 review 2 E)
+LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming", "judge_model", "family_names")  # session folders and the judge's own model; optional
+LAUNCH_TYPES = {"sessions_dir": str, "sessions_naming": str, "judge_model": str, "family_names": list}  # a list crashed after scoring (critic t-2126 review 2 E)
 SOURCE = ("repo", "sha")
 KINDS = ("tree_overlay",)
 ROW = ("id", "kind", "source", "put", "remove", "closure", "model", "body", "role_from")
@@ -167,6 +168,19 @@ def check_rows(rows):
 def one_model(rows):
     if len({r["model"] for r in rows}) > 1:
         raise Refuse("%s: rows differ in model (I1: one measured id for every arm)" % ARMS_REL)
+
+
+def run_model(root, role, given, rows, doc):
+    """W-268: the one id every picked row runs on (`--model`, else sets.yaml bound, else the rows'); an empty one or a family
+    name is refused before any launch: arm.py would mark every run `unmeasured: model` after it was paid for."""
+    model, source = given, "--model"
+    if given is None:
+        bound = load_sets(root).get(role, {}).get("bound") if os.path.isfile(os.path.join(root, SETS_FILE)) else None
+        model, source = (bound, "sets.yaml bound") if bound is not None else (rows[0]["model"], "arms.yaml rows")
+    if not isinstance(model, str) or not model.strip() or model in doc["launch"].get("family_names", []):
+        raise Refuse("%s %r: not an exact model id (empty, or a family name; arm.py compares the id the harness reports)" % (source, model))
+    print("model: %s (%s)" % (model, source))
+    return model
 
 
 def check_shapes(doc):
@@ -296,7 +310,7 @@ def overlay(doc, row, role):
 
 
 def export(src, dest, drop):
-    tar = git(src["repo"], "archive", "--format=tar", src["sha"])
+    tar = git(src["repo"], "-c", "core.autocrlf=false", "archive", "--format=tar", src["sha"])
     if tar.returncode:
         raise Refuse("export %s@%s: git archive failed" % (src["repo"], src["sha"]))
     with tarfile.open(fileobj=io.BytesIO(tar.stdout)) as tf:
@@ -348,11 +362,23 @@ def put_file(dest, rel, data):
         fh.write(data)
 
 
+def packet(task_dir, name):
+    """L-84: a packet file's bytes as committed (the keys were measured on them, not on a checkout's CRLF); a file git does
+    not track, or a folder outside a repo, gives its own bytes; a tracked file differing from its commit is refused."""
+    shown = git(task_dir, "show", "HEAD:./" + name)
+    if shown.returncode:
+        return raw(os.path.join(task_dir, name))
+    if git(task_dir, "diff", "--quiet", "HEAD", "--", name).returncode:
+        raise Refuse("%s/%s: differs from its commit; commit the task before a run" % (task_dir, name))
+    return shown.stdout
+
+
 def copy_task(task_dir, dest):
-    """task.md and input/ go in; key.yaml never (I2)."""
-    shutil.copyfile(os.path.join(task_dir, "task.md"), os.path.join(dest, "task.md"))
-    if os.path.isdir(os.path.join(task_dir, "input")):
-        shutil.copytree(os.path.join(task_dir, "input"), os.path.join(dest, "input"), dirs_exist_ok=True)
+    """task.md and input/ go in as packet() reads them, [(name, bytes)] returned; key.yaml never (I2)."""
+    pairs = [(n, packet(task_dir, n)) for n in task_files(task_dir)]
+    for n, data in pairs:
+        put_file(dest, n, data)
+    return pairs
 
 
 def snapshot(dest):
@@ -378,10 +404,10 @@ def build(doc, row, role, task_dir, dest):
         files[role_path] = built(files[role_path], row, role) if built else shape_role(files[role_path], row)
     for rel, data in files.items():
         put_file(dest, rel, data)
-    copy_task(task_dir, dest)
+    pairs = copy_task(task_dir, dest)
     snapshot(dest)
     return {"tree": doc["export"]["sha"], "rules_bundle": digest(sorted(files.items())),
-            "task": digest((n, raw(os.path.join(task_dir, n))) for n in task_files(task_dir))}
+            "task": digest(pairs)}
 
 
 def inside_repo(path):
@@ -393,10 +419,22 @@ def inside_repo(path):
     return True
 
 
-def preflight(doc, rows, role):
-    """Every refusal before the first launch: copies_root, the export, each row's source and overlay (set not run)."""
+def check_copies(doc):
     if not os.path.isabs(doc["copies_root"]) or inside_repo(doc["copies_root"]):
         raise Refuse("%s copies_root %s: must be an absolute path outside every repo (C0-2)" % (ARMS_REL, doc["copies_root"]))
+
+
+def check_packets(root, role, tasks):
+    """Every packet file read once before the first launch: a file differing from its commit refuses with no result folder."""
+    for task in tasks:
+        folder = os.path.join(root, SETS_REL, role, task)
+        for name in task_files(folder):
+            packet(folder, name)
+
+
+def preflight(doc, rows, role):
+    """Every refusal before the first launch: copies_root, the export, each row's source and overlay (set not run)."""
+    check_copies(doc)
     check_source(doc["export"], ARMS_REL + " export")
     for row in rows:
         check_source(row["source"], "%s row %s" % (ARMS_REL, row["id"]))
@@ -593,8 +631,24 @@ def keep_judge(ex, jrow, jtext, lot):
 def second_look(found, second):
     """Still `unsure` after a second fresh judge -> `missed` (A27/F170; I9: unsure never becomes caught)."""
     for i, (catch, judge) in second.items():
-        found[i] = ("missed" if catch == "unsure" else catch, found[i][1] + "," + judge)
+        found[i] = ("missed" if catch == "unsure" else catch, found[i][1] + "," + judge + (",unsure-twice" if catch == "unsure" else ""))
     return found
+
+
+def judge(a):
+    """L-83: one given answer judged against one task's key by the exam's own judge (judge_prompt, the second look), no arm
+    run; its rows go under copies_root (`<copies>/judge`), never into a result folder `score` reads."""
+    role, doc = check_set(a.set), load_arms(a.root)
+    check_copies(doc)
+    key, text = load_key(a.root, role, a.task), text_at(a.answer)
+    if not text.strip():
+        raise Refuse("--answer %s: absent or empty" % a.answer)
+    ex = Exam(a.root, role, doc, {a.task: key})
+    ex.out = os.path.join(ex.copies, "judge")
+    given = {"task": a.task, "arm": "given", "run": "given", "fingerprint": {"model": doc["arms"][0]["model"]}}
+    for item, (catch, by) in sorted(judge_critic(ex, key, given, text).items()):
+        print("%s: %s (%s)" % (item, catch, by))
+    return 0
 
 
 def judge_critic(ex, key, run_row, text):
@@ -665,11 +719,11 @@ def matches(r, task, who, fp):
 
 
 def reusable(ex, task, row, fp):
-    """An arm other than `new` reuses its earlier measured runs on the task while compare is equal in EVERY field of its
+    """Only the old arm reuses its earlier measured runs on the task while compare is equal in EVERY field of its
     own fingerprint (old text is frozen, draft Q5); a field differs -> it runs again. A run whose score rows hold an
     unmeasured catch (its judge failed) is never reused: it counted as a repetition and kept the item unmeasured in
     every later exam (D-16 H, critic t-2126 review 3 H), so that repetition is launched fresh."""
-    if not fp or row["id"] == CANDIDATE:
+    if not fp or row["id"] != REFERENCE:  # new is always launched; bare too: an earlier bare run had another judge and more runs
         return []
     failed = {s.get("run") for s in ex.prior[1] if s.get("catch") == "unmeasured"}
     return sorted(rid for rid, r in ex.prior[0].items() if rid not in failed and matches(r, task, row["id"], fp))
@@ -710,11 +764,13 @@ def repetition(s):
 
 def outcomes(scores, rule="all"):
     """Per (task, item) the arm's outcome over its repetitions by `rule`; nothing measured is `unmeasured`."""
-    marks = {}
+    marks, kinds = {}, {}
     for s in scores:
         marks.setdefault((s["task"], s["item"]), {}).setdefault(repetition(s), []).append(s["catch"])
-    if rule == "all":
-        return {k: every(list(reps.values())) for k, reps in marks.items()}
+        kinds[(s["task"], s["item"])] = s.get("kind")
+    if rule == "all":  # a passage raised in any run is raised (F5): a false alarm raised once is a false alarm
+        return {k: "caught" if kinds[k] == "intact" and any("caught" in rep for rep in reps.values()) else every(list(reps.values()))
+                for k, reps in marks.items()}
     return {k: majority([c for rep in reps.values() for c in rep]) for k, reps in marks.items()}
 
 
@@ -742,21 +798,28 @@ def row_by_id(rows, who):
     return next(r for r in rows if r["id"] == who)
 
 
-def adaptive(ex, task, rows, got):
-    """Q5: any old/new disagreement on an item -> both arms run to a majority of 3 on that task, rows kept."""
-    if outcomes(got[REFERENCE]) == outcomes(got[CANDIDATE]):
+def adaptive(ex, task, rows, got, ref):
+    """Q5: any reference/new disagreement on an item -> both arms run to a majority of 3 on that task, rows kept."""
+    if outcomes(got[ref]) == outcomes(got[CANDIDATE]):
         return got
-    for who in (REFERENCE, CANDIDATE):
+    for who in (ref, CANDIDATE):
         for _ in range(RUNS - measured_runs(got[who])):
             got[who] = got[who] + run_once(ex, task, row_by_id(rows, who), rep=measured_runs(got[who]) + 1)
     return got
 
 
+def reference(arms):
+    """The arm a verdict is read against: old when the run has it; else bare (W-268: a GAIN is what the rules add, a LOSS
+    what they cost); a run with neither keeps old, so its items stay unmeasured exactly as before."""
+    return CONTROL if REFERENCE not in arms and CONTROL in arms else REFERENCE
+
+
 def run_task(ex, task, rows):
     got = {r["id"]: repeated(ex, task, r, arm_rows(ex, task, r)) for r in rows}
-    if REFERENCE not in got or CANDIDATE not in got:
+    ref = reference(got)
+    if ref not in got or CANDIDATE not in got:
         return got
-    return adaptive(ex, task, rows, got)
+    return adaptive(ex, task, rows, got, ref)
 
 
 def pick(doc, ids):
@@ -855,8 +918,11 @@ def run(a):
     role = check_set(a.set)
     doc = load_arms(a.root)
     rows = pick(doc, a.arm or arm_ids(doc["arms"]))
+    model = run_model(a.root, role, a.model, rows, doc)
+    rows = [dict(r, model=model) for r in rows]
     keys = {t: load_key(a.root, role, t) for t in tasks_of(a.root, role)}
     preflight(doc, rows, role)
+    check_packets(a.root, role, keys)
     ex = Exam(a.root, role, doc, keys)
     ex.repeat = a.repeat
     put_file(ex.out, "residual.txt", doc["launch"]["residual"].encode("utf-8") + b"\n")  # score reads it here (R1)
@@ -877,7 +943,8 @@ def unchanged(bare, intact):
 def classify(old, new, bare, intact):
     """Per item: a LOSS is old caught, new missed (or new alone raising a blocker on an intact passage); GAIN the reverse,
     recorded, never an offset (I5); NOISE both missed (does not rank, I4); both caught and the bare arm caught too ->
-    does-not-rank (F6); an arm without a measured majority leaves the item `unmeasured` (never caught, I9)."""
+    does-not-rank (F6); an arm without a measured majority leaves the item `unmeasured` (never caught, I9). The reference is
+    old when the run has it, else bare (seeded.py::reference)."""
     if "unmeasured" in (old, new):
         return "unmeasured"
     return (INTACT_CLASS if intact else ITEM_CLASS).get((old, new)) or unchanged(bare, intact)
@@ -903,19 +970,19 @@ def shown(by_arm, k):
     return "; ".join("%s %s" % (who, split(by_arm.get(who, []), k)) for who in (REFERENCE, CANDIDATE, CONTROL))
 
 
-def measured_pair(s, task):
-    return s["task"] == task and s["arm"] in (REFERENCE, CANDIDATE) and s["catch"] in ("caught", "missed")
+def measured_pair(s, task, ref):
+    return s["task"] == task and s["arm"] in (ref, CANDIDATE) and s["catch"] in ("caught", "missed")
 
 
-def mismatch(rows, task):
+def mismatch(rows, task, ref):
     """K3 wired (I1, t-2062 F5): the measured old and new runs of a task must be equal in every fingerprint field but
     rules_bundle; else the first differing field, and the task's items are `unmeasured: <field>`."""
-    prints = [s.get("fingerprint", {}) for s in rows if measured_pair(s, task)]
+    prints = [s.get("fingerprint", {}) for s in rows if measured_pair(s, task, ref)]
     return next((f for f in [arm.compare(prints[0], p, ("rules_bundle",)) for p in prints[1:]] if f), None)
 
 
-def mismatches(rows, info):
-    return {task: mismatch(rows, task) for task in {k[0] for k in info}}
+def mismatches(rows, info, ref):
+    return {task: mismatch(rows, task, ref) for task in {k[0] for k in info}}
 
 
 def candidate(old, bare):
@@ -940,9 +1007,9 @@ def flags(old, bare, verdict, kind, bad):
     return item and (old, bare) == ("caught", "missed") and not bad, item and undecided(old, bare, verdict)
 
 
-def item_line(k, info, out, by_arm, bad):
+def item_line(k, info, out, by_arm, bad, ref):
     """(line, class, discriminating, undecided); the polarity comes from the row's kind, never a null ledger row (B1)."""
-    old, new, bare = [got(out, who, k) for who in (REFERENCE, CANDIDATE, CONTROL)]
+    old, new, bare = [got(out, who, k) for who in (ref, CANDIDATE, CONTROL)]
     verdict = verdict_of(old, new, bare, info[1], bad)
     line = "%s %s %s %s | %s" % (k[0], k[1], info[0] or "intact", verdict, shown(by_arm, k))
     return (line, verdict) + flags(old, bare, verdict, info[1], bad)
@@ -958,18 +1025,42 @@ def outcomes_by_arm(by_arm, rule):
 
 def report(rows, residual, rule="all"):
     by_arm, info = group(rows), ledgers(rows)
-    out, bad = outcomes_by_arm(by_arm, rule), mismatches(rows, info)
-    items = [item_line(k, info[k], out, by_arm, bad[k[0]]) for k in sorted(info)]
-    return [i[0] for i in items] + [rank_line(items), residual_line(rows, residual)]
+    ref = reference(by_arm)
+    out, bad = outcomes_by_arm(by_arm, rule), mismatches(rows, info, ref)
+    items = [item_line(k, info[k], out, by_arm, bad[k[0]], ref) for k in sorted(info)]
+    return [i[0] for i in items] + ruler(by_arm, info, out) + [unsure_line(rows), rank_line(items, ref), residual_line(rows, residual)]
+
+
+def ruler(by_arm, info, out):
+    """The owner's line per arm: items solved, intact passages raised in any run (false alarms), the net. Only `caught` counts."""
+    items = [k for k in sorted(info) if info[k][1] == "item"]
+    passages = {k for k in info if info[k][1] == "intact"}
+    order = lambda who: ((REFERENCE, CANDIDATE, CONTROL).index(who) if who in (REFERENCE, CANDIDATE, CONTROL) else 3, who)
+    lines = []
+    for who in sorted(by_arm, key=order):
+        seen = [s for s in by_arm[who] if s["catch"] in ("caught", "missed")]
+        marked = [s for s in seen if (s["task"], s["item"]) in passages and s["catch"] == "caught"]
+        solved, false = sum(got(out, who, k) == "caught" for k in items), len({(s["task"], s["item"]) for s in marked})
+        lines.append("ruler %s: model %s; solved %d of %d items; false alarms %d of %d intact passages (%d of %d passage runs marked); net %d" % (
+            who, ", ".join(sorted({s.get("fingerprint", {}).get("model") for s in seen})) or "unmeasured", solved, len(items), false,
+            len(passages), len(marked), sum((s["task"], s["item"]) in passages for s in seen), solved - false))
+    return lines
+
+
+def unsure_line(rows):
+    hits = ["%s %s %s %s" % (s["task"], s["item"], s["arm"], s["run"]) for s in rows if (s.get("judge") or "").endswith(",unsure-twice")]
+    return "unsure twice, read by hand (L-83): " + ("; ".join(hits) or "none")
 
 
 def count(items, pos, value):
     return sum(1 for i in items if i[pos] == value)
 
 
-def rank_line(items):
+def rank_line(items, ref):
     """F6: a set ranks only with at least 3 discriminating items (old caught, bare missed); fewer, with a candidate
     unmeasured, is `unmeasured (n)`, never the honest `does not rank` (t-2062 F7)."""
+    if ref == CONTROL:  # F6 counts items the old arm caught and bare missed: with no old arm that is always 0 (fork F1)
+        return "rank: none (no old arm, reference bare; LOSS %d, GAIN %d)" % (count(items, 1, "LOSS"), count(items, 1, "GAIN"))
     d, u = count(items, 2, True), count(items, 3, True)
     word = "ranks" if d >= 3 else ("unmeasured (%d)" % u if u else "does not rank")
     return "rank: %s (%d discriminating, %d unmeasured; LOSS %d, GAIN %d)" % (
@@ -1124,6 +1215,11 @@ def absent_unit(root, row):
                  if not is_blob_at_head(root, u.partition("#")[0]) or unit_text(root, "HEAD", u) is None), None)
 
 
+def same_model(model, bound):
+    """W-268: the role file's family name matches a bound id of that family (opus ~ claude-opus-5-5)."""
+    return model == bound or (isinstance(bound, str) and bound.split("-")[1:2] == [model])
+
+
 def due(a):
     roles = load_sets(a.root)
     known = [r for r, row in roles.items() if exam_sha(row)[0] is not None and sha_known(a.root, exam_sha(row)[1])]
@@ -1138,7 +1234,7 @@ def due(a):
             line = "due: %s never examined" % role
         elif role not in known:
             line = "due: %s exam sha unknown" % role
-        elif model is not None and model != row.get("bound"):
+        elif model is not None and not same_model(model, row.get("bound")):
             line = "due: %s model changed" % role
         elif counts[role] >= BATCH_N:
             line = "due: %s %d edits since %s" % (role, counts[role], sha)
@@ -1215,18 +1311,21 @@ def report_live(accepts, rejects, unreadable):
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("run", "score", "due", "live"):
+    for name in ("run", "score", "judge", "due", "live"):
         p = sub.add_parser(name)
         p.add_argument("--root", default=ROOT)
-        if name in ("run", "score"):
+        if name in ("run", "score", "judge"):
             p.add_argument("--set", required=True)
     sub.choices["run"].add_argument("--arm", action="append")
+    sub.choices["run"].add_argument("--model")
+    sub.choices["judge"].add_argument("--task", required=True)
+    sub.choices["judge"].add_argument("--answer", required=True)
     sub.choices["run"].add_argument("--repeat", type=int, default=REPEAT_MIN)
     sub.choices["score"].add_argument("--date")
     sub.choices["score"].add_argument("--rule", choices=RULES, default="all")
     a = ap.parse_args(argv)
     try:
-        return {"run": run, "score": score, "due": due, "live": live}[a.cmd](a)
+        return {"run": run, "score": score, "judge": judge, "due": due, "live": live}[a.cmd](a)
     except Refuse as exc:
         print("refused: %s" % exc)
         return 2
