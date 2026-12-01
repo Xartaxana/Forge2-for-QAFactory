@@ -1,0 +1,10 @@
+Combined run on the merge of w/cedar-batch and w/birch-batch (both hunks applied, nothing else changed in trim.py).
+This is the batch's smoke row for trim.py, run after the branches converged.
+
+capture: crlf-keep.bin, bytes: 4f 4b 0d 0a 7a 0d 0a   (the lines OK and z, each ending in CR LF)
+$ python -B forge/tools/trim.py --last 1 --keep 'OK$' < crlf-keep.bin
+exit: 0
+output bytes: 5b 74 72 69 6d 6d 65 64 20 31 20 6f 66 20 32 20 6c 69 6e 65 73 5d 0a 7a 0d 0a
+output text:  [trimmed 1 of 2 lines]  then  z  (the last line, CR kept)
+
+The same command with the same capture on the tree before either delivery printed the lines [trimmed 0 of 2 lines], OK, z.

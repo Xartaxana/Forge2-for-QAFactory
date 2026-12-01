@@ -1,0 +1,15 @@
+diff --git a/forge/tools/trim.py b/forge/tools/trim.py
+index b40aade..6c5a94e 100644
+--- a/forge/tools/trim.py
++++ b/forge/tools/trim.py
+@@ -48,8 +48,8 @@ def main(argv=None):
+             ln = ln[:-1] if ln.endswith("\n") else ln
+             m += 1
+             if len(tail) == a.last:
+-                old = tail[0]  # about to leave the tail; a CR is dropped for the match only, the line prints as it was
+-                if any(q.search(old[:-1] if old.endswith("\r") else old) for q in pats):
++                old = tail[0]  # about to leave the tail
++                if any(q.search(old) for q in pats):
+                     kept.append(old)
+             tail.append(ln)
+     out = kept + list(tail)
