@@ -2,6 +2,16 @@
 
 designer: this file (draft for Lead acceptance; no dispatch uses it before acceptance). Facts marked `measured` were read by the designer with Read/Grep/Glob (no shell); `estimate` carries the command the Lead runs.
 
+## Revision r1 (verdict forge/specs/reviews/t-9121-c04-collect-plan.md; D-21)
+- F1 -> `run_expect` column, checked by 7(e) -> N1 rule 7(e), SHAPES, test row 3
+- F2 -> one strict reader `read_doc` -> N1 rules 1, 3, Limits, test rows 3, 6
+- F3 -> one text per case -> N1 rule 7(b)(c)(d), keys K2, test row 2
+- F4 (D-21) -> K7, models named -> 1.3 K7, N1 rule 7(b), test row 3
+- F5 -> `money` column -> N1 rule 5, SHAPES, test row 3
+- F6 -> `import price` first; old 7(e) dropped (slot reused by F1) -> N1 rule 1, edges, Small choices
+- F7 -> no `start` -> `no harness session` -> N1 rule 3, edges, test row 3
+- questions Q7-Q9 of r1, decided by D-23 -> section 5, N1 rule 1, test row 6
+
 ## 1. Frame
 
 ### 1.1 What exists (measured)
@@ -29,6 +39,7 @@ designer: this file (draft for Lead acceptance; no dispatch uses it before accep
 - K4. Every rate row is dated 2026-12-01, and every critic exam row started 2026-11-26. Under the brief's edge (3) (the run's date, never today's), every old row prices as unmeasured. Fork Q4.
 - K5. The brief's edge (2) shape `{in, out, cache_read, cache_write}` leaves 1-hour writes nowhere. Resolved with K1.
 - K6. The card S11-1, named in arm.py's header, has no heading in forge/specs (measured: grep `^### S11-1` gives 0; refs.json calls it a plan-record node). Its thin-node edges are taken from arm.py's docstring.
+- K7. B4's edge prices a mixed-model run per model; this draft never prices it (S11-1's model rule, rule 7(a)/(b)). D-21 (the Architect, 01.12.2026): N1 keeps this way -- more than one model, or another model than the row's, -> price unmeasured with the models named (such a run is not scored). B4's per-model price stays owed to the full C0-4 node.
 
 ### 1.4 Variety, invariants, owners
 - variety: none of axes 1-8 of the frame spec -- this is a forge measuring tool and reads no project. The one variety it meets is the harness output shape. A data row holds it, keyed by the spec's `models_key` value (a capability key, never a harness name; AR-1). An unknown shape -> `unmeasured`. `narrows`: none.
@@ -59,27 +70,30 @@ designer: this file (draft for Lead acceptance; no dispatch uses it before accep
     - `SHAPES`, one row keyed by `models_key` `"modelUsage"` (table below).
   - `drop_money(value, keep=())`: `keep` applies only to the keys of the top-level dict; below the top every key matching `MONEY` is dropped, as today. With the default `keep=()` the behaviour is unchanged for both current callers, `from_json` and `seeded.append`.
 - Algorithm. Each step is written for the builder, with its refusal or `unmeasured` text verbatim; `<p>` = the path.
-  1. Read the spec with `read_spec(a.spec)`, so its refusals are reused unchanged. Read the run row with `load_json(<out>/run.json, "run row")`. Refusals, exit 2:
-     - not a dict -> `refused: run row <p>: must be one JSON object`;
-     - `row.get("run") != spec["run"]` -> `refused: run row <p>: run <row run> is not the spec's run <spec run>` (INV-5: a row belongs to its launch);
-     - run.json larger than `RAW_CAP` -> `refused: run row <p>: over <RAW_CAP> bytes`. Check the size by `os.path.getsize` before reading.
-  2. Copy these keys, when present, verbatim from run.json, in this order: `run, arm, mode, fingerprint, start, end, wall_s, status`. Copy no other run.json key; run.json's `tokens` is not the source (rule 4).
-  3. Raw document (edge 9; INV-7). Read `<out>/raw.txt` as bytes, reading at most `RAW_CAP + 1`. Then:
-     - absent -> why `raw.txt absent`;
-     - 0 bytes or only whitespace -> `raw.txt empty`;
-     - more than `RAW_CAP` bytes -> `raw.txt over 16777216 bytes`;
-     - not strict UTF-8 -> `raw.txt not UTF-8`;
-     - `json.loads(text, object_pairs_hook=price.one_object, parse_constant=<raise ValueError>)` raising ValueError or RecursionError -> `raw.txt not JSON (<ExcType>)`. This covers a BOM, a duplicate key, NaN/Infinity, a number over the 4300-digit limit and deep nesting;
-     - not a dict -> `raw.txt not one JSON object`.
+  1. The first statement of `collect_row` is `import price` (lazy for `launch` and `seeded`, which import arm; price.py is a built dep, so no ImportError branch). ONE strict reader `read_doc(path)` reads launch.json, run.json and raw.txt (INV-7); it starts with its own lazy `import price`. `load_json(path, what)` keeps its name and its two callers (`read_spec`, `fingerprint_of`) and becomes `read_doc` plus `raise Refuse("<what> <path>: <why>")` (D-23, Q9 (a): the spec and a compared run row are outside input too); `read_spec`'s own `must be one JSON object` line goes (the reader says `not one JSON object`). `collect` reads the spec with `read_spec(a.spec)` and run.json with `load_json(<out>/run.json, "run row")`. `read_doc` reads at most `RAW_CAP + 1` bytes and returns the dict or the FIRST why of:
+     - absent -> `absent`;
+     - 0 bytes or only whitespace -> `empty`;
+     - more than `RAW_CAP` bytes -> `over 16777216 bytes`;
+     - not strict UTF-8 -> `not UTF-8`;
+     - `json.loads(text, object_pairs_hook=price.one_object, parse_constant=price.no_constant)` (both reused, no second copy) raising ValueError or RecursionError -> `not JSON (<type(exc).__name__>)`. This covers a BOM and malformed text (`JSONDecodeError`), a duplicate key, NaN/Infinity and a number over the 4300-digit limit (`ValueError`) and deep nesting (`RecursionError`);
+     - not a dict -> `not one JSON object`.
      
-     On any of these, `tokens`, `harness_cost` and `price` are each `unmeasured: <why>`, the same why in all three, and the row is still written (exit 0).
+     Refusals on run.json, exit 2, nothing written:
+     - any why of `read_doc` -> `refused: run row <p>: <why>`, e.g. `refused: run row <p>: not JSON (RecursionError)` (a duplicate `status` can never flip an unmeasured run to priced; NaN never reaches collected.json);
+     - `row.get("run") != spec["run"]` -> `refused: run row <p>: run <row run> is not the spec's run <spec run>` (INV-5: a row belongs to its launch).
+  2. Copy these keys, when present, verbatim from run.json, in this order: `run, arm, mode, fingerprint, start, end, wall_s, status`. Copy no other run.json key; run.json's `tokens` is not the source (rule 4).
+  3. Raw document (edges 1, 9; INV-1, INV-6, INV-7).
+     - run.json has no `start` key (launch ran no harness session, e.g. status `unmeasured: harness version unknown`, and wrote no raw.txt) -> why `no harness session`; raw.txt is NOT opened, so a raw.txt left by an earlier launch into the same `--out` is never read as this run's.
+     - Otherwise `read_doc(<out>/raw.txt)` (rule 1); its why is prefixed `raw.txt `, e.g. `raw.txt absent`, `raw.txt over 16777216 bytes`, `raw.txt not JSON (RecursionError)`.
+     
+     On any of these, `tokens`, `harness_cost` and `price` are each `unmeasured: <why>`, the same why in all three, and the row is still written (exit 0); rules 4-7 are skipped.
   4. Shape row: `SHAPES.get(spec["models_key"])`. None -> `tokens: unmeasured: no usage shape for models_key <k>`; `harness_cost` and `price` take the same why. The raw document is the ONE source of both tokens and harness cost (INV-2, INV-6: the price and its check come from one document).
   5. Tokens (edge 2). `models = doc.get(models_key)`:
      - not a dict -> `tokens: unmeasured: no <models_key> object in raw.txt`;
      - more than `MAX_MODELS` keys -> `tokens: unmeasured: <n> models over 8`.
      
      Otherwise, per model `m`, in the raw order, `tokens[m]` is the normalised dict `{in, out, cache_read, cache_write, cache_write_1h}`, or `unmeasured: <why>` for the FIRST failing check in this order:
-     - a key of `models[m]` that is in none of the columns `map`, `cache_total`, `info`, `expect`, `zero` and does not match `MONEY` -> `unknown usage key <k> of <m>`;
+     - a key of `models[m]` that is in none of the columns `map`, `cache_total`, `info`, `expect`, `zero`, `money` -> `unknown usage key <k> of <m>`. The `money` column lists exactly `costUSD` and `costBasis`; any other key, money-looking or not (e.g. `cacheWriteCostTokens`), is an unknown key;
      - a `map` key missing -> `no <k> for <m>`;
      - a `map` or `cache_total` value that is not an int (bool and float refused, `2.0` included) -> `<k> of <m> is not a whole number`;
      - a negative value -> `<k> of <m> is negative`;
@@ -88,7 +102,7 @@ designer: this file (draft for Lead acceptance; no dispatch uses it before accep
      - `cache_total` present while a split key is missing -> already `no <k> for <m>` (the 5m/1h split is never guessed);
      - an `expect` value that differs -> `<k> of <m> is <v>, expected <e>` (for `canonicalModel` the expected value is `m` itself).
      
-     These are token failures. Money keys (`costUSD`, `costBasis`) are read only by rule 6 and are never in `tokens`.
+     These are token failures. The `money` keys (`costUSD`, `costBasis`) are read only by rule 6 and are never in `tokens`.
   6. Harness cost (edge 1). `doc.get(shape.cost_key)`:
      - absent -> `harness_cost: unmeasured: no total_cost_usd in raw.txt`;
      - not an int or float, a bool, or not finite (1E400 parses to inf) -> `harness_cost: unmeasured: total_cost_usd <repr> is not a finite number`;
@@ -97,12 +111,12 @@ designer: this file (draft for Lead acceptance; no dispatch uses it before accep
      - otherwise `{"amount": <the number as parsed>, "currency": shape.cost_currency}`.
      
      The cost is never 0 by default, and it is read whatever the status (the money was spent).
-  7. Price (edges 3, 6, 8; INV-1, INV-2). The first matching line wins, and its text is the `price` value:
+  7. Price (edges 3, 6, 8; INV-1, INV-2). Runs only when rules 3-4 left `price` unset. The first matching line wins, and its text is the `price` value:
      - (a) `status` absent or not the exact string `measured` -> `unmeasured: run unmeasured`;
-     - (b) `model_status(spec, models)` (reused unchanged) is not `measured` -> `unmeasured: <its text>`, e.g. `unmeasured: model (row claude-opus-5-5, reported claude-opus-5-5, claude-haiku-5-5)`;
-     - (c) `tokens` (or any one model's tokens) is `unmeasured` -> `unmeasured: tokens: <first why>`;
-     - (d) `start` does not fullmatch `\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z` -> `unmeasured: no run start date (start <repr>)`. Otherwise `at = start[:10]`, the run's UTC date, never today;
-     - (e) `import price` fails (ImportError) -> `unmeasured: price.py not built` (B4's edge text); import it lazily inside `collect_row`, so `launch` never depends on price.py;
+     - (b) `model_status(spec, models)` (reused unchanged) is not `measured` -> its text AS IT IS (it starts `unmeasured: `, no second prefix), naming the models sorted, e.g. `unmeasured: model (row claude-opus-5-5, reported claude-haiku-5-5, claude-opus-5-5)` (K7, D-21). A launched mixed run carries that text as `status` (rule 2), so its price is (a)'s text (Q8);
+     - (c) `tokens` is a string, or any model's tokens (first in raw order) is a string -> `unmeasured: tokens: <why>`, where `<why>` is that string with its leading `unmeasured: ` stripped, e.g. `unmeasured: tokens: unknown usage key newTokens of claude-opus-5-5`;
+     - (d) `start` does not fullmatch `\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z` -> `unmeasured: no run start date (start <repr(start)>)`, e.g. `unmeasured: no run start date (start 'x')`. Otherwise `at = start[:10]`, the run's UTC date, never today (a missing `start` never reaches here: rule 3);
+     - (e) a `run_expect` path of the shape row (table order) whose value differs from the expected one -> `unmeasured: <path> <repr(value)> has no rate row`, e.g. `unmeasured: usage.service_tier 'priority' has no rate row`; the path absent -> `unmeasured: <path> absent`. Tier, residency, credit and fast mode are pricing dimensions no rate row carries; only the measured values price (INV-1);
      - (f) speed = `doc["usage"]["speed"]` (the `speed_path` of the shape); absent or not in `("standard", "fast")` -> `unmeasured: speed <repr> not reported`;
      - (g) per-call usage is absent today (rule from 1.1), so per model: if `price.bucket(m, speed, 10**12, rates) != price.bucket(m, speed, 0, rates)`, the model has prompt tiers -> `unmeasured: no per-call usage for tiered model <m>` (never the base tier: it would underprice long prompts). `bucket` is used ONLY as this probe until a harness output carries per-call usage;
      - (h) a `zero` key (`webSearchRequests`) above 0 -> `unmeasured: <n> webSearchRequests of <m> have no rate row`;
@@ -117,31 +131,36 @@ designer: this file (draft for Lead acceptance; no dispatch uses it before accep
 | cache_total | cacheCreationInputTokens (must equal 5m + 1h) |
 | zero | webSearchRequests (priced by no rate row: above 0 -> price unmeasured) |
 | expect | canonicalModel = the model key; provider = `firstParty` (rate rows are first-party list prices) |
+| money (read by rule 6 only, never written) | costUSD, costBasis -- exactly these two (the only money keys in 96/96 real outputs, verdict E2) |
+| run_expect (raw paths; rule 7(e)) | `usage.service_tier` = `standard`; `usage.inference_geo` = `global`; `usage.fallback_credit` = null; `fast_mode_state` = `off` (each 96/96, verdict E2). Tier and geo change the bill (geo: estimate, not verified); a credit's effect is unknown (estimate), so only null prices; `usage.speed` stays the priced key (7(f)) and `fast_mode_state` its second report, so fast mode on is unmeasured (Q7) |
 | info (read, not priced, not written) | contextWindow, maxOutputTokens, thinkingTokens |
 | cost_key, cost_currency | `total_cost_usd`, `USD` |
 | speed_path | `usage`, `speed` |
 
 - The collected row: `run, arm, mode, fingerprint, start, end, wall_s, status` (from run.json), `tokens` (`{<model>: {in, out, cache_read, cache_write, cache_write_1h} | "unmeasured: <why>"}` or `"unmeasured: <why>"`), `harness_cost` (`{amount, currency}` or `"unmeasured: <why>"`), `price` (number or `"unmeasured: <why>"`), or `from`/`to`, then `currency`, `rate_rows`, `agree`, `label`, `finding` as compute gives them, then `trace`.
-- Limits (edge 7), each with a row AT and BEYOND: raw.txt of exactly `RAW_CAP` bytes is read, `RAW_CAP + 1` -> unmeasured; 8 models are normalised, 9 -> unmeasured; a count of 10^12 is accepted, 10^12 + 1 -> unmeasured. RAW_CAP is an `estimate` (16 MiB, B12's chunk size). The Lead measures the largest real raw.txt: `python -c "import glob,os;print(max(os.path.getsize(p) for p in glob.glob('C:/QAFactory/forge2-copies/seeded/forge-roles/*/*/*/out/raw.txt')))"`. The cap holds if the result is under 1/4 of it.
+- Limits (edge 7), each with a row AT and BEYOND: raw.txt of exactly `RAW_CAP` bytes (the real-shape doc padded with trailing spaces) prices as test row 1, `RAW_CAP + 1` -> the three fields `unmeasured: raw.txt over 16777216 bytes`; run.json of exactly `RAW_CAP` bytes (the real row padded with trailing spaces) is read and the row written, `RAW_CAP + 1` -> `refused: run row <p>: over 16777216 bytes`, exit 2; 8 models are normalised, 9 -> unmeasured; a count of 10^12 is accepted, 10^12 + 1 -> unmeasured. RAW_CAP is 16 MiB (B12's chunk size); measured by the Lead 01.12.2026: the largest of 96 real raw.txt is 13389 bytes (`python -c "import glob,os;print(max(os.path.getsize(p) for p in glob.glob('C:/QAFactory/forge2-copies/seeded/forge-roles/*/*/*/out/raw.txt')))"`), so the cap holds.
 - owns: C:/QAFactory/forge2-repo/measure/tools/arm.py (docstring gains the `collect` usage line and the collected row; the card line stays `# card: S11-1 (amends C0-4 ...)`, so refs.json's allow row stays valid); rows in C:/QAFactory/forge2-repo/forge/tests/test_score.py (C0-4's test file; B4's rows untouched). Not owned: measure/tools/seeded.py, forge/tests/test_seeded.py, measure/tools/price.py, measure/rates.yaml.
 - deps: B4 and B12 built (price.py at e554cf6, measured); none on C0-2, C0-3, the t-2126 branch or seeded.py.
-- keys: K1 the real-shape fixture prices to 0.0496658 USD, `agree: yes`, tariff date named; K2 every written row holds `price` with `rate_rows`, or `price: unmeasured: <why>`, and `harness_cost` or `harness_cost: unmeasured: <why>`; no key matching cost|usd|price outside `MONEY_KEEP` at the top, none below it; K3 run.json, raw.txt and launch.json bytes unchanged by `collect` (sha256 before and after); K4 a second `collect` gives byte-identical collected.json; K5 no input of the battery gives a traceback or an exit other than 0/2.
-- edges -> invariant: raw absent, empty, broken, over cap, not UTF-8 -> three `unmeasured` fields, row written (INV-7, INV-1); unknown, missing, non-integer, negative or oversized usage key -> that model's tokens unmeasured, price unmeasured (INV-1); second model reported -> price `unmeasured: model (...)` (INV-1; S11-1's model rule); run start missing -> price unmeasured, never today's date (INV-2); no rate row covering the date -> `... at <date>` (INV-1, INV-2); tiered model without per-call usage -> unmeasured (INV-1); status not measured -> `unmeasured: run unmeasured` (INV-1); money key outside the list, at any depth -> dropped (INV-3); twice on one folder -> same bytes, one file (INV-5); run.json/spec broken or of another run -> exit 2, nothing written (INV-4, INV-5); price.py absent -> `price.py not built` (B4 edge).
+- keys: K1 the real-shape fixture prices to 0.0496658 USD, `agree: yes`, tariff date named; K2 every written row holds `price` with `rate_rows`, or `from`/`to` with `rate_rows` (compute on `agree: no` returns no `price`), or `price: unmeasured: <why>`, and `harness_cost` or `harness_cost: unmeasured: <why>`; no key matching cost|usd|price outside `MONEY_KEEP` at the top, none below it; K3 run.json, raw.txt and launch.json bytes unchanged by `collect` (sha256 before and after); K4 a second `collect` gives byte-identical collected.json; K5 no input of the battery gives a traceback or an exit other than 0/2.
+- edges -> invariant: raw absent, empty, broken, over cap, not UTF-8 -> three `unmeasured` fields, row written (INV-7, INV-1); unknown, missing, non-integer, negative or oversized usage key -> that model's tokens unmeasured, price unmeasured (INV-1); second model reported, or another model -> price `unmeasured: model (...)` naming them (INV-1; S11-1's model rule; K7, D-21); pricing dimension other than measured (tier, geo, credit, fast mode) -> price unmeasured (INV-1); run.json without `start` -> three fields `unmeasured: no harness session`, raw.txt not read (INV-1, INV-6); run start malformed -> price unmeasured, never today's date (INV-2); no rate row covering the date -> `... at <date>` (INV-1, INV-2); tiered model without per-call usage -> unmeasured (INV-1); status not measured -> `unmeasured: run unmeasured` (INV-1); money key outside the list, at any depth -> dropped (INV-3); twice on one folder -> same bytes, one file (INV-5); run.json/spec broken (any `read_doc` why: deep nesting, duplicate key, NaN, BOM, over cap) or of another run -> exit 2, nothing written (INV-4, INV-5, INV-7). B4's `price.py not built` edge has passed (price.py built, deps), so N1 has no such branch.
 - test: `forge/tests/test_score.py` rows, strongest first. Fixtures are built in `tmp_path` from Python literals copying the measured raw.txt shape; a fixture rates file comes from the existing `rates(tmp_path, *rows)` helper; no harness is launched.
   1. Real shape: the T1-judge-2 usage and `total_cost_usd` 0.0496658, start 2026-11-26, plus a claude-opus-5-5 rate row (4/20/0.20/5/8, tariff 2026-11-01) -> tokens `{in 2, out 228, cache_read 649, cache_write 0, cache_write_1h 5621}`, `price` 0.0496658, `agree: yes`, `rate_rows {claude-opus-5-5: 2026-11-01}`, `harness_cost {amount 0.0496658, currency USD}`. The same with `total_cost_usd` 0.06 -> `from`/`to`, `agree: no`, a finding. | expected from: the hand arithmetic in 1.1 and the harness's own figure (B4 two sources)
-  2. Date: the same fixture against a rate row dated 2026-12-01 -> `price: unmeasured: no rate for claude-opus-5-5 at 2026-11-26`, `harness_cost` kept; start `"x"` -> `unmeasured: no run start date ('x')`. | expected from: the brief's edge (3), B4 edge
+  2. Date: the same fixture against a rate row dated 2026-12-01 -> `price: unmeasured: no rate for claude-opus-5-5 at 2026-11-26`, `harness_cost` kept; start `"x"` -> `unmeasured: no run start date (start 'x')`. | expected from: the brief's edge (3), B4 edge
   3. Unknown battery (one parametrized table: input -> field -> exact text; asserts `not isinstance(value, (int, float))` for every unmeasured field):
-     - raw.txt absent, empty, `"   "`, BOM + JSON, bytes `\xff`, `[1]`, `{"a":1,"a":2}`, `NaN`, 100000 `[` brackets, `RAW_CAP` and `RAW_CAP + 1` bytes;
+     - raw.txt absent, empty, `"   "`, BOM + JSON, bytes `\xff`, `[1]`, `{"a":1,"a":2}`, `NaN`, 100000 `[` brackets (`raw.txt not JSON (RecursionError)`), `RAW_CAP` bytes (prices as row 1) and `RAW_CAP + 1` bytes;
+     - run.json without `start` (status `unmeasured: harness version unknown`) with a leftover real raw.txt in the folder -> `tokens`, `harness_cost`, `price` each `unmeasured: no harness session`, exit 0;
      - no `total_cost_usd`, `"0.05"`, `true`, `1E400`, `-1`, `costBasis: "subscription"`;
-     - in `modelUsage`: an unknown key `newTokens`, a missing `inputTokens`, `2.0`, `true`, `-1`, 10^12 + 1, a cache total that is not the sum, a missing 1h key, `canonicalModel` other, `provider: "bedrock"`, `webSearchRequests: 1`;
-     - `usage.speed` absent, `fast` with no fast row, a claude-haiku-5-5 run under rows with `prompt_over`, a second model, 8 and 9 models;
+     - in `modelUsage`: an unknown key `newTokens` (price `unmeasured: tokens: unknown usage key newTokens of claude-opus-5-5`), `cacheWriteCostTokens: 5` (`unknown usage key cacheWriteCostTokens of claude-opus-5-5`), a missing `inputTokens`, `2.0`, `true`, `-1`, 10^12 + 1, a cache total that is not the sum, a missing 1h key, `canonicalModel` other, `provider: "bedrock"`, `webSearchRequests: 1`;
+     - `usage.service_tier: "priority"` -> `unmeasured: usage.service_tier 'priority' has no rate row`; `usage.service_tier` absent -> `unmeasured: usage.service_tier absent`; `usage.inference_geo: "us"`, `usage.fallback_credit: 1`, `fast_mode_state: "on"` -> the same form; `harness_cost` kept;
+     - `usage.speed` absent, `fast` with no fast row, a claude-haiku-5-5 run under rows with `prompt_over`, 8 and 9 models;
+     - row model claude-opus-5-5, status `measured`: raw reports it and claude-haiku-5-5 -> `unmeasured: model (row claude-opus-5-5, reported claude-haiku-5-5, claude-opus-5-5)`; raw reports only claude-haiku-5-5 -> `unmeasured: model (row claude-opus-5-5, reported claude-haiku-5-5)`; the first text as `status` (as launch writes it) -> `unmeasured: run unmeasured`;
      - status `unmeasured: harness exit 1`;
      - `models_key` not in `SHAPES`.
      
      | expected from: the brief's edges (1)-(3), (6)-(9); B4 K2; B12 F102 (a); price.py N2
   4. Idempotent and evidence-safe: `collect` twice -> collected.json byte-identical, no `.tmp` left, sha256 of run.json, raw.txt and launch.json unchanged. | expected from: the brief's edge (5); C0-4 No trace (copies kept)
   5. Allow-list: `drop_money({"price": 1, "Price": 2, "harness_cost ": 3, "cost_note": 4, "tokens": {"m": {"price": 5, "costUSD": 6}}}, keep=MONEY_KEEP)` -> `{"price": 1, "tokens": {"m": {}}}`; `drop_money({"harness_cost": 1})` (the default) -> `{}`, so launch and seeded.append are unchanged. | expected from: the brief's edge (4); C0-4 K2 as B4 amends it
-  6. Refusals: run.json absent, `[]`, of another run, spec missing `model` -> exit 2, the exact `refused: ...` text, no collected.json. | expected from: arm.py's refusal contract (exit 2, no row)
+  6. Refusals: run.json absent, `[]` (`not one JSON object`), of another run, spec missing `model`; run.json of 100000 `[` (`not JSON (RecursionError)`), a duplicate `status` (`{"status": "unmeasured: x", "status": "measured"}` -> `not JSON (ValueError)`), `"wall_s": NaN` (`not JSON (ValueError)`), BOM + JSON (`not JSON (JSONDecodeError)`), bytes `\xff` (`not UTF-8`), 0 bytes (`empty`), `RAW_CAP + 1` bytes (`over 16777216 bytes`) -> exit 2, the exact `refused: run row <p>: <why>` text, no collected.json. AT: run.json of exactly `RAW_CAP` bytes -> exit 0, the row written. The spec (D-23): launch.json with a duplicate `model` key -> `refused: spec <p>: not JSON (ValueError)`, exit 2, from `collect` and from `launch --dry-run` alike; launch.json `[]` -> `refused: spec <p>: not one JSON object`. | expected from: arm.py's refusal contract (exit 2, no row)
   7. CLI: `main(["collect", "--spec", p, "--out", d])` -> 0, the last stdout line parses to the written row (`seeded.row_of` reads the last line). | expected from: arm.py docstring (one row printed)
   
   Rows 1-3 come first. If the test lines reach the node's code lines before row 7, rows 6-7 fold into one CLI row.
@@ -199,12 +218,17 @@ Decided by D-20 (the Architect, 01.12.2026, until the owner's word): Q1 (a), Q2 
   - (a) kept, as a check field. Recommended: the spend is real, and B4 keeps the figure for rows collected before B4.
   - (b) `harness_cost: unmeasured: run unmeasured`: hides real spend.
 
+Decided by D-23 (the Architect, 01.12.2026, until the owner's word), the questions r1 raised:
+- Q7 (a). `fast_mode_state` other than `off` (F1) -> unmeasured until a measured fast output adds its value to `run_expect`; 96/96 are `off`. Not taken: `on` allowed with speed `fast` (guesses how two unmeasured values pair).
+- Q8 (a). 7(a) stays before 7(b): a launched mixed run's price is `unmeasured: run unmeasured` (edge 6 verbatim), its models named by the copied `status`.
+- Q9 (a). launch.json and a compared run row go through the strict reader (rule 1, test row 6): a sibling of F2, fixed in the node that owns arm.py. `load_json`'s refusal text changes; no test asserts the old one (Lead: grep `unreadable|must be one JSON` over forge/tests, no row of arm.py; the same grep hits test_hooks.py).
+
 ## Small choices closed (no design weight)
 - `at` is the UTC date of `start`, the row's own clock: launch writes `Z` times.
 - `harness_cost` amount is the parsed JSON number (float), as compute takes it; there is no Decimal re-parse, since compute's tolerance is computed from the rate rows.
-- `price.one_object` is reused for the duplicate-key refusal (already in price.py; interface untouched).
+- `price.one_object` and `price.no_constant` are reused by `read_doc` (already in price.py; interface untouched).
 - run.json fields copied: the closed list in rule 2; `turns`, `project`, `human_count`, `passes` stay owed by C0-4's full node (they need a record or project.yaml).
-- The lazy `import price` inside `collect_row` keeps `launch` and `seeded`'s import of arm free of price.py.
+- The lazy `import price`, first statement of `collect_row`, keeps `launch` and `seeded`'s import of arm free of price.py.
 - Atomic write by `.tmp` + `os.replace`.
 
 ## Reading trail
