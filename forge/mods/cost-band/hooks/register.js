@@ -130,7 +130,7 @@ export function register(on) {
       const cool = coolLine(Date.now())
       const money = priceText(data)
       const top = [
-        Text({ bold: true, children: [(data.model ?? '?').replace(/^claude-/, '')] }),
+        Text({ bold: true, children: [String(data.model ?? '?').replace(/^claude-/, '')] }), // a non-str model never throws (review 2 N1)
         Text({ dimColor: true, children: [' · сессия '] }),
         Text({ children: [fmtTokens(tokensOf(data.main))] }),
         Text({ dimColor: true, children: [' · сабагенты (' + data.agents + ') '] }),
@@ -139,6 +139,8 @@ export function register(on) {
       if (money) top.push(Text({ color: data.price === undefined ? 'yellow' : undefined, children: [' · ' + money] }))
       top.push(Text({ dimColor: true, children: [' · кэш ' + hit] }))
       if (data.bad_lines > 0) top.push(Text({ color: 'yellow', children: [' · битых строк: ' + data.bad_lines] }))
+      // a failure after a good run: the old figures stay, the error beside them says they are stale (review 2 N2)
+      if (error) top.push(Text({ color: 'yellow', children: [' · cost-band: ' + error] }))
       if (cool !== null) {
         top.push(Text({ dimColor: true, children: [' · '] }))
         top.push(cool.color ? Text({ color: cool.color, children: [cool.text] }) : Text({ children: [cool.text] }))

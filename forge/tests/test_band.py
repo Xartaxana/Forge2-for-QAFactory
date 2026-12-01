@@ -108,7 +108,7 @@ def test_no_rates_keeps_tokens(tmp_path, monkeypatch):
 
 
 def test_state_file_is_a_cache_never_a_price(tmp_path):
-    # expected from: card B12 K4 and edges: no price, rate or currency key in the state file; absent / corrupt / other schema / shrank -> rescan, same figures.
+    # expected from: card B12 K4 and edges: no price, rate or currency key in the state file; absent / unreadable / not sealed / shrank -> rescan, same figures.
     r = rates(tmp_path, row())
     f = put(tmp_path, [msg("1", input_tokens=7), msg("2", input_tokens=3)])
     first = run(tmp_path, r)
@@ -116,32 +116,57 @@ def test_state_file_is_a_cache_never_a_price(tmp_path):
     saved = st.read_text(encoding="utf-8")
     assert not re.search(r"price|rate|currency|tariff", saved) and first["main"]["in"] == 10
     assert run(tmp_path, r) == first  # incremental: nothing re-added
-    for broken in ("{not json", '{"v": 2, "files": {}}', '{"v": 1, "stamp": "x", "files": {}}', saved.replace('"offset": ', '"offset": 99999')):
+    old = json.dumps({"v": 1, "stamp": "x", "files": json.loads(saved)["files"]})  # E8: the previous code's unsealed file
+    for broken in ("{not json", "[]", "{}", '"x"', "[" * 100000, old):
         st.write_text(broken, encoding="utf-8")
         assert run(tmp_path, r) == first
+    assert "sha256" in json.loads(st.read_text(encoding="utf-8"))  # rescanned once, then sealed
     f.write_text(msg("9", input_tokens=1) + "\n", encoding="utf-8")  # the transcript shrank below the saved offset
     assert run(tmp_path, r)["main"]["in"] == 1
 
 
-def test_wrong_typed_input_is_never_a_crash(tmp_path):
-    # expected from: card B12 edges: a state file of another schema -> full rescan, never a crash; the four crash inputs of critic F2.
+def test_state_is_read_only_under_its_seal(tmp_path):
+    # expected from: D-7 / dispatch E2, E3: a wrong hash or a wrong version is a cold run; review 2's eight wrong-typed entries.
     r = rates(tmp_path, row())
     put(tmp_path, [msg("1", input_tokens=7), msg("2", input_tokens=3)])
     first = run(tmp_path, r)
     st = tmp_path / ("cost-band-%s.json" % SID)
     saved = json.loads(st.read_text(encoding="utf-8"))
     key = next(iter(saved["files"]))
-    for field, bad in (("totals", {}), ("seen", [[1]]), ("by_bucket", {"b": {"in": "x"}})):
-        broken = json.loads(json.dumps(saved))
-        broken["files"][key][field] = bad
-        st.write_text(json.dumps(broken), encoding="utf-8")
-        assert run(tmp_path, r) == first  # rescanned to the same figures
-    st.write_text("{}", encoding="utf-8")
-    bad = [json.dumps({"type": "assistant", "message": {"id": ["x"], "model": "model-a", "usage": {"input_tokens": 1}}}),
-           json.dumps({"type": "assistant", "message": {"id": "s", "model": "model-a", "usage": {"input_tokens": 1, "speed": 5}}})]
-    put(tmp_path, bad + [msg("3", input_tokens=2)])
-    out = run(tmp_path, r)
-    assert out["main"]["in"] == 3 and out["bad_lines"] == 1  # the list id folds (no dedup key); the speed-5 line is only counted
+
+    def edited(field, value, seal=False, v=band.VERSION):
+        s = json.loads(json.dumps(saved))
+        s["files"][key][field] = value
+        if seal:
+            s.update(band.stamp(r, s["files"]), v=v)
+        st.write_text(json.dumps(s), encoding="utf-8")
+        return run(tmp_path, r)
+
+    eight = (("totals", {}), ("seen", [[1]]), ("by_bucket", {"b": {"in": "x"}}), ("totals", dict.fromkeys(band.KINDS, "x")),
+             ("last", {"model": 5}), ("last", {"ts": [1]}), ("last", {"ttl1h": "no"}), ("offset", True))
+    for field, value in eight:
+        assert edited(field, value) == first  # the old hash no longer matches
+    inflated = dict(saved["files"][key]["totals"], **{"in": 999})
+    assert edited("totals", inflated, seal=True, v=band.VERSION + 1) == first  # right hash, wrong version
+    assert edited("totals", inflated, seal=True)["main"]["in"] == 999  # control: under a true seal the entry is trusted whole
+
+
+@pytest.mark.parametrize("j, folded, bad, last_ts", [
+    ({"model": 5}, 0, 0, None),  # no model id to bucket: the line is not folded, as `<synthetic>`
+    ({"timestamp": [1]}, 1, 0, None),  # the field is dropped: no false `cold` in the pane
+    ({"usage": {"input_tokens": "1", "output_tokens": True, "cache_read_input_tokens": -1}}, 0, 0, "t"),
+    ({"usage": {"input_tokens": 1, "cache_creation": "x", "cache_creation_input_tokens": 2.5}}, 1, 0, "t"),
+    ({"usage": {"input_tokens": 1, "speed": 5}}, 0, 1, None),  # a wrong-typed speed names no bucket: counted, not folded
+    ({"id": ["x"]}, 2, 0, "t"),  # no dedup key: both copies fold
+])
+def test_transcript_fields_are_typed_in_fold(tmp_path, j, folded, bad, last_ts):
+    # expected from: D-7 / dispatch E4: the transcript is outside input, each field typed where fold reads it; never a crash.
+    line = {"type": "assistant", "timestamp": "t", "message": {"id": "a", "model": "model-a", "usage": {"input_tokens": 1}}}
+    for k, v in j.items():
+        (line if k == "timestamp" else line["message"])[k] = v
+    put(tmp_path, [json.dumps(line)] * 2)
+    out = run(tmp_path, str(tmp_path / "none.yaml"))
+    assert (sum(out["main"].values()), out["bad_lines"], out["last_ts"]) == (folded, bad * 2, last_ts)
 
 
 def test_stamp_follows_price_import(tmp_path, monkeypatch):
@@ -152,7 +177,7 @@ def test_stamp_follows_price_import(tmp_path, monkeypatch):
     monkeypatch.setattr(band, "price", None)
     run(tmp_path, r)
     monkeypatch.setattr(band, "price", real)
-    assert "unknown_rate" not in run(tmp_path, r) and band.stamp(r).endswith(":p")
+    assert "unknown_rate" not in run(tmp_path, r)
 
 
 @pytest.mark.parametrize("sid, error", [(None, "no session id"), ("", "no session id"), ("../x", "no session id"), ("a/b", "no session id"),

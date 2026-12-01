@@ -5,6 +5,7 @@ band.py <session-id>   prints one JSON object: model, last_ts, ttl_ms, main, sub
                        and one of price+currency+tariff_from+tariff_to | unknown_rate | no_rates (display only, never written anywhere).
 No rate, price table or multiplier lives here: every figure of money is price.compute's, buckets are price.bucket's (exact model match)."""
 import glob
+import hashlib
 import json
 import os
 import re
@@ -22,6 +23,7 @@ SID = re.compile(r"[\w-]+", re.ASCII)  # outside input: a path is never built fr
 KINDS = ("in", "out", "cache_read", "cache_write_5m", "cache_write_1h")
 CHUNK = 16 * 1024 * 1024
 SEEN_KEEP = 5000
+VERSION = 2  # the state's schema; v1 files were unsealed and are one rescan, no migration (D-7)
 
 
 def zero():
@@ -32,19 +34,12 @@ def fresh():
     return {"offset": 0, "totals": zero(), "by_bucket": {}, "seen": [], "last": {}, "calls": 0, "bad": 0}
 
 
-def tally_ok(t):
-    return isinstance(t, dict) and set(t) == set(KINDS) and all(isinstance(v, int) and not isinstance(v, bool) and v >= 0 for v in t.values())
-
-
-def valid(e):
-    """A state entry of this schema; anything else is rescanned from 0, never trusted (a wrong offset would miscount silently).
-    The contents are checked too: a shape-valid entry with empty totals or a non-str seen id would crash the fold (critic F2)."""
-    return (isinstance(e, dict) and all(isinstance(e.get(k), type(v)) for k, v in fresh().items()) and e["offset"] >= 0
-            and tally_ok(e["totals"]) and all(tally_ok(t) for t in e["by_bucket"].values()) and all(isinstance(i, str) for i in e["seen"]))
+def natural(v):
+    return isinstance(v, int) and not isinstance(v, bool) and v >= 0
 
 
 def count(v):
-    return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else 0
+    return v if natural(v) else 0
 
 
 def usage_tokens(u):
@@ -80,7 +75,8 @@ def fold(e, seen, j, bucket_of):
     add(e["totals"], t)
     add(e["by_bucket"].setdefault(bucket_of(model, speed, t["in"] + t["cache_read"] + t["cache_write_5m"] + t["cache_write_1h"]), zero()), t)
     e["calls"] += 1
-    e["last"] = {"ts": j.get("timestamp"), "model": model, "ttl1h": t["cache_write_1h"] > 0 or e["last"].get("ttl1h") is True}
+    ts = j.get("timestamp") if isinstance(j.get("timestamp"), str) else None  # a list reads as year 2000 in the pane (review 2 N1)
+    e["last"] = {"ts": ts, "model": model, "ttl1h": t["cache_write_1h"] > 0 or e["last"].get("ttl1h") is True}
 
 
 def read_line(e, seen, line, bucket_of):
@@ -95,11 +91,11 @@ def read_line(e, seen, line, bucket_of):
         fold(e, seen, j, bucket_of)
 
 
-def scan(path, state, bucket_of):
+def scan(path, files, bucket_of):
     """New complete lines of one file folded into its saved entry; chunks end at the last newline, a longer line is skipped."""
     size = os.path.getsize(path)
-    e = state["files"].get(path)
-    if not valid(e) or size < e["offset"]:  # shrank: rescan
+    e = files.get(path)  # trusted whole: load_state passed it only under this writer's seal (D-7)
+    if e is None or size < e["offset"]:  # shrank: rescan
         e = fresh()
     seen = set(e["seen"])
     with open(path, "rb") as f:
@@ -116,7 +112,7 @@ def scan(path, state, bucket_of):
                 read_line(e, seen, line, bucket_of)
             e["offset"] += end + 1
     e["seen"] = e["seen"][-SEEN_KEEP:]
-    state["files"][path] = e
+    files[path] = e
     return e
 
 
@@ -125,26 +121,28 @@ def find(projects, sid):
     return hit[0] if hit else None
 
 
-def stamp(rates):
-    # whether price.py imported is part of the stamp: buckets cached while it was absent are bare model ids (critic F4)
+def stamp(rates, files):
+    """The state's seal for writer and reader (D-7): version, rates file and price import (critic F4), sha256 of the entries."""
     flag = ":p" if price else ":-"
     try:
         st = os.stat(rates)
-        return "%d:%d%s" % (st.st_mtime_ns, st.st_size, flag)
+        r = "%d:%d%s" % (st.st_mtime_ns, st.st_size, flag)
     except OSError:
-        return "none" + flag
+        r = "none" + flag
+    return {"v": VERSION, "stamp": r, "sha256": hashlib.sha256(json.dumps(files, sort_keys=True, separators=(",", ":")).encode()).hexdigest()}
 
 
-def load_state(path, want):
-    """Saved offsets and tokens, or an empty state: absent, unreadable, another schema or another rates file is a full rescan."""
+def load_state(path, rates):
+    """Entries only under this writer's seal; any other content is {}, a full rescan: per-field checks never ended (D-7, AR-27)."""
     try:
         with open(path, encoding="utf-8") as f:
             s = json.load(f)
-    except (OSError, ValueError):
-        return {"v": 1, "stamp": want, "files": {}}
-    if not isinstance(s, dict) or s.get("v") != 1 or s.get("stamp") != want or not isinstance(s.get("files"), dict):
-        return {"v": 1, "stamp": want, "files": {}}
-    return s
+        if not isinstance(s, dict) or set(s) != {"v", "stamp", "sha256", "files"} or not isinstance(s["files"], dict):
+            return {}
+        want = stamp(rates, s["files"])
+    except (OSError, ValueError, RecursionError):
+        return {}
+    return s["files"] if s["v"] == want["v"] and s["stamp"] == want["stamp"] and s["sha256"] == want["sha256"] else {}
 
 
 def priced(t):
@@ -180,7 +178,7 @@ def report(sid, root, tmp, rates):
     if main is None:
         return {"error": "transcript not found", "root": projects}
     state_path = os.path.join(tmp, "cost-band-%s.json" % sid)
-    state = load_state(state_path, stamp(rates))
+    files = load_state(state_path, rates)
 
     def bucket_of(model, speed, prompt):
         if price is None:
@@ -190,8 +188,8 @@ def report(sid, root, tmp, rates):
         except price.ratchets.Refuse:
             return model  # the refusal itself is shown by money(); the stamp rescans once the file is fixed
 
-    m = scan(main, state, bucket_of)
-    subs = [scan(p, state, bucket_of) for p in sorted(glob.glob(os.path.join(glob.escape(os.path.dirname(main)), sid, "subagents", "*.jsonl")))]
+    m = scan(main, files, bucket_of)
+    subs = [scan(p, files, bucket_of) for p in sorted(glob.glob(os.path.join(glob.escape(os.path.dirname(main)), sid, "subagents", "*.jsonl")))]
     sub, buckets, fed = zero(), {}, zero()
     for e in subs:
         add(sub, e["totals"])
@@ -201,7 +199,7 @@ def report(sid, root, tmp, rates):
             add(buckets.setdefault(b, zero()), t)
     try:
         with open(state_path, "w", encoding="utf-8") as f:
-            json.dump(state, f)
+            json.dump(dict(stamp(rates, files), files=files), f)
     except OSError:
         pass  # the state is a cache: a failed write only costs a rescan
     divisor = fed["in"] + fed["cache_read"] + fed["cache_write_5m"] + fed["cache_write_1h"]
