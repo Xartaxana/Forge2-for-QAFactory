@@ -10,7 +10,7 @@ glob: tools/journal_echo.py
 glob: tools/mechanism_gate.py
 glob: tools/search_control_gate.py
 glob: tools/worktree_sweep.py
-source commit: cf14bbe86
+source commit: acbfcfc3c
 prefix: FH
 state: open
 blocks: C1-4, C1-5, B2
@@ -19,7 +19,7 @@ blocks: C1-4, C1-5, B2
 - tools/architecture_gate.py 643f432d98be
 - tools/architecture_index.py c5face53ce3a
 - tools/handoff_gate.py 32adfca85200
-- tools/journal_echo.py e2b86604b22f
+- tools/journal_echo.py 471cb4b91472
 - tools/mechanism_gate.py 04a9c478123b
 - tools/search_control_gate.py 8c92d2bd4691
 - tools/worktree_sweep.py 260a356d490b
@@ -78,7 +78,7 @@ blocks: C1-4, C1-5, B2
 | FH-3049 | tools/journal_echo.py | TS_FUTURE_TOLERANCE_SECONDS | limit | A new line whose ts is more than 120 seconds in the future against the clock warns TS DRIFT; exactly 120 stays silent. | not-found | C1-4 | - | C1-4 names ts as UTC but states no clock check. | ts drift; future; clock; system clock; 120 seconds | - | - |
 | FH-3050 | tools/journal_echo.py | TS_STALE_TOLERANCE_SECONDS | limit | A new line whose ts is more than 1800 seconds (30 minutes) behind the clock warns TS DRIFT stale; exactly 1800 stays silent. | not-found | C1-4 | - | - | ts stale; 1800 seconds; batch ts; narrated timestamp | - | - |
 | FH-3051 | tools/journal_echo.py | _check_delegated_retry | rule | A delegated line with attempt 3 or more and no escalated event for the task, or two rejected on the same tier with no escalation after the second, warns ESCALATION (rule 6). | not-found | C1-1; C1-4 | - | - | escalation; escalated; attempt; rejected twice; same tier; retry loop | - | - |
-| FH-3052 | tools/journal_echo.py | replaces_worker | rule | A critic's delegated line and a delegated line carrying replaces_worker are not retries and never warn; two converging rejects are no violation, the third is due. | not-found | C1-1; C1-4 | - | - | replaces_worker; converging; critic entry; not a retry | - | - |
+| FH-3052 | tools/journal_echo.py | replaces_worker | rule | A critic's delegated line and a delegated line carrying replaces_worker are not retries and never warn; a pair whose second reject is converging is no violation, the third is due. | not-found | C1-1; C1-4 | - | - | replaces_worker; converging; critic entry; not a retry | - | - |
 | FH-3053 | tools/journal_echo.py | NOTES_LEN_THRESHOLDS_CHARS | limit | A note over 300 characters on a delegated, accepted, rejected, dispatch_skipped, escalated, defect_found or decomposable line is flagged: facts go to typed fields, notes keep a pointer. | carried-differently | C1-4 | C1-4 K2 | journal.py refuses a note over 300 characters outright and never cuts it, instead of a warning after the write. | - | - | - |
 | FH-3054 | tools/journal_echo.py | calibrated | limit | A calibrated event may carry a note of up to 15000 characters before NOTES LEN warns. | not-found | C1-4 | - | C1-4's closed event list (via B2) holds no calibrated event. | calibrated; 15000; note length; per-event threshold | - | - |
 | FH-3055 | tools/journal_echo.py | _check_accepted_r3 | rule | An accepted builder line with no critic input under its task id (no delegated critic, no critic:t-NNN token, no critic: skipped note) warns R3 MIRROR as self-certification. | not-found | C1-1; C4-2 | - | - | R3 MIRROR; critic input; critic: skipped; self-certification; delegated critic | - | - |

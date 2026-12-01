@@ -8,18 +8,18 @@ glob: CURRENT_CONTEXT.md
 glob: docs/FACTORY_RULES_INDEX.md
 glob: docs/ARCHITECTURE_INDEX.md
 glob: docs/OWNER_PRINCIPLES_INDEX.md
-source commit: b01363a15
+source commit: acbfcfc3c
 prefix: FR
 state: inventoried
 blocks: none -- inventory for the owner's confirmation of drops
 
 <!-- freeze:begin -->
 - CLAUDE.md 15d3925ba805
-- SYSTEM_PROMPT.md b04da02cc1ad
+- CURRENT_CONTEXT.md 55af826a408f
 - DECISIONS.md 67387e1d2c04
-- CURRENT_CONTEXT.md f4e7f9862f4b
-- docs/FACTORY_RULES_INDEX.md 19e14fb4fbcd
+- SYSTEM_PROMPT.md b04da02cc1ad
 - docs/ARCHITECTURE_INDEX.md 0d84dedeed0c
+- docs/FACTORY_RULES_INDEX.md 19e14fb4fbcd
 - docs/OWNER_PRINCIPLES_INDEX.md 1670bbff5ee5
 <!-- freeze:end -->
 
@@ -290,6 +290,7 @@ blocks: none -- inventory for the owner's confirmation of drops
 | FR-263 | docs/OWNER_PRINCIPLES_INDEX.md | Owner principles — index | rule | The routes for getting data: API, SSH, browser. | carried | forge/PRINCIPLES.md::Principles | rule | forge/PRINCIPLES.md "API, SSH, browser"; restored wave 1 | \bssh\b; browser in carry-forge CLAUDE.md, forge/BOOT.md, COORDINATOR.md, TESTING.md, calibration.md, .claude/agents, settings, hooks, tools | - | - |
 | FR-264 | docs/OWNER_PRINCIPLES_INDEX.md | Owner principles — index | rule | The red probe by default substitutes the value a broken product would give. | carried | forge/PRINCIPLES.md::Principles | rule | forge/PRINCIPLES.md "P30: The red probe by default substitutes the value a broken product would give, and the test must fail"; restored wave 1 | broken product in carry-forge CLAUDE.md, forge/BOOT.md, COORDINATOR.md, TESTING.md, calibration.md, .claude/agents, settings, hooks, tools | - | - |
 | FR-265 | docs/OWNER_PRINCIPLES_INDEX.md | Owner principles — index | rule | Haiku is banned; Terra is allowed (same gap as the second half of the old FR-52 row). | carried | forge/PRINCIPLES.md::Principles | rule | forge/PRINCIPLES.md "P7: The factory runs on Sonnet or Terra; Haiku is used nowhere."; restored wave 1 | haiku; terra in carry-forge CLAUDE.md, forge/BOOT.md, COORDINATOR.md, TESTING.md, calibration.md, .claude/agents, settings, hooks, tools | - | - |
+| FR-266 | CURRENT_CONTEXT.md | FROZEN since 25.11.2026 | idea | A note says the forge session lives in C:/QAFactory/forge2-repo (owner's word W-201), with its open work and move record, and the old repository stays frozen, its commits local. | not-found | none | - | moved since the first freeze | session lives; commits stay local; move record; move checklist; W-201 | - | - |
 
 No-mechanism lines:
 

@@ -10,7 +10,7 @@ glob: tools/journal_keys.py
 glob: tools/negative_lint.py
 glob: tools/pointer_lint.py
 glob: tools/piles.py
-source commit: cf14bbe86
+source commit: acbfcfc3c
 prefix: FH
 state: open
 blocks: C1-4, C1-5, B2
@@ -19,7 +19,7 @@ blocks: C1-4, C1-5, B2
 - .githooks/post-merge 143610e8ee3a
 - .githooks/pre-push 0f671b96b725
 - tools/coordinator_rules.py c09a6b002faf
-- tools/journal_keys.py 88ffd10e066f
+- tools/journal_keys.py 03f79634c2dd
 - tools/negative_lint.py b61ea6500ee9
 - tools/piles.py ce7211cd2d9c
 - tools/pointer_lint.py 7842368d15c0
@@ -64,7 +64,7 @@ blocks: C1-4, C1-5, B2
 | FH-1035 | tools/journal_keys.py | NODE_RE | rule | A delegated line's node is the form slug/N/id in a node field or one notes token; two different tokens or a malformed field link nothing and give a named reason. | dropped | B14 | - | Nodes are pile nodes; Part 5 section 1 'Not here' lists piles, batches, freezing, file zones and queues as not carried; the one work list (B11) replaces them. | - | spec B14 | - |
 | FH-1036 | tools/journal_keys.py | BAND_RE | mechanism | A journal line may carry id_band: a closed t-A..t-B range reserved for a second writer, or an open t-A.. that raises the file's own sequence; malformed, reversed or oversized bands give named reasons. | dropped | B14 | - | F109 (a): one developer per machine, ids from the journal's lock; bands are old multi-clone machinery (bands are retired in the old forge's own where output). | - | spec F109 | - |
 | FH-1037 | tools/journal_keys.py | BAND_MAX_SIZE | limit | Band limits: a closed band holds at most 1000 ids, starts at least 50 above the top id and at most 10000 above it, and at most 3 band lines are shown. | dropped | B14 | - | Goes with id bands (F109 (b) not taken). | - | spec F109 | - |
-| FH-1038 | tools/journal_keys.py | rule6_due | rule | COORDINATOR rule 6: an escalated line is owed at the second reject of one task at one tier, unless the first two rejects are both marked converging; then it is owed at the third. | not-found | C1-1; B2 | - | - | second reject; converging; escalated; same tier; reject count | - | - |
+| FH-1038 | tools/journal_keys.py | rule6_due | rule | COORDINATOR rule 6: an escalated line is owed at the second reject of one task at one tier, unless that second reject is marked converging, whatever the first was (owner's word 26.11.2026); then it is owed at the third. | not-found | C1-1; B2 | - | - | second reject; converging; escalated; same tier; reject count | - | - |
 | FH-1039 | tools/journal_keys.py | rule6_tier | rule | Rejects count per task per tier by model family, so sonnet and claude-sonnet-5-5 are one tier; a model the ladder cannot name keys by its raw value. | not-found | C1-1 | - | - | model family; tier; same tier; ladder | - | - |
 | FH-1040 | tools/journal_keys.py | peer_note | rule | A PARALLEL SESSION note at start says another main session of this project wrote a transcript N minutes ago, names at most 3 session stems and blocks nothing. | carried-differently | B14 | B14 K8 | B14 rule 5 prints 'neighbours:' from other journal files active in the last 24 h (5 shown, then 'and N more'), not from transcripts; it is also a note, not a refusal. | - | - | - |
 | FH-1041 | tools/journal_keys.py | PEER_CLEAR_SUFFIX | rule | After /clear the parallel-session note ends with '(possibly this session before /clear)' because the youngest peer file may be this session's own pre-clear transcript; no peer is dropped. | not-found | B14; B2 | - | - | before /clear; pre-clear; own transcript; peer | - | - |

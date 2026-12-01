@@ -1,7 +1,10 @@
 carrier: forge-skills
 part: 1 of 1
 root: C:/QAFactory/forge-repo
-glob: .claude/skills/boot-diet/SKILL.md, .claude/skills/idea-goal/SKILL.md, .claude/skills/session-handoff/SKILL.md, .claude/skills/session-retro/SKILL.md
+glob: .claude/skills/boot-diet/SKILL.md
+glob: .claude/skills/idea-goal/SKILL.md
+glob: .claude/skills/session-handoff/SKILL.md
+glob: .claude/skills/session-retro/SKILL.md
 source commit: b01363a15
 prefix: FS
 state: inventoried
