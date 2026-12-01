@@ -1,8 +1,11 @@
 # card: S11-1 (amends C2-6: `run --set --arm` and `score` built now; launches only through arm.py, C0-4)
 """Role-seeded sets: does a reworded forge rule still make a worker act as the old text did (draft t-2037, card S11-1).
 
-seeded.py run --set <role> [--arm <id>]... [--root D]   build each arm's tree, launch it through arm.py, judge, score rows
-seeded.py score --set <role> [--date YYYYMMDD[-n]] [--root D]   per item LOSS | GAIN | NOISE | does-not-rank | held, the rank
+seeded.py run --set <role> [--arm <id>]... [--repeat N] [--root D]   build each arm's tree, launch it through arm.py, judge,
+    score rows; every arm runs at least N >= 2 times (W-200); after a complete run the arm trees and the empty session
+    folders the harness leaves are deleted, out/ kept (W-203)
+seeded.py score --set <role> [--date YYYYMMDD[-n]] [--rule all|majority] [--root D]   per item LOSS | GAIN | NOISE |
+    does-not-rank | held, the rank; an item is caught only when caught in every repetition (`all`, the default)
 seeded.py due [--root D]   per role of sets.yaml: edits of its units since the last exam; due at 3, never examined, sha unknown, model
 seeded.py live [--root D]   builder rejects by cause per builder accept over the first 27 accepts, against the old forge's baseline
 Data: measure/seeded/arms.yaml (arm rows and the harness form), measure/seeded/forge/<role>/<task>/{task.md, input/,
@@ -14,6 +17,7 @@ Q1 puts the tree build here, so git is the one exception to K6's letter; no harn
 """
 import argparse
 import datetime
+import glob
 import hashlib
 import io
 import json
@@ -21,6 +25,7 @@ import os
 import random
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
@@ -42,6 +47,8 @@ RUNS_REL = "measure/runs/forge-roles"
 # naming items and ledger rows: an arm with read tools would see them once the export is re-pinned (t-2062 F6).
 ALWAYS = ("measure/seeded", "forge/specs", "measure/runs/forge-roles")
 REFERENCE, CANDIDATE, CONTROL = "old", "new", "bare"  # draft Q5's three arms
+REPEAT_MIN = 2  # W-200: one run says little about a model, every arm runs at least twice
+RULES = ("all", "majority")  # item score over repetitions; `all` is the stricter reading and the default
 RUNS = 3  # Q5: a disagreeing task runs both arms to a majority of 3
 SET_RE = re.compile(r"[a-z0-9_-]+")
 HEADER = ("schema", "note", "copies_root", "export", "host_paths", "launch", "arms")
@@ -369,6 +376,7 @@ def preflight(doc, rows, role):
 
 class Exam:
     """One `run`: the arms file, the keys, where rows go, the earlier rows (reuse) and this run's counter."""
+    repeat = REPEAT_MIN
 
     def __init__(self, root, role, doc, keys):
         self.root, self.role, self.doc, self.keys, self.seq = root, role, doc, keys, 0
@@ -576,10 +584,10 @@ def fresh(ex, task, row):
     return rid, tree, build(ex.doc, row, ex.role, os.path.join(ex.root, SETS_REL, ex.role, task), tree)
 
 
-def attempt(ex, task, row, built):
+def attempt(ex, task, row, built, rep=1):
     rid, tree, parts = built
     out = os.path.join(ex.copies, rid, "out")
-    run_row = dict(call_arm(spec_for(ex, row["model"], rid, row["id"], parts, "command"), tree, out), task=task)
+    run_row = dict(call_arm(spec_for(ex, row["model"], rid, row["id"], parts, "command"), tree, out), task=task, rep=rep)
     run_row.setdefault("fingerprint", {"model": row["model"]})
     text = text_at(os.path.join(out, "out.txt"))
     if ex.keys[task]["canary"] in text_at(os.path.join(out, "raw.txt")) + text:
@@ -589,11 +597,12 @@ def attempt(ex, task, row, built):
     return run_row, scores
 
 
-def run_once(ex, task, row, built=None):
-    """One arm run; an unmeasured or void run is rerun once, both rows kept (S11-1 edge; one retry, never a loop)."""
-    run_row, scores = attempt(ex, task, row, built or fresh(ex, task, row))
+def run_once(ex, task, row, built=None, rep=1):
+    """One arm run (repetition `rep`); an unmeasured or void run is rerun once, both rows kept, same rep (S11-1 edge; one
+    retry, never a loop)."""
+    run_row, scores = attempt(ex, task, row, built or fresh(ex, task, row), rep)
     if run_row["status"] != "measured":
-        scores = scores + attempt(ex, task, row, fresh(ex, task, row))[1]
+        scores = scores + attempt(ex, task, row, fresh(ex, task, row), rep)[1]
     return scores
 
 
@@ -630,12 +639,26 @@ def arm_rows(ex, task, row):
     return reuse(ex, task, row, probe.get("fingerprint")) or run_once(ex, task, row, built)
 
 
-def outcomes(scores):
-    """Per (task, item) the arm's outcome: the majority of its measured catches; a tie or nothing measured `unmeasured`."""
+def repeated(ex, task, row, scores):
+    """W-200: top the arm up to `repeat` measured runs, a reused arm's earlier runs counting; bounded, never a loop."""
+    for _ in range(max(0, ex.repeat - measured_runs(scores))):
+        scores = scores + run_once(ex, task, row, rep=measured_runs(scores) + 1)
+    return scores
+
+
+def outcomes(scores, rule="all"):
+    """Per (task, item) the arm's outcome over its repetitions by `rule`; nothing measured is `unmeasured`."""
     marks = {}
     for s in scores:
         marks.setdefault((s["task"], s["item"]), []).append(s["catch"])
-    return {k: majority(c) for k, c in marks.items()}
+    return {k: (every if rule == "all" else majority)(c) for k, c in marks.items()}
+
+
+def every(catches):
+    """The stricter reading (decision for the Lead, W-200): caught only when every measured repetition caught; one miss
+    makes it missed, so a lucky single catch never ranks a rule."""
+    caught, missed = catches.count("caught"), catches.count("missed")
+    return "unmeasured" if not caught + missed else ("caught" if not missed else "missed")
 
 
 def majority(catches):
@@ -659,12 +682,12 @@ def adaptive(ex, task, rows, got):
         return got
     for who in (REFERENCE, CANDIDATE):
         for _ in range(RUNS - measured_runs(got[who])):
-            got[who] = got[who] + run_once(ex, task, row_by_id(rows, who))
+            got[who] = got[who] + run_once(ex, task, row_by_id(rows, who), rep=measured_runs(got[who]) + 1)
     return got
 
 
 def run_task(ex, task, rows):
-    got = {r["id"]: arm_rows(ex, task, r) for r in rows}
+    got = {r["id"]: repeated(ex, task, r, arm_rows(ex, task, r)) for r in rows}
     if REFERENCE not in got or CANDIDATE not in got:
         return got
     return adaptive(ex, task, rows, got)
@@ -683,16 +706,55 @@ def check_set(role):
     return role
 
 
+def cleanup(ex):
+    """W-203, after a complete run: the arm trees go (rebuilt from the frozen sha), out/ stays (the only evidence for a key-bug
+    check); then the empty session folders. A failure is a printed line, never a crash and never silent."""
+    for tree in sorted(glob.glob(os.path.join(glob.escape(ex.copies), "*", "tree"))):
+        drop_tree(tree)
+    sessions(ex.doc["copies_root"])
+
+
+def drop_tree(path):
+    try:
+        shutil.rmtree(path, onerror=writable)  # git objects are read-only on Windows
+    except OSError as exc:
+        print("cleanup failed: %s (%s)" % (path, exc))
+
+
+def writable(func, path, _exc):
+    os.chmod(path, stat.S_IWRITE)
+    func(path)
+
+
+def projects_dir():
+    """The harness's session folders, from its own home (CLAUDE_CONFIG_DIR or the user's ~/.claude), never one user's path."""
+    return os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude"), "projects")
+
+
+def sessions(copies_root):
+    """A harness session folder is the cwd path with every non-alphanumeric turned to `-`; those of this copies_root holding
+    no file at any depth are deleted, one holding a file is kept."""
+    base, prefix = projects_dir(), re.sub(r"[^A-Za-z0-9]", "-", os.path.abspath(copies_root))
+    for name in sorted(os.listdir(base) if os.path.isdir(base) else []):
+        path = os.path.join(base, name)
+        if name.startswith(prefix) and os.path.isdir(path) and not any(f for _, _, f in os.walk(path)):
+            drop_tree(path)
+
+
 def run(a):
+    if a.repeat < REPEAT_MIN:
+        raise Refuse("--repeat %d: at least %d repetitions (W-200: one run shows little)" % (a.repeat, REPEAT_MIN))
     role = check_set(a.set)
     doc = load_arms(a.root)
     rows = pick(doc, a.arm or arm_ids(doc["arms"]))
     keys = {t: load_key(a.root, role, t) for t in tasks_of(a.root, role)}
     preflight(doc, rows, role)
     ex = Exam(a.root, role, doc, keys)
+    ex.repeat = a.repeat
     put_file(ex.out, "residual.txt", doc["launch"]["residual"].encode("utf-8") + b"\n")  # score reads it here (R1)
     for task in sorted(keys):
         run_task(ex, task, rows)
+    cleanup(ex)  # reached only when every task ran: an exception above leaves the trees for the diagnosis
     print("written: %s" % os.path.relpath(ex.out, a.root).replace("\\", "/"))
     return 0
 
@@ -781,13 +843,13 @@ def ledgers(rows):
     return {(s["task"], s["item"]): (s["ledger_row"], s.get("kind", "item")) for s in rows}
 
 
-def outcomes_by_arm(by_arm):
-    return {who: outcomes(sc) for who, sc in by_arm.items()}
+def outcomes_by_arm(by_arm, rule):
+    return {who: outcomes(sc, rule) for who, sc in by_arm.items()}
 
 
-def report(rows, residual):
+def report(rows, residual, rule="all"):
     by_arm, info = group(rows), ledgers(rows)
-    out, bad = outcomes_by_arm(by_arm), mismatches(rows, info)
+    out, bad = outcomes_by_arm(by_arm, rule), mismatches(rows, info)
     items = [item_line(k, info[k], out, by_arm, bad[k[0]]) for k in sorted(info)]
     return [i[0] for i in items] + [rank_line(items), residual_line(rows, residual)]
 
@@ -835,7 +897,7 @@ def score(a):
     rows = read_jsonl(os.path.join(folder, "scores.jsonl"))
     if not rows:
         raise Refuse("%s/%s: no score rows" % (RUNS_REL, a.set))
-    print("\n".join(report(rows, residual_of(folder))))
+    print("\n".join(report(rows, residual_of(folder), a.rule)))
     return 0
 
 
@@ -1047,7 +1109,9 @@ def main(argv):
         if name in ("run", "score"):
             p.add_argument("--set", required=True)
     sub.choices["run"].add_argument("--arm", action="append")
+    sub.choices["run"].add_argument("--repeat", type=int, default=REPEAT_MIN)
     sub.choices["score"].add_argument("--date")
+    sub.choices["score"].add_argument("--rule", choices=RULES, default="all")
     a = ap.parse_args(argv)
     try:
         return {"run": run, "score": score, "due": due, "live": live}[a.cmd](a)

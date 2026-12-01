@@ -68,6 +68,12 @@ def world(tmp_path_factory):
     return tmp, doc
 
 
+@pytest.fixture(autouse=True)
+def harness_home(tmp_path, monkeypatch):
+    """The cleanup reads the harness's projects folder: a temp one, never the user's."""
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
+
+
 def lay(tmp, doc, key=KEY, name="root"):
     """A repo root holding arms.yaml and set critic/T1; a value given as bytes is written as is (broken files)."""
     root = os.path.join(tmp, name)
@@ -245,7 +251,7 @@ def test_three_exams_with_reuse(world, monkeypatch, capsys):
     assert days[2].endswith("-3") and len(set(old_runs)) == len(old_runs) == 3, (days, old_runs, out)
     new2, new3 = [{r["run"] for r in folder if r["arm"] == "new"} for folder in runs[1:]]
     assert new3 and not new3 & new2, "Q5 re-run: the new arm is always launched, never reused (critic t-2062 r2 M2)"
-    assert "T1 T1.D1 forge-roles.1.md#c8 LOSS | old 3/3 caught; new 0/3 caught; bare 0/1 caught" in lines, lines
+    assert "T1 T1.D1 forge-roles.1.md#c8 LOSS | old 3/3 caught; new 0/3 caught; bare 0/2 caught" in lines, lines
     assert lines[-2:] == ["rank: does not rank (1 discriminating, 0 unmeasured; LOSS 1, GAIN 0)",
                           "residual: tools Read, Glob, Grep: no run, no write; judged_by run items: none"], lines
     os.remove(os.path.join(base, days[1], "residual.txt"))
@@ -442,3 +448,49 @@ def test_append_after_a_missing_line_feed(tmp_path, before, rows):
     seeded.append(str(p), [{"b": 2}])
     got = p.read_bytes()
     assert got.startswith(before) and len(seeded.read_jsonl(str(p))) == rows and not got.startswith(b"\n") and got.endswith(b"\n")
+
+
+# t-2126: repetitions (W-200) and cleanup (W-203)
+def stubbed(world, monkeypatch, name):
+    monkeypatch.setattr(seeded, "build", fake_build)
+    monkeypatch.setattr(seeded, "call_arm", arm_in_process)
+    monkeypatch.setattr(arm, "run_cmd", fake_cmd)
+    return world[1], lay(world[0], world[1], name=name)
+
+
+def test_repeat_below_two_refused(world, monkeypatch, capsys):
+    _, root = stubbed(world, monkeypatch, "rep1")
+    assert seeded.main(["run", "--set", "critic", "--repeat", "1", "--root", root]) == 2
+    assert "at least 2" in capsys.readouterr().out and not os.path.isdir(os.path.join(root, seeded.RUNS_REL))
+
+
+def test_two_repetitions_then_cleanup(world, monkeypatch):
+    """W-200: every arm twice, each row with its index; W-203: trees gone, out/ kept, an empty session folder deleted, one
+    holding a file kept."""
+    doc, root = stubbed(world, monkeypatch, "rep2")
+    sess = os.path.join(os.environ["CLAUDE_CONFIG_DIR"], "projects")
+    prefix = seeded.re.sub(r"[^A-Za-z0-9]", "-", doc["copies_root"])
+    os.makedirs(os.path.join(sess, prefix + "-a", "sub"))
+    seeded.put_file(os.path.join(sess, prefix + "-b"), "t.jsonl", b"{}")
+    assert seeded.main(["run", "--set", "critic", "--root", root]) == 0
+    base = os.path.join(root, seeded.RUNS_REL, "critic")
+    runs = seeded.read_jsonl(os.path.join(base, os.listdir(base)[0], "runs.jsonl"))
+    assert {(r["arm"], r["rep"]) for r in runs if r["arm"] != "judge"} == {(w, n) for w in ("old", "new", "bare") for n in (1, 2)}
+    left = [os.path.join(b, d) for b, ds, _ in os.walk(os.path.join(doc["copies_root"], "forge-roles")) for d in ds]
+    assert not [d for d in left if d.endswith("tree")] and [d for d in left if d.endswith("out")], left
+    assert sorted(os.listdir(sess)) == [prefix + "-b"]
+
+
+def test_deletion_failure_is_printed(world, monkeypatch, capsys):
+    _, root = stubbed(world, monkeypatch, "rep3")
+    monkeypatch.setattr(seeded.shutil, "rmtree", lambda *a, **k: (_ for _ in ()).throw(PermissionError("locked")))
+    assert seeded.main(["run", "--set", "critic", "--root", root]) == 0
+    assert "cleanup failed: " in capsys.readouterr().out
+
+
+def test_item_score_over_repetitions_both_ways():
+    word = lambda r, rule: seeded.report(r, "r", rule)[0].split(" | ")[0].split()[-1]
+    three = rows("T1.D1", "L1", old="caught caught", new="caught missed caught", bare="missed")
+    assert (word(three, "all"), word(three, "majority")) == ("LOSS", "held"), "one miss = missed; 2 of 3 = caught"
+    tie = rows("T1.D1", "L1", old="caught caught", new="caught missed", bare="missed")
+    assert word(tie, "majority") == "unmeasured", "a tie is unmeasured"
