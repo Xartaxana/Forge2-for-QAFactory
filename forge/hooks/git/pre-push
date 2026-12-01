@@ -37,6 +37,7 @@ DOORS = {
     "release": "a release push carries owner-word: <words> <date> in the pushed commit, a person's recorded word",
     "ci": "ci.py is green before a push; fix the red job, then push",
     "history": "rebuild the reviewed commits on main without the local-only history (cherry-pick), then push that branch",
+    "root": "rebuild the branch on main without that history (cherry-pick or export)",
     "shallow": "git fetch --unshallow, then push",
     "worktree": "retry, or push from a clean tree",
     "git": "git must run to judge the push; fix git, then push",
@@ -192,12 +193,13 @@ def history(root, remote, sha, only, present):
 
 
 def line_refusals(refs, entry):
-    """The refusal texts of one pushed sha: refs is the text of its distinct pushed refs, entry its history (n, first, held)."""
+    """The (text, door key) refusals of one pushed sha: refs is the text of its distinct pushed refs, entry its history (n, first,
+    held). No text carries its door: refuse_git prints the door line (review t-9123 F1, the card's door form)."""
     n, first, held = entry
-    out = ["local-only history: %d commits of %s are reachable from local/ or refs/original/ and not from main (first %s)"
-           % (n, refs, first)] if n else []
-    return out + ["history holds the old forge's root %s (%s); publication cannot be undone; door: rebuild the branch on main "
-                  "without that history (cherry-pick or export)" % (r[:12], refs) for r in held]
+    out = [("local-only history: %d commits of %s are reachable from local/ or refs/original/ and not from main (first %s)"
+            % (n, refs, first), "history")] if n else []
+    return out + [("history holds the old forge's root %s (%s); publication cannot be undone" % (r[:12], refs), "root")
+                  for r in held]
 
 
 def old_roots(root):
@@ -211,8 +213,15 @@ def old_roots(root):
 
 def joined(out):
     """The refusal of a step from its lines, each once and none cut (t-9123 F5: a name past a cap is lost, the journal holds only
-    the door), or None."""
-    return ("\n".join(dict.fromkeys(out)), "history") if out else None
+    the door), or None. out: (text, door key) pairs; the keys, each once in the order of the texts, joined by `,` (door_of)."""
+    if not out:
+        return None
+    return "\n".join(dict.fromkeys(t for t, _ in out)), ",".join(dict.fromkeys(k for _, k in out))
+
+
+def door_of(keys):
+    """The door line of a step's refusal: each distinct door of its `,`-joined keys once, joined by ` | ` (review t-9123 F1)."""
+    return " | ".join(dict.fromkeys(DOORS[k] for k in keys.split(",")))
 
 
 def step_irreversible(root, remote, url, act):
@@ -234,7 +243,7 @@ def step_irreversible(root, remote, url, act):
     for f in act:
         bad = next((r for r in (f[0], f[2]) if LOCAL_REF.match(r)), None)
         if bad:
-            names.append("local/ refs stay on this machine: %s" % bad)
+            names.append(("local/ refs stay on this machine: %s" % bad, "history"))
         else:
             refs.setdefault(f[1], {})[f[0]] = 1
     for sha, rs in refs.items():
@@ -378,7 +387,7 @@ def step_body(lines, note):
         root = ss.toplevel()
         name, url = (sys.argv[3:] + ["", ""])[:2]
         r = STEP[sys.argv[2]][0](root, name, url, parse(lines)[2])
-        return HIO.refuse_git(root, "pre-push", r[0], DOORS[r[1]]) if r else 0
+        return HIO.refuse_git(root, "pre-push", r[0], door_of(r[1])) if r else 0
     except ss.Cannot as exc:
         return HIO.refuse_git(root, "pre-push", str(exc), DOORS["git"])
 

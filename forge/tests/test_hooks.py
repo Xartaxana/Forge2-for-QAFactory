@@ -92,7 +92,8 @@ def mkroot(p, remote=None, ci=True):
 
 
 def mkrepo(p):
-    p = mkroot(p, {"origin": "o", "measure_cleared": None})
+    # old_roots (card B19, K5: absent -> refused): one id absent from the fixture, as forge 2's own remote.json lists roots it lacks
+    p = mkroot(p, {"origin": "o", "measure_cleared": None, "old_roots": ["e" * 40]})
     git(p, "init", "-q", "-b", "main")  # one git call, the config appended (t-1984 N5: the file runs under 10 s)
     with open(p + "/.git/config", "a", encoding="utf-8") as fh:
         fh.write("[user]\n\tname = t\n\temail = t@t\n[core]\n\tautocrlf = false\n")
@@ -168,7 +169,7 @@ def test_pre_push_range(leaky):
                                         ("first", line(c3)), ("delete", [("(delete)", Z, "refs/heads/b", c3)]))}
     assert [got[n][0] == 0 for n in got] == [True, False, False, False, True]
     assert [got[n][2] for n in got] == [True, False, False, False, False]
-    assert all(c2[:7] in got[n][1] and "fixture-key" in got[n][1] and tok() not in got[n][1] for n in ("k3", "new", "first"))
+    assert all(c2[:7] in got[n][1] and "fixture-key" in got[n][1] and "\ndoor: " + pp.DOORS["scan"] in got[n][1] and tok() not in got[n][1] for n in ("k3", "new", "first"))
     log = open(r + "/logs/journal/git-hooks.jsonl", encoding="utf-8").read()
     assert '"event": "refuse"' in log and "pre-push:" in log and tok() not in log
 
@@ -185,7 +186,7 @@ def test_pre_commit_judges_git_index_file(tmp_path):
     for a in (["read-tree", "HEAD"], ["add", "--", "n.txt"]):
         run(["git", "-C", r] + a, r, GIT_INDEX_FILE=idx)
     code, out = hook("git/pre-commit", [], r, GIT_INDEX_FILE=idx)
-    assert code == 1 and "fixture-key" in out and tok() not in out and hook("git/pre-commit", [], r)[0] == 0
+    assert code == 1 and "fixture-key" in out and "\ndoor: " + pc.DOORS["found"] in out and tok() not in out and hook("git/pre-commit", [], r)[0] == 0
     assert "pre-commit:" in open(r + "/logs/journal/git-hooks.jsonl", encoding="utf-8").read()
 
 
@@ -195,7 +196,13 @@ def test_pre_commit_judges_git_index_file(tmp_path):
                                         ("git/pre-commit", b"")])
 def test_crash_git_absent(leaky, tmp_path, name, stdin):  # t-1984 N5: the module repo; git is absent anyway
     code, out = hook(name, ["origin", "o"], leaky[0], stdin, PATH=str(tmp_path))
-    assert code == 1 and "refused" in out and "git failed" in out
+    assert code == 1 and "refused" in out and "git failed" in out and "\ndoor: git must run to judge the " in out
+
+
+# expected from: card B19 "door form" (a git-hook refusal ends with `door: <door>`, AR-9); AR-27: no door named is said, never silent
+@pytest.mark.parametrize("door,want", [("d1", "d1"), ("", "? (none named)"), (None, "? (none named)")])
+def test_refuse_git_door_line(capsys, door, want):
+    assert hio.io.refuse_git(None, "h", "t", door) == 1 and capsys.readouterr().err.splitlines() == ["h: refused: t", "door: " + want]
 
 
 # expected from: card C1-5 (the one table, AR-15) and the brief's section 3 Table edge (every malformed shape ->
@@ -246,6 +253,7 @@ def steps(tmp_path, monkeypatch, remote, url="o", ents=(), msg="m", ref="refs/he
     if ci:
         put(root + "/ci-exit", str(ci))
     monkeypatch.setattr(pp, "dirty_here", lambda r: 0)  # B14: the fixture root is no repository; its own rows are below
+    monkeypatch.setitem(pp.STEP, "irreversible", (lambda *a: None, 120))  # B19 reads real git: its rows are test_irreversible.py
     msgs = [msg] if isinstance(msg, str) else msg  # one message per commit, the tip (the pushed sha) first
     ids = [c * 40 for c in "ad"][:len(msgs)]
     monkeypatch.setattr(ss, "git", lambda r, *a: msgs[ids.index(a[-1])].encode() if a[0] == "log" else (b"a" * 40 + b"\n")
@@ -295,7 +303,7 @@ def test_pre_push_lines(monkeypatch, tmp_path):
     good = "refs/heads/m %s refs/heads/m %s" % ("a" * 40, Z)
     assert pp.body([], "") == 0 and pp.body(None, "no input") == 1 and not calls
     names = lambda: [s[0] for s in calls[-1][0]]  # noqa: E731
-    assert pp.body([good], "") == 0 and names() == ["remote", "scan", "measure", "release", "ci"] and calls[-1][1] == good + "\n"
+    assert pp.body([good], "") == 0 and names() == ["remote", "irreversible", "scan", "measure", "release", "ci"] and calls[-1][1] == good + "\n"
     assert pp.body(["a b c", None, "r " + "g" * 40 + " r " + Z, good], "") == 1 and "ci" not in names() and good in calls[-1][1]
 
 
@@ -627,6 +635,7 @@ def test_session_start_blocks(tmp_path, source, carr):
     assert "snapshot: logs/journal/snapshots/a.md (~0m old) | open: t1" in out  # B17 (c): no stamp in the name -> file time, `~`
     # B14 rule 5 (t-2135 F7): the neighbours replace block (4)'s previous-session line on every source
     assert ("forge/carriers.json absent (B7)" in out) == bool(carr) and "previous session" not in out
+    assert "; a push of a local/ ref or of local-only history, or of a history holding an old forge root (door: the pre-push line names it)" in out  # card B19 Delivers
     put(root + "/forge/BOOT.md", "BOOTTEXT")
     out = start(root, source)[1]
     assert "BOOTTEXT" in out and (RN in out)

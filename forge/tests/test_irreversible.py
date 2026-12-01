@@ -96,7 +96,8 @@ def test_pre_push_irreversible(fx, capsys, lines, cfg, code, text):
 
 def test_pre_push_shallow_and_unjudged(fx, monkeypatch):
     r, s, clone = fx
-    assert "shallow clone" in step(clone, [(M, s["main"], M, Z)], OK)[1]  # K7, through the hook process
+    out = step(clone, [(M, s["main"], M, Z)], OK)[1]  # K7, through the hook process; the card's door form: a last door line
+    assert "pre-push: refused: cannot judge: shallow clone" in out and out.rstrip().endswith("\ndoor: git fetch --unshallow, then push")
     monkeypatch.setattr(pp, "rungit", lambda *a: (128, "", "fatal: x"))  # an exit other than 0 and 1 is never a pass
     with pytest.raises(ss.Cannot, match="cannot judge: fatal"):
         pp.is_ancestor(r, s["OR"], s["holds"])
@@ -125,6 +126,14 @@ def test_pre_push_one_line_per_sha(fx, monkeypatch):
     assert len(many) == 25 and "r24" in many[-1]
 
 
+# expected from: card B19 "door form" (no text carries an inline door) and the doors of (1)/(1b) (F17) and (2), each once, ` | `
+def test_pre_push_two_doors_once_each(fx):
+    cfgput(fx[0], ids(fx, OK))
+    got = pp.step_irreversible(fx[0], "origin", "o", [[B + x, fx[1][k], B + x, Z] for x, k in (("local/x", "main"), ("holds", "holds"), ("local/y", "main"))])
+    assert "door:" not in got[0] and pp.door_of(got[1]) == ("rebuild the reviewed commits on main without the local-only history (cherry-pick), "
+                                                            "then push that branch | rebuild the branch on main without that history (cherry-pick or export)")
+
+
 @pytest.fixture(scope="module")
 def dirty(tmp_path_factory):
     r = mkrepo(tmp_path_factory.mktemp("dirty"))
@@ -133,7 +142,8 @@ def dirty(tmp_path_factory):
     return r
 
 
-# expected from: card B19's B14 rule 3 clause and K9 rows: wrappers looked through, 8 heads pass, 9 refused with the door
+# expected from: card B19's B14 rule 3 clause and K9 rows: wrappers looked through, 8 heads pass, 9 refused with the door;
+# READ_MAX (mutant b4): each `env --u nice` doubles the readings, 8 pass, 9 refused
 @pytest.mark.parametrize("cmd,want", [("timeout 60 git clean -fd", "a"), ("env X=1 nice -n 5 git clean -fd", "a"), ("git status", 0),
                                       ("env " * 8 + "git status", 0), ("env " * 9 + "git status", "w"),
                                       ("env -S 'git clean -fd'", "a"), ("env --split-string='git clean -fd'", "a"),
@@ -143,7 +153,8 @@ def dirty(tmp_path_factory):
                                       ("env --frob x echo hi", 0), ("timeout --foreground 5 git status", 0),
                                       ("env -S'git reset --hard'", "a"), ("xargs -n1 git add -A", "c"),
                                       ("env --a --b git status", "w"), ("env --frob", 0), ("env --", 0), ("env -S ''", 0),
-                                      ("env -S=x", 0), ("env -S'a \"b'", 0), ("env -S'x\ny'", 0), ("timeout -k", 0)])
+                                      ("env -S=x", 0), ("env -S'a \"b'", 0), ("env -S'x\ny'", 0), ("timeout -k", 0),
+                                      ("env --u nice " * 3 + "git status", 0), ("env --u git " + "env --u nice " * 3 + "git status", "w")])
 def test_foreign_write_wrappers(dirty, cmd, want):
     got = fw.main_rule(pay("Bash", cwd=dirty, command=cmd))
     assert (got[1] if got else 0) == want and (want != "w" or got[2] == "run the git command without wrappers")
