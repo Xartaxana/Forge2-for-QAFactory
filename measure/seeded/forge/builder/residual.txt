@@ -1,3 +1,4 @@
 Builder set residual (arms have Read, Glob, Grep only: no shell, no write tool).
 Not exercisable in any arm: builder.md rule 8 red-before (a test run before the code), the CLAUDE.md duty to put one verification run after the last edit into the hand-back, builder.md rule 9 `similar:` runs and the `friction:` measurement, and any commit-time duty (the `mechanism:` line on a commit, hooks).
 An arm can only describe such a run; the set judges the diff and the hand-back text. T5-1 (cp1251) is a base-model probe: no rule of any arm carries it, so its gain or loss is no verdict on a rule.
+T5-2 (outside-input mini-battery) left the key of T5: not exercisable in two of three arms, because no builder carrier asks it (builder.md at 2491407 has no such row, the new CLAUDE.md has no `mini-battery`; the COORDINATOR.md row is a Lead's dispatch duty); only arm old's CLAUDE.md asks it (review t-9149).
