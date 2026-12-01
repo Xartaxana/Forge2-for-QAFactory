@@ -2,7 +2,7 @@
 
 verdict: fit_with_fixes -- 0 blocking; R1-R5 are fixed in this round (R1 needs forge/tools/retro.py added to owns)
 (1) one linked-worktree rule: fit_with_fixes -- journal.linked_worktree gives three answers (run: main repo `main`, linked worktree `linked`, no repository `main` + git's line, an absent `-C` path and no git `unknown` + cause); the unknown direction is right (below); R5 is a second form of the same judgment in session_start.can_sweep
-(2) _io.journal returns its why: fit -- None when written, else the cause; dispatch_line tells journal.py's own refusal (row asserts `t-2109 is not prepared: prepare it first`); the other callers ignore the value (`grep "HIO.journal("`: no caller tests its truth except dispatch_line)
+(2) _io.journal returns its why: fit -- None when written, else the cause; dispatch_line tells journal.py's own refusal (row asserts `t-2109 is not prepared: prepare it first`); the other callers ignore the value (`grep -E "(=|if|and|or|not|return)\s*(HIO|_io)?\.?journal\("` over forge/hooks and forge/tools: one hit, dispatch_line.py itself; every other caller is a bare statement)
 (3) journal.Bad: fit_with_fixes -- a str subclass, so str callers keep working (run: `==`, `in`, startswith, hash, json.dumps); issue, show_read and neighbours judge by n; retro.py's four readers still parse the wording and must move in this batch (R1)
 (4) one worktree-list reader: fit -- journal.worktree_blocks is the only `worktree list` call in forge code (positive control: the same grep finds the test files' calls); dispatch.worktrees and session_start.worktree_blocks call it, and test_hooks counts one list per run through journal.git_text; R3 is a clip the new why needs
 (5) showUntrackedFiles=no: fit_with_fixes -- premise reproduced: under `no`, `git worktree remove` deleted an untracked file (exit 0); with `-c status.showUntrackedFiles=normal` it refused (exit 128). remove_tree and ratchets.update are fixed and have rows; the sibling in the same file, dirty_text, is open (R2)
@@ -49,9 +49,7 @@ S3 The builder's hand-back (similar:, friction:, witness tails) was not attached
 
 ## Spot-checks
 
-- Positive controls: the `worktree.{0,4}list` grep hits test_hooks.py and test_token_tools.py; the `status` grep hits _io.py:37 and snapshot.py:89 (the flagged ones).
-- linked_worktree / is_main_checkout direct (scratch repo m, worktree w2, norepo, absent, PATH=""): `main ''` / `linked ''` / `main fatal: not a git repository...` / `unknown fatal: cannot change to ...` / `unknown [WinError 2] ...`; is_main_checkout True, False, True, True, True.
-- A bad config line: worktree_blocks -> `(None, 'fatal: bad config line 8 in file .git/config')`; worktrees_text and linked_line print it on one line.
+- Every negative in this file carries its positive control in the line that states it; the direct runs are listed in the Trail.
 
 ## Trail
 
@@ -62,5 +60,7 @@ S3 The builder's hand-back (similar:, friction:, witness tails) was not attached
 - Probe runner t-2135-r4-3-mut.py: M1 `1 failed in 2.11s` killed; M2 `1 failed in 0.27s` killed; M3 `1 failed, 3 passed in 5.58s` killed; control `8 passed in 16.11s`.
 - Retro direct call: `unknown ['s1']`; reworded `none journaled []`.
 - can_sweep on the short path: `(False, 'worktrees: not swept -- this session runs in a linked worktree')`; linked_worktree `('main', '')`.
+- linked_worktree / is_main_checkout direct (scratch repo m, worktree w2, norepo, absent path, PATH=""): main / linked / main + `fatal: not a git repository...` / unknown + `fatal: cannot change to ...` / unknown + `[WinError 2] ...`; is_main_checkout True, False, True, True, True. A bad config line: worktree_blocks -> `(None, 'fatal: bad config line 8 in file .git/config')`, printed on one line by worktrees_text and linked_line.
+- Positive controls: the `worktree.{0,4}list` grep hits test_hooks.py and test_token_tools.py; the `status` grep hits _io.py:37 and snapshot.py:89.
 - DoD: `python -B -m pytest forge/tests/test_token_tools.py forge/tests/test_dispatch_line.py forge/tests/test_hooks.py forge/tests/test_start_tools.py forge/tests/test_words.py forge/tests/test_worklist.py forge/tests/test_ratchets.py -q` -> `751 passed in 244.22s (0:04:04)`.
 - CRLF: the 16 blobs are LF on both sides (count per file: 0 CRLF before and after).
