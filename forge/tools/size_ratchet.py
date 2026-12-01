@@ -8,13 +8,19 @@ A path with no file is `absent: 0`. `stage_start_load: null` is `not set` (F248)
 The figure line `tests: <t> lines, product: <p> lines (ratio <t/p>)` is never a verdict (B20 (f)): a file it cannot read
 makes the line n/a naming the file (t-1992 N1); a measured nonblank_lines row still reads strictly (exit 2).
 """
+import fnmatch
+import itertools
 import os
+import re
 import sys
 
 import ratchets
 
 REL = "forge/budgets.json"
-UNITS = ("bytes", "nonblank_lines", "rows", "limit")
+UNITS = ("bytes", "nonblank_lines", "rows", "limit", "mechanisms", "kept")
+MECH = ("forge/tools/*.py", "forge/hooks/*.py", "factory/tools/*.py", "factory/hooks/*.py", "measure/tools/*.py", "forge/hooks/git/*",
+        "forge/*.json", "forge/*.yaml", "f/data/*.yaml")
+LINE = re.compile(r"^mechanism: (.+?) -- (.*)$", re.M)
 TESTS = ("forge/tests/**/*.py", "factory/tests/**/*.py")
 PRODUCT = tuple(d + "/**/*.py" for d in ("forge/tools", "forge/hooks", "factory/tools", "factory/hooks", "measure/tools")) + ("forge/hooks/git/*",)
 
@@ -31,7 +37,7 @@ def check_rows(data):
         ok = isinstance(row, dict) and row.get("unit") in UNITS
         ok = ok and (open_row(row) or type(row.get("ceiling")) is int and row["ceiling"] >= 0)
         paths = row.get("paths") if ok else None
-        if not ok or (row["unit"] != "limit" and not (isinstance(paths, list) and paths and all(isinstance(p, str) for p in paths))):
+        if not ok or (row["unit"] not in ("limit", "mechanisms") and not (isinstance(paths, list) and paths and all(isinstance(p, str) for p in paths))):
             raise ratchets.Refuse("%s row %s: needs a known unit, a non-negative integer ceiling and paths" % (REL, key))
     return rows
 
@@ -52,8 +58,37 @@ def count_rows(root, rel):
     return len(data["rows"])
 
 
+def items(root, rev):
+    """B16 (b): the mechanisms of a committed tree: files by MECH, settings hook scripts, ci-jobs ids (a non-git root: none)."""
+    found = {f for f in ratchets.text_of(ratchets.git(root, "ls-tree", "-r", "--name-only", rev)).split(chr(10))
+             if any(fnmatch.fnmatchcase(f, p) and f.count("/") == p.count("/") for p in MECH)}
+    for h in (ratchets.base_doc(root, rev, ".claude/settings.json", str) or {}).get("hooks", {}).values():
+        found |= {"settings:" + s for g in h for x in g["hooks"] for s in re.findall(r"[^/\s\"]+\.py", x["command"])}
+    return found | {"ci:" + r["id"] for r in ratchets.base_doc(root, rev, "forge/ci-jobs.json", str) or ()}
+
+
+def owed(root, base, out):
+    """B16 (b): each mechanism new against the base needs a `mechanism: <it> -- protects ..; origin ..; cost ..; pays ..` line."""
+    log, code = ratchets.text_of(ratchets.git(root, "log", "--format=%B", "%s..HEAD" % base)), 0
+    for item in sorted(items(root, "HEAD") - items(root, base)):
+        hit = [r for s, r in LINE.findall(log) if item.split(":")[-1] in s][:1]
+        bad = [p for p in ("protects", "origin", "cost", "pays") if hit and not re.search(r"(^|; )%s [^;\s]" % p, hit[0])]
+        if bad or not hit:
+            out(ratchets.finding("mechanism::" + item, "needs a `mechanism:` line" if not hit else "line lacks " + ", ".join(bad)))
+            code = 1
+    return code
+
+
+def kept(root, rel):
+    """B16 (a): the `- ` reason lines under `Kept outside the layers` (no heading: 0)."""
+    tail = ratchets.text_file(root, rel).partition("Kept outside the layers")[2].split(chr(10))[1:]
+    return sum(1 for ln in itertools.takewhile(lambda x: x.startswith("- ") or not x.strip() or x[0] == " ", tail) if ln[:2] == "- ")
+
+
 def measure(root, row):
     """The row's value, or None when no file of its paths exists."""
+    if row["unit"] == "mechanisms":
+        return len(items(root, "HEAD"))
     files = ratchets.files_of(root, row["paths"])
     if not files:
         return None
@@ -61,6 +96,8 @@ def measure(root, row):
         return sum(os.path.getsize(os.path.join(root, f)) for f in files)
     if row["unit"] == "nonblank_lines":
         return sum(nonblank(root, f) for f in files)
+    if row["unit"] == "kept":
+        return sum(kept(root, f) for f in files)
     return sum(count_rows(root, f) for f in files)
 
 
@@ -72,11 +109,9 @@ def judge_row(root, key, row, out):
         out("%s: limit %d (read by its tool)" % (key, row["ceiling"]))
         return 0
     value = measure(root, row)
-    if open_row(row):
-        out("%s: %s (no ceiling: measured only)" % (key, "absent: 0" if value is None else "%d %s" % (value, row["unit"])))
-        return 0
-    out("%s: %s (ceiling %d)" % (key, "absent: 0" if value is None else "%d %s" % (value, row["unit"]), row["ceiling"]))
-    if (value or 0) <= row["ceiling"]:
+    out("%s: %s (%s)" % (key, "absent: 0" if value is None else "%d %s" % (value, row["unit"]),
+                         "no ceiling: measured only" if open_row(row) else "ceiling %d" % row["ceiling"]))
+    if open_row(row) or (value or 0) <= row["ceiling"]:
         return 0
     out(ratchets.finding("%s::%s" % (REL, key), "value %d > ceiling %d" % (value, row["ceiling"])))
     return 1
@@ -114,6 +149,7 @@ def run(argv):
     old = ratchets.base_doc(a.root, base, REL, print)
     if old is not None:
         codes.append(ratchets.judge_raises(a.root, base, REL, raised(check_rows(old), rows), print))
+        codes.append(owed(a.root, base, print))
     print(figure(a.root))
     return ratchets.verdict(codes)
 

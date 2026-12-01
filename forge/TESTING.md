@@ -4,8 +4,12 @@ Card C1-6 (amended by B8). Rule text for workers; each rule is stated once.
 
 1. What is tested. Tool code only: files under `forge/tools/`, `forge/hooks/`, `factory/tools/`, `measure/tools/`. Rule
    text, documents and config have no test; they are judged by their card's keys.
-2. Layers. Two, no third: stories run on real run artifacts once such artifacts exist, and data joints (one data file
-   read against the file or tool that consumes it). A test outside these layers is not written.
+2. Layers. Three, no fourth: stories on real run artifacts; data joints (one data file read against the file or tool that
+   consumes it); and a table of cases for a PURE function with real combinatorics -- parsing of ids, keys and hashes, number
+   arithmetic (e.g. A1's wall minus test intervals). Pure: no file, process, clock or network. The functions are listed
+   below the rules, each with the combinatorics that earns it, a line added by the Lead; one table per listed function. A
+   reviewer refuses: a table for an unlisted function; for a function that does I/O; a second table for a listed one; a row
+   per branch or per spec edge instead of per input class.
 3. One parameterised table per behaviour. A new case is a row of an existing table; a new test file only where the
    card's `test:` line places it.
 4. `expected from:` names where the expected value came from, and only three sources are legal: the spec (a card line
@@ -22,3 +26,10 @@ Card C1-6 (amended by B8). Rule text for workers; each rule is stated once.
    with `not judged here: <job>` and is red on Actions. `all-green` is the only required check.
 8. The `tests` job stays `not_built` until the first file under
    `forge/tests/` lands.
+
+Layer-3 functions (one table each; the Lead adds a line): none yet.
+
+Kept outside the layers (a table that fits no layer, kept by the Lead with its reason; `budgets.json` row `layer3_kept`
+counts these lines and only shrinks):
+
+none yet.

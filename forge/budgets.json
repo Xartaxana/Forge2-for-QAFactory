@@ -8,6 +8,9 @@
     "forge_code": {"unit": "nonblank_lines", "paths": ["forge/tools/**/*.py", "forge/hooks/**/*.py"], "ceiling": 6000},
     "plan_spec": {"unit": "bytes", "paths": ["forge/specs/*.md"], "ceiling": null},
     "gate_rules": {"unit": "rows", "paths": ["factory/data/gate-rules.yaml"], "ceiling": 45},
+    "agents_md": {"unit": "bytes", "paths": ["AGENTS.md"], "ceiling": 1024},
+    "mechanisms": {"unit": "mechanisms", "ceiling": null},
+    "layer3_kept": {"unit": "kept", "paths": ["forge/TESTING.md"], "ceiling": 0},
     "stage_start_load": null,
     "crap_limit": {"unit": "limit", "ceiling": 20}
   }
