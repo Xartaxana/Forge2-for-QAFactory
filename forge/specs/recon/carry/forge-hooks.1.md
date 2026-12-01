@@ -3,9 +3,27 @@
 carrier: forge-hooks
 part: 1 of 6
 root: C:/QAFactory/forge-repo
+glob: .githooks/post-merge
+glob: .githooks/pre-push
+glob: tools/coordinator_rules.py
+glob: tools/journal_keys.py
+glob: tools/negative_lint.py
+glob: tools/pointer_lint.py
+glob: tools/piles.py
 source commit: cf14bbe86
 prefix: FH
 state: open
+blocks: C1-4, C1-5, B2
+
+<!-- freeze:begin -->
+- .githooks/post-merge 143610e8ee3a
+- .githooks/pre-push 0f671b96b725
+- tools/coordinator_rules.py c09a6b002faf
+- tools/journal_keys.py 88ffd10e066f
+- tools/negative_lint.py b61ea6500ee9
+- tools/piles.py ce7211cd2d9c
+- tools/pointer_lint.py 7842368d15c0
+<!-- freeze:end -->
 
 | id | source | section | kind | what | verdict | where | proof | note | searched | decider | topic |
 |---|---|---|---|---|---|---|---|---|---|---|---|

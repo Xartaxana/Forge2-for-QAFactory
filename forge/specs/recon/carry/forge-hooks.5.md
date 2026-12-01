@@ -3,11 +3,29 @@
 carrier: forge-hooks
 part: 5 of 6
 root: C:/QAFactory/forge-repo
+glob: .githooks/pre-merge-commit
+glob: tools/claim_control_gate.py
+glob: tools/factory_rules_index.py
+glob: tools/forge_metrics.py
+glob: tools/journal_hooks.py
+glob: tools/test_quarantine.py
+glob: tools/wait_reaper.py
 source commit: cf14bbe86
 prefix: FH
 state: open
+blocks: C1-4, C1-5, B2
 
 Positive control of the spec searches (same tool, same glob, same case-insensitive form): the pattern `lock.{0,20}(timeout|seconds|wait)` found 6 lines and `task_id` found B14 line 87, so an empty result below is a real absence. Test quarantine, the reaper, the rules index, the negative-claim gate and the merge hook have no hit in any spec file.
+
+<!-- freeze:begin -->
+- .githooks/pre-merge-commit 455ab8f1914e
+- tools/claim_control_gate.py 20c4591af77a
+- tools/factory_rules_index.py bd744d70a474
+- tools/forge_metrics.py 987472055fdf
+- tools/journal_hooks.py 04179291f25f
+- tools/test_quarantine.py 1200466e1c3d
+- tools/wait_reaper.py b7409427dfc1
+<!-- freeze:end -->
 
 | id | source | section | kind | what | verdict | where | proof | note | searched | decider | topic |
 |---|---|---|---|---|---|---|---|---|---|---|---|

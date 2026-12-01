@@ -1,11 +1,29 @@
 carrier: forge-hooks
 part: 6 of 6
 root: C:/QAFactory/forge-repo
+glob: .githooks/pre-commit
+glob: tools/agent_budget.py
+glob: tools/dispatch_gate.py
+glob: tools/dup_ratchet.py
+glob: tools/escape_check.py
+glob: tools/hygiene_gate.py
+glob: tools/main_gate.py
 source commit: cf14bbe86
 prefix: FH
 state: open
+blocks: C1-4, C1-5, B2
 
 Part 6 of the carry inventory of the old forge's hooks and gates: the pre-commit hook, the agent budget hook, the dispatch gate, the clone ratchet, the escape-allowlist check, the command hygiene gate and the main-thread stop gate. Verdicts are read against the forge 2 spec files under forge/specs (parts 2 to 8).
+
+<!-- freeze:begin -->
+- .githooks/pre-commit ca3238030dc8
+- tools/agent_budget.py 76954e4bdd16
+- tools/dispatch_gate.py 1907c6675a66
+- tools/dup_ratchet.py 3f92a3dd11bd
+- tools/escape_check.py 871530b35017
+- tools/hygiene_gate.py f6bdb34f4ff2
+- tools/main_gate.py e0d40a788897
+<!-- freeze:end -->
 
 | id | source | section | kind | what | verdict | where | proof | note | searched | decider | topic |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -82,10 +100,10 @@ Part 6 of the carry inventory of the old forge's hooks and gates: the pre-commit
 | FH-6071 | tools/dup_ratchet.py | --update | rule | --update refuses while any file does not parse; a file that does not parse is always red and never baselined. | carried | C1-3 | none -- no key states it | - | - | - | - |
 | FH-6072 | tools/dup_ratchet.py | --update | rule | --update warns about every uncommitted change inside a scope, because the baseline describes the committed tree. | not-found | C1-3 | - | - | uncommitted change warn; committed tree; baseline describes; update warning | - | - |
 | FH-6073 | tools/dup_ratchet.py | (top) | limit | Exit codes: 0 nothing new, 1 a new or grown group or an unparsable file, 2 the tool cannot judge. | carried-differently | C1-3 | C1-3 K2 | Forge 2 adds exit 3 for a part not judged (coverage) beside 0, 1 and 2. | - | - | - |
-| FH-6074 | tools/dup_ratchet.py | Cannot | rule | A missing baseline file is exit 2 (cannot judge) with the door `--update`. | dropped | C1-3 | - | opposite: Forge 2 reads a missing baseline as an empty list, the strictest reading, so the check still runs. | - | spec C1-3 | - |
+| FH-6074 | tools/dup_ratchet.py | Cannot | rule | A missing baseline file is exit 2 (cannot judge) with the door `--update`. | not-found | C1-3 | - | opposite: C1-3 -- Forge 2 reads a missing baseline as an empty list, the strictest reading, so the check still runs. | - | - | - |
 | FH-6075 | tools/dup_ratchet.py | Cannot | rule | A malformed or unreadable baseline is exit 2 (cannot judge), never green. | carried | C1-3 | none -- no key states it | - | - | - | - |
 | FH-6076 | tools/dup_ratchet.py | BASIS_KEYS | rule | A baseline made on another basis (normalisation version, Python minor, minimum statements, window) or other scopes cannot be judged; a red result under another Python minor errs red. | not-found | C1-3 | - | - | baseline basis; python minor drift; normalisation version; regenerate baseline | - | - |
-| FH-6077 | tools/dup_ratchet.py | Cannot | rule | A scope that matches no files is exit 2 (cannot judge). | dropped | C1-3 | - | opposite: Forge 2 K1 makes an empty repository green with exit 0 for all three ratchets. | - | spec C1-3 | - |
+| FH-6077 | tools/dup_ratchet.py | Cannot | rule | A scope that matches no files is exit 2 (cannot judge). | not-found | C1-3 | - | opposite: C1-3 -- Forge 2 K1 makes an empty repository green with exit 0 for all three ratchets. | - | - | - |
 | FH-6078 | tools/dup_ratchet.py | (top) | rule | The identity of a group is its fingerprint of the normalised code, with no path and no line, so a move, rename, reorder, CRLF or BOM form does not change it. | carried | C1-3 | none -- no key states it | - | - | - | - |
 | FH-6079 | tools/dup_ratchet.py | KINDS | limit | A clone is a function or a fragment of at least 5 statements found by a window of 6 statements. | not-found | C1-3 | - | - | min_statements; window of statements; fragment; clone size; 5 statements | - | - |
 | FH-6080 | tools/dup_ratchet.py | GONE | rule | A baseline row with no live fingerprint is GONE (green, listed) and `--update` removes it. | carried | C1-3 | none -- no key states it | - | - | - | - |
