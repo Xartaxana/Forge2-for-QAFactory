@@ -59,6 +59,7 @@ EDGES = [
     ("builder: t-2109 x", {"agentId": "a1\nevent"}, {}, ("told", "no agent id")),
     ("builder: t-2109 x", {"agentId": "x node: evil"}, {}, ("told", "no agent id")),
     ("builder: no id here", {"agentId": "ab12"}, {}, ("told", "no task id in description")),
+    ("builder: run_t-2109 x", {"agentId": "ab12"}, {}, ("line", "role:builder handle:ab12")),  # t-2133 N6: the issuer's id boundary
     ("critic re-review t-2105", {"agentId": "ab12"}, {}, ("told", "role None")),
     ("lead: t-2109 x", {"agentId": "ab12"}, {}, ("told", "role 'lead'")),
     ("scout: t-2109 x", {"status": "done"}, {}, ("told", "no agent id")),
@@ -109,6 +110,8 @@ def test_journal_refusal_is_said_to_the_lead(tmp_path):
 def test_no_session_id_gives_no_line(tmp_path):
     r = launch(tmp_path, json.dumps(pay("builder: t-1 x", {"agentId": "ab"}, session_id=None)), prepared=False)
     assert r.returncode == 0 and "no session id" in r.stderr.decode() and not (tmp_path / "logs").exists()
+    ctx = json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]  # t-2133 N5: told as itself, with its own door
+    assert "no session id" in ctx and "journal.py --event dispatch --task t-1 --session" in ctx and "not prepared" not in ctx
 
 
 def test_unreadable_input_is_said(tmp_path):

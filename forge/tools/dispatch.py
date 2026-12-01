@@ -54,20 +54,27 @@ def caps_line(root, role):
 
 
 def worktrees(root):
-    """root and every linked worktree of its repository (git worktree list); a root outside a repository has only itself."""
+    """root and every linked worktree of its repository (git worktree list); a root outside a repository has only itself.
+    Any other git failure says `worktrees not read: <why>` (t-2133 N4: an unknown is never a silent narrowing to the root)."""
     try:
         r = subprocess.run(["git", "-C", root, "worktree", "list", "--porcelain"], capture_output=True, text=True, timeout=30)
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess.SubprocessError) as exc:
+        print("worktrees not read: %s" % exc)
         return [root]
-    return [root] if r.returncode else [root] + [ln[9:].strip() for ln in r.stdout.splitlines() if ln.startswith("worktree ")]
+    if r.returncode:
+        if "not a git repository" not in r.stderr:
+            print("worktrees not read: %s" % r.stderr.strip()[:200])
+        return [root]
+    return [root] + [ln[9:].strip() for ln in r.stdout.splitlines() if ln.startswith("worktree ")]
 
 
 def rel_owns(bases, path):
-    """An owns path in its repo-relative form (forward slashes): given relative, or absolute inside one of bases; else None."""
+    """An owns path in its repo-relative form (forward slashes): given relative, or absolute inside one of bases; else None.
+    The longest base wins: a worktree nested inside the root is its own base, not a root subfolder (t-2133 N3)."""
     if not os.path.isabs(path):
         q = os.path.normpath(path).replace(os.sep, "/")
         return None if q == ".." or q.startswith("../") else q
-    base = next((b for b in bases if inside(b, path)), None)
+    base = max((b for b in bases if inside(b, path)), key=lambda b: len(os.path.abspath(b)), default=None)
     return None if base is None else os.path.relpath(path, base).replace(os.sep, "/")
 
 
@@ -116,8 +123,8 @@ def parse(text):
     return out, rep
 
 
-def problems(n, h, role, root):
-    """The problem lines of header name n (empty when it is fine)."""
+def problems(n, h, role, bases):
+    """The problem lines of header name n (empty when it is fine); bases: worktrees(root), read once by the caller (t-2133 N4)."""
     if n not in h:
         return ["missing: " + n] if n != "test" or role == "builder" else []
     v, paths = h[n]
@@ -125,7 +132,7 @@ def problems(n, h, role, root):
         if not v or (n == "DoD" and not TICKS.search(v)):
             return ["missing: %s" % n + (" (no backticked command)" if n == "DoD" and v else "")]
         return []
-    bad, bases = [], worktrees(root) if n == "owns" else []
+    bad = []
     paths = ([v] if v else []) + paths
     if n == "owns" and role == "builder" and not paths:
         bad.append("missing: owns")
@@ -134,15 +141,16 @@ def problems(n, h, role, root):
                   if n == "owns" and rel_owns(bases, p) is None]
 
 
-def check(text, root):
+def check(text, root, bases=None):
     h, rep = parse(text)
     role = h.get("role", ("", []))[0]
     if role and role not in ROLES:
         print("unknown role %r; roles: %s" % (role, ", ".join(ROLES)))
         return 2
+    bases = worktrees(root) if bases is None else bases
     bad = ["repeated: " + n for n in rep]
     for n in NAMES:
-        bad += problems(n, h, role, root)
+        bad += problems(n, h, role, bases)
     print("\n".join(bad) if bad else "ok")
     return 1 if bad else 0
 
@@ -153,13 +161,20 @@ def related(p, q):
 
 
 def held_by(entries, task, owns):
-    """`<other task>@<session>` of the first prepared or open task whose prepare line holds a path related to owns, else None."""
+    """`<other task>@<session>` of the first prepared or open task holding a path related to owns, else None. A live task holds
+    the owns of every prepare line since its last close (t-2133 N1: a critic re-prepare under the builder's id kept only its own)."""
     live, held = journal.states(entries), {}
     for e in entries:
         o = e[4] or {}
-        if o.get("event") == "prepare" and o.get("task") and o["task"] != task and live.get(o["task"]) and isinstance(o.get("owns"), list):
-            held[o["task"]] = (o["owns"], e[1][:-6])
-    return next(("%s@%s (%s)" % (t, s, q) for t, (qs, s) in held.items() for q in qs if any(related(p, q) for p in owns)), None)
+        t = o.get("task")
+        if not t or t == task:
+            continue
+        if o.get("event") in journal.CLOSING:
+            held.pop(t, None)
+        elif o.get("event") == "prepare" and isinstance(o.get("owns"), list):
+            held[t] = (held.get(t, ([], ""))[0] + o["owns"], e[1][:-6])
+    return next(("%s@%s (%s)" % (t, s, q) for t, (qs, s) in held.items() if live.get(t) for q in qs
+                 if any(related(p, q) for p in owns)), None)
 
 
 def refusal(a):
@@ -208,7 +223,7 @@ def prepared(a, loaded):
     base = (a.worktree_base or "").rstrip("/\\").replace("\\", "/")
     text = header(a, task, ["%s/%s/%s" % (base, task, g) if base and g else r for g, r in zip(got, rels)], dod)
     print(text, end="")
-    code = check(header(a, task, rels, dod), a.root)
+    code = check(header(a, task, rels, dod), a.root, bases)  # one git worktree list per new (t-2133 N4)
     clash = held_by(loaded[0], task, rels)
     if clash:
         print("owns held: %s" % clash)

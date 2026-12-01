@@ -624,9 +624,11 @@ def test_prepare_then_dispatch_flow(tmp_path):
     assert "t-9@s4\n" in run("journal.py", ["open"], tmp_path)[1]
     assert "already closed" not in jw(tmp_path, "accept", "first", "t-9", "s4")[1]
     assert "already closed by s4.jsonl:3: first" in jw(tmp_path, "accept", "second", "t-9", "s4")[1]  # K17: written, shown, exit 0
-    for door in (jw(tmp_path, "dispatch", "h", "t-9", "s4"), new(tmp_path, ["a"], "s4", ["--task", "t-9"])):  # t-2133 F4: never reopened
-        assert door[0] == 2 and "accepted work is never reopened" in door[1]
-    assert new(tmp_path, ["z"], extra=["--task", "t-99"])[0] == 2 and len(jlines(tmp_path)) == 8
+    for late in ("", "reject"):  # t-2133 F4: never reopened; N2: a late reject after the accept reopens nothing either
+        assert not late or jw(tmp_path, late, "late", "t-9", "s4")[0] == 0
+        for door in (jw(tmp_path, "dispatch", "h", "t-9", "s4"), new(tmp_path, ["a"], "s4", ["--task", "t-9"])):
+            assert door[0] == 2 and "accepted work is never reopened" in door[1]
+    assert new(tmp_path, ["z"], extra=["--task", "t-99"])[0] == 2 and len(jlines(tmp_path)) == 9
 
 
 # expected from: card B14 D-4 items 4 and 6 (a prepare holds an id, runs nothing; a closed task frees its area; a reject
@@ -634,9 +636,11 @@ def test_prepare_then_dispatch_flow(tmp_path):
 def test_prepare_never_demotes_a_live_task_and_reject_frees_the_area(tmp_path):
     seeded(tmp_path)
     assert new(tmp_path, ["a"])[0] == 0 and jw(tmp_path, "dispatch", "h", "t-9")[0] == 0 and jw(tmp_path, "return", "r", "t-9")[0] == 0
-    assert new(tmp_path, ["a"], extra=["--task", "t-9"])[0] == 0 and "t-9@s1 RESULT PENDING" in run("journal.py", ["open"], tmp_path)[1]
+    assert new(tmp_path, ["r.md"], extra=["--task", "t-9"])[0] == 0 and "t-9@s1 RESULT PENDING" in run("journal.py", ["open"], tmp_path)[1]
+    got, out = new(tmp_path, ["a"], "s2")  # t-2133 N1: the critic's re-prepare (r.md) keeps the builder's a held
+    assert got == 1 and "owns held: t-9@s1" in out
     assert jw(tmp_path, "reject", "failure_class: tooling; launch failed: x", "t-9")[0] == 0
-    assert new(tmp_path, ["a"], "s2")[0] == 0 and new(tmp_path, ["c"], "s2", ["--task", "t-9"])[0] == 0  # the area is free; the retry id too
+    assert new(tmp_path, ["c"], "s2", ["--task", "t-9"])[0] == 0 and new(tmp_path, ["a"], "s2")[0] == 0  # the retry id; a stays free (N1)
 
 
 def test_journal_incomplete_no_note_no_git_no_session(tmp_path):
@@ -650,6 +654,12 @@ def test_journal_incomplete_no_note_no_git_no_session(tmp_path):
     assert got == 2 and "no session id" in out
 
 
+def test_new_says_unread_worktrees_once(tmp_path):  # t-2133 N4: no git -> said, never a silent root; one worktree list per new
+    seeded(tmp_path)
+    got, out = run("dispatch.py", BASE + ["--owns", "a"], tmp_path, env={"PATH": ""})
+    assert got == 0 and out.count("worktrees not read: ") == 1
+
+
 def test_concurrent_new_issues_distinct_ids(tmp_path):
     seeded(tmp_path)
     ps = [subprocess.Popen([sys.executable, "-B", os.path.join(T, "dispatch.py"), "--root", str(tmp_path)] + BASE[:4] + ["s%d" % i]
@@ -658,17 +668,19 @@ def test_concurrent_new_issues_distinct_ids(tmp_path):
 
 
 # expected from: t-2133 F1 and the Lead's decision (owns stored repo-relative; a worktree path is accepted from the main root;
-# --worktree-base prints <dir>/<issued id>/<path>; a worktree root is refused before an id is issued)
-def test_owns_of_a_worktree_builder(tmp_path):
+# --worktree-base prints <dir>/<issued id>/<path>; a worktree root is refused before an id is issued); t-2133 N3: a worktree
+# nested in the root (.claude/worktrees) is its own base
+@pytest.mark.parametrize("wt", ["w", "m/.claude/worktrees/w1"])
+def test_owns_of_a_worktree_builder(tmp_path, wt):
     repo(tmp_path / "m")
-    subprocess.run(["git", "-C", str(tmp_path / "m"), "worktree", "add", "-q", str(tmp_path / "w"), "-b", "w/x"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(tmp_path / "m"), "worktree", "add", "-q", str(tmp_path / wt), "-b", "w/x"], check=True, capture_output=True)
     seeded(tmp_path / "m")
-    own = ["--owns", str(tmp_path / "w" / "forge" / "x.py").replace("\\", "/")]
+    own = ["--owns", str(tmp_path / wt / "forge" / "x.py").replace("\\", "/")]
     got, out = run("dispatch.py", BASE + own + ["--worktree-base", "C:/wt"], tmp_path / "m")
     assert got == 0 and "C:/wt/t-9/forge/x.py" in out and [x for x in jlines(tmp_path / "m") if x["event"] == "prepare"][0]["owns"] == ["forge/x.py"]
     got, out = new(tmp_path / "m", ["forge"], "s2")  # held by t-9 across worktrees: the paths compare repo-relative
     assert got == 1 and "owns held: t-9@s1" in out
-    got, out = run("dispatch.py", BASE + own, tmp_path / "w")
+    got, out = run("dispatch.py", BASE + own, tmp_path / wt)
     assert got == 2 and "linked worktree" in out and "task:" not in out and len(jlines(tmp_path / "m")) == 2
 
 

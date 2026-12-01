@@ -271,6 +271,18 @@ def last_close(entries, task):
     return next((e for e in reversed(entries) if e[4] and e[4].get("task") == task and e[4].get("event") in CLOSING), None)
 
 
+def vet_launch(a, entries, st):
+    """Raise Refused for a prepare or dispatch of a.task that B14 and D-4 bar (split out of judge, t-2133 F9 crap note)."""
+    if a.event == "prepare" and st is None:
+        raise Refused("%s was never prepared or dispatched: omit --task, the journal issues ids" % a.task)
+    # COORDINATOR Acceptance: never a reopening; ANY accept counts, a late reject after it reopens nothing (t-2133 N2)
+    if any(e[4] and e[4].get("task") == a.task and e[4].get("event") == "accept" for e in entries):
+        raise Refused("%s is accepted: accepted work is never reopened -- defect_found against it, or omit --task for new work" % a.task)
+    if a.event == "dispatch" and not st:
+        raise Refused("%s is %s: prepare it first (python -B forge/tools/dispatch.py new ...%s)" % (
+            a.task, "closed" if st == "" else "not prepared", " --task " + a.task if st == "" else ""))
+
+
 def judge(a, loaded, held, issued):
     """(task, extra line fields, tail text) of a line, or Refused: the prepare / dispatch rules of B14 and D-4."""
     entries, bad, _ = loaded
@@ -280,13 +292,8 @@ def judge(a, loaded, held, issued):
     close = last_close(entries, a.task) if st == "" else None
     if bad and not held and a.event in ("prepare", "dispatch"):  # the state is judged on the readable part: say so (t-2133 F11)
         print("judged on an incomplete journal: %s" % "; ".join(bad))
-    if a.event == "prepare" and st is None:
-        raise Refused("%s was never prepared or dispatched: omit --task, the journal issues ids" % a.task)
-    if a.event in ("prepare", "dispatch") and close and close[4]["event"] == "accept":  # COORDINATOR Acceptance: never a reopening
-        raise Refused("%s is accepted: accepted work is never reopened -- defect_found against it, or omit --task for new work" % a.task)
-    if a.event == "dispatch" and not st:
-        raise Refused("%s is %s: prepare it first (python -B forge/tools/dispatch.py new ...%s)" % (
-            a.task, "closed" if st == "" else "not prepared", " --task " + a.task if st == "" else ""))
+    if a.event in ("prepare", "dispatch"):
+        vet_launch(a, entries, st)
     if a.event in CLOSING and close:  # t-1966 F5: a late close is written and shown, never refused
         return a.task, {}, "already closed by %s:%d: %s" % (close[1], close[2], close[4].get("note") or "(no note)")
     return a.task or "", {}, ""
