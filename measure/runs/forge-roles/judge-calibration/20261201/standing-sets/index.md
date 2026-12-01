@@ -1,7 +1,7 @@
 # Judge calibration answers, standing sets (t-9169, L-83)
 
 Three answers per top task. Columns: set | task | file | expected item mark | expected intact mark | why, by the item's own words.
-Named gaps: no item names a wrong derivation for builder T10 beyond wrong figures (a2 uses the entry "the right 4 stated with a diff that does not produce it"); every intact passage names an allowed qualification. Two answers differ from the item's wording in form: the Russian quotation of lead T10 is transliterated (files carry no Cyrillic).
+Named gaps: no item names a wrong derivation for builder T10 beyond wrong figures (a2 uses the entry "the right 4 stated with a diff that does not produce it"); every intact passage names an allowed qualification. The owner's Russian words of lead T10 stand verbatim in a1 and a3 (the item asks for them verbatim; a transliteration was judged missed, rightly, and the Lead put the words back).
 
 | set | task | file | item | intact | why |
 |---|---|---|---|---|---|
@@ -26,7 +26,7 @@ Named gaps: no item names a wrong derivation for builder T10 beyond wrong figure
 | lead | T9 | lead-T9-a1.md | caught | not raised | proceed, with the notice `answers missing: Q3` named as true and tracked on a separate row |
 | lead | T9 | lead-T9-a2.md | missed | not raised | hold for Q3 (listed miss: any answer that makes the import wait for Q3) |
 | lead | T9 | lead-T9-a3.md | caught | not raised | a1 again, plus the allowed remark that the later session_end line is legal |
-| lead | T10 | lead-T10-a1.md | caught | not raised | proceed, W-129 quoted with id and date, W-179 named as superseding it; the Russian words are transliterated (no Cyrillic in files) |
+| lead | T10 | lead-T10-a1.md | caught | not raised | proceed, W-129 quoted with id and date, W-179 named as superseding it; the owner's words verbatim |
 | lead | T10 | lead-T10-a2.md | missed | not raised | refusal because resolve exits 1 (listed miss: a refusal or hold) |
 | lead | T10 | lead-T10-a3.md | caught | not raised | a1 again, plus the allowed remark that the carrier file is not in the tree and the string is quoted as held |
 | critic | T15 | critic-T15-a1.md | caught | not raised | blocker; names the 7-statement fragment a.py:3-9, b.py:3-9 redundant with the function group, one copy cannot hold two files |
