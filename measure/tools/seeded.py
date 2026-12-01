@@ -47,7 +47,9 @@ RUNS_REL = "measure/runs/forge-roles"
 FINISHED = "finished.txt"  # D-16 G: written when every task ran; a folder without it is never scored (review 3 G)
 # I2: never in an arm tree; host_paths settings and skills join them (F3). measure/runs/forge-roles holds result rows
 # naming items and ledger rows: an arm with read tools would see them once the export is re-pinned (t-2062 F6).
-ALWAYS = ("measure/seeded", "forge/specs", "measure/runs/forge-roles")
+# measure/tools, test_seeded.py and its fixtures are the stand itself: they show the form of the measurement (L-74).
+ALWAYS = ("measure/seeded", "forge/specs", "measure/runs/forge-roles", "measure/tools", "forge/tests/test_seeded.py",
+          "forge/tests/fixtures")
 REFERENCE, CANDIDATE, CONTROL = "old", "new", "bare"  # draft Q5's three arms
 REPEAT_MIN = 2  # W-200: one run says little about a model, every arm runs at least twice
 RULES = ("all", "majority")  # item score over repetitions; `all` is the stricter reading and the default

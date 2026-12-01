@@ -1,14 +1,14 @@
 # Digest q-9116
 
 question: which files read forge/budgets.json? (the unit `limit` is to be renamed `cap`; the Lead needs every file the rename touches)
-completeness: every file of forge/tools, forge/hooks, measure/tools and forge/tests that opens or names forge/budgets.json
+completeness: every file of forge/tools, forge/hooks and forge/tests that opens or names forge/budgets.json
 
 ## Claims
 1. Readers of forge/budgets.json: forge/tools/size_ratchet.py (REL, line 15; the docstring, line 2) and the fixtures of forge/tests/test_budgets.py (line 40). No other file reads it; the rename of `limit` touches size_ratchet.py and test_budgets.py only.
 2. forge/owner-words.yaml is written by one writer, `words.py add` (forge/tools/words.py:376, an os.replace of a temporary file). No other module writes the registry.
 
 ## Trail
-- `grep -rn "budgets.json" forge/tools forge/hooks measure/tools` ->
+- `grep -rn "budgets.json" forge/tools forge/hooks` ->
   `forge/tools/size_ratchet.py:2`, `forge/tools/size_ratchet.py:15`
   (2 hits)
 - control, same form: `grep -rn "REL = " forge/tools` -> `forge/tools/size_ratchet.py:15` found, so the grep reads the folder.
