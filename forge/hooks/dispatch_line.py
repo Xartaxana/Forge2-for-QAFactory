@@ -12,7 +12,6 @@ async launch result of this harness: toolUseResult {"isAsync":true,"status":"asy
 No session id -> no line (journal.py's own rule), told as such with the hand-written journal.py door; journal busy or refusing -> a note. Every no-line case is said on stderr AND
 as additionalContext on stdout (the Lead sees only the latter). An unreadable input -> the same note, once from this body.
 """
-import importlib.util
 import json
 import os
 import re
@@ -22,15 +21,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from hio import io as HIO  # noqa: E402
 
-DISPATCH = os.path.join(os.path.dirname(HERE), "tools", "dispatch.py")
-
 
 def load_roles():
-    """The role table is dispatch.py's (t-2109 F2: one copy); loaded by path, as dispatch.py loads budget.py."""
-    spec = importlib.util.spec_from_file_location("forge_tools_dispatch", DISPATCH)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return tuple(mod.ROLES)
+    """The role table is dispatch.py's (t-2109 F2: one copy), through the one import helper (t-2141 a1: a by-path load was a
+    third lazy-import form). It raises; body's except tells a broken dispatch.py (G1). One hook run is one process: no stale module."""
+    return tuple(HIO.tool_module("dispatch").ROLES)
 
 # journal.py's TID text, byte for byte: the hook launches only ids the issuer counts (t-2133 N6); not imported, so a broken
 # journal.py never kills the hook before its guard (G1)

@@ -311,8 +311,7 @@ def worktree_blocks(root):
     """(blocks, why): journal.worktree_blocks, the one reader (L-50), ONCE per run and shared (t-2106 F4); block 0 is the main one."""
     if spent():
         return None, "not collected: start budget"
-    import journal  # noqa: E402 -- compose put forge/tools on the path and loaded it
-    return journal.worktree_blocks(root, GIT_WAIT_S)
+    return HIO.tool_module("journal").worktree_blocks(root, GIT_WAIT_S)  # the one import helper (t-2141 N2)
 
 
 def tree_roots(root, blocks):
@@ -418,8 +417,7 @@ def takes(root):
     """{session: [L-ids]} the work list holds in_work; None when the list cannot be read (`takes ?`, never `none`).
     AR-13: worklist.py's read_store is the one reader of forge/worklist.yaml (schema, required fields, conflict markers)."""
     try:
-        import worklist  # noqa: E402 -- lazily, like journal: compose put forge/tools on the path
-        data, error = worklist.read_store(root)
+        data, error = HIO.tool_module("worklist").read_store(root)  # lazily, the one import helper (t-2141 N2)
     except Exception:  # noqa: BLE001 -- a broken worklist.py is `takes ?`, never a crash of the start text
         return None
     if error:
@@ -702,8 +700,7 @@ def linked_kind(root):
     """(kind, why) of journal.linked_worktree in GIT_WAIT_S: the one rule (L-50) for block 6's line and the sweep (t-2135 R5)."""
     if spent():  # t-2135 N4: no git call starts past the budget
         return "unknown", "not collected: start budget"
-    import journal  # noqa: E402 -- compose loaded it; a broken journal.py already fell to body's guard there (G1)
-    return journal.linked_worktree(root, GIT_WAIT_S)
+    return HIO.tool_module("journal").linked_worktree(root, GIT_WAIT_S)  # broken: body's guard (G1, t-2141 N2)
 
 
 def linked_line(root):
@@ -761,7 +758,7 @@ def write_session_env(session_id):
     """B2 Delivers SESSION ID (t-2135 F5): `export FORGE_SESSION=<id>` into the harness's per-session env file (CLAUDE_ENV_FILE,
     estimate: the card names it, the Lead's live K4 measures). Returns "" or one note ` (FORGE_SESSION not written: <why>)`;
     an id that is not journal.SESSION_RE is never written."""
-    import journal  # noqa: E402
+    journal = HIO.tool_module("journal")  # needs no earlier call to put forge/tools on the path (t-2141 N2)
     if not isinstance(session_id, str) or not journal.SESSION_RE.fullmatch(session_id):
         return " (FORGE_SESSION not written: no valid session id)"
     path = os.environ.get("CLAUDE_ENV_FILE")
@@ -781,7 +778,6 @@ def body(value, note, root, limits_note=""):
         source = "startup"
     try:  # no readable payload: the facts still print as on startup, with the line first (B2 edge, t-1973 F1)
         reset_coordinator_mark(root, value, source)  # before the write: a stuck pipe ends the hook below
-        HIO.tool_module("journal")  # write_session_env's import below finds it; a broken one falls to this except (t-2140 F2)
         env_note = write_session_env((value or {}).get("session_id"))
         if not emit(compose(root, source, "\n".join(x for x in (limits_note, not_checked(note) if value is None else "") if x),
                             (value or {}).get("session_id"), env_note)):

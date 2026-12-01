@@ -207,8 +207,13 @@ def refuse_git(root, hook, text, door):
 
 
 def path_given(root):
-    """A non-empty str or PathLike: `git -C ""` judges the process cwd's checkout (t-2140 F-e), None or 5 cannot be judged (F6)."""
-    return isinstance(root, (str, os.PathLike)) and bool(os.fspath(root))
+    """A str (a PathLike through os.fspath) non-empty, no NUL: `git -C ""` judges the process cwd's checkout (t-2140 F-e), None
+    or 5 cannot be judged (F6); a NUL raised ValueError in subprocess, a bytes fspath TypeError in os.path.join (t-2141 N1)."""
+    try:
+        p = os.fspath(root)
+    except TypeError:  # None, numbers, a PathLike whose __fspath__ gives neither str nor bytes
+        return False
+    return isinstance(p, str) and bool(p) and "\x00" not in p
 
 
 def checkout_of(root, wait=None):

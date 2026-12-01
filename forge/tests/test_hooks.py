@@ -468,7 +468,9 @@ def test_journal_from_linked_worktree(tmp_path, monkeypatch, capsys, where, nogi
     assert ("journal: worktree not judged:" in capsys.readouterr().err) == told
 
 
-@pytest.mark.parametrize("bad", [None, 5, ""])  # t-2140 row 13: `git -C ""` would judge the process cwd (F-e)
+# expected from: spec t-2140 main-checkout-path section 2 step 1 and row 13: `git -C ""` would judge the process cwd (F-e);
+# a NUL str and a bytes PathLike are not a root (t-2141 N1: they raised ValueError and TypeError)
+@pytest.mark.parametrize("bad", [None, 5, "", "a\x00b", type("BytesPath", (), {"__fspath__": lambda s: b"."})()])
 def test_journal_root_not_a_path(bad):  # review F6: a root of no path type is a why, never a raise
     assert hio.io.journal(bad, "refuse", "t", "s1", "n") == "no root" and hio.io.main_checkout(bad) == (None, "no root")
 
@@ -596,6 +598,15 @@ import session_start as sst  # noqa: E402
 def jl(root, *evs):
     put(root + "/logs/journal/s.jsonl", "".join(json.dumps(dict(ts="2026-11-26T10:%02d" % i, by="t", note="n", task=t, event=e))
                                                 + "\n" for i, (t, e) in enumerate(evs)))
+
+
+# expected from: review t-2141 N2 (a direct call with forge/tools not on sys.path works) and card B2 (an id that is not
+# journal.SESSION_RE is never written: the `FORGE_SESSION not written` note)
+def test_session_start_tools_import_needs_no_earlier_call(monkeypatch):
+    tools = os.path.normcase(os.path.join(ROOT, "forge", "tools"))
+    monkeypatch.setattr(sys, "path", [p for p in sys.path if os.path.normcase(os.path.abspath(p)) != tools])
+    monkeypatch.delitem(sys.modules, "journal", raising=False)
+    assert sst.write_session_env(None).startswith(" (FORGE_SESSION not written")
 
 
 def start(root, source):
