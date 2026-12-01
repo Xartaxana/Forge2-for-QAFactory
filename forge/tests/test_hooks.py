@@ -453,18 +453,26 @@ def test_journal_refuse(tmp_path, capsys, sid, jrnl):
         assert '"event": "refuse"' in open(path, encoding="utf-8").read()
 
 
-# expected from: t-2140 edges (a line for a linked worktree lands in the main checkout's journal, none in the worktree; git
-# absent: as before, the caller's verdict untouched; a main checkout: unchanged) and B14 rule 3 (the journal lives in main)
-@pytest.mark.parametrize("where,nogit,in_main", [("wt", False, True), ("wt", True, False), ("main", False, True)])
-def test_journal_from_linked_worktree(tmp_path, monkeypatch, capsys, where, nogit, in_main):
-    # row b: git absent, journal.py cannot judge the tree (`unknown` writes on): the line stays where the caller pointed, as before
+# expected from: t-2140 edges and review F1/F2/F5 (a line for a linked worktree lands in main's journal and nowhere else; a
+# --separate-git-dir main checkout keeps its line; git absent: journal.py's `worktree not judged:` line is told on stderr, AR-27)
+@pytest.mark.parametrize("where,nogit,line_in,told", [("wt", False, "main", False), ("wt", True, "wt", True),
+                                                      ("main", False, "main", False), ("sep", False, "sep", False)])
+def test_journal_from_linked_worktree(tmp_path, monkeypatch, capsys, where, nogit, line_in, told):
     main = mkrepo(tmp_path / "m")
     commit(main, "c", {"x": "x", "forge/tools/journal.py": open(main + "/forge/tools/journal.py", encoding="utf-8").read()})
     git(main, "worktree", "add", "-q", main + "-wt", "-b", "b")
+    sep = mkroot(tmp_path / "s")
+    run(["git", "-C", sep, "init", "-q", "--separate-git-dir", str(tmp_path / "sg.git")], sep)
+    places = {"main": main, "wt": main + "-wt", "sep": sep}
     monkeypatch.setenv("PATH", "") if nogit else None
-    hio.io.journal(main + "-wt" if where == "wt" else main, "refuse", "t", "s1", "n")
-    assert os.path.exists(main + "/logs/journal/s1.jsonl") == in_main
-    assert os.path.exists(main + "-wt/logs/journal/s1.jsonl") == (nogit and where == "wt") and "journal not written" not in capsys.readouterr().err
+    hio.io.journal(places[where], "refuse", "t", "s1", "n")
+    assert [k for k, p in places.items() if os.path.exists(p + "/logs/journal/s1.jsonl")] == [line_in]
+    assert ("journal: worktree not judged:" in capsys.readouterr().err) == told
+
+
+@pytest.mark.parametrize("bad", [None, 5])
+def test_journal_root_not_a_path(bad):  # review F6: a root of no path type is a why, never a raise
+    assert hio.io.journal(bad, "refuse", "t", "s1", "n") == "no root"
 
 
 def test_doors_fit_the_journal_note():

@@ -201,41 +201,53 @@ def refuse_git(root, hook, text, door):
 
 
 def journal_root(root):
-    """The checkout the journal line belongs to (B14: the journal lives in the main checkout). A pre-push of a builder branch
-    passes its linked worktree and journal.py refuses it, so the line was lost (t-2140). git failing, timing out or no
-    repository: root as given, journal.py then tells its own cause."""
+    """The checkout the journal line belongs to (B14: the journal lives in the main checkout). Only a tree journal.linked_worktree
+    judges `linked` (the one rule, L-50) is routed, to the common dir's parent when that holds a journal.py; every other case
+    (main, separate git dir, submodule, unknown, a broken journal.py) keeps root as given and journal.py tells its own cause (t-2140
+    F1: the dirname form lost the line of a --separate-git-dir checkout). Imported lazily as is_main_checkout does (G1)."""
     try:
-        r = subprocess.run(["git", "-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True,
-                           env=genv(), timeout=5)
-    except (OSError, subprocess.SubprocessError):
+        tools = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools")
+        if tools not in sys.path:
+            sys.path.insert(0, tools)
+        import journal as jr  # noqa: E402
+        wait = DEFAULTS["git_timeout_s"]
+        if jr.linked_worktree(root, wait)[0] != "linked":
+            return root
+        out, _ = jr.git_text(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"], wait)
+        main = os.path.dirname((out or "").strip())
+        return main if main and os.path.isfile(os.path.join(main, "forge", "tools", "journal.py")) else root
+    except Exception:  # noqa: BLE001 -- journal() never raises (G1)
         return root
-    common = r.stdout.decode("utf-8", "replace").strip()
-    main = os.path.dirname(common)
-    same = lambda a, b: os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))  # noqa: E731
-    return root if r.returncode or not common or same(main, root) else main
 
 
 def journal(root, event, by, session, note, task=None):
     """Append one line through journal.py's CLI, the one writer. Never raises and never guesses a session (journal.py itself
     refuses an invalid id): a failure is one stderr line, cut at 200 characters of journal.py's answer, and the caller's
     verdict stays as it was. task: passed as --task when given (cap_warning and cut need one). Returns None when the line is
-    written, else the why (t-2133 F3: dispatch_line tells the Lead journal.py's own refusal; the other callers ignore it)."""
+    written, else the why (t-2133 F3: dispatch_line tells the Lead journal.py's own refusal; the other callers ignore it).
+    journal.py's `worktree not judged:` line (git could not judge the tree, the line is written on; AR-27) is relayed on stderr."""
     why = None
-    root = journal_root(root)
-    jp = os.path.join(root, "forge", "tools", "journal.py")
-    if not isinstance(session, str) or not session:
+    if not isinstance(root, (str, os.PathLike)):
+        why = "no root"
+    elif not isinstance(session, str) or not session:
         why = "no session id"
-    elif not os.path.isfile(jp):
-        why = "%s absent" % jp
     else:
-        try:
-            r = subprocess.run([sys.executable, "-B", jp, "--root", root, "--event", event, "--by", by, "--session",
-                                session, "--note=" + note] + (["--task", task] if task else []), capture_output=True,
-                               env=genv(), timeout=30)
-            if r.returncode:
-                why = (r.stdout + r.stderr).decode("utf-8", "replace").strip()[:200] or "exit %d" % r.returncode
-        except (OSError, subprocess.SubprocessError) as exc:
-            why = str(exc)
+        root = journal_root(root)
+        jp = os.path.join(root, "forge", "tools", "journal.py")
+        if not os.path.isfile(jp):
+            why = "%s absent" % jp
+        else:
+            try:
+                r = subprocess.run([sys.executable, "-B", jp, "--root", root, "--event", event, "--by", by, "--session",
+                                    session, "--note=" + note] + (["--task", task] if task else []), capture_output=True,
+                                   env=genv(), timeout=30)
+                if r.returncode:
+                    why = (r.stdout + r.stderr).decode("utf-8", "replace").strip()[:200] or "exit %d" % r.returncode
+                for x in r.stdout.decode("utf-8", "replace").splitlines():
+                    if x.startswith("worktree not judged:"):
+                        print("journal: " + x[:200], file=sys.stderr)
+            except (OSError, subprocess.SubprocessError) as exc:
+                why = str(exc)
     if why:
         print("journal not written: " + why, file=sys.stderr)
     return why
