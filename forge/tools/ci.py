@@ -130,6 +130,10 @@ def job_env(base):
     return env
 
 
+def skipped_here(r):
+    return r.get("local", True) is False and os.environ.get("FORGE_CI_LOCAL") == "1"
+
+
 def run_all(rows, base, head, only=None):
     on_actions = os.environ.get("GITHUB_ACTIONS") == "true"
     if only is not None and only not in [r["id"] for r in rows if r["state"] == "built"]:
@@ -138,7 +142,7 @@ def run_all(rows, base, head, only=None):
     for r in rows:
         if r["state"] != "built" or (only is not None and r["id"] != only):
             continue
-        if r.get("local", True) is False and os.environ.get("FORGE_CI_LOCAL") == "1":  # owner 01.12.2026: the whole set runs on Actions only
+        if skipped_here(r):  # owner 01.12.2026: the whole set runs on Actions only
             print("not run here: %s (local: false; Actions runs it)" % r["id"])
             continue
         cmd = fill(r["command"], base, head)

@@ -359,8 +359,10 @@ def test_pyflakes_absent(tmp_path, monkeypatch):
     ([{"id": "tests", "command": "pytest forge/tests", "card": "x", "state": "built"}], crap.NotJudged),
     ([], crap.NotJudged),
     (None, ratchets.Refuse),
+    ([{"id": "tests", "command": "python -B -m pytest forge/tests", "card": "x", "state": "built", "local": False}], crap.NotJudged),
 ])
-def test_tests_command(tmp_path, jobs, want):
+def test_tests_command(tmp_path, monkeypatch, jobs, want):
+    monkeypatch.setenv("FORGE_CI_LOCAL", "1")  # verdict t-9173 r2 N4 (5); a row with no local key is still judged under it
     put(str(tmp_path), {"forge/ci-jobs.json": json.dumps(jobs)} if jobs is not None else {})
     if isinstance(want, str):
         assert crap.tests_command(str(tmp_path)) == want
@@ -515,10 +517,10 @@ def test_ci_matrix_ignores_local(tmp_path, ci_repo, monkeypatch):
     assert go(tmp_path, LOCAL, ["matrix"], ci_repo) == (0, json.dumps({"count": 2, "include": [{"id": "a"}, {"id": "t"}], "not_built": []}) + "\n")
 
 
-# expected from: dispatch t-9173 fix round 1: the two rows that run the test set (tests, and crap under coverage) are local false
+# expected from: verdict t-9173 r2 N4 (4): the one row that runs the test set (tests) is local false; crap reads it through ci.skipped_here
 def test_ci_real_list_local_false_set():
     rows = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
-    assert {r["id"] for r in rows if r.get("local", True) is False} == {"tests", "crap"}
+    assert {r["id"] for r in rows if r.get("local", True) is False} == {"tests"}
 
 
 @pytest.mark.parametrize("val", ["false", 0, None])
