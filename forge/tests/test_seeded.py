@@ -766,6 +766,7 @@ RUN_MODEL = [  # (argv tail, sets.yaml roles (bytes: as is; None: no file), laun
     ([], None, {}, 0, "model: %s (arms.yaml rows)" % MODEL, MODEL), ([], {"scout": {}}, {}, 0, "(arms.yaml rows)", MODEL),
     (["--model", ""], None, {}, 2, "--model '': not an exact model id", None),
     (["--model", "opus"], None, {"family_names": ["opus"]}, 2, "not an exact model id", None),
+    (["--model", "Opus"], None, {"family_names": ["opus"]}, 2, "not an exact model id", None),
     (["--model", "opus"], None, {}, 0, "model: opus (--model)", "opus"),
     ([], {"critic": {"bound": ""}}, {}, 2, "sets.yaml bound '':", None), ([], b"{oops", {}, 2, "sets.yaml: broken", None),
 ]
@@ -806,6 +807,16 @@ def test_examinee_gets_committed_bytes(tmp_path):
         seeded.copy_task(os.path.join(r, "t"), str(tmp_path / "d"))
     seeded.put_file(str(tmp_path), "out/t/task.md", b"x\r\n")
     assert seeded.packet(str(tmp_path / "out" / "t"), "task.md") == b"x\r\n", "outside a repo: its own bytes"
+
+
+def test_a_changed_packet_refuses_the_run(world, capsys):
+    tmp, doc = world
+    root = lay(tmp, doc, name="dirty")
+    for args in (("init", "-q"), ("add", "-A"), ("commit", "-q", "--no-verify", "-m", "x")):
+        git(root, *args)
+    seeded.put_file(root, seeded.SETS_REL + "/critic/T1/task.md", b"changed\n")
+    assert seeded.main(["run", "--set", "critic", "--root", root]) == 2
+    assert "task.md: differs from its commit" in capsys.readouterr().out and not os.path.isdir(os.path.join(root, seeded.RUNS_REL))
 
 
 def test_judge_given_answer(world, capsys):

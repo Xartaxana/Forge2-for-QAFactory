@@ -177,7 +177,7 @@ def run_model(root, role, given, rows, doc):
     if given is None:
         bound = load_sets(root).get(role, {}).get("bound") if os.path.isfile(os.path.join(root, SETS_FILE)) else None
         model, source = (bound, "sets.yaml bound") if bound is not None else (rows[0]["model"], "arms.yaml rows")
-    if not isinstance(model, str) or not model.strip() or model in doc["launch"].get("family_names", []):
+    if not isinstance(model, str) or not model.strip() or model.strip().lower() in [f.lower() for f in doc["launch"].get("family_names", [])]:
         raise Refuse("%s %r: not an exact model id (empty, or a family name; arm.py compares the id the harness reports)" % (source, model))
     print("model: %s (%s)" % (model, source))
     return model
@@ -975,7 +975,7 @@ def measured_pair(s, task, ref):
 
 
 def mismatch(rows, task, ref):
-    """K3 wired (I1, t-2062 F5): the measured old and new runs of a task must be equal in every fingerprint field but
+    """K3 wired (I1, t-2062 F5): the measured reference (seeded.py::reference: old, else bare) and new runs of a task must be equal in every fingerprint field but
     rules_bundle; else the first differing field, and the task's items are `unmeasured: <field>`."""
     prints = [s.get("fingerprint", {}) for s in rows if measured_pair(s, task, ref)]
     return next((f for f in [arm.compare(prints[0], p, ("rules_bundle",)) for p in prints[1:]] if f), None)
