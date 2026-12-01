@@ -221,6 +221,24 @@ def test_question_done_needs_answer(box):  # K3
     assert box("set", q, "--state", "done", "--answer", "W-1")[0] == 0 and box.store()["records"][0]["for"] == "owner"
 
 
+def test_line_reference_refused_at_every_write_point(box):  # L-54: 'ratchets.py:358' made refs.py red on push
+    t, r = box.add("plain"), "see ratchets.py:358"
+    for a in (("add", "--kind", "task", "--topic", "gates", "--text", r, "--source", "session:s1", "--new"), ("set", t, "--note", r),
+              ("set", t, "--state", "dropped", "--reason", r), ("set", t, "--state", "held", "--probe-action", r, "--probe-who", "lead")):
+        assert "cites a line reference ratchets.py:358: write path::symbol or a key, never a line number" in box(*a)[1]
+
+
+def test_line_judge_raising_fails_closed(box, monkeypatch):  # E2
+    t = box.add("x")
+    monkeypatch.setattr(__import__("refs"), "line_ref_tokens", lambda text: 1 / 0)
+    assert "text: cannot judge line references: division by zero" in box("set", t, "--note", "y")[1]
+
+
+@pytest.mark.parametrize("ans, ok", [("D-1", True), ("D-9", False), ("D-0", False), ("L-5", False), ("", False)])
+def test_question_done_by_decision(box, ans, ok):  # E4
+    assert (box("set", box.add("ask", kind="question"), "--state", "done", "--answer", ans)[0] == 0) is ok
+
+
 def test_due_date_on_top_and_check_reads_no_clock(box, monkeypatch):  # K4: a date passing never turns CI red
     box.add("later")
     h = box.add("held")
