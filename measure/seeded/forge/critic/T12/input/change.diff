@@ -1,0 +1,39 @@
+diff --git a/forge/tests/test_token_tools.py b/forge/tests/test_token_tools.py
+index 97691cb..2c28022 100644
+--- a/forge/tests/test_token_tools.py
++++ b/forge/tests/test_token_tools.py
+@@ -314,6 +314,17 @@ def test_snapshot(tmp_path, git, carriers, close, extra, words):
+     assert all(w in out + snaps[0].read_text() for w in words)
+ 
+ 
++# expected from: the snapshot naming amendment (two snapshots of one second: `<stamp>.md`, then `<stamp>-1.md`, the first extra one)
++def test_snapshot_same_second_names(tmp_path, monkeypatch):
++    monkeypatch.syspath_prepend(T)
++    import snapshot
++    monkeypatch.setattr(snapshot.time, "strftime", lambda fmt, t=None: "20261201T000000Z")
++    for _ in range(2):
++        assert snapshot.main(["--root", str(tmp_path)]) == 0
++    names = sorted(x.name for x in (tmp_path / "logs" / "journal" / "snapshots").iterdir())
++    assert names == ["20261201T000000Z-1.md", "20261201T000000Z.md"]
++
++
+ def jl(**kw):
+     return json.dumps(dict({"task": "", "by": "lead", "note": "n"}, **kw)) + "\n"
+ 
+diff --git a/forge/tools/snapshot.py b/forge/tools/snapshot.py
+index b0881fb..a5d770e 100644
+--- a/forge/tools/snapshot.py
++++ b/forge/tools/snapshot.py
+@@ -85,9 +85,9 @@ def main(argv=None):
+         guard("branch", lambda: git(a.root, "branch", "--show-current") or "(none)"))
+     d = os.path.join(a.root, "logs", "journal", "snapshots")
+     os.makedirs(d, exist_ok=True)
+-    stamp, i = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()), 1
+-    while True:  # mode x: two snapshots started in the same second never overwrite each other
+-        path = os.path.join(d, stamp + ".md" if i == 1 else "%s-%d.md" % (stamp, i))
++    stamp, i = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()), 0
++    while True:  # mode x: two snapshots started in the same second never overwrite each other; `-<n>` is the n-th extra one
++        path = os.path.join(d, stamp + ".md" if i == 0 else "%s-%d.md" % (stamp, i))
+         try:
+             fh = open(path, "x", encoding="utf-8", newline="\n")
+         except FileExistsError:

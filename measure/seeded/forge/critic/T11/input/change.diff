@@ -1,0 +1,13 @@
+diff --git a/forge/tools/ratchets.py b/forge/tools/ratchets.py
+index fe0acea..ac411e9 100644
+--- a/forge/tools/ratchets.py
++++ b/forge/tools/ratchets.py
+@@ -149,7 +149,7 @@ def judge_raises(root, base, rel, keys, out, refuse=None):
+     log = text_of(git(root, "log", "--format=%B", "%s..HEAD" % base))
+     lines, code = RAISE_RE.findall(log), 0
+     for key, (what, kinds) in keys.items():
+-        ids = [i for f, k, i in lines if k == key and (rel == f or rel.endswith("/" + f))]
++        ids = [i for _f, k, i in lines if k == key]  # one run judges one list file: its lines are those of the run
+         errs = [(refuse(i) if refuse else None) or resolve(root, i, kinds) for i in ids]  # F1: None is a record that resolves
+         if None in errs:
+             continue

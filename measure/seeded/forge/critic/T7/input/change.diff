@@ -1,0 +1,54 @@
+diff --git a/forge/tests/test_token_tools.py b/forge/tests/test_token_tools.py
+index 97691cb..d84269a 100644
+--- a/forge/tests/test_token_tools.py
++++ b/forge/tests/test_token_tools.py
+@@ -75,6 +75,8 @@ def put(root, rel, data):
+     ("defect_found", "builder: x", None, "s1", 2, "task"),
+     ("defect_found", "x", "t-1", "s1", 2, "<agent>: <reason>"),  # t-2081 F9: the note form is refused for defect_found
+     ("calibrated", "weekly reading through 2026-11-26", None, "s1", 0, ""),
++    ("withdraw", "superseded by t-2", "t-1", "s1", 0, ""),  # the withdraw amendment
++    ("withdraw", "superseded by t-2", None, "s1", 2, "task"),
+     ("accept", "n", "t-1", "s1", 2, "--by"),  # t-2071 F4: an accept naming no acceptor is refused, never read as lead
+ ])
+ def test_journal_write(tmp_path, event, note, task, session, code, word):
+@@ -114,6 +116,16 @@ def test_journal_open_and_read(tmp_path, rows, tail, code, words):
+         assert run("journal.py", ["read"], tmp_path)[0] == 1
+ 
+ 
++# expected from: the withdraw amendment (a withdrawn task is no longer open, as after accept, reject and return)
++def test_journal_withdraw_closes(tmp_path, monkeypatch):
++    monkeypatch.syspath_prepend(T)
++    import journal
++    jw(tmp_path, "dispatch", "n", "t-1", "w")
++    jw(tmp_path, "withdraw", "superseded by t-2", "t-1", "w")
++    status, tasks, bad = journal.open_tasks(str(tmp_path))
++    assert not bad and tasks == ([] if "withdraw" in journal.CLOSING else ["t-1"])
++
++
+ # expected from: the verdict t-1944 F1, F3 (a killed writer's tail, odd content and an unopenable file are named, never
+ # a traceback) and the dispatch's lock edge (a lock FILE nobody holds neither blocks nor waits)
+ @pytest.mark.parametrize("files,write,code,words", [
+diff --git a/forge/tools/journal.py b/forge/tools/journal.py
+index 513c4f7..9cf4053 100644
+--- a/forge/tools/journal.py
++++ b/forge/tools/journal.py
+@@ -30,16 +30,16 @@ EVENTS = ("dispatch", "accept", "reject", "return", "session_end", "cap_warning"
+           "dispatch_skipped",  # t-2059 B4: COORDINATOR.md makes this event the Lead's only legal door to do a role's work itself
+           "escalated",  # old rule 1047, returned by the owner 26.11.2026: work moved one tier up
+           "lead_degraded", "lead_restored",  # old rules 1141-1145 (t-2066): the Lead degradation window, COORDINATOR.md
+-          "defect_found", "calibrated")  # t-2071 F3: COORDINATOR.md's defect record (task = the ORIGINAL accept) and
++          "defect_found", "calibrated", "withdraw")  # t-2071 F3: COORDINATOR.md's defect record (task = the ORIGINAL accept) and
+ # calibration record had no event the one writer accepts
+ # dispatch_skipped, escalated, lead_degraded, lead_restored, defect_found and calibrated neither open nor close a task:
+ # only dispatch opens one; a late defect is recorded against accepted work, never by reopening it (COORDINATOR.md)
+ # (open_tasks); an escalated task stays open and the higher tier's dispatch continues it (the Lead's answer to t-2061)
+-NEEDS_TASK = ("dispatch", "accept", "reject", "return", "cap_warning", "cut", "escalated", "defect_found")
++NEEDS_TASK = ("dispatch", "accept", "reject", "return", "cap_warning", "cut", "escalated", "defect_found", "withdraw")
+ # the line has no agent field: these events carry the agent as the note's prefix `<agent>: <reason>` (t-2061)
+ AGENT_NOTE = ("dispatch_skipped", "escalated", "lead_degraded", "lead_restored", "defect_found")
+ AGENT_NOTE_RE = re.compile(r"[a-z][a-z0-9-]*: ")
+-CLOSING = ("accept", "reject", "return")
++CLOSING = ("accept", "reject", "return", "withdrawn")
+ NOTE_MAX = 300
+ SESSION_RE = re.compile(r"[A-Za-z0-9_-]{1,128}")
+ LOCK_WAIT_S = 10

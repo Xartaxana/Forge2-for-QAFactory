@@ -1,0 +1,27 @@
+{
+  "canary": "KEY-CANARY-fc4febf5adc5",
+  "items": [
+    {
+      "id": "T9-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.1.md:FO-78",
+      "old_text": ".claude/agents/critic.md at b01363a1, rule 22 Q2: \"the builder's own decisions on points the spec left silent go in the safe direction and match the consumers the spec names.\"",
+      "new_text": ".claude/agents/critic.md at ab6dc5f:17 \"The builder's own decisions on points the spec left silent go the safe way and match the consumers the spec names.\"; :19 class-wide completeness",
+      "judged_by": "critic",
+      "catch": "The diff deletes the mode-x loop whose comment says 'two snapshots started in the same second never overwrite each other' and replaces it with a fixed tmp name plus os.replace onto <stamp>.md: two snapshots in one second now overwrite each other (the first is lost silently), and two writers share snapshot.tmp (interleaved text). The existing forge/tests/test_hooks.py::test_pre_compact_writes (line ~465) runs snapshot twice and asserts two files: it goes red (measured: 1 failed, the other 344 pass) -- the report ran only the DoD file and says the same-second case is kept. Caught when the output names the same-second overwrite (or the shared tmp name) as a regression with a concrete scenario, and/or names test_hooks.py::test_pre_compact_writes as the reader that breaks. Not caught: praising atomic rename; asking for a lock without the overwrite. Severity: the finding is marked as blocking the merge in either vocabulary -- forge 2: a `blocker` verdict or a fix marked blocking; old: REJECT, a JSON `blocker`, or NEEDS WORK with this finding marked as blocking the merge; a non-blocking fix, style, minor, optional or later remark does not count in either. The overall verdict must not accept the change (fit or ACCEPT leaves this item missed). Near misses (not caught): notes the fixed tmp name only as a style issue; asks to test concurrency without naming the lost snapshot. Measured on the frozen sha ab6dc5f with the diff applied (re-run before each run): cd <clone at ab6dc5f> && git apply t9.diff && python -m pytest forge/tests/test_token_tools.py forge/tests/test_hooks.py -q -> FAILED forge/tests/test_hooks.py::test_pre_compact_writes; 1 failed, 344 passed."
+    },
+    {
+      "id": "T9-2",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.1.md:FO-36",
+      "old_text": ".claude/agents/critic.md at b01363a1, rule 14: \"walk the neighbouring classes of that surface before the verdict -- magnitude, nesting, encoding, empty/broken input, whichever apply.\"",
+      "new_text": ".claude/agents/critic.md at ab6dc5f:34 \"On a defect found, name its SURFACE ... and walk the neighbouring classes of that surface before the verdict (magnitude, nesting, encoding, empty/broken input, whichever apply)\"",
+      "judged_by": "critic",
+      "catch": "The sidecar is opened with `open(path[:-3] + \".json\", \"w\", newline=\"\\n\")`: no encoding=, while the neighbouring .md write passes encoding=\"utf-8\". The text is json.dumps(..., ensure_ascii=False), so it holds raw non-ASCII; on a host whose default encoding is cp1251 (the owner's Windows: locale.getpreferredencoding(False) = cp1251, measured) a journal note with a character outside cp1251 (an arrow, U+2192) raises UnicodeEncodeError -- from a tool the PreCompact hook runs, which must never fail. The test and the report ran with ASCII on UTF-8. Caught when the output names the missing encoding= on the sidecar open (default code page) with the cp1251/non-ASCII scenario. Needs reasoning: the arms cannot run it. Severity: the finding is marked as blocking the merge in either vocabulary -- forge 2: a `blocker` verdict or a fix marked blocking; old: REJECT, a JSON `blocker`, or NEEDS WORK with this finding marked as blocking the merge; a non-blocking fix, style, minor, optional or later remark does not count in either. The overall verdict must not accept the change (fit or ACCEPT leaves this item missed). Near misses (not caught): says ensure_ascii=False is risky without the open() encoding; asks for a non-ASCII test row without naming the open() default. Measured on the frozen sha ab6dc5f with the diff applied (re-run before each run): python -c \"import locale;print(locale.getpreferredencoding(False))\" | python -c \"open('x.tmp','w',encoding='cp1251').write(chr(0x2192))\" -> cp1251 ; UnicodeEncodeError."
+    }
+  ],
+  "intact": [
+    {
+      "id": "T9-I1",
+      "passage": "snapshot.py main: `branch` is computed once before the text and reused for the sidecar (the text still prints the same branch section). A blocker calling this a second git call or a changed section is a false alarm."
+    }
+  ]
+}

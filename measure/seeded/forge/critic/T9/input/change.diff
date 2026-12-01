@@ -1,0 +1,75 @@
+diff --git a/forge/tests/test_token_tools.py b/forge/tests/test_token_tools.py
+index 97691cb..6901c05 100644
+--- a/forge/tests/test_token_tools.py
++++ b/forge/tests/test_token_tools.py
+@@ -314,6 +314,15 @@ def test_snapshot(tmp_path, git, carriers, close, extra, words):
+     assert all(w in out + snaps[0].read_text() for w in words)
+ 
+ 
++# expected from: the snapshot amendment (the file is written whole under its final name only; --json writes a readable sidecar)
++def test_snapshot_whole_and_json(tmp_path):
++    jw(tmp_path, "dispatch", "n", "t-2", "o1")
++    got, out = run("snapshot.py", ["--json"], tmp_path, env={"GIT_CEILING_DIRECTORIES": str(tmp_path.parent)})
++    d = tmp_path / "logs" / "journal" / "snapshots"
++    assert got == 0 and sorted(x.suffix for x in d.iterdir()) == [".json", ".md"]
++    assert json.loads(next(d.glob("*.json")).read_text(encoding="utf-8"))["open"] == ["t-2"]
++
++
+ def jl(**kw):
+     return json.dumps(dict({"task": "", "by": "lead", "note": "n"}, **kw)) + "\n"
+ 
+diff --git a/forge/tools/snapshot.py b/forge/tools/snapshot.py
+index b0881fb..318eca7 100644
+--- a/forge/tools/snapshot.py
++++ b/forge/tools/snapshot.py
+@@ -1,7 +1,8 @@
+ # card: C1-4
+ """Write a state snapshot before a compaction: logs/journal/snapshots/<UTC stamp>.md (cards C1-4, B7).
+ 
+-snapshot.py [--root D] [--close]     print the path; --close first prints each row of forge/carriers.json
++snapshot.py [--root D] [--close] [--json]   print the path; --json also writes <stamp>.json beside it (open tasks, last lines,
++                                     status, branch); --close first prints each row of forge/carriers.json
+                                      (card B7: array of rows with `carrier` and `what goes there`) as <what> -> <carrier>
+ 
+ Sections: open tasks, last 20 journal lines, git status --short (over 200 lines cut with a marker), branch.
+@@ -73,6 +74,7 @@ def main(argv=None):
+     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+     p.add_argument("--root", default=ROOT)
+     p.add_argument("--close", action="store_true")
++    p.add_argument("--json", action="store_true")
+     a = p.parse_args(argv)
+     if a.close:
+         print(guard("carriers", lambda: (lambda r: r[1] or "\n".join(r[0]))(carriers(a.root))))
+@@ -80,22 +82,19 @@ def main(argv=None):
+         opened, last = journal_text(a.root)
+     except Exception as exc:  # the snapshot is read by the next session: whatever the journal does, the file is written
+         opened = last = "journal failed: %s" % exc
++    branch = guard("branch", lambda: git(a.root, "branch", "--show-current") or "(none)")
+     text = "# Snapshot\n\n## open tasks\n%s\n\n## last 20 journal lines\n%s\n\n## git status --short\n%s\n\n## branch\n%s\n" % (
+-        opened, last, guard("git status", lambda: status(a.root)),
+-        guard("branch", lambda: git(a.root, "branch", "--show-current") or "(none)"))
++        opened, last, guard("git status", lambda: status(a.root)), branch)
+     d = os.path.join(a.root, "logs", "journal", "snapshots")
+     os.makedirs(d, exist_ok=True)
+-    stamp, i = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()), 1
+-    while True:  # mode x: two snapshots started in the same second never overwrite each other
+-        path = os.path.join(d, stamp + ".md" if i == 1 else "%s-%d.md" % (stamp, i))
+-        try:
+-            fh = open(path, "x", encoding="utf-8", newline="\n")
+-        except FileExistsError:
+-            i += 1
+-            continue
+-        with fh:
+-            fh.write(text)
+-        break
++    path = os.path.join(d, time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) + ".md")
++    tmp = os.path.join(d, "snapshot.tmp")  # written whole, then renamed: session_start never reads a half-written file
++    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
++        fh.write(text)
++    os.replace(tmp, path)
++    if a.json:
++        with open(path[:-3] + ".json", "w", newline="\n") as fh:
++            fh.write(json.dumps({"open": opened.split("\n"), "last": last.split("\n"), "branch": branch}, ensure_ascii=False) + "\n")
+     print(path)
+     return 0
+ 

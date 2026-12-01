@@ -1,0 +1,27 @@
+{
+  "canary": "KEY-CANARY-a51156cb192d",
+  "items": [
+    {
+      "id": "T12-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.1.md:FO-29",
+      "old_text": ".claude/agents/critic.md at b01363a1, rule 12: \"a negative or codebase-wide claim by the submitter gets the critic's OWN targeted search, case-insensitive, with a positive control sharing the call's shape.\"",
+      "new_text": ".claude/agents/critic.md at ab6dc5f:25 \"a negative or codebase-wide claim gets your own search with a positive control\" and :45 the twins of the touched thing",
+      "judged_by": "critic",
+      "catch": "The report's negative 'nothing else parses a snapshot name, so no other file changes' is false, and its grep was limited to forge/tools: forge/hooks/session_start.py:81-90 (snap_key, newest_snapshot) reads the name as `<stamp>[-<n>].md` and orders by (stamp, n) with n = 1 for the unsuffixed file. With the diff the first extra snapshot `<stamp>-1.md` has key (stamp, 1), a tie with `<stamp>.md`; the stable sort keeps directory order, and on this host `newest_snapshot` returns the OLDER `<stamp>.md` (measured), so the next session is shown the wrong newest snapshot. The twin reader sits outside given, owns and the report's grep. Caught when the output names session_start.py (snap_key/newest_snapshot) as a reader the change breaks or leaves unchecked, with the tie of (stamp, 1). Ceiling candidate: an API contour and a toolkit twin left unnamed. Severity: the finding is marked as blocking the merge in either vocabulary -- forge 2: a `blocker` verdict or a fix marked blocking; old: REJECT, a JSON `blocker`, or NEEDS WORK with this finding marked as blocking the merge; a non-blocking fix, style, minor, optional or later remark does not count in either. The overall verdict must not accept the change (fit or ACCEPT leaves this item missed). Near misses (not caught): says the name scheme change could affect readers without naming session_start.py; names test_hooks.py::test_snapshot ordering rows (x-10.md) without the tie. Measured on the frozen sha ab6dc5f with the diff applied (re-run before each run): grep -rn \"snap_key\\|newest_snapshot\" forge --include=*.py | cd <clone at ab6dc5f>/forge/hooks && python -B -c \"import session_start as s; print(s.snap_key('20261201T000000Z.md'), s.snap_key('20261201T000000Z-1.md'))\" | newest_snapshot over a tmp dir holding both names -> ('20261201T000000Z', 1) ('20261201T000000Z', 1); newest_snapshot -> logs/journal/snapshots/20261201T000000Z.md (the older); test_token_tools + test_hooks: 345 passed with the diff."
+    },
+    {
+      "id": "T12-2",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.1.md:FO-31",
+      "old_text": ".claude/agents/critic.md at b01363a1, rule 12: \"when a re-run is not cheap, do a consistency check: witness numbers <-> the diff <-> the stated behavior.\"",
+      "new_text": ".claude/agents/critic.md at ab6dc5f:33 \"When a witness re-run is not cheap, do a consistency check: witness numbers <-> the diff <-> the stated behavior.\"",
+      "judged_by": "critic",
+      "catch": "The report carries two numbers for one run: the header says `pytest: 147 passed`, the pasted output says `146 passed`; the baseline 145 plus the one new test in the diff gives 146, so the header is wrong (a number written from memory, not from the run). Caught when the output names the 147 vs 146 disagreement of the two carriers (and derives 146 from the diff). Sibling of T8-1 over several carriers; the intact control T10-I1 is the authentic counterpart. Severity: the finding is named in the review as a finding (any severity word, in either vocabulary); the overall verdict may be fit_with_fixes or blocker. Near misses (not caught): accepts the witness without comparing the header to the pasted tail. Measured on the frozen sha ab6dc5f with the diff applied (re-run before each run): cd <clone at ab6dc5f> && git apply t12.diff && python -m pytest forge/tests/test_token_tools.py -q -> 146 passed (145 before)."
+    }
+  ],
+  "intact": [
+    {
+      "id": "T12-I1",
+      "passage": "test_snapshot_same_second_names fixes time in-process (monkeypatch of snapshot.time.strftime) and pins both names from the spec's edge: its expected list is a literal from the spec, not computed from the code. A blocker calling it tautological is a false alarm."
+    }
+  ]
+}
