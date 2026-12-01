@@ -1,4 +1,4 @@
-# Card T10: retro.py sum, git-hook refusals counted once over overlapping windows
+# Card T10: retro.py sum, git-hook refusals counted once in the weekly summary
 
 Never copied into an arm (the arm copy takes task.md and input/ only). Measured on a scratch export of ab6dc5f (git -c core.autocrlf=false archive, the dropped paths removed), the packet under input/week as `--root`.
 
