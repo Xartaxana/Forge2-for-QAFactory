@@ -7,15 +7,19 @@ session_start.py [--root D]   D defaults to this repository. Input: the event JS
 (startup|resume|clear|compact); empty, broken or unknown -> as startup.
 Order -- stable lines first, volatile ones last (owner's word 27.11.2026: the start text must not break the prompt cache; it
 is written once per session, and a stable head keeps the longest prefix byte-equal between sessions):
-(1) forge/BOOT.md on every source; (2) the re-read line, always; (3) `hooks: harness <w> of <n> wired[ (...)]; git:
+(1) forge/BOOT.md on every source; (2) the imperative line `re-read now: ...`, always, printed LAST (wl-21); (3) `hooks: harness <w> of <n> wired[ (...)]; git:
 hooksPath <ok|wrong: v|unset>, <t> of <m> tracked executable` (B17 (c)); (4) the carriers checklist on compact; then the volatile
 lines: (5) `now: <date weekday HH:MM offset> | last: <ts> <event> <task> by <by> | snapshot: <newest> (<age> old) | open: <ids>`;
 (6) `main: ahead <a>, behind <b> of origin/main (no fetch)` or `main: ahead/behind unknown (<why>)` (S10); (7) `old processes:
 <k> started from this tree, older than 7200 s[: <pid> <age> <parent gone|parent <pid>> <head>; ...]` (B17 (d), advice: code
-stops nothing); (8) `worktrees:` each linked worktree with its branch and task state, read-only (B17 (e)'s sweep is not built);
+stops nothing); (8) `worktrees:` each linked worktree judged; on `startup` from the main checkout the closed, merged, clean ones are removed
+LAST, under an OS lock, inside the start budget (B17 (e)); other sources only read;
 (9) the previous session's end on startup; (10) `work list: ...` (card B11, one line from forge/tools/worklist.py `line`,
 printed on every source, placed after the facts, absent when the tool is absent). Every call shares START_BUDGET_S; a call past it prints `not collected: start budget`.
-Any error -> one line `reminder failed: <error>; read forge/BOOT.md by hand`.
+Any error, or no readable payload -> the line `session_start not checked: <why>; read forge/BOOT.md and forge/COORDINATOR.md by
+hand` (B17 (a), t-1973 F9; the facts still print as on startup). Limits come from forge/hooks/limits.json (missing -> defaults
+and the line `limits.json missing: defaults`). COORDINATOR is named, not printed (wl-21); on compact and clear the budget.py
+reminder mark is cleared.
 Cap 6144 emitted bytes: the open list is cut first, then the work list line, then the checklist, then the process and worktree rows, each with a
 `[cut: <what>]` marker; a valid UTF-8 BOOT never; a non-UTF-8 BOOT last, to the cap, then a marker line: `shown with
 replacement characters` or `cut after file byte <k> of <total>`.
@@ -35,13 +39,14 @@ from hio import io as HIO  # noqa: E402
 
 CAP = 6144
 OPEN_MAX = 10
-GIT_WAIT_S = 5
-START_BUDGET_S = 30  # B17 (c): every call of this hook shares it, counted from the hook's start
-OLD_PROCESS_S = 7200  # B17 (d): strictly older is listed
-ROWS_MAX = 5
-PROCESS_LIST_TIMEOUT_S = 5
+GIT_WAIT_S = HIO.DEFAULTS["git_timeout_s"]  # the defaults stand once, in _io.py (limits.json overrides them in apply_limits)
+START_BUDGET_S = HIO.DEFAULTS["start_budget_s"]  # B17 (c): every call of this hook shares it, counted from the hook's start
+OLD_PROCESS_S = HIO.DEFAULTS["old_process_s"]  # B17 (d): strictly older is listed
+ROWS_MAX = HIO.DEFAULTS["rows_max"]
+PROCESS_LIST_TIMEOUT_S = HIO.DEFAULTS["process_list_timeout_s"]
 CUT = 64  # FH-4107: one cut for every outside value (journal fields, command heads, paths)
 CMD_MAX = 65536  # FH-5131
+CLOCK = time.monotonic  # the one clock of the budget (tests inject it)
 T0 = None  # set by run() before the stdin read (t-2106 F3): the budget counts from the hook's start
 UTC = datetime.timezone.utc
 STAMP = re.compile(r"^(\d{8}T\d{6}Z)")
@@ -52,12 +57,12 @@ PS_NT = ("[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32
          "Select-Object ProcessId,ParentProcessId,CreationDate,CommandLine | ConvertTo-Json -Compress")
 
 
-def boot_block(root, eval_arm):
+def boot_block(root):
     """Return (text, present, bad). B17 (c): read BOOT on every source, including resume.
-    In an eval arm an absent BOOT prints nothing (B1's `without` arm, F3). bad: the raw bytes of a non-UTF-8 BOOT."""
+    bad: the raw bytes of a non-UTF-8 BOOT."""
     p = os.path.join(root, "forge", "BOOT.md")
     if not os.path.isfile(p):
-        return ("" if eval_arm else "forge/BOOT.md not written yet (B1)"), False, None
+        return "forge/BOOT.md not written yet (B1)", False, None
     with open(p, "rb") as fh:
         raw = fh.read()
     try:
@@ -110,7 +115,21 @@ def snap_key(name):
 
 def spent():
     """True once the start budget is gone: no call starts after it (B17 (c))."""
-    return T0 is not None and time.monotonic() - T0 >= START_BUDGET_S
+    return T0 is not None and CLOCK() - T0 >= START_BUDGET_S
+
+
+def room():
+    """B17 (e) (3): a removal starts only when its one git call still fits the budget (AT the edge it runs)."""
+    return T0 is None or CLOCK() - T0 + GIT_WAIT_S <= START_BUDGET_S
+
+
+def apply_limits():
+    """limits.json (B17): the keys become the module's limits; a missing key or file is printed (the line comes back)."""
+    global START_BUDGET_S, GIT_WAIT_S, OLD_PROCESS_S, ROWS_MAX, PROCESS_LIST_TIMEOUT_S
+    got, note = HIO.limits()
+    START_BUDGET_S, GIT_WAIT_S, OLD_PROCESS_S = got["start_budget_s"], got["git_timeout_s"], got["old_process_s"]
+    ROWS_MAX, PROCESS_LIST_TIMEOUT_S = got["rows_max"], got["process_list_timeout_s"]
+    return note
 
 
 def clip(value):
@@ -343,31 +362,117 @@ def old_text(root, now_s, wt):
     return lead + ": " + "; ".join(items[:ROWS_MAX]) + more + tail, lead + " [cut: rows]" + tail
 
 
-def worktrees_text(wt, entries, status, tasks):
-    """(full rows, rows cut): each linked worktree with its branch and the state of its `w/<task>` task, read-only."""
+def view_of(journal, root):
+    """(entries, status, tasks) of the journal as it is now: the first read and the re-read before a removal share it."""
+    loaded = journal.load(root)
+    status, tasks, _ = journal.open_tasks(root, loaded)
+    return loaded[0], status, tasks
+
+
+def branch_of(b):
+    return b.get("branch", "").replace("refs/heads/", "", 1)
+
+
+def tree_state(root, b, view):
+    """B17 (e) conditions (0)-(2): None when the worktree may go (not prunable; branch w/<task>; task closed, journal ok; the
+    tip an ancestor of refs/heads/main), else why it is kept. Whatever cannot be established is kept (FH-3100)."""
+    entries, status, tasks = view
+    branch = branch_of(b)
+    task = branch[2:] if branch.startswith("w/") else ""
+    sent = {(e[4] or {}).get("task") for e in entries if (e[4] or {}).get("event") == "dispatch"}
+    if "prunable" in b:
+        return "folder gone -- run git worktree prune by hand"
+    if not task:
+        return "state unknown: no task in branch name"
+    if status != "ok":
+        return "state unknown: " + ("no journal" if status == "unknown" else "journal incomplete")
+    if task in tasks or task not in sent:
+        return "task open" if task in tasks else "state unknown: task never dispatched"
+    r, why = git_run(root, "merge-base", "--is-ancestor", "refs/heads/" + branch, "refs/heads/main")
+    if r is not None and r.returncode in (0, 1):
+        return None if r.returncode == 0 else "branch not in main"
+    return "state unknown: git failed: %s" % (why or clip(r.stderr.strip().split("\n")[0]))
+
+
+def remove_tree(root, b):
+    """B17 (e) (4): ignored paths counted (git deletes them with the folder), `git worktree remove` WITHOUT force, then
+    `git branch -d`; git's refusal keeps everything it covers and is printed. Returns the row text after the path."""
+    st, why = git_out(b["worktree"], "status", "--porcelain", "--ignored")
+    if st is None:
+        return "state unknown: ignored paths not counted (%s)" % why
+    ignored = sum(x.startswith("!!") for x in st.splitlines())
+    r, why = git_run(root, "worktree", "remove", b["worktree"])
+    if r is None or r.returncode:
+        return "uncommitted paths or locked (git refused: %s)" % clip(why or (r.stderr.strip().split("\n") + [""])[0])
+    kept, _ = git_run(root, "branch", "-d", branch_of(b))
+    return "removed|%s%s" % ((" (%d ignored paths deleted)" % ignored) if ignored else "",
+                             "" if kept is not None and kept.returncode == 0 else "\nbranch kept: %s (git refused -d)" % clip(branch_of(b)))
+
+
+def sweep_row(root, b, view, reread, sweeping, source, why):
+    """One worktree row from why = tree_state(...): then (on a sweeping startup) the re-read of (1) and (2) and the removal."""
+    if why is None and not sweeping:
+        why = "removable (not swept: %s)" % source
+    elif why is None:
+        again = tree_state(root, b, reread())  # (2b) FH-3109: a change keeps the worktree
+        why = "changed since read: %s" % again if again else remove_tree(root, b)
+    name = "%s (%s)" % (clip(b.get("worktree", "?")), clip(branch_of(b) or "detached"))
+    return "- removed: %s%s" % (name, why[8:]) if why.startswith("removed|") else "- %s -- %s" % (name, why)
+
+
+def can_sweep(root, source, blocks):
+    """(sweeping, note line): startup only, from the main checkout only (FH-3105)."""
+    if source != "startup":
+        return False, ""
+    if os.path.normcase(os.path.normpath(blocks[0]["worktree"])) != os.path.normcase(os.path.normpath(root)):
+        return False, "worktrees: not swept -- this session runs in a linked worktree"
+    return True, ""
+
+
+def worktrees_text(root, source, wt, view, reread):
+    """(full rows, rows cut): each linked worktree judged; on a startup from the main checkout the removable ones are removed
+    LAST in the hook, under an OS lock taken without waiting, inside the budget (B17 (e))."""
     blocks, why = wt
     if blocks is None:
         line = "worktrees: ? -- %s" % why
         return line, line
     if len(blocks) < 2:
         return "worktrees: none linked", "worktrees: none linked"
-    sent = {(e[4] or {}).get("task") for e in entries if (e[4] or {}).get("event") == "dispatch"}
-    rows = []
-    for b in blocks[1:]:
-        branch = b.get("branch", "").replace("refs/heads/", "", 1) or "detached"
-        task = branch[2:] if branch.startswith("w/") else ""
-        if "prunable" in b:
-            state = "folder gone -- run git worktree prune by hand"
-        elif not task:
-            state = "state unknown: no task in branch name"
-        elif status != "ok":
-            state = "state unknown: " + ("no journal" if status == "unknown" else "journal incomplete")
-        else:
-            state = "task open" if task in tasks else "task closed" if task in sent else "state unknown: task never dispatched"
-        rows.append("- %s (%s) -- %s" % (clip(b.get("worktree", "?")), clip(branch), state))
+    sweeping, extra = can_sweep(root, source, blocks)
+    lock, why = take_sweep_lock(root) if sweeping else (None, "")
+    if sweeping and lock is None:
+        sweeping, extra = False, "worktrees: swept by another session now" if not why else "worktrees: not swept -- %s" % why
+    rows, late = [], 0
+    try:
+        for n, b in enumerate(blocks[1:]):
+            why = tree_state(root, b, view)  # once per worktree: a second merge-base would spend the budget again (F6 iii)
+            if sweeping and why is None and not room():
+                late, sweeping = len(blocks) - 1 - n, False
+            rows.append(sweep_row(root, b, view, reread, sweeping, "start budget" if late else source, why))
+    finally:
+        if lock is not None:
+            sys.modules["journal"].release_lock(lock)
+    tail = [extra] if extra else ["worktrees: %d not swept -- start budget" % late] if late else []
     lead = "worktrees: %d linked" % len(rows)
     more = ["- and %d more" % (len(rows) - ROWS_MAX)] if len(rows) > ROWS_MAX else []
-    return "\n".join([lead] + rows[:ROWS_MAX] + more), lead + " [cut: rows]"
+    return "\n".join([lead] + rows[:ROWS_MAX] + more + tail), "\n".join([lead + " [cut: rows]"] + tail)
+
+
+def take_sweep_lock(root):
+    """(lock, why): why is "" when the lock is held by another session, else the reason it could not be tried. The OS lock `<git common dir>/forge-sweep.lock` without waiting: journal.take_lock waits LOCK_WAIT_S, so it is set to 0
+    for this call (the wait_s parameter of B17's C1-4 amend belongs to the journal.py owner, t-2123)."""
+    common, why = git_out(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    journal = sys.modules.get("journal")
+    if common is None or journal is None:
+        return None, why or "journal.py not loaded"
+    wait, journal.LOCK_WAIT_S = journal.LOCK_WAIT_S, 0
+    try:
+        lock = journal.take_lock(os.path.join(common.strip(), "forge-sweep.lock"))
+        return lock, ""
+    except OSError as exc:
+        return None, "lock not opened: %s" % clip(exc)
+    finally:
+        journal.LOCK_WAIT_S = wait
 
 
 def checklist(root):
@@ -413,7 +518,7 @@ def render(p, cut):
     facts = "now: %s | last: %s | snapshot: %s | open: %s" % (p["now"], p["last"], p["snap"],
                                                              "[cut: open list]" if cut >= 1 else p["open"])
     old, wt = (p["old"][1], p["wt"][1]) if cut >= 4 else (p["old"][0], p["wt"][0])
-    return "\n".join(x for x in (p["boot"], p["field"], p["hooks"], check, facts, work, p["git"], old, wt, p["prev"]) if x)
+    return "\n".join(x for x in (p.get("warn"), p["boot"], p["hooks"], check, facts, work, p["git"], old, wt, p["prev"], p["field"]) if x)
 
 
 def enc(text):
@@ -445,23 +550,28 @@ def fit(p):
         n -= max(1, emitted(text) - CAP)
 
 
-def git_out(root, *args):
-    """(stdout, None) of one git command in root, or (None, why): absent, failing, slower than GIT_WAIT_S or past the start
-    budget. Never a fetch; read as UTF-8 with replacement (FH-2043)."""
+def git_run(root, *args):
+    """(CompletedProcess, None) of one git command in root whatever its exit code, or (None, why): absent, slower than
+    GIT_WAIT_S or past the start budget. Never a fetch; read as UTF-8 with replacement (FH-2043)."""
     if spent():
         return None, "not collected: start budget"
     try:
-        r = subprocess.run(["git", *args], cwd=root, capture_output=True, encoding="utf-8", errors="replace",
-                           timeout=GIT_WAIT_S)
+        return subprocess.run(["git", *args], cwd=root, capture_output=True, encoding="utf-8", errors="replace",
+                              timeout=GIT_WAIT_S), None
     except FileNotFoundError:
         return None, "git not found"
     except subprocess.TimeoutExpired:
         return None, "git slower than %d s" % GIT_WAIT_S
     except OSError as exc:
         return None, "git failed: %s" % clip(exc)
-    if r.returncode:
-        return None, "git exit %d" % r.returncode
-    return r.stdout, None
+
+
+def git_out(root, *args):
+    """(stdout, None) of one git command in root, or (None, why)."""
+    r, why = git_run(root, *args)
+    if r is None:
+        return None, why
+    return (None, "git exit %d" % r.returncode) if r.returncode else (r.stdout, None)
 
 
 def main_sync(root):
@@ -480,42 +590,58 @@ def main_sync(root):
     return "main: ahead %s, behind %s of origin/main (no fetch)" % tuple(nums)
 
 
-def compose(root, source, eval_arm):
+def compose(root, source, warn=""):
     sys.path.insert(0, os.path.join(HERE, "..", "tools"))
     import journal  # noqa: E402 -- lazily: a broken journal.py is a fallback line, not a crash at import
     loaded = journal.load(root)
     status, tasks, bad = journal.open_tasks(root, loaded)
-    boot, present, badtext = boot_block(root, eval_arm)
+    view, reread = (loaded[0], status, tasks), lambda: view_of(journal, root)
+    boot, present, badtext = boot_block(root)
     rules = ", forge/COORDINATOR.md (Lead, Architect)"  # plan S6: workers get no SessionStart; the Lead's rules file is named here
-    field = "re-read: forge/BOOT.md" + rules if present else "" if eval_arm else "re-read: forge/BOOT.md (not written yet, B1)" + rules
+    now_read = "re-read now, whole, before the first dispatch, accept or commit: forge/BOOT.md"  # wl-21 (2)
+    field = now_read + rules if present else now_read + " (not written yet, B1)" + rules
     now, now_s, wt = datetime.datetime.now().astimezone(), time.time(), worktree_blocks(root)
-    return fit({"boot": boot, "bad": badtext, "field": field, "hooks": hooks_text(root),
+    return fit({"warn": warn, "boot": boot, "bad": badtext, "field": field, "hooks": hooks_text(root),
                 "check": checklist(root) if source == "compact" else "",
                 "now": now_text(now), "last": last_text(loaded[0], loaded[2]), "snap": newest_snapshot(root, now),
                 "open": open_text(status, tasks, bad, journal.pending(loaded[0])), "git": main_sync(root), "old": old_text(root, now_s, wt),
-                "wt": worktrees_text(wt, loaded[0], status, tasks), "work": work_text(root),
-                "prev": previous(loaded[0], loaded[2]) if source == "startup" else ""})
+                "work": work_text(root), "prev": previous(loaded[0], loaded[2]) if source == "startup" else "",
+                "wt": worktrees_text(root, source, wt, view, reread)})  # LAST: the sweep removes things (B17 (e))
+
+
+def reset_coordinator_mark(root, value, source):
+    """wl-21: a compaction or clear forgets what the session read, so budget.py's COORDINATOR reminder may fire once more. The
+    state file is budget.py's: its one function writes it (A22). Never raises: nothing to reset is a session without a sidecar."""
+    if source not in ("compact", "clear"):
+        return
+    try:
+        import budget  # noqa: E402 -- lazily: a broken budget.py loses the reset, never the start text
+        budget.clear_marks(root, (value or {}).get("session_id"), ("coord_read", "coord_told"))
+    except Exception:  # noqa: BLE001 -- the start text matters more than a reminder
+        pass
 
 
 def emit(text):
-    """Bytes with `\\n` to stdout: Windows' text layer would turn each `\\n` into `\\r\\n` and break the cap count."""
-    sys.stdout.flush()
-    data = enc(text + "\n")
-    try:
-        sys.stdout.buffer.write(data)
-        sys.stdout.buffer.flush()
-    except AttributeError:
-        print(text)
+    """The text and one newline through the one writer (deadline, bytes: Windows' text layer would break the cap count). True when written."""
+    return HIO.write_output(text + "\n")
 
 
-def body(value, note, root):
+def not_checked(why):
+    """B17 (a), t-1973 F9: the ONE fallback text of this hook."""
+    return "session_start not checked: %s; read forge/BOOT.md and forge/COORDINATOR.md by hand" % clip(why)
+
+
+def body(value, note, root, limits_note=""):
     source = value.get("source") if value else None
     if source not in ("startup", "resume", "clear", "compact"):
         source = "startup"
-    try:
-        emit(compose(root, source, bool(os.environ.get("FORGE_EVAL_ARM"))))
+    try:  # no readable payload: the facts still print as on startup, with the line first (B2 edge, t-1973 F1)
+        reset_coordinator_mark(root, value, source)  # before the write: a stuck pipe ends the hook below
+        if not emit(compose(root, source, "\n".join(x for x in (limits_note, not_checked(note) if value is None else "") if x))):
+            os._exit(0)  # FH-3038, FH-4110: the daemon thread still holds stdout, a normal exit would wait on it (t-2124 F1)
     except Exception as exc:  # noqa: BLE001 -- the hook never blocks or delays work (K1)
-        print("reminder failed: %s; read forge/BOOT.md by hand" % clip(exc))
+        print(not_checked(exc))
+        HIO.journal(root, "hook_failed", "session_start", (value or {}).get("session_id"), "role:main session_start: %r" % exc)
     return 0
 
 
@@ -525,7 +651,8 @@ def run(argv):
     root = os.path.dirname(os.path.dirname(HERE))
     if argv[:1] == ["--root"] and len(argv) == 2:
         root = argv[1]
-    return HIO.guard(lambda v, n: body(v, n, root), "pass", "json")
+    note = apply_limits()
+    return HIO.guard(lambda v, n: body(v, n, root, note), "pass", "json")
 
 
 if __name__ == "__main__":

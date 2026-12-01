@@ -481,27 +481,27 @@ def jl(root, *evs):
                                                 + "\n" for i, (t, e) in enumerate(evs)))
 
 
-def start(root, source, arm=False):
-    return hook("session_start.py", ["--root", root], ROOT, json.dumps({"source": source}).encode() if source else b"",
-                **({"FORGE_EVAL_ARM": "x"} if arm else {}))
+def start(root, source):
+    return hook("session_start.py", ["--root", root], ROOT, json.dumps({"source": source}).encode() if source else b"")
 
 
-# B17 (c): resume prints the same BOOT as the other sources; the B1 eval arm still reports no missing BOOT.
-@pytest.mark.parametrize("source,carr,prev,arm", [
-    ("startup", 0, 1, False), ("resume", 0, 0, False), ("clear", 0, 0, False), ("compact", 1, 0, False),
-    (None, 0, 1, False), ("bogus", 0, 1, False), ("compact", 1, 0, True), ("resume", 0, 0, True)])
-def test_session_start_blocks(tmp_path, source, carr, prev, arm):
+RN = "re-read now, whole, before the first dispatch, accept or commit: forge/BOOT.md"  # wl-21 (2): read whole, before the first dispatch, accept or commit
+
+
+# B17 (c): resume prints the same BOOT as the other sources (owner word W-245: no eval arm).
+@pytest.mark.parametrize("source,carr,prev", [
+    ("startup", 0, 1), ("resume", 0, 0), ("clear", 0, 0), ("compact", 1, 0), (None, 0, 1), ("bogus", 0, 1)])
+def test_session_start_blocks(tmp_path, source, carr, prev):
     root = mkroot(tmp_path, ci=False)
     put(root + "/logs/journal/snapshots/a.md", "x")
     jl(root, ("t1", "dispatch"), ("", "session_end"))
-    code, out = start(root, source, arm)
-    assert code == 0 and ("not written yet (B1)" in out) == (not arm) and ("re-read: forge/BOOT.md" in out) == (not arm)
-    assert ("(not written yet, B1)" in out) == (not arm) and (not arm or "BOOT" not in out)  # B2-1: presence on every source
+    code, out = start(root, source)
+    assert code == 0 and "not written yet (B1)" in out and "re-read now, whole, before the first dispatch, accept or commit: forge/BOOT.md (not written yet, B1)" in out  # B2-1
     assert "snapshot: logs/journal/snapshots/a.md (~0m old) | open: t1" in out  # B17 (c): no stamp in the name -> file time, `~`
     assert ("forge/carriers.json absent (B7)" in out) == bool(carr) and ("previous session: closed" in out) == bool(prev)
     put(root + "/forge/BOOT.md", "BOOTTEXT")
-    out = start(root, source, arm)[1]
-    assert "BOOTTEXT" in out and ("re-read: forge/BOOT.md" in out)
+    out = start(root, source)[1]
+    assert "BOOTTEXT" in out and (RN in out)
 
 
 @pytest.mark.parametrize("evs,want", [
@@ -539,7 +539,7 @@ def test_session_start_rules_file_and_main_sync(tmp_path, mode, want):
     for source in ("startup", "resume", "clear", "compact"):  # the Lead's ruling: every source prints the line
         code, out = hook("session_start.py", ["--root", root], ROOT, json.dumps({"source": source}).encode(),
                          **({"PATH": ""} if mode == "nogit" else {}))
-        assert code == 0 and want in out and "re-read: forge/BOOT.md" in out and "forge/COORDINATOR.md (Lead, Architect)" in out
+        assert code == 0 and want in out and RN in out and "forge/COORDINATOR.md (Lead, Architect)" in out
 
 
 def test_session_start_crash_and_cap(tmp_path, monkeypatch, capsys):
@@ -575,7 +575,7 @@ def test_session_start_crash_and_cap(tmp_path, monkeypatch, capsys):
     put(root + "/forge/BOOT.md", "B" * (2 + pad))
     assert len(at.encode()) == 6144 and "[cut" not in at and "[cut: open list]" in start(root, "clear")[1]
     monkeypatch.setattr(sst, "compose", lambda *a: 1 / 0)
-    assert sst.body(None, "", root) == 0 and "reminder failed: division by zero; read forge/BOOT.md by hand" in capsys.readouterr().out
+    assert sst.body({}, "", root) == 0 and "session_start not checked: division by zero; read forge/BOOT.md and forge/COORDINATOR.md by hand" in capsys.readouterr().out
 
 
 # expected from: card B17 (c) (d) start facts; owner's word 27.11.2026: stable lines first, so the start text keeps the
@@ -584,8 +584,8 @@ def test_session_start_order_stable_first(tmp_path):
     root = mkroot(tmp_path, ci=False)
     put(root + "/forge/BOOT.md", "BOOTTEXT")
     out = start(root, "compact")[1]
-    at = [out.index(k) for k in ("BOOTTEXT", "re-read:", "hooks:", "carriers checklist", "now:", "main:", "old processes:",
-                                 "worktrees:")]
+    at = [out.index(k) for k in ("BOOTTEXT", "hooks:", "carriers checklist", "now:", "main:", "old processes:",
+                                 "worktrees:", "re-read now, whole")]  # wl-21: the imperative line is last
     assert at == sorted(at) and re.search(r"now: \d{4}-\d\d-\d\d [A-Z][a-z]{2} \d\d:\d\d [+-]\d\d:\d\d \| last: ", out)
 
 
@@ -668,7 +668,8 @@ def test_session_start_process_parsers_and_budget(tmp_path, monkeypatch):
     monkeypatch.setattr(sst, "START_BUDGET_S", 0)  # ... and its budget is spent: a call past it never starts
     assert sst.main_sync(str(tmp_path)) == "main: ahead/behind unknown (not collected: start budget)"
     assert sst.old_text(str(tmp_path), 0, (None, "x"))[0] == "old processes: ? (not collected: start budget)"
-    assert sst.worktrees_text(sst.worktree_blocks(str(tmp_path)), [], "ok", [])[0] == "worktrees: ? -- not collected: start budget"
+    assert sst.worktrees_text(str(tmp_path), "startup", sst.worktree_blocks(str(tmp_path)), ([], "ok", []), None)[0] == \
+        "worktrees: ? -- not collected: start budget"
 
 
 # expected from: t-2106 verdict F1-F7 and card B17 (c) (d) edges; each row names its finding
@@ -706,7 +707,7 @@ def test_session_start_f3_f4_f6(tmp_path, monkeypatch):
     calls, real = [], sst.git_out
     monkeypatch.setattr(sst, "git_out", lambda r, *a: calls.append(a) or real(r, *a))
     monkeypatch.setattr(sst, "T0", None)
-    sst.compose(str(tmp_path / "wt"), "resume", False)
+    sst.compose(str(tmp_path / "wt"), "resume")
     assert sum(a[:2] == ("worktree", "list") for a in calls) == 1
     # N1: git resolves a relative hooksPath in the worktree it runs in; the linked one has no such folder -> wrong
     assert sst.git_hooks_text(str(tmp_path / "wt")) == "hooksPath wrong: forge/hooks/git, 0 of 1 tracked executable (1 untracked)"
@@ -753,7 +754,8 @@ def test_session_start_worktrees(tmp_path):
         git(root, "worktree", "add", "-q", str(tmp_path / br.replace("/", "-")), "-b", br)
     jl(root, ("t1", "dispatch"), ("t2", "dispatch"), ("t2", "accept"))
     out = start(root, "startup")[1]
-    assert "worktrees: 4 linked\n" in out and "(w/t1) -- task open" in out and "(w/t2) -- task closed" in out
+    assert "worktrees: 4 linked\n" in out and "(w/t1) -- task open" in out and "- removed: " in out and "(w/t2)" in out
+    assert not os.path.exists(str(tmp_path / "w-t2"))  # closed, merged (a branch with no commit of its own), clean: swept
     assert "(w/t3) -- state unknown: task never dispatched" in out and "(other) -- state unknown: no task in branch name" in out
 
 
@@ -1028,3 +1030,157 @@ def test_session_start_cut_order_work_list_before_checklist():  # card B11 block
     two, three = sst.render(p, 2), sst.render(p, 3)
     assert "[cut: work list]" in two and "CHECKLIST" in two
     assert "[cut: checklist]" in three and "[cut: work list]" in three
+
+
+# expected from: card B17 (e) and K7 (light sweep), t-1973 F2-F5, F12; each row names its edge
+def swtree(tmp_path, mutate=None):
+    """A repository whose worktree `done` is closed in the journal and merged; mutate(root, wt) breaks one condition."""
+    root = mkrepo(tmp_path / "r")
+    commit(root, "a", {".gitignore": "junk\n"})
+    wt = str(tmp_path / "done")
+    git(root, "worktree", "add", "-q", wt, "-b", "w/done")
+    jl(root, ("done", "dispatch"), ("done", "accept"))
+    if mutate:
+        mutate(root, wt)
+    sys.path.insert(0, os.path.join(ROOT, "forge", "tools"))
+    import journal as J
+    sst.compose  # noqa: B018 -- the hook module is loaded; compose imports journal the same way
+    return root, wt, J, lambda: sst.view_of(J, root)
+
+
+def sweep(root, view, source="startup", reread=None):
+    return sst.worktrees_text(root, source, sst.worktree_blocks(root), view(), reread or view)[0]
+
+
+def test_sweep_removes_only_what_git_and_the_journal_agree_on(tmp_path):
+    root, wt, J, view = swtree(tmp_path, lambda r, w: put(w + "/junk", "x"))
+    out = sweep(root, view)
+    assert "(w/done) (1 ignored paths deleted)" in out and "- removed: " in out
+    assert not os.path.exists(wt) and "w/done" not in git(root, "branch", "--list")[1]
+
+
+@pytest.mark.parametrize("name,mutate,want", [
+    ("open", lambda r, w: jl(r, ("done", "dispatch")), "task open"),
+    ("ahead", lambda r, w: commit(w, "b"), "branch not in main"),
+    ("dirty", lambda r, w: put(w + "/u.txt", "x"), "uncommitted paths or locked (git refused:"),
+    ("locked", lambda r, w: git(r, "worktree", "lock", w), "uncommitted paths or locked (git refused:"),
+    ("gone", lambda r, w: shutil.rmtree(w), "folder gone -- run git worktree prune by hand")])
+def test_sweep_keeps(tmp_path, name, mutate, want):
+    root, wt, J, view = swtree(tmp_path, mutate)
+    assert "(w/done) -- " + want in sweep(root, view) and "[w/done]" in git(root, "worktree", "list")[1]
+
+
+def test_sweep_edges(tmp_path, monkeypatch):
+    root, wt, J, view = swtree(tmp_path)
+    assert "(w/done) -- state unknown: no journal" in sweep(root, lambda: ([], "unknown", []))  # unreadable journal: kept
+    good = open(root + "/logs/journal/s.jsonl", encoding="utf-8").read()
+    put(root + "/logs/journal/s.jsonl", good + "{bad\n")  # K7, t-2124 F2: one broken line = incomplete, every worktree kept
+    assert "(w/done) -- state unknown: journal incomplete" in sweep(root, view) and os.path.isdir(wt)
+    put(root + "/logs/journal/s.jsonl", good)
+    assert "-- changed since read: task open" in sweep(root, view, reread=lambda: ([], "ok", ["done"]))  # a dispatch in between
+    assert "-- removable (not swept: resume)" in sweep(root, view, "resume") and os.path.isdir(wt)
+    assert "worktrees: not swept -- this session runs in a linked worktree" in sst.worktrees_text(
+        wt, "startup", sst.worktree_blocks(root), view(), view)[0] and os.path.isdir(wt)
+    common = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")[1].strip()
+    held = J.take_lock(common + "/forge-sweep.lock")  # a second session sweeping now
+    assert held is not None and "worktrees: swept by another session now" in sweep(root, view) and os.path.isdir(wt)
+    J.release_lock(held)
+    blocks, real = sst.worktree_blocks(root), sst.git_out
+    monkeypatch.setattr(sst, "git_out", lambda r, *a: (None, "git exit 128") if a[0] == "rev-parse" else real(r, *a))
+    assert "worktrees: not swept -- git exit 128" in sst.worktrees_text(root, "startup", blocks, view(), view)[0]  # F6: not "another session"
+    monkeypatch.setattr(sst, "git_out", real)
+    clock = [1.001]
+    monkeypatch.setattr(sst, "CLOCK", lambda: clock[0])
+    monkeypatch.setattr(sst, "T0", 0.0)
+    monkeypatch.setattr(sst, "START_BUDGET_S", 2)
+    monkeypatch.setattr(sst, "GIT_WAIT_S", 1)
+    out = sweep(root, view)  # BEYOND: 1.001 + 1 > 2
+    assert "worktrees: 1 not swept -- start budget" in out and "removable (not swept: start budget)" in out and os.path.isdir(wt)
+    clock[0] = 1.0
+    assert "- removed: " in sweep(root, view) and not os.path.exists(wt)  # AT: 1.0 + 1 <= 2
+
+
+# expected from: card B17 (a) limits and (b) run_steps, K1-K3; wl-21 reminder
+def test_limits_defaults_and_note(tmp_path):
+    good = {k: 3 for k in hio.io.DEFAULTS}
+    put(str(tmp_path / "g.json"), json.dumps(good))
+    assert hio.io.limits(str(tmp_path / "g.json")) == (good, "")
+    put(str(tmp_path / "b.json"), json.dumps({"rows_max": 0, "stdin_max_bytes": "x", "start_budget_s": 9}))
+    got, note = hio.io.limits(str(tmp_path / "b.json"))
+    assert note == "limits.json missing: defaults" and got == {**hio.io.DEFAULTS, "start_budget_s": 9}
+    assert hio.io.limits(str(tmp_path / "none.json")) == (hio.io.DEFAULTS, "limits.json missing: defaults")
+    assert hio.io.limits() == (hio.io.DEFAULTS, "")  # the shipped file holds the six defaults
+
+
+def test_write_output_deadline():
+    class Stuck:
+        buffer = type("B", (), {"write": lambda self, d: time.sleep(5), "flush": lambda self: None})()
+        flush = lambda self: None  # noqa: E731
+    assert hio.io.write_output("x", 0.2, Stuck()) is False
+
+
+def test_stuck_stdout_ends_the_hook_at_once(tmp_path):
+    """FH-3038/FH-4110 (card B17 (a)): a stdout nobody reads ends session_start with exit 0 within the deadline, not at a hang."""
+    child = ("import sys;sys.path.insert(0,%r);import session_start as s\n"
+             "w=s.HIO.write_output;s.HIO.write_output=lambda t:w(t,deadline_s=1)\n"
+             "s.compose=lambda *a:'x'*1000000;sys.exit(s.body({'source':'startup'},'',%r))" % (HOOKS, str(tmp_path)))
+    r = subprocess.Popen([sys.executable, "-B", "-c", child], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)  # never read
+    try:
+        assert r.wait(timeout=8) == 0
+    finally:
+        r.kill()
+        r.stdout.close()
+
+
+def py(code):
+    return [sys.executable, "-B", "-c", code]
+
+
+def test_run_steps_order_code_and_names():
+    ok, echo = py("pass"), py("import sys;print(sys.stdin.read().strip(), sys.argv[1:]);sys.exit(3)")
+    code, lines = hio.io.run_steps([("a", ok, "refuse", 20), ("b", echo, "refuse", 20),
+                                    ("c", py("print('c ran')"), "refuse", 20)], "L1", ["origin", "u"])
+    assert code == 3 and lines[0] == "L1 ['origin', 'u']" and not any("c ran" in x for x in lines)  # stdin + argv; stop at first
+    assert hio.io.run_steps([("a", ok, "refuse", 20), ("w", py("print('WARN: x')"), "warn", 20)], "", []) == \
+        (0, ["WARN: x", "gates: ok (2 checks)"])
+    assert hio.io.run_steps([("a", ok, "refuse", 20), ("w", ["no-such-exe-zz"], "warn", 20)], "", [])[1][-1] == \
+        "gates: ok (1 checks, w did not run)"
+    assert hio.io.run_steps([("slow", py("import time;time.sleep(5)"), "refuse", 0.3)], "", [])[0] == 1  # timeout refuses
+    assert hio.io.run_steps([("w", py("import sys;sys.exit(9)"), "warn", 20)], "", [])[0] == 0  # a warn never changes the code
+    assert hio.io.run_steps([("w", py("print('WARN: ok')"), "warn", 20)], "", []) == (0, ["gates: ok (1 checks)"])  # FH-6003 (F7 i)
+    assert hio.io.run_steps([("w", py("import sys;print('Traceback');sys.exit(1)"), "warn", 20)], "", []) == \
+        (0, ["Traceback", "gates: ok (0 checks, w did not run)"])  # F7 ii: a failing warn step with no WARN line is named, never a pass
+    assert hio.io.run_steps([("w", py("import sys;sys.exit(1)"), "warn", 20)], "", [])[1] == \
+        ["w exited 1", "gates: ok (0 checks, w did not run)"]  # N2: no blank line for a silent failure
+
+
+def test_reset_survives_a_reader_holding_the_file(tmp_path, monkeypatch):
+    """t-2032 N4: on Windows os.replace loses to a reader; the mark is still cleared and no temporary file stays (F3: one writer)."""
+    root, tp = fx(tmp_path)
+    call(root, tp, "Bash", agent=None, command="python -B forge/tools/journal.py --event dispatch --task t-1")
+    real, fails = os.replace, [1, 2]
+
+    def flaky(a, b):
+        if fails:
+            fails.pop()
+            raise PermissionError("held")
+        return real(a, b)
+    monkeypatch.setattr(os, "replace", flaky)
+    sst.reset_coordinator_mark(root, {"session_id": "s1"}, "compact")
+    assert "coord_told" not in open(root + "/logs/budget/main-s1.json").read() and os.listdir(root + "/logs/budget") == ["main-s1.json"]
+
+
+def test_coordinator_reminder_once_and_reset(tmp_path):
+    root, tp = fx(tmp_path)
+    jr = "python -B forge/tools/journal.py --event dispatch --task t-1"
+    seen = lambda c: "reminder: forge/COORDINATOR.md" in c  # noqa: E731
+    assert not seen(call(root, tp, "Bash", agent=None, command="ls")[1])
+    assert seen(call(root, tp, "Bash", agent=None, command=jr)[1]) and not seen(call(root, tp, "Bash", agent=None, command=jr)[1])
+    sst.reset_coordinator_mark(root, {"session_id": "s1"}, "resume")  # only compact and clear forget
+    assert not seen(call(root, tp, "Bash", agent=None, command=jr)[1])
+    sst.reset_coordinator_mark(root, {"session_id": "s1"}, "compact")
+    assert not seen(call(root, tp, "Read", agent=None, file_path="x/forge/COORDINATOR.md")[1])  # read first: never reminded
+    assert not seen(call(root, tp, "Bash", agent=None, command=jr)[1])
+    sst.reset_coordinator_mark(root, {"session_id": "s1"}, "clear")
+    assert seen(call(root, tp, "Bash", agent=None, command="python -B forge/tools/journal.py --event=accept --task t")[1])
+    assert not seen(call(root, tp, "Bash", agent="a1", command=jr)[1])  # a worker is never reminded

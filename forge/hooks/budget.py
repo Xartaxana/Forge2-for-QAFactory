@@ -42,6 +42,7 @@ sys.path.insert(0, HERE)
 from hio import io as HIO  # noqa: E402
 
 STEP = 50000
+SHELLS = ("Bash", "PowerShell")  # the shell tools: tamper door, plain-git cut move, COORDINATOR reminder
 PLAIN_GIT = re.compile(r"^\s*git (add|commit|status|diff --stat)\b[^;&|<>`$\\()\r\n]*$")
 SAFE = re.compile(r"[A-Za-z0-9_-]{1,128}")
 CUT_TEXT = ("budget cut: %s -- hand back; the Lead relaunches fresh with the rest. Passing: SubagentHandback, a Write/Edit of "
@@ -57,6 +58,10 @@ SHELL_TEXT = ("budget: refused for this call: logs/budget/ holds the hook's stat
 NONE = type(None)
 SHAPE = {"t0": (int, float), "offset": int, "ctx": (int, NONE), "spend": int, "last_id": (str, NONE), "role": (str, NONE),
          "handoff": (str, NONE), "task": (str, NONE), "said": list, "level_tokens": int, "level_wall": int}
+JOURNAL_EVENT = re.compile(r"journal\.py\b.*--event[ =](dispatch|accept|reject)\b")
+COORD = re.compile(r"COORDINATOR\.md$", re.I)
+REMIND = ("reminder: forge/COORDINATOR.md was not read in this session (or since the last compaction or clear); read it "
+          "before a dispatch, accept or reject. This is a reminder, not a refusal")
 MISSING = "caps missing: forge/caps.json is absent, malformed or holds no row for role:%s (card B5); no cap is judged"
 
 
@@ -231,7 +236,7 @@ def tampers(payload):
     cmd = ti.get("command")
     if tool in ("Write", "Edit") and any(TAMPER.search(os.path.normpath(p)) for p in edit_paths(ti)):
         return "write"
-    return "shell" if tool in ("Bash", "PowerShell") and isinstance(cmd, str) and TAMPER.search(cmd) else None
+    return "shell" if tool in SHELLS and isinstance(cmd, str) and TAMPER.search(cmd) else None
 
 
 def shell_door(root, session, role, st, payload, worker):
@@ -255,11 +260,25 @@ def allowed(payload, handoff):
         paths, cwd = edit_paths(ti), payload.get("cwd")
         return bool(handoff and paths) and all(norm(p, cwd) == norm(handoff, cwd) for p in paths)
     cmd = ti.get("command")
-    return tool in ("Bash", "PowerShell") and isinstance(cmd, str) and bool(PLAIN_GIT.match(cmd))
+    return tool in SHELLS and isinstance(cmd, str) and bool(PLAIN_GIT.match(cmd))
 
 
 def norm(p, cwd):
     return os.path.normcase(os.path.normpath(os.path.join(cwd if isinstance(cwd, str) else "", p.strip("`"))))
+
+
+def coordinator_line(st, payload):
+    """main only (wl-21): the reminder, once, when the first journal.py --event dispatch|accept|reject comes before any Read of
+    forge/COORDINATOR.md; session_start.py clears both marks on compact and clear. A print, never a refusal."""
+    tool, ti = call_of(payload)
+    if "coord_read" in st["said"] or "coord_told" in st["said"]:
+        return []
+    if tool == "Read" and COORD.search(str(ti.get("file_path", "")).strip()):
+        st["said"].append("coord_read")
+    elif tool in SHELLS and JOURNAL_EVENT.search(str(ti.get("command", ""))):
+        st["said"].append("coord_told")
+        return [REMIND]
+    return []
 
 
 def new_warn(st, measure, use, warn, is_main):
@@ -316,11 +335,20 @@ def once(st, key, text, lines):
         lines.append(text)
 
 
+def main_key(session_id):
+    return "main-%s" % session_id
+
+
+def sidecar(root, key):
+    """The ONE builder of a state file path (evaluate, failed_role, clear_marks; t-2124 N3)."""
+    return os.path.join(root, "logs", "budget", key + ".json")
+
+
 def keys(payload):
     """(worker?, state key, transcript path or None); the key is None when no safe id exists."""
     sid, aid = payload.get("session_id"), payload.get("agent_id")
     worker = isinstance(aid, str) and bool(aid)
-    key = aid if worker else "main-%s" % sid
+    key = aid if worker else main_key(sid)
     if worker and payload.get("forge_host") == "codex":
         path = payload.get("transcript_path")
         return worker, key, path if isinstance(path, str) and path else None
@@ -423,7 +451,7 @@ def evaluate(payload, root):
     worker, key, path = keys(payload)
     if not isinstance(key, str) or not SAFE.fullmatch(key):
         return 0, "", ["budget not checked: no safe worker or session id"]
-    sp = os.path.join(root, "logs", "budget", key + ".json")
+    sp = sidecar(root, key)
     st = state_of(sp)
     if st is None and not worker:  # main is never cut: nothing is judged, nothing is written
         return 0, "", ["%s: %s; main is never cut, no cap is judged on this call" % (LOST, sp)]
@@ -442,12 +470,26 @@ def evaluate(payload, root):
     forced = [cut_once(root, session, st, "role:%s %s spend %s" % (role, cause, spend_text(st)))] if cause else []
     cuts = verdict(payload, st, role, forced + cuts)
     door = None if cuts else shell_door(root, session, role, st, payload, worker)
+    remind = [] if worker or lost else coordinator_line(st, payload)
     save(sp, st)  # a lost state is rewritten here as a cut state, so the next call reads it
     if cuts:
         return 2, "\n".join([CUT_TEXT % cuts[0]] + info), []
     if door:
         return 2, "\n".join([door] + info + warns), []  # t-2045 F1: tell() journaled the warn and marked it said; show it now
-    return 0, "", info + warns
+    return 0, "", info + warns + remind
+
+
+def clear_marks(root, session_id, names):
+    """The ONE writer of a main session's state besides `evaluate` (A22): drops `names` from `said`, so a reminder may fire once
+    more (session_start.py after a compaction or clear, wl-21). Goes through state_of and save, so it has save's os.replace retry and
+    temporary-file clean-up (t-2032 N4). An absent, unreadable or foreign-shaped file, or an unsafe id, is nothing to clear. Never raises."""
+    if not isinstance(session_id, str) or not SAFE.fullmatch(session_id):
+        return
+    sp = sidecar(root, main_key(session_id))
+    st = state_of(sp) if os.path.exists(sp) else None
+    if st is not None and any(x in st["said"] for x in names):
+        st["said"] = [x for x in st["said"] if x not in names]
+        save(sp, st)
 
 
 def save(sp, st):
@@ -472,7 +514,7 @@ def failed_role(payload, root):
         aid = payload.get("agent_id")
         if not (isinstance(aid, str) and aid):
             return "main"
-        st = state_of(os.path.join(root, "logs", "budget", aid + ".json")) or fresh()
+        st = state_of(sidecar(root, aid)) or fresh()
         return map_role(st["role"], load_rows(root))
     except Exception:  # noqa: BLE001 -- a note about a failure must not fail
         return "unknown"
