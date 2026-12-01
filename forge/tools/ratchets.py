@@ -101,6 +101,15 @@ def text_of(result):
     return result.stdout.decode("utf-8", "replace")  # a non-UTF-8 message is read with replacement
 
 
+def tree_names(root, rev):
+    """The paths of rev's tree. `-z`: git quotes a non-ASCII path otherwise, and no glob matches it (t-2128 F6, G9: one
+    lister for size_ratchet and rule_cuts); an unreadable tree is exit 2, never an empty set (AR-27)."""
+    listed = git(root, "ls-tree", "-r", "-z", "--name-only", rev)
+    if listed.returncode:
+        raise Refuse("%s: tree unreadable" % rev)
+    return [r for r in text_of(listed).split("\0") if r]
+
+
 def base_of(root, arg):
     """--base, else FORGE_BASE (ci.py's resolved base, F245), else None. A value that is no commit is exit 2."""
     value = arg or os.environ.get("FORGE_BASE") or ""

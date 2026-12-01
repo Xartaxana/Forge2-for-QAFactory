@@ -364,10 +364,7 @@ def trees(root, revs, pats):
     """[{rel: text}] of the rule set at each rev; a blob that is not UTF-8 is exit 2 naming it (I4)."""
     specs = []
     for rev in revs:
-        listed = ratchets.git(root, "ls-tree", "-r", "-z", "--name-only", rev)
-        if listed.returncode:
-            raise ratchets.Refuse("%s: tree unreadable" % rev)
-        specs += [(rev, r) for r in listed.stdout.decode("utf-8", "replace").split("\0") if r and in_set(r, pats)]
+        specs += [(rev, r) for r in ratchets.tree_names(root, rev) if in_set(r, pats)]
     out = [{} for _ in revs]
     for (rev, rel), raw in zip(specs, batch(root, ["%s:%s" % s for s in specs])):
         try:

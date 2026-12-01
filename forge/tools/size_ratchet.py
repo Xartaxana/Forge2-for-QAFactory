@@ -18,6 +18,7 @@ REL = "forge/budgets.json"
 UNITS = ("bytes", "nonblank_lines", "rows", "limit", "mechanisms", "kept")
 MECH = ("forge/tools/*.py", "forge/hooks/*.py", "factory/tools/*.py", "factory/hooks/*.py", "measure/tools/*.py", "forge/hooks/git/*",
         "forge/*.json", "forge/*.yaml", "factory/data/*.yaml")
+GATES, VIEWS = "factory/data/gate-rules.yaml", "factory/data/dashboard.yaml"  # JSON rows with `id` (frame 2c, count_rows)
 LINE = re.compile(r"^mechanism: (.+?) -- (.*)$", re.M)
 TESTS = ("forge/tests/**/*.py", "factory/tests/**/*.py")
 PRODUCT = tuple(d + "/**/*.py" for d in ("forge/tools", "forge/hooks", "factory/tools", "factory/hooks", "measure/tools")) + ("forge/hooks/git/*",)
@@ -56,31 +57,52 @@ def count_rows(root, rel):
     return len(data["rows"])
 
 
-def items(root, rev):
-    """B16 (b): files by MECH, settings hook commands (script token of any extension, else the command), ci ids; an unlisted tree is exit 2 (AR-27)."""
-    listed = ratchets.git(root, "ls-tree", "-r", "-z", "--name-only", rev)
-    if listed.returncode:
-        raise ratchets.Refuse("%s: tree unreadable" % rev)
-    found = {f for f in listed.stdout.decode("utf-8", "replace").split("\0")
-             if any(fnmatch.fnmatchcase(f, p) and f.count("/") == p.count("/") for p in MECH)}
+def items(root, rev, out=str):
+    """B16 (b): files by MECH, settings hook commands, ci ids, gate rows by id; an unlisted tree or an unread shape is exit 2 (AR-27)."""
+    names = ratchets.tree_names(root, rev)
+    if VIEWS in names:  # t-2128 G10 (the Lead): no view:<id> counter yet, so its rows would pass unseen
+        raise ratchets.Refuse("%s: view rows not counted (B16 residual: no view:<id> counter)" % VIEWS)
+    found = {f for f in names if any(fnmatch.fnmatchcase(f, p) and f.count("/") == p.count("/") for p in MECH)}
+    return found | hooks(root, rev, out) | ids(root, rev, "forge/ci-jobs.json", "ci:") | ids(root, rev, GATES, "gate:", "rows")
+
+
+def hooks(root, rev, out):
+    """Settings hook commands: the script token of any extension, else the command, built encoded (t-2128 G3, N23); an entry
+    with no command is printed and is no item (G6, the Lead)."""
+    doc, found = ratchets.base_doc(root, rev, ".claude/settings.json", str) or {}, set()
     try:
-        doc = ratchets.base_doc(root, rev, ".claude/settings.json", str) or {}
-        cmds = [c for h in (doc.get("hooks") or {}).values() for g in h for x in g.get("hooks") or () for c in [x.get("command")] if isinstance(c, str)]
+        for event, x in [(e, x) for e, h in (doc.get("hooks") or {}).items() for g in h for x in g.get("hooks") or ()]:
+            c = x.get("command")
+            if c is None:
+                out("not counted: %s hook entry without a command (type %s)" % (event, x.get("type")))
+                continue
+            found |= {"settings:" + ratchets.encode(s) for s in re.findall(r"[^/\s\"]+\.\w+", c) or [" ".join(c.split())]}
     except (AttributeError, TypeError):
         raise ratchets.Refuse(".claude/settings.json: hooks must be {event: [{hooks: [{...}]}]}")
-    found |= {"settings:" + s for c in cmds for s in re.findall(r"[^/\s\"]+\.\w+", c) or [" ".join(c.split())]}
-    return found | {"ci:" + r["id"] for r in ratchets.base_doc(root, rev, "forge/ci-jobs.json", str) or ()}
+    return found
 
 
-# A subject names an item by identity: a whole token equal to the id, with or without its `settings:`/`ci:` prefix (t-2128 F2, not a substring)
-covers = lambda item, subject: any(t in (item, item.partition(":")[2] or item) for t in re.split(r"[\s,]+", subject) + [subject.strip()])
+def ids(root, rev, rel, prefix, key=None):
+    """`<prefix><id>` of each row of a JSON file at rev (a list, or the list under key); a row with no string id is exit 2 (G5)."""
+    doc = ratchets.base_doc(root, rev, rel, str)
+    try:
+        return {prefix + ratchets.encode(r["id"]) for r in (doc[key] if key else doc)} if doc is not None else set()
+    except (KeyError, TypeError):
+        raise ratchets.Refuse("%s: each row needs a string id" % rel)
+
+
+def covers(item, subject):
+    """A subject names an item by identity: a whole token equal to the id, with or without its prefix (t-2128 F2, not a substring)."""
+    return any(t in (item, item.partition(":")[2] or item) for t in re.split(r"[\s,]+", subject) + [subject.strip()])
 
 
 def owed(root, base, out):
     """B16 (b): each mechanism new against the base needs a `mechanism: <it> -- protects ..; origin ..; cost ..; pays ..` line."""
     log, code = ratchets.text_of(ratchets.git(root, "log", "--format=%B", "%s..HEAD" % base)), 0
     new = items(root, "HEAD") - items(root, base)
-    [out("ignored: mechanism line `%s` names no new item" % s) for s, _ in LINE.findall(log) if not any(covers(i, s) for i in new)]
+    for s in sorted({s for s, _ in LINE.findall(log)}):  # G7: one line per subject, however many commits carry it
+        if not any(covers(i, s) for i in new):
+            out("ignored: mechanism line `%s` names no new item" % s)
     for item in sorted(new):
         hit = [r for s, r in LINE.findall(log) if covers(item, s)][:1]
         bad = [p for p in ("protects", "origin", "cost", "pays") if hit and not re.search(r"(^|; )%s [^;\s]" % p, hit[0])]
@@ -91,14 +113,22 @@ def owed(root, base, out):
 
 
 def kept(root, rel):
-    """B16 (a): the `- ` lines under `Kept outside the layers` after the heading's own paragraph, whatever its wrap (no heading: 0)."""
-    return sum(1 for ln in re.split(r"\n[ \t\r]*\n", ratchets.text_file(root, rel).partition("Kept outside the layers")[2], 1)[-1].split("\n") if ln.startswith("- "))
+    """B16 (a): `- ` lines under `Kept outside the layers`: in the heading's own paragraph (any wrap), then on to the first line
+    that is not blank, indented, `- ` or `none yet.` (t-2128 G4: a later section is not counted; no heading: 0)."""
+    n, para = 0, True
+    for ln in ratchets.text_file(root, rel).partition("Kept outside the layers")[2].split("\n")[1:]:
+        para = para and bool(ln.strip())
+        if ln.startswith("- "):
+            n += 1
+        elif not para and ln.strip() and not ln[0].isspace() and ln.strip() != "none yet.":
+            break
+    return n
 
 
 def measure(root, row):
     """The row's value, or None when no file of its paths exists."""
     if row["unit"] == "mechanisms":
-        return len(items(root, "HEAD"))
+        return len(items(root, "HEAD", print))
     files = ratchets.files_of(root, row["paths"])
     if not files:
         return None

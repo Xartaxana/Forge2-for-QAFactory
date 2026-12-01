@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -155,6 +156,7 @@ def test_raises(repo, monkeypatch, head, base, env, code, has, hasnt):
     ({"forge/tests/old.py": b"# caf\xe9\n"}, 0, ["(ratio n/a: forge/tests/old.py: not UTF-8)"]),
     ({"forge/hooks/git/blob": b"\x00\xff"}, 0, ["(ratio n/a: forge/hooks/git/blob: not UTF-8)"]),
     ({"factory/tools/a.py": b"a = '\xe9'\n"}, 2, ["factory/tools/a.py: not UTF-8"]),
+    (budg({"mechanisms": {"unit": "mechanisms", "ceiling": None}}), 2, ["HEAD: tree unreadable"]),  # AR-27, t-2128 G1: no repo
 ])
 def test_size(tmp_path, files, code, has):
     put(tmp_path, dict(budg(B), **files))
@@ -294,7 +296,9 @@ def test_doors(tmp_path):
 
 
 # expected from: B16 (b) part8:104 and K2, the verdict t-2128 rows W1-W5: a new tool/hook/yaml/settings entry without a `mechanism:` line red, with it
-# green, a `card <id>` part allowed, a blank part red, a covered id is a whole token, a removed tool green, a rename red, a line for no new item printed
+# green, a `card <id>` part allowed, a blank part red, a covered id is a whole token, a removed tool green, a rename red, a line for no new item printed;
+# review 2: G3 (a command id is built encoded, its line covers it), G6 (the Lead: a command-less entry printed, no item), G10 (the Lead: gate rows by
+# id, a dashboard.yaml refused), G1/G5 (malformed settings and a ci row with no id: exit 2)
 LINE = "mechanism: %s -- protects p; origin card A9; cost %s; pays CI"
 PY = 'python "$X/forge/hooks/%s"'
 SET = lambda ev, *cmds: json.dumps({"hooks": {ev: [{"hooks": [{"type": "command", "command": c} if c else {"type": "prompt"} for c in cmds]}]}})
@@ -312,7 +316,12 @@ def mech(tmp_path_factory):
              (LINE % ("forge/tools/refs_scan.py", "card A9"), {"forge/tools/refs_scan.py": "r\n", "forge/ci-jobs.json": '[{"id": "size"}, {"id": "refs"}]'}),
              (LINE % ("forge/tools/precheck.py", "card A9"), {"forge/tools/precheck.py": "p\n", ".claude/settings.json": SET("Start", h, sh, None, PY % "check.py")}),
              (LINE % ("forge/tools/q.py", "card A9") + "\n", {"forge/tools/x.py": None}),
-             ("rename", {"forge/tools/y.py": None, "forge/tools/y2.py": "y\n"}), ("non-ascii name", {"forge/tools/\u0444.py": "f\n"})]
+             ("rename", {"forge/tools/y.py": None, "forge/tools/y2.py": "y\n"}), ("non-ascii name", {"forge/tools/\u0444.py": "f\n"}),
+             (LINE % ("settings:echo%20hi", "card A9"), {".claude/settings.json": SET("Stop", h, sh, None, PY % "check.py", "echo  hi")}),
+             (LINE % ("factory/data/gate-rules.yaml", "card A9"), {"factory/data/gate-rules.yaml": '{"rows": [{"id": "X1"}]}'}),
+             ("ci row with no id", {"forge/ci-jobs.json": '[{"id": "size"}, {"name": "refs"}]'}),
+             ("malformed settings", {"forge/ci-jobs.json": '[{"id": "size"}]', ".claude/settings.json": '{"hooks": {"Stop": {"hooks": []}}}'}),
+             ("views", {".claude/settings.json": SET("Stop", h), "factory/data/dashboard.yaml": '{"rows": []}'})]
     return world(tmp_path_factory, steps)
 
 
@@ -322,7 +331,10 @@ def mech(tmp_path_factory):
                                              (9, 1, "mechanism::settings:guard.sh"), (10, 1, "mechanism::factory/data/q.yaml"),
                                              (11, 1, "mechanism::ci:refs"), (12, 1, "mechanism::settings:check.py"),
                                              (13, 0, "ignored: mechanism line `forge/tools/q.py`"), (14, 1, "mechanism::forge/tools/y2.py"),
-                                             (15, 1, "mechanism::forge/tools/")])
+                                             (15, 1, "mechanism::forge/tools/"),
+                                             (16, 0, "not counted: Stop hook entry without a command (type prompt)"),
+                                             (17, 1, "mechanism::gate:X1"), (18, 2, "forge/ci-jobs.json: each row needs"),
+                                             (19, 2, "hooks must be"), (20, 2, "dashboard.yaml: view rows not counted")])
 def test_mechanism_lines(mech, head, code, has):
     g, shas, checkout = mech
     checkout(head)
@@ -332,12 +344,14 @@ def test_mechanism_lines(mech, head, code, has):
     assert head != 8 or "mechanism lines not judged" in run(sz, g)[1]  # no base: nothing owed, and it says so (F5)
 
 
-# expected from: B16 (a) part8:103 (layer3_kept counts the reason lines under the heading, shrink-only), K4, AGENTS 1024 B row; REAL is the real
-# forge/TESTING.md, whose heading wraps (verdict t-2128 F1: two lines added -> 2)
-REAL = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "TESTING.md"), "rb").read().decode()
+# expected from: B16 (a) part8:103 (layer3_kept counts the reason lines under the heading, shrink-only), K4, AGENTS 1024 B row; PARA is the real
+# heading paragraph of forge/TESTING.md, which wraps, never its live lines (verdict t-2128 F1; review 2 G2, G4: K3 a later section, K4 a split list)
+PARA = re.search(r"Kept outside the layers.*?\n[ \t\r]*\n", open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                                                             "TESTING.md"), "rb").read().decode(), re.S).group(0)
 @pytest.mark.parametrize("text, code, has", [("Kept outside the layers\n- a\n- b\n", 1, "layer3_kept"), ("Kept outside the layers\n- a\n", 0, "1 kept"),
-                                             ("no heading\n- a\n", 0, "0 kept"),
-                                             (REAL, 0, "0 kept"), (REAL + "- a\n- b\n", 1, "2 kept")])
+                                             ("no heading\n- a\n", 0, "0 kept"), (PARA + "none yet.\n", 0, "0 kept"),
+                                             (PARA + "- a\n  wraps\n- b\n\n## Later\n- x\n", 1, "2 kept"),
+                                             ("Kept outside the layers\n- t1\n- t2\n\n- t3\n", 1, "3 kept")])
 def test_layer3_kept(tmp_path, text, code, has):
     put(tmp_path, dict(budg({"layer3_kept": {"unit": "kept", "paths": ["T.md"], "ceiling": 1}}), **{"T.md": text}))
     c, o = run(sz, tmp_path)
