@@ -307,15 +307,20 @@ def test_pre_push_lines(monkeypatch, tmp_path):
     assert pp.body(["a b c", None, "r " + "g" * 40 + " r " + Z, good], "") == 1 and "ci" not in names() and good in calls[-1][1]
 
 
+# expected from: the Lead's door form for a refusal the hook did not judge (t-9123 follow-up; card B19 door form, AR-9)
+HOOK_DOOR = "door: the hook itself failed, not your change -- stop and tell the owner"
+
+
 def test_guard_policies(tmp_path, monkeypatch, capsys):  # B17 (a): warn = line + exit 0 + hook_failed with a session id; refuse = the code
     root, boom = mkroot(tmp_path), lambda v, n: 1 / 0
     monkeypatch.setattr(sys, "argv", ["x/demo.py"])
     monkeypatch.setattr(hio.io, "read_input", lambda form: ({"session_id": "s1"}, ""))
     assert hio.io.guard(boom, "warn", "json", root) == 0 and hio.io.guard(boom, "warn", "json") == 0  # no root: no line
     assert [e["event"] for e in events(root)] == ["hook_failed"] and events(root)[0]["note"].startswith("demo: own error: Zero")
-    # t-2127 F1: only `warn` passes on an own error; a mistyped policy fails closed like `refuse`
+    assert "door:" not in capsys.readouterr().err  # warn refuses nothing, so it names no door
+    # t-2127 F1: only `warn` passes on an own error; a mistyped policy fails closed like `refuse`; each refusal ends with its door
     assert [hio.io.guard(boom, p, "none", code=2) for p in ("refuse", "Refuse", "")] == [2, 2, 2]
-    capsys.readouterr()  # t-2127 N2: the guard's root is the body's --root; N3: a bad one gives the default with no argparse text
+    assert capsys.readouterr().err.splitlines()[1::2] == [HOOK_DOOR] * 3  # t-2127 N2: the guard's root is the body's --root; N3: a bad one gives the default with no argparse text
     assert [hio.io.arg_root("d", a) for a in (["--root", "D"], ["--root=D"], [], ["--root"])] == ["D", "D", "d", "d"] and capsys.readouterr() == ("", "")
 
 
@@ -1315,7 +1320,9 @@ def test_run_steps_order_code_and_names():
         (0, ["WARN: x", "gates: ok (2 checks)"])
     assert hio.io.run_steps([("a", ok, "refuse", 20), ("w", ["no-such-exe-zz"], "warn", 20)], "", [])[1][-1] == \
         "gates: ok (1 checks, w did not run)"
-    assert hio.io.run_steps([("slow", py("import time;time.sleep(5)"), "refuse", 0.3)], "", [])[0] == 1  # timeout refuses
+    rs = [hio.io.run_steps([("r", a, "refuse", t)], "", []) for a, t in ((["no-such-exe-zz"], 20), (py("import time;time.sleep(5)"), 0.3),
+          (py("import sys;sys.exit(3)"), 20), (py("import sys;print('x');print('door: own');sys.exit(1)"), 20))]  # crash, timeout, silent, own door
+    assert [(c, ls[-1], "\n".join(ls).count("door:")) for c, ls in rs] == [(1, HOOK_DOOR, 1), (1, HOOK_DOOR, 1), (3, HOOK_DOOR, 1), (1, "x\ndoor: own", 1)]
     assert hio.io.run_steps([("w", py("import sys;sys.exit(9)"), "warn", 20)], "", [])[0] == 0  # a warn never changes the code
     assert hio.io.run_steps([("w", py("print('WARN: ok')"), "warn", 20)], "", []) == (0, ["gates: ok (1 checks)"])  # FH-6003 (F7 i)
     assert hio.io.run_steps([("w", py("import sys;print('Traceback');sys.exit(1)"), "warn", 20)], "", []) == \

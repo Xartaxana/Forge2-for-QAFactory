@@ -171,6 +171,31 @@ def write_output(text, deadline_s=5, stream=None):
     return bool(done)
 
 
+# The door of a refusal the hook did not judge (own error, crash, timeout, a silent exit): card B19's door form, AR-9 (review
+# t-9123 F1 analog); CLAUDE.md: a hook that cannot find its script -> stop and tell the owner.
+HOOK_DOOR = "the hook itself failed, not your change -- stop and tell the owner"
+
+
+def refused_lines(name, text, code):
+    """The lines of a refuse step that refused: its own text, which ends with its own door (refuse_git); a crash, a timeout
+    (code None) or a silent non-zero exit gets the fallback text and the HOOK_DOOR line -- never two door lines."""
+    own = text.rstrip()
+    if own and code is not None:
+        return [own]
+    return [own or "%s refused (exit %s)" % (name, code), "door: " + HOOK_DOOR]
+
+
+def one_step(run, name, argv, stdin_text, timeout_s, keep):
+    """(stdout + stderr, exit code) of one step; (`<name> did not run: <why>`, None) for a crash or a timeout. Split from run_steps
+    to keep it under complexity 15 (t-9123 follow-up)."""
+    try:
+        r = run(argv, input=stdin_text, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout_s,
+                env=genv(keep))
+    except (OSError, subprocess.SubprocessError) as exc:
+        return "%s did not run: %s" % (name, exc), None
+    return (r.stdout or "") + (r.stderr or ""), r.returncode
+
+
 def run_steps(steps, stdin_text, hook_argv, run=subprocess.run, keep=()):
     """B17 (b): steps (name, argv, kind refuse|warn, timeout_s) run in the written order, each with the hook's stdin text and
     its argv after its own; the FIRST refusal stops (its own exit code; a crash or timeout of a refuse step is code 1). A warn
@@ -179,15 +204,10 @@ def run_steps(steps, stdin_text, hook_argv, run=subprocess.run, keep=()):
     pass, AR-27). keep: GIT_* names a step still needs (a hook of the repository git is committing). Returns (code, text lines)."""
     lines, ran, missed = [], 0, []
     for name, argv, kind, timeout_s in steps:
-        try:
-            r = run(list(argv) + list(hook_argv), input=stdin_text, capture_output=True, text=True, encoding="utf-8",
-                    errors="replace", timeout=timeout_s, env=genv(keep))
-            text, code = (r.stdout or "") + (r.stderr or ""), r.returncode
-        except (OSError, subprocess.SubprocessError) as exc:
-            text, code = "%s did not run: %s" % (name, exc), None
+        text, code = one_step(run, name, list(argv) + list(hook_argv), stdin_text, timeout_s, keep)
         # fail closed: every kind but exactly `warn` refuses, so a mistyped kind never passes a push as checked (t-2127 N1)
         if kind != "warn" and code != 0:
-            return (code or 1), lines + [text.rstrip() or "%s refused (exit %s)" % (name, code)]
+            return (code or 1), lines + refused_lines(name, text, code)
         warned = any(x.startswith("WARN") and x.strip() != "WARN: ok" for x in text.splitlines())
         if kind == "warn" and (code is None or (code != 0 and not warned)):
             lines.append(text.rstrip() or "%s exited %s" % (name, code))
@@ -276,6 +296,7 @@ def guard(body, policy, form, root=None, code=1):
         # fail closed: only the policy `warn` passes on an own error, so a mistyped policy never lets a push through (t-2127 F1)
         print("%s %s: own error: %r" % (name, "not checked" if policy == "warn" else "refused", exc), file=sys.stderr)
         if policy != "warn":
+            print("door: " + HOOK_DOOR, file=sys.stderr)  # a refusal names its door (AR-9); warn refuses nothing
             return code
         if root and isinstance(value, dict):
             journal(root, "hook_failed", name, value.get("session_id"), ("%s: own error: %r" % (name, exc))[:250])
