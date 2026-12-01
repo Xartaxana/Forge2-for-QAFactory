@@ -50,8 +50,8 @@ def box(tmp_path, monkeypatch, capsys, git_template):
         json.dump(WORDS, fh)
     monkeypatch.setenv("WORKLIST_TODAY", "2026-11-27")
     monkeypatch.delenv("FORGE_SESSION", raising=False)
-    real = wl.words.linked_worktree  # two git calls per write: off for speed, one row below runs the real one
-    monkeypatch.setattr(wl.words, "linked_worktree", lambda r: False)
+    real = wl.journal.linked  # a git call per write: off for speed, one row below runs the real one
+    monkeypatch.setattr(wl.journal, "linked", lambda r: False)
     # Perf (t-2103 15b): before repo() the root is no git repository, so the tag read is one git process that can only fail;
     # it answers that failure without the process. repo() puts the real reader back.
     # the parser is a pure value (no state between parse_args calls): built once per module, 185 builds cost 0.8 s
@@ -364,7 +364,7 @@ def test_linked_worktree_root_refused(box, monkeypatch):  # B14 K6: the single w
     repo(box)
     wt = box.root + "-wt"
     subprocess.run(["git", "-C", box.root, "worktree", "add", "-q", wt, "-b", "w"], check=True)
-    monkeypatch.setattr(wl.words, "linked_worktree", box.real)
+    monkeypatch.setattr(wl.journal, "linked", box.real)
     try:
         code = wl.main(["--root", wt, "set", "L-1", "--note", "n"])
         assert code == 2 and box.store()["records"][0]["history"] == []

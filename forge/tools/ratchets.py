@@ -355,7 +355,8 @@ def update(root, path, data, field, key, stale, record, kinds, scope, out=print)
         return 1
     _shrink(path, data, field, key, stale, out)
     specs = [":(glob)" + s for s in scope]
-    dirty = [ln for ln in text_of(git(root, "status", "--porcelain", "--", *specs)).split("\n") if ln.strip()]
+    # --untracked-files=normal: status.showUntrackedFiles=no hid a new file in scope from the warning (t-2134 N2 sibling, L-50)
+    dirty = [ln for ln in text_of(git(root, "status", "--porcelain", "--untracked-files=normal", "--", *specs)).split("\n") if ln.strip()]
     if dirty:
         out("uncommitted changes in scope: %d paths -- the list describes the committed tree" % len(dirty))
     return 0

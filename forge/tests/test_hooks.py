@@ -2,7 +2,9 @@
 """Tool tests of card C1-5 (hooks, the one secret table). Pure functions run in-process; a real git fixture only where git
 itself is the thing judged. Every git subprocess runs with all GIT_* variables removed (GIT_DIR, GIT_INDEX_FILE: an
 inherited one would aim a fixture at the real repository). Tokens are built at run time, never written here."""
+import ctypes
 import datetime
+import glob
 import importlib.machinery
 import importlib.util
 import json
@@ -11,6 +13,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 import pytest
@@ -38,7 +41,13 @@ OW = "owner-word: \u00abyes, go\u00bb 2026-11-26"
 FIX = [{"id": "env-file", "kind": "path_glob", "pattern": ".env*", "what": "env file"},
        {"id": "fixture-key", "kind": "token_regex", "pattern": "ZQXK[0-9]{12}", "what": "fixture key"}]
 CI = ("import os,sys\nd=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))\n"
-      "open(d+'/ci-ran','w').close()\ne=d+'/ci-exit'\nsys.exit(int(open(e).read()) if os.path.exists(e) else 0)\n")
+      "open(os.environ.get('CI_MARK',d+'/ci-ran'),'w').close()\ne=d+'/ci-exit'\nsys.exit(int(open(e).read()) if os.path.exists(e) else 0)\n")
+
+
+@pytest.fixture(autouse=True)
+def no_harness_env_file(monkeypatch):
+    """A row that runs session_start's body() must never append to the harness's real CLAUDE_ENV_FILE (t-2135 adds that write)."""
+    monkeypatch.delenv("CLAUDE_ENV_FILE", raising=False)
 
 
 def tok():
@@ -105,7 +114,7 @@ def commit(r, msg, files=None, rm=()):
 def leaky(tmp_path_factory):
     """c1 clean, c2 adds a token, c3 removes it: the token is gone from c3 and alive in the range. c4 is an evil merge."""
     r = mkrepo(tmp_path_factory.mktemp("leaky"))
-    c1 = commit(r, "base", {"s/x.txt": "clean\n"})
+    c1 = commit(r, "base", {"s/x.txt": "clean\n", "forge/tools/ci.py": CI})
     c2 = commit(r, "leak", {"s/k.txt": "key " + tok() + "\n"})
     c3 = commit(r, "unleak", rm=["s/k.txt"])
     git(r, "checkout", "-q", "-b", "side", c1)
@@ -116,7 +125,8 @@ def leaky(tmp_path_factory):
 
 
 def push(r, lines, url="o"):
-    out = hook("git/pre-push", ["origin", url], r, "".join("%s %s %s %s\n" % x for x in lines).encode())
+    # CI_MARK: a dirty tree is judged in a temporary worktree (B14), so the stub reports to a fixed path
+    out = hook("git/pre-push", ["origin", url], r, "".join("%s %s %s %s\n" % x for x in lines).encode(), CI_MARK=r + "/ci-ran")
     ran = os.path.exists(r + "/ci-ran") and not os.remove(r + "/ci-ran")
     return out[0], out[1], ran
 
@@ -235,6 +245,7 @@ def steps(tmp_path, monkeypatch, remote, url="o", ents=(), msg="m", ref="refs/he
         os.remove(root + "/forge/remote.json")
     if ci:
         put(root + "/ci-exit", str(ci))
+    monkeypatch.setattr(pp, "dirty_here", lambda r: 0)  # B14: the fixture root is no repository; its own rows are below
     msgs = [msg] if isinstance(msg, str) else msg  # one message per commit, the tip (the pushed sha) first
     ids = [c * 40 for c in "ad"][:len(msgs)]
     monkeypatch.setattr(ss, "git", lambda r, *a: msgs[ids.index(a[-1])].encode() if a[0] == "log" else (b"a" * 40 + b"\n")
@@ -442,6 +453,101 @@ def test_journal_refuse(tmp_path, capsys, sid, jrnl):
         assert '"event": "refuse"' in open(path, encoding="utf-8").read()
 
 
+# expected from: t-2140 edges and review F1/F2/F5 (a line for a linked worktree lands in main's journal and nowhere else; a
+# --separate-git-dir main checkout keeps its line, now test_main_checkout_path[3]; git absent: journal.py's `worktree not judged:` is told, AR-27)
+@pytest.mark.parametrize("where,nogit,line_in,told", [("wt", False, "main", False), ("wt", True, "wt", True),
+                                                      ("main", False, "main", False)])
+def test_journal_from_linked_worktree(tmp_path, monkeypatch, capsys, where, nogit, line_in, told):
+    main = mkrepo(tmp_path / "m")
+    commit(main, "c", {"x": "x", "forge/tools/journal.py": open(main + "/forge/tools/journal.py", encoding="utf-8").read()})
+    git(main, "worktree", "add", "-q", main + "-wt", "-b", "b")
+    places = {"main": main, "wt": main + "-wt"}
+    monkeypatch.setenv("PATH", "") if nogit else None
+    hio.io.journal(places[where], "refuse", "t", "s1", "n")
+    assert [k for k, p in places.items() if os.path.exists(p + "/logs/journal/s1.jsonl")] == [line_in]
+    assert ("journal: worktree not judged:" in capsys.readouterr().err) == told
+
+
+# expected from: spec t-2140 main-checkout-path section 2 step 1 and row 13: `git -C ""` would judge the process cwd (F-e);
+# a NUL str and a bytes PathLike are not a root (t-2141 N1: they raised ValueError and TypeError)
+@pytest.mark.parametrize("bad", [None, 5, "", "a\x00b", type("BytesPath", (), {"__fspath__": lambda s: b"."})()])
+def test_journal_root_not_a_path(bad):  # review F6: a root of no path type is a why, never a raise
+    assert hio.io.journal(bad, "refuse", "t", "s1", "n") == "no root" and hio.io.main_checkout(bad) == (None, "no root")
+
+
+def mkmain(m, gd=None, wt=None):
+    """A forge checkout m with one commit holding journal.py; gd: its --separate-git-dir; wt: a linked worktree added there."""
+    run(["git", "-C", mkroot(m, ci=False), "init", "-q", "-b", "main"] + (["--separate-git-dir", str(gd)] if gd else []), m)
+    with open(str(gd or m + "/.git") + "/config", "a", encoding="utf-8") as fh:
+        fh.write("[user]\n\tname = t\n\temail = t@t\n[core]\n\tautocrlf = false\n")
+    commit(m, "c", {"forge/tools/journal.py": open(m + "/forge/tools/journal.py", encoding="utf-8").read()})
+    git(m, "worktree", "add", "-q", str(wt), "-b", "b") if wt else None
+    return m
+
+
+def hooked(m):  # core.hooksPath forge/hooks/git and one untracked hook there
+    put(m + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
+    return git(m, "config", "core.hooksPath", "forge/hooks/git") and m
+
+
+def world(row, t, mp):
+    """Spec section 3 row -> (places, cases); a case: (root, main or None, why regex, line places, journal why part, hooks prefix)."""
+    NF, LD = "main checkout not found: .*sg\\.git", "is a linked worktree"  # step 5's linked why; journal.py's linked door
+    if row == 6:  # AR-14: the separate git dir lies inside another forge checkout
+        p = {"host": mkrepo(t + "/host"), "m": mkmain(t + "/m", t + "/host/sg.git", t + "/wt"), "wt": t + "/wt"}
+        return p, [("wt", None, NF + " is not under a checkout$", [], LD, "? (main checkout not found: ")]
+    if row == 8:  # E3: no repository, holds forge/hooks/git
+        p = {"r": mkroot(t + "/r", ci=False)}
+        put(p["r"] + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
+        return p, [("r", None, "fatal: not a git repository", ["r"], None, "? (fatal: not a git repository")]
+    if row == 5:  # E1: the git dir's parent e is in no repository (e holds journal.py: the old dirname form wrote there)
+        p = {"e": mkroot(t + "/e", ci=False), "m": mkmain(t + "/m", t + "/e/sg.git", t + "/wt"), "wt": t + "/wt"}
+        return p, [("wt", None, NF + ": fatal: not a git repository", [], LD, "? (main checkout not found: ")]
+    if row == 3:  # G2: h holds journal.py and is in no repository
+        p = {"h": mkroot(t + "/h", ci=False), "m": hooked(mkmain(t + "/m", t + "/h/sg.git"))}
+        return p, [("m", "m", "", ["m"], None, "hooksPath ok, ")]
+    if row == 4:  # the row's own parenthesis: git dir m/sg.git, the proof passes through the gitfile
+        p = {"m": hooked(mkmain(t + "/m", t + "/m/sg.git", t + "/wt")), "wt": t + "/wt"}
+        return p, [("wt", "m", "", ["m"], None, "hooksPath wrong: forge/hooks/git, 0 of 1 tracked executable (1 untracked)")]
+    if row == 2:  # E4
+        p = {"m": hooked(mkmain(t + "/m")), "sub": t + "/m/sub"}
+        os.makedirs(p["sub"])
+        return p, [("sub", "m", "", ["m"], None, "hooksPath ok, ")]
+    if row == 7:  # F1 (b): the journal the folder's own forge tree, the hooks git's top
+        p = {"host": hooked(mkrepo(t + "/host")), "f": mkroot(t + "/host/f", ci=False)}
+        return p, [("f", "host", "", ["f"], None, "hooksPath ok, ")]
+    if row == 12:
+        p = {"sup": mkrepo(t + "/sup"), "mod": t + "/sup/mod"}
+        git(p["sup"], "-c", "protocol.file.allow=always", "submodule", "--quiet", "add", mkmain(t + "/src"), "mod")
+        hooked(p["mod"])
+        return p, [("mod", "mod", "", ["mod"], None, "hooksPath ok, ")]
+    if row == 11:
+        p = {"b": t + "/b.git", "bw": t + "/bw"}
+        run(["git", "clone", "-q", "--bare", mkmain(t + "/src"), p["b"]], t)
+        git(p["b"], "worktree", "add", "-q", p["bw"])
+        return p, [("b", None, "fatal: this operation must be run in a work tree", [], "journal.py absent", "? ("),
+                   ("bw", None, "main checkout not found: .*b\\.git: fatal: not a git repository", [], LD, "? (")]
+    p = {"r": mkroot(t + "/r", ci=False)}  # row 10, G4: both injections
+    put(p["r"] + "/forge/tools/journal.py", "raise SystemExit('journal.py broken')\n")
+    mp.setattr(hio.io, "tool_module", lambda name: 1 / 0)
+    pytest.raises(ZeroDivisionError, hio.io.is_main_checkout, p["r"])  # G1: its raise kept
+    return p, [("r", None, "main checkout not judged: ", [], "journal.py broken", "? (main checkout not judged: ")]
+
+
+# expected from: spec 20261201-t2140-main-checkout-path section 3 (each row's three columns; AR-14, AR-27, AR-28), section 2 step 5 (whys)
+@pytest.mark.parametrize("row", [6, 8, 5, 3, 4, 2, 7, 12, 11, 10])
+def test_main_checkout_path(tmp_path, monkeypatch, row):
+    places, cases = world(row, str(tmp_path), monkeypatch)
+    real = lambda p: os.path.normcase(os.path.realpath(p))  # noqa: E731
+    for root, main, why, line_in, told, hooks in cases:
+        got = hio.io.main_checkout(places[root])
+        assert (got[0] and real(got[0]), got[1]) == (real(places[main]), "") if main else got[0] is None and re.match(why, got[1]), got
+        said = hio.io.journal(places[root], "refuse", "t", "s1", "n")
+        assert [k for k, p in places.items() if os.path.exists(p + "/logs/journal/s1.jsonl")] == line_in
+        assert told in said if told else said is None, said
+        assert sst.git_hooks_text(places[root]).startswith(hooks), sst.git_hooks_text(places[root])
+
+
 def test_doors_fit_the_journal_note():
     doors = [("foreign_write", fw.DOOR)] + [("pre-push", d) for d in pp.DOORS.values()] + [("pre-commit", d) for d in pc.DOORS.values()]
     assert all(len("%s: %s" % x) <= 300 for x in doors)
@@ -494,6 +600,15 @@ def jl(root, *evs):
                                                 + "\n" for i, (t, e) in enumerate(evs)))
 
 
+# expected from: review t-2141 N2 (a direct call with forge/tools not on sys.path works) and card B2 (an id that is not
+# journal.SESSION_RE is never written: the `FORGE_SESSION not written` note)
+def test_session_start_tools_import_needs_no_earlier_call(monkeypatch):
+    tools = os.path.normcase(os.path.join(ROOT, "forge", "tools"))
+    monkeypatch.setattr(sys, "path", [p for p in sys.path if os.path.normcase(os.path.abspath(p)) != tools])
+    monkeypatch.delitem(sys.modules, "journal", raising=False)
+    assert sst.write_session_env(None).startswith(" (FORGE_SESSION not written")
+
+
 def start(root, source):
     return hook("session_start.py", ["--root", root], ROOT, json.dumps({"source": source}).encode() if source else b"")
 
@@ -502,27 +617,27 @@ RN = "re-read now, whole, before the first dispatch, accept or commit: forge/BOO
 
 
 # B17 (c): resume prints the same BOOT as the other sources (owner word W-245: no eval arm).
-@pytest.mark.parametrize("source,carr,prev", [
-    ("startup", 0, 1), ("resume", 0, 0), ("clear", 0, 0), ("compact", 1, 0), (None, 0, 1), ("bogus", 0, 1)])
-def test_session_start_blocks(tmp_path, source, carr, prev):
+@pytest.mark.parametrize("source,carr", [("startup", 0), ("resume", 0), ("clear", 0), ("compact", 1), (None, 0), ("bogus", 0)])
+def test_session_start_blocks(tmp_path, source, carr):
     root = mkroot(tmp_path, ci=False)
     put(root + "/logs/journal/snapshots/a.md", "x")
     jl(root, ("t1", "dispatch"), ("", "session_end"))
     code, out = start(root, source)
     assert code == 0 and "not written yet (B1)" in out and "re-read now, whole, before the first dispatch, accept or commit: forge/BOOT.md (not written yet, B1)" in out  # B2-1
     assert "snapshot: logs/journal/snapshots/a.md (~0m old) | open: t1" in out  # B17 (c): no stamp in the name -> file time, `~`
-    assert ("forge/carriers.json absent (B7)" in out) == bool(carr) and ("previous session: closed" in out) == bool(prev)
+    # B14 rule 5 (t-2135 F7): the neighbours replace block (4)'s previous-session line on every source
+    assert ("forge/carriers.json absent (B7)" in out) == bool(carr) and "previous session" not in out
     put(root + "/forge/BOOT.md", "BOOTTEXT")
     out = start(root, source)[1]
     assert "BOOTTEXT" in out and (RN in out)
 
 
 @pytest.mark.parametrize("evs,want", [
-    ([("a", "dispatch"), ("b", "dispatch"), ("a", "accept")], "open: b"), ([("a", "dispatch"), ("a", "reject")], "open: none"),
-    ([("a", "dispatch"), ("a", "return"), ("a", "dispatch")], "open: a"),
-    ([("a", "dispatch"), ("a", "return")], "open: a (result pending)"), ([("t%d" % i, "dispatch") for i in range(12)], "t9 and 2 more"),
-    ([], "open: none"), (None, "open: unknown -- no journal"), (None, "previous session: unknown -- no journal"),
-    ([], "snapshot: none yet"), ([("a", "dispatch")], "previous session: no session_end after 2026-11-26T10:00 -- read")])
+    # B14 rule 5: block (2)'s open list prints <task>@<session> (t-2135 F6); jl writes the session file s.jsonl
+    ([("a", "dispatch"), ("b", "dispatch"), ("a", "accept")], "open: b@s\n"), ([("a", "dispatch"), ("a", "reject")], "open: none"),
+    ([("a", "dispatch"), ("a", "return"), ("a", "dispatch")], "open: a@s\n"),
+    ([("a", "dispatch"), ("a", "return")], "open: a@s RESULT PENDING"), ([("t%d" % i, "dispatch") for i in range(12)], "t9@s and 2 more"),
+    ([], "open: none"), (None, "open: unknown -- no journal"), ([], "snapshot: none yet")])
 def test_session_start_open(tmp_path, want, evs):
     root = mkroot(tmp_path, ci=False)
     if evs is not None:
@@ -690,8 +805,8 @@ def test_session_start_f1_outside_values(tmp_path):  # F1: a newline id and a lo
     root = mkroot(tmp_path, ci=False)
     jl(root, ("a\nb: injected", "dispatch"), ("x\ud800", "dispatch"))
     code, out = start(root, "startup")
-    assert code == 0 and "\nb: injected" not in out and "open: a\\u000ab: injected, x" in out and "reminder failed" not in out
-    assert sst.emitted("x\ud800") == 3 and sst.previous([("t\nz", "f", 1, "", {"event": "d"})], True).endswith("after t\\u000az -- read the snapshot")
+    assert code == 0 and "\nb: injected" not in out and "open: a\\u000ab: injected@s, x" in out and "reminder failed" not in out
+    assert sst.emitted("x\ud800") == 3
 
 
 def test_session_start_f2_git_failure_is_unknown(tmp_path, monkeypatch):  # F2: AR-27/AR-28, a failed call is `?`, never `0 of n`
@@ -717,8 +832,10 @@ def test_session_start_f3_f4_f6(tmp_path, monkeypatch):
     put(root + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
     git(root, "config", "core.hooksPath", "forge/hooks/git")
     git(root, "worktree", "add", "-q", str(tmp_path / "wt"), "-b", "w/t1")
-    calls, real = [], sst.git_out
-    monkeypatch.setattr(sst, "git_out", lambda r, *a: calls.append(a) or real(r, *a))
+    sys.path.insert(0, os.path.join(ROOT, "forge", "tools"))
+    import journal as J  # L-50: the one reader of the list is journal.worktree_blocks
+    calls, real = [], J.git_text
+    monkeypatch.setattr(J, "git_text", lambda r, a, *k: calls.append(tuple(a)) or real(r, a, *k))
     monkeypatch.setattr(sst, "T0", None)
     sst.compose(str(tmp_path / "wt"), "resume")
     assert sum(a[:2] == ("worktree", "list") for a in calls) == 1
@@ -1039,7 +1156,7 @@ def test_session_start_work_list_line(tmp_path, monkeypatch, stub, want):
 
 def test_session_start_cut_order_work_list_before_checklist():  # card B11 block (5): open list, work list line, checklist, rows
     p = {"boot": "", "field": "", "hooks": "", "check": "CHECKLIST", "now": "n", "last": "l", "snap": "s", "open": "o",
-         "work": "work list: 1", "git": "", "old": ("a", "a"), "wt": ("w", "w"), "prev": ""}
+         "work": "work list: 1", "git": "", "old": ("a", "a"), "wt": ("w", "w")}
     two, three = sst.render(p, 2), sst.render(p, 3)
     assert "[cut: work list]" in two and "CHECKLIST" in two
     assert "[cut: checklist]" in three and "[cut: work list]" in three
@@ -1066,7 +1183,8 @@ def sweep(root, view, source="startup", reread=None):
 
 
 def test_sweep_removes_only_what_git_and_the_journal_agree_on(tmp_path):
-    root, wt, J, view = swtree(tmp_path, lambda r, w: put(w + "/junk", "x"))
+    # L-50 (t-2134 N2 sibling): under status.showUntrackedFiles=no the ignored count still reads git's real list
+    root, wt, J, view = swtree(tmp_path, lambda r, w: (git(r, "config", "status.showUntrackedFiles", "no"), put(w + "/junk", "x")))
     out = sweep(root, view)
     assert "(w/done) (1 ignored paths deleted)" in out and "- removed: " in out
     assert not os.path.exists(wt) and "w/done" not in git(root, "branch", "--list")[1]
@@ -1076,6 +1194,8 @@ def test_sweep_removes_only_what_git_and_the_journal_agree_on(tmp_path):
     ("open", lambda r, w: jl(r, ("done", "dispatch")), "task open"),
     ("ahead", lambda r, w: commit(w, "b"), "branch not in main"),
     ("dirty", lambda r, w: put(w + "/u.txt", "x"), "uncommitted paths or locked (git refused:"),
+    ("dirty-uno", lambda r, w: (git(r, "config", "status.showUntrackedFiles", "no"), put(w + "/u.txt", "x")),
+     "uncommitted paths or locked (git refused:"),  # L-50: the config never turns an untracked path into a silent removal
     ("locked", lambda r, w: git(r, "worktree", "lock", w), "uncommitted paths or locked (git refused:"),
     ("gone", lambda r, w: shutil.rmtree(w), "folder gone -- run git worktree prune by hand")])
 def test_sweep_keeps(tmp_path, name, mutate, want):
@@ -1113,6 +1233,17 @@ def test_sweep_edges(tmp_path, monkeypatch):
     assert "worktrees: 1 not swept -- start budget" in out and "removable (not swept: start budget)" in out and os.path.isdir(wt)
     clock[0] = 1.0
     assert "- removed: " in sweep(root, view) and not os.path.exists(wt)  # AT: 1.0 + 1 <= 2
+    # t-2135 R3 (FH-4107): git's multi-line stderr keeps block 8 one line, its first line
+    assert sst.worktrees_text(root, "startup", (None, "fatal: one\nhint: two"), None, None) == ("worktrees: ? -- fatal: one",) * 2
+    # t-2135 R5 (L-50): the sweep asks the one rule; the main repo under its 8.3 name is swept, an unknown is told, never swept
+    buf = ctypes.create_unicode_buffer(600)
+    short = buf.value if os.name == "nt" and ctypes.windll.kernel32.GetShortPathNameW(root, buf, 600) else ""
+    if os.path.normcase(os.path.normpath(short)) in ("", os.path.normcase(os.path.normpath(root))):  # 8.3 names off here
+        short = root + "-alias"
+        monkeypatch.setattr(J, "linked_worktree", lambda r, t=30: ("main", ""))
+    assert sst.can_sweep(short, "startup") == (True, "")
+    monkeypatch.setattr(J, "linked_worktree", lambda r, t=30: ("unknown", "fatal: boom"))
+    assert sst.can_sweep(root, "startup") == (False, "worktrees: not swept -- not judged: fatal: boom")
 
 
 # expected from: card B17 (a) limits and (b) run_steps, K1-K3; wl-21 reminder
@@ -1200,3 +1331,137 @@ def test_coordinator_reminder_once_and_reset(tmp_path):
     sst.reset_coordinator_mark(root, {"session_id": "s1"}, "clear")
     assert seen(call(root, tp, "Bash", agent=None, command="python -B forge/tools/journal.py --event=accept --task t")[1])
     assert not seen(call(root, tp, "Bash", agent="a1", command=jr)[1])  # a worker is never reminded
+
+
+# expected from: card B14 rule 3 and keys K9, K12-K15 (t-1966 F1, F2): (a) dirty-tree refusals, (b) branch moves, (c) add/commit
+# without paths; a linked worktree passes all; the target tree is the last -C, a cd subshell, else the input cwd
+ROWS = [("git stash", "a"), ("git reset --hard", "a"), ("git checkout -- .", "a"), ("git checkout HEAD -- .", "a"), ("git restore forge/", "a"),
+        ("git clean -fd", "a"), ("git stash list", 0), ("git stash show", 0), ("git restore --staged .", 0), ("git restore --staged --worktree .", "a"),
+        ("git restore --staged -W .", "a"), ("git clean -nfd", 0),
+        ("git clean --dry-run", 0), ("git restore -s HEAD -- a.py", 0), ("git checkout -- a.py", 0), ("git checkout a.py", 0),
+        ("git switch side", "b"), ("git checkout side", "b"), ("git checkout -b y", "b"), ("git checkout --detach", "b"),
+        ("git add -A", "c"), ("git add forge/", "c"), ("git add *.py", "c"), ("git add -u", "c"), ("git commit -m x", "c"),
+        ("git commit -m x -- .", "c"), ("git commit -a -m x", "c"), ("git add a.py", 0), ("git commit -m x -- a.py", 0),
+        ("git status", 0), ("echo hi", 0)]
+
+
+@pytest.fixture(scope="module")
+def mr(tmp_path_factory):
+    r = mkrepo(tmp_path_factory.mktemp("main"))
+    put(r + "/a.py", "x\n")
+    put(r + "/forge/x.py", "x\n")
+    git(r, "add", "-A")
+    git(r, "commit", "-q", "-m", "base")
+    git(r, "branch", "side")
+    wt = str(tmp_path_factory.mktemp("wt")) + "/w"
+    git(r, "worktree", "add", "-q", "-b", "w/t-1", wt)
+    return r, wt
+
+
+def verdict(cwd, cmd, tool="Bash"):
+    got = fw.main_rule(pay(tool, cwd=cwd, command=cmd))
+    return got[1] if got else 0
+
+
+def test_main_checkout_rule(mr):
+    r, wt = mr
+    clean = [verdict(r, c) for c, _ in ROWS]
+    assert clean == [0 if want == "a" else want for _, want in ROWS]  # a clean tree is never hindered by (a)
+    for cwd in (r, wt):
+        put(cwd + "/u.txt", "x\n")  # an untracked path makes a tree dirty
+    assert [verdict(r, c) for c, _ in ROWS] == [want for _, want in ROWS]
+    assert not any(verdict(wt, c) for c, _ in ROWS)  # the worktree is its builder's own: every form passes, dirty or not
+    assert verdict(r, "git add -A", "PowerShell") == "c" and fw.main_rule(pay("Write", file_path="x")) is None
+    # target tree: the last -C and a cd subshell beat the input cwd (K14)
+    assert verdict(wt, "git -C %s stash" % r) == "a" and verdict(wt, "( cd %s && git clean -fd )" % r) == "a"
+    assert verdict(r, "git -C %s stash" % wt) == 0 and verdict(wt, "git -C %s -C %s stash" % (r, wt)) == 0
+    assert verdict(r, "(cd %s && ls); git add -A" % wt) == "c" and verdict(r, "cd %s; git stash" % wt) == 0
+    git(r, "config", "status.showUntrackedFiles", "no")  # F1: a config value never turns the untracked u.txt into "clean"
+    assert verdict(r, "git clean -fd") == "a"
+    git(r, "config", "--unset", "status.showUntrackedFiles")
+    os.remove(r + "/u.txt")
+
+
+def test_main_checkout_dirty_submodule(tmp_path):  # t-2134 N1: diff.ignoreSubmodules=all never turns an edited submodule into "clean"
+    r, s = mkrepo(tmp_path / "m"), mkrepo(tmp_path / "m" / "sub")
+    for p in (s, r):
+        put(p + "/f.txt", "x\n")
+        git(p, "add", "-A")
+        git(p, "commit", "-q", "-m", "base")
+    git(r, "config", "diff.ignoreSubmodules", "all")
+    put(s + "/f.txt", "y\n")
+    assert git(r, "status", "--porcelain")[1].strip() == "" and verdict(r, "git stash") == "a"
+
+
+def test_main_checkout_path_case_reaches_git(tmp_path_factory):  # F5: a base after `cd` keeps its case, a folded one names no directory
+    up = mkrepo(tmp_path_factory.mktemp("MainUP"))
+    put(up + "/forge/x.py", "x\n")
+    assert [b for *_, b in fw.walk("cd /Home/Main && git stash", "/x", False)][-1] == "/Home/Main"
+    assert verdict("/x", "cd %s && git add forge/" % up) == "c"
+
+
+def test_main_checkout_status_unreadable_and_no_tree(mr):  # K15: (a) refuses naming git's error, (b), (c) are judged as usual
+    r, _ = mr
+    idx = r + "/.git/index"
+    keep = open(idx, "rb").read()
+    open(idx, "wb").write(b"junk")
+    try:
+        stash = fw.main_rule(pay("Bash", cwd=r, command="git stash"))
+        assert stash[1:3] == ("a", fw.STATUS_DOOR) and stash[3] and verdict(r, "git switch x") == "b" and verdict(r, "git add -A") == "c"
+    finally:
+        open(idx, "wb").write(keep)
+    gone = fw.main_rule(pay("Bash", cwd=r + "/nope", command="git add -A"))  # a tree git cannot read: judged as main, error named
+    assert gone[1] == "c" and gone[3]
+
+
+def test_main_checkout_refusal_text(mr, capsys):  # every refusal prints the command, its letter and its door
+    r, _ = mr
+    assert fw.body(pay("Bash", cwd=r, command="git add -A"), "", r) == 2
+    err = capsys.readouterr().err
+    assert "`git add -A`" in err and "rule (c)" in err and fw.MAIN_DOORS["c"] in err
+
+
+# expected from: card B14 rule 3 PRE-PUSH and K18 (t-1966 F8; F155): a dirty main checkout judges ci.py in a detached temporary
+# worktree of the pushed head, removed after, with the `judged:` line; a clean tree judges in place; no worktree -> door "worktree"
+CI14 = ("import os,sys\nd=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))\n"
+        "open(os.environ['MARK'],'w').write(d)\nif os.environ.get('LEAVE'): open(d+'/left.txt','w').close()\nprint('job line')\nsys.exit(1 if os.path.exists(d+'/bad.txt') else 0)\n")
+
+
+def test_pre_push_dirty_main_judges_a_clean_head(tmp_path, monkeypatch, capsys):
+    r = mkrepo(tmp_path / "m")
+    put(r + "/forge/tools/ci.py", CI14)
+    git(r, "add", "-A")
+    git(r, "commit", "-q", "-m", "base")
+    mark = str(tmp_path / "mark")
+
+    def go(**env):
+        sha = git(r, "rev-parse", "HEAD")[1].strip()
+        code, out = hook("git/pre-push", ["origin", "o"], r, ("refs/heads/main %s refs/heads/main %s\n" % (sha, Z)).encode(), MARK=mark, **env)
+        return code, out, sha, os.path.normcase(os.path.normpath(open(mark, encoding="utf-8").read()))
+
+    code, out, sha, ran = go(LEAVE="1")  # F2: ci writes into the tree it judges (another session writing): the line is from the first read
+    assert code == 0 and "judged:" not in out and ran == os.path.normcase(os.path.normpath(r)) and os.path.exists(r + "/left.txt")
+    os.remove(r + "/left.txt")
+    git(r, "config", "status.showUntrackedFiles", "no")  # F1: the config must not make the dirty tree read clean
+    put(r + "/bad.txt", "x\n")  # an untracked red: the dirty path is not judged
+    code, out, sha, ran = go()
+    assert code == 0 and "judged: pushed head %s in a clean checkout (1 dirty paths here not judged)" % sha in out
+    assert "job line" not in out  # N3: a green ci's own transcript is not printed
+    assert "forge-prepush-" in ran and not os.path.exists(ran) and len(git(r, "worktree", "list")[1].splitlines()) == 1
+    code, out, sha, ran = go(LEAVE="1")  # F3, N2: a file ci left keeps the worktree under showUntrackedFiles=no too
+    assert code == 0 and "temporary worktree left at" in out and len(git(r, "worktree", "list")[1].splitlines()) == 2
+    git(r, "config", "--unset", "status.showUntrackedFiles")
+    git(r, "worktree", "remove", "--force", ran)
+    git(r, "add", "bad.txt")
+    git(r, "commit", "-q", "-m", "red")
+    code, out = go()[:2]
+    assert code == 1 and "job line" in out  # clean again: in place, the tracked red is seen, with ci's text
+    def no_temp(**kw):
+        raise OSError("no temp")
+    monkeypatch.setattr(pp.tempfile, "mkdtemp", no_temp)
+    put(r + "/u.txt", "x\n")
+    got = pp.step_ci(r, "origin", "o", [("refs/heads/main", "a" * 40, "refs/heads/main", Z)])
+    assert got[1] == "worktree" and "no temp" in got[0] and "judged:" not in capsys.readouterr().out  # N4: no line on a refusal
+    monkeypatch.undo()
+    before = len(glob.glob(os.path.join(tempfile.gettempdir(), "forge-prepush-*")))
+    assert pp.ci_clean(r, "1" * 40)[1] == "worktree" and len(glob.glob(os.path.join(tempfile.gettempdir(), "forge-prepush-*"))) == before

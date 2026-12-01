@@ -8,15 +8,20 @@ first refusal (N14): remote named -> [B19 slot: local/ refs, old roots] -> range
 owner-word -> ci.py. A malformed line is refused and the others are still judged, but then ci.py is not run. Crash, git
 absent -> refuse. Each refusal that knows its repository root is journaled into logs/journal/git-hooks.jsonl; a crash refusal
 and one with no known root (git absent) write no line, only stderr (named residual: `crash refusals of git hooks journaled
-best-effort | node: B17`). Other remote: the TIP commit (the pushed sha) of each pushed ref needs owner-word (brief section
+best-effort | node: B17`). B14 (F155): in a main checkout with any `git status --porcelain` path, ci.py judges each pushed head in a
+detached temporary worktree under the OS temp directory (removed after, without force; a killed push leaves it to B17's sweep) and
+the line `judged: pushed head <sha> in a clean checkout (<n> dirty paths here not judged)` is printed; a clean tree judges in place.
+Other remote: the TIP commit (the pushed sha) of each pushed ref needs owner-word (brief section
 8, A2). A remote name or URL is printed with any user[:password]@ shown as ***@ and any query as ?***.
 """
 import datetime
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import secret_scan as ss  # noqa: E402
@@ -31,6 +36,7 @@ DOORS = {
     "measure": "measure/ leaves the machine only after the owner clears it: measure_cleared is an owner-word line (F88)",
     "release": "a release push carries owner-word: <words> <date> in the pushed commit, a person's recorded word",
     "ci": "ci.py is green before a push; fix the red job, then push",
+    "worktree": "retry, or push from a clean tree",
     "git": "git must run to judge the push; fix git, then push",
 }
 OWNER = re.compile(r"\s*owner-word: «(.+)» (\d{4}-\d{2}-\d{2})\s*", re.ASCII)
@@ -159,8 +165,52 @@ def step_release(root, name, url, act):
     return release_refusal(root, act)
 
 
+def dirty_here(root):
+    """B14 (F155): the count of `git status --porcelain` paths when root is the main checkout (git-dir is git-common-dir), else
+    0 (a linked worktree is judged in place). git unable to say -> Cannot: the push is refused (unknown is never clean)."""
+    main, why = HIO.is_main_checkout(root)
+    if why:
+        raise ss.Cannot("worktree not judged: %s" % why)
+    return HIO.dirty_paths(ss.git, root) if main else 0
+
+
+def ci_clean(root, sha):
+    """ci.py in a detached temporary worktree of sha, removed after WITHOUT force. A leftover is B17's sweep; it is told on
+    stdout as a WARN line, which run_steps keeps from a passing step (t-2134 F3)."""
+    tmp = None
+    try:
+        tmp = tempfile.mkdtemp(prefix="forge-prepush-")
+        wt = os.path.join(tmp, "wt")
+        ss.git(root, "worktree", "add", "--detach", wt, sha)
+    except (OSError, ss.Cannot) as exc:
+        shutil.rmtree(tmp or "", ignore_errors=True)  # our own empty temp folder, never a worktree git knows
+        return "temporary worktree of %s not made: %s" % (sha[:12], exc), "worktree"
+    try:
+        return run_ci(wt)
+    finally:
+        try:
+            # no --force: a file ci.py left is kept and told; git's own status inside `worktree remove` obeys
+            # status.showUntrackedFiles, and `no` would let it delete the leftover silently (t-2134 N2)
+            ss.git(root, "-c", "status.showUntrackedFiles=normal", "worktree", "remove", wt)
+            os.rmdir(tmp)
+        except (OSError, ss.Cannot) as exc:
+            print("WARN: temporary worktree left at %s: %s" % (wt, exc))
+
+
 def step_ci(root, name, url, act):
-    return run_ci(root)
+    """The tree is chosen by ONE read, and the `judged:` line comes from that read (t-2134 F2); run_steps shows the WARN
+    line of a green step, so the line reaches the output on a pass too. It is printed after ci_clean, never when the temporary
+    worktree was not made: nothing was judged then (t-2134 N4)."""
+    n = dirty_here(root)
+    if not n:
+        return run_ci(root)
+    for sha in sorted({f[1] for f in act}):
+        r = ci_clean(root, sha)
+        if not r or r[1] != "worktree":
+            print("WARN: judged: pushed head %s in a clean checkout (%d dirty paths here not judged)" % (sha, n), flush=True)
+        if r:
+            return r
+    return None
 
 
 # B17 (b): the written order, each step its own process (`pre-push --step <name> <remote> <url>`) with its timeout in seconds
@@ -171,16 +221,21 @@ STEP = {"remote": (step_remote, 30), "scan": (step_scan, 300), "measure": (step_
 
 
 def run_ci(tree):
-    """The ci.py step: one function of a tree (B14 swaps in a clean worktree). None when ci.py exits 0, else (text, door).
-    The full GIT_* scrub stays: ci.py must not inherit the pushing repository."""
+    """The ci.py step: one function of a tree (B14 passes a clean worktree). None when ci.py exits 0, else (text, door).
+    The full GIT_* scrub stays: ci.py must not inherit the pushing repository. ci.py's text is printed only on red: run_steps
+    keeps a green step's whole text once it has a WARN line (step_ci's judged line), so a green transcript would flood every
+    dirty-main push (t-2134 N3); run_steps captures the step anyway, so nothing live is lost."""
     ci = os.path.join(tree, "forge", "tools", "ci.py")
     if not os.path.isfile(ci):
         return "ci.py absent: %s" % ci, "ci"
     try:
-        code = subprocess.run([sys.executable, "-B", ci], cwd=tree, env=HIO.genv()).returncode
+        r = subprocess.run([sys.executable, "-B", ci], cwd=tree, env=HIO.genv(), stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
     except OSError as exc:
         return "ci.py not startable: %s" % exc, "ci"
-    return ("ci.py exit %d" % code, "ci") if code else None
+    if r.returncode:
+        print(r.stdout.rstrip(), flush=True)
+    return ("ci.py exit %d" % r.returncode, "ci") if r.returncode else None
 
 
 def parse(lines):
