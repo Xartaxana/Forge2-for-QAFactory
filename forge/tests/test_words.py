@@ -57,6 +57,9 @@ CHECK = [  # (records, files, exit, fragments in the output, expected from)
     ([FORGE], {"factory/a.md": "(case: W-1)"}, 1, ["factory/a.md:1: W-1 scope mismatch"], "card B3 K2; plan 3.11 (money case)"),
     ([LEAD], {"factory/a.md": "(case: W-2)"}, 0, ["listed: factory/a.md:1: W-2 scope mismatch", "named by the lead"], "card B3 K2"),
     ([FACT], {"CLAUDE.md": "x\n(case: W-3)"}, 1, ["CLAUDE.md:2: W-3 scope mismatch"], "card B3 check: a forge rule citing factory"),
+    ([FACT], {"forge/worklist.yaml": "owner:W-3"}, 0, ["1 citations"], "card B3 check (B11): worklist cites are never judged for scope"),
+    ([FORGE], {"forge/worklist.yaml": "owner:W-9"}, 1, ["forge/worklist.yaml:1: W-9 no such record"], "card B3 check (B11): worklist cites stay judged for existence"),
+    ([FACT], {"forge/COORDINATOR.md": "(case: W-3)"}, 1, ["forge/COORDINATOR.md:1: W-3 scope mismatch"], "card B3 check: only forge/worklist.yaml is skipped"),
     ([rec(1, scope="unknown", scope_by="lead")], {"CLAUDE.md": "W-1"}, 0, ["listed: CLAUDE.md:1: W-1 scope unknown"], "card B3"),
     ([FORGE], {"CLAUDE.md": "(case: W-1, D-4)"}, 1, ["decision cited as owner's word"], "card B3 check; v1.10 1694-1695"),
     ([FORGE], {"CLAUDE.md": "W-9 and D-0056 and FH-D-1"}, 1, ["CLAUDE.md:1: W-9 no such record"], "card B3 K2 (a missing id; old ids not read)"),
@@ -190,8 +193,9 @@ def test_add_input_and_resolve(tmp_path):
     assert words.plan_key_ok(str(tmp_path / "none"), "3") is None and words.resolve_id(root, "W-9") is None
 
 
-def test_linked_worktree_refused(tmp_path):
-    """expected from: card B14 (amends B3): a root that is a linked worktree is refused, a main checkout and a non-repository pass."""
+def test_linked_worktree_refused(tmp_path, monkeypatch, capsys):
+    """expected from: card B14 (amends B3): a root that is a linked worktree is refused, a main checkout and a non-repository pass;
+    edge: git unavailable to the worktree test -> the write proceeds with the line `worktree not judged: <error>` (L-50)."""
     main, wt = tmp_path / "main", str(tmp_path / "wt")
     world(main, [rec(1)])
     git = ["git", "-C", str(main), "-c", "user.name=t", "-c", "user.email=t@t"]
@@ -204,6 +208,11 @@ def test_linked_worktree_refused(tmp_path):
     code, out = run(wt, "add", "-", stdin=new)
     assert code == 2 and "linked worktree" in out and "forge2-repo/forge/tools/words.py" in out
     assert run(str(main), "add", "-", stdin=new)[0] == 0
+    assert [words.journal.linked_worktree(p)[0] for p in (str(main), wt, str(tmp_path / "wt2"))] == ["main", "linked", "main"]
+    capsys.readouterr()
+    monkeypatch.setenv("PATH", "")  # no git: unknown, told, never a silent main
+    assert words.journal.linked_worktree(wt)[0] == "unknown" and not words.linked_worktree(wt)
+    assert "worktree not judged: " in capsys.readouterr().out
 
 
 def test_add_after_a_missing_line_feed(tmp_path):

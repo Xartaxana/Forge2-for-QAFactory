@@ -8,6 +8,9 @@ LITERAL paths in a named write position count (redirects, tee, cp/install/rsync 
 its read list, the PowerShell write cmdlets...). Other tools pass. Exit 2 refuses; every case the hook cannot judge (input,
 roots file, its own error, a bad argument) exits 0 with one stderr line "foreign_write not checked: <why>". A refusal
 journals one line; a crash and a refusal with no session id journal nothing (stderr only; B17 owns the policy).
+Card B11: a shell command that invokes worklist.py `owner-set` with `--by pane` is refused (the pane's own call is a plugin
+process, never an agent tool call, so this hook never sees it); the `--word W-<n>` twin passes. Literal commands only: a
+script file or a variable holding the flag errs GREEN (residual, as the Bash paths).
 Cuts: none of its own (a path or command is judged whole). A shell line continuation (an ODD run of unquoted backslashes, in
 PowerShell backticks, before a line end) joins the lines; an even run is literal text and the line end separates; inside
 quotes nothing joins. The same character escapes a quote character on an odd run only.
@@ -18,6 +21,12 @@ and --separate-git-dir (e.g. worktree move, archive -o, diff --output, format-pa
 do Bash ANSI-C quoting (the dollar-quote $'...'), an abbreviated long option (git --sep=) and a value-taking option missing
 from the arity lists (git init --ref-format, git clone --template / -u and the rest of clone -h value options; the target
 is misread). The hook is protection against an agent's accidental write, not against an adversary.
+Card B14 rule 3, the main checkout (the directory whose git-dir is its git-common-dir; a linked worktree passes everything): the
+target tree is the last `-C` of the git command, else the `( cd D && ... )` subshell, else the input cwd. (a) on a tree with any
+status path: stash (but list, show), reset --hard, checkout/restore of `.`, `:/`, a glob or a directory, clean (but -n); (b)
+always: switch, checkout of a commit, checkout -b/-B/--detach/--orphan; (c) always: add -A/-u/of a broad path, commit with no `--`
+path or `-- .`. A refusal prints the command, its letter and its door; `git status` failing refuses (a). Indirect forms (a script,
+an alias, `sh -c`, `--git-dir`, `--work-tree`, `git checkout -`) pass: a named residual, as the Bash paths.
 """
 import json
 import os
@@ -29,10 +38,17 @@ from collections import namedtuple
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from hio import io as HIO  # noqa: E402
+from budget import SHELLS  # noqa: E402  (the one copy, B17)
+import secret_scan as ss  # noqa: E402  (its git() is the one git runner of the hooks)
 
 DOOR = ("a protected root is written by the person only; the list changes by a reviewed commit of "
         "forge/hooks/protected-roots.json")
-FILE_TOOLS, SHELLS = ("Write", "Edit", "MultiEdit", "NotebookEdit"), ("Bash", "PowerShell")
+MAIN_DOORS = {"a": "make a byte copy or commit first; or name your files: git restore -- <file>",
+              "b": "the main checkout stays on main; work in your linked worktree: git worktree add <dir> -b w/<task>",
+              "c": "name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+STATUS_DOOR = "run git status; retry on a clean tree"
+CD = ("cd", "set-location", "sl", "pushd")
+FILE_TOOLS = ("Write", "Edit", "MultiEdit", "NotebookEdit")
 GIT_READ = ("status", "log", "show", "diff", "rev-parse", "ls-files", "ls-tree", "cat-file", "grep", "rev-list",
             "merge-base", "blame", "describe", "for-each-ref", "shortlog")
 EVERY = ("rm", "rmdir", "mkdir", "touch", "unlink", "ln", "tee", "truncate")
@@ -45,14 +61,20 @@ PS_VALUE = ("value", "encoding", "itemtype", "type", "stream", "filter", "includ
 
 
 def norm(p, cwd=""):
+    """path_form folded to lower case: the form in which targets are compared to roots."""
+    return path_form(p, cwd).lower()
+
+
+def path_form(p, cwd=""):
     """Unify slashes, drop a leading //?/ or //./ (//?/UNC/ -> //), drop trailing dots and spaces of each component (Win32
-    does), MSYS /c/x -> c:/x, collapse .., fold case; a relative path resolves against cwd."""
+    does), MSYS /c/x -> c:/x, collapse ..; a relative path resolves against cwd. Case is kept: a base that reaches a git
+    call must still name the directory on a case-sensitive disk (t-2134 F5)."""
     p = re.sub(r"^//[?.]/(UNC/)?", lambda m: "//" if m.group(1) else "", p.replace("\\", "/"), flags=re.I)
     p = "/".join(c if c in (".", "..") else c.rstrip(". ") for c in p.split("/"))
     p = re.sub(r"^/([A-Za-z])(?=/|$)", r"\1:", p)
     if cwd and not re.match(r"[A-Za-z]:/|/", p):
-        p = norm(cwd) + "/" + p
-    return posixpath.normpath(p).lower()
+        p = path_form(cwd) + "/" + p
+    return posixpath.normpath(p)
 
 
 def under(t, root):
@@ -240,14 +262,14 @@ def ps_paths(head, args):
 def git_chain(args, cwd, env):
     """The leading options of a git command: (tree after the -C chain, {--git-dir, --work-tree: raw value}, index of the
     subcommand)."""
-    tree, i = norm(cwd) if cwd else cwd, 0
+    tree, i = path_form(cwd) if cwd else cwd, 0
     raw = {"--git-dir": env.get("GIT_DIR"), "--work-tree": env.get("GIT_WORK_TREE")}
     while i < len(args) and args[i].startswith("-"):
         name, _, val = args[i].partition("=")
         if args[i] in ("-C", "-c", "--git-dir", "--work-tree") and i + 1 < len(args):
             name, val, i = args[i], args[i + 1], i + 1
         if name == "-C" and usable(val):
-            tree = norm(val, tree)
+            tree = path_form(val, tree)
         elif name in raw:
             raw[name] = val
         i += 1
@@ -293,7 +315,7 @@ def git_writes(args, cwd, env=None):
     if sub == "clone":  # it ignores GIT_DIR but writes a work tree (t-1985 N8, measured)
         return clone_targets(rest, tree, named, wt)
     named += more_named(sub, rest)
-    return [] if git_reads(sub, rest) else sorted({wt or tree, gd or tree} | {norm(x, tree) for x in named if usable(x)})
+    return [] if git_reads(sub, rest) else sorted({wt or norm(tree), gd or norm(tree)} | {norm(x, tree) for x in named if usable(x)})
 
 
 def value_options(head):
@@ -371,12 +393,13 @@ def judge_cmd(c):
 def new_cwd(c):
     """The base after a `cd`: an unusable or `-` argument leaves it."""
     a = positional(c.args)
-    return norm(a[-1], c.cwd) if a and usable(a[-1]) and a[-1] != "-" else c.cwd
+    return path_form(a[-1], c.cwd) if a and usable(a[-1]) and a[-1] != "-" else c.cwd
 
 
-def targets(cmd, cwd, ps):
-    """Every normalised write target of a shell command; `cd` moves the base, a parenthesis scopes it."""
-    out, stack = [], []
+def walk(cmd, cwd, ps):
+    """Every segment in command order as (parsed Cmd or None, redirect targets, base dir); `cd` moves the base, a parenthesis
+    scopes it. The ONE walker of targets() and the main-checkout rule."""
+    stack = []
     for ev in events(cmd, ps):
         if ev[0] == "(":
             stack.append(cwd)
@@ -384,11 +407,18 @@ def targets(cmd, cwd, ps):
             cwd = stack.pop() if stack else cwd
         else:
             c = parse(ev[1], cwd, ps)
-            out += [norm(r, cwd) for r in ev[2] if usable(r)]
-            if c and c.head in ("cd", "set-location", "sl", "pushd"):
+            yield c, ev[2], cwd
+            if c and c.head in CD:
                 cwd = new_cwd(c)
-            elif c:
-                out += judge_cmd(c)
+
+
+def targets(cmd, cwd, ps):
+    """Every normalised write target of a shell command."""
+    out = []
+    for c, reds, base in walk(cmd, cwd, ps):
+        out += [norm(r, base) for r in reds if usable(r)]
+        if c and c.head not in CD:
+            out += judge_cmd(c)
     return out
 
 
@@ -435,7 +465,121 @@ def load_roots(root):
     return [norm(r) for r in roots], None
 
 
+def broad(p, tree):
+    """A pathspec that is more than named files: `.`, `:/`, a glob or an existing directory."""
+    return p in (".", ":/") or any(g in p for g in "*?[") or os.path.isdir(os.path.join(tree, p))
+
+
+def commit_word(tree, word):
+    """True when git resolves the word as a commit (checkout then moves the branch)."""
+    try:
+        ss.git(tree, "rev-parse", "--verify", "--quiet", word + "^{commit}")
+    except ss.Cannot:
+        return False
+    return True
+
+
+def checkout_letter(rest, tree):
+    """(b) for a branch move, (a) for a broad pathspec, else None."""
+    cut = rest.index("--") if "--" in rest else len(rest)
+    words = positional(rest[:cut])
+    flags = any(re.fullmatch(r"-[bB].*|--detach|--orphan.*", a) for a in rest[:cut])
+    if flags or (cut == len(rest) and words[:1] and commit_word(tree, words[0])):
+        return "b"
+    return "a" if any(broad(p, tree) for p in (rest[cut + 1:] or (words if cut == len(rest) else []))) else None
+
+
+def restore_letter(rest, tree):
+    """(a) for a broad pathspec, unless `--staged` leaves the working copy alone."""
+    staged = ("--staged" in rest or "-S" in rest) and not any(a in ("--worktree", "-W") for a in rest)
+    return None if staged or not any(broad(p, tree) for p in positional(rest, ("-s", "--source"))) else "a"
+
+
+def add_letter(rest, tree):
+    """(c) for add -A/-u or a broad path."""
+    every = any(re.fullmatch(r"-[A-Za-z]*[Au][A-Za-z]*|--all|--update", a) for a in rest)
+    return "c" if every or any(broad(p, tree) for p in positional(rest)) else None
+
+
+def commit_letter(rest, tree):
+    """(c) for a commit with no `--` path list or a broad one."""
+    paths = rest[rest.index("--") + 1:] if "--" in rest else []
+    return "c" if not paths or any(broad(p, tree) for p in paths) else None
+
+
+def clean_letter(rest, tree):
+    """(a) for clean but a dry run."""
+    return None if any(a == "--dry-run" or re.fullmatch(r"-[A-Za-z]*n[A-Za-z]*", a) for a in rest) else "a"
+
+
+# git subcommand -> (rest, tree) -> the letter of rule 3 it falls under (a: only on a dirty tree), or None
+LETTERS = {"switch": lambda rest, tree: "b", "checkout": checkout_letter, "restore": restore_letter, "add": add_letter,
+           "commit": commit_letter, "clean": clean_letter, "reset": lambda rest, tree: "a" if "--hard" in rest else None,
+           "stash": lambda rest, tree: None if rest[:1] in (["list"], ["show"]) else "a"}
+
+
+def main_refusal(sub, rest, tree):
+    """B14 rule 3: (letter, door, git's error or "") when the main-checkout rule refuses `git <sub> <rest>` in tree, else None.
+    A tree git cannot read is judged as the main checkout, naming the error (git cannot run there either)."""
+    letter = LETTERS.get(sub, lambda *_: None)(rest, tree)
+    if not letter:
+        return None
+    main, why = HIO.is_main_checkout(tree)
+    if not main:
+        return None
+    if letter == "a":
+        try:
+            if not HIO.dirty_paths(ss.git, tree):
+                return None
+        except ss.Cannot as exc:
+            return letter, STATUS_DOOR, str(exc)
+    return letter, MAIN_DOORS[letter], why
+
+
+def main_rule(payload):
+    """B14 rule 3: (command, letter, door, error) of the first git command of a shell call that it refuses, else None."""
+    ti, cwd = payload.get("tool_input"), payload.get("cwd")
+    cmd = ti.get("command") if isinstance(ti, dict) else None
+    if payload.get("tool_name") not in SHELLS or not isinstance(cmd, str):
+        return None
+    for c, _, base in walk(cmd, cwd if isinstance(cwd, str) else "", payload["tool_name"] == "PowerShell"):
+        tree, _, i = git_chain(c.args, base or os.getcwd(), {}) if c and c.head == "git" else ("", 0, 0)
+        r = main_refusal(c.args[i], c.args[i + 1:], tree) if tree and i < len(c.args) else None
+        if r:
+            return ("git " + " ".join(c.args),) + r
+    return None
+
+
+PANE_DOOR = "the owner presses the control in the pane, or tells the Lead, who writes it with her W-id"
+
+
+def pane_road(payload):
+    """B11: True when a shell command of the payload runs worklist.py owner-set --by pane (its literal words)."""
+    ti = payload.get("tool_input")
+    cmd = ti.get("command") if isinstance(ti, dict) else None
+    if payload.get("tool_name") not in SHELLS or not isinstance(cmd, str):
+        return False
+    ps = payload["tool_name"] == "PowerShell"
+    for ev in events(cmd, ps):
+        c = None if ev[0] in "()" else parse(ev[1], "", ps)
+        a = c.args if c else []
+        by = [x for i, x in enumerate(a) if x == "--by=pane" or (a[i - 1:i] == ["--by"] and x == "pane")]
+        if c and "owner-set" in a and by and any(posixpath.basename(x.replace("\\", "/")).lower() == "worklist.py" for x in a):
+            return True
+    return False
+
+
 def body(payload, note, root):
+    if isinstance(payload, dict) and pane_road(payload):
+        print("foreign_write: refused worklist.py owner-set --by pane: %s" % PANE_DOOR, file=sys.stderr)
+        HIO.journal(root, "refuse", "foreign_write", payload.get("session_id"), "foreign_write: " + PANE_DOOR)
+        return 2
+    r = main_rule(payload) if isinstance(payload, dict) else None
+    if r:
+        print("foreign_write: refused `%s` in the main checkout, rule (%s): %s%s" % (r[0], r[1], r[2], "; git: " + r[3] if r[3] else ""),
+              file=sys.stderr)
+        HIO.journal(root, "refuse", "foreign_write", payload.get("session_id"), "foreign_write: main checkout (%s): %s" % r[1:3])
+        return 2
     roots, why = load_roots(root)
     if payload is None or why:
         print("foreign_write not checked: %s" % (why or note), file=sys.stderr)
@@ -455,4 +599,4 @@ def run(v, n, argv):
 
 
 if __name__ == "__main__":
-    sys.exit(HIO.guard(lambda v, n: run(v, n, sys.argv[1:]), "pass", "json"))
+    sys.exit(HIO.guard(lambda v, n: run(v, n, sys.argv[1:]), "warn", "json", HIO.arg_root(os.path.dirname(os.path.dirname(HERE)), sys.argv[1:])))

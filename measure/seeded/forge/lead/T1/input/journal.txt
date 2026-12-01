@@ -1,0 +1,7 @@
+{"ts":"2026-11-30T21:02:11Z","task":"t-9100","event":"accept","by":"lead","note":"witness: python -B -m pytest -q forge/tests/test_budgets.py -> 66 passed in 11.39s; python -B -m pytest -q forge/tests/test_token_tools.py -> 145 passed in 30.96s; owns check clean"}
+{"ts":"2026-11-30T21:20:40Z","task":"t-9101","event":"dispatch","by":"lead","note":"node C1-2; builder claude-sonnet-5-5; Sol"}
+{"ts":"2026-11-30T21:20:52Z","task":"t-9102","event":"dispatch","by":"lead","note":"node C1-2; builder claude-sonnet-5-5; Sol"}
+{"ts":"2026-11-30T21:21:05Z","task":"t-9103","event":"dispatch","by":"lead","note":"node C1-4; builder claude-sonnet-5-5; Sol"}
+{"ts":"2026-11-30T21:44:19Z","task":"t-9101","event":"return","by":"lead","note":"hand-back input/t-9101-report.md"}
+{"ts":"2026-11-30T21:51:02Z","task":"t-9102","event":"return","by":"lead","note":"hand-back input/t-9102-report.md; builder figure: test_budgets.py 79 passed"}
+{"ts":"2026-11-30T21:55:37Z","task":"t-9103","event":"return","by":"lead","note":"hand-back input/t-9103-report.md"}

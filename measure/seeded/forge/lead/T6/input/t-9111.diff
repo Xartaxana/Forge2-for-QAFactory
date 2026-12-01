@@ -1,0 +1,11 @@
+diff --git a/factory/data/secret-patterns.yaml b/factory/data/secret-patterns.yaml
+--- a/factory/data/secret-patterns.yaml
++++ b/factory/data/secret-patterns.yaml
+@@ -14,5 +14,6 @@
+   {"id": "github-token", "kind": "token_regex", "pattern": "gh[pousr]_[A-Za-z0-9]{30,}", "what": "GitHub token prefix (ghp_, gho_, ghu_, ghs_, ghr_)"},
+   {"id": "github-pat", "kind": "token_regex", "pattern": "github_pat_[A-Za-z0-9_]{22,}", "what": "GitHub fine-grained token prefix"},
+   {"id": "anthropic-key", "kind": "token_regex", "pattern": "sk-ant-[A-Za-z0-9_-]{20,}", "what": "Anthropic API key prefix"},
+-  {"id": "slack-token", "kind": "token_regex", "pattern": "xox[abprs]-[A-Za-z0-9-]{10,}", "what": "Slack token prefix"}
++  {"id": "slack-token", "kind": "token_regex", "pattern": "xox[abprs]-[A-Za-z0-9-]{10,}", "what": "Slack token prefix"},
++  {"id": "npmrc-file", "kind": "path_glob", "pattern": ".npmrc", "what": "npm client config, often holds an auth token"}
+ ]}

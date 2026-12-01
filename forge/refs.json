@@ -179,26 +179,6 @@
    "reason": "names a tool not built yet (B11 worklist.py, B15 carry.py); the row goes stale when the tool lands, then it is deleted"
   },
   {
-   "file": "CLAUDE.md",
-   "token": "worklist.py",
-   "reason": "names a tool not built yet (B11 worklist.py, B15 carry.py); the row goes stale when the tool lands, then it is deleted"
-  },
-  {
-   "file": "forge/COORDINATOR.md",
-   "token": "forge/worklist.yaml",
-   "reason": "names a tool not built yet (B11 worklist.py, B15 carry.py); the row goes stale when the tool lands, then it is deleted"
-  },
-  {
-   "file": "forge/COORDINATOR.md",
-   "token": "forge/tools/worklist.py",
-   "reason": "names a tool not built yet (B11 worklist.py, B15 carry.py); the row goes stale when the tool lands, then it is deleted"
-  },
-  {
-   "file": "forge/COORDINATOR.md",
-   "token": "worklist.py",
-   "reason": "names a tool not built yet (B11 worklist.py, B15 carry.py); the row goes stale when the tool lands, then it is deleted"
-  },
-  {
    "file": "forge/COORDINATOR.md",
    "token": "carry.py",
    "reason": "names a tool not built yet (B11 worklist.py, B15 carry.py); the row goes stale when the tool lands, then it is deleted"
@@ -232,7 +212,6 @@
     "part2:25",
     "part2:33",
     "part2:40",
-    "part2:60",
     "part2:62",
     "part2:67",
     "part2:68",

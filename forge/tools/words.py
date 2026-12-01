@@ -21,10 +21,9 @@ import datetime
 import json
 import os
 import re
-import subprocess
 import sys
 
-import journal  # one OS lock form with the journal (B14): take_lock, jdir
+import journal  # one OS lock form with the journal (B14): take_lock, jdir, the linked-worktree rule
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REG = "forge/owner-words.yaml"
@@ -48,6 +47,8 @@ CITE_RE = re.compile(r"(?<![\w-])([WD])-([1-9]\d*)\b")
 CASE_W_RE = re.compile(r"\(case:\s*(W-[^)]*)\)")
 EXEMPT = (re.compile(r"decided by the owner: forge/owner-words\.yaml"), re.compile(r"phase \d+: .+ -- \S+"))
 EXEMPT_DIRS = ("forge/specs", "forge/tests")
+# B11: the work list holds forge and factory tasks alike, so a cite there is judged for existence and liveness, never for scope mismatch
+WORKLIST = "forge/worklist.yaml"
 DOOR = "run `python -B C:/QAFactory/forge2-repo/forge/tools/words.py` (the main checkout's script)"
 
 
@@ -200,7 +201,7 @@ def cite_findings(rel, n, rid, records):
     scope = rec.get("scope")
     if scope == "unknown":
         return [], [where + " scope unknown: for the owner"]
-    if scope != "both" and (scope == "forge") == rel.startswith("factory/"):
+    if rel != WORKLIST and scope != "both" and (scope == "forge") == rel.startswith("factory/"):
         msg = where + " scope mismatch (record scope: %s)" % scope
         return ([msg], []) if rec.get("scope_by") == "owner" else ([], [msg + ", named by the %s: for the owner" % rec.get("scope_by")])
     return [], []
@@ -325,18 +326,7 @@ def check(root):
     return 1 if r1 + r2 + r3 + r4 else 0
 
 
-def linked_worktree(root):
-    """B14: True when root is a linked git worktree (git-dir differs from git-common-dir); not a repository -> False."""
-    dirs = []
-    for flag in ("--git-dir", "--git-common-dir"):
-        try:
-            r = subprocess.run(["git", "-C", root, "rev-parse", flag], capture_output=True, text=True, timeout=20)
-        except (OSError, subprocess.SubprocessError):
-            return False
-        if r.returncode:
-            return False
-        dirs.append(os.path.realpath(os.path.join(root, r.stdout.strip())))
-    return dirs[0] != dirs[1]
+linked_worktree = journal.linked  # B14 rule 4: the journal's one rule (L-50); a git failure is told, never a silent False
 
 
 def parse_record(raw):

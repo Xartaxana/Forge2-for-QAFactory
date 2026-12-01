@@ -1,0 +1,8 @@
+{
+  "name": "forge2-mods",
+  "description": "Claude Code mods of forge 2",
+  "owner": { "name": "forge2" },
+  "plugins": [
+    { "name": "worklist", "source": "./worklist", "description": "Pane 'Список работы': the work list grouped as worklist.py view --json gives it; the owner's priority and release controls" }
+  ]
+}
