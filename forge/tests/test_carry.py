@@ -117,6 +117,9 @@ LEDGERS = [
     ({"l.md": ledger(GOOD, blocks="A9")}, "blocks A9: no such card"), ({"l.md": ledger(GOOD, blocks="A1..A3, B7")}, "blocks B7: no such card or headed twice"),
     ({"l.md": ledger(GOOD, blocks="A3..A1")}, "blocks A3..A1: range not ascending in one series"),  # N3
     ({"l.md": ledger(GOOD, blocks="none")}, "blocks none needs -- <why>"),  # N4
+    *[({"l.md": ledger(GOOD, blocks=b)}, w) for b, w in (("none --", "blocks none needs"), ("none -- ", "blocks none needs"),
+                                                         ("none why", "blocks none needs"), ("none -- waits B22", ""))],  # F3
+    *[({"l.md": ledger(R(section=fit(n))).replace("\n", "\r\n")}, w) for n, w in ((1200, ""), (1201, "row over 1200"))],  # F1
     ({"l.md": ledger(R(**dict(DROP, decider="architect 2026-11-26 H3"))), "c1-themes.md": "## H3 t\n"}, ""),
     ({"l.md": ledger(GOOD, state="inventoried", freeze=("a.md", "b.md"))}, "frozen file b.md has no row"),
     ({"l.md": ledger(GOOD, state="inventoried")}, ""),
@@ -183,6 +186,7 @@ CAL = "forge/calibration.md::Calibration carry list"
     (X5("A1 + " + WD), MD, None, "proof rule needs every where to be <rule file>::<heading>: A1", ""),
     (X5("A1 + " + WD, "A1 K1"), MD, None, "", ""), ([], "carry: XX-7\n" + MD, None, "CLAUDE.md: carry line above the first heading", ""),
     ([], MD + "## Other\ncarry: XX-1\n", None, "CLAUDE.md::Other: carry id XX-1 has no carried row naming this section", ""),
+    (X5("CLAUDE.md::(top)"), "#\ncarry: XX-5\n" + MD, None, "", ""),  # F2 (W3): a bare `#` is walk's `(top)`
 ])
 def test_rule_homes(tmp_path, rows, md, files, word, note):
     root = world(tmp_path, {"l.md": ledger([row(where=WD, proof="rule")] + rows)}, base={
@@ -196,11 +200,14 @@ def test_rule_homes(tmp_path, rows, md, files, word, note):
     assert ((word in "\n".join(red)) if word else not red) and note in "\n".join(notes), (red, notes)
 
 
-@pytest.mark.parametrize("rc", [None, json.dumps(dict(RC, files=[]))])  # K24: no set is exit 2, never an empty green set
-def test_rule_cuts_unread(tmp_path, capsys, rc):
+@pytest.mark.parametrize("rc,code,word", [  # K24: no set is exit 2, never an empty green set; F4: other keys are B22's
+    (None, 2, "files absent or malformed"), (json.dumps(dict(RC, files=[])), 2, "files absent or malformed"),
+    (json.dumps(dict(RC, files="CLAUDE.md")), 2, "files absent or malformed"), ("{", 2, "not valid UTF-8 JSON"),
+    (json.dumps(dict(RC, keep=5)), 0, "carry: green")])
+def test_rule_cuts_unread(tmp_path, capsys, rc, code, word):
     root = world(tmp_path, {"l.md": ledger(GOOD)}, base={"forge/rule-cuts.json": rc or ""})
     os.remove(os.path.join(root, "forge/rule-cuts.json")) if rc is None else None
-    assert run(root, "check") == 2 and "cannot judge: forge/rule-cuts.json: files absent or malformed" in capsys.readouterr().out
+    assert run(root, "check") == code and word in capsys.readouterr().out
 
 
 def test_exception_names_the_ledger(tmp_path, capsys, monkeypatch):  # K32: an exception inside one ledger -> exit 2 naming it

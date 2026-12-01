@@ -7,8 +7,8 @@ carry.py [--root D] rows --card X [--for critic] [--handback FILE]
                                                         the carry line of card X's dispatch; refuses when X is blocked
 Exit: 0 green, 1 red or refused (each miss named), 2 cannot judge (folder absent, not UTF-8, BOM, unknown base, an
 exception while judging one file, forge/rule-cuts.json unreadable).
-Rule homes (D-5.1, D-5.2): the rule-file set is rule_cuts.in_set over the `files` of forge/rule-cuts.json, read by
-rule_cuts.config_of; headings and `carry:` lines come only from rule_cuts.walk.
+Rule homes (D-5.1, D-5.2): the rule-file set is rule_cuts.in_set over the `files` of forge/rule-cuts.json, judged by
+rule_cuts.CHECKS["files"] alone; headings and `carry:` lines come only from rule_cuts.walk.
 Not in this part (decomposable): late, dropped, waiting, unplaced, themes, `same as`, deferred card, --source-root headings.
 """
 import argparse
@@ -83,6 +83,7 @@ def parse(text):
     L = {"head": {}, "globs": [], "freeze": None, "rows": [], "headers": [], "strays": [], "bytes": len(text.encode("utf-8"))}
     inside, table, due = False, False, 0
     for n, line in enumerate(text.split("\n"), 1):
+        line = line.rstrip("\r")  # F1 of review 3: a CRLF ledger's row was one char longer than the same LF row
         if due:  # the line right after a header must be its separator
             due, sep = 0, SEP.fullmatch(line.strip())
             if sep:
@@ -197,15 +198,18 @@ def cells_findings(rel, n, line, cells):
 
 class Rules:
     """D-5.1/D-5.2, ONE SET, ONE READER: the rule files are the tracked paths rule_cuts.in_set accepts over the `files` of
-    forge/rule-cuts.json as it stands (rule_cuts.config_of, read once per run); each is walked once by rule_cuts.walk."""
+    forge/rule-cuts.json as it stands (rule_cuts.CHECKS["files"], read once per run); each is walked once by rule_cuts.walk."""
     def __init__(self, root):
         path = os.path.join(root, rule_cuts.REL)
         if not os.path.isfile(path):
             raise Cannot("%s: files absent or malformed (no file)" % rule_cuts.REL)
-        try:
-            self.files = rule_cuts.config_of(open(path, "rb").read())["files"]
-        except ratchets.Refuse as e:  # config_of names HEAD; this reader reads the tree as it stands
-            raise Cannot(str(e).replace(" at HEAD", ""))
+        try:  # F4 of review 3: only `files` is judged here; the other keys are B22's alone
+            cfg = json.loads(open(path, "rb").read())
+        except ValueError as e:  # UnicodeDecodeError is one too
+            raise Cannot("%s: not valid UTF-8 JSON (%s)" % (rule_cuts.REL, e))
+        self.files = cfg.get("files") if isinstance(cfg, dict) else None
+        if not rule_cuts.CHECKS["files"](self.files):
+            raise Cannot("%s: files absent or malformed" % rule_cuts.REL)
         self.root, self.tracked, self.walked = root, set(refs.tracked(root)), {}
         self.set = sorted(p for p in self.tracked if rule_cuts.in_set(p, self.files))
 
@@ -222,7 +226,7 @@ class Rules:
                     "rule-cuts.json files -- <W-n>)" % (f, rule_cuts.REL))
         if f not in self.tracked:
             return "%s is not tracked" % f
-        k = sum(w.kind == "heading" and w.raw.strip().lstrip("#").strip() == h for w in self.walk(f))
+        k = sum(w.kind == "heading" and w.place == "%s::%s" % (f, h) for w in self.walk(f))  # F2: walk's own place
         return None if k == 1 else 'heading "%s" stands %d times in %s: exactly once' % (h, k, f)
 
     def carry_ids(self, rel):
@@ -353,7 +357,7 @@ def blocks_findings(ctx, rel, L):
     b = L["head"].get("blocks", "")
     ids, bad = expand(b)
     out = ["%s: blocks %s: range not ascending in one series" % (rel, t) for t in bad]
-    if b.split(" -- ")[0].strip() == "none" and not re.search(r" -- \S", b):  # N4: the form is `none -- <why>`
+    if "none" in cards_of(b.split(" -- ")[0]) and not re.fullmatch(r"none -- \S.*", b):  # N4, F3: `none -- <why>` whole
         out.append("%s: blocks none needs -- <why>" % rel)
     return out + ["%s: blocks %s: no such card or headed twice" % (rel, i) for i in ids if not card_once(ctx, i)]
 
