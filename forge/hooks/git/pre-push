@@ -160,10 +160,10 @@ def rungit(root, *args):
 
 def need(root, *args):
     """stdout of a git call that must exit 0; any other exit is Cannot (an irreversible act fails closed)."""
-    code, out, err = rungit(root, *args)
-    if code:
-        raise ss.Cannot("cannot judge: git %s failed: %s" % (args[0], err or code))
-    return out
+    try:
+        return ss.git(root, *args).decode("utf-8", "replace")  # the one runner of the hooks (t-9123 F6)
+    except ss.Cannot as exc:
+        raise ss.Cannot("cannot judge: %s" % exc)
 
 
 def peel(root, rev):
@@ -191,13 +191,13 @@ def history(root, remote, sha, only, present):
     return len(both), both[0][:12] if both else "", [r for r in present if is_ancestor(root, r, c)]
 
 
-def line_refusals(f, memo):
-    """The refusal texts of one pushed line f = (ref, sha, remote ref, old sha) from the memo of its sha (n, first, held)."""
-    n, first, held = memo
+def line_refusals(refs, entry):
+    """The refusal texts of one pushed sha: refs is the text of its distinct pushed refs, entry its history (n, first, held)."""
+    n, first, held = entry
     out = ["local-only history: %d commits of %s are reachable from local/ or refs/original/ and not from main (first %s)"
-           % (n, f[0], first)] if n else []
+           % (n, refs, first)] if n else []
     return out + ["history holds the old forge's root %s (%s); publication cannot be undone; door: rebuild the branch on main "
-                  "without that history (cherry-pick or export)" % (r[:12], f[0]) for r in held]
+                  "without that history (cherry-pick or export)" % (r[:12], refs) for r in held]
 
 
 def old_roots(root):
@@ -210,8 +210,9 @@ def old_roots(root):
 
 
 def joined(out):
-    """The refusal of a step from its lines (at most 20 shown: a push of 10000 refs stays readable), or None."""
-    return ("\n".join(out[:20] + ["... and %d more" % (len(out) - 20)] * (len(out) > 20)), "history") if out else None
+    """The refusal of a step from its lines, each once and none cut (t-9123 F5: a name past a cap is lost, the journal holds only
+    the door), or None."""
+    return ("\n".join(dict.fromkeys(out)), "history") if out else None
 
 
 def step_irreversible(root, remote, url, act):
@@ -229,15 +230,15 @@ def step_irreversible(root, remote, url, act):
     present = [r for r in roots if peel(root, r)]  # an absent root cannot be pushed: no line (forge 2's own case)
     only = set(need(root, "rev-list", "--glob=refs/heads/local/*", "--glob=refs/tags/local/*", "--glob=refs/original/*",
                     "--not", "refs/heads/main").split())  # once per push; main's commits stay out
-    memo, names, found = {}, [], []
+    refs, names, found = {}, [], []  # refs: pushed sha -> its distinct pushed refs, one history read per sha (not per line)
     for f in act:
         bad = next((r for r in (f[0], f[2]) if LOCAL_REF.match(r)), None)
         if bad:
             names.append("local/ refs stay on this machine: %s" % bad)
-            continue
-        if f[1] not in memo:  # not setdefault: its argument would run git for each of 10000 lines
-            memo[f[1]] = history(root, remote, f[1], only, present)
-        found += line_refusals(f, memo[f[1]])
+        else:
+            refs.setdefault(f[1], {})[f[0]] = 1
+    for sha, rs in refs.items():
+        found += line_refusals(", ".join(rs), history(root, remote, sha, only, present))
     return joined(names + found)
 
 

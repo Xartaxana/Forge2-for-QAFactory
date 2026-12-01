@@ -1,39 +1,41 @@
 # card: B19
 """Rows of card B19 (irreversible pushes) on fixture repositories under tmp_path; no remote, no push. Helpers come from test_hooks."""
 import json
+import subprocess
 
 import pytest
-from test_hooks import Z, commit, fw, git, hook, mkrepo, pay, pp, put, ss
+from test_hooks import Z, commit, fw, git, hook, mkrepo, pay, pp, put, run, ss
 
 NONE, ABSENT = [], "e" * 40
+# (ref, mark, parent mark, files): main c1-c2; local/old L (also refs/original) is local-only; orphan root OR under `holds`;
+# `pick` is L's content on main (a cherry-pick has another sha, nothing more)
+WORLD = [("main", 1, 0, {"a.txt": "1\n"}), ("main", 2, 1, {"a.txt": "2\n"}), ("local/old", 3, 2, {"l.txt": "l\n"}),
+         ("old", 4, 0, {"o.txt": "o\n"}), ("holds", 5, 4, {"h.txt": "h\n"}), ("w/t-1", 6, 2, {"w.txt": "w\n"}),
+         ("pick", 7, 2, {"l.txt": "l\n"})]
 
 
 @pytest.fixture(scope="module")
 def fx(tmp_path_factory):
-    """main c1-c2; local/old and refs/original hold local-only L; orphan root OR under `holds`; `pick` cherry-picks L onto main."""
+    """The WORLD in one `git fast-import` stream (F4: a git spawn per commit made the file 25 s)."""
     r, s = mkrepo(tmp_path_factory.mktemp("irr")), {}
-    s["main"] = commit(r, "c1", {"a.txt": "1\n"}) and commit(r, "c2", {"a.txt": "2\n"})
-    git(r, "checkout", "-q", "-b", "local/old")
-    s["L"] = commit(r, "L", {"l.txt": "l\n"})
-    git(r, "update-ref", "refs/original/refs/heads/main", s["L"])
-    git(r, "checkout", "-q", "--orphan", "old")
-    s["OR"] = commit(r, "old root", {"o.txt": "o\n"})
-    git(r, "checkout", "-q", "-b", "holds")
-    s["holds"] = commit(r, "h", {"h.txt": "h\n"})
-    for b in ("pick", "w/t-1"):
-        git(r, "checkout", "-q", "-b", b, "main")
-    s["w"] = commit(r, "w", {"w.txt": "w\n"})
-    git(r, "checkout", "-q", "pick")
-    git(r, "cherry-pick", s["L"])
-    s["pick"] = git(r, "rev-parse", "HEAD")[1].strip()
-    git(r, "checkout", "-q", "main")
+    stream = "".join("commit refs/heads/%s\nmark :%d\ncommitter t <t@t> %d +0000\ndata 2\nc\n%s%s" % (
+        ref, m, 1700000000 + m, "from :%d\n" % p if p else "", "".join("M 100644 inline %s\ndata 2\n%s" % kv for kv in f.items()))
+        for ref, m, p, f in WORLD) + "reset refs/original/refs/heads/main\nfrom :3\n"
+    run(["git", "-C", r, "fast-import", "--quiet"], r, stream.encode())
+    for k, ref in (("main", "main"), ("L", "local/old"), ("OR", "old"), ("holds", "holds"), ("w", "w/t-1"), ("pick", "pick")):
+        s[k] = git(r, "rev-parse", "refs/heads/" + ref)[1].strip()
     clone = str(tmp_path_factory.mktemp("shallow")) + "/c"
     git(r, "clone", "-q", "--depth", "1", "file:///" + r.replace("\\", "/"), clone)
     return r, s, clone
 
 
-def step(r, lines, cfg):
+def cfgput(r, cfg):
     put(r + "/forge/remote.json", json.dumps(dict({"origin": "o", "measure_cleared": None}, **cfg)))
+
+
+def step(r, lines, cfg):
+    """The step through the hook process (K7 only: a python start and 5-7 git spawns per call)."""
+    cfgput(r, cfg)
     return hook("git/pre-push", ["--step", "irreversible", "origin", "o"], r, "".join("%s %s %s %s\n" % x for x in lines).encode())
 
 
@@ -53,21 +55,50 @@ ROWS = [
     ([(M, "main", M)] * 10000, OK, 0, "")]
 
 
+def ids(fx, cfg):
+    """cfg with the names of its lists replaced by the shas of the world."""
+    return {k: [fx[1].get(x, x) for x in v] if isinstance(v, list) else v for k, v in cfg.items()}
+
+
 @pytest.mark.parametrize("lines,cfg,code,text", ROWS)
-def test_pre_push_irreversible(fx, lines, cfg, code, text):
+def test_pre_push_irreversible(fx, capsys, lines, cfg, code, text):
+    """In-process: the --step entry's own function (the hook's one process is the K7 row)."""
     r, s, _ = fx
-    cfg = {k: [s.get(x, x) for x in v] if isinstance(v, list) else v for k, v in cfg.items()}
-    got = step(r, [(a, s.get(b, b), c, Z) for a, b, c in lines], cfg)
-    assert got[0] == code and text.replace("{OR}", s["OR"][:12]) in got[1]
-    assert lines != ROWS[0][0] or step(r, [], {})[0] == 0  # once: empty stdin passes even with no old_roots
+    cfgput(r, ids(fx, cfg))
+    got = pp.step_irreversible(r, "origin", "o", pp.parse(["%s %s %s %s" % (a, s.get(b, b), c, Z) for a, b, c in lines])[2])
+    assert int(bool(got)) == code and text.replace("{OR}", s["OR"][:12]) in (got[0] if got else "") + capsys.readouterr().out
+    assert lines != ROWS[0][0] or pp.step_irreversible(r, "origin", "o", []) is None  # once: empty input passes
 
 
 def test_pre_push_shallow_and_unjudged(fx, monkeypatch):
     r, s, clone = fx
-    assert "shallow clone" in step(clone, [(M, s["main"], M, Z)], OK)[1]  # K7
+    assert "shallow clone" in step(clone, [(M, s["main"], M, Z)], OK)[1]  # K7, through the hook process
     monkeypatch.setattr(pp, "rungit", lambda *a: (128, "", "fatal: x"))  # an exit other than 0 and 1 is never a pass
     with pytest.raises(ss.Cannot, match="cannot judge: fatal"):
         pp.is_ancestor(r, s["OR"], s["holds"])
+
+
+# expected from: card B19 edge "git failing for rev-list or rev-parse" and AR-27: a failed read is never a pass nor an absent
+@pytest.mark.parametrize("fail", ["--is-shallow-repository", "--verify", "rev-list"])
+def test_pre_push_git_failure_cannot_judge(fx, monkeypatch, fail):
+    r, s, _ = fx
+    cfgput(r, ids(fx, OK))
+    real = subprocess.run  # ss.git and pp.rungit both call subprocess.run
+    monkeypatch.setattr(subprocess, "run", lambda cmd, *a, **k: subprocess.CompletedProcess(cmd, 128, b"", b"fatal: x")
+                        if fail in cmd else real(cmd, *a, **k))
+    with pytest.raises(ss.Cannot, match="cannot judge"):
+        pp.step_irreversible(r, "origin", "o", [[M, s["main"], M, Z]])
+
+
+# expected from: card B19 "every refusal named" and F5 of the verdict: one line per distinct pushed sha, all its refs, no cap
+def test_pre_push_one_line_per_sha(fx, monkeypatch):
+    r, s, _ = fx
+    cfgput(r, ids(fx, OK))
+    three = pp.step_irreversible(r, "origin", "o", [[B + x, s["holds"], B + x, Z] for x in "abc"])[0].split("\n")
+    assert len(three) == 1 and all(B + x in three[0] for x in "abc")
+    monkeypatch.setattr(pp, "history", lambda root, remote, sha, only, present: (1, sha[:12], []))
+    many = pp.step_irreversible(r, "origin", "o", [["r%d" % i, "%040x" % i, M, Z] for i in range(25)])[0].split("\n")
+    assert len(many) == 25 and "r24" in many[-1]
 
 
 @pytest.fixture(scope="module")
@@ -80,7 +111,18 @@ def dirty(tmp_path_factory):
 
 # expected from: card B19's B14 rule 3 clause and K9 rows: wrappers looked through, 8 heads pass, 9 refused with the door
 @pytest.mark.parametrize("cmd,want", [("timeout 60 git clean -fd", "a"), ("env X=1 nice -n 5 git clean -fd", "a"), ("git status", 0),
-                                      ("env " * 8 + "git status", 0), ("env " * 9 + "git status", "w")])
+                                      ("env " * 8 + "git status", 0), ("env " * 9 + "git status", "w"),
+                                      ("env -S 'git clean -fd'", "a"), ("env --split-string='git clean -fd'", "a"),
+                                      ("xargs --max-args 1 git clean -fd", "a")])
 def test_foreign_write_wrappers(dirty, cmd, want):
     got = fw.main_rule(pay("Bash", cwd=dirty, command=cmd))
     assert (got[1] if got else 0) == want and (want != "w" or got[2] == "run the git command without wrappers")
+
+
+# expected from: F2 of the verdict: a wrapper may only ADD refusals; env -C moves the tree judged, as git -C does
+def test_wrapper_chdir_and_protected_root(dirty, tmp_path):
+    wt = str(tmp_path / "wt")
+    git(dirty, "worktree", "add", "-q", wt, "-b", "w")
+    for opt in ("-C ", "--chdir="):
+        assert fw.main_rule(pay("Bash", cwd=wt, command="env %s%s git clean -fd" % (opt, dirty)))[1] == "a"
+    assert fw.targets("timeout 60 rm C:/P/a", "", False) == fw.targets("rm C:/P/a", "", False) == ["c:/p/a"]

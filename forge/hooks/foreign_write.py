@@ -398,7 +398,7 @@ def new_cwd(c):
 
 def walk(cmd, cwd, ps):
     """Every segment in command order as (parsed Cmd or None, redirect targets, base dir); `cd` moves the base, a parenthesis
-    scopes it. The ONE walker of targets() and the main-checkout rule."""
+    scopes it; a wrapper is looked through (DEEP head: too many). The ONE walker of targets() and the main-checkout rule."""
     stack = []
     for ev in events(cmd, ps):
         if ev[0] == "(":
@@ -406,8 +406,8 @@ def walk(cmd, cwd, ps):
         elif ev[0] == ")":
             cwd = stack.pop() if stack else cwd
         else:
-            c = parse(ev[1], cwd, ps)
-            yield c, ev[2], cwd
+            c, deep = look_through(parse(ev[1], cwd, ps))  # a wrapper never hides a command from either rule (t-9123 F2)
+            yield Cmd(DEEP, [], cwd, ps, {}) if deep else c, ev[2], cwd
             if c and c.head in CD:
                 cwd = new_cwd(c)
 
@@ -541,25 +541,35 @@ WRAP_MAX = 8
 WRAPPERS = {"env": ("-u", "--unset", "-C", "--chdir", "-S", "--split-string"), "nohup": (), "exec": ("-a",),
             "nice": ("-n", "--adjustment"), "timeout": ("-s", "--signal", "-k", "--kill-after"),
             "stdbuf": ("-i", "-o", "-e", "--input", "--output", "--error"),
-            "xargs": ("-I", "-n", "-P", "-L", "-d", "-E", "-s", "-a"), "builtin": (), "command": (),
+            "xargs": ("-I", "-n", "-P", "-L", "-d", "-E", "-s", "-a", "--max-args", "--max-procs", "--max-lines", "--max-chars",
+                      "--arg-file", "--delimiter", "--eof"), "builtin": (), "command": (),
             "time": ("-f", "--format", "-o", "--output")}
 MAIN_DOORS["w"] = "run the git command without wrappers"
+DEEP = "\0wrappers"  # the head of the Cmd that walk() yields for a stack deeper than WRAP_MAX
 
 
 def look_through(c):
     """(the command a wrapper runs, False), looked through up to WRAP_MAX nested heads: option words and their values skipped,
-    `env`'s NAME=value words left to parse(), `timeout`'s duration skipped; (None, True) when another wrapper stands past the
-    limit (errs toward refusing, like an unreadable status)."""
+    `env`'s NAME=value words left to parse(), `timeout`'s duration skipped; env's -S/--split-string value is the command's words
+    and its -C/--chdir value the base it runs in (t-9123 F2: a wrapper may only ADD refusals); (None, True) when another wrapper
+    stands past the limit (errs toward refusing, like an unreadable status). An option missing from WRAPPERS counts as a flag
+    with no value: its value word then reads as the command (named residual, errs green)."""
     n = 0
     while c and c.head in WRAPPERS:
         if n == WRAP_MAX:
             return None, True
-        a, i = c.args, 0
+        a, i, cwd, split = c.args, 0, c.cwd, []
         while i < len(a) and a[i].startswith("-") and a[i] != "--":
+            name, eq, val = a[i].partition("=")
+            val = val if eq and name.startswith("--") else (a[i + 1] if i + 1 < len(a) else "")
+            if c.head == "env" and name in ("-S", "--split-string"):
+                split = [t for k, t in tokens(val, c.ps) if k == "w"]
+            if c.head == "env" and name in ("-C", "--chdir") and usable(val):
+                cwd = path_form(val, cwd)
             i += 2 if a[i] in WRAPPERS[c.head] else 1
         i += a[i:i + 1] == ["--"]
         i += c.head == "timeout"
-        c, n = parse(a[i:], c.cwd, c.ps), n + 1
+        c, n = parse(split + a[i:], cwd, c.ps), n + 1
     return c, False
 
 
@@ -576,8 +586,8 @@ def main_rule(payload):
     if payload.get("tool_name") not in SHELLS or not isinstance(cmd, str):
         return None
     for c, _, base in walk(cmd, cwd if isinstance(cwd, str) else "", payload["tool_name"] == "PowerShell"):
-        c, deep = look_through(c)
-        r = ("w", MAIN_DOORS["w"], "") if deep else git_refusal(c, base)
+        deep = bool(c) and c.head == DEEP
+        r = ("w", MAIN_DOORS["w"], "") if deep else git_refusal(c, c.cwd if c else base)  # c.cwd: env -C moved it
         if r:
             return (cmd.strip()[:120] if deep else "git " + " ".join(c.args),) + r
     return None
