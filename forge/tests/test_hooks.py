@@ -92,7 +92,8 @@ def mkroot(p, remote=None, ci=True):
 
 
 def mkrepo(p):
-    p = mkroot(p, {"origin": "o", "measure_cleared": None})
+    # old_roots (card B19, K5: absent -> refused): one id absent from the fixture, as forge 2's own remote.json lists roots it lacks
+    p = mkroot(p, {"origin": "o", "measure_cleared": None, "old_roots": ["e" * 40]})
     git(p, "init", "-q", "-b", "main")  # one git call, the config appended (t-1984 N5: the file runs under 10 s)
     with open(p + "/.git/config", "a", encoding="utf-8") as fh:
         fh.write("[user]\n\tname = t\n\temail = t@t\n[core]\n\tautocrlf = false\n")
@@ -168,7 +169,7 @@ def test_pre_push_range(leaky):
                                         ("first", line(c3)), ("delete", [("(delete)", Z, "refs/heads/b", c3)]))}
     assert [got[n][0] == 0 for n in got] == [True, False, False, False, True]
     assert [got[n][2] for n in got] == [True, False, False, False, False]
-    assert all(c2[:7] in got[n][1] and "fixture-key" in got[n][1] and tok() not in got[n][1] for n in ("k3", "new", "first"))
+    assert all(c2[:7] in got[n][1] and "fixture-key" in got[n][1] and "\ndoor: " + pp.DOORS["scan"] in got[n][1] and tok() not in got[n][1] for n in ("k3", "new", "first"))
     log = open(r + "/logs/journal/git-hooks.jsonl", encoding="utf-8").read()
     assert '"event": "refuse"' in log and "pre-push:" in log and tok() not in log
 
@@ -185,7 +186,7 @@ def test_pre_commit_judges_git_index_file(tmp_path):
     for a in (["read-tree", "HEAD"], ["add", "--", "n.txt"]):
         run(["git", "-C", r] + a, r, GIT_INDEX_FILE=idx)
     code, out = hook("git/pre-commit", [], r, GIT_INDEX_FILE=idx)
-    assert code == 1 and "fixture-key" in out and tok() not in out and hook("git/pre-commit", [], r)[0] == 0
+    assert code == 1 and "fixture-key" in out and "\ndoor: " + pc.DOORS["found"] in out and tok() not in out and hook("git/pre-commit", [], r)[0] == 0
     assert "pre-commit:" in open(r + "/logs/journal/git-hooks.jsonl", encoding="utf-8").read()
 
 
@@ -195,7 +196,13 @@ def test_pre_commit_judges_git_index_file(tmp_path):
                                         ("git/pre-commit", b"")])
 def test_crash_git_absent(leaky, tmp_path, name, stdin):  # t-1984 N5: the module repo; git is absent anyway
     code, out = hook(name, ["origin", "o"], leaky[0], stdin, PATH=str(tmp_path))
-    assert code == 1 and "refused" in out and "git failed" in out
+    assert code == 1 and "refused" in out and "git failed" in out and "\ndoor: git must run to judge the " in out
+
+
+# expected from: card B19 "door form" (a git-hook refusal ends with `door: <door>`, AR-9); AR-27: no door named is said, never silent
+@pytest.mark.parametrize("door,want", [("d1", "d1"), ("", "? (none named)"), (None, "? (none named)")])
+def test_refuse_git_door_line(capsys, door, want):
+    assert hio.io.refuse_git(None, "h", "t", door) == 1 and capsys.readouterr().err.splitlines() == ["h: refused: t", "door: " + want]
 
 
 # expected from: card C1-5 (the one table, AR-15) and the brief's section 3 Table edge (every malformed shape ->
@@ -246,6 +253,7 @@ def steps(tmp_path, monkeypatch, remote, url="o", ents=(), msg="m", ref="refs/he
     if ci:
         put(root + "/ci-exit", str(ci))
     monkeypatch.setattr(pp, "dirty_here", lambda r: 0)  # B14: the fixture root is no repository; its own rows are below
+    monkeypatch.setitem(pp.STEP, "irreversible", (lambda *a: None, 120))  # B19 reads real git: its rows are test_irreversible.py
     msgs = [msg] if isinstance(msg, str) else msg  # one message per commit, the tip (the pushed sha) first
     ids = [c * 40 for c in "ad"][:len(msgs)]
     monkeypatch.setattr(ss, "git", lambda r, *a: msgs[ids.index(a[-1])].encode() if a[0] == "log" else (b"a" * 40 + b"\n")
@@ -295,8 +303,12 @@ def test_pre_push_lines(monkeypatch, tmp_path):
     good = "refs/heads/m %s refs/heads/m %s" % ("a" * 40, Z)
     assert pp.body([], "") == 0 and pp.body(None, "no input") == 1 and not calls
     names = lambda: [s[0] for s in calls[-1][0]]  # noqa: E731
-    assert pp.body([good], "") == 0 and names() == ["remote", "scan", "measure", "release", "ci"] and calls[-1][1] == good + "\n"
+    assert pp.body([good], "") == 0 and names() == ["remote", "irreversible", "scan", "measure", "release", "ci"] and calls[-1][1] == good + "\n"
     assert pp.body(["a b c", None, "r " + "g" * 40 + " r " + Z, good], "") == 1 and "ci" not in names() and good in calls[-1][1]
+
+
+# expected from: the Lead's door form for a refusal the hook did not judge (t-9123 follow-up; card B19 door form, AR-9)
+HOOK_DOOR = "door: the hook itself failed, not your change -- stop and tell the owner"
 
 
 def test_guard_policies(tmp_path, monkeypatch, capsys):  # B17 (a): warn = line + exit 0 + hook_failed with a session id; refuse = the code
@@ -305,9 +317,10 @@ def test_guard_policies(tmp_path, monkeypatch, capsys):  # B17 (a): warn = line 
     monkeypatch.setattr(hio.io, "read_input", lambda form: ({"session_id": "s1"}, ""))
     assert hio.io.guard(boom, "warn", "json", root) == 0 and hio.io.guard(boom, "warn", "json") == 0  # no root: no line
     assert [e["event"] for e in events(root)] == ["hook_failed"] and events(root)[0]["note"].startswith("demo: own error: Zero")
-    # t-2127 F1: only `warn` passes on an own error; a mistyped policy fails closed like `refuse`
+    assert "door:" not in capsys.readouterr().err  # warn refuses nothing, so it names no door
+    # t-2127 F1: only `warn` passes on an own error; a mistyped policy fails closed like `refuse`; each refusal ends with its door
     assert [hio.io.guard(boom, p, "none", code=2) for p in ("refuse", "Refuse", "")] == [2, 2, 2]
-    capsys.readouterr()  # t-2127 N2: the guard's root is the body's --root; N3: a bad one gives the default with no argparse text
+    assert capsys.readouterr().err.splitlines()[1::2] == [HOOK_DOOR] * 3  # t-2127 N2: the guard's root is the body's --root; N3: a bad one gives the default with no argparse text
     assert [hio.io.arg_root("d", a) for a in (["--root", "D"], ["--root=D"], [], ["--root"])] == ["D", "D", "d", "d"] and capsys.readouterr() == ("", "")
 
 
@@ -627,6 +640,7 @@ def test_session_start_blocks(tmp_path, source, carr):
     assert "snapshot: logs/journal/snapshots/a.md (~0m old) | open: t1" in out  # B17 (c): no stamp in the name -> file time, `~`
     # B14 rule 5 (t-2135 F7): the neighbours replace block (4)'s previous-session line on every source
     assert ("forge/carriers.json absent (B7)" in out) == bool(carr) and "previous session" not in out
+    assert "; a push of a local/ ref or of local-only history, or of a history holding an old forge root (door: the pre-push line names it)" in out  # card B19 Delivers
     put(root + "/forge/BOOT.md", "BOOTTEXT")
     out = start(root, source)[1]
     assert "BOOTTEXT" in out and (RN in out)
@@ -1306,7 +1320,15 @@ def test_run_steps_order_code_and_names():
         (0, ["WARN: x", "gates: ok (2 checks)"])
     assert hio.io.run_steps([("a", ok, "refuse", 20), ("w", ["no-such-exe-zz"], "warn", 20)], "", [])[1][-1] == \
         "gates: ok (1 checks, w did not run)"
-    assert hio.io.run_steps([("slow", py("import time;time.sleep(5)"), "refuse", 0.3)], "", [])[0] == 1  # timeout refuses
+    rs = [hio.io.run_steps([("r", a, "refuse", t)], "", []) for a, t in ((["no-such-exe-zz"], 20), (py("import time;time.sleep(5)"), 0.3),
+          (py("import sys;sys.exit(3)"), 20), (py("import sys;print('x');print('door: own');sys.exit(1)"), 20),
+          (py("raise SystemExit('Traceback: boom')"), 20), (py("import sys;print('door: mid');print('after');sys.exit(1)"), 20),
+          (py("import sys;print('t');print('  door: d');sys.exit(1)"), 20))]
+    # crash, timeout, silent, own door last (unchanged), a traceback with no door, a door in the middle (the last line decides),
+    # an indented door (t-9123 N5: no line starts `door:`, so the hook's door line is added)
+    assert [(c, ls[-1], "\n".join(ls).count("door:")) for c, ls in rs] == [(1, HOOK_DOOR, 1), (1, HOOK_DOOR, 1), (3, HOOK_DOOR, 1),
+                                                                          (1, "x\ndoor: own", 1), (1, HOOK_DOOR, 1), (1, HOOK_DOOR, 2),
+                                                                          (1, HOOK_DOOR, 2)]
     assert hio.io.run_steps([("w", py("import sys;sys.exit(9)"), "warn", 20)], "", [])[0] == 0  # a warn never changes the code
     assert hio.io.run_steps([("w", py("print('WARN: ok')"), "warn", 20)], "", []) == (0, ["gates: ok (1 checks)"])  # FH-6003 (F7 i)
     assert hio.io.run_steps([("w", py("import sys;print('Traceback');sys.exit(1)"), "warn", 20)], "", []) == \
