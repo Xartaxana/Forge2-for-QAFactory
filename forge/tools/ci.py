@@ -4,6 +4,7 @@
 ci.py [--list P] [--base R] [--head R] [--base-fallback REF] [--only ID]   run built rows, one line per job
 ci.py matrix [--base R] [--head R] [--base-fallback REF] [--github-output F]   one JSON object: count, include (ids), not_built
 ci.py check [--base R] [--head R] [--base-fallback REF]   not_built only shrinks; a built row is not deleted
+A row with "local": false is not run when FORGE_CI_LOCAL is exactly 1 (pre-push sets it): one "not run here: <id>" line, no verdict; matrix and check ignore both.
 
 Tokens {base}, {head}, {range} are filled in the run path only; a token with no value is exit 3 (not judged here,
 red on Actions). Exit: 0 green, 1 a job failed (or the list rules broke), 2 cannot judge (the list absent or
@@ -38,9 +39,11 @@ def parse_rows(text, where):
         raise Refuse("%s: must be one JSON array of rows" % where)
     seen = set()
     for i, r in enumerate(rows):
-        if not isinstance(r, dict) or set(r) != FIELDS:
-            raise Refuse("%s: row %d must hold exactly %s" % (where, i, ", ".join(sorted(FIELDS))))
+        if not isinstance(r, dict) or set(r) - {"local"} != FIELDS:
+            raise Refuse("%s: row %d must hold exactly %s (and optionally local)" % (where, i, ", ".join(sorted(FIELDS))))
         name = r["id"]
+        if not isinstance(r.get("local", True), bool):
+            raise Refuse("%s: row %s local must be a JSON boolean" % (where, name))
         if not isinstance(name, str) or not name:
             raise Refuse("%s: row %d has no id" % (where, i))
         if not ID_RE.fullmatch(name):
@@ -127,6 +130,10 @@ def job_env(base):
     return env
 
 
+def skipped_here(r):
+    return r.get("local", True) is False and os.environ.get("FORGE_CI_LOCAL") == "1"
+
+
 def run_all(rows, base, head, only=None):
     on_actions = os.environ.get("GITHUB_ACTIONS") == "true"
     if only is not None and only not in [r["id"] for r in rows if r["state"] == "built"]:
@@ -134,6 +141,9 @@ def run_all(rows, base, head, only=None):
     failed = []
     for r in rows:
         if r["state"] != "built" or (only is not None and r["id"] != only):
+            continue
+        if skipped_here(r):  # owner 01.12.2026: the whole set runs on Actions only
+            print("not run here: %s (local: false; Actions runs it)" % r["id"])
             continue
         cmd = fill(r["command"], base, head)
         if cmd is None:

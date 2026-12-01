@@ -127,10 +127,9 @@ rows: fr:A8, fr:D4
 - New journal lines are validated at one point, the write, by the one writer `journal.py`, not at commit (spec part9 row (a), FH-2102): append-only, typed fields, `ts` monotonic, no `ts` from the future, task id novelty (the legal repeats of a `dispatch` line). (tool: none yet for these checks in `journal.py`) (case: old rule 1129)
 - An `old processes:` row marked `parent gone` is named to the owner, or stopped by pid after the Lead checks its command; a row with a live parent is left. (tool: B17) (case: FH-5127, an orphaned call is the leftover; plan record 26.11.2026 01:58 section 1)
 - A `hung?:` row is checked before any act: one listing of the pid shows the same start time and command (a reused pid differs); then the Lead stops it by pid (`taskkill /PID <pid> /T /F` on Windows, `kill <pid>` elsewhere) or leaves it running and says why in the next report; an `orphan calls` row is an `old processes:` row marked `parent gone`. (tool: B17 (f)) (case: W-211, a background cat on stdin hung 1h16m unseen)
-- A task id is read by its IDENTITY `<id>@<label>`, and another clone's journal lines are form-checked at the merge. (tool: none yet) (case: old rule 1116)
 - `ts` is ISO 8601 UTC with a trailing `Z` (`YYYY-MM-DDTHH:MM:SSZ`), the one form `forge/tools/journal.py` writes; the journal is read in `ts` order, so a line in any other form (the old forge's local time with no zone included) is a defect. (tool: none yet for a line not written by journal.py) (case: old rule 1118, the old forge's form was local time with no zone)
 - A calibration overdue by more than 7 days shows as a Last Calibration line in the boot report; the Lead tells the owner once per session and opens one `--for architect` record if none is open. (tool: none yet) (case: old rule 1133)
-carry: FR-1117, FR-1119, FR-1125, FR-1116, FR-1118, FR-1133, FR-1112, FR-1113, FR-1126, FR-1128, FR-1110, FR-1114, FR-1104, FR-1124, FR-1129, FR-2060, FS-165, FS-31
+carry: FR-1117, FR-1119, FR-1125, FR-1118, FR-1133, FR-1112, FR-1113, FR-1126, FR-1128, FR-1110, FR-1114, FR-1104, FR-1124, FR-1129, FR-2060, FS-165, FS-31
 rows: fr:A15, fr:A26, fr:A28, fp:A26, fr:A24
 
 ## Measuring runs
