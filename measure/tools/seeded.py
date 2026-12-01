@@ -57,13 +57,14 @@ HEADER = ("schema", "note", "copies_root", "export", "host_paths", "launch", "sh
 HEADER_REQ = ("schema", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
 HOST = ("instructions", "role", "settings", "skills")
 LAUNCH_REQ = ("mechanism", "command", "judge_command", "version_command", "text_key", "models_key", "residual")
-LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming")  # where and how the harness keeps session folders; optional
-LAUNCH_TYPES = {"sessions_dir": str, "sessions_naming": str}  # a list crashed after scoring (critic t-2126 review 2 E)
+LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming", "judge_model")  # session folders and the judge's own model; optional
+LAUNCH_TYPES = {"sessions_dir": str, "sessions_naming": str, "judge_model": str}  # a list crashed after scoring (critic t-2126 review 2 E)
 SOURCE = ("repo", "sha")
 KINDS = ("tree_overlay",)
-ROW = ("id", "kind", "source", "put", "remove", "closure", "model", "body")
+ROW = ("id", "kind", "source", "put", "remove", "closure", "model", "body", "role_from")
 ROW_TYPES = {"id": str, "kind": str, "source": dict, "put": dict, "remove": list, "closure": list, "model": str,
-             "body": str}
+             "body": str, "role_from": dict}
+LEAD_HEAD = "---\nname: %s\ndescription: %s\ntools: Read, Glob, Grep\n---\n"  # no model: line, the launch passes the model
 KEY = ("canary", "items", "intact")
 KEY_TYPES = {"canary": str, "items": list, "intact": list}
 ITEM = ("id", "ledger_row", "old_text", "new_text", "judged_by", "catch", "command")
@@ -135,8 +136,9 @@ def is_path(p):
 def check_paths(row, where):
     if set(row["put"]) - {"instructions", "role"}:
         raise Refuse("%s: put keys are instructions and role (settings and skills stay excluded)" % where)
-    if not all(is_path(p) for p in list(row["put"].values()) + row["remove"] + row["closure"]):
-        raise Refuse("%s: put, remove and closure hold non-empty paths" % where)
+    froms = list(row.get("role_from", {}).values())  # a role built from a rule file (the Lead has no agent file)
+    if not all(is_path(p) for p in list(row["put"].values()) + row["remove"] + row["closure"] + froms):
+        raise Refuse("%s: put, remove, closure and role_from hold non-empty paths" % where)
 
 
 def check_row(row, i):
@@ -181,6 +183,8 @@ def load_arms(root):
     for name, allowed, need in (("host_paths", HOST, HOST), ("launch", LAUNCH, LAUNCH_REQ), ("export", SOURCE, SOURCE)):
         fields(doc[name], allowed, need, "%s %s" % (ARMS_REL, name))
     types(doc["launch"], LAUNCH_TYPES, ARMS_REL + " launch")
+    if not doc["launch"].get("judge_model", "x").strip():
+        raise Refuse("%s launch: judge_model is empty" % ARMS_REL)
     check_shapes(doc)
     rows = doc["arms"] if isinstance(doc["arms"], list) else []
     for i, row in enumerate(rows):
@@ -265,7 +269,8 @@ def always(doc):
 
 def targets(doc, row, role):
     """[(host path, source path)]: put keys through host_paths, closure files at their own path (F2)."""
-    want = [(fill(doc["host_paths"][k], role), fill(v, role)) for k, v in sorted(row["put"].items())]
+    put = dict(row["put"], **({"role": row["role_from"][role]} if role in row.get("role_from", {}) else {}))
+    want = [(fill(doc["host_paths"][k], role), fill(v, role)) for k, v in sorted(put.items())]
     return want + [(fill(p, role), fill(p, role)) for p in row["closure"]]
 
 
@@ -304,6 +309,15 @@ def shape_role(data, row):
         raise Refuse("%s row %s: role file has no front matter" % (ARMS_REL, row["id"]))
     head = MODEL_LINE.sub(b"model: " + row["model"].encode("utf-8"), m.group(1), count=1)
     return head + (row["body"].encode("utf-8") + b"\n" if "body" in row else m.group(2))
+
+
+def lead_role(data, row, role):
+    """A role with no agent file (the Lead): the file is built, front matter then the rule file's bytes unchanged, or the
+    row's `body` (arm bare). No `model:` line: the launch passes the model."""
+    if not data:
+        raise Refuse("%s row %s: role_from source for %s is empty" % (ARMS_REL, row["id"], role))
+    text = "Rules of the %s role; follow them for the task you are given." % role
+    return (LEAD_HEAD % (role, text)).encode("utf-8") + (row["body"].encode("utf-8") + b"\n" if "body" in row else data)
 
 
 def digest(pairs):
@@ -358,7 +372,8 @@ def build(doc, row, role, task_dir, dest):
     export(doc["export"], dest, drops(doc, row, role))
     role_path = fill(doc["host_paths"]["role"], role)
     if role_path in files:
-        files[role_path] = shape_role(files[role_path], row)
+        built = lead_role if role in row.get("role_from", {}) else None
+        files[role_path] = built(files[role_path], row, role) if built else shape_role(files[role_path], row)
     for rel, data in files.items():
         put_file(dest, rel, data)
     copy_task(task_dir, dest)
@@ -547,7 +562,8 @@ def ask_judge(ex, key, ids, run_row, text):
     prompt = judge_prompt(key, ids, label, text).encode("utf-8")
     put_file(folder, "task.md", prompt)
     parts = {"tree": "none", "task": digest([("task.md", prompt)]), "rules_bundle": "none"}
-    jrow = call_arm(spec_for(ex, run_row["fingerprint"]["model"], jid, "judge", parts, "judge_command"), folder,
+    model = ex.doc["launch"].get("judge_model") or run_row["fingerprint"]["model"]  # W-258: the judge may run on its own model
+    jrow = call_arm(spec_for(ex, model, jid, "judge", parts, "judge_command"), folder,
                     os.path.join(folder, "out"))
     jtext = text_at(os.path.join(folder, "out", "out.txt")) if jrow["status"] == "measured" else ""
     keep_judge(ex, dict(jrow, task=run_row["task"]), jtext, {"label": label, "arm": run_row["arm"], "run": run_row["run"]})

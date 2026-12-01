@@ -114,6 +114,29 @@ def test_tree_per_arm(world, who, present, absent, src):
     assert count.strip() == "1", "I2: a fresh one-commit repo, no history"
 
 
+def test_lead_role_is_built_from_a_rule_file(world):
+    """L-72, W-258: the Lead has no agent file; role_from builds it (front matter, then the file's bytes or the row's body)."""
+    tmp, doc = world
+    root, froms = lay(tmp, doc), {"new": "forge/COORDINATOR.md", "old": "docs/TESTING.md", "bare": "forge/COORDINATOR.md"}
+    for row in doc["arms"]:  # the old row's source holds no COORDINATOR.md, so a file it has stands in
+        dest = os.path.join(tmp, "trees", "lead-" + row["id"])
+        seeded.build(doc, dict(row, role_from={"lead": froms[row["id"]]}), "lead", os.path.join(root, seeded.SETS_REL, "critic", "T1"), dest)
+        data = seeded.raw(os.path.join(dest, ".claude/agents/lead.md"))
+        body = {"new": b"c", "old": b"old testing\n", "bare": b"Do the task.\n"}[row["id"]]
+        assert data == b"---\nname: lead\ndescription: Rules of the lead role; follow them for the task you are given.\n" \
+            b"tools: Read, Glob, Grep\n---\n" + body and b"model:" not in data, row["id"]
+
+
+def test_judge_model_is_the_judges_alone(world, monkeypatch):
+    """W-258: judge_model binds the judge session; the arm's spec keeps the arms' model."""
+    tmp, doc = world
+    doc = dict(doc, launch=dict(doc["launch"], judge_model="judge-m"))
+    ex, seen = exam(tmp, doc, "jm"), []  # the arm's own spec is built by spec_for with the row's model
+    monkeypatch.setattr(seeded, "call_arm", lambda spec, *a, **k: seen.append(spec) or {"status": "measured", "run": spec["run"]})
+    seeded.ask_judge(ex, KEY, ["T1.D1"], {"task": "T1", "arm": "new", "run": "r", "fingerprint": {"model": MODEL}}, "out")
+    assert (seen[0]["model"], seeded.spec_for(ex, MODEL, "r", "new", {}, "command")["model"]) == ("judge-m", MODEL)
+
+
 def exam(tmp, doc, name):
     ex = seeded.Exam.__new__(seeded.Exam)
     ex.root, ex.role, ex.doc, ex.keys, ex.seq, ex.stamp = tmp, "critic", doc, {"T1": KEY}, 0, name
@@ -369,6 +392,8 @@ REFUSALS = [  # (what to change, expected fragment, expected from)
     ({"arm_field": {"closure": ["docs/GONE.md"]}}, "put source docs/GONE.md missing", "S11-1 edge: put source missing"),
     ({"arm_field": {"source": {"repo": "x", "sha": "0" * 40}}}, "frozen sha", "S11-1 edge: frozen sha unreachable"),
     ({"copies": "f2/inside"}, "outside every repo", "S11-1 edge: copies_root inside a repo"),
+    ({"arm_field": {"role_from": {"critic": "GONE.md"}}}, "row new: put source GONE.md missing", "L-72: role_from path absent, row and path named"),
+    ({"launch": {"judge_model": ""}}, "launch: judge_model is empty", "W-258: an empty judge_model is refused by name"),
     ({"launch": {"sessions_dir": ["a"]}}, "launch: field sessions_dir must be a str",
      "critic t-2126 review 2 E, D-9: a list is refused before any run, never a crash after scoring"),
 ]
