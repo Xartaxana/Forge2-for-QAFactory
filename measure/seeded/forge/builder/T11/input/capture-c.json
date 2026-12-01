@@ -1,0 +1,9 @@
+{
+  "files": {
+    "forge/tools/size_ratchet.py": {
+      "executed_lines": [77, 78, 79, 80, 81, 82],
+      "missing_lines": [83, 84, 85, 86, 87, 88],
+      "excluded_lines": []
+    }
+  }
+}
