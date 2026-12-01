@@ -4,6 +4,7 @@ canary and every launch outcome through arm.py (K2, K5), compare (K3), Q5's clas
 (K4), the refusals (K5). No test starts a harness: command rows run fixtures/ scripts (C0-4 edge). Every row ends with
 `expected from:`."""
 import contextlib
+import glob
 import io
 import json
 import os
@@ -395,6 +396,7 @@ REFUSALS = [  # (what to change, expected fragment, expected from)
     ({"arm_field": {"source": {"repo": "x", "sha": "0" * 40}}}, "frozen sha", "S11-1 edge: frozen sha unreachable"),
     ({"copies": "f2/inside"}, "outside every repo", "S11-1 edge: copies_root inside a repo"),
     ({"arm_field": {"role_from": {"critic": "GONE.md"}}}, "row new: put source GONE.md missing", "L-72: role_from path absent, row and path named"),
+    ({"arm_field": {"model": "other"}}, "rows differ in model", "I1: differing rows still refused"),
     ({"launch": {"judge_model": ""}}, "launch: judge_model is empty", "W-258: an empty judge_model is refused by name"),
     ({"launch": {"sessions_dir": ["a"]}}, "launch: field sessions_dir must be a str",
      "critic t-2126 review 2 E, D-9: a list is refused before any run, never a crash after scoring"),
@@ -460,7 +462,7 @@ def test_due_unit_not_a_blob(tmp_path, capsys, unit):
             "N1 unit %r" % unit, unit)
 
 
-def due_run(tmp_path, capsys, edits, exam, agents, expected, src, solo="b.md"):
+def due_run(tmp_path, capsys, edits, exam, agents, expected, src, solo="b.md", bound="opus"):
     root = str(tmp_path)
     files = {"rules.md": SECT.encode(), "b.md": b"b\n", "d/x.md": b"x\n"}
     files.update({".claude/agents/%s.md" % r: ("---\nmodel: %s\n---\n" % m).encode() for r, m in agents.items()})
@@ -478,7 +480,7 @@ def due_run(tmp_path, capsys, edits, exam, agents, expected, src, solo="b.md"):
         git(root, "commit", "-q", "--no-verify", "-m", "e")
     last = {"ok": [{"sha": sha}], "none": [], "bad": [{"sha": "0" * 40}], "obj": [5]}[exam]
     units = {"builder": ["rules.md#Shared", "rules.md#Build"], "critic": ["rules.md#Shared", "rules.md#Crit"], "solo": [solo]}
-    sets = {"schema": "sets/1", "roles": {r: {"units": u, "bound": "opus", "exams": last} for r, u in units.items()}}
+    sets = {"schema": "sets/1", "roles": {r: {"units": u, "bound": bound, "exams": last} for r, u in units.items()}}
     seeded.put_file(root, seeded.SETS_FILE, json.dumps(sets).encode())
     assert seeded.main(["due", "--root", root]) == 0
     assert capsys.readouterr().out.strip() == expected.format(sha=sha), src
@@ -717,3 +719,137 @@ def test_a_run_with_an_unmeasured_catch_is_not_reused(tmp_path, monkeypatch):
     assert [s["run"] for s in got] == ["A-1", "B-2"] and seeded.outcomes(got) == {("T1", "D"): "caught"}, "D-16 H"
 
 
+def test_only_the_old_arm_is_reused():
+    ex = type("Ex", (), {"prior": ({"A-1": {"run": "A-1", "arm": "bare", "task": "T1", "status": "measured", "fingerprint": {"model": MODEL}}}, [])})()
+    assert seeded.reusable(ex, "T1", {"id": "bare"}, {"model": MODEL}) == [], "item 2: bare is launched fresh"
+    ex.prior[0]["A-1"]["arm"] = "old"
+    assert seeded.reusable(ex, "T1", {"id": "old"}, {"model": MODEL}) == ["A-1"], "control: the old arm is reused"
+
+
+def test_two_arms_without_old(world, monkeypatch, capsys):
+    """Spec section 7 line 1, W-268: new and bare, no old arm; bare is the reference, the ruler and the rank line say so."""
+    tmp, doc = world
+    monkeypatch.setattr(seeded, "build", fake_build)
+    monkeypatch.setattr(seeded, "call_arm", arm_in_process)
+    monkeypatch.setattr(arm, "run_cmd", fake_cmd)
+    root = lay(tmp, doc, name="two")
+    assert seeded.main(["run", "--set", "critic", "--arm", "new", "--arm", "bare", "--root", root]) == 0
+    assert seeded.main(["score", "--set", "critic", "--root", root]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    ruler = "ruler %s: model claude-opus-5-5; solved %d of 1 items; false alarms 0 of 1 intact passages (0 of 3 passage runs marked); net %d"
+    assert "T1 T1.D1 forge-roles.1.md#c8 GAIN | old 0/0 caught; new 3/3 caught; bare 0/3 caught" in lines, lines
+    assert lines[-5:] == [ruler % ("new", 1, 1), ruler % ("bare", 0, 0), "unsure twice, read by hand (L-83): none",
+                          "rank: none (no old arm, reference bare; LOSS 0, GAIN 1)",
+                          "residual: tools Read, Glob, Grep: no run, no write; judged_by run items: none"], lines
+
+
+TWO_ARM = [  # (new, bare, kind, new fingerprint change, rule, expected class); expected from: spec section 7 line 2, W-268
+    ("caught", "missed", "item", None, "all", "GAIN"), ("missed", "caught", "item", None, "all", "LOSS"),
+    ("missed", "caught", "intact", None, "all", "GAIN"), ("caught", "missed", "intact", None, "all", "LOSS"),
+    ("missed", "missed", "intact", None, "all", "same"), ("caught", "unmeasured void", "item", None, "all", "unmeasured"),
+    ("caught caught", "caught missed", "item", None, "majority", "unmeasured"),
+    ("caught", "missed", "item", {"harness": "h 2"}, "all", "unmeasured: harness"), ("caught", "", "item", None, "all", "unmeasured"),
+    ("caught missed", "missed missed", "intact", None, "all", "LOSS"),
+]
+
+
+@pytest.mark.parametrize("new,bare,kind,new_fp,rule,expected", TWO_ARM)
+def test_classes_without_old(new, bare, kind, new_fp, rule, expected):
+    lines = seeded.report(rows("I1", None, kind, new_fp, new=new, bare=bare), "r", rule)
+    assert lines[0].split(" | ")[0].endswith(" " + expected), lines
+    assert bare or lines[-2].startswith("rank: unmeasured (1)"), "a new-only folder reads as before"
+
+
+RUN_MODEL = [  # (argv tail, sets.yaml roles (bytes: as is; None: no file), launch extra, exit, stdout fragment, rows' model); expected from: spec item 1
+    (["--model", "m-x"], {"critic": {"bound": "b-1"}}, {}, 0, "model: m-x (--model)", "m-x"),
+    ([], {"critic": {"bound": "b-1"}}, {}, 0, "model: b-1 (sets.yaml bound)", "b-1"),
+    ([], None, {}, 0, "model: %s (arms.yaml rows)" % MODEL, MODEL), ([], {"scout": {}}, {}, 0, "(arms.yaml rows)", MODEL),
+    (["--model", ""], None, {}, 2, "--model '': not an exact model id", None),
+    (["--model", "opus"], None, {"family_names": ["opus"]}, 2, "not an exact model id", None),
+    (["--model", "Opus"], None, {"family_names": ["opus"]}, 2, "not an exact model id", None),
+    (["--model", "opus"], None, {}, 0, "model: opus (--model)", "opus"),
+    ([], {"critic": {"bound": ""}}, {}, 2, "sets.yaml bound '':", None), ([], b"{oops", {}, 2, "sets.yaml: broken", None),
+]
+
+
+@pytest.mark.parametrize("argv,sets,launch,code,text,model", RUN_MODEL)
+def test_run_model(world, monkeypatch, capsys, tmp_path, argv, sets, launch, code, text, model):
+    tmp, doc = world
+    root = lay(str(tmp_path), dict(doc, launch=dict(doc["launch"], **launch)))
+    if sets is not None:
+        roles = {r: dict(v, units=["a.md"]) for r, v in sets.items()} if isinstance(sets, dict) else {}
+        seeded.put_file(root, seeded.SETS_FILE, sets if isinstance(sets, bytes) else json.dumps({"roles": roles}).encode())
+    seen = []
+    monkeypatch.setattr(seeded, "run_task", lambda ex, task, rows: seen.extend(rows) or {})
+    assert seeded.main(["run", "--set", "critic", "--root", root] + argv) == code
+    assert text in capsys.readouterr().out and [r["model"] for r in seen] == [model] * (3 if model else 0)
+    assert os.path.isdir(os.path.join(root, seeded.RUNS_REL)) == (code == 0), "a refusal leaves no result folder"
+
+
+def test_examinee_gets_committed_bytes(tmp_path):
+    """Spec item 8, L-84: the tree and the packet are the committed bytes whatever the checkout's line endings."""
+    r, files = str(tmp_path / "r"), {"CLAUDE.md": b"a\nb\n", "t/task.md": b"x y\n", "t/input/a.txt": b"p\nq\n"}
+    for rel, data in files.items():
+        seeded.put_file(r, rel, data)
+    git(r, "init", "-q")
+    git(r, "config", "core.autocrlf", "true")
+    git(r, "add", "-A")
+    git(r, "commit", "-q", "--no-verify", "-m", "x")
+    sha = subprocess.run(["git", "-C", r, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    for rel, data in dict(files, **{"t/input/b.txt": b"u\n"}).items():
+        seeded.put_file(r, rel, data.replace(b"\n", b"\r\n"))
+    seeded.export({"repo": r, "sha": sha}, str(tmp_path / "e"), ())
+    seeded.copy_task(os.path.join(r, "t"), str(tmp_path / "c"))
+    got = [seeded.raw(os.path.join(str(tmp_path), b, rel)) for b, rel in (("e", "CLAUDE.md"), ("c", "task.md"), ("c", "input/a.txt"), ("c", "input/b.txt"))]
+    assert got == [b"a\nb\n", b"x y\n", b"p\nq\n", b"u\r\n"], "committed bytes; the untracked file keeps its own"
+    seeded.put_file(r, "t/task.md", b"x z\r\n")
+    with pytest.raises(seeded.Refuse, match="task.md: differs from its commit"):
+        seeded.copy_task(os.path.join(r, "t"), str(tmp_path / "d"))
+    seeded.put_file(str(tmp_path), "out/t/task.md", b"x\r\n")
+    assert seeded.packet(str(tmp_path / "out" / "t"), "task.md") == b"x\r\n", "outside a repo: its own bytes"
+
+
+def test_a_changed_packet_refuses_the_run(world, capsys):
+    tmp, doc = world
+    root = lay(tmp, doc, name="dirty")
+    for args in (("init", "-q"), ("add", "-A"), ("commit", "-q", "--no-verify", "-m", "x")):
+        git(root, *args)
+    seeded.put_file(root, seeded.SETS_REL + "/critic/T1/task.md", b"changed\n")
+    assert seeded.main(["run", "--set", "critic", "--root", root]) == 2
+    assert "task.md: differs from its commit" in capsys.readouterr().out and not os.path.isdir(os.path.join(root, seeded.RUNS_REL))
+
+
+def test_judge_given_answer(world, capsys):
+    """Spec item 6, L-83: one given answer through the exam's judge and second look; rows stay under copies_root."""
+    tmp, doc = world
+    root = lay(tmp, doc, name="judge")
+    for text, code in ((b"blocker: off by one t9167", 0), (b" \n", 2)):
+        seeded.put_file(root, "answer.txt", text)
+        assert seeded.main(["judge", "--set", "critic", "--task", "T1", "--root", root, "--answer", os.path.join(root, "answer.txt")]) == code
+        out = capsys.readouterr().out
+        assert (code == 2 and "absent or empty" in out) or (
+            "T1.D1: caught (" in out and any(l.startswith("I1: missed (") and l.endswith(",unsure-twice)") for l in out.splitlines()))
+    sent = [p for p in glob.glob(os.path.join(doc["copies_root"], "**", "task.md"), recursive=True) if "t9167" in seeded.text_at(p)]
+    assert sent and not os.path.isdir(os.path.join(root, seeded.RUNS_REL)), "the answer reached the judge; no result folder"
+
+
+def test_unsure_twice_listed():
+    """Spec items 6 and 3: the second unsure is listed for a hand read; the ruler counts a passage marked in any run."""
+    both = rows("T1.D1", "L1", old="caught", new="caught", bare="missed") + rows("I1", None, "intact", new="caught missed", old="missed", bare="missed")
+    assert "unsure twice, read by hand (L-83): none" in seeded.report(both, "r")
+    both[-4]["judge"] = "j1,j2,unsure-twice"
+    lines = seeded.report(both, "r")
+    assert "unsure twice, read by hand (L-83): T1 I1 new new0" in lines
+    assert any("false alarms 1 of 1 intact passages (1 of 2 passage runs marked)" in l for l in lines if l.startswith("ruler new:"))
+
+
+@pytest.mark.parametrize("model,bound,line", [  # expected from: spec item 4, W-268
+    ("opus", "claude-opus-5-5", "not due: critic 0"), ("sonnet", "claude-opus-5-5", "due: critic model changed"),
+    ("claude-opus-5-5", "claude-opus-5-5", "not due: critic 0"), ("opus-5", "claude-opus-5-5", "due: critic model changed"),
+    ("op", "claude-opus-5-5", "due: critic model changed"), ("", "claude-opus-5-5", "due: critic model changed")])
+def test_due_family_name(tmp_path, capsys, model, bound, line):
+    due_run(tmp_path, capsys, [], "ok", {"critic": model}, "not due: builder 0\n%s\nnot due: solo 0" % line, "item 4", bound=bound)
+
+
+def test_data_rows_of_the_new_sets():
+    assert seeded.load_arms(ROOT)["arms"] and seeded.load_sets(ROOT)["architect"], "item 5: the committed files pass"
