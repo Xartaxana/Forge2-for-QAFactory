@@ -36,8 +36,8 @@ PREP = ("t-2", "prepare", {"owns": ["forge/tools"]})
 ACC, REJ, BARE = ("t-2", "accept", {}), ("t-2", "reject", {}), ("t-2", "prepare", {})
 V = [PREP, ACC, ("t-2", "prepare", {"owns": ["v.md"]}), REJ]
 GOOD = ["the spec: @/spec.md heading `### B18`", "@/spec.md -- the frame", "@/spec.md", "`@/spec.md` -- prose", "@/a b/spec.md",
-        "@/spec.md; @/spec.md; card C1-5", "@/spec.md,"]
-BAD = ["@/no/spec.md -- the frame", "`@/no/n2.md` -- prose", "@/no/n3.md;:"]
+        "@/spec.md; @/spec.md; card C1-5", "@/spec.md,", "@/spec.md` and `z", "(@/spec.md)", "@/spec.md) more", "@/spec.md. Then"]
+BAD = ["@/no/spec.md -- the frame", "`@/no/n2.md` -- prose", "@/no/n3.md;:", "@/no/x.md heading `### B18`"]
 
 
 @pytest.fixture(scope="module")
@@ -63,7 +63,8 @@ def made(tmp_path_factory):
 # owns` once, absent at 0, t-9118 F7) and D-4 (a refused `new` writes nothing); t-9118 N1 (a path once held by a task stays held
 # until its branch is in main, whatever a later prepare of it owns); card B18 (d), K4 and t-9118 F1, N2-N4 (a given keeps its
 # whole text when it exists, else its leading backticked span's inner text or its first word, trailing `,;:` cut; `new` backticks
-# every spaced entry). `new` (not `check`) is the door: the card's own K4 example passes it. The 200 cap rows live in
+# every spaced entry; t-9118 N7: the first word loses wrapping ticks, `(` `[` and the trailing `.,;:)]` of refs.py words_of --
+# `@/spec.md`` and ``z` given to `new` is the hand-written header `` `@/spec.md` and `z` ``; N8: a span not at the start is prose). `new` (not `check`) is the door: the card's own K4 example passes it. The 200 cap rows live in
 # test_token_tools.py::test_dispatch_check.
 @pytest.mark.parametrize("rows,ours,extra,git_kw,code,word", [
     ([PREP], "forge/tools/x.py (new)", [], None, 1, "held: forge/tools/x.py by t-2 (open) -- return or accept t-2 if it is dead"),
@@ -85,7 +86,7 @@ def made(tmp_path_factory):
     ([PREP, ACC, BARE, REJ], "forge/tools/x.py (new)", [], {"branch": "merged"}, 0, "ok"),
     ([("t-3", "prepare", {}), ("t-4", "prepare", {})], "a (new)", [], None, 0, "held owns: 2 open dispatches carry no owns"),
     ([], "a (new)", ["--given"] + GOOD, None, 0, "ok"),
-    ([], "a (new)", ["--given"] + BAD, None, 1, "".join("given missing: @/no/%s -- %s\n" % (f, DOOR) for f in ("spec.md", "n2.md", "n3.md"))),
+    ([], "a (new)", ["--given"] + BAD, None, 1, "".join("given missing: @/no/%s -- %s\n" % (f, DOOR) for f in ("spec.md", "n2.md", "n3.md", "x.md"))),
 ])
 def test_held_owns(tmp_path, capsys, made, rows, ours, extra, git_kw, code, word):
     lines(tmp_path, rows, "{broken\n" if git_kw == "broken" else "")

@@ -174,9 +174,11 @@ def reach(h, root, bases):
 def candidate(t):
     """The path a given names when its whole text is no path: a leading backticked span's inner text (card (d) `as its backticked
     text`; t-9118 N2: `` `C:/x/journal.py` -- the writer `` was judged with its ticks), else the first word; trailing `,;:` go
-    (N3: `factory/RULES.md;` of s-2119h was refused while the file exists). Only trailing: `C:/x` keeps its drive colon."""
+    (N3: `factory/RULES.md;` of s-2119h was refused while the file exists). Only trailing: `C:/x` keeps its drive colon. The first
+    word also loses wrapping ticks, `(` `[` and the trailing `.,;:)]` of refs.py words_of (N7: `(C:/x/spec.md)` and the
+    hand-written `` `C:/x/y` and `z` ``, whose outer ticks entry() takes for one pair, were refused while the file exists)."""
     m = TICKS.match(t)
-    return (m.group(0)[1:-1] if m else (t.split() or [""])[0]).rstrip(",;:")
+    return m.group(0)[1:-1].rstrip(",;:") if m else (t.split() or [""])[0].lstrip("`([").rstrip("`.,;:)]")
 
 
 def judge(n, raw, root, bases):
