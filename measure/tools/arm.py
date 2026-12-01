@@ -15,7 +15,7 @@ Exit 0 a row printed (measured or not), 2 refused: spec or folder absent or malf
 arm.py collect --spec <launch.json> --out <dir>
   Reads <dir>/run.json and <dir>/raw.txt of a launch and writes ONE row to <dir>/collected.json (also the last stdout line):
   run, arm, mode, fingerprint, start, end, wall_s, status (from run.json), tokens (per model {in, out, cache_read, cache_write,
-  cache_write_1h} or `unmeasured: <why>`), harness_cost ({amount, currency} or unmeasured; a check, never the price), price (or
+  cache_write_1h} or `unmeasured: <why>`; the usage shape is the spec's `shape`, from arms.yaml, never a table here), harness_cost ({amount, currency} or unmeasured; a check, never the price), price (or
   from/to), currency, rate_rows, agree, label, finding (price.compute, at the run's start date), trace. Every unknown is
   `unmeasured: <why>`, never 0. Exit 2: run.json or the spec unreadable or of another run, nothing written. Draft t-9121 N1.
 """
@@ -42,17 +42,10 @@ START = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", re.ASCII)
 SPEEDS = ("standard", "fast")
 TRACE = "unchecked: no prepare record (C0-4 prepare owes the source re-read, after C0-2/C0-3)"
 ABSENT = object()
-# the harness output shape, one row per models_key (a capability key, never a harness name); from the measured raw.txt keys
-SHAPES = {"modelUsage": {
-    "map": {"inputTokens": "in", "outputTokens": "out", "cacheReadInputTokens": "cache_read",
-            "cacheCreationEphemeral5mInputTokens": "cache_write", "cacheCreationEphemeral1hInputTokens": "cache_write_1h"},
-    "cache_total": "cacheCreationInputTokens", "zero": ("webSearchRequests",),
-    "expect": {"canonicalModel": None, "provider": "firstParty"},  # None: the model's own key
-    "money": ("costUSD", "costBasis"), "info": ("contextWindow", "maxOutputTokens", "thinkingTokens"),
-    "run_expect": ((("usage", "service_tier"), "standard"), (("usage", "inference_geo"), "global"),
-                   (("usage", "fallback_credit"), None), (("fast_mode_state",), "off"),
-                   (("usage", "server_tool_use", "web_search_requests"), 0)),  # the run's second report of the search count (finding 1)
-    "cost_key": "total_cost_usd", "cost_currency": "USD", "speed_path": ("usage", "speed")}}
+# the harness usage shape is DATA (measure/seeded/arms.yaml `shapes`, copied into the spec by seeded.py, D-20 Q3 (b));
+# SHAPE_TYPES names its fields and their JSON types: the one table seeded.py's load_arms and read_spec both check
+SHAPE_TYPES = {"map": dict, "cache_total": str, "zero": list, "expect": dict, "money": list, "info": list, "run_expect": list,
+               "cost_key": str, "cost_currency": str, "speed_path": list}
 # (bad(value, limit), text); the limit is price.MAX_TOKENS, one source (finding 5)
 COUNT_CHECKS = ((lambda v, n: type(v) is not int, "is not a whole number"), (lambda v, n: v < 0, "is negative"),
                 (lambda v, n: v > n, "is over {n}"))
@@ -78,9 +71,15 @@ def drop_money(value, keep=()):
     return value
 
 
-def read_doc(path):
-    """(dict, None) or (None, why): the ONE strict reader of launch.json, run.json and raw.txt (INV-7: no input gives a traceback)."""
+def strict_loads(text):
+    """The ONE strict JSON form (L-62): a duplicate key, NaN and Infinity are ValueError, as is a BOM (the bytes are decoded as plain UTF-8)."""
     import price
+    return json.loads(text, object_pairs_hook=price.one_object, parse_constant=price.no_constant)
+
+
+def read_doc(path):
+    """(dict, None) or (None, why): the ONE strict reader of launch.json, run.json, raw.txt and (through seeded.py) the data
+    files (INV-7: no input gives a traceback)."""
     if not os.path.isfile(path):
         return None, "absent"
     try:
@@ -97,7 +96,7 @@ def read_doc(path):
     except UnicodeDecodeError:
         return None, "not UTF-8"
     try:
-        doc = json.loads(text, object_pairs_hook=price.one_object, parse_constant=price.no_constant)
+        doc = strict_loads(text)
     except (ValueError, RecursionError) as exc:
         return None, "not JSON (%s)" % type(exc).__name__
     return (doc, None) if isinstance(doc, dict) else (None, "not one JSON object")
@@ -115,7 +114,19 @@ def read_spec(path):
     missing = [f for f in SPEC_FIELDS if f not in spec]
     if missing:
         raise Refuse("spec %s: no %s" % (path, missing[0]))
+    if "shape" in spec:  # a spec with none is an old launch.json or a hand call: collect says unmeasured, never refuses
+        check_shape(spec["shape"], path)
     return spec
+
+
+def check_shape(shape, path):
+    if not isinstance(shape, dict):
+        raise Refuse("spec %s: shape is not an object" % path)
+    for field, kind in SHAPE_TYPES.items():
+        if field not in shape:
+            raise Refuse("spec %s: shape has no %s" % (path, field))
+        if not isinstance(shape[field], kind):
+            raise Refuse("spec %s: shape field %s must be a %s" % (path, field, kind.__name__))
 
 
 def task_text(folder):
@@ -383,10 +394,9 @@ def price_fields(spec, run, doc, shape, tokens, cost, rates):
 
 def measured_fields(spec, run, doc, rates):
     """Rules 4-7: tokens, harness_cost, price from the ONE raw document."""
-    mk = spec["models_key"]
-    shape = SHAPES.get(mk) if isinstance(mk, str) else None
+    mk, shape = spec["models_key"], spec.get("shape")
     if shape is None:
-        return dict.fromkeys(("tokens", "harness_cost", "price"), "unmeasured: no usage shape for models_key %s" % (mk,))
+        return dict.fromkeys(("tokens", "harness_cost", "price"), "unmeasured: spec names no usage shape")
     tokens, cost = token_field(doc, mk, shape), cost_field(doc, mk, shape)
     return {"tokens": tokens, "harness_cost": cost, **price_fields(spec, run, doc, shape, tokens, cost, rates)}
 

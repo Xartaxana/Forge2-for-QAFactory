@@ -53,8 +53,8 @@ REPEAT_MIN = 2  # W-200: one run says little about a model, every arm runs at le
 RULES = ("all", "majority")  # item score over repetitions; `all` is the stricter reading and the default
 RUNS = 3  # Q5: a disagreeing task runs both arms to a majority of 3
 SET_RE = re.compile(r"[a-z0-9_-]+")
-HEADER = ("schema", "note", "copies_root", "export", "host_paths", "launch", "arms")
-HEADER_REQ = ("schema", "copies_root", "export", "host_paths", "launch", "arms")
+HEADER = ("schema", "note", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
+HEADER_REQ = ("schema", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
 HOST = ("instructions", "role", "settings", "skills")
 LAUNCH_REQ = ("mechanism", "command", "judge_command", "version_command", "text_key", "models_key", "residual")
 LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming")  # where and how the harness keeps session folders; optional
@@ -93,17 +93,16 @@ class Refuse(Exception):
 # ---- reading the data files
 
 def read_doc(path, what):
-    try:
-        with open(path, "rb") as fh:
-            raw = fh.read()
-    except OSError:
-        raise Refuse("%s: absent or unreadable" % what)
-    if not raw.strip():
-        raise Refuse("%s: empty" % what)
-    try:
-        return json.loads(raw.decode("utf-8"))
-    except ValueError as exc:
-        raise Refuse("%s: broken YAML (written in JSON syntax; %s)" % (what, str(exc)[:120]))
+    """The data files go through arm.py's strict reader (L-62: a duplicate key or NaN here once loaded as the last one / a number)."""
+    doc, why = arm.read_doc(path)
+    if why is None:
+        return doc
+    head = why.split(" ")[0]
+    if head in ("absent", "unreadable"):
+        why = "absent or unreadable"
+    elif head != "empty":
+        why = "broken YAML (written in JSON syntax; %s)" % why
+    raise Refuse("%s: %s" % (what, why))
 
 
 def row_id(row):
@@ -168,11 +167,24 @@ def one_model(rows):
         raise Refuse("%s: rows differ in model (I1: one measured id for every arm)" % ARMS_REL)
 
 
+def check_shapes(doc):
+    """D-20 Q3 (b): the harness usage shapes are data here; the launch row's models_key must name one."""
+    where = ARMS_REL + " shapes"
+    if not isinstance(doc["shapes"], dict):
+        raise Refuse("%s: must be a mapping" % where)
+    for name, shape in doc["shapes"].items():
+        fields(shape, arm.SHAPE_TYPES, arm.SHAPE_TYPES, "%s %s" % (where, name))
+        types(shape, arm.SHAPE_TYPES, "%s %s" % (where, name))
+    if doc["launch"]["models_key"] not in doc["shapes"]:
+        raise Refuse("%s launch: models_key %s names no shape" % (ARMS_REL, doc["launch"]["models_key"]))
+
+
 def load_arms(root):
     doc = fields(read_doc(os.path.join(root, ARMS_REL), ARMS_REL), HEADER, HEADER_REQ, ARMS_REL)
     for name, allowed, need in (("host_paths", HOST, HOST), ("launch", LAUNCH, LAUNCH_REQ), ("export", SOURCE, SOURCE)):
         fields(doc[name], allowed, need, "%s %s" % (ARMS_REL, name))
     types(doc["launch"], LAUNCH_TYPES, ARMS_REL + " launch")
+    check_shapes(doc)
     rows = doc["arms"] if isinstance(doc["arms"], list) else []
     for i, row in enumerate(rows):
         check_row(row, i)
@@ -411,8 +423,8 @@ def read_jsonl(path):
         return []
     try:
         with open(path, encoding="utf-8") as fh:
-            return [json.loads(ln) for ln in fh if ln.strip()]
-    except ValueError:
+            return [arm.strict_loads(ln) for ln in fh if ln.strip()]
+    except (ValueError, RecursionError):
         raise Refuse("%s: broken row" % path)
 
 
@@ -427,7 +439,8 @@ def prior_rows(base):
 def append(path, rows):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     # N4 (D-3): a last row without its line feed gets one first, never two rows on one line
-    journal.append_bytes(path, "".join(json.dumps(arm.drop_money(r)) + "\n" for r in rows).encode("utf-8"))
+    # N2: the collected row's allow-list (price, rate_rows ...) passes; any other money key is still dropped (C0-4 K2)
+    journal.append_bytes(path, "".join(json.dumps(arm.drop_money(r, keep=arm.MONEY_KEEP)) + "\n" for r in rows).encode("utf-8"))
 
 
 def record(ex, run_rows, scores):
@@ -446,7 +459,8 @@ def new_id(ex, task, who):
 def spec_for(ex, model, run_id, who, parts, command_key):
     launch = ex.doc["launch"]
     spec = {"command": launch[command_key], "version_command": launch["version_command"], "model": model,
-            "text_key": launch["text_key"], "models_key": launch["models_key"], "role": ex.role, "run": run_id, "arm": who}
+            "text_key": launch["text_key"], "models_key": launch["models_key"], "role": ex.role, "run": run_id, "arm": who,
+            "shape": ex.doc["shapes"][launch["models_key"]]}
     spec.update(parts)
     return spec
 
@@ -461,8 +475,21 @@ def row_of(spec, done):
     return found or unmeasured(spec, "arm.py refused (%s)" % lines[-1][:200])
 
 
+def collected(spec, out_dir, row):
+    """INV (AR-27): the launch row with the collect step's row in its place; a collect that refuses, crashes or answers for
+    another run keeps the launch row and says so in `price`, never zero and never silent."""
+    argv = [sys.executable, "-B", ARM, "collect", "--spec", os.path.join(out_dir, "launch.json"), "--out", out_dir]
+    done = subprocess.run(argv, capture_output=True)
+    lines = done.stdout.decode("utf-8", "replace").strip().splitlines() or ["exit %d" % done.returncode]
+    found = arm.doc_of(lines[-1]) if done.returncode == 0 else None
+    if found and found.get("run") == spec["run"]:
+        return found
+    return dict(row, price="unmeasured: collect refused (%s)" % lines[0][:200])
+
+
 def call_arm(spec, folder, out_dir, dry=False):
-    """The one road (I7, C2-6 K6): arm.py; absent or refusing -> `unmeasured`, never a direct harness call."""
+    """The one road (I7, C2-6 K6): arm.py; absent or refusing -> `unmeasured`, never a direct harness call. A launch that wrote
+    run.json is collected (N2 of C0-4): the collected row is the run row."""
     if not os.path.isfile(ARM):
         return unmeasured(spec, "arm.py absent")
     os.makedirs(out_dir, exist_ok=True)
@@ -470,7 +497,8 @@ def call_arm(spec, folder, out_dir, dry=False):
     with open(spec_path, "w", encoding="utf-8") as fh:
         json.dump(spec, fh)
     argv = [sys.executable, "-B", ARM, "launch", "--task", folder, "--spec", spec_path, "--out", out_dir]
-    return row_of(spec, subprocess.run(argv + ["--dry-run"] * dry, capture_output=True))
+    row = row_of(spec, subprocess.run(argv + ["--dry-run"] * dry, capture_output=True))
+    return row if dry or "fingerprint" not in row else collected(spec, out_dir, row)
 
 
 def text_at(path):
@@ -580,7 +608,7 @@ def score_rows(key, task, run_row, verdicts):
     return [{"task": task, "item": i, "ledger_row": ledger, "kind": kind, "judged_by": by, "arm": run_row["arm"],
              "run": run_row["run"], "rep": run_row.get("rep"), "fingerprint": run_row.get("fingerprint", {}),
              "catch": verdicts[i][0], "judge": verdicts[i][1], "tokens": run_row.get("tokens", {}),
-             "wall": run_row.get("wall_s")} for i, ledger, by, kind in all_items(key)]
+             **{k: run_row[k] for k in ("price", "agree", "rate_rows") if k in run_row}, "wall": run_row.get("wall_s")} for i, ledger, by, kind in all_items(key)]
 
 
 def fresh(ex, task, row):

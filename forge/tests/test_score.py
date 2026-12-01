@@ -244,7 +244,8 @@ RAW = {"total_cost_usd": 0.0496658, "usage": {"service_tier": "standard", "infer
        "fast_mode_state": "off", "modelUsage": {OPUS: USAGE}}
 RUN = {"run": "r1", "arm": "a", "mode": "comparison", "fingerprint": {"harness": "h"}, "start": "2026-11-26T23:14:57Z", "end": "2026-11-26T23:15:03Z",
        "wall_s": 5.5, "tokens": {OPUS: {"inputTokens": 2}}, "status": "measured"}
-SPEC = dict.fromkeys(arm.SPEC_FIELDS, "x") | {"run": "r1", "model": OPUS, "models_key": "modelUsage"}
+SHAPE = json.load(open(os.path.join(os.path.dirname(os.path.dirname(price.__file__)), "seeded", "arms.yaml"), encoding="utf-8"))["shapes"]["modelUsage"]  # the data row, D-20 Q3 (b)
+SPEC = dict.fromkeys(arm.SPEC_FIELDS, "x") | {"run": "r1", "model": OPUS, "models_key": "modelUsage", "shape": SHAPE}
 MU = ("modelUsage", OPUS)
 WS = ("usage", "server_tool_use", "web_search_requests")
 
@@ -300,7 +301,7 @@ CASES = [  # (cx kwargs, field, expected); "*" = tokens, harness_cost and price 
     (N((("start",), "x")), "price", U + "no run start date (start 'x')"),
     (N((("start",), DEL), (("status",), U + "harness version unknown")), "*", U + "no harness session"),
     (N((("status",), U + "harness exit 1")), "price", U + "run unmeasured"),
-    ({"spec": edited(SPEC, (("models_key",), "other"))}, "*", U + "no usage shape for models_key other"),
+    ({"spec": edited(SPEC, (("shape",), DEL))}, "*", U + "spec names no usage shape"),  # N2 (D-20 Q3 (b)): was `no usage shape for models_key other`
     ({"raw": None}, "*", U + "raw.txt absent"), ({"raw": b""}, "*", U + "raw.txt empty"), ({"raw": b"   "}, "*", U + "raw.txt empty"),
     ({"raw": ("﻿" + json.dumps(RAW)).encode()}, "*", U + "raw.txt not JSON (JSONDecodeError)"),
     ({"raw": b"\xff"}, "*", U + "raw.txt not UTF-8"), ({"raw": b"[1]"}, "*", U + "raw.txt not one JSON object"),
@@ -416,9 +417,11 @@ def test_run_row_refusals(cx, run, why):
     assert (code, row, out.strip()) == (2, False, "refused: run row %s: %s" % (d / "run.json", why))
 
 
-@pytest.mark.parametrize("spec, why", [(b'{"model": "a", "model": "b"}', "not JSON (ValueError)"), (b"[]", "not one JSON object"), (edited(SPEC, (("model",), DEL)), "no model")])
+@pytest.mark.parametrize("spec, why", [(b'{"model": "a", "model": "b"}', "not JSON (ValueError)"), (b"[]", "not one JSON object"), (edited(SPEC, (("model",), DEL)), "no model"),
+    (edited(SPEC, (("shape",), [1])), "shape is not an object"), (edited(SPEC, (("shape", "cost_key"), DEL)), "shape has no cost_key"),
+    (edited(SPEC, (("shape", "map"), [])), "shape field map must be a dict")])
 def test_spec_refusals_from_collect_and_launch(cx, tmp_path, capsys, spec, why):
-    # expected from: draft N1 rule 1 and D-23 Q9 (the spec goes through the strict reader, in collect and in launch --dry-run alike)
+    # expected from: draft N1 rule 1, D-20 Q3 (b) (the shape: an object with every field; the AT row is the no-shape spec above, exit 0) and D-23 Q9 (the spec goes through the strict reader, in collect and in launch --dry-run alike)
     code, out, row, d = cx(spec=spec)
     want = "refused: spec %s: %s" % (d / "launch.json", why)
     assert (code, row, out.strip()) == (2, False, want)
