@@ -1,19 +1,24 @@
 # card: S11-1 (amends C2-6: `run --set --arm` and `score` built now; launches only through arm.py, C0-4)
 """Role-seeded sets: does a reworded forge rule still make a worker act as the old text did (draft t-2037, card S11-1).
 
-seeded.py run --set <role> [--arm <id>]... [--root D]   build each arm's tree, launch it through arm.py, judge, score rows
-seeded.py score --set <role> [--date YYYYMMDD[-n]] [--root D]   per item LOSS | GAIN | NOISE | does-not-rank | held, the rank
+seeded.py run --set <role> [--arm <id>]... [--repeat N] [--root D]   build each arm's tree, launch it through arm.py, judge,
+    score rows; every arm runs at least N >= 2 times (W-200); after a complete run the arm trees and the empty session
+    folders the harness leaves are deleted, out/ kept (W-203)
+seeded.py score --set <role> [--date YYYYMMDD[-n]] [--rule all|majority] [--root D]   per item LOSS | GAIN | NOISE |
+    does-not-rank | held, the rank; an item is caught only when caught in every repetition (`all`, the default); a
+    folder without finished.txt (the run did not finish) is refused, never ranked
 seeded.py due [--root D]   per role of sets.yaml: edits of its units since the last exam; due at 3, never examined, sha unknown, model
 seeded.py live [--root D]   builder rejects by cause per builder accept over the first 27 accepts, against the old forge's baseline
 Data: measure/seeded/arms.yaml (arm rows and the harness form), measure/seeded/forge/<role>/<task>/{task.md, input/,
 key.yaml}. Both YAML files are written in JSON syntax and read with json (no PyYAML, as forge/owner-words.yaml).
-Results: measure/runs/forge-roles/<role>/<yyyymmdd>[-n]/{runs.jsonl, scores.jsonl, lot.json, judges/}; raw logs in copies_root.
+Results: measure/runs/forge-roles/<role>/<yyyymmdd>[-n]/{runs.jsonl, scores.jsonl, lot.json, judges/, finished.txt}; raw logs in copies_root.
 Exit 0 done, 2 refused naming file and row: every file is read and every source checked before the first launch.
 Processes: git (the tree export), a key's `run` command, and arm.py for every harness session (I7, C2-6 K6: the draft's
 Q1 puts the tree build here, so git is the one exception to K6's letter; no harness is ever called directly).
 """
 import argparse
 import datetime
+import glob
 import hashlib
 import io
 import json
@@ -21,6 +26,7 @@ import os
 import random
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
@@ -38,16 +44,21 @@ ARM = os.path.join(HERE, "arm.py")
 ARMS_REL = "measure/seeded/arms.yaml"
 SETS_REL = "measure/seeded/forge"
 RUNS_REL = "measure/runs/forge-roles"
+FINISHED = "finished.txt"  # D-16 G: written when every task ran; a folder without it is never scored (review 3 G)
 # I2: never in an arm tree; host_paths settings and skills join them (F3). measure/runs/forge-roles holds result rows
 # naming items and ledger rows: an arm with read tools would see them once the export is re-pinned (t-2062 F6).
 ALWAYS = ("measure/seeded", "forge/specs", "measure/runs/forge-roles")
 REFERENCE, CANDIDATE, CONTROL = "old", "new", "bare"  # draft Q5's three arms
+REPEAT_MIN = 2  # W-200: one run says little about a model, every arm runs at least twice
+RULES = ("all", "majority")  # item score over repetitions; `all` is the stricter reading and the default
 RUNS = 3  # Q5: a disagreeing task runs both arms to a majority of 3
 SET_RE = re.compile(r"[a-z0-9_-]+")
 HEADER = ("schema", "note", "copies_root", "export", "host_paths", "launch", "arms")
 HEADER_REQ = ("schema", "copies_root", "export", "host_paths", "launch", "arms")
 HOST = ("instructions", "role", "settings", "skills")
-LAUNCH = ("mechanism", "command", "judge_command", "version_command", "text_key", "models_key", "residual")
+LAUNCH_REQ = ("mechanism", "command", "judge_command", "version_command", "text_key", "models_key", "residual")
+LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming")  # where and how the harness keeps session folders; optional
+LAUNCH_TYPES = {"sessions_dir": str, "sessions_naming": str}  # a list crashed after scoring (critic t-2126 review 2 E)
 SOURCE = ("repo", "sha")
 KINDS = ("tree_overlay",)
 ROW = ("id", "kind", "source", "put", "remove", "closure", "model", "body")
@@ -159,8 +170,9 @@ def one_model(rows):
 
 def load_arms(root):
     doc = fields(read_doc(os.path.join(root, ARMS_REL), ARMS_REL), HEADER, HEADER_REQ, ARMS_REL)
-    for name, allowed in (("host_paths", HOST), ("launch", LAUNCH), ("export", SOURCE)):
-        fields(doc[name], allowed, allowed, "%s %s" % (ARMS_REL, name))
+    for name, allowed, need in (("host_paths", HOST, HOST), ("launch", LAUNCH, LAUNCH_REQ), ("export", SOURCE, SOURCE)):
+        fields(doc[name], allowed, need, "%s %s" % (ARMS_REL, name))
+    types(doc["launch"], LAUNCH_TYPES, ARMS_REL + " launch")
     rows = doc["arms"] if isinstance(doc["arms"], list) else []
     for i, row in enumerate(rows):
         check_row(row, i)
@@ -369,6 +381,7 @@ def preflight(doc, rows, role):
 
 class Exam:
     """One `run`: the arms file, the keys, where rows go, the earlier rows (reuse) and this run's counter."""
+    repeat = REPEAT_MIN
 
     def __init__(self, root, role, doc, keys):
         self.root, self.role, self.doc, self.keys, self.seq = root, role, doc, keys, 0
@@ -565,7 +578,7 @@ def verdicts_for(ex, task, tree, run_row, text):
 
 def score_rows(key, task, run_row, verdicts):
     return [{"task": task, "item": i, "ledger_row": ledger, "kind": kind, "judged_by": by, "arm": run_row["arm"],
-             "run": run_row["run"], "fingerprint": run_row.get("fingerprint", {}),
+             "run": run_row["run"], "rep": run_row.get("rep"), "fingerprint": run_row.get("fingerprint", {}),
              "catch": verdicts[i][0], "judge": verdicts[i][1], "tokens": run_row.get("tokens", {}),
              "wall": run_row.get("wall_s")} for i, ledger, by, kind in all_items(key)]
 
@@ -576,10 +589,10 @@ def fresh(ex, task, row):
     return rid, tree, build(ex.doc, row, ex.role, os.path.join(ex.root, SETS_REL, ex.role, task), tree)
 
 
-def attempt(ex, task, row, built):
+def attempt(ex, task, row, built, rep=1):
     rid, tree, parts = built
     out = os.path.join(ex.copies, rid, "out")
-    run_row = dict(call_arm(spec_for(ex, row["model"], rid, row["id"], parts, "command"), tree, out), task=task)
+    run_row = dict(call_arm(spec_for(ex, row["model"], rid, row["id"], parts, "command"), tree, out), task=task, rep=rep)
     run_row.setdefault("fingerprint", {"model": row["model"]})
     text = text_at(os.path.join(out, "out.txt"))
     if ex.keys[task]["canary"] in text_at(os.path.join(out, "raw.txt")) + text:
@@ -589,11 +602,12 @@ def attempt(ex, task, row, built):
     return run_row, scores
 
 
-def run_once(ex, task, row, built=None):
-    """One arm run; an unmeasured or void run is rerun once, both rows kept (S11-1 edge; one retry, never a loop)."""
-    run_row, scores = attempt(ex, task, row, built or fresh(ex, task, row))
+def run_once(ex, task, row, built=None, rep=1):
+    """One arm run (repetition `rep`); an unmeasured or void run is rerun once, both rows kept, same rep (S11-1 edge; one
+    retry, never a loop)."""
+    run_row, scores = attempt(ex, task, row, built or fresh(ex, task, row), rep)
     if run_row["status"] != "measured":
-        scores = scores + attempt(ex, task, row, fresh(ex, task, row))[1]
+        scores = scores + attempt(ex, task, row, fresh(ex, task, row), rep)[1]
     return scores
 
 
@@ -604,10 +618,13 @@ def matches(r, task, who, fp):
 
 def reusable(ex, task, row, fp):
     """An arm other than `new` reuses its earlier measured runs on the task while compare is equal in EVERY field of its
-    own fingerprint (old text is frozen, draft Q5); a field differs -> it runs again."""
+    own fingerprint (old text is frozen, draft Q5); a field differs -> it runs again. A run whose score rows hold an
+    unmeasured catch (its judge failed) is never reused: it counted as a repetition and kept the item unmeasured in
+    every later exam (D-16 H, critic t-2126 review 3 H), so that repetition is launched fresh."""
     if not fp or row["id"] == CANDIDATE:
         return []
-    return sorted(rid for rid, r in ex.prior[0].items() if matches(r, task, row["id"], fp))
+    failed = {s.get("run") for s in ex.prior[1] if s.get("catch") == "unmeasured"}
+    return sorted(rid for rid, r in ex.prior[0].items() if rid not in failed and matches(r, task, row["id"], fp))
 
 
 def once(scores):
@@ -630,12 +647,36 @@ def arm_rows(ex, task, row):
     return reuse(ex, task, row, probe.get("fingerprint")) or run_once(ex, task, row, built)
 
 
-def outcomes(scores):
-    """Per (task, item) the arm's outcome: the majority of its measured catches; a tie or nothing measured `unmeasured`."""
+def repeated(ex, task, row, scores):
+    """W-200: top the arm up to `repeat` measured runs, a reused arm's earlier runs counting; bounded, never a loop."""
+    for _ in range(max(0, ex.repeat - measured_runs(scores))):
+        scores = scores + run_once(ex, task, row, rep=measured_runs(scores) + 1)
+    return scores
+
+
+def repetition(s):
+    """A score row's repetition: the run id's exam stamp and its `rep` (a rerun shares both with the failed run); a row
+    with no rep (a judge-less fixture, a row written before rep) is its own repetition."""
+    return (s["run"].split("-", 1)[0], s["rep"]) if s.get("rep") is not None else s["run"]
+
+
+def outcomes(scores, rule="all"):
+    """Per (task, item) the arm's outcome over its repetitions by `rule`; nothing measured is `unmeasured`."""
     marks = {}
     for s in scores:
-        marks.setdefault((s["task"], s["item"]), []).append(s["catch"])
-    return {k: majority(c) for k, c in marks.items()}
+        marks.setdefault((s["task"], s["item"]), {}).setdefault(repetition(s), []).append(s["catch"])
+    if rule == "all":
+        return {k: every(list(reps.values())) for k, reps in marks.items()}
+    return {k: majority([c for rep in reps.values() for c in rep]) for k, reps in marks.items()}
+
+
+def every(reps):
+    """The stricter reading (D-9, W-200; AR-27 an unknown never passes), over repetitions (each a list of catches): any
+    miss is missed; caught only when every repetition holds a measured catch; else unmeasured. Counting catches read
+    [caught, caught, unmeasured] as caught with nothing rerun (critic t-2126 review 2 A)."""
+    if any("missed" in rep for rep in reps):
+        return "missed"
+    return "caught" if reps and all("caught" in rep for rep in reps) else "unmeasured"
 
 
 def majority(catches):
@@ -659,12 +700,12 @@ def adaptive(ex, task, rows, got):
         return got
     for who in (REFERENCE, CANDIDATE):
         for _ in range(RUNS - measured_runs(got[who])):
-            got[who] = got[who] + run_once(ex, task, row_by_id(rows, who))
+            got[who] = got[who] + run_once(ex, task, row_by_id(rows, who), rep=measured_runs(got[who]) + 1)
     return got
 
 
 def run_task(ex, task, rows):
-    got = {r["id"]: arm_rows(ex, task, r) for r in rows}
+    got = {r["id"]: repeated(ex, task, r, arm_rows(ex, task, r)) for r in rows}
     if REFERENCE not in got or CANDIDATE not in got:
         return got
     return adaptive(ex, task, rows, got)
@@ -683,16 +724,98 @@ def check_set(role):
     return role
 
 
+def cleanup(ex):
+    """W-203, after a complete run: the arm trees go (rebuilt from the frozen sha), out/ stays (the only evidence for a key-bug
+    check); then the empty session folders. A failure is a printed line, never a crash and never silent."""
+    for tree in sorted(glob.glob(os.path.join(glob.escape(ex.copies), "*", "tree"))):
+        drop_tree(tree)
+    sessions(ex.copies, ex.doc["launch"])
+
+
+def drop_tree(path):
+    try:
+        shutil.rmtree(path, onerror=writable)  # git objects are read-only on Windows
+    except OSError as exc:
+        print("cleanup failed: %s (%s)" % (path, exc))
+
+
+def writable(func, path, _exc):
+    os.chmod(path, stat.S_IWRITE)
+    func(path)
+
+
+ENV_REF = re.compile(r"\{env:([A-Za-z_][A-Za-z0-9_]*)\|([^}]*)\}")
+NAMINGS = {"cwd-nonalnum-dash": lambda path: re.sub(r"[^A-Za-z0-9]", "-", path)}  # Claude: C:/a_b.c -> C--a-b-c
+
+
+def projects_dir(launch):
+    """The harness's session folders from the launch row: `sessions_dir` with `{env:NAME|default}` resolved, env name
+    and default both read from the row (provision 8; critic t-2126 review 2 D: no harness home coded here). An unset
+    name with an empty default, or a brace left after the substitution (no closing brace, the old `{config_dir}`), is
+    unknown, None: it became the drive root or a literal relative path (D-16 I, review 3 I)."""
+    template = launch.get("sessions_dir")
+    if not template or any(not (os.environ.get(n) or d) for n, d in ENV_REF.findall(template)):
+        return None
+    home = ENV_REF.sub(lambda m: os.environ.get(m.group(1)) or os.path.expanduser(m.group(2)), template)
+    return None if re.search(r"[{}]", home) else os.path.expanduser(home)
+
+
+def holds_file(path):
+    """A folder is empty only when every level could be listed and none holds a file; an unreadable one is not empty."""
+    broken = []
+    found = any(f for _, _, f in os.walk(path, onerror=broken.append))
+    return found or bool(broken)
+
+
+def sessions(copies, launch):
+    """The harness names a session folder after the cwd path by the row's `sessions_naming`; every arm and judge cwd of
+    this exam sits under `copies` (<copies_root>/forge-roles/<role>/<stamp>), so only names starting with its name and
+    `-` are this exam's (a <copies_root>/forge-roles prefix deleted a sibling project's `...-forge-roles-backup`, critic
+    t-2126 review 2 B). The naming is lossy: a path naming to the same name is not told apart, hence empty folders
+    only. An empty one goes bottom-up by os.rmdir: a file that appeared meanwhile stops the removal, never rmtree."""
+    base, naming = projects_dir(launch), NAMINGS.get(launch.get("sessions_naming"))
+    if base is None:
+        print("cleanup: session folders unknown for this launch; session folders kept")
+        return
+    if naming is None:
+        print("cleanup: session naming unknown for this launch; session folders kept")
+        return
+    if not os.path.isdir(base):
+        print("cleanup: no session folder %s" % base)
+        return
+    prefix = naming(os.path.abspath(copies)) + "-"
+    try:
+        for name in sorted(os.listdir(base)):
+            path = os.path.join(base, name)
+            if name.startswith(prefix) and os.path.isdir(path) and not holds_file(path):
+                drop_empty(path)
+    except OSError as exc:
+        print("cleanup failed: %s (%s)" % (base, exc))
+
+
+def drop_empty(path):
+    try:
+        for here, _, _ in os.walk(path, topdown=False):
+            os.rmdir(here)
+    except OSError as exc:
+        print("cleanup failed: %s (%s)" % (path, exc))
+
+
 def run(a):
+    if a.repeat < REPEAT_MIN:
+        raise Refuse("--repeat %d: at least %d repetitions (W-200: one run shows little)" % (a.repeat, REPEAT_MIN))
     role = check_set(a.set)
     doc = load_arms(a.root)
     rows = pick(doc, a.arm or arm_ids(doc["arms"]))
     keys = {t: load_key(a.root, role, t) for t in tasks_of(a.root, role)}
     preflight(doc, rows, role)
     ex = Exam(a.root, role, doc, keys)
+    ex.repeat = a.repeat
     put_file(ex.out, "residual.txt", doc["launch"]["residual"].encode("utf-8") + b"\n")  # score reads it here (R1)
     for task in sorted(keys):
         run_task(ex, task, rows)
+    put_file(ex.out, FINISHED, ex.stamp.encode("utf-8") + b"\n")  # D-16 G: after the loop, so an exception leaves none
+    cleanup(ex)  # reached only when every task ran: an exception above leaves the trees for the diagnosis
     print("written: %s" % os.path.relpath(ex.out, a.root).replace("\\", "/"))
     return 0
 
@@ -781,13 +904,13 @@ def ledgers(rows):
     return {(s["task"], s["item"]): (s["ledger_row"], s.get("kind", "item")) for s in rows}
 
 
-def outcomes_by_arm(by_arm):
-    return {who: outcomes(sc) for who, sc in by_arm.items()}
+def outcomes_by_arm(by_arm, rule):
+    return {who: outcomes(sc, rule) for who, sc in by_arm.items()}
 
 
-def report(rows, residual):
+def report(rows, residual, rule="all"):
     by_arm, info = group(rows), ledgers(rows)
-    out, bad = outcomes_by_arm(by_arm), mismatches(rows, info)
+    out, bad = outcomes_by_arm(by_arm, rule), mismatches(rows, info)
     items = [item_line(k, info[k], out, by_arm, bad[k[0]]) for k in sorted(info)]
     return [i[0] for i in items] + [rank_line(items), residual_line(rows, residual)]
 
@@ -831,11 +954,14 @@ def residual_of(folder):
 
 def score(a):
     base = os.path.join(a.root, RUNS_REL, check_set(a.set))
-    folder = os.path.join(base, day_of(a, base))
+    day = day_of(a, base)
+    folder = os.path.join(base, day)
+    if os.path.isdir(folder) and not os.path.isfile(os.path.join(folder, FINISHED)):  # D-16 G; the latest is not skipped
+        raise Refuse("%s/%s/%s: incomplete exam (run did not finish)" % (RUNS_REL, a.set, day))
     rows = read_jsonl(os.path.join(folder, "scores.jsonl"))
     if not rows:
         raise Refuse("%s/%s: no score rows" % (RUNS_REL, a.set))
-    print("\n".join(report(rows, residual_of(folder))))
+    print("\n".join(report(rows, residual_of(folder), a.rule)))
     return 0
 
 
@@ -1047,7 +1173,9 @@ def main(argv):
         if name in ("run", "score"):
             p.add_argument("--set", required=True)
     sub.choices["run"].add_argument("--arm", action="append")
+    sub.choices["run"].add_argument("--repeat", type=int, default=REPEAT_MIN)
     sub.choices["score"].add_argument("--date")
+    sub.choices["score"].add_argument("--rule", choices=RULES, default="all")
     a = ap.parse_args(argv)
     try:
         return {"run": run, "score": score, "due": due, "live": live}[a.cmd](a)
