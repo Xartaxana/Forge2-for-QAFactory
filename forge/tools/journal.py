@@ -3,7 +3,10 @@
 
 journal.py [--root D] --event E --note T [--task ID] [--by WHO] [--session S]   append one line (--by required on accept)
 journal.py [--root D] read [--session S] [--last N]                              print the lines, ts order
-journal.py [--root D] open                                                        <task>@<session> open, prepared; collisions
+journal.py [--root D] open                                                        <task>@<session> open, prepared; collisions; <task> rejects:<n>
+journal.py [--root D] rejects <task>                                              every reject of the task: cause, role of the closed dispatch
+B18: `--event accept --run "<cmd>"` runs cmd in the task's tree before the lock and stores the witness (required when a builder or
+unread-role dispatch is in the window since the last accept); `--event reject --cause spec|capability|recon|tooling` is required.
 
 Exit: 0 done, 1 journal busy / an unparsable line (never skipped), 2 refused input (event, task, note, session).
 The closed event list lives here and nowhere else; hooks of later cards import load() and open_tasks().
@@ -283,8 +286,119 @@ def issue(root, seed_from, loaded):
     return "t-%d" % (m + 1), {"issued": True, "seed": "%s; largest t-%d from %s" % (seed_from, m, src)}
 
 
+CAUSES = ("spec", "capability", "recon", "tooling")  # B18 FH-2110: the four causes of a reject
+ROLE_NOTE = re.compile(r"role:([a-z][a-z0-9-]*)(\s|$)")  # B2's dispatch note form
+
+
+def prep_line(s, prep, o):
+    """A prepare line of scan(): the task's role so far; a builder prepare is a builder entry of the window until a dispatch reads it
+    (the hook did not fire -> role unknown -> --run required, t-9118 F2 ii)."""
+    if o.get("role"):
+        prep[o["task"]] = o["role"]
+    if o.get("role") == "builder":
+        s["dod"] = o.get("dod")
+        if not s["pend"]:
+            s["win"].append("builder")
+            s["pend"] = True
+
+
+def scan(entries):
+    """task -> {win: roles of the dispatches since its last accept, cur: role of the dispatch not yet closed, rej: [(file, n,
+    cause, role of the dispatch it closed or None)]}, dod: the latest builder prepare's dod} (B18; D-4/D-10: the role is the
+    dispatch note's `role:<r>`, else the task's latest prepare line's role, else `?`, which counts as a builder)."""
+    objs = [(e, e[4]) for e in entries if e[4] and e[4].get("task")]
+    prep = {}  # task -> role of its latest prepare AT OR BEFORE the line read: a later critic prepare never relabels a builder dispatch (t-9118 F2 iii)
+    out = {o["task"]: {"win": [], "cur": None, "rej": [], "dod": None, "pend": False} for _, o in objs}
+    for e, o in objs:
+        s, ev = out[o["task"]], o.get("event")
+        if ev == "prepare":
+            prep_line(s, prep, o)
+        elif ev == "dispatch":
+            m = ROLE_NOTE.match(o.get("note") or "")
+            s["cur"] = m.group(1) if m else prep.get(o["task"], "?")
+            if s["pend"]:
+                s["win"].pop()  # the prepared builder entry is now read through its dispatch
+            s["pend"] = False
+            s["win"].append(s["cur"])
+        elif ev == "accept":
+            s["win"], s["cur"], s["pend"] = [], None, False
+        elif ev == "reject":
+            s["rej"].append((e[1], e[2], o.get("cause", "?"), s["cur"]))
+            s["cur"] = None
+    return out
+
+
+def builder_rejects(s):
+    """(n, unknown): the rejects that closed a builder dispatch; a reject of unreadable role counts too and sets unknown."""
+    roles = [r[3] for r in s["rej"] if r[3] in ("builder", "?")]
+    return len(roles), "?" in roles
+
+
+def dod_command(dod):
+    """The backticked command of a stored DoD line (the Lead passes the whole `DoD:` line), whitespace collapsed."""
+    m = re.search(r"`([^`]*)`", dod or "")  # the FIRST span anywhere: `tests green: `pytest x`` (t-9118 F5)
+    return " ".join((m.group(1) if m else dod or "").split())
+
+
+def task_tree(root, task):
+    """The directory a witness runs in: the linked worktree of refs/heads/w/<task>, else root (the branch may be merged and its
+    tree gone). Raise Refused when git cannot list worktrees, or that tree is marked prunable."""
+    blocks, why = worktree_blocks(root)
+    if blocks is None:
+        raise Refused("cannot find the task's tree: %s" % why.splitlines()[0] if why else "cannot find the task's tree: git failed")
+    for b in blocks:
+        if b.get("branch") == "refs/heads/w/" + task:
+            if "prunable" in b:
+                raise Refused("the task's tree is gone: %s; prune it by hand, then accept from --root" % b.get("worktree"))
+            return b["worktree"]
+    return root
+
+
+def witness(a, loaded):
+    """B18 WITNESS: run a.run in the task's tree BEFORE the journal lock; return the witness dict, or None when no run is given
+    and none is needed, or raise Refused. The run is the acceptor's own, never a retelling (H6, H27)."""
+    entries, bad, _ = loaded
+    s = scan(entries).get(a.task, {"win": [], "dod": None})
+    if not a.run:  # (the empty string is no run either)
+        if bad:  # t-9118 F2 i: an unreadable line may be the builder's dispatch; an unknown never reads as `no builder`
+            raise Refused("--run is required: journal incomplete: %s" % "; ".join(bad))
+        if any(r in ("builder", "?") for r in s["win"]):
+            raise Refused("--run is required: a builder (or a dispatch of unread role) of %s has not been run by the acceptor: "
+                          "--run \"<the DoD command>\"" % a.task)
+        return None
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import trim  # one trimmer; imported late so a hook that loads journal.py alone is not bound to it
+    tree = task_tree(a.root, a.task)
+    head, why = git_text(tree, ["rev-parse", "HEAD"])
+    if head is None:
+        raise Refused("cannot find the task's tree: %s" % why)
+    proc = subprocess.Popen(a.run, shell=True, cwd=tree, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)  # t-9118 F12
+    tail = [ln.rstrip("\r") for ln in trim.trim_lines(trim.read_lines(proc.stdout, 200), 20)]  # a Windows run ends lines with CR
+    code = proc.wait()
+    if code:
+        raise Refused("refused: the run exited %d; a red run is no witness -- reject with a cause, or fix and rerun" % code)
+    want = dod_command(s["dod"])
+    if not want:
+        print("no dispatched DoD to compare")
+    elif " ".join(a.run.split()) != want:
+        print("run differs from the dispatched DoD: %s" % want)
+    return {"cmd": a.run, "exit": code, "tail": "\n".join(tail), "tree": tree, "head": head.strip()}
+
+
+def vet_b18(a):
+    """Raise Refused for a --cause or --run on an event that does not take it (split out of vet_fields, t-9118 F3)."""
+    cause, run = getattr(a, "cause", None), getattr(a, "run", None)  # dispatch.py's namespace for `prepare` has neither
+    if cause is not None and a.event != "reject":
+        raise Refused("--cause belongs to reject only")
+    if a.event == "reject" and cause not in CAUSES:
+        raise Refused("--cause is required for reject, one of: %s" % ", ".join(CAUSES))
+    if run is not None and a.event != "accept":
+        raise Refused("--run belongs to accept only")
+
+
 def vet_fields(a):
     """Raise Refused for an event, task, note or acceptor the one writer will not carry."""
+    vet_b18(a)
     if a.event not in EVENTS:
         raise Refused("unknown event %r; the closed list: %s" % (a.event, ", ".join(EVENTS)))
     if a.event in NEEDS_TASK and not a.task:
@@ -333,6 +447,12 @@ def judge(a, loaded, held, issued):
     return a.task or "", {}, ""
 
 
+def extra_fields(a, proof):
+    """The optional fields of a line: a prepare's role, owns and dod; a reject's cause; an accept's witness (split out of write, F3)."""
+    pairs = (("role", a.role), ("owns", a.owns), ("dod", a.dod)) if a.event == "prepare" else ()
+    return {k: v for k, v in pairs + (("cause", getattr(a, "cause", None)), ("witness", proof)) if v}
+
+
 def write(a, held=False, issued=None):
     """Append one line. held: the caller (dispatch.py new) holds the journal lock, has judged the root and passes `issued`, the
     (task, fields) it took; `prepare` is written only so (D-4: one road to an id and its owns)."""
@@ -343,6 +463,7 @@ def write(a, held=False, issued=None):
         session = session_id(a.session)
         if not held:
             main_root(a.root)
+        proof = witness(a, load(a.root)) if a.event == "accept" else None  # before the lock: a long run holds no one
     except Refused as exc:
         print(exc)
         return 2
@@ -358,8 +479,7 @@ def write(a, held=False, issued=None):
         except Refused as exc:
             print(exc)
             return 2
-        if a.event == "prepare":
-            extra.update({k: v for k, v in (("role", a.role), ("owns", a.owns), ("dod", a.dod)) if v})
+        extra.update(extra_fields(a, proof))
         obj = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "task": task, "event": a.event,
                "by": a.by or "lead", "note": a.note, **extra}
         line = json.dumps(obj, ensure_ascii=False)
@@ -405,7 +525,10 @@ def collisions(entries):
 def show_open(a):
     loaded = load(a.root)  # one read: a line appended between two reads showed a closed task as open
     status, tasks, bad = open_tasks(a.root, loaded)
-    tasks = open_lines(loaded, tasks)
+    seen = scan(loaded[0])
+    counts = {t: builder_rejects(seen[t]) for t in tasks if t in seen}
+    tasks = [x for t, line in zip(tasks, open_lines(loaded, tasks)) for x in [line] + (
+        ["%s rejects:%d%s" % (t, counts[t][0], "?" * counts[t][1])] if counts.get(t, (0,))[0] else [])]
     for c in collisions(loaded[0]):
         print(c)
     if status == "unknown":
@@ -413,6 +536,12 @@ def show_open(a):
         return 0
     print("\n".join(bad + (tasks + ["incomplete"] if bad else tasks or ["none"])))  # the lines that did parse still count
     return 1 if bad else 0
+
+
+def show_rejects(a):
+    rows = scan(load(a.root)[0]).get(a.rtask, {"rej": []})["rej"]
+    print("\n".join("%s:%d cause:%s role:%s" % (f, n, c, r or "none") for f, n, c, r in rows) or "%s: no rejects" % a.rtask)
+    return 0
 
 
 def show_read(a):
@@ -427,7 +556,7 @@ def show_read(a):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for f in ("root", "event", "note", "task", "by", "session"):  # --by: lead when absent, except on accept (write refuses it)
+    for f in ("root", "event", "note", "task", "by", "session", "cause", "run"):  # --by: lead when absent, except on accept (write refuses it)
         p.add_argument("--" + f, **({"default": ROOT} if f == "root" else {}))
     p.set_defaults(role=None, owns=None, dod=None)  # prepare's fields come only from dispatch.py new (F5)
     sub = p.add_subparsers(dest="cmd")
@@ -435,12 +564,13 @@ def main(argv=None):
     r.add_argument("--session", dest="rsession")
     r.add_argument("--last", type=int)
     sub.add_parser("open")
+    sub.add_parser("rejects").add_argument("rtask")
     a = p.parse_args(argv)
     if a.cmd is None:
         if a.event is None:
             p.error("--event is required")
         return write(a)
-    return show_read(a) if a.cmd == "read" else show_open(a)
+    return {"read": show_read, "open": show_open, "rejects": show_rejects}[a.cmd](a)
 
 
 if __name__ == "__main__":

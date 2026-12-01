@@ -10,7 +10,9 @@ import time
 import pytest
 
 T = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools")
-NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "test")
+NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "test", "duties")  # B18 (f)
+sys.path.insert(0, T)
+from dispatch import DUTIES  # noqa: E402 -- the card's exact duties text, not retyped
 
 
 def run(tool, args, root, stdin=b"", env=None, cwd=None):
@@ -21,9 +23,9 @@ def run(tool, args, root, stdin=b"", env=None, cwd=None):
     return r.returncode, (r.stdout + r.stderr).decode("utf-8", "replace").replace("\r\n", "\n")
 
 
-def jw(root, event, note, task="t-1", session="s1", by="lead"):
+def jw(root, event, note, task="t-1", session="s1", by="lead", more=()):
     return run("journal.py", ["--event", event, "--note", note, "--session", session] + (["--task", task] if task else [])
-               + (["--by", by] if by else []), root)
+               + (["--by", by] if by else []) + list(more), root)
 
 
 def seeded(root):
@@ -130,7 +132,7 @@ def test_journal_open_and_read(tmp_path, rows, tail, code, words):
 # a traceback) and the dispatch's lock edge (a lock FILE nobody holds neither blocks nor waits)
 @pytest.mark.parametrize("files,write,code,words", [
     ({"k.jsonl": b'{"ts": "2026-11-25T10:00:00Z", "task": "t-1", "ev'}, True, 1,
-     ["unparsable line 1 in k.jsonl", "t-9@k", "incomplete"]),
+     ["unparsable line 1 in k.jsonl", "incomplete"]),  # B18 (e): `new` refuses on it and writes nothing, so no t-9@k
     ({"o.jsonl": b'{"ts": "x", "task": ["t"], "event": "dispatch"}\n'}, False, 1,
      ["unparsable line 1 in o.jsonl", "incomplete"]),
     ({"o.jsonl": b'[1]\n'}, False, 1, ["unparsable line 1 in o.jsonl"]),
@@ -144,8 +146,11 @@ def test_journal_odd_files(tmp_path, files, write, code, words):
     t0 = time.time()
     if write:
         seeded(tmp_path)
-        got, said = new(tmp_path, ["a"], "k")
-        assert got == 0 and time.time() - t0 < 5 and ("judged on an incomplete journal" in said) == (code == 1)
+        before = sorted((p.name, p.read_bytes()) for p in (tmp_path / "logs" / "journal").glob("*.jsonl") if p.is_file())
+        got, said = new(tmp_path, ["a (new)"], "k")
+        assert got == code and time.time() - t0 < 5 and ("judged on an incomplete journal" in said) == (code == 1)
+        assert ("held owns not judged: journal incomplete" in said) == (code == 1)  # B18 (e): exit 1, nothing written
+        assert code == 0 or before == sorted((p.name, p.read_bytes()) for p in (tmp_path / "logs" / "journal").glob("*.jsonl") if p.is_file())
     got, out = run("journal.py", ["open"], tmp_path)
     assert got == code and "Traceback" not in out and all(w in out for w in words)
     assert run("journal.py", ["read"], tmp_path)[0] == code
@@ -210,6 +215,8 @@ def test_dispatch_new(tmp_path, caps, owns, code, words):
     root = str(tmp_path).replace("\\", "/")
     own = {"ok": [root + "/forge/tools/x.py"], "rel": ["forge/tools/x.py"], "none": [],
            "outside": [root + "/../x.py"], "up": ["../x.py"], "spaced": [root + "/forge/a b/c.py"]}[owns]
+    for f in ("forge/tools/x.py", "forge/a b/c.py"):  # B18 (d): an owns path must exist (these rows test the header, not (new))
+        put(tmp_path, f, b"")
     got, out = run("dispatch.py", BASE + ["--owns"] + own, tmp_path)
     assert got == code and all((w % root if "%s" in w else w) in out for w in words)
     heads = [ln.split(":")[0] for ln in out.splitlines() if ln.split(":")[0] in NAMES]
@@ -245,8 +252,18 @@ def test_hook_limits_line_states_use(tmp_path, monkeypatch, age, used):  # t-211
 
 
 def full(tmp_path):
+    for f in ("a.py", "a b/c.py"):  # B18 (d): owns paths exist
+        put(tmp_path, f, b"")
     return ("task: t\nrole: builder\ncaps: x\ngiven:\na.md\nowns:\n%s/a.py\nnon-goals: n\nhandoff: h\nedges: e\n"
-            "DoD: `c`\nsiblings: s\ntest: t\n" % str(tmp_path).replace("\\", "/"))
+            "DoD: `c`\nsiblings: s\ntest: t\nduties: %s\n" % (str(tmp_path).replace("\\", "/"), DUTIES))
+
+
+def root_of(f):
+    return f.split("owns:\n")[1].split("/a.py")[0]
+
+
+def more(f, n):
+    return f.replace("/a.py\nnon-goals", "/a.py\n" + "".join("a%d (new)\n" % i for i in range(n)) + "non-goals")
 
 
 # expected from: card C1-4 and R11-f (check names each absent line; roles; one-line values; header lines are outside
@@ -263,6 +280,14 @@ def full(tmp_path):
     (lambda f: f.replace("a.py\n", "a.py\nfeature: F19\n"), 0, "ok"),
     (lambda f: f.replace("/a.py", "/../x.py"), 1, "not inside"),
     (lambda f: f.replace("/a.py", "/a b/c.py").replace("\nowns:\n", "\nowns:\n`").replace("c.py\n", "c.py`\n"), 0, "ok"),
+    # t-9118 F10, from card B18 (d) edges and K4 (first-word rule, URLs, the doors, 200 checked / 201 refused); no git
+    (lambda f: f.replace("\na.md\n", "\n%s/no/spec.md\n" % root_of(f)), 1, "/no/spec.md -- write the absolute path, or prose without a slash"),
+    (lambda f: f.replace("\na.md\n", "\n%s/a.py -- the frame\n" % root_of(f)), 0, "ok"),
+    (lambda f: f.replace("a.md", "https://github.com/o/r/pull/3"), 0, "not a path, not checked: https://github.com/o/r/pull/3"),
+    (lambda f: f.replace("/a.py", "/x.py"), 1, "/x.py (mark it (new))"),
+    (lambda f: f.replace("/a.py", "/x.py (new)"), 0, "ok"),
+    (lambda f: more(f, 198), 0, "ok"),  # 1 given + 1 owns + 198 = 200 entries
+    (lambda f: more(f, 199), 1, "paths not checked: 201 over 200 -- own the directory, or split the dispatch"),
 ] + [(lambda f, n=n: re.sub(r"(?m)^%s:.*\n" % n, "", f), 1, "missing: " + n) for n in NAMES if n not in ("owns", "given")]
   + [(lambda f, n=n: f.replace("\n%s:\n" % n, "\n"), 1, "missing: " + n) for n in ("owns", "given")])
 def test_dispatch_check(tmp_path, edit, code, word):
@@ -613,6 +638,9 @@ def test_journal_append_after_a_missing_line_feed(tmp_path):
 
 def new(root, owns, session="s1", extra=()):
     r = str(root).replace("\\", "/")
+    for o in owns:  # B18 (d): an owns path exists unless the row marks it (new)
+        if not o.endswith(" (new)"):
+            os.makedirs(r + "/" + o, exist_ok=True)
     return run("dispatch.py", BASE + ["--owns"] + [r + "/" + o for o in owns] + ["--session", session] + list(extra), root)
 
 
@@ -626,19 +654,19 @@ def test_prepare_then_dispatch_flow(tmp_path):
     seeded(tmp_path)
     assert new(tmp_path, ["a"])[1].startswith("task: t-9\n") and new(tmp_path, ["b"], "s2")[1].startswith("task: t-10\n")  # K1
     got, out = new(tmp_path, ["a/sub"], "s3")  # inside the area t-9 holds: refused naming the holder, nothing written
-    assert got == 1 and "owns held: t-9@s1" in out and len(jlines(tmp_path)) == 3
+    assert got == 1 and "held: a/sub by t-9 (open)" in out and len(jlines(tmp_path)) == 3
     assert new(tmp_path, ["c"], "s3")[0] == 0 and len(jlines(tmp_path)) == 4  # the refused request left no line behind
     p = jlines(tmp_path)[0]
     assert (p["event"], p["issued"], p["role"], p["dod"]) == ("prepare", True, "builder", "`python -B x.py`")
     assert p["owns"] == ["a"] and "t-9@s1 PREPARED 0 min" in run("journal.py", ["open"], tmp_path)[1]
     assert jw(tmp_path, "dispatch", "h", "t-99", "s4")[0] == 2
-    assert jw(tmp_path, "dispatch", "h", "t-9", "s4")[0] == 0 and "issued" not in [x for x in jlines(tmp_path) if x["event"] == "dispatch"][0]
-    assert jw(tmp_path, "dispatch", "h", "t-9", "s4")[0] == 0  # a next attempt of a dispatched id
+    assert jw(tmp_path, "dispatch", "role:critic h", "t-9", "s4")[0] == 0 and "issued" not in [x for x in jlines(tmp_path) if x["event"] == "dispatch"][0]
+    assert jw(tmp_path, "dispatch", "role:critic h", "t-9", "s4")[0] == 0  # a next attempt of a dispatched id (a critic's: no --run owed)
     assert "t-9@s4\n" in run("journal.py", ["open"], tmp_path)[1]
     assert "already closed" not in jw(tmp_path, "accept", "first", "t-9", "s4")[1]
     assert "already closed by s4.jsonl:3: first" in jw(tmp_path, "accept", "second", "t-9", "s4")[1]  # K17: written, shown, exit 0
     for late in ("", "reject"):  # t-2133 F4: never reopened; N2: a late reject after the accept reopens nothing either
-        assert not late or jw(tmp_path, late, "late", "t-9", "s4")[0] == 0
+        assert not late or jw(tmp_path, late, "late", "t-9", "s4", more=["--cause", "spec"])[0] == 0
         for door in (jw(tmp_path, "dispatch", "h", "t-9", "s4"), new(tmp_path, ["a"], "s4", ["--task", "t-9"])):
             assert door[0] == 2 and "accepted work is never reopened" in door[1]
     assert new(tmp_path, ["z"], extra=["--task", "t-99"])[0] == 2 and len(jlines(tmp_path)) == 9
@@ -651,15 +679,15 @@ def test_prepare_never_demotes_a_live_task_and_reject_frees_the_area(tmp_path):
     assert new(tmp_path, ["a"])[0] == 0 and jw(tmp_path, "dispatch", "h", "t-9")[0] == 0 and jw(tmp_path, "return", "r", "t-9")[0] == 0
     assert new(tmp_path, ["r.md"], extra=["--task", "t-9"])[0] == 0 and "t-9@s1 RESULT PENDING" in run("journal.py", ["open"], tmp_path)[1]
     got, out = new(tmp_path, ["a"], "s2")  # t-2133 N1: the critic's re-prepare (r.md) keeps the builder's a held
-    assert got == 1 and "owns held: t-9@s1" in out
-    assert jw(tmp_path, "reject", "failure_class: tooling; launch failed: x", "t-9")[0] == 0
+    assert got == 1 and "held: a by t-9 (open)" in out
+    assert jw(tmp_path, "reject", "failure_class: tooling; launch failed: x", "t-9", more=["--cause", "tooling"])[0] == 0
     assert new(tmp_path, ["c"], "s2", ["--task", "t-9"])[0] == 0 and new(tmp_path, ["a"], "s2")[0] == 0  # the retry id; a stays free (N1)
 
 
 def test_journal_incomplete_no_note_no_git_no_session(tmp_path):
     put(tmp_path, "logs/journal/o.jsonl", b'{"ts": "x", "task": "t-1", "event": "dispatch"}\n{"ts": "y", "task": "t-1", "event": "accept"}\n{broken\n')
     got, out = jw(tmp_path, "accept", "x", "t-1")
-    assert got == 0 and "already closed by o.jsonl:2: (no note)" in out
+    assert got == 2 and "--run is required: journal incomplete: unparsable line 3" in out  # t-9118 F2 i: was a late accept written; an unread line may hold the builder
     assert "judged on an incomplete journal: unparsable line 3 in o.jsonl" in jw(tmp_path, "dispatch", "h", "t-1")[1]
     got, out = run("journal.py", ["--event", "refuse", "--note", "n", "--session", "s"], tmp_path, env={"PATH": ""})  # no git at all
     assert got == 0 and "worktree not judged" in out
@@ -669,14 +697,14 @@ def test_journal_incomplete_no_note_no_git_no_session(tmp_path):
 
 def test_new_says_unread_worktrees_once(tmp_path):  # t-2133 N4: no git -> said, never a silent root; one worktree list per new
     seeded(tmp_path)
-    got, out = run("dispatch.py", BASE + ["--owns", "a"], tmp_path, env={"PATH": ""})
+    got, out = run("dispatch.py", BASE + ["--owns", "a (new)"], tmp_path, env={"PATH": ""})
     assert got == 0 and out.count("worktrees not read: ") == 1
 
 
 def test_concurrent_new_issues_distinct_ids(tmp_path):
     seeded(tmp_path)
     ps = [subprocess.Popen([sys.executable, "-B", os.path.join(T, "dispatch.py"), "--root", str(tmp_path)] + BASE[:4] + ["s%d" % i]
-                           + BASE[5:] + ["--owns", "a%d" % i], stdout=subprocess.DEVNULL) for i in range(8)]
+                           + BASE[5:] + ["--owns", "a%d (new)" % i], stdout=subprocess.DEVNULL) for i in range(8)]
     assert [p.wait(timeout=90) for p in ps] == [0] * 8 and len({x["task"] for x in jlines(tmp_path) if x["event"] == "prepare"}) == 8
 
 
@@ -688,11 +716,12 @@ def test_owns_of_a_worktree_builder(tmp_path, wt):
     repo(tmp_path / "m")
     subprocess.run(["git", "-C", str(tmp_path / "m"), "worktree", "add", "-q", str(tmp_path / wt), "-b", "w/x"], check=True, capture_output=True)
     seeded(tmp_path / "m")
-    own = ["--owns", str(tmp_path / wt / "forge" / "x.py").replace("\\", "/")]
+    put(tmp_path / "m", "forge/x.py", b"")  # B18 (d): the owns path exists in the main root (a worktree is cut from it)
+    own =["--owns", str(tmp_path / wt / "forge" / "x.py").replace("\\", "/")]
     got, out = run("dispatch.py", BASE + own + ["--worktree-base", "C:/wt"], tmp_path / "m")
     assert got == 0 and "C:/wt/t-9/forge/x.py" in out and [x for x in jlines(tmp_path / "m") if x["event"] == "prepare"][0]["owns"] == ["forge/x.py"]
     got, out = new(tmp_path / "m", ["forge"], "s2")  # held by t-9 across worktrees: the paths compare repo-relative
-    assert got == 1 and "owns held: t-9@s1" in out
+    assert got == 1 and "held: forge by t-9 (open)" in out
     got, out = run("dispatch.py", BASE + own, tmp_path / wt)
     assert got == 2 and "linked worktree" in out and "task:" not in out and len(jlines(tmp_path / "m")) == 2
 
@@ -708,7 +737,9 @@ def repo(root):
 @pytest.mark.parametrize("tracked,jour,seed,code,words", [
     (70, 30, 50, 0, ['"task": "t-71"', "largest t-70 from tracked files"]),
     (10, 30, 90, 0, ['"task": "t-91"', "largest t-90 from "]),
-    (10, 80, 50, 0, ['"task": "t-81"', "largest t-80 from journal"]),  # the largest id sits on a broken line
+    # the largest id sits on a broken line: B18 (e) a broken journal is incomplete, `new` exits 1 and writes nothing (no note to read)
+    (10, 80, 50, 1, ["task: t-81", "held owns not judged: journal incomplete"]),
+    (10, 81, 50, 0, ['"task": "t-82"', "largest t-81 from journal"]),  # t-9118 F11: the label of a complete line (jour != 80)
     (70, 30, None, 2, ["first issue: pass --seed-from"]),
     (70, 30, "absent", 2, ["wrong path?"]),
     (70, 30, "empty", 2, ["holds no t-<digits>"]),
@@ -720,14 +751,16 @@ def test_journal_first_issue(tmp_path, tracked, jour, seed, code, words):
     if tracked:
         put(root, "forge/spec.md", b"(t-%d) /t-3/ xt-999 backlog-audit-20261101" % tracked)  # t-2133 F2: only the first two are ids
         subprocess.run(["git", "-C", str(root), "add", "."], check=True, capture_output=True)
-    put(root, "logs/journal/j.jsonl", b"{broken t-%d\n" % jour)
+    # a complete journal line holds t-30 (rows 0, 1: B18 (e) judges a broken one incomplete); row 2 keeps its broken line
+    put(root, "logs/journal/j.jsonl", b"{broken t-%d\n" % jour if jour == 80 else
+        b'{"ts": "2026-11-25T10:00:00Z", "task": "t-%d", "event": "refuse", "note": "n"}\n' % jour)
     put(tmp_path, "seed/old.jsonl", b"{}" if seed == "empty" else b"t-%d" % (seed if isinstance(seed, int) else 5))
-    args = BASE + ["--owns", str(root).replace("\\", "/") + "/x"] + (
+    args = BASE + ["--owns", str(root).replace("\\", "/") + "/x (new)"] + (
         [] if seed is None else ["--seed-from", str(tmp_path / ("no" if seed == "absent" else "seed"))])
     got, out = run("dispatch.py", args, root)
     assert got == code and all(w in out for w in words)
     if not code:  # the second issue: one higher, and the seed passed again is ignored with its line
-        again = run("dispatch.py", args + ["--owns", "y"], root)[1]  # the note holds `largest t-N`, N the first id - 1
+        again = run("dispatch.py", args + ["--owns", "y (new)"], root)[1]  # the note holds `largest t-N`, N the first id - 1
         assert 'task": "t-%d"' % (int(re.search(r'"task": "t-(\d+)"', out).group(1)) + 1) in again and "seeded already: s1.jsonl:1" in again
 
 
@@ -743,3 +776,122 @@ def test_journal_worktree_root_and_collision(tmp_path):
     for f in "ab":
         put(tmp_path, "logs/journal/%s.jsonl" % f, b'{"ts": "x", "task": "t-5", "event": "prepare", "issued": true}\n')
     assert "collision: t-5 issued in a.jsonl, b.jsonl" in run("journal.py", ["open"], tmp_path)[1]
+
+
+PY = '"%s"' % sys.executable
+B, C = "role:builder h", "role:critic h"
+
+
+def rows(root, *evs):
+    """Journal lines in the tool's form: (event, note) or (event, note, extra fields), all of task t-5."""
+    put(root, "logs/journal/o.jsonl", "".join(e[1] + "\n" if e[0] == "!" else  # ("!", text): a raw, maybe broken, line
+                                              json.dumps({"ts": "2026-11-25T10:00:%02dZ" % i, "task": "t-5", "event": e[0], "by": "lead",
+                                                          "note": e[1], **(e[2] if len(e) > 2 else {})}) + "\n" for i, e in enumerate(evs)).encode())
+
+
+# expected from: card B18 WITNESS, K1, F198 and t-1974 F1, F5, F7 (the window since the last accept; a red run is no witness; unread
+# role needs the run; the tail merges stderr, replaces bad bytes, stays under 5 KB; the DoD line is printed, the accept written)
+@pytest.mark.parametrize("evs,run_,code,words", [
+    ([("dispatch", B)], "echo ok", 0, ['"exit": 0', '"tree"', '"head"', "ok"]),
+    ([("dispatch", B)], "echo x && exit 1", 2, ["the run exited 1; a red run is no witness"]),
+    ([("dispatch", B)], None, 2, ["--run is required"]),
+    ([("dispatch", B), ("dispatch", C)], None, 2, ["--run is required"]),
+    ([("dispatch", B), ("return", "r"), ("dispatch", C), ("reject", "x", {"cause": "spec"}), ("return", "r")], None, 2, ["--run is required"]),
+    ([("dispatch", C)], None, 0, ['"accept"']),
+    ([("dispatch", "h")], None, 2, ["--run is required"]),  # unread role: errs toward the witness
+    ([("dispatch", B)], PY + " -c \"import sys; sys.stderr.buffer.write(b'E\\xff')\"", 0, ["E\ufffd", "non-UTF-8 bytes replaced"]),
+    ([("dispatch", B)], PY + " -c \"import sys; sys.stdout.write('x\\n' * 10**6 + 'y' * 10**7 + '\\n')\"", 0, ["[trimmed 999981 of 1000001 lines]"]),
+    ([("prepare", "p", {"role": "builder", "dod": "`echo a`"}), ("dispatch", B)], "echo b", 0, ["run differs from the dispatched DoD: echo a"]),
+    ([("prepare", "p", {"role": "builder", "dod": "`echo  a`"}), ("dispatch", B)], "echo   a", 0, ["!differs", '"exit": 0']),
+    ([("dispatch", B)], "echo b", 0, ["no dispatched DoD to compare"]),
+    # t-9118 F2: an unknown never reads as `no builder` -- (i) a broken line, (ii) a builder prepare with no dispatch line, (iii) a
+    # dispatch note with no role takes the latest prepare AT OR BEFORE it, so a later critic prepare relabels nothing
+    ([("!", "{broken t-5")], None, 2, ["--run is required: journal incomplete"]),
+    ([("prepare", "p", {"role": "builder"})], None, 2, ["--run is required"]),
+    ([("prepare", "p", {"role": "builder"}), ("dispatch", "h"), ("return", "r"), ("prepare", "p2", {"role": "critic"})], None, 2, ["--run is required"]),
+    # F4: the run itself takes the journal lock (a refuse of another task): the witness run holds no lock; F5: the DoD's first span
+    ([("dispatch", B)], PY + " -c \"import subprocess as p, sys; sys.exit(p.run([sys.executable, '-B', '{J}', '--root', '{R}', '--event', "
+                             "'refuse', '--note', 'n', '--task', 't-9', '--session', 's2'], timeout=20).returncode)\"", 0, ['"exit": 0']),
+    ([("prepare", "p", {"role": "builder", "dod": "tests green: `echo x`"}), ("dispatch", B)], "echo x", 0, ["!differs"]),
+    ([("dispatch", B)], PY + " -c \"print('a\\r'); print('b')\"", 0, ['"tail": "a\\nb"']),  # F12: no CR stored (a Windows run prints it)
+])
+def test_accept_witness(tmp_path, evs, run_, code, words):
+    root = tmp_path / "r"
+    repo(root)
+    rows(root, *evs)
+    run_ = run_ and run_.replace("{J}", os.path.join(T, "journal.py").replace("\\", "/")).replace("{R}", str(root).replace("\\", "/"))
+    got, out = jw(root, "accept", "n", "t-5", by="lead", more=["--run", run_] if run_ else [])
+    assert got == code and all((w[1:] not in out) if w[0] == "!" else (w in out) for w in words)
+    f = root / "logs" / "journal" / "s1.jsonl"
+    assert f.exists() == (code == 0)  # a refusal writes nothing
+    if code == 0 and run_:
+        w = json.loads(f.read_text().splitlines()[0])["witness"]
+        assert w["exit"] == 0 and w["cmd"] == run_ and len(w["tail"]) < 5000 and re.fullmatch("[0-9a-f]{40}", w["head"])
+        assert os.path.samefile(w["tree"], root)  # no worktree of w/t-5: --root
+
+
+# expected from: t-9118 F12, N5 (the --run child reads no stdin of the caller: an open pipe here, so a read would wait forever)
+def test_accept_run_reads_no_stdin(tmp_path):
+    repo(tmp_path / "r")
+    rows(tmp_path / "r", ("dispatch", B))
+    p = subprocess.Popen([sys.executable, "-B", os.path.join(T, "journal.py"), "--root", str(tmp_path / "r"), "--event", "accept", "--note",
+                          "n", "--session", "s1", "--task", "t-5", "--by", "lead", "--run", PY + " -c \"import sys; sys.stdin.read()\""],
+                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    try:
+        assert p.wait(timeout=10) == 0, p.stdout.read()
+    finally:
+        p.kill()
+        p.stdin.close()
+        p.stdout.close()
+
+
+# expected from: card B18 K7 and t-1974 F2 (the run's cwd is the linked worktree of w/<task>, head its HEAD; a prunable one is refused)
+@pytest.mark.parametrize("gone", [False, True])
+def test_accept_witness_in_the_tasks_worktree(tmp_path, gone):
+    repo(tmp_path / "m")
+    wt = tmp_path / "wt"
+    git = lambda *a: subprocess.run(["git", "-C", str(tmp_path / "m")] + list(a), check=True, capture_output=True, text=True).stdout  # noqa: E731
+    git("worktree", "add", "-q", "-b", "w/t-5", str(wt))
+    subprocess.run(["git", "-C", str(wt), "-c", "user.email=a@b", "-c", "user.name=n", "commit", "-q", "--allow-empty", "-m", "y"], check=True)
+    if gone:
+        __import__("shutil").rmtree(wt)
+    rows(tmp_path / "m", ("dispatch", B))
+    got, out = jw(tmp_path / "m", "accept", "n", "t-5", more=["--run", PY + " -c \"import os; print(os.getcwd())\""])
+    if gone:
+        assert got == 2 and "the task's tree is gone" in out
+        return
+    w = json.loads((tmp_path / "m" / "logs" / "journal" / "s1.jsonl").read_text().splitlines()[0])["witness"]
+    assert got == 0 and os.path.samefile(w["tree"], wt) and os.path.samefile(w["tail"].splitlines()[-1], wt)
+    assert w["head"] == subprocess.run(["git", "-C", str(wt), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+
+
+# expected from: card B18 CAUSE and K2, K3 (a reject names one of four causes; --cause and --run only on their events; open prints the
+# builder rejects of a task, a critic's not counted, an unread role counted and marked; `rejects` lists cause and role)
+def test_reject_cause_and_builder_reject_count(tmp_path):
+    for cause in (None, "bug"):
+        got, out = jw(tmp_path, "reject", "x", "t-3", more=["--cause", cause] if cause else [])
+        assert got == 2 and "spec, capability, recon, tooling" in out
+    assert jw(tmp_path, "dispatch", "x", "t-3", more=["--cause", "spec"])[0] == 2 and jw(tmp_path, "dispatch", "x", "t-3", more=["--run", "x"])[0] == 2
+    assert not list((tmp_path / "logs" / "journal").glob("*.jsonl")) if (tmp_path / "logs").exists() else True
+    ev = lambda t, e, n, **x: {"ts": "2026-11-25T10:00:00Z", "task": t, "event": e, "note": n, **x}  # noqa: E731
+    put(tmp_path, "logs/journal/o.jsonl", "".join(json.dumps(x) + "\n" for x in [
+        ev("t-3", "dispatch", B), ev("t-3", "reject", "n", cause="spec"), ev("t-3", "dispatch", B), ev("t-3", "reject", "n", cause="tooling"),
+        ev("t-3", "dispatch", B), ev("t-4", "dispatch", C), ev("t-4", "reject", "n", cause="recon"), ev("t-4", "dispatch", B),
+        ev("t-6", "dispatch", "h"), ev("t-6", "reject", "n", cause="spec"), ev("t-6", "dispatch", C),
+        # t-9118 F2 iii: a builder dispatch with no role, a reject, then a critic prepare: the reject stays a builder's
+        ev("t-7", "prepare", "p", role="builder"), ev("t-7", "dispatch", "h"), ev("t-7", "reject", "n", cause="spec"),
+        ev("t-7", "prepare", "p", role="critic")]).encode())
+    out = run("journal.py", ["open"], tmp_path)[1]
+    assert "t-3 rejects:2\n" in out and "t-4 rejects" not in out and "t-6 rejects:1?\n" in out and "t-7 rejects:1\n" in out
+    assert run("journal.py", ["rejects", "t-3"], tmp_path)[1].splitlines() == ["o.jsonl:2 cause:spec role:builder", "o.jsonl:4 cause:tooling role:builder"]
+
+
+# expected from: card B18 amends line (trim_lines and read_lines, one trimmer; width cut with `...`) and the unchanged CLI
+def test_trim_lines_and_read_lines_width():
+    import io
+    sys.path.insert(0, T)
+    import trim
+    data = b"x" * 1000 + b"\n" + "\u00e9".encode() * 900 + b"\nok\nlast"
+    cut5 = ["x" * 5 + "...", "é" * 5 + "..."]
+    assert trim.trim_lines(trim.read_lines(io.BytesIO(data), 5), 3) == ["[trimmed 1 of 4 lines]", cut5[1], "ok", "last"]
+    assert trim.trim_lines(trim.read_lines(io.BytesIO(data), 5), 3, ["^x"]) == ["[trimmed 0 of 4 lines]", cut5[0], cut5[1], "ok", "last"]
