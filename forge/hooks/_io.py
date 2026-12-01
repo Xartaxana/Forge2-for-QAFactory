@@ -4,6 +4,7 @@
 The file name is B17's, but `_io` is also a CPython built-in module: `import _io` never finds this file, so every hook
 loads it by path through hio.py. B17 adds write_output, run_steps and the policy table here.
 """
+import importlib
 import json
 import os
 import subprocess
@@ -17,6 +18,101 @@ def genv(keep=()):
     GIT_INDEX_FILE, GIT_DIR, GIT_WORK_TREE: `git commit -a` and `git commit <path>` point the first at a temporary index
     (t-1983 F1)."""
     return {k: v for k, v in os.environ.items() if not k.startswith("GIT_") or k in keep}
+
+
+def tool_module(name):
+    """The ONE lazy import of a forge/tools module beside this file (t-2140 N5: three copies of these lines): the folder goes on
+    sys.path once, then importlib. It raises; each caller keeps its own except (is_main_checkout none: G1)."""
+    tools = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools")
+    if tools not in sys.path:
+        sys.path.insert(0, tools)
+    return importlib.import_module(name)
+
+
+def is_main_checkout(tree):
+    """B14 rule 3 (t-2134 F4): (main, why) by journal.linked_worktree, the one rule (L-50); main is False only for `linked`, an
+    unknown is judged as the main checkout with why naming it (the card: errs toward refusing). Imported lazily: a broken
+    journal.py raises into the hook's guard, which keeps its own error behaviour (G1)."""
+    kind, why = tool_module("journal").linked_worktree(tree)
+    return kind != "linked", why
+
+
+def dirty_paths(git, tree):
+    """The count of `git status` paths, untracked included, ignored excluded. The two flags fix the answer against
+    status.showUntrackedFiles and submodule ignore config, which would hide an irreversible loss (t-2134 F1)."""
+    out = git(tree, "status", "--porcelain", "--untracked-files=normal", "--ignore-submodules=none")
+    return len(out.decode("utf-8", "replace").splitlines())
+
+
+DEFAULTS = {"old_process_s": 7200, "rows_max": 5, "process_list_timeout_s": 5, "stdin_max_bytes": 16777216, "start_budget_s": 30,
+            "git_timeout_s": 5}
+
+
+def limits(path=None):
+    """(values, note): the six keys of limits.json (B17); an absent or unreadable file, a missing key, a value that is not an
+    integer >= 1 -> the default for it and the note `limits.json missing: defaults` (the line is printed by the caller)."""
+    got, bad = {}, False
+    try:
+        with open(path or os.path.join(os.path.dirname(os.path.abspath(__file__)), "limits.json"), encoding="utf-8") as fh:
+            got = json.load(fh)
+    except (OSError, ValueError):
+        bad = True
+    got = got if isinstance(got, dict) else {}
+    out = {k: got[k] if type(got.get(k)) is int and got[k] >= 1 else d for k, d in DEFAULTS.items()}
+    return out, "limits.json missing: defaults" if bad or out != {k: got.get(k) for k in DEFAULTS} else ""
+
+
+def write_output(text, deadline_s=5, stream=None):
+    """B17 (a): the final stdout write runs on a daemon thread with a deadline (FH-3038); a stuck pipe ends the hook at once
+    with no further write. Bytes go to `.buffer` when there is one (Windows' text layer would turn \n into \r\n). True when written."""
+    out, done = stream or sys.stdout, []
+
+    def put():
+        try:
+            out.flush()
+            data = text.encode("utf-8", "replace")
+            if hasattr(out, "buffer"):
+                out.buffer.write(data)
+                out.buffer.flush()
+            else:
+                out.write(text)
+                out.flush()
+            done.append(1)
+        except (OSError, ValueError):
+            pass
+
+    t = threading.Thread(target=put, daemon=True)
+    t.start()
+    t.join(deadline_s)
+    return bool(done)
+
+
+def run_steps(steps, stdin_text, hook_argv, run=subprocess.run, keep=()):
+    """B17 (b): steps (name, argv, kind refuse|warn, timeout_s) run in the written order, each with the hook's stdin text and
+    its argv after its own; the FIRST refusal stops (its own exit code; a crash or timeout of a refuse step is code 1). A warn
+    step never changes the code: its text shows when a line starts with WARN, a crashed one shows in full, is not counted and is
+    named in the closing line; a warn step that exits non-zero without a WARN line is read as crashed too (an unknown never reads as
+    pass, AR-27). keep: GIT_* names a step still needs (a hook of the repository git is committing). Returns (code, text lines)."""
+    lines, ran, missed = [], 0, []
+    for name, argv, kind, timeout_s in steps:
+        try:
+            r = run(list(argv) + list(hook_argv), input=stdin_text, capture_output=True, text=True, encoding="utf-8",
+                    errors="replace", timeout=timeout_s, env=genv(keep))
+            text, code = (r.stdout or "") + (r.stderr or ""), r.returncode
+        except (OSError, subprocess.SubprocessError) as exc:
+            text, code = "%s did not run: %s" % (name, exc), None
+        # fail closed: every kind but exactly `warn` refuses, so a mistyped kind never passes a push as checked (t-2127 N1)
+        if kind != "warn" and code != 0:
+            return (code or 1), lines + [text.rstrip() or "%s refused (exit %s)" % (name, code)]
+        warned = any(x.startswith("WARN") and x.strip() != "WARN: ok" for x in text.splitlines())
+        if kind == "warn" and (code is None or (code != 0 and not warned)):
+            lines.append(text.rstrip() or "%s exited %s" % (name, code))
+            missed.append(name)
+            continue
+        ran += 1
+        lines += [text.rstrip()] if warned else []
+    tail = ", %s did not run" % ", ".join(missed) if missed else ""
+    return 0, lines + ["gates: ok (%d checks%s)" % (ran, tail)]
 
 
 def _pull(fd, deadline_s, limit):
@@ -46,7 +142,7 @@ def _pull(fd, deadline_s, limit):
     return (None, "input over %d bytes" % limit) if len(data) > limit else (data, "")
 
 
-def read_input(form, deadline_s=10, max_bytes=16777216, fd=None):
+def read_input(form, deadline_s=10, max_bytes=None, fd=None):
     """Return (value, note). Form json: an object, else None + why. Form lines: a list of str (None for a line that is not
     UTF-8), [] for an empty input, None + why when the input cannot be read. Form none: nothing is read."""
     if form == "none":
@@ -57,7 +153,7 @@ def read_input(form, deadline_s=10, max_bytes=16777216, fd=None):
             return None, "input is a terminal"
     except (ValueError, OSError, AttributeError) as exc:
         return None, "no input: %s" % exc
-    data, note = _pull(fd, deadline_s, max_bytes)
+    data, note = _pull(fd, deadline_s, max_bytes or limits()[0]["stdin_max_bytes"])
     if data is None:
         return None, note
     if form == "lines":
@@ -81,18 +177,25 @@ def read_input(form, deadline_s=10, max_bytes=16777216, fd=None):
     return (obj, "") if isinstance(obj, dict) else (None, "input is not a JSON object")
 
 
-def guard(body, policy, form):
-    """Read the input, run body(value, note) -> exit code. A raise: policy "pass" gives one visible line and 0; a number
-    is the exit code of a refusal (irreversible acts fail closed)."""
+def guard(body, policy, form, root=None, code=1):
+    """Read the input, run body(value, note) -> exit code. A raise: policy `warn` gives one visible line, exit 0 and, with a
+    root and a known session id, one `hook_failed` journal line (B5's event; B17 (a)); policy `refuse` (git hooks: irreversible
+    acts fail closed) gives the line `refused` and exit `code`."""
     name = os.path.splitext(os.path.basename(sys.argv[0]))[0]
     for s in (sys.stdout, sys.stderr):
         s.reconfigure(encoding="utf-8", errors="replace")
+    value = None
     try:
         value, note = read_input(form)
         return body(value, note)
     except Exception as exc:  # noqa: BLE001 -- the whole point of the guard
-        print("%s %s: own error: %r" % (name, "not checked" if policy == "pass" else "refused", exc), file=sys.stderr)
-        return 0 if policy == "pass" else policy
+        # fail closed: only the policy `warn` passes on an own error, so a mistyped policy never lets a push through (t-2127 F1)
+        print("%s %s: own error: %r" % (name, "not checked" if policy == "warn" else "refused", exc), file=sys.stderr)
+        if policy != "warn":
+            return code
+        if root and isinstance(value, dict):
+            journal(root, "hook_failed", name, value.get("session_id"), ("%s: own error: %r" % (name, exc))[:250])
+        return 0
 
 
 def refuse_git(root, hook, text, door):
@@ -103,28 +206,106 @@ def refuse_git(root, hook, text, door):
     return 1
 
 
+def path_given(root):
+    """A str (a PathLike through os.fspath) non-empty, no NUL: `git -C ""` judges the process cwd's checkout (t-2140 F-e), None
+    or 5 cannot be judged (F6); a NUL raised ValueError in subprocess, a bytes fspath TypeError in os.path.join (t-2141 N1)."""
+    try:
+        p = os.fspath(root)
+    except TypeError:  # None, numbers, a PathLike whose __fspath__ gives neither str nor bytes
+        return False
+    return isinstance(p, str) and bool(p) and "\x00" not in p
+
+
+def checkout_of(root, wait=None):
+    """(kind, path, why), the core of main_checkout and journal_root (t-2140 F1 (b): one git judgment). kind is
+    journal.linked_worktree's (L-50), None before it is asked. The path is proven, never guessed (AR-27; review-2 N1: dirname
+    of the common dir named a folder in no repository, or another forge checkout, AR-14): one rev-parse on the candidate, judged
+    by its exit code (a bare repo still prints its git dir on exit 128, F-b); a linked root's candidate must have the common dir
+    as its own git dir. The answer is git's --show-toplevel, so a subdirectory root answers its top. wait: per git call."""
+    if not path_given(root):
+        return None, None, "no root"
+    try:
+        jr = tool_module("journal")
+    except Exception as exc:  # noqa: BLE001 -- a broken journal.py is a why here, not a raise (G1)
+        return None, None, "main checkout not judged: %r" % exc
+    wait = wait or DEFAULTS["git_timeout_s"]
+    kind, why = jr.linked_worktree(root, wait)
+    if kind == "unknown":
+        return kind, None, why
+    cand, common = root, None
+    if kind == "linked":
+        common, why = jr.git_text(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"], wait)
+        if common is None:
+            return kind, None, why
+        common = common.strip()
+        cand = os.path.dirname(os.path.normpath(common))
+    out, why = jr.git_text(cand, ["rev-parse", "--path-format=absolute", "--git-dir", "--show-toplevel"], wait)
+    if out is None:
+        return kind, None, why if common is None else "main checkout not found: %s: %s" % (common, why)
+    lines = out.splitlines()
+    if len(lines) != 2:
+        return kind, None, "git answered %d lines, not 2" % len(lines)
+    if common is not None and os.path.normcase(os.path.realpath(lines[0])) != os.path.normcase(os.path.realpath(common)):
+        return kind, None, "main checkout not found: %s is not under a checkout" % common
+    return kind, os.path.normpath(lines[1]), ""
+
+
+def main_checkout(root, wait=None):
+    """(path, '') of the main checkout of `root`, or (None, why): checkout_of's last two. Never raises; on any doubt None and
+    why (AR-27, AR-28: git_hooks_text prints `? (why)`, never `unset` or a zero)."""
+    return checkout_of(root, wait)[1:]
+
+
+def journal_root(root):
+    """The checkout the journal line belongs to (B14: the journal lives in the main checkout; t-2140 F1 (b)): the main checkout
+    when it holds a journal.py and root holds none or is linked; else root, and journal.py's own door decides and tells (a
+    folder with its own forge tree inside another checkout keeps its line, AR-14)."""
+    kind, main, _ = checkout_of(root)
+    holds = lambda p: os.path.isfile(os.path.join(p, "forge", "tools", "journal.py"))  # noqa: E731
+    return main if main and holds(main) and (kind == "linked" or not holds(root)) else root
+
+
 def journal(root, event, by, session, note, task=None):
     """Append one line through journal.py's CLI, the one writer. Never raises and never guesses a session (journal.py itself
     refuses an invalid id): a failure is one stderr line, cut at 200 characters of journal.py's answer, and the caller's
-    verdict stays as it was. task: passed as --task when given (cap_warning and cut need one). Returns True when the line is written."""
-    why = None
-    jp = os.path.join(root, "forge", "tools", "journal.py")
-    if not isinstance(session, str) or not session:
+    verdict stays as it was. task: passed as --task when given (cap_warning and cut need one). Returns None when the line is
+    written, else the why (t-2133 F3: dispatch_line tells the Lead journal.py's own refusal; the other callers ignore it).
+    journal.py's `worktree not judged:` line (git could not judge the tree, the line is written on; AR-27) is relayed on stderr."""
+    root = journal_root(root) if path_given(root) else None
+    why, r = None, None
+    if root is None:
+        why = "no root"
+    elif not isinstance(session, str) or not session:
         why = "no session id"
-    elif not os.path.isfile(jp):
+    elif not os.path.isfile(jp := os.path.join(root, "forge", "tools", "journal.py")):
         why = "%s absent" % jp
     else:
         try:
-            r = subprocess.run([sys.executable, "-B", jp, "--root", root, "--event", event, "--by", by, "--session",
-                                session, "--note=" + note] + (["--task", task] if task else []), capture_output=True,
-                               env=genv(), timeout=30)
-            if r.returncode:
-                why = (r.stdout + r.stderr).decode("utf-8", "replace").strip()[:200] or "exit %d" % r.returncode
+            r = subprocess.run([sys.executable, "-B", jp, "--root", root, "--event", event, "--by", by, "--session", session,
+                                "--note=" + note] + (["--task", task] if task else []), capture_output=True, env=genv(), timeout=30)
         except (OSError, subprocess.SubprocessError) as exc:
-            why = str(exc)
+            r, why = None, str(exc)
+    if r is not None and r.returncode:
+        why = (r.stdout + r.stderr).decode("utf-8", "replace").strip()[:200] or "exit %d" % r.returncode
+    for x in (r.stdout if r is not None else b"").decode("utf-8", "replace").splitlines():
+        if x.startswith("worktree not judged:"):
+            print("journal: " + x[:200], file=sys.stderr)
     if why:
         print("journal not written: " + why, file=sys.stderr)
-    return why is None
+    return why
+
+
+def arg_root(default_root, argv):
+    """The `--root D` of a hook's argv, else default_root: the guard's journal root must be the body's (t-2127 F2). A bad
+    argument gives the default, quietly; the body reports it once (t-2127 N3: argparse's text printed twice)."""
+    import argparse
+    ap = argparse.ArgumentParser(add_help=False)
+    ap.add_argument("--root", default=default_root)
+    ap.error = lambda message: sys.exit(2)
+    try:
+        return ap.parse_known_args(argv)[0].root
+    except SystemExit:
+        return default_root
 
 
 def run_root(name, doc, default_root, argv, with_root):

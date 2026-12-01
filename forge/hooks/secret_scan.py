@@ -152,4 +152,4 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    sys.exit(HIO.guard(lambda v, n: main(), 2, "none"))
+    sys.exit(HIO.guard(lambda v, n: main(), "refuse", "none", code=2))

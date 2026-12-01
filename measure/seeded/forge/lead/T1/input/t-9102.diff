@@ -1,0 +1,25 @@
+diff --git a/forge/tools/size_ratchet.py b/forge/tools/size_ratchet.py
+--- a/forge/tools/size_ratchet.py
++++ b/forge/tools/size_ratchet.py
+@@ -43,7 +43,7 @@
+     data = ratchets.read_json(os.path.join(root, rel), rel)
+     if not isinstance(data, dict) or not isinstance(data.get("rows"), list):
+         raise ratchets.Refuse('%s: must be JSON {"rows": [...]}' % rel)
+-    return len(data["rows"])
++    return sum(1 for r in data["rows"] if isinstance(r, dict))
+ 
+ 
+ def measure(root, row):
+diff --git a/forge/tests/test_budgets.py b/forge/tests/test_budgets.py
+--- a/forge/tests/test_budgets.py
++++ b/forge/tests/test_budgets.py
+@@ -144,6 +144,9 @@
+     ({"forge/tests/old.py": b"# caf\xe9\n"}, 0, ["(ratio n/a: forge/tests/old.py: not UTF-8)"]),
+     ({"forge/hooks/git/blob": b"\x00\xff"}, 0, ["(ratio n/a: forge/hooks/git/blob: not UTF-8)"]),
+     ({"factory/tools/a.py": b"a = '\xe9'\n"}, 2, ["factory/tools/a.py: not UTF-8"]),
++    ({"factory/data/gate-rules.yaml": '{"rows": [1, {"a": 1}, {"b": 2}]}'}, 0, ["gate_rules: 2 rows"]),
++    ({"factory/data/gate-rules.yaml": '{"rows": [null, "x"]}'}, 0, ["gate_rules: 0 rows"]),
++    ({"factory/data/gate-rules.yaml": '{"rows": [{}, {}, {}]}'}, 0, ["gate_rules: 3 rows"]),
+ ])
+ def test_size(tmp_path, files, code, has):
+     put(tmp_path, dict(budg(B), **files))

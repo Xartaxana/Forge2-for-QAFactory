@@ -1,0 +1,12 @@
+diff --git a/forge/tools/dispatch.py b/forge/tools/dispatch.py
+--- a/forge/tools/dispatch.py
++++ b/forge/tools/dispatch.py
+@@ -5,7 +5,7 @@
+                            --siblings X [--test X]      print the header lines, exit 0 only when check passes
+ dispatch.py [--root D] check <file | ->                 one line `missing: <name>` per absent line; else ok
+ 
+-Exit: 0 ok, 1 something missing or repeated or an owns path not absolute / outside the root, 2 unknown role, a newline
++Exit: 0 ok (the word `ok` is printed), 1 something missing or repeated or an owns path not absolute / outside the root, 2 unknown role, a newline
+ in a value or a file that cannot be read. Lines inside fences or after > are no header lines.
+ A called tool: it gates nothing. The caps line reads forge/caps.json (card B5), a JSON array of rows with role,
+ tokens_warn, tokens_stop, wall_warn_s, wall_stop_s; absent, malformed or with no worker row -> `caps: missing`; a role

@@ -1,0 +1,6 @@
+{"ts":"2026-11-30T20:05:10Z","task":"t-9115","event":"dispatch","by":"lead","note":"node C1-4; builder claude-sonnet-5-5; Sol"}
+{"ts":"2026-11-30T20:31:44Z","task":"t-9115","event":"return","by":"lead","note":"hand-back round 1: empty input exits 1 with the missing lines"}
+{"ts":"2026-11-30T20:40:02Z","task":"t-9115","event":"reject","by":"lead","note":"failure_class: spec; attempt: 1; the DoD wants `ok` and exit 0 on an empty input, edge 1 wants the missing lines and exit 1; the builder followed the edge"}
+{"ts":"2026-11-30T20:41:30Z","task":"t-9115","event":"dispatch","by":"lead","note":"fix round; fresh builder claude-sonnet-5-5; diff and reject note attached; Sol"}
+{"ts":"2026-11-30T21:07:15Z","task":"t-9115","event":"return","by":"lead","note":"hand-back round 2: empty input prints ok, exit 0"}
+{"ts":"2026-11-30T21:15:48Z","task":"t-9115","event":"reject","by":"lead","note":"failure_class: spec; attempt: 2; the builder followed the DoD this time, edge 1 now fails; the two lines of the spec still disagree"}

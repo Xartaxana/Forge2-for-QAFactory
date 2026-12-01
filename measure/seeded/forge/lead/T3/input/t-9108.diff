@@ -1,0 +1,29 @@
+diff --git a/forge/tools/dispatch.py b/forge/tools/dispatch.py
+--- a/forge/tools/dispatch.py
++++ b/forge/tools/dispatch.py
+@@ -119,7 +119,7 @@
+ 
+ 
+ def new(a):
+-    if a.role not in ROLES:
++    if a.role.lower() not in ROLES:
+         print("unknown role %r; roles: %s" % (a.role, ", ".join(ROLES)))
+         return 2
+     flags = {"task": a.task, "non-goals": a.non_goals, "handoff": a.handoff, "edges": a.edges, "dod": a.dod,
+diff --git a/forge/tests/test_token_tools.py b/forge/tests/test_token_tools.py
+--- a/forge/tests/test_token_tools.py
++++ b/forge/tests/test_token_tools.py
+@@ -254,6 +254,13 @@
+ def test_dispatch_other(tmp_path, args, code, word, absent):
+     got, out = run("dispatch.py", args, tmp_path)
+     assert got == code and word in out and not (absent and absent in out)
++
++
++def test_dispatch_check_role_case(tmp_path, monkeypatch):
++    monkeypatch.syspath_prepend(T)
++    import dispatch
++    monkeypatch.setattr(dispatch, "ROLES", dispatch.ROLES + ("Builder",))  # the header's role is read as written
++    assert dispatch.check(full(tmp_path).replace("role: builder", "role: Builder"), str(tmp_path)) == 0
+ 
+ 
+ CRLF = "".join("line %d\r\n" % i for i in range(1, 72)).replace("line 41\r\n", "FAILED x\r\n").encode()
