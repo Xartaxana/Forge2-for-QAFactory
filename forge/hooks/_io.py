@@ -62,21 +62,22 @@ def write_output(text, deadline_s=5, stream=None):
     return bool(done)
 
 
-def run_steps(steps, stdin_text, hook_argv, run=subprocess.run):
+def run_steps(steps, stdin_text, hook_argv, run=subprocess.run, keep=()):
     """B17 (b): steps (name, argv, kind refuse|warn, timeout_s) run in the written order, each with the hook's stdin text and
     its argv after its own; the FIRST refusal stops (its own exit code; a crash or timeout of a refuse step is code 1). A warn
     step never changes the code: its text shows when a line starts with WARN, a crashed one shows in full, is not counted and is
     named in the closing line; a warn step that exits non-zero without a WARN line is read as crashed too (an unknown never reads as
-    pass, AR-27). Returns (code, text lines)."""
+    pass, AR-27). keep: GIT_* names a step still needs (a hook of the repository git is committing). Returns (code, text lines)."""
     lines, ran, missed = [], 0, []
     for name, argv, kind, timeout_s in steps:
         try:
             r = run(list(argv) + list(hook_argv), input=stdin_text, capture_output=True, text=True, encoding="utf-8",
-                    errors="replace", timeout=timeout_s, env=genv())
+                    errors="replace", timeout=timeout_s, env=genv(keep))
             text, code = (r.stdout or "") + (r.stderr or ""), r.returncode
         except (OSError, subprocess.SubprocessError) as exc:
             text, code = "%s did not run: %s" % (name, exc), None
-        if kind == "refuse" and code != 0:
+        # fail closed: every kind but exactly `warn` refuses, so a mistyped kind never passes a push as checked (t-2127 N1)
+        if kind != "warn" and code != 0:
             return (code or 1), lines + [text.rstrip() or "%s refused (exit %s)" % (name, code)]
         warned = any(x.startswith("WARN") and x.strip() != "WARN: ok" for x in text.splitlines())
         if kind == "warn" and (code is None or (code != 0 and not warned)):
@@ -151,18 +152,25 @@ def read_input(form, deadline_s=10, max_bytes=None, fd=None):
     return (obj, "") if isinstance(obj, dict) else (None, "input is not a JSON object")
 
 
-def guard(body, policy, form):
-    """Read the input, run body(value, note) -> exit code. A raise: policy "pass" gives one visible line and 0; a number
-    is the exit code of a refusal (irreversible acts fail closed)."""
+def guard(body, policy, form, root=None, code=1):
+    """Read the input, run body(value, note) -> exit code. A raise: policy `warn` gives one visible line, exit 0 and, with a
+    root and a known session id, one `hook_failed` journal line (B5's event; B17 (a)); policy `refuse` (git hooks: irreversible
+    acts fail closed) gives the line `refused` and exit `code`."""
     name = os.path.splitext(os.path.basename(sys.argv[0]))[0]
     for s in (sys.stdout, sys.stderr):
         s.reconfigure(encoding="utf-8", errors="replace")
+    value = None
     try:
         value, note = read_input(form)
         return body(value, note)
     except Exception as exc:  # noqa: BLE001 -- the whole point of the guard
-        print("%s %s: own error: %r" % (name, "not checked" if policy == "pass" else "refused", exc), file=sys.stderr)
-        return 0 if policy == "pass" else policy
+        # fail closed: only the policy `warn` passes on an own error, so a mistyped policy never lets a push through (t-2127 F1)
+        print("%s %s: own error: %r" % (name, "not checked" if policy == "warn" else "refused", exc), file=sys.stderr)
+        if policy != "warn":
+            return code
+        if root and isinstance(value, dict):
+            journal(root, "hook_failed", name, value.get("session_id"), ("%s: own error: %r" % (name, exc))[:250])
+        return 0
 
 
 def refuse_git(root, hook, text, door):
@@ -195,6 +203,19 @@ def journal(root, event, by, session, note, task=None):
     if why:
         print("journal not written: " + why, file=sys.stderr)
     return why is None
+
+
+def arg_root(default_root, argv):
+    """The `--root D` of a hook's argv, else default_root: the guard's journal root must be the body's (t-2127 F2). A bad
+    argument gives the default, quietly; the body reports it once (t-2127 N3: argparse's text printed twice)."""
+    import argparse
+    ap = argparse.ArgumentParser(add_help=False)
+    ap.add_argument("--root", default=default_root)
+    ap.error = lambda message: sys.exit(2)
+    try:
+        return ap.parse_known_args(argv)[0].root
+    except SystemExit:
+        return default_root
 
 
 def run_root(name, doc, default_root, argv, with_root):

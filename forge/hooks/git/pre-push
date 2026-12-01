@@ -129,37 +129,45 @@ def release_refusal(root, act):
     return None
 
 
-def steps(root, name, url, act, do_ci):
-    """Return the first refusal as (text, door key), or None. do_ci is False for a delete-only or malformed push."""
+def ents_of(root, name, act):
+    """The (commit, path, blob) rows of the pushed range, walked by the step that needs them (each step is its own process)."""
+    return sorted({(c[:12], pa, s) for f in act for c, pa, s in ss.walk(root, revs(root, f, name))[1]})
+
+
+def step_remote(root, name, url, act):
+    """B8: remote.json read and the remote named; the first refusal as (text, door key), or None."""
     cfg, refusal = read_cfg(root)
-    if refusal:
-        return refusal
-    cache = {}
+    return refusal or other_remote(root, cfg, name, url, act)
 
-    def walked(f):
-        if f[1] + f[3] not in cache:
-            cache[f[1] + f[3]] = ss.walk(root, revs(root, f, name))
-        return cache[f[1] + f[3]]
 
-    refusal = other_remote(root, cfg, name, url, act)
-    if refusal:
-        return refusal
-    # step slot: B19 (local/ refs, local-only history, old roots) lands here, after B17
+def step_scan(root, name, url, act):
     try:
-        ents = sorted({(c[:12], pa, s) for f in act for c, pa, s in walked(f)[1]})
-        found = ss.scan(root, ss.load_table(root), ents) if act else []
+        found = ss.scan(root, ss.load_table(root), ents_of(root, name, act)) if act else []
     except ss.Cannot as exc:
         return str(exc), "table" if ss.TABLE in str(exc) else "git"
-    if found:
-        return "\n".join(found), "scan"
-    if any(pa.startswith("measure/") for _, pa, _ in ents):
-        refusal = measure_refusal(cfg["measure_cleared"])
-        if refusal:
-            return refusal
-    refusal = release_refusal(root, act)
-    if refusal:
+    return ("\n".join(found), "scan") if found else None
+
+
+def step_measure(root, name, url, act):
+    cfg, refusal = read_cfg(root)
+    if refusal or not any(pa.startswith("measure/") for _, pa, _ in ents_of(root, name, act)):
         return refusal
-    return run_ci(root) if do_ci else None
+    return measure_refusal(cfg["measure_cleared"])
+
+
+def step_release(root, name, url, act):
+    return release_refusal(root, act)
+
+
+def step_ci(root, name, url, act):
+    return run_ci(root)
+
+
+# B17 (b): the written order, each step its own process (`pre-push --step <name> <remote> <url>`) with its timeout in seconds
+# (None: ci.py's jobs carry their own, C1-6). The first refusal stops; the cheap refusals of outward acts stand before ci.py.
+# Slot, B19: local/ refs, local-only history and old roots go between "remote" and "scan".
+STEP = {"remote": (step_remote, 30), "scan": (step_scan, 300), "measure": (step_measure, 300), "release": (step_release, 30),
+        "ci": (step_ci, None)}
 
 
 def run_ci(tree):
@@ -175,6 +183,19 @@ def run_ci(tree):
     return ("ci.py exit %d" % code, "ci") if code else None
 
 
+def parse(lines):
+    """(ok, bad, act): the 4-field lines with two shas, one text per line that is none, and ok without the deletes (a delete
+    carries no commit: nothing to scan, nothing to wait for). The ONE filter of both entry points."""
+    ok, bad = [], []
+    for n, line in enumerate(lines, 1):
+        f = (line or "").split()
+        if len(f) >= 4 and HEX.fullmatch(f[1]) and HEX.fullmatch(f[3]):
+            ok.append(f[:4])
+        else:
+            bad.append("cannot judge pushed line %d" % n)
+    return ok, bad, [f for f in ok if set(f[1]) != {"0"}]
+
+
 def body(lines, note):
     if lines is None:
         return HIO.refuse_git(None, "pre-push", "cannot judge the pushed lines: %s" % note, DOORS["line"])
@@ -183,22 +204,32 @@ def body(lines, note):
     root = None
     try:
         root = ss.toplevel()
-        ok, bad = [], []
-        for n, line in enumerate(lines, 1):
-            f = (line or "").split()
-            if len(f) >= 4 and HEX.fullmatch(f[1]) and HEX.fullmatch(f[3]):
-                ok.append(f[:4])
-            else:
-                bad.append("cannot judge pushed line %d" % n)
+        ok, bad, act = parse(lines)
         for text in bad:
             HIO.refuse_git(root, "pre-push", text, DOORS["line"])
-        act = [f for f in ok if set(f[1]) != {"0"}]  # a delete carries no commit: nothing to scan, nothing to wait for
-        name, url = (sys.argv[1:] + ["", ""])[:2]
-        r = steps(root, name, url, act, bool(act) and not bad)
-        return HIO.refuse_git(root, "pre-push", r[0], DOORS[r[1]]) if r else int(bool(bad))
+        plan = [(n, [sys.executable, "-B", os.path.abspath(__file__), "--step", n], "refuse", t) for n, (_, t) in STEP.items()
+                if n != "ci" or (act and not bad)]
+        code, out = HIO.run_steps(plan, "".join((x or "") + "\n" for x in lines), sys.argv[1:], keep=ss.KEEP)
+        if code or not bad:
+            print("\n".join(out), file=sys.stderr if code else sys.stdout)
+        return code or int(bool(bad))
+    except ss.Cannot as exc:
+        return HIO.refuse_git(root, "pre-push", str(exc), DOORS["git"])
+
+
+def step_body(lines, note):
+    """One step of body's plan: its refusal is journaled here, where the root is known."""
+    if lines is None:
+        return HIO.refuse_git(None, "pre-push", "cannot judge the pushed lines: %s" % note, DOORS["line"])
+    root = None
+    try:
+        root = ss.toplevel()
+        name, url = (sys.argv[3:] + ["", ""])[:2]
+        r = STEP[sys.argv[2]][0](root, name, url, parse(lines)[2])
+        return HIO.refuse_git(root, "pre-push", r[0], DOORS[r[1]]) if r else 0
     except ss.Cannot as exc:
         return HIO.refuse_git(root, "pre-push", str(exc), DOORS["git"])
 
 
 if __name__ == "__main__":
-    sys.exit(HIO.guard(body, 1, "lines"))
+    sys.exit(HIO.guard(step_body if sys.argv[1:2] == ["--step"] else body, "refuse", "lines"))

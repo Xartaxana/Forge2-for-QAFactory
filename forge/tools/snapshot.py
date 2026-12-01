@@ -60,11 +60,11 @@ def guard(name, fn):
 def journal_text(root):
     """Return (open tasks text, last 20 lines text); the loader's named problems stay in the first."""
     loaded = journal.load(root)
-    entries, bad, _ = loaded
+    entries, bad, found = loaded
     wait = journal.pending(entries)
     tasks = [t + (" (result pending)" if t in wait else "") for t in journal.open_tasks(root, loaded)[1]]
     none = "no journal lines"
-    opened = none if not entries else ("\n".join(tasks) if tasks else "none")
+    opened = "open tasks: ? -- no journal" if not found else none if not entries else ("\n".join(tasks) if tasks else "none")
     if bad:
         opened += "\n(incomplete)\n" + "\n".join(bad)
     return opened, "\n".join(e[3] for e in entries[-20:]) or none
