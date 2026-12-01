@@ -1,0 +1,5 @@
+Run by the Lead's start-of-round check, from the root of the repository tree:
+
+$ python -B forge/tools/words.py resolve W-129
+W-129 word superseded by W-179
+exit status: 1

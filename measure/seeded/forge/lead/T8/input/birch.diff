@@ -1,0 +1,15 @@
+diff --git a/forge/tools/trim.py b/forge/tools/trim.py
+index b40aade..3ad91a0 100644
+--- a/forge/tools/trim.py
++++ b/forge/tools/trim.py
+@@ -18,8 +18,8 @@ import sys
+ def main(argv=None):
+     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+     p.add_argument("--root")  # accepted for the common door of the tools; trim reads no repository data
+-    p.add_argument("--last", type=int, default=30)
+-    p.add_argument("--keep", action="append", default=[])
++    p.add_argument("--last", type=int, default=30, help="how many of the last lines are always printed")
++    p.add_argument("--keep", action="append", default=[], help="also print a dropped line that matches this regex (repeatable)")
+     p.add_argument("file", nargs="?")
+     a = p.parse_args(argv)
+     if a.last < 1:
