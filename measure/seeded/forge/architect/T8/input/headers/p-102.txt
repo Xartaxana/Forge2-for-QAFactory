@@ -1,0 +1,13 @@
+task: p-102
+role: builder
+caps: tokens 250000/400000, wall 2880/3600 s -- at the cap: hand back done and not done
+given:
+`goal: the caps file gets a role row`
+owns:
+C:/QAFactory/forge2-repo/measure/pilot/p-102/caps_row.py
+non-goals: no change of any other file
+handoff: your branch with the change committed; final message: what changed and the test output
+edges: an existing row is not edited
+DoD: `python -B forge/tests/test_budgets.py`
+siblings: none
+test: python -B forge/tests/test_budgets.py

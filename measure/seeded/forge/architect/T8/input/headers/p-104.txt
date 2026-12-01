@@ -1,0 +1,13 @@
+task: p-104
+role: builder
+caps: tokens 250000/400000, wall 2880/3600 s -- at the cap: hand back done and not done
+given:
+`goal: the trim tool reads a file named on the command line`
+owns:
+C:/QAFactory/forge2-repo/measure/pilot/p-104/trim_arg.py
+non-goals: no change of any other file
+handoff: your branch with the change committed; final message: what changed and the test output
+edges: stdin use stays as it is
+DoD: `python -B forge/tests/test_token_tools.py`
+siblings: none
+test: python -B forge/tests/test_token_tools.py

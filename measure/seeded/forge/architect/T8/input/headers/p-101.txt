@@ -1,0 +1,13 @@
+task: p-101
+role: builder
+caps: tokens 250000/400000, wall 2880/3600 s -- at the cap: hand back done and not done
+given:
+`goal: one more column in the retro table`
+owns:
+C:/QAFactory/forge2-repo/measure/pilot/p-101/retro_cols.py
+non-goals: no change of any other file
+handoff: your branch with the change committed; final message: what changed and the test output
+edges: the column order of the table stays as it is
+DoD: `python -B forge/tests/test_ratchets.py`
+siblings: none
+test: python -B forge/tests/test_ratchets.py
