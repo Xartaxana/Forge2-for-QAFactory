@@ -43,9 +43,29 @@ SPEEDS = ("standard", "fast")
 TRACE = "unchecked: no prepare record (C0-4 prepare owes the source re-read, after C0-2/C0-3)"
 ABSENT = object()
 # the harness usage shape is DATA (measure/seeded/arms.yaml `shapes`, copied into the spec by seeded.py, D-20 Q3 (b));
-# SHAPE_TYPES names its fields and their JSON types: the one table seeded.py's load_arms and read_spec both check
-SHAPE_TYPES = {"map": dict, "cache_total": str, "zero": list, "expect": dict, "money": list, "info": list, "run_expect": list,
-               "cost_key": str, "cost_currency": str, "speed_path": list}
+# SHAPE_FORMS: per field its JSON type, its inner predicate and the words of the refusal; the one table seeded.py's load_arms and
+# read_spec both check through shape_why
+def strings(v):
+    return all(type(x) is str for x in v)
+
+
+def token_map(v):
+    import price
+    return strings(v.values()) and sorted(v.values()) == sorted(price.KINDS)
+
+
+def run_expect(v):
+    return all(isinstance(x, list) and len(x) == 2 and isinstance(x[0], list) and strings(x[0])
+               and isinstance(x[1], (str, int, float, type(None))) for x in v)
+
+
+SHAPE_FORMS = {
+    "map": (dict, token_map, "a map onto the five token names, each once"), "cache_total": (str, lambda v: True, ""),
+    "zero": (list, strings, "a list of strings"), "info": (list, strings, "a list of strings"),
+    "money": (list, lambda v: len(v) == 2 and strings(v), "a list of two strings"),
+    "expect": (dict, lambda v: all(x is None or type(x) is str for x in v.values()), "a map of strings or null"),
+    "run_expect": (list, run_expect, "a list of [path (a list of strings), scalar or null]"),
+    "cost_key": (str, lambda v: True, ""), "cost_currency": (str, lambda v: True, ""), "speed_path": (list, strings, "a list of strings")}
 # (bad(value, limit), text); the limit is price.MAX_TOKENS, one source (finding 5)
 COUNT_CHECKS = ((lambda v, n: type(v) is not int, "is not a whole number"), (lambda v, n: v < 0, "is negative"),
                 (lambda v, n: v > n, "is over {n}"))
@@ -68,38 +88,61 @@ def drop_money(value, keep=()):
     TOP level only (a key wrongly kept is worse than one wrongly dropped, INV-3); the default is the launch behaviour."""
     if isinstance(value, dict):
         return {k: drop_money(v) for k, v in value.items() if k in keep or not MONEY.search(str(k))}
+    if isinstance(value, list):  # a usage nested in a list leaked costUSD into runs.jsonl (t-9141 finding 2)
+        return [drop_money(v) for v in value]
     return value
 
 
 def strict_loads(text):
-    """The ONE strict JSON form (L-62): a duplicate key, NaN and Infinity are ValueError, as is a BOM (the bytes are decoded as plain UTF-8)."""
+    """The ONE strict JSON form (L-62), ratchets' own: a duplicate key, NaN and Infinity are ValueError, as is a BOM (the bytes are decoded as plain UTF-8)."""
     import price
-    return json.loads(text, object_pairs_hook=price.one_object, parse_constant=price.no_constant)
+    return json.loads(text, object_pairs_hook=price.ratchets.one_object, parse_constant=price.ratchets.no_constant)
 
 
-def read_doc(path):
-    """(dict, None) or (None, why): the ONE strict reader of launch.json, run.json, raw.txt and (through seeded.py) the data
-    files (INV-7: no input gives a traceback)."""
+class Unreadable(Exception):
+    """A document that cannot be read: `kind` (absent, unreadable, empty, broken), `why` (the short refusal text) and `detail`
+    (the strict reader's own text, line and column kept) for the data files' message (t-9141 finding 4)."""
+
+    def __init__(self, kind, why, detail=None):
+        super().__init__(why)
+        self.kind, self.why, self.detail = kind, why, detail or why
+
+
+def parsed(data):
+    try:
+        doc = strict_loads(data.decode("utf-8"))
+    except UnicodeDecodeError:
+        raise Unreadable("broken", "not UTF-8")
+    except (ValueError, RecursionError) as exc:
+        raise Unreadable("broken", "not JSON (%s)" % type(exc).__name__, str(exc)[:120])
+    if not isinstance(doc, dict):
+        raise Unreadable("broken", "not one JSON object")
+    return doc
+
+
+def read_strict(path):
+    """The ONE strict reader of launch.json, run.json, raw.txt and (through seeded.py) the data files: the dict, or Unreadable
+    (INV-7: no input gives a traceback)."""
     if not os.path.isfile(path):
-        return None, "absent"
+        raise Unreadable("absent", "absent")
     try:
         with open(path, "rb") as fh:
             data = fh.read(RAW_CAP + 1)
     except OSError as exc:
-        return None, "unreadable (%s)" % type(exc).__name__
+        raise Unreadable("unreadable", "unreadable (%s)" % type(exc).__name__)
     if not data.strip():
-        return None, "empty"
+        raise Unreadable("empty", "empty")
     if len(data) > RAW_CAP:
-        return None, "over %d bytes" % RAW_CAP
+        raise Unreadable("broken", "over %d bytes" % RAW_CAP)
+    return parsed(data)
+
+
+def read_doc(path):
+    """(dict, None) or (None, why): read_strict for the callers that print the short why."""
     try:
-        text = data.decode("utf-8")
-    except UnicodeDecodeError:
-        return None, "not UTF-8"
-    try:
-        doc = strict_loads(text)
-    except (ValueError, RecursionError) as exc:
-        return None, "not JSON (%s)" % type(exc).__name__
-    return (doc, None) if isinstance(doc, dict) else (None, "not one JSON object")
+        return read_strict(path), None
+    except Unreadable as exc:
+        return None, exc.why
 
 
 def load_json(path, what):
@@ -115,18 +158,28 @@ def read_spec(path):
     if missing:
         raise Refuse("spec %s: no %s" % (path, missing[0]))
     if "shape" in spec:  # a spec with none is an old launch.json or a hand call: collect says unmeasured, never refuses
-        check_shape(spec["shape"], path)
+        why = shape_why(spec["shape"])
+        if why:
+            raise Refuse("spec %s: shape %s" % (path, why))
     return spec
 
 
-def check_shape(shape, path):
+def shape_why(shape):
+    """The ONE check of a usage shape, for read_spec and seeded.py's load_arms: None, or the tail of the refusal ("has no X",
+    "field X must be ..."). Outer type and inner form of every field, so no shape reaches collect that crashes it (INV-7)."""
     if not isinstance(shape, dict):
-        raise Refuse("spec %s: shape is not an object" % path)
-    for field, kind in SHAPE_TYPES.items():
+        return "is not an object"
+    unknown = sorted(set(shape) - set(SHAPE_FORMS))
+    if unknown:
+        return "has unknown field %s" % unknown[0]
+    for field, (kind, inner, form) in SHAPE_FORMS.items():
         if field not in shape:
-            raise Refuse("spec %s: shape has no %s" % (path, field))
+            return "has no %s" % field
         if not isinstance(shape[field], kind):
-            raise Refuse("spec %s: shape field %s must be a %s" % (path, field, kind.__name__))
+            return "field %s must be a %s" % (field, kind.__name__)
+        if not inner(shape[field]):
+            return "field %s must be %s" % (field, form)
+    return None
 
 
 def task_text(folder):

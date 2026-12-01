@@ -90,19 +90,17 @@ class Refuse(Exception):
     """The set is not run: exit 2 with the message (file and row named)."""
 
 
+READ_WHY = {"absent": "absent or unreadable", "unreadable": "absent or unreadable", "empty": "empty"}
+
+
 # ---- reading the data files
 
 def read_doc(path, what):
     """The data files go through arm.py's strict reader (L-62: a duplicate key or NaN here once loaded as the last one / a number)."""
-    doc, why = arm.read_doc(path)
-    if why is None:
-        return doc
-    head = why.split(" ")[0]
-    if head in ("absent", "unreadable"):
-        why = "absent or unreadable"
-    elif head != "empty":
-        why = "broken YAML (written in JSON syntax; %s)" % why
-    raise Refuse("%s: %s" % (what, why))
+    try:
+        return arm.read_strict(path)
+    except arm.Unreadable as exc:  # the reader's kind, never the first word of its text (t-9141 finding 4)
+        raise Refuse("%s: %s" % (what, READ_WHY.get(exc.kind) or "broken YAML (written in JSON syntax; %s)" % exc.detail))
 
 
 def row_id(row):
@@ -168,15 +166,14 @@ def one_model(rows):
 
 
 def check_shapes(doc):
-    """D-20 Q3 (b): the harness usage shapes are data here; the launch row's models_key must name one."""
-    where = ARMS_REL + " shapes"
+    """D-20 Q3 (b): the harness usage shapes are data here, each checked by arm.py's one check. A models_key naming none is not
+    refused: that run prices `unmeasured` (spec 1.4, the Lead's decision on t-9141 finding 7)."""
     if not isinstance(doc["shapes"], dict):
-        raise Refuse("%s: must be a mapping" % where)
+        raise Refuse("%s shapes: must be a mapping" % ARMS_REL)
     for name, shape in doc["shapes"].items():
-        fields(shape, arm.SHAPE_TYPES, arm.SHAPE_TYPES, "%s %s" % (where, name))
-        types(shape, arm.SHAPE_TYPES, "%s %s" % (where, name))
-    if doc["launch"]["models_key"] not in doc["shapes"]:
-        raise Refuse("%s launch: models_key %s names no shape" % (ARMS_REL, doc["launch"]["models_key"]))
+        why = arm.shape_why(shape)
+        if why:
+            raise Refuse("%s shapes %s: shape %s" % (ARMS_REL, name, why))
 
 
 def load_arms(root):
@@ -459,8 +456,10 @@ def new_id(ex, task, who):
 def spec_for(ex, model, run_id, who, parts, command_key):
     launch = ex.doc["launch"]
     spec = {"command": launch[command_key], "version_command": launch["version_command"], "model": model,
-            "text_key": launch["text_key"], "models_key": launch["models_key"], "role": ex.role, "run": run_id, "arm": who,
-            "shape": ex.doc["shapes"][launch["models_key"]]}
+            "text_key": launch["text_key"], "models_key": launch["models_key"], "role": ex.role, "run": run_id, "arm": who}
+    shape = ex.doc["shapes"].get(launch["models_key"])
+    if shape is not None:  # none: the spec carries none and collect says `unmeasured: spec names no usage shape`
+        spec["shape"] = shape
     spec.update(parts)
     return spec
 
@@ -469,9 +468,14 @@ def unmeasured(spec, why):
     return {"run": spec["run"], "arm": spec["arm"], "status": "unmeasured: " + why}
 
 
-def row_of(spec, done):
+def answer(done):
+    """(stdout lines, the JSON row on the last line when arm.py exited 0 else None); no output reads `exit N`."""
     lines = done.stdout.decode("utf-8", "replace").strip().splitlines() or ["exit %d" % done.returncode]
-    found = arm.doc_of(lines[-1]) if done.returncode == 0 else None
+    return lines, (arm.doc_of(lines[-1]) if done.returncode == 0 else None)
+
+
+def row_of(spec, done):
+    lines, found = answer(done)
     return found or unmeasured(spec, "arm.py refused (%s)" % lines[-1][:200])
 
 
@@ -479,9 +483,7 @@ def collected(spec, out_dir, row):
     """INV (AR-27): the launch row with the collect step's row in its place; a collect that refuses, crashes or answers for
     another run keeps the launch row and says so in `price`, never zero and never silent."""
     argv = [sys.executable, "-B", ARM, "collect", "--spec", os.path.join(out_dir, "launch.json"), "--out", out_dir]
-    done = subprocess.run(argv, capture_output=True)
-    lines = done.stdout.decode("utf-8", "replace").strip().splitlines() or ["exit %d" % done.returncode]
-    found = arm.doc_of(lines[-1]) if done.returncode == 0 else None
+    lines, found = answer(subprocess.run(argv, capture_output=True))
     if found and found.get("run") == spec["run"]:
         return found
     return dict(row, price="unmeasured: collect refused (%s)" % lines[0][:200])

@@ -419,7 +419,14 @@ def test_run_row_refusals(cx, run, why):
 
 @pytest.mark.parametrize("spec, why", [(b'{"model": "a", "model": "b"}', "not JSON (ValueError)"), (b"[]", "not one JSON object"), (edited(SPEC, (("model",), DEL)), "no model"),
     (edited(SPEC, (("shape",), [1])), "shape is not an object"), (edited(SPEC, (("shape", "cost_key"), DEL)), "shape has no cost_key"),
-    (edited(SPEC, (("shape", "map"), [])), "shape field map must be a dict")])
+    (edited(SPEC, (("shape", "map"), [])), "shape field map must be a dict")] + [
+    # t-9141 finding 3, INV-7: the inner form of each field; each was a traceback or a silent unmeasured with collect
+    (edited(SPEC, (("shape", f), v)), "shape field %s must be %s" % (f, form))
+    for f, v, form in (("money", [], "a list of two strings"), ("money", ["costUSD"], "a list of two strings"),
+                       ("run_expect", [1], "a list of [path (a list of strings), scalar or null]"),
+                       ("run_expect", [["fast_mode_state", "off"]],"a list of [path (a list of strings), scalar or null]"),
+                       ("info", [["x"]], "a list of strings"), ("map", dict(SHAPE["map"], inputTokens=5), "a map onto the five token names, each once"),
+                       ("expect", {"provider": 1}, "a map of strings or null"), ("speed_path", [1], "a list of strings"))])
 def test_spec_refusals_from_collect_and_launch(cx, tmp_path, capsys, spec, why):
     # expected from: draft N1 rule 1, D-20 Q3 (b) (the shape: an object with every field; the AT row is the no-shape spec above, exit 0) and D-23 Q9 (the spec goes through the strict reader, in collect and in launch --dry-run alike)
     code, out, row, d = cx(spec=spec)
