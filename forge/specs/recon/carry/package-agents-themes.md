@@ -1,6 +1,10 @@
 # Themes of the open rows of the package-agents carry ledger
 
-Every not-found and partly row of `package-agents.md` stands in exactly one theme. Each theme ends with the Architect's verdict of 2026-11-26 at theme level: the channel and the home. A row inherits its theme's verdict at the ledger's migration (B15) unless the card that carries the theme says otherwise for that row.
+carrier: package-agents
+ledgers: package-agents.1.md .. package-agents.6.md
+state: open
+
+Every not-found and partly row of the package-agents ledger (six parts since its B15 migration) stands in exactly one theme. Each theme ends with the Architect's verdict of 2026-11-26 at theme level: the channel and the home. A row inherits its theme's verdict at the ledger's migration (B15) unless the card that carries the theme says otherwise for that row.
 
 Frame of the verdicts: craft is carried as page lines told at entry (advice, checked by no code); a closed word list the record needs is carried as data; nothing here adds a required field or a gate row -- that budget is the owner's. Dropped at theme level, for the owner's list: the per-item digest line as a form (T1), numeric scoring by eight dimensions (T5), the contradiction matrix as a form (T22), the fixed halt wording (T28), the pasted numbers file of the retro (T29); what each of them was for is carried by another means named in its verdict. Corrected 2026-11-26 after the owner's word that a stage with its own clean context, goal and instructions IS a role: the tool list per role is carried by A12 (T6) and left this list; the handoff between roles is carried by the story record (T1).
 
@@ -48,7 +52,7 @@ Cards to write from these verdicts (a designer, after A26's fix round by verdict
 - covered since by part 6: no
 - rows not-found: PA-95, PA-96, PA-97, PA-99, PA-123, PA-128, PA-129, PA-133, PA-136, PA-137, PA-138, PA-139
 - rows partly: PA-90, PA-94, PA-98, PA-104, PA-107, PA-134
-- verdict: split -- the challenge of an empty findings list by a refutation attempt is carried to the critic (C4-2), the same idea as a nothing-found that names what was tried; the verdict word, failure class and quote are carried-differently by C4-2's verdict form and A13; the eight dimensions stay as lines of what the critic looks at; their numeric scoring is dropped (it counts a means and has no reader)
+- verdict: split -- carry: the challenge of an empty findings list by a refutation attempt, to the critic (C4-2), the same idea as a nothing-found that names what was tried, and the eight dimensions as lines of what the critic looks at; carried-differently: the verdict word, failure class and quote, by C4-2's verdict form and A13; dropped: the numeric scoring of the eight dimensions (it counts a means and has no reader)
 - decider: architect 2026-11-26
 
 ## T6 Tools denied and tool sets per role
