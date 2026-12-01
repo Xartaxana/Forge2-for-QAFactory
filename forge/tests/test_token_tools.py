@@ -316,7 +316,7 @@ def test_trim(tmp_path, n, args, stdin, code, first, count, lastline):
     (True, "{bad", True, None, ["carriers.json malformed"]),
     (True, "real", True, None, []),  # K2 (B7): the repository's own forge/carriers.json, every row printed
     (True, None, False, "many", ["open tasks: ? -- no journal", "[cut: 200 of 205 lines shown]"]),
-    (False, None, False, "odd", ["unreadable file x.jsonl", "incomplete"]),
+    (False, None, False, "odd", ["unreadable file x.jsonl", "incomplete", "## open tasks\nno journal lines"]),
 ])
 def test_snapshot(tmp_path, git, carriers, close, extra, words):
     if git:

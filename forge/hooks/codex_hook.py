@@ -53,4 +53,4 @@ def body(payload, note):
 
 
 if __name__ == "__main__":
-    sys.exit(HIO.guard(body, "warn", "json"))
+    sys.exit(HIO.guard(body, "warn", "json", ROOT))

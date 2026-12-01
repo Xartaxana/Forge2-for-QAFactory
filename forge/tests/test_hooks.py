@@ -289,13 +289,13 @@ def test_pre_push_lines(monkeypatch, tmp_path):
 
 
 def test_guard_policies(tmp_path, monkeypatch):  # B17 (a): warn = line + exit 0 + hook_failed with a session id; refuse = the code
-    import budget as bd
     root, boom = mkroot(tmp_path), lambda v, n: 1 / 0
     monkeypatch.setattr(sys, "argv", ["x/demo.py"])
     monkeypatch.setattr(hio.io, "read_input", lambda form: ({"session_id": "s1"}, ""))
     assert hio.io.guard(boom, "warn", "json", root) == 0 and hio.io.guard(boom, "warn", "json") == 0  # no root: no line
     assert [e["event"] for e in events(root)] == ["hook_failed"] and events(root)[0]["note"].startswith("demo: own error: Zero")
-    assert hio.io.guard(boom, "refuse", "none", code=2) == 2 and fw.SHELLS is bd.SHELLS
+    # t-2127 F1: only `warn` passes on an own error; a mistyped policy fails closed like `refuse`
+    assert [hio.io.guard(boom, p, "none", code=2) for p in ("refuse", "Refuse", "")] == [2, 2, 2]
 
 
 @pytest.mark.parametrize("text,want", [
@@ -1094,7 +1094,9 @@ def test_sweep_edges(tmp_path, monkeypatch):
         wt, "startup", sst.worktree_blocks(root), view(), view)[0] and os.path.isdir(wt)
     common = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")[1].strip()
     held = J.take_lock(common + "/forge-sweep.lock")  # a second session sweeping now
+    t0 = time.monotonic()
     assert held is not None and "worktrees: swept by another session now" in sweep(root, view) and os.path.isdir(wt)
+    assert time.monotonic() - t0 < 5  # t-2127 F6: a lock held by another session is not waited for (wait_s=0, LOCK_WAIT_S is 10)
     J.release_lock(held)
     blocks, real = sst.worktree_blocks(root), sst.git_out
     monkeypatch.setattr(sst, "git_out", lambda r, *a: (None, "git exit 128") if a[0] == "rev-parse" else real(r, *a))

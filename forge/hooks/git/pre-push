@@ -184,7 +184,8 @@ def run_ci(tree):
 
 
 def parse(lines):
-    """(ok, bad): the 4-field lines with two shas, and one text per line that is none."""
+    """(ok, bad, act): the 4-field lines with two shas, one text per line that is none, and ok without the deletes (a delete
+    carries no commit: nothing to scan, nothing to wait for). The ONE filter of both entry points."""
     ok, bad = [], []
     for n, line in enumerate(lines, 1):
         f = (line or "").split()
@@ -192,7 +193,7 @@ def parse(lines):
             ok.append(f[:4])
         else:
             bad.append("cannot judge pushed line %d" % n)
-    return ok, bad
+    return ok, bad, [f for f in ok if set(f[1]) != {"0"}]
 
 
 def body(lines, note):
@@ -203,10 +204,9 @@ def body(lines, note):
     root = None
     try:
         root = ss.toplevel()
-        ok, bad = parse(lines)
+        ok, bad, act = parse(lines)
         for text in bad:
             HIO.refuse_git(root, "pre-push", text, DOORS["line"])
-        act = [f for f in ok if set(f[1]) != {"0"}]  # a delete carries no commit: nothing to scan, nothing to wait for
         plan = [(n, [sys.executable, "-B", os.path.abspath(__file__), "--step", n], "refuse", t) for n, (_, t) in STEP.items()
                 if n != "ci" or (act and not bad)]
         code, out = HIO.run_steps(plan, "".join((x or "") + "\n" for x in lines), sys.argv[1:], keep=ss.KEEP)
@@ -225,7 +225,7 @@ def step_body(lines, note):
     try:
         root = ss.toplevel()
         name, url = (sys.argv[3:] + ["", ""])[:2]
-        r = STEP[sys.argv[2]][0](root, name, url, [f for f in parse(lines)[0] if set(f[1]) != {"0"}])
+        r = STEP[sys.argv[2]][0](root, name, url, parse(lines)[2])
         return HIO.refuse_git(root, "pre-push", r[0], DOORS[r[1]]) if r else 0
     except ss.Cannot as exc:
         return HIO.refuse_git(root, "pre-push", str(exc), DOORS["git"])

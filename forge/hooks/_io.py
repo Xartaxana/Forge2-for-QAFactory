@@ -163,8 +163,9 @@ def guard(body, policy, form, root=None, code=1):
         value, note = read_input(form)
         return body(value, note)
     except Exception as exc:  # noqa: BLE001 -- the whole point of the guard
-        print("%s %s: own error: %r" % (name, "refused" if policy == "refuse" else "not checked", exc), file=sys.stderr)
-        if policy == "refuse":
+        # fail closed: only the policy `warn` passes on an own error, so a mistyped policy never lets a push through (t-2127 F1)
+        print("%s %s: own error: %r" % (name, "not checked" if policy == "warn" else "refused", exc), file=sys.stderr)
+        if policy != "warn":
             return code
         if root and isinstance(value, dict):
             journal(root, "hook_failed", name, value.get("session_id"), ("%s: own error: %r" % (name, exc))[:250])
@@ -201,6 +202,18 @@ def journal(root, event, by, session, note, task=None):
     if why:
         print("journal not written: " + why, file=sys.stderr)
     return why is None
+
+
+def arg_root(default_root, argv):
+    """The `--root D` of a hook's argv, else default_root: the guard's journal root must be the body's (t-2127 F2). A bad
+    argument gives the default; the body reports it."""
+    import argparse
+    ap = argparse.ArgumentParser(add_help=False)
+    ap.add_argument("--root", default=default_root)
+    try:
+        return ap.parse_known_args(argv)[0].root
+    except SystemExit:
+        return default_root
 
 
 def run_root(name, doc, default_root, argv, with_root):
