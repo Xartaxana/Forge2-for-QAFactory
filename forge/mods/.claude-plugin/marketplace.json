@@ -3,6 +3,7 @@
   "description": "Claude Code mods of forge 2",
   "owner": { "name": "forge2" },
   "plugins": [
-    { "name": "worklist", "source": "./worklist", "description": "Pane 'Список работы': the work list grouped as worklist.py view --json gives it; the owner's priority and release controls" }
+    { "name": "worklist", "source": "./worklist", "description": "Pane 'Список работы': the work list grouped as worklist.py view --json gives it; the owner's priority and release controls" },
+    { "name": "cost-band", "source": "./cost-band", "description": "Band above the prompt: model, tokens, list price from band.py (B4's rates), cache hit, time until the cache goes cold" }
   ]
 }

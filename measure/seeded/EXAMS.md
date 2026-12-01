@@ -64,6 +64,8 @@ Every exam also carries:
 ## 6. Running
 
 - Command: `python -B measure/tools/seeded.py run --set <role>` from a forge 2 tree. It builds the trees, launches through `measure/tools/arm.py`, judges and writes score rows.
+- **Twice at least (W-200).** `--repeat N` (default 2, N < 2 refused): every arm runs N times, one run shows a model little. Each arm run row this exam launches has `rep` (a reused row keeps its own, a judge row has none). A run with an unmeasured catch (its judge failed) is never reused: that repetition is launched again (D-16).
+- **Finished or nothing (D-16).** `run` writes `finished.txt` into the result folder when every task ran. `score` refuses a folder without it: `incomplete exam (run did not finish)`, the latest folder too. A folder written before this marker existed refuses the same way: rerun the exam. Two committed folders are such: measure/runs/forge-roles/critic/20261126 and measure/runs/forge-roles/critic/20261126-2.
 - **Launch once.** Before starting, check that no run of the same set is alive (`Get-CimInstance Win32_Process` for `claude.exe` with `--agent`). A launch reported as refused may have started anyway: look before launching again (the first critic exam ran twice by this mistake).
 - **No `cd` in the command.** The shell's working directory never moves; run it in a `( cd <tree> && ... )` subshell.
 - **Verify the model from the transcript, not the label.** The Lead v2 "opus" runs were claude-opus-4-8, not the bound claude-opus-5; only the Fable verdict was valid. `runs.jsonl` records `fingerprint.model` and `harness`; check them.
@@ -75,14 +77,17 @@ Every exam also carries:
 
 - The judge is a separate session; labels are blind (`lot.json` maps X/Y to arms). Each item gets `caught`, `missed` or `unsure`; `unsure` goes to a second judge and stays `missed` if still unsure.
 - For every miss, check the key for a bug FIRST. A wrong key looks exactly like a failed examinee. A key bug voids the item for all arms; rows stay.
+- An item is caught by an arm only when every repetition is measured and caught (the stricter reading, D-9; a failed run rerun inside its repetition counts by the rerun; any miss is missed, a repetition with no measured catch makes it unmeasured; `score --rule majority` shows the other, a tie is unmeasured).
 - `python -B measure/tools/seeded.py score --set <role> --date <yyyymmdd>` classes items: LOSS, GAIN, NOISE (no rules arm caught), does-not-rank (all arms caught), held (both rules arms caught, bare missed). A set ranks with at least 3 discriminating items.
 - Report per arm "solved N of M" next to the classes; that number is what the owner reads.
 - Record the exam row in `measure/seeded/forge/sets.yaml` (date, rules sha, model, losses, gains, rank, result path) and write `result.md` in the run folder, with what the exam does not show.
 
 ## 8. Cleanup after every run
 
-- **Empty session folders.** Every arm and judge session leaves an empty folder `C--QAFactory-forge2-copies-seeded-...` in `C:/Users/i_mas/.claude/projects/` (49 after the first critic exam). Delete those with no files in them.
-- **Arm trees.** `<copies_root>/forge-roles/<role>/<stamp>/<run>/tree` is about 1.4 MB per run and is rebuilt from the frozen sha: delete it after scoring. Keep `out/` (the arm's raw answer, `raw.txt`, `run.json`): it is the only evidence for a key-bug check.
+`seeded.py run` does this itself at the end of a complete run (W-203); a failed deletion is a printed `cleanup failed:` line, look at it.
+
+- **Empty session folders.** Every arm and judge session leaves an empty folder `C--QAFactory-forge2-copies-seeded-...` in the harness's sessions folder (`sessions_dir` and `sessions_naming` in the arms.yaml launch row, `{env:CLAUDE_CONFIG_DIR|~/.claude}` read from the row; 49 after the first critic exam). The runner deletes those named after this exam's folder `<copies_root>/forge-roles/<role>/<stamp>` plus `-` with no file in them, at any depth, and keeps one with a file or of another exam. The naming is lossy: a path that names to the same folder cannot be told apart, so only empty folders go. A row without these keys, or a `sessions_dir` that does not resolve (an unset name with an empty default, a leftover brace, the old `{config_dir}`), prints that the session folders are kept; a missing folder prints `cleanup: no session folder <path>`.
+- **Arm trees.** `<copies_root>/forge-roles/<role>/<stamp>/<run>/tree` is about 1.4 MB per run and is rebuilt from the frozen sha: the runner deletes it after scoring. `out/` stays (the arm's raw answer, `raw.txt`, `run.json`): it is the only evidence for a key-bug check.
 - **Worktrees** opened for the set: removed after the merge.
 
 ## 9. Mistakes already made (do not repeat)
