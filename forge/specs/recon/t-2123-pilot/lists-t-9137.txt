@@ -1,0 +1,84 @@
+section unsure:
+none
+
+split:
+PA-193 -> PA-591
+PA-196 -> PA-592
+PA-197 -> PA-593
+PA-199 -> PA-594, PA-595
+PA-207 -> PA-596, PA-597
+PA-211 -> PA-598, PA-599, PA-600
+PA-213 -> PA-601, PA-602
+PA-214 -> PA-603, PA-604
+PA-215 -> PA-605
+PA-217 -> PA-606
+PA-218 -> PA-607, PA-608, PA-609
+PA-219 -> PA-610
+PA-221 -> PA-611
+PA-223 -> PA-612
+PA-224 -> PA-613
+PA-225 -> PA-614
+PA-227 -> PA-615, PA-616, PA-617, PA-618
+PA-228 -> PA-619
+PA-510 -> (no new row: held by PA-191)
+PA-512 -> (no new row: held by PA-200)
+PA-513 -> (no new row: held by PA-205)
+PA-514 -> (no new row: held by PA-206)
+PA-515 -> (no new row: held by PA-223)
+PA-517 -> PA-627
+PA-518 -> PA-628
+PA-521 -> (no new row: held by PA-225 and PA-508)
+
+unplaced for the Architect:
+PA-600 -- no home speaks of: Judge a blocker against what the author can repair in the window: a Then with no test and 
+PA-601 -- no home speaks of: A test on an absent side is reviewed by reading: no probe is owed.
+PA-605 -- no home speaks of: Read the dispatch brief work/briefs/<dispatch id>.md first.
+PA-606 -- no home speaks of: Review fields are merged into the manifest by fragment with manifest_put.py --fragment.
+PA-607 -- no home speaks of: Any other alternatives verdict is unverified, unless the critic names the test's fault.
+PA-608 -- no home speaks of: A case_unreadable alternatives row is unverified with its why.
+PA-609 -- no home speaks of: Skip what s5_precheck.py checked, except the files it lists under not checked by code: rea
+PA-611 -- no home speaks of: A test defect found by reading, on an instance the stand blocked, is rejected plus a test_
+PA-614 -- no home speaks of: A mechanical finding is worded, not fixed.
+PA-616 -- no home speaks of: Never accept a deferred_by_decision row saying the case is wrong.
+PA-620 -- no home speaks of: The acceptor (the driver) reads each item against its witness; what the author tried is th
+PA-621 -- no home speaks of: When the window asks novelty_question for a test, answer in the manifest fragment: probe_o
+PA-622 -- no home speaks of: target.is_assertion_id false: the id lies outside the test's body and plan.
+PA-623 -- no home speaks of: Each finding is a findings[N] row of the critic's form; the findings file holds the roll-c
+PA-624 -- no home speaks of: Findings go to work/test-code/critic-findings-<dispatch id>.md with cause: on each.
+PA-625 -- no home speaks of: A test that changed after its red run is listed in the brief (s5_precheck.py --json: expec
+PA-626 -- no home speaks of: A fitted_to_code verdict is also a test_defect finding.
+
+kept whole:
+PA-189 -- one sentence: reviews test code against the approved cases, requirements, framework and rubric, never fixing it
+PA-191 -- numbered item 1 is one form of one finding (file, line, problem, expected, cause, quote)
+PA-203 -- its extra sentence about a probe that did not run is held by PA-221
+PA-206 -- the screen-element clause is a detail of the same probe, one bullet
+PA-208 -- its second half, a Then asking more than the requirement, is held by PA-223
+PA-209 -- one bullet: the stub or mock may answer, so mutate the product side
+PA-212 -- a hint-never-verdict rule and its read-in-full sentence: one thing
+PA-216 -- its second sentence (the calls of the scripts are on the brief card) is held by PA-217 and PA-517
+PA-223 -- the S7 control-experiment clause is a fact about another stage, no duty of this role
+PA-508 -- one thing: reuse of the green receipt
+PA-509 -- one thing: accept or return by meaning
+PA-511 -- one thing: a test that cannot fail
+PA-516 -- one instruction: mutate the product side, never an assertion
+PA-519 -- one thing: the critic_verdict vocabulary
+PA-520 -- one thing: a stopped proof is unverified
+PA-522 -- one thing: a doubt about the case goes to red analysis
+PA-523 -- one thing: stop after the review cap, return the affected ids
+
+theme rows added:
+T5 PA-591 (from PA-193)
+T23 PA-592 (from PA-196)
+T11 PA-593 (from PA-197)
+T14 PA-594 (from PA-199)
+T14 PA-595 (from PA-199)
+T14 PA-596 (from PA-207)
+T14 PA-597 (from PA-207)
+T11 PA-598 (from PA-211)
+T11 PA-599 (from PA-211)
+T21 PA-603 (from PA-214)
+T21 PA-604 (from PA-214)
+T14 PA-612 (from PA-223)
+T20 PA-617 (from PA-227)
+T20 PA-618 (from PA-227)

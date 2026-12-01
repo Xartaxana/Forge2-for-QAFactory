@@ -1,0 +1,5 @@
+moved hunk: tools/journal_keys.py rule6_due: the 2nd reject alone decides (owner's word 26.11.2026; before: both of the first two) -> FH-1038 changed
+moved hunk: tools/journal_echo.py docstring of _escalation_group_unsatisfied: "a pair whose second reject is converging" replaces "two converging rejects" -> FH-3052 changed
+moved hunk: CURRENT_CONTEXT.md new "MOVED 27.11.2026" paragraph under FROZEN: session lives in forge2-repo (W-201), move record, old repo frozen with commits local -> FR-266 new
+removed at head: none
+unplaced for the Architect: FR-266 -- the MOVED note of CURRENT_CONTEXT.md, not-found with where none (an old-forge state note; FR-109 and FR-254 hold the frozen half)
