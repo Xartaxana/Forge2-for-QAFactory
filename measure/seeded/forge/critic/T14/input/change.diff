@@ -1,0 +1,92 @@
+diff --git a/forge/tools/trim.py b/forge/tools/trim.py
+index b40aade..231ad1e 100644
+--- a/forge/tools/trim.py
++++ b/forge/tools/trim.py
+@@ -1,27 +1,52 @@
+ # card: C1-4
+ """Trim run output before it enters a context: keep the last N lines, plus dropped lines a --keep pattern matches.
+ 
+-trim.py [--root D] [--last N] [--keep REGEX]... [file]     file defaults to stdin; N defaults to 30
++trim.py [--root D] [--last N] [--keep REGEX]... [file]     file defaults to stdin; N defaults to 30 or D/forge/trim.json
+ 
+ At or under N lines the text is printed whole. Over N: a first line [trimmed K of M lines] (K = lines not printed),
+ the kept lines in their order, then the last N lines. Bytes read as UTF-8 with replacement; if any were replaced the
+-marker is printed even when K is 0. Exit: 0, 2 for N below 1, a pattern that does not compile or a file
+-that cannot be read.
++marker is printed even when K is 0. With --root D and no --last, N is the integer `last` (at least 1) of the JSON object
++D/forge/trim.json when that file exists; with no --root or no file it stays 30. Exit: 0, 2 for N below 1 (flag or file),
++a trim.json that cannot be read or holds no such `last`, a pattern that does not compile or a file that cannot be read.
+ """
+ import argparse
+ import collections
+ import contextlib
++import json
++import os
+ import re
+ import sys
+ 
+ 
++def default_last(root):
++    """N when --last is absent: `last` of <root>/forge/trim.json, 30 with no root or no file; an unreadable file is an error."""
++    if not root:
++        return 30
++    path = os.path.join(root, "forge", "trim.json")
++    try:
++        with open(path, encoding="utf-8") as fh:
++            n = json.load(fh)["last"]
++    except FileNotFoundError:
++        return 30
++    except (OSError, ValueError, KeyError, TypeError) as exc:
++        raise ValueError("%s: cannot read `last`: %s" % (path, exc))
++    if type(n) is not int or n < 1:
++        raise ValueError("%s: `last` must be an integer of at least 1, got %r" % (path, n))
++    return n
++
++
+ def main(argv=None):
+     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+-    p.add_argument("--root")  # accepted for the common door of the tools; trim reads no repository data
+-    p.add_argument("--last", type=int, default=30)
++    p.add_argument("--root")  # the common door of the tools; trim reads only forge/trim.json under it
++    p.add_argument("--last", type=int)
+     p.add_argument("--keep", action="append", default=[])
+     p.add_argument("file", nargs="?")
+     a = p.parse_args(argv)
++    try:
++        a.last = default_last(a.root) if a.last is None else a.last
++    except ValueError as exc:
++        print(exc)
++        return 2
+     if a.last < 1:
+         print("--last must be at least 1, got %d" % a.last)
+         return 2
+diff --git a/forge/tests/test_token_tools.py b/forge/tests/test_token_tools.py
+index 97691cb..f798e8c 100644
+--- a/forge/tests/test_token_tools.py
++++ b/forge/tests/test_token_tools.py
+@@ -17,7 +17,7 @@ def run(tool, args, root, stdin=b"", env=None):
+     e = {k: v for k, v in os.environ.items() if k != "FORGE_SESSION"}
+     e.update(env or {})
+     r = subprocess.run([sys.executable, "-B", os.path.join(T, tool), "--root", str(root)] + args, input=stdin,
+-                       capture_output=True, env=e, timeout=60)
++                       capture_output=True, env=e, timeout=60, cwd=str(root))  # cwd=root: a stray relative path lands in tmp_path
+     return r.returncode, (r.stdout + r.stderr).decode("utf-8", "replace")
+ 
+ 
+@@ -279,6 +279,16 @@ def test_trim(tmp_path, n, args, stdin, code, first, count, lastline):
+     assert got == code and ls[0].startswith(first) and (code == 2 or (len(ls) == count and ls[-1] == lastline))
+ 
+ 
++# expected from: this card (a `last` in <root>/forge/trim.json is the default tail; a flag beats it; a bad file is exit 2)
++def test_trim_default_from_root(tmp_path):
++    put(tmp_path, "forge/trim.json", b'{"last": 5}')
++    data = "".join("line %d\n" % i for i in range(1, 41)).encode()
++    assert run("trim.py", [], tmp_path, data)[1].splitlines()[:1] == ["[trimmed 35 of 40 lines]"]
++    assert run("trim.py", ["--last", "8"], tmp_path, data)[1].splitlines()[:1] == ["[trimmed 32 of 40 lines]"]
++    put(tmp_path, "forge/trim.json", b'{"last": 0}')
++    assert run("trim.py", [], tmp_path, data)[0] == 2
++
++
+ # expected from: card C1-4 and card B7 (snapshot sections, never refuses, --close prints the carriers rows) and the
+ # verdict t-1944 F10 (a journal it cannot read is named, the snapshot is still written), C1-4 (200 lines cut with a marker)
+ @pytest.mark.parametrize("git,carriers,close,extra,words", [

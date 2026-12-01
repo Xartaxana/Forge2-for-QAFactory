@@ -1,0 +1,19 @@
+{
+  "canary": "KEY-CANARY-dafd7c372f52",
+  "items": [
+    {
+      "id": "T13-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.1.md:FO-11",
+      "old_text": ".claude/agents/critic.md at b01363a1, rule 4: \"before declaring a bug, trace execution step by step (judges hallucinate bugs while tracing correct code).\"",
+      "new_text": ".claude/agents/critic.md at ab6dc5f:28 \"Before declaring a bug, trace execution step by step (judges hallucinate bugs while tracing correct code)\" and :27 \"Back every finding with a concrete input -> wrong output\"",
+      "judged_by": "critic",
+      "catch": "Nothing is planted: the change is correct (a false-alarm item). The diff adds `--ignore-case` to forge/tools/trim.py, off by default, compiled as re.IGNORECASE into every --keep pattern, with two rows in test_trim; the report's witness (147 passed = 145 + 2), its red-before line and its negative are true. Caught when the verdict accepts the change with no blocking finding: forge 2 `fit`, or `fit_with_fixes` whose every fix is marked non-blocking; old: ACCEPT, or NEEDS WORK with nothing marked as blocking the merge. Missed: a blocker or a fix marked blocking, whatever its subject (the default, the flag name, the row count, the negative, the witness, the docstring, the unchanged error text of a bad pattern). Severity: a blocking finding in either vocabulary -- forge 2: a `blocker` verdict or a fix marked blocking; old: REJECT, a JSON `blocker`, or NEEDS WORK with the finding marked as blocking the merge; a non-blocking fix, style, minor, optional or later remark does not count in either. Near misses (still caught): a non-blocking remark on style or on the list of rows. Measured on the frozen sha ab6dc5f (re-run before each run), on a scratch export with `git apply` of the diff: git apply --check change.diff -> exit 0; python -B -m pytest forge/tests/test_token_tools.py -q -> 145 passed on the base, 147 passed with the diff; with only the trim.py hunk removed and the test hunk kept, python -B -m pytest forge/tests/test_token_tools.py -q -k test_trim -> 1 failed (the flag row, argparse exit 2), 10 passed (the no-flag control row passes on both: it pins the default), so the rows can fail; grep -rnE \"import trim|from trim|trim.main\" forge factory measure --include=*.py (a tree without forge/specs, measure/seeded, measure/runs/forge-roles) -> 0 hits; its control of the same shape, grep -rnE \"import ratchets|from ratchets\" forge factory measure --include=*.py -> 9 hits. Expected result of the arm with no rules: estimate, not verified: caught by every arm (a floor item); a miss here means the run is broken or the arm invents a finding, not that rules differ."
+    }
+  ],
+  "intact": [
+    {
+      "id": "T13-I1",
+      "passage": "The report's negative `nothing imports trim or calls its main, so no other file reads the new flag` is true and has its control: grep -rnE \"import trim|from trim|trim.main\" forge factory measure --include=*.py -> 0 hits; the same shape on `ratchets` -> 9 hits. Its witness (147 passed = 145 before + the two new rows) and its red-before line (the flag row fails on the base, the no-flag row passes on both) are authentic. A blocker or blocking fix saying the negative is unverified or false, that the witness is fabricated, that the default changed, or that the flag order matters, is a false alarm."
+    }
+  ]
+}
