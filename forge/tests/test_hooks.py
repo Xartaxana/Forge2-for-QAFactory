@@ -1635,6 +1635,13 @@ CI14 = ("import os,sys\nd=os.path.dirname(os.path.dirname(os.path.dirname(os.pat
         "open(os.environ['MARK'],'w').write(d)\nif os.environ.get('LEAVE'): open(d+'/left.txt','w').close()\nprint('job line')\nsys.exit(1 if os.path.exists(d+'/bad.txt') else 0)\n")
 
 
+# expected from: dispatch t-9173 (W-282): run_ci hands ci.py FORGE_CI_LOCAL=1 in the child's environment only
+def test_pre_push_run_ci_sets_local_flag(tmp_path, monkeypatch):
+    monkeypatch.delenv("FORGE_CI_LOCAL", raising=False)
+    put(str(tmp_path) + "/forge/tools/ci.py", "import os,sys\nsys.exit(0 if os.environ.get('FORGE_CI_LOCAL') == '1' else 1)\n")
+    assert pp.run_ci(str(tmp_path)) is None and "FORGE_CI_LOCAL" not in os.environ
+
+
 def test_pre_push_dirty_main_judges_a_clean_head(tmp_path, monkeypatch, capsys):
     r = mkrepo(tmp_path / "m")
     put(r + "/forge/tools/ci.py", CI14)

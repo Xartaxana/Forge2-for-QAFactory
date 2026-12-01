@@ -33,7 +33,7 @@
   },
   "arms": [
     {"id": "new", "kind": "tree_overlay",
-     "source": {"repo": "C:/QAFactory/forge2-repo", "sha": "ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe"},
+     "source": {"repo": "C:/QAFactory/forge2-repo", "sha": "1d371b221831ef2d02b50e39146f479b09163548"},
      "put": {"instructions": "CLAUDE.md", "role": ".claude/agents/<role>.md"},
      "remove": [], "closure": [], "model": "claude-opus-5-5", "role_from": {"lead": "forge/COORDINATOR.md", "architect": "forge/COORDINATOR.md"}},
     {"id": "old", "kind": "tree_overlay",

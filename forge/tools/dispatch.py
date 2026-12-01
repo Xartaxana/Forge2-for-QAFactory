@@ -14,8 +14,8 @@ Exit: 0 ok, 1 something missing or repeated, an owns path outside the root and i
 (B14, D-4: a refusal writes nothing), 2 unknown role, a newline in a value, no session id or a file that cannot be read. Lines inside fences or after > are no header lines.
 Card B18 (d) paths: a given word that is absolute or holds a slash must exist (a given keeps its whole text when that exists, else its
 first word is judged; URLs and prose with no slash print `not a path, not checked`), an owns path must exist or end ` (new)`; more
-than 200 path entries is a refusal. (e) held owns: a path inside another open task's owns, or inside a closed task's whose branch
-w/<task> is not in main (`closed, not in main`), refuses `new`; open dispatches with no owns print `held owns: <n> open dispatches
+than 200 path entries is a refusal. (e) held owns: a path inside another open task's owns refuses `new`; a path last written by a closed task whose
+branch w/<task> is not in main only prints `note: ... (closed, not in main)` naming the latest such task, never a refusal; open dispatches with no owns print `held owns: <n> open dispatches
 carry no owns`. (f) the `duties:` line is printed by `new`; a header without it is `missing: duties`.
 `check` gates nothing. The caps line reads forge/caps.json (card B5), a JSON array of rows with role,
 tokens_warn, tokens_stop, wall_warn_s, wall_stop_s; absent, malformed or with no worker row -> `caps: missing`; a role
@@ -272,12 +272,12 @@ def related(p, q):
 
 def in_main(root, task):
     """True when branch w/<task> is held back (exists, not an ancestor of main), False when it is free (absent, or in main), else the
-    refusal text. `rev-list <branch> ^main` prints a commit exactly when merge-base --is-ancestor would say no, and git_text hides
+    reason text (`held owns not judged: git failed: <first line>`), said inside a closed task's note. `rev-list <branch> ^main` prints a commit exactly when merge-base --is-ancestor would say no, and git_text hides
     exit codes. A root with no repository has no branch (as journal.linked_worktree reads it)."""
     ref = "refs/heads/w/%s" % task
-    out, why = journal.git_text(root, ["rev-parse", "--verify", "-q", ref], ok=(0, 1))
+    out, why = journal.git_text(root, ["rev-parse", "--verify", "-q", ref])
     if out is None:
-        return False if journal.NO_REPO in why else "held owns not judged: git failed: %s" % (why.splitlines() or [""])[0]
+        return False if journal.NO_REPO in why or why == "git exit 1" else "held owns not judged: git failed: %s" % (why.splitlines() or [""])[0]
     if not out.strip():
         return False
     out, why = journal.git_text(root, ["rev-list", "-n1", ref, "^refs/heads/main"])
@@ -286,42 +286,46 @@ def in_main(root, task):
 
 def collect(entries, task):
     """(live, closed) owns of the tasks other than `task`, {task: [owns]}: live = every prepare line since its last close (t-2133 N1),
-    closed = closed by accept or reject; an owns field that is not a list is the refusal text (an unknown never reads as free)."""
-    live, closed = {}, {}
+    closed = closed by accept or reject; an owns field that is not a list, while its task is open, is the refusal text (an unknown never reads as free; a closed task's unknown blocks nobody)."""
+    live, closed, bad = {}, {}, set()
     for e in entries:
         o = e[4] or {}
         t = o.get("task")
         if not t or t == task:
             continue
         if o.get("event") in journal.CLOSING:
-            if t in live:  # t-9118 N1: a path once held stays held until w/<t> is in main, whatever a later prepare owns
-                closed[t] = closed.get(t, []) + live.pop(t)
+            if t in live:  # t-9118 N1: a path once written stays noted until w/<t> is in main, whatever a later prepare owns
+                closed[t] = closed.pop(t, []) + live.pop(t)  # re-inserted: the dict order is the order of the close lines
+                bad.discard(t)  # an unknown of a finished task blocks nobody
         elif o.get("event") == "prepare":
             q = o.get("owns", [])
             if not isinstance(q, list) or not all(isinstance(x, str) for x in q):
-                return "held owns not judged: journal incomplete"
+                bad.add(t)
+                q = []
             live[t] = live.get(t, []) + q
-    return live, closed
+    return "held owns not judged: journal incomplete" if bad else (live, closed)
 
 
 def judge_held(groups, owns, root):
-    """The refusal line for the first path of owns held by a task of groups ((state, {task: owns}) pairs), else None; a closed task
-    holds while its branch w/<task> is not in main (B18 (e): whichever event closed it)."""
+    """The refusal line for the first path of owns held by a task of groups ((state, {task: owns}) pairs), else None; a path of a closed
+    task whose branch w/<task> is not in main prints one note naming the latest such task (B18 (e)), never a refusal."""
     door = " -- return or accept %s if it is dead or done (B14 rule 6), or narrow your owns"
+    note = None
     for state, group in groups:
         for t, qs in group.items():
             p = next((NEW.sub("", x) for x in owns for q in qs if related(x, q)), None)
             held = p is not None and (state == "open" or in_main(root, t))
-            if isinstance(held, str):
-                return held
-            if held:
-                return "held: %s by %s (%s)%s" % (p, t, state, door % t)
+            if held and state == "open":
+                return "held: %s by %s (open)%s" % (p, t, door % t)
+            note = "note: %s was last written by %s (closed, %s): its branch w/%s may hold newer bytes than main" % (
+                p, t, held if isinstance(held, str) else "not in main", t) if held else note  # a git unknown is said, never a refusal
+    print(note) if note else None  # the owner's word of 01.12.2026: a finished task's files are free; the latest closed one is named
     return None
 
 
 def held_by(entries, task, owns, root):
     """The refusal line for the first path of owns held by ANOTHER task, else None (collect, judge_held); an owns field that is not
-    a list, or a git failure, is `not judged`. Open dispatches with no owns hold nothing, said once (card B18 (e) edge, t-9118 F7)."""
+    a list, while its task is open, is `not judged`. Open dispatches with no owns hold nothing, said once (card B18 (e) edge, t-9118 F7)."""
     got = collect(entries, task)
     if isinstance(got, str):
         return got
@@ -329,7 +333,7 @@ def held_by(entries, task, owns, root):
     bare = sum(1 for qs in live.values() if not qs)
     if bare:
         print("held owns: %d open dispatches carry no owns" % bare)
-    return judge_held((("open", live), ("closed, not in main", closed)), owns, root)
+    return judge_held((("open", live), ("closed", closed)), owns, root)
 
 
 def refusal(a):

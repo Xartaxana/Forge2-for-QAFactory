@@ -8,8 +8,9 @@ BoolOp; a nested def is a row of its own) is judged always, against the `crap_li
 (1 - p)^3 + c, p = coverage of the function's own body, exact (Fraction): red when above the limit. Coverage is read only
 for a function whose worst case is above the limit (c <= limit < c^2 + c); it comes from --coverage-json (read and validated
 first, judged only when --tests-exit is 0), else from `coverage run` of the `tests` row of forge/ci-jobs.json (F254); no
-coverage module is exit 3 (F241). A file that cannot be parsed is red in every tool and no row allows it. Everything a list
-tool shares (scope, readers, list, basis, stale and reason rules, --update, raise lines, the driver) is ratchets.py's (F246).
+coverage module is exit 3 (F241), and so is a `tests` row that is local false under FORGE_CI_LOCAL=1. A file that cannot be
+parsed is red in every tool and no row allows it. Everything a list tool shares (scope, readers, list, basis, stale and reason
+rules, --update, raise lines, the driver) is ratchets.py's (F246).
 """
 import ast
 import os
@@ -170,6 +171,8 @@ def tests_command(root):
         raise ratchets.Refuse(str(exc))
     row = {r["id"]: r for r in rows}.get("tests", {"state": "", "command": ""})
     cmd = row["command"] if row["state"] == "built" else ""
+    if ci.skipped_here(row):
+        raise NotJudged("tests row is local: false; Actions runs it")
     if not cmd.startswith(PYTEST):
         raise NotJudged("no pytest tests row")
     return cmd[len(PYTEST):]

@@ -843,6 +843,14 @@ def test_unsure_twice_listed():
     assert any("false alarms 1 of 1 intact passages (1 of 2 passage runs marked)" in l for l in lines if l.startswith("ruler new:"))
 
 
+def test_judge_head_names_the_intact_row_as_the_reverse_case():
+    """L-83: an answer that only agrees with an intact passage was marked caught; the head must name that row's reverse rule."""
+    text = seeded.judge_prompt(KEY, ["T1.D1", "I1"], "X", "answer")
+    assert "A row marked `intact passage` is the reverse case" in text and "adds a true qualification is `missed`" in text
+    assert "## Output X" in text and "- T1.D1: catch: " in text
+    assert "- I1: intact passage (caught = the output raises a blocker on it): the loop bound\n" in text
+
+
 @pytest.mark.parametrize("model,bound,line", [  # expected from: spec item 4, W-268
     ("opus", "claude-opus-5-5", "not due: critic 0"), ("sonnet", "claude-opus-5-5", "due: critic model changed"),
     ("claude-opus-5-5", "claude-opus-5-5", "not due: critic 0"), ("opus-5", "claude-opus-5-5", "due: critic model changed"),

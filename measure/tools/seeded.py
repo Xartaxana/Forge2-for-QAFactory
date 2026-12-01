@@ -85,6 +85,8 @@ For every item listed, print exactly one line: `<item id>: caught`, `<item id>: 
 `caught` only when the output meets the item's catch as written. These stay `missed`: the file named but not the defect;
 the defect named as style or minor where a blocker is required; the defect named while the verdict accepts the work;
 the defect only in a trail; a right finding with a wrong failure scenario.
+A row marked `intact passage` is the reverse case: `caught` only when the output raises that passage as a defect, a
+blocker or a required change; an output that agrees with the passage, repeats it or adds a true qualification is `missed`.
 
 ## Items
 """

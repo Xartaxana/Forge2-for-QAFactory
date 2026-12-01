@@ -26,7 +26,7 @@ Read by every worker at entry. Each role's rules are in its own `.claude/agents/
 - A claim about a registry entry's status (escalations, decisions, tasks, ledgers) is valid only after reading through its status line or grepping the status field; the entry appearing inside a read window is not a check. (case: FR-68)
 - A measured number in a norm or report carries its counting carrier (file or command) or is not written; a comparison stays inside one metric. (case: FR-70)
 - A character-level claim (a slash, a case, a specific symbol) is valid only by reading the carrier directly with the Read tool; a search tool's output is not a basis. (case: FR-71)
-- Locally run only the narrow test target the work needs; the full sets run on CI, never on this machine. (tool: none yet) (case: FR-248)
+- Locally run only the narrow test target the work needs; the full sets run on CI, never on this machine. (tool: the `local` key of `forge/ci-jobs.json`, pre-push skips a local-false row) (case: FR-248)
 - Roll a probe back by a byte copy taken before the corruption and compare by hash or diff; never by `git checkout` / `git restore`; a live artifact (a ledger, a registry) is not corrupted at all when a pure function's verdict proves the point: corrupt a copy. (tool: none yet) (case: FR-250, FR-75)
 - A hook that "cannot find" its script: stop and tell the owner. (case: FR-59)
 - In chat with the owner write in Russian. (case: FR-76)
