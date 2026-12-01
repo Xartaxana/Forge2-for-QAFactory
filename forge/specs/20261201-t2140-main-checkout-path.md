@@ -20,7 +20,7 @@ Core (F1 (b)): private `checkout_of(root, wait=None) -> (kind, path, why)`, kind
 - journal_root(root) (F1 (b)): main if main holds `forge/tools/journal.py` and (root holds none or root is linked); else root. None -> root.
 - git_hooks_text: None -> `? (<why>)` (code as is; only rows change).
 - N5, the one lazy-import helper: `tool_module(name)` in _io.py -- `forge/tools` beside this file on sys.path once, `importlib.import_module(name)`, raises. is_main_checkout calls it with no except (its G1 raise kept); main_checkout inside its except. Scope beyond _io: F2.
-- N4, the flat journal() chain: `root = journal_root(root) if <path type, non-empty> else None`; then one if/elif chain: no root / no session id / `<jp> absent` / else run; `try: r = subprocess.run(...)` `except (OSError, SubprocessError) as exc: r, why = None, str(exc)`; after the chain at one level: the returncode why and the `worktree not judged:` relay loop. Nesting at most 3 (base ffdb9dd form).
+- N4, the flat journal() chain: `root = journal_root(root) if path_given(root) else None` (path_given = step 1's predicate); then one if/elif chain: no root / no session id / `<jp> absent` / else run; `try: r = subprocess.run(...)` `except (OSError, SubprocessError) as exc: r, why = None, str(exc)`; after the chain at one level: the returncode why and the `worktree not judged:` relay loop. Nesting at most 3 (base ffdb9dd form).
 
 ## 3. Edge table (each row: one world, one test row)
 | # | root (input) | main_checkout | journal line | git_hooks_text | invariant |
@@ -37,7 +37,7 @@ Core (F1 (b)): private `checkout_of(root, wait=None) -> (kind, path, why)`, kind
 | 10 | broken journal.py, two injections (G4): monkeypatch `hio.io.tool_module` to raise (in-process; `journal` may already sit in sys.modules), and a fixture root whose forge/tools/journal.py is broken (the subprocess) | (None, `main checkout not judged: ...`); is_main_checkout raises | `journal not written: ` + the broken file's first error line | `? (main checkout not judged:` | G1 |
 | 11 | bare repo `b.git`, and a linked worktree of it | (None, ...) both | bare: `<jp> absent`; worktree: linked door | `? (` | a bare repo has no checkout |
 | 12 | submodule `sup/mod` | (mod, '') | in mod, none in sup | mod's hooksPath | a submodule is its own checkout |
-| 13 | root None, 5, "" | (None, "no root") | `journal(...) == "no root"` | n/a | F6 class, `""` added |
+| 13 | root None, 5, "", a str holding NUL, a bytes PathLike | (None, "no root") | `journal(...) == "no root"` | n/a | F6 class, `""` added; NUL and bytes PathLike by t-2141 review N1 |
 
 test: `test_main_checkout_path[<row>]` in test_hooks.py, rows ordered 6, 8, 5, 3, 4, 2, 7, 12, 11, 10 (strongest first); each asserts main_checkout's answer (path or why prefix), the places holding the line (== expected) and git_hooks_text's prefix. One home per row, no duplicates: row 1 stays test_journal_from_linked_worktree[main-False-main-False]; the normal-main linked worktree stays [wt-False-main-False] plus the git_hooks assert of test_session_start_f3_f4_f6; row 9 stays [wt-True-wt-True]; row 13 extends test_journal_root_not_a_path with `""`; row 3 replaces [sep-False-sep-False] and test_session_start_git_hooks_separate_git_dir. M1 dies on rows 3 and 12 (main down the linked road) and 4-6 (linked as main); M3 (`None -> main = root`) dies on row 8 (measured on plan review p1, p3).
 
