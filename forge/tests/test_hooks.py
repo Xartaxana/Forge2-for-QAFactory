@@ -3,6 +3,7 @@
 itself is the thing judged. Every git subprocess runs with all GIT_* variables removed (GIT_DIR, GIT_INDEX_FILE: an
 inherited one would aim a fixture at the real repository). Tokens are built at run time, never written here."""
 import datetime
+import glob
 import importlib.machinery
 import importlib.util
 import json
@@ -11,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 import pytest
@@ -38,7 +40,7 @@ OW = "owner-word: \u00abyes, go\u00bb 2026-11-26"
 FIX = [{"id": "env-file", "kind": "path_glob", "pattern": ".env*", "what": "env file"},
        {"id": "fixture-key", "kind": "token_regex", "pattern": "ZQXK[0-9]{12}", "what": "fixture key"}]
 CI = ("import os,sys\nd=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))\n"
-      "open(d+'/ci-ran','w').close()\ne=d+'/ci-exit'\nsys.exit(int(open(e).read()) if os.path.exists(e) else 0)\n")
+      "open(os.environ.get('CI_MARK',d+'/ci-ran'),'w').close()\ne=d+'/ci-exit'\nsys.exit(int(open(e).read()) if os.path.exists(e) else 0)\n")
 
 
 def tok():
@@ -105,7 +107,7 @@ def commit(r, msg, files=None, rm=()):
 def leaky(tmp_path_factory):
     """c1 clean, c2 adds a token, c3 removes it: the token is gone from c3 and alive in the range. c4 is an evil merge."""
     r = mkrepo(tmp_path_factory.mktemp("leaky"))
-    c1 = commit(r, "base", {"s/x.txt": "clean\n"})
+    c1 = commit(r, "base", {"s/x.txt": "clean\n", "forge/tools/ci.py": CI})
     c2 = commit(r, "leak", {"s/k.txt": "key " + tok() + "\n"})
     c3 = commit(r, "unleak", rm=["s/k.txt"])
     git(r, "checkout", "-q", "-b", "side", c1)
@@ -116,7 +118,8 @@ def leaky(tmp_path_factory):
 
 
 def push(r, lines, url="o"):
-    out = hook("git/pre-push", ["origin", url], r, "".join("%s %s %s %s\n" % x for x in lines).encode())
+    # CI_MARK: a dirty tree is judged in a temporary worktree (B14), so the stub reports to a fixed path
+    out = hook("git/pre-push", ["origin", url], r, "".join("%s %s %s %s\n" % x for x in lines).encode(), CI_MARK=r + "/ci-ran")
     ran = os.path.exists(r + "/ci-ran") and not os.remove(r + "/ci-ran")
     return out[0], out[1], ran
 
@@ -235,6 +238,7 @@ def steps(tmp_path, monkeypatch, remote, url="o", ents=(), msg="m", ref="refs/he
         os.remove(root + "/forge/remote.json")
     if ci:
         put(root + "/ci-exit", str(ci))
+    monkeypatch.setattr(pp, "dirty_here", lambda r: 0)  # B14: the fixture root is no repository; its own rows are below
     msgs = [msg] if isinstance(msg, str) else msg  # one message per commit, the tip (the pushed sha) first
     ids = [c * 40 for c in "ad"][:len(msgs)]
     monkeypatch.setattr(ss, "git", lambda r, *a: msgs[ids.index(a[-1])].encode() if a[0] == "log" else (b"a" * 40 + b"\n")
@@ -279,6 +283,7 @@ def test_pre_push_steps(tmp_path, monkeypatch, kw, door, ci_ran):
 
 def test_pre_push_lines(monkeypatch, tmp_path):
     calls = []
+    monkeypatch.setattr(pp, "dirty_here", lambda r: 0)
     monkeypatch.setattr(ss, "toplevel", lambda *a: str(tmp_path))
     monkeypatch.setattr(pp.HIO, "run_steps", lambda plan, text, argv, **kw: calls.append((plan, text)) or (0, []))
     good = "refs/heads/m %s refs/heads/m %s" % ("a" * 40, Z)
@@ -1200,3 +1205,106 @@ def test_coordinator_reminder_once_and_reset(tmp_path):
     sst.reset_coordinator_mark(root, {"session_id": "s1"}, "clear")
     assert seen(call(root, tp, "Bash", agent=None, command="python -B forge/tools/journal.py --event=accept --task t")[1])
     assert not seen(call(root, tp, "Bash", agent="a1", command=jr)[1])  # a worker is never reminded
+
+
+# expected from: card B14 rule 3 and keys K9, K12-K15 (t-1966 F1, F2): (a) dirty-tree refusals, (b) branch moves, (c) add/commit
+# without paths; a linked worktree passes all; the target tree is the last -C, a cd subshell, else the input cwd
+ROWS = [("git stash", "a"), ("git reset --hard", "a"), ("git checkout -- .", "a"), ("git checkout HEAD -- .", "a"), ("git restore forge/", "a"),
+        ("git clean -fd", "a"), ("git stash list", 0), ("git stash show", 0), ("git restore --staged .", 0), ("git clean -nfd", 0),
+        ("git clean --dry-run", 0), ("git restore -s HEAD -- a.py", 0), ("git checkout -- a.py", 0), ("git checkout a.py", 0),
+        ("git switch side", "b"), ("git checkout side", "b"), ("git checkout -b y", "b"), ("git checkout --detach", "b"),
+        ("git add -A", "c"), ("git add forge/", "c"), ("git add *.py", "c"), ("git add -u", "c"), ("git commit -m x", "c"),
+        ("git commit -m x -- .", "c"), ("git commit -a -m x", "c"), ("git add a.py", 0), ("git commit -m x -- a.py", 0),
+        ("git status", 0), ("echo hi", 0)]
+
+
+@pytest.fixture(scope="module")
+def mr(tmp_path_factory):
+    r = mkrepo(tmp_path_factory.mktemp("main"))
+    put(r + "/a.py", "x\n")
+    put(r + "/forge/x.py", "x\n")
+    git(r, "add", "-A")
+    git(r, "commit", "-q", "-m", "base")
+    git(r, "branch", "side")
+    wt = str(tmp_path_factory.mktemp("wt")) + "/w"
+    git(r, "worktree", "add", "-q", "-b", "w/t-1", wt)
+    return r, wt
+
+
+def verdict(cwd, cmd, tool="Bash"):
+    got = fw.main_rule(pay(tool, cwd=cwd, command=cmd))
+    return got[1] if got else 0
+
+
+def test_main_checkout_rule(mr):
+    r, wt = mr
+    clean = [verdict(r, c) for c, _ in ROWS]
+    assert clean == [0 if want == "a" else want for _, want in ROWS]  # a clean tree is never hindered by (a)
+    for cwd in (r, wt):
+        put(cwd + "/u.txt", "x\n")  # an untracked path makes a tree dirty
+    assert [verdict(r, c) for c, _ in ROWS] == [want for _, want in ROWS]
+    assert not any(verdict(wt, c) for c, _ in ROWS)  # the worktree is its builder's own: every form passes, dirty or not
+    assert verdict(r, "git add -A", "PowerShell") == "c" and fw.main_rule(pay("Write", file_path="x")) is None
+    # target tree: the last -C and a cd subshell beat the input cwd (K14)
+    assert verdict(wt, "git -C %s stash" % r) == "a" and verdict(wt, "( cd %s && git clean -fd )" % r) == "a"
+    assert verdict(r, "git -C %s stash" % wt) == 0 and verdict(wt, "git -C %s -C %s stash" % (r, wt)) == 0
+    assert verdict(r, "(cd %s && ls); git add -A" % wt) == "c" and verdict(r, "cd %s; git stash" % wt) == 0
+    os.remove(r + "/u.txt")
+
+
+def test_main_checkout_status_unreadable_and_no_tree(mr):  # K15: (a) refuses naming git's error, (b), (c) are judged as usual
+    r, _ = mr
+    idx = r + "/.git/index"
+    keep = open(idx, "rb").read()
+    open(idx, "wb").write(b"junk")
+    try:
+        stash = fw.main_rule(pay("Bash", cwd=r, command="git stash"))
+        assert stash[1:3] == ("a", fw.STATUS_DOOR) and stash[3] and verdict(r, "git switch x") == "b" and verdict(r, "git add -A") == "c"
+    finally:
+        open(idx, "wb").write(keep)
+    gone = fw.main_rule(pay("Bash", cwd=r + "/nope", command="git add -A"))  # a tree git cannot read: judged as main, error named
+    assert gone[1] == "c" and gone[3]
+
+
+def test_main_checkout_refusal_text(mr, capsys):  # every refusal prints the command, its letter and its door
+    r, _ = mr
+    assert fw.body(pay("Bash", cwd=r, command="git add -A"), "", r) == 2
+    err = capsys.readouterr().err
+    assert "`git add -A`" in err and "rule (c)" in err and fw.MAIN_DOORS["c"] in err
+    assert all(len("foreign_write: main checkout (%s): %s" % x) <= 300 for x in fw.MAIN_DOORS.items())
+
+
+# expected from: card B14 rule 3 PRE-PUSH and K18 (t-1966 F8; F155): a dirty main checkout judges ci.py in a detached temporary
+# worktree of the pushed head, removed after, with the `judged:` line; a clean tree judges in place; no worktree -> door "worktree"
+CI14 = ("import os,sys\nd=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))\n"
+        "open(os.environ['MARK'],'w').write(d)\nsys.exit(1 if os.path.exists(d+'/bad.txt') else 0)\n")
+
+
+def test_pre_push_dirty_main_judges_a_clean_head(tmp_path, monkeypatch):
+    r = mkrepo(tmp_path / "m")
+    put(r + "/forge/tools/ci.py", CI14)
+    git(r, "add", "-A")
+    git(r, "commit", "-q", "-m", "base")
+    mark = str(tmp_path / "mark")
+
+    def go():
+        sha = git(r, "rev-parse", "HEAD")[1].strip()
+        code, out = hook("git/pre-push", ["origin", "o"], r, ("refs/heads/main %s refs/heads/main %s\n" % (sha, Z)).encode(), MARK=mark)
+        return code, out, sha, os.path.normcase(os.path.normpath(open(mark, encoding="utf-8").read()))
+
+    code, out, sha, ran = go()
+    assert code == 0 and "judged:" not in out and ran == os.path.normcase(os.path.normpath(r))  # clean: in place
+    put(r + "/bad.txt", "x\n")  # an untracked red: the dirty path is not judged
+    code, out, sha, ran = go()
+    assert code == 0 and "judged: pushed head %s in a clean checkout (1 dirty paths here not judged)" % sha in out
+    assert "forge-prepush-" in ran and not os.path.exists(ran) and len(git(r, "worktree", "list")[1].splitlines()) == 1
+    git(r, "add", "bad.txt")
+    git(r, "commit", "-q", "-m", "red")
+    assert go()[0] == 1  # clean again: in place, the tracked red is seen
+    def no_temp(**kw):
+        raise OSError("no temp")
+    monkeypatch.setattr(pp.tempfile, "mkdtemp", no_temp)
+    assert pp.ci_clean(r, "a" * 40)[1] == "worktree" and "no temp" in pp.ci_clean(r, "a" * 40)[0]
+    monkeypatch.undo()
+    before = len(glob.glob(os.path.join(tempfile.gettempdir(), "forge-prepush-*")))
+    assert pp.ci_clean(r, "1" * 40)[1] == "worktree" and len(glob.glob(os.path.join(tempfile.gettempdir(), "forge-prepush-*"))) == before
