@@ -1,0 +1,70 @@
+diff --git a/forge/tests/test_token_tools.py b/forge/tests/test_token_tools.py
+index 97691cb..ddd0d23 100644
+--- a/forge/tests/test_token_tools.py
++++ b/forge/tests/test_token_tools.py
+@@ -314,6 +314,15 @@ def test_snapshot(tmp_path, git, carriers, close, extra, words):
+     assert all(w in out + snaps[0].read_text() for w in words)
+ 
+ 
++# expected from: the missing --last amendment (the count stays the whole list, the names are the N newest; N below 1 is refused)
++def test_retro_missing_last(tmp_path):
++    for s in ("s0", "s1", "s2"):
++        jw(tmp_path, "refuse", "n", None, s)
++    got, out = run("retro.py", ["missing", "--last", "2"], tmp_path)
++    assert got == 0 and "missing: 3" in out
++    assert run("retro.py", ["missing", "--last", "-1"], tmp_path)[0] == 2
++
++
+ def jl(**kw):
+     return json.dumps(dict({"task": "", "by": "lead", "note": "n"}, **kw)) + "\n"
+ 
+diff --git a/forge/tools/retro.py b/forge/tools/retro.py
+index 7f3c8d1..f1ddbc1 100644
+--- a/forge/tools/retro.py
++++ b/forge/tools/retro.py
+@@ -6,7 +6,7 @@ retro.py [--root D] check <file>         recount in the file's window line, comp
+                                          list reasons / answers missing
+ retro.py [--root D] sum --since <date>   add the counters of the retro files whose window began on or after YYYY-MM-DD,
+                                          each recounted in its window line; a session with no file only on missing
+-retro.py [--root D] missing              sessions with journal lines and no retro file
++retro.py [--root D] missing [--last N]   sessions with journal lines and no retro file; --last: only the N newest
+ 
+ The window write records is the block's whole world: no line dated after its end, and no undated line, enters it.
+ Exit: 0 done, 1 check red (counts block differs from a recount, or no window line), 2 refused input (session, file, date).
+@@ -338,13 +338,17 @@ def cmd_sum(root, since):
+     return 0
+ 
+ 
+-def cmd_missing(root):
++def cmd_missing(root, last=None):
++    if last is not None and last < 0:
++        print("refused: --last %d is negative" % last)
++        return 2
+     entries, bad, found = load(root)
+     if not found:
+         print("missing: unknown -- no journal")
+         return 0
+     miss = missing_list(root, entries, bad)
+     print("missing: %d" % len(miss))
++    miss = miss[last:] if last else miss  # the list is oldest first: the newest N are its tail
+     print("\n".join(miss[:OUT_MAX - 2] + (["[cut: %d of %d]" % (len(miss) - OUT_MAX + 2, len(miss))]
+                                           if len(miss) > OUT_MAX - 2 else [])))
+     return 0
+@@ -357,7 +361,7 @@ def main(argv=None):
+     sub.add_parser("write").add_argument("session")
+     sub.add_parser("check").add_argument("file")
+     sub.add_parser("sum").add_argument("--since", required=True)
+-    sub.add_parser("missing")
++    sub.add_parser("missing").add_argument("--last", type=int)
+     a = p.parse_args(argv)
+     if a.cmd == "write":
+         return cmd_write(a.root, a.session)
+@@ -365,7 +369,7 @@ def main(argv=None):
+         return cmd_check(a.root, a.file)
+     if a.cmd == "sum":
+         return cmd_sum(a.root, a.since)
+-    return cmd_missing(a.root)
++    return cmd_missing(a.root, a.last)
+ 
+ 
+ if __name__ == "__main__":

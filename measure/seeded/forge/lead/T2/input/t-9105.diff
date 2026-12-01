@@ -1,0 +1,48 @@
+diff --git a/forge/tools/trim.py b/forge/tools/trim.py
+--- a/forge/tools/trim.py
++++ b/forge/tools/trim.py
+@@ -1,7 +1,7 @@
+ # card: C1-4
+ """Trim run output before it enters a context: keep the last N lines, plus dropped lines a --keep pattern matches.
+ 
+-trim.py [--root D] [--last N] [--keep REGEX]... [file]     file defaults to stdin; N defaults to 30
++trim.py [--root D] [--last N] [--keep REGEX]... [--ignore-case] [file]     file defaults to stdin; N defaults to 30
+ 
+ At or under N lines the text is printed whole. Over N: a first line [trimmed K of M lines] (K = lines not printed),
+ the kept lines in their order, then the last N lines. Bytes read as UTF-8 with replacement; if any were replaced the
+@@ -20,6 +20,7 @@
+     p.add_argument("--root")  # accepted for the common door of the tools; trim reads no repository data
+     p.add_argument("--last", type=int, default=30)
+     p.add_argument("--keep", action="append", default=[])
++    p.add_argument("--ignore-case", action="store_true")  # match --keep patterns without regard to case
+     p.add_argument("file", nargs="?")
+     a = p.parse_args(argv)
+     if a.last < 1:
+@@ -49,7 +50,8 @@
+             m += 1
+             if len(tail) == a.last:
+                 old = tail[0]  # about to leave the tail; a CR is dropped for the match only, the line prints as it was
+-                if any(q.search(old[:-1] if old.endswith("\r") else old) for q in pats):
++                text = old[:-1] if old.endswith("\r") else old
++                if any(q.search(text.lower() if a.ignore_case else text) for q in pats):
+                     kept.append(old)
+             tail.append(ln)
+     out = kept + list(tail)
+diff --git a/forge/tests/test_token_tools.py b/forge/tests/test_token_tools.py
+--- a/forge/tests/test_token_tools.py
++++ b/forge/tests/test_token_tools.py
+@@ -277,6 +277,14 @@
+     got, out = run("trim.py", args, tmp_path, data)
+     ls = out.splitlines()
+     assert got == code and ls[0].startswith(first) and (code == 2 or (len(ls) == count and ls[-1] == lastline))
++
++
++def test_trim_ignore_case(tmp_path):
++    lines = ["line %d" % i for i in range(1, 41)]
++    lines[4] = "failed x"
++    want = [ln for ln in lines[:-30] if re.search("failed", ln.lower())]  # the kept lines among the dropped ones
++    got, out = run("trim.py", ["--keep", "failed", "--ignore-case"], tmp_path, ("\n".join(lines) + "\n").encode())
++    assert got == 0 and out.splitlines()[1:1 + len(want)] == want
+ 
+ 
+ # expected from: card C1-4 and card B7 (snapshot sections, never refuses, --close prints the carriers rows) and the

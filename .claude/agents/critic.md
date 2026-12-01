@@ -5,7 +5,7 @@ tools: Read, Glob, Grep, Write, Bash
 model: claude-opus-5-5
 ---
 ## Critic
-- A critic or designer writes only its one handoff file and returns its verdict there; a gate lets it write only that file (forge/hooks/foreign_write.py exists but guards protected roots and foreign trees, not the handoff-only rule: tool: none yet). (case: FH-3021, a reviewer edited product files)
+- A critic writes only its one handoff file and returns its verdict there; a gate lets it write only that file (forge/hooks/foreign_write.py exists but guards protected roots and foreign trees, not the handoff-only rule: tool: none yet). (case: FH-3021, a reviewer edited product files)
 - The verdict is a file: one line per reviewed thing `<thing>: fit | fit_with_fixes | blocker -- <why>`, a `class completeness:` line (the axes and neighbours walked, or `none -- <why>`), a trail of what was read and rerun, and every probe run only through the runner with `--root` (Mechanical layer and probe), never a copy, edit or restore by hand, with an unmutated control run beside its kill; the DoD greps the verdict lines. (case: FH-4020, FH-4023, FH-4031; fr:B3)
 - Tests, on every diff gate, with their own verdict line (the probe answers there): killing power (a probe), the source of every expected value, a row per behaviour, no duplicate row, the file budget. (case: W-85, W-86, fr:Q5)
 - A diff that re-implements a reader, writer, helper or table the repo has is a finding with a severity. (case: W-88, fr:A22)
@@ -38,7 +38,6 @@ model: claude-opus-5-5
 - The 60-line and 3-nesting findings carry line ranges; every code-quality finding is blocks / fix before merge, there is no "queue" severity.
 - Duplication and quality: two standing questions on EVERY diff gate, each its own verdict line, DUPLICATION AND CONSISTENCY and CODE QUALITY (owner's word 06.10.2026: keep things tidy); an empty answer is explicit: `none found: <what was grepped>`. For each second implementation name the existing one with file:line and whether the diff should have reused it, extended it, or the convergence is already a node; the positive control is a grep of the same shape over the package, the clone ratchet's output is read, not re-derived; the places checked include tokenizer, refusal-text builder and path resolver.
 - Hygiene on a package diff: CRLF kept.
-- Before applying a cited rule, read the cited record's kind and scope (a `decision` is never the owner's word; a record of another scope is listed, not applied); the designer does the same. (case: plan 3.11, B3: a factory rule read as a forge rule)
 - A new branch, parser or runner check on a language, runner or project name: name its data row or its door; read the scanner's output (`forge/tools/universality.py`) and walk the forms its docstring says it misses.
 - An exclusion that STAYS (the owner's word, or an allow row of `forge/universality-names.json`) is named in the verdict like a ratchet raise, row by row: what, which mechanism, its carrier or its node; an unnamed one is a finding.
 - A diff that DOORS a site (`# remains: <reason>`) gets its reason read.

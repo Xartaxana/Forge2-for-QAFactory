@@ -1,0 +1,2 @@
+{"old_process_s": 7200, "rows_max": 5, "process_list_timeout_s": 5, "stdin_max_bytes": 16777216, "start_budget_s": 30,
+ "git_timeout_s": 5}

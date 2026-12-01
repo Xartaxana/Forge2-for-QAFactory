@@ -50,8 +50,8 @@ def box(tmp_path, monkeypatch, capsys, git_template):
         json.dump(WORDS, fh)
     monkeypatch.setenv("WORKLIST_TODAY", "2026-11-27")
     monkeypatch.delenv("FORGE_SESSION", raising=False)
-    real = wl.words.linked_worktree  # two git calls per write: off for speed, one row below runs the real one
-    monkeypatch.setattr(wl.words, "linked_worktree", lambda r: False)
+    real = wl.journal.linked  # a git call per write: off for speed, one row below runs the real one
+    monkeypatch.setattr(wl.journal, "linked", lambda r: False)
     # Perf (t-2103 15b): before repo() the root is no git repository, so the tag read is one git process that can only fail;
     # it answers that failure without the process. repo() puts the real reader back.
     # the parser is a pure value (no state between parse_args calls): built once per module, 185 builds cost 0.8 s
@@ -221,6 +221,24 @@ def test_question_done_needs_answer(box):  # K3
     assert box("set", q, "--state", "done", "--answer", "W-1")[0] == 0 and box.store()["records"][0]["for"] == "owner"
 
 
+def test_line_reference_refused_at_every_write_point(box):  # L-54: 'ratchets.py:358' made refs.py red on push
+    t, r = box.add("plain"), "see ratchets.py:358"
+    for a in (("add", "--kind", "task", "--topic", "gates", "--text", r, "--source", "session:s1", "--new"), ("set", t, "--note", r),
+              ("set", t, "--state", "dropped", "--reason", r), ("set", t, "--state", "held", "--probe-action", r, "--probe-who", "lead")):
+        assert "cites a line reference ratchets.py:358: write path::symbol or a key, never a line number" in box(*a)[1]
+
+
+def test_line_judge_raising_fails_closed(box, monkeypatch):  # E2
+    t = box.add("x")
+    monkeypatch.setattr(__import__("refs"), "line_ref_tokens", lambda text: 1 / 0)
+    assert "text: cannot judge line references: division by zero" in box("set", t, "--note", "y")[1]
+
+
+@pytest.mark.parametrize("ans, ok", [("D-1", True), ("D-9", False), ("D-0", False), ("L-5", False), ("", False)])
+def test_question_done_by_decision(box, ans, ok):  # E4
+    assert (box("set", box.add("ask", kind="question"), "--state", "done", "--answer", ans)[0] == 0) is ok
+
+
 def test_due_date_on_top_and_check_reads_no_clock(box, monkeypatch):  # K4: a date passing never turns CI red
     box.add("later")
     h = box.add("held")
@@ -364,7 +382,7 @@ def test_linked_worktree_root_refused(box, monkeypatch):  # B14 K6: the single w
     repo(box)
     wt = box.root + "-wt"
     subprocess.run(["git", "-C", box.root, "worktree", "add", "-q", wt, "-b", "w"], check=True)
-    monkeypatch.setattr(wl.words, "linked_worktree", box.real)
+    monkeypatch.setattr(wl.journal, "linked", box.real)
     try:
         code = wl.main(["--root", wt, "set", "L-1", "--note", "n"])
         assert code == 2 and box.store()["records"][0]["history"] == []
