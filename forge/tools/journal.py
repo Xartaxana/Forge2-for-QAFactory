@@ -2,18 +2,22 @@
 """The journal: one JSON line per event in logs/journal/<session>.jsonl (cards C1-4, B2, B7, B9).
 
 journal.py [--root D] --event E --note T [--task ID] [--by WHO] [--session S]   append one line (--by required on accept)
+journal.py ... --event prepare [--seed-from D]                                    no --task: issue t-<n> (field issued)
 journal.py [--root D] read [--session S] [--last N]                              print the lines, ts order
-journal.py [--root D] open                                                        task ids dispatched, not closed
+journal.py [--root D] open                                                        <task>@<session> open, prepared; collisions
 
 Exit: 0 done, 1 journal busy / an unparsable line (never skipped), 2 refused input (event, task, note, session).
 The closed event list lives here and nowhere else; hooks of later cards import load() and open_tasks().
-Two residuals, known: without --session and FORGE_SESSION a line may land in another live session's file (hooks pass
-the session), and a note that starts with a hyphen is given as --note=<text> (argparse refuses `--note -x`).
+B14: no --session and no FORGE_SESSION -> refused; a root that is a linked worktree -> refused (D-1: no take-over event);
+`prepare` (D-4) is the one line that holds an id and its owns before the launch; `dispatch --task` names a prepared or
+dispatched id that is not closed. Residual, known: a note that starts with a hyphen is given as --note=<text>.
 """
 import argparse
 import json
 import os
+import calendar
 import re
+import subprocess
 import sys
 import time
 
@@ -30,7 +34,8 @@ EVENTS = ("dispatch", "accept", "reject", "return", "session_end", "cap_warning"
           "dispatch_skipped",  # t-2059 B4: COORDINATOR.md makes this event the Lead's only legal door to do a role's work itself
           "escalated",  # old rule 1047, returned by the owner 26.11.2026: work moved one tier up
           "lead_degraded", "lead_restored",  # old rules 1141-1145 (t-2066): the Lead degradation window, COORDINATOR.md
-          "defect_found", "calibrated")  # t-2071 F3: COORDINATOR.md's defect record (task = the ORIGINAL accept) and
+          "defect_found", "calibrated",
+          "prepare")  # B14 D-4: the id and the owns held before a launch; only `dispatch` is a launch  # t-2071 F3: COORDINATOR.md's defect record (task = the ORIGINAL accept) and
 # calibration record had no event the one writer accepts
 # dispatch_skipped, escalated, lead_degraded, lead_restored, defect_found, calibrated neither open nor close a task:
 # only dispatch opens one; a late defect is recorded against accepted work, never by reopening it (COORDINATOR.md)
@@ -44,6 +49,7 @@ AGENT_NOTE_RE = re.compile(r"[a-z][a-z0-9-]*: ")
 # a dispatch; the task stays open and is listed RESULT PENDING until its accept or reject
 CLOSING = ("accept", "reject")
 NOTE_MAX = 300
+TID = re.compile(r"t-(\d+)")  # raw text, `test-12` included: an error toward a higher id, never a collision
 LOCK_WAIT_S = 10
 
 
@@ -97,7 +103,7 @@ def open_tasks(root, loaded=None):
 
 
 def states(entries):
-    """task -> "" (closed), "open" or "pending" (its last dispatch/return/closing event is a return). A return with no
+    """task -> "" (closed), "prepared", "open" or "pending" (its last dispatch/return/closing event is a return). A return with no
     prior dispatch, or after a close, is ignored; a new dispatch makes the task open again, not pending."""
     last = {}
     for e in entries:
@@ -107,6 +113,8 @@ def states(entries):
             continue
         if ev == "dispatch":
             last[t] = "open"
+        elif ev == "prepare":  # holds the owns, runs nothing: a live state never falls back to prepared
+            last[t] = last.get(t) or "prepared"
         elif t in last and ev in CLOSING:
             last[t] = ""
         elif last.get(t) and ev == "return":
@@ -117,18 +125,6 @@ def states(entries):
 def pending(entries):
     """Task ids whose last closing-relevant event is a return: the worker stopped, the acceptance is still owed."""
     return [t for t, s in states(entries).items() if s == "pending"]
-
-
-def pick_session(root, given):
-    if given is None:
-        given = os.environ.get("FORGE_SESSION")
-    if given is None:
-        d = jdir(root)
-        cand = [os.path.join(d, f) for f in os.listdir(d)
-                if f.endswith(".jsonl") and f != "git-hooks.jsonl"] if os.path.isdir(d) else []
-        given = os.path.basename(max(cand, key=lambda p: os.stat(p).st_mtime))[:-6] if cand else \
-            "s-" + time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-    return given
 
 
 def take_lock(path, wait_s=None):
@@ -175,7 +171,71 @@ def append_bytes(path, data):
         fh.write(lead + data)
 
 
-def write(a):
+class Refused(Exception):
+    """An input the journal refuses with its door (exit 2); nothing is written."""
+
+
+def linked_worktree(root):
+    """True when root is a linked worktree: its own git dir differs from the common one (B14 rule 4, F2). A root that is no
+    repository passes, as tests need; any other git failure writes on with a line saying so (a named residual)."""
+    try:
+        r = subprocess.run(["git", "-C", root, "rev-parse", "--git-dir", "--git-common-dir"], capture_output=True,
+                           text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError) as exc:
+        print("worktree not judged: %s" % exc)
+        return False
+    if r.returncode:
+        if "not a git repository" not in r.stderr:
+            print("worktree not judged: %s" % r.stderr.strip()[:200])
+        return False
+    a, b = (os.path.realpath(os.path.join(root, x)) for x in r.stdout.split("\n")[:2])
+    return a != b
+
+
+def ids_in(text):
+    return max((int(m) for m in TID.findall(text)), default=0)
+
+
+def issue(root, seed_from, loaded):
+    """(task, extra line fields): 1 + the largest t-<digits> of every raw journal line (B14 rule 1). The first issue, while no
+    line carries `issued`, is seeded from the tracked files and --seed-from (the old forge's journal) too (t-1966 F7)."""
+    entries, bad, _ = loaded
+    if any(b.startswith("unreadable") for b in bad):  # unknown is never zero
+        raise Refused("a journal file is unreadable (%s): no id is issued" % "; ".join(bad))
+    top = {"journal": max((ids_in(e[3]) for e in entries), default=0)}
+    first = next(((e[1], e[2]) for e in entries if (e[4] or {}).get("issued") is True), None)
+    if first:
+        if seed_from:
+            print("seeded already: %s:%d" % first)
+        return "t-%d" % (top["journal"] + 1), {"issued": True}
+    if not seed_from:
+        raise Refused("first issue: pass --seed-from <the old forge's logs/journal>")
+    try:
+        g = subprocess.run(["git", "-C", root, "grep", "-h", "-o", "-E", "t-[0-9]+"], capture_output=True, text=True, timeout=60)
+        why = g.stderr.strip()[:200] if g.returncode not in (0, 1) else None
+    except (OSError, subprocess.SubprocessError) as exc:
+        why = str(exc)
+    if why:
+        raise Refused("git cannot list the tracked files: %s" % why)
+    top["tracked files"] = ids_in(g.stdout)
+    if not os.path.isdir(seed_from):
+        raise Refused("--seed-from %s is not a directory (wrong path?)" % seed_from)
+    top[seed_from] = 0
+    for dp, _, names in os.walk(seed_from):
+        for f in (n for n in names if n.endswith(".jsonl")):
+            try:
+                with open(os.path.join(dp, f), encoding="utf-8", errors="replace") as fh:
+                    top[seed_from] = max(top[seed_from], ids_in(fh.read()))
+            except OSError as exc:
+                raise Refused("--seed-from file unreadable: %s" % exc)
+    if not top[seed_from]:
+        raise Refused("--seed-from %s holds no t-<digits> (wrong path?)" % seed_from)
+    src, m = max(top.items(), key=lambda kv: kv[1])
+    return "t-%d" % (m + 1), {"issued": True, "seed": "%s; largest t-%d from %s" % (seed_from, m, src)}
+
+
+def write(a, held=False, issued=None):
+    """Append one line. held: the caller (dispatch.py new) holds the journal lock and may pass `issued`, the (task, fields) it took."""
     if a.event not in EVENTS:
         print("unknown event %r; the closed list: %s" % (a.event, ", ".join(EVENTS)))
         return 2
@@ -196,27 +256,63 @@ def write(a):
     if a.event == "accept" and not a.by:  # t-2071 F4: a default acceptor read every unnamed accept as the Lead's
         print("--by is required for accept: name the acceptor, read as a rank against the executor's")
         return 2
-    session = pick_session(a.root, a.session)
+    session = a.session or os.environ.get("FORGE_SESSION")
+    if not session:  # B14: the guess at the newest file is withdrawn, a line must not land in another session's file
+        print("no session id: pass --session <id> (B2 prints it at start)")
+        return 2
     if not SESSION_RE.fullmatch(session):
         print("the session id must match [A-Za-z0-9_-]{1,128}")
         return 2
-    obj = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "task": a.task or "", "event": a.event,
-           "by": a.by or "lead", "note": note}
-    line = json.dumps(obj, ensure_ascii=False)
+    if linked_worktree(a.root):
+        print("root %s is a linked worktree: run python -B <main checkout>/forge/tools/journal.py" % a.root)
+        return 2
     os.makedirs(jdir(a.root), exist_ok=True)
     lock = os.path.join(jdir(a.root), ".lock")
-    fd = take_lock(lock)
-    if fd is None:
+    fd = None if held else take_lock(lock)
+    if not held and fd is None:
         print("journal busy: %s held for over %d s, nothing written" % (lock, LOCK_WAIT_S))
         return 1
     try:
+        loaded = load(a.root)
+        st = states(loaded[0]).get(a.task)
+        task, extra, tail = a.task or "", {}, ""
+        try:
+            if a.event == "prepare" and not task:
+                task, extra = issued or issue(a.root, a.seed_from, loaded)
+            elif a.event == "prepare" and st is None:
+                raise Refused("%s was never prepared or dispatched: omit --task, the journal issues ids" % task)
+            elif a.event == "dispatch" and not st:
+                raise Refused("%s is %s: prepare it first (python -B forge/tools/dispatch.py new ...%s)" % (
+                    task, "closed" if st == "" else "not prepared", " --task " + task if st == "" else ""))
+        except Refused as exc:
+            print(exc)
+            return 2
+        if a.event == "prepare":
+            extra.update({k: v for k, v in (("role", a.role), ("owns", a.owns), ("dod", a.dod)) if v})
+        if a.event in CLOSING and st == "":  # t-1966 F5: a late close is written and shown, never refused
+            e = [e for e in loaded[0] if e[4] and e[4].get("task") == task and e[4].get("event") in CLOSING][-1]
+            tail = "already closed by %s:%d: %s" % (e[1], e[2], e[4].get("note") or "(no note)")
+        obj = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "task": task, "event": a.event,
+               "by": a.by or "lead", "note": note, **extra}
+        line = json.dumps(obj, ensure_ascii=False)
         path = os.path.join(jdir(a.root), session + ".jsonl")
         append_bytes(path, (line + "\n").encode("utf-8"))
     finally:
-        release_lock(fd)
+        if fd is not None:
+            release_lock(fd)
     print(path)
     print(line)
+    if tail:
+        print(tail)
     return 0
+
+
+def age(ts):
+    try:
+        m = int((time.time() - calendar.timegm(time.strptime(ts, "%Y-%m-%dT%H:%M:%SZ"))) // 60)
+    except ValueError:
+        return "age unknown"
+    return "%d min" % m if m < 120 else "%d h" % (m // 60)
 
 
 def main(argv=None):
@@ -227,6 +323,10 @@ def main(argv=None):
     p.add_argument("--task")
     p.add_argument("--by")  # lead when absent, except on accept (write refuses it)
     p.add_argument("--session")
+    p.add_argument("--seed-from")  # B14 rule 1: the first issue only
+    p.add_argument("--role")  # prepare's fields (D-4), given by dispatch.py new
+    p.add_argument("--owns", nargs="*")
+    p.add_argument("--dod")
     sub = p.add_subparsers(dest="cmd")
     r = sub.add_parser("read")
     r.add_argument("--session", dest="rsession")
@@ -249,7 +349,18 @@ def main(argv=None):
     loaded = load(a.root)  # one read: a line appended between two reads showed a closed task as open
     status, tasks, bad = open_tasks(a.root, loaded)
     wait = set(pending(loaded[0]))
-    tasks = [t + (" RESULT PENDING" if t in wait else "") for t in tasks]
+    who, prep, issued = {}, {}, {}
+    for ts, f, n, raw, o in loaded[0]:
+        if o and o["event"] in ("dispatch", "prepare"):
+            who[o["task"]], prep[o["task"]] = f[:-6], ts
+        if o and o.get("issued") is True:
+            issued.setdefault(o["task"], []).append(f)
+    st = states(loaded[0])
+    tasks = ["%s@%s%s" % (t, who.get(t, "?"), " RESULT PENDING" if t in wait else
+                          " PREPARED %s" % age(prep[t]) if st[t] == "prepared" else "") for t in tasks]
+    for t, fs in issued.items():
+        if len(fs) > 1:
+            print("collision: %s issued in %s" % (t, ", ".join(fs)))
     if status == "unknown":
         print("unknown -- no journal")
         return 0

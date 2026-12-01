@@ -1,13 +1,15 @@
 # card: C1-4
 """Print a dispatch's header lines checked, or check a header already written (cards C1-4, B5).
 
-dispatch.py [--root D] new --role R --task T --given P... --owns P... --non-goals X --handoff X --edges X --dod CMD
-                           --siblings X [--test X]      print the header lines, exit 0 only when check passes
+dispatch.py [--root D] new --role R [--task T] --given P... --owns P... --non-goals X --handoff X --edges X --dod CMD
+                           --siblings X [--test X] [--session S] [--seed-from D]
+                                                        issue the id (no --task), check the header and the owns, write one
+                                                        `prepare` line; exit 0 only when check passes and the line is written
 dispatch.py [--root D] check <file | ->                 one line `missing: <name>` per absent line; else ok
 
-Exit: 0 ok, 1 something missing or repeated or an owns path not absolute / outside the root, 2 unknown role, a newline
-in a value or a file that cannot be read. Lines inside fences or after > are no header lines.
-A called tool: it gates nothing. The caps line reads forge/caps.json (card B5), a JSON array of rows with role,
+Exit: 0 ok, 1 something missing or repeated, an owns path not absolute / outside the root or held by another prepared or open
+task (B14, D-4: a refusal writes nothing), 2 unknown role, a newline in a value, no session id or a file that cannot be read. Lines inside fences or after > are no header lines.
+`check` gates nothing. The caps line reads forge/caps.json (card B5), a JSON array of rows with role,
 tokens_warn, tokens_stop, wall_warn_s, wall_stop_s; absent, malformed or with no worker row -> `caps: missing`; a role
 without its row -> the strictest worker row and a note (reader: hooks/budget.py; not loadable -> `caps: missing` naming it).
 """
@@ -16,6 +18,10 @@ import importlib.util
 import os
 import re
 import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import journal  # noqa: E402 -- one lock, one writer, one state reader
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ROLES = ("scout", "builder", "critic", "designer")
@@ -119,6 +125,21 @@ def check(text, root):
     return 1 if bad else 0
 
 
+def related(p, q):
+    p, q = (os.path.normcase(os.path.normpath(x.strip("`"))) for x in (p, q))
+    return p == q or p.startswith(q + os.sep) or q.startswith(p + os.sep)
+
+
+def held_by(entries, task, owns):
+    """`<other task>@<session>` of the first prepared or open task whose prepare line holds a path related to owns, else None."""
+    live, held = journal.states(entries), {}
+    for e in entries:
+        o = e[4]
+        if o and o["event"] == "prepare" and o["task"] != task and live.get(o["task"]) and isinstance(o.get("owns"), list):
+            held[o["task"]] = (o["owns"], e[1][:-6])
+    return next(("%s@%s (%s)" % (t, s, q) for t, (qs, s) in held.items() for q in qs if any(related(p, q) for p in owns)), None)
+
+
 def new(a):
     if a.role not in ROLES:
         print("unknown role %r; roles: %s" % (a.role, ", ".join(ROLES)))
@@ -129,19 +150,45 @@ def new(a):
         if v and re.search(r"[\r\n]", v):
             print("--%s holds a newline; a one-line value takes none" % f)
             return 2
-    dod = a.dod
-    if dod and not TICKS.search(dod):
-        dod = "`%s`" % dod
-    rows = ["task: %s" % (a.task or ""), "role: %s" % a.role, caps_line(a.root, a.role)]
-    for n, paths in (("given", a.given), ("owns", a.owns)):
-        rows += ["%s:" % n] + ["`%s`" % q if " " in q else q for q in paths]
-    rows += ["non-goals: %s" % (a.non_goals or ""), "handoff: %s" % (a.handoff or ""), "edges: %s" % (a.edges or ""),
-             "DoD: %s" % (dod or ""), "siblings: %s" % (a.siblings or "")]
-    if a.test or a.role == "builder":
-        rows.append("test: %s" % (a.test or ""))
-    text = "\n".join(rows) + "\n"
-    print(text, end="")
-    return check(text, a.root)
+    if not (a.session or os.environ.get("FORGE_SESSION")):
+        print("no session id: pass --session <id> (B2 prints it at start)")
+        return 2
+    lock = os.path.join(journal.jdir(a.root), ".lock")
+    os.makedirs(os.path.dirname(lock), exist_ok=True)
+    fd = journal.take_lock(lock)  # one lock from the id to the line: two requests for one area cannot both win (D-4)
+    if fd is None:
+        print("journal busy: %s held for over %d s, nothing written" % (lock, journal.LOCK_WAIT_S))
+        return 1
+    try:
+        loaded = journal.load(a.root)
+        try:
+            task, extra = (a.task, None) if a.task else journal.issue(a.root, a.seed_from, loaded)
+        except journal.Refused as exc:
+            print(exc)
+            return 2
+        dod = a.dod
+        if dod and not TICKS.search(dod):
+            dod = "`%s`" % dod
+        rows = ["task: %s" % task, "role: %s" % a.role, caps_line(a.root, a.role)]
+        for n, paths in (("given", a.given), ("owns", a.owns)):
+            rows += ["%s:" % n] + ["`%s`" % q if " " in q else q for q in paths]
+        rows += ["non-goals: %s" % (a.non_goals or ""), "handoff: %s" % (a.handoff or ""), "edges: %s" % (a.edges or ""),
+                 "DoD: %s" % (dod or ""), "siblings: %s" % (a.siblings or "")]
+        if a.test or a.role == "builder":
+            rows.append("test: %s" % (a.test or ""))
+        text = "\n".join(rows) + "\n"
+        print(text, end="")
+        code = check(text, a.root)
+        clash = held_by(loaded[0], task, a.owns)
+        if clash:
+            print("owns held: %s" % clash)
+        if code or clash:
+            return code or 1
+        ns = argparse.Namespace(root=a.root, event="prepare", note="prepared: %s %s" % (a.role, task), task=a.task, by="lead",
+                                session=a.session, seed_from=a.seed_from, role=a.role, owns=a.owns, dod=dod)
+        return journal.write(ns, held=True, issued=(task, extra) if extra else None)
+    finally:
+        journal.release_lock(fd)
 
 
 def main(argv=None):
@@ -152,6 +199,8 @@ def main(argv=None):
     n.add_argument("--role", required=True)
     for f in ("task", "non-goals", "handoff", "edges", "dod", "siblings", "test"):
         n.add_argument("--" + f, dest=f.replace("-", "_"))
+    n.add_argument("--session")
+    n.add_argument("--seed-from")
     for f in PATHS:
         n.add_argument("--" + f, nargs="*", default=[])
     c = sub.add_parser("check")
