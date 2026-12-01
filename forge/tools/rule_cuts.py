@@ -46,6 +46,7 @@ Parsed = collections.namedtuple("Parsed", "lines blocks ids sents")
 Frag = collections.namedtuple("Frag", "place text ids toks nums")
 Unit = collections.namedtuple("Unit", "place text toks nums")
 Line = collections.namedtuple("Line", "kind target to text err")
+Walked = collections.namedtuple("Walked", "kind place raw ids")
 
 
 # ---- text: normal form, words, sentences, the parse of one rule file
@@ -103,31 +104,40 @@ def kind_of(raw, fence):
         return "fence"
     if HEADING_RE.match(raw) and not fence:
         return "heading"
-    if IDS_RE.match(raw):
+    if IDS_RE.match(raw) and not fence:  # B15 K33 (D-15 on F6): a `carry:` line shown inside a fence carries no id
         return "ids"
     if not re.search(r"\w", raw):
         return "blank"  # a blank line, a table separator, a rule: no token
     return "item" if ITEM_RE.match(raw) else "text"
 
 
-def parse(rel, text, into):
-    """Add one rule file's text lines, blocks (a paragraph, a list item with its continuation, a table row) and carry ids to
-    into; a place is `<file>::<heading>`, `(top)` above the first heading."""
-    place, fence, block = "%s::(top)" % rel, False, []
-    for raw in text.split("\n") + [""]:
+def walk(rel, text):
+    """The one reader of a rule file (B15 D-5.1, imported by carry.py): one Walked per text line with its kind, its place
+    `<file>::<heading>` (`(top)` above the first heading) and the ids of a `carry:`/`rows:` line, every place of an id kept."""
+    place, fence, out = "%s::(top)" % rel, False, []
+    for raw in text.split("\n"):
         kind = kind_of(raw, fence)
         fence ^= kind == "fence"
-        if kind != "text" and block:
-            into.blocks.append((block[0], " ".join(block[1:])))
-            block = []
         if kind == "heading":
             place = "%s::%s" % (rel, raw.strip().lstrip("#").strip() or "(top)")
-        elif kind == "ids":
-            for rid in filter(None, re.split(r"[\s,]+", IDS_RE.match(raw).group(1))):
-                into.ids.setdefault(rid, place)
-        elif kind in ("item", "text"):
-            block = (block or [place]) + [norm(raw)]
-            into.lines.append((place, raw, norm(raw)))
+        ids = [r for r in re.split(r"[\s,]+", IDS_RE.match(raw).group(1)) if r] if kind == "ids" else []
+        out.append(Walked(kind, place, raw, ids))
+    return out
+
+
+def parse(rel, text, into):
+    """Add one rule file's text lines, blocks (a paragraph, a list item with its continuation, a table row) and carry ids to
+    into, read through walk; the base map keeps an id's first place (its gone line names it)."""
+    block = []
+    for w in walk(rel, text) + [Walked("blank", None, "", [])]:
+        if w.kind != "text" and block:
+            into.blocks.append((block[0], " ".join(block[1:])))
+            block = []
+        for rid in w.ids:
+            into.ids.setdefault(rid, w.place)
+        if w.kind in ("item", "text"):
+            block = (block or [w.place]) + [norm(w.raw)]
+            into.lines.append((w.place, w.raw, norm(w.raw)))
 
 
 def read(files):

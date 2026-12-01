@@ -15,6 +15,9 @@ D = "forge/specs/recon/carry"
 SPEC = "### A1 One\n- keys: K1 a; K2 b\n### A2 Two\n### A3 Three\n### B7 Dup\n### B7 Dup\n### B8 Eight\n**F5** a spec line\n"
 PAGE = "a" * 20
 COLS = carry.COLS
+RC = {"schema": "rule-cuts/1", "files": ["CLAUDE.md", ".claude/skills/*/SKILL.md"], "keep": 0.6, "prefix": 4, "gist_min": 3,
+      "not_confirming": []}  # K24's fixture set
+WORDS = json.dumps({"schema": "words/2", "records": [{"id": "W-1", "kind": "word"}]})
 OK = dict(id="XX-1", source="a.md", section="(top)", kind="rule", what=PAGE, verdict="carried", where="A1", proof="A1 K1",
           note="-", searched="-", decider="-", topic="-")
 
@@ -32,11 +35,12 @@ def ledger(rows, head=None, freeze=("a.md",), header="| " + " | ".join(COLS) + "
     if freeze is not None:
         out += ["<!-- freeze:begin -->"] + ["- %s %s" % (f, "0123456789ab") if not f.startswith("none") else "- " + f
                                            for f in freeze] + ["<!-- freeze:end -->"]
-    return "\n".join(out + ["", header, "|---|", ""] + rows) + "\n"
+    return "\n".join(out + ["", header, "|---|"] + rows) + "\n"
 
 
-def world(tmp_path, files, topics=True):
+def world(tmp_path, files, topics=True, base=None):
     for rel, text in dict({"forge/refs.json": json.dumps({"card_id": "A<n> | B<n> | C<d>-<n>"}), "forge/specs/s.md": SPEC,
+                           "forge/rule-cuts.json": json.dumps(RC), "forge/owner-words.yaml": WORDS, **(base or {}),
                            **({"forge/worklist-rows.yaml": json.dumps({"kinds": [], "topics": [{"id": "gates", "label": "g"}], "sources": []})} if topics else {})},
                           **{"%s/%s" % (D, k): v for k, v in files.items()}).items():
         p = tmp_path / rel
@@ -67,14 +71,21 @@ CELLS = [
     (R(**dict(DROP, decider="owner W-99999")), "does not resolve"), (R(**dict(DROP, decider="who")), "decider 'who' is in no form"),
     (R(**dict(DROP, note="opposite: F5")), "write it `not-found`"), (R(**dict(DROP, note="opposite: F5", decider="architect 2026-11-26")), ""),
     (R(**dict(NF, searched="-")), "needs a non-empty searched"), (R(**NF), ""), (R(**dict(NF, proof="A1 K1")), "proof is - for verdict"),
-    (R(proof="-"), "outside the four forms"), (R(proof="A2 K1"), "not among where"), (R(proof="A1 K9"), "K9 is not on A1"),
+    (R(proof="-"), "outside the five forms"), (R(proof="A2 K1"), "not among where"), (R(proof="A1 K9"), "K9 is not on A1"),
     (R(proof="A2 K1", where="A2"), "A2 has no keys line"), (R(proof="gate g"), ""), (R(proof="none -- why"), ""),
-    (R(proof="advice -- p1"), ""), (R(proof="none --"), "outside the four forms"),
+    (R(proof="advice -- p1"), ""), (R(proof="none --"), "outside the five forms"),
     (R(what="x" * 19), "what length"), (R(what="x" * 20), ""), (R(what="x" * 240), ""), (R(what="x" * 241), "what length"),
     (R(note="n" * 300, verdict="carried-differently"), ""), (R(note="n" * 301, verdict="carried-differently"), "note length"),
-    (R(searched="s" * 200), ""), (R(searched="s" * 201), "searched length"), (R(proof="gate " + "p" * 155), ""),
-    (R(proof="gate " + "p" * 156), "proof length"), (R(section=fit(1200)), ""), (R(section=fit(1201)), "row over 1200"), (R(what=PAGE + "\u0416"), "Cyrillic"),
+    (R(searched="s" * 400), ""), (R(searched="s" * 401), "searched length outside 0..400"), (R(proof="gate " + "p" * 155), ""),
+    (R(proof="gate " + "p" * 156), "proof length"), (R(section=fit(1200)), ""), (R(section=fit(1201)), "row over 1200"), (R(what=PAGE + "\u0416"), "Cyrillic in what"),
     (["| XX-1 | a | b |"], "3 cells, 12 expected"), ([row() + " x |"], "13 cells"), ([row(what="a|b" + PAGE)], "13 cells"),
+    # K26 (D-5.3), K28 (D-5.5), K29 (D-5.6)
+    (R(section="Ж", searched="Ж", verdict="carried-differently", note='"Ж" x'), ""),
+    (R(verdict="carried-differently", note="Ж"), "Cyrillic outside double quotes in note"),
+    (R(verdict="carried-differently", note='"a" "Ж'), "Cyrillic outside"), (R(verdict="carried-differently", note="«Ж»"), "Cyrillic outside"),
+    (R(verdict="carried-differently", note="see a.md:12 now"), "note holds a line reference a.md:12: cite the section"),
+    (R(verdict="carried-differently", note="see a.md now"), ""),
+    (R(**dict(DROP, decider="owner W-1")), ""), (R(**dict(DROP, decider="-", note="W-1")), "dropped needs a decider"),
 ]
 
 
@@ -103,7 +114,9 @@ LEDGERS = [
     ({"l.md": ledger(many(301), cap="lifted -- one file a.md")}, ""),
     ({"l.md": ledger(many(301), cap="lifted -- one file a.md", freeze=("a.md", "b.md"))}, "split the carrier into parts"),
     ({"l.md": ledger([row(id="XX-2"), row(id="XX-1")])}, "id XX-1 does not increase in file order"),
-    ({"l.md": ledger(GOOD, blocks="A9")}, "blocks A9: no such card"), ({"l.md": ledger(GOOD, blocks="A1..A3, B7")}, ""),
+    ({"l.md": ledger(GOOD, blocks="A9")}, "blocks A9: no such card"), ({"l.md": ledger(GOOD, blocks="A1..A3, B7")}, "blocks B7: no such card or headed twice"),
+    ({"l.md": ledger(GOOD, blocks="A3..A1")}, "blocks A3..A1: range not ascending in one series"),  # N3
+    ({"l.md": ledger(GOOD, blocks="none")}, "blocks none needs -- <why>"),  # N4
     ({"l.md": ledger(R(**dict(DROP, decider="architect 2026-11-26 H3"))), "c1-themes.md": "## H3 t\n"}, ""),
     ({"l.md": ledger(GOOD, state="inventoried", freeze=("a.md", "b.md"))}, "frozen file b.md has no row"),
     ({"l.md": ledger(GOOD, state="inventoried")}, ""),
@@ -112,6 +125,18 @@ LEDGERS = [
     ({"l.md": ledger(GOOD), "m.md": ledger(R(id="XX-2"), part="2 of 2")}, "frozen path a.md also frozen by"),
     ({"l.md": ledger(GOOD), "m.md": ledger(GOOD)}, "id XX-1 repeated"),
     ({"l.md": ledger(GOOD), "m.md": ledger(R(id="XX-2"), freeze=("b.md",), part="2 of 2")}, ""),
+    # K30 (D-5.7): the folder's entries
+    ({"l.md": ledger(GOOD), "c1-themes.md": "x\n", "topic-person-questions.md": "x\n", "topic-person-questions-assessment.md": "x\n"}, ""),
+    ({"l.md": ledger(GOOD), "x-assessment.md": "x\n"}, "x-assessment.md: head line `carrier:` missing"),
+    ({"l.md": ledger(GOOD), "notes.txt": "x"}, "notes.txt: the carry folder holds ledgers and <carrier>-themes.md only"),
+    ({"l.md": ledger(GOOD), "c9-themes.md": "x\n"}, "c9-themes.md: themes file names no carrier"),
+    # K32 (D-6), N1, N2: every pipe line is a header, its separator, a row or red
+    ({"l.md": ledger(GOOD + [row(id="YY-5")])}, "l.md:16: table line is not a row: first cell YY-5 is not XX-<n>"),
+    ({"l.md": ledger(GOOD + [row(id="XX-2").replace("| XX-2 |", "| XX-2|")])}, ""),
+    ({"l.md": ledger(GOOD + [row(id="XX-2 a")])}, "first cell XX-2 a is not XX-<n>"),
+    ({"l.md": ledger(GOOD + ["", "| x |"])}, "l.md:17: table line outside the table"),
+    ({"l.md": ledger(GOOD + ["", "## x", "| " + " | ".join(COLS) + " |", "|---|", row(id="XX-2")])}, ""),
+    ({"l.md": ledger(GOOD + ["", "| " + " | ".join(COLS) + " |", row(id="XX-2")])}, "l.md:17: header with no separator on the next line"),
 ]
 
 
@@ -132,6 +157,56 @@ def test_bytes_limit(tmp_path, extra, word):
 def test_notes(tmp_path):  # K22: topic `-` is a counted line, never red; advice proofs before C2-1's file is a line
     red, notes = carry.check(world(tmp_path, {"l.md": ledger(R(proof="advice -- p1"))}))
     assert not red and "topic not set: 1 rows" in notes and "advice pages not judged: no craft-pages.yaml (C2-1)" in notes
+
+
+# expected from: card B15 K24 (D-5.1) and K25 (D-5.2) as written; XX-1 names `Worker duties`, the row under test is XX-5
+WD, JR = "CLAUDE.md::Worker duties", "CLAUDE.md::Journal, sessions and retro"
+MD = "# R\n## Worker duties\ncarry: XX-1\n   ## Journal, sessions and retro\n#Nohead\n## Twice\n## Twice\n```\n## Fenced\ncarry: XX-9\n```\n"
+X5 = lambda where, proof="rule", **kw: [row(id="XX-5", where=where, proof=proof, **kw)]
+CAL = "forge/calibration.md::Calibration carry list"
+
+
+@pytest.mark.parametrize("rows,md,files,word,note", [
+    (X5(JR), MD, None, "", "rows not on a carry: line: 1 (%s 1)" % JR), (X5(WD + " + " + JR), MD, None, "", ""),
+    (X5("CLAUDE.md::Worker Duties"), MD, None, 'where CLAUDE.md::Worker Duties: heading "Worker Duties" stands 0 times in CLAUDE.md: exactly once', ""),
+    (X5("CLAUDE.md::Nohead"), MD, None, '"Nohead" stands 0 times', ""), (X5("CLAUDE.md::Twice"), MD, None, '"Twice" stands 2 times', ""),
+    (X5("CLAUDE.md::Fenced"), MD, None, '"Fenced" stands 0 times', ""),
+    (X5(".claude/skills/x/SKILL.md::A"), MD, None, ".claude/skills/x/SKILL.md is not tracked", ""),
+    (X5(CAL), MD, None, "where %s: forge/calibration.md is no rule file (not in the files of forge/rule-cuts.json; door: the owner's "
+     "word, then the commit line ratchet-raise: rule-cuts.json files -- <W-n>)" % CAL, ""),
+    (X5(CAL), MD, RC["files"] + ["forge/calibration.md"], "", ""), (X5("forge/tools/x.py::f"), MD, None, "x.py is no rule file", ""),
+    (X5(".claude/skills/g/SKILL.md::1. Git"), MD, None, "", ""),
+    ([], MD.replace("carry: XX-1\n", ""), None, "", "rows not on a carry: line: 1 (%s 1)" % WD),
+    ([], MD.replace("carry: XX-1", "carry: XX-1, XX-9"), None, "CLAUDE.md::Worker duties: carry id XX-9 is in no ledger", ""),
+    ([row(id="XX-9", **dict(DROP, where=WD))], MD.replace("carry: XX-1", "carry: XX-1, XX-9"),
+     None, "carry id XX-9 has no carried row naming this section", ""),
+    (X5("A1 + " + WD), MD, None, "proof rule needs every where to be <rule file>::<heading>: A1", ""),
+    (X5("A1 + " + WD, "A1 K1"), MD, None, "", ""), ([], "carry: XX-7\n" + MD, None, "CLAUDE.md: carry line above the first heading", ""),
+    ([], MD + "## Other\ncarry: XX-1\n", None, "CLAUDE.md::Other: carry id XX-1 has no carried row naming this section", ""),
+])
+def test_rule_homes(tmp_path, rows, md, files, word, note):
+    root = world(tmp_path, {"l.md": ledger([row(where=WD, proof="rule")] + rows)}, base={
+        "CLAUDE.md": md, "forge/calibration.md": "# C\n## Calibration carry list\n", ".claude/skills/g/SKILL.md": "## 1. Git\n",
+        "forge/rule-cuts.json": json.dumps(dict(RC, files=files or RC["files"]))})
+    git(root, "init", "-q")
+    git(root, "add", "-A")
+    (tmp_path / ".claude/skills/x").mkdir(parents=True)
+    (tmp_path / ".claude/skills/x/SKILL.md").write_text("## A\n")  # on disk, untracked
+    red, notes = carry.check(root)
+    assert ((word in "\n".join(red)) if word else not red) and note in "\n".join(notes), (red, notes)
+
+
+@pytest.mark.parametrize("rc", [None, json.dumps(dict(RC, files=[]))])  # K24: no set is exit 2, never an empty green set
+def test_rule_cuts_unread(tmp_path, capsys, rc):
+    root = world(tmp_path, {"l.md": ledger(GOOD)}, base={"forge/rule-cuts.json": rc or ""})
+    os.remove(os.path.join(root, "forge/rule-cuts.json")) if rc is None else None
+    assert run(root, "check") == 2 and "cannot judge: forge/rule-cuts.json: files absent or malformed" in capsys.readouterr().out
+
+
+def test_exception_names_the_ledger(tmp_path, capsys, monkeypatch):  # K32: an exception inside one ledger -> exit 2 naming it
+    monkeypatch.setattr(carry, "row_findings", lambda *a: 1 / 0)
+    assert run(world(tmp_path, {"l.md": ledger(GOOD)}), "check") == 2
+    assert "cannot judge: %s/l.md: ZeroDivisionError" % D in capsys.readouterr().out
 
 
 # expected from: edges (non-UTF-8 or BOM -> exit 2 naming file and offset; folder absent -> exit 2; --final: every not-found row
@@ -175,6 +250,7 @@ WAIT = R(**dict(NF, where="A1")) + [row(id="XX-3", **dict(NF, where="A2"))]
     ({"l.md": OPEN}, "B7", 1, "blocked: B7"), ({"l.md": OPEN}, "B8", 1, "blocked: B8"), ({"l.md": OPEN}, "A2", 0, "carry: A2 -- none"),
     ({"l.md": ledger(GOOD, blocks="none -- t")}, "A1", 0, "carry: A1 -- XX-1"),
     ({"l.md": ledger(GOOD)}, "A1", 0, ""),
+    ({"l.md": ledger(GOOD + [row(id="YY-5", **NF)])}, "A1", 1, "blocked: A1: line 16 of %s/l.md is not a row and names A1" % D),
 ])
 def test_rows(tmp_path, capsys, files, card, code, word):
     assert run(world(tmp_path, files), "rows", "--card", card) == code and word in capsys.readouterr().out
