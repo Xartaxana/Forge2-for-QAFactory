@@ -7,6 +7,7 @@ loads it by path through hio.py. B17 adds write_output, run_steps and the policy
 import importlib
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -45,11 +46,94 @@ def dirty_paths(git, tree):
 
 
 DEFAULTS = {"old_process_s": 7200, "rows_max": 5, "process_list_timeout_s": 5, "stdin_max_bytes": 16777216, "start_budget_s": 30,
-            "git_timeout_s": 5}
+            "git_timeout_s": 5, "hung_after_s": 3600, "hung_check_period_s": 420}
+CUT = 64  # FH-4107: one cut for every outside value (journal fields, command heads, paths)
+CMD_MAX = 65536  # FH-5131
+NT_DATE = re.compile(r"/Date\((-?\d+)\)/")
+PS_NT = ("[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process | "
+         "Select-Object ProcessId,ParentProcessId,CreationDate,CommandLine | ConvertTo-Json -Compress")
+
+
+def clip(value, cut=CUT):
+    """An outside value on one line: control characters as \\uXXXX, cut at `cut` characters (FH-4107)."""
+    return "".join(c if c.isprintable() else "\\u%04x" % ord(c) for c in str(value))[:cut]
+
+
+def age(seconds):
+    m = max(0, int(seconds)) // 60
+    return "%dm" % m if m < 60 else "%dh%02dm" % divmod(m, 60) if m < 1440 else "%dd%02dh" % (m // 1440, m % 1440 // 60)
+
+
+def head(command):
+    """The executable's basename plus its arguments, cut like every outside value (t-1973 F7 (c))."""
+    c = command.strip()
+    exe, rest = c[1:].partition('"')[::2] if c.startswith('"') else c.partition(" ")[::2]
+    return clip((re.split(r"[/\\]", exe)[-1] + " " + rest.strip()).strip())
+
+
+def parse_nt(text):
+    data = json.loads(text)
+    data = [data] if isinstance(data, dict) else data
+    if not isinstance(data, list):
+        raise ValueError("not a list")
+    out = []
+    for d in data:
+        d = d if isinstance(d, dict) else {}
+        m, pid, ppid = NT_DATE.match(str(d.get("CreationDate") or "")), d.get("ProcessId"), d.get("ParentProcessId")
+        ok = m and isinstance(pid, int) and isinstance(ppid, int)
+        out.append((pid, ppid, int(m.group(1)) / 1000.0, d.get("CommandLine") or "") if ok else None)
+    return out
+
+
+def parse_ps(text, now_s):
+    out = []
+    for line in (x for x in text.splitlines() if x.strip()):
+        parts = line.split(None, 3)
+        ok = len(parts) >= 3 and all(p.isdigit() for p in parts[:3])
+        out.append((int(parts[0]), int(parts[1]), now_s - int(parts[2]), parts[3] if len(parts) > 3 else "") if ok else None)
+    return out
+
+
+def process_list(now_s, timeout_s):
+    """(rows, unreadable, why): rows [(pid, ppid, created_s, command)] from ONE OS call (FH-5121), or None with why. The ONE
+    listing (B17 (d) start line, B17 (f) hung check; the start budget is the caller's)."""
+    if os.name == "nt":
+        argv, kw = ["powershell", "-NoProfile", "-NonInteractive", "-Command", PS_NT], {"creationflags": 0x08000000}
+    else:
+        argv, kw = ["ps", "-eo", "pid=,ppid=,etimes=,args="], {}
+    try:
+        r = subprocess.run(argv, capture_output=True, timeout=timeout_s, **kw)
+        text = r.stdout.decode("utf-8")
+        raw = (parse_nt(text) if os.name == "nt" else parse_ps(text, now_s)) if text.strip() and not r.returncode else None
+    except subprocess.TimeoutExpired:
+        return None, 0, "process list slower than %d s" % timeout_s
+    except (OSError, ValueError) as exc:
+        return None, 0, "process list unreadable: %s" % clip(exc)
+    if raw is None:
+        return None, 0, "process list exit %d, %d bytes" % (r.returncode, len(r.stdout))
+    rows = [x for x in raw if x]
+    return (rows or None), len(raw) - len(rows), ("" if rows else "all rows unreadable")
+
+
+def valid_parent(by, row):
+    """The parent row of `row` when it is listed and created at or before the child, else None (a reused pid is no parent:
+    FH-5117, FH-5118, FH-5127). The ONE parent-link predicate."""
+    p = by.get(row[1])
+    return p if p and p[2] <= row[2] else None
+
+
+def ancestors(by):
+    """The ONE chain walk: the hook's pid and its ancestors by valid_parent, a list, the hook first."""
+    out, pid = [], os.getpid()
+    while pid in by and pid not in out:
+        out.append(pid)
+        p = valid_parent(by, by[pid])
+        pid = p[0] if p else None
+    return out
 
 
 def limits(path=None):
-    """(values, note): the six keys of limits.json (B17); an absent or unreadable file, a missing key, a value that is not an
+    """(values, note): the eight keys of limits.json (B17); an absent or unreadable file, a missing key, a value that is not an
     integer >= 1 -> the default for it and the note `limits.json missing: defaults` (the line is printed by the caller)."""
     got, bad = {}, False
     try:
