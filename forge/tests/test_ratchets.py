@@ -515,6 +515,12 @@ def test_ci_matrix_ignores_local(tmp_path, ci_repo, monkeypatch):
     assert go(tmp_path, LOCAL, ["matrix"], ci_repo) == (0, json.dumps({"count": 2, "include": [{"id": "a"}, {"id": "t"}], "not_built": []}) + "\n")
 
 
+# expected from: dispatch t-9173 fix round 1: the two rows that run the test set (tests, and crap under coverage) are local false
+def test_ci_real_list_local_false_set():
+    rows = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
+    assert {r["id"] for r in rows if r.get("local", True) is False} == {"tests", "crap"}
+
+
 @pytest.mark.parametrize("val", ["false", 0, None])
 def test_ci_local_not_boolean_refused(tmp_path, ci_repo, val):
     c, o = go(tmp_path, bad(local=val), [], ci_repo)

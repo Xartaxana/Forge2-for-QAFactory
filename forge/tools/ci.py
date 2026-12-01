@@ -4,6 +4,7 @@
 ci.py [--list P] [--base R] [--head R] [--base-fallback REF] [--only ID]   run built rows, one line per job
 ci.py matrix [--base R] [--head R] [--base-fallback REF] [--github-output F]   one JSON object: count, include (ids), not_built
 ci.py check [--base R] [--head R] [--base-fallback REF]   not_built only shrinks; a built row is not deleted
+A row with "local": false is not run when FORGE_CI_LOCAL is exactly 1 (pre-push sets it): one "not run here: <id>" line, no verdict; matrix and check ignore both.
 
 Tokens {base}, {head}, {range} are filled in the run path only; a token with no value is exit 3 (not judged here,
 red on Actions). Exit: 0 green, 1 a job failed (or the list rules broke), 2 cannot judge (the list absent or

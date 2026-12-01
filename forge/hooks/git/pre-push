@@ -330,8 +330,9 @@ def run_ci(tree):
     """The ci.py step: one function of a tree (B14 passes a clean worktree). None when ci.py exits 0, else (text, door).
     The full GIT_* scrub stays: ci.py must not inherit the pushing repository. ci.py's text is printed only on red: run_steps
     keeps a green step's whole text once it has a WARN line (step_ci's judged line), so a green transcript would flood every
-    dirty-main push (t-2134 N3); run_steps captures the step anyway, so nothing live is lost."""
-    ci = os.path.join(tree, "forge", "tools", "ci.py")
+    dirty-main push (t-2134 N3); run_steps captures the step anyway, so nothing live is lost.
+    The child gets FORGE_CI_LOCAL=1: a local-false row runs on Actions only (the owner's word of 01.12.2026)."""
+    ci =os.path.join(tree, "forge", "tools", "ci.py")
     if not os.path.isfile(ci):
         return "ci.py absent: %s" % ci, "ci"
     try:
