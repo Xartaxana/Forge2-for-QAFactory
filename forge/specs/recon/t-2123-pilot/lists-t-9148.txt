@@ -1,0 +1,69 @@
+narrowed (20 pairs):
+narrowed: PA-1 / PA-448
+  PA-1: The role is dispatched at the tests stage to turn automate-disposition cases into test code.
+  PA-448: The role grounds selectors and contracts by the embedding ladder, in order: a live check or the manifest first, never an invented value.
+narrowed: PA-7 / PA-449
+  PA-7: Each item is read by the acceptor against its witness.
+  PA-449: Each item the performer did is listed in a per-item tried table of its own attempts, not only a reason beside an item.
+narrowed: PA-21 / PA-451
+  PA-21: Only a replay stops with setup_stopped when the environment name a credential is read from is missing.
+  PA-451: An ordinary test asserting a credential read from the environment errs when the name is missing, never skips.
+narrowed: PA-22 / PA-452
+  PA-22: A timeout is the project's per-test limit killing the test, never a stand block.
+  PA-452: A product answer (wrong status, wrong body, failed assertion) is red and never a stand block; a block from a fixture the Then never asks for is the author's defect: keep the fixture minimal.
+narrowed: PA-32 / PA-454
+  PA-32: A bind round settles; what its brief does not list is not the role's.
+  PA-454: A bind round never rewrites a row.
+narrowed: PA-34 / PA-455
+  PA-34: Tell the stand from the product by stand health.
+  PA-455: Before a red is blamed on the stand or the product, repeat the check by a second route such as a direct call.
+narrowed: PA-35 / PA-456
+  PA-35: Mutation: change the product line the assertion guards.
+  PA-456: In the head, the author asks whether the test would go red on the smallest wrong change; if not, it is not finished.
+narrowed: PA-40 / PA-457
+  PA-40: Before handback each row's assertion id, defect location, change disposition and basis are filled.
+  PA-457: Each row is filled from the form the manifest script prints, plus helpers and deviations.
+narrowed: PA-41 / PA-458
+  PA-41: The exit gates name their findings.
+  PA-458: A repair round is one; what the role cannot repair goes in the digest, never as a waiver the role writes itself.
+narrowed: PA-45 / PA-459
+  PA-45: Credentials live in the environment file the runner reads; a remedy names variables, never a value.
+  PA-459: A credential is never written into a test, and signing in as another account than the case names is said.
+narrowed: PA-48 / PA-460
+  PA-48: Two test rounds spent and still red: no third round.
+  PA-460: The halt reads repair cap reached with the item unresolved; only a test_defect round spends the cap.
+narrowed: PA-52 / PA-462
+  PA-52: Leave the proof fields unresolved until the critic's receipt supplies them.
+  PA-462: A pinned case snapshot is never edited.
+narrowed: PA-57 / PA-463
+  PA-57: Every chosen draft is filed naming the requirement it breaks, steps from a stated start and the failing test; an unfileable draft goes back to the gate with why.
+  PA-463: A filed bug states the damage to a person, never a damage worded only with may.
+narrowed: PA-58 / PA-464
+  PA-58: The acceptor reads each item against its witness. (same as PA-7)
+  PA-464: The tried table lists the duplicate searches and the reproductions the role made.
+narrowed: PA-61 / PA-465
+  PA-61: Steps run from a stated initial state.
+  PA-465: The steps are the fewest that still show the defect, and the actual result is read through an independent channel.
+narrowed: PA-70 / PA-466
+  PA-70: Siblings left unlinked: defects sharing one mechanism look unrelated.
+  PA-466: Siblings are linked as possibly_same_cause, so the cause is not fixed three times or once.
+narrowed: PA-76 / PA-468
+  PA-76: The requirement and the observed value go in the report.
+  PA-468: Quote, do not paraphrase: both are written verbatim, in their own words.
+narrowed: PA-79 / PA-469
+  PA-79: bugs/BUG-n.md in the task root comes first.
+  PA-469: The bug file is never overwritten, and it is the bug whatever the channel the report later takes.
+narrowed: PA-87 / PA-471
+  PA-87: A question for the person goes in the questions list of the form.
+  PA-471: A question does not block: the role does not stop for it.
+narrowed: PA-89 / PA-472
+  PA-89: Halt only when no gate B decision is recorded.
+  PA-472: The halt names the missing decision in fixed wording.
+already apart: none
+nothing left:
+nothing left: PA-19 / PA-450 -- the whole sentence is the missing rule (asserting the base side inside the test); A15 holds only where a before-state comes from
+nothing left: PA-25 / PA-453 -- the whole sentence is the lowest-rung rule text; C2-3 holds only the levels page and K5 says levels.md holds no level list
+nothing left: PA-50 / PA-461 -- the whole sentence is the never-parked rule; C3-3 holds only the red-cause rows, a doubt between (b) and (d)
+nothing left: PA-73 / PA-467 -- the whole sentence is the one-cause-one-report rule text; C2-6 holds only a seeded set
+nothing left: PA-80 / PA-470 -- the whole sentence is the copied-field and edit-wins rule; C3-5 holds only the bug_or_not form, no copy rule
+one thing: none
