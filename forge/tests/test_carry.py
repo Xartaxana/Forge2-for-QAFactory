@@ -149,7 +149,12 @@ LEDGERS = [
         (TH.replace("dropped --", "carry --"), {}, "theme H3 is now carry: re-migrate the row"),
         (TH.replace("dropped --", "work-list --"), dict(OK, decider=TD["decider"]), ""),
         (TH.replace("dropped -- why", "split -- dropped: a; carry (B1; x): b"), {}, ""),
-        (TH.replace("dropped -- why", "split -- dropped: a; carry (B1; x): b"), NF, "theme H3 is now split: re-migrate the row"),
+        # THEMES: a not-found row noted `theme <id> -> <card>` or `theme <id>: <why>` waits (finding 2); any other note stays red
+        *[(TH.replace("dropped -- why", "split -- dropped: a; carry (B1; x): b"), dict(NF, note=n), w) for n, w in (("theme H3 -> C9", ""), ("theme H3: fits neither", ""), ("theme H3 later", "theme H3 is now split"),
+                                                  ("theme H4 -> C9", "theme H3 is now split"), ("-", "theme H3 is now split"))],
+        # DECIDER FORMS: the row cites the theme's own date; a theme with no `- decider:` line is red (finding 5)
+        (TH, dict(decider="architect 1999-01-01 H3"), "theme H3 is decided 2026-11-26: the row says 1999-01-01"),
+        (TH.replace("- decider: architect 2026-11-26\n", ""), {}, "theme H3 has no decider"),
         (TH.replace("dropped -- why", "split -- dropped: a, carry it"), {}, "theme H3: split names one part"),
         (TH.replace("XX-1", "XX-2"), {}, "row XX-1 is not listed in theme H3"), ("", {}, "theme H3 not in"),
         ("## \n" + TH, {}, "c1-themes.md:1: heading with no theme id"), (TH.replace("none", "XX-1 zz"), {}, "zz is no row id"),
@@ -159,6 +164,8 @@ LEDGERS = [
     ({"l.md": ledger(GOOD + [row(id="XX-2", **dict(DROP, note="same as XX-1"))])}, "same as XX-1: verdict dropped differs from its carried"),
     ({"l.md": ledger(R(note="same as XX-9"))}, "l.md:15: same as XX-9: no such row in carrier c1"),
     ({"l.md": ledger(GOOD + [row(id="XX-2", note="same as XX-1"), row(id="XX-3", note="same as XX-2.")])}, "same as XX-2.: it is itself"),
+    *[({"l.md": ledger(GOOD + [row(id="XX-2", note=n)])}, w) for n, w in (("same as", "l.md:16: same as names no row id"),
+                                                                           ("same as the old one", "same as names no row id"))],
 ]
 
 
@@ -243,7 +250,7 @@ def test_exception_names_the_ledger(tmp_path, capsys, monkeypatch):  # K32: an e
     ({"l.md": ledger(R(**NF))}, ["check", "--final"], 1, "not-found row XX-1 under --final"),
     ({"l.md": ledger(GOOD)}, ["check", "--final"], 0, "green"), ({"l.md": ledger(R(topic="zz"))}, ["check"], 1, "red, 1 findings"),
     ({"l.md": ledger(R(**TD)), "c1-themes.md": b"\xff"}, ["check"], 2, "c1-themes.md: not UTF-8 at byte offset 0"),  # K17
-    ({"l.md": ledger(GOOD)}, ["check"], 0, "headings not judged: no source root\nparts not judged"),  # check (4), SPLIT
+    ({"l.md": ledger(GOOD)}, ["check"], 0, "headings not judged: no source root\nparts union not judged: no carrier glob"),  # check (4), SPLIT
     ({"l.md": ledger(R(**dict(NF, where="none")) + [row(id="XX-2", **NF)])}, ["unplaced"], 0, "XX-1 (c1): %s\n" % PAGE),
     ({"l.md": ledger(R(**NF))}, ["unplaced"], 0, "none"),
 ])
@@ -355,15 +362,15 @@ def test_freeze(tmp_path, capsys):
 # expected from: card B15 TOOL, K9 (`dropped` by topic, then `proof waived`, `deferred card`, `waits-owner`), K20 (A4 deferred),
 # WORLDS (`waiting`: cards x open carriers from the heads)
 VIEW = ledger([row(**dict(DROP, topic="gates")), row(id="XX-2", **DROP), row(id="XX-3", where="A4", proof="none -- why"),
-               row(id="XX-4", **dict(NF, verdict="waits-owner", note="q", decider="owner?"))], blocks="A1, A3")
-SPEC4 = SPEC + "### A4 Four\n- status: deferred\n"
+               row(id="XX-4", **dict(NF, verdict="waits-owner", note="q", decider="owner?")), row(id="XX-5", where="A5")], blocks="A1, A3")
+SPEC4 = SPEC + "### A4 Four\n- status: deferred\n### A5 Five\n- status: withdrawn\n"  # FIDELITY: both statuses
 
 
 @pytest.mark.parametrize("cmd,topics,out", [
     ("dropped", True, "gates:\n  XX-1: why | spec F5\ntopic not set:\n  XX-2: why | spec F5\nproof waived:\n  XX-3: none -- why | -\n"
-     "deferred card:\n  XX-3: A4 (carried)\nwaits-owner:\n  XX-4: q | owner?\n"),
+     "deferred card:\n  XX-3: A4 (carried)\n  XX-5: A5 (carried)\nwaits-owner:\n  XX-4: q | owner?\n"),
     ("dropped", False, "topic not judged: no worklist-rows.yaml (B11)\ngates:\n"),
-    ("waiting", True, "A1: c1, c2\nA3: c1\ndeferred card:\n  XX-3: A4 (carried)\n"),
+    ("waiting", True, "A1: c1, c2\nA3: c1\ndeferred card:\n  XX-3: A4 (carried)\n  XX-5: A5 (carried)\n"),
 ])
 def test_views(tmp_path, capsys, cmd, topics, out):
     m = ledger(R(id="YY-1"), carrier="c2", prefix="YY", freeze=("b.md",), blocks="A1")
@@ -383,8 +390,13 @@ def test_late(tmp_path, capsys):
     assert run(root, "late") == 0
     assert capsys.readouterr().out == "none built\nadded after acceptance not judged: no --since\nstate not judged: A2\n"
     (tmp_path / "forge/tools").mkdir(parents=True)
-    (tmp_path / "forge/tools/x.py").write_text("# card: A1\n")
     git(root, "init", "-q")
+    git(root, "add", "-A")
+    git(root, "rm", "--cached", "-q", "forge/refs.json")
+    git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "c0")
+    git(root, "add", "-A")
+    git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "c1")
+    (tmp_path / "forge/tools/x.py").write_text("# card: A1\n")
     git(root, "add", "-A")
     git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "base")
     world(tmp_path, {"l.md": ledger(rows + [row(id="XX-4"), row(id="XX-5", where="A2", proof="none -- x")])}, base=base)
@@ -392,27 +404,70 @@ def test_late(tmp_path, capsys):
     assert capsys.readouterr().out == "late: A1 -- XX-1\nlate since HEAD: A1 -- XX-4\nstate not judged: A2\n"
     assert run(root, "late") == 0 and "added after acceptance not judged: no --since" in capsys.readouterr().out
     assert run(root, "late", "--since", "nope") == 2 and "nope" in capsys.readouterr().out
+    # a card built now but not at the ref is no late row since it (A1: x.py is new in the last commit); a refusal from the tree
+    # at the ref names the ref (finding 8: no forge/refs.json there)
+    assert run(root, "late", "--since", "HEAD~1") == 0 and "late since" not in capsys.readouterr().out
+    assert run(root, "late", "--since", "HEAD~2") == 2 and "cannot judge: --since HEAD~2: forge/refs.json" in capsys.readouterr().out
 
 
 # expected from: card B15 CHECK KEYS (4): every heading of a frozen file covered (a row's section or a no-mechanism line);
 # a blob that differs from its freeze line -> `source moved since freeze: re-freeze`; the old repository is read by git only
+def commit(repo, msg="o"):
+    git(repo, "add", "-A")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", msg)
+    return git(repo, "rev-parse", "HEAD")
+
+
 def test_source_root(tmp_path):
     old = tmp_path / "old"
     old.mkdir()
     (old / "a.md").write_text("# A\n## One\n```\n## Fenced\n```\n## Two\n")
     git(old, "init", "-q")
-    git(old, "add", "-A")
-    git(old, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "o")
-    blob, sha = git(old, "rev-parse", "HEAD:a.md")[:12], git(old, "rev-parse", "HEAD")
-    text = ledger([row(source="a.md", section=s, id="XX-%d" % i) for i, s in ((1, "A"), (2, "One"))], **{"source commit": sha})
-    root = world(tmp_path / "r", {"l.md": text.replace("0123456789ab", blob)})
-    assert carry.check(root, source_root=str(old))[0] == ['%s/l.md: heading "Two" of a.md has no row or no-mechanism line' % D]
-    world(tmp_path / "r", {"l.md": text.replace("0123456789ab", blob).replace("\n\n|", "\n- a.md :: Two -- why\n\n|")})
-    assert carry.check(root, source_root=str(old))[0] == []
+    sha = commit(old)
+    blob = git(old, "rev-parse", "HEAD:a.md")[:12]
+    text = ledger([row(source="a.md", section=s, id="XX-%d" % i) for i, s in ((1, "A"), (2, "One"))], root=str(old),
+                  **{"source commit": sha}).replace("0123456789ab", blob)
+    root, two = world(tmp_path / "r", {"l.md": text}), '%s/l.md: heading "Two" of a.md has no row or no-mechanism line' % D
+    red, notes = carry.check(root, source_root=str(old))
+    assert red == [two] and "parts union not judged: no carrier glob" in notes  # SPLIT: the line prints with a source root too
+    for same in (str(old) + "/", str(old).upper() if os.name == "nt" else str(old)):  # the Lead's root rule: equal paths judge
+        world(tmp_path / "r", {"l.md": text.replace(str(old), same)})
+        assert carry.check(root, source_root=str(old))[0] == [two]
+    world(tmp_path / "r", {"l.md": text.replace(str(old), "C:/elsewhere")})  # another root: a printed line, never red
+    red, notes = carry.check(root, source_root=str(old))
+    assert red == [] and "headings not judged: %s/l.md root C:/elsewhere is not the source root" % D in notes
+    for line in ("- a.md :: Two -- why", "- *.md :: (files) -- why"):  # a no-mechanism line; a `(files)` group line
+        world(tmp_path / "r", {"l.md": text.replace("\n\n|", "\n%s\n\n|" % line)})
+        assert carry.check(root, source_root=str(old))[0] == []
     (old / "a.md").write_text("moved")
     (old / "b.md").write_text("new")
-    git(old, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "o2")
-    assert carry.check(root, source_root=str(old))[0] == ["%s/l.md: a.md: source moved since freeze: re-freeze" % D]
+    commit(old, "o2")
+    ghost = text.replace("<!-- freeze:end -->", "- ghost.md 0123456789ab\n<!-- freeze:end -->")  # frozen, not taken at the commit
+    world(tmp_path / "r", {"l.md": ghost})
+    assert carry.check(root, source_root=str(old))[0] == [
+        "%s/l.md: a.md: source moved since freeze: raise source commit, then freeze" % D,
+        "%s/l.md: ghost.md: frozen files differ from the globs at the source commit: re-freeze" % D, two]
+
+
+# expected from: card B15 WORLDS / HEAD (`root: <repo>/<folder>`): a file in a subfolder source root is read; a file git cannot
+# show is exit 2 naming it (an unread source file never reads as a file with no headings)
+def test_source_subfolder(tmp_path, capsys):
+    old = tmp_path / "old"
+    (old / "sub").mkdir(parents=True)
+    (old / "sub/a.md").write_text("# A\n## One\n## Two\n")
+    git(old, "init", "-q")
+    sha, sub = commit(old), str(old / "sub")
+    blob = git(old, "rev-parse", "HEAD:sub/a.md")[:12]
+    text = ledger([row(source="a.md", section="A")], root=sub, glob="a.md", **{"source commit": sha}).replace("0123456789ab", blob)
+    root = world(tmp_path / "r", {"l.md": text})
+    red = carry.check(root, source_root=sub)[0]
+    assert [h.split('"')[1] for h in red] == ["One", "Two"]
+    git(old, "update-index", "--add", "--cacheinfo", "160000,%s,sub/g.md" % ("1" * 40))
+    git(old, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "g")  # a gitlink: listed by ls-tree, no blob to show
+    text = ledger([row(source="a.md", section="A")], root=sub, glob="*.md", freeze=("a.md", "g.md"),
+                  **{"source commit": git(old, "rev-parse", "HEAD")})
+    world(tmp_path / "r", {"l.md": text})
+    assert run(root, "check", "--source-root", sub) == 2 and "g.md" in capsys.readouterr().out
 
 
 def test_card_index_reads_keys_status_and_twice(tmp_path):  # card B15: B13's resolver exported (heading twice = two files)
@@ -421,3 +476,9 @@ def test_card_index_reads_keys_status_and_twice(tmp_path):  # card B15: B13's re
     open(os.path.join(root, "forge/specs/s.md"), "a").write("### C1-1 Z\n- status: deferred\n- status:\n")
     idx = refs.card_index(root)
     assert idx["C1-1"]["status"] is None and len(idx["B7"]["files"]) == 2 and idx["A1"]["keys"].startswith("- keys: K1")
+
+
+def test_unreadable_topics_are_exit_2_in_every_command(tmp_path, capsys):  # AR-28: `dropped` reads topics as `check` does
+    root = world(tmp_path, {"l.md": ledger(GOOD)})
+    (tmp_path / "forge/worklist-rows.yaml").write_text("{")
+    assert [run(root, c) for c in ("check", "dropped")] == [2, 2] and "worklist" in capsys.readouterr().out

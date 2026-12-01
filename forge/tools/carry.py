@@ -36,6 +36,7 @@ DIR = "forge/specs/recon/carry"
 NOT_LEDGERS = ("topic-person-questions.md", "topic-person-questions-assessment.md")  # D-5.7: closed, D-11 NO MOVE
 COLS = ["id", "source", "section", "kind", "what", "verdict", "where", "proof", "note", "searched", "decider", "topic"]
 VERDICTS = ("carried", "carried-differently", "dropped", "waits-owner", "not-found")
+UNION = "parts union not judged: no carrier glob"  # SPLIT: no data holds the carrier's globs yet
 CARRIED = ("carried", "carried-differently")
 KINDS = ("mechanism", "technique", "rule", "vocabulary", "limit", "idea", "lesson")
 HEADS = ("carrier", "part", "root", "source commit", "prefix", "state", "blocks", "cap")
@@ -251,7 +252,7 @@ class Rules:
 class Ctx:
     def __init__(self, root):
         self.root, self.cards = root, refs.card_index(root)
-        self.topics = self.load_topics()
+        self.topics = self.load_topics(root)
         self.craft = os.path.isfile(os.path.join(root, CRAFT))
         self.spec = "\n".join(ratchets.text_file(root, f) for f in sorted(
             {x for c in self.cards.values() for x in c["files"]}))
@@ -265,12 +266,13 @@ class Ctx:
             self.themes[carrier] = themes_of(self.root, carrier)
         return self.themes[carrier]
 
-    def load_topics(self):
-        """B11's topic ids (worklist.py's own reader), or None before B11."""
-        if not os.path.isfile(os.path.join(self.root, worklist.ROWS)):
+    @staticmethod
+    def load_topics(root):
+        """B11's topic ids (worklist.py's own reader), or None before B11; also the `dropped` view's door (AR-28)."""
+        if not os.path.isfile(os.path.join(root, worklist.ROWS)):
             return None
         try:
-            return set(worklist.ids_of(worklist.load_rows(self.root), "topics"))
+            return set(worklist.ids_of(worklist.load_rows(root), "topics"))
         except worklist.Refuse as e:
             raise Cannot(str(e))
 
@@ -334,15 +336,25 @@ def themes_of(root, carrier):
             cur = (line[3:].split() + [None])[0]
             out += ["%s:%d: heading with no theme id" % (rel, n)] if not cur else []
             out += ["%s:%d: theme %s headed twice" % (rel, n, cur)] if cur in T else []
-            T.setdefault(cur, [[], None, ""])
-        elif cur and line.startswith(("- rows not-found:", "- rows partly:")):
-            toks = [t for t in re.split(r"[,\s]+", line.split(":", 1)[1]) if t and t != "none"]
-            out += ["%s:%d: %s is no row id" % (rel, n, t) for t in toks if not ROW_ID.fullmatch(t)]
-            T[cur][0] += toks
-        elif cur and line.startswith("- verdict:"):
-            w = line[10:].strip().split(" -- ", 1) + [""]
-            T[cur][1:] = [w[0] or None, w[1]]
+            T.setdefault(cur, [[], None, "", None])
+        elif cur:
+            out += theme_line(rel, n, line, T[cur])
     return T, out + two_themes(rel, T)
+
+
+def theme_line(rel, n, line, row):
+    """One bullet of a theme into row = [row ids, verdict word, verdict words, decider date]; the reds of a bad id."""
+    if line.startswith(("- rows not-found:", "- rows partly:")):
+        toks = [t for t in re.split(r"[,\s]+", line.split(":", 1)[1]) if t and t != "none"]
+        row[0] += toks
+        return ["%s:%d: %s is no row id" % (rel, n, t) for t in toks if not ROW_ID.fullmatch(t)]
+    if line.startswith("- verdict:"):
+        w = line[10:].strip().split(" -- ", 1) + [""]
+        row[1], row[2] = w[0] or None, w[1]
+    if line.startswith("- decider:"):  # DECIDER FORMS: a row cites the date the Architect decided the theme
+        m = re.match(r"- decider:\s*architect (\d{4}-\d{2}-\d{2})", line)
+        row[3] = m.group(1) if m else None
+    return []
 
 
 def two_themes(rel, T):
@@ -353,7 +365,7 @@ def two_themes(rel, T):
     return ["%s: row %s in two themes: %s" % (rel, i, ", ".join(ts)) for i, ts in seen.items() if len(ts) > 1]
 
 
-def theme_findings(ctx, where, r, carrier, tid):
+def theme_findings(ctx, where, r, carrier, tid, date):
     """A theme decider never reads green on an unknown: file, theme, listing, verdict and parts known, the row's verdict
     equal to the theme's CURRENT word by the THEMES table (`split`: among its parts' verdicts)."""
     T = ctx.theme(carrier)[0]
@@ -361,15 +373,19 @@ def theme_findings(ctx, where, r, carrier, tid):
         return ["%s: no themes file for %s" % (where, carrier)]
     if tid not in T:
         return ["%s: theme %s not in %s-themes.md" % (where, tid, carrier)]
-    ids, word, words = T[tid]
+    ids, word, words, decided = T[tid]
     parts = set(PART.findall(words)) if word == "split" else {word}
     if r["id"] not in ids:  # silent in the card: the refusing way, a row cites only a theme that lists it
         return ["%s: row %s is not listed in theme %s" % (where, r["id"], tid)]
     if not word:
         return ["%s: theme %s has no verdict" % (where, tid)]
+    if decided != date:  # AR-27: an unknown theme decider never reads green
+        return ["%s: theme %s has no decider" % (where, tid) if decided is None else
+                "%s: theme %s is decided %s: the row says %s" % (where, tid, decided, date)]
     if len(parts) < 2 and word == "split":
         return ["%s: theme %s: split names one part" % (where, tid)]
-    ok = r["verdict"] in {THEME_WORD.get(p) for p in parts}
+    waits = r["verdict"] == "not-found" and re.match(r"theme %s( -> |: )" % re.escape(tid), r["note"])  # THEMES: waiting
+    ok = waits or r["verdict"] in {THEME_WORD.get(p) for p in parts}
     return [] if ok else ["%s: theme %s is now %s: re-migrate the row" % (where, tid, word)]
 
 
@@ -381,7 +397,7 @@ def decider_findings(ctx, where, r, carrier):
         return ["%s: decider spec %s does not resolve" % (where, m.group(2))]
     if m.group(6) and not words.resolve_id(ctx.root, m.group(6)):
         return ["%s: decider %s does not resolve" % (where, m.group(6))]
-    bad = theme_findings(ctx, where, r, carrier, m.group(5)) if m.group(5) else []
+    bad = theme_findings(ctx, where, r, carrier, m.group(5), m.group(3)) if m.group(5) else []
     if bad:
         return bad
     if r["verdict"] == "dropped" and not (m.group(2) or m.group(3) or m.group(6)):
@@ -469,8 +485,12 @@ def same_findings(items):
     for _, _, h, r in rows_of(items):
         rows.setdefault((h.get("carrier"), r["id"]), r)
     for rel, n, h, r in rows_of(items):
-        m = re.match(r"same as (\S+)", r["note"])
-        t = rows.get((h.get("carrier"), m.group(1).rstrip(".,;:"))) if m else r
+        m = re.match(r"same as(?: +(\S+))?(?: |$)", r["note"])
+        tok = (m.group(1) or "").rstrip(".,;:") if m else ""
+        if m and not ROW_ID.fullmatch(tok):  # K19: a missing id is red, never a plain row
+            out.append("%s:%d: same as names no row id" % (rel, n))
+            continue
+        t = rows.get((h.get("carrier"), tok)) if m else r
         why = ("no such row in carrier %s" % h.get("carrier") if t is None else "it is itself a same as row: one hop"
                if t is not r and t["note"].startswith("same as") else "verdict %s differs from its %s" % (r["verdict"],
                t["verdict"]) if t["verdict"] != r["verdict"] else None)
@@ -566,35 +586,47 @@ def ledgers_at(root, base):
             for rel in ratchets.text_of(ls).split("\n") if is_ledger(rel.rsplit("/", 1)[-1])]
 
 
+def own_root(L, src):
+    """The ledger's head `root:` names the source root (normalised absolute paths; case-insensitive on Windows)."""
+    norm = lambda d: os.path.normcase(os.path.abspath(d))  # noqa: E731
+    return bool(L["head"].get("root")) and norm(L["head"]["root"]) == norm(src)
+
+
 def source_findings(root, items, src):
     """check (4), local: every heading of a frozen `.md` file is a row's section or a no-mechanism line (`- <file> ::
     <section> -- <why>`, a `(files)` group line covers its glob's files whole); a frozen file whose blob at the source
     root's HEAD differs from its freeze line is moved; a ledger's globs at its source commit take exactly its frozen files."""
-    out = []
+    out, notes = [], []
     for rel, L in items:
+        if not own_root(L, src):  # one --source-root serves the ledgers whose head `root:` names it
+            notes.append("headings not judged: %s root %s is not the source root" % (rel, L["head"].get("root")))
+            continue
         sha, froze = L["head"].get("source commit"), dict(p for p in L["freeze"] or [] if p[0] != "-")
         at, now = glob_files(src, sha, L["globs"]), glob_files(src, "HEAD", L["globs"]) or {}
         if at is None:
             raise Cannot("%s: source commit %s unknown in %s" % (rel, sha, src))
-        out += ["%s: %s: source moved since freeze: re-freeze" % (rel, p) for p, s in froze.items() if now.get(p) != s]
+        out += ["%s: %s: source moved since freeze: raise source commit, then freeze" % (rel, p) for p, s in froze.items() if p in at and now.get(p) != s]
         out += ["%s: %s: frozen files differ from the globs at the source commit: re-freeze" % (rel, p)
                 for p in sorted(set(at) ^ set(froze))]
         out += heading_findings(root, rel, L, src, [p for p in froze if p.endswith(".md") and p in at])
-    return out
+    return out, notes
 
 
 def heading_findings(root, rel, L, src, paths):
     nomech = re.findall(r"^- (\S.*?) :: (.+?) -- ", ratchets.text_file(root, rel), re.M)
     have, out = {(r["source"], r["section"]) for _, _, _, r in rows_of([(rel, L)])} | set(nomech), []
     for p in (p for p in paths if not any(s.startswith("(files)") and refs.glob_match(g, p) for g, s in nomech)):
-        show = subprocess.run(["git", "-C", src, "show", "%s:%s" % (L["head"].get("source commit"), p)], capture_output=True)
+        # AR-27: `./` reads the path relative to a subfolder source root; an unread file is never a file with no headings
+        show = subprocess.run(["git", "-C", src, "show", "%s:./%s" % (L["head"].get("source commit"), p)], capture_output=True)
+        if show.returncode:
+            raise Cannot("%s: git show failed in %s: %s" % (p, src, (show.stderr.decode("utf-8", "replace") or " ").splitlines()[0]))
         heads = [w.place.split("::", 1)[1] for w in rule_cuts.walk(p, ratchets.text_of(show)) if w.kind == "heading"]
         out += ['%s: heading "%s" of %s has no row or no-mechanism line' % (rel, h, p) for h in heads if (p, h) not in have]
     return out
 
 
 def notes_of(ctx, items):
-    rows = [dict(zip(COLS, c)) for _, L in items for _, _, c in L["rows"] if len(c) == len(COLS)]
+    rows = [r for _, _, _, r in rows_of(items)]
     out = ["topic not judged: no worklist-rows.yaml (B11)"] if ctx.topics is None else []
     n = sum(r["topic"] == "-" for r in rows)
     out += ["topic not set: %d rows" % n] if n else []
@@ -618,8 +650,9 @@ def check(root, base=None, final=False, source_root=None):
     if base:
         out += base_findings(root, base, items)
     if source_root:
-        return out + source_findings(root, items, source_root), notes_of(ctx, items)
-    return out, notes_of(ctx, items) + ["headings not judged: no source root", "parts not judged"]
+        red, notes = source_findings(root, items, source_root)
+        return out + red, notes_of(ctx, items) + notes + [UNION]
+    return out, notes_of(ctx, items) + ["headings not judged: no source root", UNION]
 
 
 def card_rows(items, card):
@@ -685,7 +718,7 @@ def dropped_view(root, items):
     for _, _, _, r in rows:
         if r["verdict"] == "dropped":
             tops["topic not set" if r["topic"] == "-" else r["topic"]].append("  %s: %s | %s" % (r["id"], r["note"], r["decider"]))
-    out = [] if os.path.isfile(os.path.join(root, worklist.ROWS)) else ["topic not judged: no worklist-rows.yaml (B11)"]
+    out = ["topic not judged: no worklist-rows.yaml (B11)"] if Ctx.load_topics(root) is None else []
     for t in sorted(tops):
         out += [t + ":"] + tops[t]
     out += ["proof waived:"] + ["  %s: %s | %s" % (r["id"], r["proof"], r["decider"]) for _, _, _, r in rows
@@ -730,14 +763,18 @@ def late_view(root, items, since):
 
 
 def late_since(root, items, since, seen):
-    sha, old, late = ratchets.base_of(root, since), collections.defaultdict(set), collections.defaultdict(list)
-    if not sha:
-        raise Cannot("--since %s: not a commit here" % since)
-    for _, L in ledgers_at(root, sha):
-        old[L["head"].get("carrier")].update(c[0] for _, _, c in L["rows"])
-    with tempfile.TemporaryDirectory() as tmp:
-        tarfile.open(fileobj=io.BytesIO(ratchets.git(root, "archive", sha).stdout)).extractall(tmp, filter="data")
-        built, nj = built_of(tmp)
+    old, late = collections.defaultdict(set), collections.defaultdict(list)
+    try:  # AR-9: a refusal from the tree at the ref names the ref, never reads as the live file's
+        sha = ratchets.base_of(root, since)
+        if not sha:
+            raise Cannot("not a commit here")
+        for _, L in ledgers_at(root, sha):
+            old[L["head"].get("carrier")].update(c[0] for _, _, c in L["rows"])
+        with tempfile.TemporaryDirectory() as tmp:
+            tarfile.open(fileobj=io.BytesIO(ratchets.git(root, "archive", sha).stdout)).extractall(tmp, filter="data")
+            built, nj = built_of(tmp)
+    except Cannot as e:
+        raise Cannot("--since %s: %s" % (since, e))
     for _, _, h, r in rows_of(items):
         for c in homes_of(r["where"]) if r["verdict"] in CARRIED and r["id"] not in old[h.get("carrier")] else []:
             late[c] += [r["id"]] if c in built else []
