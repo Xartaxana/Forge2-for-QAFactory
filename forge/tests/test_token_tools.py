@@ -310,13 +310,13 @@ def test_trim(tmp_path, n, args, stdin, code, first, count, lastline):
 # expected from: card C1-4 and card B7 (snapshot sections, never refuses, --close prints the carriers rows) and the
 # verdict t-1944 F10 (a journal it cannot read is named, the snapshot is still written), C1-4 (200 lines cut with a marker)
 @pytest.mark.parametrize("git,carriers,close,extra,words", [
-    (False, None, False, None, ["no journal lines", "git failed"]),
+    (False, None, False, None, ["open tasks: ? -- no journal", "git failed"]),
     (True, None, True, "journal", ["forge/carriers.json absent (B7)", "t-2 (result pending)", "git status"]),
     (True, [{"carrier": "BOOT.md", "what goes there": "state"}], True, None, ["state -> BOOT.md"]),
     (True, "{bad", True, None, ["carriers.json malformed"]),
     (True, "real", True, None, []),  # K2 (B7): the repository's own forge/carriers.json, every row printed
-    (True, None, False, "many", ["no journal lines", "[cut: 200 of 205 lines shown]"]),
-    (False, None, False, "odd", ["unreadable file x.jsonl", "incomplete"]),
+    (True, None, False, "many", ["open tasks: ? -- no journal", "[cut: 200 of 205 lines shown]"]),
+    (False, None, False, "odd", ["unreadable file x.jsonl", "incomplete", "## open tasks\nno journal lines"]),
 ])
 def test_snapshot(tmp_path, git, carriers, close, extra, words):
     if git:

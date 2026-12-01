@@ -131,11 +131,11 @@ def pick_session(root, given):
     return given
 
 
-def take_lock(path):
+def take_lock(path, wait_s=None):
     """Hold an OS lock on the persistent file; the OS frees it when the process dies, so there is no staleness to guess
-    and the file is never deleted. Return the open descriptor, or None after LOCK_WAIT_S."""
+    and the file is never deleted. Return the open descriptor, or None after wait_s (default LOCK_WAIT_S; B17: 0 = no wait)."""
     fd = os.open(path, os.O_CREAT | os.O_RDWR)
-    end = time.time() + LOCK_WAIT_S
+    end = time.time() + (LOCK_WAIT_S if wait_s is None else wait_s)
     while True:
         try:
             if msvcrt:
