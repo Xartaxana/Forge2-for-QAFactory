@@ -14,4 +14,4 @@ Result of that run (path, bytes, bytes after zlib level 9):
 Ratios: CLAUDE.md 0.469, forge/COORDINATOR.md 0.373.
 
 What this is: the numbers of one run, with the command that produced them, kept beside them so that anyone can run it again and compare.
-What this is not: no rule, no limit, no instruction for any session or worker, no job that reads it, and no change to the list of carriers. The numbers change when the files change; nobody is asked to keep them current.
+What this is not: no rule, no limit, no instruction for any session or worker. The numbers change when the files change; nobody is asked to keep them current.
