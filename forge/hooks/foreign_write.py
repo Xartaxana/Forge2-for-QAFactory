@@ -406,8 +406,10 @@ def walk(cmd, cwd, ps):
         elif ev[0] == ")":
             cwd = stack.pop() if stack else cwd
         else:
-            c, deep = look_through(parse(ev[1], cwd, ps))  # a wrapper never hides a command from either rule (t-9123 F2)
-            yield Cmd(DEEP, [], cwd, ps, {}) if deep else c, ev[2], cwd
+            cs, deep = look_through(parse(ev[1], cwd, ps))  # a wrapper never hides a command from either rule (t-9123 F2)
+            for c in [Cmd(DEEP, [], cwd, ps, {})] if deep else cs:  # one per reading of an unknown option (B19)
+                yield c, ev[2], cwd
+            c = cs[0] if cs else None
             if c and c.head in CD:
                 cwd = new_cwd(c)
 
@@ -548,29 +550,69 @@ MAIN_DOORS["w"] = "run the git command without wrappers"
 DEEP = "\0wrappers"  # the head of the Cmd that walk() yields for a stack deeper than WRAP_MAX
 
 
+READ_MAX = 8  # readings of one shell segment that look_through keeps; more is DEEP
+# options known to take no value (an option in neither tuple is unknown and read both ways)
+NOVAL = {"env": ("-", "-i", "--ignore-environment", "-0", "--null", "-v", "--debug"),
+         "timeout": ("--foreground", "--preserve-status", "-v", "--verbose"),
+         "xargs": ("-0", "-r", "-t", "-p", "-x", "--null", "--no-run-if-empty", "--verbose", "--interactive", "--exit", "--open-tty"),
+         "time": ("-p", "-v", "-a", "--append", "--portability", "--verbose"), "command": ("-p", "-v", "-V"), "exec": ("-c", "-l")}
+
+
+def opt_read(head, a, i):
+    """(option name, its value, words used) of the option word a[i] when WRAPPERS or NOVAL knows it (a short option with its
+    value attached, `-Sgit x`, or a `--long=value` form is one word), else None."""
+    w, vs = a[i], WRAPPERS[head]
+    name, eq, val = w.partition("=")
+    if w.startswith("--") and eq:
+        return name, val, 1
+    if w in vs:
+        return w, a[i + 1] if i + 1 < len(a) else "", 2
+    if len(w) > 2 and w[1] != "-" and w[:2] in vs:
+        return w[:2], w[2:], 1
+    return (w, "", 1) if w in NOVAL.get(head, ()) else None
+
+
+def scan(c, a, i, cwd, split, forked):
+    """The readings [(index of the wrapped command's first word, base, env -S words)] of c's option words. An unknown option
+    forks into 'no value' and 'one value'; a second one at this level gives None (DEEP)."""
+    while i < len(a) and a[i].startswith("-") and a[i] != "--":
+        got = opt_read(c.head, a, i)
+        if not got:
+            alts = [] if forked else [scan(c, a, i + k, cwd, split, True) for k in (1, 2)]
+            return None if not alts or None in alts else alts[0] + alts[1]
+        name, val, used = got
+        if c.head == "env" and name in ("-S", "--split-string"):
+            split = [t for k, t in tokens(val, c.ps) if k == "w"]
+        if c.head == "env" and name in ("-C", "--chdir") and usable(val):
+            cwd = path_form(val, cwd)
+        i += used
+    i += a[i:i + 1] == ["--"]
+    return [(i + (c.head == "timeout"), cwd, split)]
+
+
+def unwrap(c):
+    """The Cmds one wrapper head may run, one per reading of its options, or None for too many readings."""
+    rs = scan(c, c.args, 0, c.cwd, [], False)
+    return None if rs is None else [parse(split + c.args[i:], cwd, c.ps) for i, cwd, split in rs]
+
+
 def look_through(c):
-    """(the command a wrapper runs, False), looked through up to WRAP_MAX nested heads: option words and their values skipped,
-    `env`'s NAME=value words left to parse(), `timeout`'s duration skipped; env's -S/--split-string value is the command's words
-    and its -C/--chdir value the base it runs in (t-9123 F2: a wrapper may only ADD refusals); (None, True) when another wrapper
-    stands past the limit (errs toward refusing, like an unreadable status). An option missing from WRAPPERS counts as a flag
-    with no value: its value word then reads as the command (named residual, errs green)."""
-    n = 0
-    while c and c.head in WRAPPERS:
-        if n == WRAP_MAX:
-            return None, True
-        a, i, cwd, split = c.args, 0, c.cwd, []
-        while i < len(a) and a[i].startswith("-") and a[i] != "--":
-            name, eq, val = a[i].partition("=")
-            val = val if eq and name.startswith("--") else (a[i + 1] if i + 1 < len(a) else "")
-            if c.head == "env" and name in ("-S", "--split-string"):
-                split = [t for k, t in tokens(val, c.ps) if k == "w"]
-            if c.head == "env" and name in ("-C", "--chdir") and usable(val):
-                cwd = path_form(val, cwd)
-            i += 2 if a[i] in WRAPPERS[c.head] else 1
-        i += a[i:i + 1] == ["--"]
-        i += c.head == "timeout"
-        c, n = parse(split + a[i:], cwd, c.ps), n + 1
-    return c, False
+    """([the commands a wrapper may run], False), looked through up to WRAP_MAX nested heads: option words and their values
+    skipped, `env`'s NAME=value words left to parse(), `timeout`'s duration skipped; env's -S/--split-string value is the
+    command's words and its -C/--chdir value the base it runs in (t-9123 F2: a wrapper may only ADD refusals). An option in
+    neither WRAPPERS nor NOVAL has two readings (no value / one value) and BOTH are returned, so every caller judges both
+    (B19, t-9123 F2 residual); ([], True) at a second unknown option of one wrapper, past READ_MAX readings or past WRAP_MAX
+    heads (errs toward refusing, like an unreadable status). A bare short-form cluster (`-0r`) is one unknown option."""
+    layer, out, n = [c], [], 0
+    while True:
+        wrap = [x for x in layer if x and x.head in WRAPPERS]
+        out += [x for x in layer if x not in wrap]
+        if not wrap:
+            return [x for x in out if x] or [None], False
+        layer = [r for x in wrap for r in (unwrap(x) or [DEEP])]
+        if n == WRAP_MAX or DEEP in layer or len(out) + len(layer) > READ_MAX:
+            return [], True
+        n += 1
 
 
 def git_refusal(c, base):

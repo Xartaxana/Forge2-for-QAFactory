@@ -113,7 +113,13 @@ def dirty(tmp_path_factory):
 @pytest.mark.parametrize("cmd,want", [("timeout 60 git clean -fd", "a"), ("env X=1 nice -n 5 git clean -fd", "a"), ("git status", 0),
                                       ("env " * 8 + "git status", 0), ("env " * 9 + "git status", "w"),
                                       ("env -S 'git clean -fd'", "a"), ("env --split-string='git clean -fd'", "a"),
-                                      ("xargs --max-args 1 git clean -fd", "a")])
+                                      ("xargs --max-args 1 git clean -fd", "a"),
+                                      # t-9123 F2 residual: an unknown option is read both ways, an attached value is its option's
+                                      ("env --frob x git reset --hard", "a"), ("env --frob git reset --hard", "a"),
+                                      ("env --frob x echo hi", 0), ("timeout --foreground 5 git status", 0),
+                                      ("env -S'git reset --hard'", "a"), ("xargs -n1 git add -A", "c"),
+                                      ("env --a --b git status", "w"), ("env --frob", 0), ("env --", 0), ("env -S ''", 0),
+                                      ("env -S=x", 0), ("env -S'a \"b'", 0), ("env -S'x\ny'", 0), ("timeout -k", 0)])
 def test_foreign_write_wrappers(dirty, cmd, want):
     got = fw.main_rule(pay("Bash", cwd=dirty, command=cmd))
     assert (got[1] if got else 0) == want and (want != "w" or got[2] == "run the git command without wrappers")
@@ -123,6 +129,6 @@ def test_foreign_write_wrappers(dirty, cmd, want):
 def test_wrapper_chdir_and_protected_root(dirty, tmp_path):
     wt = str(tmp_path / "wt")
     git(dirty, "worktree", "add", "-q", wt, "-b", "w")
-    for opt in ("-C ", "--chdir="):
+    for opt in ("-C ", "--chdir=", "-C"):
         assert fw.main_rule(pay("Bash", cwd=wt, command="env %s%s git clean -fd" % (opt, dirty)))[1] == "a"
-    assert fw.targets("timeout 60 rm C:/P/a", "", False) == fw.targets("rm C:/P/a", "", False) == ["c:/p/a"]
+    assert fw.targets("timeout 60 rm C:/P/a", "", False) == fw.targets("rm C:/P/a", "", False) == fw.targets("nice --frob 1 rm C:/P/a", "", False) == ["c:/p/a"]
