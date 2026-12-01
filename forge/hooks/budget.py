@@ -70,9 +70,12 @@ SHAPE = {"t0": (int, float), "offset": int, "ctx": (int, NONE), "spend": int, "l
 # Claude Code desktop, Windows 11: a Bash call is `bash.exe -c "source ... eval '<cmd>' ..."`, a PowerShell call is
 # `cmd.exe /d /s /c ""chcp.com" ... powershell.exe ...`, both direct children of claude.exe). codex/nt: estimate, not verified
 # (the Lead's N4 checks it in a Codex session).
-BASH_FORM = r'^"[^"]*bash\.exe" -c "source .*\beval \''
+BASH_FORM = r'^"?[^"]*bash\.exe"? -c "source .*\beval \''
 CMD_FORM = r'^"?[^"]*cmd\.exe"? /d /s /c ""[^"]*chcp\.com" \d+ >nul & '
-NT_ROW = {"wrapper": "(?:%s)|(?:%s)" % (BASH_FORM, CMD_FORM), "inner": r"\beval '(.*)' < /dev/null"}
+# (?s) on both: the live Bash call holds a newline after the `export FORGE_SESSION=` line, and a command may hold more (review
+# t-9117 F1); the cmd form's INNER is the bare word `cmd.exe` (amendment 1, F6: its head is all `chcp.com` prefix)
+NT_ROW = {"wrapper": "(?s)(?:%s)|(?:%s)" % (BASH_FORM, CMD_FORM),
+          "inner": r"(?s)\beval '(.*)' < /dev/null|^\"?[^\"]*?(cmd\.exe)\"? /d /s /c \"\"[^\"]*chcp\.com\""}
 DEFAULT_HOST = "claude"
 HOSTS = {DEFAULT_HOST: {"worker_path": "subagents", "usage": "message",
                         "process": {"nt": {"session": r'^"?[^"]*?\\claude\.exe"?(?:\s|$)', **NT_ROW}}},
@@ -519,9 +522,9 @@ def shape_of(inner, cmd, kids):
 
 
 def inner_of(row, cmd):
-    """The command inside a wrapper (group 1 of the host's `inner` over the cut command), else the head (FH-5131)."""
+    """The command inside a wrapper (the group of the host's `inner` that matched, over the cut command), else the head (FH-5131)."""
     m = re.search(row["inner"], cmd)
-    return m.group(1) if m else HIO.head(cmd)
+    return m.group(m.lastindex) if m else HIO.head(cmd)
 
 
 def kids_of(by, pid):
@@ -555,23 +558,28 @@ def hung_lines(rows, row, now, lim, said):
     sess = next((by[p] for p in chain[1:] if re.search(row["session"], by[p][3])), None)
     if sess is None:
         return ["hung check: ? (no session process among the hook's ancestors)"], None
-    n, old = lim["rows_max"], [r for r in rows if r[0] not in chain and re.search(row["wrapper"], r[3])
-                               and now - r[2] > lim["hung_after_s"]]
+    old = [r for r in rows if r[0] not in chain and re.search(row["wrapper"], r[3]) and now - r[2] > lim["hung_after_s"]]
     old.sort(key=lambda r: (r[2], r[0]))
     own = [r for r in old if (HIO.valid_parent(by, r) or (None,))[0] == sess[0]]
-    lines = []
-    if own:
-        items = [call_text(r, row, by, now, n) for r in own[:n]]
-        lines.append("hung?: %d tool calls of session %d older than %d s: %s%s -- check pid, start and command, then stop by pid "
-                     "or leave it (the Lead)" % (len(own), sess[0], lim["hung_after_s"], "; ".join(items),
-                                                 " and %d more" % (len(own) - n) if len(own) > n else ""))
     mark = "hung_orphans:%d@%d" % (sess[0], sess[2])
     orphans = [r for r in old if HIO.valid_parent(by, r) is None] if mark not in said else []
-    if orphans:
-        items = ["%d@%s %s %s" % (r[0], clock_text(r[2]), HIO.age(now - r[2]), HIO.clip(inner_of(row, r[3]))) for r in orphans[:n]]
-        lines.append("orphan calls (parent gone, not this session): %s%s -- as an old processes row marked parent gone" % (
-            "; ".join(items), " and %d more" % (len(orphans) - n) if len(orphans) > n else ""))
-    return lines, None if mark in said else mark
+    return own_line(own, sess, by, row, now, lim) + orphan_line(orphans, row, now, lim["rows_max"]), None if mark in said else mark
+
+
+def own_line(own, sess, by, row, now, lim):
+    """The `hung?` line for this session's old calls, as a list of 0 or 1 lines."""
+    n = lim["rows_max"]
+    items = [call_text(r, row, by, now, n) for r in own[:n]]
+    return ["hung?: %d tool calls of session %d older than %d s: %s%s -- check pid, start and command, then stop by pid "
+            "or leave it (the Lead)" % (len(own), sess[0], lim["hung_after_s"], "; ".join(items),
+                                        " and %d more" % (len(own) - n) if len(own) > n else "")] if own else []
+
+
+def orphan_line(orphans, row, now, n):
+    """The line for the dead sessions' calls, as a list of 0 or 1 lines."""
+    items = ["%d@%s %s %s" % (r[0], clock_text(r[2]), HIO.age(now - r[2]), HIO.clip(inner_of(row, r[3]))) for r in orphans[:n]]
+    return ["orphan calls (parent gone, not this session): %s%s -- as an old processes row marked parent gone" % (
+        "; ".join(items), " and %d more" % (len(orphans) - n) if len(orphans) > n else "")] if orphans else []
 
 
 def hung_check(sp, payload, st, now, lim):
@@ -596,6 +604,21 @@ def hung_check(sp, payload, st, now, lim):
         return ["hung check: ? (own error: %s)" % HIO.clip(repr(exc))]
 
 
+def claim_due(st, worker):
+    """(limits, hung_at before the claim, due): the period claim of the hung check; a worker never lists."""
+    lim, claimed = HIO.limits()[0], st.get("hung_at")
+    return lim, claimed, not worker and claim(st, time.time(), lim["hung_check_period_s"])
+
+
+def hung_tail(sp, payload, st, claim_state, save_first):
+    """The hung-check lines of a due call. With save_first (caps missing: nothing was saved before) the claim is saved first;
+    t0 persists too."""
+    lim, claimed, due = claim_state
+    if save_first and st.get("hung_at") != claimed:
+        save(sp, st)
+    return hung_check(sp, payload, st, time.time(), lim) if due else []
+
+
 def evaluate(payload, root):
     """(exit code, stderr text, additionalContext lines)."""
     rows = load_rows(root)
@@ -609,13 +632,10 @@ def evaluate(payload, root):
     lost, info, session = st is None, [], payload.get("session_id")
     st = st or fresh()
     first = begin(st, worker, path)
-    lim, claimed = HIO.limits()[0], st.get("hung_at")
-    due = not worker and claim(st, time.time(), lim["hung_check_period_s"])  # BEFORE the one save: the claim; a worker never lists
+    lim, claimed, due = claim_due(st, worker)  # BEFORE the one save: the claim
     role, row = pick_row(st, rows, worker, info)
     if row is None:
-        if st.get("hung_at") != claimed:  # caps missing saved nothing before; the claim needs it (t0 persists too)
-            save(sp, st)
-        return 0, "", [MISSING % role] + (hung_check(sp, payload, st, time.time(), lim) if due else [])
+        return 0, "", [MISSING % role] + hung_tail(sp, payload, st, (lim, claimed, due), True)
     at = len(info)
     measure(st, path, first, info, host_row(payload)["usage"] == "token_count")
     if worker and first and not lost:  # after measure: the line states the use now
@@ -631,7 +651,7 @@ def evaluate(payload, root):
         return 2, "\n".join([CUT_TEXT % cuts[0]] + info), []
     if door:
         return 2, "\n".join([door] + info + warns), []  # t-2045 F1: tell() journaled the warn and marked it said; show it now
-    return 0, "", info + warns + remind + (hung_check(sp, payload, st, time.time(), lim) if due else [])  # after the save
+    return 0, "", info + warns + remind + hung_tail(sp, payload, st, (lim, claimed, due), False)  # after the save
 
 
 def clear_marks(root, session_id, names):

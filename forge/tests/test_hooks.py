@@ -904,11 +904,23 @@ def fx(tmp_path, ctx=None, role="builder", out=1000, handoff=True, caps=True, li
     return root, tp
 
 
-def call(root, tp, tool="Read", agent="a1", age=None, seed={}, **ti):
-    if age is not None:  # wall: the sidecar says the worker's first call was `age` s ago
-        put(root + "/logs/budget/%s.json" % agent, json.dumps({"t0": time.time() - age, "role": "builder", "task": "t-1", **seed}))
+def call(root, tp, tool="Read", agent="a1", **ti):
     p = {"session_id": "s1", "transcript_path": tp, "agent_id": agent, "tool_name": tool, "tool_input": ti, "cwd": root}
     return hook("budget.py", ["--root", root], root, json.dumps(p).encode())
+
+
+def call_wall(root, tp, mp, age=None):
+    """F2 (review t-9117): the wall rows run in-process with the clock frozen at one T, so no spawn time moves the verdict; the sidecar
+    says the worker's first call was `age` s ago."""
+    import budget
+    mp.setattr(budget.time, "time", lambda: 1e9)
+    mp.chdir(root)
+    for k in [k for k in os.environ if k.startswith("GIT_")]:
+        mp.delenv(k)
+    if age is not None:
+        put(root + "/logs/budget/a1.json", json.dumps({"t0": 1e9 - age, "role": "builder", "task": "t-1"}))
+    code, err, info = budget.evaluate({"session_id": "s1", "transcript_path": tp, "agent_id": "a1", "tool_name": "Read", "tool_input": {}}, root)
+    return code, err + "\n".join(info)
 
 
 def events(root):
@@ -933,10 +945,10 @@ def test_budget_cut_passes_only_three_moves(tmp_path, tool, ti, code):
     (249999, None, ""), (250000, None, "role:builder tokens 250000 of 250000 spend 251000"),
     (399999, None, "tokens 399999 of 250000"), (None, 2879, ""), (None, 2880, "role:builder wall 2880 of 2880 s"),
     (None, 3599, "wall 3599 of 2880 s")])
-def test_budget_warn_once_at_and_beyond(tmp_path, ctx, age, want):
+def test_budget_warn_once_at_and_beyond(tmp_path, monkeypatch, ctx, age, want):
     root, tp = fx(tmp_path, ctx)
-    got = call(root, tp, age=age)
-    again = call(root, tp)
+    got = call_wall(root, tp, monkeypatch, age) if age is not None else call(root, tp)
+    again = call_wall(root, tp, monkeypatch) if age is not None else call(root, tp)
     ev = [e for e in events(root) if e["event"] == "cap_warning"]
     assert got[0] == again[0] == 0 and (want in got[1]) and "write what is done" not in again[1] and len(ev) == bool(want)
     assert not want or ev[0]["note"].startswith("role:builder ")
@@ -951,11 +963,11 @@ def test_budget_warn_on_refused_shell_call_shown_and_journaled_once(tmp_path):  
 
 
 @pytest.mark.parametrize("age,ctx", [(3599, None), (3600, None), (3601, 10)])
-def test_budget_wall_cut_and_unreadable_transcript(tmp_path, age, ctx):
+def test_budget_wall_cut_and_unreadable_transcript(tmp_path, monkeypatch, age, ctx):
     root, tp = fx(tmp_path, ctx)
-    got = call(root, tp.replace("sess", "gone") if ctx is None else tp, age=age)
+    got = call_wall(root, tp.replace("sess", "gone") if ctx is None else tp, monkeypatch, age)
     assert got[0] == (2 if age > 3599 else 0) and ("tokens unmeasured" in got[1]) == (ctx is None) and got[1].count("tokens unmeasured") == (ctx is None)
-    assert (call(root, tp.replace("sess", "gone"))[0] == 2 or age < 3600) and ("cut" in str(events(root))) == (age > 3599)
+    assert (call_wall(root, tp.replace("sess", "gone"), monkeypatch)[0] == 2 or age < 3600) and ("cut" in str(events(root))) == (age > 3599)
     assert ctx is not None or age < 3600 or "wall 3600 of 3600 s spend unmeasured" in events(root)[0]["note"]  # F2
 
 
@@ -1340,7 +1352,7 @@ def test_coordinator_reminder_once_and_reset(tmp_path):
 # are the two measured call forms of Claude Code on Windows, redacted; time and the process list are patched, os.name is nt.
 NOW = 1_000_000.0
 SESS = r"C:\Users\u\AppData\Local\Claude-Data\claude-code\2.1\x\claude.exe --output-format stream-json"
-BASH = r'"C:\Program Files\Git\bin\bash.exe" -c "source /c/Users/u/.claude/s.sh 2>/dev/null || true && eval ' + "'%s'" + \
+BASH = r'"C:\Program Files\Git\bin\bash.exe" -c "source /c/Users/u/.claude/s.sh 2>/dev/null || true && export FORGE_SESSION=x' + "\n" + r'export A=1 && eval ' + "'%s'" + \
     r' < /dev/null && pwd -P >| /c/Users/u/cwd"'
 CMDF = r'C:\Windows\System32\cmd.exe /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command "x"'
 
@@ -1349,7 +1361,7 @@ def wrap(pid, ppid, age, inner="x"):
     return (pid, ppid, NOW - age, BASH % inner)
 
 
-def world(*extra, skip=(), sess=SESS):
+def hung_world(*extra, skip=(), sess=SESS):
     base = [(90, 1, NOW - 90000, "explorer.exe"), (100, 90, NOW - 20000, sess), (400, 100, NOW - 1, BASH % "hook"),
             (500, 400, NOW - 1, "python.exe C:/r/forge/hooks/budget.py")]
     return [r for r in base if r[0] not in skip] + list(extra)
@@ -1379,23 +1391,23 @@ def orphan_line(text):
 
 
 def test_hung_the_case_and_its_edge(tmp_path, monkeypatch):  # K1, K2: W-211, FH-5116; AT hung_after_s is not listed, +1 s is
-    rows = world(wrap(201, 100, 3601, "python feed.py | cat"), (202, 201, NOW - 3600, "cat"), wrap(221, 100, 5000, "python -m pytest forge/tests"),
+    rows = hung_world(wrap(201, 100, 3601, "python feed.py | cat"), (202, 201, NOW - 3600, "cat"), wrap(221, 100, 5000, "python -m pytest forge/tests"),
                  (222, 221, NOW - 4999, "python -m pytest forge/tests"))
     text = hung(tmp_path, monkeypatch, rows)[0]
     assert "hung?: 2 tool calls of session 100 older than 3600 s: 221@" in text
     assert " 1h23m - python -m pytest forge/tests > 222 python -m pytest forge/tests; 201@" in text
     assert " 1h00m stdin python feed.py | cat > 202 cat -- check pid, start and command, then stop by pid or leave it (the Lead)" in text
-    assert "hung?" not in hung(tmp_path, monkeypatch, world(wrap(201, 100, 3600)))[0]
+    assert "hung?" not in hung(tmp_path, monkeypatch, hung_world(wrap(201, 100, 3600)))[0]
 
 
 def test_hung_ownership_and_orphans(tmp_path, monkeypatch):  # K3: FH-5118, FH-5127; only this session's children are listed
-    rows = world(wrap(201, 100, 3601), wrap(221, 100, 5000), wrap(270, 100, 4000), (231, 100, NOW - 19000, "node mcp-server.js"),
+    rows = hung_world(wrap(201, 100, 3601), wrap(221, 100, 5000), wrap(270, 100, 4000), (231, 100, NOW - 19000, "node mcp-server.js"),
                  (700, 90, NOW - 30000, SESS), wrap(241, 700, 4000), wrap(251, 100, 25000), wrap(261, 999, 8000))
     text, st, _ = hung(tmp_path, monkeypatch, rows)
     line = orphan_line(text)
     assert "hung?: 3 tool calls" in text and line.index("251@") < line.index("261@") and "241@" not in text and "231@" not in text
     assert "hung_orphans:100@980000" in st["said"] and not orphan_line(hung(tmp_path, monkeypatch, rows, seed={"said": st["said"]})[0])
-    new = world(skip=(100, 400)) + [(101, 90, NOW - 50, SESS), (400, 101, NOW - 1, BASH % "hook")] + rows[4:]  # RESTART: new session process
+    new = hung_world(skip=(100, 400)) + [(101, 90, NOW - 50, SESS), (400, 101, NOW - 1, BASH % "hook")] + rows[4:]  # RESTART: new session process
     five = hung(tmp_path, monkeypatch, new, seed={"said": []})[0]
     line = orphan_line(five)
     assert "hung?" not in five and " more" not in line and [line.index("%d@" % p) for p in (251, 261, 221, 270, 201)] == sorted(
@@ -1405,7 +1417,7 @@ def test_hung_ownership_and_orphans(tmp_path, monkeypatch):  # K3: FH-5118, FH-5
 
 
 def test_hung_period_claim_and_no_lost_update(tmp_path, monkeypatch):  # K8: brief "a sampling period"; FH-5123; the claim rides the one save
-    rows = world(wrap(201, 100, 3601))
+    rows = hung_world(wrap(201, 100, 3601))
     for at, listed in ((None, 0), (NOW - 419.999, 0), (NOW - 420, 1), (NOW + 5, 1)):
         text, st, calls = hung(tmp_path, monkeypatch, rows, seed={"hung_at": at})
         assert (len(calls), "hung?" in text) == (listed, bool(listed)) and st["hung_at"] == (at if at and not listed else NOW)
@@ -1427,7 +1439,7 @@ def boom(n, t):
 def test_hung_unknown_is_a_line_at_every_due_check(tmp_path, monkeypatch):  # K5, K7: AR-27/AR-28; FH-5120, FH-5126; no host row is `?`, no listing
     for _ in range(2):
         assert "hung check: ? (process list slower than 5 s)" in hung(tmp_path, monkeypatch, [], pl=lambda n, t: (None, 0, "process list slower than 5 s"))[0]
-    assert "? (no session process among the hook's ancestors)" in hung(tmp_path, monkeypatch, world(skip=(100,)))[0]
+    assert "? (no session process among the hook's ancestors)" in hung(tmp_path, monkeypatch, hung_world(skip=(100,)))[0]
     for kw, why in (({"payload": {"forge_host": "other"}}, "no process row for other on nt"), ({"os_name": "posix"}, "no process row for claude on posix"),
                     ({"payload": {"forge_host": ["x"]}}, "forge_host not a string: list")):
         text = hung(tmp_path, monkeypatch, [], pl=boom, **kw)[0]
@@ -1454,38 +1466,43 @@ def test_hung_compaction_forgets_the_marks(tmp_path):  # K11: F2; `<name>:` is t
                                              ("while true; do sleep 5; done", None, "wait-loop"), ("Start-Sleep 5", None, "sleep"),
                                              ("x", "sleep 900", "sleep"), ("x", "sort", "stdin")])
 def test_hung_shape_hint(tmp_path, monkeypatch, inner, kid, shape):  # K4, N0 amendment 2: FH-5128, a hint read from kids and inner command
-    text = hung(tmp_path, monkeypatch, world(wrap(201, 100, 3601, inner), *([(202, 201, NOW - 3000, kid)] if kid else [])))[0]
+    text = hung(tmp_path, monkeypatch, hung_world(wrap(201, 100, 3601, inner), *([(202, 201, NOW - 3000, kid)] if kid else [])))[0]
     assert " 1h00m %s " % shape in text
 
 
 def test_hung_hook_wrapper_never_and_powershell_form(tmp_path, monkeypatch):  # K4 + N0 amendment 1: the cmd.exe form is the PowerShell call's wrapper
-    rows = world(skip=(400,)) + [(400, 100, NOW - 4000, BASH % "hook"), (281, 100, NOW - 4000, CMDF), (282, 281, NOW - 3999, "powershell.exe -NoProfile")]
+    rows = hung_world(skip=(400,)) + [(400, 100, NOW - 4000, BASH % "hook"), (281, 100, NOW - 4000, CMDF), (282, 281, NOW - 3999, "powershell.exe -NoProfile")]
     text = hung(tmp_path, monkeypatch, rows)[0]
-    assert "hung?: 1 tool calls" in text and "281@" in text and " - cmd.exe /d /s" in text and "> 282 powershell.exe -NoProfile" in text
+    assert "hung?: 1 tool calls" in text and "281@" in text and " - cmd.exe > 282 powershell.exe" in text and "> 282 powershell.exe -NoProfile" in text
     assert "400@" not in text and "500@" not in text
 
 
 def test_hung_worker_lost_state_and_caps_missing(tmp_path, monkeypatch):  # K9: W-211 scope
     assert hung(tmp_path, monkeypatch, [], pl=boom, agent="a1")[1]["hung_at"] == NOW - 1000  # a worker never lists nor claims
     assert "budget state unreadable" in hung(tmp_path, monkeypatch, [], pl=boom, raw="{")[0]
-    text, st, calls = hung(tmp_path, monkeypatch, world(wrap(201, 100, 3601)), caps=False)
+    text, st, calls = hung(tmp_path, monkeypatch, hung_world(wrap(201, 100, 3601)), caps=False)
     assert "caps missing" in text and "hung?" in text and st["hung_at"] == NOW and len(calls) == 1
 
 
 def test_hung_caps_kids_and_long_command(tmp_path, monkeypatch):  # edges: FH-5130, FH-5131, FH-4107
     for n, more in ((5, False), (6, True)):
-        assert (" and 1 more -- check" in hung(tmp_path, monkeypatch, world(*[wrap(300 + i, 100, 3700 + i) for i in range(n)]))[0]) == more
+        assert (" and 1 more -- check" in hung(tmp_path, monkeypatch, hung_world(*[wrap(300 + i, 100, 3700 + i) for i in range(n)]))[0]) == more
         kids = [(600 + i, 201, NOW - 3000 + i, "k%d" % i) for i in range(n)]
-        assert ("> +1 -- check" in hung(tmp_path, monkeypatch, world(wrap(201, 100, 3601), *kids))[0]) == more
-    text = hung(tmp_path, monkeypatch, world(wrap(201, 100, 3601, "x" * 70000), wrap(202, 100, 3602, "a\x07b")))[0]
+        assert ("> +1 -- check" in hung(tmp_path, monkeypatch, hung_world(wrap(201, 100, 3601), *kids))[0]) == more
+    text = hung(tmp_path, monkeypatch, hung_world(wrap(201, 100, 3601, "x" * 70000), wrap(202, 100, 3602, "a\x07b")))[0]
     assert "202@" in text and "a\\u0007b" in text and "bash.exe -c" in text and "x" * 65 not in text
+    for ppid in (100, 999):  # F3: a matched inner is cut at 64 (64 whole, 65 and 200 cut), in the hung? line and the orphan line
+        for n in (64, 65, 200):
+            got = hung(tmp_path, monkeypatch, hung_world(wrap(201, ppid, 3601, "y" * n)))[0]
+            assert "y" * 64 + " --" in got and "y" * 65 not in got
+    assert " 1h00m - echo a\\u000aecho b -- check" in hung(tmp_path, monkeypatch, hung_world(wrap(203, 100, 3601, "echo a\necho b")))[0]  # F1
 
 
 def test_hung_host_by_key(tmp_path, monkeypatch):  # K7: one road; the codex row keeps its own session pattern and transcript reader
     import budget
     cx = r"C:\Users\u\codex.exe app-server"
-    assert "hung?: 1 tool calls" in hung(tmp_path, monkeypatch, world(wrap(201, 100, 3601), sess=cx), payload={"forge_host": "codex"})[0]
-    assert "hung?" not in hung(tmp_path, monkeypatch, world(wrap(201, 100, 3601), sess=cx))[0]  # the claude row does not take codex.exe
+    assert "hung?: 1 tool calls" in hung(tmp_path, monkeypatch, hung_world(wrap(201, 100, 3601), sess=cx), payload={"forge_host": "codex"})[0]
+    assert "hung?" not in hung(tmp_path, monkeypatch, hung_world(wrap(201, 100, 3601), sess=cx))[0]  # the claude row does not take codex.exe
     ev = {"type": "event_msg", "payload": {"type": "token_count", "info": {"last_token_usage": {"input_tokens": 300}, "total_token_usage": {"total_tokens": 700}}}}
     put(str(tmp_path / "r.jsonl"), json.dumps(ev) + "\n")
     text, st, _ = hung(tmp_path, monkeypatch, [], payload={"forge_host": "codex", "transcript_path": str(tmp_path / "r.jsonl")})
