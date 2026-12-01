@@ -55,7 +55,7 @@ def space(text):
 
 def label(key):
     """The printed identity of a row key: a tuple key (file, token) is joined by `::`."""
-    return space("::".join(key) if isinstance(key, tuple) else key)
+    return "::".join(map(encode, key)) if isinstance(key, tuple) else space(key)  # a tuple key is raw text (t-2137 F1), a string key is built
 
 
 def finding(identity, detail):
@@ -447,7 +447,7 @@ def conclude(mod, a, held, scan):
     if a.list and scan.lines:
         print("\n".join(sorted(scan.lines)))
     for where, why in scan.broken:
-        print(finding(where, "cannot parse: " + why))
+        print(finding(encode(where), "cannot parse: " + why))
     for identity, detail in scan.red:
         print(finding(identity, detail))
     live = [r for r in data[spec.field] if spec.key(r) not in scan.skip]

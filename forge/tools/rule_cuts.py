@@ -297,7 +297,7 @@ def cover(cuts, gone, lines, cfg, out):
             covered += 1
             continue
         code = 1
-        out(ratchets.finding(place, errs[0] if errs else need(frag, rid, gone, cfg)))
+        out(ratchets.finding(ratchets.encode(place), errs[0] if errs else need(frag, rid, gone, cfg)))
     for k, ln in enumerate(lines):
         if k not in used:
             out("unused: " + ln.text)

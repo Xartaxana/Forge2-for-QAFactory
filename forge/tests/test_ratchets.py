@@ -18,6 +18,7 @@ import clone_ratchet as clone  # noqa: E402
 import crap_ratchet as crap  # noqa: E402
 import lint_ratchet as lint  # noqa: E402
 import ratchets  # noqa: E402
+import universality as uni  # noqa: E402
 
 TOOLS = {"crap": crap, "lint": lint, "clone": clone}
 P = "factory/tools/u.py"
@@ -161,7 +162,14 @@ def test_crap_rows(tmp_path, monkeypatch, rel, rid):
 @pytest.mark.parametrize("text, want", [("a b", "a%20b"), ("a%20b", "a%2520b"), ("50%", "50%25"), ("", "")])
 def test_encode_injective(text, want):
     assert ratchets.encode(text) == want
-    assert ratchets.finding(ratchets.encode("a%20b"), "d") == "new: a%2520b d"  # printing never escapes a built identity twice
+    assert ratchets.label(want) == want and ratchets.finding(want, "d") == "new: %s d" % want  # printing never escapes a built id twice (kills M2)
+
+
+# expected from: t-2137 F1 (a raw tuple key is encoded: two different allow rows give two raise keys, and a removed name is one token)
+def test_raw_keys_stay_distinct():
+    rows = lambda *fs: {"basis": 1, "allow": [{"file": f, "token": "x"} for f in fs]}
+    assert len(ratchets.raised(rows(), rows("a b.md", "a%20b.md"), uni.SPEC)) == 2
+    assert list(uni.names_removed({"names": {"k": ["test rail"]}}, {})) == ["test%20rail"]
 
 
 # expected from: PART 2 N23 (a lint identity with whitespace in its arguments is one token)
