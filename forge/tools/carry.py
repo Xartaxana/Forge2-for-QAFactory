@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ratchets  # noqa: E402
 import refs  # noqa: E402
 import words  # noqa: E402
+import worklist  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DIR = "forge/specs/recon/carry"
@@ -30,7 +31,8 @@ HEADS = ("carrier", "part", "root", "source commit", "prefix", "state", "blocks"
 LIM = {"what": (20, 240), "note": (0, 300), "searched": (0, 200), "proof": (0, 160)}
 ROW_MAX, ROWS_MAX, BYTES_MAX = 1200, 300, 150000
 HEAD_RE = re.compile(r"^(%s): (.*)$" % "|".join(HEADS + ("glob",)))
-DECIDER = re.compile(r"(-|owner\?|spec (\S+)|architect (\d{4}-\d{2}-\d{2})( \S+)?|owner (W-\d+))")
+DECIDER = re.compile(r"(-|owner\?|spec (\S+)|architect (\d{4}-\d{2}-\d{2})( (\S+))?|owner (W-\d+))")
+CRAFT = "f/data/craft-pages.yaml"
 CYR = re.compile("[Ѐ-ӿ]")
 Cannot = ratchets.Refuse
 
@@ -49,12 +51,24 @@ def read(root, rel):
         raise Cannot("%s: not UTF-8 at byte offset %d" % (rel, e.start))
 
 
+def head_line(L, line):
+    """A head line `key: value` above the table; False when the line is none (a row or the header was seen, or no key)."""
+    m = HEAD_RE.match(line)
+    if not m or L["rows"] or L["header"] is not None:
+        return False
+    if m.group(1) == "glob":
+        L["globs"].append(m.group(2).strip())
+    else:
+        L["head"][m.group(1)] = m.group(2).strip()
+    return True
+
+
 def parse(text):
     """{head, globs, freeze: [(path, sha)] | None, rows: [(lineno, line, cells)]}; a line starting `| <prefix>-` is a row."""
     L = {"head": {}, "globs": [], "freeze": None, "rows": [], "header": None, "bytes": len(text.encode("utf-8"))}
-    lines, inside = text.split("\n"), False
-    pre = None
-    for n, line in enumerate(lines, 1):
+    inside = False
+    for n, line in enumerate(text.split("\n"), 1):
+        pre = L["head"].get("prefix")
         if line.strip() == "<!-- freeze:begin -->":
             inside, L["freeze"] = True, []
         elif line.strip() == "<!-- freeze:end -->":
@@ -64,17 +78,27 @@ def parse(text):
             L["freeze"].append((m.group(1), m.group(2)) if m else ("-", line.strip()[2:]))
         elif line.startswith("| id |"):
             L["header"] = [c.strip() for c in line.strip().strip("|").split("|")]
-        else:
-            m = HEAD_RE.match(line)
-            if m and not L["rows"] and L["header"] is None:
-                if m.group(1) == "glob":
-                    L["globs"].append(m.group(2).strip())
-                else:
-                    L["head"][m.group(1)] = m.group(2).strip()
-                pre = L["head"].get("prefix")
-            elif re.match(r"^\| ?%s-\d+ " % (re.escape(pre) if pre else "[A-Z]{2,3}"), line):
-                L["rows"].append((n, line, [c.strip() for c in line.strip().strip("|").split("|")]))
+        elif not head_line(L, line) and re.match(r"^\| ?%s-\d+ " % (re.escape(pre) if pre else "[A-Z]{2,3}"), line):
+            L["rows"].append((n, line, [c.strip() for c in line.strip().strip("|").split("|")]))
     return L
+
+
+def cards_of(cell):
+    """The tokens of a `where` cell (`;` or `,`); a card token with a suffix (`C3-3 part3`) is its first word, `gate <id>` stays whole."""
+    toks = [t.strip() for t in re.split(r"[;,]", cell) if t.strip()]
+    return [t if t.startswith("gate ") else t.split()[0] for t in toks]
+
+
+def blocked_ids(blocks):
+    """Card ids of a `blocks` head value; `C2-1..C2-5` and `A1..A3` are every card between (a range blocks its interior)."""
+    out = []
+    for t in cards_of(blocks.split(" -- ")[0]):
+        m = re.fullmatch(r"(.*?)(\d+)\.\.(.*?)(\d+)", t)
+        if m and m.group(1) == m.group(3) and int(m.group(2)) <= int(m.group(4)):
+            out += ["%s%d" % (m.group(1), i) for i in range(int(m.group(2)), int(m.group(4)) + 1)]
+        else:
+            out += t.split("..")
+    return [t for t in out if t != "none"]
 
 
 def head_findings(rel, L):
@@ -102,7 +126,8 @@ def head_findings(rel, L):
 
 
 def limit_findings(rel, L):
-    lifted = L["head"].get("cap", "").startswith("lifted -- one file ")
+    cap, files = L["head"].get("cap", ""), [p for p, _ in (L["freeze"] or []) if p != "-"]
+    lifted = cap.startswith("lifted -- one file ") and files == [cap[len("lifted -- one file "):].strip()]  # two files: no lift
     if not lifted and (len(L["rows"]) > ROWS_MAX or L["bytes"] > BYTES_MAX):
         return ["%s: %d rows, %d bytes: split the carrier into parts" % (rel, len(L["rows"]), L["bytes"])]
     return []
@@ -131,38 +156,40 @@ class Ctx:
     def __init__(self, root):
         self.root, self.cards = root, refs.card_index(root)
         self.topics = self.load_topics()
+        self.craft = os.path.isfile(os.path.join(root, CRAFT))
         self.spec = "\n".join(ratchets.text_file(root, f) for f in sorted(
             {x for c in self.cards.values() for x in c["files"]}))
         self.lists = refs.list_ids(root)
 
     def load_topics(self):
-        """B11's topic ids (the rows file is JSON by its own rule), or None before B11."""
-        if not os.path.isfile(os.path.join(self.root, "forge", "worklist-rows.yaml")):
+        """B11's topic ids (worklist.py's own reader), or None before B11."""
+        if not os.path.isfile(os.path.join(self.root, worklist.ROWS)):
             return None
         try:
-            return {t["id"] for t in json.loads(read(self.root, "forge/worklist-rows.yaml"))["topics"]}
-        except (ValueError, KeyError, TypeError):
-            raise Cannot("forge/worklist-rows.yaml: topics unreadable")
+            return set(worklist.ids_of(worklist.load_rows(self.root), "topics"))
+        except worklist.Refuse as e:
+            raise Cannot(str(e))
 
     def spec_key(self, key):
         return key in self.cards or bool(re.search(r"\*\*%s\*\*|^#+ %s\b" % (re.escape(key), re.escape(key)), self.spec, re.M))
 
 
 def where_findings(ctx, where, r):
-    out = []
-    for tok in [t.strip() for t in re.split(r"[;,]", r["where"]) if t.strip()]:
-        if tok.startswith("gate ") or tok in ("-", "none"):
-            continue
+    """Every card token of `where` resolves exactly once (any verdict: a gone card blocks no dispatch); a carried row names one."""
+    out, homes = [], [t for t in cards_of(r["where"]) if not t.startswith("gate ") and t not in ("-", "none")]
+    for tok in homes:
         if re.fullmatch(r"L-\d+", tok):
             if ctx.lists is None or tok not in ctx.lists:
                 out.append("%s: %s cannot resolve" % (where, tok))
         elif len(ctx.cards.get(tok, {"files": []})["files"]) != 1:
             out.append("%s: card %s gone or twice: point the row at the card that carries it now" % (where, tok))
+    if r["verdict"].startswith("carried") and not homes:
+        out.append("%s: carried names no card or L-<n>" % where)
     return out
 
 
 def proof_findings(ctx, where, r):
-    p, cards = r["proof"], [t.strip() for t in re.split(r"[;,]", r["where"])]
+    p, cards = r["proof"], cards_of(r["where"])
     if r["verdict"] not in ("carried", "carried-differently"):
         return [] if p == "-" else ["%s: proof is - for verdict %s" % (where, r["verdict"])]
     m = re.fullmatch(r"(\S+) K(\d+)", p)
@@ -178,22 +205,24 @@ def proof_findings(ctx, where, r):
     return [] if ok else ["%s: proof %r outside the four forms" % (where, p)]
 
 
-def decider_findings(ctx, where, r):
+def decider_findings(ctx, where, r, carrier):
     d, m = r["decider"], DECIDER.fullmatch(r["decider"])
     if not m:
         return ["%s: decider %r is in no form" % (where, d)]
     if m.group(2) and not ctx.spec_key(m.group(2)):
         return ["%s: decider spec %s does not resolve" % (where, m.group(2))]
-    if m.group(5) and not words.resolve_id(ctx.root, m.group(5)):
-        return ["%s: decider %s does not resolve" % (where, m.group(5))]
-    if r["verdict"] == "dropped" and not (m.group(2) or m.group(3) or m.group(5)):
+    if m.group(6) and not words.resolve_id(ctx.root, m.group(6)):
+        return ["%s: decider %s does not resolve" % (where, m.group(6))]
+    if m.group(5) and not os.path.isfile(os.path.join(ctx.root, DIR, "%s-themes.md" % carrier)):
+        return ["%s: no themes file for %s" % (where, carrier)]  # THEMES proper (ids, verdicts) is part 2
+    if r["verdict"] == "dropped" and not (m.group(2) or m.group(3) or m.group(6)):
         return ["%s: dropped needs a decider spec <id>, architect <date> or owner W-<n>" % where]
     if r["verdict"] == "dropped" and r["note"].startswith("opposite:") and m.group(2):
         return ["%s: dropped `opposite:` with a spec decider: write it `not-found` for the Architect" % where]
     return []
 
 
-def row_findings(ctx, rel, n, line, cells):
+def row_findings(ctx, rel, n, line, cells, carrier):
     out = cells_findings(rel, n, line, cells)
     if len(cells) != len(COLS):
         return out
@@ -203,12 +232,11 @@ def row_findings(ctx, rel, n, line, cells):
             out.append("%s: %s %r not in its set" % (where, k, r[k]))
     if ctx.topics is not None and r["topic"] != "-" and r["topic"] not in ctx.topics:
         out.append("%s: topic %r not in B11 topics" % (where, r["topic"]))
-    if r["verdict"] in ("carried", "carried-differently"):
-        out += where_findings(ctx, where, r)
+    out += where_findings(ctx, where, r)
     for v, k in (("carried-differently", "note"), ("dropped", "note"), ("waits-owner", "note"), ("not-found", "searched")):
         if r["verdict"] == v and r[k] in ("", "-"):
             out.append("%s: %s needs a non-empty %s" % (where, v, k))
-    return out + proof_findings(ctx, where, r) + decider_findings(ctx, where, r)
+    return out + proof_findings(ctx, where, r) + decider_findings(ctx, where, r, carrier)
 
 
 def cover_findings(rel, L):
@@ -219,29 +247,37 @@ def cover_findings(rel, L):
     return ["%s: frozen file %s has no row" % (rel, p) for p, _ in L["freeze"] if p != "-" and p not in srcs]
 
 
+def blocks_findings(ctx, rel, L):
+    return ["%s: blocks %s: no such card" % (rel, i) for i in blocked_ids(L["head"].get("blocks", "")) if i not in ctx.cards]
+
+
 def ledger_findings(ctx, rel, L):
-    out = head_findings(rel, L) + limit_findings(rel, L) + cover_findings(rel, L)
+    out = head_findings(rel, L) + blocks_findings(ctx, rel, L) + limit_findings(rel, L) + cover_findings(rel, L)
     for n, line, cells in L["rows"]:
-        out += row_findings(ctx, rel, n, line, cells)
+        out += row_findings(ctx, rel, n, line, cells, L["head"].get("carrier"))
     return out
 
 
 def id_findings(items):
-    """Ids unique across the parts of a carrier, a prefix used by one carrier, a frozen path in one carrier."""
+    """Ids unique across the parts of a carrier and increasing in file order within a part, a prefix used by one carrier, a
+    frozen path in one ledger file (parts of one carrier never share a file either)."""
     out, pre, seen, froze = [], {}, {}, {}
     for rel, L in items:
-        h = L["head"]
+        h, last = L["head"], 0
         c, p = h.get("carrier"), h.get("prefix")
         if p and pre.setdefault(p, c) != c:
             out.append("%s: prefix %s used by carriers %s and %s" % (rel, p, pre[p], c))
         for n, _, cells in L["rows"]:
+            num = int(re.search(r"(\d+)$", cells[0]).group(1))
             if cells[0] in seen and seen[cells[0]][0] == c:
                 out.append("%s:%d: id %s repeated (also %s)" % (rel, n, cells[0], seen[cells[0]][1]))
-            seen[cells[0]] = (c, rel)
+            elif num <= last:
+                out.append("%s:%d: id %s does not increase in file order" % (rel, n, cells[0]))
+            seen[cells[0]], last = (c, rel), num
         for path, _ in (L["freeze"] or []):
-            if path != "-" and path in froze and froze[path][0] != c:
-                out.append("%s: frozen path %s also frozen by %s" % (rel, path, froze[path][1]))
-            froze.setdefault(path, (c, rel))
+            if path != "-" and path in froze and froze[path] != rel:
+                out.append("%s: frozen path %s also frozen by %s" % (rel, path, froze[path]))
+            froze.setdefault(path, rel)
     return out
 
 
@@ -268,6 +304,16 @@ def base_findings(root, base, items):
     return out
 
 
+def notes_of(ctx, items):
+    rows = [dict(zip(COLS, c)) for _, L in items for _, _, c in L["rows"] if len(c) == len(COLS)]
+    out = ["topic not judged: no worklist-rows.yaml (B11)"] if ctx.topics is None else []
+    n = sum(r["topic"] == "-" for r in rows)
+    out += ["topic not set: %d rows" % n] if n else []
+    if not ctx.craft and any(r["proof"].startswith("advice -- ") for r in rows):
+        out.append("advice pages not judged: no craft-pages.yaml (C2-1)")
+    return out
+
+
 def check(root, base=None, final=False):
     items = ledgers(root)
     if final and not items:
@@ -281,25 +327,34 @@ def check(root, base=None, final=False):
     out += id_findings(items)
     if base:
         out += base_findings(root, base, items)
-    return out, ["topic not judged: no worklist-rows.yaml (B11)"] if ctx.topics is None else []
+    return out, notes_of(ctx, items)
 
 
 def card_rows(items, card):
-    """([(rel, id, cells dict)] naming card in where, [(rel, L)] open ledgers blocking it)."""
-    hit = [(rel, dict(zip(COLS, c))) for rel, L in items for _, _, c in L["rows"] if len(c) == len(COLS)
-           and card in [t.strip() for t in re.split(r"[;,]", c[6])]]
-    blocks = [(rel, L) for rel, L in items if L["head"].get("state") == "open" and card in re.findall(
-        r"[A-Za-z][\w-]*", L["head"].get("blocks", "").split(" -- ")[0].replace("..", " "))]
-    return hit, blocks
+    """([(carrier, row dict)] naming card in where, [(rel, L)] open ledgers blocking it, [ids of rows not in the 12-cell form
+    that hold the card token]); a malformed row is never read as no row (the gate errs toward refusing)."""
+    tok = re.compile(r"(?<![\w-])%s(?![\w-])" % re.escape(card))
+    hit, bad = [], []
+    for _, L in items:
+        for _, line, c in L["rows"]:
+            if len(c) != len(COLS) and tok.search(line):
+                bad.append(c[0])
+            elif len(c) == len(COLS) and card in cards_of(c[6]):
+                hit.append((L["head"].get("carrier"), dict(zip(COLS, c))))
+    blocks = [(rel, L) for rel, L in items if L["head"].get("state") == "open" and card in blocked_ids(L["head"].get("blocks", ""))]
+    return hit, blocks, bad
 
 
 def refusals(items, card):
-    hit, blocks = card_rows(items, card)
-    out = []
-    bad = [r["id"] for _, r in hit if r["verdict"] in ("not-found", "waits-owner")]
-    if bad:
+    hit, blocks, bad = card_rows(items, card)
+    out, by = [], {}
+    for carrier, r in hit:
+        if r["verdict"] in ("not-found", "waits-owner"):
+            by.setdefault(carrier, []).append(r["id"])
+    if by:
         out.append('blocked: %s: rows %s without a verdict; door: the Architect writes their verdicts (B15), '
-                   'or --carry-skip "<reason>"' % (card, ", ".join(bad)))
+                   'or --carry-skip "<reason>"' % (card, "; ".join("%s (%s)" % (", ".join(v), k) for k, v in by.items())))
+    out += ["blocked: %s: row %s not in the card form; door: migrate (B15), or --carry-skip" % (card, i) for i in bad]
     for rel, L in blocks:
         srcs = {c[1] for _, _, c in L["rows"] if len(c) > 1}
         files = [p for p, _ in (L["freeze"] or []) if p != "-"]

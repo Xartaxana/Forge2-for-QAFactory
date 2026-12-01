@@ -611,6 +611,7 @@ def with_ledger(tmp_path, text):
 @pytest.mark.parametrize("args,ledger,code,word", [
     (BASE, None, 0, "carry: A1 -- skipped: s"),
     (NOCARD, None, 1, "missing: carry"),
+    (NOCARD + ["--carry-skip", "class fix"], None, 0, "carry: skipped -- class fix"),
     (CARD("A1"), None, 1, "ledger folder absent"),
     (CARD("A1"), LEDGER, 0, "carry: A1 -- XX-1"),
     (CARD("B2"), LEDGER.replace("carried |", "not-found |"), 1, "blocked: B2: rows XX-1"),
@@ -624,7 +625,7 @@ def test_dispatch_new_carry(tmp_path, args, ledger, code, word):
 
 
 @pytest.mark.parametrize("line,ledger,word", [
-    ("A1 -- XX-1", True, "ok"), ("A1 -- XX-9", True, "XX-9 is in no ledger"), ("A1 -- none", False, "ok"),
+    ("skipped -- class fix", False, "ok"), ("A1 -- XX-1", True, "ok"), ("A1 -- XX-9", True, "XX-9 is in no ledger"), ("A1 -- none", False, "ok"),
     ("A1 -- XX-1", False, "ledgers unreadable"), ("typed by hand", True, "not `<card> --"),
 ])
 def test_dispatch_check_carry_ids(tmp_path, line, ledger, word):

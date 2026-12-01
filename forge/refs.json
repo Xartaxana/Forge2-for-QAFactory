@@ -172,16 +172,6 @@
    "file": "forge/tests/test_rule_cuts.py",
    "token": "B22",
    "reason": "plan-record node B22, no card heading (Lead 27.11.2026)"
-  },
-  {
-   "file": ".claude/agents/builder.md",
-   "token": "carry.py",
-   "reason": "names a tool not built yet (B11 worklist.py, B15 carry.py); the row goes stale when the tool lands, then it is deleted"
-  },
-  {
-   "file": "forge/COORDINATOR.md",
-   "token": "carry.py",
-   "reason": "names a tool not built yet (B11 worklist.py, B15 carry.py); the row goes stale when the tool lands, then it is deleted"
   }
  ],
  "legacy": [

@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import carry  # noqa: E402
 
 D = "forge/specs/recon/carry"
-SPEC = "### A1 One\n- keys: K1 a; K2 b\n### A2 Two\n### B7 Dup\n### B7 Dup\n**F5** a spec line\n"
+SPEC = "### A1 One\n- keys: K1 a; K2 b\n### A2 Two\n### A3 Three\n### B7 Dup\n### B7 Dup\n### B8 Eight\n**F5** a spec line\n"
 PAGE = "a" * 20
 COLS = carry.COLS
 OK = dict(id="XX-1", source="a.md", section="(top)", kind="rule", what=PAGE, verdict="carried", where="A1", proof="A1 K1",
@@ -37,7 +37,7 @@ def ledger(rows, head=None, freeze=("a.md",), header="| " + " | ".join(COLS) + "
 
 def world(tmp_path, files, topics=True):
     for rel, text in dict({"forge/refs.json": json.dumps({"card_id": "A<n> | B<n> | C<d>-<n>"}), "forge/specs/s.md": SPEC,
-                           **({"forge/worklist-rows.yaml": json.dumps({"topics": [{"id": "gates"}]})} if topics else {})},
+                           **({"forge/worklist-rows.yaml": json.dumps({"kinds": [], "topics": [{"id": "gates", "label": "g"}], "sources": []})} if topics else {})},
                           **{"%s/%s" % (D, k): v for k, v in files.items()}).items():
         p = tmp_path / rel
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -50,6 +50,7 @@ def run(root, *args):
 
 
 R = lambda **kw: [row(**kw)]
+fit = lambda n: "s" * (n - len(row(section="")))  # a section that makes the row line exactly n chars
 DROP = dict(verdict="dropped", where="-", proof="-", note="why", decider="spec F5")
 NF = dict(verdict="not-found", where="A1", proof="-", searched="words")
 # expected from: card B15 CHECK KEYS (1)-(2) and K3/K4/K5/K13/K17/K22/K23: a bad cell is red naming the row, a good one green
@@ -59,7 +60,10 @@ CELLS = [
     (R(where="gate g1;A1"), ""), (R(verdict="carried-differently", note="how"), ""),
     (R(verdict="carried-differently"), "needs a non-empty note"), (R(**dict(DROP, note="-")), "needs a non-empty note"),
     (R(**DROP), ""), (R(**dict(DROP, decider="-")), "dropped needs a decider"), (R(**dict(DROP, decider="spec F999")), "does not resolve"),
-    (R(**dict(DROP, decider="spec A1")), ""), (R(**dict(DROP, decider="architect 2026-11-26 H3")), ""),
+    (R(**dict(DROP, decider="spec A1")), ""), (R(**dict(DROP, decider="architect 2026-11-26 H3")), "no themes file for c1"),
+    (R(where="-"), "carried names no card or L-<n>"), (R(where="gate g1", proof="gate g"), "carried names no card or L-<n>"),
+    (R(**dict(NF, where="A9")), "card A9 gone"), (R(**dict(NF, where="A9 part2")), "card A9 gone"), (R(**dict(NF, where="A1 part2")), ""),
+    (R(**dict(NF, where="none")), ""),
     (R(**dict(DROP, decider="owner W-99999")), "does not resolve"), (R(**dict(DROP, decider="who")), "decider 'who' is in no form"),
     (R(**dict(DROP, note="opposite: F5")), "write it `not-found`"), (R(**dict(DROP, note="opposite: F5", decider="architect 2026-11-26")), ""),
     (R(**dict(NF, searched="-")), "needs a non-empty searched"), (R(**NF), ""), (R(**dict(NF, proof="A1 K1")), "proof is - for verdict"),
@@ -69,7 +73,7 @@ CELLS = [
     (R(what="x" * 19), "what length"), (R(what="x" * 20), ""), (R(what="x" * 240), ""), (R(what="x" * 241), "what length"),
     (R(note="n" * 300, verdict="carried-differently"), ""), (R(note="n" * 301, verdict="carried-differently"), "note length"),
     (R(searched="s" * 200), ""), (R(searched="s" * 201), "searched length"), (R(proof="gate " + "p" * 155), ""),
-    (R(proof="gate " + "p" * 156), "proof length"), (R(section="s" * 1200), "row over 1200"), (R(what=PAGE + "\u0416"), "Cyrillic"),
+    (R(proof="gate " + "p" * 156), "proof length"), (R(section=fit(1200)), ""), (R(section=fit(1201)), "row over 1200"), (R(what=PAGE + "\u0416"), "Cyrillic"),
     (["| XX-1 | a | b |"], "3 cells, 12 expected"), ([row() + " x |"], "13 cells"), ([row(what="a|b" + PAGE)], "13 cells"),
 ]
 
@@ -97,11 +101,15 @@ LEDGERS = [
     ({"l.md": ledger(GOOD).replace("| id |", "| nope |")}, "header row missing"),
     ({"l.md": ledger(many(300))}, ""), ({"l.md": ledger(many(301))}, "split the carrier into parts"),
     ({"l.md": ledger(many(301), cap="lifted -- one file a.md")}, ""),
+    ({"l.md": ledger(many(301), cap="lifted -- one file a.md", freeze=("a.md", "b.md"))}, "split the carrier into parts"),
+    ({"l.md": ledger([row(id="XX-2"), row(id="XX-1")])}, "id XX-1 does not increase in file order"),
+    ({"l.md": ledger(GOOD, blocks="A9")}, "blocks A9: no such card"), ({"l.md": ledger(GOOD, blocks="A1..A3, B7")}, ""),
+    ({"l.md": ledger(R(**dict(DROP, decider="architect 2026-11-26 H3"))), "c1-themes.md": "## H3 t\n"}, ""),
     ({"l.md": ledger(GOOD, state="inventoried", freeze=("a.md", "b.md"))}, "frozen file b.md has no row"),
     ({"l.md": ledger(GOOD, state="inventoried")}, ""),
     ({"l.md": ledger(GOOD), "m.md": ledger(R(id="YY-1"), carrier="c2")}, "prefix XX used by carriers c1 and c2"),
     ({"l.md": ledger(GOOD), "m.md": ledger(R(id="YY-1"), carrier="c2", prefix="YY")}, "frozen path a.md also frozen by"),
-    ({"l.md": ledger(GOOD), "m.md": ledger(R(id="XX-2"), part="2 of 2")}, ""),
+    ({"l.md": ledger(GOOD), "m.md": ledger(R(id="XX-2"), part="2 of 2")}, "frozen path a.md also frozen by"),
     ({"l.md": ledger(GOOD), "m.md": ledger(GOOD)}, "id XX-1 repeated"),
     ({"l.md": ledger(GOOD), "m.md": ledger(R(id="XX-2"), freeze=("b.md",), part="2 of 2")}, ""),
 ]
@@ -114,9 +122,16 @@ def test_ledgers(tmp_path, files, word):
     assert (word in "\n".join(red)) if word else not red
 
 
-def test_bytes_limit(tmp_path):
-    red, _ = carry.check(world(tmp_path, {"l.md": ledger(GOOD) + "x" * carry.BYTES_MAX}))
-    assert "split the carrier into parts" in "\n".join(red)
+@pytest.mark.parametrize("extra,word", [(0, ""), (1, "split the carrier into parts")])  # AT 150000 bytes green, 150001 red
+def test_bytes_limit(tmp_path, extra, word):
+    text = ledger(GOOD)
+    red, _ = carry.check(world(tmp_path, {"l.md": text + "x" * (carry.BYTES_MAX - len(text.encode()) + extra)}))
+    assert (word in "\n".join(red)) if word else not red
+
+
+def test_notes(tmp_path):  # K22: topic `-` is a counted line, never red; advice proofs before C2-1's file is a line
+    red, notes = carry.check(world(tmp_path, {"l.md": ledger(R(proof="advice -- p1"))}))
+    assert not red and "topic not set: 1 rows" in notes and "advice pages not judged: no craft-pages.yaml (C2-1)" in notes
 
 
 # expected from: edges (non-UTF-8 or BOM -> exit 2 naming file and offset; folder absent -> exit 2; --final: every not-found row
@@ -147,7 +162,13 @@ WAIT = R(**dict(NF, where="A1")) + [row(id="XX-3", **dict(NF, where="A2"))]
 
 
 @pytest.mark.parametrize("files,card,code,word", [
-    ({"l.md": ledger(WAIT)}, "A1", 1, "blocked: A1: rows XX-1 without a verdict; door: the Architect writes their verdicts (B15)"),
+    ({"l.md": ledger(WAIT)}, "A1", 1, "blocked: A1: rows XX-1 (c1) without a verdict; door: the Architect writes their verdicts (B15)"),
+    ({"l.md": ledger(R(**NF)), "m.md": ledger(R(id="YY-1", **NF), carrier="c2", prefix="YY", freeze=("b.md",))}, "A1", 1, "rows XX-1 (c1); YY-1 (c2)"),
+    ({"l.md": ledger(R(**dict(NF, where="A1 part2")))}, "A1", 1, "blocked: A1: rows XX-1 (c1)"),
+    ({"l.md": ledger(["| XX-1 | a.md | (top) | rule | what is here | found | A1 | words |"])}, "A1", 1,
+     "blocked: A1: row XX-1 not in the card form; door: migrate (B15)"),
+    ({"l.md": ledger(["| XX-1 | a.md | (top) | rule | what is here | found | A2 | words |"])}, "A1", 0, "carry: A1 -- none"),
+    ({"l.md": ledger(R(id="XX-2"), blocks="A1..A3")}, "A2", 1, "blocked: A2: carrier c1 not inventoried"),
     ({"l.md": ledger(R(**dict(NF, where="A2")))}, "A1", 0, "carry: A1 -- none"),
     ({"l.md": ledger(R(**dict(NF, verdict="waits-owner", note="q")))}, "A1", 1, "blocked: A1: rows XX-1"),
     ({"l.md": OPEN}, "A1", 1, "blocked: A1: carrier c1 not inventoried (1/2 files); door: inventory it (B15)"),
@@ -179,7 +200,7 @@ def git(cwd, *a):
 # expected from: card B15 CHECK KEYS (5) and K18 (an id gone against the base is red, an id moved between parts is green)
 @pytest.mark.parametrize("after,word", [
     ({"l.md": ledger(GOOD + [row(id="XX-2")])}, ""), ({"l.md": ledger(R(id="XX-2"))}, "row XX-1 present at the base is gone"),
-    ({"l.md": ledger(R(id="XX-2")), "m.md": ledger(GOOD, part="2 of 2")}, ""),
+    ({"l.md": ledger(R(id="XX-2"), freeze=("b.md",)), "m.md": ledger(GOOD, part="2 of 2")}, ""),
 ])
 def test_base(tmp_path, after, word):
     root = world(tmp_path, {"l.md": ledger(GOOD)})

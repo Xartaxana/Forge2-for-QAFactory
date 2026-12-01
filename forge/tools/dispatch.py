@@ -2,7 +2,7 @@
 """Print a dispatch's header lines checked, or check a header already written (cards C1-4, B5).
 
 dispatch.py [--root D] new --role R --task T --given P... --owns P... --non-goals X --handoff X --edges X --dod CMD
-                           --siblings X [--test X] [--card C [--carry-skip R]]  print the header lines, exit 0 only when check passes
+                           --siblings X [--test X] [--card C] [--carry-skip R]  print the header lines, exit 0 only when check passes
 dispatch.py [--root D] check <file | ->                 one line `missing: <name>` per absent line; else ok
 
 Exit: 0 ok, 1 something missing or repeated or an owns path not absolute / outside the root, 2 unknown role, a newline
@@ -91,6 +91,8 @@ def parse(text):
 
 def carry_problems(v, root):
     """B15: `carry: <card> -- <row ids> | none | skipped: <reason>`; the row ids must stand in a ledger (a hand-typed id is no id)."""
+    if re.fullmatch(r"skipped -- \S.*", v):  # a builder dispatch with no card (a class fix, a records task): the Lead's word alone
+        return []
     m = re.fullmatch(r"(\S+) -- (none|skipped: \S.*|[A-Z]{2,3}-\d+(?:, [A-Z]{2,3}-\d+)*)", v)
     if not m:
         return ["carry: not `<card> -- <row ids> | none | skipped: <reason>`"]
@@ -142,7 +144,7 @@ def carry_line(a):
     """The `carry:` line of a dispatch (card B15), printed by carry.py rows --card; never typed. A refusal comes back as its
     own text (no `carry:` prefix) and `new` exits 1; the Lead's informed pass is --carry-skip."""
     if not a.card:
-        return None
+        return "carry: skipped -- %s" % a.carry_skip if a.carry_skip else None
     if a.carry_skip:
         return "carry: %s -- skipped: %s" % (a.card, a.carry_skip)
     r = subprocess.run([sys.executable, "-B", os.path.join(os.path.dirname(os.path.abspath(__file__)), "carry.py"), "--root",
@@ -150,23 +152,20 @@ def carry_line(a):
     return (r.stdout + r.stderr).decode("utf-8", "replace").strip() or "carry: %s refused" % a.card
 
 
-def new(a):
-    if a.role not in ROLES:
-        print("unknown role %r; roles: %s" % (a.role, ", ".join(ROLES)))
-        return 2
+def newline_flag(a):
+    """The flag whose value holds a newline (a one-line value takes none), or None."""
     flags = {"task": a.task, "non-goals": a.non_goals, "handoff": a.handoff, "edges": a.edges, "dod": a.dod,
              "siblings": a.siblings, "test": a.test}
     for f, v in list(flags.items()) + [("given", " ".join(a.given)), ("owns", " ".join(a.owns))]:
         if v and re.search(r"[\r\n]", v):
-            print("--%s holds a newline; a one-line value takes none" % f)
-            return 2
+            return f
+    return None
+
+
+def header_rows(a, carry):
     dod = a.dod
     if dod and not TICKS.search(dod):
         dod = "`%s`" % dod
-    carry = carry_line(a)
-    if carry and not carry.startswith("carry:"):
-        print(carry)
-        return 1
     rows = ["task: %s" % (a.task or ""), "role: %s" % a.role, caps_line(a.root, a.role)]
     for n, paths in (("given", a.given), ("owns", a.owns)):
         rows += ["%s:" % n] + ["`%s`" % q if " " in q else q for q in paths]
@@ -176,7 +175,21 @@ def new(a):
         rows.append("test: %s" % (a.test or ""))
     if carry:
         rows.append(carry)
-    text = "\n".join(rows) + "\n"
+    return "\n".join(rows) + "\n"
+
+
+def new(a):
+    if a.role not in ROLES:
+        print("unknown role %r; roles: %s" % (a.role, ", ".join(ROLES)))
+        return 2
+    if newline_flag(a):
+        print("--%s holds a newline; a one-line value takes none" % newline_flag(a))
+        return 2
+    carry = carry_line(a)
+    if carry and not carry.startswith("carry:"):
+        print(carry)
+        return 1
+    text = header_rows(a, carry)
     print(text, end="")
     return check(text, a.root)
 

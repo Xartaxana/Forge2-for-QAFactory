@@ -132,14 +132,8 @@ def load_cfg(root):
 
 
 def card_headings(root, rels, forms):
-    """{card id: [spec files holding its `### <id> ` heading]} across forge/specs/*.md."""
-    out = {}
-    for rel in (r for r in rels if SPEC_FILE.fullmatch(r)):
-        for line in ratchets.text_file(root, rel).split("\n"):
-            m = forms.heading.match(line)
-            if m:
-                out.setdefault(m.group(1), []).append(rel)
-    return out
+    """{card id: [spec files holding its `### <id> ` heading]} across forge/specs/*.md (card_index's files)."""
+    return {k: v["files"] for k, v in card_index(root, rels, forms).items()}
 
 
 def header_cols(cells):
@@ -507,11 +501,11 @@ def cards_not_built(root, cfg=None):
     return card_states(root, cfg)[0]
 
 
-def card_index(root):
+def card_index(root, rels=None, forms=None):
     """B15's resolver (import, never a copy): {card id: {"files": [spec files with its heading], "keys": the `- keys:` line
     or None, "status": the `- status:` word or None}}. A heading twice shows as two files; a section ends at the next `#` line."""
-    cfg = load_cfg(root)
-    forms, rels, out, cur = Forms(cfg["card_id"]), tracked(root), {}, None
+    forms = forms or Forms(load_cfg(root)["card_id"])
+    rels, out, cur = tracked(root) if rels is None else rels, {}, None
     for rel in (r for r in rels if SPEC_FILE.fullmatch(r)):
         for line in ratchets.text_file(root, rel).split("\n"):
             m = forms.heading.match(line)
