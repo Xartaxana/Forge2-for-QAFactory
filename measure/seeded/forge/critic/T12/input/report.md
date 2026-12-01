@@ -2,9 +2,9 @@
 
 Done:
 1. snapshot.py: the counter starts at 0; the first extra snapshot of a second is `<stamp>-1.md`. DONE, forge/tools/snapshot.py
-2. test_token_tools.py: test_snapshot_same_second_names (the two names of one second, time fixed in-process). DONE
+2. test_token_tools.py: test_snapshot_same_second_names (the two names of one second, time fixed in-process; red on the old counter, which named the extra one `-2`). DONE
 
-Witness (pytest: 147 passed):
+Witness (pytest: 146 passed):
 ```
 $ python -m pytest forge/tests/test_token_tools.py -q
 ....................................................................     [100%]

@@ -1,15 +1,15 @@
-# Dispatch (card C1-2 amendment): judge_raises, simpler id selection
+# Dispatch (card C1-2 amendment): judge_raises names every unresolved id
 
 task: t-4605
-given: forge/tools/ratchets.py
-owns: forge/tools/ratchets.py
-non-goals: no behaviour change; no change to the raise line form, to resolve() or to a caller
+given: forge/tools/ratchets.py, forge/tests/test_ratchets.py
+owns: forge/tools/ratchets.py, forge/tests/test_ratchets.py
+non-goals: no change to the raise line form, to resolve(), to the finding identity `<file>::<key>` or to a caller
 handoff: the report with the DoD run's output
-edges: every raise row of the three test files stays green; the verdict of every ratchet on every input stays the same
+edges: a key with several raise lines and none resolving gets ONE finding line naming the cause of every id, joined by `; `; a key with one resolving id stays green; a key with no raise line keeps the `needs` text
 DoD: `python -m pytest forge/tests/test_budgets.py forge/tests/test_ratchets.py forge/tests/test_rule_cuts.py -q`
 siblings: none -- judge_raises is the one reader of the raise lines
-test: none -- a refactor, the existing raise rows are the check | expected from: this card
+test: forge/tests/test_ratchets.py, one row with two unresolved ids for one key (both causes in the one finding line) | expected from: this card
 
-Why: the id selection in judge_raises is a long comprehension with a two-way file test that reads as noise.
+Why: a commit range with two raise lines for one key, both wrong, names only the first; the builder fixes it, pushes, and meets the second.
 
-Change: the id selection is shortened.
+Change: the finding line of a key names every unresolved id.

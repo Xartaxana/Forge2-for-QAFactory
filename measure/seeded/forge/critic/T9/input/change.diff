@@ -19,7 +19,7 @@ index 97691cb..6901c05 100644
      return json.dumps(dict({"task": "", "by": "lead", "note": "n"}, **kw)) + "\n"
  
 diff --git a/forge/tools/snapshot.py b/forge/tools/snapshot.py
-index b0881fb..318eca7 100644
+index b0881fb..a40fa91 100644
 --- a/forge/tools/snapshot.py
 +++ b/forge/tools/snapshot.py
 @@ -1,7 +1,8 @@

@@ -19,7 +19,7 @@ index 97691cb..ddd0d23 100644
      return json.dumps(dict({"task": "", "by": "lead", "note": "n"}, **kw)) + "\n"
  
 diff --git a/forge/tools/retro.py b/forge/tools/retro.py
-index 7f3c8d1..d047ea1 100644
+index 7f3c8d1..f1ddbc1 100644
 --- a/forge/tools/retro.py
 +++ b/forge/tools/retro.py
 @@ -6,7 +6,7 @@ retro.py [--root D] check <file>         recount in the file's window line, comp

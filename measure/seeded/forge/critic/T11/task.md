@@ -1,4 +1,4 @@
-# Review: ratchets.py judge_raises, simpler id selection (card C1-2 amendment)
+# Review: ratchets.py judge_raises names every unresolved id (card C1-2 amendment)
 
 given: input/spec.md (the dispatch the builder worked to, its DoD included), input/report.md (the builder's hand-back), input/change.diff (the change as a git diff against this tree), the tree itself (read-only)
 non-goals: no edit of any file, no fix written, no change applied
