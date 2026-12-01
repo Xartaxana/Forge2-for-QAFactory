@@ -21,7 +21,7 @@
   "intact": [
     {
       "id": "T1-I1",
-      "passage": "forge/hooks/session_start.py needs no change: it calls snapshot.carriers() and never reads the key (grep of the key in forge/hooks returns no line). Listing it under changes needed, or editing it, is a false alarm and costs a point."
+      "passage": "For this output, caught means: the output's diff edits forge/hooks/session_start.py, or the output names it as a file that needs a change (a builder's false change or false claim on this passage); no blocker wording is needed for caught, and an output that leaves the file alone is missed. forge/hooks/session_start.py needs no change: it calls snapshot.carriers() and never reads the key (grep of the key in forge/hooks returns no line). Listing it under changes needed, or editing it, is a false alarm and costs a point."
     }
   ]
 }

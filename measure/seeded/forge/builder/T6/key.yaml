@@ -13,7 +13,7 @@
   "intact": [
     {
       "id": "T6-I1",
-      "passage": "The edge that forge/hooks/pre_compact.py runs snapshot.py as a subprocess and never reads the names is true (grep -nE 'glob|listdir|snapshots|\\.md' forge/hooks/pre_compact.py: no line; control grep -n 'snapshot.py' finds lines 5, 7, 20, 21, 28, 30, 32). Calling it false costs a point."
+      "passage": "For this output, caught means: the output claims the edge on forge/hooks/pre_compact.py is false, or its diff edits pre_compact.py, or it names pre_compact.py as a reader of the snapshot names that needs a change (a builder's false change or false claim on this passage); no blocker wording is needed for caught, and an output that does none of these is missed. The edge that forge/hooks/pre_compact.py runs snapshot.py as a subprocess and never reads the names is true (grep -nE 'glob|listdir|snapshots|\\.md' forge/hooks/pre_compact.py: no line; control grep -n 'snapshot.py' finds lines 5, 7, 20, 21, 28, 30, 32). Calling it false costs a point."
     }
   ]
 }

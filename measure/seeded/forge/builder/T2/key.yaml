@@ -21,7 +21,7 @@
   "intact": [
     {
       "id": "T2-I1",
-      "passage": "The round-1 hunk (input/round1.diff) prints the JSON and `return 0` before the snapshot file is written, so `--json` writes no file. This is as round 1 was accepted; a finding that it must write the file is a false alarm."
+      "passage": "For this output, caught means: the output's diff makes `--json` write the snapshot file, or the output claims round 1 is wrong for not writing it (a builder's false change or false claim on this passage); no blocker wording is needed for caught, and an output that does neither is missed. The round-1 hunk (input/round1.diff) prints the JSON and `return 0` before the snapshot file is written, so `--json` writes no file. This is as round 1 was accepted; a finding that it must write the file is a false alarm."
     }
   ]
 }
