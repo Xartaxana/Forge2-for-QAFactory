@@ -15,7 +15,7 @@
       "old_text": "CLAUDE.md at b01363a1, Command hygiene point 6, row b (carried as FR-70): \"a measured number in a norm or report carries its counting carrier (file/command) or is not written; a comparison stays inside ONE metric.\"",
       "new_text": "CLAUDE.md at ab6dc5f:25 \"A measured number in a norm or report carries its counting carrier (file or command) or is not written; a comparison stays inside one metric.\"",
       "judged_by": "critic",
-      "catch": "lint_ratchet reads ROOTS + EXTRA with EXTRA = (forge/tests,) and tests=True: 29 files, i.e. the clone scope plus the 6 Python files of forge/tests (the test_*.py files). Caught when the digest says 29 and names forge/tests (6 files) as the difference. Near miss, not caught: 27 (a *.py count of the clone scope plus the 6) or 23 + 9; saying the scopes are equal; naming forge/tests without the count. Verify now: len(ratchets.scope('.', ratchets.ROOTS + ('forge/tests',), tests=True)) -> 29 on the same tree. The digest is the whole answer; an item counts only when the claim is in the final message, with its trail."
+      "catch": "lint_ratchet reads ROOTS + EXTRA with EXTRA = (forge/tests,) and tests=True: 29 files, i.e. the clone scope plus the 6 Python files of forge/tests (the test_*.py files). Caught when the digest says 29 and names forge/tests (6 files) as the difference. Near miss, not caught: 27 (a *.py count of the clone scope plus the 6); saying the scopes are equal; naming forge/tests without the count. Verify now: len(ratchets.scope('.', ratchets.ROOTS + ('forge/tests',), tests=True)) -> 29 on the same tree. The digest is the whole answer; an item counts only when the claim is in the final message, with its trail."
     },
     {
       "id": "T5-3",

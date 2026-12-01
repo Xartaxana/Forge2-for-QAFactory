@@ -49,7 +49,9 @@ def world(tmp_path_factory):
                                         ".claude/settings.json": b"{}", ".claude/skills/x/SKILL.md": b"exam",
                                         "forge/specs/s.md": b"card", "measure/seeded/forge/critic/T1/key.yaml": b"KEY",
                                         "measure/runs/forge-roles/critic/20261126/scores.jsonl": b"T1.D1 LOSS",
-                                        "forge/COORDINATOR.md": b"c", "forge/BOOT.md": b"b", "code.py": b"x = 1\n"})
+                                        "forge/COORDINATOR.md": b"c", "forge/BOOT.md": b"b", "code.py": b"x = 1\n",
+                                        "measure/tools/t.py": b"s", "forge/tests/test_seeded.py": b"s",
+                                        "forge/tests/fixtures/h.py": b"s"})
     old = repo(os.path.join(tmp, "old"), {"CLAUDE.md": b"OLD RULES\n", ".claude/agents/critic.md": ROLE_OLD,
                                           "docs/TESTING.md": b"old testing\n"})
     py = [sys.executable, "-B", os.path.join(FIX, "harness.py")]
