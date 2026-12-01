@@ -200,24 +200,33 @@ def refuse_git(root, hook, text, door):
     return 1
 
 
-def journal_root(root):
-    """The checkout the journal line belongs to (B14: the journal lives in the main checkout). Only a tree journal.linked_worktree
-    judges `linked` (the one rule, L-50) is routed, to the common dir's parent when that holds a journal.py; every other case
-    (main, separate git dir, submodule, unknown, a broken journal.py) keeps root as given and journal.py tells its own cause (t-2140
-    F1: the dirname form lost the line of a --separate-git-dir checkout). Imported lazily as is_main_checkout does (G1)."""
+def main_checkout(root, wait=None):
+    """(path, '') of the main checkout of `root`, or (None, why): the one answer for the journal and the start block (t-2140 F1
+    and its sibling git_hooks_text, which took dirname(common dir) and read the wrong folder of a --separate-git-dir checkout).
+    Whether root is linked is journal.linked_worktree's (L-50); only the PATH comes from the common dir. main -> root; unknown or
+    a broken journal.py -> None and why, never a guess (AR-27). Imported lazily as is_main_checkout does (G1)."""
     try:
         tools = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools")
         if tools not in sys.path:
             sys.path.insert(0, tools)
         import journal as jr  # noqa: E402
-        wait = DEFAULTS["git_timeout_s"]
-        if jr.linked_worktree(root, wait)[0] != "linked":
-            return root
-        out, _ = jr.git_text(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"], wait)
-        main = os.path.dirname((out or "").strip())
-        return main if main and os.path.isfile(os.path.join(main, "forge", "tools", "journal.py")) else root
-    except Exception:  # noqa: BLE001 -- journal() never raises (G1)
-        return root
+        wait = wait or DEFAULTS["git_timeout_s"]
+        kind, why = jr.linked_worktree(root, wait)
+        if kind != "linked":
+            return (root, "") if kind == "main" else (None, why)
+        out, why = jr.git_text(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"], wait)
+        main = os.path.dirname(os.path.normpath((out or "").strip())) if out else ""
+        return (main, "") if main and os.path.isdir(main) else (None, why or "main checkout not found: %s" % main)
+    except Exception as exc:  # noqa: BLE001 -- a broken journal.py is a why, not a raise
+        return None, "main checkout not judged: %r" % exc
+
+
+def journal_root(root):
+    """The checkout the journal line belongs to (B14: the journal lives in the main checkout): main_checkout's path when root is
+    linked and that holds a journal.py; every other case (main, unknown, a broken journal.py) keeps root as given and journal.py
+    tells its own cause (t-2140 F1: the dirname form lost the line of a --separate-git-dir checkout)."""
+    main, _ = main_checkout(root)
+    return main if main and os.path.isfile(os.path.join(main, "forge", "tools", "journal.py")) else root
 
 
 def journal(root, event, by, session, note, task=None):

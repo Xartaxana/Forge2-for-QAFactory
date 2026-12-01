@@ -669,6 +669,14 @@ def test_session_start_git_hooks(tmp_path, path, want):
     assert sst.git_hooks_text(root) == want + "1 of 2 tracked executable (1 untracked)"
 
 
+def test_session_start_git_hooks_separate_git_dir(tmp_path):  # t-2140 edge: the files are the checkout's, not the git dir's parent's
+    sep = mkroot(tmp_path / "s")
+    run(["git", "-C", sep, "init", "-q", "--separate-git-dir", str(tmp_path / "sg.git")], sep)
+    put(sep + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
+    git(sep, "config", "core.hooksPath", "forge/hooks/git")
+    assert sst.git_hooks_text(sep) == "hooksPath ok, 0 of 1 tracked executable (1 untracked)"
+
+
 def test_session_start_last_and_snapshot_age(tmp_path):
     e = lambda o: ("ts", "f", 1, "", o)  # noqa: E731 -- journal.load's entry shape
     assert sst.last_text([], False) == "? -- no journal" and sst.last_text([], True) == "no journal lines"

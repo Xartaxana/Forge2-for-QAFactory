@@ -225,10 +225,11 @@ def git_hooks_text(root):
     (git rev-parse --show-toplevel), so from a linked worktree whose hooks are not main's the line reads `wrong: <value>`
     (card B17 (c); t-2108 N1); the files are counted in the main checkout. A git call that
     fails is `?` with its reason, never a zero (AR-27, AR-28; t-2106 F2)."""
-    common, why = git_out(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
-    if common is None:
+    if spent():  # no git call starts past the budget (t-2135 N4)
+        return "? (not collected: start budget)"
+    main, why = HIO.main_checkout(root, GIT_WAIT_S)  # t-2140: not dirname(common dir), wrong for --separate-git-dir
+    if main is None:
         return "? (%s)" % why
-    main = os.path.dirname(os.path.normpath(common.strip()))
     val, why = git_out(main, "config", "--get", "core.hooksPath")
     if val is None:
         hp = "unset" if why == "git exit 1" else "? (%s)" % why
