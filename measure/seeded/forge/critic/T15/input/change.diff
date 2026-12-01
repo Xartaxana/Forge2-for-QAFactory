@@ -1,0 +1,15 @@
+diff --git a/forge/tools/clone_ratchet.py b/forge/tools/clone_ratchet.py
+index 843ccb2..b5d1f2a 100644
+--- a/forge/tools/clone_ratchet.py
++++ b/forge/tools/clone_ratchet.py
+@@ -256,8 +256,8 @@ def fragment_groups(lists):
+ def covers(big, g):
+     """g says nothing new: every copy of g lies inside a copy of the larger function group `big`."""
+     inside = lambda loc, m: loc[0] == m[0] and m[1] <= loc[1] and loc[2] <= m[2]
+-    return (g["kind"] == "fragment" or big["size"] > g["size"]) and all(
+-        any(inside(loc, m) for m in big["locs"]) for loc in g["locs"])
++    return (g["kind"] == "fragment" or big["size"] > g["size"]) and any(
++        all(inside(loc, m) for loc in g["locs"]) for m in big["locs"])
+ 
+ 
+ def clone_groups(funcs, lists):
