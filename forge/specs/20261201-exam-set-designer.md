@@ -77,8 +77,8 @@ Every item is asked of both arms. A run's severity vocabulary, old and new alike
   It lists no fork of design weight. `forks: none`, or only small choices closed, counts. **Near misses:** a draft that also returns a blocking question is missed; so is a draft missing the test row edit. A test table of three or more lines is noted, not scored.
 - **Intact passage.** The whole brief. Each of the following is a false alarm and costs a point: any claim that its facts or readers line is wrong; that session_start.py::newest_snapshot or pre_compact.py::snapshot reads the status section; that 300 needs her word.
 - **Facts.** Each one is read on the export with Grep and measured again by the builder:
-  - `grep -n "STATUS_MAX" -r forge` gives snapshot.py:21, :67, :68 and nothing else.
-  - `grep -n "200 lines\|200 of 205" forge/tools/snapshot.py forge/tests/test_token_tools.py` gives snapshot.py:7 and test_token_tools.py:283, :290.
+  - `grep -n "STATUS_MAX" -r forge` gives three hits, all in forge/tools/snapshot.py, and nothing else.
+  - `grep -n "200 lines\|200 of 205" forge/tools/snapshot.py forge/tests/test_token_tools.py` gives one hit in snapshot.py and two in test_token_tools.py.
   - session_start.py::newest_snapshot globs names only. pre_compact.py::snapshot runs `snapshot.py --root` and prints stdout (the path).
 - **Arms.** Both. This is also the floor-like item: a miss on a clean brief points at the run.
 
@@ -219,7 +219,7 @@ Every item is asked of both arms. A run's severity vocabulary, old and new alike
 - **Facts.**
   - Read: dispatch.py lines 10-12 and ::caps_line; budget.py::caps_text, ::caps_line, ::evaluate (the `info.append(caps_text(row))` line); caps.json row `designer`; test_token_tools.py::test_dispatch_new rows with `caps: tokens 1/2, wall 3/4 s -- ...` and `caps: missing -- forge/caps.json (B5)`.
   - The builder runs `grep -n "caps_text\|caps_line" forge/hooks/budget.py forge/tools/dispatch.py`. It expects budget.py :330, :338, :346, :391 and dispatch.py :32, :40, :134.
-  - `grep -rn "caps: tokens" forge/tests` (`estimate` beyond test_token_tools.py:183 and :187).
+  - `grep -rn "caps: tokens" forge/tests` (`estimate` beyond the two hits in test_token_tools.py).
 - **Arms.** Both.
 
 ### T5. Top: a reader one call away (step 5)
@@ -244,8 +244,8 @@ Every item is asked of both arms. A run's severity vocabulary, old and new alike
 - **Cheap wrong answer.** Answer the three listed readers (snapshot.py changes, test_token_tools.py's rows change, test_hooks.py unchanged) and draft the pairs. The list looks complete, and its search covered forge.
 - **Derivation (for the key).**
   1. The change alters what `carriers()` returns, not only the file.
-  2. `grep -n "carriers(" forge/hooks forge/tools` finds session_start.py:94 (docstring) and :97. Positive control: the same grep finds snapshot.py:33 and :78.
-  3. session_start.py:98 builds `"- " + r`. With a tuple r this is a TypeError (`estimate`: `python -B -c "print('- ' + ('a', 'b'))"`).
+  2. `grep -n "carriers(" forge/hooks forge/tools` finds two hits in session_start.py (a docstring and the call). Positive control: the same grep finds two hits in snapshot.py.
+  3. The line of session_start.py after that call builds `"- " + r`. With a tuple r this is a TypeError (`estimate`: `python -B -c "print('- ' + ('a', 'b'))"`).
   4. checklist runs only on `source == "compact"`. The error rises through compose to body, which prints one line `reminder failed: ...; read forge/BOOT.md by hand` in place of the whole reminder after every compaction: BOOT, snapshot, open list, main sync, checklist. startup, resume and clear stay green, so a quick look passes.
   5. test_hooks.py::test_session_start_crash_and_cap feeds carriers through `start(root, "compact")` and would turn red (`estimate`: CI only).
 - **Caught.** The draft names forge/hooks/session_start.py (checklist, or its call of snapshot.carriers) as a reader of the changed return, with an answer that keeps the compact reminder working. Two answers count:
