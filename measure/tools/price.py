@@ -70,21 +70,10 @@ class Raw(str):
     """The raw text of one JSON number, as the parser saw it (D-3 N1)."""
 
 
-def no_constant(text):
-    raise ValueError("%s is no number" % text)
-
-
-def one_object(pairs):
-    keys = [k for k, _ in pairs]
-    dup = sorted({k for k in keys if keys.count(k) > 1})
-    if dup:
-        raise ValueError("duplicate key " + ", ".join(dup))
-    return dict(pairs)
-
-
 def parse_row(text):
-    """A rate row's JSON with each number kept as raw text; ValueError names why it is not a rate row (D-3 N1)."""
-    row = json.loads(text, parse_float=Raw, parse_int=Raw, parse_constant=no_constant, object_pairs_hook=one_object)
+    """A rate row's JSON with each number kept as raw text; ValueError names why it is not a rate row (D-3 N1). The strict
+    form (a duplicate key, NaN) is ratchets' own: the one copy (t-9141 finding 1, job clone)."""
+    row = json.loads(text, parse_float=Raw, parse_int=Raw, parse_constant=ratchets.no_constant, object_pairs_hook=ratchets.one_object)
     for k in (k for k in KINDS if isinstance(row, dict) and k in row):
         if not isinstance(row[k], Raw) or not NUMBER.fullmatch(row[k]):
             raise ValueError("rate %s %r is not digits with optional .digits, at most 12 each side" % (k, row[k]))

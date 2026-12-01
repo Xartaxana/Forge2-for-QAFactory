@@ -244,7 +244,8 @@ RAW = {"total_cost_usd": 0.0496658, "usage": {"service_tier": "standard", "infer
        "fast_mode_state": "off", "modelUsage": {OPUS: USAGE}}
 RUN = {"run": "r1", "arm": "a", "mode": "comparison", "fingerprint": {"harness": "h"}, "start": "2026-11-26T23:14:57Z", "end": "2026-11-26T23:15:03Z",
        "wall_s": 5.5, "tokens": {OPUS: {"inputTokens": 2}}, "status": "measured"}
-SPEC = dict.fromkeys(arm.SPEC_FIELDS, "x") | {"run": "r1", "model": OPUS, "models_key": "modelUsage"}
+SHAPE = json.load(open(os.path.join(os.path.dirname(os.path.dirname(price.__file__)), "seeded", "arms.yaml"), encoding="utf-8"))["shapes"]["modelUsage"]  # the data row, D-20 Q3 (b)
+SPEC = dict.fromkeys(arm.SPEC_FIELDS, "x") | {"run": "r1", "model": OPUS, "models_key": "modelUsage", "shape": SHAPE}
 MU = ("modelUsage", OPUS)
 WS = ("usage", "server_tool_use", "web_search_requests")
 
@@ -300,7 +301,7 @@ CASES = [  # (cx kwargs, field, expected); "*" = tokens, harness_cost and price 
     (N((("start",), "x")), "price", U + "no run start date (start 'x')"),
     (N((("start",), DEL), (("status",), U + "harness version unknown")), "*", U + "no harness session"),
     (N((("status",), U + "harness exit 1")), "price", U + "run unmeasured"),
-    ({"spec": edited(SPEC, (("models_key",), "other"))}, "*", U + "no usage shape for models_key other"),
+    ({"spec": edited(SPEC, (("shape",), DEL))}, "*", U + "spec names no usage shape"),  # N2 (D-20 Q3 (b)): was `no usage shape for models_key other`
     ({"raw": None}, "*", U + "raw.txt absent"), ({"raw": b""}, "*", U + "raw.txt empty"), ({"raw": b"   "}, "*", U + "raw.txt empty"),
     ({"raw": ("﻿" + json.dumps(RAW)).encode()}, "*", U + "raw.txt not JSON (JSONDecodeError)"),
     ({"raw": b"\xff"}, "*", U + "raw.txt not UTF-8"), ({"raw": b"[1]"}, "*", U + "raw.txt not one JSON object"),
@@ -341,6 +342,15 @@ CASES = [  # (cx kwargs, field, expected); "*" = tokens, harness_cost and price 
     (R((WS, 0.0)), "price", U + "usage.server_tool_use.web_search_requests 0.0 has no rate row"),
     (R((WS, False)), "price", U + "usage.server_tool_use.web_search_requests False has no rate row"),
     (R((WS, DEL)), "price", U + "usage.server_tool_use.web_search_requests absent"),
+    # AR-27, review r2 "similar:": a harness dict or list is named by its type only, a long scalar cut at 60 characters
+    ({"spec": edited(SPEC, (("shape", "run_expect"), [[["usage"], "x"]]))}, "price", U + "usage <dict> has no rate row"),
+    (R((("usage", "service_tier"), [1])), "price", U + "usage.service_tier <list> has no rate row"),
+    (R((("usage", "service_tier"), "a" * 5000)), "price", U + "usage.service_tier '" + "a" * 56 + "... has no rate row"),
+    ({"spec": edited(SPEC, (("shape", "speed_path"), ["modelUsage"]))}, "price", U + "speed <dict> not reported"),
+    # review r3 R1: harness names too; the joined model ids cut as one text at 60 characters, the first ids still named
+    (R((("modelUsage",), {OPUS: USAGE, **{"claude-haiku-4-5-2025100%d" % i: USAGE for i in range(1, 7)}})), "price",
+     U + "model (row claude-opus-5-5, reported claude-haiku-4-5-20251001, claude-haiku-4-5-20251002, cla...)"),
+    (U_("k" * 300, 5), "price", U + "tokens: unknown usage key " + "k" * 57 + "... of claude-opus-5-5"),
     ({"raw": json.dumps(RAW).replace(OPUS, "claude-USD-1").encode(), "spec": edited(SPEC, (("model",), "claude-USD-1"))}, "price", U + "model id claude-USD-1 matches cost|usd|price")]
 
 
@@ -350,6 +360,7 @@ def test_unknown_battery(cx, kw, field, want):
     code, _, row, _ = cx(**kw)
     got = [row[f] for f in ("tokens", "harness_cost", "price")] if field == "*" else [row[field]]
     assert code == 0 and got == [want] * len(got) and not any(isinstance(g, (int, float)) for g in got)
+    assert not isinstance(row["price"], str) or (len(row["price"]) < 200 and "{" not in row["price"] and "costUSD" not in row["price"])
 
 
 MANY = lambda n: {"m%d" % i: edited(USAGE, (("canonicalModel",), "m%d" % i)) for i in range(n)}  # noqa: E731
@@ -416,9 +427,23 @@ def test_run_row_refusals(cx, run, why):
     assert (code, row, out.strip()) == (2, False, "refused: run row %s: %s" % (d / "run.json", why))
 
 
-@pytest.mark.parametrize("spec, why", [(b'{"model": "a", "model": "b"}', "not JSON (ValueError)"), (b"[]", "not one JSON object"), (edited(SPEC, (("model",), DEL)), "no model")])
+NE = "a non-empty list of non-empty strings"  # expected from: the dispatch edge (1) of t-9141 fix round 2, "the text says non-empty"
+RX = "a list of [path (%s), scalar or null]" % NE
+
+
+@pytest.mark.parametrize("spec, why", [(b'{"model": "a", "model": "b"}', "not JSON (ValueError)"), (b"[]", "not one JSON object"), (edited(SPEC, (("model",), DEL)), "no model"),
+    (edited(SPEC, (("shape",), [1])), "shape is not an object"), (edited(SPEC, (("shape", "cost_key"), DEL)), "shape has no cost_key"),
+    (edited(SPEC, (("shape", "map"), [])), "shape field map must be a dict")] + [
+    # t-9141 finding 3, INV-7: the inner form of each field; each was a traceback or a silent unmeasured with collect
+    (edited(SPEC, (("shape", f), v)), "shape field %s must be %s" % (f, form))
+    for f, v, form in (("money", [], "a list of two strings"), ("money", ["costUSD"], "a list of two strings"),
+                       ("run_expect", [1], RX), ("run_expect", [["fast_mode_state", "off"]], RX),
+                       ("info", [["x"]], "a list of strings"), ("map", dict(SHAPE["map"], inputTokens=5), "a map onto the five token names, each once"),
+                       ("expect", {"provider": 1}, "a map of strings or null"), ("speed_path", [1], NE),
+                       # review r2 N1: an empty path, or an empty step, is refused (at_path([]) is the whole raw document)
+                       ("speed_path", [], NE), ("speed_path", [""], NE), ("run_expect", [[[], "x"]], RX), ("run_expect", [[[""], "x"]], RX))])
 def test_spec_refusals_from_collect_and_launch(cx, tmp_path, capsys, spec, why):
-    # expected from: draft N1 rule 1 and D-23 Q9 (the spec goes through the strict reader, in collect and in launch --dry-run alike)
+    # expected from: draft N1 rule 1, D-20 Q3 (b) (the shape: an object with every field; the AT row is the no-shape spec above, exit 0) and D-23 Q9 (the spec goes through the strict reader, in collect and in launch --dry-run alike)
     code, out, row, d = cx(spec=spec)
     want = "refused: spec %s: %s" % (d / "launch.json", why)
     assert (code, row, out.strip()) == (2, False, want)
