@@ -76,7 +76,8 @@ def run_steps(steps, stdin_text, hook_argv, run=subprocess.run, keep=()):
             text, code = (r.stdout or "") + (r.stderr or ""), r.returncode
         except (OSError, subprocess.SubprocessError) as exc:
             text, code = "%s did not run: %s" % (name, exc), None
-        if kind == "refuse" and code != 0:
+        # fail closed: every kind but exactly `warn` refuses, so a mistyped kind never passes a push as checked (t-2127 N1)
+        if kind != "warn" and code != 0:
             return (code or 1), lines + [text.rstrip() or "%s refused (exit %s)" % (name, code)]
         warned = any(x.startswith("WARN") and x.strip() != "WARN: ok" for x in text.splitlines())
         if kind == "warn" and (code is None or (code != 0 and not warned)):
@@ -206,10 +207,11 @@ def journal(root, event, by, session, note, task=None):
 
 def arg_root(default_root, argv):
     """The `--root D` of a hook's argv, else default_root: the guard's journal root must be the body's (t-2127 F2). A bad
-    argument gives the default; the body reports it."""
+    argument gives the default, quietly; the body reports it once (t-2127 N3: argparse's text printed twice)."""
     import argparse
     ap = argparse.ArgumentParser(add_help=False)
     ap.add_argument("--root", default=default_root)
+    ap.error = lambda message: sys.exit(2)
     try:
         return ap.parse_known_args(argv)[0].root
     except SystemExit:

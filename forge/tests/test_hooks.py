@@ -288,7 +288,7 @@ def test_pre_push_lines(monkeypatch, tmp_path):
     assert pp.body(["a b c", None, "r " + "g" * 40 + " r " + Z, good], "") == 1 and "ci" not in names() and good in calls[-1][1]
 
 
-def test_guard_policies(tmp_path, monkeypatch):  # B17 (a): warn = line + exit 0 + hook_failed with a session id; refuse = the code
+def test_guard_policies(tmp_path, monkeypatch, capsys):  # B17 (a): warn = line + exit 0 + hook_failed with a session id; refuse = the code
     root, boom = mkroot(tmp_path), lambda v, n: 1 / 0
     monkeypatch.setattr(sys, "argv", ["x/demo.py"])
     monkeypatch.setattr(hio.io, "read_input", lambda form: ({"session_id": "s1"}, ""))
@@ -296,6 +296,8 @@ def test_guard_policies(tmp_path, monkeypatch):  # B17 (a): warn = line + exit 0
     assert [e["event"] for e in events(root)] == ["hook_failed"] and events(root)[0]["note"].startswith("demo: own error: Zero")
     # t-2127 F1: only `warn` passes on an own error; a mistyped policy fails closed like `refuse`
     assert [hio.io.guard(boom, p, "none", code=2) for p in ("refuse", "Refuse", "")] == [2, 2, 2]
+    capsys.readouterr()  # t-2127 N2: the guard's root is the body's --root; N3: a bad one gives the default with no argparse text
+    assert [hio.io.arg_root("d", a) for a in (["--root", "D"], ["--root=D"], [], ["--root"])] == ["D", "D", "d", "d"] and capsys.readouterr() == ("", "")
 
 
 @pytest.mark.parametrize("text,want", [
@@ -1165,6 +1167,7 @@ def test_run_steps_order_code_and_names():
         (0, ["Traceback", "gates: ok (0 checks, w did not run)"])  # F7 ii: a failing warn step with no WARN line is named, never a pass
     assert hio.io.run_steps([("w", py("import sys;sys.exit(1)"), "warn", 20)], "", [])[1] == \
         ["w exited 1", "gates: ok (0 checks, w did not run)"]  # N2: no blank line for a silent failure
+    assert [hio.io.run_steps([("r", py("import sys;sys.exit(3)"), k, 20)], "", [])[0] for k in ("Refuse", "")] == [3, 3]  # t-2127 N1
 
 
 def test_reset_survives_a_reader_holding_the_file(tmp_path, monkeypatch):
