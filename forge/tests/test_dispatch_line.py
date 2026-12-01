@@ -20,9 +20,13 @@ def pay(desc, resp, **kw):
     return {**p, **kw}
 
 
-def launch(root, data):
+def launch(root, data, prepared=True):
     os.makedirs(root / "forge" / "tools", exist_ok=True)
     shutil.copy(os.path.join(FORGE, "tools", "journal.py"), root / "forge" / "tools")
+    if prepared:  # D-4: a launch names a prepared id; laid down in the tool's line form, in a session file of its own
+        os.makedirs(root / "logs" / "journal")
+        (root / "logs" / "journal" / "prep.jsonl").write_text(json.dumps(
+            {"ts": "2026-11-25T10:00:00Z", "task": "t-2109", "event": "prepare", "by": "lead", "note": "n"}) + "\n")
     return subprocess.run([sys.executable, "-B", HOOK, "--root", str(root)], input=data.encode(), capture_output=True)
 
 
@@ -103,11 +107,18 @@ def test_journal_refusal_is_said_to_the_lead(tmp_path):
 
 
 def test_no_session_id_gives_no_line(tmp_path):
-    r = launch(tmp_path, json.dumps(pay("builder: t-1 x", {"agentId": "ab"}, session_id=None)))
+    r = launch(tmp_path, json.dumps(pay("builder: t-1 x", {"agentId": "ab"}, session_id=None)), prepared=False)
     assert r.returncode == 0 and "no session id" in r.stderr.decode() and not (tmp_path / "logs").exists()
 
 
 def test_unreadable_input_is_said(tmp_path):
-    r = launch(tmp_path, "not json")
+    r = launch(tmp_path, "not json", prepared=False)
     assert r.returncode == 0 and "not JSON" in r.stderr.decode() and not (tmp_path / "logs").exists()
     assert "NOT written" in json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
+
+
+def test_unprepared_id_is_told_with_its_door(tmp_path):
+    """t-2133 F3: the Lead sees only additionalContext; a refused launch line names the cause and the door that works (D-4)."""
+    r = launch(tmp_path, json.dumps(pay("builder: t-2109 x", {"agentId": "ab12"})), prepared=False)
+    ctx = json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
+    assert r.returncode == 0 and "not prepared" in ctx and "dispatch.py new" in ctx and not journal_lines(tmp_path)

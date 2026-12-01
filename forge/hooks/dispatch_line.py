@@ -85,10 +85,10 @@ def plan(payload):
     return note, t.group(0)
 
 
-def tell(why):
+def tell(why, door="write it with journal.py"):
     """Say a missed line to the Lead: stderr is invisible to the model on exit 0, additionalContext is not (t-2109 F1, as budget.py)."""
     print(why, file=sys.stderr)
-    msg = "dispatch line NOT written: %s; write it with journal.py" % why
+    msg = "dispatch line NOT written: %s; %s" % (why, door)
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": msg}}))
 
 
@@ -104,8 +104,11 @@ def body(payload, note, root):
     if task is None:
         tell(text)
         return 0
-    if not HIO.journal(root, "dispatch", "lead", payload.get("session_id"), text, task):  # its own stderr line has the cause
-        tell("dispatch_line: journal.py refused the line for %s (cause on stderr)" % task)
+    res = HIO.journal(root, "dispatch", "lead", payload.get("session_id"), text, task)
+    if res is not True and res is not None:  # True: written; None: written, once _io.journal returns its cause (t-2133 F3); else the cause
+        # D-4: a launch names a prepared, not closed id; the refusal's own text is on stderr, which the Lead never sees (t-2133 F3)
+        tell("dispatch_line: journal.py refused the line for %s: %s" % (task, res if isinstance(res, str) else "likely the id is not prepared or is closed (exact cause on stderr)"),
+             "prepare it: `dispatch.py new` (no --task) issues an id, `dispatch.py new --task %s` re-prepares one after a reject; then journal.py --event dispatch --task <id>" % task)
     return 0
 
 
