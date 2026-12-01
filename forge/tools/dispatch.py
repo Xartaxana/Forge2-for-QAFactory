@@ -176,24 +176,29 @@ def candidate(t):
     text`; t-9118 N2: `` `C:/x/journal.py` -- the writer `` was judged with its ticks), else the first word; trailing `,;:` go
     (N3: `factory/RULES.md;` of s-2119h was refused while the file exists). Only trailing: `C:/x` keeps its drive colon. The first
     word also loses wrapping ticks, `(` `[` and the trailing `.,;:)]` of refs.py words_of (N7: `(C:/x/spec.md)` and the
-    hand-written `` `C:/x/y` and `z` ``, whose outer ticks entry() takes for one pair, were refused while the file exists)."""
+    hand-written `` `C:/x/y` and `z` ``, whose outer ticks entry() takes for one pair, were refused while the file exists).
+    Returns (word, cut): the span and the word strip one set (t-9118 W2: `` `(C:/x/spec.md)` x `` was refused), and the cut at
+    `::` or `#` as words_of does is written once (the rule files prescribe `path::symbol` givens; s-9118j was refused)."""
     m = TICKS.match(t)
-    # cut at `::` or `#` as words_of does: the rule files prescribe `path::symbol` givens (s-9118j was refused)
-    return re.split(r"::|#", m.group(0)[1:-1])[0].rstrip(",;:") if m else \
-        re.split(r"::|#", (t.split() or [""])[0])[0].lstrip("`([").rstrip("`.,;:)]")
+    w = (m.group(0)[1:-1] if m else (t.split() or [""])[0]).lstrip("`([").rstrip("`.,;:)]")
+    return w, re.split(r"::|#", w)[0]
 
 
 def judge(n, raw, root, bases):
     """(is_note, line) for one entry, or None when it is fine. A given keeps its whole text when that exists under root, else its
-    first whitespace-free word is the candidate (prose after a path is allowed); an owns entry keeps its whole text."""
+    first whitespace-free word is the candidate (prose after a path is allowed); an owns entry keeps its whole text. Readings in
+    one order, the first that exists wins: the whole text, the word uncut (t-9118 W1: a file named `h#a.md` before prose), the
+    word cut at `::` or `#` -- and the cut passes only as a FILE (N9: `C:/x/dir#gone.md` passed on the folder `dir`); a missing
+    given is named by its uncut word."""
     p, new = entry(raw)
+    w = c = p
     if n == "given" and not os.path.exists(os.path.join(root, p)):
-        p = candidate(p)
-    if "://" in p or (n == "given" and not (os.path.isabs(p) or "/" in p or "\\" in p)):
+        w, c = candidate(p)
+    if "://" in w or (n == "given" and not (os.path.isabs(c) or "/" in c or "\\" in c)):
         return True, "not a path, not checked: %s" % raw
     if n == "given":
-        return None if os.path.exists(os.path.join(root, p)) else \
-            (False, "given missing: %s -- write the absolute path, or prose without a slash" % p)
+        return None if os.path.exists(os.path.join(root, w)) or os.path.isfile(os.path.join(root, c)) else \
+            (False, "given missing: %s -- write the absolute path, or prose without a slash" % w)
     rel = rel_owns(bases, p)
     if not new and rel is not None and not os.path.exists(os.path.join(root, rel)):
         return False, "owns missing: %s (mark it (new))" % p

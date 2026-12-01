@@ -37,8 +37,10 @@ ACC, REJ, BARE = ("t-2", "accept", {}), ("t-2", "reject", {}), ("t-2", "prepare"
 V = [PREP, ACC, ("t-2", "prepare", {"owns": ["v.md"]}), REJ]
 GOOD = ["the spec: @/spec.md heading `### B18`", "@/spec.md -- the frame", "@/spec.md", "`@/spec.md` -- prose", "@/a b/spec.md",
         "@/spec.md; @/spec.md; card C1-5", "@/spec.md,", "@/spec.md` and `z", "(@/spec.md)", "@/spec.md) more", "@/spec.md. Then",
-        "@/spec.md::candidate and ::entry", "`@/spec.md::candidate` -- prose"]
-BAD = ["@/no/spec.md -- the frame", "`@/no/n2.md` -- prose", "@/no/n3.md;:", "@/no/x.md heading `### B18`", "@/no/x.md::f the reader"]
+        "@/spec.md::candidate and ::entry", "`@/spec.md::candidate` -- prose", "[@/spec.md]", "@/spec.md#h x", "@/d",
+        "@/d/h#a.md -- prose", "`(@/spec.md)` x"]
+BAD = ["@/no/spec.md -- the frame", "`@/no/n2.md` -- prose", "@/no/n3.md;:", "@/no/x.md heading `### B18`", "@/no/x.md::f the reader",
+       "@/#gone.md", "@/d#gone.md", "@/d::f -- prose"]
 
 
 @pytest.fixture(scope="module")
@@ -65,7 +67,8 @@ def made(tmp_path_factory):
 # until its branch is in main, whatever a later prepare of it owns); card B18 (d), K4 and t-9118 F1, N2-N4 (a given keeps its
 # whole text when it exists, else its leading backticked span's inner text or its first word, trailing `,;:` cut; `new` backticks
 # every spaced entry; t-9118 N7: the first word loses wrapping ticks, `(` `[` and the trailing `.,;:)]` of refs.py words_of --
-# `@/spec.md`` and ``z` given to `new` is the hand-written header `` `@/spec.md` and `z` ``; N8: a span not at the start is prose). `new` (not `check`) is the door: the card's own K4 example passes it. The 200 cap rows live in
+# `@/spec.md`` and ``z` given to `new` is the hand-written header `` `@/spec.md` and `z` ``; N8: a span not at the start is prose; r4 N9, AR-27: a cut passes only as a file, a missing given
+# names its uncut word; N10, W1, W2: `[` `]` `#` cut, the uncut word first, the span strips the word's set). `new` (not `check`) is the door: the card's own K4 example passes it. The 200 cap rows live in
 # test_token_tools.py::test_dispatch_check.
 @pytest.mark.parametrize("rows,ours,extra,git_kw,code,word", [
     ([PREP], "forge/tools/x.py (new)", [], None, 1, "held: forge/tools/x.py by t-2 (open) -- return or accept t-2 if it is dead"),
@@ -87,12 +90,14 @@ def made(tmp_path_factory):
     ([PREP, ACC, BARE, REJ], "forge/tools/x.py (new)", [], {"branch": "merged"}, 0, "ok"),
     ([("t-3", "prepare", {}), ("t-4", "prepare", {})], "a (new)", [], None, 0, "held owns: 2 open dispatches carry no owns"),
     ([], "a (new)", ["--given"] + GOOD, None, 0, "ok"),
-    ([], "a (new)", ["--given"] + BAD, None, 1, "".join("given missing: @/no/%s -- %s\n" % (f, DOOR) for f in ("spec.md", "n2.md", "n3.md", "x.md", "x.md"))),
+    ([], "a (new)", ["--given"] + BAD, None, 1, "".join("given missing: @/%s -- %s\n" % (f, DOOR) for f in
+                                                         ("no/spec.md", "no/n2.md", "no/n3.md", "no/x.md", "no/x.md::f", "#gone.md", "d#gone.md", "d::f"))),
 ])
 def test_held_owns(tmp_path, capsys, made, rows, ours, extra, git_kw, code, word):
     lines(tmp_path, rows, "{broken\n" if git_kw == "broken" else "")
     put(tmp_path, "spec.md", b"x")
     put(tmp_path, "a b/spec.md", b"x")
+    put(tmp_path, "d/h#a.md", b"x")  # W1: a file named with `#`, in a folder no file of BAD is in (N9)
     if isinstance(git_kw, dict):
         made(tmp_path, git_kw)
     r = str(tmp_path).replace("\\", "/")
