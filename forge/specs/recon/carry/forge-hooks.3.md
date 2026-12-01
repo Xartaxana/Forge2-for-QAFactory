@@ -3,9 +3,27 @@
 carrier: forge-hooks
 part: 3 of 6
 root: C:/QAFactory/forge-repo
+glob: tools/architecture_gate.py
+glob: tools/architecture_index.py
+glob: tools/handoff_gate.py
+glob: tools/journal_echo.py
+glob: tools/mechanism_gate.py
+glob: tools/search_control_gate.py
+glob: tools/worktree_sweep.py
 source commit: cf14bbe86
 prefix: FH
 state: open
+blocks: C1-4, C1-5, B2
+
+<!-- freeze:begin -->
+- tools/architecture_gate.py 643f432d98be
+- tools/architecture_index.py c5face53ce3a
+- tools/handoff_gate.py 32adfca85200
+- tools/journal_echo.py e2b86604b22f
+- tools/mechanism_gate.py 04a9c478123b
+- tools/search_control_gate.py 8c92d2bd4691
+- tools/worktree_sweep.py 260a356d490b
+<!-- freeze:end -->
 
 | id | source | section | kind | what | verdict | where | proof | note | searched | decider | topic |
 |---|---|---|---|---|---|---|---|---|---|---|---|

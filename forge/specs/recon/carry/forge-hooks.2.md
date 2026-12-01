@@ -1,11 +1,29 @@
 carrier: forge-hooks
 part: 2 of 6
 root: C:/QAFactory/forge-repo
+glob: tools/test_volume.py
+glob: tools/enforcement_probe.py
+glob: tools/lint_ratchet.py
+glob: tools/wiring_check.py
+glob: tools/compact_snapshot.py
+glob: tools/ci_read.py
+glob: tools/journal_validator.py
 source commit: cf14bbe86
 prefix: FH
 state: open
+blocks: C1-4, C1-5, B2
 
 # Carry ledger: forge-hooks, part 2 of 6 (ci_read, compact_snapshot, enforcement_probe, journal_validator, lint_ratchet, test_volume, wiring_check)
+
+<!-- freeze:begin -->
+- tools/ci_read.py 7a3ecac52e1c
+- tools/compact_snapshot.py 6bcfba6d09bb
+- tools/enforcement_probe.py acc30381664d
+- tools/journal_validator.py eb605fafaf2d
+- tools/lint_ratchet.py e97163a4cd6e
+- tools/test_volume.py 33173ad0c050
+- tools/wiring_check.py dd5c07e1305c
+<!-- freeze:end -->
 
 | id | source | section | kind | what | verdict | where | proof | note | searched | decider | topic |
 |---|---|---|---|---|---|---|---|---|---|---|---|

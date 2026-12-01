@@ -3,9 +3,27 @@
 carrier: forge-hooks
 part: 4 of 6
 root: C:/QAFactory/forge-repo
+glob: .githooks/commit-msg
+glob: tools/agents_md.py
+glob: tools/critic_verdict_check.py
+glob: tools/dod_gate.py
+glob: tools/dod_track.py
+glob: tools/language_sites.py
+glob: tools/session_context.py
 source commit: cf14bbe86
 prefix: FH
 state: open
+blocks: C1-4, C1-5, B2
+
+<!-- freeze:begin -->
+- .githooks/commit-msg 369fdeaf9ac9
+- tools/agents_md.py 9818e9961051
+- tools/critic_verdict_check.py c0ea3d4fcaf0
+- tools/dod_gate.py 77bf67839984
+- tools/dod_track.py b53baef1e8c5
+- tools/language_sites.py 702e359797f4
+- tools/session_context.py d67f937eda07
+<!-- freeze:end -->
 
 | id | source | section | kind | what | verdict | where | proof | note | searched | decider | topic |
 |---|---|---|---|---|---|---|---|---|---|---|---|
