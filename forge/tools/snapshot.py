@@ -19,27 +19,49 @@ import journal  # noqa: E402
 
 ROOT = journal.ROOT
 STATUS_MAX = 200
+GIT_DEADLINE_S = 10  # B17 (FH-2060): every git fact of one snapshot shares this; past it the rest print `?`
+END = None  # monotonic time the git facts stop at, set by main()
 
 
 def git(root, *args):
+    left = 60 if END is None else END - time.monotonic()
+    if left <= 0:
+        return "? (not collected: deadline)"
     try:
         r = subprocess.run(["git", "-C", root] + list(args), capture_output=True, text=True, encoding="utf-8",
-                           errors="replace", timeout=60)
+                           errors="replace", timeout=min(60, left))
+    except subprocess.TimeoutExpired:
+        return "? (not collected: deadline)"
     except (OSError, subprocess.SubprocessError) as exc:
         return "git failed: %s" % exc
     return r.stdout.rstrip("\n") if r.returncode == 0 else "git failed: %s" % (r.stderr.strip() or r.returncode)
 
 
-def carriers(root):
-    """The one reader of forge/carriers.json (t-2010 B2-4; session_start.py is the second caller): (rows, error).
-    error is one wording for absent and for malformed, rows is [] then."""
+ABSENT = "forge/carriers.json absent (B7)"
+
+
+def carrier_rows(root):
+    """The one reader of forge/carriers.json (t-2010 B2-4, AR-13): (raw rows, "") or (None, error); error is ABSENT for no
+    file, else `... malformed: <why>`. Callers: carriers() below, session_start.py checklist() through it and dirty_text()
+    (t-2135 F3: dirty_text had its own json read)."""
     p = os.path.join(root, "forge", "carriers.json")
     if not os.path.isfile(p):
-        return [], "forge/carriers.json absent (B7)"
+        return None, ABSENT
     try:
         with open(p, encoding="utf-8") as fh:
-            return ["%s -> %s" % (r["what goes there"], r["carrier"]) for r in json.load(fh)], ""
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+            rows = json.load(fh)
+    except (OSError, ValueError) as exc:
+        return None, "forge/carriers.json malformed: %s" % exc
+    return (rows, "") if isinstance(rows, list) else (None, "forge/carriers.json malformed: not an array")
+
+
+def carriers(root):
+    """(rows as `<what> -> <carrier>`, error) from carrier_rows(); error is one wording for absent and for malformed, rows is
+    [] then."""
+    rows, error = carrier_rows(root)
+    try:
+        return (["%s -> %s" % (r["what goes there"], r["carrier"]) for r in rows], "") if rows is not None else ([], error)
+    except (KeyError, TypeError) as exc:
         return [], "forge/carriers.json malformed: %s" % exc
 
 
@@ -53,11 +75,11 @@ def guard(name, fn):
 def journal_text(root):
     """Return (open tasks text, last 20 lines text); the loader's named problems stay in the first."""
     loaded = journal.load(root)
-    entries, bad, _ = loaded
+    entries, bad, found = loaded
     wait = journal.pending(entries)
     tasks = [t + (" (result pending)" if t in wait else "") for t in journal.open_tasks(root, loaded)[1]]
     none = "no journal lines"
-    opened = none if not entries else ("\n".join(tasks) if tasks else "none")
+    opened = "open tasks: ? -- no journal" if not found else none if not entries else ("\n".join(tasks) if tasks else "none")
     if bad:
         opened += "\n(incomplete)\n" + "\n".join(bad)
     return opened, "\n".join(e[3] for e in entries[-20:]) or none
@@ -75,6 +97,8 @@ def main(argv=None):
     p.add_argument("--root", default=ROOT)
     p.add_argument("--close", action="store_true")
     a = p.parse_args(argv)
+    global END
+    END = time.monotonic() + GIT_DEADLINE_S
     if a.close:
         print(guard("carriers", lambda: (lambda r: r[1] or "\n".join(r[0]))(carriers(a.root))))
     try:

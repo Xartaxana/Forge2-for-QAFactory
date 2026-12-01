@@ -66,7 +66,7 @@ def file_scan(rx, rel, text):
     in_names, hits, cyr = rel.startswith(tuple(r + "/" for r in NAME_ROOTS)), [], []
     for n, line in enumerate(text.split("\n"), 1):
         if CYRILLIC.search(line):
-            cyr.append(("%s::cyrillic" % rel, "%s:%d" % (rel, n)))
+            cyr.append(("%s::cyrillic" % ratchets.encode(rel), "%s:%d" % (rel, n)))
         if in_names:
             hits += [((rel, m.group(1).lower()), "%s:%d" % (rel, n)) for m in rx.finditer(line)]
     return hits, cyr
@@ -84,7 +84,7 @@ def scan(root, a, data):
 def names_removed(old, data):
     """The tool's own raise key (N13): a name at the base gone at HEAD narrows the scan."""
     words = lambda d: {w.strip() for ws in (d.get("names") or {}).values() for w in ws}
-    return {word: "scan narrowed: name removed" for word in sorted(words(old) - words(data))}
+    return {ratchets.encode(word): "scan narrowed: name removed" for word in sorted(words(old) - words(data))}
 
 
 SPEC = ratchets.Spec(REL, key_of, "allow", SCOPE, ("allow row added", "allow emptied"), names_removed,

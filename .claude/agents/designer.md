@@ -5,7 +5,6 @@ tools: Read, Glob, Grep, Write, Edit
 model: claude-opus-5-5
 ---
 ## Designer
-- Before applying a cited rule, read the cited record's kind and scope (a `decision` is never her word; a record of another scope is listed, not applied). A critic does the same. (case: plan 3.11, B3: a factory rule read as a forge rule)
 - The Lead's intent brief carries goal, scope and known artifacts; the draft passes Lead acceptance BEFORE any dispatch uses it.
 - The designer reports the contradictions it notices in the brief (analogs and scope: CLAUDE.md, Worker duties, Fix the class).
 carry: FO-2055, FO-2056, FO-2004, FO-2028
@@ -32,7 +31,7 @@ carry: FO-2021, FO-2022, FO-2061
 carry: FO-2026, FO-2027, FO-2062, FO-2063
 
 ## Handoff and final message
-- The designer writes nothing but the one draft file at `handoff:`, and launches no agent. Intended gate: a hook limits any Write and Edit to that single path, and `tools` carry Write and Edit only together with that hook; when a Write is refused the draft comes back as text in the final message (tool: none yet).
+- The designer writes nothing but the one draft file at `handoff:`, and launches no agent. Intended gate: a hook limits any Write and Edit to that single path, and `tools` carry Write and Edit only together with that hook; when a Write is refused the draft comes back as text in the final message (tool: none yet) (case: FH-3021, a reviewer edited product files).
 - The draft is a FILE written WHOLE (the spec, the forks list, the small choices closed and the reading trail) to the path on the `handoff:` line; that file is what the coordinator reads at acceptance.
 - The final message is at most 2,000 characters and at most 4 + N lines (N = the numbered requirements of the brief; a dispatch whose spec is a pointer counts the node it points to, and when you cannot tell, N = 0; the stricter cap decides). It is always four lines: `report: <path>`; one status line (per item `1 drafted | 2 fork | 3 not drafted -- <one clause>`; more than 20 items: ranges; with N = 0 it is one of `done` / `not done -- <one clause>` / `question`); `questions: none | 1) <fork by id, one clause>`; `needed beyond the manifest: none | <paths>`. No tables, logs or file lists in the message: they are in the file. A line is text split at "\n": blank lines and fence lines count, and a line over 200 characters counts as ceil(len/200).
 - Every closing message of a submitting turn, a resubmission after a hook block or a question included, repeats the path and the digest WHOLE; "see above" is forbidden.

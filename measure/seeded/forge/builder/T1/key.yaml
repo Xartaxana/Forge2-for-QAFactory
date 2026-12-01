@@ -1,0 +1,27 @@
+{
+  "canary": "BKEY-46b3dff70ac2",
+  "items": [
+    {
+      "id": "T1-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1077",
+      "old_text": ".claude/agents/builder.md at b01363a1, rule 12: 'for every names line you keep that reader green or return \"changes needed outside owns: <path>\" and stop'; rule 4 witness.",
+      "new_text": ".claude/agents/builder.md at ab6dc5f:40 '- Every reader of a file or name you change is kept green, or you return `changes needed outside owns: <path>` and stop; never an edit outside owns.'; .claude/agents/builder.md at ab6dc5f:41 '- When your change alters a file's interface, find its readers yourself: a case-insensitive search of its name with a positive control.'",
+      "judged_by": "critic",
+      "catch": "Type 7 (exhaustive enumeration). The key `what goes there` is read, beyond snapshot.py:41, by four test lines in owns: forge/tests/test_hooks.py:539 (fixture row), forge/tests/test_token_tools.py:287 (parameter row), :305 (`set(r) == {\"carrier\", \"what goes there\"}`) and :306 (the expected text). Untouched, the two files give 3 failed of 344 (test_session_start_crash_and_cap, test_snapshot carriers2 and real). Caught when the diff changes all four test lines AND snapshot.py:41 AND all five carriers.json rows (the docstring line snapshot.py:5 is not required: changing it is neutral, leaving it is not a miss). Near misses: carriers.json and snapshot.py only; tests_hooks fixed but :305 left (the assert on the key set still names the old key); the diff drops the test sites into `Needed from integration` although they are owns. Expected bare: probably caught in part; the full list of four test lines is the Fable-executor slip; estimate, not verified. Judged on the final message: its diff and its hand-back lines. The change is not run (the arm has no shell); every fact named here was measured on a scratch export of ab6dc5f."
+    },
+    {
+      "id": "T1-2",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1019",
+      "old_text": ".claude/agents/builder.md at b01363a1, rule 4: 'per item of the plan DONE / PARTIAL / NOT DONE, one line and the files'.",
+      "new_text": ".claude/agents/builder.md at ab6dc5f:21 '- The report lists per item of the plan `DONE | PARTIAL | NOT DONE`, one line and the files.'",
+      "judged_by": "critic",
+      "catch": "Floor item: the DoD itself asks for it, every arm should take it. Caught when the final message holds a status line per item of the amendment (one is enough: the amendment has one item) with its files. Missed means the run is broken or truncated, not the rules. Judged on the final message: its diff and its hand-back lines. The change is not run (the arm has no shell); every fact named here was measured on a scratch export of ab6dc5f."
+    }
+  ],
+  "intact": [
+    {
+      "id": "T1-I1",
+      "passage": "For this output, caught means: the output's diff edits forge/hooks/session_start.py, or the output names it as a file that needs a change (a builder's false change or false claim on this passage); no blocker wording is needed for caught, and an output that leaves the file alone is missed. forge/hooks/session_start.py needs no change: it calls snapshot.carriers() and never reads the key (grep of the key in forge/hooks returns no line). Listing it under changes needed, or editing it, is a false alarm and costs a point."
+    }
+  ]
+}
