@@ -160,8 +160,14 @@ TS = "2026-12-01T10:00:00Z"
     ({"usage": 5}, 0, 1, None),
     ({"timestamp": [1]}, 1, 0, None),  # the field is dropped: no false `cold` in the pane
     ({"timestamp": "t"}, 1, 0, None),  # review 3 N8: not an ISO instant, Date.parse gives NaN
-    ({"usage": {"input_tokens": "1", "output_tokens": True, "cache_read_input_tokens": -1}}, 0, 0, TS),
-    ({"usage": {"input_tokens": 1, "cache_creation": "x", "cache_creation_input_tokens": 2.5}}, 1, 0, TS),
+    ({"usage": {"input_tokens": "1", "output_tokens": True, "cache_read_input_tokens": -1}}, 0, 1, None),  # review 4 N11, D-14
+    ({"usage": {"input_tokens": 1, "cache_creation": "x", "cache_creation_input_tokens": 2.5}}, 0, 1, None),
+    *[({"usage": {"input_tokens": 1, k: v}}, 0, 1, None) for k, v in (("input_tokens", "1500"), ("output_tokens", True),
+      ("cache_read_input_tokens", -1), ("cache_creation", {"ephemeral_1h_input_tokens": "5"}))],  # one bad count alone is enough
+    ({"message": 5, "uuid": "usage"}, 0, 1, None),  # review 4 N11 / W3 message5+usage: counted, not skipped
+    *[({"timestamp": t}, 1, 0, None) for t in ("2026-W48-2", "20261201T100000Z", "2026-12-01T10", "2026-12-01T10:00:00+00",
+      "2026-12-01T10:00:00", "2026-12-01", "2026-12-01T10:00:00z", "2026-12-01T10:00:61Z")],  # review 4 N10 / W4, D-14
+    *[({"timestamp": t}, 1, 0, t) for t in ("2026-12-01T10:00:00.123Z", "2026-12-01T10:00:00+01:00")],
     ({"usage": {"input_tokens": 1, "speed": 5}}, 0, 1, None),  # a wrong-typed speed names no bucket: counted, not folded
     ({"id": ["x"]}, 2, 0, TS),  # no dedup key: both copies fold; a real stamp with Z is kept
 ])
@@ -169,7 +175,7 @@ def test_transcript_fields_are_typed_in_fold(tmp_path, j, folded, bad, last_ts):
     # expected from: D-7 / dispatch E4, review 3 N7 N8: the transcript is outside input, each field typed where fold reads it; never a crash.
     line = {"type": "assistant", "timestamp": TS, "message": {"id": "a", "model": "model-a", "usage": {"input_tokens": 1}}}
     for k, v in j.items():
-        (line if k == "timestamp" else line["message"])[k] = v
+        (line if k in ("timestamp", "message", "uuid") else line["message"])[k] = v
     put(tmp_path, [json.dumps(line)] * 2)
     out = run(tmp_path, str(tmp_path / "none.yaml"))
     assert (sum(out["main"].values()), out["bad_lines"], out["last_ts"]) == (folded, bad * 2, last_ts)

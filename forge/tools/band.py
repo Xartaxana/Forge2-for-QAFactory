@@ -21,6 +21,8 @@ except ImportError:  # B4 not built: the band shows tokens only and says why (fr
     price = None
 
 SID = re.compile(r"[\w-]+", re.ASCII)  # outside input: a path is never built from anything else
+# the one form both fromisoformat and the pane's Date.parse read as an instant (review 4 N10; price.py's DATE guard shape)
+INSTANT = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)", re.ASCII)
 KINDS = ("in", "out", "cache_read", "cache_write_5m", "cache_write_1h")
 CHUNK = 16 * 1024 * 1024
 SEEN_KEEP = 5000
@@ -56,9 +58,24 @@ def add(total, t):
         total[k] += t[k]
 
 
+def counts_ok(u):
+    """Every token count usage holds is a natural number; an absent one is 0. A str "1500" was folded as a known 0 (review 4 N11)."""
+    cc = u.get("cache_creation") if isinstance(u.get("cache_creation"), dict) else {}
+    keys = ((u, "input_tokens"), (u, "output_tokens"), (u, "cache_read_input_tokens"), (u, "cache_creation_input_tokens"),
+            (cc, "ephemeral_5m_input_tokens"), (cc, "ephemeral_1h_input_tokens"))
+    return all(natural(d[k]) for d, k in keys if k in d)
+
+
+def untrusted(u, model):
+    """No usage object, model id, speed or counts to name a bucket and its tokens: counted, never folded (review 3 N7, review 4 N11)."""
+    speed = u.get("speed") if isinstance(u, dict) else None
+    return not isinstance(u, dict) or not isinstance(model, str) or not model or (speed is not None and not isinstance(speed, str)) or not counts_ok(u)
+
+
 def instant(v):
-    """The timestamp only when it reads as an ISO 8601 instant: a str like "t" drew `NaN:NaN` in the pane (review 3 N8)."""
-    if not isinstance(v, str):
+    """The timestamp only as a full instant with seconds and a zone that fromisoformat also reads: "t" drew `NaN:NaN` in the pane
+    (review 3 N8), and 2026-W48-2, 2026-12-01T10 or +00 passed fromisoformat and still gave Date.parse NaN (review 4 N10)."""
+    if not isinstance(v, str) or not INSTANT.fullmatch(v):
         return None
     try:
         datetime.datetime.fromisoformat(v[:-1] + "+00:00" if v.endswith("Z") else v)
@@ -74,14 +91,19 @@ def dedup_key(m, j):
 
 def fold(e, seen, j, bucket_of):
     """One transcript object into its entry: once per message id; `<synthetic>` and lines without usage skipped (carried rules)."""
-    m = j.get("message") if isinstance(j.get("message"), dict) else {}
+    m = j.get("message", {})
+    if j.get("type") != "assistant":
+        return
+    if not isinstance(m, dict):
+        e["bad"] += 1  # a message present and no object is damaged; an absent one stays the silent skip (review 4 N11)
+        return
     u, model = m.get("usage"), m.get("model")
-    if j.get("type") != "assistant" or u is None or model == "<synthetic>":
+    if u is None or model == "<synthetic>":
         return
-    speed = u.get("speed") if isinstance(u, dict) else None
-    if not isinstance(u, dict) or not isinstance(model, str) or not model or (speed is not None and not isinstance(speed, str)):
-        e["bad"] += 1  # no usage object, model id or speed to name a bucket: counted, never folded (review 3 N7)
+    if untrusted(u, model):
+        e["bad"] += 1
         return
+    speed = u.get("speed")
     ident = dedup_key(m, j)
     if ident is not None:
         if ident in seen:
