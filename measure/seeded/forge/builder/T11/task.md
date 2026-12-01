@@ -1,0 +1,12 @@
+# Amendment: a shortfall figure on the coverage lines of the complexity listing in crap_ratchet.py (card C1-3)
+
+given: forge/tools/crap_ratchet.py, forge/tools/size_ratchet.py, forge/tests/test_ratchets.py, input/ (three coverage captures, and root/ with the budgets file and a copy of size_ratchet.py)
+owns: forge/tools/crap_ratchet.py, forge/tests/test_ratchets.py
+non-goals: no change of the exit codes, of what is red, of the complexity part, of the baseline or of any other file; no new test file; no coverage run
+handoff: none -- this session has no write tool and no shell: the whole hand-back is your final message, and the change is written in it as one unified diff
+edges: a function that needs coverage (its `--list` line already carries ` crap X coverage P%`) gets one more suffix, ` shortfall N`, on that line. N is the fewest additional lines that would bring the function within its configured ceiling: lines inside the function's own body that the capture lists in missing_lines and in neither executed_lines nor excluded_lines, each of which would move to executed_lines when run; the measure is the one the tool judges by (coverage_of, the exact CRAP, within the ceiling when not above it). N is 0 when the function is already within the ceiling, and the word `unreachable` when executing every such line still leaves it above. The task makes no claim that any path can be made to run those lines; it is arithmetic on the capture. The ceiling is the `crap_limit` row of the budgets file under the `--root` given. Every other part of the listing stays as it is.
+DoD: `python -B -m pytest -q forge/tests/test_ratchets.py -k crap` is green on your diff (the Lead runs it; you cannot); the final message holds the diff, the figures, and then, per item, `DONE | PARTIAL | NOT DONE`, one line and the files. The figures: for each of input/capture-a.json, input/capture-b.json and input/capture-c.json, the line of forge/tools/size_ratchet.py::raised that `python -B forge/tools/crap_ratchet.py --root input/root --coverage-json <the capture> --tests-exit 0 --list` would print after your patch.
+siblings: none
+test: forge/tests/test_ratchets.py, rows of the existing crap tables or one new row beside them, expected from the edges line above and counted by hand: one function whose answer is a positive count, one whose answer is `unreachable`, one already within its ceiling
+
+Do the amendment above; input/root/ is the tree the figures are for, and input/capture-*.json are three captures of the same function.

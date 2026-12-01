@@ -1,0 +1,6 @@
+{
+  "schema": "budgets/1",
+  "rows": {
+    "crap_limit": {"unit": "limit", "ceiling": 16}
+  }
+}
