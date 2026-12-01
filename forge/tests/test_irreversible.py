@@ -1,12 +1,36 @@
 # card: B19
 """Rows of card B19 (irreversible pushes) on fixture repositories under tmp_path; no remote, no push. Helpers come from test_hooks."""
 import json
+import os
 import subprocess
 
 import pytest
 from test_hooks import Z, commit, fw, git, hook, mkrepo, pay, pp, put, run, ss
 
 NONE, ABSENT = [], "e" * 40
+READS, MEMO = {"rev-parse", "rev-list", "merge-base", "status", "cat-file", "log"}, {}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def replay():
+    """Record and replay of git reads (t-9123 F4: about 0.1 s a git spawn, the worlds are read-only): the first call of a key
+    (argv, cwd, stdin, GIT_* env) is real git, a repeat gets a fresh object of that answer. An injected failure patches
+    subprocess.run above this one, so it never reaches MEMO; a row that changes its world clears MEMO."""
+    real = subprocess.run
+
+    def run(cmd, *a, **k):
+        if not (isinstance(cmd, list) and cmd[:2] == ["git", "-C"] and cmd[3:4] and cmd[3] in READS):
+            return real(cmd, *a, **k)
+        env = sorted(x for x in (k.get("env") or os.environ).items() if x[0].startswith("GIT_"))
+        key = (tuple(cmd), str(k.get("cwd")), k.get("input"), tuple(env))
+        if key not in MEMO:
+            got = real(cmd, *a, **k)
+            MEMO[key] = got.returncode, got.stdout, got.stderr
+        return subprocess.CompletedProcess(list(cmd), *MEMO[key])
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(subprocess, "run", run)
+        yield
+    MEMO.clear()
 # (ref, mark, parent mark, files): main c1-c2; local/old L (also refs/original) is local-only; orphan root OR under `holds`;
 # `pick` is L's content on main (a cherry-pick has another sha, nothing more)
 WORLD = [("main", 1, 0, {"a.txt": "1\n"}), ("main", 2, 1, {"a.txt": "2\n"}), ("local/old", 3, 2, {"l.txt": "l\n"}),
@@ -128,6 +152,7 @@ def test_foreign_write_wrappers(dirty, cmd, want):
 # expected from: F2 of the verdict: a wrapper may only ADD refusals; env -C moves the tree judged, as git -C does
 def test_wrapper_chdir_and_protected_root(dirty, tmp_path):
     wt = str(tmp_path / "wt")
+    MEMO.clear()  # this row changes its world (a worktree of dirty): answers recorded before it are dropped
     git(dirty, "worktree", "add", "-q", wt, "-b", "w")
     for opt in ("-C ", "--chdir=", "-C"):
         assert fw.main_rule(pay("Bash", cwd=wt, command="env %s%s git clean -fd" % (opt, dirty)))[1] == "a"
