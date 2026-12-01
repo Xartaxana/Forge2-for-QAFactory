@@ -1,0 +1,52 @@
+theme rows added: T5 PA-473 (from PA-90)
+theme rows added: T6 PA-474 (from PA-91)
+theme rows added: T5 PA-475 (from PA-94)
+theme rows added: T5 PA-476 (from PA-98)
+theme rows added: T12 PA-477 (from PA-103)
+theme rows added: T5 PA-478 (from PA-104)
+theme rows added: T12 PA-479 (from PA-106)
+theme rows added: T5 PA-480 (from PA-107)
+theme rows added: T12 PA-481 (from PA-109)
+theme rows added: T12 PA-482 (from PA-111)
+theme rows added: T12 PA-483 (from PA-112)
+theme rows added: T12 PA-484 (from PA-113)
+theme rows added: T27 PA-485 (from PA-114)
+theme rows added: T23 PA-486 (from PA-117)
+theme rows added: T12 PA-487 (from PA-119)
+theme rows added: T23 PA-488 (from PA-120)
+theme rows added: T15 PA-489 (from PA-124)
+theme rows added: T21 PA-490 (from PA-125)
+theme rows added: T12 PA-491 (from PA-127)
+theme rows added: T12 PA-492 (from PA-130)
+theme rows added: T12 PA-493 (from PA-132)
+theme rows added: T5 PA-494 (from PA-134)
+theme rows added: T20 PA-495 (from PA-140)
+theme rows added: T28 PA-496 (from PA-141)
+theme rows added: T30 PA-497 (from PA-143)
+theme rows added: T28 PA-498 (from PA-144)
+proof waived: PA-474 -- no key or page of A35 fits the row
+proof waived: PA-98 -- no key or page of C3-3 fits the row
+proof waived: PA-104 -- no key or page of C3-1 fits the row
+proof waived: PA-479 -- no key or page of A32 fits the row
+proof waived: PA-107 -- no key or page of C3-3 fits the row
+proof waived: PA-111 -- no key or page of C3-1 fits the row
+proof waived: PA-483 -- no key or page of A32 fits the row
+proof waived: PA-113 -- no key or page of C3-5 fits the row
+proof waived: PA-114 -- no key or page of A15 fits the row
+proof waived: PA-117 -- no key or page of A22 fits the row
+proof waived: PA-119 -- no key or page of C3-5 fits the row
+proof waived: PA-487 -- no key or page of A32 fits the row
+proof waived: PA-120 -- no key or page of A22 fits the row
+proof waived: PA-124 -- no key or page of C4-2 fits the row
+proof waived: PA-130 -- no key or page of C4-2 fits the row
+proof waived: PA-492 -- no key or page of A32 fits the row
+proof waived: PA-131 -- no key or page of A32 fits the row
+proof waived: PA-132 -- no key or page of C3-5 fits the row
+proof waived: PA-493 -- no key or page of A32 fits the row
+proof waived: PA-134 -- no key or page of C4-2 fits the row
+proof waived: PA-135 -- no key or page of C3-5 fits the row
+proof waived: PA-140 -- no key or page of C3-3 fits the row
+proof waived: PA-143 -- no key or page of C4-3 fits the row
+proof waived: PA-144 -- no key or page of C4-2 fits the row
+decider for the Architect: PA-142 -- sheet prints spec A35, its layout line A35 L1 cites architect 2026-11-26 T1
+layout mismatch for the Architect: none

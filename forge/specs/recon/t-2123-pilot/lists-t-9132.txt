@@ -1,0 +1,56 @@
+theme rows added:
+T11 PA-499 (from PA-145)
+T11 PA-500 (from PA-149)
+T1 PA-501 (from PA-150)
+T3 PA-502 (from PA-152)
+T23 PA-503 (from PA-154)
+T27 PA-504 (from PA-159)
+T23 PA-505 (from PA-175)
+T14 PA-510 (from PA-191)
+T23 PA-511 (from PA-196)
+T26 PA-512 (from PA-200)
+T14 PA-513 (from PA-205)
+T23 PA-515 (from PA-208)
+T14 PA-521 (from PA-225)
+T28 PA-523 (from PA-228)
+proof waived:
+PA-145 -- no numbered key of C3-2 tests it
+PA-149 -- no numbered key of C3-2 tests it
+PA-150 -- no numbered key of C3-3 tests it
+PA-501 -- the story record handoff has no numbered key on A35
+PA-154 -- no numbered key of A22 tests it
+PA-159 -- no numbered key of A15 tests it
+PA-175 -- no numbered key of A22 tests it
+PA-176 -- no numbered key of C4-1 tests it
+PA-507 -- the kind none is C3-8 form, no A32 key tests it
+PA-185 -- the kind none is C3-8 form, no A32 key tests it
+PA-508 -- red-causes.yaml causes have no numbered key on A34
+PA-189 -- no numbered key of C4-2 tests it
+PA-190 -- no numbered key of C4-2 tests it
+PA-509 -- red-causes.yaml causes have no numbered key on A34
+PA-191 -- no numbered key of C4-2 tests it
+PA-196 -- no numbered key of A22 tests it
+PA-200 -- no numbered key of C3-3 tests it
+PA-202 -- no numbered key of C3-8 tests it
+PA-203 -- no numbered key of A22 tests it
+PA-205 -- no numbered key of A22 tests it
+PA-206 -- no numbered key of A22 tests it
+PA-514 -- A22 ladder and its opposite note carry it, no numbered key
+PA-208 -- no numbered key of C3-3 tests it
+PA-209 -- no numbered key of A22 tests it
+PA-516 -- A22 ladder and its opposite note carry it, no numbered key
+PA-212 -- no numbered key of C3-3 tests it
+PA-215 -- the next-window notes have no numbered key on A35
+PA-217 -- no numbered key of C4-4 tests it
+PA-517 -- red-causes.yaml causes have no numbered key on A34
+PA-218 -- no numbered key of A22 tests it
+PA-518 -- red-causes.yaml causes have no numbered key on A34
+PA-219 -- red-causes.yaml causes have no numbered key on A34
+PA-519 -- red-causes.yaml causes have no numbered key on A34
+PA-221 -- no numbered key of A22 tests it
+PA-226 -- no numbered key of C3-3 tests it
+PA-522 -- the record is the handoff, no key tests the absence of a contract
+PA-228 -- no numbered key of A22 + A13 tests it
+PA-523 -- no key of A34 tests the open-findings-only round
+decider for the Architect: none
+layout mismatch for the Architect: none

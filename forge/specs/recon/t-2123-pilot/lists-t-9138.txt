@@ -1,0 +1,60 @@
+section unsure: none
+split: PA-243 -> PA-651, PA-652, PA-653, PA-654
+split: PA-245 -> PA-655, PA-656
+split: PA-249 -> PA-657
+split: PA-250 -> PA-658, PA-659
+split: PA-251 -> PA-660
+split: PA-252 -> PA-661
+split: PA-254 -> PA-662, PA-663
+split: PA-262 -> PA-664
+split: PA-271 -> PA-665
+split: PA-273 -> PA-666, PA-667
+split: PA-274 -> PA-668
+split: PA-276 -> PA-669
+split: PA-283 -> PA-670
+split: PA-286 -> PA-671
+split: PA-290 -> PA-672
+split: PA-291 -> PA-673
+split: PA-293 -> PA-674, PA-675
+split: PA-295 -> PA-676
+split: PA-529 -> (no new row: held by PA-653, PA-248)
+split: PA-530 -> (no new row: held by PA-658, PA-659)
+split: PA-531 -> (no new row: held by PA-662, PA-663)
+split: PA-533 -> (no new row: held by PA-259)
+split: PA-536 -> (no new row: held by PA-669)
+split: PA-537 -> (no new row: held by PA-282)
+split: PA-538 -> (no new row: held by PA-279)
+split: PA-542 -> (no new row: held by PA-296)
+split: PA-545 -> (no new row: held by PA-300)
+split: PA-540 -> PA-684 (its first three things are the one artifact_producer bullet PA-289 holds whole)
+unplaced for the Architect: PA-660 -- the home of PA-251 does not speak about it: A green test the critic could not verify is in Left with you
+unplaced for the Architect: PA-672 -- the home of PA-290 does not speak about it: A surprise line is numbered by id (sur-id); sur-overflow is 
+unplaced for the Architect: PA-677 -- no row held it: The Commands card of the brief lists the scripts the role may call; no
+unplaced for the Architect: PA-678 -- no row held it: The acceptor reads each item against its witness and the tried table o
+unplaced for the Architect: PA-679 -- no row held it: A control experiment the stand cannot run is said so, with why, never 
+unplaced for the Architect: PA-680 -- no row held it: One cause, one draft: merge only on a confirmed cause; a suspicion kee
+unplaced for the Architect: PA-681 -- no row held it: The scripts are optional; their arguments are on the brief's Commands 
+unplaced for the Architect: PA-682 -- no row held it: The keys of the triage, drafts, handoff form and control block are on 
+unplaced for the Architect: PA-683 -- no row held it: A draft's detail field is optional and says in one sentence why it ext
+kept whole: PA-234 -- one numbered item, one duty in two clauses
+kept whole: PA-237 -- one sentence, one duty
+kept whole: PA-239 -- one bullet, one return
+kept whole: PA-253 -- one sentence listing what the role writes outside the blocks
+kept whole: PA-259 -- one description sentence; its halves are PA-533
+kept whole: PA-278 -- one bullet: read the red, locator error is a first guess
+kept whole: PA-279 -- one bullet; its question and person-words halves are PA-538
+kept whole: PA-287 -- doubt: two sentences of one bullet, the oracle half is PA-296
+kept whole: PA-300 -- one bullet, one duty; its halves are PA-545
+theme rows added: T16 PA-655 (from PA-245); T16 PA-656 (from PA-245); T16 PA-657 (from PA-249); T18 PA-665 (from PA-271); T9 PA-666 (from PA-273); T9 PA-667 (from PA-273); T18 PA-671 (from PA-286); T9 PA-669 (from PA-276); T9 PA-676 (from PA-295)
+kept whole: PA-524 -- one thing: the ledger and verdict by code
+kept whole: PA-525 -- one thing: the tried table against its code blocks
+kept whole: PA-526 -- one thing: the four kinds of left items
+kept whole: PA-527 -- one thing: a triage the report cannot rest on goes back
+kept whole: PA-528 -- one thing: the count rule
+kept whole: PA-532 -- one thing: the halt wording
+kept whole: PA-534 -- one thing: discriminating evidence
+kept whole: PA-535 -- one thing: the control block
+kept whole: PA-539 -- one thing: three isolated runs before flaky
+kept whole: PA-541 -- one thing: the walk commands
+kept whole: PA-543 -- one thing: a NOT_EXECUTED row quotes the log tail
+kept whole: PA-544 -- one thing: the question with both quotes (its twin PA-299 is an old row, left)

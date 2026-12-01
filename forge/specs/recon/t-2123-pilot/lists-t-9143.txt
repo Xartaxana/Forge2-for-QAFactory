@@ -1,0 +1,26 @@
+narrowed: PA-90 / PA-473 -- PA-90 now "accepts or returns designed cases by meaning and reads the register once"; PA-473 unchanged (verdict word, class, quote, roll-call rubric)
+narrowed: PA-94 / PA-475 -- PA-94 now "accepts or returns the designed cases against the plan by meaning"; PA-475 unchanged (failure class and quote)
+narrowed: PA-98 / PA-476 -- PA-98 "each advice given enters the verdict or is rejected with one line"; PA-476 "advice_read names every advice file given, or a dash and why; advice_rejected holds the rejected ones"
+narrowed: PA-114 / PA-485 -- PA-114 "A base the stand cannot give is a precondition, never as before. (same as PA-19)"; PA-485 unchanged (working-base statement)
+narrowed: PA-125 / PA-490 -- PA-125 "Judge the level: ask the lowest rung seeing the same behaviour"; PA-490 "A plan row or case that names no reason for its rung is a finding."
+narrowed: PA-132 / PA-493 -- PA-132 "reaches the test report; a gap only the person can settle also goes in questions"; PA-493 "goes once, when first found, into register_gaps of the critic's form"
+narrowed: PA-134 / PA-494 -- PA-134 "new round goes on top of critic-findings.md under its heading"; PA-494 "earlier rounds never edited, Branch homes row"
+narrowed: PA-140 / PA-495 -- PA-140 "every reject or concern cites case id, line or section and what is violated"; PA-495 unchanged (unverified, low confidence)
+narrowed: PA-141 / PA-496 -- PA-141 "the round cap is reached when the second review of the same case still fails"; PA-496 "finished, not a halt: returns done with the verdict the roll-call earns"
+narrowed: PA-143 / PA-497 -- PA-143 "the driver raises the question into the register and the conductor settles it"; PA-497 "goes into the questions list; the critic does not stop for it"
+narrowed: PA-144 / PA-498 -- PA-144 "A critic's return is not a question."; PA-498 "says what is wrong in stage_acceptance and findings, halts only when the artifact is missing"
+already apart: PA-91 / PA-474
+already apart: PA-104 / PA-478
+already apart: PA-106 / PA-479
+nothing left: PA-103 / PA-477 -- C4-2 holds no four-shortfall case check; A32 L17 holds it as self-check lines
+nothing left: PA-107 / PA-480 -- C3-3 holds gate rules only, no named eight dimensions or scoring; A34 L5 holds the dimensions
+nothing left: PA-109 / PA-481 -- C2-6 holds seeded sets, not the atomicity rule text
+nothing left: PA-111 / PA-482 -- C3-1 holds record fields; the technique and negative checks are the critic's only
+nothing left: PA-112 / PA-483 -- C3-3 K4 is a G3.1 shortfall for a requirement, not the plan-row roll-call
+nothing left: PA-113 / PA-484 -- C3-5 holds a Contradictions section, not the contradicts_source reason or precedent rule; doubt goes here
+nothing left: PA-119 / PA-487 -- C3-5 holds person documents, nothing of the coverage-design file or its policy
+nothing left: PA-124 / PA-489 -- C4-2 holds critic_findings fields, no quote rule; A35 K1/L12 hold it
+nothing left: PA-130 / PA-492 -- C4-2 holds the stage's leaves as context, no design_review_required flag, widening or repair scope; doubt goes here
+one thing: PA-117 / PA-486 -- planted defect and "the Then must fail" is one idea; A22 holds it live (probe), PA-486 mentally
+one thing: PA-120 / PA-488 -- smallest wrong change the artifact must notice; A22 holds the live form in other words
+one thing: PA-127 / PA-491 -- end-to-end follow of a requirement; C3-1/C3-5 hold the chain as ids and traceability appendix in other words

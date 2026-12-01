@@ -20,6 +20,17 @@ import lint_ratchet as lint  # noqa: E402
 import ratchets  # noqa: E402
 import universality as uni  # noqa: E402
 
+# expected from: card B15 edges (non-UTF-8 or BOM -> the refusal names file and byte offset; a clean file reads as before)
+@pytest.mark.parametrize("raw,word", [(b"ab\xff", "f.md: not UTF-8 at byte offset 2"), (b"\xef\xbb\xbfx", "at byte offset 0: BOM"), (b"ok", "")])
+def test_text_file_offset_and_bom(tmp_path, raw, word):
+    (tmp_path / "f.md").write_bytes(raw)
+    if not word:
+        assert ratchets.text_file(str(tmp_path), "f.md") == "ok"
+    else:
+        with pytest.raises(ratchets.Refuse, match=re.escape(word)):
+            ratchets.text_file(str(tmp_path), "f.md")
+
+
 TOOLS = {"crap": crap, "lint": lint, "clone": clone}
 P = "factory/tools/u.py"
 HOOK = "#!/usr/bin/env python\n"
@@ -139,6 +150,9 @@ def test_crap(tmp_path, monkeypatch, files, kw, code, ids, has):
     (None, ["--coverage-json", "{j}", "--tests-exit", "0"], 2, "coverage JSON", {P: fn("h4", 4)}),  # F4: read first, though no function needs coverage
     (None, ["--coverage-json", "{j}", "--tests-exit", "0"], 2, "coverage JSON", DRIFT),  # t-1997 X2 probe E: 2 beats drift 3
     ("{not json", ["--coverage-json", "{j}", "--tests-exit", "0", "--update", "--record", "D-1"], 2, "coverage JSON", H5),  # X2
+    ('{"files": {}, "files": {}}', ["--coverage-json", "{j}", "--tests-exit", "0"], 2, "duplicate key files", H5),  # L-62: never the last value
+    ('{"files": NaN}', ["--coverage-json", "{j}", "--tests-exit", "0"], 2, "NaN is no number", H5),  # L-62
+    ("[" * 100000, ["--coverage-json", "{j}", "--tests-exit", "0"], 2, "coverage JSON: not valid UTF-8 JSON (maximum recursion", H5),  # L-62
 ])
 def test_coverage_input(tmp_path, text, args, code, has, files):
     root = world(tmp_path, files)

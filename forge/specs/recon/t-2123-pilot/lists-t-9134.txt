@@ -1,0 +1,26 @@
+theme rows added: T4 PA-546 (from PA-302)
+theme rows added: T30 PA-547 (from PA-306)
+theme rows added: T22 PA-548 (from PA-309)
+theme rows added: T27 PA-549 (from PA-310)
+theme rows added: T27 PA-550 (from PA-316)
+theme rows added: T27 PA-551 (from PA-325)
+theme rows added: T27 PA-552 (from PA-326)
+theme rows added: T27 PA-553 (from PA-328)
+theme rows added: T22 PA-554 (from PA-330)
+theme rows added: T30 PA-555 (from PA-334)
+theme rows added: T28 PA-556 (from PA-336)
+theme rows added: T29 PA-557 (from PA-343)
+theme rows added: T29 PA-558 (from PA-344)
+theme rows added: T8 PA-559 (from PA-348)
+theme rows added: T8 PA-560 (from PA-351)
+theme rows added: T8 PA-561 (from PA-353)
+theme rows added: T26 PA-562 (from PA-366)
+theme rows added: T8 PA-563 (from PA-369)
+theme rows added: T8 PA-564 (from PA-370)
+theme rows added: T8 PA-565 (from PA-371)
+theme rows added: T30 PA-566 (from PA-373)
+theme rows added: T26 PA-567 (from PA-375)
+proof waived: PA-336 -- no key of A8 covers the empty change_ref outcome
+proof waived: PA-556 -- no key of A34 covers a stop on an empty bundle
+decider for the Architect: none
+layout mismatch for the Architect: none

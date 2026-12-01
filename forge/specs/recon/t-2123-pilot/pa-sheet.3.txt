@@ -1,0 +1,257 @@
+PA-145 partly -> the row itself: verdict `carried`, where stays `C3-2`, note `the missing half is PA-499`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-499 right after it: verdict `carried` | where `A32` | note starts `missing half of PA-145; A32 L13` | decider `architect 2026-11-26 T11`
+  missing (the old searched cell): missing: Given-When-Then cases and extend dedupe new choice; words: Given-When-Then, dedupe, reuse_decision
+  theme T11 (carry), as-theme; layout line A32 L13 (C): `check-selection` and `test-code`: search the project's tests and checks first; extend or parametrise before adding; a new file only for what nothing covers; name the search (a: `extend or parametrise`)
+
+PA-147 not-found -> verdict `carried` | where `A35` | note starts `A35 L6` | decider `architect 2026-11-26 T6`
+  theme T6 (carry), as-theme; layout line A35 L6 (C): A12 and C4-5: factory stage, conductor and critic transitions are `run_stage.py`'s. Authorized host collaboration has no special factory or human authority (a: n/a -- K5)
+
+PA-149 partly -> the row itself: verdict `carried`, where stays `C3-2`, note `the missing half is PA-500`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-500 right after it: verdict `carried` | where `A32` | note starts `missing half of PA-149; A32 L13` | decider `architect 2026-11-26 T11`
+  missing (the old searched cell): missing: reuse of existing cases; words: reuse, existing coverage, hypothesis
+  theme T11 (carry), as-theme; layout line A32 L13 (C): `check-selection` and `test-code`: search the project's tests and checks first; extend or parametrise before adding; a new file only for what nothing covers; name the search (a: `extend or parametrise`)
+
+PA-150 partly -> the row itself: verdict `carried`, where stays `C3-3`, note `the missing half is PA-501`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-501 right after it: verdict `carried-differently` | where `A35` | note starts `missing half of PA-150; A35 L2` | decider `architect 2026-11-26 T1`
+  missing (the old searched cell): missing: tried table; words: tried table, witness
+  theme T1 (carried-differently), as-theme; layout line A35 L2 (D): each stage is a role; it hands the story record whole (C3-1, never a summary); each item read against its witness: record rows with A26's tried list and How checked (A21); the plan is read by the G3 critic and the person at G3.P (the old strategist had none)
+
+PA-151 not-found -> verdict `carried` | where `A32` | note starts `A32 L13` | decider `architect 2026-11-26 T11`
+  theme T11 (carry), as-theme; layout line A32 L13 (C): `check-selection` and `test-code`: search the project's tests and checks first; extend or parametrise before adding; a new file only for what nothing covers; name the search (a: `extend or parametrise`)
+
+PA-152 partly -> the row itself: verdict `carried`, where stays `C3-8`, note `the missing half is PA-502`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-502 right after it: verdict `carried` | where `A32` | note starts `missing half of PA-152; A32 L4` | decider `architect 2026-11-26 T3`
+  missing (the old searched cell): missing: independent channel; words: independent channel, then_oracles
+  theme T3 (carry), as-theme; layout line A32 L4 (C): `check-selection`: every Then observable with an oracle grounded in the requirements (P20). The response can prove a response requirement; use independent observation for an effect beyond that response, such as persistence or delivery. Reuse the stage-2 path or an equivalent path with applicable evidence; a Given the stand may lack is a precondition naming who gives it -- the check itself (its own data, A33 L3), key `stand`'s account (A9), or a question (C4-3) -- written as F216 (a) says: an `assumptions` row `about` the check, words `precondition: <what> -- given by <giver>`; a Then belongs to its own requirement's check; a requirement contradicting what stage 2 saw: the check follows the requirement, the discrepancy is a finding (a: `independent channel`)
+
+PA-153 not-found -> verdict `carried` | where `A32` | note starts `A32 L3` | decider `architect 2026-11-26 T2`
+  theme T2 (carry), as-theme; layout line A32 L3 (C): `check-selection`: boundary and negative checks for meaningful edges and refusals by scope and risk (a: `at and beyond`)
+
+PA-154 partly -> the row itself: verdict `carried`, where stays `A22`, note `the missing half is PA-503`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-503 right after it: verdict `carried` | where `A33` | note starts `missing half of PA-154; A33 L17` | decider `architect 2026-11-26 T23`
+  missing (the old searched cell): missing: the designer's own self-probe, only the critic probe exists; words: self-probe, discriminating input
+  theme T23 (carry), as-theme; layout line A33 L17 (C): `check-selection` self-check: plant the defect of the check's hypothesis at its place -- does the Then fail; a negative check proves its branch reachable; the data tells the outcomes apart; the defect is not mocked away (a: `mocked away`)
+
+PA-155 not-found -> verdict `carried` | where `A32` | note starts `A32 L2` | decider `architect 2026-11-26 T2`
+  theme T2 (carry), as-theme; layout line A32 L2 (C): `check-selection`: the same file's § Where bugs hide at this stage, 14 bullets (31-44), whole; except line 35 (PA-159) -> A31 L14, lines 42-43 (PA-164, found) -> C3-8 (an expected value never from the code) and A33 L16 (a Then true before the change) (a: `interrupted operation`)
+
+PA-156 not-found -> verdict `carried` | where `A32` | note starts `A32 L2` | decider `architect 2026-11-26 T3`
+  theme T3 (carry), as-theme; layout line A32 L2 (C): `check-selection`: the same file's § Where bugs hide at this stage, 14 bullets (31-44), whole; except line 35 (PA-159) -> A31 L14, lines 42-43 (PA-164, found) -> C3-8 (an expected value never from the code) and A33 L16 (a Then true before the change) (a: `interrupted operation`)
+
+PA-157 not-found -> verdict `carried` | where `A32` | note starts `A32 L2` | decider `architect 2026-11-26 T2`
+  theme T2 (carry), as-theme; layout line A32 L2 (C): `check-selection`: the same file's § Where bugs hide at this stage, 14 bullets (31-44), whole; except line 35 (PA-159) -> A31 L14, lines 42-43 (PA-164, found) -> C3-8 (an expected value never from the code) and A33 L16 (a Then true before the change) (a: `interrupted operation`)
+
+PA-158 not-found -> verdict `carried` | where `A32` | note starts `A32 L2` | decider `architect 2026-11-26 T2`
+  theme T2 (carry), as-theme; layout line A32 L2 (C): `check-selection`: the same file's § Where bugs hide at this stage, 14 bullets (31-44), whole; except line 35 (PA-159) -> A31 L14, lines 42-43 (PA-164, found) -> C3-8 (an expected value never from the code) and A33 L16 (a Then true before the change) (a: `interrupted operation`)
+
+PA-159 partly -> the row itself: verdict `carried`, where stays `A15`, note `the missing half is PA-504`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-504 right after it: verdict `carried` | where `A31` | note starts `missing half of PA-159; A31 L14` | decider `architect 2026-11-26 T27`
+  missing (the old searched cell): missing: stating what working is; words: as before, working base, unchanged
+  theme T27 (carry), as-theme; layout line A31 L14 (C): `check-selection` (A15): an as-before check names its working base -- which answer counts as working -- because a refusal answers the same twice; a base the stand cannot give is a precondition, never as before, written where F216 (a) puts it (A32 L4). On `check-selection`, not `requirements` (verdict T27 said requirements page lines): A15's ladder runs at `plan`, the stage the check is written at (a: `working base`)
+
+PA-160 not-found -> verdict `carried` | where `A32` | note starts `A32 L2` | decider `architect 2026-11-26 T3`
+  theme T3 (carry), as-theme; layout line A32 L2 (C): `check-selection`: the same file's § Where bugs hide at this stage, 14 bullets (31-44), whole; except line 35 (PA-159) -> A31 L14, lines 42-43 (PA-164, found) -> C3-8 (an expected value never from the code) and A33 L16 (a Then true before the change) (a: `interrupted operation`)
+
+PA-161 not-found -> verdict `carried` | where `A32` | note starts `A32 L2` | decider `architect 2026-11-26 T3`
+  theme T3 (carry), as-theme; layout line A32 L2 (C): `check-selection`: the same file's § Where bugs hide at this stage, 14 bullets (31-44), whole; except line 35 (PA-159) -> A31 L14, lines 42-43 (PA-164, found) -> C3-8 (an expected value never from the code) and A33 L16 (a Then true before the change) (a: `interrupted operation`)
+
+PA-162 not-found -> verdict `carried` | where `A32` | note starts `A32 L2` | decider `architect 2026-11-26 T3`
+  theme T3 (carry), as-theme; layout line A32 L2 (C): `check-selection`: the same file's § Where bugs hide at this stage, 14 bullets (31-44), whole; except line 35 (PA-159) -> A31 L14, lines 42-43 (PA-164, found) -> C3-8 (an expected value never from the code) and A33 L16 (a Then true before the change) (a: `interrupted operation`)
+
+PA-163 not-found -> verdict `carried` | where `A32` | note starts `A32 L2` | decider `architect 2026-11-26 T3`
+  theme T3 (carry), as-theme; layout line A32 L2 (C): `check-selection`: the same file's § Where bugs hide at this stage, 14 bullets (31-44), whole; except line 35 (PA-159) -> A31 L14, lines 42-43 (PA-164, found) -> C3-8 (an expected value never from the code) and A33 L16 (a Then true before the change) (a: `interrupted operation`)
+
+PA-165 not-found -> verdict `carried` | where `A32` | note starts `A32 L2` | decider `architect 2026-11-26 T2`
+  theme T2 (carry), as-theme; layout line A32 L2 (C): `check-selection`: the same file's § Where bugs hide at this stage, 14 bullets (31-44), whole; except line 35 (PA-159) -> A31 L14, lines 42-43 (PA-164, found) -> C3-8 (an expected value never from the code) and A33 L16 (a Then true before the change) (a: `interrupted operation`)
+
+PA-166 not-found -> verdict `carried` | where `A32` | note starts `A32 L1` | decider `architect 2026-11-26 T2`
+  theme T2 (carry), as-theme; layout line A32 L1 (C): `check-selection`: `P/case-designer` § Techniques, 13 bullets (49-61), whole; except line 59 (PA-174) -> L4, line 60 (PA-175) -> A33 L17, line 61 (no row: "never `raise` a question once it is raised", an old mechanism word) -> C4-3's edge "already answered -> not asked, the answer cited" (A31 L19); A26 L23 is the deep-look twin (a: `negative twin`)
+
+PA-167 not-found -> verdict `carried` | where `A32` | note starts `A32 L1` | decider `architect 2026-11-26 T2`
+  theme T2 (carry), as-theme; layout line A32 L1 (C): `check-selection`: `P/case-designer` § Techniques, 13 bullets (49-61), whole; except line 59 (PA-174) -> L4, line 60 (PA-175) -> A33 L17, line 61 (no row: "never `raise` a question once it is raised", an old mechanism word) -> C4-3's edge "already answered -> not asked, the answer cited" (A31 L19); A26 L23 is the deep-look twin (a: `negative twin`)
+
+PA-168 not-found -> verdict `carried` | where `A32` | note starts `A32 L1` | decider `architect 2026-11-26 T2`
+  theme T2 (carry), as-theme; layout line A32 L1 (C): `check-selection`: `P/case-designer` § Techniques, 13 bullets (49-61), whole; except line 59 (PA-174) -> L4, line 60 (PA-175) -> A33 L17, line 61 (no row: "never `raise` a question once it is raised", an old mechanism word) -> C4-3's edge "already answered -> not asked, the answer cited" (A31 L19); A26 L23 is the deep-look twin (a: `negative twin`)
+
+PA-169 not-found -> verdict `carried` | where `A32` | note starts `A32 L1` | decider `architect 2026-11-26 T2`
+  theme T2 (carry), as-theme; layout line A32 L1 (C): `check-selection`: `P/case-designer` § Techniques, 13 bullets (49-61), whole; except line 59 (PA-174) -> L4, line 60 (PA-175) -> A33 L17, line 61 (no row: "never `raise` a question once it is raised", an old mechanism word) -> C4-3's edge "already answered -> not asked, the answer cited" (A31 L19); A26 L23 is the deep-look twin (a: `negative twin`)
+
+PA-170 not-found -> verdict `carried` | where `A32` | note starts `A32 L1` | decider `architect 2026-11-26 T2`
+  theme T2 (carry), as-theme; layout line A32 L1 (C): `check-selection`: `P/case-designer` § Techniques, 13 bullets (49-61), whole; except line 59 (PA-174) -> L4, line 60 (PA-175) -> A33 L17, line 61 (no row: "never `raise` a question once it is raised", an old mechanism word) -> C4-3's edge "already answered -> not asked, the answer cited" (A31 L19); A26 L23 is the deep-look twin (a: `negative twin`)
+
+PA-171 not-found -> verdict `carried` | where `A32` | note starts `A32 L1` | decider `architect 2026-11-26 T2`
+  theme T2 (carry), as-theme; layout line A32 L1 (C): `check-selection`: `P/case-designer` § Techniques, 13 bullets (49-61), whole; except line 59 (PA-174) -> L4, line 60 (PA-175) -> A33 L17, line 61 (no row: "never `raise` a question once it is raised", an old mechanism word) -> C4-3's edge "already answered -> not asked, the answer cited" (A31 L19); A26 L23 is the deep-look twin (a: `negative twin`)
+
+PA-172 not-found -> verdict `carried` | where `A32` | note starts `A32 L1` | decider `architect 2026-11-26 T2`
+  theme T2 (carry), as-theme; layout line A32 L1 (C): `check-selection`: `P/case-designer` § Techniques, 13 bullets (49-61), whole; except line 59 (PA-174) -> L4, line 60 (PA-175) -> A33 L17, line 61 (no row: "never `raise` a question once it is raised", an old mechanism word) -> C4-3's edge "already answered -> not asked, the answer cited" (A31 L19); A26 L23 is the deep-look twin (a: `negative twin`)
+
+PA-173 not-found -> verdict `carried` | where `A32` | note starts `A32 L1` | decider `architect 2026-11-26 T2`
+  theme T2 (carry), as-theme; layout line A32 L1 (C): `check-selection`: `P/case-designer` § Techniques, 13 bullets (49-61), whole; except line 59 (PA-174) -> L4, line 60 (PA-175) -> A33 L17, line 61 (no row: "never `raise` a question once it is raised", an old mechanism word) -> C4-3's edge "already answered -> not asked, the answer cited" (A31 L19); A26 L23 is the deep-look twin (a: `negative twin`)
+
+PA-174 not-found -> verdict `carried` | where `A32` | note starts `A32 L4` | decider `architect 2026-11-26 T3`
+  theme T3 (carry), as-theme; layout line A32 L4 (C): `check-selection`: every Then observable with an oracle grounded in the requirements (P20). The response can prove a response requirement; use independent observation for an effect beyond that response, such as persistence or delivery. Reuse the stage-2 path or an equivalent path with applicable evidence; a Given the stand may lack is a precondition naming who gives it -- the check itself (its own data, A33 L3), key `stand`'s account (A9), or a question (C4-3) -- written as F216 (a) says: an `assumptions` row `about` the check, words `precondition: <what> -- given by <giver>`; a Then belongs to its own requirement's check; a requirement contradicting what stage 2 saw: the check follows the requirement, the discrepancy is a finding (a: `independent channel`)
+
+PA-175 partly -> the row itself: verdict `carried`, where stays `A22`, note `the missing half is PA-505`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-505 right after it: verdict `carried` | where `A33` | note starts `missing half of PA-175; A33 L17` | decider `architect 2026-11-26 T23`
+  missing (the old searched cell): missing: the designer-time self-probe; words: self-probe, mocked away, discriminating
+  theme T23 (carry), as-theme; layout line A33 L17 (C): `check-selection` self-check: plant the defect of the check's hypothesis at its place -- does the Then fail; a negative check proves its branch reachable; the data tells the outcomes apart; the defect is not mocked away (a: `mocked away`)
+
+PA-176 partly -> the row itself: verdict `carried`, where stays `C4-1`, note `the missing half is PA-506`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-506 right after it: verdict `carried-differently` | where `A32` | note starts `missing half of PA-176; A32 L6` | decider `-`
+  missing (the old searched cell): missing: case files and roll-call; words: raise, roll-call, pin
+  theme T3 (carry), otherwise; layout line A32 L6 (D): `check-selection` and `test-code`: a field of a check you disagree with is kept and the disagreement said -- a `findings` row `about` the check (C3-1 `findings.about`) -- never a silent change (a: `never a silent change`); no role script: `record.py`, `exit_check.py`, `ask.py`
+
+PA-177 not-found -> verdict `carried` | where `A32` | note starts `A32 L4` | decider `architect 2026-11-26 T3`
+  theme T3 (carry), as-theme; layout line A32 L4 (C): `check-selection`: every Then observable with an oracle grounded in the requirements (P20). The response can prove a response requirement; use independent observation for an effect beyond that response, such as persistence or delivery. Reuse the stage-2 path or an equivalent path with applicable evidence; a Given the stand may lack is a precondition naming who gives it -- the check itself (its own data, A33 L3), key `stand`'s account (A9), or a question (C4-3) -- written as F216 (a) says: an `assumptions` row `about` the check, words `precondition: <what> -- given by <giver>`; a Then belongs to its own requirement's check; a requirement contradicting what stage 2 saw: the check follows the requirement, the discrepancy is a finding (a: `independent channel`)
+
+PA-178 not-found -> verdict `carried` | where `A32` | note starts `A32 L4` | decider `architect 2026-11-26 T3`
+  theme T3 (carry), as-theme; layout line A32 L4 (C): `check-selection`: every Then observable with an oracle grounded in the requirements (P20). The response can prove a response requirement; use independent observation for an effect beyond that response, such as persistence or delivery. Reuse the stage-2 path or an equivalent path with applicable evidence; a Given the stand may lack is a precondition naming who gives it -- the check itself (its own data, A33 L3), key `stand`'s account (A9), or a question (C4-3) -- written as F216 (a) says: an `assumptions` row `about` the check, words `precondition: <what> -- given by <giver>`; a Then belongs to its own requirement's check; a requirement contradicting what stage 2 saw: the check follows the requirement, the discrepancy is a finding (a: `independent channel`)
+
+PA-179 not-found -> verdict `dropped` | where `A35` | note starts `A35 L1` | decider `spec A35`
+  theme T1 (carried-differently), otherwise; layout line A35 L1 (X): the per-item digest line as a form: dropped at theme level, `decider: architect 2026-11-26 T1`; purpose -> a record row per item, counts by `docs_build.py` (C3-5)
+
+PA-180 not-found -> verdict `dropped` | where `A32` | note starts `A32 L7` | decider `spec A32`
+  theme T3 (carry), otherwise; layout line A32 L7 (X): case statuses and inherited defect class and basis: no reader -- a check is one row at `plan`, its automation derived from `links` and `probes` (C3-1, G4.5); `decider: architect 2026-11-26 T3` ("otherwise dropped by the card with its reason")
+
+PA-181 not-found -> verdict `dropped` | where `A32` | note starts `A32 L7` | decider `spec A32`
+  theme T3 (carry), otherwise; layout line A32 L7 (X): case statuses and inherited defect class and basis: no reader -- a check is one row at `plan`, its automation derived from `links` and `probes` (C3-1, G4.5); `decider: architect 2026-11-26 T3` ("otherwise dropped by the card with its reason")
+
+PA-182 partly -> the row itself: verdict `carried`, where stays `C3-8`, note `the missing half is PA-507`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-507 right after it: verdict `carried-differently` | where `A32` | note starts `missing half of PA-182; A32 L5` | decider `-`
+  missing (the old searched cell): missing: raise entry; words: unknown, raise_questions, oracle
+  theme T3 (carry), otherwise; layout line A32 L5 (D): named record outcomes (verdict): a Then no source gives, or a check that cannot be written -> expectation kind `none` with its question (C3-8, A4); the stage goes on
+
+PA-183 not-found -> verdict `carried` | where `A32` | note starts `A32 L4` | decider `architect 2026-11-26 T3`
+  theme T3 (carry), as-theme; layout line A32 L4 (C): `check-selection`: every Then observable with an oracle grounded in the requirements (P20). The response can prove a response requirement; use independent observation for an effect beyond that response, such as persistence or delivery. Reuse the stage-2 path or an equivalent path with applicable evidence; a Given the stand may lack is a precondition naming who gives it -- the check itself (its own data, A33 L3), key `stand`'s account (A9), or a question (C4-3) -- written as F216 (a) says: an `assumptions` row `about` the check, words `precondition: <what> -- given by <giver>`; a Then belongs to its own requirement's check; a requirement contradicting what stage 2 saw: the check follows the requirement, the discrepancy is a finding (a: `independent channel`)
+
+PA-184 not-found -> verdict `carried-differently` | where `A32` | note starts `A32 L6` | decider `-`
+  theme T3 (carry), otherwise; layout line A32 L6 (D): `check-selection` and `test-code`: a field of a check you disagree with is kept and the disagreement said -- a `findings` row `about` the check (C3-1 `findings.about`) -- never a silent change (a: `never a silent change`); no role script: `record.py`, `exit_check.py`, `ask.py`
+
+PA-185 not-found -> verdict `carried-differently` | where `A32` | note starts `A32 L5` | decider `-`
+  theme T3 (carry), otherwise; layout line A32 L5 (D): named record outcomes (verdict): a Then no source gives, or a check that cannot be written -> expectation kind `none` with its question (C3-8, A4); the stage goes on
+
+PA-186 partly -> the row itself: verdict `carried`, where stays `C4-2`, note `the missing half is PA-508`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-508 right after it: verdict `carried-differently` | where `A34` | note starts `missing half of PA-186; A34 L9` | decider `-`
+  missing (the old searched cell): missing: reuse of the author's green receipt and no duplicate green run; words: green receipt, unchanged, duplicate run
+  theme T14 (carry), otherwise; layout line A34 L9 (D): causes = `red-causes.yaml` for reds (verdict T14); a critic finding carries no cause (frame 2a), so the old five map (t-1978 F4): `test_defect`, `mechanical` -> a finding, every round counts (L12); `environment`, `tooling` -> A13's `outside_control`, split off `to_report`, no further round; `reviewer_error` -> the critic withdraws its finding on re-check: mark `fixed`, with words; a test changed after a red = A16 (G5.4 kinds; the G6 critic's "expectation changed without a ground"); the probe = A22 (method, shared runs, an unattributable failure rerun alone, `impossible` -> not proven), its single-run reading L7; per group at G4 (C4-2, F8)
+
+PA-188 not-found -> verdict `carried` | where `A35` | note starts `A35 L6` | decider `architect 2026-11-26 T6`
+  theme T6 (carry), as-theme; layout line A35 L6 (C): A12 and C4-5: factory stage, conductor and critic transitions are `run_stage.py`'s. Authorized host collaboration has no special factory or human authority (a: n/a -- K5)
+
+PA-190 partly -> the row itself: verdict `carried`, where stays `C4-2`, note `the missing half is PA-509`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-509 right after it: verdict `carried-differently` | where `A34` | note starts `missing half of PA-190; A34 L9` | decider `-`
+  missing (the old searched cell): missing: per-window review; words: window, instance, accept or return
+  theme T14 (carry), otherwise; layout line A34 L9 (D): causes = `red-causes.yaml` for reds (verdict T14); a critic finding carries no cause (frame 2a), so the old five map (t-1978 F4): `test_defect`, `mechanical` -> a finding, every round counts (L12); `environment`, `tooling` -> A13's `outside_control`, split off `to_report`, no further round; `reviewer_error` -> the critic withdraws its finding on re-check: mark `fixed`, with words; a test changed after a red = A16 (G5.4 kinds; the G6 critic's "expectation changed without a ground"); the probe = A22 (method, shared runs, an unattributable failure rerun alone, `impossible` -> not proven), its single-run reading L7; per group at G4 (C4-2, F8)
+
+PA-191 partly -> the row itself: verdict `carried`, where stays `C4-2`, note `the missing half is PA-510`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-510 right after it: verdict `carried` | where `A34` | note starts `missing half of PA-191; A34 L8` | decider `architect 2026-11-26 T14`
+  missing (the old searched cell): missing: cause list and per-instance verdict; words: cause, test_defect, scope, quote
+  theme T14 (carry), as-theme; layout line A34 L8 (C): `test-code`'s own criteria: a Then asking more than the requirement is a strictness note -- the critic's NOTE (L3), with no cause, never a finding that opens a round; a helper names an analogue or the search that found none; a finding names file and line, the problem and the state expected, quoted (PA-191's cause half: no cause field, L9, L12); read every test first, then probe; never rerun a green the record holds; a finding is worded, never fixed by the critic (a: `strictness note`)
+
+PA-193 not-found -> verdict `carried` | where `A32` | note starts `A32 L16` | decider `architect 2026-11-26 T11`
+  theme T11 (carry), as-theme; layout line A32 L16 (C): critic criteria (F212): judge the author's choice -- level, reuse, extend versus new, the declared deviations; read the red line as its future reader; look for an existing test before accepting a new one (a: `extend versus new`)
+
+PA-196 partly -> the row itself: verdict `carried`, where stays `A22`, note `the missing half is PA-511`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-511 right after it: verdict `carried` | where `A33` | note starts `missing half of PA-196; A33 L18` | decider `architect 2026-11-26 T23`
+  missing (the old searched cell): missing: tautology and rung findings, only the live probe exists; words: cannot fail, tautology, dead store
+  theme T23 (carry), as-theme; layout line A33 L18 (C): `test-code` critic criteria: a test that cannot fail (tautology, dead store, an assert on the mock or on the constant it was given), or end-to-end where an API test sees the same; an assert stricter than the requirement is the test's defect (cause `expectation_stricter_than_requirement`) (a: `cannot fail`)
+
+PA-197 not-found -> verdict `carried` | where `A32` | note starts `A32 L14` | decider `architect 2026-11-26 T11`
+  theme T11 (carry), as-theme; layout line A32 L14 (C): `test-code`: one setup and action is one parametrised test whose parameter id names the case; differing Thens consolidated or kept apart; a case expected red never shares an instance; no near-copy, second helper or second fixture: extend the existing one; a new file forced by another group's claim: A35 L5 (a: `parameter id`)
+
+PA-198 not-found -> verdict `carried` | where `A34` | note starts `A34 L7` | decider `architect 2026-11-26 T14`
+  theme T14 (carry), as-theme; layout line A34 L7 (C): `test-code`'s own criteria (G4): `P/code-critic` § Where bugs hide at this stage, 11 bullets (30-40), and § Techniques, 18 bullets (45-62), whole, plus Tools line 78; except PA-196, 200, 204, 206, 208, 209 -> A33, 197, 211, 214 -> A32; found: PA-194, 210 -> A16, 195, 202 -> C3-8, 201, 213 -> A7, 203 -> A22, 212 -> C3-3. PA-205 and 222 in the source words (lines 48, 78; t-1978 F3): a probe that failed at its mutated line is read in the probe-run log before it is named: the inverted form shows the broken check fired; a timeout, a network error or a throw inside the check's own arguments shows it did not; a failure that cannot be placed is never counted `failed` -- the probe is rerun alone or recorded `impossible` with the quoted failure line (A22's shared-run rule, here for a single run). OLD WORDS -> targets (t-1978 F6): a `blocked_by_check` row -> results `not_reached` (C4-4); `mechanica
+
+PA-199 not-found -> verdict `carried` | where `A34` | note starts `A34 L7` | decider `architect 2026-11-26 T14`
+  theme T14 (carry), as-theme; layout line A34 L7 (C): `test-code`'s own criteria (G4): `P/code-critic` § Where bugs hide at this stage, 11 bullets (30-40), and § Techniques, 18 bullets (45-62), whole, plus Tools line 78; except PA-196, 200, 204, 206, 208, 209 -> A33, 197, 211, 214 -> A32; found: PA-194, 210 -> A16, 195, 202 -> C3-8, 201, 213 -> A7, 203 -> A22, 212 -> C3-3. PA-205 and 222 in the source words (lines 48, 78; t-1978 F3): a probe that failed at its mutated line is read in the probe-run log before it is named: the inverted form shows the broken check fired; a timeout, a network error or a throw inside the check's own arguments shows it did not; a failure that cannot be placed is never counted `failed` -- the probe is rerun alone or recorded `impossible` with the quoted failure line (A22's shared-run rule, here for a single run). OLD WORDS -> targets (t-1978 F6): a `blocked_by_check` row -> results `not_reached` (C4-4); `mechanica
+
+PA-200 partly -> the row itself: verdict `carried`, where stays `C3-3`, note `the missing half is PA-512`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-512 right after it: verdict `carried` | where `A33` | note starts `missing half of PA-200; A33 L20` | decider `architect 2026-11-26 T26`
+  missing (the old searched cell): missing: the product-answer-is-red rule; words: blocked row, stand block, environment
+  theme T26 (carry), as-theme; layout line A33 L20 (C): `stand` (read at `tests` and `reds`, F215 (a)) beyond A26 L25: a second route (a direct call, stand health) before blaming either side; a product answer is a red, never a stand block; a block from the test's own fixture or tool is the author's defect; an obstacle shown is cleared and the step rerun; a stand block names its owner and remedy (PA-375); a step failing twice with nothing in its way is `inconclusive` (runner line 50): the default stays the product -- handed to `reds` (A28 (d)) with both attempts' captures, never `stand unavailable` without a shown obstacle; a defect of the check apart from the product's, by a control (A26 L4) (a: `second route`)
+
+PA-204 not-found -> verdict `carried` | where `A33` | note starts `A33 L16` | decider `architect 2026-11-26 T23`
+  theme T23 (carry), as-theme; layout line A33 L16 (C): `test-code` self-question and its critic criterion: would this test go red on the build before the change; what is the smallest wrong change of the product line it would miss; the live probe stays A22's (a: `before the change`)
+
+PA-205 partly -> the row itself: verdict `carried`, where stays `A22`, note `the missing half is PA-513`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-513 right after it: verdict `carried` | where `A34` | note starts `missing half of PA-205; A34 L7` | decider `architect 2026-11-26 T14`
+  missing (the old searched cell): missing: log-reading rule; the shared-run invalid case exists; words: inverted form, probe log, timeout
+  theme T14 (carry), as-theme; layout line A34 L7 (C): `test-code`'s own criteria (G4): `P/code-critic` § Where bugs hide at this stage, 11 bullets (30-40), and § Techniques, 18 bullets (45-62), whole, plus Tools line 78; except PA-196, 200, 204, 206, 208, 209 -> A33, 197, 211, 214 -> A32; found: PA-194, 210 -> A16, 195, 202 -> C3-8, 201, 213 -> A7, 203 -> A22, 212 -> C3-3. PA-205 and 222 in the source words (lines 48, 78; t-1978 F3): a probe that failed at its mutated line is read in the probe-run log before it is named: the inverted form shows the broken check fired; a timeout, a network error or a throw inside the check's own arguments shows it did not; a failure that cannot be placed is never counted `failed` -- the probe is rerun alone or recorded `impossible` with the quoted failure line (A22's shared-run rule, here for a single run). OLD WORDS -> targets (t-1978 F6): a `blocked_by_check` row -> results `not_reached` (C4-4); `mechanica
+
+PA-206 partly -> the row itself: verdict `carried`, where stays `A22`, note `the missing half is PA-514`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-514 right after it: verdict `carried-differently` | where `A33` | note starts `missing half of PA-206; A33 L19` | decider `-`
+  missing (the old searched cell): missing: setup-line rule; words: Then's own check, setup line, unverified
+  theme T23 (carry), otherwise; layout line A33 L19 (D): A22's ladder (a broken product's value inside the check, a mock's answer, inversion); PA-209's product-mutation half: `note: opposite: A22` (E3, A26 L14's form; owner 25.11 ~21:01), its mock-answer and input-seam half -> A22's ladder
+
+PA-207 not-found -> verdict `carried` | where `A34` | note starts `A34 L7` | decider `architect 2026-11-26 T14`
+  theme T14 (carry), as-theme; layout line A34 L7 (C): `test-code`'s own criteria (G4): `P/code-critic` § Where bugs hide at this stage, 11 bullets (30-40), and § Techniques, 18 bullets (45-62), whole, plus Tools line 78; except PA-196, 200, 204, 206, 208, 209 -> A33, 197, 211, 214 -> A32; found: PA-194, 210 -> A16, 195, 202 -> C3-8, 201, 213 -> A7, 203 -> A22, 212 -> C3-3. PA-205 and 222 in the source words (lines 48, 78; t-1978 F3): a probe that failed at its mutated line is read in the probe-run log before it is named: the inverted form shows the broken check fired; a timeout, a network error or a throw inside the check's own arguments shows it did not; a failure that cannot be placed is never counted `failed` -- the probe is rerun alone or recorded `impossible` with the quoted failure line (A22's shared-run rule, here for a single run). OLD WORDS -> targets (t-1978 F6): a `blocked_by_check` row -> results `not_reached` (C4-4); `mechanica
+
+PA-208 partly -> the row itself: verdict `carried`, where stays `C3-3`, note `the missing half is PA-515`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-515 right after it: verdict `carried` | where `A33` | note starts `missing half of PA-208; A33 L18` | decider `architect 2026-11-26 T23`
+  missing (the old searched cell): missing: the critic's strictness test and note; words: stricter, expectation_stricter_than_requirement, note
+  theme T23 (carry), as-theme; layout line A33 L18 (C): `test-code` critic criteria: a test that cannot fail (tautology, dead store, an assert on the mock or on the constant it was given), or end-to-end where an API test sees the same; an assert stricter than the requirement is the test's defect (cause `expectation_stricter_than_requirement`) (a: `cannot fail`)
+
+PA-209 partly -> the row itself: verdict `carried`, where stays `A22`, note `the missing half is PA-516`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-516 right after it: verdict `carried-differently` | where `A33` | note starts `missing half of PA-209; A33 L19` | decider `-`
+  missing (the old searched cell): missing: product-or-helper mutation, product code is closed to the probe; words: mock answer, input seam, helper
+  theme T23 (carry), otherwise; layout line A33 L19 (D): A22's ladder (a broken product's value inside the check, a mock's answer, inversion); PA-209's product-mutation half: `note: opposite: A22` (E3, A26 L14's form; owner 25.11 ~21:01), its mock-answer and input-seam half -> A22's ladder
+
+PA-211 not-found -> verdict `carried` | where `A32` | note starts `A32 L16` | decider `architect 2026-11-26 T11`
+  theme T11 (carry), as-theme; layout line A32 L16 (C): critic criteria (F212): judge the author's choice -- level, reuse, extend versus new, the declared deviations; read the red line as its future reader; look for an existing test before accepting a new one (a: `extend versus new`)
+
+PA-214 not-found -> verdict `carried` | where `A32` | note starts `A32 L21` | decider `architect 2026-11-26 T21`
+  theme T21 (carry), as-theme; layout line A32 L21 (C): critic criteria (F212): a selector or route reopened where stage 2 saw it, a placeholder-locator test, a side or account the project knows -- judged by their records (a: `placeholder locator`)
+
+PA-215 not-found -> verdict `carried-differently` | where `A35` | note starts `A35 L3` | decider `architect 2026-11-26 T1`
+  theme T1 (carried-differently), as-theme; layout line A35 L3 (D): notes for the next window: the record and the relaunch block (C4-1), A18, B7 (verdict); never a credential (C1-5 secret table, A9 masking); assertion ids, defect place, disposition: `tests` and `links` fields (C3-1) at G4 exits
+
+PA-216 not-found -> verdict `carried-differently` | where `A34` | note starts `A34 L10` | decider `-`
+  theme T14 (carry), otherwise; layout line A34 L10 (D): a test red against its requirement goes to `reds` unchanged (A16). G4.5 (F214 as narrowed by the Lead, t-1978 F1): the probe is waived only for a test whose red the critic reads at the test's own check against its requirement (the failure line, code-critic lines 48 and 95), recorded as a `probes` row `method: observed_red`, `failed`, the red run's id and the quoted failure line (F218 (a)); a red at collection, import, setup, a locator or a timeout is no such red: the probe stays owed; a waived test whose red `reds` classes other than `product_bug` and which ends green -> Not proven "repaired after red, never probed" (C3-5), never Proven; criterion: spend no probe where the run already shows red at the check (a: `own check`)
+
+PA-217 partly -> the row itself: verdict `carried`, where stays `C4-4`, note `the missing half is PA-517`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-517 right after it: verdict `carried-differently` | where `A34` | note starts `missing half of PA-217; A34 L9` | decider `-`
+  missing (the old searched cell): missing: probe_by_code and red_sandbox; words: probe_by_code, red_sandbox, review receipt
+  theme T14 (carry), otherwise; layout line A34 L9 (D): causes = `red-causes.yaml` for reds (verdict T14); a critic finding carries no cause (frame 2a), so the old five map (t-1978 F4): `test_defect`, `mechanical` -> a finding, every round counts (L12); `environment`, `tooling` -> A13's `outside_control`, split off `to_report`, no further round; `reviewer_error` -> the critic withdraws its finding on re-check: mark `fixed`, with words; a test changed after a red = A16 (G5.4 kinds; the G6 critic's "expectation changed without a ground"); the probe = A22 (method, shared runs, an unattributable failure rerun alone, `impossible` -> not proven), its single-run reading L7; per group at G4 (C4-2, F8)
+
+PA-218 partly -> the row itself: verdict `carried`, where stays `A22`, note `the missing half is PA-518`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-518 right after it: verdict `carried-differently` | where `A34` | note starts `missing half of PA-218; A34 L9` | decider `-`
+  missing (the old searched cell): missing: the verdict words; words: intended_failure, no_failure, alternatives
+  theme T14 (carry), otherwise; layout line A34 L9 (D): causes = `red-causes.yaml` for reds (verdict T14); a critic finding carries no cause (frame 2a), so the old five map (t-1978 F4): `test_defect`, `mechanical` -> a finding, every round counts (L12); `environment`, `tooling` -> A13's `outside_control`, split off `to_report`, no further round; `reviewer_error` -> the critic withdraws its finding on re-check: mark `fixed`, with words; a test changed after a red = A16 (G5.4 kinds; the G6 critic's "expectation changed without a ground"); the probe = A22 (method, shared runs, an unattributable failure rerun alone, `impossible` -> not proven), its single-run reading L7; per group at G4 (C4-2, F8)
+
+PA-219 not-found -> verdict `carried-differently` | where `A34` | note starts `A34 L9` | decider `-`
+  theme T14 (carry), otherwise; layout line A34 L9 (D): causes = `red-causes.yaml` for reds (verdict T14); a critic finding carries no cause (frame 2a), so the old five map (t-1978 F4): `test_defect`, `mechanical` -> a finding, every round counts (L12); `environment`, `tooling` -> A13's `outside_control`, split off `to_report`, no further round; `reviewer_error` -> the critic withdraws its finding on re-check: mark `fixed`, with words; a test changed after a red = A16 (G5.4 kinds; the G6 critic's "expectation changed without a ground"); the probe = A22 (method, shared runs, an unattributable failure rerun alone, `impossible` -> not proven), its single-run reading L7; per group at G4 (C4-2, F8)
+
+PA-220 partly -> the row itself: verdict `carried`, where stays `A16`, note `the missing half is PA-519`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-519 right after it: verdict `carried-differently` | where `A34` | note starts `missing half of PA-220; A34 L9` | decider `-`
+  missing (the old searched cell): missing: the three verdict words; the G6 critic checks the diff against the named row; words: fitted_to_code, legitimate_correction
+  theme T14 (carry), otherwise; layout line A34 L9 (D): causes = `red-causes.yaml` for reds (verdict T14); a critic finding carries no cause (frame 2a), so the old five map (t-1978 F4): `test_defect`, `mechanical` -> a finding, every round counts (L12); `environment`, `tooling` -> A13's `outside_control`, split off `to_report`, no further round; `reviewer_error` -> the critic withdraws its finding on re-check: mark `fixed`, with words; a test changed after a red = A16 (G5.4 kinds; the G6 critic's "expectation changed without a ground"); the probe = A22 (method, shared runs, an unattributable failure rerun alone, `impossible` -> not proven), its single-run reading L7; per group at G4 (C4-2, F8)
+
+PA-221 partly -> the row itself: verdict `carried`, where stays `A22`, note `the missing half is PA-520`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-520 right after it: verdict `carried-differently` | where `A33` | note starts `missing half of PA-221; A33 L14` | decider `-`
+  missing (the old searched cell): missing: could not verify wording; impossible is reported as not proven; words: unverified, could not verify, sensitivity_proof_missing_reason
+  theme T20 (carry), otherwise; layout line A33 L14 (D): no reason of its own (t-1977 F11): a proof stopped by a tool -> `no tool for this surface`; by the stand -> `stand unavailable` with its attempt; by a missing or insufficient oracle -> `no reliable expectation source`, the gap named in a `findings` row `about` the check (A32 L6), never a successful check (PA-300); a defect found by reading is a finding, never a reason (PA-221); critic criterion (`common`, F212): a file that will not open is never guessed and never approved (PA-140) (a: `never guessed`)
+
+PA-222 not-found -> verdict `carried` | where `A34` | note starts `A34 L7` | decider `architect 2026-11-26 T14`
+  theme T14 (carry), as-theme; layout line A34 L7 (C): `test-code`'s own criteria (G4): `P/code-critic` § Where bugs hide at this stage, 11 bullets (30-40), and § Techniques, 18 bullets (45-62), whole, plus Tools line 78; except PA-196, 200, 204, 206, 208, 209 -> A33, 197, 211, 214 -> A32; found: PA-194, 210 -> A16, 195, 202 -> C3-8, 201, 213 -> A7, 203 -> A22, 212 -> C3-3. PA-205 and 222 in the source words (lines 48, 78; t-1978 F3): a probe that failed at its mutated line is read in the probe-run log before it is named: the inverted form shows the broken check fired; a timeout, a network error or a throw inside the check's own arguments shows it did not; a failure that cannot be placed is never counted `failed` -- the probe is rerun alone or recorded `impossible` with the quoted failure line (A22's shared-run rule, here for a single run). OLD WORDS -> targets (t-1978 F6): a `blocked_by_check` row -> results `not_reached` (C4-4); `mechanica
+
+PA-223 not-found -> verdict `carried` | where `A34` | note starts `A34 L8` | decider `architect 2026-11-26 T14`
+  theme T14 (carry), as-theme; layout line A34 L8 (C): `test-code`'s own criteria: a Then asking more than the requirement is a strictness note -- the critic's NOTE (L3), with no cause, never a finding that opens a round; a helper names an analogue or the search that found none; a finding names file and line, the problem and the state expected, quoted (PA-191's cause half: no cause field, L9, L12); read every test first, then probe; never rerun a green the record holds; a finding is worded, never fixed by the critic (a: `strictness note`)
+
+PA-224 not-found -> verdict `dropped` | where `A35` | note starts `A35 L1` | decider `spec A35`
+  theme T1 (carried-differently), otherwise; layout line A35 L1 (X): the per-item digest line as a form: dropped at theme level, `decider: architect 2026-11-26 T1`; purpose -> a record row per item, counts by `docs_build.py` (C3-5)
+
+PA-225 partly -> the row itself: verdict `carried`, where stays `C4-2`, note `the missing half is PA-521`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-521 right after it: verdict `carried` | where `A34` | note starts `missing half of PA-225; A34 L8` | decider `architect 2026-11-26 T14`
+  missing (the old searched cell): missing: green-receipt reuse; words: green receipt, static review, mechanical
+  theme T14 (carry), as-theme; layout line A34 L8 (C): `test-code`'s own criteria: a Then asking more than the requirement is a strictness note -- the critic's NOTE (L3), with no cause, never a finding that opens a round; a helper names an analogue or the search that found none; a finding names file and line, the problem and the state expected, quoted (PA-191's cause half: no cause field, L9, L12); read every test first, then probe; never rerun a green the record holds; a finding is worded, never fixed by the critic (a: `strictness note`)
+
+PA-226 partly -> the row itself: verdict `carried`, where stays `C3-3`, note `the missing half is PA-522`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-522 right after it: verdict `carried-differently` | where `A33` | note starts `missing half of PA-226; A33 L7` | decider `-`
+  missing (the old searched cell): missing: the routing rule; words: doubt, red analysis, person
+  theme T9 (carry), otherwise; layout line A33 L7 (D): no runner-to-analyst contract: the record is the handoff (A35 L2) and `reds` judges every red itself; diagnostics are its own `run_tests.py` runs (A26 L4); evidence by `evidence.py` with sha256 (C4-4), figures from the journal (C4-6); a doubt about a check travels with the red unchanged (A16) or as a handed place (A28 (d)); one batch, one checker; walks by the performer's road (A26 L11)
+
+PA-228 partly -> the row itself: verdict `carried`, where stays `A22 + A13`, note `the missing half is PA-523`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-523 right after it: verdict `carried-differently` | where `A34` | note starts `missing half of PA-228; A34 L13` | decider `architect 2026-11-26 T28`
+  missing (the old searched cell): missing: return of affected ids only; words: review cap, affected ids, stale evidence
+  theme T28 (carried-differently), as-theme; layout line A34 L13 (D): a fix round sees open findings only (C4-2); rows never edited, `revise` writes a new row (C3-1); probes only by the critic (N6); stale evidence -> G6.2; a weakened assertion -> A16's entry and the G6 critic; never product code -> A22
+

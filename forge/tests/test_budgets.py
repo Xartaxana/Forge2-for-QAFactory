@@ -153,8 +153,8 @@ def test_raises(repo, monkeypatch, head, base, env, code, has, hasnt):
     ({"forge/budgets.json": json.dumps({"rows": {"crap_limit": {"unit": "limit", "ceiling": None}}})}, 2, ["ceiling"]),
     ({"forge/budgets.json": json.dumps({"rows": {"stage_start_load": {"unit": "bytes"}}})}, 2, ["C4-6 not built"]),
     ({"forge/hooks/git/pre-push": "a\nb\n", "forge/tools/t.py": "x\n"}, 0, ["product: 3 lines"]),
-    ({"forge/tests/old.py": b"# caf\xe9\n"}, 0, ["(ratio n/a: forge/tests/old.py: not UTF-8)"]),
-    ({"forge/hooks/git/blob": b"\x00\xff"}, 0, ["(ratio n/a: forge/hooks/git/blob: not UTF-8)"]),
+    ({"forge/tests/old.py": b"# caf\xe9\n"}, 0, ["(ratio n/a: forge/tests/old.py: not UTF-8 at byte offset 5)"]),
+    ({"forge/hooks/git/blob": b"\x00\xff"}, 0, ["(ratio n/a: forge/hooks/git/blob: not UTF-8 at byte offset 1)"]),
     ({"factory/tools/a.py": b"a = '\xe9'\n"}, 2, ["factory/tools/a.py: not UTF-8"]),
     (budg({"mechanisms": {"unit": "mechanisms", "ceiling": None}}), 2, ["HEAD: tree unreadable"]),  # AR-27, t-2128 G1: no repo
 ])

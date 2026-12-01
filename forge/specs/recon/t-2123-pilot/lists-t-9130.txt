@@ -1,0 +1,67 @@
+theme rows added:
+  T21 PA-448 (from PA-1)
+  T1 PA-449 (from PA-7)
+  T13 PA-450 (from PA-19)
+  T13 PA-451 (from PA-21)
+  T26 PA-452 (from PA-22)
+  T21 PA-453 (from PA-25)
+  T28 PA-454 (from PA-32)
+  T26 PA-455 (from PA-34)
+  T23 PA-456 (from PA-35)
+  T1 PA-457 (from PA-40)
+  T28 PA-458 (from PA-41)
+  T1 PA-459 (from PA-45)
+  T28 PA-460 (from PA-48)
+  T9 PA-461 (from PA-50)
+  T28 PA-462 (from PA-52)
+  T17 PA-463 (from PA-57)
+  T1 PA-464 (from PA-58)
+  T15 PA-465 (from PA-61)
+  T19 PA-466 (from PA-70)
+  T19 PA-467 (from PA-73)
+  T15 PA-468 (from PA-76)
+  T15 PA-469 (from PA-79)
+  T15 PA-470 (from PA-80)
+  T30 PA-471 (from PA-87)
+  T28 PA-472 (from PA-89)
+proof waived:
+  PA-2 -- A12 keys name the plan, critic and sources launches only; none lists this role's tools
+  PA-7 -- C3-3 keys K1-K8 name no tried table or witness reading
+  PA-449 -- A35 keys K1-K8 name no handoff or tried-table check; C3-1 holds the record whole
+  PA-19 -- A15 keys hold one K-new line, no K<n> to cite
+  PA-21 -- A25 keys K1-K8 name no missing-env-name rule for an ordinary test
+  PA-22 -- C3-3 and A14 keys name no stand-versus-product rule
+  PA-23 -- C4-4 keys K1-K5 name no test that cannot run here; A35 K8 Left to you is another card
+  PA-27 -- C3-1 keys K1-K7 name no many-to-many links check
+  PA-32 -- the C4-1 keys line carrying K3 is not the one the check reads; no key fits a bind round
+  PA-454 -- A34 keys K1-K7 name no fix-round or row-edit rule; C4-2 K4 caps rounds
+  PA-34 -- A9 keys K1-K3 name no second-route check
+  PA-35 -- A22 keys are K-new lines, no K<n> to cite
+  PA-37 -- A35 keys name no notes or relaunch rule; the record and C4-1 carry the fields
+  PA-40 -- C3-1 keys K1-K7 name no manifest fields or script
+  PA-457 -- A35 keys name no notes or relaunch rule; the record and C4-1 carry the fields
+  PA-41 -- the C4-1 keys line carrying K2 is not the one the check reads; no key fits one repair round
+  PA-458 -- A34 keys K1-K7 name no round cap; A13 keys carry no K<n> and hold fix_rounds_max
+  PA-48 -- A13 keys are K-new lines; round 3 never launched is C4-2 K4
+  PA-460 -- A34 keys K1-K7 name no round cap; A13 keys carry no K<n> and hold fix_rounds_max
+  PA-50 -- C3-3 keys K1-K8 name no doubt-travels-with-the-red rule
+  PA-461 -- A33 keys K1-K6 name no runner-to-analyst handoff; the record is the handoff
+  PA-462 -- A34 keys K1-K7 name no fix-round or row-edit rule; C4-2 K4 caps rounds
+  PA-54 -- A12 keys name the plan, critic and sources launches only; none lists this role's tools
+  PA-56 -- an aim, no checkable key; the craft is told at A35 L8
+  PA-57 -- C3-3 keys K1-K8 name no bug filing rule
+  PA-58 -- C3-3 keys K1-K8 name no tried table or witness reading
+  PA-464 -- A35 keys K1-K8 name no handoff or tried-table check; C3-1 holds the record whole
+  PA-61 -- C3-3 keys K1-K8 name no reproduction rule
+  PA-62 -- A4 keys name no failing-test path or command; the bug page A35 L8 tells it
+  PA-76 -- C3-5 keys K1-K5 name no quote-not-paraphrase check
+  PA-469 -- A35 keys K1-K8 name no bug-file, debt-file or analyst-verdict rule
+  PA-80 -- C3-5 keys K1-K5 name no copied bug fields
+  PA-470 -- A35 keys K1-K8 name no bug-file, debt-file or analyst-verdict rule
+  PA-81 -- A35 keys K1-K8 name no bug-file, debt-file or analyst-verdict rule
+  PA-85 -- C4-3 keys K1-K4 name no nothing_chosen state
+  PA-88 -- A35 keys K1-K8 name no bug-file, debt-file or analyst-verdict rule
+  PA-89 -- C3-3 keys K1-K8 name no halt rule
+  PA-472 -- A34 keys K1-K7 name no stop or halt rule; C4-3 holds the stops
+decider for the Architect: none
+layout mismatch for the Architect: none

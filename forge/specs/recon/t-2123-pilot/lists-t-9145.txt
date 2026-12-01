@@ -1,0 +1,25 @@
+narrowed: (19 pairs; whats as written in the file, see edit.py in this folder for every new text)
+narrowed: PA-229 / PA-524
+narrowed: PA-233 / PA-525
+narrowed: PA-235 / PA-526
+narrowed: PA-242 / PA-528
+narrowed: PA-243 / PA-529 (parent only; child already names only the steps and answer)
+narrowed: PA-254 / PA-531
+narrowed: PA-258 / PA-532
+narrowed: PA-259 / PA-533 (parent only; child already names only the flaky rule)
+narrowed: PA-266 / PA-535
+narrowed: PA-276 / PA-536
+narrowed: PA-277 / PA-537
+narrowed: PA-279 / PA-538 (parent only)
+narrowed: PA-283 / PA-539
+narrowed: PA-289 / PA-540
+narrowed: PA-292 / PA-541
+narrowed: PA-296 / PA-542
+narrowed: PA-298 / PA-543
+narrowed: PA-299 / PA-544
+narrowed: PA-300 / PA-545
+already apart: none
+nothing left: PA-238 / PA-527 -- the whole sentence is the return of an unbuildable triage with a quote; C4-2 holds critic findings and rounds, no part of it; doubt goes here
+nothing left: PA-250 / PA-530 -- the whole sentence is the limit-statement rule; C4-3 holds question options with cost, no part of it
+nothing left: PA-264 / PA-534 -- the whole sentence is discriminating evidence per verdict; C3-3 holds red causes and reasons, no evidence-per-red rule
+one thing: none

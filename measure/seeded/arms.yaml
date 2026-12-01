@@ -15,6 +15,20 @@
     "models_key": "modelUsage",
     "residual": "launch tools Read, Glob, Grep in every arm: traps that need a run or a write are not exercisable (both arms)"
   },
+  "shapes": {
+    "modelUsage": {
+      "map": {"inputTokens": "in", "outputTokens": "out", "cacheReadInputTokens": "cache_read", "cacheCreationEphemeral5mInputTokens": "cache_write", "cacheCreationEphemeral1hInputTokens": "cache_write_1h"},
+      "cache_total": "cacheCreationInputTokens",
+      "zero": ["webSearchRequests"],
+      "expect": {"canonicalModel": null, "provider": "firstParty"},
+      "money": ["costUSD", "costBasis"],
+      "info": ["contextWindow", "maxOutputTokens", "thinkingTokens"],
+      "run_expect": [[["usage", "service_tier"], "standard"], [["usage", "inference_geo"], "global"], [["usage", "fallback_credit"], null], [["fast_mode_state"], "off"], [["usage", "server_tool_use", "web_search_requests"], 0]],
+      "cost_key": "total_cost_usd",
+      "cost_currency": "USD",
+      "speed_path": ["usage", "speed"]
+    }
+  },
   "arms": [
     {"id": "new", "kind": "tree_overlay",
      "source": {"repo": "C:/QAFactory/forge2-repo", "sha": "ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe"},

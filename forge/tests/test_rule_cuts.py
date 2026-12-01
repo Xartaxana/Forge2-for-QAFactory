@@ -131,6 +131,16 @@ def test_ids(roots, subs, extra, log, code, has):
     assert c == code and holds(o, has), o
 
 
+# expected from: card B15 K33 (D-5.1 ONE READER, D-15 on F6): heading and ids only outside a fence, every place of an id
+# kept; a base carry id whose line stands inside a fence at head is gone, red (the one behaviour change of rule_cuts.py)
+def test_walk_fence():
+    w = rc.walk("C.md", "# A\ncarry: XX-1\n```\n## x\ncarry: XX-9\n```\n## B\ncarry: XX-1, XX-2\n")
+    assert [x.place for x in w if x.kind == "heading"] == ["C.md::A", "C.md::B"]
+    assert [(x.place, i) for x in w for i in x.ids] == [("C.md::A", "XX-1"), ("C.md::B", "XX-1"), ("C.md::B", "XX-2")]
+    c, o = core(roots=None, subs=[(CARRY[0], "```\n%s\n```" % CARRY[0])])
+    assert c == 1 and holds(o, ["new: FR-7 left every carry line", "new: FR-8 left every carry line"]), o
+
+
 # expected from: t-2070 2.1 (removed lines over the whole set, fragments, windows, the share `>= keep`), 3 (rule-reworded),
 # E1-E4, E10-E11, E28-E33, K4-K6; the Lead's F7 (a) (a case span is no text) and F8 (b) (a changed number is a cut)
 @pytest.mark.parametrize("subs, extra, log, code, has", [

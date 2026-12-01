@@ -1,0 +1,103 @@
+section unsure:
+none
+split:
+PA-313 -> PA-731
+PA-314 -> PA-732
+PA-315 -> PA-733, PA-734
+PA-317 -> PA-735
+PA-318 -> PA-736
+PA-322 -> PA-737
+PA-323 -> PA-738, PA-739
+PA-324 -> PA-740, PA-741
+PA-328 -> (no new row: the rest is held by PA-329 and the new rows PA-797, PA-798 of PA-553)
+PA-332 -> PA-742
+PA-334 -> (no new row: the rest is held by PA-799)
+PA-335 -> PA-743
+PA-338 -> PA-744
+PA-340 -> PA-745, PA-746, PA-747, PA-748, PA-749
+PA-341 -> PA-750, PA-751, PA-752, PA-753, PA-754, PA-755, PA-756
+PA-342 -> PA-757, PA-758, PA-759, PA-760, PA-761, PA-762
+PA-345 -> PA-763, PA-764, PA-765
+PA-347 -> PA-766
+PA-358 -> PA-767
+PA-359 -> PA-768, PA-769, PA-770
+PA-362 -> PA-771
+PA-364 -> PA-772
+PA-367 -> PA-773
+PA-369 -> PA-774, PA-775, PA-776, PA-777, PA-778
+PA-370 -> PA-779
+PA-373 -> PA-780
+PA-337 -> (no new row: the rest is held by PA-785)
+PA-546 -> (no new row: held by PA-330, PA-329)
+PA-549 -> (no new row: held by PA-310)
+PA-552 -> (no new row: held by PA-326)
+PA-553 -> PA-797, PA-798
+PA-555 -> PA-799
+PA-556 -> PA-800
+PA-557 -> (no new row: held by PA-343)
+PA-559 -> PA-801
+PA-562 -> (no new row: held by PA-366)
+PA-563 -> (no new row: held by PA-369, PA-774, PA-775, PA-776, PA-777, PA-778)
+PA-564 -> PA-802
+PA-565 -> (no new row: held by PA-371)
+PA-566 -> (no new row: held by PA-780)
+unplaced for the Architect:
+PA-742 -- Continue on the recommended reading and mark the rows that rest on it `until answered`; th: the home does not state it
+PA-771 -- The axes to perturb are a request failing, a field keyed, an input at its edge and a reloa: the home does not state it
+PA-773 -- An unprepared case is walked like any other.: the home does not state it
+PA-774 -- First look has no test-design techniques: the question is whether it is there and where, n: the home does not state it
+PA-775 -- First look signs in as whichever walk actor a requirement needs; a needed role the factory: the home does not state it
+PA-776 -- First look statuses are the runner's judgment with a capture beside them: missing, unreach: the home does not state it
+PA-777 -- First look writes a path map: screens with locators, API routes with method, path, the sig: the home does not state it
+PA-778 -- First look records what was seen, never what is expected, and sends the rows once with fir: the home does not state it
+PA-779 -- Fallback road when the brief names it: manual capture (ui, http) and manual evidence (buil: the home does not state it
+PA-780 -- Access a person could give is a question; a gap the probe established is recorded, the cel: the home does not state it
+PA-781 -- The brief says what the role is given, what it owns and where it hands over; the charter i: no home found
+PA-782 -- The case critic reads the register at S4, each item against its witness; what the role tri: no home found
+PA-783 -- The role may call any of the tools its brief's Commands card lists; none is required and t: no home found
+PA-784 -- The keys of the register, the readiness file and the handoff form, tried among them, are o: no home found
+PA-785 -- The role runs once per story, at its end, on every story: the retro is always the full one: no home found
+PA-786 -- The brief says what the role is given, what it owns and where it hands over; the charter i: no home found
+PA-787 -- The acceptor reads each retro item against its witness; the `tried` table of the form show: no home found
+PA-788 -- A finding names the factory's class, not one project's rule: say in which kind of project : no home found
+PA-789 -- Nothing to add is an answer: an empty ledger row is better than a padded one; say that not: no home found
+PA-790 -- The role may call the scripts its Commands card lists; none is required and there is no or: no home found
+PA-791 -- Open rows go to qa-factory/obligations.md with a trigger, and the code-only dashboard refr: no home found
+PA-792 -- The role never moves or archives the artifact folder.: no home found
+PA-793 -- Code derives the precedent row from the facts file; the role never writes that row itself.: no home found
+PA-794 -- The brief says what the runner is given, what it owns and where it hands over; the charter: no home found
+PA-795 -- The analyst judges each runner item against its witness; what the runner tried is the `tri: no home found
+PA-796 -- The runner may use any of the tools its brief's Commands card lists, in no order.: no home found
+PA-798 -- Run a readiness skeleton with batch validation.: the home does not state it
+kept whole:
+PA-302 -- the frontmatter description is one sentence naming one stage; PA-546 already holds its missing half
+PA-307 -- one numbered item stating one duty
+PA-310 -- one numbered item: the claim form with before and now, the reference cite is its own clause of that item
+PA-326 -- one bullet: the rework read and code_says are one procedure
+PA-333 -- one sentence: the verdict follows the answers
+PA-348 -- the frontmatter description is one sentence; PA-559 holds its missing half
+PA-353 -- one numbered item
+PA-366 -- one bullet: tell the stand from the product, its clauses are one rule
+PA-375 -- one bullet: failed preflight and the env_blocked halt are one rule
+PA-376 -- one bullet: the other-instance case with the brief's allowance is one rule
+PA-547, PA-548, PA-550, PA-551, PA-554, PA-558, PA-560, PA-561, PA-567 -- each half row holds one thing
+theme rows added:
+T4 PA-731 (from PA-313)
+T4 PA-732 (from PA-314)
+T4 PA-733 (from PA-315)
+T4 PA-734 (from PA-315)
+T22 PA-735 (from PA-317)
+T4 PA-736 (from PA-318)
+T4 PA-737 (from PA-322)
+T4 PA-738 (from PA-323)
+T4 PA-739 (from PA-323)
+T4 PA-740 (from PA-324)
+T4 PA-741 (from PA-324)
+T8 PA-767 (from PA-358)
+T8 PA-768 (from PA-359)
+T8 PA-769 (from PA-359)
+T8 PA-770 (from PA-359)
+T8 PA-772 (from PA-364)
+T30 PA-799 (from PA-555)
+T28 PA-800 (from PA-556)
+T8 PA-802 (from PA-564)
