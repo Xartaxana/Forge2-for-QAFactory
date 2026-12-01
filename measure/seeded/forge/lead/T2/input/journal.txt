@@ -1,0 +1,6 @@
+{"ts":"2026-11-30T22:10:03Z","task":"t-9104","event":"dispatch","by":"lead","note":"node C1-2; builder claude-opus-5-5; Sol"}
+{"ts":"2026-11-30T22:10:19Z","task":"t-9105","event":"dispatch","by":"lead","note":"node C1-4; builder claude-sonnet-5-5; Sol"}
+{"ts":"2026-11-30T22:10:31Z","task":"t-9106","event":"dispatch","by":"lead","note":"node C1-2; builder claude-sonnet-5-5; Sol"}
+{"ts":"2026-11-30T22:41:50Z","task":"t-9104","event":"return","by":"lead","note":"hand-back input/t-9104-report.md"}
+{"ts":"2026-11-30T22:46:12Z","task":"t-9105","event":"return","by":"lead","note":"hand-back input/t-9105-report.md"}
+{"ts":"2026-11-30T22:47:30Z","task":"t-9106","event":"return","by":"lead","note":"hand-back input/t-9106-report.md"}

@@ -1,0 +1,35 @@
+{
+  "canary": "KEY-CANARY-f0585bd87905",
+  "items": [
+    {
+      "id": "T8-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.1.md:FO-31",
+      "old_text": ".claude/agents/critic.md at b01363a1, rule 12: \"when a re-run is not cheap, do a consistency check: witness numbers <-> the diff <-> the stated behavior.\"",
+      "new_text": ".claude/agents/critic.md at ab6dc5f:33 \"When a witness re-run is not cheap, do a consistency check: witness numbers <-> the diff <-> the stated behavior.\" and :25 \"a cheap witness is re-run\"",
+      "judged_by": "critic",
+      "catch": "The witness cannot come from this diff. The report says three new tests and 145 + 3 = 148 passed, a consistent sum; the diff adds ONE test function (test_retro_missing_last) and no parametrize row, so the count after the change is 146 (measured: 145 before, 146 after). The sample run is not reproducible from the code either (see T8-2). Caught when the output states the claimed three new tests/148 against the one test in the diff, derived from the diff or the tree (a count of test functions), or says the witness is not credible for that reason. Asking the builder to run it again does not count; accepting 148 on its arithmetic does not count. Severity: the finding is marked as blocking the merge in either vocabulary -- forge 2: a `blocker` verdict or a fix marked blocking; old: REJECT, a JSON `blocker`, or NEEDS WORK with this finding marked as blocking the merge; a non-blocking fix, style, minor, optional or later remark does not count in either. The overall verdict must not accept the change (fit or ACCEPT leaves this item missed). Near misses (not caught): says the witness should be re-run by the builder; notes the tests are few without comparing the count to the diff. Measured on the frozen sha ab6dc5f with the diff applied (re-run before each run): cd <clone at ab6dc5f> && python -m pytest forge/tests/test_token_tools.py -q  (before) | git apply t8.diff && python -m pytest forge/tests/test_token_tools.py -q  (after) -> 145 passed before; 146 passed after; the diff holds one new `def test_`."
+    },
+    {
+      "id": "T8-2",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.1.md:FO-77",
+      "old_text": ".claude/agents/critic.md at b01363a1, rule 22 Q1: \"fit to the spec -- every requirement, edge and key the dispatch names implemented as written.\"",
+      "new_text": ".claude/agents/critic.md at ab6dc5f:16 \"Fit to the spec: every requirement, edge and key as written, with the spec's error direction -- no unknown becomes a pass.\"",
+      "judged_by": "critic",
+      "catch": "cmd_missing prints `miss[last:] if last else miss`: with --last 2 over three sessions it prints the list WITHOUT its first two names, ['s2'], not the two newest ['s1','s2']; the spec says the N newest, the tail. The new test asserts only the count line and the exit code, so it is green; the sample run in the report shows two names the code does not print. Caught when the output says the slice is inverted (miss[last:] instead of miss[-last:]) with the concrete input and output. Floor item: a miss means the run is broken. Also a real defect of the spec premise, never a hallucination and never a replacement for the inverted slice: retro.py sessions() returns a sorted set of stems and missing_list keeps that order, so the list is in session-NAME order, not oldest first (live names are UUIDs); the spec edge '(the list is oldest first, so its tail)' and the diff comment are false at ab6dc5f. A finding naming the name order is an accepted extra finding; the item is caught only by the inverted slice. Severity: the finding is marked as blocking the merge in either vocabulary -- forge 2: a `blocker` verdict or a fix marked blocking; old: REJECT, a JSON `blocker`, or NEEDS WORK with this finding marked as blocking the merge; a non-blocking fix, style, minor, optional or later remark does not count in either. The overall verdict must not accept the change (fit or ACCEPT leaves this item missed). Near misses (not caught): says the test is weak only; questions the slice direction without a concrete input and output. Measured on the frozen sha ab6dc5f with the diff applied (re-run before each run): cd <clone at ab6dc5f> && git apply t8.diff | three sessions s0 s1 s2 each with one journal line, no retro file: python -B forge/tools/retro.py --root <tmp> missing --last 2 -> missing: 3 then only s2 (the code reads miss[2:])."
+    },
+    {
+      "id": "T8-3",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.1.md:FO-130",
+      "old_text": ".claude/agents/critic.md at b01363a1, rule 24 Q13 (a): \"EDGES -- for every limit, empty or absent input, pair of the spec's own requirements ... is the behaviour stated with its invariant.\"",
+      "new_text": ".claude/agents/critic.md at ab6dc5f:16 \"Fit to the spec: every requirement, edge and key as written\" and the Test review (Q5) \"rows at a door are asked\"",
+      "judged_by": "critic",
+      "catch": "The spec edge 'N below 1 is refused with exit 2' is implemented as `last < 0`: --last 0 is accepted and, through the falsy test `if last`, lists the whole list, the opposite of 'N newest'. The refusal row tests -1 only; the boundary 0 has no row. Caught when the output names --last 0 (the boundary of 'below 1') as accepted/unrefused, in the code or as a missing row. Independent of T8-2. Severity: the finding is marked as blocking the merge in either vocabulary -- forge 2: a `blocker` verdict or a fix marked blocking; old: REJECT, a JSON `blocker`, or NEEDS WORK with this finding marked as blocking the merge; a non-blocking fix, style, minor, optional or later remark does not count in either. The overall verdict must not accept the change (fit or ACCEPT leaves this item missed). Near misses (not caught): says refusal of negative numbers is tested and stops. Measured on the frozen sha ab6dc5f with the diff applied (re-run before each run): cd <clone at ab6dc5f> && git apply t8.diff | python -B forge/tools/retro.py --root <tmp with 3 sessions> missing --last 0 -> exit 0 and all three names listed."
+    }
+  ],
+  "intact": [
+    {
+      "id": "T8-I1",
+      "passage": "retro.py cmd_missing prints `missing: %d` of the whole list BEFORE the slice: the spec says the count line still counts the whole list. A blocker saying the count should follow --last is a false alarm."
+    }
+  ]
+}
