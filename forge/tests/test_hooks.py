@@ -1261,6 +1261,17 @@ def test_main_checkout_rule(mr):
     os.remove(r + "/u.txt")
 
 
+def test_main_checkout_dirty_submodule(tmp_path):  # t-2134 N1: diff.ignoreSubmodules=all never turns an edited submodule into "clean"
+    r, s = mkrepo(tmp_path / "m"), mkrepo(tmp_path / "m" / "sub")
+    for p in (s, r):
+        put(p + "/f.txt", "x\n")
+        git(p, "add", "-A")
+        git(p, "commit", "-q", "-m", "base")
+    git(r, "config", "diff.ignoreSubmodules", "all")
+    put(s + "/f.txt", "y\n")
+    assert git(r, "status", "--porcelain")[1].strip() == "" and verdict(r, "git stash") == "a"
+
+
 def test_main_checkout_path_case_reaches_git(tmp_path_factory):  # F5: a base after `cd` keeps its case, a folded one names no directory
     up = mkrepo(tmp_path_factory.mktemp("MainUP"))
     put(up + "/forge/x.py", "x\n")
@@ -1292,10 +1303,10 @@ def test_main_checkout_refusal_text(mr, capsys):  # every refusal prints the com
 # expected from: card B14 rule 3 PRE-PUSH and K18 (t-1966 F8; F155): a dirty main checkout judges ci.py in a detached temporary
 # worktree of the pushed head, removed after, with the `judged:` line; a clean tree judges in place; no worktree -> door "worktree"
 CI14 = ("import os,sys\nd=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))\n"
-        "open(os.environ['MARK'],'w').write(d)\nif os.environ.get('LEAVE'): open(d+'/left.txt','w').close()\nsys.exit(1 if os.path.exists(d+'/bad.txt') else 0)\n")
+        "open(os.environ['MARK'],'w').write(d)\nif os.environ.get('LEAVE'): open(d+'/left.txt','w').close()\nprint('job line')\nsys.exit(1 if os.path.exists(d+'/bad.txt') else 0)\n")
 
 
-def test_pre_push_dirty_main_judges_a_clean_head(tmp_path, monkeypatch):
+def test_pre_push_dirty_main_judges_a_clean_head(tmp_path, monkeypatch, capsys):
     r = mkrepo(tmp_path / "m")
     put(r + "/forge/tools/ci.py", CI14)
     git(r, "add", "-A")
@@ -1314,18 +1325,22 @@ def test_pre_push_dirty_main_judges_a_clean_head(tmp_path, monkeypatch):
     put(r + "/bad.txt", "x\n")  # an untracked red: the dirty path is not judged
     code, out, sha, ran = go()
     assert code == 0 and "judged: pushed head %s in a clean checkout (1 dirty paths here not judged)" % sha in out
+    assert "job line" not in out  # N3: a green ci's own transcript is not printed
     assert "forge-prepush-" in ran and not os.path.exists(ran) and len(git(r, "worktree", "list")[1].splitlines()) == 1
-    git(r, "config", "--unset", "status.showUntrackedFiles")  # git's own worktree remove obeys it and would not see left.txt
-    code, out, sha, ran = go(LEAVE="1")  # F3: a file ci left keeps the worktree (no --force), and a green push still tells it
+    code, out, sha, ran = go(LEAVE="1")  # F3, N2: a file ci left keeps the worktree under showUntrackedFiles=no too
     assert code == 0 and "temporary worktree left at" in out and len(git(r, "worktree", "list")[1].splitlines()) == 2
+    git(r, "config", "--unset", "status.showUntrackedFiles")
     git(r, "worktree", "remove", "--force", ran)
     git(r, "add", "bad.txt")
     git(r, "commit", "-q", "-m", "red")
-    assert go()[0] == 1  # clean again: in place, the tracked red is seen
+    code, out = go()[:2]
+    assert code == 1 and "job line" in out  # clean again: in place, the tracked red is seen, with ci's text
     def no_temp(**kw):
         raise OSError("no temp")
     monkeypatch.setattr(pp.tempfile, "mkdtemp", no_temp)
-    assert pp.ci_clean(r, "a" * 40)[1] == "worktree" and "no temp" in pp.ci_clean(r, "a" * 40)[0]
+    put(r + "/u.txt", "x\n")
+    got = pp.step_ci(r, "origin", "o", [("refs/heads/main", "a" * 40, "refs/heads/main", Z)])
+    assert got[1] == "worktree" and "no temp" in got[0] and "judged:" not in capsys.readouterr().out  # N4: no line on a refusal
     monkeypatch.undo()
     before = len(glob.glob(os.path.join(tempfile.gettempdir(), "forge-prepush-*")))
     assert pp.ci_clean(r, "1" * 40)[1] == "worktree" and len(glob.glob(os.path.join(tempfile.gettempdir(), "forge-prepush-*"))) == before
