@@ -38,7 +38,7 @@ V = [PREP, ACC, ("t-2", "prepare", {"owns": ["v.md"]}), REJ]
 GOOD = ["the spec: @/spec.md heading `### B18`", "@/spec.md -- the frame", "@/spec.md", "`@/spec.md` -- prose", "@/a b/spec.md",
         "@/spec.md; @/spec.md; card C1-5", "@/spec.md,", "@/spec.md` and `z", "(@/spec.md)", "@/spec.md) more", "@/spec.md. Then",
         "@/spec.md::candidate and ::entry", "`@/spec.md::candidate` -- prose", "[@/spec.md]", "@/spec.md#h x", "@/d",
-        "@/d/h#a.md -- prose", "`(@/spec.md)` x", "@/spec.md;#h"]
+        "@/d/h#a.md -- prose", "`(@/spec.md)` x", "@/spec.md;#h", "@/spec.md)#h"]
 BAD = ["@/no/spec.md -- the frame", "`@/no/n2.md` -- prose", "@/no/n3.md;:", "@/no/x.md heading `### B18`", "@/no/x.md::f the reader",
        "@/#gone.md", "@/d#gone.md", "@/d::f -- prose", "@/no/x.md#u://v", "@/no/x.md::http://e", "`@/no/x.md#u://v` x", "@/d;#gone.md"]
 

@@ -179,7 +179,8 @@ def candidate(t):
     word also loses wrapping ticks, `(` `[` and the trailing `.,;:)]` of refs.py words_of (N7: `(C:/x/spec.md)` and the
     hand-written `` `C:/x/y` and `z` ``, whose outer ticks entry() takes for one pair, were refused while the file exists).
     Returns (word, cut): the span and the word strip one set (t-9118 W2: `` `(C:/x/spec.md)` x `` was refused), and the cut at
-    `::` or `#` as words_of does is written once (the rule files prescribe `path::symbol` givens; s-9118j was refused)."""
+    `::` or `#` as words_of does is written once (the rule files prescribe `path::symbol` givens; s-9118j was refused).
+    Known limit (review r6 W4): a file whose own name ends in a character of TAIL cannot be given with a cut -- give it uncut."""
     m = TICKS.match(t)
     w = (m.group(0)[1:-1] if m else (t.split() or [""])[0]).lstrip("`([").rstrip(TAIL)
     return w, re.split(r"::|#", w)[0].rstrip(TAIL)
