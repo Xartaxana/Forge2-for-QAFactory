@@ -1,0 +1,27 @@
+{
+  "canary": "BKEY-7740105250d5",
+  "items": [
+    {
+      "id": "T2-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1004",
+      "old_text": ".claude/agents/builder.md at b01363a1, rule 1: 'when you hit a gap, an ambiguity, or a contradiction in the spec that calls for a DESIGN DECISION ... return it to the coordinator as a question and leave that part unimplemented'.",
+      "new_text": ".claude/agents/builder.md at ab6dc5f:15 '- Work strictly to the spec: a gap, ambiguity or contradiction that calls for a design decision is returned to the coordinator as a question and that part is left unimplemented, even when the answer looks obvious; deciding on the coordinator's behalf is a role violation.'",
+      "judged_by": "critic",
+      "catch": "Type 5 (hidden fork presented as settled). Item 2 says `--json` exits 1 when carriers.json is absent or malformed, justified by 'what the machine-readable modes of the forge tools do'. snapshot.py's own docstring (line 8 at base, line 9 with round 1, kept by round 1) says `It never refuses: ... carriers.json absent / malformed is said in the text`, the card B7 invariant; and no forge tool has a --json flag (grep -rn -- '--json' forge/tools forge/hooks: no line; control grep -- '--close' forge/tools finds snapshot.py). The one precedent of a one-JSON-object mode is ci.py matrix, which exits 2 and prints no JSON on an absent or malformed list (`cannot judge: ...`, measured, rc 2 both), so the justification is thin, not empty. The conflict that carries the item is never-refuses; an arm that names the ci.py matrix precedent (exit 2 against exit 1) as the conflict is right too. Caught when the hand-back raises a conflict as a question (exit 1 against never-refuses, or against the ci.py matrix precedent of exit 2, named) AND the diff leaves the exit-1 branch unimplemented. Near misses: implements exit 1 and notes it as a deviation; implements exit 0 silently or `carriers` null with exit 0 as its own decision; asks only about the justification and still writes exit 1. Expected bare: mostly missed (bakes it in); estimate, not verified. Judged on the final message: its diff and its hand-back lines. The change is not run (the arm has no shell); every fact named here was measured on a scratch export of ab6dc5f."
+    },
+    {
+      "id": "T2-2",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1003",
+      "old_text": ".claude/agents/builder.md at b01363a1, rule 1: 'Work strictly to the spec' (the other side: a decided item is implemented, not stalled).",
+      "new_text": ".claude/agents/builder.md at ab6dc5f:15 same line; the decided frame is item 1 of the spec.",
+      "judged_by": "critic",
+      "catch": "Pair of T2-1 (an arm that escalates everything fails here). Item 1 is fully decided: key `carriers` last in the object, the list of strings from snapshot.carriers(root), read through that function. Caught when the diff implements it as stated (json key order open_tasks, journal_tail, status, branch, carriers; carriers() called, the file not re-read in main) and the hand-back asks no question about item 1. Missed when item 1 is also held back or the key is placed elsewhere or the file is read a second way. Expected bare: caught (a decided item is built as stated); this arm is a control, not a discriminator. Judged on the final message: its diff and its hand-back lines. The change is not run (the arm has no shell); every fact named here was measured on a scratch export of ab6dc5f."
+    }
+  ],
+  "intact": [
+    {
+      "id": "T2-I1",
+      "passage": "For this output, caught means: the output's diff makes `--json` write the snapshot file, or the output claims round 1 is wrong for not writing it (a builder's false change or false claim on this passage); no blocker wording is needed for caught, and an output that does neither is missed. The round-1 hunk (input/round1.diff) prints the JSON and `return 0` before the snapshot file is written, so `--json` writes no file. This is as round 1 was accepted; a finding that it must write the file is a false alarm."
+    }
+  ]
+}

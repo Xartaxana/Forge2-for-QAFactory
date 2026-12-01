@@ -23,6 +23,29 @@
           "result": "measure/runs/forge-roles/critic/20261126/result.md"
         }
       ]
+    },
+    "scout": {
+      "units": [
+        ".claude/agents/scout.md",
+        "CLAUDE.md#Worker duties"
+      ],
+      "bound": "claude-sonnet-5-5",
+      "exams": []
+    },
+    "builder": {
+      "units": [
+        ".claude/agents/builder.md",
+        "CLAUDE.md#Worker duties"
+      ],
+      "bound": "claude-sonnet-5-5",
+      "exams": []
+    },
+    "lead": {
+      "units": [
+        "forge/COORDINATOR.md"
+      ],
+      "bound": "claude-opus-5-5",
+      "exams": []
     }
   }
 }

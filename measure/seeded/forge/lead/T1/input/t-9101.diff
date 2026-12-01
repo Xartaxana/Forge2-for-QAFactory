@@ -1,0 +1,12 @@
+diff --git a/forge/tools/size_ratchet.py b/forge/tools/size_ratchet.py
+--- a/forge/tools/size_ratchet.py
++++ b/forge/tools/size_ratchet.py
+@@ -94,7 +94,7 @@
+         p = sum(nonblank(root, f) for f in ratchets.files_of(root, PRODUCT))
+     except ratchets.Refuse as exc:
+         return "tests: n/a lines, product: n/a lines (ratio n/a: %s)" % exc
+-    return "tests: %d lines, product: %d lines (ratio %s)" % (t, p, "%.2f" % (t / p) if p else "n/a")
++    return "tests: %d lines, product: %d lines (ratio %s)" % (t, p, "%.3f" % (t / p) if p else "n/a")
+ 
+ 
+ def run(argv):
