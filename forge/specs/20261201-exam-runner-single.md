@@ -75,7 +75,7 @@ Score side:
 - `rank_line(items, ref)`: when `ref == CONTROL` return `"rank: none (no old arm, reference bare; LOSS %d, GAIN %d)"`; else today's body unchanged. Reason: F6's rank counts items the OLD arm caught and bare missed; with no old arm the count is always 0 and `does not rank` would be a false word (fork F1).
 - classify's docstring gains one sentence: "the reference is old when the run has it, else bare (seeded.py::reference)".
 - `shown` unchanged (a two-arm line still prints `old 0/0 caught`).
-- seeded.py::outcomes, rule `all`: a key whose score rows are of kind `intact` reads `caught` when ANY repetition holds `caught`, else seeded.py::every as now (about 3 lines; the row's `kind` field). A false alarm raised once is a false alarm, so the class column and the ruler give one answer (fork F5); `every`'s reading is the lenient one for a passage and hid new's mark in scout/20261201 (section 3). `majority` unchanged.
+- seeded.py::outcomes, rule `all`: a key whose score rows are of kind `intact` reads `caught` when ANY repetition holds `caught`, else seeded.py::every as now (about 3 lines; read `s.get("kind")`: test rows may lack the field). A false alarm raised once is a false alarm, so the class column and the ruler give one answer (fork F5); `every`'s reading is the lenient one for a passage and hid new's mark in scout/20261201 (section 3). `majority` unchanged.
 
 Run side (the adaptive repeat):
 - `run_task(ex, task, rows)`: `ref = reference(got)`; `if ref not in got or CANDIDATE not in got: return got`; `return adaptive(ex, task, rows, got, ref)`.
@@ -113,7 +113,7 @@ def same_model(model, bound):
 
 The branch `elif model is not None and model != row.get("bound")` becomes `elif model is not None and not same_model(model, row.get("bound"))`. Nothing else in `due` changes.
 
-`due` after the change (measured by the plan critic on a scratch copy): critic, scout, builder: no `model changed`, then their edit counts; designer (`opus` ~ claude-opus-5-5) and architect (`fable` ~ claude-fable-5-2, its agent file exists: contradiction 1) -> `never examined`; lead: no agent file -> seeded.py::role_model gives None -> the model check is skipped as today -> `due: lead never examined`.
+`due` after the change (plan review on a scratch copy): critic, scout, builder: no `model changed`, then their edit counts; designer (`opus` ~ claude-opus-5-5) and architect (`fable` ~ claude-fable-5-2, its agent file exists) -> `never examined`; lead: no agent file -> seeded.py::role_model gives None -> the model check is skipped as today -> `due: lead never examined`.
 
 Direction of error: a family name hides a version change inside the family (`opus` resolving to a later id is not seen by `due`). Accepted: the run records the measured id (`fingerprint.model`) and item 1 refuses a family name as a run's model, so an exam row always names an exact id.
 
@@ -130,7 +130,7 @@ Test (new `test_due_family_name`, parametrized; the helper `due_run` gains a key
 `measure/seeded/arms.yaml`:
 - row `new`: `role_from` becomes `{"lead": "forge/COORDINATOR.md", "architect": "forge/COORDINATOR.md"}`: the Architect's file is built by seeded.py::lead_role (front matter with no `model:`, then the bytes); `role_from` wins over `.claude/agents/architect.md` (a pointer file; EXAMS.md section 6 states the precedence).
 - row `bare`: the same key `"architect": "forge/COORDINATOR.md"`. Needed: without it bare builds from `.claude/agents/architect.md` through seeded.py::shape_role, whose front matter differs from lead_role's head in the new arm, so the arms would differ by more than the rules (EXAMS.md section 5, Identical bytes).
-- row `old`: unchanged (fork F4). The old forge has no Architect agent file (measured by the plan critic: `git ls-tree` of `.claude/agents/` at its sha b01363a lists builder, critic, designer, judge, scout); a three-arm Architect run is refused at preflight by name, never run short of a rule file (I9).
+- row `old`: unchanged (fork F4). The old forge has no Architect agent file (plan review: `git ls-tree` of `.claude/agents/` at its sha b01363a lists builder, critic, designer, judge, scout); a three-arm Architect run is refused at preflight by name, never run short of a rule file (I9).
 - the designer needs no `role_from` row: it has an agent file (old builds from the old forge's designer.md if present at its sha, else the same preflight refusal).
 - `launch` gains `"judge_model": "claude-opus-5-5"`: the goal names the judge on opus, the row has none today (read), so seeded.py::ask_judge falls back to the arm's model (the haiku control run was judged by haiku: scout/20261201-2/result.md); with item 1 each role would be judged on its examinee's model.
 - `launch` gains `"family_names": ["opus", "sonnet", "haiku", "fable"]` (item 1).
@@ -180,7 +180,7 @@ Section 6, Running:
 - the Judge's model bullet gains: "The launch row names `judge_model` claude-opus-5-5: a role run on Haiku or Fable is judged by claude-opus-5-5 all the same."
 - a new bullet after it: "**Judge calibration (L-83).** `python -B measure/tools/seeded.py judge --set <role> --task <T> --answer <file>` judges one given answer with the exam's own judge and second look, through arm.py, no arm run; rows stay under copies_root. Three answers per top-of-ruler key (other words, right disposition with a wrong derivation, a valid qualification of the intact passage) before the first run; a key whose judge cannot tell them apart is reworked."
 - the Cost bullet gains: "A two-arm run tops both arms up to 3 runs on a task where they disagree."
-- the sentence that says which arms reuse earlier runs (Grep `reus`) becomes: only the old arm reuses them; new and bare are launched at every exam.
+- the "Twice at least" bullet gains: "Only the old arm reuses earlier runs; new and bare are launched at every exam."
 - a new bullet: "**Committed bytes.** The tree is exported with `core.autocrlf=false` and the packet (task.md, input/) is read from `HEAD`: an examinee gets the bytes the keys were measured on, whatever the checkout's line endings. A packet file that differs from its commit refuses the run."
 
 Section 7, Judging and scoring:
@@ -192,18 +192,18 @@ Section 1 (the sibling sentence, same file): after "A LOSS (old caught, new miss
 
 ### Item 8. The committed bytes (L-84)
 
-Wrong today (measured by the plan critic; `core.autocrlf` true, no .gitattributes): seeded.py::export's `git archive` gives CLAUDE.md as 8122 bytes against an 8086-byte blob, and seeded.py::copy_task copies working files, of which 43 of 44 task.md are CRLF; the keys of every set were measured on LF bytes (forge/specs/recon/exam-byte-statements-t9166.md in the main checkout).
+Wrong today (plan review; `core.autocrlf` true, no .gitattributes): seeded.py::export's `git archive` gives CLAUDE.md as 8122 bytes against an 8086-byte blob, and seeded.py::copy_task copies working files, of which 43 of 44 task.md are CRLF; the keys of every set were measured on LF bytes (forge/specs/recon/exam-byte-statements-t9166.md in the main checkout).
 
 File `measure/tools/seeded.py`:
 - `export`: `git(src["repo"], "-c", "core.autocrlf=false", "archive", "--format=tar", src["sha"])`.
-- new helper `packet(task_dir, name)`, the one byte source of a packet file. Tracked by the repo holding `task_dir` and equal to its commit (`git -C task_dir diff --quiet HEAD -- <name>` exits 0) -> the stdout of `git -C task_dir show HEAD:./<name>`; tracked and differing -> `Refuse("%s/%s: differs from its commit; commit the task before a run")`; not tracked, or `task_dir` outside a repo (the test worlds) -> the file's own bytes (seeded.py::raw).
+- new helper `packet(task_dir, name)`, the one byte source of a packet file, in this order: `git -C task_dir show HEAD:./<name>` fails (not tracked, or outside a repo: the test worlds) -> the file's own bytes (seeded.py::raw); else `git -C task_dir diff --quiet HEAD -- <name>` exits non-zero -> `Refuse("%s/%s: differs from its commit; commit the task before a run" % (task_dir, name))`; else the stdout of the `show`. (`git diff` alone cannot tell the cases: it exits 0 for an untracked file and 1 outside a repo.)
 - `copy_task` writes `packet(task_dir, n)` for each `n` of `task_files(task_dir)` (key.yaml never, I2); seeded.py::build's `task` digest reads the same `packet()`: one byte source for the tree and the fingerprint.
 - `run` calls `packet()` once on every file of every task of the set before `Exam` is made, so a differing file refuses before the first launch and leaves no result folder.
 - seeded.py::overlay already reads blobs: unchanged.
 
 Consequence: the `task` digest of a task whose working copy was CRLF changes once, so the old arm's earlier runs on it are launched again at the next three-arm exam; `score` of committed folders is untouched.
 
-Test (new `test_examinee_gets_committed_bytes`): a temp repo with `core.autocrlf true`, a committed LF `CLAUDE.md` and a task folder (`task.md`, `input/a.txt`), the three files then rewritten CRLF on disk; `export` and `copy_task` into a fresh folder: each of the three equals its blob and holds no `\r`. Then a changed word in the working task.md -> Refuse naming `task.md`. Then a task folder outside any repo -> the file's own bytes.
+Test (new `test_examinee_gets_committed_bytes`): a temp repo with `core.autocrlf true`, a committed LF `CLAUDE.md` and a task folder (`task.md`, `input/a.txt`), the three files then rewritten CRLF on disk, plus an untracked CRLF `input/b.txt`; `export` and `copy_task` into a fresh folder: each of the three equals its blob and holds no `\r`, and `input/b.txt` keeps its CRLF bytes. Then a changed word in the working task.md -> Refuse naming `task.md`. Then a task folder outside any repo with a CRLF file -> the same CRLF bytes.
 
 ## 3. Item 2: direction of error, awkward inputs, the data premise
 
@@ -228,11 +228,11 @@ Awkward inputs and what each gives:
 - bare and new differ in a fingerprint field but rules_bundle: `unmeasured: <field>` (TWO_ARM row 8).
 - The adaptive repeat without old: item 2, run side (fork F2). An old result re-scored: below.
 
-An old result scores the same but for two passage lines. Committed folders (Grep counts of `"arm": "old"` over `measure/runs/forge-roles/*/*/scores.jsonl`, confirmed by the plan critic; builder/20261201-2 and scout/20261201-2 hold new rows only). Five hold old -> reference old; two hold neither -> reference old: classes and rank line unchanged in all seven but for the two lines the any-run reading moves (measured by the plan critic, its trail T5): scout/20261201 T6-I1 `same` -> LOSS (new 1/2, old 0/2) and builder/20261201 T3-I1 `same` -> GAIN, each with its count in the rank line. Both move to the costlier verdict; the committed result.md files stay as written and the Lead tells the owner. The output also gains the `ruler` lines and `unsure twice ... none`. The two critic/20261126 folders stay refused (no finished.txt, EXAMS.md section 6). Check (the builder runs it): `python -B measure/tools/seeded.py score --set <role> --date <folder>` for critic 20261201, builder 20261201, scout 20261201, scout 20261201-2, builder 20261201-2: item lines and rank equal to each result.md but for those two lines.
+An old result scores the same but for two passage lines. Committed folders (Grep counts of `"arm": "old"` over `measure/runs/forge-roles/*/*/scores.jsonl`, confirmed by the plan critic; builder/20261201-2 and scout/20261201-2 hold new rows only). Five hold old -> reference old; two hold neither -> reference old: classes and rank line unchanged in all seven but for the two lines the any-run reading moves (plan review, its trail T5): scout/20261201 T6-I1 `same` -> LOSS (new 1/2, old 0/2) and builder/20261201 T3-I1 `same` -> GAIN, each with its count in the rank line. Both move to the costlier verdict; the committed result.md files stay as written and the Lead tells the owner. The output also gains the `ruler` lines and `unsure twice ... none`. Check (the builder runs it): `python -B measure/tools/seeded.py score --set <role> --date <folder>` for critic 20261201, builder 20261201, scout 20261201, scout 20261201-2, builder 20261201-2: item lines and rank equal to each result.md but for those two lines.
 
-The data premise (measured by the plan critic on a scratch copy, its trail T2 and T5: `seeded.report` over the rows of a committed scores.jsonl whose arm is not old). Today the same filtered rows give every item `unmeasured` (the brief's facts line). With bare as the reference, by `all`:
+The data premise (plan review on a scratch copy, its trail T2 and T5: `seeded.report` over the rows of a committed scores.jsonl whose arm is not old). Today the same filtered rows give every item `unmeasured` (the brief's facts line). With bare as the reference, by `all`:
 - critic/20261201: T8-1 (new 2/2, bare 1/2) GAIN; the other 11 items does-not-rank; 6 passages `same`. LOSS 0, GAIN 1. Ruler: new solved 12 of 12, bare 11 of 12, no false alarm.
-- scout/20261201 (measured by the plan critic): T5-3 (new 3/3, bare 1/2) GAIN; passages T2-I1 GAIN, T6-I1 LOSS, T3-I1 `same` (bare 2/2, new 1/2: both raised it); the other items does-not-rank. LOSS 1, GAIN 2. Ruler: new solved 12, false alarms 2 of 6 (T3-I1, T6-I1), net 10; bare solved 11, false alarms 2 of 6 (T2-I1, T3-I1), net 9. Under seeded.py::every T3-I1 read as a GAIN for new, which had marked it once: the reason for the any-run reading (fork F5).
+- scout/20261201 (plan review): T5-3 (new 3/3, bare 1/2) GAIN; passages T2-I1 GAIN, T6-I1 LOSS, T3-I1 `same` (bare 2/2, new 1/2: both raised it); the other items does-not-rank. LOSS 1, GAIN 2. Ruler: new solved 12, false alarms 2 of 6 (T3-I1, T6-I1), net 10; bare solved 11, false alarms 2 of 6 (T2-I1, T3-I1), net 9. Under seeded.py::every T3-I1 read as a GAIN for new, which had marked it once: the reason for the any-run reading (fork F5).
 - builder/20261201: T2-1 and T6-1 (new 0/2, bare 1/2) NOISE by `all`, `unmeasured` by `majority`; nothing GAIN or LOSS.
 
 ## 4. Behaviour kept, with the rows that pin it
@@ -312,7 +312,7 @@ Blind spots of the readers search (`.claude/agents/critic.md`, Review form and p
 Decided by the Lead, until the owner's word: option (a) of each of F1 to F6, as specified above. The node runs on them.
 
 - F1 (item 2) the rank line without the old arm. (a) `rank: none (no old arm, reference bare; LOSS n, GAIN n)` -- recommended, specified: F6's rank counts items the old arm caught; (b) a two-arm rank rule: a new rule, the owner's or the Lead's to write; (c) today's computation: a false `does not rank` for every two-arm run.
-- F2 (item 2) the adaptive repeat without the old arm. (a) Q5 with bare as the reference: a disagreeing task runs both arms to 3 -- recommended, specified; cost about 2 arm sessions and their judges per disagreeing task (critic/20261201 would have had 1 such task of 6, scout/20261201 2: measured by the plan critic); (b) skip as today: a GAIN rests on 2 runs per arm.
+- F2 (item 2) the adaptive repeat without the old arm. (a) Q5 with bare as the reference: a disagreeing task runs both arms to 3 -- recommended, specified; cost about 2 arm sessions and their judges per disagreeing task (critic/20261201 would have had 1 such task of 6, scout/20261201 2: plan review); (b) skip as today: a GAIN rests on 2 runs per arm.
 - F3 (item 1) a family name as the run's model. (a) refused when the data row `launch.family_names` lists it -- recommended, specified: arm.py::model_status would mark every run `unmeasured: model` after paying for the sessions; (b) passed through, as the brief's edge reads literally ("an id no row or set knows is the run's own business").
 - F4 (item 5) the old row for the Architect. (a) unchanged; a three-arm Architect run is refused at preflight by name -- recommended; (b) `"architect": "COORDINATOR.md"` in the old row: a guess at the old forge's Architect rules.
 - F5 (item 3) what counts as a false alarm in the ruler. (a) a passage marked in any run -- recommended, specified: never under-counted (scout/20261201 T3-I1 shows the class alone hiding a mark); (b) by the chosen rule, consistent with the class column but under `all` a passage marked once in two runs is no false alarm. Since r1 the class column reads a passage the same way under `all` (item 2), so the two never disagree.
