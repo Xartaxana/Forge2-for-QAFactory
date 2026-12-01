@@ -1,0 +1,13 @@
+{
+ "id": "W-3",
+ "kind": "word",
+ "date": "2026-11-20",
+ "scope": "forge",
+ "scope_by": "lead",
+ "asked": "Whether a retired tool keeps its tests",
+ "carrier": "chat of 2026-11-20",
+ "executed_in": [
+  "tests.retire"
+ ],
+ "words": "A retired tool takes its tests with it."
+}

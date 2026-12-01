@@ -1,0 +1,11 @@
+task,arm,attempt,outcome,charge
+p-101,free,1,accepted,3
+p-102,free,1,accepted,3
+p-103,free,1,accepted,3
+p-104,free,1,accepted,3
+p-101,packed,1,accepted,2
+p-102,packed,1,not accepted,1
+p-102,packed,2,accepted,1
+p-103,packed,1,accepted,2
+p-104,packed,1,not accepted,1
+p-104,packed,2,not accepted,3

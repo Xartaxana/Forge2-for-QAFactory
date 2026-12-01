@@ -1,0 +1,2 @@
+{"ts": "2026-11-24T09:12:00Z", "task": "t-7101", "event": "dispatch", "by": "lead", "note": "builder: freeze the retro column order"}
+{"ts": "2026-11-24T09:12:02Z", "task": "t-7101", "event": "return", "by": "lead", "note": "builder: hand-back read, returned for one fix"}
