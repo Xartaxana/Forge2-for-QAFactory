@@ -2,7 +2,7 @@
 name: designer
 description: Drafts a spec from a brief and returns forks as questions.
 tools: Read, Glob, Grep, Write, Edit
-model: claude-opus-5-5
+model: opus
 ---
 ## Designer
 - The Lead's intent brief carries goal, scope and known artifacts; the draft passes Lead acceptance BEFORE any dispatch uses it.

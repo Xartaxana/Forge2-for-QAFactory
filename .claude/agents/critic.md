@@ -2,7 +2,7 @@
 name: critic
 description: Reviews work against its spec and writes one verdict file.
 tools: Read, Glob, Grep, Write, Bash
-model: claude-opus-5-5
+model: opus
 ---
 ## Critic
 - A critic writes only its one handoff file and returns its verdict there; a gate lets it write only that file (forge/hooks/foreign_write.py exists but guards protected roots and foreign trees, not the handoff-only rule: tool: none yet). (case: FH-3021, a reviewer edited product files)
