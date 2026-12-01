@@ -180,5 +180,8 @@ def test_wrapper_chdir_and_protected_root(dirty, tmp_path):
     assert fw.targets("timeout 60 rm C:/P/a", "", False) == fw.targets("rm C:/P/a", "", False) == fw.targets("nice --frob 1 rm C:/P/a", "", False) == ["c:/p/a"]
     # t-9123 N6: past WRAP_MAX or READ_MAX a line with no git still gives its writes to judge; a harmless one passes
     for cmd, want in (("nohup " * 9 + "rm -rf C:/P/x", "refuse"), ("env --zz nice " * 4 + "rm -rf C:/P/x", "refuse"),
-                      ("nohup " * 8 + "rm -rf C:/P/x", "refuse"), ("nohup " * 9 + "echo hi", "pass")):
+                      ("nohup " * 8 + "rm -rf C:/P/x", "refuse"), ("nohup " * 9 + "echo hi", "pass"),
+                      # the N7 sibling in long_opt: a shortened long name of the write rule is that option
+                      ("cp --targ=C:/P/ x", "refuse"), ("cp --target-dir C:/P/ x", "refuse"), ("cp --targ=C:/Q/ x", "pass"),
+                      ("git clone --separate-git=C:/P/x u d", "refuse"), ("git clone --separate-git C:/Q/x u d", "pass")):
         assert fw.judge(pay("Bash", command=cmd), ["c:/p"])[0] == want and fw.main_rule(pay("Bash", command=cmd)) is None

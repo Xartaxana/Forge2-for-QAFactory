@@ -225,13 +225,22 @@ def dest_opt(args):
     return long_opt(args, "-t") or long_opt(args, "--target-directory")
 
 
+def long_hits(word, longs):
+    """The long names of longs the `--word` stands for, as getopt_long (and git) read it: a full name is itself, else every
+    name it is a prefix of (t-9123 r3 N7: one name is that option, several are each read)."""
+    return [word] if word in longs else [n for n in longs if n.startswith(word)]
+
+
 def long_opt(args, name):
-    """The value of a long option given as `name=V` or `name V`, or None."""
+    """The value of an option given as `name=V` or `name V`, or None; a long name may be shortened (t-9123 r3 N7 sibling:
+    `cp --targ=<root>/ x` hid its target)."""
     for i, a in enumerate(args):
-        if a == name and i + 1 < len(args):
-            return args[i + 1]
-        if a.startswith(name + "="):
-            return a.split("=", 1)[1]
+        key, eq, val = a.partition("=")
+        if key == name or (name.startswith("--") and len(key) > 2 and long_hits(key, (name,))):
+            if eq:
+                return val
+            if i + 1 < len(args):
+                return args[i + 1]
     return None
 
 
@@ -565,7 +574,7 @@ def long_read(head, a, i):
     is one word."""
     vs, name, eq, val = WRAPPERS[head], *a[i].partition("=")
     longs = [n for n in vs + NOVAL.get(head, ()) if n.startswith("--")]
-    hits = [name] if name in longs else [n for n in longs if n.startswith(name)]
+    hits = long_hits(name, longs)
     if not hits:
         return [(name, val, 1)] if eq else None
     return [(n, val, 1) if eq or n not in vs else (n, a[i + 1] if i + 1 < len(a) else "", 2) for n in hits]
