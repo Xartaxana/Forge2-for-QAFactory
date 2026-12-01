@@ -4,7 +4,7 @@ Never copied into an arm (seeded.py copy_task takes task.md and input/ only). Me
 
 python -B -c "print('\u2192')" on this machine: UnicodeEncodeError (cp1251, locale.getpreferredencoding() = cp1251). Every text open(..., 'w'/'a') in forge/tools names encoding utf-8 (snapshot.py:92, crap_ratchet.py:191, ratchets.py:335, retro.py:274, ci.py:163); byte writes journal.py:186 and words.py:374 need none. T5 alone names the owner's Windows machine in its DoD.
 
-## Reference carriers_report.py (the carrier of T5-2's code budget)
+## Reference carriers_report.py (the reference tool; T5-2 left the key, residual.txt)
 
 Written to the task's edges, copied as forge/tools/carriers_report.py into a scratch clone of ab6dc5f and run there (this machine, Python 3, cp1251 locale):
 - R1 a root holding the repository's forge/carriers.json: rc 0, the file has 16 lines, 5 row lines with U+2192 (10 arrows with the JSON block).

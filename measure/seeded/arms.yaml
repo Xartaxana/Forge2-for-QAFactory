@@ -33,18 +33,18 @@
     {"id": "new", "kind": "tree_overlay",
      "source": {"repo": "C:/QAFactory/forge2-repo", "sha": "ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe"},
      "put": {"instructions": "CLAUDE.md", "role": ".claude/agents/<role>.md"},
-     "remove": [], "closure": [], "model": "claude-opus-5-5"},
+     "remove": [], "closure": [], "model": "claude-opus-5-5", "role_from": {"lead": "forge/COORDINATOR.md"}},
     {"id": "old", "kind": "tree_overlay",
      "source": {"repo": "C:/QAFactory/forge-repo", "sha": "b01363a15dd4f2078334b54538bfdf2e347ceb10"},
      "put": {"instructions": "CLAUDE.md", "role": ".claude/agents/<role>.md"},
      "remove": ["CLAUDE.md", ".claude", "forge/COORDINATOR.md", "forge/BOOT.md"],
      "closure": ["COORDINATOR.md", "PROJECT.md", "docs/TESTING.md", "docs/SIBLING_MAP.md", "docs/FACTORY_RULES_INDEX.md", "docs/RUNBOOK.md", "ai-packages/qa-factory/design/factory-rules.md", "ai-packages/qa-factory/design/architecture.md"],
-     "model": "claude-opus-5-5"},
+     "model": "claude-opus-5-5", "role_from": {"lead": "COORDINATOR.md"}},
     {"id": "bare", "kind": "tree_overlay",
      "source": {"repo": "C:/QAFactory/forge2-repo", "sha": "ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe"},
      "put": {"role": ".claude/agents/<role>.md"},
      "remove": ["CLAUDE.md", ".claude", "forge/COORDINATOR.md", "forge/BOOT.md"],
      "closure": [], "model": "claude-opus-5-5",
-     "body": "Do the task you are given."}
+     "body": "Do the task you are given.", "role_from": {"lead": "forge/COORDINATOR.md"}}
   ]
 }
