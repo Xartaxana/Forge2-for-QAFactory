@@ -80,7 +80,7 @@ def run_steps(steps, stdin_text, hook_argv, run=subprocess.run):
             return (code or 1), lines + [text.rstrip() or "%s refused (exit %s)" % (name, code)]
         warned = any(x.startswith("WARN") and x.strip() != "WARN: ok" for x in text.splitlines())
         if kind == "warn" and (code is None or (code != 0 and not warned)):
-            lines.append(text.rstrip())
+            lines.append(text.rstrip() or "%s exited %s" % (name, code))
             missed.append(name)
             continue
         ran += 1

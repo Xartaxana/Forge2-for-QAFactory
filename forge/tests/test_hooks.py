@@ -1150,6 +1150,8 @@ def test_run_steps_order_code_and_names():
     assert hio.io.run_steps([("w", py("print('WARN: ok')"), "warn", 20)], "", []) == (0, ["gates: ok (1 checks)"])  # FH-6003 (F7 i)
     assert hio.io.run_steps([("w", py("import sys;print('Traceback');sys.exit(1)"), "warn", 20)], "", []) == \
         (0, ["Traceback", "gates: ok (0 checks, w did not run)"])  # F7 ii: a failing warn step with no WARN line is named, never a pass
+    assert hio.io.run_steps([("w", py("import sys;sys.exit(1)"), "warn", 20)], "", [])[1] == \
+        ["w exited 1", "gates: ok (0 checks, w did not run)"]  # N2: no blank line for a silent failure
 
 
 def test_reset_survives_a_reader_holding_the_file(tmp_path, monkeypatch):

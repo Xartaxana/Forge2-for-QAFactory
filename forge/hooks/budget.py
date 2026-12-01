@@ -335,11 +335,20 @@ def once(st, key, text, lines):
         lines.append(text)
 
 
+def main_key(session_id):
+    return "main-%s" % session_id
+
+
+def sidecar(root, key):
+    """The ONE builder of a state file path (evaluate, failed_role, clear_marks; t-2124 N3)."""
+    return os.path.join(root, "logs", "budget", key + ".json")
+
+
 def keys(payload):
     """(worker?, state key, transcript path or None); the key is None when no safe id exists."""
     sid, aid = payload.get("session_id"), payload.get("agent_id")
     worker = isinstance(aid, str) and bool(aid)
-    key = aid if worker else "main-%s" % sid
+    key = aid if worker else main_key(sid)
     if worker and payload.get("forge_host") == "codex":
         path = payload.get("transcript_path")
         return worker, key, path if isinstance(path, str) and path else None
@@ -442,7 +451,7 @@ def evaluate(payload, root):
     worker, key, path = keys(payload)
     if not isinstance(key, str) or not SAFE.fullmatch(key):
         return 0, "", ["budget not checked: no safe worker or session id"]
-    sp = os.path.join(root, "logs", "budget", key + ".json")
+    sp = sidecar(root, key)
     st = state_of(sp)
     if st is None and not worker:  # main is never cut: nothing is judged, nothing is written
         return 0, "", ["%s: %s; main is never cut, no cap is judged on this call" % (LOST, sp)]
@@ -476,7 +485,7 @@ def clear_marks(root, session_id, names):
     temporary-file clean-up (t-2032 N4). An absent, unreadable or foreign-shaped file, or an unsafe id, is nothing to clear. Never raises."""
     if not isinstance(session_id, str) or not SAFE.fullmatch(session_id):
         return
-    sp = os.path.join(root, "logs", "budget", "main-%s.json" % session_id)
+    sp = sidecar(root, main_key(session_id))
     st = state_of(sp) if os.path.exists(sp) else None
     if st is not None and any(x in st["said"] for x in names):
         st["said"] = [x for x in st["said"] if x not in names]
@@ -505,7 +514,7 @@ def failed_role(payload, root):
         aid = payload.get("agent_id")
         if not (isinstance(aid, str) and aid):
             return "main"
-        st = state_of(os.path.join(root, "logs", "budget", aid + ".json")) or fresh()
+        st = state_of(sidecar(root, aid)) or fresh()
         return map_role(st["role"], load_rows(root))
     except Exception:  # noqa: BLE001 -- a note about a failure must not fail
         return "unknown"
