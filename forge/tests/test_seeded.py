@@ -58,7 +58,8 @@ def world(tmp_path_factory):
                           "settings": ".claude/settings.json", "skills": ".claude/skills"},
            "launch": {"mechanism": "A", "command": py + ["{task}", "{model}"], "judge_command": py + ["judge", "{model}"],
                       "version_command": [sys.executable, "-c", "print('fixture 1')"], "text_key": "result",
-                      "models_key": "modelUsage", "residual": "tools Read, Glob, Grep: no run, no write"},
+                      "models_key": "modelUsage", "residual": "tools Read, Glob, Grep: no run, no write",
+                      "sessions_dir": "{config_dir}/projects"},
            "arms": [{"id": "new", "kind": "tree_overlay", "source": f2, "remove": [], "closure": [], "model": MODEL,
                      "put": {"instructions": "CLAUDE.md", "role": ".claude/agents/<role>.md"}},
                     {"id": "old", "kind": "tree_overlay", "source": old, "remove": rules, "closure": ["docs/TESTING.md"],
@@ -469,7 +470,12 @@ def test_two_repetitions_then_cleanup(world, monkeypatch):
     holding a file kept."""
     doc, root = stubbed(world, monkeypatch, "rep2")
     sess = os.path.join(os.environ["CLAUDE_CONFIG_DIR"], "projects")
-    prefix = seeded.re.sub(r"[^A-Za-z0-9]", "-", doc["copies_root"])
+    # the harness's name for a cwd, from the real folder C--QAFactory-forge2-wt-t-2109 of C:/QAFactory/forge2-wt/t-2109 (critic
+    # t-2126): written by hand here, not built with the code's regex
+    base = doc["copies_root"].replace("\\", "-").replace("/", "-").replace(":", "-").replace(".", "-").replace("_", "-")
+    prefix, keep = base + "-forge-roles", [base, base + "-forge-rolesX", base + "-old", "C--other-project"]
+    for name in keep:
+        os.makedirs(os.path.join(sess, name))
     os.makedirs(os.path.join(sess, prefix + "-a", "sub"))
     seeded.put_file(os.path.join(sess, prefix + "-b"), "t.jsonl", b"{}")
     assert seeded.main(["run", "--set", "critic", "--root", root]) == 0
@@ -478,7 +484,7 @@ def test_two_repetitions_then_cleanup(world, monkeypatch):
     assert {(r["arm"], r["rep"]) for r in runs if r["arm"] != "judge"} == {(w, n) for w in ("old", "new", "bare") for n in (1, 2)}
     left = [os.path.join(b, d) for b, ds, _ in os.walk(os.path.join(doc["copies_root"], "forge-roles")) for d in ds]
     assert not [d for d in left if d.endswith("tree")] and [d for d in left if d.endswith("out")], left
-    assert sorted(os.listdir(sess)) == [prefix + "-b"]
+    assert sorted(os.listdir(sess)) == sorted(keep + [prefix + "-b"])
 
 
 def test_deletion_failure_is_printed(world, monkeypatch, capsys):
@@ -488,9 +494,29 @@ def test_deletion_failure_is_printed(world, monkeypatch, capsys):
     assert "cleanup failed: " in capsys.readouterr().out
 
 
+def test_exception_keeps_the_trees(world, monkeypatch):
+    """Lead decision (W-203): an exception before the task loop ends leaves every tree for the diagnosis."""
+    _, root = stubbed(world, monkeypatch, "rep4")
+    first, calls = fake_build, []
+    def build_then_refuse(*a, **k):
+        calls.append(a)
+        if len(calls) > 3:
+            raise seeded.Refuse("boom")
+        return first(*a, **k)
+    monkeypatch.setattr(seeded, "build", build_then_refuse)
+    assert seeded.main(["run", "--set", "critic", "--root", root]) == 2
+    assert [d for _, ds, _ in os.walk(world[1]["copies_root"]) for d in ds if d == "tree"]
+
+
+def test_unknown_session_folder_is_printed(capsys):
+    seeded.sessions("x", {})
+    assert "session folders unknown" in capsys.readouterr().out
+
+
 def test_item_score_over_repetitions_both_ways():
     word = lambda r, rule: seeded.report(r, "r", rule)[0].split(" | ")[0].split()[-1]
     three = rows("T1.D1", "L1", old="caught caught", new="caught missed caught", bare="missed")
     assert (word(three, "all"), word(three, "majority")) == ("LOSS", "held"), "one miss = missed; 2 of 3 = caught"
     tie = rows("T1.D1", "L1", old="caught caught", new="caught missed", bare="missed")
     assert word(tie, "majority") == "unmeasured", "a tie is unmeasured"
+    assert [seeded.every(c) for c in (["caught", "unmeasured", "unmeasured"], ["unmeasured", "caught", "caught"], ["missed", "unmeasured"])] ==         ["unmeasured", "caught", "missed"], "Lead, W-200: a lone catch beside unmeasured runs never ranks; a rerun counts"
