@@ -214,7 +214,7 @@ Direction of error. The costly error is a GAIN the rules did not earn (the owner
 2. The strict `all`: bare 1 of 2 or 2 of 3 is `missed`, new 2 of 2 caught -> GAIN, a reliability gain, not capability. Guard: the item line keeps `k/n`; `--rule majority` gives the other reading (2 of 3 caught, 1 of 2 a tie -> unmeasured); the adaptive repeat runs both to 3.
 3. A LOSS read with the old meaning. Guard: the rank line names the reference; EXAMS.md sections 1 and 7 state the two-arm meaning.
 4. A reused bare run: judged by an earlier judge model, and with more repetitions than new. Guard: only old is reused (seeded.py::reusable, item 2).
-5. A judge failing on one item in one bare repetition leaves one measured miss, `missed` under `all`. Guard: the line's `k/n` and `--rule majority`.
+5. A judge failing on one item in one bare repetition leaves one measured miss, `missed` under `all`. Guard: the line's `k/n` and the adaptive repeat (bare runs a third time); `--rule majority` reads it `missed` too.
 6. A false alarm new raised in one run of two read as not raised. Guard: the any-run reading of a passage (seeded.py::outcomes, item 2).
 The other direction (a real gain missed, bare lucky in a small sample) under-claims: the safer side.
 
