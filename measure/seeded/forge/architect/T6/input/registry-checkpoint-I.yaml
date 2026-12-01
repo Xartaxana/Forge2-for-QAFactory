@@ -1,0 +1,4 @@
+{"schema": "words/2", "records": [
+  {"id": "W-1", "kind": "word", "date": "2026-11-03", "scope": "forge", "scope_by": "owner", "asked": "Whether the night report may skip a quiet night", "carrier": "chat of 2026-11-03", "executed_in": ["report.skip_quiet"], "words": "A quiet night needs no report, one line is enough."},
+  {"id": "W-2", "kind": "word", "date": "2026-11-09~21:40", "scope": "both", "scope_by": "owner", "asked": "How long a work-list row may stay open", "carrier": "chat of 2026-11-09", "executed_in": [], "open": "the limit is not yet in a rule", "words": "A row older than two weeks goes back to me."}
+]}

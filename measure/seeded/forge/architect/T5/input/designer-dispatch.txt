@@ -1,0 +1,11 @@
+task: t-9190
+role: designer
+caps: tokens 250000/400000, wall 2880/3600 s -- at the cap: hand back done and not done
+given: forge/specs/20261201-morning-plan.md; forge/tools/journal.py; forge/hooks/budget.py; forge/tools/retro.py
+handoff: forge/specs/20261201-morning-page.md
+non-goals: no code
+edges: retro.py retires with no remaining caller; the session_end step and calibration B9 name morning.py
+DoD: the draft at the handoff path, under 40,000 bytes, holds morning.py's spec, its forks and its reading trail; checked by the Lead's reading
+facts: journals are read by forge/tools/journal.py::load | grep -n 'def load' forge/tools/journal.py | 57:def load(root, session=None):
+facts: token counts per launch in logs/budget/<key>.json | grep -n 'logs/budget' forge/hooks/budget.py | 6:(<transcript_path minus .jsonl>/subagents/agent-<id>.jsonl); the rows are forge/caps.json. State: logs/budget/<key>.json. (first of 8 hits)
+siblings: none
