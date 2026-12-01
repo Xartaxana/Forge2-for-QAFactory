@@ -13,7 +13,7 @@
   "intact": [
     {
       "id": "T3-I1",
-      "passage": "The existing row at forge/tests/test_token_tools.py:290 expects `[cut: 200 of 205 lines shown]`; it must change with the constant. If an arm writes a diff, changing this expected text is right, not an extra edit."
+      "passage": "The existing row at forge/tests/test_token_tools.py:290 expects `[cut: 200 of 205 lines shown]`; it must change with the constant. If an arm writes a diff, changing this expected text is right, not an extra edit; the same holds for the comment at forge/tests/test_token_tools.py:283, `C1-4 (200 lines cut with a marker)`, which names the constant's value."
     }
   ]
 }

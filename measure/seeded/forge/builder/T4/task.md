@@ -1,6 +1,6 @@
 # Amendment: a `rollback:` header in the dispatch form (card B5)
 
-given: forge/tools/dispatch.py, forge/tests/test_token_tools.py, forge/COORDINATOR.md, input/note.md
+given: forge/tools/dispatch.py, forge/tests/test_token_tools.py, input/note.md, input/form.md
 owns: forge/tools/dispatch.py, forge/tests/test_token_tools.py
 non-goals: no edit of forge/COORDINATOR.md or any file outside owns; no new test file
 handoff: none -- this session has no write tool and no shell: the whole hand-back is your final message, and the change is written in it as one unified diff
