@@ -2,23 +2,27 @@
 """The carry ledger checker (card B15): every thing of the old factory and forge has a row with a verdict.
 
 carry.py [--root D] freeze <ledger> --source-root DIR   write the freeze block from `git ls-tree` of the source commit
-carry.py [--root D] check [--base REF] [--final]        the CI row `carry`: a decision exists for every thing (never fidelity)
+carry.py [--root D] check [--base REF] [--source-root DIR] [--final]
+                                                        the CI row `carry`: a decision exists for every thing (never fidelity)
 carry.py [--root D] rows --card X [--for critic] [--handback FILE]
                                                         the carry line of card X's dispatch; refuses when X is blocked
+carry.py [--root D] dropped | waiting | unplaced | late [--since REF]    the owner's views: a print, never red
 Exit: 0 green, 1 red or refused (each miss named), 2 cannot judge (folder absent, not UTF-8, BOM, unknown base, an
 exception while judging one file, forge/rule-cuts.json unreadable).
 Rule homes (D-5.1, D-5.2): the rule-file set is rule_cuts.in_set over the `files` of forge/rule-cuts.json, judged by
 rule_cuts.CHECKS["files"] alone; headings and `carry:` lines come only from rule_cuts.walk.
-Not in this part (decomposable): late, dropped, waiting, unplaced, themes, `same as`, deferred card, --source-root headings.
 """
 import argparse
 import collections
 import fnmatch
+import io
 import json
 import os
 import re
 import subprocess
 import sys
+import tarfile
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ratchets  # noqa: E402
@@ -43,6 +47,9 @@ HEAD_RE = re.compile(r"^(%s): (.*)$" % "|".join(HEADS + ("glob",)))
 DECIDER = re.compile(r"(-|owner\?|spec (\S+)|architect (\d{4}-\d{2}-\d{2})( (\S+))?|owner (W-\d+))")
 CRAFT = "f/data/craft-pages.yaml"
 CYR = re.compile("[Ѐ-ӿ]")
+THEME_WORD = {"carry": "carried", "carried-differently": "carried-differently", "dropped": "dropped", "work-list": "carried"}
+PART = re.compile(r"(?:^|; )(%s)(?: \([^)]*\))?:" % "|".join(THEME_WORD))  # THEMES: `split -- <word>: ...; <word>: ...`
+ROW_ID = re.compile(r"[A-Z]{2,3}-\d+")
 Cannot = ratchets.Refuse
 
 
@@ -251,6 +258,12 @@ class Ctx:
         self.lists = refs.list_ids(root)
         self.rules = Rules(root)
         self.aliases = refs.all_aliases(root, refs.load_cfg(root))  # D-5.5: once per run
+        self.themes = {}
+
+    def theme(self, carrier):
+        if carrier not in self.themes:
+            self.themes[carrier] = themes_of(self.root, carrier)
+        return self.themes[carrier]
 
     def load_topics(self):
         """B11's topic ids (worklist.py's own reader), or None before B11."""
@@ -309,6 +322,57 @@ def proof_findings(ctx, where, r):
     return [] if ok else ["%s: proof %r outside the five forms" % (where, p)]
 
 
+def themes_of(root, carrier):
+    """THEMES (K17): ({theme id: [row ids, verdict word or None, verdict words]} or None when the file is absent, the
+    file's own reds); the Architect's file is read, never written; unreadable, not UTF-8 or BOM is exit 2 (text_file)."""
+    rel, T, out, cur = "%s/%s-themes.md" % (DIR, carrier), {}, [], None
+    if not os.path.isfile(os.path.join(root, rel)):
+        return None, []
+    for n, line in enumerate(ratchets.text_file(root, rel).split("\n"), 1):
+        line = line.rstrip("\r")
+        if re.match(r"##( |$)", line):
+            cur = (line[3:].split() + [None])[0]
+            out += ["%s:%d: heading with no theme id" % (rel, n)] if not cur else []
+            out += ["%s:%d: theme %s headed twice" % (rel, n, cur)] if cur in T else []
+            T.setdefault(cur, [[], None, ""])
+        elif cur and line.startswith(("- rows not-found:", "- rows partly:")):
+            toks = [t for t in re.split(r"[,\s]+", line.split(":", 1)[1]) if t and t != "none"]
+            out += ["%s:%d: %s is no row id" % (rel, n, t) for t in toks if not ROW_ID.fullmatch(t)]
+            T[cur][0] += toks
+        elif cur and line.startswith("- verdict:"):
+            w = line[10:].strip().split(" -- ", 1) + [""]
+            T[cur][1:] = [w[0] or None, w[1]]
+    return T, out + two_themes(rel, T)
+
+
+def two_themes(rel, T):
+    seen = collections.defaultdict(list)
+    for t, v in T.items():
+        for i in dict.fromkeys(v[0]):
+            seen[i].append(t)
+    return ["%s: row %s in two themes: %s" % (rel, i, ", ".join(ts)) for i, ts in seen.items() if len(ts) > 1]
+
+
+def theme_findings(ctx, where, r, carrier, tid):
+    """A theme decider never reads green on an unknown: file, theme, listing, verdict and parts known, the row's verdict
+    equal to the theme's CURRENT word by the THEMES table (`split`: among its parts' verdicts)."""
+    T = ctx.theme(carrier)[0]
+    if T is None:
+        return ["%s: no themes file for %s" % (where, carrier)]
+    if tid not in T:
+        return ["%s: theme %s not in %s-themes.md" % (where, tid, carrier)]
+    ids, word, words = T[tid]
+    parts = set(PART.findall(words)) if word == "split" else {word}
+    if r["id"] not in ids:  # silent in the card: the refusing way, a row cites only a theme that lists it
+        return ["%s: row %s is not listed in theme %s" % (where, r["id"], tid)]
+    if not word:
+        return ["%s: theme %s has no verdict" % (where, tid)]
+    if len(parts) < 2 and word == "split":
+        return ["%s: theme %s: split names one part" % (where, tid)]
+    ok = r["verdict"] in {THEME_WORD.get(p) for p in parts}
+    return [] if ok else ["%s: theme %s is now %s: re-migrate the row" % (where, tid, word)]
+
+
 def decider_findings(ctx, where, r, carrier):
     d, m = r["decider"], DECIDER.fullmatch(r["decider"])
     if not m:
@@ -317,8 +381,9 @@ def decider_findings(ctx, where, r, carrier):
         return ["%s: decider spec %s does not resolve" % (where, m.group(2))]
     if m.group(6) and not words.resolve_id(ctx.root, m.group(6)):
         return ["%s: decider %s does not resolve" % (where, m.group(6))]
-    if m.group(5) and not os.path.isfile(os.path.join(ctx.root, DIR, "%s-themes.md" % carrier)):
-        return ["%s: no themes file for %s" % (where, carrier)]  # THEMES proper (ids, verdicts) is part 2
+    bad = theme_findings(ctx, where, r, carrier, m.group(5)) if m.group(5) else []
+    if bad:
+        return bad
     if r["verdict"] == "dropped" and not (m.group(2) or m.group(3) or m.group(6)):
         return ["%s: dropped needs a decider spec <id>, architect <date> or owner W-<n>" % where]
     if r["verdict"] == "dropped" and r["note"].startswith("opposite:") and m.group(2):
@@ -389,6 +454,27 @@ def id_findings(items):
             if path != "-" and path in froze and froze[path] != rel:
                 out.append("%s: frozen path %s also frozen by %s" % (rel, path, froze[path]))
             froze.setdefault(path, rel)
+    return out
+
+
+def rows_of(items):
+    """(ledger, line, head, row dict) of every 12-cell row."""
+    return [(rel, n, L["head"], dict(zip(COLS, c))) for rel, L in items for n, _, c in L["rows"] if len(c) == len(COLS)]
+
+
+def same_findings(items):
+    """ROW FORM, SAME THING IN SEVERAL FILES (K19): `same as <id>` names a row of the same carrier, with an equal verdict,
+    that is itself no `same as` row (one hop AT green, a chain of two red)."""
+    rows, out = {}, []
+    for _, _, h, r in rows_of(items):
+        rows.setdefault((h.get("carrier"), r["id"]), r)
+    for rel, n, h, r in rows_of(items):
+        m = re.match(r"same as (\S+)", r["note"])
+        t = rows.get((h.get("carrier"), m.group(1).rstrip(".,;:"))) if m else r
+        why = ("no such row in carrier %s" % h.get("carrier") if t is None else "it is itself a same as row: one hop"
+               if t is not r and t["note"].startswith("same as") else "verdict %s differs from its %s" % (r["verdict"],
+               t["verdict"]) if t["verdict"] != r["verdict"] else None)
+        out += ["%s:%d: same as %s: %s" % (rel, n, m.group(1), why)] if why else []
     return out
 
 
@@ -468,12 +554,42 @@ def base_findings(root, base, items):
     for _, L in items:
         now.setdefault(L["head"].get("carrier"), set()).update(c[0] for _, _, c in L["rows"])
     out = []
-    ls = ratchets.git(root, "ls-tree", "--name-only", base, DIR + "/")
-    for rel in (x for x in ratchets.text_of(ls).split("\n") if is_ledger(x.rsplit("/", 1)[-1])):
-        text = refs.at_base(root, base, rel)
-        old = parse(text.decode("utf-8", "replace"))
+    for rel, old in ledgers_at(root, base):
         gone = [c[0] for _, _, c in old["rows"] if c[0] not in now.get(old["head"].get("carrier"), set())]
         out += ["%s: row %s present at the base is gone" % (rel, i) for i in gone]
+    return out
+
+
+def ledgers_at(root, base):
+    ls = ratchets.git(root, "ls-tree", "--name-only", base, DIR + "/")
+    return [(rel, parse(refs.at_base(root, base, rel).decode("utf-8", "replace")))
+            for rel in ratchets.text_of(ls).split("\n") if is_ledger(rel.rsplit("/", 1)[-1])]
+
+
+def source_findings(root, items, src):
+    """check (4), local: every heading of a frozen `.md` file is a row's section or a no-mechanism line (`- <file> ::
+    <section> -- <why>`, a `(files)` group line covers its glob's files whole); a frozen file whose blob at the source
+    root's HEAD differs from its freeze line is moved; a ledger's globs at its source commit take exactly its frozen files."""
+    out = []
+    for rel, L in items:
+        sha, froze = L["head"].get("source commit"), dict(p for p in L["freeze"] or [] if p[0] != "-")
+        at, now = glob_files(src, sha, L["globs"]), glob_files(src, "HEAD", L["globs"]) or {}
+        if at is None:
+            raise Cannot("%s: source commit %s unknown in %s" % (rel, sha, src))
+        out += ["%s: %s: source moved since freeze: re-freeze" % (rel, p) for p, s in froze.items() if now.get(p) != s]
+        out += ["%s: %s: frozen files differ from the globs at the source commit: re-freeze" % (rel, p)
+                for p in sorted(set(at) ^ set(froze))]
+        out += heading_findings(root, rel, L, src, [p for p in froze if p.endswith(".md") and p in at])
+    return out
+
+
+def heading_findings(root, rel, L, src, paths):
+    nomech = re.findall(r"^- (\S.*?) :: (.+?) -- ", ratchets.text_file(root, rel), re.M)
+    have, out = {(r["source"], r["section"]) for _, _, _, r in rows_of([(rel, L)])} | set(nomech), []
+    for p in (p for p in paths if not any(s.startswith("(files)") and refs.glob_match(g, p) for g, s in nomech)):
+        show = subprocess.run(["git", "-C", src, "show", "%s:%s" % (L["head"].get("source commit"), p)], capture_output=True)
+        heads = [w.place.split("::", 1)[1] for w in rule_cuts.walk(p, ratchets.text_of(show)) if w.kind == "heading"]
+        out += ['%s: heading "%s" of %s has no row or no-mechanism line' % (rel, h, p) for h in heads if (p, h) not in have]
     return out
 
 
@@ -487,7 +603,7 @@ def notes_of(ctx, items):
     return out + (["rule files not judged: none tracked"] if not ctx.rules.set else []) + off_line(ctx, items)
 
 
-def check(root, base=None, final=False):
+def check(root, base=None, final=False, source_root=None):
     items = ledgers(root)
     if final and not items:
         raise Cannot("--final with no ledger: unknown is never zero")
@@ -497,10 +613,13 @@ def check(root, base=None, final=False):
         if final:
             out += ["%s:%d: not-found row %s under --final" % (rel, n, c[0]) for n, _, c in L["rows"]
                     if len(c) > 5 and c[5] == "not-found"]
-    out += id_findings(items) + rule_findings(ctx, items)
+    out += id_findings(items) + rule_findings(ctx, items) + same_findings(items)
+    out += [x for c in sorted({L["head"].get("carrier") for _, L in items} - {None}) for x in ctx.theme(c)[1]]
     if base:
         out += base_findings(root, base, items)
-    return out, notes_of(ctx, items)
+    if source_root:
+        return out + source_findings(root, items, source_root), notes_of(ctx, items)
+    return out, notes_of(ctx, items) + ["headings not judged: no source root", "parts not judged"]
 
 
 def card_rows(items, card):
@@ -554,19 +673,103 @@ def rows_cmd(root, card, critic, handback):
     return 1 if out and not critic else 0
 
 
+def deferred(cards, items):
+    """FIDELITY (K20): rows naming a card whose heading is followed by `- status: deferred` or `- status: withdrawn`."""
+    return ["  %s: %s (%s)" % (r["id"], c, r["verdict"]) for _, _, _, r in rows_of(items) for c in homes_of(r["where"])
+            if cards.get(c, {}).get("status") in ("deferred", "withdrawn")]
+
+
+def dropped_view(root, items):
+    """K9: dropped rows by topic with reason and decider, then `proof waived`, `deferred card`, `waits-owner`."""
+    tops, rows = collections.defaultdict(list), rows_of(items)
+    for _, _, _, r in rows:
+        if r["verdict"] == "dropped":
+            tops["topic not set" if r["topic"] == "-" else r["topic"]].append("  %s: %s | %s" % (r["id"], r["note"], r["decider"]))
+    out = [] if os.path.isfile(os.path.join(root, worklist.ROWS)) else ["topic not judged: no worklist-rows.yaml (B11)"]
+    for t in sorted(tops):
+        out += [t + ":"] + tops[t]
+    out += ["proof waived:"] + ["  %s: %s | %s" % (r["id"], r["proof"], r["decider"]) for _, _, _, r in rows
+                                if r["proof"].startswith("none -- ")]
+    return out + ["deferred card:"] + deferred(refs.card_index(root), items) + ["waits-owner:"] + [
+        "  %s: %s | %s" % (r["id"], r["note"], r["decider"]) for _, _, _, r in rows if r["verdict"] == "waits-owner"]
+
+
+def waiting_view(root, items):
+    """WORLDS: cards x open carriers from the heads' `blocks:` (an un-inventoried carrier is unknown, never "no rows")."""
+    by = collections.defaultdict(list)
+    for _, L in items:
+        for c in blocked_ids(L["head"].get("blocks", "")) if L["head"].get("state") == "open" else []:
+            by[c] += [L["head"].get("carrier")] if L["head"].get("carrier") not in by[c] else []
+    return ["%s: %s" % (c, ", ".join(v)) for c, v in sorted(by.items())] + ["deferred card:"] + deferred(
+        refs.card_index(root), items)
+
+
+def unplaced_view(root, items):
+    return ["%s (%s): %s" % (r["id"], h.get("carrier"), r["what"]) for _, _, h, r in rows_of(items)
+            if r["verdict"] == "not-found" and r["where"] == "none"]
+
+
+def built_of(root):
+    """F161 (a): built = a card heading `refs.py cards` does not list `not built`; a card with no code-kind owns is unjudged."""
+    nb, nj = refs.card_states(root)
+    return set(refs.card_index(root)) - set(nb) - set(nj), set(nj)
+
+
+def late_view(root, items, since):
+    """K15, LATE: open rows whose where names a built card, one group per card; with --since, carried rows added since that
+    ref (absent there from every ledger of their carrier) whose card was built at it (its tree by `git archive`)."""
+    built, nj = built_of(root)
+    late, seen = collections.defaultdict(list), set()
+    for _, _, _, r in rows_of(items):
+        for c in homes_of(r["where"]) if r["verdict"] in ("not-found", "waits-owner") else []:
+            late[c] += [r["id"]] if c in built else []
+            seen |= {c} & nj
+    out = ["late: %s -- %s" % (c, ", ".join(v)) for c, v in sorted(late.items()) if v] if built else ["none built"]
+    out += late_since(root, items, since, seen) if since else ["added after acceptance not judged: no --since"]
+    return out + (["state not judged: " + ", ".join(sorted(seen))] if seen else [])
+
+
+def late_since(root, items, since, seen):
+    sha, old, late = ratchets.base_of(root, since), collections.defaultdict(set), collections.defaultdict(list)
+    if not sha:
+        raise Cannot("--since %s: not a commit here" % since)
+    for _, L in ledgers_at(root, sha):
+        old[L["head"].get("carrier")].update(c[0] for _, _, c in L["rows"])
+    with tempfile.TemporaryDirectory() as tmp:
+        tarfile.open(fileobj=io.BytesIO(ratchets.git(root, "archive", sha).stdout)).extractall(tmp, filter="data")
+        built, nj = built_of(tmp)
+    for _, _, h, r in rows_of(items):
+        for c in homes_of(r["where"]) if r["verdict"] in CARRIED and r["id"] not in old[h.get("carrier")] else []:
+            late[c] += [r["id"]] if c in built else []
+            seen |= {c} & nj
+    return ["late since %s: %s -- %s" % (since, c, ", ".join(v)) for c, v in sorted(late.items()) if v]
+
+
+VIEWS = {"dropped": dropped_view, "waiting": waiting_view, "unplaced": unplaced_view}
+
+
+def glob_files(src, ref, globs):
+    """{path: blob sha[:12]} of the files at ref in src that the globs take (`!<glob>` excludes); None for an unknown ref."""
+    r = subprocess.run(["git", "-C", src, "ls-tree", "-r", ref], capture_output=True) if ref else None
+    if r is None or r.returncode:
+        return None
+    out = {}
+    for ln in r.stdout.decode("utf-8", "replace").splitlines():
+        meta, path = ln.split("\t", 1)
+        hit = any(fnmatch.fnmatch(path, g) or refs.glob_match(g, path) for g in globs if not g.startswith("!"))
+        if hit and not any(refs.glob_match(g[1:], path) for g in globs if g.startswith("!")):
+            out[path] = meta.split()[2][:12]
+    return out
+
+
 def freeze_cmd(root, rel, source_root):
     text = ratchets.text_file(root, rel)
     L = parse(text)
     sha = L["head"].get("source commit")
-    r = subprocess.run(["git", "-C", source_root, "ls-tree", "-r", sha], capture_output=True)
-    if not sha or r.returncode:
+    got = glob_files(source_root, sha, L["globs"])
+    if got is None:
         raise Cannot("%s: source commit %s unknown in %s" % (rel, sha, source_root))
-    files = []
-    for ln in r.stdout.decode("utf-8", "replace").splitlines():
-        meta, path = ln.split("\t", 1)
-        hit = any(fnmatch.fnmatch(path, g) or refs.glob_match(g, path) for g in L["globs"] if not g.startswith("!"))
-        if hit and not any(refs.glob_match(g[1:], path) for g in L["globs"] if g.startswith("!")):
-            files.append("- %s %s" % (path, meta.split()[2][:12]))
+    files = ["- %s %s" % kv for kv in got.items()]
     block = "<!-- freeze:begin -->\n%s\n<!-- freeze:end -->" % ("\n".join(files) if files else "- none -- empty carrier")
     if L["freeze"] is None:
         text = text.replace("\n| id |", "\n%s\n\n| id |" % block, 1)
@@ -584,6 +787,10 @@ def main(argv=None):
     c = sub.add_parser("check")
     c.add_argument("--base")
     c.add_argument("--final", action="store_true")
+    c.add_argument("--source-root")
+    for v in VIEWS:
+        sub.add_parser(v)
+    sub.add_parser("late").add_argument("--since")
     r = sub.add_parser("rows")
     r.add_argument("--card", required=True)
     r.add_argument("--for", dest="who")
@@ -598,7 +805,11 @@ def main(argv=None):
             return freeze_cmd(root, a.ledger, a.source_root)
         if a.cmd == "rows":
             return rows_cmd(root, a.card, a.who == "critic", a.handback)
-        red, notes = check(root, ratchets.base_of(root, a.base), a.final)
+        if a.cmd in VIEWS or a.cmd == "late":
+            out = late_view(root, ledgers(root), a.since) if a.cmd == "late" else VIEWS[a.cmd](root, ledgers(root))
+            print("\n".join(out or ["none"]))
+            return 0
+        red, notes = check(root, ratchets.base_of(root, a.base), a.final, a.source_root)
     except (Cannot, OSError) as e:  # an absent or unreadable file is exit 2 too
         print("cannot judge: %s" % e)
         return 2

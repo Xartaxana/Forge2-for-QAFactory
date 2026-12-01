@@ -57,6 +57,8 @@ R = lambda **kw: [row(**kw)]
 fit = lambda n: "s" * (n - len(row(section="")))  # a section that makes the row line exactly n chars
 DROP = dict(verdict="dropped", where="-", proof="-", note="why", decider="spec F5")
 NF = dict(verdict="not-found", where="A1", proof="-", searched="words")
+TH = "x: y\n## H3 t\n- rows not-found: XX-1\n- rows partly: none\n- verdict: dropped -- why\n- decider: architect 2026-11-26\n"
+TD = dict(DROP, decider="architect 2026-11-26 H3")  # K17: a row migrated from theme H3
 # expected from: card B15 CHECK KEYS (1)-(2) and K3/K4/K5/K13/K17/K22/K23: a bad cell is red naming the row, a good one green
 CELLS = [
     (R(), ""), (R(verdict="odd"), "verdict 'odd'"), (R(kind="odd"), "kind 'odd'"), (R(topic="gates"), ""), (R(topic="zz"), "topic 'zz'"),
@@ -120,7 +122,7 @@ LEDGERS = [
     *[({"l.md": ledger(GOOD, blocks=b)}, w) for b, w in (("none --", "blocks none needs"), ("none -- ", "blocks none needs"),
                                                          ("none why", "blocks none needs"), ("none -- waits B22", ""))],  # F3
     *[({"l.md": ledger(R(section=fit(n))).replace("\n", "\r\n")}, w) for n, w in ((1200, ""), (1201, "row over 1200"))],  # F1
-    ({"l.md": ledger(R(**dict(DROP, decider="architect 2026-11-26 H3"))), "c1-themes.md": "## H3 t\n"}, ""),
+    ({"l.md": ledger(R(**TD)), "c1-themes.md": TH}, ""),  # part 2 (finding 12): a theme with no verdict is red now
     ({"l.md": ledger(GOOD, state="inventoried", freeze=("a.md", "b.md"))}, "frozen file b.md has no row"),
     ({"l.md": ledger(GOOD, state="inventoried")}, ""),
     ({"l.md": ledger(GOOD), "m.md": ledger(R(id="YY-1"), carrier="c2")}, "prefix XX used by carriers c1 and c2"),
@@ -140,6 +142,23 @@ LEDGERS = [
     ({"l.md": ledger(GOOD + ["", "| x |"])}, "l.md:17: table line outside the table"),
     ({"l.md": ledger(GOOD + ["", "## x", "| " + " | ".join(COLS) + " |", "|---|", row(id="XX-2")])}, ""),
     ({"l.md": ledger(GOOD + ["", "| " + " | ".join(COLS) + " |", row(id="XX-2")])}, "l.md:17: header with no separator on the next line"),
+    # K17 THEMES, the edges' themes-file battery (empty, a heading with no id, a non-id token, CRLF, 10 MB: never a traceback)
+    *[({"l.md": ledger(R(**dict(TD, **kw))), "c1-themes.md": t}, w) for t, kw, w in (
+        (TH.replace("H3", "H4"), {}, "theme H3 not in c1-themes.md"), (TH.replace("- verdict: dropped -- why\n", ""), {}, "theme H3 has no verdict"),
+        (TH + "## H4 u\n- rows partly: XX-1\n", {}, "c1-themes.md: row XX-1 in two themes: H3, H4"),
+        (TH.replace("dropped --", "carry --"), {}, "theme H3 is now carry: re-migrate the row"),
+        (TH.replace("dropped --", "work-list --"), dict(OK, decider=TD["decider"]), ""),
+        (TH.replace("dropped -- why", "split -- dropped: a; carry (B1; x): b"), {}, ""),
+        (TH.replace("dropped -- why", "split -- dropped: a; carry (B1; x): b"), NF, "theme H3 is now split: re-migrate the row"),
+        (TH.replace("dropped -- why", "split -- dropped: a, carry it"), {}, "theme H3: split names one part"),
+        (TH.replace("XX-1", "XX-2"), {}, "row XX-1 is not listed in theme H3"), ("", {}, "theme H3 not in"),
+        ("## \n" + TH, {}, "c1-themes.md:1: heading with no theme id"), (TH.replace("none", "XX-1 zz"), {}, "zz is no row id"),
+        (TH.replace("\n", "\r\n"), {}, ""), (TH + "x" * 10 ** 7, {}, ""))],
+    # K19 `same as`: one hop AT green, unequal, missing, a chain of two red
+    ({"l.md": ledger(GOOD + [row(id="XX-2", note="same as XX-1")])}, ""),
+    ({"l.md": ledger(GOOD + [row(id="XX-2", **dict(DROP, note="same as XX-1"))])}, "same as XX-1: verdict dropped differs from its carried"),
+    ({"l.md": ledger(R(note="same as XX-9"))}, "l.md:15: same as XX-9: no such row in carrier c1"),
+    ({"l.md": ledger(GOOD + [row(id="XX-2", note="same as XX-1"), row(id="XX-3", note="same as XX-2.")])}, "same as XX-2.: it is itself"),
 ]
 
 
@@ -223,6 +242,10 @@ def test_exception_names_the_ledger(tmp_path, capsys, monkeypatch):  # K32: an e
     ({}, ["check", "--final"], 2, "unknown is never zero"), ({"l.md": ledger(R(**NF))}, ["check"], 0, "green"),
     ({"l.md": ledger(R(**NF))}, ["check", "--final"], 1, "not-found row XX-1 under --final"),
     ({"l.md": ledger(GOOD)}, ["check", "--final"], 0, "green"), ({"l.md": ledger(R(topic="zz"))}, ["check"], 1, "red, 1 findings"),
+    ({"l.md": ledger(R(**TD)), "c1-themes.md": b"\xff"}, ["check"], 2, "c1-themes.md: not UTF-8 at byte offset 0"),  # K17
+    ({"l.md": ledger(GOOD)}, ["check"], 0, "headings not judged: no source root\nparts not judged"),  # check (4), SPLIT
+    ({"l.md": ledger(R(**dict(NF, where="none")) + [row(id="XX-2", **NF)])}, ["unplaced"], 0, "XX-1 (c1): %s\n" % PAGE),
+    ({"l.md": ledger(R(**NF))}, ["unplaced"], 0, "none"),
 ])
 def test_main(tmp_path, capsys, files, args, code, word):
     root = world(tmp_path, files)
@@ -327,6 +350,69 @@ def test_freeze(tmp_path, capsys):
     text = open(os.path.join(root, path), encoding="utf-8").read().replace(sha, "deadbee")
     open(os.path.join(root, path), "w", encoding="utf-8").write(text)
     assert run(root, "freeze", path, "--source-root", str(old)) == 2 and "unknown in" in capsys.readouterr().out
+
+
+# expected from: card B15 TOOL, K9 (`dropped` by topic, then `proof waived`, `deferred card`, `waits-owner`), K20 (A4 deferred),
+# WORLDS (`waiting`: cards x open carriers from the heads)
+VIEW = ledger([row(**dict(DROP, topic="gates")), row(id="XX-2", **DROP), row(id="XX-3", where="A4", proof="none -- why"),
+               row(id="XX-4", **dict(NF, verdict="waits-owner", note="q", decider="owner?"))], blocks="A1, A3")
+SPEC4 = SPEC + "### A4 Four\n- status: deferred\n"
+
+
+@pytest.mark.parametrize("cmd,topics,out", [
+    ("dropped", True, "gates:\n  XX-1: why | spec F5\ntopic not set:\n  XX-2: why | spec F5\nproof waived:\n  XX-3: none -- why | -\n"
+     "deferred card:\n  XX-3: A4 (carried)\nwaits-owner:\n  XX-4: q | owner?\n"),
+    ("dropped", False, "topic not judged: no worklist-rows.yaml (B11)\ngates:\n"),
+    ("waiting", True, "A1: c1, c2\nA3: c1\ndeferred card:\n  XX-3: A4 (carried)\n"),
+])
+def test_views(tmp_path, capsys, cmd, topics, out):
+    m = ledger(R(id="YY-1"), carrier="c2", prefix="YY", freeze=("b.md",), blocks="A1")
+    root = world(tmp_path, {"l.md": VIEW, "m.md": m, "n.md": ledger([], carrier="c3", prefix="ZZ", state="inventoried", blocks="A2")},
+                 topics=topics, base={"forge/specs/s.md": SPEC4})
+    assert run(root, cmd) == 0 and capsys.readouterr().out.startswith(out)
+
+
+# expected from: card B15 K15 and edges LATE: built = refs.py cards does not list it `not built` (A1 named by a code file);
+# A2 owns no code (`state not judged`, never built); A3 owns code no file names (not built); an unknown --since ref is exit 2
+def test_late(tmp_path, capsys):
+    spec = SPEC.replace("### A2", "- owns: forge/tools/x.py\n### A2").replace("### A3 Three\n", "### A3 Three\n- owns: forge/tools/y.py\n")
+    rc = json.dumps({"card_id": "A<n> | B<n> | C<d>-<n>", "code_kinds": [{"glob": "forge/tools/*.py", "comment": "#"}]})
+    rows = R(**NF) + [row(id="XX-2", **dict(NF, where="A2")), row(id="XX-3", **dict(NF, where="A3"))]
+    base = {"forge/specs/s.md": spec, "forge/refs.json": rc}
+    root = world(tmp_path, {"l.md": ledger(rows)}, base=base)
+    assert run(root, "late") == 0
+    assert capsys.readouterr().out == "none built\nadded after acceptance not judged: no --since\nstate not judged: A2\n"
+    (tmp_path / "forge/tools").mkdir(parents=True)
+    (tmp_path / "forge/tools/x.py").write_text("# card: A1\n")
+    git(root, "init", "-q")
+    git(root, "add", "-A")
+    git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "base")
+    world(tmp_path, {"l.md": ledger(rows + [row(id="XX-4"), row(id="XX-5", where="A2", proof="none -- x")])}, base=base)
+    assert run(root, "late", "--since", "HEAD") == 0
+    assert capsys.readouterr().out == "late: A1 -- XX-1\nlate since HEAD: A1 -- XX-4\nstate not judged: A2\n"
+    assert run(root, "late") == 0 and "added after acceptance not judged: no --since" in capsys.readouterr().out
+    assert run(root, "late", "--since", "nope") == 2 and "nope" in capsys.readouterr().out
+
+
+# expected from: card B15 CHECK KEYS (4): every heading of a frozen file covered (a row's section or a no-mechanism line);
+# a blob that differs from its freeze line -> `source moved since freeze: re-freeze`; the old repository is read by git only
+def test_source_root(tmp_path):
+    old = tmp_path / "old"
+    old.mkdir()
+    (old / "a.md").write_text("# A\n## One\n```\n## Fenced\n```\n## Two\n")
+    git(old, "init", "-q")
+    git(old, "add", "-A")
+    git(old, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "o")
+    blob, sha = git(old, "rev-parse", "HEAD:a.md")[:12], git(old, "rev-parse", "HEAD")
+    text = ledger([row(source="a.md", section=s, id="XX-%d" % i) for i, s in ((1, "A"), (2, "One"))], **{"source commit": sha})
+    root = world(tmp_path / "r", {"l.md": text.replace("0123456789ab", blob)})
+    assert carry.check(root, source_root=str(old))[0] == ['%s/l.md: heading "Two" of a.md has no row or no-mechanism line' % D]
+    world(tmp_path / "r", {"l.md": text.replace("0123456789ab", blob).replace("\n\n|", "\n- a.md :: Two -- why\n\n|")})
+    assert carry.check(root, source_root=str(old))[0] == []
+    (old / "a.md").write_text("moved")
+    (old / "b.md").write_text("new")
+    git(old, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "o2")
+    assert carry.check(root, source_root=str(old))[0] == ["%s/l.md: a.md: source moved since freeze: re-freeze" % D]
 
 
 def test_card_index_reads_keys_status_and_twice(tmp_path):  # card B15: B13's resolver exported (heading twice = two files)
