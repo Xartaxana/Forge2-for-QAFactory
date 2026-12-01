@@ -177,12 +177,11 @@ HOOK_DOOR = "the hook itself failed, not your change -- stop and tell the owner"
 
 
 def refused_lines(name, text, code):
-    """The lines of a refuse step that refused: its own text, which ends with its own door (refuse_git); a crash, a timeout
-    (code None) or a silent non-zero exit gets the fallback text and the HOOK_DOOR line -- never two door lines."""
-    own = text.rstrip()
-    if own and code is not None:
-        return [own]
-    return [own or "%s refused (exit %s)" % (name, code), "door: " + HOOK_DOOR]
+    """The lines of a refuse step that refused, ending with exactly one door line (AR-9, structural): its own text when its last
+    non-empty line starts with `door:` (refuse_git), else the text (or the fallback for a silent exit) and the HOOK_DOOR line --
+    an unguarded traceback or a `door:` line in the middle included (the Lead's call, t-9123)."""
+    own = text.rstrip() or "%s refused (exit %s)" % (name, code)
+    return [own] if own.splitlines()[-1].strip().startswith("door:") else [own, "door: " + HOOK_DOOR]
 
 
 def one_step(run, name, argv, stdin_text, timeout_s, keep):

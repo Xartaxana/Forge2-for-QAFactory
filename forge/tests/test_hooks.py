@@ -1321,8 +1321,11 @@ def test_run_steps_order_code_and_names():
     assert hio.io.run_steps([("a", ok, "refuse", 20), ("w", ["no-such-exe-zz"], "warn", 20)], "", [])[1][-1] == \
         "gates: ok (1 checks, w did not run)"
     rs = [hio.io.run_steps([("r", a, "refuse", t)], "", []) for a, t in ((["no-such-exe-zz"], 20), (py("import time;time.sleep(5)"), 0.3),
-          (py("import sys;sys.exit(3)"), 20), (py("import sys;print('x');print('door: own');sys.exit(1)"), 20))]  # crash, timeout, silent, own door
-    assert [(c, ls[-1], "\n".join(ls).count("door:")) for c, ls in rs] == [(1, HOOK_DOOR, 1), (1, HOOK_DOOR, 1), (3, HOOK_DOOR, 1), (1, "x\ndoor: own", 1)]
+          (py("import sys;sys.exit(3)"), 20), (py("import sys;print('x');print('door: own');sys.exit(1)"), 20),
+          (py("raise SystemExit('Traceback: boom')"), 20), (py("import sys;print('door: mid');print('after');sys.exit(1)"), 20))]
+    # crash, timeout, silent, own door last (unchanged), a traceback with no door, a door in the middle (the last line decides)
+    assert [(c, ls[-1], "\n".join(ls).count("door:")) for c, ls in rs] == [(1, HOOK_DOOR, 1), (1, HOOK_DOOR, 1), (3, HOOK_DOOR, 1),
+                                                                          (1, "x\ndoor: own", 1), (1, HOOK_DOOR, 1), (1, HOOK_DOOR, 2)]
     assert hio.io.run_steps([("w", py("import sys;sys.exit(9)"), "warn", 20)], "", [])[0] == 0  # a warn never changes the code
     assert hio.io.run_steps([("w", py("print('WARN: ok')"), "warn", 20)], "", []) == (0, ["gates: ok (1 checks)"])  # FH-6003 (F7 i)
     assert hio.io.run_steps([("w", py("import sys;print('Traceback');sys.exit(1)"), "warn", 20)], "", []) == \
