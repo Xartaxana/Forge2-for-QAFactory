@@ -4,7 +4,7 @@
 """pre-push <remote> <url> (cards C1-5, B8, B9, P13): refuses an outward act before CI is awaited.
 
 The pushed lines arrive as `<local ref> <local sha> <remote ref> <remote sha>`. Steps run in this fixed order and stop at the
-first refusal (N14): remote named -> [B19 slot: local/ refs, old roots] -> range scan -> measure/ clearance -> release
+first refusal (N14): remote named -> irreversible (B19: local/ refs, local-only history, old roots) -> range scan -> measure/ clearance -> release
 owner-word -> ci.py. A malformed line is refused and the others are still judged, but then ci.py is not run. Crash, git
 absent -> refuse. Each refusal that knows its repository root is journaled into logs/journal/git-hooks.jsonl; a crash refusal
 and one with no known root (git absent) write no line, only stderr (named residual: `crash refusals of git hooks journaled
@@ -36,11 +36,14 @@ DOORS = {
     "measure": "measure/ leaves the machine only after the owner clears it: measure_cleared is an owner-word line (F88)",
     "release": "a release push carries owner-word: <words> <date> in the pushed commit, a person's recorded word",
     "ci": "ci.py is green before a push; fix the red job, then push",
+    "history": "rebuild the reviewed commits on main without the local-only history (cherry-pick), then push that branch",
+    "shallow": "git fetch --unshallow, then push",
     "worktree": "retry, or push from a clean tree",
     "git": "git must run to judge the push; fix git, then push",
 }
 OWNER = re.compile(r"\s*owner-word: «(.+)» (\d{4}-\d{2}-\d{2})\s*", re.ASCII)
 HEX = re.compile(r"[0-9a-f]{40}")
+LOCAL_REF = re.compile(r"refs/(heads|tags)/local/")
 
 
 def owner_word(text):
@@ -146,6 +149,98 @@ def step_remote(root, name, url, act):
     return refusal or other_remote(root, cfg, name, url, act)
 
 
+def rungit(root, *args):
+    """(exit code, stdout, first stderr line) of one git call: B19 reads each exit itself (rev-parse -q and merge-base use 1)."""
+    try:
+        r = subprocess.run(["git", "-C", root] + list(args), capture_output=True, env=HIO.genv(ss.KEEP))
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ss.Cannot("cannot judge: git failed: %s" % exc)
+    return r.returncode, r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace").strip().split("\n")[0]
+
+
+def need(root, *args):
+    """stdout of a git call that must exit 0; any other exit is Cannot (an irreversible act fails closed)."""
+    code, out, err = rungit(root, *args)
+    if code:
+        raise ss.Cannot("cannot judge: git %s failed: %s" % (args[0], err or code))
+    return out
+
+
+def peel(root, rev):
+    """The commit of rev, or None when git says exit 1 with -q (no such commit: a tag of a tree has no history)."""
+    code, out, err = rungit(root, "rev-parse", "--verify", "-q", rev + "^{commit}")
+    if code > 1:
+        raise ss.Cannot("cannot judge: %s" % (err or code))
+    return out.strip() if code == 0 else None
+
+
+def is_ancestor(root, old, new):
+    code, _, err = rungit(root, "merge-base", "--is-ancestor", old, new)
+    if code > 1:
+        raise ss.Cannot("cannot judge: %s" % (err or code))
+    return code == 0
+
+
+def history(root, remote, sha, only, present):
+    """(n, first, held) of one pushed sha: its commits that are local-only and on no ref of the remote, the first of them, and
+    the old roots its history holds; (0, "", []) for a sha that is no commit."""
+    c = peel(root, sha)
+    if not c:
+        return 0, "", []
+    both = [x for x in need(root, "rev-list", c, "--not", "--remotes=" + remote).split() if x in only]
+    return len(both), both[0][:12] if both else "", [r for r in present if is_ancestor(root, r, c)]
+
+
+def line_refusals(f, memo):
+    """The refusal texts of one pushed line f = (ref, sha, remote ref, old sha) from the memo of its sha (n, first, held)."""
+    n, first, held = memo
+    out = ["local-only history: %d commits of %s are reachable from local/ or refs/original/ and not from main (first %s)"
+           % (n, f[0], first)] if n else []
+    return out + ["history holds the old forge's root %s (%s); publication cannot be undone; door: rebuild the branch on main "
+                  "without that history (cherry-pick or export)" % (r[:12], f[0]) for r in held]
+
+
+def old_roots(root):
+    """remote.json's `old_roots` as (list of 40-hex ids, None), or (None, refusal) when it is absent or malformed (B8's fail closed)."""
+    cfg, refusal = read_cfg(root)
+    roots = (cfg or {}).get("old_roots")
+    if refusal or not (isinstance(roots, list) and all(isinstance(x, str) and HEX.fullmatch(x) for x in roots)):
+        return None, refusal or ("remote.json old_roots missing or malformed (B19)", "remote")
+    return roots, None
+
+
+def joined(out):
+    """The refusal of a step from its lines (at most 20 shown: a push of 10000 refs stays readable), or None."""
+    return ("\n".join(out[:20] + ["... and %d more" % (len(out) - 20)] * (len(out) > 20)), "history") if out else None
+
+
+def step_irreversible(root, remote, url, act):
+    """B19 (H38, FH-1004): a push of a local/ ref, of local-only history or of a history holding an old forge root is refused;
+    every pushed line judged, every refusal named. Shallow clone, old_roots absent or malformed, any git failure -> refused."""
+    if not act:
+        return None
+    if need(root, "rev-parse", "--is-shallow-repository").strip() == "true":
+        return "cannot judge: shallow clone", "shallow"
+    roots, refusal = old_roots(root)
+    if refusal:
+        return refusal
+    if not roots:
+        print("WARN: old roots: none listed")
+    present = [r for r in roots if peel(root, r)]  # an absent root cannot be pushed: no line (forge 2's own case)
+    only = set(need(root, "rev-list", "--glob=refs/heads/local/*", "--glob=refs/tags/local/*", "--glob=refs/original/*",
+                    "--not", "refs/heads/main").split())  # once per push; main's commits stay out
+    memo, names, found = {}, [], []
+    for f in act:
+        bad = next((r for r in (f[0], f[2]) if LOCAL_REF.match(r)), None)
+        if bad:
+            names.append("local/ refs stay on this machine: %s" % bad)
+            continue
+        if f[1] not in memo:  # not setdefault: its argument would run git for each of 10000 lines
+            memo[f[1]] = history(root, remote, f[1], only, present)
+        found += line_refusals(f, memo[f[1]])
+    return joined(names + found)
+
+
 def step_scan(root, name, url, act):
     try:
         found = ss.scan(root, ss.load_table(root), ents_of(root, name, act)) if act else []
@@ -215,8 +310,9 @@ def step_ci(root, name, url, act):
 
 # B17 (b): the written order, each step its own process (`pre-push --step <name> <remote> <url>`) with its timeout in seconds
 # (None: ci.py's jobs carry their own, C1-6). The first refusal stops; the cheap refusals of outward acts stand before ci.py.
-# Slot, B19: local/ refs, local-only history and old roots go between "remote" and "scan".
-STEP = {"remote": (step_remote, 30), "scan": (step_scan, 300), "measure": (step_measure, 300), "release": (step_release, 30),
+# B19 is the "irreversible" step: local/ refs, local-only history and old roots, between "remote" and "scan" (120 s: a rev-list
+# per push, a merge-base per root and distinct pushed sha; past it the push is refused).
+STEP = {"remote": (step_remote, 30), "irreversible": (step_irreversible, 120), "scan": (step_scan, 300), "measure": (step_measure, 300), "release": (step_release, 30),
         "ci": (step_ci, None)}
 
 

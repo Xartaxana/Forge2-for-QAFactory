@@ -536,6 +536,39 @@ def main_refusal(sub, rest, tree):
     return letter, MAIN_DOORS[letter], why
 
 
+# B14 rule 3 clause (B19, t-1973 F15, FH-6116/6117): the wrappers a first word may be, with the options that take a value
+WRAP_MAX = 8
+WRAPPERS = {"env": ("-u", "--unset", "-C", "--chdir", "-S", "--split-string"), "nohup": (), "exec": ("-a",),
+            "nice": ("-n", "--adjustment"), "timeout": ("-s", "--signal", "-k", "--kill-after"),
+            "stdbuf": ("-i", "-o", "-e", "--input", "--output", "--error"),
+            "xargs": ("-I", "-n", "-P", "-L", "-d", "-E", "-s", "-a"), "builtin": (), "command": (),
+            "time": ("-f", "--format", "-o", "--output")}
+MAIN_DOORS["w"] = "run the git command without wrappers"
+
+
+def look_through(c):
+    """(the command a wrapper runs, False), looked through up to WRAP_MAX nested heads: option words and their values skipped,
+    `env`'s NAME=value words left to parse(), `timeout`'s duration skipped; (None, True) when another wrapper stands past the
+    limit (errs toward refusing, like an unreadable status)."""
+    n = 0
+    while c and c.head in WRAPPERS:
+        if n == WRAP_MAX:
+            return None, True
+        a, i = c.args, 0
+        while i < len(a) and a[i].startswith("-") and a[i] != "--":
+            i += 2 if a[i] in WRAPPERS[c.head] else 1
+        i += a[i:i + 1] == ["--"]
+        i += c.head == "timeout"
+        c, n = parse(a[i:], c.cwd, c.ps), n + 1
+    return c, False
+
+
+def git_refusal(c, base):
+    """B14 rule 3 for one command: main_refusal's tuple when c is a git command it refuses, else None."""
+    tree, _, i = git_chain(c.args, base or os.getcwd(), {}) if c and c.head == "git" else ("", 0, 0)
+    return main_refusal(c.args[i], c.args[i + 1:], tree) if tree and i < len(c.args) else None
+
+
 def main_rule(payload):
     """B14 rule 3: (command, letter, door, error) of the first git command of a shell call that it refuses, else None."""
     ti, cwd = payload.get("tool_input"), payload.get("cwd")
@@ -543,10 +576,10 @@ def main_rule(payload):
     if payload.get("tool_name") not in SHELLS or not isinstance(cmd, str):
         return None
     for c, _, base in walk(cmd, cwd if isinstance(cwd, str) else "", payload["tool_name"] == "PowerShell"):
-        tree, _, i = git_chain(c.args, base or os.getcwd(), {}) if c and c.head == "git" else ("", 0, 0)
-        r = main_refusal(c.args[i], c.args[i + 1:], tree) if tree and i < len(c.args) else None
+        c, deep = look_through(c)
+        r = ("w", MAIN_DOORS["w"], "") if deep else git_refusal(c, base)
         if r:
-            return ("git " + " ".join(c.args),) + r
+            return (cmd.strip()[:120] if deep else "git " + " ".join(c.args),) + r
     return None
 
 
