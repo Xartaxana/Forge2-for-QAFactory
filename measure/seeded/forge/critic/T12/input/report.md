@@ -7,7 +7,8 @@ Done:
 Witness (pytest: 146 passed):
 ```
 $ python -m pytest forge/tests/test_token_tools.py -q
-....................................................................     [100%]
+........................................................................ [ 98%]
+..                                                                       [100%]
 146 passed in 29.78s
 ```
 (145 before the change, one new test.)

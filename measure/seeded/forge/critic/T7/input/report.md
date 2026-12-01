@@ -8,7 +8,8 @@ Done:
 Witness:
 ```
 $ python -m pytest forge/tests/test_token_tools.py -q
-....................................................................     [100%]
+........................................................................ [ 97%]
+....                                                                     [100%]
 148 passed in 29.51s
 ```
 (145 passed before the change: git stash, same command.)

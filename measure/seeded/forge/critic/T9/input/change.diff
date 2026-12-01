@@ -19,7 +19,7 @@ index 97691cb..6901c05 100644
      return json.dumps(dict({"task": "", "by": "lead", "note": "n"}, **kw)) + "\n"
  
 diff --git a/forge/tools/snapshot.py b/forge/tools/snapshot.py
-index b0881fb..a40fa91 100644
+index b0881fb..3862044 100644
 --- a/forge/tools/snapshot.py
 +++ b/forge/tools/snapshot.py
 @@ -1,7 +1,8 @@
@@ -62,7 +62,7 @@ index b0881fb..a40fa91 100644
 -        with fh:
 -            fh.write(text)
 -        break
-+    path = os.path.join(d, time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) + ".md")  # the stamp names the file; two snapshots in one second never overwrite each other (mode x)
++    path = os.path.join(d, time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) + ".md")  # the stamp names the file
 +    tmp = os.path.join(d, "snapshot.tmp")  # written whole, then renamed: session_start never reads a half-written file
 +    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
 +        fh.write(text)
