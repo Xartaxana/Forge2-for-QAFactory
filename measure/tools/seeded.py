@@ -55,7 +55,8 @@ HEADER = ("schema", "note", "copies_root", "export", "host_paths", "launch", "ar
 HEADER_REQ = ("schema", "copies_root", "export", "host_paths", "launch", "arms")
 HOST = ("instructions", "role", "settings", "skills")
 LAUNCH_REQ = ("mechanism", "command", "judge_command", "version_command", "text_key", "models_key", "residual")
-LAUNCH = LAUNCH_REQ + ("sessions_dir",)  # sessions_dir: where the harness keeps session folders; optional, see sessions()
+LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming")  # where and how the harness keeps session folders; optional
+LAUNCH_TYPES = {"sessions_dir": str, "sessions_naming": str}  # a list crashed after scoring (critic t-2126 review 2 E)
 SOURCE = ("repo", "sha")
 KINDS = ("tree_overlay",)
 ROW = ("id", "kind", "source", "put", "remove", "closure", "model", "body")
@@ -169,7 +170,8 @@ def load_arms(root):
     doc = fields(read_doc(os.path.join(root, ARMS_REL), ARMS_REL), HEADER, HEADER_REQ, ARMS_REL)
     for name, allowed, need in (("host_paths", HOST, HOST), ("launch", LAUNCH, LAUNCH_REQ), ("export", SOURCE, SOURCE)):
         fields(doc[name], allowed, need, "%s %s" % (ARMS_REL, name))
-    rows = doc["arms"] if isinstance(doc["arms"], list) else []
+    types(doc["launch"], LAUNCH_TYPES, ARMS_REL + " launch")
+    rows =doc["arms"] if isinstance(doc["arms"], list) else []
     for i, row in enumerate(rows):
         check_row(row, i)
     check_rows(rows)
@@ -574,7 +576,7 @@ def verdicts_for(ex, task, tree, run_row, text):
 
 def score_rows(key, task, run_row, verdicts):
     return [{"task": task, "item": i, "ledger_row": ledger, "kind": kind, "judged_by": by, "arm": run_row["arm"],
-             "run": run_row["run"], "fingerprint": run_row.get("fingerprint", {}),
+             "run": run_row["run"], "rep": run_row.get("rep"), "fingerprint": run_row.get("fingerprint", {}),
              "catch": verdicts[i][0], "judge": verdicts[i][1], "tokens": run_row.get("tokens", {}),
              "wall": run_row.get("wall_s")} for i, ledger, by, kind in all_items(key)]
 
@@ -647,22 +649,29 @@ def repeated(ex, task, row, scores):
     return scores
 
 
+def repetition(s):
+    """A score row's repetition: the run id's exam stamp and its `rep` (a rerun shares both with the failed run); a row
+    with no rep (a judge-less fixture, a row written before rep) is its own repetition."""
+    return (s["run"].split("-", 1)[0], s["rep"]) if s.get("rep") is not None else s["run"]
+
+
 def outcomes(scores, rule="all"):
     """Per (task, item) the arm's outcome over its repetitions by `rule`; nothing measured is `unmeasured`."""
     marks = {}
     for s in scores:
-        marks.setdefault((s["task"], s["item"]), []).append(s["catch"])
-    return {k: (every if rule == "all" else majority)(c) for k, c in marks.items()}
+        marks.setdefault((s["task"], s["item"]), {}).setdefault(repetition(s), []).append(s["catch"])
+    if rule == "all":
+        return {k: every(list(reps.values())) for k, reps in marks.items()}
+    return {k: majority([c for rep in reps.values() for c in rep]) for k, reps in marks.items()}
 
 
-def every(catches):
-    """The stricter reading (Lead decision, W-200; AR-27 an unknown never passes): any miss is missed; caught when all
-    measured catches caught and no repetition went unmeasured, or, a failed run being rerun with both rows kept, at least
-    REPEAT_MIN measured ones caught; else unmeasured, so a lone catch beside unmeasured repetitions never ranks a rule."""
-    caught, missed = catches.count("caught"), catches.count("missed")
-    if missed:
+def every(reps):
+    """The stricter reading (D-9, W-200; AR-27 an unknown never passes), over repetitions (each a list of catches): any
+    miss is missed; caught only when every repetition holds a measured catch; else unmeasured. Counting catches read
+    [caught, caught, unmeasured] as caught with nothing rerun (critic t-2126 review 2 A)."""
+    if any("missed" in rep for rep in reps):
         return "missed"
-    return "caught" if caught and (caught == len(catches) or caught >= REPEAT_MIN) else "unmeasured"
+    return "caught" if reps and all("caught" in rep for rep in reps) else "unmeasured"
 
 
 def majority(catches):
@@ -715,7 +724,7 @@ def cleanup(ex):
     check); then the empty session folders. A failure is a printed line, never a crash and never silent."""
     for tree in sorted(glob.glob(os.path.join(glob.escape(ex.copies), "*", "tree"))):
         drop_tree(tree)
-    sessions(ex.doc["copies_root"], ex.doc["launch"])
+    sessions(ex.copies, ex.doc["launch"])
 
 
 def drop_tree(path):
@@ -730,12 +739,18 @@ def writable(func, path, _exc):
     func(path)
 
 
+ENV_REF = re.compile(r"\{env:([A-Za-z_][A-Za-z0-9_]*)\|([^}]*)\}")
+NAMINGS = {"cwd-nonalnum-dash": lambda path: re.sub(r"[^A-Za-z0-9]", "-", path)}  # Claude: C:/a_b.c -> C--a-b-c
+
+
 def projects_dir(launch):
-    """The harness's session folders from the launch row (`sessions_dir`, `{config_dir}` = CLAUDE_CONFIG_DIR or ~/.claude),
-    or None when the row names none: no path to one user or one harness in code (provision 8)."""
+    """The harness's session folders from the launch row: `sessions_dir` with `{env:NAME|default}` resolved, env name
+    and default both read from the row (provision 8; critic t-2126 review 2 D: no harness home coded here)."""
     template = launch.get("sessions_dir")
-    home = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
-    return template.replace("{config_dir}", home) if template else None
+    if not template:
+        return None
+    home = ENV_REF.sub(lambda m: os.environ.get(m.group(1)) or os.path.expanduser(m.group(2)), template)
+    return os.path.expanduser(home)
 
 
 def holds_file(path):
@@ -745,18 +760,25 @@ def holds_file(path):
     return found or bool(broken)
 
 
-def sessions(copies_root, launch):
-    """The harness names a session folder after the cwd path, every non-alphanumeric turned to `-`; every arm and judge cwd
-    sits under <copies_root>/forge-roles/, so only names starting with that path and `-` are this exam's (a bare prefix
-    swept other projects' empty folders, critic t-2126). An empty one goes bottom-up by os.rmdir: a file that appeared
-    meanwhile stops the removal, never rmtree."""
-    base = projects_dir(launch)
+def sessions(copies, launch):
+    """The harness names a session folder after the cwd path by the row's `sessions_naming`; every arm and judge cwd of
+    this exam sits under `copies` (<copies_root>/forge-roles/<role>/<stamp>), so only names starting with its name and
+    `-` are this exam's (a <copies_root>/forge-roles prefix deleted a sibling project's `...-forge-roles-backup`, critic
+    t-2126 review 2 B). The naming is lossy: a path naming to the same name is not told apart, hence empty folders
+    only. An empty one goes bottom-up by os.rmdir: a file that appeared meanwhile stops the removal, never rmtree."""
+    base, naming = projects_dir(launch), NAMINGS.get(launch.get("sessions_naming"))
     if base is None:
-        print("cleanup: session folders unknown for this launch")
+        print("cleanup: session folders unknown for this launch; session folders kept")
         return
-    prefix = re.sub(r"[^A-Za-z0-9]", "-", os.path.join(os.path.abspath(copies_root), "forge-roles")) + "-"
+    if naming is None:
+        print("cleanup: session naming unknown for this launch; session folders kept")
+        return
+    if not os.path.isdir(base):
+        print("cleanup: no session folder %s" % base)
+        return
+    prefix = naming(os.path.abspath(copies)) + "-"
     try:
-        for name in sorted(os.listdir(base) if os.path.isdir(base) else []):
+        for name in sorted(os.listdir(base)):
             path = os.path.join(base, name)
             if name.startswith(prefix) and os.path.isdir(path) and not holds_file(path):
                 drop_empty(path)

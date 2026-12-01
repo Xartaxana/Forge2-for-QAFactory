@@ -59,7 +59,8 @@ def world(tmp_path_factory):
            "launch": {"mechanism": "A", "command": py + ["{task}", "{model}"], "judge_command": py + ["judge", "{model}"],
                       "version_command": [sys.executable, "-c", "print('fixture 1')"], "text_key": "result",
                       "models_key": "modelUsage", "residual": "tools Read, Glob, Grep: no run, no write",
-                      "sessions_dir": "{config_dir}/projects"},
+                      "sessions_dir": "{env:CLAUDE_CONFIG_DIR|~/.claude}/projects",
+                      "sessions_naming": "cwd-nonalnum-dash"},
            "arms": [{"id": "new", "kind": "tree_overlay", "source": f2, "remove": [], "closure": [], "model": MODEL,
                      "put": {"instructions": "CLAUDE.md", "role": ".claude/agents/<role>.md"}},
                     {"id": "old", "kind": "tree_overlay", "source": old, "remove": rules, "closure": ["docs/TESTING.md"],
@@ -276,6 +277,8 @@ REFUSALS = [  # (what to change, expected fragment, expected from)
     ({"arm_field": {"closure": ["docs/GONE.md"]}}, "put source docs/GONE.md missing", "S11-1 edge: put source missing"),
     ({"arm_field": {"source": {"repo": "x", "sha": "0" * 40}}}, "frozen sha", "S11-1 edge: frozen sha unreachable"),
     ({"copies": "f2/inside"}, "outside every repo", "S11-1 edge: copies_root inside a repo"),
+    ({"launch": {"sessions_dir": ["a"]}}, "launch: field sessions_dir must be a str",
+     "critic t-2126 review 2 E, D-9: a list is refused before any run, never a crash after scoring"),
 ]
 
 
@@ -284,6 +287,7 @@ def test_refusals(world, capsys, change, fragment, src):
     tmp, doc = world
     doc = json.loads(json.dumps(doc))
     doc["arms"][0].update(change.get("arm_field", {}))
+    doc["launch"].update(change.get("launch", {}))
     doc["copies_root"] = os.path.join(tmp, change.get("copies", "copies"))
     root = lay(tmp, change.get("arms", doc), change.get("key", KEY), "refusal")
     code = seeded.main(["run", "--set", "critic", "--root", root])
@@ -465,26 +469,37 @@ def test_repeat_below_two_refused(world, monkeypatch, capsys):
     assert "at least 2" in capsys.readouterr().out and not os.path.isdir(os.path.join(root, seeded.RUNS_REL))
 
 
-def test_two_repetitions_then_cleanup(world, monkeypatch):
-    """W-200: every arm twice, each row with its index; W-203: trees gone, out/ kept, an empty session folder deleted, one
-    holding a file kept."""
+def harness_name(path):
+    """By hand, not the code's regex: the real folder C--QAFactory-forge2-wt-t-2109 of C:/QAFactory/forge2-wt/t-2109."""
+    return path.replace("\\", "-").replace("/", "-").replace(":", "-").replace(".", "-").replace("_", "-")
+
+
+def test_two_repetitions_then_cleanup(world, monkeypatch, tmp_path_factory):
+    """W-200 twice, rep on run and score rows; W-203 trees gone, out/ kept; D-9 only this exam's empty sessions go."""
     doc, root = stubbed(world, monkeypatch, "rep2")
-    sess = os.path.join(os.environ["CLAUDE_CONFIG_DIR"], "projects")
-    # the harness's name for a cwd, from the real folder C--QAFactory-forge2-wt-t-2109 of C:/QAFactory/forge2-wt/t-2109 (critic
-    # t-2126): written by hand here, not built with the code's regex
-    base = doc["copies_root"].replace("\\", "-").replace("/", "-").replace(":", "-").replace(".", "-").replace("_", "-")
-    prefix, keep = base + "-forge-roles", [base, base + "-forge-rolesX", base + "-old", "C--other-project"]
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path_factory.mktemp("h")))  # short: a session name nests the cwd path
+    sess, made = os.path.join(os.environ["CLAUDE_CONFIG_DIR"], "projects"), []
+    def leaving_sessions(spec, folder, out_dir, dry=False):  # the harness leaves a folder named after its cwd
+        made.append(os.path.join(sess, harness_name(os.path.abspath(folder))))
+        os.makedirs(os.path.join(made[-1], "sub"), exist_ok=True)
+        if len(made) == 1:
+            seeded.put_file(made[0], "t.jsonl", b"{}")  # a session that wrote a file
+        return arm_in_process(spec, folder, out_dir, dry)
+    monkeypatch.setattr(seeded, "call_arm", leaving_sessions)
+    base = harness_name(doc["copies_root"])
+    keep = [base, base + "-forge-rolesX", base + "-old", "C--other-project", base + "-forge-roles-backup",
+            base + "-forge-roles-critic-20000101T000000000000-T1-new-1"]
     for name in keep:
         os.makedirs(os.path.join(sess, name))
-    os.makedirs(os.path.join(sess, prefix + "-a", "sub"))
-    seeded.put_file(os.path.join(sess, prefix + "-b"), "t.jsonl", b"{}")
     assert seeded.main(["run", "--set", "critic", "--root", root]) == 0
     base = os.path.join(root, seeded.RUNS_REL, "critic")
-    runs = seeded.read_jsonl(os.path.join(base, os.listdir(base)[0], "runs.jsonl"))
-    assert {(r["arm"], r["rep"]) for r in runs if r["arm"] != "judge"} == {(w, n) for w in ("old", "new", "bare") for n in (1, 2)}
+    folder = os.path.join(base, os.listdir(base)[0])
+    want = {(w, n) for w in ("old", "new", "bare") for n in (1, 2)}
+    runs, scores = [seeded.read_jsonl(os.path.join(folder, f)) for f in ("runs.jsonl", "scores.jsonl")]
+    assert {(r["arm"], r["rep"]) for r in runs if r["arm"] != "judge"} == want == {(s["arm"], s["rep"]) for s in scores}
     left = [os.path.join(b, d) for b, ds, _ in os.walk(os.path.join(doc["copies_root"], "forge-roles")) for d in ds]
     assert not [d for d in left if d.endswith("tree")] and [d for d in left if d.endswith("out")], left
-    assert sorted(os.listdir(sess)) == sorted(keep + [prefix + "-b"])
+    assert len(made) > 1 and sorted(os.listdir(sess)) == sorted(keep + [os.path.basename(made[0])])
 
 
 def test_deletion_failure_is_printed(world, monkeypatch, capsys):
@@ -495,7 +510,7 @@ def test_deletion_failure_is_printed(world, monkeypatch, capsys):
 
 
 def test_exception_keeps_the_trees(world, monkeypatch):
-    """Lead decision (W-203): an exception before the task loop ends leaves every tree for the diagnosis."""
+    """W-203: an exception before the loop ends leaves THIS exam's trees (review 2 C: not the module-wide copies_root)."""
     _, root = stubbed(world, monkeypatch, "rep4")
     first, calls = fake_build, []
     def build_then_refuse(*a, **k):
@@ -505,12 +520,54 @@ def test_exception_keeps_the_trees(world, monkeypatch):
         return first(*a, **k)
     monkeypatch.setattr(seeded, "build", build_then_refuse)
     assert seeded.main(["run", "--set", "critic", "--root", root]) == 2
-    assert [d for _, ds, _ in os.walk(world[1]["copies_root"]) for d in ds if d == "tree"]
+    assert all(os.path.isdir(a[4]) for a in calls[:3]), [a[4] for a in calls[:3]]
 
 
-def test_unknown_session_folder_is_printed(capsys):
-    seeded.sessions("x", {})
-    assert "session folders unknown" in capsys.readouterr().out
+SESSION_ROW = {"sessions_dir": "{env:CLAUDE_CONFIG_DIR|~/.claude}/projects", "sessions_naming": "cwd-nonalnum-dash"}
+SESSIONS = [  # (launch change, None drops the key; folder holds a file; holds_file stub; must print; kept; expected from)
+    ({"sessions_dir": None}, False, None, "session folders unknown for this launch; session folders kept", True,
+     "D-9 / review 2 D: a second harness's row with no sessions_dir says its folders are kept"),
+    ({"sessions_naming": "other"}, False, None, "session naming unknown for this launch; session folders kept", True,
+     "review 2 D: a naming the code does not know"),
+    ({"sessions_dir": "{env:CLAUDE_CONFIG_DIR|~/.claude}/nope"}, False, None, "cleanup: no session folder ", True,
+     "review 2 E: a sessions_dir that is not a folder is printed"),
+    ({}, True, False, "cleanup failed: ", True,
+     "review 2 F, card C2-6: a file that appears after the check keeps the folder (os.rmdir, never rmtree)"),
+    ({}, False, None, "", False, "card C2-6: this exam's empty session folder goes"),
+]
+
+
+@pytest.mark.parametrize("change,with_file,stub,must,kept,src", SESSIONS)
+def test_session_cleanup_lines(tmp_path, monkeypatch, capsys, change, with_file, stub, must, kept, src):
+    copies = str(tmp_path / "c" / "forge-roles" / "critic" / "S")
+    path = os.path.join(os.environ["CLAUDE_CONFIG_DIR"], "projects", harness_name(copies) + "-T1-new-1")
+    os.makedirs(path)
+    if with_file:
+        seeded.put_file(path, "t.jsonl", b"{}")
+    if stub is not None:
+        monkeypatch.setattr(seeded, "holds_file", lambda p: stub)
+    seeded.sessions(copies, {k: v for k, v in dict(SESSION_ROW, **change).items() if v is not None})
+    assert must in capsys.readouterr().out and os.path.isdir(path) == kept, src
+
+
+REPS = [  # (score rows (run id, rep, catch) per item, expected outcome per item, expected from)
+    ({"D": [("S-1", 1, "caught"), ("S-2", 2, "caught"), ("S-3", 3, "unmeasured")]}, {"D": "unmeasured"},
+     "D-9, AR-27: two reps caught plus a rep with only unmeasured -> unmeasured"),
+    ({"D": [("S-1", 1, "unmeasured"), ("S-2", 1, "caught"), ("S-3", 2, "caught")]}, {"D": "caught"},
+     "card C2-6: a failed run rerun, both rows kept, counts by its rerun in that repetition"),
+    ({"D": [("S-1", 1, "caught"), ("S-2", 2, "caught"), ("S-3", 3, "unmeasured")],
+      "R": [("S-1", 1, "caught"), ("S-2", 2, "caught"), ("S-3", 3, "caught")]}, {"D": "unmeasured", "R": "caught"},
+     "D-9: --repeat 3, a run-judged item beside a critic item whose judge failed in rep 3"),
+    ({"D": [("A-1", 1, "caught"), ("B-1", 1, "unmeasured")]}, {"D": "unmeasured"},
+     "D-9: a repetition is the run id's stamp and rep: an earlier exam's rep 1 is another repetition"),
+    ({"D": [("S-1", 1, "caught"), ("S-2", 2, "missed"), ("S-3", 2, "caught")]}, {"D": "missed"}, "D-9: any miss -> missed"),
+]
+
+
+@pytest.mark.parametrize("by_item,expected,src", REPS)
+def test_item_score_by_repetition(by_item, expected, src):
+    scores = [{"task": "T1", "item": i, "run": run, "rep": rep, "catch": c} for i, rs in by_item.items() for run, rep, c in rs]
+    assert seeded.outcomes(scores) == {("T1", i): o for i, o in expected.items()}, src
 
 
 def test_item_score_over_repetitions_both_ways():
@@ -519,4 +576,7 @@ def test_item_score_over_repetitions_both_ways():
     assert (word(three, "all"), word(three, "majority")) == ("LOSS", "held"), "one miss = missed; 2 of 3 = caught"
     tie = rows("T1.D1", "L1", old="caught caught", new="caught missed", bare="missed")
     assert word(tie, "majority") == "unmeasured", "a tie is unmeasured"
-    assert [seeded.every(c) for c in (["caught", "unmeasured", "unmeasured"], ["unmeasured", "caught", "caught"], ["missed", "unmeasured"])] ==         ["unmeasured", "caught", "missed"], "Lead, W-200: a lone catch beside unmeasured runs never ranks; a rerun counts"
+    lone = rows("T1.D1", "L1", old="caught unmeasured unmeasured", new="caught caught", bare="missed")
+    assert word(lone, "all") == "unmeasured", "W-200, AR-27: a row with no rep is its own repetition; a lone catch never ranks"
+
+

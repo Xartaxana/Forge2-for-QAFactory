@@ -76,7 +76,7 @@ Every exam also carries:
 
 - The judge is a separate session; labels are blind (`lot.json` maps X/Y to arms). Each item gets `caught`, `missed` or `unsure`; `unsure` goes to a second judge and stays `missed` if still unsure.
 - For every miss, check the key for a bug FIRST. A wrong key looks exactly like a failed examinee. A key bug voids the item for all arms; rows stay.
-- An item is caught by an arm only when every repetition is measured and caught (the stricter reading; any miss is missed, an unmeasured one makes it unmeasured; `score --rule majority` shows the other, a tie is unmeasured).
+- An item is caught by an arm only when every repetition is measured and caught (the stricter reading, D-9; a failed run rerun inside its repetition counts by the rerun; any miss is missed, a repetition with no measured catch makes it unmeasured; `score --rule majority` shows the other, a tie is unmeasured).
 - `python -B measure/tools/seeded.py score --set <role> --date <yyyymmdd>` classes items: LOSS, GAIN, NOISE (no rules arm caught), does-not-rank (all arms caught), held (both rules arms caught, bare missed). A set ranks with at least 3 discriminating items.
 - Report per arm "solved N of M" next to the classes; that number is what the owner reads.
 - Record the exam row in `measure/seeded/forge/sets.yaml` (date, rules sha, model, losses, gains, rank, result path) and write `result.md` in the run folder, with what the exam does not show.
@@ -85,7 +85,7 @@ Every exam also carries:
 
 `seeded.py run` does this itself at the end of a complete run (W-203); a failed deletion is a printed `cleanup failed:` line, look at it.
 
-- **Empty session folders.** Every arm and judge session leaves an empty folder `C--QAFactory-forge2-copies-seeded-...` in the harness's sessions folder (`sessions_dir` in the arms.yaml launch row, `{config_dir}` = `CLAUDE_CONFIG_DIR` or `~/.claude`; 49 after the first critic exam). The runner deletes those named after `<copies_root>/forge-roles-` with no file in them, at any depth, and keeps one with a file or of another project.
+- **Empty session folders.** Every arm and judge session leaves an empty folder `C--QAFactory-forge2-copies-seeded-...` in the harness's sessions folder (`sessions_dir` and `sessions_naming` in the arms.yaml launch row, `{env:CLAUDE_CONFIG_DIR|~/.claude}` read from the row; 49 after the first critic exam). The runner deletes those named after this exam's folder `<copies_root>/forge-roles/<role>/<stamp>` plus `-` with no file in them, at any depth, and keeps one with a file or of another exam. The naming is lossy: a path that names to the same folder cannot be told apart, so only empty folders go. A row without these keys prints that the session folders are kept; a missing folder prints `cleanup: no session folder <path>`.
 - **Arm trees.** `<copies_root>/forge-roles/<role>/<stamp>/<run>/tree` is about 1.4 MB per run and is rebuilt from the frozen sha: the runner deletes it after scoring. `out/` stays (the arm's raw answer, `raw.txt`, `run.json`): it is the only evidence for a key-bug check.
 - **Worktrees** opened for the set: removed after the merge.
 
