@@ -58,11 +58,11 @@ def count_rows(root, rel):
 
 
 def items(root, rev, out=str):
-    """B16 (b): files by MECH, settings hook commands, ci ids, gate rows by id; an unlisted tree or an unread shape is exit 2 (AR-27)."""
+    """B16 (b): MECH files, settings hook commands, ci ids, gate rows by id, encoded (N23, H1); an unlisted tree or an unread shape is exit 2 (AR-27)."""
     names = ratchets.tree_names(root, rev)
     if VIEWS in names:  # t-2128 G10 (the Lead): no view:<id> counter yet, so its rows would pass unseen
         raise ratchets.Refuse("%s: view rows not counted (B16 residual: no view:<id> counter)" % VIEWS)
-    found = {f for f in names if any(fnmatch.fnmatchcase(f, p) and f.count("/") == p.count("/") for p in MECH)}
+    found = {ratchets.encode(f) for f in names if any(fnmatch.fnmatchcase(f, p) and f.count("/") == p.count("/") for p in MECH)}
     return found | hooks(root, rev, out) | ids(root, rev, "forge/ci-jobs.json", "ci:") | ids(root, rev, GATES, "gate:", "rows")
 
 

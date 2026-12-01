@@ -298,7 +298,8 @@ def test_doors(tmp_path):
 # expected from: B16 (b) part8:104 and K2, the verdict t-2128 rows W1-W5: a new tool/hook/yaml/settings entry without a `mechanism:` line red, with it
 # green, a `card <id>` part allowed, a blank part red, a covered id is a whole token, a removed tool green, a rename red, a line for no new item printed;
 # review 2: G3 (a command id is built encoded, its line covers it), G6 (the Lead: a command-less entry printed, no item), G10 (the Lead: gate rows by
-# id, a dashboard.yaml refused), G1/G5 (malformed settings and a ci row with no id: exit 2)
+# id, a dashboard.yaml refused), G1/G5 (malformed settings and a ci row with no id: exit 2); review 3: H1 (a tool path with a space is covered by
+# its printed id, N23), H2 (a gate row with a non-string id: exit 2)
 LINE = "mechanism: %s -- protects p; origin card A9; cost %s; pays CI"
 PY = 'python "$X/forge/hooks/%s"'
 SET = lambda ev, *cmds: json.dumps({"hooks": {ev: [{"hooks": [{"type": "command", "command": c} if c else {"type": "prompt"} for c in cmds]}]}})
@@ -317,11 +318,13 @@ def mech(tmp_path_factory):
              (LINE % ("forge/tools/precheck.py", "card A9"), {"forge/tools/precheck.py": "p\n", ".claude/settings.json": SET("Start", h, sh, None, PY % "check.py")}),
              (LINE % ("forge/tools/q.py", "card A9") + "\n", {"forge/tools/x.py": None}),
              ("rename", {"forge/tools/y.py": None, "forge/tools/y2.py": "y\n"}), ("non-ascii name", {"forge/tools/\u0444.py": "f\n"}),
-             (LINE % ("settings:echo%20hi", "card A9"), {".claude/settings.json": SET("Stop", h, sh, None, PY % "check.py", "echo  hi")}),
+             (LINE % ("settings:echo%20hi, forge/tools/a%20b.py", "card A9"),
+              {".claude/settings.json": SET("Stop", h, sh, None, PY % "check.py", "echo  hi"), "forge/tools/a b.py": "ab\n"}),
              (LINE % ("factory/data/gate-rules.yaml", "card A9"), {"factory/data/gate-rules.yaml": '{"rows": [{"id": "X1"}]}'}),
              ("ci row with no id", {"forge/ci-jobs.json": '[{"id": "size"}, {"name": "refs"}]'}),
              ("malformed settings", {"forge/ci-jobs.json": '[{"id": "size"}]', ".claude/settings.json": '{"hooks": {"Stop": {"hooks": []}}}'}),
-             ("views", {".claude/settings.json": SET("Stop", h), "factory/data/dashboard.yaml": '{"rows": []}'})]
+             ("views", {".claude/settings.json": SET("Stop", h), "factory/data/dashboard.yaml": '{"rows": []}'}),
+             ("gate id not a string", {"factory/data/dashboard.yaml": None, "factory/data/gate-rules.yaml": '{"rows": [{"id": 5}]}'})]
     return world(tmp_path_factory, steps)
 
 
@@ -334,7 +337,8 @@ def mech(tmp_path_factory):
                                              (15, 1, "mechanism::forge/tools/"),
                                              (16, 0, "not counted: Stop hook entry without a command (type prompt)"),
                                              (17, 1, "mechanism::gate:X1"), (18, 2, "forge/ci-jobs.json: each row needs"),
-                                             (19, 2, "hooks must be"), (20, 2, "dashboard.yaml: view rows not counted")])
+                                             (19, 2, "hooks must be"), (20, 2, "dashboard.yaml: view rows not counted"),
+                                             (21, 2, "gate-rules.yaml: each row needs")])
 def test_mechanism_lines(mech, head, code, has):
     g, shas, checkout = mech
     checkout(head)
