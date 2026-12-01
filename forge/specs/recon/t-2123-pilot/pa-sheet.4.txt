@@ -1,0 +1,191 @@
+PA-229 partly -> the row itself: verdict `carried`, where stays `C3-5 + C3-2`, note `the missing half is PA-524`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-524 right after it: verdict `carried-differently` | where `A35` | note starts `missing half of PA-229; A35 L16` | decider `-`
+  missing (the old searched cell): missing: a ledger and delivery verdict file; words: ledger, delivery_verdict, check_delivery
+  theme T16 (carry), otherwise; layout line A35 L16 (D): the delivery word and ledger = C3-5's counts and three outcomes by code (P21); a triage the report cannot rest on -> a finding `about` that row (A3); a cross-story obligations file is phase 5 (C2-1 not carried refs:A36, A37), the item stays in Left to you
+
+PA-231 not-found -> verdict `carried` | where `A35` | note starts `A35 L6` | decider `architect 2026-11-26 T6`
+  theme T6 (carry), as-theme; layout line A35 L6 (C): A12 and C4-5: factory stage, conductor and critic transitions are `run_stage.py`'s. Authorized host collaboration has no special factory or human authority (a: n/a -- K5)
+
+PA-233 partly -> the row itself: verdict `carried`, where stays `C3-5`, note `the missing half is PA-525`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-525 right after it: verdict `carried-differently` | where `A35` | note starts `missing half of PA-233; A35 L2` | decider `architect 2026-11-26 T1`
+  missing (the old searched cell): missing: tried table; code-owned counts exist; words: tried table, witness
+  theme T1 (carried-differently), as-theme; layout line A35 L2 (D): each stage is a role; it hands the story record whole (C3-1, never a summary); each item read against its witness: record rows with A26's tried list and How checked (A21); the plan is read by the G3 critic and the person at G3.P (the old strategist had none)
+
+PA-234 not-found -> verdict `carried-differently` | where `A35` | note starts `A35 L16` | decider `-`
+  theme T16 (carry), otherwise; layout line A35 L16 (D): the delivery word and ledger = C3-5's counts and three outcomes by code (P21); a triage the report cannot rest on -> a finding `about` that row (A3); a cross-story obligations file is phase 5 (C2-1 not carried refs:A36, A37), the item stays in Left to you
+
+PA-235 partly -> the row itself: verdict `carried`, where stays `C3-5`, note `the missing half is PA-526`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-526 right after it: verdict `carried` | where `A35` | note starts `missing half of PA-235; A35 L15` | decider `architect 2026-11-26 T16`
+  missing (the old searched cell): missing: left-item kinds and per-item fields; words: left_items, handed test, stricter assert
+  theme T16 (carry), as-theme; layout line A35 L15 (C): `report` and C3-5's Left to you (t-1978 F12; doc-scribe line 23): Left with you is whole -- one item per left entry, each naming its requirement, its check, whether a test exists and where it would run; four kinds, each built by code into Left to you: a test not executable here (`executable_where`, C4-4), a deferral the person worded (reason `person decided not to check`), an expectation nobody confirmed (kind `none`, or a kind whose question is unanswered, C3-8), a red of cause `expectation_stricter_than_requirement` (the person decides, A26 L4); with no round left the report is built on what exists, the gap named under Factory defects (a: `left entry`)
+
+PA-238 partly -> the row itself: verdict `carried`, where stays `C4-2`, note `the missing half is PA-527`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-527 right after it: verdict `carried-differently` | where `A35` | note starts `missing half of PA-238; A35 L16` | decider `-`
+  missing (the old searched cell): missing: return to the reds stage with a quote; words: back to analyst, shortfall, bug draft
+  theme T16 (carry), otherwise; layout line A35 L16 (D): the delivery word and ledger = C3-5's counts and three outcomes by code (P21); a triage the report cannot rest on -> a finding `about` that row (A3); a cross-story obligations file is phase 5 (C2-1 not carried refs:A36, A37), the item stays in Left to you
+
+PA-239 not-found -> verdict `carried` | where `A35` | note starts `A35 L14` | decider `architect 2026-11-26 T19`
+  theme T19 (carry), as-theme; layout line A35 L14 (C): `report`: `P/doc-scribe` § Where bugs hide at this stage, 10 bullets (31-40), and § Techniques, 13 bullets (45-57), whole; except PA-242 -> A33 L15; found: PA-240 -> C3-3, 241, 247, 248, 251 -> C3-5 (a: `upstream defect`)
+
+PA-242 partly -> the row itself: verdict `carried`, where stays `C4-4`, note `the missing half is PA-528`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-528 right after it: verdict `carried-differently` | where `A33` | note starts `missing half of PA-242; A33 L15` | decider `-`
+  missing (the old searched cell): missing: the count rule; results carry not_reached and setup_stopped apart; words: not executed, handed over, count
+  theme T20 (carry), otherwise; layout line A33 L15 (D): not executed = results `not_reached` and summary `unknown` (C4-4), never passed; `red-analysis`: a run whose summary is `unknown` is read in its raw output; a failure it shows is triaged as a red; the run is never counted passed (PA-298, analyst Tools line 87) (a: `read in its raw output`); counts by code, handed and skipped apart (C3-5 Not proven, traceability `not_run`); a draft from reading code names the requirement (G5.3) and the code place: path, line, quote (`bug` rule)
+
+PA-243 partly -> the row itself: verdict `carried`, where stays `C3-5`, note `the missing half is PA-529`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-529 right after it: verdict `carried` | where `A35` | note starts `missing half of PA-243; A35 L14` | decider `architect 2026-11-26 T16`
+  missing (the old searched cell): missing: steps-and-answer for left items and story-first order; counts equal the record by code; words: no steps, appendix, person's story
+  theme T16 (carry), as-theme; layout line A35 L14 (C): `report`: `P/doc-scribe` § Where bugs hide at this stage, 10 bullets (31-40), and § Techniques, 13 bullets (45-57), whole; except PA-242 -> A33 L15; found: PA-240 -> C3-3, 241, 247, 248, 251 -> C3-5 (a: `upstream defect`)
+
+PA-244 not-found -> verdict `carried` | where `A35` | note starts `A35 L14` | decider `architect 2026-11-26 T16`
+  theme T16 (carry), as-theme; layout line A35 L14 (C): `report`: `P/doc-scribe` § Where bugs hide at this stage, 10 bullets (31-40), and § Techniques, 13 bullets (45-57), whole; except PA-242 -> A33 L15; found: PA-240 -> C3-3, 241, 247, 248, 251 -> C3-5 (a: `upstream defect`)
+
+PA-245 not-found -> verdict `carried` | where `A35` | note starts `A35 L14` | decider `architect 2026-11-26 T16`
+  theme T16 (carry), as-theme; layout line A35 L14 (C): `report`: `P/doc-scribe` § Where bugs hide at this stage, 10 bullets (31-40), and § Techniques, 13 bullets (45-57), whole; except PA-242 -> A33 L15; found: PA-240 -> C3-3, 241, 247, 248, 251 -> C3-5 (a: `upstream defect`)
+
+PA-246 not-found -> verdict `carried` | where `A35` | note starts `A35 L14` | decider `architect 2026-11-26 T16`
+  theme T16 (carry), as-theme; layout line A35 L14 (C): `report`: `P/doc-scribe` § Where bugs hide at this stage, 10 bullets (31-40), and § Techniques, 13 bullets (45-57), whole; except PA-242 -> A33 L15; found: PA-240 -> C3-3, 241, 247, 248, 251 -> C3-5 (a: `upstream defect`)
+
+PA-249 not-found -> verdict `carried` | where `A35` | note starts `A35 L14` | decider `architect 2026-11-26 T16`
+  theme T16 (carry), as-theme; layout line A35 L14 (C): `report`: `P/doc-scribe` § Where bugs hide at this stage, 10 bullets (31-40), and § Techniques, 13 bullets (45-57), whole; except PA-242 -> A33 L15; found: PA-240 -> C3-3, 241, 247, 248, 251 -> C3-5 (a: `upstream defect`)
+
+PA-250 partly -> the row itself: verdict `carried`, where stays `C4-3`, note `the missing half is PA-530`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-530 right after it: verdict `carried` | where `A35` | note starts `missing half of PA-250; A35 L14` | decider `architect 2026-11-26 T16`
+  missing (the old searched cell): missing: the limit and brevity rules; options with cost exist; words: limit statement, yes or no, essay
+  theme T16 (carry), as-theme; layout line A35 L14 (C): `report`: `P/doc-scribe` § Where bugs hide at this stage, 10 bullets (31-40), and § Techniques, 13 bullets (45-57), whole; except PA-242 -> A33 L15; found: PA-240 -> C3-3, 241, 247, 248, 251 -> C3-5 (a: `upstream defect`)
+
+PA-254 partly -> the row itself: verdict `carried`, where stays `C3-5`, note `the missing half is PA-531`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-531 right after it: verdict `carried` | where `A35` | note starts `missing half of PA-254; A35 L15` | decider `architect 2026-11-26 T16`
+  missing (the old searched cell): missing: gap lines under Factory defects; words: no return left, standing line, accepted with a gap
+  theme T16 (carry), as-theme; layout line A35 L15 (C): `report` and C3-5's Left to you (t-1978 F12; doc-scribe line 23): Left with you is whole -- one item per left entry, each naming its requirement, its check, whether a test exists and where it would run; four kinds, each built by code into Left to you: a test not executable here (`executable_where`, C4-4), a deferral the person worded (reason `person decided not to check`), an expectation nobody confirmed (kind `none`, or a kind whose question is unanswered, C3-8), a red of cause `expectation_stricter_than_requirement` (the person decides, A26 L4); with no round left the report is built on what exists, the gap named under Factory defects (a: `left entry`)
+
+PA-255 not-found -> verdict `carried-differently` | where `A35` | note starts `A35 L16` | decider `-`
+  theme T16 (carry), otherwise; layout line A35 L16 (D): the delivery word and ledger = C3-5's counts and three outcomes by code (P21); a triage the report cannot rest on -> a finding `about` that row (A3); a cross-story obligations file is phase 5 (C2-1 not carried refs:A36, A37), the item stays in Left to you
+
+PA-256 not-found -> verdict `dropped` | where `A35` | note starts `A35 L1` | decider `spec A35`
+  theme T1 (carried-differently), otherwise; layout line A35 L1 (X): the per-item digest line as a form: dropped at theme level, `decider: architect 2026-11-26 T1`; purpose -> a record row per item, counts by `docs_build.py` (C3-5)
+
+PA-258 partly -> the row itself: verdict `carried`, where stays `C4-1`, note `the missing half is PA-532`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-532 right after it: verdict `carried-differently` | where `A34` | note starts `missing half of PA-258; A34 L11` | decider `architect 2026-11-26 T28`
+  missing (the old searched cell): missing: halt wording; no_move is the conductor seam; words: cannot assemble, halt, roll-call
+  theme T28 (carried-differently), as-theme; layout line A34 L11 (D): stops are C4-3 (`critical`, `conductor`) and A5; "stop only when the data is absent" -> X1's empty outcome or `source unavailable` with attempt, other work goes on; the fixed halt wording dropped at theme level (T28); a critic's return is a finding, not a question (C4-2)
+
+PA-259 partly -> the row itself: verdict `carried`, where stays `C3-3`, note `the missing half is PA-533`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-533 right after it: verdict `carried-differently` | where `A33` | note starts `missing half of PA-259; A33 L11` | decider `-`
+  missing (the old searched cell): missing: three isolated reruns and the capped hand-back; words: isolated rerun, FLAKY, TEST_BUG, mechanism
+  theme T18 (carry), otherwise; layout line A33 L11 (D): closed causes `red-causes.yaml` (C3-3); three isolated runs (A26 OLD LIMITS); the repair is `reds`' own (A16, G5.4) inside A1's caps
+
+PA-261 not-found -> verdict `carried` | where `A35` | note starts `A35 L6` | decider `architect 2026-11-26 T6`
+  theme T6 (carry), as-theme; layout line A35 L6 (C): A12 and C4-5: factory stage, conductor and critic transitions are `run_stage.py`'s. Authorized host collaboration has no special factory or human authority (a: n/a -- K5)
+
+PA-264 partly -> the row itself: verdict `carried`, where stays `C3-3`, note `the missing half is PA-534`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-534 right after it: verdict `carried` | where `A33` | note starts `missing half of PA-264; A33 L5` | decider `architect 2026-11-26 T9`
+  missing (the old searched cell): missing: discriminating evidence; evidence presence per red exists; words: discriminating, evidence path, triage row
+  theme T9 (carry), as-theme; layout line A33 L5 (C): on `red-analysis` by A26 L1, L3 (§ Where bugs hide, 14, whole), L4 (§ Techniques, 15, whole): not doubled; except, in those whole citations (amends A26 L3, L4 by pointer): PA-271, 280, 281, 283, 286, 288 -> L10; line 52's question and person's-words halves (PA-279) -> A31 L18 on `questions` (read at `reds`, t-1977 F1), its first sentence stays on `red-analysis`; found: PA-272 -> C3-3 (`expectation_stricter_than_requirement`), 274 -> C3-8, 275, 287 -> A16 (`amend:A16` on the same page), 282 -> A26 L2; a suspicion a stage cannot settle is handed to `reds`, which owes it an answer (A28 (d))
+
+PA-266 partly -> the row itself: verdict `carried`, where stays `C3-3`, note `the missing half is PA-535`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-535 right after it: verdict `carried` | where `A33` | note starts `missing half of PA-266; A33 L20` | decider `architect 2026-11-26 T26`
+  missing (the old searched cell): missing: control block; the two causes exist; words: control block, case_or_expectation_error, product_bug
+  theme T26 (carry), as-theme; layout line A33 L20 (C): `stand` (read at `tests` and `reds`, F215 (a)) beyond A26 L25: a second route (a direct call, stand health) before blaming either side; a product answer is a red, never a stand block; a block from the test's own fixture or tool is the author's defect; an obstacle shown is cleared and the step rerun; a stand block names its owner and remedy (PA-375); a step failing twice with nothing in its way is `inconclusive` (runner line 50): the default stays the product -- handed to `reds` (A28 (d)) with both attempts' captures, never `stand unavailable` without a shown obstacle; a defect of the check apart from the product's, by a control (A26 L4) (a: `second route`)
+
+PA-267 not-found -> verdict `carried` | where `A33` | note starts `A33 L5` | decider `architect 2026-11-26 T9`
+  theme T9 (carry), as-theme; layout line A33 L5 (C): on `red-analysis` by A26 L1, L3 (§ Where bugs hide, 14, whole), L4 (§ Techniques, 15, whole): not doubled; except, in those whole citations (amends A26 L3, L4 by pointer): PA-271, 280, 281, 283, 286, 288 -> L10; line 52's question and person's-words halves (PA-279) -> A31 L18 on `questions` (read at `reds`, t-1977 F1), its first sentence stays on `red-analysis`; found: PA-272 -> C3-3 (`expectation_stricter_than_requirement`), 274 -> C3-8, 275, 287 -> A16 (`amend:A16` on the same page), 282 -> A26 L2; a suspicion a stage cannot settle is handed to `reds`, which owes it an answer (A28 (d))
+
+PA-269 not-found -> verdict `carried-differently` | where `A33` | note starts `A33 L7` | decider `-`
+  theme T9 (carry), otherwise; layout line A33 L7 (D): no runner-to-analyst contract: the record is the handoff (A35 L2) and `reds` judges every red itself; diagnostics are its own `run_tests.py` runs (A26 L4); evidence by `evidence.py` with sha256 (C4-4), figures from the journal (C4-6); a doubt about a check travels with the red unchanged (A16) or as a handed place (A28 (d)); one batch, one checker; walks by the performer's road (A26 L11)
+
+PA-270 not-found -> verdict `carried` | where `A33` | note starts `A33 L5` | decider `architect 2026-11-26 T9`
+  theme T9 (carry), as-theme; layout line A33 L5 (C): on `red-analysis` by A26 L1, L3 (§ Where bugs hide, 14, whole), L4 (§ Techniques, 15, whole): not doubled; except, in those whole citations (amends A26 L3, L4 by pointer): PA-271, 280, 281, 283, 286, 288 -> L10; line 52's question and person's-words halves (PA-279) -> A31 L18 on `questions` (read at `reds`, t-1977 F1), its first sentence stays on `red-analysis`; found: PA-272 -> C3-3 (`expectation_stricter_than_requirement`), 274 -> C3-8, 275, 287 -> A16 (`amend:A16` on the same page), 282 -> A26 L2; a suspicion a stage cannot settle is handed to `reds`, which owes it an answer (A28 (d))
+
+PA-271 not-found -> verdict `carried` | where `A33` | note starts `A33 L10` | decider `architect 2026-11-26 T18`
+  theme T18 (carry), as-theme; layout line A33 L10 (C): on `red-analysis` by A26 L3, L4, L5: not doubled; added: test_report Not proven lists each obligation whose test has a live `flaky` red, with its mechanism, and never under Proven, a later green included (PA-288: an unfixed flake is not verified; F217 (a): the repair and the reruns the red cites print beside it for the person) (the flaky debt, verdict T18)
+
+PA-273 not-found -> verdict `carried` | where `A33` | note starts `A33 L5` | decider `architect 2026-11-26 T9`
+  theme T9 (carry), as-theme; layout line A33 L5 (C): on `red-analysis` by A26 L1, L3 (§ Where bugs hide, 14, whole), L4 (§ Techniques, 15, whole): not doubled; except, in those whole citations (amends A26 L3, L4 by pointer): PA-271, 280, 281, 283, 286, 288 -> L10; line 52's question and person's-words halves (PA-279) -> A31 L18 on `questions` (read at `reds`, t-1977 F1), its first sentence stays on `red-analysis`; found: PA-272 -> C3-3 (`expectation_stricter_than_requirement`), 274 -> C3-8, 275, 287 -> A16 (`amend:A16` on the same page), 282 -> A26 L2; a suspicion a stage cannot settle is handed to `reds`, which owes it an answer (A28 (d))
+
+PA-276 partly -> the row itself: verdict `carried`, where stays `C2-6`, note `the missing half is PA-536`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-536 right after it: verdict `carried` | where `A33` | note starts `missing half of PA-276; A33 L5` | decider `architect 2026-11-26 T9`
+  missing (the old searched cell): missing: the rule text; words: one cause, side by side, start state
+  theme T9 (carry), as-theme; layout line A33 L5 (C): on `red-analysis` by A26 L1, L3 (§ Where bugs hide, 14, whole), L4 (§ Techniques, 15, whole): not doubled; except, in those whole citations (amends A26 L3, L4 by pointer): PA-271, 280, 281, 283, 286, 288 -> L10; line 52's question and person's-words halves (PA-279) -> A31 L18 on `questions` (read at `reds`, t-1977 F1), its first sentence stays on `red-analysis`; found: PA-272 -> C3-3 (`expectation_stricter_than_requirement`), 274 -> C3-8, 275, 287 -> A16 (`amend:A16` on the same page), 282 -> A26 L2; a suspicion a stage cannot settle is handed to `reds`, which owes it an answer (A28 (d))
+
+PA-277 partly -> the row itself: verdict `carried`, where stays `A4`, note `the missing half is PA-537`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-537 right after it: verdict `carried` | where `A33` | note starts `missing half of PA-277; A33 L5` | decider `architect 2026-11-26 T9`
+  missing (the old searched cell): missing: walking each suspicion to a verdict; a suspicious look becomes a question; words: suspicion, guess, walked
+  theme T9 (carry), as-theme; layout line A33 L5 (C): on `red-analysis` by A26 L1, L3 (§ Where bugs hide, 14, whole), L4 (§ Techniques, 15, whole): not doubled; except, in those whole citations (amends A26 L3, L4 by pointer): PA-271, 280, 281, 283, 286, 288 -> L10; line 52's question and person's-words halves (PA-279) -> A31 L18 on `questions` (read at `reds`, t-1977 F1), its first sentence stays on `red-analysis`; found: PA-272 -> C3-3 (`expectation_stricter_than_requirement`), 274 -> C3-8, 275, 287 -> A16 (`amend:A16` on the same page), 282 -> A26 L2; a suspicion a stage cannot settle is handed to `reds`, which owes it an answer (A28 (d))
+
+PA-278 not-found -> verdict `carried` | where `A33` | note starts `A33 L5` | decider `architect 2026-11-26 T9`
+  theme T9 (carry), as-theme; layout line A33 L5 (C): on `red-analysis` by A26 L1, L3 (§ Where bugs hide, 14, whole), L4 (§ Techniques, 15, whole): not doubled; except, in those whole citations (amends A26 L3, L4 by pointer): PA-271, 280, 281, 283, 286, 288 -> L10; line 52's question and person's-words halves (PA-279) -> A31 L18 on `questions` (read at `reds`, t-1977 F1), its first sentence stays on `red-analysis`; found: PA-272 -> C3-3 (`expectation_stricter_than_requirement`), 274 -> C3-8, 275, 287 -> A16 (`amend:A16` on the same page), 282 -> A26 L2; a suspicion a stage cannot settle is handed to `reds`, which owes it an answer (A28 (d))
+
+PA-279 partly -> the row itself: verdict `carried`, where stays `C3-8`, note `the missing half is PA-538`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-538 right after it: verdict `carried` | where `A31` | note starts `missing half of PA-279; A31 L18` | decider `architect 2026-11-26 T30`
+  missing (the old searched cell): missing: both readings quoted; words: both readings, silent requirement, person's words
+  theme T30 (carry), as-theme; layout line A31 L18 (C): `questions`: two tenable readings -> one question with both quoted, and go on; a person's own words about what they called a bug are the expectation (C3-8 `person_word`) (a: `both readings`)
+
+PA-280 not-found -> verdict `carried` | where `A33` | note starts `A33 L10` | decider `architect 2026-11-26 T18`
+  theme T18 (carry), as-theme; layout line A33 L10 (C): on `red-analysis` by A26 L3, L4, L5: not doubled; added: test_report Not proven lists each obligation whose test has a live `flaky` red, with its mechanism, and never under Proven, a later green included (PA-288: an unfixed flake is not verified; F217 (a): the repair and the reruns the red cites print beside it for the person) (the flaky debt, verdict T18)
+
+PA-281 not-found -> verdict `carried` | where `A33` | note starts `A33 L10` | decider `architect 2026-11-26 T18`
+  theme T18 (carry), as-theme; layout line A33 L10 (C): on `red-analysis` by A26 L3, L4, L5: not doubled; added: test_report Not proven lists each obligation whose test has a live `flaky` red, with its mechanism, and never under Proven, a later green included (PA-288: an unfixed flake is not verified; F217 (a): the repair and the reruns the red cites print beside it for the person) (the flaky debt, verdict T18)
+
+PA-283 partly -> the row itself: verdict `carried`, where stays `C3-3`, note `the missing half is PA-539`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-539 right after it: verdict `carried` | where `A33` | note starts `missing half of PA-283; A33 L10` | decider `architect 2026-11-26 T18`
+  missing (the old searched cell): missing: three-rerun rule and mechanism list; the flaky cause exists; words: isolated, three runs, flaky mechanism
+  theme T18 (carry), as-theme; layout line A33 L10 (C): on `red-analysis` by A26 L3, L4, L5: not doubled; added: test_report Not proven lists each obligation whose test has a live `flaky` red, with its mechanism, and never under Proven, a later green included (PA-288: an unfixed flake is not verified; F217 (a): the repair and the reruns the red cites print beside it for the person) (the flaky debt, verdict T18)
+
+PA-284 not-found -> verdict `carried` | where `A33` | note starts `A33 L5` | decider `architect 2026-11-26 T9`
+  theme T9 (carry), as-theme; layout line A33 L5 (C): on `red-analysis` by A26 L1, L3 (§ Where bugs hide, 14, whole), L4 (§ Techniques, 15, whole): not doubled; except, in those whole citations (amends A26 L3, L4 by pointer): PA-271, 280, 281, 283, 286, 288 -> L10; line 52's question and person's-words halves (PA-279) -> A31 L18 on `questions` (read at `reds`, t-1977 F1), its first sentence stays on `red-analysis`; found: PA-272 -> C3-3 (`expectation_stricter_than_requirement`), 274 -> C3-8, 275, 287 -> A16 (`amend:A16` on the same page), 282 -> A26 L2; a suspicion a stage cannot settle is handed to `reds`, which owes it an answer (A28 (d))
+
+PA-285 not-found -> verdict `carried` | where `A33` | note starts `A33 L5` | decider `architect 2026-11-26 T9`
+  theme T9 (carry), as-theme; layout line A33 L5 (C): on `red-analysis` by A26 L1, L3 (§ Where bugs hide, 14, whole), L4 (§ Techniques, 15, whole): not doubled; except, in those whole citations (amends A26 L3, L4 by pointer): PA-271, 280, 281, 283, 286, 288 -> L10; line 52's question and person's-words halves (PA-279) -> A31 L18 on `questions` (read at `reds`, t-1977 F1), its first sentence stays on `red-analysis`; found: PA-272 -> C3-3 (`expectation_stricter_than_requirement`), 274 -> C3-8, 275, 287 -> A16 (`amend:A16` on the same page), 282 -> A26 L2; a suspicion a stage cannot settle is handed to `reds`, which owes it an answer (A28 (d))
+
+PA-286 not-found -> verdict `carried` | where `A33` | note starts `A33 L10` | decider `architect 2026-11-26 T18`
+  theme T18 (carry), as-theme; layout line A33 L10 (C): on `red-analysis` by A26 L3, L4, L5: not doubled; added: test_report Not proven lists each obligation whose test has a live `flaky` red, with its mechanism, and never under Proven, a later green included (PA-288: an unfixed flake is not verified; F217 (a): the repair and the reruns the red cites print beside it for the person) (the flaky debt, verdict T18)
+
+PA-288 not-found -> verdict `carried` | where `A33` | note starts `A33 L10` | decider `architect 2026-11-26 T18`
+  theme T18 (carry), as-theme; layout line A33 L10 (C): on `red-analysis` by A26 L3, L4, L5: not doubled; added: test_report Not proven lists each obligation whose test has a live `flaky` red, with its mechanism, and never under Proven, a later green included (PA-288: an unfixed flake is not verified; F217 (a): the repair and the reruns the red cites print beside it for the person) (the flaky debt, verdict T18)
+
+PA-289 partly -> the row itself: verdict `carried`, where stays `C3-3`, note `the missing half is PA-540`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-540 right after it: verdict `carried-differently` | where `A33` | note starts `missing half of PA-289; A33 L7` | decider `-`
+  missing (the old searched cell): missing: skeleton and publication script; exit check names all debts at once; words: artifact_producer, skeleton, batch
+  theme T9 (carry), otherwise; layout line A33 L7 (D): no runner-to-analyst contract: the record is the handoff (A35 L2) and `reds` judges every red itself; diagnostics are its own `run_tests.py` runs (A26 L4); evidence by `evidence.py` with sha256 (C4-4), figures from the journal (C4-6); a doubt about a check travels with the red unchanged (A16) or as a handed place (A28 (d)); one batch, one checker; walks by the performer's road (A26 L11)
+
+PA-291 not-found -> verdict `carried-differently` | where `A33` | note starts `A33 L7` | decider `-`
+  theme T9 (carry), otherwise; layout line A33 L7 (D): no runner-to-analyst contract: the record is the handoff (A35 L2) and `reds` judges every red itself; diagnostics are its own `run_tests.py` runs (A26 L4); evidence by `evidence.py` with sha256 (C4-4), figures from the journal (C4-6); a doubt about a check travels with the red unchanged (A16) or as a handed place (A28 (d)); one batch, one checker; walks by the performer's road (A26 L11)
+
+PA-292 partly -> the row itself: verdict `carried`, where stays `C4-4`, note `the missing half is PA-541`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-541 right after it: verdict `carried-differently` | where `A33` | note starts `missing half of PA-292; A33 L7` | decider `-`
+  missing (the old searched cell): missing: walk and place-answer commands; evidence capture exists; words: walk_session, place_answers, manual_capture
+  theme T9 (carry), otherwise; layout line A33 L7 (D): no runner-to-analyst contract: the record is the handoff (A35 L2) and `reds` judges every red itself; diagnostics are its own `run_tests.py` runs (A26 L4); evidence by `evidence.py` with sha256 (C4-4), figures from the journal (C4-6); a doubt about a check travels with the red unchanged (A16) or as a handed place (A28 (d)); one batch, one checker; walks by the performer's road (A26 L11)
+
+PA-293 not-found -> verdict `carried-differently` | where `A35` | note starts `A35 L10` | decider `-`
+  theme T19 (carry), otherwise; layout line A35 L10 (D): `bug`: search the existing bugs by area and symptom before drafting and name the search; a possible duplicate named with why, the person decides; PA-293: no script, the search is the performer's road (a: `area and symptom`)
+
+PA-294 not-found -> verdict `carried-differently` | where `A33` | note starts `A33 L7` | decider `-`
+  theme T9 (carry), otherwise; layout line A33 L7 (D): no runner-to-analyst contract: the record is the handoff (A35 L2) and `reds` judges every red itself; diagnostics are its own `run_tests.py` runs (A26 L4); evidence by `evidence.py` with sha256 (C4-4), figures from the journal (C4-6); a doubt about a check travels with the red unchanged (A16) or as a handed place (A28 (d)); one batch, one checker; walks by the performer's road (A26 L11)
+
+PA-295 not-found -> verdict `carried` | where `A33` | note starts `A33 L6` | decider `architect 2026-11-26 T9`
+  theme T9 (carry), as-theme; layout line A33 L6 (C): `red-analysis`: test data weaker than the check's Given is a `test_error` when that alone explains the red; a red on an absent response field is judged by its shape source, not a control (a: `weaker than`)
+
+PA-296 partly -> the row itself: verdict `carried`, where stays `C3-3`, note `the missing half is PA-542`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-542 right after it: verdict `carried-differently` | where `A33` | note starts `missing half of PA-296; A33 L15` | decider `-`
+  missing (the old searched cell): missing: code-reading evidence form; G5.3 asks evidence and code is never an oracle; words: code-reading, path line quote
+  theme T20 (carry), otherwise; layout line A33 L15 (D): not executed = results `not_reached` and summary `unknown` (C4-4), never passed; `red-analysis`: a run whose summary is `unknown` is read in its raw output; a failure it shows is triaged as a red; the run is never counted passed (PA-298, analyst Tools line 87) (a: `read in its raw output`); counts by code, handed and skipped apart (C3-5 Not proven, traceability `not_run`); a draft from reading code names the requirement (G5.3) and the code place: path, line, quote (`bug` rule)
+
+PA-297 not-found -> verdict `dropped` | where `A35` | note starts `A35 L1` | decider `spec A35`
+  theme T1 (carried-differently), otherwise; layout line A35 L1 (X): the per-item digest line as a form: dropped at theme level, `decider: architect 2026-11-26 T1`; purpose -> a record row per item, counts by `docs_build.py` (C3-5)
+
+PA-298 partly -> the row itself: verdict `carried`, where stays `C4-4`, note `the missing half is PA-543`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-543 right after it: verdict `carried-differently` | where `A33` | note starts `missing half of PA-298; A33 L15` | decider `-`
+  missing (the old searched cell): missing: the NOT_EXECUTED row; summary unknown is never passed; words: NOT_EXECUTED, limitation, log tail
+  theme T20 (carry), otherwise; layout line A33 L15 (D): not executed = results `not_reached` and summary `unknown` (C4-4), never passed; `red-analysis`: a run whose summary is `unknown` is read in its raw output; a failure it shows is triaged as a red; the run is never counted passed (PA-298, analyst Tools line 87) (a: `read in its raw output`); counts by code, handed and skipped apart (C3-5 Not proven, traceability `not_run`); a draft from reading code names the requirement (G5.3) and the code place: path, line, quote (`bug` rule)
+
+PA-299 partly -> the row itself: verdict `carried`, where stays `A4`, note `the missing half is PA-544`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-544 right after it: verdict `carried` | where `A31` | note starts `missing half of PA-299; A31 L18` | decider `architect 2026-11-26 T30`
+  missing (the old searched cell): missing: both quotes; words: both readings, two readings, quotes
+  theme T30 (carry), as-theme; layout line A31 L18 (C): `questions`: two tenable readings -> one question with both quoted, and go on; a person's own words about what they called a bug are the expectation (C3-8 `person_word`) (a: `both readings`)
+
+PA-300 partly -> the row itself: verdict `carried`, where stays `C4-1`, note `the missing half is PA-545`, searched `-`, decider `-`, proof by the forms
+  NEW ROW PA-545 right after it: verdict `carried-differently` | where `A33` | note starts `missing half of PA-300; A33 L14` | decider `-`
+  missing (the old searched cell): missing: gate A reopening for changed obligations only; words: unverified, conductor, reopen gate A
+  theme T20 (carry), otherwise; layout line A33 L14 (D): no reason of its own (t-1977 F11): a proof stopped by a tool -> `no tool for this surface`; by the stand -> `stand unavailable` with its attempt; by a missing or insufficient oracle -> `no reliable expectation source`, the gap named in a `findings` row `about` the check (A32 L6), never a successful check (PA-300); a defect found by reading is a finding, never a reason (PA-221); critic criterion (`common`, F212): a file that will not open is never guessed and never approved (PA-140) (a: `never guessed`)
+

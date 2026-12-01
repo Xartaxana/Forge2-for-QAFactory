@@ -1,0 +1,5 @@
+proof waived: forge-rules.1 FR-57 -- settings are config; no key checks the hook command form
+proof waived: forge-rules.1 FR-92 -- no key checks the one-line decision format; records are YAML data
+proof waived: forge-rules.1 FR-96 -- no key checks the live-or-superseded print of resolve
+proof waived: forge-rules.1 FR-108 -- no C1-2 key checks the boot page ceiling
+proof waived: forge-rules.3 FR-2053 -- no C1-2 key checks the boot page ceiling

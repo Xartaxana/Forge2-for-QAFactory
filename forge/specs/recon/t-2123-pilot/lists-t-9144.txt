@@ -1,0 +1,68 @@
+== narrowed (new whats; "child unchanged" = the child already held only the missing thing)
+narrowed: PA-145 / PA-499
+  PA-145: The role expands the candidate plan's rows into atomic Given-When-Then cases, updating outdated cases first.
+  PA-499: The role chooses extend, dedupe or new against existing coverage for each case.
+narrowed: PA-149 / PA-500
+  PA-149: Cases would go red on the bug each plan row hypothesises, written from the requirements.
+  PA-500: Cases reuse what the project already has instead of duplicating existing coverage.
+narrowed: PA-150 / PA-501
+  PA-150: The acceptor reads each item against its witness. (same as PA-7)
+  PA-501: The designer's tried table, in its handoff form, shows what the designer tried.
+narrowed: PA-152 / PA-502
+  PA-152: Every Then names its oracle from the requirements; the code is never an oracle.
+  PA-502: child unchanged
+narrowed: PA-176 / PA-506
+  PA-176: The role runs no script: it writes the case files.
+  PA-506: The driver and the exit gate pin the case files, run the roll-call and turn each raise into a question id.
+narrowed: PA-182 / PA-507
+  PA-182: A Then no source gives is written unknown with its question; the rest of the case is written and the role continues.
+  PA-507: A Then no source gives may instead be raised with a one-line raise_questions entry.
+narrowed: PA-186 / PA-508
+  PA-186: The role independently reviews new or changed test code and probes each changed test by code.
+  PA-508: child unchanged
+narrowed: PA-190 / PA-509
+  PA-190: The critic accepts or returns each test by meaning on the plan.
+  PA-509: The review is also made on each window of code.
+narrowed: PA-191 / PA-510
+  PA-191: Each finding names file and line, the problem and the state expected instead.
+  PA-510: Each finding carries a cause from the closed list; one verdict per instance with a quote.
+narrowed: PA-200 / PA-512
+  PA-200: A block from the test's own fixture or tool is the author's defect. (same as PA-22)
+  PA-512: child unchanged
+narrowed: PA-205 / PA-513
+  PA-205: A timeout or a throw inside the check's own arguments shows the broken check did not fire; an unplaced text is not guessed.
+  PA-513: The probe-run log is read: the library's inverted form shows the broken check fired.
+narrowed: PA-206 / PA-514
+  PA-206: A Then whose check passes under its model goes back unverified with the reason.
+  PA-514: child unchanged
+narrowed: PA-208 / PA-515
+  PA-208: An assert that asks more than its Then is the test's defect.
+  PA-515: The critic tests whether the assert is stricter than the requirement; a Then asking more than the requirement is a note.
+narrowed: PA-209 / PA-516
+  PA-209: The product's side is probed when the check may not look at it; a test on a mock changes the mock's answer.
+  PA-516: The probe mutates product or helper behaviour or a test input seam, never an assertion or a mock expectation.
+narrowed: PA-220 / PA-519
+  PA-220: A test changed after a red gets one critic_verdict per change, judged from its red evidence.
+  PA-519: The critic_verdict is one of three entries: legitimate_correction, fitted_to_code or could_not_judge.
+narrowed: PA-221 / PA-520
+  PA-221: When a tool or the stand, not the test, stopped the proof, the verdict is unverified with a missing reason.
+  PA-520: A stopped proof is reported as could not verify, not as a rejection.
+narrowed: PA-225 / PA-521
+  PA-225: Probes follow the static review.
+  PA-521: child unchanged (Static review runs first over the whole window.); its old missing words (green receipt) are already held by PA-508, so not given to PA-521
+narrowed: PA-228 / PA-523
+  PA-228: parent unchanged (Missing, stale or unrelated evidence is an explicit gap.)
+  PA-523: Stop after the review cap and return only the affected ids to the author.
+
+== already apart
+already apart: PA-217 / PA-517
+already apart: PA-218 / PA-518   (script prints ratio 0.55, shared "-": false alarm, both start "Alternatives:", the clauses differ: unknown/stale verdict vs intended_failure)
+
+== nothing left
+nothing left: PA-154 / PA-503 -- A22 is the critic's live probe; the sentence is the designer's own self-probe, which is the missing thing; no part left for the card
+nothing left: PA-159 / PA-504 -- A15 holds where the before-state comes from, not "say what working is"; the whole sentence is the missing thing
+nothing left: PA-175 / PA-505 -- A22 holds the critic's probe ladder; the designer's three self-probe questions are all the missing thing (the "independent read" question is not on A22)
+nothing left: PA-226 / PA-522 -- full copy; C3-3 holds the red-cause rows but not the routing of a doubt to red analysis; the whole sentence is the routing rule
+
+== one thing
+one thing: PA-196 / PA-511 -- "a test that cannot fail" is one criterion; A22 holds it in other words (the live probe proves a check fires), A33 L18 as a critic criterion; cannot be cut in two

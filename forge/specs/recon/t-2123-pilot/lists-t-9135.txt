@@ -1,0 +1,53 @@
+theme rows added:
+T10 PA-568 (from PA-377)
+T25 PA-569 (from PA-385)
+T10 PA-570 (from PA-386)
+T22 PA-571 (from PA-397)
+T27 PA-572 (from PA-398)
+T10 PA-573 (from PA-401)
+T10 PA-574 (from PA-405)
+T10 PA-575 (from PA-407)
+T10 PA-576 (from PA-408)
+T30 PA-577 (from PA-409)
+T28 PA-578 (from PA-410)
+T22 PA-579 (from PA-412)
+T7 PA-580 (from PA-413)
+T7 PA-581 (from PA-417)
+T7 PA-582 (from PA-420)
+T21 PA-583 (from PA-421)
+T7 PA-584 (from PA-430)
+T7 PA-585 (from PA-431)
+T7 PA-586 (from PA-433)
+T7 PA-587 (from PA-435)
+T25 PA-588 (from PA-443)
+T30 PA-589 (from PA-444)
+T28 PA-590 (from PA-447)
+proof waived:
+PA-385 -- no key of C3-3 checks that an absence names its positive control
+PA-386 -- no key of C3-5 checks the mapping of existing tests near the change
+PA-397 -- no key of C3-5 or A5 checks that sources are compared (A5 keys carry no K<n>)
+PA-401 -- no key of C3-2 checks a source adapter or inventory writer
+PA-407 -- no key of C3-3 checks that a failed read tries another route first
+PA-408 -- A3 keys carry no K<n>; no keyed check of an unresolved fact record
+PA-409 -- no key of C4-3 checks that an already decided question is not asked
+PA-410 -- no key of A8 checks the stop on absent change data
+PA-412 -- A5 keys carry no K<n>; no keyed check of a conflict record
+PA-416 -- no key of C3-2 checks that the plan writes no test file or case text
+PA-418 -- no key of A35 checks that a plan is read against its witness (L2 names no page)
+PA-420 -- no key of C3-1 checks a defect hypothesis per row
+PA-430 -- no key of C3-1 checks ranking by impact times likelihood
+PA-431 -- no key of C3-1 checks hypothesis-first or mutation thinking
+PA-447 -- no K<n> of C4-1 keys line checks that an empty register halts
+PA-568 -- no key of A31 checks the sources manifest or its readers (L9 names no page)
+PA-570 -- no key of A31 checks coverage mapping at sources (L9 names no page)
+PA-573 -- no key of A31 checks a source adapter or inventory writer (L9 names no page)
+PA-574 -- no key of A31 checks a context bundle script (L9 names no page)
+PA-576 -- no key of A31 checks an open-fact record (L9 names no page)
+PA-578 -- no key of A34 checks the stop on absent change data (L11 names no page)
+PA-580 -- no key of A32 checks dispositions or a budget (L12 names no page)
+PA-589 -- no key of A31 checks per-answer options (L21 names no page)
+PA-590 -- no key of A34 checks the stop on a missing register (L11 names no page)
+decider for the Architect:
+PA-442 -- layout line cites decider: architect 2026-11-26 T1; printed decider spec A35 kept
+layout mismatch for the Architect:
+none

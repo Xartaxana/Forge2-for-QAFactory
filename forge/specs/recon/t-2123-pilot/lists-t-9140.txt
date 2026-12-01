@@ -1,0 +1,88 @@
+section unsure:
+  none
+split:
+  PA-387 -> PA-831
+  PA-388 -> PA-832, PA-833
+  PA-389 -> PA-834
+  PA-390 -> PA-835, PA-836
+  PA-392 -> PA-837, PA-838
+  PA-395 -> PA-839, PA-840
+  PA-396 -> PA-841
+  PA-397 -> PA-842
+  PA-405 -> PA-843
+  PA-409 -> PA-844
+  PA-412 -> PA-845, PA-846
+  PA-424 -> PA-847
+  PA-425 -> PA-848
+  PA-426 -> PA-849, PA-850, PA-851, PA-852
+  PA-427 -> PA-853, PA-854
+  PA-429 -> PA-855
+  PA-431 -> PA-856
+  PA-435 -> PA-857, PA-858, PA-859
+  PA-436 -> PA-860
+  PA-438 -> PA-861
+  PA-443 -> PA-862, PA-863
+  PA-571 -> PA-871 (the rest: held by PA-397 and PA-842 (triangulate))
+  PA-572 -> PA-872
+  PA-574 -> (no new row: held by PA-843 (digest))
+  PA-576 -> (no new row: held by PA-408)
+  PA-577 -> (no new row: held by PA-409 and PA-844)
+  PA-579 -> (no new row: held by PA-412, PA-845, PA-846 and PA-871)
+  PA-580 -> (no new row: held by PA-413 and PA-440)
+  PA-581 -> (no new row: held by PA-417 and PA-419)
+  PA-585 -> (no new row: held by PA-431 and PA-856)
+  PA-587 -> (no new row: held by PA-435 and PA-857..859)
+  PA-588 -> (no new row: held by PA-862 and PA-863)
+  PA-590 -> PA-873
+unplaced for the Architect:
+  PA-843 -- the home of PA-405 does not speak of: Digest: the common form, one line per source of the context manifest's
+  PA-845 -- the home of PA-412 does not speak of: With current-code write no impl-diff file and no stub there; exit refu
+  PA-846 -- the home of PA-412 does not speak of: The inventory review is the driver's stop: hand back when decided.
+  PA-861 -- the home of PA-438 does not speak of: Repeating the detector's sentence in a note is not evidence.
+  PA-864 -- no row held: Your brief says what you are given, what you own and where you hand ov
+  PA-865 -- no row held: S1's acceptor is the driver: it reads each item against its witness, a
+  PA-866 -- no row held: You may call any of these tools (arguments: the Commands card); none r
+  PA-867 -- no row held: The keys of your manifest and your handoff form, tried among them, are
+  PA-868 -- no row held: Your brief says what you are given, what you own and where you hand ov
+  PA-869 -- no row held: The pyramid, from the bottom: after deciding what is automated, prefer
+  PA-870 -- no row held: The fields of a plan row and of your handoff form, tried among them, a
+  PA-872 -- the home of PA-572 does not speak of: The callers of each changed hunk are judged.
+  PA-873 -- the home of PA-590 does not speak of: A no_move goes to the conductor.
+kept whole:
+  PA-440 -- one bullet of three sentences under a dropped verdict; which sentence carries the drop is not visible without judging the verdict anew
+  PA-408 -- one bullet, one duty in sequence
+  PA-381..386, 401, 402, 403, 410, 411 -- one bullet or sentence each
+  PA-568 -- one duty
+  PA-569 -- one duty
+  PA-570 -- one duty (coverage map at sources, not_found when none)
+  PA-573 -- one tool and its one writer role
+  PA-575 -- one duty (the tries before unavailable)
+  PA-578 -- one duty (stop on absent change data)
+  PA-582 -- one form (class at a place, observable, fields)
+  PA-583 -- one rule (lowest rung, e2e names its risk)
+  PA-584 -- one bullet, one rule (rank by impact times likelihood)
+  PA-586 -- one rule (automate by regression yes or no)
+  PA-589 -- one form (the question row with per-answer options)
+  PA-864 and PA-868 -- the brief sentence (scout, strategist); also PA-379 and PA-415: the same sentence in two role files, both stay
+theme rows added:
+  T22 PA-831 (from PA-387)
+  T10 PA-832 (from PA-388)
+  T10 PA-833 (from PA-388)
+  T10 PA-834 (from PA-389)
+  T10 PA-835 (from PA-390)
+  T10 PA-836 (from PA-390)
+  T10 PA-837 (from PA-392)
+  T10 PA-838 (from PA-392)
+  T10 PA-839 (from PA-395)
+  T10 PA-840 (from PA-395)
+  T22 PA-841 (from PA-396)
+  T7 PA-848 (from PA-425)
+  T7 PA-849 (from PA-426)
+  T7 PA-850 (from PA-426)
+  T7 PA-851 (from PA-426)
+  T7 PA-852 (from PA-426)
+  T7 PA-853 (from PA-427)
+  T7 PA-854 (from PA-427)
+  T7 PA-855 (from PA-429)
+  T7 PA-860 (from PA-436)
+  T22 PA-871 (from PA-571)

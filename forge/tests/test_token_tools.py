@@ -10,7 +10,8 @@ import time
 import pytest
 
 T = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools")
-NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "test", "duties")  # B18 (f)
+NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "test", "carry",
+         "duties")  # B15 carry, B18 (f) duties
 sys.path.insert(0, T)
 from dispatch import DUTIES  # noqa: E402 -- the card's exact duties text, not retyped
 
@@ -185,7 +186,7 @@ def test_journal_concurrent_writers(tmp_path):
 
 
 BASE = ["new", "--role", "builder", "--session", "s1", "--given", "a.md", "--non-goals", "n", "--handoff", "h", "--edges",
-        "e", "--dod", "python -B x.py", "--siblings", "none -- s", "--test", "none -- t"]
+        "e", "--dod", "python -B x.py", "--siblings", "none -- s", "--card", "A1", "--carry-skip", "s", "--test", "none -- t"]
 
 
 # expected from: card C1-4 and card B5 (the caps line in both worlds, the header lines, the owns rule) and R11-f (an
@@ -255,7 +256,7 @@ def full(tmp_path):
     for f in ("a.py", "a b/c.py"):  # B18 (d): owns paths exist
         put(tmp_path, f, b"")
     return ("task: t\nrole: builder\ncaps: x\ngiven:\na.md\nowns:\n%s/a.py\nnon-goals: n\nhandoff: h\nedges: e\n"
-            "DoD: `c`\nsiblings: s\ntest: t\nduties: %s\n" % (str(tmp_path).replace("\\", "/"), DUTIES))
+            "DoD: `c`\nsiblings: s\ntest: t\ncarry: A1 -- skipped: s\nduties: %s\n" % (str(tmp_path).replace("\\", "/"), DUTIES))
 
 
 def root_of(f):
@@ -634,6 +635,52 @@ def test_journal_append_after_a_missing_line_feed(tmp_path):
     assert jw(tmp_path, "refuse", "b", task=None)[0] == 0
     lines = (tmp_path / "logs" / "journal" / "s1.jsonl").read_text().splitlines()
     assert [json.loads(x)["note"] for x in lines] == ["a", "b"]
+
+
+# the header and its separator: carry.py parse reads a row only under them (D-6); without them the row was a stray and three
+# rows of this file were red at the B15 parent already (found at the merge seam t-2123)
+LEDGER = ("| id | source | section | kind | what | verdict | where | proof | note | searched | decider | topic |\n|---|\n"
+          "| XX-1 | a | (top) | rule | what | carried | A1;B2 | A1 K1 | - | - | - | - |\n")
+NOCARD = BASE[:BASE.index("--card")] + BASE[BASE.index("--test"):]
+CARD = lambda c: NOCARD[:-2] + ["--card", c, "--test", "t"]
+
+
+def with_ledger(tmp_path, text):
+    folder = tmp_path / "forge" / "specs" / "recon" / "carry"
+    folder.mkdir(parents=True)
+    (folder / "x.md").write_text(text)
+
+
+# expected from: card B15 DISPATCH and K8 (new --card prints `carry:` by calling carry.py rows; a builder dispatch without it
+# is `missing: carry`; --carry-skip prints the skipped line; a refusal or an absent folder makes new exit 1) and C1-4 check
+@pytest.mark.parametrize("args,ledger,code,word", [
+    (BASE, None, 0, "carry: A1 -- skipped: s"),
+    (NOCARD, None, 1, "missing: carry"),
+    (NOCARD + ["--carry-skip", "class fix"], None, 0, "carry: skipped -- class fix"),
+    (CARD("A1"), None, 1, "ledger folder absent"),
+    (CARD("A1"), LEDGER, 0, "carry: A1 -- XX-1"),
+    (CARD("B2"), LEDGER.replace("carried |", "not-found |"), 1, "blocked: B2: rows XX-1"),
+    (CARD("C9"), LEDGER, 0, "carry: C9 -- none"),
+])
+def test_dispatch_new_carry(tmp_path, args, ledger, code, word):
+    if ledger:
+        with_ledger(tmp_path, ledger)
+    seeded(tmp_path)  # B14/B18 merge seam: `new` issues the id and judges the owns path, so both stand before the call
+    put(tmp_path, "a.py", b"")
+    got, out = run("dispatch.py", args + ["--owns", str(tmp_path).replace("\\", "/") + "/a.py"], tmp_path)
+    assert got == code and word in out
+    assert any(x["event"] == "prepare" for x in jlines(tmp_path)) == (code == 0)  # D-4: a carry refusal writes nothing
+
+
+@pytest.mark.parametrize("line,ledger,word", [
+    ("skipped -- class fix", False, "ok"), ("A1 -- XX-1", True, "ok"), ("A1 -- XX-9", True, "XX-9 is in no ledger"), ("A1 -- none", False, "ok"),
+    ("A1 -- XX-1", False, "ledgers unreadable"), ("typed by hand", True, "not `<card> --"),
+])
+def test_dispatch_check_carry_ids(tmp_path, line, ledger, word):
+    if ledger:
+        with_ledger(tmp_path, LEDGER)
+    text = full(tmp_path).replace("carry: A1 -- skipped: s", "carry: " + line)
+    assert word in run("dispatch.py", ["check", "-"], tmp_path, text.encode())[1]
 
 
 def new(root, owns, session="s1", extra=()):

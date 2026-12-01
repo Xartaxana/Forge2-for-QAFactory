@@ -1,0 +1,2 @@
+proof waived: forge-rules.2.md FR-1048 -- journal.py EVENTS reject event has no CI row or card key that names it
+proof waived: forge-rules.2.md FR-1109 -- the journal file location has no CI row or card key

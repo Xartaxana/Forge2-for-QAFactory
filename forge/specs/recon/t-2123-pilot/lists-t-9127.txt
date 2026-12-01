@@ -1,0 +1,8 @@
+proof waived: forge-skills.1.md FS-2 -- data file (budgets.json), no key checks the ceilings
+proof waived: forge-skills.1.md FS-9 -- size job prints bytes per budget row; no C1-2 key checks it
+proof waived: forge-skills.1.md FS-29 -- size job and ceilings are data; no key checks the Boot Report line
+proof waived: forge-skills.1.md FS-30 -- rerunning the size job is the re-measure; no key names it
+proof waived: forge-skills.1.md FS-47 -- words job resolves W-/D-/P citations only; no key checks pointers
+proof waived: forge-skills.1.md FS-152 -- size job measures on every push; no key names it
+proof waived: forge-skills.1.md FS-153 -- data file (budgets.json)
+proof waived: forge-skills.1.md FS-154 -- red size job blocks the push; no key names it

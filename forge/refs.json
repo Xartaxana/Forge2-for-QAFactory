@@ -174,17 +174,17 @@
    "reason": "plan-record node B22, no card heading (Lead 27.11.2026)"
   },
   {
-   "file": ".claude/agents/builder.md",
-   "token": "carry.py",
-   "reason": "names a tool not built yet (B11 worklist.py, B15 carry.py); the row goes stale when the tool lands, then it is deleted"
-  },
-  {
-   "file": "forge/COORDINATOR.md",
-   "token": "carry.py",
-   "reason": "names a tool not built yet (B11 worklist.py, B15 carry.py); the row goes stale when the tool lands, then it is deleted"
+   "file": "forge/specs/20261126-forge2-light-factory-spec-part6.md",
+   "token": "B22",
+   "reason": "plan-record node B22, no card heading: card B15 names the rule-cut gate it shares a reader with (D-15, Lead 01.12.2026)"
   }
  ],
  "legacy": [
+  {
+   "file": "forge/specs/20261126-forge2-light-factory-spec-part6.md",
+   "reason": "No old token at main (refs.py legacy --base main gives none); the row lets the edited copy be judged, its one new token B22 has an allow row.",
+   "tokens": []
+  },
   {
    "file": "forge/specs/20261125-forge2-light-factory-spec-part2b.md",
    "reason": "Three pre-existing historical locators in the C2 copy, taken from HEAD before the regression contract edit.",

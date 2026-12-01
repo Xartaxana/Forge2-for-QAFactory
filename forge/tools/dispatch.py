@@ -2,7 +2,7 @@
 """Print a dispatch's header lines checked, or check a header already written (cards C1-4, B5).
 
 dispatch.py [--root D] new --role R [--task T] --given P... --owns P... --non-goals X --handoff X --edges X --dod CMD
-                           --siblings X [--test X] [--session S] [--seed-from D] [--worktree-base D]
+                           --siblings X [--test X] [--session S] [--seed-from D] [--worktree-base D] [--card C] [--carry-skip R]
                                                         issue the id (no --task), check the header and the owns, write one
                                                         `prepare` line; exit 0 only when check passes and the line is written
 dispatch.py [--root D] check <file | ->                 one line `missing: <name>` per absent line; else ok
@@ -25,6 +25,7 @@ import argparse
 import importlib.util
 import os
 import re
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -33,7 +34,7 @@ import journal  # noqa: E402 -- one lock, one writer, one state reader
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ROLES = ("scout", "builder", "critic", "designer")
-NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "test", "duties")
+NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "test", "carry", "duties")
 PATHS = ("given", "owns")
 CAP = 200  # card B18 (d): path entries judged per dispatch; more is a refusal with a door, never a false ok
 NEW = re.compile(r"\s+\(new\)$")  # an owns path that does not exist yet is marked so
@@ -127,6 +128,24 @@ def parse(text):
     return out, rep
 
 
+def carry_problems(v, root):
+    """B15: `carry: <card> -- <row ids> | none | skipped: <reason>`; the row ids must stand in a ledger (a hand-typed id is no id)."""
+    if re.fullmatch(r"skipped -- \S.*", v):  # a builder dispatch with no card (a class fix, a records task): the Lead's word alone
+        return []
+    m = re.fullmatch(r"(\S+) -- (none|skipped: \S.*|[A-Z]{2,3}-\d+(?:, [A-Z]{2,3}-\d+)*)", v)
+    if not m:
+        return ["carry: not `<card> -- <row ids> | none | skipped: <reason>`"]
+    ids = re.findall(r"[A-Z]{2,3}-\d+", m.group(2))
+    if not ids:
+        return []
+    try:
+        import carry
+        known = {c[0] for _, L in carry.ledgers(root) for _, _, c in L["rows"]}
+    except Exception as e:  # noqa: BLE001 -- a ledger that cannot be read is named, never passed
+        return ["carry: ledgers unreadable: %s" % e]
+    return ["carry: row id %s is in no ledger" % i for i in ids if i not in known]
+
+
 def entries(h, n):
     return ([h[n][0]] if h[n][0] else []) + h[n][1]
 
@@ -142,20 +161,29 @@ def entry(raw):
     return t, bool(n1 or n2)
 
 
-def problems(n, h, role, bases):
-    """The problem lines of header name n (empty when it is fine); bases: worktrees(root), read once by the caller (t-2133 N4)."""
+def problems(n, h, role, bases, root):
+    """The problem lines of header name n (empty when it is fine); bases: worktrees(root), read once by the caller (t-2133 N4);
+    root: the ledgers the `carry:` row ids are judged against (card B15)."""
     if n not in h:
-        return ["missing: " + n] if n != "test" or role == "builder" else []
+        return ["missing: " + n] if n not in ("test", "carry") or role == "builder" else []
     v, paths = h[n]
+    if n == "carry":
+        return carry_problems(v, root)
     if n not in PATHS:
-        if not v or (n == "DoD" and not TICKS.search(v)):
-            return ["missing: %s" % n + (" (no backticked command)" if n == "DoD" and v else "")]
-        return []
+        return value_problems(n, v)
     paths = entries(h, n)
     bad = ["missing: owns"] if n == "owns" and role == "builder" and not paths else []
     paths = [entry(p)[0] for p in paths]
     return bad + ["owns path not inside the root or a linked worktree of it: %s" % p for p in paths
                   if n == "owns" and "://" not in p and rel_owns(bases, p) is None]
+
+
+def value_problems(n, v):
+    """The problem line of a one-line name (empty value; a DoD with no backticked command). Taken out of problems at the
+    B15/B18 merge seam (t-2123): the two cards' branches together passed complexity 15."""
+    if not v or (n == "DoD" and not TICKS.search(v)):
+        return ["missing: %s" % n + (" (no backticked command)" if n == "DoD" and v else "")]
+    return []
 
 
 def reach(h, root, bases):
@@ -216,11 +244,23 @@ def check(text, root, bases=None):
     bases = worktrees(root) if bases is None else bases
     bad = ["repeated: " + n for n in rep]
     for n in NAMES:
-        bad += problems(n, h, role, bases)
+        bad += problems(n, h, role, bases, root)
     notes, gone = reach(h, root, bases)
     bad += gone
     print("\n".join(notes + bad + ([] if bad else ["ok"])))
     return 1 if bad else 0
+
+
+def carry_line(a):
+    """The `carry:` line of a dispatch (card B15), printed by carry.py rows --card; never typed. A refusal comes back as its
+    own text (no `carry:` prefix) and `new` exits 1; the Lead's informed pass is --carry-skip."""
+    if not a.card:
+        return "carry: skipped -- %s" % a.carry_skip if a.carry_skip else None
+    if a.carry_skip:
+        return "carry: %s -- skipped: %s" % (a.card, a.carry_skip)
+    r = subprocess.run([sys.executable, "-B", os.path.join(os.path.dirname(os.path.abspath(__file__)), "carry.py"), "--root",
+                        a.root, "rows", "--card", a.card], capture_output=True)
+    return (r.stdout + r.stderr).decode("utf-8", "replace").strip() or "carry: %s refused" % a.card
 
 
 def related(p, q):
@@ -309,7 +349,7 @@ def refusal(a):
     return None
 
 
-def header(a, task, owns, dod):
+def header(a, task, owns, dod, carry):
     rows = ["task: %s" % task, "role: %s" % a.role, caps_line(a.root, a.role)]
     for n, paths in (("given", a.given), ("owns", owns)):
         rows += ["%s:" % n] + ["`%s`" % q if " " in q else q for q in paths]
@@ -317,6 +357,8 @@ def header(a, task, owns, dod):
              "DoD: %s" % (dod or ""), "siblings: %s" % (a.siblings or "")]
     if a.test or a.role == "builder":
         rows.append("test: %s" % (a.test or ""))
+    if carry:
+        rows.append(carry)
     rows.append("duties: " + DUTIES)
     return "\n".join(rows) + "\n"
 
@@ -337,7 +379,7 @@ def clash_of(loaded, task, rels, root):
     return "held owns not judged: journal incomplete" if loaded[1] else held_by(loaded[0], task, rels, root)
 
 
-def prepared(a, loaded):
+def prepared(a, loaded, carry):
     """Run under the journal lock: issue the id, print the header, check it and the owns; write the `prepare` line on success."""
     if loaded[1]:
         print("judged on an incomplete journal: %s" % "; ".join(loaded[1]))
@@ -351,8 +393,8 @@ def prepared(a, loaded):
         dod = "`%s`" % dod
     bases = worktrees(a.root)
     rels, shown = owns_forms(a, task, bases)
-    print(header(a, task, shown, dod), end="")
-    code = check(header(a, task, rels, dod), a.root, bases)  # one git worktree list per new (t-2133 N4)
+    print(header(a, task, shown, dod, carry), end="")
+    code = check(header(a, task, rels, dod, carry), a.root, bases)  # one git worktree list per new (t-2133 N4)
     clash = clash_of(loaded, task, rels, a.root)
     if clash:
         print(clash)
@@ -368,6 +410,10 @@ def new(a):
     if why:
         print(why)
         return 2
+    carry = carry_line(a)  # card B15: produced, or refused, before the journal is touched (D-4: a refusal writes nothing)
+    if carry and not carry.startswith("carry:"):
+        print(carry)
+        return 1
     lock = os.path.join(journal.jdir(a.root), ".lock")
     os.makedirs(os.path.dirname(lock), exist_ok=True)
     fd = journal.take_lock(lock)  # one lock from the id to the line: two requests for one area cannot both win (D-4)
@@ -375,7 +421,7 @@ def new(a):
         print("journal busy: %s held for over %d s, nothing written" % (lock, journal.LOCK_WAIT_S))
         return 1
     try:
-        return prepared(a, journal.load(a.root))
+        return prepared(a, journal.load(a.root), carry)
     finally:
         journal.release_lock(fd)
 
@@ -391,6 +437,8 @@ def main(argv=None):
     n.add_argument("--session")
     n.add_argument("--seed-from")
     n.add_argument("--worktree-base")
+    n.add_argument("--card")
+    n.add_argument("--carry-skip")
     for f in PATHS:
         n.add_argument("--" + f, nargs="*", default=[])
     c = sub.add_parser("check")

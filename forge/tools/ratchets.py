@@ -206,8 +206,12 @@ def raw_of(root, rel):
 
 def utf8_of(root, rel):
     """The strict UTF-8 text reader: bytes that are not UTF-8 raise UnicodeDecodeError, a ValueError, so in BAD (universality
-    reads through parse_all with it: a broken file is a red finding, exit 1, t-1998 F2)."""
-    return raw_of(root, rel).decode("utf-8")
+    reads through parse_all with it: a broken file is a red finding, exit 1, t-1998 F2). A BOM is refused the same way (B15: a
+    ledger with a BOM is unread, never green), as an UnicodeDecodeError at offset 0."""
+    raw = raw_of(root, rel)
+    if raw.startswith(b"\xef\xbb\xbf"):
+        raise UnicodeDecodeError("utf-8", raw, 0, 3, "BOM")
+    return raw.decode("utf-8")
 
 
 def text_file(root, rel):
@@ -215,8 +219,8 @@ def text_file(root, rel):
     finding to print (t-1998 Q3). Python source is read by read_source, the other kind."""
     try:
         return utf8_of(root, rel)
-    except UnicodeDecodeError:
-        raise Refuse("%s: not UTF-8" % rel)
+    except UnicodeDecodeError as e:
+        raise Refuse("%s: not UTF-8 at byte offset %d%s" % (rel, e.start, ": BOM" if e.reason == "BOM" else ""))
 
 
 def read_source(root, rel):

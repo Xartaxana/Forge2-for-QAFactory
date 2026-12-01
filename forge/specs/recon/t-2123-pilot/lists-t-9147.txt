@@ -1,0 +1,23 @@
+narrowed: PA-385 / PA-569 -- parent now "Absence is proved, not assumed: what was looked for, and where."; child unchanged (positive control)
+narrowed: PA-397 / PA-571 -- parent now "Compare what each source says about one thing: a limit in the description, a mock-up and a constant."; child unchanged (three observables never averaged)
+narrowed: PA-398 / PA-572 -- parent now "Read the diff for scope, so the strategist sees the blast radius."; child unchanged (files beyond subject named)
+narrowed: PA-407 / PA-575 -- parent "...a source written unavailable carries its attempt."; child "Before a source is written unavailable the role tries the tracker search, the recorded route and the browser."
+narrowed: PA-408 / PA-576 -- parent "Continue on the recommended reading, mark what rests on it until answered, end the digest concerns."; child unchanged (unresolved_facts record)
+narrowed: PA-410 / PA-578 -- parent "...write implementation.source none with the attempt."; child "When no change is given the role returns the halt digest."
+narrowed: PA-413 / PA-580 -- parent lost "disposition and reason on every row"; child unchanged
+narrowed: PA-417 / PA-581 -- parent lost the defect-hypothesis clause; child unchanged
+narrowed: PA-420 / PA-582 -- parent "Every row has a hypothesis: what it breaks and its impact, in fields."; child "Each row names a defect class at a place and the observable with its source."
+narrowed: PA-430 / PA-584 -- parent "Risk-based testing: the impact comes from the register, never by hand."; child unchanged (ranking, risk areas)
+narrowed: PA-433 / PA-586 -- parent "...automate what will run many times and what is red; a one-off check is walked by hand."; child "Each check's reason says regression yes or no."
+narrowed: PA-444 / PA-589 -- parent "The row is planned on the recommended reading, marked until answered."; child lost "the row is marked until answered"
+already apart: PA-409 / PA-577
+already apart: PA-443 / PA-588 -- script alarm is false: shares only the words "planning contract"; fields-not-prose vs mutating positive control
+nothing left: PA-377 / PA-568 -- C3-2 context.py builds stage context, holds no source cascade or sourced observables; coverage part is PA-386/570
+nothing left: PA-386 / PA-570 -- C3-5 holds a regression section only, not the mapping of tests near the change
+nothing left: PA-401 / PA-573 -- no part of C3-2 holds a source adapter or inventory writer
+nothing left: PA-421 / PA-583 -- C2-3 holds only the levels page; the whole sentence is the lowest-rung/named-risk rule
+nothing left: PA-435 / PA-587 -- A24 holds no pairwise (grep pair/charter/smoke empty on the card); whole sentence is pairwise
+nothing left: PA-447 / PA-590 -- C4-1 holds no halt on an empty register; PA-873 already holds its conductor seam
+one thing: PA-405 / PA-574 -- one sentence (build and validate the manifest); C3-2 context.py holds it in other words (rows and pages)
+one thing: PA-412 / PA-579 -- one sentence (conflict kept with both quotes); A5 shows contradictions in other words
+one thing: PA-431 / PA-585 -- hypothesis first is one rule; C3-1 `breaks` field holds it in other words

@@ -1,0 +1,29 @@
+narrowed (parent -> child new whats):
+narrowed: PA-302 / PA-546 -- parent "...register from six sources, runs the contradiction matrix, sizes..., writes the gate-A brief" | child "fills the register columns, including an observable-in-code column"
+narrowed: PA-306 / PA-547 -- parent "The register is complete and every requirement in it can be checked." | child unchanged (holds the answer-in-a-minute question)
+narrowed: PA-309 / PA-548 -- parent "Contradictions are raised against requirements, comments, attachments, parent, area cases and bugs." | child "Each contradiction is a matrix cell with both sides quoted."
+narrowed: PA-316 / PA-550 -- parent "As before needs a baseline of what before was. (same as PA-19)" | child "...with no baseline is raised as a finding, since without one it cannot fail."
+narrowed: PA-325 / PA-551 -- parent "The as-built value is never taken as the intended reading." | child "Before and now: ...finds the behaviour before the change and asks whether the change is intended."
+narrowed: PA-326 / PA-552 -- parent "Code arrived late: ...read the new diff...; a contradiction is raised, never settled by editing the case." | child "writes code_says (meets, contradicts, unknown) per affected row and names each affected row or case with why."
+narrowed: PA-330 / PA-554 -- parent "Each requirement is set against the parent, area cases and bugs, comments and attachments." | child "The contradiction matrix references every ok cell."
+narrowed: PA-334 / PA-555 -- parent "Ask nothing a person's words or a register row already decide." | child unchanged (asks_beyond_words clause)
+narrowed: PA-336 / PA-556 -- parent "Stop only when the data is absent and nobody can be asked." | child "The role halts when the bundle is missing or empty."
+narrowed: PA-343 / PA-557 -- parent "The highest-cost stage is taken with its dispatches, rework and rework cost; unmeasured is written as not measured." | child "Every retro quotes the dearest stage verbatim, names the cause of the overpay and the one stage where to cut."
+narrowed: PA-344 / PA-558 -- parent "...computed by code into a numbers file; a missing number is never derived." | child "The retro pastes the numbers file unchanged and repeats INCOMPLETE when it says so."
+narrowed: PA-366 / PA-562 -- parent "Tell the stand from the product: record FAIL only when the product does not do what the case demands." | child "An obstacle shown is cleared and the step rerun; a step failing twice ... inconclusive and the default stays the product."
+narrowed: PA-371 / PA-565 -- parent "Run the automated instances through the suite runner." | child "The fingerprint script is run for the automated instances, and the case's Given is written to a seed-steps file."
+narrowed: PA-373 / PA-566 -- parent "Requirements silent: record an unresolved question." | child "The question is written at once and work goes on."
+narrowed: PA-375 / PA-567 -- parent "Two identical environment failures in a row halt that block." | child "A failed preflight, or a halted block, is recorded env_blocked with owner and remedy."
+
+already apart: none
+
+nothing left:
+nothing left: PA-310 / PA-549 -- A8 holds hunks only; the sentence is behaviour claims (child's home A31 L15) plus snapshot citation (on no card)
+nothing left: PA-348 / PA-559 -- A9 holds build identity, a gloss PA-801 (dropped) of PA-559; the sentence's manual-agent and fingerprint clauses are on no A9 line
+nothing left: PA-351 / PA-560 -- C2-4 holds only the manual-pass page file; the sentence is the page text the child holds
+nothing left: PA-353 / PA-561 -- C4-4 K4 is tool-recorded evidence, not in the sentence; the verdict-stands-on-a-capture rule is the child's (A31 L2)
+nothing left: PA-370 / PA-564 -- the sentence is walk session tools (PA-564), fallback road (PA-779) and account creation (PA-802): nothing for the parent
+
+one thing:
+one thing: PA-328 / PA-553 -- one script (diff_pass: every changed line of every hunk numbered); A8 holds a hunk listing (world.py hunks) in other words; branch accounting and skeleton already split to PA-797/798
+one thing: PA-369 / PA-563 -- one short clause "survey the new version once before any plan"; C3-2 product stage holds it in other words; details already split to PA-774..778

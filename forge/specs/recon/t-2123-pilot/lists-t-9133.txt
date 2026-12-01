@@ -1,0 +1,61 @@
+theme rows added:
+  T16 PA-524 (from PA-229)
+  T1 PA-525 (from PA-233)
+  T16 PA-526 (from PA-235)
+  T16 PA-527 (from PA-238)
+  T20 PA-528 (from PA-242)
+  T16 PA-529 (from PA-243)
+  T16 PA-530 (from PA-250)
+  T16 PA-531 (from PA-254)
+  T28 PA-532 (from PA-258)
+  T18 PA-533 (from PA-259)
+  T9 PA-534 (from PA-264)
+  T26 PA-535 (from PA-266)
+  T9 PA-536 (from PA-276)
+  T9 PA-537 (from PA-277)
+  T30 PA-538 (from PA-279)
+  T18 PA-539 (from PA-283)
+  T9 PA-540 (from PA-289)
+  T9 PA-541 (from PA-292)
+  T20 PA-542 (from PA-296)
+  T20 PA-543 (from PA-298)
+  T30 PA-544 (from PA-299)
+  T20 PA-545 (from PA-300)
+proof waived:
+ PA-524 -- the delivery word and ledger are C3-5's code; no A35 key reads them
+ PA-525 -- no A35 key reads the story record handoff or the tried list
+ PA-234 -- the delivery word and ledger are C3-5's code; no A35 key reads them
+ PA-236 -- no key of C3-5 or C2-3 reads the regression list
+ PA-238 -- C4-2 keys cover probes and rounds, not a triage returned with a quote
+ PA-527 -- the delivery word and ledger are C3-5's code; no A35 key reads them
+ PA-250 -- no C4-3 key reads option cost or brevity
+ PA-251 -- no C3-5 key reads quoted person words
+ PA-253 -- no C3-5 key reads the title and paragraph
+ PA-255 -- the delivery word and ledger are C3-5's code; no A35 key reads them
+ PA-257 -- no C3-5 key reads Left with you; A35 K8 is not in where
+ PA-532 -- no A34 key reads stops or halt wording; A34 L11 names no page
+ PA-259 -- no C3-3 key names a red cause or the flaky rule
+ PA-533 -- no A33 key reads the closed causes or the three isolated runs
+ PA-260 -- no A12 key reads the reds launch row
+ PA-262 -- no C3-3 key reads a red explained
+ PA-263 -- no key of C3-3 or A25 reads every failure explained
+ PA-264 -- no C3-3 key reads evidence per red
+ PA-266 -- no C3-3 key names the two causes
+ PA-268 -- no key of C3-3 or A4 reads a bug draft naming its requirement
+ PA-269 -- no A33 key reads a runner-to-analyst contract; reds judges the record
+ PA-272 -- no C3-3 key names the stricter-assert cause
+ PA-274 -- no C3-8 key reads an environment dismissal
+ PA-276 -- no C2-6 key reads this rule
+ PA-277 -- no A4 key reads a suspicion becoming a question
+ PA-283 -- no C3-3 key names the flaky cause
+ PA-540 -- no A33 key reads a runner-to-analyst contract; reds judges the record
+ PA-290 -- no C3-3 key names the verdict words
+ PA-291 -- no A33 key reads a runner-to-analyst contract; reds judges the record
+ PA-541 -- no A33 key reads a runner-to-analyst contract; reds judges the record
+ PA-294 -- no A33 key reads a runner-to-analyst contract; reds judges the record
+ PA-296 -- no C3-3 key reads code-reading drafts
+ PA-299 -- no A4 key reads two readings
+ PA-300 -- C4-1 keys hold no numbered key for reopening on changed obligations
+ PA-545 -- A33 L14 names no page or card of its own; K4 closes reasons only
+decider for the Architect: none
+layout mismatch for the Architect: none

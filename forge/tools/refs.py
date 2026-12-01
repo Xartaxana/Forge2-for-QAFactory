@@ -132,14 +132,8 @@ def load_cfg(root):
 
 
 def card_headings(root, rels, forms):
-    """{card id: [spec files holding its `### <id> ` heading]} across forge/specs/*.md."""
-    out = {}
-    for rel in (r for r in rels if SPEC_FILE.fullmatch(r)):
-        for line in ratchets.text_file(root, rel).split("\n"):
-            m = forms.heading.match(line)
-            if m:
-                out.setdefault(m.group(1), []).append(rel)
-    return out
+    """{card id: [spec files holding its `### <id> ` heading]} across forge/specs/*.md (card_index's files)."""
+    return {k: v["files"] for k, v in card_index(root, rels, forms).items()}
 
 
 def header_cols(cells):
@@ -305,8 +299,8 @@ class PathJudge:
         self.roots = [self.fold(norm(r)).rstrip("/") for r in [ctx.root] + list(ctx.cfg["local_roots"])]
         self.suffixes = tuple(ctx.cfg["path_suffixes"])
 
-    def word(self, w):
-        """None (fine or not a path), ("note", why) or ("red", why)."""
+    def word(self, w, cut=""):
+        """None (fine or not a path), ("note", why) or ("red", why); cut = the uncut word when w was cut at `::` or `#`."""
         f = self.fold(norm(w))
         if re.match(r"[A-Za-z]:/|/|~", f):
             top = next((r for r in self.roots if f.startswith(r + "/")), None)
@@ -315,7 +309,9 @@ class PathJudge:
             f = f[len(top) + 1:]
         if "/" in f:
             f = f.rstrip("/")
-            ok = f in self.tracked or any(r.startswith(f + "/") for r in self.tracked)
+            folder = f not in self.tracked and any(r.startswith(f + "/") for r in self.tracked)
+            # AR-27: a folder before a cut proves nothing about what follows it (`forge/tools#gone.md` was green)
+            ok, w = (not cut, cut or w) if folder else (f in self.tracked, w)
         else:
             ok = f in self.bases
         return None if ok else ("red", "path does not name a tracked file: %s (door: write the path, or an allow row)" % w)
@@ -326,18 +322,20 @@ class PathJudge:
 
 
 def words_of(text):
-    """(line number, word) for every word of every backticked token; flat, so the caller nests less."""
+    """(line number, word, the uncut word or "") for every word of every backticked token, cut at its first `::` or `#`;
+    flat, so the caller nests less."""
     for n, line in enumerate(text.split("\n"), 1):
         for tok in re.findall(r"`([^`\n]+)`", line):
             for x in tok.split():
-                yield n, re.split(r"::|#", x)[0].rstrip(".,;:)")
+                parts = re.split(r"::|#", x)
+                yield n, parts[0].rstrip(".,;:)"), x.rstrip(".,;:)") if len(parts) > 1 else ""
 
 
 def path_findings(judge, rel, text):
     """([(rel, word, kind, line, message)] red, [notes])."""
     red, notes = [], []
-    for n, w in words_of(text):
-        got = judge.word(w) if judge.path_like(w) else None
+    for n, w, uncut in words_of(text):
+        got = judge.word(w, uncut) if judge.path_like(w) else None
         if got and got[0] == "note":
             notes.append("%s:%d: %s" % (rel, n, got[1]))
         elif got:
@@ -431,6 +429,7 @@ def check(root, base=None):
     legacy = {r["file"]: set(r["tokens"]) for r in cfg["legacy"]}
     scan = [r for r in matching(root, rels, [row["glob"] for row in cfg["scan"]]) if status.get(r) != "frozen"]
     found, seen, red = scan_findings(ctx, scan, status, legacy)
+    red += status_findings(root, rels, forms)
     for rel, comment in code_files(root, cfg, rels).items():
         if status.get(rel) != "frozen":
             found += card_line_findings(rel, ratchets.text_file(root, rel), comment, heads, forms)
@@ -505,6 +504,36 @@ def card_states(root, cfg=None):
 
 def cards_not_built(root, cfg=None):
     return card_states(root, cfg)[0]
+
+
+def card_index(root, rels=None, forms=None):
+    """B15's resolver (import, never a copy): {card id: {"files": [spec files with its heading], "keys": its `- keys:`
+    lines joined by one space in file order, or None, "status": the word of its FIRST `- status:` line or None,
+    "status_files": [the spec file of each `- status:` line]}}; a second status line is red in check (status_findings).
+    A heading twice shows as two files; a section ends at the next `#` line."""
+    forms = forms or Forms(load_cfg(root)["card_id"])
+    rels, out, cur = tracked(root) if rels is None else rels, {}, None
+    for rel in (r for r in rels if SPEC_FILE.fullmatch(r)):
+        for line in ratchets.text_file(root, rel).split("\n"):
+            m = forms.heading.match(line)
+            if m:
+                cur = out.setdefault(m.group(1), {"files": [], "keys": None, "status": None, "status_files": []})
+                cur["files"].append(rel)
+            elif line.startswith("#"):
+                cur = None
+            elif cur is not None and line.startswith("- keys:"):
+                cur["keys"] = " ".join(filter(None, (cur["keys"], line)))  # C4-1 has two keys lines: both are its keys
+            elif cur is not None and line.startswith("- status:"):  # AR-27: the first line stays the one read; a second is red
+                cur["status_files"].append(rel)
+                cur["status"] = cur["status"] if len(cur["status_files"]) > 1 else (line[9:].split() + [None])[0]
+    return out
+
+
+def status_findings(root, rels, forms):
+    """AR-27 (review t-2123 part 2 r2, the status analog of two keys lines): a card with two `- status:` lines is red once,
+    naming the file of its second line; an ambiguous card never lets one reading pass in silence."""
+    return ["%s: card %s has two status lines" % (c["status_files"][1], k) for k, c in card_index(root, rels, forms).items()
+            if len(c["status_files"]) > 1]
 
 
 def legacy_row(root, rel, base):

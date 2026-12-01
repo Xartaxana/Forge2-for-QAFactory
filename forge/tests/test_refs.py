@@ -57,6 +57,7 @@ ROWS = [
     # card K1, K2, K6 and edges: a key not found exactly once is red; a broken key is red
     ({"rules/r.md": "cites B99\n"}, {}, ["check"], 1, "rules/r.md:1: card id B99 has no heading"),
     ({"rules/r.md": "B2\n", "forge/specs/t.md": "### B2 again\n"}, {}, ["check"], 1, "forge/specs/s.md, forge/specs/t.md"),
+    ({"forge/specs/t.md": "### B5 f\n- status: deferred\n- status: withdrawn\n"}, {}, ["check"], 1, "forge/specs/t.md: card B5 has two status lines"),  # AR-27
     ({"rules/r.md": "cites B1 and B2 plan 3.1 and plan 3\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "cites plan 3.2\n"}, {}, ["check"], 1, "plan 3.2"),
     ({"rules/r.md": "cites L-7\n"}, {}, ["check"], 1, "cannot resolve L-7: no work list"),
@@ -103,6 +104,9 @@ ROWS = [
     ({"rules/r.md": "`rules/r.md` `forge/specs/s.md` `r.md` `<id>.md` `3.1` `e.g.`\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "`rules/gone.md`\n"}, {}, ["check"], 1, "rules/gone.md"),
     ({"rules/r.md": "`gone.md`\n"}, {}, ["check"], 1, "gone.md"),
+    # AR-27: a folder before a `::` or `#` cut is red naming the uncut word; a file before a cut and a bare folder stay green
+    *[({"rules/r.md": "`%s`\n" % w}, {}, ["check"], 1, "tracked file: %s (door" % w) for w in ("forge/specs#gone.md", "forge/specs/#gone.md", "forge/specs::f")],
+    ({"rules/r.md": "`forge/specs/s.md::f` `rules/r.md#anchor` `forge/specs`\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "`C:/Other/repo/rules/r.md`\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "`D:/Elsewhere/x.md`\n"}, {}, ["check"], 0, "not judged: outside the repository"),
 ]
@@ -142,3 +146,9 @@ def test_refs(tmp_path, capsys, monkeypatch, files, cfg, args, code, says):
     world(root, files, cfg)
     assert refs.main(["--root", root] + args) == code
     assert says in capsys.readouterr().out
+
+
+def test_card_index_keys(tmp_path):  # the Lead's decision (C4-1): two `- keys:` lines are both the card's keys, in file order
+    world(str(tmp_path), {"forge/specs/s.md": "### B1 one\n- keys: K1 a\n- keys: K2 b\n### B2 two\n- keys: K3 c\n"}, {})
+    idx = refs.card_index(str(tmp_path), rels=["forge/specs/s.md"])
+    assert (idx["B1"]["keys"], idx["B2"]["keys"]) == ("- keys: K1 a - keys: K2 b", "- keys: K3 c")
