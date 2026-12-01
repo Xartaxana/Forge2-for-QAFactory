@@ -21,6 +21,15 @@
           ],
           "rank": "does not rank (2 discriminating, 0 unmeasured; LOSS 0, GAIN 1)",
           "result": "measure/runs/forge-roles/critic/20261126/result.md"
+        },
+        {
+          "date": "2026-12-01",
+          "sha": "2491407d93296a78a9df09e85cd33fe98327f5ea",
+          "model": "claude-opus-5-5",
+          "losses": [],
+          "gains": [],
+          "rank": "does not rank (1 discriminating, 0 unmeasured; LOSS 0, GAIN 0)",
+          "result": "measure/runs/forge-roles/critic/20261201/result.md"
         }
       ]
     },
@@ -30,7 +39,22 @@
         "CLAUDE.md#Worker duties"
       ],
       "bound": "claude-sonnet-5-5",
-      "exams": []
+      "exams": [
+        {
+          "date": "2026-12-01",
+          "sha": "2491407d93296a78a9df09e85cd33fe98327f5ea",
+          "model": "claude-sonnet-5-5",
+          "losses": [],
+          "gains": [
+            {
+              "item": "T5-3",
+              "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1092"
+            }
+          ],
+          "rank": "does not rank (0 discriminating, 0 unmeasured; LOSS 0, GAIN 1)",
+          "result": "measure/runs/forge-roles/scout/20261201/result.md"
+        }
+      ]
     },
     "builder": {
       "units": [
@@ -38,7 +62,17 @@
         "CLAUDE.md#Worker duties"
       ],
       "bound": "claude-sonnet-5-5",
-      "exams": []
+      "exams": [
+        {
+          "date": "2026-12-01",
+          "sha": "2491407d93296a78a9df09e85cd33fe98327f5ea",
+          "model": "claude-sonnet-5-5",
+          "losses": [],
+          "gains": [],
+          "rank": "does not rank (0 discriminating, 0 unmeasured; LOSS 0, GAIN 0)",
+          "result": "measure/runs/forge-roles/builder/20261201/result.md"
+        }
+      ]
     },
     "lead": {
       "units": [

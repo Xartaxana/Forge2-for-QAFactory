@@ -5,5 +5,10 @@
   "required_check": "all-green",
   "created": "2026-11-25T20:41:05Z",
   "measure_cleared": "owner-word: «Да, что написал фордж» 2026-11-26",
-  "releases": null
+  "releases": null,
+  "old_roots": [
+    "9ac00f09efd9a559c54b0c6d5f3b6e3e4ce8b87c",
+    "b1787e00d2ecbd540ed5253539e2333cfa27eb81",
+    "ad9901f08c7cbe550f61618ceb8a17e1c6f91552"
+  ]
 }
