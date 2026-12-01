@@ -37,20 +37,6 @@ CYR = re.compile("[Ѐ-ӿ]")
 Cannot = ratchets.Refuse
 
 
-def read(root, rel):
-    path = os.path.join(root, rel)
-    try:
-        raw = open(path, "rb").read()
-    except OSError:
-        raise Cannot("%s: absent or unreadable" % rel)
-    if raw.startswith(b"\xef\xbb\xbf"):
-        raise Cannot("%s: byte offset 0: BOM" % rel)
-    try:
-        return raw.decode("utf-8")
-    except UnicodeDecodeError as e:
-        raise Cannot("%s: not UTF-8 at byte offset %d" % (rel, e.start))
-
-
 def head_line(L, line):
     """A head line `key: value` above the table; False when the line is none (a row or the header was seen, or no key)."""
     m = HEAD_RE.match(line)
@@ -286,7 +272,7 @@ def ledgers(root):
     if not os.path.isdir(folder):
         raise Cannot("%s: ledger folder absent" % DIR)
     names = sorted(f for f in os.listdir(folder) if f.endswith(".md") and not f.endswith(("-themes.md", "-assessment.md")))
-    return [("%s/%s" % (DIR, f), parse(read(root, "%s/%s" % (DIR, f)))) for f in names]
+    return [("%s/%s" % (DIR, f), parse(ratchets.text_file(root, "%s/%s" % (DIR, f)))) for f in names]
 
 
 def base_findings(root, base, items):
@@ -369,8 +355,7 @@ def rows_cmd(root, card, critic, handback):
     if critic:
         out = ["%s: %s | %s" % (r["id"], r["what"], r["proof"]) for _, r in hit if r["verdict"].startswith("carried")]
     elif handback:
-        text = read(os.path.dirname(handback) or ".", os.path.basename(handback)) if os.path.isabs(handback) else read(
-            ".", handback)
+        text = ratchets.text_file(".", handback)
         out = ["no carry line in the hand-back: %s" % r["id"] for _, r in hit if not re.search(
             r"^carry: %s\b" % re.escape(r["id"]), text, re.M)]
     elif not out:
@@ -381,7 +366,7 @@ def rows_cmd(root, card, critic, handback):
 
 
 def freeze_cmd(root, rel, source_root):
-    text = read(root, rel)
+    text = ratchets.text_file(root, rel)
     L = parse(text)
     sha = L["head"].get("source commit")
     r = subprocess.run(["git", "-C", source_root, "ls-tree", "-r", sha], capture_output=True)
@@ -425,7 +410,7 @@ def main(argv=None):
         if a.cmd == "rows":
             return rows_cmd(root, a.card, a.who == "critic", a.handback)
         red, notes = check(root, ratchets.base_of(root, a.base), a.final)
-    except Cannot as e:
+    except (Cannot, OSError) as e:  # an absent or unreadable file is exit 2 too
         print("cannot judge: %s" % e)
         return 2
     for line in notes + red:

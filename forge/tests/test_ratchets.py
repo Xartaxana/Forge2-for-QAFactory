@@ -19,6 +19,17 @@ import crap_ratchet as crap  # noqa: E402
 import lint_ratchet as lint  # noqa: E402
 import ratchets  # noqa: E402
 
+# expected from: card B15 edges (non-UTF-8 or BOM -> the refusal names file and byte offset; a clean file reads as before)
+@pytest.mark.parametrize("raw,word", [(b"ab\xff", "f.md: not UTF-8 at byte offset 2"), (b"\xef\xbb\xbfx", "at byte offset 0: BOM"), (b"ok", "")])
+def test_text_file_offset_and_bom(tmp_path, raw, word):
+    (tmp_path / "f.md").write_bytes(raw)
+    if not word:
+        assert ratchets.text_file(str(tmp_path), "f.md") == "ok"
+    else:
+        with pytest.raises(ratchets.Refuse, match=re.escape(word)):
+            ratchets.text_file(str(tmp_path), "f.md")
+
+
 TOOLS = {"crap": crap, "lint": lint, "clone": clone}
 P = "factory/tools/u.py"
 HOOK = "#!/usr/bin/env python\n"
