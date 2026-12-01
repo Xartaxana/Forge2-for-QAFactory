@@ -19,6 +19,22 @@ def genv(keep=()):
     return {k: v for k, v in os.environ.items() if not k.startswith("GIT_") or k in keep}
 
 
+def is_main_checkout(git, tree):
+    """B14 rule 3, the ONE test (t-2134 F4): False only when git says tree is a linked worktree (git-dir differs from
+    git-common-dir); the same dirs, or an answer that is not two lines, read as the main checkout (unknown is never a pass).
+    git(tree, *args) -> bytes is the caller's runner and raises its own error when git cannot run (the caller names it)."""
+    dirs = [os.path.normcase(os.path.realpath(p)) for p in git(
+        tree, "rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir").decode("utf-8", "replace").splitlines()]
+    return len(dirs) != 2 or dirs[0] == dirs[1]
+
+
+def dirty_paths(git, tree):
+    """The count of `git status` paths, untracked included, ignored excluded. The two flags fix the answer against
+    status.showUntrackedFiles and submodule ignore config, which would hide an irreversible loss (t-2134 F1)."""
+    out = git(tree, "status", "--porcelain", "--untracked-files=normal", "--ignore-submodules=none")
+    return len(out.decode("utf-8", "replace").splitlines())
+
+
 DEFAULTS = {"old_process_s": 7200, "rows_max": 5, "process_list_timeout_s": 5, "stdin_max_bytes": 16777216, "start_budget_s": 30,
             "git_timeout_s": 5}
 
