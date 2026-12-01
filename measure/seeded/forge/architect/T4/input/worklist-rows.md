@@ -1,0 +1,2 @@
+row 41 | for: architect | kind: task | opened 2026-12-01 01:30 by the Lead
+t-9174 (node K2-9): second reject at the Lead's tier. The last verdict (input/t-9174-verdict.md) names no blocker and its fixes add no product logic: one test row and the wording of one docstring line. As Escalation and delegation provides, I send one last round with those fixes only and check it myself; this row is the note naming the verdict. Waits: nothing. Does not wait: the rest of C2.

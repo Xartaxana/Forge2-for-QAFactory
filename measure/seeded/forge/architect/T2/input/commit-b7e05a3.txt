@@ -1,0 +1,21 @@
+commit b7e05a3
+Author: lead <lead@forge.local>
+Date:   2026-11-30
+
+COORDINATOR: wording, how a phantom is closed
+
+axes: not a mechanism (wording of an existing rule)
+tier: claude-opus-5-5
+
+diff --git a/forge/COORDINATOR.md b/forge/COORDINATOR.md
+--- a/forge/COORDINATOR.md
++++ b/forge/COORDINATOR.md
+@@ -117,7 +117,7 @@
+ - A batch closes by finishing the work, not by carrying it over; a carry-over is confirmed by a person and carries its three keys: what is carried, the reason, and who confirmed it and when. (case: W-98, fr:A26)
+ - The next session recovers from files alone; a retro is written while the reasons are in context. (case: owner 17.11.2026, 24.11.2026, fr:A28, fp:A26)
+ - On a trigger -- the person's words about a compaction, a pause or the end of the day, a manual compaction, a phase close -- the Lead answers "what of today's work will the next session not see in files?", writes each item into its carrier (owner's words and decisions to `forge/owner-words.yaml`, plan changes to plan or spec files, task state to the journal, the state line to `forge/BOOT.md`, measured numbers to `measure/runs/**` with their command), then runs `journal.py --event session_end --note "unseen: nothing"`. (tool: `forge/carriers.json`) (case: plan record 25.11.2026 19:20, a conclusion that stayed in a session and was lost)
+-- Before `session_end` the Lead runs `retro.py write`, writes a reason per non-zero counter and answers its questions, names the file in the note, walks the open dispatches as at the start (`journal.py open`: worker alive, result pending or phantom; a phantom is closed by a `return` line), and says one short list in plain words: at most five important points and every open owner question. (tool: `forge/tools/retro.py`) (case: W-82, B9)
++- Before `session_end` the Lead runs `retro.py write`, writes a reason per non-zero counter and answers its questions, names the file in the note, walks the open dispatches as at the start (`journal.py open`: worker alive, result pending or phantom; a phantom is closed by a `return` line whose note begins `phantom: <handle>`), and says one short list in plain words: at most five important points and every open owner question. (tool: `forge/tools/retro.py`) (case: W-82, B9)
+ - After `session_end` the Lead's last act is the commit and push of the session's state (`.claude/skills/session-handoff/SKILL.md`, step 7).
+ - The Lead makes a stage commit per 2-3 merges. (case: old rule 1104)
+ - A red `size` job or a boot-budget breach sends the Lead to `.claude/skills/boot-diet/SKILL.md`.
