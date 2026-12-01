@@ -454,25 +454,96 @@ def test_journal_refuse(tmp_path, capsys, sid, jrnl):
 
 
 # expected from: t-2140 edges and review F1/F2/F5 (a line for a linked worktree lands in main's journal and nowhere else; a
-# --separate-git-dir main checkout keeps its line; git absent: journal.py's `worktree not judged:` line is told on stderr, AR-27)
+# --separate-git-dir main checkout keeps its line, now test_main_checkout_path[3]; git absent: journal.py's `worktree not judged:` is told, AR-27)
 @pytest.mark.parametrize("where,nogit,line_in,told", [("wt", False, "main", False), ("wt", True, "wt", True),
-                                                      ("main", False, "main", False), ("sep", False, "sep", False)])
+                                                      ("main", False, "main", False)])
 def test_journal_from_linked_worktree(tmp_path, monkeypatch, capsys, where, nogit, line_in, told):
     main = mkrepo(tmp_path / "m")
     commit(main, "c", {"x": "x", "forge/tools/journal.py": open(main + "/forge/tools/journal.py", encoding="utf-8").read()})
     git(main, "worktree", "add", "-q", main + "-wt", "-b", "b")
-    sep = mkroot(tmp_path / "s")
-    run(["git", "-C", sep, "init", "-q", "--separate-git-dir", str(tmp_path / "sg.git")], sep)
-    places = {"main": main, "wt": main + "-wt", "sep": sep}
+    places = {"main": main, "wt": main + "-wt"}
     monkeypatch.setenv("PATH", "") if nogit else None
     hio.io.journal(places[where], "refuse", "t", "s1", "n")
     assert [k for k, p in places.items() if os.path.exists(p + "/logs/journal/s1.jsonl")] == [line_in]
     assert ("journal: worktree not judged:" in capsys.readouterr().err) == told
 
 
-@pytest.mark.parametrize("bad", [None, 5])
+@pytest.mark.parametrize("bad", [None, 5, ""])  # t-2140 row 13: `git -C ""` would judge the process cwd (F-e)
 def test_journal_root_not_a_path(bad):  # review F6: a root of no path type is a why, never a raise
-    assert hio.io.journal(bad, "refuse", "t", "s1", "n") == "no root"
+    assert hio.io.journal(bad, "refuse", "t", "s1", "n") == "no root" and hio.io.main_checkout(bad) == (None, "no root")
+
+
+def mkmain(m, gd=None, wt=None):
+    """A forge checkout m with one commit holding journal.py; gd: its --separate-git-dir; wt: a linked worktree added there."""
+    run(["git", "-C", mkroot(m, ci=False), "init", "-q", "-b", "main"] + (["--separate-git-dir", str(gd)] if gd else []), m)
+    with open(str(gd or m + "/.git") + "/config", "a", encoding="utf-8") as fh:
+        fh.write("[user]\n\tname = t\n\temail = t@t\n[core]\n\tautocrlf = false\n")
+    commit(m, "c", {"forge/tools/journal.py": open(m + "/forge/tools/journal.py", encoding="utf-8").read()})
+    git(m, "worktree", "add", "-q", str(wt), "-b", "b") if wt else None
+    return m
+
+
+def hooked(m):  # core.hooksPath forge/hooks/git and one untracked hook there
+    put(m + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
+    return git(m, "config", "core.hooksPath", "forge/hooks/git") and m
+
+
+def world(row, t, mp):
+    """Spec section 3 row -> (places, cases); a case: (root, main or None, why regex, line places, journal why part, hooks prefix)."""
+    NF, LD = "main checkout not found: .*sg\\.git", "is a linked worktree"  # step 5's linked why; journal.py's linked door
+    if row == 6:  # AR-14: the separate git dir lies inside another forge checkout
+        p = {"host": mkrepo(t + "/host"), "m": mkmain(t + "/m", t + "/host/sg.git", t + "/wt"), "wt": t + "/wt"}
+        return p, [("wt", None, NF + " is not under a checkout$", [], LD, "? (main checkout not found: ")]
+    if row == 8:  # E3: no repository, holds forge/hooks/git
+        p = {"r": mkroot(t + "/r", ci=False)}
+        put(p["r"] + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
+        return p, [("r", None, "fatal: not a git repository", ["r"], None, "? (fatal: not a git repository")]
+    if row == 5:  # E1: the git dir's parent e is in no repository (e holds journal.py: the old dirname form wrote there)
+        p = {"e": mkroot(t + "/e", ci=False), "m": mkmain(t + "/m", t + "/e/sg.git", t + "/wt"), "wt": t + "/wt"}
+        return p, [("wt", None, NF + ": fatal: not a git repository", [], LD, "? (main checkout not found: ")]
+    if row == 3:  # G2: h holds journal.py and is in no repository
+        p = {"h": mkroot(t + "/h", ci=False), "m": hooked(mkmain(t + "/m", t + "/h/sg.git"))}
+        return p, [("m", "m", "", ["m"], None, "hooksPath ok, ")]
+    if row == 4:  # the row's own parenthesis: git dir m/sg.git, the proof passes through the gitfile
+        p = {"m": hooked(mkmain(t + "/m", t + "/m/sg.git", t + "/wt")), "wt": t + "/wt"}
+        return p, [("wt", "m", "", ["m"], None, "hooksPath wrong: forge/hooks/git, 0 of 1 tracked executable (1 untracked)")]
+    if row == 2:  # E4
+        p = {"m": hooked(mkmain(t + "/m")), "sub": t + "/m/sub"}
+        os.makedirs(p["sub"])
+        return p, [("sub", "m", "", ["m"], None, "hooksPath ok, ")]
+    if row == 7:  # F1 (b): the journal the folder's own forge tree, the hooks git's top
+        p = {"host": hooked(mkrepo(t + "/host")), "f": mkroot(t + "/host/f", ci=False)}
+        return p, [("f", "host", "", ["f"], None, "hooksPath ok, ")]
+    if row == 12:
+        p = {"sup": mkrepo(t + "/sup"), "mod": t + "/sup/mod"}
+        git(p["sup"], "-c", "protocol.file.allow=always", "submodule", "--quiet", "add", mkmain(t + "/src"), "mod")
+        hooked(p["mod"])
+        return p, [("mod", "mod", "", ["mod"], None, "hooksPath ok, ")]
+    if row == 11:
+        p = {"b": t + "/b.git", "bw": t + "/bw"}
+        run(["git", "clone", "-q", "--bare", mkmain(t + "/src"), p["b"]], t)
+        git(p["b"], "worktree", "add", "-q", p["bw"])
+        return p, [("b", None, "fatal: this operation must be run in a work tree", [], "journal.py absent", "? ("),
+                   ("bw", None, "main checkout not found: .*b\\.git: fatal: not a git repository", [], LD, "? (")]
+    p = {"r": mkroot(t + "/r", ci=False)}  # row 10, G4: both injections
+    put(p["r"] + "/forge/tools/journal.py", "raise SystemExit('journal.py broken')\n")
+    mp.setattr(hio.io, "tool_module", lambda name: 1 / 0)
+    pytest.raises(ZeroDivisionError, hio.io.is_main_checkout, p["r"])  # G1: its raise kept
+    return p, [("r", None, "main checkout not judged: ", [], "journal.py broken", "? (main checkout not judged: ")]
+
+
+# expected from: spec 20261201-t2140-main-checkout-path section 3 (each row's three columns; AR-14, AR-27, AR-28), section 2 step 5 (whys)
+@pytest.mark.parametrize("row", [6, 8, 5, 3, 4, 2, 7, 12, 11, 10])
+def test_main_checkout_path(tmp_path, monkeypatch, row):
+    places, cases = world(row, str(tmp_path), monkeypatch)
+    real = lambda p: os.path.normcase(os.path.realpath(p))  # noqa: E731
+    for root, main, why, line_in, told, hooks in cases:
+        got = hio.io.main_checkout(places[root])
+        assert (got[0] and real(got[0]), got[1]) == (real(places[main]), "") if main else got[0] is None and re.match(why, got[1]), got
+        said = hio.io.journal(places[root], "refuse", "t", "s1", "n")
+        assert [k for k, p in places.items() if os.path.exists(p + "/logs/journal/s1.jsonl")] == line_in
+        assert told in said if told else said is None, said
+        assert sst.git_hooks_text(places[root]).startswith(hooks), sst.git_hooks_text(places[root])
 
 
 def test_doors_fit_the_journal_note():
@@ -667,14 +738,6 @@ def test_session_start_git_hooks(tmp_path, path, want):
     if path:
         git(root, "config", "core.hooksPath", path)
     assert sst.git_hooks_text(root) == want + "1 of 2 tracked executable (1 untracked)"
-
-
-def test_session_start_git_hooks_separate_git_dir(tmp_path):  # t-2140 edge: the files are the checkout's, not the git dir's parent's
-    sep = mkroot(tmp_path / "s")
-    run(["git", "-C", sep, "init", "-q", "--separate-git-dir", str(tmp_path / "sg.git")], sep)
-    put(sep + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
-    git(sep, "config", "core.hooksPath", "forge/hooks/git")
-    assert sst.git_hooks_text(sep) == "hooksPath ok, 0 of 1 tracked executable (1 untracked)"
 
 
 def test_session_start_last_and_snapshot_age(tmp_path):

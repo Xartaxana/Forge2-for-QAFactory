@@ -467,8 +467,7 @@ def nb_parts(root, entries, tasks, sid, now, status="ok", bad=()):
 def dirty_text(root):
     """B14 rule 4: the carriers.json rows with `writer: hand` that git lists as changed; no file, no writer column or no git
     answer -> unknown, never none. The rows come from snapshot.carrier_rows, the one reader (AR-13, t-2135 F3)."""
-    sys.path.insert(0, os.path.join(HERE, "..", "tools"))
-    import snapshot  # noqa: E402 -- lazily, like checklist()
+    snapshot = HIO.tool_module("snapshot")  # lazily, like checklist(); the one import helper (t-2140 F2)
     rows, error = snapshot.carrier_rows(root)
     if rows is None:  # t-2135 N6: absent or malformed, carrier_rows' own reason
         return "dirty hand files: unknown -- %s" % ("no carriers.json (B7)" if error == snapshot.ABSENT else clip(error))
@@ -587,8 +586,7 @@ def take_sweep_lock(root):
 
 def checklist(root):
     """The rows come from snapshot.carriers(), the one reader (t-2010 B2-4): one wording for absent and malformed."""
-    sys.path.insert(0, os.path.join(HERE, "..", "tools"))
-    import snapshot  # noqa: E402 -- lazily, like journal in compose
+    snapshot = HIO.tool_module("snapshot")  # lazily, like journal in compose
     rows, error = snapshot.carriers(root)
     return "carriers checklist: " + error if error else "\n".join(["carriers checklist:"] + ["- " + r for r in rows])
 
@@ -717,8 +715,7 @@ def linked_line(root):
 
 
 def compose(root, source, warn="", sid=None, env_note=""):
-    sys.path.insert(0, os.path.join(HERE, "..", "tools"))
-    import journal  # noqa: E402 -- lazily: a broken journal.py is a fallback line, not a crash at import
+    journal = HIO.tool_module("journal")  # lazily: a broken journal.py is a fallback line, not a crash at import
     loaded = journal.load(root)
     status, tasks, bad = journal.open_tasks(root, loaded)
     view, reread = (loaded[0], status, tasks), lambda: view_of(journal, root)
@@ -784,7 +781,7 @@ def body(value, note, root, limits_note=""):
         source = "startup"
     try:  # no readable payload: the facts still print as on startup, with the line first (B2 edge, t-1973 F1)
         reset_coordinator_mark(root, value, source)  # before the write: a stuck pipe ends the hook below
-        sys.path.insert(0, os.path.join(HERE, "..", "tools"))
+        HIO.tool_module("journal")  # write_session_env's import below finds it; a broken one falls to this except (t-2140 F2)
         env_note = write_session_env((value or {}).get("session_id"))
         if not emit(compose(root, source, "\n".join(x for x in (limits_note, not_checked(note) if value is None else "") if x),
                             (value or {}).get("session_id"), env_note)):
