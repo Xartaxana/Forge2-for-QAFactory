@@ -74,7 +74,7 @@ CELLS = [
     (R(**dict(DROP, note="opposite: F5")), "write it `not-found`"), (R(**dict(DROP, note="opposite: F5", decider="architect 2026-11-26")), ""),
     (R(**dict(NF, searched="-")), "needs a non-empty searched"), (R(**NF), ""), (R(**dict(NF, proof="A1 K1")), "proof is - for verdict"),
     (R(proof="-"), "outside the five forms"), (R(proof="A2 K1"), "not among where"), (R(proof="A1 K9"), "K9 is not on A1"),
-    (R(proof="A2 K1", where="A2"), "A2 has no keys line"), (R(proof="B8 K2", where="B8"), ""), (R(proof="gate g"), ""),  # B8: two keys lines (C4-1) (R(proof="none -- why"), ""),
+    (R(proof="A2 K1", where="A2"), "A2 has no keys line"), (R(proof="B8 K2", where="B8"), ""), (R(proof="gate g"), ""), (R(proof="none -- why"), ""),  # B8: two keys lines (C4-1)
     (R(proof="advice -- p1"), ""), (R(proof="none --"), "outside the five forms"),
     (R(what="x" * 19), "what length"), (R(what="x" * 20), ""), (R(what="x" * 240), ""), (R(what="x" * 241), "what length"),
     (R(note="n" * 300, verdict="carried-differently"), ""), (R(note="n" * 301, verdict="carried-differently"), "note length"),
@@ -167,7 +167,8 @@ LEDGERS = [
     *[({"l.md": ledger(GOOD + [row(id="XX-2", note=n)])}, w) for n, w in (("same as", "l.md:16: same as names no row id"),
                                                                            ("same as the old one", "same as names no row id"),
                                                                            ("same as:", "same as names no row id"), ("same as, ", "names no row id"),
-                                                                           ("same as: XX-9", "same as XX-9: no such row"), ("same as, XX-1", ""))],  # N2
+                                                                           ("same as: XX-9", "same as XX-9: no such row"), ("same as, XX-1", ""),
+                                                                           ("same assessment", ""))],  # N2; r3 F3: `same as` ends at a word
 ]
 
 
@@ -178,10 +179,12 @@ def test_ledgers(tmp_path, files, word):
     assert (word in "\n".join(red)) if word else not red
 
 
-def test_theme_lines_twice(tmp_path):  # N1, the Lead's decision: one red per theme and name; the theme's rows are not judged
-    th = TH + "- decider: architect 2026-12-01\n- verdict: carry -- x\n- verdict: dropped -- y\n"
+@pytest.mark.parametrize("extra,keys", [("- verdict: carry -- x\n- verdict: dropped -- y\n", ("decider", "verdict")),
+                                        ("", ("decider",))])  # r3 F2: the decider twice alone, rows not judged on the last date
+def test_theme_lines_twice(tmp_path, extra, keys):  # N1, the Lead's decision: one red per theme and name; the theme's rows are not judged
+    th = TH + "- decider: architect 2026-12-01\n" + extra
     red, _ = carry.check(world(tmp_path, {"l.md": ledger(R(**TD)), "c1-themes.md": th}))
-    assert red == ["%s/c1-themes.md: theme H3 has two %s lines" % (D, k) for k in ("decider", "verdict")]
+    assert red == ["%s/c1-themes.md: theme H3 has two %s lines" % (D, k) for k in keys]
 
 
 @pytest.mark.parametrize("extra,word", [(0, ""), (1, "split the carrier into parts")])  # AT 150000 bytes green, 150001 red
