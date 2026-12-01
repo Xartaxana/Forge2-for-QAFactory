@@ -547,7 +547,8 @@ REFUSED = ("refused here: a journal or take write without a session id; a dispat
            "another session holds (door --take-over); single-writer tools whose root is a linked worktree; in the main checkout: "
            "stash, reset --hard, checkout or restore of . or a directory, clean on a dirty tree (door: byte copy or commit first); "
            "switch or checkout of a branch (door: your linked worktree); add -A, add or commit of . or a directory, a commit "
-           "without paths (door: name your files)")  # B14 rule 5: fixed text, printed on every source, never cut
+           "without paths (door: name your files); a push of a local/ ref or of local-only history, or of a history holding an old "
+           "forge root (door: the pre-push line names it)")  # B14 rule 5 (+ card B19): fixed text, printed on every source, never cut
 
 
 def render(p, cut):
