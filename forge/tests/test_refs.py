@@ -104,6 +104,9 @@ ROWS = [
     ({"rules/r.md": "`rules/r.md` `forge/specs/s.md` `r.md` `<id>.md` `3.1` `e.g.`\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "`rules/gone.md`\n"}, {}, ["check"], 1, "rules/gone.md"),
     ({"rules/r.md": "`gone.md`\n"}, {}, ["check"], 1, "gone.md"),
+    # AR-27: a folder before a `::` or `#` cut is red naming the uncut word; a file before a cut and a bare folder stay green
+    *[({"rules/r.md": "`%s`\n" % w}, {}, ["check"], 1, "tracked file: %s (door" % w) for w in ("forge/specs#gone.md", "forge/specs/#gone.md", "forge/specs::f")],
+    ({"rules/r.md": "`forge/specs/s.md::f` `rules/r.md#anchor` `forge/specs`\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "`C:/Other/repo/rules/r.md`\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "`D:/Elsewhere/x.md`\n"}, {}, ["check"], 0, "not judged: outside the repository"),
 ]

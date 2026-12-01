@@ -299,8 +299,8 @@ class PathJudge:
         self.roots = [self.fold(norm(r)).rstrip("/") for r in [ctx.root] + list(ctx.cfg["local_roots"])]
         self.suffixes = tuple(ctx.cfg["path_suffixes"])
 
-    def word(self, w):
-        """None (fine or not a path), ("note", why) or ("red", why)."""
+    def word(self, w, cut=""):
+        """None (fine or not a path), ("note", why) or ("red", why); cut = the uncut word when w was cut at `::` or `#`."""
         f = self.fold(norm(w))
         if re.match(r"[A-Za-z]:/|/|~", f):
             top = next((r for r in self.roots if f.startswith(r + "/")), None)
@@ -309,7 +309,9 @@ class PathJudge:
             f = f[len(top) + 1:]
         if "/" in f:
             f = f.rstrip("/")
-            ok = f in self.tracked or any(r.startswith(f + "/") for r in self.tracked)
+            folder = f not in self.tracked and any(r.startswith(f + "/") for r in self.tracked)
+            # AR-27: a folder before a cut proves nothing about what follows it (`forge/tools#gone.md` was green)
+            ok, w = (not cut, cut or w) if folder else (f in self.tracked, w)
         else:
             ok = f in self.bases
         return None if ok else ("red", "path does not name a tracked file: %s (door: write the path, or an allow row)" % w)
@@ -320,18 +322,20 @@ class PathJudge:
 
 
 def words_of(text):
-    """(line number, word) for every word of every backticked token; flat, so the caller nests less."""
+    """(line number, word, the uncut word or "") for every word of every backticked token, cut at its first `::` or `#`;
+    flat, so the caller nests less."""
     for n, line in enumerate(text.split("\n"), 1):
         for tok in re.findall(r"`([^`\n]+)`", line):
             for x in tok.split():
-                yield n, re.split(r"::|#", x)[0].rstrip(".,;:)")
+                parts = re.split(r"::|#", x)
+                yield n, parts[0].rstrip(".,;:)"), x.rstrip(".,;:)") if len(parts) > 1 else ""
 
 
 def path_findings(judge, rel, text):
     """([(rel, word, kind, line, message)] red, [notes])."""
     red, notes = [], []
-    for n, w in words_of(text):
-        got = judge.word(w) if judge.path_like(w) else None
+    for n, w, uncut in words_of(text):
+        got = judge.word(w, uncut) if judge.path_like(w) else None
         if got and got[0] == "note":
             notes.append("%s:%d: %s" % (rel, n, got[1]))
         elif got:
