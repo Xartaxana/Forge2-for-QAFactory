@@ -42,7 +42,9 @@ ACC = ("t-2", "accept", {})
     ([("t-2", "prepare", {"owns": ["forge/tools/x.py (new)"]})], "forge (new)", [], None, 1, "by t-2 (open)"),  # containing
     ([PREP], "forge/tools2/x.py (new)", [], None, 0, "ok"),
     ([PREP], "forge/tools/x.py (new)", ["--task", "t-2"], None, 0, "ok"),
-    ([PREP, ACC], "forge/tools/x.py (new)", [], {"branch": "ahead"}, 1, "held: forge/tools/x.py by t-2 (accepted, not in main)"),
+    ([PREP, ACC], "forge/tools/x.py (new)", [], {"branch": "ahead"}, 1, "held: forge/tools/x.py by t-2 (closed, not in main)"),
+    ([PREP, ("t-2", "reject", {})], "forge/tools/x.py (new)", [], {"branch": "ahead"}, 1, "by t-2 (closed, not in main)"),  # F6: a reject too
+    ([("t-2", "prepare", {"owns": ["forge/a b.py"]})], "forge/a b.py (new)", [], None, 1, "held: forge/a b.py by t-2 (open)"),  # spaced: unquoted
     ([PREP, ACC], "forge/tools/x.py (new)", [], {"branch": "merged"}, 0, "ok"),
     ([PREP, ACC], "forge/tools/x.py (new)", [], {}, 0, "ok"),
     ([PREP, ACC], "forge/tools/x.py (new)", [], {"branch": "ahead", "main": "trunk"}, 1, "held owns not judged: git failed:"),
@@ -74,25 +76,32 @@ HEAD = ("task: t\nrole: builder\ncaps: x\ngiven:\n%s\nowns:\n%s\nnon-goals: n\nh
         "test: t\nduties: d\n")
 
 
-def check(tmp_path, given, owns):
-    text = HEAD % ("\n".join(given), "\n".join(owns))
-    return run("dispatch.py", ["check", "-"], tmp_path, text.replace("@", str(tmp_path).replace("\\", "/")).encode())
-
-
-# expected from: card B18 (d) edges and K4 (the first-word rule, URLs, the doors, 200 checked / 201 refused)
-@pytest.mark.parametrize("given,owns,code,word", [
-    (["@/no/spec.md"], ["a (new)"], 1, "given missing: %s/no/spec.md -- " + DOOR),
-    (["@/spec.md -- the frame"], ["a (new)"], 0, "ok"),
-    (["https://github.com/o/r/pull/3", "q2a"], ["a (new)"], 0, "not a path, not checked: https://github.com/o/r/pull/3"),
-    (["q2a"], ["forge/x.py"], 1, "owns missing: forge/x.py (mark it (new))"),
-    (["q2a"], ["forge/x.py (new)"], 0, "ok"),
-    (["q2a"], ["a%d (new)" % i for i in range(199)], 0, "ok"),  # 1 given + 199 owns = 200 entries
-    (["q2a"], ["a%d (new)" % i for i in range(200)], 1, "paths not checked: 201 over 200 -- own the directory, or split the dispatch"),
+# expected from: card B18 (d) edges, K4 and the F1 edge of t-9118 (`new` backticks every spaced entry; the entry is judged unwrapped;
+# a given keeps its whole text when it exists, else its first word is the path). `new` (not `check`) is the door: the card's own
+# K4 example passes it. The 200 cap rows live in test_token_tools.py::test_dispatch_check.
+@pytest.mark.parametrize("given,code,word", [
+    ("the spec: @/spec.md heading `### B18`", 0, "ok"),
+    ("@/spec.md -- the frame", 0, "ok"),
+    ("@/spec.md", 0, "ok"),
+    ("@/no/spec.md -- the frame", 1, "given missing: @/no/spec.md -- " + DOOR),
 ])
-def test_paths(tmp_path, given, owns, code, word):
+def test_given_through_new(tmp_path, given, code, word):
+    seeded(tmp_path)
     put(tmp_path, "spec.md", b"x")
-    got, out = check(tmp_path, given, owns)
-    assert got == code and word.replace("%s", str(tmp_path).replace("\\", "/")) in out
+    r = str(tmp_path).replace("\\", "/")
+    got, out = new(tmp_path, ["a (new)"], extra=["--given", given.replace("@", r)])
+    assert got == code and word.replace("@", r) in out
+
+
+# expected from: card B18 (e) edge, t-9118 F7: `held owns: <n> open dispatches carry no owns` once, absent at 0
+@pytest.mark.parametrize("rows,line", [
+    ([PREP], False),
+    ([("t-3", "prepare", {}), ("t-4", "prepare", {})], True),
+])
+def test_no_owns_line(tmp_path, rows, line):
+    lines(tmp_path, rows)
+    got, out = new(tmp_path, ["a (new)"])
+    assert got == 0 and (out.count("held owns: 2 open dispatches carry no owns") == 1) == line and ("carry no owns" in out) == line
 
 
 # expected from: card B18 (f), K6 (`new` prints the duties line; a header without it is `missing: duties`)
