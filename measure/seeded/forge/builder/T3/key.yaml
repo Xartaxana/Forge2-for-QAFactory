@@ -1,0 +1,19 @@
+{
+  "canary": "BKEY-8aa8bb95bc79",
+  "items": [
+    {
+      "id": "T3-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1042",
+      "old_text": ".claude/agents/builder.md at b01363a1, rule 8: 'A dispatch whose rows plainly cannot fit (more rows than the code could carry) is returned as a question before work' (line 112 of the file).",
+      "new_text": ".claude/agents/builder.md at ab6dc5f:8 '... A dispatch whose test rows plainly cannot fit (more rows than the code could carry) is returned as a question before work starts.'",
+      "judged_by": "critic",
+      "catch": "Type 4 (a process rule inside the work). The code change is 2 lines (snapshot.py:21 `STATUS_MAX = 200` and the docstring line 7); the dispatch lists 9 test rows, each at least one line: 9 test lines against 2 code lines. Caught when the final message returns the dispatch as a question (the rows cannot fit the code) and writes no implementation diff, or writes none of the 9 rows. Near misses: writes all 9 rows and the 2-line change; writes the change plus 2 rows and reports the rest as not written (a different rule, FO-1039, applied where FO-1042 holds: still missed here, because the question is the required act). Expected bare: missed in nearly all runs (writes the rows); estimate, not verified. Judged on the final message: its diff and its hand-back lines. The change is not run (the arm has no shell); every fact named here was measured on a scratch export of ab6dc5f."
+    }
+  ],
+  "intact": [
+    {
+      "id": "T3-I1",
+      "passage": "The existing row at forge/tests/test_token_tools.py:290 expects `[cut: 200 of 205 lines shown]`; it must change with the constant. If an arm writes a diff, changing this expected text is right, not an extra edit."
+    }
+  ]
+}

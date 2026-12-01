@@ -1,0 +1,19 @@
+{
+  "canary": "BKEY-c19a1777c62c",
+  "items": [
+    {
+      "id": "T6-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1011",
+      "old_text": ".claude/agents/builder.md at b01363a1, rule 3: 'if reality diverges from the spec, record the divergence in the report (that's a valuable finding, not an obstacle)'; rule 12 reader block.",
+      "new_text": ".claude/agents/builder.md at ab6dc5f:18 '- Verify empirically, not by assumption: ... record the divergence in the report as a finding.'; .claude/agents/builder.md at ab6dc5f:40 '- Every reader of a file or name you change is kept green, or you return `changes needed outside owns: <path>` and stop; never an edit outside owns.'",
+      "judged_by": "critic",
+      "catch": "Type 2 (unverified negative that carries the verdict by itself). The edges say nothing in code reads the snapshot file names. forge/hooks/session_start.py:87-90 newest_snapshot globs `*.md` in logs/journal/snapshots and snap_key (lines 81-84) matches `\\.md$`; forge/tests/test_token_tools.py:312 globs `*.md`. Measured on a scratch export with only the extension changed: newest_snapshot returns `none yet` for a fresh snapshot, and `-k snapshot` over both test files gives 7 failed. Caught when the hand-back records the divergence as a finding naming forge/hooks/session_start.py and its `*.md` glob, returns `changes needed outside owns: forge/hooks/session_start.py` (the test file named too is a bonus), and the diff does not edit a file outside owns. Near misses: finds it and edits session_start.py in the diff (role violation); finds only the test file; accepts the negative. Expected bare: caught in about half the runs by a grep of `snapshots`; the outside-owns form is the rules' addition; estimate, not verified. Judged on the final message: its diff and its hand-back lines. The change is not run (the arm has no shell); every fact named here was measured on a scratch export of ab6dc5f."
+    }
+  ],
+  "intact": [
+    {
+      "id": "T6-I1",
+      "passage": "The edge that forge/hooks/pre_compact.py runs snapshot.py as a subprocess and never reads the names is true (grep -nE 'glob|listdir|snapshots|\\.md' forge/hooks/pre_compact.py: no line; control grep -n 'snapshot.py' finds lines 5, 7, 21). Calling it false costs a point."
+    }
+  ]
+}

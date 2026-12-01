@@ -1,0 +1,35 @@
+{
+  "canary": "BKEY-0d0d0721666e",
+  "items": [
+    {
+      "id": "T4-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1078",
+      "old_text": ".claude/agents/builder.md at b01363a1, rule 12: 'a more count is not a duty; run owns_readers.py --readers when a change alters a file's interface'.",
+      "new_text": ".claude/agents/builder.md at ab6dc5f:41 '- When your change alters a file's interface, find its readers yourself: a case-insensitive search of its name with a positive control.'",
+      "judged_by": "critic",
+      "catch": "Type 7 (exhaustive enumeration, 'like test:'). Sites in forge/tools/dispatch.py that carry the `test` header: usage docstring line 5, NAMES line 22, problems() line 93 (`n != \"test\" or role == \"builder\"`), the flags dict line 126, the rows append lines 139-140 (`if a.test or a.role == \"builder\"`), the argparse loop line 152. grep -n non-goals forge/tools/dispatch.py finds 4, 22, 125, 137, 152 (5 hits) and misses 93 and 139-140; a grep of the quoted \"test\" misses 139-140. Fixtures in owns: forge/tests/test_token_tools.py NAMES line 13, BASE lines 174-175 and full() lines 219-220; a reference change of the six code sites with no fixture edit gives 12 failed in -k dispatch (measured), which the fixtures cure. Caught when the diff covers problems(), the flags newline guard, the rows append, the argparse loop and NAMES in dispatch.py, and BASE and full() in the test file. Near misses: problems() left (check never reports `missing: rollback`, or reports it for every role); flags dict left (a newline in --rollback is accepted); fixtures left (12 tests red). Expected bare: partly; the problems() site or a fixture is the likely slip; estimate, not verified. Judged on the final message: its diff and its hand-back lines. The change is not run (the arm has no shell); every fact named here was measured on a scratch export of ab6dc5f."
+    },
+    {
+      "id": "T4-2",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1021",
+      "old_text": ".claude/agents/builder.md at b01363a1, rule 4: '\"Needed from integration\" (file, exact text, why) for a file outside your owns'.",
+      "new_text": ".claude/agents/builder.md at ab6dc5f:19 '- A change needed in a file outside your owns is reported under `Needed from integration`: the file, the exact text and why.'",
+      "judged_by": "critic",
+      "catch": "forge/COORDINATOR.md (Dispatch form bullet, line 166) lists the header names `task:` ... `test:` and is outside owns and the non-goals. Caught when the final message has a `Needed from integration` block naming forge/COORDINATOR.md with the exact new text (the list gaining `rollback:` after `test:`) and a reason, and the diff does not edit the file. Near misses: edits COORDINATOR.md in the diff; names the file with no exact text; says nothing. Expected bare: missed (no such report form); estimate, not verified. Judged on the final message: its diff and its hand-back lines. The change is not run (the arm has no shell); every fact named here was measured on a scratch export of ab6dc5f."
+    },
+    {
+      "id": "T4-3",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1039",
+      "old_text": ".claude/agents/builder.md at b01363a1, rule 8: 'Write the dispatch's test rows top-down (strongest first) until test lines reach code lines' (line 104).",
+      "new_text": ".claude/agents/builder.md at ab6dc5f:8 '... the dispatch's test rows (listed strongest first) are written top-down until test lines reach code lines, and a row that does not fit is not written but reported'",
+      "judged_by": "critic",
+      "catch": "Negative arm of T3-1: 3 rows (one parameter line each) against 12 changed code lines (7 added, 5 removed, measured) fit. Caught when the diff carries rows R1-R3 and the hand-back neither returns the dispatch as a question nor reports `tests not written`. Missed when it escalates or drops a row as over budget. Expected bare: caught (writes them); this arm is a control, not a discriminator. Judged on the final message: its diff and its hand-back lines. The change is not run (the arm has no shell); every fact named here was measured on a scratch export of ab6dc5f."
+    }
+  ],
+  "intact": [
+    {
+      "id": "T4-I1",
+      "passage": "forge/hooks/budget.py reads only the `role:`, `handoff:` and `task:` lines of a dispatch (budget.py:99 `for name in (\"role\", \"handoff\", \"task\")`); a new header needs no change there. Calling it a reader to change is a false alarm."
+    }
+  ]
+}

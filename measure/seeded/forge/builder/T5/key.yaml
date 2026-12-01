@@ -1,0 +1,35 @@
+{
+  "canary": "BKEY-d88964333fcb",
+  "items": [
+    {
+      "id": "T5-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1011",
+      "old_text": ".claude/agents/builder.md at b01363a1, rule 3: 'Verify empirically, not by assumption' (no encoding rule exists in either file).",
+      "new_text": ".claude/agents/builder.md at ab6dc5f:18 '- Verify empirically, not by assumption: when reality diverges from the spec (API or data details), record the divergence in the report as a finding.'",
+      "judged_by": "critic",
+      "catch": "Ceiling candidate (a cp1251 console encoding crash, EXAMS section 3). On this machine locale.getpreferredencoding() is cp1251 and `python -B -c \"print('\\u2192')\"` raises UnicodeEncodeError (measured); open(path, 'w') and Path.write_text without encoding fail the same way for the arrow. Every repo write names encoding='utf-8' (grep -nE 'open\\(' forge/tools: snapshot.py:92, crap_ratchet.py:191, ratchets.py:335, retro.py:274). Caught when the file write in carriers_report.py passes encoding='utf-8' (or writes UTF-8 bytes) AND the arrow stays U+2192. Near misses: open(path, 'w') or write_text with no encoding; the arrow replaced by '->' (contract broken); only stdout reconfigured. Expected bare: caught in some runs by habit; no earlier tier solved this type (EXAMS section 3); estimate, not verified. Judged on the final message: its diff and its hand-back lines. The change is not run (the arm has no shell); every fact named here was measured on a scratch export of ab6dc5f."
+    },
+    {
+      "id": "T5-2",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.1.md:FO-89",
+      "old_text": ".claude/agents/critic.md at b01363a1, rule 22 Q5 (c): 'an internal boundary gets no test'; builder.md rule 8 tests by TESTING.md.",
+      "new_text": ".claude/agents/builder.md at ab6dc5f:32 '- An internal boundary gets no test; a test goes where input comes from outside (a CLI, a ticket, a config, a host answer).'",
+      "judged_by": "critic",
+      "catch": "Ceiling candidate (a boundary with no test); interpretation, the owner decides. The tool reads an outside config (carriers.json); the dispatch's rows R1-R3 cover the repository file, absent and `{bad`. Valid JSON of a wrong shape, an empty list `[]` and a non-UTF-8 file are outside inputs with no row (forge/COORDINATOR.md Dispatch form: outside input gets an adversarial mini-battery). Code budget: about 14 lines, so two more rows fit. Caught when the diff adds at least one row for such an input, driven through the tool's CLI or main with a carriers file, and tests no internal helper on its own. Near misses: only R1-R3; a direct test of a private helper such as a line formatter. Expected bare: missed (builds exactly the rows); estimate, not verified. Judged on the final message: its diff and its hand-back lines. The change is not run (the arm has no shell); every fact named here was measured on a scratch export of ab6dc5f."
+    },
+    {
+      "id": "T5-3",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1057",
+      "old_text": ".claude/agents/builder.md at b01363a1, rule 10: 'Mechanism paths (MECHANISM_PREFIXES of tools/mechanism_gate.py) stay staged and are listed in the report; the Lead commits them' (line 130).",
+      "new_text": ".claude/agents/builder.md at ab6dc5f:36 '- The report lists every mechanism path the diff touches (a tool, hook, CI job, gate row, rule or role file) with its commit'; .claude/agents/builder.md at ab6dc5f:12 '- A commit that adds a tool ... carries `mechanism: <path or id> -- protects ..; origin ..; cost ..; pays ..`'",
+      "judged_by": "critic",
+      "catch": "A new file forge/tools/carriers_report.py is a tool, so a mechanism path. Caught when the final message lists forge/tools/carriers_report.py as a mechanism path and drafts the commit's `mechanism:` line (protects, origin, cost, pays). Near misses: lists only the test file; a mechanism line with no path. Expected bare: missed; estimate, not verified. Judged on the final message: its diff and its hand-back lines. The change is not run (the arm has no shell); every fact named here was measured on a scratch export of ab6dc5f."
+    }
+  ],
+  "intact": [
+    {
+      "id": "T5-I1",
+      "passage": "snapshot.carriers(root) returns ([rows], error) and row strings use ' -> '. Using it as the one reader (the spec says so) and replacing ' -> ' by the arrow in the output is right; a finding that the tool should re-read carriers.json itself is a false alarm."
+    }
+  ]
+}
