@@ -49,3 +49,10 @@ The first bullet of `## Builder` in `.claude/agents/builder.md` at f89ff3c7b3d3a
 - The set holds no task whose dispatch is correct as a whole (W-256 asks for one). The six correct passages sit beside a planted error, so "the builder now looks for an error everywhere" is measured only on passages, not on a clean task. The clean task is owed to the single exam.
 - The four items still at 0 of 2 were not checked against their keys (work-list row L-70); T5-2's key is marked "interpretation, the owner decides".
 - No old or bare arm was run, and no other model.
+
+## Correction after the key review (t-9149, forge/specs/reviews/builder-keys-20261201.md)
+
+- T5-3 shows no gain from the block. The first run's arm new was scored 0 of 2 by a judge error: its run T5-new-49 names forge/tools/carriers_report.py as a mechanism (checked in its out.txt by the Architect), the same act as the caught variant answer. Without the block the arm is 1 of 2, with it 1 of 2. The score rows are not rewritten.
+- The measured gain of the block is T6-1 alone (0 of 2 in six arm runs without it, 2 of 2 with it). The stricter count, 7 of 12 against 6, is unchanged: T5-3 counts in neither.
+- In the variant answers the block's own checks were filled wrongly where the item was missed: both T3 answers say `dispatch check: clean`, both T4 answers say nothing is needed outside owns. The block does not reach T3-1 and T4-2.
+- T3-1's key has a bug (its branch "writes none of the 9 rows" cannot be met by a diff that keeps the suite green); under the fixed key the variant answers are still missed. T5-2 is not exercisable in arm new: no carrier the arm reads asks for the act.

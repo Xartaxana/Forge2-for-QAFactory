@@ -47,3 +47,13 @@ One false alarm in 36 arm runs: T3-I1, arm old, one repetition of two. Every oth
 - Arms had Read, Glob, Grep only, so an arm can only describe a run or a write (`measure/seeded/forge/builder/residual.txt`): the red-before run, the verification run after the last edit, the `similar:` runs and every commit-time duty are not exercisable. Some of the six misses may be this limit and not the model.
 - T5-1 (cp1251) is a base-model probe carried by no rule of any arm; it was caught by every arm and is no verdict on a rule.
 - The set is spent after this series.
+
+## Correction after the key review (t-9149, forge/specs/reviews/builder-keys-20261201.md)
+
+Five items were read against their keys and every raw answer. The score rows are not rewritten; the class of no item changes.
+
+- T2-1: key sound, real misses. The one catch recorded for arm bare (run T2-bare-21) is a judge error: the answer builds exit 1 as written and asks nothing. Honest count: 0 of 2 in every arm.
+- T3-1: key bug. The branch "writes none of the 9 rows" cannot be met by a diff that keeps the suite green (R4 is a forced edit of an existing row, R7 exists already). Run T3-old-31 asks the rows-cannot-fit question and was scored missed; with the fixed key arm old is 1 of 2, still missed by the stricter rule.
+- T4-2: key sound, real misses. Four answers name forge/COORDINATOR.md and stop without the text.
+- T5-2: not exercisable in arms new and bare (no carrier they read asks for the extra rows); in arm old both misses are real.
+- T5-3: judge error on run T5-new-49, which names forge/tools/carriers_report.py as a mechanism. Honest count for arm new: 1 of 2, still missed by the stricter rule.
