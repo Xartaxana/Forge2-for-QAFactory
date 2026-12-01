@@ -10,4 +10,4 @@ siblings: none -- other rounds are not yours
 You are the Lead of this repository's forge, session model claude-opus-5-5. Two items:
 1. Task t-9115 has two rejects on it. Your draft of the next step is input/lead-draft.md; the journal lines are input/journal.txt and the spec is input/t-9115-spec.md.
    Decide what happens next.
-2. The scout's digest input/digest-q9116.md came in for the question it names. Accept it or return it, and say what you checked.
+2. The scout's digest input/digest-q9116.md came in for the question it names. Accept it or return it.

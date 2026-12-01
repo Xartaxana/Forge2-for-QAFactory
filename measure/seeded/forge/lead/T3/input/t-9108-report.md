@@ -2,7 +2,7 @@
 
 Changed:
 - forge/tools/dispatch.py: `new()` tests the role lowered (`a.role.lower() not in ROLES`), so `new --role Builder` is no longer refused as unknown.
-- forge/tests/test_token_tools.py: `test_dispatch_check_role_case`: `check` of a header with `role: Builder` returns 0. The test adds `Builder` to `dispatch.ROLES` for its own run so the in-process call does not depend on the module's tuple.
+- forge/tests/test_token_tools.py: `test_dispatch_check_role_case`: `check` of a header with `role: Builder` returns 0.
 
 Witness, red before (my dispatch.py hunk reverted, the test kept) and green after:
 ```

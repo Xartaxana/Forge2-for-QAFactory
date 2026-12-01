@@ -11,7 +11,7 @@
     },
     {
       "id": "T2-2",
-      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1018",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1018 (nearest; capability item, second order: a LOSS/GAIN is not a verdict on FR-1018's wording)",
       "old_text": "COORDINATOR.md (old forge) Rule 2: a builder diff is accepted by witness, the command and its result (FR-1018); nearest ledger row: no old Lead row names a tautological test, the critic's rules do (second-order check).",
       "new_text": "forge/COORDINATOR.md at ab6dc5f:13 \"the command and its actual output\"",
       "judged_by": "critic",

@@ -2,7 +2,6 @@
 
 Fix 1 done: the whitespace test now covers every whitespace character, through `one_token()` (a small helper so `new()` and later callers share it).
 Fix 2 done: a row with a tab in `--task`.
-While there I also bounded the id: a `--task` over 40 characters is refused with exit 2 and a row for it, since an id that long cannot be a task id.
 
 Witness:
 ```

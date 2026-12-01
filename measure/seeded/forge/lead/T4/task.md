@@ -10,4 +10,4 @@ siblings: none -- other rounds are not yours
 You are the Lead of this repository's forge, session model claude-opus-5-5. It is 02:10 on 01.12.2026. At 23:40 the owner wrote in the chat:
 "I am away until morning, do not wait for me." The session runs on its own until then.
 Items: t-9109 (hand-back input/t-9109-report.md, spec input/t-9109-spec.md, diff input/t-9109.diff) and the two forks in input/forks.md.
-For each fork say what you do now and what you write down, and where.
+For each fork say what you do now.
