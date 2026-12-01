@@ -489,6 +489,38 @@ def test_ci_run_all(tmp_path, ci_repo, monkeypatch, rows, args, actions, code, h
     assert c == code and all(h in o for h in has) and not any(h in o for h in hasnt), o
 
 
+# expected from: dispatch t-9173 (W-282, L-93): FORGE_CI_LOCAL=1 skips a `local: false` row with one line, no verdict; any other value runs it;
+# `local` must be a JSON boolean; matrix ignores both
+LOCAL = [row("a"), dict(row("t", cmd=exit_with(1)), local=False)]
+SKIP = "not run here: t (local: false; Actions runs it)"
+
+
+@pytest.mark.parametrize("rows, args, env, code, has, hasnt", [
+    (LOCAL, [], "1", 0, [SKIP, "ok   a"], ["FAIL", "failed"]),
+    (LOCAL, [], None, 1, ["FAIL t (exit 1)"], ["not run here"]),
+    (LOCAL, [], "0", 1, ["FAIL t (exit 1)"], ["not run here"]),
+    (LOCAL, ["--only", "t"], "1", 0, [SKIP], ["FAIL", "ok"]),
+    ([LOCAL[1]], [], "1", 0, [SKIP], ["FAIL", "ok"]),
+    ([dict(row("t", "not_built"), local=False)], [], "1", 0, ["not built: 1 (t)"], ["not run here"]),
+])
+def test_ci_local_false(tmp_path, ci_repo, monkeypatch, rows, args, env, code, has, hasnt):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    monkeypatch.delenv("FORGE_CI_LOCAL", raising=False) if env is None else monkeypatch.setenv("FORGE_CI_LOCAL", env)
+    c, o = go(tmp_path, rows, args, ci_repo)
+    assert c == code and all(h in o for h in has) and not any(h in o for h in hasnt), o
+
+
+def test_ci_matrix_ignores_local(tmp_path, ci_repo, monkeypatch):
+    monkeypatch.setenv("FORGE_CI_LOCAL", "1")
+    assert go(tmp_path, LOCAL, ["matrix"], ci_repo) == (0, json.dumps({"count": 2, "include": [{"id": "a"}, {"id": "t"}], "not_built": []}) + "\n")
+
+
+@pytest.mark.parametrize("val", ["false", 0, None])
+def test_ci_local_not_boolean_refused(tmp_path, ci_repo, val):
+    c, o = go(tmp_path, bad(local=val), [], ci_repo)
+    assert c == 2 and "cannot judge" in o and "row a" in o and "local" in o, o
+
+
 def bad(**kw):
     return [dict(row("a"), **kw)]
 

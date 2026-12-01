@@ -335,7 +335,7 @@ def run_ci(tree):
     if not os.path.isfile(ci):
         return "ci.py absent: %s" % ci, "ci"
     try:
-        r = subprocess.run([sys.executable, "-B", ci], cwd=tree, env=HIO.genv(), stdout=subprocess.PIPE,
+        r = subprocess.run([sys.executable, "-B", ci], cwd=tree, env=dict(HIO.genv(), FORGE_CI_LOCAL="1"), stdout=subprocess.PIPE,
                            stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
     except OSError as exc:
         return "ci.py not startable: %s" % exc, "ci"

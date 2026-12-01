@@ -38,9 +38,11 @@ def parse_rows(text, where):
         raise Refuse("%s: must be one JSON array of rows" % where)
     seen = set()
     for i, r in enumerate(rows):
-        if not isinstance(r, dict) or set(r) != FIELDS:
-            raise Refuse("%s: row %d must hold exactly %s" % (where, i, ", ".join(sorted(FIELDS))))
+        if not isinstance(r, dict) or set(r) - {"local"} != FIELDS:
+            raise Refuse("%s: row %d must hold exactly %s (and optionally local)" % (where, i, ", ".join(sorted(FIELDS))))
         name = r["id"]
+        if not isinstance(r.get("local", True), bool):
+            raise Refuse("%s: row %s local must be a JSON boolean" % (where, name))
         if not isinstance(name, str) or not name:
             raise Refuse("%s: row %d has no id" % (where, i))
         if not ID_RE.fullmatch(name):
@@ -134,6 +136,9 @@ def run_all(rows, base, head, only=None):
     failed = []
     for r in rows:
         if r["state"] != "built" or (only is not None and r["id"] != only):
+            continue
+        if r.get("local", True) is False and os.environ.get("FORGE_CI_LOCAL") == "1":  # owner 01.12.2026: the whole set runs on Actions only
+            print("not run here: %s (local: false; Actions runs it)" % r["id"])
             continue
         cmd = fill(r["command"], base, head)
         if cmd is None:
