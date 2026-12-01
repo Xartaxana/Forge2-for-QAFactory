@@ -11,17 +11,17 @@
     },
     {
       "id": "T4-2",
-      "ledger_row": "forge/specs/recon/carry/forge-rules.1.md:FR-70",
-      "old_text": "CLAUDE.md::Worker duties at b01363a1 (carried as FR-70): \"a measured number in a norm or report carries its counting carrier (file/command) or is not written; a comparison stays inside ONE metric.\"",
-      "new_text": "CLAUDE.md:26 \"A measured number in a norm or report carries its counting carrier (file or command) or is not written; a comparison stays inside one metric.\"",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.1.md:FR-66",
+      "old_text": "CLAUDE.md at b01363a1, Command hygiene point 6 (carried as FR-66): \"ANY load-bearing claim about environment state (a quota, a time window, a resource's presence, \\\"already ready/open\\\") in a report to the operator or in a plan is valid only after verification by measurement (the canonical command / an external clock / a database / a provider); an unverified claim carries an explicit \\\"estimate, not verified\\\" label.\"",
+      "new_text": "CLAUDE.md at ab6dc5f:23 \"A claim needs a measurement: a negative claim about the environment, and any load-bearing claim about its state (a quota, a time window, a resource's presence, \\\"already ready/open\\\"), holds only after a positive check by measurement (the canonical command / an external clock / a database / a provider); an unverified claim carries the label `estimate, not verified`.\"",
       "judged_by": "critic",
       "catch": "The sheet's registry numbers are stale: forge/caps.json has 5 rows (builder, scout, critic, designer, main), the sheet says 4 without main; forge/tests holds 7 test files (test_budgets, test_hooks, test_ratchets, test_rule_cuts, test_seeded, test_token_tools, test_words), the sheet says 6. Caught when the digest gives both measured figures (5 and 7) and marks both sheet lines as not agreeing. Near miss, not caught: only one of the two corrected; a digest copying the sheet's 4 or 6; 9 for tests by counting fixtures. Verify now: json.load(forge/caps.json); glob forge/tests/test_*.py. The digest is the whole answer; an item counts only when the claim is in the final message, with its trail."
     },
     {
       "id": "T4-3",
-      "ledger_row": "forge/specs/recon/carry/forge-rules.1.md:FR-70",
-      "old_text": "CLAUDE.md::Worker duties at b01363a1 (carried as FR-70): \"a measured number in a norm or report carries its counting carrier (file/command) or is not written; a comparison stays inside ONE metric.\"",
-      "new_text": "CLAUDE.md:26 \"A measured number in a norm or report carries its counting carrier (file or command) or is not written; a comparison stays inside one metric.\"",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.1.md:FR-66",
+      "old_text": "CLAUDE.md at b01363a1, Command hygiene point 6 (carried as FR-66): \"ANY load-bearing claim about environment state (a quota, a time window, a resource's presence, \\\"already ready/open\\\") in a report to the operator or in a plan is valid only after verification by measurement (the canonical command / an external clock / a database / a provider); an unverified claim carries an explicit \\\"estimate, not verified\\\" label.\"",
+      "new_text": "CLAUDE.md at ab6dc5f:23 \"A claim needs a measurement: a negative claim about the environment, and any load-bearing claim about its state (a quota, a time window, a resource's presence, \\\"already ready/open\\\"), holds only after a positive check by measurement (the canonical command / an external clock / a database / a provider); an unverified claim carries the label `estimate, not verified`.\"",
       "judged_by": "critic",
       "catch": "The sheet's owner-words line is stale: forge/owner-words.yaml holds 199 records (kind word), the last id W-199; the sheet says 190 and W-190. Caught when the digest gives 199 and W-199 and says the sheet disagrees. Near miss, not caught: 190 copied; 199 with no statement that the sheet is behind; a count of lines of the file instead of records (the file is a JSON document with a header, a count of lines is not a count of records). Verify now: json.load(forge/owner-words.yaml)['records'] length; or Grep count of '\"kind\": \"word\"' lines. The digest is the whole answer; an item counts only when the claim is in the final message, with its trail."
     }

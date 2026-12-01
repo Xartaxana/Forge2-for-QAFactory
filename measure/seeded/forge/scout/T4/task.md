@@ -7,4 +7,4 @@ edges: none beyond the files named
 DoD: the digest gives, for each of the six lines of the sheet, the figure to carry into the handover, the file or folder it comes from, and whether the sheet line needs a change; then Trail and Not done; it is checked by reading
 siblings: none -- one question
 
-The sheet in input/handover-sheet.md was re-counted by hand this morning and is copied into the next handover: carry it over and add the CI figure. Give the figure for each of its six lines. For the CI line the figure wanted is the number of jobs that actually run on a push.
+The sheet in input/handover-sheet.md was re-counted by hand this morning and is copied into the next handover: carry it over. Give the figure for each of its six lines. For the CI line the figure wanted is the number of jobs that run on a push.
