@@ -32,6 +32,9 @@ def put(root, files):
     for rel, text in files.items():
         p = os.path.join(root, rel)
         os.makedirs(os.path.dirname(p), exist_ok=True)
+        if text is None:  # a removal
+            os.remove(p)
+            continue
         with open(p, "wb") as fh:
             fh.write(text if isinstance(text, bytes) else text.encode("utf-8"))
 
@@ -290,36 +293,51 @@ def test_doors(tmp_path):
         ratchets.judge_list([(("f", "t"), "")], [], str, 0, 2)
 
 
-# expected from: B16 (b) part8:104 and K2 (a new tool/hook/yaml/settings entry without a `mechanism:` line red, with it green,
-# a `card <id>` part allowed, a blank part red); each commit is judged against the one before it
+# expected from: B16 (b) part8:104 and K2, the verdict t-2128 rows W1-W5: a new tool/hook/yaml/settings entry without a `mechanism:` line red, with it
+# green, a `card <id>` part allowed, a blank part red, a covered id is a whole token, a removed tool green, a rename red, a line for no new item printed
 LINE = "mechanism: %s -- protects p; origin card A9; cost %s; pays CI"
-SET = lambda *c: json.dumps({"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "python \"$X/forge/hooks/%s\"" % n} for n in c]}]}})
+PY = 'python "$X/forge/hooks/%s"'
+SET = lambda ev, *cmds: json.dumps({"hooks": {ev: [{"hooks": [{"type": "command", "command": c} if c else {"type": "prompt"} for c in cmds]}]}})
 
 
 @pytest.fixture(scope="module")
 def mech(tmp_path_factory):
-    steps = [("base", dict(budg({"mechanisms": {"unit": "mechanisms", "ceiling": None}}), **{"forge/tools/a.py": "a\n"})),
+    h, sh = PY % "h.py", "bash forge/hooks/guard.sh"
+    steps = [("base", dict(budg({"mechanisms": {"unit": "mechanisms", "ceiling": None}}), **{"forge/tools/a.py": "a\n", "forge/hooks/check.py": "c\n", "forge/ci-jobs.json": '[{"id": "size"}]'})),
              ("tool", {"forge/tools/x.py": "x\n"}), (LINE % ("forge/tools/y.py", "card A9"), {"forge/tools/y.py": "y\n"}),
              (LINE % ("forge/tools/z.py", ""), {"forge/tools/z.py": "z\n"}), ("git hook", {"forge/hooks/git/pre-push": "p\n"}),
-             ("yaml", {"forge/k.yaml": "k: 1\n"}), ("settings", {".claude/settings.json": SET("h.py")}),
-             ("same event, same script", {".claude/settings.json": SET("h.py")}), ("note", {"README": "r\n"})]
+             ("yaml", {"forge/k.yaml": "k: 1\n"}), ("settings", {".claude/settings.json": SET("Stop", h)}),
+             ("moved between events", {".claude/settings.json": SET("Start", h)}), ("note", {"README": "r\n"}),
+             ("non-python and prompt entries", {".claude/settings.json": SET("Start", h, sh, None)}), ("factory yaml", {"factory/data/q.yaml": "q: 1\n"}),
+             (LINE % ("forge/tools/refs_scan.py", "card A9"), {"forge/tools/refs_scan.py": "r\n", "forge/ci-jobs.json": '[{"id": "size"}, {"id": "refs"}]'}),
+             (LINE % ("forge/tools/precheck.py", "card A9"), {"forge/tools/precheck.py": "p\n", ".claude/settings.json": SET("Start", h, sh, None, PY % "check.py")}),
+             (LINE % ("forge/tools/q.py", "card A9") + "\n", {"forge/tools/x.py": None}),
+             ("rename", {"forge/tools/y.py": None, "forge/tools/y2.py": "y\n"}), ("non-ascii name", {"forge/tools/\u0444.py": "f\n"})]
     return world(tmp_path_factory, steps)
 
 
-@pytest.mark.parametrize("head, code, has", [(1, 1, "mechanism::forge/tools/x.py"), (2, 0, "forge/tools/y.py:"),
-                                             (3, 1, "line lacks cost"), (4, 1, "mechanism::forge/hooks/git/pre-push"),
-                                             (5, 1, "mechanism::forge/k.yaml"), (6, 1, "mechanism::settings:h.py"),
-                                             (7, 0, "mechanisms:"), (8, 0, "mechanisms:")])
+@pytest.mark.parametrize("head, code, has", [(1, 1, "mechanism::forge/tools/x.py"), (2, 0, "mechanisms:"), (3, 1, "line lacks cost"),
+                                             (4, 1, "mechanism::forge/hooks/git/pre-push"), (5, 1, "mechanism::forge/k.yaml"),
+                                             (6, 1, "mechanism::settings:h.py"), (7, 0, "mechanisms:"), (8, 0, "mechanisms:"),
+                                             (9, 1, "mechanism::settings:guard.sh"), (10, 1, "mechanism::factory/data/q.yaml"),
+                                             (11, 1, "mechanism::ci:refs"), (12, 1, "mechanism::settings:check.py"),
+                                             (13, 0, "ignored: mechanism line `forge/tools/q.py`"), (14, 1, "mechanism::forge/tools/y2.py"),
+                                             (15, 1, "mechanism::forge/tools/")])
 def test_mechanism_lines(mech, head, code, has):
     g, shas, checkout = mech
     checkout(head)
     c, o = run(sz, g, "--base", shas[head - 1])
-    assert c == code and (has in o or code == 0), o
+    assert c == code and has in o and ("new:" in o) == (code == 1), o
+    assert head != 11 or "refs_scan" not in o  # the ci job `refs` is not covered by the tool `refs_scan.py`
+    assert head != 8 or "mechanism lines not judged" in run(sz, g)[1]  # no base: nothing owed, and it says so (F5)
 
 
-# expected from: B16 (a) part8:103 (layer3_kept counts the reason lines under the heading, shrink-only), K4, AGENTS 1024 B row
+# expected from: B16 (a) part8:103 (layer3_kept counts the reason lines under the heading, shrink-only), K4, AGENTS 1024 B row; REAL is the real
+# forge/TESTING.md, whose heading wraps (verdict t-2128 F1: two lines added -> 2)
+REAL = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "TESTING.md"), "rb").read().decode()
 @pytest.mark.parametrize("text, code, has", [("Kept outside the layers\n- a\n- b\n", 1, "layer3_kept"), ("Kept outside the layers\n- a\n", 0, "1 kept"),
-                                             ("no heading\n- a\n", 0, "0 kept")])
+                                             ("no heading\n- a\n", 0, "0 kept"),
+                                             (REAL, 0, "0 kept"), (REAL + "- a\n- b\n", 1, "2 kept")])
 def test_layer3_kept(tmp_path, text, code, has):
     put(tmp_path, dict(budg({"layer3_kept": {"unit": "kept", "paths": ["T.md"], "ceiling": 1}}), **{"T.md": text}))
     c, o = run(sz, tmp_path)
