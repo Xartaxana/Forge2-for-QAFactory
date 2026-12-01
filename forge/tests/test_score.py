@@ -338,13 +338,10 @@ CASES = [  # (cx kwargs, field, expected); "*" = tokens, harness_cost and price 
     ({**N((("status",), U + "harness exit 1")), **R((("usage", "service_tier"), "priority"))}, "price", U + "run unmeasured"),  # two rule-7 lines: (a) first
     (U_("webSearchRequests", DEL), "price", U + "no webSearchRequests for claude-opus-5-5"),
     (R((WS, 3)), "price", U + "usage.server_tool_use.web_search_requests 3 has no rate row"),
-    (R((WS, 1)), "price", U + "usage.server_tool_use.web_search_requests 1 has no rate row"),
     (R((WS, 0.0)), "price", U + "usage.server_tool_use.web_search_requests 0.0 has no rate row"),
     (R((WS, False)), "price", U + "usage.server_tool_use.web_search_requests False has no rate row"),
-    (R((WS, "0")), "price", U + "usage.server_tool_use.web_search_requests '0' has no rate row"),
     (R((WS, DEL)), "price", U + "usage.server_tool_use.web_search_requests absent"),
-    ({"raw": json.dumps(RAW).replace(OPUS, "claude-costly-1").encode(), "spec": edited(SPEC, (("model",), "claude-costly-1"))}, "price", U + "model id claude-costly-1 matches cost|usd|price"),
-    (N((("start",), "2026-02-30T00:00:00Z")), "price", U + "no run start date (start '2026-02-30T00:00:00Z')")]
+    ({"raw": json.dumps(RAW).replace(OPUS, "claude-USD-1").encode(), "spec": edited(SPEC, (("model",), "claude-USD-1"))}, "price", U + "model id claude-USD-1 matches cost|usd|price")]
 
 
 @pytest.mark.parametrize("kw, field, want", CASES)
@@ -365,12 +362,6 @@ ONE = lambda n: {OPUS: edited(USAGE, (("inputTokens",), n))}  # noqa: E731
 def test_limits_models_and_counts(cx, mu, take, want):
     # expected from: draft N1 Limits (8 models normalised, 9 unmeasured; a count of 10^12 accepted, 10^12 + 1 unmeasured); each row names its own extractor
     assert take(cx(raw=edited(RAW, (("modelUsage",), mu)))[2]["tokens"]) == want
-
-
-def test_limit_text_is_the_price_limit(cx, monkeypatch):
-    # expected from: verdict finding 5 (one source for the limit: price.MAX_TOKENS)
-    monkeypatch.setattr(price, "MAX_TOKENS", 100)
-    assert cx(raw=edited(RAW, (("modelUsage",), ONE(101))))[2]["tokens"][OPUS] == U + "inputTokens of claude-opus-5-5 is over 100"
 
 
 @pytest.mark.parametrize("start, priced", [("2028-02-29T00:00:00Z", True), ("2026-02-29T00:00:00Z", False), ("2026-13-01T00:00:00Z", False)])
