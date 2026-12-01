@@ -42,6 +42,7 @@ sys.path.insert(0, HERE)
 from hio import io as HIO  # noqa: E402
 
 STEP = 50000
+SHELLS = ("Bash", "PowerShell")  # the shell tools: tamper door, plain-git cut move, COORDINATOR reminder
 PLAIN_GIT = re.compile(r"^\s*git (add|commit|status|diff --stat)\b[^;&|<>`$\\()\r\n]*$")
 SAFE = re.compile(r"[A-Za-z0-9_-]{1,128}")
 CUT_TEXT = ("budget cut: %s -- hand back; the Lead relaunches fresh with the rest. Passing: SubagentHandback, a Write/Edit of "
@@ -235,7 +236,7 @@ def tampers(payload):
     cmd = ti.get("command")
     if tool in ("Write", "Edit") and any(TAMPER.search(os.path.normpath(p)) for p in edit_paths(ti)):
         return "write"
-    return "shell" if tool in ("Bash", "PowerShell") and isinstance(cmd, str) and TAMPER.search(cmd) else None
+    return "shell" if tool in SHELLS and isinstance(cmd, str) and TAMPER.search(cmd) else None
 
 
 def shell_door(root, session, role, st, payload, worker):
@@ -259,7 +260,7 @@ def allowed(payload, handoff):
         paths, cwd = edit_paths(ti), payload.get("cwd")
         return bool(handoff and paths) and all(norm(p, cwd) == norm(handoff, cwd) for p in paths)
     cmd = ti.get("command")
-    return tool in ("Bash", "PowerShell") and isinstance(cmd, str) and bool(PLAIN_GIT.match(cmd))
+    return tool in SHELLS and isinstance(cmd, str) and bool(PLAIN_GIT.match(cmd))
 
 
 def norm(p, cwd):
@@ -274,7 +275,7 @@ def coordinator_line(st, payload):
         return []
     if tool == "Read" and COORD.search(str(ti.get("file_path", "")).strip()):
         st["said"].append("coord_read")
-    elif tool in ("Bash", "PowerShell") and JOURNAL_EVENT.search(str(ti.get("command", ""))):
+    elif tool in SHELLS and JOURNAL_EVENT.search(str(ti.get("command", ""))):
         st["said"].append("coord_told")
         return [REMIND]
     return []
@@ -467,6 +468,19 @@ def evaluate(payload, root):
     if door:
         return 2, "\n".join([door] + info + warns), []  # t-2045 F1: tell() journaled the warn and marked it said; show it now
     return 0, "", info + warns + remind
+
+
+def clear_marks(root, session_id, names):
+    """The ONE writer of a main session's state besides `evaluate` (A22): drops `names` from `said`, so a reminder may fire once
+    more (session_start.py after a compaction or clear, wl-21). Goes through state_of and save, so it has save's os.replace retry and
+    temporary-file clean-up (t-2032 N4). An absent, unreadable or foreign-shaped file, or an unsafe id, is nothing to clear. Never raises."""
+    if not isinstance(session_id, str) or not SAFE.fullmatch(session_id):
+        return
+    sp = os.path.join(root, "logs", "budget", "main-%s.json" % session_id)
+    st = state_of(sp) if os.path.exists(sp) else None
+    if st is not None and any(x in st["said"] for x in names):
+        st["said"] = [x for x in st["said"] if x not in names]
+        save(sp, st)
 
 
 def save(sp, st):

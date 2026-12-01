@@ -66,7 +66,8 @@ def run_steps(steps, stdin_text, hook_argv, run=subprocess.run):
     """B17 (b): steps (name, argv, kind refuse|warn, timeout_s) run in the written order, each with the hook's stdin text and
     its argv after its own; the FIRST refusal stops (its own exit code; a crash or timeout of a refuse step is code 1). A warn
     step never changes the code: its text shows when a line starts with WARN, a crashed one shows in full, is not counted and is
-    named in the closing line. Returns (code, text lines)."""
+    named in the closing line; a warn step that exits non-zero without a WARN line is read as crashed too (an unknown never reads as
+    pass, AR-27). Returns (code, text lines)."""
     lines, ran, missed = [], 0, []
     for name, argv, kind, timeout_s in steps:
         try:
@@ -77,12 +78,13 @@ def run_steps(steps, stdin_text, hook_argv, run=subprocess.run):
             text, code = "%s did not run: %s" % (name, exc), None
         if kind == "refuse" and code != 0:
             return (code or 1), lines + [text.rstrip() or "%s refused (exit %s)" % (name, code)]
-        if kind == "warn" and code is None:
-            lines.append(text)
+        warned = any(x.startswith("WARN") and x.strip() != "WARN: ok" for x in text.splitlines())
+        if kind == "warn" and (code is None or (code != 0 and not warned)):
+            lines.append(text.rstrip())
             missed.append(name)
             continue
         ran += 1
-        lines += [text.rstrip()] if any(x.startswith("WARN") for x in text.splitlines()) else []
+        lines += [text.rstrip()] if warned else []
     tail = ", %s did not run" % ", ".join(missed) if missed else ""
     return 0, lines + ["gates: ok (%d checks%s)" % (ran, tail)]
 
