@@ -20,7 +20,6 @@ import argparse
 import importlib.util
 import os
 import re
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -56,16 +55,10 @@ def caps_line(root, role):
 def worktrees(root):
     """root and every linked worktree of its repository (git worktree list); a root outside a repository has only itself.
     Any other git failure says `worktrees not read: <why>` (t-2133 N4: an unknown is never a silent narrowing to the root)."""
-    try:
-        r = subprocess.run(["git", "-C", root, "worktree", "list", "--porcelain"], capture_output=True, text=True, timeout=30)
-    except (OSError, subprocess.SubprocessError) as exc:
-        print("worktrees not read: %s" % exc)
-        return [root]
-    if r.returncode:
-        if "not a git repository" not in r.stderr:
-            print("worktrees not read: %s" % r.stderr.strip()[:200])
-        return [root]
-    return [root] + [ln[9:].strip() for ln in r.stdout.splitlines() if ln.startswith("worktree ")]
+    blocks, why = journal.worktree_blocks(root)  # the one reader of the list (L-50)
+    if blocks is None and journal.NO_REPO not in why:
+        print("worktrees not read: %s" % why)
+    return [root] + [b["worktree"].strip() for b in blocks or [] if "worktree" in b]
 
 
 def rel_owns(bases, path):
@@ -163,7 +156,7 @@ def related(p, q):
 def held_by(entries, task, owns):
     """`<other task>@<session>` of the first prepared or open task holding a path related to owns, else None. A live task holds
     the owns of every prepare line since its last close (t-2133 N1: a critic re-prepare under the builder's id kept only its own)."""
-    live, held = journal.states(entries), {}
+    held = {}  # t-2133 N8: no live filter -- a close pops, so held keeps only tasks live by journal.states' own rule
     for e in entries:
         o = e[4] or {}
         t = o.get("task")
@@ -173,7 +166,7 @@ def held_by(entries, task, owns):
             held.pop(t, None)
         elif o.get("event") == "prepare" and isinstance(o.get("owns"), list):
             held[t] = (held.get(t, ([], ""))[0] + o["owns"], e[1][:-6])
-    return next(("%s@%s (%s)" % (t, s, q) for t, (qs, s) in held.items() if live.get(t) for q in qs
+    return next(("%s@%s (%s)" % (t, s, q) for t, (qs, s) in held.items() for q in qs
                  if any(related(p, q) for p in owns)), None)
 
 

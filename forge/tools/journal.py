@@ -62,9 +62,19 @@ def files(root):
     return sorted(os.path.join(d, f) for f in os.listdir(d) if f.endswith(".jsonl")) if os.path.isdir(d) else []
 
 
+class Bad(str):
+    """A problem of load(): the text a person reads, and the facts a reader judges by -- file (the .jsonl name) and n (the
+    line; 0 = the whole file unreadable). t-2135 N5: session_start parsed this text by regex; a wording change failed open."""
+
+    def __new__(cls, text, file, n=0):
+        self = str.__new__(cls, text)
+        self.file, self.n = file, n
+        return self
+
+
 def load(root, session=None):
-    """Return (entries, bad, found): entries (ts, file, n, raw, obj) in ts order; bad = problem texts (an unparsable
-    line, an object whose task or event is no string, an unreadable file); found = any file."""
+    """Return (entries, bad, found): entries (ts, file, n, raw, obj) in ts order; bad = Bad items (an unparsable line, an
+    object whose task or event is no string, an unreadable file); found = any file."""
     paths = files(root)
     if session is not None:
         paths = [p for p in paths if os.path.basename(p) == session + ".jsonl"]
@@ -75,7 +85,7 @@ def load(root, session=None):
             with open(p, encoding="utf-8", errors="replace", newline="") as fh:
                 rows = fh.read().split("\n")
         except OSError:
-            bad.append("unreadable file %s" % name)
+            bad.append(Bad("unreadable file %s" % name, name))
             continue
         for n, raw in enumerate(rows, 1):
             if not raw.strip():
@@ -87,7 +97,7 @@ def load(root, session=None):
                 last_ts = str(obj.get("ts", ""))
             except ValueError:
                 obj = None
-                bad.append("unparsable line %d in %s" % (n, name))
+                bad.append(Bad("unparsable line %d in %s" % (n, name), name, n))
             out.append((last_ts, name, n, raw, obj))
     out.sort(key=lambda e: (e[0], e[1], e[2]))
     return out, bad, bool(paths)
@@ -175,21 +185,49 @@ class Refused(Exception):
     """An input the journal refuses with its door (exit 2); nothing is written."""
 
 
-def linked_worktree(root):
-    """True when root is a linked worktree: its own git dir differs from the common one (B14 rule 4, F2). A root that is no
-    repository passes, as tests need; any other git failure writes on with a line saying so (a named residual)."""
+NO_REPO = "not a git repository"
+
+
+def git_text(root, args, timeout=30, ok=(0,)):
+    """(stdout, "") of `git -C root <args>`, or (None, why): git absent, slower than timeout, or an exit outside ok (why = git's
+    first 200 characters). GIT_* is dropped: an inherited GIT_DIR (a git hook's) would answer for another tree (t-2134 genv)."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     try:
-        r = subprocess.run(["git", "-C", root, "rev-parse", "--git-dir", "--git-common-dir"], capture_output=True,
-                           text=True, timeout=30)
+        r = subprocess.run(["git", "-C", root] + list(args), capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=timeout, env=env)
     except (OSError, subprocess.SubprocessError) as exc:
-        print("worktree not judged: %s" % exc)
-        return False
-    if r.returncode:
-        if "not a git repository" not in r.stderr:
-            print("worktree not judged: %s" % r.stderr.strip()[:200])
-        return False
-    a, b = (os.path.realpath(os.path.join(root, x)) for x in r.stdout.split("\n")[:2])
-    return a != b
+        return None, str(exc)[:200] or type(exc).__name__
+    return (r.stdout, "") if r.returncode in ok else (None, r.stderr.strip()[:200] or "git exit %d" % r.returncode)
+
+
+def linked_worktree(root, timeout=30):
+    """B14's ONE linked-worktree rule (rules 3 and 4, F2; L-50): (kind, why). kind `linked` when root's git dir differs from the
+    common one; `main` when they are equal, or root is in no repository (why = git's line: a temp root has no linked
+    worktree, as tests need); `unknown` when git fails or times out (why = the cause; told by the caller, never read as main)."""
+    out, why = git_text(root, ["rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir"], timeout)
+    dirs = [os.path.normcase(os.path.realpath(p)) for p in (out or "").splitlines()]
+    if out is None:
+        return ("main" if NO_REPO in why else "unknown"), why
+    return ("unknown", "git answered %d lines, not 2" % len(dirs)) if len(dirs) != 2 else (
+        "linked" if dirs[0] != dirs[1] else "main", "")
+
+
+def linked(root):
+    """B14 rule 4, the single-writer tools' reading (journal, words, worklist): True only for `linked`; `unknown` writes on with
+    the line `worktree not judged: <why>` (the card's named residual)."""
+    kind, why = linked_worktree(root)
+    if kind == "unknown":
+        print("worktree not judged: %s" % why)
+    return kind == "linked"
+
+
+def worktree_blocks(root, timeout=30):
+    """(blocks, why): the ONE reader of `git worktree list --porcelain` (L-50; dispatch.worktrees, session_start): one dict per
+    worktree, block 0 the main one; None and why when git cannot say."""
+    out, why = git_text(root, ["worktree", "list", "--porcelain"], timeout)
+    if out is None:
+        return None, why
+    return [dict((x.split(" ", 1) + [""])[:2] for x in b.splitlines()) for b in out.strip().split("\n\n") if b.strip()], ""
 
 
 def ids_in(text):
@@ -207,7 +245,7 @@ def session_id(given):
 
 
 def main_root(root):
-    if linked_worktree(root):
+    if linked(root):
         raise Refused("root %s is a linked worktree: run python -B <main checkout>/forge/tools/journal.py" % root)
 
 
@@ -215,7 +253,7 @@ def issue(root, seed_from, loaded):
     """(task, extra line fields): 1 + the largest t-<digits> of every raw journal line (B14 rule 1). The first issue, while no
     line carries `issued`, is seeded from the tracked files and --seed-from (the old forge's journal) too (t-1966 F7)."""
     entries, bad, _ = loaded
-    if any(b.startswith("unreadable") for b in bad):  # unknown is never zero
+    if any(not b.n for b in bad):  # an unreadable file: unknown is never zero
         raise Refused("a journal file is unreadable (%s): no id is issued" % "; ".join(bad))
     top = {"journal": max((ids_in(e[3]) for e in entries), default=0)}
     first = next(((e[1], e[2]) for e in entries if (e[4] or {}).get("issued") is True), None)
@@ -225,14 +263,10 @@ def issue(root, seed_from, loaded):
         return "t-%d" % (top["journal"] + 1), {"issued": True}
     if not seed_from:
         raise Refused("first issue: pass --seed-from <the old forge's logs/journal>")
-    try:
-        g = subprocess.run(["git", "-C", root, "grep", "-h", "-o", "-E", "(^|[^A-Za-z0-9-])t-[0-9]+"], capture_output=True, text=True, timeout=60)
-        why = g.stderr.strip()[:200] if g.returncode not in (0, 1) else None
-    except (OSError, subprocess.SubprocessError) as exc:
-        why = str(exc)
-    if why:
+    out, why = git_text(root, ["grep", "-h", "-o", "-E", "(^|[^A-Za-z0-9-])t-[0-9]+"], 60, (0, 1))
+    if out is None:
         raise Refused("git cannot list the tracked files: %s" % why)
-    top["tracked files"] = ids_in(g.stdout)
+    top["tracked files"] = ids_in(out)
     if not os.path.isdir(seed_from):
         raise Refused("--seed-from %s is not a directory (wrong path?)" % seed_from)
     top[seed_from] = 0
@@ -386,7 +420,7 @@ def show_read(a):
     for ts, f, n, raw, obj in entries[-a.last:] if a.last and a.last > 0 else entries:
         print(raw if obj is not None else "unparsable line %d in %s" % (n, f))
     for b in bad:
-        if b.startswith("unreadable"):
+        if not b.n:
             print(b)
     return 1 if bad else 0
 

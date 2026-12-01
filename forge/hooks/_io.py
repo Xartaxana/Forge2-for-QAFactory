@@ -19,13 +19,16 @@ def genv(keep=()):
     return {k: v for k, v in os.environ.items() if not k.startswith("GIT_") or k in keep}
 
 
-def is_main_checkout(git, tree):
-    """B14 rule 3, the ONE test (t-2134 F4): False only when git says tree is a linked worktree (git-dir differs from
-    git-common-dir); the same dirs, or an answer that is not two lines, read as the main checkout (unknown is never a pass).
-    git(tree, *args) -> bytes is the caller's runner and raises its own error when git cannot run (the caller names it)."""
-    dirs = [os.path.normcase(os.path.realpath(p)) for p in git(
-        tree, "rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir").decode("utf-8", "replace").splitlines()]
-    return len(dirs) != 2 or dirs[0] == dirs[1]
+def is_main_checkout(tree):
+    """B14 rule 3 (t-2134 F4): (main, why) by journal.linked_worktree, the one rule (L-50); main is False only for `linked`, an
+    unknown is judged as the main checkout with why naming it (the card: errs toward refusing). Imported lazily: a broken
+    journal.py raises into the hook's guard, which keeps its own error behaviour (G1)."""
+    tools = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools")
+    if tools not in sys.path:
+        sys.path.insert(0, tools)
+    import journal  # noqa: E402
+    kind, why = journal.linked_worktree(tree)
+    return kind != "linked", why
 
 
 def dirty_paths(git, tree):
@@ -200,7 +203,8 @@ def refuse_git(root, hook, text, door):
 def journal(root, event, by, session, note, task=None):
     """Append one line through journal.py's CLI, the one writer. Never raises and never guesses a session (journal.py itself
     refuses an invalid id): a failure is one stderr line, cut at 200 characters of journal.py's answer, and the caller's
-    verdict stays as it was. task: passed as --task when given (cap_warning and cut need one). Returns True when the line is written."""
+    verdict stays as it was. task: passed as --task when given (cap_warning and cut need one). Returns None when the line is
+    written, else the why (t-2133 F3: dispatch_line tells the Lead journal.py's own refusal; the other callers ignore it)."""
     why = None
     jp = os.path.join(root, "forge", "tools", "journal.py")
     if not isinstance(session, str) or not session:
@@ -218,7 +222,7 @@ def journal(root, event, by, session, note, task=None):
             why = str(exc)
     if why:
         print("journal not written: " + why, file=sys.stderr)
-    return why is None
+    return why
 
 
 def arg_root(default_root, argv):

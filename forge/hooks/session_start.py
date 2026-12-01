@@ -14,10 +14,11 @@ lines: (5) `now: <date weekday HH:MM offset> | last: <ts> <event> <task> by <by>
 <k> started from this tree, older than 7200 s[: <pid> <age> <parent gone|parent <pid>> <head>; ...]` (B17 (d), advice: code
 stops nothing); (8) `worktrees:` each linked worktree judged; on `startup` from the main checkout the closed, merged, clean ones are removed
 LAST, under an OS lock, inside the start budget (B17 (e)); other sources only read;
-(8b) B14 block (6), after the worktrees: the linked-worktree line (when words.linked_worktree), `neighbours: ...` (the other journal
-files with no session_end, or `unknown`) and `dirty hand files: ...`; the refusals line `refused here: ...` stands after `hooks`, and
+(8b) B14 block (6), after the worktrees: the linked-worktree line (journal.linked_worktree: linked, or `not judged: <why>`),
+`neighbours: ...` (the other journal files with no session_end, or `unknown`; they replace block (4)'s previous-session line,
+B14 rule 5) and `dirty hand files: ...`; the refusals line `refused here: ...` stands after `hooks`, and
 the `session: <id>` line after the facts, both never cut; every source writes FORGE_SESSION into CLAUDE_ENV_FILE;
-(9) the previous session's end on startup; (10) `work list: ...` (card B11, one line from forge/tools/worklist.py `line`,
+(10) `work list: ...` (card B11, one line from forge/tools/worklist.py `line`,
 printed on every source, placed after the facts, absent when the tool is absent). Every call shares START_BUDGET_S; a call past it prints `not collected: start budget`.
 Any error, or no readable payload -> the line `session_start not checked: <why>; read forge/BOOT.md and forge/COORDINATOR.md by
 hand` (B17 (a), t-1973 F9; the facts still print as on startup). Limits come from forge/hooks/limits.json (missing -> defaults
@@ -102,11 +103,12 @@ def bad_boot(raw, n):
     return "".join(kept) + "\nforge/BOOT.md not UTF-8: cut after file byte %d of %d, fix the file" % (k, len(raw))
 
 
-def open_text(status, tasks, bad, pending=()):
+def open_text(status, tasks, bad):
+    """tasks: journal.open_lines' `<task>@<session>[ RESULT PENDING | PREPARED <age>]` (B14 rule 5, t-2135 F6: one reader)."""
     if status == "unknown":
         return "unknown -- no journal"
     more = " and %d more" % (len(tasks) - OPEN_MAX) if len(tasks) > OPEN_MAX else ""
-    text = (", ".join(clip(t) + (" (result pending)" if t in pending else "") for t in tasks[:OPEN_MAX]) + more) or "none"  # F1
+    text = (", ".join(clip(t) for t in tasks[:OPEN_MAX]) + more) or "none"  # F1
     return text + (" (incomplete: %d unreadable journal lines)" % len(bad) if status == "incomplete" else "")
 
 
@@ -305,11 +307,11 @@ def process_list(now_s):
 
 
 def worktree_blocks(root):
-    """(blocks, why): `git worktree list --porcelain` read ONCE per run and shared (t-2106 F4); block 0 is the main one."""
-    got, why = git_out(root, "worktree", "list", "--porcelain")
-    if got is None:
-        return None, why
-    return [dict((x.split(" ", 1) + [""])[:2] for x in b.splitlines()) for b in got.strip().split("\n\n") if b.strip()], None
+    """(blocks, why): journal.worktree_blocks, the one reader (L-50), ONCE per run and shared (t-2106 F4); block 0 is the main one."""
+    if spent():
+        return None, "not collected: start budget"
+    import journal  # noqa: E402 -- compose put forge/tools on the path and loaded it
+    return journal.worktree_blocks(root, GIT_WAIT_S)
 
 
 def tree_roots(root, blocks):
@@ -436,12 +438,12 @@ def neighbours(root, entries, tasks, sid, now, status="ok", bad=()):
     cut = "[cut: neighbours, dirty hand files]"
     if status == "unknown":
         return "neighbours: unknown -- no journal", cut
-    unreadable = [b for b in bad if b.startswith("unreadable file")]
+    unreadable = [b for b in bad if not b.n]  # journal.Bad: n 0 is a whole file unreadable (t-2135 N5: facts, not wording)
     if unreadable:
         return "neighbours: unknown -- %s" % clip(unreadable[0]), cut
-    # t-2135 N1: a file whose every line is broken (a killed session's one line) has no parsed entry: unknown, never 0 live
+    # t-2135 N1, N5: a file with no parsed line (every line broken, or only `{}`) is unknown, never 0 live; read off the entries
     read = {e[1][:-6] for e in entries if e[4]} | {sid, "git-hooks"}
-    blind = [m.group(1) for m in (re.match(r"unparsable line \d+ in (.+)\.jsonl$", b) for b in bad) if m and m.group(1) not in read]
+    blind = sorted({e[1][:-6] for e in entries} - read)
     if blind:
         return "neighbours: unknown -- no readable line in %s.jsonl" % clip(blind[0]), cut
     last = {e[1][:-6]: e for e in entries if e[4] and e[1][:-6] not in (sid, "git-hooks")}
@@ -467,10 +469,10 @@ def dirty_text(root):
     sys.path.insert(0, os.path.join(HERE, "..", "tools"))
     import snapshot  # noqa: E402 -- lazily, like checklist()
     rows, error = snapshot.carrier_rows(root)
-    if error == snapshot.ABSENT:
-        return "dirty hand files: unknown -- no carriers.json (B7)"
+    if rows is None:  # t-2135 N6: absent or malformed, carrier_rows' own reason
+        return "dirty hand files: unknown -- %s" % ("no carriers.json (B7)" if error == snapshot.ABSENT else clip(error))
     try:
-        hand = [r["carrier"] for r in rows if r["writer"] == "hand"]  # malformed: rows is None, the TypeError lands here
+        hand = [r["carrier"] for r in rows if r["writer"] == "hand"]
     except (KeyError, TypeError):
         return "dirty hand files: unknown -- no writer column in carriers.json (B7)"
     # t-2135 F2: git status on a pathspec that matches nothing exits 0 with no output, so a prose carrier would read `none`
@@ -487,12 +489,13 @@ def dirty_text(root):
 
 def remove_tree(root, b):
     """B17 (e) (4): ignored paths counted (git deletes them with the folder), `git worktree remove` WITHOUT force, then
-    `git branch -d`; git's refusal keeps everything it covers and is printed. Returns the row text after the path."""
-    st, why = git_out(b["worktree"], "status", "--porcelain", "--ignored")
+    `git branch -d`; git's refusal keeps everything it covers and is printed. Returns the row text after the path. L-50: under
+    status.showUntrackedFiles=no `worktree remove` deleted an untracked file and the ignored count read 0: both pin the view."""
+    st, why = git_out(b["worktree"], "status", "--porcelain", "--ignored", "--untracked-files=normal")
     if st is None:
         return "state unknown: ignored paths not counted (%s)" % why
     ignored = sum(x.startswith("!!") for x in st.splitlines())
-    r, why = git_run(root, "worktree", "remove", b["worktree"])
+    r, why = git_run(root, "-c", "status.showUntrackedFiles=normal", "worktree", "remove", b["worktree"])
     if r is None or r.returncode:
         return "uncommitted paths or locked (git refused: %s)" % clip(why or (r.stderr.strip().split("\n") + [""])[0])
     kept, _ = git_run(root, "branch", "-d", branch_of(b))
@@ -585,16 +588,6 @@ def checklist(root):
     return "carriers checklist: " + error if error else "\n".join(["carriers checklist:"] + ["- " + r for r in rows])
 
 
-def previous(entries, found):
-    """Block (4): the last parsed journal line decides; a session_end last means the session was closed."""
-    parsed = [e for e in entries if e[4]]
-    if not found:
-        return "previous session: unknown -- no journal"
-    if parsed and parsed[-1][4].get("event") == "session_end":
-        return "previous session: closed %s" % clip(parsed[-1][0])
-    return "previous session: no session_end after %s -- read the snapshot" % (clip(parsed[-1][0]) if parsed else "(no journal line)")
-
-
 def work_text(root):
     """B11 block: the work list line. A failing tool is a line, never a crash (B2's fallback is the caller's); the tool's
     own words (`no records yet`, `unreadable -- ...`) come through whatever its exit code."""
@@ -630,7 +623,7 @@ def render(p, cut):
     old, wt = (p["old"][1], p["wt"][1]) if cut >= 4 else (p["old"][0], p["wt"][0])
     nb = p.get("nb", ("", ""))[cut >= 4]
     return "\n".join(x for x in (p.get("warn"), p["boot"], p["hooks"], REFUSED, check, facts, p.get("sid"), work, p["git"], old, wt,
-                                 p.get("lw"), nb, p["prev"], p["field"]) if x)
+                                 p.get("lw"), nb, p["field"]) if x)
 
 
 def enc(text):
@@ -703,11 +696,14 @@ def main_sync(root):
 
 
 def linked_line(root):
-    """B14 edge (t-2135 F4): the one resolver of a linked worktree is words.linked_worktree; every source says it."""
-    if spent():  # t-2135 N4: words.linked_worktree runs two git calls of its own timeout; none starts past the budget
+    """B14 edge (t-2135 F4, L-50): journal.linked_worktree in GIT_WAIT_S, every source; a git failure is told, never main (S4)."""
+    if spent():  # t-2135 N4: no git call starts past the budget
         return "linked worktree: not judged: not collected: start budget"
-    import words  # noqa: E402 -- lazily, like journal in compose
-    return "this session runs in a linked worktree: single-writer tools refuse here" if words.linked_worktree(root) else ""
+    import journal  # noqa: E402 -- compose loaded it; a broken journal.py already fell to body's guard there (G1)
+    kind, why = journal.linked_worktree(root, GIT_WAIT_S)
+    if kind == "unknown":
+        return "linked worktree: not judged: %s" % clip(why)
+    return "this session runs in a linked worktree: single-writer tools refuse here" if kind == "linked" else ""
 
 
 def compose(root, source, warn="", sid=None, env_note=""):
@@ -725,10 +721,10 @@ def compose(root, source, warn="", sid=None, env_note=""):
     return fit({"warn": warn, "boot": boot, "bad": badtext, "field": field, "hooks": hooks_text(root),
                 "check": checklist(root) if source == "compact" else "",
                 "now": now_text(now), "last": last_text(loaded[0], loaded[2]), "snap": newest_snapshot(root, now),
-                "open": open_text(status, tasks, bad, journal.pending(loaded[0])), "git": main_sync(root), "old": old_text(root, now_s, wt),
+                "open": open_text(status, journal.open_lines(loaded, tasks), bad), "git": main_sync(root), "old": old_text(root, now_s, wt),
                 "work": work_text(root), "sid": "session: " + (sid or "unknown -- no session id in the hook input") + env_note,
                 "lw": linked_line(root),
-                "nb": nb_parts(root, loaded[0], tasks, sid, now, status, bad), "prev": previous(loaded[0], loaded[2]) if source == "startup" else "",
+                "nb": nb_parts(root, loaded[0], tasks, sid, now, status, bad),
                 "wt": worktrees_text(root, source, wt, view, reread)})  # LAST: the sweep removes things (B17 (e))
 
 

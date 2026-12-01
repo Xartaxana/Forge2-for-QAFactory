@@ -524,12 +524,9 @@ def main_refusal(sub, rest, tree):
     letter = LETTERS.get(sub, lambda *_: None)(rest, tree)
     if not letter:
         return None
-    why = ""
-    try:
-        if not HIO.is_main_checkout(ss.git, tree):
-            return None
-    except ss.Cannot as exc:
-        why = str(exc)
+    main, why = HIO.is_main_checkout(tree)
+    if not main:
+        return None
     if letter == "a":
         try:
             if not HIO.dirty_paths(ss.git, tree):

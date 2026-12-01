@@ -111,10 +111,10 @@ def body(payload, note, root):
         tell("dispatch_line: no session id in the hook payload", "write it yourself: python -B forge/tools/journal.py --event dispatch "
              "--task %s --session <your session id> --note=\"%s\"" % (task, text))
         return 0
-    res = HIO.journal(root, "dispatch", "lead", sid, text, task)
-    if res is not True and res is not None:  # True: written; None: written, once _io.journal returns its cause (t-2133 F3); else the cause
+    why = HIO.journal(root, "dispatch", "lead", sid, text, task)  # None: written; else journal.py's own cause (t-2133 F3, L-50)
+    if why:
         # D-4: a launch names a prepared, not closed id; the refusal's own text is on stderr, which the Lead never sees (t-2133 F3)
-        tell("dispatch_line: journal.py refused the line for %s: %s" % (task, res if isinstance(res, str) else "likely the id is not prepared or is closed (exact cause on stderr)"),
+        tell("dispatch_line: journal.py refused the line for %s: %s" % (task, why),
              "prepare it: `dispatch.py new` (no --task) issues an id, `dispatch.py new --task %s` re-prepares one after a reject; then journal.py --event dispatch --task <id>" % task)
     return 0
 

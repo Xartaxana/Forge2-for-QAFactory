@@ -28,8 +28,8 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import journal  # noqa: E402 -- one OS lock form (take_lock), session id form
-import words  # noqa: E402 -- the one resolver of W- ids, linked_worktree
+import journal  # noqa: E402 -- one OS lock form (take_lock), session id form, the linked-worktree rule (L-50)
+import words  # noqa: E402 -- the one resolver of W- ids
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 LIST, ROWS, SCHEMA = words.WORKLIST, "forge/worklist-rows.yaml", "worklist/1"
@@ -153,7 +153,7 @@ def lock_path(root):
 
 
 def locked(root, fn):
-    if words.linked_worktree(root):
+    if journal.linked(root):
         raise Refuse("%s is a linked worktree; the list is written in the main checkout only: run `python -B "
                      "C:/QAFactory/forge2-repo/forge/tools/worklist.py`" % root)
     fd = journal.take_lock(lock_path(root))

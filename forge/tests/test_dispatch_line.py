@@ -124,4 +124,14 @@ def test_unprepared_id_is_told_with_its_door(tmp_path):
     """t-2133 F3: the Lead sees only additionalContext; a refused launch line names the cause and the door that works (D-4)."""
     r = launch(tmp_path, json.dumps(pay("builder: t-2109 x", {"agentId": "ab12"})), prepared=False)
     ctx = json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
-    assert r.returncode == 0 and "not prepared" in ctx and "dispatch.py new" in ctx and not journal_lines(tmp_path)
+    assert r.returncode == 0 and "dispatch.py new" in ctx and not journal_lines(tmp_path)
+    assert "journal.py refused the line for t-2109: t-2109 is not prepared: prepare it first" in ctx  # L-50: its own cause, no guess
+
+
+def test_task_is_the_issuers_id_pattern():  # t-2133 N6, G1: a copy, not an import; pinned equal to journal.TID
+    mods = []
+    for name, path in (("dl_for_test", HOOK), ("journal_for_test", os.path.join(FORGE, "tools", "journal.py"))):
+        spec = importlib.util.spec_from_file_location(name, path)
+        mods.append(importlib.util.module_from_spec(spec))
+        spec.loader.exec_module(mods[-1])
+    assert mods[0].TASK.pattern == mods[1].TID.pattern

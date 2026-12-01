@@ -168,7 +168,10 @@ def step_release(root, name, url, act):
 def dirty_here(root):
     """B14 (F155): the count of `git status --porcelain` paths when root is the main checkout (git-dir is git-common-dir), else
     0 (a linked worktree is judged in place). git unable to say -> Cannot: the push is refused (unknown is never clean)."""
-    return HIO.dirty_paths(ss.git, root) if HIO.is_main_checkout(ss.git, root) else 0
+    main, why = HIO.is_main_checkout(root)
+    if why:
+        raise ss.Cannot("worktree not judged: %s" % why)
+    return HIO.dirty_paths(ss.git, root) if main else 0
 
 
 def ci_clean(root, sha):

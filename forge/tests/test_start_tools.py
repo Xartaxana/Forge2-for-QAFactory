@@ -71,7 +71,7 @@ def test_block6_unknowns_and_cut(tmp_path, monkeypatch):  # card edges: no write
     text = out()
     assert "unknown -- no writer column" in text and "- and 2 more" in text and "takes ?" in text and len([x for x in text.splitlines() if x.startswith("- n")]) == 5
     open(os.path.join(root, "forge", "carriers.json"), "w").write("{bad")
-    assert "dirty hand files: unknown -- no writer column" in out()  # t-2135 F3: malformed is not absent
+    assert "dirty hand files: unknown -- forge/carriers.json malformed" in out()  # t-2135 F3: malformed is not absent; N6: its own reason
     os.remove(os.path.join(root, "forge", "carriers.json"))
     assert "dirty hand files: unknown -- no carriers.json (B7)" in out()
     monkeypatch.setattr(snapshot, "carrier_rows", lambda r: ([{"carrier": "forge/BOOT.md", "writer": "hand"}], ""))
@@ -85,11 +85,13 @@ def test_block6_unknowns_and_cut(tmp_path, monkeypatch):  # card edges: no write
 def test_block6_unknown_edges_linked_env_closed(tmp_path, monkeypatch):  # t-2135 F1-F5, F8: card B14 edges, rule 5, B2 SESSION ID
     now = datetime.datetime.now(datetime.timezone.utc)
     assert sst.neighbours(".", [], [], "me", now, "unknown", [])[0].startswith("neighbours: unknown -- no journal")  # F1: never `0 live`
-    assert "neighbours: unknown -- unreadable file x.jsonl" in sst.neighbours(".", [], [], "me", now, "incomplete", ["unreadable file x.jsonl"])[0]
+    Bad = snapshot.journal.Bad  # journal.load's items: the facts, any wording (t-2135 N5)
+    assert "neighbours: unknown -- unreadable file x.jsonl" in sst.neighbours(".", [], [], "me", now, "incomplete", [Bad("unreadable file x.jsonl", "x.jsonl")])[0]
     fresh = now.strftime("%Y-%m-%dT%H:%M:%SZ")
-    bad = ["unparsable line 1 in nb.jsonl"]  # N1: a file with no parsed line is unknown; a broken line beside parsed ones is (incomplete)
-    assert sst.neighbours(".", [], [], "me", now, "incomplete", bad)[0] == "neighbours: unknown -- no readable line in nb.jsonl"
-    ok = [(fresh, "nb.jsonl", 2, "", {"ts": fresh, "event": "x"})]
+    bad, broken = [Bad("unparsable line 1 in nb.jsonl (reworded)", "nb.jsonl", 1)], ("", "nb.jsonl", 1, "x", None)
+    for e in (broken, ("", "nb.jsonl", 1, "{}", {})):  # N1, N5: no parsed line (broken, or `{}` only) is unknown; beside parsed ones (incomplete)
+        assert sst.neighbours(".", [e], [], "me", now, "incomplete", bad)[0] == "neighbours: unknown -- no readable line in nb.jsonl"
+    ok = [broken, (fresh, "nb.jsonl", 2, "", {"ts": fresh, "event": "x"})]
     assert sst.neighbours(str(tmp_path), ok, [], "me", now, "incomplete", bad)[0].startswith("neighbours: 1 live in the last 24 h (incomplete)\n")
     sub = lambda n: os.makedirs(str(tmp_path / n)) or str(tmp_path / n)
     nb = {"nb1": [(fresh, "t-2", "dispatch")]}
@@ -119,3 +121,6 @@ def test_block6_unknown_edges_linked_env_closed(tmp_path, monkeypatch):  # t-213
     monkeypatch.setattr(sst, "T0", 0.0)
     monkeypatch.setattr(sst, "CLOCK", lambda: 1e9)
     assert sst.linked_line(root) == "linked worktree: not judged: not collected: start budget"  # N4: no git call past the budget
+    monkeypatch.setattr(sst, "T0", None)
+    monkeypatch.setenv("PATH", "")  # S4, L-50: a git failure is told, never read as the main checkout
+    assert sst.linked_line(root).startswith("linked worktree: not judged: ")

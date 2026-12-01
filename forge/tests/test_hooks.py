@@ -512,27 +512,27 @@ RN = "re-read now, whole, before the first dispatch, accept or commit: forge/BOO
 
 
 # B17 (c): resume prints the same BOOT as the other sources (owner word W-245: no eval arm).
-@pytest.mark.parametrize("source,carr,prev", [
-    ("startup", 0, 1), ("resume", 0, 0), ("clear", 0, 0), ("compact", 1, 0), (None, 0, 1), ("bogus", 0, 1)])
-def test_session_start_blocks(tmp_path, source, carr, prev):
+@pytest.mark.parametrize("source,carr", [("startup", 0), ("resume", 0), ("clear", 0), ("compact", 1), (None, 0), ("bogus", 0)])
+def test_session_start_blocks(tmp_path, source, carr):
     root = mkroot(tmp_path, ci=False)
     put(root + "/logs/journal/snapshots/a.md", "x")
     jl(root, ("t1", "dispatch"), ("", "session_end"))
     code, out = start(root, source)
     assert code == 0 and "not written yet (B1)" in out and "re-read now, whole, before the first dispatch, accept or commit: forge/BOOT.md (not written yet, B1)" in out  # B2-1
     assert "snapshot: logs/journal/snapshots/a.md (~0m old) | open: t1" in out  # B17 (c): no stamp in the name -> file time, `~`
-    assert ("forge/carriers.json absent (B7)" in out) == bool(carr) and ("previous session: closed" in out) == bool(prev)
+    # B14 rule 5 (t-2135 F7): the neighbours replace block (4)'s previous-session line on every source
+    assert ("forge/carriers.json absent (B7)" in out) == bool(carr) and "previous session" not in out
     put(root + "/forge/BOOT.md", "BOOTTEXT")
     out = start(root, source)[1]
     assert "BOOTTEXT" in out and (RN in out)
 
 
 @pytest.mark.parametrize("evs,want", [
-    ([("a", "dispatch"), ("b", "dispatch"), ("a", "accept")], "open: b"), ([("a", "dispatch"), ("a", "reject")], "open: none"),
-    ([("a", "dispatch"), ("a", "return"), ("a", "dispatch")], "open: a"),
-    ([("a", "dispatch"), ("a", "return")], "open: a (result pending)"), ([("t%d" % i, "dispatch") for i in range(12)], "t9 and 2 more"),
-    ([], "open: none"), (None, "open: unknown -- no journal"), (None, "previous session: unknown -- no journal"),
-    ([], "snapshot: none yet"), ([("a", "dispatch")], "previous session: no session_end after 2026-11-26T10:00 -- read")])
+    # B14 rule 5: block (2)'s open list prints <task>@<session> (t-2135 F6); jl writes the session file s.jsonl
+    ([("a", "dispatch"), ("b", "dispatch"), ("a", "accept")], "open: b@s\n"), ([("a", "dispatch"), ("a", "reject")], "open: none"),
+    ([("a", "dispatch"), ("a", "return"), ("a", "dispatch")], "open: a@s\n"),
+    ([("a", "dispatch"), ("a", "return")], "open: a@s RESULT PENDING"), ([("t%d" % i, "dispatch") for i in range(12)], "t9@s and 2 more"),
+    ([], "open: none"), (None, "open: unknown -- no journal"), ([], "snapshot: none yet")])
 def test_session_start_open(tmp_path, want, evs):
     root = mkroot(tmp_path, ci=False)
     if evs is not None:
@@ -700,8 +700,8 @@ def test_session_start_f1_outside_values(tmp_path):  # F1: a newline id and a lo
     root = mkroot(tmp_path, ci=False)
     jl(root, ("a\nb: injected", "dispatch"), ("x\ud800", "dispatch"))
     code, out = start(root, "startup")
-    assert code == 0 and "\nb: injected" not in out and "open: a\\u000ab: injected, x" in out and "reminder failed" not in out
-    assert sst.emitted("x\ud800") == 3 and sst.previous([("t\nz", "f", 1, "", {"event": "d"})], True).endswith("after t\\u000az -- read the snapshot")
+    assert code == 0 and "\nb: injected" not in out and "open: a\\u000ab: injected@s, x" in out and "reminder failed" not in out
+    assert sst.emitted("x\ud800") == 3
 
 
 def test_session_start_f2_git_failure_is_unknown(tmp_path, monkeypatch):  # F2: AR-27/AR-28, a failed call is `?`, never `0 of n`
@@ -727,8 +727,10 @@ def test_session_start_f3_f4_f6(tmp_path, monkeypatch):
     put(root + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
     git(root, "config", "core.hooksPath", "forge/hooks/git")
     git(root, "worktree", "add", "-q", str(tmp_path / "wt"), "-b", "w/t1")
-    calls, real = [], sst.git_out
-    monkeypatch.setattr(sst, "git_out", lambda r, *a: calls.append(a) or real(r, *a))
+    sys.path.insert(0, os.path.join(ROOT, "forge", "tools"))
+    import journal as J  # L-50: the one reader of the list is journal.worktree_blocks
+    calls, real = [], J.git_text
+    monkeypatch.setattr(J, "git_text", lambda r, a, *k: calls.append(tuple(a)) or real(r, a, *k))
     monkeypatch.setattr(sst, "T0", None)
     sst.compose(str(tmp_path / "wt"), "resume")
     assert sum(a[:2] == ("worktree", "list") for a in calls) == 1
@@ -1076,7 +1078,8 @@ def sweep(root, view, source="startup", reread=None):
 
 
 def test_sweep_removes_only_what_git_and_the_journal_agree_on(tmp_path):
-    root, wt, J, view = swtree(tmp_path, lambda r, w: put(w + "/junk", "x"))
+    # L-50 (t-2134 N2 sibling): under status.showUntrackedFiles=no the ignored count still reads git's real list
+    root, wt, J, view = swtree(tmp_path, lambda r, w: (git(r, "config", "status.showUntrackedFiles", "no"), put(w + "/junk", "x")))
     out = sweep(root, view)
     assert "(w/done) (1 ignored paths deleted)" in out and "- removed: " in out
     assert not os.path.exists(wt) and "w/done" not in git(root, "branch", "--list")[1]
@@ -1086,6 +1089,8 @@ def test_sweep_removes_only_what_git_and_the_journal_agree_on(tmp_path):
     ("open", lambda r, w: jl(r, ("done", "dispatch")), "task open"),
     ("ahead", lambda r, w: commit(w, "b"), "branch not in main"),
     ("dirty", lambda r, w: put(w + "/u.txt", "x"), "uncommitted paths or locked (git refused:"),
+    ("dirty-uno", lambda r, w: (git(r, "config", "status.showUntrackedFiles", "no"), put(w + "/u.txt", "x")),
+     "uncommitted paths or locked (git refused:"),  # L-50: the config never turns an untracked path into a silent removal
     ("locked", lambda r, w: git(r, "worktree", "lock", w), "uncommitted paths or locked (git refused:"),
     ("gone", lambda r, w: shutil.rmtree(w), "folder gone -- run git worktree prune by hand")])
 def test_sweep_keeps(tmp_path, name, mutate, want):
