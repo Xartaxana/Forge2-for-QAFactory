@@ -20,7 +20,8 @@ Read by every worker at entry. Each role's rules are in its own `.claude/agents/
 - Read the repo freely beyond the manifest; only writes are bound by `owns` (name what you needed beyond it in the hand-back). (case: FR-242)
 - Never invent missing project state; the repository's content overrides chat history, and git is the only source of truth. (case: FR-87, FR-89, FR-251)
 - Engineering over perfection: small verifiable improvements; measure before optimizing. (case: FR-84, FR-86, FR-252)
-- A negative claim from a content search (grep, glob, script) of ANY role counts only after a positive control of the same shape: same tool, syntax and filters, case-insensitive; empty output of a miscalled tool proves nothing. (case: B5, FH-3083)
+- A negative claim from a content search (grep, glob, script) of ANY role counts only after a positive control of the same shape: same tool, syntax and filters, case-insensitive; empty output of a miscalled tool proves nothing. (case: B5; an empty search from a miscalled tool was reported as absence: `\b` does not fire on Cyrillic, grep -i does not fold Cyrillic case, a one-language query misses localised data, a marker searched in varying body formats, FH-3083)
+- Before applying a cited rule, read the cited record's kind and scope (a `decision` is never the owner's word; a record of another scope is listed, not applied). (case: plan 3.11, B3: a factory rule read as a forge rule)
 - A claim needs a measurement: a negative claim about the environment, and any load-bearing claim about its state (a quota, a time window, a resource's presence, "already ready/open"), holds only after a positive check by measurement (the canonical command / an external clock / a database / a provider); an unverified claim carries the label `estimate, not verified`. (case: FR-66)
 - A claim about a registry entry's status (escalations, decisions, tasks, ledgers) is valid only after reading through its status line or grepping the status field; the entry appearing inside a read window is not a check. (case: FR-68)
 - A measured number in a norm or report carries its counting carrier (file or command) or is not written; a comparison stays inside one metric. (case: FR-70)
@@ -29,5 +30,5 @@ Read by every worker at entry. Each role's rules are in its own `.claude/agents/
 - Roll a probe back by a byte copy taken before the corruption and compare by hash or diff; never by `git checkout` / `git restore`; a live artifact (a ledger, a registry) is not corrupted at all when a pure function's verdict proves the point: corrupt a copy. (tool: none yet) (case: FR-250, FR-75)
 - A hook that "cannot find" its script: stop and tell the owner. (case: FR-59)
 - In chat with the owner write in Russian. (case: FR-76)
-rows: fr:A30, fp:A28, fr:A6, fp:A25, fr:D10, fr:A1, fp:A7, fr:A29
+rows: fr:A30, fp:A28, fr:A6, fp:A25, fr:D10, fr:A1, fp:A7, fr:A29, fr:A4, fp:A10
 carry: FR-59, FR-66, FR-68, FR-70, FR-71, FR-76, FR-79, FR-84, FR-86, FR-87, FR-89, FR-235, FR-239, FR-242, FR-243, FR-248, FR-249, FR-250, FR-251, FR-252, FR-5, FR-64, FR-63, FR-73, FR-4, FR-75
