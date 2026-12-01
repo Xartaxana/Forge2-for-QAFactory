@@ -1,0 +1,23 @@
+{"ts": "2026-11-30T10:00:00Z", "task": "t-9181", "event": "dispatch", "by": "lead", "note": "node: K2-11; builder claude-sonnet-5-5; handle h-12"}
+{"ts": "2026-11-30T10:41:20Z", "task": "t-9181", "event": "return", "by": "lead", "note": "hand-back"}
+{"ts": "2026-11-30T10:47:02Z", "task": "t-9181", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 1"}
+{"ts": "2026-11-30T10:50:30Z", "task": "t-9181", "event": "dispatch", "by": "lead", "note": "node: K2-11; builder claude-sonnet-5-5; handle h-13"}
+{"ts": "2026-11-30T11:20:44Z", "task": "t-9181", "event": "return", "by": "lead", "note": "hand-back"}
+{"ts": "2026-11-30T11:24:10Z", "task": "t-9181", "event": "dispatch", "by": "lead", "note": "node: K2-11; critic claude-opus-5-5; reviewed:a3d70f2; handle h-14"}
+{"ts": "2026-11-30T11:46:58Z", "task": "t-9181", "event": "return", "by": "lead", "note": "critic verdict fit_with_fixes"}
+{"ts": "2026-11-30T11:49:31Z", "task": "t-9181", "event": "reject", "by": "lead", "note": "converging; failure_class: capability; attempt: 2"}
+{"ts": "2026-11-30T11:52:15Z", "task": "t-9181", "event": "dispatch", "by": "lead", "note": "node: K2-11; builder claude-sonnet-5-5; handle h-15"}
+{"ts": "2026-11-30T12:10:02Z", "task": "t-9181", "event": "return", "by": "lead", "note": "hand-back"}
+{"ts": "2026-11-30T12:16:40Z", "task": "t-9181", "event": "accept", "by": "lead", "note": "fixes checked by Lead: forge/specs/reviews/t-9181-critic.md, border 0"}
+{"ts": "2026-11-30T13:00:05Z", "task": "t-9182", "event": "dispatch", "by": "lead", "note": "node: K2-12; builder claude-sonnet-5-5; handle h-16"}
+{"ts": "2026-11-30T13:44:12Z", "task": "t-9182", "event": "return", "by": "lead", "note": "hand-back"}
+{"ts": "2026-11-30T13:50:00Z", "task": "t-9182", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 1"}
+{"ts": "2026-11-30T13:53:41Z", "task": "t-9182", "event": "dispatch", "by": "lead", "note": "node: K2-12; builder claude-sonnet-5-5; handle h-17"}
+{"ts": "2026-11-30T14:30:09Z", "task": "t-9182", "event": "return", "by": "lead", "note": "hand-back"}
+{"ts": "2026-11-30T14:35:52Z", "task": "t-9182", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 2"}
+{"ts": "2026-11-30T14:40:18Z", "task": "t-9182", "event": "dispatch", "by": "lead", "note": "node: K2-12; builder claude-opus-5-5; handle h-18"}
+{"ts": "2026-11-30T14:40:31Z", "task": "t-9182", "event": "escalated", "by": "lead", "note": "builder: claude-sonnet-5-5 to claude-opus-5-5"}
+{"ts": "2026-11-30T15:21:07Z", "task": "t-9182", "event": "return", "by": "lead", "note": "hand-back"}
+{"ts": "2026-11-30T15:25:30Z", "task": "t-9182", "event": "dispatch", "by": "lead", "note": "node: K2-12; critic claude-opus-5-5; reviewed:c09e5b7; handle h-19"}
+{"ts": "2026-11-30T15:49:12Z", "task": "t-9182", "event": "return", "by": "lead", "note": "critic verdict fit"}
+{"ts": "2026-11-30T15:53:44Z", "task": "t-9182", "event": "accept", "by": "lead", "note": "basis: critic; critic verdict fit, forge/specs/reviews/t-9182-critic.md"}

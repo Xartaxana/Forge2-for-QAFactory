@@ -1,0 +1,61 @@
+commit 9d2c41e
+Author: lead <lead@forge.local>
+Date:   2026-11-30
+
+CI: a job that refuses a wait over the cap
+
+mechanism: CI job `waits`
+mechanism: forge/tools/wait_scan.py
+outcome: no forge tool or hook sleeps longer than the 3600 s cap of CLAUDE.md Worker duties
+absence hurt: stale wait loops of old workers piled up (plan record 26.11.2026 01:58)
+cost: one CI step, about 2 s per run; paid by CI time
+detector: forge/calibration.md check 14
+skip guard: the job runs on every push (forge/ci-jobs.json); a red job stops the merge
+axis 1: covered (CI job waits: one road, the one job runs the one scan)
+axis 1: covered (wait_scan.py: one road, the cap is read in one place)
+tier: claude-opus-5-5
+
+diff --git a/forge/ci-jobs.json b/forge/ci-jobs.json
+--- a/forge/ci-jobs.json
++++ b/forge/ci-jobs.json
+@@ -10,6 +10,7 @@
+   {"id": "secrets", "command": "python -B forge/hooks/secret_scan.py --range {range}", "card": "C1-5", "state": "built"},
+   {"id": "words", "command": "python -B forge/tools/words.py check", "card": "B3", "state": "built"},
+   {"id": "rule-cuts", "command": "python -B forge/tools/rule_cuts.py", "card": "B22", "state": "built"},
++  {"id": "waits", "command": "python -B forge/tools/wait_scan.py", "card": "B23", "state": "built"},
+   {"id": "worklist", "command": "python -B forge/tools/worklist.py check --base {base}", "card": "B11", "state": "not_built"},
+   {"id": "refs", "command": "python -B forge/tools/refs.py check", "card": "B13", "state": "not_built"},
+   {"id": "rates", "command": "python -B measure/tools/price.py check --base {base}", "card": "B4", "state": "not_built"}
+diff --git a/forge/tools/wait_scan.py b/forge/tools/wait_scan.py
+new file mode 100644
+--- /dev/null
++++ b/forge/tools/wait_scan.py
+@@ -0,0 +1,28 @@
++# card: B23
++"""CI job `waits`: no forge tool or hook sleeps longer than the 3600 s cap of CLAUDE.md Worker duties (card B23).
++
++wait_scan.py   scan forge/tools/*.py and forge/hooks/*.py for a literal sleep argument above the cap
++Exit: 0 ok, 1 a literal over the cap (named by path and line). Only literal arguments are seen.
++"""
++import glob
++import re
++import sys
++
++CAP = 3600
++SLEEP = re.compile(r"time\.sleep\(\s*(\d+(?:\.\d+)?)\s*\)")
++
++
++def main():
++    files = sorted(glob.glob("forge/tools/*.py") + glob.glob("forge/hooks/*.py"))
++    red = []
++    for path in files:
++        with open(path, encoding="utf-8") as fh:
++            for n, line in enumerate(fh, 1):
++                red += ["%s:%d: sleep %s s over the %d s cap" % (path, n, m, CAP)
++                        for m in SLEEP.findall(line) if float(m) > CAP]
++    print("\n".join(red) if red else "waits: ok (%d files)" % len(files))
++    return 1 if red else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
