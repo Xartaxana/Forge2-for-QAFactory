@@ -36,8 +36,9 @@ PREP = ("t-2", "prepare", {"owns": ["forge/tools"]})
 ACC, REJ, BARE = ("t-2", "accept", {}), ("t-2", "reject", {}), ("t-2", "prepare", {})
 V = [PREP, ACC, ("t-2", "prepare", {"owns": ["v.md"]}), REJ]
 GOOD = ["the spec: @/spec.md heading `### B18`", "@/spec.md -- the frame", "@/spec.md", "`@/spec.md` -- prose", "@/a b/spec.md",
-        "@/spec.md; @/spec.md; card C1-5", "@/spec.md,", "@/spec.md` and `z", "(@/spec.md)", "@/spec.md) more", "@/spec.md. Then"]
-BAD = ["@/no/spec.md -- the frame", "`@/no/n2.md` -- prose", "@/no/n3.md;:", "@/no/x.md heading `### B18`"]
+        "@/spec.md; @/spec.md; card C1-5", "@/spec.md,", "@/spec.md` and `z", "(@/spec.md)", "@/spec.md) more", "@/spec.md. Then",
+        "@/spec.md::candidate and ::entry", "`@/spec.md::candidate` -- prose"]
+BAD = ["@/no/spec.md -- the frame", "`@/no/n2.md` -- prose", "@/no/n3.md;:", "@/no/x.md heading `### B18`", "@/no/x.md::f the reader"]
 
 
 @pytest.fixture(scope="module")
@@ -86,7 +87,7 @@ def made(tmp_path_factory):
     ([PREP, ACC, BARE, REJ], "forge/tools/x.py (new)", [], {"branch": "merged"}, 0, "ok"),
     ([("t-3", "prepare", {}), ("t-4", "prepare", {})], "a (new)", [], None, 0, "held owns: 2 open dispatches carry no owns"),
     ([], "a (new)", ["--given"] + GOOD, None, 0, "ok"),
-    ([], "a (new)", ["--given"] + BAD, None, 1, "".join("given missing: @/no/%s -- %s\n" % (f, DOOR) for f in ("spec.md", "n2.md", "n3.md", "x.md"))),
+    ([], "a (new)", ["--given"] + BAD, None, 1, "".join("given missing: @/no/%s -- %s\n" % (f, DOOR) for f in ("spec.md", "n2.md", "n3.md", "x.md", "x.md"))),
 ])
 def test_held_owns(tmp_path, capsys, made, rows, ours, extra, git_kw, code, word):
     lines(tmp_path, rows, "{broken\n" if git_kw == "broken" else "")

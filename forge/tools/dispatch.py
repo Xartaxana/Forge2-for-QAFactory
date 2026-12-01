@@ -178,7 +178,9 @@ def candidate(t):
     word also loses wrapping ticks, `(` `[` and the trailing `.,;:)]` of refs.py words_of (N7: `(C:/x/spec.md)` and the
     hand-written `` `C:/x/y` and `z` ``, whose outer ticks entry() takes for one pair, were refused while the file exists)."""
     m = TICKS.match(t)
-    return m.group(0)[1:-1].rstrip(",;:") if m else (t.split() or [""])[0].lstrip("`([").rstrip("`.,;:)]")
+    # cut at `::` or `#` as words_of does: the rule files prescribe `path::symbol` givens (s-9118j was refused)
+    return re.split(r"::|#", m.group(0)[1:-1])[0].rstrip(",;:") if m else \
+        re.split(r"::|#", (t.split() or [""])[0])[0].lstrip("`([").rstrip("`.,;:)]")
 
 
 def judge(n, raw, root, bases):
