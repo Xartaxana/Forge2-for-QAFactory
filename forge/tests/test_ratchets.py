@@ -157,6 +157,13 @@ def test_crap_rows(tmp_path, monkeypatch, rel, rid):
     assert c == 3 and "stale" not in o and rid + " complexity 5" in run(crap, root, "--list")[1], o
 
 
+# expected from: t-2128 review H3 (encode injective: 'a b' != 'a%20b'; a space is still %20, a literal % is %25) and N23
+@pytest.mark.parametrize("text, want", [("a b", "a%20b"), ("a%20b", "a%2520b"), ("50%", "50%25"), ("", "")])
+def test_encode_injective(text, want):
+    assert ratchets.encode(text) == want
+    assert ratchets.finding(ratchets.encode("a%20b"), "d") == "new: a%2520b d"  # printing never escapes a built identity twice
+
+
 # expected from: PART 2 N23 (a lint identity with whitespace in its arguments is one token)
 def test_lint_identity(tmp_path):
     root = world(tmp_path, {P: "from os import *\nfrom re import *\nx = path\n"}, "absent")

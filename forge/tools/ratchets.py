@@ -42,17 +42,24 @@ def python_minor():
 
 
 def encode(text):
-    """N23: an identity is one token, whitespace written %20 (F1: encoded where the identity is built, never late)."""
+    """N23: an identity is one token, whitespace written %20 (F1: encoded where the identity is built, never late). `%` is
+    written %25 first, so encode is injective: 'a b' and a literal 'a%20b' differ (t-2128 H3)."""
+    return space(re.sub("%", "%25", text))  # re.sub, not str.replace: a non-string id raises TypeError, which size_ratchet maps to exit 2
+
+
+def space(text):
+    """The late safety net of label and finding: whitespace only. An identity built by encode holds %20 already, and a second
+    `%` escape would turn it into %2520 and no stored id or ratchet-raise key would match it."""
     return re.sub(r"\s", "%20", text)
 
 
 def label(key):
     """The printed identity of a row key: a tuple key (file, token) is joined by `::`."""
-    return encode("::".join(key) if isinstance(key, tuple) else key)
+    return space("::".join(key) if isinstance(key, tuple) else key)
 
 
 def finding(identity, detail):
-    return "new: %s %s" % (encode(identity), detail)
+    return "new: %s %s" % (space(identity), detail)
 
 
 def verdict(codes):
