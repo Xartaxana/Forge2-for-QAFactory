@@ -387,11 +387,73 @@ def tree_state(root, b, view):
     if status != "ok":
         return "state unknown: " + ("no journal" if status == "unknown" else "journal incomplete")
     if task in tasks or task not in sent:
-        return "task open" if task in tasks else "state unknown: task never dispatched"
+        return "task open@" + holders(entries).get(task, "?") if task in tasks else "state unknown: task never dispatched"
     r, why = git_run(root, "merge-base", "--is-ancestor", "refs/heads/" + branch, "refs/heads/main")
     if r is not None and r.returncode in (0, 1):
         return None if r.returncode == 0 else "branch not in main"
     return "state unknown: git failed: %s" % (why or clip(r.stderr.strip().split("\n")[0]))
+
+
+def holders(entries):
+    """{task: session}: the file stem of each task's last dispatch (B14 rule 5: the worktree rows and the neighbours)."""
+    return {(e[4] or {}).get("task"): e[1][:-6] for e in entries if (e[4] or {}).get("event") == "dispatch"}
+
+
+def recent(ts, now):
+    """True when the journal timestamp is within 24 h; one that does not parse is old (the count line, never a neighbour)."""
+    try:
+        t = datetime.datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return (now - t.replace(tzinfo=t.tzinfo or UTC)).total_seconds() <= 86400
+
+
+def takes(root):
+    """{session: [L-ids]} the work list holds in_work; None when the list cannot be read (`takes ?`, never `none`)."""
+    out = {}
+    try:
+        with open(os.path.join(root, "forge", "worklist.yaml"), encoding="utf-8") as fh:
+            for r in json.load(fh)["records"]:
+                if r.get("state") == "in_work":
+                    out.setdefault(r.get("by"), []).append(r["id"])
+    except FileNotFoundError:
+        return out
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+    return out
+
+
+def neighbours(root, entries, tasks, sid, now):
+    """B14 rule 5: (full, cut) text of the other journal files (git-hooks.jsonl never) with no session_end last: those with a
+    line in the last 24 h as rows with their open tasks and takes, the older ones as one count."""
+    last = {e[1][:-6]: e for e in entries if e[4] and e[1][:-6] not in (sid, "git-hooks")}
+    live = {s: e for s, e in sorted(last.items()) if e[4].get("event") != "session_end"}
+    fresh, held, took = [s for s, e in live.items() if recent(e[0], now)], holders(entries), takes(root)
+    rows = ["- %s last %s: open %s; takes %s" % (clip(s), clip(live[s][0]), ", ".join(clip(t) for t in tasks if held.get(t) == s) or "none",
+            "?" if took is None else ", ".join(took.get(s, [])) or "none") for s in fresh]
+    more = ["- and %d more" % (len(rows) - ROWS_MAX)] if len(rows) > ROWS_MAX else []
+    old = ["older sessions without session_end: %d" % (len(live) - len(fresh))] if len(live) > len(fresh) else []
+    return "\n".join(["neighbours: %d live in the last 24 h" % len(fresh)] + rows[:ROWS_MAX] + more + old), "[cut: neighbours, dirty hand files]"
+
+
+def nb_parts(root, entries, tasks, sid, now):
+    """The neighbours and the dirty hand files as one piece: (full, cut marker)."""
+    full, marker = neighbours(root, entries, tasks, sid, now)
+    return full + "\n" + dirty_text(root), marker
+
+
+def dirty_text(root):
+    """B14 rule 4: the carriers.json rows with `writer: hand` that git lists as changed; no file, no writer column or no git
+    answer -> unknown, never none."""
+    try:
+        with open(os.path.join(root, "forge", "carriers.json"), encoding="utf-8") as fh:
+            hand = [r["carrier"] for r in json.load(fh) if r["writer"] == "hand"]
+    except OSError:
+        return "dirty hand files: unknown -- no carriers.json (B7)"
+    except (ValueError, KeyError, TypeError):
+        return "dirty hand files: unknown -- no writer column in carriers.json (B7)"
+    out, why = git_out(root, "status", "--short", "--", *hand) if hand else ("", None)
+    return "dirty hand files: unknown (%s)" % why if out is None else "dirty hand files: " + (", ".join(clip(x[3:]) for x in out.splitlines()) or "none")
 
 
 def remove_tree(root, b):
@@ -506,6 +568,13 @@ def work_text(root):
     return first[:200] if first.startswith("work list:") else "work list: unknown -- %s" % clip((r.stderr or r.stdout).strip() or "no output")
 
 
+REFUSED = ("refused here: a journal or take write without a session id; a dispatch with an invented task id; a change to a record "
+           "another session holds (door --take-over); single-writer tools whose root is a linked worktree; in the main checkout: "
+           "stash, reset --hard, checkout or restore of . or a directory, clean on a dirty tree (door: byte copy or commit first); "
+           "switch or checkout of a branch (door: your linked worktree); add -A, add or commit of . or a directory, a commit "
+           "without paths (door: name your files)")  # B14 rule 5: fixed text, printed on every source, never cut
+
+
 def render(p, cut):
     """p: the parts dict; cut = how many cuttable pieces go, in order: the open list, the work list line, the checklist, the process and
     worktree rows. Stable lines first, volatile last (the module docstring says why)."""
@@ -514,7 +583,9 @@ def render(p, cut):
     facts = "now: %s | last: %s | snapshot: %s | open: %s" % (p["now"], p["last"], p["snap"],
                                                              "[cut: open list]" if cut >= 1 else p["open"])
     old, wt = (p["old"][1], p["wt"][1]) if cut >= 4 else (p["old"][0], p["wt"][0])
-    return "\n".join(x for x in (p.get("warn"), p["boot"], p["hooks"], check, facts, work, p["git"], old, wt, p["prev"], p["field"]) if x)
+    nb = p.get("nb", ("", ""))[cut >= 4]
+    return "\n".join(x for x in (p.get("warn"), p["boot"], p["hooks"], REFUSED, check, facts, p.get("sid"), work, p["git"], old, wt, nb,
+                                 p["prev"], p["field"]) if x)
 
 
 def enc(text):
@@ -586,7 +657,7 @@ def main_sync(root):
     return "main: ahead %s, behind %s of origin/main (no fetch)" % tuple(nums)
 
 
-def compose(root, source, warn=""):
+def compose(root, source, warn="", sid=None):
     sys.path.insert(0, os.path.join(HERE, "..", "tools"))
     import journal  # noqa: E402 -- lazily: a broken journal.py is a fallback line, not a crash at import
     loaded = journal.load(root)
@@ -597,11 +668,13 @@ def compose(root, source, warn=""):
     now_read = "re-read now, whole, before the first dispatch, accept or commit: forge/BOOT.md"  # wl-21 (2)
     field = now_read + rules if present else now_read + " (not written yet, B1)" + rules
     now, now_s, wt = datetime.datetime.now().astimezone(), time.time(), worktree_blocks(root)
+    sid = clip(sid) if isinstance(sid, str) and sid else None
     return fit({"warn": warn, "boot": boot, "bad": badtext, "field": field, "hooks": hooks_text(root),
                 "check": checklist(root) if source == "compact" else "",
                 "now": now_text(now), "last": last_text(loaded[0], loaded[2]), "snap": newest_snapshot(root, now),
                 "open": open_text(status, tasks, bad, journal.pending(loaded[0])), "git": main_sync(root), "old": old_text(root, now_s, wt),
-                "work": work_text(root), "prev": previous(loaded[0], loaded[2]) if source == "startup" else "",
+                "work": work_text(root), "sid": "session: " + (sid or "unknown -- no session id in the hook input"),
+                "nb": nb_parts(root, loaded[0], tasks, sid, now), "prev": previous(loaded[0], loaded[2]) if source == "startup" else "",
                 "wt": worktrees_text(root, source, wt, view, reread)})  # LAST: the sweep removes things (B17 (e))
 
 
@@ -633,7 +706,7 @@ def body(value, note, root, limits_note=""):
         source = "startup"
     try:  # no readable payload: the facts still print as on startup, with the line first (B2 edge, t-1973 F1)
         reset_coordinator_mark(root, value, source)  # before the write: a stuck pipe ends the hook below
-        if not emit(compose(root, source, "\n".join(x for x in (limits_note, not_checked(note) if value is None else "") if x))):
+        if not emit(compose(root, source, "\n".join(x for x in (limits_note, not_checked(note) if value is None else "") if x), (value or {}).get("session_id"))):
             os._exit(0)  # FH-3038, FH-4110: the daemon thread still holds stdout, a normal exit would wait on it (t-2124 F1)
     except Exception as exc:  # noqa: BLE001 -- the hook never blocks or delays work (K1)
         print(not_checked(exc))
