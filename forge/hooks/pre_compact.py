@@ -37,10 +37,7 @@ def snapshot(root, timeout_s):
 
 def body(payload, note, root, timeout_s):
     sid = payload.get("session_id") if payload else None
-    try:
-        why = snapshot(root, timeout_s)
-    except Exception as exc:  # noqa: BLE001 -- the hook never refuses work
-        why = "own error: %r" % exc
+    why = snapshot(root, timeout_s)  # an own error: the guard's hook_failed line, exit 0
     if why:
         HIO.journal(root, "hook_failed", "pre_compact", sid, "pre_compact: " + why[:250])
     return 0
@@ -61,4 +58,4 @@ def run(v, n, argv):
 
 
 if __name__ == "__main__":
-    sys.exit(HIO.guard(lambda v, n: run(v, n, sys.argv[1:]), "pass", "json"))
+    sys.exit(HIO.guard(lambda v, n: run(v, n, sys.argv[1:]), "warn", "json", os.path.dirname(os.path.dirname(HERE))))

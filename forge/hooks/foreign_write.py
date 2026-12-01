@@ -32,10 +32,11 @@ from collections import namedtuple
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from hio import io as HIO  # noqa: E402
+from budget import SHELLS  # noqa: E402  (the one copy, B17)
 
 DOOR = ("a protected root is written by the person only; the list changes by a reviewed commit of "
         "forge/hooks/protected-roots.json")
-FILE_TOOLS, SHELLS = ("Write", "Edit", "MultiEdit", "NotebookEdit"), ("Bash", "PowerShell")
+FILE_TOOLS = ("Write", "Edit", "MultiEdit", "NotebookEdit")
 GIT_READ = ("status", "log", "show", "diff", "rev-parse", "ls-files", "ls-tree", "cat-file", "grep", "rev-list",
             "merge-base", "blame", "describe", "for-each-ref", "shortlog")
 EVERY = ("rm", "rmdir", "mkdir", "touch", "unlink", "ln", "tee", "truncate")
@@ -481,4 +482,4 @@ def run(v, n, argv):
 
 
 if __name__ == "__main__":
-    sys.exit(HIO.guard(lambda v, n: run(v, n, sys.argv[1:]), "pass", "json"))
+    sys.exit(HIO.guard(lambda v, n: run(v, n, sys.argv[1:]), "warn", "json", os.path.dirname(os.path.dirname(HERE))))

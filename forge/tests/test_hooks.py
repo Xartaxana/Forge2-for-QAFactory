@@ -240,7 +240,8 @@ def steps(tmp_path, monkeypatch, remote, url="o", ents=(), msg="m", ref="refs/he
     monkeypatch.setattr(ss, "git", lambda r, *a: msgs[ids.index(a[-1])].encode() if a[0] == "log" else (b"a" * 40 + b"\n")
                         if a[0] == "rev-parse" else blob.encode())
     monkeypatch.setattr(ss, "walk", lambda r, revs: (ids if walk is None else walk, [("c" * 40, p, "s" + p) for p in ents]))
-    res = pp.steps(root, "origin", url, [[ref, "a" * 40, ref, "b" * 40]], True)
+    act = [[ref, "a" * 40, ref, "b" * 40]]
+    res = next(filter(None, (f(root, "origin", url, act) for f, _ in pp.STEP.values())), None)  # the hook's order, first refusal
     return res, os.path.exists(root + "/ci-ran")
 
 
@@ -279,12 +280,22 @@ def test_pre_push_steps(tmp_path, monkeypatch, kw, door, ci_ran):
 def test_pre_push_lines(monkeypatch, tmp_path):
     calls = []
     monkeypatch.setattr(ss, "toplevel", lambda *a: str(tmp_path))
-    monkeypatch.setattr(pp, "steps", lambda *a: calls.append(a) or None)
+    monkeypatch.setattr(pp.HIO, "run_steps", lambda plan, text, argv, **kw: calls.append((plan, text)) or (0, []))
     good = "refs/heads/m %s refs/heads/m %s" % ("a" * 40, Z)
     assert pp.body([], "") == 0 and pp.body(None, "no input") == 1 and not calls
-    assert pp.body([good], "") == 0 and calls[-1][3] == [good.split()] and calls[-1][4] is True
-    assert pp.body(["a b c", None, "r " + "g" * 40 + " r " + Z, good], "") == 1 and calls[-1][3] == [good.split()]
-    assert calls[-1][4] is False
+    names = lambda: [s[0] for s in calls[-1][0]]  # noqa: E731
+    assert pp.body([good], "") == 0 and names() == ["remote", "scan", "measure", "release", "ci"] and calls[-1][1] == good + "\n"
+    assert pp.body(["a b c", None, "r " + "g" * 40 + " r " + Z, good], "") == 1 and "ci" not in names() and good in calls[-1][1]
+
+
+def test_guard_policies(tmp_path, monkeypatch):  # B17 (a): warn = line + exit 0 + hook_failed with a session id; refuse = the code
+    import budget as bd
+    root, boom = mkroot(tmp_path), lambda v, n: 1 / 0
+    monkeypatch.setattr(sys, "argv", ["x/demo.py"])
+    monkeypatch.setattr(hio.io, "read_input", lambda form: ({"session_id": "s1"}, ""))
+    assert hio.io.guard(boom, "warn", "json", root) == 0 and hio.io.guard(boom, "warn", "json") == 0  # no root: no line
+    assert [e["event"] for e in events(root)] == ["hook_failed"] and events(root)[0]["note"].startswith("demo: own error: Zero")
+    assert hio.io.guard(boom, "refuse", "none", code=2) == 2 and fw.SHELLS is bd.SHELLS
 
 
 @pytest.mark.parametrize("text,want", [

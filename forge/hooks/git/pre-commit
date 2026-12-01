@@ -19,7 +19,8 @@ DOORS = {"found": "a staged secret leaves the commit; patterns change only by a 
          "table": ss.DOOR, "git": "git must run to judge the commit; fix git, then commit"}
 
 
-def body(_v, _n):
+def step_body(_v, _n):
+    """The one step: the staged scan; its refusal is journaled here, where the root is known."""
     root = None
     try:
         root = ss.toplevel()
@@ -29,5 +30,13 @@ def body(_v, _n):
     return HIO.refuse_git(root, "pre-commit", "\n".join(found), DOORS["found"]) if found else 0
 
 
+def body(_v, _n):
+    """B17 (b): the one step, in its own process with its timeout; GIT_INDEX_FILE and its twins stay (`commit -a`)."""
+    code, out = HIO.run_steps([("scan", [sys.executable, "-B", os.path.abspath(__file__), "--step"], "refuse", 120)], "", [],
+                              keep=ss.KEEP)
+    print("\n".join(out), file=sys.stderr if code else sys.stdout)
+    return code
+
+
 if __name__ == "__main__":
-    sys.exit(HIO.guard(body, 1, "none"))
+    sys.exit(HIO.guard(step_body if sys.argv[1:2] == ["--step"] else body, "refuse", "none"))

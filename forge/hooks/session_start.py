@@ -459,20 +459,16 @@ def worktrees_text(root, source, wt, view, reread):
 
 
 def take_sweep_lock(root):
-    """(lock, why): why is "" when the lock is held by another session, else the reason it could not be tried. The OS lock `<git common dir>/forge-sweep.lock` without waiting: journal.take_lock waits LOCK_WAIT_S, so it is set to 0
-    for this call (the wait_s parameter of B17's C1-4 amend belongs to the journal.py owner, t-2123)."""
+    """(lock, why): why is "" when the lock is held by another session, else the reason it could not be tried. The OS lock
+    `<git common dir>/forge-sweep.lock` without waiting (wait_s=0)."""
     common, why = git_out(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
     journal = sys.modules.get("journal")
     if common is None or journal is None:
         return None, why or "journal.py not loaded"
-    wait, journal.LOCK_WAIT_S = journal.LOCK_WAIT_S, 0
     try:
-        lock = journal.take_lock(os.path.join(common.strip(), "forge-sweep.lock"))
-        return lock, ""
+        return journal.take_lock(os.path.join(common.strip(), "forge-sweep.lock"), 0), ""
     except OSError as exc:
         return None, "lock not opened: %s" % clip(exc)
-    finally:
-        journal.LOCK_WAIT_S = wait
 
 
 def checklist(root):
@@ -652,7 +648,7 @@ def run(argv):
     if argv[:1] == ["--root"] and len(argv) == 2:
         root = argv[1]
     note = apply_limits()
-    return HIO.guard(lambda v, n: body(v, n, root, note), "pass", "json")
+    return HIO.guard(lambda v, n: body(v, n, root, note), "warn", "json")
 
 
 if __name__ == "__main__":

@@ -543,4 +543,4 @@ def run(v, n, argv):
 
 
 if __name__ == "__main__":
-    sys.exit(HIO.guard(lambda v, n: run(v, n, sys.argv[1:]), "pass", "json"))
+    sys.exit(HIO.guard(lambda v, n: run(v, n, sys.argv[1:]), "warn", "json", os.path.dirname(os.path.dirname(HERE))))
