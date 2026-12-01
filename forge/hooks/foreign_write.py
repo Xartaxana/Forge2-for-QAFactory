@@ -559,41 +559,76 @@ NOVAL = {"env": ("-", "-i", "--ignore-environment", "-0", "--null", "-v", "--deb
 
 
 def opt_read(head, a, i):
-    """(option name, its value, words used) of the option word a[i] when WRAPPERS or NOVAL knows it (a short option with its
-    value attached, `-Sgit x`, or a `--long=value` form is one word), else None."""
-    w, vs = a[i], WRAPPERS[head]
+    """(option name, its value, words used) of the option word a[i] when WRAPPERS or NOVAL knows it (a `--long=value` form is
+    one word), else None. A short cluster is read as getopt does (t-9123 N1: `env -iS 'git clean -fd'`): letters that take
+    no value are dropped, the first value-taking letter takes the rest of the word or, when nothing follows, the next word;
+    a cluster holding an unknown letter is an unknown option."""
+    w, vs, nv = a[i], WRAPPERS[head], NOVAL.get(head, ())
     name, eq, val = w.partition("=")
     if w.startswith("--") and eq:
         return name, val, 1
     if w in vs:
         return w, a[i + 1] if i + 1 < len(a) else "", 2
-    if len(w) > 2 and w[1] != "-" and w[:2] in vs:
-        return w[:2], w[2:], 1
-    return (w, "", 1) if w in NOVAL.get(head, ()) else None
+    if w in nv or w.startswith("--") or len(w) < 2:
+        return (w, "", 1) if w in nv else None
+    for k in range(1, len(w)):
+        o = "-" + w[k]
+        if o in vs:
+            return (o, w[k + 1:], 1) if w[k + 1:] else (o, a[i + 1] if i + 1 < len(a) else "", 2)
+        if o not in nv:
+            return None
+    return w, "", 1
 
 
-def scan(c, a, i, cwd, split, forked):
+def env_effect(c, name, val, cwd, split):
+    """(base, env -S words) after one option of c: env's -C/--chdir moves the base, -S/--split-string gives the command's words;
+    any other option leaves both. Split from scan to keep it under complexity 15 (t-9123 N2)."""
+    if c.head == "env" and name in ("-S", "--split-string"):
+        split = [t for k, t in tokens(val, c.ps) if k == "w"]
+    if c.head == "env" and name in ("-C", "--chdir") and usable(val):
+        cwd = path_form(val, cwd)
+    return cwd, split
+
+
+def scan(c, a, i, cwd, split):
     """The readings [(index of the wrapped command's first word, base, env -S words)] of c's option words. An unknown option
-    forks into 'no value' and 'one value'; a second one at this level gives None (DEEP)."""
-    while i < len(a) and a[i].startswith("-") and a[i] != "--":
-        got = opt_read(c.head, a, i)
-        if not got:
-            alts = [] if forked else [scan(c, a, i + k, cwd, split, True) for k in (1, 2)]
-            return None if not alts or None in alts else alts[0] + alts[1]
-        name, val, used = got
-        if c.head == "env" and name in ("-S", "--split-string"):
-            split = [t for k, t in tokens(val, c.ps) if k == "w"]
-        if c.head == "env" and name in ("-C", "--chdir") and usable(val):
-            cwd = path_form(val, cwd)
-        i += used
-    i += a[i:i + 1] == ["--"]
-    return [(i + (c.head == "timeout"), cwd, split)]
+    forks into 'no value' and 'one value', each read on (t-9123 N2: a second unknown is no longer DEEP by itself); a state
+    met twice is read once, so the readings stay as many as the distinct states, never one per path."""
+    todo, seen, out = [(i, cwd, split)], set(), []
+    while todo:
+        i, cwd, split = todo.pop(0)
+        if (i, cwd, tuple(split)) in seen:
+            continue
+        seen.add((i, cwd, tuple(split)))
+        got = opt_read(c.head, a, i) if i < len(a) and a[i].startswith("-") and a[i] != "--" else False
+        if got is None:
+            todo += [(i + 1, cwd, split), (i + 2, cwd, split)]
+        elif got:
+            todo.append((i + got[2],) + env_effect(c, got[0], got[1], cwd, split))
+        else:
+            r = (i + (a[i:i + 1] == ["--"]) + (c.head == "timeout"), cwd, split)
+            out += [r] if r not in out else []
+    return out
 
 
 def unwrap(c):
-    """The Cmds one wrapper head may run, one per reading of its options, or None for too many readings."""
-    rs = scan(c, c.args, 0, c.cwd, [], False)
-    return None if rs is None else [parse(split + c.args[i:], cwd, c.ps) for i, cwd, split in rs]
+    """The Cmds one wrapper head may run, one per reading of its options."""
+    return [parse(split + c.args[i:], cwd, c.ps) for i, cwd, split in scan(c, c.args, 0, c.cwd, [])]
+
+
+def reaches_git(c):
+    """True when some reading of c, looked through with no bound, is a git command (t-9123 N2: the DEEP refusal stands only
+    where one does); every state is visited once, so the walk ends."""
+    todo, seen = [c], set()
+    while todo:
+        x = todo.pop()
+        if not x or (x.head, tuple(x.args), tuple(x.env)) in seen:
+            continue
+        seen.add((x.head, tuple(x.args), tuple(x.env)))
+        if x.head == "git":
+            return True
+        todo += unwrap(x) if x.head in WRAPPERS else []
+    return False
 
 
 def look_through(c):
@@ -601,17 +636,17 @@ def look_through(c):
     skipped, `env`'s NAME=value words left to parse(), `timeout`'s duration skipped; env's -S/--split-string value is the
     command's words and its -C/--chdir value the base it runs in (t-9123 F2: a wrapper may only ADD refusals). An option in
     neither WRAPPERS nor NOVAL has two readings (no value / one value) and BOTH are returned, so every caller judges both
-    (B19, t-9123 F2 residual); ([], True) at a second unknown option of one wrapper, past READ_MAX readings or past WRAP_MAX
-    heads (errs toward refusing, like an unreadable status). A bare short-form cluster (`-0r`) is one unknown option."""
+    (B19, t-9123 F2 residual); past READ_MAX readings or past WRAP_MAX heads ([], True) when some reading reaches git (errs
+    toward refusing, like an unreadable status), else ([None], False): a line that runs no git is never refused (t-9123 N2)."""
     layer, out, n = [c], [], 0
     while True:
         wrap = [x for x in layer if x and x.head in WRAPPERS]
         out += [x for x in layer if x not in wrap]
         if not wrap:
             return [x for x in out if x] or [None], False
-        layer = [r for x in wrap for r in (unwrap(x) or [DEEP])]
-        if n == WRAP_MAX or DEEP in layer or len(out) + len(layer) > READ_MAX:
-            return [], True
+        layer = [r for x in wrap for r in unwrap(x)]
+        if n == WRAP_MAX or len(out) + len(layer) > READ_MAX:
+            return ([], True) if reaches_git(c) else ([None], False)
         n += 1
 
 

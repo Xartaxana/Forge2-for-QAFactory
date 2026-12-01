@@ -109,10 +109,11 @@ def test_pre_push_git_failure_cannot_judge(fx, monkeypatch, fail):
     r, s, _ = fx
     cfgput(r, ids(fx, OK))
     real = subprocess.run  # ss.git and pp.rungit both call subprocess.run
-    monkeypatch.setattr(subprocess, "run", lambda cmd, *a, **k: subprocess.CompletedProcess(cmd, 128, b"", b"fatal: x")
+    monkeypatch.setattr(subprocess, "run", lambda cmd, *a, **k: subprocess.CompletedProcess(cmd, 128, b"", b"fatal: x\nUse '--' to")
                         if fail in cmd else real(cmd, *a, **k))
-    with pytest.raises(ss.Cannot, match="cannot judge"):
+    with pytest.raises(ss.Cannot, match="cannot judge") as got:  # git's first stderr line only, as at e244baa (t-9123 N3)
         pp.step_irreversible(r, "origin", "o", [[M, s["main"], M, Z]])
+    assert str(got.value).endswith("fatal: x")
 
 
 # expected from: card B19 "every refusal named" and F5 of the verdict: one line per distinct pushed sha, all its refs, no cap
@@ -152,7 +153,12 @@ def dirty(tmp_path_factory):
                                       ("env --frob x git reset --hard", "a"), ("env --frob git reset --hard", "a"),
                                       ("env --frob x echo hi", 0), ("timeout --foreground 5 git status", 0),
                                       ("env -S'git reset --hard'", "a"), ("xargs -n1 git add -A", "c"),
-                                      ("env --a --b git status", "w"), ("env --frob", 0), ("env --", 0), ("env -S ''", 0),
+                                      # t-9123 N1: a short cluster read as getopt does; N2: a line no reading of which runs
+                                      # git is never refused, a refused git command behind two unknowns stays refused
+                                      ("env -iS 'git clean -fd'", "a"), ("env -vS 'git clean -fd'", "a"), ("env -vS'git clean -fd'", "a"),
+                                      ("env --block-signal --default-signal git status", 0), ("xargs -i -l echo {}", 0),
+                                      ("timeout --frob1 --frob2 5 echo hi", 0), ("timeout --frob1 --frob2 5 git clean -fd", "a"),
+                                      ("env --u nice " * 4 + "echo hi", 0), ("env --frob", 0), ("env --", 0), ("env -S ''", 0),
                                       ("env -S=x", 0), ("env -S'a \"b'", 0), ("env -S'x\ny'", 0), ("timeout -k", 0),
                                       ("env --u nice " * 3 + "git status", 0), ("env --u git " + "env --u nice " * 3 + "git status", "w")])
 def test_foreign_write_wrappers(dirty, cmd, want):
@@ -165,6 +171,6 @@ def test_wrapper_chdir_and_protected_root(dirty, tmp_path):
     wt = str(tmp_path / "wt")
     MEMO.clear()  # this row changes its world (a worktree of dirty): answers recorded before it are dropped
     git(dirty, "worktree", "add", "-q", wt, "-b", "w")
-    for opt in ("-C ", "--chdir=", "-C"):
+    for opt in ("-C ", "--chdir=", "-C", "-iC ", "-vC"):  # t-9123 N1: a cluster's value letter takes the rest or the next word
         assert fw.main_rule(pay("Bash", cwd=wt, command="env %s%s git clean -fd" % (opt, dirty)))[1] == "a"
     assert fw.targets("timeout 60 rm C:/P/a", "", False) == fw.targets("rm C:/P/a", "", False) == fw.targets("nice --frob 1 rm C:/P/a", "", False) == ["c:/p/a"]

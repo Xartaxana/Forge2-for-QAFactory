@@ -181,7 +181,7 @@ def refused_lines(name, text, code):
     non-empty line starts with `door:` (refuse_git), else the text (or the fallback for a silent exit) and the HOOK_DOOR line --
     an unguarded traceback or a `door:` line in the middle included (the Lead's call, t-9123)."""
     own = text.rstrip() or "%s refused (exit %s)" % (name, code)
-    return [own] if own.splitlines()[-1].strip().startswith("door:") else [own, "door: " + HOOK_DOOR]
+    return [own] if own.splitlines()[-1].startswith("door:") else [own, "door: " + HOOK_DOOR]  # no strip: `  door:` (t-9123 N5)
 
 
 def one_step(run, name, argv, stdin_text, timeout_s, keep):

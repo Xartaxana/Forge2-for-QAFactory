@@ -164,7 +164,7 @@ def need(root, *args):
     try:
         return ss.git(root, *args).decode("utf-8", "replace")  # the one runner of the hooks (t-9123 F6)
     except ss.Cannot as exc:
-        raise ss.Cannot("cannot judge: %s" % exc)
+        raise ss.Cannot("cannot judge: %s" % str(exc).split("\n")[0])  # git's first stderr line, as rungit kept it (t-9123 N3)
 
 
 def peel(root, rev):
