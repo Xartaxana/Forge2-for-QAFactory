@@ -42,6 +42,7 @@ DUTIES = ("one verification run after your last edit, its output in your hand-ba
           "reject -- your verdict goes in your handoff")
 HEAD = re.compile(r"^(%s):(.*)$" % "|".join(re.escape(n) for n in NAMES))
 TICKS = re.compile(r"`[^`\n]+`")
+TAIL = "`.,;:)]"  # trailing set of the word and of its cut, written once (t-9118 W3: `C:/x/spec.md;#h` was refused)
 KEY = re.compile(r"^[A-Za-z0-9_-]+:(\s|$)")  # a drive path (C:/x) has a slash after its colon, so it is no key
 
 
@@ -180,8 +181,8 @@ def candidate(t):
     Returns (word, cut): the span and the word strip one set (t-9118 W2: `` `(C:/x/spec.md)` x `` was refused), and the cut at
     `::` or `#` as words_of does is written once (the rule files prescribe `path::symbol` givens; s-9118j was refused)."""
     m = TICKS.match(t)
-    w = (m.group(0)[1:-1] if m else (t.split() or [""])[0]).lstrip("`([").rstrip("`.,;:)]")
-    return w, re.split(r"::|#", w)[0]
+    w = (m.group(0)[1:-1] if m else (t.split() or [""])[0]).lstrip("`([").rstrip(TAIL)
+    return w, re.split(r"::|#", w)[0].rstrip(TAIL)
 
 
 def judge(n, raw, root, bases):
@@ -194,7 +195,7 @@ def judge(n, raw, root, bases):
     w = c = p
     if n == "given" and not os.path.exists(os.path.join(root, p)):
         w, c = candidate(p)
-    if "://" in w or (n == "given" and not (os.path.isabs(c) or "/" in c or "\\" in c)):
+    if "://" in c or (n == "given" and not (os.path.isabs(c) or "/" in c or "\\" in c)):
         return True, "not a path, not checked: %s" % raw
     if n == "given":
         return None if os.path.exists(os.path.join(root, w)) or os.path.isfile(os.path.join(root, c)) else \
