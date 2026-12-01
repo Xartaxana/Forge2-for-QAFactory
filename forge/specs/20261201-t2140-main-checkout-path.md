@@ -11,7 +11,7 @@ designer: t-2140 d-2140f; base w/t-2140 2523046. Builder manifest (proposed): ow
 
 ## 2. Contract
 Core (F1 (b)): private `checkout_of(root, wait=None) -> (kind, path, why)`, kind from journal.linked_worktree or None on steps 1-2; `main_checkout(root, wait=None) -> (path, "") | (None, why)` is its last two. One git judgment, no second call. wait = `wait or DEFAULTS["git_timeout_s"]`, per git call. Never raises.
-1. root not a non-empty str/PathLike -> (None, "no root") (an empty string would make `git -C ""` judge the process cwd: F-e).
+1. root not a non-empty str holding no NUL (a PathLike is taken through os.fspath and must give such a str; bytes, None, numbers, NUL -> no) -> (None, "no root") (t-2141 review N1: a NUL raised ValueError, a bytes PathLike TypeError) (an empty string would make `git -C ""` judge the process cwd: F-e).
 2. `jr = tool_module("journal")` inside `try/except Exception` -> (None, "main checkout not judged: %r") (G1).
 3. `kind, why = jr.linked_worktree(root, wait)`; `unknown` -> (None, why).
 4. candidate: `main` -> root; `linked` -> dirname of `jr.git_text(root, ["rev-parse","--path-format=absolute","--git-common-dir"], wait)` (failure -> (None, why)).
@@ -28,8 +28,8 @@ Core (F1 (b)): private `checkout_of(root, wait=None) -> (kind, path, why)`, kind
 | 1 | main checkout top | (top, '') | in top | as now | main reads itself |
 | 2 | subdirectory of main | (top, '') | in top (sub holds no journal.py) | `hooksPath ok, ...` (base text, E4) | answer = show-toplevel, not root |
 | 3 | `--separate-git-dir` main `m`, git dir in `h/sg.git`, `h` holds `forge/tools/journal.py` and is in no repository (G2) | (m, '') | in m, none in h | `hooksPath ok, ...` | the git dir's parent is never the checkout |
-| 4 | linked worktree of row 3's world (git dir `m/sg.git`) | (m, '') | in m only | reads m's files | proof passes through the gitfile: candidate's git dir == common (p1) |
-| 5 | linked worktree of a separate-git-dir main, git dir in `e/sg.git`, `e` in no repository (E1) | (None, `main checkout not found: <common>: fatal: not a git repository ...`) | none in e; journal.py's linked door told | `? (main checkout not found: ...)` | no `unset`, no `0 files` (AR-28) |
+| 4 | linked worktree of a separate-git-dir main `m` whose git dir is `m/sg.git` (inside the checkout; row 3 moved its git dir to `h/sg.git` by G2) | (m, '') | in m only | reads m's files | proof passes through the gitfile: candidate's git dir == common (p1) |
+| 5 | linked worktree of a separate-git-dir main, git dir in `e/sg.git`, `e` in no repository and holding `forge/tools/journal.py` (so the row has power over the dirname form) (E1) | (None, `main checkout not found: <common>: fatal: not a git repository ...`) | none in e; journal.py's linked door told | `? (main checkout not found: ...)` | no `unset`, no `0 files` (AR-28) |
 | 6 | linked worktree whose separate git dir lies inside another forge checkout `host` (E2) | (None, ...) | none in host; linked door told | `? (` | AR-14: never another checkout's journal |
 | 7 | plain folder with its own forge tree, no `.git`, inside `host` | (host, '') -- git's truth | in the folder (F1 (b)) | host's hooks (git's truth) | AR-14 by F1 |
 | 8 | no repository, holds forge/hooks/git (E3) | (None, git's line) | in root (journal.py judges main) | starts `? (`, no `unset` | the base `?` regression fixed |
