@@ -57,7 +57,7 @@ def made(tmp_path_factory):
         if key not in cache:
             cache[key] = tmp_path_factory.mktemp(key or "bare")
             shutil.copytree(cache["ahead"] / ".git", cache[key] / ".git")
-            git(cache[key], *shapes[key])
+            (cache[key] / ".git/refs/heads/w/t-2").write_text("deadbeef\n") if key == "broken-ref" else git(cache[key], *shapes[key])
         shutil.copytree(cache[key] / ".git", root / ".git")
     return get
 
@@ -86,6 +86,7 @@ def made(tmp_path_factory):
     ([PREP, ACC], "forge/tools/x.py (new)", [], {"branch": "merged"}, 0, "ok"),
     ([PREP, ACC], "forge/tools/x.py (new)", [], {}, 0, "ok"),
     ([PREP, ACC], "forge/tools/x.py (new)", [], {"branch": "ahead", "main": "trunk"}, 0, "(closed, held owns not judged: git failed:"),  # F1: a finished task's git unknown is said, never a refusal
+    ([PREP, ACC], "forge/tools/x.py (new)", [], {"branch": "broken-ref"}, 0, "(closed, held owns not judged: git failed: warning: ignoring broken ref"),  # an unreadable ref is an unknown, not a free branch
     ([("t-2", "prepare", {"owns": "forge/tools"}), ACC], "forge/tools/x.py (new)", [], {"branch": "ahead"}, 0, "ok"),  # edge 3: a finished task's unknown blocks nobody
     ([PREP], "forge/tools/x.py (new)", [], "broken", 1, "held owns not judged: journal incomplete"),
     ([("t-2", "prepare", {"owns": "forge/tools"})], "forge/tools/x.py (new)", [], None, 1, "held owns not judged: journal incomplete"),

@@ -272,12 +272,12 @@ def related(p, q):
 
 def in_main(root, task):
     """True when branch w/<task> is held back (exists, not an ancestor of main), False when it is free (absent, or in main), else the
-    refusal text. `rev-list <branch> ^main` prints a commit exactly when merge-base --is-ancestor would say no, and git_text hides
+    reason text (`held owns not judged: git failed: <first line>`), said inside a closed task's note. `rev-list <branch> ^main` prints a commit exactly when merge-base --is-ancestor would say no, and git_text hides
     exit codes. A root with no repository has no branch (as journal.linked_worktree reads it)."""
     ref = "refs/heads/w/%s" % task
-    out, why = journal.git_text(root, ["rev-parse", "--verify", "-q", ref], ok=(0, 1))
+    out, why = journal.git_text(root, ["rev-parse", "--verify", "-q", ref])
     if out is None:
-        return False if journal.NO_REPO in why else "held owns not judged: git failed: %s" % (why.splitlines() or [""])[0]
+        return False if journal.NO_REPO in why or why == "git exit 1" else "held owns not judged: git failed: %s" % (why.splitlines() or [""])[0]
     if not out.strip():
         return False
     out, why = journal.git_text(root, ["rev-list", "-n1", ref, "^refs/heads/main"])
@@ -325,7 +325,7 @@ def judge_held(groups, owns, root):
 
 def held_by(entries, task, owns, root):
     """The refusal line for the first path of owns held by ANOTHER task, else None (collect, judge_held); an owns field that is not
-    a list, or a git failure, is `not judged`. Open dispatches with no owns hold nothing, said once (card B18 (e) edge, t-9118 F7)."""
+    a list, while its task is open, is `not judged`. Open dispatches with no owns hold nothing, said once (card B18 (e) edge, t-9118 F7)."""
     got = collect(entries, task)
     if isinstance(got, str):
         return got
@@ -333,7 +333,7 @@ def held_by(entries, task, owns, root):
     bare = sum(1 for qs in live.values() if not qs)
     if bare:
         print("held owns: %d open dispatches carry no owns" % bare)
-    return judge_held((("open", live), ("closed, not in main", closed)), owns, root)
+    return judge_held((("open", live), ("closed", closed)), owns, root)
 
 
 def refusal(a):
