@@ -1,2 +1,2 @@
-new: faf8581b115f48ce function 7 statements, 2 copies: forge/tools/a.py:1-8, forge/tools/b.py:1-8
-new: c47f4dc46c6cf7bd fragment 6 statements, 2 copies: forge/tools/c.py:2-7, forge/tools/d.py:2-7
+new: faf8581b115f48ce function 7 statements, 2 copies: forge/tools/a.py:2-9, forge/tools/b.py:2-9
+new: c47f4dc46c6cf7bd fragment 6 statements, 2 copies: forge/tools/c.py:3-8, forge/tools/d.py:3-8

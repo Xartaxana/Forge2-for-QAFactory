@@ -1,3 +1,4 @@
+# card: C1-3
 def pick_first(z):
     v = z.get(0)
     v = z.get(1)

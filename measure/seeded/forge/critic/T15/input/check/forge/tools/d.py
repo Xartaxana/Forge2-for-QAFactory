@@ -1,3 +1,4 @@
+# card: C1-3
 def drain_neg(q):
     v = q.pop(0)
     v = q.pop(1)

@@ -1,3 +1,4 @@
+# card: C1-3
 def read_slot(src):
     out = src.get(0)
     out = src.get(1)
