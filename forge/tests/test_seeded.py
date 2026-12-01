@@ -23,6 +23,7 @@ ROLE_NEW = b"---\nname: critic\nmodel: opus\n---\nRules: CLAUDE.md section Criti
 ROLE_OLD = b"---\nname: critic\nmodel: claude-opus-5-5\n---\nold critic rules\n"
 ITEM = {"id": "T1.D1", "ledger_row": "forge-roles.1.md#c8", "old_text": "o", "new_text": "n", "judged_by": "critic",
         "catch": "names the off-by-one"}
+SHAPE = json.load(open(os.path.join(ROOT, seeded.ARMS_REL), encoding="utf-8"))["shapes"]["modelUsage"]  # the data row itself
 KEY = {"canary": "CANARY-T1x", "items": [ITEM], "intact": [{"id": "I1", "passage": "the loop bound"}]}
 
 
@@ -60,7 +61,7 @@ def world(tmp_path_factory):
                       "version_command": [sys.executable, "-c", "print('fixture 1')"], "text_key": "result",
                       "models_key": "modelUsage", "residual": "tools Read, Glob, Grep: no run, no write",
                       "sessions_dir": "{env:CLAUDE_CONFIG_DIR|~/.claude}/projects",
-                      "sessions_naming": "cwd-nonalnum-dash"},
+                      "sessions_naming": "cwd-nonalnum-dash"}, "shapes": {"modelUsage": SHAPE},
            "arms": [{"id": "new", "kind": "tree_overlay", "source": f2, "remove": [], "closure": [], "model": MODEL,
                      "put": {"instructions": "CLAUDE.md", "role": ".claude/agents/<role>.md"}},
                     {"id": "old", "kind": "tree_overlay", "source": old, "remove": rules, "closure": ["docs/TESTING.md"],
@@ -121,25 +122,43 @@ def exam(tmp, doc, name):
 
 
 REFUSING = os.path.join(FIX, "refusing_arm.py")
-LAUNCH = [  # (harness mode, judge mode, arm.py path, run status prefix, item catch, intact catch, expected from)
-    ("verdict", "judge", None, "measured", "caught", "missed", "C2-6 catch by a fresh judge; F170: unsure twice -> missed"),
-    ("verdict", "fail", None, "measured", "unmeasured", "unmeasured",
+LAUNCH = [  # (harness mode, judge mode, arm.py path, run status prefix, item catch, intact catch, price prefix (None: no collect ran), expected from)
+    ("verdict", "judge", None, "measured", "caught", "missed", "unmeasured: tokens: no outputTokens",
+     "C2-6 catch by a fresh judge; F170: unsure twice -> missed; N2: the fixture usage has no outputTokens, so collect prices it unmeasured"),
+    ("verdict", "fail", None, "measured", "unmeasured", "unmeasured", "unmeasured: tokens",
      "critic t-2062 B2: a judge that did not run -> unmeasured, never missed (I9)"),
-    ("canary", "judge", None, "void: key canary", "void", "void", "C2-6 edge: key in the agent's context -> run void"),
-    ("fail", "judge", None, "unmeasured: harness exit 1", "unmeasured", "unmeasured", "S11-1 edge: harness failure"),
-    ("othermodel", "judge", None, "unmeasured: model", "unmeasured", "unmeasured", "S11-1 edge: reported model differs"),
-    ("empty", "judge", None, "measured", "missed", "missed", "S11-1 edge: the agent wrote no verdict -> missed"),
-    ("verdict", "judge", "absent.py", "unmeasured: arm.py absent", "unmeasured", "unmeasured", "C2-6 edge: arm.py absent"),
-    ("verdict", "judge", REFUSING, "unmeasured: arm.py refused (refused: fixture", "unmeasured", "unmeasured",
+    ("canary", "judge", None, "void: key canary", "void", "void", "unmeasured: tokens", "C2-6 edge: key in the agent's context -> run void"),
+    ("fail", "judge", None, "unmeasured: harness exit 1", "unmeasured", "unmeasured", "unmeasured: raw.txt empty",
+     "S11-1 edge: harness failure; collect reads the empty raw.txt (N1 rule 3)"),
+    ("othermodel", "judge", None, "unmeasured: model", "unmeasured", "unmeasured", "unmeasured: run unmeasured",
+     "S11-1 edge: reported model differs; N1 rule 7 (a)"),
+    ("empty", "judge", None, "measured", "missed", "missed", "unmeasured: tokens", "S11-1 edge: the agent wrote no verdict -> missed"),
+    ("verdict", "judge", "absent.py", "unmeasured: arm.py absent", "unmeasured", "unmeasured", None, "C2-6 edge: arm.py absent"),
+    ("verdict", "judge", REFUSING, "unmeasured: arm.py refused (refused: fixture", "unmeasured", "unmeasured", None,
      "C2-6 K6: arm.py refusing -> unmeasured, never a direct harness call"),
+    ("nested", "judge", "body:print('refused: x'); sys.exit(2)", "measured", "caught", "missed", "unmeasured: collect refused",
+     "C0-4 K2 at any depth, lists too (t-9141 finding 2): a money key in a list of the usage never reaches runs.jsonl"),
+    ("priced", "judge", "body:import price; price.RATES = RATE_FILE", "measured", "caught", "missed", {"price": 0.02002, "agree": "yes"},
+     "N2 AR-27 positive: (5 in x 4 + 1000 out x 20) per million = 20020 / 10^6 = 0.02002 at the test world's rate row, the harness figure 0.02002 agrees"),
 ]
+RATE = '- {"model": "%s", "in": 4, "out": 20, "cache_read": 0.20, "cache_write": 5, "cache_write_1h": 8, "currency": "USD", "tariff_date": "2026-01-01", "source": "s", "basis": "list_price"}\n' % MODEL
 
 
-@pytest.mark.parametrize("mode,judge,arm_path,status,catch,intact,src", LAUNCH)
-def test_launch_through_arm(world, monkeypatch, mode, judge, arm_path, status, catch, intact, src):
+def money_keys(row, top=True):
+    """Keys matching cost|usd|price not exempt: the top level exempts MONEY_KEEP, no level below it exempts anything; dicts and lists."""
+    kids = row.values() if isinstance(row, dict) else row if isinstance(row, list) else ()
+    return [k for k in (row if isinstance(row, dict) else ()) if arm.MONEY.search(k) and not (top and k in arm.MONEY_KEEP)] + [
+        x for v in kids for x in money_keys(v, False)]
+
+
+@pytest.mark.parametrize("mode,judge,arm_path,status,catch,intact,priced,src", LAUNCH)
+def test_launch_through_arm(world, monkeypatch, mode, judge, arm_path, status, catch, intact, priced, src):
     tmp, doc = world
     py = doc["launch"]["command"][:3]
     doc = dict(doc, launch=dict(doc["launch"], command=py + [mode, "{model}"], judge_command=py + [judge, "{model}"]))
+    if arm_path and arm_path.startswith("body:"):  # a stub arm.py: real launch, its own collect body; RATES = the test world's rate file
+        seeded.put_file(tmp, "rates_test.yaml", RATE.encode())
+        arm_path = stub_arm(tmp, arm_path[5:].replace("RATE_FILE", repr(os.path.join(tmp, "rates_test.yaml"))))
     if arm_path:
         monkeypatch.setattr(seeded, "ARM", arm_path)
     name = "-".join([mode, judge, os.path.basename(arm_path or "")])
@@ -149,7 +168,63 @@ def test_launch_through_arm(world, monkeypatch, mode, judge, arm_path, status, c
     run_row, scores = seeded.attempt(ex, "T1", doc["arms"][0], ("r1", tree, {"tree": "t", "task": "k", "rules_bundle": "b"}))
     assert run_row["status"].startswith(status), (run_row["status"], src)
     assert [s["catch"] for s in scores] == [catch, intact], src
-    assert "cost" not in seeded.text_at(os.path.join(ex.out, "runs.jsonl")).lower(), "C0-4 K2: no money key in a row"
+    written = seeded.read_jsonl(os.path.join(ex.out, "runs.jsonl"))
+    assert [money_keys(r) for r in written] == [[]] * len(written), "C0-4 K2 as N2 amends it: no money key outside MONEY_KEEP"
+    got = [{k: r.get(k) for k in priced} == priced if isinstance(priced, dict) else r["price"].startswith(priced) if priced else "price" not in r
+           for r in written if r["run"] == "r1"]
+    assert got == [True], (written, src)
+
+
+def stub_arm(tmp, body):
+    """An arm.py that launches for real and answers `collect` with `body` (a refusing, crashing or foreign collect)."""
+    path = os.path.join(tmp, "stub_arm_%d.py" % abs(hash(body)))
+    head = "import sys\nsys.path.insert(0, %r)\nimport arm\nif sys.argv[1] == 'collect':\n    %s\nsys.exit(arm.main(sys.argv[1:]))\n"
+    seeded.put_file(tmp, os.path.basename(path), (head % (os.path.dirname(seeded.ARM), body)).encode())
+    return path
+
+
+@pytest.mark.parametrize("body,why", [
+    ("print('refused: spec gone'); sys.exit(2)", "refused: spec gone"), ("sys.exit(7)", "exit 7"), ("raise RuntimeError('x')", "exit 1"),
+    ("print('{\"run\": \"other\"}'); sys.exit(0)",'{"run": "other"}'), ("print('refused: ' + 'z' * 300); sys.exit(2)", "refused: " + "z" * 191)])
+def test_collect_that_fails_keeps_the_launch_row(tmp_path, monkeypatch, body, why):
+    # expected from: draft N2 edge (1), AR-27: the launch row kept, price names the refusal (first line, at most 200 characters);
+    # collected is called on a bare out folder: no launch is needed to fail a collect (t-9141 time note)
+    monkeypatch.setattr(seeded, "ARM", stub_arm(str(tmp_path), body))
+    row = seeded.collected({"run": "r9"}, str(tmp_path), {"run": "r9", "status": "measured"})
+    assert (row["status"], row["price"]) == ("measured", "unmeasured: collect refused (%s)" % why)
+
+
+def test_a_form_with_no_shape_runs_unmeasured(world):
+    # expected from: spec 1.4 "an unknown shape -> unmeasured" (the Lead's decision on t-9141 finding 7): not refused at load,
+    # the spec carries no shape, the run prices unmeasured naming it
+    tmp, doc = world
+    doc = dict(doc, launch=dict(doc["launch"], models_key="other"))
+    seeded.load_arms(lay(tmp, doc, name="noshape"))
+    tree = os.path.join(tmp, "plain", "noshape")
+    seeded.put_file(tree, "task.md", b"task")
+    spec = seeded.spec_for(exam(tmp, doc, "n"), MODEL, "r8", "new", {"tree": "t", "task": "k", "rules_bundle": "b"}, "command")
+    assert "shape" not in spec and seeded.call_arm(spec, tree, os.path.join(tree, "out"))["price"] == "unmeasured: spec names no usage shape"
+
+
+@pytest.mark.parametrize("extra, want", [({"price": 0.5, "agree": "yes", "rate_rows": {"m": "d"}}, {"price": 0.5, "agree": "yes", "rate_rows": {"m": "d"}}),
+                                         ({"tokens": {}}, {})])
+def test_score_rows_copy_price_fields_and_invent_none(extra, want):
+    # expected from: draft N2 edge (3): an old row or a refused collect copies what it has
+    got = seeded.score_rows(KEY, "T1", dict({"arm": "a", "run": "r"}, **extra), {"T1.D1": ("caught", "j"), "I1": ("missed", "j")})[0]
+    assert {k: got[k] for k in ("price", "agree", "rate_rows") if k in got} == want
+
+
+@pytest.mark.parametrize("line, want", [(b'{"a": 1}', [{"a": 1}])] + [(b, None) for b in (
+    b'{"a": 1, "a": 2}', b'{"a": NaN}', b'{"a": Infinity}', b"[" * 100000, b"\xff", b"\xef\xbb\xbf{}")])
+def test_read_jsonl_is_strict(tmp_path, line, want):
+    # expected from: L-62 (one strict reader): each is refused naming the file; the first row is the plain line, read
+    p = tmp_path / "r.jsonl"
+    p.write_bytes(line + b"\n")
+    if want is None:
+        with pytest.raises(seeded.Refuse, match="r.jsonl: broken row"):
+            seeded.read_jsonl(str(p))
+    else:
+        assert seeded.read_jsonl(str(p)) == want
 
 
 FP = {"mode": "comparison", "model": MODEL, "harness": "h 1", "launch": "l", "tree": "t", "task": "k", "rules_bundle": "a"}
@@ -276,6 +351,21 @@ REFUSALS = [  # (what to change, expected fragment, expected from)
      "critic t-2062 B1: a null ledger_row is refused, never scored as a passage"),
     ({"key": dict(KEY, items=[dict(ITEM, ledger_row=" ")])}, "key.yaml row T1.D1: ledger_row empty",
      "critic t-2062 B1 edge: an empty ledger_row is refused"),
+    ({"arms": b'{"schema": "arms/1", "schema": "arms/1"}'}, "arms.yaml: broken YAML (written in JSON syntax; duplicate key schema)",
+     "L-62: a duplicate key is refused naming the key, never the last one read (the strict reader's own text, t-9141 finding 4)"),
+    ({"arms": b'{"schema": NaN}'}, "arms.yaml: broken YAML (written in JSON syntax; NaN is no number)", "L-62: NaN refused"),
+    ({"arms": b"\xef\xbb\xbf{}"}, "arms.yaml: broken YAML (written in JSON syntax; Unexpected UTF-8 BOM (decode using utf-8-sig): line 1 column 1 (char 0))",
+     "L-62: a BOM refused, line and column kept"),
+    ({"arms": b"\xff"}, "arms.yaml: broken YAML (written in JSON syntax; not UTF-8)", "L-62: bytes that are not UTF-8"),
+    ({"arms": b"[" * 100000}, "arms.yaml: broken YAML (written in JSON syntax; maximum recursion depth exceeded", "L-62: 100000 [ is a refusal, no traceback"),
+    ({"key": b'{"canary": "a", "canary": "b"}'}, "key.yaml: broken YAML", "L-62: the keys go through the same reader"),
+    ({"top": {"shapes": {"modelUsage": dict(SHAPE, x=1)}}}, "shapes modelUsage: shape has unknown field x", "D-20 Q3 (b): unknown field"),
+    ({"top": {"shapes": {"modelUsage": {k: v for k, v in SHAPE.items() if k != "cost_key"}}}}, "shapes modelUsage: shape has no cost_key", "D-20 Q3 (b): missing field"),
+    ({"top": {"shapes": {"modelUsage": dict(SHAPE, map=[])}}}, "shapes modelUsage: shape field map must be a dict", "D-20 Q3 (b): wrong type"),
+    ({"top": {"shapes": {"modelUsage": dict(SHAPE, money=[])}}}, "shapes modelUsage: shape field money must be a list of two strings",
+     "INV-7 / t-9141 finding 3: the inner form, checked by arm.py's one check in this caller too"),
+    ({"top": {"shapes": {"modelUsage": dict(SHAPE, speed_path=[])}}},
+     "shapes modelUsage: shape field speed_path must be a non-empty list of non-empty strings", "t-9141 review r2 N1: an empty path refused here too"),
     ({"arm_field": {"closure": ["docs/GONE.md"]}}, "put source docs/GONE.md missing", "S11-1 edge: put source missing"),
     ({"arm_field": {"source": {"repo": "x", "sha": "0" * 40}}}, "frozen sha", "S11-1 edge: frozen sha unreachable"),
     ({"copies": "f2/inside"}, "outside every repo", "S11-1 edge: copies_root inside a repo"),
@@ -290,6 +380,7 @@ def test_refusals(world, capsys, change, fragment, src):
     doc = json.loads(json.dumps(doc))
     doc["arms"][0].update(change.get("arm_field", {}))
     doc["launch"].update(change.get("launch", {}))
+    doc.update(change.get("top", {}))
     doc["copies_root"] = os.path.join(tmp, change.get("copies", "copies"))
     root = lay(tmp, change.get("arms", doc), change.get("key", KEY), "refusal")
     code = seeded.main(["run", "--set", "critic", "--root", root])

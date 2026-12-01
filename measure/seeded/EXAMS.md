@@ -71,7 +71,7 @@ Every exam also carries:
 - **Verify the model from the transcript, not the label.** The Lead v2 "opus" runs were claude-opus-4-8, not the bound claude-opus-5; only the Fable verdict was valid. `runs.jsonl` records `fingerprint.model` and `harness`; check them.
 - **Fresh role files.** A role file edited in a session is not seen by subagents of the same session (cached agent definition). Run after the edit is committed, from the frozen snapshot.
 - **Tools.** Arms have Read, Glob, Grep only: an item that needs a run or a write is not exercisable. Name it in `residual.txt`; give the arm Bash when the item needs reproduction.
-- **Cost.** Expect about 7 sessions per task and run: 3 arm sessions, a judge for each, more when the rules arms disagree and repeat. Two runs of 6 tasks were 95 sessions and about 251K output tokens (carrier: the two `runs.jsonl` of measure/runs/forge-roles/critic/, field `tokens`).
+- **Cost.** Expect about 7 sessions per task and run: 3 arm sessions, a judge for each, more when the rules arms disagree and repeat. Two runs of 6 tasks were 95 sessions and about 251K output tokens (carrier: the two `runs.jsonl` of measure/runs/forge-roles/critic/, field `tokens`). Since `seeded.py` runs `arm.py collect` after every launch, a new row also carries the price in dollars (field `price`) and `rate_rows`, the tariff date of the rate row used for each model (for example `{"claude-opus-5-5": "2026-11-01"}`). The price is the list price at that tariff date from measure/rates.yaml, never today's rate. Where no rate row, usage or figure can be trusted, `price` says `unmeasured: <why>` and is never zero. Rows written before this change have `tokens` only.
 
 ## 7. Judging and scoring
 

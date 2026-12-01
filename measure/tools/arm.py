@@ -15,7 +15,7 @@ Exit 0 a row printed (measured or not), 2 refused: spec or folder absent or malf
 arm.py collect --spec <launch.json> --out <dir>
   Reads <dir>/run.json and <dir>/raw.txt of a launch and writes ONE row to <dir>/collected.json (also the last stdout line):
   run, arm, mode, fingerprint, start, end, wall_s, status (from run.json), tokens (per model {in, out, cache_read, cache_write,
-  cache_write_1h} or `unmeasured: <why>`), harness_cost ({amount, currency} or unmeasured; a check, never the price), price (or
+  cache_write_1h} or `unmeasured: <why>`; the usage shape is the spec's `shape`, from arms.yaml, never a table here), harness_cost ({amount, currency} or unmeasured; a check, never the price), price (or
   from/to), currency, rate_rows, agree, label, finding (price.compute, at the run's start date), trace. Every unknown is
   `unmeasured: <why>`, never 0. Exit 2: run.json or the spec unreadable or of another run, nothing written. Draft t-9121 N1.
 """
@@ -42,17 +42,45 @@ START = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", re.ASCII)
 SPEEDS = ("standard", "fast")
 TRACE = "unchecked: no prepare record (C0-4 prepare owes the source re-read, after C0-2/C0-3)"
 ABSENT = object()
-# the harness output shape, one row per models_key (a capability key, never a harness name); from the measured raw.txt keys
-SHAPES = {"modelUsage": {
-    "map": {"inputTokens": "in", "outputTokens": "out", "cacheReadInputTokens": "cache_read",
-            "cacheCreationEphemeral5mInputTokens": "cache_write", "cacheCreationEphemeral1hInputTokens": "cache_write_1h"},
-    "cache_total": "cacheCreationInputTokens", "zero": ("webSearchRequests",),
-    "expect": {"canonicalModel": None, "provider": "firstParty"},  # None: the model's own key
-    "money": ("costUSD", "costBasis"), "info": ("contextWindow", "maxOutputTokens", "thinkingTokens"),
-    "run_expect": ((("usage", "service_tier"), "standard"), (("usage", "inference_geo"), "global"),
-                   (("usage", "fallback_credit"), None), (("fast_mode_state",), "off"),
-                   (("usage", "server_tool_use", "web_search_requests"), 0)),  # the run's second report of the search count (finding 1)
-    "cost_key": "total_cost_usd", "cost_currency": "USD", "speed_path": ("usage", "speed")}}
+# the harness usage shape is DATA (measure/seeded/arms.yaml `shapes`, copied into the spec by seeded.py, D-20 Q3 (b));
+# SHAPE_FORMS: per field its JSON type, its inner predicate and the words of the refusal; the one table seeded.py's load_arms and
+# read_spec both check through shape_why
+def strings(v):
+    return all(type(x) is str for x in v)
+
+
+def path_of(v):
+    # an empty path makes at_path return the whole raw document (t-9141 review r2 N1); an empty step names no key
+    return isinstance(v, list) and bool(v) and all(type(x) is str and x for x in v)
+
+
+def shown(v, form=repr):
+    """A harness value inside an `unmeasured:` text (AR-27, review r2 "similar:"): a dict or a list by its type only, never
+    its body (money keys, the agent's result text); a scalar cut at 60 characters."""
+    if isinstance(v, (dict, list)):
+        return "<%s>" % type(v).__name__
+    s = form(v)
+    return s if len(s) <= 60 else s[:57] + "..."
+
+
+def token_map(v):
+    import price
+    return strings(v.values()) and sorted(v.values()) == sorted(price.KINDS)
+
+
+def run_expect(v):
+    return all(isinstance(x, list) and len(x) == 2 and path_of(x[0])
+               and isinstance(x[1], (str, int, float, type(None))) for x in v)
+
+
+SHAPE_FORMS = {
+    "map": (dict, token_map, "a map onto the five token names, each once"), "cache_total": (str, lambda v: True, ""),
+    "zero": (list, strings, "a list of strings"), "info": (list, strings, "a list of strings"),
+    "money": (list, lambda v: len(v) == 2 and strings(v), "a list of two strings"),
+    "expect": (dict, lambda v: all(x is None or type(x) is str for x in v.values()), "a map of strings or null"),
+    "run_expect": (list, run_expect, "a list of [path (a non-empty list of non-empty strings), scalar or null]"),
+    "cost_key": (str, lambda v: True, ""), "cost_currency": (str, lambda v: True, ""),
+    "speed_path": (list, path_of, "a non-empty list of non-empty strings")}
 # (bad(value, limit), text); the limit is price.MAX_TOKENS, one source (finding 5)
 COUNT_CHECKS = ((lambda v, n: type(v) is not int, "is not a whole number"), (lambda v, n: v < 0, "is negative"),
                 (lambda v, n: v > n, "is over {n}"))
@@ -75,32 +103,61 @@ def drop_money(value, keep=()):
     TOP level only (a key wrongly kept is worse than one wrongly dropped, INV-3); the default is the launch behaviour."""
     if isinstance(value, dict):
         return {k: drop_money(v) for k, v in value.items() if k in keep or not MONEY.search(str(k))}
+    if isinstance(value, list):  # a usage nested in a list leaked costUSD into runs.jsonl (t-9141 finding 2)
+        return [drop_money(v) for v in value]
     return value
 
 
-def read_doc(path):
-    """(dict, None) or (None, why): the ONE strict reader of launch.json, run.json and raw.txt (INV-7: no input gives a traceback)."""
+def strict_loads(text):
+    """The ONE strict JSON form (L-62), ratchets' own: a duplicate key, NaN and Infinity are ValueError, as is a BOM (the bytes are decoded as plain UTF-8)."""
     import price
+    return json.loads(text, object_pairs_hook=price.ratchets.one_object, parse_constant=price.ratchets.no_constant)
+
+
+class Unreadable(Exception):
+    """A document that cannot be read: `kind` (absent, unreadable, empty, broken), `why` (the short refusal text) and `detail`
+    (the strict reader's own text, line and column kept) for the data files' message (t-9141 finding 4)."""
+
+    def __init__(self, kind, why, detail=None):
+        super().__init__(why)
+        self.kind, self.why, self.detail = kind, why, detail or why
+
+
+def parsed(data):
+    try:
+        doc = strict_loads(data.decode("utf-8"))
+    except UnicodeDecodeError:
+        raise Unreadable("broken", "not UTF-8")
+    except (ValueError, RecursionError) as exc:
+        raise Unreadable("broken", "not JSON (%s)" % type(exc).__name__, str(exc)[:120])
+    if not isinstance(doc, dict):
+        raise Unreadable("broken", "not one JSON object")
+    return doc
+
+
+def read_strict(path):
+    """The ONE strict reader of launch.json, run.json, raw.txt and (through seeded.py) the data files: the dict, or Unreadable
+    (INV-7: no input gives a traceback)."""
     if not os.path.isfile(path):
-        return None, "absent"
+        raise Unreadable("absent", "absent")
     try:
         with open(path, "rb") as fh:
             data = fh.read(RAW_CAP + 1)
     except OSError as exc:
-        return None, "unreadable (%s)" % type(exc).__name__
+        raise Unreadable("unreadable", "unreadable (%s)" % type(exc).__name__)
     if not data.strip():
-        return None, "empty"
+        raise Unreadable("empty", "empty")
     if len(data) > RAW_CAP:
-        return None, "over %d bytes" % RAW_CAP
+        raise Unreadable("broken", "over %d bytes" % RAW_CAP)
+    return parsed(data)
+
+
+def read_doc(path):
+    """(dict, None) or (None, why): read_strict for the callers that print the short why."""
     try:
-        text = data.decode("utf-8")
-    except UnicodeDecodeError:
-        return None, "not UTF-8"
-    try:
-        doc = json.loads(text, object_pairs_hook=price.one_object, parse_constant=price.no_constant)
-    except (ValueError, RecursionError) as exc:
-        return None, "not JSON (%s)" % type(exc).__name__
-    return (doc, None) if isinstance(doc, dict) else (None, "not one JSON object")
+        return read_strict(path), None
+    except Unreadable as exc:
+        return None, exc.why
 
 
 def load_json(path, what):
@@ -115,7 +172,29 @@ def read_spec(path):
     missing = [f for f in SPEC_FIELDS if f not in spec]
     if missing:
         raise Refuse("spec %s: no %s" % (path, missing[0]))
+    if "shape" in spec:  # a spec with none is an old launch.json or a hand call: collect says unmeasured, never refuses
+        why = shape_why(spec["shape"])
+        if why:
+            raise Refuse("spec %s: shape %s" % (path, why))
     return spec
+
+
+def shape_why(shape):
+    """The ONE check of a usage shape, for read_spec and seeded.py's load_arms: None, or the tail of the refusal ("has no X",
+    "field X must be ..."). Outer type and inner form of every field, so no shape reaches collect that crashes it (INV-7)."""
+    if not isinstance(shape, dict):
+        return "is not an object"
+    unknown = sorted(set(shape) - set(SHAPE_FORMS))
+    if unknown:
+        return "has unknown field %s" % unknown[0]
+    for field, (kind, inner, form) in SHAPE_FORMS.items():
+        if field not in shape:
+            return "has no %s" % field
+        if not isinstance(shape[field], kind):
+            return "field %s must be a %s" % (field, kind.__name__)
+        if not inner(shape[field]):
+            return "field %s must be %s" % (field, form)
+    return None
 
 
 def task_text(folder):
@@ -176,7 +255,8 @@ def model_status(spec, models):
     """S11-1 edge: the model the harness reports must be the row's one id, else `unmeasured: model` (none reported too)."""
     reported = sorted(models) if isinstance(models, dict) else []
     if reported != [spec["model"]]:
-        return "unmeasured: model (row %s, reported %s)" % (spec["model"], ", ".join(reported) or "none")
+        # the joined ids are cut as one text: sub-agents can report many models (AR-27, review r3 R1)
+        return "unmeasured: model (row %s, reported %s)" % (spec["model"], shown(", ".join(reported) or "none", str))
     return "measured"
 
 
@@ -248,7 +328,7 @@ def key_why(m, u, shape):
     known = {*shape["map"], shape["cache_total"], *shape["zero"], *shape["info"], *shape["money"], *shape["expect"]}
     bad = [k for k in u if k not in known]
     if bad:
-        return "unknown usage key %s of %s" % (bad[0], m)
+        return "unknown usage key %s of %s" % (shown(bad[0], str), shown(m, str))
     gone = [k for k in shape["map"] if k not in u]
     return "no %s for %s" % (gone[0], m) if gone else None
 
@@ -272,7 +352,7 @@ def expect_why(m, u, shape):
     for k, want in shape["expect"].items():
         want = m if want is None else want
         if u.get(k) != want:
-            return "%s of %s is %s, expected %s" % (k, m, u.get(k), want)
+            return "%s of %s is %s, expected %s" % (k, m, shown(u.get(k), str), want)
     return None
 
 
@@ -300,13 +380,13 @@ def cost_field(doc, models_key, shape):
     if v is ABSENT:
         return "unmeasured: no %s in raw.txt" % key
     if not price.figure(v):
-        return "unmeasured: %s %r is not a finite number" % (key, v)
+        return "unmeasured: %s %s is not a finite number" % (key, shown(v))
     if v < 0:
         return "unmeasured: %s is negative" % key
     models = doc.get(models_key)
     for m, u in models.items() if isinstance(models, dict) else ():
         if isinstance(u, dict) and u.get(shape["money"][1], "list") != "list":
-            return "unmeasured: cost basis %s of %s, not list" % (u[shape["money"][1]], m)
+            return "unmeasured: cost basis %s of %s, not list" % (shown(u[shape["money"][1]], str), m)
     return {"amount": v, "currency": shape["cost_currency"]}
 
 
@@ -327,14 +407,14 @@ def run_why(spec, run, doc, tokens):
         return status
     money = [m for m in sorted(doc[spec["models_key"]]) if MONEY.search(m)]  # rule 9 would drop its tokens and rate row: a price nobody can recompute
     if money:
-        return "unmeasured: model id %s matches cost|usd|price" % money[0]
+        return "unmeasured: model id %s matches cost|usd|price" % shown(money[0], str)
     bad = [tokens] if isinstance(tokens, str) else [t for t in tokens.values() if isinstance(t, str)]
     if bad:
         return "unmeasured: tokens: " + bad[0][len("unmeasured: "):]
     import price
     start = run["start"]
     if not (isinstance(start, str) and START.fullmatch(start) and price.day(start[:10])):  # 2026-02-30 is the run's own bad date, not the rates'
-        return "unmeasured: no run start date (start %r)" % (start,)
+        return "unmeasured: no run start date (start %s)" % shown(start)
     return None
 
 
@@ -345,9 +425,9 @@ def dimension_why(doc, shape):
         if v is ABSENT:
             return "unmeasured: %s absent" % ".".join(path)
         if type(v) is not type(want) or v != want:  # type-exact: 0.0, False and "0" are not 0
-            return "unmeasured: %s %r has no rate row" % (".".join(path), v)
+            return "unmeasured: %s %s has no rate row" % (".".join(path), shown(v))
     speed = at_path(doc, shape["speed_path"])
-    return None if speed in SPEEDS else "unmeasured: speed %r not reported" % (None if speed is ABSENT else speed)
+    return None if speed in SPEEDS else "unmeasured: speed %s not reported" % shown(None if speed is ABSENT else speed)
 
 
 def rate_why(doc, models_key, speed, tokens, shape, rates):
@@ -361,7 +441,7 @@ def rate_why(doc, models_key, speed, tokens, shape, rates):
         if v is ABSENT:  # an absent count is not 0 (AR-27/AR-28)
             return "unmeasured: no %s for %s" % (k, m)
         if not (type(v) is int and v == 0):
-            return "unmeasured: %s %s of %s have no rate row" % (v, k, m)
+            return "unmeasured: %s %s of %s have no rate row" % (shown(v, str), k, m)
     return None
 
 
@@ -383,10 +463,9 @@ def price_fields(spec, run, doc, shape, tokens, cost, rates):
 
 def measured_fields(spec, run, doc, rates):
     """Rules 4-7: tokens, harness_cost, price from the ONE raw document."""
-    mk = spec["models_key"]
-    shape = SHAPES.get(mk) if isinstance(mk, str) else None
+    mk, shape = spec["models_key"], spec.get("shape")
     if shape is None:
-        return dict.fromkeys(("tokens", "harness_cost", "price"), "unmeasured: no usage shape for models_key %s" % (mk,))
+        return dict.fromkeys(("tokens", "harness_cost", "price"), "unmeasured: spec names no usage shape")
     tokens, cost = token_field(doc, mk, shape), cost_field(doc, mk, shape)
     return {"tokens": tokens, "harness_cost": cost, **price_fields(spec, run, doc, shape, tokens, cost, rates)}
 

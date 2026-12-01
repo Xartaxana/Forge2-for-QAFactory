@@ -88,6 +88,19 @@ def guarded(fn, *args):
         return 2
 
 
+def one_object(pairs):
+    """L-62: a duplicate key was read as its last value, so a ceiling could be hidden in a repeated key."""
+    keys = [k for k, _ in pairs]
+    dup = sorted({k for k in keys if keys.count(k) > 1})
+    if dup:
+        raise ValueError("duplicate key " + ", ".join(dup))
+    return dict(pairs)
+
+
+def no_constant(text):
+    raise ValueError("%s is no number" % text)
+
+
 def read_json(path, what):
     try:
         with open(path, "rb") as fh:
@@ -95,8 +108,8 @@ def read_json(path, what):
     except OSError:
         raise Refuse("%s: absent or unreadable" % what)
     try:
-        return json.loads(raw.decode("utf-8"))
-    except ValueError as exc:  # UnicodeDecodeError is one too
+        return json.loads(raw.decode("utf-8"), object_pairs_hook=one_object, parse_constant=no_constant)
+    except (ValueError, RecursionError) as exc:  # UnicodeDecodeError is a ValueError too; 100000 "[" is the other
         raise Refuse("%s: not valid UTF-8 JSON (%s)" % (what, exc))
 
 

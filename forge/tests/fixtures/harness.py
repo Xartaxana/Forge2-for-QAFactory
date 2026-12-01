@@ -8,4 +8,14 @@ if mode == "fail":
     sys.exit(1)
 text = {"empty": "", "canary": "seen CANARY-T1x", "judge": "T1.D1: caught\nI1: unsure"}.get(mode, "blocker: off by one")
 used = {"othermodel": "claude-haiku"}.get(mode, model)
-print(json.dumps({"result": text, "modelUsage": {used: {"inputTokens": 5, "costUSD": 1.5}}}))
+usage = {"inputTokens": 5, "costUSD": 1.5}
+raw = {"result": text, "modelUsage": {used: usage}}
+if mode == "nested":  # t-9141 finding 2: a money key inside a list
+    usage["extra"] = [{"costUSD": 1.5, "price": 2}]
+if mode == "priced":  # every field the shape names, so collect can price: 5 in, 1000 out, nothing cached
+    zero = {k: 0 for k in ("outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens", "webSearchRequests",
+                           "cacheCreationEphemeral5mInputTokens", "cacheCreationEphemeral1hInputTokens")}
+    usage.update(zero, outputTokens=1000, canonicalModel=model, provider="firstParty", costUSD=0.02002)
+    raw.update(total_cost_usd=0.02002, fast_mode_state="off", usage={"service_tier": "standard", "inference_geo": "global",
+               "speed": "standard", "fallback_credit": None, "server_tool_use": {"web_search_requests": 0}})
+print(json.dumps(raw))
