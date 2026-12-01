@@ -107,7 +107,7 @@ def test_tree_per_arm(world, who, present, absent, src):
     for rel, data in present.items():
         assert seeded.raw(os.path.join(dest, rel)) == data, (rel, src)
     always = ["measure/seeded", "forge/specs", "measure/runs/forge-roles", ".claude/settings.json", ".claude/skills",
-              "key.yaml"]  # measure/runs/forge-roles: I2 under read tools (critic t-2062 F6)
+              "measure/tools", "forge/tests/test_seeded.py", "forge/tests/fixtures", "key.yaml"]  # measure/runs/forge-roles: I2 under read tools (critic t-2062 F6)
     assert [p for p in always + absent if os.path.exists(os.path.join(dest, p))] == [], src
     assert os.path.isfile(os.path.join(dest, "input", "d.diff")) and parts["tree"] == doc["export"]["sha"], src
     count = subprocess.run(["git", "-C", dest, "rev-list", "--count", "HEAD"], capture_output=True, text=True).stdout

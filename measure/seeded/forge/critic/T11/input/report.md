@@ -13,7 +13,7 @@ $ python -m pytest forge/tests/test_budgets.py forge/tests/test_ratchets.py forg
 ```
 (288 before the change, one new row.)
 
-similar: grep -rn "judge_raises" forge factory measure/tools --include=*.py -> 4 hits (ratchets.py x2, rule_cuts.py, size_ratchet.py); each: callers, signature unchanged.
+similar: grep -rn "judge_raises" forge factory --include=*.py -> 4 hits (ratchets.py x2, rule_cuts.py, size_ratchet.py); each: callers, signature unchanged.
 friction: python -m pytest on three files: before/after 1 call, 0 refusals.
 
 Deviations from the spec: none.
