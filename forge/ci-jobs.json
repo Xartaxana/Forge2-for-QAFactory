@@ -1,5 +1,5 @@
 [
-  {"id": "tests", "command": "python -B -m pytest forge/tests -q -p no:cacheprovider", "card": "C1-6", "state": "built"},
+  {"id": "tests", "command": "python -B -m pytest forge/tests -q -p no:cacheprovider", "card": "C1-6", "state": "built", "local": false},
   {"id": "lint", "command": "python -B forge/tools/lint_ratchet.py", "card": "C1-3", "state": "built"},
   {"id": "clone", "command": "python -B forge/tools/clone_ratchet.py", "card": "C1-3", "state": "built"},
   {"id": "crap", "command": "python -B forge/tools/crap_ratchet.py --list", "card": "C1-3", "state": "built"},
