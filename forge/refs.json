@@ -172,6 +172,11 @@
    "file": "forge/tests/test_rule_cuts.py",
    "token": "B22",
    "reason": "plan-record node B22, no card heading (Lead 27.11.2026)"
+  },
+  {
+   "file": "forge/specs/20261126-forge2-light-factory-spec-part6.md",
+   "token": "B22",
+   "reason": "plan-record node B22, no card heading: card B15 names the rule-cut gate it shares a reader with (D-15, Lead 01.12.2026)"
   }
  ],
  "legacy": [
