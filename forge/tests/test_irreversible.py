@@ -143,45 +143,8 @@ def dirty(tmp_path_factory):
     return r
 
 
-# expected from: card B19's B14 rule 3 clause and K9 rows: wrappers looked through, 8 heads pass, 9 refused with the door;
-# READ_MAX (mutant b4): each `env --zz nice` doubles the readings, 8 pass, 9 refused (`--u` is --unset since N7)
-@pytest.mark.parametrize("cmd,want", [("timeout 60 git clean -fd", "a"), ("env X=1 nice -n 5 git clean -fd", "a"), ("git status", 0),
-                                      ("env " * 8 + "git status", 0), ("env " * 9 + "git status", "w"),
-                                      ("env -S 'git clean -fd'", "a"), ("env --split-string='git clean -fd'", "a"),
-                                      ("xargs --max-args 1 git clean -fd", "a"),
-                                      # t-9123 F2 residual: an unknown option is read both ways, an attached value is its option's
-                                      ("env --frob x git reset --hard", "a"), ("env --frob git reset --hard", "a"),
-                                      ("env --frob x echo hi", 0), ("timeout --foreground 5 git status", 0),
-                                      ("env -S'git reset --hard'", "a"), ("xargs -n1 git add -A", "c"),
-                                      # t-9123 N1: a short cluster read as getopt does; N2: a line no reading of which runs
-                                      # git is never refused, a refused git command behind two unknowns stays refused
-                                      ("env -iS 'git clean -fd'", "a"), ("env -vS 'git clean -fd'", "a"), ("env -vS'git clean -fd'", "a"),
-                                      ("env --block-signal --default-signal git status", 0), ("xargs -i -l echo {}", 0),
-                                      ("timeout --frob1 --frob2 5 echo hi", 0), ("timeout --frob1 --frob2 5 git clean -fd", "a"),
-                                      ("env --zz nice " * 4 + "echo hi", 0), ("env --frob", 0), ("env --", 0), ("env -S ''", 0),
-                                      ("env -S=x", 0), ("env -S'a \"b'", 0), ("env -S'x\ny'", 0), ("timeout -k", 0),
-                                      ("env --zz nice " * 3 + "git status", 0), ("env --zz git " + "env --zz nice " * 3 + "git status", "w"),
-                                      # t-9123 N7: a long prefix as getopt_long reads it (one name: that option; several: each);
-                                      # N8: a cluster with an unknown letter is an unknown option
-                                      ("env --spl='git clean -fd'", "a"), ("env --split 'git clean -fd'", "a"),
-                                      ("xargs --e git clean -fd", "a"), ("timeout -xs 5 git clean -fd", "a")])
-def test_foreign_write_wrappers(dirty, cmd, want):
-    got = fw.main_rule(pay("Bash", cwd=dirty, command=cmd))
-    assert (got[1] if got else 0) == want and (want != "w" or got[2] == "run the git command without wrappers")
-
-
-# expected from: F2 of the verdict: a wrapper may only ADD refusals; env -C moves the tree judged, as git -C does
-def test_wrapper_chdir_and_protected_root(dirty, tmp_path):
-    wt = str(tmp_path / "wt")
-    MEMO.clear()  # this row changes its world (a worktree of dirty): answers recorded before it are dropped
-    git(dirty, "worktree", "add", "-q", wt, "-b", "w")
-    for opt in ("-C ", "--chdir=", "-C", "-iC ", "-vC", "--chd=", "--chdi "):  # N1: a cluster's value letter; N7: a prefix
-        assert fw.main_rule(pay("Bash", cwd=wt, command="env %s%s git clean -fd" % (opt, dirty)))[1] == "a"
-    assert fw.targets("timeout 60 rm C:/P/a", "", False) == fw.targets("rm C:/P/a", "", False) == fw.targets("nice --frob 1 rm C:/P/a", "", False) == ["c:/p/a"]
-    # t-9123 N6: past WRAP_MAX or READ_MAX a line with no git still gives its writes to judge; a harmless one passes
-    for cmd, want in (("nohup " * 9 + "rm -rf C:/P/x", "refuse"), ("env --zz nice " * 4 + "rm -rf C:/P/x", "refuse"),
-                      ("nohup " * 8 + "rm -rf C:/P/x", "refuse"), ("nohup " * 9 + "echo hi", "pass"),
-                      # the N7 sibling in long_opt: a shortened long name of the write rule is that option
-                      ("cp --targ=C:/P/ x", "refuse"), ("cp --target-dir C:/P/ x", "refuse"), ("cp --targ=C:/Q/ x", "pass"),
-                      ("git clone --separate-git=C:/P/x u d", "refuse"), ("git clone --separate-git C:/Q/x u d", "pass")):
-        assert fw.judge(pay("Bash", command=cmd), ["c:/p"])[0] == want and fw.main_rule(pay("Bash", command=cmd)) is None
+# expected from: owner's word W-253 and D-31: the wrapper clause is cut; a destructive git command is refused in its plain form only,
+# a command behind timeout, env, nohup, xargs is not read and passes
+@pytest.mark.parametrize("cmd,refused", [("timeout 60 git clean -fd", False), ("git clean -fd", True)])
+def test_foreign_write_wrapper_scope(dirty, cmd, refused):
+    assert bool(fw.main_rule(pay("Bash", cwd=dirty, command=cmd))) == refused
