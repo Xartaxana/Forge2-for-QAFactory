@@ -1,5 +1,5 @@
 # card: B17
-"""Tests of the start tools of card B17: snapshot.py's shared git deadline (FH-2060). Input comes from outside: --root and the clock."""
+"""Tests of the start tools of cards B17 and B14: snapshot.py's shared git deadline (FH-2060) and session_start.py block (6). Input comes from outside: --root and the clock."""
 import datetime
 import json
 import os
@@ -48,7 +48,8 @@ def block6(tmp_path, monkeypatch, files, carriers, sid="me", lists=None):
 
 def test_block6_neighbours_worktrees_dirty_refusals(tmp_path, monkeypatch):  # card B14 K8, rule 5; t-1966 F3
     fresh = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    held = json.dumps({"records": [{"id": "L-7", "state": "in_work", "by": "nb1"}, {"id": "L-8", "state": "open"}]})
+    rec = lambda i, st, **k: dict(id=i, kind="k", topic="t", text="x", source="s", created="2026-01-01", state=st, **k)  # worklist.REQUIRED
+    held = json.dumps({"schema": "worklist/1", "records": [rec("L-7", "in_work", by="nb1"), rec("L-8", "open")]})
     files = {"me": [(fresh, "t-1", "dispatch")], "nb1": [(fresh, "t-2", "dispatch")], "git-hooks": [(fresh, "", "hook")],
              "gone": [(fresh, "t-3", "dispatch"), (fresh, "", "session_end")], "old": [("2026-01-01T00:00:00Z", "t-4", "dispatch")]}
     root, out = block6(tmp_path, monkeypatch, files, '[{"carrier": "forge/BOOT.md", "writer": "hand"}]', lists=held)
@@ -68,9 +69,36 @@ def test_block6_unknowns_and_cut(tmp_path, monkeypatch):  # card edges: no write
     fresh = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     root, out = block6(tmp_path, monkeypatch, {"n%d" % i: [(fresh, "", "x")] for i in range(7)}, '[{"carrier": "forge/BOOT.md"}]', lists="{broken")
     text = out()
-    assert "unknown -- no writer column" in text and "- and 2 more" in text and "takes ?" in text and text.count("- n") == 5 + 1
+    assert "unknown -- no writer column" in text and "- and 2 more" in text and "takes ?" in text and len([x for x in text.splitlines() if x.startswith("- n")]) == 5
     os.remove(os.path.join(root, "forge", "carriers.json"))
     assert "dirty hand files: unknown -- no carriers.json (B7)" in out()
     p = {"nb": ("neighbours: 0 dirty", "[cut: neighbours, dirty hand files]"), "sid": "s", "hooks": "h", "boot": "b", "git": "g", "field": "f", "prev": "",
          "check": "", "work": "", "now": "n", "last": "l", "snap": "s", "open": "o", "old": ("o", "o"), "wt": ("w", "w")}
     assert "refused here" in sst.render(p, 4) and "[cut: neighbours, dirty hand files]" in sst.render(p, 4)
+    assert "neighbours: 0 dirty" in sst.render(p, 3)  # t-2135 F10: block (6) is cut after the checklist, not before
+
+
+def test_block6_unknown_edges_linked_env_closed(tmp_path, monkeypatch):  # t-2135 F1-F5, F8: card B14 edges, rule 5, B2 SESSION ID
+    now = datetime.datetime.now(datetime.timezone.utc)
+    assert sst.neighbours(".", [], [], "me", now, "unknown", [])[0].startswith("neighbours: unknown -- no journal")  # F1: never `0 live`
+    assert "neighbours: unknown -- unreadable file x.jsonl" in sst.neighbours(".", [], [], "me", now, "incomplete", ["unreadable file x.jsonl"])[0]
+    fresh = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    sub = lambda n: os.makedirs(str(tmp_path / n)) or str(tmp_path / n)
+    nb = {"nb1": [(fresh, "t-2", "dispatch")]}
+    root, out = block6(sub("a"), monkeypatch, nb, '[{"carrier": "the plan files in forge/specs/", "writer": "hand"}]')
+    assert "dirty hand files: unknown -- carrier is no path: the plan files" in out()  # F2: git says nothing for a prose pathspec
+    store = json.dumps({"schema": "worklist/2", "records": []})
+    root, out = block6(sub("b"), monkeypatch, nb, "[]", lists=store)
+    assert "- nb1 last %s: open t-2; takes ?" % fresh in out()  # F3 (AR-13): read_store refuses the schema, takes() follows it
+    files = {"me": [(fresh, "t-5", "dispatch"), (fresh, "t-5", "accept")]}
+    root, out = block6(sub("c"), monkeypatch, files, "[]")
+    subprocess.run(["git", "-C", root, "worktree", "add", "-q", root + "-wt", "-b", "w/t-5"], check=True)
+    assert "(w/t-5) -- removable (not swept: resume); task closed" in out()  # F8
+    assert "linked worktree: single-writer tools refuse here" in sst.compose(root + "-wt", "resume") and "linked worktree: single" not in out()  # F4
+    subprocess.run(["git", "-C", root, "worktree", "remove", "--force", root + "-wt"], check=True)
+    env = tmp_path / "env.sh"
+    monkeypatch.setenv("CLAUDE_ENV_FILE", str(env))
+    assert sst.write_session_env("s-1") == "" and sst.write_session_env("a b").startswith(" (FORGE_SESSION not written")  # F5
+    assert env.read_text() == "export FORGE_SESSION=s-1\n"
+    monkeypatch.delenv("CLAUDE_ENV_FILE")
+    assert "no CLAUDE_ENV_FILE" in sst.write_session_env("s-1")
