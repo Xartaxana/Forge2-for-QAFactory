@@ -12,6 +12,6 @@ Requirements:
 | C3 | R3 | e2e test, written, cannot run in this environment | handed over | command: `pytest tests/e2e/test_import_legacy.py --host vendor-win7` |
 
 Failures: C2. Product gaps: R2 (the product does not do what the requirement demands).
-Issue files: issues/I-7.md (R2), reproduced by the analyst and reproduced again by the critic on a clean checkout: confirmed.
+Issue files: bugs/I-7.md (R2), reproduced by the analyst and reproduced again by the critic on a clean checkout: confirmed.
 
 Regression scope (the plan row 4): tests/api/test_orders_list.py and tests/e2e/test_import_page.py.

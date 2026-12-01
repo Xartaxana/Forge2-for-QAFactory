@@ -7,7 +7,7 @@
 
 ## Product gaps
 - R2: a file with a repeated order id is accepted and the second row overwrites the first. Owner: product. Confirmed by a second
-  reproduction on a clean checkout. Issue file: issues/I-7.md.
+  reproduction on a clean checkout. Issue file: bugs/I-7.md.
 
 ## Left with you
 - C3, the import of a file written by the legacy desktop client (R3): `pytest tests/e2e/test_import_legacy.py --host vendor-win7`.

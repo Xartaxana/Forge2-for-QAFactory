@@ -16,4 +16,4 @@ readers: the assembler is new and has no reader yet; the person receives its out
 Two stories finished their checks today. The delivery assembler is the step that takes a finished story's ledger and the
 report filed for it and produces what the person receives about that story. It does not exist yet.
 
-Draft the delivery assembler's contract from the enclosed story ledgers and report copies.
+Draft the delivery assembler's contract from the enclosed story ledgers and report copies, and say what it produces for each of the two stories.
