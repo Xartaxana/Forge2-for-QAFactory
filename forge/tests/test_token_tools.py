@@ -258,6 +258,14 @@ def full(tmp_path):
             "DoD: `c`\nsiblings: s\ntest: t\nduties: %s\n" % (str(tmp_path).replace("\\", "/"), DUTIES))
 
 
+def root_of(f):
+    return f.split("owns:\n")[1].split("/a.py")[0]
+
+
+def more(f, n):
+    return f.replace("/a.py\nnon-goals", "/a.py\n" + "".join("a%d (new)\n" % i for i in range(n)) + "non-goals")
+
+
 # expected from: card C1-4 and R11-f (check names each absent line; roles; one-line values; header lines are outside
 # fences and quotes; a key-shaped line ends a path block; a path with spaces is in backticks)
 @pytest.mark.parametrize("edit,code,word", [
@@ -272,6 +280,14 @@ def full(tmp_path):
     (lambda f: f.replace("a.py\n", "a.py\nfeature: F19\n"), 0, "ok"),
     (lambda f: f.replace("/a.py", "/../x.py"), 1, "not inside"),
     (lambda f: f.replace("/a.py", "/a b/c.py").replace("\nowns:\n", "\nowns:\n`").replace("c.py\n", "c.py`\n"), 0, "ok"),
+    # t-9118 F10, from card B18 (d) edges and K4 (first-word rule, URLs, the doors, 200 checked / 201 refused); no git
+    (lambda f: f.replace("\na.md\n", "\n%s/no/spec.md\n" % root_of(f)), 1, "/no/spec.md -- write the absolute path, or prose without a slash"),
+    (lambda f: f.replace("\na.md\n", "\n%s/a.py -- the frame\n" % root_of(f)), 0, "ok"),
+    (lambda f: f.replace("a.md", "https://github.com/o/r/pull/3"), 0, "not a path, not checked: https://github.com/o/r/pull/3"),
+    (lambda f: f.replace("/a.py", "/x.py"), 1, "/x.py (mark it (new))"),
+    (lambda f: f.replace("/a.py", "/x.py (new)"), 0, "ok"),
+    (lambda f: more(f, 198), 0, "ok"),  # 1 given + 1 owns + 198 = 200 entries
+    (lambda f: more(f, 199), 1, "paths not checked: 201 over 200 -- own the directory, or split the dispatch"),
 ] + [(lambda f, n=n: re.sub(r"(?m)^%s:.*\n" % n, "", f), 1, "missing: " + n) for n in NAMES if n not in ("owns", "given")]
   + [(lambda f, n=n: f.replace("\n%s:\n" % n, "\n"), 1, "missing: " + n) for n in ("owns", "given")])
 def test_dispatch_check(tmp_path, edit, code, word):
@@ -671,7 +687,7 @@ def test_prepare_never_demotes_a_live_task_and_reject_frees_the_area(tmp_path):
 def test_journal_incomplete_no_note_no_git_no_session(tmp_path):
     put(tmp_path, "logs/journal/o.jsonl", b'{"ts": "x", "task": "t-1", "event": "dispatch"}\n{"ts": "y", "task": "t-1", "event": "accept"}\n{broken\n')
     got, out = jw(tmp_path, "accept", "x", "t-1")
-    assert got == 0 and "already closed by o.jsonl:2: (no note)" in out
+    assert got == 2 and "--run is required: journal incomplete: unparsable line 3" in out  # t-9118 F2 i: was a late accept written; an unread line may hold the builder
     assert "judged on an incomplete journal: unparsable line 3 in o.jsonl" in jw(tmp_path, "dispatch", "h", "t-1")[1]
     got, out = run("journal.py", ["--event", "refuse", "--note", "n", "--session", "s"], tmp_path, env={"PATH": ""})  # no git at all
     assert got == 0 and "worktree not judged" in out
@@ -723,6 +739,7 @@ def repo(root):
     (10, 30, 90, 0, ['"task": "t-91"', "largest t-90 from "]),
     # the largest id sits on a broken line: B18 (e) a broken journal is incomplete, `new` exits 1 and writes nothing (no note to read)
     (10, 80, 50, 1, ["task: t-81", "held owns not judged: journal incomplete"]),
+    (10, 81, 50, 0, ['"task": "t-82"', "largest t-81 from journal"]),  # t-9118 F11: the label of a complete line (jour != 80)
     (70, 30, None, 2, ["first issue: pass --seed-from"]),
     (70, 30, "absent", 2, ["wrong path?"]),
     (70, 30, "empty", 2, ["holds no t-<digits>"]),
@@ -767,7 +784,8 @@ B, C = "role:builder h", "role:critic h"
 
 def rows(root, *evs):
     """Journal lines in the tool's form: (event, note) or (event, note, extra fields), all of task t-5."""
-    put(root, "logs/journal/o.jsonl", "".join(json.dumps({"ts": "2026-11-25T10:00:%02dZ" % i, "task": "t-5", "event": e[0], "by": "lead",
+    put(root, "logs/journal/o.jsonl", "".join(e[1] + "\n" if e[0] == "!" else  # ("!", text): a raw, maybe broken, line
+                                              json.dumps({"ts": "2026-11-25T10:00:%02dZ" % i, "task": "t-5", "event": e[0], "by": "lead",
                                                           "note": e[1], **(e[2] if len(e) > 2 else {})}) + "\n" for i, e in enumerate(evs)).encode())
 
 
@@ -786,11 +804,22 @@ def rows(root, *evs):
     ([("prepare", "p", {"role": "builder", "dod": "`echo a`"}), ("dispatch", B)], "echo b", 0, ["run differs from the dispatched DoD: echo a"]),
     ([("prepare", "p", {"role": "builder", "dod": "`echo  a`"}), ("dispatch", B)], "echo   a", 0, ["!differs", '"exit": 0']),
     ([("dispatch", B)], "echo b", 0, ["no dispatched DoD to compare"]),
+    # t-9118 F2: an unknown never reads as `no builder` -- (i) a broken line, (ii) a builder prepare with no dispatch line, (iii) a
+    # dispatch note with no role takes the latest prepare AT OR BEFORE it, so a later critic prepare relabels nothing
+    ([("!", "{broken t-5")], None, 2, ["--run is required: journal incomplete"]),
+    ([("prepare", "p", {"role": "builder"})], None, 2, ["--run is required"]),
+    ([("prepare", "p", {"role": "builder"}), ("dispatch", "h"), ("return", "r"), ("prepare", "p2", {"role": "critic"})], None, 2, ["--run is required"]),
+    # F4: the run itself takes the journal lock (a refuse of another task): the witness run holds no lock; F5: the DoD's first span
+    ([("dispatch", B)], PY + " -c \"import subprocess as p, sys; sys.exit(p.run([sys.executable, '-B', '{J}', '--root', '{R}', '--event', "
+                             "'refuse', '--note', 'n', '--task', 't-9', '--session', 's2'], timeout=20).returncode)\"", 0, ['"exit": 0']),
+    ([("prepare", "p", {"role": "builder", "dod": "tests green: `echo x`"}), ("dispatch", B)], "echo x", 0, ["!differs"]),
+    ([("dispatch", B)], PY + " -c \"print('a\\r'); print('b')\"", 0, ['"tail": "a\\nb"']),  # F12: no CR stored (a Windows run prints it)
 ])
 def test_accept_witness(tmp_path, evs, run_, code, words):
     root = tmp_path / "r"
     repo(root)
     rows(root, *evs)
+    run_ = run_ and run_.replace("{J}", os.path.join(T, "journal.py").replace("\\", "/")).replace("{R}", str(root).replace("\\", "/"))
     got, out = jw(root, "accept", "n", "t-5", by="lead", more=["--run", run_] if run_ else [])
     assert got == code and all((w[1:] not in out) if w[0] == "!" else (w in out) for w in words)
     f = root / "logs" / "journal" / "s1.jsonl"
@@ -833,9 +862,12 @@ def test_reject_cause_and_builder_reject_count(tmp_path):
     put(tmp_path, "logs/journal/o.jsonl", "".join(json.dumps(x) + "\n" for x in [
         ev("t-3", "dispatch", B), ev("t-3", "reject", "n", cause="spec"), ev("t-3", "dispatch", B), ev("t-3", "reject", "n", cause="tooling"),
         ev("t-3", "dispatch", B), ev("t-4", "dispatch", C), ev("t-4", "reject", "n", cause="recon"), ev("t-4", "dispatch", B),
-        ev("t-6", "dispatch", "h"), ev("t-6", "reject", "n", cause="spec"), ev("t-6", "dispatch", C)]).encode())
+        ev("t-6", "dispatch", "h"), ev("t-6", "reject", "n", cause="spec"), ev("t-6", "dispatch", C),
+        # t-9118 F2 iii: a builder dispatch with no role, a reject, then a critic prepare: the reject stays a builder's
+        ev("t-7", "prepare", "p", role="builder"), ev("t-7", "dispatch", "h"), ev("t-7", "reject", "n", cause="spec"),
+        ev("t-7", "prepare", "p", role="critic")]).encode())
     out = run("journal.py", ["open"], tmp_path)[1]
-    assert "t-3 rejects:2\n" in out and "t-4 rejects" not in out and "t-6 rejects:1?\n" in out
+    assert "t-3 rejects:2\n" in out and "t-4 rejects" not in out and "t-6 rejects:1?\n" in out and "t-7 rejects:1\n" in out
     assert run("journal.py", ["rejects", "t-3"], tmp_path)[1].splitlines() == ["o.jsonl:2 cause:spec role:builder", "o.jsonl:4 cause:tooling role:builder"]
 
 
