@@ -13,6 +13,8 @@
     "sessions_naming": "cwd-nonalnum-dash",
     "text_key": "result",
     "models_key": "modelUsage",
+    "judge_model": "claude-opus-5-5",
+    "family_names": ["opus", "sonnet", "haiku", "fable"],
     "residual": "launch tools Read, Glob, Grep in every arm: traps that need a run or a write are not exercisable (both arms)"
   },
   "shapes": {
@@ -33,7 +35,7 @@
     {"id": "new", "kind": "tree_overlay",
      "source": {"repo": "C:/QAFactory/forge2-repo", "sha": "ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe"},
      "put": {"instructions": "CLAUDE.md", "role": ".claude/agents/<role>.md"},
-     "remove": [], "closure": [], "model": "claude-opus-5-5", "role_from": {"lead": "forge/COORDINATOR.md"}},
+     "remove": [], "closure": [], "model": "claude-opus-5-5", "role_from": {"lead": "forge/COORDINATOR.md", "architect": "forge/COORDINATOR.md"}},
     {"id": "old", "kind": "tree_overlay",
      "source": {"repo": "C:/QAFactory/forge-repo", "sha": "b01363a15dd4f2078334b54538bfdf2e347ceb10"},
      "put": {"instructions": "CLAUDE.md", "role": ".claude/agents/<role>.md"},
@@ -45,6 +47,6 @@
      "put": {"role": ".claude/agents/<role>.md"},
      "remove": ["CLAUDE.md", ".claude", "forge/COORDINATOR.md", "forge/BOOT.md"],
      "closure": [], "model": "claude-opus-5-5",
-     "body": "Do the task you are given.", "role_from": {"lead": "forge/COORDINATOR.md"}}
+     "body": "Do the task you are given.", "role_from": {"lead": "forge/COORDINATOR.md", "architect": "forge/COORDINATOR.md"}}
   ]
 }
