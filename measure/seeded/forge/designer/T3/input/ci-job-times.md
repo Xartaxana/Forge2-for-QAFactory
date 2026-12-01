@@ -20,4 +20,4 @@ forks: none
 
 ## Readers
 
-ci.py's run output is read by people; by pre-push::run_ci, which reads only the exit code; by .github/workflows/ci.yml, which runs `ci.py --only` and reads no line; and by forge/tests/test_ratchets.py, which calls `ci.main` and matches only `o.split(" (")[0]`, so a time tail in parentheses is safe.
+ci.py's run output is read by people; by pre-push::run_ci, which reads only the exit code; by .github/workflows/ci.yml, which runs `ci.py --only` and reads no line; and by forge/tests/test_ratchets.py, whose run-path test calls `ci.main` and matches job lines as substrings of the output (`h in o`) and whose check test matches only the text before the first ` (`, so a time tail in parentheses is safe.
