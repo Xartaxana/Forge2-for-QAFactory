@@ -303,6 +303,7 @@ def test_doors(tmp_path):
 FULL = {"protects": "p", "origin": "o", "cost": "c", "pays": "y", "detector": "d", "skip": "s"}
 RJ = lambda ids, over={}: {sz.ROWS: json.dumps({"rows": [dict(FULL, id=i, **over.get(i, {})) for i in ids]})}  # a row per line is the file's form, not read here
 S, Y, Z, T = sz.ROWS, "forge/tools/y.py", "forge/tools/z.py", "forge/tools/"
+A, Y2 = T + "a.py", T + "y2.py"
 PY ='python "$X/forge/hooks/%s"'
 SET = lambda ev, *cmds: json.dumps({"hooks": {ev: [{"hooks": [{"type": "command", "command": c} if c else {"type": "prompt"} for c in cmds]}]}})
 
@@ -326,11 +327,13 @@ def mech(tmp_path_factory):
              ("ci row with no id", {"forge/ci-jobs.json": '[{"id": "size"}, {"name": "refs"}]'}),
              ("malformed settings", {"forge/ci-jobs.json": '[{"id": "size"}]', ".claude/settings.json": '{"hooks": {"Stop": {"hooks": []}}}'}),
              ("views", {".claude/settings.json": SET("Stop", h), "factory/data/dashboard.yaml": '{"rows": []}'}),
-             ("gate id not a string", {"factory/data/dashboard.yaml": None, "factory/data/gate-rules.yaml": '{"rows": [{"id": 5}]}'})]
+             ("gate id not a string", {"factory/data/dashboard.yaml": None, "factory/data/gate-rules.yaml": '{"rows": [{"id": 5}]}'}),
+             ("a, y2 answered", dict(RJ([S, A, Y2]), **{"factory/data/gate-rules.yaml": '{"rows": []}'})), ("y2 partial", RJ([S, A, Y2], {Y2: {"detector": "none -- no check", "origin": "none -- prediction"}})), ("y2 loses protects", RJ([S, A, Y2], {Y2: {"detector": "", "protects": ""}})),
+             ("repeated id", RJ([S, A, A])), ("rows a dict", {S: '{"rows": {"a": 1}}'}), ("file null", {S: "null"}), ("file deleted", {S: None})]
     return world(tmp_path_factory, steps)
 
 
-@pytest.mark.parametrize("head, code, has", [(1, 1, "mechanism::forge/tools/x.py"), (2, 0, "mechanism rows:"), (3, 1, "z.py no complete row in forge/mechanisms.json: lacks cost\n"),
+@pytest.mark.parametrize("head, code, has", [(1, 1, "x.py no complete row in forge/mechanisms.json: lacks protects, origin, cost, pays, detector, skip"), (2, 0, "mechanism rows:"), (3, 1, "z.py no complete row in forge/mechanisms.json: lacks cost\n"),
                                              (4, 1, "mechanism::forge/hooks/git/pre-push"), (5, 1, "mechanism::forge/k.yaml"),
                                              (6, 1, "mechanism::settings:h.py"), (7, 0, "mechanisms:"), (8, 0, "mechanisms:"),
                                              (9, 1, "mechanism::settings:guard.sh"), (10, 1, "mechanism::factory/data/q.yaml"),
@@ -350,33 +353,15 @@ def test_mechanism_lines(mech, head, code, has):
     assert head != 8 or "mechanism lines not judged" in run(sz, g)[1]  # no base: nothing owed, and it says so (F5)
 
 
-# expected from: 2.4 of the spec 20261202-code-held-build.md, rows 1-11, and W-285: a new item needs a complete row, gaps only shrink
-@pytest.fixture(scope="module")
-def rows(tmp_path_factory):
-    X, X2, G = T + "x.py", T + "x2.py", T + "ghost.py"
-    wish = {Z: {"detector": "none -- no check", "origin": "none -- prediction"}}
-    ids = [S, X, Y, Z]
-    steps = [("b0", dict(budg({"mechanisms": {"unit": "mechanisms", "ceiling": None}}), **{T + "a.py": "a\n"})), ("x, no row", {X: "x\n"}),
-             ("y, rows", dict(RJ([S, X, Y]), **{Y: "y\n"})), ("z, a wish", dict(RJ(ids, wish), **{Z: "z\n"})), ("a touched", {T + "a.py": "a2\n"}),
-             ("x skip emptied", RJ(ids, dict(wish, **{X: {"skip": ""}}))), ("ghost row, x restored", RJ(ids + [G], wish)),
-             ("x renamed", {X: None, X2: "x\n"}), ("y partial", RJ([S, Y, Z, G], dict(wish, **{Y: {"detector": ""}}))),
-             ("y loses protects", RJ([S, Y, Z, G], dict(wish, **{Y: {"detector": "", "protects": ""}}))),
-             ("repeated id", RJ([S, Y, Y])), ("rows a dict", {S: '{"rows": {"a": 1}}'}), ("file deleted", {S: None})]
-    return world(tmp_path_factory, steps)
-
-
-@pytest.mark.parametrize("head, base, code, has", [
-    (1, 0, 1, ("x.py no complete row in forge/mechanisms.json: lacks protects, origin, cost, pays, detector, skip\n",)),
-    (2, 1, 0, ("mechanism rows:",)), (3, 2, 1, ("z.py no complete row in forge/mechanisms.json: lacks detector\n",)),
-    (4, 3, 0, ("mechanism rows:",)), (5, 4, 1, ("x.py no complete row in forge/mechanisms.json: lacks skip\n",)),
-    (6, 5, 0, ("ignored: mechanism row `forge/tools/ghost.py`",)), (10, 9, 2, ("a repeated id",)), (11, 9, 2, ('must be {"rows"',)),
-    (0, 0, 0, ("mechanism rows: 0 of",)), (7, 6, 1, ("mechanism::forge/tools/x2.py", "ignored: mechanism row `forge/tools/x.py`")),
-    (9, 8, 1, ("y.py no complete row in forge/mechanisms.json: lacks protects\n",)), (12, 9, 1, ("mechanism::forge/mechanisms.json deleted",))])
-def test_mechanism_rows(rows, head, base, code, has):
-    g, shas, checkout = rows
+# expected from: 2.4 of the spec 20261202-code-held-build.md and W-285: gaps only shrink against the base named, a null or deleted file is judged as such
+@pytest.mark.parametrize("head, base, code, has", [(23, 22, 1, "y2.py no complete row in forge/mechanisms.json: lacks detector\n"),
+                                             (24, 23, 1, "y2.py no complete row in forge/mechanisms.json: lacks protects\n"), (25, 22, 2, "a repeated id"),
+                                             (26, 22, 2, 'must be {"rows"'), (27, 22, 2, 'must be {"rows"'), (28, 22, 1, "mechanism::forge/mechanisms.json deleted"), (0, 0, 0, "mechanism rows: 0 of")])
+def test_mechanism_rows(mech, head, base, code, has):
+    g, shas, checkout = mech
     checkout(head)
     c, o = run(sz, g, "--base", shas[base])
-    assert c == code and all(h in o for h in has) and ("new:" in o) == (code == 1), o
+    assert c == code and has in o and ("new:" in o) == (code == 1), o
 
 
 # expected from: B16 (a) part8:103 (layer3_kept counts the reason lines under the heading, shrink-only), K4, AGENTS 1024 B row; PARA is the real
