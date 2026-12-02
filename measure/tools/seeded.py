@@ -1397,7 +1397,7 @@ def check_set_rows(sets):
     """The `sets` rows: folders, steps (plant key -> 1..5 or null), estimated (step keys with no carrier). Every refusal names the set."""
     if not isinstance(sets, dict):
         raise Refuse("%s: sets must be a mapping" % SETS_FILE)
-    owner = {}
+    owner, marked = {}, {}
     for name, row in sorted(sets.items()):
         where = "%s set %s" % (SETS_FILE, name)
         if not SET_RE.fullmatch(name):
@@ -1409,6 +1409,9 @@ def check_set_rows(sets):
         est, steps = row.get("estimated", []), row.get("steps", {})
         if not (isinstance(est, list) and all(isinstance(e, str) and e in steps for e in est) and len(set(est)) == len(est)):
             raise Refuse("%s: estimated must be a list of distinct keys of steps" % where)
+        for k in steps:
+            if marked.setdefault(k, k in est) != (k in est):
+                raise Refuse("%s: estimated %s: another set row marks it differently" % (where, k))
 
 
 def check_set_folders(folders, where):
@@ -1424,7 +1427,7 @@ def check_set_tasks(row, where):
     tasks = row["tasks"]
     ok = isinstance(tasks, list) and tasks and all(isinstance(t, str) for t in tasks) and len(set(tasks)) == len(tasks)
     parts = [t.split("/") for t in tasks] if ok else []
-    if not (ok and all(len(p) == 2 and p[0] in row["folders"] and SET_RE.fullmatch(p[0]) and re.fullmatch(r"[A-Za-z0-9_-]+", p[1]) for p in parts)):
+    if not (ok and all(len(p) == 2 and p[0] in row["folders"] and re.fullmatch(r"[^/\s]+", p[1]) for p in parts)):
         raise Refuse("%s: tasks must be a non-empty list of distinct <folder>/<task> ids of the set's folders" % where)
     for k in row.get("steps", {}):
         if k.rsplit("/", 1)[0] not in tasks:
