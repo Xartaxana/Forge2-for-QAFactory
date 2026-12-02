@@ -356,7 +356,7 @@ def test_mechanism_lines(mech, head, code, has):
 # expected from: 2.4 of the spec 20261202-code-held-build.md and W-285: gaps only shrink against the base named, a null or deleted file is judged as such
 @pytest.mark.parametrize("head, base, code, has", [(23, 22, 1, "y2.py no complete row in forge/mechanisms.json: lacks detector\n"),
                                              (24, 23, 1, "y2.py no complete row in forge/mechanisms.json: lacks protects\n"), (25, 22, 2, "a repeated id"),
-                                             (26, 22, 2, 'must be {"rows"'), (27, 22, 2, 'must be {"rows"'), (28, 22, 1, "mechanism::forge/mechanisms.json deleted")])
+                                             (26, 22, 2, 'must be {"rows"'), (27, 22, 2, 'must be {"rows"'), (28, 22, 1, "mechanism::forge/mechanisms.json deleted"), (0, 0, 0, "mechanism rows: 0 of")])
 def test_mechanism_rows(mech, head, base, code, has):
     g, shas, checkout = mech
     checkout(head)
