@@ -7,6 +7,7 @@ journal.py [--root D] open                                                      
 journal.py [--root D] rejects <task>                                              every reject of the task: cause, role of the closed dispatch
 B18: `--event accept --run "<cmd>"` runs cmd in the task's tree before the lock and stores the witness (required when a builder or
 unread-role dispatch is in the window since the last accept); `--event reject --cause spec|capability|recon|tooling` is required.
+An accept also prints one `owns check ...` line: the paths of branch w/<task> beyond the owns of its prepare lines (a warning only).
 
 Exit: 0 done, 1 journal busy / an unparsable line (never skipped), 2 refused input (event, task, note, session).
 The closed event list lives here and nowhere else; hooks of later cards import load() and open_tasks().
@@ -385,6 +386,50 @@ def witness(a, loaded):
     return {"cmd": a.run, "exit": code, "tail": "\n".join(tail), "tree": tree, "head": head.strip()}
 
 
+def prepared_owns(task, entries):
+    """The owns lists of the task's prepare lines, or None when one is not a list of paths."""
+    qs = [o.get("owns") for o in (e[4] or {} for e in entries) if o.get("task") == task and o.get("event") == "prepare"]
+    return qs if all(isinstance(q, list) and all(isinstance(p, str) for p in q) for q in qs) else None
+
+
+def changed(root, task):
+    """(base, out) of the branch diff, or (None, the warning line) when the branch is absent or git cannot say."""
+    ref = "refs/heads/w/" + task
+    (br, why), (orig, _) = (git_text(root, ["rev-parse", "--verify", "-q", r], ok=(0, 1)) for r in (ref, "refs/remotes/origin/main"))
+    if br is None or not br.strip():
+        return None, "owns check not judged: %s" % (why.splitlines() or ["git failed"])[0] if br is None else "owns check: no branch w/%s, nothing compared" % task
+    base = "refs/remotes/origin/main" if (orig or "").strip() else "refs/heads/main"
+    out, why = git_text(root, ["-c", "core.quotepath=false", "diff", "--no-renames", "--name-only", "%s...%s" % (base, ref)])
+    if out is None:
+        return None, "owns check not judged: %s" % (why.splitlines() or ["git failed"])[0]
+    return base, out
+
+
+def beyond(root, task, entries):
+    """COORDINATOR Acceptance, the owns check: the paths w/<task> changed since it left origin/main (main when there is none) that
+    lie outside the union of the owns of the task's prepare lines. A warning line, never a refusal."""
+    qs = prepared_owns(task, entries)
+    if qs is None:
+        return "owns check not judged: an owns field of %s is not a list of paths" % task
+    base, out = changed(root, task)
+    if base is None:
+        return out
+    import dispatch  # the one path matcher (related, the ` (new)` suffix); late: dispatch.py imports this module
+    extra = [p for p in out.splitlines() if p and not any(dispatch.related(p, q) for q in sum(qs, []))]
+    head = "owns check against %s: " % base.split("/", 2)[2]
+    if not extra:
+        return head + ("nothing beyond the owns" if out.strip() else "no changed path (merged already? the check comes before the fast-forward)")
+    return head + "beyond the owns of %s%s (a warning; the accept goes on): %s" % (task, "" if qs else " (no prepare line)", ", ".join(extra))
+
+
+def owns_line(root, task):
+    """beyond(), whatever breaks: a warning never changes an accept's exit code or its line."""
+    try:
+        return beyond(root, task, load(root)[0])
+    except Exception as exc:  # noqa: BLE001 -- the accept is judged as today, whatever this check meets
+        return "owns check not judged: %r" % exc
+
+
 def vet_b18(a):
     """Raise Refused for a --cause or --run on an event that does not take it (split out of vet_fields, t-9118 F3)."""
     cause, run = getattr(a, "cause", None), getattr(a, "run", None)  # dispatch.py's namespace for `prepare` has neither
@@ -464,6 +509,8 @@ def write(a, held=False, issued=None):
         if not held:
             main_root(a.root)
         proof = witness(a, load(a.root)) if a.event == "accept" else None  # before the lock: a long run holds no one
+        if a.event == "accept":
+            print(owns_line(a.root, a.task))  # a warning after a passing witness; never changes the exit code or the line
     except Refused as exc:
         print(exc)
         return 2

@@ -68,7 +68,7 @@ carry: FR-153, FR-154, FR-155, FR-156, FR-157, FR-158, FR-159, FR-259
 - Where a factory document lives is decided by who loads it: a document injected into a role is capped per file because it is that role's context, a document nothing loads is uncapped and outside what binds a dispatch; a size cap is never the reason a document is split. (tool: none yet)
 - A factory role gets only the tools its phase steps name and the context its work needs: its whole start load (charter, the project's CLAUDE.md, injection, packet, launch card, brief with its side files, form) is one number per role, summed in tokens, under one threshold, and text added to a role's start load removes at least as much. (tool: none yet: `stage_start_load` in forge/budgets.json is not set)
 - This start load describes the configured launch. In live work, another available tool with equivalent authorized effects is a valid choice; keep its provenance. A missing route or launch profile leaves an agent-led path. Time and token ceilings and the turn watchdog protect each launch; they keep written work when they cut. Writes stay within authorized scope.
-- A new factory CLI script is registered in the factory's list of scripts that an audit walks; an unregistered script is dead code shipped as if it ran; until that list exists, the script stands on its commit's `mechanism:` line. (tool: none yet)
+- A new factory CLI script is registered in the factory's list of scripts that an audit walks; an unregistered script is dead code shipped as if it ran; until that list exists, the script stands on its row in forge/mechanisms.json. (tool: none yet)
 carry: FR-161, FR-164, FR-166, FR-167, FR-169, FR-260, FO-1063, FO-1066, FO-1071, FR-168, FR-184
 
 ## Universality across projects

@@ -17,7 +17,7 @@ LAST, under an OS lock, inside the start budget (B17 (e)); other sources only re
 (8b) B14 block (6), after the worktrees: the linked-worktree line (journal.linked_worktree: linked, or `not judged: <why>`),
 `neighbours: ...` (the other journal files with no session_end, or `unknown`; they replace block (4)'s previous-session line,
 B14 rule 5) and `dirty hand files: ...`; the refusals line `refused here: ...` stands after `hooks`, and
-the `session: <id>` line after the facts, both never cut; every source writes FORGE_SESSION into CLAUDE_ENV_FILE;
+the `calibration: ...` line (item 2 of L-95) and the `session: <id>` line after the facts, all never cut; every source writes FORGE_SESSION into CLAUDE_ENV_FILE;
 (10) `work list: ...` (card B11, one line from forge/tools/worklist.py `line`,
 printed on every source, placed after the facts, absent when the tool is absent). Every call shares START_BUDGET_S; a call past it prints `not collected: start budget`.
 Any error, or no readable payload -> the line `session_start not checked: <why>; read forge/BOOT.md and forge/COORDINATOR.md by
@@ -341,13 +341,36 @@ def holders(entries):
     return {(e[4] or {}).get("task"): e[1][:-6] for e in entries if (e[4] or {}).get("event") == "dispatch"}
 
 
+def when(ts):
+    """The aware time of a journal ts, or None when it does not parse (recent and calibration_text read it so)."""
+    try:
+        t = datetime.datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return t.replace(tzinfo=t.tzinfo or UTC)
+
+
 def recent(ts, now):
     """True when the journal timestamp is within 24 h; one that does not parse is old (the count line, never a neighbour)."""
-    try:
-        t = datetime.datetime.fromisoformat(ts.replace("Z", "+00:00"))
-    except ValueError:
-        return False
-    return (now - t.replace(tzinfo=t.tzinfo or UTC)).total_seconds() <= 86400
+    t = when(ts)
+    return t is not None and (now - t).total_seconds() <= 86400
+
+
+OVERDUE = " -- overdue: tell the owner once, open a --for architect record if none is open"
+
+
+def calibration_text(entries, bad, found, now):
+    """COORDINATOR (Journal, sessions and retro): the newest `calibrated` line of every journal, never one dated in the future.
+    Errors lean toward the alarm: a future or unreadable date never counts as the last, an unparsable line says so."""
+    if not found:
+        return "calibration: unknown -- no journal"
+    got = [when(e[0]) for e in entries if (e[4] or {}).get("event") == "calibrated"]
+    ok = [t for t in got if t is not None and t <= now]
+    last = max(ok) if ok else None
+    text = "none ever ran" + OVERDUE if last is None else "last %s, %d days ago%s" % (
+        last.astimezone(UTC).strftime("%Y-%m-%dT%H:%MZ"), (now - last).days, OVERDUE if (now - last).total_seconds() > 7 * 86400 else "")
+    odd = " (%d calibrated lines dated in the future or unreadable, ignored)" % (len(got) - len(ok)) if len(got) > len(ok) else ""
+    return "calibration: " + text + odd + (" (journal incomplete)" if bad else "")
 
 
 def takes(root):
@@ -554,14 +577,14 @@ REFUSED = ("refused here: a journal or take write without a session id; a dispat
 def render(p, cut):
     """p: the parts dict; cut = how many cuttable pieces go, in order: 1 the open list, 2 the work list line, 3 the checklist, 4 the
     process and worktree rows and the neighbours with the dirty hand files (the checklist goes before them). Never cut: the refusals
-    line, the session line, the linked-worktree line. Stable lines first, volatile last (the module docstring says why)."""
+    line, the calibration line (after the facts), the session line, the linked-worktree line. Stable lines first, volatile last (the module docstring says why)."""
     check = ("[cut: checklist]" if cut >= 3 else p["check"]) if p["check"] else ""
     work = ("[cut: work list]" if cut >= 2 else p["work"]) if p["work"] else ""
     facts = "now: %s | last: %s | snapshot: %s | open: %s" % (p["now"], p["last"], p["snap"],
                                                              "[cut: open list]" if cut >= 1 else p["open"])
     old, wt = (p["old"][1], p["wt"][1]) if cut >= 4 else (p["old"][0], p["wt"][0])
     nb = p.get("nb", ("", ""))[cut >= 4]
-    return "\n".join(x for x in (p.get("warn"), p["boot"], p["hooks"], REFUSED, check, facts, p.get("sid"), work, p["git"], old, wt,
+    return "\n".join(x for x in (p.get("warn"), p["boot"], p["hooks"], REFUSED, check, facts, p.get("cal"), p.get("sid"), work, p["git"], old, wt,
                                  p.get("lw"), nb, p["field"]) if x)
 
 
@@ -663,6 +686,7 @@ def compose(root, source, warn="", sid=None, env_note=""):
     return fit({"warn": warn, "boot": boot, "bad": badtext, "field": field, "hooks": hooks_text(root),
                 "check": checklist(root) if source == "compact" else "",
                 "now": now_text(now), "last": last_text(loaded[0], loaded[2]), "snap": newest_snapshot(root, now),
+                "cal": calibration_text(loaded[0], loaded[1], loaded[2], now),
                 "open": open_text(status, journal.open_lines(loaded, tasks), bad), "git": main_sync(root), "old": old_text(root, now_s, wt),
                 "work": work_text(root), "sid": "session: " + (sid or "unknown -- no session id in the hook input") + env_note,
                 "lw": linked_line(root),
