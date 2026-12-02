@@ -30,5 +30,15 @@ Border 0 in all three: no new function, branch, state or write path in product c
 - forge/TESTING.md rule 5 (no more test lines than code lines), by `git diff --numstat origin/main...HEAD` on the converged branch after this round: N1 21 test lines against 20 code lines, N2 33 against 32, N3 52 against 33. N3's excess is the helper that builds a real git repository (24 lines); two N3 rows are reported as not written, as the rule says: `owns written as a string` and `no branch`. Decided by the Lead until the owner's word: the five remaining N3 rows stay, because the alternative (no real repository) loses the check of `--no-renames` and of the three-dot base that the verdict asked for; it is on the owner's list.
 - The N2 fix builder did not run the mutant its dispatch named; the Lead ran it (above). The N1 fix builder did not run `refs.py check`; the Lead runs it on the converged branch.
 
+## N4 (t-9185), three rounds
+- Round 1 (0f83778): N4-a is a logic fix (a JSON `null` file and a file deleted at HEAD are judged as such), N4-b one git world. Outside the border: it went to the critic, not to the Lead.
+- Round 2 (d3c05bc, one tier up after the second reject): the test rows 3 and 10 of spec 2.4, dropped by the first fix builder, restored in place.
+- Re-review (`forge/specs/reviews/t-9185-code-held-nodes-r2.md`, head d3c05bc): fit_with_fixes, one finding N4-c, no logic; N4-a and N4-b answered as done; the fix diff holds nothing beyond the prescribed fixes.
+- Round 3 (e85d20d), checked by the Lead inside the border, base 8f38c6a: `git diff --numstat 8f38c6a..e85d20d` prints `1 1 forge/tests/test_budgets.py`; border 0 (no product file touched).
+- N4-c fixed: forge/tests/test_budgets.py::test_mechanism_rows, the row `(0, 0, 0, "mechanism rows: 0 of")` on the existing last line, the verdict's words.
+- Standing questions on that diff: no symbol, seam or reader changed; one row for one behaviour (spec 2.4 row 8, second half: no file at either rev and no new item is exit 0 with the count line); the expected value is the spec's; killing power proved by the builder on a scratch copy (the verdict's mutant `gone = g_now is None` in size_ratchet.py::owed: 1 failed, `mechanism::forge/mechanisms.json deleted at HEAD`); no duplication, no judgment in code, no owner-word id in a comment.
+- Rule 5 for N4, by `git diff --numstat origin/main...HEAD` on the converged branch: 30 added test lines (forge/tests/test_budgets.py) against 40 added code lines (forge/tools/size_ratchet.py); inside the rule.
+- Count: three fix rounds of the card's ceiling of four; the third reject was converging.
+
 ## Witness
-The narrow target of each task in its own tree: stored by the three accept lines.
+The narrow target of each task in its own tree: stored by the four accept lines.
