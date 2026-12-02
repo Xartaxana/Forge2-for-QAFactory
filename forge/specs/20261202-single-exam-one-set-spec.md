@@ -10,7 +10,7 @@ Goal (W-291, W-294, W-257): the six folders are one set; a participant (one role
 
 **variety: none of a new kind** -- one launch road (`seeded.py run`); the differences are data: (a) a set of one folder or several (a `sets` row) -> one resolver, set_folders (item 1); (b) a role from an agent file or a rule file -> the existing `role_from` road, bare under a neutral name (`as_role`, item 3); (c) which arms reuse -> a row key `reuse`, never the arm id (item 4); (d) old folders (no folder in the task id, no `role`, no `key`) -> the folder's set name, `unrecorded` for the key (item 5). No `narrows` line.
 
-**factory/:** not touched (no `factory/` path in any owns), so no line of `factory/RULES.md` is in reach. The 13 axes of the plan's section "What is touched" stay untouched.
+**factory/:** not touched (no `factory/` path in any owns), so no line of `factory/RULES.md` is in reach.
 
 **Checks added or altered** (owner served, class; `data` = data, served by code):
 
@@ -71,14 +71,14 @@ File `measure/seeded/forge/sets.yaml`: add the top-level key `sets` after `roles
 
 `estimated`: exactly the step keys whose carrier is 3 (sorted).
 
-Test (a scratch script under `scratchpad/t-<task>-1`, json only): the set of `<folder>/<task>/<id>` over every `items` of the six folders' key.yaml files equals the set of `steps` keys, every value is in 1..5, and `estimated` is a subset of the `steps` keys; print both counts, both differences and the estimated count -> `88 88 [] [] <e>` (the tree holds 62 key files, 88 plants, 61 intact passages: verdict t-9200 spot-check).
+Test (a scratch script under `scratchpad/t-<task>-1`, json only): the set of `<folder>/<task>/<id>` over every `items` of the six folders' key.yaml files equals the set of `steps` keys, every value is in 1..5, and `estimated` is a subset of the `steps` keys; print both counts, both differences and the estimated count -> `88 88 [] [] <e>`.
 
 Hand-back: a list `<key> <step> <carrier>` for every row, carrier `map <section>`, `set spec <file>::<task>` or `estimate: <map row type matched>`.
 
 ### Item N2.2 The lines of measure/seeded/EXAMS.md
 
 Section 6, Running:
-- the Command bullet's first sentence becomes the `run` usage of N1 item 2, plus: "A set is a `sets` row of sets.yaml (the single exam: `all`, the six folders) or one folder under `measure/seeded/forge/`; tasks: every task of the set; rules: the role's (W-257); `--role` defaults to the folder's name for a one-folder set, else it is required. A task id is `<folder>/<task>`." Its sentence "The single exam: `--arm new --arm bare`, once per model" becomes: "The single exam, for every model alike (one protocol, comparable rows): first `--set all --role <a participant> --model <id> --arm bare --repeat 3` (bare built as `worker`, three runs on every task). Once that folder holds finished.txt, one run per participant, `--set all --role <role> --model <id> --arm new --arm bare`; it reuses the three bare runs and launches no bare. Participants, of one model or several, may then run in parallel. Never `--arm new` alone: without bare in the run, no task gets its third run on disagreement."
+- the Command bullet's first sentence becomes the `run` usage of N1 item 2, plus: "A set is a `sets` row of sets.yaml (the single exam: `all`, the six folders) or one folder under `measure/seeded/forge/`; tasks: every task of the set; rules: the role's (W-257); `--role` defaults to the folder's name for a one-folder set, else it is required. A task id is `<folder>/<task>`." Its sentence "The single exam: `--arm new --arm bare`, once per model" becomes: "The single exam, for every model alike (one protocol, comparable rows): first `--set all --role <a participant> --model <id> --arm bare --repeat 3` (bare built as `worker`, three runs on every task). Once it has finished, rerun it until a rerun launches no run (its runs.jsonl holds only run ids of earlier folders; at most twice, else no participant runs): an outage or a failed judge leaves a task under 3 reusable bare runs. Then one run per participant, `--set all --role <role> --model <id> --arm new --arm bare`; it reuses the three bare runs and launches no bare. Participants, of one model or several, may then run in parallel. Never `--arm new` alone: without bare in the run, no task gets its third run on disagreement."
 - the "Twice at least" bullet's last sentence becomes: "An arm row with `reuse: true` (old and bare) reuses earlier measured runs of the same set whose fingerprint is equal, whose key is unchanged and whose judges ran on today's judge model, at most 3 per task; new is launched at every exam."
 
 Section 7, Judging and scoring, a new bullet after "Report per arm": "**The table (W-291).** `seeded.py score --set all --table [--rule all|majority]` reads the latest finished folder of each participant (arm, role, model): solved of one total (strict under `all`), not run, unmeasured (an outage, never a miss), item runs caught, false alarms, the folder; then by role of origin (the task's folder) and by step (`sets.all.steps`; no step: `none`; passages have none; `<e> estimated`: steps with no carrier). The total is the plants any participant ran: compare it with the set (62 tasks, 88 plants). The `snapshot:` line must name one tree, harness and judge model and no task with differing bytes or keys, or the table compares unlike runs."
@@ -143,7 +143,7 @@ Test: a TREE-like row: `build` of the bare row with `as_role` for role `critic` 
 - return `sorted((rid for rid, r in ex.prior[0].items() if rid not in failed and matches(r, task, row["id"], fp) and keyed(ex, rid, task) and judged_now(ex, rid, jm)), key=lambda rid: (rid.split("-", 1)[0], int(rid.rsplit("-", 1)[1])))[:RUNS]` (earliest first by (stamp, seq): `-10` after `-9`).
 - `REFERENCE` stays the score's reference (seeded.py::reference).
 
-Test (new `test_reuse_by_data`, parametrized; ex type-built as in test_only_the_old_arm_is_reused, with `doc={"launch": {"judge_model": MODEL}}`, `keys={"T1": KEY}`, one judge row `J` and one score row `{"run": "A-1", "judge": "J", "catch": "caught", "key": seeded.key_digest(KEY)}`): (row, judge row model, prior runs, expected): `{"id": "bare"}` -> `[]`; `{"id": "bare", "reuse": True}`, J on MODEL -> `["A-1"]`; the same, J on `other` -> `[]`; score row judge `J9`, no row J9 -> `[]`; score row with `key` `"x"` -> `[]`; score row with no `key` -> `[]`; `{"id": "old"}` (no key `reuse`) -> `[]`; matching runs `A-1`, `A-2`, `A-9`, `A-10` -> `["A-1", "A-2", "A-9"]`.
+Test (new `test_reuse_by_data`, parametrized; ex type-built as in test_only_the_old_arm_is_reused, with `doc={"launch": {"judge_model": MODEL}}`, `keys={"T1": KEY}`, one judge row `J` and one score row `{"run": "A-1", "judge": "J", "catch": "caught", "key": seeded.key_digest(KEY)}`): (row, judge row model, prior runs, expected): `{"id": "bare"}` -> `[]`; `{"id": "bare", "reuse": True}`, J on MODEL -> `["A-1"]`; the same, J on `other` -> `[]`; score row judge `J9`, no row J9 -> `[]`; score row with `key` `"x"` -> `[]`; score row with no `key` -> `[]`; `{"id": "old"}` (no key `reuse`) -> `[]`; matching runs `A-1`, `A-2`, `A-9`, `A-10`, each with a score row as A-1's -> `["A-1", "A-2", "A-9"]`.
 
 ### Item 5. The participant table
 
@@ -168,7 +168,7 @@ Test: section 7, test_one_set_two_participants and test_table_edges.
 
 ### Item 6. forge/calibration.md R1 and R2 (fork F5, moved from N2 by F10)
 
-- R1, its run clause "the sets of the roles it prints as `due:` are run (`seeded.py run --set <role>`)" becomes: "the roles it prints as `due:` are run as participants of set `all`: per model first `seeded.py run --set all --role <a participant> --model <id> --arm bare --repeat 3`, then, once it has finished, `seeded.py run --set all --role <role> --model <id> --arm new --arm bare` (EXAMS.md section 6)".
+- R1, its run clause "the sets of the roles it prints as `due:` are run (`seeded.py run --set <role>`)" becomes: "the roles it prints as `due:` are run as participants of set `all`: per model first `seeded.py run --set all --role <a participant> --model <id> --arm bare --repeat 3`, then, once a rerun of it launches no run, `seeded.py run --set all --role <role> --model <id> --arm new --arm bare` (EXAMS.md section 6)".
 - R2, "runs the builder and critic sets now (M1) or the designer and Lead sets (M2)" becomes "runs the builder and critic (M1) or the designer and Lead (M2) as participants of set `all`".
 - Nothing else changes. Test: none (text); the merge commit carries `axes:` and `tier:` (a rule file).
 
@@ -272,7 +272,6 @@ Blind spots (`.claude/agents/critic.md`, Review form and plan gate): Grep -i `se
 - `worker` as the neutral name; its dummy `role_from` source (forge/COORDINATOR.md) is ignored by lead_role, as for the Lead's bare arm today.
 - The table takes the latest finished folder per participant; the folder column shows which.
 - The total is the union of plants run, not the set's count (an old exam scores without today's keys); EXAMS.md says compare.
-- At most RUNS (3) reused per task and arm, earliest first by (stamp, int(seq)).
 - The key digest is over the parsed key, not the file bytes: a reformatting keeps reuse.
 - Data first: N1's data test reads N2's row; arms.yaml goes with N1 (check_row refuses its new fields until N1), calibration.md too (its command needs `--role`).
 
@@ -290,7 +289,7 @@ Blind spots (`.claude/agents/critic.md`, Review form and plan gate): Grep -i `se
 - F3: item 5 (`um` column); guard 1; test lines 1, 2; table A.
 - F4: section 8 DoD; item 4 test.
 - F5: item 4 (judge_parts, judged_now); guard 3; item 4 test.
-- F6: item 4 sort; Small choices; item 4 test.
+- F6: item 4 sort; item 4 test.
 - F7: section 2; N2.1; items 1, 5; guard 5; test lines 1, 2.
 - F8: item 5 (judges).
 - F9: item 1 test; test lines 1, 2.
