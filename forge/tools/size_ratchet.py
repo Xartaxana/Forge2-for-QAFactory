@@ -1,7 +1,7 @@
 # card: C1-2
 """Size ratchet: each row of forge/budgets.json measured against its ceiling; a raised ceiling needs a raise line (B20).
 
-size_ratchet.py [--root D] [--base R]    exit 0 green, 1 a value above its ceiling, an unrecorded raise or a new mechanism with no complete `mechanism:` line, 2 cannot judge
+size_ratchet.py [--root D] [--base R]    exit 0 green, 1 a value above its ceiling, an unrecorded raise or a mechanism item with no complete row in forge/mechanisms.json that is new or was answered at the base, 2 cannot judge
 Units: bytes, nonblank_lines, rows (of a JSON {"rows": [...]}), limit (read by another tool; only its raise is judged here), mechanisms (B16 items), kept (TESTING.md reason lines).
 A row with `ceiling: null` is measured and printed, never judged (W-226); dropping a ceiling needs the raise line.
 A path with no file is `absent: 0`. `stage_start_load: null` is `not set` (F248): listed and counted, outside the exit.
@@ -19,7 +19,7 @@ UNITS = ("bytes", "nonblank_lines", "rows", "limit", "mechanisms", "kept")
 MECH = ("forge/tools/*.py", "forge/hooks/*.py", "factory/tools/*.py", "factory/hooks/*.py", "measure/tools/*.py", "forge/hooks/git/*",
         "forge/*.json", "forge/*.yaml", "factory/data/*.yaml")
 GATES, VIEWS = "factory/data/gate-rules.yaml", "factory/data/dashboard.yaml"  # JSON rows with `id` (frame 2c, count_rows)
-LINE = re.compile(r"^mechanism: (.+?) -- (.*)$", re.M)
+ROWS, KEYS = "forge/mechanisms.json", ("protects", "origin", "cost", "pays", "detector", "skip")  # the six answers, in the tree
 TESTS = ("forge/tests/**/*.py", "factory/tests/**/*.py")
 PRODUCT = tuple(d + "/**/*.py" for d in ("forge/tools", "forge/hooks", "factory/tools", "factory/hooks", "measure/tools")) + ("forge/hooks/git/*",)
 
@@ -91,25 +91,46 @@ def ids(root, rev, rel, prefix, key=None):
         raise ratchets.Refuse("%s: each row needs a string id" % rel)
 
 
-def covers(item, subject):
-    """A subject names an item by identity: a whole token equal to the id, with or without its prefix (t-2128 F2, not a substring)."""
-    return any(t in (item, item.partition(":")[2] or item) for t in re.split(r"[\s,]+", subject) + [subject.strip()])
+def answered(row, key):
+    """An answer: text that is not blank and does not start `not found`; a detector that starts `none` is a wish (COORDINATOR)."""
+    v = row.get(key) if isinstance(row, dict) else None
+    v = v.strip().lower() if isinstance(v, str) else ""
+    return bool(v) and not v.startswith("not found") and not (key == "detector" and v.startswith("none"))
+
+
+def gaps(root, rev, found):
+    """({item: keys not answered} for the items of found, ids naming no item) of ROWS at rev; None when rev holds no ROWS."""
+    doc = ratchets.base_doc(root, rev, ROWS, lambda line: None)
+    if doc is None:
+        return None
+    try:
+        rows = {ratchets.ident(r): r for r in doc["rows"]}
+        if len(rows) != len(doc["rows"]):
+            raise ValueError("a repeated id")
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ratchets.Refuse('%s at %s: must be {"rows": [{"id": "<item>", ...}]} (%s)' % (ROWS, rev[:12], exc))
+    miss = {i: [k for k in KEYS if not answered(rows.get(i), k)] for i in found}
+    return {i: m for i, m in miss.items() if m}, sorted(set(rows) - found)
 
 
 def owed(root, base, out):
-    """B16 (b): each mechanism new against the base needs a `mechanism: <it> -- protects ..; origin ..; cost ..; pays ..` line."""
-    log, code = ratchets.text_of(ratchets.git(root, "log", "--format=%B", "%s..HEAD" % base)), 0
-    new = items(root, "HEAD") - items(root, base)
-    for s in sorted({s for s, _ in LINE.findall(log)}):  # G7: one line per subject, however many commits carry it
-        if not any(covers(i, s) for i in new):
-            out("ignored: mechanism line `%s` names no new item" % s)
-    for item in sorted(new):
-        hit = [r for s, r in LINE.findall(log) if covers(item, s)][:1]
-        bad = [p for p in ("protects", "origin", "cost", "pays") if hit and not re.search(r"(^|; )%s [^;\s]" % p, hit[0])]
-        if bad or not hit:
-            out(ratchets.finding("mechanism::" + item, "needs a `mechanism:` line" if not hit else "line lacks " + ", ".join(bad)))
-            code = 1
-    return code
+    """B16 (b), the owner's word of 02.12.2026: an answer (item, key) missing at HEAD that was not missing at the base is a finding
+    (gaps only shrink; a new item, or one complete at the base, counts every key); so is ROWS absent at HEAD while the base holds
+    it; a rev with no ROWS has every item as a gap."""
+    head, old = items(root, "HEAD"), items(root, base)
+    g_now, g_was = gaps(root, "HEAD", head), gaps(root, base, old)
+    now = g_now or ({i: list(KEYS) for i in head}, [])
+    was = g_was or ({i: list(KEYS) for i in old}, [])
+    for s in now[1]:
+        out("ignored: mechanism row `%s` names no item" % s)
+    out("mechanism rows: %d of %d items answered" % (len(head) - len(now[0]), len(head)))
+    new = {i: [k for k in ks if k not in was[0].get(i, ())] for i, ks in now[0].items()}
+    for item in sorted(i for i in new if new[i]):
+        out(ratchets.finding("mechanism::" + item, "no complete row in %s: lacks %s" % (ROWS, ", ".join(new[item]))))
+    gone = g_now is None and g_was is not None
+    if gone:
+        out(ratchets.finding("mechanism::" + ROWS, "deleted at HEAD, the base holds it"))
+    return 1 if gone or any(new.values()) else 0
 
 
 def kept(root, rel):
