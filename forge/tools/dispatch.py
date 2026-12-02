@@ -386,7 +386,7 @@ def clash_of(loaded, task, rels, root):
 
 
 def wide(text):
-    """Item 1: one warning per pytest run in a backticked span of text that is wide: no path, a directory or WIDE whole files."""
+    """L-95 item 1: one warning per pytest run in a backticked span of text that is wide: no path, a directory or WIDE whole files."""
     out = []
     for run in [r for span in TICKS.findall(text or "") for r in PYTEST.findall(span.strip("`"))]:
         words = [w.strip("\"'").replace("\\", "/") for w in run.split()]
