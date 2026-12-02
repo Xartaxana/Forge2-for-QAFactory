@@ -959,7 +959,8 @@ def test_one_set_bare_first_then_reused(world, monkeypatch, capsys):
     bare = dict(doc["arms"][2], as_role="worker", role_from={"worker": "forge/COORDINATOR.md"}, reuse=True)
     doc = dict(doc, arms=[dict(doc["arms"][0], role_from={"scout": "forge/COORDINATOR.md"}), doc["arms"][1], bare])
     root = lay(tmp, doc, name="duo", folders=("critic", "scout"))
-    seeded.put_file(root, seeded.SETS_FILE, json.dumps({"roles": {"critic": {"units": ["a.md"]}}, "sets": DUO}).encode())
+    duo = {"duo": dict(DUO["duo"], steps={PLANT: 1})}  # spec test line 1: one plant has a step, the other none
+    seeded.put_file(root, seeded.SETS_FILE, json.dumps({"roles": {"critic": {"units": ["a.md"]}}, "sets": duo}).encode())
     for tail in (["--role", "critic", "--arm", "bare", "--repeat", "3"], ["--role", "critic", "--arm", "new", "--arm", "bare"],
                  ["--role", "scout", "--arm", "new", "--arm", "bare"]):
         assert seeded.main(["run", "--set", "duo", "--root", root] + tail) == 0
@@ -977,3 +978,67 @@ def test_one_set_bare_first_then_reused(world, monkeypatch, capsys):
     assert {s["role"] for s in specs if s["arm"] == "bare"} == {"worker"}, "the launch spec carries the role as built"
     assert seeded.main(["score", "--set", "duo", "--root", root, "--date", days[1]]) == 0
     assert any(l.startswith("critic/T1 T1.D1 forge-roles.1.md#c8 ") for l in capsys.readouterr().out.splitlines())
+    day2, day3 = days[1], days[2]
+    assert seeded.main(["score", "--set", "duo", "--root", root, "--table"]) == 0
+    got = capsys.readouterr().out.splitlines()
+    cell = lambda who, *c: "| %s %s | %s |" % (who, MODEL, " | ".join(c))
+    for want in ["table duo (rule all): 2 items, 2 intact passages, 3 participants; skipped (run did not finish): none",
+                 "snapshot: trees %s; harness fixture 1; judges %s; tasks with differing bytes: none; tasks with differing keys: none" % (
+                     doc["export"]["sha"], MODEL),
+                 "| participant | solved | not run | unmeasured | item runs caught | false alarms | passage runs marked | folder |",
+                 cell("new critic", "2 of 2", "0", "0", "6 of 6", "0 of 2", "0 of 6", day2), cell("new scout", "2 of 2", "0", "0", "6 of 6", "0 of 2", "0 of 6", day3),
+                 cell("bare worker", "0 of 2", "0", "0", "0 of 6", "0 of 2", "0 of 6", day3),
+                 cell("new critic", "scout", "1 of 1", "3 of 3", "0 of 1"), cell("new critic", "1", "1 of 1", "3 of 3", "0 estimated"),
+                 cell("new critic", "none", "1 of 1", "3 of 3", "0 estimated")]:
+        assert want in got, (want, "\n".join(got))
+
+
+def srow(task="T1", item="T1.D1", catch="caught", run="r1", arm="new", fp=None, kind="item", **extra):
+    """A score row as run writes it, an old one when `role` and `key` are not given."""
+    return dict({"task": task, "item": item, "ledger_row": "L", "kind": kind, "arm": arm, "run": run, "rep": 1, "judge": "-", "catch": catch,
+                 "fingerprint": dict({"model": MODEL, "tree": "t", "harness": "h 1", "task": "k"}, **(fp or {}))}, **extra)
+
+
+NEW_ROW = "| new critic %s | " % MODEL
+TWO = [srow(task="T2", item="T2.D1", arm="bare", run="b1", catch="missed")]
+OPEN = (lambda r: {"20261201": (r, True)})
+TABLE_B = [  # (day -> (rows, finished) , extra runs.jsonl rows, sets (bytes or dict), argv tail, exit, fragments); expected from: spec section 5 table A, test line 2
+    (OPEN([srow()] + TWO), [], None, [], 0, [NEW_ROW + "1 of 2 | 1 | 0 | 1 of 1 | 0 of 0 | 0 of 0 | 20261201 |"]),  # no rows on T2 -> not run 1
+    (OPEN([srow(), srow(task="T2", item="T2.D1", catch="unmeasured")]), [], None, [], 0, [NEW_ROW + "1 of 2 | 0 | 1 | 1 of 1 | "]),
+    ({"20261201": ([srow()], True), "20261202": ([srow(catch="missed")], True)}, [], None, [], 0, [NEW_ROW + "0 of 1 | 0 | 0 | 0 of 1 | 0 of 0 | 0 of 0 | 20261202 |"]),
+    ({"20261201": ([srow()], True), "20261202": ([srow(catch="missed")], False)}, [], None, [], 0,
+     [NEW_ROW + "1 of 1 | 0 | 0 | 1 of 1 | 0 of 0 | 0 of 0 | 20261201 |", "skipped (run did not finish): 20261202"]),
+    (OPEN([srow()]), [], None, [], 0, [NEW_ROW + "1 of 1 | ", NEW_ROW + "critic | 1 of 1 | 1 of 1 | 0 of 0 |", "tasks with differing keys: none"]),  # an old row
+    (OPEN([srow(judge="J1"), srow(run="r2", judge="J2")]), [{"run": "J1", "fingerprint": {"model": MODEL}}, {"run": "J2", "fingerprint": {"model": "other"}}],
+     None, [], 0, ["judges %s, other;" % MODEL]),
+    (OPEN([srow(judge="J9")]), [], None, [], 0, ["judges unfound J9;"]),
+    (OPEN([srow(), srow(arm="bare", run="b1", fp={"task": "k2"})]), [], None, [], 0, ["tasks with differing bytes: T1;"]),
+    (OPEN([srow(key="a"), srow(arm="bare", run="b1", key="b")]), [], None, [], 0, ["tasks with differing keys: T1"]),
+    (OPEN([srow(key="a"), srow(arm="bare", run="b1")]), [], None, [], 0, ["tasks with differing keys: T1"]),  # a row with no key is `unrecorded`
+    (OPEN([srow(), srow(arm="bare", run="b1", fp={"harness": "h 2"})]), [], None, [], 0, ["harness h 1, h 2;"]),
+    (OPEN([srow(task="critic/T1", role="critic")]), [], {"all": {"folders": ["critic"], "steps": {PLANT: 1}, "estimated": [PLANT]}}, [], 0, [NEW_ROW + "1 | 1 of 1 | 1 of 1 | 1 estimated |"]),
+    (OPEN([srow(run=r, rep=n, catch=c) for n, (r, c) in enumerate((("r1", "caught"), ("r2", "caught"), ("r3", "missed")), 1)]), [], None, ["--rule", "majority"], 0,
+     ["table critic (rule majority): ", NEW_ROW + "1 of 1 | 0 | 0 | 2 of 3 |"]),
+    (OPEN([srow(run=r, rep=n, catch=c) for n, (r, c) in enumerate((("r1", "caught"), ("r2", "caught"), ("r3", "missed")), 1)]), [], None, [], 0, [NEW_ROW + "0 of 1 | 0 | 0 | 2 of 3 |"]),
+    (OPEN([srow()]), [], b"{", [], 0, ["by step: not shown ("]),
+    (OPEN([srow()]), [], None, ["--date", "20261201"], 2, ["--table reads the latest folder"]),
+    ({}, [], None, [], 2, ["no finished result folder (skipped: none)"]),
+    ({"20261201": ([srow()], False)}, [], None, [], 2, ["no finished result folder (skipped: 20261201)"]),
+]
+
+
+@pytest.mark.parametrize("days,judges,sets,tail,code,want", TABLE_B)
+def test_table_edges(tmp_path, capsys, days, judges, sets, tail, code, want):
+    root = str(tmp_path)
+    for day, (scores, finished) in days.items():
+        folder = os.path.join(root, seeded.RUNS_REL, "critic", day)
+        seeded.put_file(root, "%s/critic/%s/scores.jsonl" % (seeded.RUNS_REL, day), "".join(json.dumps(s) + "\n" for s in scores).encode())
+        seeded.put_file(root, "%s/critic/%s/runs.jsonl" % (seeded.RUNS_REL, day), "".join(json.dumps(r) + "\n" for r in judges).encode())
+        if finished:
+            seeded.put_file(root, "%s/critic/%s/%s" % (seeded.RUNS_REL, day, seeded.FINISHED), b"")
+    if sets is not None:
+        seeded.put_file(root, seeded.SETS_FILE, sets if isinstance(sets, bytes) else json.dumps({"roles": {"critic": {"units": ["a.md"]}}, "sets": sets}).encode())
+    assert seeded.main(["score", "--set", "critic", "--table", "--root", root] + tail) == code
+    out = capsys.readouterr().out
+    for fragment in want:
+        assert fragment in out, (fragment, out)

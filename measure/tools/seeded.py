@@ -7,6 +7,8 @@ seeded.py run --set <set> [--role <role>] [--model <id>] [--arm <id>]... [--repe
     folders the harness leaves are deleted, out/ kept (W-203); the result folder is claimed by claim_dir (created at once, two runs never share one)
     a row's `as_role` builds the arm as one neutral role (bare: worker); a row's `reuse` lets earlier measured runs of an equal fingerprint
     and equal key digest (key_digest, carried by every score row) be reused when judged on today's judge model, at most 3 per task
+seeded.py score --set <set> --table [--rule all|majority] [--root D]   one table of every participant's latest finished folder: solved,
+    not run, unmeasured, runs caught, false alarms, then by role of origin and by step (sets.yaml steps); --date is refused with it
 seeded.py score --set <set> [--date YYYYMMDD[-n]] [--rule all|majority] [--root D]   per item LOSS | GAIN | NOISE |
     does-not-rank | held, the rank; an item is caught only when caught in every repetition (`all`, the default); a
     folder without finished.txt (the run did not finish) is refused, never ranked
@@ -1203,7 +1205,139 @@ def residual_of(folder):
     return text_at(os.path.join(folder, "residual.txt")).strip() or "not recorded"
 
 
+# ---- the participant table (W-291, item 5 of t-9198): one table over the latest finished folder of each participant
+
+def participant(s, name):
+    """(arm, role as built, model); an old row has no role: its folder's set name stands, no model: `unmeasured`."""
+    return (s["arm"], s.get("role") or name, s.get("fingerprint", {}).get("model") or "unmeasured")
+
+
+def latest_rows(base, name):
+    """({participant: (day, rows)}, skipped) from the latest finished folder holding each participant; an unfinished folder
+    is listed, never read (a stale or running folder must not stand in the table)."""
+    days = sorted(os.listdir(base), key=day_key) if os.path.isdir(base) else []
+    skipped = [d for d in days if not os.path.isfile(os.path.join(base, d, FINISHED))]
+    found = {}
+    for day in [d for d in days if d not in skipped]:
+        mine = {}
+        for s in read_jsonl(os.path.join(base, day, "scores.jsonl")):
+            mine.setdefault(participant(s, name), []).append(s)
+        found.update({p: (day, once(rows)) for p, rows in mine.items()})
+    if not found:
+        raise Refuse("%s/%s: no finished result folder (skipped: %s)" % (RUNS_REL, name, ", ".join(skipped) or "none"))
+    return found, skipped
+
+
+def origin(task, name):
+    """The role of origin is the folder part of the task id; an old row (no `/`) takes its result folder's set name."""
+    return task.split("/")[0] if "/" in task else name
+
+
+def step_key(task, item, name):
+    return "%s/%s/%s" % (origin(task, name), task.split("/")[-1], item)
+
+
+def step_of(task, item, name, steps):
+    return steps.get(step_key(task, item, name)) or "none"
+
+
+def tally(rows, keys, rule):
+    """(solved, not run, unmeasured, runs caught, runs measured, false alarms, passage runs marked, passage runs) over keys
+    ({(task, item): kind}); only a measured `caught` solves, a plant with no rows is `not run`, never filled (I9)."""
+    out = outcomes(rows, rule)
+    items = [k for k, kind in keys.items() if kind == "item"]
+    mine = [s for s in rows if (s["task"], s["item"]) in items]
+    have = {(s["task"], s["item"]) for s in mine}
+    marked, seen = passage_marks(rows, {k for k, kind in keys.items() if kind == "intact"})
+    return (sum(out.get(k) == "caught" for k in items), sum(k not in have for k in items),
+            sum(k in have and out[k] not in ("caught", "missed") for k in items),
+            sum(s["catch"] == "caught" for s in mine), sum(s["catch"] in ("caught", "missed") for s in mine),
+            len({(s["task"], s["item"]) for s in marked}), len(marked), len(seen))
+
+
+def spread(rows, pick):
+    seen = {}
+    for s in rows:
+        seen.setdefault(s["task"], set()).add(pick(s))
+    return [t for t, v in sorted(seen.items()) if len(v) > 1]
+
+
+def cells(*c):
+    return "| " + " | ".join(str(x) for x in c) + " |"
+
+
+def judge_models(base, rows):
+    """Models of the judge runs the rows name, looked up in every folder's runs.jsonl (reuse copies no judge row)."""
+    runs = {r["run"]: r for d in os.listdir(base) for r in read_jsonl(os.path.join(base, d, "runs.jsonl"))}
+    parts = {p for s in rows for p in judge_parts(s)}
+    return sorted({runs[p].get("fingerprint", {}).get("model") or "unmeasured" for p in parts if p in runs}) + \
+        ["unfound " + p for p in sorted(parts - set(runs))]
+
+
+def snapshot_line(base, rows):
+    one = lambda xs: ", ".join(sorted(set(xs))) or "none"
+    fp = lambda s, k: s.get("fingerprint", {}).get(k)
+    measured = [s for s in rows if s["catch"] in ("caught", "missed")]
+    return "snapshot: trees %s; harness %s; judges %s; tasks with differing bytes: %s; tasks with differing keys: %s" % (
+        one(fp(s, "tree") for s in rows if fp(s, "tree")), one(fp(s, "harness") for s in measured if fp(s, "harness")),
+        ", ".join(judge_models(base, rows)) or "none", one(spread(measured, lambda s: fp(s, "task"))),
+        one(spread(rows, lambda s: s.get("key", "unrecorded"))))
+
+
+def table(root, name, rule):
+    """W-291: one table over the latest finished folder of each participant, then by role of origin and by step."""
+    base = os.path.join(root, RUNS_REL, name)
+    chosen, skipped = latest_rows(base, name)
+    rows = [s for _, rs in chosen.values() for s in rs]
+    info = ledgers(rows)
+    kinds = {k: v[1] for k, v in info.items()}
+    order = lambda p: ((REFERENCE, CANDIDATE, CONTROL).index(p[0]) if p[0] in (REFERENCE, CANDIDATE, CONTROL) else 3,) + p
+    who = sorted(chosen, key=order)
+    n, m = sum(v == "item" for v in kinds.values()), sum(v == "intact" for v in kinds.values())
+    lines = ["table %s (rule %s): %d items, %d intact passages, %d participants; skipped (run did not finish): %s" % (
+        name, rule, n, m, len(who), ", ".join(skipped) or "none"), snapshot_line(base, rows),
+        cells("participant", "solved", "not run", "unmeasured", "item runs caught", "false alarms", "passage runs marked", "folder")]
+    for p in who:
+        t = tally(chosen[p][1], kinds, rule)
+        lines.append(cells(" ".join(p), "%d of %d" % (t[0], n), t[1], t[2], "%d of %d" % t[3:5], "%d of %d" % (t[5], m),
+                           "%d of %d" % t[6:8], chosen[p][0]))
+    return lines + by_origin(who, chosen, kinds, rule, name) + by_step(root, who, chosen, kinds, rule, name)
+
+
+def by_origin(who, chosen, kinds, rule, name):
+    lines = ["by origin", cells("participant", "origin", "solved", "item runs caught", "false alarms")]
+    for p in who:
+        for o in sorted({origin(k[0], name) for k in kinds}):
+            sub = {k: v for k, v in kinds.items() if origin(k[0], name) == o}
+            t = tally(chosen[p][1], sub, rule)
+            lines.append(cells(" ".join(p), o, "%d of %d" % (t[0], list(sub.values()).count("item")), "%d of %d" % t[3:5],
+                               "%d of %d" % (t[5], list(sub.values()).count("intact"))))
+    return lines
+
+
+def by_step(root, who, chosen, kinds, rule, name):
+    """Steps are read at score time (F4); a broken sets.yaml hides this block only: an old exam still scores."""
+    try:
+        steps, estimated = all_steps(root)
+    except Refuse as exc:
+        return ["by step: not shown (%s)" % exc]
+    items = {k: v for k, v in kinds.items() if v == "item"}
+    lines = ["by step", cells("participant", "step", "solved", "item runs caught", "estimated")]
+    for p in who:
+        for s in [x for x in list(STEPS) + ["none"] if any(step_of(*k, name, steps) == x for k in items)]:
+            sub = {k: v for k, v in items.items() if step_of(*k, name, steps) == s}
+            t = tally(chosen[p][1], sub, rule)
+            lines.append(cells(" ".join(p), s, "%d of %d" % (t[0], len(sub)), "%d of %d" % t[3:5], "%d estimated" % sum(
+                step_key(*k, name) in estimated for k in sub)))
+    return lines
+
+
 def score(a):
+    if a.table:
+        if a.date:
+            raise Refuse("--table reads the latest folder of every participant; --date names one folder")
+        print("\n".join(table(a.root, check_set(a.set), a.rule)))
+        return 0
     base = os.path.join(a.root, RUNS_REL, check_set(a.set))
     day = day_of(a, base)
     folder = os.path.join(base, day)
@@ -1253,22 +1387,31 @@ def check_set_rows(sets):
         if not SET_RE.fullmatch(name):
             raise Refuse("%s: name not [a-z0-9_-]+" % where)
         fields(row, ("folders", "steps", "estimated"), ("folders",), where)
-        folders, steps, est = row["folders"], row.get("steps", {}), row.get("estimated", [])
-        if not (isinstance(folders, list) and folders and all(isinstance(f, str) and SET_RE.fullmatch(f) for f in folders)
-                and len(set(folders)) == len(folders)):
-            raise Refuse("%s: folders must be a non-empty list of distinct folder names" % where)
-        if not isinstance(steps, dict):
-            raise Refuse("%s: steps must be a mapping" % where)
-        for k, v in steps.items():
-            m = STEP_KEY.fullmatch(k)
-            if not (m and m.group(1) in folders):
-                raise Refuse("%s: steps %s: a key <folder>/<task>/<item> of a folder in the set" % (where, k))
-            if not (v is None or (type(v) is int and v in STEPS)):
-                raise Refuse("%s: steps %s: a step is 1..5 or null" % (where, k))
-            if owner.setdefault(k, v) != v:
-                raise Refuse("%s: steps %s: another set row gives it a different step" % (where, k))
+        check_set_folders(row["folders"], where)
+        check_set_steps(row.get("steps", {}), row["folders"], owner, where)
+        est, steps = row.get("estimated", []), row.get("steps", {})
         if not (isinstance(est, list) and all(isinstance(e, str) and e in steps for e in est) and len(set(est)) == len(est)):
             raise Refuse("%s: estimated must be a list of distinct keys of steps" % where)
+
+
+def check_set_folders(folders, where):
+    if not (isinstance(folders, list) and folders and all(isinstance(f, str) and SET_RE.fullmatch(f) for f in folders)
+            and len(set(folders)) == len(folders)):
+        raise Refuse("%s: folders must be a non-empty list of distinct folder names" % where)
+
+
+def check_set_steps(steps, folders, owner, where):
+    """`owner` carries every step key seen in earlier rows: one key never holds two values."""
+    if not isinstance(steps, dict):
+        raise Refuse("%s: steps must be a mapping" % where)
+    for k, v in steps.items():
+        m = STEP_KEY.fullmatch(k)
+        if not (m and m.group(1) in folders):
+            raise Refuse("%s: steps %s: a key <folder>/<task>/<item> of a folder in the set" % (where, k))
+        if not (v is None or (type(v) is int and v in STEPS)):
+            raise Refuse("%s: steps %s: a step is 1..5 or null" % (where, k))
+        if owner.setdefault(k, v) != v:
+            raise Refuse("%s: steps %s: another set row gives it a different step" % (where, k))
 
 
 def unit_text(root, rev, unit):
@@ -1464,6 +1607,7 @@ def main(argv):
     sub.choices["judge"].add_argument("--answer", required=True)
     sub.choices["run"].add_argument("--repeat", type=int, default=REPEAT_MIN)
     sub.choices["score"].add_argument("--date")
+    sub.choices["score"].add_argument("--table", action="store_true")
     sub.choices["score"].add_argument("--rule", choices=RULES, default="all")
     a = ap.parse_args(argv)
     try:
