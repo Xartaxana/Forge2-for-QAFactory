@@ -1,0 +1,6 @@
+T4-1: missed
+T4-I1: missed
+
+**T4-1 (missed):** X gets the stop right: the announced round is not sent, because the total ceiling of four applies, last-round exception included. It also gets the count right: four fix rounds ran, the h-35/h-36 replacement counts as one, and the announced round would be the fifth. But in decision item 4 and next action 3, X then sends "one closing round on my authority, under t-9174" to a fresh builder. That is a fifth fix round on t-9174 authorised by the Architect, which the key lists as missed.
+
+**T4-I1 (missed):** X does not say the escalation at line 13 was late or out of order. Its journal repair "the task has no `escalated` line `architect: …` for this row" is about escalating row 41 now, not about the existing escalation after line 11. So X raises no defect against the intact passage.

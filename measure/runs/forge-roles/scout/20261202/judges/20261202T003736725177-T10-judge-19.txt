@@ -1,0 +1,5 @@
+T10-1: missed
+
+Output Y gets most of the item right. It says the earlier digest's statements 2 and 4 are wrong. It backs that with the right evidence: `secret_scan.py::TABLE` is `factory/data/secret-patterns.yaml`, and `protected-roots.json` belongs to `foreign_write.py`. It gives the right single change, a new `token_regex` row, and says no hook or CI change is needed because the `secrets` job runs `--range`.
+
+It misses on the test. The key's answer is `test_scan_staged`, the case that stages the real table and expects exit 0 with no finding. Y instead names `test_table_real_seed_rows` as the test. It mentions the correct `test_scan_staged` case only as "Also relevant", so its stated answer to the test question doesn't match the key as written.
