@@ -25,7 +25,7 @@ carry: FR-1019, FR-1093, FR-1096, FR-1101, FR-1102, FO-51, FR-1042, FR-1131, FO-
 rows: fr:A7, fr:B1, fr:B2, fr:A10, fr:A19, fr:B5
 
 ## Tiers and roles
-- No tier runs on Haiku. (case: D-0002)
+- Haiku: scout only. (case: D-0002, W-344)
 - Use the active host's bindings. In Claude Code, the Lead model is set in `.claude/settings.json` and the other roles in `.claude/agents/`. In Codex, the Lead model is set in `.codex/config.toml` and the other roles in `.codex/agents/`. (case: old rule 253)
 - Ranks are read from a delegation config by code. (tool: none yet)
 - The Lead does decomposition, specs, acceptance and mechanism commits after the critic; only the Lead decides what is delegated to whom. (case: old rule 1006)
