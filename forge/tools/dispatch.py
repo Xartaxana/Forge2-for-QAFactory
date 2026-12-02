@@ -418,7 +418,7 @@ def prepared(a, loaded, carry):
     if a.role == "builder":
         for line in wide("%s %s" % (dod or "", a.test or "")):
             print(line)
-    code =check(header(a, task, rels, dod, carry), a.root, bases)  # one git worktree list per new (t-2133 N4)
+    code = check(header(a, task, rels, dod, carry), a.root, bases)  # one git worktree list per new (t-2133 N4)
     clash = clash_of(loaded, task, rels, a.root)
     if clash:
         print(clash)
