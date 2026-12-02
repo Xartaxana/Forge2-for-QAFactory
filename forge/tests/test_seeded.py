@@ -68,7 +68,7 @@ def world(tmp_path_factory):
            "arms": [{"id": "new", "kind": "tree_overlay", "source": f2, "remove": [], "closure": [], "model": MODEL,
                      "put": {"instructions": "CLAUDE.md", "role": ".claude/agents/<role>.md"}},
                     {"id": "old", "kind": "tree_overlay", "source": old, "remove": rules, "closure": ["docs/TESTING.md"],
-                     "put": {"instructions": "CLAUDE.md", "role": ".claude/agents/<role>.md"}, "model": MODEL},
+                     "put": {"instructions": "CLAUDE.md", "role": ".claude/agents/<role>.md"}, "model": MODEL, "reuse": True},
                     {"id": "bare", "kind": "tree_overlay", "source": f2, "put": {"role": ".claude/agents/<role>.md"},
                      "remove": rules, "closure": [], "model": MODEL, "body": "Do the task."}]}
     return tmp, doc
@@ -80,13 +80,14 @@ def harness_home(tmp_path, monkeypatch):
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
 
 
-def lay(tmp, doc, key=KEY, name="root"):
-    """A repo root holding arms.yaml and set critic/T1; a value given as bytes is written as is (broken files)."""
+def lay(tmp, doc, key=KEY, name="root", folders=("critic",)):
+    """A repo root holding arms.yaml and the task T1 (same key) under each folder; a value given as bytes is written as is (broken files)."""
     root = os.path.join(tmp, name)
-    for rel, value in ((seeded.ARMS_REL, doc), (seeded.SETS_REL + "/critic/T1/key.yaml", key)):
-        seeded.put_file(root, rel, value if isinstance(value, bytes) else json.dumps(value).encode())
-    seeded.put_file(root, seeded.SETS_REL + "/critic/T1/task.md", b"review the diff in input/\n")
-    seeded.put_file(root, seeded.SETS_REL + "/critic/T1/input/d.diff", b"+for i in range(n + 1):\n")
+    seeded.put_file(root, seeded.ARMS_REL, doc if isinstance(doc, bytes) else json.dumps(doc).encode())
+    for f in folders:
+        seeded.put_file(root, "%s/%s/T1/key.yaml" % (seeded.SETS_REL, f), key if isinstance(key, bytes) else json.dumps(key).encode())
+        seeded.put_file(root, "%s/%s/T1/task.md" % (seeded.SETS_REL, f), b"review the diff in input/\n")
+        seeded.put_file(root, "%s/%s/T1/input/d.diff" % (seeded.SETS_REL, f), b"+for i in range(n + 1):\n")
     return root
 
 
@@ -354,7 +355,7 @@ def test_three_exams_with_reuse(world, monkeypatch, capsys):
     assert days[2].endswith("-3") and len(set(old_runs)) == len(old_runs) == 3, (days, old_runs, out)
     new2, new3 = [{r["run"] for r in folder if r["arm"] == "new"} for folder in runs[1:]]
     assert new3 and not new3 & new2, "Q5 re-run: the new arm is always launched, never reused (critic t-2062 r2 M2)"
-    assert "T1 T1.D1 forge-roles.1.md#c8 LOSS | old 3/3 caught; new 0/3 caught; bare 0/2 caught" in lines, lines
+    assert "critic/T1 T1.D1 forge-roles.1.md#c8 LOSS | old 3/3 caught; new 0/3 caught; bare 0/2 caught" in lines, lines
     assert lines[-2:] == ["rank: does not rank (1 discriminating, 0 unmeasured; LOSS 1, GAIN 0)",
                           "residual: tools Read, Glob, Grep: no run, no write; judged_by run items: none"], lines
     os.remove(os.path.join(base, days[1], "residual.txt"))
@@ -396,6 +397,10 @@ REFUSALS = [  # (what to change, expected fragment, expected from)
     ({"arm_field": {"source": {"repo": "x", "sha": "0" * 40}}}, "frozen sha", "S11-1 edge: frozen sha unreachable"),
     ({"copies": "f2/inside"}, "outside every repo", "S11-1 edge: copies_root inside a repo"),
     ({"arm_field": {"role_from": {"critic": "GONE.md"}}}, "row new: put source GONE.md missing", "L-72: role_from path absent, row and path named"),
+    ({"arm_field": {"as_role": "worker"}}, "as_role worker needs a role_from row", "spec item 3: as_role with no role_from entry"),
+    ({"arm_field": {"as_role": "Worker", "role_from": {"worker": "forge/COORDINATOR.md"}}}, "as_role Worker needs a role_from row",
+     "spec item 3: as_role not a role name"),
+    ({"arm_field": {"reuse": "yes"}}, "field reuse must be a bool", "spec item 3: reuse is a bool"),
     ({"arm_field": {"model": "other"}}, "rows differ in model", "I1: differing rows still refused"),
     ({"launch": {"judge_model": ""}}, "launch: judge_model is empty", "W-258: an empty judge_model is refused by name"),
     ({"launch": {"sessions_dir": ["a"]}}, "launch: field sessions_dir must be a str",
@@ -711,19 +716,22 @@ def test_item_score_over_repetitions_both_ways():
 
 def test_a_run_with_an_unmeasured_catch_is_not_reused(tmp_path, monkeypatch):
     run = lambda rid: {"run": rid, "arm": "old", "task": "T1", "status": "measured", "fingerprint": {"model": MODEL}}
-    mark = lambda rid, rep, c: {"run": rid, "task": "T1", "item": "D", "rep": rep, "catch": c}
-    ex = type("Ex", (), {"out": str(tmp_path), "here": set(), "repeat": 2, "prior": (
+    mark = lambda rid, rep, c: {"run": rid, "task": "T1", "item": "D", "rep": rep, "catch": c, "key": seeded.key_digest(KEY)}
+    ex = type("Ex", (), {"out": str(tmp_path), "here": set(), "repeat": 2, "doc": {"launch": {"judge_model": MODEL}}, "keys": {"T1": KEY}, "prior": (
         {"A-1": run("A-1"), "A-2": run("A-2")}, [mark("A-1", 1, "caught"), mark("A-2", 2, "unmeasured")])})()
     monkeypatch.setattr(seeded, "run_once", lambda ex, task, row, rep: [mark("B-%d" % rep, rep, "caught")])
-    got = seeded.repeated(ex, "T1", {"id": "old"}, seeded.reuse(ex, "T1", {"id": "old"}, {"model": MODEL}))
+    old = {"id": "old", "reuse": True}
+    got = seeded.repeated(ex, "T1", old, seeded.reuse(ex, "T1", old, {"model": MODEL}))
     assert [s["run"] for s in got] == ["A-1", "B-2"] and seeded.outcomes(got) == {("T1", "D"): "caught"}, "D-16 H"
 
 
 def test_only_the_old_arm_is_reused():
-    ex = type("Ex", (), {"prior": ({"A-1": {"run": "A-1", "arm": "bare", "task": "T1", "status": "measured", "fingerprint": {"model": MODEL}}}, [])})()
+    scored = {"run": "A-1", "task": "T1", "item": "T1.D1", "catch": "caught", "key": seeded.key_digest(KEY)}
+    ex = type("Ex", (), {"doc": {"launch": {"judge_model": MODEL}}, "keys": {"T1": KEY}, "prior": (
+        {"A-1": {"run": "A-1", "arm": "bare", "task": "T1", "status": "measured", "fingerprint": {"model": MODEL}}}, [scored])})()
     assert seeded.reusable(ex, "T1", {"id": "bare"}, {"model": MODEL}) == [], "item 2: bare is launched fresh"
     ex.prior[0]["A-1"]["arm"] = "old"
-    assert seeded.reusable(ex, "T1", {"id": "old"}, {"model": MODEL}) == ["A-1"], "control: the old arm is reused"
+    assert seeded.reusable(ex, "T1", {"id": "old", "reuse": True}, {"model": MODEL}) == ["A-1"], "control: the old arm is reused"
 
 
 def test_two_arms_without_old(world, monkeypatch, capsys):
@@ -737,7 +745,7 @@ def test_two_arms_without_old(world, monkeypatch, capsys):
     assert seeded.main(["score", "--set", "critic", "--root", root]) == 0
     lines = capsys.readouterr().out.splitlines()
     ruler = "ruler %s: model claude-opus-5-5; solved %d of 1 items; false alarms 0 of 1 intact passages (0 of 3 passage runs marked); net %d"
-    assert "T1 T1.D1 forge-roles.1.md#c8 GAIN | old 0/0 caught; new 3/3 caught; bare 0/3 caught" in lines, lines
+    assert "critic/T1 T1.D1 forge-roles.1.md#c8 GAIN | old 0/0 caught; new 3/3 caught; bare 0/3 caught" in lines, lines
     assert lines[-5:] == [ruler % ("new", 1, 1), ruler % ("bare", 0, 0), "unsure twice, read by hand (L-83): none",
                           "rank: none (no old arm, reference bare; LOSS 0, GAIN 1)",
                           "residual: tools Read, Glob, Grep: no run, no write; judged_by run items: none"], lines
@@ -861,3 +869,108 @@ def test_due_family_name(tmp_path, capsys, model, bound, line):
 
 def test_data_rows_of_the_new_sets():
     assert seeded.load_arms(ROOT)["arms"] and seeded.load_sets(ROOT)["architect"], "item 5: the committed files pass"
+    keys = {t: seeded.load_key(ROOT, *t.split("/")) for t in seeded.task_ids(ROOT, "all")}
+    seeded.check_steps(ROOT, "all", keys)  # spec test line 5: every step of set `all` names a plant of its keys
+
+
+# ---- spec t-9198 N1: the set, role and reuse by data
+DUO = {"duo": {"folders": ["critic", "scout"]}}
+PLANT = "critic/T1/T1.D1"
+SET_ROWS = [  # (sets value (None: no sets.yaml), argv tail, exit, fragment or the task ids run); expected from: spec section 5 table A
+    (None, ["--set", "critic"], 0, ["critic/T1"]), (DUO, ["--set", "duo"], 2, "set duo holds 2 folders"),
+    (DUO, ["--set", "duo", "--role", ""], 2, "--role '': a role name"), (DUO, ["--set", "duo", "--role", "Scout"], 2, "--role 'Scout': a role name"),
+    (DUO, ["--set", "duo", "--role", "critic"], 0, ["critic/T1", "scout/T1"]), (DUO, ["--set", "nothing"], 2, "no set row"),
+    ({"critic": {"folders": ["critic"]}}, ["--set", "critic"], 2, "a set row in"),
+    ({"duo": {"folders": []}}, ["--set", "duo"], 2, "duo: folders"), ({"duo": {"folders": ["critic", "critic"]}}, ["--set", "duo"], 2, "duo: folders"),
+    ({"duo": {"folders": ["x/y"]}}, ["--set", "duo"], 2, "duo: folders"), ({"duo": {"folders": ["critic", "gone"]}}, ["--role", "critic", "--set", "duo"], 2, "gone: no task"),
+    ({"duo": {"folders": ["critic"], "x": 1}}, ["--set", "duo", "--role", "critic"], 2, "unknown field x"),
+    *[({"duo": {"folders": ["critic"], "steps": {PLANT: v}}}, ["--set", "duo", "--role", "critic"], 0, ["critic/T1"]) for v in (1, 5, None)],
+    *[({"duo": {"folders": ["critic"], "steps": {PLANT: v}}}, ["--set", "duo", "--role", "critic"], 2, PLANT) for v in (0, 6, True, 1.0, "2")],
+    *[({"duo": {"folders": ["critic"], "steps": {k: 1}}}, ["--set", "duo", "--role", "critic"], 2, k) for k in ("critic/T1", "scout/T1/T1.D1")],
+    *[({"duo": {"folders": ["critic"], "steps": {"critic/T1/" + i: 1}}}, ["--set", "duo", "--role", "critic"], 2, "no such plant") for i in ("T9", "I1")],
+    ({"duo": {"folders": ["critic"], "steps": {PLANT: 1}, "estimated": ["critic/T1/T9"]}}, ["--set", "duo", "--role", "critic"], 2, "estimated"),
+    ({"duo": {"folders": ["critic"], "steps": {PLANT: 1}, "estimated": PLANT}}, ["--set", "duo", "--role", "critic"], 2, "estimated"),
+    *[({"duo": {"folders": ["critic"], "steps": {PLANT: 2}}, "b": {"folders": ["critic"], "steps": {PLANT: v}}}, ["--set", "duo", "--role", "critic"], c, f)
+      for v, c, f in ((3, 2, PLANT), (2, 0, ["critic/T1"]))],
+]
+
+
+@pytest.mark.parametrize("sets,tail,code,want", SET_ROWS)
+def test_set_rows(world, monkeypatch, capsys, tmp_path, sets, tail, code, want):
+    tmp, doc = world
+    root = lay(str(tmp_path), doc, folders=("critic", "scout"))
+    if sets is not None:
+        seeded.put_file(root, seeded.SETS_FILE, json.dumps({"roles": {"critic": {"units": ["a.md"]}}, "sets": sets}).encode())
+    ran = []
+    monkeypatch.setattr(seeded, "run_task", lambda ex, task, rows: ran.append(task) or {})
+    assert seeded.main(["run", "--root", root] + tail) == code
+    out = capsys.readouterr().out
+    assert (want in out) if code == 2 else sorted(ran) == want, out
+    assert os.path.isdir(os.path.join(root, seeded.RUNS_REL)) == (code == 0), "a refusal leaves no result folder"
+
+
+def test_claim_dir_takes_the_next_name(tmp_path):
+    """Two runs started together: the folder is claimed by creating it, the loser gets <day>-2 (spec item 2)."""
+    (tmp_path / "20261202").mkdir()
+    got = seeded.claim_dir(str(tmp_path), "20261202")
+    assert got == str(tmp_path / "20261202-2") and os.path.isdir(got)
+
+
+def test_bare_is_one_role_for_every_participant(world):
+    """Spec item 3: as_role builds bare as `worker` whatever role the participant has; the two builds are the same bytes."""
+    tmp, doc = world
+    root, bare = lay(tmp, doc, name="asrole"), dict(doc["arms"][2], as_role="worker", role_from={"worker": "forge/COORDINATOR.md"})
+    built = {}
+    for role in ("critic", "scout"):
+        dest = os.path.join(tmp, "trees", "worker-" + role)
+        built[role] = seeded.build(doc, bare, seeded.built_role(bare, role), os.path.join(root, seeded.SETS_REL, "critic", "T1"), dest)
+        assert seeded.raw(os.path.join(dest, ".claude/agents/worker.md")) == b"---\nname: worker\ndescription: Rules of the worker role; follow them for the task you are given.\n" \
+            b"tools: Read, Glob, Grep\n---\nDo the task.\n" and not os.path.exists(os.path.join(dest, ".claude/agents/%s.md" % role))
+    assert built["critic"]["rules_bundle"] == built["scout"]["rules_bundle"]
+
+
+REUSE = [  # (arm row, judge row's model, change to each score row (None drops a field), prior runs, expected); expected from: spec item 4
+    ({"id": "bare"}, MODEL, {}, ["A-1"], []), ({"id": "bare", "reuse": True}, MODEL, {}, ["A-1"], ["A-1"]),
+    ({"id": "bare", "reuse": True}, "other", {}, ["A-1"], []), ({"id": "bare", "reuse": True}, MODEL, {"judge": "J9"}, ["A-1"], []),
+    ({"id": "bare", "reuse": True}, MODEL, {"key": "x"}, ["A-1"], []), ({"id": "bare", "reuse": True}, MODEL, {"key": None}, ["A-1"], []),
+    ({"id": "old"}, MODEL, {}, ["A-1"], []),
+    ({"id": "bare", "reuse": True}, MODEL, {}, ["A-1", "A-2", "A-9", "A-10"], ["A-1", "A-2", "A-9"]),
+]
+
+
+@pytest.mark.parametrize("row,judge_model,change,runs,expected", REUSE)
+def test_reuse_by_data(row, judge_model, change, runs, expected):
+    run = lambda rid: {"run": rid, "arm": row["id"], "task": "T1", "status": "measured", "fingerprint": {"model": MODEL}}
+    score = {"run": "?", "judge": "J", "catch": "caught", "key": seeded.key_digest(KEY)}
+    scores = [{k: v for k, v in dict(score, run=rid, **change).items() if v is not None} for rid in runs]
+    ex = type("Ex", (), {"doc": {"launch": {"judge_model": MODEL}}, "keys": {"T1": KEY}, "prior": (
+        dict({rid: run(rid) for rid in runs}, J={"run": "J", "fingerprint": {"model": judge_model}}), scores)})()
+    assert seeded.reusable(ex, "T1", dict(row, model=MODEL), {"model": MODEL}) == expected
+
+
+def test_one_set_bare_first_then_reused(world, monkeypatch, capsys):
+    """Spec test line 1, the runs half (the table half belongs to node item 5): bare runs 3 times per task for one
+    participant, later participants of the set reuse those runs and launch no bare; rows carry the role as built and the key digest."""
+    tmp, doc = world
+    monkeypatch.setattr(seeded, "build", fake_build)
+    monkeypatch.setattr(seeded, "call_arm", arm_in_process)
+    monkeypatch.setattr(arm, "run_cmd", fake_cmd)
+    bare = dict(doc["arms"][2], as_role="worker", role_from={"worker": "forge/COORDINATOR.md"}, reuse=True)
+    doc = dict(doc, arms=[dict(doc["arms"][0], role_from={"scout": "forge/COORDINATOR.md"}), doc["arms"][1], bare])
+    root = lay(tmp, doc, name="duo", folders=("critic", "scout"))
+    seeded.put_file(root, seeded.SETS_FILE, json.dumps({"roles": {"critic": {"units": ["a.md"]}}, "sets": DUO}).encode())
+    for tail in (["--role", "critic", "--arm", "bare", "--repeat", "3"], ["--role", "critic", "--arm", "new", "--arm", "bare"],
+                 ["--role", "scout", "--arm", "new", "--arm", "bare"]):
+        assert seeded.main(["run", "--set", "duo", "--root", root] + tail) == 0
+    base = os.path.join(root, seeded.RUNS_REL, "duo")
+    days = sorted(os.listdir(base), key=seeded.day_key)
+    runs = [seeded.read_jsonl(os.path.join(base, d, "runs.jsonl")) for d in days]
+    bare_ids = [{r["run"] for r in folder if r["arm"] == "bare"} for folder in runs]
+    new_ids = [{r["run"] for r in folder if r["arm"] == "new"} for folder in runs]
+    assert len(days) == 3 and len(bare_ids[0]) == 6 and bare_ids[0] == bare_ids[1] == bare_ids[2], bare_ids
+    assert new_ids[1] and new_ids[2] and not new_ids[1] & new_ids[2]
+    scores = [s for d in days for s in seeded.read_jsonl(os.path.join(base, d, "scores.jsonl"))]
+    assert {(s["role"], s["key"]) for s in scores if s["arm"] == "bare"} == {("worker", seeded.key_digest(KEY))}
+    assert {s["role"] for s in scores if s["arm"] == "new"} == {"critic", "scout"}
+    assert seeded.main(["score", "--set", "duo", "--root", root, "--date", days[1]]) == 0
+    assert any(l.startswith("critic/T1 T1.D1 forge-roles.1.md#c8 ") for l in capsys.readouterr().out.splitlines())
