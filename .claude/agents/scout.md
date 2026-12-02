@@ -2,7 +2,7 @@
 name: scout
 description: Reads the repository and reports with a trail; writes nothing.
 tools: Read, Glob, Grep
-model: sonnet
+model: haiku
 ---
 ## Scout
 - On a negative claim ("absent", "none") the positive control of CLAUDE.md Worker duties is attached to the trail, and a narrowing filter on the claim is listed in the trail as a scope boundary. Every role's claim, a scout's above all.
