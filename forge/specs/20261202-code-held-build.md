@@ -20,13 +20,13 @@ Manifest lines for every builder dispatch made from this file:
 | 3 | forge/tools/journal.py::beyond, ::owns_line, called in ::write | accept prints the paths w/<task> changed outside the task's owns | data / xref |
 | 4 | forge/tools/size_ratchet.py::owed, ::gaps, ::answered; new forge/mechanisms.json | every mechanism item at HEAD needs a complete row of six answers; gaps only shrink | data / presence + xref; the meaning of an answer: judgment (P27), the Architect at forge/calibration.md check 8 |
 
-Nothing refuses a dispatch, an accept or a session start. The one red is item 4's, in the `size` CI job, already red today on a new mechanism without its line (2.4 says exactly when).
+Nothing refuses a dispatch, an accept or a session start. The one red is item 4's, in the `size` CI job, already red today on a new mechanism without its line (2.4).
 
 ### 1.2 Variety walk (forge/siblings.md)
 - axis 1 (one road): item 3 reuses dispatch.py::related (and its ` (new)` strip); item 2 moves session_start.py's one ts parser into ::when, read by ::recent and ::calibration_text; item 1 reads spans with dispatch.py's own `TICKS`; item 4 has one carrier of the answers, the row, for new and old items alike.
 
 ### 1.3 Invariants touched
-- `factory/` is not touched.
+- `factory/` is not touched by a node; the Lead's section 4 edits factory/RULES.md (one clause).
 - The exit code of `dispatch.py new`, of `journal.py --event accept` and of the session start is today's for the same input; the accept line keeps its form. N1-N3 each hold a row asserting the exit code.
 - No node touches forge/budgets.json or forge/calibration.md; the Lead raises the forge_code ceiling to 8266 in the convergence commit (F1, W-287).
 
@@ -205,7 +205,7 @@ Test rows (strongest first; through `journal.main([... "--event", "accept", "--r
 2. a path under an owned directory and one owned as `x.md (new)` -> `nothing beyond the owns`.
 3. no branch -> `owns check: no branch w/t-1, nothing compared`.
 4. local main behind origin/main, the branch cut from origin/main -> only the branch's paths.
-5. a rename from an owned path to an unowned one -> the new path listed.
+5. a rename from an unowned path to an owned one -> the old path listed (code review N3-a).
 6. owns written as a string -> `not judged`.
 7. no prepare line -> `(no prepare line)` with the paths.
 8. `journal.git_text` monkeypatched to `(None, "git not found")`, through `owns_line` -> `owns check not judged: git not found`.
@@ -277,7 +277,7 @@ Edges (invariant: the exit code follows the red list above):
 - a deleted mechanism: its row prints `ignored`; removing it is cleanup, never required.
 - the file absent at a rev: every item of that rev a gap; malformed: exit 2.
 - the commit line of a new mechanism: not judged by code (it may stay as text for the Architect); CI reads the row.
-Adversarial inputs: `rows` not a list, a row not an object, an id not a string or blank, a repeated id, an id with whitespace -> exit 2; an answer that is a number or null -> no answer; a BOM -> base_doc's exit 2; non-UTF-8 bytes read as U+FFFD, which counts as an answer (permitted, named); a large file is read once per rev.
+Adversarial inputs: the file holding JSON `null` (code review N4-a), `rows` not a list, a row not an object, an id not a string or blank, a repeated id, an id with whitespace -> exit 2; an answer that is a number or null -> no answer; a BOM -> base_doc's exit 2; non-UTF-8 bytes read as U+FFFD, which counts as an answer (permitted, named); a large file is read once per rev.
 Test rows (strongest first; through `size_ratchet.run` on git fixtures as test_budgets.py::test_mechanism_lines, whose rows head 2, 3, 13 and 16 and the head-11 assert `refs_scan not in o` read commit lines and are rewritten to rows; row 7 reads none and stays; expected from: this item, W-285, COORDINATOR Cost of a mechanism):
 1. a new tool, no row -> exit 1, `new: mechanism::forge/tools/x.py no complete row in forge/mechanisms.json: lacks protects, origin, cost, pays, detector, skip`.
 2. the same with a complete row -> exit 0, `mechanism rows:`.
@@ -346,7 +346,7 @@ F6 -- a DoD running `ci.py` locally (an analog of item 1): build now (about 2 li
 - C10 `run()`'s `mechanism lines not judged: no base or no budgets.json there` stays byte-equal.
 
 ## 8. Readers (the Lead's list answered; my Grep, case-insensitive)
-Searches (the four wide ones stopped at their time limit; redone narrowly): `mechanisms\.json|calibrat|size_ratchet|journal\.py|dispatch\.py` over forge/hooks: _io.py 9, budget.py 4, dispatch_line.py 13, session_start.py 2; over .claude: settings.json 1, skills/boot-diet 8, session-handoff 7, session-retro 2; over factory (with calibration.md, budgets.json): RULES.md 1; `import (dispatch|journal|session_start|size_ratchet)|tool_module\("(dispatch|journal)"\)|session_start\b` over forge/tests: test_budgets 1, test_dispatch_paths 1, test_hooks 9, test_start_tools 2, test_token_tools 2, test_worklist 1; forge top-level md/json/yaml: COORDINATOR.md, TESTING.md, calibration.md, carriers.json, ci-jobs.json, refs.json, the two stores. Negative `mechanisms\.json` in forge/tools: 0; positive control: the same Grep found journal.py's `calibrat` hits.
+Searches, narrow: `mechanisms\.json|calibrat|size_ratchet|journal\.py|dispatch\.py` over forge/hooks: _io.py 9, budget.py 4, dispatch_line.py 13, session_start.py 2; over .claude: settings.json 1, skills/boot-diet 8, session-handoff 7, session-retro 2; over factory (with calibration.md, budgets.json): RULES.md 1; `import (dispatch|journal|session_start|size_ratchet)|tool_module\("(dispatch|journal)"\)|session_start\b` over forge/tests: test_budgets 1, test_dispatch_paths 1, test_hooks 9, test_start_tools 2, test_token_tools 2, test_worklist 1; forge top-level md/json/yaml: COORDINATOR.md, TESTING.md, calibration.md, carriers.json, ci-jobs.json, refs.json, the two stores. Negative `mechanisms\.json` in forge/tools: 0; positive control: the same Grep found journal.py's `calibrat` hits.
 dispatch.py (N1): COORDINATOR.md: unchanged; hooks/budget.py (caps_line): unchanged; hooks/dispatch_line.py reads `dispatch.ROLES`: unchanged; tests/test_dispatch_line.py: unchanged; tests/test_dispatch_paths.py: N1; tests/test_token_tools.py (`new` with a non-pytest DoD): unchanged, N1 reports; tools/journal.py: a NEW reader of `dispatch.related` (N3), its signature becomes a contract; stores: unchanged.
 journal.py (N3): skills/session-handoff, COORDINATOR.md (but section 4), calibration.md, carriers.json, refs.json: unchanged; hooks/_io.py, budget.py, dispatch_line.py, session_start.py: unchanged API; tests/test_dispatch_line.py, test_dispatch_paths.py, test_hooks.py: unchanged; tests/test_token_tools.py: N3; tools/dispatch.py: unchanged; MISSING from the Lead's list: tests/test_worklist.py imports journal and patches `journal.linked`: unchanged; stores: unchanged.
 session_start.py (N2): .claude/settings.json, skills/session-handoff, hooks/budget.py (clear_marks), tools/snapshot.py: unchanged; tests/test_hooks.py: N2 where a pinned row breaks; tests/test_start_tools.py: N2 (`p.get` keeps its dicts); stores: unchanged.
@@ -356,4 +356,4 @@ Blind spots (.claude/agents/critic.md): transitive -- dispatch_line.py -> dispat
 
 ## 9. Reading trail
 The designer's trail stands whole in this file at c00d981 (its section 9); the plan review's trail in its verdict file.
-Not read: code-held-themes-20261201.md, code-held-holders-20261201.md; brief_facts.py, mech_audit.py; test_hooks.py's session_start rows (N2 reads them); the exact list of 63 items (no shell).
+Not read: code-held-themes-20261201.md, code-held-holders-20261201.md; test_hooks.py's session_start rows (N2 reads them); the exact list of 63 items (no shell).
