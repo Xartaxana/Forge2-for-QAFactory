@@ -139,12 +139,10 @@ def test_duties(tmp_path):
 AB = "forge/tests/test_a.py forge/tests/test_b.py"
 # expected from: spec 20261202-code-held-build section 2.1, test rows 1-7 (one table row each; a row with two commands is two rows)
 @pytest.mark.parametrize("role,dod,test,want", [
-    ("builder", "`python -B -m pytest %s -q`" % AB, "none -- t", ["(2 whole files)"]),
+    ("builder", "`python -B -m pytest %s -q`" % AB, "none -- t", ["warning: wide test run (2 whole files): `pytest forge/tests/test_a.py forge/tests/test_b.py -q` -- narrow it by -k, :: or fewer files (CLAUDE.md Worker duties); nothing is refused"]),
     ("builder", "`pytest %s -k x`" % AB, "none -- t", []),
-    ("builder", "`pytest forge\\tests`", "none -- t", ["(a directory)"]),
-    ("builder", "`pytest -q`", "none -- t", ["(no path)"]),
-    ("builder", "`pytest forge/tests/test_a.py::t forge/tests/test_b.py`", "none -- t", []),
-    ("builder", "`pytest a.py::t b.py c.py`", "none -- t", ["(2 whole files)"]),
+    ("builder", "`pytest forge\\tests`; `pytest -q`", "none -- t", ["(a directory)", "(no path)"]),
+    ("builder", "`pytest forge/tests/test_a.py::t forge/tests/test_b.py`; `pytest a.py::t b.py c.py`", "none -- t", ["(2 whole files)"]),
     ("critic", "`pytest %s -q`" % AB, "none -- t", []),
     ("builder", "`python -B forge/tools/refs.py check`; `pytest forge/tests`", "none -- t", ["(a directory)"]),
     ("builder", "`python -B x.py`", "`pytest forge/tests`", ["(a directory)"]),
