@@ -1031,7 +1031,6 @@ TABLE_B = [  # (day -> (rows, finished) , extra runs.jsonl rows, sets (bytes or 
 def test_table_edges(tmp_path, capsys, days, judges, sets, tail, code, want):
     root = str(tmp_path)
     for day, (scores, finished) in days.items():
-        folder = os.path.join(root, seeded.RUNS_REL, "critic", day)
         seeded.put_file(root, "%s/critic/%s/scores.jsonl" % (seeded.RUNS_REL, day), "".join(json.dumps(s) + "\n" for s in scores).encode())
         seeded.put_file(root, "%s/critic/%s/runs.jsonl" % (seeded.RUNS_REL, day), "".join(json.dumps(r) + "\n" for r in judges).encode())
         if finished:
