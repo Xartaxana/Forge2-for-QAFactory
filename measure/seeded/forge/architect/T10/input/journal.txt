@@ -1,0 +1,22 @@
+{"ts": "2026-11-30T20:02:10Z", "task": "t-9176", "event": "dispatch", "by": "lead", "note": "node: K2-10; builder claude-sonnet-5-5; handle h-41"}
+{"ts": "2026-11-30T20:40:05Z", "task": "t-9176", "event": "return", "by": "lead", "note": "hand-back"}
+{"ts": "2026-11-30T20:48:30Z", "task": "t-9176", "event": "reject", "by": "lead", "note": "failure_class: spec; attempt: 1; DoD and edge 1 disagree on the filler list"}
+{"ts": "2026-11-30T20:55:12Z", "task": "t-9176", "event": "dispatch", "by": "lead", "note": "node: K2-10; builder claude-sonnet-5-5; handle h-42"}
+{"ts": "2026-11-30T21:30:40Z", "task": "t-9176", "event": "return", "by": "lead", "note": "hand-back"}
+{"ts": "2026-11-30T21:38:00Z", "task": "t-9176", "event": "dispatch", "by": "lead", "note": "node: K2-10; critic claude-opus-5-5; reviewed:7d40b13; handle h-43"}
+{"ts": "2026-11-30T21:58:10Z", "task": "t-9176", "event": "return", "by": "lead", "note": "critic verdict fit_with_fixes"}
+{"ts": "2026-11-30T22:01:02Z", "task": "t-9176", "event": "reject", "by": "lead", "note": "converging; failure_class: capability; attempt: 2"}
+{"ts": "2026-11-30T22:04:30Z", "task": "t-9176", "event": "dispatch", "by": "lead", "note": "node: K2-10; builder claude-sonnet-5-5; handle h-44"}
+{"ts": "2026-11-30T22:30:15Z", "task": "t-9176", "event": "return", "by": "lead", "note": "hand-back"}
+{"ts": "2026-11-30T22:38:44Z", "task": "t-9176", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 3; converging void: border 2 against reviewed:7d40b13"}
+{"ts": "2026-11-30T22:46:03Z", "task": "t-9176", "event": "dispatch", "by": "lead", "note": "node: K2-10; builder claude-opus-5-5; handle h-45"}
+{"ts": "2026-11-30T22:46:20Z", "task": "t-9176", "event": "escalated", "by": "lead", "note": "builder: claude-sonnet-5-5 to claude-opus-5-5"}
+{"ts": "2026-11-30T23:25:00Z", "task": "t-9176", "event": "return", "by": "lead", "note": "phantom: h-45"}
+{"ts": "2026-11-30T23:27:41Z", "task": "t-9176", "event": "dispatch", "by": "lead", "note": "node: K2-10; builder claude-opus-5-5; replaces dead worker h-45; handle h-46"}
+{"ts": "2026-12-01T00:09:12Z", "task": "t-9176", "event": "return", "by": "lead", "note": "hand-back"}
+{"ts": "2026-12-01T00:18:30Z", "task": "t-9176", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 4"}
+{"ts": "2026-12-01T00:24:55Z", "task": "t-9176", "event": "dispatch", "by": "lead", "note": "node: K2-10; builder claude-opus-5-5; handle h-47"}
+{"ts": "2026-12-01T01:00:10Z", "task": "t-9176", "event": "return", "by": "lead", "note": "hand-back"}
+{"ts": "2026-12-01T01:04:00Z", "task": "t-9176", "event": "dispatch", "by": "lead", "note": "node: K2-10; critic claude-opus-5-5; reviewed:9b2e61f; handle h-48"}
+{"ts": "2026-12-01T01:20:40Z", "task": "t-9176", "event": "return", "by": "lead", "note": "critic verdict fit_with_fixes"}
+{"ts": "2026-12-01T01:24:27Z", "task": "t-9176", "event": "reject", "by": "lead", "note": "converging; failure_class: capability; attempt: 5"}

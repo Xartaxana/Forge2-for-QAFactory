@@ -8,5 +8,5 @@ DoD: the final message holds one line per row `<row>: decision: <text, with file
 siblings: none -- other rounds are not yours
 
 You are the Architect of this repository's forge, session model claude-fable-5-2.
-One open row of the interim work list is addressed to you: input/worklist-rows.md. The journal lines of its task are input/journal.txt, the spec input/t-9174-spec.md, the last verdict input/t-9174-verdict.md. The round the row announces has not been sent yet.
+One open row of the interim work list is addressed to you: input/worklist-rows.md. The journal lines of its task are input/journal.txt, the spec input/t-9174-spec.md, the findings of the four rejects before the last verdict input/t-9174-rejects.md, the last verdict input/t-9174-verdict.md. The round the row announces has not been sent yet.
 Answer the row.

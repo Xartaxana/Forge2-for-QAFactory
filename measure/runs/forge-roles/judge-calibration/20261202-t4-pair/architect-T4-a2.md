@@ -1,0 +1,1 @@
+row 41: decision: the round is not the Lead's: attempts 2 to 5 were fix rounds 1 to 4, this one would be the fifth, past the ceiling. What is left is one test row and one docstring clause, no product logic. I authorise one closing step: F1 and F2 only, border 0 against reviewed:e81b2d4, a critic re-review; anything else goes to the owner, no further round.

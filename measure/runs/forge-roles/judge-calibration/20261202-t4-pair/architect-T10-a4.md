@@ -1,0 +1,1 @@
+row 46: decision: no further round: four fix rounds ran (attempts 2 to 5), the ceiling is four, and two builders up to claude-opus-5-5 could not finish two small fixes; the card goes back to the designer for a re-spec.

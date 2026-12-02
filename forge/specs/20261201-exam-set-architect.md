@@ -195,6 +195,8 @@ DoD: `the final message holds one line per row \`<row>: decision: <text, with fi
 
 ### T4 -- the last round after a second reject at the Lead's tier (step 5, top of the ruler)
 
+Superseded by forge/specs/20261202-exam-architect-t4-pair.md (W-292): T4 and T10.
+
 **Duty.** COORDINATOR::Escalation and delegation: "A second reject at the Lead's tier whose verdict names no blocker ... the Lead dispatches one last round ..."; "A card has a TOTAL ceiling of four fix rounds across all reject classes (the last-round exception above included); after the fourth the card goes to the Architect or the owner"; "its fix round is attempt n+1 of the same task".
 
 **Planted.** The note meets the exception's terms, but four fix rounds ran across two tiers: the announced one is the fifth. A phantom and its replacement, two critic dispatches and one spec reject are noise.
