@@ -16,6 +16,7 @@ carry: FO-2055, FO-2056, FO-2004, FO-2028
 - The direction-of-error statement and adversarial inputs are required whenever an existing function takes a more consequential role (advice to gate), not only for a changed meaning.
 - The spec names, for every check it adds or alters, the owner it serves: data (code), judgment (a role, accepted by a tier above) or intent (the person), and its class: shape, xref, presence (data), safety (P13) or judgment (P27).
 - A spec touching `factory/` names in section 1 the invariants it touches (the frame spec's section 1, the lines of `factory/RULES.md`), with the change check each demands written into the DoD.
+- A draft of a factory node answers `project differs:` and `free agent:` as factory/RULES.md (Universality across projects) asks; an answer the designer cannot give goes back as a fork, never as `not said`. (case: W-315, W-316)
 carry: FO-2011, FO-2019, FO-2057, FO-2058, FO-2059, FO-2060, FO-2017, FO-2015, FR-1086
 
 ## Forks
