@@ -1,12 +1,24 @@
-# Draft t-9228: measure/seeded/EXAMS.md becomes the full guide of the single exam (W-345, W-346) -- part 1 of 2
+# Draft t-9228: measure/seeded/EXAMS.md becomes the full guide of the single exam (W-345, W-346, W-349) -- part 1 of 3
+
+## Revision r1 (fix round by a fresh designer; critic t-9234 verdict blocker, forge/specs/reviews/t-9228-exam-guide-plan.md)
+
+Lead decisions are marked "decided by the Lead, until the owner's word" where they stand (F2 here; F1 (a)(2), F7, F8 in part 3). Section 1 is touched (a pointer line): the critic re-reads this head whole.
+- 2 -> F1 (a)(2): the other harness's own switch only, proven by a canary probe; no `remove` road (L-125); node L-130; F1 moved whole to part 3 beside F7 (size) -> section 2, part 3
+- 5 -> part 2 r2's head changes applied here, no work of G1: C4 -> card G1 rewritten whole; C5 -> Not forks; C6 -> section 3; C7 -> section 4; C8 -> section 6 (W-349 by its `open` field; LOSS lessons 1 to 7 added from part 2 r2's log); C9 -> section 1 -> sections 1 to 8
+- 11 -> F2's test and F6 say four answers -> section 2
+- 13 -> F2: the next `main` waits for L-127 -> section 2, F2
+- 14 -> K1 may edit critic/T14/key.yaml -> section 5
+- 15 -> section 7 (what part 2 must carry) is spent: a pointer; trail trimmed (r0 text at c167976) -> section 7, trail
+- critic spot-checks closing r0 estimates: `.codex/` absent from the export; base stale -> part 3, F1; section 5
+- parts: three, Part C in part 3 (approved decomposable); for size part 3 also holds F1, F7, F8 and the nodes J1, K1, L-124 (head text, moved whole, not trimmed) -> head
 
 Designer t-9228, 02.12.2026, from the Lead's intent brief (scratchpad guide/20261202-exam-guide-brief.md) and the accepted scout digest forge/specs/recon/20261202-t-9227-exam-harness-recon.md. The head (sections 1 to 8) is not part of the guide; the guide text is between the BEGIN and END lines.
 
-decomposable: the full guide written whole measured about 56,000 bytes (estimate: line-length counts by Grep, no shell) against the 40,000 cap, and the head (forks, readers, trace, trail) is never trimmed. Split by disjoint section ranges of the one file EXAMS.md: part 1 (this file) = the head for the whole guide + the replacement text of the title, Words and Part A (sections 1 to 5); part 2 (the next designer dispatch) = Part B (sections 6 to 9) and Part C (section 10), built on this head's answered forks and section 7 below. One builder card applies both parts at once, after both are accepted.
+decomposable (approved): the guide written whole is about 56,000 bytes (estimate) against the 40,000 cap. Split by disjoint section ranges of the one file EXAMS.md: part 1 (this file) = the head for the whole guide + the title, Words and Part A (sections 1 to 5); part 2 = Part B (sections 6 to 9) and the guide changes to part 1; part 3 = Part C (section 10), forks F1, F7, F8 and nodes J1, K1, L-124. One builder card (G1, section 8) applies all three after all are accepted.
 
 ## 1. Frame
 
-- variety: none -- a document under measure/, no factory node, no language or project axis; the one real axis (the harness) is fork F1.
+- variety: none -- a document under measure/, no factory node, no language or project axis; the one real axis (the harness) is fork F1 (part 3).
 - project differs: n/a, free agent: n/a (not a factory node).
 - invariants touched: none of factory/RULES.md; the guide's edges: no rule dropped silently (Removed), no rule twice, every command copied from code or a run log or marked `not run`, part C promises no run the code cannot do.
 - Section numbers 1 to 9 keep their subjects (prescriptive readers cite sections 2 and 6); the old section 10 (the Codex instruction not found) moves inside the new section 10, part C.
@@ -22,6 +34,8 @@ decomposable: the full guide written whole measured about 56,000 bytes (estimate
 | part C: the served model id equals the requested one | data: arm.py model_status (exists) | xref |
 | part C: the adapter reports the served id and real versions, never echoes | judgment: the critic of the adapter, accepted by the Lead | judgment (P27) |
 
+Checks parts 2 and 3 add: the tables in their heads (part 2 under the guide changes; part 3 under its forks).
+
 ### Direction of error and adversarial inputs
 
 - The run rows' harness field becomes the version gate (it was a record). arm.py reads it with the arm's own cwd and PATH just before each session, so it names the executable launched; an error must make runs not comparable: two values on the table's `snapshot:` line stop the comparison. Adversarial: an adapter whose version mode prints a constant; the contract (F1) demands the line come from the harnesses' own version commands, and the critic checks it.
@@ -30,13 +44,10 @@ decomposable: the full guide written whole measured about 56,000 bytes (estimate
 
 ## 2. Forks (questions, each with a recommendation)
 
-F1 (part C, the brief's fork). How does part C run the exam in another harness?
-- (a) RECOMMENDED. An adapter in arms.yaml `launch.command` and `launch.version_command`, used in the exam's own worktree only, written in the guide as `not built`. Contract (from arm.py and seeded.py): (1) argv with an absolute path (proposed measure/tools/<harness>_arm.py, dropped from every tree by ALWAYS), placeholders {model}, {role}, {role_file}, {task}; cwd the arm tree, stdin empty; task.md may be read from the cwd (Windows refuses a command line over about 32 KB); (2) instructions: `CLAUDE.md` of the cwd when present (absent in bare), then the role file's body after its front matter, nothing else; the other harness's auto-loaded files must not load: AGENTS.md is in every arm tree today (in the export, removed by no row; scout/T9 key's measurement), `.codex/` not verified -- its own switch, or those paths added to every row's `remove` in that run's arms.yaml; (3) read-only reading, listing and searching; no shell, write, web or sub-agents; (4) exit 0 and one strict JSON object (no duplicate key, NaN, BOM): `{"result": <text>, "modelUsage": {"<served id>": {...}}}`, the served id from the harness's own report, equal to `--model`, else `unmeasured: model`; any failure exits non-zero; (5) `version_command` is shared by arm and judge sessions: the adapter's version mode prints ONE line from both harnesses' version commands; (6) the judge stays `claude` on claude-opus-5-5; (7) tokens and price `unmeasured` (the usage shape wants Claude keys and `provider: firstParty`; never map into them), `wall_s` measured; (8) cleanup removes only Claude's empty session folders. Running (not run): a worktree from main with the edited arms.yaml, a byte copy of it kept in the report folder, `positive` first then `main`; merge results, never the edited arms.yaml; a same-day folder name already in main's base is renamed to the next free `-n` (`score` and the table address folders by name only, from the code). Building needs: the owner's install and sign-in, a live check of the CLI's flags by a role with a shell, the owner's word for any flag bypassing its approval or sandbox, a critic review, the arms.yaml probe under the new launch row before the first measuring run (arms.yaml note).
-- (b) A code change first: named launch rows (`run --launch <name>`), the judge on its own row with its own version command and usage shape, per-harness auto-loaded paths dropped and hashed into the fingerprint, a usage shape and rate rows per provider. The one-road form for a harness run regularly; a seeded.py and arm.py card with tests and a critic before any run.
-- (c) The other harness's own exam loop outside seeded.py: rejected, a second road to the measurement.
-- Recommendation: (a) now; (b) when a second harness becomes a regular participant.
+F1 (part C, the brief's fork; answered (a) by the Lead): moved whole to part 3 in r1, beside F7, with finding 2's fix.
 
-F2 (W-346 minimum). RECOMMENDED: a ranking set holds at least 6 not-found items in at least 3 folders, at least 2 *cannot show* and at least 2 *absent*. Today `main` holds 4, all in scout/, 1 *cannot show* (T9-1): short by 2 items outside scout/ and 1 *cannot show*. The gap is a node: owns two new task folders under measure/seeded/forge/<two of builder, critic, designer, lead, architect>/T<n>/ (task.md, input/, key.yaml) and sets.yaml `main` tasks and steps; test: a critic key review, `seeded.py judge` calibration (three answers per item), the count command printing 49 for `main`. The next `main` exam does not wait: it reports the four with the gap in result.md; the one after it needs the node merged. Options: (b) 5 items (one new *cannot show* outside scout/): the letter of W-346 with one item in a second folder; (c) the next exam waits for the node.
+F2 (W-346 minimum). RECOMMENDED: a ranking set holds at least 6 not-found items in at least 3 folders, at least 2 *cannot show* and at least 2 *absent*. Today `main` holds 4, all in scout/, 1 *cannot show* (T9-1): short by 2 items outside scout/ and 1 *cannot show*. The gap is a node: owns two new task folders under measure/seeded/forge/<two of builder, critic, designer, lead, architect>/T<n>/ (task.md, input/, key.yaml) and sets.yaml `main` tasks and steps; test: a critic key review, `seeded.py judge` calibration (four answers per item, part 2 C1, C2), the count command printing 49 for `main`. The next `main` exam does not wait: it reports the four with the gap in result.md; the one after it needs the node merged. Options: (b) 5 items (one new *cannot show* outside scout/): the letter of W-346 with one item in a second folder; (c) the next exam waits for the node.
+Lead ruling (r1; decided by the Lead, until the owner's word): 6 items in 3 folders, the node is worklist L-127, and the next `main` waits for it, as (c). Reason: W-349 (3), (5) already hold that exam for J1 (L-129) and K1 (L-128), so the wait costs no time of its own (critic t-9234, fork 13). Carried by part 2 C12 (section 3, type 9) and Part B step 1.
 
 F3 (where the class list lives). Set rows and key items refuse unknown fields (seeded.py `fields`: a set row takes folders, tasks, steps, estimated; an item its seven fields), so a data mark needs code. (a) RECOMMENDED now: the list lives in section 3, type 9 (one home); result.md's line is copied by hand from each participant's `score --date` item lines (code output). (b) a set-row field `classes` (`{"not_found": [plant keys]}`) checked by seeded.py and a `not found` block in `score --table`: a seeded.py card with tests; the list then leaves section 3. A key field instead would change key digests and void reuse.
 
@@ -44,10 +55,11 @@ F4 (scope of "every set"). `positive` is built from measurements and `all` is a 
 
 F5 (contradiction in EXAMS.md section 4, "Spent sets"). "After a series the examinees have seen the package: the set is burned" contradicts the regular exam, which reruns `main` on fresh sessions (forge/calibration.md). RECOMMENDED tightening (in the text below): a set is spent when its keys, answers or scores reach a place an examinee reads; fresh sessions rerunning `main` do not spend it.
 
-F6 (lesson 7 against section 6 "Judge calibration": three answers per top-of-ruler key). RECOMMENDED (in the text below): every new or changed item before its first run row (about 3 judge runs, 0.2 USD, per item); keys already run are not recalibrated backwards.
+F6 (lesson 7 against section 6 "Judge calibration": three answers per top-of-ruler key). RECOMMENDED (in the text below): every new or changed item before its first run row (four answers, about 4 judge runs, 0.26 USD, per item; part 2 C1, C2); keys already run are not recalibrated backwards.
 
 Not forks, for the Lead:
-- W-345 and W-346 are in the main checkout's store only (uncommitted); this worktree's forge/owner-words.yaml ends at W-344. The guide cites both: commit them before the builder's PR (the Lead's zone).
+- W-345 to W-349 and L-123 to L-130 are in the main checkout's stores only; this worktree's forge/owner-words.yaml ends at W-344 and its worklist.yaml at L-122 (Grep, control W-340 and L-120 found). The guide cites them, so G1's L-key check fails in the worktree until the Lead commits them before the builder's PR (the Lead's zone). The LOSS classification that section 9 cites is in this worktree at measure/runs/forge-roles/all-20261202/loss-classification.md (read); its commit is the Lead's.
+- Forks F7 and F8 are decided by the Lead and written in part 3.
 - Analog, another node's zone (Fix the class): seeded.py `build` returns `tree` = the export sha and `rules_bundle` = the put files only; the ALWAYS drops and a row's `remove` are in no fingerprint field, so an edited `remove` lets `reuse` take runs built on another tree as equal. F1 (a) is safe from it (its runs differ by `launch`; main's rows are not edited). Offered: a seeded.py card hashing the drop list into the fingerprint (executor: a builder after the Lead's word).
 - Analog, a rule twice outside this file: forge/calibration.md repeats the protocol commands of section 6. Non-goal here (no rule file); offered: the calibration row points to section 6 (the Lead's zone).
 
@@ -56,12 +68,12 @@ Not forks, for the Lead:
 - Section numbers 1 to 9 kept; parts as `##` headings, sections as `###`.
 - Figures of 02.12.2026 quoted with their carrier; the budget for `main` marked estimate.
 - The driver, status and summary scripts are copied from all-20261202 and edited (ROOT, BASE, set, PARTS), not promoted to tools: they are records ("kept as run, not as a tool").
-- The result.md not-found line form: `not found (W-346): <participant>: <task> <item> k/n; ...`.
+- The result.md not-found line form: `not found (W-346): <participant as in the table's first column>: <task> <item> k/n; ...`, ending `; gap: <what section 3 says is short>` while a gap stands.
 
 ## 4. Removed
 
 - Section 6 "Cost": "Two runs of 6 tasks were 95 sessions and about 251K output tokens" -- superseded by the measured per-run prices and times of 02.12.2026 (part 2, Part B budget step); the old carrier stays in the critic runs.jsonl files. The session-count rule is kept, tightened to two or three arms.
-- Nothing else is dropped. Moved: judge calibration (section 6) into section 4 (done below); the protocol (section 6) into Part B steps (part 2); old section 10 into section 10, part C (part 2).
+- Nothing else is dropped. Moved: judge calibration (section 6) into section 4 (done below); old section 6's protocol into Part B steps 3 to 5; old "Cost": its session count into Part B step 2, its price fields into section 6 "Price fields"; the harness clause of "Verify the model" into Part B step 7; old section 7's last bullet (exam row, `"set"`, `due`) into Part B step 11 (part 2); old section 10 into section 10, Part C (part 3).
 
 ## 5. Readers of measure/seeded/EXAMS.md
 
@@ -70,13 +82,13 @@ The Lead's list: 54 files (`grep -rli "EXAMS.md" forge factory .claude measure/t
 | reader | what it reads | answer |
 |---|---|---|
 | forge/calibration.md | "EXAMS.md section 6" for the `main` protocol | unchanged: section 6 stays Running and points to the Part B steps that hold the protocol (part 2) |
-| measure/seeded/forge/critic/T14/key.yaml | "EXAMS.md section 2 names this the opus blind spot" | unchanged: section 2 and its Opus line stay verbatim; the key is not edited (an edit changes its digest and voids reuse) |
+| measure/seeded/forge/critic/T14/key.yaml | "EXAMS.md section 2 names this the opus blind spot" | unchanged for G1: section 2 and its Opus line stay verbatim, so its citation holds; the key itself changes in K1 (L-128, the C11 review of critic/T7 to T16) when that review finds its severity sentence wrong, its digest then ending reuse by design |
 | measure/runs/forge-roles/all-20261202/run_exam.py, result.md | section 6 | unchanged (records) |
 | forge/specs/** drafts, reviews, recon | sections 1 to 10 by number | records, unchanged; 1 to 9 keep their subjects, 10 holds the old 10 inside part C |
 | forge/worklist.yaml, forge/owner-words.yaml | section 8, section 10 | records, unchanged |
 | measure/tools/seeded.py, arm.py | do not read it | unchanged; the guide describes them |
 
-Blind spots (critic.md, readers search): code readers -- Grep `EXAMS\.md`, case-insensitive, over forge/tools, forge/hooks, factory, .claude, measure/tools: 0 hits each; positive control, the same shape over measure/seeded: 1 hit (critic/T14/key.yaml). Transitive readers: none (no code reads the file). Built path or name: none. Pinned values: the section numbers (kept); the set counts 47/71, 15/17, 62/88 (unchanged). Prose out of scope: forge/specs records (unchanged). Stale base: this worktree is built on w/t-9226 (PR 61), not origin/main -- estimate, not verified: `git -C C:/QAFactory/forge2-wt/t-9228 merge-base --is-ancestor origin/main HEAD`.
+Blind spots (critic.md, readers search): code readers -- Grep `EXAMS\.md`, case-insensitive, over forge/tools, forge/hooks, factory, .claude, measure/tools: 0 hits each; positive control, the same shape over measure/seeded: 1 hit (critic/T14/key.yaml). Transitive readers: none (no code reads the file). Built path or name: none. Pinned values: the section numbers (kept); the set counts 47/71, 15/17, 62/88 (unchanged). Prose out of scope: forge/specs records (unchanged). Stale base: yes, measured by critic t-9234 (`git merge-base --is-ancestor origin/main HEAD` exits 1), with no change under measure or forge/calibration.md (`git diff --stat HEAD...origin/main -- measure forge/calibration.md` empty).
 
 ## 6. Trace: lessons and W-346 to the section that carries them
 
@@ -85,41 +97,42 @@ Blind spots (critic.md, readers search): code readers -- Grep `EXAMS\.md`, case-
 | 1 bare first at --repeat 3, reruns until none launched, never `--arm new` alone (and why) | Part B steps; section 6 (part 2) |
 | 2 participants and models in parallel, rules arm after its bare step | Part B steps (part 2) |
 | 3 hours long, detached driver, hourly status, budget before launch | Part B steps (part 2) |
-| 4 harness check reads the launched executable (run rows) | Part B steps; section 9 (part 2) |
+| 4 harness check reads the launched executable (run rows) | Part B step 7; section 9 (part 2) |
 | 5 stop only the driver, let the step finish, confirming rerun by hand | Part B steps (part 2) |
 | 6 rule `all` punishes instability, read `majority` beside it, 3 against 2.2 runs | section 7 (part 2) |
 | 7 judge calibration of every item before the first run, T4 8 of 8 | Part A step 6; section 4 (F6) |
-| 8 no file in measure/runs/forge-roles/<set>/ (L-122) | Part B steps; section 7 (part 2) |
-| 9 recording: tables, score per participant, result.md, sets.yaml rows, driver and logs | Part B steps; section 7 (part 2) |
-| 10 card line on kept scripts; Haiku arm runs carry no price | section 7; section 10 (part 2) |
+| 8 no file in measure/runs/forge-roles/<set>/ (L-122) | Part B step 10; section 9 (part 2) |
+| 9 recording: tables, score per participant, result.md, sets.yaml rows, driver and logs | Part B steps 9 to 11; section 7 (part 2) |
+| 10 card line on kept scripts; Haiku arm runs carry no price | Part B step 1; section 6 (part 2) |
 | 11 what the exam measures; scout on Haiku level with Sonnet | section 1; result.md in section 7 (part 2) |
 | W-346 minimum count, more than one folder, at least two *cannot show* | section 3, type 9; Part A step 9 (F2, F4) |
 | W-346 how such an item is written | section 3, type 9; Part A steps 2 and 4 |
 | W-346 result.md line per participant, every run | section 7 (part 2; F3) |
-| W-345 parts A, B, C, readable without this conversation | Part A here; Parts B and C in part 2; each opens with when and why and numbered steps |
+| W-345 parts A, B, C, readable without this conversation | Part A here; Part B in part 2; Part C in part 3; each opens with when and why and numbered steps |
+| W-349 (1) a role-correct refusal is no error, yet unmeasured | F8 (c), J1 (part 3); section 4 (C3); section 7 (part 2) |
+| W-349 (2) another passing test is no error | section 4 (C2, C3, part 2); K1 (part 3) |
+| W-349 (3) the judge writes reasons | J1 (L-129, part 3); section 7, Part B step 1 (part 2) |
+| W-349 (4) T12-2 "fix in the same round" is right | section 4 (C11, part 2); K1 over critic/T7 to T16 (part 3) |
+| W-349 (5) every error of the exam into the guide | section 9, lines A to O; section 7 (part 2) |
+| W-349 (6) judge differently, no "does not apply when" caveats | section 7, LOSS; section 9 (part 2) |
+| LOSS lessons 1, 2 (reason; role-correct answer) | J1, F8 (c) (part 3); C3 (part 2) |
+| LOSS lessons 3, 4 (second reader; witness by meaning) | section 4 (C10, C3, part 2); K1 (part 3) |
+| LOSS lessons 5, 6, 7 (same text same mark; denials; severity labels) | section 7 (Same text; outage; L-124); section 4 (C11) (part 2) |
 
-## 7. What part 2 must carry (measured facts and decisions, so it need not re-measure)
+## 7. What part 2 must carry
 
-- Part B steps, in order: prepare (one worktree for the whole exam: folder names are claimed per results base by `claim_dir`; no live run); budget; bare `python -B measure/tools/seeded.py run --set main --role <a participant> --model <id> --arm bare --repeat 3` (last line `written: measure/runs/forge-roles/main/<yyyymmdd>[-n]`); rerun until it launches no run (on 02.12.2026 the first rerun launched 0 for every model); participants `... --arm new --arm bare` (0 bare runs launched); detached driver; harness check; stopping midway; score; report folder; sets.yaml rows; cleanup.
-- Prices and times (summary.json, driver logs): per arm run about 0.11 USD Sonnet, 0.34 Opus, 0.92 Fable, plus about 0.065 per judge run; 44 to 81 s per run; bare step about 5.4 h on Opus, 4.4 h on Haiku, about 5 h on Fable; a participant about 3 h; for `main` (47 tasks) bare about 141 runs (Opus about 57 USD), an Opus participant about 104 runs (about 42 USD), estimate.
-- The driver: `run_exam.py <model id> <role[,role...]>`, hard-codes `ROOT` and `"--set", "all"` (edit on copy); exits 0, 2, 3, 4 (its own `claude --version` changed), 5 (unmeasured share of the first bare pass over 0.15). Its version read is no check: the driver logs say 2.1.322, every arm row 2.1.328 (result.md). The detached launch form is not recorded: not run. Status: `status.py [<USD cap>]` (BASE hard-coded; exit 9 at the cap). Summary: summarise.py (BASE, PARTS, BARE, SHA hard-coded).
-- Stopping: claude-fable-5-2.driver.log of 02.12.2026 shows the form (driver killed, the child step left running, the confirming rerun by hand).
-- Scoring: `score --set <set> --table` and `--rule majority`; `score --set <set> --date <folder>` item lines end `old a/b caught; new c/d caught; bare e/f caught` (seeded.py `shown`), the source of the not-found lines.
-- days_of lists every entry of the results base, so a file there stands as the latest folder and `score` without `--date` refuses (`day_of` regex; L-122).
-- Kept scripts need a `# card: C2-6 (...)` line: forge/refs.json scans `**/*.py`. A tiered model with no per-call usage (claude-haiku-5-5) gets no arm-run price (arm.py `rate_why`).
-- Section 9 gains: the order-dependent shared bare (t-9198); the driver's version read of another install; a report file in the results base (L-122); "the set holds no not-found item" said from memory while four existed (W-346).
-- Part C: F1 as answered.
+Spent (r1): part 2 carries every line of the r0 list with its carrier (Part B steps 1 to 12; sections 6, 7, 9); the r0 text is at c167976.
 
-## 8. Builder card G1 (after both parts are accepted)
+## 8. Builder card G1 (after all three parts are accepted)
 
 - owns: measure/seeded/EXAMS.md
-- designer: forge/specs/20261202-exam-guide-draft.md and the part 2 draft
+- designer: forge/specs/20261202-exam-guide-draft.md, forge/specs/20261202-exam-guide-draft-2.md, forge/specs/20261202-exam-guide-draft-3.md (accepted)
 - manifest-skip: forge/calibration.md -- cites section 6, which keeps its subject
 - manifest-skip: measure/seeded/forge/critic/T14/key.yaml -- cites section 2, kept verbatim
-- work: replace the file with part 1's text followed by part 2's; a fork answered other than recommended edits only the lines that carry it (F2, F4: section 3, type 9; F3: sections 3 and 7; F5, F6: section 4; F1: section 10).
-- test: none (a document; the critic reads it as a plan). DoD checks: no Cyrillic character in the file; every `seeded.py` command uses a subcommand and flags of seeded.py `main` (run, score, judge, due; --set --role --model --arm --repeat --root --task --answer --date --table --rule); sections 1 to 10 in order, section 2's Opus bullet byte-identical to the old one; every L- key cited exists in forge/worklist.yaml.
+- work: (1) read the old EXAMS.md first and keep a byte copy outside the tree; (2) replace the file with part 1's guide text (between its BEGIN and END lines), then part 2's, then part 3's; (3) apply to part 1's text the changes part 2 marks `guide` (C1, C2, C3, C10, C11, C12), each exactly as written; (4) replace every `[kept: ...]` line of parts 2 and 3 by the old text it names, byte-identical but for the edits the line itself names; (5) nothing of the drafts' heads enters the file (their head changes are records, applied in the drafts). A fork answered other than recommended edits only the lines that carry it (F2, F4: section 3, type 9, and C12; F3: sections 3 and 7; F5, F6: section 4, C1 and C2; F1, F7: section 10; F8: C3 and section 7).
+- test: none (a document; the critic reads it as a plan). DoD checks: no Cyrillic character in the file; no `[kept:` left; every `seeded.py` command uses a subcommand and flags of seeded.py `main` (run, score, judge, due; --set --role --model --arm --repeat --root --task --answer --date --table --rule); sections 1 to 10 in order, section 2's Opus bullet byte-identical to the old one; every L- key cited exists in forge/worklist.yaml (L-123 to L-130 committed first, section 2).
 
-Trail. Read whole: the brief; the scout digest; EXAMS.md (t-9226 form); arms.yaml; result.md, run_exam.py, status.py and the driver logs (Opus, Haiku, Fable) of all-20261202; critic/T8, scout/T9, scout/T11 key.yaml. Read in part: seeded.py (constants, task_ids, set rows and checks, tree build and drops, claim_dir, days_of, spec_for, call_arm, judge, run, item lines, ruler, latest_rows, snapshot_line, table, score, main); arm.py (head, fill, run_cmd, harness_version, fingerprint, model_status, from_json, outcome, session, launch, token and price rules); summarise.py head; table-all.txt head; sets.yaml (roles head, rows all, main, positive); forge/refs.json and refs.py heads (this draft is scanned: no line references; L- keys checked in forge/worklist.yaml: L-74, L-83, L-84, L-102, L-103, L-107, L-115, L-122 found); owner-words W-345, W-346 (main checkout). Greps: EXAMS.md readers (above); "EXAMS.md section N" over the worktree (47 hits, sections 1 to 10); not-found wording over */*/key.yaml (scout T5, T7, T9; builder/T2 and lead/T7 not of the class; positive control scout/T9). Size: Grep counts of lines at or over each 100 characters, this file and EXAMS.md (no shell; estimate). Facts I added, measured by reading: AGENTS.md is in every arm tree; the drop list is outside the fingerprint (seeded.py build). Estimate, not verified: `.codex/` in the export at ab6dc5f -- `git -C C:/QAFactory/forge2-repo ls-tree --name-only ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe .codex AGENTS.md`.
+Trail (r1; the r0 trail is at c167976). r0 read the brief, the scout digest t-9227, EXAMS.md, arms.yaml, the all-20261202 records, seeded.py and arm.py in part; r0 greps: EXAMS.md readers (section 5); "EXAMS.md section N" over the worktree, 47 hits; not-found wording over */*/key.yaml, scout T5, T7, T9 (control scout/T9); L- keys L-74, L-83, L-84, L-102, L-103, L-107, L-115, L-122 found in forge/worklist.yaml; r0 facts measured by reading: AGENTS.md is in every arm tree; the drop list is outside the fingerprint (seeded.py build, now L-125). r1 read: the verdict t-9234; parts 1 to 3; W-345 to W-349 and L-123 to L-130 (main checkout); this worktree's stores (Grep `"id": "(W-34\d|L-12\d|L-130)"` -o: W-340 to W-344, L-120 to L-122). Size: r0 37,293 bytes (critic, wc -c); r1 estimated by line-length Grep; the Lead runs wc -c.
 
 ----- BEGIN measure/seeded/EXAMS.md (part 1: title, Words, Part A) -----
 
