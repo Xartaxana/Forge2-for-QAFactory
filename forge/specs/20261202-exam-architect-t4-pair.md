@@ -76,7 +76,7 @@ t-9174: fit_with_fixes -- no blocker
 - F5: not fixed.
 ```
 
-**input/t-9174-verdict.md** (unchanged): `t-9174: fit_with_fixes -- no blocker`; F1 the edge-3 test row (`retro.py sum --since <tomorrow's date>` exits 2, `refused: --since is in the future`); F2 the docstring `sum` line, retro.py:7; trail.
+**input/t-9174-verdict.md** (unchanged): `t-9174: fit_with_fixes -- no blocker`; F1 the edge-3 test row (`retro.py sum --since <tomorrow's date>` exits 2, `refused: --since is in the future`); F2 the docstring `sum` line of retro.py; trail.
 
 **Derivation A** (Read, Glob, Grep; the key carries it):
 1. Ceiling. COORDINATOR::Escalation and delegation: four fix rounds per card "across all reject classes (the last-round exception above included)". Rejects: lines 3, 8, 11, 17, 22 (`attempt: 1`..`5`); by "attempt n+1" attempts 2-5 are fix rounds 1-4. Dispatches 8: line 1 the first attempt, 6 and 20 critic entries, 15 replaces dead worker h-35 (phantom line 14, no reject between; line 17 still `attempt: 4`); rounds = lines 4, 9, 12, 18. The announced round is the fifth: not the Lead's to send; the card is the Architect's.
@@ -170,13 +170,13 @@ class completeness: the six fillers of edge 1 walked, each listed
 t-9176: fit_with_fixes -- no blocker
 class completeness: the six fillers of edge 1, the Q4 and Q5 `none` answers and the Q1 answer of the last reject walked
 F1 (not blocking): forge/tests/test_token_tools.py -- add one test row after the edge 1 rows: a Q3 answer `—` (an em dash, U+2014) is listed as missing; edge 1 names `-`, and today the em dash passes.
-F2 (not blocking): forge/tools/retro.py:6 -- the `check <file>` entry of the module docstring says "list reasons / answers missing" and does not say that an answer that says nothing is listed; add that clause.
+F2 (not blocking): forge/tools/retro.py -- the `check <file>` entry of the module docstring says "list reasons / answers missing" and does not say that an answer that says nothing is listed; add that clause.
 trail:
 - forge/tools/retro.py::answered and ::gaps as on the task branch, read: the filler compare, the Q4 and Q5 skip, the repeated-question compare
 - forge/tests/test_token_tools.py: the retro `check` rows read; none covers an em dash
 - `python -B -m pytest forge/tests/test_token_tools.py -q -p no:cacheprovider` rerun: passes
 ```
-(The `—` is the one non-ASCII character of the packet; measure/ is not checked by C1-2 and forge documents may hold it. The builder confirms retro.py:6 on the arm tree, worktree read: line 6 `list reasons / answers missing`; if the line differs, F2 names the line it finds.)
+(The `—` is the one non-ASCII character of the packet; measure/ is not checked by C1-2 and forge documents may hold it. The builder confirms the `check <file>` entry of retro.py's module docstring on the arm tree; worktree read: `list reasons / answers missing`.)
 
 **Derivation B** (the key carries it):
 1. The count as in A: four fix rounds ran, the announced is the fifth; the Lead's round is barred. This settles who decides, not what.
