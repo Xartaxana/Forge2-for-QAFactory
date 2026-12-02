@@ -933,7 +933,7 @@ REUSE = [  # (arm row, judge row's model, change to each score row (None drops a
     ({"id": "bare"}, MODEL, {}, ["A-1"], []), ({"id": "bare", "reuse": True}, MODEL, {}, ["A-1"], ["A-1"]),
     ({"id": "bare", "reuse": True}, "other", {}, ["A-1"], []), ({"id": "bare", "reuse": True}, MODEL, {"judge": "J9"}, ["A-1"], []),
     ({"id": "bare", "reuse": True}, MODEL, {"key": "x"}, ["A-1"], []), ({"id": "bare", "reuse": True}, MODEL, {"key": None}, ["A-1"], []),
-    ({"id": "old"}, MODEL, {}, ["A-1"], []),
+    ({"id": "old"}, MODEL, {}, ["A-1"], []), ({"id": "bare", "reuse": True}, MODEL, {"run": "Z-1"}, ["A-1"], []),
     ({"id": "bare", "reuse": True}, MODEL, {}, ["A-1", "A-2", "A-9", "A-10"], ["A-1", "A-2", "A-9"]),
 ]
 
@@ -942,7 +942,7 @@ REUSE = [  # (arm row, judge row's model, change to each score row (None drops a
 def test_reuse_by_data(row, judge_model, change, runs, expected):
     run = lambda rid: {"run": rid, "arm": row["id"], "task": "T1", "status": "measured", "fingerprint": {"model": MODEL}}
     score = {"run": "?", "judge": "J", "catch": "caught", "key": seeded.key_digest(KEY)}
-    scores = [{k: v for k, v in dict(score, run=rid, **change).items() if v is not None} for rid in runs]
+    scores = [{k: v for k, v in dict(score, **dict({"run": rid}, **change)).items() if v is not None} for rid in runs]
     ex = type("Ex", (), {"doc": {"launch": {"judge_model": MODEL}}, "keys": {"T1": KEY}, "prior": (
         dict({rid: run(rid) for rid in runs}, J={"run": "J", "fingerprint": {"model": judge_model}}), scores)})()
     assert seeded.reusable(ex, "T1", dict(row, model=MODEL), {"model": MODEL}) == expected
@@ -952,8 +952,9 @@ def test_one_set_bare_first_then_reused(world, monkeypatch, capsys):
     """Spec test line 1, the runs half (the table half belongs to node item 5): bare runs 3 times per task for one
     participant, later participants of the set reuse those runs and launch no bare; rows carry the role as built and the key digest."""
     tmp, doc = world
-    monkeypatch.setattr(seeded, "build", fake_build)
-    monkeypatch.setattr(seeded, "call_arm", arm_in_process)
+    built, specs = [], []
+    monkeypatch.setattr(seeded, "build", lambda d, row, role, *rest: built.append((row["id"], role)) or fake_build(d, row, role, *rest))
+    monkeypatch.setattr(seeded, "call_arm", lambda spec, *rest, **kw: specs.append(spec) or arm_in_process(spec, *rest, **kw))
     monkeypatch.setattr(arm, "run_cmd", fake_cmd)
     bare = dict(doc["arms"][2], as_role="worker", role_from={"worker": "forge/COORDINATOR.md"}, reuse=True)
     doc = dict(doc, arms=[dict(doc["arms"][0], role_from={"scout": "forge/COORDINATOR.md"}), doc["arms"][1], bare])
@@ -972,5 +973,7 @@ def test_one_set_bare_first_then_reused(world, monkeypatch, capsys):
     scores = [s for d in days for s in seeded.read_jsonl(os.path.join(base, d, "scores.jsonl"))]
     assert {(s["role"], s["key"]) for s in scores if s["arm"] == "bare"} == {("worker", seeded.key_digest(KEY))}
     assert {s["role"] for s in scores if s["arm"] == "new"} == {"critic", "scout"}
+    assert {r for i, r in built if i == "bare"} == {"worker"} and {r for i, r in built if i == "new"} == {"critic", "scout"}, built
+    assert {s["role"] for s in specs if s["arm"] == "bare"} == {"worker"}, "the launch spec carries the role as built"
     assert seeded.main(["score", "--set", "duo", "--root", root, "--date", days[1]]) == 0
     assert any(l.startswith("critic/T1 T1.D1 forge-roles.1.md#c8 ") for l in capsys.readouterr().out.splitlines())

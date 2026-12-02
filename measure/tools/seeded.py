@@ -61,7 +61,7 @@ RUNS = 3  # Q5: a disagreeing task runs both arms to a majority of 3
 SET_RE = re.compile(r"[a-z0-9_-]+")
 STEPS = (1, 2, 3, 4, 5)
 STEP_KEY = re.compile(r"([a-z0-9_-]+)/([^/\s]+)/([^/\s]+)")
-HEADER =("schema", "note", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
+HEADER = ("schema", "note", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
 HEADER_REQ = ("schema", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
 HOST = ("instructions", "role", "settings", "skills")
 LAUNCH_REQ = ("mechanism", "command", "judge_command", "version_command", "text_key", "models_key", "residual")
@@ -510,13 +510,14 @@ class Exam:
         self.root, self.role, self.doc, self.keys, self.seq = root, role, doc, keys, 0
         self.name = name or role  # the set's name: result and copies folders; role stays the rules' role
         self.stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%f")  # run ids unique
-        self.out = next_dir(os.path.join(root, RUNS_REL, self.name), self.stamp[:8])
+        self.out = None  # run() sets it by claim_dir, judge() to <copies>/judge
         self.copies = os.path.join(doc["copies_root"], "forge-roles", self.name, self.stamp)
         self.prior, self.here = prior_rows(os.path.join(root, RUNS_REL, self.name)), set()
 
 
 def claim_dir(base, day):
-    """next_dir that creates the folder (os.mkdir is atomic): two runs started together get <day> and <day>-2, never one folder."""
+    """One folder per exam, created at once (os.mkdir is atomic): two runs started together get <day> and <day>-2, never one folder.
+    A second exam the same day gets <yyyymmdd>-2 (its reused rows are copied in), so `score` never mixes two exams' new-arm rows."""
     os.makedirs(base, exist_ok=True)
     name, n = day, 1
     while True:
@@ -526,16 +527,6 @@ def claim_dir(base, day):
         except FileExistsError:
             n += 1
             name = "%s-%d" % (day, n)
-
-
-def next_dir(base, day):
-    """One folder per exam: a second exam the same day gets <yyyymmdd>-2 (its reused rows are copied in), so `score` never
-    mixes two exams' new-arm rows."""
-    name, n = day, 1
-    while os.path.exists(os.path.join(base, name)):
-        n += 1
-        name = "%s-%d" % (day, n)
-    return os.path.join(base, name)
 
 
 def day_key(name):
