@@ -2,7 +2,8 @@
 
 Drafted by the Architect (session a9e39d3d), 02.12.2026; revision 2 after the plan review
 forge/specs/reviews/20261202-memory-ask-spec.md (t-9181, `blocker`, 13 fixes, all applied here; one decision of the
-Architect on top: the partial searches leave the command line altogether, D1). The code lives outside git, in
+Architect on top: the partial searches leave the command line altogether, D1); revision 5 by the Lead after the first
+trial on the real index (the section "Revision 5", edges 15-18, rows B1-B9). The code lives outside git, in
 `C:/QAFactory/memory-archive/tools` (private text in the archive; the tool stays a trial, L-86).
 
 ## Why
@@ -235,6 +236,73 @@ cut: live <a>, replaced <b>, finds <c>, other ids <d>, files <e>, hubs <f> (budg
 - The reason `vector store unreadable: <exception class>` (fix round 1, confirmed): a store that cannot be read (for
   example no `vectors` table) makes meaning unavailable with this reason in the `ENTRY BY WORDS ONLY` line.
 
+### Revision 5: the question in two phrasings (the Lead, 02.12.2026; L-97; journal `defect_found` on t-9186)
+
+Why. The first trial on the real index (vectors of all 48,756 texts built 02.12.2026 13:40) with the owner's measure
+question W-278 lost the rule in force. The forge's rules and records are English, her questions and the chats are
+Russian: the words entry finds no English rule piece for a Russian question, and the fusion of D2 scores a key found
+by one list at most 1/61, below any key found by both lists, so Russian chat pieces that repeat the question's words
+push the rule out of the best E.
+
+Facts measured (index rebuilt 02.12.2026 13:36, 52,986 pieces, store 49,121 texts, model google/embeddinggemma-300m).
+Probes, read-only on the index and store, in `C:/QAFactory/memory-archive/tools/measure/`:
+- `entry_rank_probe.py "<q>" ...`: the question `параллельная запись в журнал двух сессий` -> meaning rank of the
+  piece `## Parallel writers` of forge/COORDINATOR.md 23, of the B14 card (spec part5) 5; words rank: not in the
+  first 5000 for either. The same question in English -> meaning 2 and 5, words 6 and 11.
+- `fuse_rank_probe.py "<q>" ...`: Russian question -> 10 keys in both lists; fused rank of Parallel writers 38 of 85
+  (score 0.0123; E = 30, score at rank 30: 0.0130); kept finds by kind: chat 22 of 30. English -> fused rank 2.
+- `two_phrasings_probe.py "<ru>" "<en>" ...`: four lists (words and meaning of each phrasing), RRF -> Parallel writers
+  at 6 (pair 1: `параллельная запись в журнал двух сессий` / `two sessions write the journal in parallel`) and 2
+  (pair 2: `как две сессии одновременно пишут в журнал и выдают номера задач` / `how two sessions write the journal at
+  once and issue task ids`), the B14 card at 4 and 1; chat finds kept 10 and 6 of 30 (Russian only: 22 and 20;
+  English only: 2 and 0). The probe re-implements the RRF (ties by insertion order, kinds by the lowest piece id, not
+  by `ask.fuse`'s rules); ranks 6 and 2 against E = 30 leave the margin. Two pairs on one topic: L-98 measures the rest.
+
+D7. Two phrasings (plan review forge/specs/reviews/20261202-memory-ask-spec-r5.md, t-9217, fixes 1-10 applied).
+- `recall.py "<question>" [--en "<the same question in English>"] [--budget N] [--who W] [--kind K] [--new ROOT]`.
+- Not English. A text "needs English" when it holds a character `ch` with `ch.isalpha()` whose
+  `unicodedata.name(ch, '')` does not start with `LATIN` (Cyrillic, its Supplement, Greek, CJK and so on; accented
+  Latin such as `café` does not).
+- Refusals, in `recall.main` right after the S1 check and BEFORE the index is opened (so before `no index` and before
+  the registries stop); each `print`s its one line on stdout and returns 2, no usage line (not `parser.error`):
+  (a) the question needs English and `--en` is None -> `the question is not in English and the forge records are in
+  English: give it in English too: --en "<the question in English>"`; (b) `--en` is not None and needs English, or
+  `fts_query(en)` returns nothing (`--en ""` included) -> `--en must be the question in English, with words`.
+  `--en` with no question, or together with `--id`, `--piece` or `--stats` -> refused by the parser, exit 2 (S1).
+  A question that does not need English may come with or without `--en`; given, it is a second phrasing like any other.
+- `ask.ask(con, store, index_path, question, new_root, where, params, budget, embed=None, en=None)`: the second
+  phrasing is its last keyword; it checks nothing about language (the refusals live in `recall.main`).
+- Entry. Per phrasing p (the question first, then `en`): `words_p` = word_hits(p, KW) and `meaning_p` = the meaning
+  rows of p (KS). `--who`/`--kind` narrow all four lists.
+- `ask.fuse(word_rows, meaning_rows, keep, en_rows=None)`: `en_rows` is None or the pair (words_en rows, meaning_en
+  rows). Terms in the order words_q, meaning_q, words_en, meaning_en: `score(key) = sum over the lists that hold it of
+  1 / (60 + rank in that list)`, ties by the piece id ascending, the best `keep`. A key's piece (greatest date, ties
+  the lower id) and `+N copies` are taken over all the lists given. The snippet comes from words_q, else words_en,
+  never from a meaning row (a meaning row's ninth field is its cosine); else D5's text start. Today's calls
+  `fuse(w, m, keep)` stay valid and give D2's numbers.
+- `recall.meaning_hits` takes `question` as a str (as now, every current caller unchanged) or a tuple of str: for a
+  tuple it reads the vectors once, builds the embed function once, embeds all phrasings in ONE call (each with the
+  model's query prefix), and returns `(list of row lists, one per phrasing in order, model name, missing count)`. The
+  reasons of D2 are unchanged and cover all phrasings. An embed result whose count differs from the number of
+  phrasings -> `(None, 'embedding failed: ValueError')`. A tuple call with no piece vector under the filter returns one
+  empty list per phrasing. No phrasing ever has meaning while another lacks it.
+- Header (D5): right after `question: <q>` the line `question in English: <en>` (when given; collapsed as `question:`
+  is). `entry: words <n> hits, meaning <n> hits` counts the distinct keys over all words lists and over all meaning
+  lists. When `en` is given and words_en holds no row: the line `--EN FOUND NO WORDS IN THE INDEX: check that it is
+  the question in English` (after the entry lines; uncounted like every header line).
+- With `--en`, D2's no-word rule cannot fire (`--en` always has a word); a question with no searchable word beside
+  `--en` prints no `words:` line.
+- T0 (ids named in the question): `traverse` gets `question + "\n" + en`, so an id written in either phrasing is
+  answered.
+- Budget and `cut:`: D5 as it stands; E, KW, KS and the caps unchanged.
+- Docstrings: `recall.py`'s module docstring (the parser's help) gains `[--en "<the question in English>"]` in its
+  usage line and the not-English rule in one sentence; ask.py's docstring names D7 and edges 15-18.
+- README: the search section says to give `--en` for every question that is not in English, and why (one line with
+  the measured ranks: 38 against 6).
+- `embed_index.py`: the comment of `MODEL` names the deleted logs (`index/model-compare.log`, W-288); it points to
+  `forge2-repo/measure/runs/memory-models/20261202-embedding-models.md` instead. Byte copies under `reviewed/` keep
+  their text.
+
 ## Non-goals
 
 No change to build_index.py (pieces, links), archive.py, common.py; embed_index.py only as D6 says. No verdict from
@@ -258,6 +326,10 @@ against the real index, store or archive by the builder.
 12. `--id` / `--piece` -> a first line with the verdict or the `PART OF THE PROCESS` statement. Invariant: a pointer opened is never mistaken for the answer, and a record is never shown without its verdict.
 13. The same question twice on the same index and registries -> byte-equal answers. Invariant: the answer is reproducible.
 14. The question holds a record id ("what replaced W-264") -> that record and its chain are printed even when no find names them. Invariant: an id asked about is always answered.
+15. (rev. 5) A question that needs English without `--en`, an `--en` that needs English, or an `--en` of no searchable word -> exit 2 and the refusal line only, even with no index file; one Cyrillic letter in an otherwise Latin question needs English; `café` does not. Invariant: the English records are never searched by a non-Latin question alone; a Latin `--en` is trusted as English. Residual (accepted for a tool of the Lead, W-290: the refusal guards against forgetting, not against an adversary): a transliterated `--en` or question passes; when its words find nothing the header says so in capitals, when they do find rows it passes silently.
+16. (rev. 5) Meaning unavailable with two phrasings -> both words lists still enter, the header says words only, as edge 1. Invariant: a missing half is never silent, and one phrasing never has meaning while the other lacks it.
+17. (rev. 5) The same piece found by the words lists of both phrasings, or by both meaning lists -> one find (keys), its score the sum of its terms. Invariant: one text is never shown twice; a key found by more lists ranks higher.
+18. (rev. 5) Two phrasings -> the header names both and counts keys once over the words lists and once over the meaning lists; a find's snippet is from the first words list holding its piece; an id written in either phrasing is answered. Invariant: the answer shows what was searched, and an id asked about is always answered.
 
 ## Tests
 
@@ -287,6 +359,18 @@ A19 partial entry: embed raises -> `embedding failed: RuntimeError`; vectors for
 A20 pointers: `--id W-1` (replaced) first line `verdict: replaced by W-2`; `--id X-1` -> `verdict: none -- X-1 is not a record of the registries`; `--piece` of a chat piece -> the PART line; `--piece` of a registry piece -> its verdict line; the question `what replaced W-1` with no other hit -> W-1 and W-2 printed (edges 12, 14).
 A21 tails: `nothing found by words or by meaning` with a zero `cut:` line; T4 `named in: chat 2` and the newest pointer; T5, T6, T7 lines with their counts and tie order.
 
+Rows of revision 5 (in `test_ask.py`; the meaning row in `test_index.py`):
+
+B1 refusals (edge 15), one table through `recall.main`: a Cyrillic question without `--en` -> exit 2, the (a) line, no other line; the same with no index file -> still the (a) line, exit 2; `--en` with a Cyrillic letter -> exit 2, the (b) line; `--en "!!"` and `--en ""` -> the (b) line; a Latin question with one Cyrillic letter and no `--en` -> (a); a Greek question without `--en` -> (a); `café` without `--en` -> an answer, exit 0; a Latin question without `--en` -> an answer; `--en x` with no question, and `--en` with `--id`, `--piece`, `--stats` -> refused by the parser, exit 2; a Cyrillic question with a Latin `--en`, and a Latin question with a Latin `--en`, through `recall.main` -> exit 0 and the line `question in English: <en>` (the wiring of `--en` from the command line to `ask.ask`; code review t-9218 finding 2).
+B2 fusion over four lists, numbers pinned: a key first in meaning_en only and a key first in words_q only both score 1/61, the lower piece id first; a key at rank 1 in words_en and rank 2 in meaning_q (1/61 + 1/62) outranks a key at rank 1 in words_q only; with one phrasing `ask.fuse` gives A5's numbers unchanged. Rows A1-A21 and the existing test_index.py rows pass unedited: the guard of "one phrasing gives D2 unchanged" for header, entry and render.
+B3 the trial's shape: `ask.KS` and `ask.E` patched to 3; a fake embed that maps each phrasing to its own vector (the Russian one nearest the three chat pieces, the English one nearest the rule piece). One English rule piece and three Russian chat pieces holding the Russian question's words. `ask.ask(ru, en=en)` -> the rule piece is among the finds. Control: `ask.ask(ru)` (en None; the refusal lives in recall.main) -> it is not.
+B4 header (edge 18): `question in English: <en>` right after `question:`; `entry: words <n> hits` counts distinct keys over both words lists (a key in both counted once); an `--en` matching no row -> the `--EN FOUND NO WORDS IN THE INDEX` line; without `--en` no such line; `meaning <n> hits` counts distinct keys over both meaning lists (B3's world: 4, where one list gives 3); a question with no searchable word beside `--en` prints no `words:` line (code review t-9218 finding 3).
+B5 snippet: a find whose piece is a row of words_en only carries the FTS snippet of words_en; a find from meaning lists only carries the text start, never a number.
+B6 meaning unavailable with `--en` (no store file) -> `ENTRY BY WORDS ONLY: no vector store`, the finds of both words lists, exit 0 (edge 16).
+B7 (test_index.py), with `bi.PREFIXES` patched to give the store's model the prefix `q: ` (as the prefix row there does) and `store.set_trace_callback` recording statements: a tuple of two phrasings -> the fake embed is called once with `['q: <p1>', 'q: <p2>']`, the trace holds one `FROM vectors` statement, and two row lists come back in phrasing order. With `embed=None` and `embed_index.fastembed_function` patched, it is called once. An embed returning one vector for two texts -> `(None, 'embedding failed: ValueError')`. A tuple under a filter that leaves no vector -> two empty lists. With a str, the existing rows pass unedited.
+B8 T0 from `--en`: an id named only in the English phrasing is printed with its verdict.
+B9 reproducible: two runs with the same two phrasings give byte-equal text.
+
 The existing rows of `test_index.py` that call `--sem` or the word search through `recall.main` move to
 `recall.meaning_hits` / `recall.word_hits` or to the full command and keep what they prove; none is dropped silently
 (the hand-back lists each old row and its new form).
@@ -299,3 +383,4 @@ DoD: `C:/QAFactory/memory-archive/venv/Scripts/python -B -m unittest discover -s
 - `ask.py`: new; read by `recall.py` and `tests/test_ask.py`.
 - `embed_index.py`: one docstring sentence (D6).
 - `README.md`: has no section on searching today; the new one is D6's.
+- Revision 5, by `Grep -i "meaning_hits|word_hits|fastembed_function"` over `C:/QAFactory/memory-archive/tools/**/*.py`: 7 files (count by the plan critic t-9217): `ask.py::ask` calls both entry functions; `recall.py` defines them; `embed_index.py::main` calls `fastembed_function`; `tests/test_index.py` calls `meaning_hits` with a str; the three probes under `measure/` call both with a str and `ask.fuse(w, m, keep)`: unchanged, since the str path and the three-argument `fuse` stay. `ask.fuse` is also called by `tests/test_ask.py` (A5, A9).
