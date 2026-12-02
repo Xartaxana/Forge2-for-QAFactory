@@ -386,20 +386,34 @@ def witness(a, loaded):
     return {"cmd": a.run, "exit": code, "tail": "\n".join(tail), "tree": tree, "head": head.strip()}
 
 
-def beyond(root, task, entries):
-    """COORDINATOR Acceptance, the owns check: the paths w/<task> changed since it left origin/main (main when there is none) that
-    lie outside the union of the owns of the task's prepare lines. A warning line, never a refusal."""
+def prepared_owns(task, entries):
+    """The owns lists of the task's prepare lines, or None when one is not a list of paths."""
     qs = [o.get("owns") for o in (e[4] or {} for e in entries) if o.get("task") == task and o.get("event") == "prepare"]
-    if not all(isinstance(q, list) and all(isinstance(p, str) for p in q) for q in qs):
-        return "owns check not judged: an owns field of %s is not a list of paths" % task
+    return qs if all(isinstance(q, list) and all(isinstance(p, str) for p in q) for q in qs) else None
+
+
+def changed(root, task):
+    """(base, out) of the branch diff, or (None, the warning line) when the branch is absent or git cannot say."""
     ref = "refs/heads/w/" + task
     (br, why), (orig, _) = (git_text(root, ["rev-parse", "--verify", "-q", r], ok=(0, 1)) for r in (ref, "refs/remotes/origin/main"))
     if br is None or not br.strip():
-        return "owns check not judged: %s" % (why.splitlines() or ["git failed"])[0] if br is None else "owns check: no branch w/%s, nothing compared" % task
+        return None, "owns check not judged: %s" % (why.splitlines() or ["git failed"])[0] if br is None else "owns check: no branch w/%s, nothing compared" % task
     base = "refs/remotes/origin/main" if (orig or "").strip() else "refs/heads/main"
     out, why = git_text(root, ["-c", "core.quotepath=false", "diff", "--no-renames", "--name-only", "%s...%s" % (base, ref)])
     if out is None:
-        return "owns check not judged: %s" % (why.splitlines() or ["git failed"])[0]
+        return None, "owns check not judged: %s" % (why.splitlines() or ["git failed"])[0]
+    return base, out
+
+
+def beyond(root, task, entries):
+    """COORDINATOR Acceptance, the owns check: the paths w/<task> changed since it left origin/main (main when there is none) that
+    lie outside the union of the owns of the task's prepare lines. A warning line, never a refusal."""
+    qs = prepared_owns(task, entries)
+    if qs is None:
+        return "owns check not judged: an owns field of %s is not a list of paths" % task
+    base, out = changed(root, task)
+    if base is None:
+        return out
     import dispatch  # the one path matcher (related, the ` (new)` suffix); late: dispatch.py imports this module
     extra = [p for p in out.splitlines() if p and not any(dispatch.related(p, q) for q in sum(qs, []))]
     head = "owns check against %s: " % base.split("/", 2)[2]
