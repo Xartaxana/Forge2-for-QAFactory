@@ -1,4 +1,4 @@
-# card: S11-1 (the run record of the single exam of 02.12.2026, L-102; kept as run, not as a tool)
+# card: C2-6 (role-seeded sets, S11-1; the run record of the single exam of 02.12.2026, L-102; kept as run, not as a tool)
 """Driver of the single exam for ONE model (L-102, W-299), the protocol of measure/seeded/EXAMS.md section 6:
 1. the bare step: `seeded.py run --set all --role <role> --model <id> --arm bare --repeat 3`;
 2. rerun it until a rerun launches no run (at most twice, else no participant runs);

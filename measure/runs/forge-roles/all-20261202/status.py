@@ -1,4 +1,4 @@
-# card: S11-1 (the run record of the single exam of 02.12.2026, L-102; kept as run, not as a tool)
+# card: C2-6 (role-seeded sets, S11-1; the run record of the single exam of 02.12.2026, L-102; kept as run, not as a tool)
 """Read-only status of the running exam: per result folder the model, arm runs, spend, harness, unmeasured; the total spend."""
 import json, os, sys, collections
 BASE = "C:/QAFactory/forge2-wt/single-exam/measure/runs/forge-roles/all"

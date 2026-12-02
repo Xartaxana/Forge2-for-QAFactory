@@ -1,4 +1,4 @@
-# card: S11-1 (the run record of the single exam of 02.12.2026, L-102; kept as run, not as a tool)
+# card: C2-6 (role-seeded sets, S11-1; the run record of the single exam of 02.12.2026, L-102; kept as run, not as a tool)
 """Summary of the single exam of 02.12.2026 (L-102): price, runs and time per folder by its own launched runs, and the
 exam rows (sets.yaml) per participant from each participant folder's score.txt. Read-only; prints JSON."""
 import json, os, re, sys
