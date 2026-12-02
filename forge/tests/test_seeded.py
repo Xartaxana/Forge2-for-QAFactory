@@ -892,6 +892,15 @@ SET_ROWS = [  # (sets value (None: no sets.yaml), argv tail, exit, fragment or t
     ({"duo": {"folders": ["critic"], "steps": {PLANT: 1}, "estimated": PLANT}}, ["--set", "duo", "--role", "critic"], 2, "estimated"),
     *[({"duo": {"folders": ["critic"], "steps": {PLANT: 2}}, "b": {"folders": ["critic"], "steps": {PLANT: v}}}, ["--set", "duo", "--role", "critic"], c, f)
       for v, c, f in ((3, 2, PLANT), (2, 0, ["critic/T1"]))],
+    # L-107: the optional `tasks` field; expected from: the dispatch edges (distinct <folder>/<task> ids of the row's folders)
+    ({"duo": {"folders": ["critic", "scout"], "tasks": ["scout/T1"]}}, ["--set", "duo", "--role", "critic"], 0, ["scout/T1"]),
+    ({"duo": {"folders": ["critic"], "tasks": ["critic/T1"], "steps": {PLANT: 1}, "estimated": [PLANT]}}, ["--set", "duo", "--role", "critic"], 0, ["critic/T1"]),
+    *[({"duo": {"folders": ["critic"], "tasks": v}}, ["--set", "duo", "--role", "critic"], 2, "duo: tasks")
+      for v in ([], ["critic/T1", "critic/T1"], ["scout/T1"], ["x/T1"], ["critic/T1/T2"], ["critic/T 1"], ["critic/"], "critic/T1", [1])],
+    ({"duo": {"folders": ["critic"], "tasks": ["critic/T9"]}}, ["--set", "duo", "--role", "critic"], 2, "tasks critic/T9"),
+    ({"duo": {"folders": ["critic"], "tasks": ["critic/T1"], "steps": {"critic/T2/T2.D1": 1}}}, ["--set", "duo", "--role", "critic"], 2, "critic/T2/T2.D1: not a task listed in tasks"),
+    ({"duo": {"folders": ["critic"], "steps": {PLANT: 1}, "estimated": [PLANT]}, "b": {"folders": ["critic"], "steps": {PLANT: 1}}}, ["--set", "duo", "--role", "critic"], 2, "duo: estimated " + PLANT),
+    ({"duo": {"folders": ["critic"], "tasks": ["critic/T1.1"]}}, ["--set", "duo", "--role", "critic"], 2, "tasks critic/T1.1"),
 ]
 
 
@@ -907,6 +916,14 @@ def test_set_rows(world, monkeypatch, capsys, tmp_path, sets, tail, code, want):
     out = capsys.readouterr().out
     assert (want in out) if code == 2 else sorted(ran) == want, out
     assert os.path.isdir(os.path.join(root, seeded.RUNS_REL)) == (code == 0), "a refusal leaves no result folder"
+
+
+def test_regular_and_positive_sets_split_all():
+    """L-107, W-298: main (47) and positive (15) are disjoint and together are set all (62)."""
+    got = {n: seeded.task_ids(ROOT, n) for n in ("all", "main", "positive")}
+    assert sorted(got["main"] + got["positive"]) == sorted(got["all"]) and not set(got["main"]) & set(got["positive"])
+    steps = seeded.set_rows(ROOT)
+    assert {**steps["main"]["steps"], **steps["positive"]["steps"]} == steps["all"]["steps"]
 
 
 def test_claim_dir_takes_the_next_name(tmp_path):
