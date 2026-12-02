@@ -100,8 +100,9 @@ def answered(row, key):
 
 def gaps(root, rev, found):
     """({item: keys not answered} for the items of found, ids naming no item) of ROWS at rev; None when rev holds no ROWS."""
-    doc = ratchets.base_doc(root, rev, ROWS, lambda line: None)
-    if doc is None:
+    born = []
+    doc = ratchets.base_doc(root, rev, ROWS, born.append)
+    if born:
         return None
     try:
         rows = {ratchets.ident(r): r for r in doc["rows"]}
