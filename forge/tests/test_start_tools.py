@@ -141,7 +141,7 @@ def cal_line(tmp_path, monkeypatch, ages, junk=False):
     return [x for x in out().split("\n") if x.startswith("calibration:")]
 
 
-@pytest.mark.parametrize("ages, junk, want", [  # card item 2 of the code-held spec, rows 1-5
+@pytest.mark.parametrize("ages, junk, want", [  # expected from: spec 20261202-code-held-build 2.2, rows 1-5
     ([], False, "calibration: none ever ran" + sst.OVERDUE),
     ([8 * 86400], False, ", 8 days ago" + sst.OVERDUE),
     ([3600], False, ", 0 days ago"),
@@ -155,8 +155,9 @@ def test_calibration_line(tmp_path, monkeypatch, ages, junk, want):
     assert ("overdue" in got[0]) == (not ages or ages == [8 * 86400])
 
 
-def test_calibration_no_journal_and_render(tmp_path):
-    assert sst.calibration_text([], [], False, datetime.datetime.now(datetime.timezone.utc)) == "calibration: unknown -- no journal"
+def test_calibration_no_journal_and_render(tmp_path, monkeypatch):
+    monkeypatch.setattr(sst, "process_list", lambda now: (None, 0, "off"))
+    assert "\ncalibration: unknown -- no journal\n" in sst.compose(str(tmp_path), "resume")
     p = dict(boot="b", hooks="h", check="", now="n", last="l", snap="s", open="o", git="g", old=("a", "a"), work="", wt=("w", "w"), field="f",
              cal="calibration: x")
     assert "\ncalibration: x\n" in sst.render(p, 4)
