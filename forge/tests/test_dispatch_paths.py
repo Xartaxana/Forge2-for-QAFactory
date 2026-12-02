@@ -134,3 +134,24 @@ def test_duties(tmp_path):
     assert got == 0 and "held owns: no journal" in out and "duties: one verification run after your last edit, its output in your hand-back; you never run journal.py" in out
     got, out = run("dispatch.py", ["check", "-"], tmp_path, (HEAD % ("q2a", "a (new)")).replace("duties: d\n", "").encode())
     assert got == 1 and "missing: duties" in out
+
+
+AB = "forge/tests/test_a.py forge/tests/test_b.py"
+# expected from: spec 20261202-code-held-build section 2.1, test rows 1-7 (one table row each; a row with two commands is two rows)
+@pytest.mark.parametrize("role,dod,test,want", [
+    ("builder", "`python -B -m pytest %s -q`" % AB, "none -- t", ["warning: wide test run (2 whole files): `pytest forge/tests/test_a.py forge/tests/test_b.py -q` -- narrow it by -k, :: or fewer files (CLAUDE.md Worker duties); nothing is refused"]),
+    ("builder", "`pytest %s -k x`" % AB, "none -- t", []),
+    ("builder", "`pytest forge\\tests`; `pytest -q`", "none -- t", ["(a directory)", "(no path)"]),
+    ("builder", "`pytest forge/tests/test_a.py::t forge/tests/test_b.py`; `pytest a.py::t b.py c.py`", "none -- t", ["(2 whole files)"]),
+    ("critic", "`pytest %s -q`" % AB, "none -- t", []),
+    ("builder", "`python -B forge/tools/refs.py check`; `pytest forge/tests`", "none -- t", ["(a directory)"]),
+    ("builder", "`python -B x.py`", "`pytest forge/tests`", ["(a directory)"]),
+])
+def test_wide_warning(tmp_path, role, dod, test, want):
+    seeded(tmp_path)
+    put(tmp_path, "forge/tools/x.py", b"")
+    args = list(BASE[:-2]) + ["--test", test, "--owns", str(tmp_path).replace("\\", "/") + "/forge/tools/x.py"]
+    args[2], args[args.index("--dod") + 1] = role, dod
+    got, out = run("dispatch.py", args, tmp_path)
+    warned = [ln for ln in out.splitlines() if ln.startswith("warning: wide test run")]
+    assert got == 0 and len(warned) == len(want) and all(w in ln for w, ln in zip(want, warned))
