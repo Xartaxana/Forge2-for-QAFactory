@@ -1,7 +1,7 @@
 # The single exam as one set: every participant takes all tasks, one table (t-9198)
 
-task: t-9198 · role: designer · status: fix round r1 (verdict t-9200) · base: w/single-exam
-designer: resubmission t-9198. manifest-skip: none.
+task: t-9198 · role: designer · r1 (verdict t-9200) · base: w/single-exam
+designer: resubmission t-9198.
 Intent brief: forge/specs/20261202-single-exam-one-set-plan.md (W-297), "What changes". Form: forge/specs/20261201-exam-runner-single.md. r1 fix lines: the last section.
 
 Goal (W-291, W-294, W-257): the six folders are one set; a participant (one role's rules on one model) runs all of it; the arm without rules runs once per model, first; `score` prints one table, one total, with the strict count, runs caught, false alarms, by role of origin and by step. Nodes: N2 (data, text) then N1 (code, calibration rows). No task or key rewritten; nothing cut; no run started.
