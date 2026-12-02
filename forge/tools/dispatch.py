@@ -43,6 +43,8 @@ DUTIES = ("one verification run after your last edit, its output in your hand-ba
           "reject -- your verdict goes in your handoff")
 HEAD = re.compile(r"^(%s):(.*)$" % "|".join(re.escape(n) for n in NAMES))
 TICKS = re.compile(r"`[^`\n]+`")
+WIDE = 2  # whole test files in one pytest run (no -k, no ::) that make it wide; t-9167 ran 2 for 807 s
+PYTEST = re.compile(r"\bpytest\b([^;&|]*)")
 TAIL = "`.,;:)]"  # trailing set of the word and of its cut, written once (t-9118 W3: `C:/x/spec.md;#h` was refused)
 KEY = re.compile(r"^[A-Za-z0-9_-]+:(\s|$)")  # a drive path (C:/x) has a slash after its colon, so it is no key
 
@@ -383,6 +385,21 @@ def clash_of(loaded, task, rels, root):
     return "held owns not judged: journal incomplete" if loaded[1] else held_by(loaded[0], task, rels, root)
 
 
+def wide(text):
+    """Item 1: one warning per pytest run in a backticked span of text that is wide: no path, a directory or WIDE whole files."""
+    out = []
+    for run in [r for span in TICKS.findall(text or "") for r in PYTEST.findall(span.strip("`"))]:
+        words = [w.strip("\"'").replace("\\", "/") for w in run.split()]
+        files = [w for w in words if re.search(r"\.py($|::)", w)]
+        dirs = [w for w in words if not w.startswith("-") and w not in files and ("/" in w or w in (".", ".."))]
+        whole = [f for f in files if "::" not in f]
+        many = len(whole) >= WIDE and not any(w.startswith("-k") for w in words)
+        why = "a directory" if dirs else "no path" if not files else "%d whole files" % len(whole) if many else ""
+        out += ["warning: wide test run (%s): `pytest%s` -- narrow it by -k, :: or fewer files (CLAUDE.md Worker duties); "
+                "nothing is refused" % (why, run.rstrip())] if why else []
+    return out
+
+
 def prepared(a, loaded, carry):
     """Run under the journal lock: issue the id, print the header, check it and the owns; write the `prepare` line on success."""
     if loaded[1]:
@@ -398,7 +415,10 @@ def prepared(a, loaded, carry):
     bases = worktrees(a.root)
     rels, shown = owns_forms(a, task, bases)
     print(header(a, task, shown, dod, carry), end="")
-    code = check(header(a, task, rels, dod, carry), a.root, bases)  # one git worktree list per new (t-2133 N4)
+    if a.role == "builder":
+        for line in wide("%s %s" % (dod or "", a.test or "")):
+            print(line)
+    code =check(header(a, task, rels, dod, carry), a.root, bases)  # one git worktree list per new (t-2133 N4)
     clash = clash_of(loaded, task, rels, a.root)
     if clash:
         print(clash)
