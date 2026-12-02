@@ -287,3 +287,13 @@ Blind spots (critic.md readers line): Grep `architect/T(4|10)|T4-1|T10-1|T4-I1|T
 - Copies: T4-new-25, T4-bare-29, T4-bare-33 whole; T4-new-27, T4-new-35 first 20 lines, T4-bare-31 first 12.
 - Measured here: the blind-spot Grep and its control (section 5); the id collision Grep (Small choices); retro.py lines 2, 6, 7 and ::answered on the worktree (the arm tree is ab6dc5f: the builder re-measures).
 - r1: the verdict t-9195 read whole; its six-answer walk and its control counts (converging 3; hint grep 0) are the critic's measurements, cited, not re-run here (no shell).
+
+## Amendments after the key review t-9199 (02.12.2026, the Lead)
+
+From here the key files and the answers folder are the carrier; the blocks above stay as drafted. Verdict: forge/specs/reviews/t-9197-t4-pair-keys.md.
+
+- F1, T10 key: the docstring's check entry is on lines 5-6.
+- F2, T4-I1: the converging bracket is back; the two COORDINATOR line numbers stay out. Decided by the Lead, until the owner's word.
+- F3, answer T10-a3: listed true answers are no longer called forms the list did not hold.
+- F4, T4 key, tie-break: the two fixes sent to an executor as a bounded node with a stop are caught under (c); parked as a work-list row they are missed. Decided by the Lead, until the owner's word.
+- F5, both keys: COORDINATOR line numbers on both carriers (ab6dc5f and the `new` arm's role file at 1d371b2).
