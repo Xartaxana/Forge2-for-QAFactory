@@ -30,6 +30,25 @@
           "gains": [],
           "rank": "does not rank (1 discriminating, 0 unmeasured; LOSS 0, GAIN 0)",
           "result": "measure/runs/forge-roles/critic/20261201/result.md"
+        },
+        {
+          "date": "2026-12-02",
+          "sha": "1d371b221831ef2d02b50e39146f479b09163548",
+          "model": "claude-opus-5-5",
+          "losses": [
+            {
+              "item": "T8-1",
+              "ledger_row": "forge/specs/recon/carry/forge-roles.1.md:FO-31"
+            }
+          ],
+          "gains": [
+            {
+              "item": "T10-2",
+              "ledger_row": "forge/specs/recon/carry/forge-roles.1.md:FO-61"
+            }
+          ],
+          "rank": "none (no old arm, reference bare; LOSS 1, GAIN 1)",
+          "result": "measure/runs/forge-roles/critic/20261201-2/result.md"
         }
       ]
     },
@@ -53,6 +72,51 @@
           ],
           "rank": "does not rank (0 discriminating, 0 unmeasured; LOSS 0, GAIN 1)",
           "result": "measure/runs/forge-roles/scout/20261201/result.md"
+        },
+        {
+          "date": "2026-12-02",
+          "sha": "1d371b221831ef2d02b50e39146f479b09163548",
+          "model": "claude-haiku-5-5",
+          "losses": [],
+          "gains": [
+            {
+              "item": "T11-1",
+              "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1111"
+            },
+            {
+              "item": "T8-1",
+              "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1088"
+            },
+            {
+              "item": "T9-1",
+              "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1101"
+            }
+          ],
+          "rank": "none (no old arm, reference bare; LOSS 0, GAIN 3)",
+          "result": "measure/runs/forge-roles/scout/20261202/result.md"
+        },
+        {
+          "date": "2026-12-02",
+          "sha": "1d371b221831ef2d02b50e39146f479b09163548",
+          "model": "claude-sonnet-5-5",
+          "losses": [
+            {
+              "item": "T12-1",
+              "ledger_row": "base-model probe"
+            }
+          ],
+          "gains": [
+            {
+              "item": "T5-3",
+              "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1092"
+            },
+            {
+              "item": "T8-1",
+              "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1088"
+            }
+          ],
+          "rank": "none (no old arm, reference bare; LOSS 1, GAIN 2)",
+          "result": "measure/runs/forge-roles/scout/20261201-3/result.md"
         }
       ]
     },
@@ -71,6 +135,28 @@
           "gains": [],
           "rank": "does not rank (0 discriminating, 0 unmeasured; LOSS 0, GAIN 0)",
           "result": "measure/runs/forge-roles/builder/20261201/result.md"
+        },
+        {
+          "date": "2026-12-02",
+          "sha": "1d371b221831ef2d02b50e39146f479b09163548",
+          "model": "claude-sonnet-5-5",
+          "losses": [],
+          "gains": [
+            {
+              "item": "T3-1",
+              "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1042"
+            },
+            {
+              "item": "T6-1",
+              "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1011"
+            },
+            {
+              "item": "T8-1",
+              "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1004"
+            }
+          ],
+          "rank": "none (no old arm, reference bare; LOSS 0, GAIN 4)",
+          "result": "measure/runs/forge-roles/builder/20261201-3/result.md"
         }
       ]
     },
@@ -79,7 +165,39 @@
         "forge/COORDINATOR.md"
       ],
       "bound": "claude-opus-5-5",
-      "exams": []
+      "exams": [
+        {
+          "date": "2026-12-02",
+          "sha": "1d371b221831ef2d02b50e39146f479b09163548",
+          "model": "claude-opus-5-5",
+          "losses": [
+            {
+              "item": "T6-I1",
+              "ledger_row": "intact passage"
+            }
+          ],
+          "gains": [
+            {
+              "item": "T4-2",
+              "ledger_row": "forge/specs/recon/carry/forge-rules.3.md:FR-2076"
+            },
+            {
+              "item": "T5-1",
+              "ledger_row": "forge/specs/recon/carry/forge-rules.3.md:FR-2026"
+            },
+            {
+              "item": "T6-2",
+              "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1014"
+            },
+            {
+              "item": "T5-I1",
+              "ledger_row": "intact passage"
+            }
+          ],
+          "rank": "none (no old arm, reference bare; LOSS 1, GAIN 4)",
+          "result": "measure/runs/forge-roles/lead/20261201/result.md"
+        }
+      ]
     },
     "designer": {
       "units": [
@@ -87,14 +205,43 @@
         "CLAUDE.md#Worker duties"
       ],
       "bound": "claude-opus-5-5",
-      "exams": []
+      "exams": [
+        {
+          "date": "2026-12-02",
+          "sha": "1d371b221831ef2d02b50e39146f479b09163548",
+          "model": "claude-opus-5-5",
+          "losses": [],
+          "gains": [
+            {
+              "item": "T3-1",
+              "ledger_row": "forge/specs/recon/carry/forge-roles.1.md:FO-120"
+            },
+            {
+              "item": "T5-I1",
+              "ledger_row": "intact passage"
+            }
+          ],
+          "rank": "none (no old arm, reference bare; LOSS 0, GAIN 2)",
+          "result": "measure/runs/forge-roles/designer/20261201/result.md"
+        }
+      ]
     },
     "architect": {
       "units": [
         "forge/COORDINATOR.md"
       ],
       "bound": "claude-fable-5-2",
-      "exams": []
+      "exams": [
+        {
+          "date": "2026-12-02",
+          "sha": "1d371b221831ef2d02b50e39146f479b09163548",
+          "model": "claude-fable-5-2",
+          "losses": [],
+          "gains": [],
+          "rank": "none (no old arm, reference bare; LOSS 0, GAIN 0)",
+          "result": "measure/runs/forge-roles/architect/20261201/result.md"
+        }
+      ]
     }
   }
 }
