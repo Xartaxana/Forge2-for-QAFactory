@@ -899,7 +899,7 @@ SET_ROWS = [  # (sets value (None: no sets.yaml), argv tail, exit, fragment or t
       for v in ([], ["critic/T1", "critic/T1"], ["scout/T1"], ["x/T1"], ["critic/T1/T2"], ["critic/T 1"], ["critic/"], "critic/T1", [1])],
     ({"duo": {"folders": ["critic"], "tasks": ["critic/T9"]}}, ["--set", "duo", "--role", "critic"], 2, "tasks critic/T9"),
     ({"duo": {"folders": ["critic"], "tasks": ["critic/T1"], "steps": {"critic/T2/T2.D1": 1}}}, ["--set", "duo", "--role", "critic"], 2, "critic/T2/T2.D1: not a task listed in tasks"),
-    ({"duo": {"folders": ["critic"], "steps": {PLANT: 1}, "estimated": [PLANT]}, "b": {"folders": ["critic"], "steps": {PLANT: 1}}}, ["--set", "duo", "--role", "critic"], 2, "estimated " + PLANT),
+    ({"duo": {"folders": ["critic"], "steps": {PLANT: 1}, "estimated": [PLANT]}, "b": {"folders": ["critic"], "steps": {PLANT: 1}}}, ["--set", "duo", "--role", "critic"], 2, "duo: estimated " + PLANT),
     ({"duo": {"folders": ["critic"], "tasks": ["critic/T1.1"]}}, ["--set", "duo", "--role", "critic"], 2, "tasks critic/T1.1"),
 ]
 
