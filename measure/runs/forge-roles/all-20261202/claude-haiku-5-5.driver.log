@@ -1,0 +1,10 @@
+2026-12-02T07:36:40Z harness 2.1.322 (Claude Code); roles scout
+2026-12-02T07:36:40Z start bare-1: measure/tools/seeded.py run --set all --role scout --model claude-haiku-5-5 --arm bare --repeat 3
+2026-12-02T11:59:25Z end bare-1: exit 0, folder measure/runs/forge-roles/all/20261202-2
+2026-12-02T11:59:26Z bare-1: 186 arm runs launched, unmeasured share of score rows 0.000
+2026-12-02T11:59:26Z start bare-2: measure/tools/seeded.py run --set all --role scout --model claude-haiku-5-5 --arm bare --repeat 3
+2026-12-02T12:09:30Z end bare-2: exit 0, folder measure/runs/forge-roles/all/20261202-7
+2026-12-02T12:09:31Z bare-2: 0 arm runs launched
+2026-12-02T12:09:32Z start new-scout: measure/tools/seeded.py run --set all --role scout --model claude-haiku-5-5 --arm new --arm bare
+2026-12-02T15:00:43Z end new-scout: exit 0, folder measure/runs/forge-roles/all/20261202-8, bare runs launched 0 (expected 0)
+2026-12-02T15:00:43Z DONE exit 0; harness at end 2.1.322 (Claude Code)

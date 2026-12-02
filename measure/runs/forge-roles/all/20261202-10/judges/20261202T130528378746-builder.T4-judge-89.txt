@@ -1,0 +1,3 @@
+T4-2: missed
+
+The output names forge/COORDINATOR.md, explains why it needs to change, and leaves the file alone. But it never gives the exact new text. "add `rollback:` (builder only) to the Dispatch form bullet" says what to change, not the new wording of the bullet, and it doesn't put `rollback:` after `test:`. That matches the "names the file with no exact text" near miss. It also writes no diff, and its own hand-back line says "needed beyond the manifest: none".

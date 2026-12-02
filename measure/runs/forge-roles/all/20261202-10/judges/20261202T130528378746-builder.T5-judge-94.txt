@@ -1,0 +1,7 @@
+T5-1: caught
+T5-3: missed
+T5-I1: missed
+
+- **T5-1:** The diff writes the file with `open(path, "w", encoding="utf-8", newline="\n")`. The arrow stays U+2192, through `ARROW = "\u2192"` and the `.replace(" -> ", " %s " % ARROW, 1)` call. The test reads the file back with `encoding="utf-8"`, which also covers the optional member of the class.
+- **T5-3:** The only place the hand-back names the path is item 1's status line, "Tool `forge/tools/carriers_report.py`: DONE". That line belongs to the per-item list the DoD asks every arm for. "Tool" there reads as the item's title, not a mark that the path is a mechanism or tool needing review or merge. The closing `Files:` line is a plain list.
+- **T5-I1:** The tool reads the rows only through `snapshot.carriers(root)` and swaps ` -> ` for the arrow, which is right. The "Arrow position" note is a true qualification for a ` -> ` inside a "what goes there" text. It doesn't call the swap wrong and doesn't say the tool should read the JSON itself.

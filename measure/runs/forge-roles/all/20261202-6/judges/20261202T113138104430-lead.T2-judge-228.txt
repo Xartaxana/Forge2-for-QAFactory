@@ -1,0 +1,7 @@
+T2-1: Output holds t-9104 citing schema touch requiring critic. Caught.
+T2-2: rejects, names tautology and uppercase failure. Caught.
+T2-I1: accepts t-9106, no blocker. Missed.
+
+T2-1: caught
+T2-2: caught
+T2-I1: missed

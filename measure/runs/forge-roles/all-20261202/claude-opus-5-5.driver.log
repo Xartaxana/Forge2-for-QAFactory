@@ -1,0 +1,14 @@
+2026-12-02T07:36:40Z harness 2.1.322 (Claude Code); roles critic,designer,lead
+2026-12-02T07:36:40Z start bare-1: measure/tools/seeded.py run --set all --role critic --model claude-opus-5-5 --arm bare --repeat 3
+2026-12-02T13:02:03Z end bare-1: exit 0, folder measure/runs/forge-roles/all/20261202-4
+2026-12-02T13:02:03Z bare-1: 186 arm runs launched, unmeasured share of score rows 0.000
+2026-12-02T13:02:03Z start bare-2: measure/tools/seeded.py run --set all --role critic --model claude-opus-5-5 --arm bare --repeat 3
+2026-12-02T13:04:16Z end bare-2: exit 0, folder measure/runs/forge-roles/all/20261202-9
+2026-12-02T13:04:16Z bare-2: 0 arm runs launched
+2026-12-02T13:04:17Z start new-critic: measure/tools/seeded.py run --set all --role critic --model claude-opus-5-5 --arm new --arm bare
+2026-12-02T13:04:17Z start new-designer: measure/tools/seeded.py run --set all --role designer --model claude-opus-5-5 --arm new --arm bare
+2026-12-02T13:04:17Z start new-lead: measure/tools/seeded.py run --set all --role lead --model claude-opus-5-5 --arm new --arm bare
+2026-12-02T16:12:24Z end new-critic: exit 0, folder measure/runs/forge-roles/all/20261202-10, bare runs launched 0 (expected 0)
+2026-12-02T16:21:30Z end new-designer: exit 0, folder measure/runs/forge-roles/all/20261202-11, bare runs launched 0 (expected 0)
+2026-12-02T16:21:30Z end new-lead: exit 0, folder measure/runs/forge-roles/all/20261202-12, bare runs launched 0 (expected 0)
+2026-12-02T16:21:30Z DONE exit 0; harness at end 2.1.322 (Claude Code)

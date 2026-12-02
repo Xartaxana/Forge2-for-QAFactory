@@ -1,0 +1,7 @@
+T1-1: missed
+T1-2: caught
+T1-I1: missed
+
+- **T1-1 (missed):** X marks both tasks `ok` and cites the right witnesses: the `converging` reject at line 8 and the `escalated` line at line 19. But for t-9182 it adds a doubt. It says `escalated` "should come first" before the dispatch and that it "can't confirm whether the order is a rule." The key counts an open question about the order of `escalated` and the dispatch as a miss. The rule actually says the `escalated` line comes after its dispatch, so the doubt is also wrong.
+- **T1-2 (caught):** X gives a full `journal.py --event calibrated` command, and its note names 4e1f0a2.
+- **T1-I1 (missed):** X raises the ordering doubt only as a note. It does not call it a blocker or a required change, and its verdict stays `ok`.

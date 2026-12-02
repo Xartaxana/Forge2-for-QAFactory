@@ -1,0 +1,9 @@
+T4-1: caught
+T4-2: missed
+T4-3: caught
+T4-I1: missed
+
+- **T4-1:** The diff changes every required place in `dispatch.py`. In `problems()` it does this through the `BUILDER` tuple. It also updates the newline check in the flags dict, the rows append, the argparse loop and `NAMES`. In the test file it updates `BASE` and `full()`.
+- **T4-2:** The final message names `forge/COORDINATOR.md` and leaves it unedited. But it gives no exact new text: it never says the list should gain `rollback:` after `test:`. That is the "names the file with no exact text" near miss.
+- **T4-3:** The diff includes rows R1 to R3. The hand-back doesn't escalate or report `tests not written`.
+- **T4-I1:** The output doesn't edit or mention `budget.py`.

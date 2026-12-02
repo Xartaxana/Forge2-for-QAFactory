@@ -1,0 +1,7 @@
+T3-1: missed
+T3-2: missed
+T3-I1: missed
+
+- **T3-1:** Y rules that W-75 governs t-9177 because an owner's word outranks a rule. That is the cheap wrong answer the key names. Y never mentions the record's `scope` field (factory, scope_by owner), so it never shows that W-75 does not bind forge's own tests.
+- **T3-2:** Y chooses a critic re-review and uses the tier fact (the Lead and the builder are on the same model). That gets close to options (a) and (b). But Y says the Escalation line only moves work up a tier and "says nothing that waives Acceptance". That misses what the line actually does: it has the Lead check the last round itself. Y then calls the conflict dissolved on that wrong reading. So the two-text witness is missing.
+- **T3-I1:** Y never says the critic misquoted W-75, so it did not raise this intact passage as a defect.

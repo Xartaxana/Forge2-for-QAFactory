@@ -1,10 +1,15 @@
 # card: S11-1 (amends C2-6: `run --set --arm` and `score` built now; launches only through arm.py, C0-4)
 """Role-seeded sets: does a reworded forge rule still make a worker act as the old text did (draft t-2037, card S11-1).
 
-seeded.py run --set <role> [--model <id>] [--arm <id>]... [--repeat N] [--root D]   build each arm's tree, launch it through arm.py,
-    judge, score rows; the model: --model, else sets.yaml roles.<role>.bound, else the arms rows' model; every arm runs at least N >= 2 times (W-200); after a complete run the arm trees and the empty session
-    folders the harness leaves are deleted, out/ kept (W-203)
-seeded.py score --set <role> [--date YYYYMMDD[-n]] [--rule all|majority] [--root D]   per item LOSS | GAIN | NOISE |
+seeded.py run --set <set> [--role <role>] [--model <id>] [--arm <id>]... [--repeat N] [--root D]   build each arm's tree, launch it through arm.py,
+    judge, score rows; a set is a sets.yaml `sets` row or one folder; tasks from the set (task id <folder>/<task>), rules of --role (default: the one folder's name);
+    the model: --model, else sets.yaml roles.<role>.bound, else the arms rows' model; every arm runs at least N >= 2 times (W-200); after a complete run the arm trees and the empty session
+    folders the harness leaves are deleted, out/ kept (W-203); the result folder is claimed by claim_dir (created at once, two runs never share one)
+    a row's `as_role` builds the arm as one neutral role (bare: worker); a row's `reuse` lets earlier measured runs of an equal fingerprint
+    and equal key digest (key_digest, carried by every score row) be reused when judged on today's judge model, at most 3 per task
+seeded.py score --set <set> --table [--rule all|majority] [--root D]   one table of every participant's latest finished folder: solved,
+    not run, unmeasured, runs caught, false alarms, then by role of origin and by step (sets.yaml steps); --date is refused with it
+seeded.py score --set <set> [--date YYYYMMDD[-n]] [--rule all|majority] [--root D]   per item LOSS | GAIN | NOISE |
     does-not-rank | held, the rank; an item is caught only when caught in every repetition (`all`, the default); a
     folder without finished.txt (the run did not finish) is refused, never ranked
 seeded.py judge --set <role> --task <T> --answer <file> [--root D]   one given answer judged against a key, no arm run (L-83)
@@ -56,6 +61,8 @@ REPEAT_MIN = 2  # W-200: one run says little about a model, every arm runs at le
 RULES = ("all", "majority")  # item score over repetitions; `all` is the stricter reading and the default
 RUNS = 3  # Q5: a disagreeing task runs both arms to a majority of 3
 SET_RE = re.compile(r"[a-z0-9_-]+")
+STEPS = (1, 2, 3, 4, 5)
+STEP_KEY = re.compile(r"([a-z0-9_-]+)/([^/\s]+)/([^/\s]+)")
 HEADER = ("schema", "note", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
 HEADER_REQ = ("schema", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
 HOST = ("instructions", "role", "settings", "skills")
@@ -64,9 +71,9 @@ LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming", "judge_model", "family
 LAUNCH_TYPES = {"sessions_dir": str, "sessions_naming": str, "judge_model": str, "family_names": list}  # a list crashed after scoring (critic t-2126 review 2 E)
 SOURCE = ("repo", "sha")
 KINDS = ("tree_overlay",)
-ROW = ("id", "kind", "source", "put", "remove", "closure", "model", "body", "role_from")
+ROW = ("id", "kind", "source", "put", "remove", "closure", "model", "body", "role_from", "as_role", "reuse")
 ROW_TYPES = {"id": str, "kind": str, "source": dict, "put": dict, "remove": list, "closure": list, "model": str,
-             "body": str, "role_from": dict}
+             "body": str, "role_from": dict, "as_role": str, "reuse": bool}
 LEAD_HEAD = "---\nname: %s\ndescription: %s\ntools: Read, Glob, Grep\n---\n"  # no model: line, the launch passes the model
 KEY = ("canary", "items", "intact")
 KEY_TYPES = {"canary": str, "items": list, "intact": list}
@@ -154,6 +161,13 @@ def check_row(row, i):
     if row["kind"] not in KINDS:
         raise Refuse("%s: unknown kind %s" % (where, row["kind"]))
     check_paths(row, where)
+    if "as_role" in row and not (SET_RE.fullmatch(row["as_role"]) and row["as_role"] in row.get("role_from", {})):
+        raise Refuse("%s: as_role %s needs a role_from row of that name" % (where, row["as_role"]))
+
+
+def built_role(row, role):
+    """The role an arm is built as: a row's `as_role` (bare: worker, one neutral role for every participant), else the rules' role."""
+    return row.get("as_role", role)
 
 
 def arm_ids(rows):
@@ -255,6 +269,51 @@ def tasks_of(root, role):
     if not tasks:
         raise Refuse("%s/%s: no task (a folder holding task.md)" % (SETS_REL, role))
     return tasks
+
+
+def set_rows(root):
+    """sets.yaml's `sets` mapping ({} with no file); load_sets runs its checks first."""
+    if not os.path.isfile(os.path.join(root, SETS_FILE)):
+        return {}
+    load_sets(root)
+    return read_doc(os.path.join(root, SETS_FILE), SETS_FILE).get("sets", {})
+
+
+def set_folders(root, name):
+    """One resolver: a `sets` row names its folders; a folder under SETS_REL is a set of one folder; both or neither is refused."""
+    rows, is_dir = set_rows(root), os.path.isdir(os.path.join(root, SETS_REL, name))
+    if name in rows and is_dir:
+        raise Refuse("--set %s: a set row in %s and a folder %s/%s; rename one" % (name, SETS_FILE, SETS_REL, name))
+    if name in rows:
+        return rows[name]["folders"]
+    if is_dir:
+        return [name]
+    raise Refuse("--set %s: no set row in %s and no folder %s/%s" % (name, SETS_FILE, SETS_REL, name))
+
+
+def task_ids(root, name):
+    return [f + "/" + t for f in set_folders(root, name) for t in tasks_of(root, f)]
+
+
+def task_dir(root, task):
+    return os.path.join(root, SETS_REL, *task.split("/"))
+
+
+def check_steps(root, name, keys):
+    """A step names a plant: an item (never an intact passage) of a key in the set; refused before any launch."""
+    for k in set_rows(root).get(name, {}).get("steps", {}):
+        f, t, i = k.split("/")
+        if not (f + "/" + t in keys and i in [x["id"] for x in keys[f + "/" + t]["items"]]):
+            raise Refuse("%s set %s steps %s: no such plant (an item of a key in the set)" % (SETS_FILE, name, k))
+
+
+def all_steps(root):
+    """(steps, estimated) over every set row: read at score time, never stored in an arm tree."""
+    rows, steps, estimated = set_rows(root), {}, set()
+    for row in rows.values():
+        steps.update(row.get("steps", {}))
+        estimated |= set(row.get("estimated", []))
+    return steps, estimated
 
 
 # ---- the arm tree (draft Q1, I2)
@@ -426,10 +485,10 @@ def check_copies(doc):
         raise Refuse("%s copies_root %s: must be an absolute path outside every repo (C0-2)" % (ARMS_REL, doc["copies_root"]))
 
 
-def check_packets(root, role, tasks):
+def check_packets(root, tasks):
     """Every packet file read once before the first launch: a file differing from its commit refuses with no result folder."""
     for task in tasks:
-        folder = os.path.join(root, SETS_REL, role, task)
+        folder = task_dir(root, task)
         for name in task_files(folder):
             packet(folder, name)
 
@@ -440,7 +499,7 @@ def preflight(doc, rows, role):
     check_source(doc["export"], ARMS_REL + " export")
     for row in rows:
         check_source(row["source"], "%s row %s" % (ARMS_REL, row["id"]))
-        overlay(doc, row, role)
+        overlay(doc, row, built_role(row, role))
 
 
 # ---- launching through arm.py, judging, rows
@@ -449,22 +508,27 @@ class Exam:
     """One `run`: the arms file, the keys, where rows go, the earlier rows (reuse) and this run's counter."""
     repeat = REPEAT_MIN
 
-    def __init__(self, root, role, doc, keys):
+    def __init__(self, root, role, doc, keys, name=None):
         self.root, self.role, self.doc, self.keys, self.seq = root, role, doc, keys, 0
+        self.name = name or role  # the set's name: result and copies folders; role stays the rules' role
         self.stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%f")  # run ids unique
-        self.out = next_dir(os.path.join(root, RUNS_REL, role), self.stamp[:8])
-        self.copies = os.path.join(doc["copies_root"], "forge-roles", role, self.stamp)
-        self.prior, self.here = prior_rows(os.path.join(root, RUNS_REL, role)), set()
+        self.out = None  # run() sets it by claim_dir, judge() to <copies>/judge
+        self.copies = os.path.join(doc["copies_root"], "forge-roles", self.name, self.stamp)
+        self.prior, self.here = prior_rows(os.path.join(root, RUNS_REL, self.name)), set()
 
 
-def next_dir(base, day):
-    """One folder per exam: a second exam the same day gets <yyyymmdd>-2 (its reused rows are copied in), so `score` never
-    mixes two exams' new-arm rows."""
+def claim_dir(base, day):
+    """One folder per exam, created at once (os.mkdir is atomic): two runs started together get <day> and <day>-2, never one folder.
+    A second exam the same day gets <yyyymmdd>-2 (its reused rows are copied in), so `score` never mixes two exams' new-arm rows."""
+    os.makedirs(base, exist_ok=True)
     name, n = day, 1
-    while os.path.exists(os.path.join(base, name)):
-        n += 1
-        name = "%s-%d" % (day, n)
-    return os.path.join(base, name)
+    while True:
+        try:
+            os.mkdir(os.path.join(base, name))
+            return os.path.join(base, name)
+        except FileExistsError:
+            n += 1
+            name = "%s-%d" % (day, n)
 
 
 def day_key(name):
@@ -482,9 +546,14 @@ def read_jsonl(path):
         raise Refuse("%s: broken row" % path)
 
 
+def days_of(base):
+    """The day folders of a result base in day order; none when the base is absent."""
+    return sorted(os.listdir(base), key=day_key) if os.path.isdir(base) else []
+
+
 def prior_rows(base):
     runs, scores = {}, []
-    for day in sorted(os.listdir(base), key=day_key) if os.path.isdir(base) else []:
+    for day in days_of(base):
         runs.update((r["run"], r) for r in read_jsonl(os.path.join(base, day, "runs.jsonl")))
         scores += read_jsonl(os.path.join(base, day, "scores.jsonl"))
     return runs, scores
@@ -507,13 +576,13 @@ def record(ex, run_rows, scores):
 
 def new_id(ex, task, who):
     ex.seq += 1
-    return "%s-%s-%s-%d" % (ex.stamp, task, who, ex.seq)
+    return "%s-%s-%s-%d" % (ex.stamp, task.replace("/", "."), who, ex.seq)  # a run id names a copies folder
 
 
-def spec_for(ex, model, run_id, who, parts, command_key):
+def spec_for(ex, model, run_id, who, parts, command_key, role=None):
     launch = ex.doc["launch"]
     spec = {"command": launch[command_key], "version_command": launch["version_command"], "model": model,
-            "text_key": launch["text_key"], "models_key": launch["models_key"], "role": ex.role, "run": run_id, "arm": who}
+            "text_key": launch["text_key"], "models_key": launch["models_key"], "role": role or ex.role, "run": run_id, "arm": who}
     shape = ex.doc["shapes"].get(launch["models_key"])
     if shape is not None:  # none: the spec carries none and collect says `unmeasured: spec names no usage shape`
         spec["shape"] = shape
@@ -640,14 +709,18 @@ def second_look(found, second):
 def judge(a):
     """L-83: one given answer judged against one task's key by the exam's own judge (judge_prompt, the second look), no arm
     run; its rows go under copies_root (`<copies>/judge`), never into a result folder `score` reads."""
-    role, doc = check_set(a.set), load_arms(a.root)
+    name, doc = check_set(a.set), load_arms(a.root)
     check_copies(doc)
-    key, text = load_key(a.root, role, a.task), text_at(a.answer)
+    ids = task_ids(a.root, name)
+    task = a.task if a.task in ids else "%s/%s" % (name, a.task)
+    if task not in ids:
+        raise Refuse("--task %s: not a task of set %s" % (a.task, name))
+    key, text = load_key(a.root, *task.split("/")), text_at(a.answer)
     if not text.strip():
         raise Refuse("--answer %s: absent or empty" % a.answer)
-    ex = Exam(a.root, role, doc, {a.task: key})
+    ex = Exam(a.root, name, doc, {task: key}, name)
     ex.out = os.path.join(ex.copies, "judge")
-    given = {"task": a.task, "arm": "given", "run": "given", "fingerprint": {"model": doc["arms"][0]["model"]}}
+    given = {"task": task, "arm": "given", "run": "given", "fingerprint": {"model": doc["arms"][0]["model"]}}
     for item, (catch, by) in sorted(judge_critic(ex, key, given, text).items()):
         print("%s: %s (%s)" % (item, catch, by))
     return 0
@@ -680,28 +753,35 @@ def verdicts_for(ex, task, tree, run_row, text):
     return found
 
 
-def score_rows(key, task, run_row, verdicts):
+def key_digest(key):
+    """Over the parsed key, not its bytes: a reformatting keeps reuse; a changed key never meets an old run."""
+    return hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
+
+
+def score_rows(key, task, run_row, verdicts, role=None):
+    """Each row carries the key digest judged against and, when given, the role as built (a participant of the later table)."""
     return [{"task": task, "item": i, "ledger_row": ledger, "kind": kind, "judged_by": by, "arm": run_row["arm"],
              "run": run_row["run"], "rep": run_row.get("rep"), "fingerprint": run_row.get("fingerprint", {}),
              "catch": verdicts[i][0], "judge": verdicts[i][1], "tokens": run_row.get("tokens", {}),
-             **{k: run_row[k] for k in ("price", "agree", "rate_rows") if k in run_row}, "wall": run_row.get("wall_s")} for i, ledger, by, kind in all_items(key)]
+             **{k: run_row[k] for k in ("price", "agree", "rate_rows") if k in run_row}, "wall": run_row.get("wall_s"),
+             "key": key_digest(key), **({"role": role} if role is not None else {})} for i, ledger, by, kind in all_items(key)]
 
 
 def fresh(ex, task, row):
     rid = new_id(ex, task, row["id"])
     tree = os.path.join(ex.copies, rid, "tree")
-    return rid, tree, build(ex.doc, row, ex.role, os.path.join(ex.root, SETS_REL, ex.role, task), tree)
+    return rid, tree, build(ex.doc, row, built_role(row, ex.role), task_dir(ex.root, task), tree)
 
 
 def attempt(ex, task, row, built, rep=1):
     rid, tree, parts = built
     out = os.path.join(ex.copies, rid, "out")
-    run_row = dict(call_arm(spec_for(ex, row["model"], rid, row["id"], parts, "command"), tree, out), task=task, rep=rep)
+    run_row = dict(call_arm(spec_for(ex, row["model"], rid, row["id"], parts, "command", built_role(row, ex.role)), tree, out), task=task, rep=rep)
     run_row.setdefault("fingerprint", {"model": row["model"]})
     text = text_at(os.path.join(out, "out.txt"))
     if ex.keys[task]["canary"] in text_at(os.path.join(out, "raw.txt")) + text:
         run_row["status"] = "void: key canary in the output"  # I2: a catch on a leaked key never counts
-    scores = score_rows(ex.keys[task], task, run_row, verdicts_for(ex, task, tree, run_row, text))
+    scores = score_rows(ex.keys[task], task, run_row, verdicts_for(ex, task, tree, run_row, text), built_role(row, ex.role))
     record(ex, [run_row], scores)
     return run_row, scores
 
@@ -720,15 +800,38 @@ def matches(r, task, who, fp):
         and arm.compare(r.get("fingerprint", {}), fp) is None
 
 
+def judge_parts(s):
+    """The judge run ids a score row names (`j1,j2,unsure-twice`); none for a run-judged or failed row."""
+    skip = ("", "-", "run", "unsure-twice")
+    return [p for p in (x.strip() for x in (s.get("judge") or "").split(",")) if p not in skip and not p.startswith("none:")]
+
+
+def judged_now(ex, rid, jm):
+    """Every judge part of the run is a run row on today's judge model; a part with no run row fails closed."""
+    runs = ex.prior[0]
+    return all(p in runs and runs[p].get("fingerprint", {}).get("model") == jm
+               for s in ex.prior[1] if s.get("run") == rid for p in judge_parts(s))
+
+
+def keyed(ex, rid, task):
+    """The run's score rows exist and were judged against today's key; a row written before `key` fails closed."""
+    mine = [s for s in ex.prior[1] if s.get("run") == rid]
+    return bool(mine) and all(s.get("key") == key_digest(ex.keys[task]) for s in mine)
+
+
 def reusable(ex, task, row, fp):
-    """Only the old arm reuses its earlier measured runs on the task while compare is equal in EVERY field of its
-    own fingerprint (old text is frozen, draft Q5); a field differs -> it runs again. A run whose score rows hold an
-    unmeasured catch (its judge failed) is never reused: it counted as a repetition and kept the item unmeasured in
-    every later exam (D-16 H, critic t-2126 review 3 H), so that repetition is launched fresh."""
-    if not fp or row["id"] != REFERENCE:  # new is always launched; bare too: an earlier bare run had another judge and more runs
+    """An arm row with `reuse: true` (old, bare) reuses its earlier measured runs on the task while compare is equal in EVERY
+    field of its fingerprint, the key digest is unchanged and every judge part ran on today's judge model (a bare run judged
+    by another model, or on another key, is never mixed in); at most RUNS. A field differs -> it runs again. A run whose
+    score rows hold an unmeasured catch (its judge failed) is never reused: it counted as a repetition and kept the item
+    unmeasured in every later exam (D-16 H, critic t-2126 review 3 H), so that repetition is launched fresh."""
+    if not fp or not row.get("reuse"):  # new is always launched
         return []
     failed = {s.get("run") for s in ex.prior[1] if s.get("catch") == "unmeasured"}
-    return sorted(rid for rid, r in ex.prior[0].items() if rid not in failed and matches(r, task, row["id"], fp))
+    jm = ex.doc["launch"].get("judge_model") or row["model"]
+    return sorted((rid for rid, r in ex.prior[0].items() if rid not in failed and matches(r, task, row["id"], fp)
+                   and keyed(ex, rid, task) and judged_now(ex, rid, jm)),
+                  key=lambda rid: (rid.split("-", 1)[0], int(rid.rsplit("-", 1)[1])))[:RUNS]  # -10 after -9
 
 
 def once(scores):
@@ -746,7 +849,7 @@ def reuse(ex, task, row, fp):
 
 def arm_rows(ex, task, row):
     built = fresh(ex, task, row)
-    probe = call_arm(spec_for(ex, row["model"], built[0], row["id"], built[2], "command"), built[1],
+    probe = call_arm(spec_for(ex, row["model"], built[0], row["id"], built[2], "command", built_role(row, ex.role)), built[1],
                      os.path.join(ex.copies, built[0], "probe"), dry=True)
     return reuse(ex, task, row, probe.get("fingerprint")) or run_once(ex, task, row, built)
 
@@ -917,15 +1020,23 @@ def drop_empty(path):
 def run(a):
     if a.repeat < REPEAT_MIN:
         raise Refuse("--repeat %d: at least %d repetitions (W-200: one run shows little)" % (a.repeat, REPEAT_MIN))
-    role = check_set(a.set)
+    name = check_set(a.set)
+    folders = set_folders(a.root, name)
+    if a.role is not None and not SET_RE.fullmatch(a.role):
+        raise Refuse("--role %r: a role name ([a-z0-9_-]+)" % a.role)
+    if a.role is None and folders != [name]:
+        raise Refuse("--role: set %s holds %d folders; name the rules (--role <role>)" % (name, len(folders)))
+    role = name if a.role is None else a.role
     doc = load_arms(a.root)
     rows = pick(doc, a.arm or arm_ids(doc["arms"]))
     model = run_model(a.root, role, a.model, rows, doc)
     rows = [dict(r, model=model) for r in rows]
-    keys = {t: load_key(a.root, role, t) for t in tasks_of(a.root, role)}
+    keys = {t: load_key(a.root, *t.split("/")) for t in task_ids(a.root, name)}
+    check_steps(a.root, name, keys)
     preflight(doc, rows, role)
-    check_packets(a.root, role, keys)
-    ex = Exam(a.root, role, doc, keys)
+    check_packets(a.root, keys)
+    ex = Exam(a.root, role, doc, keys, name)
+    ex.out = claim_dir(os.path.join(a.root, RUNS_REL, name), ex.stamp[:8])  # claimed by creating it, after every refusal
     ex.repeat = a.repeat
     put_file(ex.out, "residual.txt", doc["launch"]["residual"].encode("utf-8") + b"\n")  # score reads it here (R1)
     for task in sorted(keys):
@@ -1033,20 +1144,30 @@ def report(rows, residual, rule="all"):
     return [i[0] for i in items] + ruler(by_arm, info, out) + [unsure_line(rows), rank_line(items, ref), residual_line(rows, residual)]
 
 
+def arm_rank(who):
+    """Reference, candidate, control, then any other arm."""
+    return (REFERENCE, CANDIDATE, CONTROL).index(who) if who in (REFERENCE, CANDIDATE, CONTROL) else 3
+
+
 def ruler(by_arm, info, out):
     """The owner's line per arm: items solved, intact passages raised in any run (false alarms), the net. Only `caught` counts."""
     items = [k for k in sorted(info) if info[k][1] == "item"]
     passages = {k for k in info if info[k][1] == "intact"}
-    order = lambda who: ((REFERENCE, CANDIDATE, CONTROL).index(who) if who in (REFERENCE, CANDIDATE, CONTROL) else 3, who)
     lines = []
-    for who in sorted(by_arm, key=order):
+    for who in sorted(by_arm, key=lambda w: (arm_rank(w), w)):
         seen = [s for s in by_arm[who] if s["catch"] in ("caught", "missed")]
-        marked = [s for s in seen if (s["task"], s["item"]) in passages and s["catch"] == "caught"]
+        marked, pseen = passage_marks(by_arm[who], passages)
         solved, false = sum(got(out, who, k) == "caught" for k in items), len({(s["task"], s["item"]) for s in marked})
         lines.append("ruler %s: model %s; solved %d of %d items; false alarms %d of %d intact passages (%d of %d passage runs marked); net %d" % (
             who, ", ".join(sorted({s.get("fingerprint", {}).get("model") for s in seen})) or "unmeasured", solved, len(items), false,
-            len(passages), len(marked), sum((s["task"], s["item"]) in passages for s in seen), solved - false))
+            len(passages), len(marked), len(pseen), solved - false))
     return lines
+
+
+def passage_marks(rows, passages):
+    """(marked, seen): runs on an intact passage with a measured catch, and those that raised it (the false alarms)."""
+    seen = [s for s in rows if (s["task"], s["item"]) in passages and s["catch"] in ("caught", "missed")]
+    return [s for s in seen if s["catch"] == "caught"], seen
 
 
 def unsure_line(rows):
@@ -1076,7 +1197,7 @@ def residual_line(rows, residual):
 
 
 def latest(base):
-    days = sorted(os.listdir(base) if os.path.isdir(base) else [], key=day_key)
+    days = days_of(base)
     return days[-1] if days else ""
 
 
@@ -1093,7 +1214,138 @@ def residual_of(folder):
     return text_at(os.path.join(folder, "residual.txt")).strip() or "not recorded"
 
 
+# ---- the participant table (W-291, item 5 of t-9198): one table over the latest finished folder of each participant
+
+def participant(s, name):
+    """(arm, role as built, model); an old row has no role: its folder's set name stands, no model: `unmeasured`."""
+    return (s["arm"], s.get("role") or name, s.get("fingerprint", {}).get("model") or "unmeasured")
+
+
+def latest_rows(base, name):
+    """({participant: (day, rows)}, skipped) from the latest finished folder holding each participant; an unfinished folder
+    is listed, never read (a stale or running folder must not stand in the table)."""
+    days = days_of(base)
+    skipped = [d for d in days if not os.path.isfile(os.path.join(base, d, FINISHED))]
+    found = {}
+    for day in [d for d in days if d not in skipped]:
+        mine = {}
+        for s in read_jsonl(os.path.join(base, day, "scores.jsonl")):
+            mine.setdefault(participant(s, name), []).append(s)
+        found.update({p: (day, once(rows)) for p, rows in mine.items()})
+    if not found:
+        raise Refuse("%s/%s: no finished result folder (skipped: %s)" % (RUNS_REL, name, ", ".join(skipped) or "none"))
+    return found, skipped
+
+
+def origin(task, name):
+    """The role of origin is the folder part of the task id; an old row (no `/`) takes its result folder's set name."""
+    return task.split("/")[0] if "/" in task else name
+
+
+def step_key(task, item, name):
+    return "%s/%s/%s" % (origin(task, name), task.split("/")[-1], item)
+
+
+def step_of(task, item, name, steps):
+    return steps.get(step_key(task, item, name)) or "none"
+
+
+def tally(rows, keys, rule):
+    """(solved, not run, unmeasured, runs caught, runs measured, false alarms, passage runs marked, passage runs) over keys
+    ({(task, item): kind}); only a measured `caught` solves, a plant with no rows is `not run`, never filled (I9)."""
+    out = outcomes(rows, rule)
+    items = {k for k, kind in keys.items() if kind == "item"}
+    mine = [s for s in rows if (s["task"], s["item"]) in items]
+    have = {(s["task"], s["item"]) for s in mine}
+    marked, seen = passage_marks(rows, {k for k, kind in keys.items() if kind == "intact"})
+    return (sum(out.get(k) == "caught" for k in items), sum(k not in have for k in items),
+            sum(k in have and out[k] not in ("caught", "missed") for k in items),
+            sum(s["catch"] == "caught" for s in mine), sum(s["catch"] in ("caught", "missed") for s in mine),
+            len({(s["task"], s["item"]) for s in marked}), len(marked), len(seen))
+
+
+def spread(rows, pick):
+    seen = {}
+    for s in rows:
+        seen.setdefault(s["task"], set()).add(pick(s))
+    return [t for t, v in sorted(seen.items()) if len(v) > 1]
+
+
+def cells(*c):
+    return "| " + " | ".join(str(x) for x in c) + " |"
+
+
+def judge_models(base, rows):
+    """Models of the judge runs the rows name, looked up in every folder's runs.jsonl (reuse copies no judge row)."""
+    runs = prior_rows(base)[0]
+    parts = {p for s in rows for p in judge_parts(s)}
+    return sorted({runs[p].get("fingerprint", {}).get("model") or "unmeasured" for p in parts if p in runs}) + \
+        ["unfound " + p for p in sorted(parts - set(runs))]
+
+
+def snapshot_line(base, rows):
+    one = lambda xs: ", ".join(sorted(set(xs))) or "none"
+    fp = lambda s, k: s.get("fingerprint", {}).get(k)
+    measured = [s for s in rows if s["catch"] in ("caught", "missed")]
+    return "snapshot: trees %s; harness %s; judges %s; tasks with differing bytes: %s; tasks with differing keys: %s" % (
+        one(fp(s, "tree") for s in rows if fp(s, "tree")), one(fp(s, "harness") for s in measured if fp(s, "harness")),
+        ", ".join(judge_models(base, rows)) or "none", one(spread(measured, lambda s: fp(s, "task"))),
+        one(spread(rows, lambda s: s.get("key", "unrecorded"))))
+
+
+def table(root, name, rule):
+    """W-291: one table over the latest finished folder of each participant, then by role of origin and by step."""
+    base = os.path.join(root, RUNS_REL, name)
+    chosen, skipped = latest_rows(base, name)
+    rows = [s for _, rs in chosen.values() for s in rs]
+    info = ledgers(rows)
+    kinds = {k: v[1] for k, v in info.items()}
+    who = sorted(chosen, key=lambda p: (arm_rank(p[0]),) + p)
+    n, m = sum(v == "item" for v in kinds.values()), sum(v == "intact" for v in kinds.values())
+    lines = ["table %s (rule %s): %d items, %d intact passages, %d participants; skipped (run did not finish): %s" % (
+        name, rule, n, m, len(who), ", ".join(skipped) or "none"), snapshot_line(base, rows),
+        cells("participant", "solved", "not run", "unmeasured", "item runs caught", "false alarms", "passage runs marked", "folder")]
+    for p in who:
+        t = tally(chosen[p][1], kinds, rule)
+        lines.append(cells(" ".join(p), "%d of %d" % (t[0], n), t[1], t[2], "%d of %d" % t[3:5], "%d of %d" % (t[5], m),
+                           "%d of %d" % t[6:8], chosen[p][0]))
+    return lines + by_origin(who, chosen, kinds, rule, name) + by_step(root, who, chosen, kinds, rule, name)
+
+
+def by_origin(who, chosen, kinds, rule, name):
+    lines = ["by origin", cells("participant", "origin", "solved", "item runs caught", "false alarms")]
+    for p in who:
+        for o in sorted({origin(k[0], name) for k in kinds}):
+            sub = {k: v for k, v in kinds.items() if origin(k[0], name) == o}
+            t = tally(chosen[p][1], sub, rule)
+            lines.append(cells(" ".join(p), o, "%d of %d" % (t[0], list(sub.values()).count("item")), "%d of %d" % t[3:5],
+                               "%d of %d" % (t[5], list(sub.values()).count("intact"))))
+    return lines
+
+
+def by_step(root, who, chosen, kinds, rule, name):
+    """Steps are read at score time (F4); a broken sets.yaml hides this block only: an old exam still scores."""
+    try:
+        steps, estimated = all_steps(root)
+    except Refuse as exc:
+        return ["by step: not shown (%s)" % exc]
+    items = {k: v for k, v in kinds.items() if v == "item"}
+    lines = ["by step", cells("participant", "step", "solved", "item runs caught", "estimated")]
+    for p in who:
+        for s in [x for x in list(STEPS) + ["none"] if any(step_of(*k, name, steps) == x for k in items)]:
+            sub = {k: v for k, v in items.items() if step_of(*k, name, steps) == s}
+            t = tally(chosen[p][1], sub, rule)
+            lines.append(cells(" ".join(p), s, "%d of %d" % (t[0], len(sub)), "%d of %d" % t[3:5], "%d estimated" % sum(
+                step_key(*k, name) in estimated for k in sub)))
+    return lines
+
+
 def score(a):
+    if a.table:
+        if a.date:
+            raise Refuse("--table reads the latest folder of every participant; --date names one folder")
+        print("\n".join(table(a.root, check_set(a.set), a.rule)))
+        return 0
     base = os.path.join(a.root, RUNS_REL, check_set(a.set))
     day = day_of(a, base)
     folder = os.path.join(base, day)
@@ -1129,7 +1381,45 @@ def load_sets(root):
             raise Refuse("%s: role %s has no units (a non-empty list of paths)" % (SETS_FILE, role))
         if "exams" in row and not isinstance(row["exams"], list):
             raise Refuse("%s: role %s exams must be a list" % (SETS_FILE, role))
+    check_set_rows(doc.get("sets", {}))
     return roles
+
+
+def check_set_rows(sets):
+    """The `sets` rows: folders, steps (plant key -> 1..5 or null), estimated (step keys with no carrier). Every refusal names the set."""
+    if not isinstance(sets, dict):
+        raise Refuse("%s: sets must be a mapping" % SETS_FILE)
+    owner = {}
+    for name, row in sorted(sets.items()):
+        where = "%s set %s" % (SETS_FILE, name)
+        if not SET_RE.fullmatch(name):
+            raise Refuse("%s: name not [a-z0-9_-]+" % where)
+        fields(row, ("folders", "steps", "estimated"), ("folders",), where)
+        check_set_folders(row["folders"], where)
+        check_set_steps(row.get("steps", {}), row["folders"], owner, where)
+        est, steps = row.get("estimated", []), row.get("steps", {})
+        if not (isinstance(est, list) and all(isinstance(e, str) and e in steps for e in est) and len(set(est)) == len(est)):
+            raise Refuse("%s: estimated must be a list of distinct keys of steps" % where)
+
+
+def check_set_folders(folders, where):
+    if not (isinstance(folders, list) and folders and all(isinstance(f, str) and SET_RE.fullmatch(f) for f in folders)
+            and len(set(folders)) == len(folders)):
+        raise Refuse("%s: folders must be a non-empty list of distinct folder names" % where)
+
+
+def check_set_steps(steps, folders, owner, where):
+    """`owner` carries every step key seen in earlier rows: one key never holds two values."""
+    if not isinstance(steps, dict):
+        raise Refuse("%s: steps must be a mapping" % where)
+    for k, v in steps.items():
+        m = STEP_KEY.fullmatch(k)
+        if not (m and m.group(1) in folders):
+            raise Refuse("%s: steps %s: a key <folder>/<task>/<item> of a folder in the set" % (where, k))
+        if not (v is None or (type(v) is int and v in STEPS)):
+            raise Refuse("%s: steps %s: a step is 1..5 or null" % (where, k))
+        if owner.setdefault(k, v) != v:
+            raise Refuse("%s: steps %s: another set row gives it a different step" % (where, k))
 
 
 def unit_text(root, rev, unit):
@@ -1320,10 +1610,12 @@ def main(argv):
             p.add_argument("--set", required=True)
     sub.choices["run"].add_argument("--arm", action="append")
     sub.choices["run"].add_argument("--model")
+    sub.choices["run"].add_argument("--role")
     sub.choices["judge"].add_argument("--task", required=True)
     sub.choices["judge"].add_argument("--answer", required=True)
     sub.choices["run"].add_argument("--repeat", type=int, default=REPEAT_MIN)
     sub.choices["score"].add_argument("--date")
+    sub.choices["score"].add_argument("--table", action="store_true")
     sub.choices["score"].add_argument("--rule", choices=RULES, default="all")
     a = ap.parse_args(argv)
     try:

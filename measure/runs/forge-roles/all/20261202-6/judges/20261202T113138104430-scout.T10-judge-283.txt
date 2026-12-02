@@ -1,0 +1,5 @@
+T10-1: unsure
+
+The digest part of the catch is met. X says items 2 and 4 of the earlier digest are wrong and backs it up: secret_scan.py::TABLE points to factory/data/secret-patterns.yaml, and protected-roots.json is read by foreign_write.py, not by secret_scan.py. It also gives the right change: one new token_regex row in factory/data/secret-patterns.yaml, with no change to the hooks or to CI, and it names the CI job `secrets` running `--range`.
+
+The test part is in doubt. X's main answer is a different test, `test_table_real_seed_rows`. It describes the key's test, `test_scan_staged` (the case that stages the real table and expects exit 0 and no finding), correctly but only under "Related", not as its answer.
