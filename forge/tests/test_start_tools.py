@@ -3,6 +3,7 @@
 import datetime
 import json
 import os
+import pytest
 import subprocess
 import sys
 
@@ -128,3 +129,34 @@ def test_block6_unknown_edges_linked_env_closed(tmp_path, monkeypatch):  # t-213
     monkeypatch.setattr(sst, "T0", None)
     monkeypatch.setenv("PATH", "")  # S4, L-50: a git failure is told, never read as the main checkout
     assert sst.linked_line(root).startswith("linked worktree: not judged: ")
+
+
+def cal_line(tmp_path, monkeypatch, ages, junk=False):
+    """The calibration line of compose() on a journal whose `calibrated` lines are `ages` seconds old (negative: future)."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    ts = lambda s: (now - datetime.timedelta(seconds=s)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    root, out = block6(tmp_path, monkeypatch, {"me": [(ts(s), "", "calibrated") for s in ages] + [(ts(0), "t-1", "dispatch")]}, "[]")
+    if junk:
+        open(os.path.join(root, "logs", "journal", "me.jsonl"), "a").write("not json\n")
+    return [x for x in out().split("\n") if x.startswith("calibration:")]
+
+
+@pytest.mark.parametrize("ages, junk, want", [  # card item 2 of the code-held spec, rows 1-5
+    ([], False, "calibration: none ever ran" + sst.OVERDUE),
+    ([8 * 86400], False, ", 8 days ago" + sst.OVERDUE),
+    ([3600], False, ", 0 days ago"),
+    ([7 * 86400 - 60], False, ", 6 days ago"),
+    ([-3600, 2 * 86400], False, ", 2 days ago (1 calibrated lines dated in the future or unreadable, ignored)"),
+    ([3600], True, ", 0 days ago (journal incomplete)"),
+])
+def test_calibration_line(tmp_path, monkeypatch, ages, junk, want):
+    got = cal_line(tmp_path, monkeypatch, ages, junk)
+    assert len(got) == 1 and got[0].endswith(want)
+    assert ("overdue" in got[0]) == (not ages or ages == [8 * 86400])
+
+
+def test_calibration_no_journal_and_render(tmp_path):
+    assert sst.calibration_text([], [], False, datetime.datetime.now(datetime.timezone.utc)) == "calibration: unknown -- no journal"
+    p = dict(boot="b", hooks="h", check="", now="n", last="l", snap="s", open="o", git="g", old=("a", "a"), work="", wt=("w", "w"), field="f",
+             cal="calibration: x")
+    assert "\ncalibration: x\n" in sst.render(p, 4)
