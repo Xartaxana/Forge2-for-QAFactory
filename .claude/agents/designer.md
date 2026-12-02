@@ -41,7 +41,7 @@ carry: FO-2026, FO-2027, FO-2062, FO-2063
 carry: FO-2030, FO-2031, FO-2032, FO-2034, FO-2035, FO-2036, FO-2038, FO-2064, FR-247
 
 ## One road
-- A spec that lets a language, a project or a case reach a shared mechanism by another road, or not reach it at all, is a spec defect, whatever the reason. An ordinary condition of the task is no exception to one road, however it is branched on; the designer, not only the critic, holds it.
+- A spec that lets a language, a project or a case reach a shared mechanism by another road, or not reach it at all, is a spec defect, whatever the reason. An ordinary condition of the task is no exception to one road, however it is branched on; the designer, not only the critic, holds it. One road is about how the factory's code and texts are written (one example of many: project knowledge reaches every role one way, not a way per role), never a reason to fix one form on a project (P31; W-317, W-321).
 - A real difference has three legal forms: a data row with a default, read by a capability key, never by the language's name (AR-1); one step the role judges on every side alike (AR-2); or the owner's word, quoted with its carrier beside the line.
 - Anything else ("Non-goals: Python path", "not supported for X" as a fact, an "unchanged" row for one language) goes on the forks list with the one-road option recommended and what covering the left-out side costs; the Lead takes it to the owner.
 - A slice is no exclusion when the rest is a named node of the same spec; a residual of this class is a node with owns and a test, and a line "tell the owner" closes nothing.
