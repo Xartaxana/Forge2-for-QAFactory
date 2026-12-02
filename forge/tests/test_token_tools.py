@@ -877,6 +877,62 @@ def test_accept_witness(tmp_path, evs, run_, code, words):
         assert os.path.samefile(w["tree"], root)  # no worktree of w/t-5: --root
 
 
+def owns_accept(tmp_path, owns, base=None, branch=None, ahead=None, has_branch=True, prep=True):
+    """An accept of t-1 on a temp repo: main (+ origin/main at it), maybe origin/main ahead of main, w/t-1 with `branch` files
+    (a value None deletes), one prepare line with `owns`; returns the accept's (exit code, output)."""
+    root = tmp_path / "r"
+    repo(root)
+    git = lambda *a: subprocess.run(["git", "-C", str(root), "-c", "user.email=a@b", "-c", "user.name=n"] + list(a), check=True, capture_output=True)  # noqa: E731
+
+    def commit(files):
+        for p, c in (files or {}).items():
+            if c is None:
+                (root / p).unlink()
+            else:
+                put(root, p, c.encode())
+        git("add", "-A", "--", ".")
+        git("commit", "-q", "--allow-empty", "-m", "c")
+
+    git("branch", "-M", "main")
+    commit(base)
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    if has_branch:
+        git("checkout", "-q", "-b", "w/t-1")
+    if ahead:
+        commit(ahead)
+        git("update-ref", "refs/remotes/origin/main", "HEAD")
+    commit(branch)
+    git("checkout", "-q", "main")
+    put(root, "logs/journal/o.jsonl", (json.dumps({"ts": "2026-11-25T10:00:00Z", "task": "t-1", "event": "prepare", "note": "p", "role": "critic",
+                                                  "owns": owns}) + "\n").encode() if prep else b"")
+    got, out = jw(root, "accept", "n", "t-1", more=["--run", "echo ok"])
+    assert got == 0 and '"event": "accept"' in (root / "logs" / "journal" / "s1.jsonl").read_text()
+    return out
+
+
+# expected from: forge/specs/20261202-code-held-build.md 2.3 and COORDINATOR Acceptance (the paths beyond the owns are listed, a warning
+# line; an owned directory and ` (new)` are inside; the base is origin/main; no branch and no prepare line are said; the accept goes on)
+@pytest.mark.parametrize("kw,line", [
+    (dict(owns=["a.py"], branch={"a.py": "1", "b.md": "2"}), "owns check against origin/main: beyond the owns of t-1 (a warning; the accept goes on): b.md\n"),
+    (dict(owns=["d", "x.md (new)"], branch={"d/e/f.py": "1", "x.md": "2"}), "owns check against origin/main: nothing beyond the owns\n"),
+    (dict(owns=["a.py"], has_branch=False), "owns check: no branch w/t-1, nothing compared\n"),
+    (dict(owns=["a.py"], base={"a.py": "1"}, ahead={"o.txt": "1"}, branch={"n.py": "1"}),  # origin/main ahead of main: only the branch's paths
+     "owns check against origin/main: beyond the owns of t-1 (a warning; the accept goes on): n.py\n"),
+    (dict(owns=["a/old.py"], base={"a/old.py": "1"}, branch={"a/old.py": None, "b/new.py": "1"}),  # a rename out of the owns: the new path
+     "owns check against origin/main: beyond the owns of t-1 (a warning; the accept goes on): b/new.py\n"),
+    (dict(owns="a.py", branch={"a.py": "1"}), "owns check not judged: an owns field of t-1 is not a list of paths\n"),
+    (dict(owns=None, prep=False, branch={"a.py": "1", "b.py": "2"}), "beyond the owns of t-1 (no prepare line) (a warning; the accept goes on): a.py, b.py\n"),
+])
+def test_accept_owns_line(tmp_path, kw, line):
+    assert line in owns_accept(tmp_path, **kw)
+
+
+def test_owns_line_git_failure_is_not_judged(tmp_path, monkeypatch):
+    import journal
+    monkeypatch.setattr(journal, "git_text", lambda *a, **k: (None, "git not found"))
+    assert journal.owns_line(str(tmp_path), "t-1") == "owns check not judged: git not found"
+
+
 # expected from: t-9118 F12, N5 (the --run child reads no stdin of the caller: an open pipe here, so a read would wait forever)
 def test_accept_run_reads_no_stdin(tmp_path):
     repo(tmp_path / "r")
