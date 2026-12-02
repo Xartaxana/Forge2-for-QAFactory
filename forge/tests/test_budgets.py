@@ -328,7 +328,7 @@ def mech(tmp_path_factory):
              ("malformed settings", {"forge/ci-jobs.json": '[{"id": "size"}]', ".claude/settings.json": '{"hooks": {"Stop": {"hooks": []}}}'}),
              ("views", {".claude/settings.json": SET("Stop", h), "factory/data/dashboard.yaml": '{"rows": []}'}),
              ("gate id not a string", {"factory/data/dashboard.yaml": None, "factory/data/gate-rules.yaml": '{"rows": [{"id": 5}]}'}),
-             ("a, y2 answered", dict(RJ([S, A, Y2]), **{"factory/data/gate-rules.yaml": '{"rows": []}'})), ("y2 partial", RJ([S, A, Y2], {Y2: {"detector": ""}})), ("a skip emptied", RJ([S, A, Y2], {A: {"skip": ""}})),
+             ("a, y2 answered", dict(RJ([S, A, Y2]), **{"factory/data/gate-rules.yaml": '{"rows": []}'})), ("y2 partial", RJ([S, A, Y2], {Y2: {"detector": "none -- no check", "origin": "none -- prediction"}})), ("y2 loses protects", RJ([S, A, Y2], {Y2: {"detector": "", "protects": ""}})),
              ("repeated id", RJ([S, A, A])), ("rows a dict", {S: '{"rows": {"a": 1}}'}), ("file null", {S: "null"}), ("file deleted", {S: None})]
     return world(tmp_path_factory, steps)
 
@@ -354,13 +354,13 @@ def test_mechanism_lines(mech, head, code, has):
 
 
 # expected from: 2.4 of the spec 20261202-code-held-build.md and W-285: gaps only shrink against the base named, a null or deleted file is judged as such
-@pytest.mark.parametrize("head, code, has", [(23, 1, "y2.py no complete row in forge/mechanisms.json: lacks detector\n"),
-                                             (24, 1, "a.py no complete row in forge/mechanisms.json: lacks skip\n"), (25, 2, "a repeated id"),
-                                             (26, 2, 'must be {"rows"'), (27, 2, 'must be {"rows"'), (28, 1, "mechanism::forge/mechanisms.json deleted")])
-def test_mechanism_rows(mech, head, code, has):
+@pytest.mark.parametrize("head, base, code, has", [(23, 22, 1, "y2.py no complete row in forge/mechanisms.json: lacks detector\n"),
+                                             (24, 23, 1, "y2.py no complete row in forge/mechanisms.json: lacks protects\n"), (25, 22, 2, "a repeated id"),
+                                             (26, 22, 2, 'must be {"rows"'), (27, 22, 2, 'must be {"rows"'), (28, 22, 1, "mechanism::forge/mechanisms.json deleted")])
+def test_mechanism_rows(mech, head, base, code, has):
     g, shas, checkout = mech
     checkout(head)
-    c, o = run(sz, g, "--base", shas[22])
+    c, o = run(sz, g, "--base", shas[base])
     assert c == code and has in o and ("new:" in o) == (code == 1), o
 
 
