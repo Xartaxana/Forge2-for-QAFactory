@@ -546,9 +546,14 @@ def read_jsonl(path):
         raise Refuse("%s: broken row" % path)
 
 
+def days_of(base):
+    """The day folders of a result base in day order; none when the base is absent."""
+    return sorted(os.listdir(base), key=day_key) if os.path.isdir(base) else []
+
+
 def prior_rows(base):
     runs, scores = {}, []
-    for day in sorted(os.listdir(base), key=day_key) if os.path.isdir(base) else []:
+    for day in days_of(base):
         runs.update((r["run"], r) for r in read_jsonl(os.path.join(base, day, "runs.jsonl")))
         scores += read_jsonl(os.path.join(base, day, "scores.jsonl"))
     return runs, scores
@@ -1139,13 +1144,17 @@ def report(rows, residual, rule="all"):
     return [i[0] for i in items] + ruler(by_arm, info, out) + [unsure_line(rows), rank_line(items, ref), residual_line(rows, residual)]
 
 
+def arm_rank(who):
+    """Reference, candidate, control, then any other arm."""
+    return (REFERENCE, CANDIDATE, CONTROL).index(who) if who in (REFERENCE, CANDIDATE, CONTROL) else 3
+
+
 def ruler(by_arm, info, out):
     """The owner's line per arm: items solved, intact passages raised in any run (false alarms), the net. Only `caught` counts."""
     items = [k for k in sorted(info) if info[k][1] == "item"]
     passages = {k for k in info if info[k][1] == "intact"}
-    order = lambda who: ((REFERENCE, CANDIDATE, CONTROL).index(who) if who in (REFERENCE, CANDIDATE, CONTROL) else 3, who)
     lines = []
-    for who in sorted(by_arm, key=order):
+    for who in sorted(by_arm, key=lambda w: (arm_rank(w), w)):
         seen = [s for s in by_arm[who] if s["catch"] in ("caught", "missed")]
         marked, pseen = passage_marks(by_arm[who], passages)
         solved, false = sum(got(out, who, k) == "caught" for k in items), len({(s["task"], s["item"]) for s in marked})
@@ -1188,7 +1197,7 @@ def residual_line(rows, residual):
 
 
 def latest(base):
-    days = sorted(os.listdir(base) if os.path.isdir(base) else [], key=day_key)
+    days = days_of(base)
     return days[-1] if days else ""
 
 
@@ -1215,7 +1224,7 @@ def participant(s, name):
 def latest_rows(base, name):
     """({participant: (day, rows)}, skipped) from the latest finished folder holding each participant; an unfinished folder
     is listed, never read (a stale or running folder must not stand in the table)."""
-    days = sorted(os.listdir(base), key=day_key) if os.path.isdir(base) else []
+    days = days_of(base)
     skipped = [d for d in days if not os.path.isfile(os.path.join(base, d, FINISHED))]
     found = {}
     for day in [d for d in days if d not in skipped]:
@@ -1245,7 +1254,7 @@ def tally(rows, keys, rule):
     """(solved, not run, unmeasured, runs caught, runs measured, false alarms, passage runs marked, passage runs) over keys
     ({(task, item): kind}); only a measured `caught` solves, a plant with no rows is `not run`, never filled (I9)."""
     out = outcomes(rows, rule)
-    items = [k for k, kind in keys.items() if kind == "item"]
+    items = {k for k, kind in keys.items() if kind == "item"}
     mine = [s for s in rows if (s["task"], s["item"]) in items]
     have = {(s["task"], s["item"]) for s in mine}
     marked, seen = passage_marks(rows, {k for k, kind in keys.items() if kind == "intact"})
@@ -1268,7 +1277,7 @@ def cells(*c):
 
 def judge_models(base, rows):
     """Models of the judge runs the rows name, looked up in every folder's runs.jsonl (reuse copies no judge row)."""
-    runs = {r["run"]: r for d in os.listdir(base) for r in read_jsonl(os.path.join(base, d, "runs.jsonl"))}
+    runs = prior_rows(base)[0]
     parts = {p for s in rows for p in judge_parts(s)}
     return sorted({runs[p].get("fingerprint", {}).get("model") or "unmeasured" for p in parts if p in runs}) + \
         ["unfound " + p for p in sorted(parts - set(runs))]
@@ -1291,8 +1300,7 @@ def table(root, name, rule):
     rows = [s for _, rs in chosen.values() for s in rs]
     info = ledgers(rows)
     kinds = {k: v[1] for k, v in info.items()}
-    order = lambda p: ((REFERENCE, CANDIDATE, CONTROL).index(p[0]) if p[0] in (REFERENCE, CANDIDATE, CONTROL) else 3,) + p
-    who = sorted(chosen, key=order)
+    who = sorted(chosen, key=lambda p: (arm_rank(p[0]),) + p)
     n, m = sum(v == "item" for v in kinds.values()), sum(v == "intact" for v in kinds.values())
     lines = ["table %s (rule %s): %d items, %d intact passages, %d participants; skipped (run did not finish): %s" % (
         name, rule, n, m, len(who), ", ".join(skipped) or "none"), snapshot_line(base, rows),
