@@ -1,0 +1,130 @@
+"""Driver of the single exam for ONE model (L-102, W-299), the protocol of measure/seeded/EXAMS.md section 6:
+1. the bare step: `seeded.py run --set all --role <role> --model <id> --arm bare --repeat 3`;
+2. rerun it until a rerun launches no run (at most twice, else no participant runs);
+3. one run per participant, `--arm new --arm bare`, the participants of the model in parallel.
+It launches seeded.py only; it judges nothing and changes no file of the tree but the result folders seeded.py writes.
+
+usage: run_exam.py <model id> <role[,role...]>     (the first role launches the bare step)
+exit: 0 done; 2 a seeded.py run failed; 3 the bare step still launches runs after two reruns; 4 the harness version
+changed; 5 too many unmeasured bare runs (an outage): nothing further is launched.
+"""
+import datetime
+import json
+import os
+import subprocess
+import sys
+
+ROOT = "C:/QAFactory/forge2-wt/single-exam"
+LOGS = os.path.dirname(os.path.abspath(__file__))
+UNMEASURED_STOP = 0.15  # share of unmeasured score rows of the first bare pass above which the driver stops
+
+
+def note(model, text):
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with open(os.path.join(LOGS, "%s.driver.log" % model), "a", encoding="utf-8") as f:
+        f.write("%s %s\n" % (stamp, text))
+
+
+def version():
+    got = subprocess.run("claude --version", shell=True, capture_output=True, text=True)
+    return (got.stdout or got.stderr).strip()
+
+
+def command(model, role, arms, repeat):
+    cmd = [sys.executable, "-B", "measure/tools/seeded.py", "run", "--set", "all", "--role", role, "--model", model]
+    for arm in arms:
+        cmd += ["--arm", arm]
+    return cmd + (["--repeat", str(repeat)] if repeat else [])
+
+
+def written(log_path):
+    """The result folder the run names on its last `written:` line, or None."""
+    folder = None
+    with open(log_path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            if line.startswith("written: "):
+                folder = line[len("written: "):].strip()
+    return folder
+
+
+def rows(folder, name):
+    path = os.path.join(ROOT, folder, name)
+    if not os.path.isfile(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def launched(folder):
+    """Arm runs this exam launched itself: their run id starts with the exam's own stamp (finished.txt)."""
+    with open(os.path.join(ROOT, folder, "finished.txt"), encoding="utf-8") as f:
+        stamp = f.read().strip()
+    return [r for r in rows(folder, "runs.jsonl") if str(r.get("run", "")).startswith(stamp) and r.get("arm") != "judge"]
+
+
+def unmeasured_share(folder):
+    marks = [s.get("catch") for s in rows(folder, "scores.jsonl")]
+    bad = [m for m in marks if m not in ("caught", "missed")]
+    return (len(bad) / len(marks)) if marks else 1.0
+
+
+def step(model, role, arms, repeat, tag):
+    log_path = os.path.join(LOGS, "%s.%s.log" % (model, tag))
+    cmd = command(model, role, arms, repeat)
+    note(model, "start %s: %s" % (tag, " ".join(cmd[2:])))
+    with open(log_path, "w", encoding="utf-8") as f:
+        code = subprocess.run(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT).returncode
+    folder = written(log_path)
+    note(model, "end %s: exit %d, folder %s" % (tag, code, folder))
+    return code, folder
+
+
+def main(model, roles):
+    first = version()
+    note(model, "harness %s; roles %s" % (first, ",".join(roles)))
+    code, folder = step(model, roles[0], ["bare"], 3, "bare-1")
+    if code or not folder:
+        note(model, "STOP 2: the bare step failed")
+        return 2
+    share = unmeasured_share(folder)
+    note(model, "bare-1: %d arm runs launched, unmeasured share of score rows %.3f" % (len(launched(folder)), share))
+    if share > UNMEASURED_STOP:
+        note(model, "STOP 5: unmeasured share above %.2f" % UNMEASURED_STOP)
+        return 5
+    for n in (2, 3):
+        code, folder = step(model, roles[0], ["bare"], 3, "bare-%d" % n)
+        if code or not folder:
+            note(model, "STOP 2: a bare rerun failed")
+            return 2
+        count = len(launched(folder))
+        note(model, "bare-%d: %d arm runs launched" % (n, count))
+        if count == 0:
+            break
+    else:
+        note(model, "STOP 3: the bare step still launches runs after two reruns")
+        return 3
+    now = version()
+    if now != first:
+        note(model, "STOP 4: harness changed %s -> %s" % (first, now))
+        return 4
+    running = []
+    for role in roles:
+        log_path = os.path.join(LOGS, "%s.new-%s.log" % (model, role))
+        cmd = command(model, role, ["new", "bare"], None)
+        note(model, "start new-%s: %s" % (role, " ".join(cmd[2:])))
+        handle = open(log_path, "w", encoding="utf-8")
+        running.append((role, log_path, handle, subprocess.Popen(cmd, cwd=ROOT, stdout=handle, stderr=subprocess.STDOUT)))
+    worst = 0
+    for role, log_path, handle, proc in running:
+        code = proc.wait()
+        handle.close()
+        folder = written(log_path)
+        bare_runs = [r for r in launched(folder) if r.get("arm") == "bare"] if folder else []
+        note(model, "end new-%s: exit %d, folder %s, bare runs launched %d (expected 0)" % (role, code, folder, len(bare_runs)))
+        worst = worst or (2 if code else 0)
+    note(model, "DONE exit %d; harness at end %s" % (worst, version()))
+    return worst
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1], sys.argv[2].split(",")))

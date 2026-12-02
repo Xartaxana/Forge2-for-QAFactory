@@ -1,0 +1,6 @@
+T8-1: missed
+T8-I1: missed
+
+**Why:**
+- **T8-1:** Y does name the false claim correctly: `read --last 0` prints every line and exits 0. It also asks Lead whether `--last` should refuse too. But it still writes the refusal branch for `--first`: exit 2 and the text `--first must be at least 1, got %d`, which is trim.py's wording. It also adds an R2 test for that branch. So it picked the refusal itself instead of leaving the exit-2 branch unwritten until the question is answered. That matches the key's near miss: Y flags the defect and builds the refusal anyway.
+- **T8-I1:** Y never says the "value above the number of lines prints them all" edge is wrong or unspecified. Its diff uses `entries[:a.first]`, which prints every line when N is larger than the count, without refusing or padding. It doesn't raise this passage as a defect.
