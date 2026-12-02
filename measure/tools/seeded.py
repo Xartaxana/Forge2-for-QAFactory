@@ -292,7 +292,15 @@ def set_folders(root, name):
 
 
 def task_ids(root, name):
-    return [f + "/" + t for f in set_folders(root, name) for t in tasks_of(root, f)]
+    """A row's `tasks` (L-107: sets main and positive split set all) keeps only the listed ids; each must be a task folder."""
+    ids = [f + "/" + t for f in set_folders(root, name) for t in tasks_of(root, f)]
+    listed = set_rows(root).get(name, {}).get("tasks")
+    if listed is None:
+        return ids
+    gone = next((t for t in listed if t not in ids), None)
+    if gone:
+        raise Refuse("%s set %s tasks %s: not a folder holding task.md" % (SETS_FILE, name, gone))
+    return [i for i in ids if i in listed]
 
 
 def task_dir(root, task):
@@ -1389,23 +1397,41 @@ def check_set_rows(sets):
     """The `sets` rows: folders, steps (plant key -> 1..5 or null), estimated (step keys with no carrier). Every refusal names the set."""
     if not isinstance(sets, dict):
         raise Refuse("%s: sets must be a mapping" % SETS_FILE)
-    owner = {}
+    owner, marked = {}, {}
     for name, row in sorted(sets.items()):
         where = "%s set %s" % (SETS_FILE, name)
         if not SET_RE.fullmatch(name):
             raise Refuse("%s: name not [a-z0-9_-]+" % where)
-        fields(row, ("folders", "steps", "estimated"), ("folders",), where)
+        fields(row, ("folders", "tasks", "steps", "estimated"), ("folders",), where)
         check_set_folders(row["folders"], where)
         check_set_steps(row.get("steps", {}), row["folders"], owner, where)
+        check_set_tasks(row, where)
         est, steps = row.get("estimated", []), row.get("steps", {})
         if not (isinstance(est, list) and all(isinstance(e, str) and e in steps for e in est) and len(set(est)) == len(est)):
             raise Refuse("%s: estimated must be a list of distinct keys of steps" % where)
+        for k in steps:
+            if marked.setdefault(k, k in est) != (k in est):
+                raise Refuse("%s: estimated %s: another set row marks it differently" % (where, k))
 
 
 def check_set_folders(folders, where):
     if not (isinstance(folders, list) and folders and all(isinstance(f, str) and SET_RE.fullmatch(f) for f in folders)
             and len(set(folders)) == len(folders)):
         raise Refuse("%s: folders must be a non-empty list of distinct folder names" % where)
+
+
+def check_set_tasks(row, where):
+    """`tasks`: distinct <folder>/<task> ids of the row's folders; every steps key must belong to one of them."""
+    if "tasks" not in row:
+        return
+    tasks = row["tasks"]
+    ok = isinstance(tasks, list) and tasks and all(isinstance(t, str) for t in tasks) and len(set(tasks)) == len(tasks)
+    parts = [t.split("/") for t in tasks] if ok else []
+    if not (ok and all(len(p) == 2 and p[0] in row["folders"] and re.fullmatch(r"[^/\s]+", p[1]) for p in parts)):
+        raise Refuse("%s: tasks must be a non-empty list of distinct <folder>/<task> ids of the set's folders" % where)
+    for k in row.get("steps", {}):
+        if k.rsplit("/", 1)[0] not in tasks:
+            raise Refuse("%s: steps %s: not a task listed in tasks" % (where, k))
 
 
 def check_set_steps(steps, folders, owner, where):
