@@ -26,7 +26,7 @@ Nothing refuses a dispatch, an accept or a session start. The one red is item 4'
 - axis 1 (one road): item 3 reuses dispatch.py::related (and its ` (new)` strip); item 2 moves session_start.py's one ts parser into ::when, read by ::recent and ::calibration_text; item 1 reads spans with dispatch.py's own `TICKS`; item 4 has one carrier of the answers, the row, for new and old items alike.
 
 ### 1.3 Invariants touched
-- `factory/` is not touched by a node; the Lead's section 4 edits factory/RULES.md (one clause).
+- `factory/` is not touched by a node; the Lead's section 4 edits factory/RULES.md.
 - The exit code of `dispatch.py new`, of `journal.py --event accept` and of the session start is today's for the same input; the accept line keeps its form. N1-N3 each hold a row asserting the exit code.
 - No node touches forge/budgets.json or forge/calibration.md; the Lead raises the forge_code ceiling to 8266 in the convergence commit (F1, W-287).
 
@@ -205,7 +205,7 @@ Test rows (strongest first; through `journal.main([... "--event", "accept", "--r
 2. a path under an owned directory and one owned as `x.md (new)` -> `nothing beyond the owns`.
 3. no branch -> `owns check: no branch w/t-1, nothing compared`.
 4. local main behind origin/main, the branch cut from origin/main -> only the branch's paths.
-5. a rename from an unowned path to an owned one -> the old path listed (code review N3-a).
+5. a rename from an unowned path to an owned one -> the old path listed (review N3-a).
 6. owns written as a string -> `not judged`.
 7. no prepare line -> `(no prepare line)` with the paths.
 8. `journal.git_text` monkeypatched to `(None, "git not found")`, through `owns_line` -> `owns check not judged: git not found`.
@@ -277,7 +277,7 @@ Edges (invariant: the exit code follows the red list above):
 - a deleted mechanism: its row prints `ignored`; removing it is cleanup, never required.
 - the file absent at a rev: every item of that rev a gap; malformed: exit 2.
 - the commit line of a new mechanism: not judged by code (it may stay as text for the Architect); CI reads the row.
-Adversarial inputs: the file holding JSON `null` (code review N4-a), `rows` not a list, a row not an object, an id not a string or blank, a repeated id, an id with whitespace -> exit 2; an answer that is a number or null -> no answer; a BOM -> base_doc's exit 2; non-UTF-8 bytes read as U+FFFD, which counts as an answer (permitted, named); a large file is read once per rev.
+Adversarial inputs: the file holding JSON `null` (review N4-a), `rows` not a list, a row not an object, an id not a string or blank, a repeated id, an id with whitespace -> exit 2; an answer that is a number or null -> no answer; a BOM -> base_doc's exit 2; non-UTF-8 bytes read as U+FFFD, which counts as an answer (permitted, named); a large file is read once per rev.
 Test rows (strongest first; through `size_ratchet.run` on git fixtures as test_budgets.py::test_mechanism_lines, whose rows head 2, 3, 13 and 16 and the head-11 assert `refs_scan not in o` read commit lines and are rewritten to rows; row 7 reads none and stays; expected from: this item, W-285, COORDINATOR Cost of a mechanism):
 1. a new tool, no row -> exit 1, `new: mechanism::forge/tools/x.py no complete row in forge/mechanisms.json: lacks protects, origin, cost, pays, detector, skip`.
 2. the same with a complete row -> exit 0, `mechanism rows:`.
