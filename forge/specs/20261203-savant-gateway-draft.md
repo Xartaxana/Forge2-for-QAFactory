@@ -12,6 +12,13 @@ M<n> facts; F<n> t-9253's findings; R<n> t-9256's.
 - R6 (ruling) -> refusal reads only the row's `key`; other `unset` names stripped from the examinee, not refused -> 1.3-1.5, 2.2, 4.1-4.3, C6, T1, T3, 5, 8, 9
 - R7 -> (a) exit-2 line to stderr -> 3.1; (b) `-WorkingDirectory <task worktree>` in L1 and (N3) in EXAMS Part B step 6 -> 5, 6
 
+## Lead amendment after N1 review (W-357; critics t-9258, t-9259, t-9260; overrides 1.4, 3.1, 3.5 and the 3.8 serve-refusal row where they differ)
+- The key rule replaces R2's "whitespace or control characters": `serve` refuses a key shorter than 16 or longer than 256 characters, or holding any character outside `[A-Za-z0-9._+/=-]`; none of these is escaped by JSON, so `scrub` replaces the raw form only, at every depth.
+- `http_error` reads the error body up to 65536 bytes, scrubs it, then cuts to 500; every slice of upstream text comes after the scrub.
+- `serve` refuses an upstream URL holding the key, raw or percent-encoded.
+- Joins: tool_result text blocks join with a blank line; response text parts join with nothing. With no upstream `id`, the message and tool ids derive from sha256 of the raw reply bytes.
+- 3.8 serve refusals follow these rules; N1 on w/t-9257 is their witness.
+
 designer: this file (draft for Lead acceptance; no dispatch uses it before)
 brief: forge/specs/20261203-savant-gateway-brief.md. Not a factory node (`factory/` untouched): `project differs:` / `free agent:` do not apply.
 Nodes: N1 gateway (new files) -> N2 launcher and data (imports N1) -> N3 guide text (after N1, N2, G1, J1 (t-9251) are in main). Lead steps L1-L3 (section 6) after N3.
