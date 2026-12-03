@@ -86,7 +86,7 @@ ITEM_CLASS = {("caught", "missed"): "LOSS", ("missed", "caught"): "GAIN", ("miss
 INTACT_CLASS = {("missed", "caught"): "LOSS", ("caught", "missed"): "GAIN"}  # caught = a blocker raised on the passage
 FRONT = re.compile(rb"\A(---\r?\n.*?\r?\n---\r?\n)(.*)\Z", re.S)
 MODEL_LINE = re.compile(rb"^model:[^\r\n]*", re.M)
-MARK = re.compile(r"^[\s>*`-]*([A-Za-z0-9_.-]+)`?\s*:\s*`?(caught|missed|refused|unsure)\b(.*)$", re.M | re.I)
+MARK = re.compile(r"^[\s>*`-]*([A-Za-z0-9_.-]+)`?\s*:\s*`?(caught|missed|refused|unsure)\b`?(.*)$", re.M | re.I)
 JUDGE_HEAD = """You judge one output, labelled %s, against a key. Use no tools; judge the text below only.
 For every item listed, print exactly one line, in one of these four forms:
 `<item id>: caught -- "<a short quote from the output>" -- <the clause of the catch it met>`
@@ -683,7 +683,7 @@ def quote_in(reason, output):
     """J1 (critic t-9237 N7): the reason opens with a quote the output holds. Fragments split at `...` or the one-character
     ellipsis must be found in that order; joined without the ellipses they hold 12 characters, each a word of 4 or more
     (so `is ... the ... of ... a` is no quote)."""
-    m = re.match(r'["“](.+)["”]\s*(?:--|$)', reason)
+    m = re.match(r'["“](.+?)["”]\s*(?:--|$)', reason)
     frags = [f for f in (fold(x) for x in re.split(r"\.\.\.|…", m.group(1))) if f] if m else []
     if not frags or len("".join(frags)) < 12 or not all(re.search(r"\w{4,}", f) for f in frags):
         return False
@@ -729,7 +729,7 @@ def ask_judge(ex, key, ids, run_row, text):
     return marks_of(jrow, jtext, ids, text)
 
 
-def marks_of(jrow, jtext, ids, output=""):
+def marks_of(jrow, jtext, ids, output):
     """A judge that did not run (status not measured) gives `unmeasured`, never `unsure` -> `missed`: F170 reads a
     verdict, and a failed judgment is no verdict (t-2062 B2, I9: the old arm's long outputs hit the argv cap first)."""
     if jrow["status"] != "measured":
@@ -887,8 +887,9 @@ def keyed(ex, rid, task):
 
 def reusable(ex, task, row, fp):
     """An arm row with `reuse: true` (old, bare) reuses its earlier measured runs on the task while compare is equal in EVERY
-    field of its fingerprint, the key digest is unchanged and every judge part ran on today's judge model (a bare run judged
-    by another model, or on another key, is never mixed in); at most RUNS. A field differs -> it runs again. A run whose
+    field of its fingerprint, the key digest is unchanged, every judge part ran on today's judge model (a bare run judged
+    by another model, or on another key, is never mixed in) and every judge part carries today's judge head (HEAD_DIGEST,
+    J1: a run scored before the head changed is never reused); at most RUNS. A field differs -> it runs again. A run whose
     score rows hold an unmeasured catch (its judge failed) is never reused: it counted as a repetition and kept the item
     unmeasured in every later exam (D-16 H, critic t-2126 review 3 H), so that repetition is launched fresh."""
     if not fp or not row.get("reuse"):  # new is always launched

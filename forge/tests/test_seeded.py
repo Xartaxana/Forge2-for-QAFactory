@@ -1083,6 +1083,10 @@ OUT = "The **boundary  check** is wrong:\n> the loop runs one extra time"
 ONE = "I1: missed -- none -- x"
 JUDGE = [  # (judge texts, output, {item: (catch, ends unsure-twice)}, sessions asked); expected from: the J1 card, tests (2) to (5), (7)
     ([SAY % "boundary check ... one extra time"], OUT, {"T1.D1": ("caught", False)}, 1),
+    (['T1.D1: caught -- "boundary check ... one extra time" -- catch: "names the boundary"\n' + ONE], OUT, {"T1.D1": ("caught", False)}, 1),  # AR-1: a clause that quotes the key
+    (['T1.D1: `caught` -- "boundary check ... one extra time" -- names it\n' + ONE], OUT, {"T1.D1": ("caught", False)}, 1),  # AR-2: a word in backticks
+    ([SAY % "boundary check ... is"] * 2, OUT, {"T1.D1": ("missed", True)}, 2),  # a fragment of under 4 letters
+    ([SAY % "one extra time ... boundary check"] * 2, OUT, {"T1.D1": ("missed", True)}, 2),  # fragments out of order
     ([SAY % "is ... the ... of ... a"] * 2, OUT, {"T1.D1": ("missed", True)}, 2), ([SAY % "boundary"] * 2, OUT, {"T1.D1": ("missed", True)}, 2),
     (["T1.D1: caught -- none -- x\n" + ONE] * 2, OUT, {"T1.D1": ("missed", True)}, 2),
     (["T1.D1: missed -- none -- clause not met\n" + ONE], OUT, {"T1.D1": ("missed", False)}, 1),
