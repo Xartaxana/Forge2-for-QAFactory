@@ -1,3 +1,4 @@
+# card: C2-6 (role-seeded sets; the LOSS review of the single exam of 02.12.2026, W-349, W-351, L-124; kept as run, not as a tool)
 import json,glob,datetime,statistics,collections
 S="C:/Users/i_mas/AppData/Local/Temp/claude/57a17d91168f4ad2/4a36c8e4-7014-410b-9d48-a3b36ca0cd1a/scratchpad/guide/own.txt"
 den=set(l.strip() for l in open(S) if l.strip())

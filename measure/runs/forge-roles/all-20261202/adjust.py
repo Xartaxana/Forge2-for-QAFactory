@@ -1,3 +1,4 @@
+# card: C2-6 (role-seeded sets; the LOSS review of the single exam of 02.12.2026, W-349, W-351, L-124; kept as run, not as a tool)
 # Apply the Lead's LOSS classification of 02.12.2026 to a scratch copy of the single exam's scores.
 # usage: python -B adjust.py <scratch root>
 # Each rule names its class and case letter (measure/runs/forge-roles/all-20261202/loss-classification.md).
