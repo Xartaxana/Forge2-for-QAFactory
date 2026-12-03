@@ -159,7 +159,8 @@ def test_wide_warning(tmp_path, role, dod, test, want):
 
 
 # expected from: forge/specs/20261202-dispatch-context-draft.md (plan t-9233) 3.2, 3.3 and 4.1 rows R1-R8, shed of the ledger count and
-# IMPORT_FORMS by its section 6 order (code over 8326 lines): `context` prints facts at HEAD from the owned files; caps AT and BEYOND
+# IMPORT_FORMS by its section 6 order (code over 8326 lines): `context` prints facts at HEAD from the owned files; caps AT and BEYOND;
+# R8's 202 is card B18 (d): dispatch.py::reach counts the given plus the owns (201 owns + 1 given)
 def doc(*lines):
     return ('"""H.\n' + "\n".join(lines) + '\n"""\n').encode()
 
@@ -181,7 +182,7 @@ def ctx(w, capsys, *owns, all_=False):
 
 @pytest.fixture(scope="module")
 def wa(tmp_path_factory):
-    files = {"forge/tools/d.py": doc(), "forge/tests/test_d.py": "x", "forge/COORDINATOR.md": "see d.py", "forge/specs/x.md": "d.py",
+    files = {"forge/tools/d.py": doc(), "forge/tests/test_d.py": "import d  # d.py", "forge/tools/e.py": "import d", "forge/COORDINATOR.md": "see d.py", "forge/specs/x.md": "d.py",
              "t2/s.py": doc("It never refuses: x.", "plain line", "Exit: 0 done"), "t2/c.py": doc("Exit: 0 green, 2 cannot judge"),
              "forge/hooks/p.py": doc(), "forge/tests/test_p.py": "x", "AGENTS.md": "x", "forge/x.json": "x", "forge/worklist.yaml": "x",
              "forge/tools/k.py": doc(), "factory/tools/k.py": doc(), "forge/d1.md": "forge/tools/k.py", "forge/d2.md": "k.py",
@@ -199,6 +200,7 @@ def wa(tmp_path_factory):
 def test_context_readers_outside_owns(wa, capsys):  # R1: the names outside the owns, ledgers and records out; R5, R6 beside it
     assert "readers: forge/tools/d.py: 1 outside owns: forge/COORDINATOR.md" in ctx(wa, capsys, "forge/tools/d.py", "forge/tests/test_d.py")[1]
     assert "readers: forge/tools/k.py: 1 outside owns: forge/d1.md" in ctx(wa, capsys, "forge/tools/k.py")[1]
+    assert "readers: forge/x/q.py: 0 outside owns" in ctx(wa, capsys, "forge/x/q.py (new)")[1]  # a (new) path shares the basename with q.py at HEAD
     assert "readers: forge/tools/q.py: 1 outside owns: forge/q1.md" in ctx(wa, capsys, "forge/tools/q.py")[1]
 
 
@@ -251,7 +253,7 @@ def test_context_no_owns_is_exit_2(wa, capsys):  # R7: no --owns
 @pytest.fixture(scope="module")
 def wb(tmp_path_factory):
     k = (1 << 20) - len(doc("never a", ""))  # the docstring file is exactly 1 MiB, and one byte more
-    files = {"big/at.py": doc("never a", "x" * k), "big/over.py": doc("never a", "x" * (k + 1)), "bin0.md": b"a\0b", "syn.py": "def (:\n",
+    files = {"big/at.py": doc("never a", "x" * k), "big/over.py": doc("never a", "x" * (k + 1)), "bin0.md": b"a\0b", "syn.py": "def (:\n", "bom.py": b"\xef\xbb\xbf" + doc("never a"),
              "forge/tools/t.py": doc(), "factory/RULES.md": "x", "forge/bin.md": b"a\0b", "forge/cp.md": b"\xff\xfe", "forge/gone.md": "x"}
     w = world(tmp_path_factory, files)
     os.remove(w + "/forge/gone.md")
@@ -262,11 +264,13 @@ def wb(tmp_path_factory):
     (["../x.py"], "context: ../x.py: not inside the root, not read"), (["forge/tools"], "mechanism: forge/tools (MECHANISM, MECH)"),
     (["factory"], "mechanism: factory (MECHANISM, MECH)"), ([".", "forge/tools/t.py"], "mechanism: . (MECHANISM, MECH), forge/tools/t.py (MECHANISM, MECH)"),
     ([".", "forge/tools/t.py"], "readers: .: 0 outside owns"), (["big/at.py"], "invariants: big/at.py: never a"), (["big/over.py"], "invariants: big/over.py: over 1 MiB, not read"),
-    (["bin0.md"], "invariants: bin0.md: not text, not read"), (["syn.py"], "invariants: syn.py: not parsed: "),
+    (["bin0.md"], "invariants: bin0.md: not text, not read"), (["syn.py"], "invariants: syn.py: not parsed: "), (["bom.py"], "invariants: bom.py: never a"),
+    (["forge/gone.md"], "invariants: forge/gone.md: absent, not read"), (["forge/tools"], "invariants: forge/tools: a directory, not read"),
     (["forge/tools/t.py"], "readers: 3 files not read (absent, binary, not UTF-8 or over 1 MiB): "),
 ])
 def test_context_edges(wb, capsys, owns, want):
     assert any(x.startswith(want) for x in ctx(wb, capsys, *owns)[1])
+    assert "context: %s/../x.py: not inside the root, not read" % wb in ctx(wb, capsys, wb + "/../x.py")[1]  # an absolute path outside
 
 
 def test_context_no_repository(tmp_path, capsys):  # R7: no tree at HEAD -> said, mechanism and invariants still print, exit 0
@@ -286,6 +290,7 @@ def test_dispatch_new_context(tmp_path, capsys, monkeypatch, role, owns, boom, c
     args[2] = role
     assert dispatch.main(["--root", str(tmp_path)] + args + ["--owns"] + owns) == code
     out = capsys.readouterr().out
+    assert "context: facts" not in out or out.index("duties:") < out.index("context: facts")  # after the header, before the rest
     assert [w for w in words if w not in out] == [] and any(x.startswith("context") for x in out.splitlines()) == bool(words)
     j = tmp_path / "logs/journal/s1.jsonl"
     assert (j.exists() and '"event": "prepare"' in j.read_text()) == (not code)

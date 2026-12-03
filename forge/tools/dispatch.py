@@ -421,7 +421,7 @@ def read_text(root, rel):  # (text, None) or (None, reason): the one byte reader
         return None, "absent, not read" if not os.path.exists(p) else "a directory, not read" if os.path.isdir(p) else "over 1 MiB, not read"
     try:
         raw = open(p, "rb").read()
-        return (raw.decode("utf-8"), None) if b"\0" not in raw[:8192] else (None, "not text, not read")
+        return (raw.decode("utf-8-sig"), None) if b"\0" not in raw[:8192] else (None, "not text, not read")
     except (OSError, ValueError):
         return None, "not text, not read"
 
@@ -484,7 +484,7 @@ def reader_lines(root, rels, names, all_):  # per owned path: the files outside 
     texts, out = {n: read_text(root, n)[0] for n in cands}, []
     for r in bare:
         base = os.path.basename(r)
-        term = r if os.path.isdir(os.path.join(root, r)) or sum(os.path.basename(n) == base for n in names) > 1 else base
+        term = r if os.path.isdir(os.path.join(root, r)) or any(os.path.basename(n) == base and n != r for n in names) else base
         pat = re.compile(r"(?<![A-Za-z0-9_-])%s(?![A-Za-z0-9_])" % re.escape(term), re.I)
         got = sorted(n for n in cands if texts[n] is not None and pat.search(texts[n]))
         out += ["readers: %s: %d outside owns%s" % (r, len(got), ": " + ", ".join(capped(got, "readers", all_, "and %d more")) if got else "")]
