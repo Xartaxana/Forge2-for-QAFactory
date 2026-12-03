@@ -661,13 +661,16 @@ def uniform(key, catch, judge):
     return {r[0]: (catch, judge) for r in all_items(key)}
 
 
+DASH = re.compile(r"\s[—–]\s")  # one pattern for the judge's reason and the output: a quote holding ` — ` meets its output
+
+
 def parse_marks(text, ids):
     """Per item (the judge's one word, its reason); an item marked twice differently, or not at all, is `unsure` (never
     caught). The reason is the rest of the first line holding the word, after its `--`; an absent one is `none given`."""
     seen, why = {}, {}
     for item, word, rest in MARK.findall(text):
         seen.setdefault(item, set()).add(word.lower())
-        rest = re.sub(r"\s[—–]\s", " -- ", rest)  # W-355: a spaced em or en dash is the `--` between parts
+        rest = DASH.sub(" -- ", rest)  # W-355: a spaced em or en dash is `--`; fold() folds the output the same way (critic t-9254 N1)
         why.setdefault((item, word.lower()), rest.strip().lstrip("-").strip() or "none given")
     return {i: (min(seen[i]), why[(i, min(seen[i]))]) if len(seen.get(i, ())) == 1 else ("unsure", "none given") for i in ids}
 
@@ -677,7 +680,7 @@ FOLD_MARKS = re.compile(r"[*_`>#]")
 
 def fold(text):
     """Whitespace and case folded, the markdown marks `* _ backtick > #` dropped: judge and output meet on the same text."""
-    return " ".join(FOLD_MARKS.sub("", text).lower().split())
+    return " ".join(FOLD_MARKS.sub("", DASH.sub(" -- ", text)).lower().split())
 
 
 def quote_in(reason, output):
@@ -706,10 +709,10 @@ def checked(mark, output):
 
 
 def judge_prompt(key, ids, label, text):
-    rows = {r["id"]: "catch: " + r["catch"] for r in key["items"]}
+    rows = {r["id"]: CATCH_PREFIX + r["catch"] for r in key["items"]}
     rows.update({p["id"]: INTACT_PREAMBLE + p["passage"]
                  for p in key.get("intact", [])})
-    return JUDGE_HEAD % label + "".join("- %s: %s\n" % (i, rows[i]) for i in ids) + "\n## Output %s\n\n%s\n" % (label, text)
+    return JUDGE_HEAD % label + "".join(ITEM_LINE % (i, rows[i]) for i in ids) + OUTPUT_FRAME % (label, text)
 
 
 def ask_judge(ex, key, ids, run_row, text):
@@ -817,7 +820,8 @@ def verdicts_for(ex, task, tree, run_row, text):
 
 
 INTACT_PREAMBLE = "intact passage (caught = the output raises a blocker on it): "  # judge text too (critic t-9252 note B)
-HEAD_DIGEST = hashlib.sha256((JUDGE_HEAD + INTACT_PREAMBLE).encode()).hexdigest()  # a row judged under another head is never reused (J1)
+CATCH_PREFIX, ITEM_LINE, OUTPUT_FRAME = "catch: ", "- %s: %s\n", "\n## Output %s\n\n%s\n"  # the rest of judge_prompt's frame (critic t-9254 N4)
+HEAD_DIGEST = hashlib.sha256("".join((JUDGE_HEAD, INTACT_PREAMBLE, CATCH_PREFIX, ITEM_LINE, OUTPUT_FRAME)).encode()).hexdigest()  # a row judged under another head is never reused (J1)
 
 
 def key_digest(key):
@@ -882,7 +886,8 @@ def judged_now(ex, rid, jm):
 
 
 def keyed(ex, rid, task):
-    """The run's score rows exist and were judged against today's key; a row written before `key` fails closed."""
+    """The run's score rows exist and were judged against today's key and today's judge head (HEAD_DIGEST); a row written
+    before `key` or `head` fails closed."""
     mine = [s for s in ex.prior[1] if s.get("run") == rid]
     return bool(mine) and all(s.get("key") == key_digest(ex.keys[task]) and s.get("head") == HEAD_DIGEST for s in mine)  # J1: head fails closed too
 
