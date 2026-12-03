@@ -19,6 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
 MAX_BODY = 32 * 1024 * 1024
+KEY_OK = re.compile(r"[A-Za-z0-9._-]+")
 ID_OK = re.compile(r"[A-Za-z0-9_-]{1,64}")
 IMAGE_MARK = "[image omitted by the gateway]"
 KEPT = {"model", "max_tokens", "system", "messages", "tools", "tool_choice", "stop_sequences", "stream"}
@@ -37,12 +38,10 @@ class Fail(Exception):
 
 
 def scrub(text, key):
-    """The one key scrub: the raw key and its JSON-escaped forms (a key holding a quote is escaped once in a
-    reply and twice inside an SSE partial_json). Run BEFORE any cut: a cut key is no longer found (F1, t-9258)."""
-    once = json.dumps(key)[1:-1]
-    for form in (json.dumps(once)[1:-1], once, key):
-        text = text.replace(form, "<key>")
-    return text
+    """The one key scrub. The key charset is [A-Za-z0-9._-] (key_refusal), so its JSON-escaped form equals the raw
+    form at every depth and the raw form is the only one to replace (F12, t-9259). A caller scrubs the whole text
+    first and cuts after: a cut key is no longer found (F1, t-9258; F11, t-9259)."""
+    return text.replace(key, "<key>")
 
 
 def bad(message):
@@ -163,6 +162,8 @@ def convert_messages(body, st):
 
 def convert_tools(tools):
     out = []
+    if not isinstance(tools, list):
+        raise bad("tools must be a list")
     for t in tools:
         if not isinstance(t, dict) or "input_schema" not in t:
             raise bad("tool without input_schema")
@@ -255,11 +256,14 @@ def convert_response(resp, requested, raw=b""):
     content = []
     if text_of(msg.get("content")):
         content.append({"type": "text", "text": text_of(msg.get("content"))})
-    content += [tool_block(c, i, rid) for i, c in enumerate(msg.get("tool_calls") or [])]
+    calls = msg.get("tool_calls")
+    if calls is not None and not isinstance(calls, list):
+        raise Fail(502, "api_error", "upstream tool_calls is not a list")
+    content += [tool_block(c, i, rid) for i, c in enumerate(calls or [])]
     finish = resp["choices"][0].get("finish_reason")
     if any(b["type"] == "tool_use" for b in content):
         reason = "tool_use"
-    elif finish in STOP_REASONS:
+    elif isinstance(finish, str) and finish in STOP_REASONS:
         reason = STOP_REASONS[finish]
     else:
         raise Fail(502, "api_error", "upstream finish_reason %s not mapped" % finish)
@@ -303,7 +307,8 @@ def http_error(e, key):
     status = e.code
     if 300 <= status < 400:
         return Fail(502, "api_error", "upstream redirect refused")
-    body = scrub(e.read(2000).decode("utf-8", "replace"), key)[:500]
+    # Read far past the cut and scrub first: a key straddling a short read leaked a prefix (F11, t-9259).
+    body = scrub(e.read(65536).decode("utf-8", "replace"), key)[:500]
     etype = ERR_TYPES.get(status, "api_error" if status >= 500 else "invalid_request_error")
     return Fail(status, etype, "upstream %d: %s" % (status, body))
 
@@ -504,8 +509,8 @@ def hello(url, timeout):
 def key_refusal(name, value):
     if not value:
         return "key variable %s is unset or empty" % name
-    if any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in value):
-        return "key variable %s holds whitespace or a control character" % name
+    if len(value) > 256 or not KEY_OK.fullmatch(value):
+        return "key variable %s must be 1..256 characters of [A-Za-z0-9._-]" % name
     return None
 
 
@@ -521,7 +526,11 @@ def serve_refusal(args):
         open(args.log, "a").close()
     except OSError:
         return "log file is not openable for append"
-    return key_refusal(args.key_env, os.environ.get(args.key_env, ""))
+    key = os.environ.get(args.key_env, "")
+    why = key_refusal(args.key_env, key)
+    if why is None and key in args.upstream:  # X-Gateway-Upstream echoes the URL (F16, t-9259)
+        return "upstream URL must not contain the value of %s" % args.key_env
+    return why
 
 
 def cmd_serve(args):

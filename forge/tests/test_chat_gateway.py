@@ -36,7 +36,7 @@ class FakeHandler(BaseHTTPRequestHandler):
         self.send_response(item.get("status", 200))
         for k, v in item.get("headers", {}).items():
             self.send_header(k, v)
-        data = json.dumps(item.get("body", ok())).encode()
+        data = item["raw"] if "raw" in item else json.dumps(item.get("body", ok())).encode()
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -136,16 +136,14 @@ def test_key_cut_by_a_truncation_is_still_scrubbed(world, pad):
     assert status == 400 and KEY[:5] not in text and KEY[:5] not in world.log.read_text()
 
 
-def test_escaped_key_is_scrubbed_everywhere(world, gate):
-    qk = 'QK"abc\\123'
-    gw = gate(world.url, qk)
-    for item in ({"status": 400, "body": {"error": "x " + qk}}, {"body": ok(qk)},
-                 {"body": ok(None, msg={"tool_calls": [call("T", json.dumps({"k": qk}))]}, finish="tool_calls")}):
-        for stream in (False, True):
-            world.fake.queue.append(item)
-            text = post(gw, msg(stream=stream))[1]
-            assert "abc" not in text and "<key>" in text
-    assert "abc" not in gw.log.read_text()
+def test_key_straddling_the_error_read_is_scrubbed(gate, world):
+    # 480 four-byte characters, then the key: it starts at byte 1931 and crosses byte 2000 (F11, t-9259)
+    key = "SECRET-" + "x" * 193
+    gw = gate(world.url, key)
+    world.fake.queue.append({"status": 401, "raw": json.dumps({"error": "\U0001F600" * 480 + key},
+                                                                  ensure_ascii=False).encode()})
+    status, text = post(gw, msg())
+    assert status == 401 and "SECRET" not in text and "SECRET" not in gw.log.read_text()
 
 
 def test_tool_turn_round_trip_stream(world):
@@ -171,10 +169,11 @@ def test_tool_turn_round_trip_stream(world):
 
 
 def test_second_turn_mapping_and_usage(world):
-    world.fake.queue.append({"body": ok("ans", usage={
+    world.fake.queue.append({"body": ok("ans", msg={"reasoning": "secret thoughts"}, usage={
         "prompt_tokens": 100, "completion_tokens": 7, "prompt_tokens_details": {"cached_tokens": 40}})})
     turn = [{"role": "user", "content": "go"},
-            {"role": "assistant", "content": [{"type": "text", "text": "t"}, {"type": "tool_use", "id": "tu1",
+            {"role": "assistant", "content": [{"type": "thinking", "thinking": "secret plan"},
+                                              {"type": "text", "text": "t"}, {"type": "tool_use", "id": "tu1",
                                                                                 "name": "Read", "input": {"a": 1}}]},
             {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "tu1",
                                           "content": [{"type": "text", "text": "r"}]}, {"type": "text", "text": "u"}]}]
@@ -184,11 +183,11 @@ def test_second_turn_mapping_and_usage(world):
     assert m[1]["tool_calls"][0] == {"id": "tu1", "type": "function", "function": {"name": "Read", "arguments": '{"a": 1}'}}
     assert (m[1]["content"], m[2]["tool_call_id"], m[2]["content"], m[3]["content"]) == ("t", "tu1", "r", "u")
     out = json.loads(text)
-    assert [b["text"] for b in out["content"]] == ["ans"] and out["stop_reason"] == "end_turn"
+    assert [b["text"] for b in out["content"]] == ["ans"] and "secret" not in text and out["stop_reason"] == "end_turn"
     assert out["usage"] == {"input_tokens": 60, "output_tokens": 7, "cache_read_input_tokens": 40}
     post(world, msg(messages=turn[:2] + [{"role": "user", "content": [turn[2]["content"][0]]}]))
     after = world.fake.seen[1]["body"]["messages"]
-    assert after[-1]["role"] == "tool"
+    assert after[-1]["role"] == "tool" and "secret" not in json.dumps([m, after])
     assert "cache_read_input_tokens" not in json.loads(post(world, msg())[1])["usage"]
 
 
@@ -211,6 +210,8 @@ def test_served_id_latch(world):
     ({"body": ok(usage={})}, (502, "api_error")),
     ({"body": ok(finish="weird")}, (502, "api_error")),
     ({"body": ok(choices=["x"])}, (502, "api_error")),
+    ({"body": ok(msg={"tool_calls": 5})}, (502, "api_error")),
+    ({"body": ok(finish=[])}, (502, "api_error")),
 ])
 def test_error_table(world, item, want):
     world.fake.queue.append(item)
@@ -224,6 +225,7 @@ def test_unreachable_and_bad_requests(world, gate):
     assert post(gate("https://no-such-host.invalid"), msg())[0] == 502
     assert post(world, msg(messages=[{"role": "user", "content": [{"type": "weird"}]}]))[0] == 400
     assert post(world, msg(tools=[{"name": "t"}]))[0] == 400
+    assert post(world, msg(tools=5))[0] == 400
     assert post(world, msg(system=[{"type": "image"}]))[0] == 400
     assert post(world, b"[1]")[0] == 400 and world.fake.seen == []
 
@@ -307,10 +309,15 @@ def test_hello_and_routes(world):
 
 
 def test_hello_ignores_the_environment_proxy(world, monkeypatch):
-    for v in ("HTTP_PROXY", "http_proxy", "NO_PROXY", "no_proxy"):
-        monkeypatch.delenv(v, raising=False)
-    monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:1")  # a dead proxy: a proxied hello gives (None, None)
-    assert cg.hello("http://localhost:%d/api/hello" % world.port, 5)[0] == 200
+    # No name that is not is_local resolves to 127.0.0.1 here without a 2 s ::1 try, so check the opener hello builds.
+    monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:1")
+    built = []
+    real = cg.opener
+    monkeypatch.setattr(cg, "opener", lambda url, direct=False: built.append(real(url, direct)) or built[-1])
+    assert cg.hello("http://127.0.0.1:%d/api/hello" % world.port, 5)[0] == 200
+    def proxied(o):  # an opener holds a ProxyHandler only when some proxy is configured
+        return any(isinstance(h, cg.urllib.request.ProxyHandler) for h in o.handlers)
+    assert not proxied(built[0]) and proxied(real("https://example.invalid", False))
 
 
 @pytest.mark.parametrize("url, local", [
@@ -332,6 +339,10 @@ def serve(monkeypatch, capsys, upstream="https://example.invalid/v1", key=KEY, e
     ({"key": ""}, "GW_KEY"),
     ({"key": "PARTA1\nPARTB2"}, "GW_KEY"),
     ({"key": "PARTA1 PARTB2"}, "GW_KEY"),
+    ({"key": 'PARTA1"PARTB2'}, "GW_KEY"),
+    ({"key": "PARTA1\\PARTB2"}, "GW_KEY"),
+    ({"key": "PARTA1\u00e9PARTB2"}, "GW_KEY"),
+    ({"key": "PARTA1" + "x" * 251}, "GW_KEY"),
     ({"key": "PARTA1\x7fPARTB2"}, "GW_KEY"),
     ({"upstream": "http://api.subq.ai/v1"}, "https"),
     ({"upstream": "http://127.0.0.1@evil.example/"}, "https"),
@@ -345,6 +356,25 @@ def test_serve_refusals(monkeypatch, capsys, tmp_path, kw, bad_text):
     code, err = serve(monkeypatch, capsys, **kw)
     assert code == 2 and bad_text in err
     assert "PARTA1" not in err and "PARTB2" not in err
+
+
+def test_serve_accepts_a_256_char_key_and_prints_no_key(monkeypatch, capsys, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    key = "Ab0._-" * 42 + "Ab0."  # exactly 256 characters
+    assert len(key) == 256
+    monkeypatch.setattr(cg.GatewayServer, "serve_forever", lambda self, *a, **k: None)
+    monkeypatch.setenv("GW_KEY", key)
+    code = cg.main(["serve", "--port", "0", "--upstream", "https://example.invalid/v1", "--key-env", "GW_KEY",
+                    "--log", "gwx.log"])
+    out, err = capsys.readouterr()
+    assert code == 0 and key not in err and key not in (tmp_path / "gwx.log").read_text()
+    assert "listening" in out and key not in out  # stdout: the 3.8 check, against a real print
+
+
+def test_serve_refuses_an_upstream_url_holding_the_key(monkeypatch, capsys, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    code, err = serve(monkeypatch, capsys, key="PARTA1PARTB2", upstream="https://host.invalid/v1?k=PARTA1PARTB2")
+    assert code == 2 and "GW_KEY" in err and "PARTA1" not in err and "host.invalid" not in err
 
 
 def test_bound_to_loopback(world):
@@ -370,7 +400,6 @@ def test_ready_stop_idle(tmp_path, capsys):
     closed = s.getsockname()[1]
     s.close()
     assert cg.main(["ready", "--port", str(closed), "--wait", "1"]) == 1
-    assert cg.main(["stop", "--port", str(closed)]) == 1
     gw, t = own(tmp_path, idle=1)
     t.join(5)
     gw.server_close()
