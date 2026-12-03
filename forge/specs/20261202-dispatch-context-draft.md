@@ -3,9 +3,10 @@
 Designer draft, 02.12.2026, brief `scratchpad/guide/20261202-dispatch-context-brief.md` (session 4a36c8e4). N1: code and rule lines together. N2: four seeded builder tasks carry the printed lines, after N1, before t-9228 K1. Decisions: section 6.
 
 ## Revision r4 (critic t-9241)
-- B1 -> t-9241's cuts (-79), (4) -7: rules_worker 44804 + 241 = 45045 -> 1.6, 2.3, 4.2
+- B1 -> t-9241's cuts (-79), (4) -7: rules_worker 44804 + 249 = 45053 -> 1.6, 2.3, 4.2
 - N2 -> line 37 names `mechanism_paths`; (4) "any other mechanism path" (a rule cites no line number) -> 4.2
 - N3 -> shedding reason; Finding 13 (b), 4.2's last bullet lapse (the Lead) -> 6
+- t-9242 (Lead): 37 reword; 42 +8 -> 4.2
 
 ## Revision r2 (critic t-9236, the Lead's rulings; full rewrite, section 1 changes; r1's block: this file at 0972d12)
 - 1 -> T9-1 premise "never says hook" dropped, same act; N2 reads each clause against its block -> 0, 5.2
@@ -88,7 +89,7 @@ Grep, case-insensitive; control `dispatch\.py` over `{forge,factory,.claude}/**`
 
 ### 2.3 Size headroom
 - rules_coordinator 57341/57344: the 4.2 edits net -23 bytes -> 57318. No raise assumed: red -> returned (Q1, section 6).
-- rules_worker 44804/45056 (t-9241): net +241 (+327, cuts -79, (4) -7) -> 45045, `estimate, not verified` until N1's run; red -> returned, no raise.
+- rules_worker 44804/45056 (t-9241): net +249 (+327, cuts -79, (4) -7, t-9242 +8) -> 45053, `estimate, not verified` until N1's run; red -> returned, no raise.
 - forge_code 8198/8266 (68 left). Budget 128 nonblank lines (68 + about 60 of W-350). Estimate 126: constants 12, mechanism_paths 10, read_text 8, head_lines 12, reader_lines 23, invariant_lines 7, exit_lines 11, context_lines 19, new/prepared 5, main 8, docstring 3, journal 8 (critic t-9236: the two biggest read low; estimate). N1 sets the ceiling to size_ratchet's value at its last commit. Past 8326: section 6's shedding order, then a question, never committed.
 
 ## 3 N1 design
@@ -167,8 +168,8 @@ Rows past the code's line count: `tests not written`.
 - forge/COORDINATOR.md, Cost of a mechanism, commit line: "(the rule files `CLAUDE.md`, ... `.github/workflows/`)" (154 bytes) becomes "(the paths of `forge/tools/dispatch.py::MECHANISM`)" (51, -103); the rest unchanged, FR-1081's quotes stay. Meaning: today's list plus AGENTS.md.
 - COORDINATOR net -23. Acceptance and Dispatch form unchanged (the accept line and the context title describe themselves).
 - .claude/agents/builder.md, first bullet, (2)-(4) become: "(2) whether its parts fit together (its test rows against its code size, an edge against an invariant of a file it changes -- its `invariants:`, `exits:` lines): `fit` or `conflict: <which>`; (3) what the work needs outside your owns, against its `readers:` lines: `none` or the file and the text; (4) the mechanism paths you touch: the dispatch's `mechanism:` line, pasted, or `not printed`, plus any other mechanism path you touch: `none` or the paths." The rest unchanged. Mechanism path: as line 37 defines.
-- builder.md, "The report lists every mechanism path the diff touches (a tool, hook, CI job, gate row, rule or role file) with its commit": the parenthesis becomes "(the paths `forge/tools/dispatch.py::mechanism_paths` prints in the dispatch's `mechanism:` line)"; FO-1057's quote stays.
-- builder.md, "When your change alters a file's interface, find its readers yourself": after "yourself" becomes ": start from the dispatch's `readers:` lines, then search each changed name in it over `forge/tools/dispatch.py::READER_ROOTS` less `RECORDS`, case-insensitive, with a positive control." forge-roles.2.md FO-1078's proof becomes `.claude/agents/builder.md "When your change alters a file's interface, find its readers yourself: start from the dispatch's `readers:` lines"`.
+- builder.md, "The report lists every mechanism path the diff touches (a tool, hook, CI job, gate row, rule or role file) with its commit": the parenthesis becomes "(paths `forge/tools/dispatch.py::mechanism_paths` prints, as in the dispatch's `mechanism:` line)"; FO-1057's quote stays.
+- builder.md, "When your change alters a file's interface, find its readers yourself": after "yourself" becomes ": its name from the dispatch's `readers:` lines or a search, then each changed name in it over `forge/tools/dispatch.py::READER_ROOTS` less `RECORDS`, case-insensitive, with a positive control." forge-roles.2.md FO-1078's proof becomes `.claude/agents/builder.md "When your change alters a file's interface, find its readers yourself: its name from the dispatch's `readers:` lines or a search"`.
 - .claude/agents/designer.md, Readers: "with a Grep over `forge/tools/`, `forge/hooks/`, `factory/` and `.claude/`, its pattern and hit count (tool: none yet)." becomes "with a Grep over `forge/tools/dispatch.py::READER_ROOTS` less `RECORDS`, its pattern and hit count."; FO-2045's quote ("since the designer has no shell: quote it and answer every line") stays.
 - Fix the class: critic.md's readers lines unchanged (its blind spot "prose out of scope" is RECORDS, named in the tool; the ledger count answers part of it).
 
