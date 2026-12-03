@@ -5,6 +5,7 @@ from an option), forwards no incoming header, and refuses a reply served by anot
 Commands: serve, ready, stop (draft t-9249 section 3)."""
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -30,9 +31,18 @@ ERR_TYPES = {400: "invalid_request_error", 401: "authentication_error", 403: "pe
 class Fail(Exception):
     """An error reply: status, Anthropic error type, message."""
 
-    def __init__(self, status, etype, message):
+    def __init__(self, status, etype, message, latch=False):
         super().__init__(message)
-        self.status, self.etype, self.message = status, etype, message
+        self.status, self.etype, self.message, self.latch = status, etype, message, latch
+
+
+def scrub(text, key):
+    """The one key scrub: the raw key and its JSON-escaped forms (a key holding a quote is escaped once in a
+    reply and twice inside an SSE partial_json). Run BEFORE any cut: a cut key is no longer found (F1, t-9258)."""
+    once = json.dumps(key)[1:-1]
+    for form in (json.dumps(once)[1:-1], once, key):
+        text = text.replace(form, "<key>")
+    return text
 
 
 def bad(message):
@@ -74,18 +84,19 @@ def blocks_of(content):
 
 
 def join_text(content, st):
-    """Text of a system or tool_result value: a str, or text blocks (media become a marker)."""
+    """Text of a system or tool_result value: a str, or text blocks (media become a marker; st None = system, 400)."""
     if isinstance(content, str):
         return content
     texts = []
     for b in blocks_of(content):
         if b.get("type") == "text":
             texts.append(str(b.get("text", "")))
-        elif b.get("type") in ("image", "document"):
+        elif b.get("type") in ("image", "document") and st is not None:
             st["images"] += 1
             texts.append(IMAGE_MARK)
         else:
             raise bad("unsupported block %s" % b.get("type"))
+    # Blank-line join: the same separator the system and user joins use (3.3 leaves tool_result open, F7).
     return "\n\n".join(texts)
 
 
@@ -136,7 +147,7 @@ def assistant_msgs(content):
 def convert_messages(body, st):
     out = []
     if body.get("system"):
-        out.append({"role": "system", "content": join_text(body["system"], st)})
+        out.append({"role": "system", "content": join_text(body["system"], None)})
     if not isinstance(body.get("messages"), list):
         raise bad("messages must be a list")
     for m in body["messages"]:
@@ -193,7 +204,7 @@ def convert_request(body):
 def text_of(content):
     if isinstance(content, str):
         return content
-    if isinstance(content, list):
+    if isinstance(content, list):  # empty join: the parts are pieces of one text, not paragraphs (F7)
         return "".join(p.get("text", "") for p in content if isinstance(p, dict) and isinstance(p.get("text"), str))
     return ""
 
@@ -222,23 +233,25 @@ def usage_of(resp):
     if type(cached) is int and cached >= 0:
         out["input_tokens"] = max(0, ints[0] - cached)
         out["cache_read_input_tokens"] = cached
-    reasoning = (u.get("completion_tokens_details") or {}).get("reasoning_tokens") \
-        if isinstance(u.get("completion_tokens_details"), dict) else None
+    cdetails = u.get("completion_tokens_details")
+    reasoning = cdetails.get("reasoning_tokens") if isinstance(cdetails, dict) else None
     seen = {"prompt": ints[0], "completion": ints[1], "reasoning": reasoning, "cached": cached}
     return out, {k: v for k, v in seen.items() if v is not None}
 
 
-def convert_response(resp, requested):
+def convert_response(resp, requested, raw=b""):
     """-> (Messages message, log fields). Raises Fail for every reply the gateway refuses to vouch for."""
     if not isinstance(resp, dict) or not isinstance(resp.get("choices"), list) or not resp["choices"] \
-            or not isinstance(resp["choices"][0].get("message"), dict):
+            or not isinstance(resp["choices"][0], dict) or not isinstance(resp["choices"][0].get("message"), dict):
         raise Fail(502, "api_error", "upstream reply has no choices[0].message")
     served = resp.get("model")
     if not isinstance(served, str) or served != requested:
-        raise Fail(502, "api_error", "served model %s is not the requested %s" % (served or "(absent)", requested))
+        raise Fail(502, "api_error", "served model %s is not the requested %s" % (served or "(absent)", requested),
+                   latch=True)
     usage, seen = usage_of(resp)
     msg = resp["choices"][0]["message"]
-    rid = str(resp.get("id") or "")
+    # No upstream id: derive from the raw bytes, so two id-less turns never share a message or tool id (F5).
+    rid = str(resp.get("id") or "") or "r" + hashlib.sha256(raw).hexdigest()[:24]
     content = []
     if text_of(msg.get("content")):
         content.append({"type": "text", "text": text_of(msg.get("content"))})
@@ -281,16 +294,16 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def opener(url):
-    proxy = urllib.request.ProxyHandler({}) if is_local(url) else urllib.request.ProxyHandler()
+def opener(url, direct=False):
+    proxy = urllib.request.ProxyHandler({}) if direct or is_local(url) else urllib.request.ProxyHandler()
     return urllib.request.build_opener(proxy, NoRedirect)
 
 
-def http_error(e):
+def http_error(e, key):
     status = e.code
     if 300 <= status < 400:
         return Fail(502, "api_error", "upstream redirect refused")
-    body = e.read(2000).decode("utf-8", "replace")[:500]
+    body = scrub(e.read(2000).decode("utf-8", "replace"), key)[:500]
     etype = ERR_TYPES.get(status, "api_error" if status >= 500 else "invalid_request_error")
     return Fail(status, etype, "upstream %d: %s" % (status, body))
 
@@ -304,17 +317,17 @@ def call_upstream(srv, chat):
         with opener(srv.upstream).open(req, timeout=srv.timeout) as r:
             raw = r.read()
     except urllib.error.HTTPError as e:
-        raise http_error(e)
+        raise http_error(e, srv.key)
     except (socket.timeout, TimeoutError):
         raise Fail(504, "api_error", "upstream timeout after %s s" % srv.timeout)
     except urllib.error.URLError as e:
         if isinstance(e.reason, (socket.timeout, TimeoutError)):
             raise Fail(504, "api_error", "upstream timeout after %s s" % srv.timeout)
         raise Fail(502, "api_error", "upstream unreachable (%s)" % type(e.reason).__name__)
-    except OSError as e:
+    except (OSError, http.client.HTTPException) as e:
         raise Fail(502, "api_error", "upstream unreachable (%s)" % type(e).__name__)
     try:
-        return json.loads(raw)
+        return json.loads(raw), raw
     except ValueError:
         raise Fail(502, "api_error", "upstream reply is not JSON")
 
@@ -326,7 +339,7 @@ class Log:
         self.f, self.key, self.lock = open(path, "a", encoding="utf-8"), key, threading.Lock()
 
     def write(self, rec):
-        line = json.dumps(rec).replace(self.key, "<key>")
+        line = scrub(json.dumps(rec), self.key)
         with self.lock:
             self.f.write(line + "\n")
             self.f.flush()
@@ -363,7 +376,7 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def send(self, status, body, ctype, rec, head_only=False):
-        body = body.replace(self.server.key.encode("utf-8"), b"<key>")
+        body = scrub(body.decode("utf-8"), self.server.key).encode("utf-8")
         rec["status"] = status
         self.send_response(status)
         self.send_header("Content-Type", ctype)
@@ -374,10 +387,11 @@ class Handler(BaseHTTPRequestHandler):
         if not head_only:
             self.wfile.write(body)
 
-    def send_error_json(self, f, rec):
-        rec["error"] = f.message[:200]
-        body = {"type": "error", "error": {"type": f.etype, "message": f.message}}
-        self.send(f.status, json.dumps(body).encode("utf-8"), "application/json", rec)
+    def send_error_json(self, f, rec, head_only=False):
+        message = scrub(f.message, self.server.key)  # before the cut: a cut key is no longer found (F1)
+        rec["error"] = message[:200]
+        body = {"type": "error", "error": {"type": f.etype, "message": message}}
+        self.send(f.status, json.dumps(body).encode("utf-8"), "application/json", rec, head_only)
 
     def new_rec(self):
         sh = self.server.session_header
@@ -402,13 +416,13 @@ class Handler(BaseHTTPRequestHandler):
                                         "X-Gateway-Timeout": str(srv.timeout)}
                 self.send(200, b"", "text/plain", rec, head_only=True)
             else:
-                self.send_error_json(Fail(404, "not_found_error", "not found"), rec)
+                self.send_error_json(Fail(404, "not_found_error", "not found"), rec, self.command == "HEAD")
         finally:
             self.finish_rec(rec)
 
     def read_body(self):
         raw = self.headers.get("Content-Length")
-        if raw is None or not raw.isdigit():
+        if raw is None or not (raw.isascii() and raw.isdigit()):
             return None, Fail(411, "invalid_request_error", "Content-Length required")
         if int(raw) > MAX_BODY:
             return None, Fail(413, "request_too_large", "body over 32 MiB")
@@ -449,9 +463,10 @@ class Handler(BaseHTTPRequestHandler):
         if chat["model"] in srv.latched:
             raise srv.latched[chat["model"]]
         try:
-            message, seen = convert_response(call_upstream(srv, chat), chat["model"])
+            resp, raw_reply = call_upstream(srv, chat)
+            message, seen = convert_response(resp, chat["model"], raw_reply)
         except Fail as f:
-            if f.message.startswith("served model"):
+            if f.latch:
                 srv.latched[chat["model"]] = f
             raise
         rec.update(seen, served=message["model"], stop_reason=message["stop_reason"],
@@ -476,11 +491,11 @@ def hello(url, timeout):
     """-> (status or None, info or None); info holds sha, upstream, timeout from the headers (None each when absent)."""
     req = urllib.request.Request(url, method="HEAD")
     try:
-        with opener(url).open(req, timeout=timeout) as r:
+        with opener(url, direct=True).open(req, timeout=timeout) as r:  # 3.1: no proxy, whatever the URL
             status, headers = r.status, r.headers
     except urllib.error.HTTPError as e:
         status, headers = e.code, e.headers
-    except (OSError, ValueError):
+    except (OSError, ValueError, http.client.HTTPException):
         return None, None
     return status, {"sha": headers.get("X-Gateway-Sha"), "upstream": headers.get("X-Gateway-Upstream"),
                     "timeout": headers.get("X-Gateway-Timeout")}
@@ -495,8 +510,10 @@ def key_refusal(name, value):
 
 
 def serve_refusal(args):
-    if not 1 <= args.timeout <= 600 or not 1 <= args.idle_exit <= 3600:
-        return "--timeout must be 1..600 and --idle-exit 1..3600"
+    if not 1 <= args.timeout <= 600:
+        return "--timeout must be 1..600"
+    if not 1 <= args.idle_exit <= 3600:
+        return "--idle-exit must be 1..3600"
     scheme = urlsplit(args.upstream).scheme
     if scheme != "https" and not (scheme == "http" and is_local(args.upstream)):
         return "upstream must be https (http only for 127.0.0.1)"
@@ -552,7 +569,7 @@ def cmd_stop(args):
     try:
         with opener(url).open(req, timeout=5):
             pass
-    except (OSError, ValueError):
+    except (OSError, ValueError, http.client.HTTPException):
         print("no gateway on port %d" % args.port)
         return 1
     print("stopped")

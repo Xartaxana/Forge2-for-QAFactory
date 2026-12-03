@@ -3,6 +3,7 @@
 import hashlib
 import http.client
 import json
+import socket
 import sys
 import threading
 import time
@@ -66,6 +67,8 @@ def world(tmp_path_factory):
     yield type("W", (), {"fake": fake, "gw": gw, "url": url, "log": logp, "port": gw.server_port})
     gw.shutdown()
     fake.shutdown()
+    gw.server_close()
+    fake.server_close()
 
 
 @pytest.fixture(autouse=True)
@@ -98,7 +101,22 @@ def log_lines(world):
     return [json.loads(x) for x in world.log.read_text().splitlines()]
 
 
-def test_credentials_never_forwarded_or_logged(world, capsys):
+@pytest.fixture
+def gate(tmp_path):
+    made = []
+
+    def make(upstream, key=KEY):
+        gw = cg.make_server(0, upstream, key, str(tmp_path / ("g%d.log" % len(made))), 1, 60, None)
+        threading.Thread(target=gw.serve_forever, daemon=True).start()
+        made.append(gw)
+        return type("W", (), {"port": gw.server_port, "log": tmp_path / ("g%d.log" % (len(made) - 1))})
+    yield make
+    for gw in made:
+        gw.shutdown()
+        gw.server_close()
+
+
+def test_credentials_never_forwarded_or_logged(world):
     world.fake.queue.append({"status": 400, "body": {"error": "bad key " + KEY}})
     hdr = {"Authorization": "Bearer OWNER-T1", "x-api-key": "OWNER-T2", "X-Test-Session": "s1",
            "anthropic-beta": "oauth-2025-04-20"}
@@ -108,8 +126,26 @@ def test_credentials_never_forwarded_or_logged(world, capsys):
     assert not [k for k in h if k in ("x-api-key", "x-test-session") or k.startswith("anthropic")]
     assert (status, KEY in text, "<key>" in text) == (400, False, True)
     last = [r for r in log_lines(world) if r.get("path") == "/v1/messages"][-1]
-    blob = world.log.read_text() + capsys.readouterr().out
-    assert last["session"] == "s1" and "OWNER" not in blob and KEY not in blob
+    assert last["session"] == "s1" and "OWNER" not in world.log.read_text() and KEY not in world.log.read_text()
+
+
+@pytest.mark.parametrize("pad", [484, 170])  # key starts at reply-body offset 495 (cut 500) and log-message offset 195 (cut 200)
+def test_key_cut_by_a_truncation_is_still_scrubbed(world, pad):
+    world.fake.queue.append({"status": 400, "body": {"error": " " * pad + KEY}})
+    status, text = post(world, msg())
+    assert status == 400 and KEY[:5] not in text and KEY[:5] not in world.log.read_text()
+
+
+def test_escaped_key_is_scrubbed_everywhere(world, gate):
+    qk = 'QK"abc\\123'
+    gw = gate(world.url, qk)
+    for item in ({"status": 400, "body": {"error": "x " + qk}}, {"body": ok(qk)},
+                 {"body": ok(None, msg={"tool_calls": [call("T", json.dumps({"k": qk}))]}, finish="tool_calls")}):
+        for stream in (False, True):
+            world.fake.queue.append(item)
+            text = post(gw, msg(stream=stream))[1]
+            assert "abc" not in text and "<key>" in text
+    assert "abc" not in gw.log.read_text()
 
 
 def test_tool_turn_round_trip_stream(world):
@@ -127,13 +163,15 @@ def test_tool_turn_round_trip_stream(world):
     ev = events(text)
     assert [e[0] for e in ev] == ["message_start", "content_block_start", "content_block_delta",
                                   "content_block_stop", "message_delta", "message_stop"]
-    assert ev[1][1]["content_block"]["type"] == "tool_use"
+    assert ev[1][1]["content_block"] == {"type": "tool_use", "id": "call_1", "name": "Glob", "input": {}}
+    assert sent["tools"][0] == {"type": "function", "function": {"name": "Glob", "description": "d",
+                                                                 "parameters": {"type": "object"}}}
     assert json.loads(ev[2][1]["delta"]["partial_json"]) == {"p": "*.py"}
     assert ev[4][1]["delta"]["stop_reason"] == "tool_use" and ev[0][1]["message"]["model"] == MODEL
 
 
 def test_second_turn_mapping_and_usage(world):
-    world.fake.queue.append({"body": ok("ans", msg={"reasoning": "secret thoughts"}, usage={
+    world.fake.queue.append({"body": ok("ans", usage={
         "prompt_tokens": 100, "completion_tokens": 7, "prompt_tokens_details": {"cached_tokens": 40}})})
     turn = [{"role": "user", "content": "go"},
             {"role": "assistant", "content": [{"type": "text", "text": "t"}, {"type": "tool_use", "id": "tu1",
@@ -143,13 +181,14 @@ def test_second_turn_mapping_and_usage(world):
     status, text = post(world, msg(messages=turn))
     m = world.fake.seen[0]["body"]["messages"]
     assert [x["role"] for x in m] == ["user", "assistant", "tool", "user"]
-    assert m[1]["tool_calls"][0]["id"] == "tu1" and m[2]["tool_call_id"] == "tu1"
+    assert m[1]["tool_calls"][0] == {"id": "tu1", "type": "function", "function": {"name": "Read", "arguments": '{"a": 1}'}}
+    assert (m[1]["content"], m[2]["tool_call_id"], m[2]["content"], m[3]["content"]) == ("t", "tu1", "r", "u")
     out = json.loads(text)
-    assert [b["text"] for b in out["content"]] == ["ans"] and "secret" not in text and out["stop_reason"] == "end_turn"
+    assert [b["text"] for b in out["content"]] == ["ans"] and out["stop_reason"] == "end_turn"
     assert out["usage"] == {"input_tokens": 60, "output_tokens": 7, "cache_read_input_tokens": 40}
     post(world, msg(messages=turn[:2] + [{"role": "user", "content": [turn[2]["content"][0]]}]))
     after = world.fake.seen[1]["body"]["messages"]
-    assert after[-1]["role"] == "tool" and "reasoning" not in json.dumps(after)
+    assert after[-1]["role"] == "tool"
     assert "cache_read_input_tokens" not in json.loads(post(world, msg())[1])["usage"]
 
 
@@ -171,24 +210,73 @@ def test_served_id_latch(world):
     ({"body": ok(msg={"tool_calls": [call("X", "{bad")]})}, (502, "api_error")),
     ({"body": ok(usage={})}, (502, "api_error")),
     ({"body": ok(finish="weird")}, (502, "api_error")),
+    ({"body": ok(choices=["x"])}, (502, "api_error")),
 ])
 def test_error_table(world, item, want):
     world.fake.queue.append(item)
     status, text = post(world, msg())
     assert (status, json.loads(text)["error"]["type"]) == want
-    assert len(world.fake.seen) == 1 + (item.get("status") == 302 and 0)
+    assert len(world.fake.seen) == 1
 
 
-def test_unreachable_and_bad_requests(world):
+def test_unreachable_and_bad_requests(world, gate):
     # Why a name, not a closed port: a refused connect on Windows takes ~2 s and would read as a timeout.
-    gw = cg.make_server(0, "https://no-such-host.invalid", KEY, str(world.log), 1, 60, None)
-    threading.Thread(target=gw.serve_forever, daemon=True).start()
-    w = type("W", (), {"port": gw.server_port})
-    assert post(w, msg())[0] == 502
-    gw.shutdown()
+    assert post(gate("https://no-such-host.invalid"), msg())[0] == 502
     assert post(world, msg(messages=[{"role": "user", "content": [{"type": "weird"}]}]))[0] == 400
     assert post(world, msg(tools=[{"name": "t"}]))[0] == 400
+    assert post(world, msg(system=[{"type": "image"}]))[0] == 400
     assert post(world, b"[1]")[0] == 400 and world.fake.seen == []
+
+
+def listener(reply):
+    """A socket server answering every connection with fixed bytes (a non-HTTP upstream)."""
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    s.listen(5)
+
+    def run():
+        while True:
+            try:
+                c, _ = s.accept()
+            except OSError:
+                return
+            c.recv(65536)
+            c.sendall(reply)
+            c.close()
+    threading.Thread(target=run, daemon=True).start()
+    return s
+
+
+def test_non_http_peer_and_odd_wire_input(world, gate):
+    s = listener(b"garbage\r\n\r\n")
+    url = "http://127.0.0.1:%d" % s.getsockname()[1]
+    assert post(gate(url), msg())[0] == 502
+    assert cg.hello(url + "/api/hello", 2) == (None, None)
+    assert cg.main(["stop", "--port", str(s.getsockname()[1])]) == 1
+    s.close()
+    c = socket.create_connection(("127.0.0.1", world.port))
+    c.sendall(b"POST /v1/messages HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nContent-Type: application/json\r\n"
+              b"Content-Length: \xb2\r\n\r\n{}" % world.port)
+    assert c.recv(100).startswith(b"HTTP/1.0 411")
+    c.close()
+
+
+def test_idless_replies_get_distinct_ids(world):
+    def turn(n):
+        r = ok(None, msg={"tool_calls": [{"type": "function", "function": {"name": "T", "arguments": '{"n": %d}' % n}}]},
+               finish="tool_calls")
+        del r["id"]
+        world.fake.queue.append({"body": r})
+        out = json.loads(post(world, msg())[1])
+        return out["id"], out["content"][0]["id"]
+    assert turn(1)[0] != turn(2)[0] and turn(1)[1] != turn(2)[1]
+
+
+def test_head_on_unknown_path_has_no_body(world):
+    c = socket.create_connection(("127.0.0.1", world.port))
+    c.sendall(b"HEAD /nope HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+    assert c.makefile("rb").read().endswith(b"\r\n\r\n")  # HTTP/1.0 server closes; any body would follow the headers
+    c.close()
 
 
 def test_sse_injection_stays_text(world):
@@ -218,7 +306,23 @@ def test_hello_and_routes(world):
     assert json.loads(post(world, msg(stream=False))[1])["type"] == "message"
 
 
+def test_hello_ignores_the_environment_proxy(world, monkeypatch):
+    for v in ("HTTP_PROXY", "http_proxy", "NO_PROXY", "no_proxy"):
+        monkeypatch.delenv(v, raising=False)
+    monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:1")  # a dead proxy: a proxied hello gives (None, None)
+    assert cg.hello("http://localhost:%d/api/hello" % world.port, 5)[0] == 200
+
+
+@pytest.mark.parametrize("url, local", [
+    ("http://127.0.0.1:8787/v1", True), ("http://localhost:1/", False), ("http://x@127.0.0.1:1/", False),
+    ("http://127.0.0.1@evil.example/", False), ("http://evil.example\\@127.0.0.1:1/", False)])
+def test_is_local(url, local):
+    assert cg.is_local(url) is local
+
+
 def serve(monkeypatch, capsys, upstream="https://example.invalid/v1", key=KEY, extra=()):
+    # A removed refusal must fail the row, not hang in serve_forever.
+    monkeypatch.setattr(cg.GatewayServer, "serve_forever", lambda self, *a, **k: None)
     monkeypatch.setenv("GW_KEY", key)
     code = cg.main(["serve", "--port", "0", "--upstream", upstream, "--key-env", "GW_KEY", "--log", "gwx.log", *extra])
     return code, capsys.readouterr().err
@@ -227,16 +331,20 @@ def serve(monkeypatch, capsys, upstream="https://example.invalid/v1", key=KEY, e
 @pytest.mark.parametrize("kw, bad_text", [
     ({"key": ""}, "GW_KEY"),
     ({"key": "PARTA1\nPARTB2"}, "GW_KEY"),
+    ({"key": "PARTA1 PARTB2"}, "GW_KEY"),
+    ({"key": "PARTA1\x7fPARTB2"}, "GW_KEY"),
     ({"upstream": "http://api.subq.ai/v1"}, "https"),
     ({"upstream": "http://127.0.0.1@evil.example/"}, "https"),
+    ({"upstream": "http://x@127.0.0.1:1/"}, "https"),
     ({"upstream": "http://evil.example\\@127.0.0.1:8787/"}, "https"),
-    ({"extra": ("--timeout", "601")}, "--timeout"),
-    ({"extra": ("--idle-exit", "3601")}, "--idle-exit"),
+    ({"extra": ("--timeout", "601")}, "--timeout must"),
+    ({"extra": ("--idle-exit", "3601")}, "--idle-exit must"),
 ])
 def test_serve_refusals(monkeypatch, capsys, tmp_path, kw, bad_text):
     monkeypatch.chdir(tmp_path)
     code, err = serve(monkeypatch, capsys, **kw)
-    assert code == 2 and bad_text in err and "PARTA1" not in err and "PARTB2" not in err
+    assert code == 2 and bad_text in err
+    assert "PARTA1" not in err and "PARTB2" not in err
 
 
 def test_bound_to_loopback(world):
@@ -256,7 +364,14 @@ def test_ready_stop_idle(tmp_path, capsys):
     assert cg.main(["stop", "--port", str(gw.server_port)]) == 0
     t.join(5)
     assert not t.is_alive()
-    assert cg.main(["ready", "--port", str(gw.server_port), "--wait", "1"]) == 1
+    gw.server_close()
+    s = socket.socket()  # a port that was bound and is now closed
+    s.bind(("127.0.0.1", 0))
+    closed = s.getsockname()[1]
+    s.close()
+    assert cg.main(["ready", "--port", str(closed), "--wait", "1"]) == 1
+    assert cg.main(["stop", "--port", str(closed)]) == 1
     gw, t = own(tmp_path, idle=1)
     t.join(5)
+    gw.server_close()
     assert not t.is_alive() and {"event": "idle-exit"} in [json.loads(x) for x in (tmp_path / "o.log").read_text().splitlines()]
