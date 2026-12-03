@@ -1,0 +1,60 @@
+# t-9239 critic verdict: commit 02a2c52 (w/boot-light-1203), BOOT "What light means", plan 1е, plan 1.3, W-352..W-354, budgets
+
+BOOT: fit_with_fixes -- the five lines resolve (plan 1е.1..1е.5), hold no W/D id, say what the cited words say; the Lead's two additions are carried by W-353; three wording fixes (F3, F4, F5), none blocking
+plan-1ye: blocker -- 1е.1's "no fixed templates or line limits" on factory documents contradicts plan 1в in the same file (40 lines checked by code, size budgets as data, one template per document), left standing (F1); failure_class: recon
+plan-1.3: fit_with_fixes -- the sentence is true to W-354 and BOOT provision 3 is true to it; one wording fix (F6), not blocking
+words: fit_with_fixes -- W-352..W-354 match the chat verbatim (script compare); scope and asked are right; W-354 asked names one of the two raised rows, executed_in is empty (F8, F9), not blocking
+budgets: fit -- boot_page 4096->5120 and rules_coordinator 57344->59392 are the smallest KiB multiples above the measured 5057 and 58427 bytes; both rows carry ratchet-raise lines naming W-354; size_ratchet --base origin/main exits 0
+
+tests: n/a -- the diff is rule text, plan text and records; no code, no test door
+probe: none -- no new behaviour (docs and records only)
+one road: fit -- 1е.2 keeps P31's split as it stands: one testing path on every project, "one road" is how factory code is written (W-317); no language, project or case is left outside a shared mechanism
+factory node: fit_with_fixes -- the commit has no `project differs:` / `free agent:` lines (F10), not blocking
+duplication and consistency: F1 (plan 1е against plan 1в), F2 (home claims); 1е.1 restates factory/RULES.md "Every form of the factory is a default" item by item but names it as the home, and 1е.2 does the same with P31; no contradiction with either (spot-checks); grepped: "владеет код|code owns|owns its form" over plan, forge/*.md, RULES, agents; "адаптер|шаблон|40 строк" over the plan
+code quality: none found -- no code in the diff
+variety: n/a -- no code reads a variety axis; 1е.1 turns forms into defaults, never a block
+architecture: no producer or reader changes; plan 1.3 keeps "один читатель, один писатель"; no AR-n is touched and none is owed
+class completeness: walked the plan for the other texts of the two changed ideas (provision 3 "code owns", document templates and limits, adapters): provision 3 has no other restatement (BOOT 3 and plan 1.3 only); templates and limits have three neighbours in plan 1в, unfixed (F1); adapters: plan section 7 "один тонкий адаптер" is the host adapter of provision 8, not a per-variant adapter, so no clash
+
+## Findings
+
+F1 (blocks; forge/specs/20261125-forge2-light-factory-plan.md:1021 against :788, :888, :894). The new sentence in 1е.1 "У документов, которые выдаёт фабрика, жёстких шаблонов и пределов строк нет" (W-353: "Такого не должно быть") stands next to three texts in plan 1в that say the opposite: the understanding rule "Не больше 40 строк — «одна страница» … (Н, сверяет код)"; 1в item 5 "Бюджеты размера — строки данных: 40 строк, 15 строк выжимки плана, 6144 байта, 2 КБ, 5 пунктов брифа"; and "Правила выдачи" item 2 "Документ собирает код из записи стори по одному шаблону на документ". What goes wrong: a designer walking C3-5 or docs_build.py under L-114 reads plan 1в, keeps the 40-line check that code enforces, and the plan backs both answers. The commit did reconcile 1.3 with 1е; it is the same kind of fix and was not made for 1в. Fix this round: in each of the three places add that the limit or template is a default per 1е.1 (or drop it), just as 1.3 now says "они по умолчанию, раздел 1е".
+
+F2 (does not block; plan:1013). The intro says "дом каждого правила — свой, он назван в пункте". That is false for 1е.3 (no home: "Поправка в дизайн ещё не внесена — L-113"), for 1е.4 (no home named; W-352 open says the rule is "stated as plan 1е item 4", and the W-307 clause has its home in RULES.md "Every factory node") and for the last sentence of 1е.1 (W-353; not in RULES.md Universality across projects). Fix: name the home where one exists, and say that 1е.3, 1е.4 and the documents sentence of 1е.1 live here until L-113 and L-114 move them.
+
+F3 (does not block; plan:1031 and forge/BOOT.md:36). W-352 leaves her list open ("собирать форму, хранить знания о проекте и т.д."). Plan 1е.4 "только помогает (…)" and the BOOT line "other code only helps (record form, project knowledge, context, manual-pass evidence)" close it. What goes wrong: run_stage.py's states and conductor, which she let stand in W-353 ("это не мешает агенту как я понимаю"; W-353 open (4) "run_stage.py stays"), is none of the four, so a reader of the BOOT line takes it as code that should not exist. Fix: "и т.п." / "and the like" (about 14 bytes in BOOT).
+
+F4 (does not block; forge/BOOT.md:36). "context" drops her condition. W-353: "если это помогает роли получить всё что надо и не запрещает дособирать … то полезно". Plan 1е.4 keeps it ("не запрещая дособрать"); the BOOT line does not. What goes wrong: by the letter of the BOOT line, a context.py that narrows what the role may read is allowed helper code. Fix: "context that never limits the role" or similar (about 20 bytes).
+
+F5 (does not block; forge/BOOT.md:35). "onboarding … links each document and reads it fresh" makes onboarding the reader. W-310 and plan 1е.3 say an adopted document is a link read fresh every time it is used ("работает каждый раз по свежей версии"). Onboarding runs once, so a later stage could take onboarding's one read as the fresh one. Fix: "links each document, read fresh at every use". F3 to F5 add about 40 bytes: 5057+40 is still under 5120, and rules_coordinator stays under 59392.
+
+F6 (does not block; plan:564-565). "форматы проекта (кейсов, багов, документов) задаёт не он: они по умолчанию" says the project's formats are the defaults. Under 1е.1 the factory's forms are the defaults and the project's practice replaces them. Fix: "форматы кейсов, багов и документов задаёт не он: форма фабрики — по умолчанию (раздел 1е)". The same kind of slip is in 1е.1 (plan:1016-1017): "держатся, пока человек не сказал иначе или у проекта нет своей практики". Read strictly, the "или" keeps a default after the person's word whenever the project has no practice. Fix: "пока их не заменили слово человека или практика проекта" (W-314: "придерживаемся их пока пользователь не сказал иного"). This second fix belongs to the plan-1ye object and does not block.
+
+F8 (does not block; forge/owner-words.yaml, W-354 asked). The asked field names only "the BOOT ceiling raised", but the record carries two ratchet-raise lines. The rules_coordinator raise is covered in substance: its paths include forge/BOOT.md, it had 3 bytes of headroom, so the BOOT raise means nothing without it, and the open field names both rows. Fix: asked names both rows and says why the second follows.
+
+F9 (does not block; owner-words.yaml W-352..W-354 executed_in). All three are `[]`, yet this commit carries out W-354 whole (BOOT section, provision 3, both raises) and states W-352 and W-353 in plan 1е. W-283 shows the field carries the file that executed the word (`forge/worklist.yaml (L-94)`). Fix: set executed_in for W-354 to the BOOT, budgets and plan 1е/1.3 homes, and for W-352 and W-353 to plan 1е, then reword the opens as what is still owed (L-114 walk, L-113).
+
+F10 (does not block; commit message). factory/RULES.md "Every factory node" asks a spec edit for `project differs:` and `free agent:`. The plan section is factory design, and the commit has neither line. The answers are short: `project differs:` the section fixes no form and turns the listed forms into defaults the person's word or the project's practice replaces; `free agent:` not worse, it is rule text. Fix: put both lines in the fix-round commit. Whether a plan section counts as a factory node is the Lead's call; the check is cheap.
+
+## Seam and class notes
+
+- 1е.4 points at "третий вопрос L-114". On this branch L-114 does not hold that question (grep of `git show 02a2c52:forge/worklist.yaml`: no "third question"). It exists only in the uncommitted forge/worklist.yaml of the main checkout C:/QAFactory/forge2-repo. The pointer holds only once the Lead's records commit lands. The worklist is written through its tool by the Lead, so it is outside this node's owns.
+- The plan key uses Cyrillic U+0435, like the 1а..1д headings. The BOOT lines are the first BOOT keys with Cyrillic, and BOOT's only non-ASCII code point is this one. A Latin "plan 1e.1" does not resolve (control below), so the look-alike letter is a trap for hand-typed citations. Nothing to fix: it follows the plan's own convention, as the dispatch notes.
+
+## Spot-checks
+
+- The Lead's two additions. "factory documents have no fixed templates or line limits" is carried by W-353 (reply to docs_build.py "жёсткие шаблоны документов, в том числе потолок в 40 строк": "документов которые производит фабрика? Такого не должно быть"); the Lead's line is about factory-produced documents, so the question resolves to yes. "manual-pass evidence" is carried by W-353 ("доказательства понятные человеку и повторить свой тест ход в ход … минимально мешая агенту"). "context" is carried with its condition only in the plan, not in BOOT (F4).
+- Plan points against words. 1е.1 against W-305, W-314, W-353; 1е.2 against W-317, W-322, W-329; 1е.3 against W-306, W-308..W-311, W-313; 1е.4 against W-303, W-307, W-352, W-353 ("спеки и фордж в поставку не идут" is her own aside); 1е.5 against W-315. Every claim has its word; I found no widening beyond F3, F4 and F6.
+- Contradiction with RULES/P31: none. RULES says "only a way that contradicts testing logic is asked" and 1е.1 matches. 1е.3 asks only about what contradicts the craft (W-308, W-309), about policies, not forms. P31's "never requires one form of every project" matches 1е.2's "не требование к проектам".
+- Verbatim: the chat text from the dispatch was written to scratch. `W-352.words` is a prefix of message 1 (the rest is the separate request "Покажи текст…"); `W-353.words + "\n\n" + W-354.words == message 2` is True.
+- Byte counts: the local tree is CRLF, and these are the measures size_ratchet reads here. BOOT 5057 (blob 5008 LF); base 3930 LF + 41 CR = 3971, matching W-354 asked "3971 of 4096". COORDINATOR wt 53370, so base rules_coordinator 57341, 3 bytes of headroom (matches the commit message); now 58427. 57 KiB = 58368 < 58427, so 58 KiB is the smallest KiB ceiling; 5 KiB = 5120 >= 5057. The CRLF measure is the stricter one (CI on LF reads 5008 / 58196).
+
+- Dropped meaning, checked and not found: "adopted" carries W-313's "главное использовать ответ"; "a clash with testing logic is a question with the reason" carries W-314's ask-and-explain, and adapting after confirmation follows from it being a question; "Every node answers" carries W-315's "обязательный".
+
+## Trail
+
+- `git show 02a2c52` (stat, BOOT, budgets, owner-words, plan diffs); `git status --porcelain` empty; origin/main = 8db8861, an ancestor of HEAD.
+- Read: forge/BOOT.md whole; forge/tools/words.py lines 155-268 (plan_key_ok, boot_line, boot_findings); factory/RULES.md Universality across projects (grep -A40); forge/PRINCIPLES.md P31; plan lines 784-791 and 884-897; plan headings `^### 1` (1, 1а..1д, 1е, one each); owner-words W-303, W-305..W-311, W-313..W-315, W-317, W-322, W-329 (words and open, script to scratch); W-315 asked; worklist L-113/L-114; ratchets.py RAISE_RE and judge_raises.
+- Controls: `words.boot_line` on "x (plan 1е.5)" -> ok; "(plan 1е.6)" -> "plan id absent"; "(plan 1e.1)" Latin -> "plan id absent"; "x W-352 (plan 1е.4)" -> "owner word on BOOT". Commit message Cyrillic: False.
+- `python -B forge/tools/words.py --root <wt> check` -> exit 0; tail: "341 citations", "10 principle citations", five `listed:` scope lines on W-315/W-322/W-329 in other files (present on the base).
+- `python -B forge/tools/size_ratchet.py --root <wt> --base origin/main` -> exit 0; "rules_coordinator: 58427 bytes (ceiling 59392)", "boot_page: 5057 bytes (ceiling 5120)".
