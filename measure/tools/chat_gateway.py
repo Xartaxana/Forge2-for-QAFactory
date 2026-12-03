@@ -16,10 +16,10 @@ import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 MAX_BODY = 32 * 1024 * 1024
-KEY_OK = re.compile(r"[A-Za-z0-9._-]+")
+KEY_OK = re.compile(r"[A-Za-z0-9._+/=-]{16,256}")  # +, / and = are not escaped by json.dumps (W-357, F20)
 ID_OK = re.compile(r"[A-Za-z0-9_-]{1,64}")
 IMAGE_MARK = "[image omitted by the gateway]"
 KEPT = {"model", "max_tokens", "system", "messages", "tools", "tool_choice", "stop_sequences", "stream"}
@@ -38,7 +38,7 @@ class Fail(Exception):
 
 
 def scrub(text, key):
-    """The one key scrub. The key charset is [A-Za-z0-9._-] (key_refusal), so its JSON-escaped form equals the raw
+    """The one key scrub. The key charset is [A-Za-z0-9._+/=-] (key_refusal), so its JSON-escaped form equals the raw
     form at every depth and the raw form is the only one to replace (F12, t-9259). A caller scrubs the whole text
     first and cuts after: a cut key is no longer found (F1, t-9258; F11, t-9259)."""
     return text.replace(key, "<key>")
@@ -509,8 +509,8 @@ def hello(url, timeout):
 def key_refusal(name, value):
     if not value:
         return "key variable %s is unset or empty" % name
-    if len(value) > 256 or not KEY_OK.fullmatch(value):
-        return "key variable %s must be 1..256 characters of [A-Za-z0-9._-]" % name
+    if not KEY_OK.fullmatch(value):
+        return "key variable %s must be 16..256 characters of [A-Za-z0-9._+/=-]" % name
     return None
 
 
@@ -528,7 +528,7 @@ def serve_refusal(args):
         return "log file is not openable for append"
     key = os.environ.get(args.key_env, "")
     why = key_refusal(args.key_env, key)
-    if why is None and key in args.upstream:  # X-Gateway-Upstream echoes the URL (F16, t-9259)
+    if why is None and (key in args.upstream or key in unquote(args.upstream)):  # raw or percent-encoded (F19); X-Gateway-Upstream echoes the URL (F16, t-9259)
         return "upstream URL must not contain the value of %s" % args.key_env
     return why
 

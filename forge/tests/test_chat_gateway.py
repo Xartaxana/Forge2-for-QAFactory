@@ -15,7 +15,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "measure" / "tools"))
 import chat_gateway as cg  # noqa: E402
 
-KEY = "TESTKEY-abc123"
+KEY = "TESTKEY-abc123456"  # 17 characters: key_refusal floors a key at 16 (W-357)
 MODEL = "test-model-1"
 
 
@@ -313,11 +313,15 @@ def test_hello_ignores_the_environment_proxy(world, monkeypatch):
     monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:1")
     built = []
     real = cg.opener
-    monkeypatch.setattr(cg, "opener", lambda url, direct=False: built.append(real(url, direct)) or built[-1])
+    def spy(url, direct=False):
+        # The local URL is no proxy either way (is_local); the non-local twin is what a reverted direct=True would proxy (F17).
+        built.append(real("http://gw.invalid/", direct))
+        return real(url, direct)
+    monkeypatch.setattr(cg, "opener", spy)
     assert cg.hello("http://127.0.0.1:%d/api/hello" % world.port, 5)[0] == 200
     def proxied(o):  # an opener holds a ProxyHandler only when some proxy is configured
         return any(isinstance(h, cg.urllib.request.ProxyHandler) for h in o.handlers)
-    assert not proxied(built[0]) and proxied(real("https://example.invalid", False))
+    assert not proxied(built[0]) and proxied(real("http://gw.invalid/", False))
 
 
 @pytest.mark.parametrize("url, local", [
@@ -332,18 +336,20 @@ def serve(monkeypatch, capsys, upstream="https://example.invalid/v1", key=KEY, e
     monkeypatch.setattr(cg.GatewayServer, "serve_forever", lambda self, *a, **k: None)
     monkeypatch.setenv("GW_KEY", key)
     code = cg.main(["serve", "--port", "0", "--upstream", upstream, "--key-env", "GW_KEY", "--log", "gwx.log", *extra])
-    return code, capsys.readouterr().err
+    out, err = capsys.readouterr()
+    return code, out, err
 
 
 @pytest.mark.parametrize("kw, bad_text", [
     ({"key": ""}, "GW_KEY"),
-    ({"key": "PARTA1\nPARTB2"}, "GW_KEY"),
-    ({"key": "PARTA1 PARTB2"}, "GW_KEY"),
-    ({"key": 'PARTA1"PARTB2'}, "GW_KEY"),
-    ({"key": "PARTA1\\PARTB2"}, "GW_KEY"),
-    ({"key": "PARTA1\u00e9PARTB2"}, "GW_KEY"),
+    ({"key": "PARTA1\nPARTB2xxxxxxxx"}, "GW_KEY"),
+    ({"key": "PARTA1 PARTB2xxxxxxxx"}, "GW_KEY"),
+    ({"key": 'PARTA1"PARTB2xxxxxxxx'}, "GW_KEY"),
+    ({"key": "PARTA1\\PARTB2xxxxxxxx"}, "GW_KEY"),
+    ({"key": "PARTA1\u00e9PARTB2xxxxxxxx"}, "GW_KEY"),
     ({"key": "PARTA1" + "x" * 251}, "GW_KEY"),
-    ({"key": "PARTA1\x7fPARTB2"}, "GW_KEY"),
+    ({"key": "PARTA1\x7fPARTB2xxxxxxxx"}, "GW_KEY"),
+    ({"key": "PARTA1PARTB2xxx"}, "GW_KEY"),  # 15 characters: under the floor (F20)
     ({"upstream": "http://api.subq.ai/v1"}, "https"),
     ({"upstream": "http://127.0.0.1@evil.example/"}, "https"),
     ({"upstream": "http://x@127.0.0.1:1/"}, "https"),
@@ -353,27 +359,34 @@ def serve(monkeypatch, capsys, upstream="https://example.invalid/v1", key=KEY, e
 ])
 def test_serve_refusals(monkeypatch, capsys, tmp_path, kw, bad_text):
     monkeypatch.chdir(tmp_path)
-    code, err = serve(monkeypatch, capsys, **kw)
+    code, out, err = serve(monkeypatch, capsys, **kw)
     assert code == 2 and bad_text in err
     assert "PARTA1" not in err and "PARTB2" not in err
 
 
-def test_serve_accepts_a_256_char_key_and_prints_no_key(monkeypatch, capsys, tmp_path):
+@pytest.mark.parametrize("key", ["Ab0._-" * 42 + "Ab0.",  # exactly 256 characters
+                                 "Ab0._-Ab0._-Ab0.",  # exactly 16
+                                 "Ab+/=0Ab+/=0Ab+/=0Ab"])  # +, / and = (F20)
+def test_serve_accepts_a_key_in_bounds_and_prints_no_key(monkeypatch, capsys, tmp_path, key):
     monkeypatch.chdir(tmp_path)
-    key = "Ab0._-" * 42 + "Ab0."  # exactly 256 characters
-    assert len(key) == 256
-    monkeypatch.setattr(cg.GatewayServer, "serve_forever", lambda self, *a, **k: None)
-    monkeypatch.setenv("GW_KEY", key)
-    code = cg.main(["serve", "--port", "0", "--upstream", "https://example.invalid/v1", "--key-env", "GW_KEY",
-                    "--log", "gwx.log"])
-    out, err = capsys.readouterr()
+    code, out, err = serve(monkeypatch, capsys, key=key)
     assert code == 0 and key not in err and key not in (tmp_path / "gwx.log").read_text()
     assert "listening" in out and key not in out  # stdout: the 3.8 check, against a real print
 
 
-def test_serve_refuses_an_upstream_url_holding_the_key(monkeypatch, capsys, tmp_path):
+def test_key_with_plus_slash_equals_is_scrubbed_from_an_error_reply(gate, world):
+    key = "Ab+/=0Ab+/=0Ab+/=0Ab"
+    gw = gate(world.url, key)
+    world.fake.queue.append({"status": 400, "body": {"error": "bad key " + key}})
+    status, text = post(gw, msg())
+    assert status == 400 and key not in text and "<key>" in text and key not in gw.log.read_text()
+
+
+@pytest.mark.parametrize("upstream", ["https://host.invalid/v1?k=PARTA1PARTB2xxxx",
+                                      "https://host.invalid/v1?k=%50ARTA1PARTB2xxxx"])  # percent-encoded (F19)
+def test_serve_refuses_an_upstream_url_holding_the_key(monkeypatch, capsys, tmp_path, upstream):
     monkeypatch.chdir(tmp_path)
-    code, err = serve(monkeypatch, capsys, key="PARTA1PARTB2", upstream="https://host.invalid/v1?k=PARTA1PARTB2")
+    code, out, err = serve(monkeypatch, capsys, key="PARTA1PARTB2xxxx", upstream=upstream)
     assert code == 2 and "GW_KEY" in err and "PARTA1" not in err and "host.invalid" not in err
 
 
