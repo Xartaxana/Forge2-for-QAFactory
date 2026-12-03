@@ -49,7 +49,7 @@ carry: FO-2030, FO-2031, FO-2032, FO-2034, FO-2035, FO-2036, FO-2038, FO-2064, F
 carry: FO-2039, FO-2040, FO-2041, FO-2042, FO-2043, FO-2044, FO-2065, FO-2066
 
 ## Readers
-- For each file a spec creates or changes (a settings or hook file, a shared tool, a constant) the draft lists WHO ELSE READS IT. The Lead attaches the readers list to the brief (forge/COORDINATOR.md, Delegation and roles), since the designer has no shell: quote it and answer every line, then answer the blind spots of the readers-search line in `.claude/agents/critic.md` (Review form and plan gate) with a Grep over `forge/tools/`, `forge/hooks/`, `factory/` and `.claude/`, its pattern and hit count (tool: none yet).
+- For each file a spec creates or changes (a settings or hook file, a shared tool, a constant) the draft lists WHO ELSE READS IT. The Lead attaches the readers list to the brief (forge/COORDINATOR.md, Delegation and roles), since the designer has no shell: quote it and answer every line, then answer the blind spots of the readers-search line in `.claude/agents/critic.md` (Review form and plan gate) with a Grep over `forge/tools/dispatch.py::READER_ROOTS` less `RECORDS`, its pattern and hit count.
 - A reader with no line is a spec defect; the draft says for each reader "unchanged / changes in stream X".
 carry: FO-2046, FO-2047
 

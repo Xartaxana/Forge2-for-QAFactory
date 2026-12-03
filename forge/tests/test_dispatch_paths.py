@@ -1,6 +1,7 @@
 # card: B18
 """Dispatch half of card B18: path checks (K4), held owns (K5), the duties line (K6). Every run uses a tmp_path root."""
 import json
+import os
 import shutil
 import subprocess
 
@@ -155,3 +156,141 @@ def test_wide_warning(tmp_path, role, dod, test, want):
     got, out = run("dispatch.py", args, tmp_path)
     warned = [ln for ln in out.splitlines() if ln.startswith("warning: wide test run")]
     assert got == 0 and len(warned) == len(want) and all(w in ln for w, ln in zip(want, warned))
+
+
+# expected from: forge/specs/20261202-dispatch-context-draft.md (plan t-9233) 3.2, 3.3 and 4.1 rows R1-R8, shed of the ledger count and
+# IMPORT_FORMS by its section 6 order (code over 8326 lines): `context` prints facts at HEAD from the owned files; caps AT and BEYOND;
+# R8's 202 is card B18 (d): dispatch.py::reach counts the given plus the owns (201 owns + 1 given)
+def doc(*lines):
+    return ('"""H.\n' + "\n".join(lines) + '\n"""\n').encode()
+
+
+def world(tmp_path_factory, files):
+    w = tmp_path_factory.mktemp("ctx")
+    for rel, data in files.items():
+        put(w, rel, data if isinstance(data, bytes) else data.encode())
+    git(w, "init", "-q", "-b", "main")
+    git(w, "add", "-A", ".")
+    git(w, "commit", "-q", "-m", "x")
+    return str(w).replace("\\", "/")
+
+
+def ctx(w, capsys, *owns, all_=False):
+    got = dispatch.main(["--root", w, "context"] + ["--all"] * all_ + ["--owns", *owns])
+    return got, capsys.readouterr().out.splitlines()
+
+
+@pytest.fixture(scope="module")
+def wa(tmp_path_factory):
+    files = {"forge/tools/d.py": doc(), "forge/tests/test_d.py": "import d  # d.py", "forge/tools/e.py": "import d", "forge/COORDINATOR.md": "see d.py", "forge/specs/x.md": "d.py",
+             "t2/s.py": doc("It never refuses: x.", "plain line", "Exit: 0 done"), "t2/c.py": doc("Exit: 0 green, 2 cannot judge"),
+             "forge/hooks/p.py": doc(), "forge/tests/test_p.py": "x", "AGENTS.md": "x", "forge/x.json": "x", "forge/worklist.yaml": "x",
+             "forge/tools/k.py": doc(), "factory/tools/k.py": doc(), "forge/d1.md": "forge/tools/k.py", "forge/d2.md": "k.py",
+             "forge/tools/q.py": doc(), "forge/q1.md": "see Q.PY", "forge/q2.md": "xq.py",
+             "forge/lib/ten.py": doc(), "forge/lib/eleven.py": doc(), "inv/i8.py": doc(*["never %d" % i for i in range(8)]),
+             "inv/i9.py": doc(*["never %d" % i for i in range(9)]), "zy/two.py": doc("never a", "never b"),
+             "cut/c200.py": doc("never " + "x" * 194), "cut/c201.py": doc("never " + "x" * 195), "ex20/own.py": doc(), "ex21/own.py": doc()}
+    files.update({"forge/r/t%d.md" % i: "ten.py" for i in range(10)})
+    files.update({"forge/r/e%d.md" % i: "eleven.py" for i in range(11)})
+    files.update({"ex20/s%d.py" % i: doc("Exit: 0 ok") for i in range(20)})
+    files.update({"ex21/s%d.py" % i: doc("Exit: 0 ok") for i in range(21)})
+    return world(tmp_path_factory, files)
+
+
+def test_context_readers_outside_owns(wa, capsys):  # R1: the names outside the owns, ledgers and records out; R5, R6 beside it
+    assert "readers: forge/tools/d.py: 1 outside owns: forge/COORDINATOR.md" in ctx(wa, capsys, "forge/tools/d.py", "forge/tests/test_d.py")[1]
+    assert "readers: forge/tools/k.py: 1 outside owns: forge/d1.md" in ctx(wa, capsys, "forge/tools/k.py")[1]
+    assert "readers: forge/x/q.py: 0 outside owns" in ctx(wa, capsys, "forge/x/q.py (new)")[1]  # a (new) path shares the basename with q.py at HEAD
+    assert "readers: forge/tools/q.py: 1 outside owns: forge/q1.md" in ctx(wa, capsys, "forge/tools/q.py")[1]
+
+
+def test_context_invariants_and_exits(wa, capsys):  # R2: rule lines of the head, the exit line of each sibling, nothing of a plain line
+    out = ctx(wa, capsys, "t2/s.py")[1]
+    assert "invariants: t2/s.py: It never refuses: x." in out and "invariants: t2/s.py: Exit: 0 done" in out
+    assert [x for x in out if x.startswith("exits: ")] == ["exits: t2/c.py: Exit: 0 green, 2 cannot judge"] and "plain line" not in "".join(out)
+
+
+def test_context_mechanism(wa, capsys):  # R3
+    out = ctx(wa, capsys, "forge/hooks/p.py", "forge/tools/n.py (new)", "forge/tests/test_p.py", "AGENTS.md", "forge/x.json", "forge/worklist.yaml")[1]
+    assert ("mechanism: forge/hooks/p.py (MECHANISM, MECH), forge/tools/n.py (new) (MECHANISM, MECH), AGENTS.md (MECHANISM), "
+            "forge/x.json (MECH)") in out and "invariants: forge/tools/n.py: new, no file yet" in out
+    assert "mechanism: none" in ctx(wa, capsys, "forge/tests/test_p.py")[1]
+
+
+def lines_at(n):
+    return ["zz/n%d.py (new)" % i for i in range(n)]
+
+
+@pytest.mark.parametrize("owns,want,absent", [  # R4: every cap AT, then BEYOND
+    (["forge/lib/ten.py"], ["readers: forge/lib/ten.py: 10 outside owns: " + ", ".join("forge/r/t%d.md" % i for i in range(10))], ["more"]),
+    (["forge/lib/eleven.py"], ["readers: forge/lib/eleven.py: 11 outside owns: " + ", ".join(sorted("forge/r/e%d.md" % i for i in range(11))[:10])
+                               + ", and 1 more"], []),
+    (["inv/i8.py"], ["invariants: inv/i8.py: never 7"], ["more"]),
+    (["inv/i9.py"], ["invariants: inv/i9.py: never 7", "invariants: inv/i9.py: and 1 more"], ["never 8"]),
+    (["cut/c200.py"], ["invariants: cut/c200.py: never " + "x" * 194], ["..."]),
+    (["cut/c201.py"], ["invariants: cut/c201.py: never " + "x" * 194 + "..."], ["x" * 195]),
+    (["ex21/own.py"], ["exits: ex21/s0.py: Exit: 0 ok", "exits: ex21/: and 1 more"], []),
+    (["zy/two.py"] + lines_at(28), ["invariants: zy/two.py: never b"], ["more lines"]),
+    (lines_at(30), ['context: 1 more lines -- python -B forge/tools/dispatch.py --root %s context --all --owns "zz/n0.py (new)"'], []),
+])
+def test_context_caps(wa, capsys, owns, want, absent):
+    out = ctx(wa, capsys, *owns)[1]
+    assert all(any(x.startswith(w % wa if "%s" in w else w) for x in out) for w in want) and not any(a in "\n".join(out) for a in absent)
+    assert len(out) <= 1 + 60 + 1 and (len(out) == 62) == (owns == lines_at(30))
+
+
+def test_context_caps_all_and_counts(wa, capsys):  # R4 `--all`; the exits cap holds 20 at AT
+    got = ctx(wa, capsys, "forge/lib/eleven.py", all_=True)[1]
+    assert any(x.startswith("readers: forge/lib/eleven.py: 11 outside owns: ") and ", and" not in x for x in got)
+    assert len([x for x in ctx(wa, capsys, "ex20/own.py")[1] if x.startswith("exits: ")]) == 20
+    assert len(ctx(wa, capsys, *lines_at(30), all_=True)[1]) == 1 + 1 + 60
+
+
+def test_context_no_owns_is_exit_2(wa, capsys):  # R7: no --owns
+    assert ctx(wa, capsys) == (2, ["context: no --owns"])
+
+
+@pytest.fixture(scope="module")
+def wb(tmp_path_factory):
+    k = (1 << 20) - len(doc("never a", ""))  # the docstring file is exactly 1 MiB, and one byte more
+    files = {"big/at.py": doc("never a", "x" * k), "big/over.py": doc("never a", "x" * (k + 1)), "bin0.md": b"a\0b", "syn.py": "def (:\n", "bom.py": b"\xef\xbb\xbf" + doc("never a"),
+             "forge/tools/t.py": doc(), "factory/RULES.md": "x", "forge/bin.md": b"a\0b", "forge/cp.md": b"\xff\xfe", "forge/gone.md": "x"}
+    w = world(tmp_path_factory, files)
+    os.remove(w + "/forge/gone.md")
+    return w
+
+
+@pytest.mark.parametrize("owns,want", [  # R7 (world B): a path outside the root, a directory, `.`, 1 MiB AT and over, a NUL, a SyntaxError
+    (["../x.py"], "context: ../x.py: not inside the root, not read"), (["forge/tools"], "mechanism: forge/tools (MECHANISM, MECH)"),
+    (["factory"], "mechanism: factory (MECHANISM, MECH)"), ([".", "forge/tools/t.py"], "mechanism: . (MECHANISM, MECH), forge/tools/t.py (MECHANISM, MECH)"),
+    ([".", "forge/tools/t.py"], "readers: .: 0 outside owns"), (["big/at.py"], "invariants: big/at.py: never a"), (["big/over.py"], "invariants: big/over.py: over 1 MiB, not read"),
+    (["bin0.md"], "invariants: bin0.md: not text, not read"), (["syn.py"], "invariants: syn.py: not parsed: "), (["bom.py"], "invariants: bom.py: never a"),
+    (["forge/gone.md"], "invariants: forge/gone.md: absent, not read"), (["forge/tools"], "invariants: forge/tools: a directory, not read"),
+    (["forge/tools/t.py"], "readers: 3 files not read (absent, binary, not UTF-8 or over 1 MiB): "),
+])
+def test_context_edges(wb, capsys, owns, want):
+    assert any(x.startswith(want) for x in ctx(wb, capsys, *owns)[1])
+    assert "context: %s/../x.py: not inside the root, not read" % wb in ctx(wb, capsys, wb + "/../x.py")[1]  # an absolute path outside
+
+
+def test_context_no_repository(tmp_path, capsys):  # R7: no tree at HEAD -> said, mechanism and invariants still print, exit 0
+    got, out = ctx(str(tmp_path).replace("\\", "/"), capsys, "forge/tools/n.py (new)")
+    assert got == 0 and " at HEAD not read " in out[0] and out[1].startswith("mechanism: forge/tools/n.py (new)") and out[2].startswith("readers not listed: ")
+
+
+@pytest.mark.parametrize("role,owns,boom,code,words", [  # R8: `new` keeps its exit and its line, whatever the context does
+    ("builder", ["x/a.py"], False, 0, ["duties:", "context: facts"]), ("builder", ["x/a.py"], True, 0, ["context not printed: "]),
+    ("critic", [], False, 0, []), ("builder", ["x/n%d.py (new)" % i for i in range(201)], False, 1, ["context: facts", "paths not checked: 202 over 200"]),
+])
+def test_dispatch_new_context(tmp_path, capsys, monkeypatch, role, owns, boom, code, words):
+    seeded(tmp_path)
+    put(tmp_path, "x/a.py", b"")
+    monkeypatch.setattr(dispatch, "context_lines", lambda *a, **k: 1 / 0) if boom else None
+    args = list(BASE)
+    args[2] = role
+    assert dispatch.main(["--root", str(tmp_path)] + args + ["--owns"] + owns) == code
+    out = capsys.readouterr().out
+    assert "context: facts" not in out or out.index("duties:") < out.index("context: facts")  # after the header, before the rest
+    assert [w for w in words if w not in out] == [] and any(x.startswith("context") for x in out.splitlines()) == bool(words)
+    j = tmp_path / "logs/journal/s1.jsonl"
+    assert (j.exists() and '"event": "prepare"' in j.read_text()) == (not code)
