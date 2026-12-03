@@ -417,3 +417,24 @@ def test_ready_stop_idle(tmp_path, capsys):
     t.join(5)
     gw.server_close()
     assert not t.is_alive() and {"event": "idle-exit"} in [json.loads(x) for x in (tmp_path / "o.log").read_text().splitlines()]
+
+
+# expected from: draft t-9249 section 3.3 (tool_choice mapping); reached through convert_request. The crap job of PR 65 saw convert_choice at coverage 0.
+@pytest.mark.parametrize("choice,want", [
+    ({"type": "auto"}, {"tool_choice": "auto"}),
+    ({"type": "any"}, {"tool_choice": "required"}),
+    ({"type": "none"}, {"tool_choice": "none"}),
+    ({"type": "tool", "name": "f"}, {"tool_choice": {"type": "function", "function": {"name": "f"}}}),
+    ({"type": "auto", "disable_parallel_tool_use": True}, {"tool_choice": "auto", "parallel_tool_calls": False}),
+    ({"type": "bogus"}, 400),
+    ("auto", 400),
+])
+def test_tool_choice_conversion(choice, want):
+    body = {"model": MODEL, "messages": [{"role": "user", "content": "hi"}], "tool_choice": choice}
+    if want == 400:
+        with pytest.raises(cg.Fail) as e:
+            cg.convert_request(body)
+        assert (e.value.status, e.value.message) == (400, "unsupported tool_choice")
+        return
+    chat = cg.convert_request(body)[0]
+    assert {k: chat[k] for k in ("tool_choice", "parallel_tool_calls") if k in chat} == want
