@@ -6,6 +6,8 @@ dispatch.py [--root D] new --role R [--task T] --given P... --owns P... --non-go
                                                         issue the id (no --task), check the header and the owns, write one
                                                         `prepare` line; exit 0 only when check passes and the line is written
 dispatch.py [--root D] check <file | ->                 one line `missing: <name>` per absent line; else ok
+dispatch.py [--root D] context [--all] --owns P...      print the context lines alone (facts, never a verdict; --all lifts the caps)
+`new` prints `context:` lines after the header when it has owns: mechanism paths, readers outside the owns, rule lines, sibling exits.
 
 owns: repo-relative, or absolute inside the root or inside a linked worktree of its repository; the line stores them repo-relative
 (held_by compares them across worktrees); --worktree-base D prints them in the header as D/<issued id>/<path> (t-2133 F1: the id
@@ -22,7 +24,10 @@ tokens_warn, tokens_stop, wall_warn_s, wall_stop_s; absent, malformed or with no
 without its row -> the strictest worker row and a note (reader: hooks/budget.py; not loadable -> `caps: missing` naming it).
 """
 import argparse
+import ast
+import fnmatch
 import importlib.util
+import itertools
 import os
 import re
 import subprocess
@@ -400,7 +405,137 @@ def wide(text):
     return out
 
 
-def prepared(a, loaded, carry):
+MECHANISM = ("CLAUDE.md", "AGENTS.md", ".claude/agents/", ".claude/skills/", "forge/*.md", "factory/RULES.md", "forge/tools/",
+             "forge/hooks/", ".github/workflows/")  # the Cost of a mechanism list of COORDINATOR (t-9233: one definition)
+READER_ROOTS = ("forge/", "factory/", ".claude/", "measure/tools/", ".github/", "CLAUDE.md", "AGENTS.md")
+RECORDS = ("forge/specs/", "forge/owner-words.yaml", "forge/worklist.yaml", "logs/journal/")  # records name everything, depend on nothing
+HEAD_FORMS = ((".py", "docstring"), ("#!", "comments"))  # a suffix (starts with `.`) or first bytes; a `.md` has none
+READ_MAX, CUT = 1 << 20, 200
+SHOWN = {"readers": 10, "invariants": 8, "exits": 20, "lines": 60}
+RULE, EXIT, EXITN = re.compile(r"\b(never|always|only)\b|\bexit:?\s+\d", re.I), re.compile(r"\bExit:"), re.compile(r"\bexit:?\s+\d", re.I)
+
+
+def read_text(root, rel):  # (text, None) or (None, reason): the one byte reader of the context lines
+    p = os.path.join(root, rel)
+    if not os.path.exists(p) or os.path.isdir(p) or os.path.getsize(p) > READ_MAX:
+        return None, "absent, not read" if not os.path.exists(p) else "a directory, not read" if os.path.isdir(p) else "over 1 MiB, not read"
+    try:
+        raw = open(p, "rb").read()
+        return (raw.decode("utf-8"), None) if b"\0" not in raw[:8192] else (None, "not text, not read")
+    except (OSError, ValueError):
+        return None, "not text, not read"
+
+
+def hit(q, e, isdir):  # `.` matches every entry; a `/` entry is a prefix; a file a glob of equal depth, a directory an entry's literal head
+    return q == "." or (e.endswith("/") and q.startswith(e)) or (e.split("*")[0].startswith(q + "/") if isdir else
+                                                                 not e.endswith("/") and fnmatch.fnmatchcase(q, e) and q.count("/") == e.count("/"))
+
+
+def mechanism_paths(paths, root):  # the paths on MECHANISM or size_ratchet.MECH, not under RECORDS, each with its list: a fact
+    try:
+        import size_ratchet
+        mech, tail = size_ratchet.MECH, ""
+    except Exception:  # noqa: BLE001 -- MECHANISM alone, said once
+        mech, tail = (), " (size_ratchet.MECH not read)"
+    out = []
+    for raw in paths:
+        q = NEW.sub("", raw.strip())
+        d = q == "." or os.path.isdir(os.path.join(root, q))
+        got = [n for n, es in (("MECHANISM", MECHANISM), ("MECH", mech)) if any(hit(q, e, d) for e in es)]
+        out += ["%s (%s)" % (raw.strip(), ", ".join(got))] if got and not q.startswith(RECORDS) else []
+    return (", ".join(out) or "none") + tail
+
+
+def head_lines(root, rel):  # the head text of a file as lines, or one reason string
+    text, why = (None, "new, no file yet") if NEW.search(rel) else read_text(root, rel)
+    form = next((f for k, f in HEAD_FORMS if text is not None and (rel.endswith(k) if k[0] == "." else text.startswith(k))), None)
+    if text is None or form is None:
+        return why or "no head form"
+    try:
+        got = ast.get_docstring(ast.parse(text)) if form == "docstring" else "\n".join(
+            re.sub(r"^# ?", "", x) for x in itertools.takewhile(lambda x: x.startswith("#"), text.splitlines()[1:]))
+    except SyntaxError as exc:
+        return "not parsed: %s" % str(exc).splitlines()[0]
+    return got.splitlines() if got and got.strip() else "no head text"
+
+
+def capped(items, key, all_, more):
+    n = len(items) if all_ else SHOWN[key]
+    return items[:n] + ([more % (len(items) - n)] if len(items) > n else [])
+
+
+def cut(x, all_):
+    return x.strip() if all_ or len(x.strip()) <= CUT else x.strip()[:CUT] + "..."
+
+
+def invariant_lines(root, rels, all_):
+    out = []
+    for r in rels:
+        head = head_lines(root, r)
+        hits = [cut(x, all_) for x in head if RULE.search(x)] if isinstance(head, list) else []
+        got = capped(hits, "invariants", all_, "and %d more") if hits else [head if isinstance(head, str) else "none in its head"]
+        out += ["invariants: %s: %s" % (NEW.sub("", r), x) for x in got]
+    return out
+
+
+def reader_lines(root, rels, names, all_):  # per owned path: the files outside the owns that name it (count whole, names capped)
+    bare = [NEW.sub("", r) for r in rels]
+    cands = [] if "." in bare else [n for n in names if n.startswith(READER_ROOTS) and not n.startswith(RECORDS) and not any(related(n, r) for r in bare)]
+    texts, out = {n: read_text(root, n)[0] for n in cands}, []
+    for r in bare:
+        base = os.path.basename(r)
+        term = r if os.path.isdir(os.path.join(root, r)) or sum(os.path.basename(n) == base for n in names) > 1 else base
+        pat = re.compile(r"(?<![A-Za-z0-9_-])%s(?![A-Za-z0-9_])" % re.escape(term), re.I)
+        got = sorted(n for n in cands if texts[n] is not None and pat.search(texts[n]))
+        out += ["readers: %s: %d outside owns%s" % (r, len(got), ": " + ", ".join(capped(got, "readers", all_, "and %d more")) if got else "")]
+    unread = [n for n in cands if texts[n] is None]
+    return out + (["readers: %d files not read (absent, binary, not UTF-8 or over 1 MiB): %s" % (len(unread), unread[0])] if unread else [])
+
+
+def exit_lines(root, rels, names, all_):  # per folder of the owns: the exit line of each sibling of a kind an owned file there has
+    bare, out = [NEW.sub("", r) for r in rels], []
+    for folder in dict.fromkeys(os.path.dirname(b) for b in bare):
+        kinds = {os.path.splitext(b)[1] for b in bare if os.path.dirname(b) == folder}
+        found = []
+        for s in sorted(n for n in names if os.path.dirname(n) == folder and os.path.splitext(n)[1] in kinds and n not in bare):
+            head = head_lines(root, s)
+            line = next((x for rx in (EXIT, EXITN) for x in (head if isinstance(head, list) else []) if rx.search(x)), None)
+            found += ["exits: %s: %s" % (s, cut(line, all_))] if line else []
+        out += capped(found, "exits", all_, "exits: %s/: and %%d more" % folder)
+    return out
+
+
+def context_lines(root, owns, bases, all_=False):
+    """Facts a worker misses (t-9233: T2-1, T4-2, T5-3, T9-1): mechanism, readers, rule lines, sibling exits; names from HEAD, bytes from disk."""
+    rels, pre = [], []
+    for raw in owns:
+        e, new = entry(raw)
+        r = rel_owns(bases, e)
+        (pre if r is None else rels).append("context: %s: not inside the root, not read" % raw if r is None else r + (" (new)" if new else ""))
+    try:
+        import ratchets
+        names, why = ratchets.tree_names(root, "HEAD"), ""
+    except Exception as exc:  # noqa: BLE001 -- Refuse, OSError or no import: said, the rest still prints
+        names, why = None, "readers not listed: %s" % exc
+    sha = (journal.git_text(root, ["rev-parse", "--short=8", "HEAD"])[0] or "not read").strip()
+    body = pre + ["mechanism: " + mechanism_paths(rels, root)] + ([why] if names is None else reader_lines(root, rels, names, all_))
+    body += invariant_lines(root, rels, all_) + ([] if names is None else exit_lines(root, rels, names, all_))
+    flag = "" if os.path.normcase(os.path.abspath(root)) == os.path.normcase(os.path.abspath(ROOT)) else "--root %s " % ('"%s"' % root if " " in root else root)
+    shown = body if all_ else body[:SHOWN["lines"]]
+    shown += [] if shown == body else ["context: %d more lines -- python -B forge/tools/dispatch.py %scontext --all --owns %s" % (
+        len(body) - len(shown), flag, " ".join('"%s"' % r if " " in r else r for r in rels))]
+    return ["context: facts code found for the owns at HEAD %s (names from HEAD, bytes from the working tree), never a verdict "
+            "(scope: dispatch.py::READER_ROOTS less RECORDS; lists: MECHANISM, size_ratchet.MECH, less RECORDS)" % sha] + shown
+
+
+def context_of(a, bases):
+    try:  # none with no owns (no tree read); a failure is one line, never a refusal
+        return context_lines(a.root, a.owns, bases) if a.owns else []
+    except Exception as exc:  # noqa: BLE001 -- the dispatch goes on as without it
+        return ["context not printed: %r" % exc]
+
+
+def prepared(a, loaded, carry, bases, ctx):
     """Run under the journal lock: issue the id, print the header, check it and the owns; write the `prepare` line on success."""
     if loaded[1]:
         print("judged on an incomplete journal: %s" % "; ".join(loaded[1]))
@@ -412,9 +547,9 @@ def prepared(a, loaded, carry):
     dod = a.dod
     if dod and not TICKS.search(dod):
         dod = "`%s`" % dod
-    bases = worktrees(a.root)
     rels, shown = owns_forms(a, task, bases)
     print(header(a, task, shown, dod, carry), end="")
+    print("\n".join(ctx)) if ctx else None
     if a.role == "builder":
         for line in wide("%s %s" % (dod or "", a.test or "")):
             print(line)
@@ -438,6 +573,8 @@ def new(a):
     if carry and not carry.startswith("carry:"):
         print(carry)
         return 1
+    bases = worktrees(a.root)  # one git worktree list per new (t-2133 N4); the context is built before the lock is taken
+    ctx = context_of(a, bases)
     lock = os.path.join(journal.jdir(a.root), ".lock")
     os.makedirs(os.path.dirname(lock), exist_ok=True)
     fd = journal.take_lock(lock)  # one lock from the id to the line: two requests for one area cannot both win (D-4)
@@ -445,7 +582,7 @@ def new(a):
         print("journal busy: %s held for over %d s, nothing written" % (lock, journal.LOCK_WAIT_S))
         return 1
     try:
-        return prepared(a, journal.load(a.root), carry)
+        return prepared(a, journal.load(a.root), carry, bases, ctx)
     finally:
         journal.release_lock(fd)
 
@@ -467,9 +604,15 @@ def main(argv=None):
         n.add_argument("--" + f, nargs="*", default=[])
     c = sub.add_parser("check")
     c.add_argument("file")
+    x = sub.add_parser("context")
+    x.add_argument("--all", action="store_true")
+    x.add_argument("--owns", nargs="*", default=[])
     a = p.parse_args(argv)
     if a.cmd == "new":
         return new(a)
+    if a.cmd == "context":
+        print("\n".join(context_lines(a.root, a.owns, worktrees(a.root), a.all)) if a.owns else "context: no --owns")
+        return 0 if a.owns else 2
     try:
         text = sys.stdin.buffer.read() if a.file == "-" else open(a.file, "rb").read()
     except OSError:

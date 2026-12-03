@@ -430,6 +430,16 @@ def owns_line(root, task):
         return "owns check not judged: %r" % exc
 
 
+def mechanism_line(root, task):  # the mechanism paths of the branch diff by dispatch.mechanism_paths: a fact, whatever breaks
+    try:
+        base, out = changed(root, task)
+        import dispatch  # late: dispatch.py imports this module
+        return "mechanism paths changed: not listed (%s)" % out if base is None else "mechanism paths changed against %s: %s" % (
+            base.split("/", 2)[2], dispatch.mechanism_paths(out.splitlines(), root))
+    except Exception as exc:  # noqa: BLE001 -- the accept is judged as today
+        return "mechanism paths changed: not listed: %r" % exc
+
+
 def vet_b18(a):
     """Raise Refused for a --cause or --run on an event that does not take it (split out of vet_fields, t-9118 F3)."""
     cause, run = getattr(a, "cause", None), getattr(a, "run", None)  # dispatch.py's namespace for `prepare` has neither
@@ -511,6 +521,7 @@ def write(a, held=False, issued=None):
         proof = witness(a, load(a.root)) if a.event == "accept" else None  # before the lock: a long run holds no one
         if a.event == "accept":
             print(owns_line(a.root, a.task))  # a warning after a passing witness; never changes the exit code or the line
+            print(mechanism_line(a.root, a.task))
     except Refused as exc:
         print(exc)
         return 2

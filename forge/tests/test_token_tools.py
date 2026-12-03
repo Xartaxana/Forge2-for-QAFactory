@@ -910,6 +910,7 @@ def test_accept_prints_owns_line(tmp_path):
     got, out = jw(root, "accept", "n", "t-1", more=["--run", "echo ok"])
     assert got == 0 and '"event": "accept"' in (root / "logs" / "journal" / "s1.jsonl").read_text()
     assert "owns check against origin/main: beyond the owns of t-1 (a warning; the accept goes on): n.py\n" in out
+    assert "mechanism paths changed against origin/main: none\n" in out  # t-9233 R10: a fact after the owns line; n.py is no mechanism path
 
 
 @pytest.mark.parametrize("kw,line", [
@@ -927,6 +928,14 @@ def test_owns_line_git_failure_is_not_judged(tmp_path, monkeypatch):
     import journal
     monkeypatch.setattr(journal, "git_text", lambda *a, **k: (None, "git not found"))
     assert journal.owns_line(str(tmp_path), "t-1") == "owns check not judged: git not found"
+    assert journal.mechanism_line(str(tmp_path), "t-1").startswith("mechanism paths changed: not listed (")
+
+
+# expected from: forge/specs/20261202-dispatch-context-draft.md (plan t-9233) 3.2.8 and R9: the branch diff by the one list; records out
+def test_mechanism_line_lists_the_branch_paths(tmp_path):
+    import journal
+    root = owns_repo(tmp_path, ["a.py"], {"forge/hooks/p.py": "1", "n.md": "1", "forge/worklist.yaml": "1"})
+    assert journal.mechanism_line(str(root), "t-1") == "mechanism paths changed against origin/main: forge/hooks/p.py (MECHANISM, MECH)"
 
 
 # expected from: t-9118 F12, N5 (the --run child reads no stdin of the caller: an open pipe here, so a read would wait forever)
