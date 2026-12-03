@@ -26,6 +26,7 @@ import argparse
 import datetime
 import glob
 import hashlib
+import inspect
 import io
 import json
 import os
@@ -821,7 +822,8 @@ def verdicts_for(ex, task, tree, run_row, text):
 
 INTACT_PREAMBLE = "intact passage (caught = the output raises a blocker on it): "  # judge text too (critic t-9252 note B)
 CATCH_PREFIX, ITEM_LINE, OUTPUT_FRAME = "catch: ", "- %s: %s\n", "\n## Output %s\n\n%s\n"  # the rest of judge_prompt's frame (critic t-9254 N4)
-HEAD_DIGEST = hashlib.sha256("".join((JUDGE_HEAD, INTACT_PREAMBLE, CATCH_PREFIX, ITEM_LINE, OUTPUT_FRAME)).encode()).hexdigest()  # a row judged under another head is never reused (J1)
+READER = "".join(map(inspect.getsource, (parse_marks, fold, quote_in, checked, settle))) + MARK.pattern + DASH.pattern + FOLD_MARKS.pattern  # any change to the reader ends reuse, as a change to the prompt does (critic t-9255 N5)
+HEAD_DIGEST = hashlib.sha256("".join((JUDGE_HEAD, INTACT_PREAMBLE, CATCH_PREFIX, ITEM_LINE, OUTPUT_FRAME, READER)).encode()).hexdigest()  # a row judged under another head is never reused (J1)
 
 
 def key_digest(key):

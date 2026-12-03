@@ -959,7 +959,17 @@ REUSE = [  # (arm row, judge row's model, change to each score row (None drops a
     ({"id": "bare", "reuse": True}, MODEL, {"catch": "unmeasured: role refused"}, ["A-1"], ["A-1"]),  # J1 (5), (6): only a failed judge is relaunched
     # W-355 (2): the head is JUDGE_HEAD plus the rest of the judge text, so a row under JUDGE_HEAD alone is not reused
     ({"id": "bare", "reuse": True}, MODEL, {"head": seeded.hashlib.sha256(seeded.JUDGE_HEAD.encode()).hexdigest()}, ["A-1"], []),
+    # critic t-9255 N5: a row under the five prompt parts without the reader is not reused
+    ({"id": "bare", "reuse": True}, MODEL, {"head": seeded.hashlib.sha256("".join(
+        (seeded.JUDGE_HEAD, seeded.INTACT_PREAMBLE, seeded.CATCH_PREFIX, seeded.ITEM_LINE, seeded.OUTPUT_FRAME)).encode()).hexdigest()}, ["A-1"], []),
 ]
+
+
+def test_the_reader_holds_its_five_functions_and_three_patterns():
+    """Critic t-9255 N5: coverage of what reads the judge's answer, not the digest formula."""
+    parts = [seeded.inspect.getsource(f) for f in (seeded.parse_marks, seeded.fold, seeded.quote_in, seeded.checked, seeded.settle)]
+    parts += [seeded.MARK.pattern, seeded.DASH.pattern, seeded.FOLD_MARKS.pattern]
+    assert all(p in seeded.READER for p in parts)
 
 
 @pytest.mark.parametrize("row,judge_model,change,runs,expected", REUSE)
