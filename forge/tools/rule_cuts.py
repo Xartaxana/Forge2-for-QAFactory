@@ -24,6 +24,7 @@ import subprocess
 import sys
 
 import ratchets
+import trim
 
 REL = "forge/rule-cuts.json"
 CODE = ("forge/tools/", "forge/hooks/", "factory/tools/", "factory/hooks/")
@@ -201,10 +202,6 @@ def best(frag, units, index, w):
     return max(scored, default=(0.0, False, None))
 
 
-def shown(text):
-    return text if len(text) <= 200 else text[:200] + "..."
-
-
 def cuts_of(base, head, cfg, out):
     units = units_of(head, cfg["prefix"])
     index, w = scorer(units)
@@ -214,7 +211,7 @@ def cuts_of(base, head, cfg, out):
         if share + EPS < cfg["keep"] or not whole:
             cut.append(f)
         elif share < 1 - EPS:
-            out('paired: %s "%s" ~ %s (%.2f)' % (ratchets.encode(f.place), shown(f.text), ratchets.encode(units[i].place), share))
+            out('paired: %s "%s" ~ %s (%.2f)' % (ratchets.encode(f.place), trim.cut(f.text, 200), ratchets.encode(units[i].place), share))
     return cut
 
 
@@ -290,9 +287,9 @@ def need(frag, rid, gone, cfg):
     if short(frag.text, cfg):  # t-2082 N1: under gist_min words the door is the whole fragment, typed as printed here
         door = frag.text.replace('"', "")
         return ('cut "%s" -- needs rule-cut: "%s" -- <W-n>, or rule-reworded: "%s" -- "<new, %d+ words>"'
-                % (shown(frag.text), door, door, cfg["gist_min"]))
+                % (trim.cut(frag.text, 200), door, door, cfg["gist_min"]))
     return ('cut "%s" -- needs rule-cut: "<%d+ words of it>" -- <W-n>, or rule-reworded: "<old>" -- "<new, %d+ words>"'
-            % (shown(frag.text), cfg["gist_min"], cfg["gist_min"]))
+            % (trim.cut(frag.text, 200), cfg["gist_min"], cfg["gist_min"]))
 
 
 def cover(cuts, gone, lines, cfg, out):

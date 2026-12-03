@@ -25,7 +25,6 @@ without its row -> the strictest worker row and a note (reader: hooks/budget.py;
 """
 import argparse
 import ast
-import fnmatch
 import importlib.util
 import itertools
 import os
@@ -427,8 +426,8 @@ def read_text(root, rel):  # (text, None) or (None, reason): the one byte reader
 
 
 def hit(q, e, isdir):  # `.` matches every entry; a `/` entry is a prefix; a file a glob of equal depth, a directory an entry's literal head
-    return q == "." or (e.endswith("/") and q.startswith(e)) or (e.split("*")[0].startswith(q + "/") if isdir else
-                                                                 not e.endswith("/") and fnmatch.fnmatchcase(q, e) and q.count("/") == e.count("/"))
+    import size_ratchet; return q == "." or (e.endswith("/") and q.startswith(e)) or (e.split("*")[0].startswith(q + "/") if isdir else  # late, as in mechanism_paths (L-134)
+                                                                 not e.endswith("/") and size_ratchet.glob(q, e))
 
 
 def mechanism_paths(paths, root):  # the paths on MECHANISM or size_ratchet.MECH, not under RECORDS, each with its list: a fact
@@ -465,7 +464,7 @@ def capped(items, key, all_, more):
 
 
 def cut(x, all_):
-    return x.strip() if all_ or len(x.strip()) <= CUT else x.strip()[:CUT] + "..."
+    import trim; return trim.cut(x.strip(), None if all_ else CUT)
 
 
 def invariant_lines(root, rels, all_):
