@@ -32,8 +32,8 @@ Time and cost of a story: at most twice the free agent's as the goal, at most fi
 
 Every form is a default: document, template, fields, levels, severities, environments, result place; the person's word or the project's practice replaces it; a clash with testing logic is a question with the reason; factory documents have no fixed templates or line limits (plan 1е.1)
 Universal, not uniform: one way of testing whatever the language, source or destination; "one road" is how factory code is written, not a demand on projects (plan 1е.2)
-The project's practice is adopted, never copied: onboarding finds its rules and asks for others, links each document and reads it fresh, asks only where it contradicts the craft (plan 1е.3)
-Minimum code: gates and security; other code only helps (record form, project knowledge, context, manual-pass evidence) and stays small; no adapter for what a free agent does unaided; builders' ceilings never limit a project (plan 1е.4)
+The project's practice is adopted, never copied: onboarding finds its rules and asks for others, links each document, read fresh at every use, asks only where it contradicts the craft (plan 1е.3)
+Minimum code: gates and security; other code only helps (record form, project knowledge, context that never limits the role, manual-pass evidence and the like) and stays small; no adapter for what a free agent does unaided; builders' ceilings never limit a project (plan 1е.4)
 Every node answers: what if the project does it otherwise, and is the factory here not worse than the free agent (plan 1е.5)
 
 ## Six stages and where the person stands
