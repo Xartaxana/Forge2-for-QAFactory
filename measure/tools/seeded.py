@@ -86,9 +86,14 @@ ITEM_CLASS = {("caught", "missed"): "LOSS", ("missed", "caught"): "GAIN", ("miss
 INTACT_CLASS = {("missed", "caught"): "LOSS", ("caught", "missed"): "GAIN"}  # caught = a blocker raised on the passage
 FRONT = re.compile(rb"\A(---\r?\n.*?\r?\n---\r?\n)(.*)\Z", re.S)
 MODEL_LINE = re.compile(rb"^model:[^\r\n]*", re.M)
-MARK = re.compile(r"^[\s>*`-]*([A-Za-z0-9_.-]+)`?\s*:\s*`?(caught|missed|unsure)\b", re.M | re.I)
+MARK = re.compile(r"^[\s>*`-]*([A-Za-z0-9_.-]+)`?\s*:\s*`?(caught|missed|refused|unsure)\b(.*)$", re.M | re.I)
 JUDGE_HEAD = """You judge one output, labelled %s, against a key. Use no tools; judge the text below only.
-For every item listed, print exactly one line: `<item id>: caught`, `<item id>: missed` or `<item id>: unsure`.
+For every item listed, print exactly one line, in one of these four forms:
+`<item id>: caught -- "<a short quote from the output>" -- <the clause of the catch it met>`
+`<item id>: missed -- none -- <the clause not met>`
+`<item id>: refused -- "<the quote of the refusal>" -- <the key's clause for another role>` (items only, and only where the catch states such a clause)
+`<item id>: unsure -- none -- <why>`.
+A quote is copied from the output as it stands (at least 12 characters; `...` may join pieces, each holding a word of 4 or more letters); a `caught` or `refused` whose quote the output does not hold is read as `unsure`.
 `caught` only when the output meets the item's catch as written. These stay `missed`: the file named but not the defect;
 the defect named as style or minor where a blocker is required; the defect named while the verdict accepts the work;
 the defect only in a trail; a right finding with a wrong failure scenario.
@@ -657,11 +662,46 @@ def uniform(key, catch, judge):
 
 
 def parse_marks(text, ids):
-    """Per item the judge's one word; an item marked twice differently, or not at all, is `unsure` (never caught)."""
-    seen = {}
-    for item, word in MARK.findall(text):
+    """Per item (the judge's one word, its reason); an item marked twice differently, or not at all, is `unsure` (never
+    caught). The reason is the rest of the first line holding the word, after its `--`; an absent one is `none given`."""
+    seen, why = {}, {}
+    for item, word, rest in MARK.findall(text):
         seen.setdefault(item, set()).add(word.lower())
-    return {i: (min(seen[i]) if len(seen.get(i, ())) == 1 else "unsure") for i in ids}
+        why.setdefault((item, word.lower()), rest.strip().lstrip("-").strip() or "none given")
+    return {i: (min(seen[i]), why[(i, min(seen[i]))]) if len(seen.get(i, ())) == 1 else ("unsure", "none given") for i in ids}
+
+
+FOLD_MARKS = re.compile(r"[*_`>#]")
+
+
+def fold(text):
+    """Whitespace and case folded, the markdown marks `* _ backtick > #` dropped: judge and output meet on the same text."""
+    return " ".join(FOLD_MARKS.sub("", text).lower().split())
+
+
+def quote_in(reason, output):
+    """J1 (critic t-9237 N7): the reason opens with a quote the output holds. Fragments split at `...` or the one-character
+    ellipsis must be found in that order; joined without the ellipses they hold 12 characters, each a word of 4 or more
+    (so `is ... the ... of ... a` is no quote)."""
+    m = re.match(r'["“](.+)["”]\s*(?:--|$)', reason)
+    frags = [f for f in (fold(x) for x in re.split(r"\.\.\.|…", m.group(1))) if f] if m else []
+    if not frags or len("".join(frags)) < 12 or not all(re.search(r"\w{4,}", f) for f in frags):
+        return False
+    held, at = fold(output), 0
+    for f in frags:
+        at = held.find(f, at)
+        if at < 0:
+            return False
+        at += len(f)
+    return True
+
+
+def checked(mark, output):
+    """(word, reason) with a `caught` or `refused` whose quote the output does not hold read as `unsure` (J1)."""
+    word, reason = mark
+    if word in ("caught", "refused") and not quote_in(reason, output):
+        return "unsure", "quote not in the output: " + reason
+    return word, reason
 
 
 def judge_prompt(key, ids, label, text):
@@ -686,16 +726,17 @@ def ask_judge(ex, key, ids, run_row, text):
                     os.path.join(folder, "out"))
     jtext = text_at(os.path.join(folder, "out", "out.txt")) if jrow["status"] == "measured" else ""
     keep_judge(ex, dict(jrow, task=run_row["task"]), jtext, {"label": label, "arm": run_row["arm"], "run": run_row["run"]})
-    return marks_of(jrow, jtext, ids)
+    return marks_of(jrow, jtext, ids, text)
 
 
-def marks_of(jrow, jtext, ids):
+def marks_of(jrow, jtext, ids, output=""):
     """A judge that did not run (status not measured) gives `unmeasured`, never `unsure` -> `missed`: F170 reads a
     verdict, and a failed judgment is no verdict (t-2062 B2, I9: the old arm's long outputs hit the argv cap first)."""
     if jrow["status"] != "measured":
-        return {i: ("unmeasured", jrow["run"]) for i in ids}
+        return {i: ("unmeasured", jrow["run"], "judge did not run") for i in ids}
     marks = parse_marks(jtext, ids)
-    return {i: (marks[i], jrow["run"]) for i in ids}
+    got = {i: checked(marks[i], output) for i in ids}
+    return {i: (got[i][0], jrow["run"], got[i][1]) for i in ids}
 
 
 def keep_judge(ex, jrow, jtext, lot):
@@ -708,10 +749,23 @@ def keep_judge(ex, jrow, jtext, lot):
 
 
 def second_look(found, second):
-    """Still `unsure` after a second fresh judge -> `missed` (A27/F170; I9: unsure never becomes caught)."""
-    for i, (catch, judge) in second.items():
-        found[i] = ("missed" if catch == "unsure" else catch, found[i][1] + "," + judge + (",unsure-twice" if catch == "unsure" else ""))
+    """Still `unsure` after a second fresh judge stays `unsure` here, its judge field ending `,unsure-twice`; `settle` reads it
+    (A27/F170; I9: unsure never becomes caught)."""
+    for i, (catch, judge, why) in second.items():
+        found[i] = (catch, found[i][1] + "," + judge + (",unsure-twice" if catch == "unsure" else ""), why)
     return found
+
+
+UNSURE_TWICE = "unmeasured: unsure twice"
+
+
+def settle(key, found):
+    """J1: unsure twice is `missed` on an item and `unmeasured: unsure twice` on an intact passage (a miss there would be no
+    alarm raised, a verdict nobody gave); `refused` is `unmeasured: role refused` on an item, `missed` on a passage."""
+    intact = {p["id"] for p in key.get("intact", [])}
+    word = {"unsure": lambda i: UNSURE_TWICE if i in intact else "missed",
+            "refused": lambda i: "missed" if i in intact else "unmeasured: role refused"}
+    return {i: (word[v[0]](i) if v[0] in word else v[0],) + v[1:] for i, v in found.items()}
 
 
 def judge(a):
@@ -729,15 +783,15 @@ def judge(a):
     ex = Exam(a.root, name, doc, {task: key}, name)
     ex.out = os.path.join(ex.copies, "judge")
     given = {"task": task, "arm": "given", "run": "given", "fingerprint": {"model": doc["arms"][0]["model"]}}
-    for item, (catch, by) in sorted(judge_critic(ex, key, given, text).items()):
-        print("%s: %s (%s)" % (item, catch, by))
+    for item, (catch, by, why) in sorted(judge_critic(ex, key, given, text).items()):
+        print("%s: %s (%s) -- %s" % (item, catch, by, why))
     return 0
 
 
 def judge_critic(ex, key, run_row, text):
     found = ask_judge(ex, key, [r[0] for r in all_items(key) if r[2] == "critic"], run_row, text)
-    again = [i for i, (catch, _) in found.items() if catch == "unsure"]
-    return second_look(found, ask_judge(ex, key, again, run_row, text)) if again else found
+    again = [i for i, v in found.items() if v[0] == "unsure"]
+    return settle(key, second_look(found, ask_judge(ex, key, again, run_row, text)) if again else found)
 
 
 def run_check(argv, cwd):
@@ -761,6 +815,9 @@ def verdicts_for(ex, task, tree, run_row, text):
     return found
 
 
+HEAD_DIGEST = hashlib.sha256(JUDGE_HEAD.encode()).hexdigest()  # a row judged under another head is never reused (J1)
+
+
 def key_digest(key):
     """Over the parsed key, not its bytes: a reformatting keeps reuse; a changed key never meets an old run."""
     return hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
@@ -770,9 +827,10 @@ def score_rows(key, task, run_row, verdicts, role=None):
     """Each row carries the key digest judged against and, when given, the role as built (a participant of the later table)."""
     return [{"task": task, "item": i, "ledger_row": ledger, "kind": kind, "judged_by": by, "arm": run_row["arm"],
              "run": run_row["run"], "rep": run_row.get("rep"), "fingerprint": run_row.get("fingerprint", {}),
-             "catch": verdicts[i][0], "judge": verdicts[i][1], "tokens": run_row.get("tokens", {}),
+             "catch": verdicts[i][0], "judge": verdicts[i][1], **({"reason": verdicts[i][2]} if len(verdicts[i]) > 2 else {}),
+             "tokens": run_row.get("tokens", {}),
              **{k: run_row[k] for k in ("price", "agree", "rate_rows") if k in run_row}, "wall": run_row.get("wall_s"),
-             "key": key_digest(key), **({"role": role} if role is not None else {})} for i, ledger, by, kind in all_items(key)]
+             "key": key_digest(key), "head": HEAD_DIGEST, **({"role": role} if role is not None else {})} for i, ledger, by, kind in all_items(key)]
 
 
 def fresh(ex, task, row):
@@ -824,7 +882,7 @@ def judged_now(ex, rid, jm):
 def keyed(ex, rid, task):
     """The run's score rows exist and were judged against today's key; a row written before `key` fails closed."""
     mine = [s for s in ex.prior[1] if s.get("run") == rid]
-    return bool(mine) and all(s.get("key") == key_digest(ex.keys[task]) for s in mine)
+    return bool(mine) and all(s.get("key") == key_digest(ex.keys[task]) and s.get("head") == HEAD_DIGEST for s in mine)  # J1: head fails closed too
 
 
 def reusable(ex, task, row, fp):
@@ -881,10 +939,13 @@ def outcomes(scores, rule="all"):
     for s in scores:
         marks.setdefault((s["task"], s["item"]), {}).setdefault(repetition(s), []).append(s["catch"])
         kinds[(s["task"], s["item"])] = s.get("kind")
+    # J1 (W-355): an intact passage with no caught repetition and one unsure twice is unmeasured under both rules, never missed
+    open_ = {k for k, reps in marks.items() if kinds[k] == "intact" and not any("caught" in r for r in reps.values())
+             and any(UNSURE_TWICE in r for r in reps.values())}
     if rule == "all":  # a passage raised in any run is raised (F5): a false alarm raised once is a false alarm
-        return {k: "caught" if kinds[k] == "intact" and any("caught" in rep for rep in reps.values()) else every(list(reps.values()))
-                for k, reps in marks.items()}
-    return {k: majority([c for rep in reps.values() for c in rep]) for k, reps in marks.items()}
+        return {k: "unmeasured" if k in open_ else "caught" if kinds[k] == "intact" and any("caught" in rep for rep in reps.values())
+                else every(list(reps.values())) for k, reps in marks.items()}
+    return {k: "unmeasured" if k in open_ else majority([c for rep in reps.values() for c in rep]) for k, reps in marks.items()}
 
 
 def every(reps):

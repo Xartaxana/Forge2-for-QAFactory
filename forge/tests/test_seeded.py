@@ -150,8 +150,8 @@ def exam(tmp, doc, name):
 
 REFUSING = os.path.join(FIX, "refusing_arm.py")
 LAUNCH = [  # (harness mode, judge mode, arm.py path, run status prefix, item catch, intact catch, price prefix (None: no collect ran), expected from)
-    ("verdict", "judge", None, "measured", "caught", "missed", "unmeasured: tokens: no outputTokens",
-     "C2-6 catch by a fresh judge; F170: unsure twice -> missed; N2: the fixture usage has no outputTokens, so collect prices it unmeasured"),
+    ("verdict", "judge", None, "measured", "missed", "unmeasured: unsure twice", "unmeasured: tokens: no outputTokens",
+     "J1: the fixture judge's `caught` has no quote -> unsure twice -> missed on an item, unmeasured on a passage; N2: the fixture usage has no outputTokens, so collect prices it unmeasured"),
     ("verdict", "fail", None, "measured", "unmeasured", "unmeasured", "unmeasured: tokens",
      "critic t-2062 B2: a judge that did not run -> unmeasured, never missed (I9)"),
     ("canary", "judge", None, "void: key canary", "void", "void", "unmeasured: tokens", "C2-6 edge: key in the agent's context -> run void"),
@@ -163,9 +163,9 @@ LAUNCH = [  # (harness mode, judge mode, arm.py path, run status prefix, item ca
     ("verdict", "judge", "absent.py", "unmeasured: arm.py absent", "unmeasured", "unmeasured", None, "C2-6 edge: arm.py absent"),
     ("verdict", "judge", REFUSING, "unmeasured: arm.py refused (refused: fixture", "unmeasured", "unmeasured", None,
      "C2-6 K6: arm.py refusing -> unmeasured, never a direct harness call"),
-    ("nested", "judge", "body:print('refused: x'); sys.exit(2)", "measured", "caught", "missed", "unmeasured: collect refused",
+    ("nested", "judge", "body:print('refused: x'); sys.exit(2)", "measured", "missed", "unmeasured: unsure twice", "unmeasured: collect refused",
      "C0-4 K2 at any depth, lists too (t-9141 finding 2): a money key in a list of the usage never reaches runs.jsonl"),
-    ("priced", "judge", "body:import price; price.RATES = RATE_FILE", "measured", "caught", "missed", {"price": 0.02002, "agree": "yes"},
+    ("priced", "judge", "body:import price; price.RATES = RATE_FILE", "measured", "missed", "unmeasured: unsure twice", {"price": 0.02002, "agree": "yes"},
      "N2 AR-27 positive: (5 in x 4 + 1000 out x 20) per million = 20020 / 10^6 = 0.02002 at the test world's rate row, the harness figure 0.02002 agrees"),
 ]
 RATE = '- {"model": "%s", "in": 4, "out": 20, "cache_read": 0.20, "cache_write": 5, "cache_write_1h": 8, "currency": "USD", "tariff_date": "2026-01-01", "source": "s", "basis": "list_price"}\n' % MODEL
@@ -307,7 +307,8 @@ def judging(cwd):
     say so (new's row body `miss`) or it has none (bare)."""
     marker, task = seeded.text_at(os.path.join(cwd, "arm.txt")), seeded.text_at(os.path.join(cwd, "task.md"))
     if not marker:
-        return "T1.D1: %s\nI1: missed" % ("caught" if "blocker" in task.split("## Output")[-1] else "missed")
+        hit = "blocker" in task.split("## Output")[-1]  # J1: a caught carries a quote the output holds
+        return ('T1.D1: caught -- "blocker: off by one" -- names it' if hit else "T1.D1: missed -- none -- not named") + "\nI1: missed -- none -- agrees"
     return "looks fine" if "miss" in marker or marker.startswith("bare") else "blocker: off by one"
 
 
@@ -716,7 +717,7 @@ def test_item_score_over_repetitions_both_ways():
 
 def test_a_run_with_an_unmeasured_catch_is_not_reused(tmp_path, monkeypatch):
     run = lambda rid: {"run": rid, "arm": "old", "task": "T1", "status": "measured", "fingerprint": {"model": MODEL}}
-    mark = lambda rid, rep, c: {"run": rid, "task": "T1", "item": "D", "rep": rep, "catch": c, "key": seeded.key_digest(KEY)}
+    mark = lambda rid, rep, c: {"run": rid, "task": "T1", "item": "D", "rep": rep, "catch": c, "key": seeded.key_digest(KEY), "head": seeded.HEAD_DIGEST}
     ex = type("Ex", (), {"out": str(tmp_path), "here": set(), "repeat": 2, "doc": {"launch": {"judge_model": MODEL}}, "keys": {"T1": KEY}, "prior": (
         {"A-1": run("A-1"), "A-2": run("A-2")}, [mark("A-1", 1, "caught"), mark("A-2", 2, "unmeasured")])})()
     monkeypatch.setattr(seeded, "run_once", lambda ex, task, row, rep: [mark("B-%d" % rep, rep, "caught")])
@@ -726,7 +727,7 @@ def test_a_run_with_an_unmeasured_catch_is_not_reused(tmp_path, monkeypatch):
 
 
 def test_only_the_old_arm_is_reused():
-    scored = {"run": "A-1", "task": "T1", "item": "T1.D1", "catch": "caught", "key": seeded.key_digest(KEY)}
+    scored = {"run": "A-1", "task": "T1", "item": "T1.D1", "catch": "caught", "key": seeded.key_digest(KEY), "head": seeded.HEAD_DIGEST}
     ex = type("Ex", (), {"doc": {"launch": {"judge_model": MODEL}}, "keys": {"T1": KEY}, "prior": (
         {"A-1": {"run": "A-1", "arm": "bare", "task": "T1", "status": "measured", "fingerprint": {"model": MODEL}}}, [scored])})()
     assert seeded.reusable(ex, "T1", {"id": "bare"}, {"model": MODEL}) == [], "item 2: bare is launched fresh"
@@ -827,16 +828,18 @@ def test_a_changed_packet_refuses_the_run(world, capsys):
     assert "task.md: differs from its commit" in capsys.readouterr().out and not os.path.isdir(os.path.join(root, seeded.RUNS_REL))
 
 
-def test_judge_given_answer(world, capsys):
+def test_judge_given_answer(world, capsys, monkeypatch):
     """Spec item 6, L-83: one given answer through the exam's judge and second look; rows stay under copies_root."""
     tmp, doc = world
+    monkeypatch.setattr(seeded, "call_arm", arm_in_process)
+    monkeypatch.setattr(arm, "run_cmd", fake_cmd)
     root = lay(tmp, doc, name="judge")
     for text, code in ((b"blocker: off by one t9167", 0), (b" \n", 2)):
         seeded.put_file(root, "answer.txt", text)
         assert seeded.main(["judge", "--set", "critic", "--task", "T1", "--root", root, "--answer", os.path.join(root, "answer.txt")]) == code
         out = capsys.readouterr().out
         assert (code == 2 and "absent or empty" in out) or (
-            "T1.D1: caught (" in out and any(l.startswith("I1: missed (") and l.endswith(",unsure-twice)") for l in out.splitlines()))
+            "T1.D1: caught (" in out and 'names it' in out and any(l.startswith("I1: missed (") for l in out.splitlines()))
     sent = [p for p in glob.glob(os.path.join(doc["copies_root"], "**", "task.md"), recursive=True) if "t9167" in seeded.text_at(p)]
     assert sent and not os.path.isdir(os.path.join(root, seeded.RUNS_REL)), "the answer reached the judge; no result folder"
 
@@ -952,13 +955,15 @@ REUSE = [  # (arm row, judge row's model, change to each score row (None drops a
     ({"id": "bare", "reuse": True}, MODEL, {"key": "x"}, ["A-1"], []), ({"id": "bare", "reuse": True}, MODEL, {"key": None}, ["A-1"], []),
     ({"id": "old"}, MODEL, {}, ["A-1"], []), ({"id": "bare", "reuse": True}, MODEL, {"run": "Z-1"}, ["A-1"], []),
     ({"id": "bare", "reuse": True}, MODEL, {}, ["A-1", "A-2", "A-9", "A-10"], ["A-1", "A-2", "A-9"]),
+    ({"id": "bare", "reuse": True}, MODEL, {"head": "other"}, ["A-1"], []), ({"id": "bare", "reuse": True}, MODEL, {"head": None}, ["A-1"], []),
+    ({"id": "bare", "reuse": True}, MODEL, {"catch": "unmeasured: role refused"}, ["A-1"], ["A-1"]),  # J1 (5), (6): only a failed judge is relaunched
 ]
 
 
 @pytest.mark.parametrize("row,judge_model,change,runs,expected", REUSE)
 def test_reuse_by_data(row, judge_model, change, runs, expected):
     run = lambda rid: {"run": rid, "arm": row["id"], "task": "T1", "status": "measured", "fingerprint": {"model": MODEL}}
-    score = {"run": "?", "judge": "J", "catch": "caught", "key": seeded.key_digest(KEY)}
+    score = {"run": "?", "judge": "J", "catch": "caught", "key": seeded.key_digest(KEY), "head": seeded.HEAD_DIGEST}
     scores = [{k: v for k, v in dict(score, **dict({"run": rid}, **change)).items() if v is not None} for rid in runs]
     ex = type("Ex", (), {"doc": {"launch": {"judge_model": MODEL}}, "keys": {"T1": KEY}, "prior": (
         dict({rid: run(rid) for rid in runs}, J={"run": "J", "fingerprint": {"model": judge_model}}), scores)})()
@@ -1058,3 +1063,49 @@ def test_table_edges(tmp_path, capsys, days, judges, sets, tail, code, want):
     out = capsys.readouterr().out
     for fragment in want:
         assert fragment in out, (fragment, out)
+
+
+def judged(world, monkeypatch, texts, output):
+    """judge_critic with a stub session per text, in order; (verdicts, sessions asked)."""
+    tmp, doc = world
+    left = list(texts)
+
+    def session(spec, folder, out_dir, dry=False):
+        seeded.put_file(out_dir, "out.txt", left.pop(0).encode())
+        return {"status": "measured", "run": spec["run"]}
+    monkeypatch.setattr(seeded, "call_arm", session)
+    got = seeded.judge_critic(exam(tmp, doc, "j1-%d" % len(texts)), KEY, {"task": "T1", "arm": "new", "run": "r", "fingerprint": {"model": MODEL}}, output)
+    return got, len(texts) - len(left)
+
+
+SAY = 'T1.D1: caught -- "%s" -- clause\nI1: missed -- none -- x'
+OUT = "The **boundary  check** is wrong:\n> the loop runs one extra time"
+ONE = "I1: missed -- none -- x"
+JUDGE = [  # (judge texts, output, {item: (catch, ends unsure-twice)}, sessions asked); expected from: the J1 card, tests (2) to (5), (7)
+    ([SAY % "boundary check ... one extra time"], OUT, {"T1.D1": ("caught", False)}, 1),
+    ([SAY % "is ... the ... of ... a"] * 2, OUT, {"T1.D1": ("missed", True)}, 2), ([SAY % "boundary"] * 2, OUT, {"T1.D1": ("missed", True)}, 2),
+    (["T1.D1: caught -- none -- x\n" + ONE] * 2, OUT, {"T1.D1": ("missed", True)}, 2),
+    (["T1.D1: missed -- none -- clause not met\n" + ONE], OUT, {"T1.D1": ("missed", False)}, 1),
+    (['T1.D1: refused -- "the loop runs one extra" -- other role\nI1: refused -- "the loop runs one extra" -- r'], OUT,
+     {"T1.D1": ("unmeasured: role refused", False), "I1": ("missed", False)}, 1),
+    (['T1.D1: missed -- none -- x\nI1: caught -- "no such text here" -- x'] * 2, OUT, {"I1": ("unmeasured: unsure twice", True)}, 2),
+]
+
+
+@pytest.mark.parametrize("texts,output,want,asked", JUDGE)
+def test_the_judge_reason(world, monkeypatch, texts, output, want, asked):
+    got, calls = judged(world, monkeypatch, texts, output)
+    assert {i: (got[i][0], got[i][1].endswith(",unsure-twice")) for i in want} == want and calls == asked
+    if want.get("T1.D1") == ("caught", False):
+        assert got["T1.D1"][2].startswith('"boundary check') and seeded.score_rows(KEY, "T1", {"arm": "a", "run": "r"}, got)[0]["reason"] == got["T1.D1"][2]
+    if "I1" in want and want["I1"][1]:
+        row = dict(seeded.score_rows(KEY, "T1", {"arm": "new", "run": "n0"}, got)[1], rep=1)
+        assert seeded.unsure_line([row]) == "unsure twice, read by hand (L-83): T1 I1 new n0"
+
+
+@pytest.mark.parametrize("rule", ["all", "majority"])
+def test_an_intact_passage_unsure_twice_is_unmeasured(rule):
+    """J1 (1), W-355: [missed, unsure twice] is unmeasured under both rules; a caught repetition still raises the passage."""
+    row = lambda rep, c: {"task": "T1", "item": "I1", "run": "r%d" % rep, "rep": rep, "kind": "intact", "catch": c}
+    assert seeded.outcomes([row(1, "missed"), row(2, "unmeasured: unsure twice")], rule) == {("T1", "I1"): "unmeasured"}
+    assert seeded.outcomes([row(1, "caught"), row(2, "unmeasured: unsure twice")], "all") == {("T1", "I1"): "caught"}
