@@ -1085,6 +1085,7 @@ JUDGE = [  # (judge texts, output, {item: (catch, ends unsure-twice)}, sessions 
     ([SAY % "boundary check ... one extra time"], OUT, {"T1.D1": ("caught", False)}, 1),
     (['T1.D1: caught -- "boundary check ... one extra time" -- catch: "names the boundary"\n' + ONE], OUT, {"T1.D1": ("caught", False)}, 1),  # AR-1: a clause that quotes the key
     (['T1.D1: `caught` -- "boundary check ... one extra time" -- names it\n' + ONE], OUT, {"T1.D1": ("caught", False)}, 1),  # AR-2: a word in backticks
+    (['T1.D1: caught — "boundary check ... one extra time" — names it\n' + ONE], OUT, {"T1.D1": ("caught", False)}, 1),  # W-355: em dashes
     ([SAY % "boundary check ... is"] * 2, OUT, {"T1.D1": ("missed", True)}, 2),  # a fragment of under 4 letters
     ([SAY % "one extra time ... boundary check"] * 2, OUT, {"T1.D1": ("missed", True)}, 2),  # fragments out of order
     ([SAY % "is ... the ... of ... a"] * 2, OUT, {"T1.D1": ("missed", True)}, 2), ([SAY % "boundary"] * 2, OUT, {"T1.D1": ("missed", True)}, 2),
@@ -1105,6 +1106,12 @@ def test_the_judge_reason(world, monkeypatch, texts, output, want, asked):
     if "I1" in want and want["I1"][1]:
         row = dict(seeded.score_rows(KEY, "T1", {"arm": "new", "run": "n0"}, got)[1], rep=1)
         assert seeded.unsure_line([row]) == "unsure twice, read by hand (L-83): T1 I1 new n0"
+
+
+def test_the_intact_preamble_is_in_the_head_digest():
+    """Critic t-9252 note B: the preamble is judge text, so a change to it ends reuse as a change to JUDGE_HEAD does."""
+    sha = lambda text: seeded.hashlib.sha256(text.encode()).hexdigest()
+    assert seeded.HEAD_DIGEST == sha(seeded.JUDGE_HEAD + seeded.INTACT_PREAMBLE) != sha(seeded.JUDGE_HEAD)
 
 
 @pytest.mark.parametrize("rule", ["all", "majority"])

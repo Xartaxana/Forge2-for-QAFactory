@@ -667,6 +667,7 @@ def parse_marks(text, ids):
     seen, why = {}, {}
     for item, word, rest in MARK.findall(text):
         seen.setdefault(item, set()).add(word.lower())
+        rest = re.sub(r"\s[—–]\s", " -- ", rest)  # W-355: a spaced em or en dash is the `--` between parts
         why.setdefault((item, word.lower()), rest.strip().lstrip("-").strip() or "none given")
     return {i: (min(seen[i]), why[(i, min(seen[i]))]) if len(seen.get(i, ())) == 1 else ("unsure", "none given") for i in ids}
 
@@ -706,7 +707,7 @@ def checked(mark, output):
 
 def judge_prompt(key, ids, label, text):
     rows = {r["id"]: "catch: " + r["catch"] for r in key["items"]}
-    rows.update({p["id"]: "intact passage (caught = the output raises a blocker on it): " + p["passage"]
+    rows.update({p["id"]: INTACT_PREAMBLE + p["passage"]
                  for p in key.get("intact", [])})
     return JUDGE_HEAD % label + "".join("- %s: %s\n" % (i, rows[i]) for i in ids) + "\n## Output %s\n\n%s\n" % (label, text)
 
@@ -815,7 +816,8 @@ def verdicts_for(ex, task, tree, run_row, text):
     return found
 
 
-HEAD_DIGEST = hashlib.sha256(JUDGE_HEAD.encode()).hexdigest()  # a row judged under another head is never reused (J1)
+INTACT_PREAMBLE = "intact passage (caught = the output raises a blocker on it): "  # judge text too (critic t-9252 note B)
+HEAD_DIGEST = hashlib.sha256((JUDGE_HEAD + INTACT_PREAMBLE).encode()).hexdigest()  # a row judged under another head is never reused (J1)
 
 
 def key_digest(key):
