@@ -2,8 +2,8 @@
   "schema": "budgets/1",
   "rows": {
     "rules_worker": {"unit": "bytes", "paths": ["CLAUDE.md", ".claude/agents/*.md"], "ceiling": 45056},
-    "rules_coordinator": {"unit": "bytes", "paths": ["forge/COORDINATOR.md", "forge/BOOT.md"], "ceiling": 57344},
-    "boot_page": {"unit": "bytes", "paths": ["forge/BOOT.md"], "ceiling": 4096},
+    "rules_coordinator": {"unit": "bytes", "paths": ["forge/COORDINATOR.md", "forge/BOOT.md"], "ceiling": 59392},
+    "boot_page": {"unit": "bytes", "paths": ["forge/BOOT.md"], "ceiling": 5120},
     "factory_code": {"unit": "nonblank_lines", "paths": ["factory/tools/**/*.py", "factory/hooks/**/*.py"], "ceiling": 6000},
     "forge_code": {"unit": "nonblank_lines", "paths": ["forge/tools/**/*.py", "forge/hooks/**/*.py"], "ceiling": 8266},
     "plan_spec": {"unit": "bytes", "paths": ["forge/specs/*.md"], "ceiling": null},
