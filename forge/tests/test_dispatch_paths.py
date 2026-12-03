@@ -294,3 +294,12 @@ def test_dispatch_new_context(tmp_path, capsys, monkeypatch, role, owns, boom, c
     assert [w for w in words if w not in out] == [] and any(x.startswith("context") for x in out.splitlines()) == bool(words)
     j = tmp_path / "logs/journal/s1.jsonl"
     assert (j.exists() and '"event": "prepare"' in j.read_text()) == (not code)
+
+
+def test_shared_cut_and_glob_keep_old_outputs():  # L-134: the old edge outputs of dispatch.cut and dispatch.hit
+    import size_ratchet
+    x = " " + "a" * 200 + " "
+    assert [dispatch.cut(x, True), dispatch.cut(x, False), dispatch.cut("a" * 201, False)] == ["a" * 200, "a" * 200, "a" * 200 + "..."]
+    assert dispatch.cut("a" * 201, True) == "a" * 201
+    assert (dispatch.hit("forge/tools/x.py", "forge/tools/*.py", False), dispatch.hit("forge/tools/a/x.py", "forge/tools/*.py", False)) == (True, False)
+    assert size_ratchet.glob("a/b", "a/*") and not size_ratchet.glob("a/b/c", "a/*")

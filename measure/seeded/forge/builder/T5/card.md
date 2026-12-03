@@ -46,3 +46,5 @@ def main(argv=None):
 if __name__ == "__main__":
     sys.exit(main())
 ~~~
+
+Version 2 (t-9233 N2, 03.12.2026): task.md carries the printed context block, produced by `python -B forge/tools/dispatch.py --root <clone of forge2-repo at ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe> context --owns 'forge/tools/carriers_report.py (new)' forge/tests/test_token_tools.py` (stdout, LF turned to CRLF).
