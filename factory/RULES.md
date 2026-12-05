@@ -2,6 +2,8 @@
 
 Rules of the factory's craft, for whoever changes the factory (not for the factory's own roles). Restored from the old forge at sha b01363a15: the rules behind `docs/FACTORY_RULES_INDEX.md` (full text `ai-packages/qa-factory/design/factory-rules.md`, ids FR-n) and `docs/ARCHITECTURE_INDEX.md` (full text `ai-packages/qa-factory/design/architecture.md`, ids AR-n), grouped by the old headings; reasons and examples dropped. An AR invariant that restated an FR rule is merged into that rule's line, and its id stands on that heading's `carry:` line. `P<n>` is a line of `forge/PRINCIPLES.md`. Old package tools do not exist here: a duty a tool would enforce ends `(tool: none yet)`. Each `carry:` line names the carry-ledger ids restored under its heading.
 
+For the implementation choices behind each factory epic, see [Как реализовывать эпики с минимумом кода](../forge/specs/reports/factory-design.md#как-реализовывать-эпики-с-минимумом-кода).
+
 ## Refusals and doors
 - The door a refusal names is one the refused party can use: a role's refusal names a command in that role's own permitted set, the orchestrator's names an orchestrator operation; a refusal never names a path or tool the refused party cannot reach and never leaves it without a move; a test opens every door a refusal names (P15).
 - A reason owned by the factory is reported to a person, in a section that says it is the factory's, and never put to them as a choice: nothing is asked of a person for the factory's own defects; every reason reaching a person carries an owner, and only `product`, `person` and `environment` reasons are phrased as decisions.
