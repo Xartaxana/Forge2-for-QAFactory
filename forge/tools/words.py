@@ -201,7 +201,7 @@ def cite_findings(rel, n, rid, records):
     scope = rec.get("scope")
     if scope == "unknown":
         return [], [where + " scope unknown: for the owner"]
-    if rel != WORKLIST and scope != "both" and (scope == "forge") == rel.startswith("factory/"):
+    if rel not in (WORKLIST, "forge/board/plan.json") and scope != "both" and (scope == "forge") == rel.startswith("factory/"):
         msg = where + " scope mismatch (record scope: %s)" % scope
         return ([msg], []) if rec.get("scope_by") == "owner" else ([], [msg + ", named by the %s: for the owner" % rec.get("scope_by")])
     return [], []

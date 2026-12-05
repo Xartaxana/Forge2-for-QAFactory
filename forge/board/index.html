@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Планирование · Forge</title><link rel="stylesheet" href="/board.css">
+</head><body>
+<aside class="rail">
+  <div class="brand"><span class="mark" aria-hidden="true">F</span>Forge <span class="brandnum">02</span></div>
+  <nav id="areas" aria-label="Направление проекта">
+    <a data-area="factory" href="#factory/board">Фабрика</a><a data-area="forge" href="#forge/board">Forge</a>
+  </nav>
+  <div class="rail-label">Представления</div>
+  <nav aria-label="Представления">
+    <button data-view="map"><i class="navicon tree-icon"></i>Карта эпиков</button>
+    <button data-view="board"><i class="navicon board-icon"></i>Доска</button>
+    <button data-view="backlog"><i class="navicon list-icon"></i>Бэклог</button>
+    <button data-view="tree"><i class="navicon tree-icon"></i>Дерево целей</button>
+  </nav>
+  <nav class="questions-nav" aria-label="Вопросы владельцу">
+    <button data-view="questions"><i aria-hidden="true" class="question-icon">?</i>Вопросы <span id="questionCount" class="question-count"></span></button>
+  </nav>
+  <div id="filterLabel" class="rail-label">Эпики текущих задач</div><div id="epics"></div>
+  <div class="rail-foot"><span class="live"></span>Локальный репозиторий</div>
+</aside>
+<main>
+  <header><span>Forge 2</span><span class="slash">/</span><strong>Планирование</strong><span id="calibration" role="status">Калибровка · загрузка…</span></header>
+  <div class="workspace">
+    <h1>План фабрики</h1>
+    <p class="goal">Цель фабрики — повышать качество выпускаемого продукта.</p>
+    <div class="toolbar"><div class="view-title"><h2 id="viewTitle">Доска задач</h2><span id="total" class="pill"></span></div>
+      <label class="search"><i aria-hidden="true"></i><input id="search" type="search" placeholder="Поиск по задачам" aria-label="Поиск по задачам"></label>
+    </div>
+    <div id="milestoneBar" class="milestone-bar" hidden>
+      <label>Контрольная точка <select id="checkpoint"></select></label>
+      <label>Фаза проекта <select id="phase"></select></label>
+    </div>
+    <div id="context"></div>
+    <div id="notice" role="status"></div>
+    <section id="content" aria-label="Задачи"></section>
+  </div>
+</main>
+<dialog id="detail"><div id="detailBody"></div></dialog>
+<script src="/board.js" defer></script></body></html>

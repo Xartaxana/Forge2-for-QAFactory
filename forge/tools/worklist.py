@@ -32,6 +32,9 @@ import journal  # noqa: E402 -- one OS lock form (take_lock), session id form, t
 import words  # noqa: E402 -- the one resolver of W- ids
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.dirname(HERE))
+from board import answers as board_answers
+
 LIST, ROWS, SCHEMA = words.WORKLIST, "forge/worklist-rows.yaml", "worklist/1"
 STATES = ("open", "in_work", "held", "done", "dropped")
 FOR, PRIO, TEXT_MAX, MAX_AHEAD = ("lead", "architect", "owner"), ("P1", "P2", "P3"), 500, 366
@@ -627,17 +630,11 @@ def cmd_view(root, a):
         print(json.dumps({"schema": "worklist-view/1", "empty": note}) if a.json and note.startswith("no") else note)
         return 0 if note.startswith("no") else 2
     view = build_view(root, rows, data, a.for_, a.release)
+    board_answers.attach_to_view(view, root)
     if a.json:
         print(json.dumps(view, ensure_ascii=False))
         return 0
-    for g in view["groups"]:
-        print("== %s" % g["label"])
-        for r in g["records"]:
-            print("%s %s %s%s%s %s" % (r["id"], r["state"], r["priority"] or "-", " re-decide" if r["due"] else "",
-                                       " release passed: %s" % r["release_passed"] if r["release_passed"] else "", r["text"]))
-    print(view["empty"] or "held: %d" % view["counts"]["held"])
-    if view["release_error"]:  # the card's edge: unknown in the release view, never shown as none passed (finding 8)
-        print("release: unknown -- %s" % view["release_error"].splitlines()[0])
+    board_answers.print_view(view)
     return 0
 
 
