@@ -166,7 +166,7 @@ G. scenarios file, «Собрать требования и цель»: «в т�
 Lead's list (`dispatch.py context --all --owns <file>`) plus Grep -i; per file:
 - plan -> `forge/refs.json` (no `file:line` token), `test_ratchets.py` (edits inside lines), `test_refs.py` (path), `words.py` (no `###` or numbered item added): unchanged.
 - `factory-design.md` -> `forge/BOOT.md` (link by path): unchanged. Scenarios file -> none; `factory-design.md` links its anchors: unchanged, no heading edited.
-- part10, part2b, frame -> `forge/refs.json` allow rows (`A37`, `plan 26.11`; `["A37", "A38", ...]`; one legacy token): unchanged (small choice 2). part3 -> none.
+- part10, part2b, frame -> `forge/refs.json` allow rows for pre-existing card-like examples, a date and a legacy token: reviewed with the A37 heading (small choice 2). part3 -> none.
 Future files (absent; Glob `factory/**`: `RULES.md`, `data/secret-patterns.yaml`; readers from owning cards):
 - `requirements.md` -> `pages_check.py`, `context.py` (`sources`, `plan`), `critic.py` G3.C, `seeded.py`: A37 via C2-2's builder.
 - `record-schema.yaml` -> `record.py` (path literal) C3-1, `exit_check.py` C3-3, `docs_build.py` C3-5, `world.py` (`saved_copy` a path: copies referenced, X3 clean; literal skipped) C3-4 by A37's C3-1 text; `rows.py` W1, `context.py`, `critic.py`, `ask.py`, `export_md.py`, `dashboard.py`, `run_stage.py`: unchanged (`load()` ignores unread fields).

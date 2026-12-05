@@ -84,16 +84,6 @@
  ],
  "allow": [
   {
-   "file": "forge/worklist.yaml",
-   "token": "A37",
-   "reason": "L-141 names the proposed card in the requirements-completeness draft. Remove this allowance when its card heading lands."
-  },
-  {
-   "file": "forge/specs/20261126-forge2-light-factory-spec-part10.md",
-   "token": "A37",
-   "reason": "look-alike or old key in a forge 2 spec file written before B13 (seeded at landing; the Lead prunes as the files are fixed)"
-  },
-  {
    "file": "forge/specs/20261126-forge2-light-factory-spec-part10.md",
    "token": "plan 26.11",
    "reason": "look-alike or old key in a forge 2 spec file written before B13 (seeded at landing; the Lead prunes as the files are fixed)"
@@ -182,6 +172,11 @@
    "file": "forge/specs/20261126-forge2-light-factory-spec-part6.md",
    "token": "B22",
    "reason": "plan-record node B22, no card heading: card B15 names the rule-cut gate it shares a reader with (D-15, Lead 01.12.2026)"
+  },
+  {
+   "file": "forge/specs/20261203-seeded-keys-k1r-c3-answers.md",
+   "token": "forge/specs/20261125-forge2-light-factory-plan.md:2052",
+   "reason": "Exact historical carrier in three synthetic exam answers, kept verbatim for scoring. The citation belongs to the examinee sample."
   }
  ],
  "legacy": [
@@ -193,7 +188,10 @@
   {
    "file": "forge/specs/20261125-forge2-light-factory-spec-part2b.md",
    "reason": "Three pre-existing historical locators in the C2 copy, taken from HEAD before the regression contract edit.",
-   "tokens": ["A37", "A38", "factory-vs-free-agent.md:44-54"]
+   "tokens": [
+    "A38",
+    "factory-vs-free-agent.md:44-54"
+   ]
   },
   {
    "file": "forge/specs/20261125-forge2-light-factory-spec-part4b.md",

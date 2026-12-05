@@ -1,3 +1,4 @@
+# card: B11
 """Verify that repository planning records have a unique home on the board."""
 import json
 import re

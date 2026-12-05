@@ -1,3 +1,4 @@
+// card: B11
 "use strict";
 const $ = selector => document.querySelector(selector);
 const labels = {idea:"Идея",specified:"Спека готова",in_work:"В работе",done:"Готово",held:"На паузе",dropped:"Снято"};

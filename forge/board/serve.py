@@ -1,3 +1,4 @@
+# card: B11
 """Local Forge board. Run python forge/board/serve.py --open from any directory."""
 import argparse
 from datetime import datetime, timezone
@@ -25,6 +26,7 @@ LOCK = threading.Lock()
 CHECKOUT = hashlib.sha256(os.fsencode(FORGE.resolve())).hexdigest()
 sys.path.insert(0, str(FORGE / "tools"))
 import journal  # Forge's cross-process file lock, shared by every port for this checkout.
+import answers
 import words as registry
 ASSETS = {"/": ("index.html", "text/html"), "/board.js": ("board.js", "text/javascript"),
           "/board.css": ("board.css", "text/css")}
@@ -59,7 +61,7 @@ def snapshot(raw=None):
     records = {r["id"]: r for r in json.loads(STORE.read_bytes())["records"]}
     word_bytes = WORDS.read_bytes()
     words = {r["id"]: r for r in json.loads(word_bytes)["records"]}
-    responses = list(registry.board_answers(words.values()))
+    responses = list(answers.board_answers(words.values()))
     questions = []
     mapped = {t["id"] for t in plan["tasks"]}
     for task in plan["tasks"]:
@@ -121,7 +123,7 @@ def answer_question(body, current):
         fields["related"] = q["related"]
     record = dict(kind="word", date=datetime.now().strftime("%Y-%m-%d~%H:%M"),
                   scope=area, scope_by="lead", asked="\n".join(filter(None, (q["text"], q.get("context")))),
-                  carrier=registry.BOARD_ANSWER + urlencode(fields), words=answer,
+                  carrier=answers.BOARD_ANSWER + urlencode(fields), words=answer,
                   executed_in=["forge/board/plan.json · " + q["id"]], open=None)
     # Other sessions allocate W-IDs independently. The registry writer checks them under its lock.
     for _ in range(3):

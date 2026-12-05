@@ -22,28 +22,11 @@ import json
 import os
 import re
 import sys
-from urllib.parse import parse_qs
 
 import journal  # one OS lock form with the journal (B14): take_lock, jdir, the linked-worktree rule
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REG = "forge/owner-words.yaml"
-BOARD_ANSWER = "forge/board/plan.json#question?"
-
-
-def board_answers(records):
-    """Project the owner's verbatim records onto the question and its related task."""
-    superseded = {r["supersedes"] for r in records if isinstance(r.get("supersedes"), str)}
-    for r in records:
-        carrier = r.get("carrier", "")
-        if r.get("kind") != "word" or not isinstance(carrier, str) or not carrier.startswith(BOARD_ANSWER):
-            continue
-        fields = {k: v[0] for k, v in parse_qs(carrier[len(BOARD_ANSWER):]).items()}
-        if {"task", "question", "mode"} <= fields.keys():
-            yield dict(fields, wordId=r["id"], text=r["words"], asked=r["asked"],
-                       date=r["date"], scope=r["scope"], superseded=r["id"] in superseded)
-
-
 PLAN = "forge/specs/20261125-forge2-light-factory-plan.md"
 BOOT = "forge/BOOT.md"
 PRINCIPLES = "forge/PRINCIPLES.md"
@@ -218,7 +201,7 @@ def cite_findings(rel, n, rid, records):
     scope = rec.get("scope")
     if scope == "unknown":
         return [], [where + " scope unknown: for the owner"]
-    if rel != WORKLIST and scope != "both" and (scope == "forge") == rel.startswith("factory/"):
+    if rel not in (WORKLIST, "forge/board/plan.json") and scope != "both" and (scope == "forge") == rel.startswith("factory/"):
         msg = where + " scope mismatch (record scope: %s)" % scope
         return ([msg], []) if rec.get("scope_by") == "owner" else ([], [msg + ", named by the %s: for the owner" % rec.get("scope_by")])
     return [], []
