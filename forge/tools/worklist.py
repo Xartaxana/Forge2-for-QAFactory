@@ -627,6 +627,16 @@ def cmd_view(root, a):
         print(json.dumps({"schema": "worklist-view/1", "empty": note}) if a.json and note.startswith("no") else note)
         return 0 if note.startswith("no") else 2
     view = build_view(root, rows, data, a.for_, a.release)
+    records, error = words.read_registry(root)
+    if not error:
+        answers = {}
+        for answer in words.board_answers(records):
+            for key in {answer["task"], answer.get("related")} - {None}:
+                answers.setdefault(key, []).append(answer)
+        for group in view["groups"]:
+            for card in group["records"]:
+                if card["id"] in answers:
+                    card["owner_answers"] = answers[card["id"]]
     if a.json:
         print(json.dumps(view, ensure_ascii=False))
         return 0
@@ -635,6 +645,9 @@ def cmd_view(root, a):
         for r in g["records"]:
             print("%s %s %s%s%s %s" % (r["id"], r["state"], r["priority"] or "-", " re-decide" if r["due"] else "",
                                        " release passed: %s" % r["release_passed"] if r["release_passed"] else "", r["text"]))
+            for reply in r.get("owner_answers", []):
+                print("  %s [%s%s] %s" % (reply["wordId"], reply["mode"],
+                      ", superseded" if reply["superseded"] else "", reply["text"]))
     print(view["empty"] or "held: %d" % view["counts"]["held"])
     if view["release_error"]:  # the card's edge: unknown in the release view, never shown as none passed (finding 8)
         print("release: unknown -- %s" % view["release_error"].splitlines()[0])

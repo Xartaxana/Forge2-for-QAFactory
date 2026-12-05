@@ -84,6 +84,11 @@
  ],
  "allow": [
   {
+   "file": "forge/worklist.yaml",
+   "token": "A37",
+   "reason": "L-141 names the proposed card in the requirements-completeness draft. Remove this allowance when its card heading lands."
+  },
+  {
    "file": "forge/specs/20261126-forge2-light-factory-spec-part10.md",
    "token": "A37",
    "reason": "look-alike or old key in a forge 2 spec file written before B13 (seeded at landing; the Lead prunes as the files are fixed)"
