@@ -308,11 +308,11 @@ def judged_texts(rec):
 
 def carrier_exempt(tok, root, pinned):
     """A line reference inside `carrier` passes only when its file is a pinned row of forge/specs/SOURCES.md (`pinned`: repo-relative
-    paths) or lies outside the repository (an absolute or drive path not under `root`); a carrier into a living file is judged."""
+    paths) or lies outside the repository (an absolute path not under `root`); a carrier into a living file is judged."""
     name = tok.rsplit(":", 1)[0].replace("\\", "/")
-    if re.match(r"[A-Za-z]:/", name) or name.startswith("/"):
-        rel = os.path.relpath(name, root).replace("\\", "/") if name.startswith("/") else name
-        if rel.startswith("../") or rel == ".." or re.match(r"[A-Za-z]:/", rel):
+    if name.startswith("/"):  # the tokenizer starts a token after a drive colon, so no token carries a drive letter
+        rel = os.path.relpath(name, root).replace("\\", "/")
+        if rel.startswith("../") or rel == "..":
             return True
         name = rel
     return os.path.normpath(name).replace("\\", "/") in pinned
