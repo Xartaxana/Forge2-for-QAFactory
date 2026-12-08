@@ -1278,3 +1278,7 @@
 {"ts": "2026-12-08T20:40:31Z", "task": "t-9797JGZ", "event": "dispatch", "by": "lead", "note": "node: RD-1; critic reviewed:960aa5b14a3a, handle a081cc67c65f67921"}
 {"ts": "2026-12-08T20:40:41Z", "task": "t-9797JGZ", "event": "ask_owner", "by": "lead", "note": "slug: reds-critic; F-RD1 critic at stage 5 reds: none (rec.) or a G5.C critic row within the gate_rules ceiling 50"}
 {"ts": "2026-12-08T20:42:25Z", "task": "t-9783JGZ", "event": "return", "by": "lead", "note": "designer: PN-2 r1, 38 passages, 39613 bytes (wc -c), refs green, Revision r1 block maps F1-F13"}
+{"ts": "2026-12-08T20:42:27Z", "task": "t-9798JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9798JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T20:42:43Z", "task": "t-9798JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a5eb1116f423c59f5 node: PN-2 reviewed:189bfc48ac0e"}
+{"ts": "2026-12-08T20:42:48Z", "task": "t-9798JGZ", "event": "dispatch", "by": "lead", "note": "node: PN-2; critic re-review: blocker, reviewed:189bfc48ac0e, handle a5eb1116f423c59f5"}
+{"ts": "2026-12-08T20:46:11Z", "task": "t-9784JGZ", "event": "return", "by": "lead", "note": "designer: HP-1 r1, passages HP-P1..P18, card C4-13, 39634 bytes (wc -c), refs green; fork F-HP4 decided by the Lead (a) ask.py --scope project with a person key"}
