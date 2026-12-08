@@ -143,7 +143,16 @@ Decision D-46HOU, road (b). The wrong place is D-43's own: it offered a second w
 - G3 falls with its row: driver-state rows read "git stops, abort, cause removed, merge exits 0". G4-G8 apply where their text survives.
 - Round: the draft is rewritten short by a designer under a new task id; one critic pass as a plan. Windows stays the first test row.
 
+## L-159JGZ reopened, blocker S1: X5 reads the moment of the send itself
+
+Decision D-47HOU. The Lead's road goes: S1-S6 written, both drafts applied, one critic over the applied diff for the S1-S6 surfaces; a blocker there returns here before the apply is kept.
+
+- S1, worded here without the word "attempt" (RF26 uses it for the send it records, and two sends of one delivery launch share one launch attempt): X5's `at` for a `delivery` row is the `seq` of the latest pre-send row of its chain at or before it (RF26 writes one before each send); a re-check revise writes no pre-send row and so keeps its send's; a row with no pre-send row before it uses its own `seq`. K14 gains two cases: a revocation between two sends -> `at` of the second -> none -> an X5 debt; the same inside one launch.
+- S2-S6 by the critic's wording.
+- One check owed in the same round, no blocker: RF1i lets X5 read "the `seq` the hook journaled for a path write"; D-41 holds that a gate reads the record. The Lead reads the clause against D-41; if X5 reads the journal there, it is a work-list record with its own node.
+
 ## Told to the owner
+- L-159JGZ again (D-47HOU): one more hole closed -- a re-send after her revocation is judged by the moment of that re-send; the Lead applies and one critic reads the applied text.
 - L-160JGZ (D-46HOU): the landing design is cut again, on my own earlier offer: a stopped merge has one way out -- abort, remove the cause, merge again; the by-hand repair road and its guards are dropped.
 - L-159JGZ (D-45HOU): the re-walk fixes drafts stand; one last round by the Lead with the critic's six fixes, then one review.
 - L-154 (D-44): the Go follow-ups design stands; the Lead finishes it with the named text fixes, no further review round of the plan.
