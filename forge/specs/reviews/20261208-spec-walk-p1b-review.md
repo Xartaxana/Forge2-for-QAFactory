@@ -44,7 +44,7 @@ F10 (not blocking; section 5 A10 amend; adoption). A10 Delivers (2) reads "instr
 
 - X7 (section 4): the shape matches frame 3 (six columns as X1-X6). It is met on zero entries and its door is the `not_applicable` row (AR-9 holds). A37 L9 writes outcomes `done | not_applicable | unavailable`; p1b adds `asked`, and A37 adopts it when reworked (one row, decision 7).
 - C3-3: p1c removes `within_budget` and p1b adds `knowledge_outcome`. Both are additive to the closed list, with no conflict.
-- Decisions followed: 2, 4, 5, 6 n/a; 3 broken (F4); 7 followed in section 4, DoD broken (F9b); 8 followed (`work_root`, `who_answers` person); 9 followed for linter, doc_language, marathon_minutes, perturbations -> entries (F3 recommendation), broken for result places, parallel groups and test time (F1); 1 broken (F2); 10 not named (F10).
+- Decisions: 1 broken (F2); 2, 4, 5, 6 n/a; 3 broken (F4); 7 followed in section 4, broken in the DoD (F9b); 8 followed; 9 followed for linter, doc_language, marathon_minutes, perturbations -> entries, broken for result places, parallel groups and test time (F1); 10 not named (F10).
 - No refusal of an unknown key is left: the draft removes C3-6 K3 and the `test:` row, and A27's thin pass moves to K1-K7.
 
 ## Spot-checks
@@ -60,21 +60,9 @@ Old quotes, counted with `grep -cF` on HEAD:
 Controls of the same shape: "surface kind" 2, "amended by:" 7, "- Delivers:" 8. All six anchors are unique.
 
 Kept keys, each row checked for a named code reader:
-- work_root -- every tool (paths): yes.
-- commands -- run_tests.py, evidence.py (C3-6 old row): yes.
-- linter -- exit_check.py G4.4 (part 3 gate table, "G4.4 `n/a` without `linter`"): yes.
-- repositories -- hooks, X5, world.py (C3-4 deps "C3-6 (`repositories`)"): yes.
-- stand -- stand.py, run_tests.py (A9 Delivers): yes.
-- raise_permission -- context.py (old row); run_stage.py is new, by C4-1: yes.
-- who_answers -- ask.py, carried only by the C3-6 table itself (grep "who answers|who_answers" finds frame axis 9 and frame 2g only): weak, no finding.
-- stops_waived -- run_stage.py via the C4-1 amend: yes.
-- accept_target -- export_md.py stale (F4).
-- doc_language -- seam (F4).
-- marathon_minutes -- dashboard.py (frame 2f): yes.
-- caps -- A1: yes.
-- mock_base -- exit_check.py `mock_sourced` (A7): yes.
-- change_ref -- none (F5).
-- warn keys -- C4-1 warn line (A30 amends): yes.
+- yes: work_root (every tool); commands (run_tests.py, evidence.py); linter (exit_check.py G4.4, part 3 "G4.4 `n/a` without `linter`"); repositories (hooks, X5, world.py; C3-4 deps); stand (stand.py, run_tests.py; A9); raise_permission (context.py; run_stage.py new); stops_waived (run_stage.py via C4-1 amend); marathon_minutes (dashboard.py, frame 2f); caps (A1); mock_base (`mock_sourced`, A7); warn keys (C4-1 warn line, A30).
+- weak, no finding: who_answers (ask.py) is carried only by the C3-6 table itself; grep "who answers|who_answers" finds only frame axis 9 and frame 2g.
+- found wrong: accept_target (stale export_md.py, F4); doc_language (seam, F4); change_ref (no reader, F5).
 
 t-9211 rows of these cards: 9 (frame 2g knowledge; frame 8/C3-6 work_root; C3-6 keys never, repositories, accept_target, closed list, absent keys; other way: commands, stand). Ruling rows in draft section 7: 10. All 9 are covered, and the extra row is frame 1 layout (A2). The ruling on the "absent keys" row is wrong for result places (F1).
 
@@ -85,7 +73,6 @@ Negatives, each with its control:
 
 ## Trail
 
-- Read: the draft in full; the plan v4 in full.
-- Grep reads: frame lines for 2g, axis 1/2/9, gate table, G6.P; part 3 C3-6 in full and gate classes; part 4-2 A7, A8, A9, A10; parts 6, 8 key amends; part 7 thin pass; RULES Universality lines.
-- Grep reads: t-9211 rows; p1a and p1c at the seams (stops, places, keys, predicates); A37 X row and L9.
-- Commands: `git cat-file -t a9598ad` -> commit; `git diff --stat a9598ad HEAD -- forge/specs factory` -> empty; `wc -c` draft -> 30912; `git log --since=2026-12-02T12:00Z --numstat -- forge/specs/2026112*-spec*.md | wc -l` -> 0.
+- Read: the draft and plan v4 in full.
+- Grep reads: frame (2g, axes, gate table, G6.P); part 3 C3-6; part 4-2 A7-A10; parts 6, 7, 8 C3-6 lines; RULES Universality; t-9211 rows; p1a and p1c at the seams; A37 X row and L9.
+- Commands: `git cat-file -t a9598ad` -> commit; diff a9598ad..HEAD on specs -> empty; `wc -c` draft -> 30912; `git log --since=2026-12-02T12:00Z --numstat` on the spec files -> 0 lines.
