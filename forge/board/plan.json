@@ -317,6 +317,7 @@
     {"id": "L-147", "feature": "exam", "title": "Исправить окно замера в живом прогоне засеянных проверок", "source": "worklist.yaml", "ownerIds": ["W-372", "W-375"]},
     {"id": "L-148", "feature": "tune", "title": "Перечитать строки калибровки 1 на компьютере владельца", "source": "worklist.yaml"},
     {"id": "L-149", "feature": "gates", "title": "Решение Архитектора: остановка отчёта не снимается словом", "source": "worklist.yaml"},
+    {"id": "L-150", "feature": "gates", "title": "Одно чтение нужных полей в fields_present: строки enum_from, X7 и G3.1", "source": "worklist.yaml"},
     {"id": "RELEASE-CI", "feature": "ship", "title": "Настроить CI репозитория релизов фабрики", "source": "owner-words.yaml", "state": "planned", "milestones": ["release"], "ownerIds": ["W-179", "W-209"]},
     {"id": "RELEASE-PACK", "feature": "ship", "title": "Собрать и проверить устанавливаемый пакет фабрики", "source": "owner-words.yaml", "state": "planned", "milestones": ["release"], "ownerIds": ["W-196"]},
     {"id": "BOARD", "feature": "queue", "title": "Вести эпики, фичи, очередь и вехи в панели репозитория", "source": "board/plan.json", "state": "in_work"}
