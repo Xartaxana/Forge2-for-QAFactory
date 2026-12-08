@@ -127,3 +127,5 @@
 {"ts": "2026-12-08T01:38:14Z", "task": "t-9570", "event": "return", "by": "lead", "note": "fix round attempt 4 (opus): N3 T1 N4 N5 fixed at e84df34, red-before N3 row, DoD 76 passed"}
 {"ts": "2026-12-08T01:38:14Z", "task": "t-9580", "event": "prepare", "by": "lead", "note": "prepared: critic t-9580", "issued": true, "role": "critic", "dod": "`python -B -m pytest forge/tests/test_hooks.py forge/tests/test_irreversible.py -q -p no:cacheprovider -k \"foreign or journal or git or wrapper\"`"}
 {"ts": "2026-12-08T01:38:26Z", "task": "t-9580", "event": "dispatch", "by": "lead", "note": "role:critic handle:a24f021e4a67f65a0 reviewed:e84df34"}
+{"ts": "2026-12-08T01:40:35Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-08T01:42:22Z", "task": "t-9574", "event": "return", "by": "lead", "note": "escalated fix round attempt 3 (opus): R1-R4 and recount row at 5e18e77, DoD 156 passed, store_refusals 2.99 s -> 0.11 s; Q1 answered by the Lead (narrow own texts), same round continues"}
