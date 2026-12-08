@@ -1072,3 +1072,6 @@
 {"ts": "2026-12-08T18:41:27Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
 {"ts": "2026-12-08T18:42:51Z", "task": "t-9768JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9768JGZ", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/20261208-myphly-coverage-review.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T18:43:08Z", "task": "t-9768JGZ", "event": "dispatch", "by": "lead", "note": "critic (agent abe4e6bfbe0ef46ba): MyPHLY coverage report review before accept"}
+{"ts": "2026-12-08T18:43:20Z", "task": "t-9764JGZ", "event": "return", "by": "lead", "note": "builder last round 3f4c3b7: F1-F5, F7, F9, F10 done, F8 listed (refs.py not owned); DoD 483, 45 passed, refs green"}
+{"ts": "2026-12-08T18:43:20Z", "task": "t-9769JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9769JGZ", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/20261208-l162-doors-rereview.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T18:43:33Z", "task": "t-9769JGZ", "event": "dispatch", "by": "lead", "note": "critic: reviewed:61e6d45 re-review: tier, bounded per L-166JGZ (diff 61e6d45..3f4c3b7)"}
