@@ -1427,3 +1427,4 @@
 {"ts": "2026-12-08T22:31:10Z", "task": "t-9823JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a97015b68c6ea8b33"}
 {"ts": "2026-12-08T22:31:11Z", "task": "t-9824JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a0ac66cf53f7f61f5"}
 {"ts": "2026-12-08T22:31:11Z", "task": "t-9825JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:ae1f8310b23e06153"}
+{"ts": "2026-12-08T22:42:20Z", "task": "t-9822JGZ", "event": "return", "by": "lead", "note": "designer TQ-1 r0: 19 passages, 6 forks ruled (a) by the Lead; 32390 B; Olds once; refs green; no new gate row; to critic plan review"}
