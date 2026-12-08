@@ -1465,3 +1465,4 @@
 {"ts": "2026-12-08T23:07:22Z", "task": "t-9831JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9831JGZ", "issued": true, "role": "designer", "owns": ["forge/specs/20261208-tc1b-g4-judgment-draft.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T23:07:50Z", "task": "t-9831JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a002826c8d25cdaa1 node: TC-1b"}
 {"ts": "2026-12-08T23:07:50Z", "task": "t-9830JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a6513f3090914c72d node: TC-1a"}
+{"ts": "2026-12-08T23:09:29Z", "task": "t-9824JGZ", "event": "return", "by": "lead", "note": "designer SD-1 r1: B1 (action secret_write, row id in target), B2, F3-F7 fixed; 38699 B; 29 Olds once (parts or OB-2 News); refs green; to re-review"}

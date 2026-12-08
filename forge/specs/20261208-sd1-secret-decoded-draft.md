@@ -23,14 +23,7 @@ Lead rulings (08.12.2026, the owner may cancel): F-SD1-1 (a) base64 and hex a na
 
 ## 1. Scope, findings, variety walk, invariants
 
-**Amends:**
-- part 3b: C4-11 Delivers, keys, test, edges, Readers; C4-10 Delivers, owns, keys, test, edges, Readers; C4-5 edges, test; C4-3 PERMISSIONS, K18.
-- frame 2a: the permission row.
-- part 3: C3-1 `permitted`, K14.
-- part 5: A25 edges, K2, test.
-- OB-2 News: OB2-P4, OB2-P8 (two disjoint spans), OB2-P12. Each applies after its OB-2 passage.
-
-**Adds:** one enum value, `secret_write` of the permission row's `action`. No table row, no table key, no field, no file.
+**Amends:** part 3b C4-11 (Delivers, keys, test, edges, Readers), C4-10 (Delivers, owns, keys, test, edges, Readers), C4-5 (edges, test), C4-3 (PERMISSIONS, K18); frame 2a (the permission row); part 3 C3-1 (`permitted`, K14); part 5 A25 (edges, K2, test); OB-2 News of OB2-P4, OB2-P8 (two disjoint spans), OB2-P12, each after its OB-2 passage. **Adds:** the `action` value `secret_write`; no table row or key, no field, no file.
 
 **What `redact` reads** (carriers: R18 in `forge/specs/20261130-collector-card-draft.md` section 5; OB2-P12, P20, P21):
 - JSON-unescape up to `decode.unescape_rounds` (8) and percent decode up to `decode.percent_rounds` (3), per word (a run of non-space characters); a view-only match replaces every raw word it overlaps.
@@ -60,31 +53,21 @@ Lead rulings (08.12.2026, the owner may cancel): F-SD1-1 (a) base64 and hex a na
 - A25 replay: refused; door the `--needs-env` road or her `secret_write` word.
 
 **Variety walk** (frame section 1 axes):
-- axis 7, touched: a `stand` secret kept percent-encoded or JSON-escaped is refused at every gate on `hits`. Under 8 characters it is still not matched (C4-11 K2).
-- axis 8, touched: no profile change. A `secrets` point that is UNPROVEN keeps its exit floor.
-- axes 1-6, 9-13: variety: none. The reading and the permission are byte-level and read no language, surface, runner, readiness, source, destination, stop, document language, group, craft or onboarding state.
+- axis 7, touched: a `stand` secret kept encoded is refused at every gate on `hits`; under 8 characters still not matched (C4-11 K2).
+- axis 8, touched: no profile change; an UNPROVEN `secrets` point keeps its exit floor.
+- axes 1-6, 9-13: variety: none -- the reading and the permission are byte-level and read no language, surface, runner, readiness, source, destination, stop, document language, group, craft or onboarding state.
 
 **Frame invariants touched** (how kept -> what shows it broken):
-- AR-15, P31: one table, one parser, one view reader for `hits` and `redact`; one permission reader (`permitted`) -> a decode call at a second site, or a gate reading fewer views than the redactor.
-- AR-9, P15: every door here is opened by a test -> a doorless refusal.
-- AR-27, AR-28: `decode` absent -> `load` refuses and every gate fails closed. An invalid escape stays as written while the rest of the word decodes -> a crash, an empty hit list, or a word left undecoded on one bad escape.
+- AR-15, P31: one parser, one view reader for `hits` and `redact`, one permission reader -> a decode call at a second site, or a gate reading fewer views than the redactor.
+- AR-9, P15: every door opened by a test -> a doorless refusal.
+- AR-27, AR-28: `decode` absent -> `load` refuses, gates fail closed; an invalid escape stays as written, the rest decodes -> a crash, an empty hit list, or a word left undecoded on one bad escape.
 - P13: her word opens K3 and A25 and is recorded -> a secret gate with no person's door.
-- AR-29: the scope (file, row) is the performer's judgment, shown to her. Code reads no words -> a scope derived from her words.
+- AR-29: the scope (file, row) is the performer's judgment shown to her; code reads no words -> a scope derived from her words.
 - Error direction (C4-5, C4-10, C4-11 edges): a false red over a miss.
 
-**`factory/RULES.md` lines touched** (change check in the DoD):
-- Refusals and doors, lines 1 and 5: each door is opened by a test, and the ban accepts and records her word.
-- One action, one way, lines 1 and 2: one view reader; the one permissions road.
-- Writing factory code, line 1: no new regex. Escapes in tests are built from code points.
-- Measurement and money, the friction line: a false red is counted.
-- Changing the factory, line 2: each producer and its readers land in one commit per card.
+**`factory/RULES.md` lines touched** (change check in the DoD): Refusals and doors, lines 1 and 5 (doors opened by tests; the ban records her word); One action, one way, lines 1 and 2 (one view reader, one permissions road); Writing factory code, line 1 (no new regex, escapes from code points); Measurement and money, the friction line; Changing the factory, line 2 (producer and readers in one commit per card).
 
-**Checks altered** (owner, class):
-- `hits` over views: data, safety (P13).
-- The subcommand printing the table value: data, shape.
-- The door clauses: data, safety.
-- `permitted` for `secret_write` (both fields must match): data, xref.
-- Her `secret_write` allow: intent (her word), safety.
+**Checks altered** (owner, class): `hits` over views -- data, safety (P13); the printed table value -- data, shape; the door clauses -- data, safety; `permitted` both-match for `secret_write` -- data, xref; her `secret_write` allow -- intent, safety.
 
 **Error direction.** `hits` gates outward writes, replays and forge commits, so a wider reading moves it toward false reds: one rewrite or one question to her; a miss is the defect. Her word opens one row on one file, never a gate. Adversarial inputs (assembled at run time):
 - a token percent-encoded whole, as JSON `\u` escapes, or encoded twice -> hit; four times -> no hit (as `redact`)
@@ -295,7 +278,7 @@ Dispatch manifest for the builders:
   - Overlap: Grep for an Old containing any r1 anchor (`permitted\(`, `the literal scope`, `one `permissions` row`, `branch_switch`, `reads no `words``, `ask.py answer` call allowed`, `needs-env`) over `2026120*-draft*.md` gives 2 hits, both PN-2 (PN2k, PN2m), and both on spans SD-1 does not touch. The same shape for `K14 a performer`, `no `allow` option`, `equals the target`, `A permission needs no refused`, `AR-29\); readers` gives 0. Control: the first Grep's PN-2 hits.
   - `secret_write`: 0 hits before this draft. Control: `branch_switch` hit.
   - The reader and blind-spot Greps of section 6.
-- Not measured (no shell): `wc -c` of this file (`estimate` about 39,000 bytes; the Lead runs `wc -c`); `refs.py check` (the Lead runs it); live hook state: environment check is outside this role's tools -- a tier with Bash is needed.
+- Not measured (no shell): `wc -c` of this file (`estimate, not verified`: about 37,000 bytes; the Lead runs `wc -c`; over 40,000 -> `decomposable:` SD1-P18 to P22 as their own part); `refs.py check` (the Lead runs it); live hook state: environment check is outside this role's tools -- a tier with Bash is needed.
 
 ## 9. Forks (options, ruling)
 
