@@ -991,3 +991,6 @@
 {"ts": "2026-12-08T17:54:46Z", "task": "t-9758JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:ada638f63fc87ed8e node: L-89 reviewed:8a2e2f01746de5c0d455cd18d7fd1a91238b4d13"}
 {"ts": "2026-12-08T17:54:56Z", "task": "t-9758JGZ", "event": "dispatch", "by": "lead", "note": "critic: reviewed:8a2e2f0 node: L-89 landing N1 code review; agent ada638f63fc87ed8e"}
 {"ts": "2026-12-08T17:58:05Z", "task": "t-9754JGZ", "event": "return", "by": "lead", "note": "designer fix round 2: draft r1 42517 B by wc -c, refs green; findings 1-8 drafted; re-review next (finding 1 adds a report revision moment)"}
+{"ts": "2026-12-08T17:58:56Z", "task": "t-9759JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9759JGZ", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/20261208-l164-fixes-rereview.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T17:59:05Z", "task": "t-9759JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:afafae158330ded3c node: L-164JGZ reviewed:9e1f0ee12386a8f8db16b47e2c84064a61a0acfd"}
+{"ts": "2026-12-08T17:59:12Z", "task": "t-9759JGZ", "event": "dispatch", "by": "lead", "note": "critic: reviewed:9e1f0ee node: L-164JGZ fixes draft re-review (re-review: blocker); agent afafae158330ded3c"}
