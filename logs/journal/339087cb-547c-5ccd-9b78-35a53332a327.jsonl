@@ -439,3 +439,9 @@
 {"ts": "2026-12-08T12:15:00Z", "task": "t-9647", "event": "prepare", "by": "lead", "note": "prepared: designer t-9647", "issued": true, "role": "designer", "dod": "`wc -c forge/specs/20261208-spec-walk-p2c-draft.md && python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T12:15:00Z", "task": "t-9648", "event": "prepare", "by": "lead", "note": "prepared: designer t-9648", "issued": true, "role": "designer", "dod": "`wc -c forge/specs/20261208-spec-walk-p2d-draft.md && python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T12:15:00Z", "task": "t-9649", "event": "prepare", "by": "lead", "note": "prepared: designer t-9649", "issued": true, "role": "designer", "dod": "`wc -c forge/specs/20261208-spec-walk-p2e-draft.md && python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T12:15:51Z", "task": "t-9646", "event": "dispatch", "by": "lead", "note": "role:designer handle:a8518b31438bed27c"}
+{"ts": "2026-12-08T12:15:51Z", "task": "t-9644", "event": "dispatch", "by": "lead", "note": "role:designer handle:ab83a2ff4576838cb"}
+{"ts": "2026-12-08T12:15:51Z", "task": "t-9645", "event": "dispatch", "by": "lead", "note": "role:designer handle:af954df3a711ad590"}
+{"ts": "2026-12-08T12:15:51Z", "task": "t-9648", "event": "dispatch", "by": "lead", "note": "role:designer handle:a102cbb02c5ffff34"}
+{"ts": "2026-12-08T12:15:51Z", "task": "t-9649", "event": "dispatch", "by": "lead", "note": "role:designer handle:a10839104ab1628c4"}
+{"ts": "2026-12-08T12:15:51Z", "task": "t-9647", "event": "dispatch", "by": "lead", "note": "role:designer handle:a2cd8f7621dc8bcdd"}
