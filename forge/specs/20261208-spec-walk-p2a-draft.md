@@ -1,0 +1,1 @@
+Split by ruling U15 (t-9626): the p2a draft is now `forge/specs/20261208-spec-walk-p2a1-draft.md` (C4-1, C3-2, C3-3, frame 2a; forks P2A-1, -2, -6) and `forge/specs/20261208-spec-walk-p2a2-draft.md` (C4-2, C4-3; forks P2A-3, -4, -5).

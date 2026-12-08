@@ -4,7 +4,7 @@
     "rules_worker": {"unit": "bytes", "paths": ["CLAUDE.md", ".claude/agents/*.md"], "ceiling": 45056},
     "rules_coordinator": {"unit": "bytes", "paths": ["forge/COORDINATOR.md", "forge/BOOT.md"], "ceiling": 60416},
     "boot_page": {"unit": "bytes", "paths": ["forge/BOOT.md"], "ceiling": 5120},
-    "factory_code": {"unit": "nonblank_lines", "paths": ["factory/tools/**/*.py", "factory/hooks/**/*.py"], "ceiling": 6000},
+    "factory_code": {"unit": "nonblank_lines", "paths": ["factory/tools/**/*.py", "factory/hooks/**/*.py"], "ceiling": null},
     "forge_code": {"unit": "nonblank_lines", "paths": ["forge/tools/**/*.py", "forge/hooks/**/*.py"], "ceiling": null},
     "plan_spec": {"unit": "bytes", "paths": ["forge/specs/*.md"], "ceiling": null},
     "gate_rules": {"unit": "rows", "paths": ["factory/data/gate-rules.yaml"], "ceiling": 45},

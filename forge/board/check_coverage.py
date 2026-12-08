@@ -17,7 +17,7 @@ def verify():
     spec_ids = [k for p in (FORGE / "specs").glob("*light-factory-spec*.md")
                 for k in re.findall(r"^### ([AB]\d+|C\d+-\d+) ", p.read_text(encoding="utf-8"), re.M)]
     records = json.loads(STORE.read_bytes())["records"]
-    expected = [r["id"] for r in records] + spec_ids + ["A37", "C4-9", "C4-10", "C4-11"]
+    expected = [r["id"] for r in records] + spec_ids
     expected += re.findall(r"^\| (В\d+)\. ", main, re.M)
     phases = re.findall(r"^\| (\d+[аa]?)\. ", main.split("#### Порядок фаз")[1].split("\n\nДля фаз")[0], re.M)
     expected += ["Фаза " + n for n in phases]

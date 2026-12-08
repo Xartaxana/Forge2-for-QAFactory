@@ -699,9 +699,9 @@ def test_session_start_crash_and_cap(tmp_path, monkeypatch, capsys):
     put(root + "/forge/carriers.json", json.dumps([{"what goes there": "w" * 100, "carrier": "c"}] * 30))
     jl(root, *[("t" * 120 + str(i), "dispatch") for i in range(10)])
     out = start(root, "compact")[1]
-    assert len(out.encode()) <= 6144 and "[cut: open list]" in out and "[cut: checklist]" in out and "B" * 4096 in out
+    assert len(out.encode()) <= 9500 and "[cut: open list: 10 open, 0 RESULT PENDING; python -B forge/tools/journal.py open]" in out and "[cut: checklist, 30 rows; " in out and "B" * 4096 in out
     resumed = start(root, "resume")[1]
-    assert len(resumed.encode()) <= 6144 and resumed.startswith("B" * 4096)
+    assert len(resumed.encode()) <= 9500 and resumed.startswith("B" * 4096)
     assert "open:" in resumed and "previous session:" not in resumed
     put(root + "/forge/carriers.json", "nope")
     assert "carriers checklist: forge/carriers.json malformed:" in start(root, "compact")[1]
@@ -711,7 +711,7 @@ def test_session_start_crash_and_cap(tmp_path, monkeypatch, capsys):
     with open(root + "/forge/BOOT.md", "wb") as fh:
         fh.write(b"\xff" * 4096)
     code, out = start(root, "clear")
-    assert code == 0 and len(out.encode()) <= 6144 and out.rstrip("\n").count("\n") >= 1  # B2-6, edges line
+    assert code == 0 and len(out.encode()) <= 9500 and out.rstrip("\n").count("\n") >= 1  # B2-6, edges line
     m = re.search(r"cut after file byte (\d+) of 4096, fix the file", out)  # k = file bytes whose text was printed
     assert m and int(m.group(1)) == out.count("�") < 4096 and out.rstrip().split("\n")[0].startswith("�")
     with open(root + "/forge/BOOT.md", "wb") as fh:
@@ -720,11 +720,11 @@ def test_session_start_crash_and_cap(tmp_path, monkeypatch, capsys):
     assert "ab�cd\nforge/BOOT.md not UTF-8: shown with replacement characters, fix the file" in out and "cut" not in out
     put(root + "/forge/BOOT.md", "B")
     jl(root, ("t1", "dispatch"))
-    pad = 6144 - len(start(root, "clear")[1])  # B2-5: a text AT the cap is emitted whole, one byte more cuts the list
+    pad = 9500 - len(start(root, "clear")[1])  # B2-5: a text AT the cap is emitted whole, one byte more cuts the list
     put(root + "/forge/BOOT.md", "B" * (1 + pad))  # t-2106 F1: ids are clipped now, so a valid BOOT carries the padding
     at = start(root, "clear")[1]
     put(root + "/forge/BOOT.md", "B" * (2 + pad))
-    assert len(at.encode()) == 6144 and "[cut" not in at and "[cut: open list]" in start(root, "clear")[1]
+    assert len(at.encode()) == 9500 and "[cut" not in at and "[cut: open list" in start(root, "clear")[1]
     monkeypatch.setattr(sst, "compose", lambda *a: 1 / 0)
     assert sst.body({}, "", root) == 0 and "session_start not checked: division by zero; read forge/BOOT.md and forge/COORDINATOR.md by hand" in capsys.readouterr().out
 
@@ -774,6 +774,16 @@ def test_session_start_git_hooks(tmp_path, path, want):
     assert sst.git_hooks_text(root) == want + "1 of 2 tracked executable (1 untracked)"
 
 
+@pytest.mark.parametrize("path,warned", [(None, True), ("elsewhere", True), ("forge/hooks/git", False)])
+def test_session_start_hooks_text_warns(tmp_path, path, warned):
+    root = mkrepo(tmp_path)
+    put(root + "/forge/hooks/a.py", "# card: X\n# hook: SessionStart\n")
+    if path:
+        git(root, "config", "core.hooksPath", path)
+    out = sst.hooks_text(root)
+    assert ("do not run" in out and "CI" in out) is warned, out
+
+
 def test_session_start_last_and_snapshot_age(tmp_path):
     e = lambda o: ("ts", "f", 1, "", o)  # noqa: E731 -- journal.load's entry shape
     assert sst.last_text([], False) == "? -- no journal" and sst.last_text([], True) == "no journal lines"
@@ -804,7 +814,7 @@ def test_session_start_old_processes(tmp_path, monkeypatch):  # K6
     assert "; 12 2h13m parent gone python.exe forge/tools/b.py --root " in full and "; 15 2h01m parent 3 " in full
     assert "; 11 2h00m parent gone python " in full and full.endswith(" (1 rows unreadable)")
     assert all(" %d " % p not in full for p in (me, 2, 10, 16))
-    assert short == "old processes: 4 started from this tree, older than 7200 s [cut: rows] (1 rows unreadable)"
+    assert short == "old processes: 4 started from this tree, older than 7200 s [cut: 4 rows; ps -eo pid,ppid,etime,args] (1 rows unreadable)"
     for n, more in ((5, False), (6, True)):
         monkeypatch.setattr(sst, "process_list", lambda now_s: ([(100 + i, 1, now - 7300 - i, "x " + root) for i in range(n)], 0, ""))
         assert sst.old_text(root, now, wt)[0].endswith(" and 1 more") == more
@@ -1011,6 +1021,15 @@ def test_budget_main_warned_never_cut(tmp_path, ctx, had, levels):
     assert got[0] == 0 and len(events(root)) == levels and (levels == 0 or "spend %d" % ctx in got[1])
 
 
+def test_budget_main_warn_text_keeps_work_going_worker_text_unchanged(tmp_path):  # t-9620, W-364
+    root, tp = fx(tmp_path, 300000)
+    put(tp, json.dumps({"type": "assistant", "message": {"usage": {"input_tokens": 300000}}}) + "\n")
+    main = call(root, tp, agent=None)[1]
+    assert "work goes on" in main and "hand back" not in main and "context ~300K" in main
+    root, tp = fx(tmp_path / "w", 250000)
+    assert "spend 251000; write what is done, hand back the rest" in call(root, tp)[1]
+
+
 CAPS = json.load(open(os.path.join(ROOT, "forge", "caps.json")))
 WORKERS, MAIN = json.dumps([r for r in CAPS if r["role"] != "main"]), json.dumps([r for r in CAPS if r["role"] == "main"])
 
@@ -1194,8 +1213,37 @@ def test_session_start_cut_order_work_list_before_checklist():  # card B11 block
     p = {"boot": "", "field": "", "hooks": "", "check": "CHECKLIST", "now": "n", "last": "l", "snap": "s", "open": "o",
          "work": "work list: 1", "git": "", "old": ("a", "a"), "wt": ("w", "w")}
     two, three = sst.render(p, 2), sst.render(p, 3)
-    assert "[cut: work list]" in two and "CHECKLIST" in two
-    assert "[cut: checklist]" in three and "[cut: work list]" in three
+    assert "[cut: work list: 1; python -B forge/tools/worklist.py list]" in two and "CHECKLIST" in two
+    assert "[cut: checklist, 0 rows;" in three and "[cut: work list" in three
+
+
+# t-9651: a cut marker keeps the count of what it cut and the one command that prints it whole; zero rows -> no marker
+def test_cut_markers_count_and_command():
+    p = {"boot": "", "field": "", "hooks": "", "check": "", "now": "n", "last": "l", "snap": "s", "open": "o", "open_n": (5, 3),
+         "work": "work list: 7 open, architect: 2", "git": "", "old": ("a", "a"), "wt": ("w", "w")}
+    out = sst.render(p, 2)
+    assert "3 RESULT PENDING" in out and "5 open" in out and "journal.py open" in out
+    assert "7 open" in out and "worklist.py list" in out
+    assert all(len(x.encode()) <= 120 for x in out.splitlines() if "[cut" in x)
+    assert "[cut" not in sst.render(dict(p, work=""), 0)  # nothing cut, and no work list: no marker
+    assert "[cut: work" not in sst.render(dict(p, work=""), 2)
+
+
+# t-9658 (owner 08.12): the `where to look` block stands on every source, never cut, <= 10 lines and 1000 B; the emitted text stays
+# under CAP 9500 (margin under the harness's 10,000-character stdout cap); a cut list keeps its count-and-command marker
+def test_where_to_look_block_never_cut(tmp_path):
+    root = mkroot(tmp_path, ci=False)
+    put(root + "/forge/BOOT.md", "B" * 4096)
+    put(root + "/forge/carriers.json", json.dumps([{"what goes there": "w" * 100, "carrier": "c"}] * 30))
+    jl(root, *[("t" * 120 + str(i), "dispatch") for i in range(10)])
+    assert sst.CAP == 9500 and 0 < len(sst.WHERE.encode()) <= 1000 and len(sst.WHERE.splitlines()) <= 10
+    for source in ("startup", "resume", "clear", "compact"):
+        assert sst.WHERE in start(root, source)[1]
+    p = {"boot": "", "field": "re-read now", "hooks": "", "check": "C", "now": "n", "last": "l", "snap": "s", "open": "o" * 9600,
+         "open_n": (4, 1), "work": "work list: 3", "git": "", "old": ("a", "a"), "wt": ("w", "w")}
+    out = sst.fit(p)
+    assert sst.WHERE in out and "[cut: open list: 4 open, 1 RESULT PENDING; python -B forge/tools/journal.py open]" in out
+    assert sst.emitted(out) <= 9500 and out.endswith("re-read now")
 
 
 # expected from: card B17 (e) and K7 (light sweep), t-1973 F2-F5, F12; each row names its edge
@@ -1475,12 +1523,25 @@ def test_hung_unknown_is_a_line_at_every_due_check(tmp_path, monkeypatch):  # K5
     for _ in range(2):
         assert "hung check: ? (process list slower than 5 s)" in hung(tmp_path, monkeypatch, [], pl=lambda n, t: (None, 0, "process list slower than 5 s"))[0]
     assert "? (no session process among the hook's ancestors)" in hung(tmp_path, monkeypatch, hung_world(skip=(100,)))[0]
-    for kw, why in (({"payload": {"forge_host": "other"}}, "no process row for other on nt"), ({"os_name": "posix"}, "no process row for claude on posix"),
+    for kw, why in (({"payload": {"forge_host": "other"}}, "no process row for other on nt"), ({"os_name": "posix", "payload": {"forge_host": "codex"}}, "no process row for codex on posix"),
                     ({"payload": {"forge_host": ["x"]}}, "forge_host not a string: list")):
         text = hung(tmp_path, monkeypatch, [], pl=boom, **kw)[0]
         assert "hung check: ? (%s)" % why in text and "tokens unmeasured" in text and "budget not checked" not in text
     text = hung(tmp_path, monkeypatch, [], pl=lambda n, t: 1 / 0)[0]
     assert "hung check: ? (own error: ZeroDivisionError(" in text and "tokens unmeasured" in text
+
+
+PSX = "/bin/bash -c source /root/.claude/shell-snapshots/s.sh 2>/dev/null || true && eval '%s' < /dev/null && pwd -P >| /tmp/cwd"
+
+
+def test_hung_posix_row(tmp_path, monkeypatch):  # t-9713 (c): a ps listing of a Linux host: a stuck stdin cat found, a fresh one and a stranger not
+    rows = [(1, 0, NOW - 90000, "/init"), (136, 1, NOW - 20000, "/opt/claude-code/bin/claude --preload x.sock"),
+            (400, 136, NOW - 1, PSX % "hook"), (500, 400, NOW - 1, "python budget.py"),
+            (201, 136, NOW - 4000, PSX % "python feed.py | cat"), (202, 201, NOW - 4000, "cat"),
+            (203, 136, NOW - 10, PSX % "fresh"), (300, 1, NOW - 9000, "/usr/bin/python3 -m http.server")]
+    text = hung(tmp_path, monkeypatch, rows, os_name="posix")[0]
+    assert "hung?: 1 tool calls of session 136" in text and "201@" in text and "stdin python feed.py | cat > 202 cat" in text
+    assert "203@" not in text and "http.server" not in text and "hung check: ?" not in text
 
 
 def test_hung_compaction_forgets_the_marks(tmp_path):  # K11: F2; `<name>:` is the only prefix that matches

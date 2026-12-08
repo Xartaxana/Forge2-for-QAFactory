@@ -1,0 +1,77 @@
+{
+  "host": "copilot",
+  "carrier": "docs/tasks/specs/reports/t-1623-copilot-hooks.md (docs.github.com/en/copilot/reference/hooks-reference, read 24.11.2026); not run live: the copilot CLI is not installed on this machine",
+  "points": {
+    "pre_shell": {
+      "event": "preToolUse",
+      "tools": {
+        "shell": "bash|powershell"
+      },
+      "read": {
+        "decode_json": [
+          "toolArgs"
+        ],
+        "tool": [
+          "toolName"
+        ],
+        "command": [
+          "toolArgs.command"
+        ],
+        "cwd": [
+          "cwd"
+        ],
+        "session": [
+          "sessionId"
+        ]
+      },
+      "answer": {
+        "allow": {
+          "exit": 0
+        },
+        "deny": {
+          "exit": 0,
+          "stdout_json": {
+            "permissionDecision": "deny",
+            "permissionDecisionReason": "{reason}"
+          }
+        }
+      },
+      "on_hook_failure": "closed on a non-zero exit; OPEN on a timeout (hooks-reference, exit codes table)",
+      "unconfirmed": [
+        "toolArgs is a JSON string (tutorial) or an object (VS Code migration page): decode_json takes both",
+        "the argument key of the powershell tool is documented for bash only: `command` is assumed"
+      ]
+    }
+  },
+  "command": "python -B \"{entry}\" \"{profile}\" {point}",
+  "registration": {
+    "path": ".github/hooks/qa-factory.json",
+    "document": {
+      "version": 1,
+      "hooks": {
+        "preToolUse": [
+          {
+            "type": "command",
+            "matcher": "bash|powershell",
+            "bash": "{command}",
+            "powershell": "& {command}; exit $LASTEXITCODE",
+            "timeoutSec": 30
+          }
+        ]
+      }
+    }
+  },
+  "headless": [
+    "copilot",
+    "-p",
+    "{prompt}",
+    "-s",
+    "--allow-tool=shell",
+    "--no-ask-user",
+    "--trust-folder"
+  ],
+  "headless_env": {
+    "GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS": "true"
+  },
+  "headless_note": "from report t-1623 (cli-programmatic-reference); repository hooks are not loaded in -p mode without trust; not run"
+}

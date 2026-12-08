@@ -24,7 +24,7 @@ Any error, or no readable payload -> the line `session_start not checked: <why>;
 hand` (B17 (a), t-1973 F9; the facts still print as on startup). Limits come from forge/hooks/limits.json (missing -> defaults
 and the line `limits.json missing: defaults`). COORDINATOR is named, not printed (wl-21); on compact and clear the budget.py
 reminder mark is cleared.
-Cap 6144 emitted bytes: the open list is cut first, then the work list line, then the checklist, then the process and worktree rows
+Cap 9500 emitted bytes (a margin under Claude Code's 10,000-character hook stdout cap, past it the model gets a file path and a 2,000-character preview: code.claude.com/docs/en/hooks.md, t-9658). A fixed `where to look` block (WHERE: at most 10 lines, 1000 B, never cut) stands after the facts, before the re-read line. Cut order: the open list is cut first, then the work list line, then the checklist, then the process and worktree rows
 and the neighbours with the dirty hand files (`[cut: neighbours, dirty hand files]`), each with a `[cut: <what>]` marker; a valid UTF-8 BOOT never; a non-UTF-8 BOOT last, to the cap, then a marker line: `shown with
 replacement characters` or `cut after file byte <k> of <total>`.
 """
@@ -41,7 +41,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from hio import io as HIO  # noqa: E402
 
-CAP = 6144
+# t-9658: Claude Code caps hook stdout at 10,000 characters (code.claude.com/docs/en/hooks.md, JSON output); 9500 leaves the margin
+CAP = 9500
 OPEN_MAX = 10
 GIT_WAIT_S = HIO.DEFAULTS["git_timeout_s"]  # the defaults stand once, in _io.py (limits.json overrides them in apply_limits)
 START_BUDGET_S = HIO.DEFAULTS["start_budget_s"]  # B17 (c): every call of this hook shares it, counted from the hook's start
@@ -189,9 +190,9 @@ def harness_text(root, want):
         return "harness 0 of %d wired (no settings.json)" % len(want)
     try:
         with open(path, encoding="utf-8") as fh:
-            events = json.load(fh).get("hooks", {})  # a non-object `hooks` raises below: `?`, never read as empty
+            entries = HIO.tool_module("ratchets").hook_entries(json.load(fh))  # L-43, lazily; a non-object `hooks` raises: `?`
         wired, broken, unparsed = set(), 0, 0
-        for event, h in [(e, h) for e, groups in events.items() for g in groups for h in g.get("hooks") or []]:  # F5: flat
+        for event, h in entries:  # F5: flat
             m = HOOK_CMD.match(str(h.get("command", "")).strip())
             if not m:
                 unparsed += 1
@@ -199,7 +200,7 @@ def harness_text(root, want):
                 broken += 1
             else:
                 wired.add((m.group(1), event))
-    except (OSError, ValueError, AttributeError, TypeError):
+    except (OSError, ValueError, AttributeError, TypeError, ImportError):
         return "harness ?"
     miss = [clip("%s@%s" % (os.path.basename(f), e)) for f, e in sorted(want.items()) if (f, e) not in wired]
     notes = (["not wired: " + ", ".join(miss)] if miss else []) + (["%d broken" % broken] if broken else []) + \
@@ -247,7 +248,11 @@ def git_hooks_text(root):
 def hooks_text(root):
     if not os.path.isdir(os.path.join(root, "forge", "hooks")):
         return "hooks: none in the repo yet (C1-5)"
-    return "hooks: %s; git: %s" % (harness_text(root, harness_hooks(root)), git_hooks_text(root))
+    git_part = git_hooks_text(root)
+    # t-9637: in the cloud container hooksPath is unset, the git hooks never run and a red CI went unseen six pushes
+    warn = "; pre-commit and pre-push checks do not run here, read CI after each push (gh api actions/runs)" \
+        if git_part.startswith(("hooksPath unset", "hooksPath wrong")) else ""
+    return "hooks: %s; git: %s%s" % (harness_text(root, harness_hooks(root)), git_part, warn)
 
 
 def process_list(now_s):
@@ -301,7 +306,7 @@ def old_text(root, now_s, wt):
     lead = "old processes: %d started from this tree, older than %d s" % (len(old), OLD_PROCESS_S)
     if not items:
         return lead + tail, lead + tail
-    return lead + ": " + "; ".join(items[:ROWS_MAX]) + more + tail, lead + " [cut: rows]" + tail
+    return lead + ": " + "; ".join(items[:ROWS_MAX]) + more + tail, "%s [cut: %d rows; ps -eo pid,ppid,etime,args]%s" % (lead, len(items), tail)
 
 
 def view_of(journal, root):
@@ -330,10 +335,12 @@ def tree_state(root, b, view):
         return "state unknown: " + ("no journal" if status == "unknown" else "journal incomplete")
     if task in tasks or task not in sent:
         return "task open@" + holders(entries).get(task, "?") if task in tasks else "state unknown: task never dispatched"
-    r, why = git_run(root, "merge-base", "--is-ancestor", "refs/heads/" + branch, "refs/heads/main")
-    if r is not None and r.returncode in (0, 1):
-        return None if r.returncode == 0 else "branch not in main"
-    return "state unknown: git failed: %s" % (why or clip(r.stderr.strip().split("\n")[0]))
+    if spent():
+        return "state unknown: git failed: not collected: start budget"
+    inside, why = HIO.tool_module("journal").branch_in_main(root, "refs/heads/" + branch, GIT_WAIT_S)  # L-61, the one test
+    if inside is None:
+        return "state unknown: git failed: %s" % clip(why.split("\n")[0])
+    return None if inside else "branch not in main"
 
 
 def holders(entries):
@@ -394,7 +401,7 @@ def neighbours(root, entries, tasks, sid, now, status="ok", bad=()):
     line in the last 24 h as rows with their open tasks and takes, the older ones as one count. No journal, an unreadable
     file or one with no parsed line -> `neighbours: unknown` (AR-27: the Lead commits main-checkout paths only when this shows no live neighbour);
     unparsable lines -> the count plus `(incomplete)`."""
-    cut = "[cut: neighbours, dirty hand files]"
+    cut = "[cut: neighbours, dirty hand files; python -B forge/tools/journal.py open]"
     if status == "unknown":
         return "neighbours: unknown -- no journal", cut
     unreadable = [b for b in bad if not b.n]  # journal.Bad: n 0 is a whole file unreadable (t-2135 N5: facts, not wording)
@@ -413,7 +420,7 @@ def neighbours(root, entries, tasks, sid, now, status="ok", bad=()):
     more = ["- and %d more" % (len(rows) - ROWS_MAX)] if len(rows) > ROWS_MAX else []
     old = ["older sessions without session_end: %d" % (len(live) - len(fresh))] if len(live) > len(fresh) else []
     head_ = "neighbours: %d live in the last 24 h%s" % (len(fresh), " (incomplete)" if status == "incomplete" else "")
-    return "\n".join([head_] + rows[:ROWS_MAX] + more + old), cut
+    return "\n".join([head_] + rows[:ROWS_MAX] + more + old), "[cut: %d live neighbours, dirty hand files; python -B forge/tools/journal.py open]" % len(fresh)
 
 
 def nb_parts(root, entries, tasks, sid, now, status="ok", bad=()):
@@ -526,7 +533,7 @@ def worktrees_text(root, source, wt, view, reread):
     tail = [extra] if extra else ["worktrees: %d not swept -- start budget" % late] if late else []
     lead = "worktrees: %d linked" % len(rows)
     more = ["- and %d more" % (len(rows) - ROWS_MAX)] if len(rows) > ROWS_MAX else []
-    return "\n".join([lead] + rows[:ROWS_MAX] + more + tail), "\n".join([lead + " [cut: rows]"] + tail)
+    return "\n".join([lead] + rows[:ROWS_MAX] + more + tail), "\n".join(["%s [cut: %d rows; git worktree list]" % (lead, len(rows))] + tail)
 
 
 def take_sweep_lock(root):
@@ -574,18 +581,50 @@ REFUSED = ("refused here: a journal or take write without a session id; a dispat
            "forge root (door: the pre-push line names it)")  # B14 rule 5 (+ card B19): fixed text, printed on every source, never cut
 
 
+# t-9658 (owner 08.12): pointers with when each is needed, so a cut list never leaves the reader without the way to it. Fixed text,
+# never cut; the owner/repo in the CI line is a placeholder the reader fills (no network call at start).
+WHERE = "\n".join((
+    "where to look (what: command or path -- when):",
+    "open tasks, RESULT PENDING: python -B forge/tools/journal.py open -- before any dispatch or accept",
+    "next work: python -B forge/tools/worklist.py list -- choosing the next work",
+    "owner words: forge/owner-words.yaml via python -B forge/tools/words.py -- before leaning on 'the owner decided'",
+    "snapshot: logs/journal/snapshots/ (newest by name) -- after a compaction",
+    "factory design: forge/specs/reports/factory-design.md -- before a factory card",
+    "worktrees, neighbours: git worktree list -- before writing in the main checkout",
+    "end-of-session carriers: forge/carriers.json -- on a session-end trigger",
+    "CI: gh api repos/<owner>/<repo>/actions/runs -- after each push when git hooks are off"))
+
+
+def cut_open(p):
+    """t-9651: the marker says how many open tasks and RESULT PENDING went and the command that prints them (owner 08.12: was information lost)."""
+    n, pending = p.get("open_n", (None, None))
+    if n is None:
+        return "[cut: open list; python -B forge/tools/journal.py open]"
+    return "[cut: open list: %d open, %d RESULT PENDING; python -B forge/tools/journal.py open]" % (n, pending)
+
+
+def cut_work(text):
+    """t-9651: the work list line starts with its counts; the marker keeps them (clipped) and names the command."""
+    return "[cut: work list: %s; python -B forge/tools/worklist.py list]" % text[len("work list:"):].strip()[:50]
+
+
+def cut_checklist(text):
+    """t-9651: the checklist is the carriers.json rows; the marker gives their count and the file."""
+    return "[cut: checklist, %d rows; forge/carriers.json]" % max(0, text.count("\n"))
+
+
 def render(p, cut):
     """p: the parts dict; cut = how many cuttable pieces go, in order: 1 the open list, 2 the work list line, 3 the checklist, 4 the
     process and worktree rows and the neighbours with the dirty hand files (the checklist goes before them). Never cut: the refusals
     line, the calibration line (after the facts), the session line, the linked-worktree line. Stable lines first, volatile last (the module docstring says why)."""
-    check = ("[cut: checklist]" if cut >= 3 else p["check"]) if p["check"] else ""
-    work = ("[cut: work list]" if cut >= 2 else p["work"]) if p["work"] else ""
+    check = (cut_checklist(p["check"]) if cut >= 3 else p["check"]) if p["check"] else ""
+    work = (cut_work(p["work"]) if cut >= 2 else p["work"]) if p["work"] else ""
     facts = "now: %s | last: %s | snapshot: %s | open: %s" % (p["now"], p["last"], p["snap"],
-                                                             "[cut: open list]" if cut >= 1 else p["open"])
+                                                             cut_open(p) if cut >= 1 else p["open"])
     old, wt = (p["old"][1], p["wt"][1]) if cut >= 4 else (p["old"][0], p["wt"][0])
     nb = p.get("nb", ("", ""))[cut >= 4]
     return "\n".join(x for x in (p.get("warn"), p["boot"], p["hooks"], REFUSED, check, facts, p.get("cal"), p.get("sid"), work, p["git"], old, wt,
-                                 p.get("lw"), nb, p["field"]) if x)
+                                 p.get("lw"), nb, WHERE, p["field"]) if x)
 
 
 def enc(text):
@@ -683,11 +722,12 @@ def compose(root, source, warn="", sid=None, env_note=""):
     field = now_read + rules if present else now_read + " (not written yet, B1)" + rules
     now, now_s, wt = datetime.datetime.now().astimezone(), time.time(), worktree_blocks(root)
     sid = clip(sid) if isinstance(sid, str) and sid else None
+    olines = journal.open_lines(loaded, tasks)
     return fit({"warn": warn, "boot": boot, "bad": badtext, "field": field, "hooks": hooks_text(root),
                 "check": checklist(root) if source == "compact" else "",
                 "now": now_text(now), "last": last_text(loaded[0], loaded[2]), "snap": newest_snapshot(root, now),
                 "cal": calibration_text(loaded[0], loaded[1], loaded[2], now),
-                "open": open_text(status, journal.open_lines(loaded, tasks), bad), "git": main_sync(root), "old": old_text(root, now_s, wt),
+                "open": open_text(status, olines, bad), "open_n": (len(olines), sum("RESULT PENDING" in t for t in olines)), "git": main_sync(root), "old": old_text(root, now_s, wt),
                 "work": work_text(root), "sid": "session: " + (sid or "unknown -- no session id in the hook input") + env_note,
                 "lw": linked_line(root),
                 "nb": nb_parts(root, loaded[0], tasks, sid, now, status, bad),

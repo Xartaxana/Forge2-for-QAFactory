@@ -55,6 +55,7 @@ def put(root, rel, data):
     ("refuse", "n", None, "s1", 0, ""),
     ("ask_owner", "n", None, "s1", 0, ""),
     ("session_end", "n", None, "s1", 0, ""),
+    ("session_end", "n", None, "s1", 2, "--by"),  # t-9713 (d): no closer named, refused (the message names the event)
     ("decomposable", "split: a, b", None, "s1", 0, ""),  # plan S9
     ("decomposable", " ", None, "s1", 2, "empty"),
     ("dispatch_skipped", "designer: a narrow node", None, "s1", 0, ""),  # t-2059 B4
@@ -98,6 +99,12 @@ def test_journal_write(tmp_path, event, note, task, session, code, word):
         assert obj["ts"].endswith("Z") and obj["by"] == "lead" and obj["note"] == note
 
 
+def test_journal_session_end_names_its_closer(tmp_path):  # t-9713 (d): `by: architect` is written as given, not read as lead
+    assert jw(tmp_path, "session_end", "n", None, "s1", by="architect")[0] == 0
+    assert json.loads((tmp_path / "logs" / "journal" / "s1.jsonl").read_text())["by"] == "architect"
+    assert "required for session_end" in jw(tmp_path, "session_end", "n", None, "s2", by=None)[1]
+
+
 # expected from: card C1-4 (the open list, the unparsable line, no journal is unknown)
 @pytest.mark.parametrize("rows,tail,code,words", [
     ([], "", 0, ["unknown -- no journal"]),
@@ -111,6 +118,7 @@ def test_journal_write(tmp_path, event, note, task, session, code, word):
     ([("dispatch", "t-1"), ("return", "t-1"), ("return", "t-1")], "", 0, ["t-1@o RESULT PENDING"]),
     ([("return", "t-1")], "", 0, ["none"]),  # an orphan return opens nothing
     ([("dispatch", "t-1"), ("accept", "t-1"), ("return", "t-1")], "", 0, ["none", "!PENDING"]),  # a late return: still closed
+    ([("prepare", "t-1"), ("return", "t-1")], "", 0, ["t-1@o PREPARED", "!PENDING"]),  # walk t-9681 item 4: a return never moves a prepared task
     ([("dispatch", "t-1"), ("defect_found", "t-1")], "", 0, ["t-1"]),  # t-2081 M3: defect_found never closes a task
     ([("dispatch", "t-1")], "{broken\n", 1, ["unparsable line 2 in o.jsonl", "incomplete"]),
     ([("dispatch", "t-1"), ("return", "t-1")], "{broken\n", 1, ["t-1@o RESULT PENDING", "incomplete"]),
@@ -1030,3 +1038,52 @@ def test_issue_unreadable_source_refuses(tmp_path):
     put(tmp_path, "forge/worklist.yaml", None)  # a folder where the file is read: present, not readable
     with pytest.raises(J.Refused, match="unreadable"):
         J.issue(str(tmp_path), None, ([(None, "a.jsonl", 1, "t-10", {"issued": True})], [], None))
+
+
+# expected from: dispatch t-9638 edges (a return prints the next line; one on a closed task prints none; exit 0 both) and
+# dispatch t-9692 F3 with the t-9696 F9 text (a return on a prepared task: the note in the merged output, no next line, exit 0)
+@pytest.mark.parametrize("evs,want", [(["dispatch"], ["next"]), (["dispatch", "accept"], []), (["prepare"], ["note"])])
+def test_journal_return_next_line(tmp_path, evs, want):
+    put(tmp_path, "logs/journal/o.jsonl", "".join(json.dumps({"ts": "2026-11-25T10:00:00Z", "task": "t-1", "event": e, "note": "n"})
+                                                 + "\n" for e in evs).encode())
+    code, out = jw(tmp_path, "return", "r", task="t-1")
+    texts = {"next": "next: accept or reject t-1, or it stays RESULT PENDING in journal.py open",
+             "note": "return on prepared t-1: no dispatch line -- record the dispatch, then write this return again"}
+    assert code == 0 and [k for k, v in texts.items() if v in out] == want
+
+
+# expected from: L-61 (one `branch is in main` test) and git's merge-base --is-ancestor: exit 0 ancestor or equal, 1 not, else unknown
+def test_branch_in_main_table(tmp_path):
+    import journal
+    root = str(tmp_path / "r")
+    g = lambda *a: subprocess.run(["git", "-C", root, "-c", "user.email=a@b", "-c", "user.name=n"] + list(a), check=True, capture_output=True)
+    os.mkdir(root)
+    g("init", "-q", "-b", "other")
+    g("commit", "-q", "--allow-empty", "-m", "a")
+    assert journal.branch_in_main(root, "refs/heads/other")[0] is None  # no main yet
+    g("branch", "main")
+    g("branch", "old")
+    g("commit", "-q", "--allow-empty", "-m", "b")
+    g("branch", "ahead")
+    assert journal.branch_in_main(root, "refs/heads/old") == (True, "") and journal.branch_in_main(root, "refs/heads/main") == (True, "")
+    assert journal.branch_in_main(root, "refs/heads/ahead") == (False, "")
+    got, why = journal.branch_in_main(root, "refs/heads/nope")
+    assert got is None and why
+
+
+@pytest.mark.parametrize("answer", [(True, ""), (False, ""), (None, "boom\nx")])
+def test_callers_use_branch_in_main(tmp_path, monkeypatch, answer):  # L-61: both callers read the one helper
+    import dispatch
+    import journal
+    sys.path.insert(0, os.path.join(os.path.dirname(T), "hooks"))
+    import session_start as sst
+    root = str(tmp_path)
+    subprocess.run(["git", "-C", root, "init", "-q"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", root, "-c", "user.email=a@b", "-c", "user.name=n", "commit", "-q", "--allow-empty", "-m", "a"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", root, "branch", "w/t-1"], check=True, capture_output=True)
+    monkeypatch.setattr(journal, "branch_in_main", lambda *a, **k: answer)
+    monkeypatch.setattr(sst, "spent", lambda: False)
+    view = ([("", "s-1.jsonl", "", "", {"event": "dispatch", "task": "t-1"})], "ok", {})
+    state = sst.tree_state(root, {"branch": "refs/heads/w/t-1"}, view)
+    want = {True: (False, None), False: (True, "branch not in main"), None: ("held owns not judged: git failed: boom", "state unknown: git failed: boom")}[answer[0]]
+    assert (dispatch.in_main(root, "t-1"), state) == want

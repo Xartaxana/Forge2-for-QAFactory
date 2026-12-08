@@ -95,6 +95,10 @@ ROWS = [
     ({"t.mjs": "// card: B2, B1\n"}, {}, ["check"], 0, "green"),
     ({"t.py": "# card: B1 (amends B2)\n"}, {}, ["check"], 0, "green"),
     ({"t.py": "# card: B1 B2\n"}, {}, ["check"], 1, "no `# card: <id>` line"),
+    # t-9713 (f): a one-off file names the work-list record it waits on; an id the list lacks is a finding naming it
+    ({"t.py": "# card: L-5\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-5')\n"}, {}, ["check"], 0, "green"),
+    ({"t.py": "# card: L-5\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7')\n"}, {}, ["check"], 1, "card line names L-5: not in the work list"),
+    ({"t.mjs": "// card: L-5\n"}, {}, ["check"], 1, "card line names L-5: not in the work list"),
     # the card_id row is read and used (t-2104 F6): a form it admits passes, a form it does not admit is exit 2
     ({"t.py": "# card: S1-2\n", "forge/specs/t.md": "### S1-2 x\n"}, {"card_id": "A<n> | B<n> | S<d>-<n>"}, ["check"], 0, "green"),
     ({"t.py": "# card: B1\n"}, {"card_id": "nonsense"}, ["check"], 2, "card_id"),

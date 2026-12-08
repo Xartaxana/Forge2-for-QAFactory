@@ -131,7 +131,7 @@ def states(entries):
             last[t] = last.get(t) or "prepared"
         elif t in last and ev in CLOSING:
             last[t] = ""
-        elif last.get(t) and ev == "return":
+        elif last.get(t) in ("open", "pending") and ev == "return":  # a prepared task ran nothing: its return is ignored (walk t-9681 item 4)
             last[t] = "pending"
     return last
 
@@ -192,16 +192,33 @@ class Refused(Exception):
 NO_REPO = "not a git repository"
 
 
-def git_text(root, args, timeout=30, ok=(0,)):
-    """(stdout, "") of `git -C root <args>`, or (None, why): git absent, slower than timeout, or an exit outside ok (why = git's
-    first 200 characters). GIT_* is dropped: an inherited GIT_DIR (a git hook's) would answer for another tree (t-2134 genv)."""
+def git_rc(root, args, timeout=30, ok=(0,)):
+    """(returncode, stdout, "") of `git -C root <args>` for an exit inside ok, else (None, None, why): git absent, slower than
+    timeout, or an exit outside ok (why = git's first 200 characters). GIT_* is dropped: an inherited GIT_DIR (a git hook's) would
+    answer for another tree (t-2134 genv). The one runner; git_text hides the exit code, branch_in_main (L-61) reads it."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     try:
         r = subprocess.run(["git", "-C", root] + list(args), capture_output=True, text=True, encoding="utf-8", errors="replace",
                            timeout=timeout, env=env)
     except (OSError, subprocess.SubprocessError) as exc:
-        return None, str(exc)[:200] or type(exc).__name__
-    return (r.stdout, "") if r.returncode in ok else (None, r.stderr.strip()[:200] or "git exit %d" % r.returncode)
+        return None, None, str(exc)[:200] or type(exc).__name__
+    return (r.returncode, r.stdout, "") if r.returncode in ok else (
+        None, None, r.stderr.strip()[:200] or "git exit %d" % r.returncode)
+
+
+def git_text(root, args, timeout=30, ok=(0,)):
+    """(stdout, "") of `git -C root <args>`, or (None, why): git absent, slower than timeout, or an exit outside ok (why = git's
+    first 200 characters)."""
+    rc, out, why = git_rc(root, args, timeout, ok)
+    return (out, "") if rc is not None else (None, why)
+
+
+def branch_in_main(root, ref, timeout=30):
+    """L-61, the one `is this ref in main` test: (True, "") when ref is an ancestor of refs/heads/main (or equal), (False, "") when
+    not, (None, why) when git cannot say (absent, timeout, missing ref or main, any exit outside 0 and 1): an unknown never reads
+    as in main (FH-3100, AR-27)."""
+    rc, _, why = git_rc(root, ["merge-base", "--is-ancestor", ref, "refs/heads/main"], timeout, ok=(0, 1))
+    return (None, why) if rc is None else (rc == 0, "")
 
 
 def linked_worktree(root, timeout=30):
@@ -497,6 +514,8 @@ def vet_fields(a):
         raise Refused("the note of %s must have the form `<agent>: <reason>` (agent [a-z][a-z0-9-]*, a non-blank reason)" % a.event)
     if a.event == "accept" and not a.by:  # t-2071 F4: a default acceptor read every unnamed accept as the Lead's
         raise Refused("--by is required for accept: name the acceptor, read as a rank against the executor's")
+    if a.event == "session_end" and not a.by:  # t-9713 (d): the Architect's session_end was written `by: lead` by the default
+        raise Refused("--by is required for session_end: name the closer (lead or architect)")
 
 
 def last_close(entries, task):
@@ -579,6 +598,13 @@ def write(a, held=False, issued=None):
     print(line)
     if tail:
         print(tail)
+    elif a.event == "return":
+        state = states(load(a.root)[0]).get(task)  # critic t-9693 F8: read once, the journal is large
+        if state == "pending":  # retro 339087cb: returned tasks were left with no accept line, nothing told the Lead at the return
+            print("next: accept or reject %s, or it stays RESULT PENDING in journal.py open" % task)
+        elif state == "prepared":  # walk t-9681 item 4: a prepared task's return is ignored by states(); say so, exit stays 0
+            print("return on prepared %s: no dispatch line -- record the dispatch, then write this return again" % task,
+                  file=sys.stderr)
     return 0
 
 

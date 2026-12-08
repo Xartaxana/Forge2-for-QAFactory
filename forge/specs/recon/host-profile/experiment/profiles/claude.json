@@ -1,0 +1,69 @@
+{
+  "host": "claude",
+  "carrier": "ai-packages/qa-factory/hooks/hooks.json + guard_pre_tool.py (exit 2 and stderr); live run in notes.md",
+  "points": {
+    "pre_shell": {
+      "event": "PreToolUse",
+      "tools": {
+        "shell": "Bash|PowerShell"
+      },
+      "read": {
+        "tool": [
+          "tool_name"
+        ],
+        "command": [
+          "tool_input.command"
+        ],
+        "cwd": [
+          "cwd"
+        ],
+        "session": [
+          "session_id"
+        ]
+      },
+      "answer": {
+        "allow": {
+          "exit": 0
+        },
+        "deny": {
+          "exit": 2,
+          "stderr": "{reason}"
+        }
+      },
+      "on_hook_failure": "exit 2 blocks; any other non-zero exit is shown and the call goes on"
+    }
+  },
+  "command": "python -B \"{entry}\" \"{profile}\" {point}",
+  "registration": {
+    "path": ".claude/settings.json",
+    "document": {
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Bash|PowerShell",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "{command}"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "headless": [
+    "claude",
+    "-p",
+    "{prompt}",
+    "--model",
+    "sonnet",
+    "--allowedTools",
+    "Bash",
+    "--setting-sources",
+    "project",
+    "--max-turns",
+    "6"
+  ],
+  "headless_note": "measured live 24.11.2026 (notes.md)"
+}

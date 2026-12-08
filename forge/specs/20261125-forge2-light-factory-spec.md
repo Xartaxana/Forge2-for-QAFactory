@@ -28,7 +28,7 @@ Amended by cards A, B (parts 4, 4b): see their `amends:` lines.
 | `.github/workflows/ci.yml` | forge | CI (C1-6) |
 | `logs/journal/` | forge | written only by `forge/tools/journal.py` (C1-4) |
 | `measure/` | forge | `mybooks/`, `ao3-wrapper/`, `tools/`, `runs/`, `seeded/` (C0-*, C2-6..8, C4-7) |
-| `factory/` | FACTORY | `craft/`, `data/`, `templates/`, `tools/`, `hooks/`, `tests/`; English only |
+| `factory/` | FACTORY | `craft/`, `data/`, `templates/`, `tools/`, `hooks/`, `skills/` (C4-9), `tests/`; English only |
 
 In a project the factory writes its own record under `<work_root>/` (2a, 2f, 2g); documents and evidence a person reads go to the places of keys `docs_place` and `evidence_place` (C3-6; default under the story folder; ruling А); test code goes where the project keeps its tests: the performer finds the place and proposes it in the test plan, the person confirms it as a root of key `repositories` (2e; ruling Г).
 
@@ -54,7 +54,7 @@ In a project the factory writes its own record under `<work_root>/` (2a, 2f, 2g)
 - AR-26, P23: a live requirement carries traceability to delivery -> a check with no live requirement (G4.1, A23).
 - AR-27, AR-28, FR-59, P21: an unknown never passes, is reported by name; three outcomes -> `0` or green for an unmeasured fact.
 - AR-29, P27: code judges shape, joins, presence; meaning by critic or person; unlisted reasons routed up -> code judging meaning or wording.
-- P13, FR-4: a person's word, never the launching model's, passes any gate (`passes`) except D1, whose door is the critic's read of the file as it is (frame 2c); a person's standing word (key `stops_waived`, source `answer:<qid>` only; C3-6) waives listed stops, never G6.P, never a question asked as `critical` (decision 1, D-38) -> an unpassable gate; a pass in a comparison run; a waiver from a found entry; a skipped G6.P.
+- P13, FR-4: a person's word, never the launching model's, passes any gate (`passes`) except D1, whose door is the critic's read of the file as it is (frame 2c); a person's standing word (key `stops_waived`, source `answer:<qid>` only; C3-6) waives the stops with a `waived` row, never G6.P, never a question asked as `critical` (decision 1, D-38) -> an unpassable gate; a pass in a comparison run; a waiver from a found entry; a skipped G6.P.
 - Universality (`factory/RULES.md`): every form is a default; precedence: the person's word -> the project's practice found by the performer -> the factory's default (plan decision 3); a practice never widens rights (roots, outward writes, secrets, raised ceilings, waived stops stay the person's word) -> a project's form refused; a default taken silently.
 - P20, FR-58: expectation never from code -> an expectation sourced from the implementation.
 - P16, P17, P19, P28, P29: pyramid, WHAT in cases, many-to-many links, automate what reruns -> G3.C finding.
@@ -72,11 +72,11 @@ In a project the factory writes its own record under `<work_root>/` (2a, 2f, 2g)
 - axis 3: held by key|role -- test command, test roots (found by the performer, proposed in the test plan, confirmed by the person), `test_timeout_s` (a default); the runner-form table (C4-4) is a helper, never a condition of writing or counting a run; unknown value -> raw output kept, summary `unknown`, the critic judges the result against its evidence at G4.
 - axis 4: held by table|role -- `readiness`; unknown value -> performer judges as assumption; reason "code not written yet".
 - axis 5: held by role -- every source route; the person's standing instructions on where sources live (W-359, knowledge) are read first; unknown value -> attempt recorded, else "source unavailable".
-- axis 6: held by key|table -- destination and form per result kind (cases, bugs, report, person documents): key `accept_target` (C3-6: the person's word, or the project's own way found by the performer -- its case manager, tracker, report folder) and key `docs_place` for documents -> the default `md` row (C3-7) and default forms (C3-5); the run names, per result kind, which it took. Unknown target -> keep the `md` preview and use any authorized project tool; a target row with `outward: true` (C3-7), a place outside the write roots or any publication -> the 2e road and X5 (a person's permission; never in comparison or night); the `md` preview is not outward. Name what was actually delivered, where.
+- axis 6: held by key|table -- destination and form per result kind (cases, bugs, report, person documents): key `accept_target` (C3-6: the person's word, or the project's own way found by the performer -- its case manager, tracker, report folder) and key `docs_place` for documents -> the default `md` row (C3-7) and default forms (C3-5); the run names, per result kind, which it took. Unknown target -> keep the `md` preview and use any authorized project tool; a target row with `outward: true` (C3-7), a place outside the granted roots or any publication -> the 2e road and X5 (a project folder inside them is a project place, A2) (a person's permission; never in comparison or night); the `md` preview is not outward. Name what was actually delivered, where.
 - axis 7: held by key|role -- stand keys, raise permission; unknown value -> "no environment" with the attempt.
 - axis 8: held by table|role -- host profile (C4-5); unknown value -> unproven point, floor at stage exit.
 - axis 8: the automated runner needs Python 3 (A19). On a host without it, offer installation once and keep an agent-led path with the available craft and tools.
-- axis 9: held by table|key -- stops in stage rows, question forms, key "who answers"; key `stops_waived` (C3-6) waives listed stops, never G6.P, never a `critical` question (decision 1, D-38; 2a `at_stop`); unknown value -> answer verbatim, conductor.
+- axis 9: held by table|key -- stops in stage rows, question forms, key "who answers"; key `stops_waived` (C3-6) waives the stops with a `waived` row, never G6.P, never a `critical` question (decision 1, D-38; 2a `at_stop`); unknown value -> answer verbatim, conductor.
 - axis 10: held by key -- person-doc language (F4); package text English.
 - axis 11: held by table|role -- stage 4 by requirement group; context over the window -> rows by reference (C3-2), the conductor may split a group; unknown value -> one group; key `parallel_max` a default (2b).
 - axis 12: held by role -- start with functional craft; later craft follows project risk or an explicit request (plan phases 11–15).
@@ -89,8 +89,8 @@ In a project the factory writes its own record under `<work_root>/` (2a, 2f, 2g)
 ## 2. Shared contracts
 
 ### 2a Story record (`<work_root>/stories/<id>/record.yaml`, beside `docs/`, `evidence/`, `runs/`; schema `factory/data/record-schema.yaml`)
-- Header: `story`, `route`, `schema`, `seq`, `mode` (`live|comparison|night`, set at init by the launcher), `stages` (state below + since), `approved_plan_seq` (`null` before approval and after "intent changed").
-- Places: `docs/` and `evidence/` beside the record are the defaults of keys `docs_place` and `evidence_place` (C3-6: inside roots the person granted `any`, a found project folder there followed without a question; outside them person only, decision 8); the record, `runs/` and the journal stay internal (ruling И).
+- Header: `story`, `route`, `schema`, `seq`, `mode` (`live|comparison|night`, set at init by the launcher), `stages` (state below + since, and how its stop closed: `stop_closed: answered|waived` and `stop_answer: <answer id>`, written by `run_stage.py` only on the move out of `at_stop` to `exited`; any other move to `exited` leaves them as they are; a stage with no stop asked has neither; a stop re-asked after a reopen overwrites both), `approved_plan_seq` (`null` before approval and after "intent changed").
+- Places: `docs/` and `evidence/` beside the record are the defaults of keys `docs_place` and `evidence_place` (C3-6: inside roots the person granted `any`, a found project folder there a project place (A2: under a `product` root it waits for her yes at G6.P); outside them person only, decision 8); the record, `runs/` and the journal stay internal (ruling И).
 - Sections: `sources`, `understanding`, `requirements`, `expectations`, `checks`, `tests`, `links`, `runs`, `results`, `evidence`, `probes`, `reds`, `bugs`, `questions`, `passes`, `reason_verdicts`, `decisions`, `findings`, `critic_findings`, `factory_findings`, `assumptions`, `unknowns`, `knowledge_writes`, `exits`, `shortfalls`, `delivery`.
 - Row: `id` (`<PREFIX>-<n>`), `seq` (global, monotonic), `stage`, `by` (agent + role), `from`, `supersedes` (optional), `state` (`live|stale`), `obtained_by`, `group` (`record.py` sets it from the launch); typed fields:
   - requirement: `text`, `source` (stage 1); id kept (AR-26). expectation (stage 3, `from` its requirement; one live each, else `revise`): `requirement`, kind (C3-8 or `none`), `readiness`, `check_group` (optional label by the stage-3 performer: the stage-4 group that checks it; none -> one group; F42; readers `context.py`, `run_stage.py`).
@@ -110,10 +110,10 @@ In a project the factory writes its own record under `<work_root>/` (2a, 2f, 2g)
 |---|---|---|
 | `waiting` | required inputs in scope pending | launch when applicable prior or supplied inputs are ready |
 | `open` | launched | performer works, may call `exit_check.py`, asks exit |
-| `refused` | exit or `after_critic` with open debts | apply a trusted, applicable pass to its named debt and re-check that step (C4-1); relaunch for remaining debts; same set refused `refusal_relaunch_max` (2, a loop threshold) times -> conductor: the written rows stay, the open debts are named, a person's word relaunches past the threshold |
+| `refused` | exit or `after_critic` with open debts | apply a trusted live pass bound to the same step (stage, group, rule) and the same rows, no row it names changed since its answer: it lifts that debt only, the step is re-checked (C4-1), the result stays unproven; a pass for another rule, row or changed inputs, or one revoked by the person's later answer through `ask.py` (C4-3; history kept), lifts nothing; relaunch for remaining debts; after `refusal_relaunch_max` (2, a loop threshold) relaunches of the same set, its next refusal -> conductor: the written rows stay, the open debts are named, a person's word relaunches past the threshold |
 | `in_critic` | `exit` rules met, document written, facts given, stage has a critic | `critic.py`, fresh, same page; findings -> `fix_round`; none -> `after_critic` rules: G4.5 unmet -> `critic.py` for unprobed tests; other unmet -> `refused`; met -> stop or `exited` |
 | `fix_round` | open critic findings, round n (F8) | relaunch fresh with findings and the sections they name; critic re-checks those; rounds spent -> `to_report`, go on; no critic: relaunch with the person's words, the performer revises the document -> `at_stop` |
-| `at_stop` | rules met (D1 incl.), document written, stage has a stop | `ask.py`; by answer (V4): approved -> `exited` (stage 3 sets `approved_plan_seq`); fixes -> `fix_round` with the words; partial -> returned rows staled, `open`; intent changed -> `approved_plan_seq` `null`, old-intent rows staled, stage 1 or 3 reopened, next approval sets it; stop -> `stopped`. A stop listed in key `stops_waived` (C3-6; source `answer:<qid>` only) is not waited on: `run_stage.py` moves as on approved, journals it, the report says "stop waived by your word <answer id>"; the document still reaches the person, critic-seen (2c). Never waived: G6.P (D-38, S1; the report stop's line reads "G6.P is never waived (W-374); your word <answer id> waived <ids>"; the X5 permission per write is unchanged); a question asked as `critical` -- a question, not a stop (decision 1). A new answer revokes the waiver from the next stop on |
+| `at_stop` | rules met (D1 incl.), document written, stage has a stop | `ask.py`; by answer (V4): approved -> `exited` with `stop_closed: answered` and the answer id (stage 3 sets `approved_plan_seq`); fixes -> `fix_round` with the words; partial -> returned rows staled, `open`; intent changed -> `approved_plan_seq` `null`, old-intent rows staled, stage 1 or 3 reopened, next approval sets it; stop -> `stopped`. A stop with a `waived` row in key `stops_waived` (C3-6; source `answer:<qid>` only) is not waited on: `run_stage.py` moves the state as on approved (writing `stop_closed: waived` with the answer id of the waiver, never `answered`), journals it, and confirms nothing and asks nothing: what the stop would confirm (sources, understanding and assumptions at G1.P; the test plan, its late REQs and proposed tests at G3.P; every bug draft awaiting G5.P; a root: 2e; a mock base: A7 (F75, at first need)) runs no approval move, stays unconfirmed, is listed in the report facts as "awaiting your word" (C3-5), and her answer at G6.P confirms it, while an answer she gives to a question (`answer:<qid>`) is her word, written at once; the report says "stop waived by your word <answer id>"; the document still reaches the person, critic-seen (2c). Never waived: G6.P (D-38, S1; the report stop's line reads "G6.P is never waived (W-374); your word <answer id> waived <ids>"; the X5 permission per write is unchanged); a question asked as `critical` -- a question, not a stop (decision 1). A new answer revokes the waiver from the next stop on |
 | `held` | all remaining rows held by open questions | others go on; answer -> `open`, or the original refused step for a scoped pass |
 | `stopped` | the person said stop | record kept; on resume verify changes to requirements, answers, code and build before using saved results (V3) |
 | `exited` | exit met | later stage stales its rows -> `stale`; shortfall names it -> `shortfall` |
@@ -124,7 +124,7 @@ In a project the factory writes its own record under `<work_root>/` (2a, 2f, 2g)
 Conductor seam, one entry in `run_stage.py`. In: state, evidence (row ids, refusal text, journal events), options from `conductor.md` (split a group, sections by pointer, ask). Out: `decisions` rows (decision, reason, option, target state; F43) or a question via `ask.py`; runs no commands, never cuts a context.
 
 ### 2b Stage row (`factory/data/stages.yaml`), route row (`routes.yaml`), loader
-- Stage: `id`, `name`, `outcome` (short instruction stating the stage's contribution), `reads`, optional `supplied` (subset of `reads` eligible for grounded supplied input), `leaves` (`required|optional`), `craft`, `exit` (rule ids; due from the first, 2c), `critic` (`none`|page), `stop` (`none`|doc id|form), `grouped`, `parallel_max`. Route: `id`, `stages`; only `story` now. Stage 1 leaves `sources`, `understanding`, `requirements`, `questions`; stage 3 leaves `expectations`.
+- Stage: `id`, `name`, `outcome` (short instruction stating the stage's contribution), `reads`, optional `supplied` (subset of `reads` eligible for grounded supplied input), `leaves` (`required|optional`), `craft`, `exit` (rule ids; due from the first, 2c), `critic` (`none`|page), `stop` (`none`|doc id|form), `grouped`, `parallel_max`. Route: `id`, `stages`; `story`, and `none` (no stage: the agent-led path, C4-1). Stage 1 leaves `sources`, `understanding`, `requirements`, `questions`; stage 3 leaves `expectations`.
 - Defaults in the shipped rows: `parallel_max` is the default of key `parallel_max` (C3-6, any; reader `run_stage.py`); the project's stand practice or the person's word replaces it (ruling К). The route and stage order stay one for every project (P31); a project's own order of work inside a stage (cases before automation, a design tool for story templates; W-359) is a knowledge entry the stage follows. A `stop` is waived only as 2a `at_stop` says.
 - Writer C3-2 (a change is a behaviour change, comparison run). Readers: `rows.py`, `run_stage.py`, `context.py`, `exit_check.py`, W1.
 - `rows.py` loads every `factory/data/*.yaml`: absent or unreadable -> launch refused naming the file and its card; never an empty list (AR-28).
@@ -142,11 +142,11 @@ Conductor seam, one entry in `run_stage.py`. In: state, evidence (row ids, refus
 - Writer C3-3. Readers: `exit_check.py` (any time; launcher at exit and after critic), page "how checked" (F12), `critic.py`, `dashboard.py`.
 
 ### 2d Person documents (`factory/data/person-docs.yaml`), question forms (`questions.yaml`)
-- Documents shown at stops (which document at which stop is fixed by the stage rows; the form is not): `understanding`, `test_plan`, `manual_pass_report`, `test_report`, `retro` (F3). Fields: `id`, `when`, `from`, `default_form` (`factory/templates/<id>.md`), `language` (F4), `required`. `understanding` places every requirement in checking / not checking (D2). Every form is a default, never a requirement on the project (factory/RULES.md, Universality across projects): no form is filled by code; no document or form has a line, row or byte limit; counts are always shown and a row awaiting the person's decision is never hidden (W-353).
-- Question forms, not documents: `critical`, `approve`, `bug_or_not`, `conductor`. `bug_or_not` body: written by the `reds` performer from the bug-draft rows, every draft awaiting G5.P whole; default form `q-bug-or-not.md`; manual fails attach `manual_pass_report` (F2).
+- Documents shown at stops (which document at which stop is fixed by the stage rows; the form is not): `understanding`, `test_plan`, `manual_pass_report`, `test_report` (no `retro`: W-239 closes F3). No person document holds a factory problem (W-235): they are `factory_findings` rows, shown by the dashboard view `factory_problems` (C4-9). Fields: `id`, `when`, `from`, `default_form` (`factory/templates/<id>.md`), `language` (F4), `required`. `understanding` places every requirement in checking / not checking (D2). Every form is a default, never a requirement on the project (factory/RULES.md, Universality across projects): no form is filled by code; no document or form has a line, row or byte limit; counts are always shown and a row awaiting the person's decision is never hidden (W-353).
+- Question forms, not documents: `critical`, `approve`, `bug_or_not`, `conductor`, `collect` (C4-9, project scope). `bug_or_not` body: written by the `reds` performer from the bug-draft rows, every draft awaiting G5.P whole; default form `q-bug-or-not.md`; manual fails attach `manual_pass_report` (F2).
 - Each document is written by its stage performer in the form and place C3-5 orders (the person's word -> a project form found -> the default; place key `docs_place`); the form taken is recorded in its `delivery` row (C3-1), never as a line in the document. `docs_build.py facts` gives numbers, links and whole lists from the record; the critic judges the document agrees with them (P27); D1 checks presence and that the file shown is the one the critic last read. Every text to the person via `ask.py`, citing only document and form ids (D3). Writers C3-5, C4-3 (forms). Empty section: own words, never omitted; absent record section: "not recorded: <section>".
 
-### 2e Hook points (pointer: `docs/tasks/specs/20261124-host-profile-hooks-plan.md` §3, §8-§10)
+### 2e Hook points (pointer: `forge/specs/recon/host-profile/20261124-host-profile-hooks-plan.md` §3, §8-§10)
 - As designed there: points as data; one neutral event and verdict; profile translates; live probe accepts; unproven -> floor at stage exit.
 - `factory/data/hook-points.yaml`: `outward_write` (closed, floor X5), `secrets` (closed, floor X5, `secret-patterns.yaml`), `stage_context`, `observe` (open, floor X3; carries `agent`, `group`), `person_address` (open, floor D3). Writer C4-5; readers `factory/hooks/*`, `host_adapter.py`, `exit_check.py`.
 - OUTWARD = a write outside the roots of key `repositories` (product and test repositories; `work_root` inside) plus any publication (tracker, case manager, MR, push). An unknown root is asked once at first need and stored (the test roots the performer found are proposed in the test plan; the person's confirmation there is that ask, ruling Г; a waived plan stop never confirms a root); that write waits, other work goes on. In `mode: comparison|night` roots are only the launch-time ones: an unknown root -> write refused, named in the report, other work goes on; `knowledge.py` adds no root there, whoever answers. Permission: a person's row, never in `mode: comparison|night`. All the project knows about itself (test places, commands, stand) is written into knowledge before a comparison launch, the same for both arms, by C0-4 `arm.py prepare` (decision 10); roots come from the measuring card, never from findings. Night mode: its rows wait for the night-mode card (plan phase 8). Content the code could not read (a `.bin` of 2a) is unknown for `secrets` and `outward_write`: refused at the outward exit, never at intake (ruling Л), door "the performer's decoded copy checked, or the person's permission naming the file".
@@ -177,7 +177,7 @@ Owner: data = code; judgment = a role, accepted a tier above; intent = the perso
 | X5 | nothing outward (2e) without a person's permission row | delivery | data | safety | refuse |
 | X6 | reason closure: reasons row + attempt; `other` (reason, red cause, expectation kind, rung) provisional until accepted (`reason_verdicts`) | rows with `reason`, `reds.cause: other`, `expectations.kind: other`, `checks.rung: other:*`, `reason_verdicts` | data + judgment/intent | presence | debt |
 | X7 | each knowledge entry given to the stage (the launch's docs_given list) has a live row about: knowledge:<id> with an outcome | rows with about: knowledge:* | data | presence | no list in the journal: the set of knowledge.py applicable at exit (errs toward a debt) |
-| G1.1 | each listed source read, or unavailable with attempt | sources | data | presence | debt |
+| G1.1 | each `sources` row (any stage): a `source_outcome` and the fields its `source-outcomes.yaml` row needs (A37) | sources | data | presence | debt |
 | G1.2 | understanding recorded | understanding | data | presence | debt |
 | G1.3 | questions recorded; critical ones asked | questions | data | presence | debt |
 | G1.4 | each requirement: text and source | requirements | data | shape | debt |
@@ -196,7 +196,7 @@ Owner: data = code; judgment = a role, accepted a tier above; intent = the perso
 | G4.3 | links whole both ways | links, tests, evidence | data | xref | debt |
 | G4.4 | linter passes on the stage's test files, if key `linter` | tests | data | presence | `n/a` row |
 | G4.C | test checks its claim (probe, P30, rows via `record.py`); evidence shows it | tests, evidence | judgment (critic) | - | not proven |
-| G4.5 | after critic: each autotest has a probe (unprobed: `critic.py` for those only, F8); `survived` = finding; `impossible` or rounds spent = "not proven" to the report | probes | data | presence | not proven |
+| G4.5 | after critic: each autotest has a probe and each run with `command_from: agent` under a performer launch of its stage and group a counted critic re-run (probes, re-runs off; C4-4 two roads; missing: `critic.py` for those only, F8); `survived` = finding, a differing re-run the critic's finding; a `record` run without evidence: marked, no relaunch (C4-4); `impossible` or rounds spent = "not proven" to the report | probes, runs | data | presence | not proven |
 | G5.1 | each red: cause from `red-causes.yaml`, evidence, actor | reds | data | presence | debt |
 | G5.2 | red with cause `test` has a later run | reds, runs | data | xref | debt |
 | G5.3 | each bug row: steps, expectation + source, fact, evidence, repro present, and links to the requirement or check it breaks; its written-out form is the project's or the C2-5 default, judged by the person at G5.P and the critic at G6.C | bugs | data; form judgment | presence, xref | debt |
@@ -211,7 +211,7 @@ Owner: data = code; judgment = a role, accepted a tier above; intent = the perso
 | D3 | stop message cites only document/form ids (`ask.py` field); a working-file request returns to the performer (1v issue rule 3) | questions | data | xref | refuse |
 | W1 | each read and typed-field reader has a producer, each leave a reader (CI) | stage rows, schema | data | xref | CI red |
 
-Gate rows amended by pointer: X1 by A24; X2, X6 by A36; X4 by A24, A26, A28, A36; X3, X5 by none (cards whose `amends:` line names the row; read them with it; map t-1980).
+Gate rows amended by pointer: X1 by A24; X2, X6 by A36; X4 by A24, A26, A28, A36; X3, X5 by none; G1.1 by A37 (cards whose `amends:` line names the row; read them with it; map t-1980).
 
 The critic sits only in G3, G4, G6 (stage row column). A red cause, reason, critical mark or `holds` is the performer's judgment: code checks presence and row-set membership (AR-29); critic, person or conductor accepts it.
 
@@ -241,13 +241,13 @@ All cards of phases 0-4. Owns under `C:/QAFactory/forge2-repo/` (absolute in bod
 | C2-6 | Seeded sets, runner; `seeded.py` calls `arm.py`; ao3 truth bugs never seeds (F5) | 2 | `measure/seeded/`, `measure/tools/seeded.py`, test | P2b |
 | C2-7 | Pages vs no pages, MEASURING RUN | 2 | `measure/runs/craft-pages/` | P2b |
 | C2-8 | Stage-chain cost spike: six fresh stages by hand on a stub record vs "within 2x" | 2 | `measure/runs/stage-chain-spike.md` | P2b |
-| C3-1 | Story record (2a) | 3 | `f/data/{record-schema,empty-outcomes}.yaml`, `f/tools/record.py`, `f/tests/test_record.py` | P3 |
+| C3-1 | Story record (2a) | 3 | `f/data/{record-schema,empty-outcomes,factory-problem-kinds}.yaml`, `f/tools/record.py`, `f/tests/test_record.py` | P3 |
 | C3-2 | Stages, routes, loader, W1, context (2b) | 3 | `f/data/{stages,routes}.yaml`, `f/tools/{rows,context}.py`, `f/tests/test_rows.py` | P3 |
 | C3-3 | Gate rules, reasons, red causes, exit check | 3 | `f/data/{gate-rules,reasons,red-causes}.yaml`, `f/tools/exit_check.py`, `f/tests/test_exit_check.py` | P3 |
 | C3-4 | World diff per group (X3) | 3 | `f/tools/world.py`, `f/tests/test_world.py` | P3 |
 | C3-5 | Person documents; templates: default forms incl. `q-bug-or-not.md`, `export-cases.md`, `export-bugs.md` | 3 | `f/data/person-docs.yaml`, `f/templates/`, `f/tools/docs_build.py`, `f/tests/test_docs_build.py` | P3 |
 | C3-6 | Project knowledge (2g) | 3 | `f/data/knowledge-keys.yaml`, `f/tools/knowledge.py`, `f/tests/test_knowledge.py` | P3 |
-| C3-7 | Delivery targets (only `md`; tested in C3-2's file) | 3 | `f/data/delivery-targets.yaml` | P3 |
+| C3-7 | Delivery targets (default `md`; tested in C3-2's file) | 3 | `f/data/delivery-targets.yaml` | P3 |
 | C3-8 | Expectation-source kinds (tested by G3.1 rows) | 3 | `f/data/expectation-sources.yaml` | P3 |
 | C4-1 | Launcher, states, conductor seam | 4 | `f/tools/run_stage.py`, `f/craft/conductor.md`, `f/tests/test_run_stage.py` | P3b |
 | C4-2 | Critic, probes, fix rounds | 4 | `f/tools/critic.py`, `f/tests/test_critic.py` | P3b |
@@ -256,9 +256,12 @@ All cards of phases 0-4. Owns under `C:/QAFactory/forge2-repo/` (absolute in bod
 | C4-5 | Hooks, first host profile; `secrets` reads C1-5's table | 4 | `f/data/hook-points.yaml`, `f/data/hosts/`, `f/tools/host_adapter.py`, `f/hooks/`, `f/tests/test_hooks.py` | P3b |
 | C4-6 | Run journal, dashboard (2f) | 4 | `f/tools/{journal,dashboard}.py`, `f/data/dashboard.yaml`, `f/tests/test_dashboard.py` | P3b |
 | C4-7 | Main measurement, closes phase 4 | 4 | `measure/runs/phase4/` | P3b |
-| C4-8 | `.md` export of cases and bugs | 4 | `f/tools/export_md.py`, `f/tests/test_export_md.py` | P3b |
+| C4-9 | Collector: the person's words about the factory, one command, the factory problems view | 4 | `f/skills/collect/`, `f/tools/collect.py`, `f/data/{collect-sets,collect-loops,collect-redaction}.yaml`, `f/tests/test_collect.py`, `run_stage.py`, `f/tests/test_run_stage.py` (one row each) | P3b |
+| C4-10 | The secret table revised: the old collector's secret classes, the forge hook switched to the one parser | 3 | `f/data/secret-patterns.yaml` (rows), `forge/hooks/secret_scan.py` (as `.next`), `forge/tests/test_hooks.py` (rows) | P3b |
+| C4-11 | The secret table's one parser | 3 | `f/tools/secret_rows.py`, `f/tests/test_secret_rows.py` | P3b |
+| C4-8 | Delivery contract of cases and bugs | 4 | none -- contract card (C3-1 `delivery`, C3-5 forms, C3-7) | P3b |
 
-Order: phase 0; phases 1, 2 in parallel; C2-8 before phase 3; 3 after 1; 4 after 2 and 3. Bodies: tests per `forge/TESTING.md`; external input gets the battery (magnitude, nesting, encoding, empty/broken, AT and BEYOND each limit).
+Order: phase 0; phases 1, 2 in parallel; C2-8 before phase 3; 3 after 1; 4 after 2 and 3; C4-11 first in phase 3 (no deps; before C3-2, C3-6, C4-4, C4-5), C4-10 after C1-5 and C4-11, C4-9 after C4-10 and the cards it amends. Bodies: tests per `forge/TESTING.md`; external input gets the battery (magnitude, nesting, encoding, empty/broken, AT and BEYOND each limit).
 
 ## 5. Traceability
 
@@ -291,7 +294,7 @@ Order: phase 0; phases 1, 2 in parallel; C2-8 before phase 3; 3 after 1; 4 after
 | 1v understanding, test plan | C3-5, C4-3 |
 | 1v manual-pass report | C3-5, C4-4; F2 |
 | 1v test report | C3-5 |
-| 1v retro | F3; if kept, C3-5 |
+| 1v retro | none (W-239); factory problems -> C4-9 |
 | 1v common rules 1-5 | C3-5, C3-6, F13, F4 |
 | 1v issue rules 1-3 | C3-5, C4-3 (D3), C4-5 (`person_address`) |
 | 1v issue rule 4: documents, sizes, working file opened | C4-6, C4-3 |
@@ -317,7 +320,7 @@ Order: phase 0; phases 1, 2 in parallel; C2-8 before phase 3; 3 after 1; 4 after
 | stage-chain spike | C2-8 | phase 3 not dispatched |
 | craft pages | C2-2..C2-5 | W1 names the page; stage not launchable; phase 3 uses fixture pages |
 | `record.yaml` | `record.py init` | readers refuse, door `record.py init` |
-| any `factory/data/*.yaml` | its card | `rows.py` refuses the launch by name |
+| any `factory/data/*.yaml` | its card | `rows.py` refuses the launch by name; a file of a card not yet built is not expected: one `not built: <file> (<card>)` operator line at `run_stage.py start` (A27, PL12) |
 | `secret-patterns.yaml` | C1-5 | both secret hooks fail closed |
 | `knowledge.yaml` | first `knowledge.py` write | defaults with `absent_means`; performer finds facts; asks at first need |
 | `repositories` key | first answer or find | each root outside `work_root` asked once (2e) |
@@ -335,7 +338,7 @@ Status: F1-F4 open for the owner; F5, F6, F7, F13 taken by the Lead by the recom
 
 **F2** (question 2): manual-pass report with "bug or not" when cases failed, else with the test report: (a) so; (b) own stop. Rec (a). C3-5, C4-3.
 
-**F3** (question 3): retro: (a) none in phase 4, numbers on the dashboard; (b) optional. Rec (a) until phase 8. C3-5.
+**F3** (question 3): retro: (a) none in phase 4, numbers on the dashboard; (b) optional. Rec (a) until phase 8. C3-5. Closed by W-239: no retro in any phase.
 
 **F4** (question 4): document language: (a) knowledge key, default English; (b) always English. Rec (a) (axis 10). C3-5, C3-6.
 
