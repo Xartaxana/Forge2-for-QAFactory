@@ -2,16 +2,15 @@
 
 ## Revision r2 (verdict t-9676; Olds at HEAD 5f60daf)
 
-- 1 -> the person's door tagged "decided by the Lead 08.12, the owner may cancel; P13" (Lead ruling R4 (a)); W-384 stays on the concept and on "already runs" -> P3, P10, P16, P21, P22; class sibling P4 (door cited on F76 alone) -> P4
-- 2 -> closed outside the draft: W-384, W-385 on board item L-114 (5f60daf); P23 keeps only the A15 title -> section 3
-- 3 -> "nothing written" narrows to another product; a write to the project's own earlier build on its stand follows the ordinary permission check -> P4
-- 4 -> recursive Glob: `factory/` holds RULES.md and data/secret-patterns.yaml, no literal -> section 3 blind spots, F5
-- 5 -> «эталон» homonym (free-agent baseline) row, unchanged; it sits under «Что затронуто», not «3. Фордж-2» as the review says -> section 3
-- 6 -> "W-384, W-385" on the no-compatibility clause; W-385 `executed_in` -> P3, P10, P16, P22, sections 0, 3, fork R3
+- 1 -> person-door clause tagged "decided by the Lead 08.12, the owner may cancel; P13" (R4 (a); applied text names no fork id), W-384 kept on the concept -> P3, P10, P16, P21, P22; sibling P4 (door on F76 alone)
+- 2 -> closed outside: W-384, W-385 on L-114 (5f60daf); P23 keeps the title only -> section 3
+- 3 -> "nothing written" narrows to another product; the project's own earlier build: ordinary permission check -> P4
+- 4 -> recursive Glob (RULES.md, data/secret-patterns.yaml; no literal) -> section 3 blind spots, F5
+- 5 -> «эталон» homonym row (free-agent baseline, under «Что затронуто», not «3. Фордж-2») -> section 3
+- 6 -> "W-384, W-385" on no-compatibility; W-385 `executed_in` -> P3, P10, P16, P22, sections 0, 3, fork R3
 - 7 -> "builds or launches no reference unasked" -> P7; sibling P10
-- edge "no draft pointer" -> applied text names no fork id; the door's home is the rulings row -> P3, P4, P10, P16, P21, P22
-- Olds -> each re-quoted at HEAD, found once -> F8 (F9 folded in)
-- r2 -> sections 7, 8 rewritten; section 1 untouched (its "builds no old version unasked" is this draft's own answer, not applied text)
+- Olds -> re-quoted at HEAD, once each -> F8 (F9 folded)
+- cap -> sections 0, 5-8 condensed, no item dropped; section 1 untouched (its "old version" line is this draft's answer, not applied text)
 
 Owner's word W-384 (`forge/owner-words.yaml`, carrier: chat with the Lead, session 339087cb, 08.12.2026), verbatim:
 «Делается, только если старая версия уже где-то запущена - мы не поддерживаем старую версию фабрики и совместимость не нужна
@@ -19,7 +18,7 @@ Owner's word W-384 (`forge/owner-words.yaml`, carrier: chat with the Lead, sessi
 
 ## 0. Manifest, apply node, contradictions in the brief
 
-Apply node (the Lead applies the passages of section 2, as with the other spec-walk drafts):
+Apply node (the Lead applies section 2):
 - owns: forge/specs/20261125-forge2-light-factory-spec-part4-2.md, forge/specs/20261125-forge2-light-factory-spec-part3.md, forge/specs/20261125-forge2-light-factory-spec-part4-3.md, forge/specs/20261126-forge2-light-factory-spec-part10.md, forge/specs/20261125-forge2-light-factory-plan.md, forge/specs/recon/20261208-spec-walk-rulings.md, forge/board/plan.json; plus W-384 and W-385 `executed_in` through `forge/tools/words.py` (the store's tool, the Lead).
 - DoD: `python -B forge/tools/refs.py check` green.
 - test (strongest first):
@@ -32,11 +31,11 @@ Apply node (the Lead applies the passages of section 2, as with the other spec-w
 - manifest-skip: test file -- no code; the greps above are the witness. manifest-skip: builder -- the Lead applies text passages.
 
 Contradictions noticed in the brief (each answered here, none closed silently):
-1. Brief: "plan ... 11 hits of the same grep". Measured 0, case-insensitive (control: part 4-2 gives 7, the brief's number); the plan's concept lines are Russian: `как раньше|«как было»` gives 9, plus В3 by reading (F1, F3). The Lead's 11: `estimate, not verified`; the Lead runs `grep -c -i -E 'keep_as_before|before_from|earlier_commit|before-state|as before' forge/specs/20261125-forge2-light-factory-plan.md`.
+1. Brief: "plan ... 11 hits of the same grep". Measured 0, case-insensitive (control: part 4-2 gives 7, the brief's number); the plan's concept lines are Russian: `как раньше|«как было»` gives 9, plus В3 by reading (F1, F3). The Lead's 11: `estimate, not verified`: `grep -c -i -E 'keep_as_before|before_from|earlier_commit|before-state|as before' forge/specs/20261125-forge2-light-factory-plan.md`.
 2. Brief: "building or running a reference: only where the project already runs one or the person names how". W-384's first sentence says only "if the old version is already running somewhere". The person's door (P13) is the Lead's ruling R4 (a), tagged "decided by the Lead, the owner may cancel" in every passage (r2).
-3. Brief: "the factory keeps no compatibility with its own old versions". `factory/RULES.md` (Universality across projects, "Every config key has a default") keeps "migration fills missing keys ... so a project onboarded on an older version runs without re-onboarding". Settled by W-385: the migration stays (fork R3 (a)).
-4. Brief targets "C3-1 expectation field (part3)" and "C2-3 check-selection ladder (part2b)": neither card body holds the old names (Read: C3-1 Delivers names `expectations` with `requirement`, kind, `readiness`, `group`; C2-3 names no ladder). Both amends live in A15's `amends:` line (renamed in P2) and in A31 L14 (the page rule, P12). No passage in C3-1 or C2-3.
-5. A31's heading says "the before-state is demanded"; W-384 says the reference "is not an obligatory behaviour". Fixed in P11 (the class of the defect: a demand for an optional source).
+3. Brief: "the factory keeps no compatibility with its own old versions". `factory/RULES.md` (Universality, "Every config key has a default") keeps migration "so a project onboarded on an older version runs without re-onboarding". Settled by W-385: the migration stays (fork R3 (a)).
+4. Brief targets "C3-1 expectation field" and "C2-3 check-selection ladder": neither body holds the old names (Read: C3-1 `expectations` has `requirement`, kind, `readiness`, `group`; C2-3 names no ladder). Both amends sit in A15 `amends:` (P2) and A31 L14 (P12). No passage in C3-1 or C2-3.
+5. A31's heading says "the before-state is demanded"; W-384 says the reference "is not an obligatory behaviour". Fixed in P11 (class: a demand for an optional source).
 6. Of the brief's per-part counts only part4-2 (7), part3 (1 of 3), part10 (2) are this concept (F2).
 
 ## 1. Frame
@@ -289,14 +288,14 @@ Every reader of the renamed names and of the concept, from the brief's grep, the
 | plan | 1в test-plan bullet; 1в carried-items table; В3; В6 (two fragments); section 5 row 6; «Решила сама» two bullets | «как было», «сохранить как раньше», «старая система», «старую версию» | P14-P21 |
 | plan | catalog item 6 "Кода ещё нет или эталон — старая версия" (and its board copy) | already the new word; the old version is one case of a reference | unchanged |
 | plan | 1в manual pass "как было и откуда это известно" | the expected-result column, not this concept | unchanged |
-| plan | «Что затронуто», «Где живёт суждение»: «сверяется с эталоном — запуском свободного агента» | the free-agent baseline, other sense | unchanged |
+| plan | «Где живёт суждение»: «сверяется с эталоном — запуском свободного агента» | free-agent baseline, other sense | unchanged |
 | plan | «Ответы владельца» (В6 question verbatim); dated records 25.11-28.11 (incl. the 28.11 variants row "указан «как раньше», но старый контур недоступен") | history, owner's words verbatim | unchanged |
 | recon rulings | "part 2 row 142" | kept-hard on plan V3 | P22 |
 | recon rulings-2 | rows 118, 119, 142 and the row-142 note | builder's table at d860a4a (history; the Lead's ruling above decides) | unchanged |
 | recon / reviews / t-9212 inventory / carry ledgers | quotes of A15 | history | unchanged |
-| forge/board/plan.json | item A15 title | «как раньше» | P23 |
+| forge/board/plan.json | item A15 title | «как раньше» | P23 (W-384, W-385 already on L-114, 5f60daf) |
 | forge/board/plan.json | catalog ref "6. Кода нет или эталон — старая версия" | copy of the plan catalog title | unchanged |
-| forge/owner-words.yaml | W-384 `executed_in` | [] | the apply commit, by the Lead through `words.py` |
+| forge/owner-words.yaml | W-384, W-385 `executed_in` | [] | the apply commit, by the Lead through `words.py` |
 | factory/data/expectation-sources.yaml (C3-8, unbuilt) | kind `reference` | -- | built from P8; readers `record.py` (enum_from), `exit_check.py` G3.1, `docs_build.py` checklist and report, C2-2 page: all unbuilt, written from the renamed text |
 | factory/data/record-schema.yaml (C3-1, unbuilt) | `expectations` field `reference_from` | -- | built from A15 amends (P2) |
 | factory/craft/check-selection.md (C2-3, A31, unbuilt) | `amend:A15` rule, L14 rule | -- | built from P3, P12 |
@@ -304,10 +303,10 @@ Every reader of the renamed names and of the concept, from the brief's grep, the
 **Readers search** (scope `forge/tools/dispatch.py::READER_ROOTS` less `RECORDS`; run wider: the whole repo less `forge/specs/**`, `forge/owner-words.yaml`, `forge/worklist.yaml`, `logs/**`), Grep -i, pattern `keep_as_before|before_from|earlier_commit|neighbour_stand|before-state|как раньше`: 1 hit, `forge/board/plan.json` (P23). Positive control, same tool and filters with `keep_as_before|W-384|как раньше` over the repo less `forge/specs/**` and `logs/**`: 4 (owner-words.yaml 3, plan.json 1). Pattern `before-state|earlier commit|\bA15\b|etalon` in the same scope: 3 hits -- `forge/COORDINATOR.md` twice (`fr:A15`, an old-forge rule id, not this card), `forge/board/plan.json` once (P23).
 
 Blind spots (critic.md, Review form and plan gate):
-- transitive readers: none -- `factory/` holds only `RULES.md` (Glob `factory/*`), no code reads the literals.
+- transitive readers: none -- `factory/` holds `RULES.md` and `data/secret-patterns.yaml` (Glob `factory/**/*`), no code reads the literals.
 - a built path or name: the four literals have no built reader (search above: 0 outside records and the board).
 - a pinned VALUE: the literals are the pinned values; working tree: 0 in reader roots; base: environment check is outside this role's tools -- a tier with Bash is needed.
-- a short stem: "A15" -> 3 hits named above; "before" is a common word and owes nothing; "reference" collides with "rows by reference" and the old package folder `references/` (fork R1).
+- a short stem: "A15" -> 3 hits named above; "before" is a common word and owes nothing; "reference" collides with "rows by reference" and the old package folder `references/` (fork R1); «эталон» also names the free-agent baseline (readers row, unchanged).
 - prose out of scope: the plan and the board are answered here; records stay history.
 - stale base: `base <sha8> is origin/main: unknown` -- environment check is outside this role's tools -- a tier with Bash is needed.
 
@@ -324,43 +323,38 @@ Blind spots (critic.md, Review form and plan gate):
 ## 5. Small choices closed
 
 1. The reference's identity and route live in the existing `sources` row (C3-1, AR-6), cited by the expectation: no new field.
-2. History stays: dated plan records, «Ответы владельца», the owner's verbatim В6 question, recon and review files, rulings-2's builder table, F76's question text (P10 appends instead of rewriting).
+2. History stays (section 3 rows); F76's question text stays, P10 appends.
 3. «Решила сама» is read as the plan's body (decisions in force), so P20 and P21 reword it.
-4. The plan's catalog title "эталон — старая версия" and its board copy already use the new word: unchanged.
-5. The manual-pass "how it was" column (the plan's section 1в, C3-5) is the expected result of any kind, not this concept: unchanged.
-6. Page anchors `working base` (L14) and `before and now` (L15) kept, so the pages check is unaffected.
+4. Catalog title "эталон — старая версия" and its board copy: new word already, unchanged.
+5. The manual-pass "how it was" column (1в, C3-5): any kind's expected result, unchanged.
+6. Anchors `working base` (L14), `before and now` (L15) kept: pages check unaffected.
 7. A15's `test:` line unchanged: its G3.1 rows follow the C3-8 names at build.
-8. The English "as before" in other senses (nine lines, section 3) unchanged.
-9. The board title is a one-line edit; the board's writer `forge/board/serve.py` keeps one entry per line, so the diff is that line.
-10. The English name is "reference", first mention per card "reference (etalon)"; the Russian texts use «эталон» (fork R1 holds the alternative).
+8. English "as before" in other senses: unchanged (test 5).
+9. The board title is one line (`forge/board/serve.py` writes one entry per line).
+10. English "reference", first mention per card "reference (etalon)"; Russian «эталон» (alternative: fork R1).
 
 ## 6. Facts and trail
 
-Facts measured by this designer (Grep tool, ripgrep; Read):
-- F1. Grep -i `keep_as_before|before_from|earlier_commit|before-state|as before` over `forge/specs`, count per part: part3 3, part3b 1, part4-2 7, part5 1, part10 2, part6 2, part7 1, part8 2 -- equal to the brief; the plan: 0 (the brief: 11). Control: the same call gives part4-2 7.
-- F2. Of those, this concept: part4-2 7 (A15), part3 1 (C3-8), part10 2 (A31 heading, L14). The other 9 are read one by one: the English phrase in other senses.
-- F3. Grep `как раньше|«как было»` on the plan: 9 lines -- 6 in the body (1в twice, В6, section 5, «Решила сама» twice), 3 history (the owner's В6 question, a 26.11 record table, the 28.11 variants table). The В3 row ("старую версию ради сравнения") found by reading section 2 whole.
+Facts (Grep, Read):
+- F1. Grep -i `keep_as_before|before_from|earlier_commit|before-state|as before` over `forge/specs`, count per part: part3 3, part3b 1, part4-2 7, part5 1, part10 2, part6 2, part7 1, part8 2 -- equal to the brief (part4-2 7 is the control); the plan: 0 (the brief: 11).
+- F2. This concept: part4-2 7 (A15), part3 1 (C3-8), part10 2 (A31 heading, L14); the other 9, read one by one: other senses.
+- F3. Grep `как раньше|«как было»` on the plan: 9 lines -- 6 body (1в x2, В6, section 5, «Решила сама» x2), 3 history (owner's В6 question, 26.11 record table, 28.11 variants table); the В3 row found by reading section 2 whole.
 - F4. Readers search and control: section 3.
-- F5. Glob `factory/*` -> `factory/RULES.md` only.
-- F6. Grep -i `neighbour_stand|neighbour stand|earlier_commit` over `forge/`: live only in part4-2 (A15); else the t-9212 inventory, rulings-2 and one review (records).
-- F7. Card heading uniqueness: Grep `^### (<the 27 ids this draft names>) ` over `forge/specs` -> 27 headings, one per id; this file holds no card heading (headings quoted as fragments).
-- F8. Each Old's uniqueness: the spec fragments of P10, P11, P13 and P9 by Grep count (1 each); the plan fragments of P14-P21 by one Grep with `-o` (each once); the whole-line Olds of P2-P7 by reading A15 (each field once in the card); P8, P12, P22, P23 by Read and Grep (one line each).
-- F9. The p2e draft's A15 passages are already applied: HEAD's A15 Delivers carries its `other: <words>` text (Read), so this draft's Olds are HEAD text.
-- F10. `factory/RULES.md` "Every config key has a default" holds the migration clause quoted in contradiction 3 (Read).
+- F5. Glob `factory/**/*` -> `RULES.md`, `data/secret-patterns.yaml` (r1's Glob was not recursive); no literal in either.
+- F6. Grep -i `neighbour_stand|neighbour stand|earlier_commit` over `forge/`: live only in part4-2 (A15); else records (t-9212 inventory, rulings-2, one review).
+- F7. Grep `^### (<the 27 ids named here>) ` over `forge/specs` -> one heading per id; none in this file (fragments).
+- F8. Each Old re-quoted at HEAD 5f60daf, found once (r2: Grep per target file, plan with `-o`; P3 by Read).
+- F10. RULES "Every config key has a default" holds the migration clause of contradiction 3 (Read).
 
-Trail (read whole or in part): `forge/owner-words.yaml` W-378..W-384; part4-2 A14 tail and A15 whole; part3 C3-1 whole, C3-8 whole, forks F41-F43, frame gaps; part2b C2-3 whole; part3b C4-9 Readers bullet; part4-3 F75, F76, F90, section 4 index; part10 A31 whole (common edges, rows L1-L20), L17; part5, part6, part7, part8 hit lines; the frame spec section 1 (invariants, variety walk); `factory/RULES.md` Universality, One action, Continuity, Changing the factory; the plan's header, sections 1в (test plan, manual pass, carried items), 2 (В1-В30 rows), 5, «Решила сама» (two bullets), the 28.11 variants table, headings list; `forge/specs/recon/20261208-spec-walk-rulings.md` whole; rulings-2 rows 118, 119, 142 and note; the p2e draft A15 passages; the open spec-walk drafts' hit lines (l14, p1a, p1b, p1c, p2c, p3c: all other senses); `forge/board/plan.json` A15, C3-8, A31 items and catalog ref; `forge/board/serve.py` save; `forge/tools/dispatch.py` READER_ROOTS, RECORDS; `forge/tools/refs.py` header and key_findings; `forge/refs.json`; `.claude/agents/critic.md` readers-search line.
+Trail (read whole or in part): `forge/owner-words.yaml` W-378..W-384; part4-2 A14 tail and A15 whole; part3 C3-1 whole, C3-8 whole, forks F41-F43, frame gaps; part2b C2-3 whole; part3b C4-9 Readers bullet; part4-3 F75, F76, F90, section 4 index; part10 A31 whole (common edges, rows L1-L20), L17; part5, part6, part7, part8 hit lines; the frame spec section 1 (invariants, variety walk); `factory/RULES.md` Universality, One action, Continuity, Changing the factory; the plan's header, sections 1в (test plan, manual pass, carried items), 2 (В1-В30 rows), 5, «Решила сама» (two bullets), the 28.11 variants table, headings list; `forge/specs/recon/20261208-spec-walk-rulings.md` whole; rulings-2 rows 118, 119, 142 and note; the p2e draft A15 passages; the open spec-walk drafts' hit lines (l14, p1a, p1b, p1c, p2c, p3c: all other senses); `forge/board/plan.json` A15, C3-8, A31 items and catalog ref; `forge/board/serve.py` save; `forge/tools/dispatch.py` READER_ROOTS, RECORDS; `forge/tools/refs.py` header and key_findings; `forge/refs.json`; `.claude/agents/critic.md` readers-search line. r2: review t-9676; W-384, W-385; plan.json L-114, A15; the plan's headings, «Где живёт суждение»; rulings row 142; refs.py list_ids; the t-9673 return line (38900 B).
 
 ## 7. Siblings and overlap
 
-- Designer t-9671 (the person-questions draft; C4-3, C2-2, A29): no shared passage; its hits of "as before" are other senses.
-- The five-projects designer (C3-5, C3-6, C3-7, C4-8, A2, A22, A27, C4-4, A35): no passage here touches those cards; near miss named: C3-5's `manual_pass_report` "how it was" column is left unchanged (small choice 5).
-- Critic t-9670: no shared passage expected.
+- Critic t-9677 (five-projects fix; C3-1, C2-3 K5 anchors): no passage here in C3-1 or C2-3 (contradiction 4). Near miss: C3-5 "how it was" column stays (small choice 5).
 
 ## 8. Hand-back lines
 
-- verification: `python -B forge/tools/refs.py check` not run -- environment check is outside this role's tools -- a tier with Bash is needed; the Lead runs it and `wc -c` on this file.
-- similar: the same "obligatory before-state" reading may sit in A8 (the diff read whole at `plan`) and A4 `beyond` (behaviour only the diff states); read, both name the diff, not a reference: no passage.
-- friction: the brief's ASCII grep cannot see the Russian plan (0 against 11); a Russian search was needed (contradiction 1).
+- r2: in the t-9678 hand-back.
 
 ## 9. Forks (questions for the Lead; recommendation first)
 
@@ -368,9 +362,9 @@ Trail (read whole or in part): `forge/owner-words.yaml` W-378..W-384; part4-2 A1
 
 **R2** (rung `neighbour_stand`). (a) fold it into rung 1 `running_reference` ("an environment that already runs the reference -- a neighbour stand on the earlier build, the other application's live instance") -- one road for every running reference; cost: one rung fewer, the literal has no reader but A15. (b) keep `neighbour_stand` as rung 2 after `running_reference` -- two rungs for one kind of source (a running instance). Rec (a); P3 is written for (a); for (b) P3 inserts `` `neighbour_stand`, `` after the rung-1 parenthesis.
 
-**R3** (the compatibility clause vs `factory/RULES.md` migration). (a) W-384's "совместимость не нужна" read in its context (she first read the question as about an old factory version): the factory never builds or runs its own earlier version and keeps no compatibility machinery for factory versions; RULES' migration of a project's config keys ("a project onboarded on an older version runs without re-onboarding") stays -- no change to RULES. (b) all compatibility out of scope: the RULES clause and frame axis 13 lose their migration words -- an owner-level change; the owner's word is needed. Rec (a); the passages say only "keeps no compatibility with its own earlier versions".
+**R3** (the compatibility clause vs `factory/RULES.md` migration). (a) W-384's "совместимость не нужна" read in its context (she first read the question as about an old factory version): the factory never builds or runs its own earlier version and keeps no compatibility machinery for factory versions; RULES' migration of a project's config keys ("a project onboarded on an older version runs without re-onboarding") stays -- no change to RULES. (b) all compatibility out of scope: the RULES clause and frame axis 13 lose their migration words -- an owner-level change; the owner's word is needed. Rec (a); the passages say only "keeps no compatibility with its own earlier versions". Decided: (a), the owner's word W-385.
 
-**R4** (who opens a reference no environment runs). (a) the person's word naming how to run it opens rung 1 (P13: her word passes any gate); the factory never builds or launches one unasked -- the brief's line. (b) only an environment that already runs it (W-384's first sentence read literally); a person who wants an old build runs it herself, then rung 1 applies. Rec (a); the passages are written for (a); for (b) delete "or one the person names how to run" (P3), "unless the person names how" (P4), and the person clauses of P10, P16, P21, P22.
+**R4** (who opens a reference no environment runs). (a) the person's word naming how to run it opens rung 1 (P13: her word passes any gate); the factory never builds or launches one unasked -- the brief's line. (b) only an environment that already runs it (W-384's first sentence read literally); a person who wants an old build runs it herself, then rung 1 applies. Rec (a); the passages are written for (a); for (b) delete "or one the person names how to run" (P3), "unless the person names how" (P4), and the person clauses of P10, P16, P21, P22. Decided: (a) by the Lead (section 10); asking the owner as for R3 is the Lead's call.
 
 ## 10. Lead rulings (08.12.2026; decided by the Lead, the owner may cancel)
 
