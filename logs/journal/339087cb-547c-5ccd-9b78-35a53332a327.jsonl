@@ -786,3 +786,4 @@
 {"ts": "2026-12-08T15:53:45Z", "task": "t-9728", "event": "prepare", "by": "lead", "note": "prepared: critic t-9728", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T15:53:55Z", "task": "t-9728", "event": "dispatch", "by": "lead", "note": "role:critic handle:a76b48b3297548913 node: L-154 reviewed:e925d23cf97564be2bf7eec82b92187e4414b420"}
 {"ts": "2026-12-08T15:59:10Z", "task": "t-9726", "event": "return", "by": "lead", "note": "critic: re-walk rows 15-21 fit_with_fixes, 0 blockers, F1-F4"}
+{"ts": "2026-12-08T15:59:30Z", "task": "t-9724", "event": "return", "by": "lead", "note": "critic: re-walk rows 1-7 unfit, blocker F1 (permission row has no carrier), F2"}
