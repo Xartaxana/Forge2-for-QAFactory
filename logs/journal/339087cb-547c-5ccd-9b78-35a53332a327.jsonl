@@ -382,3 +382,6 @@
 {"ts": "2026-12-08T11:52:09Z", "task": "t-9632", "event": "return", "by": "lead", "note": "p3b r1 35899 B: R7, U6, U7, U13 fixed"}
 {"ts": "2026-12-08T11:52:09Z", "task": "t-9635", "event": "prepare", "by": "lead", "note": "prepared: designer t-9635", "issued": true, "role": "designer", "dod": "`wc -c forge/specs/20261208-spec-walk-p2d-draft.md && python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T11:52:09Z", "task": "t-9636", "event": "prepare", "by": "lead", "note": "prepared: designer t-9636", "issued": true, "role": "designer", "dod": "`wc -c forge/specs/20261203-requirements-completeness-draft.md && python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T11:52:33Z", "task": "t-9636", "event": "dispatch", "by": "lead", "note": "role:designer handle:a41e784b9110c7bee"}
+{"ts": "2026-12-08T11:52:33Z", "task": "t-9635", "event": "dispatch", "by": "lead", "note": "role:designer handle:ad7a08ec090fdaaa2"}
+{"ts": "2026-12-08T11:52:47Z", "task": "t-9627", "event": "return", "by": "lead", "note": "p2b r1 38577 B (wc -c): N2-N7, U1 written (C4-4 two roads, G4.5, C3-3 lines); F1 settled by W-379; F2 G4.5-unmet clauses routed to p2a (t-9626)"}
