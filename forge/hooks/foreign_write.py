@@ -574,7 +574,7 @@ def main_rule(payload, root=None):
         return None
     for c, _, base in walk(cmd, cwd if isinstance(cwd, str) else "", payload["tool_name"] == "PowerShell"):
         t = git_target(c.args, base or os.getcwd(), c.env) if c and c.head == "git" else None
-        for tree in judged_trees(t) if t and t.i < len(c.args) else ():
+        for tree in judged_trees(t) if t and t.i < len(c.args) and c.args[t.i] in LETTERS else ():  # N6: no letter, no journal call
             r = main_refusal(c.args[t.i], c.args[t.i + 1:], tree, root)
             if r:
                 return ("git " + " ".join(c.args),) + r

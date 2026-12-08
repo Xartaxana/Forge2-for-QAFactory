@@ -1628,7 +1628,9 @@ def test_main_checkout_rule_scratch_clone(mr, tmp_path):  # L-78: git checkout /
                 (wt, "git %s checkout -b q" % m, "b"), (c, "export GIT_DIR=%s/.git; git checkout -b q" % r, "b"),
                 (wt, "git --work-tree=%s checkout HEAD -- ." % out, 0), (wt, "git --work-tree=%s add -A" % out, 0),
                 (c, "git --work-tree=%s checkout HEAD -- ." % out, 0), (c, "git --git-dir=%s --work-tree=%s checkout -b x" % (out, out), "b"),
-                (c, "(export GIT_DIR=%s/.git); git checkout -b q" % r, 0)):
+                (c, "(export GIT_DIR=%s/.git); git checkout -b q" % r, 0),
+                # N6: a work tree git cannot read, a letter that needs it: judged as main (a failure is not "no repository")
+                (wt, "git --work-tree=%s add -A" % (tmp_path / "nope"), "c")):
             assert (got(cwd, cmd) or (0, 0))[1] == want, cmd
     finally:
         os.remove(r + "/u.txt")
