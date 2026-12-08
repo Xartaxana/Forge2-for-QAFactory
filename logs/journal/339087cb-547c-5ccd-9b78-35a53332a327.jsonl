@@ -1523,3 +1523,6 @@
 {"ts": "2026-12-08T23:47:09Z", "task": "t-9830JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:ade19da870a4404bb node: TC-1"}
 {"ts": "2026-12-08T23:47:21Z", "task": "t-9830JGZ", "event": "dispatch", "by": "lead", "note": "designer: node: TC-1 (L-184JGZ); TC-1a split r2 by seams R17, R16; reviewed:635896ae4e64"}
 {"ts": "2026-12-08T23:52:40Z", "task": "t-9830JGZ", "event": "return", "by": "lead", "note": "designer: TC-1a split r2: TC-1a 39898 B (18 Olds), TC-1a2 13769 B (11 Olds), each once; R16 applied; refs green; to joint re-review: blocker"}
+{"ts": "2026-12-08T23:52:42Z", "task": "t-9836JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9836JGZ", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/20261208-tc1-rereview.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T23:53:05Z", "task": "t-9836JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a6e153073fa69ded4 node: TC-1 reviewed:40862ee7d0b8"}
+{"ts": "2026-12-08T23:53:14Z", "task": "t-9836JGZ", "event": "dispatch", "by": "lead", "note": "critic: node: TC-1 (L-184JGZ); re-review: blocker of TC-1a, TC-1a2, TC-1b; reviewed:40862ee7d0b8"}
