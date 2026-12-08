@@ -2,12 +2,12 @@
 
 ## Revision r2
 
-Re-review t-9642, rulings U21, U22; U25 by pointer; in place (r1 block cut for size: section 11).
-- F2/U21 -> the mark is C4-4's `proof: agent_word`; `not repeatable` reaches G5.P; dead row gone -> 1, P11, 6
-- F3/U22 -> R8 note dropped -> 10
-- F5/U22 -> C3-1's kinds file -> P20
-- F6/U22 -> `resume --word <answer id>` -> P8
-- U25 -> C4-4's re-run scope at `reds` cited -> P11
+Re-review t-9642, rulings U21, U22; U25 by pointer; in place; this is the r2 fix log (r1's: section 11).
+- F2 (U21): fixed -- the mark is C4-4's `proof: agent_word`, `not repeatable` reaches G5.P, dead row removed -> P11 three pairs, 1, 6
+- F3 (U22): fixed -- R8 note dropped -> 10, 11
+- F5 (U22): fixed -- C3-1's kinds file -> P20
+- F6 (U22, U32): fixed -- P8: `ask.py` reopens on her tool-written answer row; no C4-1 flag
+- U25: fixed -- C4-4's re-run scope at `reds` cited by pointer -> P11 pair 1
 
 Brief: `forge/specs/20261208-spec-walk-p2-4-brief.md` row p3c. Target file: `forge/specs/20261126-forge2-light-factory-spec-part8.md` ("part 8"). Base: `/home/user/wt/merge-20261208` at cd2b6e0 (phase 1 applied); every Old below was matched once in part 8 there (trail). Rulings: plan `forge/specs/20261208-spec-walk-light-plan.md` "Что меняется" А-Л; decisions 1-10; D-38; seams S1-S12, T1-T7. Coordinator amend of 08.12 (gate-row count after X7) taken in P1, P29.
 
@@ -45,7 +45,7 @@ designer: this file. manifest-skip: builder cards and `test:` tables of a dispat
 
 **P7.** Old: "`questions.yaml` form `critical` + `causes` table;" New: "`questions.yaml` form `critical` + `causes` table (with its row `other`, ruling Д);"
 
-**P8** (К, T7; p1c A28; r1: R6, one road; r2: F6, U22). Old: "a 3rd is refused by `ask.py` (`refused: <root> followed up 2 times; door: the target stops`)" New: "a 3rd is refused by `ask.py` (`refused: <root> followed up 2 times; door: the target stops, its written rows kept and what is unsettled named; her answer reopens it by run_stage.py resume --word <answer id>`) -- `follow_up_max` is a factory loop threshold (a frame 8 data row, ruling К), never a project policy; `resume --word` is this line's own road (C4-1, plan V3), `--word` naming a tool-written `ask.py` answer row, never the conductor's word"
+**P8** (К, T7; p1c A28; r1: R6, one road; r2: F6, U22). Old: "a 3rd is refused by `ask.py` (`refused: <root> followed up 2 times; door: the target stops`)" New: "a 3rd is refused by `ask.py` (`refused: <root> followed up 2 times; door: the target stops, its written rows kept and what is unsettled named; her answer reopens it`) -- `follow_up_max` is a factory loop threshold (a frame 8 data row, ruling К), never a project policy; her answer is a tool-written `ask.py` answer row about this target, and once it exists `ask.py` takes the next follow-up; the conductor's word never reopens it; C4-1 unchanged (U32)"
 
 **P9** (Д). Old: "`cut` (A1's 3rd rung; ways `relaunch`, `conductor`)." New: "`cut` (A1's 3rd rung; ways `relaunch`, `conductor`); `other` (owner unknown, no ways: the free word of ruling Д -- a cause id not in the table is asked under `other`, the given id kept as words, printed `cause <id> not in the table: asked as other`; never refused)."
 
@@ -226,6 +226,7 @@ Touched: part 8 only (this draft is the second file, written once). Facts line q
 - Estimates: this file's size -- `wc -c forge/specs/20261208-spec-walk-p3c-draft.md` (the Lead runs it; written to stay under 40000); `python -B forge/tools/refs.py check` with the draft in place (the Lead runs it).
 - Not read: parts 4-3, 5, 6, 7, 10 beyond Grep; the p2c draft (not yet written: kinds named from the L-15 draft, T1).
 - r1 read: verdict t-9624, seams U1-U12, W-379 (kind `word`, scope factory; `open` names C4-4, G4.5, the p2b round), part 8 at cd2b6e0 at the pins, frame `refused` row. Grep `-o`, part 8 at cd2b6e0: each new Old once (P11, P40-P43); `resume` is A28 (a)'s own word and C4-1's command (part 7).
+- r2 read: re-review t-9642; seams U21-U25; p2b P18; p2e, p3a (Grep); part 8 A28 (d) at cd2b6e0. Grep: `resume --word` only in the seams (control `resume --story`: part 3b). Each r2 pair keeps its r1 Old.
 
 ## 10. Forks
 
@@ -236,21 +237,10 @@ F1, F2: closed by U12, (a) each.
 
 ## 11. Fix log (r1)
 
-- R1: fixed (U1, W-379) -- P11 cites C4-4, carries U1's A28 sentence; G5.3 row, test row; sections 1, 3, 6, P17.
+- R1, U1, W-383: fixed -- P11, P17, sections 1, 3, 6.
 - R2: fixed, option (a) -- P43, P26, P40, sections 3, 6, 8.
-- R5: fixed -- P41 (A1 entry `cost`), P42 (`--names`); same class: P40, section 4's "A30 D1" line.
-- R6: fixed -- P8's door names `resume` with her words, the road A28 (a) already names.
-- R8: not fixed, by the Lead's note -- a note in section 10; A36 is p2f's.
-- U1: fixed, as R1.
-- U2: not this draft's. Analog, not fixed (non-goals): P20 cites C4-9 for the `unprotected` row; the kinds file is now C3-1's.
-- U3: not this draft's.
-- U4: not this draft's.
-- U5: not this draft's; P17's `stops_waived` cite unchanged.
-- U6: no amended-by line here.
-- U7: not this draft's.
-- U8: not this draft's; P34 unchanged.
-- U9: holds -- no line reference here (verdict).
-- U10: not this draft's.
-- U11: not this draft's.
+- R5: fixed -- P41, P42; same class: P40 (section 4's "A30 D1").
+- R6: fixed -- P8 (`resume`).
+- R8: settled by U13 (p2f A36), nothing here.
+- U2-U5, U7, U8, U10, U11: not this draft's (U2's analog P20: r2, F5); U6: no amended-by line; U9 holds.
 - U12: fixed -- F1, F2 closed (section 10); the Lead applies F2's text.
-- W-383: fixed -- no evidence -> still reaches G5.P, marked; P11, sections 1, 6.
