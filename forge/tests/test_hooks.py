@@ -1680,3 +1680,39 @@ def test_pre_push_dirty_main_judges_a_clean_head(tmp_path, monkeypatch, capsys):
     monkeypatch.undo()
     before = len(glob.glob(os.path.join(tempfile.gettempdir(), "forge-prepush-*")))
     assert pp.ci_clean(r, "1" * 40)[1] == "worktree" and len(glob.glob(os.path.join(tempfile.gettempdir(), "forge-prepush-*"))) == before
+
+
+# expected from: record L-68 (the pre-push passes origin/main as the base, as the CI road does) and the dispatch t-9287 edges:
+# base = origin/main's sha when it resolves; none when it does not, and the push goes on; FORGE_BASE in a job equals that base
+JOBS68 = '[{"id": "probe", "command": "python -c \\"import os;open(os.environ[\'MARK\'],\'w\').write(os.environ.get(\'FORGE_BASE\', \'unset\'))\\"", "card": "X", "state": "built"}]\n'
+
+
+def _push68(tmp_path, with_origin, dirty=False):
+    r = mkrepo(tmp_path / "m")
+    put(r + "/forge/tools/ci.py", open(os.path.join(HOOKS, "..", "tools", "ci.py"), encoding="utf-8").read())
+    put(r + "/forge/ci-jobs.json", JOBS68)
+    git(r, "add", "-A")
+    git(r, "commit", "-q", "-m", "base")
+    parent = git(r, "rev-parse", "HEAD")[1].strip()
+    if with_origin:
+        git(r, "update-ref", "refs/remotes/origin/main", parent)
+    put(r + "/n.txt", "x\n")
+    git(r, "add", "n.txt")
+    git(r, "commit", "-q", "-m", "next")
+    if dirty:
+        put(r + "/u.txt", "x\n")
+    sha = git(r, "rev-parse", "HEAD")[1].strip()
+    mark = str(tmp_path / "mark")
+    code, out = hook("git/pre-push", ["origin", "o"], r, ("refs/heads/main %s refs/heads/main %s\n" % (sha, Z)).encode(), MARK=mark)
+    return code, out, parent, open(mark, encoding="utf-8").read() if os.path.exists(mark) else None
+
+
+@pytest.mark.parametrize("dirty", [False, True])  # in place, and in the temporary worktree of a dirty main
+def test_pre_push_ci_gets_origin_main_as_base(tmp_path, dirty):
+    code, out, parent, seen = _push68(tmp_path, True, dirty)
+    assert code == 0 and seen == parent
+
+
+def test_pre_push_ci_without_origin_main_runs_with_no_base(tmp_path):
+    code, out, parent, seen = _push68(tmp_path, False)
+    assert code == 0 and seen == "unset"
