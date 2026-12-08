@@ -20,7 +20,7 @@ Manifest
 - axis 5: changes -- the person's standing instructions on sources (W-359) read first.
 - axis 6: sibling (p1a).
 - axis 7: rights unchanged; key `parallel_max` (any) a default the project's stand practice replaces (К).
-- axis 9: changes -- key `stops_waived` (C3-6, person only) waives listed stops; never G6.P in a story with an outward write, never a question asked as `critical` (decision 1).
+- axis 9: changes -- key `stops_waived` (C3-6, person only) waives listed stops; never G6.P, never a question asked as `critical` (decision 1, D-38).
 - axis 11: changes -- context over the window: rows by reference, never a refusal (W-353).
 - narrows: none.
 
@@ -44,7 +44,7 @@ F2. Old: "- AR-8: `context.py` hands ... a performer searching the package."
 New: "- AR-8, W-353: `context.py` hands the stage its sections, pages and commands and never forbids gathering more; rows past the host window go by reference, never cut, never a launch refusal -> a performer searching the package; a launch refused for size."
 
 F3. Old: "- P13, FR-4: a person's word ... a pass in a comparison run."
-New: "- P13, FR-4: a person's word, never the launching model's, passes any gate (`passes`) except D1, whose door is the critic's read of the file as it is (frame 2c); a person's standing word (key `stops_waived`, source `answer:<qid>` only; C3-6) waives listed stops, never G6.P in a story with an outward write, never a question asked as `critical` (decision 1) -> an unpassable gate; a pass in a comparison run; a waiver from a found entry; a waived outward stop."
+New: "- P13, FR-4: a person's word, never the launching model's, passes any gate (`passes`) except D1, whose door is the critic's read of the file as it is (frame 2c); a person's standing word (key `stops_waived`, source `answer:<qid>` only; C3-6) waives listed stops, never G6.P, never a question asked as `critical` (decision 1, D-38) -> an unpassable gate; a pass in a comparison run; a waiver from a found entry; a skipped G6.P."
 
 F4. New line after F3: "- Universality (`factory/RULES.md`): every form is a default; precedence: the person's word -> the project's practice found by the performer -> the factory's default (plan decision 3); a practice never widens rights (roots, outward writes, secrets, raised ceilings, waived stops stay the person's word) -> a project's form refused; a default taken silently."
 
@@ -55,7 +55,7 @@ F6. Old: "- axis 5: held by role -- every source route; ... "source unavailable"
 New: "- axis 5: held by role -- every source route; the person's standing instructions on where sources live (W-359, knowledge) are read first; unknown value -> attempt recorded, else "source unavailable"."
 
 F7. Old: "- axis 9: held by table|key -- stops in stage rows, ... conductor."
-New: "- axis 9: held by table|key -- stops in stage rows, question forms, key "who answers"; key `stops_waived` (C3-6) waives listed stops, never G6.P in a story with an outward write, never a `critical` question (decision 1; 2a `at_stop`); unknown value -> answer verbatim, conductor."
+New: "- axis 9: held by table|key -- stops in stage rows, question forms, key "who answers"; key `stops_waived` (C3-6) waives listed stops, never G6.P, never a `critical` question (decision 1, D-38; 2a `at_stop`); unknown value -> answer verbatim, conductor."
 
 F8. Old: "- axis 11: held by table|role -- stage 4 by requirement group; ... unknown value -> one group."
 New: "- axis 11: held by table|role -- stage 4 by requirement group; context over the window -> rows by reference (C3-2), the conductor may split a group; unknown value -> one group; key `parallel_max` a default (2b)."
@@ -77,7 +77,7 @@ F13. New sentences after "door "stop named in the report; the gate stays"." (2a 
 F14. Old (row `refused`): "apply a trusted, applicable pass ... `refusal_relaunch_max` (2) times -> conductor"
 New: "apply a trusted, applicable pass to its named debt and re-check that step (C4-1); relaunch for remaining debts; same set refused `refusal_relaunch_max` (2, a loop threshold) times -> conductor: the written rows stay, the open debts are named, a person's word relaunches past the threshold"
 
-F15. New sentences after "stop -> `stopped`" in row `at_stop`: ". A stop listed in key `stops_waived` (C3-6; source `answer:<qid>` only) is not waited on: `run_stage.py` moves as on approved, journals it, the report says "stop waived by your word <answer id>"; the document still reaches the person, critic-seen (2c). Never waived (decision 1): G6.P where the story writes outward: the stop comes back at the story's first outward write: hook `outward_write` (X5) sees every outward write -- tracker, case manager, MR, push, publication (frame 2e) -- stops there and shows the person the critic-seen report with the permission question, a stop never waived (S1) -- the stop and the X5 permission are asked as before; a question asked as `critical` -- a question, not a stop. A new answer revokes the waiver from the next stop on"
+F15. New sentences after "stop -> `stopped`" in row `at_stop`: ". A stop listed in key `stops_waived` (C3-6; source `answer:<qid>` only) is not waited on: `run_stage.py` moves as on approved, journals it, the report says "stop waived by your word <answer id>"; the document still reaches the person, critic-seen (2c). Never waived: G6.P (D-38, S1; the report stop's line reads "G6.P is never waived (W-374); your word <answer id> waived <ids>"; the X5 permission per write is unchanged); a question asked as `critical` -- a question, not a stop (decision 1). A new answer revokes the waiver from the next stop on"
 
 F16. Old (row `no_move`): "context over the host window, repeated refusal,"
 New: "repeated refusal,"
@@ -150,16 +150,16 @@ C38. New text after "knowledge values with `absent_means` printed (C3-6);" in th
 C8. Old: "over the profile's `context_window_bytes` (C4-5) -> exit 3 ... (never cut, frame 2b)."
 New: "over the profile's `context_window_bytes` (C4-5) -> live rows go whole in `reads` order, the exiting group's first, until the window; the rest by reference (record path, row ids, the `record.py` read line), never cut; exit 0, journal line `over window: <n> > <w>; by reference: <ids>`; no `no_move` from size alone (W-353, frame 2b)."
 
-C9. New bullet after "The `exit` column" bullet: "- Stops: each `stop` cell names a frame-3 stop id (G1.P, G3.P, G5.P, G6.P) that key `stops_waived` (C3-6, S1) may list; `product`'s "`critical` only" is a question, never waived. Mover `run_stage.py` (C4-1, p1b's line): a listed stop is skipped with a journal line and the report line "stop waived by your word <answer id>"; asked as before (decision 1): G6.P where the story writes outward (it comes back at the first outward write, hook `outward_write`, X5; S1), with the X5 permission; a question asked as `critical`. Error direction (knowledge now skips a wait): toward asking; still stop: a value not sourced `answer:<qid>` (a performer's `knowledge.py add` of "the person said ..." is `found:`); an unreadable key; an outward `delivery` row added after the waiver; a `critical` question; `mode: comparison|night` reads the launch-time key, never writes it (N9). The `parallel_max` column is key `parallel_max`'s default (frame 2b)."
+C9. New bullet after "The `exit` column" bullet: "- Stops: each `stop` cell names a frame-3 stop id (G1.P, G3.P, G5.P, G6.P) that key `stops_waived` (C3-6, S1) may list; `product`'s "`critical` only" is a question, never waived. Mover `run_stage.py` (C4-1, p1b's line): a listed stop is skipped with a journal line and the report line "stop waived by your word <answer id>"; asked as before: G6.P, never waived (D-38, S1; its report-stop line names W-374 and the ids the word did waive); a question asked as `critical` (decision 1). Error direction (knowledge now skips a wait): toward asking; still stop: a value not sourced `answer:<qid>` (a performer's `knowledge.py add` of "the person said ..." is `found:`); an unreadable key; a `critical` question; `mode: comparison|night` reads the launch-time key, never writes it (N9). The `parallel_max` column is key `parallel_max`'s default (frame 2b)."
 
 C10. Old (keys): "K5 over-window exit 3 writes no cut file."
-New: "K5 over the window: every row whole or by reference, none cut, exit 0, the journal line written; K6 a `stops_waived` value from `answer:<qid>` skips its stop with journal and report lines, one from `found:` does not; a waived G6.P in a story that later opens an MR is skipped at the report, and the MR write is stopped by hook `outward_write` with the report and the permission question; a story with only the `md` preview is never stopped again; K7 a `critical` question with a waiver is still asked; K8 the context holds the fenced knowledge block, `knowledge_given:` and per result kind form, facts path, destination."
+New: "K5 over the window: every row whole or by reference, none cut, exit 0, the journal line written; K6 a `stops_waived` value from `answer:<qid>` skips its stop with journal and report lines, one from `found:` does not; a `stops_waived` list holding G6.P -> the report stop is still asked, its line names W-374 and the ids the word did waive; K7 a `critical` question with a waiver is still asked; K8 the context holds the fenced knowledge block, `knowledge_given:` and per result kind form, facts path, destination."
 
 C11. Old (edges): "Unknown window -> journal `unknown`; over-window -> give the conductor the affected row ids and available references."
 New: "Unknown window -> journal `unknown`, every row whole; over the window -> rows by reference in the context file; the conductor only when the role reports it cannot work so (P22)."
 
 C12. Old (test): "window over/at | 2b, F9;"
-New: "window over/at (by reference, no refusal) | 2b, W-353; waiver answer/found, G6.P with outward delivery, `critical` | decision 1, S1; knowledge block, result-form lines | X7, S7;"
+New: "window over/at (by reference, no refusal) | 2b, W-353; waiver answer/found, G6.P listed, `critical` | decision 1, D-38, S1; knowledge block, result-form lines | X7, S7;"
 
 C13. New lines after `edges`:
 - "project differs: route and stage order -> one for all (P31); the project's order inside a stage -> a knowledge entry the stage follows; stops -> key `stops_waived` per decision 1; `parallel_max` -> the project's practice or word; context file path -> n/a -- package-internal."
@@ -251,7 +251,7 @@ Row -> ruling (where).
 - Frame 2a: record path / evidence folder -> И, А (F11); header `mode` -> И; check `level` -> Д (F12, C1), check `mode` -> И; row ids -> И, supplied ids kept; F10 format -> kept; `refusal_relaunch_max` -> К (F14); closed enums -> И.
 - Frame 2b route -> kept, P31 (F17); 2c ORDER -> kept, holds for waived stops (F27); 2c reasons -> Д; 2c debts -> kept; 2d documents, templates, budgets, forms -> sibling.
 - Frame 2e: outward -> Г (F20); comparison/night -> Ж, C0-4 (F21); hook points -> kept, Л (F21). 2f journal -> И. 2g -> sibling.
-- Frame 3: X3, X5, G4.4, G3.C, D3 -> kept; G4.2 -> Е kept; G5.1 -> Д (F19, F25, C14); G5.3 -> А (F22); G6.1 -> sibling (S4); G6.P -> kept, decision 1 (F15, C9).
+- Frame 3: X3, X5, G4.4, G3.C, D3 -> kept; G4.2 -> Е kept; G5.1 -> Д (F19, F25, C14); G5.3 -> А (F22); G6.1 -> sibling (S4); G6.P -> kept, never waived, D-38 (F15, C9).
 - C1-5 secret table -> kept, Л (F21).
 - C2-1 page form, `manifesto_goal` -> И (C23); C2-2 pages -> В (C24); C2-3 levels -> Д (C26); C2-4 stand -> kept scope, К (C28); C2-4 runner -> example only; C2-5 causes -> Д (C30).
 - C3-1: `levels` -> Д (C1); `add` absolute/dangling -> И, door "write it relative"; `check` paths -> А, Г kept (a project place under a root or 2e); batch size -> Л (C3); mode -> Ж.
@@ -315,7 +315,9 @@ Blind spots (critic.md): transitive -- none found (estimate); built path -- none
 - p1a N1: the outward test reads `accept_target` and the `delivery` rows (F15, C9, K6; S1). p1a N2: "except D1" in the P13 line and the C35 cell (S4). p1a N8: the default form's path in C38 (S7). p1a N4 was fixed in round 3 (C15).
 
 ## Fix round 5 (the Lead, on re-review t-9601)
-- R1: F15, C9, K6 (a waived G6.P comes back at the first outward write, hook `outward_write`; K6 holds the MR case; S1). R3: passage C3-3 door below. R4: C33 `receipt` (S3). R5: C7 `critic_findings` (S3). R9: C4 collision scalars hold the `.bin` link. R11: P13 word order.
+- R1: F15, C9, K6 (a waived G6.P comes back at the first outward write, hook `outward_write`; K6 holds the MR case; S1).
+
+Fix round 6 (the Lead, after D-38): S1 = G6.P never waived; axis 9 (section 1 and F7), F3, F15, C9 (text and error direction), K6, the test row, the section 4 G6.P line. R3: passage C3-3 door below. R4: C33 `receipt` (S3). R5: C7 `critic_findings` (S3). R9: C4 collision scalars hold the `.bin` link. R11: P13 word order.
 
 ### C3-3 door text (fix round 5, S4)
 - Part 3 C3-3 Delivers: old "door always also a `passes` row, frame 2c" -> new "door always also a `passes` row except D1, frame 2c".
