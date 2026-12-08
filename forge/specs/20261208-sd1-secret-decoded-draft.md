@@ -1,249 +1,304 @@
-# SD-1 the secret rows' `hits` reads the decoded views `redact` reads (t-9824JGZ, designer draft r0, 08.12.2026)
+# SD-1 the secret rows' `hits` reads the decoded views `redact` reads (t-9824JGZ, designer draft r1, 08.12.2026)
 
-Node SD-1 (work list L-175JGZ, P2): fork F-OB2-8 of `forge/specs/20261208-onboarding-extras-draft.md` (OB-2), ruled (b) by the Lead as its own node. C4-11's `hits` reads every line raw and in the same decoded views `redact` reads, through one view reader. So the outward `secrets` hook (C4-5), A25 `evidence.py replay` and the forge commit gate (`forge/hooks/secret_scan.py` through the subcommand, C4-10) refuse an encoded secret, not only a raw line. Passages are in section 3, in walk-draft form. Each Old was counted by Grep (trail). No literal private-key header line stands in this file, and no secret sample does either: test values are described in words.
+## Fix round r1 (Revision r1)
 
-Lead rulings and measurement (08.12.2026, decided by the Lead, the owner may cancel): F-SD1-1 (a) (base64 and hex stay a named residual: `redact` has no such views today), F-SD1-2 (a) (the person's word opens K3 through K2's permissions road, P13). Measured by the Lead: 32032 B by wc -c; refs green; 18 Olds: 15 once in `forge/specs/2026112*-spec*.md`, 3 once in OB-2's News (applies after); no Cyrillic, no key header line.
+Full rewrite (section 1 touched). Review: `forge/specs/reviews/20261208-sd1-secret-decoded-review.md` (t-9828JGZ). id -> change -> where:
+- B1 -> her word opens K3 by a `permissions` row `action: secret_write` (`paths` the file, `target` the row id); why no field existed in section 1 -> SD1-P18 to P21, P14, P15; sections 1, 2, 4-7, 9.
+- B2 -> a round decodes every valid triplet or escape and keeps an invalid one as written -> SD1-P1, P4, P6; sections 1, 5, 7.
+- F3 -> A25 gets the same road -> SD1-P22.
+- F4 -> the witness greps call shapes and names both decode calls -> section 8.
+- F5 -> K2b 1 MB row, timed -> SD1-P4, P5.
+- F6 -> callers name, refusers refuse -> SD1-P7.
+- F7 -> parity over `token_regex`/`block_regex` ids on a path no `path_glob` row matches -> SD1-P4, P5.
+- N8 applied -> forge gate: no person's door, named -> section 1.
+- N9 applied -> the Lead applies P16/P21 texts, the C4-5 stream builds the string; K5b in existing tables -> section 8, SD1-P10.
+- N10 applied -> accepted residual, no node, the uncarried claim dropped -> section 9.
+- N11 applied -> split context residual -> SD1-P6, section 5.
+- N12 not applied: the record is the Lead's; the road reuses K2's, no road per answer.
+- N13 applied -> the critic's 0-hit experiment cited -> section 1.
+
+Node SD-1 (L-175JGZ, P2), fork F-OB2-8 of OB-2 (`forge/specs/20261208-onboarding-extras-draft.md`), ruled (b). C4-11's `hits` reads every line raw and in the decoded views `redact` reads, through one view reader, so the `secrets` hook (C4-5), A25 `evidence.py replay` and the forge commit gate (`secret_scan.py` through the subcommand, C4-10) refuse an encoded secret. Her word opens the two factory gates for a value she needs as written. No private-key header line and no secret sample stands here.
+
+Lead rulings (08.12.2026, the owner may cancel): F-SD1-1 (a) base64 and hex a named residual; F-SD1-2 (a) her word opens K3 through K2's permissions road (P13). r0 measured: 32032 B, refs green, 18 Olds once each.
 
 ## 1. Scope, findings, variety walk, invariants
 
-**Amends:** C4-11 Delivers, keys, test, edges, Readers; C4-10 Delivers, owns, keys, test, edges, Readers; C4-5 edges, test (all in part 3b). It also amends three OB-2 passages' News (OB2-P4, OB2-P8, OB2-P12). Each of those applies after its OB-2 passage. **Adds:** no row, no table key, no new file. The reading widens; the table and its rows stay byte-equal.
+**Amends:**
+- part 3b: C4-11 Delivers, keys, test, edges, Readers; C4-10 Delivers, owns, keys, test, edges, Readers; C4-5 edges, test; C4-3 PERMISSIONS, K18.
+- frame 2a: the permission row.
+- part 3: C3-1 `permitted`, K14.
+- part 5: A25 edges, K2, test.
+- OB-2 News: OB2-P4, OB2-P8 (two disjoint spans), OB2-P12. Each applies after its OB-2 passage.
 
-**What `redact` reads (established by reading, carriers):**
-- `redact` reads two decoded views: JSON-unescape, up to `decode.unescape_rounds` rounds (8), and percent (URL) decode, up to `decode.percent_rounds` rounds (3). Each word (a run of non-space characters) is decoded. A match seen only in a view replaces every raw word it overlaps. Block rows read the views too, since an encoded block is one word.
-- Carriers: table R row R18 (`forge/specs/20261130-collector-card-draft.md` section 5: "the text and its unescaped and percent-decoded views"); OB2-P12's New (`redact`); OB2-P21's New (the table's `decode` key, values 8 and 3, its one home); OB2-P20 (R18 lands in `decode`).
-- No base64 view, no hex view, and no other view (HTML entities, `\x` escapes) exists. Grep `unescape_rounds|percent_rounds|base64|b64decode`, case-insensitive, over the repo hits five files. None defines a base64 or hex view. The base64 mentions are F-OB2-9's declined "base64-line heuristic" and an unrelated chat-gateway review. Control: the same Grep hits R18 in the collector card.
-- Today: `secret_scan.py` reads `token_regex` rows per raw line and `path_glob` rows on the path (`scan`, `KINDS = ("path_glob", "token_regex")`). C4-11's `hits` at HEAD is "by `secret_scan.py`'s rule ... `token_regex` per line". OB-2 is not at HEAD: Grep of `redact\(|block_regex|` + "`decode`" in part 3b gives 0. Control: `hits` in the same file gives 12.
+**Adds:** one enum value, `secret_write` of the permission row's `action`. No table row, no table key, no field, no file.
 
-**Contradictions noticed** (each answered here or a fork):
-- OB2-P12 keeps `hits(rows, path, text)` and says "the callers' shape and the subcommand's output unchanged". Views need the `decode` limits, and the forge reaches `hits` only through the subcommand. So `hits` takes the table value `load` returns (SD1-P1), and the subcommand's `load` prints that value (SD1-P2, P3). The in-process callers' texts say "through `load` and `hits`" and pass `load`'s value whole, so none changes.
-- OB2-P4 names the residual as "reads the same rows on raw lines". This node makes that false, so SD1-P17 rewords it. F-OB2-8 (OB-2 section 5) closes when SD-1 lands; that is the Lead's record line, not a passage.
-- C4-11's DoD reads "K1-K4 green on CI", while OB2-P14 adds K5 and this node adds K2b. This analog is in this node's reach, so it is fixed: "every key of this card" (SD1-P5).
-- The brief asks whether the views are base64, URL or hex. Only URL (percent) and JSON-unescape views exist (above). Other encodings: F-SD1-1.
-- The forge gate reads views only once C4-10's switch is placed. Today's `secret_scan.py` holds its own `check_row` and reads raw lines. Until the switch, the forge gate stays raw. That residual's node is C4-10, a named node of the same spec. A view reader added to today's hook would be a second parser (AR-15), so this node does not add one.
-- C4-5 K3's door is a rewrite only. P13 and `factory/RULES.md` (Refusals and doors, the ban line) name the person's word as every ban's door. A harmless value a product test needs, refused through a view, has no such door: F-SD1-2.
-- The brief's "frozen guard rows": read as the 11 of the table's 16 rows whose `what` begins "frozen package guard_secrets.py default" (Read of `factory/data/secret-patterns.yaml`). SD-1 changes none of them (below).
+**What `redact` reads** (carriers: R18 in `forge/specs/20261130-collector-card-draft.md` section 5; OB2-P12, P20, P21):
+- JSON-unescape up to `decode.unescape_rounds` (8) and percent decode up to `decode.percent_rounds` (3), per word (a run of non-space characters); a view-only match replaces every raw word it overlaps.
+- No base64, hex, HTML-entity or `\x` view: Grep `unquote|unescape|base64|b64decode|percent_rounds` -i over the repo finds no second decoder (critic: 6 files); control R18.
+- OB2-P12 is silent on an invalid escape; SD-1 sets the rule once in the one view reader, so `redact` follows it (B2).
+- Today `secret_scan.py` reads `token_regex` per raw line, `path_glob` on the path. OB-2 is not at HEAD: `redact\(|block_regex|` plus backticked `decode` in part 3b: 0; control `hits`: 12.
 
-**The frozen guard rows and their road.** The rows change only by a reviewed commit of `secret-patterns.yaml`. That is the found door of `forge/hooks/git/pre-commit`, "patterns change only by a reviewed commit of secret-patterns.yaml". C1-5 K4 says the hook holds no pattern of its own, and C4-10 lands every row with its table R line and a run-time positive in `forge/tests/test_hooks.py`. The hook itself changes only as `<name>.next`, placed by the Lead (C1-5 edges, "an unreviewed hook never gates work"). The parser package changes only as `<file>.go.next`, placed by the Lead, who runs `python -B forge/tools/factory_build.py host` in the same step. SD-1 adds no row and edits none. It widens the reading of every row, the frozen ones included. That reading reaches the forge only inside C4-10's `secret_scan.py.next` and the two door `.next` files, placed by the Lead at the switch step.
+**Contradictions noticed:**
+- OB2-P12 keeps `hits(rows, ...)` and "the subcommand's output unchanged"; views need `decode`: SD1-P1 to P3.
+- OB2-P4's residual says "raw lines": SD1-P17. F-OB2-8 closes when SD-1 lands (the Lead's record).
+- C4-11's DoD "K1-K4" misses K5 and K2b: in reach, fixed (SD1-P5).
+- Base64, URL or hex: only percent and JSON views exist; the rest is F-SD1-1.
+- The forge gate reads views only after C4-10's switch (residual node C4-10); a decoder in today's hook would be a second parser (AR-15).
+- K3's door was a rewrite only, while P13 and the RULES ban line ("the person's word, which the ban accepts and records") ask for her word: ruled (a), SD1-P18 to P21; sibling A25, SD1-P22. The forge gate keeps rewording or run-time assembly, no person's word (N8): P13 binds the factory's gates; a forge commit is the Lead's.
+- "Frozen guard rows": the 11 of 16 rows whose `what` begins "frozen package guard_secrets.py default"; none changes.
 
-**What a false refusal costs, and how the door names it:**
-- Forge commit or push: one refused commit. The finding names the path, line and row, never the word. The found door (pre-commit) and the scan door (pre-push) gain one clause: "a match may sit in a word's percent-decoded or JSON-unescaped form: that whole word leaves too". The author removes the word, describes it in words, or has a test assemble it at run time. Patterns still change only by the reviewed table commit.
-  - pre-push scans only commits on no remote ref (B8), so history already pushed is not judged again. The wider reading meets new and changed blobs, plus K5's one read-only scan.
-  - Measured candidates among tracked texts (Grep):
-    - One review text quotes an access-token name joined to a 12-character value by a percent-encoded equals sign. Whether it hits depends on R1's RE2 form (t-9823JGZ, L-176JGZ). R1 as table R writes it ends in a lookahead that the trailing backtick and period fail.
-    - JSON-escaped secret-named keys (`(password|passwd|pwd|secret|api_key|access_token|auth_token|credentials)` followed by an escaped quote): 0 hits repo-wide.
-    - Percent triplets: 103 in 35 files, mostly format strings, `estimate, not verified` as no hit. K5 measures.
-  - Time: every word with a `%` or a backslash is decoded up to 11 rounds. pre-commit's one step has 120 s, pre-push's scan 300 s (`forge/hooks/git/pre-commit` `body`, `pre-push` `STEP`). Past them, the step's own refusal fires, never a pass. K5 reports both run times.
-- Outward write (C4-5): one performer turn. `factory/RULES.md` (Measurement and money) counts a hook refusal as friction, and C4-6 counts it on every run. K3's door gains the clause "that whole word". For a project row, the door is C4-5's `secret_patterns` door. With F-SD1-2 (a), her word also opens it.
-- A25 replay: the script is refused, with A25's own door, "read it from an environment variable named by `--needs-env`".
+**The person's word road (B1).**
+- Why no field existed: the permission row's scope fields (`paths`, `target`) name where a write goes, built for the outward fence (frame 2a, X5, K2), none what it holds; a `passes` row needs a refused step's debt, and a hook refuses before any write (C4-3 "A permission needs no refused step (unlike a pass)"); `action: write` would merge scopes C4-3 keeps apart ("Permission to write, permission to pass a named gate ... have separate scopes").
+- Smallest addition: one `action` value, `secret_write`; the row id rides in `target`, the per-action field `branch_switch` uses; `paths` and `target` must both hold. It names the row, never the word: a word or its hash in the record would leak or confirm a guess.
+- Asked by the existing `outward_permission` question, written only by `ask.py` from her `allow`, read only through `record.permitted`, never in `mode: comparison|night`.
+
+**Frozen guard rows and their road.** They change only by a reviewed commit of `secret-patterns.yaml` (the found door of `forge/hooks/git/pre-commit`; C1-5 K4). The hook changes only as `<name>.next`, the package as `<file>.go.next` with `python -B forge/tools/factory_build.py host`, placed by the Lead (C1-5 edges). SD-1 adds and edits no row; the wider reading reaches the forge only in C4-10's `.next` files at the switch.
+
+**What a false refusal costs:**
+- Forge commit or push: one refused commit, the finding naming path, line and row, never the word; both doors gain "that whole word leaves too"; pre-push scans only commits on no remote ref (B8). Critic t-9828JGZ (N13; Python `re`, `estimate, not verified` for RE2): today's 16 rows over every tracked file, 11607 words decoded, 0 new view hits, control hit; K5 measures on RE2. Time: up to 11 rounds per word with `%` or a backslash; past pre-commit's 120 s or the pre-push scan's 300 s the step refuses; K5 and K2b report times.
+- Outward write (C4-5): one performer turn, counted as friction (C4-6); door the rewrite or her `secret_write` word.
+- A25 replay: refused; door the `--needs-env` road or her `secret_write` word.
 
 **Variety walk** (frame section 1 axes):
-- axis 7: touched. A `stand` secret value kept percent-encoded (a password inside a connection URL) or JSON-escaped is now refused at every gate on `hits`, as `redact` replaces it. A value under 8 characters is still not matched (C4-11 K2).
-- axis 8: touched. The views change nothing in the host profile. With the `secrets` point UNPROVEN on exec, the floor at stage exit stays, as today.
-- axes 1-6, 9-13: variety: none. The reading is byte-level over every word and reads no language, surface, runner, readiness, source, destination, stop, document language, group, craft or onboarding state.
+- axis 7, touched: a `stand` secret kept percent-encoded or JSON-escaped is refused at every gate on `hits`. Under 8 characters it is still not matched (C4-11 K2).
+- axis 8, touched: no profile change. A `secrets` point that is UNPROVEN keeps its exit floor.
+- axes 1-6, 9-13: variety: none. The reading and the permission are byte-level and read no language, surface, runner, readiness, source, destination, stop, document language, group, craft or onboarding state.
 
 **Frame invariants touched** (how kept -> what shows it broken):
-- AR-15, P31: one table, one parser, one view reader called by `hits` and `redact` -> a decode call at a second site, or a gate reading fewer views than the redactor.
-- AR-9, P15: every door named here is opened by a test -> a doorless refusal of an encoded word.
-- AR-27, AR-28: `decode` absent -> `load` refuses (OB-2), and every gate fails closed. An undecodable word keeps its last form, never a pass of the whole text -> a crash or an empty hit list on a bad escape.
-- P13: the person's word stays a door (F-SD1-2) -> an unpassable secret gate on a harmless value.
-- Error direction (C4-5, C4-10, C4-11 edges): a false red over a miss, kept.
+- AR-15, P31: one table, one parser, one view reader for `hits` and `redact`; one permission reader (`permitted`) -> a decode call at a second site, or a gate reading fewer views than the redactor.
+- AR-9, P15: every door here is opened by a test -> a doorless refusal.
+- AR-27, AR-28: `decode` absent -> `load` refuses and every gate fails closed. An invalid escape stays as written while the rest of the word decodes -> a crash, an empty hit list, or a word left undecoded on one bad escape.
+- P13: her word opens K3 and A25 and is recorded -> a secret gate with no person's door.
+- AR-29: the scope (file, row) is the performer's judgment, shown to her. Code reads no words -> a scope derived from her words.
+- Error direction (C4-5, C4-10, C4-11 edges): a false red over a miss.
 
 **`factory/RULES.md` lines touched** (change check in the DoD):
-- Refusals and doors, lines 1 and 5: K3's door names the encoded word and is opened by a test. The ban names the person's word (F-SD1-2).
-- One action, one way, lines 1 and 2: `hits` and `redact` share one view reader. Every refuser on `hits` sees the views: `secrets.py`, `evidence.py replay`, `secret_scan.py`.
-- Writing factory code, line 1: no new regex. Test strings with backslash escapes are built from code points or written with an editor tool.
-- Measurement and money, the friction line: a false red is a friction turn, counted.
-- Changing the factory, line 2: the producer (`hits`, the subcommand's `load`) and its readers land in one commit per card.
+- Refusals and doors, lines 1 and 5: each door is opened by a test, and the ban accepts and records her word.
+- One action, one way, lines 1 and 2: one view reader; the one permissions road.
+- Writing factory code, line 1: no new regex. Escapes in tests are built from code points.
+- Measurement and money, the friction line: a false red is counted.
+- Changing the factory, line 2: each producer and its readers land in one commit per card.
 
-**Checks altered** (owner, class): `hits` over views -- data, safety (P13); the subcommand printing the table value -- data, shape; the door clauses -- data, safety; F-SD1-2's pass -- intent (her word), safety.
+**Checks altered** (owner, class):
+- `hits` over views: data, safety (P13).
+- The subcommand printing the table value: data, shape.
+- The door clauses: data, safety.
+- `permitted` for `secret_write` (both fields must match): data, xref.
+- Her `secret_write` allow: intent (her word), safety.
 
-**Error direction.** `hits` gates outward writes, replays and forge commits, so a wider reading moves it toward false reds. A false red costs one rewrite with a door. A miss is the defect. Adversarial inputs (each assembled at run time in its test, described here in words):
-- a token percent-encoded whole (every character a triplet) -> hit
-- the token as JSON `\u` escapes -> hit
-- the token percent-encoded twice -> hit; four times -> no hit (past 3 rounds, as `redact`)
-- a key block percent-encoded as one word -> the block row, at that line
-- the token raw and encoded on one line -> one hit
-- a lone `%`, a `%FF` triplet, a bad backslash escape -> no hit, no crash
-- a URL query decoding to a secret-named key and an 11-character placeholder -> hit: an accepted false red, door rewording or F-SD1-2
-- a `stand` value percent-encoded inside a connection URL -> the literal row hits
-- base64 or hex of the token -> no hit (F-SD1-1)
-- a file name holding `%2E` -> the path is never decoded, `path_glob` reads it as given
-- the live table staged -> no hit (its own text in no view matches a row)
-- a 1 MB word of triplets -> decoded within the step's time (K5 witness)
+**Error direction.** `hits` gates outward writes, replays and forge commits, so a wider reading moves it toward false reds: one rewrite or one question to her; a miss is the defect. Her word opens one row on one file, never a gate. Adversarial inputs (assembled at run time):
+- a token percent-encoded whole, as JSON `\u` escapes, or encoded twice -> hit; four times -> no hit (as `redact`)
+- the whole-encoded token in a word ending in a stray `%`; a `\u`-escaped token beside a Windows `\U` in one word -> hit (B2)
+- a key block percent-encoded as one word -> the block row; raw and encoded on one line -> one hit
+- a lone `%`, a `%FF` triplet -> no hit, no crash; a 1 MB word of triplets -> returns, timed (K2b)
+- a URL query decoding to a secret-named key and an 11-character placeholder -> a false red: rewording or her word
+- her `secret_write` row, the value written to another file or a second row matching in that file -> refused
+- the value in an exec command -> refused, no file so no `secret_write`; the door writes it to a file first
+- base64 or hex -> no hit (F-SD1-1); a file name holding `%2E` -> the path never decoded; the live table staged -> no hit
 
 ## 2. What the passages deliver
 
-- Producers: the view reading in `hits` and the table value printed by the subcommand's `load` (C4-11 stream, `factory/tools/secret_rows/`); `load_table` returning that value and `scan` passing it (C4-10 stream, `secret_scan.py.next`); the forge door clauses (C4-10 stream, `pre-commit.next`, `pre-push.next`, owns widened by SD1-P9); K3's clause and its test row (C4-5 stream). Every producer has an owning card. No record field.
-- project differs:
-  - a project secret kept percent-encoded or JSON-escaped -> refused at every gate, as `redact` replaces it
-  - her own formats -> `secret_patterns` rows, read in the same views (C4-11)
-  - secrets kept in base64 or hex -> not seen (residual, F-SD1-1)
-  - project test data decoding to a secret shape -> a false red with K3's door, and her word (F-SD1-2)
-  - the `decode` limits, the door clauses, `hits`' signature, the subcommand's JSON -> n/a -- package-internal
-  - the forge gate -> n/a, it reads no project
-- free agent: no. A free agent has no secret gate and can write an encoded token into a report unasked. The factory's gates now see what its own redactor sees, and a false red costs one rewrite with a door.
+- Producers, each with an owning card: C4-11 (`hits`' views, the printed value); C4-10 (`load_table`, `scan`, door clauses, `.next`); C4-5 (K3's door, the hook's `permitted` call); C3-1 (`secret_write` in `record-schema.yaml`, `permitted` both-match); C4-3 (`ask.py` copying `paths` and `target`); A25 (`evidence.py replay`'s `permitted` call).
+- project differs: a secret kept encoded -> refused at every gate, as `redact` replaces it; her formats -> `secret_patterns` rows, read in the same views; base64 or hex -> not seen (F-SD1-1); a secret-shaped fake her product test needs as written -> her `secret_write` word on that file and row (K3, A25); comparison or night -> refused, nothing asked, named in the report; `decode`, door clauses, `hits`' signature, the subcommand's JSON -> n/a -- package-internal; the forge gate -> n/a, reads no project.
+- free agent: no. A free agent has no secret gate and can ship an encoded token unasked; the gates see what the redactor sees, and her word opens what she judges harmless.
 
 ## 3. Passages (walk-draft form)
 
-ORDER: SD-1 applies after OB-2 (its `decode`, `redact` and views: OB2-P12, P14, P15, P21, P28; its K3 door: OB2-P8; its residual line: OB2-P4). It lands in the forge at C4-10's switch step. It is independent of t-9823JGZ (RE2-R1): no row changes here.
+ORDER: after OB-2 (OB2-P12, P14, P15, P21, P28; OB2-P8; OB2-P4); in the forge at C4-10's switch; independent of t-9823JGZ (RE2-R1) and of pending PN-2 (`forge/specs/20261208-agent-path-publish-draft.md`): PN2k and PN2m touch other spans of the texts SD1-P19 and P20 amend (disjoint, trail).
 
-**SD1-P1** part3b, C4-11 Delivers (applies after OB2-P12; Old disjoint from OB2-P12's Old, which starts at the next "`token_regex` per line"). Old: «`hits(rows, path, text)` -> (row id, line) by `secret_scan.py`'s rule» New: «`hits(table, path, text)` (SD-1: `table` the value `load` returns; every line read as `redact` reads it, raw and in its decoded views within the table's `decode` limits, by the one view reader both call; a match seen only in a view is reported at the raw line its word stands on, a row found raw and in a view of one line is one hit, the path never decoded) -> (row id, line) by `secret_scan.py`'s rule»
-- FA: one reading of the table at every gate; a free agent has none.
+**SD1-P1** part3b, C4-11 Delivers (applies after OB2-P12; disjoint from its Old). Old: «`hits(rows, path, text)` -> (row id, line) by `secret_scan.py`'s rule» New: «`hits(table, path, text)` (SD-1: `table` the value `load` returns; every line read as `redact` reads it, raw and in its decoded views within the table's `decode` limits, by the one view reader both call; each round decodes every valid percent triplet or JSON escape and keeps an invalid one as written, so one bad escape never stops the rest of its word decoding, and a round that changes nothing ends that word's rounds; a match seen only in a view is reported at the raw line its word stands on, a row found raw and in a view of one line is one hit, the path never decoded) -> (row id, line) by `secret_scan.py`'s rule»
+- FA: one reading at every gate. test: K2b (SD1-P4).
 
 **SD1-P2** part3b, C4-11 Delivers, the subcommand. Old: «`load` prints the table's rows as JSON on stdout, `hits` reads rows and a batch of (path, text) as JSON on stdin» New: «`load` prints the table value as JSON on stdout (its rows and `decode`, SD-1), `hits` reads that value and a batch of (path, text) as JSON on stdin»
-- FA: n/a -- package-internal shape.
+- FA: n/a -- package-internal. test: K5b.
 
-**SD1-P3** OB2-P12's New (part3b once OB2-P12 is applied; 0 at HEAD, once in OB2-P12's New). Applies after OB2-P12. Old: «(K4 parity; the callers' shape and the subcommand's output unchanged)» New: «(K4 parity; the in-process callers' shape unchanged; the subcommand's `load` prints the whole value, SD-1)»
-- FA: n/a -- keeps OB-2 and SD-1 saying one thing.
+**SD1-P3** inside OB2-P12's New (0 at HEAD). Applies after OB2-P12. Old: «(K4 parity; the callers' shape and the subcommand's output unchanged)» New: «(K4 parity; the in-process callers' shape unchanged; the subcommand's `load` prints the whole value, SD-1)»
+- FA: n/a. test: none, text only.
 
-**SD1-P4** part3b, C4-11 keys. Old: «K2 a project row and a `stand` value of 8+ characters found by `hits`, a 7-character value not (residual);» New: «K2 a project row and a `stand` value of 8+ characters found by `hits`, a 7-character value not (residual); K2b (SD-1) `hits` over a token assembled at run time and percent-encoded whole, the same token as JSON `\u` escapes, and a `stand` value percent-encoded inside a URL -> each row named at its raw line; the token percent-encoded one round past `decode.percent_rounds` -> no hit, as `redact` replaces nothing there; a key block percent-encoded as one word -> the block row at that line; the token raw and encoded on one line -> one hit; a lone `%`, a `%FF` triplet or a bad escape -> no hit, no crash; over every text of K5's encoded set the row ids `hits` names equal the ids `redact` replaces;»
-- FA: the keys prove the gate and the redactor read alike.
+**SD1-P4** part3b, C4-11 keys. Old: «K2 a project row and a `stand` value of 8+ characters found by `hits`, a 7-character value not (residual);» New: «K2 a project row and a `stand` value of 8+ characters found by `hits`, a 7-character value not (residual); K2b (SD-1) `hits` over a token assembled at run time and percent-encoded whole, the same token as JSON `\u` escapes, and a `stand` value percent-encoded inside a URL -> each row named at its raw line; the whole-encoded token in one word with a stray `%` after it, and a `\u`-escaped token beside an invalid escape in one word -> hit; the token encoded one round past `decode.percent_rounds` -> no hit, as `redact` replaces nothing there; a key block percent-encoded as one word -> the block row at that line; the token raw and encoded on one line -> one hit; a lone `%` alone or a `%FF` triplet -> no hit, no crash; a 1 MB word of triplets -> `hits` returns, no crash, its time in the hand-back; over every text of K5's encoded set, on a path no `path_glob` row matches, the `token_regex` and `block_regex` ids `hits` names equal the ids `redact` replaces;»
+- FA: the gate and the redactor read alike. test: SD1-P5.
 
-**SD1-P5** part3b, C4-11 test and DoD (Old disjoint from OB2-P15's, which ends just before it). Old: «| D-8, FK8 (a), AR-15, AR-28. DoD: K1-K4 green on CI;» New: «| D-8, FK8 (a), AR-15, AR-28; `test_secret_rows.py` hits {`hits` ids equal `redact` ids over the encoded set, percent-encoded token, `\u`-escaped token, encoded `stand` value, one round past the limit, encoded block, raw and encoded on one line, undecodable words} | SD-1, AR-15. DoD: every key of this card green on CI (OB-2's K5 and SD-1's K2b included);»
+**SD1-P5** part3b, C4-11 test and DoD (disjoint from OB2-P15's Old). Old: «| D-8, FK8 (a), AR-15, AR-28. DoD: K1-K4 green on CI;» New: «| D-8, FK8 (a), AR-15, AR-28; `test_secret_rows.py` hits {`token_regex` and `block_regex` ids equal `redact` ids over the encoded set on a path no `path_glob` row matches, percent-encoded token, `\u`-escaped token, encoded `stand` value, a stray `%` and an invalid escape inside an encoded word, one round past the limit, encoded block, raw and encoded on one line, undecodable words, 1 MB word} | SD-1, AR-15. DoD: every key of this card green on CI (OB-2's K5 and SD-1's K2b included);»
 - FA: n/a -- test line.
 
-**SD1-P6** part3b, C4-11 edges. Old: «a `stand` secret absent -> no literal row, nothing asked;» New: «a `stand` secret absent -> no literal row, nothing asked; an encoded secret (SD-1: a word whose decoded view, within the `decode` limits, matches a row) -> named by `hits` as a raw match is, so every refuser on `hits` (C4-5 `secrets.py`, A25 `evidence.py replay`, the forge's `secret_scan.py` through the subcommand) refuses it; a word a round cannot decode (a lone `%`, a bad escape) -> its last decoded form stands, for `hits` and `redact` alike, never a refusal; base64, hex, HTML entities, `\x` escapes and a value encoded past the limits -> seen by neither (residual, one reading); a harmless word whose view matches -> a false red, the refuser's own door;»
-- FA: the residual is one for every reader, named.
+**SD1-P6** part3b, C4-11 edges. Old: «a `stand` secret absent -> no literal row, nothing asked;» New: «a `stand` secret absent -> no literal row, nothing asked; an encoded secret (SD-1: a word whose decoded view, within the `decode` limits, matches a row) -> named by `hits` as a raw match is, so every refuser on `hits` (C4-5 `secrets.py`, A25 `evidence.py replay`, the forge's `secret_scan.py` through the subcommand) refuses it; an invalid triplet or escape (a lone `%`, a trailing `50%`, a Windows `\U`) -> kept as written while the rest of its word decodes, for `hits` and `redact` alike, never a refusal or a crash; base64, hex, HTML entities, `\x` escapes, a value encoded past the limits, and a secret context split over two words of an encoded text (an escaped JSON pair with a space after the colon: each word decodes alone) -> seen by neither (residual, one reading); a harmless word whose view matches -> a false red, the refuser's own door;»
+- FA: the residual is one for every reader. test: K2b.
 
-**SD1-P7** part3b, C4-11 Readers (Old disjoint from OB2-P16's, later in the same line). Old: «`secret_rows.py` (new) -- `secret_scan.py` (changes in C4-10);» New: «`secret_rows.py` (new) -- `secret_scan.py` (changes in C4-10; with SD-1 it passes the table value the subcommand's `load` prints to `hits`); every in-process caller of `hits` passes `load`'s value whole and refuses an encoded secret too, its text unchanged (SD-1);»
-- FA: n/a -- readers.
+**SD1-P7** part3b, C4-11 Readers (disjoint from OB2-P16's Old). Old: «`secret_rows.py` (new) -- `secret_scan.py` (changes in C4-10);» New: «`secret_rows.py` (new) -- `secret_scan.py` (changes in C4-10; with SD-1 it passes the table value the subcommand's `load` prints to `hits`); every in-process caller of `hits` passes `load`'s value whole, its text unchanged, and names an encoded secret as it names a raw one; the refusers (`secrets.py`, `evidence.py replay`) refuse it (SD-1);»
+- FA: n/a. test: none, readers text.
 
 **SD1-P8** part3b, C4-10 Delivers, two Olds. Old: «`load_table(root)` runs `factory secret_rows load` (GQ11 (a)) and re-raises its refusal» New: «`load_table(root)` runs `factory secret_rows load` (GQ11 (a)), returns the table value it prints (rows and `decode`, SD-1; `pre-commit`, `pre-push` and the tests pass it to `scan` unread) and re-raises its refusal». Old: «`scan` matches through `factory secret_rows hits`, one process per `scan` call, its input on stdin as JSON» New: «`scan` matches through `factory secret_rows hits`, one process per `scan` call, its input on stdin as JSON (the table value and the batch, so each line is matched raw and in its decoded views, SD-1); the found door of `pre-commit` and the scan door of `pre-push` each gain one clause, "a match may sit in a word's percent-decoded or JSON-unescaped form: that whole word leaves too" (SD-1), their keys and the hooks' API unchanged»
-- FA: n/a -- the forge's gate (not shipped).
+- FA: n/a -- the forge's gate. test: K5b.
 
-**SD1-P9** part3b, C4-10 owns (Old disjoint from OB2-P28's). Old: «C:/QAFactory/forge2-repo/forge/hooks/secret_scan.py as `secret_scan.py.next`, placed by the Lead (C1-5 edge),» New: «C:/QAFactory/forge2-repo/forge/hooks/secret_scan.py as `secret_scan.py.next`, placed by the Lead (C1-5 edge), C:/QAFactory/forge2-repo/forge/hooks/git/pre-commit and pre-push as `pre-commit.next` and `pre-push.next` (the door clause only, SD-1), placed by the Lead in the same step,»
+**SD1-P9** part3b, C4-10 owns (disjoint from OB2-P28's Old). Old: «C:/QAFactory/forge2-repo/forge/hooks/secret_scan.py as `secret_scan.py.next`, placed by the Lead (C1-5 edge),» New: «C:/QAFactory/forge2-repo/forge/hooks/secret_scan.py as `secret_scan.py.next`, placed by the Lead (C1-5 edge), C:/QAFactory/forge2-repo/forge/hooks/git/pre-commit and pre-push as `pre-commit.next` and `pre-push.next` (the door clause only, SD-1), placed by the Lead in the same step,»
 - FA: n/a -- owns.
 
-**SD1-P10** part3b, C4-10 keys. Old: «K5 a read-only scan of the tracked files: no hit, else each listed before the push;» New: «K5 a read-only scan of the tracked files, each line raw and in its decoded views (SD-1): no hit, else each listed before the push, its run time beside the base's; K5b (SD-1) a staged file holding the fixture token percent-encoded whole, and one holding it as JSON `\u` escapes, both assembled at run time -> exit 1 naming `fixture-key`, neither form printed, `pre-commit` refusing with its found door; the token percent-encoded one round past the limit, and a percent-encoded harmless word -> exit 0;»
+**SD1-P10** part3b, C4-10 keys. Old: «K5 a read-only scan of the tracked files: no hit, else each listed before the push;» New: «K5 a read-only scan of the tracked files, each line raw and in its decoded views (SD-1): no hit, else each listed before the push, its run time beside the base's; K5b (SD-1; rows of the existing `test_scan_staged` table and `test_pre_commit_judges_git_index_file`) a staged file holding the fixture token percent-encoded whole, and one holding it as JSON `\u` escapes, both assembled at run time -> exit 1 naming `fixture-key`, neither form printed, `pre-commit` refusing with its found door; the token percent-encoded one round past the limit, and a percent-encoded harmless word -> exit 0;»
 - FA: n/a -- the forge's gate.
 
 **SD1-P11** part3b, C4-10 test. Old: «`test_hooks.py` rows {positive, AD items}, the two URL cases, the fixture,» New: «`test_hooks.py` rows {positive, AD items}, the two URL cases, the fixture, the encoded rows (K5b, SD-1),»
 - FA: n/a -- test line.
 
 **SD1-P12** part3b, C4-10 edges. Old: «a present but stale host build -> the local scan runs the old parser, and the CI `secrets` row rebuilds first and judges;» New: «a present but stale host build -> the local scan runs the old parser, and the CI `secrets` row rebuilds first and judges; a staged harmless word whose percent-decoded or JSON-unescaped form matches a row (SD-1) -> the commit refused as for a raw match, the finding naming row and line, never the word, door the found door with its clause (the word leaves the commit, a text describes it in words, a test assembles it at run time; patterns change only by a reviewed commit of `secret-patterns.yaml`); history already on a remote ref is not scanned again (pre-push scans commits on no remote ref, B8), so the wider reading meets new and changed blobs and K5's one scan; a scan past its step's timeout (`pre-commit` 120 s, the `pre-push` scan 300 s) -> that step's refusal, never a pass;»
-- FA: n/a -- the forge's gate.
+- FA: n/a. test: K5b; the timeout by the existing `test_run_steps_order_code_and_names` case.
 
 **SD1-P13** part3b, C4-10 Readers. Old: «: unchanged, the API kept;» New: «: the API kept; each passes `load_table`'s value to `scan` unread, so SD-1's table value changes neither; their found and scan door texts gain SD-1's clause (`.next`, this card), `test_hooks.py` reading them by key;»
 - FA: n/a -- readers.
 
-**SD1-P14** part3b, C4-5 edges. Old: «paths only literal in commands -> errs GREEN on indirect writes, X5 floor at exit is the second net;» New: «paths only literal in commands -> errs GREEN on indirect writes, X5 floor at exit is the second net; a write holding an encoded secret (SD-1: a word whose percent-decoded or JSON-unescaped form matches a row through C4-11's `hits`) -> refused as a raw match is, K3's door naming that whole word; a harmless word whose view matches (a test's URL-encoded form data, an escaped JSON fixture) -> a false red, one performer turn counted as friction (C4-6), K3's door; base64 or hex -> not seen (C4-11 residual);»
-- FA: the gate sees the encoded token a free agent would ship.
+**SD1-P14** part3b, C4-5 edges. Old: «paths only literal in commands -> errs GREEN on indirect writes, X5 floor at exit is the second net;» New: «paths only literal in commands -> errs GREEN on indirect writes, X5 floor at exit is the second net; a write holding an encoded secret (SD-1: a word whose percent-decoded or JSON-unescaped form matches a row through C4-11's `hits`) -> refused as a raw match is, K3's door naming that whole word; a harmless word whose view matches (a test's URL-encoded form data, an escaped JSON fixture) -> a false red, one performer turn counted as friction (C4-6), K3's door: the rewrite, or the person's `secret_write` word for that file and row (K3, C4-3); base64 or hex -> not seen (C4-11 residual);»
+- FA: the gate sees the encoded token a free agent would ship. test: SD1-P15.
 
-**SD1-P15** part3b, C4-5 test. Old: «battery on event JSON (empty, 1 MB, deep nesting, non-UTF-8 path) | rule 11;» New: «battery on event JSON (empty, 1 MB, deep nesting, non-UTF-8 path) | rule 11; a write holding a token percent-encoded whole, assembled at run time -> refused with K3's door, the same write with that word as `<secret>` allowed; a percent-encoded harmless word -> allowed | SD-1, P15;»
+**SD1-P15** part3b, C4-5 test. Old: «battery on event JSON (empty, 1 MB, deep nesting, non-UTF-8 path) | rule 11;» New: «battery on event JSON (empty, 1 MB, deep nesting, non-UTF-8 path) | rule 11; a write holding a token percent-encoded whole, assembled at run time -> refused with K3's door, the same write with that word as `<secret>` allowed; a percent-encoded harmless word -> allowed; a write holding a harmless token-shaped value a product test needs -> refused, the door's `ask.py ask` (`secret_write`, that file, that row id) allowed from the launch, her `allow` given by the session -> the same write allowed and journaled with the row id and the `permissions` row id; a second row matching in that file, or the value in another file -> refused; in `mode: comparison` -> refused, nothing asked, the door naming no permission, named in the report | SD-1, P13, P15;»
 - FA: n/a -- test line.
 
-**SD1-P16** C4-5 keys, inside OB2-P8's New (0 at HEAD, once in OB2-P8's New). Applies after OB2-P8. Old: «(a header's name included; a private key block whole, header to its END line)» New: «(a header's name included; a private key block whole, header to its END line; a match seen in a word's percent-decoded or JSON-unescaped form: that whole word, SD-1)»
-- FA: the refused session knows which part to replace.
+**SD1-P16** inside OB2-P8's New (0 at HEAD). Applies after OB2-P8. Old: «(a header's name included; a private key block whole, header to its END line)» New: «(a header's name included; a private key block whole, header to its END line; a match seen in a word's percent-decoded or JSON-unescaped form: that whole word, SD-1)»
+- FA: the refused session knows which part to replace. test: SD1-P15.
 
-**SD1-P17** C4-3 edges, inside OB2-P4's New (0 at HEAD, once in OB2-P4's New). Applies after OB2-P4. Old: «reads the same rows on raw lines (C4-5, `hits`)» New: «reads the same rows and decoded views (C4-5, `hits`, SD-1)»
-- FA: n/a -- residual wording.
+**SD1-P17** C4-3 edges, inside OB2-P4's New (0 at HEAD). Applies after OB2-P4. Old: «reads the same rows on raw lines (C4-5, `hits`)» New: «reads the same rows and decoded views (C4-5, `hits`, SD-1)»
+- FA: n/a. test: none, residual wording.
 
-F-SD1-2 (a), if the Lead rules it, adds one passage on K3's door (C4-5). Its text is in the fork, not drafted as a passage before the ruling.
+**SD1-P18** frame, 2a typed fields (permission), two Olds. Old: «`action` (`write|publish|branch_switch`)» New: «`action` (`write|publish|branch_switch|secret_write`)». Old: «`branch_switch`: a named working tree and branch)» New: «`branch_switch`: a named working tree and branch; `secret_write`, SD-1: the id of the secret row `hits` named, held together with `paths`, the one file on which it opens that row, never the value)»
+- FA: her word on a harmless value is recorded, never a workaround. test: C3-1 K14 (SD1-P19).
+
+**SD1-P19** part3, C3-1 Delivers and keys, three Olds. Old: «or whose `target` equals the target;» New: «or whose `target` equals the target (`action: secret_write`, SD-1: both, `paths` holding the path and `target` equal to the target);». Old: «it reads no `words` (AR-29); readers the `outward_write` hook (C4-5;» New: «it reads no `words` (AR-29); readers the `secrets` hook (C4-5 K3) and `evidence.py replay` (A25) for `secret_write` (SD-1), the `outward_write` hook (C4-5;». Old: «K14 a performer `add` of a `permissions` row refused with its door;» New: «K14 a performer `add` of a `permissions` row refused with its door; a `secret_write` row (SD-1) returned by `permitted` only for its file and its row together, another row on that file or that row on another file -> `none`;»
+- FA: n/a -- the one reader. test: K14 in `test_record.py`.
+
+**SD1-P20** part3b, C4-3 Delivers and keys, two Olds. Old: «A permission needs no refused step (unlike a pass) and opens only its scope.» New: «A permission needs no refused step (unlike a pass) and opens only its scope. A `secret_write` entry (SD-1) asks leave to write, as written, a value a secret row refuses (C4-5 K3, A25 `evidence.py replay`): `permits` `action: secret_write`, `paths` the file the refused write or script names, `target` the row id `hits` named (one entry per row); its text names file, row and line, never the value (a batch holding the value is itself refused by K3); `ask.py` copies `paths` and `target` both into the row, which opens that row on that file only and is never a `write` or `publish` (the scopes stay apart, Live decisions); an exec command holding a match names no file and has no `secret_write`: its door is the value written to a file first, whose write her word may open.» Old: «history kept; comparison -> no `allow` option.» New: «history kept; comparison -> no `allow` option; a `secret_write` entry (a table row id, `tests/fixtures/form.txt`) answered `allow` -> one row holding both `paths` and `target` (SD-1).»
+- FA: one question road for every leave. test: K18 in `test_ask.py`.
+
+**SD1-P21** C4-5 keys, inside OB2-P8's New (0 at HEAD, once in OB-2; disjoint from SD1-P16). Applies after OB2-P8. Old: «and that door's `ask.py answer` call allowed by the same hook (P15);» New: «and that door's `ask.py answer` call allowed by the same hook (P15); a value the work needs as written (a product test's secret-shaped fake) -> door "ask the person (`ask.py ask` with `permits` `action: secret_write`, the file and the row id, never the value, C4-3)", that call allowed by the same hook; before refusing, the hook calls `record.permitted(story, "secret_write", path=<file>, target=<row id>)` per hit and allows the write when every hit has a live row, journaled with each row id, the `permissions` row ids and the latest `seq`, as K2; in `mode: comparison|night` nothing is asked, the door names no permission, the write stays refused and is named in the report (SD-1);»
+- FA: the refused session has her word as a door. test: SD1-P15. The Lead applies the text; the C4-5 stream builds the door string and the call.
+
+**SD1-P22** part5, A25 edges, keys and test, three Olds (lands with A25, deferred to the last phase). Old: «and refuses a match, door "read it from an environment variable named by `--needs-env` (key `stand` names the secret names, A9)"» New: «and refuses a match, door "read it from an environment variable named by `--needs-env` (key `stand` names the secret names, A9); a value the replay needs as written (a secret-shaped fake the product test sends) -> ask the person (`ask.py ask` with `permits` `action: secret_write`, `paths` the `--file` script, `target` the row id, C4-3)"; before refusing, `evidence.py replay` calls `record.permitted(story, "secret_write", path=<--file>, target=<row id>)` per hit and stores the script when every hit has a live row (her word that the value is no secret, P13), printing the `permissions` row ids; a later write of the stored copy is judged at its own path (C4-5 K3); in `mode: comparison|night` nothing is asked (SD-1)». Old: «-> refused naming the pattern id, nothing stored;» New: «-> refused naming the pattern id, nothing stored; the same script under a live `secret_write` row for that `--file` and row -> stored, the row id printed; that row for another file -> refused (SD-1);». Old: «stand secret value, through C4-11 `load` and `hits`: K2;» New: «stand secret value, through C4-11 `load` and `hits`: K2; stored under a live `secret_write` row for its file and row, refused for another file (SD-1);»
+- FA: the replay keeps a harmless fake she approved. test: A25 K2 in `test_run_tests.py`.
 
 ## 4. Test lines (strongest first)
 
-- `factory/tests/test_secret_rows.py` (the parser's test, wherever C1-8 places it) hits {ids equal `redact`'s over the encoded set, then SD1-P5's rows} | AR-15, C4-11 K2b.
-- `forge/tests/test_hooks.py` K5b encoded rows through `secret_scan.py --staged` and `pre-commit` | C4-10, SD-1. The existing `test_scan_staged` row staging the live table now also proves that no view of its text matches a row.
-- `factory/tests/test_hooks.py` C4-5 encoded write refused, its `<secret>` rewrite allowed, the harmless twin allowed | P15, SD-1.
-- No row for A25, `rows.py`, `stand.py`, `collect.py`, `ask.py`. Each passes `load`'s value, so the signature forces the views, and the parity row proves the one reading (as OB-2's review cut duplicate rows, F17).
+- `factory/tests/test_secret_rows.py` (where C1-8 places it) hits {parity ids, B2 words, SD1-P5's rows} | AR-15, C4-11 K2b.
+- `factory/tests/test_hooks.py` C4-5 {encoded write refused, `<secret>` rewrite and harmless twin allowed; `secret_write`: door's `ask.py ask` allowed, her `allow`, the write allowed and journaled, another row or file refused, comparison refused, nothing asked} | P13, P15, SD-1.
+- `forge/tests/test_hooks.py` K5b in `test_scan_staged` and `test_pre_commit_judges_git_index_file`; the row staging the live table proves no view of it matches | C4-10.
+- `factory/tests/test_record.py` K14 both-match | C3-1. `factory/tests/test_ask.py` K18 both fields | C4-3. `factory/tests/test_run_tests.py` A25 K2 | A25 (last phase).
+- No row for `rows.py`, `stand.py`, `collect.py`, `ask.py` redaction: each passes `load`'s value, and the parity row proves the one reading (OB-2 review F17).
 
-Every token in a test is assembled at run time, and every backslash escape is built from code points.
+Every token is assembled at run time; every backslash escape is built from code points.
 
 ## 5. Edges with invariants
 
-- `decode` absent or malformed -> `load` refuses (OB-2), and every gate fails closed with the table door | AR-28.
-- The subcommand's printed value carries `decode`. A stand-in fixture (C4-10's `test_git_launches_hook_interpreter`) that prints rows only stays self-consistent: `secret_scan.py` passes the value unread | API kept.
-- A row matched raw and in a view on one line -> one hit; a view match is reported at its word's raw line | one finding per row and line.
-- An undecodable round -> the last decoded form stands, the same in `redact` | AR-15, never a crash.
+- `decode` absent or malformed -> `load` refuses, every gate fails closed | AR-28.
+- The printed value carries `decode`. A stand-in fixture printing rows only stays self-consistent: `secret_scan.py` passes the value unread | API kept.
+- Raw and view match on one line -> one hit, at its word's raw line | one finding per row and line.
+- An invalid triplet or escape -> kept as written, the rest of the word decoded, the same in `redact` | AR-15, AR-28, no miss on one bad escape.
 - Non-UTF-8 text or a decoded `%FF` -> matched as bytes, no crash | AR-28.
-- Past the round limits, base64, hex -> no hit, the same in `redact` | one reading, residual named.
-- The forge before the switch -> raw lines (today's hook) | the residual's node is C4-10, no second view reader.
-- A false red at any gate -> its refuser's door: rewording, a run-time value in a test, the person's word (F-SD1-2) | AR-9, P13, P15.
+- Past the limits, base64, hex, a context split over two words -> no hit, the same in `redact` | one reading, residual named.
+- The forge before the switch -> raw lines | the residual's node is C4-10.
+- A false red at a factory gate -> rewording, a run-time value in a test, or her `secret_write` word on that file and row | AR-9, P13, P15.
+- `secret_write` for another file or row, an exec command, comparison or night -> refused, the door kept (a file write, the report) | one scope per word.
+- A false red at the forge gate -> rewording or run-time assembly, no person's word (N8) | the Lead's commit.
 - Scan time past a step's timeout -> that step refuses | a false red over a miss.
 
 ## 6. Readers
 
-No readers list was attached to the brief. Each changed thing, its readers, and their state:
-- `secret_rows` (`hits(table, ...)`, the view reading, the subcommand's `load` value):
-  - changes: `secret_scan.py` (C4-10 stream, SD1-P8)
-  - unchanged text, wider refusal: `secrets.py` (C4-5; test row in the C4-5 stream), `evidence.py` replay (A25)
-  - unchanged (pass `load`'s value): `rows.py` (C3-2); `stand.py` (A9; `redact` after OB-2); `collect.py` (C4-9; its R21 path check and `redact`); `ask.py` (C4-3; `redact` and residue)
+No readers list was attached to the brief. Each changed thing, its readers and their state:
+- `secret_rows` (`hits(table, ...)`, the views, the printed value):
+  - changes: `secret_scan.py` (C4-10, SD1-P8)
+  - unchanged text, wider refusal: `secrets.py` (C4-5), `evidence.py replay` (A25)
+  - unchanged (they pass `load`'s value): `rows.py`, `stand.py`, `collect.py`, `ask.py`
 - `forge/hooks/secret_scan.py` (`.next`):
-  - changes: `forge/tests/test_hooks.py` (new K5b rows, C4-10 stream)
-  - unchanged, the value passed unread: `forge/hooks/git/pre-commit`, `forge/hooks/git/pre-push`; `test_hooks.py`'s existing rows, which pass `load_table`'s value to `scan`
-  - unchanged: `forge/hooks/foreign_write.py` (imports it for `git` only); `forge/ci-jobs.json` `secrets` (command unchanged); `forge/mechanisms.json` rows `ci:secrets` and the table (prose); `forge/board/plan.json` (a title)
-- `pre-commit` `DOORS["found"]`, `pre-push` `DOORS["scan"]` (text):
-  - unchanged: `forge/tests/test_hooks.py` (reads them by key; Grep `DOORS\[.(found|scan).\]`: 3 hits, the hook and two test asserts); `hio.refuse_git` (prints them); the `git-hooks.jsonl` refusal line (shape)
-  - the door literals stand only in their hooks (Grep: 2 hits, 1 each)
-- K3's door text (C4-5): `host_adapter.py render` (unchanged); `factory/tests/test_hooks.py` (C4-5 stream).
-- `secret-patterns.yaml`: unchanged by SD-1.
+  - changes: `forge/tests/test_hooks.py` (K5b)
+  - unchanged (the value passed unread): `pre-commit`, `pre-push`, and the existing test rows
+  - unchanged: `foreign_write.py` (imports it for `git` only); `forge/ci-jobs.json` `secrets`; `forge/mechanisms.json` rows `ci:secrets` and the table (prose); `forge/board/plan.json` (a title)
+- `DOORS["found"]` and `DOORS["scan"]` (text):
+  - unchanged: `test_hooks.py` (reads them by key; 3 hits); `hio.refuse_git`; the `git-hooks.jsonl` line
+  - the literals stand only in their hooks (2 hits)
+- The permission row (`secret_write`, its `target`), `record-schema.yaml`:
+  - changes: `record.py` `permitted` and K14 (C3-1, SD1-P19); `ask.py` (C4-3, SD1-P20)
+  - new readers: `secrets.py` (C4-5, SD1-P21); `evidence.py replay` (A25, SD1-P22)
+  - unchanged:
+    - the `outward_write` hook and X5 `outward_permitted`: they call `write` or `publish`, and a `secret_write` row never matches
+    - a `delivery` row's `permission`
+    - part 4 ("opens only its `action` and `paths`", still true)
+    - part 4-2 (fetched content never grants)
+    - part 10 A35 `branch_switch`
+    - PN-2's `opens` (pending, `publish` only, disjoint spans)
+- K3's door text: `host_adapter.py render` (unchanged); `factory/tests/test_hooks.py` (C4-5 stream).
+- `secret-patterns.yaml`: unchanged.
 
-Grep over `forge/tools/dispatch.py::READER_ROOTS` less `RECORDS`, case-insensitive, pattern `secret_rows|secret_scan|secret-patterns|decoded|unescape`:
-- `forge/` less records: 32 hits in 11 files (`secret_scan.py` 7, `test_hooks.py` 11, `mechanisms.json` 4, `pre-commit` 2, `pre-push`, `foreign_write.py`, `_io.py`, `ci-jobs.json`, `words.py`, `plan.json` 1 each, `ratchets.py` 2 for "decoded", unrelated)
-- `factory/`: 1 (the table)
-- `measure/tools/`: 1 (`arm.py`, "decoded", unrelated)
-- `.claude/`, `.github/`, `CLAUDE.md`, `AGENTS.md`: 0
-- control: `secret_scan.py` hit.
+Greps over `forge/tools/dispatch.py::READER_ROOTS` less `RECORDS`, case-insensitive:
+- pattern `secret_rows|secret_scan|secret-patterns|decoded|unescape` (r0):
+  - `forge/` less records: 32 hits in 11 files. `secret_scan.py` 7, `test_hooks.py` 11, `mechanisms.json` 4, `pre-commit` 2; `pre-push`, `foreign_write.py`, `_io.py`, `ci-jobs.json`, `words.py`, `plan.json` 1 each; `ratchets.py` 2 (unrelated)
+  - `factory/` 1; `measure/tools/` 1 (unrelated); `.claude/`, `.github/`, `CLAUDE.md`, `AGENTS.md` 0
+- pattern `permitted|secret_write|branch_switch|permissions` (r1):
+  - `forge/` less records: 1 (`COORDINATOR.md`, a worker's role permissions, unrelated)
+  - `factory/`: 4 (`RULES.md`, "permitted set/tool", unrelated)
+  - `.github/`: 1 (`ci.yml`, the workflow key `permissions:`)
+  - `measure/tools/`, `.claude/`, `CLAUDE.md`, `AGENTS.md`: 0
+  - control: `RULES.md` hit
+  - none of these reads the record: `record.py` and `ask.py` are unbuilt
 
 Blind spots:
-- transitive: `foreign_write.py` through `secret_scan`'s `git`; the factory callers through `load`, unbuilt
-- built name: the executable `factory/bin/<goos>-<goarch>/factory`, resolved at run time, unchanged
-- pinned value: the door texts, pinned by key only (above); the `decode` values 8 and 3, OB-2's
-- short stem: `hits`, a common word: counted in part 3b (12)
-- prose: OB-2 section 5 F-OB2-8 (the Lead closes it); table R R18 (unchanged)
-- stale base: `base is origin/main: estimate, not verified` (no shell)
+- transitive: `foreign_write.py` through `secret_scan`'s `git`; the factory callers through `load` and `permitted`, unbuilt
+- built name: `factory/bin/<goos>-<goarch>/factory`, unchanged
+- pinned value: the door texts, pinned by key; `decode` 8 and 3 (OB-2's)
+- short stem: `hits` (12 in part 3b); `target`, read per action by `permitted` alone
+- prose: OB-2 F-OB2-8 (the Lead closes it); R18 (unchanged)
+- stale base: the critic measured 2d10deb as not on origin/main, so "base is origin/main" is no
 
 ## 7. Small choices closed
 
-1. `hits` returns (row id, line) unchanged, with no view marker. Every caller and the subcommand keep their shape, and the doors name encoded words instead.
-2. A raw and a view match of one row on one line make one hit.
-3. A view match is reported at its word's raw line.
-4. Paths are never decoded.
-5. An undecodable round keeps the last form, in both readers.
-6. The forge clause goes in the two door texts (keys unchanged), not on each finding line.
-7. No per-caller test rows beyond the three gates (section 4).
-8. Key names: K2b sits next to C4-11 K2 and K5b next to C4-10 K5 (both concern `hits` and the scan).
-9. The limits stay the table's `decode` (OB-2's one home), with no new key.
+1. `hits` returns (row id, line), no view marker; the doors name encoded words.
+2. Raw and view match of one row on one line: one hit, at the word's raw line.
+3. Paths are never decoded.
+4. Lenient rounds: an invalid triplet or escape stays as written; a round changing nothing ends the rounds (B2).
+5. The forge clause sits in the two door texts, keys unchanged.
+6. No per-caller test rows beyond the gates.
+7. K2b beside C4-11 K2, K5b beside C4-10 K5.
+8. The limits stay the table's `decode`.
+9. Name `secret_write`, not "pass" (`passes` is another section).
+10. The row id rides in `target` (as `branch_switch`'s object): no new field; one entry per row.
+11. Her question reuses cause `outward_permission` and its fixed options: no new cause.
+12. A `paths` entry ending in `/` keeps the frame's reading; the scope is the performer's judgment shown to her (AR-29), no narrower code check.
 
 ## 8. DoD and trail
 
 **DoD** (change checks):
-- AR-15: the decode calls of the `secret_rows` package sit in one function called by `hits` and `redact`. Builder's witness: a grep of the package for its percent-decoding call gives one site; control: the same grep finds the call. A case-insensitive grep of `forge/hooks/` for `unquote|unescape` gives 0; control: the same grep over `forge/specs/20261130-collector-card-draft.md` hits R18's `unescape_rounds`.
-- P15: K3's door and the forge found door are each opened by a test (section 4).
-- K5: both outputs and run times, head and base, in the builder's hand-back.
-- RULES lines of section 1 walked; tokens assembled at run time.
-- The `.next` files placed by the Lead with `factory_build.py host` in the switch step.
+- AR-15: in its hand-back the builder names the view reader and its two decode functions (percent, JSON-unescape). A grep of the package for each name followed by `(` shows one definition, called only inside the view reader. A grep of `forge/hooks/` for those names and for `unquote\(|unescape\(`, case-insensitive, gives 0. Control: the same grep over the package hits both. A bare `unquote|unescape` gives 2 at HEAD, the word "unquoted" in `foreign_write.py`, so it is not used.
+- P13, P15: K3's door (the rewrite and `secret_write`), A25's door and the forge found door are each opened by a test (section 4).
+- K5: both outputs and run times, head and base, in the hand-back; K2b's 1 MB time in the hand-back.
+- The RULES lines of section 1 walked; tokens assembled at run time.
+- The `.next` files placed by the Lead with `factory_build.py host` at the switch step.
 - `python -B forge/tools/refs.py check` green.
 
 Dispatch manifest for the builders:
 - `designer: forge/specs/20261208-sd1-secret-decoded-draft.md` (after acceptance)
 - C4-11 stream: SD1-P1 to P7 (the parser package, its test)
 - C4-10 stream: SD1-P8 to P13 (`secret_scan.py.next`, `pre-commit.next`, `pre-push.next`, `forge/tests/test_hooks.py`)
-- C4-5 stream: SD1-P14 to P16 (`secrets.py`, `factory/tests/test_hooks.py`)
-- the Lead: the spec texts, P3, P16, P17 inside OB-2's News
+- C4-5 stream: SD1-P14, P15, and the door string and `permitted` call of P16 and P21 (`secrets.py`, `factory/tests/test_hooks.py`)
+- C3-1 stream: SD1-P18's enum value and SD1-P19 (`record-schema.yaml`, `record.py`, `test_record.py`)
+- C4-3 stream: SD1-P20 (`ask.py`, `test_ask.py`)
+- A25 stream (last phase): SD1-P22
+- the Lead: every spec text; P3, P16, P17, P21 inside OB-2's News
 - `manifest-skip: none`
 
 **Trail:**
-- Read whole: OB-2 (`forge/specs/20261208-onboarding-extras-draft.md`); C4-5, C4-10, C4-11 in part 3b; C1-5 in part 2; `forge/hooks/secret_scan.py`; `forge/hooks/git/pre-commit`; `factory/data/secret-patterns.yaml`; `factory/RULES.md`; table R and AD1-AD17 (collector card).
-- Read in part: `forge/tests/test_hooks.py` (secret rows, `FIX`, `table()`, the scan and table tests); `pre-push` (DOORS, `step_scan`, `STEP`); the frame spec's section 1 (invariants, variety walk); `forge/specs/20261130-secret-parser-draft.md` (home moved to part 3b); `forge/specs/20261130-factory-problems-apart-draft.md` (SC10, SC12); `forge/specs/20261208-go-followups-cards-draft.md` (G33-G41, landed); `forge/specs/reviews/20261208-onboarding-extras-rereview.md` (F13-F17, seam notes); `forge/mechanisms.json` (the table and `ci:secrets` rows); part 5 A25 and part 4-2 A9 (`hits` sites); part 3 (`secret_patterns` row); `forge/tools/refs.py` (`check`); `forge/refs.json` (scan globs); `forge/tools/dispatch.py` (READER_ROOTS, RECORDS); `.claude/agents/critic.md` (readers line); work list rows L-175JGZ, L-176JGZ; W-405JGZ (its record line).
-- Measured (Grep, counts):
-  - Each HEAD Old of SD1-P1, P2, P4 to P15 is once in part 3b. Its other hits stand only in landed or superseded sources: the secret-parser file (home moved), go-followups-cards (landed), p2c (landed).
-  - SD1-P3, P16, P17's Olds are once each in OB-2 and 0 elsewhere.
-  - No other unapplied 20261208 draft touches these Olds (the same Greps over `forge/specs`).
-  - Headings of every card id cited: one each.
+- Read whole (r0): OB-2; C4-5, C4-10, C4-11; C1-5; `secret_scan.py`; `pre-commit`; `secret-patterns.yaml`; `factory/RULES.md`; table R and AD1-AD17.
+- Read in part (r0): `forge/tests/test_hooks.py`; `pre-push`; the frame's section 1; the secret-parser, factory-problems-apart and go-followups drafts; the OB-2 rereview; `mechanisms.json`; A25; A9; part 3; `refs.py`; `refs.json`; `dispatch.py`; `critic.md`; L-175JGZ, L-176JGZ; W-405JGZ.
+- Read (r1): the review; frame 2a (the permission row); C3-1 Delivers, `permitted`, K14; C4-3 whole (PERMISSIONS, Live decisions, K18); C4-4; A25 whole; OB2-P8 and P12; RULES Refusals and doors; PN-2 PN2i to PN2m and its head; rewalk-fixes RF15 and RF16 (landed: their News stand at HEAD); c45-door PN1p (landed); `dispatch.py` READER_ROOTS and RECORDS.
+- Measured (Grep counts):
+  - r0 Olds: SD1-P1, P2, P4 to P15 once each in part 3b; P3, P16, P17 once each in OB-2, 0 at HEAD. The critic's `olds.py`, `sim.py` and `overlap.py` agree.
+  - r1 Olds, each once in its part and 0 in the other `2026112*-spec*` parts:
+    - main spec: `action` (`write|publish|branch_switch`); `branch_switch`: a named working tree and branch)
+    - part 3: `or whose `target` equals the target;`; `it reads no `words` ...`; `K14 a performer `add`...`
+    - part 3b: `A permission needs no refused step...`; `history kept; comparison -> no `allow` option.`
+    - part 5: the A25 door; `-> refused naming the pattern id, nothing stored;` (line of K2); the test's `...: K2;`
+    - OB-2: `and that door's `ask.py answer` call allowed by the same hook (P15);`, once
+    - Other hits stand only in landed rewalk drafts.
+  - Overlap: Grep for an Old containing any r1 anchor (`permitted\(`, `the literal scope`, `one `permissions` row`, `branch_switch`, `reads no `words``, `ask.py answer` call allowed`, `needs-env`) over `2026120*-draft*.md` gives 2 hits, both PN-2 (PN2k, PN2m), and both on spans SD-1 does not touch. The same shape for `K14 a performer`, `no `allow` option`, `equals the target`, `A permission needs no refused`, `AR-29\); readers` gives 0. Control: the first Grep's PN-2 hits.
+  - `secret_write`: 0 hits before this draft. Control: `branch_switch` hit.
   - The reader and blind-spot Greps of section 6.
-- Not measured (no shell): `wc -c` of this file (`estimate` about 33,000 bytes; the Lead runs `wc -c`); `refs.py check` (the Lead runs it; this file is untracked until committed, and `check` scans tracked `forge/specs/*.md`); live hook state.
+- Not measured (no shell): `wc -c` of this file (`estimate` about 39,000 bytes; the Lead runs `wc -c`); `refs.py check` (the Lead runs it); live hook state: environment check is outside this role's tools -- a tier with Bash is needed.
 
-## 9. Forks (options, recommendation)
+## 9. Forks (options, ruling)
 
-- **F-SD1-1** other encodings: base64, hex, HTML entities, `\x` escapes.
-  - (a) A residual named in C4-11's edges, alike for `hits` and `redact` (drafted, SD1-P6).
-  - (b) New view kinds in the table's `decode`, read by the one view reader. Cost: every base64-alphabet word above a length decoded on every commit, write and replay. Hashes and ids decode to noise. Gain: base64 tokens outside secret-named keys (container auth files, manifests).
-  - R1 already catches a secret-named key followed by a base64 value on the raw line, and R2 catches a Basic header line.
-  - How often her projects keep base64 secrets elsewhere is the owner's knowledge.
-  - Rec (a) now; (b) as its own node if the owner wants it.
-- **F-SD1-2** a person's-word door for a harmless value a secret gate refuses (wider with SD-1, true for raw matches today).
-  - (a) K3's door gains "or ask the person (`ask.py ask` with `permits` naming the file and the row; her `allow` writes a `permissions` row the hook reads live, as K2 does for a path)". In `mode: comparison|night` nothing is asked: the write stays refused and is named in the report.
-  - (b) Rewrite only, as today. A product test that must hold a secret-shaped fake value has no door but a workaround, which the ban line forbids.
-  - (c) A finding to C4-5's owner.
-  - Rec (a): P13, and RULES' ban line names the person's word. It reuses K2's road, so no new road.
+- **F-SD1-1** other encodings (base64, hex, HTML entities, `\x` escapes). Ruled (a) by the Lead on 08.12.2026: a named residual, the same for `hits` and `redact` (SD1-P6), accepted with no node. (b), new view kinds in `decode`, would decode every long base64-alphabet word on every commit, write and replay. It becomes a node only on the owner's word. R1 already catches a secret-named key with a base64 value, and R2 a Basic header line.
+- **F-SD1-2** a person's-word door for a harmless value a secret gate refuses. Ruled (a): drafted as SD1-P18 to P22 (the `secret_write` road; K3 and A25). (b), rewrite only, and (c), a finding to C4-5's owner, are closed by the ruling.
+- Open forks: none.
