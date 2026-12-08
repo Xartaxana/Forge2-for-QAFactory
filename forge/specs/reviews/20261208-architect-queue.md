@@ -84,7 +84,21 @@ Judged as a task first. Read: rereview t-9691 whole; the draft's section 1, P1, 
 - Round: one r3 with exactly these fixes and findings 4, 6, 7 (5 is in blocker 1), edited by the Lead (prescribed fixes, a resubmission), then a critic re-review of the fix diff and the verdict only (`re-review: blocker`). The draft is at 39,031 of 40,000 bytes (`wc -c`): if the fixes do not fit, section 3 (siblings, stale by finding 7) is cut to its three live lines first. A blocker from text r3 did not touch returns here.
 - Waits: the walk-fix apply only.
 
+## L-156 pre-start gaps part 1, two rejects: the statement stands; the revise row takes its run from the row it supersedes; the record road gets a stated build
+
+Decision D-42. Judged as a task first (W-373): critic t-9708 closes "each is a one-clause fix local to its passage", and the passages read whole agree; the statement is right. Two points of design are corrected beyond R22.
+
+- Blocker 1: R22 stands. The variant is the tool's checked `--variant` option; `variant` leaves the tool-filled lists of PG14 and K12.
+- Blocker 2: no sha256 is added. `output.txt` is written by `run_tests.py` itself, the sha256 in C4-4 belongs to files copied in (`--report`, `--evidence`); a hash with no verifying reader is a field nobody reads. PG23 reads each artifact "as C4-4 keeps it".
+- Blocker 3, correcting R22's "names the run it read": the critic types no run. The `revise` row takes the run of the pending row it supersedes (`record.py revise <pending id>` already names it), and that run's variant and build by A9's build rule. As the basis of a green the critic reads only evidence rows of that run's variant and build; an evidence row of another build is named in its reading and is no basis (else a run on build 43 goes green on a capture of build 42 inside one attempt).
+- Finding 5 enters r3: `run_tests.py record --build <as the source states>`, written as `stated_build`, read by the build rule as a supplied row's (stated, never measured; the facts say stated). With none given the row stays as today. Without it a project whose tests run on its CI loses every recorded green once one row of the variant is measured -- worse than the free agent on that project.
+- Findings 4, 6, 7, 8 by the critic's wording. Note 9 confirmed: the critic's reader is `context.py`.
+- The screens class (A20, C3-5 `manual_pass_report`, frame 2d) goes as passages in part 1b in the same r3.
+- Round: one r3 by the Lead (prescribed fixes), then a critic re-review of the fix diff and the verdict. Part 1 has 1,006 bytes left (`wc -c`, the verdict's note 10): new text goes to part 1b. A blocker from text r3 did not touch returns here.
+- Waits: the part 1 apply, then part 2 + 2c and R21.
+
 ## Told to the owner
+- L-156 (D-42): the pre-start gaps draft part 1 stands; one last round by the Lead with the fixes named; a test run recorded from the project's CI may carry the build its source states.
 - L-152 (D-41): the list of what a skipped stop left unconfirmed is read from the story record, where the skip is written; its clause leaves the L-14 draft as a short draft of its own. L-153: the five-projects fix draft stands; three fixes named, one last round.
 - Factory language (D-40): Go, one executable, shipped in the repository, unsigned; the forge stays in Python; the factory code line ceiling is removed (W-389). The follow-up is one record for the Lead, L-154.
 - L-151 (second Architect session, 08.12): the draft of L-14 is split; the page of question rules (C2-2) applies now; the code half gets one last round with fixes named in D-39; existing answer options get no executor field and no node.
