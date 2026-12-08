@@ -303,3 +303,53 @@ def test_shared_cut_and_glob_keep_old_outputs():  # L-134: the old edge outputs 
     assert dispatch.cut("a" * 201, True) == "a" * 201
     assert (dispatch.hit("forge/tools/x.py", "forge/tools/*.py", False), dispatch.hit("forge/tools/a/x.py", "forge/tools/*.py", False)) == (True, False)
     assert size_ratchet.glob("a/b", "a/*") and not size_ratchet.glob("a/b/c", "a/*")
+
+
+# expected from: worklist L-138 (an empty owns refused, never stored '.') and L-90 (a refused `new` shows no issued id; a pass prints it)
+@pytest.mark.parametrize("owns,code,issued", [
+    ([""], 1, False), (["", ""], 1, False), (["  "], 1, False), (["x/a.py", ""], 1, False),
+    (["/elsewhere/q.py"], 1, False), (["x/a.py"], 0, True), (["x/nope.py"], 1, False),  # a missing path (F2)
+    (["./"], 1, False), (["x/.."], 1, False), (["ROOT"], 1, False),  # F3: a path that is the repo root itself, however written
+])
+def test_new_refusal_prints_no_id(tmp_path, capsys, owns, code, issued):
+    seeded(tmp_path)
+    put(tmp_path, "x/a.py", b"")
+    owns = [str(tmp_path) if o == "ROOT" else o for o in owns]
+    assert dispatch.main(["--root", str(tmp_path)] + list(BASE) + ["--owns"] + owns) == code
+    out = capsys.readouterr().out
+    assert (("task: t-" in out) == issued) and (issued or not code or "(not issued" in out or "task:" not in out)
+    j = tmp_path / "logs/journal/s1.jsonl"
+    assert (j.exists() and '"event": "prepare"' in j.read_text()) == issued
+
+
+# expected from: L-90 (a refused `new` shows no id anywhere) on the --worktree-base road, which prints the id inside every owns line
+def test_refusal_under_worktree_base_shows_no_id(tmp_path, capsys):
+    import re
+    seeded(tmp_path)
+    put(tmp_path, "x/a.py", b"")
+    assert dispatch.main(["--root", str(tmp_path)] + list(BASE) + ["--worktree-base", "/wt", "--owns", "x/a.py", "/elsewhere/q.py"]) == 1
+    out = capsys.readouterr().out
+    assert "task: (not issued: refused)" in out and not re.search(r"\bt-\d+", out) and "x/a.py" in out
+
+
+# expected from: L-90 for a refusal made only by a held-owns clash (check passes, code 0)
+def test_held_owns_only_refusal_shows_no_id(tmp_path, capsys):
+    seeded(tmp_path)
+    put(tmp_path, "x/a.py", b"")
+    args = ["--root", str(tmp_path)] + list(BASE) + ["--worktree-base", "/wt", "--owns", "x/a.py"]
+    assert dispatch.main(args) == 0
+    capsys.readouterr()
+    assert dispatch.main(args) == 1
+    out = capsys.readouterr().out
+    assert "held: x/a.py by t-" in out and "task: (not issued: refused)" in out and "/t-" not in out
+
+
+# expected from: F4 -- a raise inside check keeps the buffered diagnostics (id hidden) and still propagates
+def test_raise_in_check_keeps_buffer(tmp_path, capsys, monkeypatch):
+    seeded(tmp_path)
+    put(tmp_path, "x/a.py", b"")
+    monkeypatch.setattr(dispatch, "check", lambda *a, **k: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        dispatch.main(["--root", str(tmp_path)] + list(BASE) + ["--owns", "x/a.py"])
+    out = capsys.readouterr().out
+    assert "task: (not issued: refused)" in out and "task: t-" not in out and "duties:" in out

@@ -56,6 +56,26 @@ def agent_id(resp):
     return None
 
 
+def forge_roles():
+    """File stems of .claude/agents/*.md under the hook's own project root, or None when the folder is absent or unreadable."""
+    try:
+        d = os.path.join(os.path.dirname(os.path.dirname(HERE)), ".claude", "agents")
+        return {f[:-3] for f in os.listdir(d) if f.endswith(".md")}
+    except OSError:
+        return None
+
+
+def not_a_worker(payload):
+    """L-75: a launch of web-fetch, Explore and the like is a tool, no worker: no task, no hand-back, so no line and no warning.
+    No subagent_type, or no readable role table of agent files -> False (today's behaviour)."""
+    ti = payload.get("tool_input")
+    st = ti.get("subagent_type") if isinstance(ti, dict) else None
+    if not isinstance(st, str) or not st:
+        return False
+    roles = forge_roles()
+    return bool(roles) and st not in roles
+
+
 def plan(payload):
     """(note, task) of the line to write, or (stderr note, None) when no line is owed."""
     ti = payload.get("tool_input")
@@ -97,6 +117,8 @@ def body(payload, note, root):
         return 0
     if isinstance(payload.get("agent_id"), str) and payload["agent_id"]:
         return 0  # Claude identifies calls from workers with agent_id, as in budget.py.
+    if not_a_worker(payload):
+        return 0
     text, task = plan(payload)
     if task is None:
         tell(text)

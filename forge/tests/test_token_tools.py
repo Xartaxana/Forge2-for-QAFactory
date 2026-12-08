@@ -785,7 +785,7 @@ def repo(root):
     (70, 30, 50, 0, ['"task": "t-71"', "largest t-70 from tracked files"]),
     (10, 30, 90, 0, ['"task": "t-91"', "largest t-90 from "]),
     # the largest id sits on a broken line: B18 (e) a broken journal is incomplete, `new` exits 1 and writes nothing (no note to read)
-    (10, 80, 50, 1, ["task: t-81", "held owns not judged: journal incomplete"]),
+    (10, 80, 50, 1, ["task: (not issued: refused)", "held owns not judged: journal incomplete"]),  # L-90: no id on a refusal
     (10, 81, 50, 0, ['"task": "t-82"', "largest t-81 from journal"]),  # t-9118 F11: the label of a complete line (jour != 80)
     (70, 30, None, 2, ["first issue: pass --seed-from"]),
     (70, 30, "absent", 2, ["wrong path?"]),
@@ -1003,3 +1003,28 @@ def test_trim_lines_and_read_lines_width():
     cut5 = ["x" * 5 + "...", "é" * 5 + "..."]
     assert trim.trim_lines(trim.read_lines(io.BytesIO(data), 5), 3) == ["[trimmed 1 of 4 lines]", cut5[1], "ok", "last"]
     assert trim.trim_lines(trim.read_lines(io.BytesIO(data), 5), 3, ["^x"]) == ["[trimmed 0 of 4 lines]", cut5[0], cut5[1], "ok", "last"]
+
+
+# expected from: record L-143 and the Lead's note of 08.12.2026 (every issue takes 1 + max of the journal, the work list, the
+# owner words and the review file names; an absent source is 0, an unreadable one refuses; measure/seeded is no source)
+@pytest.mark.parametrize("files,journal,want", [
+    ({"forge/worklist.yaml": b"L-1 t-500 t-3"}, 10, "t-501"),
+    ({"forge/specs/reviews/t-700-x.md": b"", "forge/worklist.yaml": b"t-600"}, 10, "t-701"),
+    ({"forge/owner-words.yaml": b"see t-650", "forge/worklist.yaml": b"t-600"}, 10, "t-651"),
+    ({"forge/worklist.yaml": b"t-5"}, 40, "t-41"),
+    ({}, 10, "t-11"),  # absent sources are skipped
+    ({"measure/seeded/x.md": b"t-9999", "forge/specs/reviews/20261113-t-9998.md": b""}, 10, "t-11"),
+])
+def test_issue_takes_clone_sources(tmp_path, files, journal, want):
+    import journal as J
+    for rel, data in files.items():
+        put(tmp_path, rel, data)
+    loaded = ([(None, "a.jsonl", 1, 't-%d' % journal, {"issued": True})], [], None)
+    assert J.issue(str(tmp_path), None, loaded) == (want, {"issued": True})
+
+
+def test_issue_unreadable_source_refuses(tmp_path):
+    import journal as J
+    put(tmp_path, "forge/worklist.yaml", None)  # a folder where the file is read: present, not readable
+    with pytest.raises(J.Refused, match="unreadable"):
+        J.issue(str(tmp_path), None, ([(None, "a.jsonl", 1, "t-10", {"issued": True})], [], None))

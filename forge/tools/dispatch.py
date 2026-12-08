@@ -25,7 +25,9 @@ without its row -> the strictest worker row and a note (reader: hooks/budget.py;
 """
 import argparse
 import ast
+import contextlib
 import importlib.util
+import io
 import itertools
 import os
 import re
@@ -547,15 +549,25 @@ def prepared(a, loaded, carry, bases, ctx):
     if dod and not TICKS.search(dod):
         dod = "`%s`" % dod
     rels, shown = owns_forms(a, task, bases)
-    print(header(a, task, shown, dod, carry), end="")
-    print("\n".join(ctx)) if ctx else None
-    if a.role == "builder":
-        for line in wide("%s %s" % (dod or "", a.test or "")):
-            print(line)
-    code = check(header(a, task, rels, dod, carry), a.root, bases)  # one git worktree list per new (t-2133 N4)
-    clash = clash_of(loaded, task, rels, a.root)
-    if clash:
-        print(clash)
+    buf = io.StringIO()  # L-90: the diagnostics are held until the verdict, so a refused call never shows an id as issued
+    head = header(a, task, shown, dod, carry)
+    code = clash = None
+    try:
+        with contextlib.redirect_stdout(buf):
+            print(head, end="")
+            print("\n".join(ctx)) if ctx else None
+            if a.role == "builder":
+                for line in wide("%s %s" % (dod or "", a.test or "")):
+                    print(line)
+            code = check(header(a, task, rels, dod, carry), a.root, bases)  # one git worktree list per new (t-2133 N4)
+            clash = clash_of(loaded, task, rels, a.root)
+            if clash:
+                print(clash)
+    finally:  # F4: an exception in check or clash_of still shows the buffered diagnostics, id hidden, before the traceback
+        out = buf.getvalue()
+        if code is None or code or clash:  # F1: rebuild the header (--worktree-base puts the id in every owns line), never replace a string
+            out = header(a, "(not issued: refused)", rels, dod, carry) + out[len(head):]
+        print(out, end="")
     if code or clash:
         return code or 1
     ns = argparse.Namespace(root=a.root, event="prepare", note="prepared: %s %s" % (a.role, task), task=a.task, by="lead",
@@ -568,11 +580,17 @@ def new(a):
     if why:
         print(why)
         return 2
+    if any(not o.strip() for o in a.owns):  # L-138: an empty owns entry would be stored as '.', the whole repo
+        print("--owns holds an empty entry; give a path or leave --owns out")
+        return 1
     carry = carry_line(a)  # card B15: produced, or refused, before the journal is touched (D-4: a refusal writes nothing)
     if carry and not carry.startswith("carry:"):
         print(carry)
         return 1
     bases = worktrees(a.root)  # one git worktree list per new (t-2133 N4); the context is built before the lock is taken
+    if any(r == "." for r in owns_forms(a, "", bases)[0]):  # F3 (AR-9): ./, x/.. and the root itself store '.', the whole repo: never legal
+        print("--owns holds an empty entry; give a path or leave --owns out")
+        return 1
     ctx = context_of(a, bases)
     lock = os.path.join(journal.jdir(a.root), ".lock")
     os.makedirs(os.path.dirname(lock), exist_ok=True)

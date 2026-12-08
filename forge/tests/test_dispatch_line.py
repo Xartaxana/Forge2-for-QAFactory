@@ -87,6 +87,37 @@ def test_edge_table(tmp_path, desc, resp, extra, outcome):
         assert r.stdout == b""
 
 
+def typed(desc, st):
+    p = pay(desc, {"agentId": "ab12"})
+    p["tool_input"]["subagent_type"] = st
+    return json.dumps(p)
+
+
+@pytest.mark.parametrize("st", ["web-fetch", "Explore", "general-purpose", "no-such-type"])
+def test_non_forge_agent_type_is_silent(tmp_path, st):
+    """L-75: a tool-like agent has no task id; the hook prints nothing and writes nothing."""
+    r = launch(tmp_path, typed("fetch the page", st), prepared=False)
+    assert r.returncode == 0 and r.stdout == r.stderr == b"" and not (tmp_path / "logs").exists()
+
+
+def test_forge_role_type_without_task_id_warns(tmp_path):
+    r = launch(tmp_path, typed("builder: no id here", "builder"), prepared=False)
+    assert "dispatch line NOT written" in json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
+
+
+def test_forge_role_type_with_task_id_writes(tmp_path):
+    assert launch(tmp_path, typed("builder: t-2109 x", "builder")).returncode == 0
+    assert [x["note"] for x in journal_lines(tmp_path)] == ["role:builder handle:ab12"]
+
+
+def test_agents_folder_absent_falls_back_to_warn(tmp_path):
+    """Hook copied under a root with no .claude/agents: the type cannot be judged, so today's warning stays."""
+    shutil.copytree(os.path.join(FORGE, "hooks"), tmp_path / "forge" / "hooks", ignore=shutil.ignore_patterns("__pycache__"))
+    r = subprocess.run([sys.executable, "-B", str(tmp_path / "forge" / "hooks" / "dispatch_line.py"), "--root", str(tmp_path)],
+                       input=typed("fetch the page", "web-fetch").encode(), capture_output=True)
+    assert r.returncode == 0 and "no task id" in json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
+
+
 def test_unloadable_role_table_is_said_not_raised(tmp_path):
     """G1: a broken dispatch.py (a SyntaxError mid-edit) must not kill the hook before its guard: exit 0, a note."""
     forge = tmp_path / "forge"

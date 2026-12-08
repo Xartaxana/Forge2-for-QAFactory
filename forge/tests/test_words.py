@@ -2,6 +2,7 @@
 """One table per behaviour for forge/tools/words.py (card B3): `check` over a small temp tree, the `add` battery, the linked
 worktree refusal. Every row ends with `expected from:` (forge/TESTING.md rule 4); in-process through main(argv)."""
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -20,7 +21,7 @@ P31 = "".join("- P%d: t\n" % i for i in range(1, 32))  # plan record S7: P1-P31,
 
 def rec(i, **kw):
     r = {"id": "W-%d" % i, "kind": "word", "date": "2026-11-25~01:30", "scope": "forge", "scope_by": "owner", "asked": "q",
-         "carrier": "plan:1 (h)", "words": "слова", "executed_in": [], "open": "not traced"}
+         "carrier": "forge/specs/p.md:1 (h)", "words": "слова", "executed_in": [], "open": "not traced"}
     r.update(kw)
     return {k: v for k, v in r.items() if v is not None}
 
@@ -31,6 +32,8 @@ def world(tmp_path, records, files=None):
     if records is not None:
         files[words.REG] = records if isinstance(records, bytes) else words.render(records).encode("utf-8")
     files.setdefault(words.PLAN, "### 3. Section\n1. a\n2. b\n")
+    files.setdefault("forge/specs/p.md", "x\n")
+    files.setdefault("forge/specs/SOURCES.md", "| file | sha256 |\n|---|---|\n| p.md | %s |\n" % hashlib.sha256(b"x\n").hexdigest())
     files.setdefault(words.PRINCIPLES, P31)
     for rel, text in [(k, v) for k, v in files.items() if v is not None]:  # None: the file is absent
         p = os.path.join(root, rel)
@@ -142,6 +145,12 @@ BAD = [  # (mutation of a valid word record, fragment of the refusal, expected f
     ({"id": "D-2", "kind": "decision", "text": "t", "decided_by": "lead", "rests_on": [], "words": None}, "rests_on is empty and basis",
      "card B3: rests_on empty only with basis"),
     ({"words": "я" * 4096, "id": "W-2"}, None, "card B3 edge: 8192 bytes accepted"),
+    # L-56: the one judge of line references (refs), as worklist.py::text_check; `carrier` is the verbatim source locator
+    ({"words": "see README" + ".md:12"}, "words cites a line reference README.md:12", "L-56: a line reference in the text is refused"),
+    ({"carrier": "plan.md" + ":1901"}, "carrier cites a line reference plan.md:1901", "carrier narrowing (Lead): a carrier into a file no SOURCES row pins is judged"),
+    ({"carrier": "forge/specs/p.md" + ":1901"}, None, "carrier narrowing: a pinned SOURCES row passes"),
+    ({"carrier": "/Elsewhere/old/x.md" + ":7"}, None, "carrier narrowing: outside the repository passes"),
+    ({"executed_in": ["forge/tools/x.py" + ":575"]}, "executed_in cites a line reference forge/tools/x.py:575", "F6 (review): a list field is judged"),
     ({"words": "\ud800", "id": "W-2"}, "text is not encodable as UTF-8", "rule 11: encoding battery"),
 ]
 
@@ -199,7 +208,7 @@ def test_linked_worktree_refused(tmp_path, monkeypatch, capsys):
     main, wt = tmp_path / "main", str(tmp_path / "wt")
     world(main, [rec(1)])
     git = ["git", "-C", str(main), "-c", "user.name=t", "-c", "user.email=t@t"]
-    for args in (["init", "-q"], ["commit", "-q", "--allow-empty", "-m", "x"], ["worktree", "add", "-q", wt, "-b", "w/x"]):
+    for args in (["init", "-q"], ["add", "-A"], ["commit", "-q", "--allow-empty", "-m", "x"], ["worktree", "add", "-q", wt, "-b", "w/x"]):
         subprocess.run(git + args, check=True, capture_output=True)
     world(tmp_path / "wt2", [rec(1)])
     new = json.dumps(rec(2)).encode("ascii")
