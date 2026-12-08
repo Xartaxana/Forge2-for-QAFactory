@@ -1011,6 +1011,15 @@ def test_budget_main_warned_never_cut(tmp_path, ctx, had, levels):
     assert got[0] == 0 and len(events(root)) == levels and (levels == 0 or "spend %d" % ctx in got[1])
 
 
+def test_budget_main_warn_text_keeps_work_going_worker_text_unchanged(tmp_path):  # t-9620, W-364
+    root, tp = fx(tmp_path, 300000)
+    put(tp, json.dumps({"type": "assistant", "message": {"usage": {"input_tokens": 300000}}}) + "\n")
+    main = call(root, tp, agent=None)[1]
+    assert "work goes on" in main and "hand back" not in main and "context ~300K" in main
+    root, tp = fx(tmp_path / "w", 250000)
+    assert "spend 251000; write what is done, hand back the rest" in call(root, tp)[1]
+
+
 CAPS = json.load(open(os.path.join(ROOT, "forge", "caps.json")))
 WORKERS, MAIN = json.dumps([r for r in CAPS if r["role"] != "main"]), json.dumps([r for r in CAPS if r["role"] == "main"])
 

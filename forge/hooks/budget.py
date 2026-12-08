@@ -59,6 +59,7 @@ PLAIN_GIT = re.compile(r"^\s*git (add|commit|status|diff --stat)\b[^;&|<>`$\\()\
 SAFE = re.compile(r"[A-Za-z0-9_-]{1,128}")
 CUT_TEXT = ("budget cut: %s -- hand back; the Lead relaunches fresh with the rest. Passing: SubagentHandback, a Write/Edit of "
             "the handoff path, one plain git command (add, commit, status, diff --stat)")
+MAIN_WARN = "context large: keep the snapshot current and pushed, tell the owner one line 'context ~%dK, can compact'; work goes on (COORDINATOR, W-364)"
 NAMES = {"tokens": ("tokens_warn", "tokens_stop"), "wall": ("wall_warn_s", "wall_stop_s")}
 FIELDS = NAMES["tokens"] + NAMES["wall"]
 USAGE = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
@@ -348,7 +349,7 @@ def judge(st, row, now, is_main):
     return out
 
 
-def tell(root, session, role, st, events):
+def tell(root, session, role, st, events, is_main=False):
     """The lines for the agent, each journaled as cap_warning or cut; returns (warn lines, cut lines)."""
     warns, cuts = [], []
     for kind, measure, use, cap in events:
@@ -357,7 +358,8 @@ def tell(root, session, role, st, events):
         if kind == "cut":
             cuts.append(cut_once(root, session, st, note))
         else:
-            warns.append("%s; write what is done, hand back the rest" % note)
+            # t-9620: main's warn must not say "hand back" -- the Lead stopped work on it (W-364, COORDINATOR ~300K line)
+            warns.append(note + ("; " + MAIN_WARN % (use // 1000 if measure == "tokens" else use) if is_main else "; write what is done, hand back the rest"))
             HIO.journal(root, "cap_warning", "budget", session, note, st["task"] or "unknown")
     return warns, cuts
 
@@ -672,7 +674,7 @@ def evaluate(payload, root):
     measure(st, path, first, info, host_row(payload)["usage"] == "token_count")
     if worker and first and not lost:  # after measure: the line states the use now
         info.insert(at, caps_text(row, st["ctx"], int(time.time() - st["t0"])))
-    warns, cuts = tell(root, session, role, st, [] if lost else judge(st, row, time.time(), not worker))
+    warns, cuts = tell(root, session, role, st, [] if lost else judge(st, row, time.time(), not worker), not worker)
     cause = cause_of(lost, worker, payload)
     forced = [cut_once(root, session, st, "role:%s %s spend %s" % (role, cause, spend_text(st)))] if cause else []
     if cause and "cut_forced" not in st["said"]:
