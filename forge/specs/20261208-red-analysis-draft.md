@@ -1,6 +1,6 @@
 # RD-1 draft: stage 5 red analysis -- root cause, one bug per root cause, a look around each red, the duplicate search -- designer t-9790JGZ (08.12.2026)
 
-Base: the spec parts at HEAD; every Old below was found exactly once in its part by Grep (trail, section 10). Node RD-1 (L-173JGZ). Rulings: W-406JGZ (owner's word, scope factory, open: root cause, one bug per root cause with its inputs, the analyst's short exploratory test); W-405JGZ (no road per possible answer of the person); scout digest t-9788JGZ (Q1-Q3 "partly", lost ledger rows).
+Base: the spec parts at HEAD; every Old found exactly once in its part by Grep (section 10). Node RD-1 (L-173JGZ). Rulings: W-406JGZ (owner's word: root cause, one bug per root cause with its inputs, the analyst's short exploratory test); W-405JGZ (no road per possible answer); scout t-9788JGZ (Q1-Q3 "partly").
 
 - designer: this file (r0). manifest-skip: readers list from the Lead -- not attached; answered by my own Grep (section 6). manifest-skip: builder `test:` table -- spec text only; the cards' keys and test lines are amended below (RD18, RD22).
 - owns: this file only. Apply: the Lead's text edits to frame (main spec), part2b, part3, part6, part8, part10; the factory files follow through the owning cards' builders (section 6).
@@ -51,11 +51,9 @@ Writes: `reds` (class, root cause, evidence, actor, `known_bug`, test changes), 
   - axis 9: G5.P is unchanged in form (its body shows the new fields; SF-1 owns the stop texts).
   - axes 1, 4, 5, 7, 8, 10-13: none -- nothing read or fixed there changes.
 - Checks added or altered (owner; class):
-  - G5.1 + `root_cause`, `tells_apart` (data; presence). Whether they are right: judgment (the performer, accepted by the person at G5.P; F-RD1).
-  - G5.1 + each `product_bug` red named by exactly one live bug's `manifestations`, or `known_bug` (data; xref). Whether the grouping is true: judgment (as above).
-  - G5.3 + `manifestations`, `duplicates` present, `linked` live (data; presence, xref). Whether the search was adequate and the duplicate verdict right: judgment (as above).
-  - G5.3 + a look around each draft awaiting G5.P, or `around_none` (data; presence; F-RD3). Whether the look was enough: judgment.
-  - G5.3 + a `findings` row `outcome: bug` at `reds` named in its bug's `manifestations` (data; xref).
+  - G5.1 + `root_cause`, `tells_apart` (data; presence); + a `product_bug` red in exactly one bug's `manifestations` or `known_bug` (data; xref).
+  - G5.3 + `manifestations`, `duplicates` (data; presence), `linked` live, `outcome: bug` rows named (data; xref), a look around or `around_none` (data; presence; F-RD3).
+  - Whether a cause is right, a grouping true, a search adequate, a look enough: judgment (the performer, accepted by the person at G5.P; F-RD1).
 
 ## 4. Passages
 
@@ -121,18 +119,12 @@ Dependency notes: no Old above is in a running node's draft. SF-1 owns G5.P's di
 
 ## 5. Per passage: project differs, free agent, doors
 
-- RD1, RD11, RD21 (G5.1). project differs: causes stay closed with `other` (ruling Д); `root_cause` and `tells_apart` are free words. free agent: a free agent names a cause but often stops at the class (`estimate, not verified`); asking the words is no worse. Door: `revise` with the fields, or a pass.
-- RD2, RD11, RD23 (G5.3). project differs: the bug form stays the project's (the fields ride in any template); the tracker is the project's. free agent: it would search the tracker too; the factory names the search. Doors: add the field, `not searched: <why>`, `around_none: <why>`, or a pass.
-- RD3, RD16. Judgment placement only; no project form. free agent: it has no second reader either.
-- RD4. The outcome text is package-internal (one for all, P31). free agent: n/a.
-- RD5-RD7, RD13, RD14, RD27, RD28 (pages, context line). project differs: the tracker, search practice, template and exploration practice are the project's (entries); the counts are the performer's. free agent: does it group by cause unaided? Often not (it reports per failing test); the pages tell it once as advice, and code checks only links.
-- RD8, RD9, RD17, RD18, RD22 (seeded set, owns, keys, tests). The set is `n/a -- package-internal` (measurement). free agent: the set's `without` arm measures it.
-- RD10, RD20 (record words). `n/a -- package-internal`, free words of any size.
-- RD12 (forms). project differs: a project template holds them its own way (ruling А). free agent: n/a.
-- RD15, RD19 (NOT ASKED, edges). Error direction toward a debt on a missing record, never a means count.
-- RD24. Judgment kept; one draft per cause.
-- RD25, RD26. Ledger agreement; no project form.
-- RD29 (if F-RD2 (a)). The report's finding road (A35 L16) already exists; no new door.
+- RD1, RD11 (G5.1): causes closed with `other` (Д), the words free; free agent names a cause, often only the class (`estimate, not verified`): no worse; door `revise` or a pass.
+- RD2, RD11, RD23 (G5.3): the form and tracker the project's; free agent searches too, the factory names it; doors the field, `not searched: <why>`, `around_none: <why>`, a pass.
+- RD3, RD16: judgment placement; free agent has no second reader either. RD4: package-internal text (P31).
+- RD5-RD7, RD13, RD14, RD27, RD28 (pages): tracker, search, template and exploration practice the project's (entries), counts the performer's; free agent: groups by cause unaided? often not (per failing test); told once as advice, code checks links only.
+- RD8, RD9, RD17, RD18, RD22: package-internal measurement; the `without` arm measures the free agent. RD10, RD20: package-internal words. RD12: a project template its own way (А).
+- RD15, RD19: toward a debt on a missing record, never a means count. RD24: judgment kept. RD25, RD26: ledger agreement. RD29: A35 L16's existing road, no new door.
 
 ## 6. Readers and producers
 
@@ -156,7 +148,7 @@ Blind spots of critic.md's readers search: the How checked text is generated, no
 
 ## 7. Forks (questions for the Lead / owner)
 
-**F-RD1** critic at `reds`. (a) No critic (rec.). Judgment stays with the performer and the person at G5.P; the G6 critic reads the drafts at G6.C, before anything is filed (G6.P). Revisit when C2-6 `red-grouping` (with vs without) or the thin pass (A27) shows wrong grouping reaching G5.P. Cost: none now; residual A26 OLD LIMITS (RD16). (b) A critic at G5 (G5.C) before G5.P, reading the reds rows and the `bug_or_not` body against the evidence. Cost: a new gate row, the 46th or later, over `forge/budgets.json` `gate_rules` 45, which needs the owner's word on the ratchet. Also: the stage row's critic column `craft`; frame 2c ORDER "Critic-less stop (stages 1, 2, 5)" rewritten; D1 `doc_seen` at G5; one critic launch plus up to 2 fix rounds per story with drafts (`estimate, not verified`: about one G4 group critic launch). Benefit: a second reader before her. RD3 and RD16 are drafted for (a).
+**F-RD1** critic at `reds`. (a) No critic (rec.): judgment with the performer and the person at G5.P; the G6 critic reads the drafts at G6.C before anything is filed (G6.P); revisit when C2-6 `red-grouping` (with vs without) or the thin pass (A27) shows wrong grouping reaching G5.P. Cost: none now; residual A26 OLD LIMITS (RD16). (b) A critic at G5 (G5.C) before G5.P, reading the reds rows and the `bug_or_not` body against the evidence. Cost: a new gate row, 46th or later, over `forge/budgets.json` `gate_rules` 45 (the owner's word on the ratchet); the stage row's critic column `craft`; frame 2c ORDER "Critic-less stop (stages 1, 2, 5)" rewritten; D1 `doc_seen` at G5; one critic launch plus up to 2 fix rounds per story with drafts (`estimate, not verified`: about one G4 group critic launch). Benefit: a second reader before her. RD3, RD16 are drafted for (a).
 
 **F-RD2** PA-239 (the report sends merged or look-alike drafts back to the analyst). (a) Judge and re-home (rec.): the regroup rule becomes the analyst's own before G5.P (RD13); at `report` such a draft is a finding `about` it (A35 L16), shown at G6.P before filing (RD29). No new road. (b) Route: the report writes a `reds` shortfall naming the drafts, `reds` is relaunched for them and G5.P is re-asked. Cost: a new report->reds road against A28 (d)'s INVARIANT ("no stage but `product` and `tests` can push work onto `reds`") and a second G5.P. (c) Drop with reason: the line leaves the report page; the person alone catches it at G5.P.
 
@@ -166,23 +158,22 @@ Blind spots of critic.md's readers search: the How checked text is generated, no
 
 ## 8. Small choices closed (no design weight)
 
-- No new record section: fields on `reds` and `bugs`.
-- `known_bug` is a red field and drafts no row; nothing outward (a tracker comment is a G6.P delivery item only if her word asks).
-- The duplicate result is one text field with three prefix words, not an enum (judgment, presence only).
-- `manifestations.test` takes `none: <why>`, so a breach draft (A28 `no_test`) has its own manifestation.
-- The look-around rows meet the `reds` X1 filter (they are neither the goal nor a handed answer).
-- A red named by two bugs is a debt (a red has one root cause).
-- Predicates are reused (`fields_present`, `xref_both_ways`, `live_ref`); no predicate name is added.
+- Fields on `reds` and `bugs`, no new section. `known_bug` drafts no row and writes nothing outward.
+- The duplicate result is one text field with three prefix words, not an enum (presence only).
+- `manifestations.test` takes `none: <why>` (a breach draft, A28 `no_test`).
+- Look-around rows meet the `reds` X1 filter (neither the goal nor a handed answer).
+- A red named by two bugs is a debt (one root cause per red).
+- Predicates reused (`fields_present`, `xref_both_ways`, `live_ref`); none added.
 
 ## 9. Analogs (similar) and not done
 
-- The explore launch's "a suspected bug is `asked`" vs `asked` = "requirements silent" (A26 ANSWERS): handled for `reds` by RD13. The explore wording is left as is; it is the same class at `product`, where the beyond question reaches her non-blocking (A4).
-- Count mismatch: A26 STAGE 5 "the 14 lines of § Where bugs hide" and L3 "file 14" vs ledger 15; A26 L4 "15" vs ledger 17 (scout). The old source is not here: `estimate, not verified`; untouched.
-- A33 L5 listed PA-264 (ledger: dropped as duplicate of PA-534): fixed by RD25.
-- Not done: the DoD `python -B forge/tools/refs.py check` (no shell; the Lead runs it). The C4-3 `bug_or_not` body sentence is untouched (SF-1's seam).
+- Explore's "a suspected bug is `asked`" vs `asked` = "requirements silent" (A26 ANSWERS): handled at `reds` by RD13; at `product` the same class reaches her as a non-blocking beyond question (A4); wording left.
+- Counts: A26 STAGE 5 "the 14 lines of § Where bugs hide" and L3 "file 14" vs ledger 15; A26 L4 "15" vs ledger 17 (scout). Old source absent: `estimate, not verified`; untouched.
+- A33 L5 listed PA-264 (ledger: dropped as PA-534's duplicate): fixed by RD25.
+- Not done: the DoD `python -B forge/tools/refs.py check` (no shell; the Lead runs it). C4-3's `bug_or_not` body sentence untouched (SF-1's seam).
 
 ## 10. Reading trail
 
 - Read: dispatch given files (scout digest t-9788JGZ whole; main spec frame 2a-2g, section 3; part2b C2-5, C2-6 head; part3 C3-1, C3-2 table, C3-3; part3b C4-3 Delivers; part4-2 A16; part4-3 A36; part6 A26 whole with carry lines, F113; part8 A28; part10 A33, A34, A35; factory/RULES.md Delivery, Universality; owner-words W-405JGZ, W-406JGZ); `forge/budgets.json`; `dispatch.py` READER_ROOTS, RECORDS; `20261208-stops-free-words-draft.md` head and form; `20261208-onboarding-card-draft.md` ratchet line.
-- Greps (Grep tool, ripgrep), each Old once in its part: main 3 patterns -> 3 hits; part2b C2-5 3 patterns -> 3; part6 12 patterns -> 12, one per line (lines checked: 38-63 of A26); part8 2 -> 1 each; part10 L5 (2), L8, L10, L14 -> 1 each in part10 (pilot copies under `recon/t-2123-pilot/` are records). Positive controls: the same Greps hit `20261208-spec-walk-p3b-draft.md` and `p1c` (applied drafts). Running drafts: `G5\.[1-4P]|red-analysis|red-causes|...` over `20261208-*-draft*.md` -> SF-1 4 hits (G5.P disagreement, not my Olds), OB-1 1 (ratchet count). `G5\.5` over forge/specs -> part6 F113, OB-1, p3b, A37 draft: no live G5.5 row. `PA-(73|262|...)` over recon/carry -> ledger rows quoted in section 7.
+- Greps (Grep tool, ripgrep, `-o` content), each Old once in its part: main RD1-RD3 -> 1 each; part3 RD4 -> 1; part2b RD5-RD8 -> 1 each; part6 RD9-RD22 -> 1 each (A26 amends, Delivers, owns, keys, edges, project differs, free agent, test); part8 RD23, RD24 -> 1 each; part10 RD25-RD29 -> 1 each (pilot copies under `recon/t-2123-pilot/` are records). Positive controls: the same Greps hit `20261208-spec-walk-p3b-draft.md` and `p1c` (applied drafts). Running drafts: `G5\.[1-4P]|red-analysis|red-causes|...` over `20261208-*-draft*.md` -> SF-1 4 hits (G5.P disagreement, not my Olds), OB-1 1 (ratchet count). `G5\.5` over forge/specs -> part6 F113, OB-1, p3b, A37 draft: no live G5.5 row. `PA-(73|262|...)` over recon/carry -> ledger rows quoted in section 7.
 - Facts added (measured by Grep, counting carrier named): readers 3 files / 9 hits (section 6); `gate_rules` ceiling 45 (`forge/budgets.json`).

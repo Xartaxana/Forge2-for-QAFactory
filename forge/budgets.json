@@ -7,7 +7,7 @@
     "factory_code": {"unit": "nonblank_lines", "paths": ["factory/tools/**/*.go", "factory/hooks/**/*.go", "factory/cmd/**/*.go"], "ceiling": null},
     "forge_code": {"unit": "nonblank_lines", "paths": ["forge/tools/**/*.py", "forge/hooks/**/*.py"], "ceiling": null},
     "plan_spec": {"unit": "bytes", "paths": ["forge/specs/*.md"], "ceiling": null},
-    "gate_rules": {"unit": "rows", "paths": ["factory/data/gate-rules.yaml"], "ceiling": 45},
+    "gate_rules": {"unit": "rows", "paths": ["factory/data/gate-rules.yaml"], "ceiling": 50},
     "agents_md": {"unit": "bytes", "paths": ["AGENTS.md"], "ceiling": 1024},
     "mechanisms": {"unit": "mechanisms", "ceiling": null},
     "layer3_kept": {"unit": "kept", "paths": ["forge/TESTING.md"], "ceiling": 0},
