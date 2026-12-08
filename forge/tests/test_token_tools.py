@@ -828,7 +828,7 @@ def test_journal_first_issue(tmp_path, tracked, jour, seed, code, words):
     got, out = run("dispatch.py", args, root)
     assert got == code and all(w in out for w in words)
     if not code:  # the second issue: one higher, and the seed passed again is ignored with its line
-        again = run("dispatch.py", args + ["--owns", "y (new)"], root)[1]  # the note holds `largest t-N`, N the first id - 1
+        again = run("dispatch.py", [a.replace("/x (new)", "/y (new)") for a in args], root)[1]  # other owns: a repeated --owns extends (t-9753JGZ); the note holds `largest t-N`, N the first id - 1
         assert 'task": "t-%d%s"' % (int(re.search(r'"task": "t-(\d+)', out).group(1)) + 1, TAG1) in again and "seeded already: s1.jsonl:1" in again
 
 
