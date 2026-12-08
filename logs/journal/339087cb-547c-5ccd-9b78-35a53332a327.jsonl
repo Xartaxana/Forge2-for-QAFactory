@@ -844,3 +844,6 @@
 {"ts": "2026-12-08T16:34:51Z", "task": "t-9720", "event": "dispatch_skipped", "by": "lead", "note": "designer: D-44 assigns the last round of the Go follow-ups to the Lead (R1 in D-44 words, R2-R9 by critic t-9734 wording)"}
 {"ts": "2026-12-08T16:34:51Z", "task": "t-9720", "event": "accept", "by": "lead", "note": "basis: critic t-9734 and D-44; fixes checked by Lead: refs.py check green; every Old once (olds.py, C4-1 anchor moved after frame 2f), scratch apply G1-G41 size_ratchet exit 0, rules_coordinator 60240 of 60416, rule_cuts exit 0"}
 {"ts": "2026-12-08T16:34:59Z", "task": "t-9720", "event": "accept", "by": "lead", "note": "x"}
+{"ts": "2026-12-08T16:38:22Z", "task": "t-9737", "event": "return", "by": "lead", "note": "builder: N1 committed 11ebd30 on w/t-9737; Lead witness: 181 passed, 3 passed, words check 0, refs red only on the 2 pre-existing Go-draft tokens at base de1873a"}
+{"ts": "2026-12-08T16:38:22Z", "task": "t-9738", "event": "prepare", "by": "lead", "note": "prepared: critic t-9738", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T16:38:31Z", "task": "t-9738", "event": "dispatch", "by": "lead", "note": "role:critic handle:abc228e2a72d1adf9 node: L-89 reviewed:11ebd30521f9832aac81fb9be8546682cc5b0abd"}
