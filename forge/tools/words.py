@@ -508,12 +508,12 @@ def merge3(base, ours, theirs):
     sides = (("ours", ours), ("theirs", theirs))
     for b in base:
         for name, side in sides:
-            same = next((r for r in side if r.get("id") == b.get("id")), None)
+            same = by_id(side).get(str(b.get("id")))
             if same is None:
                 problems.append("%s: present at the base, gone on %s" % (b.get("id"), name))
             elif same != b:
                 problems.append("%s: changed on %s outside words.py" % (b.get("id"), name))
-    mine = {str(r.get("id")): r for r in ours}
+    mine = by_id(ours)
     merged = list(ours)
     for r in theirs:
         rid = str(r.get("id"))

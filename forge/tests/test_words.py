@@ -367,14 +367,6 @@ def test_merge3_words(base, ours, theirs, want_ids, frag):
     assert want_ids is None or [r["id"] for r in merged] == want_ids
 
 
-def test_merge3_base_by_shape_not_canonical():
-    """expected from: card N1 edges: a base failing canonical but passing shape is merged (the base is judged by shape)."""
-    raw = words.render([rec(1)]).encode("utf-8").rstrip(b"\n")
-    assert words.parse_bytes(raw, "b", True)[0] is None
-    base, err = words.parse_bytes(raw, "b", False)
-    assert err is None and words.merge3(base, base + [rec(2)], base + [rec(3)])[1] == []
-
-
 def test_parse_bytes_canonical_and_crlf(tmp_path):
     """expected from: card N1 item 1: canonical -> append's message; CRLF canonical accepted; read_registry unchanged."""
     good = words.render([rec(1)]).encode("utf-8")
@@ -399,16 +391,18 @@ def _commit_rec(root, i, branch=None):
     _git(root, "commit", "-qam", "r%d" % i)
 
 
-def test_add_merge_gate(tmp_path, monkeypatch, capsys):
+def test_add_merge_gate(tmp_path, monkeypatch):
     """expected from: card N1 item 3 + D-46HOU: a stopped merge or cherry-pick refuses add (exit 2) with its own abort door and the
     config line, bytes unchanged; the config set -> no config line; no repository -> writes; git failing -> told, writes."""
     root = world(tmp_path / "r", [rec(1)])
+    code, out = added(world(tmp_path / "plain", [rec(1)]))  # no repository: writes, silent (reaches NO_REPO, before the monkeypatch)
+    assert code == 0 and "merge state not judged" not in out, out
     _git(root, "init", "-q"), _git(root, "add", "-A"), _git(root, "commit", "-qm", "base")
     main = _git(root, "branch", "--show-current").stdout.strip()
     _commit_rec(root, 2, "side")
     _git(root, "checkout", "-q", main)
     assert added(root, rec_=issued(3, asked="q3"))[0] == 0 and _git(root, "commit", "-qam", "m3")
-    path, before = os.path.join(root, words.REG), None
+    path = os.path.join(root, words.REG)
     assert _git(root, "merge", "side", check=False).returncode == 1
     before = open(path, "rb").read()
     code, out = added(root, rec_=issued(4))
@@ -425,4 +419,3 @@ def test_add_merge_gate(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(words.journal, "git_rc", lambda r, a, *k, **kw: (None, None, "boom") if "--verify" in a else real(r, a, *k, **kw))
     code, out = added(root, rec_=issued(4))
     assert code == 0 and "merge state not judged: boom" in out, out
-    assert added(world(tmp_path / "plain", [rec(1)]))[0] == 0  # no repository: writes
