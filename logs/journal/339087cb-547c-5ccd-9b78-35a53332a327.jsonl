@@ -822,3 +822,4 @@
 {"ts": "2026-12-08T16:23:50Z", "task": "t-9731", "event": "return", "by": "lead", "note": "designer: ids half cut under D-43, 36922 B, refs check red only in the Go cards draft (not this file); Q8-Q10 ruled by Lead in 5b"}
 {"ts": "2026-12-08T16:24:01Z", "task": "t-9735", "event": "prepare", "by": "lead", "note": "prepared: critic t-9735", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T16:24:10Z", "task": "t-9735", "event": "dispatch", "by": "lead", "note": "role:critic handle:a2c019a29d1375ed3 node: L-89 reviewed:8a4953d07f64f9c9c12d31481c2274124e020106"}
+{"ts": "2026-12-08T16:28:19Z", "task": "t-9732", "event": "return", "by": "lead", "note": "designer: landing draft 5 nodes, 40583 B over cap; Q1-Q5 ruled and sent back to the same worker for the cut"}
