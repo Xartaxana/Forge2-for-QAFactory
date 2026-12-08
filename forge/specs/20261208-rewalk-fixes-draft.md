@@ -2,7 +2,7 @@
 
 Closes the items of brief `forge/specs/20261208-rewalk-fixes-brief.md` (verdicts `forge/specs/reviews/20261208-rewalk-scenarios-1.md` to `-4.md`) as spec passages in the form of `forge/specs/20261208-spec-walk-prestart-gaps-draft.md`. No card, heading or gate row is added; a New holds no draft pointer.
 
-Two files, one spec: this file (sections 0-2: RF1-RF9, RF12-RF14) and `forge/specs/20261208-rewalk-fixes-draft-2.md` (RF10 and RF11 moved there whole, the new passages RF15-RF36, forks, small choices closed, trail). The applier takes both; every RF id is in exactly one file.
+Two files, one spec: this file (sections 0-2: RF1-RF9) and `forge/specs/20261208-rewalk-fixes-draft-2.md` (RF10-RF14 moved there whole, the new passages RF15-RF36, forks, small choices closed, trail). The applier takes both; every RF id is in exactly one file.
 
 - designer: this file (t-9730). manifest-skip: builder manifest -- a spec-text draft, no builder card; the Lead applies the passages.
 - base: the working tree read on 08.12.2026 (branch ccr-8f3f01ea-yyf9dt). Every Old (and every Insert-after anchor) was found exactly once in its part by Grep `-o` with the regex-escaped text (trail). The frame's lines moved by two during this round (another session's edit); every frame Old was re-found once after that. Whether the tree equals origin/main: environment check is outside this role's tools -- a tier with Bash is needed.
@@ -22,12 +22,12 @@ Two files, one spec: this file (sections 0-2: RF1-RF9, RF12-RF14) and `forge/spe
 - F10 -> the first launch after a stop's answer carries the L6 line too -> RF4, RF4b.
 - F11 -> her verdict's question `holds` the `pending` row; her row's `from` carries the pending row's `from`; not `person_confirmed` -> RF13, RF13b, RF13c.
 - F12 -> block line `deliver:`; X5 debt -> `refused`; `unknown` row before each send -> draft-2 RF11b, RF26.
-- F13 -> the route `none` page index names its form (RF31); the `bug` index title (RF14) -> draft-2 RF31; here RF14.
+- F13 -> the route `none` page index names its form (RF31); the `bug` index title (RF14) -> draft-2 RF31, RF14.
 - F14 -> RF1x cites C4-3's waiver confirmation road; one asker for the three roads is fork Q4 -> RF1x; draft-2 forks.
 - Q1 (a) -> form `notice`: form row (RF27), exception to the two-option rule (RF28), `closed: shown` (RF15, RF16, RF36), key K19 (RF1z); RF11, RF11b, RF5b name it.
 - Q2 (a) -> RF10g kept (draft-2).
 - Lead's siblings -> A10 (3) `stand.lease_place` (RF30); C3-2 craft road by A28's `craft_ref` pointer line (RF32); A20 (RF33); C2-4 (RF34); A1 `delivery` launch kind (RF35, the producer of `FACTORY_KIND=delivery`) -> draft-2.
-- moved -> RF10 and RF11 groups, sections 3-5 go to draft-2 whole (size: this file was 38841 bytes before the round).
+- moved -> RF10-RF14 groups, sections 3-5 go to draft-2 whole (size: this file was 38841 bytes before the round); RF13, RF13b, RF13c and RF14 are revised there (F11, F13).
 
 ## 0. Contradictions in the brief, answered here
 
@@ -228,28 +228,6 @@ test: C4-4 K14 (RF8b), C4-2 K9 (RF8d).
 
 test: C4-1 keys, resume line changed (RF9b).
 
-### RF10, RF11 -- in `forge/specs/20261208-rewalk-fixes-draft-2.md` (moved whole in r2)
-
-### RF12 -- the manual pass records its steps (V4 F3)
-
-**RF12** part3, C3-5 table `manual_pass_report`. Old: «per case: expectation verbatim, how it was + source or "not recorded in requirements", what the agent saw, outcome,» New: «per case: expectation verbatim, how it was + source or "not recorded in requirements", the steps as performed, in order, from a stated start (build, account, data and screen it began from), each observation tied to its step (a tool's trace or action log linked where one exists), what the agent saw, outcome,»
-
-test: C3-5 test row "default forms hold every table item" (unchanged) covers it; siblings A20 and C2-4 in draft-2 (RF33, RF34).
-
-### RF13 -- a person's verdict closes a pending run (V4 F4)
-
-**RF13** part3, C3-3 predicates. Old: «a `results` row superseding it counts only when its `by` matches a `critic.py` launch event (N6; C4-2's `record.py revise`) or it rests on its own tool evidence (C4-4 `capture`);» New: «a `results` row superseding it counts only when its `by` matches a `critic.py` launch event (N6; C4-2's `record.py revise`), or it rests on its own tool evidence (C4-4 `capture`), or its `from` names a trusted live answer (C4-3: tool-written, speaker `person`, not revoked) to a question whose `holds` names that `pending` row (so that run's `attempt` and build, A9), and also the `pending` row's own `from` (a revised test stales it too, frame 2a) -- her verdict on what the run showed, the evidence kept beside it; it is not `person_confirmed`, which confirms a build (A9);»
-
-**RF13b** part5, A25 first bullet. Old: «- Before implementation, settle how execution and a human verdict link to an attempt and build using the [replay acceptance](reports/20261128-factory-manual-review.md#параллельные-прогоны-и-повтор-ручных-проверок). This applies to the late-phase replay described below.» New: «- A human verdict on an executed run links to its attempt and build by C3-3 `result_per_obligation`: a `results` row closing a `pending` counts when its `from` names a trusted live answer (C4-3) to a question whose `holds` names that `pending` row, and that row's own `from`; another attempt or build needs her word again. This applies to the late-phase replay described below.»
-
-**RF13c** part3, C3-3 test. Old: «`pending` {no result, closed by a critic-launch revise, a performer row not counted}» New: «`pending` {no result, closed by a critic-launch revise, a performer row not counted, closed by a row naming her trusted answer to a question holding that `pending` row, that row stale when its test is revised, her answer to a question holding another row, a revoked one or a performer-written one not counted}»
-
-test: C3-3 test row changed (RF13c).
-
-### RF14 -- verifying a filed bug's fix (V4 F5)
-
-**RF14** part2b, C2-5 Delivers. Old: «whatever the form it carries steps, expectation and source, fact, evidence and repro (G5.3).» New: «whatever the form it carries steps, expectation and source, fact, evidence and repro (G5.3). Verifying a filed bug's fix (its ticket supplied on `--route none` or a direct `tests` entry, C3-2): the ticket's text is the state before the fix; the expectation comes from the requirement source (P20); outcomes confirmed / same bug / another defect / not yet possible -- a green on a build not identified (A9), or with the original failure unestablished (no supplied evidence of it, no red on an old-build variant), is "not yet possible"; the build is asked per A9's opening when identity matters; judged at G6.C (AR-29). The page's `craft-pages.yaml` row (C2-1) has the `title` "Bug: write one; verify a filed bug's fix", so the route `none` page index (C4-1) and the `craft_ref` pointer line (A28) lead to it by purpose.»
-
-test: none -- craft text (C2-5 `test: none`); judged at G6.C.
+### RF10-RF14 -- in `forge/specs/20261208-rewalk-fixes-draft-2.md` (moved whole in r2)
 
 Sections 3 (forks), 4 (small choices closed) and 5 (trail): in `forge/specs/20261208-rewalk-fixes-draft-2.md`.
