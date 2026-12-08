@@ -31,7 +31,9 @@ PLAN_KEY = re.compile(r"(?<![\w.-])plan (\d+[^\W\d_]?(?:\.\d+)?)(?![\w:]|\.\d)")
 # an id-like token (starts like an id), judged by journal.id_form("L"): a malformed one is red, not skipped (N2, W-390)
 L_TOKEN = r"L-[0-9][A-Za-z0-9]*"  # the one text of the L token shape: LIST_ID (cites) and Forms.both (card lines) read it (review t-9742 F2)
 LIST_ID = re.compile(r"(?<![\w-])" + L_TOKEN + r"(?![\w-])")
-L_DOOR = "expected L-<n> or L-<n><tag> (fix the token, or add the record or an allow row in forge/refs.json)"
+# the one door text of an unresolved L id: the malformed, cannot-resolve and card-line refusals all read it (review t-9748 A)
+DOOR = "(door: add the record or an allow row in forge/refs.json)"
+L_DOOR = "expected L-<n> or L-<n><tag>, <n> from 1 without leading zero, <tag> 3 capitals A-Z, or fix the token " + DOOR
 OWNS = re.compile(r"^- owns\b[^:]*:(.*)")  # `- owns:` and `- owns (inside accepted cards):` (t-2104 F5)
 POINTER = re.compile(r"^- `[^`]+`(: .*)?$")
 CODE_DIRS = ("forge/tools/", "forge/hooks/", "forge/mods/", "measure/tools/", "factory/tools/", "factory/hooks/")
@@ -225,7 +227,7 @@ def card_line_findings(rel, text, comment, heads, forms, list_has=lambda i: Fals
     bad = [i for i in ids if i.startswith("L-") and not re.fullmatch(journal.id_form("L"), i)]
     lists = [i for i in ids if i.startswith("L-") and i not in bad and not list_has(i)]
     return [(rel, i, "cardline", 0, "%s: card line names %s: malformed id; %s" % (rel, i, L_DOOR)) for i in bad] + [
-        (rel, i, "cardline", 0, "%s: card line names %s: not in the work list; add the record or an allow row in forge/refs.json" % (rel, i)) for i in lists] + [
+        (rel, i, "cardline", 0, "%s: card line names %s: not in the work list; %s" % (rel, i, DOOR)) for i in lists] + [
         (rel, i, "cardline", 0, "%s: card line names %s: %s" % (
             rel, i, "no heading" if i not in heads else "headings in " + ", ".join(heads[i])))
         for i in ids if not i.startswith("L-") and len(heads.get(i, [])) != 1]
@@ -282,8 +284,8 @@ def key_findings(ctx, rel, text):
             if not re.fullmatch(journal.id_form("L"), m.group(0)):
                 out.append(("list", m.group(0), n, "malformed id %s; %s" % (m.group(0), L_DOOR)))
             elif not ctx.list_has(m.group(0)):
-                out.append(("list", m.group(0), n, "cannot resolve %s: %s; add the record or an allow row in forge/refs.json" % (
-                    m.group(0), "no work list" if ctx.ids is None else "not in the list")))
+                out.append(("list", m.group(0), n, "cannot resolve %s: %s; %s" % (
+                    m.group(0), "no work list" if ctx.ids is None else "not in the list", DOOR)))
     return out
 
 

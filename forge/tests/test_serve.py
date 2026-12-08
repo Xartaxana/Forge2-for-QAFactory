@@ -87,7 +87,7 @@ def test_change_priority_of_a_tagged_l_task_goes_through_owner_set(monkeypatch, 
     writer), not into plan.json; the plain-only fullmatch sent it to plan.json."""
     plan = pane(monkeypatch, tmp_path, "L-9KQZ", [rec("L-9KQZ")])
     before = plan.read_bytes()
-    seen = call(monkeypatch, 0, b"")
+    seen = {}
     monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: seen.update(cmd=cmd) or Done(0, b""))
     serve.change({"action": "priority", "id": "L-9KQZ", "priority": "P1", "revision": serve.snapshot()["revision"]})
     cmd = seen["cmd"]
