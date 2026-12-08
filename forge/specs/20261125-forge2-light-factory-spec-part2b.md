@@ -49,7 +49,7 @@ Frame spec part 2b: card bodies of phase 2 (C2-1..C2-8), forge 2 and the light Q
 - Delivers: `factory/craft/check-selection.md`, `levels.md`, `automate.md`, `regression.md`; owner's words: pyramid levels, case and autotest not one-to-one (part 1 section 5). Default story pass hands over regression (P24). An explicit run request uses the stated expectation sources and returns actual observations and gaps.
 - owns: C:/QAFactory/forge2-repo/factory/craft/check-selection.md, C:/QAFactory/forge2-repo/factory/craft/levels.md, C:/QAFactory/forge2-repo/factory/craft/automate.md, C:/QAFactory/forge2-repo/factory/craft/regression.md
 - deps: as C2-2 (incl. the C0-2/C0-3 freeze).
-- keys: as C2-2; K5 `levels.md` holds no level list of its own (slices:D1): it cites the default rungs of `record-schema.yaml` and states that the performer maps the project's level words onto them, checking at the lowest rung where the behaviour shows (P16, P19); a project with no level a check needs (no e2e) -> a question with the reason, then the answer is followed and recorded.
+- keys: as C2-2; K5 `levels.md` holds no level list of its own (slices:D1): it cites the default rungs of `record-schema.yaml` and states that the performer maps the project's level words onto them, checking at the lowest rung where the behaviour shows (P16, P19); the project's levels lacking one (no e2e level at all, W-314, or a level a planned check needs) -> the one adoption question with the reason (C3-6), then the answer is followed and recorded.
 - edges: as C2-2; a case ceiling by story size -> not carried (plan В5).
 - project differs: level words, case store -> the project's (Д, В).
 - free agent: no -- the same pyramid judgment, with the project's words.
