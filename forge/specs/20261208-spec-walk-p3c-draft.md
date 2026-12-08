@@ -1,14 +1,13 @@
-# Spec walk phase 3, p3c: cards A28, A29, A30 (part 8) -- draft r1 (r0 t-9616; fix round t-9633, designer, 08.12.2026)
+# Spec walk phase 3, p3c: cards A28, A29, A30 (part 8) -- draft r2 (r0 t-9616; r1 t-9633; r2 t-9646, designer, 08.12.2026)
 
-## Revision r1
+## Revision r2
 
-Verdict t-9624, seams U1-U12; in place by the Lead's note; detail in section 11.
-- R1/U1 -> `record` run evidence (W-379, W-383), C4-4 cited -> 1, P11, P17, 3, 6
-- R2 -> `walks:<n>` any positive integer -> P26, P40, P43, 3, 6, 8
-- R5 -> `cost`, `--names`, section 4's D1 line -> P40, P41, P42
-- R6 -> the door's road `resume` -> P8
-- R8 -> a note for the Lead -> 10
-- U12 -> F1, F2 closed -> 1, 10
+Re-review t-9642, rulings U21, U22; U25 by pointer; in place (r1 block cut for size: section 11).
+- F2/U21 -> the mark is C4-4's `proof: agent_word`; `not repeatable` reaches G5.P; dead row gone -> 1, P11, 6
+- F3/U22 -> R8 note dropped -> 10
+- F5/U22 -> C3-1's kinds file -> P20
+- F6/U22 -> `resume --word <answer id>` -> P8
+- U25 -> C4-4's re-run scope at `reds` cited -> P11
 
 Brief: `forge/specs/20261208-spec-walk-p2-4-brief.md` row p3c. Target file: `forge/specs/20261126-forge2-light-factory-spec-part8.md` ("part 8"). Base: `/home/user/wt/merge-20261208` at cd2b6e0 (phase 1 applied); every Old below was matched once in part 8 there (trail). Rulings: plan `forge/specs/20261208-spec-walk-light-plan.md` "Что меняется" А-Л; decisions 1-10; D-38; seams S1-S12, T1-T7. Coordinator amend of 08.12 (gate-row count after X7) taken in P1, P29.
 
@@ -46,7 +45,7 @@ designer: this file. manifest-skip: builder cards and `test:` tables of a dispat
 
 **P7.** Old: "`questions.yaml` form `critical` + `causes` table;" New: "`questions.yaml` form `critical` + `causes` table (with its row `other`, ruling Д);"
 
-**P8** (К, T7; p1c A28; r1: R6, one road). Old: "a 3rd is refused by `ask.py` (`refused: <root> followed up 2 times; door: the target stops`)" New: "a 3rd is refused by `ask.py` (`refused: <root> followed up 2 times; door: the target stops, its written rows kept and what is unsettled named; her words reopen it by run_stage.py resume`) -- `follow_up_max` is a factory loop threshold (a frame 8 data row, ruling К), never a project policy; `resume` is this line's own road (C4-1, plan V3)"
+**P8** (К, T7; p1c A28; r1: R6, one road; r2: F6, U22). Old: "a 3rd is refused by `ask.py` (`refused: <root> followed up 2 times; door: the target stops`)" New: "a 3rd is refused by `ask.py` (`refused: <root> followed up 2 times; door: the target stops, its written rows kept and what is unsettled named; her answer reopens it by run_stage.py resume --word <answer id>`) -- `follow_up_max` is a factory loop threshold (a frame 8 data row, ruling К), never a project policy; `resume --word` is this line's own road (C4-1, plan V3), `--word` naming a tool-written `ask.py` answer row, never the conductor's word"
 
 **P9** (Д). Old: "`cut` (A1's 3rd rung; ways `relaunch`, `conductor`)." New: "`cut` (A1's 3rd rung; ways `relaunch`, `conductor`); `other` (owner unknown, no ways: the free word of ruling Д -- a cause id not in the table is asked under `other`, the given id kept as words, printed `cause <id> not in the table: asked as other`; never refused)."
 
