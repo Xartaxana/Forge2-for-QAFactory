@@ -1428,3 +1428,5 @@
 {"ts": "2026-12-08T22:31:11Z", "task": "t-9824JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a0ac66cf53f7f61f5"}
 {"ts": "2026-12-08T22:31:11Z", "task": "t-9825JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:ae1f8310b23e06153"}
 {"ts": "2026-12-08T22:42:20Z", "task": "t-9822JGZ", "event": "return", "by": "lead", "note": "designer TQ-1 r0: 19 passages, 6 forks ruled (a) by the Lead; 32390 B; Olds once; refs green; no new gate row; to critic plan review"}
+{"ts": "2026-12-08T22:42:33Z", "task": "t-9826JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9826JGZ", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/20261208-tq1-test-quality-review.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T22:42:47Z", "task": "t-9826JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a246f81aaa5576f3c node: TQ-1 reviewed:57c87d47651b"}
