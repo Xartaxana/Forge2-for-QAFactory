@@ -159,7 +159,7 @@ Question, options with pros and cons, recommendation.
 - [ ] Success names a run or a number.
 - [ ] Every fact has its carrier and a result measured in this session; estimates are labelled.
 - [ ] world practice looked up: the section is filled, or `nothing relevant: <queries tried>`
-- [ ] One line per difference-map axis; touched invariants and principles named with how they are kept.
+- [ ] One line per axis of the variety walk; touched invariants and principles named with how they are kept.
 - [ ] Siblings named by `forge/siblings.md`; no second road.
 - [ ] Intersections written, or "no intersections: <where looked>".
 - [ ] Every phase gives something on its own; parallel phases marked.

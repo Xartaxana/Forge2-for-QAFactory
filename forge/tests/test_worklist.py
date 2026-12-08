@@ -326,6 +326,22 @@ def test_absent_and_broken_inputs(box):  # card edges: first world is not `0 ope
     assert box("line")[1].startswith("work list: unknown -- rows file") and box("view")[0] == 2
 
 
+@pytest.mark.parametrize("who,args,code,added", [  # t-9591 edges: an accepted note is never lost
+    ("s1", ["--state", "in_work", "--note", "N"], 0, [("in_work", "in_work", "N")]),
+    ("s2", ["--state", "in_work", "--note", "N"], 2, []),
+    ("s1", ["--state", "in_work"], 0, []),
+    ("s1", ["--state", "done", "--note", "N", "--commit", "abc1234"], 0, [("in_work", "done", "N")]),
+    ("s1", ["--note", "N"], 0, [("in_work", "in_work", "N")]),
+])
+def test_set_in_work_note(box, who, args, code, added):
+    a = box.add()
+    box("--session", "s1", "set", a, "--state", "in_work")
+    n = len(box.store()["records"][0]["history"])
+    assert box("--session", who, "set", a, *args)[0] == code
+    h = box.store()["records"][0]["history"][n:]
+    assert [(e["from"], e["to"], e["note"]) for e in h] == added
+
+
 def test_take_and_take_over(box):  # B14: one holder per record; a take-over needs its reason; the old holder is refused
     a = box.add()
     assert box("--session", "s1", "set", a, "--state", "in_work")[0] == 0
