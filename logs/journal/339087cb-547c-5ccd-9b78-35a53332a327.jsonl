@@ -772,3 +772,4 @@
 {"ts": "2026-12-08T15:47:22Z", "task": "t-9723", "event": "return", "by": "lead", "note": "critic: fit_with_fixes, 0 blockers, findings 1-6 one clause each"}
 {"ts": "2026-12-08T15:47:22Z", "task": "t-9723", "event": "accept", "by": "lead", "note": "verdict lines, findings 1-6, seam notes and trail read"}
 {"ts": "2026-12-08T15:47:22Z", "task": "t-9722", "event": "accept", "by": "lead", "note": "basis: critic; t-9723 fit_with_fixes; fixes checked by Lead: rereview2, findings 1-6 fixed in PG3, PG2, PG7, section 1, PG35, PG6, readers; PG8 note fixed (same class); part 1 39402 B"}
+{"ts": "2026-12-08T15:48:03Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}

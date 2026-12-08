@@ -263,7 +263,7 @@ Judge test diffs for appropriate parameterization and recognizable case identifi
   - an instruction of unclear scope -> `story:<id>`, one question, work goes on; revoked or replaced -> `supersedes`, old kept [2g properties 1, 4; A31 L20].
   - requirement text changed in the task or any read source while waiting -> one `critical` question: new text / old as a known gap / stop, never waived; context only (assignee, status, labels, a non-requirement comment) -> one `findings` row [requirements never silently swapped, plan В3; decision 1].
   - no acceptance criteria; nothing found, no positive control -> A31's edges, unchanged.
-  - comparison or night -> the launching model answers stop questions only; outcomes recorded; the report names each stop; `passes` refused [P8, P13].
+  - comparison or night -> the launching model answers stop questions and what the run's `answers/` file scripts (C0-4), nothing else; outcomes recorded; the report names each stop; `passes` refused [P8, P13].
   - a copy holding a secret-looking string -> the `secrets` hook point decides (2e); refused -> `saved_copy: none -- holds a secret`, never resolved [safety refusals stay].
   - a source pasted by the person -> `read`, `received` "pasted by the person", the paste saved; never proves a route fixed [RULES Refusals and doors].
   - 300 source rows -> facts and document list all; no line, row or byte limit [W-353].
