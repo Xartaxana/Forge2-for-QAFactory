@@ -1040,3 +1040,13 @@ def test_journal_return_next_line(tmp_path, closing, want):
                                                  + "\n" for e in evs).encode())
     code, out = jw(tmp_path, "return", "r", task="t-1")
     assert code == 0 and ("next: accept or reject t-1, or it stays RESULT PENDING in journal.py open" in out) == want
+
+
+# expected from: the states() docstring and the walk 20261208 item 4: a return moves only open/pending to pending; only accept/reject close
+@pytest.mark.parametrize("evs,want", [
+    (["prepare", "return"], "prepared"), (["dispatch", "return"], "pending"), (["dispatch", "return", "return"], "pending"),
+    (["dispatch", "return", "dispatch"], "open"), (["dispatch", "return", "reject", "return"], ""), (["return"], None)])
+def test_states_return_moves_only_live_tasks(evs, want):
+    import journal as J
+    got = J.states([(None, "a", i, "", {"task": "t-1", "event": e}) for i, e in enumerate(evs)])
+    assert got.get("t-1") == want

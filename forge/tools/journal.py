@@ -131,7 +131,7 @@ def states(entries):
             last[t] = last.get(t) or "prepared"
         elif t in last and ev in CLOSING:
             last[t] = ""
-        elif last.get(t) and ev == "return":
+        elif last.get(t) in ("open", "pending") and ev == "return":  # a prepared task ran nothing: its return is ignored (walk 20261208 item 4)
             last[t] = "pending"
     return last
 
