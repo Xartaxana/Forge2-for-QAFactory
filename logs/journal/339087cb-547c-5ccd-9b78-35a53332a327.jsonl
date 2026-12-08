@@ -1216,3 +1216,8 @@
 {"ts": "2026-12-08T20:14:17Z", "task": "t-9791JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:ac12bc32f908e8885 node: PN-2 reviewed:93d5e30"}
 {"ts": "2026-12-08T20:14:23Z", "task": "t-9791JGZ", "event": "dispatch", "by": "lead", "note": "critic: node: PN-2 plan review, reviewed:93d5e30"}
 {"ts": "2026-12-08T20:14:23Z", "task": "t-9784JGZ", "event": "return", "by": "lead", "note": "designer: HP-1 r0, 13 Olds once, forks F-HP1 F-HP2 F-HP3"}
+{"ts": "2026-12-08T20:14:52Z", "task": "t-9792JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9792JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T20:15:04Z", "task": "t-9792JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a12dcac245effe5b3 node: HP-1 reviewed:cbd51c9"}
+{"ts": "2026-12-08T20:15:10Z", "task": "t-9792JGZ", "event": "dispatch", "by": "lead", "note": "critic: node: HP-1 plan review, reviewed:cbd51c9"}
+{"ts": "2026-12-08T20:15:10Z", "task": "t-9784JGZ", "event": "ask_owner", "by": "lead", "note": "slug: hp1-hook-registration; F-HP2 who places the hook registration of an assembled harness profile: the person (printed) or the session itself (an exception to A11)"}
+{"ts": "2026-12-08T20:16:34Z", "task": "t-9785JGZ", "event": "return", "by": "lead", "note": "designer: OB-2 r0, 16 passages, 7 forks with recommendations"}
