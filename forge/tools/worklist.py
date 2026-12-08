@@ -38,8 +38,9 @@ from board import answers as board_answers
 LIST, ROWS, SCHEMA = words.WORKLIST, "forge/worklist-rows.yaml", "worklist/1"
 STATES = ("open", "in_work", "held", "done", "dropped")
 FOR, PRIO, TEXT_MAX, MAX_AHEAD = ("lead", "architect", "owner"), ("P1", "P2", "P3"), 500, 366
-DID_RE = re.compile(r"D-[1-9]\d*")
-ID_RE, WID_RE, SHA_RE = re.compile(r"L-[1-9]\d*"), re.compile(r"W-[1-9]\d*"), re.compile(r"[0-9a-f]{7,40}")
+# N1: the id regexes are journal.py's one grammar (plain and tagged ids both valid)
+DID_RE = re.compile(journal.id_form("D"))
+ID_RE, WID_RE, SHA_RE = re.compile(journal.id_form("L")), re.compile(journal.id_form("W")), re.compile(r"[0-9a-f]{7,40}")
 PANE_RE = re.compile(r"pane \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")  # the form now_ts() writes
 DATE_RE, WHO_RE = re.compile(r"\d{4}-\d{2}-\d{2}"), re.compile(r"lead|owner|ci:[\w.-]+|[a-z][a-z0-9-]*")
 REQUIRED = ("id", "kind", "topic", "text", "source", "created", "state")
@@ -158,8 +159,7 @@ def lock_path(root):
 
 def locked(root, fn):
     if journal.linked(root):
-        raise Refuse("%s is a linked worktree; the list is written in the main checkout only: run `python -B "
-                     "C:/QAFactory/forge2-repo/forge/tools/worklist.py`" % root)
+        raise Refuse("%s is a linked worktree; the list is written in the main checkout only: %s" % (root, journal.door(root, "worklist")))
     fd = journal.take_lock(lock_path(root))
     if fd is None:
         raise Refuse("list busy: another worklist.py write is running")
@@ -254,7 +254,7 @@ def activity(r):
 
 
 def idnum(r):
-    return int(r["id"][2:]) if ID_RE.fullmatch(str(r["id"])) else 0
+    return journal.idnum(r["id"]) if ID_RE.fullmatch(str(r["id"])) else 0
 
 
 def is_due(r, day):
@@ -354,9 +354,8 @@ def show_candidates(cands, topic):
     raise Refuse("candidates shown: rerun with --new, or worklist.py repeat L-<n> --source ...", 4)
 
 
-def new_record(data, a, text):
-    n = max([idnum(r) for r in data["records"]] + [0]) + 1
-    rec = {"id": "L-%d" % n, "kind": a.kind, "topic": a.topic, "text": text, "source": a.source, "created": now_ts(), "state": "open"}
+def new_record(data, a, text, session):
+    rec = {"id": journal.next_id("L", [r["id"] for r in data["records"]], session), "kind": a.kind, "topic": a.topic, "text": text, "source": a.source, "created": now_ts(), "state": "open"}
     if a.goal:
         rec["goal"] = a.goal
     rec["for"] = a.for_ or ("owner" if a.kind == "question" else "lead")
@@ -371,9 +370,10 @@ def cmd_add(root, a):
         cands = topic_candidates(data, a.topic)
         if cands and not a.new:
             show_candidates(cands, a.topic)
-        rec = new_record(data, a, text)
+        session = need_session(a)  # N1: the id carries the session's tag; no session, no id
+        rec = new_record(data, a, text, session)
         if a.priority or a.release:
-            agent_fields(rec, a, rec["created"], need_session(a), root)
+            agent_fields(rec, a, rec["created"], session, root)
         data["records"].append(rec)
         save(root, data)
         print(rec["id"])

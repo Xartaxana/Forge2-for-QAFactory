@@ -1087,3 +1087,38 @@ def test_callers_use_branch_in_main(tmp_path, monkeypatch, answer):  # L-61: bot
     state = sst.tree_state(root, {"branch": "refs/heads/w/t-1"}, view)
     want = {True: (False, None), False: (True, "branch not in main"), None: ("held owns not judged: git failed: boom", "state unknown: git failed: boom")}[answer[0]]
     assert (dispatch.in_main(root, "t-1"), state) == want
+
+
+# expected from: N1 item 1 (the grammar) and test row: W-1, W-401KQZ valid; W-401KQ, W-401kqz, W-0KQZ malformed; tag_of is 3 A-Z, stable
+def test_id_grammar_accepts_and_refuses():
+    import journal
+    ok = lambda p, t: re.fullmatch(journal.id_form(p), t) is not None  # noqa: E731
+    assert [ok("W", t) for t in ("W-1", "W-401KQZ", "W-401KQ", "W-401kqz", "W-0KQZ", "W-401KQZA")] == [True, True, False, False, False, False]
+    assert [ok("L", t) for t in ("L-12", "L-12ABC", "L-0", "L-12AB")] == [True, True, False, False]
+    assert journal.tag_of("s1") == journal.tag_of("s1") and journal.tag_of("s1") != journal.tag_of("s2")
+    assert re.fullmatch("[A-Z]{3}", journal.tag_of("a" * 128))
+
+
+def test_id_grammar_next_id_counts_plain_and_tagged(monkeypatch):
+    """expected from: N1 item 1: next_id = 1 + the largest number over ids of that prefix, plain or tagged; no session refuses."""
+    import journal
+    ids = ["W-3", "W-40KQZ", "D-99", "W-0X", "L-500"]
+    assert journal.next_id("W", ids, "s1") == "W-41" + journal.tag_of("s1")
+    monkeypatch.delenv("FORGE_SESSION", raising=False)
+    with pytest.raises(journal.Refused):
+        journal.next_id("W", ids, None)
+
+
+# expected from: N1 item 2 + edge: the door names the main checkout of a linked worktree; a hio load that fails gives the literal
+def test_door_names_main_checkout_and_falls_back(tmp_path, monkeypatch):
+    import importlib.util
+    import journal
+    repo(tmp_path / "m")
+    subprocess.run(["git", "-C", str(tmp_path / "m"), "worktree", "add", "-q", str(tmp_path / "w"), "-b", "w/d"], check=True, capture_output=True)
+    got, out = run("journal.py", ["--event", "refuse", "--note", "n", "--session", "s"], tmp_path / "w")
+    main = os.path.realpath(tmp_path / "m").replace(os.sep, "/")
+    assert got == 2 and "is a linked worktree: run python -B %s/forge/tools/journal.py" % main in out.replace(os.sep, "/")
+    def boom(*a, **k):
+        raise OSError("hio unreadable")
+    monkeypatch.setattr(importlib.util, "spec_from_file_location", boom)
+    assert journal.door(str(tmp_path / "w"), "words") == "run python -B <main checkout>/forge/tools/words.py"

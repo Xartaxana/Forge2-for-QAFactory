@@ -41,6 +41,9 @@ def git_template(tmp_path_factory):
     return os.path.join(root, ".git")
 
 
+TAG = wl.journal.tag_of("box-session")  # N1: the tag every id of the `box` session carries
+
+
 @pytest.fixture
 def box(tmp_path, monkeypatch, capsys, git_template):
     root = str(tmp_path)
@@ -61,7 +64,10 @@ def box(tmp_path, monkeypatch, capsys, git_template):
     monkeypatch.setattr(wl, "newest_tag", lambda r: (None, "fatal: not a git repository (or any of the parent directories): .git"))
 
     def cli(*args):
-        code = wl.main(["--root", root] + [str(a) for a in args])
+        args = [str(a) for a in args]
+        if args[:1] == ["add"] and "--session" not in args and not cli.nosess:  # N1: add issues a tagged id and needs a session
+            args = ["--session", "box-session"] + args
+        code = wl.main(["--root", root] + args)
         return code, capsys.readouterr().out
 
     def add(text="a thing", *extra, topic="gates", kind="task"):
@@ -71,6 +77,7 @@ def box(tmp_path, monkeypatch, capsys, git_template):
 
     def store():
         return wl.read_store(root)[0]
+    cli.nosess = False
     cli.root, cli.add, cli.store, cli.real, cli.tpl = root, add, store, real, git_template
     cli.restore_tags = lambda: monkeypatch.setattr(wl, "newest_tag", real_tags)
     return cli
@@ -103,7 +110,7 @@ def tag(box, t):
 
 
 @pytest.mark.parametrize("args,code,said", [  # expected from: plan record 22:50 (r0b), card K12
-    (["--word", "W-1", "--priority", "P1"], 0, "owner-set L-1 (W-1)"),
+    (["--word", "W-1", "--priority", "P1"], 0, "owner-set L-1" + TAG + " (W-1)"),
     (["--word", "D-1", "--priority", "P1"], 2, "not a word id"),
     (["--word", "W-9", "--priority", "P1"], 2, "cannot resolve W-9"),
     (["--word", "W-2", "--priority", "P1"], 2, "superseded by W-3"),
@@ -111,25 +118,25 @@ def tag(box, t):
 ])
 def test_owner_set_roads(box, args, code, said):
     box.add()
-    got, out = box("owner-set", "L-1", *args)
+    got, out = box("owner-set", "L-1" + TAG, *args)
     assert (got, said in out) == (code, True)
     assert (box.store()["records"][0].get("priority") == "P1") == (code == 0)
 
 
 def test_owner_value_closed_to_agents(box):  # K12: agent writes a free field, never her value (her `none` included); she overrides
     box.add()
-    assert box("--session", "s9", "set", "L-1", "--priority", "P2")[0] == 0
+    assert box("--session", "s9", "set", "L-1" + TAG, "--priority", "P2")[0] == 0
     assert box.store()["records"][0]["agent_source"] == {"priority": "s9"}
-    assert box("owner-set", "L-1", "--priority", "none", "--word", "W-1")[0] == 0
-    code, out = box("--session", "s9", "set", "L-1", "--priority", "P3")
+    assert box("owner-set", "L-1" + TAG, "--priority", "none", "--word", "W-1")[0] == 0
+    code, out = box("--session", "s9", "set", "L-1" + TAG, "--priority", "P3")
     rec = box.store()["records"][0]
     assert (code, "set by the owner (W-1)" in out, rec.get("priority"), rec["owner_source"]) == (2, True, None, {"priority": "W-1"})
-    assert box("set", "L-1", "--priority", "P3")[1].startswith("refused: no session id: pass --session")  # K5 of B14
+    assert box("set", "L-1" + TAG, "--priority", "P3")[1].startswith("refused: no session id: pass --session")  # K5 of B14
 
 
 def test_check_sources_and_owner_change(box):  # K13
     box.add()
-    box("owner-set", "L-1", "--priority", "P1", "--by", "pane")
+    box("owner-set", "L-1" + TAG, "--priority", "P1", "--by", "pane")
     repo(box)
     assert box("check", "--base", "HEAD")[0] == 0
     edit(box, lambda d: d["records"][0].update(priority="P3"))
@@ -149,7 +156,7 @@ def test_order_her_priority_over_repeats_and_dates(box):  # K15, plan record 22:
     edit(box, lambda d: d["records"][0].update(state="held", redecide="2026-11-26"))
     top = json.loads(box("view", "--json")[1])["top"]
     assert [t["id"] for t in top] == [b, a] and top[1]["due"] == "2026-11-26"
-    assert "top: L-2 P3" in box("line")[1]
+    assert "top: L-2" + TAG + " P3" in box("line")[1]
 
 
 def test_release_passed_by_newer_tag(box):  # K15, plan record 22:40: a v* tag is the release; only her answer clears the mark
@@ -170,13 +177,13 @@ def test_release_passed_by_newer_tag(box):  # K15, plan record 22:40: a v* tag i
 
 def test_release_no_tag_and_unreadable(box):  # card edge: no v* tag -> none passed; tags unreadable -> unknown, never `0 passed`
     box.add()
-    assert box("--session", "s", "set", "L-1", "--release", "yes")[0] == 2  # git absent here: refused, unknown
+    assert box("--session", "s", "set", "L-1" + TAG, "--release", "yes")[0] == 2  # git absent here: refused, unknown
     repo(box, real_tags=True)
-    assert box("--session", "s", "set", "L-1", "--release", "yes")[0] == 0
+    assert box("--session", "s", "set", "L-1" + TAG, "--release", "yes")[0] == 0
     assert box.store()["records"][0]["marked_after_tag"] == "none" and "release" not in box("line")[1]
     os.rename(os.path.join(box.root, ".git"), os.path.join(box.root, ".gone"))
     # t-2103 finding 7, the card: "only her answer moves the mark" -- an unknown tag read never lets an agent unmark
-    code, out = box("--session", "s", "set", "L-1", "--release", "no")
+    code, out = box("--session", "s", "set", "L-1" + TAG, "--release", "no")
     assert (code, "release: unknown" in out, box.store()["records"][0]["release"]) == (2, True, "yes")
     assert "release: unknown" in box("line")[1] and "release: unknown" in box("view", "--release")[1]  # finding 8
 
@@ -190,10 +197,10 @@ def test_add_shows_candidates_then_writes(box):  # K1, plan record 22:20 item 3:
     args = ["add", "--kind", "task", "--topic", "gates", "--text", "similar", "--source", "session:s1"]
     code, out = box(*args)
     assert code == 4 and "not worth it" in out and "candidates shown: rerun with --new" in out and len(box.store()["records"]) == 4
-    assert "L-3 held" in out and "L-4 in_work" in out  # finding 15: the card's four states shown, done alone excluded
+    assert "L-3" + TAG + " held" in out and "L-4" + TAG + " in_work" in out  # finding 15: the card's four states shown, done alone excluded
     assert box(*args, "--new")[0] == 0 and len(box.store()["records"]) == 5
-    assert box("add", "--kind", "task", "--topic", "stages", "--text", "other", "--source", "session:s1")[1].strip() == "L-6"
-    assert first == "L-1"
+    assert box("add", "--kind", "task", "--topic", "stages", "--text", "other", "--source", "session:s1")[1].strip() == "L-6" + TAG
+    assert first == "L-1" + TAG
 
 
 def test_repeat_reopens(box):  # K2 and plan record 22:20: a repeat moves a record up; dropped reopens with its reason kept
@@ -244,7 +251,7 @@ def test_due_date_on_top_and_check_reads_no_clock(box, monkeypatch):  # K4: a da
     h = box.add("held")
     box("set", h, "--state", "held", "--redecide", "2026-11-28")
     edit(box, lambda d: d["records"][1].update(redecide="2026-11-26"))
-    assert "L-2 held - re-decide" in box("view")[1]
+    assert "L-2" + TAG + " held - re-decide" in box("view")[1]
     for day in ("2026-12-31", "2026-01-01"):
         monkeypatch.setenv("WORKLIST_TODAY", day)
         assert box("check")[0] == 0
@@ -255,7 +262,7 @@ def test_check_base_red(box, case, tmp_path_factory):  # K5, AR-14
     # Perf (t-2103 15b): the five cases share one committed fixture, built by the first and copied by the rest (read-only base)
     if "base_red" not in _SHARED:
         box.add("one")
-        box("set", "L-1", "--note", "a note")
+        box("set", "L-1" + TAG, "--note", "a note")
         box.add("two")
         repo(box)
         _SHARED["base_red"] = shutil.copytree(box.root, str(tmp_path_factory.mktemp("base_red") / "t"))
@@ -267,7 +274,7 @@ def test_check_base_red(box, case, tmp_path_factory):  # K5, AR-14
     edit(box, cuts[case], reseal=case != "seal")
     code, out = box("check", "--base", "HEAD")
     assert code == 1 and out.startswith("red:")
-    assert {"seal": "written outside", "dup": "duplicate id L-1", "topic": "nowhere", "removed": "L-2"}.get(case, "history") in out
+    assert {"seal": "written outside", "dup": "duplicate id L-1" + TAG, "topic": "nowhere", "removed": "L-2" + TAG}.get(case, "history") in out
 
 
 def test_check_without_base_and_born(box):  # r1 F3: no base never a bare green
@@ -284,7 +291,7 @@ def test_default_view_hides_closed_list_all_finds(box):  # K6, RELATED_WORK sect
     box("set", a, "--state", "done", "--commit", "abc1234")
     assert "closed thing" not in box("view")[1] + box("line")[1] and "open thing" in box("view")[1]
     assert "closed thing" in box("list", "--all")[1] and "closed thing" in box("list", "--grep", "CLOSED")[1]
-    assert "closed thing" not in box("list")[1] and b == "L-2"
+    assert "closed thing" not in box("list")[1] and b == "L-2" + TAG
 
 
 def test_for_groups_and_view_keys(box):  # K11, K7: architect group first, counted in the line
@@ -294,7 +301,7 @@ def test_for_groups_and_view_keys(box):  # K11, K7: architect group first, count
     assert view["schema"] == "worklist-view/1" and [g["key"] for g in view["groups"]] == ["architect", "topic:gates"]
     assert view["counts"]["for_architect"] == 1 and "architect: 1" in box("line")[1]
     assert set(view) >= {"counts", "top", "groups", "empty"} and view["groups"][0]["records"][0]["priority_by"] == "agent"
-    assert [r["id"] for r in json.loads(box("view", "--json", "--for", "architect")[1])["top"]] == ["L-1"]
+    assert [r["id"] for r in json.loads(box("view", "--json", "--for", "architect")[1])["top"]] == ["L-1" + TAG]
 
 
 @pytest.mark.parametrize("kw,ok,said", [  # rule 11, card edges: text 500 accepted, 501 refused, never cut
@@ -385,7 +392,7 @@ def test_second_writer_waits_then_refuses(box, monkeypatch):  # card: lock, 10 s
 
 def test_reseal_refuses_owner_fields_by_hand(box):  # r1 F1: a hand edit of her fields is not resealed
     box.add()
-    box("owner-set", "L-1", "--priority", "P1", "--by", "pane")
+    box("owner-set", "L-1" + TAG, "--priority", "P1", "--by", "pane")
     repo(box)
     edit(box, lambda d: d["records"][0].update(priority="P2"), reseal=False)
     assert box("reseal", "--reason", "x")[0] == 2
@@ -400,7 +407,7 @@ def test_linked_worktree_root_refused(box, monkeypatch):  # B14 K6: the single w
     subprocess.run(["git", "-C", box.root, "worktree", "add", "-q", wt, "-b", "w"], check=True)
     monkeypatch.setattr(wl.journal, "linked", box.real)
     try:
-        code = wl.main(["--root", wt, "set", "L-1", "--note", "n"])
+        code = wl.main(["--root", wt, "set", "L-1" + TAG, "--note", "n"])
         assert code == 2 and box.store()["records"][0]["history"] == []
     finally:
         subprocess.run(["git", "-C", box.root, "worktree", "remove", "--force", wt], check=True)
@@ -424,7 +431,7 @@ def test_reseal_without_commit_is_no_list(box):  # card r1 F1: "no list at HEAD 
 
 def test_pane_source_needs_full_form(box):  # t-2103 finding 3: `pane <ts>` is parsed, not a prefix
     box.add()
-    box("owner-set", "L-1", "--priority", "P1", "--by", "pane")
+    box("owner-set", "L-1" + TAG, "--priority", "P1", "--by", "pane")
     assert box("check")[0] == 0
     edit(box, lambda d: d["records"][0]["owner_source"].update(priority="pane x"))
     assert "neither" in box("check")[1]
@@ -433,11 +440,11 @@ def test_pane_source_needs_full_form(box):  # t-2103 finding 3: `pane <ts>` is p
 def test_add_candidates_newest_activity_first(box, monkeypatch):  # t-2103 findings 5, 13: the card's order, not hers first
     monkeypatch.setenv("WORKLIST_TODAY", "2026-11-20")  # days apart: the order never rests on the clock's second
     box.add("older")
-    box("owner-set", "L-1", "--priority", "P1", "--word", "W-1")  # her P1 on the OLDER record, its activity stays 11-20
+    box("owner-set", "L-1" + TAG, "--priority", "P1", "--word", "W-1")  # her P1 on the OLDER record, its activity stays 11-20
     monkeypatch.setenv("WORKLIST_TODAY", "2026-11-25")
     box.add("newer")
     out = box("add", "--kind", "task", "--topic", "gates", "--text", "s", "--source", "session:s1")[1]
-    assert out.index("L-2 ") < out.index("L-1 ")
+    assert out.index("L-2" + TAG + " ") < out.index("L-1" + TAG + " ")
 
 
 def test_pane_door_text_is_one():  # finding 16: one door text in two files, held equal here (K14's rows: test_hooks.py)
@@ -505,7 +512,7 @@ def test_cmd_check_unjudgeable_inputs(box):  # cmd_check arms: rows file gone, s
     a = box.add()
     assert box("set", a, "--state", "done", "--commit", "abc1234")[0] == 0
     code, out = box("check")
-    assert (code, "L-1: commit not found locally" in out) == (0, True)
+    assert (code, "L-1" + TAG + ": commit not found locally" in out) == (0, True)
     assert box("check", "--base", "nope")[0] == 2
     with open(os.path.join(box.root, wl.LIST), "w") as fh:
         fh.write("not a list\n")
@@ -520,3 +527,39 @@ def test_cmd_set_for_note_and_nothing(box):  # cmd_set.run arms: --for legal, --
     assert "--for takes lead|architect|owner" in box("set", a, "--for", "nobody")[1]
     assert box("set", a, "--note", "a remark")[0] == 0 and box.store()["records"][0]["history"][-1]["note"] == "a remark"
     assert "nothing to set" in box("set", a)[1]
+
+
+def tagged_words(box):
+    """The box's registry plus a tagged word and a tagged decision (N1: ids like W-401KQZ are valid and resolve)."""
+    path = os.path.join(box.root, "forge", "owner-words.yaml")
+    data = json.load(open(path))
+    data["records"] += [{"id": "W-401KQZ", "kind": "word"}, {"id": "D-5KQZ", "kind": "decision"}]
+    json.dump(data, open(path, "w"))
+
+
+def test_add_issues_tagged_id_and_needs_a_session(box):
+    """expected from: N1 item 4 + test rows: add issues L-<1+max><tag>; no session refuses; the number counts plain and tagged ids."""
+    first = box.add()
+    assert first == "L-1" + TAG and TAG.isalpha() and len(TAG) == 3
+    edit(box, lambda d: d["records"][0].update(id="L-9"))  # a plain id from before the grammar still counts
+    assert box.add("two") == "L-10" + TAG
+    box.nosess = True
+    before = box.store()
+    code, out = box("add", "--kind", "task", "--topic", "gates", "--text", "x", "--source", "session:s1", "--new")
+    assert code == 2 and out.startswith("refused: no session id") and box.store() == before
+
+
+def test_tagged_ids_accepted_and_malformed_red(box):
+    """expected from: N1 item 5 + test rows: tagged W/D ids resolve at owner-set, --answer and a source; a 2-letter tag L id is red."""
+    tagged_words(box)
+    a = box.add()
+    assert box("owner-set", a, "--priority", "P1", "--word", "W-401KQZ")[0] == 0
+    q = box.add("ask", kind="question")
+    assert box("set", q, "--state", "done", "--answer", "D-5KQZ")[0] == 0
+    code, out = box("add", "--kind", "task", "--topic", "gates", "--text", "s", "--source", "owner:W-401KQZ", "--new")
+    assert code == 0, out
+    assert box("check")[0] == 0
+    edit(box, lambda d: d["records"][0].update(id="L-1KQ"))
+    code, out = box("check")
+    assert code == 1 and "L-1KQ" in out
+    assert [wl.idnum({"id": i}) for i in ("L-2", "L-10KQZ", "L-1KQ")] == [2, 10, 0]
