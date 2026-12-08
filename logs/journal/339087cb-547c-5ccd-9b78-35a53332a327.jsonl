@@ -781,3 +781,5 @@
 {"ts": "2026-12-08T15:50:42Z", "task": "t-9727", "event": "dispatch", "by": "lead", "note": "role:critic handle:a407b42246849288e node: phase-5 reviewed:c541c078a5cac5cbfdd65100a4967a0d9185584c"}
 {"ts": "2026-12-08T15:50:42Z", "task": "t-9726", "event": "dispatch", "by": "lead", "note": "role:critic handle:a08fc8603c005ad99 node: phase-5 reviewed:c541c078a5cac5cbfdd65100a4967a0d9185584c"}
 {"ts": "2026-12-08T15:50:42Z", "task": "t-9724", "event": "dispatch", "by": "lead", "note": "role:critic handle:a14d43446c519936d node: phase-5 reviewed:c541c078a5cac5cbfdd65100a4967a0d9185584c"}
+{"ts": "2026-12-08T15:52:21Z", "task": "t-9720", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 274557 of 250000 spend 16236941"}
+{"ts": "2026-12-08T15:53:32Z", "task": "t-9720", "event": "return", "by": "lead", "note": "designer: Go follow-ups draft 42594 B (over cap: Lead split cards C1-8, C1-9 to their own file), forks GQ1-GQ12 ruled in 4b (GQ6 b against rec)"}
