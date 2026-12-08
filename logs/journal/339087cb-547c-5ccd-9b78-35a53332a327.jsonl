@@ -1461,3 +1461,7 @@
 {"ts": "2026-12-08T23:01:37Z", "task": "t-9823JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9823JGZ", "role": "designer", "owns": ["forge/specs/20261130-collector-card-draft.md"], "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T23:01:55Z", "task": "t-9823JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a1054b9becaae7302"}
 {"ts": "2026-12-08T23:06:35Z", "task": "t-9822JGZ", "event": "reject", "by": "lead", "note": "failure_class: superseded by owner word W-415JGZ (stage-4 flow); attempt: 2 stopped by the Lead; partial r1 over cap kept as input to TC-1 (L-184JGZ)", "cause": "spec"}
+{"ts": "2026-12-08T23:07:22Z", "task": "t-9830JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9830JGZ", "issued": true, "role": "designer", "owns": ["forge/specs/20261208-tc1a-stage4-flow-draft.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T23:07:22Z", "task": "t-9831JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9831JGZ", "issued": true, "role": "designer", "owns": ["forge/specs/20261208-tc1b-g4-judgment-draft.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T23:07:50Z", "task": "t-9831JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a002826c8d25cdaa1 node: TC-1b"}
+{"ts": "2026-12-08T23:07:50Z", "task": "t-9830JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a6513f3090914c72d node: TC-1a"}
