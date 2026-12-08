@@ -144,12 +144,11 @@ def test_journal_open_and_read(tmp_path, rows, tail, code, words):
 def test_journal_odd_files(tmp_path, files, write, code, words):
     for rel, data in files.items():
         put(tmp_path, "logs/journal/" + rel, data)
-    t0 = time.time()
     if write:
         seeded(tmp_path)
         before = sorted((p.name, p.read_bytes()) for p in (tmp_path / "logs" / "journal").glob("*.jsonl") if p.is_file())
         got, said = new(tmp_path, ["a (new)"], "k")
-        assert got == code and time.time() - t0 < 5 and ("judged on an incomplete journal" in said) == (code == 1)
+        assert got == code and "journal busy" not in said and ("judged on an incomplete journal" in said) == (code == 1)
         assert ("held owns not judged: journal incomplete" in said) == (code == 1)  # B18 (e): exit 1, nothing written
         assert code == 0 or before == sorted((p.name, p.read_bytes()) for p in (tmp_path / "logs" / "journal").glob("*.jsonl") if p.is_file())
     got, out = run("journal.py", ["open"], tmp_path)
@@ -946,7 +945,7 @@ def test_accept_run_reads_no_stdin(tmp_path):
                           "n", "--session", "s1", "--task", "t-5", "--by", "lead", "--run", PY + " -c \"import sys; sys.stdin.read()\""],
                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     try:
-        assert p.wait(timeout=10) == 0, p.stdout.read()
+        assert p.wait(timeout=60) == 0, p.stdout.read()  # a hang guard (L-48): a stdin read would hang forever
     finally:
         p.kill()
         p.stdin.close()

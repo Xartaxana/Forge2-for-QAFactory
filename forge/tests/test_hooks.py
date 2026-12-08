@@ -1252,9 +1252,12 @@ def test_sweep_edges(tmp_path, monkeypatch):
         wt, "startup", sst.worktree_blocks(root), view(), view)[0] and os.path.isdir(wt)
     common = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")[1].strip()
     held = J.take_lock(common + "/forge-sweep.lock")  # a second session sweeping now
-    t0 = time.monotonic()
+    asked, real_take = [], J.take_lock
+    monkeypatch.setattr(J, "take_lock", lambda p, wait_s=None: asked.append(wait_s) or real_take(p, wait_s))  # spy
     assert held is not None and "worktrees: swept by another session now" in sweep(root, view) and os.path.isdir(wt)
-    assert time.monotonic() - t0 < 5  # t-2127 F6: a lock held by another session is not waited for (wait_s=0, LOCK_WAIT_S is 10)
+    # t-2127 F6 / L-48: a lock held by another session is not waited for: the call asks wait_s=0 (the default waits LOCK_WAIT_S, 10 s); no wall-clock bound
+    assert asked == [0]
+    monkeypatch.setattr(J, "take_lock", real_take)
     J.release_lock(held)
     blocks, real = sst.worktree_blocks(root), sst.git_out
     monkeypatch.setattr(sst, "git_out", lambda r, *a: (None, "git exit 128") if a[0] == "rev-parse" else real(r, *a))
@@ -1311,7 +1314,7 @@ def test_stuck_stdout_ends_the_hook_at_once(tmp_path):
              "s.compose=lambda *a:'x'*1000000;sys.exit(s.body({'source':'startup'},'',%r))" % (HOOKS, str(tmp_path)))
     r = subprocess.Popen([sys.executable, "-B", "-c", child], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)  # never read
     try:
-        assert r.wait(timeout=8) == 0
+        assert r.wait(timeout=60) == 0  # a hang guard, not a speed bound (L-48): a hang is forever
     finally:
         r.kill()
         r.stdout.close()
