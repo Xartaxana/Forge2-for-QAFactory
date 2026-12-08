@@ -206,6 +206,11 @@
    "file": "forge/specs/20261125-forge2-light-factory-spec-part2.md",
    "token": "plan 16",
    "reason": "old line range of the plan (\"plan 16-45\") in the 25.11 reads list, history; judged since the spec walk apply t-9656 edited the copy"
+  },
+  {
+   "file": "forge/worklist.yaml",
+   "token": "L-164",
+   "reason": "record L-161JGZ's history note says 'L-164 draft' for the file forge/specs/20261208-l164-fixes-draft.md, not an id; a record's history has no tool road to change"
   }
  ],
  "legacy": [
