@@ -1,29 +1,30 @@
 # Parallel sessions: the records road and session-unique W/D/L ids -- designer draft t-9714
 
-status: draft r2 for Lead acceptance; nothing here is applied. Q1 is ruled by the owner (W-390); Q2-Q5 by the Lead, as recommended; Q6 is L-158; Q7 is new and open for the Lead. Every card is written for the ruled options.
+status: draft r2 for Lead acceptance; nothing here is applied. Q1 is ruled by the owner (W-390); Q2-Q5 by the Lead, as recommended; Q6 is L-158; Q7 (b) by the Lead (N6). Every card is written for the ruled options.
 designer: t-9714 (this file, fix round r2 of the r1 reviewed at c47cc19 by critic t-9718)
 manifest-skip: factory/ -- the draft touches no factory path; manifest-skip: exam zone (measure/seeded, measure/runs) -- non-goal of the brief, read only.
 source: L-89 (W-276), retro `logs/retro/8bd14f5e-b919-5aff-8e6f-32a4393c4b25.md` Q1 and the refuse lines, L-118, L-143, B14 (spec part5, F109); verdict `forge/specs/reviews/20261208-parallel-sessions-ids-review.md`.
 
 ## Revision r2
 
-Full rewrite (section 1 and every card touched). Examples are placeholders (`L-<n>KQZ`), green under N2's reader.
-- F1 -> worklist `WID_RE`/`DID_RE` sites (`source_problem`, `done_fields`, `cmd_owner_set`, `field_problems`) and `ID_RE` take the grammar, with rows -> N1.
-- F2 -> the W/D id-like token starts at `[1-9]` as `words.py::CITE_RE` does today (D-00nn unread, test row kept); L keeps `\d` -> N1, N2, section 1.
-- F3 -> one resolver: `journal.door` over `forge/hooks/_io.py::main_checkout` (wraps `checkout_of`) via `hio.py`, used by journal, words, worklist; N1 owns journal.py -> N1, section 4, C5.
-- F4 -> `Forms.line` in N2; the two outside tokens (L-158's text, review t-9158) get allow rows in `forge/refs.json` (N2); examples here rewritten now; test_hooks in N2's DoD -> N2.
-- F5 -> history = ours + theirs' entries ours lacks; `base_problems` against ours plus a contained-run check -> N3, SC6.
-- F6 -> no id superseded twice: `words.common_problems` refuses it (add, check, join) -> N3.
-- F7 -> no `git merge` before the commit: join writes stores and lists paths, one ordinary named-path commit, then `git merge -s ours` (tree unchanged) -> N3, N4, 5b, Q7.
-- F8 -> no rule-file growth: CLAUDE.md untouched; COORDINATOR line replaced at about equal bytes; steps in join's output -> N4.
-- F9 -> N5 owns a closed list incl. `dispatch_line.py::TASK` and its pin test, `clone_ids` review parse, `issue` taking a session -> N5.
-- F10 -> amend the existing rows `forge/tools/words.py` and `forge/tools/worklist.py`; no `tool:` row -> N1, N3.
-- F11 -> status line, section 5 heading; L-158 is `open` -> header, 5b.
-- Grammar home moved to journal.py: words.py imports journal, so journal's TID (N5) could not import words -> N1, SC3.
+Full rewrite; examples are placeholders (`L-<n>KQZ`).
+- F1 -> worklist `WID_RE`/`DID_RE` sites and `ID_RE` on the grammar -> N1.
+- F2 -> W/D token starts at `[1-9]` as `CITE_RE` today (D-00nn unread); L keeps `\d` -> N1, N2.
+- F3 -> one resolver `journal.door` over `forge/hooks/_io.py::main_checkout` via `hio.py` -> N1, C5.
+- F4 -> `Forms.line` in N2; allow rows for L-158's text and review t-9158; test_hooks in N2's DoD -> N2.
+- F5 -> history = ours + theirs' entries ours lacks; judged against ours -> N3, SC6.
+- F6 -> no id superseded twice (`common_problems`) -> N3.
+- F7 -> no `git merge` before the commit: join, named-path commit, then join's own `-s ours` merge -> N3, N6, 5b.
+- F8 -> no rule-file growth; COORDINATOR line replaced at equal bytes -> N4.
+- F9 -> N5 owns a closed list (dispatch_line TASK, pin test, `clone_ids`, `issue` session) -> N5.
+- F10 -> amend existing rows words.py, worklist.py, foreign_write.py -> N1, N3, N6.
+- F11 -> status, section 5 heading; L-158 `open` -> header, 5b.
+- Grammar in journal.py: words.py imports journal, so N5's TID could not import words -> N1, SC3.
+- Q7 ruled (b) by the Lead -> N6 added; N3's landing merge is join's own.
 
 ## 0. Contradictions in the brief (reported, not resolved)
 
-- C1. The `edges:` line of the r1 brief said "a session with no letter ... is refused". The draft writes it form-neutral: "a session with no session id, hence no tag" (Q1 ruled (b)).
+- C1. The r1 brief's "a session with no letter is refused" is written "no session id, hence no tag" (Q1 (b)).
 - C2. F109 (spec part5, B14) holds "one developer on one machine", and `forge/specs/recon/carry/forge-hooks-themes.md` dropped clone letters on it; W-276 (owner) says per-session marks were decided; cloud clones break F109's premise, and its residual fired (L-154). W-390 ruled Q1 (b); F109 stays as it is for all but the ids.
 - C3. The brief named the start print as a home of the road; B14 rule 5 lets it carry pointers only: one pointer (N4); the steps are join's output.
 - C4. The r1 brief quoted 8 of 21 worklist.py readers; section 3 answers my searches and the critic's counts (worklist.py 22, words.py 13, refs.py 13, journal.py 18).
@@ -40,24 +41,25 @@ What exists (read):
 - Critic t-9718 measured (git 2.43.0): `git commit -- <paths>` in a merge -> `fatal: cannot do a partial commit during a merge.` (128); merge over a dirty store -> exit 2; `git merge --continue` -> 0, two parents.
 
 Invariants touched (each with its change check in a DoD):
-- I1. An id once written is never renamed. Checks: `worklist.py check --base` keeps every base id; join keeps every id of base, ours and theirs (N3 rows).
-- I2. The two shared stores are committed whole and together (L-118, COORDINATOR Parallel writers (4)). Check: join's printed commit names both stores; N3 row.
-- I3. Ids stay greppable and stable. Check: one grammar (N1) with every reader on it (N2), `refs.py check` and `words.py check` green on the tree, old-forge D-00nn cites unread as today.
-- I4. A store is written only by its tool, in a main checkout (B14 rule 4). Check: join runs under `locked()`; the linked-worktree rows stay.
-- I5. No silent collision. Check: a clash at write or join is refused naming both sides; a double supersession is refused (N1, N3 rows).
-- I6. No rule-file growth (`size_ratchet.py`: rules_worker 45045 of 45056, rules_coordinator 60275 of 60416, critic's measurement). Check: N4's DoD runs `size_ratchet.py`.
+- I1. An id once written is never renamed. Check: `check --base` keeps base ids; join keeps every id of base, ours, theirs (N3).
+- I2. The shared stores are committed whole and together (L-118, Parallel writers (4)). Check: join's printed commit names both (N3).
+- I3. Ids stay greppable and stable. Check: one grammar (N1), every reader on it (N2), `refs.py check`/`words.py check` green, D-00nn unread.
+- I4. A store is written only by its tool, in a main checkout (B14 rule 4). Check: join under `locked()`; linked-worktree rows stay.
+- I5. No silent collision. Check: clash and double supersession refused naming both (N1, N3).
+- I6. No rule-file growth (rules_worker 45045 of 45056, rules_coordinator 60275 of 60416, critic). Check: N4 runs `size_ratchet.py`.
+- I7. The landing merge has one road: join (N3); hand forms refused in the main checkout (N6 rows).
 
 Variety: none on the factory axes 1-13 of the frame spec section 1 (a forge mechanism; no project, language or surface). Forge variety: host (Windows | cloud clone) held by data (tag from the session id, door path from git; no code reads a host name); session kind (Lead | Architect | second Lead | pane) by one road, every issuer passing a session id; clone count by the tag.
 
-Checks added or altered (owner, class): id grammar at write and id issue: data, shape. Clash and double-supersession refusal: data, xref. Join field conflict: data, xref; the settling `set` is the Lead's judgment, P27. Cite readers on the grammar: data, xref. Door text: data, presence. Landing order (`-s ours` printed only when nothing is left): data, presence; a hand misorder is Q7. Rule line: intent (W-390, the Lead's Q2 ruling).
+Checks added or altered (owner, class): id grammar at write and id issue: data, shape. Clash and double-supersession refusal: data, xref. Join field conflict: data, xref; the settling `set` is the Lead's judgment, P27. Cite readers on the grammar: data, xref. Door text: data, presence. Landing order (join merges only when nothing is left; the hand forms refused, N6): data, safety. Rule line: intent (W-390, the Lead's Q2 ruling).
 
 Direction of error. The cite readers today err GREEN on a tagged id: `refs.py::LIST_ID` `(?![\w-])` and `words.py::CITE_RE` `\b` skip it unseen, and `refs.py::list_ids` `re.findall(r"L-\d+")` turns a listed tagged id into its plain prefix, so a cite of the missing plain id resolves. After N2 a token that starts like an id but fails the grammar is red `malformed id <tok>`. The start of the token stays as each reader has it today: W/D at `[1-9]` (D-00nn unread, test_words pins it), L at `\d` (a zero-led L is red today and stays red). carry.py and pre-push already err red on the new form with a wrong message; N2 fixes the message.
 
-Adversarial inputs (builder and critic): `W-401KQ`, `W-401kqz`, `W-0KQZ`, `D-0056` (unread); for L, two tag letters (`L-<n>AB`), lower case (`L-<n>kqz`), a zero number with a tag, a tag then `-2`, a tagged id inside a URL, a plain id and its tagged twin both listed; a record with an explicit `"id"` given to `words.py add`; a session id of 128 characters; two sessions whose tags clash with one number; a join where both sides `set` one record's `state`; both sides superseding one W id; a join while `MERGE_HEAD` exists; a join where the ref lacks the store; a neighbour path also changed on our side.
+Adversarial inputs: `W-401KQ`, `W-401kqz`, `W-0KQZ`, `D-0056`; L with two tag letters, lower case, a zero number, a tag then `-2`, in a URL, a plain id and its tagged twin; an explicit `"id"` to `words.py add`; a 128-character session id; two tags clashing on one number; both sides `set` one `state`; both supersede one id; join with `MERGE_HEAD`; a ref lacking the store; a path changed on both sides; `git merge -sours` by hand.
 
 ## 2. Nodes
 
-Order: N1, then N2, N3 and N5 in parallel (disjoint owns), then N4 (its gap (1) text needs N5). Every node: narrow pytest targets only (CLAUDE.md); new test functions carry the names its DoD selects.
+Order: N1, then N2, N3 and N5 in parallel (disjoint owns), then N4 (its gap (1) text needs N5) and N6 (after N2 and N3: test_hooks.py, mechanisms.json, join's merge) in parallel. Every node: narrow pytest targets only (CLAUDE.md); new test functions carry the names its DoD selects.
 
 ### N1 One id grammar, one issuer per store, one door (Q1 (b), W-390)
 - owns: forge/tools/journal.py (grammar, `door`, `main_root` text), forge/tests/test_token_tools.py (grammar and door rows), forge/tools/words.py, forge/tests/test_words.py, forge/tools/worklist.py, forge/tests/test_worklist.py, forge/board/serve.py (`answer_question` issue loop), forge/tests/test_serve.py (new), forge/mechanisms.json (row `forge/tools/words.py`).
@@ -93,11 +95,11 @@ Order: N1, then N2, N3 and N5 in parallel (disjoint owns), then N4 (its gap (1) 
   - worklist records: every id of base, ours and theirs is kept (I1). A record new on one side is appended, ours first. On a record changed on both sides, each field is judged three-way against base: changed on one side -> that side; changed on both to different values -> the whole join is refused naming id and field, door `set` the record on one side, then join again. History = ours' history + theirs' entries that ours lacks (an entry compared whole), in theirs' order. A record new on both sides with one id: same bytes -> one copy; different -> refused as a clash (I5). `reseals` are the union by (date, reason); the seal is recomputed. The result must pass `record_problems`, `base_problems(joined, ours)`, and contain theirs' history entries in theirs' order.
   - words: ours + theirs' records whose id ours lacks, in theirs' order; same id with different bytes -> refused (clash). `common_problems` gains: a `supersedes` naming an id already superseded -> refused naming both superseding ids. This holds at `add` and `check` too (fix the class; today's registry: 75 `supersedes` values, none twice, read). The result passes `registry_findings` and renders canonically.
   - Paths (worklist.py join only; the two stores excluded): from `git diff --name-status <base> <ref>`, a path whose working content equals `<ref>`'s is not printed. One unchanged on our side since base (committed and working) prints `take: git checkout <ref> -- <path>` (deleted at ref: `git rm -- <path>`). One changed on both sides prints `both: merge by hand`.
-  - Steps printed after a write: `next: take the paths above, then git commit -m "<ref> landed" -- forge/worklist.yaml forge/owner-words.yaml <paths>, then join again`. A join with nothing to join and no `take` path prints `nothing to join` and `landed: git merge -s ours --no-edit <ref>`. That merge records the landing (the tree stays HEAD's), so the next join's base is `<ref>`.
+  - Steps printed after a write: `next: take the paths above, then git commit -m "<ref> landed" -- forge/worklist.yaml forge/owner-words.yaml <paths>, then join again`. A join with nothing to join, no `take` path and a clean index runs `git merge -s ours --no-edit <ref>` itself (a subprocess, not a Bash call, so N6's refusal does not see it) and prints `landed <ref>`; git's refusal is relayed. That merge records the landing (the tree stays HEAD's), so the next join's base is `<ref>`.
   - Both: `joined <n> records from <ref>`. A ref unreadable -> refused naming git's line. Store absent at the ref -> `nothing to join`; absent at base -> base empty.
   - mechanisms.json row `forge/tools/worklist.py`: protects gains "a neighbour's records land by join, every id kept"; origin gains L-154, retro 8bd14f5e Q1; cost gains "join: about 120-160 lines with tests (estimate)"; pays: CI; detector: `worklist.py check --base` in CI; skip: the worklist CI row.
-- edges: no git merge touches a store before the commit, so the holder's uncommitted records are ours and are kept, and the commit names both stores whole (I2, L-118). A join run twice prints `nothing to join` (idempotent). A merge that changed one store -> both joins still run; the other prints `nothing to join`. A join git cannot judge -> refused, never a half file. A neighbour's branch landed twice: after `-s ours` the base is its old tip, so only new records and paths come. A `both` path stays listed after its hand merge (its content differs from `<ref>`), but it does not hold back the `landed` line.
-- test: `test_worklist.py` `test_join_*` in a tmp repo with two branches. Each branch adds records and appends history to one shared record -> both kept, history = ours then theirs' new entries, `base_problems(joined, ours)` empty, the stores committed by the printed named-path commit. A rerun -> `nothing to join` and the `landed` line; running it -> exit 0, HEAD tree unchanged, `git merge-base HEAD <ref>` = `<ref>`. A third run after one more neighbour record -> only that record lands. Both sides `set` `state` differently -> refused naming id and field, file byte-identical. Same id new on both sides -> clash refused. `MERGE_HEAD` present -> refused. A neighbour-only path -> `take`; a both-sides path -> `both`. `test_words.py` `test_join_*`: union in order; same id different bytes refused; both sides superseding one id -> refused naming both; `add` superseding a superseded id -> refused.
+- edges: no git merge touches a store before the commit, so the holder's uncommitted records are ours and are kept, and the commit names both stores whole (I2, L-118). A join run twice prints `nothing to join` (idempotent). A merge that changed one store -> both joins still run; the other prints `nothing to join`. A join git cannot judge -> refused, never a half file. A neighbour's branch landed twice: after `-s ours` the base is its old tip, so only new records and paths come. A `both` path stays listed after its hand merge (its content differs from `<ref>`), but it does not hold back the landing merge.
+- test: `test_worklist.py` `test_join_*` in a tmp repo with two branches. Each branch adds records and appends history to one shared record -> both kept, history = ours then theirs' new entries, `base_problems(joined, ours)` empty, the stores committed by the printed named-path commit. A rerun -> `nothing to join`, `landed <ref>`, HEAD tree unchanged, `git merge-base HEAD <ref>` = `<ref>`; with a `take` path left -> no merge. A third run after one more neighbour record -> only that record lands. Both sides `set` `state` differently -> refused naming id and field, file byte-identical. Same id new on both sides -> clash refused. `MERGE_HEAD` present -> refused. A neighbour-only path -> `take`; a both-sides path -> `both`. `test_words.py` `test_join_*`: union in order; same id different bytes refused; both sides superseding one id -> refused naming both; `add` superseding a superseded id -> refused.
 - DoD: `python -B -m pytest forge/tests/test_worklist.py forge/tests/test_words.py -q -k "join or supersed"`, `python -B forge/tools/refs.py check`.
 
 ### N4 The rule line and the start pointer (Lead-applied rule text; after N1-N3, N5)
@@ -106,7 +108,7 @@ Order: N1, then N2, N3 and N5 in parallel (disjoint owns), then N4 (its gap (1) 
   - The COORDINATOR line is REPLACED, not added to (one home, I6), by: "- A session not holding the branch (an Architect, a second Lead, any clone) writes records by the store tools on its own branch, never pushing to another's; the holder lands it by `worklist.py join <ref>` and the steps it prints; after a push from a branch the Lead fast-forwards the main checkout's local `main`, and the start print shows its ahead/behind. (tool: ahead/behind print, none yet) (case: plan S10, B14: six local commits against six pushed in 26 minutes, both appending the tail of one plan file; L-89)". Bytes: about 516 for about 514 replaced (estimate, counted by hand).
   - Gap (1): "never repeated across the sessions and worktrees of a clone" becomes "never repeated across sessions and clones (session tag)", about 4 bytes shorter.
   - The dropped clause "sends its commit straight to origin/main by its own road" is a cut: the commit carries `rule-reworded:` lines (`forge/tools/rule_cuts.py`).
-  - CLAUDE.md is NOT edited (rules_worker has 11 bytes free). Its key line names kinds of key (`W-<n>`, `L-<n>`); the tagged form is named by the tools' refusal texts (N1, N2).
+  - CLAUDE.md is NOT edited (11 bytes free); its key line names kinds of key, the tools' refusals name the tagged form.
   - session_start.py `WHERE` gains: "landing a neighbour's branch: worklist.py join <ref> (COORDINATOR Parallel writers)". `REFUSED` "a journal or take write without a session id" becomes "a journal, take or store write without a session id; an id given to words.py add".
 - edges: if `size_ratchet.py` shows a rule budget over its ceiling, the Lead shortens the new line's case clause, never raises the ceiling (a raise is the owner's word). Block (6) stays within its cap; REFUSED and WHERE are never cut; a linked worktree still sees `single-writer tools refuse here`.
 - test: `test_start_tools.py` `test_start_where_join`, `test_start_refused_store`: the pointer and clauses present, never cut over the cap. Rule text: Grep `worklist.py join` in COORDINATOR -> 1 hit (negative control: 0 before N4).
@@ -123,13 +125,21 @@ Order: N1, then N2, N3 and N5 in parallel (disjoint owns), then N4 (its gap (1) 
 - test: `test_token_tools.py` `test_issue_tagged_*`: issue from two session ids over two copies of one journal dir -> equal numbers, different tags; `ids_in` reads tagged numbers; `clone_ids` reads a tagged review name; collision line on two `issued` lines of one tagged id. `test_dispatch_paths.py` `test_new_issues_tagged_id`: `dispatch.py new` prints a tagged task. `test_dispatch_line.py`: the pin row green, and a tagged id launches.
 - DoD: `python -B -m pytest forge/tests/test_token_tools.py -q -k issue_tagged`, `python -B -m pytest forge/tests/test_dispatch_paths.py -q -k tagged`, `python -B -m pytest forge/tests/test_dispatch_line.py -q`, `python -B forge/tools/refs.py check`.
 
+### N6 The hand forms of the landing merge refused (Q7 (b), the Lead)
+- owns: forge/hooks/foreign_write.py (`LETTERS`, `MAIN_DOORS`, module docstring), forge/tests/test_hooks.py (main-rule rows; after N2), forge/mechanisms.json (row `forge/hooks/foreign_write.py`; after N3).
+- does: `LETTERS` gains `"merge": merge_letter`, letter (d), always: `-s ours`, `-sours`, `--strategy=ours`, `--strategy ours`, or `--continue` -> "d". `MAIN_DOORS["d"]` = "a neighbour's branch lands by worklist.py join <ref>, which runs the landing merge; a stopped merge: git merge --abort". `main_refusal` judges (d) like (b): main checkout only, no dirty-tree test. The docstring's rule list gains (d). The mechanism row: protects gains "the landing merge only by join"; origin Q7, L-89; cost: one row; pays, detector, skip as now.
+- edges: a linked worktree passes (`is_main_checkout`, as every letter); a tree of another repository passes (`other_repository`); `git merge` with any other flags (`--no-commit`, `--abort`, `--ff-only`, `-X ours`, plain) is left as today; `-C <dir>` and `cd` resolve the tree as now. Join's own merge is a subprocess, unseen by the hook. In the main checkout a merge stopped on a conflict can then only be aborted (rule (c) already refuses a plain `git commit`); conflicts are resolved in a linked worktree. An indirect form (alias, script) passes: the module's named residual.
+- test: `test_hooks.py` `test_main_rule_merge_*`, one per item: each ours spelling refused (d) in a main checkout, door names `worklist.py join`; `--continue` refused (d); the same commands in a linked worktree -> None; another repository -> None; `--no-commit`, `--abort`, `-X ours`, plain -> None; `git -C <main> merge -s ours x` from elsewhere -> refused.
+- readers (dispatch.py context, Lead, HEAD 4b7771c; 7 outside owns): .claude/agents/critic.md -> unchanged (names the hook's scope in prose: protected roots and foreign trees still true). .claude/settings.json -> unchanged (command only). forge/board/plan.json -> unchanged (text naming the file). forge/mechanisms.json -> N6 (row). forge/tests/test_hooks.py -> N6 (rows). forge/tests/test_worklist.py -> unchanged (`PANE_DOOR` only). forge/tools/dispatch.py -> unchanged (loads the hook for `events`, `parse`, `positional`). BOOT.md holds no "refused here" line (Grep `refused here` over forge/*.md, forge/hooks/*.py, CLAUDE.md -> session_start.py only), so it stays unchanged; session_start's REFUSED is N4's and needs no merge clause (the door speaks at the refusal).
+- DoD: `python -B -m pytest forge/tests/test_hooks.py -q -k main_rule_merge`, `python -B forge/tools/refs.py check`.
+
 ## 3. Readers of every touched file
 
 Searches (no `dispatch.py context` for me): worklist.py, words.py as in r1 (28, 31 files), checked against the critic's `context --all` (22, 13). journal.py: Grep `import journal|tool_module\("journal"\)|journal\.py|journal\.main_root|journal\.TID` over READER_ROOTS -> 186 files; less RECORDS and specs, 26. Changed names: Grep `journal\.(TID|issue|clone_ids|main_root|ids_in|collisions)|J\.(...)` -> test_token_tools.py, dispatch.py, test_dispatch_line.py, test_start_tools.py (comment). `refs\.json` -> refs.py, test_refs.py, test_carry.py, mechanisms.json. `mechanisms\.json` -> COORDINATOR.md, builder.md, size_ratchet.py, test_budgets.py.
 
-- worklist.py: CLAUDE.md -> unchanged (F8). COORDINATOR.md -> N4. plan.json -> unchanged (opaque ids). serve.py -> N1, N2. foreign_write.py -> unchanged (named-path commit; `merge` in no LETTERS row, Q7). session_start.py -> N4. mechanisms.json -> N1, N3. mods/worklist (register.tsx, plugin.json, marketplace.json) -> unchanged (`r.id` opaque). refs.py, carry.py -> N2. check_coverage.py -> unchanged (opaque). ci-jobs.json -> unchanged. journal.py -> N1/N5 (`clone_ids` reads t- only).
+- worklist.py: CLAUDE.md -> unchanged (F8). COORDINATOR.md -> N4. plan.json -> unchanged (opaque ids). serve.py -> N1, N2. foreign_write.py -> N6. session_start.py -> N4. mechanisms.json -> N1, N3. mods/worklist (register.tsx, plugin.json, marketplace.json) -> unchanged (`r.id` opaque). refs.py, carry.py -> N2. check_coverage.py -> unchanged (opaque). ci-jobs.json -> unchanged. journal.py -> N1/N5 (`clone_ids` reads t- only).
 - words.py: PRINCIPLES.md, calibration.md -> unchanged. pre-push -> N2. test_start_tools.py -> N4. retro.py -> unchanged (exit code and tool name; door keeps `is a linked worktree`). ratchets.py, rule_cuts.py, test_rule_cuts.py -> unchanged (`\S+` through `resolve_id`). test_budgets.py, board/answers.py, board.js -> unchanged.
-- journal.py (26): dispatch.py, test_dispatch_paths.py, dispatch_line.py, test_dispatch_line.py -> N5; test_token_tools.py -> N1, N5; words.py, worklist.py, test_worklist.py -> N1/N3; serve.py -> N1/N2; session_start.py, test_start_tools.py -> N4 texts only; test_hooks.py -> N2 rows (its `is a linked worktree` pin holds); retro.py -> unchanged (above); _io.py -> unchanged (journal loads it lazily through hio; `checkout_of` calls `journal.linked_worktree`/`git_text`, unchanged); budget.py, foreign_write.py, snapshot.py, measure/tools/price.py, measure/tools/seeded.py -> unchanged (none uses a changed name, Grep above); plan.json, calibration.md, COORDINATOR.md, skills/session-handoff/SKILL.md, refs.json, mechanisms.json, carriers.json -> unchanged as journal readers (they name journal.py in text).
+- journal.py (26): dispatch.py, test_dispatch_paths.py, dispatch_line.py, test_dispatch_line.py -> N5; test_token_tools.py -> N1, N5; words.py, worklist.py, test_worklist.py -> N1/N3; serve.py -> N1/N2; session_start.py, test_start_tools.py -> N4 texts; test_hooks.py -> N2/N6 rows (`is a linked worktree` pin holds); retro.py -> unchanged; _io.py -> unchanged (loaded lazily via hio; calls unchanged names); budget.py, foreign_write.py, snapshot.py, measure/tools/price.py, measure/tools/seeded.py -> unchanged (no changed name, Grep above); plan.json, calibration.md, COORDINATOR.md, skills/session-handoff/SKILL.md, refs.json, mechanisms.json, carriers.json -> unchanged (text only).
 - refs.py (13, critic): builder.md -> unchanged (names `refs.py check`); carry.py, test_carry.py -> N2; others read `refs.py check` exit only -> unchanged.
 - refs.json: refs.py, test_refs.py -> N2; test_carry.py -> unchanged (builds its own refs.json fixture); mechanisms.json -> unchanged.
 - pre-push: TESTING.md, test_irreversible.py, ci.py -> unchanged (no id form); test_hooks.py -> N2.
@@ -155,7 +165,7 @@ Blind spots (critic.md readers-search line):
 - Id regex copies (worklist, words, refs incl. `Forms.line`, carry, pre-push, serve, journal `TID`, dispatch_line `TASK`) -> one grammar in journal.py; dispatch_line keeps its pinned copy (N1, N2, N5).
 - Double supersession, reachable by `add` today and by join -> one refusal in `common_problems` (N3).
 - t- issue across clones (B14 gap (1), L-143) -> N5.
-- foreign_write: `git merge --continue` and `-s ours` unjudged -> Q7 (another hook's zone).
+- foreign_write: `git merge --continue` and `-s ours` unjudged -> refused in the main checkout (N6).
 
 ## 5. Forks (Q1-Q6 ruled, see 5b; options kept as asked)
 
@@ -190,10 +200,10 @@ Q6 -- the out-of-repo memory index takes the grammar.
 - (a) A work-list record for the Lead (another pile's zone, outside git). (b) Nothing; the index misses tagged ids.
 - Rec (a).
 
-Q7 (new, for the Lead; foreign_write's zone) -- `git merge` forms are in no `foreign_write.py::LETTERS` row. A hand `git merge -s ours <ref>` run before the paths are taken drops them while the branch reads landed; `git merge --continue` commits the whole index (critic's analog).
+Q7 (ruled (b) by the Lead) -- `git merge` forms are in no `foreign_write.py::LETTERS` row. A hand `git merge -s ours <ref>` run before the paths are taken drops them while the branch reads landed; `git merge --continue` commits the whole index (critic's analog).
 - (a) A named residual: the join prints the `-s ours` step only when no `take` path is left, and the COORDINATOR line points to those steps. Cost: a hand misorder is unjudged, with no detector.
 - (b) A node N6 (owns `forge/hooks/foreign_write.py`, `forge/tests/test_hooks.py` rows): a `merge` row refusing `-s ours`/`--strategy=ours` and `--continue` from Bash; the join runs the landing merge itself through git once nothing is left. Cost: about 30-50 lines with rows (estimate), and a store tool that writes one merge commit.
-- Rec (b) by Fix the class. The cards are written for (a); under (b) N3's `landed:` line becomes the tool's own merge and N6 joins after N3.
+- Rec (b) by Fix the class; the cards are written for (b): N3 runs the merge, N6 refuses the hand forms.
 
 ## 5b. Rulings (08.12.2026) and the Lead's directions of r2
 
@@ -202,16 +212,17 @@ Q7 (new, for the Lead; foreign_write's zone) -- `git merge` forms are in no `for
 - Q6: record L-158, state `open` in the store (read); its text says memory work waits for W-375. Nothing in this spec reads it.
 - F7 road, by the Lead's direction (no partial commit in a merge, no merge over a dirty store, an ordinary named-path commit): join + named commit + `git merge -s ours`. The critic's road (`merge --no-commit` ... `merge --continue`, exit 0) ends in a whole-index commit rule (c) does not judge; here the only unnamed commit carries HEAD's tree unchanged. `-s ours` on a clean index is documented git, unmeasured here: N3's first row measures it.
 - F8, by the Lead's direction: no ceiling raise; replacement only (N4).
+- Q7 (b), by the Lead: N6; join runs the landing merge.
 
 ## 6. Small choices closed by the designer
 
-- SC1. Tag letters are A-Z with no digits, so a tagged id never reads as a number.
-- SC2. The number is global per prefix (largest over plain and tagged + 1), never per tag, so ids still sort in time.
-- SC3. The grammar lives in journal.py, the module every store tool already imports (words.py, worklist.py, serve.py); dispatch_line keeps its pinned copy.
-- SC4. Join order is ours first, then theirs: the holder's lines stay stable in the diff.
-- SC5. The door falls back to the literal `<main checkout>` (journal.py's text today) when `_io.main_checkout` gives none.
-- SC6. History judged against ours, with theirs' entries as a contained run (the critic's first option; the other, a merged order by date, would rewrite ours' history and fail `base_problems` against ours).
-- SC7. Path listing lives in worklist.py join only (always run); words.py join prints its records only.
+- SC1. Tag letters A-Z, no digits: a tagged id never reads as a number.
+- SC2. The number is global per prefix, never per tag: ids still sort in time.
+- SC3. The grammar lives in journal.py, imported by every store tool; dispatch_line keeps its pinned copy.
+- SC4. Join order ours first: the holder's lines stay stable in the diff.
+- SC5. The door falls back to `<main checkout>` (journal.py's text today).
+- SC6. History judged against ours, theirs' entries a contained run (critic's first option; a date order would rewrite ours' history).
+- SC7. Paths are listed by worklist.py join only (always run).
 
 ## 7. Reading trail and facts
 
