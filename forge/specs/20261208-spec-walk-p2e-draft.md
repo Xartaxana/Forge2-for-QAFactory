@@ -1,6 +1,6 @@
 # Spec walk, phase 2e: cards A7-A23 (part 4-2) -- designer draft r0 (t-9612, 08.12.2026)
 
-Inputs: brief `forge/specs/20261208-spec-walk-p2-4-brief.md` (row p2e, section 3, seams T3 and T7); plan `forge/specs/20261208-spec-walk-light-plan.md` v6 (rulings А-Л, decisions 1-10, D-38); seams S1-S12; inventory `forge/specs/recon/20261202-t-9212-fixed-things-c4-a1-a23.md`; tools table t-9587. Base `/home/user/wt/merge-20261208`, where every Old quote was read. The applier edits only `forge/specs/20261125-forge2-light-factory-spec-part4-2.md`; card ids, headings and `amends:` targets stay.
+Inputs: brief `forge/specs/20261208-spec-walk-p2-4-brief.md` (row p2e, section 3, T3, T7); plan v6 (rulings А-Л, decisions 1-10, D-38); seams S1-S12; inventory t-9212; tools table t-9587. Base `/home/user/wt/merge-20261208`, where every Old was read. The applier edits only `forge/specs/20261125-forge2-light-factory-spec-part4-2.md`. Ids, headings and `amends:` targets stay.
 
 **Form.** `Old:` is the exact text after "Old: " to the end of the line, found once in the file. `New:` replaces it, to the end of its line. `- ` lines directly under a New line are inserted after the New text, verbatim, each as a new card line. "Old unchanged, + lines:" means only those lines are added. Passages do not overlap, and no New text holds a later Old.
 
@@ -15,29 +15,25 @@ Inputs: brief `forge/specs/20261208-spec-walk-p2-4-brief.md` (row p2e, section 3
 ## 1. Frame
 
 **Variety walk** (frame section 1):
-- axis 1, touched: `change_ref` is found or given in the person's word; no VCS -> `unknown`, named (A8).
-- axis 2, variety: none -- no surface kind is read.
-- axis 3, touched: mock bases are found and proposed (A7, Г); timeout key `test_timeout_s` (A14, К, S2); probes read runs as C4-4 does (A22, Е).
-- axis 4, variety: none -- no readiness is read.
-- axis 5, variety: none -- A10 only fences.
+- axis 1, touched: `change_ref` found or the person's word; no VCS -> `unknown` (A8).
+- axes 2, 4, 5, 11, 12: variety: none -- not read here (A10 only fences).
+- axis 3, touched: mock bases found and proposed (A7, Г); `test_timeout_s` (A14, К, S2); probes read runs as C4-4 does (A22, Е).
 - axis 6, touched: report rows become facts or default-form items (A7, A20, A22; А, T3).
-- axis 7, touched: `stand` address and commands are found; account and secret names stay the person's (A9, S10); the person-only list grows (A10, Г).
-- axis 8, touched: `python --version` reporting 3.x counts (A19). A19's existing `narrows` stands on the owner's word (20:50 Q6); this draft adds no `narrows`.
+- axis 7, touched: `stand` address and commands found, account and secret names the person's (A9, S10); person-only list grows (A10, Г).
+- axis 8, touched: `python --version` 3.x counts (A19). A19's existing `narrows` stands on the owner's word (20:50 Q6); no new `narrows`.
 - axis 9, touched: A10 accepts a stop's waive option (S1).
-- axis 10, held: `doc_language` is person-only.
-- axes 11 and 12, variety: none.
-- axis 13, held: with no knowledge, "no base", `empty: no_change_given` and "no environment" print, and the story runs.
+- axis 10, held: `doc_language` person-only.
+- axis 13, held: no knowledge -> "no base", `empty: no_change_given`, "no environment"; the story runs.
 
 **Invariants touched** (kept by -> broken when):
-- AR-9 and P13: loop thresholds keep the work, name the rest, and the person's word continues; the package refusal names its door (A13, A14) -> a doorless refusal, or a lost fix.
-- AR-27 and AR-28: G3.5 on no VCS is `unknown`, never `met` (A8).
-- P20: no answer source or before-state comes from product code (A7, A15).
-- AR-7 and P26: a probe by the project's own tool counts with `obtained_by` (A9).
-- AR-15: the one secret table masks the probe block (unchanged).
+- AR-9, P13: loop thresholds keep the work, name the rest, the person's word continues; the package refusal names a door (A13, A14) -> a doorless refusal or a lost fix.
+- AR-27, AR-28: no VCS -> G3.5 `unknown`, never `met` (A8).
+- P20: no answer source or before-state from product code (A7, A15).
+- AR-7, P26: a probe by the project's tool counts with `obtained_by` (A9). AR-15: one secret table masks the probe (unchanged).
 - AR-1 with Д: closed rows keep `other` in data (A7, A15, A17).
-- A10 frame line with the Lead's decision 1: practice governs how to work, never a right.
-- 2e, N9, P8 (Ж): in comparison, keys stay as prepared before the launch (S12).
-- P27 and P21: the critic judges that the document agrees with its facts; Left to you stays whole (A7, A22).
+- A10 frame line, the Lead's decision 1: practice governs how to work, never a right.
+- 2e, N9, P8 (Ж): comparison keys stay as prepared before launch (S12).
+- P27, P21: the critic judges the document against its facts; Left to you stays whole (A7, A22).
 
 **factory/RULES.md lines touched** (change check: the section 0 test):
 - Universality: "two questions" (all 17 cards); "every form a default" (A7, A20, A22); "every key has a default" (`build_identity_timeout_s`, F2); "open variety" (A8, A17).
@@ -146,7 +142,7 @@ New: come from substituted sides; K4 a found base reaches `mock_base` only by th
 #13 Old: `f/tests/test_docs_build.py` row real/mock | mocks plan "Chto menyaetsya", answers 1, 3, 10; plan v1.10 F1.
 New: `f/tests/test_docs_build.py` facts row real/mock; `f/tests/test_record.py` row answer source `other` | mocks plan "Chto menyaetsya", answers 1, 3, 10; plan v1.10 F1; plan spec-walk rulings Г, Д.
 - project differs: where mocks live -> the bases the project keeps, found and proposed in "Where tests go", written by the person's approval, else F75; the mock tool and its start -> the base's run command as found; answer source words -> the rows or `other`; how real vs mock is shown -> the form taken (C3-5), the facts carry the list; `sides`, `reality` -> n/a -- package-internal (ruling И).
-- free agent: no -- a free agent uses the project's mocks too; the card adds that every mock answer names its source and a mock-only result never stands for the real side; nothing is refused for the project's mock tool or place.
+- free agent: no -- it uses the project's mocks too; the card adds a source per mock answer and never lets a mock-only result stand for the real side.
 
 **Card A8**
 
@@ -190,7 +186,7 @@ New: -> the run records the new identity; K4 a 45 s build-identity command with 
 #5 Old: | audit 3 (env_probe, hardening-gate:23); plan v1.8; plan v1.10 F14.
 New: | audit 3 (env_probe, hardening-gate:23); plan v1.8; plan v1.10 F14; `stand` field sources: C3-6 K10 | S10.
 - project differs: stand address and commands -> found by the performer or the person's word; account and secret names -> the person only (S10); build identity -> the project's command, else `unmeasured`, named; its duration -> `build_identity_timeout_s`; the health check -> the project's tool, recorded with `obtained_by`; no VCS -> `tests_commit: unknown: no VCS`; probe block layout -> n/a -- package-internal.
-- free agent: no -- a free agent checks the stand and the build by hand; the card does it once per run, masks secrets by the one table and never counts a green from another build.
+- free agent: no -- it checks stand and build by hand; the card does it once per run, masks secrets, and never counts a green from another build.
 - third question (`stand.py`, plan ruling З): `probe` is a small helper plus safety -- one block, secret values masked by the one secret table before print and store (AR-15); it never gates, since the project's own check counts (`obtained_by`); the lease and why parallel groups need it are A29's; stays.
 
 **Card A10**
@@ -225,7 +221,7 @@ New: context row two fences + escape + key list
 #10 Old: a later revision is not (r3 M6)}.
 New: Old unchanged, + lines:
 - project differs: the project's rule documents -> entries followed for how to work (C3-6 adoption); a right they name -> the person's word; which keys are person-only -> list (3), fixed because each widens what the factory may do (ruling Г; owner 25.11 for `doc_language`); fence words -> n/a -- package-internal.
-- free agent: no -- a free agent also follows the project's rules and takes no orders from a ticket; the card makes both checkable and keeps rights with the person, at one question per right not yet given.
+- free agent: no -- it also follows the project's rules and takes no orders from a ticket; the card keeps rights with the person, at one question per right.
 
 **Card A11**
 
@@ -270,8 +266,8 @@ New: invariant: no wait past the timeout, no third timed-out run on the same tim
 
 #4 Old: | audit 3 (SKILL.md:11); plan v1.7; plan v1.10 F3.
 New: Old unchanged, + lines:
-- project differs: the test timeout -> `test_timeout_s`, from the project's practice or the person's word; a suite that cannot be narrowed -> the diagnostic step is the performer's judgment (any narrower command the project offers), else the conductor; `timeout_runs_max` -> the factory's loop guard, more by the person's word; run states -> n/a -- package-internal.
-- free agent: no -- a free agent also stops a hung run and narrows it; the card keeps both runs and names the unreached obligations.
+- project differs: the test timeout -> `test_timeout_s` (practice or the person's word); a suite that cannot be narrowed -> the performer's judgment, else the conductor; `timeout_runs_max` -> the factory's loop guard, more by the person's word; run states -> n/a -- package-internal.
+- free agent: no -- it also stops a hung run and narrows; the card keeps both runs and names what was not reached.
 
 **Card A15**
 
@@ -363,8 +359,8 @@ New: K-new an inversion probe in its own facts line.
 
 #5 Old: method in report | owner 25.11 ~21:01; P30; plan v1.10 F19.
 New: method on the `probes` row; `f/tests/test_docs_build.py` row inversion probes apart | owner 25.11 ~21:01; P30; plan v1.10 F19.
-- project differs: the project's runner -> runs read as C4-4 reads them (ruling Е), no per-test result -> each probe alone; where tests and mocks live -> the `tests` roots found and approved (ruling Г); the probe ladder -> n/a -- the critic's method.
-- free agent: no -- a free agent rarely proves that a test can fail; the card does it without touching product code.
+- project differs: the runner -> runs read as C4-4 does (ruling Е), no per-test result -> each probe alone; test and mock places -> the `tests` roots found and approved (ruling Г); the probe ladder -> n/a -- the critic's method.
+- free agent: no -- it rarely proves a test can fail; the card does, without touching product code.
 
 **Card A23**
 
@@ -380,14 +376,7 @@ New: Old unchanged, + lines:
 
 ## 5. Amend lines of brief section 3: all taken, none returned
 
-- A7: p1a -> #2, #6, #11, #13 (adapted: A7's "Proven" content is "checked on real / only on a mock"); p1b -> #3, #8, #9, #10, #12; p1c -> #1, #4, #5, #7, #11.
-- A8: p1b -> #1, #2, #5.
-- A9: p1b -> #1, #2.
-- A10: p1b (1) -> #2; (2) -> #3; (3) -> #4, #5; frame line -> #1.
-- A13 and A14: p1c (К) -> A13 #1-#4; A14 #1-#3.
-- A15: p1c -> #1, #2. A16, A23: nothing to add (C2).
-- A20: p1a closing note -> #1 (the applied C3-5 holds it as table items, cited so).
-- A22: p1a -> #1-#5.
+A7: p1a #2, #6, #11, #13 (adapted: A7's "Proven" is "checked on real / only on a mock"); p1b #3, #8-#10, #12; p1c #1, #4, #5, #7, #11. A8: p1b #1, #2, #5. A9: p1b #1, #2. A10: p1b (1) #2, (2) #3, (3) #4, #5, frame line #1. A13, A14 (p1c К): A13 #1-#4, A14 #1-#3. A15: p1c #1, #2; A16, A23: none to add (C2). A20: p1a note #1 (cites the applied C3-5 table items). A22: p1a #1-#5.
 
 ## 6. Edges with invariants
 
@@ -415,20 +404,20 @@ Touched: `forge/specs/20261125-forge2-light-factory-spec-part4-2.md` only.
 
 ## 8. Small choices closed
 
-- `mock_base` holds one or more bases, since a project can keep mocks in two places.
-- No `--diff <file>` input for `world.py hunks`: a performer-supplied diff would feed G3.5 from the performer's own file. No VCS -> `unknown`, named.
-- `python --version` is a third check; a 2.x answer stays "absent".
-- `lower_layer` keeps an unknown word, since no gate reads the field.
-- In a passage this draft rewrites, `part3:34` becomes the key C3-2. Line references in untouched text are left alone (A22 `part3b:30`, `part3b:48`; A23 "frame line 52", `part3:74`).
+- `mock_base` is a list, since a project can keep mocks in two places.
+- `world.py hunks` takes no `--diff <file>`: a diff the performer supplies would feed G3.5 from the performer's own file.
+- `python --version` is a third check; a 2.x answer still means "absent".
+- `lower_layer` keeps unknown words; no gate reads it.
+- In a rewritten passage, `part3:34` becomes C3-2. Line references in untouched text are left alone (A22, A23).
 
 ## 9. Trail and measurements
 
-- Read whole: the brief; base part 4-2; inventory rows A7-A22 and its trailer; the tools table.
-- Read in part: plan "Что меняется" through "Развилки первой фазы"; seams; p1a section 5; p1b sections 1, 5; p1c sections 4-7; base part3 C3-1, C3-2, C3-3, C3-5, C3-6, C3-7, C3-8; base `factory/RULES.md`; part4-3 F75, F76; dispatch.py READER_ROOTS; critic.md blind-spot line; the part 4-2 rows of `refs.json` and `plan.json`.
-- Old quotes: each of the 66 was matched by Grep (regex-escaped, `-o`) in the base part 4-2 and gave exactly one match. Grep is not `grep -F -c`, so this is `estimate, not verified`; the Lead runs `grep -F -c '<quote>'` in `/home/user/wt/merge-20261208`.
+- Read whole: the brief; base part 4-2; inventory rows A7-A22 and trailer; tools table.
+- Read in part: plan sections "Что меняется" to "Развилки первой фазы"; seams; p1a section 5; p1b sections 1, 5; p1c sections 4-7; base part3 C3-1 to C3-8; base RULES; part4-3 F75, F76; dispatch.py READER_ROOTS; critic.md blind spots; the part 4-2 rows of refs.json and plan.json.
+- Old quotes: each of the 66 had exactly one Grep match (regex-escaped, `-o`) in the base part 4-2. Grep is not `grep -F -c`, so this is `estimate, not verified`; the Lead runs `grep -F -c` in the base.
 - Base commit cd2b6e0: environment check is outside this role's tools -- a tier with Bash is needed.
-- Size: `estimate, not verified`. From a Grep line-length histogram of this file, under 40,000 bytes; the Lead runs `wc -c`. `refs.py check`: not run (no shell).
-- Not read: part 3b (C4), part 4 (A1-A6). They are cited by key only.
+- Size: `estimate, not verified` (Grep line-length histogram, under 40,000); the Lead runs `wc -c`. `refs.py check`: not run.
+- Not read: part 3b and part 4; they are cited by key only.
 
 ## 10. Forks (questions for the Lead)
 
