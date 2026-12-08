@@ -1,1 +1,2 @@
 {"ts": "2026-12-08T13:44:25Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (b): the main checkout stays on main; work in your linked worktree: git worktree add <dir> -b w/<task>"}
+{"ts": "2026-12-08T14:09:27Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
