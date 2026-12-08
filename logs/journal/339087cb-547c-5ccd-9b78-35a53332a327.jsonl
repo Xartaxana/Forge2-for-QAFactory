@@ -533,3 +533,5 @@
 {"ts": "2026-12-08T12:55:56Z", "task": "t-9666", "event": "return", "by": "lead", "note": "builder hand-back: all t-9659 and t-9660 fixes applied, 1d54757; coverage red was L-150 off the board, fixed by the Lead"}
 {"ts": "2026-12-08T12:56:07Z", "task": "t-9667", "event": "prepare", "by": "lead", "note": "prepared: critic t-9667", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check && python -B forge/board/check_coverage.py`"}
 {"ts": "2026-12-08T12:56:18Z", "task": "t-9667", "event": "dispatch", "by": "lead", "note": "role:critic handle:ad3ecf52834e18985 reviewed:1d54757"}
+{"ts": "2026-12-08T12:58:25Z", "task": "t-9661", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 252854 of 250000 spend 14132143"}
+{"ts": "2026-12-08T12:58:50Z", "task": "t-9661", "event": "return", "by": "lead", "note": "designer draft L-14: 27 details land in C2-2, C4-3, TQ-46 already applied; forks F1-F3"}
