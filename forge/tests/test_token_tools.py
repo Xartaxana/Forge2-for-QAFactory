@@ -785,7 +785,7 @@ def repo(root):
     (70, 30, 50, 0, ['"task": "t-71"', "largest t-70 from tracked files"]),
     (10, 30, 90, 0, ['"task": "t-91"', "largest t-90 from "]),
     # the largest id sits on a broken line: B18 (e) a broken journal is incomplete, `new` exits 1 and writes nothing (no note to read)
-    (10, 80, 50, 1, ["task: t-81", "held owns not judged: journal incomplete"]),
+    (10, 80, 50, 1, ["task: (not issued: refused)", "held owns not judged: journal incomplete"]),  # L-90: no id on a refusal
     (10, 81, 50, 0, ['"task": "t-82"', "largest t-81 from journal"]),  # t-9118 F11: the label of a complete line (jour != 80)
     (70, 30, None, 2, ["first issue: pass --seed-from"]),
     (70, 30, "absent", 2, ["wrong path?"]),
