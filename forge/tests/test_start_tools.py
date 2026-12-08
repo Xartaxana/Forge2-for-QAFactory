@@ -254,6 +254,17 @@ def test_retro_reads_python_options_and_exe(tmp_path):
     assert "refuse (journal.py): 1" in out and "refuse (worklist.py): 1" in out
 
 
+# expected from: t-9581 B2 (python at any word: a do head, a timeout 60 wrapper), R3-residual (-c runs code, no script) and T1
+# (an own text beside a shared one with no refus line books compound: the Lead's Q1 on t-9574)
+def test_retro_reads_python_past_heads_and_guards_shared(tmp_path):
+    env = retro_store_fixture(tmp_path, [("a", "for L in L-1 L-2; do python -B forge/tools/worklist.py set $L; done", "refused: x", "10:00:01.000Z"),
+                                         ("b", "timeout 60 python -B forge/tools/journal.py --event x", "refused: y", "10:00:02.000Z"),
+                                         ("c", "python -c 'x' forge/tools/words.py", "Exit code 2\nrefused: z", "10:00:03.000Z"),
+                                         ("d", "python journal.py; python worklist.py", "Exit code 2\nusage: journal.py\nroot /x is a linked worktree", "10:00:04.000Z")])
+    out = retro_run(tmp_path, env, "write", "s1")[1]
+    assert all(w in out for w in ("refuse (worklist.py): 1", "refuse (journal.py): 1", "compound): 1")) and "words.py)" not in out
+
+
 # expected from: t-9578 R4: a sum where only some sessions have a transcript names the share (absent is not zero); a missing
 # window is not a missing transcript
 def test_retro_sum_names_sessions_without_transcript(tmp_path):

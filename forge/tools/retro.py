@@ -52,7 +52,8 @@ NAMES = (("dispatch", "dispatch"), ("accept", "accept"), ("reject", "reject"), (
          ("refuse (dispatch.py)", "dispatch.py"), ("refuse (store tools, compound)", "compound"))
 STORE_KEYS = ("worklist", "journal", "words", "dispatch.py", "compound")  # printed only when non-zero: a host with no transcript shows none
 NO_TX = "refuse (store tools): no transcript on this host"
-PY_TAKES = ("-W", "-X", "-m", "-c")  # python's options that take the next word (t-9578 R3)
+PY_TAKES = ("-W", "-X")  # python's options that take the next word (t-9578 R3)
+PY_ENDS = ("-m", "-c")  # a module or code runs, no script: the search ends (t-9581 R3-residual)
 # for a result holding the refusals of several tools in one command: a text one tool alone prints books that tool; a text several
 # print books the compound key (t-9578 R1): worklist.py prints journal.py's session texts, dispatch.py prints journal.py's
 # session and linked-worktree texts, every single-writer tool has a linked-worktree door, and journal.py's doors name dispatch.py,
@@ -135,15 +136,26 @@ def result_text(content):
     return content if isinstance(content, str) else ""
 
 
+def py_script(args):
+    """python's script among its arguments: the first non-option word, PY_TAKES take a value, PY_ENDS end the search."""
+    i = 0
+    while i < len(args) and args[i].startswith("-") and args[i] not in PY_ENDS:
+        i += 2 if args[i] in PY_TAKES else 1
+    return args[i] if i < len(args) and not args[i].startswith("-") else None
+
+
 def store_tools(command):
-    """Store tool keys the command runs, in order: per segment of foreign_write.events (a quoted mention is no run), a head
-    `python*` by foreign_write.parse (.exe, case, backslash) and its first positional `[dir/]<tool>.py`, where PY_TAKES take a
-    value (t-9578 R3: `python -W ignore x/journal.py` and Python.exe were missed); dispatch.py's one loader (t-9578 R2)."""
+    """Store tool keys the command runs, in order: per segment of foreign_write.events (a quoted mention is no run), python at
+    ANY word, as foreign_write.parse reads a head there (VAR= strip, .exe, case, backslash), so a `do`/`then` head or a
+    `timeout 60`/`env`/`nohup` wrapper hides no run (t-9581 B2; t-9578 R3 read the head only), and its py_script
+    `[dir/]<tool>.py`; dispatch.py's one loader (t-9578 R2)."""
     fw, keys = dispatch.foreign_write(), []
     for ev in fw.events(command):
-        cmd = fw.parse(ev[1], "", False) if ev[0] == "seg" else None
-        args = fw.positional(cmd.args, takes=PY_TAKES) if cmd and re.fullmatch(r"python\S*", cmd.head) else []
-        m = re.fullmatch(r"(worklist|journal|words|dispatch)\.py", posixpath.basename(args[0].replace("\\", "/"))) if args else None
+        words = ev[1] if ev[0] == "seg" else []
+        heads = (fw.parse(words[n:], "", False) for n in range(len(words)))
+        cmd = next((c for c in heads if c and re.fullmatch(r"python\S*", c.head)), None)
+        script = py_script(cmd.args) if cmd else None
+        m = re.fullmatch(r"(worklist|journal|words|dispatch)\.py", posixpath.basename(script.replace("\\", "/"))) if script else None
         key = m and m.group(1) + (".py" if m.group(1) == "dispatch" else "")
         if key and key not in keys:
             keys.append(key)

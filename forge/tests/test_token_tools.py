@@ -399,7 +399,8 @@ def retro_fixture(root, git=True):
 
 HAND = ["counts: ok", "dispatch: ?=2 builder=2 lead=1", "accept: 1", "reject: 2", "return: 1", "retried tasks: 1",
         "cut: builder=2", "cap_warning: lead=1", "hook_failed: 1", "refuse: budget=1 foreign_write=2",
-        "refuse (git hooks): pre-commit=2", "ask_owner: 3", "ask_owner repeats: 2", "  task t-1: 2"]
+        "refuse (git hooks): pre-commit=2", "ask_owner: 3", "ask_owner repeats: 2",
+        "refuse (store tools): no transcript on this host", "  task t-1: 2"]  # t-9576 F6: absent, not zero (t-9581 B1)
 
 
 def block_of(root, session="s1"):
@@ -420,7 +421,8 @@ def test_retro_return_not_attempt(tmp_path, evs, want):
 # expected from: card B9 K1, K5, K6 and the edge list; HAND is counted by hand from retro_fixture's rows (the first and
 # third git-hooks lines are outside the window; the beta slug repeats an earlier file's, the alpha slug its own)
 @pytest.mark.parametrize("mode", ["base", "stray", "twice"])
-def test_retro_counts(tmp_path, mode):
+def test_retro_counts(tmp_path, mode, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "empty"))  # no transcript on any host: the block is host-independent
     retro_fixture(tmp_path)
     if mode == "stray":
         put(tmp_path, "logs/stray.jsonl", jl(ts="2026-11-20T10:00:03Z", event="refuse", note="x: y").encode())
@@ -447,14 +449,15 @@ def test_retro_counts(tmp_path, mode):
     ("bad", "s1", 0, ["counts: incomplete", "unparsable line 2 in s1.jsonl", "accept: 2"]),
     ("nogit", "s1", 0, ["refuse (git hooks): none journaled", "refuse: budget=1 foreign_write=2"]),
     ("zero", "s1", 0, ["nothing: <why>", "dispatch: 0"]),
-    ("many", "s1", 0, ["retried tasks: 30", "  [cut: %d of 30 detail lines]" % (30 - (38 - 13) + 1), "accept: 0"]),
+    ("many", "s1", 0, ["retried tasks: 30", "  [cut: %d of 30 detail lines]" % (30 - (38 - 14) + 1), "accept: 0"]),  # 14: + NO_TX (t-9581 B1)
     ("nowin", "s1", 0, ["counts: incomplete", "  no window: no own line parsable", "missing: unknown"]),  # t-2024 N3, t-2031
     ("base", "s2", 2, ["no journal lines of session s2"]),
     ("base", "../x", 2, ["refused"]),
     ("base", "git-hooks", 2, ["refused"]),
     ("owndir", "s1", 2, ["refused: unreadable file s1.jsonl"]),  # t-2029 F2: unreadable, not "no journal lines"
 ])
-def test_retro_edges(tmp_path, mode, session, code, words):
+def test_retro_edges(tmp_path, mode, session, code, words, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "empty"))
     if mode in ("base", "nogit"):
         retro_fixture(tmp_path, git=mode == "base")
     if mode == "owndir":
