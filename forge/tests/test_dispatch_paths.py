@@ -362,6 +362,8 @@ def test_raise_in_check_keeps_buffer(tmp_path, capsys, monkeypatch):
     ("`python -B -m pytest x.py -k a=b`", False),
     ("`python -B forge/tools/size_ratchet.py --base=x`", False),
     ("`python -B -m pytest x.py -k \"a=b\"`", False),
+    ("`python -B -c \"print(1); x=1 \"`", False),
+    ("`python -B -m pytest x.py -k \"a; b=1 c\"`", False),
 ])
 def test_env_prefix_warning(tmp_path, dod, warns):
     seeded(tmp_path)
@@ -375,6 +377,7 @@ def test_env_prefix_warning(tmp_path, dod, warns):
 # expected from: work-list L-100 (a builder owning a forge/tools or forge/hooks .py reports complexity; others print the line as before)
 @pytest.mark.parametrize("role,path,want", [
     ("builder", "forge/tools/x.py", True), ("builder", "forge/hooks/x.py", True),
+    ("builder", "factory/x.py", True), ("builder", "measure/tools/x.py", True),
     ("critic", "forge/tools/x.py", False), ("builder", "forge/tools/x.md", False), ("builder", "forge/tests/x.py", False),
 ])
 def test_crap_clause(tmp_path, role, path, want):
