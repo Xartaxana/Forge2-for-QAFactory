@@ -47,7 +47,9 @@ class Forms:
         self.heading = re.compile(r"^### (%s) " % one)
         self.word = re.compile(r"(?<![\w./\\:-])(%s)(?!\w|-\d|\.\w)" % one)
         # the ids may be followed by a remark: ci.yml (`C1-6 (amended by B8). ...`) and older files already end the line that way
-        self.line = re.compile(r"card:\s*((?:%s)(?:\s*,\s*(?:%s))*)(?:\s*$|\s*[(;.:]|\s+--)" % (one, one))
+        # t-9713 (f): a probe or one-off file waiting on a work-list record names it `L-<n>` instead of a card
+        both = one + r"|L-\d+"
+        self.line = re.compile(r"card:\s*((?:%s)(?:\s*,\s*(?:%s))*)(?:\s*$|\s*[(;.:]|\s+--)" % (both, both))
 
 
 def glob_match(glob, rel):
@@ -205,8 +207,9 @@ def card_ids_of(text, comment, forms):
     return None
 
 
-def card_line_findings(rel, text, comment, heads, forms):
-    """[(rel, token, kind, line, message)]; the token is what an allow row names: the id, or `card line` when none is named."""
+def card_line_findings(rel, text, comment, heads, forms, list_has=lambda n: False):
+    """[(rel, token, kind, line, message)]; the token is what an allow row names: the id, or `card line` when none is named.
+    An `L-<n>` id is judged by the work list (list_has(n)), a card id by its heading."""
     if not text.strip():
         return []  # an empty file is exempt
     ids = card_ids_of(text, comment, forms)
@@ -215,9 +218,11 @@ def card_line_findings(rel, text, comment, heads, forms):
         tok = loose.group(1) if loose else "card line"
         return [(rel, tok, "cardline", 0, "%s: no `%s card: <id>` line in the first 3 lines%s" % (
             rel, comment, " (it names %s)" % tok if loose else ""))]
-    return [(rel, i, "cardline", 0, "%s: card line names %s: %s" % (
-        rel, i, "no heading" if i not in heads else "headings in " + ", ".join(heads[i])))
-        for i in ids if len(heads.get(i, [])) != 1]
+    lists = [i for i in ids if i.startswith("L-") and not list_has(i[2:])]
+    return [(rel, i, "cardline", 0, "%s: card line names %s: not in the work list" % (rel, i)) for i in lists] + [
+        (rel, i, "cardline", 0, "%s: card line names %s: %s" % (
+            rel, i, "no heading" if i not in heads else "headings in " + ", ".join(heads[i])))
+        for i in ids if not i.startswith("L-") and len(heads.get(i, [])) != 1]
 
 
 def list_ids(root):
@@ -460,7 +465,7 @@ def check(root, base=None):
     red += status_findings(root, rels, forms) + words_findings(ctx)
     for rel, comment in code_files(root, cfg, rels).items():
         if status.get(rel) != "frozen":
-            found += card_line_findings(rel, ratchets.text_file(root, rel), comment, heads, forms)
+            found += card_line_findings(rel, ratchets.text_file(root, rel), comment, heads, forms, ctx.list_has)
     a_red, notes = agents_findings(ctx, rels)
     red += a_red
     judge = PathJudge(ctx, rels)

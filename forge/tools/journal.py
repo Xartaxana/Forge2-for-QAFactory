@@ -514,6 +514,8 @@ def vet_fields(a):
         raise Refused("the note of %s must have the form `<agent>: <reason>` (agent [a-z][a-z0-9-]*, a non-blank reason)" % a.event)
     if a.event == "accept" and not a.by:  # t-2071 F4: a default acceptor read every unnamed accept as the Lead's
         raise Refused("--by is required for accept: name the acceptor, read as a rank against the executor's")
+    if a.event == "session_end" and not a.by:  # t-9713 (d): the Architect's session_end was written `by: lead` by the default
+        raise Refused("--by is required for session_end: name the closer (lead or architect)")
 
 
 def last_close(entries, task):

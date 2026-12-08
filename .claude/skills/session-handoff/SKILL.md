@@ -57,7 +57,7 @@ carry: FS-161
 
 - Outcome: a short report against points 1-6 (OK or FAIL for each, and what was done).
 - A FAIL is fixed BEFORE the session closes, never written down as "later".
-- Then `journal.py --event session_end`, and after it the commit (`git commit -m <msg> -- <paths>`) and push of the session's journal file and retro file (logs/journal/*.jsonl and logs/retro/*.md are not git-ignored): that commit and push is the session's very last act.
+- Then `journal.py --event session_end --by <lead|architect>`, and after it the commit (`git commit -m <msg> -- <paths>`) and push of the session's journal file and retro file (logs/journal/*.jsonl and logs/retro/*.md are not git-ignored): that commit and push is the session's very last act.
 carry: FS-163, FS-164, FS-165
 
 ## Detector

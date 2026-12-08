@@ -1523,12 +1523,25 @@ def test_hung_unknown_is_a_line_at_every_due_check(tmp_path, monkeypatch):  # K5
     for _ in range(2):
         assert "hung check: ? (process list slower than 5 s)" in hung(tmp_path, monkeypatch, [], pl=lambda n, t: (None, 0, "process list slower than 5 s"))[0]
     assert "? (no session process among the hook's ancestors)" in hung(tmp_path, monkeypatch, hung_world(skip=(100,)))[0]
-    for kw, why in (({"payload": {"forge_host": "other"}}, "no process row for other on nt"), ({"os_name": "posix"}, "no process row for claude on posix"),
+    for kw, why in (({"payload": {"forge_host": "other"}}, "no process row for other on nt"), ({"os_name": "posix", "payload": {"forge_host": "codex"}}, "no process row for codex on posix"),
                     ({"payload": {"forge_host": ["x"]}}, "forge_host not a string: list")):
         text = hung(tmp_path, monkeypatch, [], pl=boom, **kw)[0]
         assert "hung check: ? (%s)" % why in text and "tokens unmeasured" in text and "budget not checked" not in text
     text = hung(tmp_path, monkeypatch, [], pl=lambda n, t: 1 / 0)[0]
     assert "hung check: ? (own error: ZeroDivisionError(" in text and "tokens unmeasured" in text
+
+
+PSX = "/bin/bash -c source /root/.claude/shell-snapshots/s.sh 2>/dev/null || true && eval '%s' < /dev/null && pwd -P >| /tmp/cwd"
+
+
+def test_hung_posix_row(tmp_path, monkeypatch):  # t-9713 (c): a ps listing of a Linux host: a stuck stdin cat found, a fresh one and a stranger not
+    rows = [(1, 0, NOW - 90000, "/init"), (136, 1, NOW - 20000, "/opt/claude-code/bin/claude --preload x.sock"),
+            (400, 136, NOW - 1, PSX % "hook"), (500, 400, NOW - 1, "python budget.py"),
+            (201, 136, NOW - 4000, PSX % "python feed.py | cat"), (202, 201, NOW - 4000, "cat"),
+            (203, 136, NOW - 10, PSX % "fresh"), (300, 1, NOW - 9000, "/usr/bin/python3 -m http.server")]
+    text = hung(tmp_path, monkeypatch, rows, os_name="posix")[0]
+    assert "hung?: 1 tool calls of session 136" in text and "201@" in text and "stdin python feed.py | cat > 202 cat" in text
+    assert "203@" not in text and "http.server" not in text and "hung check: ?" not in text
 
 
 def test_hung_compaction_forgets_the_marks(tmp_path):  # K11: F2; `<name>:` is the only prefix that matches

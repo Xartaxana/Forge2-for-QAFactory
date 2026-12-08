@@ -55,6 +55,7 @@ def put(root, rel, data):
     ("refuse", "n", None, "s1", 0, ""),
     ("ask_owner", "n", None, "s1", 0, ""),
     ("session_end", "n", None, "s1", 0, ""),
+    ("session_end", "n", None, "s1", 2, "--by"),  # t-9713 (d): no closer named, refused (the message names the event)
     ("decomposable", "split: a, b", None, "s1", 0, ""),  # plan S9
     ("decomposable", " ", None, "s1", 2, "empty"),
     ("dispatch_skipped", "designer: a narrow node", None, "s1", 0, ""),  # t-2059 B4
@@ -96,6 +97,12 @@ def test_journal_write(tmp_path, event, note, task, session, code, word):
         obj = json.loads(lines[0])
         assert len(lines) == 1 and list(obj) == ["ts", "task", "event", "by", "note"]
         assert obj["ts"].endswith("Z") and obj["by"] == "lead" and obj["note"] == note
+
+
+def test_journal_session_end_names_its_closer(tmp_path):  # t-9713 (d): `by: architect` is written as given, not read as lead
+    assert jw(tmp_path, "session_end", "n", None, "s1", by="architect")[0] == 0
+    assert json.loads((tmp_path / "logs" / "journal" / "s1.jsonl").read_text())["by"] == "architect"
+    assert "required for session_end" in jw(tmp_path, "session_end", "n", None, "s2", by=None)[1]
 
 
 # expected from: card C1-4 (the open list, the unparsable line, no journal is unknown)
