@@ -111,6 +111,7 @@ def test_journal_write(tmp_path, event, note, task, session, code, word):
     ([("dispatch", "t-1"), ("return", "t-1"), ("return", "t-1")], "", 0, ["t-1@o RESULT PENDING"]),
     ([("return", "t-1")], "", 0, ["none"]),  # an orphan return opens nothing
     ([("dispatch", "t-1"), ("accept", "t-1"), ("return", "t-1")], "", 0, ["none", "!PENDING"]),  # a late return: still closed
+    ([("prepare", "t-1"), ("return", "t-1")], "", 0, ["t-1@o PREPARED", "!PENDING"]),  # walk t-9681 item 4: a return never moves a prepared task
     ([("dispatch", "t-1"), ("defect_found", "t-1")], "", 0, ["t-1"]),  # t-2081 M3: defect_found never closes a task
     ([("dispatch", "t-1")], "{broken\n", 1, ["unparsable line 2 in o.jsonl", "incomplete"]),
     ([("dispatch", "t-1"), ("return", "t-1")], "{broken\n", 1, ["t-1@o RESULT PENDING", "incomplete"]),
@@ -1032,11 +1033,13 @@ def test_issue_unreadable_source_refuses(tmp_path):
         J.issue(str(tmp_path), None, ([(None, "a.jsonl", 1, "t-10", {"issued": True})], [], None))
 
 
-# expected from: dispatch t-9638 edges (a return prints the next line; one on a closed task prints none; exit 0 both)
-@pytest.mark.parametrize("closing,want", [(None, True), ("accept", False)])
-def test_journal_return_next_line(tmp_path, closing, want):
-    evs = ["dispatch"] + ([closing] if closing else [])
+# expected from: dispatch t-9638 edges (a return prints the next line; one on a closed task prints none; exit 0 both) and
+# dispatch t-9692 F3 with the t-9696 F9 text (a return on a prepared task: the note in the merged output, no next line, exit 0)
+@pytest.mark.parametrize("evs,want", [(["dispatch"], ["next"]), (["dispatch", "accept"], []), (["prepare"], ["note"])])
+def test_journal_return_next_line(tmp_path, evs, want):
     put(tmp_path, "logs/journal/o.jsonl", "".join(json.dumps({"ts": "2026-11-25T10:00:00Z", "task": "t-1", "event": e, "note": "n"})
                                                  + "\n" for e in evs).encode())
     code, out = jw(tmp_path, "return", "r", task="t-1")
-    assert code == 0 and ("next: accept or reject t-1, or it stays RESULT PENDING in journal.py open" in out) == want
+    texts = {"next": "next: accept or reject t-1, or it stays RESULT PENDING in journal.py open",
+             "note": "return on prepared t-1: no dispatch line -- record the dispatch, then write this return again"}
+    assert code == 0 and [k for k, v in texts.items() if v in out] == want
