@@ -353,3 +353,34 @@ def test_raise_in_check_keeps_buffer(tmp_path, capsys, monkeypatch):
         dispatch.main(["--root", str(tmp_path)] + list(BASE) + ["--owns", "x/a.py"])
     out = capsys.readouterr().out
     assert "task: (not issued: refused)" in out and "task: t-" not in out and "duties:" in out
+
+
+# expected from: work-list L-101 (an env-prefix DoD fails under cmd.exe; warn, never refuse; `=` inside arguments is no prefix)
+@pytest.mark.parametrize("dod,warns", [
+    ("`VAR=1 python -B x.py`", True),
+    ("`python -B a.py; VAR=1 python b.py`", True),
+    ("`python -B -m pytest x.py -k a=b`", False),
+    ("`python -B forge/tools/size_ratchet.py --base=x`", False),
+    ("`python -B -m pytest x.py -k \"a=b\"`", False),
+])
+def test_env_prefix_warning(tmp_path, dod, warns):
+    seeded(tmp_path)
+    put(tmp_path, "forge/tools/x.py", b"")
+    args = list(BASE[:-2]) + ["--test", "none -- t", "--owns", str(tmp_path).replace("\\", "/") + "/forge/tools/x.py"]
+    args[args.index("--dod") + 1] = dod
+    got, out = run("dispatch.py", args, tmp_path)
+    assert got == 0 and ("warning: environment prefix" in out) == warns
+
+
+# expected from: work-list L-100 (a builder owning a forge/tools or forge/hooks .py reports complexity; others print the line as before)
+@pytest.mark.parametrize("role,path,want", [
+    ("builder", "forge/tools/x.py", True), ("builder", "forge/hooks/x.py", True),
+    ("critic", "forge/tools/x.py", False), ("builder", "forge/tools/x.md", False), ("builder", "forge/tests/x.py", False),
+])
+def test_crap_clause(tmp_path, role, path, want):
+    seeded(tmp_path)
+    put(tmp_path, path, b"")
+    args = list(BASE[:-2]) + ["--test", "none -- t", "--owns", str(tmp_path).replace("\\", "/") + "/" + path]
+    args[2] = role
+    got, out = run("dispatch.py", args, tmp_path)
+    assert got == 0 and ("crap_ratchet.py --list, none above crap_limit" in out) == want

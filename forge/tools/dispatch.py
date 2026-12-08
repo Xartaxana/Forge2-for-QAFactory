@@ -47,6 +47,10 @@ NEW = re.compile(r"\s+\(new\)$")  # an owns path that does not exist yet is mark
 # card B18 (f), H35/H40: told at every dispatch, never hooked or counted
 DUTIES = ("one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or "
           "reject -- your verdict goes in your handoff")
+# L-100: journal.py::beyond reached complexity 24 over crap_limit 20 unseen until the pre-push crap job (02.12.2026)
+CRAP_CLAUSE = ("; report the complexity of every function you touched from python -B forge/tools/crap_ratchet.py --list, "
+               "none above crap_limit")
+ENVPFX = re.compile(r"(?:^|[;&|])\s*[A-Za-z_]\w*=\S*\s+\S")  # VAR=value then a command; a quoted or argument = never starts a command
 HEAD = re.compile(r"^(%s):(.*)$" % "|".join(re.escape(n) for n in NAMES))
 TICKS = re.compile(r"`[^`\n]+`")
 WIDE = 2  # whole test files in one pytest run (no -k, no ::) that make it wide; t-9167 ran 2 for 807 s
@@ -371,7 +375,7 @@ def header(a, task, owns, dod, carry):
         rows.append("test: %s" % (a.test or ""))
     if carry:
         rows.append(carry)
-    rows.append("duties: " + DUTIES)
+    rows.append("duties: " + DUTIES + (CRAP_CLAUSE if a.role == "builder" and any(code_owns(q) for q in owns) else ""))
     return "\n".join(rows) + "\n"
 
 
@@ -403,6 +407,23 @@ def wide(text):
         why = "a directory" if dirs else "no path" if not files else "%d whole files" % len(whole) if many else ""
         out += ["warning: wide test run (%s): `pytest%s` -- narrow it by -k, :: or fewer files (CLAUDE.md Worker duties); "
                 "nothing is refused" % (why, run.rstrip())] if why else []
+    return out
+
+
+def code_owns(path):
+    """L-100: an owned .py under forge/tools or forge/hooks (the crap_ratchet scope)."""
+    q = NEW.sub("", path).replace("\\", "/")
+    return q.endswith(".py") and ("forge/tools/" in q or "forge/hooks/" in q)
+
+
+def envs(text):
+    """L-101: one warning per backticked DoD command that starts with VAR=value: cmd.exe on Windows exits 1 on it (t-9188)."""
+    out = []
+    for span in TICKS.findall(text or ""):
+        run = span.strip("`")
+        if ENVPFX.search(run):
+            door = " use the tool's own flag (size_ratchet.py --base)" if "size_ratchet" in run else " use the tool's own flag when it has one"
+            out.append("warning: environment prefix VAR=value in `%s` fails under cmd.exe on Windows;%s -- nothing is refused" % (run, door))
     return out
 
 
@@ -556,6 +577,8 @@ def prepared(a, loaded, carry, bases, ctx):
         with contextlib.redirect_stdout(buf):
             print(head, end="")
             print("\n".join(ctx)) if ctx else None
+            for line in envs(dod):
+                print(line)
             if a.role == "builder":
                 for line in wide("%s %s" % (dod or "", a.test or "")):
                     print(line)
