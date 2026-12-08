@@ -33,7 +33,7 @@ Inputs: brief `forge/specs/20261208-spec-walk-p2-4-brief.md` (row p2e, section 3
 - AR-9, P13: loop thresholds keep the work, name the rest, the person's word continues; the package refusal names a door (A13, A14) -> a doorless refusal or a lost fix.
 - AR-27, AR-28: no VCS -> G3.5 `unknown`, never `met` (A8).
 - P20: no answer source or before-state from product code (A7, A15).
-- AR-7, P26: a health check counts by C4-4's two roads, tool-run or `record`ed with its evidence (A9, U1). AR-15: one secret table masks the probe (unchanged).
+- AR-7, P26: a health check counts by C4-4's two roads, tool-run or `record`ed with its evidence; without it, kept and marked, never dropped (A9, U1, W-383). AR-15: one secret table masks the probe (unchanged).
 - AR-1 with Д: closed rows keep `other` in data (A7, A15, A17).
 - A10 frame line, the Lead's decision 1: practice governs how to work, never a right.
 - 2e, N9, P8 (Ж): comparison keys stay as prepared before launch (S12); night rows wait for the night-mode card (U10).
@@ -50,7 +50,7 @@ Inputs: brief `forge/specs/20261208-spec-walk-p2-4-brief.md` (row p2e, section 3
 - G3.5 `unknown` on no VCS: data, presence. Errs toward `unknown`. Adversarial input: a narrowing `change_ref`; the base prints and is checked at G3.C.
 - `knowledge.py` person-only list grows, plus the `stops_waived` waive option: intent, safety (P13). Errs toward refusing (unchanged). Adversarial inputs: A10 #6.
 - G3.1 accepts `before_from: other` as provisional: data, shape. Its truth: G3.C critic.
-- G2.1 counts a health check the tool ran, or a `record` one with its evidence row: data, presence (U1). Errs toward not counted. Adversarial input: a `record` run with no evidence row.
+- G2.1 counts as proven a health check the tool ran, or a `record` one with its evidence row: data, presence (U1). Errs toward "not proven", never toward dropping. Adversarial input: a `record` run with no evidence row -> kept, marked "by the agent's word, no proof", named (W-383).
 - `lower_layer` refusal removed: the field feeds a view, no gate.
 - How checked lists X7: data, presence.
 - Loop thresholds: code counts them (data, shape); passing one takes the person's word (intent).
@@ -150,7 +150,7 @@ New: Old unchanged, + lines:
 New: C3-6 key `stand` fields (address, liveness command, build-identity command, `build_identity_timeout_s` default 30: `source_must_be: any`; `account`, `secret_names`: person, S10; `since: 1`);
 
 #2 Old: key `stand` absent -> "no environment" with attempt (G2.1);
-New: key `stand` absent -> the `product` performer looks for the stand the project names (README, CI config, earlier stories' knowledge) and sets address and commands `found:<how>`; `account` and `secret_names` only by the person's answer (S10: a found account is a proposal, never a right, A10); none found -> "no environment" with attempt (G2.1); a health check by the project's own command counts at G2.1 by C4-4's two roads (U1, p2b): tool-run (`run_tests.py run`, `command_from: agent`, or `stand.py probe`), or `record`ed (a stand the tools cannot reach) only with its evidence row (`evidence.py`); none -> not counted, named; a probe replaces neither (AR-7);
+New: key `stand` absent -> the `product` performer looks for the stand the project names (README, CI config, earlier stories' knowledge) and sets address and commands `found:<how>`; `account` and `secret_names` only by the person's answer (S10: a found account is a proposal, never a right, A10); none found -> "no environment" with attempt (G2.1); a health check by the project's own command counts at G2.1 by C4-4's two roads (U1, p2b): tool-run (`run_tests.py run`, `command_from: agent`, or `stand.py probe`), or `record`ed (a stand the tools cannot reach), proven only with its evidence row (`evidence.py`); with none it is kept, marked "by the agent's word, no proof", and named in the facts' Not proven list, never a silent pass, never dropped (W-383); a probe replaces neither (AR-7);
 
 #3 Old: the build command over 30 s -> `unmeasured: timeout`, the run goes on;
 New: the build command over `build_identity_timeout_s` (default 30; the project's practice or the person's word replaces it, ruling К) -> `unmeasured: timeout`, the run goes on;
@@ -160,7 +160,7 @@ New: -> the run records the new identity; K4 a 45 s build-identity command with 
 
 #5 Old: plan v1.8; plan v1.10 F14.
 New: plan v1.8; plan v1.10 F14; S10 (`stand` field sources, C3-6 K10).
-- project differs: stand address and commands -> found by the performer or the person's word; account and secret names -> the person only (S10); build identity -> the project's command, else `unmeasured`, named; its duration -> `build_identity_timeout_s`; the health check -> the project's command, tool-run or `record`ed with its evidence (C4-4, U1); no VCS -> `tests_commit: unknown: no VCS`; probe block layout -> n/a -- package-internal.
+- project differs: stand address and commands -> found by the performer or the person's word; account and secret names -> the person only (S10); build identity -> the project's command, else `unmeasured`, named; its duration -> `build_identity_timeout_s`; the health check -> the project's command, tool-run or `record`ed, proven by its evidence, else kept marked "by the agent's word, no proof" (C4-4, U1, W-383); no VCS -> `tests_commit: unknown: no VCS`; probe block layout -> n/a -- package-internal.
 - free agent: no -- it checks stand and build by hand; the card does it once per run, masks secrets, and never counts a green from another build.
 - third question (`stand.py`, plan ruling З): `probe` is a small helper plus safety -- one block, secrets masked by the one secret table before print and store (AR-15); it never gates (the project's own check counts, U1); the lease is A29's; stays.
 
@@ -396,7 +396,7 @@ New: address, commands, `build_identity_timeout_s`, A29 fields: any;
 ## 6. Edges with invariants
 
 - `mock_base` is found and proposed (Г), and a write into it still needs a tests root. Invariant: a found base is a proposal; only the person's approval opens a write (A7 #3, #10, #12). A waived G3.P writes none; F75's yes does, by the approval move (A7 #10, K5; U5).
-- A health check at G2.1 (U1). Invariant: it counts only tool-run, or `record`ed with its evidence row; a probe replaces neither (A9 #2).
+- A health check at G2.1 (U1). Invariant: it is proven only tool-run, or `record`ed with its evidence row; one without evidence is kept, marked and named, never a silent pass nor dropped (W-383); a probe replaces neither (A9 #2).
 - A10 fences. Invariant: project practice governs how to work, never a right; entries stand under their own fence (A10 #1-#3, #7).
 - Loop thresholds keep the work and name the rest (К). Invariants: no fix lost and no round past the row without the person's word (A13); no run's output lost and no third timed-out run on the same timeout without the person's word (A14).
 - Closed record rows keep `other` beside them (Д). Invariant: no closed vocabulary refuses the project's word; `other` is provisional through X6 and judged by the critic (A7, A15, A17; A16 has it already).
@@ -455,3 +455,4 @@ None open: r0's F1 and F2 are decided by U7 and U8 and written in section 3b.
 - U9 -> as E1.
 - U10 -> E2, E5 lines; A12 unchanged: no night or report line there at the base (Grep `night` -i: 5 lines, A10 (2), A11, A14, A19) -> section 3.
 - U2-U6, U11, U12 -> n/a: no p2e text named (U5 cited in A7 #10).
+- W-383 (U1 corrected) -> a `record` health check without evidence is kept, marked "by the agent's word, no proof", named: A9 #2 and its two-question line; sections 1, 6.

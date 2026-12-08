@@ -45,19 +45,19 @@ C4-2.3. Old: "run through `run_tests.py`; restore from the copy;"
 New: "run the project's test command through `run_tests.py` (it binds the run to the record; any runner); the critic reads that run's result and raw output and judges whether the probed test failed on the planted break (a `runner-forms.yaml` summary helps, never decides; ruling Е, P27); cannot tell -> `impossible` with why; restore from the copy;"
 
 C4-2.4. Old: "- deps: C4-1 (launch road), C4-4, C3-5 (preview);"
-New: "- deps: C4-1 (launch road), C4-4 (`--rerun-of`, a `record` run's evidence; T5), C3-5 (facts), C3-1 (`delivery` row, `doc_sha256`);"
+New: "- deps: C4-1 (launch road), C4-4 (`--rerun-of`; a `record` run's evidence or its "no proof" mark; T5, W-383), C3-5 (facts), C3-1 (`delivery` row, `doc_sha256`);"
 
 C4-2.5. Old: "K4 round 3 never launched (F8)."
-New: "K4 round 3 never launched (F8); K5 each document read yields one round row with `doc_sha256` equal to the read file's sha256, with a finding or none; a re-read of a changed document is a new round row (S3); K6 a probe whose output matches no runner form -> the critic's verdict from the raw output, or `impossible` with why, never `failed` by default; K7 a `command_from: agent` run -> one re-run row (`rerun_of`) before the probes and the critic's verdict on both outputs; a `record` run -> its evidence opened, no re-run; a probe counted as neither."
+New: "K4 round 3 never launched (F8); K5 each document read yields one round row with `doc_sha256` equal to the read file's sha256, with a finding or none; a re-read of a changed document is a new round row (S3); K6 a probe whose output matches no runner form -> the critic's verdict from the raw output, or `impossible` with why, never `failed` by default; K7 a `command_from: agent` run -> one re-run row (`rerun_of`) before the probes and the critic's verdict on both outputs; a `record` run -> its evidence opened, no re-run; a `record` run with no evidence -> kept, marked "by the agent's word, no proof" (C4-4), no relaunch; a probe counted as neither."
 
 C4-2.6. Old: "round count, context equality | frame 2c ORDER, 3 G4.C/G4.5, F8, plan V25."
-New: "round count, context equality, `doc_sha256` per read, unmatched runner output, re-run and `record` evidence | frame 2c ORDER, 3 G4.C/G4.5, F8, plan V25, S3, ruling Е, T5.
-- project differs: test runner and command -> the project's (a probe runs the project's command; an output no runner form knows is judged by the critic from the raw output, Е); tests code cannot reach (CI, a remote stand) -> a `record` run with evidence, opened by the critic (T5); a project lacking the command a probe needs -> `impossible` with why, "not proven" in the report; the document's form and place -> the project's (read at its `delivery` path, S3); gates G3/G4/G6 and fix rounds -> one for all (plan positions 4, 5; F8 a loop threshold whose exit `to_report` keeps the work, К); probe folder -> n/a -- package-internal (И).
+New: "round count, context equality, `doc_sha256` per read, unmatched runner output, re-run, `record` evidence and its "no proof" mark | frame 2c ORDER, 3 G4.C/G4.5, F8, plan V25, S3, ruling Е, T5, W-383.
+- project differs: test runner and command -> the project's (a probe runs the project's command; an output no runner form knows is judged by the critic from the raw output, Е); tests code cannot reach (CI, a remote stand) -> a `record` run, its evidence opened by the critic, or with none kept and marked "by the agent's word, no proof" (C4-4, T5, W-383); a project lacking the command a probe needs -> `impossible` with why, "not proven" in the report; the document's form and place -> the project's (read at its `delivery` path, S3); gates G3/G4/G6 and fix rounds -> one for all (plan positions 4, 5; F8 a loop threshold whose exit `to_report` keeps the work, К); probe folder -> n/a -- package-internal (И).
 - free agent: no -- a free agent reviews its own work in the same context; a fresh critic reading the shown file and probing each autotest is the gate the owner keeps (positions 4, 5; P30); the product is touched only by a probe restored and compared by hash.
 - third question: `critic.py` -- a gate; stays."
 
 C4-2.7. Old: "relaunched for the unprobed tests only, counted in F8 (N5)."
-New: "relaunched for the unprobed tests and the agent-command runs with no counted re-run only (C4-4), counted in F8 (N5). Re-run and evidence (C4-4 names the runs, T5; owner word W-379): for a run with `command_from: agent` the critic, before its probes, re-runs one test it picks on the intact tree (`run_tests.py run --rerun-of <run-id>`) and judges the two outputs (the tool prints only same / differs / unknown per test; P27); for a `record` run it opens the run's linked evidence (G4.C) and owes no re-run; a probe replaces neither: it shows a test can fail, not that a pass happened."
+New: "relaunched for the unprobed tests and the agent-command runs with no counted re-run only (C4-4), counted in F8 (N5). Re-run and evidence (C4-4 names the runs, T5; owner word W-379): for a run with `command_from: agent` the critic, before its probes, re-runs one test it picks on the intact tree (`run_tests.py run --rerun-of <run-id>`) and judges the two outputs (the tool prints only same / differs / unknown per test; P27); for a `record` run it opens the linked evidence that exists (G4.C) and owes no re-run; a `record` run with none is never dropped: kept and shown marked "by the agent's word, no proof" (C4-4, owner word W-383); a probe replaces neither: it shows a test can fail, not that a pass happened."
 
 **C4-3** (part 3b, card "Stops, question forms, `ask.py`")
 
@@ -134,7 +134,7 @@ C4-1 and frame 2a places named below are in p2a1.
 | person's pass binds to the same step and row, lifts that debt only | frame 2a, C4-1.6, C4-3.4, K8, C4-3 K6 | P13, AR-27 (result stays unproven) |
 | answer under any launch env -> refused with a door; the session writes the reply | C4-3.5, .12, C4-1.12, C3-1 N6 (unchanged), K7 | AR-9, RULES "Refusals and doors" |
 | two waivers -> each stop its own row and answer | C4-3.2, C4-1.10, K9, C4-3 K5 | S1 |
-| agent-command run / `record` run at G4 -> one re-run / evidence opened; never a probe | C4-2.7, K7 | AR-27, P26 |
+| agent-command run / `record` run at G4 -> one re-run / evidence opened, none -> kept, marked "no proof"; never a probe | C4-2.7, K7 | AR-27, P26, W-383 |
 | revocation by the person only, through `ask.py` | C4-3.6, fork P2A-2 | P13; history kept (frame 2a "Derived") |
 | G6.P never waived | C4-1.10, C4-3.2, K9, C4-3 K5 | D-38 |
 | a critical question never waived | C4-1.10, C4-3.2, K9 | decision 1 |
@@ -189,5 +189,6 @@ P2A-5 (review N1; C3-6 is phase 1's; decided (a), U15: the Lead applies). `set s
 - N8 -> C4-3.3, C4-3.11, C4-3 K8: `--scope project` question and answers as C4-9's files, no record row.
 - N9 -> C4-3.5, .12, K7: any launch env refused; the session writes, the conductor classes (C4-1.12, .6, K8: p2a1).
 - U1 -> C4-2.7, .4, .5 (K7), .6. U11 -> section 10 (P2A-3, -4 decided), C4-3.3, K9. U15 -> split into p2a1 / p2a2, P2A-5 marked decided.
-- p2b F2 (U1 class, routed by the Lead) -> C4-2.7's first clause: the G4.5-unmet relaunch also covers agent-command runs with no counted re-run, P17's words (C4-4); a `record` run without evidence is not counted per C4-4, no relaunch.
+- p2b F2 (U1 class, routed by the Lead) -> C4-2.7's first clause: the G4.5-unmet relaunch also covers agent-command runs with no counted re-run, P17's words (C4-4); a `record` run without evidence does not relaunch the critic (G4.5 covers re-runs only).
+- W-383 -> C4-2.7, .4, .5 (K7), .6 (test row, project differs), section 6: a `record` run without evidence is never dropped, kept and shown "by the agent's word, no proof" (C4-4); the critic opens the evidence that exists, owes no re-run.
 - Not fixed: none. Sections 4, 5 compressed for the size cap; section 1 cut to this file's cards.

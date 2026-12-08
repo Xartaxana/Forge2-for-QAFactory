@@ -28,7 +28,7 @@ Manifest
 **Checks added or altered** (owner; class):
 - `bugs.severity`: the r1 shape check (`enum_from: severities.yaml`) leaves; any word or none accepted (data; none -- removed). P4.
 - Not proven, Not critiqued, Left to you items of A33, A34, A35: listed by code in the facts (data; xref) and held by the document in any form (judgment: the G6 critic, accepted at G6.P by the person; P27). P5, P6.
-- A34 L8: a test result the agent brings -> C4-4's two roads: `command_from: agent` gets the critic's one re-run, a `record` run counts only with evidence the critic opens; a probe replaces neither (judgment: critic at G4; C4-4's one text, T5, U1).
+- A34 L8: a test result the agent brings -> C4-4's two roads: `command_from: agent` gets the critic's one re-run; a `record` run is proven only by evidence the critic opens, else kept and shown "by the agent's word, no proof", a green "not proven" with its command, a suspected bug at G5.P with its steps (W-383); a probe replaces neither (judgment: critic at G4; C4-4's one text, T5, U1).
 - No gate row is added: frame section 3 holds 40 rows since X7, with part 4-3's five 45, exactly the `gate_rules` ceiling 45 of `forge/budgets.json` (the Lead's measurement, apply review S-a; my Grep `^\| (G[0-9]|X[0-9]|D[0-9])[^ ]* \|` on the frame: 39, plus W1 = 40). A new gate row here would pass the ceiling: a fork for the owner, never added.
 
 **DoD of the application**: each Old found once at the applier's base (`grep -F -c`); `python -B forge/tools/refs.py check` green; `grep -c -E '^### A3[1-5] '` on part 10 = 5 before and after; `grep -c 'project differs:'` = 1 in each of A31-A35; no gate row added (frame section 3 row count 40 unchanged); `wc -c` of this draft at most 40,000.
@@ -144,10 +144,10 @@ P31. Old: ""our marker", `tests[].provisional`, `qa-provisional: P-n` -> dropped
 New: ""our marker", `tests[].provisional`, `qa-provisional: P-n` -> dropped as factory forms: forge 2 has no marker or provisional-row form (a mock's home is A7); the project's own markers (a quarantine or known-failure tag, by its norms, A32 L13) are its practice: read, and judged against the requirement like any test;"
 
 P32. Old: "read every test first, then probe; never rerun a green the record holds;"
-New: "read every test first, then probe; never rerun a green `run_tests.py` ran from key `commands`; the exceptions are C4-4's one text (T5): a run with `command_from: agent` gets the critic's one re-run of a test it picks, a `record` run counts only with its evidence, which the critic opens, and a probe replaces neither;"
+New: "read every test first, then probe; never rerun a green `run_tests.py` ran from key `commands`; the exceptions are C4-4's one text (T5): a run with `command_from: agent` gets the critic's one re-run of a test it picks, a `record` run is proven only by its evidence, which the critic opens, and with none is kept, shown "by the agent's word, no proof" (W-383); a probe replaces neither;"
 
 P33. Insert after the line starting "- rows: 45 = C 13, D 29, X 3.":
-"- project differs: the project's markers and review norms (entries with links) -> read as its practice, followed where they weaken no frame rule (E3); round limit -> A13 `fix_rounds_max`, a factory loop threshold whose door keeps the work and names the rest (ruling К); a test result the agent brings -> C4-4's two roads (T5): `command_from: agent` re-run once by the critic, a `record` run counted only with its evidence; criteria entries, note rows, `observed_red` -> n/a -- package-internal."
+"- project differs: the project's markers and review norms (entries with links) -> read as its practice, followed where they weaken no frame rule (E3); round limit -> A13 `fix_rounds_max`, a factory loop threshold whose door keeps the work and names the rest (ruling К); a test result the agent brings -> C4-4's two roads (T5): `command_from: agent` re-run once by the critic, a `record` run proven only by its evidence, else kept, shown "by the agent's word, no proof" (W-383); criteria entries, note rows, `observed_red` -> n/a -- package-internal."
 "- free agent: no -- a free agent has no second reader; the critic's notes add what was not looked at and cost no round."
 
 ### 2.6 Card A35
@@ -267,7 +267,7 @@ New: "`run_stage.py` (calls `facts`, frame 2c ORDER), `context.py` (prints the d
 - p1a A34: P28-P30. p1c A34 ("unchanged beyond `other`"): no change; A34 L9 causes are `red-causes.yaml` with `other` already.
 - p1a A35: P34, P35, P39, P40, P47; L16 (P21 by code) untouched. p1b A35: verbatim in P34, P45; L21 unchanged. p1c A35: P34, P38, P41, P45, P49.
 - PL15: P48, writer by U3 (`docs_build.py` builds no report, ruling З). Coordinator's gate-count line: P1, no gate row added.
-- T1: `left_incomplete` by p2c's list (P48). T3: every "prints", "built by code into", "template" -> facts or default-form item. T5: P32, P33 cite C4-4 (U1). T7: A34 L12, A33 L20 (section 3).
+- T1: `left_incomplete` by p2c's list (P48). T3: every "prints", "built by code into", "template" -> facts or default-form item. T5: P32, P33 cite C4-4 (U1, W-383). T7: A34 L12, A33 L20 (section 3).
 - A37 Q8: text A by pointer (P53, U12).
 
 ## 6. Edges with invariants (added by this draft)
@@ -276,7 +276,7 @@ New: "`run_stage.py` (calls `facts`, frame 2c ORDER), `context.py` (prints the d
 - A project level word with no rung match -> `rung: other: <words>`, provisional through X6 (invariant: a level word is never refused).
 - A severity word outside the default words -> recorded and exported as is (invariant: a project vocabulary replaces the default with no factory change).
 - A found bug template with no place for a default-form item -> written in its style where it allows, never a refusal or a debt (invariant: no refusal for form).
-- A test result the agent brings -> C4-4's two roads: `command_from: agent` re-run once by the critic, a `record` run counted only with evidence the critic opens; a probe replaces neither (invariant: a result never stands on the agent's word alone, T5, U1).
+- A test result the agent brings -> C4-4's two roads: `command_from: agent` re-run once by the critic, a `record` run proven only by evidence the critic opens, else kept and shown "by the agent's word, no proof" (C4-4); a probe replaces neither (invariant: a result never passes as proven on the agent's word, and nothing it brings is dropped, T5, U1, W-383).
 - Notes, Not proven, Left to you of any length -> listed whole (invariant: no row budget on what the person reads, W-353).
 - No `stand` account and no seeding practice -> a generated account, never a global admin (invariant: rights are never widened by a default).
 - No build before the change -> said, never a silent pass of the self-question (invariant: an unknown is named).
@@ -331,4 +331,5 @@ Blind spots (critic.md): transitive -- the factory files named in the owns do no
 - B4/U9 -> three trail line references named by section, heading, card -> section 9.
 - S1/U12 -> A37 text A by pointer -> P53, section 5.
 - U12 -> Q1, Q4, Q5 ruled (a); "fork Q1" in P34, P51, section 3 reads U12.
+- W-383 (U1 corrected) -> a `record` run with no evidence kept, shown "by the agent's word, no proof", never dropped -> P32, P33, section 1 checks, section 5, section 6.
 - U2, U4-U8, U10, U11 name no p4 text: no change.
