@@ -20,6 +20,7 @@ Both drafts follow this file: forge/specs/20261208-spec-walk-prestart-gaps-draft
 - **R18 (finding 4, replay wall).** The replay's wall time is written by the replay tool from its own clock as `wall_s` on A25's `runs` row (A25 owns the field); the agent relaunch wall is A1's launch measure; the report facts compare the two.
 - **R19 (finding 6, both-order judging).** One rejudge by fresh critics with the same key; still order-dependent or a control still failing -> `unmeasured`, named, no advantage claimed (the stricter reading of C2-6). No further rejudge.
 - **R20 (finding 7, order carrier).** "The order the test plan states" is the order of the checks listed in one `check_group` row: the group's check list reaches the stage-4 group's context as it stands; no other order field (R15).
+- **R21 (part 2 r2 Q15, the direct-entry debtor at `reds` and `report`).** (a): every stage after `plan` that may write requirements gets, while `plan` has no `exits` row, the same conditional `expectations`/`checks` leaves and the told-at-entry `context.py` line as `tests` (PQ5, PQ50), with its test rows; drafted in the next round of part 2.
 
 ## Seams
 
