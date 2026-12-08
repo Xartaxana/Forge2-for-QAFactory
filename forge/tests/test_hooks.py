@@ -255,8 +255,10 @@ def test_table_real_seed_rows():
 
 # expected from: the brief's section 3 Pre-push steps and Owner-word edges (fixed order, first refusal stops, ci.py exit
 # 0 passes, anything else refuses); B8 part4b-2:15, 21 (remote.json, other remote, measure_cleared, W-id refused: F237)
-def steps(tmp_path, monkeypatch, remote, url="o", ents=(), msg="m", ref="refs/heads/main", ci=0, blob="clean", walk=None):
+def steps(tmp_path, monkeypatch, remote, url="o", ents=(), msg="m", ref="refs/heads/main", ci=0, blob="clean", walk=None, reg=None):
     root = mkroot(tmp_path, remote if remote != "absent" else None, ci is not None)
+    if reg is not None:
+        put(root + "/forge/owner-words.yaml", json.dumps({"schema": "words/2", "records": reg}))
     if remote == "absent":
         os.remove(root + "/forge/remote.json")
     if ci:
@@ -305,13 +307,24 @@ def test_pre_push_steps(tmp_path, monkeypatch, kw, door, ci_ran):
     assert door != "measure" or ("F88" in res[0]) == (kw["remote"]["measure_cleared"] is None)
 
 
-def test_pre_push_measure_tagged(tmp_path, monkeypatch):
-    """expected from: N2 (W-390): a tagged W id in measure_cleared takes the resolve path (words.py not built), a two-letter
-    tag is malformed, as the plain form was."""
-    res, _ = steps(tmp_path, monkeypatch, remote=ok("W-401KQZ"), ents=["measure/r.txt"])
-    assert res[1] == "measure" and "cannot resolve W-401KQZ: " + pp.MEASURE_ID_DOOR in res[0] and "not built" not in res[0]
-    res, _ = steps(tmp_path, monkeypatch, remote=ok("W-401KQ"), ents=["measure/r.txt"])
-    assert res[1] == "measure" and "malformed" in res[0]
+REG = [{"id": "W-401KQZ", "kind": "word"}, {"id": "W-5", "kind": "word"}, {"id": "W-6", "kind": "word", "supersedes": "W-5"},
+       {"id": "D-7", "kind": "decision"}]
+
+
+@pytest.mark.parametrize("cid,reg,want", [
+    ("W-401KQZ", REG, None), ("W-9", REG, "not in forge/owner-words.yaml"), ("W-401KQZ", None, "unreadable"),
+    ("W-5", REG, "superseded by W-6"), ("D-7", REG, None), ("W-401KQ", REG, "malformed")])
+def test_pre_push_measure_id(tmp_path, monkeypatch, cid, reg, want):
+    """expected from: F237 (a) and part4b-2 carriers row: a live kind-word id clears; absent, unreadable, superseded (newer id
+    named) are refused with the one door; a decision is never the owner's word; a two-letter tag is malformed."""
+    res, _ = steps(tmp_path, monkeypatch, remote=ok(cid), ents=["measure/r.txt"], reg=reg)
+    if cid == "W-401KQZ" and reg is REG:
+        assert res is None
+    elif cid == "D-7":
+        assert res[1] == "measure" and "cannot resolve D-7: kind decision, wants word " + pp.MEASURE_ID_DOOR in res[0]
+    else:
+        assert res[1] == "measure" and want in res[0]
+        assert "malformed" in res[0] or "cannot resolve %s: " % cid in res[0] and res[0].endswith(pp.MEASURE_ID_DOOR)
 
 
 def test_pre_push_lines(monkeypatch, tmp_path):
