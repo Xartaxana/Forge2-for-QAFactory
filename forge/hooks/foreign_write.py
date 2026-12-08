@@ -364,6 +364,7 @@ def writes(head, args, ps):
 
 
 Cmd = namedtuple("Cmd", "head args cwd ps env")  # ONE parsed command: head word, its arguments, base dir, shell, VAR= prefixes
+ASSIGN = re.compile(r"[A-Za-z_]\w*=")  # a VAR= word: ONE pattern for parse's prefixes and walk's export (bugs-1208b N5)
 
 
 def parse(words, cwd, ps, env=None):
@@ -371,7 +372,7 @@ def parse(words, cwd, ps, env=None):
     (bugs-1208b N2); the segment's VAR= prefixes override it. A wrapper head (`env`, `timeout`...) is not read: W-253, D-31.
     Residual: `set -a`, `declare -x`, PowerShell `$env:X=`."""
     env = dict(env or {})
-    while words and re.match(r"[A-Za-z_]\w*=", words[0]):
+    while words and ASSIGN.match(words[0]):
         k, _, env[k] = words[0].partition("=")
         words = words[1:]
     if not words:
@@ -425,7 +426,7 @@ def walk(cmd, cwd, ps):
             if c and c.head in CD:
                 cwd = new_cwd(c)
             if c and c.head == "export":
-                env = dict(env, **dict(a.split("=", 1) for a in c.args if re.match(r"[A-Za-z_]\w*=", a)))
+                env = dict(env, **dict(a.split("=", 1) for a in c.args if ASSIGN.match(a)))
 
 
 def targets(cmd, cwd, ps):
@@ -584,9 +585,14 @@ def judged_trees(t):
     """The checkouts whose state a git command changes, from git_target, the places git_writes judges (bugs-1208b R1, N1: a
     named main checkout was judged by the cwd clone or worktree): the work tree (else the chain's tree) and the checkout of
     the git dir (else the chain's tree). A git dir `<X>/.git` is X's checkout (measured: git answers no toplevel inside a git
-    dir); any other (bare, worktrees/<w>, separate) is judged as itself: is_main_checkout reads it, the rest errs to refusing."""
+    dir); any other (bare, worktrees/<w>, separate) is judged as itself: is_main_checkout reads it, the rest errs to refusing
+    (AR-27). A work tree in no repository (journal's NO_REPO), apart from the git dir, is judged by the git dir alone (bugs-1208b
+    N3: `--work-tree=<plain dir> add -A` from a worktree writes that dir and the worktree's index, never main)."""
     gd = posixpath.dirname(t.gd) if t.gd and posixpath.basename(t.gd).lower() == ".git" else t.gd
-    return list(dict.fromkeys([t.wt or t.tree, gd or t.tree]))
+    work, gd = t.wt or t.tree, gd or t.tree
+    if work != gd and HIO.tool_module("journal").NO_REPO in HIO.is_main_checkout(work)[1]:  # an unknown keeps both (AR-27)
+        return [gd]
+    return list(dict.fromkeys([work, gd]))
 
 
 PANE_DOOR = "the owner presses the control in the pane, or tells the Lead, who writes it with her W-id"

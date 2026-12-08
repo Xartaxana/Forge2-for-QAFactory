@@ -1613,9 +1613,11 @@ def test_main_checkout_rule_scratch_clone(mr, tmp_path):  # L-78: git checkout /
     assert got(c, "git checkout -b y") is None and got(r, "git -C %s checkout -b y2" % c) is None  # a clone: allowed, plain and by -C
     assert got(c, "git -C %s checkout side" % r)[1] == "b" and got(r, "git checkout side")[1] == "b"  # main: still refused
     assert got(wt, "git checkout side") is None and got(wt, "git -C %s checkout side" % r)[1] == "b"  # linked worktree: today's rules
-    # expected from: dispatch t-9570 edges R1, R2, N1, N2 (bugs-1208b F2): the NAMED tree is judged, its branch and its dirt
+    # expected from: dispatch t-9570 edges R1, R2, N1, N2, N3, T1 (bugs-1208b F2): the NAMED tree is judged, its branch and its dirt
     put(r + "/u.txt", "x\n")  # main dirty, the clone clean: a letter that reads the tree must read the named one
     m, n = "--git-dir=%s/.git --work-tree=%s" % (r, r), "--git-dir=%s/.git --work-tree=%s" % (c, c)
+    out = str(tmp_path / "out")  # N3: a plain directory, no repository's checkout
+    os.makedirs(out)
     try:
         for cwd, cmd, want in (
                 (c, "git %s checkout -b q" % m, "b"), (c, "GIT_DIR=%s/.git GIT_WORK_TREE=%s git checkout -b q" % (r, r), "b"),
@@ -1623,7 +1625,10 @@ def test_main_checkout_rule_scratch_clone(mr, tmp_path):  # L-78: git checkout /
                 (c, "git %s stash" % m, "a"), (c, "git --git-dir %s/.git --work-tree %s reset --hard" % (r, r), "a"),
                 (c, "cd %s && git %s clean -fd" % (c, m), "a"), (c, "git %s checkout -b z" % n, 0),
                 (c, "GIT_WORK_TREE=%s git stash" % r, "a"), (c, "git --work-tree=%s clean -fd" % r, "a"),
-                (wt, "git %s checkout -b q" % m, "b"), (c, "export GIT_DIR=%s/.git; git checkout -b q" % r, "b")):
+                (wt, "git %s checkout -b q" % m, "b"), (c, "export GIT_DIR=%s/.git; git checkout -b q" % r, "b"),
+                (wt, "git --work-tree=%s checkout HEAD -- ." % out, 0), (wt, "git --work-tree=%s add -A" % out, 0),
+                (c, "git --work-tree=%s checkout HEAD -- ." % out, 0), (c, "git --git-dir=%s --work-tree=%s checkout -b x" % (out, out), "b"),
+                (c, "(export GIT_DIR=%s/.git); git checkout -b q" % r, 0)):
             assert (got(cwd, cmd) or (0, 0))[1] == want, cmd
     finally:
         os.remove(r + "/u.txt")
