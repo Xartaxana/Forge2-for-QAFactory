@@ -53,7 +53,7 @@ Checks added or altered (owner, class):
 - hook: in a place she set under a `product` root, a new or story-created file -- data (code), safety (P13).
 - X5 exempts a story-created file a live row names; a row on an existing file exempts nothing -- data (code), safety.
 - a found place under a `product` root opens nothing, becomes a G6.P entry -- data (code), safety; her answer -- intent.
-- facts item "Project places" -- data, presence; the critic's read of each row's path against its place -- judgment (gate critic, accepted at the stop by the person), judgment (P27).
+- facts item "Project places" -- data, presence; the critic's read of each row's path against its place -- judgment (gate critic, accepted by the person at the stop), judgment (P27).
 - probe path by A2's matcher, inline-test file `impossible` -- data, safety.
 - C4-4 exit 0 by exit code, empty output `not_reached` -- data, shape; the raw read -- judgment (G4.C critic), judgment.
 - A35 branch ban -- judgment (`report` performer, G6 critic), judgment; its door -- intent (her word at G6.P).
@@ -62,7 +62,7 @@ Checks added or altered (owner, class):
 Direction of error and adversarial inputs (a knowledge value now opens writes; the exit code now decides a result):
 - F1 errs toward closed; adversarial inputs and residual in P9, plus: `evidence_place ../x` from `found:` -> refused at `set`; a link out of a place -> judged after resolving; comparison -> the default place.
 - F2 toward closed: a probe at `a.xyz` -> refused; an approved `**` glob is her word (A2's residual).
-- F3 toward green on exit 0, guarded by the raw read: exit 0 with failures in unparsed output -> the G4.C critic's finding row; `--key test` off the re-run list -> still read raw; at G2.1 and `reds` (no G4 critic) the run stands shown with mark and command: residual. F9 toward unknown: exit 0, 0 bytes -> `not_reached`.
+- F3 toward green on exit 0, guarded by the raw read: failures in unparsed output -> the G4.C critic's finding row; `--key test` off the re-run list -> read raw; at G2.1 and `reds` (no G4 critic) shown with mark and command: residual. F9 toward unknown: exit 0, 0 bytes -> `not_reached`.
 
 Readers (no brief readers list; searched by hand):
 - spec parts changed (frame, part2b, part3, part3b, part4, part4-2, part5, part7, part10): Grep `forge2-light-factory-spec` less `forge/specs/` -> `forge/board/plan.json` 97, `forge/refs.json` 14, `README.md` 1 (outside READER_ROOTS), owner-words and two journals (RECORDS). plan.json -- unchanged (titles; A2's is finding 8, the Lead's); refs.json -- unchanged (ids, files); `refs.py` -- unchanged (reads `### <id> `).
@@ -215,23 +215,22 @@ factory/RULES.md keeps the owner's words ("the project has no e2e level at all")
 
 - t-9671, L-14 draft r2 (`forge/specs/20261208-spec-walk-l14-draft.md`: L14-1..14 in C2-2, C4-3; F1-a C4-1, F1-b C3-1 Delivers, F1-c C4-6, F2-a..c A29): no shared Old (Grep `docs_place|evidence_place|project place|granted roots`: 0; with `C4-3` added: 55). C3-1: F1-b is the question-row fields, P46 the `project differs:` line: disjoint. Shared meaning, no text overlap: L14-6 rewrites C4-3's G6.P message and names what `ask.py ask --form approve` reads from `docs_build.py facts` (C3-5); P3, P15 put "Project places" and each found place under a `product` root on G6.P, P42 the branch question. Whichever lands second adds "Project places" (each such place an `ask.py ask --about knowledge:<key>` entry of the G6.P batch, L14-8) and the branch question to the G6.P read.
 - t-9673, reference draft (`forge/specs/20261208-spec-walk-reference-draft.md`: P1-P23 in part4-2 A15, part3 C3-8, part4-3 F76, part10 A31, the plan, the rulings, the board): no passage in C3-1 or C2-3 -- Grep `C3-1|C2-3|No passage` finds its own "No passage in C3-1 or C2-3." (contradiction 4) and "no passage here in C3-1 or C2-3" (note on t-9677); its other C3-1/C2-3 hits are A15 amends and an unchanged-readers table. P46, P47 overlap nothing. Grep `docs_place|evidence_place|granted roots`: 0 (with `C3-8` added: 24).
-- No sibling touches part3b C4-4/C4-8, part4 A2, part4-2 A10/A22, part5 A25, part7, part10 A35, C3-5, C3-6, C3-7, or the frame lines above.
+- No sibling touches C4-4, C4-8, A2, A10, A22, A25, part7, A35, C3-5..C3-7 or the frame lines above.
 
 ## 4. Small choices closed
 
 1. `md:<path>` is the value form of a folder in `accept_target` (the scalar `md` stays the default).
 2. A place path is judged after resolving `..` and links, as every root is.
-3. "Story-created" = absent from the story's first C3-4 snapshot (not tracked at its head, not among its untracked files); no snapshot or no VCS -> existing (AR-28). The hook opens new or story-created files in a place she set; X5 exempts one only once a live row of the running story names it; never across stories.
+3. "Story-created" = absent from the story's first C3-4 snapshot (not tracked at its head, not among its untracked files); no snapshot or no VCS -> existing (AR-28); an ignored file is not outward anyway (A2). The hook opens new or story-created files in a place she set; X5 exempts one only once a live row of the running story names it; never across stories.
 4. No whole-root refusal at `knowledge.py set`: under F7 a found root opens nothing under a `product` root and adds nothing inside `work_root` or a `tests` root; her word may set any place (P13).
 5. The exit-0 mark reads `summary: unknown: result by exit code`; empty output keeps its own edge (P55).
 6. A2's title follows F6's class (P13).
 7. Her G6.P yes rides the stop's batch as `ask.py ask --about knowledge:<key>` (the existing place road, A10); the delivering performer writes there after G6.P; files in the default place stay, no copy step.
-8. A25, frame 2g, C4-5 K2: verdicts in the class walk.
 
 ## 5. Trail
 
 Read (r1): the walk; the light plan (classes A-L, kept-hard, Решила сама, phases); the seams file; RULES sections; frame (axes, 2e, 2g, index); C2-3; C3-1, C3-5..C3-7; C4-4, C4-8; A2; A10, A22; A25; part7 section 1, A27; A32, A35; W-305, W-314; `refs.py`; `dispatch.py` READER_ROOTS, RECORDS; `critic.md` readers lines; the t-9671 draft.
-Read (r2): factory/RULES.md whole; factory-design.md up to "Что проверить до реализации" (code checks bans and permission before a protected action; the permitted write scope holds when a destination changes; tests follow the project's conventions: F7 agrees); this draft; verdict t-9677; the walk's findings; part4 A2; part3 C3-4, C3-6, C3-7, C3-5 lines by Grep; part4-2 A10, A22; part3b C4-4 lines by Grep; part5 A25 lines by Grep; the reference draft's passage list and lines 37, 353; L14-6 and the L14 passage list; `.git/HEAD`, `.git/refs/heads/`.
+Read (r2): RULES whole; factory-design.md up to "Что проверить до реализации" (code checks bans and permission before a protected action; the write scope holds when a destination changes: F7 agrees); this draft; verdict t-9677; the walk's findings; A2; C3-4, C3-6, C3-7; A10, A22; C3-5, C4-4, A25 lines by Grep; the reference draft's passage list, lines 37, 353; L14-6, the L14 passage list; `.git/HEAD`, `.git/refs/heads/`.
 
 Measured in r2 (Grep, as written, `-o` content; controls are the hits unless named):
 - Olds once on the working tree, one Grep per file, Olds as escaped alternatives: part4 13/13; part3 17/17 (P14-P24, P45, P46, P49, P53, P56, P57); part3b 8/8 (with P55); part4-2 7/7 (P27, P31-P35, P54); part5 3/3; part7 3/3; frame 4/4 (with P61). P42-P44, P47, P48 untouched (critic t-9677: 52/52 once at `ef430066`).

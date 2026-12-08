@@ -620,3 +620,5 @@
 {"ts": "2026-12-08T13:59:59Z", "task": "t-9688", "event": "dispatch", "by": "lead", "note": "role:designer handle:a17910ffe5bcdbf81 node: L-11"}
 {"ts": "2026-12-08T14:00:12Z", "task": "t-9689", "event": "prepare", "by": "lead", "note": "prepared: critic t-9689", "issued": true, "role": "critic", "dod": "`python -B -m pytest -q forge/tests/test_token_tools.py`"}
 {"ts": "2026-12-08T14:00:24Z", "task": "t-9689", "event": "dispatch", "by": "lead", "note": "role:critic handle:a014acf9a3b79539a reviewed:233796481ff1e66090d2727f85d4523f05a7b140"}
+{"ts": "2026-12-08T14:03:06Z", "task": "t-9687", "event": "return", "by": "lead", "note": "designer L-14 r4: 16 (F1-d reads the skip journal line, survives revocation), 17 (C3-5 project differs/free agent), 18-20; 39934 B; refs green"}
+{"ts": "2026-12-08T14:03:06Z", "task": "t-9679", "event": "return", "by": "lead", "note": "designer walk-fix r2: F7 (X5 story-created and row-named only; found place under product opens nothing), F8 reader sentences, F9 empty output, 4, 6, 7; class walk added P56-P61; P28 dropped"}
