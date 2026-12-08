@@ -183,7 +183,7 @@ All ruled; options in this file at 0a0e410.
 
 - "Approved for drafting" vs registry "waiting": Q1, ruled W-382. "The 46th row is X7": measured the 45th (F3): Q2, ruled.
 - r3 edge "no card-id heading": `### A37` is the card's only home; without it every `A37` in `forge/specs/*.md` is an unresolved id (refs.py `judged_reds`, no allow row). Kept; the apply moves it (A7). Edge "fix log at the end" vs "Revision block at the top": the top points to section 9.
-- U4 vs A10 Delivers (2) ("instructions come only from the stage page, the relaunch block and the person's answer rows"): the line is package text printed at entry, like the tool command lines; no conflict: (2) separates who may instruct from outside text, and the line is package text printed at entry, like the tool command lines.
+- U4 vs A10 Delivers (2) ("instructions come only from the stage page, the relaunch block and the person's answer rows"): the line is package text printed at entry, like the tool command lines; no conflict: (2) separates who may instruct from outside text.
 - r2: readers compressed, none dropped; W-360's open line met on the branch, not main: the Lead's at merge.
 - Fix the class: A31 intro -> L11 (Q8); three «существенн» reading hits fixed (F, G); every later stage gets the leave; needs forms walked: `reasons.yaml`, `expectation-sources.yaml`, `red-causes.yaml`, X7 (Q7).
 
