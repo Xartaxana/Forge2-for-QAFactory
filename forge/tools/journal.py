@@ -55,7 +55,7 @@ AGENT_NOTE_RE = re.compile(r"[a-z][a-z0-9-]*: ")
 CLOSING = ("accept", "reject")
 NOTE_MAX = 300
 # not after a letter, digit or hyphen: `backlog-audit-20261101` (a date slug) would jump the series by 20 million (t-2133 F2)
-TID = re.compile(r"(?<![A-Za-z0-9-])t-(\d+)")
+TID = re.compile(r"(?<![A-Za-z0-9-])t-(\d+)(?:[A-Z]{3})?")  # N5: plain or tagged; byte copy in hooks/dispatch_line.py::TASK
 LOCK_WAIT_S = 10
 # N1 (W-390): the ONE id grammar. A 3-capital tag keeps two sessions' ids apart across clones; plain ids stay valid forever.
 TAG_RE = re.compile(r"[A-Z]{3}")
@@ -338,15 +338,16 @@ def clone_ids(root):
             names = os.listdir(d)
         except OSError as exc:
             raise Refused("forge/specs/reviews is unreadable (%s): no id is issued" % exc)
-        top["forge/specs/reviews"] = max((int(m.group(1)) for m in (re.match(r"t-(\d+)-", n) for n in names) if m), default=0)
+        top["forge/specs/reviews"] = max((int(m.group(1)) for m in (re.match(r"t-(\d+)(?:[A-Z]{3})?-", n) for n in names) if m), default=0)
     return top
 
 
-def issue(root, seed_from, loaded):
+def issue(root, seed_from, loaded, session):
     """(task, extra line fields): 1 + the largest t-<digits> of every raw journal line and of clone_ids (B14 rule 1, L-143). The
     first issue, while no line carries `issued`, is seeded from the tracked files and --seed-from (the old forge's journal) too
     (t-1966 F7)."""
     entries, bad, _ = loaded
+    tag = tag_of(session_id(session))  # N5: no session, no id (never untagged)
     if any(not b.n for b in bad):  # an unreadable file: unknown is never zero
         raise Refused("a journal file is unreadable (%s): no id is issued" % "; ".join(bad))
     top = {"journal": max((ids_in(e[3]) for e in entries), default=0)}
@@ -355,7 +356,7 @@ def issue(root, seed_from, loaded):
     if first:
         if seed_from:
             print("seeded already: %s:%d" % first)
-        return "t-%d" % (max(top.values()) + 1), {"issued": True}
+        return "t-%d%s" % (max(top.values()) + 1, tag), {"issued": True}
     if not seed_from:
         raise Refused("first issue: pass --seed-from <the old forge's logs/journal>")
     out, why = git_text(root, ["grep", "-h", "-o", "-E", "(^|[^A-Za-z0-9-])t-[0-9]+"], 60, (0, 1))
@@ -375,7 +376,7 @@ def issue(root, seed_from, loaded):
     if not top[seed_from]:
         raise Refused("--seed-from %s holds no t-<digits> (wrong path?)" % seed_from)
     src, m = max(top.items(), key=lambda kv: kv[1])
-    return "t-%d" % (m + 1), {"issued": True, "seed": "%s; largest t-%d from %s" % (seed_from, m, src)}
+    return "t-%d%s" % (m + 1, tag), {"issued": True, "seed": "%s; largest t-%d from %s" % (seed_from, m, src)}
 
 
 CAUSES = ("spec", "capability", "recon", "tooling")  # B18 FH-2110: the four causes of a reject

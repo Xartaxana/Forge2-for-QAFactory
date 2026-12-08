@@ -597,7 +597,7 @@ def prepared(a, loaded, carry, bases, ctx):
     if loaded[1]:
         print("judged on an incomplete journal: %s" % "; ".join(loaded[1]))
     try:
-        task, extra = (a.task, {}) if a.task else journal.issue(a.root, a.seed_from, loaded)
+        task, extra = (a.task, {}) if a.task else journal.issue(a.root, a.seed_from, loaded, a.session)
     except journal.Refused as exc:
         print(exc)
         return 2

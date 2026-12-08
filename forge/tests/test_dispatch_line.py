@@ -166,3 +166,15 @@ def test_task_is_the_issuers_id_pattern():  # t-2133 N6, G1: a copy, not an impo
         mods.append(importlib.util.module_from_spec(spec))
         spec.loader.exec_module(mods[-1])
     assert mods[0].TASK.pattern == mods[1].TID.pattern
+
+
+def test_a_tagged_id_launches(tmp_path):  # draft N5: the hook reads t-<n><tag> whole and writes the line with that task
+    root = tmp_path
+    os.makedirs(root / "forge" / "tools")
+    shutil.copy(os.path.join(FORGE, "tools", "journal.py"), root / "forge" / "tools")
+    os.makedirs(root / "logs" / "journal")
+    (root / "logs" / "journal" / "prep.jsonl").write_text(json.dumps(
+        {"ts": "2026-11-25T10:00:00Z", "task": "t-2109KQZ", "event": "prepare", "by": "lead", "note": "n"}) + "\n")
+    r = subprocess.run([sys.executable, "-B", HOOK, "--root", str(root)], input=json.dumps(
+        pay("builder: t-2109KQZ x", {"agentId": "ab12"})).encode(), capture_output=True)
+    assert r.returncode == 0 and [x["task"] for x in journal_lines(root)] == ["t-2109KQZ"]

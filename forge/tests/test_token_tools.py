@@ -146,8 +146,8 @@ def test_journal_open_and_read(tmp_path, rows, tail, code, words):
      ["unparsable line 1 in o.jsonl", "incomplete"]),
     ({"o.jsonl": b'[1]\n'}, False, 1, ["unparsable line 1 in o.jsonl"]),
     ({"x.jsonl": None, "o.jsonl": b""}, False, 1, ["unreadable file x.jsonl", "incomplete"]),
-    ({".lock": b"left by a killed writer"}, True, 0, ["t-9@k"]),
-    ({"o.jsonl": b'{"ts": "x", "task": "t-1"}\n{"ts": "x", "event": "prepare"}\n'}, True, 0, ["t-9@k"]),  # t-2133 F6: no event, no task
+    ({".lock": b"left by a killed writer"}, True, 0, ["@k"]),
+    ({"o.jsonl": b'{"ts": "x", "task": "t-1"}\n{"ts": "x", "event": "prepare"}\n'}, True, 0, ["@k"]),  # t-2133 F6: no event, no task
 ])
 def test_journal_odd_files(tmp_path, files, write, code, words):
     for rel, data in files.items():
@@ -709,22 +709,23 @@ def jlines(root):
 # the launch line names a prepared, not closed id; the open list shows <task>@<session>, PREPARED with its age; K1, K2, K17)
 def test_prepare_then_dispatch_flow(tmp_path):
     seeded(tmp_path)
-    assert new(tmp_path, ["a"])[1].startswith("task: t-9\n") and new(tmp_path, ["b"], "s2")[1].startswith("task: t-10\n")  # K1
+    t9 = re.match(r"task: (t-9[A-Z]{3})\n", new(tmp_path, ["a"])[1]).group(1)  # K1, N5: the number as before, a tag after it
+    assert re.match(r"task: t-10[A-Z]{3}\n", new(tmp_path, ["b"], "s2")[1])
     got, out = new(tmp_path, ["a/sub"], "s3")  # inside the area t-9 holds: refused naming the holder, nothing written
-    assert got == 1 and "held: a/sub by t-9 (open)" in out and len(jlines(tmp_path)) == 3
+    assert got == 1 and ("held: a/sub by %s (open)" % t9) in out and len(jlines(tmp_path)) == 3
     assert new(tmp_path, ["c"], "s3")[0] == 0 and len(jlines(tmp_path)) == 4  # the refused request left no line behind
     p = jlines(tmp_path)[0]
     assert (p["event"], p["issued"], p["role"], p["dod"]) == ("prepare", True, "builder", "`python -B x.py`")
-    assert p["owns"] == ["a"] and "t-9@s1 PREPARED 0 min" in run("journal.py", ["open"], tmp_path)[1]
+    assert p["owns"] == ["a"] and (t9 + "@s1 PREPARED 0 min") in run("journal.py", ["open"], tmp_path)[1]
     assert jw(tmp_path, "dispatch", "h", "t-99", "s4")[0] == 2
-    assert jw(tmp_path, "dispatch", "role:critic h", "t-9", "s4")[0] == 0 and "issued" not in [x for x in jlines(tmp_path) if x["event"] == "dispatch"][0]
-    assert jw(tmp_path, "dispatch", "role:critic h", "t-9", "s4")[0] == 0  # a next attempt of a dispatched id (a critic's: no --run owed)
-    assert "t-9@s4\n" in run("journal.py", ["open"], tmp_path)[1]
-    assert "already closed" not in jw(tmp_path, "accept", "first", "t-9", "s4")[1]
-    assert "already closed by s4.jsonl:3: first" in jw(tmp_path, "accept", "second", "t-9", "s4")[1]  # K17: written, shown, exit 0
+    assert jw(tmp_path, "dispatch", "role:critic h", t9, "s4")[0] == 0 and "issued" not in [x for x in jlines(tmp_path) if x["event"] == "dispatch"][0]
+    assert jw(tmp_path, "dispatch", "role:critic h", t9, "s4")[0] == 0  # a next attempt of a dispatched id (a critic's: no --run owed)
+    assert t9 + "@s4\n" in run("journal.py", ["open"], tmp_path)[1]
+    assert "already closed" not in jw(tmp_path, "accept", "first", t9, "s4")[1]
+    assert "already closed by s4.jsonl:3: first" in jw(tmp_path, "accept", "second", t9, "s4")[1]  # K17: written, shown, exit 0
     for late in ("", "reject"):  # t-2133 F4: never reopened; N2: a late reject after the accept reopens nothing either
-        assert not late or jw(tmp_path, late, "late", "t-9", "s4", more=["--cause", "spec"])[0] == 0
-        for door in (jw(tmp_path, "dispatch", "h", "t-9", "s4"), new(tmp_path, ["a"], "s4", ["--task", "t-9"])):
+        assert not late or jw(tmp_path, late, "late", t9, "s4", more=["--cause", "spec"])[0] == 0
+        for door in (jw(tmp_path, "dispatch", "h", t9, "s4"), new(tmp_path, ["a"], "s4", ["--task", t9])):
             assert door[0] == 2 and "accepted work is never reopened" in door[1]
     assert new(tmp_path, ["z"], extra=["--task", "t-99"])[0] == 2 and len(jlines(tmp_path)) == 9
 
@@ -733,12 +734,14 @@ def test_prepare_then_dispatch_flow(tmp_path):
 # reopens the id for a retry) and COORDINATOR Acceptance (accepted work is never reopened)
 def test_prepare_never_demotes_a_live_task_and_reject_frees_the_area(tmp_path):
     seeded(tmp_path)
-    assert new(tmp_path, ["a"])[0] == 0 and jw(tmp_path, "dispatch", "h", "t-9")[0] == 0 and jw(tmp_path, "return", "r", "t-9")[0] == 0
-    assert new(tmp_path, ["r.md"], extra=["--task", "t-9"])[0] == 0 and "t-9@s1 RESULT PENDING" in run("journal.py", ["open"], tmp_path)[1]
+    got, out = new(tmp_path, ["a"])
+    t9 = re.match(r"task: (t-9[A-Z]{3})\n", out).group(1)
+    assert got == 0 and jw(tmp_path, "dispatch", "h", t9)[0] == 0 and jw(tmp_path, "return", "r", t9)[0] == 0
+    assert new(tmp_path, ["r.md"], extra=["--task", t9])[0] == 0 and (t9 + "@s1 RESULT PENDING") in run("journal.py", ["open"], tmp_path)[1]
     got, out = new(tmp_path, ["a"], "s2")  # t-2133 N1: the critic's re-prepare (r.md) keeps the builder's a held
-    assert got == 1 and "held: a by t-9 (open)" in out
-    assert jw(tmp_path, "reject", "failure_class: tooling; launch failed: x", "t-9", more=["--cause", "tooling"])[0] == 0
-    assert new(tmp_path, ["c"], "s2", ["--task", "t-9"])[0] == 0 and new(tmp_path, ["a"], "s2")[0] == 0  # the retry id; a stays free (N1)
+    assert got == 1 and ("held: a by %s (open)" % t9) in out
+    assert jw(tmp_path, "reject", "failure_class: tooling; launch failed: x", t9, more=["--cause", "tooling"])[0] == 0
+    assert new(tmp_path, ["c"], "s2", ["--task", t9])[0] == 0 and new(tmp_path, ["a"], "s2")[0] == 0  # the retry id; a stays free (N1)
 
 
 def test_journal_incomplete_no_note_no_git_no_session(tmp_path):
@@ -776,9 +779,9 @@ def test_owns_of_a_worktree_builder(tmp_path, wt):
     put(tmp_path / "m", "forge/x.py", b"")  # B18 (d): the owns path exists in the main root (a worktree is cut from it)
     own =["--owns", str(tmp_path / wt / "forge" / "x.py").replace("\\", "/")]
     got, out = run("dispatch.py", BASE + own + ["--worktree-base", "C:/wt"], tmp_path / "m")
-    assert got == 0 and "C:/wt/t-9/forge/x.py" in out and [x for x in jlines(tmp_path / "m") if x["event"] == "prepare"][0]["owns"] == ["forge/x.py"]
+    assert got == 0 and re.search(r"C:/wt/t-9[A-Z]{3}/forge/x.py", out) and [x for x in jlines(tmp_path / "m") if x["event"] == "prepare"][0]["owns"] == ["forge/x.py"]
     got, out = new(tmp_path / "m", ["forge"], "s2")  # held by t-9 across worktrees: the paths compare repo-relative
-    assert got == 1 and "held: forge by t-9 (open)" in out
+    assert got == 1 and re.search(r"held: forge by t-9[A-Z]{3} \(open\)", out)
     got, out = run("dispatch.py", BASE + own, tmp_path / wt)
     assert got == 2 and "linked worktree" in out and "task:" not in out and len(jlines(tmp_path / "m")) == 2
 
@@ -792,11 +795,11 @@ def repo(root):
 # expected from: card B14 rule 1 and K16 (the first issue is seeded from the journal, the tracked files and --seed-from; the
 # refusals name their door; a seed passed after the first issue is ignored with a line) and t-1966 F7
 @pytest.mark.parametrize("tracked,jour,seed,code,words", [
-    (70, 30, 50, 0, ['"task": "t-71"', "largest t-70 from tracked files"]),
-    (10, 30, 90, 0, ['"task": "t-91"', "largest t-90 from "]),
+    (70, 30, 50, 0, ['"task": "t-71', "largest t-70 from tracked files"]),
+    (10, 30, 90, 0, ['"task": "t-91', "largest t-90 from "]),
     # the largest id sits on a broken line: B18 (e) a broken journal is incomplete, `new` exits 1 and writes nothing (no note to read)
     (10, 80, 50, 1, ["task: (not issued: refused)", "held owns not judged: journal incomplete"]),  # L-90: no id on a refusal
-    (10, 81, 50, 0, ['"task": "t-82"', "largest t-81 from journal"]),  # t-9118 F11: the label of a complete line (jour != 80)
+    (10, 81, 50, 0, ['"task": "t-82', "largest t-81 from journal"]),  # t-9118 F11: the label of a complete line (jour != 80)
     (70, 30, None, 2, ["first issue: pass --seed-from"]),
     (70, 30, "absent", 2, ["wrong path?"]),
     (70, 30, "empty", 2, ["holds no t-<digits>"]),
@@ -818,7 +821,7 @@ def test_journal_first_issue(tmp_path, tracked, jour, seed, code, words):
     assert got == code and all(w in out for w in words)
     if not code:  # the second issue: one higher, and the seed passed again is ignored with its line
         again = run("dispatch.py", args + ["--owns", "y (new)"], root)[1]  # the note holds `largest t-N`, N the first id - 1
-        assert 'task": "t-%d"' % (int(re.search(r'"task": "t-(\d+)"', out).group(1)) + 1) in again and "seeded already: s1.jsonl:1" in again
+        assert 'task": "t-%d' % (int(re.search(r'"task": "t-(\d+)', out).group(1)) + 1) in again and "seeded already: s1.jsonl:1" in again
 
 
 # expected from: card B14 rule 4 and K6 (a root that is a linked worktree is refused; the main checkout's script run
@@ -1030,14 +1033,14 @@ def test_issue_takes_clone_sources(tmp_path, files, journal, want):
     for rel, data in files.items():
         put(tmp_path, rel, data)
     loaded = ([(None, "a.jsonl", 1, 't-%d' % journal, {"issued": True})], [], None)
-    assert J.issue(str(tmp_path), None, loaded) == (want, {"issued": True})
+    assert J.issue(str(tmp_path), None, loaded, "s1") == (want + J.tag_of("s1"), {"issued": True})
 
 
 def test_issue_unreadable_source_refuses(tmp_path):
     import journal as J
     put(tmp_path, "forge/worklist.yaml", None)  # a folder where the file is read: present, not readable
     with pytest.raises(J.Refused, match="unreadable"):
-        J.issue(str(tmp_path), None, ([(None, "a.jsonl", 1, "t-10", {"issued": True})], [], None))
+        J.issue(str(tmp_path), None, ([(None, "a.jsonl", 1, "t-10", {"issued": True})], [], None), "s1")
 
 
 # expected from: dispatch t-9638 edges (a return prints the next line; one on a closed task prints none; exit 0 both) and
@@ -1122,3 +1125,35 @@ def test_door_names_main_checkout_and_falls_back(tmp_path, monkeypatch):
         raise OSError("hio unreadable")
     monkeypatch.setattr(importlib.util, "spec_from_file_location", boom)
     assert journal.door(str(tmp_path / "w"), "words") == "run python -B <main checkout>/forge/tools/words.py"
+
+
+# expected from: draft N5 (t- ids across clones, Q4 (a)): `issue` returns t-<n><tag_of(session)>, n as before; ids_in reads tagged
+# numbers; clone_ids reads t-<n><tag>-* review names; two issued lines of one tagged id are one collision line; plain ids stay valid
+def test_issue_tagged_two_clones_same_number_different_tags(tmp_path, monkeypatch):
+    import journal as J
+    for c in ("c1", "c2"):  # two copies of one journal dir
+        put(tmp_path / c, "logs/journal/a.jsonl", b'{"ts": "2026-11-25T10:00:00Z", "task": "t-7", "event": "prepare", "issued": true}\n')
+    got = []
+    for c, sess in (("c1", "s-one"), ("c2", "s-two")):
+        loaded = J.load(str(tmp_path / c))
+        got.append(J.issue(str(tmp_path / c), None, loaded, sess)[0])
+    assert [re.fullmatch(r"t-8([A-Z]{3})", g).group(1) for g in got] == [J.tag_of("s-one"), J.tag_of("s-two")] and got[0] != got[1]
+    monkeypatch.delenv("FORGE_SESSION", raising=False)
+    with pytest.raises(J.Refused, match="session"):
+        J.issue(str(tmp_path / "c1"), None, J.load(str(tmp_path / "c1")), None)  # no session: never an untagged id
+
+
+def test_issue_tagged_ids_in_and_clone_ids(tmp_path):
+    import journal as J
+    assert J.ids_in("t-5 and t-12ABC, w/t-9XYZ-x, xt-99ABC, t-3") == 12 and J.ids_in("t-77abc") == 77  # a tag is capitals only
+    put(tmp_path, "forge/specs/reviews/t-700KQZ-plan.md", b"")
+    put(tmp_path, "forge/specs/reviews/t-650-old.md", b"")
+    put(tmp_path, "forge/worklist.yaml", b"t-600ABC")
+    assert J.clone_ids(str(tmp_path)) == {"forge/worklist.yaml": 600, "forge/owner-words.yaml": 0, "forge/specs/reviews": 700}
+
+
+def test_issue_tagged_collision_is_two_issued_lines_of_one_whole_id(tmp_path):
+    import journal as J
+    row = lambda f, t: (None, f, 1, "", {"issued": True, "task": t})
+    assert J.collisions([row("a.jsonl", "t-9KQZ"), row("b.jsonl", "t-9KQZ")]) == ["collision: t-9KQZ issued in a.jsonl, b.jsonl"]
+    assert J.collisions([row("a.jsonl", "t-9KQZ"), row("b.jsonl", "t-9ABC"), row("c.jsonl", "t-9")]) == []  # same number, other tag: no clash
