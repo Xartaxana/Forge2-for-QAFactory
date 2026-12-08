@@ -38,7 +38,7 @@ N9 (note; estimates now verified). These labels can drop "estimate":
 - RF5's folding premise (F7).
 - R10's `\b` residual (F8's count).
 - "Python's 29 = the `str.isspace` set": equal sets over all code points.
-- "Go refuses `\u`": refused, while Python accepts ` `.
+- "Go refuses `\u`": refused, while Python accepts `\u00a0`.
 - "both engines refuse an unexpanded `\L`": refused in a class and bare.
 - "Python refuses `\x{...}`, `\pZ`, `\z`": refused on 3.13, and Go accepts all three.
 
