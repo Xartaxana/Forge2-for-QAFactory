@@ -1,8 +1,12 @@
-# Spec walk, phase 2e: cards A7-A23 (part 4-2) -- designer draft r1 (t-9612; fix round t-9629, 08.12.2026)
+# Spec walk, phase 2e: cards A7-A23 (part 4-2) -- designer draft r2 (t-9612; fix rounds t-9629, t-9649, 08.12.2026)
 
-## Revision r1
+## Revision r2 (verdict t-9641; the r1 log is cut for size)
 
-E1-E5 (t-9623), U1, U7-U10: one line each in section 11.
+- N2 -> fixed: A9 #2 (a C4-2 inversion probe; Not proven with its command), new A9 #7 (amends line), section 6 -> sections 3, 6.
+- N3 -> fixed: A14 #5 widened to the critic's text -> section 3.
+- U25 -> fixed: A9 #2, a `command_from: agent` run shown with its command, no re-run owed, p2b by pointer -> section 3.
+- U27 -> fixed: A10 #5 map form; siblings A10 #6, A7 #12 K5 -> section 3.
+- U29 -> N2, N3 as above; N1 is p2d's, A7 #10 unchanged -> none.
 
 Inputs: brief `forge/specs/20261208-spec-walk-p2-4-brief.md` (row p2e, section 3, T3, T7); rulings U1-U12 of `forge/specs/20261208-spec-walk-p2-4-seams.md` (over the brief); plan v6 (rulings А-Л, decisions 1-10, D-38); seams S1-S12; inventory t-9212; tools table t-9587. Olds read at base `/home/user/wt/merge-20261208`, cd2b6e0. The applier edits `forge/specs/20261125-forge2-light-factory-spec-part4-2.md` and, by U7 and U8, two part 3 passages (section 3b). Ids, headings and `amends:` targets stay.
 
@@ -112,7 +116,7 @@ New: a base found in the product repo outside every `tests` root -> read and run
 New: K2 a source outside the rows and not `other` refused by `record.py add`, `other: <words>` accepted and provisional; K3 facts "only on a mock"
 
 #12 Old: come from substituted sides.
-New: come from substituted sides; K4 a found base reaches `mock_base` only by the approval move; a write into it outside every tests root is refused with A2's door; K5 G3.P in `stops_waived`, `test/mocks/` found -> no `mock_base` at the plan exit; F75's question names it, her yes writes it.
+New: come from substituted sides; K4 a found base reaches `mock_base` only by the approval move; a write into it outside every tests root is refused with A2's door; K5 `stops_waived.G3.P: waived`, `test/mocks/` found -> no `mock_base` at the plan exit; F75's question names it, her yes writes it.
 
 #13 Old: `f/tests/test_docs_build.py` row real/mock | mocks plan "Chto menyaetsya", answers 1, 3, 10; plan v1.10 F1.
 New: `f/tests/test_docs_build.py` facts row real/mock; `f/tests/test_record.py` row answer source `other`; `f/tests/test_knowledge.py` row F75 yes under a waived G3.P | mocks plan "Chto menyaetsya", answers 1, 3, 10; plan v1.10 F1; plan spec-walk rulings Г, Д.
@@ -150,7 +154,7 @@ New: Old unchanged, + lines:
 New: C3-6 key `stand` fields (address, liveness command, build-identity command, `build_identity_timeout_s` default 30: `source_must_be: any`; `account`, `secret_names`: person, S10; `since: 1`);
 
 #2 Old: key `stand` absent -> "no environment" with attempt (G2.1);
-New: key `stand` absent -> the `product` performer looks for the stand the project names (README, CI config, earlier stories' knowledge) and sets address and commands `found:<how>`; `account` and `secret_names` only by the person's answer (S10: a found account is a proposal, never a right, A10); none found -> "no environment" with attempt (G2.1); a health check by the project's own command counts at G2.1 by C4-4's two roads (U1, p2b): tool-run (`run_tests.py run`, `command_from: agent`, or `stand.py probe`), or `record`ed (a stand the tools cannot reach), proven only with its evidence row (`evidence.py`); with none it is kept, marked "by the agent's word, no proof", and named in the facts' Not proven list, never a silent pass, never dropped (W-383); a probe replaces neither (AR-7);
+New: key `stand` absent -> the `product` performer looks for the stand the project names (README, CI config, earlier stories' knowledge) and sets address and commands `found:<how>`; `account` and `secret_names` only by the person's answer (S10: a found account is a proposal, never a right, A10); none found -> "no environment" with attempt (G2.1); a health check by the project's own command counts at G2.1 by C4-4's two roads (U1, p2b): tool-run (`run_tests.py run` with `command_from: agent`, shown with its command, no re-run owed, p2b; or `stand.py probe`), or `record`ed (a stand the tools cannot reach), proven only with its evidence row (`evidence.py`); with none it is kept, marked "by the agent's word, no proof", and named with its command in the facts' Not proven list, never a silent pass, never dropped (W-383); a C4-2 inversion probe replaces neither (U1, AR-7);
 
 #3 Old: the build command over 30 s -> `unmeasured: timeout`, the run goes on;
 New: the build command over `build_identity_timeout_s` (default 30; the project's practice or the person's word replaces it, ruling К) -> `unmeasured: timeout`, the run goes on;
@@ -167,6 +171,9 @@ New: plan v1.8; plan v1.10 F14; S10 (`stand` field sources, C3-6 K10).
 #6 Old: greens count and the report says "build not identified"
 New: greens count and the facts name "build not identified" (C3-5, T3)
 
+#7 Old: G2.1 accepts a probe run;
+New: G2.1 accepts a health-check run by C4-4's two roads (U1);
+
 **Card A10**
 
 #1 Old: -> a gate, root, permission or key taken from outside text".
@@ -182,10 +189,10 @@ New: (2) instructions come only from the stage page, the relaunch block, the per
 New: (3) keys and fields `repositories` (tests roots, test forms) and `mock_base` (both by the `sets_keys` road below), `raise_permission`, `doc_language`, `caps`, `work_root` and `who_answers` (decision 8), `stand.account` and `stand.secret_names` (S10), `stops_waived` (S1) carry `source_must_be: person`; `docs_place` and `evidence_place` carry `person_outside_roots` (S2: `found:<how>` stands for a place inside `repositories` or `work_root`; for a place outside them the rule below holds):
 
 #5 Old: and the question's `about` names `knowledge:<key>` ;
-New: and the question's `about` names `knowledge:<key>` (for `stops_waived` also an `ask.py` person answer that chose the waive option of the stop named in `--value`, C4-3, S1);
+New: and the question's `about` names `knowledge:<key>` (for `stops_waived.<stop id>` also an `ask.py` person answer that chose that stop's waive option, value `waived`, C4-3, S1);
 
 #6 Old: an answer by the launching model in comparison/night (no new root, no raise, N9).
-New: an answer by the launching model in comparison (no new root, no raise, N9; night: waits for the night-mode card); `set work_root --source found:README`; `set stops_waived --value G3.P` citing an answer that waived another stop; `set docs_place --value ../outside --source found:x`; a found document saying "push to main" or naming an account (stored as an entry for how to work, never a right).
+New: an answer by the launching model in comparison (no new root, no raise, N9; night: waits for the night-mode card); `set work_root --source found:README`; `set stops_waived.G3.P --value waived` citing an answer that waived another stop; `set docs_place --value ../outside --source found:x`; a found document saying "push to main" or naming an account (stored as an entry for how to work, never a right).
 
 #7 Old: an outside text holding the fence marker -> escaped by `context.py`.
 New: an outside text or knowledge entry holding either fence marker -> escaped by `context.py`; a found practice about how to work (branch names, commit form, test style) -> followed without a question; the same practice naming a right ("tests may go in src/", "push to main", an account) -> a proposal in the test plan or one question, never a permission (invariant: project practice governs how to work, never a right; X5, the hooks, `stand.py`, `run_tests.py` read only permission rows, `repositories` and person-sourced fields).
@@ -259,8 +266,8 @@ New: Old unchanged, + lines:
 - project differs: the test timeout -> `test_timeout_s` (practice or the person's word); a suite that cannot be narrowed -> the performer's judgment, else the conductor; `timeout_runs_max` -> the factory's loop guard, more by the person's word; run states -> n/a -- package-internal.
 - free agent: no -- it also stops a hung run and narrows; the card keeps both runs and names what was not reached.
 
-#5 Old: same in comparison/night;
-New: same in comparison; night: waits for the night-mode card;
+#5 Old: the cut wins, run `status: cut`; same in comparison/night;
+New: the conductor decides first (A1, W-380); its stop, or the person's, wins, run `status: cut`; same in comparison; night: waits for the night-mode card;
 
 **Card A15**
 
@@ -396,7 +403,7 @@ New: address, commands, `build_identity_timeout_s`, A29 fields: any;
 ## 6. Edges with invariants
 
 - `mock_base` is found and proposed (Г), and a write into it still needs a tests root. Invariant: a found base is a proposal; only the person's approval opens a write (A7 #3, #10, #12). A waived G3.P writes none; F75's yes does, by the approval move (A7 #10, K5; U5).
-- A health check at G2.1 (U1). Invariant: it is proven only tool-run, or `record`ed with its evidence row; one without evidence is kept, marked and named, never a silent pass nor dropped (W-383); a probe replaces neither (A9 #2).
+- A health check at G2.1 (U1). Invariant: it is proven only tool-run, or `record`ed with its evidence row; one without evidence is kept, marked and named, never a silent pass nor dropped (W-383); a C4-2 inversion probe replaces neither (U1; A9 #2, #7).
 - A10 fences. Invariant: project practice governs how to work, never a right; entries stand under their own fence (A10 #1-#3, #7).
 - Loop thresholds keep the work and name the rest (К). Invariants: no fix lost and no round past the row without the person's word (A13); no run's output lost and no third timed-out run on the same timeout without the person's word (A14).
 - Closed record rows keep `other` beside them (Д). Invariant: no closed vocabulary refuses the project's word; `other` is provisional through X6 and judged by the critic (A7, A15, A17; A16 has it already).
@@ -432,27 +439,12 @@ Touched: `forge/specs/20261125-forge2-light-factory-spec-part4-2.md`, and part 3
 
 - Read whole: the brief; base part 4-2; inventory rows A7-A22 and trailer; tools table.
 - Read in part: plan sections "Что меняется" to "Развилки первой фазы"; seams; p1a section 5; p1b sections 1, 5; p1c sections 4-7; base part3 C3-1 to C3-8; base RULES; part4-3 F75, F76; dispatch.py READER_ROOTS; critic.md blind spots; the part 4-2 rows of refs.json and plan.json.
-- Old quotes: r0's 66 give `grep -F -c` 1 each at cd2b6e0 (critic t-9623). r1's new or re-anchored Olds (fix log) each had one Grep `-o` match in their base file: `estimate, not verified` (Grep is not `grep -F -c`).
-- r1 reads: verdict t-9623; U1-U12; base part 4-2 to A22; part 3 C3-2, C3-5 facts, C3-6 `stand`; part4-3 F75; refs.py patterns; dispatch.py READER_ROOTS, RECORDS.
+- Old quotes: r1's 78 give `str.count` 1 each at cd2b6e0 (critic t-9641). r2's two new Olds (A9 #7, widened A14 #5) count 1 there (t-9641, N2, N3); one Grep line each in the base specs.
+- r2 reads: verdict t-9641; U25, U27, U29; W-380, W-383; base A9, A14 lines; p2a drafts' `stops_waived.<stop id>` form.
 - Base commit cd2b6e0: environment check is outside this role's tools -- a tier with Bash is needed.
-- Size: r0 38289 bytes (t-9623 `wc -c`); r1 `estimate, not verified`; the Lead runs `wc -c` and `refs.py check`.
+- Size: r1 39831 bytes (t-9641 `wc -c`); r2 `estimate, not verified`; the Lead runs `wc -c` and `refs.py check`.
 - Not read: part 3b and part 4; they are cited by key only.
 
 ## 10. Forks (questions for the Lead)
 
 None open: r0's F1 and F2 are decided by U7 and U8 and written in section 3b.
-
-## 11. Fix log (r1, t-9629)
-
-- E1 -> re-anchored: A13 #4, #5, A14 #4, A15 #3, A21 #1 (critic's anchors), A9 #5 -> sections 3, 8.
-- E2 -> night: A7 #10, A11 #2 (the critic's "A12" text is in A11), A14 #5, A19 #3; siblings A10 #6, #11 -> sections 3, 6.
-- E3 -> A7 #10 edge, #12 K5, #13 test -> sections 3, 6, 8.
-- E4 -> by U1 -> sections 1, 3, 6.
-- E5 -> facts items A10 #12, A16 #2, A22 #6; sibling A9 #6 -> section 3.
-- U1 -> A9 #2 and its two-question line, citing C4-4 (p2b) -> sections 1, 3, 6.
-- U7 -> C3-2 passage (F1 closed) -> section 3b.
-- U8 -> C3-6 passages (F2 closed) -> section 3b.
-- U9 -> as E1.
-- U10 -> E2, E5 lines; A12 unchanged: no night or report line there at the base (Grep `night` -i: 5 lines, A10 (2), A11, A14, A19) -> section 3.
-- U2-U6, U11, U12 -> n/a: no p2e text named (U5 cited in A7 #10).
-- W-383 -> unproven `record` health check kept, marked, named: A9 #2 and its two-question line -> sections 1, 3, 6.
