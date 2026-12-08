@@ -810,3 +810,5 @@
 {"ts": "2026-12-08T16:10:40Z", "task": "t-9714", "event": "escalated", "by": "lead", "note": "architect: second designer reject at the Lead tier with blockers R1-R3 (t-9729); L-89 set for architect"}
 {"ts": "2026-12-08T16:13:58Z", "task": "t-9731", "event": "prepare", "by": "lead", "note": "prepared: designer t-9731", "issued": true, "role": "designer", "owns": ["forge/specs/20261208-parallel-sessions-ids-draft.md"], "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T16:13:58Z", "task": "t-9732", "event": "prepare", "by": "lead", "note": "prepared: designer t-9732", "issued": true, "role": "designer", "owns": ["forge/specs/20261208-parallel-sessions-landing-draft.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T16:14:26Z", "task": "t-9732", "event": "dispatch", "by": "lead", "note": "role:designer handle:a4cfcac4796945113 node: L-89"}
+{"ts": "2026-12-08T16:14:26Z", "task": "t-9731", "event": "dispatch", "by": "lead", "note": "role:designer handle:af09ec6a23f4046fe node: L-89"}
