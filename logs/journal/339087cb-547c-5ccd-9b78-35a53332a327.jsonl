@@ -910,3 +910,4 @@
 {"ts": "2026-12-08T17:06:06Z", "task": "t-9745", "event": "accept", "by": "lead", "note": "verdict lines and trail read (t-9745-1 clones); spot-check S6: file 1 test line after RF1z names K18-K20, not K21, confirmed by grep"}
 {"ts": "2026-12-08T17:06:06Z", "task": "t-9730", "event": "reject", "by": "lead", "note": "failure_class: spec; attempt: 3; critic t-9745 S1 blocking (X5 at across a re-send chain), S2-S6 fixes", "cause": "spec"}
 {"ts": "2026-12-08T17:06:18Z", "task": "t-9730", "event": "escalated", "by": "lead", "note": "architect: third reject on the re-walk fixes (critic t-9745 S1, spec class); L-159JGZ reopened; message sent to the Architect session"}
+{"ts": "2026-12-08T17:07:36Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
