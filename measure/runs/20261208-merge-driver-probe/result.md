@@ -9,4 +9,11 @@ Host: the cloud container, git 2.43.0 (`git --version`). A toy store (JSON recor
 | driver configured, clean | 0 | records of both sides in one sealed store, the neighbour's file present, two parents |
 | driver exits 1 | 1 | "CONFLICT (content)", index stages 1, 2, 3 present |
 
+Criss-cross (D-46HOU; `bash cc.sh`, driver `drv2.py`, the same host): two branches each merged the other's earlier tip, then each added a record; `git merge-base --all` lists 2 commits.
+
+| case | exit | result |
+|---|---|---|
+| driver configured | 0 | the driver is called twice (the inner merge of the two bases, then the outer one), each time with a base that parses; all five records in the result |
+| no driver configured | 1 | stage 1 holds conflict markers (2 marker lines counted by grep) |
+
 Not measured: Windows.
