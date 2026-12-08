@@ -820,3 +820,5 @@
 {"ts": "2026-12-08T16:22:41Z", "task": "t-9734", "event": "prepare", "by": "lead", "note": "prepared: critic t-9734", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T16:22:50Z", "task": "t-9734", "event": "dispatch", "by": "lead", "note": "role:critic handle:a9dd61d9d28eb69e6 node: L-154 reviewed:b4f7b5c7de8c63baccbe947403b722b917d8222c"}
 {"ts": "2026-12-08T16:23:50Z", "task": "t-9731", "event": "return", "by": "lead", "note": "designer: ids half cut under D-43, 36922 B, refs check red only in the Go cards draft (not this file); Q8-Q10 ruled by Lead in 5b"}
+{"ts": "2026-12-08T16:24:01Z", "task": "t-9735", "event": "prepare", "by": "lead", "note": "prepared: critic t-9735", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T16:24:10Z", "task": "t-9735", "event": "dispatch", "by": "lead", "note": "role:critic handle:a2c019a29d1375ed3 node: L-89 reviewed:8a4953d07f64f9c9c12d31481c2274124e020106"}
