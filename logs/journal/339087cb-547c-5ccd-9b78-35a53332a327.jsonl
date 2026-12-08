@@ -1008,3 +1008,4 @@
 {"ts": "2026-12-08T18:04:06Z", "task": "t-9760JGZ", "event": "dispatch", "by": "lead", "note": "role:builder handle:aca52d53025c7c20b node: L-89"}
 {"ts": "2026-12-08T18:04:14Z", "task": "t-9761JGZ", "event": "dispatch", "by": "lead", "note": "builder: node: L-89 landing N2 worklist.py; agent a0d32ea548bc36be3; worktree /home/user/wt/t-9761JGZ"}
 {"ts": "2026-12-08T18:04:14Z", "task": "t-9760JGZ", "event": "dispatch", "by": "lead", "note": "builder: node: L-89 landing N3 session_start.py; agent aca52d53025c7c20b; worktree /home/user/wt/t-9760JGZ"}
+{"ts": "2026-12-08T18:05:13Z", "task": "t-9760JGZ", "event": "return", "by": "lead", "note": "builder N3: 2662842; DoD green (3, 55 passed, size, refs); +59/-3; critic with N2 as one topic"}
