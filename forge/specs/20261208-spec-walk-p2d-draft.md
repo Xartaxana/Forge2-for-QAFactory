@@ -1,17 +1,17 @@
 # Spec walk, phase 2d: cards A1-A6 (part 4) made light (t-9611 r0; fix round r1 t-9635, 08.12.2026)
 
-designer: this file, for the Lead's acceptance (brief row p2d, section 3 rows A1-A6, seams T1-T7; rulings U1-U19). r1: fix log at the end (the dispatch's test line). Every Old quote was found once (Grep, regex-escaped) in part 4 (F-p1: in the frame) at `/home/user/wt/merge-20261208` as checked out (HEAD cd2b6e0 per the dispatch: `estimate, not verified`, no shell). Old and New are delimited by « »; a New replaces exactly its Old; all else stays byte-identical; no id, heading or `amended by:` line changes.
+designer: this file, for the Lead's acceptance (brief row p2d; seams T1-T7, U1-U19). r1: fix log at the end. Every Old quote was found once (Grep, regex-escaped) in part 4 (F-p1: in the frame) at `/home/user/wt/merge-20261208` as checked out (HEAD cd2b6e0 per the dispatch: `estimate, not verified`, no shell). Old and New are delimited by « »; a New replaces exactly its Old; all else stays byte-identical; no id, heading or `amended by:` line changes.
 manifest-skip: owns -- none named beyond the handoff file.
 
 ## 1. Frame of this draft
 
 ### 1.1 Variety walk (frame section 1 axes)
-- axis 1: changes -- test-file globs found by the `plan` performer, proposed, confirmed at G3.P (A2, ruling Г); runner forms are help; the part 4 axis 1 line: fork F4.
+- axis 1: changes -- test-file globs found by the `plan` performer, proposed, confirmed at G3.P (A2, ruling Г); runner forms are help; the part 4 axis 1 line: S1-p1.
 - axis 3: as frame axis 3; A1-p7 names the one road whose clock is excluded.
 - axis 6: A3-A5 items become facts or default-form items (ruling А, T3).
 - axis 8: A1 numbers are defaults with a door (ruling К, T7).
-- axis 9: stop ids G1.P, G3.P, G6.P named (T2); G6.P never waived (D-38).
-- axis 10: as ruled (owner 25.11); free-agent residual: F3.
+- axis 9: stop ids G1.P, G3.P, G6.P named (T2); G6.P never waived (D-38); a waived stop confirms nothing (U5: F-p1, cited by A3-A5).
+- axis 10: as ruled (owner 25.11); the free-agent residual accepted by W-381 (U17).
 - axes 2, 4, 5, 7, 11, 12, 13: variety: none -- A1-A6 fix no value of them (axis 13: absent `caps` -> `launches.yaml` defaults).
 
 ### 1.2 Invariants touched, the change check of each (into the applying DoD)
@@ -24,12 +24,12 @@ manifest-skip: owns -- none named beyond the handoff file.
 
 ### 1.3 Checks added or altered (owner, class)
 - hook `outward_write` / X5 path (A2): data serving intent; safety (P13); glob source now the `repositories` row.
-- matched-files facts list (A2): data; presence; serves intent (G3.P) and judgment (G3.C).
+- matched-files facts list (A2): data; presence; serves intent (G3.P) and judgment (G3.C); the hook's matcher (C4-5).
 - G3.1 on kind `other` from a look or proposal (A4): data; xref.
 - D4 (A5, A6): data; xref; row, option and fixed-text ids only.
 
 ### 1.4 Direction of error, adversarial inputs
-- A2: toward closed; inputs in A2-p10 (error direction line).
+- A2: toward closed; inputs in A2-p10.
 - A4: toward a debt; input: kind `other` on a proposed-test expectation (A4-p6, K5).
 - A6 (`ask.py` writes a row): one row per form and language per story; a failed write never holds the form (A6-p8).
 
@@ -38,11 +38,11 @@ manifest-skip: owns -- none named beyond the handoff file.
 | # | row | ruling | kept / changed / left: why |
 |---|---|---|---|
 | 1 | A1 launch kinds | И | kept: internal |
-| 2 | A1 1200 s, 300000 tokens, 80 turns | К | changed: defaults with a door (A1-p2); К check -> F2 |
+| 2 | A1 1200 s, 300000 tokens, 80 turns | К | changed: defaults with a door (A1-p2); К check: W-380 (U16) |
 | 3 | A1 Raise: key `caps` | К + Г | kept: a raise is a right, person only (A1-p1) |
 | 4 | A1 comparison/night no raise | Ж | changed: night waits for its card (A1-p6) |
-| 5 | A1 3rd rung `critical`; comparison/night `stopped` | К + Ж | kept: the owner's ladder (plan 1г), work kept, rest named; night waits (A1-p5); F2 |
-| 6 | A1 `launches.yaml` absent -> refused | И | kept: the package's own table (frame 2b), door names file and card |
+| 5 | A1 3rd rung `critical`; comparison/night `stopped` | К + Ж | kept: the owner's ladder (plan 1г), work kept; night waits (A1-p5); story cap: conductor first (A1-p9) |
+| 6 | A1 `launches.yaml` absent -> refused | И | kept: package table (frame 2b), door names file and card |
 | 7 | A2 writes outside tests roots, `work_root`, test-form paths | Г | changed: guard kept (safety), form found and approved (A2-p4) |
 | 8 | A2 `test_files` glob of the `test_form` row | Г | changed: globs in the `repositories` row; runner forms help (A2-p1, p2, p4) |
 | 9 | A2 no `test_form` -> closed | Г | changed: waits for the root question, work goes on (A2-p7) |
@@ -50,7 +50,7 @@ manifest-skip: owns -- none named beyond the handoff file.
 | 11 | A2 F71 "Where tests go" | А + Г | changed: default-form item, matched-files list, waived G3.P writes nothing (A2-p3, p5, p6) |
 | 12 | A2 no tests root, no form -> only `work_root` | Г | kept: the root question at the first write |
 | 13 | A2 comparison/night other root refused | Ж | changed: launch-time knowledge by C0-4 (S12); night waits (A2-p8) |
-| 14 | A3 closed options | Д | kept: code reads closed ids only (RULES), free words -> conductor V4 |
+| 14 | A3 closed options | Д | kept: code reads closed ids (RULES), free words -> V4 |
 | 15 | A3 `found_while` | И + Д | changed: `other: <words>` (A3-p1) |
 | 16 | A3 G6.4 `not_requirement` debt | kept | door `record.py stale` (AR-9) |
 | 17 | A3 plan never re-approved | kept | owner 20:50 Q8 |
@@ -66,14 +66,20 @@ manifest-skip: owns -- none named beyond the handoff file.
 | 27 | A5 sources table, contradictions, assumptions | А | changed: default-form items (A5-p2, p3) |
 | 28 | A5 assumption `kind` | И | kept: carries `other` |
 | 29 | A5 edges: over 40 lines -> D1 | А, decision 2 | changed: removed (A5-p8) |
-| 30 | A5 F1 one stop | kept | owner 20:50 Q1; G1.P waivable by the standing word (S1) |
-| 31 | A6 documents English by default | kept | owner 25.11; F3 |
+| 30 | A5 F1 one stop | kept | owner 20:50 Q1; G1.P waivable (S1), confirming nothing (U5) |
+| 31 | A6 documents English by default | kept | owner 25.11; W-381: no question (U17) |
 | 32 | A6 `doc_language` person only | kept | owner 25.11, A10 |
 | 33 | A6 `templates/<chat_language>/` fallback | А + PL20 | changed: forms only; gap = `factory_findings` row + story-terms line (A6-p2..p4) |
 | 34 | A6 D4 debt | kept, narrowed | row and option ids; no document template headings (A6-p5) |
-| 35 | A6 a ticket in another language | kept | owner 25.11; a found text never sets the language (A10) |
+| 35 | A6 a ticket in another language | kept | owner 25.11; a found text sets nothing (A10) |
 
-## 3. Changed passages (file: part 4)
+## 3. Changed passages (file: part 4; F-p1: the frame)
+
+### 3.0 Part 4 section 1 and frame 2a
+
+**S1-p1** (section 1, axis 1; ruling Г; F4 agreed). Old: «  - axis 1: held by table -- test-file forms (`runner-forms.yaml` column `test_files`, A2) applied inside a product root; unknown value -> no write inside a product root: a separate tests root named in the test plan, else the one root question.» New: «  - axis 1: held by key|role -- test-file forms: globs the `plan` performer finds in the project's own tests, proposed in "Where tests go", written to the `repositories` row by the person's G3.P approval (A2, ruling Г); a `runner-forms.yaml` row's `test_files` is a helper, never a condition; unknown value -> no write inside a product root until the one root question is answered, other work goes on.»
+
+**F-p1** (file: frame `20261125-forge2-light-factory-spec.md`, 2a row `at_stop`; U5). Old: «moves as on approved, journals it,» New: «moves the state as on approved, journals it, and confirms nothing and asks nothing: what the stop would confirm (sources, understanding and assumptions at G1.P; the test plan, its late REQs and proposed tests at G3.P; a root: 2e) runs no approval move, stays unconfirmed, is listed in the report facts as "awaiting your word" (C3-5), and her answer at G6.P confirms it (U5);»
 
 ### 3.1 Passages of card A1 (Caps and the cut)
 
@@ -93,9 +99,19 @@ manifest-skip: owns -- none named beyond the handoff file.
 
 **A1-p8** (two questions, third question; inserted before the test line). Old: «- test: `f/tests/test_run_stage.py` rows of its state table, strongest first» New:
 «- third question (`run_stage.py` cap watch; the tool itself: C4-1): safety -- the one hard part of ruling К, no launch runs unbounded on any host (W-223); it cuts attempts, never scope. `launches.yaml` is data.
-- project differs: cap numbers -> defaults until C2-8/C4-7 measure; the person's answer raises one for a stage of a story, key `caps` (person only) for the project; a found practice never raises a cap (a right, A10); honest long work -> each cut keeps the work and hands the rest by name (F2). Tests by the project's own tool -> in the wall unless run through `run_tests.py run --command` (told at entry). Host usage fields -> profile rows (axis 8), unknown -> `unmeasured`, the wall still cuts. Launch kinds, events, `warn_at`, drift rows, rungs: n/a -- package-internal (the ladder is the owner's, plan 1г).
-- free agent: no -- a hung free agent never stops; the factory bounds each launch, keeps every written row at a cut and hands the rest on by name. Cost: a relaunch reloads its context, the 3rd rung asks a question a free agent would not; whether the temporary numbers cut honest work dearer is unmeasured and goes to the owner as F2 (ruling К).
+- project differs: cap numbers -> defaults until C2-8/C4-7 measure; the person's answer raises one for a stage of a story, key `caps` (person only) for the project; a found practice never raises a cap (a right, A10); honest long work -> each cut keeps the work and hands the rest by name; at the story cap the conductor decides first (W-380). Tests by the project's own tool -> in the wall unless run through `run_tests.py run --command` (told at entry). Host usage fields -> profile rows (axis 8), unknown -> `unmeasured`, the wall still cuts. Launch kinds, events, `warn_at`, drift rows, rungs: n/a -- package-internal (the ladder is the owner's, plan 1г).
+- free agent: no -- a hung free agent never stops; the factory bounds each launch, keeps every written row at a cut and hands the rest on by name. Cost: a relaunch reloads its context; the 3rd rung asks what a free agent would not, only when the conductor does not decide (W-380); C4-7 counts cuts of honest work per stage (ruling К).
 - test: `f/tests/test_run_stage.py` rows of its state table, strongest first»
+
+**A1-p9** (U16, owner W-380). Old: «Story cap at 100 % -> the running launch cut, then the 3rd rung at once.» New: «Story cap at 100 % -> the 2nd rung first (owner W-380): the conductor decides whether the running launch finishes (its own caps still bound it) or stops; the person is asked (`critical`) only when the conductor does not decide.»
+
+**A1-p10** (edges; W-380). Old: «the story cap during a test run -> the cut wins» New: «the story cap during a test run -> the conductor decides first (W-380); its stop, or the person's, wins»
+
+**A1-p11** (keys; ruling Ж, W-380). Old: «/ `stopped` (night)» New: «/ `stopped` (comparison), night: waits for the night-mode card; K11 the story cap at 100 % -> the conductor's seam first, `critical` only when it does not decide (W-380)»
+
+**A1-p12** (keys; ruling Ж). Old: «K5 a raise in night mode refused» New: «K5 a raise in comparison mode refused»
+
+**A1-p13** (test; ruling Ж, W-380). Old: «`cut` x rung {1, 2, 3, night}» New: «`cut` x rung {1, 2, 3, comparison}; story cap {conductor decides, undecided -> `critical`}»
 
 ### 3.2 Passages of card A2 (Product root read-only)
 
@@ -109,13 +125,13 @@ manifest-skip: owns -- none named beyond the handoff file.
 
 **A2-p5** (stop id). Old: «On `approved` at the `plan` stop, `run_stage.py` writes each into knowledge» New: «On `approved` at the `plan` stop (G3.P), `run_stage.py` writes each into knowledge»
 
-**A2-p6** (frame 2e; facts item). Old: «A separate root question only when a write starts with no tests root known (the 2e unknown-root road).» New: «A G3.P waived by key `stops_waived` writes no knowledge row (frame 2e: a waived plan stop never confirms a root). Per proposed glob or root, `docs_build.py facts --doc test_plan` lists the project files it matches today, whole, with their count (a facts item, T3): the person sees what an approval opens; the G3.C critic reads the same list. A separate root question only when a write starts with no tests root known (the 2e unknown-root road).»
+**A2-p6** (frame 2e; facts item). Old: «A separate root question only when a write starts with no tests root known (the 2e unknown-root road).» New: «A G3.P waived by key `stops_waived` writes no knowledge row (frame 2e: a waived plan stop never confirms a root). Per proposed glob or root, `docs_build.py facts --doc test_plan` lists the project files it matches today, by the hook's own matcher (one library function, C4-5), whole, with their count (a facts item, T3): the person sees what an approval opens; the G3.C critic reads the same list. A separate root question only when a write starts with no tests root known (the 2e unknown-root road).»
 
 **A2-p7** (edges; ruling Г). Old: «no `test_form` for a product root -> closed by default» New: «no `test_form` for a product root -> closed by default: a test write there waits for the one root question (frame 2e) while other work goes on, and the `plan` performer first looks for the project's own placement (ruling Г; invariant: no product file opens without the person's word)»
 
 **A2-p8** (edges; ruling Ж, S12). Old: «comparison/night -> the clone, roots and forms only from launch (N9)» New: «comparison -> the clone, roots and forms only from launch (N9), written into knowledge before the launch for both arms by C0-4 `arm.py prepare` (S12, ruling Ж); night: waits for the night-mode card; in comparison» (the card's next words «: the approval writes no knowledge row there» follow).
 
-**A2-p9** (keys). Old: «K5 an unignored product file changed by a run -> X5 debt at exit.» New: «K5 an unignored product file changed by a run -> X5 debt at exit; K6 a runner with no `runner-forms.yaml` row, tests `*.check.xyz` beside the code: the performer proposes the glob, the G3.P approval writes it, the hook allows `a.check.xyz` and refuses `a.xyz` (ruling Г); K7 a G3.P waived by `stops_waived` writes no `repositories` row, and the first test write asks the one root question; K8 the test-plan facts list every project file a proposed `src/**` matches.»
+**A2-p9** (keys). Old: «K5 an unignored product file changed by a run -> X5 debt at exit.» New: «K5 an unignored product file changed by a run -> X5 debt at exit; K6 a runner with no `runner-forms.yaml` row, tests `*.check.xyz` beside the code: the performer proposes the glob, the G3.P approval writes it, the hook allows `a.check.xyz` and refuses `a.xyz` (ruling Г); K7 a G3.P waived by `stops_waived` writes no `repositories` row, and the first test write asks the one root question; K8 the test-plan facts list every project file a proposed `src/**` matches; on a fixture it equals the hook's allow set.»
 
 **A2-p10** (error direction, two questions; test rows). Old: «- test: `f/tests/test_hooks.py` rows path x {product source, test-form file in a product root, nested tests root, work_root, unknown, ignored build output, no test_form}» New:
 «- error direction (a performer's finding now opens a write path through the approval): toward closed -- a path no approved glob or root covers waits for the one root question. Adversarial: a proposed `**` or `src/**` (the facts list each file it matches, the G3.C critic reads it; approved, it is her word: residual, X3 lists the writes, the G4 critic reads them); a found "tests go in src/" (a proposal, never a root, A10); a waived G3.P or an answer naming no `where_tests` row (writes nothing).
@@ -131,7 +147,7 @@ manifest-skip: owns -- none named beyond the handoff file.
 
 **A3-p2** (amends; p1a A3, T3). Old: «C3-5 test_plan section "Requirements added after the understanding", test_report "Added after approval" with statuses» New: «C3-5 test_plan default-form item "Requirements added after the understanding" and facts list "Added after approval" with statuses (T3)»
 
-**A3-p3** (T3). Old: «test plan section "Requirements added after the understanding"; G3.P approval confirms them.» New: «test plan item "Requirements added after the understanding" (C3-5); G3.P approval confirms them.»
+**A3-p3** (T3). Old: «test plan section "Requirements added after the understanding"; G3.P approval confirms them.» New: «test plan item "Requirements added after the understanding" (C3-5); G3.P approval confirms them (a waived G3.P confirms none: frame 2a).»
 
 **A3-p4** (stop id; a code move, not a waiver). Old: «`exited` with NO stop (`at_stop` skipped while `approved_plan_seq` is set; value unchanged)» New: «`exited` with NO stop (G3.P not asked again: `at_stop` skipped while `approved_plan_seq` is set; value unchanged; a move of code, not a waiver: key `stops_waived` is neither read nor written)»
 
@@ -152,11 +168,15 @@ manifest-skip: owns -- none named beyond the handoff file.
 
 **A3-p11**. Old: «no status change -> no rebuild (r4 P4)» New: «no status change -> no revision (r4 P4)»
 
+**A3-p12** (seam T6). Old: «the finding stage goes on.» New: «the finding stage goes on. A requirement or material the person supplies at a later stage, and a pass she gives at its original step: C4-1, C4-3 (seams О1, О3; T6).»
+
+**A3-p13** (edges; ruling Ж). Old: «comparison/night -> the launching model answers from `answers/` by option id, never a pass;» New: «comparison -> the launching model answers from `answers/` by option id, never a pass; night: waits for the night-mode card;»
+
 ### 3.4 Passages of card A4 (Looks beyond the requirements)
 
 **A4-p1** (amends; p1a A4). Old: «C3-5 test_plan + row "exploration: goal and time cap", test_report + section "Looked at beyond the requirements" with the question count» New: «C3-5 test_plan default-form item "exploration: goal and time cap" and facts list "Looked at beyond the requirements" with the question count (count by code; T3)»
 
-**A4-p2** (stop id). Old: «on `approved` at the plan stop `run_stage.py` revises each such live expectation» New: «on `approved` at the plan stop (G3.P) `run_stage.py` revises each such live expectation»
+**A4-p2** (stop id). Old: «on `approved` at the plan stop `run_stage.py` revises each such live expectation» New: «on `approved` at the plan stop (G3.P; waived, it revises none: frame 2a) `run_stage.py` revises each such live expectation»
 
 **A4-p3** (P20). Old: «prices, limits, access rights never assumed: always a question.» New: «prices, limits, access rights never assumed: with no source, always a question (a value a source states -- a requirement, a project document found -- is a source, not an assumption; P20).»
 
@@ -179,9 +199,15 @@ manifest-skip: owns -- none named beyond the handoff file.
 
 **A4-p11** (T3; test row). Old: «`f/tests/test_docs_build.py` row beyond section {none, matched, asked, proposed}» New: «`f/tests/test_docs_build.py` row beyond facts list {none, matched, asked, proposed}; `f/tests/test_exit_check.py` row G3.1 `other` from a `proposed_test` finding -> debt»
 
+**A4-p12** (edges; ruling Ж). Old: «comparison/night -> answers from `answers/`, none -> stays open;» New: «comparison -> answers from `answers/`, none -> stays open; night: waits for the night-mode card;»
+
+**A4-p13** (T3). Old: «an `exits` row and the report line (r3 M7)» New: «an `exits` row and the facts line (r3 M7)»
+
+**A4-p14** (T3; test). Old: «exits row and report line (r3 M2, M7)» New: «exits row and facts line (r3 M2, M7)»
+
 ### 3.5 Passages of card A5 (The first stop)
 
-**A5-p1** (amends). Old: «frame 2d (a document has a repository file and a chat text from the same rows)» New: «frame 2d (a document has a repository file and a chat text showing the same record rows, both the performer's author text)»
+**A5-p1** (amends). Old: «frame 2d (a document has a repository file and a chat text from the same rows)» New: «frame 2d (the performer writes the document, C3-5; its chat text: A6)»
 
 **A5-p2** (amends; p1a A5). Old: «C3-5 understanding row (Sources as a table; Contradictions incl. with the code; new section "Agent's assumptions")» New: «C3-5 understanding default-form items (Sources as a table; Contradictions incl. with the code; new item "Agent's assumptions") and facts list "changes since the shown `seq`"»
 
@@ -191,7 +217,7 @@ manifest-skip: owns -- none named beyond the handoff file.
 
 **A5-p5** (p1a A5). Old: «On "fixes"/"partial": rows revised, the document rebuilt whole from live rows (no section holds corrections: no "you corrected"), the chat text gets a code-computed "changes" block (rows added, removed, changed since the shown `seq`), the stop asked again.» New: «On "fixes"/"partial": rows revised, the performer revises the document from the live rows (no section holds corrections: no "you corrected"); `docs_build.py facts` lists the rows added, removed and changed since the shown `seq` (a facts item) and the chat text shows that list; frame 2c ORDER (facts, D1, D4), then G1.P asked again.»
 
-**A5-p6** (stop id). Old: «`approved` confirms every live assumption at once» New: «`approved` at G1.P confirms every live assumption at once»
+**A5-p6** (stop id). Old: «`approved` confirms every live assumption at once» New: «`approved` at G1.P confirms every live assumption at once (a waived G1.P confirms none: frame 2a)»
 
 **A5-p7** (edges). Old: «chat language = repository language -> no rows file, chat text from the record» New: «chat language = repository language -> no rows file, the document itself is shown»
 
@@ -202,7 +228,9 @@ manifest-skip: owns -- none named beyond the handoff file.
 **A5-p10** (two questions; test). Old: «- test: `f/tests/test_docs_build.py` rows understanding x {same language, other language, rows missing/extra, after fixes, assumptions none/some/struck}» New:
 «- project differs: chat language -> the person's (named, else her first message), never the repository's by default; document form, place, length -> C3-5 (her word, a found form, the default; `docs_place`; no limit); items -> default-form items; one stop G1.P -> the owner's (20:50 Q1), waivable by her standing word (S1). Assumption kinds carry `other`; rows file layout: n/a -- package-internal.
 - free agent: no -- a free agent shows its understanding and assumptions in her language and asks; the factory does it once, at G1.P, and a struck assumption takes its expectation with it.
-- test: `f/tests/test_docs_build.py` rows understanding facts x {after fixes: changes list, assumptions none/some/struck}; `f/tests/test_exit_check.py` rows D4 x {same language, other language, rows missing/extra}»
+- test: `f/tests/test_docs_build.py` rows understanding facts x {after fixes: changes list, assumptions none/some/struck}; D4 rows: A6»
+
+**A5-p11** (edges; ruling Ж). Old: «comparison/night: `arm.py` passes the `answers/` language.» New: «comparison: `arm.py` passes the `answers/` language; night: waits for the night-mode card.»
 
 ### 3.6 Passages of card A6 (Language)
 
@@ -223,9 +251,11 @@ manifest-skip: owns -- none named beyond the handoff file.
 **A6-p8** (edges). Old: «a ticket in another language -> no word of the person (A10), nothing changes.» New: «a ticket in another language -> no word of the person (A10), nothing changes; the `template_missing` write fails -> the journal line still stands and the form still goes out (invariant: the gap is never silent, and a missing template never holds a question).»
 
 **A6-p9** (two questions; test). Old: «- test: `f/tests/test_exit_check.py` rows D4 {same language, covered, missing id, extra id, missing heading}» New:
-«- project differs: repository document language -> English unless her word sets `doc_language` (owner 25.11; never a found text, A10; F3); chat language -> hers (A5); a form's fixed text -> `templates/<lang>/` (data, AR-1), else the rows file, else English with the gap named; headings -> translated by the performer. Rows file, D4: n/a -- package-internal.
-- free agent: no -- chat in her language, files in English as ruled (20:50 Q3); one residual to the owner: F3.
+«- project differs: repository document language -> English until her word sets `doc_language`, no question asked (owner 25.11, W-381; never a found text, A10); chat language -> hers (A5); a form's fixed text -> `templates/<lang>/` (data, AR-1), else the rows file, else English with the gap named; headings -> translated by the performer. Rows file, D4: n/a -- package-internal.
+- free agent: no -- chat in her language, files in English until her word (20:50 Q3); the residual, English documents in a non-English repository until she speaks, is accepted by the owner (W-381).
 - test: `f/tests/test_exit_check.py` rows D4 {same language, covered, missing id, extra id, missing option}; `f/tests/test_ask.py` row launcher-built form with no template -> one `template_missing` row»
+
+**A6-p10** (T3). Old: «re-run at every rebuild» New: «re-run at every revision»
 
 ## 4. The third question (ruling З)
 - A1: `run_stage.py` cap watch -- safety (A1-p8); the tool itself: C4-1 (p2a; kept by the owner, W-353).
@@ -235,7 +265,7 @@ manifest-skip: owns -- none named beyond the handoff file.
 | amend line | taken in |
 |---|---|
 | p1b A1 (`caps` row) | A1-p1 |
-| p1c A1 (К check: a finding, never a quiet edit) | A1-p2, A1-p8; F2 |
+| p1c A1 (К check: a finding, never a quiet edit) | A1-p2, p8, p9 (W-380) |
 | C4-9 amends A1 drift line (E3) | A1-p4, as given |
 | p1a A2 (default-form item; `sets_keys` stays) | A2-p3; `sets_keys` untouched |
 | p1b A2 (`test_form` = found globs; runner forms help) | A2-p1, p2, p4 |
@@ -244,40 +274,52 @@ manifest-skip: owns -- none named beyond the handoff file.
 | p1a A4 (facts item, count by code; default-form item) | A4-p1, p5, p7..p9, p11 |
 | p1a A5 (40-line edge, byte-equal build go; items; D4 stays) | A5-p2, p3, p5, p8..p10 |
 | p1c A3-A5 (stop ids, C9) | A3-p4..p6, p8; A4-p2; A5-p5, p6 (ids only, T2) |
-| p1c A3-A5 (C3-8 `other`) | A4-p6 (the one place an expectation kind is fixed); A3-p1 the same class; A5 `kind` has `other` |
+| p1c A3-A5 (C3-8 `other`) | A4-p6; A3-p1 alike; A5 `kind` has `other` |
 | p1a A6 | A6-p1..p3 |
-| p1b A6 (unchanged), p1c A6 (doc language by the person's word) | kept: A6 first sentence untouched; F3 |
-| PL20 (A6 Delivers) | A6-p4, adapted: "(a facts item, T3)" added, as a report line is now the report performer's from facts (p1a); journal line kept |
-| T7 (К thresholds) | A1-p2; the ladder and drift rows are the factory's own loop rows, each keeping the work |
+| p1b A6 (unchanged), p1c A6 (doc language by the person's word) | kept: A6 first sentence untouched; W-381 |
+| PL20 (A6 Delivers) | A6-p4, adapted: "(a facts item, T3)" added (p1a); journal line kept |
+| T7 (К thresholds) | A1-p2; ladder and drift rows: factory loop rows keeping the work |
 
 ## 6. Edges with invariants
-New or changed, each with its invariant in the passage: A1-p7 (one clock rule, no runner's name read), A2-p6 and A2-p7 (no product file opens without the person's word; a waived G3.P confirms no root), A4-p6 (no autotest on an unstated rule, also through `other`), A5-p8 (no length limit), A6-p8 (the gap never silent, never holding a question). Kept: A1 "no launch runs unbounded", "a cut loses no written row", "the person's time never cuts a story"; A2 "an unignored product file changed without permission is always an X5 debt"; A3 "no late requirement counted proven without her option".
+New or changed, each with its invariant in the passage: A1-p7 (one clock rule, no runner's name read), A1-p9, p10 (the story cap: conductor first; the launch's own caps still bound it), A2-p6 and A2-p7 (no product file opens without the person's word; a waived G3.P confirms no root), A4-p6 (no autotest on an unstated rule, also through `other`), A5-p8 (no length limit), A6-p8 (the gap never silent, never holding a question). Kept: A1 "no launch runs unbounded", "a cut loses no written row", "the person's time never cuts a story"; A2 "an unignored product file changed without permission is always an X5 debt"; A3 "no late requirement counted proven without her option".
 
-## 7. Readers of the touched file (part 4)
+## 7. Readers of the touched files (part 4; the frame for F-p1)
 Given (`facts:`): `python -B forge/tools/dispatch.py context --all --owns <spec files>` -> `forge/board/plan.json`, `forge/refs.json`.
-- `forge/board/plan.json` (card ids): unchanged -- no id changes.
-- `forge/refs.json` (keys, headings): unchanged -- no heading changes; no new line reference (no `<file>.<ext>:<n>` token in any New).
-- `forge/board/check_coverage.py` (`^### ([AB]\d+|C\d+-\d+) ` over `*light-factory-spec*.md`): unchanged -- headings kept; this draft's name does not match its glob.
-- Sibling drafts (records, cite these passages): p2a C4-1 (approval move: a waived G3.P writes no root, frame 2e; F1), C4-3 (`ask.py` writer of `template_missing`, PL20 half); p2c C4-5 (the hook reads `test_form` globs from the `repositories` row it already reads; A2 amends names C4-5 K2 text), C4-9 (E3, `template_missing` kind, T1); p2e A7 (`mock_base` in "Where tests go"), A10 (`repositories` by `sets_keys`), A12 (write scope), A14 (amends A1); p2f A36 (explore caps), A27 (amends A1); p3a A24 (amends A1, A4); p3c A29 (amends A1): unchanged by this draft beyond the cited ids.
-- Factory files the cards name (`launches.yaml`, `runner-forms.yaml`, `knowledge-keys.yaml`, `questions.yaml`, `templates/<lang>/`, the tools): none exist (`facts:` `ls factory` -> `RULES.md`, `data`); their readers change in the owning cards' streams.
-- Blind spots (critic readers line): Grep -i `light-factory-spec-part4\.md|spec-part4\b|launches\.yaml|runner-forms|chat_rows_match|template_missing`, glob `!forge/specs/**`, count mode -> 27 hits in 2 files: `forge/board/plan.json` 24, `forge/refs.json` 3, both in READER_ROOTS less RECORDS (`forge/tools/dispatch.py`). Positive control, same tool and flags: `light-factory-spec` -> 136 hits in 7 files (`plan.json` 97, `refs.json` 12, `check_coverage.py` 1, `owner-words.yaml` 14, `README.md` 1, `logs/journal/` 11). Transitive readers: none (factory unbuilt); stale base: environment check is outside this role's tools -- a tier with Bash is needed.
+- `forge/board/plan.json` (card ids), `forge/refs.json` (keys, headings): unchanged -- no id or heading changes, no `<file>.<ext>:<n>` token in any New.
+- `forge/board/check_coverage.py` (`^### ([AB]\d+|C\d+-\d+) ` over `*light-factory-spec*.md`, the frame included): unchanged -- headings kept; this draft's name misses its glob.
+- Sibling drafts cite these passages, unchanged beyond the cited ids: p2a C4-1 (F-p1), C4-3 (`template_missing` writer); p2c C4-5 (`repositories` globs, one matcher), C4-9 (E3, T1); p2e A7, A10, A12, A14; p2f A36, A27; p3a A24; p3c A29.
+- Factory files the cards name: none exist (`facts:` `ls factory` -> `RULES.md`, `data`); their readers change in the owning cards' streams.
+- Blind spots: Grep -i, glob `!forge/specs/**`, count: `light-factory-spec-part4\.md|spec-part4\b|launches\.yaml|runner-forms|chat_rows_match|template_missing` -> 27 in 2 files (`plan.json` 24, `refs.json` 3); `light-factory-spec\.md` (frame) -> 5 files, in READER_ROOTS less RECORDS only `plan.json` 1, `refs.json` 1. Control `light-factory-spec` -> 136 in 7 files. Transitive readers: none (factory unbuilt); stale base: environment check is outside this role's tools -- a tier with Bash is needed.
 
 ## 8. Small choices closed (no design weight)
 - Two-question lines sit before `test:`; stop ids go in parentheses beside the existing words.
-- New C3-5 facts items (A2, A4, A5) ride the cards' `amends:` lines, read through C3-5's `amended by:`; no C3-5 text written here.
+- New C3-5 facts items ride the cards' `amends:` lines; no C3-5 text here.
 - `template_missing`: one row per form and language per story.
+- r1 passages take the next free number; r0 ids kept.
 
 ## 9. Trail
-- Read whole: brief; seams S1-S12; part 4 cards A1-A6 and section 1 (worktree); `factory/RULES.md` (worktree); t-9587 tools table; t-9212 rows A1-A6 (35 rows) and its summary.
-- Read in ranges: plan sections "Что меняется" through "Развилки первой фазы"; frame 1, 2a-2g, 3 (worktree); part 3 C3-1, C3-2 head and stops bullet, C3-5, C3-6, C3-7, C3-8 (worktree); p1a section 5 and 7; p1b section 5; p1c sections 4-5; PL20 and E3 rows of the problems draft; the C4-9 card of the collector draft; `refs.py` patterns; `dispatch.py` READER_ROOTS, RECORDS.
-- Measured with Grep (content, `-o`, regex-escaped): every Old quote of section 3 and fork F4 -> one line each in part 4 (eight searches; overlapping alternatives re-checked alone; passages sharing a line do not overlap). `test_form|test_files|runner-forms` over the spec files -> part 3b C4-4 (helper only), part 4-3 F71 and the r1 F5 note (history, not rewritten), part 7, frame section 4 row: none needs a change for A2 beyond F4.
-- Not read: parts 4-2, 4-3, 5-10 bodies (sibling cards by their `amended by` and map lines only); `forge/PRINCIPLES.md`.
-- similar: the class "a waived stop and moves that cite an approve answer" (F1) sits also in C4-1 (p2a); "report section / rebuild" words may remain in A7-A36 (p2e, p2f, p3, p4 by T3).
-- friction: none from tools; the size check has no shell (estimate below).
-- Size: Grep multiline `(?s).{10}` count x 10 on this file, plus Cyrillic -- `estimate, not verified`; the Lead runs `wc -c`.
+- Read whole (r0): brief; seams S1-S12; part 4 A1-A6 and section 1; `factory/RULES.md`; t-9587; t-9212 rows A1-A6. r1: review t-9623; seams U1-U19; W-379..W-382; part 4 lines A1-A6 and the frame 2a `at_stop` row at the base.
+- Read in ranges (r0): plan rulings; frame 1, 2a-2g, 3; C3-1, C3-2, C3-5..C3-8; p1a-p1c section 5; PL20, E3; C4-9; `refs.py`; `dispatch.py` READER_ROOTS.
+- Measured with Grep (regex-escaped, `-o`): each Old -> one hit in its file (r1: 12 new part 4 Olds, 12 distinct hits; F-p1: 1 in the frame); passages sharing a line do not overlap.
+- Not read: parts 4-2, 4-3, 5-10 bodies; `forge/PRINCIPLES.md`.
+- similar: waived-stop moves also in C4-1 (p2a), A7 `mock_base` (p2e, E3); report/rebuild words in A7-A36 (T3).
+- Size: Grep multiline `(?s).{1}` count plus a non-ASCII offset calibrated on r0 (count 39921, 40268 bytes by the Lead's `wc -c`) -- `estimate, not verified`.
 
 ## Forks
-- **F1** (T2 restricts A3-A5 to stop ids; the class is real): a waived G1.P or G3.P (key `stops_waived`) moves "as on approved" (frame 2a) but there is no approve answer for the moves that cite one: A5 "`approved` at G1.P confirms every live assumption" (an expectation `from` an assumption then names the approve question id), A4's upgrade move (proposed-test expectations -> `person_word` with the approve question id), A3 "G3.P approval confirms" the REQs added after the understanding. Frame 2e already rules the rights case: a waived plan stop never confirms a root (A2-p6 follows it). (a) Recommended: a waived stop confirms no content -- add to A5: "a G1.P waived by `stops_waived` confirms no assumption: an expectation `from` one stays `none`, asked as A4's proposed tests are"; to A4 after the upgrade move: "a G3.P waived by `stops_waived` runs no upgrade: each 'Questions to the team' row is asked after approval through `bug_or_not` section `proposed_tests`"; to A3 Delivers: "a G3.P waived by `stops_waived` confirms none of them: they are named in the `plan` exit's `new_requirements` question as late REQs are"; C4-1 (p2a) moves accordingly. Cost: one non-blocking question per waived stop that had such rows. (b) The waiver counts as her approval of what the document showed (moves cite the waiver answer id). Cost: a rule nobody stated gets an autotest she never saw (against owner ~21:13 and P20). Writer if (a): p2d (T2 widened) and p2a.
-- **F2** (К check of A1, a finding for the owner, never a quiet edit): where the cut may make the factory dearer than a free agent: (1) `wall_s` 1200 for a `tests` launch writing many tests and `turns` 80 -- each cut relaunches with a fresh context load; (2) `story_wall_s` at 100 % cuts the running launch and goes to the 3rd rung at once, a question a free agent never asks; (3) a project-tool test run outside `run_tests.py` counts in the wall (A1-p7 names the excluding road). None measured (`estimate, not verified`; C2-8, C4-7 measure). Options: (a) keep the ladder (the owner's, plan 1г) and the numbers as defaults with a door, C4-7 reporting cuts of honest work per stage (the dashboard figure exists); (b) the story cap at 100 % goes to the 2nd rung (conductor) before the person. Recommended (a); the owner decides (b).
-- **F3** (A6 free-agent residual; two owner words meet): repository documents stay English unless the person says otherwise (owner 25.11, 20:50 Q3: "onboarding never asks"); in a project whose documents are all in another language a free agent would write in that language. (a) Keep as ruled; cost: English documents in a non-English repository until she speaks. (b) A performer that finds the project's documents in one other language offers it by one question (decision 8's pattern; the default meanwhile); her answer sets `doc_language`, a found text never does. Cost: one question per such project; reads as against "never asks". Recommended (b) as it keeps "only the person's word" and answers the free-agent rule; the owner decides.
-- **F4** (part 4 section 1, axis 1 line; not a card of row p2d, stale against ruling Г). Old: «  - axis 1: held by table -- test-file forms (`runner-forms.yaml` column `test_files`, A2) applied inside a product root; unknown value -> no write inside a product root: a separate tests root named in the test plan, else the one root question.» Recommended New: «  - axis 1: held by key|role -- test-file forms: globs the `plan` performer finds in the project's own tests, proposed in "Where tests go", written to the `repositories` row by the person's G3.P approval (A2, ruling Г); a `runner-forms.yaml` row's `test_files` is a helper, never a condition; unknown value -> no write inside a product root until the one root question is answered, other work goes on.» Route: p2d (one line, same file) or the Lead.
+none -- F1 by U5 (F-p1), F2 by U16 (W-380: A1-p9), F3 by U17 (W-381: A6-p9), F4 agreed (S1-p1).
+
+## Revision r1 (fix log, t-9635)
+- D1: forks closed, 7-9 cut; size an estimate.
+- D2: A1-p11..p13, A3-p13, A4-p12, A5-p11 (night waits for its card).
+- D3: A2-p6 (the hook's matcher), K8 in A2-p9.
+- D4: A3-p12 (C4-1, C4-3; T6).
+- D5: A4-p13, p14; A6-p10.
+- D6: A5-p10 test line.
+- D7: A5-p1.
+- U5 (F1): F-p1 (frame 2a, once); cited in A3-p3, A4-p2, A5-p6; 1.1; row 30.
+- U9: no `<file>:<n>` (none in r0; new Olds avoid the base's tokens); D1.
+- U10: as D2, D5.
+- U16 (F2, W-380): A1-p8..p11, p13; rows 2, 5; 5; 6.
+- U17 (F3, W-381): A6-p9; row 31; 1.1; 5.
+- F4: S1-p1.
+- Other rulings name no p2d text: not applied (U15: A3-p4 names the key only).
