@@ -559,3 +559,5 @@
 {"ts": "2026-12-08T13:12:57Z", "task": "t-9670", "event": "accept", "by": "lead", "note": "walk accepted as findings: trail present; fixes go to a designer"}
 {"ts": "2026-12-08T13:13:16Z", "task": "t-9674", "event": "prepare", "by": "lead", "note": "prepared: designer t-9674", "issued": true, "role": "designer", "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T13:13:29Z", "task": "t-9674", "event": "dispatch", "by": "lead", "note": "role:designer handle:a59a590e66bfdad16"}
+{"ts": "2026-12-08T13:26:18Z", "task": "t-9671", "event": "return", "by": "lead", "note": "designer L-14 r2: findings 1-12 closed, F4 new (ruled a); 39834 B before the ruling line"}
+{"ts": "2026-12-08T13:26:18Z", "task": "t-9673", "event": "return", "by": "lead", "note": "designer reference draft (W-384): 23 passages; forks R1-R4 (R1, R2, R4 a; R3 asked of the owner); 38900 B"}
