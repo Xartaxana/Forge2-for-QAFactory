@@ -1430,3 +1430,6 @@
 {"ts": "2026-12-08T22:42:20Z", "task": "t-9822JGZ", "event": "return", "by": "lead", "note": "designer TQ-1 r0: 19 passages, 6 forks ruled (a) by the Lead; 32390 B; Olds once; refs green; no new gate row; to critic plan review"}
 {"ts": "2026-12-08T22:42:33Z", "task": "t-9826JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9826JGZ", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/20261208-tq1-test-quality-review.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T22:42:47Z", "task": "t-9826JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a246f81aaa5576f3c node: TQ-1 reviewed:57c87d47651b"}
+{"ts": "2026-12-08T22:45:15Z", "task": "t-9825JGZ", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 256599 of 250000 spend 10505218"}
+{"ts": "2026-12-08T22:47:30Z", "task": "t-9823JGZ", "event": "return", "by": "lead", "note": "designer RE2-R1 r5: R1 end outside group secret; Go compiles all table R rows (Lead ran go1.24.7); RF1-RF4 ruled (a); 37112 B; refs green; to critic"}
+{"ts": "2026-12-08T22:47:30Z", "task": "t-9824JGZ", "event": "return", "by": "lead", "note": "designer SD-1 r0: SD1-P1..P17; views are JSON-unescape and percent only; F-SD1-1 (a), F-SD1-2 (a) by the Lead; 32032 B; Olds once (3 in OB-2 News, applies after); to critic"}
