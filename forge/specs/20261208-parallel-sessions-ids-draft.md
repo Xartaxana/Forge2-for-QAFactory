@@ -171,6 +171,12 @@ Q6 -- the out-of-repo memory index (`C:/QAFactory/memory-archive` build_index ID
 - (b) Nothing; the index misses tagged ids.
 - Rec (a).
 
+## 5b. Rulings (08.12.2026)
+
+- Q1 (b), the owner's word W-390: a tag derived from the session id (`L-157KQZ`).
+- Q2 (a), Q3 (a), Q4 (a), Q5 (a): decided by the Lead as recommended, the owner may cancel.
+- Q6: a work-list record for the memory index, held by the owner's word on memory work (W-375); nothing in this spec reads it.
+
 ## 6. Small choices closed by the designer
 
 - SC1. Tag letters are upper-case A-Z with no digits, so `L-157KQZ` never reads as a number.

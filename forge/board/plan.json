@@ -267,7 +267,7 @@
     {"id": "L-84", "feature": "exam", "title": "Выдавать участнику зафиксированную версию репозитория", "source": "worklist.yaml"},
     {"id": "L-86", "feature": "memory", "title": "Испытать поиск по архиву проекта", "source": "worklist.yaml", "ownerIds": ["W-274", "W-278", "W-286", "W-289"]},
     {"id": "L-87", "feature": "exam", "title": "Сохранять данные для повторной оценки экзамена", "source": "worklist.yaml"},
-    {"id": "L-89", "feature": "dispatch", "title": "Проверить прежнее решение коллизий номеров", "source": "worklist.yaml", "ownerIds": ["W-276", "W-280"]},
+    {"id": "L-89", "feature": "dispatch", "title": "Проверить прежнее решение коллизий номеров", "source": "worklist.yaml", "ownerIds": ["W-276", "W-280", "W-390"]},
     {"id": "L-90", "feature": "dispatch", "title": "Проверять пути перед печатью задания", "source": "worklist.yaml"},
     {"id": "L-91", "feature": "exam", "title": "Исправить ложные срабатывания судьи", "source": "worklist.yaml"},
     {"id": "L-92", "feature": "dispatch", "title": "Освобождать пути принятых заданий", "source": "worklist.yaml", "ownerIds": ["W-281"]},

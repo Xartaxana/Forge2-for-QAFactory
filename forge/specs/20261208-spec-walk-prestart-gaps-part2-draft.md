@@ -1,6 +1,7 @@
 # Spec walk: pre-start gaps, part 2 -- forks Q3-Q11 as passages (designer draft t-9695, 08.12.2026)
 
 ## Revision r3 (the Lead, last round; verdict t-9712)
+- verdict t-9716 (A): PQ30 "in record order"; section 5 lines renumbered and the late line corrected; PQ22's ", R22" cut (no pointer in applied text).
 - PQ22 (2c) -> variant by A9's rule, R22; PQ10, PQ11 -> "supplied or not" (A3 r2); note 2 -> PQ19 (2c) one rerun, then to the Lead; note 5 -> trail size line. Notes 1 ("late" in 2a and 2c "Late rows"), 3 (R19 read within the rejudge round: confirmed by the Lead), 4 (context.py row order) -> section 5 siblings note below; R21 is its own draft.
 
 ## Revision r2 (t-9706; verdict t-9700; Lead rulings R17-R20)
@@ -138,7 +139,7 @@ In part 2c, `forge/specs/20261208-spec-walk-prestart-gaps-part2c-draft.md` (spli
 
 **PQ29** frame section 1, variety walk. Old: «- axis 11: held by table|role -- stage 4 by requirement group;» New: «- axis 11: held by table|role -- stage 4 by requirement group; checks sharing a mutable resource (an account, a data set, a results folder) without proven isolation in one group (2a `check_group`; role judgment, G3.C);»
 
-**PQ30** frame 2a, expectation field. Old: «`check_group` (optional label by the stage-3 performer: the stage-4 group that checks it; none -> one group; F42; readers `context.py`, `run_stage.py`)» New: «`check_group` (optional label by the stage-3 performer: the stage-4 group that checks it; none -> one group; expectations whose checks share a mutable resource -- an account, a data set, a results folder -- without isolation the performer can show take one `check_group`, the group running them in the order of its check list as that list reaches the stage-4 group's context (C3-2 `context.py`; no order field) (C2-4 `stand.md`, A29; judged at G3.C); F42; readers `context.py`, `run_stage.py`)»
+**PQ30** frame 2a, expectation field. Old: «`check_group` (optional label by the stage-3 performer: the stage-4 group that checks it; none -> one group; F42; readers `context.py`, `run_stage.py`)» New: «`check_group` (optional label by the stage-3 performer: the stage-4 group that checks it; none -> one group; expectations whose checks share a mutable resource -- an account, a data set, a results folder -- without isolation the performer can show take one `check_group`, the group running them in the order of its check list as that list reaches the stage-4 group's context, in record order (C3-2 `context.py`; no order field) (C2-4 `stand.md`, A29; judged at G3.C); F42; readers `context.py`, `run_stage.py`)»
 
 **PQ31** frame 3, row G3.C. Old: «| G3.C | requirements vs sources; checks meaningful; pyramid; not one-to-one (advice: link ratio) |» New: «| G3.C | requirements vs sources; checks meaningful; pyramid; not one-to-one (advice: link ratio); checks sharing a mutable resource without proven isolation in one `check_group` (2a) |»
 
@@ -177,8 +178,8 @@ C3-3 PQ4; A3 PQ9; C4-1 PQ12; C2-7 PQ16; C2-8 PQ21; C4-7 PQ24; A25 PQ28, PQ28b; A
 
 ## 5. Siblings
 
-- Frame 2c "Late rows" (a row above the `seq` its critic saw) is another sense than PQ47's late requirement; a reader takes the term with its noun ("late requirement" vs "late rows"), and neither text reads the other's (t-9712 note 1).
-- R19 is read within the rejudge round (small choice 9): confirmed by the Lead. R20's order: `context.py` prints the group's check list in its row order; a `revise` that moves a check changes that order for the next launch only (t-9712 notes 3, 4).
+- Frame 2c "Late rows" (a row above the `seq` its critic saw) is another sense than PQ47's late requirement; a reader takes the term with its noun ("late requirement" vs "late rows"), and A3's "critic on the late row (2c)" reads the 2c sense (t-9712 note 3).
+- R19 is read within the rejudge round (small choice 9): confirmed by the Lead. R20's order: record order, carried by PQ30 (t-9712 notes 5, 6).
 - The C2-6 key form is shared by C2-8 (PQ17, PQ19) and C4-7 (PQ22, PQ23, same key bytes). C2-7 keeps LR2-1's key and gains both orders (PQ13). C2-6 itself gains only A29's seeded set (PQ55); its K3 and K4 are cited.
 - A29 `stand.md` and the frame `check_group`: PQ29-PQ37 go together. C2-4's body is unchanged, since A29's amends line carries the rule, as for its other page rules.
 - Both-order judging, analog outside the brief: B1/B2 (part4b, F3) judge by lot in one order -- settled as L-155 (R16), not drafted.
