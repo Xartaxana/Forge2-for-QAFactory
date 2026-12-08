@@ -1441,3 +1441,5 @@
 {"ts": "2026-12-08T22:49:00Z", "task": "t-9828JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a35e72b53d1b6b6af node: SD-1 reviewed:2d10deb24c30"}
 {"ts": "2026-12-08T22:49:00Z", "task": "t-9829JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:ac3bf7c36d368715b node: INS-1 reviewed:2d10deb24c30"}
 {"ts": "2026-12-08T22:49:00Z", "task": "t-9827JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a8662e7788c6b1f1d node: RE2-R1 reviewed:2d10deb24c30"}
+{"ts": "2026-12-08T22:53:11Z", "task": "t-9826JGZ", "event": "return", "by": "lead", "note": "critic TQ-1: unfit, 2 blockers (sound case kept by plan has no road back to tests; rework loop unbounded), 12 fixes, 5 notes; Olds once; no contradiction with W-413JGZ"}
+{"ts": "2026-12-08T22:53:11Z", "task": "t-9822JGZ", "event": "reject", "by": "lead", "note": "failure_class: return road incomplete; attempt: 1; critic t-9826JGZ unfit (blockers 1, 2; fixes 3-9 block apply); fix round r1 by a designer", "cause": "capability"}
