@@ -698,3 +698,10 @@
 {"ts": "2026-12-08T14:46:17Z", "task": "t-9704", "event": "return", "by": "lead", "note": "critic stop_closed draft: blocker 1 (waived G5.P lists nothing), fixes 2-7, note 8"}
 {"ts": "2026-12-08T14:46:17Z", "task": "t-9704", "event": "accept", "by": "lead", "note": "critic verdict taken: numbered lines, trail, Old counts"}
 {"ts": "2026-12-08T14:46:17Z", "task": "t-9703", "event": "reject", "by": "lead", "note": "failure_class: spec; attempt: 1; critic t-9704 blocker 1 (G5.P items), fixes 2-7; the Lead edits r2 itself, critic re-review: blocker", "cause": "spec"}
+{"ts": "2026-12-08T14:46:55Z", "task": "t-9707", "event": "prepare", "by": "lead", "note": "prepared: critic t-9707", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T14:47:06Z", "task": "t-9707", "event": "dispatch", "by": "lead", "note": "role:critic handle:a5288ec76956cbc02 node: L-152 reviewed:eb1570c36c8ffca9a2895834e62ee1dab0092894"}
+{"ts": "2026-12-08T14:49:00Z", "task": "t-9699", "event": "return", "by": "lead", "note": "designer part 1 r2: blockers 1-7 and fixes 8-15 per R7-R13; C4-x moved to part1b; PG21, PG22 withdrawn; 38994 + 15857 B, refs green"}
+{"ts": "2026-12-08T14:49:00Z", "task": "t-9705", "event": "return", "by": "lead", "note": "critic five-projects r3: unfit, 1 blocker (P8 K9 clause order broken by r3), non-blocking 2-6; verdict forge/specs/reviews/20261208-spec-walk-five-projects-fix-rereview2.md"}
+{"ts": "2026-12-08T14:49:22Z", "task": "t-9705", "event": "accept", "by": "lead", "note": "critic verdict taken: numbered lines, trail, Old counts"}
+{"ts": "2026-12-08T14:50:24Z", "task": "t-9707", "event": "return", "by": "lead", "note": "critic stop_closed r2: fit_with_fixes, 0 blockers; fixes A-G (close_stop writes exited and since, SC7 empty clause, SC1 wording, readers row, SC9 writer, AR-14, out-of-enum test row)"}
+{"ts": "2026-12-08T14:50:24Z", "task": "t-9707", "event": "accept", "by": "lead", "note": "critic verdict taken: numbered lines, trail, Old counts"}

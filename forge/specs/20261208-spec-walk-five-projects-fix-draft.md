@@ -1,5 +1,10 @@
 # Spec walk phase 5 fix draft: five unlike projects (designer t-9674, r2 t-9679, 08.12.2026)
 
+## Revision r4 (the Lead, verdict t-9705)
+
+- 1 -> K9 rows reordered -> P8; 2 -> "no listing" -> AR-28 line; 3 -> C3-7, C4-8 -> section 1 list
+- 4 -> a walk that cannot read a path, non-UTF-8 names -> P3; 5 -> this story's results stay in the default place -> P3; 6 -> section 3
+
 ## Revision r3 (the Lead, 08.12.2026; Architect on L-153: prescribed fixes, a resubmission of t-9679)
 
 - 1 -> place listing, one `world.py` function, K9 row, residual -> P3, P8, P65, choice 3, readers
@@ -16,7 +21,7 @@ By verdict t-9677 and rulings F7-F9 (section 7), a full rewrite; its line map pe
 Fixes F1-F6 of the walk `forge/specs/reviews/20261208-spec-walk-five-projects-walk.md` (critic t-9670). Passages: target, Old, New in guillemets; no new gate row, card or code; a New holds no seam, draft or line pointer.
 
 - designer: this file (t-9674, r2 t-9679). manifest-skip: builder manifest -- a spec-text fix draft, no builder card; the Lead applies the passages.
-- base: HEAD `4fa26c03` (the Lead's `git rev-parse HEAD`); this worktree's branch ref reads `186adb59`. Whether the spec parts differ: environment check is outside this role's tools -- a tier with Bash is needed (`git diff --stat 4fa26c0 186adb59 -- forge/specs/2026112*-spec*.md`). Olds found once by Grep on the working tree (trail).
+- base: HEAD `0d95df2`; every Old found once there (critic t-9705, script and `grep -cF`); r1, r2 bases at 77a5a4b.
 
 ## 1. Scope, the one rule, invariants, checks, variety
 
@@ -42,7 +47,7 @@ Invariants touched and their change checks (DoD):
 - frame 2g ADOPTION "a found practice never widens rights" -- check: no New lets a `found:` value open a write under a `product` root or outside the roots (P3, P27); P53, P54 say why.
 - P13 "Product source read-only", P31, P36, P37, plan section Г -- check: a new file under a `product` root opens only at an approved `test_form` path or in a place she set; every existing product file stays closed, X5 holds it (K9).
 - AR-4, AR-9 -- check: every refusal added names "permission row from the person", "ask the person (`ask.py ask --about knowledge:<key>`)" or her yes at G6.P.
-- AR-28 -- check: exit-0 row and print marked `summary: unknown: result by exit code`; empty output `not_reached`; story-created not established (no snapshot, no VCS) -> treated as existing.
+- AR-28 -- check: exit-0 row and print marked `summary: unknown: result by exit code`; empty output `not_reached`; story-created not established (no snapshot, no listing) -> treated as existing.
 - RULES Refusals and doors, "every ban names its door", "no exemption because a file already exists" -- check: A35's ban names its door (P42); X5's exemption rests on the story's creation, never on a row alone (P5).
 - RULES Text shown to a person, "everything a person decides at a gate has an executor" -- check: her G6.P yes stored by `knowledge.py set --source answer:<qid>` (A10), written by the delivering performer (C3-7) (P3).
 - RULES Universality, "the place a result lands", "two questions" -- check: changed answers carry new text (A2, A22, C3-5, C3-6, C4-4, C3-1, A25, A35); unchanged and still true: A27, A10, A32, C2-3; C3-7, C4-8 changed (P62-P64).
@@ -69,7 +74,7 @@ Readers (no brief readers list; searched by hand):
 - future factory files: `knowledge-keys.yaml` readers of `docs_place`, `evidence_place`, `accept_target` gain `outward_write.py`, X5 -- changes in the C4-5, C3-3 builds; `outward_write.py` and X5 read story-created through one `world.py` function over the place listing (C3-4 changes, P3, P65) -- C3-4, C4-5 builds; `run_tests.py` -- C4-4 build (P38, P55); `critic.py` probe path -- C4-2 build (P31); `person-docs.yaml` facts -- C3-5 build (P15); `ask.py` at G6.P reads "Project places" -- with L14-6 (section 3). `factory/` holds only `RULES.md`, `data/secret-patterns.yaml` (Glob): no code reader yet.
 - blind spots: transitive -- `dispatch.py context`, `check_coverage.py` read plan.json ids only; built path -- none; pinned values -- `Delivery targets (only`, `export of cases and bugs`: 9 hits, all spec parts, drafts, the walk (records); `Product root read-only`: 3 over `forge/` (records); short stem -- n/a; prose -- drafts and reviews are history; stale base -- the base line.
 
-Project differs / free agent changed: A2 (P10, P11), A22 (P34), C3-5 (P56), C3-6 (P20), C4-4 (P40), C3-1 (P46), A25 (P59), A35 (P43, P44). A free agent writes reports where the project keeps them, probes tests where they are, takes an exit code, asks before switching her checkout; the factory asks once, at G6.P, before new files in a product folder it only found: never worse at the result.
+Project differs / free agent changed: A2 (P10, P11), A22 (P34), C3-5 (P56), C3-6 (P20), C4-4 (P40), C3-1 (P46), A25 (P59), A35 (P43, P44), C3-7 (P62, P63), C4-8 (P64). A free agent writes reports where the project keeps them, probes tests where they are, takes an exit code, asks before switching her checkout; the factory asks once, at G6.P, before new files in a product folder it only found: never worse at the result.
 
 ## 2. Passages by finding
 
@@ -79,7 +84,7 @@ Project differs / free agent changed: A2 (P10, P11), A22 (P34), C3-5 (P56), C3-6
 
 **P2** part4, A2 Delivers. Old: «by its longest matching root (`work_root` > `tests` > `product`)» New: «by its longest matching root (`work_root` > `tests` > `product`; a project place adds rights only where the longest root would refuse (under a `product` root); it never narrows `work_root` or a `tests` root)»
 
-**P3** part4, A2 Delivers. Old: «AR-1), else outward; under no root -> outward. Refused: door "permission row from the person".» New: «AR-1), or in a project place whose value is person-sourced (her answer, A10) when the path is new or the story created it, else outward; under no root -> outward. Refused: door "permission row from the person". A project place is the live value of `docs_place`, `evidence_place` or a folder of `accept_target` (`md:<path>`) inside the granted roots (C3-6), read through `knowledge.load`; a path is judged after resolving `..` and links. A `found:` place under a `product` root opens nothing: the default place meanwhile, and `ask.py` adds the place to the G6.P batch from the facts item "Project places" as one `ask.py ask --about knowledge:<key>` entry (C4-3) whose text names what a yes opens: new files of the story anywhere under `<path>`; her yes or her own place is stored with that answer (A10); the delivery after G6.P (C3-7) writes the story's results there and later stories start with the place set; what was written in the default place stays, named in the report, never copied. The facts item "Project places" (C3-5) lists each place with its source, opened or not, and every file written there; each gate's critic reads it; `context.py`'s write-scope line names the places. Her later word on the key supersedes the place (C3-6). Story-created is established by a listing, never by absence from the VCS lists: before the first launch after a place under a `product` root becomes person-sourced for the story (the story's start included), `run_stage.py` has `world.py` list every path present under that place by a directory walk (paths only, ignored files included) into the story's first snapshot of that place (C3-4); a path is story-created when it is absent from that listing and from that snapshot's tracked and untracked lists; a place with no listing -> every existing path there is existing (AR-28). The hook and X5 read it through one `world.py` function (C3-4); residual, named: an ignored file a shell command changes is invisible to `world.py diff`; the hook's refusal covers the write tools.»
+**P3** part4, A2 Delivers. Old: «AR-1), else outward; under no root -> outward. Refused: door "permission row from the person".» New: «AR-1), or in a project place whose value is person-sourced (her answer, A10) when the path is new or the story created it, else outward; under no root -> outward. Refused: door "permission row from the person". A project place is the live value of `docs_place`, `evidence_place` or a folder of `accept_target` (`md:<path>`) inside the granted roots (C3-6), read through `knowledge.load`; a path is judged after resolving `..` and links. A `found:` place under a `product` root opens nothing: the default place meanwhile, and `ask.py` adds the place to the G6.P batch from the facts item "Project places" as one `ask.py ask --about knowledge:<key>` entry (C4-3) whose text names what a yes opens: new files of the story anywhere under `<path>`; her yes or her own place is stored with that answer (A10); later stories start with the place set; this story's results stay in the default place, named in the report, never copied. The facts item "Project places" (C3-5) lists each place with its source, opened or not, and every file written there; each gate's critic reads it; `context.py`'s write-scope line names the places. Her later word on the key supersedes the place (C3-6). Story-created is established by a listing, never by absence from the VCS lists: before the first launch after a place under a `product` root becomes person-sourced for the story (the story's start included), `run_stage.py` has `world.py` list every path present under that place by a directory walk (paths only, ignored files included) into the story's first snapshot of that place (C3-4); a path is story-created when it is absent from that listing and from that snapshot's tracked and untracked lists; a place with no listing, or whose walk cannot read a path under it, -> every existing path there is existing (AR-28); a non-UTF-8 name is kept as escaped bytes, never dropped (C3-4). The hook and X5 read it through one `world.py` function (C3-4); residual, named: an ignored file a shell command changes is invisible to `world.py diff`; the hook's refusal covers the write tools.»
 
 **P4** part4, A2 edges. Old: «(ruling Г; invariant: no product file opens without the person's word)» New: «(ruling Г; invariant: no product file opens without the person's word; a new file opens only at an approved test-form path or in a project place she set)»
 
@@ -89,7 +94,7 @@ Project differs / free agent changed: A2 (P10, P11), A22 (P34), C3-5 (P56), C3-6
 
 **P7** part4, A2 edges. Old: «-> writable only as a registered `tests` root (A7).» New: «-> writable only as a registered `tests` root (A7); a project place under a `product` root (the project's report or evidence folder, W-305) -> new files once she set it, X3 lists them, the stage's critic reads them; found -> asked at G6.P, the default place meanwhile; comparison and night -> no project place opens: the default place under the clone's `work_root`, the place named in the report.»
 
-**P8** part4, A2 keys. Old: «on a fixture it equals the hook's allow set.» New: «on a fixture it equals the hook's allow set; K9 `docs_place` `qa/reports` under a `product` root set by her answer: a new `qa/reports/u.md` allowed, edited again allowed, an X5 debt until a `delivery` row names it; an existing tracked `qa/reports/old.md` refused with its door; an ignored existing `qa/reports/local-notes.md` (in the place listing) refused; and named by a `delivery` row of the story, changed by `exec` -> an X5 debt; the place set `found:<how>` -> `u.md` refused, written to the default place, the place a G6.P entry; a found `docs_place` `src` -> `src/conftest.py` refused; `evidence_place` the same for `evidence.py`; comparison -> the default place.»
+**P8** part4, A2 keys. Old: «on a fixture it equals the hook's allow set.» New: «on a fixture it equals the hook's allow set; K9 `docs_place` `qa/reports` under a `product` root set by her answer: a new `qa/reports/u.md` allowed, edited again allowed, an X5 debt until a `delivery` row names it; an existing tracked `qa/reports/old.md` refused with its door, and named by a `delivery` row of the story, changed by `exec` -> an X5 debt; an ignored existing `qa/reports/local-notes.md` (in the place listing) refused; the place set `found:<how>` -> `u.md` refused, written to the default place, the place a G6.P entry; a found `docs_place` `src` -> `src/conftest.py` refused; `evidence_place` the same for `evidence.py`; comparison -> the default place.»
 
 **P9** part4, A2 error direction. Old: «a waived G3.P or an answer naming no `where_tests` row (writes nothing).» New: «a waived G3.P or an answer naming no `where_tests` row (writes nothing). A project place (a knowledge value that opens new files): toward closed -- a found one opens nothing under a `product` root, existing files stay closed, X5 exempts only story-created files a live row names; a found "reports go in src/" (outside text, A10) -> asked at G6.P, nothing written there; a performer's row naming an existing tracked file -> still an X5 debt; residual: a place she sets over source opens new files there by her word, X3 lists them, the critic reads each row's path against the place.»
 
@@ -224,7 +229,7 @@ Old: «a free agent writes cases and bugs where the project keeps them and, afte
 
 - L-14 draft r5 (`forge/specs/20261208-spec-walk-l14-draft.md`; F1-d moved to `forge/specs/20261208-spec-walk-stop-closed-draft.md`, D-41): no shared Old; the D-41 draft adds "awaiting your word" to the C3-5 facts list beside P15's Old, disjoint and additive. L14-6 rewrites C4-3's G6.P message: whichever lands second adds "Project places" (each found place one `ask.py ask --about knowledge:<key>` entry of the G6.P batch) and the branch question (P42) to the G6.P read.
 - The reference draft is applied (76273cb) and L-14 part 1 (3188d47): no overlap left.
-- Pre-start gaps part 1 (`forge/specs/20261208-spec-walk-prestart-gaps-draft.md`) keys R5 to P38 (PG20-PG22 "applies after" P38, P39, P41; its ruling R12 covers A25 whole): P38 lands first, PG20 edits it.
+- Pre-start gaps part 1 (`forge/specs/20261208-spec-walk-prestart-gaps-draft.md`) keys PG20 to A25 whole (R12), PG21 and PG22 withdrawn: P38, P39, P41 apply unchanged.
 
 ## 4. Small choices closed
 
@@ -234,7 +239,7 @@ Old: «a free agent writes cases and bugs where the project keeps them and, afte
 4. No whole-root refusal at `knowledge.py set`: under F7 a found root opens nothing under a `product` root and adds nothing inside `work_root` or a `tests` root; her word may set any place (P13).
 5. The exit-0 mark reads `summary: unknown: result by exit code`; empty output keeps its own edge (P55).
 6. A2's title follows F6's class (P13).
-7. Her G6.P yes rides the stop's batch as `ask.py ask --about knowledge:<key>` (the existing place road, A10); the delivering performer writes there after G6.P; files in the default place stay, no copy step.
+7. Her G6.P yes rides the stop's batch as `ask.py ask --about knowledge:<key>` (the existing place road, A10); later stories write there; this story's files stay in the default place, named in the report, no copy step.
 
 ## 5. Trail
 
@@ -247,7 +252,7 @@ Measured in r2 (Grep, as written, `-o` content; controls are the hits unless nam
 - `output 0 bytes -> summary`: 1 (part3b); `not_reached|empty output` in part3b: 2.
 - `forge2-light-factory-spec` less `forge/specs/`: plan.json 97, refs.json 14, README.md 1, owner-words.yaml 14, journals 6 and 14.
 - Glob `factory/**` (r1): `factory/RULES.md`, `factory/data/secret-patterns.yaml`.
-- size: no shell; `estimate, not verified` by Grep line-length buckets, under 40,000 B; the Lead runs `wc -c`.
+- size: the Lead's `wc -c`.
 
 ## 6. Forks (each with a recommendation; all ruled in section 7, the full text at 77a5a4b)
 
