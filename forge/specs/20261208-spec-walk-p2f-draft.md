@@ -24,8 +24,9 @@ Checks added or altered (owner served, class):
 | reach bar = a live `delivery` row of `test_report` with its file (was "built") | A27 (3) | data (the Lead reads the record) | presence |
 | facts item "Looked at beyond the requirements" with `stale: <why>` (was printed by the builder) | A36 | data (numbers, mark); the document's agreement: judgment (critic, P27) | presence; judgment |
 | unbuilt card file -> operator line + `not_built` row (was a report line) | A27 (C3-2, C4-1 thin nodes) | data | presence |
+| X7 at explore's exit (U7) | A36 | data | presence |
 
-Error direction and adversarial inputs (the reach bar now reads `record.py`'s `delivery` row): in A27-37; also a row for another document -> no `test_report` row, `not reached`.
+Error direction and adversarial inputs (the reach bar now reads `record.py`'s `delivery` row): in A27-37; also a row for another document -> no `test_report` row, `not reached`. Explore's X7: choice 7.
 
 ## 2. A36 passages (part 4-3)
 
@@ -48,10 +49,10 @@ New: "comparison -> launched the same, questions answered from `answers/`, no ra
 New: "K2 explore cut at its time cap (600 s by default) -> no relaunch, `plan` launches, the facts item "Looked at beyond the requirements" names `stopped at the time cap`"
 
 **A36-7** keys, new K7. Old: "an explore change to a tracked product file -> explore's X5 debt, then the conductor (r4)."
-New: "an explore change to a tracked product file -> explore's X5 debt, then the conductor (r4); K7 a raise of the `explore` row from the person's answer (A1 "Raise", project-wide through key `caps`) -> the next explore launch carries the raised numbers; in comparison mode -> the row's defaults."
+New: "an explore change to a tracked product file -> explore's X5 debt, then the conductor (r4); K7 a raise of the `explore` row from the person's answer (A1 "Raise", project-wide through key `caps`) -> the next explore launch carries the raised numbers; in comparison mode -> the row's defaults; K8 a given entry with no outcome row -> explore's X7 debt, relaunch, `stopped: debts`."
 
 **A36-8** test. Old: "X5 change by explore -> explore's debt then the conductor (r4)}; `f/tests/test_docs_build.py` row an explore row staled after its exit -> printed stale (r4)"
-New: "X5 change by explore -> explore's debt then the conductor (r4), a person's raise -> carried, comparison -> defaults (K7)}; `f/tests/test_docs_build.py` row an explore row staled after its exit -> listed in the facts with `stale: <why>`, not counted as a look (r4)"
+New: "X5 change by explore -> explore's debt then the conductor (r4), a person's raise -> carried, comparison -> defaults (K7), entry given without outcome -> X7 debt then stopped (K8)}; `f/tests/test_docs_build.py` row an explore row staled after its exit -> listed in the facts with `stale: <why>`, not counted as a look (r4)"
 
 **A36-9** new bullets before the stage-5 line. Old: "- Stage-5 exploration (F90 (a), decided by the Lead 25.11 ~21:47; the owner may cancel):"
 New:
@@ -62,6 +63,15 @@ New:
 
 **A36-10** stage-5 edge. Old: "Edges: no goal row -> no launch, the report line "Looked at beyond the requirements" says `not done at stage 5: no goal named`;"
 New: "Edges: no goal row -> no launch, the facts item "Looked at beyond the requirements" lists `not done at stage 5: no goal named`;"
+
+**A36-11** amends (U7). Old: "rules X1, X3, X5 at its own exit" New: "rules X1, X3, X5 and X7 at its own exit"
+
+**A36-12** Delivers. Old: "a snapshot at the explore run's start against its end."
+New: the Old with ";" for its period, then "X7 -- each entry in the launch's own `knowledge_given:` has an outcome row written since the run's start `seq` (S6)."
+
+**A36-13** Delivers. Old: "The debtor of an X1, X3 or X5 debt" New: "The debtor of an X1, X3, X5 or X7 debt"
+
+**A36-14** Delivers. Old: "then an X1 debt (r4: the only row debt left)" New: "then an X1 or X7 debt (r4: the look's own debts)"
 
 ## 3. A27 passages (part 7)
 
@@ -81,7 +91,7 @@ New: "`record.py` whole (writer-bound sections and mode refusals included; the d
 New: "the `report` row's `reads` as C3-2 (all live sections; the report performer takes what the form taken needs)."
 
 **A27-6** amends C3-2, unbuilt files and context (PL12). Old: "a file of a card not yet built is not expected and is printed once in the report's "Factory defects" as `not built: <file> (<card>)`, never read as empty. Frame section 6 row "any `factory/data/*.yaml`" reads so."
-New: "a file of a card not yet built is not expected and is printed once by `run_stage.py start` as `not built: <file> (<card>)` (an operator line, never a person document) and written as a `factory_findings` row `kind: not_built` once C3-1's typed fields are in (the L-15 collector card, p2c; kinds by p2c's list, T1); never read as empty. Frame section 6 row "any `factory/data/*.yaml`" reads so. `context.py` as C3-2: the fenced knowledge block, `knowledge_given:` and the X1 and X7 lines; per result kind the form taken, the default form's path, the facts path and the destination (S6, S7); `stops_waived` finds no stop to skip (every row `stop: none`)."
+New: "a file of a card not yet built is not expected and is printed once by `run_stage.py start` as `not built: <file> (<card>)` (an operator line, never a person document) and written as a `factory_findings` row `kind: not_built` through C3-1's typed fields (T1); never read as empty. Frame section 6 row "any `factory/data/*.yaml`" reads so. `context.py` as C3-2: the fenced knowledge block, `knowledge_given:` and the X1 and X7 lines; per result kind the form taken, the default form's path, the facts path and the destination (S6, S7); `stops_waived` finds no stop to skip (every row `stop: none`)."
 
 **A27-7** amends C3-3, row count. Old: "thin node = `gate-rules.yaml` with TWO rows: X1 (all frame 2c fields:"
 New: "thin node = `gate-rules.yaml` with THREE rows: X1 (all frame 2c fields:"
@@ -189,50 +199,52 @@ New: "`f/data/person-docs.yaml` (C3-5): `docs_build.py facts` and `context.py` (
 **A27-41** section 6, knowledge and record readers. Old: "The clone's `knowledge.yaml` (F127): `context.py`, the `outward_write` hook -- launch-time values; `world.py` unbuilt."
 New: "The clone's `knowledge.yaml` (F127; written by `arm.py prepare` through `knowledge.py`, S12): `context.py`, `exit_check.py` (X7), `run_tests.py` (`test_timeout_s`), the `outward_write` hook -- launch-time values; `world.py` unbuilt. The record's `delivery` rows: `docs_build.py facts`, the reach bar ((3), the Lead). `factory_findings` rows (PL12): the collector card's view, unbuilt in the thin pass."
 
+**A27-43** amends, A21 item (U7). Old: ""a page lacking one of X1-X6 -> red"" New: ""a page lacking one of X1-X7 -> red""
+
 ## 4. Rulings, one row per inventory row
 
-| inventory row (file, card, item) | ruling | kept / changed: why |
+| inventory row (A36: t-9212, A27: t-9213; card, item) | ruling | kept / changed: why |
 |---|---|---|
-| t-9212 A36 Delivers "once per story, after `product` exits" | P31; decision 8 | kept: the route and its steps are one for all; a project's order inside a stage is an entry |
-| t-9212 A36 Delivers "600 s, 100000 context tokens and a 30-turn watchdog" | К | changed: temporary defaults, the person's raise (A1), measurement replaces them (A36-2, A36-7) |
-| t-9212 A36 edges "no relaunch and no question" | К | changed: rows kept, the rest named, door the person's raise; not dearer (A36-4) |
-| t-9212 A36 Delivers "at most once per `reds` stage" | К | kept: a step bound (F90 (a)), not testing policy; a second goal listed (small choice 3) |
-| t-9212 A36 amends "the route stays six stages" | P31 | kept: explore is a `kind: launch` row |
-| t-9212 A36 Delivers "writes only under `work_root`" | Г | kept: `work_root` is the person's (decision 8); elsewhere hook `outward_write` with its door (A2) |
-| t-9213 A27 amends C3-5 thin template | А; PL13 | changed: row, default form and facts; no section list, no tail marker, no factory-defects item (A27-10) |
-| t-9213 A27 amends C3-5 "Product bugs (each with the C3-5 bug-draft fields)" | А | changed: the project's bug form found, else the `export-bugs.md` items; the record's `bugs` fields stay (A27-10) |
-| t-9213 A27 C4-8 row "nothing (the report is `.md`)" | А; decision 3 | changed: the export tool leaves; the report in the form taken at `docs_place` (A27-22) |
-| t-9213 A27 amends C4-4 "`runner-forms.yaml` rows the measuring project needs" | Е | changed: a parse helper, never a condition; key `test_timeout_s` (A27-13) |
-| t-9213 A27 amends C4-5 "no write under a `product` root outside its test-file form" | Г | changed source only: test-file globs (A2), roots written before launch (S12); the hook stays (A27-14) |
-| t-9213 A27 edges "`repositories` unknown at launch ... refused in comparison mode" | Ж; S12 | kept: no new root in a comparison; the door is named (A27-31) |
-| t-9213 A27 amends C4-5 "profile `hosts/claude-code.yaml`" | И (axis 8) | kept: the measuring run's harness; another harness, another profile |
-| t-9213 A27 amends C0-2 "the owner's story file in the project's `story/` folder" | И | kept: forge measuring; the walk leaves C0 cards |
-| t-9213 A27 amends C0-4 "`arm.py prepare --seed` ... applies `patch.diff`", HEAD fold | И | kept: forge measuring; a non-applying patch -> a new seed (edges "Seed") |
-| t-9213 A27 K3 / edges "X1 debt with its door, relaunch, counted in `returns`" | К; Ж | kept: bounded by data row `refusal_relaunch_max`, exit `stopped` named; no `passes` in a comparison |
-| t-9213 A27 edges "`sources` records "source unavailable" with the attempt" | Л | kept: the pass goes on; story bytes kept whole (A27-32) |
-| t-9213 A27 edges "silence is no answer"; "with an assumption row" | Ж (V8) | kept: answers from `answers/` only; the question in the facts' Open questions |
-| t-9213 A27 (4) "at most 8 rows per portion (data row `portion_rows_max`, temporary)" | И; К | kept: the Lead's procedure value; BEYOND splits, nothing lost |
-| t-9213 A27 (3) bars "target 2, ceiling 5"; `thin_spread_max_share` 0.25 | И | kept: the plan's success bars; temporary data row |
-| t-9213 A27 (2) "Project: MyBooks -- the OWNER'S word"; `measure/...` folders | И | kept: the owner's word; forge measuring folders |
+| A36 Delivers "once per story, after `product` exits" | P31; decision 8 | kept: the route and its steps are one for all; a project's order inside a stage is an entry |
+| A36 Delivers "600 s, 100000 context tokens and a 30-turn watchdog" | К | changed: temporary defaults, the person's raise (A1), measurement replaces them (A36-2, A36-7) |
+| A36 edges "no relaunch and no question" | К | changed: rows kept, the rest named, door the person's raise; not dearer (A36-4) |
+| A36 Delivers "at most once per `reds` stage" | К | kept: a step bound (F90 (a)), not testing policy; a second goal listed (small choice 3) |
+| A36 amends "the route stays six stages" | P31 | kept: explore is a `kind: launch` row |
+| A36 Delivers "writes only under `work_root`" | Г | kept: `work_root` is the person's (decision 8); elsewhere hook `outward_write` with its door (A2) |
+| A27 amends C3-5 thin template | А; PL13 | changed: row, default form and facts; no section list, no tail marker, no factory-defects item (A27-10) |
+| A27 amends C3-5 "Product bugs (each with the C3-5 bug-draft fields)" | А | changed: the project's bug form found, else the `export-bugs.md` items; the record's `bugs` fields stay (A27-10) |
+| A27 C4-8 row "nothing (the report is `.md`)" | А; decision 3 | changed: the export tool leaves; the report in the form taken at `docs_place` (A27-22) |
+| A27 amends C4-4 "`runner-forms.yaml` rows the measuring project needs" | Е | changed: a parse helper, never a condition; key `test_timeout_s` (A27-13) |
+| A27 amends C4-5 "no write under a `product` root outside its test-file form" | Г | changed source only: test-file globs (A2), roots written before launch (S12); the hook stays (A27-14) |
+| A27 edges "`repositories` unknown at launch ... refused in comparison mode" | Ж; S12 | kept: no new root in a comparison; the door is named (A27-31) |
+| A27 amends C4-5 "profile `hosts/claude-code.yaml`" | И (axis 8) | kept: the measuring run's harness; another harness, another profile |
+| A27 amends C0-2 "the owner's story file in the project's `story/` folder" | И | kept: forge measuring; the walk leaves C0 cards |
+| A27 amends C0-4 "`arm.py prepare --seed` ... applies `patch.diff`", HEAD fold | И | kept: forge measuring; a non-applying patch -> a new seed (edges "Seed") |
+| A27 K3 / edges "X1 debt with its door, relaunch, counted in `returns`" | К; Ж | kept: bounded by data row `refusal_relaunch_max`, exit `stopped` named; no `passes` in a comparison |
+| A27 edges "`sources` records "source unavailable" with the attempt" | Л | kept: the pass goes on; story bytes kept whole (A27-32) |
+| A27 edges "silence is no answer"; "with an assumption row" | Ж (V8) | kept: answers from `answers/` only; the question in the facts' Open questions |
+| A27 (4) "at most 8 rows per portion (data row `portion_rows_max`, temporary)" | И; К | kept: the Lead's procedure value; BEYOND splits, nothing lost |
+| A27 (3) bars "target 2, ceiling 5"; `thin_spread_max_share` 0.25 | И | kept: the plan's success bars; temporary data row |
+| A27 (2) "Project: MyBooks -- the OWNER'S word"; `measure/...` folders | И | kept: the owner's word; forge measuring folders |
 
 ## 5. Amend lines of brief section 3, taken
 
 - p1a A36 ("Looked at beyond" + `stale: <why>` -> facts item): A36-1, A36-3, A36-6, A36-8, A36-10.
 - p1c A36 ("unchanged beyond `other`"): taken with no text -- A36 holds no closed vocabulary of its own; the look outcome is A24's record word (ruling И, its free words are the reason; A24 is p3a's).
-- p1a A27 (thin node = row, default form, facts, D1; sections = default-form items; no tail marker): A27-5, A27-10, A27-18, A27-21 to A27-25, A27-27, A27-34. Adapted: D1 waits with `portion:report` -- frame D1 at G6 compares the critic's `doc_sha256` and no thin stage has a critic, so D1 in the thin node would refuse every thin report; fork Q1.
+- p1a A27 (thin node = row, default form, facts, D1; sections = default-form items; no tail marker): A27-5, A27-10, A27-18, A27-21 to A27-25, A27-27, A27-34. Adapted: D1 waits with `portion:report` (fork Q1; U12).
 - p1b A27 (C3-6 K1-K12; X7 with C3-3 as p1c writes them): A27-11, A27-19; X7 in the thin gate file: A27-1 to A27-3, A27-6 to A27-9, A27-17, A27-26 to A27-30, A27-42, A27-33, A27-36, A27-38, A27-39; placement confirmed by fork Q2.
 - p1c A27 (levels/rung, `other` rows, open `level`, `delivery.sha256`, `outcome`, X7, `doc_seen`): A27-4, A27-8, A27-9, A27-17, A27-25, A27-32; `doc_seen` waits with D1 (A27-10).
-- PL12: A27-6, A27-12, A27-20, A27-29 (K13), A27-35. Adapted: PL12's id of the collector card is written "the L-15 collector card, p2c": that card has no heading until p2c's cards land, and a heading-less card id in a scanned spec file is red in `refs.py check`; the Lead may restore the id once the heading exists.
+- PL12: A27-6, A27-12, A27-20, A27-29 (K13), A27-35.
 - PL13: A27-10.
-- Brief seams: T1 (kind `not_built` named by p2c's list), T3 (every "template", "builds", "prints" -> facts item or default form), T7 (A36 caps a default with a door; `refusal_relaunch_max`, `portion_rows_max` data rows with an exit).
+- Brief seams: T1 (kind `not_built` in C3-1's kinds, U2), T3 (every "template", "builds", "prints" -> facts item or default form), T7 (A36 caps a default with a door; `refusal_relaunch_max`, `portion_rows_max` data rows with an exit).
 
 ## 6. Third question (ruling З)
 
-A36 owns no factory tool (A36-9). A27 owns no factory tool; its factory files are the view `thin` in `dashboard.yaml` and its test (C4-6's `dashboard.py`: a helper no role reads; stays); `arm.py` and `test_score.py` are forge measuring (C0-4), outside the plan (A27-37).
+A36-9, A27-37 (`test_score.py` too: C0-4).
 
 ## 7. Edges and invariants added or changed
 
-- A36-4 explore cut (invariant: a cut never makes the factory dearer than a free agent, К); A36-5 night (Ж).
+- A36-4 explore cut (invariant: a cut never makes the factory dearer than a free agent, К); A36-5 night (Ж); A36-14 explore X7 debt -> `stopped: debts` (a look never holds the story).
 - A27-6, K13 unbuilt card file (invariant: no factory defect in a person document, W-235); A27-31 no launch-time root (every refusal names a door, AR-9; no new root in a comparison, Ж); A27-32 `other` and level words (open variety never blocks, RULES Universality); A27-25 report missing -> `not reached` (an unknown never passes, AR-27).
 
 ## 8. Readers of every touched file
@@ -252,12 +264,13 @@ Factory files the cards name (no code; readers from the cards, `estimate`): `gat
 2. A36's new bullets precede the stage-5 bullet, which stays the card's last line (F90 note).
 3. "One look per `reds` stage" stays a step bound, not a data row: T7 names loop thresholds; this is no loop (a second goal is listed; the reds performer may look inside its own launch).
 4. Reach reads the `delivery` row (no build event exists); `tokens_to_report` ends at the report stage's exit event.
-5. New keys take the next free ids: A36 K7, A27 K12, K13 (A27 K8 stays withdrawn).
+5. New keys take the next free ids: A36 K7, K8, A27 K12, K13 (A27 K8 stays withdrawn).
 6. Thin Not critiqued = the whole story, from "no critic round"; no new reader.
+7. Explore's X7 is scoped and ends as X1 (since the start `seq`: toward a debt). Part 4-3 N5, M3 notes (`X1-X6`): dated records, kept (p2e F1).
 
 ## 10. DoD for the applying dispatch
 
-- `test:` (strongest first) `python -B forge/tools/refs.py check` green after the edit; each Old above `grep -F -c` 1 at cd2b6e0, and 0 after except where its New keeps it (A36-9, A27-3, A27-12, A27-32, A27-37: 1); `grep -c -E '^### A27 '` part 7 = 1 and `'^### A36 '` part 4-3 = 1, byte-identical (diff); after the edit, in part 7: `Factory defects`, `thin template`, `and N more`, `TWO rows` 0 hits each (control: `X7` >= 8); in part 4-3: "`docs_build.py` prints" 0 (control: "`docs_build.py facts`" >= 2).
+- `test:` (strongest first) `python -B forge/tools/refs.py check` green after the edit; each Old above `grep -F -c` 1 at cd2b6e0, and 0 after except where its New keeps it (A36-9, A27-3, A27-12, A27-32, A27-37: 1); `grep -c -E '^### A27 '` part 7 = 1 and `'^### A36 '` part 4-3 = 1, byte-identical (diff); after the edit, in part 7: `Factory defects`, `thin template`, `and N more`, `TWO rows`, `X1-X6` 0 hits each (control: `X7` >= 8); in part 4-3: "`docs_build.py` prints" 0 (control: "`docs_build.py facts`" >= 2).
 - RULES change checks: `project differs:` and `free agent:` once in each card (Grep; control `- keys:`); every producer of section 1 named by an owning node (Read: C4-1 thin node line A27-12, A27-10, S12); no person-document line names a factory defect (Read of A27 C3-5 line).
 - `designer:` this file once accepted; owns: part 4-3 (A36 only) and part 7.
 
@@ -265,11 +278,20 @@ Factory files the cards name (no code; readers from the cards, `estimate`): `gat
 
 Read: the brief; plan "Что меняется", "Решила сама", "Развилки первой фазы"; S1-S12; p1a, p1b, p1c section 5 (and p1a section 3); PL12-PL24 rows (Grep); t-9212 A36 and t-9213 A24-A27 rows; part 4-3 whole; part 7 sections 1-7; part 3 C3-1 to C3-8; frame 2g, section 3, section 8; A1 "Raise" (Grep); `factory/RULES.md` whole; `refs.py` scan, card-id and tracked-file logic, `forge/refs.json`.
 Measured: frame section 3 gate rows by Grep `^\| (X\d|G\d\.[0-9A-Z]+|D\d|W\d) \|` -> 40 lines (X1-X7, G 29, D 3, W 1); the hits are their own control. Old quotes: 52 strings counted (Grep escaped regex, count or `-o` mode) -> 1 each. Class sweep of part 7 for stale words (`Factory defects|thin template|and N more|TWO rows|test_report built|build event`, then `docs_build|report builds?|preview|template|test_report\.md|X1 and W1|two rows`, `-o`): every hit is covered by a passage except the fix-round history line on t-1965 F34 ("end at the test_report build"), a dated record left as written.
+r1: Grep -o -i `X1.{0,3}X6` at cd2b6e0: part 4-3 2, part 7 1 (own control); 5 new Olds -> 1 each.
 Not read: part 8 bodies (A28-A30), A24 and A26 bodies, part 3b bodies, the L-15 card drafts beyond PL rows.
-Size: `estimate, not verified` -- the designer has no shell; the Lead runs `wc -c forge/specs/20261208-spec-walk-p2f-draft.md` (written to stay under 40000).
+Size: ~39,860 bytes by Grep line-length buckets, `estimate, not verified`; the Lead runs `wc -c`.
 
 ## Forks
+
+Q1-Q3: agreed (U12); Q3's text is the Lead's at apply.
 
 **Q1** (p1a A27 names D1 in the C3-5 thin node; frame D1 at G6 compares the critic's `doc_sha256`, and every thin stage row has `critic: none`): (a) D1 and `doc_seen` wait with `portion:report`; the thin node writes the `delivery` row, so D1 finds its data when it lands, and the reach bar reads the row -- written; cost: none beyond today's A27; (b) D1 in the thin node -- every thin report becomes a D1 debt and every run `not reached`, unless the frame D1 row is split into a presence half and a critic half (a frame edit, phase 1's file) and the thin file holds four rows. Rec (a). Owner: the Lead (p1a's line).
 **Q2** (p1b A27 "X7 with C3-3"; taken as given, placement confirmed here): (a) X7 in the thin gate file -- written: C3-6 is IN whole (K1-K12) and X7 is presence like X1; cost: three thin rows, the frame plus part 4 total AT F9's 45, one outcome row per given entry per stage; (b) X7 in `portion:hygiene` with X2-X6 -- the thin file stays two rows and X7's cost is measured as a portion; cost: a thin run may drop a given entry unseen, so the measured factory is not the one that ships knowledge. Rec (a).
 **Q3** (frame section 6 row "any `factory/data/*.yaml`", phase 1's file; A27 says the row "reads so"): recommended text for the Lead: "| any `factory/data/*.yaml` | its card | `rows.py` refuses the launch by name; a file of a card not yet built is not expected: one `not built: <file> (<card>)` operator line at `run_stage.py start` (A27, PL12) |". (a) apply with phase 5 -- rec; (b) leave the pointer in A27 only -- the frame then still says "refuses" for an unbuilt card's file.
+
+## Fix log r1 (t-9630)
+
+- p2cf N1, U2: A27-6; section 5 PL12 note cut.
+- U7: A36-7, -8, -11 to -14, A27-43; sections 1, 7, 9. Not fixed: part 4-3 N5, M3 notes (choice 7).
+- U12: Forks, section 5. Size: sections 4, 6 compacted.

@@ -352,3 +352,26 @@
 {"ts": "2026-12-08T11:31:14Z", "task": "t-9625", "event": "return", "by": "lead", "note": "A37 blocker A1 (late sources rule only on the requirements page), p4 fit_with_fixes; 10 fix, 2 non-blocking"}
 {"ts": "2026-12-08T11:31:39Z", "task": "t-9624", "event": "return", "by": "lead", "note": "p3 blocker R1 (p3c P11 counts an agent-recorded run as bug evidence; settled by W-379), p3a p3b fit_with_fixes; 4 fix, 4 non-blocking"}
 {"ts": "2026-12-08T11:32:18Z", "task": "t-9623", "event": "return", "by": "lead", "note": "p2d blocker D1 (40268 B), p2e blocker E1 (6 line refs in Old quotes); 8 fix, 2 non-blocking; p2d F1 counter (c)"}
+{"ts": "2026-12-08T11:33:22Z", "task": "t-9626", "event": "prepare", "by": "lead", "note": "prepared: designer t-9626", "issued": true, "role": "designer", "dod": "`wc -c forge/specs/20261208-spec-walk-p2a-draft.md && python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T11:33:22Z", "task": "t-9627", "event": "prepare", "by": "lead", "note": "prepared: designer t-9627", "issued": true, "role": "designer", "dod": "`wc -c forge/specs/20261208-spec-walk-p2b-draft.md && python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T11:33:22Z", "task": "t-9628", "event": "prepare", "by": "lead", "note": "prepared: designer t-9628", "issued": true, "role": "designer", "dod": "`wc -c forge/specs/20261208-spec-walk-p2c-draft.md && python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T11:33:22Z", "task": "t-9629", "event": "prepare", "by": "lead", "note": "prepared: designer t-9629", "issued": true, "role": "designer", "dod": "`wc -c forge/specs/20261208-spec-walk-p2e-draft.md && python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T11:33:22Z", "task": "t-9630", "event": "prepare", "by": "lead", "note": "prepared: designer t-9630", "issued": true, "role": "designer", "dod": "`wc -c forge/specs/20261208-spec-walk-p2f-draft.md && python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T11:33:22Z", "task": "t-9631", "event": "prepare", "by": "lead", "note": "prepared: designer t-9631", "issued": true, "role": "designer", "dod": "`wc -c forge/specs/20261208-spec-walk-p3a-draft.md && python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T11:33:23Z", "task": "t-9632", "event": "prepare", "by": "lead", "note": "prepared: designer t-9632", "issued": true, "role": "designer", "dod": "`wc -c forge/specs/20261208-spec-walk-p3b-draft.md && python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T11:33:23Z", "task": "t-9633", "event": "prepare", "by": "lead", "note": "prepared: designer t-9633", "issued": true, "role": "designer", "dod": "`wc -c forge/specs/20261208-spec-walk-p3c-draft.md && python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T11:33:23Z", "task": "t-9634", "event": "prepare", "by": "lead", "note": "prepared: designer t-9634", "issued": true, "role": "designer", "dod": "`wc -c forge/specs/20261208-spec-walk-p4-draft.md && python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T11:34:22Z", "task": "t-9626", "event": "dispatch", "by": "lead", "note": "role:designer handle:affd3858d47c289aa"}
+{"ts": "2026-12-08T11:34:22Z", "task": "t-9627", "event": "dispatch", "by": "lead", "note": "role:designer handle:acea40127374d2fe1"}
+{"ts": "2026-12-08T11:34:22Z", "task": "t-9631", "event": "dispatch", "by": "lead", "note": "role:designer handle:ad9ba774b379be717"}
+{"ts": "2026-12-08T11:34:22Z", "task": "t-9629", "event": "dispatch", "by": "lead", "note": "role:designer handle:aaf17281b453ee64d"}
+{"ts": "2026-12-08T11:34:22Z", "task": "t-9634", "event": "dispatch", "by": "lead", "note": "role:designer handle:a0e34d591fee43c2a"}
+{"ts": "2026-12-08T11:34:22Z", "task": "t-9630", "event": "dispatch", "by": "lead", "note": "role:designer handle:a8531fcc09b727ed2"}
+{"ts": "2026-12-08T11:34:22Z", "task": "t-9632", "event": "dispatch", "by": "lead", "note": "role:designer handle:a5fc3ae5669313362"}
+{"ts": "2026-12-08T11:34:22Z", "task": "t-9628", "event": "dispatch", "by": "lead", "note": "role:designer handle:a685002bea31716d8"}
+{"ts": "2026-12-08T11:34:22Z", "task": "t-9633", "event": "dispatch", "by": "lead", "note": "role:designer handle:a4024f3cf20537685"}
+{"ts": "2026-12-08T11:34:31Z", "task": "t-9611", "event": "ask_owner", "by": "lead", "note": "slug: cut-ladder-story-cap; p2d F2: story wall cap at 100 percent goes to the person (3rd rung) or to the conductor first (rec a)"}
+{"ts": "2026-12-08T11:48:16Z", "task": "t-9630", "event": "return", "by": "lead", "note": "p2f r1 39903 B: U2 A27-6, U7 X1-X7; compacted sections 4, 6 format only (accepted); explore X7 scoped like X1 (U13)"}
+{"ts": "2026-12-08T11:48:16Z", "task": "t-9633", "event": "return", "by": "lead", "note": "p3c r1 39405 B: R1 by U1 and W-379, R2, R5, R6, U12; R8 a Lead note settled by U13"}
+{"ts": "2026-12-08T11:48:16Z", "task": "t-9634", "event": "return", "by": "lead", "note": "p4 r1 39005 B: B1-B4, S1, U1, U3, U9, U12 all fixed"}
+{"ts": "2026-12-08T11:48:16Z", "task": "t-9611", "event": "ask_owner", "by": "lead", "note": "slug: doc-language-free-agent; p2d F3: a performer that finds the project's documents in one other language offers it by one question (rec b) or stays English until she speaks"}

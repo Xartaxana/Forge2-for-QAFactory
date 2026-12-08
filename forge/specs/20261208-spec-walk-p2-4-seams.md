@@ -21,4 +21,9 @@ Seams T1-T7 and the writer column are the brief's (`forge/specs/20261208-spec-wa
 | U11 | p2a forks P2A-1..4 | P2A-1..3 agreed as drafted; P2A-4 (b) at the lower cost p2ab names. | p2a |
 | U12 | p2c F1, F3, F4; p2f Q1-Q3; p3a Q1; p3c F1, F2; p4 Q1, Q3-Q5; A37 Q3, Q5-Q8 | Agreed as recommended by the drafts and the critics (p2c F1 widened by p2cf N6 to the three readers; p4 Q3 overtaken by p2c PL9; A37 Q8: p4 takes A37's text A by pointer, anchors disjoint). Texts outside a draft's own cards (p2c F1, p3c F2) are applied by the Lead at apply. | each draft its own |
 
-Owner forks still open, asked one at a time: p2d F2 (the К finding on the A1 cut ladder), p2d F3 (the document-language free-agent residual), A37 Q1 and Q2. p2d and A37 run their fix rounds after her answers.
+| U13 | X7 at the explore exit (p3b fix question 1, p2f choice 7, p3 R8) | U7 covers the explore launch: its exit owes X7, scoped and ended like X1 (p2f choice 7); p3b's C4 and P16 e8/e9 flip to say so; R8's node is not needed. | p2f A36; p3b cites it |
+| U14 | "re-run or probe" wording outside A34 (p3a fix question 1) | The U1 class: p3a P21 takes the same change as A34 (cites C4-4's two roads; a probe replaces neither). | p3a |
+| U15 | `stops_waived` shape (p2a P2A-5, p2ab N1) | A map, one row per stop id, each with its own `answer:<qid>` (`stops_waived.<stop id>`); the C3-6 key row text is applied by the Lead at apply from p2a's P2A-5. The same refusal count in A1, A26, A28 (p2a P2A-6) is applied by the Lead. p2a over the cap splits in two files by its own line: p2a1 = C4-1 with C3-2/C3-3/frame 2a; p2a2 = C4-2, C4-3. | p2a |
+| U16 | the story wall cap at 100 percent (owner word W-380; p2d F2) | The ladder goes to the 2nd rung first: the conductor decides (let the running launch finish, or stop); the person is asked only when the conductor does not decide. The numbers stay defaults with a door; C4-7 counts cuts of honest work per stage. | p2d |
+
+Owner forks still open, asked one at a time: p2d F3 (the document-language free-agent residual), A37 Q1 and Q2. p2d and A37 run their fix rounds after her answers.

@@ -1,19 +1,22 @@
-# Spec walk, phase 4: craft cards A31-A35 (part 10) -- designer draft r0 (t-9617, 08.12.2026)
+# Spec walk, phase 4: craft cards A31-A35 (part 10) -- designer draft r1 (t-9634; r0 t-9617, 08.12.2026)
+
+## Revision r1
+Fix round of verdict t-9625 (B1-B4, S1) under seams U1, U3, U9, U12: section 11.
 
 Brief: `forge/specs/20261208-spec-walk-p2-4-brief.md` row p4, its section 3 rows A31-A35, seams T1-T7; plan `forge/specs/20261208-spec-walk-light-plan.md` v6 (rulings А-Л, decisions 1-10); seams S1-S12. Base: branch w/merge-20261208, commit cd2b6e0; file `forge/specs/20261126-forge2-light-factory-spec-part10.md` (below "part 10"). "Old" = a quote found once in part 10 at the base (Grep count 1 each, trail); "New" = its full replacement; "insert after" = the named line stays byte-identical and the new lines follow it. Card ids and headings stay.
 
 Manifest
-- task: t-9617; role: designer; owns: this file only; handoff: this path
-- designer: this draft (r0)
+- task: t-9634 (r0: t-9617); role: designer; owns: this file only; handoff: this path
+- designer: this draft (r1)
 - manifest-skip: builder `test:` tables -- no builder node: spec text only; the cards' test lines are amended in section 2
 - manifest-skip: `forge/specs/recon/20261208-spec-walk-rulings.md` -- phase 5 file; section 3 is its input
 
 ## 0. Contradictions noticed in the brief
 
-1. Brief rule 2 lets p4 write "the cards of your row"; part 10 sections 1 (FORM, KEYS, E1-E5, checks, variety) and 6 (Readers) are the common text of A31-A35 only, each card naming E1-E5 as its edges: written here (P1-P9, P50-P52); fork Q4.
+1. Brief rule 2 lets p4 write "the cards of your row"; part 10 sections 1 (FORM, KEYS, E1-E5, checks, variety) and 6 (Readers) are the common text of A31-A35 only, each card naming E1-E5 as its edges: written here (P1-P9, P50-P52); Q4, ruled (a) by U12.
 2. p1c section 5 puts A34 under "unchanged beyond `other`"; the brief lists "p1c A34": taken as that line.
-3. PL15 names `docs_build.py` the writer of `left_incomplete`; after ruling З `docs_build.py facts` writes only the facts file (p1a 3.3): fork Q2.
-4. p1a 3.3 keeps a "Factory defects" facts list; PL15, PL16 (W-235) take that section out of what the person reads: fork Q3 (p2c's C3-5 zone).
+3. PL15 names `docs_build.py` the writer of `left_incomplete`; after ruling З `docs_build.py facts` writes only the facts file (p1a 3.3): fork Q2, ruled by U3 (the `report` performer).
+4. p1a 3.3 keeps a "Factory defects" facts list; PL15, PL16 (W-235) take that section out of what the person reads: Q3, closed by p2c PL9 (b), (c) (U12).
 5. The inventory summary says A33 9, A35 9; its table holds 10 and 10. Section 3 has one row per table line (36).
 
 ## 1. Frame of this draft
@@ -25,7 +28,7 @@ Manifest
 **Checks added or altered** (owner; class):
 - `bugs.severity`: the r1 shape check (`enum_from: severities.yaml`) leaves; any word or none accepted (data; none -- removed). P4.
 - Not proven, Not critiqued, Left to you items of A33, A34, A35: listed by code in the facts (data; xref) and held by the document in any form (judgment: the G6 critic, accepted at G6.P by the person; P27). P5, P6.
-- A34 L8: a run not recorded by `run_tests.py` -> the critic re-runs or probes at least one test (judgment: critic at G4; C4-4's one text, T5).
+- A34 L8: a test result the agent brings -> C4-4's two roads: `command_from: agent` gets the critic's one re-run, a `record` run counts only with evidence the critic opens; a probe replaces neither (judgment: critic at G4; C4-4's one text, T5, U1).
 - No gate row is added: frame section 3 holds 40 rows since X7, with part 4-3's five 45, exactly the `gate_rules` ceiling 45 of `forge/budgets.json` (the Lead's measurement, apply review S-a; my Grep `^\| (G[0-9]|X[0-9]|D[0-9])[^ ]* \|` on the frame: 39, plus W1 = 40). A new gate row here would pass the ceiling: a fork for the owner, never added.
 
 **DoD of the application**: each Old found once at the applier's base (`grep -F -c`); `python -B forge/tools/refs.py check` green; `grep -c -E '^### A3[1-5] '` on part 10 = 5 before and after; `grep -c 'project differs:'` = 1 in each of A31-A35; no gate row added (frame section 3 row count 40 unchanged); `wc -c` of this draft at most 40,000.
@@ -72,6 +75,8 @@ New: "a story with no acceptance criteria -> L2's bullet (requirements from desc
 P12. Insert after the line starting "- rows: 58 = C 44, D 13, X 1.":
 "- project differs: sources and routes -> the performer finds them (P5, AR-6), the person's standing instructions read first (W-359); a requirement source outside L2's list -> read when the project keeps it; questions -> C4-3's form in the story's words; page rules, anchors, `stages.yaml` sets -> n/a -- package-internal."
 "- free agent: no -- a free agent reads the same sources by the same authorized routes; the pages add the controls a free agent skips under load (an absence with its search, both quotes of a contradiction), at no gate."
+
+P53. A37's text A (`forge/specs/20261203-requirements-completeness-draft.md`, Amendment texts, item A: intro, L8, L9, L17) applies by pointer as A37's fix round leaves it; no copy here; anchors disjoint from P10-P12 (S1; A37 Q8 (a), U12).
 
 ### 2.3 Card A32
 
@@ -139,16 +144,16 @@ P31. Old: ""our marker", `tests[].provisional`, `qa-provisional: P-n` -> dropped
 New: ""our marker", `tests[].provisional`, `qa-provisional: P-n` -> dropped as factory forms: forge 2 has no marker or provisional-row form (a mock's home is A7); the project's own markers (a quarantine or known-failure tag, by its norms, A32 L13) are its practice: read, and judged against the requirement like any test;"
 
 P32. Old: "read every test first, then probe; never rerun a green the record holds;"
-New: "read every test first, then probe; never rerun a green `run_tests.py` recorded; a run recorded `obtained_by` another tool or the agent -> the critic re-runs or probes at least one test itself (C4-4's one text, T5; L-114 note 08:33);"
+New: "read every test first, then probe; never rerun a green `run_tests.py` ran from key `commands`; the exceptions are C4-4's one text (T5): a run with `command_from: agent` gets the critic's one re-run of a test it picks, a `record` run counts only with its evidence, which the critic opens, and a probe replaces neither;"
 
 P33. Insert after the line starting "- rows: 45 = C 13, D 29, X 3.":
-"- project differs: the project's markers and review norms (entries with links) -> read as its practice, followed where they weaken no frame rule (E3); round limit -> A13 `fix_rounds_max`, a factory loop threshold whose door keeps the work and names the rest (ruling К); a run by the project's own tool -> counted with `obtained_by`, at least one test re-run or probed by the critic (T5); criteria entries, note rows, `observed_red` -> n/a -- package-internal."
+"- project differs: the project's markers and review norms (entries with links) -> read as its practice, followed where they weaken no frame rule (E3); round limit -> A13 `fix_rounds_max`, a factory loop threshold whose door keeps the work and names the rest (ruling К); a test result the agent brings -> C4-4's two roads (T5): `command_from: agent` re-run once by the critic, a `record` run counted only with its evidence; criteria entries, note rows, `observed_red` -> n/a -- package-internal."
 "- free agent: no -- a free agent has no second reader; the critic's notes add what was not looked at and cost no round."
 
 ### 2.6 Card A35
 
 P34. Old: "C3-1 `bugs` optional fields `severity` (`enum_from: severities.yaml`) and `severity_reason` (the damage: who loses what, t-1978 F9); NEW `f/data/severities.yaml` (under C3-1: `id`, `words`; blocker -- data or money lost; critical -- access lost; major -- a flow blocked; minor -- degraded or cosmetic);"
-New: "C3-1 `bugs` optional fields `severity` (text: the project's severity word when it keeps a scale -- a knowledge entry with its link, C3-6 -- else a default word; never refused, never a debt; ruling Д) and `severity_reason` (the damage: who loses what, t-1978 F9); the default words stand once, in the default form `export-bugs.md` (C3-5): blocker -- data or money lost; critical -- access lost; major -- a flow blocked; minor -- degraded or cosmetic; no `severities.yaml` (fork Q1); a project bug template found is an entry with its link and is the form used, the factory template the default (ruling А with В); default-form items:"
+New: "C3-1 `bugs` optional fields `severity` (text: the project's severity word when it keeps a scale -- a knowledge entry with its link, C3-6 -- else a default word; never refused, never a debt; ruling Д) and `severity_reason` (the damage: who loses what, t-1978 F9); the default words stand once, in the default form `export-bugs.md` (C3-5): blocker -- data or money lost; critical -- access lost; major -- a flow blocked; minor -- degraded or cosmetic; no `severities.yaml` (seams U12); a project bug template found is an entry with its link and is the form used, the factory template the default (ruling А with В); default-form items:"
 
 P35. Old: "C3-5 test_report Left to you: one item per left entry of four kinds (L15)"
 New: "C3-5 facts item: the Left to you list, one item per left entry of four kinds (L15), written whole into the report by its performer in any form (P21)"
@@ -190,7 +195,7 @@ P47. Old: "four kinds, each built by code into Left to you:"
 New: "four kinds, each listed by code in the facts' Left to you list (C3-5) and written by the performer into the report:"
 
 P48. Old: "with no round left the report is built on what exists, the gap named under Factory defects (a: `left entry`)"
-New: "with no round left the report is written on what exists, the gap named under Not proven in the story's words (what is missing for which requirement), and written as a `factory_findings` row `kind: left_incomplete` (kinds by p2c's list, T1) by the `report` performer through `record.py` (PL15; fork Q2) (a: `left entry`)"
+New: "with no round left the report is written on what exists, the gap named under Not proven in the story's words (what is missing for which requirement), and written as a `factory_findings` row `kind: left_incomplete` (kinds by p2c's list, T1) by the `report` performer through `record.py` (PL15 as ruled by seams U3) (a: `left entry`)"
 
 P49. Insert after the line starting "- rows: 71 = C 39, D 22, X 10.":
 "- project differs: bug form and place -> the project's template and place (found, or the person's word), else `export-bugs.md` under the story folder (factory/RULES.md, C2-5); severity words -> the project's scale, else the default words (ruling Д); duplicate-search route -> the performer's (AR-6), a missing search named; credentials -> where the project keeps them; branches and commits -> the project's rules (an entry with its link), never a branch switch in a shared tree; report form -> C3-5 (word, found form, default); `dearest_stage` view, `factory_findings` kinds -> n/a -- package-internal."
@@ -202,7 +207,7 @@ P50. Old: "`export_md.py` (template prints severity: changes in its template)"
 New: "the performer's bug in the form taken (C3-7; `export_md.py` leaves, C4-8)"
 
 P51. Old: the one line "- `f/data/severities.yaml` (new): `record.py` (enum), `rows.py load()` and W1, `export_md.py` by template, `bug` page by citation."
-New: "- `f/data/severities.yaml`: not created (ruling Д; the default words stand in `export-bugs.md`, A35; fork Q1 of t-9617)."
+New: "- `f/data/severities.yaml`: not created (ruling Д; the default words stand in `export-bugs.md`, A35; seams U12)."
 
 P52. Old: "`run_stage.py` (calls it at preview and build), `export_md.py` (templates)"
 New: "`run_stage.py` (calls `facts`, frame 2c ORDER), `context.py` (prints the default forms, C3-2, S7)"
@@ -239,7 +244,7 @@ New: "`run_stage.py` (calls `facts`, frame 2c ORDER), `context.py` (prints the d
 | A34 report Not critiqued | А | changed: facts items, whole, no row budget (P28-P30; p1a A34) |
 | A35 export fields | А | changed: default-form items; the project's template the form used (P34, P39, P45) |
 | A35 severity words | Д | changed: the project's word, never refused; defaults in the default form (P34, P38) |
-| A35 `severities.yaml` absent refused | Д | changed: no such file, no refusal (P37, P41; fork Q1) |
+| A35 `severities.yaml` absent refused | Д | changed: no such file, no refusal (P37, P41; Q1 (a), U12) |
 | A35 L10 duplicates | В | kept: the search is the performer's route; a missing one named |
 | A35 L15 four kinds | А | changed: facts item; PL15 (P35, P47, P48) |
 | A35 L5 credentials | В | changed: where the project keeps them; never in a test (safety kept) (P43) |
@@ -261,8 +266,9 @@ New: "`run_stage.py` (calls `facts`, frame 2c ORDER), `context.py` (prints the d
 - p1a A33: P20-P22, P26. p1b A32: verbatim in P13; L14 adapted in P14 (L14 holds the shape a norm may replace). p1c A31-A33: P15, P16, P24; A31 names no level list (nothing to take).
 - p1a A34: P28-P30. p1c A34 ("unchanged beyond `other`"): no change; A34 L9 causes are `red-causes.yaml` with `other` already.
 - p1a A35: P34, P35, P39, P40, P47; L16 (P21 by code) untouched. p1b A35: verbatim in P34, P45; L21 unchanged. p1c A35: P34, P38, P41, P45, P49.
-- PL15: P48, writer adapted (fork Q2: `docs_build.py` builds no report, ruling З). Coordinator's gate-count line: P1, no gate row added.
-- T1: `left_incomplete` by p2c's list (P48). T3: every "prints", "built by code into", "template" -> facts or default-form item. T5: P32, P33. T7: A34 L12, A33 L20 (section 3).
+- PL15: P48, writer by U3 (`docs_build.py` builds no report, ruling З). Coordinator's gate-count line: P1, no gate row added.
+- T1: `left_incomplete` by p2c's list (P48). T3: every "prints", "built by code into", "template" -> facts or default-form item. T5: P32, P33 cite C4-4 (U1). T7: A34 L12, A33 L20 (section 3).
+- A37 Q8: text A by pointer (P53, U12).
 
 ## 6. Edges with invariants (added by this draft)
 
@@ -270,7 +276,7 @@ New: "`run_stage.py` (calls `facts`, frame 2c ORDER), `context.py` (prints the d
 - A project level word with no rung match -> `rung: other: <words>`, provisional through X6 (invariant: a level word is never refused).
 - A severity word outside the default words -> recorded and exported as is (invariant: a project vocabulary replaces the default with no factory change).
 - A found bug template with no place for a default-form item -> written in its style where it allows, never a refusal or a debt (invariant: no refusal for form).
-- A run recorded by the project's tool or the agent -> the critic re-runs or probes at least one test (invariant: a result is never on the agent's word alone, T5).
+- A test result the agent brings -> C4-4's two roads: `command_from: agent` re-run once by the critic, a `record` run counted only with evidence the critic opens; a probe replaces neither (invariant: a result never stands on the agent's word alone, T5, U1).
 - Notes, Not proven, Left to you of any length -> listed whole (invariant: no row budget on what the person reads, W-353).
 - No `stand` account and no seeding practice -> a generated account, never a global admin (invariant: rights are never widened by a default).
 - No build before the change -> said, never a silent pass of the self-question (invariant: an unknown is named).
@@ -295,23 +301,34 @@ Blind spots (critic.md): transitive -- the factory files named in the owns do no
 ## 9. Trail
 
 - Read (main checkout): brief whole; plan "Что меняется"; seams whole; t-9214 whole; p1a sections 3.3-7; p1b section 5 lines; p1c sections 0-1, 2.7, 2.15-2.17, 5-8; PL15 and E9 lines of the problems-apart draft; the C4-9 "amends:" line of the collector draft; t-9587 rows of the tools these cards own; apply review S-a line; `forge/budgets.json` `gate_rules`; `forge/tools/universality.py` head; `forge/universality-names.json` roots/allow; `.claude/agents/critic.md` readers line; `forge/tools/dispatch.py` READER_ROOTS, RECORDS.
-- Read (worktree, cd2b6e0): part 10 sections 1-6 (lines 41-302, by window); part 3 C3-1 head and C3-5 table, C3-6 project differs; frame axes and section 1; `factory/RULES.md` lines 1-84.
-- Old quotes: each checked by Grep (regex-escaped, count mode) on the worktree part 10: 52 patterns, each 1 line; the five `rows:` lines by one Grep `-o` (lines 82, 118, 154, 188, 214). Positive control: the same tool and shape found the coordinator's quoted budget string (P1) once.
+- Read (worktree, cd2b6e0): part 10 sections 1-6 whole, by window; part 3 C3-1 head and C3-5 table, C3-6 project differs; frame axes and section 1; `factory/RULES.md` from its head through "Universality across projects".
+- Old quotes: each checked by Grep (regex-escaped, count mode) on the worktree part 10: 52 patterns, each 1 line; the five `rows:` lines (cards A31-A35, one each) by one Grep `-o`.
+- r1: read verdict t-9625 and seams whole; p2b C4-4 lines (Grep); A37 r2 text A; at cd2b6e0 Grep of text A's anchors and P10, P11, P32 Olds: only row A31 L8 holds two, disjoint. No Old changed. Positive control: the same tool and shape found the coordinator's quoted budget string (P1) once.
 - Measured by me: frame gate rows by Grep (39 G/X/D rows; W1 makes 40, matching S-a); part 2b holds C26, C30, C28 texts applied (Grep count 3).
 - Estimate: this file's size, under 40,000 bytes -- the Lead measures with `wc -c forge/specs/20261208-spec-walk-p4-draft.md` (no shell in this role); `refs.py check` likewise.
 
-## 10. Forks (last)
+## 10. Forks (last; all ruled -- the r0 options stand in the file at 0a0e410)
 
-**Q1** (A35, where the default severity words live once the enum goes; ruling Д over F213 (a)). (a) In the default form `export-bugs.md` (C3-5) only; `severities.yaml` is not created; no code reads a severity (no enum, no gate; the bug is written by the performer). Cost: none; F213's file leaves. (b) `severities.yaml` stays as the default vocabulary, read by `context.py`, which prints it with the default bug form (a C3-2 line, p1c's card, phase 5 pass). Cost: one data file and one reader for a list no code acts on. (c) `severities.yaml` stays and `record.py` reads it only to label a word default or project, no refusal. Cost: a reader with no effect. Rec (a); the draft is written for (a).
+**Q1** (A35, where the default severity words live; ruling Д over F213 (a)): ruled (a) by U12 -- in the default form `export-bugs.md` (C3-5) only; no `severities.yaml`; no code reads a severity. The draft is written for (a).
 
-**Q2** (A35 L15, PL15, the writer of `factory_findings` `kind: left_incomplete`; C4-9's zone, p2c). (a) The `report` performer through `record.py`, when it writes the report with no round left: it knows the gap in story words. (b) `run_stage.py` at A13's stuck split of the G6 round cap: code, but cannot word the gap and misses a cut by A1. (c) `docs_build.py facts`, as PL15 wrote: it would turn the read-only facts helper into a record writer (p1a 3.3, ruling З). Rec (a); P48 is written for (a); p2c names the same writer in C4-9 (T1).
+**Q2** (A35 L15, PL15, the writer of `factory_findings` `kind: left_incomplete`): ruled (a) by U3 -- the `report` performer through `record.py`, its `what` naming the gap in story words (P27); `floor_unproven` stays with `run_stage.py` (p2c F2 (a)); one writer per kind. P48 is written for it.
 
-**Q3** (C3-5 facts list "Factory defects", p1a 3.3, vs PL15/PL16, W-235). (a) p2c, rewriting PL9-PL11 over C3-5, renames the list "Factory findings (not shown to the person)" so it feeds `factory_findings` only, and the report states only the story effect under Not proven. (b) The list stays as applied. Rec (a): A35 L15 no longer sends anything to a factory-defects section.
+**Q3** (C3-5 facts list "Factory defects" vs PL15/PL16, W-235): closed -- p2c PL9 (b), (c) drop it from the test_report cell and the facts list (U12; verdict B3).
 
-**Q4** (brief rule 2, part 10 sections 1 and 6). (a) p4 writes them, as here (common text of its five cards only). (b) The Lead applies P1-P9 and P50-P52 as Lead passages. Rec (a).
+**Q4** (brief rule 2, part 10 sections 1 and 6): ruled (a) by U12 -- p4 writes P1-P9 and P50-P52 (common text of its five cards only).
 
 **RULES rows of t-9214** (returned as forks; RULES was phase 1's file):
 - Q2 (a) 1, 2, 3 (Universality bullets), 4 (a path given to a role), 5 (P5 route), 6 (no machine-tied path), 7 (no phrase list), 8 (no gate on an unknown): kept -- the applied "Every form of the factory is a default" line names templates, levels, severities, places, orders and limits, and "Every factory node answers two questions" closes the scout's "none forbids a fixed path, template or sequence by name". No change asked.
 - The fixed shapes in RULES: "bugs go to a Markdown file or the chat" (comparison run) -- kept, ruling Ж; "a bug file under the story's `bugs/`" -- already rewritten by phase 1 (F23).
 - Q2 (b) `forge/universality-names.json`: no kind for paths, formats, templates -- kept: a name scan cannot see a form; forms are held by the two-question line. `anthropic` under root `factory` -- no hit: `factory/data` is not name-scanned (section 8).
-- Q2 (c) limits: the start-load line already puts a project's texts outside the sum (phase 1). One open contradiction, **Q5**: "Text a factory run reads at every stage (a craft page, a stage's text) has no cap" against the next line "a document injected into a role is capped per file", and part 10 E2 "a page over its size limit" rests on the second. (a) The Lead takes to the RULES writer: "a document injected into a role, other than text a run reads at every stage, is capped per file", and E2's "a page over its size limit" reads "a stage context grown"; (b) keep both, E2 as is. Rec (a); factory-internal, no project text is bound either way.
+- Q2 (c) limits: the start-load line already puts a project's texts outside the sum (phase 1). One open contradiction, **Q5**: "Text a factory run reads at every stage (a craft page, a stage's text) has no cap" against the next line "a document injected into a role is capped per file", and part 10 E2 "a page over its size limit" rests on the second. (a) The Lead takes to the RULES writer: "a document injected into a role, other than text a run reads at every stage, is capped per file", and E2's "a page over its size limit" reads "a stage context grown"; (b) keep both, E2 as is. Ruled (a) by U12; factory-internal, no project text is bound either way.
+
+## 11. Fix log (r1, t-9634)
+
+- B1/U1 -> C4-4 cited, "re-runs or probes" dropped -> P32, P33, section 1 checks, section 6, section 5.
+- B2/U3 -> `report` performer; "p2c names the same writer" dropped -> P48, section 0, section 5, Q2.
+- B3/U12 -> Q3 closed by p2c PL9 (b), (c) -> section 0, Q3.
+- B4/U9 -> three trail line references named by section, heading, card -> section 9.
+- S1/U12 -> A37 text A by pointer -> P53, section 5.
+- U12 -> Q1, Q4, Q5 ruled (a); "fork Q1" in P34, P51, section 3 reads U12.
+- U2, U4-U8, U10, U11 name no p4 text: no change.

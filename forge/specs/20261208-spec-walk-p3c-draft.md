@@ -1,4 +1,14 @@
-# Spec walk phase 3, p3c: cards A28, A29, A30 (part 8) -- draft r0 (t-9616, designer, 08.12.2026)
+# Spec walk phase 3, p3c: cards A28, A29, A30 (part 8) -- draft r1 (r0 t-9616; fix round t-9633, designer, 08.12.2026)
+
+## Revision r1
+
+Verdict t-9624, seams U1-U12; in place by the Lead's note; detail in section 11.
+- R1/U1 -> `record` run evidence (W-379), C4-4 cited -> 1, P11, P17, 3, 6
+- R2 -> `walks:<n>` any positive integer -> P26, P40, P43, 3, 6, 8
+- R5 -> `cost`, `--names`, section 4's D1 line -> P40, P41, P42
+- R6 -> the door's road `resume` -> P8
+- R8 -> a note for the Lead -> 10
+- U12 -> F1, F2 closed -> 1, 10
 
 Brief: `forge/specs/20261208-spec-walk-p2-4-brief.md` row p3c. Target file: `forge/specs/20261126-forge2-light-factory-spec-part8.md` ("part 8"). Base: `/home/user/wt/merge-20261208` at cd2b6e0 (phase 1 applied); every Old below was matched once in part 8 there (trail). Rulings: plan `forge/specs/20261208-spec-walk-light-plan.md` "Что меняется" А-Л; decisions 1-10; D-38; seams S1-S12, T1-T7. Coordinator amend of 08.12 (gate-row count after X7) taken in P1, P29.
 
@@ -6,15 +16,15 @@ designer: this file. manifest-skip: builder cards and `test:` tables of a dispat
 
 ## 1. Scope, variety, invariants
 
-**Scope.** Card text of A28, A29, A30 (body, amends, keys, edges, test, owns), plus the part 8 sections that restate those cards (section 1 head, sections 4, 5, 6): fork F1 asks the Lead to confirm this writer. B16 (forge card) and the history sections (3 Forks, 7 Trail, Fix round) are untouched. No card id or heading renamed; no gate row added.
+**Scope.** Card text of A28, A29, A30 (body, amends, keys, edges, test, owns), plus the part 8 sections that restate those cards (section 1 head, sections 4, 5, 6): this writer is F1, closed by U12. B16 (forge card) and the history sections (3 Forks, 7 Trail, Fix round) are untouched. No card id or heading renamed; no gate row added.
 
-**Variety walk (frame section 1 axes).** Axes 1, 2, 4, 5, 8, 10, 11, 12: none (keys stay keys; no surface, readiness, source-path, harness, language, group or risk rule touched). 3 test command and runner forms: a run by the project's own tool is evidence for a `no_test` bug (A28 (d), ruling Е; T5 is C4-4's). 6 result destinations: A28's bug fields and A30's cost and not-proven entries become facts items and default-form items (ruling А); the list cut, `tail_by` and the D1 surplus leave. 7 stand and rights: `stand.reset_timeout_s` joins key `stand` (ruling К); `parallel_max` named as the C3-6 key (К); a found practice may set every A29 field (`source_must_be: any`, applied in C3-6); `account`, `secret_names` stay the person's (S10). 9 stops, question forms, who answers: the `causes` table gains `other` (ruling Д); `follow_up_max` named a factory loop threshold with its door (К); PL24 option words. 13 first story without onboarding: holds -- every new value has a default (600, the stage row's `parallel_max`, `other`).
+**Variety walk (frame section 1 axes).** Axes 1, 2, 4, 5, 8, 10, 11, 12: none (keys stay keys; no surface, readiness, source-path, harness, language, group or risk rule touched). 3 test command and runner forms: a run by the project's own tool is evidence for a `no_test` bug as C4-4 counts it (A28 (d), ruling Е; T5, U1). 6 result destinations: A28's bug fields and A30's cost and not-proven entries become facts items and default-form items (ruling А); the list cut, `tail_by` and the D1 surplus leave. 7 stand and rights: `stand.reset_timeout_s` joins key `stand` (ruling К); `parallel_max` named as the C3-6 key (К); a found practice may set every A29 field (`source_must_be: any`, applied in C3-6); `account`, `secret_names` stay the person's (S10). 9 stops, question forms, who answers: the `causes` table gains `other` (ruling Д); `follow_up_max` named a factory loop threshold with its door (К); PL24 option words. 13 first story without onboarding: holds -- every new value has a default (600, the stage row's `parallel_max`, `other`).
 
 **Frame invariants touched, and how each holds.** AR-9/AR-10: the follow-up refusal names a door its refused party can take; the unknown-cause refusal leaves (nothing to name). AR-29/P27: the decision rows' presence in a document is the critic's (C3-5 kept-fixed row); code lists them. AR-27/AR-28: a stand on a broken lease file is unknown, never known; a fix green on an unidentified build stays `not proven`. AR-14: `stand.py` stays the lease's one writer; `record.py` writes the `unprotected` row. AR-1/AR-3: `reset_timeout_s` has a default and an absent meaning; `causes` stays a data table with one loader. P26: tool evidence for a `no_test` bug unchanged. P13/Ж: no pass in comparison or night. Gate rows: frame 40 + part 4-3's five = 45 = `gate_rules` ceiling; this part adds none.
 
-**Checks altered (owner, class).** `ask.py` unknown cause: refused -> asked as `other` (data; presence removed). `ask.py` follow-up refusal: door text (data; presence, a loop threshold). Claim liveness: the larger of `claim_stale_s` and the launch's wall cap (data; safety). Reset timeout from the key (data; safety). Decision rows listed whole: `docs_build.py facts` (data; presence) and held in the document (judgment, the critic, P27). D1 surplus reading: removed. `unprotected` row: producer `run_stage.py` (data; presence).
+**Checks altered (owner, class).** `ask.py` unknown cause: refused -> asked as `other` (data; presence removed). `ask.py` follow-up refusal: door text (data; presence, a loop threshold). Claim liveness: the larger of `claim_stale_s` and the launch's wall cap (data; safety). Reset timeout from the key (data; safety). Decision rows listed whole: `docs_build.py facts` (data; presence) and held in the document (judgment, the critic, P27). D1 surplus reading: removed. `unprotected` row: producer `run_stage.py` (data; presence). G5.3: a `record` run counts only with its evidence linked (data; xref; U1).
 
-**Direction of error.** `other`: errs toward asking -- a factory failure labelled `other` reaches her without `tried` (the old error direction of the ways-out check, kept; the dashboard counts `other`). Liveness: errs toward not relaunching -- a dead uncheckable launch with a raised cap waits up to its cap; door her `run_stage.py release`. Reset timeout: a project's long value holds the stand longer, by the project's own word or practice; door her `stand.py release`. Adversarial inputs: `reset_timeout_s` of `0`, `-1`, `x`, non-UTF-8 -> 600 printed; a cause id `../x` or 64 KB -> kept as words under `other`.
+**Direction of error.** `other`: errs toward asking -- a factory failure labelled `other` reaches her without `tried` (the old error direction of the ways-out check, kept; the dashboard counts `other`). Liveness: errs toward not relaunching -- a dead uncheckable launch with a raised cap waits up to its cap; door her `run_stage.py release`. Reset timeout: a project's long value holds the stand longer, by the project's own word or practice; door her `stand.py release`. `record` evidence: errs toward unconfirmed (a G5.3 debt); door: link its evidence by `evidence.py`, or a `run` row or a source quote. Adversarial inputs: `reset_timeout_s` of `0`, `-1`, `x`, non-UTF-8 -> 600 printed; a cause id `../x` or 64 KB -> kept as words under `other`.
 
 ## 2. Passages (Old -> New), part 8
 
@@ -36,13 +46,13 @@ designer: this file. manifest-skip: builder cards and `test:` tables of a dispat
 
 **P7.** Old: "`questions.yaml` form `critical` + `causes` table;" New: "`questions.yaml` form `critical` + `causes` table (with its row `other`, ruling Д);"
 
-**P8** (К, T7; p1c A28). Old: "a 3rd is refused by `ask.py` (`refused: <root> followed up 2 times; door: the target stops`)" New: "a 3rd is refused by `ask.py` (`refused: <root> followed up 2 times; door: the target stops, its written rows kept and what is unsettled named; her words reopen it`) -- `follow_up_max` is a factory loop threshold (a frame 8 data row, ruling К), never a project policy"
+**P8** (К, T7; p1c A28; r1: R6, one road). Old: "a 3rd is refused by `ask.py` (`refused: <root> followed up 2 times; door: the target stops`)" New: "a 3rd is refused by `ask.py` (`refused: <root> followed up 2 times; door: the target stops, its written rows kept and what is unsettled named; her words reopen it by run_stage.py resume`) -- `follow_up_max` is a factory loop threshold (a frame 8 data row, ruling К), never a project policy; `resume` is this line's own road (C4-1, plan V3)"
 
 **P9** (Д). Old: "`cut` (A1's 3rd rung; ways `relaunch`, `conductor`)." New: "`cut` (A1's 3rd rung; ways `relaunch`, `conductor`); `other` (owner unknown, no ways: the free word of ruling Д -- a cause id not in the table is asked under `other`, the given id kept as words, printed `cause <id> not in the table: asked as other`; never refused)."
 
 **P10** (PL24, as given; kinds by p2c's list, T1). Old: "the others -> \"pass, filed as a factory defect\" (FR-4: the `passes` row plus a `factory_findings` row in her words) / \"stop\"" New: "the others -> \"pass; the factory records the problem for its developers\" (FR-4: the `passes` row plus a `factory_findings` row `kind: factory_cause_passed` in her words) / \"stop\""
 
-**P11** (Е; T5 cited). Old: "evidence obtained by a tool (an `evidence` row `obtained_by: evidence.py`, or a `runs` row)" New: "evidence obtained by a tool (an `evidence` row `obtained_by: evidence.py`, which runs the project's capture command (C4-4), or a `runs` row -- a run by the project's own tool included, recorded with `obtained_by`, ruling Е; T5, C4-4)"
+**P11** (Е; T5; r1: R1, U1, W-379; the text is C4-4's, p2b). Old: "evidence obtained by a tool (an `evidence` row `obtained_by: evidence.py`, or a `runs` row)" New: "evidence obtained by a tool (an `evidence` row `obtained_by: evidence.py`, which runs the project's capture command (C4-4), or a `runs` row as C4-4 counts it (T5, U1): a bug confirmed by a `record` run reaches G5.P only with that run's evidence linked)". Old: "names tool evidence or a source quote;" New: "names tool evidence or a source quote (a `record` run only with its evidence linked, C4-4);". Old: "agent evidence only -> debt at `product`'s exit," New: the same, then " a `record` run with no evidence linked -> debt, with it linked -> met,"
 
 **P12** (p1a A28). Old: "Report: \"Product bugs\" prints `no test: <why>` and the evidence form; traceability outcome `bug`." New: "Report: the facts give each bug draft's `no_test` and evidence form (C3-5 facts); the document shows them in the form taken -- the default-form item \"Product bugs\" prints `no test: <why>` and the evidence form, a project bug template names them its own way (ruling А); traceability outcome `bug`."
 
@@ -55,7 +65,7 @@ designer: this file. manifest-skip: builder cards and `test:` tables of a dispat
 **P16.** Old: "`not possible` entry, unknown way, unknown cause, product cause" New: "`not possible` entry, unknown way kept as an entry, unknown cause asked as `other`, product cause"
 
 **P17** (new lines after A28's test line). Old: "C4-1 K5; t-1965 F20; link (2)." New: the same text, then three lines:
-"- project differs: who answers and in what words -> her words in any size or encoding, stored as said (C4-3; Л); the addressee by key `who_answers` (C3-6). Question causes -> the factory's own table; a cause it lacks -> `other`, never refused (Д). Follow-up limit -> a factory loop threshold, not the project's (К): the target stops with its rows kept, her word reopens. Bug form -> the project's bug template if found or named, else the default form; the `bugs` record fields stay (C3-5, A35). Bug acceptance -> the G5.P stop, which her word may waive (`stops_waived`, S1; the move is C4-1's); filing to a tracker -> the delivery road (C3-7). Evidence -> the project's capture command (C4-4) or its own test tool (ruling Е). Comparison and night -> no pass, factory causes offer `stop` (Ж).
+"- project differs: who answers and in what words -> her words in any size or encoding, stored as said (C4-3; Л); the addressee by key `who_answers` (C3-6). Question causes -> the factory's own table; a cause it lacks -> `other`, never refused (Д). Follow-up limit -> a factory loop threshold, not the project's (К): the target stops with its rows kept, her word reopens. Bug form -> the project's bug template if found or named, else the default form; the `bugs` record fields stay (C3-5, A35). Bug acceptance -> the G5.P stop, which her word may waive (`stops_waived`, S1; the move is C4-1's); filing to a tracker -> the delivery road (C3-7). Evidence -> the project's capture command (C4-4) or its own test tool (ruling Е), as C4-4 counts it (U1). Comparison and night -> no pass, factory causes offer `stop` (Ж).
 - free agent: no -- a free agent asks when stuck and may ask again; this card first spends the factory's own ways (so she is never asked what the factory could fix), cites an answer instead of re-asking, and names what is unsettled. It refuses no product, person or environment question and never her words; a bug without a test is drafted as a free agent would, with tool evidence or a source quote (P26).
 - third question: `ask.py` (C4-3; A28 adds the ways-out check, identity and follow-ups): a helper of the record form (position 7) and a guard of her time, presence only. `run_stage.py` (C4-1; the answer move, the follow-up stop): kept by the owner (W-353). `record.py` (`handed`), `context.py` (two lines), `exit_check.py` (G5.3 reading): record-form helper, context (owner's condition: never forbids reading more), gate."
 
@@ -77,9 +87,11 @@ designer: this file. manifest-skip: builder cards and `test:` tables of a dispat
 
 **P25.** Old: "The reset outlives its timeout -> AT 600 s still waited for" New: "The reset outlives its timeout (default 600 s, else the project's `stand.reset_timeout_s`) -> AT 600 s still waited for"
 
-**P26** (keys and test rows). Old: "an uncheckable one live at 7200 s after its last sign, broken at 7201;" New: "an uncheckable one live at 7200 s after its last sign, broken at 7201; with its wall cap raised to 10800 s, live at 7201;". Old: "uncheckable at 7200/7201 s after the last sign, open 3-hour run" New: "uncheckable at 7200/7201 s after the last sign, a wall cap raised to 10800 s live at 7201 s, open 3-hour run". Old: "battery on `stand.sharing` and the reset reply {each malformed value, 99/100, non-UTF-8, 0-byte and huge output, a secret in output}" New: "battery on `stand.sharing`, `stand.reset_timeout_s` and the reset reply {each malformed value, 99/100, `reset_timeout_s` 0/-1/x -> 600, 1200 set -> a 900 s reset kept, non-UTF-8, 0-byte and huge output, a secret in output}"
+**P26** (keys and test rows). Old: "an uncheckable one live at 7200 s after its last sign, broken at 7201;" New: "an uncheckable one live at 7200 s after its last sign, broken at 7201; with its wall cap raised to 10800 s, live at 7201;". Old: "uncheckable at 7200/7201 s after the last sign, open 3-hour run" New: "uncheckable at 7200/7201 s after the last sign, a wall cap raised to 10800 s live at 7201 s, open 3-hour run". Old: "battery on `stand.sharing` and the reset reply {each malformed value, 99/100, non-UTF-8, 0-byte and huge output, a secret in output}" New: "battery on `stand.sharing`, `stand.reset_timeout_s` and the reset reply {each malformed value, `walks:150` read as 150 (r1), `reset_timeout_s` 0/-1/x -> 600, 1200 set -> a 900 s reset kept, non-UTF-8, 0-byte and huge output, a secret in output}"
 
 **P27** (K8 with PL14). Old: "error direction: a broken lease limits only the dependent work on a shared stand. Confirm whether isolation or equivalent protection exists before taking that road (K8)." New: "error direction: a broken lease limits only the dependent work on a shared stand. Confirm whether isolation or equivalent protection exists before taking that road (K8). A launch that proceeds on a broken lease file writes the `unprotected` row (amends, PL14); the stand state lives in that file, so its results are read on a stand of unknown state (c) and the report says `not proven` for them in the story's words."
+
+**P43** (r1: R2, ruling К; edges). Old: "`walks:x`, `walks:100`, an unknown word" New: "`walks:x`, an unknown word". Old: "(n legal 1..99; AT 99 read, 100 unreadable)" New: "(`walks:<n>`: n any positive integer in ASCII digits, read as n: the project's sharing policy, ruling К; `walks:150` read as 150)"
 
 **P28** (new lines after A29's test line). Old: "`f/tests/test_run_tests.py` rows {timeout -> unknown marked, state printed at start} | row 4." New: the same text, then:
 "- project differs: stand name, sharing, reset command, reset timeout, build identity -> key `stand`, set by her word or a found practice (`source_must_be: any`; `account`, `secret_names` her word only, S10); how many groups run at once -> key `parallel_max` (К); no stand -> no lease (`stand` absent); an isolated stand -> `sharing: free` (no lease; an unknown state is still reset first); a stand shared by two work roots -> two leases (residual named). Comparison and night -> a busy or unknown stand stops the target, named (Ж).
@@ -116,11 +128,11 @@ designer: this file. manifest-skip: builder cards and `test:` tables of a dispat
 
 ### 2.5 Sections 4, 5, 6
 
-**P40.** Old: "A30: one `Cost` line replaces A1's separate test-time line; `tail_by` per doc row in `person-docs.yaml`; warn repeats every further 50 % (B5's repeat form)." New: "A30: one `cost` facts item replaces A1's separate test-time line; warn repeats every further 50 % (B5's repeat form); `tail_by` left (spec walk p1a A30)." Old: "`stand_reset_timeout_s` 600; walks 1..99." New: "`stand.reset_timeout_s` default 600 (a key field, ruling К); walks 1..99 (a parse bound: more is `free` in effect)."
+**P40.** Old: "A30: one `Cost` line replaces A1's separate test-time line; `tail_by` per doc row in `person-docs.yaml`; warn repeats every further 50 % (B5's repeat form)." New: "A30: one `cost` facts item replaces A1's separate test-time line; warn repeats every further 50 % (B5's repeat form); `tail_by` left (spec walk p1a A30)." Old: "`stand_reset_timeout_s` 600; walks 1..99." New: "`stand.reset_timeout_s` default 600 (a key field, ruling К); walks: any positive integer (the project's sharing policy, ruling К)." Old (r1, R5 class: an A30 restatement left): "A30 D1: measured twice (whole, without decision rows), no new budget." New: "A30 D1: no decision-row reading (left, spec walk p1a A30)."
 
-**P41.** Old: "C3-5 (list cut, `tail_by`, `Cost`, bug and not-proven lines)" New: "C3-5 (facts items `cost`, bug `no_test`, the not-proven entry; the decision-rows definition; default-form items)". Old: "C3-6 (key `stand`);" New: "C3-6 (key `stand`, field `reset_timeout_s`);". Old: "frame 3 (G5.3 due at three stages over own rows; G5.2 narrowed to `product_bug`; D1 reading)" New: "frame 3 (G5.3 due at three stages over own rows; G5.2 narrowed to `product_bug`)"
+**P41** (r1: R5 adds the first pair). Old: "the test-time line -> `Cost`" New: "the test-time line -> facts item `cost` (A30)". Old: "C3-5 (list cut, `tail_by`, `Cost`, bug and not-proven lines)" New: "C3-5 (facts items `cost`, bug `no_test`, the not-proven entry; the decision-rows definition; default-form items)". Old: "C3-6 (key `stand`);" New: "C3-6 (key `stand`, field `reset_timeout_s`);". Old: "frame 3 (G5.3 due at three stages over own rows; G5.2 narrowed to `product_bug`; D1 reading)" New: "frame 3 (G5.3 due at three stages over own rows; G5.2 narrowed to `product_bug`)"
 
-**P42** (coordinator amend). Old: "row count unchanged by this part (frame 39, with part 4's five 44; F9's budget 45, which is C1-2's gate-rule ceiling)" New: "row count unchanged by this part (frame 40 with X7, with part 4-3's five 45; F9's budget 45, which is C1-2's gate-rule ceiling: no slot left)". Old: "- `f/data/person-docs.yaml`: `docs_build.py` (changes here), W1 (`tail_by` names a field: changes in `rows.py`), `ask.py` (D3 doc ids: unchanged)." New: "- `f/data/person-docs.yaml`: not changed by this part any more (`tail_by` left, spec walk p1a A30); `docs_build.py`, W1, `ask.py` unchanged."
+**P42** (coordinator amend; r1: R5 adds the last pair). Old: "row count unchanged by this part (frame 39, with part 4's five 44; F9's budget 45, which is C1-2's gate-rule ceiling)" New: "row count unchanged by this part (frame 40 with X7, with part 4-3's five 45; F9's budget 45, which is C1-2's gate-rule ceiling: no slot left)". Old: "- `f/data/person-docs.yaml`: `docs_build.py` (changes here), W1 (`tail_by` names a field: changes in `rows.py`), `ask.py` (D3 doc ids: unchanged)." New: "- `f/data/person-docs.yaml`: not changed by this part any more (`tail_by` left, spec walk p1a A30); `docs_build.py`, W1, `ask.py` unchanged." Old: "stand_wait_s,tail_by,mechanisms" New: "stand_wait_s,mechanisms" (`tail_by` left, P29).
 
 ## 3. Ruling table (t-9214 rows; A28 12, A29 12, A30 10 -- the scout's summary says A30 9, its table holds 10)
 
@@ -132,14 +144,14 @@ designer: this file. manifest-skip: builder cards and `test:` tables of a dispat
 | A28 (b) options | Ж; PL24 | kept (no pass in comparison/night, frame 2a); option words changed by PL24 | P10 |
 | A28 (c) identity | И | kept: internal identity, door `--follows --unsettled` | -- |
 | A28 (c)/edges encoding | Л | changed: kept byte for byte, never refused | P13, P15 |
-| A28 (d) bug draft evidence | Е (P26) | kept: tool evidence or source quote; the project's capture command and own test tool count | P11 |
+| A28 (d) bug draft evidence | Е (P26); U1 | kept: tool evidence or source quote; the project's capture command and own test tool count as C4-4 counts them | P11 |
 | A28 (d) bug fields | А | kept as record fields; the shown form is the project's bug template or the default | P17 |
 | A28 (d) acceptance | stop (position 7), S1 | kept: G5.P, waivable by her word; delivery by C3-7 | P17 |
 | A28 told at entry | И | kept: internal `craft_ref` pointer | -- |
 | A28 hand to reds | И | kept: internal outcome enum, door named | -- |
 | A28 report | А | changed: facts item and default-form item | P6, P12 |
 | A29 key `stand` sharing | К | kept: a project key, default `one`, any source | P28 |
-| A29 n 1..99 | К | kept: a parse bound, not a policy (100+ walks is `free` in effect) | P40 |
+| A29 n 1..99 | К | changed (r1, R2): n any positive integer, the project's sharing policy; malformed -> `one` | P26, P40, P43 |
 | A29 (b) reset | К; her word | kept: the project's command, her words when absent | -- |
 | A29 frame-8 limits | К | changed: `stand_reset_timeout_s` -> key field `stand.reset_timeout_s` (default 600); `claim_stale_s` reads a raised wall cap; `stand_wait_s` kept, a loop threshold with its question | P18, P19, P22-P26 |
 | A29 (c) torn run | safety (AR-27) | kept: code cannot tell a read-only run; door reset key or her word | -- |
@@ -193,6 +205,8 @@ Written into the cards (P17, P28, P39), one answer per tool each card extends (t
 - `reset_timeout_s` unreadable -> 600, printed; never 0 (that would tear every reset).
 - `unprotected`: INVARIANT: no result from a launch on a broken lease file reads as proven.
 - Gate rows: INVARIANT: 45 stays 45; this part adds none.
+- `record` run (r1, U1): INVARIANT: no `no_test` bug reaches G5.P on a `record` run with no evidence linked.
+- `walks:<n>` (r1, R2): INVARIANT: a positive integer is read as given, never narrowed; only a malformed value reads `one`.
 
 ## 7. Readers of every touched file
 
@@ -202,7 +216,7 @@ Touched: part 8 only (this draft is the second file, written once). Facts line q
 
 - Old quotes of a whole long bullet (P33) or a run inside a line (P35) are named by their two ends, each found once (the p1a form "the one line starting ...").
 - `reset_timeout_s` lives in key `stand` (an A29 field), not a new C3-6 key (ruling Б: no key per wish; the C3-6 row covers "A29 fields").
-- `walks:<n>` keeps 1..99; `stand_wait_s` stays a frame 8 row (her question is the door).
+- `stand_wait_s` stays a frame 8 row (her question is the door); `walks:<n>` moved to P43 (r1, R2).
 - `cost` reaches the facts from `dashboard.py --out` (one counter), not a second count in `docs_build.py`.
 - An unknown way id in `--tried` is kept, not refused: the cause's own ways still decide the check.
 
@@ -212,8 +226,32 @@ Touched: part 8 only (this draft is the second file, written once). Facts line q
 - Measured by me (Grep, worktree): every Old of P1-P42 matched once in part 8 (`-o`, content; each quoted run listed once). Frame gate rows `^\| (X|G|D|W)[0-9]` -> 40 (S-a's count). `forge/budgets.json` `gate_rules` ceiling 45. C3-6 already carries `source_must_be` for the warn keys and `stand`'s A29 fields (`any`). `factory_findings` kinds `factory_cause_passed`, `unprotected` in the L-15 draft (PL24, PL14, E8).
 - Estimates: this file's size -- `wc -c forge/specs/20261208-spec-walk-p3c-draft.md` (the Lead runs it; written to stay under 40000); `python -B forge/tools/refs.py check` with the draft in place (the Lead runs it).
 - Not read: parts 4-3, 5, 6, 7, 10 beyond Grep; the p2c draft (not yet written: kinds named from the L-15 draft, T1).
+- r1 read: verdict t-9624, seams U1-U12, W-379 (kind `word`, scope factory; `open` names C4-4, G4.5, the p2b round), part 8 at cd2b6e0 at the pins, frame `refused` row. Grep `-o`, part 8 at cd2b6e0: each new Old once (P11, P40-P43); `resume` is A28 (a)'s own word and C4-1's command (part 7).
 
 ## 10. Forks
 
+F1, F2: closed by U12, (a) each.
+
+- **Note for the Lead (R8, no node).** The explore exit owes no X7 for its own `docs_given` (A36, p2f's text): it owes X7, or frame X7 names explore advisory with the why.
 - **F1** (writer of part 8's non-card sections). Brief section 2 names cards only; part 8 sections 1, 4, 5, 6 restate A28-A30 and the gate count, and nobody else writes part 8. (a) p3c writes them (P1-P5, P40-P42), as this draft does; (b) the Lead applies them himself in phase 5. Rec (a): one writer per file, and the coordinator's amend already names section 1.
 - **F2** (C3-5 body, a phase-1 card not mine). A30 adds facts item `cost` and defines the decision-rows list; under "edits go into card text" (plan, Решила сама 2) C3-5's body should say so. (a) the Lead applies, in C3-5's `docs_build.py facts` bullet: after "reads the live record through `record.py load` and key `docs_place`," insert "and the story figures of `dashboard.py --story <s> --out` (A30)," and after "rows awaiting the person's decision" insert " (defined in A30 (b))", and in the list add "; Cost (A30)" after "Goes outward (per result kind, C3-7)"; (b) leave it to A30's amends line until the amended-by pass. Rec (a): one text a builder reads.
+
+## 11. Fix log (r1)
+
+- R1: fixed (U1, W-379) -- P11 cites C4-4, carries U1's A28 sentence; G5.3 row, test row; sections 1, 3, 6, P17.
+- R2: fixed, option (a) -- P43, P26, P40, sections 3, 6, 8.
+- R5: fixed -- P41 (A1 entry `cost`), P42 (`--names`); same class: P40, section 4's "A30 D1" line.
+- R6: fixed -- P8's door names `resume` with her words, the road A28 (a) already names.
+- R8: not fixed, by the Lead's note -- a note in section 10; A36 is p2f's.
+- U1: fixed, as R1.
+- U2: not this draft's. Analog, not fixed (non-goals): P20 cites C4-9 for the `unprotected` row; the kinds file is now C3-1's.
+- U3: not this draft's.
+- U4: not this draft's.
+- U5: not this draft's; P17's `stops_waived` cite unchanged.
+- U6: no amended-by line here.
+- U7: not this draft's.
+- U8: not this draft's; P34 unchanged.
+- U9: holds -- no line reference here (verdict).
+- U10: not this draft's.
+- U11: not this draft's.
+- U12: fixed -- F1, F2 closed (section 10); the Lead applies F2's text.
