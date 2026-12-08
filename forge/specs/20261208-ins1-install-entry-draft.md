@@ -8,6 +8,8 @@ manifest-skip: DoD run `python -B forge/tools/refs.py check` -- no shell in this
 
 Rulings: F-INS1 (c) by the owner (W-414JGZ: her release repository; name and push road hers, with the release job); F-INS2 (a), F-INS3 (a), F-INS4 (a) by the Lead (08.12.2026, the owner may cancel); r1, the Lead: her word reaches install only through `ask.py` and the answer id; INS-P13 keyed to HP-1c (folded). Olds: 19, each once at HEAD (critic t-9829JGZ's `str.count` over `forge/specs/2026112*-spec*.md` and forge/COORDINATOR.md: 18 in the parts, INS-P14's in COORDINATOR); r1's new INS-P6 Old measured once (section 9). Size: estimate, not verified.
 
+Lead rulings r1 (08.12.2026, the owner may cancel): F-INS5 (a), F-INS6 (a), F-INS7 (a) -- the repository's name and its push road stay hers (W-414JGZ). Lead's measurement r1: 39712 B; 15 Olds by `str.count` over `forge/specs/2026112*-spec*.md` plus COORDINATOR.md, each once (the designer's count 19 is not this count); refs green; no Cyrillic.
+
 ## Revision r1 = Fix round r1 (verdict forge/specs/reviews/20261208-ins1-install-entry-review.md, critic t-9829JGZ). Full rewrite (section 1 touched); every finding applied.
 - B1 -> renames only, the copy in use renamed aside, never deleted in place; only I and T removed, V never; each cut point's next road -> Delivers 3, 5, 6; K3; edges
 - B2 -> fence door by case: launch `record.py add`; no launch env `collect.py words` -> INS-P8; K11
@@ -160,4 +162,4 @@ Blind spots (critic.md readers search, READER_ROOTS less RECORDS): Grep `install
 - Read r1: the review; W-414JGZ, D-50HOU; L-178JGZ (open), L-179JGZ; frame 2a states (twelve), AR-16 line; C4-3 Delivers, Live decisions (`ask.py answer` refused under a launch env; `--scope project`: `collect` only); C4-1 seam (`person_words`; no story -> `collect.py words`); C4-9 (5), passport; C3-1 `factory_findings` (`kind` default `other`); C3-6 `answer:<qid>`; RULES Refusals, Text shown, Delivery, Writing code, Universality (Read); HP-1b head (not applied); HP-1 rereviews (HP-P16); collector draft Q12.
 - Not read: HP-P16 at 6b4566fad350 (git objects, no shell); its Old per the critic's byte comparison.
 - Measured (Grep, this session): INS-P6's new Old `The exception to AR-16 on the no-runner road \(plan v1\.10 F18\):` over forge/: 1 (part 4-2); control `exception to AR-16` -i: 2 (part 4-2, review t-1927). Other 18 Olds as r0, once each (critic's `str.count`). `factory\.retired` over the reader roots: 0. `resolver` -i over the parts: 15, no path resolver. `install date` over forge/specs: collector draft Q12, the review.
-- Facts added: the twelve 2a states; C4-9's passport take column. Size: estimate by a chunk count (Grep `.{10}` -o with pagination); the Lead runs `wc -c`.
+- Facts added: the twelve 2a states; C4-9's passport take column. Size: about 39,700 B, estimate (Grep `.` -o char count by pagination, plus lines and 68 two-byte guillemets); the Lead runs `wc -c`.
