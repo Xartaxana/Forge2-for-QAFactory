@@ -1,5 +1,8 @@
 # Spec walk: pre-start gaps, part 2 -- forks Q3-Q11 as passages (designer draft t-9695, 08.12.2026)
 
+## Revision r3 (the Lead, last round; verdict t-9712)
+- PQ22 (2c) -> variant by A9's rule, R22; PQ10, PQ11 -> "supplied or not" (A3 r2); note 2 -> PQ19 (2c) one rerun, then to the Lead; note 5 -> trail size line. Notes 1 ("late" in 2a and 2c "Late rows"), 3 (R19 read within the rejudge round: confirmed by the Lead), 4 (context.py row order) -> section 5 siblings note below; R21 is its own draft.
+
 ## Revision r2 (t-9706; verdict t-9700; Lead rulings R17-R20)
 - 1 (blocker) -> "late" defined once in frame 2a (PQ47, R17); PQ6 and C3-5 (PQ48, PQ49) read it; A3's context line and "owes nothing" sentence (PQ50); PQ7-PQ9 drop the supplied exception (a supplied REQ is late and asked, A3 r4) -> sections 1, 2, 5, 6
 - 2 -> told-at-entry `context.py` line in the `tests` context while `plan` has no `exits` row (PQ50; amends PQ5b); AR-10 named -> sections 1, 2
@@ -109,9 +112,9 @@ Readers (Lead-measured: each spec part's readers are `forge/board/plan.json` and
 
 **PQ9** part4, A3 test. Old: «and K4' x stage;» New: «and K4' x stage, and "late" {a REQ `tests` writes while `plan` has no `exits` row -> late, supplied or not; after a waived G3.P (`plan` exited, `approved_plan_seq` `null`) -> not late}; `f/tests/test_rows.py` row context {the plan-unentered line in the `tests` context while `plan` has no `exits` row, absent once it has one}; `f/tests/test_docs_build.py` row `facts` {Added after approval lists a direct-entry REQ with its status};»
 
-**PQ10** part3b, C4-1 Move per state, direct entry. Old: «no debt or shortfall is ever owed by a stage that did not run.» New: «no debt or shortfall is ever owed by a stage that did not run: a requirement the receiving performer writes itself is owed by the receiving stage (G3.1, G3.2; C3-3 debtor), its expectation and check are written there, and it is asked as a late requirement at that stage's exit (A3).»
+**PQ10** part3b, C4-1 Move per state, direct entry. Old: «no debt or shortfall is ever owed by a stage that did not run.» New: «no debt or shortfall is ever owed by a stage that did not run: a requirement the receiving performer writes, supplied or not, is owed by the receiving stage (G3.1, G3.2; C3-3 debtor), its expectation and check are written there, and it is asked as a late requirement at that stage's exit (A3).»
 
-**PQ11** part3b, C4-1 keys K7. Old: «Z-15 open by its reason, the rest goes on.» New: «Z-15 open by its reason, the rest goes on; a REQ the `tests` performer writes itself -> G3.1/G3.2 owed by `tests`, one `new_requirements` question at its exit (A3), no shortfall of `plan`.»
+**PQ11** part3b, C4-1 keys K7. Old: «Z-15 open by its reason, the rest goes on.» New: «Z-15 open by its reason, the rest goes on; a REQ the `tests` performer writes, supplied or not (Z-14 included) -> G3.1/G3.2 owed by `tests`, one `new_requirements` question at its exit (A3), no shortfall of `plan`.»
 
 **PQ12** part3b, C4-1 test. Old: «supplied case with and without effect | C3-2;» New: «supplied case with and without effect | C3-2; a REQ written on a direct `tests` entry -> one `new_requirements` ask at the `tests` exit, the stage not held | A3;»
 
@@ -174,6 +177,8 @@ C3-3 PQ4; A3 PQ9; C4-1 PQ12; C2-7 PQ16; C2-8 PQ21; C4-7 PQ24; A25 PQ28, PQ28b; A
 
 ## 5. Siblings
 
+- Frame 2c "Late rows" (a row above the `seq` its critic saw) is another sense than PQ47's late requirement; a reader takes the term with its noun ("late requirement" vs "late rows"), and neither text reads the other's (t-9712 note 1).
+- R19 is read within the rejudge round (small choice 9): confirmed by the Lead. R20's order: `context.py` prints the group's check list in its row order; a `revise` that moves a check changes that order for the next launch only (t-9712 notes 3, 4).
 - The C2-6 key form is shared by C2-8 (PQ17, PQ19) and C4-7 (PQ22, PQ23, same key bytes). C2-7 keeps LR2-1's key and gains both orders (PQ13). C2-6 itself gains only A29's seeded set (PQ55); its K3 and K4 are cited.
 - A29 `stand.md` and the frame `check_group`: PQ29-PQ37 go together. C2-4's body is unchanged, since A29's amends line carries the rule, as for its other page rules.
 - Both-order judging, analog outside the brief: B1/B2 (part4b, F3) judge by lot in one order -- settled as L-155 (R16), not drafted.
@@ -219,4 +224,4 @@ Measured (Grep, `-o` content over `2026112*-spec*.md`, escaped Olds as alternati
 - page paths `factory/craft/(requirements|check-selection|levels)\.md` -> part2b 5 hits (C2-2, C2-3 owns).
 - `wall_s` in part4 -> A1 `launches.yaml` and its measure definition.
 - part 1 PG targets (`^\*\*PG\w+\*\* ...`, both files) -> no passage on part2, part2b, part4 A3, part5, part10; frame PG32, PG33, PG39; part8 PG9, PG34; part3 PG1, PG25, PG35, PG38, PG46.
-- size: no shell; `estimate, not verified`: about 40,000 B. The Lead runs `wc -c`.
+- size: the Lead's `wc -c`: r2 47985 B unsplit; after the split part 2 38352 B, part 2c 10309 B.
