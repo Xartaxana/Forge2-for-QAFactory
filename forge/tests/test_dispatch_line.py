@@ -60,6 +60,9 @@ EDGES = [
     ("builder: t-2109 x", {"agentId": "x node: evil"}, {}, ("told", "no agent id")),
     ("builder: no id here", {"agentId": "ab12"}, {}, ("told", "no task id in description")),
     ("builder: run_t-2109 x", {"agentId": "ab12"}, {}, ("line", "role:builder handle:ab12")),  # t-2133 N6: the issuer's id boundary
+    # F6 (the Lead's ruling): a letter after the id is no id (t-2109KQ is a typo, not t-2109; t-2109KQZW not t-2109KQZ)
+    ("builder: t-2109KQ x", {"agentId": "ab12"}, {}, ("told", "no task id in description")),
+    ("builder: t-2109KQZW x", {"agentId": "ab12"}, {}, ("told", "no task id in description")),
     ("critic re-review t-2105", {"agentId": "ab12"}, {}, ("told", "role None")),
     ("lead: t-2109 x", {"agentId": "ab12"}, {}, ("told", "role 'lead'")),
     ("scout: t-2109 x", {"status": "done"}, {}, ("told", "no agent id")),
@@ -173,8 +176,3 @@ def test_a_tagged_id_launches(tmp_path):  # draft N5: the hook reads t-<n><tag> 
     assert r.returncode == 0 and [x["task"] for x in journal_lines(tmp_path)] == ["t-2109KQZ"]
 
 
-@pytest.mark.parametrize("desc,want", [("builder: t-2109KQ x", []), ("builder: t-2109KQZW x", []),
-                                        ("builder: t-2109KQZ-plan", ["t-2109KQZ"]), ("builder: t-2109KQZ@k", ["t-2109KQZ"])])
-def test_a_tagged_id_needs_a_clean_end(tmp_path, desc, want):  # F6 (the Lead's ruling): a letter or digit right after the id is no id
-    launch(tmp_path, json.dumps(pay(desc, {"agentId": "ab12"})), task="t-2109KQZ")
-    assert [x["task"] for x in journal_lines(tmp_path)] == want

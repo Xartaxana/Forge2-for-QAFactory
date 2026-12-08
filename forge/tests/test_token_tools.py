@@ -1163,7 +1163,7 @@ def test_issue_tagged_ids_in_and_clone_ids(tmp_path):
 # expected from: the Lead's ruling F6 (t-9741): a letter or digit right after the id is no id; t-9KQZ-plan and t-9KQZ@k are
 def test_tid_has_a_right_hand_guard():
     import journal as J
-    assert [J.TID.findall(x) for x in ("t-9KQ", "t-9KQZW", "t-9KQZ-plan", "t-9KQZ@k", "t-9 x", "t-9.")] == [[], [], ["9"], ["9"], ["9"], ["9"]]
+    assert [J.TID.findall(x) for x in ("t-9KQ", "t-9KQZW", "t-9KQZ-plan", "t-9KQZ@k", "t-9 x", "t-9.", "t-9Ж")] == [[], [], ["9"], ["9"], ["9"], ["9"], []]  # F9: a non-ASCII letter ends no id either
 
 
 def test_issue_tagged_collision_is_two_issued_lines_of_one_whole_id(tmp_path):
