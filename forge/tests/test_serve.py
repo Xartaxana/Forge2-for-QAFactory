@@ -48,3 +48,11 @@ def test_answer_question_busy_and_refused(monkeypatch):
     call(monkeypatch, 2, b"refused: omit id: words.py issues it\n")
     with pytest.raises(ValueError, match="omit id"):
         serve.answer_question({"id": "q1", "mode": "answer", "comment": "yes"}, current())
+
+
+def test_answer_question_crash_shows_words_text(monkeypatch):
+    """expected from: review F2: exit 1 that is no registry busy line (an uncaught crash) shows words.py's own text."""
+    import pytest
+    call(monkeypatch, 1, b"IsADirectoryError: [Errno 21] x.tmp\n")
+    with pytest.raises(ValueError, match="IsADirectoryError"):
+        serve.answer_question({"id": "q1", "mode": "answer", "comment": "yes"}, current())

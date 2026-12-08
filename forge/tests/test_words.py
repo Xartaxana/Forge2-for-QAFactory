@@ -69,6 +69,7 @@ def issued(i, **kw):
 
 FORGE, LEAD, FACT = rec(1), rec(2, scope_by="lead"), rec(3, scope="factory")
 CHECK = [  # (records, files, exit, fragments in the output, expected from)
+    ([rec(1), rec(7, id="W-7KQZ"), rec(7, id="W-7KQZ")], {}, 1, ["W-7KQZ: id W-7KQZ exists"], "N1 edge I5: an existing id in the registry is refused (exists)"),
     ([FORGE], {"factory/a.md": "(case: W-1)"}, 1, ["factory/a.md:1: W-1 scope mismatch"], "card B3 K2; plan 3.11 (money case)"),
     ([LEAD], {"factory/a.md": "(case: W-2)"}, 0, ["listed: factory/a.md:1: W-2 scope mismatch", "named by the lead"], "card B3 K2"),
     ([FACT], {"CLAUDE.md": "x\n(case: W-3)"}, 1, ["CLAUDE.md:2: W-3 scope mismatch"], "card B3 check: a forge rule citing factory"),

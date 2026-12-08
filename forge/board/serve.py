@@ -130,7 +130,7 @@ def answer_question(body, current):
                           "--session", "board-" + CHECKOUT[:12]], input=json.dumps(record).encode(),
                          capture_output=True, timeout=30, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
     out = (run.stdout + run.stderr).decode("utf-8", "replace")
-    if run.returncode == 1:
+    if run.returncode == 1 and "registry busy" in out:  # F2: exit 1 is also an uncaught crash; show words.py's text then
         raise ValueError("Реестр занят параллельной записью. Повторите сохранение.")
     if run.returncode:
         raise ValueError("Реестр не сохранил ответ. " + out.strip())

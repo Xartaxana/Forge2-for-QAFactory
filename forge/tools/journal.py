@@ -59,6 +59,7 @@ TID = re.compile(r"(?<![A-Za-z0-9-])t-(\d+)")
 LOCK_WAIT_S = 10
 # N1 (W-390): the ONE id grammar. A 3-capital tag keeps two sessions' ids apart across clones; plain ids stay valid forever.
 TAG_RE = re.compile(r"[A-Z]{3}")
+NUM_TEXT = r"[1-9]\d*"  # one number text for id_form and idnum
 ID_PREFIXES = ("W", "D", "L", "t")
 
 
@@ -274,7 +275,7 @@ def id_form(prefix):
     """The one regex text of an id: <prefix>-<number from 1><optional 3-capital tag>; a zero-led or 2-letter-tag id is malformed."""
     if prefix not in ID_PREFIXES:
         raise ValueError("no id prefix %r" % (prefix,))
-    return r"%s-[1-9]\d*(?:[A-Z]{3})?" % prefix
+    return r"%s-%s(?:%s)?" % (prefix, NUM_TEXT, TAG_RE.pattern)
 
 
 def tag_of(session):
@@ -285,7 +286,7 @@ def tag_of(session):
 
 def idnum(rid):
     """The numeric part of a plain or tagged id of any prefix, 0 for a text that is no id."""
-    m = re.fullmatch(r"[A-Za-z]+-([1-9]\d*)(?:[A-Z]{3})?", str(rid))
+    m = re.fullmatch(r"[A-Za-z]+-(%s)(?:%s)?" % (NUM_TEXT, TAG_RE.pattern), str(rid))
     return int(m.group(1)) if m else 0
 
 
