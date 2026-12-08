@@ -120,7 +120,18 @@ Decision D-44. Judged as a task first (W-373): critic t-9734 closes N1-N10; the 
 - R2 and R3-R9 by the critic's wording; R6 with the measured figures.
 - Round: the Lead's own last round, no new critic pass of the plan; the cards meet their critics at build. Proof by commands: `refs.py check` green, every Old once in its target, `size_ratchet.py` green with the G32 line as written. A finding after this round goes to the work list.
 
+## L-159JGZ phase-5 re-walk fixes, second reject: the statement stands; one last round with the critic's fixes
+
+Decision D-45HOU. Judged as a task first (W-373): critic t-9739 found all 93 Olds once and refs green on the applied clone; both blockers are local to their passages (RF1i and RF17 read whole here).
+
+- Road (a): the Lead runs one last round with exactly R1-R6, then a critic re-review of the fix diff.
+- R1, one addition: with the fix, any live `publish` row of the story opens the hook for any destination inside the delivery launch. The passage says it in words: the hook judges the launch and the story, never the destination (no per-tracker parsing, provision 8); the destination is judged at the launch's return by X5, per `delivery` row against a live `publish` row of that target, and a write to a destination with no such row is an X5 debt named in the report.
+- R2 by the critic's wording: only her answer at `stand_busy` removes another host's lock.
+- A blocker from text this round did not touch returns here.
+- Waits: the re-walk apply, board O2 and O3.
+
 ## Told to the owner
+- L-159JGZ (D-45HOU): the re-walk fixes drafts stand; one last round by the Lead with the critic's six fixes, then one review.
 - L-154 (D-44): the Go follow-ups design stands; the Lead finishes it with the named text fixes, no further review round of the plan.
 - L-89 (D-43): record numbers with a session tag go ahead as decided (W-390); the landing of a neighbour session's records is redone simpler -- git merges, the store tool only merges its own file; the hook against hand merges is dropped.
 - L-156 (D-42): the pre-start gaps draft part 1 stands; one last round by the Lead with the fixes named; a test run recorded from the project's CI may carry the build its source states.
