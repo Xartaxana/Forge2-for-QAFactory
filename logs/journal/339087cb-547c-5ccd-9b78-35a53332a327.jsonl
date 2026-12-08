@@ -351,3 +351,4 @@
 {"ts": "2026-12-08T11:31:14Z", "task": "t-9622", "event": "return", "by": "lead", "note": "p2c blocker N1 (enum_from file given to C4-9 phase 4), p2f fit_with_fixes; 5 fix, 3 non-blocking"}
 {"ts": "2026-12-08T11:31:14Z", "task": "t-9625", "event": "return", "by": "lead", "note": "A37 blocker A1 (late sources rule only on the requirements page), p4 fit_with_fixes; 10 fix, 2 non-blocking"}
 {"ts": "2026-12-08T11:31:39Z", "task": "t-9624", "event": "return", "by": "lead", "note": "p3 blocker R1 (p3c P11 counts an agent-recorded run as bug evidence; settled by W-379), p3a p3b fit_with_fixes; 4 fix, 4 non-blocking"}
+{"ts": "2026-12-08T11:32:18Z", "task": "t-9623", "event": "return", "by": "lead", "note": "p2d blocker D1 (40268 B), p2e blocker E1 (6 line refs in Old quotes); 8 fix, 2 non-blocking; p2d F1 counter (c)"}
