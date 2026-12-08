@@ -1221,3 +1221,6 @@
 {"ts": "2026-12-08T20:15:10Z", "task": "t-9792JGZ", "event": "dispatch", "by": "lead", "note": "critic: node: HP-1 plan review, reviewed:cbd51c9"}
 {"ts": "2026-12-08T20:15:10Z", "task": "t-9784JGZ", "event": "ask_owner", "by": "lead", "note": "slug: hp1-hook-registration; F-HP2 who places the hook registration of an assembled harness profile: the person (printed) or the session itself (an exception to A11)"}
 {"ts": "2026-12-08T20:16:34Z", "task": "t-9785JGZ", "event": "return", "by": "lead", "note": "designer: OB-2 r0, 16 passages, 7 forks with recommendations"}
+{"ts": "2026-12-08T20:17:12Z", "task": "t-9793JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9793JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T20:17:24Z", "task": "t-9793JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a130108ba70c7c29d node: OB-2 reviewed:da6ab52"}
+{"ts": "2026-12-08T20:17:30Z", "task": "t-9793JGZ", "event": "dispatch", "by": "lead", "note": "critic: node: OB-2 plan review, reviewed:da6ab52"}
