@@ -67,6 +67,8 @@ Sources: p1a = `forge/specs/20261208-spec-walk-p1a-result-forms-draft.md` sectio
 | A35 | p4 | p1a A35; p1b A35 (and L21 unchanged); p1c A35; PL15 |
 | C0-4 | none in phases 2-4 | p1b and p1c name it (S12): the Lead applies the one line with phase 5 |
 
+Gate-row count after X7 (apply review t-9607, S-a): frame section 3 holds 40 rows, with part 4-3's five 45, exactly the `gate_rules` ceiling (`forge/budgets.json`). Every pinned count in your cards' files is corrected: part 5 head, "Frame invariants touched", A24 and F108 (c) (G4.7 would be the 46th row) by p3a; part 6 "Frame invariants touched" by p3b; part 8 "Frame invariants touched" by p3c; part 10 A3n "Adds" by p4. A new gate row in any card is over the ceiling: it is a fork for the owner, never added silently.
+
 PL20 has two halves: the A6 Delivers text (p2d) and the `ask.py` writer of `template_missing` (p2a, C4-3). PL24 is written once, in A28 (p3c); C4-3 (p2a) cites it.
 An L-15 line that rests on a refusal phase 1 removed (E4: C3-6 K3 no longer refuses an unknown key, p1b) is dropped by p2c with that reason, and every other designer cites p2c for it.
 
