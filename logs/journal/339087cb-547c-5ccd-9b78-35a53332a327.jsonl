@@ -1069,3 +1069,6 @@
 {"ts": "2026-12-08T18:40:52Z", "task": "t-9764JGZ", "event": "dispatch", "by": "lead", "note": "role:builder handle:a164cddd601561b9f node: L-162JGZ"}
 {"ts": "2026-12-08T18:40:57Z", "task": "t-9764JGZ", "event": "dispatch", "by": "lead", "note": "builder (agent a164cddd601561b9f): last round F1-F5, F10 per Architect L-166JGZ (one cause function in words.py)"}
 {"ts": "2026-12-08T18:41:21Z", "task": "t-9765JGZ", "event": "return", "by": "lead", "note": "designer: forge/specs/reports/20261208-myphly-coverage.md, questions B1-B8 in its section 8, 10 proposed architecture edits in section 9"}
+{"ts": "2026-12-08T18:41:27Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-08T18:42:51Z", "task": "t-9768JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9768JGZ", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/20261208-myphly-coverage-review.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T18:43:08Z", "task": "t-9768JGZ", "event": "dispatch", "by": "lead", "note": "critic (agent abe4e6bfbe0ef46ba): MyPHLY coverage report review before accept"}
