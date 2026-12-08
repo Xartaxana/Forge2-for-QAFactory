@@ -354,7 +354,7 @@ Status: F1-F4 open for the owner; F5, F6, F7, F13 taken by the Lead by the recom
 
 **F8** (finite fix rounds): (a) one critic call per gate (per group at G4), two rounds; a round = fresh performer with the findings and their sections, then the critic re-checks those only; rest to the report; (b) three. Rec (a). C4-2.
 
-**F9** (budgets): `CLAUDE.md` 12 KB, `forge/COORDINATOR.md` 20 KB (now 85 KB in 5 files), factory code 6,000 lines, gate rules 45 (section 3: 40 with X7; with part 4-3's five rows: 45, at the ceiling), start load at first run; or tighter; or none. Rec these. C1-1, C1-2.
+**F9** (budgets): `CLAUDE.md` 12 KB, `forge/COORDINATOR.md` 20 KB (now 85 KB in 5 files), factory code 6,000 lines, gate rules 50 since W-409JGZ, raised from 45 (section 3: 40 with X7; with part 4-3's five rows: 45; with the accepted drafts' OB.1 (OB-1) and G1.5 (SF-1): 47), start load at first run; or tighter; or none. Rec these. C1-1, C1-2.
 
 **F10** (runtime): decided by D-40 (W-386, W-387): Go on the standard library alone, one executable with subcommands, data in JSON syntax read by `encoding/json`, no YAML library (section 1, Tool names and data syntax); the forge stays in Python. The options were: (a) Python 3 + pure-Python PyYAML (then recommended, host precondition F31); (b) JSON, stdlib; (c) other. C1-3, C1-8, C1-9, C3-1.
 
