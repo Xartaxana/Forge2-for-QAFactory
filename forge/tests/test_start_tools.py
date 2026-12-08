@@ -155,9 +155,10 @@ def test_calibration_line(tmp_path, monkeypatch, ages, junk, want):
     assert ("overdue" in got[0]) == (not ages or ages == [8 * 86400])
 
 
-def test_calibration_no_journal_and_render(tmp_path, monkeypatch):
+def test_calibration_no_journal_and_render_compose(tmp_path, monkeypatch):
     monkeypatch.setattr(sst, "process_list", lambda now: (None, 0, "off"))
     assert "\ncalibration: unknown -- no journal\n" in sst.compose(str(tmp_path), "resume")
+    assert "; merge driver: " in sst.compose(str(tmp_path), "resume")  # N3 (2) finding 7: compose calls driver_text (here `?`, no repository)
     p = dict(boot="b", hooks="h", check="", now="n", last="l", snap="s", open="o", git="g", old=("a", "a"), work="", wt=("w", "w"), field="f",
              cal="calibration: x")
     assert "\ncalibration: x\n" in sst.render(p, 4)
