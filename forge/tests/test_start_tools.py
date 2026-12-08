@@ -240,9 +240,10 @@ def test_retro_shared_refusal_text_books_compound(tmp_path):
     jd = "python -B forge/tools/dispatch.py new --role builder && python -B forge/tools/journal.py --event prepare --task t-1"
     env = retro_store_fixture(tmp_path, [("a", jw, "refused: no session id: pass --session <id> (B2 prints it at start)", "10:00:01.000Z"),
                                          ("b", jd, "Exit code 2\nprepare is written by dispatch.py new, which holds the id", "10:00:02.000Z"),
-                                         ("c", jd, "Exit code 2\nroot /x is a linked worktree: run python -B <main>/forge/tools/journal.py", "10:00:03.000Z")])
-    out = retro_run(tmp_path, env, "write", "s1")[1]  # c: dispatch.py prints journal.main_root's text too
-    assert "refuse (store tools, compound): 3" in out and "refuse (journal.py)" not in out and "refuse (dispatch.py)" not in out
+                                         ("c", jd, "Exit code 2\nroot /x is a linked worktree: run python -B <main>/forge/tools/journal.py", "10:00:03.000Z"),
+                                         ("d", jd, "Exit code 2\nduties: one verification run; you never run journal.py with accept\nt-1 is accepted", "10:00:04.000Z")])
+    out = retro_run(tmp_path, env, "write", "s1")[1]  # c: dispatch.py prints journal.main_root's text too; d: its duties header (Q1)
+    assert "refuse (store tools, compound): 4" in out and "refuse (journal.py)" not in out and "refuse (dispatch.py)" not in out
 
 
 # expected from: t-9578 R3: -W takes a value, and Python.exe is python (foreign_write.parse's head: .exe dropped, lowercase)

@@ -56,9 +56,12 @@ PY_TAKES = ("-W", "-X", "-m", "-c")  # python's options that take the next word 
 # for a result holding the refusals of several tools in one command: a text one tool alone prints books that tool; a text several
 # print books the compound key (t-9578 R1): worklist.py prints journal.py's session texts, dispatch.py prints journal.py's
 # session and linked-worktree texts, every single-writer tool has a linked-worktree door, and journal.py's doors name dispatch.py,
-# so dispatch.py has no own text here
+# so dispatch.py has no own text here. A bare file name is no own text either: dispatch.py's header prints DUTIES (journal.py) and
+# the given, owns, non-goals, edges and DoD verbatim (any file), so a tool owns only its argparse forms (Lead's word on t-9574 Q1)
 SHARED = re.compile(r"session id|linked worktree", re.I)
-OWN_TEXT = {"worklist": r"source kind|worklist\.py", "journal": r"the run exited|journal\.py", "words": r"words\.py"}
+OWN_TEXT = {t: r"usage: %s\.py|%s\.py: error" % (t, t) for t in ("worklist", "journal", "words")}
+OWN_TEXT["worklist"] += "|source kind"
+OWN_TEXT["journal"] += "|the run exited"
 STORE_REFUSAL = re.compile(r"^refus", re.M | re.I)
 STORE_REFUSAL_LINE = re.compile(r"^refus.*$", re.M | re.I)
 # old session-retro prompt, step 2 (q3-q7); q1 and q2 are carried by the counters and their reasons
