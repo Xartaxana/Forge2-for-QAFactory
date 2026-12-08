@@ -169,6 +169,19 @@ def find(projects, sid):
     return hit[0] if hit else None
 
 
+def config_base():
+    return os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+
+
+def transcripts(sid, base=None):
+    """[main transcript] + its subagents' ones, [] when the host has none; the one road of band and retro (AR-13, t-9576 F7)."""
+    projects = os.path.join(base or config_base(), "projects")
+    main = find(projects, sid)
+    if main is None:
+        return []
+    return [main] + sorted(glob.glob(os.path.join(glob.escape(os.path.dirname(main)), glob.escape(sid), "subagents", "*.jsonl")))
+
+
 def rates_tag(rates):
     """The rates file and price import (critic F4), read once per run before the scan: a tag taken at write time sealed
     buckets cut under the old rates as current (review 3 N6, AR-27)."""
@@ -227,9 +240,10 @@ def report(sid, root, tmp, rates):
     if not isinstance(sid, str) or not SID.fullmatch(sid):
         return {"error": "no session id"}
     projects = os.path.join(root, "projects")
-    main = find(projects, sid)
-    if main is None:
+    found = transcripts(sid, root)
+    if not found:
         return {"error": "transcript not found", "root": projects}
+    main = found[0]
     state_path = os.path.join(tmp, "cost-band-%s.json" % sid)
     tag = rates_tag(rates)  # once, before any bucket is cut: the same value seals the write
     files = load_state(state_path, tag)
@@ -243,7 +257,7 @@ def report(sid, root, tmp, rates):
             return model  # the refusal itself is shown by money(); the stamp rescans once the file is fixed
 
     m = scan(main, files, bucket_of)
-    subs = [scan(p, files, bucket_of) for p in sorted(glob.glob(os.path.join(glob.escape(os.path.dirname(main)), sid, "subagents", "*.jsonl")))]
+    subs = [scan(p, files, bucket_of) for p in found[1:]]
     sub, buckets, fed = zero(), {}, zero()
     for e in subs:
         add(sub, e["totals"])
@@ -266,7 +280,7 @@ def report(sid, root, tmp, rates):
 
 def main(argv):
     sid = argv[0] if argv else None
-    base = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+    base = config_base()
     rates = price.RATES if price else os.path.join(ROOT, "measure", "rates.yaml")
     print(json.dumps(report(sid, base, tempfile.gettempdir(), rates)))
     return 0

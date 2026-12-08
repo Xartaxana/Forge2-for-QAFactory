@@ -163,7 +163,7 @@ def test_calibration_no_journal_and_render(tmp_path, monkeypatch):
     assert "\ncalibration: x\n" in sst.render(p, 4)
 
 
-def retro_store_fixture(tmp_path):
+def retro_store_fixture(tmp_path, extra=()):
     """Session s1 (journal window 10:00:00..10:00:19) and its transcript with Bash results of the store tools."""
     jl = "".join(json.dumps({"ts": "2026-11-20T10:00:%02dZ" % i, "task": "t-1", "event": "accept", "by": "lead", "note": "n"}) + "\n"
                  for i in (0, 19))
@@ -174,6 +174,7 @@ def retro_store_fixture(tmp_path):
              ("c", "python -B forge/tools/worklist.py list", "work list: 3 open", "10:00:03.000Z"),
              ("d", "grep refused forge/tools/journal.py", "refused: text in a source", "10:00:04.000Z"),
              ("e", "python -B forge/tools/worklist.py add --text y", "Exit code 2\nusage", "10:00:30.000Z")]  # after the window
+    calls = list(extra) or calls
     rows = []
     for i, cmd, out, t in calls:
         stamp = "2026-11-20T" + t
@@ -205,3 +206,22 @@ def test_retro_counts_store_refusals(tmp_path):
     assert retro_run(tmp_path, env, "check", path)[0] == 0  # the recount of the same transcript is the same block
     code, out = retro_run(tmp_path, env, "sum", "--since", "2026-11-01")
     assert "refuse (worklist.py): 1" in out and "refuse (journal.py): 1" in out
+
+
+# expected from: t-9576 F5 (real session 339087cb: journal.py succeeded, worklist.py refused, the first named tool got the count;
+# one result with two refusals counts two) and F6 (a host with no transcript is not judged, never red; the message says a recount)
+def test_retro_compound_command_books_the_refusing_tool(tmp_path):
+    cmd = 'python -B forge/tools/journal.py --event reject --note x 2>&1 | tail -3; python -B forge/tools/worklist.py add --source "Lead"'
+    env = retro_store_fixture(tmp_path, [("a", cmd, "refused: source kind 'x' unknown; known: a\nrefused: source kind 'y' unknown", "10:00:01.000Z")])
+    out = retro_run(tmp_path, env, "write", "s1")[1]
+    assert "refuse (worklist.py): 2" in out and "journal.py" not in out
+
+
+def test_retro_check_on_a_host_without_the_transcript_is_not_red(tmp_path):
+    env = retro_store_fixture(tmp_path)
+    retro_run(tmp_path, env, "write", "s1")
+    path = str(tmp_path / "logs" / "retro" / "s1.md")
+    (tmp_path / "empty").mkdir()
+    code, out = retro_run(tmp_path, {"CLAUDE_CONFIG_DIR": str(tmp_path / "empty")}, "check", path)
+    assert code == 0 and "not judged here: refuse (store tools) (no transcript on this host)" in out and "a recount" not in out
+    assert "refuse (store tools): no transcript on this host" in retro_run(tmp_path, {"CLAUDE_CONFIG_DIR": str(tmp_path / "empty")}, "sum", "--since", "2026-11-01")[1]
