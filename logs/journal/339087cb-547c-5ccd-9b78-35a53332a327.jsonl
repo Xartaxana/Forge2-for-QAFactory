@@ -1460,3 +1460,4 @@
 {"ts": "2026-12-08T23:01:22Z", "task": "t-9823JGZ", "event": "reject", "by": "lead", "note": "failure_class: engine difference of \\s not measured; attempt: 1; critic t-9827JGZ unfit (B1; F1-F6); fix round r1 by a designer", "cause": "recon"}
 {"ts": "2026-12-08T23:01:37Z", "task": "t-9823JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9823JGZ", "role": "designer", "owns": ["forge/specs/20261130-collector-card-draft.md"], "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T23:01:55Z", "task": "t-9823JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a1054b9becaae7302"}
+{"ts": "2026-12-08T23:06:35Z", "task": "t-9822JGZ", "event": "reject", "by": "lead", "note": "failure_class: superseded by owner word W-415JGZ (stage-4 flow); attempt: 2 stopped by the Lead; partial r1 over cap kept as input to TC-1 (L-184JGZ)", "cause": "spec"}
