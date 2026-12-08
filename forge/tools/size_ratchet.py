@@ -74,7 +74,7 @@ def hooks(root, rev, out):
     with no command is printed and is no item (G6, the Lead)."""
     doc, found = ratchets.base_doc(root, rev, ".claude/settings.json", str) or {}, set()
     try:
-        for event, x in [(e, x) for e, h in (doc.get("hooks") or {}).items() for g in h for x in g.get("hooks") or ()]:
+        for event, x in ratchets.hook_entries(doc):
             c = x.get("command")
             if c is None:
                 out("not counted: %s hook entry without a command (type %s)" % (event, x.get("type")))
