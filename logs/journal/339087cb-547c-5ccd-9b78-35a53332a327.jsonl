@@ -34,3 +34,4 @@
 {"ts": "2026-12-08T00:48:47Z", "task": "t-9285", "event": "return", "by": "lead", "note": "fix round attempt 2: commit 6d444b2 on w/t-9285, F5-F8 and carrier narrowing, DoD 138 passed, refs green"}
 {"ts": "2026-12-08T00:48:47Z", "task": "t-9299", "event": "prepare", "by": "lead", "note": "prepared: critic t-9299", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/bugs-1208-rereview.md (new)"], "dod": "`python -B -m pytest forge/tests/test_dispatch_paths.py forge/tests/test_words.py forge/tests/test_refs.py -q -p no:cacheprovider`"}
 {"ts": "2026-12-08T00:48:59Z", "task": "t-9299", "event": "dispatch", "by": "lead", "note": "role:critic handle:ac765c57463deb1a6 reviewed:072d68cd"}
+{"ts": "2026-12-08T00:51:25Z", "task": "", "event": "ask_owner", "by": "lead", "note": "slug: forge-code-ceiling-1208; the five fixes of 08.12 bring forge_code to 8439 nonblank lines over the ceiling 8326 (+113): raise the ceiling or cut code"}
