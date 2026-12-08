@@ -669,3 +669,4 @@
 {"ts": "2026-12-08T14:28:00Z", "task": "t-9694", "event": "accept", "by": "lead", "note": "critic verdict taken: numbered lines, trail, Old counts"}
 {"ts": "2026-12-08T14:28:00Z", "task": "t-9688", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 1; critic t-9694 unfit, 7 blockers; Lead rulings R7-R13 in the seams file; fix round to a fresh designer", "cause": "capability"}
 {"ts": "2026-12-08T14:28:43Z", "task": "t-9695", "event": "return", "by": "lead", "note": "designer part 2: Q3-Q11 drafted (PQ1-PQ37, PQ28b), 33469 B, refs green; Q12, Q13 ruled (a), Q14 held (exam zone, W-375) as a record"}
+{"ts": "2026-12-08T14:29:49Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
