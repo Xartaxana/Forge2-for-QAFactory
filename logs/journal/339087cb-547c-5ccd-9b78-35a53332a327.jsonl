@@ -583,3 +583,9 @@
 {"ts": "2026-12-08T13:45:10Z", "task": "t-9679", "event": "prepare", "by": "lead", "note": "prepared: designer t-9679", "issued": true, "role": "designer", "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T13:45:32Z", "task": "t-9679", "event": "dispatch", "by": "lead", "note": "role:designer handle:a26b72f2a93c4329c"}
 {"ts": "2026-12-08T13:45:48Z", "task": "t-9678", "event": "return", "by": "lead", "note": "designer reference r2: findings 1-7 closed (2 closed outside the draft), P4 door retagged as Lead ruling; cut once over cap; 39613 B by wc -c; refs green"}
+{"ts": "2026-12-08T13:46:03Z", "task": "t-9680", "event": "prepare", "by": "lead", "note": "prepared: critic t-9680", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T13:46:13Z", "task": "t-9680", "event": "dispatch", "by": "lead", "note": "role:critic handle:a3970ffdc071a255b reviewed:186adb59f4e08930be9af2343571cf8fc97ec4d3"}
+{"ts": "2026-12-08T13:47:32Z", "task": "t-9681", "event": "prepare", "by": "lead", "note": "prepared: critic t-9681", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T13:47:48Z", "task": "t-9681", "event": "dispatch", "by": "lead", "note": "role:critic handle:acc56d584092a5e9b reviewed:186adb59f4e08930be9af2343571cf8fc97ec4d3"}
+{"ts": "2026-12-08T13:48:25Z", "task": "t-9682", "event": "prepare", "by": "lead", "note": "prepared: critic t-9682", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T13:48:38Z", "task": "t-9682", "event": "dispatch", "by": "lead", "note": "role:critic handle:ad24e166ed885afda node: L-11 reviewed:186adb59f4e08930be9af2343571cf8fc97ec4d3"}
