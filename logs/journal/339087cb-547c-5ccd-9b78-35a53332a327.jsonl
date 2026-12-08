@@ -783,3 +783,5 @@
 {"ts": "2026-12-08T15:50:42Z", "task": "t-9724", "event": "dispatch", "by": "lead", "note": "role:critic handle:a14d43446c519936d node: phase-5 reviewed:c541c078a5cac5cbfdd65100a4967a0d9185584c"}
 {"ts": "2026-12-08T15:52:21Z", "task": "t-9720", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 274557 of 250000 spend 16236941"}
 {"ts": "2026-12-08T15:53:32Z", "task": "t-9720", "event": "return", "by": "lead", "note": "designer: Go follow-ups draft 42594 B (over cap: Lead split cards C1-8, C1-9 to their own file), forks GQ1-GQ12 ruled in 4b (GQ6 b against rec)"}
+{"ts": "2026-12-08T15:53:45Z", "task": "t-9728", "event": "prepare", "by": "lead", "note": "prepared: critic t-9728", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T15:53:55Z", "task": "t-9728", "event": "dispatch", "by": "lead", "note": "role:critic handle:a76b48b3297548913 node: L-154 reviewed:e925d23cf97564be2bf7eec82b92187e4414b420"}
