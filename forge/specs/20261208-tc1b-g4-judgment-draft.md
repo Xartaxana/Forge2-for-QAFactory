@@ -2,6 +2,13 @@
 
 Lead rulings and measurement (08.12.2026): F-TCB1-F-TCB4 (a), seams S1-S6 taken by TC-1a (seams brief R6, R7). Measured by the Lead: 30242 B by wc -c; 17 Olds, each found once in `forge/specs/2026112*-spec*.md`; refs green.
 
+## Revision r1 -- Fix round r1 (designer t-9831JGZ, verdict forge/specs/reviews/20261208-tc1-review.md, seams R11, R13)
+
+- G1 -> the document branch no producer makes dropped: J3 adds only "each case file read at its `path` (AR-8)"; J4's K10 and J5's test name the case file the same way; section 3's K10 test row loses "or a document ... `doc_sha256`"; E10 and E13 removed (ids not reused); S2 loses "if a document leave, D1 at G4 applies"; section 6's substitution lists the passages that hold each placeholder (J3, J5 hold none) -> sections 2, 3, 5, 6.
+- G2 -> L23 reads "each requirement its checks link observed by a Then" -> section 2 (J13).
+- R11 -> J3, J4, J5 and the K10 test row: the case file's bytes compared by code to its `cases` row's `sha256` at G4.C's context (data, equality; owner: code, `critic.py`); producer and mismatch outcome named as seam S7 -> sections 2, 3, 5.
+- Olds: unchanged (17, none edited); Lead rulings line, section 1, sections 4, 7, 8 byte-identical.
+
 ## Head
 
 Node TC-1 (L-184JGZ, P1), part b, zone of the seams brief forge/specs/20261208-tc1-seams.md (Ownership, TC-1b). Owner words: W-412JGZ (autotest quality at the critic: the framework's methods and structures used correctly, merge or parametrise, assert choice and type; who checks that every requirement is covered and every step reachable), W-413JGZ (option (a): G4.C, no new gate), W-415JGZ (the flow: the critic checks cases and autotests against the approved test plan and the quality of both). Lead rulings R1-R5 followed. Supersedes the judgment half of forge/specs/20261208-tq1-test-quality-draft.md (TQ-1); its flow half is TC-1a's.
@@ -125,6 +132,7 @@ Applies after: none. TC-1a's passages on A32 amends, project differs, free agent
 - S4 R3 "listed in the report": `deviation:` rows are free words (F210 (a)); the report performer lists them in the form taken, the G6 critic checks against the record (C3-5) -> TC-1a.
 - S5 A32 amends, project differs, free agent: J8, J10, J11 take narrow Olds; TC-1a's passages on those lines take other Olds or apply after TC-1b -> TC-1a.
 - S6 A32 L6 (the return words) names "a case failing A32 L23" as what is returned, so the defect has one definition -> TC-1a.
+- S7 R11: the `cases` row's `sha256` is written by `record.py` at add and revise (its producer, TC-1a's stream); J3, J4, J5 only compare at G4.C's context. What a mismatch does (a context line and a finding, or a refused context) is named once, by TC-1a's R11 passage or the Lead's ruling, and J3's K10 test row takes it -> TC-1a / Lead.
 
 ## 6. Small choices closed
 
@@ -133,7 +141,7 @@ Applies after: none. TC-1a's passages on A32 amends, project differs, free agent
 - The group join reuses `check_group` through the requirement's live expectation (frame 2a); no group field on `checks`.
 - `no approved checklist` is a context line printed by `critic.py`, not a record row.
 - `factory/data/gate-rules.yaml` row G4.C is edited by A34's stream (critic criteria), owns widened, as TQ-1 r1 had it.
-- At apply the Lead replaces "the case author's page (TC-1a)" by the page id TC-1a names and "the group's cases (TC-1a)" by its carrier (record section or document id), in J2, J3-J9, J13, J16; then `refs.py check`.
+- At apply the Lead replaces "the case author's page (TC-1a)" by the page id TC-1a names, in J8, J9, J13, J16, and "the group's cases (TC-1a)" by its record section (TC-1a: `cases`), in J2, J4, J6; J3 and J5 name only "each case file read at its `path`", no placeholder; then `refs.py check`.
 - TQ-1 reused: TQ1 -> J1, TQ2 -> J2, TQ3/TQ5/TQ6 -> J3-J5, TQ23/TQ24 -> J6/J7, TQ7 -> J8, TQ8 -> J9, TQ13/TQ14 -> J10/J11, TQ11 -> J12, TQ12 -> J13, TQ16 -> J14, TQ15 -> J15, TQ17 -> J16, TQ18 -> J17. Its review findings applied here: 3 (join named), 7 (L23 a SELF-CHECK, L5 widened), 8, 9, 10, 11, 12, 13, 14, 15, 17, 19. Not in this zone: 1, 2, 4, 5, 6, 16 (TC-1a's flow and carriers); 18 (stale size).
 
 ## 7. Reading trail
