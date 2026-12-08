@@ -213,7 +213,7 @@ New:
 ```
 New:
 ```
-Развёрнутое проверяется на месте; эталон (старую версию, чужое приложение) фабрика сама не собирает и не запускает: берёт его там, где он уже запущен, или так, как назовёт человек (F76, W-384); совместимость со своими старыми версиями фабрика не держит (W-384).
+Развёрнутое проверяется на месте; эталон (старую версию, чужое приложение) фабрика сама не собирает и не запускает: берёт его там, где он уже запущен (F76, W-384), или так, как назовёт человек (решил Lead 08.12, владелец может отменить; P13); совместимость со своими старыми версиями фабрика не держит (W-384, W-385).
 ```
 
 **P17** plan, section 2, row В6, middle column, first fragment. Old:
@@ -247,7 +247,7 @@ New: `эталон, если стори на него опирается, доб
 ```
 New:
 ```
-- F76, эталон (W-384): эталон — старую версию продукта, чужое приложение — фабрика сама не собирает и не запускает; берёт его только там, где он уже запущен, или так, как назовёт человек.
+- F76, эталон (W-384): эталон — старую версию продукта, чужое приложение — фабрика сама не собирает и не запускает; берёт его только там, где он уже запущен, или так, как назовёт человек (решил Lead 08.12, владелец может отменить; P13).
 ```
 
 **P22** forge/specs/recon/20261208-spec-walk-rulings.md, ruling "part 2 row 142". Old fragment:
@@ -256,7 +256,7 @@ New:
 ```
 New:
 ```
-**kept-hard**, restated by W-384 (08.12): the earlier commit is one case of a reference (etalon, A15), an optional source of the expected result -- an earlier version of the product, another application whose behaviour or design is repeated, or anything else the project names; the factory builds or launches no reference itself (plan V3, the Lead's ruling of fork F76 (a), 25.11, carried in part 4-3); the door: an environment the project or the person already runs, or the person's word naming how to run it, opens rung 1 `running_reference`; the factory keeps no compatibility with its own earlier versions (out of scope, W-384).
+**kept-hard**, restated by W-384 (08.12): the earlier commit is one case of a reference (etalon, A15), an optional source of the expected result -- an earlier version of the product, another application whose behaviour or design is repeated, or anything else the project names; the factory builds or launches no reference itself (plan V3, the Lead's ruling of fork F76 (a), 25.11, carried in part 4-3); rung 1 `running_reference` opens on an environment the project or the person already runs (W-384), or on the person's word naming how to run it (decided by the Lead 08.12, the owner may cancel; P13); the factory keeps no compatibility with its own earlier versions (out of scope, W-384, W-385).
 ```
 (The row's leading quote of F76 stays: it quotes the fork as applied.)
 
@@ -289,6 +289,7 @@ Every reader of the renamed names and of the concept, from the brief's grep, the
 | plan | 1в test-plan bullet; 1в carried-items table; В3; В6 (two fragments); section 5 row 6; «Решила сама» two bullets | «как было», «сохранить как раньше», «старая система», «старую версию» | P14-P21 |
 | plan | catalog item 6 "Кода ещё нет или эталон — старая версия" (and its board copy) | already the new word; the old version is one case of a reference | unchanged |
 | plan | 1в manual pass "как было и откуда это известно" | the expected-result column, not this concept | unchanged |
+| plan | «Что затронуто», «Где живёт суждение»: «сверяется с эталоном — запуском свободного агента» | the free-agent baseline, other sense | unchanged |
 | plan | «Ответы владельца» (В6 question verbatim); dated records 25.11-28.11 (incl. the 28.11 variants row "указан «как раньше», но старый контур недоступен") | history, owner's words verbatim | unchanged |
 | recon rulings | "part 2 row 142" | kept-hard on plan V3 | P22 |
 | recon rulings-2 | rows 118, 119, 142 and the row-142 note | builder's table at d860a4a (history; the Lead's ruling above decides) | unchanged |
