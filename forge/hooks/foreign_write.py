@@ -518,14 +518,27 @@ LETTERS = {"switch": lambda rest, tree: "b", "checkout": checkout_letter, "resto
            "stash": lambda rest, tree: None if rest[:1] in (["list"], ["show"]) else "a"}
 
 
-def main_refusal(sub, rest, tree):
+def other_repository(tree, root):
+    """True when tree's toplevel is a repository other than the main checkout of root (L-78: a clone under the session
+    scratchpad passed the old `git-dir == common-dir` test and met the rule meant for the main checkout). Any doubt (no root,
+    main or toplevel unknown) is False: the rule keeps judging as before."""
+    main = HIO.main_checkout(root)[0] if root else None
+    try:
+        top = ss.toplevel(tree)
+    except ss.Cannot:
+        return False
+    same = lambda p: os.path.normcase(os.path.realpath(p))  # noqa: E731
+    return bool(main) and same(top) != same(main)
+
+
+def main_refusal(sub, rest, tree, root=None):
     """B14 rule 3: (letter, door, git's error or "") when the main-checkout rule refuses `git <sub> <rest>` in tree, else None.
     A tree git cannot read is judged as the main checkout, naming the error (git cannot run there either)."""
     letter = LETTERS.get(sub, lambda *_: None)(rest, tree)
     if not letter:
         return None
     main, why = HIO.is_main_checkout(tree)
-    if not main:
+    if not main or other_repository(tree, root):
         return None
     if letter == "a":
         try:
@@ -536,15 +549,15 @@ def main_refusal(sub, rest, tree):
     return letter, MAIN_DOORS[letter], why
 
 
-def main_rule(payload):
-    """B14 rule 3: (command, letter, door, error) of the first git command of a shell call that it refuses, else None."""
+def main_rule(payload, root=None):
+    """B14 rule 3 (root: the hook's checkout; a tree in another repository is not its main checkout, L-78): (command, letter, door, error) of the first git command of a shell call that it refuses, else None."""
     ti, cwd = payload.get("tool_input"), payload.get("cwd")
     cmd = ti.get("command") if isinstance(ti, dict) else None
     if payload.get("tool_name") not in SHELLS or not isinstance(cmd, str):
         return None
     for c, _, base in walk(cmd, cwd if isinstance(cwd, str) else "", payload["tool_name"] == "PowerShell"):
         tree, _, i = git_chain(c.args, base or os.getcwd(), {}) if c and c.head == "git" else ("", 0, 0)
-        r = main_refusal(c.args[i], c.args[i + 1:], tree) if tree and i < len(c.args) else None
+        r = main_refusal(c.args[i], c.args[i + 1:], tree, root) if tree and i < len(c.args) else None
         if r:
             return ("git " + " ".join(c.args),) + r
     return None
@@ -574,7 +587,7 @@ def body(payload, note, root):
         print("foreign_write: refused worklist.py owner-set --by pane: %s" % PANE_DOOR, file=sys.stderr)
         HIO.journal(root, "refuse", "foreign_write", payload.get("session_id"), "foreign_write: " + PANE_DOOR)
         return 2
-    r = main_rule(payload) if isinstance(payload, dict) else None
+    r = main_rule(payload, root) if isinstance(payload, dict) else None
     if r:
         print("foreign_write: refused `%s` in the main checkout, rule (%s): %s%s" % (r[0], r[1], r[2], "; git: " + r[3] if r[3] else ""),
               file=sys.stderr)

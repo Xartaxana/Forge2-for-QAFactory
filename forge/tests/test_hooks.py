@@ -50,6 +50,15 @@ def no_harness_env_file(monkeypatch):
     monkeypatch.delenv("CLAUDE_ENV_FILE", raising=False)
 
 
+@pytest.fixture(autouse=True)
+def cwd_in_tmp_no_git_env(tmp_path, monkeypatch):
+    """L-53: a row that journals (hio.io.journal, a hook body) runs at tmp_path with GIT_* cleared, so an empty or bad root can
+    never reach the checkout of the process cwd (two stray lines landed in the live s1.jsonl from a linked worktree)."""
+    monkeypatch.chdir(tmp_path)
+    for k in [k for k in os.environ if k.startswith("GIT_")]:
+        monkeypatch.delenv(k)
+
+
 def tok():
     return "ZQX" + "K" + "123456789012"
 
@@ -1588,6 +1597,32 @@ def test_main_checkout_rule(mr):
     assert verdict(r, "git clean -fd") == "a"
     git(r, "config", "--unset", "status.showUntrackedFiles")
     os.remove(r + "/u.txt")
+
+
+def scratch_clone(tmp_path, r):
+    """A separate repository (its own toplevel) cloned from r, as a builder's clone under the session scratchpad."""
+    c = str(tmp_path / "scratch-clone")
+    run(["git", "clone", "-q", r, c], tmp_path)
+    return c
+
+
+def test_main_checkout_rule_scratch_clone(mr, tmp_path):  # L-78: git checkout / git -C in a clone that is not the main checkout
+    r, wt = mr
+    c = scratch_clone(tmp_path, r)
+    got = lambda cwd, cmd: fw.main_rule(pay("Bash", cwd=cwd, command=cmd), r)  # noqa: E731 -- the hook passes its root
+    assert got(c, "git checkout -b y") is None and got(c, "git checkout side") is None and got(r, "git -C %s checkout side" % c) is None
+    assert got(c, "git -C %s checkout side" % r)[1] == "b"  # -C into the main checkout from elsewhere: still refused
+    assert got(c, "git checkout side") is None and got(r, "git checkout side")[1] == "b"  # main itself unchanged
+    assert got(wt, "git checkout side") is None and got(wt, "git -C %s checkout side" % r)[1] == "b"  # linked worktree: today's rules
+
+
+def test_journal_rows_leave_the_live_journal_alone(tmp_path):  # L-53: byte compare of the live logs/journal listing and sizes
+    live = (hio.io.main_checkout(ROOT)[0] or ROOT) + "/logs/journal"
+    seen = lambda: sorted((n, os.path.getsize(os.path.join(live, n))) for n in os.listdir(live)) if os.path.isdir(live) else None  # noqa: E731
+    before = seen()
+    for bad in ("", str(tmp_path), str(tmp_path / "nope")):
+        hio.io.journal(bad, "refuse", "t", "s1", "n")
+    assert os.getcwd() == str(tmp_path) and not any(k.startswith("GIT_") for k in os.environ) and seen() == before
 
 
 def test_main_checkout_dirty_submodule(tmp_path):  # t-2134 N1: diff.ignoreSubmodules=all never turns an edited submodule into "clean"
