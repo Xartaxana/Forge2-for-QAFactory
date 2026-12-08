@@ -1,4 +1,17 @@
-# Spec walk: the reference (etalon) replaces the before-state -- designer draft (t-9673, 08.12.2026)
+# Spec walk: the reference (etalon) replaces the before-state -- designer draft (t-9673; r2 t-9678, 08.12.2026)
+
+## Revision r2 (verdict t-9676; Olds at HEAD 5f60daf)
+
+- 1 -> the person's door tagged "decided by the Lead 08.12, the owner may cancel; P13" (Lead ruling R4 (a)); W-384 stays on the concept and on "already runs" -> P3, P10, P16, P21, P22; class sibling P4 (door cited on F76 alone) -> P4
+- 2 -> closed outside the draft: W-384, W-385 on board item L-114 (5f60daf); P23 keeps only the A15 title -> section 3
+- 3 -> "nothing written" narrows to another product; a write to the project's own earlier build on its stand follows the ordinary permission check -> P4
+- 4 -> recursive Glob: `factory/` holds RULES.md and data/secret-patterns.yaml, no literal -> section 3 blind spots, F5
+- 5 -> «эталон» homonym (free-agent baseline) row, unchanged; it sits under «Что затронуто», not «3. Фордж-2» as the review says -> section 3
+- 6 -> "W-384, W-385" on the no-compatibility clause; W-385 `executed_in` -> P3, P10, P16, P22, sections 0, 3, fork R3
+- 7 -> "builds or launches no reference unasked" -> P7; sibling P10
+- edge "no draft pointer" -> applied text names no fork id; the door's home is the rulings row -> P3, P4, P10, P16, P21, P22
+- Olds -> each re-quoted at HEAD, found once -> F8 (F9 folded in)
+- r2 -> sections 7, 8 rewritten; section 1 untouched (its "builds no old version unasked" is this draft's own answer, not applied text)
 
 Owner's word W-384 (`forge/owner-words.yaml`, carrier: chat with the Lead, session 339087cb, 08.12.2026), verbatim:
 «Делается, только если старая версия уже где-то запущена - мы не поддерживаем старую версию фабрики и совместимость не нужна
@@ -7,7 +20,7 @@ Owner's word W-384 (`forge/owner-words.yaml`, carrier: chat with the Lead, sessi
 ## 0. Manifest, apply node, contradictions in the brief
 
 Apply node (the Lead applies the passages of section 2, as with the other spec-walk drafts):
-- owns: forge/specs/20261125-forge2-light-factory-spec-part4-2.md, forge/specs/20261125-forge2-light-factory-spec-part3.md, forge/specs/20261125-forge2-light-factory-spec-part4-3.md, forge/specs/20261126-forge2-light-factory-spec-part10.md, forge/specs/20261125-forge2-light-factory-plan.md, forge/specs/recon/20261208-spec-walk-rulings.md, forge/board/plan.json; plus W-384 `executed_in` through `forge/tools/words.py` (the store's tool, the Lead).
+- owns: forge/specs/20261125-forge2-light-factory-spec-part4-2.md, forge/specs/20261125-forge2-light-factory-spec-part3.md, forge/specs/20261125-forge2-light-factory-spec-part4-3.md, forge/specs/20261126-forge2-light-factory-spec-part10.md, forge/specs/20261125-forge2-light-factory-plan.md, forge/specs/recon/20261208-spec-walk-rulings.md, forge/board/plan.json; plus W-384 and W-385 `executed_in` through `forge/tools/words.py` (the store's tool, the Lead).
 - DoD: `python -B forge/tools/refs.py check` green.
 - test (strongest first):
   1. `grep -c -i -E 'keep_as_before|before_from|earlier_commit|neighbour_stand|before-state' forge/specs/*light-factory-spec*.md` -> 0 in every file (expected from: W-384, edge "the old name stays nowhere but history sections").
@@ -19,12 +32,12 @@ Apply node (the Lead applies the passages of section 2, as with the other spec-w
 - manifest-skip: test file -- no code; the greps above are the witness. manifest-skip: builder -- the Lead applies text passages.
 
 Contradictions noticed in the brief (each answered here, none closed silently):
-1. Brief: "plan ... 11 hits of the same grep". Measured: the same pattern, case-insensitive, gives 0 in the plan; positive control: the same Grep call on part 4-2 gives 7, the brief's number. The plan's lines on the concept are Russian; a Russian search (`как раньше|«как было»`) gives 9 lines, plus the В3 row found by reading (section 6, F1, F3). `estimate, not verified` for the Lead's 11: the Lead runs `grep -c -i -E 'keep_as_before|before_from|earlier_commit|before-state|as before' forge/specs/20261125-forge2-light-factory-plan.md`.
-2. Brief: "building or running a reference: only where the project already runs one or the person names how". W-384's first sentence says only "if the old version is already running somewhere". The person's door is P13 (a person's word passes any gate); written with it, fork R4.
-3. Brief: "the factory keeps no compatibility with its own old versions". `factory/RULES.md` (Universality across projects, "Every config key has a default") keeps "migration fills missing keys ... so a project onboarded on an older version runs without re-onboarding". Read narrowly here (fork R3).
+1. Brief: "plan ... 11 hits of the same grep". Measured 0, case-insensitive (control: part 4-2 gives 7, the brief's number); the plan's concept lines are Russian: `как раньше|«как было»` gives 9, plus В3 by reading (F1, F3). The Lead's 11: `estimate, not verified`; the Lead runs `grep -c -i -E 'keep_as_before|before_from|earlier_commit|before-state|as before' forge/specs/20261125-forge2-light-factory-plan.md`.
+2. Brief: "building or running a reference: only where the project already runs one or the person names how". W-384's first sentence says only "if the old version is already running somewhere". The person's door (P13) is the Lead's ruling R4 (a), tagged "decided by the Lead, the owner may cancel" in every passage (r2).
+3. Brief: "the factory keeps no compatibility with its own old versions". `factory/RULES.md` (Universality across projects, "Every config key has a default") keeps "migration fills missing keys ... so a project onboarded on an older version runs without re-onboarding". Settled by W-385: the migration stays (fork R3 (a)).
 4. Brief targets "C3-1 expectation field (part3)" and "C2-3 check-selection ladder (part2b)": neither card body holds the old names (Read: C3-1 Delivers names `expectations` with `requirement`, kind, `readiness`, `group`; C2-3 names no ladder). Both amends live in A15's `amends:` line (renamed in P2) and in A31 L14 (the page rule, P12). No passage in C3-1 or C2-3.
 5. A31's heading says "the before-state is demanded"; W-384 says the reference "is not an obligatory behaviour". Fixed in P11 (the class of the defect: a demand for an optional source).
-6. Of the brief's per-part counts, only part4-2 (7), part3 (1 of 3) and part10 (2) are this concept; the rest are the English phrase "as before" in other senses (section 3).
+6. Of the brief's per-part counts only part4-2 (7), part3 (1 of 3), part10 (2) are this concept (F2).
 
 ## 1. Frame
 
@@ -94,7 +107,7 @@ New:
 ```
 New:
 ```
-- Delivers: a reference (etalon, W-384) is an optional source of the expected result: an earlier version of the product, another application whose behaviour or design the story repeats, or anything else the project names; it is used where the project or the story (an upgrade, a migration, a refactoring) has one and is never an obligatory behaviour. An expectation of kind `reference` names `reference_from` from the ladder, tried in order with each attempt recorded: `running_reference` (an environment that already runs the reference -- a neighbour stand on the earlier build, the other application's live instance; F76), `history` (VCS history, old cases, old bugs, recordings), `other: <words>` (the project's own reference -- a golden file, a staging snapshot, a design file, a found entry with its link -- naming the source and why it is reliable; never refused; provisional through X6; ruling Д); none reached -> a question to the person (form `critical` when the check is blocked), kind `person_word` after the answer. The reference itself (which version or product, by which route) is a `sources` row with its provenance (AR-6), cited by the expectation. The factory builds or launches no reference itself: only one the project already runs, or one the person names how to run (F76, W-384); it keeps no compatibility with its own earlier versions (W-384: out of scope). G3.1: `reference` without `reference_from` -> debt naming the field. "So in the reference but looks like a bug" stays a question (C3-8).
+- Delivers: a reference (etalon, W-384) is an optional source of the expected result: an earlier version of the product, another application whose behaviour or design the story repeats, or anything else the project names; it is used where the project or the story (an upgrade, a migration, a refactoring) has one and is never an obligatory behaviour. An expectation of kind `reference` names `reference_from` from the ladder, tried in order with each attempt recorded: `running_reference` (an environment that already runs the reference -- a neighbour stand on the earlier build, the other application's live instance; F76), `history` (VCS history, old cases, old bugs, recordings), `other: <words>` (the project's own reference -- a golden file, a staging snapshot, a design file, a found entry with its link -- naming the source and why it is reliable; never refused; provisional through X6; ruling Д); none reached -> a question to the person (form `critical` when the check is blocked), kind `person_word` after the answer. The reference itself (which version or product, by which route) is a `sources` row with its provenance (AR-6), cited by the expectation. The factory builds or launches no reference itself: only one the project already runs (F76, W-384), or one the person names how to run (decided by the Lead 08.12, the owner may cancel; P13); it keeps no compatibility with its own earlier versions (W-384, W-385: out of scope). G3.1: `reference` without `reference_from` -> debt naming the field. "So in the reference but looks like a bug" stays a question (C3-8).
 ```
 
 **P4** part4-2, A15 edges. Old:
@@ -103,7 +116,7 @@ New:
 ```
 New:
 ```
-- edges: no reference in the project or the story -> no ladder is owed: the expectation takes another kind of C3-8, none -> a question, then kind `none` (invariant: a reference is never an obligatory behaviour); a named reference no rung reaches and no answer -> kind `none` (no literal check); the reference read from the product's current code -> never (P20; invariant: the expected result never comes from the code under test); a reference the story departs from on purpose (a redesign, a fix of the reference's own bug) -> the story's requirement wins, the difference is named in the expectation's words, never copied silently (invariant: the story's requirement outranks a reference); another product as reference -> read through an authorized route with provenance kept (AR-6), nothing written to it (invariant: a reference is read-only to the factory); a reference no environment runs -> not built or launched unless the person names how (F76), and the expectation says which rung was taken and why.
+- edges: no reference in the project or the story -> no ladder is owed: the expectation takes another kind of C3-8, none -> a question, then kind `none` (invariant: a reference is never an obligatory behaviour); a named reference no rung reaches and no answer -> kind `none` (no literal check); the reference read from the product's current code -> never (P20; invariant: the expected result never comes from the code under test); a reference the story departs from on purpose (a redesign, a fix of the reference's own bug) -> the story's requirement wins, the difference is named in the expectation's words, never copied silently (invariant: the story's requirement outranks a reference); another product as reference -> read through an authorized route with provenance kept (AR-6), nothing written to it (invariant: the factory writes nothing to another product); the project's own earlier build on its stand -> a write to it (an order placed to read a total) follows the ordinary permission check, as any write; a reference no environment runs -> not built or launched (F76, W-384) unless the person names how (decided by the Lead 08.12, the owner may cancel; P13), and the expectation says which rung was taken and why.
 ```
 
 **P5** part4-2, A15 keys. Old:
@@ -130,7 +143,7 @@ New:
 ```
 New:
 ```
-- free agent: no -- a free agent also asks where the expected result of a "keep it like X" story comes from, reads X only where it can reach it and builds no old version unasked; the card records the answer and never takes it from the current code.
+- free agent: no -- a free agent also asks where the expected result of a "keep it like X" story comes from, reads X only where it can reach it and builds or launches no reference unasked; the card records the answer and never takes it from the current code.
 ```
 A15 `test:` and `amended by:` lines: unchanged.
 
@@ -153,7 +166,10 @@ New:
 ```
 
 **P10** part4-3, fork F76. Old fragment: `-- breaks V3. Rec (a).`
-New: `-- breaks V3. Rec (a). Restated by W-384 (08.12, the owner's word): the earlier commit is one case of a reference (etalon, A15), an optional source of the expected result; rung 1 reads `running_reference` and is used only where an environment already runs the reference or the person names how to run it; the factory builds no earlier version unasked and keeps no compatibility with its own earlier versions (out of scope).`
+New:
+```
+-- breaks V3. Rec (a). Restated by W-384 (08.12, the owner's word): the earlier commit is one case of a reference (etalon, A15), an optional source of the expected result; rung 1 reads `running_reference` and is used only where an environment already runs the reference (W-384) or the person names how to run it (decided by the Lead 08.12, the owner may cancel; P13); the factory builds or launches no reference unasked and keeps no compatibility with its own earlier versions (W-384, W-385: out of scope).
+```
 (The F76 question text stays as asked: history of the fork.)
 
 **P11** part10, card A31 heading. Old fragment: `the before-state is demanded`
