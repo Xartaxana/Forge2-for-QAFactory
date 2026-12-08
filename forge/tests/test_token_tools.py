@@ -111,6 +111,7 @@ def test_journal_write(tmp_path, event, note, task, session, code, word):
     ([("dispatch", "t-1"), ("return", "t-1"), ("return", "t-1")], "", 0, ["t-1@o RESULT PENDING"]),
     ([("return", "t-1")], "", 0, ["none"]),  # an orphan return opens nothing
     ([("dispatch", "t-1"), ("accept", "t-1"), ("return", "t-1")], "", 0, ["none", "!PENDING"]),  # a late return: still closed
+    ([("prepare", "t-1"), ("return", "t-1")], "", 0, ["t-1@o PREPARED", "!PENDING"]),  # walk t-9681 item 4: a return never moves a prepared task
     ([("dispatch", "t-1"), ("defect_found", "t-1")], "", 0, ["t-1"]),  # t-2081 M3: defect_found never closes a task
     ([("dispatch", "t-1")], "{broken\n", 1, ["unparsable line 2 in o.jsonl", "incomplete"]),
     ([("dispatch", "t-1"), ("return", "t-1")], "{broken\n", 1, ["t-1@o RESULT PENDING", "incomplete"]),
@@ -1042,11 +1043,8 @@ def test_journal_return_next_line(tmp_path, closing, want):
     assert code == 0 and ("next: accept or reject t-1, or it stays RESULT PENDING in journal.py open" in out) == want
 
 
-# expected from: the states() docstring and the walk 20261208 item 4: a return moves only open/pending to pending; only accept/reject close
-@pytest.mark.parametrize("evs,want", [
-    (["prepare", "return"], "prepared"), (["dispatch", "return"], "pending"), (["dispatch", "return", "return"], "pending"),
-    (["dispatch", "return", "dispatch"], "open"), (["dispatch", "return", "reject", "return"], ""), (["return"], None)])
-def test_states_return_moves_only_live_tasks(evs, want):
-    import journal as J
-    got = J.states([(None, "a", i, "", {"task": "t-1", "event": e}) for i, e in enumerate(evs)])
-    assert got.get("t-1") == want
+# expected from: the dispatch t-9692 F3 (a return on a prepared, never-dispatched task is written, noted on stderr, exit 0)
+def test_journal_return_on_prepared_notes(tmp_path):
+    put(tmp_path, "logs/journal/o.jsonl", json.dumps({"ts": "2026-11-25T10:00:00Z", "task": "t-1", "event": "prepare", "note": "n"}).encode() + b"\n")
+    code, out = jw(tmp_path, "return", "r", task="t-1")
+    assert code == 0 and "return on prepared t-1: no dispatch line -- record the dispatch" in out

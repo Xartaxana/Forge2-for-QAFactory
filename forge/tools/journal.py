@@ -581,6 +581,8 @@ def write(a, held=False, issued=None):
         print(tail)
     elif a.event == "return" and states(load(a.root)[0]).get(task) == "pending":  # retro 339087cb: returned tasks were left with no accept line, nothing told the Lead at the return
         print("next: accept or reject %s, or it stays RESULT PENDING in journal.py open" % task)
+    elif a.event == "return" and states(load(a.root)[0]).get(task) == "prepared":  # walk t-9681 item 4: a prepared task's return is ignored by states(); say so, exit stays 0
+        print("return on prepared %s: no dispatch line -- record the dispatch" % task, file=sys.stderr)
     return 0
 
 
