@@ -1,5 +1,9 @@
 # Spec walk L-14: 28 person-questions details into C2-2, C4-3, RULES -- designer draft r2, Lead r3 by D-39 (t-9661, t-9671; 08.12.2026)
 
+## Revision r5 (the Lead, 08.12.2026, D-41 on L-152: a deletion, no fifth round)
+
+- F1-d, its section 1 answers, its section 6 row and small choice 13 removed: the "awaiting your word" list is a separate short draft (D-41, the story record's `stop_closed`); this draft applies together with or after it; L14-6 keeps naming the list.
+
 ## Revision r4 (t-9687, verdict t-9684)
 
 - 16 -> skip journal line; revoked after the skip still listed -> F1-d, section 6, choice 13
@@ -72,8 +76,6 @@ Checks added or altered (owner served, class):
 Error direction and adversarial inputs (new roles of `ask.py`, the conductor and `run_stage.py`): L14-14.
 
 `project differs:` -- C2-2: L14-3; C4-3: L14-13; C4-1 (F1-a), C3-1 (F1-b), C4-6 (F1-c): n/a -- package-internal (a remark row, typed question fields, a dashboard share; the class list is C4-3's); A29 (F2-a..F2-c): a busy or unknown stand -> her option to go on without it where the cause is `environment`; comparison and night stop as before (Ж). `free agent:` -- C2-2, C4-3 unchanged (the pages add craft a free agent lacks; it keeps no typed answer; the new options keep her choices typed, her words whole); C4-1, C3-1, C4-6, A29 unchanged (a free agent keeps no remark row, typed field, dashboard or lease).
-`project differs:` C3-5 (F1-d): n/a -- the factory's own stops and waivers.
-`free agent:` C3-5 not worse: a free agent keeps no list of what it skipped.
 
 ## 2. The 28 details (detail -> target -> passage -> covered already)
 
@@ -150,7 +152,7 @@ New: the Old, then "; person classes and causes -> the factory's own table, a cl
 **L14-14** C4-3 error direction. Old: "a free-words "stop asking me" unconfirmed; a performer's revocation."
 New: the Old, then: " L-14 options, classes and remarks: toward asking and keeping her words -- a dropped option or a refused question is printed to the asker with its door, a fixed row is never dropped, a shape break never holds a message, a project entry exists only from a tool-written answer, a remark is printed at G6.P, "approve" only over empty gap lists. Adversarial inputs: a performer's batch naming `executor: person` for a move nobody makes (offered; the page's rule and the critic judge it, residual named); a destructive `change` (shown verbatim with its `undo`, run only on her option alone; X5 and the hooks still guard the write); "yes, and commit it too" (free words: never `factory_does`); a performer's `found:` entry claiming "accept always" (ranked below her word, C3-6, never her answer); a performer closing on `go_on_without` a check that needs nothing missing (a named reason the critic reads, residual named)."
 
-## 5. Clauses outside the two cards (F1 (a), F2 (a), F1-d by D-39)
+## 5. Clauses outside the two cards (F1 (a), F2 (a))
 
 **F1-a** part3b C4-1 conductor outline (remark producer). Old: "judge an `other` reason or a free-words answer's V4 class)"
 New: "judge an `other` reason or a free-words answer's V4 class, or a remark: words with no class that change neither scope, oracle nor stand, written as one `decisions` row `option: remark` naming the answer, C4-3)"
@@ -160,11 +162,6 @@ New: "`questions` (C4-3): fields `class` (text: a `person_classes` row id or `ot
 
 **F1-c** part3b C4-6 dashboard (`shape_breaks` reader). Old: "docs given (count, bytes)"
 New: "docs given (count, bytes; for `ask.py` messages the share whose `shape_breaks` is not empty, by form)"
-
-**F1-d** part3 C3-5 `docs_build.py facts`, the list the frame's `at_stop` row promises (D-39; critic t-9675 finding 14). Old: "rows awaiting the person's decision (defined in A30 (b)); Checked less"
-New: "rows awaiting the person's decision (defined in A30 (b)); awaiting your word (frame 2a: the items of each stop this story skipped by a waiver, from its skip journal line (`run_stage.py`, C4-1), a revocation after the skip included, unconfirmed until G6.P; empty when none was skipped); Checked less"
-Test, same card. Old: "facts numbers and verdict equal the record | P21, frame 2d;"
-New: "facts numbers and verdict equal the record | P21, frame 2d; a waived G3.P -> its plan items listed under awaiting your word; revoked after the skip -> still listed | frame 2a, D-38;"
 
 **F2-a** part8 A29 (b), the `stand_busy` options. Old: ""wait 30 minutes more" / "the holder is gone: release" / "stop"; comparison/night -> `stopped`, named."
 New: ""wait 30 minutes more" / "the holder is gone: release" / "go on without the stand" (C4-3 `go_on_without`: `run_stage.py` relaunches the waiting target with no lease, a `stand: none` move with the block line `go on without the stand: answer <qid>`; the performer closes each check needing the stand by the reason "person decided not to check"; a stand run made after this answer is outside the lease and outside (c)'s INVARIANT: it rests on the performer's closing and the G4 critic, a named residual) / "stop"; comparison/night -> `stopped`, named."
@@ -189,8 +186,7 @@ No readers list came with the brief; this one is mine. Grep over `forge/tools/di
 | | `run_stage.py` (C4-1) at `at_stop` | unchanged: G6.P ids keep their V4 moves (labels set by `ask.py`); `prove_by_run`'s row carries V4 class `fixes`; critical options move by A28 (a) and frame 2a `held` |
 | | `run_stage.py` raising `cut`, `tool_error`, `stand_busy`, `stand_unknown` (A1, A28, A29) | factory rows unchanged; changes in F2-a..F2-c: `go_on_without` on `stand_busy` and environment-owned `stand_unknown`, the no-lease relaunch |
 | question row in the record (C3-1 schema) | `record.py` | changes in F1-b (`class` as text, option `executor`, `change`, `undo`); no `enum_from` |
-| `docs_build.py facts` output (C3-5) | `ask.py` at G6.P (new); critic, report performer | changes in F1-d (the list "awaiting your word"); `ask.py` reads the four lists and the verdict |
-| `run_stage.py` skip journal line (C4-1) | `docs_build.py facts` (new) | changes in F1-d: read only |
+| `docs_build.py facts` output (C3-5) | `ask.py` at G6.P (new); critic, report performer | the list "awaiting your word" comes by the separate D-41 draft; `ask.py` reads the four lists and the verdict |
 | `decisions` rows `option: remark` (writer the conductor, F1-a) | `ask.py` at G6.P through `record.py` | changes: L14-6 |
 | check `executable_where` (new writer on `person_runs`: the asking stage's performer) | `run_tests.py` (C4-4), facts Left to you | unchanged |
 | reason rows "person decided not to check" (new writer on `go_on_without`) | `exit_check.py` (a named reason closes the debt), facts Reasons | unchanged |
@@ -215,7 +211,6 @@ Blind spots (`.claude/agents/critic.md`, Review form and plan gate): transitive 
 10. `class` is text `ask.py` writes and checks, as A28's `cause`: every applied `enum_from` names a whole file; a key form is a second road.
 11. `stand_unknown` owned by `factory` (after a cut) gets no `go_on_without` (the general rule's owners only).
 12. "one more pass by the factory (<what>)", "the factory reviews it itself" replace "one more session of <role>", "the conductor looks at it" (P9; W-233 fixes no wording).
-13. F1-d's source: the skip journal line (per story), not the C3-6 key history (project-wide).
 
 ## 8. Trail
 
