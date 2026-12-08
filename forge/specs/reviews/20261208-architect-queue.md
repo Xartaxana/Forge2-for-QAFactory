@@ -130,7 +130,21 @@ Decision D-45HOU. Judged as a task first (W-373): critic t-9739 found all 93 Old
 - A blocker from text this round did not touch returns here.
 - Waits: the re-walk apply, board O2 and O3.
 
+## L-160JGZ the landing draft, second reject: the by-hand door of D-43 is cut; one door, abort and merge again
+
+Decision D-46HOU, road (b). The wrong place is D-43's own: it offered a second way out of a stopped merge (the store function run by hand over the index stages). Three rounds of the draft defend that road -- `--stages`, `--base-read`, markers on every driver exit, stage readers in the write roads, a pin on `merge --continue` -- and G1 now asks it to rebuild git's recursion.
+
+- One door for every stopped merge: `git merge --abort`, remove the cause the stop names, merge again. Driver not configured -> the config command the start hook runs, printed. A true conflict -> `set` on one side to agree. A seal failing on a side -> reseal on that side. A clash -> the Lead's Q3. Nothing reads index stages; no merge is concluded by hand.
+- Dropped: `merge --stages`, `--base-read` and Q6, `words.stages`, marker writing, node N4. A refusing driver exits non-zero, leaves its file as git gave it, prints the reasons and the door.
+- While a merge is in progress in the tree (MERGE_HEAD present) every store write is refused, in the one function every write passes, reseal included (G2).
+- The base is read by shape only, never by its seal: it is a reference, the sides carry the seals. Criss-cross is git's own (`measure/runs/20261208-merge-driver-probe/result.md`: two merge bases, the driver called for the inner and the outer merge, exit 0, every record kept). G1 leaves.
+- The Architect's finding: "base must prefix each side" refuses the ordinary second landing. A lands M ours-first: (h0, ha, hm). Then M lands A with base (h0, hm) -- no prefix of A's list. Append-only lists are judged by ordered containment (every base entry on each side and in the result, in base order), in the merge function and in `base_problems` alike. Test row: A lands M, then M lands A, `check --base` green on both.
+- One loss detector stays: `check --base` red when a merge commit in range lacks an id of a parent.
+- G3 falls with its row: driver-state rows read "git stops, abort, cause removed, merge exits 0". G4-G8 apply where their text survives.
+- Round: the draft is rewritten short by a designer under a new task id; one critic pass as a plan. Windows stays the first test row.
+
 ## Told to the owner
+- L-160JGZ (D-46HOU): the landing design is cut again, on my own earlier offer: a stopped merge has one way out -- abort, remove the cause, merge again; the by-hand repair road and its guards are dropped.
 - L-159JGZ (D-45HOU): the re-walk fixes drafts stand; one last round by the Lead with the critic's six fixes, then one review.
 - L-154 (D-44): the Go follow-ups design stands; the Lead finishes it with the named text fixes, no further review round of the plan.
 - L-89 (D-43): record numbers with a session tag go ahead as decided (W-390); the landing of a neighbour session's records is redone simpler -- git merges, the store tool only merges its own file; the hook against hand merges is dropped.
