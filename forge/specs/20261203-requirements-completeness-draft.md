@@ -147,7 +147,7 @@ G. scenarios file, «Собрать требования и цель»: «в т�
 
 ## 3. Siblings
 
-A31 (p4): Q8. A26, C3-6, frame 2g, X7, C3-1 `outcome`, C3-8: unchanged (L4 writes an entry, L9 cites X7, Q7). C2-2 K4: R1-R16, M join (pointer). C2-6: page form for M, R15. L-114: its properties are frame 2g; r1's node dropped.
+A31 (p4): text A by pointer (Q8, U12). C3-2: the context line (U4); p2e's "X1-X7" (U7) is another anchor. A26, C3-6, frame 2g, X7, C3-1 `outcome`, C3-8: unchanged (L4 writes an entry, L9 cites X7, Q7). C2-2 K4: R1-R16, M join (pointer). C2-6: page form for M, R15. L-114: its properties are frame 2g; r1's node dropped.
 
 ## 4. Readers
 
@@ -158,7 +158,8 @@ Future files (absent; readers from owning cards):
 - `requirements.md` -> `pages_check.py`, `context.py`, `critic.py` G3.C, `seeded.py`: via C2-2's builder.
 - `record-schema.yaml` -> `record.py`, `exit_check.py`, `docs_build.py`, `world.py` (`saved_copy` a path, literal skipped): change by A37 in C3-1, C3-3, C3-5, C3-4; `rows.py` W1, `context.py`, `critic.py`, `ask.py`, `dashboard.py`, `run_stage.py`: unchanged (`load()` ignores unread fields).
 - `source-outcomes.yaml` (new) -> `rows.py`: unchanged; `record.py` (`enum_from`), `exit_check.py` (`fields_present`), `docs_build.py` (words): change.
-- `stages.yaml` -> `rows.py` W1 (new leave read by `exit_check.py`, `docs_build.py`), `run_stage.py`, `context.py`: unchanged; cells in C3-2.
+- `stages.yaml` -> `rows.py` W1 (new leave read by `exit_check.py`, `docs_build.py`), `run_stage.py`: unchanged; `context.py` reads the `sources` leave for its line: change (U4); cells in C3-2.
+- `context.py` (late-source line) -> `run_stage.py` (calls it), C4-1 journal (`start_load_bytes` grows by one line): unchanged; the performer reads the context file; `test_rows.py`: K9.
 - `gate-rules.yaml` -> `exit_check.py`, `pages_check.py --write-how-checked`, `critic.py`, `dashboard.py`, `size_ratchet.py` (no row added): C3-3. Templates -> `context.py`, C3-5 K3: C3-5. `measure/seeded/requirements/` -> `seeded.py`, `arm.py`, critic judge: C2-6. `knowledge.py`, `knowledge-keys.yaml`: not changed.
 Blind spots: transitive -- via `record.load()` (AR-13); built name -- `knowledge:<id>` is X7's; pinned value -- "each listed source" and the C3-3 door, rewritten (C, D); frame F9 "(section 3: 39)" is t-9607 S-a's; short stem -- `source_outcome`, not `outcome` or `state`; prose -- plan, BOOT, reports are RECORDS, edited in E-G; stale base -- environment check is outside this role's tools -- a tier with Bash is needed.
 

@@ -1,6 +1,6 @@
-# Spec walk, phase 2d: cards A1-A6 (part 4) made light (t-9611, designer draft r0, 08.12.2026)
+# Spec walk, phase 2d: cards A1-A6 (part 4) made light (t-9611 r0; fix round r1 t-9635, 08.12.2026)
 
-designer: this file, for the Lead's acceptance (brief row p2d, section 3 rows A1-A6, seams T1-T7). Every Old quote was found once (Grep, regex-escaped) in part 4 at `/home/user/wt/merge-20261208` as checked out (HEAD cd2b6e0 per the dispatch: `estimate, not verified`, no shell). Old and New are delimited by « »; a New replaces exactly its Old; all else stays byte-identical; no id, heading or `amended by:` line changes.
+designer: this file, for the Lead's acceptance (brief row p2d, section 3 rows A1-A6, seams T1-T7; rulings U1-U19). r1: fix log at the end (the dispatch's test line). Every Old quote was found once (Grep, regex-escaped) in part 4 (F-p1: in the frame) at `/home/user/wt/merge-20261208` as checked out (HEAD cd2b6e0 per the dispatch: `estimate, not verified`, no shell). Old and New are delimited by « »; a New replaces exactly its Old; all else stays byte-identical; no id, heading or `amended by:` line changes.
 manifest-skip: owns -- none named beyond the handoff file.
 
 ## 1. Frame of this draft
