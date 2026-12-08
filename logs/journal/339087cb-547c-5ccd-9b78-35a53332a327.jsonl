@@ -819,3 +819,4 @@
 {"ts": "2026-12-08T16:22:29Z", "task": "t-9720", "event": "return", "by": "lead", "note": "designer: r2 fix round N1-N10 done, main 38343 B, cards 32608 B (Lead measured); GQ5 b, GQ14 a, contradiction 9 ruled by Lead in 4b"}
 {"ts": "2026-12-08T16:22:41Z", "task": "t-9734", "event": "prepare", "by": "lead", "note": "prepared: critic t-9734", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T16:22:50Z", "task": "t-9734", "event": "dispatch", "by": "lead", "note": "role:critic handle:a9dd61d9d28eb69e6 node: L-154 reviewed:b4f7b5c7de8c63baccbe947403b722b917d8222c"}
+{"ts": "2026-12-08T16:23:50Z", "task": "t-9731", "event": "return", "by": "lead", "note": "designer: ids half cut under D-43, 36922 B, refs check red only in the Go cards draft (not this file); Q8-Q10 ruled by Lead in 5b"}

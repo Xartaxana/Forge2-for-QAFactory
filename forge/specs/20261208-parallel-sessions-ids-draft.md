@@ -190,6 +190,7 @@ Q10 -- the brief's non-goal "no rule-file edit" against N4's gap (1) clause (C6)
 - Q6: record L-158, state `open` in the store (read; t-9729 confirms); its text says memory work waits for W-375. Nothing in this spec reads it.
 - F8, by the Lead's direction: no ceiling raise (N4 only shrinks a clause).
 - D-43: the ids half goes as its own draft; the landing is redone by another designer; a critic re-review of this cut.
+- r3 forks (the Lead, after t-9731): Q8 (a) the double-supersession check stays in N1 item 8; Q9 (a) on shared files N1 lands first, the landing draft builds on it; Q10: N4's clause stays as a passage the Lead applies (the non-goal barred the designer's own rule-file edit, not a passage).
 
 ## 6. Small choices closed by the designer
 
