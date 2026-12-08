@@ -16,6 +16,11 @@ Both drafts follow this file: forge/specs/20261208-spec-walk-prestart-gaps-draft
 - **R15 (part 2 Q13).** (a): an order across checks lives inside one `check_group`; no row field carries an order across groups.
 - **R16 (part 2 Q14).** Not taken here: B1/B2 (part4b) judge forge role arms, the exam zone the owner holds (W-375); work-list record L-155, not drafted.
 
+- **R17 (part 2 critic t-9700, finding 1, one home of "late").** The direct-entry clause of "late" goes once into the frame 2a derivation (none while `null`, except on a route whose `plan` stage is unentered: then every requirement or expectation a later stage writes is late); A3, G6.4 and C3-5's "Added after approval" read that derivation and restate nothing (AR-10 named).
+- **R18 (finding 4, replay wall).** The replay's wall time is written by the replay tool from its own clock as `wall_s` on A25's `runs` row (A25 owns the field); the agent relaunch wall is A1's launch measure; the report facts compare the two.
+- **R19 (finding 6, both-order judging).** One rejudge by fresh critics with the same key; still order-dependent or a control still failing -> `unmeasured`, named, no advantage claimed (the stricter reading of C2-6). No further rejudge.
+- **R20 (finding 7, order carrier).** "The order the test plan states" is the order of the checks listed in one `check_group` row: the group's check list reaches the stage-4 group's context as it stands; no other order field (R15).
+
 ## Seams
 
 - Part 1 owns PG1-PG37 (and PG3a); part 2 owns the passages for Q3-Q11. A gap one part finds in the other's passage is a passage marked "applies after <part> <passage>".
