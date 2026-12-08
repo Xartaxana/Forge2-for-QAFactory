@@ -971,3 +971,4 @@
 {"ts": "2026-12-08T17:33:52Z", "task": "t-9755JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9755JGZ", "issued": true, "role": "designer", "owns": ["forge/specs/20261208-parallel-sessions-landing-draft.md"], "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T17:34:05Z", "task": "t-9755JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:abf2834c23489088a node: L-89"}
 {"ts": "2026-12-08T17:34:13Z", "task": "t-9755JGZ", "event": "dispatch", "by": "lead", "note": "designer: node: L-89 landing r5 fix round of t-9752JGZ (B1 ruled unreachable residual with by-hand door; F2 residual squash, stash pop, am -3); agent abf2834c23489088a"}
+{"ts": "2026-12-08T17:41:30Z", "task": "t-9754JGZ", "event": "return", "by": "lead", "note": "designer L-164 draft: 29215 B by wc -c, refs green, 25 passages LF1-LF4l; Q1 (a) and Q2 (a) taken by the Lead; critic plan pass next, accept after it"}
