@@ -699,9 +699,9 @@ def test_session_start_crash_and_cap(tmp_path, monkeypatch, capsys):
     put(root + "/forge/carriers.json", json.dumps([{"what goes there": "w" * 100, "carrier": "c"}] * 30))
     jl(root, *[("t" * 120 + str(i), "dispatch") for i in range(10)])
     out = start(root, "compact")[1]
-    assert len(out.encode()) <= 6144 and "[cut: open list: 10 open, 0 RESULT PENDING; python -B forge/tools/journal.py open]" in out and "[cut: checklist, 30 rows; " in out and "B" * 4096 in out
+    assert len(out.encode()) <= 9500 and "[cut: open list: 10 open, 0 RESULT PENDING; python -B forge/tools/journal.py open]" in out and "[cut: checklist, 30 rows; " in out and "B" * 4096 in out
     resumed = start(root, "resume")[1]
-    assert len(resumed.encode()) <= 6144 and resumed.startswith("B" * 4096)
+    assert len(resumed.encode()) <= 9500 and resumed.startswith("B" * 4096)
     assert "open:" in resumed and "previous session:" not in resumed
     put(root + "/forge/carriers.json", "nope")
     assert "carriers checklist: forge/carriers.json malformed:" in start(root, "compact")[1]
@@ -711,7 +711,7 @@ def test_session_start_crash_and_cap(tmp_path, monkeypatch, capsys):
     with open(root + "/forge/BOOT.md", "wb") as fh:
         fh.write(b"\xff" * 4096)
     code, out = start(root, "clear")
-    assert code == 0 and len(out.encode()) <= 6144 and out.rstrip("\n").count("\n") >= 1  # B2-6, edges line
+    assert code == 0 and len(out.encode()) <= 9500 and out.rstrip("\n").count("\n") >= 1  # B2-6, edges line
     m = re.search(r"cut after file byte (\d+) of 4096, fix the file", out)  # k = file bytes whose text was printed
     assert m and int(m.group(1)) == out.count("�") < 4096 and out.rstrip().split("\n")[0].startswith("�")
     with open(root + "/forge/BOOT.md", "wb") as fh:
@@ -720,11 +720,11 @@ def test_session_start_crash_and_cap(tmp_path, monkeypatch, capsys):
     assert "ab�cd\nforge/BOOT.md not UTF-8: shown with replacement characters, fix the file" in out and "cut" not in out
     put(root + "/forge/BOOT.md", "B")
     jl(root, ("t1", "dispatch"))
-    pad = 6144 - len(start(root, "clear")[1])  # B2-5: a text AT the cap is emitted whole, one byte more cuts the list
+    pad = 9500 - len(start(root, "clear")[1])  # B2-5: a text AT the cap is emitted whole, one byte more cuts the list
     put(root + "/forge/BOOT.md", "B" * (1 + pad))  # t-2106 F1: ids are clipped now, so a valid BOOT carries the padding
     at = start(root, "clear")[1]
     put(root + "/forge/BOOT.md", "B" * (2 + pad))
-    assert len(at.encode()) == 6144 and "[cut" not in at and "[cut: open list" in start(root, "clear")[1]
+    assert len(at.encode()) == 9500 and "[cut" not in at and "[cut: open list" in start(root, "clear")[1]
     monkeypatch.setattr(sst, "compose", lambda *a: 1 / 0)
     assert sst.body({}, "", root) == 0 and "session_start not checked: division by zero; read forge/BOOT.md and forge/COORDINATOR.md by hand" in capsys.readouterr().out
 
@@ -1227,6 +1227,23 @@ def test_cut_markers_count_and_command():
     assert all(len(x.encode()) <= 120 for x in out.splitlines() if "[cut" in x)
     assert "[cut" not in sst.render(dict(p, work=""), 0)  # nothing cut, and no work list: no marker
     assert "[cut: work" not in sst.render(dict(p, work=""), 2)
+
+
+# t-9658 (owner 08.12): the `where to look` block stands on every source, never cut, <= 10 lines and 1000 B; the emitted text stays
+# under CAP 9500 (margin under the harness's 10,000-character stdout cap); a cut list keeps its count-and-command marker
+def test_where_to_look_block_never_cut(tmp_path):
+    root = mkroot(tmp_path, ci=False)
+    put(root + "/forge/BOOT.md", "B" * 4096)
+    put(root + "/forge/carriers.json", json.dumps([{"what goes there": "w" * 100, "carrier": "c"}] * 30))
+    jl(root, *[("t" * 120 + str(i), "dispatch") for i in range(10)])
+    assert sst.CAP == 9500 and 0 < len(sst.WHERE.encode()) <= 1000 and len(sst.WHERE.splitlines()) <= 10
+    for source in ("startup", "resume", "clear", "compact"):
+        assert sst.WHERE in start(root, source)[1]
+    p = {"boot": "", "field": "re-read now", "hooks": "", "check": "C", "now": "n", "last": "l", "snap": "s", "open": "o" * 9600,
+         "open_n": (4, 1), "work": "work list: 3", "git": "", "old": ("a", "a"), "wt": ("w", "w")}
+    out = sst.fit(p)
+    assert sst.WHERE in out and "[cut: open list: 4 open, 1 RESULT PENDING; python -B forge/tools/journal.py open]" in out
+    assert sst.emitted(out) <= 9500 and out.endswith("re-read now")
 
 
 # expected from: card B17 (e) and K7 (light sweep), t-1973 F2-F5, F12; each row names its edge
