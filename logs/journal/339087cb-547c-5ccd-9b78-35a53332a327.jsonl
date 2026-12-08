@@ -613,3 +613,10 @@
 {"ts": "2026-12-08T13:58:07Z", "task": "t-9684", "event": "return", "by": "lead", "note": "critic L-14 r3 re-review: 13-15 fixed, D-39 done as ruled; blockers 16 (F1-d list lost on a revoked waiver), 17 (no project differs/free agent for C3-5); 18-20 non-blocking"}
 {"ts": "2026-12-08T13:58:07Z", "task": "t-9684", "event": "accept", "by": "lead", "note": "verdict accepted: lines per finding, Olds counted in all 18 spec files, trail present"}
 {"ts": "2026-12-08T13:58:07Z", "task": "t-9671", "event": "reject", "by": "lead", "note": "failure_class: recon; attempt: 3; critic t-9684 blockers 16, 17 in r3 text (first reject at the Lead tier); round 4 of 4, a fresh designer with the fix diff and verdict", "cause": "recon"}
+{"ts": "2026-12-08T13:58:28Z", "task": "t-9687", "event": "prepare", "by": "lead", "note": "prepared: designer t-9687", "issued": true, "role": "designer", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T13:58:42Z", "task": "t-9687", "event": "dispatch", "by": "lead", "note": "role:designer handle:aa117c2eb192164b1 node: L-14"}
+{"ts": "2026-12-08T13:59:40Z", "task": "t-9686", "event": "return", "by": "lead", "note": "builder forge batch: states() fix with 6 rows (red before), COORDINATOR retry wording, role lines 198 B (45039/45056); same-second tie measured not reachable (no task with two files in one second over 322 ids)"}
+{"ts": "2026-12-08T13:59:40Z", "task": "t-9688", "event": "prepare", "by": "lead", "note": "prepared: designer t-9688", "issued": true, "role": "designer", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T13:59:59Z", "task": "t-9688", "event": "dispatch", "by": "lead", "note": "role:designer handle:a17910ffe5bcdbf81 node: L-11"}
+{"ts": "2026-12-08T14:00:12Z", "task": "t-9689", "event": "prepare", "by": "lead", "note": "prepared: critic t-9689", "issued": true, "role": "critic", "dod": "`python -B -m pytest -q forge/tests/test_token_tools.py`"}
+{"ts": "2026-12-08T14:00:24Z", "task": "t-9689", "event": "dispatch", "by": "lead", "note": "role:critic handle:a014acf9a3b79539a reviewed:233796481ff1e66090d2727f85d4523f05a7b140"}
