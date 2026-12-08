@@ -16,7 +16,7 @@ Revision r1: a full rewrite (designer rule 8 (d): more than half of the cards an
   - axis 3: held by key|table -- mock base (`mock_base`), mock answer sources (rows); unknown value -> no base: F75.
   - axis 7: held by key|role -- stand probe fields of key `stand`; unknown value -> "no environment" with attempt, `unmeasured` build.
   - axis 8: held by table -- profile rows `usage_stream`, `context_tokens`, `turn_cap_arg`, `restrict_tools`, `trust_prompts`, `model_rank`, event `after_compaction`; unknown value -> wall cap only, unrestricted launch said once, rank `unknown`.
-  - axis 8: narrows -- replaced by A19 (owner 20:50 Q6): no Python 3 -> one question to install; "no" -> said plainly.
+  - axis 8: held by table -- the shipped executable per system (C1-8 targets; D-40, A19 r2); unknown value (no binary for the system, or blocked by its protection) -> one question, then the agent-led path, said plainly.
   - axis 10: held by key -- repository document language English by default, set only by the person's answer (A6, A10); chat in `chat_language`, given at `start` (A5), every chat text by one rows-file road (A6, D4).
 
 ## 2. Cards

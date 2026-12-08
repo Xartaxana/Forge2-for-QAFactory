@@ -29,7 +29,7 @@ model: sonnet
 - While working, run at most the changed module's test file, and not after every edit; run a test synchronously when you can, and a polling wait lasts no longer than the run itself.
 - A wait loop with no bound is refused by the gate, which prints the form to paste in its refusal; a loop or process you leave running is named in your report (old forge docs/RUNBOOK.md 9.8). (tool: none yet)
 - git `diff`, `log`, `show` and `status` are free in any tree; merges, pushes and branch switches are not the builder's.
-- Comments explain why, usually naming the incident; run with `python -B`; temporary files go to the OS temp, never into the package; a live project is read-only: no write and no `cd` there, and code runs on a copy in temp.
+- Comments explain why, usually naming the incident; run Python with `-B`; temporary files go to the OS temp, never into the package; a live project is read-only: no write and no `cd` there, and code runs on a copy in temp.
 - A new refusal names how a person's recorded decision passes it: the orchestrator records the word, a role never runs the waiver itself (FR-4, FR-57).
 - An internal boundary gets no test; a test goes where input comes from outside (a CLI, a ticket, a config, a host answer).
 - A builder changing `factory/` reads `factory/RULES.md` whole before the edit and again before the report.

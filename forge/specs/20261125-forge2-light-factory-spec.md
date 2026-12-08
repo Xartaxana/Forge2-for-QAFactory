@@ -32,6 +32,8 @@ Amended by cards A, B (parts 4, 4b): see their `amends:` lines.
 
 In a project the factory writes its own record under `<work_root>/` (2a, 2f, 2g); documents and evidence a person reads go to the places of keys `docs_place` and `evidence_place` (C3-6; default under the story folder; ruling А); test code goes where the project keeps its tests: the performer finds the place and proposes it in the test plan, the person confirms it as a root of key `repositories` (2e; ruling Г).
 
+**Tool names and data syntax (D-40).** A tool name in this spec (`record.py`, `run_stage.py`) is a command name: its extension names no language and the names stay (W-387). Factory code is Go on the standard library (`factory/RULES.md`, Writing factory code); every tool and hook is a subcommand of one executable, invoked `factory <tool> ...` with the extension dropped (`factory record add ...`), `factory` being the executable for the host's system (C1-8); a card's `python -B factory/tools/<x>.py` reads so. A code path a card owns (`f/tools/<x>.py`, `f/hooks/<x>.py`) names the Go package of that subcommand, `factory/tools/<x>/` or `factory/hooks/<x>/`, with `main` in `factory/cmd/factory/`; its test file (`f/tests/test_<x>.py`) is `<x>_test.go` beside the package (Go practice, W-387). A `.yaml` data file holds JSON syntax read with `encoding/json`, its name unchanged (W-387): where a card says YAML (rows as a YAML list, the YAML reader, broken YAML, YAML on stdout) read JSON; S11's `surrogateescape` reads: each byte that is not UTF-8 maps to U+F700 plus the byte before the JSON reader and back per scalar. A Python mechanism a card names (an `ast` import list, `python -B`, `-u`) reads as its Go counterpart with the same outcome; one with no counterpart is a question to the Lead at build.
+
 **Invariants kept** (how -> what shows it broken).
 - AR-7, P1, FR-47: no tool is the only road but each store's writer (AR-14); a run by another road counts with `obtained_by`; manual "passed" evidence is tool-recorded (P26), else reason "executed by agent, no evidence" (why; 2c) -> a run refused for its road; agent-written proof.
 - AR-6, P5: use any sufficient authorized read route. Record the original material with provenance -> a summary standing in for the source.
@@ -75,7 +77,7 @@ In a project the factory writes its own record under `<work_root>/` (2a, 2f, 2g)
 - axis 6: held by key|table -- destination and form per result kind (cases, bugs, report, person documents): key `accept_target` (C3-6: the person's word, or the project's own way found by the performer -- its case manager, tracker, report folder) and key `docs_place` for documents -> the default `md` row (C3-7) and default forms (C3-5); the run names, per result kind, which it took. Unknown target -> keep the `md` preview and use any authorized project tool; a target row with `outward: true` (C3-7), a place outside the granted roots or any publication -> the 2e road and X5 (a project folder inside them is a project place, A2) (a person's permission; never in comparison or night); the `md` preview is not outward. Name what was actually delivered, where.
 - axis 7: held by key|role -- stand keys, raise permission; unknown value -> "no environment" with the attempt.
 - axis 8: held by table|role -- host profile (C4-5); unknown value -> unproven point, floor at stage exit.
-- axis 8: the automated runner needs Python 3 (A19). On a host without it, offer installation once and keep an agent-led path with the available craft and tools.
+- axis 8: the automated runner is the factory executable for the host's system (C1-8, A19 r2); where none runs (no binary for the system, blocked by its protection), ask once and keep an agent-led path with the available craft and tools.
 - axis 9: held by table|key -- stops in stage rows, question forms, key "who answers"; key `stops_waived` (C3-6) waives the stops with a `waived` row, never G6.P, never a `critical` question (decision 1, D-38; 2a `at_stop`); unknown value -> answer verbatim, conductor.
 - axis 10: held by key -- person-doc language (F4); package text English.
 - axis 11: held by table|role -- stage 4 by requirement group; checks sharing a mutable resource (an account, a data set, a results folder) without proven isolation in one group (2a `check_group`; role judgment, G3.C); context over the window -> rows by reference (C3-2), the conductor may split a group; unknown value -> one group; key `parallel_max` a default (2b).
@@ -233,6 +235,8 @@ All cards of phases 0-4. Owns under `C:/QAFactory/forge2-repo/` (absolute in bod
 | C1-5 | Forge hooks; the ONE secret table | 1 | `forge/hooks/`, `f/data/secret-patterns.yaml`, tests | P2 |
 | C1-6 | CI, test rule (F14); one job list for `ci.yml` and the local step | 1 | `forge/TESTING.md`, `.github/workflows/ci.yml`, `forge/ci-jobs.json`, `forge/tools/ci.py` | P2 |
 | C1-7 | Calibration carry list, symmetry map | 1 | `forge/calibration.md`, `forge/siblings.md` | P2 |
+| C1-8 | Factory executables: cross-build, committed per system at a release, a host build between releases, a stale binary caught (D-40) | 1 | `forge/factory-build.json`, `forge/tools/factory_build.py`, `factory/cmd/factory/version.go`, `.gitattributes`, `.gitignore`, `.github/workflows/release.yml`, `factory/bin/` at a release, tests | P2 |
+| C1-9 | Go quality rows, the suppression ratchet, vulture (W-388) | 1 | `forge/tools/{go_checks,suppress_ratchet,vulture_ratchet}.py`, `forge/baselines/{suppress,vulture}.json`, tests | P2 |
 | C2-1 | Craft page form, index, check | 2 | `f/data/craft-pages.yaml`, `f/tools/pages_check.py`, test | P2b |
 | C2-2 | Pages: requirements, questions, report | 2 | `f/craft/` those files | P2b |
 | C2-3 | Pages: checks, techniques, levels, automate, regression | 2 | same | P2b |
@@ -332,7 +336,7 @@ Order: phase 0; phases 1, 2 in parallel; C2-8 before phase 3; 3 after 1; 4 after
 
 ## 7. Forks
 
-Status: F1-F4 open for the owner; F5, F6, F7, F13 taken by the Lead by the recommendation until the owner's word (plan "Reshila sama"); F8-F12, F14, F30 by recommendation; F31 (a) until the owner's word (a narrowing: hers to decide). Forks of the parts (F15-F23, F41-F43, F50-F52) and F60: option (a) by the Lead; texts in parts 2 and 3.
+Status: F1-F4 open for the owner; F5, F6, F7, F13 taken by the Lead by the recommendation until the owner's word (plan "Reshila sama"); F8, F9, F11, F12, F14, F30 by recommendation; F10 decided by D-40 (W-386, W-387); F31 moot under D-40 (A19 r2). Forks of the parts (F15-F23, F41-F43, F50-F52) and F60: option (a) by the Lead; texts in parts 2 and 3.
 
 **F1** (owner question 1): sources overview and understanding: (a) one document, one stop; (b) two, one more wait. Rec (a). C3-5, C4-3.
 
@@ -352,7 +356,7 @@ Status: F1-F4 open for the owner; F5, F6, F7, F13 taken by the Lead by the recom
 
 **F9** (budgets): `CLAUDE.md` 12 KB, `forge/COORDINATOR.md` 20 KB (now 85 KB in 5 files), factory code 6,000 lines, gate rules 45 (section 3: 40 with X7; with part 4-3's five rows: 45, at the ceiling), start load at first run; or tighter; or none. Rec these. C1-1, C1-2.
 
-**F10** (runtime): (a) Python 3 + pure-Python PyYAML; (b) JSON, stdlib; (c) other. Rec (a); host precondition F31. C1-3, C3-1.
+**F10** (runtime): decided by D-40 (W-386, W-387): Go on the standard library alone, one executable with subcommands, data in JSON syntax read by `encoding/json`, no YAML library (section 1, Tool names and data syntax); the forge stays in Python. The options were: (a) Python 3 + pure-Python PyYAML (then recommended, host precondition F31); (b) JSON, stdlib; (c) other. C1-3, C1-8, C1-9, C3-1.
 
 **F11** (one file vs parallel groups): (a) one file, `record.py` lock + retry; (b) fragments merged. Rec (a); X3 per group. C3-1.
 
@@ -364,7 +368,7 @@ Status: F1-F4 open for the owner; F5, F6, F7, F13 taken by the Lead by the recom
 
 **F30** (fix 16; plan 1а rule 10 silent on who labels refusals, `refound`, `working_file_opened` in a measuring run): (a) the Lead, from record and journal, before scoring -- Lead time per run; (b) a fresh critic, the Lead samples -- one more agent call; (c) left `unknown` -- rule 10 unmeasured. Rec (a). C4-6, C0-4, C4-7.
 
-**F31** (fix 20; `axis 8: narrows`): a host without Python 3. (a) declared precondition, launch refused with door "install Python 3" -- such hosts lose the factory until then; (b) a second writer in another runtime -- two writers (AR-14, P31), double cost; (c) a packaged binary -- does not load here, untestable. Rec (a); a narrowing: the owner decides. C3-1, C4-5.
+**F31** (fix 20; was `axis 8: narrows`): a host without Python 3 -- moot under D-40: the factory needs no runtime on the host, its executable ships per system at a release (C1-8). What stays: a system with no shipped binary, or one whose protection blocks an unsigned binary (not measured, D-40), gets one question and the agent-led path (A19 r2). The options were: (a) a declared precondition with door "install Python 3" (then recommended; A19 r1 on the owner's 20:50 Q6); (b) a second writer in another runtime (AR-14, P31); (c) a packaged binary, "does not load here, untestable" -- D-40 took (c) after the probe ran it on clean Windows and macOS machines (`measure/runs/20261208-language-probe/result.md`). A19, C1-8.
 
 **F60** (r2 fix 4; F8 vs the re-check after an `after_critic` refusal): (a) in the F8 count, spent -> conductor; (b) outside F8, up to `refusal_relaunch_max`. Rec (a); taken. C4-1, C4-2.
 

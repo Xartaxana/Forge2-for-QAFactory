@@ -26,7 +26,7 @@ carry: FR-256, FR-257, FR-127, FR-190
 - A path a role needs is given to it -- in its known paths or in the dispatch's own lines -- never searched for.
 - A script's output shape is as much a contract as its arguments: if a caller parses stdout, nothing else goes to stdout; checked by running the script and parsing its output the way its caller does.
 - What the rules say a party may do, the guard permits: for each permission stated in a reference, a test exercises the guard on that exact path.
-- For every state the other side can return, this side has a move or a refusal that names who acts: enumerate the other side's states from its own source and match each to a branch; a state the code has no move for goes through the one seam to the conductor (P22), and a site outside the seam is found by an audit -- a site is outside the seam when it builds a stop or a person question itself, calls a function that returns one, or runs a factory script and drops or only prints its result; a site that stays carries an inline reason (`# remains: <reason>`), and the existing sites are a shrink-only baseline. (tool: none yet)
+- For every state the other side can return, this side has a move or a refusal that names who acts: enumerate the other side's states from its own source and match each to a branch; a state the code has no move for goes through the one seam to the conductor (P22), and a site outside the seam is found by an audit -- a site is outside the seam when it builds a stop or a person question itself, calls a function that returns one, or runs a factory script and drops or only prints its result; a site that stays carries an inline reason (a `remains: <reason>` comment), and the existing sites are a shrink-only baseline. (tool: none yet)
 carry: FR-128, FR-129, FR-258, FR-134, FR-135, FR-131
 
 ## Identity and evidence
@@ -59,10 +59,10 @@ carry: FR-144, FR-145, FR-146, FR-147, FR-148, FR-149, FR-150, FR-151, FR-152, F
 carry: FR-153, FR-154, FR-155, FR-156, FR-157, FR-158, FR-159, FR-259
 
 ## Writing factory code
-- Code bearing escape sequences is never written through a heredoc -- use an editor tool, or build the escape from `chr(92)` -- and no factory file carries a control byte 0x07, 0x08, 0x0b or 0x0c; a regex is proved to match in a test. (tool: none yet)
+- Code bearing escape sequences is never written through a heredoc -- use an editor tool, or build the escape from its code point (92) -- and no factory file carries a control byte 0x07, 0x08, 0x0b or 0x0c; a regex is proved to match in a test. (tool: none yet)
 - Every fix goes to the root cause, with a case that fails without it and a green selftest, and the change names the cause; never a bigger model, a retry or a wider timeout; extra critic iterations are a missing self-check.
 - A red test against a requirement is a bug, not a blocker: a discrepancy is the goal of the work; never re-read the requirement until the test agrees with the product, and no change by itself turns a requirement discrepancy into a blocked or waived row.
-- A process someone reads while it runs writes line-buffered: it is started with `-u` or flushes at every progress line.
+- A process someone reads while it runs writes line-buffered: it flushes at every progress line.
 - A validator writes nothing -- not into the request, and not onto a copy the projection rebuilds; what it must record goes to a durable record of its own; replaying the same request with the same idempotency key after the validator ran still succeeds and reads that record back.
 - The factory's roles run on Sonnet or Terra, never on Haiku (P7); a fix that holds only on a stronger model is not a fix: role files bind no other model, and a quality regression is fixed in the role's instructions or the code, never in its model line.
 - Factory code is Go on the standard library alone (D-40): no third-party module, data files in JSON syntax; the built executables ship in the package, so an install needs no network and no toolchain.
@@ -70,7 +70,7 @@ carry: FR-153, FR-154, FR-155, FR-156, FR-157, FR-158, FR-159, FR-259
 - Where a factory document lives is decided by who loads it: a document injected into a role, other than text a run reads at every stage, is capped per file because it is that role's context, a document nothing loads is uncapped and outside what binds a dispatch; a size cap is never the reason a document is split. (tool: none yet)
 - A factory role gets only the tools its phase steps name and the context its work needs: its whole start load of the factory's own texts (charter, injection, packet, launch card, brief with its side files, form) is one number per role, summed in tokens, under one threshold, and factory text added to a role's start load removes at least as much; the threshold is the builders' measure of the package: a project's own texts (its CLAUDE.md, its rules and skills) stand outside the sum and are never cut, refused or crowded out by it. (tool: none yet: `stage_start_load` in forge/budgets.json is not set) (case: W-307)
 - This start load describes the configured launch. In live work, another available tool with equivalent authorized effects is a valid choice; keep its provenance. A missing route or launch profile leaves an agent-led path. Time and token ceilings and the turn watchdog protect each launch; they keep written work when they cut. Writes stay within authorized scope.
-- A new factory CLI script is registered in the factory's list of scripts that an audit walks; an unregistered script is dead code shipped as if it ran; until that list exists, the script stands on its row in forge/mechanisms.json. (tool: none yet)
+- A new factory subcommand is registered in the executable's subcommand table, which an audit walks; a subcommand outside it is dead code shipped as if it ran; until that table exists, the subcommand stands on its row in forge/mechanisms.json. (tool: none yet)
 carry: FR-161, FR-164, FR-166, FR-167, FR-169, FR-260, FO-1063, FO-1066, FO-1071, FR-168, FR-184
 
 ## Universality across projects
