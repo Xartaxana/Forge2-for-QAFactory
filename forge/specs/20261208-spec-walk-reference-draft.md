@@ -358,4 +358,4 @@ Trail (read whole or in part): `forge/owner-words.yaml` W-378..W-384; part4-2 A1
 ## 10. Lead rulings (08.12.2026; decided by the Lead, the owner may cancel)
 
 - R1 (a), R2 (a), R4 (a) as recommended.
-- R3: passages stay as written for (a); the owner is asked whether "совместимость не нужна" (W-384) also drops the migration of a project's config keys in `factory/RULES.md` and frame axis 13; on (b) a later passage cuts those words.
+- R3: (a) by the owner's word W-385 (keep the config-key migration line of `factory/RULES.md` and frame axis 13).

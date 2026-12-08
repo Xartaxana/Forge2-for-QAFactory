@@ -565,3 +565,4 @@
 {"ts": "2026-12-08T13:26:33Z", "task": "t-9676", "event": "prepare", "by": "lead", "note": "prepared: critic t-9676", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T13:26:46Z", "task": "t-9675", "event": "dispatch", "by": "lead", "note": "role:critic handle:aa997734ce0426e57 reviewed:e2fdbfbced4c14a096b7dac448475eb4ff60a51f"}
 {"ts": "2026-12-08T13:26:46Z", "task": "t-9676", "event": "dispatch", "by": "lead", "note": "role:critic handle:ac9a7bd87da5b4f70 reviewed:e2fdbfbced4c14a096b7dac448475eb4ff60a51f"}
+{"ts": "2026-12-08T13:32:23Z", "task": "t-9674", "event": "return", "by": "lead", "note": "designer walk fixes F1-F6: 52 passages; forks F1, F3-F6 ruled (a); 34300 B"}
