@@ -692,3 +692,5 @@
 {"ts": "2026-12-08T14:41:56Z", "task": "t-9700", "event": "return", "by": "lead", "note": "critic part 2: unfit, blocker 1 (late defined twice), fixes 2-7 block apply, 8-13 non-blocking"}
 {"ts": "2026-12-08T14:41:56Z", "task": "t-9700", "event": "accept", "by": "lead", "note": "critic verdict taken: numbered lines, trail, Old counts"}
 {"ts": "2026-12-08T14:41:56Z", "task": "t-9695", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 1; critic t-9700 unfit (blocker 1, fixes 2-7); rulings R17-R20 in the seams file; fix round to a fresh designer", "cause": "capability"}
+{"ts": "2026-12-08T14:42:14Z", "task": "t-9706", "event": "prepare", "by": "lead", "note": "prepared: designer t-9706", "issued": true, "role": "designer", "owns": ["forge/specs/20261208-spec-walk-prestart-gaps-part2-draft.md"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T14:42:27Z", "task": "t-9706", "event": "dispatch", "by": "lead", "note": "role:designer handle:ac3d2f2fd59eb6df8 node: L-11"}
