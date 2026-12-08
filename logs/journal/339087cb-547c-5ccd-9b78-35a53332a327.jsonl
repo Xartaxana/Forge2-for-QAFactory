@@ -246,3 +246,4 @@
 {"ts": "2026-12-08T09:05:30Z", "task": "t-9599", "event": "return", "by": "lead", "note": "re-review p1b: blocker, N1-N2 blocking (seams S1, S2 refined after the draft), N3 fix"}
 {"ts": "2026-12-08T09:05:38Z", "task": "t-9600", "event": "return", "by": "lead", "note": "re-review p1c: blocker, N1-N3 blocking (S11 refined after the draft, doc_seen vs D1, refusal with no door)"}
 {"ts": "2026-12-08T09:08:44Z", "task": "t-9598", "event": "return", "by": "lead", "note": "re-review p1a: blocker, N1-N5 blocking"}
+{"ts": "2026-12-08T09:10:37Z", "task": "t-9601", "event": "prepare", "by": "lead", "note": "prepared: critic t-9601", "issued": true, "role": "critic", "dod": "`one verdict file: fit | fit_with_fixes | blocker; one line per finding of the three re-reviews; the seams S1-S12 walked across the three drafts, one line each; new findings numbered with the smallest fix; each negative claim with a positive control of the same shape; at most 1800 words`"}
