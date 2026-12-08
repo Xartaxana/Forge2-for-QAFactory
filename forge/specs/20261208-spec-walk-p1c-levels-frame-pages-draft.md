@@ -153,7 +153,7 @@ New: "over the profile's `context_window_bytes` (C4-5) -> live rows go whole in 
 C9. New bullet after "The `exit` column" bullet: "- Stops: each `stop` cell names a frame-3 stop id (G1.P, G3.P, G5.P, G6.P) that key `stops_waived` (C3-6, S1) may list; `product`'s "`critical` only" is a question, never waived. Mover `run_stage.py` (C4-1, p1b's line): a listed stop is skipped with a journal line and the report line "stop waived by your word <answer id>"; asked as before: G6.P, never waived (D-38, S1; its report-stop line names W-374 and the ids the word did waive); a question asked as `critical` (decision 1). Error direction (knowledge now skips a wait): toward asking; still stop: a value not sourced `answer:<qid>` (a performer's `knowledge.py add` of "the person said ..." is `found:`); an unreadable key; a `critical` question; `mode: comparison|night` reads the launch-time key, never writes it (N9). The `parallel_max` column is key `parallel_max`'s default (frame 2b)."
 
 C10. Old (keys): "K5 over-window exit 3 writes no cut file."
-New: "K5 over the window: every row whole or by reference, none cut, exit 0, the journal line written; K6 a `stops_waived` value from `answer:<qid>` skips its stop with journal and report lines, one from `found:` does not; a `stops_waived` list holding G6.P -> the report stop is still asked, its line names W-374 and the ids the word did waive; K7 a `critical` question with a waiver is still asked; K8 the context holds the fenced knowledge block, `knowledge_given:` and per result kind form, facts path, destination."
+New: "K5 over the window: every row whole or by reference, none cut, exit 0, the journal line written; K6 a `stops_waived` value from `answer:<qid>` skips its stop with journal and report lines, one from `found:` does not; a `stops_waived` list holding G6.P -> the report stop is still asked, its line names W-374 and the ids the word did waive (run at C4-1, `test_run_stage.py`); K7 a `critical` question with a waiver is still asked; K8 the context holds the fenced knowledge block, `knowledge_given:` and per result kind form, facts path, destination."
 
 C11. Old (edges): "Unknown window -> journal `unknown`; over-window -> give the conductor the affected row ids and available references."
 New: "Unknown window -> journal `unknown`, every row whole; over the window -> rows by reference in the context file; the conductor only when the role reports it cannot work so (P22)."
@@ -317,8 +317,8 @@ Blind spots (critic.md): transitive -- none found (estimate); built path -- none
 ## Fix round 5 (the Lead, on re-review t-9601)
 - R1: F15, C9, K6 (a waived G6.P comes back at the first outward write, hook `outward_write`; K6 holds the MR case; S1).
 
-Fix round 6 (the Lead, after D-38): S1 = G6.P never waived; axis 9 (section 1 and F7), F3, F15, C9 (text and error direction), K6, the test row, the section 4 G6.P line. R3: passage C3-3 door below. R4: C33 `receipt` (S3). R5: C7 `critic_findings` (S3). R9: C4 collision scalars hold the `.bin` link. R11: P13 word order.
+Fix round 6 (the Lead, after D-38): S1 = G6.P never waived; axis 9 (section 1 and F7), F3, F15, C9 (text and error direction), K6, the test row, the section 3 G6.P line. R3: passage C3-3 door below. R4: C33 `receipt` (S3). R5: C7 `critic_findings` (S3). R9: C4 collision scalars hold the `.bin` link. R11: P13 word order.
 
-### C3-3 door text (fix round 5, S4)
+### Door text of C3-3 (fix round 5, S4)
 - Part 3 C3-3 Delivers: old "door always also a `passes` row, frame 2c" -> new "door always also a `passes` row except D1, frame 2c".
 - Part 3 C3-3 table header: old "| door (besides `passes`) |" -> new "| door (besides `passes`; D1 none) |".

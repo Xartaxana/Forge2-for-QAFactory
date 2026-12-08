@@ -224,4 +224,4 @@ Not read: parts 5, 9, 4b; part 8 and part 6 bodies beyond the C3-6 lines; C4 bod
 ## Fix round 5 (the Lead, on re-review t-9601)
 - R1: S1 rewritten (a waived G6.P comes back at the first outward write, hook `outward_write`; 2.3 note, C4-1, the error-direction line).
 
-Fix round 6 (the Lead, after D-38): S1 = G6.P never waived; P13 line, 2.3 note, the stops line of section 3, error direction, C4-1. R6: section 9. R7: column value `person_outside_roots`, K11 and the edge in 2.3, A27 K1-K12. R8: edges and test row (any scalar, `--link`; empty refused), K12. R10: forks "none open".
+Fix round 6 (the Lead, after D-38): S1 = G6.P never waived; P13 line, 2.3 note, the stops line of 2.3, error direction, C4-1. R6: section 9. R7: column value `person_outside_roots`, K11 and the edge in 2.3, A27 K1-K12. R8: edges and test row (any scalar, `--link`; empty refused), K12. R10: forks "none open".

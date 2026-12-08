@@ -262,4 +262,4 @@ Blind spots: Grep -i `light-factory-spec|docs_build|export_md|person-docs|delive
 ## Fix round 5 (the Lead, on re-review t-9601)
 - R1: 3.3 Order (a waived G6.P comes back at the first outward write, hook `outward_write`; S1). R2: 3.4 readers. R10: stale fork Q2 notes dropped.
 
-Fix round 6 (the Lead, after D-38): S1 = G6.P never waived; 1.3, 3.3 Order, 3.4 readers (`run_stage.py` leaves the target table), section 4 G6.P line.
+Fix round 6 (the Lead, after D-38): S1 = G6.P never waived; 1.3, 3.3 Order, 3.4 readers (`run_stage.py` leaves the target table), section 2 G6.P line.
