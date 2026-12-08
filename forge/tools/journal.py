@@ -253,18 +253,47 @@ def main_root(root):
         raise Refused("root %s is a linked worktree: run python -B <main checkout>/forge/tools/journal.py" % root)
 
 
+def clone_ids(root):
+    """source -> largest t-<digits> that other clones leave in tracked files: the work list, the owner words and the review file
+    names t-NNNN-*. Not the whole tracked tree: measure/seeded fixtures carry invented ids (L-143: a clone whose journals lacked
+    another clone's unpushed lines issued t-9265 while the work list named t-9266..t-9283). An absent source is 0; a present
+    unreadable one refuses."""
+    top = {}
+    for rel in ("forge/worklist.yaml", "forge/owner-words.yaml"):
+        p = os.path.join(root, rel)
+        if not os.path.exists(p):
+            top[rel] = 0
+            continue
+        try:
+            with open(p, encoding="utf-8", errors="replace") as fh:
+                top[rel] = ids_in(fh.read())
+        except OSError as exc:
+            raise Refused("%s is unreadable (%s): no id is issued" % (rel, exc))
+    d = os.path.join(root, "forge", "specs", "reviews")
+    top["forge/specs/reviews"] = 0
+    if os.path.exists(d):
+        try:
+            names = os.listdir(d)
+        except OSError as exc:
+            raise Refused("forge/specs/reviews is unreadable (%s): no id is issued" % exc)
+        top["forge/specs/reviews"] = max((int(m.group(1)) for m in (re.match(r"t-(\d+)-", n) for n in names) if m), default=0)
+    return top
+
+
 def issue(root, seed_from, loaded):
-    """(task, extra line fields): 1 + the largest t-<digits> of every raw journal line (B14 rule 1). The first issue, while no
-    line carries `issued`, is seeded from the tracked files and --seed-from (the old forge's journal) too (t-1966 F7)."""
+    """(task, extra line fields): 1 + the largest t-<digits> of every raw journal line and of clone_ids (B14 rule 1, L-143). The
+    first issue, while no line carries `issued`, is seeded from the tracked files and --seed-from (the old forge's journal) too
+    (t-1966 F7)."""
     entries, bad, _ = loaded
     if any(not b.n for b in bad):  # an unreadable file: unknown is never zero
         raise Refused("a journal file is unreadable (%s): no id is issued" % "; ".join(bad))
     top = {"journal": max((ids_in(e[3]) for e in entries), default=0)}
+    top.update(clone_ids(root))
     first = next(((e[1], e[2]) for e in entries if (e[4] or {}).get("issued") is True), None)
     if first:
         if seed_from:
             print("seeded already: %s:%d" % first)
-        return "t-%d" % (top["journal"] + 1), {"issued": True}
+        return "t-%d" % (max(top.values()) + 1), {"issued": True}
     if not seed_from:
         raise Refused("first issue: pass --seed-from <the old forge's logs/journal>")
     out, why = git_text(root, ["grep", "-h", "-o", "-E", "(^|[^A-Za-z0-9-])t-[0-9]+"], 60, (0, 1))
