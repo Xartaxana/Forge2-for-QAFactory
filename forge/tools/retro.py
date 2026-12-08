@@ -10,12 +10,18 @@ retro.py [--root D] missing              sessions with journal lines and no retr
 
 The window write records is the block's whole world: no line dated after its end, and no undated line, enters it.
 Exit: 0 done, 1 check red (counts block differs from a recount, or no window line), 2 refused input (session, file, date).
-Every counter reads journal lines only, through journal.load; a counter the closed event list cannot carry is not counted.
+Every counter reads journal lines, through journal.load, except the store-tool refusals (L-88): the store tools print them
+and journal nothing, so they are read from the session's transcripts (band.py's road: $CLAUDE_CONFIG_DIR or ~/.claude,
+projects/*/<session>.jsonl and its subagents/), by the transcript line's own time inside the window. A refusal is a Bash
+result of worklist.py, journal.py, words.py or dispatch.py that starts "Exit code 2" or has a line starting "refus".
+No transcript on this host: those lines are absent, not zero (residual). A counter the closed event list cannot carry is not counted.
 Output is at most 40 lines: the counts block holds BLOCK_MAX lines, detail lines (named bad lines, per-task lines) are
 cut first with a marker, the totals never. The slug of ask_owner is the Lead's: a repeated question under a new slug
 is not counted (residual).
 """
 import argparse
+import glob
+import json
 import os
 import re
 import sys
@@ -39,7 +45,12 @@ SLUG = re.compile(r"q:(\S+)")
 NAMES = (("dispatch", "dispatch"), ("accept", "accept"), ("reject", "reject"), ("return", "return"),
          ("retried tasks", "retried"), ("cut", "cut"), ("cap_warning", "cap_warning"), ("hook_failed", "hook_failed"),
          ("refuse", "refuse"), ("refuse (git hooks)", "git"), ("ask_owner", "ask_owner"),
-         ("ask_owner repeats", "repeats"))
+         ("ask_owner repeats", "repeats"),
+         ("refuse (worklist.py)", "worklist"), ("refuse (journal.py)", "journal"), ("refuse (words.py)", "words"),
+         ("refuse (dispatch.py)", "dispatch.py"))
+STORE_KEYS = ("worklist", "journal", "words", "dispatch.py")  # printed only when non-zero: a host with no transcript shows none
+STORE_RUN = re.compile(r"python\S*\s+(?:-\S+\s+)*(?:\S*/)?(worklist|journal|words|dispatch)\.py\b")
+STORE_REFUSAL = re.compile(r"^refus", re.M | re.I)
 # old session-retro prompt, step 2 (q3-q7); q1 and q2 are carried by the counters and their reasons
 QUESTIONS = ("Q1 What did the session have to find out itself although it belonged in the dispatch or on the boot page?",
              "Q2 What was read at the start and never needed?",
@@ -105,6 +116,49 @@ def tally(entries, session, win):
     return c, retried
 
 
+def result_text(content):
+    if isinstance(content, list):
+        content = "\n".join(str(b.get("text", "")) for b in content if isinstance(b, dict))
+    return content if isinstance(content, str) else ""
+
+
+def transcript_files(session):
+    """The session's main transcript and its subagents', found as band.find does (builders' refusals sit in the latter)."""
+    base = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+    top = os.path.join(glob.escape(base), "projects", "*")
+    return sorted(glob.glob(os.path.join(top, session + ".jsonl")) +
+                  glob.glob(os.path.join(top, glob.escape(session), "subagents", "*.jsonl")))
+
+
+def store_refusals(session, win):
+    """Counter {tool key: n} of store-tool refusals in the transcripts, dated inside the window (L-88)."""
+    c, runs = Counter(), {}
+    for path in transcript_files(session):
+        try:
+            fh = open(path, encoding="utf-8")
+        except OSError:
+            continue
+        with fh:
+            for line in fh:
+                try:
+                    o = json.loads(line)
+                    blocks = o["message"]["content"]
+                    stamp = o["timestamp"][:19] + "Z"  # the journal's second, not the transcript's milliseconds
+                except (ValueError, KeyError, TypeError):
+                    continue
+                for b in blocks if isinstance(blocks, list) else []:
+                    if not isinstance(b, dict):
+                        continue
+                    if b.get("type") == "tool_use" and b.get("name") == "Bash":
+                        m = STORE_RUN.search(str((b.get("input") or {}).get("command", "")))
+                        runs[b.get("id")] = m.group(1) + (".py" if m.group(1) == "dispatch" else "") if m else None
+                    elif b.get("type") == "tool_result" and runs.get(b.get("tool_use_id")) and win[0] <= stamp <= win[1]:
+                        text = result_text(b.get("content"))
+                        if text.startswith("Exit code 2") or STORE_REFUSAL.search(text):
+                            c[runs[b["tool_use_id"]]] += 1
+    return c
+
+
 def total(c, key):
     return sum(v for k, v in c.items() if k == key or k.startswith(key + ":"))
 
@@ -122,6 +176,8 @@ def git_word(loaded, end=None):
 def render(c, retried, bad, git_none, status):
     out = ["counts: " + status]
     for label, key in NAMES:
+        if key in STORE_KEYS and not total(c, key):
+            continue
         by = sorted((k.split(":", 1)[1], v) for k, v in c.items() if k.startswith(key + ":"))
         if key == "git" and git_none:
             out.append(label + ": " + git_none)
@@ -167,6 +223,7 @@ def counts_block(loaded, session, win=None):
         return ["counts: unknown -- no journal"], [], ("", ""), Counter()
     win = window(entries, session + ".jsonl") if win is None else win
     c, retried = tally(entries, session, win)
+    c.update(store_refusals(session, win) if win[0] else {})
     mine = problems(loaded, session + ".jsonl", win) + ([] if win[0] else ["no window: no own line parsable"])  # t-2031 Q2
     lines = render(c, retried, mine, git_word(loaded, win[1]), "incomplete" if mine else "ok")
     return lines, [label for label, key in NAMES if total(c, key) > 0], win, c
