@@ -152,7 +152,7 @@ def source_row(src, line, cells, cols):
 def table_rows(src, text):
     """[(path cell, sha256)] of the tables of one SOURCES.md. L-55: every line between a table's first and last row is
     accounted for: a blank line ends the table, a non-blank line without a pipe inside it and a row under a header
-    header_cols does not know are Cannot naming the row, never skipped (the class D-6 closed in carry.py)."""
+    header_cols does not know (including a headerless first line, one row too) are Cannot naming the row, never skipped (the class D-6 closed in carry.py)."""
     cols, rows, inside = None, [], False
     for line in text.split("\n"):
         if not line.strip():
@@ -165,10 +165,10 @@ def table_rows(src, text):
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if not inside:
             cols, inside = header_cols(cells), True
+            if not cols:  # F5 (AR-27): a first line that is no header is a data row or a foreign table: never read as a header
+                raise Cannot("%s: first line of a table is no file/sha256 header: %s" % (src, line.strip()[:80]))
         elif set("".join(cells)) <= set("-: "):
             continue
-        elif not cols:
-            raise Cannot("%s: row under a header with no file and sha256 columns: %s" % (src, line.strip()[:80]))
         else:
             rows.append(source_row(src, line, cells, cols))
     if not rows:
@@ -397,17 +397,22 @@ def sources_status(root, rels):
     return status
 
 
+def pinned_sources(root):
+    """The repo-relative copies pinned by a SOURCES.md row: the one reader (parse_sources), for the carrier exemption."""
+    return {rel for rel in parse_sources(root, tracked(root))}
+
+
 def words_findings(ctx):
-    """L-56: a file-and-line reference in a record of the owner-words store is red, naming the record id. The `carrier`
-    field is the locator of the owner's verbatim source (373 records hold `file:line` there, never edited), so it is
-    exempt; every other text field is judged like any rule text."""
+    """L-56: a file-and-line reference in a record of the owner-words store is red, naming the record id. A `carrier` token is
+    exempt only into a pinned SOURCES row or outside the repository (words.carrier_exempt); 169 of 373 carriers hold `file:line`."""
     if not os.path.isfile(os.path.join(ctx.root, words.REG)):
         return []
     recs, err = words.read_registry(ctx.root)
     if err:
         raise Cannot(err)
-    return ["%s: %s: %s: line reference %s" % (words.REG, r.get("id"), k, tok) for r in recs for k, v in r.items()
-            if k != "carrier" and isinstance(v, str) for _, tok in line_ref_tokens(v, ctx.aliases)]
+    pinned = pinned_sources(ctx.root)
+    return ["%s: %s: %s: line reference %s" % (words.REG, r.get("id"), k, tok) for r in recs
+            for k, tok in words.line_refs(r, ctx.root, pinned, lambda t: line_ref_tokens(t, ctx.aliases))]
 
 
 def scan_findings(ctx, scan, status, legacy):
