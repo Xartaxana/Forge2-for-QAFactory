@@ -1,0 +1,110 @@
+check3: tasks with rejects: 81 | two rejects in a row without escalated (non-converging 2nd, or a 3rd): 35
+    ('t-2103', 4, 2)
+    ('t-2105', 5, 1)
+    ('t-2107', 2, 0)
+    ('t-2119', 3, 1)
+    ('t-2122', 5, 2)
+    ('t-2123', 8, 2)
+    ('t-2125', 2, 1)
+    ('t-2126', 3, 2)
+    ('t-2127', 2, 1)
+    ('t-2128', 3, 1)
+    ('t-2130', 2, 1)
+    ('t-2131', 4, 1)
+    ('t-2129', 2, 1)
+    ('t-2132', 3, 1)
+    ('t-2133', 3, 1)
+    ('t-2134', 2, 1)
+    ('t-2135', 4, 1)
+    ('t-2136', 2, 0)
+    ('t-2140', 2, 0)
+    ('t-9118', 5, 1)
+    ('t-9119', 2, 0)
+    ('t-9121', 3, 0)
+    ('t-9123', 7, 1)
+    ('t-9141', 3, 1)
+    ('t-9159', 2, 1)
+    ('t-9160', 2, 1)
+    ('t-9172', 3, 2)
+    ('t-9185', 3, 1)
+    ('t-9198', 2, 1)
+    ('t-9228', 4, 1)
+    ('t-9233', 3, 1)
+    ('t-9251', 2, 0)
+    ('t-9257', 3, 1)
+    ('t-9570', 4, 1)
+    ('t-9574', 4, 2)
+check3: escalated with no reject trail: 0 []
+check6: tasks whose last dispatch has no accept or reject: 13
+    ('t-9234', '2026-12-02', '4a36c8e4', 'critic')
+    ('t-9235', '2026-12-02', '4a36c8e4', 'critic')
+    ('t-9236', '2026-12-02', '4a36c8e4', 'critic')
+    ('t-9237', '2026-12-02', '4a36c8e4', 'critic')
+    ('t-9255', '2026-12-03', '4a36c8e4', 'critic')
+    ('t-9256', '2026-12-03', '4a36c8e4', 'critic')
+    ('t-9258', '2026-12-03', '4a36c8e4', 'critic')
+    ('t-9259', '2026-12-03', '4a36c8e4', 'critic')
+    ('t-9260', '2026-12-03', '4a36c8e4', 'critic')
+    ('t-9261', '2026-12-03', '4a36c8e4', 'builder')
+    ('t-9262', '2026-12-03', '4a36c8e4', 'designer')
+    ('t-9574', '2026-12-08', '339087cb', 'builder')
+    ('t-9585', '2026-12-08', '339087cb', 'critic')
+check6/18: accepts: 201 | on tasks with a builder dispatch: 111 | of them without a stored witness: 48 | with no critic dispatch on the task and no 'critic' in the note: 4
+    no witness: t-2109 2026-11-30 0e4776ae node: wl-8; PR 4 merged: critic verdict 3 fit_with_fixes with N1 applied, live witness in t-2109-live-witness.
+    no witness: t-2105 2026-11-30 0e4776ae node: B4; PR 14 merged: critic verdict 6 fit_with_fixes with note 5 applied, price.py dispatch covered after a
+    no witness: t-2103 2026-11-30 0e4776ae node: B11; role:builder; merged PR 15 df88df3; reviewed:781e31a; critic verdict 7 fit_with_fixes, both fixes a
+    no witness: t-2121 2026-11-30 0e4776ae node: B3; role:builder; merged PR 16 4cdccbb; reviewed:97b884e; critic fit_with_fixes, 5 fixes applied (97b884
+    no witness: t-2124 2026-12-01 0e4776ae B17 rest part 1 (40b7860, PR 20): review 2 fit_with_fixes 0 blocking, last round N1-N3 checked by the Lead (N2
+    no witness: t-2127 2026-12-01 0e4776ae basis: critic; review 3 fit (64fc4c7); witness: pytest hooks+token+start 411 passed 161.88s; owns ok; builder'
+    no witness: t-2129 2026-12-01 0e4776ae basis: critic; key review 3 fit (5bee7ee); witness: json.load over 6 scout keys ok; owns: measure/seeded/forge
+    no witness: t-2130 2026-12-01 0e4776ae basis: critic; key review 3 fit (ef72b47); witness: json.load over 6 builder keys ok; owns: measure/seeded/for
+    no witness: t-2131 2026-12-01 0e4776ae basis: critic; fixes checked by Lead: forge/specs/reviews/t-2131-lead-set-keys-4.md, border 0; fixed: S1 T5/ke
+    no witness: t-2128 2026-12-01 0e4776ae basis: critic; re-review 4 fit_with_fixes (1e605c6): H1 H2 fixed, merge clean; H3 pre-existing (ratchets.encod
+    no witness: t-2138 2026-12-01 0e4776ae small-work batch L-45 L-49; witness: refs.py check green, size_ratchet rules_worker 42806 of 45056; owns: CLAU
+    no witness: t-2137 2026-12-01 0e4776ae fixes checked by Lead: forge/specs/reviews/t-2137-encode-injective.md, border 0; fixed: F1 five raw sites, F2 
+    no witness: t-2132 2026-12-01 0e4776ae basis: critic; key re-review 4 fit (82ad79d): F1-F3 fixed, tails byte-equal to real runs; witness: json.load o
+    no witness: t-2134 2026-12-01 0e4776ae basis: critic; re-review 3 fit (t-2134-b14-main-checkout-3.md, f3208c1), N1-N4 fixed; witness: test_hooks -k m
+    no witness: t-2133 2026-12-01 0e4776ae basis: critic; N1-N7 fit by re-review 3 (3f7553f), N8 fixed in cbb1440 and judged fit by t-2135 re-review 4 (e
+    no witness: t-2135 2026-12-01 0e4776ae basis: critic; re-review 5 fit (ec0cb50), R1-R5 closed with rows, mutants killed; witness: 437 passed (token_t
+    no witness: t-2140 2026-12-01 0e4776ae basis: critic; designer spec 20261201-t2140-main-checkout-path.md accepted: plan review fit_with_fixes (e1202e
+    no witness: t-2141 2026-12-01 0e4776ae basis: critic; re-review 2 fit_with_fixes (ed05bb3): N1 N2 a1 fit, 3 mutants killed; R1 spec text fixed by the
+    no witness: t-2142 2026-12-01 0e4776ae witness: pytest forge/tests/test_worklist.py 92 passed 13.30s; E3 three legal texts pass and band.py:12 refuse
+    no witness: t-2125 2026-12-01 0e4776ae verdict on 22519e0 by the Architect (queue file section L-37): F4 and F5 fixed; rule-cut gate was red on the s
+    no witness: t-2122 2026-12-01 0e4776ae basis: critic; B12 closing round ff2bffc, review 6 fit 0 blocking (t-2122-b12-cost-band-6.md, c08731a), N12-N1
+    no witness: t-2126 2026-12-01 0e4776ae critic review 4 fit, 0 blocking (t-2126-seeded-repeat-cleanup-4.md, 08a13af), m1-m8 killed; its two work-list 
+    no witness: t-9124 2026-12-01 0e4776ae mechanical pass 915c390, merged into w/t-2123; witness: carry.py check 2098 -> 750 red, line references 756 ->
+    no witness: t-9125 2026-12-01 0e4776ae hooks ledgers 79fe848, merged into w/t-2123; witness: carry.py check prints no head or freeze finding for the 
+    no witness: t-9127 2026-12-01 0e4776ae skills ledger a46cc19: carry.py check leaves 11 findings, all calibration.md (owner's word); 4 carry ids place
+    no witness: t-9126 2026-12-01 0e4776ae rules ledgers 1 and 3 at c5a4c9a: carry.py check leaves 1 finding (siblings.md, owner's word); FR-247 placed; 
+    no witness: t-9128 2026-12-01 0e4776ae rules ledger 2 and roles ledgers at 84dd19e: carry.py check leaves 3 findings (calibration.md, owner's word); 
+    no witness: t-9117 2026-12-01 0e4776ae W-211 N0, N1 at 4503186 (merged with main 376ed7b): fixes checked by Lead: forge/specs/reviews/t-9117-w211-hun
+    no witness: t-9129 2026-12-01 0e4776ae pilot structural pass at 846d231 (three commits): 12 cells, heads, freeze, six parts 89/55/84/73/75/71, source
+    no witness: t-9121 2026-12-01 0e4776ae fixes checked by Lead: forge/specs/reviews/t-9121-c04-collect-code-r2.md, border 0; N1-N3 fixed at 9a048b0 (ro
+    no witness: t-9130 2026-12-01 0e4776ae pilot step P1 part 1 merged into w/t-2123; witness: Lead's p1check.py (base d927d8c, the worksheet's cells) ->
+    no witness: t-9131 2026-12-01 0e4776ae pilot step P1 part 2 merged into w/t-2123; witness: Lead's p1check.py (base d927d8c, the worksheet's cells) ->
+    no witness: t-9132 2026-12-01 0e4776ae pilot step P1 part 3 merged into w/t-2123; witness: Lead's p1check.py (base d927d8c, the worksheet's cells) ->
+    no witness: t-9133 2026-12-01 0e4776ae pilot step P1 part 4 merged into w/t-2123; witness: Lead's p1check.py (base d927d8c, the worksheet's cells) ->
+    no witness: t-9134 2026-12-01 0e4776ae pilot step P1 part 5 merged into w/t-2123; witness: Lead's p1check.py (base d927d8c, the worksheet's cells) ->
+    no witness: t-9135 2026-12-01 0e4776ae pilot step P1 part 6 merged into w/t-2123; witness: Lead's p1check.py (base d927d8c, the worksheet's cells) ->
+    no witness: t-9142 2026-12-01 0e4776ae builder work at 2dc755e merged into w/t-2123 (0722ab6); witness: carry.py check --source-root: 15 findings, al
+    no witness: t-9137 2026-12-01 0e4776ae basis: critic; pilot step P2, part 3: merged into w/t-2123; migration review forge/specs/reviews/t-2123-b15-pi
+    no witness: t-9140 2026-12-01 0e4776ae basis: critic; pilot step P2, part 6: merged into w/t-2123; migration review forge/specs/reviews/t-2123-b15-pi
+    no witness: t-9136 2026-12-01 0e4776ae basis: critic; pilot step P2, parts 1-2, sections only: merged into w/t-2123; review t-2123-b15-pilot-migratio
+    no critic: t-2138 2026-12-01 0e4776ae small-work batch L-45 L-49; witness: refs.py check green, size_ratchet rules_worker 42806 of 45056; owns: CLAU
+    no critic: t-9264 2026-12-03 4a36c8e4 test row accepted at e456d8a: seven tool_choice cases through convert_request, values from plan 3.3; CI crap j
+    no critic: t-9298 2026-12-08 339087cb Lead check, 57 lines, acceptor above builder tier; red-before: 4 failed on old journal.py; dropped: L-id colli
+    no critic: t-9571 2026-12-08 339087cb no code: L-42 is stale; the claim checked by the Lead against owed() reading a distinct set; witness: the exis
+K11: scout-only accepts: 22 | note names no spot check: 2
+    t-2120 0e4776ae node: forge-cards; role:scout; table of B1..B22 states returned; the B4 line on N1-N4 not taken (merged by PR 14)
+    t-2117 0e4776ae node: W-228; role:scout; the stores were measured (ideas digested, not carried row by row; topic column empty in 1920 ledger rows); used for
+K6: critic dispatch lines: 202 | without reviewed: 20
+K8: accepts with 'fixes checked by Lead': 35 [('t-9228', '4a36c8e4'), ('t-9244', '4a36c8e4'), ('t-9249', '4a36c8e4'), ('t-9257', '4a36c8e4'), ('t-9285', '339087cb'), ('t-9572', '339087cb'), ('t-9570', '339087cb'), ('t-9569', '339087cb')]
+K5: cap lines by last dispatched role: {('cap_warning', '?'): 17, ('cap_warning', 'builder'): 1, ('cut', 'builder'): 1, ('cut', '?'): 1, ('cap_warning', 'designer'): 10}
+refuse lines by writer: {'budget': 9, 'foreign_write': 31}
+defect_found: 13
+reject causes: {'capability': 113, 'spec': 34, 'none': 16, 'recon': 10, 'tooling': 2}
+builder rejects (cause capability|spec) / builder accepts: 66 / 111
+escalated by target: {'lead': 13, 'architect': 15, 'builder': 10}
+dispatch_skipped by agent: {'builder': 17, 'designer': 15, 'critic': 1, 'lead': 2, 'scout': 1}
+dispatches by role: {'?': 46, 'builder': 248, 'critic': 202, 'scout': 23, 'designer': 36}
+session_end lines: [('a9e39d3d', '2026-12-02'), ('a273aa52', '2026-12-02')]

@@ -77,6 +77,15 @@ One row per old weekly calibration check (PROCESS/WEEKLY_CALIBRATION_PROTOCOL.md
 
 Rows K1 to K14 (the owner's word W-285, L-96): what the old forge held by code and forge 2 keeps as words, class 3 of forge/specs/recon/code-held-decisions-20261201.md; each names who catches non-compliance first, and the weekly reading is the detector behind that catcher.
 
-B9 classes: none yet.
+B9 classes (read through 2026-12-08, reading 1: forge/specs/reports/20261208-calibration-1.md):
+- a skill names a thing by a name the spec does not use (1) -- fix: idea-goal says `variety walk` since reading 1
+- a store tool's refusal is not in the retro counts (1) -- already fixing: L-88
+- a superseded id reds `words.py check` wherever history cites it (1) -- already fixing: L-119, L-85
+- the sealed shared stores carry a live neighbour's records (1) -- fix: L-118, forge/COORDINATOR.md Parallel writers (4)
+- the dispatch hook prints `line NOT written` for a web-fetch agent (1) -- fixed: L-75
+- an ended session wrote no retro (4 of 6) -- not fixing: the session-handoff skill already asks for it; counted again at reading 2
+- the one-call share of turns does not fall (reading 1: coordinator 93 %, builder 82 %, critic 96 %, one session) -- not fixing: one session is no trend
+
+Readings: 1 on 2026-12-08 (window 2026-11-27 .. 2026-12-08): check 34 median 1 of 39 dispatches; K6 20 of 201.
 
 carry: FS-48, FS-204
