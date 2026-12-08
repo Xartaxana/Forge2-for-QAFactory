@@ -93,6 +93,9 @@ New: "conductor in/out, fallback and `person_words` rows | 2a seam, C4-9; agent-
 - third question: `run_stage.py` -- plan position 1, kept by the owner (W-353); also the one entry to the agent-led path; stays.
 - error direction (a pass now lifts a debt by its binding; a waiver skips a wait): toward the debt and the wait. Adversarial inputs, inert: a pass naming the debt row plus another (lifts only that debt); an input revised after the answer; `speaker: person` in a performer batch; a pass naming D1; a revoked pass; a `found:` waiver; G6.P in `stops_waived`."
 
+C4-1.19. Old: "G4.5 -> `critic.py` for the unprobed tests only,"
+New: "G4.5 -> `critic.py` for the unprobed tests and the agent-command runs with no counted re-run only (C4-4),"
+
 **C3-2** (part 3, card "Stages, routes, loader, W1, context (2b)"; seam О1 only)
 
 C3-2.1. Old: "(runtime readiness still requires applicable material);"
@@ -184,7 +187,7 @@ Factory files this card owns (not built; readers by the cards): `run_stage.py` -
 
 Read whole or in the named ranges: the brief; plan v6 sections "Что меняется" to "Что осталось"; seams S1-S12; the manual review (table and "Открытые стыки"); p1a/p1b/p1c section 5 lines for C4-1..C4-3 and p1c F14-F16, F21, C8-C13; L-15 drafts (problems-apart PL table and events E1-E11, collector C4-9 card); t-9212 summary and rows C4-1..C4-3; tools table t-9587; base tree: part 3b (C4-1..C4-4), part 3 (C3-1..C3-3, C3-6 `stops_waived`), frame 1, 2a-2g, 3 (head), A23 (part 4-2), A28 (part 8, by grep), `factory/RULES.md` (refusals, text shown, delivery); `forge/tools/dispatch.py` (READER_ROOTS), `forge/tools/refs.py` (heading form).
 Old checks: all 39 Olds of the unsplit draft (part 3b 34, part 3 4, frame 1; 23 of them here: part 3b 18, part 3 4, frame 1) searched with Grep in their base files (escaped literals joined by `|`, `-o`, 6 calls): each printed exactly one match on one line. `grep -F -c` itself and `refs.py check` with the draft in place: `estimate, not verified` -- the Lead runs `git -C /home/user/wt/merge-20261208 grep -F -c "<old>" <file>` per Old and `python -B forge/tools/refs.py check` (no shell in this role).
-Fix round t-9626: the review t-9621, the seams file, p2b (P10 `bind`, F2), the collector card (Q21, Delivers), `forge/owner-words.yaml` (W-379); base: C3-1 writer-bound line, C3-6 `stops_waived` note and `set`, C4-1..C4-3, frame `refused` row, every `approved_plan_seq` and `refusal_relaunch_max` hit. New Olds (here: F-2a.1 widened, P2A-2) Grep'd as escaped literals: one hit each in base `forge/specs`, 0 in sibling drafts `20261208-spec-walk-p[234]*` (control: this draft hits).
+Fix round t-9626: the review t-9621, the seams file, p2b (P10 `bind`, F2), the collector card (Q21, Delivers), `forge/owner-words.yaml` (W-379); base: C3-1 writer-bound line, C3-6 `stops_waived` note and `set`, C4-1..C4-3, frame `refused` row, every `approved_plan_seq` and `refusal_relaunch_max` hit. New Olds (here: F-2a.1 widened, P2A-2, C4-1.19) Grep'd as escaped literals: one hit each in base `forge/specs`, 0 in sibling drafts `20261208-spec-walk-p[234]*` (control: this draft hits).
 
 ## 10. Forks (last)
 
@@ -204,4 +207,5 @@ P2A-6 (review N14; other drafts' zones; decided (a), U15: the Lead applies). "Re
 - N10 -> C4-1.10, K9: a waived stop confirms nothing (U5), `approved_plan_seq` stays `null`.
 - N14 -> C4-1.6, F-2a.1 (Old widened: the frame row is this draft's passage); analogs A1, A26, A28: fork P2A-6.
 - U11 -> section 10 (P2A-1, -2 decided; P2A-2 given its Old). U15 -> split into p2a1 / p2a2, P2A-6 marked decided.
+- p2b F2 (U1 class, routed by the Lead) -> new C4-1.19: the G4.5-unmet relaunch also covers agent-command runs with no counted re-run, P17's words (C4-4); a `record` run without evidence is not counted per C4-4, no relaunch.
 - Not fixed: none. Sections 4, 5 compressed for the size cap; section 1 cut to this file's cards.

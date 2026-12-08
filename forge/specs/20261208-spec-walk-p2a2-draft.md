@@ -57,7 +57,7 @@ New: "round count, context equality, `doc_sha256` per read, unmatched runner out
 - third question: `critic.py` -- a gate; stays."
 
 C4-2.7. Old: "relaunched for the unprobed tests only, counted in F8 (N5)."
-New: "relaunched for the unprobed tests only, counted in F8 (N5). Re-run and evidence (C4-4 names the runs, T5; owner word W-379): for a run with `command_from: agent` the critic, before its probes, re-runs one test it picks on the intact tree (`run_tests.py run --rerun-of <run-id>`) and judges the two outputs (the tool prints only same / differs / unknown per test; P27); for a `record` run it opens the run's linked evidence (G4.C) and owes no re-run; a probe replaces neither: it shows a test can fail, not that a pass happened."
+New: "relaunched for the unprobed tests and the agent-command runs with no counted re-run only (C4-4), counted in F8 (N5). Re-run and evidence (C4-4 names the runs, T5; owner word W-379): for a run with `command_from: agent` the critic, before its probes, re-runs one test it picks on the intact tree (`run_tests.py run --rerun-of <run-id>`) and judges the two outputs (the tool prints only same / differs / unknown per test; P27); for a `record` run it opens the run's linked evidence (G4.C) and owes no re-run; a probe replaces neither: it shows a test can fail, not that a pass happened."
 
 **C4-3** (part 3b, card "Stops, question forms, `ask.py`")
 
@@ -189,4 +189,5 @@ P2A-5 (review N1; C3-6 is phase 1's; decided (a), U15: the Lead applies). `set s
 - N8 -> C4-3.3, C4-3.11, C4-3 K8: `--scope project` question and answers as C4-9's files, no record row.
 - N9 -> C4-3.5, .12, K7: any launch env refused; the session writes, the conductor classes (C4-1.12, .6, K8: p2a1).
 - U1 -> C4-2.7, .4, .5 (K7), .6. U11 -> section 10 (P2A-3, -4 decided), C4-3.3, K9. U15 -> split into p2a1 / p2a2, P2A-5 marked decided.
+- p2b F2 (U1 class, routed by the Lead) -> C4-2.7's first clause: the G4.5-unmet relaunch also covers agent-command runs with no counted re-run, P17's words (C4-4); a `record` run without evidence is not counted per C4-4, no relaunch.
 - Not fixed: none. Sections 4, 5 compressed for the size cap; section 1 cut to this file's cards.
