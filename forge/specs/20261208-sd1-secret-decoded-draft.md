@@ -1,18 +1,28 @@
-# SD-1 the secret rows' `hits` reads the decoded views `redact` reads (t-9824JGZ, designer draft r1, 08.12.2026)
+# SD-1 the secret rows' `hits` reads the decoded views `redact` reads (t-9824JGZ, designer draft r2, 08.12.2026)
+
+## Fix round r2 (Revision r2)
+
+Re-review `forge/specs/reviews/20261208-sd1-secret-decoded-rereview.md` (t-9832JGZ). id -> change -> where:
+- F1 -> a `secret_write` `paths` entry is one literal file, one ending in `/` refused by `ask.py` (K18 row) -> SD1-P20; sections 4, 7 (12).
+- F2 -> the hook's door gains the file road for a command, with a test row -> SD1-P21, P15; section 4.
+- F3 -> a `stand` literal row's id is built from the secret's name -> SD1-P6.
+- F4 -> parity over C4-11 K5's (OB-2) set and K2b's words -> SD1-P4, P5; section 4.
+- F5 -> the `.bin` door's readers line -> section 6.
+- N1-N4 not applied (the dispatch carries F1-F5 only); N5 needs none. Prose trimmed to fit the cap: the r1 lines below, SD1-P21's stream note (in section 8), section 6's opening.
 
 ## Fix round r1 (Revision r1)
 
 Full rewrite (section 1 touched). Review: `forge/specs/reviews/20261208-sd1-secret-decoded-review.md` (t-9828JGZ). id -> change -> where:
-- B1 -> her word opens K3 by a `permissions` row `action: secret_write` (`paths` the file, `target` the row id); why no field existed in section 1 -> SD1-P18 to P21, P14, P15; sections 1, 2, 4-7, 9.
-- B2 -> a round decodes every valid triplet or escape and keeps an invalid one as written -> SD1-P1, P4, P6; sections 1, 5, 7.
+- B1 -> the `secret_write` road -> SD1-P18 to P21, P14, P15; sections 1, 2, 4-7, 9.
+- B2 -> lenient rounds -> SD1-P1, P4, P6; sections 1, 5, 7.
 - F3 -> A25 gets the same road -> SD1-P22.
 - F4 -> the witness greps call shapes and names both decode calls -> section 8.
 - F5 -> K2b 1 MB row, timed -> SD1-P4, P5.
 - F6 -> callers name, refusers refuse -> SD1-P7.
 - F7 -> parity over `token_regex`/`block_regex` ids on a path no `path_glob` row matches -> SD1-P4, P5.
-- N8 applied -> forge gate: no person's door, named -> section 1.
-- N9 applied -> the Lead applies P16/P21 texts, the C4-5 stream builds the string; K5b in existing tables -> section 8, SD1-P10.
-- N10 applied -> accepted residual, no node, the uncarried claim dropped -> section 9.
+- N8 applied -> section 1.
+- N9 applied -> section 8, SD1-P10.
+- N10 applied -> section 9.
 - N11 applied -> split context residual -> SD1-P6, section 5.
 - N12 not applied: the record is the Lead's; the road reuses K2's, no road per answer.
 - N13 applied -> the critic's 0-hit experiment cited -> section 1.
@@ -98,13 +108,13 @@ ORDER: after OB-2 (OB2-P12, P14, P15, P21, P28; OB2-P8; OB2-P4); in the forge at
 **SD1-P3** inside OB2-P12's New (0 at HEAD). Applies after OB2-P12. Old: «(K4 parity; the callers' shape and the subcommand's output unchanged)» New: «(K4 parity; the in-process callers' shape unchanged; the subcommand's `load` prints the whole value, SD-1)»
 - FA: n/a. test: none, text only.
 
-**SD1-P4** part3b, C4-11 keys. Old: «K2 a project row and a `stand` value of 8+ characters found by `hits`, a 7-character value not (residual);» New: «K2 a project row and a `stand` value of 8+ characters found by `hits`, a 7-character value not (residual); K2b (SD-1) `hits` over a token assembled at run time and percent-encoded whole, the same token as JSON `\u` escapes, and a `stand` value percent-encoded inside a URL -> each row named at its raw line; the whole-encoded token in one word with a stray `%` after it, and a `\u`-escaped token beside an invalid escape in one word -> hit; the token encoded one round past `decode.percent_rounds` -> no hit, as `redact` replaces nothing there; a key block percent-encoded as one word -> the block row at that line; the token raw and encoded on one line -> one hit; a lone `%` alone or a `%FF` triplet -> no hit, no crash; a 1 MB word of triplets -> `hits` returns, no crash, its time in the hand-back; over every text of K5's encoded set, on a path no `path_glob` row matches, the `token_regex` and `block_regex` ids `hits` names equal the ids `redact` replaces;»
+**SD1-P4** part3b, C4-11 keys. Old: «K2 a project row and a `stand` value of 8+ characters found by `hits`, a 7-character value not (residual);» New: «K2 a project row and a `stand` value of 8+ characters found by `hits`, a 7-character value not (residual); K2b (SD-1) `hits` over a token assembled at run time and percent-encoded whole, the same token as JSON `\u` escapes, and a `stand` value percent-encoded inside a URL -> each row named at its raw line; the whole-encoded token in one word with a stray `%` after it, and a `\u`-escaped token beside an invalid escape in one word -> hit; the token encoded one round past `decode.percent_rounds` -> no hit, as `redact` replaces nothing there; a key block percent-encoded as one word -> the block row at that line; the token raw and encoded on one line -> one hit; a lone `%` alone or a `%FF` triplet -> no hit, no crash; a 1 MB word of triplets -> `hits` returns, no crash, its time in the hand-back; over every text of C4-11 K5's (OB-2) encoded set and K2b's words, on a path no `path_glob` row matches, the `token_regex` and `block_regex` ids `hits` names equal the ids `redact` replaces;»
 - FA: the gate and the redactor read alike. test: SD1-P5.
 
-**SD1-P5** part3b, C4-11 test and DoD (disjoint from OB2-P15's Old). Old: «| D-8, FK8 (a), AR-15, AR-28. DoD: K1-K4 green on CI;» New: «| D-8, FK8 (a), AR-15, AR-28; `test_secret_rows.py` hits {`token_regex` and `block_regex` ids equal `redact` ids over the encoded set on a path no `path_glob` row matches, percent-encoded token, `\u`-escaped token, encoded `stand` value, a stray `%` and an invalid escape inside an encoded word, one round past the limit, encoded block, raw and encoded on one line, undecodable words, 1 MB word} | SD-1, AR-15. DoD: every key of this card green on CI (OB-2's K5 and SD-1's K2b included);»
+**SD1-P5** part3b, C4-11 test and DoD (disjoint from OB2-P15's Old). Old: «| D-8, FK8 (a), AR-15, AR-28. DoD: K1-K4 green on CI;» New: «| D-8, FK8 (a), AR-15, AR-28; `test_secret_rows.py` hits {`token_regex` and `block_regex` ids equal `redact` ids over C4-11 K5's (OB-2) encoded set and K2b's words on a path no `path_glob` row matches, percent-encoded token, `\u`-escaped token, encoded `stand` value, a stray `%` and an invalid escape inside an encoded word, one round past the limit, encoded block, raw and encoded on one line, undecodable words, 1 MB word} | SD-1, AR-15. DoD: every key of this card green on CI (OB-2's K5 and SD-1's K2b included);»
 - FA: n/a -- test line.
 
-**SD1-P6** part3b, C4-11 edges. Old: «a `stand` secret absent -> no literal row, nothing asked;» New: «a `stand` secret absent -> no literal row, nothing asked; an encoded secret (SD-1: a word whose decoded view, within the `decode` limits, matches a row) -> named by `hits` as a raw match is, so every refuser on `hits` (C4-5 `secrets.py`, A25 `evidence.py replay`, the forge's `secret_scan.py` through the subcommand) refuses it; an invalid triplet or escape (a lone `%`, a trailing `50%`, a Windows `\U`) -> kept as written while the rest of its word decodes, for `hits` and `redact` alike, never a refusal or a crash; base64, hex, HTML entities, `\x` escapes, a value encoded past the limits, and a secret context split over two words of an encoded text (an escaped JSON pair with a space after the colon: each word decodes alone) -> seen by neither (residual, one reading); a harmless word whose view matches -> a false red, the refuser's own door;»
+**SD1-P6** part3b, C4-11 edges. Old: «a `stand` secret absent -> no literal row, nothing asked;» New: «a `stand` secret absent -> no literal row, nothing asked; a `stand` literal row's id (SD-1) is built from the secret's name (`stand-<name>`), never from its value or position, so a `secret_write` row keeps its row when the list is reordered; an encoded secret (SD-1: a word whose decoded view, within the `decode` limits, matches a row) -> named by `hits` as a raw match is, so every refuser on `hits` (C4-5 `secrets.py`, A25 `evidence.py replay`, the forge's `secret_scan.py` through the subcommand) refuses it; an invalid triplet or escape (a lone `%`, a trailing `50%`, a Windows `\U`) -> kept as written while the rest of its word decodes, for `hits` and `redact` alike, never a refusal or a crash; base64, hex, HTML entities, `\x` escapes, a value encoded past the limits, and a secret context split over two words of an encoded text (an escaped JSON pair with a space after the colon: each word decodes alone) -> seen by neither (residual, one reading); a harmless word whose view matches -> a false red, the refuser's own door;»
 - FA: the residual is one for every reader. test: K2b.
 
 **SD1-P7** part3b, C4-11 Readers (disjoint from OB2-P16's Old). Old: «`secret_rows.py` (new) -- `secret_scan.py` (changes in C4-10);» New: «`secret_rows.py` (new) -- `secret_scan.py` (changes in C4-10; with SD-1 it passes the table value the subcommand's `load` prints to `hits`); every in-process caller of `hits` passes `load`'s value whole, its text unchanged, and names an encoded secret as it names a raw one; the refusers (`secrets.py`, `evidence.py replay`) refuse it (SD-1);»
@@ -131,7 +141,7 @@ ORDER: after OB-2 (OB2-P12, P14, P15, P21, P28; OB2-P8; OB2-P4); in the forge at
 **SD1-P14** part3b, C4-5 edges. Old: «paths only literal in commands -> errs GREEN on indirect writes, X5 floor at exit is the second net;» New: «paths only literal in commands -> errs GREEN on indirect writes, X5 floor at exit is the second net; a write holding an encoded secret (SD-1: a word whose percent-decoded or JSON-unescaped form matches a row through C4-11's `hits`) -> refused as a raw match is, K3's door naming that whole word; a harmless word whose view matches (a test's URL-encoded form data, an escaped JSON fixture) -> a false red, one performer turn counted as friction (C4-6), K3's door: the rewrite, or the person's `secret_write` word for that file and row (K3, C4-3); base64 or hex -> not seen (C4-11 residual);»
 - FA: the gate sees the encoded token a free agent would ship. test: SD1-P15.
 
-**SD1-P15** part3b, C4-5 test. Old: «battery on event JSON (empty, 1 MB, deep nesting, non-UTF-8 path) | rule 11;» New: «battery on event JSON (empty, 1 MB, deep nesting, non-UTF-8 path) | rule 11; a write holding a token percent-encoded whole, assembled at run time -> refused with K3's door, the same write with that word as `<secret>` allowed; a percent-encoded harmless word -> allowed; a write holding a harmless token-shaped value a product test needs -> refused, the door's `ask.py ask` (`secret_write`, that file, that row id) allowed from the launch, her `allow` given by the session -> the same write allowed and journaled with the row id and the `permissions` row id; a second row matching in that file, or the value in another file -> refused; in `mode: comparison` -> refused, nothing asked, the door naming no permission, named in the report | SD-1, P13, P15;»
+**SD1-P15** part3b, C4-5 test. Old: «battery on event JSON (empty, 1 MB, deep nesting, non-UTF-8 path) | rule 11;» New: «battery on event JSON (empty, 1 MB, deep nesting, non-UTF-8 path) | rule 11; a write holding a token percent-encoded whole, assembled at run time -> refused with K3's door, the same write with that word as `<secret>` allowed; a percent-encoded harmless word -> allowed; a write holding a harmless token-shaped value a product test needs -> refused, the door's `ask.py ask` (`secret_write`, that file, that row id) allowed from the launch, her `allow` given by the session -> the same write allowed and journaled with the row id and the `permissions` row id; a second row matching in that file, or the value in another file -> refused; a command holding a token-shaped fake -> refused, the door naming the file road; that file written under her row and the command reading it -> allowed; in `mode: comparison` -> refused, nothing asked, the door naming no permission, named in the report | SD-1, P13, P15;»
 - FA: n/a -- test line.
 
 **SD1-P16** inside OB2-P8's New (0 at HEAD). Applies after OB2-P8. Old: «(a header's name included; a private key block whole, header to its END line)» New: «(a header's name included; a private key block whole, header to its END line; a match seen in a word's percent-decoded or JSON-unescaped form: that whole word, SD-1)»
@@ -146,21 +156,21 @@ ORDER: after OB-2 (OB2-P12, P14, P15, P21, P28; OB2-P8; OB2-P4); in the forge at
 **SD1-P19** part3, C3-1 Delivers and keys, three Olds. Old: «or whose `target` equals the target;» New: «or whose `target` equals the target (`action: secret_write`, SD-1: both, `paths` holding the path and `target` equal to the target);». Old: «it reads no `words` (AR-29); readers the `outward_write` hook (C4-5;» New: «it reads no `words` (AR-29); readers the `secrets` hook (C4-5 K3) and `evidence.py replay` (A25) for `secret_write` (SD-1), the `outward_write` hook (C4-5;». Old: «K14 a performer `add` of a `permissions` row refused with its door;» New: «K14 a performer `add` of a `permissions` row refused with its door; a `secret_write` row (SD-1) returned by `permitted` only for its file and its row together, another row on that file or that row on another file -> `none`;»
 - FA: n/a -- the one reader. test: K14 in `test_record.py`.
 
-**SD1-P20** part3b, C4-3 Delivers and keys, two Olds. Old: «A permission needs no refused step (unlike a pass) and opens only its scope.» New: «A permission needs no refused step (unlike a pass) and opens only its scope. A `secret_write` entry (SD-1) asks leave to write, as written, a value a secret row refuses (C4-5 K3, A25 `evidence.py replay`): `permits` `action: secret_write`, `paths` the file the refused write or script names, `target` the row id `hits` named (one entry per row); its text names file, row and line, never the value (a batch holding the value is itself refused by K3); `ask.py` copies `paths` and `target` both into the row, which opens that row on that file only and is never a `write` or `publish` (the scopes stay apart, Live decisions); an exec command holding a match names no file and has no `secret_write`: its door is the value written to a file first, whose write her word may open.» Old: «history kept; comparison -> no `allow` option.» New: «history kept; comparison -> no `allow` option; a `secret_write` entry (a table row id, `tests/fixtures/form.txt`) answered `allow` -> one row holding both `paths` and `target` (SD-1).»
+**SD1-P20** part3b, C4-3 Delivers and keys, two Olds. Old: «A permission needs no refused step (unlike a pass) and opens only its scope.» New: «A permission needs no refused step (unlike a pass) and opens only its scope. A `secret_write` entry (SD-1) asks leave to write, as written, a value a secret row refuses (C4-5 K3, A25 `evidence.py replay`): `permits` `action: secret_write`, `paths` the one literal file the refused write or script names (an entry ending in `/` refused, door: name one file), `target` the row id `hits` named (one entry per row); its text names file, row and line, never the value (a batch holding the value is itself refused by K3); `ask.py` copies `paths` and `target` both into the row, which opens that row on that file only and is never a `write` or `publish` (the scopes stay apart, Live decisions); an exec command holding a match names no file and has no `secret_write`: its door is the value written to a file first, whose write her word may open.» Old: «history kept; comparison -> no `allow` option.» New: «history kept; comparison -> no `allow` option; a `secret_write` entry (a table row id, `tests/fixtures/form.txt`) answered `allow` -> one row holding both `paths` and `target`; one whose `paths` ends in `/` -> refused, door naming one file (SD-1).»
 - FA: one question road for every leave. test: K18 in `test_ask.py`.
 
-**SD1-P21** C4-5 keys, inside OB2-P8's New (0 at HEAD, once in OB-2; disjoint from SD1-P16). Applies after OB2-P8. Old: «and that door's `ask.py answer` call allowed by the same hook (P15);» New: «and that door's `ask.py answer` call allowed by the same hook (P15); a value the work needs as written (a product test's secret-shaped fake) -> door "ask the person (`ask.py ask` with `permits` `action: secret_write`, the file and the row id, never the value, C4-3)", that call allowed by the same hook; before refusing, the hook calls `record.permitted(story, "secret_write", path=<file>, target=<row id>)` per hit and allows the write when every hit has a live row, journaled with each row id, the `permissions` row ids and the latest `seq`, as K2; in `mode: comparison|night` nothing is asked, the door names no permission, the write stays refused and is named in the report (SD-1);»
-- FA: the refused session has her word as a door. test: SD1-P15. The Lead applies the text; the C4-5 stream builds the door string and the call.
+**SD1-P21** C4-5 keys, inside OB2-P8's New (0 at HEAD, once in OB-2; disjoint from SD1-P16). Applies after OB2-P8. Old: «and that door's `ask.py answer` call allowed by the same hook (P15);» New: «and that door's `ask.py answer` call allowed by the same hook (P15); a value the work needs as written (a product test's secret-shaped fake) -> door "ask the person (`ask.py ask` with `permits` `action: secret_write`, the file and the row id, never the value, C4-3); a command holding it: write the value to a file first (that write may take her word), then pass the file", that call allowed by the same hook; before refusing, the hook calls `record.permitted(story, "secret_write", path=<file>, target=<row id>)` per hit and allows the write when every hit has a live row, journaled with each row id, the `permissions` row ids and the latest `seq`, as K2; in `mode: comparison|night` nothing is asked, the door names no permission, the write stays refused and is named in the report (SD-1);»
+- FA: the refused session has her word as a door. test: SD1-P15.
 
 **SD1-P22** part5, A25 edges, keys and test, three Olds (lands with A25, deferred to the last phase). Old: «and refuses a match, door "read it from an environment variable named by `--needs-env` (key `stand` names the secret names, A9)"» New: «and refuses a match, door "read it from an environment variable named by `--needs-env` (key `stand` names the secret names, A9); a value the replay needs as written (a secret-shaped fake the product test sends) -> ask the person (`ask.py ask` with `permits` `action: secret_write`, `paths` the `--file` script, `target` the row id, C4-3)"; before refusing, `evidence.py replay` calls `record.permitted(story, "secret_write", path=<--file>, target=<row id>)` per hit and stores the script when every hit has a live row (her word that the value is no secret, P13), printing the `permissions` row ids; a later write of the stored copy is judged at its own path (C4-5 K3); in `mode: comparison|night` nothing is asked (SD-1)». Old: «-> refused naming the pattern id, nothing stored;» New: «-> refused naming the pattern id, nothing stored; the same script under a live `secret_write` row for that `--file` and row -> stored, the row id printed; that row for another file -> refused (SD-1);». Old: «stand secret value, through C4-11 `load` and `hits`: K2;» New: «stand secret value, through C4-11 `load` and `hits`: K2; stored under a live `secret_write` row for its file and row, refused for another file (SD-1);»
 - FA: the replay keeps a harmless fake she approved. test: A25 K2 in `test_run_tests.py`.
 
 ## 4. Test lines (strongest first)
 
-- `factory/tests/test_secret_rows.py` (where C1-8 places it) hits {parity ids, B2 words, SD1-P5's rows} | AR-15, C4-11 K2b.
-- `factory/tests/test_hooks.py` C4-5 {encoded write refused, `<secret>` rewrite and harmless twin allowed; `secret_write`: door's `ask.py ask` allowed, her `allow`, the write allowed and journaled, another row or file refused, comparison refused, nothing asked} | P13, P15, SD-1.
+- `factory/tests/test_secret_rows.py` (where C1-8 places it) hits {parity ids over C4-11 K5's set and K2b's words, B2 words, SD1-P5's rows} | AR-15, C4-11 K2b.
+- `factory/tests/test_hooks.py` C4-5 {encoded write refused, `<secret>` rewrite and harmless twin allowed; `secret_write`: door's `ask.py ask` allowed, her `allow`, the write allowed and journaled, another row or file refused, a command refused with the file road and allowed reading that file, comparison refused, nothing asked} | P13, P15, SD-1.
 - `forge/tests/test_hooks.py` K5b in `test_scan_staged` and `test_pre_commit_judges_git_index_file`; the row staging the live table proves no view of it matches | C4-10.
-- `factory/tests/test_record.py` K14 both-match | C3-1. `factory/tests/test_ask.py` K18 both fields | C4-3. `factory/tests/test_run_tests.py` A25 K2 | A25 (last phase).
+- `factory/tests/test_record.py` K14 both-match | C3-1. `factory/tests/test_ask.py` K18 both fields, a `/` entry refused | C4-3. `factory/tests/test_run_tests.py` A25 K2 | A25 (last phase).
 - No row for `rows.py`, `stand.py`, `collect.py`, `ask.py` redaction: each passes `load`'s value, and the parity row proves the one reading (OB-2 review F17).
 
 Every token is assembled at run time; every backslash escape is built from code points.
@@ -181,7 +191,7 @@ Every token is assembled at run time; every backslash escape is built from code 
 
 ## 6. Readers
 
-No readers list was attached to the brief. Each changed thing, its readers and their state:
+No readers list was attached. Readers and their state:
 - `secret_rows` (`hits(table, ...)`, the views, the printed value):
   - changes: `secret_scan.py` (C4-10, SD1-P8)
   - unchanged text, wider refusal: `secrets.py` (C4-5), `evidence.py replay` (A25)
@@ -198,6 +208,7 @@ No readers list was attached to the brief. Each changed thing, its readers and t
   - new readers: `secrets.py` (C4-5, SD1-P21); `evidence.py replay` (A25, SD1-P22)
   - unchanged:
     - the `outward_write` hook and X5 `outward_permitted`: they call `write` or `publish`, and a `secret_write` row never matches
+    - the `.bin` door (frame 2a, C4-5 edges, A25 Delivers): unchanged, it asks `permitted` for `write`, a `secret_write` row never matches
     - a `delivery` row's `permission`
     - part 4 ("opens only its `action` and `paths`", still true)
     - part 4-2 (fetched content never grants)
@@ -239,7 +250,7 @@ Blind spots:
 9. Name `secret_write`, not "pass" (`passes` is another section).
 10. The row id rides in `target` (as `branch_switch`'s object): no new field; one entry per row.
 11. Her question reuses cause `outward_permission` and its fixed options: no new cause.
-12. A `paths` entry ending in `/` keeps the frame's reading; the scope is the performer's judgment shown to her (AR-29), no narrower code check.
+12. A `secret_write` `paths` entry is one literal file, `ask.py` refusing one ending in `/` (F1); which file and row is the performer's judgment shown to her (AR-29).
 
 ## 8. DoD and trail
 
@@ -278,7 +289,7 @@ Dispatch manifest for the builders:
   - Overlap: Grep for an Old containing any r1 anchor (`permitted\(`, `the literal scope`, `one `permissions` row`, `branch_switch`, `reads no `words``, `ask.py answer` call allowed`, `needs-env`) over `2026120*-draft*.md` gives 2 hits, both PN-2 (PN2k, PN2m), and both on spans SD-1 does not touch. The same shape for `K14 a performer`, `no `allow` option`, `equals the target`, `A permission needs no refused`, `AR-29\); readers` gives 0. Control: the first Grep's PN-2 hits.
   - `secret_write`: 0 hits before this draft. Control: `branch_switch` hit.
   - The reader and blind-spot Greps of section 6.
-- Not measured (no shell): `wc -c` of this file (`estimate, not verified`: about 37,000 bytes; the Lead runs `wc -c`; over 40,000 -> `decomposable:` SD1-P18 to P22 as their own part); `refs.py check` (the Lead runs it); live hook state: environment check is outside this role's tools -- a tier with Bash is needed.
+- Not measured (no shell): `wc -c` of this file (`estimate, not verified`: about 39,600 bytes after r2; the Lead runs `wc -c`; over 40,000 -> `decomposable:` SD1-P18 to P22 as their own part); `refs.py check` (the Lead runs it); live hook state: environment check is outside this role's tools -- a tier with Bash is needed.
 
 ## 9. Forks (options, ruling)
 
