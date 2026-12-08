@@ -269,7 +269,20 @@ def test_closed_records_history_and_factory_design(tmp_path, files, code, frags,
 REC_ROWS = [
     ([OLD, NEW, rec(3, text=None, executed_in=["W-9"])], 1, ["W-3: executed_in: W-9 no such record"], "L-119: a missing id in a record's executed_in is red"),
     ([OLD, NEW, rec(3, open="waits for W-1")], 0, ["listed: W-3: open: W-1 superseded by W-2"], "L-119: a superseded id in a record's text is listed"),
+    ([OLD, NEW, rec(3, open="waits for W-1")], 0, ["listed: W-3: open: W-1 superseded by W-2"], "F1: another record citing a superseded id is still listed"),
 ]
+
+
+def test_record_citing_itself_or_its_supersedes_not_listed(tmp_path):
+    """F1 (t-9572): W-1 is superseded; its own `open` field names itself and W-2 names the id it supersedes."""
+    got, out = run(world(tmp_path, [rec(1, open="W-1"), rec(2, supersedes="W-1", open="W-1")]), "check")
+    assert got == 0 and "W-1 superseded" not in out, out
+
+
+def test_factory_design_absent_is_listed(tmp_path):
+    """F2 (t-9572): the review's own line; exit stays 0."""
+    got, out = run(world(tmp_path, [OLD, NEW]), "check")
+    assert got == 0 and "listed: factory design absent: not judged" in out, out
 
 
 @pytest.mark.parametrize("records,code,frags,why", REC_ROWS, ids=[r[3][:40] for r in REC_ROWS])

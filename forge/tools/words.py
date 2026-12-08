@@ -220,12 +220,14 @@ def line_findings(rel, n, line, records):
     return red, listed, len(ids)
 
 
-def exist_findings(where, text, records, super_red):
+def exist_findings(where, text, records, super_red, skip=()):
     """L-119, L-38, L-85: (red, listed, count) of the W-/D- ids in one text judged for existence only; a superseded id is red
     when super_red (the factory design, an open record), else listed (a closed record, a history note, a registry record)."""
     red, listed, sup, known = [], [], superseded(records), by_id(records)
     ids = ["%s-%s" % m.groups() for m in CITE_RE.finditer(text)]
     for rid in ids:
+        if rid in skip:  # F1 (t-9572): a record citing itself or the id it supersedes is not a finding
+            continue
         if rid not in known:
             red.append("%s: %s no such record" % (where, rid))
         elif rid in sup:
@@ -270,6 +272,8 @@ def worklist_findings(root, rel, records):
 def factory_design_findings(root, records):
     """L-119: workers read the factory design as live, so a missing or superseded id there is red (no scope judgement)."""
     red, listed, count = [], [], 0
+    if text_lines(root, FACTORY_DESIGN) is None:  # F2 (t-9572): absent reads as not judged, never as silently green
+        return red, ["factory design absent: not judged"], count
     for n, line in enumerate(text_lines(root, FACTORY_DESIGN) or [], 1):
         r, li, c = exist_findings("%s:%d" % (FACTORY_DESIGN, n), line, records, True)
         red, listed, count = red + r, listed + li, count + c
@@ -410,7 +414,8 @@ def registry_findings(records):
         listed += ["%s rests on %s, superseded by %s" % (r.get("id"), w, sup[w]) for w in rests if w in sup]
         for k, t in judged_texts(r):  # L-119: ids inside text, basis, executed_in, open: missing red, superseded listed
             if k in REC_FIELDS:
-                r1, l1, _ = exist_findings("%s: %s" % (r.get("id"), k), t, records, False)
+                r1, l1, _ = exist_findings("%s: %s" % (r.get("id"), k), t, records, False,
+                                          (r.get("id"), r.get("supersedes")))
                 red, listed = red + r1, listed + l1
     return red, listed
 

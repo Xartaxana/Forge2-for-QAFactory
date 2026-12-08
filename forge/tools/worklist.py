@@ -270,7 +270,7 @@ def ordered(recs, day):
 
 
 def passed_tag(r, tag):
-    return tag if r.get("release") == "yes" and r["state"] not in ("done", "dropped") and tag and r.get("marked_after_tag") != tag else None
+    return tag if r.get("release") == "yes" and r["state"] not in words.CLOSED and tag and r.get("marked_after_tag") != tag else None
 
 
 def hist(rec, ts, frm, to, note="", **extra):
@@ -390,7 +390,7 @@ def cmd_repeat(root, a):
             raise Refuse(bad)
         ts = now_ts()
         rec.setdefault("repeats", []).append({"date": ts, "source": a.source})
-        if rec["state"] in ("dropped", "done"):
+        if rec["state"] in words.CLOSED:
             kept = {k: rec.pop(k) for k in ("reason", "commit", "answer") if k in rec}
             hist(rec, ts, rec["state"], "open", "reopened by repeat; kept %s" % json.dumps(kept, ensure_ascii=False))
             rec["state"] = "open"
@@ -551,7 +551,7 @@ def store_or_none(root):
 def visible_records(recs, day, who, release):
     visible = [r for r in recs if r["state"] in ("open", "in_work") or is_due(r, day)]
     if release:
-        visible = [r for r in recs if r.get("release") == "yes" and r["state"] not in ("done", "dropped")]
+        visible = [r for r in recs if r.get("release") == "yes" and r["state"] not in words.CLOSED]
     if who:
         visible = [r for r in visible if r.get("for", "lead") == who]
     return visible
@@ -584,7 +584,7 @@ def view_counts(recs, cards, kinds, day, tag, due_n):
     counts = {"open": sum(1 for c in cards if c["state"] == "open"), "in_work": sum(1 for c in cards if c["state"] == "in_work"),
               "total": len(cards), "held": sum(1 for r in recs if r["state"] == "held" and not is_due(r, day)), "redecide": due_n,
               "for_architect": sum(1 for c in cards if c["for"] == "architect"), "for_owner": sum(1 for c in cards if c["for"] == "owner"),
-              "release_open": sum(1 for r in recs if r.get("release") == "yes" and r["state"] not in ("done", "dropped")),
+              "release_open": sum(1 for r in recs if r.get("release") == "yes" and r["state"] not in words.CLOSED),
               "release_passed": sum(1 for r in recs if passed_tag(r, tag)),
               "per_kind": {k: sum(1 for c in cards if c["kind"] == k) for k in kinds},
               "per_priority": {p: sum(1 for c in cards if c["priority"] == p) for p in PRIO}}
@@ -651,7 +651,7 @@ def cmd_list(root, a):
         return 0 if note.startswith("no") else 2
     for r in ordered(data["records"], today()):
         hay = json.dumps(r, ensure_ascii=False).lower()
-        if (a.all or a.state or a.grep or r["state"] not in ("done", "dropped")) and all(
+        if (a.all or a.state or a.grep or r["state"] not in words.CLOSED) and all(
                 (not v or r.get(k, "lead") == v) for k, v in (("topic", a.topic), ("kind", a.kind), ("state", a.state), ("for", a.for_))) \
                 and (not a.grep or a.grep.lower() in hay):
             print("%s %s %s %s %s: %s" % (r["id"], r["state"], r["kind"], r["topic"], r.get("priority", "-"), r["text"]))
