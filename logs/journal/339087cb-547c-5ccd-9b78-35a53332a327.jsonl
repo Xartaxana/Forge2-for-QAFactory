@@ -385,3 +385,4 @@
 {"ts": "2026-12-08T11:52:33Z", "task": "t-9636", "event": "dispatch", "by": "lead", "note": "role:designer handle:a41e784b9110c7bee"}
 {"ts": "2026-12-08T11:52:33Z", "task": "t-9635", "event": "dispatch", "by": "lead", "note": "role:designer handle:ad7a08ec090fdaaa2"}
 {"ts": "2026-12-08T11:52:47Z", "task": "t-9627", "event": "return", "by": "lead", "note": "p2b r1 38577 B (wc -c): N2-N7, U1 written (C4-4 two roads, G4.5, C3-3 lines); F1 settled by W-379; F2 G4.5-unmet clauses routed to p2a (t-9626)"}
+{"ts": "2026-12-08T11:52:58Z", "task": "t-9629", "event": "return", "by": "lead", "note": "p2e r1: E1-E5, U1, U7-U10 fixed; refs green after the round"}
