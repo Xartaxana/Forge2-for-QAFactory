@@ -1282,3 +1282,12 @@
 {"ts": "2026-12-08T20:42:43Z", "task": "t-9798JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a5eb1116f423c59f5 node: PN-2 reviewed:189bfc48ac0e"}
 {"ts": "2026-12-08T20:42:48Z", "task": "t-9798JGZ", "event": "dispatch", "by": "lead", "note": "node: PN-2; critic re-review: blocker, reviewed:189bfc48ac0e, handle a5eb1116f423c59f5"}
 {"ts": "2026-12-08T20:46:11Z", "task": "t-9784JGZ", "event": "return", "by": "lead", "note": "designer: HP-1 r1, passages HP-P1..P18, card C4-13, 39634 bytes (wc -c), refs green; fork F-HP4 decided by the Lead (a) ask.py --scope project with a person key"}
+{"ts": "2026-12-08T20:46:37Z", "task": "t-9799JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9799JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T20:46:37Z", "task": "t-9800JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9800JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T20:46:37Z", "task": "t-9801JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9801JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T20:47:09Z", "task": "t-9799JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a2ab288a6fabdbe80 node: SF-1 reviewed:c6fa08fdf042"}
+{"ts": "2026-12-08T20:47:10Z", "task": "t-9801JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a2e34320d7f643316 node: HP-1 reviewed:c6fa08fdf042"}
+{"ts": "2026-12-08T20:47:10Z", "task": "t-9800JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a7c1331368e5a0677 node: OB-1 reviewed:c6fa08fdf042"}
+{"ts": "2026-12-08T20:47:19Z", "task": "t-9799JGZ", "event": "dispatch", "by": "lead", "note": "node: SF-1; critic re-review: tier, reviewed:c6fa08fdf042, handle a2ab288a6fabdbe80"}
+{"ts": "2026-12-08T20:47:19Z", "task": "t-9800JGZ", "event": "dispatch", "by": "lead", "note": "node: OB-1; critic re-review: tier, reviewed:c6fa08fdf042, handle a7c1331368e5a0677"}
+{"ts": "2026-12-08T20:47:19Z", "task": "t-9801JGZ", "event": "dispatch", "by": "lead", "note": "node: HP-1; critic re-review: blocker, reviewed:c6fa08fdf042, handle a2e34320d7f643316"}
