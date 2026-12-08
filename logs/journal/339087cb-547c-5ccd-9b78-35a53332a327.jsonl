@@ -445,3 +445,7 @@
 {"ts": "2026-12-08T12:15:51Z", "task": "t-9648", "event": "dispatch", "by": "lead", "note": "role:designer handle:a102cbb02c5ffff34"}
 {"ts": "2026-12-08T12:15:51Z", "task": "t-9649", "event": "dispatch", "by": "lead", "note": "role:designer handle:a10839104ab1628c4"}
 {"ts": "2026-12-08T12:15:51Z", "task": "t-9647", "event": "dispatch", "by": "lead", "note": "role:designer handle:a2cd8f7621dc8bcdd"}
+{"ts": "2026-12-08T12:17:34Z", "task": "t-9645", "event": "return", "by": "lead", "note": "p3a r2: U20 applied in P21, P26, P34; wc -c and refs measured by Lead; waits critic re-review with p2b"}
+{"ts": "2026-12-08T12:17:58Z", "task": "t-9648", "event": "return", "by": "lead", "note": "p2d r2: N1 fixed in F-p1 (critic text plus U29 clause); 39762 B wc -c; refs green"}
+{"ts": "2026-12-08T12:17:58Z", "task": "t-9648", "event": "accept", "by": "lead", "note": "basis: critic re-review forge/specs/reviews/20261208-spec-walk-p2de-rereview.md (t-9641) fit_with_fixes; fixes checked by Lead: fix diff adds only N1 in F-p1 and log lines, fixed: F-p1, border 0; 39762 B, refs green"}
+{"ts": "2026-12-08T12:17:58Z", "task": "t-9611", "event": "accept", "by": "lead", "note": "basis: critic re-review forge/specs/reviews/20261208-spec-walk-p2de-rereview.md (t-9641) fit_with_fixes; fixes checked by Lead: fix diff adds only N1 in F-p1 and log lines, fixed: F-p1, border 0; 39762 B, refs green"}

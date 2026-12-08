@@ -3,9 +3,9 @@
 Brief `forge/specs/20261208-spec-walk-p2-4-brief.md` row p3a; plan v6 rulings А-Л. Target: `forge/specs/20261125-forge2-light-factory-spec-part5.md` (part 5). Each Old quote counted once in part 5 at `/home/user/wt/merge-20261208` (base cd2b6e0 per the dispatch: `estimate, not verified`, no shell; `git -C /home/user/wt/merge-20261208 rev-parse --short HEAD`).
 designer: this file. manifest-skip: test -- spec text only, no factory code, no builder (as in phase 1). Cards in scope: A24, A25. No heading or card id changes; no heading starts with a card id.
 
-## Revision r1 (t-9631)
+## Revision r2 (t-9645)
 
-Lines per finding: fix log at the end. R3 touches section 1 (a full rewrite by rule); texts the log names nowhere are unchanged.
+One line per finding: fix log at the end (r1 t-9631: R3 touched section 1, a full rewrite; r2: F1 only). Texts the log names nowhere are unchanged.
 
 ## 1. Scope, invariants, checks, variety
 
@@ -115,7 +115,7 @@ P20 (REPLAY RUN, the reference check). Old: `runs the row's command with `{file}
 New: `runs the row's command with `{file}` replaced by the stored path (cwd as any run; a `stored: reference` row first re-hashes the script: changed or missing -> the run does not start, results `setup_stopped`, line "replay <id> changed or missing at <path>", door "record it again (`evidence.py replay`, superseding <id>)"),`
 
 P21 (REPLAY RUN, the verdict source). Old: `An assertion-bearing replay records the tested obligation results from the matching runner form, or by exit code when no form matches (0 = every expectation in the script held; non-zero = red).`
-New: `An assertion-bearing replay records the tested obligation results from a matching runner form (a helper, never a condition: ruling Е, C4-4), or by exit code when no form matches (0 = every expectation in the script held; non-zero = red); the run row says which (`summary: by exit code`), and whether the outcome agrees with its evidence is the critic's at the tests gate (G4.C, P27). A replay run by the project's own tool is a `run_tests.py record --replay` run; C4-4's two roads hold (U1): a `command_from: agent` run gets the critic's one re-run, a `record` run counts only with evidence the critic opens, a probe replaces neither; the rest is C4-4's one text (brief T5, by p2b), cited, never restated.`
+New: `An assertion-bearing replay records the tested obligation results from a matching runner form (a helper, never a condition: ruling Е, C4-4), or by exit code when no form matches (0 = every expectation in the script held; non-zero = red); the run row says which (`summary: by exit code`), and whether the outcome agrees with its evidence is the critic's at the tests gate (G4.C, P27). A replay through the project's own tool is a `run_tests.py run --replay` run with the agent's command (`command_from: agent`: the critic's one re-run), or a `record --replay` run where code cannot reach the tool (proven only by evidence the critic opens, else kept and shown "by the agent's word, no proof", W-383); a probe replaces neither; the rest is C4-4's one text (U1), cited, never restated.`
 
 P22 (NOT A THIRD KIND, the honest reason). Old: `the replay is evidence that the pass repeats; coverage counts it manual.`
 New: `the replay is evidence that the pass repeats; coverage counts it manual. With no capture tool the manual verdict closes by the reason `executed by agent, no evidence: <why>` (C4-4, N8), never by the replay: a replay records that the pass repeats, never what the agent saw (P26); a replay recorded for such a case stands beside the reason and never replaces it.`
@@ -133,7 +133,7 @@ P26 (deps + the three questions). Old: `- deps: C3-1, C3-3, C3-5, C4-3, C4-4, C2
 New:
 ```
 - deps: C3-1, C3-3, C3-5, C3-6 (`evidence_place`, S2), C3-7 (cases written by the delivering performer), C4-3, C4-4 (the evidence contract, brief T5), C2-3..C2-5, C4-2, A9 (key `stand` secret names, person-only, S10), A14, A21; frame 2e (unread content); F107, F108.
-- project differs: the replay's language, driver and form -> the performer's road, named by `--command` (open variety, axis 3); the project's runner -> its `runner-forms.yaml` row when one matches, else exit code, said on the run row (ruling Е); a replay run by the project's own tool -> `run_tests.py record --replay` (C4-4); where evidence lives -> key `evidence_place` (S2), a project evidence folder inside the granted roots followed without a question, outside them the person's word; a script of any size or encoding -> kept (by reference over `replay_max_bytes`; ruling Л); the project's secrets -> never in the script, read from variables named by `--needs-env` (safety, AR-15); the project's case store and report forms -> the replays listed in the form taken (C3-5, C3-7); making them part of the project's regression suite -> the person's (P24); the red-cause list, `kind: replay`, `stored`, `undecoded_at` -> n/a -- package-internal (rulings И, Д; `other` and the person's own words stay free); `replay_rewrites_max` -> n/a -- the factory's own loop threshold, passed by the person's word (ruling К).
+- project differs: the replay's language, driver and form -> the performer's road, named by `--command` (open variety, axis 3); the project's runner -> its `runner-forms.yaml` row when one matches, else exit code, said on the run row (ruling Е); a replay run by the project's own tool -> `run_tests.py run|record --replay` as C4-4's two roads say; where evidence lives -> key `evidence_place` (S2), a project evidence folder inside the granted roots followed without a question, outside them the person's word; a script of any size or encoding -> kept (by reference over `replay_max_bytes`; ruling Л); the project's secrets -> never in the script, read from variables named by `--needs-env` (safety, AR-15); the project's case store and report forms -> the replays listed in the form taken (C3-5, C3-7); making them part of the project's regression suite -> the person's (P24); the red-cause list, `kind: replay`, `stored`, `undecoded_at` -> n/a -- package-internal (rulings И, Д; `other` and the person's own words stay free); `replay_rewrites_max` -> n/a -- the factory's own loop threshold, passed by the person's word (ruling К).
 - free agent: no -- a free agent would also keep the script it drove the product with and hand it over; the card adds what such an agent skips: a tool-recorded copy or reference with its sha256 (P26), a secret scan before storing (safety), one replay run showing the script repeats, and G4.2's presence check that a manual case says replay or why not (free words); no template, no size or encoding limit.
 - third question: `evidence.py replay` -- kept by the owner for manual-pass evidence (W-353, ruling Е) and safety (the one secret table, AR-15): a free agent can save a script but cannot record it beyond its own word (P26); `run_tests.py run|record --replay` -- helper binding the run to the record (form parsing optional, ruling Е); `exit_check.py` G4.2 -- gate; `critic.py` replay criterion -- gate; `docs_build.py` -- helper, `facts` only (C3-5); `export_md.py` -- leaves (plan decision 3): the replay goes into the cases the performer writes.
 ```
@@ -165,7 +165,7 @@ New: `K7 the `test_report` facts list each live replay under "Replays to keep as
 ### 2.5 Part 5 sections 4-6 lines restating A25
 
 P34 (section 4). Old: `A25: replays stored under `evidence/` by `evidence.py` (the one evidence writer), run by `run_tests.py` (the one runner); exit code decides only for `--replay` runs without a form; `{file}` placeholder; `unclear` is a red-cause row asked in the existing `bug_or_not` form; limits 262144 bytes and 2 rewrites (temporary data rows).`
-New: `A25: replays stored under key `evidence_place` (default `<story>/evidence/`, S2) by `evidence.py` (the one evidence writer), run by `run_tests.py` (the one runner; `record --replay` for the project's own tool); exit code decides only for `--replay` runs without a form, said on the run row; `{file}` placeholder; `unclear` is a red-cause row asked in the existing `bug_or_not` form; 262144 bytes is the copy threshold (over it a reference, ruling Л) and 2 rewrites a loop threshold with a person's door (ruling К) (temporary data rows).`
+New: `A25: replays stored under key `evidence_place` (default `<story>/evidence/`, S2) by `evidence.py` (the one evidence writer), run by `run_tests.py` (the one runner; the project's own tool: `run_tests.py run|record --replay` as C4-4's two roads say); exit code decides only for `--replay` runs without a form, said on the run row; `{file}` placeholder; `unclear` is a red-cause row asked in the existing `bug_or_not` form; 262144 bytes is the copy threshold (over it a reference, ruling Л) and 2 rewrites a loop threshold with a person's door (ruling К) (temporary data rows).`
 
 P35 (section 5). Old: `C3-5 (beyond section groups; replays handover; manual_pass_report line; `unclear` section);`
 New: `C3-5 (facts lists and default-form items: "Looked at beyond" in two groups, replays in Left to you, per-case replay in `manual_pass_report`, section `unclear`, the replay in `export-cases.md`);`
@@ -271,10 +271,11 @@ Blind spots (critic.md readers search): Grep -i `spec-part5|replay_max_bytes|rep
 
 - Q1 (C4-8 `amended by: A25`; p2b's card and the map): closed by U12 -- A25 no longer amends C4-8 (P18, P24); form per p3 R7 (U6): the phase-5 amended-by pass strikes `A25` with no prose and adds the map's existing "not an amendment:" line. Drafted (a) and (b) withdrawn.
 
-## Fix log (r1, t-9631)
+## Fix log (r1 t-9631, r2 t-9645)
 
-- R3 -> fixed: the scan reads the whole script as S11 decodes, never only the part before `undecoded_at` -> P19, P30; class: section 1 (checks row, adversarial input), P6, P15, P28, P32, section 6.
-- R4 -> fixed: P38, P39, P40; section 3 rows 9, 19; no other pin (Grep -i `report (prints|lists|shows|line)|test_report (lists|shows|prints)|prints the`, part 5: rest B14 or tools).
-- R9, U9 -> fixed: trail "part 5 whole"; no `<file>:<n>` left.
+- R3 -> fixed: whole-script scan as S11 decodes -> P19, P30; class: section 1, P6, P15, P28, P32, section 6.
+- R4 -> fixed: P38, P39, P40; section 3 rows 9, 19.
+- R9, U9 -> fixed: trail "part 5 whole"; no `<file>:<n>`.
 - U12 -> Q1 closed, form per R7, U6 -> Forks, P36.
-- U14 -> P21 cites C4-4's two roads (U1 class). U1-U8, U10, U11, U13 -> other drafts'.
+- F1 (U20, U14) -> fixed: P21 in the critic's text (C4-4's two roads, the W-383 clause); siblings P26, P34 "`run_tests.py run|record --replay` as C4-4's two roads say".
+- U23 -> checked: no Old here sits in part 5's `## 7. Trail`. Other U rulings -> other drafts'.

@@ -1,7 +1,10 @@
-# Spec walk, phase 2d: cards A1-A6 (part 4) made light (t-9611 r0; fix round r1 t-9635, 08.12.2026)
+# Spec walk, phase 2d: cards A1-A6 (part 4) made light (t-9611 r0; fix rounds r1 t-9635, r2 t-9648, 08.12.2026)
 
 designer: this file, for the Lead's acceptance (brief row p2d; seams T1-T7, U1-U19). r1: fix log at the end. Every Old quote was found once (Grep, regex-escaped) in part 4 (F-p1: in the frame) at `/home/user/wt/merge-20261208` as checked out (HEAD cd2b6e0 per the dispatch: `estimate, not verified`, no shell). Old and New are delimited by « »; a New replaces exactly its Old; all else stays byte-identical; no id, heading or `amended by:` line changes.
 manifest-skip: owns -- none named beyond the handoff file.
+
+## Revision r2 (t-9648; re-review t-9641, U29)
+- N1 -> fixed (F-p1, 3.0): the critic's "a mock base: A7 (F75, at first need)" plus U29's clause (an answer to a question is written at once).
 
 ## 1. Frame of this draft
 
@@ -79,7 +82,7 @@ manifest-skip: owns -- none named beyond the handoff file.
 
 **S1-p1** (section 1, axis 1; ruling Г; F4 agreed). Old: «  - axis 1: held by table -- test-file forms (`runner-forms.yaml` column `test_files`, A2) applied inside a product root; unknown value -> no write inside a product root: a separate tests root named in the test plan, else the one root question.» New: «  - axis 1: held by key|role -- test-file forms: globs the `plan` performer finds in the project's own tests, proposed in "Where tests go", written to the `repositories` row by the person's G3.P approval (A2, ruling Г); a `runner-forms.yaml` row's `test_files` is a helper, never a condition; unknown value -> no write inside a product root until the one root question is answered, other work goes on.»
 
-**F-p1** (file: frame `20261125-forge2-light-factory-spec.md`, 2a row `at_stop`; U5). Old: «moves as on approved, journals it,» New: «moves the state as on approved, journals it, and confirms nothing and asks nothing: what the stop would confirm (sources, understanding and assumptions at G1.P; the test plan, its late REQs and proposed tests at G3.P; a root: 2e) runs no approval move, stays unconfirmed, is listed in the report facts as "awaiting your word" (C3-5), and her answer at G6.P confirms it (U5);»
+**F-p1** (file: frame `20261125-forge2-light-factory-spec.md`, 2a row `at_stop`; U5). Old: «moves as on approved, journals it,» New: «moves the state as on approved, journals it, and confirms nothing and asks nothing: what the stop would confirm (sources, understanding and assumptions at G1.P; the test plan, its late REQs and proposed tests at G3.P; a root: 2e; a mock base: A7 (F75, at first need)) runs no approval move, stays unconfirmed, is listed in the report facts as "awaiting your word" (C3-5), and her answer at G6.P confirms it, while an answer she gives to a question (`answer:<qid>`) is her word, written at once (U5);»
 
 ### 3.1 Passages of card A1 (Caps and the cut)
 
@@ -303,23 +306,11 @@ Given (`facts:`): `python -B forge/tools/dispatch.py context --all --owns <spec 
 - Measured with Grep (regex-escaped, `-o`): each Old -> one hit in its file (r1: 12 new part 4 Olds, 12 distinct hits; F-p1: 1 in the frame); passages sharing a line do not overlap.
 - Not read: parts 4-2, 4-3, 5-10 bodies; `forge/PRINCIPLES.md`.
 - similar: waived-stop moves also in C4-1 (p2a), A7 `mock_base` (p2e, E3); report/rebuild words in A7-A36 (T3).
+- r2: re-review t-9641; U24, U29; frame 2a `at_stop` at the base (1 hit). similar: A2-p10 "confirmed at G3.P" (consistent, left).
 - Size: Grep multiline `(?s).{1}` count plus a non-ASCII offset calibrated on r0 (count 39921, 40268 bytes by the Lead's `wc -c`) -- `estimate, not verified`.
 
 ## Forks
 none -- F1 by U5 (F-p1), F2 by U16 (W-380: A1-p9), F3 by U17 (W-381: A6-p9), F4 agreed (S1-p1).
 
-## Revision r1 (fix log, t-9635)
-- D1: forks closed, 7-9 cut; size an estimate.
-- D2: A1-p11..p13, A3-p13, A4-p12, A5-p11 (night waits for its card).
-- D3: A2-p6 (the hook's matcher), K8 in A2-p9.
-- D4: A3-p12 (C4-1, C4-3; T6).
-- D5: A4-p13, p14; A6-p10.
-- D6: A5-p10 test line.
-- D7: A5-p1.
-- U5 (F1): F-p1 (frame 2a, once); cited in A3-p3, A4-p2, A5-p6; 1.1; row 30.
-- U9: no `<file>:<n>` (none in r0; new Olds avoid the base's tokens); D1.
-- U10: as D2, D5.
-- U16 (F2, W-380): A1-p8..p11, p13; rows 2, 5; 5; 6.
-- U17 (F3, W-381): A6-p9; row 31; 1.1; 5.
-- F4: S1-p1.
-- Other rulings name no p2d text: not applied (U15: A3-p4 names the key only).
+## Revision r1 (t-9635)
+- D1-D7, U5, U9, U10, U16, U17, F4: fixed (re-review t-9641 tables).
