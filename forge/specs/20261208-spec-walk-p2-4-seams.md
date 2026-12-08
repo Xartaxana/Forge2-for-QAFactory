@@ -26,4 +26,8 @@ Seams T1-T7 and the writer column are the brief's (`forge/specs/20261208-spec-wa
 | U15 | `stops_waived` shape (p2a P2A-5, p2ab N1) | A map, one row per stop id, each with its own `answer:<qid>` (`stops_waived.<stop id>`); the C3-6 key row text is applied by the Lead at apply from p2a's P2A-5. The same refusal count in A1, A26, A28 (p2a P2A-6) is applied by the Lead. p2a over the cap splits in two files by its own line: p2a1 = C4-1 with C3-2/C3-3/frame 2a; p2a2 = C4-2, C4-3. | p2a |
 | U16 | the story wall cap at 100 percent (owner word W-380; p2d F2) | The ladder goes to the 2nd rung first: the conductor decides (let the running launch finish, or stop); the person is asked only when the conductor does not decide. The numbers stay defaults with a door; C4-7 counts cuts of honest work per stage. | p2d |
 
-Owner forks still open, asked one at a time: p2d F3 (the document-language free-agent residual), A37 Q1 and Q2. p2d and A37 run their fix rounds after her answers.
+| U17 | document language (owner word W-381; p2d F3) | F3 (a): repository documents stay English until the person's word sets `doc_language`; no question is asked, a found text never sets it; A6's free-agent line names the residual (English documents in a non-English repository until she speaks) as accepted by W-381. | p2d |
+| U18 | the secret table as the only gate (p2c F5, p2cf N5) | F5 (a), as written: the table alone gates and outward exits are refused; full fail-closed (b) is not taken. | p2c |
+| U19 | A37 apply and the gate budget item (owner word W-382; A37 Q1, Q2) | Q1: A37 is applied once its fix round passes the critic's re-review (W-382). Q2 (a), decided by the Lead: the "45 to 46" item leaves the owner's list; A37 adds no row; a later card that adds a row asks its own raise. | A37 |
+
+Owner forks: none open (W-379..W-382 answered them).
