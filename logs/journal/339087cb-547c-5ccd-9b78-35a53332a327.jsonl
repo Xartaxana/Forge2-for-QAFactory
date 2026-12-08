@@ -633,3 +633,5 @@
 {"ts": "2026-12-08T14:07:57Z", "task": "t-9690", "event": "accept", "by": "lead", "note": "verdict accepted: lines per finding, kind search with control (no_move 26 hits), trail present"}
 {"ts": "2026-12-08T14:07:57Z", "task": "t-9687", "event": "reject", "by": "lead", "note": "failure_class: recon; attempt: 4; critic t-9690 blockers 21, 22 in r4 text; card ceiling of four rounds reached -> Architect (D-39)", "cause": "recon"}
 {"ts": "2026-12-08T14:08:09Z", "task": "t-9687", "event": "escalated", "by": "lead", "note": "architect: L-14 part 2 reached the four-round ceiling; critic t-9690 blockers 21, 22 (F1-d source unnamed); work-list record L-152"}
+{"ts": "2026-12-08T14:08:51Z", "task": "t-9692", "event": "prepare", "by": "lead", "note": "prepared: builder t-9692", "issued": true, "role": "builder", "owns": ["forge/tools/journal.py", "forge/tests/test_token_tools.py", ".claude/agents/builder.md", ".claude/agents/critic.md", "forge/calibration.md"], "dod": "`python -B -m pytest -q forge/tests/test_token_tools.py`"}
+{"ts": "2026-12-08T14:09:15Z", "task": "t-9692", "event": "dispatch", "by": "lead", "note": "role:builder handle:aaddaf72c1761cd5f"}
