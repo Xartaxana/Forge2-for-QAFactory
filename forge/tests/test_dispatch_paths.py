@@ -303,3 +303,18 @@ def test_shared_cut_and_glob_keep_old_outputs():  # L-134: the old edge outputs 
     assert dispatch.cut("a" * 201, True) == "a" * 201
     assert (dispatch.hit("forge/tools/x.py", "forge/tools/*.py", False), dispatch.hit("forge/tools/a/x.py", "forge/tools/*.py", False)) == (True, False)
     assert size_ratchet.glob("a/b", "a/*") and not size_ratchet.glob("a/b/c", "a/*")
+
+
+# expected from: worklist L-138 (an empty owns refused, never stored '.') and L-90 (a refused `new` shows no issued id; a pass prints it)
+@pytest.mark.parametrize("owns,code,issued", [
+    ([""], 1, False), (["", ""], 1, False), (["  "], 1, False), (["x/a.py", ""], 1, False),
+    (["/elsewhere/q.py"], 1, False), (["x/a.py"], 0, True),
+])
+def test_new_refusal_prints_no_id(tmp_path, capsys, owns, code, issued):
+    seeded(tmp_path)
+    put(tmp_path, "x/a.py", b"")
+    assert dispatch.main(["--root", str(tmp_path)] + list(BASE) + ["--owns"] + owns) == code
+    out = capsys.readouterr().out
+    assert (("task: t-" in out) == issued) and (issued or not code or "(not issued" in out or "task:" not in out)
+    j = tmp_path / "logs/journal/s1.jsonl"
+    assert (j.exists() and '"event": "prepare"' in j.read_text()) == issued
