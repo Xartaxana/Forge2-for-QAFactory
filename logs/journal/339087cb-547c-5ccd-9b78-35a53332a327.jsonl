@@ -769,3 +769,6 @@
 {"ts": "2026-12-08T15:40:31Z", "task": "t-9723", "event": "dispatch", "by": "lead", "note": "role:critic handle:acded920f50749638 node: L-156 reviewed:fc32d94632745b8d91e1e61adfdfa612283d6afc"}
 {"ts": "2026-12-08T15:40:56Z", "task": "t-9721", "event": "return", "by": "lead", "note": "scout: 47 board cards; 9 B cards stale or leaning stale"}
 {"ts": "2026-12-08T15:41:05Z", "task": "t-9721", "event": "accept", "by": "lead", "note": "trail checked: worklist.py line 3 names B21, t-2125-b21-acceptance-2 holds blocker F4 as quoted; B1, B6, B7, B10, B16, B20, B21 specified -> in_work; B2, B11 kept (L-12 K8 open); dropped: done for B1, B11 -- no acceptance record"}
+{"ts": "2026-12-08T15:47:22Z", "task": "t-9723", "event": "return", "by": "lead", "note": "critic: fit_with_fixes, 0 blockers, findings 1-6 one clause each"}
+{"ts": "2026-12-08T15:47:22Z", "task": "t-9723", "event": "accept", "by": "lead", "note": "verdict lines, findings 1-6, seam notes and trail read"}
+{"ts": "2026-12-08T15:47:22Z", "task": "t-9722", "event": "accept", "by": "lead", "note": "basis: critic; t-9723 fit_with_fixes; fixes checked by Lead: rereview2, findings 1-6 fixed in PG3, PG2, PG7, section 1, PG35, PG6, readers; PG8 note fixed (same class); part 1 39402 B"}
