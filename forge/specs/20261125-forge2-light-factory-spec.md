@@ -320,7 +320,7 @@ Order: phase 0; phases 1, 2 in parallel; C2-8 before phase 3; 3 after 1; 4 after
 | stage-chain spike | C2-8 | phase 3 not dispatched |
 | craft pages | C2-2..C2-5 | W1 names the page; stage not launchable; phase 3 uses fixture pages |
 | `record.yaml` | `record.py init` | readers refuse, door `record.py init` |
-| any `factory/data/*.yaml` | its card | `rows.py` refuses the launch by name |
+| any `factory/data/*.yaml` | its card | `rows.py` refuses the launch by name; a file of a card not yet built is not expected: one `not built: <file> (<card>)` operator line at `run_stage.py start` (A27, PL12) |
 | `secret-patterns.yaml` | C1-5 | both secret hooks fail closed |
 | `knowledge.yaml` | first `knowledge.py` write | defaults with `absent_means`; performer finds facts; asks at first need |
 | `repositories` key | first answer or find | each root outside `work_root` asked once (2e) |
