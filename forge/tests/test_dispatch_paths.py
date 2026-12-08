@@ -387,3 +387,19 @@ def test_crap_clause(tmp_path, role, path, want):
     args[2] = role
     got, out = run("dispatch.py", args, tmp_path)
     assert got == 0 and ("crap_ratchet.py --list, none above crap_limit" in out) == want
+
+
+# expected from: dispatch t-9586 edges (a builder owning a mechanism path gets the commit-line clause, after the crap clause; others none)
+@pytest.mark.parametrize("role,path,want", [
+    ("builder", "forge/tools/x.py", True), ("builder", "forge/tests/test_x.py", False),
+    ("critic", "forge/tools/x.py", False), ("builder", "CLAUDE.md", True),
+])
+def test_mech_clause(tmp_path, role, path, want):
+    seeded(tmp_path)
+    put(tmp_path, path, b"")
+    args = list(BASE[:-2]) + ["--test", "none -- t", "--owns", str(tmp_path).replace("\\", "/") + "/" + path]
+    args[2] = role
+    got, out = run("dispatch.py", args, tmp_path)
+    line = next(r for r in out.splitlines() if r.startswith("duties: "))
+    assert got == 0 and ("and `tier: builder`" in line) == want
+    assert "crap_limit; a commit" in line or "crap_ratchet" not in line or not want

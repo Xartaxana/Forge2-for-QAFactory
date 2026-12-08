@@ -52,6 +52,9 @@ DUTIES = ("one verification run after your last edit, its output in your hand-ba
 # L-100: journal.py::beyond reached complexity 24 over crap_limit 20 unseen until the pre-push crap job (02.12.2026)
 CRAP_CLAUSE = ("; report the complexity of every function you touched from python -B forge/tools/crap_ratchet.py --list, "
                "none above crap_limit")
+# calibration 1 finding 1: 37 of 94 mechanism-path commits carried no axis line, 12 of them builders'
+MECH_CLAUSE = ("; a commit on a mechanism path carries `axis 1: covered | queued | n/a <why>` or "
+               "`axes: not a mechanism (<why>)`, and `tier: builder`")
 ENVWORD = re.compile(r"[A-Za-z_]\w*=")  # a segment's leading word (foreign_write.parse's own test)
 FOREIGN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "foreign_write.py")
 HEAD = re.compile(r"^(%s):(.*)$" % "|".join(re.escape(n) for n in NAMES))
@@ -376,7 +379,7 @@ def refusal(a):
     return None
 
 
-def header(a, task, owns, dod, carry):
+def header(a, task, owns, dod, carry, rels=None):  # rels: the repo-relative owns when `owns` is printed under a worktree base
     rows = ["task: %s" % task, "role: %s" % a.role, caps_line(a.root, a.role)]
     for n, paths in (("given", a.given), ("owns", owns)):
         rows += ["%s:" % n] + ["`%s`" % q if " " in q else q for q in paths]
@@ -386,8 +389,18 @@ def header(a, task, owns, dod, carry):
         rows.append("test: %s" % (a.test or ""))
     if carry:
         rows.append(carry)
-    rows.append("duties: " + DUTIES + (CRAP_CLAUSE if a.role == "builder" and any(code_owns(q) for q in owns) else ""))
+    rows.append("duties: " + DUTIES + (CRAP_CLAUSE if a.role == "builder" and any(code_owns(q) for q in owns) else "")
+                + (MECH_CLAUSE if a.role == "builder" and on_mechanism(rels or owns, a.root) else ""))
     return "\n".join(rows) + "\n"
+
+
+def on_mechanism(rels, root):
+    """Calibration 1 finding 1: a builder owning a mechanism path is told its commit line. Any failure: no clause, never a crash."""
+    try:
+        got = mechanism_paths(rels, root).replace(" (size_ratchet.MECH not read)", "")
+    except Exception:  # noqa: BLE001 -- the header is still printed
+        return False
+    return got != "none"
 
 
 def owns_forms(a, task, bases):
@@ -594,7 +607,7 @@ def prepared(a, loaded, carry, bases, ctx):
         dod = "`%s`" % dod
     rels, shown = owns_forms(a, task, bases)
     buf = io.StringIO()  # L-90: the diagnostics are held until the verdict, so a refused call never shows an id as issued
-    head = header(a, task, shown, dod, carry)
+    head = header(a, task, shown, dod, carry, rels)
     code = clash = None
     try:
         with contextlib.redirect_stdout(buf):
