@@ -1,10 +1,10 @@
-# Onboarding card OB-1: route `onboarding`, its stage and topics (t-9778JGZ, draft r3 by the Lead, 08.12.2026)
+# Onboarding card OB-1: route `onboarding`, its stage and topics (t-9778JGZ, draft r4 by the Lead, 08.12.2026)
 
 ## Revision r3 (re-review t-9794JGZ; the Lead's fix after two designer rejects)
-- F21-F27 of re-review t-9800JGZ -> OB-P17, K8, test, steps 2 and 4, deps, Start, sections 5, 7, title; F28, F29 at placement (the Lead)
+- F21-F27 of re-review t-9800JGZ -> OB-P17, K8, test, steps 2 and 4, deps, Start, sections 5, 7, title; F28, F29 at placement (the Lead); F30, F31 of t-9806JGZ and N4 of t-9801JGZ (OB-P10 cites C4-13 alone) -> title, this block, OB-P10
 - F15, F17 -> ratchet line, F-OB8 (W-409JGZ)
 - F16 -> Start, OB-P17, dependency note: header `follows: onboarding`, the brief prints the request's route (PN-2)
-- F18 -> step 2: entries from the batch's printed ids
+- F18 -> step 2: entries after the batch (F24: from the rows it wrote)
 - F19 -> step 3: C3-6 CALLERS, GK-1 (W-405JGZ)
 - F20 -> step 3: the answer id in `needs`
 - F8, F10 (Lead) -> OB-P10 cites C4-13; card C4-12 (heading `### C4-12`, removed at placement), in every New
@@ -121,7 +121,7 @@ Node OB-1 of worklist L-169JGZ (owner:W-393JGZ). **Adds:** card OB-1, row OB.1, 
 
 **OB-P9b** part 4-2, A10 Delivers (3). Old: «takes only `--source answer:<question id>` and checks in the record that the answer row is tool-written by `ask.py`» New: «takes only `--source answer:[<story>/]<question id>` and checks in that story's record (the launch's story when the source names none; C4-12) that the answer row is tool-written by `ask.py`»
 
-**OB-P10** part 4-2, A19 Delivers. Old: «Phase 5 onboarding reuses this page (one road). START.md also names `run_stage.py start --chat-language` (A5) and the three starts of C4-1:» New: «Onboarding (C4-12) reuses this page (one road): after the version line comes the host profile step -- a profile shipped for this harness, else the profile the session assembles from the harness documentation, accepted point by point by `host_adapter.py probe` (C4-13, node HP-1; W-398JGZ, W-404JGZ; its one question on the hook registration, W-408JGZ, is HP-1's); a probe that proves no launch without a person leaves the agent-led path, said once in plain words (C4-1, W-403JGZ) -- then a start. START.md also names `run_stage.py start --chat-language` (A5) and the four starts of C4-1: `start --route onboarding` for the project's onboarding (once; again at the person's word);»
+**OB-P10** part 4-2, A19 Delivers. Old: «Phase 5 onboarding reuses this page (one road). START.md also names `run_stage.py start --chat-language` (A5) and the three starts of C4-1:» New: «Onboarding (C4-12) reuses this page (one road): after the version line, the profile step (C4-13; W-398JGZ, W-404JGZ, W-408JGZ), then a start. START.md also names `run_stage.py start --chat-language` (A5) and the four starts of C4-1: `start --route onboarding` for the project's onboarding (once; again at the person's word);»
 
 **OB-P11** part 3b, C4-1 Delivers. Old: «`run_stage.py start --story --route story --mode <m> [--stage <entry>]`» New: «`run_stage.py start --story --route <id> --mode <m> [--stage <entry>]` (`<id>` a `routes.yaml` row: `story`, `onboarding` (C4-12))»
 
