@@ -97,7 +97,23 @@ Decision D-42. Judged as a task first (W-373): critic t-9708 closes "each is a o
 - Round: one r3 by the Lead (prescribed fixes), then a critic re-review of the fix diff and the verdict. Part 1 has 1,006 bytes left (`wc -c`, the verdict's note 10): new text goes to part 1b. A blocker from text r3 did not touch returns here.
 - Waits: the part 1 apply, then part 2 + 2c and R21.
 
+## L-89 parallel sessions, two rejects of the draft: the ids half goes; the landing is git's own merge with the store tool as merge driver
+
+Decision D-43. Judged as a task first (W-373). The ids half (N1, N2, N4's id text, N5; W-390) is right and fit by the critic's lines 1-4, 9; it waits for nothing in the landing and goes as its own draft now.
+
+The landing half grew a second git beside git: a path listing (`take`, `both`), a `merge -s ours` run by the store tool, and a hook row (N6) chasing spellings of `git merge`. R1 and R3 are properties of that road, and each fix round found new ones. The cause is one fact: a sealed whole-file store cannot be merged as text. Only that needs code.
+
+- Shape: the three-way judge of a store (base, ours, theirs -> one sealed store) is one pure function per store. Git calls it as a merge driver: `.gitattributes` names the driver for `forge/worklist.yaml` and `forge/owner-words.yaml`; the session start hook sets the driver command in the clone's git config (idempotent).
+- A neighbour's branch lands by an ordinary `git merge <ref>`. Git merges every other path, writes the merge commit, and refuses over a dirty store -- all by itself.
+- No driver configured, or the driver refuses: git stops, the store is in conflict with stages 1-3 in the index. The door: the same function run by hand over those stages; or abort, `set` on one side, merge again.
+- Dropped: the path listing, the tool's own `-s ours` merge, N6 whole, invariant I7. No hook row guards `git merge`.
+- R2 stays and is the core of the new N3, by the critic's wording: append-only lists unioned, dicts judged key by key, a rule named for every field; a true two-sided conflict -> the driver exits non-zero. R5 (a), (c), (d) stay; R4's readers are answered for the files the two new drafts touch.
+- Measured first (`measure/runs/20261208-merge-driver-probe/result.md`, git 2.43.0, the cloud host): driver and clean tree -> exit 0, both sides' records, two parents; dirty store -> exit 2, nothing changed; driver fails or is not configured -> exit 1, stages 1-3. Windows is not measured: the new draft's first test row measures it; the by-hand door holds either way.
+- Rule (c) in the main checkout and a merge stopped on a conflict: the hand door ends in a commit of the merge; the designer states its one form (the Lead rules it if rule (c) must name it).
+- Round: the ids draft is the existing draft cut to N1, N2, N4, N5 (a resubmission, critic re-review of the cut). The landing is a new short draft by a designer, one critic pass as a plan.
+
 ## Told to the owner
+- L-89 (D-43): record numbers with a session tag go ahead as decided (W-390); the landing of a neighbour session's records is redone simpler -- git merges, the store tool only merges its own file; the hook against hand merges is dropped.
 - L-156 (D-42): the pre-start gaps draft part 1 stands; one last round by the Lead with the fixes named; a test run recorded from the project's CI may carry the build its source states.
 - L-152 (D-41): the list of what a skipped stop left unconfirmed is read from the story record, where the skip is written; its clause leaves the L-14 draft as a short draft of its own. L-153: the five-projects fix draft stands; three fixes named, one last round.
 - Factory language (D-40): Go, one executable, shipped in the repository, unsigned; the forge stays in Python; the factory code line ceiling is removed (W-389). The follow-up is one record for the Lead, L-154.
