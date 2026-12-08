@@ -753,3 +753,5 @@
 {"ts": "2026-12-08T15:29:07Z", "task": "t-9719", "event": "dispatch", "by": "lead", "note": "role:scout handle:a8b77011d897ad1bb node: L-15"}
 {"ts": "2026-12-08T15:31:08Z", "task": "t-9720", "event": "prepare", "by": "lead", "note": "prepared: designer t-9720", "issued": true, "role": "designer", "owns": ["forge/specs/20261208-go-followups-draft.md (new)"], "dod": "`wc -c forge/specs/20261208-go-followups-draft.md` at most 40000; `python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T15:31:22Z", "task": "t-9720", "event": "dispatch", "by": "lead", "note": "role:designer handle:a2465c05f95f32e5e node: L-154"}
+{"ts": "2026-12-08T15:33:32Z", "task": "t-9719", "event": "return", "by": "lead", "note": "scout: table of PL1-PL24, E1-E11 with patterns"}
+{"ts": "2026-12-08T15:33:32Z", "task": "t-9719", "event": "accept", "by": "lead", "note": "trail checked: PL1 not applied spot-verified by my grep (plan line 863 keeps the old Defekty fabriki sentence); PL7 Closed-by grep count 1 matches; working-tree read = HEAD (tree clean)"}
