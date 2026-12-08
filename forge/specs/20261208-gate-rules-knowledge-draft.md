@@ -11,19 +11,19 @@ manifest-skip: DoD run `python -B forge/tools/refs.py check` -- no Bash in this 
 ### 1.1 What closes which finding
 | finding (scout) | closed by |
 |---|---|
-| gates Q1: How checked has no page key, states no predicates or doors | GK-P2 (page key stated: the stage rows, A21), GK-P4 (line form: id, when, predicate, debt words, doors), GK-P3 (key) |
-| gates Q2: relaunch passes ids, not debt text | GK-P14, GK-P15, GK-P16 |
-| gates Q2: `passes` door names no performer move | GK-P1 (frame 2c door field: every door a move, `passes` reached by `ask.py ask`), GK-P4 head line, GK-P10 |
-| gates Q3: exit 3 has no move; after_critic rows unreachable before the critic | GK-P9 (performer's move on exit 3), GK-P4 (after-critic mark), GK-P6 (`--when after_critic` is the launcher's); the launcher's move on exit 3: fork F-GK1 |
+| gates Q1 no page key, no predicates or doors | GK-P2 (page key: the stage rows, A21), GK-P4 (line form), GK-P3 |
+| gates Q2 relaunch ids, not debt text | GK-P14, P15, P16 |
+| gates Q2 `passes` door, no performer move | GK-P1 (2c door field), GK-P4 head line, GK-P10 |
+| gates Q3 exit 3; after_critic rows | GK-P9 (performer's move), GK-P4 (mark), GK-P6; launcher's move: F-GK1 |
 | gates Q4 (a) ids not text | GK-P14 |
-| gates Q4 (b) `result_per_obligation` branches only in card text | GK-P9 (the row's `debt` words say what counts and what does not, so the page line carries it) |
-| gates Q4 (c) D1 door "a fix round" | D1 is `after_critic`: its line carries the mark (GK-P4); its door already names the performer's act ("the performer revises the document"), unchanged |
-| gates Q4 (d) X5 door not usable | GK-P1 (the door is the `ask.py ask` call; for X5 that is C4-3's `outward_permission` question), GK-P10 K1 |
-| knowledge Q1: `knowledge.py` missing from the tool lines | GK-P6, GK-P8; agent-led brief: dependency note N1 (PN-2) |
-| knowledge Q2: who may add | GK-P12 (Callers) |
-| knowledge Q3: no common instruction | GK-P5 (one line under the C3-2 fence, one home), GK-P7 |
-| knowledge Q4: the person's new instruction at a stop; caller after an answer unnamed | GK-P5, GK-P12, GK-P14 (answer verbatim with its question id) |
-| knowledge: `publish_commands` `any` vs A10 | judged: kept `any`, reason written (GK-P13); the row itself is PN-2's anchor (N2) |
+| gates Q4 (b) `result_per_obligation` branches | GK-P9 (the `debt` words say what counts) |
+| gates Q4 (c) D1 "a fix round" | `after_critic` mark (GK-P4); its door already names the performer's act |
+| gates Q4 (d) X5 door | GK-P1 (the `outward_permission` `ask.py ask` call, C4-3), GK-P10 |
+| knowledge Q1 tool lines | GK-P6, P8; agent-led brief: N1 (PN-2) |
+| knowledge Q2 who may add | GK-P12 |
+| knowledge Q3 common instruction | GK-P5, P7 |
+| knowledge Q4 her new instruction; caller after an answer | GK-P5, P12, P14 |
+| `publish_commands` `any` vs A10 | kept, reason written (GK-P13); the row is PN-2's anchor (N2) |
 
 `refusal_relaunch_max` unchanged (data, 2). No new gate row, tool, key or field.
 
@@ -116,7 +116,7 @@ Readers-search blind spots (critic.md, Review form):
 
 ### 1.9 project differs / free agent
 - project differs: How checked line form, the head line, the relaunch block, exit codes and door wording -> n/a -- package-internal. What the project knows (commands, conventions, environments and addresses, rules, her new instructions) -> entries or keys the performer writes, found (`found:<how>`) or from her answer, never a factory change (frame 2g, W-360). A project's own review checklist -> an entry (A21, unchanged). The common line's wording -> n/a -- package-internal.
-- free agent: no -- a free agent knows what it is aiming at and keeps its own notes. Without this node a performer would guess at a gate it cannot see and lose its notes between launches, worse than the free agent. With it, the performer reads every rule with its doors before work, gets the exact debts and moves after a refusal, and has one tool to read more and keep what it learns.
+- free agent: no -- a free agent keeps its own notes and sets its own bar. Without this node a performer guesses at a gate it cannot see, worse than the free agent. With it, the performer reads every rule and door before work, gets the exact debts after a refusal, and has one tool to read and keep knowledge.
 
 ## 2. Node GK-1 (builder's frame)
 - node: GK-1 (L-172JGZ); edits cards C2-1, A21, C3-2, C3-3, C3-6, C4-1 and frame 2c by the passages of section 3; builds inside those cards' owns (`factory/tools/pages_check.py`, `factory/tools/context.py`, `factory/data/gate-rules.yaml`, `factory/tools/exit_check.py`, `factory/tools/run_stage.py` and their tests) when they are built; no file of its own.

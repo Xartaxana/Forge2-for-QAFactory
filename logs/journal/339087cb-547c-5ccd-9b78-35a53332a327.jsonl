@@ -1231,3 +1231,6 @@
 {"ts": "2026-12-08T20:20:53Z", "task": "t-9794JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a4fe62c73c968dbf6 node: OB-1 reviewed:fbe7b1d"}
 {"ts": "2026-12-08T20:20:59Z", "task": "t-9794JGZ", "event": "dispatch", "by": "lead", "note": "critic: node: OB-1 re-review: blocker, reviewed:fbe7b1d"}
 {"ts": "2026-12-08T20:20:59Z", "task": "t-9777JGZ", "event": "return", "by": "lead", "note": "designer: SF-1 r2, full rewrite, findings 1-14 mapped, no forks"}
+{"ts": "2026-12-08T20:21:26Z", "task": "t-9795JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9795JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T20:21:40Z", "task": "t-9795JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:ab5709dadbf3d536b node: SF-1 reviewed:a4b9210"}
+{"ts": "2026-12-08T20:21:50Z", "task": "t-9795JGZ", "event": "dispatch", "by": "lead", "note": "critic: node: SF-1 re-review: blocker, reviewed:a4b9210, with W-405JGZ cuts"}
