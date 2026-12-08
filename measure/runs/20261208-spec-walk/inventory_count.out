@@ -1,0 +1,5 @@
+t-9211 rows 71 class {'I': 13, 'I/P': 1, 'O': 15, 'O/P': 1, 'P': 25, 'P/I': 1, 'P/O': 1, 'P/R': 1, 'R': 10, 'R/I': 3} differs {'a': 14, 'b': 11, 'c': 2, 'd': 19, 'e': 25} non-I differs {'a': 12, 'b': 10, 'c': 1, 'd': 15, 'e': 20}
+t-9212 rows 142 class {'I': 29, 'O': 20, 'P': 58, 'R': 33, 'R/O': 1, 'R/P': 1} differs {'a': 25, 'b': 29, 'c': 5, 'd': 27, 'e': 56} non-I differs {'a': 20, 'b': 28, 'c': 5, 'd': 26, 'e': 34}
+t-9213 rows 50 class {'I': 17, 'O': 7, 'P': 15, 'R': 11} differs {'?': 2, 'a': 14, 'b': 7, 'c': 1, 'd': 5, 'e': 21} non-I differs {'?': 1, 'a': 5, 'b': 6, 'c': 1, 'd': 4, 'e': 16}
+t-9214 rows 69 class {'I': 14, 'O': 18, 'P': 24, 'R': 13} differs {'?': 7, 'a': 12, 'b': 12, 'c': 2, 'd': 6, 'e': 30} non-I differs {'a': 10, 'b': 11, 'c': 2, 'd': 5, 'e': 27}
+total {'rows': 332, 'non_I': 259, 'non_I_a': 47, 'non_I_c': 9, 'non_I_e': 97, 'non_I_b': 55, 'non_I_d': 50}
