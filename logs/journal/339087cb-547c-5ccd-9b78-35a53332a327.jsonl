@@ -535,3 +535,5 @@
 {"ts": "2026-12-08T12:56:18Z", "task": "t-9667", "event": "dispatch", "by": "lead", "note": "role:critic handle:ad3ecf52834e18985 reviewed:1d54757"}
 {"ts": "2026-12-08T12:58:25Z", "task": "t-9661", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 252854 of 250000 spend 14132143"}
 {"ts": "2026-12-08T12:58:50Z", "task": "t-9661", "event": "return", "by": "lead", "note": "designer draft L-14: 27 details land in C2-2, C4-3, TQ-46 already applied; forks F1-F3"}
+{"ts": "2026-12-08T12:59:19Z", "task": "t-9668", "event": "prepare", "by": "lead", "note": "prepared: critic t-9668", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T12:59:30Z", "task": "t-9668", "event": "dispatch", "by": "lead", "note": "role:critic handle:a788b09d5a9cb0a75 reviewed:04b92fb3665b8759b63b56c6c21d2b9724595585"}
