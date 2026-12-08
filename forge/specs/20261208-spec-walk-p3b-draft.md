@@ -128,10 +128,7 @@ New: "C3-5 (facts list and default-form item \"Looked at beyond the requirements
 - Old: "`export_md.py`, `critic.py` -- unchanged (new values printed as text)." New: "`critic.py` -- unchanged (new values read as text); `export_md.py` leaves (decision 3; named as a reader nowhere, S8)."
 - Old: "- `f/data/knowledge-keys.yaml`: `knowledge.py` (unchanged code), `context.py` -- changes here." New: "- `f/data/knowledge-keys.yaml`: untouched by A26 (no `perturbations` row, decision 9); the axis and flaky-policy entries live in `knowledge.yaml`, read through `knowledge.py applicable` and printed by `context.py`'s knowledge block (C3-2, C3-6; unchanged code here)."
 
-**P26** (section 7, the frame's rows A26 reads; ruling U7, X7 due at every exit, S6; A26 now relies on X7: P11, K7). Old: "the frame's gate rows X1-X6, G2, G4.2, G5, D1-D3 and its axis walk"
-New: "the frame's gate rows X1-X7 (X7 since the spec walk, 08.12.2026), G2, G4.2, G5, D1-D3 and its axis walk"
-
-Untouched (byte-identical): the A26 heading, `amended by:` line, amends C2-4, C2-1, C3-1, A36 r1, A24 r2, NEW `perturbations.yaml`, STAGE 2, NOT ASKED, EXIT (1)-(4), ANSWERS, PAGE WORLDS, deps, K1-K2, K4-K6, K9-K11, K13-K16, every other carry line, all of B15, section 7 but P26's line, and "Fix round 2026-11-26".
+Untouched (byte-identical): the A26 heading, `amended by:` line, amends C2-4, C2-1, C3-1, A36 r1, A24 r2, NEW `perturbations.yaml`, STAGE 2, NOT ASKED, EXIT (1)-(4), ANSWERS, PAGE WORLDS, deps, K1-K2, K4-K6, K9-K11, K13-K16, every other carry line, all of B15, all of section 7 (the 26.11 Trail, history: U23), and "Fix round 2026-11-26".
 
 ## 3. Rulings, one row per inventory row (t-9213, A26)
 
@@ -158,7 +155,7 @@ Untouched (byte-identical): the A26 heading, `amended by:` line, amends C2-4, C2
 - p1b A26 (key `perturbations` -> entries `applies: <the exploring stage>`, decision 9): taken, P3, P4, P6, P11, P14, P15 (K7), P18, P23-P25; adapted: "the exploring stage" read as the stages whose craft set holds `deep-look` (`tests`, `reds`; the explore launch is a `reds` group), because a planned exploratory check at `tests` walks with `deep-look` (F111 (a)); `applies` takes stage ids only (C3-6 Entries).
 - p1c A26 (reruns before `flaky` a project default, К): taken, P5, P8, P12, P20, P16 e9; adapted: an entry, not a key (decision 9; ruling U6 reads T7's "default key" for reruns as "a default, kept as a knowledge entry").
 - Coordinator, 08.12 (apply review S-a; gate-row count after X7): taken, P1, P2, and the same pinned value in F113 (b), P22 (Fix the class). No gate row is added by A26.
-- U7 (X1-X7 in part 6): taken, P26; the only `X1-X6` in part 6 at the base (Grep count 1).
+- U7 (X1-X7 in part 6): part 6's one `X1-X6` (Grep count 1 at the base) is the 26.11 Trail, history, left (U23); P26 dropped.
 - Seams cited, not written: T3 (P7 wording), T7 (P12), S11 (P16 e9), S12 (P16 e6), D-38 and S1 (untouched: A26 holds no stop).
 
 ## 5. Edges with invariants (written in P15, P16; summary)
@@ -219,7 +216,7 @@ Both forks are closed by ruling U6 (the Lead, 08.12.2026); the options stay belo
 - R7 (form of Q2) -> fixed: Q2 rewritten to R7's form, the pass texts given; section 6 map and C3-6 lines; P6 head.
 - R8 (explore exit and X7) -> settled by U13: the explore exit owes X7, scoped and ended like X1; no node needed; A36's text is p2f's, cited here.
 - U6 -> fixed: Q1 and Q2 closed (Forks); section 1 К bullet, section 3 OLD LIMITS row, section 4 p1c line, section 8 bullets 1 and 3 (T7 read as a default kept as an entry; `no_stale` -> `no_unresolved` the Lead's at apply), P24 New.
-- U7 -> fixed for part 6: P26 (the one `X1-X6` there, section 7); section 4 line; "Untouched" list.
+- U7 -> part 6's one X1-X6 is the 26.11 Trail, history, left (t-9642 F4, U23): P26 dropped; section 4 line; "Untouched" list.
 - U13 (my question 1) -> fixed: C4, P16 e8+e9 and the section 5 summary now cite U13 (the explore exit owes X7 over its own `docs_given`); no second text.
 - U9 -> nothing to fix: no `<file>:<n>` in this draft (trail).
 - U12 -> nothing to change: p3c F1 (a) agreed also closes this draft's C1 (p3 review forks).
