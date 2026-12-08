@@ -50,6 +50,15 @@ def no_harness_env_file(monkeypatch):
     monkeypatch.delenv("CLAUDE_ENV_FILE", raising=False)
 
 
+@pytest.fixture(autouse=True)
+def cwd_in_tmp_no_git_env(tmp_path, monkeypatch):
+    """L-53: a row that journals (hio.io.journal, a hook body) runs at tmp_path with GIT_* cleared, so an empty or bad root can
+    never reach the checkout of the process cwd (two stray lines landed in the live s1.jsonl from a linked worktree)."""
+    monkeypatch.chdir(tmp_path)
+    for k in [k for k in os.environ if k.startswith("GIT_")]:
+        monkeypatch.delenv(k)
+
+
 def tok():
     return "ZQX" + "K" + "123456789012"
 
@@ -923,17 +932,17 @@ def call(root, tp, tool="Read", agent="a1", **ti):
     return hook("budget.py", ["--root", root], root, json.dumps(p).encode())
 
 
-def call_wall(root, tp, mp, age=None):
+def call_wall(root, tp, mp, age=None, seed=None, tool="Read", **ti):
     """F2 (review t-9117): the wall rows run in-process with the clock frozen at one T, so no spawn time moves the verdict; the sidecar
-    says the worker's first call was `age` s ago."""
+    says the worker's first call was `age` s ago. A seed dict (t0, last_at, said, handoff) is the sidecar's own fields (t-9569)."""
     import budget
     mp.setattr(budget.time, "time", lambda: 1e9)
     mp.chdir(root)
     for k in [k for k in os.environ if k.startswith("GIT_")]:
         mp.delenv(k)
-    if age is not None:
-        put(root + "/logs/budget/a1.json", json.dumps({"t0": 1e9 - age, "role": "builder", "task": "t-1"}))
-    code, err, info = budget.evaluate({"session_id": "s1", "transcript_path": tp, "agent_id": "a1", "tool_name": "Read", "tool_input": {}}, root)
+    if age is not None or seed:
+        put(root + "/logs/budget/a1.json", json.dumps({**({"t0": 1e9 - age} if age is not None else {}), "role": "builder", "task": "t-1", **(seed or {})}))
+    code, err, info = budget.evaluate({"session_id": "s1", "transcript_path": tp, "agent_id": "a1", "tool_name": tool, "tool_input": ti}, root)
     return code, err + "\n".join(info)
 
 
@@ -1073,6 +1082,7 @@ def test_budget_state_fail_closed(tmp_path, side, ctx, tool, ti, cause, after, e
     evs = events(root)
     assert [g[0] for g in got] == [2, 2, after] and cause in got[0][1]
     assert [e["event"] for e in evs] == [event] and (event == "refuse" or cause in evs[0]["note"])
+    assert ("cut_forced" in json.load(open(root + "/logs/budget/a1.json"))["said"]) == (event == "cut")  # F1 producer: evaluate() marks a forced cut
 
 
 @pytest.mark.parametrize("side", ["{torn", '{"t0": 1, "said": 5}'])
@@ -1242,9 +1252,12 @@ def test_sweep_edges(tmp_path, monkeypatch):
         wt, "startup", sst.worktree_blocks(root), view(), view)[0] and os.path.isdir(wt)
     common = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")[1].strip()
     held = J.take_lock(common + "/forge-sweep.lock")  # a second session sweeping now
-    t0 = time.monotonic()
+    asked, real_take = [], J.take_lock
+    monkeypatch.setattr(J, "take_lock", lambda p, wait_s=None: asked.append(wait_s) or real_take(p, wait_s))  # spy
     assert held is not None and "worktrees: swept by another session now" in sweep(root, view) and os.path.isdir(wt)
-    assert time.monotonic() - t0 < 5  # t-2127 F6: a lock held by another session is not waited for (wait_s=0, LOCK_WAIT_S is 10)
+    # t-2127 F6 / L-48: a lock held by another session is not waited for: the call asks wait_s=0 (the default waits LOCK_WAIT_S, 10 s); no wall-clock bound
+    assert asked == [0]
+    monkeypatch.setattr(J, "take_lock", real_take)
     J.release_lock(held)
     blocks, real = sst.worktree_blocks(root), sst.git_out
     monkeypatch.setattr(sst, "git_out", lambda r, *a: (None, "git exit 128") if a[0] == "rev-parse" else real(r, *a))
@@ -1301,7 +1314,7 @@ def test_stuck_stdout_ends_the_hook_at_once(tmp_path):
              "s.compose=lambda *a:'x'*1000000;sys.exit(s.body({'source':'startup'},'',%r))" % (HOOKS, str(tmp_path)))
     r = subprocess.Popen([sys.executable, "-B", "-c", child], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)  # never read
     try:
-        assert r.wait(timeout=8) == 0
+        assert r.wait(timeout=60) == 0  # a hang guard, not a speed bound (L-48): a hang is forever
     finally:
         r.kill()
         r.stdout.close()
@@ -1590,6 +1603,52 @@ def test_main_checkout_rule(mr):
     os.remove(r + "/u.txt")
 
 
+def scratch_clone(tmp_path, r):
+    """A separate repository (its own toplevel) cloned from r, as a builder's clone under the session scratchpad."""
+    c = str(tmp_path / "scratch-clone")
+    run(["git", "clone", "-q", r, c], tmp_path)
+    return c
+
+
+def test_main_checkout_rule_scratch_clone(mr, tmp_path):  # L-78: git checkout / git -C in a clone that is not the main checkout
+    r, wt = mr
+    c = scratch_clone(tmp_path, r)
+    got = lambda cwd, cmd: fw.main_rule(pay("Bash", cwd=cwd, command=cmd), r)  # noqa: E731 -- the hook passes its root
+    assert got(c, "git checkout -b y") is None and got(r, "git -C %s checkout -b y2" % c) is None  # a clone: allowed, plain and by -C
+    assert got(c, "git -C %s checkout side" % r)[1] == "b" and got(r, "git checkout side")[1] == "b"  # main: still refused
+    assert got(wt, "git checkout side") is None and got(wt, "git -C %s checkout side" % r)[1] == "b"  # linked worktree: today's rules
+    # expected from: dispatch t-9570 edges R1, R2, N1, N2, N3, T1 (bugs-1208b F2): the NAMED tree is judged, its branch and its dirt
+    put(r + "/u.txt", "x\n")  # main dirty, the clone clean: a letter that reads the tree must read the named one
+    m, n = "--git-dir=%s/.git --work-tree=%s" % (r, r), "--git-dir=%s/.git --work-tree=%s" % (c, c)
+    out = str(tmp_path / "out")  # N3: a plain directory, no repository's checkout
+    os.makedirs(out)
+    try:
+        for cwd, cmd, want in (
+                (c, "git %s checkout -b q" % m, "b"), (c, "GIT_DIR=%s/.git GIT_WORK_TREE=%s git checkout -b q" % (r, r), "b"),
+                (c, "git --git-dir %s/.git -C %s checkout -b q" % (r, c), "b"), (c, "git %s checkout side" % m, "b"),
+                (c, "git %s stash" % m, "a"), (c, "git --git-dir %s/.git --work-tree %s reset --hard" % (r, r), "a"),
+                (c, "cd %s && git %s clean -fd" % (c, m), "a"), (c, "git %s checkout -b z" % n, 0),
+                (c, "GIT_WORK_TREE=%s git stash" % r, "a"), (c, "git --work-tree=%s clean -fd" % r, "a"),
+                (wt, "git %s checkout -b q" % m, "b"), (c, "export GIT_DIR=%s/.git; git checkout -b q" % r, "b"),
+                (wt, "git --work-tree=%s checkout HEAD -- ." % out, 0), (wt, "git --work-tree=%s add -A" % out, 0),
+                (c, "git --work-tree=%s checkout HEAD -- ." % out, 0), (c, "git --git-dir=%s --work-tree=%s checkout -b x" % (out, out), "b"),
+                (c, "(export GIT_DIR=%s/.git); git checkout -b q" % r, 0),
+                # N6: a work tree git cannot read, a letter that needs it: judged as main (a failure is not "no repository")
+                (wt, "git --work-tree=%s add -A" % (tmp_path / "nope"), "c")):
+            assert (got(cwd, cmd) or (0, 0))[1] == want, cmd
+    finally:
+        os.remove(r + "/u.txt")
+
+
+def test_journal_rows_leave_the_live_journal_alone(tmp_path):  # L-53: byte compare of the live logs/journal listing and sizes
+    live = (hio.io.main_checkout(ROOT)[0] or ROOT) + "/logs/journal"
+    seen = lambda: sorted((n, os.path.getsize(os.path.join(live, n))) for n in os.listdir(live)) if os.path.isdir(live) else None  # noqa: E731
+    before = seen()
+    for bad in ("", str(tmp_path), str(tmp_path / "nope")):
+        hio.io.journal(bad, "refuse", "t", "s1", "n")
+    assert os.getcwd() == str(tmp_path) and not any(k.startswith("GIT_") for k in os.environ) and seen() == before
+
+
 def test_main_checkout_dirty_submodule(tmp_path):  # t-2134 N1: diff.ignoreSubmodules=all never turns an edited submodule into "clean"
     r, s = mkrepo(tmp_path / "m"), mkrepo(tmp_path / "m" / "sub")
     for p in (s, r):
@@ -1716,3 +1775,51 @@ def test_pre_push_ci_gets_origin_main_as_base(tmp_path, dirty):
 def test_pre_push_ci_without_origin_main_runs_with_no_base(tmp_path):
     code, out, parent, seen = _push68(tmp_path, False)
     assert code == 0 and seen == "unset"
+
+
+# --- budget.py edges of t-9569 (L-142 a, b; L-104). expected from: the Lead's edges lines of the dispatch and the verdict bugs-1208b F1 F4 F7.
+# The printed forms of a `handoff:` value are dispatch.py's header (`handoff: %s`): backticks, ` (new)`, backslashes, a drive letter's case.
+@pytest.mark.parametrize("gap,said,code", [(3601, ["wall", "cut"], 0), (3600, ["wall", "cut"], 2), (100, ["wall", "cut"], 2),
+                                           (3601, ["cut", "cut_forced"], 2)])  # only a gap OVER wall_stop_s resumes; a forced cut survives it (F1)
+def test_resume_restarts_clock(tmp_path, monkeypatch, gap, said, code):
+    root, tp = fx(tmp_path)
+    got = call_wall(root, tp, monkeypatch, seed={"t0": 1e9 - 7259, "last_at": 1e9 - gap, "said": said})
+    st = json.load(open(root + "/logs/budget/a1.json"))
+    assert got[0] == code and (st["t0"] == 1e9) == (gap == 3601) and ("wall clock restarted" in got[1]) == (gap == 3601)
+
+
+@pytest.mark.parametrize("form", ["`%s`", "%s", "%s (new)", "`%s` (new)", "BS"])  # L-142 (b)
+def test_handoff_forms_pass_after_cut(tmp_path, monkeypatch, form):
+    root, tp = fx(tmp_path)
+    rep = str(tmp_path / "rep.md")
+    raw = rep.replace("/", "\\") if form == "BS" else form % rep
+    seed = {"t0": 1e9 - 7000, "last_at": 1e9 - 5, "said": ["cut"], "handoff": raw}
+    assert call_wall(root, tp, monkeypatch, seed=seed, tool="Write", file_path=rep)[0] == 0
+
+
+@pytest.mark.parametrize("handoff,sent,nt,same", [("C:/r/rep.md", "c:\\r\\rep.md", False, True), ("c:\\r\\rep.md", "C:/r/rep.md", False, True),
+                                                  ("rep.md", "REP.md", False, False), ("rep.md", "REP.md", True, True)])
+def test_handoff_drive_case_and_relative(monkeypatch, handoff, sent, nt, same):  # F4: on nt the whole path folds (old normcase), posix is case-exact
+    import budget
+    monkeypatch.setattr(budget.os, "name", "nt" if nt else os.name)
+    assert (budget.norm(handoff, "C:/r") == budget.norm(sent, "C:/r")) == same
+
+
+def test_dispatch_header_form_read(tmp_path):
+    import budget
+    st = budget.fresh()
+    tp = tmp_path / "t.jsonl"
+    tp.write_text(json.dumps({"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "role: builder\nhandoff: `x/rep.md` (new)\n"}]}}))
+    budget.read_dispatch(st, str(tp))
+    assert st["handoff"] == "x/rep.md"
+
+
+@pytest.mark.parametrize("cmd,age,want,hasnt", [  # L-104: AT 4 x hung_after_s the run is still declared, +1 s it is hung; F7: the hung? line names the door
+    ("python exam # forge-long-run", 5000, "long run: pid 201, 5000 s: python exam # forge-long-run", "hung?"),
+    ("python exam # forge-long-run", 14400, "long run: pid 201", "hung?"),
+    ("python exam # forge-long-run", 14401, "hung?: 1 tool calls", "long run: pid"),
+    ("python exam", 5000, "hung?: 1 tool calls", "long run: pid"),
+    ("python exam", 5000, "ends its command with '# forge-long-run' and shows as long run: until 14400 s", "long run: pid")])
+def test_long_run_declared(tmp_path, monkeypatch, cmd, age, want, hasnt):
+    text = hung(tmp_path, monkeypatch, hung_world(wrap(201, 100, age, cmd)))[0]
+    assert want in text and hasnt not in text

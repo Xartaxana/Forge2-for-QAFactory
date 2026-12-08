@@ -75,7 +75,7 @@ queue as a finding, not into this file.
    queries tried; the step is never skipped silently and never padded.
 6. **Where judgment lives is said for every new check or step**: code owns data, a role owns judgment and outcome, the
    person owns intent.
-7. **Universality is answered, axis by axis**: one line per axis of the difference map in the frame, "not touched" or
+7. **Universality is answered, axis by axis**: one line per axis of the variety walk in the frame, "not touched" or
    how the idea keeps it. The other invariants and principles the idea touches are named with how each is kept.
 8. **Siblings and one road**: name the places of the same class that must change together, found by
    `forge/siblings.md`, not by a repo scan, and say that no second road for the same action appears.
@@ -121,7 +121,7 @@ By subject: who acts (code / role / conductor / person) and on what. Where judgm
 | phase | gives on its own | waits for | parallel with |
 
 ## Что затронуто
-Axes of the difference map, one line each; other invariants and principles; siblings from `forge/siblings.md`.
+Axes of the variety walk, one line each; other invariants and principles; siblings from `forge/siblings.md`.
 
 ## Пересечения с работой в ходу
 Ideas and specs in flight; who does what.
