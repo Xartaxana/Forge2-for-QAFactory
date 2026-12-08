@@ -1190,3 +1190,12 @@
 {"ts": "2026-12-08T20:01:27Z", "task": "t-9777JGZ", "event": "dispatch", "by": "lead", "note": "designer: node: SF-1 fix round r2 (review t-9780JGZ, 5 blockers + A29 lease per variant)"}
 {"ts": "2026-12-08T20:01:28Z", "task": "t-9778JGZ", "event": "dispatch", "by": "lead", "note": "designer: node: OB-1 fix round r2 (review t-9782JGZ; W-403JGZ, W-404JGZ settle F-OB5, F-OB6)"}
 {"ts": "2026-12-08T20:01:28Z", "task": "t-9785JGZ", "event": "dispatch", "by": "lead", "note": "designer: node: OB-2, no-base tests root (W-23) and a pasted secret in an answer row (OB-1 review F12 and seam note)"}
+{"ts": "2026-12-08T20:03:03Z", "task": "t-9786JGZ", "event": "prepare", "by": "lead", "note": "prepared: scout t-9786JGZ", "issued": true, "role": "scout", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T20:03:03Z", "task": "t-9787JGZ", "event": "prepare", "by": "lead", "note": "prepared: scout t-9787JGZ", "issued": true, "role": "scout", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T20:03:04Z", "task": "t-9788JGZ", "event": "prepare", "by": "lead", "note": "prepared: scout t-9788JGZ", "issued": true, "role": "scout", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T20:03:47Z", "task": "t-9786JGZ", "event": "dispatch", "by": "lead", "note": "role:scout handle:a02ac2d2d804fde8a"}
+{"ts": "2026-12-08T20:03:47Z", "task": "t-9787JGZ", "event": "dispatch", "by": "lead", "note": "role:scout handle:ab9b4eecb298f8618"}
+{"ts": "2026-12-08T20:03:47Z", "task": "t-9788JGZ", "event": "dispatch", "by": "lead", "note": "role:scout handle:ad30fab6991d5553f"}
+{"ts": "2026-12-08T20:03:53Z", "task": "t-9786JGZ", "event": "dispatch", "by": "lead", "note": "scout: does the executor know its gate rules before exit (owner question 08.12)"}
+{"ts": "2026-12-08T20:03:54Z", "task": "t-9787JGZ", "event": "dispatch", "by": "lead", "note": "scout: do agents know how to use and add project knowledge (owner question 08.12)"}
+{"ts": "2026-12-08T20:03:54Z", "task": "t-9788JGZ", "event": "dispatch", "by": "lead", "note": "scout: stage 5 root cause, grouping by cause, exploratory testing (owner question 08.12)"}
