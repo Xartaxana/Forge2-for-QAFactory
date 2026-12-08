@@ -1082,6 +1082,7 @@ def test_budget_state_fail_closed(tmp_path, side, ctx, tool, ti, cause, after, e
     evs = events(root)
     assert [g[0] for g in got] == [2, 2, after] and cause in got[0][1]
     assert [e["event"] for e in evs] == [event] and (event == "refuse" or cause in evs[0]["note"])
+    assert ("cut_forced" in json.load(open(root + "/logs/budget/a1.json"))["said"]) == (event == "cut")  # F1 producer: evaluate() marks a forced cut
 
 
 @pytest.mark.parametrize("side", ["{torn", '{"t0": 1, "said": 5}'])
@@ -1781,7 +1782,7 @@ def test_resume_restarts_clock(tmp_path, monkeypatch, gap, said, code):
     root, tp = fx(tmp_path)
     got = call_wall(root, tp, monkeypatch, seed={"t0": 1e9 - 7259, "last_at": 1e9 - gap, "said": said})
     st = json.load(open(root + "/logs/budget/a1.json"))
-    assert got[0] == code and (st["t0"] == 1e9) == (gap == 3601)
+    assert got[0] == code and (st["t0"] == 1e9) == (gap == 3601) and ("wall clock restarted" in got[1]) == (gap == 3601)
 
 
 @pytest.mark.parametrize("form", ["`%s`", "%s", "%s (new)", "`%s` (new)", "BS"])  # L-142 (b)
