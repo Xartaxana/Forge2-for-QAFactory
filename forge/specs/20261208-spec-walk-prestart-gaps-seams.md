@@ -14,7 +14,7 @@ Both drafts follow this file: forge/specs/20261208-spec-walk-prestart-gaps-draft
 
 - **R14 (part 2 Q12).** (a): the mutable-resource rule stays in `stand.md`, and `check-selection.md` gets one pointer line to it, so the `plan` performer and its G3.C critic meet it.
 - **R15 (part 2 Q13).** (a): an order across checks lives inside one `check_group`; no row field carries an order across groups.
-- **R16 (part 2 Q14).** Not taken here: B1/B2 (part4b) judge forge role arms, the exam zone the owner holds (W-375); written as a work-list record naming that hold, not drafted.
+- **R16 (part 2 Q14).** Not taken here: B1/B2 (part4b) judge forge role arms, the exam zone the owner holds (W-375); work-list record L-155, not drafted.
 
 ## Seams
 
