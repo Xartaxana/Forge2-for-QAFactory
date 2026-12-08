@@ -563,3 +563,217 @@ def test_tagged_ids_accepted_and_malformed_red(box):
     code, out = box("check")
     assert code == 1 and "L-1KQ" in out
     assert [wl.idnum({"id": i}) for i in ("L-2", "L-10KQZ", "L-1KQ")] == [2, 10, 0]
+
+
+# ---- N2 (landing): the stores' merge driver, the gate, the loss detector. Expected values come from the landing spec card N2 and
+# D-46HOU, D-48HOU (named per row), never from a run. Git rows run real git in a clone of one module-scoped world.
+import words  # noqa: E402
+
+STORE = os.path.join("forge", "worklist.yaml")
+
+
+def sh(root, *a, ok=True):
+    r = subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.editor=true"] + list(a),
+                       capture_output=True, text=True)
+    assert not ok or r.returncode == 0, r.stderr
+    return r
+
+
+def put(root, *a, s="sa"):
+    return wl.main(["--root", str(root), "--session", s] + [str(x) for x in a])
+
+
+def rec_add(root, text, s="sa"):
+    return put(root, "add", "--kind", "task", "--topic", "gates", "--text", text, "--source", "session:s1", "--new", s=s)
+
+
+def word_add(root, n, s="sa"):
+    r = {"kind": "word", "date": "2026-11-25~01:30", "scope": "forge", "scope_by": "owner", "asked": "q%d%s" % (n, s), "carrier": "forge/specs/p.md (h)",
+         "words": "w%d" % n, "executed_in": [], "open": "not traced"}
+    return words.add(str(root), json.dumps(r).encode(), s)
+
+
+@pytest.fixture(scope="module")
+def world(tmp_path_factory):
+    root = tmp_path_factory.mktemp("world")
+    os.makedirs(os.path.join(root, "forge"))
+    for rel in (wl.ROWS, ".gitattributes"):
+        shutil.copy(os.path.join(REPO, rel), os.path.join(root, rel))
+    open(os.path.join(root, words.REG), "wb").write(words.render([]).encode())
+    sh(root, "init", "-q", "-b", "main")
+    assert rec_add(root, "base one") == 0
+    sh(root, "add", "-A"), sh(root, "commit", "-qm", "base")
+    return root
+
+
+@pytest.fixture
+def clone(world, tmp_path, capsys):
+    root = tmp_path / "c"
+    sh(world, "clone", "-q", str(world), str(root))
+    for d in ("tools", "board"):  # the driver resolves forge/tools/worklist.py at the work-tree top (M4)
+        shutil.copytree(os.path.join(REPO, "forge", d), os.path.join(root, "forge", d), ignore=shutil.ignore_patterns("__pycache__"))
+    sh(root, "config", "merge.forge-store.driver", words.driver_want())
+    sh(root, "branch", "theirs")
+    return root
+
+
+def on(root, branch, *fns):
+    """Check out branch, run fns(root), commit by named path."""
+    sh(root, "checkout", "-q", branch)
+    for fn in fns:
+        assert fn(root) in (0, None)
+    sh(root, "commit", "-qam", "w", "--allow-empty")
+
+
+def ids_at(root, path=STORE):
+    return [r["id"] for r in json.load(open(os.path.join(root, path)))["records"]]
+
+
+def test_merge_driver_host(clone):
+    """card N2 first row: config = words.driver_want(), both sides ran worklist.py add and words.py add; git merge exits 0, both stores hold
+    both sides' records, two parents, check --base green; again by `git -C forge merge`."""
+    for k, cwd in enumerate((clone, os.path.join(clone, "forge"))):
+        on(clone, "theirs", lambda r: rec_add(r, "theirs %d" % k, "sb"), lambda r: word_add(r, 1, "sb"))
+        on(clone, "main", lambda r: rec_add(r, "ours %d" % k), lambda r: word_add(r, 1))
+        pre = sh(clone, "rev-parse", "HEAD").stdout.strip()
+        assert sh(cwd, "merge", "-q", "theirs", ok=False).returncode == 0
+        assert len(sh(clone, "rev-list", "--parents", "-n", "1", "HEAD").stdout.split()) == 3
+        assert put(clone, "check", "--base", pre) == 0
+    assert len(ids_at(clone)) == 5 and len(ids_at(clone, words.REG)) == 4
+    recs, err = words.parse_bytes(open(os.path.join(clone, words.REG), "rb").read(), "r", True)
+    assert err is None and words.registry_findings(recs)[0] == []
+
+
+def test_merge_landing_three(clone, capsys):
+    """D-48HOU: three landings (A->M, M->A, A->M), each side `set X --note` before each; every merge exits 0, check --base green against
+    each parent, every note once. Red before: the prefix rule refused landing 2."""
+    x = ids_at(clone)[0]
+    for n, (dst, src) in enumerate([("main", "theirs"), ("theirs", "main"), ("main", "theirs")]):
+        for br in ("main", "theirs"):
+            on(clone, br, lambda r: put(r, "set", x, "--note", "%s%d" % (br, n), s=br))
+        sh(clone, "checkout", "-q", dst)
+        assert sh(clone, "merge", "-q", src, ok=False).returncode == 0
+        for parent in ("HEAD^1", "HEAD^2"):
+            assert put(clone, "check", "--base", parent) == 0, capsys.readouterr().out
+    notes = [h["note"] for h in json.load(open(os.path.join(clone, STORE)))["records"][0]["history"]]
+    assert sorted(notes) == sorted("%s%d" % (b, n) for b in ("main", "theirs") for n in range(3))
+
+
+def stopped(clone, config, ours, theirs):
+    """Both sides write, `git merge` stops; return the three write refusals' output with the store bytes before and after."""
+    if config:
+        sh(clone, "config", "merge.forge-store.driver", config)
+    else:
+        sh(clone, "config", "--unset", "merge.forge-store.driver")
+    on(clone, "theirs", theirs)
+    on(clone, "main", ours)
+    assert sh(clone, "merge", "-q", "theirs", ok=False).returncode == 1
+
+
+@pytest.mark.parametrize("n,config", [(1, None), (2, '"/no/such/python" -B forge/tools/worklist.py merge %O %A %B %P'), (3, "false"), (4, words.driver_want()), (5, words.driver_want())])
+def test_merge_driver_states(clone, capsys, n, config):
+    """card N2 states rows 1-5 (unset, missing python, `false`, a true conflict, ours hand-edited): git exit 1; add, reseal, words add exit 2
+    naming the door; store bytes unchanged; abort, cause removed, merge exit 0, check --base green. Red before: reseal exited 0 mid-merge."""
+    x = ids_at(clone)[0]
+    def hand(r):
+        d = json.load(open(os.path.join(r, STORE)))
+        d["records"][0]["text"] = "edited"
+        open(os.path.join(r, STORE), "w").write(wl.render(d["records"], d["reseals"]).replace(wl.seal_of(d["records"]), "0" * 64))
+    ours = {4: lambda r: put(r, "set", x, "--state", "dropped", "--reason", "a"), 5: hand}.get(n, lambda r: rec_add(r, "ours"))
+    theirs = (lambda r: put(r, "set", x, "--state", "dropped", "--reason", "b", s="sb")) if n == 4 else (lambda r: rec_add(r, "theirs", "sb"))
+    stopped(clone, config, ours, theirs)
+    path, before = os.path.join(clone, STORE), open(os.path.join(clone, STORE), "rb").read()
+    capsys.readouterr()
+    for call in (lambda: rec_add(clone, "z"), lambda: put(clone, "reseal", "--reason", "x"), lambda: word_add(clone, 9)):
+        got, out = call(), capsys.readouterr().out
+        assert got == 2 and "door: git merge --abort;" in out and ("driver is not set" in out) == (n < 4), out
+    assert open(path, "rb").read() == before
+    sh(clone, "merge", "--abort")
+    fix = {4: lambda r: put(r, "set", x, "--state", "dropped", "--reason", "b"), 5: lambda r: put(r, "reseal", "--reason", "x")}
+    if n < 4:
+        sh(clone, "config", "merge.forge-store.driver", words.driver_want())
+    on(clone, "main", fix.get(n, lambda r: 0))
+    pre = sh(clone, "rev-parse", "HEAD").stdout.strip()
+    assert sh(clone, "merge", "-q", "theirs", ok=False).returncode == 0
+    assert put(clone, "check", "--base", pre) == 0, capsys.readouterr().out
+
+
+def test_merge_loss_detector(clone, capsys):
+    """card N2 (7): stopped by `false`, concluded by hand (git add + merge --continue) -> check --base red naming theirs' id and its parent."""
+    stopped(clone, "false", lambda r: rec_add(r, "ours"), lambda r: rec_add(r, "theirs", "sb"))
+    theirs_id = json.loads(sh(clone, "show", "theirs:" + STORE.replace("\\", "/")).stdout)["records"][-1]["id"]
+    pre = sh(clone, "rev-parse", "HEAD").stdout.strip()
+    sh(clone, "add", STORE.replace("\\", "/"), words.REG), sh(clone, "merge", "--continue")
+    capsys.readouterr()
+    assert put(clone, "check", "--base", pre) == 1
+    out = capsys.readouterr().out
+    assert theirs_id in out and "of parent %s is gone" % sh(clone, "rev-parse", "theirs").stdout[:8] in out
+
+
+def test_merge_driver_own_fault_and_seal_sides(tmp_path, capsys):
+    """card N2 (4): a missing B or a path with no store row -> exit 2, A byte-identical, the door with ABORT_ANY; a hand-edited theirs or a
+    non-canonical words side -> exit 1 naming the side."""
+    a = tmp_path / "a"
+    a.write_bytes(b"keep")
+    (tmp_path / "o").write_bytes(b"")
+    for args in (["merge", tmp_path / "o", a, tmp_path / "nob", wl.LIST], ["merge", tmp_path / "o", a, a, "forge/nope.yaml"]):
+        assert wl.main([str(x) for x in args]) == 2
+        assert words.ABORT_ANY in capsys.readouterr().out and a.read_bytes() == b"keep"
+    good = wl.render([R("L-1")], []).encode()
+    code = wl.merge_bytes(wl.LIST, b"", good, good.replace(b'"seal": "', b'"seal": "0'))
+    assert code[0] is None and code[1][0].startswith("theirs: ")
+    assert wl.merge_bytes(words.REG, b"", words.render([]).encode(), b'{"schema":"words/2","records":[]}')[1][0].startswith("theirs: ")
+
+
+def R(i, **kw):
+    r = {"id": i, "kind": "task", "topic": "gates", "text": "t", "source": "session:s1", "created": "2026-11-27", "state": "open"}
+    return dict(r, **kw)
+
+
+def D(*recs, reseals=()):
+    return {"schema": wl.SCHEMA, "records": list(recs), "reseals": list(reseals)}
+
+
+def test_merge3_both_sides_and_rules():
+    """card N2 (1) rows: both repeat -> both entries, history untouched; both set --note -> union ours first, base_problems empty; --priority
+    P2 against --release yes -> agent_source holds both; owner against agent, equal value -> owner's source; unruled field -> refused."""
+    h = lambda n: {"date": "d", "from": "open", "to": "open", "note": n}  # noqa: E731
+    base = D(R("L-1", history=[h("h0")]))
+    ref = lambda o, t: wl.merge3(base, D(o), D(t))  # noqa: E731
+    m, p = ref(R("L-1", history=[h("h0")], repeats=[{"source": "a"}]), R("L-1", history=[h("h0")], repeats=[{"source": "b"}]))
+    assert p == [] and m["records"][0]["repeats"] == [{"source": "a"}, {"source": "b"}] and m["records"][0]["history"] == [h("h0")]
+    m, p = ref(R("L-1", history=[h("h0"), h("a")]), R("L-1", history=[h("h0"), h("b")]))
+    assert p == [] and [x["note"] for x in m["records"][0]["history"]] == ["h0", "a", "b"] and m["seal"] == wl.seal_of(m["records"])
+    m, p = ref(R("L-1", history=[h("h0")], priority="P2", agent_source={"priority": "sa"}),
+               R("L-1", history=[h("h0")], release="yes", marked_after_tag="none", agent_source={"release": "sb"}))
+    assert p == [] and m["records"][0]["agent_source"] == {"priority": "sa", "release": "sb"} and m["records"][0]["priority"] == "P2"
+    m, p = ref(R("L-1", history=[h("h0")], priority="P2", agent_source={"priority": "sa"}), R("L-1", history=[h("h0")], priority="P2", owner_source={"priority": "W-1"}))
+    assert p == [] and m["records"][0]["owner_source"] == {"priority": "W-1"} and "agent_source" not in m["records"][0]
+    assert ref(R("L-1", history=[h("h0")], zzz=1), R("L-1", history=[h("h0")]))[1] == ["L-1 zzz: no merge rule"]
+    z = D(R("L-1", history=[h("h0")], zzz=1))
+    assert wl.merge3(z, z, z)[1] == []
+    assert ref(R("L-1", history=[h("h0")], state="dropped", reason="a"), R("L-1", history=[h("h0")], state="dropped", reason="b"))[1] == ["L-1 state: changed on both sides"]
+    assert wl.merge3(base, D(R("L-1", history=[h("h0")])), D())[1][0] == "L-1: present at the base, gone on theirs"
+
+
+def test_merge_rules_cover_fields(box):
+    """card N2 test row: a record through add, repeat, every set state, --take-over, --priority, --release, owner-set carries only keys
+    MERGE_RULES names (an unnamed field would refuse every merge: I2)."""
+    repo(box, real_tags=True)
+    a = box.add("one", "--priority", "P2", "--release", "yes")
+    box("repeat", a, "--source", "session:s2")
+    for st, extra in (("held", ["--redecide", "2026-12-01"]), ("in_work", []), ("dropped", ["--reason", "r"]), ("open", [])):
+        box("--session", "s", "set", a, "--state", st, *extra)
+        assert set(box.store()["records"][0]) <= set(wl.MERGE_RULES)
+    box("--session", "s", "set", a, "--state", "in_work")
+    box("--session", "t", "set", a, "--take-over", "--reason", "x")
+    box("owner-set", a, "--priority", "P1", "--by", "pane 2026-11-27T00:00:00Z")
+    assert set(box.store()["records"][0]) <= set(wl.MERGE_RULES)
+
+
+def test_git_list_path(box):
+    """card N2 (6): owner-words.yaml read at a ref by the words parser; a path absent at the ref -> (None, None)."""
+    repo(box)
+    recs, err = wl.git_list(box.root, "HEAD", words.REG, words.parse_bytes)
+    assert err is None and [r["id"] for r in recs] == ["W-1", "W-2", "W-3", "D-1"]
+    assert wl.git_list(box.root, "HEAD", "forge/none.yaml") == (None, None)

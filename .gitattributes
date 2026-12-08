@@ -1,0 +1,3 @@
+# worklist.py merge is git's merge driver for the two sealed stores (config merge.forge-store.driver, words.driver_want; N2 of the landing spec)
+forge/worklist.yaml merge=forge-store
+forge/owner-words.yaml merge=forge-store
