@@ -98,3 +98,5 @@
 {"ts": "2026-12-08T01:21:35Z", "task": "t-9570", "event": "dispatch", "by": "lead", "note": "role:builder handle:acd801a6c73818717"}
 {"ts": "2026-12-08T01:21:35Z", "task": "t-9572", "event": "dispatch", "by": "lead", "note": "role:builder handle:ac9a5faf2dbe2cf02"}
 {"ts": "2026-12-08T01:21:43Z", "task": "t-9570", "event": "escalated", "by": "lead", "note": "builder: two rejects at the sonnet builder tier (t-9575 F2, t-9577 R1); attempt 3 dispatched to a builder on opus, its round goes to critic re-review (D-36 tier)"}
+{"ts": "2026-12-08T01:22:51Z", "task": "t-9573", "event": "return", "by": "lead", "note": "fix round attempt 2: F3 F4 F9 fixed at eac4a83, red-before 4 failed, DoD 92 passed"}
+{"ts": "2026-12-08T01:22:51Z", "task": "t-9572", "event": "return", "by": "lead", "note": "fix round attempt 2: F1 F2 CLOSED seam fixed at cdad63d, red-before 2 failed, DoD 242 passed, checks exit 0"}
