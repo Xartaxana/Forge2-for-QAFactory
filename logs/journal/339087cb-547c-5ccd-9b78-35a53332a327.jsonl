@@ -755,3 +755,6 @@
 {"ts": "2026-12-08T15:31:22Z", "task": "t-9720", "event": "dispatch", "by": "lead", "note": "role:designer handle:a2465c05f95f32e5e node: L-154"}
 {"ts": "2026-12-08T15:33:32Z", "task": "t-9719", "event": "return", "by": "lead", "note": "scout: table of PL1-PL24, E1-E11 with patterns"}
 {"ts": "2026-12-08T15:33:32Z", "task": "t-9719", "event": "accept", "by": "lead", "note": "trail checked: PL1 not applied spot-verified by my grep (plan line 863 keeps the old Defekty fabriki sentence); PL7 Closed-by grep count 1 matches; working-tree read = HEAD (tree clean)"}
+{"ts": "2026-12-08T15:35:06Z", "task": "t-9721", "event": "prepare", "by": "lead", "note": "prepared: scout t-9721", "issued": true, "role": "scout", "dod": "`python -B forge/board/check_coverage.py`"}
+{"ts": "2026-12-08T15:35:19Z", "task": "t-9721", "event": "dispatch", "by": "lead", "note": "role:scout handle:af40abb9c2369d39c node: BOARD"}
+{"ts": "2026-12-08T15:35:25Z", "task": "t-9721", "event": "ask_owner", "by": "lead", "note": "q:none -- not a question; board check started on the owner's question about card states"}
