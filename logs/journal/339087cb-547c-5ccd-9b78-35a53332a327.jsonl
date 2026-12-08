@@ -747,3 +747,5 @@
 {"ts": "2026-12-08T15:25:05Z", "task": "t-9717", "event": "dispatch_skipped", "by": "lead", "note": "designer: last-round exception, the Lead edits the draft by the verdicts (COORDINATOR Escalation)"}
 {"ts": "2026-12-08T15:25:05Z", "task": "t-9717", "event": "accept", "by": "lead", "note": "basis: critic; t-9716 (A) fit_with_fixes, fixes checked by Lead: PQ22 pointer cut, PQ30 in record order, sec 5 lines fixed; apply waits for part 1 (L-156)"}
 {"ts": "2026-12-08T15:25:05Z", "task": "t-9715", "event": "accept", "by": "lead", "note": "basis: critic; t-9716 (B) fit_with_fixes, fixes checked by Lead: PR3 at W1, PR4, PR5 added, edges 1 and 3, readers blind spots; applies after part 2"}
+{"ts": "2026-12-08T15:25:28Z", "task": "t-9718", "event": "prepare", "by": "lead", "note": "prepared: critic t-9718", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T15:25:39Z", "task": "t-9718", "event": "dispatch", "by": "lead", "note": "role:critic handle:af768613b5db52bb3 node: L-89 reviewed:c47cc19778ea0647a93d5bada6c3caca60f4bb4c"}
