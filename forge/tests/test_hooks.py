@@ -1610,9 +1610,11 @@ def test_main_checkout_rule_scratch_clone(mr, tmp_path):  # L-78: git checkout /
     r, wt = mr
     c = scratch_clone(tmp_path, r)
     got = lambda cwd, cmd: fw.main_rule(pay("Bash", cwd=cwd, command=cmd), r)  # noqa: E731 -- the hook passes its root
-    assert got(c, "git checkout -b y") is None and got(c, "git checkout side") is None and got(r, "git -C %s checkout side" % c) is None
-    assert got(c, "git -C %s checkout side" % r)[1] == "b"  # -C into the main checkout from elsewhere: still refused
-    assert got(c, "git checkout side") is None and got(r, "git checkout side")[1] == "b"  # main itself unchanged
+    assert got(c, "git checkout -b y") is None and got(r, "git -C %s checkout -b y2" % c) is None  # a clone: allowed, plain and by -C
+    assert got(c, "git -C %s checkout side" % r)[1] == "b" and got(r, "git checkout side")[1] == "b"  # main: still refused
+    for cmd in ("git --git-dir=%s/.git --work-tree=%s checkout -b q" % (r, r), "GIT_DIR=%s/.git GIT_WORK_TREE=%s git checkout -b q" % (r, r),
+                "git --git-dir %s/.git -C %s checkout -b q" % (r, c)):  # F2: a named repository is judged as main from a clone
+        assert got(c, cmd)[1] == "b", cmd
     assert got(wt, "git checkout side") is None and got(wt, "git -C %s checkout side" % r)[1] == "b"  # linked worktree: today's rules
 
 

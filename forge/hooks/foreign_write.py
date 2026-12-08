@@ -556,8 +556,9 @@ def main_rule(payload, root=None):
     if payload.get("tool_name") not in SHELLS or not isinstance(cmd, str):
         return None
     for c, _, base in walk(cmd, cwd if isinstance(cwd, str) else "", payload["tool_name"] == "PowerShell"):
-        tree, _, i = git_chain(c.args, base or os.getcwd(), {}) if c and c.head == "git" else ("", 0, 0)
-        r = main_refusal(c.args[i], c.args[i + 1:], tree, root) if tree and i < len(c.args) else None
+        tree, raw, i = git_chain(c.args, base or os.getcwd(), c.env) if c and c.head == "git" else ("", {}, 0)
+        # bugs-1208b F2: a command that names its repository (--git-dir/--work-tree/GIT_DIR=) is judged by today's rules, no clone exemption
+        r = main_refusal(c.args[i], c.args[i + 1:], tree, None if any(raw.values()) else root) if tree and i < len(c.args) else None
         if r:
             return ("git " + " ".join(c.args),) + r
     return None
