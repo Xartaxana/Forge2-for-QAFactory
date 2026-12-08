@@ -911,3 +911,14 @@
 {"ts": "2026-12-08T17:06:06Z", "task": "t-9730", "event": "reject", "by": "lead", "note": "failure_class: spec; attempt: 3; critic t-9745 S1 blocking (X5 at across a re-send chain), S2-S6 fixes", "cause": "spec"}
 {"ts": "2026-12-08T17:06:18Z", "task": "t-9730", "event": "escalated", "by": "lead", "note": "architect: third reject on the re-walk fixes (critic t-9745 S1, spec class); L-159JGZ reopened; message sent to the Architect session"}
 {"ts": "2026-12-08T17:07:36Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-08T17:08:59Z", "task": "t-9747", "event": "prepare", "by": "lead", "note": "prepared: designer t-9747", "issued": true, "role": "designer", "owns": ["forge/specs/20261208-parallel-sessions-landing-draft.md"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T17:09:16Z", "task": "t-9747", "event": "dispatch", "by": "lead", "note": "role:designer handle:a49fc90ad0d2c3c00 node: L-89"}
+{"ts": "2026-12-08T17:09:30Z", "task": "t-9747", "event": "dispatch", "by": "lead", "note": "role:designer handle:a49fc90ad0d2c3c00 node: L-89 landing r4 (D-46HOU), replaces t-9732"}
+{"ts": "2026-12-08T17:09:30Z", "task": "t-9740", "event": "return", "by": "lead", "note": "builder: N2 fix round committed 944238a; Lead witness: 302 passed, refs green; red-before on base bd4c2ae: 7 failed of the new rows"}
+{"ts": "2026-12-08T17:09:30Z", "task": "t-9741", "event": "return", "by": "lead", "note": "builder: N5 fix round committed e9bf53d; Lead witness: 252 passed, 9 passed, refs green; mutants F1, F2, F6 red; ids_in('t-77abc') now 0 under F6"}
+{"ts": "2026-12-08T17:09:30Z", "task": "t-9748", "event": "prepare", "by": "lead", "note": "prepared: critic t-9748", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T17:09:30Z", "task": "t-9749", "event": "prepare", "by": "lead", "note": "prepared: critic t-9749", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T17:09:52Z", "task": "t-9749", "event": "dispatch", "by": "lead", "note": "role:critic handle:a44d13e2f6a1b9801 node: L-89 reviewed:e9bf53d"}
+{"ts": "2026-12-08T17:09:52Z", "task": "t-9748", "event": "dispatch", "by": "lead", "note": "role:critic handle:a72480d257d06a223 node: L-89 reviewed:944238a"}
+{"ts": "2026-12-08T17:09:58Z", "task": "t-9748", "event": "dispatch", "by": "lead", "note": "role:critic handle:a72480d257d06a223 node: L-89 reviewed:944238a"}
+{"ts": "2026-12-08T17:09:58Z", "task": "t-9749", "event": "dispatch", "by": "lead", "note": "role:critic handle:a44d13e2f6a1b9801 node: L-89 reviewed:e9bf53d"}
