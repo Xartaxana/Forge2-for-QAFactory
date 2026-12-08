@@ -297,13 +297,41 @@ def principle_findings(root):
     return red, count
 
 
-def line_ref_problems(rec):
+def judged_texts(rec):
+    """F7 (t-9285 fix round): the ONE walk of a record's judged text: (field, text) for every str value and every str item of a
+    list value (executed_in, rests_on: the field where a `file:line` would most likely be written, F6). Both judges use it."""
+    for k, v in rec.items():
+        for t in v if isinstance(v, list) else [v]:
+            if isinstance(t, str):
+                yield k, t
+
+
+def carrier_exempt(tok, root, pinned):
+    """A line reference inside `carrier` passes only when its file is a pinned row of forge/specs/SOURCES.md (`pinned`: repo-relative
+    paths) or lies outside the repository (an absolute path not under `root`); a carrier into a living file is judged."""
+    name = tok.rsplit(":", 1)[0].replace("\\", "/")
+    if name.startswith("/"):  # the tokenizer starts a token after a drive colon, so no token carries a drive letter
+        rel = os.path.relpath(name, root).replace("\\", "/")
+        if rel.startswith("../") or rel == "..":
+            return True
+        name = rel
+    return os.path.normpath(name).replace("\\", "/") in pinned
+
+
+def line_refs(rec, root, pinned, tokens_of):
+    """[(field, token)] of the line references the judges refuse: every judged text, `carrier` tokens minus carrier_exempt."""
+    return [(k, tok) for k, t in judged_texts(rec) for _, tok in tokens_of(t)
+            if not (k == "carrier" and carrier_exempt(tok, root, pinned))]
+
+
+def line_ref_problems(root, rec):
     """L-56: a record text holding a file-and-line reference is refused by the one judge (refs), as worklist.py::text_check does.
-    `carrier` is the locator of the verbatim source and is exempt. Fail closed: a judge that cannot answer lets nothing through."""
+    Fail closed: a judge that cannot answer lets nothing through."""
     try:
         import refs  # lazy: refs imports words
+        pinned = refs.pinned_sources(root)
         return ["%s cites a line reference %s: write path::symbol or a key, never a line number" % (k, tok)
-                for k, v in rec.items() if k != "carrier" and isinstance(v, str) for _, tok in refs.line_ref_tokens(v)]
+                for k, tok in line_refs(rec, root, pinned, refs.line_ref_tokens)]
     except Exception as e:
         return ["cannot judge line references: %s" % e]
 
@@ -363,7 +391,7 @@ def append(root, rec):
         # B3-2: a re-render of a hand-edited file would drop its extra keys and collapse duplicates unseen
         err = "%s is not canonical (hand-edited); a record is only appended to a canonical file: " \
               "rewrite it with words.render(records) or restore it from git, then add again" % REG
-    probs = [err] if err else problems(rec, by_id(records)) + line_ref_problems(rec)
+    probs = [err] if err else problems(rec, by_id(records)) + line_ref_problems(root, rec)
     if probs:
         print("\n".join("refused: " + p for p in probs))
         return 2
