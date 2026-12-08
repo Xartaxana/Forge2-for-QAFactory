@@ -1466,3 +1466,5 @@
 {"ts": "2026-12-08T23:07:50Z", "task": "t-9831JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a002826c8d25cdaa1 node: TC-1b"}
 {"ts": "2026-12-08T23:07:50Z", "task": "t-9830JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a6513f3090914c72d node: TC-1a"}
 {"ts": "2026-12-08T23:09:29Z", "task": "t-9824JGZ", "event": "return", "by": "lead", "note": "designer SD-1 r1: B1 (action secret_write, row id in target), B2, F3-F7 fixed; 38699 B; 29 Olds once (parts or OB-2 News); refs green; to re-review"}
+{"ts": "2026-12-08T23:09:40Z", "task": "t-9832JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9832JGZ", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/20261208-sd1-secret-decoded-rereview.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T23:09:53Z", "task": "t-9832JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:af8c45a65c7c30779 node: SD-1 reviewed:2d419f5a4aaf"}
