@@ -530,3 +530,6 @@
 {"ts": "2026-12-08T12:53:40Z", "task": "t-9666", "event": "dispatch", "by": "lead", "note": "role:builder handle:a5687b73d6a130e52"}
 {"ts": "2026-12-08T12:53:48Z", "task": "t-9659", "event": "accept", "by": "lead", "note": "verdict accepted: blockers taken into fix round t-9666, trail present, Lead read the findings against the text (A25 scan wording, A37 card lines, part3 amended-by)"}
 {"ts": "2026-12-08T12:53:48Z", "task": "t-9660", "event": "accept", "by": "lead", "note": "verdict accepted: blockers taken into fix round t-9666, trail present, Lead read the findings against the text (A25 scan wording, A37 card lines, part3 amended-by)"}
+{"ts": "2026-12-08T12:55:56Z", "task": "t-9666", "event": "return", "by": "lead", "note": "builder hand-back: all t-9659 and t-9660 fixes applied, 1d54757; coverage red was L-150 off the board, fixed by the Lead"}
+{"ts": "2026-12-08T12:56:07Z", "task": "t-9667", "event": "prepare", "by": "lead", "note": "prepared: critic t-9667", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check && python -B forge/board/check_coverage.py`"}
+{"ts": "2026-12-08T12:56:18Z", "task": "t-9667", "event": "dispatch", "by": "lead", "note": "role:critic handle:ad3ecf52834e18985 reviewed:1d54757"}
