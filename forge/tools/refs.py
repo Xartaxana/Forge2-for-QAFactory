@@ -33,7 +33,11 @@ L_TOKEN = r"L-[0-9][A-Za-z0-9]*"  # the one text of the L token shape: LIST_ID (
 LIST_ID = re.compile(r"(?<![\w-])" + L_TOKEN + r"(?![\w-])")
 # the one door text of an unresolved L id: the malformed, cannot-resolve and card-line refusals all read it (review t-9748 A)
 DOOR = "(door: add the record or an allow row in forge/refs.json)"
-L_DOOR = "expected L-<n> or L-<n><tag>, <n> from 1 without leading zero, <tag> 3 capitals A-Z, or fix the token " + DOOR
+L_DOOR = words.id_expect("L") + ", or fix the token " + DOOR  # the expectation text is words.py's: one text for the same defect (t-9764JGZ)
+# one door per family of the id refusals below (L-162JGZ, re-review t-9748 D): a heading family, a plan-key family, a status family
+HEAD_DOOR = "(door: give the id exactly one heading under forge/specs, or an allow row in forge/refs.json)"
+PLAN_DOOR = "(door: cite a plan key that stands exactly once in the plan copy, or an allow row in forge/refs.json)"
+STATUS_DOOR = "(door: keep one `- status:` line per card; delete or move the second)"
 OWNS = re.compile(r"^- owns\b[^:]*:(.*)")  # `- owns:` and `- owns (inside accepted cards):` (t-2104 F5)
 POINTER = re.compile(r"^- `[^`]+`(: .*)?$")
 CODE_DIRS = ("forge/tools/", "forge/hooks/", "forge/mods/", "measure/tools/", "factory/tools/", "factory/hooks/")
@@ -229,7 +233,7 @@ def card_line_findings(rel, text, comment, heads, forms, list_has=lambda i: Fals
     return [(rel, i, "cardline", 0, "%s: card line names %s: malformed id; %s" % (rel, i, L_DOOR)) for i in bad] + [
         (rel, i, "cardline", 0, "%s: card line names %s: not in the work list; %s" % (rel, i, DOOR)) for i in lists] + [
         (rel, i, "cardline", 0, "%s: card line names %s: %s" % (
-            rel, i, "no heading" if i not in heads else "headings in " + ", ".join(heads[i])))
+            rel, i, ("no heading" if i not in heads else "headings in " + ", ".join(heads[i])) + "; " + HEAD_DOOR))
         for i in ids if not i.startswith("L-") and len(heads.get(i, [])) != 1]
 
 
@@ -273,13 +277,13 @@ def key_findings(ctx, rel, text):
             k = m.group(1)
             got = ctx.heads.get(k, [])
             if len(got) != 1:
-                out.append(("card", k, n, "card id %s %s" % (k, "has no heading" if not got else "has headings in " + ", ".join(got))))
+                out.append(("card", k, n, "card id %s %s" % (k, ("has no heading" if not got else "has headings in " + ", ".join(got)) + "; " + HEAD_DOOR)))
         for m in PLAN_KEY.finditer(line):
             ok = words.plan_key_ok(ctx.root, m.group(1))
             if ok is None:
                 raise Cannot("plan copy absent: cannot judge `plan %s` in %s" % (m.group(1), rel))
             if not ok:
-                out.append(("plan", m.group(0), n, "plan key `%s` does not resolve exactly once" % m.group(0)))
+                out.append(("plan", m.group(0), n, "plan key `%s` does not resolve exactly once; %s" % (m.group(0), PLAN_DOOR)))
         for m in LIST_ID.finditer(line):
             if not re.fullmatch(journal.id_form("L"), m.group(0)):
                 out.append(("list", m.group(0), n, "malformed id %s; %s" % (m.group(0), L_DOOR)))
@@ -577,7 +581,7 @@ def card_index(root, rels=None, forms=None):
 def status_findings(root, rels, forms):
     """AR-27 (review t-2123 part 2 r2, the status analog of two keys lines): a card with two `- status:` lines is red once,
     naming the file of its second line; an ambiguous card never lets one reading pass in silence."""
-    return ["%s: card %s has two status lines" % (c["status_files"][1], k) for k, c in card_index(root, rels, forms).items()
+    return ["%s: card %s has two status lines; %s" % (c["status_files"][1], k, STATUS_DOOR) for k, c in card_index(root, rels, forms).items()
             if len(c["status_files"]) > 1]
 
 

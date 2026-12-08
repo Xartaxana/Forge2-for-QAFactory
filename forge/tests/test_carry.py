@@ -76,7 +76,7 @@ CELLS = [
     (R(where="-"), "carried names no card or L-<n>"), (R(where="gate g1", proof="gate g"), "carried names no card or L-<n>"),
     (R(**dict(NF, where="A9")), "card A9 gone"), (R(**dict(NF, where="A9 part2")), "card A9 gone"), (R(**dict(NF, where="A1 part2")), ""),
     (R(**dict(NF, where="none")), ""),
-    (R(**dict(DROP, decider="owner W-99999")), "does not resolve"), (R(**dict(DROP, decider="who")), "decider 'who' is in no form"),
+    (R(**dict(DROP, decider="owner W-99999")), "does not resolve"), (R(**dict(DROP, decider="who")), "decider 'who' is in no form " + carry.DECIDER_DOOR),
     (R(**dict(DROP, note="opposite: F5")), "write it `not-found`"), (R(**dict(DROP, note="opposite: F5", decider="architect 2026-11-26")), ""),
     (R(**dict(NF, searched="-")), "needs a non-empty searched"), (R(**NF), ""), (R(**dict(NF, proof="A1 K1")), "proof is - for verdict"),
     (R(proof="-"), "outside the five forms"), (R(proof="A2 K1"), "not among where"), (R(proof="A1 K9"), "K9 is not on A1"),
@@ -94,7 +94,7 @@ CELLS = [
     (R(verdict="carried-differently", note="see a.md:12 now"), "note holds a line reference a.md:12: cite the section"),
     (R(verdict="carried-differently", note="see a.md now"), ""),
     (R(**dict(DROP, decider="owner W-401KQZ")), ""), (R(**dict(DROP, decider="owner W-1KQ")), "is in no form"),
-    (R(where="L-1KQZ"), "L-1KQZ cannot resolve"),
+    (R(where="L-1KQZ"), "L-1KQZ cannot resolve; " + carry.L_HOME_DOOR),
     (R(**dict(DROP, decider="owner W-1")), ""), (R(**dict(DROP, decider="-", note="W-1")), "dropped needs a decider"),
 ]
 
