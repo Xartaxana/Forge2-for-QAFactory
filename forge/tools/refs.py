@@ -29,7 +29,9 @@ URL = re.compile(r"[A-Za-z][\w+.-]*://[^\s)>\]`]*")  # a scheme URL carries a po
 FILE_REF = re.compile(r"(?<![\w./\\-])[\w./\\-]*?[\w-]\.[A-Za-z]\w*:" + NUM + r"(?!\w)")
 PLAN_KEY = re.compile(r"(?<![\w.-])plan (\d+[^\W\d_]?(?:\.\d+)?)(?![\w:]|\.\d)")
 # an id-like token (starts like an id), judged by journal.id_form("L"): a malformed one is red, not skipped (N2, W-390)
-LIST_ID = re.compile(r"(?<![\w-])L-[0-9][A-Za-z0-9]*(?![\w-])")
+L_TOKEN = r"L-[0-9][A-Za-z0-9]*"  # the one text of the L token shape: LIST_ID (cites) and Forms.both (card lines) read it (review t-9742 F2)
+LIST_ID = re.compile(r"(?<![\w-])" + L_TOKEN + r"(?![\w-])")
+L_DOOR = "expected L-<n> or L-<n><tag> (fix the token, or add the record or an allow row in forge/refs.json)"
 OWNS = re.compile(r"^- owns\b[^:]*:(.*)")  # `- owns:` and `- owns (inside accepted cards):` (t-2104 F5)
 POINTER = re.compile(r"^- `[^`]+`(: .*)?$")
 CODE_DIRS = ("forge/tools/", "forge/hooks/", "forge/mods/", "measure/tools/", "factory/tools/", "factory/hooks/")
@@ -50,7 +52,7 @@ class Forms:
         self.word = re.compile(r"(?<![\w./\\:-])(%s)(?!\w|-\d|\.\w)" % one)
         # the ids may be followed by a remark: ci.yml (`C1-6 (amended by B8). ...`) and older files already end the line that way
         # t-9713 (f): a probe or one-off file waiting on a work-list record names it `L-<n>` instead of a card
-        both = one + r"|L-[0-9][A-Za-z0-9]*"
+        both = one + "|" + L_TOKEN
         self.line = re.compile(r"card:\s*((?:%s)(?:\s*,\s*(?:%s))*)(?:\s*$|\s*[(;.:]|\s+--)" % (both, both))
 
 
@@ -222,8 +224,8 @@ def card_line_findings(rel, text, comment, heads, forms, list_has=lambda i: Fals
             rel, comment, " (it names %s)" % tok if loose else ""))]
     bad = [i for i in ids if i.startswith("L-") and not re.fullmatch(journal.id_form("L"), i)]
     lists = [i for i in ids if i.startswith("L-") and i not in bad and not list_has(i)]
-    return [(rel, i, "cardline", 0, "%s: card line names %s: malformed id" % (rel, i)) for i in bad] + [
-        (rel, i, "cardline", 0, "%s: card line names %s: not in the work list" % (rel, i)) for i in lists] + [
+    return [(rel, i, "cardline", 0, "%s: card line names %s: malformed id; %s" % (rel, i, L_DOOR)) for i in bad] + [
+        (rel, i, "cardline", 0, "%s: card line names %s: not in the work list; add the record or an allow row in forge/refs.json" % (rel, i)) for i in lists] + [
         (rel, i, "cardline", 0, "%s: card line names %s: %s" % (
             rel, i, "no heading" if i not in heads else "headings in " + ", ".join(heads[i])))
         for i in ids if not i.startswith("L-") and len(heads.get(i, [])) != 1]
@@ -278,9 +280,9 @@ def key_findings(ctx, rel, text):
                 out.append(("plan", m.group(0), n, "plan key `%s` does not resolve exactly once" % m.group(0)))
         for m in LIST_ID.finditer(line):
             if not re.fullmatch(journal.id_form("L"), m.group(0)):
-                out.append(("list", m.group(0), n, "malformed id %s" % m.group(0)))
+                out.append(("list", m.group(0), n, "malformed id %s; %s" % (m.group(0), L_DOOR)))
             elif not ctx.list_has(m.group(0)):
-                out.append(("list", m.group(0), n, "cannot resolve %s: %s" % (
+                out.append(("list", m.group(0), n, "cannot resolve %s: %s; add the record or an allow row in forge/refs.json" % (
                     m.group(0), "no work list" if ctx.ids is None else "not in the list")))
     return out
 
