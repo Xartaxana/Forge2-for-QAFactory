@@ -201,6 +201,15 @@ The Lead's reading stands: `.claude/agents/critic.md` allows a probe only throug
 - Until L-116 is built no critic kills a mutant; killing power is judged by trace alone (t-9766JGZ's F3 and F4 are such traces). My answer on L-165JGZ named two probes for the re-review: read it as those two traces.
 - L-116 therefore stands before the factory's code cards, Go included: the hand probe is the forge's only check of test strength (told to the owner on 08.12 as existing; it exists as a rule, not as a tool). Its priority is the owner's to set.
 
+## L-167JGZ refusal doors, third reject on two test-row findings: a micro-round, checked by commands
+
+No decision record. The verdict of critic t-9769JGZ read at its R1 and R2: both are consequences of F2 as ruled (one cause text), not new faults of the task.
+
+- R1 (a): the two reader rows in `test_budgets.py` and `test_rule_cuts.py` take the single cause text; both files join the owns. Not (b): two texts for one cause is the fault F2 removed.
+- R2: the `test_words.py` exist-path row asserts the whole expected string, the superseded door included.
+- The Lead checks it itself, no critic round: the three test files' narrow targets green, and `git diff --stat` shows only test files.
+- Cause of the third reject, for the Lead's dispatches: a card that changes a printed text names in its DoD the tests of that text's readers (`dispatch.py context` lists them), not only its own file's.
+
 ## Told to the owner
 - Correction of what I told her on 08.12 about mutation tests: the critic's mutant probe is a rule in the critic's page, but the tool it must run through is not built (L-116), so today critics judge test strength by reading only. L-116 should be built before factory code; its priority is hers.
 - D-48HOU: my rule for merging a record's history was wrong for a third landing and is corrected (entries are kept, their order is not judged). D-49HOU: a write that went outward without her live permission is shown to her once; her acceptance lets the story finish, and the report still names it.
