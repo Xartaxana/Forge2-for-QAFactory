@@ -136,25 +136,19 @@ def result_text(content):
     return content if isinstance(content, str) else ""
 
 
-def py_script(args):
-    """python's script among its arguments: the first non-option word, PY_TAKES take a value, PY_ENDS end the search."""
-    i = 0
-    while i < len(args) and args[i].startswith("-") and args[i] not in PY_ENDS:
-        i += 2 if args[i] in PY_TAKES else 1
-    return args[i] if i < len(args) and not args[i].startswith("-") else None
-
-
 def store_tools(command):
     """Store tool keys the command runs, in order: per segment of foreign_write.events (a quoted mention is no run), python at
     ANY word, as foreign_write.parse reads a head there (VAR= strip, .exe, case, backslash), so a `do`/`then` head or a
-    `timeout 60`/`env`/`nohup` wrapper hides no run (t-9581 B2; t-9578 R3 read the head only), and its py_script
-    `[dir/]<tool>.py`; dispatch.py's one loader (t-9578 R2)."""
+    `timeout 60`/`env`/`nohup` wrapper hides no run (t-9581 B2; t-9578 R3 read the head only), and its script, the first
+    foreign_write.positional word before any PY_ENDS word (t-9583 D1), `[dir/]<tool>.py`; dispatch.py's one loader (t-9578 R2)."""
     fw, keys = dispatch.foreign_write(), []
     for ev in fw.events(command):
         words = ev[1] if ev[0] == "seg" else []
         heads = (fw.parse(words[n:], "", False) for n in range(len(words)))
         cmd = next((c for c in heads if c and re.fullmatch(r"python\S*", c.head)), None)
-        script = py_script(cmd.args) if cmd else None
+        args = cmd.args if cmd else []
+        e = next((i for i, a in enumerate(args) if a in PY_ENDS), len(args))
+        script = (fw.positional(args[:e], takes=PY_TAKES)[:1] or [None])[0]
         m = re.fullmatch(r"(worklist|journal|words|dispatch)\.py", posixpath.basename(script.replace("\\", "/"))) if script else None
         key = m and m.group(1) + (".py" if m.group(1) == "dispatch" else "")
         if key and key not in keys:
@@ -164,7 +158,7 @@ def store_tools(command):
 
 def refusal_count(text):
     """Refusal lines of one result, or 1 for a bare Exit code 2; 0 for none."""
-    return len(STORE_REFUSAL.findall(text)) or int(text.startswith("Exit code 2"))
+    return len(STORE_REFUSAL.findall(text)) or int(bool(re.match(r"Exit code 2(\n|\Z)", text)))  # 20, 255 are no 2 (t-9583 N1)
 
 
 def refusal_owner(line, tools):

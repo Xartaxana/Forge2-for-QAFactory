@@ -260,9 +260,16 @@ def test_retro_reads_python_past_heads_and_guards_shared(tmp_path):
     env = retro_store_fixture(tmp_path, [("a", "for L in L-1 L-2; do python -B forge/tools/worklist.py set $L; done", "refused: x", "10:00:01.000Z"),
                                          ("b", "timeout 60 python -B forge/tools/journal.py --event x", "refused: y", "10:00:02.000Z"),
                                          ("c", "python -c 'x' forge/tools/words.py", "Exit code 2\nrefused: z", "10:00:03.000Z"),
-                                         ("d", "python journal.py; python worklist.py", "Exit code 2\nusage: journal.py\nroot /x is a linked worktree", "10:00:04.000Z")])
+                                         ("d", "python journal.py; python worklist.py", "Exit code 2\nusage: journal.py\nroot /x is a linked worktree", "10:00:04.000Z"),
+                                         # t-9583 N1: exit 20 and 255 are no exit 2; a bare Exit code 2 is one
+                                         ("e", "python -B forge/tools/words.py check", "Exit code 20\nusage: words.py", "10:00:05.000Z"),
+                                         ("f", "python -B forge/tools/words.py check", "Exit code 255\nusage: words.py", "10:00:06.000Z"),
+                                         ("g", "python -B forge/tools/dispatch.py new", "Exit code 2", "10:00:07.000Z"),
+                                         # t-9583 F1: a quoted python mention is no run, booked on no tool
+                                         ("h", "echo 'python forge/tools/journal.py'", "refused: q", "10:00:08.000Z")])
     out = retro_run(tmp_path, env, "write", "s1")[1]
     assert all(w in out for w in ("refuse (worklist.py): 1", "refuse (journal.py): 1", "compound): 1")) and "words.py)" not in out
+    assert "refuse (dispatch.py): 1" in out
 
 
 # expected from: t-9578 R4: a sum where only some sessions have a transcript names the share (absent is not zero); a missing
