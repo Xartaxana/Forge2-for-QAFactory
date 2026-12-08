@@ -13,10 +13,10 @@ Object: the p1c draft r0; brief: plan v4 with fork decisions 1-10. Reviewed at H
 - factory node (`project differs:` / `free agent:`): fit -- C7, C13, C17, C18, C21, C23, C25, C27, C29 and C31 cover all 10 cards.
 - VARIETY: fit_with_fixes -- the walk has 13 axes. Axis 9 must carry decision 1's two exclusions (F1, F2).
 - architecture (AR-n): fit_with_fixes -- AR-1, AR-8, AR-9, AR-15 and AR-27/28 are named. AR-9 is missed at the outward exit (F4b). A producer leaves while a reader stays (F12).
-- tests: fit_with_fixes -- the new K rows (C3-1 K8/K9, C3-2 K5/K6, C3-3 K9/K10, C3-8 K3) each guard one behaviour and duplicate no existing K id. A row for the critical-question exclusion is missing (F2).
+- tests: fit_with_fixes -- new K rows guard one behaviour each, no duplicate K id; the critical-question row is missing (F2).
 - DUPLICATION AND CONSISTENCY: fit_with_fixes -- C3-3 still keeps its own copy of the ORDER that p1a rewrites (F7).
 - CODE QUALITY: n/a -- spec text, no code.
-- class completeness: walked: the over-window refusal in the frame, part 3 and part 2b (found C2-8, F12); the waiver over every `stop` cell in the C3-2 table (found `product` = critical, F2); `other` across reasons, red causes, kinds and rung (F6); the D1/G6.1 predicates across C3-3 and p1a (F7).
+- class completeness: over-window in frame, part 3, part 2b (C2-8, F12); every C3-2 `stop` cell (F2); `other` across reasons, causes, kinds, rung (F6); D1/G6.1 predicates (F7).
 - probe: none -- a spec-draft gate with no code and no runner.
 
 ## Findings
@@ -32,7 +32,7 @@ F5 (fix before apply; frame 3 G3.3, ruling Д, P16/P19). `rung` is added to the 
 
 F6 (fix before apply; F19, C14, C19/C20, frame 3 X6). The red-cause and expectation-kind `other` values are called "provisional, routed up" only in prose and K rows. G5.1 ("cause from `red-causes.yaml`") and G3.1 are met by `other` as a file row. X6's `over` column ("rows with `reason`") does not cover `reds` or `expectations`, and `gate-rules.yaml` has one row per frame-3 id, so no rule keeps them provisional. `rung: other:` is not routed at all, against the draft's own AR-27/28 line. Smallest fix: widen X6's `over` to "rows with `reason`, `reds.cause: other`, `expectations.kind: other`" and say `rung: other` is judged at G3.C.
 
-F7 (fix before apply; C3-3 C15, seam with p1a). p1a section 5 has "C3-3 (predicate `within_budget` and `built_after_last_fix` -> one predicate `doc_seen`, D1/G6.1)". p1a's D1 checks the sha256 of the version the critic read. p1c C15 has "`built_after_last_fix`, `linter_passed` ... D1 reads `built_after_last_fix`". Both describe the same predicate list differently. Same class: C3-3 Delivers still has "ORDER per r2 N4: exit -> `docs_build.py` preview ... rebuilding", and its table row "G6.1, D1 | after_critic, on the built document | ... rebuild", which p1a's new 2c ORDER contradicts (decision 5). Smallest fix: C15 lists `doc_seen` in place of both predicates, and C3-3's ORDER copy points to frame 2c.
+F7 (fix before apply; C3-3 C15, seam with p1a). p1a section 5 has "C3-3 (predicate `within_budget` and `built_after_last_fix` -> one predicate `doc_seen`, D1/G6.1)". p1a's D1 checks the sha256 of the version the critic read. p1c C15 has "`built_after_last_fix`, `linter_passed` ... D1 reads `built_after_last_fix`". Same class: C3-3 Delivers still has "ORDER per r2 N4: exit -> `docs_build.py` preview ... rebuilding", and its table row "G6.1, D1 | after_critic, on the built document | ... rebuild", which p1a's new 2c ORDER contradicts (decision 5). Smallest fix: C15 lists `doc_seen` in place of both predicates, and C3-3's ORDER copy points to frame 2c.
 
 F8 (fix before apply; C3-1, C3-2, C3-3; decision 7). The X7 lines (`about: knowledge:<id>` + `outcome`; the `context.py` block; predicate `knowledge_outcome`) land in the same passages that C15, C8 and C5 rewrite. Grep `knowledge_outcome|X7` on p1c finds 0 hits (control: `doc_seen` on p1a finds 1). Smallest fix: C15's new list also carries `knowledge_outcome`, and C5/C16 keep K ids free for p1b's rows. The applier merges them in one round.
 
@@ -44,7 +44,7 @@ F11 (non-blocking; section 3). t-9211 has 7 C3-5 rows (templates, manual_pass_re
 
 F12 (non-blocking; F16/C8, part 2b C2-8). C2-8 says "a context over the host window -> that stage `unmeasured: no_move` (part 1 2a)". F16 removes that trigger, so C2-8 keeps a reader with no producer. Grep `C2-8` on the draft finds 0 hits (control: `C2-5` finds 6). Smallest fix: add a section 5 line for C2-8: "over window -> by reference, journaled `over window` line".
 
-F13 (non-blocking; F22, seam with p1a). p1a's ruling row "C3-5 / bug form" says "the record's `bugs` fields and G5.3 stay". Decision 5 gives G5.3 to p1c, so p1a's row should name p1c's F22. On substance: F22 drops code presence of `fact` and repro, which are fields of the record (position 3, not a project form), and moves them to the G6.C critic. G5 has no critic, so a bug with no repro reaches G5.P unseen. Smallest fix: keep "fact, repro present" in G5.3 (data; presence), and leave only the written-out form to the project.
+F13 (non-blocking; F22, seam with p1a). p1a's row "C3-5 / bug form" says "G5.3 stay"; decision 5 gives G5.3 to p1c. F22 drops code presence of `fact` and repro, which are fields of the record (position 3, not a project form), and moves them to the G6.C critic. G5 has no critic, so a bug with no repro reaches G5.P unseen. Smallest fix: keep "fact, repro present" in G5.3 (data; presence), and leave only the written-out form to the project.
 
 ## Old quotes checked (count in their file)
 Matched first-to-last words inside one paragraph; count 1 each: F1, F2, F3, F5, F6, F7, F8, F9, F12, F13, F14, F15, F16, F18, F20, F21 anchor, F22 (frame); F23 (RULES); C1, C2, C3, C4, C5, C6, C8, C10, C11, C12, C14, C15, C16, C19, C20, C32 (part 3); C22, C24, C26, C28, C30 (part 2b). F7's last words alone appear 3 times, but the passage appears once. Anchors: `Header:` 1, `The \`exit\` column` 1, `- error direction` in part 3: 1.
