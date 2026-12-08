@@ -685,7 +685,7 @@ def test_merge_driver_states(clone, capsys, n, config):
     theirs = (lambda r: put(r, "set", x, "--state", "dropped", "--reason", "b", s="sb")) if n == 4 else (lambda r: rec_add(r, "theirs", "sb"))
     merged = stopped(clone, config, ours, theirs)
     if n == 4:  # states row 4: the driver's conflict line names the id and the field
-        assert "conflict:" in merged.stdout + merged.stderr and x in merged.stdout + merged.stderr and "state" in merged.stdout + merged.stderr
+        assert any(l.startswith("conflict:") and x in l and "state" in l for l in (merged.stdout + merged.stderr).splitlines())
     path, before = os.path.join(clone, STORE), open(os.path.join(clone, STORE), "rb").read()
     capsys.readouterr()
     for call in (lambda: rec_add(clone, "z"), lambda: put(clone, "reseal", "--reason", "x"), lambda: word_add(clone, 9)):
@@ -764,7 +764,7 @@ def test_merge3_both_sides_and_rules():
     assert p == [] and m["records"][0]["owner_source"] == {"release": "W-1"} and "agent_source" not in m["records"][0]
     hh = lambda k: D(R("L-1", history=[h("x")] * k))  # noqa: E731  counts, D-48HOU: a doubled entry gone on a side is a loss, one added is kept
     assert wl.merge3(hh(2), hh(2), hh(1))[1] == ["L-1 history: an entry of the base is gone on theirs"]
-    assert wl.merge3(hh(1), hh(1), hh(2))[0]["records"][0]["history"] == [h("x")] * 2
+    assert wl.merge3(hh(1), D(R("L-1", history=[h("x"), h("y")])), hh(2))[0]["records"][0]["history"] == [h("x"), h("y"), h("x")]
     assert wl.merge3(D(R("L-1", repeats=[{"s": 1}] * 2)), D(R("L-1", repeats=[{"s": 1}])), D(R("L-1", repeats=[{"s": 1}] * 2)))[1][0].endswith("gone on ours")
     good = wl.render([R("L-1")], []).encode()
     assert wl.merge_bytes(wl.LIST, good.replace(b'"seal": "', b'"seal": "0'), good, good)[1] == []  # the base is judged by shape, not seal
@@ -803,9 +803,12 @@ def test_git_list_path(box):
     assert wl.git_list(box.root, "HEAD", "forge/none.yaml") == (None, None)
 
 
-def test_writable_uses_the_one_seal_reader(box, monkeypatch):
-    """finding 4: writable's seal test is sealed_store's; a seal error from it refuses with writable's own reseal text."""
+def test_writable_refuses_a_stale_seal(box):
+    """finding 4: a store edited by hand (stale seal) takes no write; the reseal text is named, the bytes stay."""
     box.add("one")
-    monkeypatch.setattr(wl, "sealed_store", lambda raw, name, strict: (None, "%s: written outside worklist.py (seal mismatch)" % name))
+    edit(box, lambda d: d["records"][0].update(text="by hand"), reseal=False)
+    path = os.path.join(box.root, wl.LIST)
+    before = open(path, "rb").read()
     code, out = box("add", "--kind", "task", "--topic", "gates", "--text", "z", "--source", "session:s1", "--new")
     assert code == 2 and "seal mismatch): after the Lead reads the diff, `worklist.py reseal" in out
+    assert open(path, "rb").read() == before
