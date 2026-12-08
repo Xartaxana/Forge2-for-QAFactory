@@ -1399,3 +1399,9 @@
 {"ts": "2026-12-08T21:31:22Z", "task": "t-9817JGZ", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 4; HP-1 r4 blocker T1: the A10 place-and-option check and project-answers writes have no owning card clause or test rows; the card's fourth round, goes to the Architect", "cause": "capability"}
 {"ts": "2026-12-08T21:31:22Z", "task": "t-9817JGZ", "event": "escalated", "by": "lead", "note": "architect: HP-1 (L-?) four fix rounds spent; blocker T1 of forge/specs/reviews/20261208-unknown-harness-profile-rereview4.md; judge the card as a task first (COORDINATOR Escalation)"}
 {"ts": "2026-12-08T21:39:05Z", "task": "t-9817JGZ", "event": "dispatch_skipped", "by": "lead", "note": "designer: HP-1b passages moved verbatim from the HP-1 draft its critic found fit (D-50HOU); the Lead adds owns, keys and readers only"}
+{"ts": "2026-12-08T21:39:23Z", "task": "t-9818JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9818JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T21:39:23Z", "task": "t-9819JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9819JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T21:39:46Z", "task": "t-9819JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a1782f5033f623297 node: HP-1b"}
+{"ts": "2026-12-08T21:39:46Z", "task": "t-9818JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a18e062f79fd65b16 node: HP-1a reviewed:28bc4a4c9eed"}
+{"ts": "2026-12-08T21:39:54Z", "task": "t-9818JGZ", "event": "dispatch", "by": "lead", "note": "critic: node: L-170JGZ; HP-1a re-review tier; handle a18e062f79fd65b16"}
+{"ts": "2026-12-08T21:39:54Z", "task": "t-9819JGZ", "event": "dispatch", "by": "lead", "note": "critic: node: L-170JGZ; HP-1b plan review; handle a1782f5033f623297"}
