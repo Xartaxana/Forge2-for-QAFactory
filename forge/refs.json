@@ -88,6 +88,11 @@
  ],
  "allow": [
   {
+   "file": "forge/worklist.yaml",
+   "token": "L-157KQZ",
+   "reason": "record L-158's text quotes the tagged example of the new id form (W-390), well-formed and unlisted; a record's text has no tool road to change"
+  },
+  {
    "file": "forge/COORDINATOR.md",
    "token": "forge/tools/factory_build.py",
    "reason": "a path card C1-8 creates (Go follow-ups apply 08.12.2026, D-44); the row goes when C1-8 lands"

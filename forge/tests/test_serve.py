@@ -56,3 +56,21 @@ def test_answer_question_crash_shows_words_text(monkeypatch):
     call(monkeypatch, 1, b"IsADirectoryError: [Errno 21] x.tmp\n")
     with pytest.raises(ValueError, match="IsADirectoryError"):
         serve.answer_question({"id": "q1", "mode": "answer", "comment": "yes"}, current())
+
+
+def test_snapshot_keeps_a_tagged_l_task_and_change_priority_takes_it(monkeypatch, tmp_path):
+    """expected from: N2 serve item + test row: `snapshot` joins a tagged L task to its work-list record (the plain-only
+    fullmatch left it a bare plan task); a two-letter tag is not an id."""
+    import pytest
+    rec = {"id": "L-9KQZ", "kind": "task", "state": "open", "text": "t", "for": "lead"}
+    store, words, plan = tmp_path / "w.yaml", tmp_path / "o.yaml", tmp_path / "plan.json"
+    store.write_text(json.dumps({"records": [rec]}))
+    words.write_text(json.dumps({"records": []}))
+    plan.write_text(json.dumps({"tasks": [{"id": "L-9KQZ"}]}))
+    monkeypatch.setattr(serve, "STORE", store)
+    monkeypatch.setattr(serve, "WORDS", words)
+    monkeypatch.setattr(serve, "PLAN", plan)
+    assert serve.snapshot()["tasks"][0]["original"] == "t"
+    plan.write_text(json.dumps({"tasks": [{"id": "L-9KQ"}]}))
+    with pytest.raises(KeyError):  # not an id: no record join, so the task stays plain (no `original`)...
+        serve.snapshot()["tasks"][0]["original"]

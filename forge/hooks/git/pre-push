@@ -119,7 +119,7 @@ def measure_refusal(cleared):
     """measure/ is in the pushed range: None when measure_cleared is an owner-word line, else the refusal."""
     if isinstance(cleared, str) and owner_word(cleared):
         return None
-    if isinstance(cleared, str) and re.fullmatch(r"W-\d+", cleared):
+    if isinstance(cleared, str) and re.fullmatch(HIO.tool_module("journal").id_form("W"), cleared):
         return "measure/ in the pushed range: cannot resolve %s: words.py not built (B3)" % cleared, "measure"
     if cleared is None:
         return "measure/ in the pushed range and measure_cleared is null: F88's question is not answered", "measure"
