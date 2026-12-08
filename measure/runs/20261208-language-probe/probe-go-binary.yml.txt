@@ -1,0 +1,101 @@
+# One-off probe (owner's go-ahead 08.12.2026): does a Go binary cross-built on Linux
+# start on a clean Windows and macOS machine, and how does its start time compare with
+# Python there. Lives on the session branch only; never merged to main.
+name: probe-go-binary
+on:
+  push:
+    branches: [ccr-e8e14aeb-a38jjd]
+    paths: ['.github/workflows/probe-go-binary.yml']
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: write the probe source
+        run: |
+          mkdir probe && cd probe
+          cat > main.go <<'EOF'
+          package main
+
+          import (
+          	"encoding/json"
+          	"fmt"
+          	"os"
+          )
+
+          func main() {
+          	b, err := os.ReadFile(os.Args[1])
+          	if err != nil {
+          		fmt.Println("read failed:", err)
+          		os.Exit(2)
+          	}
+          	var v any
+          	if err := json.Unmarshal(b, &v); err != nil {
+          		fmt.Println("parse failed:", err)
+          		os.Exit(2)
+          	}
+          	fmt.Println("bytes", len(b))
+          }
+          EOF
+          sed -i 's/^          //' main.go
+          go mod init probe
+      - name: cross-build
+        run: |
+          cd probe
+          GOOS=windows GOARCH=amd64 go build -o ../out/probe-windows-amd64.exe .
+          GOOS=darwin GOARCH=arm64 go build -o ../out/probe-darwin-arm64 .
+          GOOS=linux GOARCH=amd64 go build -o ../out/probe-linux-amd64 .
+          ls -la ../out
+          cp ../forge/worklist.yaml ../out/data.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe
+          path: out/
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: probe
+      - name: run and time
+        shell: pwsh
+        run: |
+          .\probe-windows-amd64.exe data.json
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          function Med($block) {
+            $t = 1..20 | ForEach-Object { (Measure-Command $block).TotalMilliseconds }
+            ($t | Sort-Object)[10]
+          }
+          "go binary, read and parse: {0:N1} ms" -f (Med { .\probe-windows-amd64.exe data.json | Out-Null })
+          "python empty start: {0:N1} ms" -f (Med { python -B -c "pass" | Out-Null })
+          "python read and parse: {0:N1} ms" -f (Med { python -B -c "import json;json.load(open('data.json',encoding='utf-8'))" | Out-Null })
+          python --version
+          Get-MpComputerStatus | Select-Object RealTimeProtectionEnabled, AntivirusEnabled | Format-List
+
+  macos:
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: probe
+      - name: run and time
+        run: |
+          chmod +x probe-darwin-arm64
+          ./probe-darwin-arm64 data.json
+          python3 - <<'EOF'
+          import subprocess, time
+          def med(cmd, n=20):
+              ts = []
+              for _ in range(n):
+                  a = time.perf_counter()
+                  subprocess.run(cmd, stdout=subprocess.DEVNULL)
+                  ts.append((time.perf_counter() - a) * 1000)
+              return sorted(ts)[n // 2]
+          print("go binary, read and parse: %.1f ms" % med(["./probe-darwin-arm64", "data.json"]))
+          print("python empty start: %.1f ms" % med(["python3", "-B", "-c", "pass"]))
+          print("python read and parse: %.1f ms" % med(["python3", "-B", "-c", "import json;json.load(open('data.json',encoding='utf-8'))"]))
+          EOF
