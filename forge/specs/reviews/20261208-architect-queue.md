@@ -112,7 +112,16 @@ The landing half grew a second git beside git: a path listing (`take`, `both`), 
 - Rule (c) in the main checkout and a merge stopped on a conflict: the hand door ends in a commit of the merge; the designer states its one form (the Lead rules it if rule (c) must name it).
 - Round: the ids draft is the existing draft cut to N1, N2, N4, N5 (a resubmission, critic re-review of the cut). The landing is a new short draft by a designer, one critic pass as a plan.
 
+## L-154 Go follow-ups, second reject: the design stands; the host build is the run's first act, not a DoD line
+
+Decision D-44. Judged as a task first (W-373): critic t-9734 closes N1-N10; the two blockers are one-line edits of the round's text.
+
+- R1, worded here: the host build is the first act of the run in the run's own tree, by whoever runs it there -- never a DoD line (a DoD runs after the work) and never the Lead's tree (`factory/bin` is ignored; a fresh linked worktree holds no build). G32: «starts on a fresh host build: before its first story step `python -B forge/tools/factory_build.py host` is run in the run's tree (exit 2: the run does not start) and its `fresh` or `built` line stands in the hand-back». The same words in GQ14 (a) and the C1-8 edge.
+- R2 and R3-R9 by the critic's wording; R6 with the measured figures.
+- Round: the Lead's own last round, no new critic pass of the plan; the cards meet their critics at build. Proof by commands: `refs.py check` green, every Old once in its target, `size_ratchet.py` green with the G32 line as written. A finding after this round goes to the work list.
+
 ## Told to the owner
+- L-154 (D-44): the Go follow-ups design stands; the Lead finishes it with the named text fixes, no further review round of the plan.
 - L-89 (D-43): record numbers with a session tag go ahead as decided (W-390); the landing of a neighbour session's records is redone simpler -- git merges, the store tool only merges its own file; the hook against hand merges is dropped.
 - L-156 (D-42): the pre-start gaps draft part 1 stands; one last round by the Lead with the fixes named; a test run recorded from the project's CI may carry the build its source states.
 - L-152 (D-41): the list of what a skipped stop left unconfirmed is read from the story record, where the skip is written; its clause leaves the L-14 draft as a short draft of its own. L-153: the five-projects fix draft stands; three fixes named, one last round.
