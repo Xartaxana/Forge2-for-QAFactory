@@ -551,3 +551,9 @@
 {"ts": "2026-12-08T13:09:13Z", "task": "t-9661", "event": "reject", "by": "lead", "note": "failure_class: recon; attempt: 1; critic t-9668 blocker: producers, readers and executors named only by implication (findings 1-6); r2 by a fresh designer", "cause": "recon"}
 {"ts": "2026-12-08T13:09:32Z", "task": "t-9671", "event": "prepare", "by": "lead", "note": "prepared: designer t-9671", "issued": true, "role": "designer", "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T13:09:42Z", "task": "t-9671", "event": "dispatch", "by": "lead", "note": "role:designer handle:a05bfaab782c21841"}
+{"ts": "2026-12-08T13:12:13Z", "task": "t-9672", "event": "prepare", "by": "lead", "note": "prepared: designer t-9672", "issued": true, "role": "designer", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T13:12:24Z", "task": "t-9672", "event": "reject", "by": "lead", "note": "failure_class: tooling; launch failed: the given text lost its backtick names to the shell before launch; reissued", "cause": "tooling"}
+{"ts": "2026-12-08T13:12:32Z", "task": "t-9673", "event": "prepare", "by": "lead", "note": "prepared: designer t-9673", "issued": true, "role": "designer", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T13:12:56Z", "task": "t-9673", "event": "dispatch", "by": "lead", "note": "role:designer handle:a06257fb13fc9fdef"}
+{"ts": "2026-12-08T13:12:56Z", "task": "t-9670", "event": "return", "by": "lead", "note": "critic walk five projects: blocker, F1 W-305 folder vs A2/X5 refusal, F2 A22 probe tests-root only, F3 C4-4 exit 0 with no runner-forms row; F4-F6 non-blocking"}
+{"ts": "2026-12-08T13:12:57Z", "task": "t-9670", "event": "accept", "by": "lead", "note": "walk accepted as findings: trail present; fixes go to a designer"}
