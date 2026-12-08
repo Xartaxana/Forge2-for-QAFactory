@@ -1612,10 +1612,21 @@ def test_main_checkout_rule_scratch_clone(mr, tmp_path):  # L-78: git checkout /
     got = lambda cwd, cmd: fw.main_rule(pay("Bash", cwd=cwd, command=cmd), r)  # noqa: E731 -- the hook passes its root
     assert got(c, "git checkout -b y") is None and got(r, "git -C %s checkout -b y2" % c) is None  # a clone: allowed, plain and by -C
     assert got(c, "git -C %s checkout side" % r)[1] == "b" and got(r, "git checkout side")[1] == "b"  # main: still refused
-    for cmd in ("git --git-dir=%s/.git --work-tree=%s checkout -b q" % (r, r), "GIT_DIR=%s/.git GIT_WORK_TREE=%s git checkout -b q" % (r, r),
-                "git --git-dir %s/.git -C %s checkout -b q" % (r, c)):  # F2: a named repository is judged as main from a clone
-        assert got(c, cmd)[1] == "b", cmd
     assert got(wt, "git checkout side") is None and got(wt, "git -C %s checkout side" % r)[1] == "b"  # linked worktree: today's rules
+    # expected from: dispatch t-9570 edges R1, R2, N1, N2 (bugs-1208b F2): the NAMED tree is judged, its branch and its dirt
+    put(r + "/u.txt", "x\n")  # main dirty, the clone clean: a letter that reads the tree must read the named one
+    m, n = "--git-dir=%s/.git --work-tree=%s" % (r, r), "--git-dir=%s/.git --work-tree=%s" % (c, c)
+    try:
+        for cwd, cmd, want in (
+                (c, "git %s checkout -b q" % m, "b"), (c, "GIT_DIR=%s/.git GIT_WORK_TREE=%s git checkout -b q" % (r, r), "b"),
+                (c, "git --git-dir %s/.git -C %s checkout -b q" % (r, c), "b"), (c, "git %s checkout side" % m, "b"),
+                (c, "git %s stash" % m, "a"), (c, "git --git-dir %s/.git --work-tree %s reset --hard" % (r, r), "a"),
+                (c, "cd %s && git %s clean -fd" % (c, m), "a"), (c, "git %s checkout -b z" % n, 0),
+                (c, "GIT_WORK_TREE=%s git stash" % r, "a"), (c, "git --work-tree=%s clean -fd" % r, "a"),
+                (wt, "git %s checkout -b q" % m, "b"), (c, "export GIT_DIR=%s/.git; git checkout -b q" % r, "b")):
+            assert (got(cwd, cmd) or (0, 0))[1] == want, cmd
+    finally:
+        os.remove(r + "/u.txt")
 
 
 def test_journal_rows_leave_the_live_journal_alone(tmp_path):  # L-53: byte compare of the live logs/journal listing and sizes

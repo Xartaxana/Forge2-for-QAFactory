@@ -22,11 +22,12 @@ do Bash ANSI-C quoting (the dollar-quote $'...'), an abbreviated long option (gi
 from the arity lists (git init --ref-format, git clone --template / -u and the rest of clone -h value options; the target
 is misread). The hook is protection against an agent's accidental write, not against an adversary.
 Card B14 rule 3, the main checkout (the directory whose git-dir is its git-common-dir; a linked worktree passes everything): the
-target tree is the last `-C` of the git command, else the `( cd D && ... )` subshell, else the input cwd. (a) on a tree with any
+tree is the last `-C` of the git command, else the `( cd D && ... )` subshell, else the input cwd; a named --work-tree/--git-dir
+(also GIT_WORK_TREE=/GIT_DIR=, an earlier `export`) is judged in its place, both by git_target. (a) on a tree with any
 status path: stash (but list, show), reset --hard, checkout/restore of `.`, `:/`, a glob or a directory, clean (but -n); (b)
 always: switch, checkout of a commit, checkout -b/-B/--detach/--orphan; (c) always: add -A/-u/of a broad path, commit with no `--`
 path or `-- .`. A refusal prints the command, its letter and its door; `git status` failing refuses (a). Indirect forms (a script,
-an alias, `sh -c`, `--git-dir`, `--work-tree`, `git checkout -`) pass: a named residual, as the Bash paths.
+an alias, `sh -c`, `git checkout -`) pass: a named residual, as the Bash paths.
 """
 import json
 import os
@@ -299,15 +300,25 @@ def git_reads(sub, rest):
         sub == "worktree" and rest[:1] == ["list"]) or (sub == "remote" and "-v" in rest)
 
 
-def git_writes(args, cwd, env=None):
-    """The trees a git command writes, or [] for a read command. The ONE target-tree resolver, in git's order (t-1984 N2,
-    measured): the -C chain first, each -C against the tree the previous one gave; then --git-dir/--work-tree (= or space
-    form; an option beats its GIT_DIR=/GIT_WORK_TREE= prefix assignment) resolve against the tree the chain gave. BOTH places
-    git writes are judged: the work tree (else the chain's tree) and the git-dir (else the chain's tree, where git finds it;
-    measured: `git -C A --work-tree=B commit` moves A's HEAD). Clone writes its destination and a given work tree; the
-    paths of init <dir>, worktree add <path> and --separate-git-dir (clone, init) are judged too (t-1985 N8, N9)."""
+Target = namedtuple("Target", "tree gd wt i")  # the chain's tree, the named git dir and work tree (None: not named), sub index
+
+
+def git_target(args, cwd, env=None):
+    """The ONE target-tree resolver, in git's order (t-1984 N2, measured): the -C chain first, each -C against the tree the
+    previous one gave; then --git-dir/--work-tree (= or space form; an option beats its GIT_DIR=/GIT_WORK_TREE= variable)
+    resolve against the tree the chain gave. Case is kept (path_form): main_rule hands these paths to git (t-2134 F5)."""
     tree, raw, i = git_chain(args, cwd, env or {})
-    gd, wt = [norm(raw[k], tree) if usable(raw[k]) else None for k in ("--git-dir", "--work-tree")]
+    gd, wt = [path_form(raw[k], tree) if usable(raw[k]) else None for k in ("--git-dir", "--work-tree")]
+    return Target(tree, gd, wt, i)
+
+
+def git_writes(args, cwd, env=None):
+    """The trees a git command writes, or [] for a read command, from git_target. BOTH places git writes are judged: the work
+    tree (else the chain's tree) and the git-dir (else the chain's tree, where git finds it; measured: `git -C A
+    --work-tree=B commit` moves A's HEAD). Clone writes its destination and a given work tree; the paths of init <dir>,
+    worktree add <path> and --separate-git-dir (clone, init) are judged too (t-1985 N8, N9)."""
+    tree, gd, wt, i = git_target(args, cwd, env)
+    gd, wt = gd and gd.lower(), wt and wt.lower()
     if i >= len(args):
         return []
     sub, rest = args[i], args[i + 1:]
@@ -355,9 +366,11 @@ def writes(head, args, ps):
 Cmd = namedtuple("Cmd", "head args cwd ps env")  # ONE parsed command: head word, its arguments, base dir, shell, VAR= prefixes
 
 
-def parse(words, cwd, ps):
-    """A segment's words -> Cmd, or None when only VAR= assignments are left."""
-    env = {}
+def parse(words, cwd, ps, env=None):
+    """A segment's words -> Cmd, or None when only VAR= assignments are left. env: what an earlier `export` of the line set
+    (bugs-1208b N2); the segment's VAR= prefixes override it. A wrapper head (`env`, `timeout`...) is not read: W-253, D-31.
+    Residual: `set -a`, `declare -x`, PowerShell `$env:X=`."""
+    env = dict(env or {})
     while words and re.match(r"[A-Za-z_]\w*=", words[0]):
         k, _, env[k] = words[0].partition("=")
         words = words[1:]
@@ -398,18 +411,21 @@ def new_cwd(c):
 
 def walk(cmd, cwd, ps):
     """Every segment in command order as (parsed Cmd or None, redirect targets, base dir); `cd` moves the base, a parenthesis
-    scopes it. The ONE walker of targets() and the main-checkout rule."""
-    stack = []
+    scopes it. The ONE walker of targets() and the main-checkout rule. An `export VAR=V` holds for the later segments of the
+    line, scoped by a parenthesis as cwd is (bugs-1208b N2: `export GIT_DIR=X; git ...` named a repository unseen)."""
+    stack, env = [], {}
     for ev in events(cmd, ps):
         if ev[0] == "(":
-            stack.append(cwd)
+            stack.append((cwd, env))
         elif ev[0] == ")":
-            cwd = stack.pop() if stack else cwd
+            cwd, env = stack.pop() if stack else (cwd, env)
         else:
-            c = parse(ev[1], cwd, ps)
+            c = parse(ev[1], cwd, ps, env)
             yield c, ev[2], cwd
             if c and c.head in CD:
                 cwd = new_cwd(c)
+            if c and c.head == "export":
+                env = dict(env, **dict(a.split("=", 1) for a in c.args if re.match(r"[A-Za-z_]\w*=", a)))
 
 
 def targets(cmd, cwd, ps):
@@ -556,12 +572,21 @@ def main_rule(payload, root=None):
     if payload.get("tool_name") not in SHELLS or not isinstance(cmd, str):
         return None
     for c, _, base in walk(cmd, cwd if isinstance(cwd, str) else "", payload["tool_name"] == "PowerShell"):
-        tree, raw, i = git_chain(c.args, base or os.getcwd(), c.env) if c and c.head == "git" else ("", {}, 0)
-        # bugs-1208b F2: a command that names its repository (--git-dir/--work-tree/GIT_DIR=) is judged by today's rules, no clone exemption
-        r = main_refusal(c.args[i], c.args[i + 1:], tree, None if any(raw.values()) else root) if tree and i < len(c.args) else None
-        if r:
-            return ("git " + " ".join(c.args),) + r
+        t = git_target(c.args, base or os.getcwd(), c.env) if c and c.head == "git" else None
+        for tree in judged_trees(t) if t and t.i < len(c.args) else ():
+            r = main_refusal(c.args[t.i], c.args[t.i + 1:], tree, root)
+            if r:
+                return ("git " + " ".join(c.args),) + r
     return None
+
+
+def judged_trees(t):
+    """The checkouts whose state a git command changes, from git_target, the places git_writes judges (bugs-1208b R1, N1: a
+    named main checkout was judged by the cwd clone or worktree): the work tree (else the chain's tree) and the checkout of
+    the git dir (else the chain's tree). A git dir `<X>/.git` is X's checkout (measured: git answers no toplevel inside a git
+    dir); any other (bare, worktrees/<w>, separate) is judged as itself: is_main_checkout reads it, the rest errs to refusing."""
+    gd = posixpath.dirname(t.gd) if t.gd and posixpath.basename(t.gd).lower() == ".git" else t.gd
+    return list(dict.fromkeys([t.wt or t.tree, gd or t.tree]))
 
 
 PANE_DOOR = "the owner presses the control in the pane, or tells the Lead, who writes it with her W-id"
