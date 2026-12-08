@@ -94,7 +94,7 @@ CELLS = [
     (R(verdict="carried-differently", note="see a.md:12 now"), "note holds a line reference a.md:12: cite the section"),
     (R(verdict="carried-differently", note="see a.md now"), ""),
     (R(**dict(DROP, decider="owner W-401KQZ")), ""), (R(**dict(DROP, decider="owner W-1KQ")), "is in no form"),
-    (R(where="L-1KQZ"), "L-1KQZ cannot resolve"),
+    (R(where="L-1KQZ"), "L-1KQZ cannot resolve; " + carry.L_HOME_DOOR),
     (R(**dict(DROP, decider="owner W-1")), ""), (R(**dict(DROP, decider="-", note="W-1")), "dropped needs a decider"),
 ]
 

@@ -70,19 +70,19 @@ ROWS = [
     ({"rules/r.md": "example.com:8080\n"}, {"allow": [dict(ALLOW, reason="")]}, ["check"], 1, "row has no reason"),
     ({"rules/r.md": "example.com:8080\n"}, {"allow": [ALLOW]}, ["check"], 0, "green"),
     # card K1, K2, K6 and edges: a key not found exactly once is red; a broken key is red
-    ({"rules/r.md": "cites B99\n"}, {}, ["check"], 1, "rules/r.md:1: card id B99 has no heading"),
+    ({"rules/r.md": "cites B99\n"}, {}, ["check"], 1, "rules/r.md:1: card id B99 has no heading; " + refs.HEAD_DOOR),  # door by constant (L-162JGZ)
     ({"rules/r.md": "B2\n", "forge/specs/t.md": "### B2 again\n"}, {}, ["check"], 1, "forge/specs/s.md, forge/specs/t.md"),
-    ({"forge/specs/t.md": "### B5 f\n- status: deferred\n- status: withdrawn\n"}, {}, ["check"], 1, "forge/specs/t.md: card B5 has two status lines"),  # AR-27
+    ({"forge/specs/t.md": "### B5 f\n- status: deferred\n- status: withdrawn\n"}, {}, ["check"], 1, "forge/specs/t.md: card B5 has two status lines; " + refs.STATUS_DOOR),  # AR-27
     ({"rules/r.md": "cites B1 and B2 plan 3.1 and plan 3\n"}, {}, ["check"], 0, "green"),
-    ({"rules/r.md": "cites plan 3.2\n"}, {}, ["check"], 1, "plan 3.2"),
-    ({"rules/r.md": "cites L-7\n"}, {}, ["check"], 1, "cannot resolve L-7: no work list"),
+    ({"rules/r.md": "cites plan 3.2\n"}, {}, ["check"], 1, "plan 3.2` does not resolve exactly once; " + refs.PLAN_DOOR),
+    ({"rules/r.md": "cites L-7\n"}, {}, ["check"], 1, "cannot resolve L-7: no work list; " + refs.DOOR),
     ({"rules/r.md": "cites L-7\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7')\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "cites L-8\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7')\n"}, {}, ["check"], 1, "L-8: not in the list"),
     ({"rules/r.md": "cites L-7\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "sys.exit(3)\n"}, {}, ["check"], 2, "worklist.yaml unreadable"),
     # N2 (W-390): one id grammar; a tagged L id is read whole, a token that starts like an id and fails the grammar is red
     ({"rules/r.md": "cites L-7KQZ\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQZ')\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "cites L-7\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQZ')\n"}, {}, ["check"], 1, "L-7: not in the list"),
-    ({"rules/r.md": "cites L-7KQ\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQ')\n"}, {}, ["check"], 1, "malformed id L-7KQ"),
+    ({"rules/r.md": "cites L-7KQ\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQ')\n"}, {}, ["check"], 1, "malformed id L-7KQ; " + refs.L_DOOR),
     ({"rules/r.md": "cites L-7kqz\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQZ')\n"}, {}, ["check"], 1, "malformed id L-7kqz"),
     ({"rules/r.md": "cites L-7KQZ-2\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQZ')\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "cites https://x.org/L-7KQ and PL-12\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-1')\n"}, {}, ["check"], 0, "green"),
@@ -100,7 +100,7 @@ ROWS = [
     ({"rules/r.md": "see logs/journal/s1.jsonl:4\n"}, {}, ["check"], 0, "green"),
     # card K3 card lines: missing red, absent card red, shebang may precede, empty exempt, the widened remark forms (F9 b)
     ({"t.py": "x = 1\n"}, {}, ["check"], 1, "t.py: no `# card: <id>` line"),
-    ({"t.py": "# card: B99\n"}, {}, ["check"], 1, "card line names B99: no heading"),
+    ({"t.py": "# card: B99\n"}, {}, ["check"], 1, "card line names B99: no heading; " + refs.HEAD_DOOR),
     ({"t.py": "#!/usr/bin/python\n# card: B1\n"}, {}, ["check"], 0, "green"),
     ({"t.py": ""}, {}, ["check"], 0, "green"),
     ({"t.mjs": "// card: B2, B1\n"}, {}, ["check"], 0, "green"),

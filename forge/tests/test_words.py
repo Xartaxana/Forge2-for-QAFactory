@@ -335,7 +335,9 @@ def test_malformed_tagged_cite_is_red_registered_one_green(tmp_path):
     """expected from: N1 item 5 + test row: `W-401KQ` is red, a registered `W-401KQZ` green, D-0056 and FH-D-1 unread."""
     files = {"CLAUDE.md": "(case: W-401KQ)\n"}
     got, out = run(world(tmp_path / "a", [rec(1)], files), "check")
-    assert got == 1 and "CLAUDE.md:1: W-401KQ malformed id" in out, out
+    assert got == 1 and "CLAUDE.md:1: W-401KQ malformed id; " + words.id_door("W") in out, out
+    import refs  # the same defect, one expectation text with refs.py's L refusal (t-9748 D)
+    assert refs.L_DOOR.startswith(words.id_expect("L")), refs.L_DOOR
     got, out = run(world(tmp_path / "b", [rec(1), rec(401, id="W-401KQZ")], {"CLAUDE.md": "(case: W-401KQZ)\n"}), "check")
     assert got == 0, out
     got, out = run(world(tmp_path / "c", [rec(1)], {"CLAUDE.md": "W-9 and D-0056 and FH-D-1\n"}), "check")

@@ -43,6 +43,19 @@ FIELDS = {"word": COMMON + ("words",), "decision": COMMON + ("text", "decided_by
 ORDER = COMMON[:7] + ("words", "text", "decided_by", "rests_on", "basis") + COMMON[7:]
 ID_RE = {"word": re.compile(journal.id_form("W")), "decision": re.compile(journal.id_form("D"))}  # N1: journal.py's one grammar
 DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})(~([01]\d|2[0-3]):[0-5]\d)?")
+
+def id_expect(prefix):
+    """The one expectation text of a malformed id (refs.py reads it for L ids: the same defect, one text)."""
+    return "expected %s-<n> or %s-<n><tag>, <n> from 1 without leading zero, <tag> 3 capitals A-Z" % (prefix, prefix)
+
+
+ID_DOOR_TAIL = ", or fix the token (door: write the cited id in that form)"  # L-162JGZ
+
+
+def id_door(prefix):
+    return id_expect(prefix) + ID_DOOR_TAIL
+
+
 # N1: an id-like token is judged by journal.id_form; a malformed one (a two-letter tag) is red, never skipped unseen
 CITE_RE = re.compile(r"(?<![\w-])([WD])-([1-9][A-Za-z0-9]*)\b")
 CASE_W_RE = re.compile(r"\(case:\s*(W-[^)]*)\)")
@@ -217,7 +230,7 @@ def cite_findings(rel, n, rid, records):
     """(red, listed) for one cited id: missing, superseded, scope unknown, scope mismatch (red only when the owner named it)."""
     rec, where = by_id(records).get(rid), "%s:%d: %s" % (rel, n, rid)
     if not re.fullmatch(journal.id_form(rid[0]), rid):
-        return [where + " malformed id"], []
+        return ["%s malformed id; %s" % (where, id_door(rid[0]))], []
     if rec is None:
         return [where + " no such record"], []
     if rid in superseded(records):
@@ -250,7 +263,7 @@ def exist_findings(where, text, records, super_red, skip=()):
         if rid in skip:  # F1 (t-9572): a record citing itself or the id it supersedes is not a finding
             continue
         if not re.fullmatch(journal.id_form(rid[0]), rid):
-            red.append("%s: %s malformed id" % (where, rid))
+            red.append("%s: %s malformed id; %s" % (where, rid, id_door(rid[0])))
         elif rid not in known:
             red.append("%s: %s no such record" % (where, rid))
         elif rid in sup:

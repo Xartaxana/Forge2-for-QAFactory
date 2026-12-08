@@ -27,6 +27,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import secret_scan as ss  # noqa: E402
 from hio import io as HIO  # noqa: E402
 
+# a W id in measure_cleared is not read as the owner's clearing, whatever words.py can resolve (L-162JGZ)
+MEASURE_ID_DOOR = "an id is not the clearing (door: the Lead writes the owner-word line itself into forge/remote.json measure_cleared)"
 DOORS = {
     "line": "a pushed line is <local ref> <local sha> <remote ref> <remote sha>; a malformed line is refused whole",
     "remote": "forge/remote.json carries origin and measure_cleared (B8); the Lead writes it before the hooks are placed",
@@ -120,7 +122,7 @@ def measure_refusal(cleared):
     if isinstance(cleared, str) and owner_word(cleared):
         return None
     if isinstance(cleared, str) and re.fullmatch(HIO.tool_module("journal").id_form("W"), cleared):
-        return "measure/ in the pushed range: cannot resolve %s: words.py not built (B3)" % cleared, "measure"
+        return "measure/ in the pushed range: cannot resolve %s: %s" % (cleared, MEASURE_ID_DOOR), "measure"
     if cleared is None:
         return "measure/ in the pushed range and measure_cleared is null: F88's question is not answered", "measure"
     return "measure/ in the pushed range and measure_cleared is malformed", "measure"

@@ -31,6 +31,8 @@ import rule_cuts  # noqa: E402
 import words  # noqa: E402
 import worklist  # noqa: E402
 
+L_HOME_DOOR = "(door: add the record to the work list, or point the row at an id that stands there)"  # L-162JGZ
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DIR = "forge/specs/recon/carry"
 NOT_LEDGERS = ("topic-person-questions.md", "topic-person-questions-assessment.md")  # D-5.7: closed, D-11 NO MOVE
@@ -297,7 +299,7 @@ def where_findings(ctx, where, r):
             continue
         elif re.fullmatch(words.journal.id_form("L"), tok):
             if ctx.lists is None or tok not in ctx.lists:
-                out.append("%s: %s cannot resolve" % (where, tok))
+                out.append("%s: %s cannot resolve; %s" % (where, tok, L_HOME_DOOR))
         elif not card_once(ctx, tok):
             out.append("%s: card %s gone or twice: point the row at the card that carries it now" % (where, tok))
     if r["verdict"].startswith("carried") and not homes:
