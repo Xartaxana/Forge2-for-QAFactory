@@ -575,3 +575,5 @@
 {"ts": "2026-12-08T13:34:19Z", "task": "t-9671", "event": "reject", "by": "lead", "note": "failure_class: recon; attempt: 2; critic t-9675 blockers 13, 14 from r2's own new text (a rule implying producers the spec never names); second reject at designer tier -> escalated", "cause": "recon"}
 {"ts": "2026-12-08T13:34:19Z", "task": "t-9673", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 1; critic t-9676 blocker 1 (Lead ruling R4 cited as owner word W-384), fixes 2-7; fix round to a fresh designer", "cause": "capability"}
 {"ts": "2026-12-08T13:34:27Z", "task": "t-9671", "event": "escalated", "by": "lead", "note": "architect: two rejects at designer tier on the L-14 draft; work-list record for architect"}
+{"ts": "2026-12-08T13:35:09Z", "task": "t-9678", "event": "prepare", "by": "lead", "note": "prepared: designer t-9678", "issued": true, "role": "designer", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T13:35:18Z", "task": "t-9678", "event": "dispatch", "by": "lead", "note": "role:designer handle:a9582f740abe484d1"}
