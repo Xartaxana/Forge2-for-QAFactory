@@ -403,3 +403,11 @@ def test_mech_clause(tmp_path, role, path, want):
     line = next(r for r in out.splitlines() if r.startswith("duties: "))
     assert got == 0 and ("and `tier: builder`" in line) == want
     assert "crap_limit; a commit" in line or "crap_ratchet" not in line or not want
+
+
+def test_new_issues_tagged_id(tmp_path):
+    """Draft N5: `dispatch.py new` prints the task as t-<n><tag of the session>; the number is 1 + the largest, as before."""
+    import journal
+    seeded(tmp_path)
+    got, out = run("dispatch.py", BASE + ["--owns", str(tmp_path).replace("\\", "/") + "/x (new)", "--session", "s7"], tmp_path)
+    assert got == 0 and ("task: t-9" + journal.tag_of("s7") + "\n") in out
