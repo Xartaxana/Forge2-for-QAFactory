@@ -1224,3 +1224,4 @@
 {"ts": "2026-12-08T20:17:12Z", "task": "t-9793JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9793JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T20:17:24Z", "task": "t-9793JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a130108ba70c7c29d node: OB-2 reviewed:da6ab52"}
 {"ts": "2026-12-08T20:17:30Z", "task": "t-9793JGZ", "event": "dispatch", "by": "lead", "note": "critic: node: OB-2 plan review, reviewed:da6ab52"}
+{"ts": "2026-12-08T20:18:56Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (a): run git status; retry on a clean tree"}
