@@ -579,6 +579,8 @@ def write(a, held=False, issued=None):
     print(line)
     if tail:
         print(tail)
+    elif a.event == "return" and states(load(a.root)[0]).get(task) == "pending":  # retro 339087cb: returned tasks were left with no accept line, nothing told the Lead at the return
+        print("next: accept or reject %s, or it stays RESULT PENDING in journal.py open" % task)
     return 0
 
 
