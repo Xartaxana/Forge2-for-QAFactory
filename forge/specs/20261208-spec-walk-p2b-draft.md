@@ -179,6 +179,7 @@ Brief observation (no fork): brief section 2's "t-9213 C4-4, C4-8" rows are A27'
 - N2 (p2b part) fixed: no stage exit -> `record.py bind --all` lands or names it -> P2, P10; C4-1.11 is p2a's.
 - N7 (p2b part) fixed: one text, cited "C4-4 two roads"; A34's exception is p4's -> P1, F2, section 7.
 - U1 written: C4-4 both roads (P1, P3-P6), G4.5 (P16), C3-3 door row (P17, class sibling), predicate line (P18, G2.1 included); F1 settled, F2 narrowed. C4-2 p2a, A34 p4, A28 p3c, A9 p2e.
+- W-383 (U1 corrected): a `record` run without evidence is kept, `proof: agent_word`, shown "by the agent's word, no proof", never dropped; a green "not proven" with its command, a suspected bug to G5.P; no critic relaunch -> sections 1, 3 (5), 6-8, P1, P4 (K3, K10), P6, P16, P18, F1, F3. P17 unchanged (re-runs only).
 - U12 (p3a Q1, N12): no text change. U2-U11: none here. N1, N8-N11, N13, N14: other drafts.
 - Size: wording cut (sections 1, 3-8, P1, P2, P5-P7, P15); no ruling, edge, reader, fork or trail item dropped.
 - Contradiction: the role rule wants these lines in the top revision block, the dispatch at the end.
