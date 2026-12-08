@@ -161,3 +161,47 @@ def test_calibration_no_journal_and_render(tmp_path, monkeypatch):
     p = dict(boot="b", hooks="h", check="", now="n", last="l", snap="s", open="o", git="g", old=("a", "a"), work="", wt=("w", "w"), field="f",
              cal="calibration: x")
     assert "\ncalibration: x\n" in sst.render(p, 4)
+
+
+def retro_store_fixture(tmp_path):
+    """Session s1 (journal window 10:00:00..10:00:19) and its transcript with Bash results of the store tools."""
+    jl = "".join(json.dumps({"ts": "2026-11-20T10:00:%02dZ" % i, "task": "t-1", "event": "accept", "by": "lead", "note": "n"}) + "\n"
+                 for i in (0, 19))
+    (tmp_path / "logs" / "journal").mkdir(parents=True)
+    (tmp_path / "logs" / "journal" / "s1.jsonl").write_text(jl)
+    calls = [("a", "python -B forge/tools/worklist.py add --text x", "Exit code 2\nusage: worklist.py", "10:00:01.250Z"),
+             ("b", "python -B forge/tools/journal.py --event note --note x", "refused: note over 300 characters", "10:00:02.500Z"),
+             ("c", "python -B forge/tools/worklist.py list", "work list: 3 open", "10:00:03.000Z"),
+             ("d", "grep refused forge/tools/journal.py", "refused: text in a source", "10:00:04.000Z"),
+             ("e", "python -B forge/tools/worklist.py add --text y", "Exit code 2\nusage", "10:00:30.000Z")]  # after the window
+    rows = []
+    for i, cmd, out, t in calls:
+        stamp = "2026-11-20T" + t
+        rows.append({"type": "assistant", "timestamp": stamp, "message": {"content": [
+            {"type": "tool_use", "id": i, "name": "Bash", "input": {"command": cmd}}]}})
+        rows.append({"type": "user", "timestamp": stamp, "message": {"content": [
+            {"type": "tool_result", "tool_use_id": i, "content": out}]}})
+    cfg = tmp_path / "cfg" / "projects" / "p"
+    cfg.mkdir(parents=True)
+    (cfg / "s1.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    return {"CLAUDE_CONFIG_DIR": str(tmp_path / "cfg")}
+
+
+def retro_run(tmp_path, env, *args):
+    e = dict(os.environ, **env)
+    r = subprocess.run([sys.executable, "-B", os.path.join(TOOLS, "retro.py"), "--root", str(tmp_path)] + list(args),
+                       capture_output=True, text=True, env=e)
+    return r.returncode, r.stdout
+
+
+# expected from: L-88 (the block counts store-tool refusals: exit 2 or "refused" text) and the dispatch's edge rows: window
+# 10:00:00..19 keeps a, b; c succeeded, d is a grep of a source (no tool run), e is dated after the window
+def test_retro_counts_store_refusals(tmp_path):
+    env = retro_store_fixture(tmp_path)
+    code, out = retro_run(tmp_path, env, "write", "s1")
+    assert code == 0 and "refuse (worklist.py): 1" in out and "refuse (journal.py): 1" in out
+    assert "words.py" not in out and "dispatch.py" not in out  # zero lines are omitted
+    path = str(tmp_path / "logs" / "retro" / "s1.md")
+    assert retro_run(tmp_path, env, "check", path)[0] == 0  # the recount of the same transcript is the same block
+    code, out = retro_run(tmp_path, env, "sum", "--since", "2026-11-01")
+    assert "refuse (worklist.py): 1" in out and "refuse (journal.py): 1" in out
