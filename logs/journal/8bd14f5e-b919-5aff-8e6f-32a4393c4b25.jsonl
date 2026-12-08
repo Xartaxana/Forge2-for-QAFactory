@@ -1,2 +1,3 @@
 {"ts": "2026-12-08T13:44:25Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (b): the main checkout stays on main; work in your linked worktree: git worktree add <dir> -b w/<task>"}
 {"ts": "2026-12-08T14:09:27Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-08T14:36:19Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 301377 of 300000 spend 18402200"}
