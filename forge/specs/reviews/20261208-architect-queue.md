@@ -159,7 +159,26 @@ No decision record: no rule or design is decided. Judged as a task first (W-373)
 - The check is commands, not reading, so the tier clause of D-36 has nothing to judge: the door phrase counted once in `refs.py` by Grep (control: the constant's name found at its uses); the dead call gone; N2's DoD target green; `git diff --stat` shows only the lines of A, B, C.
 - A finding after this round goes to the work list. D stays L-162JGZ.
 
+## L-160JGZ Q8 (landing r4): append-only lists by unordered containment
+
+Decision D-48HOU: clause 5 of D-46HOU is corrected. Two writers each put their own entries first, so no order of an append-only list survives landings in both directions; only the entries do.
+
+- `history`, `repeats`, `reseals`: every base entry, compared whole, is on each side and in the result at least as many times as in the base. The result is ours, then theirs' entries ours lacks, in theirs' order.
+- The same rule in `base_problems`, so `check --base` reads a landed branch green.
+- Test row: three landings (A lands M, M lands A, A lands M), `check --base` green after each. The walk was redone by hand here, not run; that row is its measurement.
+- Q9 (b) and Q10 (a) are the Lead's; no objection.
+
+## L-164JGZ an X5 debt on a write already made: her word passes it, once, and it stays named
+
+Decision D-49HOU. Provision 4 already names the door: nothing passes until the necessary is finished or the person authorizes passage. Work cannot finish this debt.
+
+- She is asked once, in plain words, through the existing question and pass road: what was written, where, and that no permission of hers for that destination was live at that moment. Her accepting answer is a pass over X5 for that `delivery` row, her words kept; the stage exits.
+- The pass is never a permission and never back-dated; the report keeps naming the write as made without permission, accepted afterwards.
+- The factory retracts nothing by itself: a retraction is another outward write with its own permission.
+- Person away or comparison mode: nothing asked; the debt stays open and named; no relaunch is offered for it.
+
 ## Told to the owner
+- D-48HOU: my rule for merging a record's history was wrong for a third landing and is corrected (entries are kept, their order is not judged). D-49HOU: a write that went outward without her live permission is shown to her once; her acceptance lets the story finish, and the report still names it.
 - L-159JGZ again (D-47HOU): one more hole closed -- a re-send after her revocation is judged by the moment of that re-send; the Lead applies and one critic reads the applied text.
 - L-160JGZ (D-46HOU): the landing design is cut again, on my own earlier offer: a stopped merge has one way out -- abort, remove the cause, merge again; the by-hand repair road and its guards are dropped.
 - L-159JGZ (D-45HOU): the re-walk fixes drafts stand; one last round by the Lead with the critic's six fixes, then one review.
