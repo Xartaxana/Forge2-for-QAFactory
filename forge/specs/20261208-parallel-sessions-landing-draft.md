@@ -192,7 +192,7 @@ Blind spots (critic.md readers-search line):
 
 ## 5. Lead rulings and forks
 
-Standing (08.12.2026): Q4 (a) (driver in linked trees too); Q5 (a) (N5 and WHERE here); Q7 (a) (writes gated, reads git-free); t-9736 F4 (words half in N1); Q8 (a), D-48HOU (cost: `base_problems` loses its order test); Q9 (b), the Lead's (cost: up to 4 `rev-parse` per write); Q10 (a), the Lead's; B1 (replaces Q3, whose re-add kept the id): clash a residual, door by hand; F2: squash, stash pop, am -3 a residual, owner lead, no index read; F4: row 4 set-agreeable. Withdrawn by D-46HOU: Q1, Q2, Q6.
+Standing (08.12.2026): C6 (b) and C7 (a), the Lead's rulings after r5 (C6: both sides set one set-agreeable state, the neighbour on its own branch, then merge again; C7: the residual stands, dropped knowingly as rare on store files); Q4 (a) (driver in linked trees too); Q5 (a) (N5 and WHERE here); Q7 (a) (writes gated, reads git-free); t-9736 F4 (words half in N1); Q8 (a), D-48HOU (cost: `base_problems` loses its order test); Q9 (b), the Lead's (cost: up to 4 `rev-parse` per write); Q10 (a), the Lead's; B1 (replaces Q3, whose re-add kept the id): clash a residual, door by hand; F2: squash, stash pop, am -3 a residual, owner lead, no index read; F4: row 4 set-agreeable. Withdrawn by D-46HOU: Q1, Q2, Q6.
 
 Open forks: none in the cards; C6 and C7 carry options for the Lead.
 
