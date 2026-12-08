@@ -269,7 +269,6 @@ def test_closed_records_history_and_factory_design(tmp_path, files, code, frags,
 REC_ROWS = [
     ([OLD, NEW, rec(3, text=None, executed_in=["W-9"])], 1, ["W-3: executed_in: W-9 no such record"], "L-119: a missing id in a record's executed_in is red"),
     ([OLD, NEW, rec(3, open="waits for W-1")], 0, ["listed: W-3: open: W-1 superseded by W-2"], "L-119: a superseded id in a record's text is listed"),
-    ([OLD, NEW, rec(3, open="waits for W-1")], 0, ["listed: W-3: open: W-1 superseded by W-2"], "F1: another record citing a superseded id is still listed"),
 ]
 
 
