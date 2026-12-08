@@ -232,3 +232,47 @@ def test_add_after_a_missing_line_feed(tmp_path):
     before = open(path, "rb").read()
     code, out = run(root, "add", "-", stdin=json.dumps(rec(2)).encode("ascii"))
     assert code == 2 and "not canonical" in out and open(path, "rb").read() == before
+
+
+def wl(*recs):
+    """A work list as the store writes it: one JSON record per line (L-38, L-85, L-119)."""
+    r = [dict({"id": "L-%d" % i, "kind": "task", "topic": "t", "text": "x", "source": "s", "created": "c", "state": "open"}, **kw)
+         for i, kw in enumerate(recs, 1)]
+    return '{"schema": "worklist/1", "records": [\n' + ",\n".join("  " + json.dumps(x) for x in r) + "\n]}\n"
+
+
+OLD, NEW = rec(1), rec(2, supersedes="W-1")
+HIST = [{"date": "d", "from": "open", "to": "open", "note": "cites W-1"}]
+FD = "forge/specs/reports/factory-design.md"
+EDGES = [  # (files, exit, fragments, expected from) -- records OLD (superseded by NEW) and NEW
+    ({words.WORKLIST: wl({"state": "done", "text": "see W-1"})}, 0, ["listed: forge/worklist.yaml:2: W-1 superseded by W-2"],
+     "L-38 + Lead edge 1: a done record is judged for existence, a superseded id is listed"),
+    ({words.WORKLIST: wl({"state": "dropped", "text": "see W-9"})}, 1, ["forge/worklist.yaml:2: W-9 no such record"],
+     "Lead edge 1: a missing id in a closed record stays red"),
+    ({words.WORKLIST: wl({"state": "open", "text": "see W-1"})}, 1, ["forge/worklist.yaml:2: W-1 superseded by W-2"],
+     "Lead edge 1: an open record is judged as today"),
+    ({words.WORKLIST: wl({"state": "open", "history": HIST})}, 0, ["listed: forge/worklist.yaml:2: W-1 superseded by W-2"],
+     "L-85: a superseded id in a history note is listed, never red"),
+    ({words.WORKLIST: wl({"state": "open", "history": [{"note": "cites W-9"}]})}, 1, ["forge/worklist.yaml:2: W-9 no such record"],
+     "Lead edge 1: a missing id in a history note stays red"),
+    ({FD: "workers read W-1\n"}, 1, ["%s:1: W-1 superseded by W-2" % FD], "L-119 + Lead edge 2: factory design reads as live"),
+    ({FD: "workers read W-9\n"}, 1, ["%s:1: W-9 no such record" % FD], "L-119: a missing id in the factory design is red"),
+]
+
+
+@pytest.mark.parametrize("files,code,frags,why", EDGES, ids=[e[3][:40] for e in EDGES])
+def test_closed_records_history_and_factory_design(tmp_path, files, code, frags, why):
+    got, out = run(world(tmp_path, [OLD, NEW], files), "check")
+    assert got == code and all(f in out for f in frags), (why, out)
+
+
+REC_ROWS = [
+    ([OLD, NEW, rec(3, text=None, executed_in=["W-9"])], 1, ["W-3: executed_in: W-9 no such record"], "L-119: a missing id in a record's executed_in is red"),
+    ([OLD, NEW, rec(3, open="waits for W-1")], 0, ["listed: W-3: open: W-1 superseded by W-2"], "L-119: a superseded id in a record's text is listed"),
+]
+
+
+@pytest.mark.parametrize("records,code,frags,why", REC_ROWS, ids=[r[3][:40] for r in REC_ROWS])
+def test_ids_inside_registry_records(tmp_path, records, code, frags, why):
+    got, out = run(world(tmp_path, records), "check")
+    assert got == code and all(f in out for f in frags), (why, out)

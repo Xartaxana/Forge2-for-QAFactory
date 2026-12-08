@@ -49,6 +49,9 @@ EXEMPT = (re.compile(r"decided by the owner: forge/owner-words\.yaml"), re.compi
 EXEMPT_DIRS = ("forge/specs", "forge/tests")
 # B11: the work list holds forge and factory tasks alike, so a cite there is judged for existence and liveness, never for scope mismatch
 WORKLIST = "forge/worklist.yaml"
+FACTORY_DESIGN = "forge/specs/reports/factory-design.md"  # L-119: forge/specs is exempt, but BOOT sends workers here: read as live
+CLOSED = ("done", "dropped")  # L-38: a closed record is judged for existence only
+REC_FIELDS = ("text", "basis", "executed_in", "open")  # L-119: the registry fields where a record cites another
 DOOR = "run `python -B C:/QAFactory/forge2-repo/forge/tools/words.py` (the main checkout's script)"
 
 
@@ -217,14 +220,75 @@ def line_findings(rel, n, line, records):
     return red, listed, len(ids)
 
 
+def exist_findings(where, text, records, super_red):
+    """L-119, L-38, L-85: (red, listed, count) of the W-/D- ids in one text judged for existence only; a superseded id is red
+    when super_red (the factory design, an open record), else listed (a closed record, a history note, a registry record)."""
+    red, listed, sup, known = [], [], superseded(records), by_id(records)
+    ids = ["%s-%s" % m.groups() for m in CITE_RE.finditer(text)]
+    for rid in ids:
+        if rid not in known:
+            red.append("%s: %s no such record" % (where, rid))
+        elif rid in sup:
+            (red if super_red else listed).append("%s: %s superseded by %s" % (where, rid, sup[rid]))
+    return red, listed, len(ids)
+
+
+def worklist_record_findings(rel, n, rec, records):
+    """(red, listed, count) of one work-list record: an open record is judged as a rule line (liveness); a closed one, and every
+    history note, for existence only (L-38, L-85)."""
+    red, listed, count = [], [], 0
+    closed = rec.get("state") in CLOSED
+    for k, t in judged_texts(rec):
+        if closed:
+            r, li, c = exist_findings("%s:%d" % (rel, n), t, records, False)
+        else:
+            r, li, c = line_findings(rel, n, t, records)
+        red, listed, count = red + r, listed + li, count + c
+    for h in rec.get("history") or []:
+        for t in (v for v in h.values() if isinstance(v, str)) if isinstance(h, dict) else []:
+            r, li, c = exist_findings("%s:%d" % (rel, n), t, records, False)
+            red, listed, count = red + r, listed + li, count + c
+    return red, listed, count
+
+
+def worklist_findings(root, rel, records):
+    """The work list is one JSON record per line: a line that is not a record (head, tail) is judged as a rule line."""
+    red, listed, count = [], [], 0
+    for n, line in enumerate(text_lines(root, rel) or [], 1):
+        try:
+            rec = json.loads(line.strip().rstrip(","))
+        except ValueError:
+            rec = None
+        if isinstance(rec, dict) and "state" in rec:
+            r, li, c = worklist_record_findings(rel, n, rec, records)
+        else:
+            r, li, c = line_findings(rel, n, line, records)
+        red, listed, count = red + r, listed + li, count + c
+    return red, listed, count
+
+
+def factory_design_findings(root, records):
+    """L-119: workers read the factory design as live, so a missing or superseded id there is red (no scope judgement)."""
+    red, listed, count = [], [], 0
+    for n, line in enumerate(text_lines(root, FACTORY_DESIGN) or [], 1):
+        r, li, c = exist_findings("%s:%d" % (FACTORY_DESIGN, n), line, records, True)
+        red, listed, count = red + r, listed + li, count + c
+    return red, listed, count
+
+
 def citation_findings(root, records):
     red, listed, count = [], [], 0
     for rel in rule_files(root):
+        if rel == WORKLIST:
+            r, li, c = worklist_findings(root, rel, records)
+            red, listed, count = red + r, listed + li, count + c
+            continue
         # ids are ASCII: a non-UTF-8 file is still judged (B3-3); an unreadable file holds no rule text
         for n, line in enumerate(text_lines(root, rel) or [], 1):
             r, li, c = line_findings(rel, n, line, records)
             red, listed, count = red + r, listed + li, count + c
-    return red, listed, count
+    r, li, c = factory_design_findings(root, records)
+    return red + r, listed + li, count + c
 
 
 class PlanAbsent(Exception):
@@ -344,6 +408,10 @@ def registry_findings(records):
         known[str(r.get("id"))] = r
         rests = r.get("rests_on") if isinstance(r.get("rests_on"), list) else []
         listed += ["%s rests on %s, superseded by %s" % (r.get("id"), w, sup[w]) for w in rests if w in sup]
+        for k, t in judged_texts(r):  # L-119: ids inside text, basis, executed_in, open: missing red, superseded listed
+            if k in REC_FIELDS:
+                r1, l1, _ = exist_findings("%s: %s" % (r.get("id"), k), t, records, False)
+                red, listed = red + r1, listed + l1
     return red, listed
 
 
