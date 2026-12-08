@@ -116,7 +116,7 @@ C4-4 tools: P6's `third question` line; `export_md.py` leaves (P7). `record.py` 
 
 ## 6. Edges with invariants
 
-- A `record` run counted only with evidence the critic opens (AR-7, W-379); an agent-command `run` re-run once by the critic (T5); neither -> "not proven" (AR-27); invariant: no agent-supplied result stands alone. P1, P16-P18.
+- A `record` run proven only by evidence the critic opens (AR-7, W-379), else kept, marked "by the agent's word, no proof", a green "not proven" with its command, a suspected bug to G5.P (W-383); an agent-command `run` re-run once by the critic (T5), else "not proven" (AR-27); invariant: no agent-supplied result stands alone. P1, P16-P18.
 - Content refused -> one gap row, the debt's doors, never an endless `bind` door (AR-9). P2, P10.
 - Raw output whole, read by search, never a refusal (Л; L-114). P1, P5.
 - Evidence saved, row untaken -> `bind.yaml`; `bind` re-binds once or writes the gap; X3 holds the stage meanwhile, `bind --all` names it where no stage exits (О4, N2); invariant: a refused write is never a closed stage (AR-28, AR-14). P2, P10, P11.
@@ -129,7 +129,7 @@ C4-4 tools: P6's `third question` line; `export_md.py` leaves (P7). `record.py` 
 Files changed: part 3b (C4-4, C4-8 bodies), part 3 (C3-1, C3-3, C3-7 passages), frame (section 3 row G4.5, section 4 row C4-8). Lead's fact: code readers of the spec files are `forge/board/plan.json` and `forge/refs.json` (`dispatch.py context --all --owns <spec files>`): ids, titles, headings stay -> unchanged. `forge/board/check_coverage.py` reads `^### <id> ` headings of `*light-factory-spec*.md`: none changed or added -> unchanged.
 
 Factory files named (none exist yet: `ls factory` = RULES.md, data, the Lead's fact); their readers by the cards:
-- `runs` fields `artifact`, `reports`, `command_from`, `rerun_of`, `evidence`: `exit_check.py` `result_per_obligation` (every run door) and `probe_per_autotest` (G4.5) (change here, P16-P18); X3 via `world.py` (unchanged: rows naming reports and evidence keep it quiet); `critic.py` (changes: C4-2 sentence by p2a, U1); C4-1, C4-2 "G4.5 unmet" clauses (p2a; F2); `docs_build.py facts` Not proven (F3); `dashboard.py` (unchanged).
+- `runs` fields `artifact`, `reports`, `command_from`, `rerun_of`, `evidence`, `proof`: `exit_check.py` `result_per_obligation` (every run door) and `probe_per_autotest` (G4.5) (change here, P16-P18); X3 via `world.py` (unchanged: rows naming reports and evidence keep it quiet); `critic.py` (changes: C4-2 sentence by p2a, U1); C4-1, C4-2 "G4.5 unmet" clauses (p2a; F2); `docs_build.py facts` Not proven (F3); `dashboard.py` (unchanged).
 - C3-3 door row, predicate line (P17, P18): `exit_check.py`, `gate-rules.yaml` (C3-3's own; count unchanged); A34 names `probe_per_autotest` (changes in p4, U1); the amended-by map's C3-3/A34 entry (unchanged).
 - `evidence` rows of a `record` run: G4.2, G4.3 (unchanged); A9 G2.1 (p2e cites), A28 `reds` (p3c cites).
 - `record.py` `bind`, artifact no-op, `delivery` fields: C3-1 passages here; `exit_check.py` X5 (unchanged: per-item rows carry `permission`), D1 (unchanged: `target: person` rows, `path`); `docs_build.py facts` "Goes outward" (F3); `context.py` destination per result kind (unchanged).
@@ -144,7 +144,7 @@ Blind spots (critic.md readers-search line): Grep -i `light-factory-spec|export_
 - Frame X5 row unchanged: per-item rows keep its meaning; an `unknown` or `refused` attempt was still an outward write. A retry uses the item's permission row.
 - `bind.yaml` under `<story>/runs/<artifact-id>/`, never in a project folder. Artifact id = the tool's own id; row ids exist only after the lock.
 - Exit codes: 3 unbound (busy or unreadable), 4 evidence lost, 5 refused for content, gap named.
-- `record` proof by `--evidence <path|url>`, kept by `evidence.py`'s keeper in the record's batch (one keeper of proof, U1); `--report` on `run` only; a link kept as text, never fetched.
+- `record` proof by `--evidence <path|url>`, kept by `evidence.py`'s keeper in the record's batch (one keeper of proof, U1); `--report` on `run` only; a link kept as text, never fetched. No evidence landed -> `run_tests.py` writes `proof: agent_word` on the `runs` row; the run and results stay (W-383).
 - `--phase` stays `before|after`; `--kind` opens with `other:`. One re-run per `command_from: agent` run, the critic's pick (U1); a `--key test` run is off the list.
 - C3-1 K12, K13: if p2c's C3-1 passage (T1) also appends keys, the Lead numbers them in apply order.
 
@@ -160,11 +160,11 @@ Blind spots (critic.md readers-search line): Grep -i `light-factory-spec|export_
 
 ## 10. Forks
 
-**F1 -- settled by the owner's word W-379 (ruling U1); no option left open.** Two roads, as P1 writes them. Scope and cost per road (N5): (a) `run` with `command_from: agent` -- in a project with no key `commands`/`test` (axis 13) every run of a first story; cost: one critic test run per such run at G4; residual: a false result of a test the critic did not pick. (b) `record` (tests code cannot reach) -- no re-run; cost: the agent captures proof, the critic opens it at G4.C; residual: proof the critic accepts that does not show the run. Not taken: every test re-run (long suites double at G4); probe only (the gap stays).
+**F1 -- settled by the owner's word W-379 (ruling U1); no option left open.** Two roads, as P1 writes them. Scope and cost per road (N5): (a) `run` with `command_from: agent` -- in a project with no key `commands`/`test` (axis 13) every run of a first story; cost: one critic test run per such run at G4; residual: a false result of a test the critic did not pick. (b) `record` (tests code cannot reach) -- no re-run; cost: the agent captures proof, the critic opens it at G4.C; residual: proof the critic accepts that does not show the run; no proof -> marked, never dropped (W-383). Not taken: every test re-run (long suites double at G4); probe only (the gap stays).
 
 **F2 -- residual in p2a's cards, for the Lead to route (U1 names p2a for the C4-2 re-run sentence only).** C4-1 "After_critic unmet (N5): G4.5 -> `critic.py` for the unprobed tests only" and C4-2 "G4.5 unmet -> relaunched for the unprobed tests only" read "for the unprobed tests and the agent-command runs with no counted re-run only" (P17's words). (a) recommended: that text; (b) leave them; cost: the relaunch skips the re-run, so such a run goes to "not proven" without the critic's second chance. Old F2's other texts: P16-P18; C4-2 p2a's, A34 p4's (U1).
 
-**F3 -- C3-5 facts (phase-1 file), for the Lead.** "Goes outward (per result kind, C3-7)" -> "Goes outward (per item and destination: state, receipt or reason; C3-7, О2)"; and "Not proven" also lists agent-command runs without a counted critic re-run and `record` runs without evidence (C4-4). Option (b): leave facts as is and let the critic find these by reading the record (cost: an unknown delivery can miss the report; against AR-27). Recommended: the text above.
+**F3 -- C3-5 facts (phase-1 file), for the Lead.** "Goes outward (per result kind, C3-7)" -> "Goes outward (per item and destination: state, receipt or reason; C3-7, О2)"; and "Not proven" also lists agent-command runs without a counted critic re-run and `record` runs marked "by the agent's word, no proof", with their command (C4-4, W-383). Option (b): leave facts as is and let the critic find these by reading the record (cost: an unknown delivery can miss the report; against AR-27). Recommended: the text above.
 
 **F4 -- C2-4 `test-code` page sentence (part 2b, phase-1 file; L-114 08:37 names the page).** Append: "Run output: read the raw output by searching for a test name, not whole; a run by the project's own tool goes to a file first (`<cmd> > out.txt 2>&1`), then `run_tests.py record` (advice, never a refusal; L-114)." Option (b): only the tool's print and help carry it (P1); cost: the agent meets the advice after the first output already went through its context.
 
