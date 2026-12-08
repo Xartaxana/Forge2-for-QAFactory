@@ -490,3 +490,5 @@
 {"ts": "2026-12-08T12:31:33Z", "task": "t-9654", "event": "return", "by": "lead", "note": "apply builder: owns only; accept after the apply critic"}
 {"ts": "2026-12-08T12:31:33Z", "task": "t-9656", "event": "return", "by": "lead", "note": "apply builder: owns only; accept after the apply critic"}
 {"ts": "2026-12-08T12:32:00Z", "task": "t-9657", "event": "return", "by": "lead", "note": "apply builder F: part10, part2b, RULES, A37 draft; E2 clause dropped; accept after the apply critic"}
+{"ts": "2026-12-08T12:33:50Z", "task": "t-9658", "event": "prepare", "by": "lead", "note": "prepared: builder t-9658", "issued": true, "role": "builder", "owns": ["forge/hooks/session_start.py", "forge/tests/test_hooks.py"], "dod": "`python -B -m pytest forge/tests/test_hooks.py forge/tests/test_start_tools.py -q -p no:cacheprovider -k \"start or render or fit or cut\"`"}
+{"ts": "2026-12-08T12:34:12Z", "task": "t-9658", "event": "dispatch", "by": "lead", "note": "role:builder handle:a75f0941d21b23870"}
