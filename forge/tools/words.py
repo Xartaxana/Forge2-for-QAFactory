@@ -55,23 +55,38 @@ CLOSED = ("done", "dropped")  # L-38: a closed record is judged for existence on
 REC_FIELDS = ("text", "basis", "executed_in", "open")  # L-119: the registry fields where a record cites another
 
 
-def read_registry(root):
-    """Return (records, error); error names file and line, and a half-read registry is never returned."""
-    try:
-        with open(os.path.join(root, REG), "rb") as fh:
-            raw = fh.read()
-    except OSError as e:
-        return None, "%s: %s" % (REG, e.strerror)
+def parse_bytes(raw, name, canonical):
+    """N1 (landing): the ONE parse road of the registry, for a file and for a git blob. (records, error); error names `name` and the
+    line, and a half-read registry is never returned. With canonical, the bytes must also be what render writes (CRLF read as LF:
+    git's autocrlf checkout), else the append's refusal: a re-render of a hand-edited file would drop its extra keys unseen (B3-2)."""
     try:
         data = json.loads(raw.decode("utf-8"))
     except UnicodeDecodeError as e:
-        return None, "%s:%d: not UTF-8" % (REG, raw[:e.start].count(b"\n") + 1)
+        return None, "%s:%d: not UTF-8" % (name, raw[:e.start].count(b"\n") + 1)
     except ValueError as e:
-        return None, "%s:%s: broken syntax (%s)" % (REG, getattr(e, "lineno", 1), e)
+        return None, "%s:%s: broken syntax (%s)" % (name, getattr(e, "lineno", 1), e)
     recs = data.get("records") if isinstance(data, dict) else None
     if not isinstance(recs, list) or data.get("schema") != SCHEMA or not all(isinstance(r, dict) for r in recs):  # M3
-        return None, "%s:1: not a %s registry" % (REG, SCHEMA)
+        return None, "%s:1: not a %s registry" % (name, SCHEMA)
+    if canonical and raw.replace(b"\r\n", b"\n") != render(recs).encode("utf-8", "surrogatepass"):
+        return None, "%s is not canonical (hand-edited); a record is only appended to a canonical file: " \
+                     "rewrite it with words.render(records) or restore it from git, then add again" % name
     return recs, None
+
+
+def read_raw(root):
+    """(bytes, error) of the registry file."""
+    try:
+        with open(os.path.join(root, REG), "rb") as fh:
+            return fh.read(), None
+    except OSError as e:
+        return None, "%s: %s" % (REG, e.strerror)
+
+
+def read_registry(root):
+    """Return (records, error); error names file and line, and a half-read registry is never returned."""
+    raw, err = read_raw(root)
+    return (None, err) if err else parse_bytes(raw, REG, False)
 
 
 def render(records):
@@ -446,6 +461,70 @@ def check(root):
     return 1 if r1 + r2 + r3 + r4 else 0
 
 
+DRIVER_NAME = "forge-store"
+DRIVER = '"%s" -B forge/tools/worklist.py merge %%O %%A %%B %%P'  # git's own placeholders; the script path resolves at the work-tree top
+DOOR = ("door: %s; remove the cause named above; run the git command again. A true conflict: set the record on one side to agree. "
+        "A seal: worklist.py reseal --reason on that side (words: rewrite by words.render or restore from git). A clash (unreachable "
+        "under tagged ids): the Lead removes the record on one side by hand, then worklist.py reseal --reason (words: rewrite by "
+        "words.render), commits.")
+ABORT_ANY = "git merge --abort (a cherry-pick, revert or rebase: its own --abort)"
+# measured (git 2.43.0, t-9744 E4, t-9752): each stopped operation leaves its own ref; squash, stash pop, am -3 leave none (a residual)
+IN_PROGRESS = (("MERGE_HEAD", "git merge --abort"), ("CHERRY_PICK_HEAD", "git cherry-pick --abort"),
+               ("REVERT_HEAD", "git revert --abort"), ("REBASE_HEAD", "git rebase --abort"))
+
+
+def driver_want():
+    return DRIVER % sys.executable.replace("\\", "/")
+
+
+def merge_block(root):
+    """Refusal text while a git operation is stopped in this tree, else None (D-46HOU). No repository -> None; another git failure
+    -> told `merge state not judged`, None (as journal.linked: the write goes on, CI's check --base behind it)."""
+    hit = None
+    for ref, abort in IN_PROGRESS:
+        rc, _, why = journal.git_rc(root, ["rev-parse", "-q", "--verify", ref], ok=(0, 1))
+        if rc is None:
+            if journal.NO_REPO not in why:
+                print("merge state not judged: %s" % why)
+            return None
+        if rc == 0:
+            hit = "%s present: a git operation is in progress in this tree; no store write until it ends. %s" % (ref, DOOR % abort)
+            break
+    if hit is None:
+        return None
+    rc, out, why = journal.git_rc(root, ["config", "--get", "merge.%s.driver" % DRIVER_NAME], ok=(0, 1))
+    want = driver_want()
+    if rc is None:
+        return hit + "\ndriver config not read: %s" % why
+    if rc == 1 or out.strip() != want:
+        hit += "\nthe stores' merge driver is not set here: git config merge.%s.driver '%s'" % (DRIVER_NAME, want)
+    return hit
+
+
+def merge3(base, ours, theirs):
+    """N1 (landing): the registry's three-way merge, pure: (records, problems). base None or [] = absent. Records are append-only:
+    ours, then theirs' records ours lacks in theirs' order; a base record gone or changed on a side is a problem, never merged."""
+    base, problems = base or [], []
+    sides = (("ours", ours), ("theirs", theirs))
+    for b in base:
+        for name, side in sides:
+            same = by_id(side).get(str(b.get("id")))
+            if same is None:
+                problems.append("%s: present at the base, gone on %s" % (b.get("id"), name))
+            elif same != b:
+                problems.append("%s: changed on %s outside words.py" % (b.get("id"), name))
+    mine = by_id(ours)
+    merged = list(ours)
+    for r in theirs:
+        rid = str(r.get("id"))
+        if rid not in mine:
+            merged.append(r)
+        elif mine[rid] != r and not any(b.get("id") == r.get("id") for b in base):
+            problems.append("%s: clash, two different records" % rid)
+    own = set(registry_findings(ours)[0]) | set(registry_findings(theirs)[0])
+    return merged, problems + [m for m in registry_findings(merged)[0] if m not in own]
+
+
 linked_worktree = journal.linked  # B14 rule 4: the journal's one rule (L-50); a git failure is told, never a silent False
 
 
@@ -459,19 +538,11 @@ def parse_record(raw):
     return (rec, None) if isinstance(rec, dict) else (None, "input is not one JSON object")
 
 
-def raw_registry(path):
-    with open(path, "rb") as fh:
-        return fh.read()
-
-
 def append(root, rec, session):
-    records, err = read_registry(root)
     path = os.path.join(root, REG)
+    raw, err = read_raw(root)
     # CRLF is how git checks the file out under autocrlf: judged as LF, and the write below is LF (git converts back)
-    if not err and raw_registry(path).replace(b"\r\n", b"\n") != render(records).encode("utf-8", "surrogatepass"):
-        # B3-2: a re-render of a hand-edited file would drop its extra keys and collapse duplicates unseen
-        err = "%s is not canonical (hand-edited); a record is only appended to a canonical file: " \
-              "rewrite it with words.render(records) or restore it from git, then add again" % REG
+    records, err = (None, err) if err else parse_bytes(raw, REG, True)
     if not err and "id" in rec:  # N1 item 3 (W-390): one issuer; a caller-given id is how two writers clashed
         err = "omit id: words.py issues it"
     elif not err and rec.get("kind") in KINDS:
@@ -495,6 +566,10 @@ def append(root, rec, session):
 def add(root, raw, session=None):
     if linked_worktree(root):
         print("refused: %s is a linked worktree; the registry is written in the main checkout only: %s" % (root, journal.door(root, "words")))
+        return 2
+    block = merge_block(root)
+    if block:
+        print("refused: " + block)
         return 2
     try:
         session = journal.session_id(session)

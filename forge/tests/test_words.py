@@ -349,3 +349,73 @@ def test_add_refuses_a_second_supersession(tmp_path):
     assert code == 2 and "supersedes W-1, already superseded by W-2" in out, out
     got, out = run(world(tmp_path / "x", [rec(1), rec(2, supersedes="W-1"), rec(3, supersedes="W-1")]), "check")
     assert got == 1 and "W-3: supersedes W-1, already superseded by W-2" in out, out
+
+
+@pytest.mark.parametrize("base, ours, theirs, want_ids, frag", [
+    ([rec(1)], [rec(1), rec(2)], [rec(1), rec(3)], ["W-1", "W-2", "W-3"], None),  # both append (08.12): union, ours first
+    ([], [rec(2)], [rec(2, asked="other")], ["W-2"], "W-2: clash, two different records"),
+    ([rec(1)], [rec(1)], [rec(1, asked="x")], ["W-1"], "W-1: changed on theirs outside words.py"),
+    ([rec(1)], [], [rec(1)], None, "W-1: present at the base, gone on ours"),
+    ([rec(1)], [rec(1), rec(2, supersedes="W-1")], [rec(1), rec(3, supersedes="W-1")], None, "already superseded by W-2"),
+    (None, [rec(1)], [rec(1)], ["W-1"], None),  # base absent (%O empty): []; one copy of a record new on both sides, equal
+])
+def test_merge3_words(base, ours, theirs, want_ids, frag):
+    """expected from: card N1 item 2 (D-43 landing): union ours first; a gone or changed base record, a clash, a second superseder
+    are problems; a record new on both sides and equal is one copy."""
+    merged, probs = words.merge3(base, ours, theirs)
+    assert (not probs) if frag is None else any(frag in p for p in probs), probs
+    assert want_ids is None or [r["id"] for r in merged] == want_ids
+
+
+def test_parse_bytes_canonical_and_crlf(tmp_path):
+    """expected from: card N1 item 1: canonical -> append's message; CRLF canonical accepted; read_registry unchanged."""
+    good = words.render([rec(1)]).encode("utf-8")
+    assert words.parse_bytes(good.replace(b"\n", b"\r\n"), "n", True) == ([rec(1)], None)
+    recs, err = words.parse_bytes(good.rstrip(b"\n"), "n", True)
+    assert recs is None and err.startswith("n is not canonical (hand-edited)") and "words.render(records)" in err
+    assert words.parse_bytes(good.rstrip(b"\n"), "n", False)[1] is None
+    assert words.parse_bytes(b"[]", "n", False) == (None, "n:1: not a words/2 registry")
+    root = world(tmp_path, b"\xff")
+    assert words.read_registry(root) == (None, "%s:1: not UTF-8" % words.REG)
+
+
+def _git(root, *args, check=True):
+    return subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t"] + list(args), check=check,
+                          capture_output=True, text=True)
+
+
+def _commit_rec(root, i, branch=None):
+    if branch:
+        _git(root, "checkout", "-q", "-b", branch)
+    assert added(root, rec_=issued(i, asked="q%d" % i))[0] == 0  # unlike text: both sides conflict
+    _git(root, "commit", "-qam", "r%d" % i)
+
+
+def test_add_merge_gate(tmp_path, monkeypatch):
+    """expected from: card N1 item 3 + D-46HOU: a stopped merge or cherry-pick refuses add (exit 2) with its own abort door and the
+    config line, bytes unchanged; the config set -> no config line; no repository -> writes; git failing -> told, writes."""
+    root = world(tmp_path / "r", [rec(1)])
+    code, out = added(world(tmp_path / "plain", [rec(1)]))  # no repository: writes, silent (reaches NO_REPO, before the monkeypatch)
+    assert code == 0 and "merge state not judged" not in out, out
+    _git(root, "init", "-q"), _git(root, "add", "-A"), _git(root, "commit", "-qm", "base")
+    main = _git(root, "branch", "--show-current").stdout.strip()
+    _commit_rec(root, 2, "side")
+    _git(root, "checkout", "-q", main)
+    assert added(root, rec_=issued(3, asked="q3"))[0] == 0 and _git(root, "commit", "-qam", "m3")
+    path = os.path.join(root, words.REG)
+    assert _git(root, "merge", "side", check=False).returncode == 1
+    before = open(path, "rb").read()
+    code, out = added(root, rec_=issued(4))
+    assert code == 2 and "MERGE_HEAD present" in out and "door: git merge --abort;" in out, out
+    assert "git config merge.forge-store.driver '%s'" % words.driver_want() in out and open(path, "rb").read() == before
+    _git(root, "config", "merge.forge-store.driver", words.driver_want())
+    assert "driver is not set" not in added(root, rec_=issued(4))[1]
+    _git(root, "merge", "--abort")
+    _git(root, "cherry-pick", "side", check=False)
+    code, out = added(root, rec_=issued(4))
+    assert code == 2 and "CHERRY_PICK_HEAD present" in out and "door: git cherry-pick --abort;" in out, out
+    _git(root, "cherry-pick", "--abort")
+    real = words.journal.git_rc
+    monkeypatch.setattr(words.journal, "git_rc", lambda r, a, *k, **kw: (None, None, "boom") if "--verify" in a else real(r, a, *k, **kw))
+    code, out = added(root, rec_=issued(4))
+    assert code == 0 and "merge state not judged: boom" in out, out
