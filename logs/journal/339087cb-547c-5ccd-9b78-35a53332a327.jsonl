@@ -812,3 +812,5 @@
 {"ts": "2026-12-08T16:13:58Z", "task": "t-9732", "event": "prepare", "by": "lead", "note": "prepared: designer t-9732", "issued": true, "role": "designer", "owns": ["forge/specs/20261208-parallel-sessions-landing-draft.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T16:14:26Z", "task": "t-9732", "event": "dispatch", "by": "lead", "note": "role:designer handle:a4cfcac4796945113 node: L-89"}
 {"ts": "2026-12-08T16:14:26Z", "task": "t-9731", "event": "dispatch", "by": "lead", "note": "role:designer handle:af09ec6a23f4046fe node: L-89"}
+{"ts": "2026-12-08T16:17:24Z", "task": "t-9730", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 255085 of 250000 spend 6905375"}
+{"ts": "2026-12-08T16:19:08Z", "task": "t-9730", "event": "return", "by": "lead", "note": "designer: RF1-RF14 drafted, 38841 B, 14 markers (Lead ran DoD), Q1 notice form, Q2 C3-6 stand row; siblings A10, C3-2 bug craft set, A20, C2-4"}
