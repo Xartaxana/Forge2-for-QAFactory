@@ -823,3 +823,7 @@
 {"ts": "2026-12-08T16:24:01Z", "task": "t-9735", "event": "prepare", "by": "lead", "note": "prepared: critic t-9735", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T16:24:10Z", "task": "t-9735", "event": "dispatch", "by": "lead", "note": "role:critic handle:a2c019a29d1375ed3 node: L-89 reviewed:8a4953d07f64f9c9c12d31481c2274124e020106"}
 {"ts": "2026-12-08T16:28:19Z", "task": "t-9732", "event": "return", "by": "lead", "note": "designer: landing draft 5 nodes, 40583 B over cap; Q1-Q5 ruled and sent back to the same worker for the cut"}
+{"ts": "2026-12-08T16:30:01Z", "task": "t-9734", "event": "return", "by": "lead", "note": "critic: Go r2 re-review blocker R1 (G32 host build as DoD runs after the work), R2 (refs red B22, B018); N1-N10 closed; R3-R9 non-blocking"}
+{"ts": "2026-12-08T16:30:01Z", "task": "t-9734", "event": "accept", "by": "lead", "note": "verdict lines and trail read; spot-check: R2 matches my own refs.py run (2 findings), R1 G32 text reads first DoD line (read in draft)"}
+{"ts": "2026-12-08T16:30:01Z", "task": "t-9720", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 2; critic t-9734 R1 G32 timing, R2 two refs tokens; one-line text edits", "cause": "recon"}
+{"ts": "2026-12-08T16:30:01Z", "task": "t-9720", "event": "escalated", "by": "lead", "note": "architect: second designer reject at the Lead tier with blockers R1, R2 (t-9734); L-154 set for architect"}
