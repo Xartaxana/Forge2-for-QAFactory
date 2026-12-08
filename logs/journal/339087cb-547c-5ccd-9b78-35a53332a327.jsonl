@@ -150,3 +150,6 @@
 {"ts": "2026-12-08T01:51:42Z", "task": "t-9569", "event": "return", "by": "lead", "note": "fix round attempt 2: F1 F3-F7 at 7b92fdf, red-before 3 rows, DoD 427 passed; snag: budget hook refuses a heredoc naming the sidecar folder"}
 {"ts": "2026-12-08T01:51:42Z", "task": "t-9582", "event": "prepare", "by": "lead", "note": "prepared: critic t-9582", "issued": true, "role": "critic", "dod": "`python -B -m pytest forge/tests/test_hooks.py forge/tests/test_budgets.py -q -p no:cacheprovider`"}
 {"ts": "2026-12-08T01:51:52Z", "task": "t-9582", "event": "dispatch", "by": "lead", "note": "role:critic handle:a0c68b303f5e80016 reviewed:7b92fdf"}
+{"ts": "2026-12-08T01:56:26Z", "task": "t-9574", "event": "return", "by": "lead", "note": "fix round attempt 4 (opus): B1 B2 T1 R3-residual at 3c9e33f, red-before, DoD 392 passed over four files"}
+{"ts": "2026-12-08T01:56:26Z", "task": "t-9583", "event": "prepare", "by": "lead", "note": "prepared: critic t-9583", "issued": true, "role": "critic", "dod": "`python -B -m pytest forge/tests/test_start_tools.py forge/tests/test_token_tools.py forge/tests/test_band.py forge/tests/test_dispatch_paths.py -q -p no:cacheprovider`"}
+{"ts": "2026-12-08T01:56:36Z", "task": "t-9583", "event": "dispatch", "by": "lead", "note": "role:critic handle:a6a133dd902678f40 reviewed:3c9e33f"}
