@@ -4,7 +4,7 @@ Frame spec part 2b: card bodies of phase 2 (C2-1..C2-8), forge 2 and the light Q
 
 ### C2-1 Craft page form, index, page check
 - amended by: A21, A26, A32, A33, A34 (cards whose `amends:` line names this card; read them with it)
-- Delivers: page `factory/craft/<id>.md`, English: `## Outcome` (what the stage must leave), `## Craft` (each rule once, followed by its ids, e.g. `(refs:A17, slices:A14)`; a closed vocabulary cited from its data file, never copied), `## How checked` (F12 (a): generated from gate rows naming this page + authored critic criteria), `## Examples` (a language, runner or tracker only as an example, never a branch -- AR-1, AR-2, P31), `## Seeded tasks` (set id). Index `factory/data/craft-pages.yaml`: `id`, `file`, `title`, `stages` (empty allowed before C3-2), `statements`, `critic_criteria`, `seeded_set`; `not_carried` rows (`id`, `reason`). `pages_check.py`: page<->row both ways; sections present; each mapped id in exactly one page or `not_carried`; `--write-how-checked` (the one road for that section).
+- Delivers: page `factory/craft/<id>.md`, English: `## Outcome` (what the stage must leave), `## Craft` (each rule once, followed by its ids, e.g. `(refs:A17, slices:A14)`; a closed vocabulary cited from its data file, never copied), `## How checked` (F12 (a): generated from gate rows naming this page + authored critic criteria), `## Examples` (a language, runner or tracker only as an example, never a branch -- AR-1, AR-2, P31), `## Seeded tasks` (set id). Each page states its forms (documents, fields, levels, places, order of work) as defaults, under one rule of the index's `common` entry: the person's word -> the project's practice found -> the default; a practice is followed without a question, asked only where it contradicts testing logic, with the reason; a practice never widens rights. Index `factory/data/craft-pages.yaml`: `id`, `file`, `title`, `stages` (empty allowed before C3-2), `statements`, `critic_criteria`, `seeded_set`; `not_carried` rows (`id`, `reason`). `pages_check.py`: page<->row both ways; sections present; each mapped id in exactly one page or `not_carried`; `--write-how-checked` (the one road for that section).
 - Keep the manifesto's one-line testing goal in the craft index as `manifesto_goal`, shared by every C3-2 launch. Improve the quality of the released product by investigating consequential discrepancies, preserving evidence and surfacing open questions.
 - Statement map (`refs:` = `...-recon-references.md` A1-A38, `slices:` = `...-recon-role-slices.md` A1-A27):
   - requirements (C2-2): refs:A3, A4, A5, A6, A7, A38; slices:A2, A3, A4, A26
@@ -26,16 +26,21 @@ Frame spec part 2b: card bodies of phase 2 (C2-1..C2-8), forge 2 and the light Q
 - deps: C1-3, C1-6 (code, part 1 section 6); F12, F22.
 - keys: K1 the 65 ids each in one place; K2 an id in two pages -> exit 1 naming both; K3 a missing section -> exit 1; K4 How checked equals its regeneration.
 - edges: `gate-rules.yaml` absent (before C3-3, part 3) -> How checked holds critic criteria and `gate rows: none yet`, green (a page check is no exit) -- after C3-3 it must equal regeneration; page without row or row without page -> red; an id not in its digest -> red (an invented home never counts); a language outside `## Examples` -> C1-2's counter, not repeated.
+- project differs: page sections, index and `manifesto_goal` -> n/a -- package-internal (ruling И; the story's goal is `understanding.goal`); a runner, tracker or language -> an example only.
+- free agent: no -- pages are craft text the free agent lacks; `pages_check.py` runs at build.
+- third question: `pages_check.py` -- checks pages at the factory's build (CI); never runs in a project; untouched.
 - test: `factory/tests/test_pages_check.py` one table: one home / twice / none / unknown id / missing section / missing file / gate rows absent / present | expected from: plan 1.2; F12; this map.
 
 ### C2-2 Pages: requirements, questions, report (owner reads pages)
 - amended by: A10, A21, A31, A35 (cards whose `amends:` line names this card; read them with it)
 - Delivers: `factory/craft/requirements.md`, `questions.md`, `report.md` in the C2-1 form with their mapped ids; rules as outcomes, no field, script or old stage name (refs:A25); written from the source lines (`C:/QAFactory/forge-repo/ai-packages/qa-factory/references/`), not the digest gist.
-- `questions`: when available checks cannot settle a material suspected discrepancy, tell the person what was observed, what remains uncertain and what input or decision is needed. Use the existing question path. Independent work continues. In unattended mode carry the question to the report. `report`: show the unresolved observation, limitation and question under the existing open items. Leave refuted hypotheses out of the final report. Applicable clean results can still support coverage.
+- `questions`: when available checks cannot settle a material suspected discrepancy, tell the person what was observed, what remains uncertain and what input or decision is needed. Use the existing question path. Independent work continues. In unattended mode carry the question to the report. `report`: show the unresolved observation, limitation and question under the existing open items. Leave refuted hypotheses out of the final report. Applicable clean results can still support coverage. `requirements` (ruling В): find the project's practice -- agent files, test-writing norms, where and in what form cases live, branch, commit and MR rules, bug templates -- and record a reference to each in knowledge, never a retelling; read it fresh at each use. `questions`: a practice that contradicts testing logic is asked with the reason, never refused and never adopted silently. `report`: in the project's form when it keeps one, else the default; whatever the form it carries the three outcomes and "left to you" (P21), no internal names (P9), no money in files (P18), "was -- is" in an expectation question (P20), the unknown named (AR-27, AR-28).
 - owns: C:/QAFactory/forge2-repo/factory/craft/requirements.md, C:/QAFactory/forge2-repo/factory/craft/questions.md, C:/QAFactory/forge2-repo/factory/craft/report.md
 - deps: the C0-2 and C0-3 freeze commits (F5); C2-1 form (text may precede its code); C2-6 sets; the owner's reading (plan «Цена»).
 - keys: K1 `pages_check.py` green; K2 a critic compares each rule with its source lines and recorded owner agreements; K3 the owner's read recorded in her words; K4 each page's seeded set run with the page.
 - edges: a rule naming a tracker or route -> example row or performer judgment (AR-1, AR-2); sources disagree (refs:D2) -> one rule, the commit names the dropped reading; a gate's job -> How checked only (one home); no freeze commit yet -> the page is not written (part 1 section 6).
+- project differs: forms of requirements, questions and report -> the project's, found or named; else the default.
+- free agent: no -- the free agent follows the project's files too; the pages add the craft.
 - test: none -- judgment text; witness: pages check, critic verdict, seeded run, owner's read.
 
 ### C2-3 Pages: check selection + techniques, levels, automate, regression
@@ -43,27 +48,33 @@ Frame spec part 2b: card bodies of phase 2 (C2-1..C2-8), forge 2 and the light Q
 - Delivers: `factory/craft/check-selection.md`, `levels.md`, `automate.md`, `regression.md`; owner's words: pyramid levels, case and autotest not one-to-one (part 1 section 5). Default story pass hands over regression (P24). An explicit run request uses the stated expectation sources and returns actual observations and gaps.
 - owns: C:/QAFactory/forge2-repo/factory/craft/check-selection.md, C:/QAFactory/forge2-repo/factory/craft/levels.md, C:/QAFactory/forge2-repo/factory/craft/automate.md, C:/QAFactory/forge2-repo/factory/craft/regression.md
 - deps: as C2-2 (incl. the C0-2/C0-3 freeze).
-- keys: as C2-2; K5 `levels.md` holds no level list of its own (slices:D1).
+- keys: as C2-2; K5 `levels.md` holds no level list of its own (slices:D1): it cites the default rungs of `record-schema.yaml` and states that the performer maps the project's level words onto them, checking at the lowest rung where the behaviour shows (P16, P19); a project with no level a check needs (no e2e) -> a question with the reason, then the answer is followed and recorded.
 - edges: as C2-2; a case ceiling by story size -> not carried (plan В5).
+- project differs: level words, case store -> the project's (Д, В).
+- free agent: no -- the same pyramid judgment, with the project's words.
 - test: none -- as C2-2.
 
 ### C2-4 Pages: test code, manual pass + evidence, exploration, stand (F22)
 - amended by: A4, A7, A24, A25, A26, A28, A29, A32, A33, A35 (cards whose `amends:` line names this card; read them with it)
 - Delivers: `factory/craft/test-code.md`, `manual-pass.md`, `exploration.md`, `stand.md` (F22 (a): stage 2 product, smoke, stands and test data; refs:A29, A30; slices:A9, A22, A25); the probe rule once in test-code (refs:A17, slices:A14), read by the critic's probe (G4.C).
-- `stand` points to C2-2's question rule when the available environments leave a consequential observation unresolved.
+- `stand` points to C2-2's question rule when the available environments leave a consequential observation unresolved; the count of parallel groups on the project's stand is key `parallel_max`, a default the project's practice or word replaces (ruling К). `test-code`: tests go where the project keeps them and follow its norms, proposed in the test plan (ruling Г, В). `manual-pass`: proof of a manual pass is recorded by the evidence tool with the project's capture command; with none, the honest reason "executed by agent, no evidence" (P26, ruling Е).
 - owns: C:/QAFactory/forge2-repo/factory/craft/test-code.md, C:/QAFactory/forge2-repo/factory/craft/manual-pass.md, C:/QAFactory/forge2-repo/factory/craft/exploration.md, C:/QAFactory/forge2-repo/factory/craft/stand.md
 - deps: as C2-2 (incl. the C0-2/C0-3 freeze); F22.
 - keys: as C2-2.
 - edges: as C2-2; runner-only forms of the source (slices C9) -> not carried; a runner named -> example only.
+- project differs: test places, norms, capture command, parallel groups -> the project's.
+- free agent: no -- evidence by tool is the one thing kept stricter (P26).
 - test: none -- as C2-2.
 
 ### C2-5 Pages: red analysis, bug
 - amended by: A16, A25, A26, A28, A31, A33, A35 (cards whose `amends:` line names this card; read them with it)
-- Delivers: `factory/craft/red-analysis.md`, `bug.md`; how to choose and evidence a cause; the cause list stays in `red-causes.yaml` (C3-3, part 3).
+- Delivers: `factory/craft/red-analysis.md`, `bug.md`; how to choose and evidence a cause; the cause list stays in `red-causes.yaml` (C3-3, part 3), `other` with own words when none fits. `bug`: the bug is written in the project's bug form and place when it keeps one, else in the default form under the story folder (`factory/RULES.md`, Delivery and reporting); whatever the form it carries steps, expectation and source, fact, evidence and repro (G5.3).
 - owns: C:/QAFactory/forge2-repo/factory/craft/red-analysis.md, C:/QAFactory/forge2-repo/factory/craft/bug.md
 - deps: as C2-2 (incl. the C0-2/C0-3 freeze); C3-3 for the vocabulary file.
 - keys: as C2-2.
 - edges: as C2-2; `red-causes.yaml` absent (before C3-3) -> the page names it as the list's home, no copy (one home).
+- project differs: bug template and place -> the project's; causes -> closed with `other`.
+- free agent: no -- the free agent uses the project's template too.
 - test: none -- as C2-2.
 
 ### C2-6 Seeded-defect sets and runner
@@ -92,5 +103,5 @@ Frame spec part 2b: card bodies of phase 2 (C2-1..C2-8), forge 2 and the light Q
 - deps: C0-4, C0-5 (MyBooks baseline); F51.
 - Matched autonomy control: one executor with the same craft versus the configured chain. Use the scenario in `reports/factory-design.md`, equal task-level caps and the same operator answers. Compare against a blind key. Keep the simpler route for equivalent evidence at lower cost. Repeat in C4-7.
 - keys: K1 every context has a run row in the file or `unmeasured: <why>`; K2 both ratios computed against the baseline, `compare` equal in every field but the prompt; K3 the outcome: both ratios <= 2 and nothing unmeasured -> `within: phase 3 goes`; a ratio over 2 -> `over: finding to the Lead naming the costliest stage`, phase 3 waits for the Lead's decision (plan «Цена»: stages merge as data rows); K4 money grep 0 hits.
-- edges: C0-5 baseline absent or MyBooks runs `unmeasured` -> the spike is not run (no ratio without its denominator); a stage that cannot be walked on a stub (e.g. stand down at G2) -> named, counted unmeasured, never as zero, outcome `incomplete: finding to the Lead`, phase 3 waits as for `over` (an unmeasured stage never makes the chain look cheap); fingerprint field differs (model, harness version) -> rerun, never compared across it; no page accepted yet -> stages run on gate rows only, `pages: none` written (page cost unmeasured, named); a context over the host window -> that stage `unmeasured: no_move` (part 1 2a).
+- edges: C0-5 baseline absent or MyBooks runs `unmeasured` -> the spike is not run (no ratio without its denominator); a stage that cannot be walked on a stub (e.g. stand down at G2) -> named, counted unmeasured, never as zero, outcome `incomplete: finding to the Lead`, phase 3 waits as for `over` (an unmeasured stage never makes the chain look cheap); fingerprint field differs (model, harness version) -> rerun, never compared across it; no page accepted yet -> stages run on gate rows only, `pages: none` written (page cost unmeasured, named); a context over the host window -> rows by reference, the stage runs, its `over window` journal line counted (C3-2, W-353).
 - test: none -- measuring run, no code; witness: run rows, `compare` output, outcome line.
