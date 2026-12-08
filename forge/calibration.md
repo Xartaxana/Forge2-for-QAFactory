@@ -86,6 +86,6 @@ B9 classes (read through 2026-12-08, reading 1: forge/specs/reports/20261208-cal
 - an ended session wrote no retro (4 of 6) -- not fixing: the session-handoff skill already asks for it; counted again at reading 2
 - the one-call share of turns does not fall (reading 1: coordinator 93 %, builder 82 %, critic 96 %, one session) -- not fixing: one session is no trend
 
-Readings: 1 on 2026-12-08 (window 2026-11-27 .. 2026-12-08): check 34 median 1 of 39 dispatches; K6 20 of 201.
+Readings: 1 on 2026-12-08 (window 2026-11-27 .. 2026-12-08): check 34 median 1 of 39 dispatches; K6 20 of 201. Read on a cloud host: the transcript rows (4, 5, 18(e), 34, K5) cover one session of seven, K2 and B1 are not read; the rest is owed on the owner's computer (L-148).
 
 carry: FS-48, FS-204
