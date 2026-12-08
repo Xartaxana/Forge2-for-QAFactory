@@ -1421,3 +1421,9 @@
 {"ts": "2026-12-08T22:14:21Z", "task": "t-9821JGZ", "event": "ask_owner", "by": "lead", "note": "slug: case-critic; W-412JGZ: who judges test cases (requirement coverage, every step reachable): widen G4.C, a separate gate, or leave to execution"}
 {"ts": "2026-12-08T22:26:49Z", "task": "t-9822JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9822JGZ", "issued": true, "role": "designer", "owns": ["forge/specs/20261208-tq1-test-quality-draft.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T22:27:10Z", "task": "t-9822JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a7c60be779b5b8d8d"}
+{"ts": "2026-12-08T22:30:07Z", "task": "t-9823JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9823JGZ", "issued": true, "role": "designer", "owns": ["forge/specs/20261130-collector-card-draft.md"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T22:30:34Z", "task": "t-9824JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9824JGZ", "issued": true, "role": "designer", "owns": ["forge/specs/20261208-sd1-secret-decoded-draft.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T22:30:34Z", "task": "t-9825JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9825JGZ", "issued": true, "role": "designer", "owns": ["forge/specs/20261208-ins1-install-entry-draft.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T22:31:10Z", "task": "t-9823JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a97015b68c6ea8b33"}
+{"ts": "2026-12-08T22:31:11Z", "task": "t-9824JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a0ac66cf53f7f61f5"}
+{"ts": "2026-12-08T22:31:11Z", "task": "t-9825JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:ae1f8310b23e06153"}
