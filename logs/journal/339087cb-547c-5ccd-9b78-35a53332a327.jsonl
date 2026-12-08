@@ -922,3 +922,7 @@
 {"ts": "2026-12-08T17:09:52Z", "task": "t-9748", "event": "dispatch", "by": "lead", "note": "role:critic handle:a72480d257d06a223 node: L-89 reviewed:944238a"}
 {"ts": "2026-12-08T17:09:58Z", "task": "t-9748", "event": "dispatch", "by": "lead", "note": "role:critic handle:a72480d257d06a223 node: L-89 reviewed:944238a"}
 {"ts": "2026-12-08T17:09:58Z", "task": "t-9749", "event": "dispatch", "by": "lead", "note": "role:critic handle:a44d13e2f6a1b9801 node: L-89 reviewed:e9bf53d"}
+{"ts": "2026-12-08T17:11:25Z", "task": "t-9750", "event": "prepare", "by": "lead", "note": "prepared: critic t-9750", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T17:11:36Z", "task": "t-9750", "event": "dispatch", "by": "lead", "note": "role:critic handle:a138173401dc9ea86 node: phase-5 reviewed:6a59291cd0a0d3ea874a862ba3a7a4ce1884784f"}
+{"ts": "2026-12-08T17:11:41Z", "task": "t-9750", "event": "dispatch", "by": "lead", "note": "role:critic handle:a138173401dc9ea86 node: phase-5 reviewed:6a59291cd0a0d3ea874a862ba3a7a4ce1884784f"}
+{"ts": "2026-12-08T17:11:41Z", "task": "t-9746", "event": "return", "by": "lead", "note": "designer: architecture description, 13 sections, MyPHLY coverage table, 10 gaps, 5 owner questions; Lead measured 47096 B, over the 40,000 cap (designer estimated 30 KB, Cyrillic 2 bytes)"}
