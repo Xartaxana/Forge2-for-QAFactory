@@ -817,3 +817,5 @@
 {"ts": "2026-12-08T16:19:21Z", "task": "t-9733", "event": "prepare", "by": "lead", "note": "prepared: critic t-9733", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T16:19:31Z", "task": "t-9733", "event": "dispatch", "by": "lead", "note": "role:critic handle:a2d18ce7e9feb4d4b node: phase-5 reviewed:b6f129bc5f0a2bb3280d3ba733fe115358cfc5e3"}
 {"ts": "2026-12-08T16:22:29Z", "task": "t-9720", "event": "return", "by": "lead", "note": "designer: r2 fix round N1-N10 done, main 38343 B, cards 32608 B (Lead measured); GQ5 b, GQ14 a, contradiction 9 ruled by Lead in 4b"}
+{"ts": "2026-12-08T16:22:41Z", "task": "t-9734", "event": "prepare", "by": "lead", "note": "prepared: critic t-9734", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T16:22:50Z", "task": "t-9734", "event": "dispatch", "by": "lead", "note": "role:critic handle:a9dd61d9d28eb69e6 node: L-154 reviewed:b4f7b5c7de8c63baccbe947403b722b917d8222c"}
