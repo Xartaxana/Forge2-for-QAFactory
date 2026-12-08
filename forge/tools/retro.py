@@ -13,7 +13,8 @@ Exit: 0 done, 1 check red (counts block differs from a recount, or no window lin
 Every counter reads journal lines, through journal.load, except the store-tool refusals (L-88): the store tools print them
 and journal nothing, so they are read from the session's transcripts (band.py's road: $CLAUDE_CONFIG_DIR or ~/.claude,
 projects/*/<session>.jsonl and its subagents/), by the transcript line's own time inside the window. A refusal is a Bash
-result of worklist.py, journal.py, words.py or dispatch.py that starts "Exit code 2" or has a line starting "refus".
+result of worklist.py, journal.py, words.py or dispatch.py that is exactly exit code 2 ("Exit code 2" followed by a
+newline or the end) or has a line starting "refus".
 No transcript on this host: those lines are absent, not zero (residual). A counter the closed event list cannot carry is not counted.
 Output is at most 40 lines: the counts block holds BLOCK_MAX lines, detail lines (named bad lines, per-task lines) are
 cut first with a marker, the totals never. The slug of ask_owner is the Lead's: a repeated question under a new slug
