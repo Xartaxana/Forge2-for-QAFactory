@@ -7,3 +7,9 @@
 {"ts": "2026-12-08T00:33:29Z", "task": "t-9287", "event": "dispatch", "by": "lead", "note": "role:builder handle:a04d133330048ca09"}
 {"ts": "2026-12-08T00:33:29Z", "task": "t-9285", "event": "dispatch", "by": "lead", "note": "role:builder handle:a921471faff4b9d14"}
 {"ts": "2026-12-08T00:33:29Z", "task": "t-9284", "event": "dispatch", "by": "lead", "note": "role:builder handle:ac926960177d5b9d5"}
+{"ts": "2026-12-08T00:37:58Z", "task": "t-9288", "event": "prepare", "by": "lead", "note": "prepared: critic t-9288", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/bugs-1208-review.md (new)"], "dod": "`python -B -m pytest forge/tests/test_dispatch_paths.py forge/tests/test_words.py forge/tests/test_refs.py forge/tests/test_dispatch_line.py -q -p no:cacheprovider`"}
+{"ts": "2026-12-08T00:38:24Z", "task": "t-9288", "event": "dispatch", "by": "lead", "note": "role:critic handle:ada0aa99f1c593127 reviewed:3547d371371327cd880b9621f357aeb2fa7248b8"}
+{"ts": "2026-12-08T00:38:32Z", "task": "t-9284", "event": "return", "by": "lead", "note": "builder hand-back: commit 366585a on w/t-9284, DoD green; merged into w/merge-1208 for critic t-9288"}
+{"ts": "2026-12-08T00:38:32Z", "task": "t-9285", "event": "return", "by": "lead", "note": "builder hand-back: commit 648ae64 on w/t-9285, DoD green; merged into w/merge-1208 for critic t-9288"}
+{"ts": "2026-12-08T00:38:32Z", "task": "t-9286", "event": "return", "by": "lead", "note": "builder hand-back: commit 1973de7 on w/t-9286, DoD green; merged into w/merge-1208 for critic t-9288"}
+{"ts": "2026-12-08T00:38:32Z", "task": "t-9287", "event": "return", "by": "lead", "note": "builder hand-back: commit 610a04a on w/t-9287, DoD green; merged into w/merge-1208 for critic t-9288"}
