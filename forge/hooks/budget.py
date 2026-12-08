@@ -36,6 +36,11 @@ cannot tell; it stops nothing and never changes the exit code. A worker call nev
 host row does not match is missed (errs green); the text of a PowerShell call is not in the listing (the pid and start time
 are: the Lead reads them); the Lead idle -> no check until its next call; a parallel batch may list k times in one period; an
 orphan born after a session process's first due check shows at the next session process or compaction; no posix row yet.
+L-142 (a): a gap between two calls of one worker longer than its row's wall_stop_s is a resume (SendMessage): t0 restarts, the wall
+mark and the cut mark are dropped, one info line says so, nothing is journaled; gaps under it keep the clock (state key last_at).
+L-142 (b): the handoff path matches in every printed form (backticks, absolute or repo-relative, ` (new)`, backslashes, drive case).
+L-104: a call whose command line holds `forge-long-run` is a declared long run: `long run: pid <p>, <age> s: <cmd>` per check
+instead of `hung?`, until its age passes 4 x hung_after_s; then `hung?` as any call.
 """
 import contextlib
 import json
@@ -65,7 +70,7 @@ SHELL_TEXT = ("budget: refused for this call: logs/budget/ holds the hook's stat
 NONE = type(None)
 SHAPE = {"t0": (int, float), "offset": int, "ctx": (int, NONE), "spend": int, "last_id": (str, NONE), "role": (str, NONE),
          "handoff": (str, NONE), "task": (str, NONE), "said": list, "level_tokens": int, "level_wall": int,
-         "hung_at": (int, float, NONE)}
+         "hung_at": (int, float, NONE), "last_at": (int, float, NONE)}
 # B17 (f): per host, where a worker's transcript lives, how usage is read and the process forms of this OS (measured by N0 on
 # Claude Code desktop, Windows 11: a Bash call is `bash.exe -c "source ... eval '<cmd>' ..."`, a PowerShell call is
 # `cmd.exe /d /s /c ""chcp.com" ... powershell.exe ...`, both direct children of claude.exe). codex/nt: estimate, not verified
@@ -76,6 +81,7 @@ CMD_FORM = r'^"?[^"]*cmd\.exe"? /d /s /c ""[^"]*chcp\.com" \d+ >nul & '
 # t-9117 F1); the cmd form's INNER is the bare word `cmd.exe` (amendment 1, F6: its head is all `chcp.com` prefix)
 NT_ROW = {"wrapper": "(?s)(?:%s)|(?:%s)" % (BASH_FORM, CMD_FORM),
           "inner": r"(?s)\beval '(.*)' < /dev/null|^\"?[^\"]*?(cmd\.exe)\"? /d /s /c \"\"[^\"]*chcp\.com\""}
+LONG_RUN = "forge-long-run"  # L-104: the word a declared long measuring run carries in its command line
 DEFAULT_HOST = "claude"
 HOSTS = {DEFAULT_HOST: {"worker_path": "subagents", "usage": "message",
                         "process": {"nt": {"session": r'^"?[^"]*?\\claude\.exe"?(?:\s|$)', **NT_ROW}}},
@@ -136,7 +142,7 @@ def read_dispatch(st, path):
     for name in ("role", "handoff", "task"):
         m = re.search(r"(?m)^%s:\s*(.+?)\s*$" % name, text)
         if m and st[name] is None:
-            st[name] = m.group(1).strip("`") if name == "handoff" else m.group(1).split()[0].strip("`")
+            st[name] = clean_path(m.group(1)) if name == "handoff" else m.group(1).split()[0].strip("`")
 
 
 def line_use(line):
@@ -205,7 +211,7 @@ def spend_text(st):
 
 def fresh():
     return {"t0": None, "offset": 0, "ctx": None, "spend": 0, "last_id": None, "role": None, "handoff": None, "task": None,
-            "said": [], "hung_at": None}
+            "said": [], "hung_at": None, "last_at": None}
 
 
 def shaped(got):
@@ -289,8 +295,17 @@ def allowed(payload, handoff):
     return tool in SHELLS and isinstance(cmd, str) and bool(PLAIN_GIT.match(cmd))
 
 
+def clean_path(p):
+    """A dispatch header path without its decoration: backticks, quotes, a trailing ` (new)` (L-142 b)."""
+    p = re.sub(r"\s*\(new\)\s*$", "", p.strip().strip("`'\"").strip())
+    return p.strip().strip("`'\"").strip()
+
+
 def norm(p, cwd):
-    return os.path.normcase(os.path.normpath(os.path.join(cwd if isinstance(cwd, str) else "", p.strip("`"))))
+    """One comparable form of a path: backslashes as slashes, a drive letter in lower case, a relative path under cwd (L-142 b:
+    the same file printed as `C:\\r\\x.md`, `c:/r/x.md` or `x.md` is one path, on any OS the hook runs on)."""
+    out = re.sub(r"^[A-Za-z]:", lambda m: m.group(0).lower(), HIO.path_form(clean_path(p), cwd if isinstance(cwd, str) else ""))
+    return out.lower() if os.name == "nt" else out  # F4: the old normcase reach on the owner's Windows host; posix stays case-exact
 
 
 def coordinator_line(st, payload):
@@ -462,6 +477,18 @@ def begin(st, worker, path):
     return first
 
 
+def resumed(st, row, now, worker, info):
+    """L-142 (a): a gap between two calls longer than wall_stop_s is a resume, not a slow worker: the wall clock restarts and the
+    wall mark goes, and the cut mark too unless a forced cut (cut_forced: tamper or lost state, t-2032 N1) stands; a token cut recurs by itself. Nothing is journaled. Stamps last_at for the next call."""
+    gap, stop = now - st["last_at"] if st.get("last_at") else 0, row.get("wall_stop_s")
+    st["last_at"] = now
+    if worker and stop is not None and gap > stop:  # begin() stamped t0 before this (F6)
+        st["t0"] = now
+        keep = "cut_forced" in st["said"]  # F1: a resume must not lift a cut that judge() cannot re-derive
+        st["said"] = [x for x in st["said"] if x != "wall" and (keep or x != "cut")]
+        info.append("wall clock restarted: %d s between two calls is a resume, not a slow worker" % gap)
+
+
 def measure(st, path, first, info, codex=False):
     """Scan the transcript; an unmeasured context is said once (an unknown spend is never read as zero)."""
     if not (path and scan(path, st, codex)):
@@ -561,18 +588,22 @@ def hung_lines(rows, row, now, lim, said):
     old = [r for r in rows if r[0] not in chain and re.search(row["wrapper"], r[3]) and now - r[2] > lim["hung_after_s"]]
     old.sort(key=lambda r: (r[2], r[0]))
     own = [r for r in old if (HIO.valid_parent(by, r) or (None,))[0] == sess[0]]
+    long = [r for r in own if LONG_RUN in r[3] and now - r[2] <= 4 * lim["hung_after_s"]]
+    own = [r for r in own if r not in long]
     mark = "hung_orphans:%d@%d" % (sess[0], sess[2])
     orphans = [r for r in old if HIO.valid_parent(by, r) is None] if mark not in said else []
-    return own_line(own, sess, by, row, now, lim) + orphan_line(orphans, row, now, lim["rows_max"]), None if mark in said else mark
+    declared = ["long run: pid %d, %d s: %s" % (r[0], now - r[2], HIO.clip(inner_of(row, r[3]))) for r in long]
+    return declared + own_line(own, sess, by, row, now, lim) + orphan_line(orphans, row, now, lim["rows_max"]), None if mark in said else mark
 
 
 def own_line(own, sess, by, row, now, lim):
     """The `hung?` line for this session's old calls, as a list of 0 or 1 lines."""
     n = lim["rows_max"]
     items = [call_text(r, row, by, now, n) for r in own[:n]]
+    more = " and %d more" % (len(own) - n) if len(own) > n else ""
     return ["hung?: %d tool calls of session %d older than %d s: %s%s -- check pid, start and command, then stop by pid "
-            "or leave it (the Lead)" % (len(own), sess[0], lim["hung_after_s"], "; ".join(items),
-                                        " and %d more" % (len(own) - n) if len(own) > n else "")] if own else []
+            "or leave it (the Lead); a run started on purpose ends its command with '# %s' and shows as long run: until %d s" % (
+                len(own), sess[0], lim["hung_after_s"], "; ".join(items), more, LONG_RUN, 4 * lim["hung_after_s"])] if own else []
 
 
 def orphan_line(orphans, row, now, n):
@@ -636,6 +667,7 @@ def evaluate(payload, root):
     role, row = pick_row(st, rows, worker, info)
     if row is None:
         return 0, "", [MISSING % role] + hung_tail(sp, payload, st, (lim, claimed, due), True)
+    resumed(st, row, time.time(), worker, info)
     at = len(info)
     measure(st, path, first, info, host_row(payload)["usage"] == "token_count")
     if worker and first and not lost:  # after measure: the line states the use now
@@ -643,6 +675,8 @@ def evaluate(payload, root):
     warns, cuts = tell(root, session, role, st, [] if lost else judge(st, row, time.time(), not worker))
     cause = cause_of(lost, worker, payload)
     forced = [cut_once(root, session, st, "role:%s %s spend %s" % (role, cause, spend_text(st)))] if cause else []
+    if cause and "cut_forced" not in st["said"]:
+        st["said"].append("cut_forced")
     cuts = verdict(payload, st, role, forced + cuts)
     door = None if cuts else shell_door(root, session, role, st, payload, worker)
     remind = [] if worker or lost else coordinator_line(st, payload)
