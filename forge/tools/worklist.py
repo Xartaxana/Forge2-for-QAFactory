@@ -773,6 +773,16 @@ def unborn(root):
     return err is None and not out.strip()
 
 
+def base_check(root, ref, data):
+    """(red, info) of the --base judgement, or the cannot-judge reason as a str."""
+    base, why = git_list(root, ref)
+    lost, why2 = merge_losses(root, ref) if not why else ([], None)
+    if why or why2:
+        return why or why2
+    red = (base_problems(data, base) if base else []) + lost
+    return red, (["born: no list at the base, sources judged for form only"] if base is None else [])
+
+
 def cmd_check(root, a):
     try:
         rows = load_rows(root)
@@ -798,14 +808,12 @@ def cmd_check(root, a):
     if not sealed(data):
         red.append(SEAL_ERR)
     if a.base:
-        base, why = git_list(root, a.base)
-        lost, why2 = merge_losses(root, a.base) if not why else ([], None)
-        if why or why2:
-            print("cannot judge: " + (why or why2))
+        found = base_check(root, a.base, data)
+        if isinstance(found, str):
+            print("cannot judge: " + found)
             return 2
-        red += (base_problems(data, base) if base else []) + lost
-        if base is None:
-            info.append("born: no list at the base, sources judged for form only")
+        red += found[0]
+        info += found[1]
     else:
         info.append("no base: owner-value and history rules not judged")
     print("\n".join(["red: " + p for p in red] + info) or "green")
