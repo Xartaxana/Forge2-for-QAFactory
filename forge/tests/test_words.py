@@ -261,7 +261,7 @@ EDGES = [  # (files, exit, fragments, expected from) -- records OLD (superseded 
      "L-38 + Lead edge 1: a done record is judged for existence, a superseded id is listed"),
     ({words.WORKLIST: wl({"state": "dropped", "text": "see W-9"})}, 1, ["forge/worklist.yaml:2: W-9 no such record"],
      "Lead edge 1: a missing id in a closed record stays red"),
-    ({words.WORKLIST: wl({"state": "open", "text": "see W-1"})}, 1, ["forge/worklist.yaml:2: W-1 superseded by W-2"],
+    ({words.WORKLIST: wl({"state": "open", "text": "see W-1"})}, 1, ["forge/worklist.yaml:2: W-1 superseded by W-2 " + words.SUPERSEDED_DOOR],
      "Lead edge 1: an open record is judged as today"),
     ({words.WORKLIST: wl({"state": "open", "history": HIST})}, 0, ["listed: forge/worklist.yaml:2: W-1 superseded by W-2"],
      "L-85: a superseded id in a history note is listed, never red"),

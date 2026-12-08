@@ -96,7 +96,7 @@ def holds(out, has):
     ([CUT], GL % "D-1", 0, 1, ["new: CLAUDE.md::Worker%20duties cannot resolve D-1: kind decision, wants word"]),
     ([CUT], GL % "W-2", 0, 1, ["cannot resolve W-2: superseded by W-3"]),
     ([CUT], GL % "W-9", 0, 1, ["cannot resolve W-9: not in"]),
-    ([CUT], GL % "W-1", 1, 1, ["registry unreadable"]),
+    ([CUT], GL % "W-1", 1, 1, ["the registry is unreadable"]),
     ([CUT], 'rule-cut: "quokka rules" -- W-1', 0, 1, ["not read: gist under 3 words", "0 covered"]),
     ([CUT], 'rule-cut: "quokka rules every" -- W-1', 0, 0, ["1 covered"]),
     ([CUT], "m\n\n  > " + GL % "W-1" + "\n", 0, 0, ["1 covered"]),

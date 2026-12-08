@@ -112,7 +112,7 @@ def repo(tmp_path_factory):
     (3, 1, 0, 0, "", "new:"),
     (9, 8, 0, 1, "cannot resolve D-1: kind decision, wants word", None),
     (10, 9, 0, 1, "cannot resolve W-2: superseded by W-3", None),
-    (11, 10, 0, 1, "cannot resolve W-1: not in forge/owner-words.yaml or registry unreadable", None),
+    (11, 10, 0, 1, "cannot resolve W-1: not in forge/owner-words.yaml or the registry is unreadable", None),
     (3, 0, 0, 0, "born", None),
     (4, 3, 0, 1, "new: forge/budgets.json::crap_limit", "::factory_code"),
     (4, 0, 0, 0, "born", "new:"),
