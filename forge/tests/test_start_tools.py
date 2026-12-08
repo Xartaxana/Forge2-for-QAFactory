@@ -225,3 +225,43 @@ def test_retro_check_on_a_host_without_the_transcript_is_not_red(tmp_path):
     code, out = retro_run(tmp_path, {"CLAUDE_CONFIG_DIR": str(tmp_path / "empty")}, "check", path)
     assert code == 0 and "not judged here: refuse (store tools) (no transcript on this host)" in out and "a recount" not in out
     assert "refuse (store tools): no transcript on this host" in retro_run(tmp_path, {"CLAUDE_CONFIG_DIR": str(tmp_path / "empty")}, "sum", "--since", "2026-11-01")[1]
+    with open(path, encoding="utf-8") as fh:  # t-9578 tests note: a journal line still differs there, and the red names a recount
+        text = fh.read().replace("accept: 2", "accept: 3")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    code, out = retro_run(tmp_path, {"CLAUDE_CONFIG_DIR": str(tmp_path / "empty")}, "check", path)
+    assert code == 1 and "check red: the counts block of %s differs from a recount\n" % path in out  # the whole line
+
+
+# expected from: t-9578 R1 and the dispatch's edge row: a text several tools print (worklist.py's and journal.py's session texts,
+# journal.py's door naming dispatch.py) is booked on none of them
+def test_retro_shared_refusal_text_books_compound(tmp_path):
+    jw = "python -B forge/tools/journal.py --event note --note x; python -B forge/tools/worklist.py list"
+    jd = "python -B forge/tools/dispatch.py new --role builder && python -B forge/tools/journal.py --event prepare --task t-1"
+    env = retro_store_fixture(tmp_path, [("a", jw, "refused: no session id: pass --session <id> (B2 prints it at start)", "10:00:01.000Z"),
+                                         ("b", jd, "Exit code 2\nprepare is written by dispatch.py new, which holds the id", "10:00:02.000Z"),
+                                         ("c", jd, "Exit code 2\nroot /x is a linked worktree: run python -B <main>/forge/tools/journal.py", "10:00:03.000Z")])
+    out = retro_run(tmp_path, env, "write", "s1")[1]  # c: dispatch.py prints journal.main_root's text too
+    assert "refuse (store tools, compound): 3" in out and "refuse (journal.py)" not in out and "refuse (dispatch.py)" not in out
+
+
+# expected from: t-9578 R3: -W takes a value, and Python.exe is python (foreign_write.parse's head: .exe dropped, lowercase)
+def test_retro_reads_python_options_and_exe(tmp_path):
+    env = retro_store_fixture(tmp_path, [("a", "python -W ignore forge/tools/journal.py --event accept", "refused: the run exited 1", "10:00:01.000Z"),
+                                         ("b", "C:/Python312/Python.exe -B forge/tools/worklist.py add", "Exit code 2\nusage: worklist.py", "10:00:02.000Z")])
+    out = retro_run(tmp_path, env, "write", "s1")[1]
+    assert "refuse (journal.py): 1" in out and "refuse (worklist.py): 1" in out
+
+
+# expected from: t-9578 R4: a sum where only some sessions have a transcript names the share (absent is not zero); a missing
+# window is not a missing transcript
+def test_retro_sum_names_sessions_without_transcript(tmp_path):
+    env, jdir = retro_store_fixture(tmp_path), tmp_path / "logs" / "journal"
+    (jdir / "s2.jsonl").write_text((jdir / "s1.jsonl").read_text())
+    for s in ("s1", "s2"):
+        retro_run(tmp_path, env, "write", s)
+    out = retro_run(tmp_path, env, "sum", "--since", "2026-11-01")[1]
+    assert "refuse (store tools): no transcript for 1 of 2 sessions" in out and "no transcript on this host" not in out
+    (jdir / "s1.jsonl").write_text(json.dumps({"task": "t-1", "event": "accept"}) + "\n")
+    out = retro_run(tmp_path, env, "write", "s1")[1]
+    assert "no window" in out and "no transcript" not in out

@@ -20,18 +20,18 @@ cut first with a marker, the totals never. The slug of ask_owner is the Lead's: 
 is not counted (residual).
 """
 import argparse
-import importlib.util
 import json
 import os
+import posixpath
 import re
 import sys
 from collections import Counter
 
 from journal import SESSION_RE, load
 import band  # the one transcript road (AR-13, t-9576 F7)
+import dispatch  # foreign_write: the one loader of the shell reader, once per process (t-9578 R2)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-FOREIGN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "foreign_write.py")
 GIT = "git-hooks.jsonl"
 # journal.load's problems are judged by Bad.file and Bad.n (0 = the file unreadable), never by their wording: a reworded
 # text read an unreadable file as absent (t-2135 R1, the class of N5)
@@ -50,11 +50,15 @@ NAMES = (("dispatch", "dispatch"), ("accept", "accept"), ("reject", "reject"), (
          ("ask_owner repeats", "repeats"),
          ("refuse (worklist.py)", "worklist"), ("refuse (journal.py)", "journal"), ("refuse (words.py)", "words"),
          ("refuse (dispatch.py)", "dispatch.py"), ("refuse (store tools, compound)", "compound"))
-STORE_KEYS = ("worklist", "journal", "words", "dispatch.py", "compound")
+STORE_KEYS = ("worklist", "journal", "words", "dispatch.py", "compound")  # printed only when non-zero: a host with no transcript shows none
 NO_TX = "refuse (store tools): no transcript on this host"
-# a tool's own refusal text (its source's messages), for a result holding the refusals of several tools in one command
-OWN_TEXT = {"worklist": r"source kind|worklist\.py", "journal": r"journal\.py|session id|linked worktree|the run exited",
-            "words": r"words\.py", "dispatch.py": r"dispatch\.py"}  # printed only when non-zero: a host with no transcript shows none
+PY_TAKES = ("-W", "-X", "-m", "-c")  # python's options that take the next word (t-9578 R3)
+# for a result holding the refusals of several tools in one command: a text one tool alone prints books that tool; a text several
+# print books the compound key (t-9578 R1): worklist.py prints journal.py's session texts, dispatch.py prints journal.py's
+# session and linked-worktree texts, every single-writer tool has a linked-worktree door, and journal.py's doors name dispatch.py,
+# so dispatch.py has no own text here
+SHARED = re.compile(r"session id|linked worktree", re.I)
+OWN_TEXT = {"worklist": r"source kind|worklist\.py", "journal": r"the run exited|journal\.py", "words": r"words\.py"}
 STORE_REFUSAL = re.compile(r"^refus", re.M | re.I)
 STORE_REFUSAL_LINE = re.compile(r"^refus.*$", re.M | re.I)
 # old session-retro prompt, step 2 (q3-q7); q1 and q2 are carried by the counters and their reasons
@@ -128,22 +132,15 @@ def result_text(content):
     return content if isinstance(content, str) else ""
 
 
-def foreign_write():
-    """foreign_write.events is the repo's one shell splitter (t-9576 F4/F5); loaded by path as dispatch.py loads budget.py."""
-    spec = importlib.util.spec_from_file_location("forge_hooks_foreign_write", FOREIGN)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
 def store_tools(command):
-    """Store tool keys the command runs, in order: per segment, `python [-opts] [dir/]<tool>.py` (a quoted mention is no run)."""
-    keys = []
-    for ev in foreign_write().events(command):
-        words = ev[1] if ev[0] == "seg" else []
-        i = next((n for n, w in enumerate(words) if re.fullmatch(r"python\S*", os.path.basename(w))), None)
-        rest = [w for w in words[i + 1:] if not w.startswith("-")] if i is not None else []
-        m = re.fullmatch(r"(worklist|journal|words|dispatch)\.py", os.path.basename(rest[0])) if rest else None
+    """Store tool keys the command runs, in order: per segment of foreign_write.events (a quoted mention is no run), a head
+    `python*` by foreign_write.parse (.exe, case, backslash) and its first positional `[dir/]<tool>.py`, where PY_TAKES take a
+    value (t-9578 R3: `python -W ignore x/journal.py` and Python.exe were missed); dispatch.py's one loader (t-9578 R2)."""
+    fw, keys = dispatch.foreign_write(), []
+    for ev in fw.events(command):
+        cmd = fw.parse(ev[1], "", False) if ev[0] == "seg" else None
+        args = fw.positional(cmd.args, takes=PY_TAKES) if cmd and re.fullmatch(r"python\S*", cmd.head) else []
+        m = re.fullmatch(r"(worklist|journal|words|dispatch)\.py", posixpath.basename(args[0].replace("\\", "/"))) if args else None
         key = m and m.group(1) + (".py" if m.group(1) == "dispatch" else "")
         if key and key not in keys:
             keys.append(key)
@@ -156,9 +153,10 @@ def refusal_count(text):
 
 
 def refusal_owner(line, tools):
-    """The one tool whose own refusal text the line matches; else the compound key, never the first named (t-9576 F5)."""
-    own = [t for t in tools if re.search(OWN_TEXT[t], line, re.I)]
-    return own[0] if len(own) == 1 else "compound"
+    """The one tool whose own text (OWN_TEXT) the line holds; a text several tools print (SHARED), or no one tool's, books the
+    compound key, never the first named (t-9576 F5, t-9578 R1)."""
+    own = [t for t in tools if re.search(OWN_TEXT.get(t, r"(?!)"), line, re.I)]
+    return own[0] if len(own) == 1 and not SHARED.search(line) else "compound"
 
 
 def transcript_rows(path):
@@ -189,20 +187,18 @@ def bash_results(path):
                 yield stamp, runs[b["tool_use_id"]], result_text(b.get("content"))
 
 
-def store_refusals(session, win):
-    """Counter {tool key: n} of store-tool refusals in the transcripts, dated inside the window (L-88). One tool in the
-    command: every refusal is its; several: each refusal line goes to the tool it names (refusal_owner)."""
+def store_refusals(paths, win):
+    """Counter {tool key: n} of store-tool refusals in the transcript paths (found once per recount), dated inside the window
+    (L-88). One tool in the command: every refusal is its; several: each refusal line goes to refusal_owner."""
     c = Counter()
-    for path in band.transcripts(session):
+    for path in paths:
         for stamp, command, text in bash_results(path):
-            tools = store_tools(command)
-            if not tools or not win[0] <= stamp <= win[1] or not refusal_count(text):
-                continue
+            n = refusal_count(text) if win[0] <= stamp <= win[1] else 0
+            tools = store_tools(command) if n else []  # the shell reader only for a refusal inside the window (t-9578 R2)
             if len(tools) == 1:
-                c[tools[0]] += refusal_count(text)
-                continue
-            for line in STORE_REFUSAL_LINE.findall(text) or [text]:
-                c[refusal_owner(line, tools)] += 1
+                c[tools[0]] += n
+            elif tools:
+                c.update(refusal_owner(line, tools) for line in STORE_REFUSAL_LINE.findall(text) or [text])
     return c
 
 
@@ -220,7 +216,15 @@ def git_word(loaded, end=None):
     return None if present else "none journaled"
 
 
-def render(c, retried, bad, git_none, status, no_tx=False):
+def tx_line(no_tx, of):
+    """The store tools' absence line for `no_tx` sessions with no transcript out of `of`: none, NO_TX for all, else the share
+    (t-9578 R4: a sum over a mix read the absent sessions as zero)."""
+    if not no_tx:
+        return None
+    return NO_TX if no_tx == of else "refuse (store tools): no transcript for %d of %d sessions" % (no_tx, of)
+
+
+def render(c, retried, bad, git_none, status, no_tx=None):
     out = ["counts: " + status]
     for label, key in NAMES:
         if key in STORE_KEYS and not total(c, key):
@@ -231,7 +235,7 @@ def render(c, retried, bad, git_none, status, no_tx=False):
         else:
             out.append("%s: %s" % (label, " ".join("%s=%d" % kv for kv in by) if by else total(c, key)))
     if no_tx:  # absent, not zero: the transcripts are the host's, not the journal's (t-9576 F6)
-        out.append(NO_TX)
+        out.append(no_tx)
     details = ["  " + b for b in bad] + ["  task %s: %d" % kv for kv in sorted(retried.items())]
     room = BLOCK_MAX - len(out)
     if len(details) > room:
@@ -272,11 +276,11 @@ def counts_block(loaded, session, win=None):
         return ["counts: unknown -- no journal"], [], ("", ""), Counter()
     win = window(entries, session + ".jsonl") if win is None else win
     c, retried = tally(entries, session, win)
-    has_tx = bool(win[0] and band.transcripts(session))
-    c.update(store_refusals(session, win) if has_tx else {})
-    c["no_tx"] = int(not has_tx)  # a marker, not a count: render and sum read it, no label carries it
+    tx = band.transcripts(session)  # found once per recount, passed down (t-9578 R2)
+    c.update(store_refusals(tx, win))
+    c["no_tx"] = int(not tx)  # a marker, not a count: render and sum read it; a missing window is no missing transcript (t-9578 R4)
     mine = problems(loaded, session + ".jsonl", win) + ([] if win[0] else ["no window: no own line parsable"])  # t-2031 Q2
-    lines = render(c, retried, mine, git_word(loaded, win[1]), "incomplete" if mine else "ok", bool(c["no_tx"]))
+    lines = render(c, retried, mine, git_word(loaded, win[1]), "incomplete" if mine else "ok", tx_line(c["no_tx"], 1))
     return lines, [label for label, key in NAMES if total(c, key) > 0], win, c
 
 
@@ -459,7 +463,7 @@ def cmd_sum(root, since):
         no_r += ["%s(%s)" % (s, ",".join(r))] if r else []
         no_a += ["%s(%s)" % (s, ",".join(a))] if a else []
     print("sessions since %s: %d (%s)" % (since, len(used), ", ".join(used) or "none"))
-    print("\n".join(render(total_c, {}, [], git_word(loaded), "sum", bool(used) and total_c["no_tx"] == len(used))))
+    print("\n".join(render(total_c, {}, [], git_word(loaded), "sum", tx_line(total_c["no_tx"], len(used)))))
     for label, items in (("incomplete", bad_s), ("reasons missing", no_r), ("answers missing", no_a)):
         if items:
             print("%s: %s" % (label, ", ".join(items)))
