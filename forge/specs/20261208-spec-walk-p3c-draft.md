@@ -3,7 +3,7 @@
 ## Revision r1
 
 Verdict t-9624, seams U1-U12; in place by the Lead's note; detail in section 11.
-- R1/U1 -> `record` run evidence (W-379), C4-4 cited -> 1, P11, P17, 3, 6
+- R1/U1 -> `record` run evidence (W-379, W-383), C4-4 cited -> 1, P11, P17, 3, 6
 - R2 -> `walks:<n>` any positive integer -> P26, P40, P43, 3, 6, 8
 - R5 -> `cost`, `--names`, section 4's D1 line -> P40, P41, P42
 - R6 -> the door's road `resume` -> P8
@@ -22,9 +22,9 @@ designer: this file. manifest-skip: builder cards and `test:` tables of a dispat
 
 **Frame invariants touched, and how each holds.** AR-9/AR-10: the follow-up refusal names a door its refused party can take; the unknown-cause refusal leaves (nothing to name). AR-29/P27: the decision rows' presence in a document is the critic's (C3-5 kept-fixed row); code lists them. AR-27/AR-28: a stand on a broken lease file is unknown, never known; a fix green on an unidentified build stays `not proven`. AR-14: `stand.py` stays the lease's one writer; `record.py` writes the `unprotected` row. AR-1/AR-3: `reset_timeout_s` has a default and an absent meaning; `causes` stays a data table with one loader. P26: tool evidence for a `no_test` bug unchanged. P13/Ж: no pass in comparison or night. Gate rows: frame 40 + part 4-3's five = 45 = `gate_rules` ceiling; this part adds none.
 
-**Checks altered (owner, class).** `ask.py` unknown cause: refused -> asked as `other` (data; presence removed). `ask.py` follow-up refusal: door text (data; presence, a loop threshold). Claim liveness: the larger of `claim_stale_s` and the launch's wall cap (data; safety). Reset timeout from the key (data; safety). Decision rows listed whole: `docs_build.py facts` (data; presence) and held in the document (judgment, the critic, P27). D1 surplus reading: removed. `unprotected` row: producer `run_stage.py` (data; presence). G5.3: a `record` run counts only with its evidence linked (data; xref; U1).
+**Checks altered (owner, class).** `ask.py` unknown cause: refused -> asked as `other` (data; presence removed). `ask.py` follow-up refusal: door text (data; presence, a loop threshold). Claim liveness: the larger of `claim_stale_s` and the launch's wall cap (data; safety). Reset timeout from the key (data; safety). Decision rows listed whole: `docs_build.py facts` (data; presence) and held in the document (judgment, the critic, P27). D1 surplus reading: removed. `unprotected` row: producer `run_stage.py` (data; presence). G5.3: a `record` run with no evidence linked counts only marked `by the agent's word, no proof`, repro steps held (data; xref; U1, W-383).
 
-**Direction of error.** `other`: errs toward asking -- a factory failure labelled `other` reaches her without `tried` (the old error direction of the ways-out check, kept; the dashboard counts `other`). Liveness: errs toward not relaunching -- a dead uncheckable launch with a raised cap waits up to its cap; door her `run_stage.py release`. Reset timeout: a project's long value holds the stand longer, by the project's own word or practice; door her `stand.py release`. `record` evidence: errs toward unconfirmed (a G5.3 debt); door: link its evidence by `evidence.py`, or a `run` row or a source quote. Adversarial inputs: `reset_timeout_s` of `0`, `-1`, `x`, non-UTF-8 -> 600 printed; a cause id `../x` or 64 KB -> kept as words under `other`.
+**Direction of error.** `other`: errs toward asking -- a factory failure labelled `other` reaches her without `tried` (the old error direction of the ways-out check, kept; the dashboard counts `other`). Liveness: errs toward not relaunching -- a dead uncheckable launch with a raised cap waits up to its cap; door her `run_stage.py release`. Reset timeout: a project's long value holds the stand longer, by the project's own word or practice; door her `stand.py release`. `record` with no evidence: errs toward asking -- the suspicion reaches her marked, never lost (W-383); she rechecks by the steps. Adversarial inputs: `reset_timeout_s` of `0`, `-1`, `x`, non-UTF-8 -> 600 printed; a cause id `../x` or 64 KB -> kept as words under `other`.
 
 ## 2. Passages (Old -> New), part 8
 
@@ -52,7 +52,7 @@ designer: this file. manifest-skip: builder cards and `test:` tables of a dispat
 
 **P10** (PL24, as given; kinds by p2c's list, T1). Old: "the others -> \"pass, filed as a factory defect\" (FR-4: the `passes` row plus a `factory_findings` row in her words) / \"stop\"" New: "the others -> \"pass; the factory records the problem for its developers\" (FR-4: the `passes` row plus a `factory_findings` row `kind: factory_cause_passed` in her words) / \"stop\""
 
-**P11** (Е; T5; r1: R1, U1, W-379; the text is C4-4's, p2b). Old: "evidence obtained by a tool (an `evidence` row `obtained_by: evidence.py`, or a `runs` row)" New: "evidence obtained by a tool (an `evidence` row `obtained_by: evidence.py`, which runs the project's capture command (C4-4), or a `runs` row as C4-4 counts it (T5, U1): a bug confirmed by a `record` run reaches G5.P only with that run's evidence linked)". Old: "names tool evidence or a source quote;" New: "names tool evidence or a source quote (a `record` run only with its evidence linked, C4-4);". Old: "agent evidence only -> debt at `product`'s exit," New: the same, then " a `record` run with no evidence linked -> debt, with it linked -> met,"
+**P11** (Е; T5; r1: R1, U1, W-379; the text is C4-4's, p2b). Old: "evidence obtained by a tool (an `evidence` row `obtained_by: evidence.py`, or a `runs` row)" New: "evidence obtained by a tool (an `evidence` row `obtained_by: evidence.py`, which runs the project's capture command (C4-4), or a `runs` row as C4-4 counts it (T5, U1): a suspected bug whose confirming `record` run has no evidence still reaches G5.P (bug or not), marked `by the agent's word, no proof`, with its repro steps for her recheck, never lost, W-383)". Old: "names tool evidence or a source quote;" New: "names tool evidence or a source quote (a `record` run with no evidence: marked `by the agent's word, no proof`, repro steps held, C4-4);". Old: "agent evidence only -> debt at `product`'s exit," New: the same, then " a `record` run with no evidence: marked and steps held -> met, the mark missing -> debt,"
 
 **P12** (p1a A28). Old: "Report: \"Product bugs\" prints `no test: <why>` and the evidence form; traceability outcome `bug`." New: "Report: the facts give each bug draft's `no_test` and evidence form (C3-5 facts); the document shows them in the form taken -- the default-form item \"Product bugs\" prints `no test: <why>` and the evidence form, a project bug template names them its own way (ruling А); traceability outcome `bug`."
 
@@ -205,7 +205,7 @@ Written into the cards (P17, P28, P39), one answer per tool each card extends (t
 - `reset_timeout_s` unreadable -> 600, printed; never 0 (that would tear every reset).
 - `unprotected`: INVARIANT: no result from a launch on a broken lease file reads as proven.
 - Gate rows: INVARIANT: 45 stays 45; this part adds none.
-- `record` run (r1, U1): INVARIANT: no `no_test` bug reaches G5.P on a `record` run with no evidence linked.
+- `record` run (r1, U1, W-383): INVARIANT: a suspected bug is never dropped for want of evidence; with none it reaches G5.P marked `by the agent's word, no proof`.
 - `walks:<n>` (r1, R2): INVARIANT: a positive integer is read as given, never narrowed; only a malformed value reads `one`.
 
 ## 7. Readers of every touched file
@@ -255,3 +255,4 @@ F1, F2: closed by U12, (a) each.
 - U10: not this draft's.
 - U11: not this draft's.
 - U12: fixed -- F1, F2 closed (section 10); the Lead applies F2's text.
+- W-383: fixed -- no evidence -> still reaches G5.P, marked; P11, sections 1, 6.

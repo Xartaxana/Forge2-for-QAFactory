@@ -50,7 +50,7 @@ Inputs: brief `forge/specs/20261208-spec-walk-p2-4-brief.md` (row p2e, section 3
 - G3.5 `unknown` on no VCS: data, presence. Errs toward `unknown`. Adversarial input: a narrowing `change_ref`; the base prints and is checked at G3.C.
 - `knowledge.py` person-only list grows, plus the `stops_waived` waive option: intent, safety (P13). Errs toward refusing (unchanged). Adversarial inputs: A10 #6.
 - G3.1 accepts `before_from: other` as provisional: data, shape. Its truth: G3.C critic.
-- G2.1 counts as proven a health check the tool ran, or a `record` one with its evidence row: data, presence (U1). Errs toward "not proven", never toward dropping. Adversarial input: a `record` run with no evidence row -> kept, marked "by the agent's word, no proof", named (W-383).
+- G2.1 counts as proven a health check the tool ran, or a `record` one with its evidence row: data, presence (U1). Errs toward "not proven", never toward dropping. Adversarial input: a `record` run without evidence -> kept and marked (W-383).
 - `lower_layer` refusal removed: the field feeds a view, no gate.
 - How checked lists X7: data, presence.
 - Loop thresholds: code counts them (data, shape); passing one takes the person's word (intent).
@@ -455,4 +455,4 @@ None open: r0's F1 and F2 are decided by U7 and U8 and written in section 3b.
 - U9 -> as E1.
 - U10 -> E2, E5 lines; A12 unchanged: no night or report line there at the base (Grep `night` -i: 5 lines, A10 (2), A11, A14, A19) -> section 3.
 - U2-U6, U11, U12 -> n/a: no p2e text named (U5 cited in A7 #10).
-- W-383 (U1 corrected) -> a `record` health check without evidence is kept, marked "by the agent's word, no proof", named: A9 #2 and its two-question line; sections 1, 6.
+- W-383 -> unproven `record` health check kept, marked, named: A9 #2 and its two-question line -> sections 1, 3, 6.

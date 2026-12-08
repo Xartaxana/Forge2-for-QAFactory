@@ -207,5 +207,5 @@ P2A-6 (review N14; other drafts' zones; decided (a), U15: the Lead applies). "Re
 - N10 -> C4-1.10, K9: a waived stop confirms nothing (U5), `approved_plan_seq` stays `null`.
 - N14 -> C4-1.6, F-2a.1 (Old widened: the frame row is this draft's passage); analogs A1, A26, A28: fork P2A-6.
 - U11 -> section 10 (P2A-1, -2 decided; P2A-2 given its Old). U15 -> split into p2a1 / p2a2, P2A-6 marked decided.
-- p2b F2 (U1 class, routed by the Lead) -> new C4-1.19: the G4.5-unmet relaunch also covers agent-command runs with no counted re-run, P17's words (C4-4); a `record` run without evidence is not counted per C4-4, no relaunch.
+- p2b F2 (U1 class, routed by the Lead) -> new C4-1.19: the G4.5-unmet relaunch also covers agent-command runs with no counted re-run, P17's words (C4-4); a `record` run without evidence does not relaunch the critic (kept, marked "by the agent's word, no proof", C4-4, W-383).
 - Not fixed: none. Sections 4, 5 compressed for the size cap; section 1 cut to this file's cards.
