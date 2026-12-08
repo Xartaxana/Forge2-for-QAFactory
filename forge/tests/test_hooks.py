@@ -932,17 +932,17 @@ def call(root, tp, tool="Read", agent="a1", **ti):
     return hook("budget.py", ["--root", root], root, json.dumps(p).encode())
 
 
-def call_wall(root, tp, mp, age=None):
+def call_wall(root, tp, mp, age=None, seed=None, tool="Read", **ti):
     """F2 (review t-9117): the wall rows run in-process with the clock frozen at one T, so no spawn time moves the verdict; the sidecar
-    says the worker's first call was `age` s ago."""
+    says the worker's first call was `age` s ago. A seed dict (t0, last_at, said, handoff) is the sidecar's own fields (t-9569)."""
     import budget
     mp.setattr(budget.time, "time", lambda: 1e9)
     mp.chdir(root)
     for k in [k for k in os.environ if k.startswith("GIT_")]:
         mp.delenv(k)
-    if age is not None:
-        put(root + "/logs/budget/a1.json", json.dumps({"t0": 1e9 - age, "role": "builder", "task": "t-1"}))
-    code, err, info = budget.evaluate({"session_id": "s1", "transcript_path": tp, "agent_id": "a1", "tool_name": "Read", "tool_input": {}}, root)
+    if age is not None or seed:
+        put(root + "/logs/budget/a1.json", json.dumps({**({"t0": 1e9 - age} if age is not None else {}), "role": "builder", "task": "t-1", **(seed or {})}))
+    code, err, info = budget.evaluate({"session_id": "s1", "transcript_path": tp, "agent_id": "a1", "tool_name": tool, "tool_input": ti}, root)
     return code, err + "\n".join(info)
 
 
@@ -1771,3 +1771,51 @@ def test_pre_push_ci_gets_origin_main_as_base(tmp_path, dirty):
 def test_pre_push_ci_without_origin_main_runs_with_no_base(tmp_path):
     code, out, parent, seen = _push68(tmp_path, False)
     assert code == 0 and seen == "unset"
+
+
+# --- budget.py edges of t-9569 (L-142 a, b; L-104). expected from: the Lead's edges lines of the dispatch and the verdict bugs-1208b F1 F4 F7.
+# The printed forms of a `handoff:` value are dispatch.py's header (`handoff: %s`): backticks, ` (new)`, backslashes, a drive letter's case.
+@pytest.mark.parametrize("gap,said,code", [(3601, ["wall", "cut"], 0), (3600, ["wall", "cut"], 2), (100, ["wall", "cut"], 2),
+                                           (3601, ["cut", "cut_forced"], 2)])  # only a gap OVER wall_stop_s resumes; a forced cut survives it (F1)
+def test_resume_restarts_clock(tmp_path, monkeypatch, gap, said, code):
+    root, tp = fx(tmp_path)
+    got = call_wall(root, tp, monkeypatch, seed={"t0": 1e9 - 7259, "last_at": 1e9 - gap, "said": said})
+    st = json.load(open(root + "/logs/budget/a1.json"))
+    assert got[0] == code and (st["t0"] == 1e9) == (gap == 3601)
+
+
+@pytest.mark.parametrize("form", ["`%s`", "%s", "%s (new)", "`%s` (new)", "BS"])  # L-142 (b)
+def test_handoff_forms_pass_after_cut(tmp_path, monkeypatch, form):
+    root, tp = fx(tmp_path)
+    rep = str(tmp_path / "rep.md")
+    raw = rep.replace("/", "\\") if form == "BS" else form % rep
+    seed = {"t0": 1e9 - 7000, "last_at": 1e9 - 5, "said": ["cut"], "handoff": raw}
+    assert call_wall(root, tp, monkeypatch, seed=seed, tool="Write", file_path=rep)[0] == 0
+
+
+@pytest.mark.parametrize("handoff,sent,nt,same", [("C:/r/rep.md", "c:\\r\\rep.md", False, True), ("c:\\r\\rep.md", "C:/r/rep.md", False, True),
+                                                  ("rep.md", "REP.md", False, False), ("rep.md", "REP.md", True, True)])
+def test_handoff_drive_case_and_relative(monkeypatch, handoff, sent, nt, same):  # F4: on nt the whole path folds (old normcase), posix is case-exact
+    import budget
+    monkeypatch.setattr(budget.os, "name", "nt" if nt else os.name)
+    assert (budget.norm(handoff, "C:/r") == budget.norm(sent, "C:/r")) == same
+
+
+def test_dispatch_header_form_read(tmp_path):
+    import budget
+    st = budget.fresh()
+    tp = tmp_path / "t.jsonl"
+    tp.write_text(json.dumps({"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "role: builder\nhandoff: `x/rep.md` (new)\n"}]}}))
+    budget.read_dispatch(st, str(tp))
+    assert st["handoff"] == "x/rep.md"
+
+
+@pytest.mark.parametrize("cmd,age,want,hasnt", [  # L-104: AT 4 x hung_after_s the run is still declared, +1 s it is hung; F7: the hung? line names the door
+    ("python exam # forge-long-run", 5000, "long run: pid 201, 5000 s: python exam # forge-long-run", "hung?"),
+    ("python exam # forge-long-run", 14400, "long run: pid 201", "hung?"),
+    ("python exam # forge-long-run", 14401, "hung?: 1 tool calls", "long run: pid"),
+    ("python exam", 5000, "hung?: 1 tool calls", "long run: pid"),
+    ("python exam", 5000, "ends its command with '# forge-long-run' and shows as long run: until 14400 s", "long run: pid")])
+def test_long_run_declared(tmp_path, monkeypatch, cmd, age, want, hasnt):
+    text = hung(tmp_path, monkeypatch, hung_world(wrap(201, 100, age, cmd)))[0]
+    assert want in text and hasnt not in text

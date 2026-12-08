@@ -7,6 +7,7 @@ loads it by path through hio.py. B17 adds write_output, run_steps and the policy
 import importlib
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -52,6 +53,18 @@ CMD_MAX = 65536  # FH-5131
 NT_DATE = re.compile(r"/Date\((-?\d+)\)/")
 PS_NT = ("[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process | "
          "Select-Object ProcessId,ParentProcessId,CreationDate,CommandLine | ConvertTo-Json -Compress")
+
+
+def path_form(p, cwd=""):
+    """Unify slashes, drop a leading //?/ or //./ (//?/UNC/ -> //), drop trailing dots and spaces of each component (Win32
+    does), MSYS /c/x -> c:/x, collapse ..; a relative path resolves against cwd. Case is kept: a base that reaches a git
+    call must still name the directory on a case-sensitive disk (t-2134 F5)."""
+    p = re.sub(r"^//[?.]/(UNC/)?", lambda m: "//" if m.group(1) else "", p.replace("\\", "/"), flags=re.I)
+    p = "/".join(c if c in (".", "..") else c.rstrip(". ") for c in p.split("/"))
+    p = re.sub(r"^/([A-Za-z])(?=/|$)", r"\1:", p)
+    if cwd and not re.match(r"[A-Za-z]:/|/", p):
+        p = path_form(cwd) + "/" + p
+    return posixpath.normpath(p)
 
 
 def clip(value, cut=CUT):

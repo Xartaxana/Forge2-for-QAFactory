@@ -45,7 +45,6 @@ instead of `hung?`, until its age passes 4 x hung_after_s; then `hung?` as any c
 import contextlib
 import json
 import os
-import posixpath
 import re
 import sys
 import time
@@ -305,11 +304,8 @@ def clean_path(p):
 def norm(p, cwd):
     """One comparable form of a path: backslashes as slashes, a drive letter in lower case, a relative path under cwd (L-142 b:
     the same file printed as `C:\\r\\x.md`, `c:/r/x.md` or `x.md` is one path, on any OS the hook runs on)."""
-    p = clean_path(p).replace("\\", "/")
-    base = (cwd if isinstance(cwd, str) else "").replace("\\", "/")
-    if not re.match(r"[A-Za-z]:/|/", p):
-        p = base + "/" + p
-    return re.sub(r"^[A-Za-z]:", lambda m: m.group(0).lower(), posixpath.normpath(p))
+    out = re.sub(r"^[A-Za-z]:", lambda m: m.group(0).lower(), HIO.path_form(clean_path(p), cwd if isinstance(cwd, str) else ""))
+    return out.lower() if os.name == "nt" else out  # F4: the old normcase reach on the owner's Windows host; posix stays case-exact
 
 
 def coordinator_line(st, payload):
@@ -483,12 +479,13 @@ def begin(st, worker, path):
 
 def resumed(st, row, now, worker, info):
     """L-142 (a): a gap between two calls longer than wall_stop_s is a resume, not a slow worker: the wall clock restarts and the
-    wall and cut marks go (a token cut recurs by itself). Nothing is journaled. Stamps last_at for the next call."""
+    wall mark goes, and the cut mark too unless a forced cut (cut_forced: tamper or lost state, t-2032 N1) stands; a token cut recurs by itself. Nothing is journaled. Stamps last_at for the next call."""
     gap, stop = now - st["last_at"] if st.get("last_at") else 0, row.get("wall_stop_s")
     st["last_at"] = now
-    if worker and stop is not None and gap > stop and st["t0"] is not None:
+    if worker and stop is not None and gap > stop:  # begin() stamped t0 before this (F6)
         st["t0"] = now
-        st["said"] = [x for x in st["said"] if x not in ("wall", "cut")]
+        keep = "cut_forced" in st["said"]  # F1: a resume must not lift a cut that judge() cannot re-derive
+        st["said"] = [x for x in st["said"] if x != "wall" and (keep or x != "cut")]
         info.append("wall clock restarted: %d s between two calls is a resume, not a slow worker" % gap)
 
 
@@ -603,9 +600,10 @@ def own_line(own, sess, by, row, now, lim):
     """The `hung?` line for this session's old calls, as a list of 0 or 1 lines."""
     n = lim["rows_max"]
     items = [call_text(r, row, by, now, n) for r in own[:n]]
+    more = " and %d more" % (len(own) - n) if len(own) > n else ""
     return ["hung?: %d tool calls of session %d older than %d s: %s%s -- check pid, start and command, then stop by pid "
-            "or leave it (the Lead)" % (len(own), sess[0], lim["hung_after_s"], "; ".join(items),
-                                        " and %d more" % (len(own) - n) if len(own) > n else "")] if own else []
+            "or leave it (the Lead); a run started on purpose ends its command with '# %s' and shows as long run: until %d s" % (
+                len(own), sess[0], lim["hung_after_s"], "; ".join(items), more, LONG_RUN, 4 * lim["hung_after_s"])] if own else []
 
 
 def orphan_line(orphans, row, now, n):
@@ -677,6 +675,8 @@ def evaluate(payload, root):
     warns, cuts = tell(root, session, role, st, [] if lost else judge(st, row, time.time(), not worker))
     cause = cause_of(lost, worker, payload)
     forced = [cut_once(root, session, st, "role:%s %s spend %s" % (role, cause, spend_text(st)))] if cause else []
+    if cause and "cut_forced" not in st["said"]:
+        st["said"].append("cut_forced")
     cuts = verdict(payload, st, role, forced + cuts)
     door = None if cuts else shell_door(root, session, role, st, payload, worker)
     remind = [] if worker or lost else coordinator_line(st, payload)
