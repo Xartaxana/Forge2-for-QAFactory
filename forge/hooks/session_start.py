@@ -24,7 +24,7 @@ Any error, or no readable payload -> the line `session_start not checked: <why>;
 hand` (B17 (a), t-1973 F9; the facts still print as on startup). Limits come from forge/hooks/limits.json (missing -> defaults
 and the line `limits.json missing: defaults`). COORDINATOR is named, not printed (wl-21); on compact and clear the budget.py
 reminder mark is cleared.
-Cap 6144 emitted bytes: the open list is cut first, then the work list line, then the checklist, then the process and worktree rows
+Cap 9500 emitted bytes (a margin under Claude Code's 10,000-character hook stdout cap, past it the model gets a file path and a 2,000-character preview: code.claude.com/docs/en/hooks.md, t-9658). A fixed `where to look` block (WHERE: at most 10 lines, 1000 B, never cut) stands after the facts, before the re-read line. Cut order: the open list is cut first, then the work list line, then the checklist, then the process and worktree rows
 and the neighbours with the dirty hand files (`[cut: neighbours, dirty hand files]`), each with a `[cut: <what>]` marker; a valid UTF-8 BOOT never; a non-UTF-8 BOOT last, to the cap, then a marker line: `shown with
 replacement characters` or `cut after file byte <k> of <total>`.
 """
@@ -41,7 +41,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from hio import io as HIO  # noqa: E402
 
-CAP = 6144
+# t-9658: Claude Code caps hook stdout at 10,000 characters (code.claude.com/docs/en/hooks.md, JSON output); 9500 leaves the margin
+CAP = 9500
 OPEN_MAX = 10
 GIT_WAIT_S = HIO.DEFAULTS["git_timeout_s"]  # the defaults stand once, in _io.py (limits.json overrides them in apply_limits)
 START_BUDGET_S = HIO.DEFAULTS["start_budget_s"]  # B17 (c): every call of this hook shares it, counted from the hook's start
@@ -578,6 +579,20 @@ REFUSED = ("refused here: a journal or take write without a session id; a dispat
            "forge root (door: the pre-push line names it)")  # B14 rule 5 (+ card B19): fixed text, printed on every source, never cut
 
 
+# t-9658 (owner 08.12): pointers with when each is needed, so a cut list never leaves the reader without the way to it. Fixed text,
+# never cut; the owner/repo in the CI line is a placeholder the reader fills (no network call at start).
+WHERE = "\n".join((
+    "where to look (what: command or path -- when):",
+    "open tasks, RESULT PENDING: python -B forge/tools/journal.py open -- before any dispatch or accept",
+    "next work: python -B forge/tools/worklist.py list -- choosing the next work",
+    "owner words: forge/owner-words.yaml via python -B forge/tools/words.py -- before leaning on 'the owner decided'",
+    "snapshot: logs/journal/snapshots/ (newest by name) -- after a compaction",
+    "factory design: forge/specs/reports/factory-design.md -- before a factory card",
+    "worktrees, neighbours: git worktree list -- before writing in the main checkout",
+    "end-of-session carriers: forge/carriers.json -- on a session-end trigger",
+    "CI: gh api repos/<owner>/<repo>/actions/runs -- after each push when git hooks are off"))
+
+
 def cut_open(p):
     """t-9651: the marker says how many open tasks and RESULT PENDING went and the command that prints them (owner 08.12: was information lost)."""
     n, pending = p.get("open_n", (None, None))
@@ -607,7 +622,7 @@ def render(p, cut):
     old, wt = (p["old"][1], p["wt"][1]) if cut >= 4 else (p["old"][0], p["wt"][0])
     nb = p.get("nb", ("", ""))[cut >= 4]
     return "\n".join(x for x in (p.get("warn"), p["boot"], p["hooks"], REFUSED, check, facts, p.get("cal"), p.get("sid"), work, p["git"], old, wt,
-                                 p.get("lw"), nb, p["field"]) if x)
+                                 p.get("lw"), nb, WHERE, p["field"]) if x)
 
 
 def enc(text):
