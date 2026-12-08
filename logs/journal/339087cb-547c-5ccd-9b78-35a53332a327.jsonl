@@ -739,3 +739,5 @@
 {"ts": "2026-12-08T15:10:37Z", "task": "t-9715", "event": "dispatch_skipped", "by": "lead", "note": "designer: narrow node (three passages on one card, A3), the designer would cost more; a critic plan pass follows"}
 {"ts": "2026-12-08T15:10:51Z", "task": "t-9716", "event": "prepare", "by": "lead", "note": "prepared: critic t-9716", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T15:11:02Z", "task": "t-9716", "event": "dispatch", "by": "lead", "note": "role:critic handle:a33d74dd2f25beb9b node: L-11 reviewed:458bcfed576479cc102249025c838450d8211fb7"}
+{"ts": "2026-12-08T15:13:55Z", "task": "t-9714", "event": "return", "by": "lead", "note": "designer parallel sessions: (a) road and (b) ids drafted, nodes N1-N5, forks Q1-Q6 (rec b, a, a, a, a, a); 31887 B, refs green"}
+{"ts": "2026-12-08T15:13:55Z", "task": "", "event": "ask_owner", "by": "lead", "note": "q:parallel-ids-form: W/D/L id form across sessions -- letter per session (W-276) or a tag derived from the session id"}
