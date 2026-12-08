@@ -107,16 +107,24 @@ def parse_store(raw, name):
     return data, None
 
 
+def sealed(data):
+    """The one seal predicate (AR-13): the stored seal is the records' own."""
+    return data.get("seal") == seal_of(data["records"])
+
+
+SEAL_ERR = "written outside worklist.py (seal mismatch)"
+
+
 def sealed_store(raw, name, strict):
     """(data, error): parse_store plus, when strict, the seal test; the one list reader for a file and a git blob (N2)."""
     data, err = parse_store(raw, name)
-    if not err and strict and data.get("seal") != seal_of(data["records"]):
-        return None, "%s: written outside worklist.py (seal mismatch)" % name
+    if not err and strict and not sealed(data):
+        return None, "%s: %s" % (name, SEAL_ERR)
     return data, err
 
 
-def read_store(root):
-    """(data, error): data None with no error = the list is not created yet."""
+def read_store(root, strict=False):
+    """(data, error): data None with no error = the list is not created yet; strict also tests the seal (sealed_store)."""
     try:
         with open(os.path.join(root, LIST), "rb") as fh:
             raw = fh.read()
@@ -124,7 +132,7 @@ def read_store(root):
         return None, None
     except OSError as e:
         return None, "%s: %s" % (LIST, e.strerror)
-    return parse_store(raw, LIST)
+    return sealed_store(raw, LIST, strict)
 
 
 def load_rows(root):
@@ -184,14 +192,12 @@ def locked(root, fn):
 def writable(root):
     """(rows, data) for a write: an unreadable or hand-edited store is never built upon (invariant: no unreviewed edit)."""
     rows = load_rows(root)
-    data, err = read_store(root)
+    data, err = read_store(root, True)
+    if err and err.endswith(SEAL_ERR):  # the store is whole but hand-edited: its own text names reseal
+        raise Refuse(SEAL_ERR + ": after the Lead reads the diff, `worklist.py reseal --reason`")
     if err:
         raise Refuse("%s; fix the named line by hand, then `worklist.py reseal --reason` (never overwritten)" % err)
-    if data is None:
-        return rows, {"records": [], "reseals": []}
-    if data.get("seal") != seal_of(data["records"]):
-        raise Refuse("written outside worklist.py (seal mismatch): after the Lead reads the diff, `worklist.py reseal --reason`")
-    return rows, data
+    return rows, data or {"records": [], "reseals": []}
 
 
 def save(root, data):
@@ -789,8 +795,8 @@ def cmd_check(root, a):
         why = git(root, "cat-file", "-e", r["commit"] + "^{commit}")[1] if r["state"] == "done" and SHA_RE.fullmatch(str(r.get("commit"))) else None
         if why:  # cannot judge, named; the git words stay beside it, so an unreadable git is not read as a missing commit
             info.append("%s: commit not found locally (%s)" % (r["id"], why.splitlines()[0][:120]))
-    if data.get("seal") != seal_of(data["records"]):
-        red.append("written outside worklist.py (seal mismatch)")
+    if not sealed(data):
+        red.append(SEAL_ERR)
     if a.base:
         base, why = git_list(root, a.base)
         lost, why2 = merge_losses(root, a.base) if not why else ([], None)
@@ -890,10 +896,11 @@ def group_get(rec, path):
 def merge_group(rid, name, b, o, t, out):
     """One group three-way as a tuple; both sides changed to one priority or release -> the side holding the owner_source key, else ours."""
     fs = GROUPS[name]
+    w = fs.index("owner_source." + name) if name != "state" else 0  # the owner's member by name, not by position (finding 1)
     vb, vo, vt = (tuple(group_get(r, f) for f in fs) for r in (b, o, t))
     v, ok = pick(vb, vo, vt)
     if not ok and name != "state" and vo[0] == vt[0]:
-        v, ok = (vt if vo[1] is MISSING and vt[1] is not MISSING else vo), True
+        v, ok = (vt if vo[w] is MISSING and vt[w] is not MISSING else vo), True
     if not ok:
         return ["%s %s: changed on both sides" % (rid, name)]
     for f, val in zip(fs, v):

@@ -660,14 +660,16 @@ def test_merge_landing_three(clone, capsys):
 
 
 def stopped(clone, config, ours, theirs):
-    """Both sides write, `git merge` stops; return the three write refusals' output with the store bytes before and after."""
+    """Both sides write, then `git merge` stops (exit 1); returns that merge's completed process, its output holding the driver's lines."""
     if config:
         sh(clone, "config", "merge.forge-store.driver", config)
     else:
         sh(clone, "config", "--unset", "merge.forge-store.driver")
     on(clone, "theirs", theirs)
     on(clone, "main", ours)
-    assert sh(clone, "merge", "-q", "theirs", ok=False).returncode == 1
+    r = sh(clone, "merge", "-q", "theirs", ok=False)
+    assert r.returncode == 1
+    return r
 
 
 @pytest.mark.parametrize("n,config", [(1, None), (2, '"/no/such/python" -B forge/tools/worklist.py merge %O %A %B %P'), (3, "false"), (4, words.driver_want()), (5, words.driver_want())])
@@ -681,7 +683,9 @@ def test_merge_driver_states(clone, capsys, n, config):
         open(os.path.join(r, STORE), "w").write(wl.render(d["records"], d["reseals"]).replace(wl.seal_of(d["records"]), "0" * 64))
     ours = {4: lambda r: put(r, "set", x, "--state", "dropped", "--reason", "a"), 5: hand}.get(n, lambda r: rec_add(r, "ours"))
     theirs = (lambda r: put(r, "set", x, "--state", "dropped", "--reason", "b", s="sb")) if n == 4 else (lambda r: rec_add(r, "theirs", "sb"))
-    stopped(clone, config, ours, theirs)
+    merged = stopped(clone, config, ours, theirs)
+    if n == 4:  # states row 4: the driver's conflict line names the id and the field
+        assert "conflict:" in merged.stdout + merged.stderr and x in merged.stdout + merged.stderr and "state" in merged.stdout + merged.stderr
     path, before = os.path.join(clone, STORE), open(os.path.join(clone, STORE), "rb").read()
     capsys.readouterr()
     for call in (lambda: rec_add(clone, "z"), lambda: put(clone, "reseal", "--reason", "x"), lambda: word_add(clone, 9)):
@@ -754,6 +758,26 @@ def test_merge3_both_sides_and_rules():
     assert wl.merge3(z, z, z)[1] == []
     assert ref(R("L-1", history=[h("h0")], state="dropped", reason="a"), R("L-1", history=[h("h0")], state="dropped", reason="b"))[1] == ["L-1 state: changed on both sides"]
     assert wl.merge3(base, D(R("L-1", history=[h("h0")])), D())[1][0] == "L-1: present at the base, gone on theirs"
+    assert wl.merge3(D(), D(R("L-1")), D(R("L-1", text="x")))[1] == ["L-1: clash, two different records"]
+    rel = lambda **kw: D(R("L-1", release="yes", marked_after_tag="none", **kw))  # noqa: E731
+    m, p = wl.merge3(D(R("L-1")), rel(agent_source={"release": "sa"}), rel(owner_source={"release": "W-1"}))
+    assert p == [] and m["records"][0]["owner_source"] == {"release": "W-1"} and "agent_source" not in m["records"][0]
+    hh = lambda k: D(R("L-1", history=[h("x")] * k))  # noqa: E731  counts, D-48HOU: a doubled entry gone on a side is a loss, one added is kept
+    assert wl.merge3(hh(2), hh(2), hh(1))[1] == ["L-1 history: an entry of the base is gone on theirs"]
+    assert wl.merge3(hh(1), hh(1), hh(2))[0]["records"][0]["history"] == [h("x")] * 2
+    assert wl.merge3(D(R("L-1", repeats=[{"s": 1}] * 2)), D(R("L-1", repeats=[{"s": 1}])), D(R("L-1", repeats=[{"s": 1}] * 2)))[1][0].endswith("gone on ours")
+    good = wl.render([R("L-1")], []).encode()
+    assert wl.merge_bytes(wl.LIST, good.replace(b'"seal": "', b'"seal": "0'), good, good)[1] == []  # the base is judged by shape, not seal
+
+
+def test_check_base_cannot_judge(box, monkeypatch):
+    """card N2 states: a git failure on the merge walk -> `cannot judge`, exit 2, never green (G8)."""
+    box.add("one")
+    repo(box)
+    real = wl.git
+    monkeypatch.setattr(wl, "git", lambda root, *a: (None, "boom") if "rev-list" in a else real(root, *a))
+    code, out = box("check", "--base", "HEAD")
+    assert code == 2 and "cannot judge: boom" in out
 
 
 def test_merge_rules_cover_fields(box):
@@ -777,3 +801,11 @@ def test_git_list_path(box):
     recs, err = wl.git_list(box.root, "HEAD", words.REG, words.parse_bytes)
     assert err is None and [r["id"] for r in recs] == ["W-1", "W-2", "W-3", "D-1"]
     assert wl.git_list(box.root, "HEAD", "forge/none.yaml") == (None, None)
+
+
+def test_writable_uses_the_one_seal_reader(box, monkeypatch):
+    """finding 4: writable's seal test is sealed_store's; a seal error from it refuses with writable's own reseal text."""
+    box.add("one")
+    monkeypatch.setattr(wl, "sealed_store", lambda raw, name, strict: (None, "%s: written outside worklist.py (seal mismatch)" % name))
+    code, out = box("add", "--kind", "task", "--topic", "gates", "--text", "z", "--source", "session:s1", "--new")
+    assert code == 2 and "seal mismatch): after the Lead reads the diff, `worklist.py reseal" in out
