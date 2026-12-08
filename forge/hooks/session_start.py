@@ -305,7 +305,7 @@ def old_text(root, now_s, wt):
     lead = "old processes: %d started from this tree, older than %d s" % (len(old), OLD_PROCESS_S)
     if not items:
         return lead + tail, lead + tail
-    return lead + ": " + "; ".join(items[:ROWS_MAX]) + more + tail, lead + " [cut: rows]" + tail
+    return lead + ": " + "; ".join(items[:ROWS_MAX]) + more + tail, "%s [cut: %d rows; ps -eo pid,ppid,etime,args]%s" % (lead, len(items), tail)
 
 
 def view_of(journal, root):
@@ -398,7 +398,7 @@ def neighbours(root, entries, tasks, sid, now, status="ok", bad=()):
     line in the last 24 h as rows with their open tasks and takes, the older ones as one count. No journal, an unreadable
     file or one with no parsed line -> `neighbours: unknown` (AR-27: the Lead commits main-checkout paths only when this shows no live neighbour);
     unparsable lines -> the count plus `(incomplete)`."""
-    cut = "[cut: neighbours, dirty hand files]"
+    cut = "[cut: neighbours, dirty hand files; python -B forge/tools/journal.py open]"
     if status == "unknown":
         return "neighbours: unknown -- no journal", cut
     unreadable = [b for b in bad if not b.n]  # journal.Bad: n 0 is a whole file unreadable (t-2135 N5: facts, not wording)
@@ -417,7 +417,7 @@ def neighbours(root, entries, tasks, sid, now, status="ok", bad=()):
     more = ["- and %d more" % (len(rows) - ROWS_MAX)] if len(rows) > ROWS_MAX else []
     old = ["older sessions without session_end: %d" % (len(live) - len(fresh))] if len(live) > len(fresh) else []
     head_ = "neighbours: %d live in the last 24 h%s" % (len(fresh), " (incomplete)" if status == "incomplete" else "")
-    return "\n".join([head_] + rows[:ROWS_MAX] + more + old), cut
+    return "\n".join([head_] + rows[:ROWS_MAX] + more + old), "[cut: %d live neighbours, dirty hand files; python -B forge/tools/journal.py open]" % len(fresh)
 
 
 def nb_parts(root, entries, tasks, sid, now, status="ok", bad=()):
@@ -530,7 +530,7 @@ def worktrees_text(root, source, wt, view, reread):
     tail = [extra] if extra else ["worktrees: %d not swept -- start budget" % late] if late else []
     lead = "worktrees: %d linked" % len(rows)
     more = ["- and %d more" % (len(rows) - ROWS_MAX)] if len(rows) > ROWS_MAX else []
-    return "\n".join([lead] + rows[:ROWS_MAX] + more + tail), "\n".join([lead + " [cut: rows]"] + tail)
+    return "\n".join([lead] + rows[:ROWS_MAX] + more + tail), "\n".join(["%s [cut: %d rows; git worktree list]" % (lead, len(rows))] + tail)
 
 
 def take_sweep_lock(root):
@@ -578,14 +578,32 @@ REFUSED = ("refused here: a journal or take write without a session id; a dispat
            "forge root (door: the pre-push line names it)")  # B14 rule 5 (+ card B19): fixed text, printed on every source, never cut
 
 
+def cut_open(p):
+    """t-9651: the marker says how many open tasks and RESULT PENDING went and the command that prints them (owner 08.12: was information lost)."""
+    n, pending = p.get("open_n", (None, None))
+    if n is None:
+        return "[cut: open list; python -B forge/tools/journal.py open]"
+    return "[cut: open list: %d open, %d RESULT PENDING; python -B forge/tools/journal.py open]" % (n, pending)
+
+
+def cut_work(text):
+    """t-9651: the work list line starts with its counts; the marker keeps them (clipped) and names the command."""
+    return "[cut: work list: %s; python -B forge/tools/worklist.py list]" % text[len("work list:"):].strip()[:50]
+
+
+def cut_checklist(text):
+    """t-9651: the checklist is the carriers.json rows; the marker gives their count and the file."""
+    return "[cut: checklist, %d rows; forge/carriers.json]" % max(0, text.count("\n"))
+
+
 def render(p, cut):
     """p: the parts dict; cut = how many cuttable pieces go, in order: 1 the open list, 2 the work list line, 3 the checklist, 4 the
     process and worktree rows and the neighbours with the dirty hand files (the checklist goes before them). Never cut: the refusals
     line, the calibration line (after the facts), the session line, the linked-worktree line. Stable lines first, volatile last (the module docstring says why)."""
-    check = ("[cut: checklist]" if cut >= 3 else p["check"]) if p["check"] else ""
-    work = ("[cut: work list]" if cut >= 2 else p["work"]) if p["work"] else ""
+    check = (cut_checklist(p["check"]) if cut >= 3 else p["check"]) if p["check"] else ""
+    work = (cut_work(p["work"]) if cut >= 2 else p["work"]) if p["work"] else ""
     facts = "now: %s | last: %s | snapshot: %s | open: %s" % (p["now"], p["last"], p["snap"],
-                                                             "[cut: open list]" if cut >= 1 else p["open"])
+                                                             cut_open(p) if cut >= 1 else p["open"])
     old, wt = (p["old"][1], p["wt"][1]) if cut >= 4 else (p["old"][0], p["wt"][0])
     nb = p.get("nb", ("", ""))[cut >= 4]
     return "\n".join(x for x in (p.get("warn"), p["boot"], p["hooks"], REFUSED, check, facts, p.get("cal"), p.get("sid"), work, p["git"], old, wt,
@@ -687,11 +705,12 @@ def compose(root, source, warn="", sid=None, env_note=""):
     field = now_read + rules if present else now_read + " (not written yet, B1)" + rules
     now, now_s, wt = datetime.datetime.now().astimezone(), time.time(), worktree_blocks(root)
     sid = clip(sid) if isinstance(sid, str) and sid else None
+    olines = journal.open_lines(loaded, tasks)
     return fit({"warn": warn, "boot": boot, "bad": badtext, "field": field, "hooks": hooks_text(root),
                 "check": checklist(root) if source == "compact" else "",
                 "now": now_text(now), "last": last_text(loaded[0], loaded[2]), "snap": newest_snapshot(root, now),
                 "cal": calibration_text(loaded[0], loaded[1], loaded[2], now),
-                "open": open_text(status, journal.open_lines(loaded, tasks), bad), "git": main_sync(root), "old": old_text(root, now_s, wt),
+                "open": open_text(status, olines, bad), "open_n": (len(olines), sum("RESULT PENDING" in t for t in olines)), "git": main_sync(root), "old": old_text(root, now_s, wt),
                 "work": work_text(root), "sid": "session: " + (sid or "unknown -- no session id in the hook input") + env_note,
                 "lw": linked_line(root),
                 "nb": nb_parts(root, loaded[0], tasks, sid, now, status, bad),
