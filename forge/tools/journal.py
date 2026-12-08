@@ -131,7 +131,7 @@ def states(entries):
             last[t] = last.get(t) or "prepared"
         elif t in last and ev in CLOSING:
             last[t] = ""
-        elif last.get(t) in ("open", "pending") and ev == "return":  # a prepared task ran nothing: its return is ignored (walk 20261208 item 4)
+        elif last.get(t) in ("open", "pending") and ev == "return":  # a prepared task ran nothing: its return is ignored (walk t-9681 item 4)
             last[t] = "pending"
     return last
 
@@ -579,10 +579,13 @@ def write(a, held=False, issued=None):
     print(line)
     if tail:
         print(tail)
-    elif a.event == "return" and states(load(a.root)[0]).get(task) == "pending":  # retro 339087cb: returned tasks were left with no accept line, nothing told the Lead at the return
-        print("next: accept or reject %s, or it stays RESULT PENDING in journal.py open" % task)
-    elif a.event == "return" and states(load(a.root)[0]).get(task) == "prepared":  # walk t-9681 item 4: a prepared task's return is ignored by states(); say so, exit stays 0
-        print("return on prepared %s: no dispatch line -- record the dispatch" % task, file=sys.stderr)
+    elif a.event == "return":
+        state = states(load(a.root)[0]).get(task)  # critic t-9693 F8: read once, the journal is large
+        if state == "pending":  # retro 339087cb: returned tasks were left with no accept line, nothing told the Lead at the return
+            print("next: accept or reject %s, or it stays RESULT PENDING in journal.py open" % task)
+        elif state == "prepared":  # walk t-9681 item 4: a prepared task's return is ignored by states(); say so, exit stays 0
+            print("return on prepared %s: no dispatch line -- record the dispatch, then write this return again" % task,
+                  file=sys.stderr)
     return 0
 
 
