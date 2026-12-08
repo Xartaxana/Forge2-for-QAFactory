@@ -82,10 +82,14 @@ CMD_FORM = r'^"?[^"]*cmd\.exe"? /d /s /c ""[^"]*chcp\.com" \d+ >nul & '
 # t-9117 F1); the cmd form's INNER is the bare word `cmd.exe` (amendment 1, F6: its head is all `chcp.com` prefix)
 NT_ROW = {"wrapper": "(?s)(?:%s)|(?:%s)" % (BASH_FORM, CMD_FORM),
           "inner": r"(?s)\beval '(.*)' < /dev/null|^\"?[^\"]*?(cmd\.exe)\"? /d /s /c \"\"[^\"]*chcp\.com\""}
+# t-9713 (c): posix shapes measured on a Linux host (ps -eo args=): the session is `/opt/claude-code/bin/claude ...`, a Bash call is
+# its direct child `/bin/bash -c source <snapshot> ... eval '<cmd>' < /dev/null && pwd -P ...`; claude only (codex/posix unmeasured)
+POSIX_ROW = {"session": r"^(?:\S*/)?claude(?:\s|$)", "wrapper": r"(?s)^(?:\S*/)?bash -c source .*\beval '",
+             "inner": r"(?s)\beval '(.*)' < /dev/null"}
 LONG_RUN = "forge-long-run"  # L-104: the word a declared long measuring run carries in its command line
 DEFAULT_HOST = "claude"
 HOSTS = {DEFAULT_HOST: {"worker_path": "subagents", "usage": "message",
-                        "process": {"nt": {"session": r'^"?[^"]*?\\claude\.exe"?(?:\s|$)', **NT_ROW}}},
+                        "process": {"nt": {"session": r'^"?[^"]*?\\claude\.exe"?(?:\s|$)', **NT_ROW}, "posix": POSIX_ROW}},
          "codex": {"worker_path": "own", "usage": "token_count",
                    "process": {"nt": {"session": r'^"?[^"]*?\\codex\.exe"?(?:\s|$)', **NT_ROW}}}}
 STDIN_WORDS = ("cat", "head", "tail", "more", "sort")
