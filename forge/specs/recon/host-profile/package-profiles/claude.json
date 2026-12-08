@@ -1,0 +1,74 @@
+{
+ "schema": 1,
+ "name": "claude",
+ "label": "claude-code",
+ "carrier": "hooks/hooks.json",
+ "events": {
+  "PreToolUse": "PreToolUse",
+  "PostToolUse": "PostToolUse",
+  "SubagentStop": "SubagentStop",
+  "Stop": "Stop",
+  "PreCompact": "PreCompact",
+  "SessionStart": "SessionStart"
+ },
+ "tools": {
+  "Bash": {"canon": "Bash", "kind": "plain"},
+  "PowerShell": {"canon": "PowerShell", "kind": "plain"},
+  "Write": {"canon": "Write", "kind": "plain"},
+  "Edit": {"canon": "Edit", "kind": "plain"},
+  "MultiEdit": {"canon": "MultiEdit", "kind": "plain"},
+  "NotebookEdit": {"canon": "NotebookEdit", "kind": "plain"},
+  "Read": {"canon": "Read", "kind": "plain"},
+  "Grep": {"canon": "Grep", "kind": "plain"},
+  "Glob": {"canon": "Glob", "kind": "plain"},
+  "Agent": {"canon": "Agent", "kind": "plain"},
+  "Task": {"canon": "Task", "kind": "plain"},
+  "SendMessage": {"canon": "SendMessage", "kind": "plain"},
+  "mcp__*": {"canon": "mcp__*", "kind": "plain"}
+ },
+ "namespace_prefixes": [],
+ "input": {
+  "command_fields": ["command"],
+  "cell_source_fields": [],
+  "recipient_fields": [],
+  "parent_recipient": null,
+  "spawn": {"role_fields": [], "prompt_fields": ["prompt"], "override_fields": [], "history_field": null}
+ },
+ "responses": {
+  "deny": {"*": {"exit": 2, "stderr": "{text}"}},
+  "context": {"*": "plain"},
+  "notice": {"PreToolUse": "additional_context_json", "PostToolUse": "additional_context_json", "*": "context"},
+  "model_channel": ["PreToolUse", "PostToolUse", "SessionStart"],
+  "stdout_json_only": false
+ },
+ "capabilities": {
+  "context_delivery": "rewrite_input",
+  "default_edit_doors": ["Edit", "Bash"],
+  "role_policy": false,
+  "body_in_prompt": false,
+  "effort_field": null,
+  "role_export": null,
+  "child_metadata": null,
+  "report_forms": "claude",
+  "points": ["guard_pre_tool", "inject_context", "validate_artifacts", "exit_gate", "conductor_stop", "gate_shown",
+             "precompact_guard", "postcompact_reload", "session_env", "host_probe", "agent_autobind", "cost_capture",
+             "subagent_journal", "activity_capture", "telemetry_hook"],
+  "resume_identity": "guess",
+  "injection_proof": "role_context"
+ },
+ "launch": {
+  "exe_env": "STORY_RUN_CLAUDE",
+  "exe_names": ["claude"],
+  "start": ["{exe}", "-p", "--output-format", "json", "--permission-mode", "acceptEdits", "--model", "{model}",
+            "--allowedTools", "{tools}", "--plugin-dir", "{plugin_dir}",
+            {"when": "agent", "args": ["--agent", "{agent}"]},
+            {"when": "system_file", "args": ["--append-system-prompt-file", "{system_file}"]},
+            {"when": "max_turns", "args": ["--max-turns", "{max_turns}"]}],
+  "resume": ["{exe}", "-p", "--resume", "{resume}", "--output-format", "json", "--permission-mode", "acceptEdits",
+             "--model", "{model}", "--allowedTools", "{tools}", "--plugin-dir", "{plugin_dir}",
+             {"when": "system_file", "args": ["--append-system-prompt-file", "{system_file}"]},
+             {"when": "max_turns", "args": ["--max-turns", "{max_turns}"]}],
+  "stream": "claude-json",
+  "prompt_via": "stdin"
+ }
+}

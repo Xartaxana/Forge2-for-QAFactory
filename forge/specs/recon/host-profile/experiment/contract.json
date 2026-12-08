@@ -1,0 +1,15 @@
+{
+  "about": "What the factory needs from a host, one row per hook point. Experiment t-1626: one point only.",
+  "canon_event": {"point": "the contract row", "tool": "shell | other", "command": "the command text the host will run",
+                  "cwd": "where", "session": "the host's session id", "host": "the profile's name"},
+  "canon_verdict": {"decision": "allow | deny", "reason": "text for the model; required with deny"},
+  "points": {
+    "pre_shell": {
+      "need": "block",
+      "check": "check_git_config:decide",
+      "required": false,
+      "floor": "stage gate: `git config --list --show-origin` compared with the list taken at dispatch start (not built; measure 0b of the plan)",
+      "fail": "closed: an unreadable event or a crashed check is a deny, rendered in the host's own form"
+    }
+  }
+}

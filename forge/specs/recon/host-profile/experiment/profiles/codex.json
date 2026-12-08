@@ -1,0 +1,78 @@
+{
+  "host": "codex",
+  "carrier": "developers.openai.com/codex/hooks.md (read 24.11.2026): tool_name `Bash`, tool_input.command, exit 2 + stderr, .codex/hooks.json in a trusted project; older tool names from ai-packages/qa-factory/scripts/host_adapter.py; live run: notes.md",
+  "points": {
+    "pre_shell": {
+      "event": "PreToolUse",
+      "tools": {
+        "shell": "Bash|(?:.*\\.)?(?:collaboration|functions)?(?:exec_command|shell_command|shell|local_shell)"
+      },
+      "read": {
+        "tool": [
+          "tool_name"
+        ],
+        "command": [
+          "tool_input.command",
+          "tool_input.cmd",
+          "tool_input.input",
+          "tool_input"
+        ],
+        "cwd": [
+          "cwd",
+          "tool_input.workdir"
+        ],
+        "session": [
+          "session_id",
+          "turn_id"
+        ]
+      },
+      "answer": {
+        "allow": {
+          "exit": 0
+        },
+        "deny": {
+          "exit": 0,
+          "stdout_json": {
+            "hookSpecificOutput": {
+              "hookEventName": "PreToolUse",
+              "permissionDecision": "deny",
+              "permissionDecisionReason": "{reason}"
+            }
+          }
+        }
+      },
+      "on_hook_failure": "OPEN: a PreToolUse error, timeout or malformed response can let the tool run (hooks.md)",
+      "answer_note": "exit 2 + stderr is documented, but measured 24.11.2026 on Windows: the hook command runs through PowerShell, a plain command that exits 2 arrives as exit 1 (`powershell -Command`: plain 1, with `; exit $LASTEXITCODE` 2), Codex reads 1 as a hook error and lets the call run, with no message. The verdict therefore goes on stdout with exit 0."
+    }
+  },
+  "command": "python -B \"{entry}\" \"{profile}\" {point}",
+  "registration": {
+    "path": ".codex/hooks.json",
+    "trust": "project hooks load only in a trusted project, and each hook must be reviewed and trusted by its hash before it runs (hooks.md)",
+    "document": {
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Bash",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "{command}"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "headless": [
+    "codex",
+    "exec",
+    "--json",
+    "-s",
+    "workspace-write",
+    "--skip-git-repo-check",
+    "{prompt}"
+  ],
+  "headless_note": "codex-cli 0.171.0-alpha.13 `exec --help`; codex is not on PATH here (desktop app): the probe takes the executable from HP_EXE"
+}
