@@ -3,7 +3,7 @@
 ## Revision r2 (verdict t-9676; Olds at HEAD 5f60daf)
 
 - 1 -> person-door clause tagged "decided by the Lead 08.12, the owner may cancel; P13" (R4 (a); applied text names no fork id), W-384 kept on the concept -> P3, P10, P16, P21, P22; sibling P4 (door on F76 alone)
-- 2 -> closed outside: W-384, W-385 on L-114 (5f60daf); P23 keeps the title only -> section 3
+- 2 -> closed outside: W-384, W-385 on L-114 (a8928d9); P23 keeps the title only -> section 3
 - 3 -> "nothing written" narrows to another product; the project's own earlier build: ordinary permission check -> P4
 - 4 -> recursive Glob (RULES.md, data/secret-patterns.yaml; no literal) -> section 3 blind spots, F5
 - 5 -> «эталон» homonym row (free-agent baseline, under «Что затронуто», not «3. Фордж-2») -> section 3
@@ -293,7 +293,7 @@ Every reader of the renamed names and of the concept, from the brief's grep, the
 | recon rulings | "part 2 row 142" | kept-hard on plan V3 | P22 |
 | recon rulings-2 | rows 118, 119, 142 and the row-142 note | builder's table at d860a4a (history; the Lead's ruling above decides) | unchanged |
 | recon / reviews / t-9212 inventory / carry ledgers | quotes of A15 | history | unchanged |
-| forge/board/plan.json | item A15 title | «как раньше» | P23 (W-384, W-385 already on L-114, 5f60daf) |
+| forge/board/plan.json | item A15 title | «как раньше» | P23 (W-384, W-385 already on L-114, a8928d9) |
 | forge/board/plan.json | catalog ref "6. Кода нет или эталон — старая версия" | copy of the plan catalog title | unchanged |
 | forge/owner-words.yaml | W-384, W-385 `executed_in` | [] | the apply commit, by the Lead through `words.py` |
 | factory/data/expectation-sources.yaml (C3-8, unbuilt) | kind `reference` | -- | built from P8; readers `record.py` (enum_from), `exit_check.py` G3.1, `docs_build.py` checklist and report, C2-2 page: all unbuilt, written from the renamed text |
@@ -351,8 +351,10 @@ Trail (read whole or in part): `forge/owner-words.yaml` W-378..W-384; part4-2 A1
 ## 7. Siblings and overlap
 
 - Critic t-9677 (five-projects fix; C3-1, C2-3 K5 anchors): no passage here in C3-1 or C2-3 (contradiction 4). Near miss: C3-5 "how it was" column stays (small choice 5).
+- The L-14 draft (C4-3, C2-2, A29) and the five-projects draft (C3-5, C3-6, C3-7, C4-8, A2, A10, A22, A27, C4-4, A35): no shared passage (critic t-9680).
 
 ## 8. Hand-back lines
+- similar: A8 (the diff read whole at `plan`) and A4 `beyond` were read for the same obligatory before-state reading; both name the diff, not a reference: no passage.
 
 - r2: in the t-9678 hand-back.
 
@@ -369,4 +371,4 @@ Trail (read whole or in part): `forge/owner-words.yaml` W-378..W-384; part4-2 A1
 ## 10. Lead rulings (08.12.2026; decided by the Lead, the owner may cancel)
 
 - R1 (a), R2 (a), R4 (a) as recommended.
-- R3: (a) by the owner's word W-385 (keep the config-key migration line of `factory/RULES.md` and frame axis 13).
+- R3: (a) by the owner's word W-385 (keep the config-key migration line of `factory/RULES.md`); frame axis 13 stays by the Lead's reading of that word, the owner may cancel.

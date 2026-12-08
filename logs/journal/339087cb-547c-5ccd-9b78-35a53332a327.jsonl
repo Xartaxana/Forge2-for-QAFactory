@@ -596,3 +596,6 @@
 {"ts": "2026-12-08T13:51:57Z", "task": "t-9680", "event": "return", "by": "lead", "note": "critic reference r2 re-review: fit_with_fixes, 0 blocking; 1-7 fixed; new A-D in non-applied draft sections (carrier sha, two cut lines, axis 13 credited to W-385)"}
 {"ts": "2026-12-08T13:51:57Z", "task": "t-9680", "event": "accept", "by": "lead", "note": "verdict accepted: lines per finding, Olds by script on a scratch tree, trail present"}
 {"ts": "2026-12-08T13:51:58Z", "task": "t-9671", "event": "return", "by": "lead", "note": "Lead r3 by D-39 (prescribed fixes, resubmission): fixed options no executor field, role-written executor optional, F1-d awaiting your word, finding 15 residual named; part 1 applied 3188d47; 39049 B"}
+{"ts": "2026-12-08T13:52:04Z", "task": "t-9652", "event": "defect_found", "by": "lead", "note": "critic: t-9675 L-14 finding 14 (D-39): frame 2a promises a C3-5 facts list 'awaiting your word' that C3-5 does not hold; fixed by L-14 r3 clause F1-d"}
+{"ts": "2026-12-08T13:52:15Z", "task": "t-9684", "event": "prepare", "by": "lead", "note": "prepared: critic t-9684", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T13:52:25Z", "task": "t-9684", "event": "dispatch", "by": "lead", "note": "role:critic handle:a1e1e0d85cd99944a node: L-14 reviewed:fada9b66a9bad62ef72d442e457bc00c47892b6d"}
