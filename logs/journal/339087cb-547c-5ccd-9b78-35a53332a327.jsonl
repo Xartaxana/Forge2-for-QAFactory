@@ -1138,3 +1138,6 @@
 {"ts": "2026-12-08T19:32:46Z", "task": "t-9775JGZ", "event": "dispatch", "by": "lead", "note": "critic: PN-1 r2 re-review, reviewed:4b2f5d6, node: PN-1"}
 {"ts": "2026-12-08T19:32:46Z", "task": "t-9776JGZ", "event": "dispatch", "by": "lead", "note": "designer: architecture document by owner words W-392JGZ..W-400JGZ"}
 {"ts": "2026-12-08T19:32:46Z", "task": "t-9777JGZ", "event": "dispatch", "by": "lead", "note": "designer: node: SF-1, G1.P flow of W-395JGZ and G3.P negative flows"}
+{"ts": "2026-12-08T19:35:22Z", "task": "t-9778JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9778JGZ", "issued": true, "role": "designer", "owns": ["forge/specs/20261208-onboarding-card-draft.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T19:35:38Z", "task": "t-9778JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a4b60da8ea78b4edc node: OB-1"}
+{"ts": "2026-12-08T19:35:38Z", "task": "t-9778JGZ", "event": "dispatch", "by": "lead", "note": "designer: node: OB-1, onboarding card before code (L-169JGZ, W-393JGZ)"}
