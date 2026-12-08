@@ -4,7 +4,7 @@ Brief `forge/specs/20261208-spec-walk-p2-4-brief.md` row p2f: A36 (`...-spec-par
 
 ## 1. Scope, invariants, variety, checks
 
-Scope: every inventory row of A36 (t-9212, 6 rows) and A27 (t-9213, 15 rows) gets a ruling (section 4); every amend line of brief section 3 for A36 and A27 is taken (section 5); each card gains `project differs:` and `free agent:`. Not here: the bodies of C3-x and C4-x (phase 1 and p2a-p2c), A1, A21, A24, A26, the frame (forks Q3), `factory/RULES.md` (p2c rewrites PL16-PL19).
+Scope: a ruling per inventory row of A36 (t-9212, 6) and A27 (t-9213, 15); every amend line for them taken; `project differs:` and `free agent:` per card. Not here: C3-x, C4-x bodies, A1, A21, A24, A26, the frame (fork Q3), `factory/RULES.md` (p2c, PL16-PL19).
 
 Frame invariants touched and how kept: P31 (route and the explore step one for all; the thin pass still one road through `arm.py` -> `run_stage.py`); AR-27/AR-28 (a report not written is `not reached`; an unbuilt file is never read as empty); AR-29/P27 (code gives facts and the `delivery` hash, the critic judges the document; the thin pass names its report "not critiqued"); P9 and W-235 (no factory defect in a person document: PL12, PL13); AR-9 (the refusal of a test write without a launch-time root names its door; the explore cut names the person's raise); P13 with ruling Ж (no `passes`, no raise and no new root in a comparison); AR-1 (`other` rows stay rows of the one loader).
 
@@ -14,7 +14,7 @@ Frame invariants touched and how kept: P31 (route and the explore step one for a
 - Continuity: every field read has a producer -- the `delivery` row (report performer through `record.py`), the `not_built` row (`run_stage.py start`, C4-1 thin node), `knowledge_given:` (`context.py`, journalled by C4-1), the clone's knowledge (`arm.py prepare`, S12).
 - Refusals and doors: the `repositories` edge and the explore cut name a door.
 
-Variety walk (frame section 1 axes): axis 3 touched -- `runner-forms.yaml` rows a parse helper in the C4-4 thin node (ruling Е); axis 6 touched -- the test report in the form taken at `docs_place`, recorded by its `delivery` row (ruling А); axis 9 -- no stop in the thin pass (`stop: none`), the explore cut asks nothing (unchanged); axis 10 -- document language only by the person's word (C3-5, unchanged); axis 13 -- knowledge prepared before launch for both arms (S12); axes 1, 2, 4, 5, 7, 8, 11, 12 -- not touched: neither card reads a value of these axes differently.
+Variety walk (frame section 1 axes): 3 touched -- `runner-forms.yaml` rows a helper in the C4-4 thin node (Е); 6 touched -- the report in the form taken at `docs_place`, recorded by its `delivery` row (А); 9 -- no stop in the thin pass, the explore cut asks nothing (unchanged); 10 -- language only by the person's word (unchanged); 13 -- knowledge prepared before launch (S12); 1, 2, 4, 5, 7, 8, 11, 12 -- not touched: no value of these axes is read differently.
 
 Checks added or altered (owner served, class):
 
@@ -232,12 +232,8 @@ A36 owns no factory tool (A36-9). A27 owns no factory tool; its factory files ar
 
 ## 7. Edges and invariants added or changed
 
-- explore cut -> rows kept, `stopped at <cap>` in the facts, door the person's raise (invariant: a cut never makes the factory dearer than a free agent; К) -- A36-4.
-- night -> waits for the night-mode card (Ж) -- A36-5.
-- unbuilt card file -> operator line + `not_built` row (invariant: no factory defect in a person document, W-235) -- A27-6, K13.
-- `repositories` unknown in a comparison -> refused with its door (invariant: every refusal names a door, AR-9; no new root in a comparison, Ж) -- A27-31.
-- `other` and project level words -> stored, printed, never refused (invariant: open variety never blocks, RULES Universality) -- A27-32.
-- report missing -> `not reached` (invariant: an unknown never passes, AR-27) -- A27-25, section 1 error direction.
+- A36-4 explore cut (invariant: a cut never makes the factory dearer than a free agent, К); A36-5 night (Ж).
+- A27-6, K13 unbuilt card file (invariant: no factory defect in a person document, W-235); A27-31 no launch-time root (every refusal names a door, AR-9; no new root in a comparison, Ж); A27-32 `other` and level words (open variety never blocks, RULES Universality); A27-25 report missing -> `not reached` (an unknown never passes, AR-27).
 
 ## 8. Readers of every touched file
 
@@ -248,16 +244,16 @@ Blind spots (critic.md readers line), Grep on the base worktree, case-insensitiv
 - transitive readers: none (the factory has no code; Lead fact `ls factory`: RULES.md, data). Built path or name: none. Short stem: n/a.
 - prose out of scope: part 4-3 section 6 (shared by A1-A23, p2d and p2e) says `person-docs.yaml` -> `docs_build.py`: still true of `docs_build.py facts`, unchanged; part 8 (A30, p3c) reads `wall_full_s` and the final checked report boundary, unchanged in meaning.
 - stale base: environment check is outside this role's tools -- a tier with Bash is needed (base cd2b6e0 as the dispatch names it).
-Factory files the changed cards name (no code exists; readers from the cards, `estimate`): `gate-rules.yaml` thin node -- `exit_check.py`, `pages_check.py`, `size_ratchet.py`, `rows.py walk` change in the C3-3 thin node (A27-8, A27-39); `person-docs.yaml` -- `docs_build.py facts`, `context.py` (A27-40); `stages.yaml` `report` reads -- `context.py`, `rows.py`, `exit_check.py` (thin values, A27-5); the clone's `knowledge.yaml` and the record's `delivery` rows (A27-41); `dashboard.yaml` view `thin` -- `dashboard.py`, `test_dashboard.py` (`tokens_to_report` boundary, A27-34, A27's own owns); `test_run_stage.py` (C4-1's file) gains the K13 row (A27-35).
+Factory files the cards name (no code; readers from the cards, `estimate`): `gate-rules.yaml` -- `exit_check.py`, `pages_check.py`, `size_ratchet.py`, `rows.py walk`: change in the C3-3 thin node (A27-8, A27-39); `person-docs.yaml` -- `docs_build.py facts`, `context.py` (A27-40); `stages.yaml` `report` reads -- `context.py`, `rows.py`, `exit_check.py` (A27-5); the clone's `knowledge.yaml`, the `delivery` rows (A27-41); `dashboard.yaml` view `thin` -- `dashboard.py`, `test_dashboard.py` (A27-34, A27's owns); `test_run_stage.py` (C4-1's) gains the K13 row (A27-35).
 
 ## 9. Small choices closed
 
-1. Part 7 sections 1, 4 and 6 belong to A27 (the file holds one card) and are edited where the card changes, so the file never says "TWO rows" beside a three-row card.
-2. A36's new bullets go before the stage-5 bullet, which stays the card's last line (F90 note).
-3. "One look per `reds` stage" stays a step bound, not a data row: T7 names loop thresholds; this is no loop (a second goal is listed, the reds performer may look inside its own launch).
-4. The reach bar reads the `delivery` row (no build event exists); `tokens_to_report` ends at the report stage's exit event.
+1. Part 7 sections 1, 4, 6 belong to A27 (one card in the file); edited so the file never says "TWO rows" beside a three-row card.
+2. A36's new bullets precede the stage-5 bullet, which stays the card's last line (F90 note).
+3. "One look per `reds` stage" stays a step bound, not a data row: T7 names loop thresholds; this is no loop (a second goal is listed; the reds performer may look inside its own launch).
+4. Reach reads the `delivery` row (no build event exists); `tokens_to_report` ends at the report stage's exit event.
 5. New keys take the next free ids: A36 K7, A27 K12, K13 (A27 K8 stays withdrawn).
-6. Not critiqued in the thin pass = the whole story, derived from "no critic round", no new reader.
+6. Thin Not critiqued = the whole story, from "no critic round"; no new reader.
 
 ## 10. DoD for the applying dispatch
 
