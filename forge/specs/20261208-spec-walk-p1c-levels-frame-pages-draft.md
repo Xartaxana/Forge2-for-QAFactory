@@ -44,7 +44,7 @@ F2. Old: "- AR-8: `context.py` hands ... a performer searching the package."
 New: "- AR-8, W-353: `context.py` hands the stage its sections, pages and commands and never forbids gathering more; rows past the host window go by reference, never cut, never a launch refusal -> a performer searching the package; a launch refused for size."
 
 F3. Old: "- P13, FR-4: a person's word ... a pass in a comparison run."
-New: "- P13, FR-4: a person's word passes any gate (`passes`) except D1, whose door is the critic's read of the file as it is (frame 2c), never the launching model's; a person's standing word (key `stops_waived`, source `answer:<qid>` only; C3-6) waives listed stops, never G6.P in a story with an outward write, never a question asked as `critical` (decision 1) -> an unpassable gate; a pass in a comparison run; a waiver from a found entry; a waived outward stop."
+New: "- P13, FR-4: a person's word, never the launching model's, passes any gate (`passes`) except D1, whose door is the critic's read of the file as it is (frame 2c); a person's standing word (key `stops_waived`, source `answer:<qid>` only; C3-6) waives listed stops, never G6.P in a story with an outward write, never a question asked as `critical` (decision 1) -> an unpassable gate; a pass in a comparison run; a waiver from a found entry; a waived outward stop."
 
 F4. New line after F3: "- Universality (`factory/RULES.md`): every form is a default; precedence: the person's word -> the project's practice found by the performer -> the factory's default (plan decision 3); a practice never widens rights (roots, outward writes, secrets, raised ceilings, waived stops stay the person's word) -> a project's form refused; a default taken silently."
 
@@ -77,7 +77,7 @@ F13. New sentences after "door "stop named in the report; the gate stays"." (2a 
 F14. Old (row `refused`): "apply a trusted, applicable pass ... `refusal_relaunch_max` (2) times -> conductor"
 New: "apply a trusted, applicable pass to its named debt and re-check that step (C4-1); relaunch for remaining debts; same set refused `refusal_relaunch_max` (2, a loop threshold) times -> conductor: the written rows stay, the open debts are named, a person's word relaunches past the threshold"
 
-F15. New sentences after "stop -> `stopped`" in row `at_stop`: ". A stop listed in key `stops_waived` (C3-6; source `answer:<qid>` only) is not waited on: `run_stage.py` moves as on approved, journals it, the report says "stop waived by your word <answer id>"; the document still reaches the person, critic-seen (2c). Never waived (decision 1): G6.P in a story with an outward write (key `accept_target` or a `delivery` row names a target with `outward: true` in C3-7 or with no C3-7 row; the `md` preview is not outward; S1) -- the stop and the X5 permission are asked as before; a question asked as `critical` -- a question, not a stop. A new answer revokes the waiver from the next stop on"
+F15. New sentences after "stop -> `stopped`" in row `at_stop`: ". A stop listed in key `stops_waived` (C3-6; source `answer:<qid>` only) is not waited on: `run_stage.py` moves as on approved, journals it, the report says "stop waived by your word <answer id>"; the document still reaches the person, critic-seen (2c). Never waived (decision 1): G6.P where the story writes outward: the stop comes back at the story's first outward write: hook `outward_write` (X5) sees every outward write -- tracker, case manager, MR, push, publication (frame 2e) -- stops there and shows the person the critic-seen report with the permission question, a stop never waived (S1) -- the stop and the X5 permission are asked as before; a question asked as `critical` -- a question, not a stop. A new answer revokes the waiver from the next stop on"
 
 F16. Old (row `no_move`): "context over the host window, repeated refusal,"
 New: "repeated refusal,"
@@ -125,13 +125,13 @@ C1. Old: "`levels: [unit, api, integration, e2e_ui, manual, exploratory]` (the o
 New: "`levels: [unit, api, integration, e2e_ui, manual, exploratory]` (the pyramid rungs: the one default level list, plan 1в test plan, slices:D1; ruling Д): check field `level` takes the project's own level word, never refused (its vocabulary is a knowledge entry), field `rung` a row of `levels` or `other: <words>` (provisional, X6);"
 
 C33. Old: "finding/assumption `about` (row id, stage, `knowledge:<key>`, or `plan:<section>` of C3-5)."
-New: "finding/assumption `about` (row id, stage, `knowledge:<key>`, `knowledge:<entry id>`, or `plan:<section>` of C3-5); a `findings` row about `knowledge:<entry id>` takes typed field `outcome` (`done|not_applicable|unavailable|asked`) with its `needs` (why, attempts, question id; X7). `delivery` (S3): `target: person|<target id>`, `doc`, `path`, `form: word:<answer id>|project:<path>|default`, `sha256` computed by `record.py add` from the file at `path` (no file -> the row lands with `sha256: none`, D1 is a debt at the gate, never refused; S3); no `form:` line is imposed on the document itself."
+New: "finding/assumption `about` (row id, stage, `knowledge:<key>`, `knowledge:<entry id>`, or `plan:<section>` of C3-5); a `findings` row about `knowledge:<entry id>` takes typed field `outcome` (`done|not_applicable|unavailable|asked`) with its `needs` (why, attempts, question id; X7). `delivery` (S3): `target: person|<target id>`, `doc`, `path`, `form: word:<answer id>|project:<path>|default`, `sha256` computed by `record.py add` from the file at `path` (no file -> the row lands with `sha256: none`, D1 is a debt at the gate, never refused; S3); a delivery to a target outside the roots carries `receipt` (the target's answer: id or link) in place of `path`, and no `sha256` (S3); no `form:` line is imposed on the document itself."
 
 C3. Old: "batch over 500 rows -> refused naming the count (AT 500 accepted);"
 New: "batch over `record_batch_max` (data, 500) rows -> refused naming the count, door "split the batch" (a limit on the factory's own write, never on content; AT 500 accepted);"
 
 C4. Old: "non-UTF-8 or BOM batch -> refused naming the byte offset;"
-New: "a BOM is dropped and named; a batch that fails strict UTF-8 decoding is decoded with `surrogateescape`, each escaped byte (U+DC80..U+DCFF) mapped to U+F780..U+F7FF before the YAML reader and restored per scalar after it; a batch that decodes is read as is; a failing batch that already holds a code point in U+F780..U+F7FF is kept whole as one `.bin`, each of its rows linking it, never refused (S11); a scalar holding escaped bytes, or over 65536 bytes, is written byte for byte to `<story>/bytes/<row-id>-<field>.bin` beside the record, the field holds `bytes: <path> sha256:<h>`, the `ok` line names it, never refused (ruling Л); only a structural YAML error refuses the batch, naming the byte offset, door "rewrite the batch";"
+New: "a BOM is dropped and named; a batch that fails strict UTF-8 decoding is decoded with `surrogateescape`, each escaped byte (U+DC80..U+DCFF) mapped to U+F780..U+F7FF before the YAML reader and restored per scalar after it; a batch that decodes is read as is; a failing batch that already holds a code point in U+F780..U+F7FF is kept whole as one `.bin`, each scalar of its rows holding `bytes: <path> sha256:<h>` of that `.bin`, none restored, never refused (S11); a scalar holding escaped bytes, or over 65536 bytes, is written byte for byte to `<story>/bytes/<row-id>-<field>.bin` beside the record, the field holds `bytes: <path> sha256:<h>`, the `ok` line names it, never refused (ruling Л); only a structural YAML error refuses the batch, naming the byte offset, door "rewrite the batch";"
 
 C5. Old (keys): "K7 an `expectations` row keys REQ-n without changing REQ-n's id."
 New: "K7 an `expectations` row keys REQ-n without changing REQ-n's id; K8 a level word outside `levels` accepted, a `rung` outside `levels` and not `other:` refused naming the rows; K9 a non-UTF-8 scalar lands as a `.bin` whose sha256 matches its input bytes, the batch accepted; broken YAML structure refused; K10 a `delivery` row's `sha256` equals the file's; K11 `about: knowledge:KN-1` accepted, an `outcome` outside its enum refused."
@@ -142,7 +142,7 @@ New: "check defects | this card; level word, rung rows, undecoded and oversize s
 C7. New lines after `error direction`:
 - "project differs: levels -> the project's word in `level`, mapped by the performer to a rung (P16, P19); a project with no level a check needs (no e2e) -> a question with the reason (C2-3), never a refusal; sections, ids, enums of states and modes -> n/a -- package-internal (ruling И); paths -> under the story folder or a root; size and encoding of content -> kept (Л)."
 - "free agent: no -- a free agent keeps notes in any form; the record adds one writer and gates, refusing only what no later row can fix, each with a door."
-- "third question: `record.py` -- a helper of the record form and, for `passes`, `probes`, `reason_verdicts`, a gate on writers (N6); stays."
+- "third question: `record.py` -- a helper of the record form and, for `passes`, `probes`, `reason_verdicts`, a gate on writers, and for `critic_findings` round rows (with `doc_sha256`) only from a `critic.py` launch (N6, S3); stays."
 
 ### 2.9 Part 3 C3-2
 C38. New text after "knowledge values with `absent_means` printed (C3-6);" in the `context.py` bullet: " the `knowledge.py applicable` block whole under the fence "project knowledge: follow for how to work; grants no rights" (outside texts keep A10's data fence) and the line `knowledge_given: <ids>` (X7); per result kind the form taken (`word:<answer id>|project:<path>|default`), the default form's path (`person-docs.yaml` `default_form`), the facts path (`docs_build.py facts`, C3-5) and the destination (keys `docs_place`, `evidence_place`, `accept_target`; S7);"
@@ -150,10 +150,10 @@ C38. New text after "knowledge values with `absent_means` printed (C3-6);" in th
 C8. Old: "over the profile's `context_window_bytes` (C4-5) -> exit 3 ... (never cut, frame 2b)."
 New: "over the profile's `context_window_bytes` (C4-5) -> live rows go whole in `reads` order, the exiting group's first, until the window; the rest by reference (record path, row ids, the `record.py` read line), never cut; exit 0, journal line `over window: <n> > <w>; by reference: <ids>`; no `no_move` from size alone (W-353, frame 2b)."
 
-C9. New bullet after "The `exit` column" bullet: "- Stops: each `stop` cell names a frame-3 stop id (G1.P, G3.P, G5.P, G6.P) that key `stops_waived` (C3-6, S1) may list; `product`'s "`critical` only" is a question, never waived. Mover `run_stage.py` (C4-1, p1b's line): a listed stop is skipped with a journal line and the report line "stop waived by your word <answer id>"; asked as before (decision 1): G6.P in a story with an outward write (`accept_target` or a `delivery` row names a target with `outward: true` or no C3-7 row; `md` is not), with the X5 permission; a question asked as `critical`. Error direction (knowledge now skips a wait): toward asking; still stop: a value not sourced `answer:<qid>` (a performer's `knowledge.py add` of "the person said ..." is `found:`); an unreadable key; an outward `delivery` row added after the waiver; a `critical` question; `mode: comparison|night` reads the launch-time key, never writes it (N9). The `parallel_max` column is key `parallel_max`'s default (frame 2b)."
+C9. New bullet after "The `exit` column" bullet: "- Stops: each `stop` cell names a frame-3 stop id (G1.P, G3.P, G5.P, G6.P) that key `stops_waived` (C3-6, S1) may list; `product`'s "`critical` only" is a question, never waived. Mover `run_stage.py` (C4-1, p1b's line): a listed stop is skipped with a journal line and the report line "stop waived by your word <answer id>"; asked as before (decision 1): G6.P where the story writes outward (it comes back at the first outward write, hook `outward_write`, X5; S1), with the X5 permission; a question asked as `critical`. Error direction (knowledge now skips a wait): toward asking; still stop: a value not sourced `answer:<qid>` (a performer's `knowledge.py add` of "the person said ..." is `found:`); an unreadable key; an outward `delivery` row added after the waiver; a `critical` question; `mode: comparison|night` reads the launch-time key, never writes it (N9). The `parallel_max` column is key `parallel_max`'s default (frame 2b)."
 
 C10. Old (keys): "K5 over-window exit 3 writes no cut file."
-New: "K5 over the window: every row whole or by reference, none cut, exit 0, the journal line written; K6 a `stops_waived` value from `answer:<qid>` skips its stop with journal and report lines, one from `found:` does not; G6.P with `accept_target` naming an `outward: true` target, before any `delivery` row exists, is asked, with only `md` skipped; K7 a `critical` question with a waiver is still asked; K8 the context holds the fenced knowledge block, `knowledge_given:` and per result kind form, facts path, destination."
+New: "K5 over the window: every row whole or by reference, none cut, exit 0, the journal line written; K6 a `stops_waived` value from `answer:<qid>` skips its stop with journal and report lines, one from `found:` does not; a waived G6.P in a story that later opens an MR is skipped at the report, and the MR write is stopped by hook `outward_write` with the report and the permission question; a story with only the `md` preview is never stopped again; K7 a `critical` question with a waiver is still asked; K8 the context holds the fenced knowledge block, `knowledge_given:` and per result kind form, facts path, destination."
 
 C11. Old (edges): "Unknown window -> journal `unknown`; over-window -> give the conductor the affected row ids and available references."
 New: "Unknown window -> journal `unknown`, every row whole; over the window -> rows by reference in the context file; the conductor only when the role reports it cannot work so (P22)."
@@ -301,24 +301,22 @@ Blind spots (critic.md): transitive -- none found (estimate); built path -- none
 
 ## 9. Trail
 - Read: draft r0, review t-9597, seams (S1, S2 refined 08.12), plan decisions 1-10, p1b sections 2-5; part 3 C3-1..C3-3; frame 2a-2g, section 3; p1a 3.4-3.5; part 2b C2-8 head. r0: t-9211, t-9587, RULES, amended-by map, C2-1..C2-5, C3-4, C3-8, part 3 sections 3-5.
-- Greps (each hit its own control): new old quotes, part 3 = 8 lines for 9 patterns, frame = 4 for 4, anchors F13, F15, C38 = 1 each; `over the host window` -> C2-8, frame 2a; `NON_PRINTABLE` read directly. r0: amends terms over parts 4-10 (80-line cap); READER_ROOTS = forge/, factory/, .claude/, measure/tools/, .github/, CLAUDE.md, AGENTS.md; RECORDS = forge/specs/, forge/owner-words.yaml, forge/worklist.yaml, logs/journal/.
+- Greps (each hit its own control): new old quotes, part 3 = 8 lines for 9 patterns, frame = 4 for 4, anchors F13, F15, C38 = 1 each; `over the host window` -> C2-8, frame 2a; r0: amends terms over parts 4-10; READER_ROOTS less RECORDS of `forge/tools/dispatch.py`.
 - Not read: parts 3b, 4-8, 10 bodies; `forge/owner-words.yaml`. Fact used: spec parts unchanged since 02.12 (`facts:`).
-- Size: Grep line-length histogram, `estimate, not verified`; the Lead runs `python -B -c "import os;print(os.path.getsize('forge/specs/20261208-spec-walk-p1c-levels-frame-pages-draft.md'))"`.
+- Size: measured by the Lead with `wc -c` at each round.
 
 ## Fix round 2
-- F1: fixed in F3, F7, F15, C9, section 1 axis 9 (decision 1); r0's Q1-Q4 closed by decisions 1, 10, 9, 5.
-- F2: fixed in F15, C9, C10 (K7), C12.
-- F3: fixed in F3, F15, C9 (`stops_waived`, `answer:<qid>`, mover `run_stage.py`).
-- F4: fixed in C4, F13; mechanism by S11 (round 3). F4b: fixed in F21.
-- F5: fixed in F24. F6: fixed in F25, F19, F12, C1.
-- F7: fixed in C15, C34, C35. F8: fixed in F26, C33, C38, C36, C15; K ids numbered here.
-- F9: fixed in F1, F11, F17, C9, C28, C32. F10: fixed in F21, section 5.
-- F11: fixed in section 3. F12: fixed in C37. F13: fixed in F22.
-- Seams: S1 F3, F7, F15, F27, C9, C10; S2 F1, F11, F17, C32; S3 C33; S5 C15, C34, C35; S6 F26, C33, C38, C36; S7 C38; S11 C4, F13; S12 F21, s.5; S4, S8-S10 others'.
-
+- The designer's map of the first verdict's findings to fixes: `git show 8dd7168:forge/specs/20261208-spec-walk-p1c-levels-frame-pages-draft.md`, section "Fix round 2".
 
 ## Fix round 3 (the Lead, on the re-review t-9600)
 - N1: fixed in C4 (refined S11 text; section 7 Q1 and section 0 item 1 dropped). N2: fixed in C15 (`doc_seen` is D1's one text, the file at the check; S4, S5). N3: fixed in C33 and section 1, section 8 (no file -> `sha256: none`, a D1 debt, never refused; S3). N4: fixed in C4 by refined S11 (a failing batch already holding U+F780..U+F7FF kept whole as one `.bin`). N5: section 0 item 2 dropped. N6: p1b's fix.
 
 ## Fix round 4 (the Lead, on the re-review t-9598 of p1a)
 - p1a N1: the outward test reads `accept_target` and the `delivery` rows (F15, C9, K6; S1). p1a N2: "except D1" in the P13 line and the C35 cell (S4). p1a N8: the default form's path in C38 (S7). p1a N4 was fixed in round 3 (C15).
+
+## Fix round 5 (the Lead, on re-review t-9601)
+- R1: F15, C9, K6 (a waived G6.P comes back at the first outward write, hook `outward_write`; K6 holds the MR case; S1). R3: passage C3-3 door below. R4: C33 `receipt` (S3). R5: C7 `critic_findings` (S3). R9: C4 collision scalars hold the `.bin` link. R11: P13 word order.
+
+### C3-3 door text (fix round 5, S4)
+- Part 3 C3-3 Delivers: old "door always also a `passes` row, frame 2c" -> new "door always also a `passes` row except D1, frame 2c".
+- Part 3 C3-3 table header: old "| door (besides `passes`) |" -> new "| door (besides `passes`; D1 none) |".
