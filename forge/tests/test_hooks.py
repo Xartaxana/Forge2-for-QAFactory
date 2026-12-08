@@ -774,6 +774,16 @@ def test_session_start_git_hooks(tmp_path, path, want):
     assert sst.git_hooks_text(root) == want + "1 of 2 tracked executable (1 untracked)"
 
 
+@pytest.mark.parametrize("path,warned", [(None, True), ("elsewhere", True), ("forge/hooks/git", False)])
+def test_session_start_hooks_text_warns(tmp_path, path, warned):
+    root = mkrepo(tmp_path)
+    put(root + "/forge/hooks/a.py", "# card: X\n# hook: SessionStart\n")
+    if path:
+        git(root, "config", "core.hooksPath", path)
+    out = sst.hooks_text(root)
+    assert ("do not run" in out and "CI" in out) is warned, out
+
+
 def test_session_start_last_and_snapshot_age(tmp_path):
     e = lambda o: ("ts", "f", 1, "", o)  # noqa: E731 -- journal.load's entry shape
     assert sst.last_text([], False) == "? -- no journal" and sst.last_text([], True) == "no journal lines"

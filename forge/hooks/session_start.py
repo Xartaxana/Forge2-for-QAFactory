@@ -247,7 +247,11 @@ def git_hooks_text(root):
 def hooks_text(root):
     if not os.path.isdir(os.path.join(root, "forge", "hooks")):
         return "hooks: none in the repo yet (C1-5)"
-    return "hooks: %s; git: %s" % (harness_text(root, harness_hooks(root)), git_hooks_text(root))
+    git_part = git_hooks_text(root)
+    # t-9637: in the cloud container hooksPath is unset, the git hooks never run and a red CI went unseen six pushes
+    warn = "; pre-commit and pre-push checks do not run here, read CI after each push (gh api actions/runs)" \
+        if git_part.startswith(("hooksPath unset", "hooksPath wrong")) else ""
+    return "hooks: %s; git: %s%s" % (harness_text(root, harness_hooks(root)), git_part, warn)
 
 
 def process_list(now_s):
