@@ -9,8 +9,7 @@ Manifest
 - manifest-skip: `forge/specs/recon/20261208-spec-walk-rulings.md` -- phase 5 file; section 3 is its input
 
 ## 0. Contradictions noticed in the brief
-1. S11's `surrogateescape` alone fails: PyYAML's reader refuses lone surrogates (`NON_PRINTABLE` in `/usr/lib/python3/dist-packages/yaml/reader.py`, read, not run). C4 adds a mechanism clause; fork Q1.
-2. p1b's C3-6 refuses `set stops_waived G6.P`; S1 accepts any stop id. Written per S1; p1b's row is p1b's fix.
+1. (Closed in round 3: S11 was refined by the Lead with a measured private-use mapping; C4 carries it.)
 3. Designer rules ask a `## Revision rN` block on top; the dispatch asks "Fix round 2" at the end; section 1 changes (full rewrite), so the end section serves.
 
 ## 1. Frame of this draft
@@ -28,7 +27,7 @@ Manifest
 **Invariants touched**: AR-1 (record vocabularies rows with `other`; project vocabularies defaults); AR-4; AR-8 + W-353 (by reference past the window); AR-9 (every refusal names a door, the outward one included); AR-13/14 (one record writer computes `delivery.sha256`); AR-15 (unread content unknown); AR-23; AR-27/28 (every `other`, `rung: other` provisional through X6); AR-29/P27 (code checks presence and links; bug form judged); P8, P13 (comparison: no passes, no new roots; a waiver answers a stop, never passes a gate); P16/P19 (rungs, G3.3); P20; P31. RULES lines: "Every form of the factory is a default", "Every factory node answers two questions", "Closed variety lives in data", "A comparison run leaves no trace", "A gate does not decide on an unknown", "A discrepancy with a requirement has a road" (rewritten, 2.8). C2-8: one edge line; a forge measuring card, never run in a project: project differs / free agent n/a.
 
 **Checks added or altered** (owner; class):
-- `record.py add` (data): `rung` (shape); `delivery.sha256`, no file refused (presence); knowledge `outcome` enum (shape); `level` and foreign bytes never refused.
+- `record.py add` (data): `rung` (shape); `delivery.sha256` (`none` when no file: a D1 debt, never refused); knowledge `outcome` enum (shape); `level` and foreign bytes never refused.
 - G3.3 `rung` (data; shape); X6 `other` causes, kinds, rungs (data + judgment; presence); X7 (data; presence); G5.3 fields, links (data; presence, xref), form (judgment: person G5.P, critic G6.C); `doc_seen`, `knowledge_outcome` (data).
 - `stops_waived` in `run_stage.py` (intent; safety: decision 1's exceptions); unread content at the outward exit (safety).
 
@@ -126,13 +125,13 @@ C1. Old: "`levels: [unit, api, integration, e2e_ui, manual, exploratory]` (the o
 New: "`levels: [unit, api, integration, e2e_ui, manual, exploratory]` (the pyramid rungs: the one default level list, plan 1в test plan, slices:D1; ruling Д): check field `level` takes the project's own level word, never refused (its vocabulary is a knowledge entry), field `rung` a row of `levels` or `other: <words>` (provisional, X6);"
 
 C33. Old: "finding/assumption `about` (row id, stage, `knowledge:<key>`, or `plan:<section>` of C3-5)."
-New: "finding/assumption `about` (row id, stage, `knowledge:<key>`, `knowledge:<entry id>`, or `plan:<section>` of C3-5); a `findings` row about `knowledge:<entry id>` takes typed field `outcome` (`done|not_applicable|unavailable|asked`) with its `needs` (why, attempts, question id; X7). `delivery` (S3): `target: person|<target id>`, `doc`, `path`, `form: word:<answer id>|project:<path>|default`, `sha256` computed by `record.py add` from the file at `path` (no file -> refused as a dangling reference); no `form:` line is imposed on the document itself."
+New: "finding/assumption `about` (row id, stage, `knowledge:<key>`, `knowledge:<entry id>`, or `plan:<section>` of C3-5); a `findings` row about `knowledge:<entry id>` takes typed field `outcome` (`done|not_applicable|unavailable|asked`) with its `needs` (why, attempts, question id; X7). `delivery` (S3): `target: person|<target id>`, `doc`, `path`, `form: word:<answer id>|project:<path>|default`, `sha256` computed by `record.py add` from the file at `path` (no file -> the row lands with `sha256: none`, D1 is a debt at the gate, never refused; S3); no `form:` line is imposed on the document itself."
 
 C3. Old: "batch over 500 rows -> refused naming the count (AT 500 accepted);"
 New: "batch over `record_batch_max` (data, 500) rows -> refused naming the count, door "split the batch" (a limit on the factory's own write, never on content; AT 500 accepted);"
 
 C4. Old: "non-UTF-8 or BOM batch -> refused naming the byte offset;"
-New: "a BOM is dropped and named; the batch is decoded with `surrogateescape` (S11); a scalar holding escaped bytes, or over 65536 bytes, is written byte for byte to `<story>/bytes/<row-id>-<field>.bin` beside the record, the field holds `bytes: <path> sha256:<h>`, the `ok` line names it, never refused (ruling Л); escaped bytes pass the YAML reader (it refuses lone surrogates) as private-use code points, restored per scalar (fork Q1); only a structural YAML error refuses the batch, naming the byte offset, door "rewrite the batch";"
+New: "a BOM is dropped and named; a batch that fails strict UTF-8 decoding is decoded with `surrogateescape`, each escaped byte (U+DC80..U+DCFF) mapped to U+F780..U+F7FF before the YAML reader and restored per scalar after it; a batch that decodes is read as is; a failing batch that already holds a code point in U+F780..U+F7FF is kept whole as one `.bin`, each of its rows linking it, never refused (S11); a scalar holding escaped bytes, or over 65536 bytes, is written byte for byte to `<story>/bytes/<row-id>-<field>.bin` beside the record, the field holds `bytes: <path> sha256:<h>`, the `ok` line names it, never refused (ruling Л); only a structural YAML error refuses the batch, naming the byte offset, door "rewrite the batch";"
 
 C5. Old (keys): "K7 an `expectations` row keys REQ-n without changing REQ-n's id."
 New: "K7 an `expectations` row keys REQ-n without changing REQ-n's id; K8 a level word outside `levels` accepted, a `rung` outside `levels` and not `other:` refused naming the rows; K9 a non-UTF-8 scalar lands as a `.bin` whose sha256 matches its input bytes, the batch accepted; broken YAML structure refused; K10 a `delivery` row's `sha256` equals the file's; K11 `about: knowledge:KN-1` accepted, an `outcome` outside its enum refused."
@@ -180,7 +179,7 @@ C14. Old: "`flaky`, `no_defect`; each `who_acts`, `needs`."
 New: "`flaky`, `no_defect`, `other` (own words + evidence; never refused; provisional through X6); each `who_acts`, `needs`. Reruns before `flaky` are the project's testing policy: a default (ruling К; A26 owns the `flaky` `needs`)."
 
 C15. Old: "`built_after_last_fix`, `within_budget`, `linter_passed`."
-New: "`doc_seen` (the `delivery` row's `sha256` equals the `doc_sha256` of the critic's last round on that document: D1, G6.1; S3, S4), `knowledge_outcome` (X7), `linter_passed`."
+New: "`doc_seen` (frame 3 D1, one text: the sha256 of the file at the check equals the `doc_sha256` of the critic's last round on that document; D1, G6.1; S4, S5), `knowledge_outcome` (X7), `linter_passed`."
 
 C16. Old (keys): "K8 group A's exit sees no debt on group B's rows."
 New: "K8 group A's exit sees no debt on group B's rows; K9 an `other` red cause, kind or rung is `provisional`, never a debt; K10 G5.3: a bug row with no fact or repro -> debt, any written-out form met; K11 X7: a delivered entry with no outcome row -> debt on the exiting stage, `not_applicable` + why -> met; K12 `doc_seen`: a document changed after the critic's last read -> D1 debt."
@@ -293,11 +292,11 @@ Brief's readers line (quoted, r0): "code readers of the spec files | `python -B 
 Blind spots (critic.md): transitive -- none found (estimate); built path -- none; pinned value: Grep "story's `bugs/`|e2e_ui|refusal_relaunch_max|parallel_max", -i, outside `forge/specs/` -> 1 file (`factory/RULES.md`, control); "bug file" -> `measure/seeded/forge/designer/T7/key.yaml`, a packet path, not the rule: unchanged; short stem -- n/a; prose out of scope -- phase 2-4 parts (section 5); stale base -- environment check is outside this role's tools -- a tier with Bash is needed.
 
 ## 7. Forks (questions to the Lead)
-- Q1 (S11 mechanism, section 0 item 1): (a) escaped bytes pass the YAML reader as plane-16 private-use code points (U+10FC00 + byte), mapped back per scalar; an input already holding that range sends its scalar to a `.bin` too (C4); (b) a non-UTF-8 batch is kept whole as one `.bin`, parsed with `errors=replace`, each affected scalar linking it. Rec (a): per-scalar files as S11 says; (b) is simpler code, a coarser link.
+- none open (round 3: Q1 closed by the refined S11).
 
 ## 8. Small choices closed
 - `levels` keeps its name (readers C2-3, A32, A35); new field `rung`, free form `other: <words>`.
-- Closed in the passages: over-window order (C8); `record_batch_max` 500 with its door (C3); bytes file and field form (C4); `delivery` with no file refused as dangling (C33); stop ids in one C3-2 bullet, table cells byte-identical (C9).
+- Closed in the passages: over-window order (C8); `record_batch_max` 500 with its door (C3); bytes file and field form (C4); `delivery` with no file lands `sha256: none`, a D1 debt (C33); stop ids in one C3-2 bullet, table cells byte-identical (C9).
 - C3-1 `check` paths unchanged: a project place lies under a `repositories` root or takes 2e; S2 names no `record.py` reader of `docs_place`.
 
 ## 9. Trail
@@ -310,9 +309,13 @@ Blind spots (critic.md): transitive -- none found (estimate); built path -- none
 - F1: fixed in F3, F7, F15, C9, section 1 axis 9 (decision 1); r0's Q1-Q4 closed by decisions 1, 10, 9, 5.
 - F2: fixed in F15, C9, C10 (K7), C12.
 - F3: fixed in F3, F15, C9 (`stops_waived`, `answer:<qid>`, mover `run_stage.py`).
-- F4: fixed in C4, F13; mechanism fork Q1. F4b: fixed in F21.
+- F4: fixed in C4, F13; mechanism by S11 (round 3). F4b: fixed in F21.
 - F5: fixed in F24. F6: fixed in F25, F19, F12, C1.
 - F7: fixed in C15, C34, C35. F8: fixed in F26, C33, C38, C36, C15; K ids numbered here.
 - F9: fixed in F1, F11, F17, C9, C28, C32. F10: fixed in F21, section 5.
 - F11: fixed in section 3. F12: fixed in C37. F13: fixed in F22.
 - Seams: S1 F3, F7, F15, F27, C9, C10; S2 F1, F11, F17, C32; S3 C33; S5 C15, C34, C35; S6 F26, C33, C38, C36; S7 C38; S11 C4, F13; S12 F21, s.5; S4, S8-S10 others'.
+
+
+## Fix round 3 (the Lead, on the re-review t-9600)
+- N1: fixed in C4 (refined S11 text; section 7 Q1 and section 0 item 1 dropped). N2: fixed in C15 (`doc_seen` is D1's one text, the file at the check; S4, S5). N3: fixed in C33 and section 1, section 8 (no file -> `sha256: none`, a D1 debt, never refused; S3). N4: fixed in C4 by refined S11 (a failing batch already holding U+F780..U+F7FF kept whole as one `.bin`). N5: section 0 item 2 dropped. N6: p1b's fix.

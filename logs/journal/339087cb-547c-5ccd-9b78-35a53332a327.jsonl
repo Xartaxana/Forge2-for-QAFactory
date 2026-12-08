@@ -243,3 +243,5 @@
 {"ts": "2026-12-08T09:01:34Z", "task": "t-9598", "event": "dispatch", "by": "lead", "note": "role:critic handle:aa5cae51aead13086 reviewed:8dd7168"}
 {"ts": "2026-12-08T09:01:34Z", "task": "t-9600", "event": "dispatch", "by": "lead", "note": "role:critic handle:a4e6b1a631eabf3e6 reviewed:8dd7168"}
 {"ts": "2026-12-08T09:01:34Z", "task": "t-9599", "event": "dispatch", "by": "lead", "note": "role:critic handle:a03b22898419551ba reviewed:8dd7168"}
+{"ts": "2026-12-08T09:05:30Z", "task": "t-9599", "event": "return", "by": "lead", "note": "re-review p1b: blocker, N1-N2 blocking (seams S1, S2 refined after the draft), N3 fix"}
+{"ts": "2026-12-08T09:05:38Z", "task": "t-9600", "event": "return", "by": "lead", "note": "re-review p1c: blocker, N1-N3 blocking (S11 refined after the draft, doc_seen vs D1, refusal with no door)"}
