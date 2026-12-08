@@ -145,9 +145,12 @@ def test_walk_fence():
 # E1-E4, E10-E11, E28-E33, K4-K6; the Lead's F7 (a) (a case span is no text) and F8 (b) (a changed number is a cut)
 @pytest.mark.parametrize("subs, extra, log, code, has", [
     ([CUT], {"forge/COORDINATOR.md": B1}, "", 0, ["cuts: 0 fragments", "!paired", "!new:"]),
-    ([CUT], {"forge/calibration.md": B1}, "", 1, ["new: CLAUDE.md::Worker%20duties cut"]),
+    ([CUT], {"forge/notes.md": B1}, "", 1, ["new: CLAUDE.md::Worker%20duties cut"]),
     ([], {"forge/BOOT.md": None, "forge/PRINCIPLES.md": BOOT}, "", 0, ["!new:"]),
-    ([], {"forge/BOOT.md": None, "forge/calibration.md": BOOT}, "", 1, ["new: FR-9"]),
+    ([], {"forge/BOOT.md": None, "forge/notes.md": BOOT}, "", 1, ["new: FR-9"]),
+    # W-376: calibration.md and siblings.md joined the set, a rule moved into either is kept
+    ([CUT], {"forge/calibration.md": B1}, "", 0, ["!new:"]),
+    ([CUT], {"forge/siblings.md": B1}, "", 0, ["!new:"]),
     ([("Copper walrus sings; amber ferret naps.\nBasalt", "Copper walrus\nsings; amber ferret naps. Basalt")], {}, "", 0, ["!new:"]),
     ([("\nBasalt heron flies.", "")], {}, "", 1, ['cut "Basalt heron flies."']),
     ([("Copper walrus sings; amber", "Amber")], {}, "", 1, ['cut "Copper walrus sings;"', "1 fragments"]),
