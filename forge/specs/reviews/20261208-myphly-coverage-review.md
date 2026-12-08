@@ -11,7 +11,7 @@ factory node: fit -- no card proposed in card form; B1, B5, B6, B8 owe `project 
 VARIETY: fit -- no proposal blocks or defaults silently on an unknown value; B7's honest door (F1) removes a refusal that a granted permission does not pass
 duplication and consistency (Q4): fit_with_fixes -- edit 4's "regression cadence" row duplicates section 9's existing row "Штатные запуски по расписанию" (F9); grepped section 9 row titles
 code quality: n/a -- no code
-class completeness: B7's class (a door naming the person's permission in a launch that never reads it) walked over every non-delivery launch kind (`plan`, `tests`, `reds`, `explore`, `report`): C4-5 Delivers "or in any other launch -> refused with its door" covers them all, so the fix is one door per launch kind (F1). The stop count is walked across BOOT, W-16 and architecture sections 3 and 5 (F3). The siblings in architecture sections 9 and 11 and the factory-design.md row are walked (F9; section 11 gap 3 in F10)
+class completeness: B7's class (a door naming the person's permission in a launch that never reads it) walked over every non-delivery launch kind (`plan`, `tests`, `reds`, `explore`, `report`): C4-5 "or in any other launch -> refused with its door" covers them all, so the fix is one door per launch kind (F1). The stop count is walked across BOOT, W-16 and architecture sections 3 and 5 (F3). The siblings in architecture sections 9 and 11 and the factory-design.md row are walked (F9; section 11 gap 3 in F10)
 probe: none -- plan gate, no new behaviour
 failure_class: n/a -- not a blocker
 
@@ -41,18 +41,18 @@ F11 (fix). B8 (a) puts "данные чужого агентства" into a sha
 
 ## Seam and class notes
 
-- The report edits nothing. The proposed edits touch architecture sections 2.7, 9, 11, 12 and the factory-design.md row. Readers of the architecture file: forge/board/plan.json, the architecture review, 20261208-l164-fixes-draft.md, owner-words.yaml (grep, 4 hits beyond the report). The edits are additive except 8. Base b8dff6d3 is origin/main: no (d19be45e). The report is untracked here.
+- The proposed edits touch architecture sections 2.7, 9, 11, 12 and the factory-design.md row. They are additive except 8. Readers of the architecture file beyond the report (grep): forge/board/plan.json, its review, 20261208-l164-fixes-draft.md, owner-words.yaml. Base b8dff6d3 is origin/main: no (d19be45e).
 - PN-1 (F1) is the one residual leaving this verdict.
 
 ## Spot-checks (claim -> carrier)
 
-- Yes verdicts re-traced. 3.2: G4.4 "linter passes on the stage's test files, if key `linter`" (frame 3), ADOPTION (C3-6), A16. 5.1: P23, A37, A15 `running_reference`; P5's "no VPN ... is a gap by default" holds for 5.2. 5.4 row 1: A31, A37, C3-5. 5.4 row 3: A32 "the project's norms ... first". 5.4 row 5: A35 `duplicates not searched: <why>` holds (F8 aside).
-- Partly verdicts re-traced. 1.1: C4-1 `at_stop` RF11b "at G6.P ... first the delivery launch". 1.2: C3-7 `writes: [cases, bugs, report]`; frame axis 6 lists "cases, bugs, report, person documents". 4.1/4.2: A9 "a variant's account is the key's `account`, person-only, S10"; C4-4 `account` "of key `stand`".
-- No verdicts traced. 6.2: BOOT yardstick (twice / five times), A27. 5.4 decision row: C3-3 `red-causes.yaml`, C4-3 "`bug_or_not` with no bug drafts -> not asked, G5.P closed by `empty: no_bugs`", architecture section 5.
-- Ids exist and say what the report says: C3-1 levels `[unit, api, integration, e2e_ui, manual, exploratory]`, C3-6 "cases first, then automation" (W-359), C4-5 `outward_write` "before-tool on write/edit/exec tools", rereview3 N1 (MCP raises no event), A12 `tool_kinds`, A19 (one question, then the agent-led path), A25 STATUS deferred, C2-5 four outcomes, RF12, RF14, C4-8 `not_sent`, C4-4 `--report` byte for byte, P7 "Sonnet or Terra", AR-26, D-38 (G6.P never waived). Over-reads: P26 (F5), W-224 (F6). A13 is a weak carrier for "the critic judges by the same norms": A34 or BOOT provision 2 fit better.
-- Report negatives reproduced. `copilot|MCP|playwright|azure|\bADO\b` over the spec parts and the 08.12 drafts: 1 line (part2, C0-2 `free-mcp.json`); control, the extracts: 19. `RBAC|access control|access matrix|per role|each role|user role`: 1 (part2); control `account`: 38 lines in 9 files. Both as the report states.
-- Leak scan: `https?://|<addr>@<host>|password|token=|secret[^_ ]` -> report 0; control, the extracts: 2. `секрет|парол` -> 2, both "имена секретов" (S10).
+- Yes verdicts re-traced. 3.2: frame 3 G4.4 "linter passes ... if key `linter`", C3-6 ADOPTION, A16. 5.1: P23, A37, A15 `running_reference`; for 5.2, P5 reads "no VPN ... is a gap by default". 5.4 rows 1, 3, 5: A31/A37/C3-5; A32 "the project's norms ... first"; A35 `duplicates not searched: <why>`.
+- Partly verdicts re-traced. 1.1: C4-1 `at_stop` (RF11b). 1.2: C3-7 `writes: [cases, bugs, report]`; frame axis 6. 4.1/4.2: A9 "a variant's account is the key's `account`, person-only, S10"; C4-4 `account`.
+- No verdicts traced. 6.2: BOOT yardstick, A27. 5.4 decision row: C3-3 `red-causes.yaml`; C4-3 "G5.P closed by `empty: no_bugs`"; architecture section 5.
+- Also verified: C3-1 levels hold `unit` and `api`; C3-6 "cases first, then automation" (W-359); C4-5 `outward_write` hooks "before-tool on write/edit/exec tools"; rereview3 N1 (MCP); A12 `tool_kinds`; A19; A25 deferred; C2-5 four outcomes; C4-8 `not_sent`; C4-4 `--report` kept byte for byte; P7; AR-26; D-38. A13 is a weak carrier for "the critic judges by the same norms"; A34 or BOOT provision 2 fit better.
+- Report negatives reproduced. `copilot|MCP|playwright|azure|\bADO\b` over the spec parts and the 08.12 drafts: 1 line (part2, C0-2 `free-mcp.json`); control, the extracts: 19. `RBAC|access control|access matrix|per role|each role|user role`: 1 (part2); control `account`: 38 lines in 9 files.
+- Leak scan `https?://|<addr>@<host>|password|token=|secret[^_ ]`: report 0; control, the extracts: 2. `секрет|парол`: 2 hits, both "имена секретов".
 
 ## Trail
 
-Read: the report whole; the extracts whole; architecture sections 2.5, 2.7-2.9, 3, 5, 9-12; BOOT; RULES Refusals and doors; PRINCIPLES P5, P7, P13, P19, P21, P23, P24, P26, P28; factory-design.md row "Стратегия реального проекта"; host-profile plan sections 1, 2.1, 13. By grep with context: C2-5, C3-1, C3-6, C3-7, C4-1, C4-3, C4-4, C4-5 (Delivers, edges, K6), C4-8, A9, A12, A15, A19, A25, A32, A33, A35, RF11, RF12, RF14, frame axis 6 and phase 9, p1 rereview3 N1 and rereview4. Owner words W-16, W-17, W-224, W-359, W-379, W-391JGZ read from forge/owner-words.yaml.
+Read: the report and the extracts whole; architecture sections 2.5, 2.7-3, 5, 9-12; BOOT; RULES Refusals and doors; PRINCIPLES (cited P-n); the factory-design.md row; host-profile plan sections 1, 2.1, 13. By grep with context: the cards listed above, frame axis 6 and phase 9, p1 rereview3 and rereview4, owner words W-16, W-17, W-224, W-359, W-379, W-391JGZ. Run: `python -B forge/tools/refs.py check` -> `refs: green`.
