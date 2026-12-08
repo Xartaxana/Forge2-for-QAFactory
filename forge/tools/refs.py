@@ -150,16 +150,26 @@ def source_row(src, line, cells, cols):
 
 
 def table_rows(src, text):
-    """[(path cell, sha256)] of the tables of one SOURCES.md; a row that does not parse, or no table -> Cannot."""
-    cols, rows = None, []
+    """[(path cell, sha256)] of the tables of one SOURCES.md. L-55: every line between a table's first and last row is
+    accounted for: a blank line ends the table, a non-blank line without a pipe inside it and a row under a header
+    header_cols does not know are Cannot naming the row, never skipped (the class D-6 closed in carry.py)."""
+    cols, rows, inside = None, [], False
     for line in text.split("\n"):
+        if not line.strip():
+            cols, inside = None, False
+            continue
         if not line.strip().startswith("|"):
-            cols = None
+            if inside:
+                raise Cannot("%s: line inside a table does not start with a pipe: %s" % (src, line.strip()[:80]))
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if cols is None:
-            cols = header_cols(cells)
-        elif cols and not set("".join(cells)) <= set("-: "):
+        if not inside:
+            cols, inside = header_cols(cells), True
+        elif set("".join(cells)) <= set("-: "):
+            continue
+        elif not cols:
+            raise Cannot("%s: row under a header with no file and sha256 columns: %s" % (src, line.strip()[:80]))
+        else:
             rows.append(source_row(src, line, cells, cols))
     if not rows:
         raise Cannot("%s: no table of path and sha256 rows" % src)
@@ -387,6 +397,19 @@ def sources_status(root, rels):
     return status
 
 
+def words_findings(ctx):
+    """L-56: a file-and-line reference in a record of the owner-words store is red, naming the record id. The `carrier`
+    field is the locator of the owner's verbatim source (373 records hold `file:line` there, never edited), so it is
+    exempt; every other text field is judged like any rule text."""
+    if not os.path.isfile(os.path.join(ctx.root, words.REG)):
+        return []
+    recs, err = words.read_registry(ctx.root)
+    if err:
+        raise Cannot(err)
+    return ["%s: %s: %s: line reference %s" % (words.REG, r.get("id"), k, tok) for r in recs for k, v in r.items()
+            if k != "carrier" and isinstance(v, str) for _, tok in line_ref_tokens(v, ctx.aliases)]
+
+
 def scan_findings(ctx, scan, status, legacy):
     """(found, seen, red): every finding of the scanned texts before any allow row; the old tokens of each edited copy; the
     edited copies that hold tokens and have no legacy row (red, with their door)."""
@@ -429,7 +452,7 @@ def check(root, base=None):
     legacy = {r["file"]: set(r["tokens"]) for r in cfg["legacy"]}
     scan = [r for r in matching(root, rels, [row["glob"] for row in cfg["scan"]]) if status.get(r) != "frozen"]
     found, seen, red = scan_findings(ctx, scan, status, legacy)
-    red += status_findings(root, rels, forms)
+    red += status_findings(root, rels, forms) + words_findings(ctx)
     for rel, comment in code_files(root, cfg, rels).items():
         if status.get(rel) != "frozen":
             found += card_line_findings(rel, ratchets.text_file(root, rel), comment, heads, forms)

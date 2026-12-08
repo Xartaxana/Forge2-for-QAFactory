@@ -142,6 +142,9 @@ BAD = [  # (mutation of a valid word record, fragment of the refusal, expected f
     ({"id": "D-2", "kind": "decision", "text": "t", "decided_by": "lead", "rests_on": [], "words": None}, "rests_on is empty and basis",
      "card B3: rests_on empty only with basis"),
     ({"words": "я" * 4096, "id": "W-2"}, None, "card B3 edge: 8192 bytes accepted"),
+    # L-56: the one judge of line references (refs), as worklist.py::text_check; `carrier` is the verbatim source locator
+    ({"words": "see README" + ".md:12"}, "words cites a line reference README.md:12", "L-56: a line reference in the text is refused"),
+    ({"carrier": "plan.md" + ":1901"}, None, "L-56: the carrier locator is exempt"),
     ({"words": "\ud800", "id": "W-2"}, "text is not encodable as UTF-8", "rule 11: encoding battery"),
 ]
 
