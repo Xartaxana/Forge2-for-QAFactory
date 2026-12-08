@@ -1,6 +1,6 @@
 # Parallel sessions: session-unique W/D/L and t- ids -- designer draft t-9714, cut r3 (t-9731)
 
-status: draft r3 for Lead acceptance; nothing here is applied. A resubmission cut to the ids half by D-43 (W-390); the critic re-reviews the cut. Q1 is ruled by the owner (W-390); Q4-Q5 by the Lead, as recommended; Q6 is L-158. Q8-Q10 are new and open. Every card is written for the ruled or recommended options.
+status: draft r3 for Lead acceptance; nothing here is applied. A resubmission cut to the ids half by D-43 (W-390); the critic re-reviews the cut. Q1 is ruled by the owner (W-390); Q4-Q5 by the Lead, as recommended; Q6 is L-158. Q8-Q10 ruled by the Lead (5b). Every card is written for the ruled or recommended options.
 designer: resubmission t-9714 (r3 by t-9731; r2 at e1c8712 re-reviewed by critic t-9729)
 manifest-skip: factory/ -- the draft touches no factory path; manifest-skip: exam zone (measure/seeded, measure/runs) -- non-goal of the brief, read only.
 source: L-89 (W-276), W-390, L-143, B14 (spec part5, F109); D-43 (`forge/specs/reviews/20261208-architect-queue.md`, section L-89); verdicts `forge/specs/reviews/20261208-parallel-sessions-ids-review.md` (t-9718) and `forge/specs/reviews/20261208-parallel-sessions-ids-rereview.md` (t-9729).
@@ -45,7 +45,7 @@ Variety: none on the factory axes 1-13 of the frame spec section 1 (a forge mech
 
 Checks added or altered (owner, class): id grammar at write and id issue: data, shape. Existing-id refusal at write: data, xref. Double-supersession refusal (Q8): data, xref. Cite readers on the grammar: data, xref. Door text: data, presence. REFUSED print: data, presence. Rule clause: intent (W-390).
 
-Direction of error. The cite readers today err GREEN on a tagged id: `refs.py::LIST_ID` `(?![\w-])` and `words.py::CITE_RE` `\b` skip it unseen, and `refs.py::list_ids` `re.findall(r"L-\d+")` turns a listed tagged id into its plain prefix, so a cite of the missing plain id resolves. After N2 a token that starts like an id but fails the grammar is red `malformed id <tok>`. The start of the token stays as each reader has it today: W/D at `[1-9]` (D-00nn unread, test_words pins it), L at `\d` (a zero-led L is red today and stays red). carry.py and pre-push already err red on the new form with a wrong message; N2 fixes the message. The issuers take a more consequential role (from caller-given or `max+1` ids to the one issuer per store): an issuer that errs refuses (no session, explicit id), never issues untagged.
+Direction of error. The cite readers today err GREEN on a tagged id: `refs.py::LIST_ID` `(?![\w-])` and `words.py::CITE_RE` `\b` skip it unseen, and `refs.py::list_ids` `re.findall(r"L-\d+")` turns a listed tagged id into its plain prefix, so a cite of the missing plain id resolves. After N2 a token that starts like an id but fails the grammar is red `malformed id <tok>`. The start of the token stays as each reader has it today: W/D at `[1-9]` (D-00nn unread, test_words pins it), L at `\d` (a zero-led L is red today and stays red); t at `\d`, as TID today. carry.py and pre-push already err red on the new form with a wrong message; N2 fixes the message. The issuers take a more consequential role (from caller-given or `max+1` ids to the one issuer per store): an issuer that errs refuses (no session, explicit id), never issues untagged.
 
 Adversarial inputs: `W-401KQ`, `W-401kqz`, `W-0KQZ`, `D-0056`, `FH-D-1`, `PL-12`; L with two tag letters, lower case, a zero number, a tag then `-2`, in a URL, a plain id and its tagged twin; an explicit `"id"` to `words.py add`; a 128-character session id; two tags clashing on one number in one clone; a `supersedes` naming an id already superseded; a tagged t- id in a branch name `w/t-<n>` plus tag and in a review name.
 
@@ -86,7 +86,7 @@ Order: N1, then N2 and N5 in parallel (disjoint owns), then N4 (its REFUSED text
 - does:
   - Gap (1): "never repeated across the sessions and worktrees of a clone" becomes "never repeated across sessions and clones (session tag)", about 4 bytes shorter (estimate, counted by hand). No other COORDINATOR text changes (one home, I6); CLAUDE.md is NOT edited (11 bytes free); its key line names kinds of key, and the tools' refusals name the tagged form.
   - If `rule_cuts.py` reads the reword as a cut, the commit carries `rule-reworded: "<old clause>" -- "<new clause>"` with the two texts above.
-  - session_start.py `REFUSED`: "a journal or take write without a session id" becomes "a journal, take or store write without a session id; an id given to words.py add".
+  - session_start.py `REFUSED`: "a journal or take write without a session id" becomes "a journal, take or id-issuing add (worklist.py, words.py) without a session id; an id given to words.py add" (other store writes -- repeat, set, owner-set, reseal -- keep today's session rule).
 - edges: if `size_ratchet.py` shows a rule budget over its ceiling, the Lead shortens the clause, never raises the ceiling (a raise is the owner's word). REFUSED is never cut; `refused here: ` stays printed once (test_start_tools pins the count); a linked worktree still sees `single-writer tools refuse here`. Not here (D-43, landing text): the Parallel writers line "A session that writes in the main checkout not on the Lead's behalf ...", the WHERE texts, the session start driver line.
 - test: `test_start_tools.py` `test_start_refused_store`: both new REFUSED clauses present, `refused here: ` once, never cut over the cap. Rule text: Grep `across sessions and clones` in COORDINATOR -> 1 hit (negative control: 0 before N4; positive control `worktrees of a clone` -> 1 before, 0 after).
 - DoD: `python -B -m pytest forge/tests/test_start_tools.py -q -k refused_store`, `python -B forge/tools/size_ratchet.py` (rules_coordinator not above its ceiling, rules_worker unchanged), `python -B forge/tools/rule_cuts.py`, `python -B forge/tools/words.py check`, `python -B forge/tools/refs.py check`.
@@ -133,7 +133,7 @@ Blind spots (critic.md readers-search line):
 - Prose out of scope: specs and reviews cite plain ids, still valid.
 - Scope of my globs: forge/ subdirectories other than tools, hooks, tests, board (and mods for two searches) were not walked; the critic's `context --all` covers them.
 - Out of repo: `C:/QAFactory/memory-archive` build_index ID_RE (estimate, not in git): L-158 (Q6).
-- Stale base: mine: no shell; the Lead's `git rev-parse` decides.
+- Stale base: 8a4953d is not origin/main (d19be45); `git diff --stat origin/main HEAD` over forge/tools, forge/hooks, forge/board, COORDINATOR.md, mechanisms.json, refs.json shows only forge/board/plan.json, a text reader answered here, so every reader answer holds (critic t-9735).
 
 ## 4. Siblings (forge/siblings.md axis 1: one road for one action)
 
@@ -144,7 +144,7 @@ Blind spots (critic.md readers-search line):
 - t- issue across clones (B14 gap (1), L-143) -> N5.
 - Every reader of the id grammar (the brief's siblings line) is an item of N2's `does`, N1 item 5 or N5's TID/TASK; opaque readers (check_coverage.py, plan.json `ownerIds`, mods/worklist `r.id`, `words.resolve_id`) need no change.
 
-## 5. Forks (Q1, Q4-Q6 ruled, see 5b; Q8-Q10 open)
+## 5. Forks (Q1, Q4-Q6, Q8-Q10 ruled, see 5b)
 
 Q1 -- form and issuer of a W/D/L id (owner: re-opens F109 for ids; W-276).
 - (a) A letter assigned per session (`L-<n>B`): the Lead's branch issues plain numbers; the Lead gives each other coordinator session a free letter; a session with no letter is refused. Cost: zero clash while one Lead assigns, but an assignment store or a relayed word at each cloud start, the Lead reachable before the first id, and a rule for two Leads. Closest to W-276 and the old forge's "123 and 123A" (quoted in L-89).

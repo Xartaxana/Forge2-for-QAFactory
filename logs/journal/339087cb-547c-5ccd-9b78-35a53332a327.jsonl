@@ -827,3 +827,7 @@
 {"ts": "2026-12-08T16:30:01Z", "task": "t-9734", "event": "accept", "by": "lead", "note": "verdict lines and trail read; spot-check: R2 matches my own refs.py run (2 findings), R1 G32 text reads first DoD line (read in draft)"}
 {"ts": "2026-12-08T16:30:01Z", "task": "t-9720", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 2; critic t-9734 R1 G32 timing, R2 two refs tokens; one-line text edits", "cause": "recon"}
 {"ts": "2026-12-08T16:30:01Z", "task": "t-9720", "event": "escalated", "by": "lead", "note": "architect: second designer reject at the Lead tier with blockers R1, R2 (t-9734); L-154 set for architect"}
+{"ts": "2026-12-08T16:30:46Z", "task": "t-9735", "event": "return", "by": "lead", "note": "critic: ids cut fit_with_fixes, 0 blocking, F1-F4 text"}
+{"ts": "2026-12-08T16:30:46Z", "task": "t-9735", "event": "accept", "by": "lead", "note": "verdict lines and trail read; spot-check F3: status line and section 5 heading read Q8-Q10 open (grep)"}
+{"ts": "2026-12-08T16:30:46Z", "task": "t-9731", "event": "dispatch_skipped", "by": "lead", "note": "designer: four text fixes F1-F4 named verbatim by critic t-9735, no drafting; plan fixes change no architecture, Lead checks"}
+{"ts": "2026-12-08T16:30:46Z", "task": "t-9731", "event": "accept", "by": "lead", "note": "basis: critic t-9735 fit_with_fixes; fixes checked by Lead: F1 REFUSED names id-issuing add, F2 stale-base line, F3 Q8-Q10 ruled, F4 t at digit; 37566 B"}
