@@ -1043,3 +1043,40 @@ def test_journal_return_next_line(tmp_path, evs, want):
     texts = {"next": "next: accept or reject t-1, or it stays RESULT PENDING in journal.py open",
              "note": "return on prepared t-1: no dispatch line -- record the dispatch, then write this return again"}
     assert code == 0 and [k for k, v in texts.items() if v in out] == want
+
+
+# expected from: L-61 (one `branch is in main` test) and git's merge-base --is-ancestor: exit 0 ancestor or equal, 1 not, else unknown
+def test_branch_in_main_table(tmp_path):
+    import journal
+    root = str(tmp_path / "r")
+    g = lambda *a: subprocess.run(["git", "-C", root, "-c", "user.email=a@b", "-c", "user.name=n"] + list(a), check=True, capture_output=True)
+    os.mkdir(root)
+    g("init", "-q", "-b", "other")
+    g("commit", "-q", "--allow-empty", "-m", "a")
+    assert journal.branch_in_main(root, "refs/heads/other")[0] is None  # no main yet
+    g("branch", "main")
+    g("branch", "old")
+    g("commit", "-q", "--allow-empty", "-m", "b")
+    g("branch", "ahead")
+    assert journal.branch_in_main(root, "refs/heads/old") == (True, "") and journal.branch_in_main(root, "refs/heads/main") == (True, "")
+    assert journal.branch_in_main(root, "refs/heads/ahead") == (False, "")
+    got, why = journal.branch_in_main(root, "refs/heads/nope")
+    assert got is None and why
+
+
+@pytest.mark.parametrize("answer", [(True, ""), (False, ""), (None, "boom\nx")])
+def test_callers_use_branch_in_main(tmp_path, monkeypatch, answer):  # L-61: both callers read the one helper
+    import dispatch
+    import journal
+    sys.path.insert(0, os.path.join(os.path.dirname(T), "hooks"))
+    import session_start as sst
+    root = str(tmp_path)
+    subprocess.run(["git", "-C", root, "init", "-q"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", root, "-c", "user.email=a@b", "-c", "user.name=n", "commit", "-q", "--allow-empty", "-m", "a"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", root, "branch", "w/t-1"], check=True, capture_output=True)
+    monkeypatch.setattr(journal, "branch_in_main", lambda *a, **k: answer)
+    monkeypatch.setattr(sst, "spent", lambda: False)
+    view = ([("", "s-1.jsonl", "", "", {"event": "dispatch", "task": "t-1"})], "ok", {})
+    state = sst.tree_state(root, {"branch": "refs/heads/w/t-1"}, view)
+    want = {True: (False, None), False: (True, "branch not in main"), None: ("held owns not judged: git failed: boom", "state unknown: git failed: boom")}[answer[0]]
+    assert (dispatch.in_main(root, "t-1"), state) == want

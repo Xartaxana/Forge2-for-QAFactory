@@ -298,16 +298,15 @@ def related(p, q):
 
 def in_main(root, task):
     """True when branch w/<task> is held back (exists, not an ancestor of main), False when it is free (absent, or in main), else the
-    reason text (`held owns not judged: git failed: <first line>`), said inside a closed task's note. `rev-list <branch> ^main` prints a commit exactly when merge-base --is-ancestor would say no, and git_text hides
-    exit codes. A root with no repository has no branch (as journal.linked_worktree reads it)."""
+    reason text (`held owns not judged: git failed: <first line>`), said inside a closed task's note. The ancestor test is journal.branch_in_main (L-61). A root with no repository has no branch (as journal.linked_worktree reads it)."""
     ref = "refs/heads/w/%s" % task
     out, why = journal.git_text(root, ["rev-parse", "--verify", "-q", ref])
     if out is None:
         return False if journal.NO_REPO in why or why == "git exit 1" else "held owns not judged: git failed: %s" % (why.splitlines() or [""])[0]
     if not out.strip():
         return False
-    out, why = journal.git_text(root, ["rev-list", "-n1", ref, "^refs/heads/main"])
-    return bool(out.strip()) if out is not None else "held owns not judged: git failed: %s" % (why.splitlines() or [""])[0]
+    inside, why = journal.branch_in_main(root, ref)
+    return "held owns not judged: git failed: %s" % (why.splitlines() or [""])[0] if inside is None else not inside
 
 
 def collect(entries, task):

@@ -335,10 +335,12 @@ def tree_state(root, b, view):
         return "state unknown: " + ("no journal" if status == "unknown" else "journal incomplete")
     if task in tasks or task not in sent:
         return "task open@" + holders(entries).get(task, "?") if task in tasks else "state unknown: task never dispatched"
-    r, why = git_run(root, "merge-base", "--is-ancestor", "refs/heads/" + branch, "refs/heads/main")
-    if r is not None and r.returncode in (0, 1):
-        return None if r.returncode == 0 else "branch not in main"
-    return "state unknown: git failed: %s" % (why or clip(r.stderr.strip().split("\n")[0]))
+    if spent():
+        return "state unknown: git failed: not collected: start budget"
+    inside, why = HIO.tool_module("journal").branch_in_main(root, "refs/heads/" + branch, GIT_WAIT_S)  # L-61, the one test
+    if inside is None:
+        return "state unknown: git failed: %s" % clip(why.split("\n")[0])
+    return None if inside else "branch not in main"
 
 
 def holders(entries):
