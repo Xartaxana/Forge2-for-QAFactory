@@ -7,9 +7,16 @@
 
 ## Revision r1 (review t-9797JGZ): findings 1-12 mapped line by line in commit ba3d6a3 (kept in git)
 
+Fit_with_fixes of re-review t-9813JGZ, checked by the Lead: 1 -> RD23, RD33 (K7: a look-around-only revision); 2 -> these lines; 3 -> section 1; 4 -> section 4 Dependency notes, section 6 Blind spots.
+
+Base: parts at HEAD cdf8bb9; each Old once in its part (section 10). Node RD-1 (L-173JGZ). Rulings: W-406JGZ (root cause, one bug per cause with its inputs, a short exploratory test); W-405JGZ; W-410JGZ; W-409JGZ; scout t-9788JGZ.
+
+- designer: this file (r2 by the Lead). manifest-skip: readers list -- not attached; own Grep (section 6). manifest-skip: builder `test:` table -- spec text; keys and tests in RD18, RD22.
+- owns: this file. Apply: the Lead edits frame, part2b, part3, part3b, part6, part8, part10; factory files via the owning cards' builders.
+
 ## 1. Stage 5 as it will stand (plain description, for the owner)
 
-Written in Russian in the architecture report, section 3 step 6 (forge/specs/reports/20261208-factory-architecture.md), with the Lead's rulings (W-410JGZ; `known_bug` reds: no drafts -> no G5.P, read in the report at G6.P). The English text of r1 is in commit ba3d6a3.
+Written in Russian in the architecture report, section 3 step 6 (forge/specs/reports/20261208-factory-architecture.md): the plain story for the owner; this spec is the full rule, and where they differ the spec holds. It carries her word W-410JGZ (no critic at `reds`) and one ruling of the Lead (`known_bug` reds: no drafts -> no G5.P, read in the report at G6.P); with W-411JGZ step 6 states the look around over every live draft awaiting G5.P, `not established: <why>` (provisional), regrouping before G5.P with `distinct_from`, and `not searched: <why>`. The English text of r1 is in commit ba3d6a3.
 
 ## 2. Contradictions noticed in the brief
 
@@ -78,7 +85,7 @@ Written in Russian in the architecture report, section 3 step 6 (forge/specs/rep
 
 **RD22** part6, A26 test. Old: «`f/tests/test_pages_check.py` row `data` entry {file, no file} | this card.» New: «`f/tests/test_pages_check.py` row `data` entry {file, no file} | this card; `f/tests/test_exit_check.py` rows G5.1, G5.3 as K17-K21, strongest first | W-406JGZ; `f/tests/test_docs_build.py` rows {the filed-bug list in the facts and in `q-bug-or-not.md`, no record id in either default form} | W-406JGZ; `f/tests/test_record.py` rows {the new fields of any size accepted, a dangling `linked`, `from`, `bug` or `around` refused} | W-406JGZ; `measure/seeded/red-grouping` (C2-6) as K22 | W-406JGZ, PA-467, PA-674.»
 
-**RD23** part8, A28 (d) TOLD AT ENTRY, G5.3 READING. Old: «G5.3 READING: over the `bugs` rows the EXITING stage itself wrote (`tests`: the exiting group's), at `product`, `tests` and `reds` alike -- never a row of an earlier stage,» New: «G5.3 READING: over the `bugs` rows the EXITING stage itself wrote (`tests`: the exiting group's), at `product`, `tests` and `reds` alike -- never a row of an earlier stage (one exception, W-406JGZ: G5.3's look-around clause, read at `reds` over every live draft awaiting G5.P whoever wrote it, debtor `reds`, told at its entry),»
+**RD23** part8, A28 (d) TOLD AT ENTRY, G5.3 READING. Old: «G5.3 READING: over the `bugs` rows the EXITING stage itself wrote (`tests`: the exiting group's), at `product`, `tests` and `reds` alike -- never a row of an earlier stage,» New: «G5.3 READING: over the `bugs` rows the EXITING stage itself wrote (`tests`: the exiting group's), at `product`, `tests` and `reds` alike -- never a row of an earlier stage (one exception, W-406JGZ: G5.3's look-around clause, read at `reds` over every live draft awaiting G5.P whoever wrote it, debtor `reds`, told at its entry; writing `around` or `around_none` on it is a `record.py revise` at `reds`),» and Old: «A `bugs` row of `product` revised by `reds` is `reds`' row (the revision), judged at `reds`.» New: «A `bugs` row of `product` revised by `reds` is `reds`' row (the revision), judged at `reds`; a revision that only adds `around` or `around_none` (the look-around clause) is judged at `reds` by that clause alone and leaves the row its writer's for every other clause (K7).»
 
 **RD24** part8, A28 edges. Old: «the reds performer cites the existing bug id, never a second draft (duplicate detection is judgment; G5.P shows both if missed, residual named)» New: «the reds performer, judging it the same root cause, revises that draft adding the red as a manifestation (`from` the red id) and writes the red's `bug`, never a second draft (one bug per root cause, G5.1, G5.3; whether the cause is the same is judgment; G5.P shows both if missed, residual named)»
 
@@ -98,13 +105,13 @@ Written in Russian in the architecture report, section 3 step 6 (forge/specs/rep
 
 **RD32** part10, A35 edges. Old: «no tracker access for the duplicate search -> the draft says `duplicates not searched: <why>`» New: «no tracker access for the duplicate search -> the draft says `duplicates: not searched: <why>`»
 
-**RD33** part8, A28 keys and the head invariant row (W-406JGZ). Old: «K8 `reds` with no red and one product-stage draft -> `bug_or_not` asked» New: «K8 `reds` with no red and one product-stage draft, `around_none` written for it at `reds` -> `bug_or_not` asked» and Old: «`reds`' G5.3 reads no `product` row;» New: «`reds`' G5.3 reads no `product` row but for its look-around clause (A26, RD23): a draft awaiting G5.P with neither `around` nor `around_none` owes it at `reds`;» and Old: «G5.3 due at `product`, `tests`, `reds` over the exiting stage's own rows (G5.3 widened)» New: «G5.3 due at `product`, `tests`, `reds` over the exiting stage's own rows, and at `reds` its look-around clause over every live draft awaiting G5.P (G5.3 widened; A26)»
+**RD33** part8, A28 keys and the head invariant row (W-406JGZ). Old: «K8 `reds` with no red and one product-stage draft -> `bug_or_not` asked» New: «K8 `reds` with no red and one product-stage draft, `around_none` written for it at `reds` -> `bug_or_not` asked» and Old: «with only an agent-attached file -> debt at `product`'s exit, debtor `product`, never at `reds`;» New: «with only an agent-attached file -> debt at `product`'s exit, debtor `product`, never at `reds`, also after `reds` writes its `around_none` (a look-around-only revision, A28 (d));» and Old: «`reds`' G5.3 reads no `product` row;» New: «`reds`' G5.3 reads no `product` row but for its look-around clause (A26, RD23): a draft awaiting G5.P with neither `around` nor `around_none` owes it at `reds`;» and Old: «G5.3 due at `product`, `tests`, `reds` over the exiting stage's own rows (G5.3 widened)» New: «G5.3 due at `product`, `tests`, `reds` over the exiting stage's own rows, and at `reds` its look-around clause over every live draft awaiting G5.P (G5.3 widened; A26)»
 
 **RD34** part3, C3-5 table, `bug_or_not` row. Old: «manual fails attach `manual_pass_report` (F2 (a)) |» New: «manual fails attach `manual_pass_report` (F2 (a)); and as amended by A26 |»
 
 **RD35** part3b, C4-3, `bug_or_not` body. Old: «every draft awaiting G5.P whole; default form `q-bug-or-not.md`; frame 2d)» New: «every draft awaiting G5.P whole; default form `q-bug-or-not.md`, as amended by A26; frame 2d)»
 
-Dependency notes: no Old above is in a running node's draft. SF-1 owns stop texts; RD12 leaves the C3-5 table row (SF9a's anchor) and C4-3 as they are. GK-1 owns C3-3 debt texts and How checked: RD11's doors keep `revise` and the field (GK-1 N7). Applied drafts p1c, p3b, RF14 hold some Olds as their New.
+Dependency notes: no Old above is in a running node's draft. SF-1 owns stop texts; RD34, RD35 change only the C3-5 row's third column and C4-3's body clause; SF9a anchors on the row's first two columns. GK-1 owns C3-3 debt texts and How checked: RD11's doors keep `revise` and the field (GK-1 N7). Applied drafts p1c, p3b, RF14 hold some Olds as their New.
 
 ## 5. Per passage: project differs, free agent, doors
 
@@ -133,7 +140,7 @@ Readers list from the Lead: not attached. Grep over `forge/tools/dispatch.py::RE
 
 Producers: record fields by the `reds` performer (`product`, `tests` for `bugs`) through `record.py` (C3-1 via A26 owns); gate clauses by `exit_check.py` (C3-3); the facts list by `docs_build.py` and form items by `templates/` (C3-5, RD17); the seeded set by C2-6 (RD17); page rules by C2-5 (A26 owns `red-analysis.md`, A35 `bug.md`).
 
-Blind spots: How checked is generated, not grepped (GK-1); the fixtures of C3-3 K10, A28 K7, K9 gain fields (RD19); `carry.py` ledgers name homes, not texts (section 7).
+Blind spots: How checked is generated, not grepped (GK-1); the fixtures of C3-3 K10, A28 K7, K8, K9 gain fields (RD19, RD33); `carry.py` ledgers name homes, not texts (section 7).
 
 ## 7. Rulings taken; forks
 
