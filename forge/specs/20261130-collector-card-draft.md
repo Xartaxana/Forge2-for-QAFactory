@@ -6,7 +6,7 @@ Status: designer draft r6 for Lead acceptance; nothing here is applied. Since th
 
 Review `forge/specs/reviews/20261208-re2-r1-review.md` (critic t-9827JGZ, unfit); r5 (Lead rulings RF1 (a) to RF4 (a), 08.12.2026, the owner may cancel) and its block are in git. Every note applied.
 
-Lead ruling r6 (08.12.2026, the owner may cancel): RF5 (a). Lead's measurement r6: 39495 B; the 24 literals of `\L` equal Python `re`'s `\s` (29 code points, counted over all of Unicode) less RE2's 5, none missing, none extra; every R1-R10 regex cell, `\L` expanded and `\|` read as `|`, compiles in Go 1.24.7 and Python 3; on four samples (U+00A0 before `=`, U+3000 and U+000B around `:`, U+00A0 in a header, U+2028 after Bearer) both engines give the same matches; refs green.
+Lead ruling r6 (08.12.2026, the owner may cancel): RF5 (a). Measured by the Lead: `\L` = Python `\s` less RE2's, exactly; R1-R10 compile in Go 1.24.7 and Python 3, alike on four Unicode-space samples.
 - blocker -> literal road: R1's `\s` is `[\s\L]` (Python's other 24 beside it), r4's set under both engines. Why: naming the class leaves a silent miss beside `=` (P13); the literals close it, giving back only a quoted run through such a space, r4's "a value with a space" -> R intro, R1
 - F1 -> R2, R3, `key-assignment` take the literals; R4 keeps `\s` (RE2 only widens it) -> R2-R4, after table R
 - F2 -> delimiter-kept claims exclude `key-assignment` lines; RF3 gains it; KR1's quoted value 10 -> R1, KR1, RF3
