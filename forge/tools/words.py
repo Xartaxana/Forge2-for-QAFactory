@@ -297,6 +297,17 @@ def principle_findings(root):
     return red, count
 
 
+def line_ref_problems(rec):
+    """L-56: a record text holding a file-and-line reference is refused by the one judge (refs), as worklist.py::text_check does.
+    `carrier` is the locator of the verbatim source and is exempt. Fail closed: a judge that cannot answer lets nothing through."""
+    try:
+        import refs  # lazy: refs imports words
+        return ["%s cites a line reference %s: write path::symbol or a key, never a line number" % (k, tok)
+                for k, v in rec.items() if k != "carrier" and isinstance(v, str) for _, tok in refs.line_ref_tokens(v)]
+    except Exception as e:
+        return ["cannot judge line references: %s" % e]
+
+
 def registry_findings(records):
     """Shape of every record, in order, and the listed decisions that rest on a superseded word."""
     red, listed, known, sup = [], [], {}, superseded(records)
@@ -352,7 +363,7 @@ def append(root, rec):
         # B3-2: a re-render of a hand-edited file would drop its extra keys and collapse duplicates unseen
         err = "%s is not canonical (hand-edited); a record is only appended to a canonical file: " \
               "rewrite it with words.render(records) or restore it from git, then add again" % REG
-    probs = [err] if err else problems(rec, by_id(records))
+    probs = [err] if err else problems(rec, by_id(records)) + line_ref_problems(rec)
     if probs:
         print("\n".join("refused: " + p for p in probs))
         return 2

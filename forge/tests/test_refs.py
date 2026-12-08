@@ -33,8 +33,17 @@ def copy(body, rows, **extra):
 
 BASE = copy("%s %s\n" % (LR, P3), [[LR]])  # the base: one legacy token, both references written
 HEAD = copy("%s %s\n" % (LR, P3), [[LR, P3]])
+TH = "| file | sha256 |\n|--|--|\n"
+WORDS = '{"schema": "words/2", "records": [{"id": "W-1", "kind": "word", "%s": "%s"}]}'
 STUB = "# card: B1\nimport sys\n"
 ROWS = [
+    # L-56: the owner-words store is scanned, the record id is named; the carrier locator is exempt
+    ({"forge/owner-words.yaml": WORDS % ("words", "see README" + ".md:12")}, {}, ["check"], 1, "W-1: words: line reference README.md:12"),
+    ({"forge/owner-words.yaml": WORDS % ("carrier", "plan.md" + ":1901")}, {}, ["check"], 0, "green"),
+    # L-55: every line of a SOURCES.md table is read or named (row text), a blank line ends a table
+    ({"forge/specs/SOURCES.md": TH + "| c.md | %s |\nprose glued\n" % sha("a")}, {}, ["check"], 2, "does not start with a pipe: prose glued"),
+    ({"forge/specs/SOURCES.md": TH + "| c.md | %s |\n\nprose\n\n| d.md | %s |\n| e.md | %s |\n" % (sha("a"), sha("b"), sha("b"))}, {}, ["check"], 2, "row under a header with no file and sha256 columns: | e.md"),
+    ({"forge/specs/SOURCES.md": TH + "| c.md | %s |\n\nprose\n\n| path | sha256 |\n|--|--|\n| d.md | %s |\n" % (sha("a"), sha("b"))}, {}, ["check"], 0, "green"),
     # card K4 `check --base` and the ci.py road: FORGE_BASE is read as every base job reads it (t-2104 F1: it was ignored)
     (dict(HEAD[0], **{"@base": BASE, "@env": {"FORGE_BASE": "HEAD"}}), HEAD[1], ["check"], 1, "gains token " + P3),
     (dict(HEAD[0], **{"@base": BASE}), HEAD[1], ["check", "--base", "HEAD"], 1, "gains token " + P3),
