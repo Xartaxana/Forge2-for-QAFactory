@@ -1,3 +1,4 @@
+# card: C1-7 (the journal reading of calibration 1, 08.12.2026; kept as run, not as a tool)
 import json, glob, collections, re, sys
 rows = []
 for p in sorted(glob.glob("logs/journal/*.jsonl")):
