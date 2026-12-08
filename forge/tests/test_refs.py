@@ -79,6 +79,17 @@ ROWS = [
     ({"rules/r.md": "cites L-7\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7')\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "cites L-8\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7')\n"}, {}, ["check"], 1, "L-8: not in the list"),
     ({"rules/r.md": "cites L-7\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "sys.exit(3)\n"}, {}, ["check"], 2, "worklist.yaml unreadable"),
+    # N2 (W-390): one id grammar; a tagged L id is read whole, a token that starts like an id and fails the grammar is red
+    ({"rules/r.md": "cites L-7KQZ\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQZ')\n"}, {}, ["check"], 0, "green"),
+    ({"rules/r.md": "cites L-7\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQZ')\n"}, {}, ["check"], 1, "L-7: not in the list"),
+    ({"rules/r.md": "cites L-7KQ\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQ')\n"}, {}, ["check"], 1, "malformed id L-7KQ"),
+    ({"rules/r.md": "cites L-7kqz\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQZ')\n"}, {}, ["check"], 1, "malformed id L-7kqz"),
+    ({"rules/r.md": "cites L-7KQZ-2\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQZ')\n"}, {}, ["check"], 0, "green"),
+    ({"rules/r.md": "cites https://x.org/L-7KQ and PL-12\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-1')\n"}, {}, ["check"], 0, "green"),
+    ({"rules/r.md": "cites L-07KQZ\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQ')\n"}, {}, ["check"], 1, "malformed id L-07KQZ"),
+    ({"t.py": "# card: L-7KQZ\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQZ')\n"}, {}, ["check"], 0, "green"),
+    ({"t.py": "# card: L-7KQZ\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-1')\n"}, {}, ["check"], 1, "card line names L-7KQZ: not in the work list"),
+    ({"t.py": "# card: L-7KQ\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQ')\n"}, {}, ["check"], 1, "card line names L-7KQ: malformed id"),
     # card K2: line references (an alias for every spec file present, read from the folder: t-2104 F3)
     ({"rules/r.md": "see part4b-2:45 and part5:38-49\n", "forge/specs/20261125-x-spec-part4b-2.md": "x\n", "forge/specs/20261125-x-spec-part5.md": "x\n"},
      {}, ["check"], 1, "line reference part4b-2:45"),

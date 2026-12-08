@@ -46,7 +46,7 @@ SEP = re.compile(r"\|( *:?-+:? *\|)+")
 CYR_OK = ("section", "searched")  # D-5.3: the old heading and the trace of a search; `note` inside straight quotes only
 ROW_MAX, ROWS_MAX, BYTES_MAX = 1200, 300, 150000
 HEAD_RE = re.compile(r"^(%s): (.*)$" % "|".join(HEADS + ("glob",)))
-DECIDER = re.compile(r"(-|owner\?|spec (\S+)|architect (\d{4}-\d{2}-\d{2})( (\S+))?|owner (W-\d+))")
+DECIDER = re.compile(r"(-|owner\?|spec (\S+)|architect (\d{4}-\d{2}-\d{2})( (\S+))?|owner (%s))" % words.journal.id_form("W"))
 CRAFT = "f/data/craft-pages.yaml"
 CYR = re.compile("[Ѐ-ӿ]")
 THEME_WORD = {"carry": "carried", "carried-differently": "carried-differently", "dropped": "dropped", "work-list": "carried"}
@@ -295,7 +295,7 @@ def where_findings(ctx, where, r):
             out.append("%s: where %s: %s" % (where, tok, miss))
         elif "::" in tok:
             continue
-        elif re.fullmatch(r"L-\d+", tok):
+        elif re.fullmatch(words.journal.id_form("L"), tok):
             if ctx.lists is None or tok not in ctx.lists:
                 out.append("%s: %s cannot resolve" % (where, tok))
         elif not card_once(ctx, tok):

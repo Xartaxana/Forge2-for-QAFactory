@@ -68,7 +68,7 @@ def snapshot(raw=None):
         task["responses"] = [r for r in responses if task["id"] in (r["task"], r.get("related"))]
         task["decisions"] = [{"id": key, "title": words[key].get("words") or words[key].get("text", ""),
                               "detail": words[key].get("open")} for key in task.get("ownerIds", [])]
-        if re.fullmatch(r"L-\d+", task["id"]):
+        if re.fullmatch(journal.id_form("L"), task["id"]):
             record = records[task["id"]]
             task.update(state=record["state"], priority=record.get("priority"),
                         original=record["text"])
@@ -196,7 +196,7 @@ def change(body):
         priority = body.get("priority")
         if priority not in ("P1", "P2", "P3", "none"):
             raise ValueError("Неизвестный приоритет.")
-        if re.fullmatch(r"L-\d+", task["id"]):
+        if re.fullmatch(journal.id_form("L"), task["id"]):
             run = subprocess.run([sys.executable, "-B", str(FORGE / "tools/worklist.py"),
                                   "owner-set", task["id"], "--priority", priority, "--by", "pane"],
                                  cwd=FORGE.parent, capture_output=True, timeout=30,

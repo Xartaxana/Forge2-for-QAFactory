@@ -305,6 +305,15 @@ def test_pre_push_steps(tmp_path, monkeypatch, kw, door, ci_ran):
     assert door != "measure" or ("F88" in res[0]) == (kw["remote"]["measure_cleared"] is None)
 
 
+def test_pre_push_measure_tagged(tmp_path, monkeypatch):
+    """expected from: N2 (W-390): a tagged W id in measure_cleared takes the resolve path (words.py not built), a two-letter
+    tag is malformed, as the plain form was."""
+    res, _ = steps(tmp_path, monkeypatch, remote=ok("W-401KQZ"), ents=["measure/r.txt"])
+    assert res[1] == "measure" and "cannot resolve W-401KQZ" in res[0]
+    res, _ = steps(tmp_path, monkeypatch, remote=ok("W-401KQ"), ents=["measure/r.txt"])
+    assert res[1] == "measure" and "malformed" in res[0]
+
+
 def test_pre_push_lines(monkeypatch, tmp_path):
     calls = []
     monkeypatch.setattr(ss, "toplevel", lambda *a: str(tmp_path))

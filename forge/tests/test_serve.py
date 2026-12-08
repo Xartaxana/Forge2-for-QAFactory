@@ -56,3 +56,40 @@ def test_answer_question_crash_shows_words_text(monkeypatch):
     call(monkeypatch, 1, b"IsADirectoryError: [Errno 21] x.tmp\n")
     with pytest.raises(ValueError, match="IsADirectoryError"):
         serve.answer_question({"id": "q1", "mode": "answer", "comment": "yes"}, current())
+
+
+def pane(monkeypatch, tmp_path, task_id, records):
+    store, words, plan = tmp_path / "w.yaml", tmp_path / "o.yaml", tmp_path / "plan.json"
+    store.write_text(json.dumps({"records": records}))
+    words.write_text(json.dumps({"records": []}))
+    plan.write_text(json.dumps({"tasks": [{"id": task_id}]}))
+    monkeypatch.setattr(serve, "STORE", store)
+    monkeypatch.setattr(serve, "WORDS", words)
+    monkeypatch.setattr(serve, "PLAN", plan)
+    return plan
+
+
+def rec(rid):
+    return {"id": rid, "kind": "task", "state": "open", "text": "t", "for": "lead"}
+
+
+def test_snapshot_keeps_a_tagged_l_task(monkeypatch, tmp_path):
+    """expected from: N2 serve item + test row: `snapshot` joins a tagged L task to its work-list record (the plain-only
+    fullmatch left it a bare plan task); a two-letter tag is not an id, so its record is not joined."""
+    pane(monkeypatch, tmp_path, "L-9KQZ", [rec("L-9KQZ")])
+    assert serve.snapshot()["tasks"][0]["original"] == "t"
+    pane(monkeypatch, tmp_path, "L-9KQ", [rec("L-9KQ")])  # a record exists, the grammar still refuses the id
+    assert "original" not in serve.snapshot()["tasks"][0]
+
+
+def test_change_priority_of_a_tagged_l_task_goes_through_owner_set(monkeypatch, tmp_path):
+    """expected from: N2 serve item: the pane's priority on a tagged L task is written by worklist.py owner-set (one
+    writer), not into plan.json; the plain-only fullmatch sent it to plan.json."""
+    plan = pane(monkeypatch, tmp_path, "L-9KQZ", [rec("L-9KQZ")])
+    before = plan.read_bytes()
+    seen = {}
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: seen.update(cmd=cmd) or Done(0, b""))
+    serve.change({"action": "priority", "id": "L-9KQZ", "priority": "P1", "revision": serve.snapshot()["revision"]})
+    cmd = seen["cmd"]
+    assert cmd[cmd.index("owner-set") + 1] == "L-9KQZ" and cmd[cmd.index("--priority") + 1] == "P1"
+    assert plan.read_bytes() == before
