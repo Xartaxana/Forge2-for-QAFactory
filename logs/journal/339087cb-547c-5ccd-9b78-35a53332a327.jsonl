@@ -831,3 +831,4 @@
 {"ts": "2026-12-08T16:30:46Z", "task": "t-9735", "event": "accept", "by": "lead", "note": "verdict lines and trail read; spot-check F3: status line and section 5 heading read Q8-Q10 open (grep)"}
 {"ts": "2026-12-08T16:30:46Z", "task": "t-9731", "event": "dispatch_skipped", "by": "lead", "note": "designer: four text fixes F1-F4 named verbatim by critic t-9735, no drafting; plan fixes change no architecture, Lead checks"}
 {"ts": "2026-12-08T16:30:46Z", "task": "t-9731", "event": "accept", "by": "lead", "note": "basis: critic t-9735 fit_with_fixes; fixes checked by Lead: F1 REFUSED names id-issuing add, F2 stale-base line, F3 Q8-Q10 ruled, F4 t at digit; 37566 B"}
+{"ts": "2026-12-08T16:31:06Z", "task": "t-9732", "event": "return", "by": "lead", "note": "designer: landing draft r2 under rulings Q1-Q5, size measured by Lead"}
