@@ -1227,3 +1227,7 @@
 {"ts": "2026-12-08T20:18:56Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (a): run git status; retry on a clean tree"}
 {"ts": "2026-12-08T20:19:45Z", "task": "t-9777JGZ", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 250507 of 250000 spend 9073690"}
 {"ts": "2026-12-08T20:20:09Z", "task": "t-9778JGZ", "event": "return", "by": "lead", "note": "designer: OB-1 r2, 24 passages, F1-F15 fixed or ruled, F-OB8 gate_rules ceiling question"}
+{"ts": "2026-12-08T20:20:35Z", "task": "t-9794JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9794JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T20:20:53Z", "task": "t-9794JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a4fe62c73c968dbf6 node: OB-1 reviewed:fbe7b1d"}
+{"ts": "2026-12-08T20:20:59Z", "task": "t-9794JGZ", "event": "dispatch", "by": "lead", "note": "critic: node: OB-1 re-review: blocker, reviewed:fbe7b1d"}
+{"ts": "2026-12-08T20:20:59Z", "task": "t-9777JGZ", "event": "return", "by": "lead", "note": "designer: SF-1 r2, full rewrite, findings 1-14 mapped, no forks"}
