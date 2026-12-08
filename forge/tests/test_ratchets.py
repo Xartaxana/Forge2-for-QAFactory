@@ -566,3 +566,19 @@ def test_update_warns_under_untracked_off(tmp_path):
     put(root, {"factory/tools/new.py": "x = 1\n"})
     ratchets.update(root, "", {"allow": []}, "allow", str, set(), None, (), ["factory/tools/**/*.py"], said.append)
     assert said == ["uncommitted changes in scope: 1 paths -- the list describes the committed tree"]
+
+
+@pytest.mark.parametrize("doc, want", [
+    ({"hooks": {"A": [{"hooks": [{"command": "x"}, {"type": "t"}]}], "B": [{"hooks": [{"command": "y"}]}]}},
+     [("A", {"command": "x"}), ("A", {"type": "t"}), ("B", {"command": "y"})]),
+    ({"hooks": {"A": [{}, {"hooks": None}]}}, []),
+    ({}, []), ({"hooks": None}, []),
+    ({"hooks": []}, TypeError), ({"hooks": {"A": ["s"]}}, TypeError), ({"hooks": {"A": [{"hooks": ["s"]}]}}, TypeError),
+    ({"hooks": {"A": {"hooks": []}}}, TypeError), ({"hooks": {"A": [{"hooks": {"a": 1}}]}}, TypeError),
+])
+def test_hook_entries(doc, want):
+    if want is TypeError:
+        with pytest.raises(TypeError):
+            ratchets.hook_entries(doc)
+    else:
+        assert ratchets.hook_entries(doc) == want

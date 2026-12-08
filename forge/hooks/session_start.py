@@ -190,9 +190,9 @@ def harness_text(root, want):
         return "harness 0 of %d wired (no settings.json)" % len(want)
     try:
         with open(path, encoding="utf-8") as fh:
-            events = json.load(fh).get("hooks", {})  # a non-object `hooks` raises below: `?`, never read as empty
+            entries = HIO.tool_module("ratchets").hook_entries(json.load(fh))  # L-43, lazily; a non-object `hooks` raises: `?`
         wired, broken, unparsed = set(), 0, 0
-        for event, h in [(e, h) for e, groups in events.items() for g in groups for h in g.get("hooks") or []]:  # F5: flat
+        for event, h in entries:  # F5: flat
             m = HOOK_CMD.match(str(h.get("command", "")).strip())
             if not m:
                 unparsed += 1
@@ -200,7 +200,7 @@ def harness_text(root, want):
                 broken += 1
             else:
                 wired.add((m.group(1), event))
-    except (OSError, ValueError, AttributeError, TypeError):
+    except (OSError, ValueError, AttributeError, TypeError, ImportError):
         return "harness ?"
     miss = [clip("%s@%s" % (os.path.basename(f), e)) for f, e in sorted(want.items()) if (f, e) not in wired]
     notes = (["not wired: " + ", ".join(miss)] if miss else []) + (["%d broken" % broken] if broken else []) + \

@@ -156,6 +156,29 @@ def base_doc(root, base, rel, out):
         raise Refuse("%s:%s: not valid JSON (%s)" % (base[:12], rel, exc))
 
 
+def hook_entries(doc):
+    """L-43: the one reader of .claude/settings.json hooks: (event, entry) pairs in file order; a group with no or null `hooks`
+    holds none; any other shape is a TypeError (both callers turn it into their own refusal)."""
+    hooks, pairs = doc.get("hooks"), []
+    hooks = {} if hooks is None else hooks  # not `or {}`: an empty list is a wrong shape (test_session_start_hooks_line)
+    if not isinstance(hooks, dict):
+        raise TypeError("hooks is not an object")
+    for event, groups in hooks.items():
+        if not isinstance(groups, list):
+            raise TypeError("event %s is not a list" % event)
+        for group in groups:
+            if not isinstance(group, dict):
+                raise TypeError("group is not an object")
+            entries = group.get("hooks") or []
+            if not isinstance(entries, list):
+                raise TypeError("group hooks is not a list")
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    raise TypeError("hook entry is not an object")
+                pairs.append((event, entry))
+    return pairs
+
+
 def resolve(root, rid, kinds=("word",)):
     """B3's door (F252): None when the id is a live record of the tree under root whose kind is in kinds, else the red line
     naming the cause. An absent or unreadable registry is red, never green on no data (words.resolve_id returns None)."""
