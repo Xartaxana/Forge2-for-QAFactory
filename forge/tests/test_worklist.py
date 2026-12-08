@@ -112,8 +112,8 @@ def tag(box, t):
 @pytest.mark.parametrize("args,code,said", [  # expected from: plan record 22:50 (r0b), card K12
     (["--word", "W-1", "--priority", "P1"], 0, "owner-set L-1" + TAG + " (W-1)"),
     (["--word", "D-1", "--priority", "P1"], 2, "not a word id"),
-    (["--word", "W-9", "--priority", "P1"], 2, "cannot resolve W-9"),
-    (["--word", "W-2", "--priority", "P1"], 2, "superseded by W-3"),
+    (["--word", "W-9", "--priority", "P1"], 2, "cannot resolve W-9: not in forge/owner-words.yaml or the registry is unreadable " + wl.words.NO_RECORD_DOOR),
+    (["--word", "W-2", "--priority", "P1"], 2, "cannot resolve W-2: superseded by W-3 " + wl.words.SUPERSEDED_DOOR),
     (["--priority", "P1"], 2, "exactly one road"),
 ])
 def test_owner_set_roads(box, args, code, said):
@@ -307,8 +307,10 @@ def test_for_groups_and_view_keys(box):  # K11, K7: architect group first, count
 @pytest.mark.parametrize("kw,ok,said", [  # rule 11, card edges: text 500 accepted, 501 refused, never cut
     ({"text": "x" * 500}, True, ""), ({"text": "x" * 501}, False, "501 characters"), ({"text": ""}, False, "empty"),
     ({"text": "a\nb"}, False, "newline"), ({"text": "\ud800"}, False, "not UTF-8"), ({"topic": "nope"}, False, "forge/worklist-rows.yaml"),
-    ({"kind": "nope"}, False, "unknown kind"), ({"source": "session:"}, False, "no value"),
-    ({"source": "retro:logs/retro/absent.md"}, False, "does not exist"), ({"source": "owner:W-9"}, False, "cannot resolve W-9"),
+    ({"kind": "nope"}, False, "unknown kind"), ({"source": "session:"}, False, "has no value; write kind:value, known kinds: "),
+    ({"source": "zzz:x"}, False, "unknown; write kind:value, known kinds: "),
+    ({"source": "retro:logs/retro/absent.md"}, False, "does not exist"), ({"source": "owner:W-9"}, False, "cannot resolve W-9: not in forge/owner-words.yaml or the registry is unreadable " + wl.words.NO_RECORD_DOOR),
+    ({"source": "owner:W-2"}, False, "cannot resolve W-2: superseded by W-3 " + wl.words.SUPERSEDED_DOOR),
     ({"source": "owner:W-1"}, True, "")])
 def test_add_battery(box, kw, ok, said):
     args = {**dict(kind="task", topic="gates", text="fine", source="session:s1"), **kw}
@@ -486,7 +488,7 @@ GOOD = {"id": "L-1", "kind": "task", "topic": "gates", "source": "session:s1", "
     ({"id": "X-1"}, ["id 'X-1' is not L-<n>"]),
     ({"kind": "bogus"}, ["kind 'bogus' not in kinds"]),
     ({"topic": "nowhere"}, ["topic 'nowhere' not in topics"]),
-    ({"source": "session:"}, ["source 'session:' has no value"]),  # source_problem's message is passed through
+    ({"source": "session:"}, [wl.NO_VALUE_TEXT % ("session:", ", ".join(wl.ids_of(wl.load_rows(REPO), "sources")))]),  # source_problem's message is passed through
     ({"state": "weird"}, ["state 'weird' unknown"]),
     ({"state": "held"}, ["state held lacks its required field"]),
     ({"state": "held", "probe": {"action": "measure"}}, ["state held lacks its required field"]),  # probe needs who too

@@ -244,19 +244,34 @@ def text_check(text, what="text"):
     return text
 
 
+# L-162JGZ: a refusal that names an id or a source form names its door; one cause (words.id_cause), the words door constants
+SOURCE_FORM = "kind:value"
+UNKNOWN_KIND_TEXT = "source kind %r unknown; write " + SOURCE_FORM + ", known kinds: %s"
+NO_VALUE_TEXT = "source %r has no value; write " + SOURCE_FORM + ", known kinds: %s"
+
+
+def resolve_refusal(root, rid):
+    """'cannot resolve <id>: <cause> <door>' or None when rid is a live word; the door follows the cause as in ratchets.resolve."""
+    cause = words.id_cause(root, rid)
+    if cause is None:
+        return None
+    door = words.SUPERSEDED_DOOR if cause.startswith("superseded by") else words.NO_RECORD_DOOR
+    return "cannot resolve %s: %s %s" % (rid, cause, door)
+
+
 def source_problem(root, rows, src, at_add):
     kind, _, val = str(src).partition(":")
     row = next((s for s in rows["sources"] if s["id"] == kind), None)
     if row is None:
-        return "source kind %r unknown; known: %s" % (kind, ", ".join(ids_of(rows, "sources")))
+        return UNKNOWN_KIND_TEXT % (kind, ", ".join(ids_of(rows, "sources")))
     if not val.strip():
-        return "source %r has no value" % src
+        return NO_VALUE_TEXT % (src, ", ".join(ids_of(rows, "sources")))
     if row["check"] == "path" and at_add and not os.path.exists(os.path.join(root, val)):
         return "source path %s does not exist" % val
     if row["check"] == "stem" and not journal.SESSION_RE.fullmatch(val):
         return "source %r is not a stem [A-Za-z0-9_-]{1,128}" % src
-    if row["check"] == "registry" and (not WID_RE.fullmatch(val) or words.resolve_id(root, val) is None):
-        return "cannot resolve %s" % val
+    if row["check"] == "registry":
+        return resolve_refusal(root, val) if WID_RE.fullmatch(val) else "cannot resolve %s: not a word id W-<n> %s" % (val, words.NO_RECORD_DOOR)
     return None
 
 
@@ -538,11 +553,9 @@ def cmd_owner_set(root, a):
         else:
             if not WID_RE.fullmatch(a.word):
                 raise Refuse("%s is not a word id: her field moves only under her own recorded words (W-<n>)" % a.word)
-            res = words.resolve_id(root, a.word)
-            if res is None:
-                raise Refuse("cannot resolve %s: no such record" % a.word)
-            if res[0] != "word" or res[1]:
-                raise Refuse("%s is %s: only a live record of kind word counts" % (a.word, "superseded by " + res[1] if res[1] else "a " + str(res[0])))
+            why = resolve_refusal(root, a.word)
+            if why:
+                raise Refuse(why)
             src = a.word
         for f, raw, legal in (("priority", a.priority, ("P1", "P2", "P3", "none")), ("release", a.release, ("yes", "no"))):
             if raw is None:
