@@ -220,7 +220,17 @@ Decision D-50HOU. Judged as a task first (W-373), the verdict of critic t-9817JG
 - HP-1c, the measuring side: HP-P16 and HP-P22 are a forge node on `measure/tools/arm.py` with its test row; executor the Lead's builder; after HP-1a (it reads `cause`).
 - Rounds: the cut of HP-1a is the Lead's own edit, re-reviewed once and only for the cut, T2 and T3. A blocker there returns here.
 
+## L-179JGZ HP-1b (answer chain) after two rejects: the design stands, one last bounded re-review of r2
+
+No decision record. Judged as a task first (W-373), the verdict of critic t-9820JGZ read whole: every row of the answer chain itself is fit; the one blocker R1 was a seam fault of my split (D-50HOU named "until HP-1b is applied" as a state, and no session can observe a node id). Fix (b) of the critic, taken by the Lead in HP-1a r7, is the right one: the step keys on what `ask.py` does, so nothing has to be struck later and HP-1b needs no clause in `START.md`.
+
+- Not a rework: R2-R8 are wording and row fixes, each with the critic's own proposed text.
+- The last re-review reads only the diff 39d1a469aae7..03acbc7 of the two drafts, R1-R8 by their lines, plus the two checks below. A blocker there returns here; a `fit_with_fixes` is checked by the Lead.
+- Check A (step 4's condition has two causes once HP-1b lands): `ask.py` also refuses the question in `mode: comparison|night` (K4). The behaviour is right in both (print lines, no question, key absent, floors), but HP-1a step 4's parenthesis "(HP-1b not yet applied)" names one cause only. The Lead drops the parenthesis or names both; a micro-edit, no round.
+- Check B (the condition's premise): before HP-1b the refusal of `ask --scope project --form critical` rests on C4-3's "form `collect` only", and C4-3's test line holds K8 as a positive row only. If no row asserts that refusal with a non-zero exit, the Lead adds one to C4-3's K8 by a passage in HP-1a (it lands with HP-1a, which relies on it; HP-1b's K1 then flips that row). HP-1a stands at 39,370 bytes (`wc -c`), so the passage is one line.
+
 ## Told to the owner
+- L-179JGZ: the consent part of the unknown-harness hooks (HP-1b) had two rejects; the design stands; the seam fault was mine (the split named a state no session can see); one last short review.
 - L-177JGZ (D-50HOU): the design of hooks for an unknown harness (her item 8 of 08.12) stands; its draft held three works in one file and is split in three; until the consent part lands the factory only prints the registration and never writes it.
 - Correction of what I told her on 08.12 about mutation tests: the critic's mutant probe is a rule in the critic's page, but the tool it must run through is not built (L-116), so today critics judge test strength by reading only. L-116 should be built before factory code; its priority is hers.
 - D-48HOU: my rule for merging a record's history was wrong for a third landing and is corrected (entries are kept, their order is not judged). D-49HOU: a write that went outward without her live permission is shown to her once; her acceptance lets the story finish, and the report still names it.
