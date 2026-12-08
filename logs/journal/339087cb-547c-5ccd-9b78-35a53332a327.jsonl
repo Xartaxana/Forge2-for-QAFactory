@@ -642,3 +642,4 @@
 {"ts": "2026-12-08T14:11:55Z", "task": "t-9691", "event": "accept", "by": "lead", "note": "verdict accepted: Olds by script at 77a5a4b, lines per finding, trail present"}
 {"ts": "2026-12-08T14:11:55Z", "task": "t-9679", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 2; critic t-9691 blockers 1-3; second reject at designer tier -> escalated", "cause": "capability"}
 {"ts": "2026-12-08T14:12:11Z", "task": "t-9679", "event": "escalated", "by": "lead", "note": "architect: walk-fix draft, two designer rejects; critic t-9691 blockers 1-3; work-list record L-153"}
+{"ts": "2026-12-08T14:13:33Z", "task": "t-9688", "event": "return", "by": "lead", "note": "designer pre-start gaps part 1: R1-R5 drafted (PG1-PG37), Q1-Q11 forks; hand-back missing similar/friction asked back; 39084 B; Lead ruled Q1-Q11 (a), Q3-Q11 to a part 2 draft"}

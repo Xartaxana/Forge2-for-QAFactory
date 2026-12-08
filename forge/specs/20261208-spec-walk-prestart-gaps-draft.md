@@ -1,6 +1,6 @@
 # Spec walk: factory gaps of the pre-start checks walk and the managed-autonomy walk -- designer draft (t-9688, 08.12.2026)
 
-Closes the factory items of two manual walks as spec passages (target, Old, New in guillemets; the form of `forge/specs/20261208-spec-walk-five-projects-fix-draft.md`): `forge/specs/reviews/20261208-spec-walk-prestart-checks-walk.md` (critic t-9681; items 1, 2, 7, 8, 9, 10, 11, 12, 13; forge items 3-6 are builder t-9686's) and `forge/specs/reviews/20261208-spec-walk-managed-autonomy-walk.md` (critic t-9682, L-11; N1-N4, M1-M5). Passages carry the Lead rulings R1-R5 (section 7); every other open item is a question with a recommendation (section 6). No card id, heading or gate row is added; a New holds no draft or line pointer (the "applies after" marks stand outside the guillemets).
+Closes the factory items of two manual walks as spec passages (target, Old, New in guillemets; the form of `forge/specs/20261208-spec-walk-five-projects-fix-draft.md`): `forge/specs/reviews/20261208-spec-walk-prestart-checks-walk.md` (critic t-9681; items 1, 2, 7, 8, 9, 10, 11, 12, 13; forge items 3-6 are builder t-9686's) and `forge/specs/reviews/20261208-spec-walk-managed-autonomy-walk.md` (critic t-9682, L-11; N1-N4, M1-M5). Passages carry rulings R1-R5 (section 7). Every other open item is a question (section 6). No card, heading or gate row is added. A New holds no draft pointer.
 
 - designer: this file (t-9688). manifest-skip: builder manifest -- a spec-text draft, no builder card; the Lead applies the passages.
 - base: the brief's HEAD `00dcf4c` (the Lead's `git rev-parse --short HEAD`); this worktree's branch ref (`.git/refs/heads/ccr-8f3f01ea-yyf9dt`) reads `5e5b4b8e`. Whether the spec parts differ between the two: environment check is outside this role's tools -- a tier with Bash is needed (`git diff --stat 00dcf4c 5e5b4b8 -- forge/specs/2026112*-spec*.md`). Every Old below was found exactly once by Grep on the working tree (trail).
@@ -15,9 +15,7 @@ Closes the factory items of two manual walks as spec passages (target, Old, New 
 ## 1. Scope, invariants, checks, variety
 
 **The build rule (R1, R2)** stands once, in A9 (PG3): a result, run or evidence row counts as green only on the measured build of the attempt it belongs to, compared per (build, variant). A supplied row's stated build is never a measured build. An `unmeasured` row beside a measured one is not confirmed. A row not counted stays open with its build named. C3-2 (PG1), C3-3 (PG25), C4-1 resume (PG26) and A30 (c) (PG9) point to it.
-**Evidence context (R1, item 11):** `evidence.py capture|attach` fills `attempt`, `product_build`, `variant`, `stand_state`, `account` and `prep` from the run context. None of them is an option the role types.
-**Pass inputs (R3):** a pass's input revisions are the named rows' `seq`, the current build and the stand variant. A new build stales the pass by derivation (PG27-PG29, PG33, PG34).
-**G4.2 (R4):** per planned obligation (PG32). **Action-only (R5):** a manual obligation's action-only run with exit 0 gives `pending`, never green, until the critic or the person judges the screens (PG20-PG24).
+Also: the evidence context is tool-filled (PG14); a pass's inputs include build and variant (PG27); G4.2 is per obligation (PG32); an action-only exit 0 gives `pending` (PG20).
 
 Variety walk (frame section 1 axes):
 - axis 3: touched (R5): on a `mode: manual` obligation, a run that no runner form matches gives `pending` on exit 0 and stays `red: unknown cause` on non-zero. Runs on other obligations are unchanged. A form match still follows the summary (C4-4).
@@ -192,6 +190,8 @@ A9 PG6; C3-3 PG35; C4-1 PG36; C4-4 PG17, PG22 (after P41); C4-2 PG37. The frame,
 - R3 (N4): a pass's input revisions are the named rows' revisions plus the build identity and the stand variant; a new build stales the pass. Applied: PG27-PG29, PG33, PG34, PG36.
 - R4 (item 2): frame G4.2 "each planned check" -> "each planned obligation". Applied: PG32.
 - R5 (item 12): an action-only replay (no automatic expectation) with exit 0 never closes a manual obligation as green: it stays open until a person or the critic judges the shown screens; keyed to the five-projects draft's P38 New. Applied: PG12, PG16, PG20-PG24, PG37.
+
+- R6 (forks Q1-Q11, the Lead 08.12): each taken as its recommendation (a). Q1 (a) is drafted here: an unknown build beside a measured one -> open; no build anywhere -> counted and named (A9, A30 (c) kept), resume asks. Q2 (a) drafted. Q3-Q11 (a) are not drafted in this file: their passages (C3-3, A3, C4-1 direct entry; C2-6/C2-7/C2-8/C4-7 key, fixture, fingerprint, live-mode witnesses, scripted answers, control pairs in both orders; A25 replay timing; `stand.md` and frame `check_group` mutable resources) go to a second draft, one writer per passage.
 
 ## 8. Trail
 
