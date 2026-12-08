@@ -151,6 +151,14 @@ Decision D-47HOU. The Lead's road goes: S1-S6 written, both drafts applied, one 
 - S2-S6 by the critic's wording.
 - One check owed in the same round, no blocker: RF1i lets X5 read "the `seq` the hook journaled for a path write"; D-41 holds that a gate reads the record. The Lead reads the clause against D-41; if X5 reads the journal there, it is a work-list record with its own node.
 
+## L-163JGZ ids N2, second reject on two one-line quality fixes: one last round, checked by commands
+
+No decision record: no rule or design is decided. Judged as a task first (W-373): critic t-9748 finds findings 1-5 and the border fit; A (one door phrase three times in `refs.py`) and C (a dead call in `test_serve.py`) are one line each and add no logic (read as the Lead's message states the verdict).
+
+- The Lead runs one last round with A, B, C only in a fresh builder and checks it itself; no further critic pass.
+- The check is commands, not reading, so the tier clause of D-36 has nothing to judge: the door phrase counted once in `refs.py` by Grep (control: the constant's name found at its uses); the dead call gone; N2's DoD target green; `git diff --stat` shows only the lines of A, B, C.
+- A finding after this round goes to the work list. D stays L-162JGZ.
+
 ## Told to the owner
 - L-159JGZ again (D-47HOU): one more hole closed -- a re-send after her revocation is judged by the moment of that re-send; the Lead applies and one critic reads the applied text.
 - L-160JGZ (D-46HOU): the landing design is cut again, on my own earlier offer: a stopped merge has one way out -- abort, remove the cause, merge again; the by-hand repair road and its guards are dropped.
