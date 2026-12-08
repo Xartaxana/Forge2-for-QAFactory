@@ -1,7 +1,7 @@
 # card: B2
 # hook: SessionStart
 """SessionStart hook (cards B2, B17 (c) (d) start facts): prints what to re-read at a session start and after a compaction.
-It prints only, exit 0.
+It prints, sweeps worktrees (8) and sets the stores' merge driver in the git config (D-43), exit 0.
 
 session_start.py [--root D]   D defaults to this repository. Input: the event JSON on stdin, field `source`
 (startup|resume|clear|compact); empty, broken or unknown -> as startup.
@@ -253,6 +253,31 @@ def hooks_text(root):
     warn = "; pre-commit and pre-push checks do not run here, read CI after each push (gh api actions/runs)" \
         if git_part.startswith(("hooksPath unset", "hooksPath wrong")) else ""
     return "hooks: %s; git: %s%s" % (harness_text(root, harness_hooks(root)), git_part, warn)
+
+
+def driver_text(root):
+    """D-43 (landing N3): `merge driver: ok | set | not set (<why>) | ? (<why>)`. The stores' merge driver is set in the common git
+    config at every start, so a clone the hook started never meets git's text merge on a store (words.driver_want is the one value);
+    `?` with its reason, never a guess (AR-27, AR-28). Idempotent: an equal value is read, not written."""
+    if spent():
+        return "merge driver: ? (not collected: start budget)"
+    try:
+        words = HIO.tool_module("words")
+        want, key = words.driver_want(), "merge.%s.driver" % words.DRIVER_NAME
+    except Exception as exc:  # noqa: BLE001 -- a broken words.py is a `?`, never a crash of the start text
+        return "merge driver: ? (words.py: %s)" % clip(exc)
+    main, why = HIO.main_checkout(root, GIT_WAIT_S)
+    if main is None:
+        return "merge driver: ? (%s)" % why
+    got, why = git_out(main, "config", "--get", key)
+    if got is None and why != "git exit 1":
+        return "merge driver: ? (%s)" % why
+    if got is not None and got.strip() == want:
+        return "merge driver: ok"
+    r, why = git_run(main, "config", key, want)
+    if r is None:
+        return "merge driver: ? (%s)" % why
+    return "merge driver: set" if r.returncode == 0 else "merge driver: not set (%s)" % clip((r.stderr.strip().splitlines() or ["git exit %d" % r.returncode])[0])
 
 
 def process_list(now_s):
@@ -592,7 +617,8 @@ WHERE = "\n".join((
     "factory design: forge/specs/reports/factory-design.md -- before a factory card",
     "worktrees, neighbours: git worktree list -- before writing in the main checkout",
     "end-of-session carriers: forge/carriers.json -- on a session-end trigger",
-    "CI: gh api repos/<owner>/<repo>/actions/runs -- after each push when git hooks are off"))
+    "CI: gh api repos/<owner>/<repo>/actions/runs -- after each push when git hooks are off",
+    "landing: git merge <ref>; on a stop: git merge --abort, remove the cause it names, merge again -- a neighbour's branch"))
 
 
 def cut_open(p):
@@ -723,7 +749,7 @@ def compose(root, source, warn="", sid=None, env_note=""):
     now, now_s, wt = datetime.datetime.now().astimezone(), time.time(), worktree_blocks(root)
     sid = clip(sid) if isinstance(sid, str) and sid else None
     olines = journal.open_lines(loaded, tasks)
-    return fit({"warn": warn, "boot": boot, "bad": badtext, "field": field, "hooks": hooks_text(root),
+    return fit({"warn": warn, "boot": boot, "bad": badtext, "field": field, "hooks": hooks_text(root) + "; " + driver_text(root),
                 "check": checklist(root) if source == "compact" else "",
                 "now": now_text(now), "last": last_text(loaded[0], loaded[2]), "snap": newest_snapshot(root, now),
                 "cal": calibration_text(loaded[0], loaded[1], loaded[2], now),

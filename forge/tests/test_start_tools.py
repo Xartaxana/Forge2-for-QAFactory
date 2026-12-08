@@ -293,3 +293,33 @@ def test_start_refused_store():  # card N4 (parallel-sessions-ids): both new cla
     p = {"nb": ("n", "[cut: n]"), "sid": "s", "hooks": "h", "boot": "b", "git": "g", "field": "f", "check": "", "work": "", "now": "n",
          "last": "l", "snap": "s", "open": "o", "old": ("o", "o"), "wt": ("w", "w")}
     assert sst.render(p, 4).count("refused here: ") == 1 and "words.py add" in sst.render(p, 4)
+
+
+def driver_repo(tmp_path):
+    subprocess.run(["git", "-C", str(tmp_path), "init", "-q", "-b", "main"], check=True, capture_output=True)
+    return str(tmp_path)
+
+
+def driver_cfg(root):
+    return subprocess.run(["git", "-C", root, "config", "--get", "merge.forge-store.driver"], capture_output=True, text=True).stdout.strip()
+
+
+def test_driver_text_sets_then_reads(tmp_path):  # card N3: the start writes the value N2's gate wants; a second start only reads
+    import words
+    root = driver_repo(tmp_path)
+    assert sst.driver_text(root) == "merge driver: set" and driver_cfg(root) == words.driver_want()
+    assert sst.driver_text(root) == "merge driver: ok" and driver_cfg(root) == words.driver_want()
+
+
+def test_driver_text_unknowns_and_refusal(tmp_path, monkeypatch):  # card N3 edges: `?` with its reason, never a guess; a failed config is said
+    assert sst.driver_text(str(tmp_path)).startswith("merge driver: ? (")  # no repository
+    root = driver_repo(tmp_path / "r") if (tmp_path / "r").mkdir() is None else None
+    open(os.path.join(root, ".git", "config.lock"), "w").close()  # two starts at once: git's own lock refusal
+    assert sst.driver_text(root).startswith("merge driver: not set (") and "lock" in sst.driver_text(root)
+    monkeypatch.setattr(sst, "T0", 0)
+    monkeypatch.setattr(sst, "CLOCK", lambda: sst.START_BUDGET_S + 1)
+    assert sst.driver_text(root) == "merge driver: ? (not collected: start budget)"
+
+
+def test_where_landing_line():  # card N3 (4): the landing pointer stands in the never-cut WHERE block, inside its pin
+    assert "landing: git merge <ref>; on a stop: git merge --abort" in sst.WHERE and len(sst.WHERE.splitlines()) <= 10
