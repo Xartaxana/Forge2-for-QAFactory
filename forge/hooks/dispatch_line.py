@@ -29,7 +29,7 @@ def load_roles():
 
 # journal.py's TID text, byte for byte: the hook launches only ids the issuer counts (t-2133 N6); not imported, so a broken
 # journal.py never kills the hook before its guard (G1)
-TASK = re.compile(r"(?<![A-Za-z0-9-])t-(\d+)(?:[A-Z]{3})?")
+TASK = re.compile(r"(?<![A-Za-z0-9-])t-(\d+)(?:[A-Z]{3})?(?![A-Za-z0-9])")
 NODE = re.compile(r"\bnode:\s*([A-Za-z0-9_-]+)")
 REVIEWED = re.compile(r"\breviewed:\s*([0-9a-fA-F]{4,40})\b")
 REPLACES = re.compile(r"\breplaces:[ \t]*([A-Za-z0-9_.@:-]+)")

@@ -20,13 +20,13 @@ def pay(desc, resp, **kw):
     return {**p, **kw}
 
 
-def launch(root, data, prepared=True):
+def launch(root, data, prepared=True, task="t-2109"):
     os.makedirs(root / "forge" / "tools", exist_ok=True)
     shutil.copy(os.path.join(FORGE, "tools", "journal.py"), root / "forge" / "tools")
     if prepared:  # D-4: a launch names a prepared id; laid down in the tool's line form, in a session file of its own
         os.makedirs(root / "logs" / "journal")
         (root / "logs" / "journal" / "prep.jsonl").write_text(json.dumps(
-            {"ts": "2026-11-25T10:00:00Z", "task": "t-2109", "event": "prepare", "by": "lead", "note": "n"}) + "\n")
+            {"ts": "2026-11-25T10:00:00Z", "task": task, "event": "prepare", "by": "lead", "note": "n"}) + "\n")
     return subprocess.run([sys.executable, "-B", HOOK, "--root", str(root)], input=data.encode(), capture_output=True)
 
 
@@ -169,12 +169,12 @@ def test_task_is_the_issuers_id_pattern():  # t-2133 N6, G1: a copy, not an impo
 
 
 def test_a_tagged_id_launches(tmp_path):  # draft N5: the hook reads t-<n><tag> whole and writes the line with that task
-    root = tmp_path
-    os.makedirs(root / "forge" / "tools")
-    shutil.copy(os.path.join(FORGE, "tools", "journal.py"), root / "forge" / "tools")
-    os.makedirs(root / "logs" / "journal")
-    (root / "logs" / "journal" / "prep.jsonl").write_text(json.dumps(
-        {"ts": "2026-11-25T10:00:00Z", "task": "t-2109KQZ", "event": "prepare", "by": "lead", "note": "n"}) + "\n")
-    r = subprocess.run([sys.executable, "-B", HOOK, "--root", str(root)], input=json.dumps(
-        pay("builder: t-2109KQZ x", {"agentId": "ab12"})).encode(), capture_output=True)
-    assert r.returncode == 0 and [x["task"] for x in journal_lines(root)] == ["t-2109KQZ"]
+    r = launch(tmp_path, json.dumps(pay("builder: t-2109KQZ x", {"agentId": "ab12"})), task="t-2109KQZ")
+    assert r.returncode == 0 and [x["task"] for x in journal_lines(tmp_path)] == ["t-2109KQZ"]
+
+
+@pytest.mark.parametrize("desc,want", [("builder: t-2109KQ x", []), ("builder: t-2109KQZW x", []),
+                                        ("builder: t-2109KQZ-plan", ["t-2109KQZ"]), ("builder: t-2109KQZ@k", ["t-2109KQZ"])])
+def test_a_tagged_id_needs_a_clean_end(tmp_path, desc, want):  # F6 (the Lead's ruling): a letter or digit right after the id is no id
+    launch(tmp_path, json.dumps(pay(desc, {"agentId": "ab12"})), task="t-2109KQZ")
+    assert [x["task"] for x in journal_lines(tmp_path)] == want

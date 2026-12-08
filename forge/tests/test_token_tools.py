@@ -29,6 +29,14 @@ def jw(root, event, note, task="t-1", session="s1", by="lead", more=()):
                + (["--by", by] if by else []) + list(more), root)
 
 
+def _tag(session):
+    import journal
+    return journal.tag_of(session)
+
+
+TAG1, TAGK = _tag("s1"), _tag("k")  # BASE's session is s1; the odd-files rows issue as k
+
+
 def seeded(root):
     """A journal that holds an issued line, so the next issue is no first issue (t-8 is the largest id)."""
     put(root, "logs/journal/seed.jsonl", b'{"ts": "2026-11-25T10:00:00Z", "task": "t-8", "event": "reject", "note": "n", "issued": true}\n')
@@ -146,8 +154,8 @@ def test_journal_open_and_read(tmp_path, rows, tail, code, words):
      ["unparsable line 1 in o.jsonl", "incomplete"]),
     ({"o.jsonl": b'[1]\n'}, False, 1, ["unparsable line 1 in o.jsonl"]),
     ({"x.jsonl": None, "o.jsonl": b""}, False, 1, ["unreadable file x.jsonl", "incomplete"]),
-    ({".lock": b"left by a killed writer"}, True, 0, ["@k"]),
-    ({"o.jsonl": b'{"ts": "x", "task": "t-1"}\n{"ts": "x", "event": "prepare"}\n'}, True, 0, ["@k"]),  # t-2133 F6: no event, no task
+    ({".lock": b"left by a killed writer"}, True, 0, ["t-9" + TAGK + "@k"]),
+    ({"o.jsonl": b'{"ts": "x", "task": "t-1"}\n{"ts": "x", "event": "prepare"}\n'}, True, 0, ["t-9" + TAGK + "@k"]),  # t-2133 F6: no event, no task
 ])
 def test_journal_odd_files(tmp_path, files, write, code, words):
     for rel, data in files.items():
@@ -795,11 +803,11 @@ def repo(root):
 # expected from: card B14 rule 1 and K16 (the first issue is seeded from the journal, the tracked files and --seed-from; the
 # refusals name their door; a seed passed after the first issue is ignored with a line) and t-1966 F7
 @pytest.mark.parametrize("tracked,jour,seed,code,words", [
-    (70, 30, 50, 0, ['"task": "t-71', "largest t-70 from tracked files"]),
-    (10, 30, 90, 0, ['"task": "t-91', "largest t-90 from "]),
+    (70, 30, 50, 0, ['"task": "t-71%s"' % TAG1, "largest t-70 from tracked files"]),
+    (10, 30, 90, 0, ['"task": "t-91%s"' % TAG1, "largest t-90 from "]),
     # the largest id sits on a broken line: B18 (e) a broken journal is incomplete, `new` exits 1 and writes nothing (no note to read)
     (10, 80, 50, 1, ["task: (not issued: refused)", "held owns not judged: journal incomplete"]),  # L-90: no id on a refusal
-    (10, 81, 50, 0, ['"task": "t-82', "largest t-81 from journal"]),  # t-9118 F11: the label of a complete line (jour != 80)
+    (10, 81, 50, 0, ['"task": "t-82%s"' % TAG1, "largest t-81 from journal"]),  # t-9118 F11: the label of a complete line (jour != 80)
     (70, 30, None, 2, ["first issue: pass --seed-from"]),
     (70, 30, "absent", 2, ["wrong path?"]),
     (70, 30, "empty", 2, ["holds no t-<digits>"]),
@@ -821,7 +829,7 @@ def test_journal_first_issue(tmp_path, tracked, jour, seed, code, words):
     assert got == code and all(w in out for w in words)
     if not code:  # the second issue: one higher, and the seed passed again is ignored with its line
         again = run("dispatch.py", args + ["--owns", "y (new)"], root)[1]  # the note holds `largest t-N`, N the first id - 1
-        assert 'task": "t-%d' % (int(re.search(r'"task": "t-(\d+)', out).group(1)) + 1) in again and "seeded already: s1.jsonl:1" in again
+        assert 'task": "t-%d%s"' % (int(re.search(r'"task": "t-(\d+)', out).group(1)) + 1, TAG1) in again and "seeded already: s1.jsonl:1" in again
 
 
 # expected from: card B14 rule 4 and K6 (a root that is a linked worktree is refused; the main checkout's script run
@@ -1145,11 +1153,17 @@ def test_issue_tagged_two_clones_same_number_different_tags(tmp_path, monkeypatc
 
 def test_issue_tagged_ids_in_and_clone_ids(tmp_path):
     import journal as J
-    assert J.ids_in("t-5 and t-12ABC, w/t-9XYZ-x, xt-99ABC, t-3") == 12 and J.ids_in("t-77abc") == 77  # a tag is capitals only
+    assert J.ids_in("t-5 and t-12ABC, w/t-9XYZ-x, xt-99ABC, t-3") == 12 and J.ids_in("t-77abc") == 0  # a tag is capitals only; F6: a letter right after the number is a typo, not t-77
     put(tmp_path, "forge/specs/reviews/t-700KQZ-plan.md", b"")
     put(tmp_path, "forge/specs/reviews/t-650-old.md", b"")
     put(tmp_path, "forge/worklist.yaml", b"t-600ABC")
     assert J.clone_ids(str(tmp_path)) == {"forge/worklist.yaml": 600, "forge/owner-words.yaml": 0, "forge/specs/reviews": 700}
+
+
+# expected from: the Lead's ruling F6 (t-9741): a letter or digit right after the id is no id; t-9KQZ-plan and t-9KQZ@k are
+def test_tid_has_a_right_hand_guard():
+    import journal as J
+    assert [J.TID.findall(x) for x in ("t-9KQ", "t-9KQZW", "t-9KQZ-plan", "t-9KQZ@k", "t-9 x", "t-9.")] == [[], [], ["9"], ["9"], ["9"], ["9"]]
 
 
 def test_issue_tagged_collision_is_two_issued_lines_of_one_whole_id(tmp_path):

@@ -55,10 +55,12 @@ AGENT_NOTE_RE = re.compile(r"[a-z][a-z0-9-]*: ")
 CLOSING = ("accept", "reject")
 NOTE_MAX = 300
 # not after a letter, digit or hyphen: `backlog-audit-20261101` (a date slug) would jump the series by 20 million (t-2133 F2)
-TID = re.compile(r"(?<![A-Za-z0-9-])t-(\d+)(?:[A-Z]{3})?")  # N5: plain or tagged; byte copy in hooks/dispatch_line.py::TASK
 LOCK_WAIT_S = 10
 # N1 (W-390): the ONE id grammar. A 3-capital tag keeps two sessions' ids apart across clones; plain ids stay valid forever.
 TAG_RE = re.compile(r"[A-Z]{3}")
+# N5 + F6: plain or tagged, and no letter or digit right after (t-9KQ and t-9KQZW are typos, not t-9 / t-9KQZ); the tag text is
+# TAG_RE's (the one copy); the pattern string is a byte copy of hooks/dispatch_line.py::TASK
+TID = re.compile(r"(?<![A-Za-z0-9-])t-(\d+)(?:%s)?(?![A-Za-z0-9])" % TAG_RE.pattern)
 NUM_TEXT = r"[1-9]\d*"  # one number text for id_form and idnum
 ID_PREFIXES = ("W", "D", "L", "t")
 
@@ -338,7 +340,7 @@ def clone_ids(root):
             names = os.listdir(d)
         except OSError as exc:
             raise Refused("forge/specs/reviews is unreadable (%s): no id is issued" % exc)
-        top["forge/specs/reviews"] = max((int(m.group(1)) for m in (re.match(r"t-(\d+)(?:[A-Z]{3})?-", n) for n in names) if m), default=0)
+        top["forge/specs/reviews"] = max((int(m.group(1)) for m in (re.match(r"t-(\d+)(?:%s)?-" % TAG_RE.pattern, n) for n in names) if m), default=0)
     return top
 
 
