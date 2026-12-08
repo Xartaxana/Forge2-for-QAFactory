@@ -177,6 +177,14 @@ Decision D-49HOU. Provision 4 already names the door: nothing passes until the n
 - The factory retracts nothing by itself: a retraction is another outward write with its own permission.
 - Person away or comparison mode: nothing asked; the debt stays open and named; no relaunch is offered for it.
 
+## L-165JGZ landing N2, second reject: one last round with A-D, a re-review of the diff and two probes
+
+No decision record: no rule or design is decided. Judged as a task first (W-373), the verdict of critic t-9763JGZ read whole: findings 1, 3, 4, 5, 10 are fixed, the code of finding 4 is fit, and A-D are a test row replaced, two test rows tightened and one return shape (C) with outputs and exit codes unchanged. The card is right; the work is close.
+
+- The Lead's proposal goes: one last round with A-D exactly as the critic writes them, then a critic re-review (`re-review: tier`).
+- The re-review is bounded: the diff of the round, probe M3 (`writable` reading the store unsealed) killed by the new door row, and the probe of B (`spare[k] -= 1` dropped) killed by the changed row. Nothing else is re-read.
+- A finding outside A-D after this round goes to the work list, not to another round.
+
 ## Told to the owner
 - D-48HOU: my rule for merging a record's history was wrong for a third landing and is corrected (entries are kept, their order is not judged). D-49HOU: a write that went outward without her live permission is shown to her once; her acceptance lets the story finish, and the report still names it.
 - L-159JGZ again (D-47HOU): one more hole closed -- a re-send after her revocation is judged by the moment of that re-send; the Lead applies and one critic reads the applied text.
