@@ -185,7 +185,24 @@ No decision record: no rule or design is decided. Judged as a task first (W-373)
 - The re-review is bounded: the diff of the round, probe M3 (`writable` reading the store unsealed) killed by the new door row, and the probe of B (`spare[k] -= 1` dropped) killed by the changed row. Nothing else is re-read.
 - A finding outside A-D after this round goes to the work list, not to another round.
 
+## L-166JGZ refusal doors (L-162JGZ), second reject: one last round, the one cause function lives in words.py
+
+No decision record. Judged as a task first (W-373), the verdict of critic t-9766JGZ read: the task is right; F1 and F2 are the builder's form (an inline door against B19, a second copy of `ratchets.resolve`), F3-F5 are rows.
+
+- The Lead's proposal goes: one last round with F1-F5 and F10, then a bounded critic re-review (`re-review: tier`) of the round's diff.
+- F2's open choice is closed here: the one cause function lives in `words.py` (it owns `resolve_id`); `ratchets.resolve` and the hook both call it and add their own door.
+- F6: the merge commit names the widening against B8's text; no amends of B8 is owed for a refusal that only got a clearer cause.
+- A finding outside these after the round goes to the work list.
+
+## The critic's probe and the missing runner (L-116): the role text decides
+
+The Lead's reading stands: `.claude/agents/critic.md` allows a probe only through the runner with `--root`, never by hand, and with no runner the verdict carries `probe: none -- no runner with --root`. A dispatch note cannot widen a role. Two consequences:
+
+- Until L-116 is built no critic kills a mutant; killing power is judged by trace alone (t-9766JGZ's F3 and F4 are such traces). My answer on L-165JGZ named two probes for the re-review: read it as those two traces.
+- L-116 therefore stands before the factory's code cards, Go included: the hand probe is the forge's only check of test strength (told to the owner on 08.12 as existing; it exists as a rule, not as a tool). Its priority is the owner's to set.
+
 ## Told to the owner
+- Correction of what I told her on 08.12 about mutation tests: the critic's mutant probe is a rule in the critic's page, but the tool it must run through is not built (L-116), so today critics judge test strength by reading only. L-116 should be built before factory code; its priority is hers.
 - D-48HOU: my rule for merging a record's history was wrong for a third landing and is corrected (entries are kept, their order is not judged). D-49HOU: a write that went outward without her live permission is shown to her once; her acceptance lets the story finish, and the report still names it.
 - L-159JGZ again (D-47HOU): one more hole closed -- a re-send after her revocation is judged by the moment of that re-send; the Lead applies and one critic reads the applied text.
 - L-160JGZ (D-46HOU): the landing design is cut again, on my own earlier offer: a stopped merge has one way out -- abort, remove the cause, merge again; the by-hand repair road and its guards are dropped.
