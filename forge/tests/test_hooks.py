@@ -699,7 +699,7 @@ def test_session_start_crash_and_cap(tmp_path, monkeypatch, capsys):
     put(root + "/forge/carriers.json", json.dumps([{"what goes there": "w" * 100, "carrier": "c"}] * 30))
     jl(root, *[("t" * 120 + str(i), "dispatch") for i in range(10)])
     out = start(root, "compact")[1]
-    assert len(out.encode()) <= 6144 and "[cut: open list]" in out and "[cut: checklist]" in out and "B" * 4096 in out
+    assert len(out.encode()) <= 6144 and "[cut: open list: 10 open, 0 RESULT PENDING; python -B forge/tools/journal.py open]" in out and "[cut: checklist, 30 rows; " in out and "B" * 4096 in out
     resumed = start(root, "resume")[1]
     assert len(resumed.encode()) <= 6144 and resumed.startswith("B" * 4096)
     assert "open:" in resumed and "previous session:" not in resumed
@@ -724,7 +724,7 @@ def test_session_start_crash_and_cap(tmp_path, monkeypatch, capsys):
     put(root + "/forge/BOOT.md", "B" * (1 + pad))  # t-2106 F1: ids are clipped now, so a valid BOOT carries the padding
     at = start(root, "clear")[1]
     put(root + "/forge/BOOT.md", "B" * (2 + pad))
-    assert len(at.encode()) == 6144 and "[cut" not in at and "[cut: open list]" in start(root, "clear")[1]
+    assert len(at.encode()) == 6144 and "[cut" not in at and "[cut: open list" in start(root, "clear")[1]
     monkeypatch.setattr(sst, "compose", lambda *a: 1 / 0)
     assert sst.body({}, "", root) == 0 and "session_start not checked: division by zero; read forge/BOOT.md and forge/COORDINATOR.md by hand" in capsys.readouterr().out
 
@@ -814,7 +814,7 @@ def test_session_start_old_processes(tmp_path, monkeypatch):  # K6
     assert "; 12 2h13m parent gone python.exe forge/tools/b.py --root " in full and "; 15 2h01m parent 3 " in full
     assert "; 11 2h00m parent gone python " in full and full.endswith(" (1 rows unreadable)")
     assert all(" %d " % p not in full for p in (me, 2, 10, 16))
-    assert short == "old processes: 4 started from this tree, older than 7200 s [cut: rows] (1 rows unreadable)"
+    assert short == "old processes: 4 started from this tree, older than 7200 s [cut: 4 rows; ps -eo pid,ppid,etime,args] (1 rows unreadable)"
     for n, more in ((5, False), (6, True)):
         monkeypatch.setattr(sst, "process_list", lambda now_s: ([(100 + i, 1, now - 7300 - i, "x " + root) for i in range(n)], 0, ""))
         assert sst.old_text(root, now, wt)[0].endswith(" and 1 more") == more
@@ -1213,8 +1213,20 @@ def test_session_start_cut_order_work_list_before_checklist():  # card B11 block
     p = {"boot": "", "field": "", "hooks": "", "check": "CHECKLIST", "now": "n", "last": "l", "snap": "s", "open": "o",
          "work": "work list: 1", "git": "", "old": ("a", "a"), "wt": ("w", "w")}
     two, three = sst.render(p, 2), sst.render(p, 3)
-    assert "[cut: work list]" in two and "CHECKLIST" in two
-    assert "[cut: checklist]" in three and "[cut: work list]" in three
+    assert "[cut: work list: 1; python -B forge/tools/worklist.py list]" in two and "CHECKLIST" in two
+    assert "[cut: checklist, 0 rows;" in three and "[cut: work list" in three
+
+
+# t-9651: a cut marker keeps the count of what it cut and the one command that prints it whole; zero rows -> no marker
+def test_cut_markers_count_and_command():
+    p = {"boot": "", "field": "", "hooks": "", "check": "", "now": "n", "last": "l", "snap": "s", "open": "o", "open_n": (5, 3),
+         "work": "work list: 7 open, architect: 2", "git": "", "old": ("a", "a"), "wt": ("w", "w")}
+    out = sst.render(p, 2)
+    assert "3 RESULT PENDING" in out and "5 open" in out and "journal.py open" in out
+    assert "7 open" in out and "worklist.py list" in out
+    assert all(len(x.encode()) <= 120 for x in out.splitlines() if "[cut" in x)
+    assert "[cut" not in sst.render(dict(p, work=""), 0)  # nothing cut, and no work list: no marker
+    assert "[cut: work" not in sst.render(dict(p, work=""), 2)
 
 
 # expected from: card B17 (e) and K7 (light sweep), t-1973 F2-F5, F12; each row names its edge
