@@ -1472,3 +1472,4 @@
 {"ts": "2026-12-08T23:16:37Z", "task": "t-9824JGZ", "event": "reject", "by": "lead", "note": "converging; failure_class: text fixes; attempt: 2; re-review t-9832JGZ fit_with_fixes (F1-F5, no blocker); fix round r2 by a designer, the Lead checks the fixes", "cause": "capability"}
 {"ts": "2026-12-08T23:16:37Z", "task": "t-9824JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9824JGZ", "role": "designer", "owns": ["forge/specs/20261208-sd1-secret-decoded-draft.md"], "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T23:16:49Z", "task": "t-9824JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:ab902b36480e8a90d"}
+{"ts": "2026-12-08T23:19:07Z", "task": "t-9831JGZ", "event": "return", "by": "lead", "note": "designer TC-1b r0: J1-J17, forks F-TCB1-4 (a) by the Lead; 30242 B; 17 Olds once; refs green; seams S1-S6 to TC-1a; critic after TC-1a returns (one review of both)"}
