@@ -694,3 +694,7 @@
 {"ts": "2026-12-08T14:41:56Z", "task": "t-9695", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 1; critic t-9700 unfit (blocker 1, fixes 2-7); rulings R17-R20 in the seams file; fix round to a fresh designer", "cause": "capability"}
 {"ts": "2026-12-08T14:42:14Z", "task": "t-9706", "event": "prepare", "by": "lead", "note": "prepared: designer t-9706", "issued": true, "role": "designer", "owns": ["forge/specs/20261208-spec-walk-prestart-gaps-part2-draft.md"], "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T14:42:27Z", "task": "t-9706", "event": "dispatch", "by": "lead", "note": "role:designer handle:ac3d2f2fd59eb6df8 node: L-11"}
+{"ts": "2026-12-08T14:45:19Z", "task": "t-9706", "event": "ask_owner", "by": "lead", "note": "slug: merge-main-0812; answer: now, through a PR, merged when CI is green"}
+{"ts": "2026-12-08T14:46:17Z", "task": "t-9704", "event": "return", "by": "lead", "note": "critic stop_closed draft: blocker 1 (waived G5.P lists nothing), fixes 2-7, note 8"}
+{"ts": "2026-12-08T14:46:17Z", "task": "t-9704", "event": "accept", "by": "lead", "note": "critic verdict taken: numbered lines, trail, Old counts"}
+{"ts": "2026-12-08T14:46:17Z", "task": "t-9703", "event": "reject", "by": "lead", "note": "failure_class: spec; attempt: 1; critic t-9704 blocker 1 (G5.P items), fixes 2-7; the Lead edits r2 itself, critic re-review: blocker", "cause": "spec"}
