@@ -235,3 +235,10 @@ def test_missing_root_and_damaged_lines(tmp_path, monkeypatch, capsys):
     assert run(tmp_path, str(tmp_path / "none.yaml"))["main"]["in"] == 9
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "nowhere"))
     assert band.main([SID]) == 0 and json.loads(capsys.readouterr().out)["error"] == "transcript not found"
+
+
+# expected from: t-9576 F7 (one road for band and retro, AR-13): the main transcript first, then the subagents', [] when none
+def test_transcripts_is_main_then_subagents(tmp_path):
+    main, sub = put(tmp_path, [msg("m1")]), put(tmp_path, [msg("m2")], sub="a1")
+    assert band.transcripts(SID, str(tmp_path / "cfg")) == [str(main), str(sub)]
+    assert band.transcripts(SID, str(tmp_path / "none")) == []

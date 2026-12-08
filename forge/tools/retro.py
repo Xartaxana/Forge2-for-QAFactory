@@ -20,7 +20,7 @@ cut first with a marker, the totals never. The slug of ask_owner is the Lead's: 
 is not counted (residual).
 """
 import argparse
-import glob
+import importlib.util
 import json
 import os
 import re
@@ -28,8 +28,10 @@ import sys
 from collections import Counter
 
 from journal import SESSION_RE, load
+import band  # the one transcript road (AR-13, t-9576 F7)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+FOREIGN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "foreign_write.py")
 GIT = "git-hooks.jsonl"
 # journal.load's problems are judged by Bad.file and Bad.n (0 = the file unreadable), never by their wording: a reworded
 # text read an unreadable file as absent (t-2135 R1, the class of N5)
@@ -47,10 +49,14 @@ NAMES = (("dispatch", "dispatch"), ("accept", "accept"), ("reject", "reject"), (
          ("refuse", "refuse"), ("refuse (git hooks)", "git"), ("ask_owner", "ask_owner"),
          ("ask_owner repeats", "repeats"),
          ("refuse (worklist.py)", "worklist"), ("refuse (journal.py)", "journal"), ("refuse (words.py)", "words"),
-         ("refuse (dispatch.py)", "dispatch.py"))
-STORE_KEYS = ("worklist", "journal", "words", "dispatch.py")  # printed only when non-zero: a host with no transcript shows none
-STORE_RUN = re.compile(r"python\S*\s+(?:-\S+\s+)*(?:\S*/)?(worklist|journal|words|dispatch)\.py\b")
+         ("refuse (dispatch.py)", "dispatch.py"), ("refuse (store tools, compound)", "compound"))
+STORE_KEYS = ("worklist", "journal", "words", "dispatch.py", "compound")
+NO_TX = "refuse (store tools): no transcript on this host"
+# a tool's own refusal text (its source's messages), for a result holding the refusals of several tools in one command
+OWN_TEXT = {"worklist": r"source kind|worklist\.py", "journal": r"journal\.py|session id|linked worktree|the run exited",
+            "words": r"words\.py", "dispatch.py": r"dispatch\.py"}  # printed only when non-zero: a host with no transcript shows none
 STORE_REFUSAL = re.compile(r"^refus", re.M | re.I)
+STORE_REFUSAL_LINE = re.compile(r"^refus.*$", re.M | re.I)
 # old session-retro prompt, step 2 (q3-q7); q1 and q2 are carried by the counters and their reasons
 QUESTIONS = ("Q1 What did the session have to find out itself although it belonged in the dispatch or on the boot page?",
              "Q2 What was read at the start and never needed?",
@@ -122,40 +128,81 @@ def result_text(content):
     return content if isinstance(content, str) else ""
 
 
-def transcript_files(session):
-    """The session's main transcript and its subagents', found as band.find does (builders' refusals sit in the latter)."""
-    base = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
-    top = os.path.join(glob.escape(base), "projects", "*")
-    return sorted(glob.glob(os.path.join(top, session + ".jsonl")) +
-                  glob.glob(os.path.join(top, glob.escape(session), "subagents", "*.jsonl")))
+def foreign_write():
+    """foreign_write.events is the repo's one shell splitter (t-9576 F4/F5); loaded by path as dispatch.py loads budget.py."""
+    spec = importlib.util.spec_from_file_location("forge_hooks_foreign_write", FOREIGN)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def store_tools(command):
+    """Store tool keys the command runs, in order: per segment, `python [-opts] [dir/]<tool>.py` (a quoted mention is no run)."""
+    keys = []
+    for ev in foreign_write().events(command):
+        words = ev[1] if ev[0] == "seg" else []
+        i = next((n for n, w in enumerate(words) if re.fullmatch(r"python\S*", os.path.basename(w))), None)
+        rest = [w for w in words[i + 1:] if not w.startswith("-")] if i is not None else []
+        m = re.fullmatch(r"(worklist|journal|words|dispatch)\.py", os.path.basename(rest[0])) if rest else None
+        key = m and m.group(1) + (".py" if m.group(1) == "dispatch" else "")
+        if key and key not in keys:
+            keys.append(key)
+    return keys
+
+
+def refusal_count(text):
+    """Refusal lines of one result, or 1 for a bare Exit code 2; 0 for none."""
+    return len(STORE_REFUSAL.findall(text)) or int(text.startswith("Exit code 2"))
+
+
+def refusal_owner(line, tools):
+    """The one tool whose own refusal text the line matches; else the compound key, never the first named (t-9576 F5)."""
+    own = [t for t in tools if re.search(OWN_TEXT[t], line, re.I)]
+    return own[0] if len(own) == 1 else "compound"
+
+
+def transcript_rows(path):
+    """(stamp, content blocks) of each readable line of a transcript."""
+    try:
+        fh = open(path, encoding="utf-8")
+    except OSError:
+        return
+    with fh:
+        for line in fh:
+            try:
+                o = json.loads(line)
+                blocks = o["message"]["content"]
+                stamp = o["timestamp"][:19] + "Z"  # the journal's second, not the transcript's milliseconds
+            except (ValueError, KeyError, TypeError):
+                continue
+            yield stamp, [b for b in blocks if isinstance(b, dict)] if isinstance(blocks, list) else []
+
+
+def bash_results(path):
+    """(stamp, command, result text) of each Bash tool result of a transcript, paired with its tool_use (t-9576 F8)."""
+    runs = {}
+    for stamp, blocks in transcript_rows(path):
+        for b in blocks:
+            if b.get("type") == "tool_use" and b.get("name") == "Bash":
+                runs[b.get("id")] = str((b.get("input") or {}).get("command", ""))
+            elif b.get("type") == "tool_result" and b.get("tool_use_id") in runs:
+                yield stamp, runs[b["tool_use_id"]], result_text(b.get("content"))
 
 
 def store_refusals(session, win):
-    """Counter {tool key: n} of store-tool refusals in the transcripts, dated inside the window (L-88)."""
-    c, runs = Counter(), {}
-    for path in transcript_files(session):
-        try:
-            fh = open(path, encoding="utf-8")
-        except OSError:
-            continue
-        with fh:
-            for line in fh:
-                try:
-                    o = json.loads(line)
-                    blocks = o["message"]["content"]
-                    stamp = o["timestamp"][:19] + "Z"  # the journal's second, not the transcript's milliseconds
-                except (ValueError, KeyError, TypeError):
-                    continue
-                for b in blocks if isinstance(blocks, list) else []:
-                    if not isinstance(b, dict):
-                        continue
-                    if b.get("type") == "tool_use" and b.get("name") == "Bash":
-                        m = STORE_RUN.search(str((b.get("input") or {}).get("command", "")))
-                        runs[b.get("id")] = m.group(1) + (".py" if m.group(1) == "dispatch" else "") if m else None
-                    elif b.get("type") == "tool_result" and runs.get(b.get("tool_use_id")) and win[0] <= stamp <= win[1]:
-                        text = result_text(b.get("content"))
-                        if text.startswith("Exit code 2") or STORE_REFUSAL.search(text):
-                            c[runs[b["tool_use_id"]]] += 1
+    """Counter {tool key: n} of store-tool refusals in the transcripts, dated inside the window (L-88). One tool in the
+    command: every refusal is its; several: each refusal line goes to the tool it names (refusal_owner)."""
+    c = Counter()
+    for path in band.transcripts(session):
+        for stamp, command, text in bash_results(path):
+            tools = store_tools(command)
+            if not tools or not win[0] <= stamp <= win[1] or not refusal_count(text):
+                continue
+            if len(tools) == 1:
+                c[tools[0]] += refusal_count(text)
+                continue
+            for line in STORE_REFUSAL_LINE.findall(text) or [text]:
+                c[refusal_owner(line, tools)] += 1
     return c
 
 
@@ -173,7 +220,7 @@ def git_word(loaded, end=None):
     return None if present else "none journaled"
 
 
-def render(c, retried, bad, git_none, status):
+def render(c, retried, bad, git_none, status, no_tx=False):
     out = ["counts: " + status]
     for label, key in NAMES:
         if key in STORE_KEYS and not total(c, key):
@@ -183,6 +230,8 @@ def render(c, retried, bad, git_none, status):
             out.append(label + ": " + git_none)
         else:
             out.append("%s: %s" % (label, " ".join("%s=%d" % kv for kv in by) if by else total(c, key)))
+    if no_tx:  # absent, not zero: the transcripts are the host's, not the journal's (t-9576 F6)
+        out.append(NO_TX)
     details = ["  " + b for b in bad] + ["  task %s: %d" % kv for kv in sorted(retried.items())]
     room = BLOCK_MAX - len(out)
     if len(details) > room:
@@ -223,9 +272,11 @@ def counts_block(loaded, session, win=None):
         return ["counts: unknown -- no journal"], [], ("", ""), Counter()
     win = window(entries, session + ".jsonl") if win is None else win
     c, retried = tally(entries, session, win)
-    c.update(store_refusals(session, win) if win[0] else {})
+    has_tx = bool(win[0] and band.transcripts(session))
+    c.update(store_refusals(session, win) if has_tx else {})
+    c["no_tx"] = int(not has_tx)  # a marker, not a count: render and sum read it, no label carries it
     mine = problems(loaded, session + ".jsonl", win) + ([] if win[0] else ["no window: no own line parsable"])  # t-2031 Q2
-    lines = render(c, retried, mine, git_word(loaded, win[1]), "incomplete" if mine else "ok")
+    lines = render(c, retried, mine, git_word(loaded, win[1]), "incomplete" if mine else "ok", bool(c["no_tx"]))
     return lines, [label for label, key in NAMES if total(c, key) > 0], win, c
 
 
@@ -337,6 +388,23 @@ def cmd_write(root, session):
     return 0
 
 
+HOST_LOCAL = (("refuse (store tools)", tuple("refuse (%s)" % w for w in ("worklist.py", "journal.py", "words.py", "dispatch.py",
+              "store tools, compound")), "no transcript on this host", NO_TX),
+              ("refuse (git hooks)", ("refuse (git hooks)",), "no git-hooks journal on this host", "refuse (git hooks): none journaled"))
+
+
+def judged_here(actual, block):
+    """(actual, block, notes) without the lines this host cannot recount: when the recount carries a host-absent marker and the
+    file's lines of that counter differ, both sides drop them and a `not judged here` note says so (t-9576 F6, exit stays 0)."""
+    notes = []
+    for label, labels, why, marker in HOST_LOCAL:
+        mine = lambda ls: [l for l in ls if l == marker or l.split(":", 1)[0] in labels]  # noqa: E731
+        if marker in block and mine(actual) != mine(block):
+            actual, block = [l for l in actual if l not in mine(actual)], [l for l in block if l not in mine(block)]
+            notes.append("not judged here: %s (%s)" % (label, why))
+    return actual, block, notes
+
+
 def cmd_check(root, file):
     if not os.path.isfile(file):
         print("refused: no file %s" % file)
@@ -358,8 +426,10 @@ def cmd_check(root, file):
         print("reasons missing: " + ", ".join(no_reason))
     if no_answer:
         print("answers missing: " + ", ".join(no_answer))
+    actual, block, notes = judged_here(actual, block)
+    print("\n".join(notes), end="\n" if notes else "")
     if actual != block:
-        print("check red: the counts block of %s differs from a recount of the journal" % file)
+        print("check red: the counts block of %s differs from a recount" % file)
         return 1
     print("check ok: %s" % file)
     return 0
@@ -389,7 +459,7 @@ def cmd_sum(root, since):
         no_r += ["%s(%s)" % (s, ",".join(r))] if r else []
         no_a += ["%s(%s)" % (s, ",".join(a))] if a else []
     print("sessions since %s: %d (%s)" % (since, len(used), ", ".join(used) or "none"))
-    print("\n".join(render(total_c, {}, [], git_word(loaded), "sum")))
+    print("\n".join(render(total_c, {}, [], git_word(loaded), "sum", bool(used) and total_c["no_tx"] == len(used))))
     for label, items in (("incomplete", bad_s), ("reasons missing", no_r), ("answers missing", no_a)):
         if items:
             print("%s: %s" % (label, ", ".join(items)))

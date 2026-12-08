@@ -37,6 +37,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import journal  # noqa: E402 -- one lock, one writer, one state reader
+import ratchets  # noqa: E402 -- the crap scope (ROOTS, is_test)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ROLES = ("scout", "builder", "critic", "designer")
@@ -50,7 +51,8 @@ DUTIES = ("one verification run after your last edit, its output in your hand-ba
 # L-100: journal.py::beyond reached complexity 24 over crap_limit 20 unseen until the pre-push crap job (02.12.2026)
 CRAP_CLAUSE = ("; report the complexity of every function you touched from python -B forge/tools/crap_ratchet.py --list, "
                "none above crap_limit")
-ENVPFX = re.compile(r"(?:^|[;&|])\s*[A-Za-z_]\w*=\S*\s+\S")  # VAR=value then a command; a quoted or argument = never starts a command
+ENVWORD = re.compile(r"[A-Za-z_]\w*=")  # a segment's leading word (foreign_write.parse's own test)
+FOREIGN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "foreign_write.py")
 HEAD = re.compile(r"^(%s):(.*)$" % "|".join(re.escape(n) for n in NAMES))
 TICKS = re.compile(r"`[^`\n]+`")
 WIDE = 2  # whole test files in one pytest run (no -k, no ::) that make it wide; t-9167 ran 2 for 807 s
@@ -413,17 +415,31 @@ def wide(text):
 def code_owns(path):
     """L-100: an owned .py under forge/tools or forge/hooks (the crap_ratchet scope)."""
     q = NEW.sub("", path).replace("\\", "/")
-    return q.endswith(".py") and ("forge/tools/" in q or "forge/hooks/" in q)
+    # F3: the scope is ratchets.ROOTS (leading root or a /root/ segment) minus its tests, never a second list
+    in_root = any(q.startswith(r + "/") or "/" + r + "/" in q for r in ratchets.ROOTS)
+    return q.endswith(".py") and in_root and not ratchets.is_test(q)
+
+
+def foreign_write():
+    spec = importlib.util.spec_from_file_location("forge_hooks_foreign_write", FOREIGN)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def env_prefix(run):
+    """F4: a segment of the command whose leading word is VAR=value; the shell split is foreign_write.events (quotes honoured)."""
+    return any(ev[0] == "seg" and ev[1] and ENVWORD.match(ev[1][0]) for ev in foreign_write().events(run))
 
 
 def envs(text):
-    """L-101: one warning per backticked DoD command that starts with VAR=value: cmd.exe on Windows exits 1 on it (t-9188)."""
+    """L-101: one warning for the FIRST backticked DoD command (journal.dod_command) that starts a segment with VAR=value: cmd.exe on
+    Windows exits 1 on it (t-9188). No DoD or no backtick: no warning."""
     out = []
-    for span in TICKS.findall(text or ""):
-        run = span.strip("`")
-        if ENVPFX.search(run):
-            door = " use the tool's own flag (size_ratchet.py --base)" if "size_ratchet" in run else " use the tool's own flag when it has one"
-            out.append("warning: environment prefix VAR=value in `%s` fails under cmd.exe on Windows;%s -- nothing is refused" % (run, door))
+    run = journal.dod_command(text) if "`" in (text or "") else ""
+    if run and env_prefix(run):
+        door = " use the tool's own flag (size_ratchet.py --base)" if "size_ratchet" in run else " use the tool's own flag when it has one"
+        out.append("warning: environment prefix VAR=value in `%s` fails under cmd.exe on Windows;%s -- nothing is refused" % (run, door))
     return out
 
 
