@@ -340,7 +340,7 @@
     {"id": "L-171JGZ", "feature": "design", "title": "OB-1a: сверить темы онбординга с разделом 3 старого плана знаний проекта (файл на машине владельца), Архитектор", "source": "worklist.yaml", "ownerIds": []},
     {"id": "L-172JGZ", "feature": "gates", "title": "GK-1: исполнитель знает правила выхода заранее и получает текст долга и ход при отказе; каждый этап умеет читать и пополнять знания о проекте", "source": "worklist.yaml", "ownerIds": ["W-407JGZ", "W-405JGZ"]},
     {"id": "L-173JGZ", "feature": "gates", "title": "RD-1: этап 5 — первопричина бага, один баг на причину со всеми вводами, мини-исследовательское тестирование вокруг падения, поиск дубликата", "source": "worklist.yaml", "ownerIds": ["W-406JGZ", "W-410JGZ"]},
-    {"id": "L-174JGZ", "feature": "design", "title": "INS-1: установка пакета и вход для любого харнесса одинаково (копия пакета и одна фраза «следуй START.md»)", "source": "worklist.yaml", "ownerIds": []},
+    {"id": "L-174JGZ", "feature": "design", "title": "INS-1: установка пакета и вход для любого харнесса одинаково (копия пакета и одна фраза «следуй START.md»); выпуск из отдельного репозитория релизов", "source": "worklist.yaml", "ownerIds": ["W-414JGZ"]},
     {"id": "L-175JGZ", "feature": "gates", "title": "SD-1: hits читает те же раскодированные виды, что redact (исходящий хук и гейт коммита форджа)", "source": "worklist.yaml", "ownerIds": ["W-405JGZ"]},
     {"id": "L-182JGZ", "feature": "flow", "title": "Аналог TQ-1: у отчёта ручного прохода нет выхода к доставке на этапе тестов", "source": "worklist.yaml", "ownerIds": []},
     {"id": "L-181JGZ", "feature": "gates", "title": "Аналог TQ-1: D1 в рамке после критика на G3, G4, G6, а в строке этапа тестов его нет", "source": "worklist.yaml", "ownerIds": []},
