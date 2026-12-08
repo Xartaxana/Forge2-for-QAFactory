@@ -330,3 +330,4 @@
 {"ts": "2026-12-08T11:01:48Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
 {"ts": "2026-12-08T11:03:02Z", "task": "t-9613", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 250837 of 250000 spend 12741376"}
 {"ts": "2026-12-08T11:03:22Z", "task": "t-9613", "event": "return", "by": "lead", "note": "p2f draft A36, A27: 52 passages, 21 ruling rows; forks Q1 D1 in portion:report, Q2 X7 in thin gate file, Q3 frame section 6 row: Lead"}
+{"ts": "2026-12-08T11:04:17Z", "task": "t-9612", "event": "return", "by": "lead", "note": "p2e draft A7-A23: 66 passages, 44 ruling rows; forks F1 X1-X7 in C3-2, F2 build_identity_timeout_s key: Lead; line refs left in A22, A23 for the fix round"}
