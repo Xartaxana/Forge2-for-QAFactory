@@ -3,7 +3,7 @@
 ## Revision r2
 
 Fix round t-9644 of re-review t-9639, rulings U25, U26; fix log (r1's: d727e90, cut for size):
-- R2 fixed (U25): list = runs under a performer launch of the gate's stage and group; G2.1, `reds` tool-run; clause `rerun_per_agent_run` -> P1, K3, P6, P16, P18, sections 1, 7, 8.
+- R2 fixed (U25): list = runs under a performer launch of the gate's stage and group; G2.1, `reds` tool-run; clause `rerun_per_agent_run` -> P1, K3, P6, P16, P18, sections 1, 6-8.
 - R3 fixed (U26): `[--evidence <path|url>]...` -> P1.
 - R4 fixed (U26 (a)): `record --evidence` rows `obtained_by: agent`, `of_run`, never G4.2 evidence -> P1, K3, P18, sections 1, 7.
 - U21: no mark row here (p3c's) -> none.
