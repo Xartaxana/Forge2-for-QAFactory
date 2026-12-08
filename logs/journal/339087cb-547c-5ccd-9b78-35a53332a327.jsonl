@@ -758,3 +758,7 @@
 {"ts": "2026-12-08T15:35:06Z", "task": "t-9721", "event": "prepare", "by": "lead", "note": "prepared: scout t-9721", "issued": true, "role": "scout", "dod": "`python -B forge/board/check_coverage.py`"}
 {"ts": "2026-12-08T15:35:19Z", "task": "t-9721", "event": "dispatch", "by": "lead", "note": "role:scout handle:af40abb9c2369d39c node: BOARD"}
 {"ts": "2026-12-08T15:35:25Z", "task": "t-9721", "event": "ask_owner", "by": "lead", "note": "q:none -- not a question; board check started on the owner's question about card states"}
+{"ts": "2026-12-08T15:36:04Z", "task": "t-9718", "event": "return", "by": "lead", "note": "critic: unfit, 7 blockers F1-F9 (recon), N1-N5 each blocked, fixable in one designer round"}
+{"ts": "2026-12-08T15:36:04Z", "task": "t-9718", "event": "accept", "by": "lead", "note": "verdict lines 1-17 with findings, spot-checks and trail read; F8 checked: rules_worker 11 B, rules_coordinator 141 B free (size_ratchet.py)"}
+{"ts": "2026-12-08T15:36:04Z", "task": "t-9714", "event": "reject", "by": "lead", "note": "failure_class: recon; attempt: 1; critic t-9718 unfit: F1-F9 (missed readers W/D regexes, refs Forms.line, checkout_of, dispatch_line TASK; git refuses partial commit in a merge; budgets)", "cause": "recon"}
+{"ts": "2026-12-08T15:36:16Z", "task": "t-9714", "event": "prepare", "by": "lead", "note": "prepared: designer t-9714", "role": "designer", "owns": ["forge/specs/20261208-parallel-sessions-ids-draft.md"], "dod": "`wc -c forge/specs/20261208-parallel-sessions-ids-draft.md` at most 40000; `python -B forge/tools/refs.py check`"}
