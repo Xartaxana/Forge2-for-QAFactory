@@ -1157,3 +1157,6 @@
 {"ts": "2026-12-08T19:45:49Z", "task": "t-9780JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9780JGZ", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/20261208-stops-free-words-review.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T19:46:01Z", "task": "t-9780JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:af16054e5d6d52fbc node: SF-1 reviewed:a4b9210"}
 {"ts": "2026-12-08T19:46:01Z", "task": "t-9780JGZ", "event": "dispatch", "by": "lead", "note": "critic: node: SF-1 plan review, reviewed:a4b9210"}
+{"ts": "2026-12-08T19:47:13Z", "task": "t-9781JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9781JGZ", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/20261208-c45-door-rereview3.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T19:47:26Z", "task": "t-9781JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a657325baec2fa2b8 node: PN-1 reviewed:e5b943b"}
+{"ts": "2026-12-08T19:47:26Z", "task": "t-9781JGZ", "event": "dispatch", "by": "lead", "note": "critic: PN-1 r4 re-review, reviewed:e5b943b, node: PN-1, re-review: tier"}
