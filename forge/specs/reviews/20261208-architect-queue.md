@@ -210,7 +210,18 @@ No decision record. The verdict of critic t-9769JGZ read at its R1 and R2: both 
 - The Lead checks it itself, no critic round: the three test files' narrow targets green, and `git diff --stat` shows only test files.
 - Cause of the third reject, for the Lead's dispatches: a card that changes a printed text names in its DoD the tests of that text's readers (`dispatch.py context` lists them), not only its own file's.
 
+## L-177JGZ HP-1 (unknown-harness profile) after four rounds: the card stands, the draft is split by owner
+
+Decision D-50HOU. Judged as a task first (W-373), the verdict of critic t-9817JGZ read whole: N1-N7 are fixed and the design is fit; T1 is three works under one 40,000-byte cap (39,985 used), so its fix has no room.
+
+- HP-1a, card C4-13 proper: profile, probe, registration print and write, the launch rule, the floors (HP-P1..P15, P17, P18). The present draft, cut; T2 (the `cause` field named in the journal's field list, by its producer `run_stage.py`) and T3 go into the freed room.
+- Seam of HP-1a: `register --write` reads only a person-sourced knowledge row `hook_registration.<place>`. Until HP-1b is applied no such row can exist: `register --write` refuses, `register --print` serves. The safe side; HP-1a's apply and INS-1 do not wait for HP-1b.
+- HP-1b, the answer chain: HP-P19, HP-P20, HP-P21, HP-P23, with T4 and T5. Owns one clause each in `ask.py` and `knowledge.py`, rows in `test_ask.py` and `test_knowledge.py` (as OB-1 owns the same A10 (3)); applied after OB-P9b. A short draft of its own, one critic pass as a plan.
+- HP-1c, the measuring side: HP-P16 and HP-P22 are a forge node on `measure/tools/arm.py` with its test row; executor the Lead's builder; after HP-1a (it reads `cause`).
+- Rounds: the cut of HP-1a is the Lead's own edit, re-reviewed once and only for the cut, T2 and T3. A blocker there returns here.
+
 ## Told to the owner
+- L-177JGZ (D-50HOU): the design of hooks for an unknown harness (her item 8 of 08.12) stands; its draft held three works in one file and is split in three; until the consent part lands the factory only prints the registration and never writes it.
 - Correction of what I told her on 08.12 about mutation tests: the critic's mutant probe is a rule in the critic's page, but the tool it must run through is not built (L-116), so today critics judge test strength by reading only. L-116 should be built before factory code; its priority is hers.
 - D-48HOU: my rule for merging a record's history was wrong for a third landing and is corrected (entries are kept, their order is not judged). D-49HOU: a write that went outward without her live permission is shown to her once; her acceptance lets the story finish, and the report still names it.
 - L-159JGZ again (D-47HOU): one more hole closed -- a re-send after her revocation is judged by the moment of that re-send; the Lead applies and one critic reads the applied text.
