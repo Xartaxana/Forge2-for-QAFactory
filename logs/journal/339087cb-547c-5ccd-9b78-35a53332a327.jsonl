@@ -1371,3 +1371,12 @@
 {"ts": "2026-12-08T21:17:55Z", "task": "t-9811JGZ", "event": "dispatch", "by": "lead", "note": "node: HP-1; critic re-review: tier, reviewed:eb7e178bbf17, handle a2eb185dc68f4cd33"}
 {"ts": "2026-12-08T21:17:55Z", "task": "t-9812JGZ", "event": "dispatch", "by": "lead", "note": "node: GK-1; critic re-review: tier, reviewed:0eaa13981ef5, handle aa192b5053145e924"}
 {"ts": "2026-12-08T21:17:55Z", "task": "t-9813JGZ", "event": "dispatch", "by": "lead", "note": "node: RD-1; critic re-review: tier, reviewed:0eaa13981ef5, handle a4360fdbff4ea7107"}
+{"ts": "2026-12-08T21:19:18Z", "task": "t-9814JGZ", "event": "prepare", "by": "lead", "note": "prepared: scout t-9814JGZ", "issued": true, "role": "scout", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T21:19:19Z", "task": "t-9815JGZ", "event": "prepare", "by": "lead", "note": "prepared: scout t-9815JGZ", "issued": true, "role": "scout", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T21:19:19Z", "task": "t-9816JGZ", "event": "prepare", "by": "lead", "note": "prepared: scout t-9816JGZ", "issued": true, "role": "scout", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T21:19:57Z", "task": "t-9816JGZ", "event": "dispatch", "by": "lead", "note": "role:scout handle:a71dcbf320a219a83"}
+{"ts": "2026-12-08T21:19:57Z", "task": "t-9814JGZ", "event": "dispatch", "by": "lead", "note": "role:scout handle:a6826cb494ebdbdf1"}
+{"ts": "2026-12-08T21:19:57Z", "task": "t-9815JGZ", "event": "dispatch", "by": "lead", "note": "role:scout handle:ac16f3237fd3d665c"}
+{"ts": "2026-12-08T21:20:03Z", "task": "t-9814JGZ", "event": "dispatch", "by": "lead", "note": "scout: gate checks G1-G6, X, D, W after accepted drafts, for the owner's request (all stages at stage 5 detail and checks per gate), handle a6826cb494ebdbdf1"}
+{"ts": "2026-12-08T21:20:03Z", "task": "t-9815JGZ", "event": "dispatch", "by": "lead", "note": "scout: onboarding and stages 1-2 in stage 5 detail, handle ac16f3237fd3d665c"}
+{"ts": "2026-12-08T21:20:03Z", "task": "t-9816JGZ", "event": "dispatch", "by": "lead", "note": "scout: stages 3, 4, 6 in stage 5 detail, handle a71dcbf320a219a83"}
