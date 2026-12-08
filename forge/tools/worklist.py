@@ -476,6 +476,8 @@ def set_state(rec, a, session, ts, root):
         state_fields(rec, a, session, ts, root)
         hist(rec, ts, old, a.state, text_check(a.note) if a.note else "")
         rec["state"] = a.state
+    elif a.state and a.note:  # t-9591: the holder's note on an already in_work record was printed `set` and dropped
+        hist(rec, ts, old, old, text_check(a.note))
 
 
 def cmd_set(root, a):
