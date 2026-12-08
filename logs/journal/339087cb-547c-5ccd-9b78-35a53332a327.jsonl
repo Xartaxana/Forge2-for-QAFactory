@@ -1270,3 +1270,11 @@
 {"ts": "2026-12-08T20:38:03Z", "task": "t-9785JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9785JGZ", "role": "designer", "owns": ["forge/specs/20261208-onboarding-extras-draft.md"], "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T20:38:03Z", "task": "t-9789JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9789JGZ", "role": "designer", "owns": ["forge/specs/20261208-gate-rules-knowledge-draft.md"], "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T20:38:03Z", "task": "t-9797JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9797JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T20:40:26Z", "task": "t-9785JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a311fe827898a669f node: OB-2"}
+{"ts": "2026-12-08T20:40:26Z", "task": "t-9789JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a428ee3d127240dc4 node: GK-1"}
+{"ts": "2026-12-08T20:40:26Z", "task": "t-9797JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a081cc67c65f67921 node: RD-1 reviewed:960aa5b14a3a"}
+{"ts": "2026-12-08T20:40:31Z", "task": "t-9785JGZ", "event": "dispatch", "by": "lead", "note": "node: OB-2; designer fix round r1, handle a311fe827898a669f"}
+{"ts": "2026-12-08T20:40:31Z", "task": "t-9789JGZ", "event": "dispatch", "by": "lead", "note": "node: GK-1; designer fix round r1, handle a428ee3d127240dc4"}
+{"ts": "2026-12-08T20:40:31Z", "task": "t-9797JGZ", "event": "dispatch", "by": "lead", "note": "node: RD-1; critic reviewed:960aa5b14a3a, handle a081cc67c65f67921"}
+{"ts": "2026-12-08T20:40:41Z", "task": "t-9797JGZ", "event": "ask_owner", "by": "lead", "note": "slug: reds-critic; F-RD1 critic at stage 5 reds: none (rec.) or a G5.C critic row within the gate_rules ceiling 50"}
+{"ts": "2026-12-08T20:42:25Z", "task": "t-9783JGZ", "event": "return", "by": "lead", "note": "designer: PN-2 r1, 38 passages, 39613 bytes (wc -c), refs green, Revision r1 block maps F1-F13"}
