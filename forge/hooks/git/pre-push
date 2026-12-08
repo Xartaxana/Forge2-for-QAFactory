@@ -27,16 +27,13 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import secret_scan as ss  # noqa: E402
 from hio import io as HIO  # noqa: E402
 
-# a W id in measure_cleared clears only as a live kind-word record of forge/owner-words.yaml (words.resolve_id, F237 a); the
-# refusal names the cause and this one door; the Lead, never a role, records the word (L-162JGZ)
-MEASURE_ID_DOOR = "(door: the Lead records the person's word as a live kind word record in forge/owner-words.yaml, or writes an owner-word line into forge/remote.json measure_cleared)"
 DOORS = {
     "line": "a pushed line is <local ref> <local sha> <remote ref> <remote sha>; a malformed line is refused whole",
     "remote": "forge/remote.json carries origin and measure_cleared (B8); the Lead writes it before the hooks are placed",
     "other": "a push to a remote other than origin needs an owner-word line in the tip commit of each pushed ref",
     "scan": "a secret in the pushed range leaves the history before the push; patterns change by a reviewed commit",
     "table": ss.DOOR,
-    "measure": "measure/ leaves the machine only after the owner clears it: measure_cleared is an owner-word line (F88)",
+    "measure": "measure/ leaves the machine only after the owner clears it: measure_cleared is an owner-word line (F88), or a live W-<n> of kind word the Lead records in forge/owner-words.yaml",
     "release": "a release push carries owner-word: <words> <date> in the pushed commit, a person's recorded word",
     "ci": "ci.py is green before a push; fix the red job, then push",
     "history": "rebuild the reviewed commits on main without the local-only history (cherry-pick), then push that branch",
@@ -118,25 +115,14 @@ def other_remote(root, cfg, name, url, act):
     return None
 
 
-def id_cause(root, rid):
-    """None when rid is a live kind-word record of the tree under root, else why not (a decision is never the owner's word)."""
-    found = HIO.tool_module("words").resolve_id(root, rid)
-    if found is None:
-        return "not in forge/owner-words.yaml or the registry is unreadable"
-    kind, newer = found
-    if newer is not None:
-        return "superseded by %s" % newer
-    return None if kind == "word" else "kind %s, wants word" % kind
-
-
 def measure_refusal(root, cleared):
     """measure/ is in the pushed range: None when measure_cleared is an owner-word line or a live word id, else the refusal."""
     if isinstance(cleared, str) and owner_word(cleared):
         return None
     jr = HIO.tool_module("journal")
     if isinstance(cleared, str) and (re.fullmatch(jr.id_form("W"), cleared) or re.fullmatch(jr.id_form("D"), cleared)):
-        cause = id_cause(root, cleared)
-        return None if cause is None else ("measure/ in the pushed range: cannot resolve %s: %s %s" % (cleared, cause, MEASURE_ID_DOOR), "measure")
+        cause = HIO.tool_module("words").id_cause(root, cleared)  # the one cause (F2); the door is DOORS["measure"] (B19 door form)
+        return None if cause is None else ("measure/ in the pushed range: cannot resolve %s: %s" % (cleared, cause), "measure")
     if cleared is None:
         return "measure/ in the pushed range and measure_cleared is null: F88's question is not answered", "measure"
     return "measure/ in the pushed range and measure_cleared is malformed", "measure"

@@ -31,6 +31,7 @@ import rule_cuts  # noqa: E402
 import words  # noqa: E402
 import worklist  # noqa: E402
 
+DECIDER_DOOR = "(door: write the decider as -, owner?, spec <key>, architect <date>, or owner <W-id>)"  # F10, L-162JGZ
 L_HOME_DOOR = "(door: add the record to the work list, or point the row at an id that stands there)"  # L-162JGZ
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -399,7 +400,7 @@ def theme_findings(ctx, where, r, carrier, tid, date):
 def decider_findings(ctx, where, r, carrier):
     d, m = r["decider"], DECIDER.fullmatch(r["decider"])
     if not m:
-        return ["%s: decider %r is in no form" % (where, d)]
+        return ["%s: decider %r is in no form %s" % (where, d, DECIDER_DOOR)]
     if m.group(2) and not ctx.spec_key(m.group(2)):
         return ["%s: decider spec %s does not resolve" % (where, m.group(2))]
     if m.group(6) and not words.resolve_id(ctx.root, m.group(6)):

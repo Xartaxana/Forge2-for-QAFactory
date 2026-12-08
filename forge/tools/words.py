@@ -56,6 +56,11 @@ def id_door(prefix):
     return id_expect(prefix) + ID_DOOR_TAIL
 
 
+# F10 (L-162JGZ): an id refusal names its door; the Lead, never a role, records the word or the newer record
+NO_RECORD_DOOR = "(door: cite an id that stands in forge/owner-words.yaml, or ask the Lead to record it)"
+SUPERSEDED_DOOR = "(door: cite the newer record named here)"
+
+
 # N1: an id-like token is judged by journal.id_form; a malformed one (a two-letter tag) is red, never skipped unseen
 CITE_RE = re.compile(r"(?<![\w-])([WD])-([1-9][A-Za-z0-9]*)\b")
 CASE_W_RE = re.compile(r"\(case:\s*(W-[^)]*)\)")
@@ -122,6 +127,18 @@ def resolve_id(root, rid):
     records, err = read_registry(root)
     rec = None if err else by_id(records).get(rid)
     return None if rec is None else (rec.get("kind"), superseded(records).get(rid))
+
+
+def id_cause(root, rid, kinds=("word",)):
+    """The one cause (F2, L-166JGZ): None when rid is a live record of the tree under root whose kind is in kinds, else why not.
+    An absent or unreadable registry is a cause, never a pass. ratchets.resolve and the pre-push hook each add their own door."""
+    found = resolve_id(root, rid)
+    if found is None:
+        return "not in %s or the registry is unreadable" % REG
+    kind, newer = found
+    if newer is not None:
+        return "superseded by %s" % newer
+    return None if kind in kinds else "kind %s, wants %s" % (kind, " or ".join(kinds))
 
 
 def text_problem(rec, key):
@@ -232,9 +249,9 @@ def cite_findings(rel, n, rid, records):
     if not re.fullmatch(journal.id_form(rid[0]), rid):
         return ["%s malformed id; %s" % (where, id_door(rid[0]))], []
     if rec is None:
-        return [where + " no such record"], []
+        return ["%s no such record %s" % (where, NO_RECORD_DOOR)], []
     if rid in superseded(records):
-        return [where + " superseded by " + superseded(records)[rid]], []
+        return ["%s superseded by %s %s" % (where, superseded(records)[rid], SUPERSEDED_DOOR)], []
     scope = rec.get("scope")
     if scope == "unknown":
         return [], [where + " scope unknown: for the owner"]
@@ -265,9 +282,9 @@ def exist_findings(where, text, records, super_red, skip=()):
         if not re.fullmatch(journal.id_form(rid[0]), rid):
             red.append("%s: %s malformed id; %s" % (where, rid, id_door(rid[0])))
         elif rid not in known:
-            red.append("%s: %s no such record" % (where, rid))
+            red.append("%s: %s no such record %s" % (where, rid, NO_RECORD_DOOR))
         elif rid in sup:
-            (red if super_red else listed).append("%s: %s superseded by %s" % (where, rid, sup[rid]))
+            (red if super_red else listed).append("%s: %s superseded by %s %s" % (where, rid, sup[rid], SUPERSEDED_DOOR))
     return red, listed, len(ids)
 
 

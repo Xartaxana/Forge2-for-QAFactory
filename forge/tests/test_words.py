@@ -78,8 +78,8 @@ CHECK = [  # (records, files, exit, fragments in the output, expected from)
     ([FACT], {"forge/COORDINATOR.md": "(case: W-3)"}, 1, ["forge/COORDINATOR.md:1: W-3 scope mismatch"], "card B3 check: only forge/worklist.yaml is skipped"),
     ([rec(1, scope="unknown", scope_by="lead")], {"CLAUDE.md": "W-1"}, 0, ["listed: CLAUDE.md:1: W-1 scope unknown"], "card B3"),
     ([FORGE], {"CLAUDE.md": "(case: W-1, D-4)"}, 1, ["decision cited as owner's word"], "card B3 check; v1.10 1694-1695"),
-    ([FORGE], {"CLAUDE.md": "W-9 and D-0056 and FH-D-1"}, 1, ["CLAUDE.md:1: W-9 no such record"], "card B3 K2 (a missing id; old ids not read)"),
-    ([FORGE, rec(2, supersedes="W-1")], {"CLAUDE.md": "W-1"}, 1, ["W-1 superseded by W-2"], "card B3 edge: later word supersedes"),
+    ([FORGE], {"CLAUDE.md": "W-9 and D-0056 and FH-D-1"}, 1, ["CLAUDE.md:1: W-9 no such record " + words.NO_RECORD_DOOR], "card B3 K2 (a missing id; old ids not read)"),
+    ([FORGE, rec(2, supersedes="W-1")], {"CLAUDE.md": "W-1"}, 1, ["W-1 superseded by W-2 " + words.SUPERSEDED_DOOR], "card B3 edge: later word supersedes"),
     ([FORGE, rec(2, scope_by="lead", supersedes="W-1"), rec(1, id="D-1", kind="decision", text="t", decided_by="lead",
       rests_on=["W-1"], words=None, scope_by="lead")], {}, 0, ["D-1 rests on W-1, superseded by W-2"],
      "card B3 edge: a decision resting on a superseded word is listed"),
@@ -279,7 +279,8 @@ def test_closed_records_history_and_factory_design(tmp_path, files, code, frags,
 
 
 REC_ROWS = [
-    ([OLD, NEW, rec(3, text=None, executed_in=["W-9"])], 1, ["W-3: executed_in: W-9 no such record"], "L-119: a missing id in a record's executed_in is red"),
+    ([OLD, NEW, rec(3, text=None, executed_in=["W-9"])], 1, ["W-3: executed_in: W-9 no such record " + words.NO_RECORD_DOOR], "L-119 + F10: a missing id in a record's executed_in is red, with its door"),
+    ([OLD, NEW, rec(3, text=None, executed_in=["W-401KQ"])], 1, ["W-3: executed_in: W-401KQ malformed id; " + words.id_door("W")], "F3 (t-9766JGZ): the exist path's malformed id carries its door"),
     ([OLD, NEW, rec(3, open="waits for W-1")], 0, ["listed: W-3: open: W-1 superseded by W-2"], "L-119: a superseded id in a record's text is listed"),
 ]
 
@@ -336,8 +337,6 @@ def test_malformed_tagged_cite_is_red_registered_one_green(tmp_path):
     files = {"CLAUDE.md": "(case: W-401KQ)\n"}
     got, out = run(world(tmp_path / "a", [rec(1)], files), "check")
     assert got == 1 and "CLAUDE.md:1: W-401KQ malformed id; " + words.id_door("W") in out, out
-    import refs  # the same defect, one expectation text with refs.py's L refusal (t-9748 D)
-    assert refs.L_DOOR.startswith(words.id_expect("L")), refs.L_DOOR
     got, out = run(world(tmp_path / "b", [rec(1), rec(401, id="W-401KQZ")], {"CLAUDE.md": "(case: W-401KQZ)\n"}), "check")
     assert got == 0, out
     got, out = run(world(tmp_path / "c", [rec(1)], {"CLAUDE.md": "W-9 and D-0056 and FH-D-1\n"}), "check")

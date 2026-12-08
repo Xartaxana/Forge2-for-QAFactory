@@ -312,19 +312,21 @@ REG = [{"id": "W-401KQZ", "kind": "word"}, {"id": "W-5", "kind": "word"}, {"id":
 
 
 @pytest.mark.parametrize("cid,reg,want", [
-    ("W-401KQZ", REG, None), ("W-9", REG, "not in forge/owner-words.yaml"), ("W-401KQZ", None, "unreadable"),
-    ("W-5", REG, "superseded by W-6"), ("D-7", REG, None), ("W-401KQ", REG, "malformed")])
+    ("W-401KQZ", REG, None), ("W-9", REG, "not in forge/owner-words.yaml or the registry is unreadable"),
+    ("W-401KQZ", None, "not in forge/owner-words.yaml or the registry is unreadable"),
+    ("W-5", REG, "superseded by W-6"), ("D-7", REG, "kind decision, wants word"), ("W-401KQ", REG, "malformed")])
 def test_pre_push_measure_id(tmp_path, monkeypatch, cid, reg, want):
     """expected from: F237 (a) and part4b-2 carriers row: a live kind-word id clears; absent, unreadable, superseded (newer id
-    named) are refused with the one door; a decision is never the owner's word; a two-letter tag is malformed."""
+    named) are refused; a decision is never the owner's word; a two-letter tag is malformed. B19 door form: no inline door, the
+    text is the cause and the door is the one DOORS line, which names both clearing forms."""
     res, _ = steps(tmp_path, monkeypatch, remote=ok(cid), ents=["measure/r.txt"], reg=reg)
-    if cid == "W-401KQZ" and reg is REG:
+    if want is None:
         assert res is None
-    elif cid == "D-7":
-        assert res[1] == "measure" and "cannot resolve D-7: kind decision, wants word " + pp.MEASURE_ID_DOOR in res[0]
-    else:
-        assert res[1] == "measure" and want in res[0]
-        assert "malformed" in res[0] or "cannot resolve %s: " % cid in res[0] and res[0].endswith(pp.MEASURE_ID_DOOR)
+        return
+    assert res[1] == "measure" and "door:" not in res[0]
+    assert res[0] == ("measure/ in the pushed range and measure_cleared is malformed" if want == "malformed"
+                      else "measure/ in the pushed range: cannot resolve %s: %s" % (cid, want))
+    assert "W-<n> of kind word" in pp.door_of(res[1]) and "owner-word line" in pp.door_of(res[1])
 
 
 def test_pre_push_lines(monkeypatch, tmp_path):
