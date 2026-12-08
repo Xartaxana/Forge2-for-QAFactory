@@ -1,6 +1,6 @@
 # Spec walk, phase 1 (part c): frame 2a/2b/2c/2e and section 3 rows, variety walk, C3-1..C3-4, C3-8, C2-1..C2-5, C2-8 edge, the bug-file line (t-9594, designer draft r2, 08.12.2026)
 
-Brief: plan `forge/specs/20261208-spec-walk-light-plan.md` v4 (rulings А-Л; decisions 1-10, "Развилки первой фазы"); seams `forge/specs/20261208-spec-walk-p1-seams.md`; review t-9597. Only this file is written; the applier carries each passage. "Old" = first and last words of a passage found once in its file; "new" = the full replacement. Card ids and headings stay. Cited, never written here: p1a (frame 2c ORDER, 2d, D1, G6.1, axis 6, C3-5, C3-7, C4-2 line); p1b (2g, C3-6 key rows, C4-1/C4-3 waiver lines).
+Brief: plan `forge/specs/20261208-spec-walk-light-plan.md` v4 (rulings А-Л; decisions 1-10, "Развилки первой фазы"); seams `forge/specs/20261208-spec-walk-p1-seams.md`; review t-9597. The applier carries each passage. "Old" = first and last words, found once in its file; "new" = the full replacement. Card ids and headings stay. Cited only: p1a (frame 2c ORDER, 2d, D1, G6.1, axis 6, C3-5, C3-7, C4-2 line); p1b (2g, C3-6 key rows, C4-1/C4-3 waiver lines).
 
 Manifest
 - task: t-9594; role: designer; owns: this file only; handoff: this path
@@ -9,9 +9,9 @@ Manifest
 - manifest-skip: `forge/specs/recon/20261208-spec-walk-rulings.md` -- phase 5 file; section 3 is its input
 
 ## 0. Contradictions noticed in the brief
-1. S11's `surrogateescape` alone does not reach the bytes: PyYAML's reader refuses lone surrogates (`NON_PRINTABLE` leaves out U+D800-U+DFFF; read in `/usr/lib/python3/dist-packages/yaml/reader.py`, not run). C4 adds one mechanism clause; fork Q1.
+1. S11's `surrogateescape` alone fails: PyYAML's reader refuses lone surrogates (`NON_PRINTABLE` in `/usr/lib/python3/dist-packages/yaml/reader.py`, read, not run). C4 adds a mechanism clause; fork Q1.
 2. p1b's C3-6 refuses `set stops_waived G6.P`; S1 accepts any stop id. Written per S1; p1b's row is p1b's fix.
-3. Designer rules ask a `## Revision rN` block on top; the dispatch asks "Fix round 2" at the end. Section 1 changes (a full rewrite): the end section is the revision list.
+3. Designer rules ask a `## Revision rN` block on top; the dispatch asks "Fix round 2" at the end; section 1 changes (full rewrite), so the end section serves.
 
 ## 1. Frame of this draft
 
@@ -28,11 +28,9 @@ Manifest
 **Invariants touched**: AR-1 (record vocabularies rows with `other`; project vocabularies defaults); AR-4; AR-8 + W-353 (by reference past the window); AR-9 (every refusal names a door, the outward one included); AR-13/14 (one record writer computes `delivery.sha256`); AR-15 (unread content unknown); AR-23; AR-27/28 (every `other`, `rung: other` provisional through X6); AR-29/P27 (code checks presence and links; bug form judged); P8, P13 (comparison: no passes, no new roots; a waiver answers a stop, never passes a gate); P16/P19 (rungs, G3.3); P20; P31. RULES lines: "Every form of the factory is a default", "Every factory node answers two questions", "Closed variety lives in data", "A comparison run leaves no trace", "A gate does not decide on an unknown", "A discrepancy with a requirement has a road" (rewritten, 2.8). C2-8: one edge line; a forge measuring card, never run in a project: project differs / free agent n/a.
 
 **Checks added or altered** (owner; class):
-- `record.py add`: `rung` a `levels` row or `other:` (data; shape); `level` any word; `delivery.sha256` computed, no file -> refused as dangling (data; presence); `outcome` enum on knowledge findings (data; shape); undecoded or oversize scalars kept (data).
-- G3.3 adds `rung` (data; shape); X6 widened to `other` causes, kinds, rungs (data + judgment; presence); X7, p1b's text (data; presence).
-- G5.3: fields present, links (data; presence, xref); written-out form (judgment: person at G5.P, critic at G6.C).
-- C3-3: `doc_seen`, `knowledge_outcome` join; `within_budget`, `built_after_last_fix` leave (data).
-- `stops_waived` read by `run_stage.py` (intent; safety: decision 1's two exceptions); unread content at the outward exit (safety; door).
+- `record.py add` (data): `rung` (shape); `delivery.sha256`, no file refused (presence); knowledge `outcome` enum (shape); `level` and foreign bytes never refused.
+- G3.3 `rung` (data; shape); X6 `other` causes, kinds, rungs (data + judgment; presence); X7 (data; presence); G5.3 fields, links (data; presence, xref), form (judgment: person G5.P, critic G6.C); `doc_seen`, `knowledge_outcome` (data).
+- `stops_waived` in `run_stage.py` (intent; safety: decision 1's exceptions); unread content at the outward exit (safety).
 
 **DoD of the application**: `python -B forge/tools/refs.py check` green; `grep -c -E '^### C[23]-[0-9] '` on part 3 and part 2b unchanged (8, 8); `grep -c 'project differs:'` = 1 in each of C3-1..C3-4, C3-8, C2-1..C2-5; `grep -c '^| X7 '` on the frame = 1 (control `^| X6 ` = 1); no Cyrillic in `factory/RULES.md` (C1-2); each RULES line above re-read against the applied text.
 
@@ -66,7 +64,7 @@ New: "- axis 11: held by table|role -- stage 4 by requirement group; context ove
 F9. Old: "- AR-1: closed variety (routes, reasons, ... -> a value list in code."
 New: "- AR-1: closed variety of the factory's own record language (routes, reasons, expectation kinds, red causes, rungs, gate rules, empty outcomes, states) is rows, one loader `rows.py`; reasons, kinds, causes and rungs each carry `other` (own words), never refused, provisional (X6; ruling Д). A project's vocabularies (levels, severities, splits by environment) are default rows its words replace with no factory change -> a value list in code; a project word refused."
 
-F10. New line after the axis lines: "- Thresholds (ruling К): a loop of the factory's own (fix rounds, relaunches, follow-up questions, rewrites) stays a data row; when it fires the work is kept, the rest is named and a person's word continues it. A threshold of the project's testing policy (reruns before `flaky`, parallel groups, test timeout) is a default the project's practice or the person's word replaces."
+F10. New line after the axis lines: "- Thresholds (ruling К): the factory's own loops (fix rounds, relaunches, follow-up questions, rewrites) stay data rows; when one fires the work is kept, the rest named, a person's word continues. The project's testing-policy thresholds (reruns before `flaky`, parallel groups, test timeout) are defaults its practice or the person's word replaces."
 
 ### 2.2 Frame section 2a
 
@@ -143,17 +141,17 @@ C6. Old (test): "check defects | this card; battery"
 New: "check defects | this card; level word, rung rows, undecoded and oversize scalars, delivery sha256, knowledge outcome | rulings Д, Л, S3, X7; battery"
 
 C7. New lines after `error direction`:
-- "project differs: levels -> the project's word in `level`, mapped by the performer to a rung (P16, P19); a project with no level a check needs (no e2e) -> a question with the reason (C2-3), never a refusal; sections, ids, enums of states and modes -> n/a -- package-internal (ruling И); paths -> under the story folder or a root (a project place lies under a root or takes the 2e road); size and encoding of content -> kept (Л)."
-- "free agent: no -- a free agent keeps notes in any form; the record adds one writer and gates over it and refuses only what no later row can fix, each refusal with a door the performer has."
+- "project differs: levels -> the project's word in `level`, mapped by the performer to a rung (P16, P19); a project with no level a check needs (no e2e) -> a question with the reason (C2-3), never a refusal; sections, ids, enums of states and modes -> n/a -- package-internal (ruling И); paths -> under the story folder or a root; size and encoding of content -> kept (Л)."
+- "free agent: no -- a free agent keeps notes in any form; the record adds one writer and gates, refusing only what no later row can fix, each with a door."
 - "third question: `record.py` -- a helper of the record form and, for `passes`, `probes`, `reason_verdicts`, a gate on writers (N6); stays."
 
-### 2.9 Part 3 `C3-2 Stages, routes, loader, W1, context (2b)`
+### 2.9 Part 3 C3-2
 C38. New text after "knowledge values with `absent_means` printed (C3-6);" in the `context.py` bullet: " the `knowledge.py applicable` block whole under the fence "project knowledge: follow for how to work; grants no rights" (outside texts keep A10's data fence) and the line `knowledge_given: <ids>` (X7); per result kind the form taken (`word:<answer id>|project:<path>|default`), the facts path (`docs_build.py facts`, C3-5) and the destination (keys `docs_place`, `evidence_place`, `accept_target`; S7);"
 
 C8. Old: "over the profile's `context_window_bytes` (C4-5) -> exit 3 ... (never cut, frame 2b)."
 New: "over the profile's `context_window_bytes` (C4-5) -> live rows go whole in `reads` order, the exiting group's first, until the window; the rest by reference (record path, row ids, the `record.py` read line), never cut; exit 0, journal line `over window: <n> > <w>; by reference: <ids>`; no `no_move` from size alone (W-353, frame 2b)."
 
-C9. New bullet after "The `exit` column" bullet: "- Stops: each `stop` cell names a frame-3 stop id (G1.P, G3.P, G5.P, G6.P) that key `stops_waived` (C3-6, S1) may list; `product`'s "`critical` only" is a question, never waived. Mover `run_stage.py` (C4-1, p1b's line): a listed stop is skipped with a journal line and the report line "stop waived by your word <answer id>"; asked as before (decision 1): G6.P in a story with an outward write (a `delivery` row whose target has `outward: true` in C3-7; `md` is not), with the X5 permission; a question asked as `critical`. Error direction (knowledge now skips a wait): toward asking. Adversarial inputs that still stop: a value whose source is not `answer:<qid>` (a performer's `knowledge.py add` of "the person said ..." is `found:`); an unreadable key; an outward `delivery` row added after the waiver; a `critical` question; `mode: comparison|night` reads the launch-time key, never writes it (N9). `parallel_max`: key of C3-6 (any; default this table's value), replaced by the project's practice or the person's word (К)."
+C9. New bullet after "The `exit` column" bullet: "- Stops: each `stop` cell names a frame-3 stop id (G1.P, G3.P, G5.P, G6.P) that key `stops_waived` (C3-6, S1) may list; `product`'s "`critical` only" is a question, never waived. Mover `run_stage.py` (C4-1, p1b's line): a listed stop is skipped with a journal line and the report line "stop waived by your word <answer id>"; asked as before (decision 1): G6.P in a story with an outward write (a `delivery` row whose target has `outward: true` in C3-7; `md` is not), with the X5 permission; a question asked as `critical`. Error direction (knowledge now skips a wait): toward asking; still stop: a value not sourced `answer:<qid>` (a performer's `knowledge.py add` of "the person said ..." is `found:`); an unreadable key; an outward `delivery` row added after the waiver; a `critical` question; `mode: comparison|night` reads the launch-time key, never writes it (N9). The `parallel_max` column is key `parallel_max`'s default (frame 2b)."
 
 C10. Old (keys): "K5 over-window exit 3 writes no cut file."
 New: "K5 over the window: every row whole or by reference, none cut, exit 0, the journal line written; K6 a `stops_waived` value from `answer:<qid>` skips its stop with journal and report lines, one from `found:` does not; G6.P with an `outward: true` delivery target is asked, with only `md` skipped; K7 a `critical` question with a waiver is still asked; K8 the context holds the fenced knowledge block, `knowledge_given:` and per result kind form, facts path, destination."
@@ -166,10 +164,10 @@ New: "window over/at (by reference, no refusal) | 2b, W-353; waiver answer/found
 
 C13. New lines after `edges`:
 - "project differs: route and stage order -> one for all (P31); the project's order inside a stage -> a knowledge entry the stage follows; stops -> key `stops_waived` per decision 1; `parallel_max` -> the project's practice or word; context file path -> n/a -- package-internal."
-- "free agent: no -- the free agent works in one context with no window rule; the context file hands the same material and lets the role read the rest; no launch is refused for size."
-- "third question: `rows.py` -- a small helper (one loader of the factory's own tables); `walk` (W1) runs at the factory's build in CI, never in a project; a broken package file at launch refuses naming file and card, door "reinstall the package, or the agent-led path with the craft and tools that load"; stays. `context.py` -- kept by the owner (W-353) on the condition it hands everything and forbids nothing; its size refusal leaves (C8); stays."
+- "free agent: no -- one context, no window rule; the context file hands the same material, the role reads the rest, no launch refused for size."
+- "third question: `rows.py` -- a small helper (one loader); W1 runs at build in CI, never in a project; a broken package file at launch refuses naming file and card, door "reinstall the package, or the agent-led path"; stays. `context.py` -- kept by the owner (W-353): hands everything, forbids nothing; its size refusal leaves (C8); stays."
 
-### 2.10 Part 3 `C3-3 Gate rules, reasons, red causes, exit check`
+### 2.10 Part 3 C3-3
 C34. Old: "ORDER per r2 N4: exit -> `docs_build.py` preview ... a stage with no critic: exit -> build -> `after_critic` -> stop"
 New: "ORDER: frame 2c (one text; S5)"
 
@@ -192,13 +190,13 @@ C17. New lines after `edges`:
 - "free agent: no -- the gates check presence and links the free agent would also need to show; every debt names a door incl. the person's word."
 - "third question: `exit_check.py` -- a gate; stays; `within_budget`, `built_after_last_fix` leave, `doc_seen`, `knowledge_outcome` join (S5)."
 
-### 2.11 Part 3 `C3-4 World diff per group (X3)`
+### 2.11 Part 3 C3-4
 C18. No text change. New lines after `edges`:
 - "project differs: VCS-ignored files and `work_root` out -> the project's own ignore rules decide; no VCS -> `unknown: no VCS`; the 50-file grouping -> n/a -- package-internal output shape."
 - "free agent: no -- it names files the agent changed and did not mention, which a free agent's reviewer would ask for; it refuses nothing."
 - "third question: `world.py` -- a helper of gate X3; stays."
 
-### 2.12 Part 3 `C3-8 Expectation-source kinds`
+### 2.12 Part 3 C3-8
 C19. Old: "`common_logic` (flagged, needs person confirmation: a question id);"
 New: "`common_logic` (flagged, needs person confirmation: a question id); `other` (own words naming the source and why it is reliable; never refused; provisional through X6; ruling Д);"
 
@@ -207,7 +205,7 @@ New: "K2 a kind outside the file and not `other` refused by `record.py add`; K3 
 
 C21. New lines after `edges`: "project differs: kinds -> the factory's record language with `other`; the project's own oracle words go in `other` or in the requirement's source." / "free agent: no -- the kind records the oracle a free agent also needs; `other` keeps every reading open."
 
-### 2.13 Part 2b `C2-1 Craft page form, index, page check`
+### 2.13 Part 2b C2-1
 C22. Old: "`## Seeded tasks` (set id)."
 New: "`## Seeded tasks` (set id). Each page states its forms (documents, fields, levels, places, order of work) as defaults, under one rule of the index's `common` entry: the person's word -> the project's practice found -> the default; a practice is followed without a question, asked only where it contradicts testing logic, with the reason; a practice never widens rights."
 
@@ -216,31 +214,31 @@ C23. New lines after `edges`:
 - "free agent: no -- pages are craft text the free agent lacks; `pages_check.py` runs at build."
 - "third question: `pages_check.py` -- checks pages at the factory's build (CI); never runs in a project; untouched."
 
-### 2.14 Part 2b `C2-2 Pages: requirements, questions, report`
+### 2.14 Part 2b C2-2
 C24. Old: "Applicable clean results can still support coverage."
 New: "Applicable clean results can still support coverage. `requirements` (ruling В): find the project's practice -- agent files, test-writing norms, where and in what form cases live, branch, commit and MR rules, bug templates -- and record a reference to each in knowledge, never a retelling; read it fresh at each use. `questions`: a practice that contradicts testing logic is asked with the reason, never refused and never adopted silently. `report`: in the project's form when it keeps one, else the default; whatever the form it carries the three outcomes and "left to you" (P21), no internal names (P9), no money in files (P18), "was -- is" in an expectation question (P20), the unknown named (AR-27, AR-28)."
 
 C25. New lines after `edges`: "project differs: forms of requirements, questions and report -> the project's, found or named; else the default." / "free agent: no -- the free agent follows the project's files too; the pages add the craft."
 
-### 2.15 Part 2b `C2-3 Pages: check selection + techniques, levels, automate, regression`
+### 2.15 Part 2b C2-3
 C26. Old: "K5 `levels.md` holds no level list of its own (slices:D1)."
 New: "K5 `levels.md` holds no level list of its own (slices:D1): it cites the default rungs of `record-schema.yaml` and states that the performer maps the project's level words onto them, checking at the lowest rung where the behaviour shows (P16, P19); a project with no level a check needs (no e2e) -> a question with the reason, then the answer is followed and recorded."
 
 C27. New lines after `edges`: "project differs: level words, case store -> the project's (Д, В)." / "free agent: no -- the same pyramid judgment, with the project's words."
 
-### 2.16 Part 2b `C2-4 Pages: test code, manual pass + evidence, exploration, stand (F22)`
+### 2.16 Part 2b C2-4
 C28. Old: "`stand` points to C2-2's question rule ... leave a consequential observation unresolved."
 New: "`stand` points to C2-2's question rule when the available environments leave a consequential observation unresolved; the count of parallel groups on the project's stand is key `parallel_max`, a default the project's practice or word replaces (ruling К). `test-code`: tests go where the project keeps them and follow its norms, proposed in the test plan (ruling Г, В). `manual-pass`: proof of a manual pass is recorded by the evidence tool with the project's capture command; with none, the honest reason "executed by agent, no evidence" (P26, ruling Е)."
 
 C29. New lines after `edges`: "project differs: test places, norms, capture command, parallel groups -> the project's." / "free agent: no -- evidence by tool is the one thing kept stricter (P26)."
 
-### 2.17 Part 2b `C2-5 Pages: red analysis, bug`
+### 2.17 Part 2b C2-5
 C30. Old: "how to choose and evidence a cause; the cause list stays in `red-causes.yaml` (C3-3, part 3)."
 New: "how to choose and evidence a cause; the cause list stays in `red-causes.yaml` (C3-3, part 3), `other` with own words when none fits. `bug`: the bug is written in the project's bug form and place when it keeps one, else in the default form under the story folder (`factory/RULES.md`, Delivery and reporting); whatever the form it carries steps, expectation and source, fact, evidence and repro (G5.3)."
 
 C31. New lines after `edges`: "project differs: bug template and place -> the project's; causes -> closed with `other`." / "free agent: no -- the free agent uses the project's template too."
 
-### 2.18 Part 2b `C2-8 Stage-chain cost spike`
+### 2.18 Part 2b C2-8
 C37. Old: "a context over the host window -> that stage `unmeasured: no_move` (part 1 2a)."
 New: "a context over the host window -> rows by reference, the stage runs, its `over window` journal line counted (C3-2, W-353)."
 
@@ -254,7 +252,7 @@ Row -> ruling (where).
 - Frame 2a: record path / evidence folder -> И, А (F11); header `mode` -> И; check `level` -> Д (F12, C1), check `mode` -> И; row ids -> И, supplied ids kept; F10 format -> kept; `refusal_relaunch_max` -> К (F14); closed enums -> И.
 - Frame 2b route -> kept, P31 (F17); 2c ORDER -> kept, holds for waived stops (F27); 2c reasons -> Д; 2c debts -> kept; 2d documents, templates, budgets, forms -> sibling.
 - Frame 2e: outward -> Г (F20); comparison/night -> Ж, C0-4 (F21); hook points -> kept, Л (F21). 2f journal -> И. 2g -> sibling.
-- Frame 3: X3 -> kept; X5 -> kept; G4.2 -> Е kept; G4.4 -> kept; G5.1 -> Д (F19, F25, C14); G5.3 -> А (F22); G6.1 -> sibling (S4); G6.P -> kept, decision 1 (F15, C9); G3.C -> kept; D3 -> kept.
+- Frame 3: X3, X5, G4.4, G3.C, D3 -> kept; G4.2 -> Е kept; G5.1 -> Д (F19, F25, C14); G5.3 -> А (F22); G6.1 -> sibling (S4); G6.P -> kept, decision 1 (F15, C9).
 - C1-5 secret table -> kept, Л (F21).
 - C2-1 page form, `manifesto_goal` -> И (C23); C2-2 pages -> В (C24); C2-3 levels -> Д (C26); C2-4 stand -> kept scope, К (C28); C2-4 runner -> example only; C2-5 causes -> Д (C30).
 - C3-1: `levels` -> Д (C1); `add` absolute/dangling -> И, door "write it relative"; `check` paths -> А, Г kept (a project place under a root or 2e); batch size -> Л (C3); mode -> Ж.
@@ -264,57 +262,49 @@ Row -> ruling (where).
 - C3-5 rows (7), C3-6 rows (5), C3-7 `md` -> siblings. C3-8 kinds -> Д (C19). Small choices: `test_timeout_s` -> К; run summary -> И (C32).
 - Added: C3-1 non-UTF-8/BOM -> Л, S11 (C4); G3.3 rung -> Д (F24); X6, X7 -> Д, decision 7 (F25, F26).
 
-## 4. Third question (plan ruling З)
-Answered in the cards' `third question:` lines: C7 (`record.py`), C13 (`rows.py`, `context.py`), C17 (`exit_check.py`), C18 (`world.py`), C23 (`pages_check.py`).
+## 4. Third question (ruling З)
+In the cards: C7, C13, C17, C18, C23.
 
 ## 5. Amends entries in other files (named, not edited)
 Phase 2 (parts 3b, 4, 4-2, 4-3, 7):
 - C4-1 `run_stage.py`: `refusal_relaunch_max` door (F14); no `no_move` on window size (F16, C8); reads key `parallel_max`; the waiver move is p1b's line (S1). C4-2 `doc_sha256`: p1a's line (S3). C4-3: p1b's line (S1).
 - C4-4: `run_tests.py` reads key `test_timeout_s`, runner forms a helper (F5); `evidence.py` reads `evidence_place` and the project's capture command.
 - C4-5 hooks: unread content unknown for `secrets`/`outward_write`, door per F21.
-- A1 (2a `cut`, 2f events): К second-question check of the cut ladder -- a finding for the owner, not a quiet edit.
-- A2 (2e OUTWARD, `repositories`): Г -- roots found, proposed, confirmed by the person.
-- A3, A4, A5 (stops, `person_word`): `stops_waived` lists C3-2's stop ids (C9); C3-8 `other`.
+- A1 (cut ladder): К check -- a finding for the owner, never a quiet edit.
+- A2: Г -- roots found, proposed, confirmed by the person.
+- A3, A4, A5: `stops_waived` lists C3-2's stop ids (C9); C3-8 `other`.
 - A6 (`chat_language`): doc language only by the person's word.
-- A7 (`mock_answer_sources`, `mock_stale`): closed rows kept, `other` beside them.
+- A7: closed rows kept, `other` beside them.
 - A13 `fix_rounds_max`, A14 `timeout_runs_max`: К loop thresholds -- the work kept, the rest named, a person's word continues.
-- A15, A16, A36: nothing beyond `other`; A23: unchanged.
 - A27 (thin node values of C3-1, C3-2, C3-3, C3-8): `levels`/`rung`, `other` rows, open `level`, `delivery.sha256`, `outcome`, X7, `doc_seen`.
 Phase 3 (parts 5, 6, 8):
-- A24 (`stopped at a cap`, `nothing_beyond`, 2b filter): kept, Д.
-- A25 (`unclear`; replay rewrite max; replay over 262 144 bytes): Л -- replay kept whole by reference; rewrite max a К loop threshold with door.
-- A26 (X4, `flaky` `needs`, `findings` `outcome`): reruns before `flaky` a project default (К).
-- A28 (X4 by pointer), A29 (`stand.py`, parallel groups): К -- key `parallel_max`; the lease's reason named.
+- A24: kept, Д. A25: Л -- replay over 262 144 bytes kept whole by reference; rewrite max a К loop threshold.
+- A26: reruns before `flaky` a project default (К). A28, A29 (`stand.py`): К -- key `parallel_max`; the lease's reason named.
 - A30 (C3-3, C3-5 rows): checked against А with p1a.
 Phase 4 (part 10):
-- A31, A32, A33: levels page per C26; reasons closed with `other`. A34: unchanged.
-- A35 (severity, `severities.yaml`, bug export): Д -- severities a default vocabulary; bug form per F23/C30.
+- A31, A32, A33: levels page per C26; reasons closed with `other`. A15, A16, A23, A34, A36: unchanged beyond `other`.
+- A35: Д -- severities a default vocabulary; bug form per F23/C30.
 Measuring stand (decision 10, S12):
 - C0-4 `arm.py prepare` writes the measuring project's knowledge through `knowledge.py` for both arms before launch; roots come from the measuring card, not from findings (frame 2e).
 
 ## 6. Readers
 Brief's readers line (quoted, r0): "code readers of the spec files | `python -B forge/tools/dispatch.py context --all --owns <the spec files>` | `forge/board/plan.json`, `forge/refs.json`". `forge/board/plan.json` -- unchanged (ids kept); `forge/refs.json` -- unchanged (headings kept; F11, F17, F19, F27, C9 add text under unchanged headings; F26, C36 add table rows).
-`factory/RULES.md` (F23): Grep `factory/RULES\.md|RULES\.md`, -i, outside `forge/specs/` -> 24 files (r0); in READER_ROOTS less RECORDS: `.claude/agents/{builder,critic,designer}.md`, `.claude/skills/idea-goal/SKILL.md`, `forge/COORDINATOR.md`, `forge/PRINCIPLES.md`, `forge/rule-cuts.json`, `forge/tools/dispatch.py`, `forge/tests/test_dispatch_paths.py`, `factory/RULES.md` -- all name the file, none the line: unchanged.
-Blind spots (critic.md): transitive -- none found (estimate); built path -- none; pinned value: Grep "story's `bugs/`|e2e_ui|refusal_relaunch_max|parallel_max", -i, outside `forge/specs/` -> 1 file (`factory/RULES.md`, positive control); "bug file" -> `measure/seeded/forge/designer/T7/key.yaml` quotes a packet path, not the rule: unchanged; short stem -- n/a; prose out of scope -- phase 2-4 parts (section 5); stale base -- environment check is outside this role's tools -- a tier with Bash is needed.
+`factory/RULES.md` (F23): Grep `factory/RULES\.md|RULES\.md`, -i, outside `forge/specs/` -> 24 files (r0); in READER_ROOTS less RECORDS: `.claude/agents/{builder,critic,designer}.md`, `.claude/skills/idea-goal/SKILL.md`, `forge/{COORDINATOR,PRINCIPLES}.md`, `forge/rule-cuts.json`, `forge/tools/dispatch.py`, `forge/tests/test_dispatch_paths.py`, `factory/RULES.md` -- name the file, not the line: unchanged.
+Blind spots (critic.md): transitive -- none found (estimate); built path -- none; pinned value: Grep "story's `bugs/`|e2e_ui|refusal_relaunch_max|parallel_max", -i, outside `forge/specs/` -> 1 file (`factory/RULES.md`, control); "bug file" -> `measure/seeded/forge/designer/T7/key.yaml`, a packet path, not the rule: unchanged; short stem -- n/a; prose out of scope -- phase 2-4 parts (section 5); stale base -- environment check is outside this role's tools -- a tier with Bash is needed.
 
 ## 7. Forks (questions to the Lead)
-- Q1 (S11 mechanism, section 0 item 1): (a) escaped bytes pass the YAML reader as plane-16 private-use code points (U+10FC00 + byte) and are mapped back per scalar; a genuine code point of that range in the input sends its scalar to a `.bin` too (C4 as written); (b) a batch that is not valid UTF-8 is kept whole as one `.bin` beside the record, parsed with `errors=replace`, each affected scalar linking that file. Rec (a): per-scalar files as S11 says; (b) costs a coarser link, buys simpler code.
+- Q1 (S11 mechanism, section 0 item 1): (a) escaped bytes pass the YAML reader as plane-16 private-use code points (U+10FC00 + byte), mapped back per scalar; an input already holding that range sends its scalar to a `.bin` too (C4); (b) a non-UTF-8 batch is kept whole as one `.bin`, parsed with `errors=replace`, each affected scalar linking it. Rec (a): per-scalar files as S11 says; (b) is simpler code, a coarser link.
 
 ## 8. Small choices closed
-- `levels` keeps its name (readers C2-3, A32, A35); the new field is `rung`, free form `other: <words>`.
-- Over-window order: `reads` order, the exiting group's rows first.
-- `record_batch_max` 500 as data, door "split the batch" (own-write limit, Л).
-- Bytes file `<story>/bytes/<row-id>-<field>.bin`; field form `bytes: <path> sha256:<h>`.
-- `delivery` with no file at `path` -> refused as a dangling reference.
+- `levels` keeps its name (readers C2-3, A32, A35); new field `rung`, free form `other: <words>`.
+- Closed in the passages: over-window order (C8); `record_batch_max` 500 with its door (C3); bytes file and field form (C4); `delivery` with no file refused as dangling (C33); stop ids in one C3-2 bullet, table cells byte-identical (C9).
 - C3-1 `check` paths unchanged: a project place lies under a `repositories` root or takes 2e; S2 names no `record.py` reader of `docs_place`.
-- C3-2 stop cells: one bullet naming the stop ids; the table cells stay byte-identical.
 
 ## 9. Trail
-- Read whole: draft r0, review t-9597, seams S1-S12, plan decisions 1-10, p1b sections 2-5; part 3 C3-1..C3-3; frame 2a-2g and section 3; p1a 3.4-3.5; part 2b C2-8 head. r0 read t-9211, t-9587, `factory/RULES.md`, the amended-by map, part 2b C2-1..C2-5, part 3 C3-4, C3-8, sections 3-5.
-- Greps (each pattern hit = its own control): new old quotes over part 3 = 8 lines for 9 patterns (two on one line), over the frame = 4 for 4; `over the host window` -> part 2b C2-8 and frame 2a, 1 each; `NON_PRINTABLE` in PyYAML's `reader.py` -> the regex, read directly. r0: amends terms over parts 4-10 (80-line cap reached: phase 2-4 designers re-walk their amends); READER_ROOTS = forge/, factory/, .claude/, measure/tools/, .github/, CLAUDE.md, AGENTS.md; RECORDS = forge/specs/, forge/owner-words.yaml, forge/worklist.yaml, logs/journal/.
-- Not read: parts 3b, 4, 4-2, 4-3, 5, 6, 7, 8, 10 bodies; `forge/owner-words.yaml`.
-- Facts from `facts:`: spec parts unchanged since 02.12 (git log, 0 lines).
-- Size: line-length histogram by Grep (no shell), `estimate, not verified`; the Lead runs `python -B -c "import os;print(os.path.getsize('forge/specs/20261208-spec-walk-p1c-levels-frame-pages-draft.md'))"`.
+- Read: draft r0, review t-9597, seams (S1, S2 refined 08.12), plan decisions 1-10, p1b sections 2-5; part 3 C3-1..C3-3; frame 2a-2g, section 3; p1a 3.4-3.5; part 2b C2-8 head. r0: t-9211, t-9587, RULES, amended-by map, C2-1..C2-5, C3-4, C3-8, part 3 sections 3-5.
+- Greps (each hit its own control): new old quotes, part 3 = 8 lines for 9 patterns, frame = 4 for 4, anchors F13, F15, C38 = 1 each; `over the host window` -> C2-8, frame 2a; `NON_PRINTABLE` read directly. r0: amends terms over parts 4-10 (80-line cap); READER_ROOTS = forge/, factory/, .claude/, measure/tools/, .github/, CLAUDE.md, AGENTS.md; RECORDS = forge/specs/, forge/owner-words.yaml, forge/worklist.yaml, logs/journal/.
+- Not read: parts 3b, 4-8, 10 bodies; `forge/owner-words.yaml`. Fact used: spec parts unchanged since 02.12 (`facts:`).
+- Size: Grep line-length histogram, `estimate, not verified`; the Lead runs `python -B -c "import os;print(os.path.getsize('forge/specs/20261208-spec-walk-p1c-levels-frame-pages-draft.md'))"`.
 
 ## Fix round 2
 - F1: fixed in F3, F7, F15, C9, section 1 axis 9 (decision 1); r0's Q1-Q4 closed by decisions 1, 10, 9, 5.
@@ -325,4 +315,4 @@ Blind spots (critic.md): transitive -- none found (estimate); built path -- none
 - F7: fixed in C15, C34, C35. F8: fixed in F26, C33, C38, C36, C15; K ids numbered here.
 - F9: fixed in F1, F11, F17, C9, C28, C32. F10: fixed in F21, section 5.
 - F11: fixed in section 3. F12: fixed in C37. F13: fixed in F22.
-- Seams: S1 F3, F7, F15, F27, C9, C10; S2 F1, F11, F17, C9, C32; S3 C33; S5 C15, C34, C35; S6 F26, C33, C38, C36; S7 C38; S11 C4, F13; S12 F21, section 5; S4, S8-S10 other drafts'.
+- Seams: S1 F3, F7, F15, F27, C9, C10; S2 F1, F11, F17, C32; S3 C33; S5 C15, C34, C35; S6 F26, C33, C38, C36; S7 C38; S11 C4, F13; S12 F21, s.5; S4, S8-S10 others'.

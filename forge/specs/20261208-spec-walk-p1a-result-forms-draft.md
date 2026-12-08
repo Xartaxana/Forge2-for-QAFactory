@@ -1,10 +1,10 @@
 # Spec walk, phase 1a: result forms -- frame 2d, frame axis 6, C3-5, C3-7 (t-9592, designer draft r2)
 
-Brief: plan `forge/specs/20261208-spec-walk-light-plan.md` v4 ("plan spec-walk": rulings А (forms are defaults), Б, Д, Е, Ж, З, И, the kept-fixed table, owner answers 08.12.2026 = W-374, decisions 1-10 of "Развилки первой фазы"); seams `forge/specs/20261208-spec-walk-p1-seams.md` S1-S12; review `forge/specs/reviews/20261208-spec-walk-p1a-review.md` (t-9595); inventory `forge/specs/recon/20261202-t-9211-fixed-things-frame-c0-c3.md`; owner words W-305, W-353, W-374. Only this file is written; the Lead applies section 3 with the sibling drafts p1b, p1c.
+Brief: plan `forge/specs/20261208-spec-walk-light-plan.md` v4 ("plan spec-walk": rulings А (forms are defaults), Б, Д, Е, Ж, З, И, kept-fixed table, W-374, decisions 1-10 of "Развилки первой фазы"); seams `forge/specs/20261208-spec-walk-p1-seams.md`; review `forge/specs/reviews/20261208-spec-walk-p1a-review.md` (t-9595); inventory `forge/specs/recon/20261202-t-9211-fixed-things-frame-c0-c3.md`; W-305, W-353. The Lead applies section 3 with p1b, p1c.
 
 ## Revision r2
 
-Full rewrite (section 1 touched). Plan decisions 2, 3, 4, 5, 6, 8, 9 and seams S1, S2, S3, S4, S5, S7, S8 are written as rules where they fall (3.1-3.5, 5); decisions 1, 7, 10 and seams S6, S9-S12 are not this draft's passages. One line per finding: section "Fix round 2".
+Full rewrite. Plan decisions 2-6, 8, 9 and seams S1-S5, S7, S8 (S1, S2 as refined 08.12) are written as rules in 3.1-3.5 and 5; decisions 1, 7, 10, seams S6, S9-S12 are not this draft's. Per finding: "Fix round 2".
 
 ## 0. Manifest
 
@@ -20,29 +20,29 @@ Full rewrite (section 1 touched). Plan decisions 2, 3, 4, 5, 6, 8, 9 and seams S
 - axes 1, 2, 5, 8, 11, 12: not touched; no key read here names a language or a project.
 - axis 3: not touched (ruling Е is phase 2, C4-4). axis 4: not touched; `readiness` stays a field the facts read.
 - axis 6 (delivery targets): CHANGED -- form and place of every result kind become defaults (ruling А); 3.2.
-- axis 7 (stand, permissions): not touched; a place outside the write roots takes the 2e road; result place keys are the person's (decision 8, S2).
-- axis 9 (stops, forms, who answers): stops and the four question forms stay (kept-fixed table); the waiver (key `stops_waived`, S1) is p1c's text in axis 9 and 2a `at_stop`; here a waived stop's document is still written, critic-read and D1-checked (2c ORDER holds).
-- axis 10 (document language): not touched -- `doc_language` only by the person's word (owner 25.11; A6); the code-built English fallback line goes with the code-built document.
-- axis 13 (first story without onboarding): kept -- no word and no project form found -> the default form and place.
+- axis 7 (stand, permissions): not touched; a result place inside the roots the person granted follows the project's way without a question; outside them it is the person's (decision 8, S2 as refined), else the 2e road.
+- axis 9: stops and four question forms stay; the waiver (`stops_waived`, S1) is p1c's text; a waived stop's document is still written, critic-read, D1-checked (2c ORDER).
+- axis 10: not touched -- `doc_language` only by the person's word (A6); the code-built fallback line goes.
+- axis 13: kept -- no word, no project form -> the default form and place.
 
 ### 1.2 Invariants touched and the change check of each
 
-- AR-29, P27 (code judges shape, joins, presence; meaning by the critic): KEPT -- code no longer counts lines or fills sections; agreement of document and facts is the critic's. Check: no predicate in 3.5 reads document text; D1 reads a row, a file's existence and its hash.
-- Frame 2c order invariant ("the person never sees a document the critic has not seen"): KEPT and made checkable -- D1 hashes the file at the check against the critic's `doc_sha256`. Check: 3.5 D1; 1.3.
-- P21, P9, P18, P20, AR-27, AR-28 (kept-fixed content rows): KEPT in any form, written even when the chosen form lacks them; no factory line or id injected into a document (P9). Check: C3-5 "Content held in any form" and edges.
-- P24 and every default-form item: KEPT -- the items of the old C3-5 table, the bug form and C4-8's export stay default-form items; only the budgets go. Check: 3.3 table against the old C3-5 table and C4-8 Delivers.
-- AR-1 (closed variety in data): KEPT -- default forms and the `md` row are data; no language or project name in code.
+- AR-29, P27 (code: shape, joins, presence; meaning: the critic): KEPT -- code no longer counts or fills; agreement is the critic's. Check: no predicate in 3.5 reads document text; D1 reads a row, a file and its hash.
+- Frame 2c invariant ("the person never sees a document the critic has not seen"): KEPT, now checkable -- D1 hashes the file against the critic's `doc_sha256`. Check: 3.5 D1; 1.3.
+- P21, P9, P18, P20, AR-27, AR-28 (kept-fixed content rows): KEPT in any form, written even when the form lacks them; nothing factory-made injected (P9). Check: C3-5 "Content held in any form", edges.
+- P24 and every default-form item: KEPT -- old C3-5 table items, bug form, C4-8 export items; only budgets go. Check: 3.3 table vs the old table and C4-8 Delivers.
+- AR-1 (variety in data): KEPT -- default forms and `md` row are data; no language or project name in code.
 - AR-4 (relative paths): KEPT -- `docs_place` and delivery paths relative to the project root.
-- AR-16, D3 (every text to the person via `ask.py`, citing document ids): unchanged.
-- AR-23 (empty outcome per section): KEPT -- facts print `empty-outcomes.yaml` words and `not recorded: <section>`.
-- X5, frame 2e (outward): unchanged -- a place outside the write roots or a publication needs the person's permission; comparison and night unchanged (ruling Ж).
-- factory/RULES.md, Universality across projects ("Every form of the factory is a default"; "Every factory node answers two questions"): APPLIED in C3-5, C3-7. Check: DoD (3).
-- factory/RULES.md, Text shown to a person, Delivery and reporting (three verdict words; "Left with you" lists every item): kept -- facts compute them, the critic checks the document carries them.
-- factory/RULES.md, One action one way ("one artifact, one writer"): document -> its performer; facts -> `docs_build.py`; record rows -> `record.py`; the critic's read version -> `critic.py`; no second road for cases and bugs (decision 3).
+- AR-16, D3 (text to the person via `ask.py`, citing ids): unchanged.
+- AR-23 (empty outcome): KEPT -- facts print `empty-outcomes.yaml` words, `not recorded: <section>`.
+- X5, frame 2e (outward): unchanged -- outside the roots, `outward: true` or publication needs the person's permission; comparison and night unchanged (ruling Ж).
+- factory/RULES.md, Universality across projects (forms are defaults; two questions per node): APPLIED in C3-5, C3-7. Check: DoD (3).
+- factory/RULES.md, Text shown to a person, Delivery and reporting (three verdict words; "Left with you" whole): kept -- facts compute, the critic checks.
+- factory/RULES.md, One action one way (one artifact, one writer): document -> performer; facts -> `docs_build.py`; rows -> `record.py`; read version -> `critic.py`; no second road for cases and bugs (decision 3).
 
 ### 1.3 Direction of error and adversarial inputs
 
-D1 changes from a size check to the gate of the order invariant; the critic takes the agreement check from code. Direction: toward a debt -- no live `delivery` row, no file at its `path`, or a file whose sha256 at the check differs from the `doc_sha256` of the critic's last round on that document is a debt, never `met`. Refused inputs: the performer edits the document after the last critic round with no new row (D1 hashes the file, not the row); or with a new row (the critic's hash still differs); a performer's `add` of a critic round row (written only through `critic.py`; C3-1 text by p1c, fork Q2); a `docs_place` or `path` outside the write roots (2e, X5); a hand-edited facts file (rewritten on every `facts` call; the critic reads the file whose sha256 that call printed); a document claiming `passed` where the facts say `evidence missing` (critic finding, G4.C/G6.C).
+D1 turns from a size check into the gate of the order invariant; the critic takes agreement from code. Direction: toward a debt -- no live `delivery` row, no file at `path`, or a file sha256 at the check unlike the critic's last `doc_sha256` on it: debt, never `met`. Refused: an edit after the last critic round, with or without a new row (D1 hashes the file); a performer's `add` of a critic round row (only via `critic.py`; fork Q2); a `docs_place` or `path` outside the roots (2e, X5); a `delivery` target with no C3-7 row (counted outward: X5, a waived G6.P still asked); a hand-edited facts file (rewritten each `facts` call; the critic reads the file of the printed sha256); a document saying `passed` where facts say `evidence missing` (critic, G4.C/G6.C).
 
 ### 1.4 Checks added or altered (owner, class)
 
@@ -52,30 +52,30 @@ D1 changes from a size check to the gate of the order invariant; the critic take
 | G6.1: D1 for `test_report` | data (code) | presence |
 | document agrees with its facts | judgment (critic; Lead/person tier accepts) | judgment (P27) |
 | kept-fixed content rows hold in the chosen form | judgment (critic) | judgment (P27) |
-| `docs_place` or a delivery place outside the write roots | data (code), X5 unchanged | safety |
+| `docs_place` or a delivery place outside the write roots; a target with `outward: true` or no row | data (code), X5 unchanged | safety |
 | D2 | data, unchanged | xref |
 
 ## 2. Rulings, one row per t-9211 row of these cards
 
-| key | ruling | outcome | text |
+| key (`t-9211 / ...`) | ruling | outcome | text |
 |---|---|---|---|
-| t-9211 / Frame 2d / documents | А; kept-fixed "stops" | document per stop stays; form and place: word -> found project form -> default | 3.1 |
-| t-9211 / Frame 2d / templates | А | default forms, never filled by code | 3.1, 3.3 |
-| t-9211 / Frame 2d / budgets | А (W-353), decision 2 | removed; any length, never a debt | 3.1, 3.5 |
-| t-9211 / Frame 2d / forms | kept-fixed "stops" | four question forms stay; `bug_or_not` body form and limits go by А | 3.1 |
-| t-9211 / Frame 1 / axis 6 | А | `accept_target` (word or found way) -> default row; unknown -> `md` preview + authorized tool | 3.2 |
-| t-9211 / C3-5 / templates | А, З | performer writes in the form taken; `docs_build.py` gives facts | 3.3 |
-| t-9211 / C3-5 / manual_pass_report | А, Е | inline or linked evidence by the project's way; evidence tool-recorded (P26) | 3.3 |
-| t-9211 / C3-5 / trace outcomes | А (class O, not И) | facts keep the factory's words; the document may map them; unknown never passed (AR-27) | 3.3 |
-| t-9211 / C3-5 / bug form | А | defaults `q-bug-or-not.md`, `export-bugs.md`; project template wins; `bugs` fields, G5.3 stay | 3.3 |
-| t-9211 / C3-5 / budgets | А (W-353), decision 2 | removed; D1 = presence + version | 3.3, 3.5 |
-| t-9211 / C3-5 / language | kept-fixed "language by the person's word" | `doc_language` stays; fallback line goes | 3.3 |
-| t-9211 / C3-5 / export | А, З, decision 3 | export templates become default forms; `export_md.py` leaves | 3.3, 5 |
-| t-9211 / C3-7 / `md` target | А | default row per result kind; `tool:` leaves | 3.4 |
-| t-9211 / other way / C3-7 edges | kept (a door) | extended: a project place under the roots is not outward | 3.4 |
-| t-9211 / other way / C3-5 language fallback | superseded by the language row | -- | 3.3 |
+| Frame 2d / documents | А; kept-fixed "stops" | document per stop stays; form, place: word -> found form -> default | 3.1 |
+| Frame 2d / templates | А | default forms, never filled by code | 3.1, 3.3 |
+| Frame 2d / budgets | А, decision 2 | removed | 3.1, 3.5 |
+| Frame 2d / forms | kept-fixed "stops" | four forms stay; `bug_or_not` body by А | 3.1 |
+| Frame 1 / axis 6 | А | `accept_target` -> default row; unknown -> preview + authorized tool | 3.2 |
+| C3-5 / templates | А, З | performer writes; `docs_build.py` gives facts | 3.3 |
+| C3-5 / manual_pass_report | А, Е | evidence inline or linked by the project's way, tool-recorded (P26) | 3.3 |
+| C3-5 / trace outcomes | А (class O, not И) | facts keep factory words; unknown never passed (AR-27) | 3.3 |
+| C3-5 / bug form | А | project template wins; `bugs` fields, G5.3 stay | 3.3 |
+| C3-5 / budgets | А, decision 2 | removed; D1 = presence + version | 3.3, 3.5 |
+| C3-5 / language | kept-fixed language | `doc_language` stays; fallback line goes | 3.3 |
+| C3-5 / export | А, З, decision 3 | templates -> default forms; `export_md.py` leaves | 3.3, 5 |
+| C3-7 / `md` target | А | default row; `tool:` leaves | 3.4 |
+| other way / C3-7 edges | kept | + project place under the roots not outward | 3.4 |
+| other way / C3-5 language fallback | superseded | -- | 3.3 |
 
-Named, ruled elsewhere: Frame 2a evidence folder (А via И; key `evidence_place`, S2, p1b); C3-6 `accept_target` and absent "evidence folder, report folder" (p1b); Frame 3 G5.3 (p1c); G6.P (stays; S1 exception (a)).
+Ruled elsewhere: 2a evidence folder (`evidence_place`, S2, p1b); C3-6 `accept_target`, absent "evidence folder, report folder" (p1b); G5.3 (p1c); G6.P (stays; S1 (a)).
 
 ## 3. Changed passages (old quote -> full new text)
 
@@ -95,7 +95,7 @@ Old: "- axis 6: delivery targets by result kind" ... "name what was actually del
 
 New:
 
-- axis 6: held by key|table -- destination and form per result kind (cases, bugs, report, person documents): key `accept_target` (C3-6: the person's word, or the project's own way found by the performer -- its case manager, tracker, report folder) and key `docs_place` for documents -> the default `md` row (C3-7) and default forms (C3-5); the run names, per result kind, which it took. Unknown target -> keep the `md` preview and use any authorized project tool; a place outside the write roots or any publication -> the 2e road and X5 (a person's permission; never in comparison or night). Name what was actually delivered, where.
+- axis 6: held by key|table -- destination and form per result kind (cases, bugs, report, person documents): key `accept_target` (C3-6: the person's word, or the project's own way found by the performer -- its case manager, tracker, report folder) and key `docs_place` for documents -> the default `md` row (C3-7) and default forms (C3-5); the run names, per result kind, which it took. Unknown target -> keep the `md` preview and use any authorized project tool; a target row with `outward: true` (C3-7), a place outside the write roots or any publication -> the 2e road and X5 (a person's permission; never in comparison or night); the `md` preview is not outward. Name what was actually delivered, where.
 
 ### 3.3 C3-5 Person documents; templates (file: `...-part3.md`)
 
@@ -118,17 +118,17 @@ New:
 
 - The items are content, not a layout: the form taken orders, names and merges them its own way; an item it has no place for is added in its style.
 - Who writes: the stage performer its document, the `reds` performer the `bug_or_not` body, the delivering performer cases and bugs (C3-7), as author text in the form taken in this order: the person's word on the form (a knowledge entry citing her answer, C3-6; plan spec-walk ruling Б) -> a form the project keeps, found by the performer (its report or bug template, earlier stories' documents), followed without a question -> the default form. The form taken is the `form` field of the document's `delivery` row (`word:<answer id>|project:<path>|default`); nothing is added to the document for it: a project form followed exactly gets no factory line or id (P9, W-353); the document may say in its own words which form it follows. A project way that forbids a content row below is asked, with its reason (factory/RULES.md: a question, never a refusal, never a silent adoption).
-- Where: key `docs_place` (C3-6; default `<story>/docs/`; the person's only: a folder found in the project is offered by one question, the default used until she answers); file name in the form's style, default `<id>.md`; relative to the project root (AR-4); outside the write roots -> the 2e unknown-root road. The performer records a `delivery` row through `record.py` (`target: person`, `doc`, `path`, `form`; `record.py add` computes `sha256` from the file; fields per C3-1) when the document is written and after any change; D1 never trusts that hash, it hashes the file at the check.
+- Where: key `docs_place` (C3-6; default `<story>/docs/`): a documents folder the performer finds inside the roots the person already granted (`repositories`, `work_root`) is the project's way, followed without a question and recorded `found:<how>`; a place outside those roots is the person's only (one question; the default used until she answers), and a write there takes the 2e unknown-root road; file name in the form's style, default `<id>.md`; relative to the project root (AR-4). The performer records a `delivery` row through `record.py` (`target: person`, `doc`, `path`, `form`; `record.py add` computes `sha256` from the file; fields per C3-1) when the document is written and after any change; D1 never trusts that hash, it hashes the file at the check.
 - `docs_build.py facts --story <s> (--doc <id> | --form bug_or_not) [--group <g>]`: reads the live record through `record.py load` and key `docs_place`, writes `<story>/facts/<id>.yaml`; stdout only `ok <path> <sha256>`. Facts per document: the numbers (requirements by placement and source kind; checks by level x mode; obligations by outcome from `passed, bug, waiting, blocked, not_run, unreachable, deferred, not_planned`), the three-outcome verdict computed as before (P21), links (row ids; run and evidence paths relative to the project root), the document's place, and these lists, each whole: Not proven; Left to you (`readiness`, `executable_where`, regression); Not critiqued (late rows, frame 2c); Added after approval (`seq > approved_plan_seq`); Open questions; What you decided (verbatim); Reasons with their `reason_verdicts` and passes, by name; rows awaiting the person's decision; Factory defects; Goes outward (per result kind, C3-7); traceability, one row per (requirement, obligation) with each linked test and outcome, many-to-many kept (an obligation with three tests is one row listing three; a test serving two obligations appears in both). For `bug_or_not`: per bug draft its record fields. No form, no wording, no count of lines or bytes. Facts are a working file the person never gets (plan 1в issue rule 1); performer and critic read them.
 - Content held in any form (kept-fixed table; judged by the critic, P27): the three outcomes and Left to you whole (P21); no factory names or ids in what the person reads (P9); no money figure (P18); was -> is in an expectation question (P20); the unknown named, never shown as passed (AR-27, AR-28); in `understanding` every requirement placed in checking / not checking (D2, code xref over record rows, unchanged); a row awaiting the person's decision never hidden; each row written even when the form taken has no place for it.
-- Order (frame 2c, kept, for a waived stop too): the document exists before the exit rules end; `docs_build.py facts`; the critic reads document and facts and records the file's sha256 (`doc_sha256`, C4-2); each fix round the performer revises, facts are rewritten, the critic re-reads; `after_critic` D1, G6.1; then the stop (waited on, or passed by the person's waiver, frame 2a `at_stop`). Code never judges agreement.
+- Order (frame 2c, kept, for a waived stop too): the document exists before the exit rules end; `docs_build.py facts`; the critic reads document and facts and records the file's sha256 (`doc_sha256`, C4-2); each fix round the performer revises, facts are rewritten, the critic re-reads; `after_critic` D1, G6.1; then the stop (waited on, or passed by the person's waiver, frame 2a `at_stop`; G6.P is never passed in a story with a `delivery` row whose target has `outward: true`, C3-7). Code never judges agreement.
 - owns: C:/QAFactory/forge2-repo/factory/data/person-docs.yaml, C:/QAFactory/forge2-repo/factory/templates/, C:/QAFactory/forge2-repo/factory/tools/docs_build.py, C:/QAFactory/forge2-repo/factory/tests/test_docs_build.py
 - deps: C3-1 (`load`, `delivery` row, the critic round's `doc_sha256`), C3-2 (`context.py` prints the default form, the form taken, the facts path), C3-6 (`docs_place`, `doc_language`, `stops_waived`, form entries), C3-7; F1, F2, F3, F4, F13; N4 (facts before the critic, rewritten each fix round), N2 (checklist and report read `expectations`).
 - keys: K1 every number in the facts equals a count over the live record; K2 stale and superseded rows never in the facts; K3 a default form holds no factory field, file, tool or row id (template test, F13 (a)); K4 every requirement placed in check / not check in the `understanding` facts (D2 view); K5 empty section -> its words, absent -> `not recorded: <section>`, never omitted; K6 300 requirements -> facts whole, every row listed, no refusal; K7 missing evidence file -> `evidence missing: <id>`, never `passed`.
-- project differs: document form -> the person's word, else the project's form found, else the default; recorded in the `delivery` row, not the document. Place -> `docs_place` (the person's word; a found folder offered by one question), else `<story>/docs/`. Length -> no limit. Language -> only the person's word (`doc_language`, A6); default English, printed. Bug and case form -> the project's template, else `export-bugs.md` / `export-cases.md`; the record's `bugs` fields stay. Outcome words -> the project's may stand in the document, facts keep the factory's. Severity words -> the project's (ruling Д; A35, phase 4). Evidence inline or linked -> the project's way, still tool-recorded (P26, ruling Е). Document per stop -> fixed by the stage rows; a stop waived by the person's word (`stops_waived`) keeps its document, critic and D1. `person-docs.yaml`, facts file: n/a -- package-internal.
+- project differs: document form -> the person's word, else the project's form found, else the default; recorded in the `delivery` row, not the document. Place -> `docs_place`: a folder found inside the granted roots followed without a question, a place outside them only by the person's word, else `<story>/docs/`. Length -> no limit. Language -> only the person's word (`doc_language`, A6); default English, printed. Bug and case form -> the project's template, else `export-bugs.md` / `export-cases.md`; the record's `bugs` fields stay. Outcome words -> the project's may stand in the document, facts keep the factory's. Severity words -> the project's (ruling Д; A35, phase 4). Evidence inline or linked -> the project's way, still tool-recorded (P26, ruling Е). Document per stop -> fixed by the stage rows; a stop waived by the person's word (`stops_waived`) keeps its document, critic and D1. `person-docs.yaml`, facts file: n/a -- package-internal.
 - free agent: no -- the performer writes as a free agent would, in the project's form and place at any length; code adds what a free agent counts by hand (numbers, verdict, unverified lists, traceability) and the version check keeping the critic before the person; nothing refused for form or size.
 - third question (`docs_build.py`): a small helper of the record form -- numbers, links and whole lists, the reference the critic checks the document against (P27); it no longer builds, cuts or counts a document (plan spec-walk ruling З, W-353).
-- edges: a project form followed exactly -> no factory line, field or id injected (W-353, P9); a project form missing a kept-fixed content row (P21, P9, P18, P20, AR-27) -> the row still written, in its style; any length -> never cut, never a debt; the document edited after the critic's last round -> D1 unmet, the stop not reached until the critic re-reads the file (frame 2c; with rounds spent the re-read still runs, findings to the report); `doc_language` not `en` -> written in it, default headings translated by the performer; a found form in another language -> its structure, the text in `doc_language`; the person's word vs a found form -> the word; two project forms found -> the one in current use, both named in a `findings` row; found folder, no answer yet -> default place meanwhile, work goes on; comparison and night -> default place under the clone's `work_root`, the project place named in the report; a document outside `<story>/` -> evidence links relative from its place; record section absent -> `not recorded: <section>`; evidence missing -> `evidence missing: <id>`; no bug drafts -> no `bug_or_not` body (C4-3); facts before the stage ran -> what is recorded, `not recorded` lines, never a refusal.
+- edges: a project form followed exactly -> no factory line, field or id injected (W-353, P9); a project form missing a kept-fixed content row (P21, P9, P18, P20, AR-27) -> the row still written, in its style; any length -> never cut, never a debt; the document edited after the critic's last round -> D1 unmet, the stop not reached until the critic re-reads the file (frame 2c; with rounds spent the re-read still runs, findings to the report); `doc_language` not `en` -> written in it, default headings translated by the performer; a found form in another language -> its structure, the text in `doc_language`; the person's word vs a found form -> the word; two project forms found -> the one in current use, both named in a `findings` row; a found folder inside the granted roots -> used, no question; a found folder outside them, no answer yet -> default place meanwhile, work goes on; comparison and night -> default place under the clone's `work_root`, the project place named in the report; a document outside `<story>/` -> evidence links relative from its place; record section absent -> `not recorded: <section>`; evidence missing -> `evidence missing: <id>`; no bug drafts -> no `bug_or_not` body (C4-3); facts before the stage ran -> what is recorded, `not recorded` lines, never a refusal.
 - test: `factory/tests/test_docs_build.py` one table, strongest first: facts numbers and verdict equal the record | P21, frame 2d; lists whole at 300 rows | W-353; stale and superseded out | frame 2a "Derived"; empty, absent, evidence missing | AR-23, AR-28; many-to-many traceability | plan 1в; default forms hold every table item, no factory name | F13 (a); battery on record author fields (huge, nested markdown, non-UTF-8, empty) | rule 11.
 
 ### 3.4 C3-7 Delivery targets (only `md`) (file: `...-part3.md`)
@@ -137,10 +137,10 @@ Old: from "- Delivers: `delivery-targets.yaml`, one row" to "- test: rows in `fa
 
 New:
 
-- Delivers: `delivery-targets.yaml`, one DEFAULT row: `id: md`, `writes: [cases, bugs, report]`, `where: <work_root>/stories/<id>/delivery/md/`, `outward: false`, `preview: true`, `forms: [export-cases.md, export-bugs.md, test_report.md]` (C3-5 default forms). A default per result kind, never a requirement on the project: destination and form are key `accept_target` (C3-6: the person's word, or the project's own way found by the performer and recorded `found:<how>` -- case manager, tracker, report folder; an outward one still needs X5's permission) -> this row. The performer writes each result itself in the form taken (no export tool: plan spec-walk ruling З) and records a `delivery` row per result through `record.py` (`target`, `path` or receipt, `form`; `sha256` by `record.py add`; fields per C3-1). The run names, per result kind, which it took. Readers: `docs_build.py facts` "Goes outward" (C3-5), `exit_check.py` X5 (`outward: false` needs no permission), `context.py` (destination per result kind, C3-2), key `accept_target` (C3-6; readers `docs_build.py`, `exit_check.py`, `context.py`).
+- Delivers: `delivery-targets.yaml`, one DEFAULT row: `id: md`, `writes: [cases, bugs, report]`, `where: <work_root>/stories/<id>/delivery/md/`, `outward: false`, `preview: true`, `forms: [export-cases.md, export-bugs.md, test_report.md]` (C3-5 default forms). A default per result kind, never a requirement on the project: destination and form are key `accept_target` (C3-6: the person's word, or the project's own way found by the performer and recorded `found:<how>` -- case manager, tracker, report folder; an outward one still needs X5's permission) -> this row. The performer writes each result itself in the form taken (no export tool: plan spec-walk ruling З) and records a `delivery` row per result through `record.py` (`target`, `path` or receipt, `form`; `sha256` by `record.py add`; fields per C3-1). The run names, per result kind, which it took. Every target row carries `outward` (true when the write leaves the roots the person granted or publishes: tracker, case manager, MR); it is the one outward test: the `md` preview is not outward; a project folder inside the granted roots is recorded as target `md` with its found `path` (not outward); a `delivery` row naming a target with no row counts as outward. Readers: `docs_build.py facts` "Goes outward" (C3-5), `exit_check.py` X5 (`outward: false` needs no permission), `run_stage.py` (a waived G6.P is still asked in a story with an `outward: true` delivery, C4-1 amend by p1b), `context.py` (destination per result kind, C3-2), key `accept_target` (C3-6; readers `docs_build.py`, `exit_check.py`, `context.py`).
 - owns: C:/QAFactory/forge2-repo/factory/data/delivery-targets.yaml
 - deps: C3-1, C3-2, C3-5, C3-6.
-- keys: K1 `rows.py load()` reads the row; K2 W1 finds a reader for each field; K3 no field names a tool.
+- keys: K1 `rows.py load()` reads the row; K2 W1 finds a reader for each field; K3 no field names a tool; K4 a row without `outward` refused at load, naming the file (AR-28).
 - project differs: destination per result kind -> `accept_target` (word or found way), else `md` under `<work_root>/stories/<id>/delivery/md/`. Form of cases and bugs -> the project's template, else the C3-5 defaults. Which results are delivered -> the person's word or the project's way (no case export kept -> none, said in the report). Unknown target -> `md` preview kept and any authorized project tool. `delivery-targets.yaml`: n/a -- package-internal.
 - free agent: no -- a free agent delivers where and how the project delivers; the factory does the same, keeps a local preview, and adds only the permission gate for outward writes (X5, safety) and a record of what went where.
 - edges: an unbundled target can be reached by the project's authorized tool using the same delivery contract, with a local `md` preview. The agent can use a new source or target as soon as it has the applicable access and a way to work with it. A project place under the write roots -> used, not outward, paths relative (AR-4); outside them or any publication -> the 2e road and X5. The report gives each result its destination, actual receipt or reason it was left undelivered. After an ambiguous write, reconcile at that destination before retrying. Comparison and night -> no outward target, `md` under the clone only, the rest named in the report (frame 2e, P8). Phase 7 tests simultaneous typed targets, a reachable unbundled target and an unavailable destination that leaves the rest of the work usable.
@@ -152,8 +152,8 @@ New:
 - Frame 2a state table, row `in_critic`, When cell. Old: "`exit` rules met, preview built, stage has a critic". New: "`exit` rules met, document written, facts given, stage has a critic".
 - Row `fix_round`, Move cell tail. Old: "no critic: relaunch with the person's words, rebuild -> `at_stop`". New: "no critic: relaunch with the person's words, the performer revises the document -> `at_stop`".
 - Row `at_stop`, When cell (p1c rewrites this row's Move cell; the strings are disjoint). Old: "rules met, document built, stage has a stop". New: "rules met (D1 incl.), document written, stage has a stop".
-- Frame 3 row D1. Old: "| D1 | document and form budgets; `after_critic` (2c ORDER) | docs | data | shape | debt |". New: "| D1 | each due document or form present: a live `delivery` row `target: person` for it and its file at `path`; at G3, G4, G6 also the sha256 of the file at the check equals the `doc_sha256` of the critic's last round on that document; `after_critic` (2c ORDER) | docs | data | presence, xref | debt |".
-- Frame 3 row G6.1. Old: "| G6.1 | report built by `docs_build.py` after the last fix round; `after_critic` | delivery | data | presence | debt |". New: "| G6.1 | D1 for `test_report`; `after_critic` | delivery | data | presence | debt |".
+- Frame 3 row D1. Old: the one line starting "| D1 | document and form budgets;". New: "| D1 | each due document or form present: a live `delivery` row `target: person` for it and its file at `path`; at G3, G4, G6 also the sha256 of the file at the check equals the `doc_sha256` of the critic's last round on that document; `after_critic` (2c ORDER) | docs | data | presence, xref | debt |".
+- Frame 3 row G6.1. Old: the one line starting "| G6.1 | report built by `docs_build.py`". New: "| G6.1 | D1 for `test_report`; `after_critic` | delivery | data | presence | debt |".
 - Frame 3 row G6.C, reads cell. Old: "record, report preview". New: "record, report and its facts".
 - Frame 2a "Readers:" line. Old: "- Readers: `context.py`, `exit_check.py`" ... "`export_md.py`, `dashboard.py`." New: "- Readers: `context.py`, `exit_check.py`, `world.py`, `docs_build.py`, `run_stage.py`, `critic.py`, `ask.py`, `dashboard.py`."
 - Frame section 4, row C3-5. Old: "| C3-5 | Person documents; templates incl. `q-bug-or-not.md`, C4-8's |". New: "| C3-5 | Person documents; templates: default forms incl. `q-bug-or-not.md`, `export-cases.md`, `export-bugs.md` |" (rest of the row unchanged; the name keeps the heading's words).
@@ -161,7 +161,7 @@ New:
 
 ## 4. The third question
 
-`docs_build.py` (C3-5): a small helper of the record form; shrinks to `facts` (3.3). `export_md.py` (C4-8): neither gate, nor safety, nor helper -- two files by two templates the performer now writes in the form taken; leaves (ruling З, decision 3); its templates and every item of C4-8's Delivers stay as C3-5 default forms; the C4-8 body is phase 2's (section 5).
+`docs_build.py`: a helper, shrinks to `facts` (3.3). `export_md.py` (C4-8): neither gate, safety nor helper; leaves (ruling З, decision 3); its items stay as C3-5 default forms; C4-8 body: phase 2 (5).
 
 ## 5. Amends entries in other files
 
@@ -169,31 +169,31 @@ New:
 
 | card (file, phase) | fixes in C3-5 / 2d / C3-7 | required change |
 |---|---|---|
-| A2 (part4, 2) | test_plan "Where tests go"; field `sets_keys` | default-form item (ruling Г: performer proposes, person confirms); `sets_keys` stays (approval data) |
-| A3 (part4, 2) | "Requirements added after the understanding"; "Added after approval" | facts item; "rebuilds the report" -> the performer revises it, facts rewritten |
-| A4 (part4, 2) | "exploration: goal and time cap"; "Looked at beyond the requirements" + count | facts item (count by code); default-form item |
-| A5 (part4, 2) | 2d "repository file and chat text from the same rows"; understanding sections; edge "over 40 lines"; K "byte-equals a fresh build" | 40-line edge and byte-equal build go; sections -> default-form items; the D4 rows-file road stays |
-| A6 (part4, 2) | `docs_build.py --chat --lang`; `templates/<chat_language>/`; English fallback | chat text by the performer in `chat_language`; template-language fallback only for launcher-built question forms (C4-3) |
+| A2 (part4, 2) | "Where tests go"; `sets_keys` | default-form item (ruling Г); `sets_keys` stays |
+| A3 (part4, 2) | "Requirements added after the understanding"; "Added after approval" | facts item; "rebuilds the report" -> the performer revises it |
+| A4 (part4, 2) | "exploration: goal and time cap"; "Looked at beyond" + count | facts item (count by code); default-form item |
+| A5 (part4, 2) | 2d file + chat text from the same rows; sections; edge "over 40 lines"; K byte-equal build | 40-line edge, byte-equal build go; sections -> default-form items; D4 rows-file road stays |
+| A6 (part4, 2) | `docs_build.py --chat --lang`; `templates/<chat_language>/`; fallback | chat text by the performer in `chat_language`; template fallback only for launcher-built question forms (C4-3) |
 | A7 (part4-2, 2) | "Proven", "Left to you" | facts items |
 | A22 (part4-2, 2) | "Proven" shows inversion probes apart | facts item |
 | A36 (part4-3, 2) | "Looked at beyond" + `stale: <why>` | facts item |
-| A27 (part7, 2) | thin node = `test_report` template, fixed section list; tail-marker rendering | thin node = `person-docs.yaml` row, default form, `docs_build.py facts`, D1; sections = default-form items; no tail marker |
+| A27 (part7, 2) | thin node = `test_report` template, section list; tail marker | thin node = `person-docs.yaml` row, default form, `facts`, D1; sections = default-form items; no tail marker |
 | A24 (part5, 3) | "Looked at beyond the requirements" | facts item |
-| A25 (part5, 3) | manual_pass_report per case; Left to you; `q-bug-or-not.md` `unclear`; C4-8 | default-form items; facts items; C4-8 as below |
-| A26 (part6, 3) | "Looked at beyond" per place; C3-5 row budget | facts item; the row-budget line goes |
-| A28 (part8, 3) | "Product bugs"; `q-bug-or-not.md` `no test: <why>` | facts item; default-form item |
+| A25 (part5, 3) | manual_pass_report per case; Left to you; `unclear`; C4-8 | default-form items; facts items; C4-8 as below |
+| A26 (part6, 3) | "Looked at beyond" per place; C3-5 row budget | facts item; row-budget line goes |
+| A28 (part8, 3) | "Product bugs"; `no test: <why>` | facts item; default-form item |
 | A29 (part8, 3) | "Factory defects" `unprotected` | facts item |
-| A30 (part8, 3) | list cut rule, `tail_by`, D1 decision-row surplus; "Cost"; "Not proven" | cut rule, `tail_by`, D1 surplus go; "a row she must decide on is never hidden" stays (facts list, content row); "Cost" a facts item |
-| A33 (part10, 4) | Not proven: obligations closed by the two new reasons | facts item |
-| A34 (part10, 4) | Not proven + "repaired after red, never probed"; Not critiqued + notes | facts items |
-| A35 (part10, 4) | `export-bugs.md` + severity; Left to you four kinds; "counts and three outcomes by code (P21)" | default-form items (severity: the project's words, ruling Д); facts items; P21 by code kept |
-| C4-8 (part3b, 2) + frame section 4 row C4-8 | `export_md.py` writes `delivery/md/` by two templates; row Owns `f/tools/export_md.py` | the tool leaves (decision 3); cases and bugs by the performer per C3-7, items in C3-5; the phase-2 writer of the C4-8 body sets the frame row's Owns to what the body keeps; id and name stay |
-| C4-3 (part3b, 2) | `bug_or_not` body by `docs_build.py`, template, 40 lines, 5 bugs | written by the `reds` performer, every draft whole; waived-stop lines per S1 (text: p1b) |
-| C4-1 (part3b, 2) | `docs_build.py --preview` before the critic | `docs_build.py facts` once the document exists; waived-stop move per S1 (text: p1b) |
+| A30 (part8, 3) | cut rule, `tail_by`, D1 surplus; "Cost"; "Not proven" | cut rule, `tail_by`, D1 surplus go; "a row she must decide on is never hidden" stays (facts list, content row); "Cost" a facts item |
+| A33 (part10, 4) | Not proven: obligations of the two new reasons | facts item |
+| A34 (part10, 4) | "repaired after red, never probed"; Not critiqued + notes | facts items |
+| A35 (part10, 4) | `export-bugs.md` + severity; Left to you four kinds; P21 by code | default-form items (severity: ruling Д); facts items; P21 by code kept |
+| C4-8 (part3b, 2) + frame row C4-8 | `export_md.py` by two templates; row Owns `f/tools/export_md.py` | the tool leaves (decision 3); cases and bugs by the performer (C3-7), items in C3-5; the phase-2 writer of the C4-8 body sets the frame row's Owns to what the body keeps; id and name stay |
+| C4-3 (part3b, 2) | `bug_or_not` body by `docs_build.py`, 40 lines, 5 bugs | written by the `reds` performer, every draft whole; waiver lines per S1 (p1b) |
+| C4-1 (part3b, 2) | `docs_build.py --preview` before the critic | `docs_build.py facts` once the document exists; waiver move per S1 (p1b) |
 | C4-2 (part3b, 2) | critic reads the built preview | this line, written here (S3): "C4-2: `critic.py` reads the document file at its `delivery` row's `path` and its facts; on the `critic_findings` round row of that document it writes `doc_sha256`, the sha256 of the file it read -- one round row per document read, a finding or none; a re-read of a changed document is a new round row; it judges that the document agrees with its facts and holds the kept-fixed content rows (P27, G6.C)." |
 | C4-4 (part3b, 2) + frame 2a heading | evidence folder fixed at `<story>/evidence/` | evidence under key `evidence_place` (S2; readers `evidence.py`, `context.py`); the 2a heading stays (its folders are the defaults) |
 
-Phase-1 siblings, cited, never written here: C3-1 `delivery` row fields (`target`, `doc`, `path`, `form`, `sha256` by `record.py add`) and the critic round's `doc_sha256` written only through `critic.py` (S3, p1c); C3-3 `within_budget`, `built_after_last_fix` leave, `doc_seen` joins reading those two fields, ORDER copy -> frame 2c (S5, p1c); C3-2 `context.py` prints the form taken, the facts path, the destination per result kind (S7, p1c); C3-6 rows `docs_place`, `evidence_place` (S2, p1b); `accept_target` readers `docs_build.py`, `exit_check.py`, `context.py`, `doc_language` readers `context.py`, `ask.py` (S8, p1b); C3-8 readers "`docs_build.py` checklist and report" -> "`docs_build.py facts`" (p1c, C3-8's writer; no seam, the Lead routes it). A20 (part4-2) cites the C3-5 F2 line: read in phase 2.
+Phase-1 siblings, cited, not written here: C3-1 `delivery` fields (`target`, `doc`, `path`, `form`, `sha256` by `record.py add`), `doc_sha256` only via `critic.py` (S3, p1c); C3-3 `within_budget`, `built_after_last_fix` leave, `doc_seen` reads those fields, ORDER copy -> 2c (S5, p1c); C3-2 `context.py` prints form taken, facts path, destination per result kind (S7, p1c); C3-6 rows `docs_place`, `evidence_place` (S2), readers of `accept_target`, `doc_language` (S8): p1b; C3-8 readers "`docs_build.py` checklist and report" -> "`docs_build.py facts`" (p1c; no seam, the Lead routes it). A20 (part4-2) cites the C3-5 F2 line: phase 2.
 
 ## 6. Forks (questions for the Lead)
 
@@ -202,12 +202,13 @@ Phase-1 siblings, cited, never written here: C3-1 `delivery` row fields (`target
 
 ## 7. Small choices closed
 
-- Template file names stay (`q-bug-or-not.md`, `export-cases.md`, `export-bugs.md`, `<id>.md`): A25, A28, A35 cite them.
-- Facts path `<story>/facts/<id>.yaml`, in the story folder whatever `docs_place` is (no working file in a project folder); stdout `ok <path> <sha256>`.
-- Traceability outcome words stay in the facts (ruling И); the document may map them.
-- Field `template` -> `default_form` in frame 2d (sole reader the 2d line, review t-9595 spot-check).
-- Default headings translated by the performer when `doc_language` is not `en`; no `templates/<lang>/` for documents.
+- Template file names stay: A25, A28, A35 cite them.
+- Facts path `<story>/facts/<id>.yaml` whatever `docs_place` is (no working file in a project folder); stdout `ok <path> <sha256>`.
+- Outcome words stay in the facts (ruling И); the document may map them.
+- Field `template` -> `default_form` (sole reader the 2d line, review t-9595).
+- No `templates/<lang>/` for documents; the performer translates headings.
 - C3-7 `forms` holds file names only.
+- A `delivery` row whose target has no C3-7 row counts as outward (S1 names only rows with `outward: true`; the unknown side errs toward asking, X5).
 
 ## 8. Readers of the changed files
 
@@ -215,40 +216,41 @@ Readers list of attempt 1's brief (`python -B forge/tools/dispatch.py context --
 
 | reader | reads | answer |
 |---|---|---|
-| `forge/board/plan.json` | card ids and headings | unchanged (no id or heading changes; the C3-5 index name keeps the heading's words) |
+| `forge/board/plan.json` | card ids and headings | unchanged (the C3-5 index name keeps the heading's words) |
 | `forge/refs.json` | spec keys | unchanged; DoD (1) |
 | `forge/board/check_coverage.py` | `^### ([AB]\d+|C\d+-\d+) ` over `*light-factory-spec*.md` | unchanged; DoD (7) |
 | sibling drafts p1b, p1c (records) | the same two spec files | disjoint passages; the one shared line (2a `at_stop`) is edited in disjoint cells (3.5) |
 | factory files of these cards (`person-docs.yaml`, `templates/`, `docs_build.py`, `delivery-targets.yaml`, `export_md.py`) | -- | none exist yet; their readers change in the streams of section 5 |
 
-Blind spots (critic readers-search line): Grep, case-insensitive, pattern `light-factory-spec|docs_build|export_md|person-docs|delivery-targets|docs_place|doc_sha256`, repo with glob `!forge/specs/**` -> 136 hits in 9 files; inside `READER_ROOTS` less `RECORDS` (`forge/tools/dispatch.py`): `forge/board/plan.json` 97, `forge/refs.json` 12, `forge/board/check_coverage.py` 1; outside or in records: `README.md` 1, `forge/owner-words.yaml` 16, `forge/worklist.yaml` 1, `logs/journal/` 8 (3 files). `factory/`: 0. Positive control, same tool and flags, `docs_build` over `forge/specs/2026112*-spec*.md` -> 63 hits in 11 files.
+Blind spots: Grep -i `light-factory-spec|docs_build|export_md|person-docs|delivery-targets|docs_place|doc_sha256`, glob `!forge/specs/**` -> 136 hits, 9 files; in `READER_ROOTS` less `RECORDS`: `plan.json` 97, `refs.json` 12, `check_coverage.py` 1; else `README.md` 1, `owner-words.yaml` 16, `worklist.yaml` 1, `logs/journal/` 8. `factory/`: 0. Control, same tool and flags, `docs_build` over `forge/specs/2026112*-spec*.md` -> 63 hits, 11 files.
 
 ## 9. Contradictions noticed in the brief
 
 - Frame 2c "door ... always also a `passes` row" against the 2c invariant for D1's version clause (fork Q1).
 - S3 places `doc_sha256` on a round row a no-finding round lacks (fork Q2).
-- The C3-7 heading "(only `md`)" and the 2a heading "beside `docs/`, `evidence/`" stay by the non-goal while the bodies admit project places; both read as the bundled defaults.
-- S2 names `docs_build.py facts` a reader of `docs_place`: answered by facts carrying the document's place (3.3).
-- The edge "D1 refuses": D1's debt kind stays `debt` (frame 3); the stop is not reached while it is open, which is the refusal the edge asks for.
+- Headings C3-7 "(only `md`)" and 2a "beside `docs/`, `evidence/`" stay (non-goal) while bodies admit project places; read as the bundled defaults.
+- S2 makes `docs_build.py facts` a `docs_place` reader: facts carry the document's place (3.3).
+- Edge "D1 refuses": D1's kind stays `debt`; the stop is not reached while it is open.
 
 ## 10. Reading trail
 
-- Read whole: the r1 draft; review t-9595; the seams file; the plan's sections "Вопросы владельцу", "Ответы владельца", "Развилки первой фазы".
-- Read in ranges: frame 2a-2d (incl. the 2a state table), section 3 rows G4.1-W1, section 4 card index; part 3 C3-5, C3-6, C3-7 whole; part 3b C4-8 whole; p1c passages F14-F17 and its `G6.C|G6.1|D1|C3-5|C3-7` hits; p1b hits for `accept_target|doc_language|C3-5|C3-7|export_md`; `forge/tools/dispatch.py` `READER_ROOTS`, `RECORDS`.
-- Measured with Grep this round: old quotes of the new 3.5 rows (`in_critic`, `fix_round`, `at_stop` cells, G6.C cell, index rows C3-5 and C4-8, section 8 line) -> 1 hit each in the frame; the C3-5 test-line tail with "plan 1в" -> 1 in part 3 (bare "rule 11." -> 4 lines per review t-9595); part 3 `docs_build|export_md|within_budget|built_after_last_fix` -> 9 lines, each placed in 3.3, 3.4 or section 5; the readers search of section 8; this file's size by line-length buckets (below). Old quotes kept from r1: 1 each by review t-9595 spot-checks.
-- Not read: parts 2, 2b, 4-10 bodies (section 5 entries as listed in r1); `forge/PRINCIPLES.md` (principles as the plan cites them).
-- Not measured exactly (no shell): this file's byte size -- `estimate, not verified`, from Grep counts of lines with at least k characters; the Lead runs `wc -c forge/specs/20261208-spec-walk-p1a-result-forms-draft.md`. DoD (1)-(7) are the apply step's.
+- Read whole: r1 draft; review t-9595; seams file (S1, S2 re-read after the refinement); plan sections "Вопросы владельцу", "Ответы владельца", "Развилки первой фазы".
+- Read in ranges: frame 2a-2d (incl. state table), section 3 rows G4.1-W1, section 4 index; part 3 C3-5, C3-6, C3-7; part 3b C4-8; p1c F14-F17 and its `G6.C|G6.1|D1|C3-5|C3-7` hits; p1b hits `accept_target|doc_language|C3-5|C3-7|export_md`; `dispatch.py` `READER_ROOTS`, `RECORDS`.
+- Measured with Grep: old quotes of the new 3.5 rows (state cells, G6.C cell, index rows C3-5, C4-8, section 8 line) -> 1 each in the frame; the C3-5 test-line tail with "plan 1в" -> 1 in part 3; part 3 `docs_build|export_md|within_budget|built_after_last_fix` -> 9 lines, each placed in 3.3, 3.4 or 5; the section 8 search; size (below). Old quotes kept from r1: 1 each per review t-9595.
+- Not read: parts 2, 2b, 4-10 bodies (section 5 as in r1); `forge/PRINCIPLES.md`.
+- Size (no shell): multiline Grep `(?s).{10}` count x 10 -> characters, plus about 150 bytes of Cyrillic -- `estimate, not verified`; the Lead runs `wc -c` on this file. DoD (1)-(7) are the apply step's.
+- Verification after the last edit: `(?s).{10}` -> 3932 chunks (about 39,300 characters, about 39,400 bytes); the DoD (4) pattern over this file -> no hit in 3.1-3.4; in 3.5 only the 2a "Readers:" old quote.
 
 ## Fix round 2
 
-1: fixed in 3.1, 3.3 (form in the `delivery` row; no line in the document), 7
-2: fixed in 3.3 (table `doc | from | default form items`, budgets and "fixed" dropped; bug form and export items kept)
-3: fixed in 3.5 (D1 hashes the file at the check against `doc_sha256`; G6.1 = "D1 for `test_report`"), 3.3, 5 (C4-2 line); carrier gap fork Q2
-4: fixed in 5 (C3-3, C3-2 cited to p1c by S5, S7; "or no phase" dropped by plan decision 6)
-5: fixed in 3.3 "Where" (key `docs_place`), 3.2, 5 (`evidence_place`; rows by p1b, S2)
-6: fixed in 5 (C3-1 `delivery` row and `doc_sha256`: text by p1c per S3, cited)
-7: fixed in 3.4 readers, 5 (cells by p1b per S8)
-8: fixed in 3.3 old quote (the C3-5 test-line tail, 1 hit)
-9: fixed in 3.3, 3.4, 3.5 (rules for fork ids; rulings as plan spec-walk ruling; C3-5 index row in 3.5), 5 (C4-8 row, executor phase 2)
+1: fixed in 3.1, 3.3, 7 (form in the `delivery` row, no line in the document)
+2: fixed in 3.3 (table restored without budgets; bug form and export items kept)
+3: fixed in 3.5 (D1 hashes the file against `doc_sha256`; G6.1 = D1 for `test_report`), 3.3, 5 (C4-2 line); fork Q2
+4: fixed in 5 (C3-3, C3-2 cited to p1c, S5, S7; plan decision 6)
+5: fixed in 3.3 "Where", 3.2, 5 (`docs_place`, `evidence_place`; rows p1b, S2)
+6: fixed in 5 (C3-1 text by p1c, S3, cited)
+7: fixed in 3.4, 5 (cells by p1b, S8)
+8: fixed in 3.3 (old quote = the C3-5 test-line tail, 1 hit)
+9: fixed in 3.3, 3.4, 3.5 (rules for fork ids; C3-5 index row), 5 (C4-8 row, phase 2)
 10: fixed in 0 DoD (4)
-11: fixed in 3.4 (deps C3-1, C3-2, C3-5, C3-6; `forms` all file names)
+11: fixed in 3.4 (deps; `forms` file names)
