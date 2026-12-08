@@ -30,7 +30,7 @@ Read by every worker at entry. Each role's rules are in its own `.claude/agents/
 - Roll a probe back by a byte copy taken before the corruption and compare by hash or diff; never by `git checkout` / `git restore`; a live artifact (a ledger, a registry) is not corrupted at all when a pure function's verdict proves the point: corrupt a copy. (tool: none yet) (case: FR-250, FR-75)
 - A hook that "cannot find" its script: stop and tell the owner. (case: FR-59)
 - In chat with the owner write in Russian. (case: FR-76)
-- Text that holds a backslash is written with the Edit or Write tool, never through a shell heredoc, `sed` or an inline script string: they turn an escaped `\n` into a real newline. (case: t-2133, t-2135, t-2128, escape errors, 5 and 2 retries)
+- A backslash is written with Edit or Write, never a heredoc, `sed` or an inline script string (they turn `\n` into a newline); Edit and Write decode a `\u` escape: build it with `chr(92)` in a script. (case: t-2133, t-2135, t-2128; t-9823JGZ, t-9834JGZ)
 - A scratch folder in the shared scratchpad carries the task id (`scratchpad/<task>-<n>`); a worker never deletes a folder it did not create. (case: t-2133 and t-2132 critics deleted r1..r3 holding a sibling's clones, 126 failed in an invalid run)
 rows: fr:A30, fp:A28, fr:A6, fp:A25, fr:D10, fr:A1, fp:A7, fr:A29, fr:A4, fp:A10
 carry: FR-59, FR-66, FR-68, FR-70, FR-71, FR-76, FR-79, FR-84, FR-86, FR-87, FR-89, FR-235, FR-239, FR-242, FR-243, FR-248, FR-249, FR-250, FR-251, FR-252, FR-5, FR-64, FR-63, FR-73, FR-4, FR-75, FO-1101, FH-2080
