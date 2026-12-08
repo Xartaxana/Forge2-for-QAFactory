@@ -853,3 +853,5 @@
 {"ts": "2026-12-08T16:40:34Z", "task": "t-9732", "event": "prepare", "by": "lead", "note": "prepared: designer t-9732", "role": "designer", "owns": ["forge/specs/20261208-parallel-sessions-landing-draft.md"], "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T16:40:52Z", "task": "t-9732", "event": "dispatch", "by": "lead", "note": "role:designer handle:a70b758bc446d0169 node: L-89"}
 {"ts": "2026-12-08T16:43:59Z", "task": "t-9730", "event": "return", "by": "lead", "note": "designer: r2 F1-F14, two files 35600 and 26525 B (Lead measured), dry run all anchors once but RF1m (ordered); Q3, Q5 as drafted, Q4 (a) written by Lead as RF37"}
+{"ts": "2026-12-08T16:44:11Z", "task": "t-9739", "event": "prepare", "by": "lead", "note": "prepared: critic t-9739", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T16:44:20Z", "task": "t-9739", "event": "dispatch", "by": "lead", "note": "role:critic handle:a93f18fb15f54d24e node: phase-5 reviewed:64fdd0d4fbfa5e0d6241c4382bb5472f8b40718b"}
