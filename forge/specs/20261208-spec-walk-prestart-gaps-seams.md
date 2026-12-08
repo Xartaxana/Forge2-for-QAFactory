@@ -12,6 +12,10 @@ Both drafts follow this file: forge/specs/20261208-spec-walk-prestart-gaps-draft
 - **R12 (finding 1, R5 whole).** An action-only replay never closes a manual obligation as green, whatever a runner form matches in its output and whatever its exit code; R5's passage keys to A25 as a whole, not to one clause of P38.
 - **R13 (findings 7, 8, critic results row and "screens").** The critic reads results only through a named command (`run_tests.py` reading or `evidence.py` listing, whichever the card names) and judges the evidence a tool recorded (`evidence.py capture`/`attach`), never what a run "showed"; AR-7 is named. "Screens" is written as "what the product showed (screens, text output, API responses)"; C4-2's `project differs:` says so.
 
+- **R14 (part 2 Q12).** (a): the mutable-resource rule stays in `stand.md`, and `check-selection.md` gets one pointer line to it, so the `plan` performer and its G3.C critic meet it.
+- **R15 (part 2 Q13).** (a): an order across checks lives inside one `check_group`; no row field carries an order across groups.
+- **R16 (part 2 Q14).** Not taken here: B1/B2 (part4b) judge forge role arms, the exam zone the owner holds (W-375); written as a work-list record naming that hold, not drafted.
+
 ## Seams
 
 - Part 1 owns PG1-PG37 (and PG3a); part 2 owns the passages for Q3-Q11. A gap one part finds in the other's passage is a passage marked "applies after <part> <passage>".

@@ -321,6 +321,7 @@
     {"id": "L-151", "feature": "sources", "title": "Архитектору: черновик L-14 после двух отказов — правило исполнителя для существующих вариантов отдельным узлом?", "source": "worklist.yaml"},
     {"id": "L-152", "feature": "sources", "title": "Архитектору: L-14 часть 2 после четырёх кругов — откуда список «ждёт вашего слова» читает пропуск остановки", "source": "worklist.yaml"},
     {"id": "L-153", "feature": "gates", "title": "Архитектору: исправления по пяти проектам после двух отказов — неотслеживаемые файлы, цитата рамки 2e, ответы C3-7/C4-8", "source": "worklist.yaml"},
+    {"id": "L-154", "feature": "exam", "title": "Экзамен ролей B1/B2: судить пары в обоих порядках, как C2-7 (ждёт слова владелицы по экзаменам, W-375)", "source": "worklist.yaml"},
     {"id": "RELEASE-CI", "feature": "ship", "title": "Настроить CI репозитория релизов фабрики", "source": "owner-words.yaml", "state": "planned", "milestones": ["release"], "ownerIds": ["W-179", "W-209"]},
     {"id": "RELEASE-PACK", "feature": "ship", "title": "Собрать и проверить устанавливаемый пакет фабрики", "source": "owner-words.yaml", "state": "planned", "milestones": ["release"], "ownerIds": ["W-196"]},
     {"id": "BOARD", "feature": "queue", "title": "Вести эпики, фичи, очередь и вехи в панели репозитория", "source": "board/plan.json", "state": "in_work"}
