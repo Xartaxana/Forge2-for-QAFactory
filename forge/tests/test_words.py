@@ -55,6 +55,18 @@ def run(root, *args, stdin=b""):
     return code, buf.getvalue()
 
 
+@pytest.fixture(autouse=True)
+def _session(monkeypatch):
+    monkeypatch.setenv("FORGE_SESSION", "t-9737-builder")  # N1: add issues a tagged id and refuses with no session
+
+
+def issued(i, **kw):
+    """A record as `add` takes it: words.py issues the id (N1 item 3, W-390)."""
+    r = rec(i, **kw)
+    r.pop("id")
+    return r
+
+
 FORGE, LEAD, FACT = rec(1), rec(2, scope_by="lead"), rec(3, scope="factory")
 CHECK = [  # (records, files, exit, fragments in the output, expected from)
     ([FORGE], {"factory/a.md": "(case: W-1)"}, 1, ["factory/a.md:1: W-1 scope mismatch"], "card B3 K2; plan 3.11 (money case)"),
@@ -128,7 +140,6 @@ BAD = [  # (mutation of a valid word record, fragment of the refusal, expected f
     ({"words": ""}, "words is missing or empty", "card B3 edge: empty words"),
     ({"scope": "both2"}, "scope 'both2' is not one of", "card B3 edge: scope outside the set"),
     ({"date": "2026-13-45"}, "date '2026-13-45' is not YYYY-MM-DD", "card B3 edge: bad date"),
-    ({"id": "W-1"}, "id W-1 exists: a record is never changed", "card B3 K3: duplicate id / edit attempt"),
     ({"kind": "note"}, "kind 'note' is not one of word, decision", "card B3 edge: kind outside the set"),
     ({"carrier": None}, "carrier is missing or empty", "card B3 edge: a word without carrier"),
     ({"extra": 1}, "unknown field 'extra' for kind word", "card B3 (every bad field named)"),
@@ -161,7 +172,7 @@ def test_add(tmp_path, mut, frag, source):
     before = open(os.path.join(root, words.REG), "rb").read()
     path = os.path.join(root, "new.json")
     with open(path, "wb") as fh:
-        fh.write(json.dumps(rec(2, **mut)).encode("ascii"))
+        fh.write(json.dumps(issued(2, **mut)).encode("ascii"))
     code, out = run(root, "add", path)
     after = open(os.path.join(root, words.REG), "rb").read()
     if frag is None:
@@ -177,12 +188,12 @@ def test_add_refusals(tmp_path):
     hand = words.render([rec(1)]).encode("utf-8").replace(b'{"schema"', b'{"note": "x", "schema"')
     with open(path, "wb") as fh:
         fh.write(hand)
-    code, out = run(root, "add", "-", stdin=json.dumps(rec(2)).encode("ascii"))
+    code, out = run(root, "add", "-", stdin=json.dumps(issued(2)).encode("ascii"))
     assert code == 2 and "not canonical" in out and "words.render" in out and open(path, "rb").read() == hand
     with open(path, "wb") as fh:
         fh.write(words.render([rec(1)]).encode("utf-8").replace(b"\n", b"\r\n"))
-    code, out = run(root, "add", "-", stdin=json.dumps(rec(2)).encode("ascii"))
-    assert code == 0 and b'"id": "W-2"' in open(path, "rb").read() and b'"id": "W-1"' in open(path, "rb").read()
+    code, out = run(root, "add", "-", stdin=json.dumps(issued(2)).encode("ascii"))
+    assert code == 0 and b'"id": "W-2' in open(path, "rb").read() and b'"id": "W-1"' in open(path, "rb").read()
     code, out = run(root, "add", os.path.join(root, "nope.json"))
     assert code == 2 and out.startswith("refused: cannot read ") and "nope.json" in out
 
@@ -211,11 +222,11 @@ def test_linked_worktree_refused(tmp_path, monkeypatch, capsys):
     for args in (["init", "-q"], ["add", "-A"], ["commit", "-q", "--allow-empty", "-m", "x"], ["worktree", "add", "-q", wt, "-b", "w/x"]):
         subprocess.run(git + args, check=True, capture_output=True)
     world(tmp_path / "wt2", [rec(1)])
-    new = json.dumps(rec(2)).encode("ascii")
+    new = json.dumps(issued(2)).encode("ascii")
     assert not words.linked_worktree(str(main)) and not words.linked_worktree(str(tmp_path / "wt2"))
     assert words.linked_worktree(wt)
     code, out = run(wt, "add", "-", stdin=new)
-    assert code == 2 and "linked worktree" in out and "forge2-repo/forge/tools/words.py" in out
+    assert code == 2 and "linked worktree" in out and "run python -B %s/forge/tools/words.py" % str(main).replace(os.sep, "/") in out
     assert run(str(main), "add", "-", stdin=new)[0] == 0
     assert [words.journal.linked_worktree(p)[0] for p in (str(main), wt, str(tmp_path / "wt2"))] == ["main", "linked", "main"]
     capsys.readouterr()
@@ -230,7 +241,7 @@ def test_add_after_a_missing_line_feed(tmp_path):
     root = world(tmp_path, words.render([rec(1)]).encode("utf-8").rstrip(b"\n"))
     path = os.path.join(root, words.REG)
     before = open(path, "rb").read()
-    code, out = run(root, "add", "-", stdin=json.dumps(rec(2)).encode("ascii"))
+    code, out = run(root, "add", "-", stdin=json.dumps(issued(2)).encode("ascii"))
     assert code == 2 and "not canonical" in out and open(path, "rb").read() == before
 
 
@@ -288,3 +299,52 @@ def test_factory_design_absent_is_listed(tmp_path):
 def test_ids_inside_registry_records(tmp_path, records, code, frags, why):
     got, out = run(world(tmp_path, records), "check")
     assert got == code and all(f in out for f in frags), (why, out)
+
+
+def added(root, *extra, rec_=None, **env):
+    code, out = run(root, "add", "-", *extra, stdin=json.dumps(rec_ if rec_ is not None else issued(9)).encode("utf-8"))
+    return code, out
+
+
+def test_add_issues_tagged_id_above_every_number(tmp_path):
+    """expected from: N1 item 3 + test row 1: the issued id is W-<1+max over plain AND tagged numbers><tag of the session>."""
+    root = world(tmp_path, [rec(1), rec(7, id="W-7KQZ")])
+    code, out = added(root)
+    tag = words.journal.tag_of("t-9737-builder")
+    assert code == 0 and out == "added W-8%s\n" % tag and len(tag) == 3 and tag.isalpha() and tag.isupper(), out
+    assert added(root, "--session", "other-session")[1] == "added W-9%s\n" % words.journal.tag_of("other-session")
+    assert words.main(["--root", root, "check"]) == 0
+    dec = issued(2, kind="decision", text="t", decided_by="lead", rests_on=["W-1"], words=None, scope_by="lead")
+    assert added(root, rec_=dec) == (0, "added D-1%s\n" % tag)  # a decision counts its own series
+
+
+def test_add_refuses_explicit_id_and_no_session(tmp_path, monkeypatch):
+    """expected from: N1 item 3 + edges: a caller-given id is refused, no session is refused, bytes stay."""
+    root = world(tmp_path, [rec(1)])
+    before = open(os.path.join(root, words.REG), "rb").read()
+    code, out = added(root, rec_=rec(2))
+    assert code == 2 and "omit id: words.py issues it" in out
+    monkeypatch.delenv("FORGE_SESSION")
+    code, out = added(root)
+    assert code == 2 and "no session id" in out
+    assert open(os.path.join(root, words.REG), "rb").read() == before
+
+
+def test_malformed_tagged_cite_is_red_registered_one_green(tmp_path):
+    """expected from: N1 item 5 + test row: `W-401KQ` is red, a registered `W-401KQZ` green, D-0056 and FH-D-1 unread."""
+    files = {"CLAUDE.md": "(case: W-401KQ)\n"}
+    got, out = run(world(tmp_path / "a", [rec(1)], files), "check")
+    assert got == 1 and "CLAUDE.md:1: W-401KQ malformed id" in out, out
+    got, out = run(world(tmp_path / "b", [rec(1), rec(401, id="W-401KQZ")], {"CLAUDE.md": "(case: W-401KQZ)\n"}), "check")
+    assert got == 0, out
+    got, out = run(world(tmp_path / "c", [rec(1)], {"CLAUDE.md": "W-9 and D-0056 and FH-D-1\n"}), "check")
+    assert got == 1 and "W-9 no such record" in out and "D-0056" not in out and "FH-D-1" not in out, out
+
+
+def test_add_refuses_a_second_supersession(tmp_path):
+    """expected from: N1 item 8 (F6): an id superseded once is refused a second time at add and at check, naming both."""
+    root = world(tmp_path, [rec(1), rec(2, supersedes="W-1")])
+    code, out = added(root, rec_=issued(3, supersedes="W-1"))
+    assert code == 2 and "supersedes W-1, already superseded by W-2" in out, out
+    got, out = run(world(tmp_path / "x", [rec(1), rec(2, supersedes="W-1"), rec(3, supersedes="W-1")]), "check")
+    assert got == 1 and "W-3: supersedes W-1, already superseded by W-2" in out, out

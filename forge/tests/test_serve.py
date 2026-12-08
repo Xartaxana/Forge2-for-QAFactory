@@ -1,0 +1,50 @@
+# card: B11
+"""forge/board/serve.py::answer_question (N1 item 6, W-390): the board no longer issues W ids; it sends the record with no id and
+a `board-` session to words.py add and returns the id words.py printed. In-process; subprocess.run is the outside door."""
+import json
+import os
+import subprocess
+import sys
+
+FORGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(FORGE, "board"))
+import serve  # noqa: E402
+
+
+class Done:
+    def __init__(self, code, out):
+        self.returncode, self.stdout, self.stderr = code, out, b""
+
+
+def current():
+    return {"questions": [{"id": "q1", "key": "k", "text": "ask?"}], "tasks": [], "epics": []}
+
+
+def call(monkeypatch, code, out):
+    seen = {}
+
+    def fake(cmd, **kw):
+        seen["cmd"], seen["record"] = cmd, json.loads(kw["input"])
+        return Done(code, out)
+    monkeypatch.setattr(subprocess, "run", fake)
+    return seen
+
+
+def test_answer_question_sends_no_id_and_returns_the_issued_one(monkeypatch):
+    """expected from: N1 item 6 + test row: words.py add gets no id and a board- session; the printed id comes back."""
+    seen = call(monkeypatch, 0, b"added W-77KQZ\n")
+    got = serve.answer_question({"id": "q1", "mode": "answer", "comment": "yes"}, current())
+    assert got == "W-77KQZ" and "id" not in seen["record"] and seen["record"]["words"] == "yes"
+    cmd = seen["cmd"]
+    assert cmd[cmd.index("--session") + 1].startswith("board-") and cmd[cmd.index("add") + 1] == "-"
+
+
+def test_answer_question_busy_and_refused(monkeypatch):
+    """expected from: N1 edge: registry busy (exit 1) -> the busy text; a refusal names words.py's own line."""
+    import pytest
+    call(monkeypatch, 1, b"registry busy: x\n")
+    with pytest.raises(ValueError, match="занят"):
+        serve.answer_question({"id": "q1", "mode": "answer", "comment": "yes"}, current())
+    call(monkeypatch, 2, b"refused: omit id: words.py issues it\n")
+    with pytest.raises(ValueError, match="omit id"):
+        serve.answer_question({"id": "q1", "mode": "answer", "comment": "yes"}, current())

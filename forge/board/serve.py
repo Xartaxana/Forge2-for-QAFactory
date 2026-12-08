@@ -125,19 +125,17 @@ def answer_question(body, current):
                   scope=area, scope_by="lead", asked="\n".join(filter(None, (q["text"], q.get("context")))),
                   carrier=answers.BOARD_ANSWER + urlencode(fields), words=answer,
                   executed_in=["forge/board/plan.json · " + q["id"]], open=None)
-    # Other sessions allocate W-IDs independently. The registry writer checks them under its lock.
-    for _ in range(3):
-        ids = [r["id"] for r in json.loads(WORDS.read_bytes())["records"] if r["kind"] == "word"]
-        record["id"] = "W-" + str(max((int(k[2:]) for k in ids), default=0) + 1)
-        run = subprocess.run([sys.executable, "-B", str(FORGE / "tools/words.py"), "--root",
-                              str(FORGE.parent), "add", "-"], input=json.dumps(record).encode(),
-                             capture_output=True, timeout=30, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
-        if not run.returncode:
-            return
-        error = (run.stdout + run.stderr).decode("utf-8", "replace")
-        if f'id {record["id"]} exists' not in error:
-            raise ValueError("Реестр не сохранил ответ. " + error.strip())
-    raise ValueError("Реестр занят параллельной записью. Повторите сохранение.")
+    # N1 (W-390): words.py is the one issuer of W ids; the record goes without an id and with this board's own session.
+    run = subprocess.run([sys.executable, "-B", str(FORGE / "tools/words.py"), "--root", str(FORGE.parent), "add", "-",
+                          "--session", "board-" + CHECKOUT[:12]], input=json.dumps(record).encode(),
+                         capture_output=True, timeout=30, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+    out = (run.stdout + run.stderr).decode("utf-8", "replace")
+    if run.returncode == 1:
+        raise ValueError("Реестр занят параллельной записью. Повторите сохранение.")
+    if run.returncode:
+        raise ValueError("Реестр не сохранил ответ. " + out.strip())
+    m = re.search(r"^added (\S+)", out, re.M)
+    return m.group(1) if m else None
 
 
 def save(plan):

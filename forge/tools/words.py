@@ -41,9 +41,10 @@ WORDS_MAX = 8192
 COMMON = ("id", "kind", "date", "scope", "scope_by", "asked", "carrier", "executed_in", "open", "supersedes")
 FIELDS = {"word": COMMON + ("words",), "decision": COMMON + ("text", "decided_by", "rests_on", "basis")}
 ORDER = COMMON[:7] + ("words", "text", "decided_by", "rests_on", "basis") + COMMON[7:]
-ID_RE = {"word": re.compile(r"W-[1-9]\d*"), "decision": re.compile(r"D-[1-9]\d*")}
+ID_RE = {"word": re.compile(journal.id_form("W")), "decision": re.compile(journal.id_form("D"))}  # N1: journal.py's one grammar
 DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})(~([01]\d|2[0-3]):[0-5]\d)?")
-CITE_RE = re.compile(r"(?<![\w-])([WD])-([1-9]\d*)\b")
+# N1: an id-like token is judged by journal.id_form; a malformed one (a two-letter tag) is red, never skipped unseen
+CITE_RE = re.compile(r"(?<![\w-])([WD])-([1-9][A-Za-z0-9]*)\b")
 CASE_W_RE = re.compile(r"\(case:\s*(W-[^)]*)\)")
 EXEMPT = (re.compile(r"decided by the owner: forge/owner-words\.yaml"), re.compile(r"phase \d+: .+ -- \S+"))
 EXEMPT_DIRS = ("forge/specs", "forge/tests")
@@ -52,7 +53,6 @@ WORKLIST = "forge/worklist.yaml"
 FACTORY_DESIGN = "forge/specs/reports/factory-design.md"  # L-119: forge/specs is exempt, but BOOT sends workers here: read as live
 CLOSED = ("done", "dropped")  # L-38: a closed record is judged for existence only
 REC_FIELDS = ("text", "basis", "executed_in", "open")  # L-119: the registry fields where a record cites another
-DOOR = "run `python -B C:/QAFactory/forge2-repo/forge/tools/words.py` (the main checkout's script)"
 
 
 def read_registry(root):
@@ -130,6 +130,10 @@ def common_problems(rec, known):
     out += text_problem(rec, "asked") + text_problem(rec, "carrier") + executed_problems(rec)
     if sup is not None and (not isinstance(sup, str) or sup not in known):
         out.append("supersedes %r names no earlier record" % (sup,))
+    elif isinstance(sup, str):  # N1 item 8 (F6): one id is superseded once; the landing's merge reaches this through here
+        first = [k for k, r in known.items() if r.get("supersedes") == sup and k != rid]
+        if first:
+            out.append("supersedes %s, already superseded by %s; this record %s would be a second" % (sup, first[0], rid))
     return out
 
 
@@ -197,6 +201,8 @@ def rule_files(root):
 def cite_findings(rel, n, rid, records):
     """(red, listed) for one cited id: missing, superseded, scope unknown, scope mismatch (red only when the owner named it)."""
     rec, where = by_id(records).get(rid), "%s:%d: %s" % (rel, n, rid)
+    if not re.fullmatch(journal.id_form(rid[0]), rid):
+        return [where + " malformed id"], []
     if rec is None:
         return [where + " no such record"], []
     if rid in superseded(records):
@@ -228,7 +234,9 @@ def exist_findings(where, text, records, super_red, skip=()):
     for rid in ids:
         if rid in skip:  # F1 (t-9572): a record citing itself or the id it supersedes is not a finding
             continue
-        if rid not in known:
+        if not re.fullmatch(journal.id_form(rid[0]), rid):
+            red.append("%s: %s malformed id" % (where, rid))
+        elif rid not in known:
             red.append("%s: %s no such record" % (where, rid))
         elif rid in sup:
             (red if super_red else listed).append("%s: %s superseded by %s" % (where, rid, sup[rid]))
@@ -456,7 +464,7 @@ def raw_registry(path):
         return fh.read()
 
 
-def append(root, rec):
+def append(root, rec, session):
     records, err = read_registry(root)
     path = os.path.join(root, REG)
     # CRLF is how git checks the file out under autocrlf: judged as LF, and the write below is LF (git converts back)
@@ -464,6 +472,10 @@ def append(root, rec):
         # B3-2: a re-render of a hand-edited file would drop its extra keys and collapse duplicates unseen
         err = "%s is not canonical (hand-edited); a record is only appended to a canonical file: " \
               "rewrite it with words.render(records) or restore it from git, then add again" % REG
+    if not err and "id" in rec:  # N1 item 3 (W-390): one issuer; a caller-given id is how two writers clashed
+        err = "omit id: words.py issues it"
+    elif not err and rec.get("kind") in KINDS:
+        rec["id"] = journal.next_id("W" if rec["kind"] == "word" else "D", [r.get("id") for r in records], session)
     probs = [err] if err else problems(rec, by_id(records)) + line_ref_problems(root, rec)
     if probs:
         print("\n".join("refused: " + p for p in probs))
@@ -480,9 +492,14 @@ def append(root, rec):
     return 0
 
 
-def add(root, raw):
+def add(root, raw, session=None):
     if linked_worktree(root):
-        print("refused: %s is a linked worktree; the registry is written in the main checkout only: %s" % (root, DOOR))
+        print("refused: %s is a linked worktree; the registry is written in the main checkout only: %s" % (root, journal.door(root, "words")))
+        return 2
+    try:
+        session = journal.session_id(session)
+    except journal.Refused as e:
+        print("refused: %s" % e)
         return 2
     rec, err = parse_record(raw)
     if err:
@@ -495,7 +512,7 @@ def add(root, raw):
         print("registry busy: %s held for over %d s, nothing written" % (lock, journal.LOCK_WAIT_S))
         return 1
     try:
-        return append(root, rec)
+        return append(root, rec, session)
     finally:
         journal.release_lock(fd)
 
@@ -524,7 +541,9 @@ def main(argv=None):
     sub.add_parser("check")
     for name in ("show", "resolve"):
         sub.add_parser(name).add_argument("id")
-    sub.add_parser("add").add_argument("file")
+    ap = sub.add_parser("add")
+    ap.add_argument("file")
+    ap.add_argument("--session", help="the session whose tag the issued id carries (else FORGE_SESSION)")
     a = p.parse_args(argv)
     if a.cmd == "check":
         return check(a.root)
@@ -535,7 +554,7 @@ def main(argv=None):
         except OSError as e:
             print("refused: cannot read %s: %s" % (a.file, e.strerror or e))
             return 2
-        return add(a.root, raw)
+        return add(a.root, raw, a.session)
     return lookup(a.root, a.id, a.cmd == "show")
 
 
