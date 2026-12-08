@@ -557,3 +557,5 @@
 {"ts": "2026-12-08T13:12:56Z", "task": "t-9673", "event": "dispatch", "by": "lead", "note": "role:designer handle:a06257fb13fc9fdef"}
 {"ts": "2026-12-08T13:12:56Z", "task": "t-9670", "event": "return", "by": "lead", "note": "critic walk five projects: blocker, F1 W-305 folder vs A2/X5 refusal, F2 A22 probe tests-root only, F3 C4-4 exit 0 with no runner-forms row; F4-F6 non-blocking"}
 {"ts": "2026-12-08T13:12:57Z", "task": "t-9670", "event": "accept", "by": "lead", "note": "walk accepted as findings: trail present; fixes go to a designer"}
+{"ts": "2026-12-08T13:13:16Z", "task": "t-9674", "event": "prepare", "by": "lead", "note": "prepared: designer t-9674", "issued": true, "role": "designer", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T13:13:29Z", "task": "t-9674", "event": "dispatch", "by": "lead", "note": "role:designer handle:a59a590e66bfdad16"}
