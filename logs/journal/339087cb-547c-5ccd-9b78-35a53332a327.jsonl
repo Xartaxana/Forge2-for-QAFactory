@@ -773,3 +773,11 @@
 {"ts": "2026-12-08T15:47:22Z", "task": "t-9723", "event": "accept", "by": "lead", "note": "verdict lines, findings 1-6, seam notes and trail read"}
 {"ts": "2026-12-08T15:47:22Z", "task": "t-9722", "event": "accept", "by": "lead", "note": "basis: critic; t-9723 fit_with_fixes; fixes checked by Lead: rereview2, findings 1-6 fixed in PG3, PG2, PG7, section 1, PG35, PG6, readers; PG8 note fixed (same class); part 1 39402 B"}
 {"ts": "2026-12-08T15:48:03Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-08T15:49:59Z", "task": "t-9724", "event": "prepare", "by": "lead", "note": "prepared: critic t-9724", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T15:49:59Z", "task": "t-9725", "event": "prepare", "by": "lead", "note": "prepared: critic t-9725", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T15:49:59Z", "task": "t-9726", "event": "prepare", "by": "lead", "note": "prepared: critic t-9726", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T15:49:59Z", "task": "t-9727", "event": "prepare", "by": "lead", "note": "prepared: critic t-9727", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T15:50:42Z", "task": "t-9725", "event": "dispatch", "by": "lead", "note": "role:critic handle:a35549e1e92841627 node: phase-5 reviewed:c541c078a5cac5cbfdd65100a4967a0d9185584c"}
+{"ts": "2026-12-08T15:50:42Z", "task": "t-9727", "event": "dispatch", "by": "lead", "note": "role:critic handle:a407b42246849288e node: phase-5 reviewed:c541c078a5cac5cbfdd65100a4967a0d9185584c"}
+{"ts": "2026-12-08T15:50:42Z", "task": "t-9726", "event": "dispatch", "by": "lead", "note": "role:critic handle:a08fc8603c005ad99 node: phase-5 reviewed:c541c078a5cac5cbfdd65100a4967a0d9185584c"}
+{"ts": "2026-12-08T15:50:42Z", "task": "t-9724", "event": "dispatch", "by": "lead", "note": "role:critic handle:a14d43446c519936d node: phase-5 reviewed:c541c078a5cac5cbfdd65100a4967a0d9185584c"}
