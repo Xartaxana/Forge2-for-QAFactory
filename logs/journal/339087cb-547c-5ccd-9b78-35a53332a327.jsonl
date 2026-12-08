@@ -653,3 +653,6 @@
 {"ts": "2026-12-08T14:17:53Z", "task": "t-9696", "event": "dispatch", "by": "lead", "note": "role:builder handle:a72296ea9e8207322"}
 {"ts": "2026-12-08T14:17:53Z", "task": "t-9693", "event": "return", "by": "lead", "note": "critic re-review t-9692: blocker F8 (states read twice), F3 residual key, F9-F11 non-blocking; probe killed 2 of 3 (M3 equivalent)"}
 {"ts": "2026-12-08T14:18:03Z", "task": "t-9693", "event": "accept", "by": "lead", "note": "critic verdict taken: per-line verdicts, trail, probe runs; F8-F11 all go to fix round t-9696"}
+{"ts": "2026-12-08T14:18:51Z", "task": "t-9697", "event": "prepare", "by": "lead", "note": "prepared: builder t-9697", "issued": true, "role": "builder", "owns": ["forge/tools/ratchets.py", "forge/tools/size_ratchet.py", "forge/hooks/session_start.py", "forge/tests/test_ratchets.py"], "dod": "`python -B -m pytest -q forge/tests/test_ratchets.py forge/tests/test_hooks.py -k \"hook or harness or ratchet\"`"}
+{"ts": "2026-12-08T14:18:56Z", "task": "t-9697", "event": "dispatch_skipped", "by": "lead", "note": "designer: narrow node (one helper, two callers, one test table) over 3 files; the designer would cost more than the node"}
+{"ts": "2026-12-08T14:19:09Z", "task": "t-9697", "event": "dispatch", "by": "lead", "note": "role:builder handle:a2d21076226bd8307"}
