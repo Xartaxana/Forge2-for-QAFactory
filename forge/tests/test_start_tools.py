@@ -284,3 +284,12 @@ def test_retro_sum_names_sessions_without_transcript(tmp_path):
     (jdir / "s1.jsonl").write_text(json.dumps({"task": "t-1", "event": "accept"}) + "\n")
     out = retro_run(tmp_path, env, "write", "s1")[1]
     assert "no window" in out and "no transcript" not in out
+
+
+def test_start_refused_store():  # card N4 (parallel-sessions-ids): both new clauses, printed once, never cut over the cap
+    r = sst.REFUSED
+    assert "a journal, take or id-issuing add (worklist.py, words.py) without a session id" in r and "an id given to words.py add" in r
+    assert "a journal or take write" not in r and r.count("refused here: ") == 1
+    p = {"nb": ("n", "[cut: n]"), "sid": "s", "hooks": "h", "boot": "b", "git": "g", "field": "f", "check": "", "work": "", "now": "n",
+         "last": "l", "snap": "s", "open": "o", "old": ("o", "o"), "wt": ("w", "w")}
+    assert sst.render(p, 4).count("refused here: ") == 1 and "words.py add" in sst.render(p, 4)
