@@ -1,0 +1,70 @@
+{
+  "host": "antigravity",
+  "carrier": "docs/tasks/specs/reports/t-1624-antigravity-hooks.md (antigravity.google/docs/hooks.md, build-plugins.md, read 24.11.2026); not run live: agy is not installed on this machine",
+  "points": {
+    "pre_shell": {
+      "event": "PreToolUse",
+      "tools": {
+        "shell": "run_command"
+      },
+      "read": {
+        "tool": [
+          "toolCall.name"
+        ],
+        "command": [
+          "toolCall.args.CommandLine"
+        ],
+        "cwd": [
+          "toolCall.args.Cwd",
+          "cwd",
+          "workspacePaths.0"
+        ],
+        "session": [
+          "conversationId"
+        ]
+      },
+      "answer": {
+        "allow": {
+          "exit": 0,
+          "stdout_json": {
+            "decision": "allow"
+          }
+        },
+        "deny": {
+          "exit": 0,
+          "stdout_json": {
+            "decision": "deny",
+            "reason": "{reason}"
+          }
+        }
+      },
+      "on_hook_failure": "OPEN: a non-zero exit is logged and ignored, the call goes on (build-plugins.md)"
+    }
+  },
+  "command": "python -B \"{entry}\" \"{profile}\" {point}",
+  "registration": {
+    "path": ".agents/hooks.json",
+    "document": {
+      "qa-factory-pre-shell": {
+        "PreToolUse": [
+          {
+            "matcher": "run_command",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "{command}",
+                "timeout": 30
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "headless": [
+    "agy",
+    "-p",
+    "{prompt}"
+  ],
+  "headless_note": "from report t-1624 (cli/headless.md); needs one prior interactive login; folder trust in -p mode not documented; not run"
+}
