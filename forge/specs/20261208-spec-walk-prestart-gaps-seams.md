@@ -1,0 +1,19 @@
+# Pre-start gaps: rulings and seams for part 1 and part 2 (08.12.2026)
+
+Both drafts follow this file: forge/specs/20261208-spec-walk-prestart-gaps-draft.md (part 1) and forge/specs/20261208-spec-walk-prestart-gaps-part2-draft.md (part 2). R1-R6 stand in part 1 section 7. The rulings below answer critic t-9694 (forge/specs/reviews/20261208-spec-walk-prestart-gaps-review.md); each is decided by the Lead, the owner may cancel. The applied spec text carries no pointer to this file.
+
+## Rulings
+
+- **R7 (finding 3, one home).** A result or supplied row counts green at a gate only when its build equals the build measured in the attempt it belongs to AND equals the latest build measured on its stand variant in the story. Equal to its attempt but older than the variant's latest: stale, open with both builds named (R3: a new build stales). The clause lives in A9 only; C3-2, C4-4 and the other cards cite A9 and restate nothing. The stated build has one carrier field (`stated_build` on the supplied row); C3-2's applicability words point to it.
+- **R8 (finding 4, per variant).** "No build measured anywhere" is read per stand variant: a variant with no build measured in the story keeps A30 (c): its greens are counted and named "build not identified", while another variant's measured build changes nothing for it. One name for that G6.2 state: "build not identified" (finding 12).
+- **R9 (findings 2, 5, variant field).** `stand.py probe`, `run_tests.py record`, `evidence.py capture` and `attach`, and a supplied row each carry the variant, filled from the run context. A variant name not declared in key `stand` `variants` is refused by the tool with the declared list; with variants declared, a run with no variant is refused; with none declared the variant is `default`. Key `stand` `variants` gets `since` and `source_must_be` like its sibling fields (finding 14).
+- **R10 (finding 6, attempt producer).** The attempt id is produced by the launch code of frame 2f (the conductor, C4-1): `<stage>/<group>/<n>`, n counted by the launch code from earlier launch lines of the same story, stage and group, written on the launch line and passed to the agent's run context; a relaunch gets the next n. `evidence.py` and `run_tests.py record` read it from the run context, never from the role. C4-6's journal reader is not needed for this.
+- **R11 (finding 9, resume when identification fails).** On resume the role first tries every other source it has (stand probe, the runner's own output, the project's build files or version endpoint). Still unidentified: nothing is reused, the rows stay open with the unknown build named, and the person is asked at the next stop where one is due (C4-1); in comparison mode or with the person away there is no question: the open rows are rerun or stay open in the report.
+- **R12 (finding 1, R5 whole).** An action-only replay never closes a manual obligation as green, whatever a runner form matches in its output and whatever its exit code; R5's passage keys to A25 as a whole, not to one clause of P38.
+- **R13 (findings 7, 8, critic results row and "screens").** The critic reads results only through a named command (`run_tests.py` reading or `evidence.py` listing, whichever the card names) and judges the evidence a tool recorded (`evidence.py capture`/`attach`), never what a run "showed"; AR-7 is named. "Screens" is written as "what the product showed (screens, text output, API responses)"; C4-2's `project differs:` says so.
+
+## Seams
+
+- Part 1 owns PG1-PG37 (and PG3a); part 2 owns the passages for Q3-Q11. A gap one part finds in the other's passage is a passage marked "applies after <part> <passage>".
+- R9 and R10 add fields that part 2's C2-8 fixture and C4-7 runs read: part 2 cites them by the field names above and defines none of its own.
+- The five-projects and L-14 drafts stay frozen at the Architect (L-153, L-152).
