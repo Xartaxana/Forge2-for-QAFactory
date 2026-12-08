@@ -1030,3 +1030,13 @@ def test_issue_unreadable_source_refuses(tmp_path):
     put(tmp_path, "forge/worklist.yaml", None)  # a folder where the file is read: present, not readable
     with pytest.raises(J.Refused, match="unreadable"):
         J.issue(str(tmp_path), None, ([(None, "a.jsonl", 1, "t-10", {"issued": True})], [], None))
+
+
+# expected from: dispatch t-9638 edges (a return prints the next line; one on a closed task prints none; exit 0 both)
+@pytest.mark.parametrize("closing,want", [(None, True), ("accept", False)])
+def test_journal_return_next_line(tmp_path, closing, want):
+    evs = ["dispatch"] + ([closing] if closing else [])
+    put(tmp_path, "logs/journal/o.jsonl", "".join(json.dumps({"ts": "2026-11-25T10:00:00Z", "task": "t-1", "event": e, "note": "n"})
+                                                 + "\n" for e in evs).encode())
+    code, out = jw(tmp_path, "return", "r", task="t-1")
+    assert code == 0 and ("next: accept or reject t-1, or it stays RESULT PENDING in journal.py open" in out) == want
