@@ -816,3 +816,4 @@
 {"ts": "2026-12-08T16:19:08Z", "task": "t-9730", "event": "return", "by": "lead", "note": "designer: RF1-RF14 drafted, 38841 B, 14 markers (Lead ran DoD), Q1 notice form, Q2 C3-6 stand row; siblings A10, C3-2 bug craft set, A20, C2-4"}
 {"ts": "2026-12-08T16:19:21Z", "task": "t-9733", "event": "prepare", "by": "lead", "note": "prepared: critic t-9733", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-08T16:19:31Z", "task": "t-9733", "event": "dispatch", "by": "lead", "note": "role:critic handle:a2d18ce7e9feb4d4b node: phase-5 reviewed:b6f129bc5f0a2bb3280d3ba733fe115358cfc5e3"}
+{"ts": "2026-12-08T16:22:29Z", "task": "t-9720", "event": "return", "by": "lead", "note": "designer: r2 fix round N1-N10 done, main 38343 B, cards 32608 B (Lead measured); GQ5 b, GQ14 a, contradiction 9 ruled by Lead in 4b"}
