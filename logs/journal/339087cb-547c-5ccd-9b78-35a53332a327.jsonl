@@ -549,3 +549,5 @@
 {"ts": "2026-12-08T13:09:13Z", "task": "t-9668", "event": "return", "by": "lead", "note": "critic plan review L-14: blocker, 6 blocking (executors, not_done form, env answer roads, G6.P producers, A29 b/c options, F1 clauses two questions), 6 non-blocking"}
 {"ts": "2026-12-08T13:09:13Z", "task": "t-9668", "event": "accept", "by": "lead", "note": "verdict accepted: Old quotes checked by script at two commits, trail present; fix round to a fresh designer"}
 {"ts": "2026-12-08T13:09:13Z", "task": "t-9661", "event": "reject", "by": "lead", "note": "failure_class: recon; attempt: 1; critic t-9668 blocker: producers, readers and executors named only by implication (findings 1-6); r2 by a fresh designer", "cause": "recon"}
+{"ts": "2026-12-08T13:09:32Z", "task": "t-9671", "event": "prepare", "by": "lead", "note": "prepared: designer t-9671", "issued": true, "role": "designer", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T13:09:42Z", "task": "t-9671", "event": "dispatch", "by": "lead", "note": "role:designer handle:a05bfaab782c21841"}
