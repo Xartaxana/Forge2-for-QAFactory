@@ -1212,3 +1212,7 @@
 {"ts": "2026-12-08T20:09:56Z", "task": "t-9790JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a5b28a9d0755a48df node: RD-1"}
 {"ts": "2026-12-08T20:10:04Z", "task": "t-9790JGZ", "event": "dispatch", "by": "lead", "note": "designer: node: RD-1 (L-173JGZ), stage 5 root cause, one bug per cause, exploratory test around a red (W-406JGZ)"}
 {"ts": "2026-12-08T20:13:37Z", "task": "t-9783JGZ", "event": "return", "by": "lead", "note": "designer: PN-2 r0, 29 passages, D1-D4 dependency notes on OB-1, three forks Q1-Q3 with recommendations"}
+{"ts": "2026-12-08T20:14:03Z", "task": "t-9791JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9791JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T20:14:17Z", "task": "t-9791JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:ac12bc32f908e8885 node: PN-2 reviewed:93d5e30"}
+{"ts": "2026-12-08T20:14:23Z", "task": "t-9791JGZ", "event": "dispatch", "by": "lead", "note": "critic: node: PN-2 plan review, reviewed:93d5e30"}
+{"ts": "2026-12-08T20:14:23Z", "task": "t-9784JGZ", "event": "return", "by": "lead", "note": "designer: HP-1 r0, 13 Olds once, forks F-HP1 F-HP2 F-HP3"}

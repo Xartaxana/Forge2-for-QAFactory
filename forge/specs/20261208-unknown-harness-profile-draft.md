@@ -35,9 +35,9 @@ Node HP-1 of worklist L-170JGZ (source owner:W-404JGZ). Scope: the card that ass
 
 **Frame invariants touched** (how kept -> what shows it broken):
 - AR-5, C1-2: one `host_adapter.py`; harness facts only in profile rows -> a harness name in `factory/tools` or `factory/hooks` (K7).
-- AR-1, P31: one profile shape, one loader, one probe for shipped and assembled profiles; the only difference by origin is that `profile set` never overwrites a shipped id -> a second loader or probe; a branch per harness or per project.
-- AR-2, AR-29, P27: field values are the session's judgment from the harness's documentation; acceptance is the probe's receipts -> code guessing the harness from an event's shape; a profile taken as PROVED unprobed.
-- AR-27, AR-28: a point with no receipt of this run is UNPROVEN with its `why`; a profile changed since its probe reads all UNPROVEN -> a PROVED without a receipt bound to the profile's sha256.
+- AR-1, P31: one shape, loader and probe for both origins; `profile set` never overwrites a shipped id -> a second loader or probe; a branch per harness or project.
+- AR-2, AR-29, P27: field values are the session's judgment from documentation; acceptance is the probe's receipts -> code guessing the harness from an event's shape; a profile PROVED unprobed.
+- AR-27, AR-28: no receipt of this run -> UNPROVEN with `why`; a profile changed since its probe reads all UNPROVEN -> a PROVED without a receipt bound to the sha256.
 - AR-13, AR-14: one writer of an assembled profile (`profile set`), one writer of `host-probe.json` (`probe`), one reader of probe state (`probe_state`) -> a second writer or reader.
 - AR-9, P15: each refusal names a door the session can use, and a test opens it -> a doorless refusal.
 - AR-16: HP-1 builds no text for the person; its lines reach her through OB-1's message or the report (C4-9 K12, C3-5) -> a message built by `host_adapter`.
