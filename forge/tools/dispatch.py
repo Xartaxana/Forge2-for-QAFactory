@@ -26,6 +26,7 @@ without its row -> the strictest worker row and a note (reader: hooks/budget.py;
 import argparse
 import ast
 import contextlib
+import functools
 import importlib.util
 import io
 import itertools
@@ -64,14 +65,22 @@ KEY = re.compile(r"^[A-Za-z0-9_-]+:(\s|$)")  # a drive path (C:/x) has a slash a
 BUDGET = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "budget.py")
 
 
+@functools.lru_cache(maxsize=None)
+def hook(path, name):
+    """A hook module loaded by path once per process (keyed by path, so a test's other path loads anew): an exec per call cost
+    2.61 s over one session's 550 Bash results in retro.py (t-9578 R2). A failed load raises and is not cached."""
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def caps_line(root, role):
     """The caps line is budget.py's (card B5, t-2027 F10): the hook and the header print one text from one reader and one
     usability test (t-2032 N3). The hook is loaded by path (its dependency on hio.py rides along), so dispatch.py never imports
     the hook at import time; a hook that cannot be loaded, for any reason (a SyntaxError included), names itself (t-2032 N6)."""
     try:
-        spec = importlib.util.spec_from_file_location("forge_hooks_budget", BUDGET)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
+        mod = hook(BUDGET, "forge_hooks_budget")
         # the key stays `caps:` (check parses it); the value says `limits` so it is not read as usage (t-2110)
         return mod.caps_line(root, role).replace("limits:", "caps: limits", 1)
     except Exception:  # noqa: BLE001 -- the header is printed either way, the cause named
@@ -421,10 +430,8 @@ def code_owns(path):
 
 
 def foreign_write():
-    spec = importlib.util.spec_from_file_location("forge_hooks_foreign_write", FOREIGN)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    """forge/hooks/foreign_write.py, the repo's one shell reader (events, parse, positional); retro.py reads it here too (t-9578 R2)."""
+    return hook(FOREIGN, "forge_hooks_foreign_write")
 
 
 def env_prefix(run):
