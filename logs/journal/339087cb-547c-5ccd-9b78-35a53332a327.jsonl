@@ -498,3 +498,5 @@
 {"ts": "2026-12-08T12:36:22Z", "task": "t-9660", "event": "prepare", "by": "lead", "note": "prepared: critic t-9660", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check && python -B forge/board/check_coverage.py`"}
 {"ts": "2026-12-08T12:36:46Z", "task": "t-9659", "event": "dispatch", "by": "lead", "note": "role:critic handle:aa61d7410ae80ae61 reviewed:04ede00"}
 {"ts": "2026-12-08T12:36:46Z", "task": "t-9660", "event": "dispatch", "by": "lead", "note": "role:critic handle:a03df60af8e0b9261 reviewed:04ede00"}
+{"ts": "2026-12-08T12:39:12Z", "task": "t-9661", "event": "prepare", "by": "lead", "note": "prepared: designer t-9661", "issued": true, "role": "designer", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T12:39:22Z", "task": "t-9661", "event": "dispatch", "by": "lead", "note": "role:designer handle:aa4b6ad54c925c784"}
