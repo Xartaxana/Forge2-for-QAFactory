@@ -573,7 +573,7 @@ def work_text(root):
     return first[:200] if first.startswith("work list:") else "work list: unknown -- %s" % clip((r.stderr or r.stdout).strip() or "no output")
 
 
-REFUSED = ("refused here: a journal or take write without a session id; a dispatch with an invented task id; a change to a record "
+REFUSED = ("refused here: a journal, take or id-issuing add (worklist.py, words.py) without a session id; an id given to words.py add; a dispatch with an invented task id; a change to a record "
            "another session holds (door --take-over); single-writer tools whose root is a linked worktree; in the main checkout: "
            "stash, reset --hard, checkout or restore of . or a directory, clean on a dirty tree (door: byte copy or commit first); "
            "switch or checkout of a branch (door: your linked worktree); add -A, add or commit of . or a directory, a commit "
