@@ -561,3 +561,7 @@
 {"ts": "2026-12-08T13:13:29Z", "task": "t-9674", "event": "dispatch", "by": "lead", "note": "role:designer handle:a59a590e66bfdad16"}
 {"ts": "2026-12-08T13:26:18Z", "task": "t-9671", "event": "return", "by": "lead", "note": "designer L-14 r2: findings 1-12 closed, F4 new (ruled a); 39834 B before the ruling line"}
 {"ts": "2026-12-08T13:26:18Z", "task": "t-9673", "event": "return", "by": "lead", "note": "designer reference draft (W-384): 23 passages; forks R1-R4 (R1, R2, R4 a; R3 asked of the owner); 38900 B"}
+{"ts": "2026-12-08T13:26:32Z", "task": "t-9675", "event": "prepare", "by": "lead", "note": "prepared: critic t-9675", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T13:26:33Z", "task": "t-9676", "event": "prepare", "by": "lead", "note": "prepared: critic t-9676", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-08T13:26:46Z", "task": "t-9675", "event": "dispatch", "by": "lead", "note": "role:critic handle:aa997734ce0426e57 reviewed:e2fdbfbced4c14a096b7dac448475eb4ff60a51f"}
+{"ts": "2026-12-08T13:26:46Z", "task": "t-9676", "event": "dispatch", "by": "lead", "note": "role:critic handle:ac9a7bd87da5b4f70 reviewed:e2fdbfbced4c14a096b7dac448475eb4ff60a51f"}
