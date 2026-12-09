@@ -2169,3 +2169,6 @@
 {"ts": "2026-12-09T14:33:48Z", "task": "t-9965JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a681bc40fc7db0a38 node: L-203HOU"}
 {"ts": "2026-12-09T14:34:26Z", "task": "t-9964JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9964JGZ", "role": "designer", "owns": ["forge/specs/drafts/20261209-clash-K1-draft.md"], "dod": "`python -B forge/tools/refs.py check` green on a scratch copy with the draft applied by apply2.py (the Lead runs it), alone and with K2; every review finding and every ruling answered; draft <= 40,000 B"}
 {"ts": "2026-12-09T14:34:39Z", "task": "t-9964JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a216b1f2d909d540f node: L-203HOU"}
+{"ts": "2026-12-09T14:38:49Z", "task": "t-9965JGZ", "event": "return", "by": "lead", "note": "attempt 2: 37/37 passages apply on a scratch tree, refs green; Q3 (a) by the Lead; re-review: blocker"}
+{"ts": "2026-12-09T14:38:49Z", "task": "t-9965JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9965JGZ", "role": "critic", "dod": "`each finding: fixed / not fixed; new passages judged; verdict line; trail`"}
+{"ts": "2026-12-09T14:39:00Z", "task": "t-9965JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:aded143d00e428ed8 node: L-203HOU reviewed:0fd3a32907706ae2f396d0d0803bf35490ce4979"}
