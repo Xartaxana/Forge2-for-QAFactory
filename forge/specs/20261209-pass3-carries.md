@@ -50,3 +50,4 @@ Collected from the R2 (a)/(d) designers t-9907JGZ..t-9912JGZ and critics t-9913J
 
 ## Signal of done, interim (rulings section 2, the same measure)
 The 18 files `forge/specs/2026112[56]-forge2-light-factory-spec*.md`, summed `git cat-file -s` per commit: 293d26c 1,514,300 B; 10d2df3+ (09.12, after folds 1-3 and clashes K1, K2, K1-Q6) 1,296,368 B, -217,932 B (-14.4 %).
+- Q5 of the r4 draft (dated owner citations): scout t-9971JGZ, records W-451JGZ..W-458JGZ entered (forge/specs/reviews/20261209-t-9971JGZ-dated-owner-citations.md). The citations are rewritten to W-ids by one Lead passage set AFTER fold round 4 applies (the rows sit in part4, part4-2, part4-3, part4b, part4b-2, part6 that H2-H5 quote now; one writer per passage).
