@@ -347,6 +347,17 @@ def earliest(rec, order):
     return min([k for k in held if k in order], key=order.index, default=None) if isinstance(held, list) else None
 
 
+def moved_keys(keys, target, order):
+    """s7 (W-477JGZ): a card's keys after it moves to the group `target` (None = no milestone): less its earliest live key and less
+    every live key earlier than target, plus target; a key not in order (done, dropped) stays. Pure; the board's one composition."""
+    if target is not None and target not in order:
+        raise ValueError("target %r is not a live milestone" % (target,))
+    cut = len(order) if target is None else order.index(target)
+    first = earliest({"milestones": keys}, order)
+    kept = [k for k in keys if k not in order or (k != first and order.index(k) >= cut)]
+    return list(dict.fromkeys(kept if target is None else [target] + kept))
+
+
 def queue_key(rec, order):
     """The one queue order (W-469HOU, W-470HOU): earliest live milestone, then number, then idnum. Priority, repeats, dates and
     activity are not in it; the unsorted `ordered` it replaced let a counter or a date outrank her placing."""

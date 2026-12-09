@@ -109,7 +109,8 @@ def test_change_goes_through_owner_set(monkeypatch, tmp_path):
     """expected from: N5 change() line and W-477JGZ: each write is one `owner-set ... --by pane` argv; a drop across groups is ONE
     argv with --milestones and --before/--after; bad input is refused before any subprocess; serve writes no store bytes itself."""
     import pytest
-    store = world(monkeypatch, tmp_path, [ms("L-1M", "a", 1024), ms("L-2M", "b", 2048), rec("L-3A"), rec("L-4A")])
+    done = dict(ms("L-5M", "z", 512), state="done")  # finding 1: a done milestone is a known value
+    store = world(monkeypatch, tmp_path, [ms("L-1M", "a", 1024), ms("L-2M", "b", 2048), done, rec("L-3A", milestones=["a", "z"]), rec("L-4A")])
     before, seen = store.read_bytes(), []
     monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: seen.append(cmd[cmd.index("owner-set"):]) or Done(0, b""))
 
@@ -119,14 +120,19 @@ def test_change_goes_through_owner_set(monkeypatch, tmp_path):
             ({"action": "milestones", "id": "L-3A", "milestones": ["a", "b"]}, ["--milestones", "a,b"]),
             ({"action": "milestones", "id": "L-3A", "milestones": []}, ["--milestones", "none"]),
             ({"action": "position", "id": "L-3A", "before": "L-4A"}, ["--before", "L-4A"]),
-            ({"action": "position", "id": "L-3A", "after": "L-4A", "milestones": ["b"]}, ["--milestones", "b", "--after", "L-4A"]),
-            ({"action": "position", "id": "L-3A", "after": "L-4A", "milestones": []}, ["--milestones", "none", "--after", "L-4A"])]
+            ({"action": "milestones", "id": "L-3A", "milestones": ["z"]}, ["--milestones", "z"]),
+            ({"action": "milestones", "id": "L-3A", "group": "b"}, ["--milestones", "b,z"]),  # s7: a leaves, b comes, done z stays
+            ({"action": "milestones", "id": "L-3A", "group": None}, ["--milestones", "z"]),
+            ({"action": "position", "id": "L-3A", "after": "L-4A", "group": "b"}, ["--milestones", "b,z", "--after", "L-4A"])]
     for body, flags in good:
         send(**body)
         assert seen[-1] == ["owner-set", body["id"]] + flags + ["--by", "pane"]
     count = len(seen)
     bad = [{"action": "milestones", "id": "L-3A", "milestones": ["zz"]}, {"action": "milestones", "id": "L-3A", "milestones": ["a", 1]},
            {"action": "milestones", "id": "L-3A", "milestones": ["a", "b", "a"]}, {"action": "position", "id": "L-3A"},
+           {"action": "position", "id": "L-3A", "after": "L-4A", "group": "zz"}, {"action": "position", "id": "L-3A", "group": "b"},
+           {"action": "position", "id": "L-3A", "after": "L-4A", "milestones": ["b"]}, {"action": "milestones", "id": "L-3A", "group": "z"},
+           {"action": "milestones", "id": "L-3A", "group": ["b"]},
            {"action": "position", "id": "L-3A", "before": "L-4A", "after": "L-4A"}, {"action": "position", "id": "L-3A", "before": "L-9"},
            {"action": "position", "id": "L-3A", "before": 4}, {"action": "priority", "id": ["L-3A"], "priority": "P1"},
            {"action": "priority", "id": "L-1M", "priority": "P1"}, {"action": "priority", "id": "L-3A", "priority": "P9"},
@@ -139,6 +145,25 @@ def test_change_goes_through_owner_set(monkeypatch, tmp_path):
     monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: refused)
     with pytest.raises(ValueError, match="refused: closed"):
         send(action="priority", id="L-3A", priority="P1")
+
+
+def test_snapshot_carries_key_earliest_and_revision_covers_rows(monkeypatch, tmp_path):
+    """expected from: draft I7 (the detail shows the key), N6 card_of (milestone = earliest), review 5b/5c: the revision moves with the rows bytes."""
+    store = world(monkeypatch, tmp_path, [ms("L-1M", "a", 1024), rec("L-3A", key="A1", milestones=["a"])])
+    got = serve.snapshot()
+    task = got["tasks"][0]
+    assert task["key"] == "A1" and task["milestone"] == "a"
+    rows = store.parent / "worklist-rows.yaml"
+    rows.write_text(rows.read_text() + " ")
+    assert serve.snapshot()["revision"] != got["revision"]
+
+
+def test_answer_scope_unknown_without_feature(monkeypatch):
+    """expected from: D5 as built (review 5a): a task with no epic row answers under scope `unknown`, never None."""
+    seen = call(monkeypatch, 0, b"added W-77KQZ\n")
+    cur = dict(current(), tasks=[{"id": "q1", "feature": "unsorted"}], epics=[{"area": None, "features": [{"id": "unsorted"}]}])
+    serve.answer_question({"id": "q1", "mode": "answer", "comment": "yes"}, cur)
+    assert seen["record"]["scope"] == "unknown"
 
 
 def test_source_allowlist_from_store(monkeypatch, tmp_path):

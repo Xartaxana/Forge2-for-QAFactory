@@ -55,15 +55,23 @@ def calibration():
 
 
 def read_work():
-    """(records, rows): the store and the rows file through worklist's own readers (N5: the board has no second copy of the plan)."""
-    data, err = worklist.read_store(str(ROOT))
-    if err or data is None:
-        raise ValueError(err or "Список работ ещё не создан.")
+    """(records, rows, stamp): the store and the rows file through worklist's own readers (N5: no second copy of the plan); stamp is
+    the very bytes parsed plus the rows bytes, so the revision hashes what the page shows (review t-10011JGZ finding 4)."""
+    try:
+        raw = (ROOT / worklist.LIST).read_bytes()
+        rows_raw = (ROOT / worklist.ROWS).read_bytes()
+    except FileNotFoundError:
+        raise ValueError("Список работ ещё не создан.")
+    except OSError as exc:
+        raise ValueError(str(exc))
+    data, err = worklist.sealed_store(raw, worklist.LIST, False)
+    if err:
+        raise ValueError(err)
     try:
         rows = worklist.load_rows(str(ROOT))
     except worklist.Refuse as exc:
         raise ValueError(str(exc))
-    return data["records"], rows
+    return data["records"], rows, raw + rows_raw
 
 
 # The pseudo-epic of a record with no feature: shown in both areas (area null), so no card is lost to a missing feature (draft E2).
@@ -72,8 +80,8 @@ UNSORTED = {"id": "unsorted", "area": None, "label": "Без эпика", "title
             "features": [{"id": "unsorted", "title": "Без эпика", "source": "worklist.yaml"}]}
 
 
-def snapshot():
-    records, rows = read_work()
+def snapshot(work=None):
+    records, rows, stamp = work or read_work()
     word_bytes = WORDS.read_bytes()
     words = {r["id"]: r for r in json.loads(word_bytes)["records"]}
     responses = list(answers.board_answers(words.values()))
@@ -90,20 +98,20 @@ def snapshot():
                     note=r.get("note_ru"), original=r["text"], state=r["state"], stage=r.get("stage"), column=worklist.column_of(r),
                     milestones=r.get("milestones") or [], refs=r.get("refs") or [], ownerIds=r.get("owner_ids") or [],
                     source=r.get("doc"), priority=r.get("priority"), number=r.get("number"), rank=ranks.get(r["id"]),
-                    question=worklist.question_of(r))
+                    question=worklist.question_of(r), milestone=worklist.earliest(r, order))
         task["responses"] = [x for x in responses if r["id"] in (x["task"], x.get("related"))]
         task["decisions"] = [{"id": k, "title": words[k].get("words") or words[k].get("text", ""), "detail": words[k].get("open")}
                              for k in task["ownerIds"] if k in words]
         tasks.append(task)
         question = task["question"]
-        if question and not question.get("resolved") and r["state"] not in ("done", "dropped"):
+        if question and not question.get("resolved") and r["state"] not in registry.CLOSED:
             questions.append(dict(question, id=r["id"]))
     backlog = sorted(ranks, key=ranks.get)
     closed = {(r["task"], r["question"]) for r in responses if not r["superseded"] and r["mode"] in ("answer", "approve")}
     for q in questions:
         q["key"] = version(json.dumps([q["id"], q["text"], q.get("context")]).encode())
     questions = [q for q in questions if (q["id"], q["key"]) not in closed]
-    revision = version((ROOT / worklist.LIST).read_bytes() + (ROOT / worklist.ROWS).read_bytes() + word_bytes)
+    revision = version(stamp + word_bytes)
     return dict(epics=rows["epics"] + [UNSORTED], milestones=milestones, tasks=tasks, backlog=backlog, questions=questions,
                 responses=responses, revision=revision, checkout=CHECKOUT)
 
@@ -165,40 +173,60 @@ def owner_set(task, *flags):
         raise ValueError((run.stderr or run.stdout).decode("utf-8", "replace").strip())
 
 
+def milestones_arg(body, task, known, order):
+    """The --milestones value of a body: its `milestones` list, or the list s7 composes for `group` (worklist.moved_keys); None if neither."""
+    if "group" in body and "milestones" not in body:
+        group = body["group"]
+        if group is not None and (not isinstance(group, str) or group not in known):
+            raise ValueError("Неизвестная веха.")
+        try:
+            chosen = worklist.moved_keys(task["milestones"], group, order)
+        except ValueError:
+            raise ValueError("Неизвестная веха.")
+    elif "milestones" in body and "group" not in body:
+        chosen = body["milestones"]
+        if not isinstance(chosen, list) or len(chosen) > len(order) or not all(isinstance(k, str) and k in known for k in chosen):
+            raise ValueError("Неизвестная веха.")
+    else:
+        return None
+    return ",".join(dict.fromkeys(chosen)) or "none"
+
+
 def change(body):
-    current = snapshot()
+    work = read_work()
+    current = snapshot(work)
     if body.get("revision") != current["revision"]:
         raise ValueError("План изменился. Обновите страницу и повторите действие.")
     if body.get("action") == "answer":
         answer_question(body, current)
         return
-    ids = {t["id"] for t in current["tasks"]}
-    task = body.get("id")
-    if not isinstance(task, str) or task not in ids:
+    by_id = {t["id"]: t for t in current["tasks"]}
+    id_ = body.get("id")
+    if not isinstance(id_, str) or id_ not in by_id:
         raise ValueError("Карточка не найдена.")
     action = body.get("action")
-    known = {m["id"] for m in current["milestones"]}
-
-    def keys(chosen):
-        if (not isinstance(chosen, list) or len(chosen) > len(known) or not all(isinstance(k, str) and k in known for k in chosen)):
-            raise ValueError("Неизвестная веха.")
-        return ",".join(dict.fromkeys(chosen)) or "none"
+    # known = every milestone record not dropped (a done key is a legal value, finding 1); order = the live timeline.
+    known = set(worklist.known_milestones({"records": work[0]}))
+    if action == "position" and "milestones" in body:  # a cross-group drop names its `group`; the server composes (s7)
+        raise ValueError("Неизвестная веха.")
+    arg = milestones_arg(body, by_id[id_], known, [m["id"] for m in current["milestones"]]) if action in ("position", "milestones") else None
     if action == "position":
         before, after = body.get("before"), body.get("after")
         if (before is None) == (after is None):
             raise ValueError("Укажите карточку, до или после которой встанет эта.")
         side, near = ("--before", before) if after is None else ("--after", after)
-        if not isinstance(near, str) or near not in ids:
+        if not isinstance(near, str) or near not in by_id:
             raise ValueError("Карточка не найдена.")
-        flags = ["--milestones", keys(body["milestones"])] if "milestones" in body else []
-        owner_set(task, *flags, side, near)
+        owner_set(id_, *(["--milestones", arg] if arg else []), side, near)
     elif action == "milestones":
-        owner_set(task, "--milestones", keys(body.get("milestones")))
+        if arg is None:
+            raise ValueError("Неизвестная веха.")
+        owner_set(id_, "--milestones", arg)
     elif action == "priority":
         priority = body.get("priority")
         if priority not in ("P1", "P2", "P3", "none"):
             raise ValueError("Неизвестный приоритет.")
-        owner_set(task, "--priority", priority)
+        owner_set(id_, "--priority", priority)
     else:
         raise ValueError("Неизвестное действие.")
 
@@ -232,7 +260,7 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == "/api/calibration":
                 self.reply(calibration())
             elif url.path == "/source":
-                records, rows = read_work()
+                records, rows, _ = read_work()
                 allowed = {f["source"] for e in rows["epics"] for f in e["features"]}
                 allowed.update(e["source"] for e in rows["epics"] if "source" in e)
                 allowed.add("worklist.yaml")

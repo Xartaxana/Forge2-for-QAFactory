@@ -1135,3 +1135,19 @@ def test_import_board_once_and_dry_run(box):  # expected from: draft N3 (--dry-r
     assert box("--session", "imp", "import-board")[0] == 0
     code, out = box("--session", "imp", "import-board")
     assert (code, "import-board runs once" in out, "m1 (m1)" not in out and "(m1)" in out) == (2, True, True)  # F6: the hit is named
+
+
+ORDER = ["p1", "p2", "p3", "p4", "p5"]
+
+
+@pytest.mark.parametrize("keys, target, want", [  # expected from: draft s7 read by hand (earliest and earlier-than-target go, target comes, non-live stay)
+    (["p3"], "p1", ["p1"]), (["p1"], "p3", ["p3"]), (["p3"], "p3", ["p3"]), (["p1", "p3"], "p5", ["p5"]),
+    (["p3", "p5"], "p1", ["p1", "p5"]), (["p2", "p4"], "p3", ["p3", "p4"]), (["p1", "p3"], "p3", ["p3"]),
+    (["p1", "p2"], None, []), (["p1", "done0"], None, ["done0"]), (["p1", "done0"], "p2", ["p2", "done0"])])
+def test_moved_keys_s7(keys, target, want):
+    assert wl.moved_keys(keys, target, ORDER) == want
+
+
+def test_moved_keys_refuses_a_target_outside_order():  # a done key is no group
+    with pytest.raises(ValueError):
+        wl.moved_keys(["p1"], "done0", ORDER)

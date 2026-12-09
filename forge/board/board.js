@@ -50,10 +50,6 @@ function install(payload) {
 // A pseudo-epic has area null and shows in both areas (draft E2).
 function inArea(e) {return e.area===null||e.area===scope;}
 function order() {return data.milestones.map(m=>m.id);}
-function earliestKey(t) {
-  const live=order().filter(k=>t.milestones?.includes(k));
-  return live[0]??null;
-}
 function tag(e) {
   const el=node("span","tag "+e.id);
   el.append(node("i","epdot"),e.label);
@@ -115,19 +111,22 @@ function board(items) {
   }
   return wrap;
 }
-// F8 (W-477JGZ, draft s7): the card's keys, less its earliest live key and every key earlier than the target, plus the target.
-function movedKeys(t,target) {
-  const live=order(),cut=target===null?live.length:live.indexOf(target),first=earliestKey(t);
-  const kept=(t.milestones||[]).filter(k=>{const i=live.indexOf(k);return i<0||(k!==first&&i>=cut);});
-  return [...new Set(target===null?kept:[target,...kept])];
-}
 // Where a card X goes when dropped on or typed onto the place of T: before T when moving up, after T when moving down; another
-// group adds its milestones to the same owner-set (one drop, one write).
+// group names its `group` and the server composes the card's keys (worklist.moved_keys, s7): one drop, one write.
 function placeAt(x,t) {
   const body={id:x.id,action:"position"};
   body[x.rank>t.rank?"before":"after"]=t.id;
-  if(earliestKey(x)!==earliestKey(t)) body.milestones=movedKeys(x,earliestKey(t));
+  if(x.milestone!==t.milestone) body.group=t.milestone;
   return body;
+}
+// One drop target for a row or an empty group: the MIME test, preventDefault and the dragged card in one place.
+function dropTarget(el,onDrop) {
+  el.ondragover=ev=>{if(ev.dataTransfer.types.includes("application/x-forge-task")) ev.preventDefault();};
+  el.ondrop=ev=>{
+    ev.preventDefault();
+    const x=tasks.find(z=>z.id===ev.dataTransfer.getData("application/x-forge-task"));
+    if(x && inArea(x.e)) onDrop(x);
+  };
 }
 function backlog(items) {
   const area=node("div","backlog");
@@ -136,17 +135,12 @@ function backlog(items) {
   const narrowed=Boolean(milestone||filter||$("#search").value.trim());
   const groups=[...data.milestones.map(m=>({key:m.id,title:m.title})),{key:null,title:"Без вехи"}];
   for(const g of groups) {
-    const rows=sorted.filter(t=>earliestKey(t)===g.key);
+    const rows=sorted.filter(t=>t.milestone===g.key);
     if(!rows.length && narrowed) continue;
     area.append(node("h3","group-head",g.title+" · "+rows.length));
     if(!rows.length) {
       const empty=node("p","empty","Пусто. Перетащите сюда карточку.");
-      empty.ondragover=ev=>{if(ev.dataTransfer.types.includes("application/x-forge-task")) ev.preventDefault();};
-      empty.ondrop=ev=>{
-        ev.preventDefault();
-        const x=tasks.find(z=>z.id===ev.dataTransfer.getData("application/x-forge-task"));
-        if(x && inArea(x.e) && earliestKey(x)!==g.key) change({action:"milestones",id:x.id,milestones:movedKeys(x,g.key)});
-      };
+      dropTarget(empty,x=>{if(x.milestone!==g.key) change({action:"milestones",id:x.id,group:g.key});});
       area.append(empty);
     }
     for(const t of rows) {
@@ -156,12 +150,7 @@ function backlog(items) {
       row.append(node("span","rank",String(t.rank).padStart(2,"0")),title,tag(t.e),priority(t));
       row.draggable=true;
       row.ondragstart=ev=>ev.dataTransfer.setData("application/x-forge-task",t.id);
-      row.ondragover=ev=>{if(ev.dataTransfer.types.includes("application/x-forge-task")) ev.preventDefault();};
-      row.ondrop=ev=>{
-        ev.preventDefault();
-        const x=tasks.find(z=>z.id===ev.dataTransfer.getData("application/x-forge-task"));
-        if(x && x.id!==t.id && x.rank!==undefined && inArea(x.e)) change(placeAt(x,t));
-      };
+      dropTarget(row,x=>{if(x.id!==t.id && x.rank!==undefined) change(placeAt(x,t));});
       area.append(row);
     }
   }
@@ -182,7 +171,7 @@ function milestoneControls(overview) {
 }
 function matchesMilestone(t,selected) {
   if(!selected) return true;
-  if(selected==="unassigned") return earliestKey(t)===null;
+  if(selected==="unassigned") return t.milestone===null;
   return Boolean(t.milestones?.includes(selected));
 }
 function branch(id, title, force) {
@@ -404,7 +393,7 @@ function show(t) {
     label.append(input,m.title);group.append(label);
   }
   ms.append(group,button("save","Сохранить вехи",()=>change({action:"milestones",id:t.id,
-    milestones:[...ms.querySelectorAll("input:checked")].map(el=>el.value)})));
+    milestones:[...ms.querySelectorAll("input:checked")].map(el=>el.value).concat((t.milestones||[]).filter(k=>!order().includes(k)))})));
   box.append(node("h3","","Вехи"),ms);
   if(t.refs?.length) {
     const d=node("details","references");
