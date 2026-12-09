@@ -2087,3 +2087,4 @@
 {"ts": "2026-12-09T13:00:31Z", "task": "t-9949JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9949JGZ", "role": "critic", "dod": "`every passage M-1..M-52 judged; every rule of the three cards traced to its place in A26 or named missing; the key map checked; verdict line; trail`"}
 {"ts": "2026-12-09T13:00:48Z", "task": "t-9949JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:aae27281b17e23357 node: L-203HOU"}
 {"ts": "2026-12-09T13:00:58Z", "task": "t-9949JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:aae27281b17e23357 node: L-203HOU fold2 M"}
+{"ts": "2026-12-09T13:05:25Z", "task": "t-9955JGZ", "event": "return", "by": "lead", "note": "critic R6: fit_with_fixes, 0 blocking; review forge/specs/reviews/20261209-fold2-R6-review.md; findings 1-4 taken as written by the Lead (draft r2)"}
