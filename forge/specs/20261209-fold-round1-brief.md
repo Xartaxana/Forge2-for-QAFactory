@@ -1,0 +1,32 @@
+# Fold round 1: the phase 2 cards C2-1..C2-8 (Lead brief and seams, 09.12.2026, L-203HOU step 3)
+
+Source: pass 3 rulings `forge/specs/20261209-slimming-pass-3-rulings.md` section 2 (c) and section 8 step 3. Order: build order. Phase 2's cards (part2b, C2-1..C2-8) come first, because C3-2 waits for C2-1 (L-7). A card is folded before its code node is dispatched.
+
+## What a fold is (rulings 2 (c), restated for the drafts)
+- Every rule that an amendment (an A-card, a B-card or a C-card named in the card's `amended by:` line) adds to or changes in this card is written into the card's own text, once. The amendment's text about this card then leaves the amendment.
+- Nothing new: no rule appears that neither the card nor its amendments state. A contradiction between the card and an amendment is decided by the later text: the amendment wins. Where the order is unclear, return it as a fork.
+- Not folded: a whole mechanism (A1, A22, A25, A28, A29, A30 "and the like", rulings 2 (c)) stays a card of its own with its id. The folded card keeps one pointer to it where its rule acts, e.g. "(A28)". The designer names any other amendment it judges to be a whole mechanism, as a fork with its reason. It does not decide.
+- A cited W-id, D-id or P-id stays: it is the reason, not history.
+
+## Seams (one writer per passage)
+- Each designer writes passages only in its own cards' text (heading to the next `###`) and in the amendment sentences that concern ONLY its own cards.
+- An amendment sentence that names cards of two groups stays as it is. The designer lists it in its hand-back (`shared: <amendment> "<first 8 words>" -- <cards>`). The Lead moves it after every group's fold is applied.
+- `- amends:` lines of amendments and `- amended by:` lines of cards are edited by no designer. The Lead rewrites them mechanically after each apply. The draft lists, per folded card, which ids leave its `amended by:` line.
+- Frame tables (section 4 index, section 6) are not touched in this round.
+
+## Groups (four designers in parallel)
+| group | cards | amended by (from the card headers, 09.12) |
+|---|---|---|
+| F1 | C2-1, C2-2 | C2-1: A21, A26, A32, A33, A34; C2-2: A10, A21, A31, A35, A37 |
+| F2 | C2-3 | A4, A7, A8, A15, A25, A26, A29, A31, A32, A33 |
+| F3 | C2-4, C2-5 | C2-4: A4, A7, A24, A25, A26, A28, A29, A32, A33, A35; C2-5: A16, A25, A26, A28, A31, A33, A35 |
+| F4 | C2-6, C2-7, C2-8 | C2-6: A26, A27, A29, A37, B4; C2-7: A30, B4; C2-8: A30, B4 |
+
+Pass 3 carries that land in these cards: `forge/specs/20261209-pass3-carries.md` item 15 (part10 A32 L23, the case author's self-check, gets a pointer to `check-selection`: group F2 writes the pointer in C2-3 and leaves A32 L23's own text to the A32 side, a shared sentence if it names C2-4); item 20 (C2-5 bug origin, already in the card); item 21 (W-438JGZ is A25's owner word; A25 is a whole mechanism and is not folded). L-205JGZ (direct-request road) is not this round.
+
+## Draft form
+- The file is `forge/specs/drafts/20261209-fold1-<group>-draft.md`, at most 40,000 bytes. Over that: hand back `decomposable:` with the split by card.
+- Passages: **F1-<n>** (F2-, F3-, F4- for the other groups) `<part>, <card or amendment, section>`. Old: «...» New: «...». One Old per passage, quoted byte-exact from the live part, unique in that part. Format of `forge/archive/pass3-drafts/20261209-p3b-7-draft.md` section 2.
+- Section 1 names the variety walk (expected: none), the factory/RULES.md headings touched (expected: none) and the checks altered (expected: none, text only).
+- Section 3 (per card): the ids that leave its `amended by:` line and the ids that stay with the reason (whole mechanism, or a shared sentence still in the amendment).
+- Section 4: `shared:` lines, forks, and the readers list of each touched file (a case-insensitive Grep of the card id over forge/, factory/, .claude/, CLAUDE.md, with hit counts).
