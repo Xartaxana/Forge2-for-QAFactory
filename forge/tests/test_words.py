@@ -256,7 +256,7 @@ def wl(*recs):
 
 OLD, NEW = rec(1), rec(2, supersedes="W-1")
 HIST = [{"date": "d", "from": "open", "to": "open", "note": "cites W-1"}]
-FD = "forge/specs/reports/factory-design.md"
+FD = "forge/FACTORY.md"
 EDGES = [  # (files, exit, fragments, expected from) -- records OLD (superseded by NEW) and NEW
     ({words.WORKLIST: wl({"state": "done", "text": "see W-1"})}, 0, ["listed: forge/worklist.yaml:2: W-1 superseded by W-2"],
      "L-38 + Lead edge 1: a done record is judged for existence, a superseded id is listed"),
@@ -292,6 +292,12 @@ def test_record_citing_itself_or_its_supersedes_not_listed(tmp_path):
     """F1 (t-9572): W-1 is superseded; its own `open` field names itself and W-2 names the id it supersedes."""
     got, out = run(world(tmp_path, [rec(1, open="W-1"), rec(2, supersedes="W-1", open="W-1")]), "check")
     assert got == 0 and "W-1 superseded" not in out, out
+
+
+def test_factory_scope_cite_in_factory_design_is_no_mismatch(tmp_path):
+    """L-204HOU: FACTORY.md sits under forge/ but describes the factory; it is read as live, never scope-judged."""
+    got, out = run(world(tmp_path, [OLD, NEW, rec(3, scope="factory")], {FD: "see W-3\n"}), "check")
+    assert got == 0 and "scope mismatch" not in out, out
 
 
 def test_factory_design_absent_is_listed(tmp_path):

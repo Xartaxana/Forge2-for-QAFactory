@@ -69,7 +69,7 @@ EXEMPT = (re.compile(r"decided by the owner: forge/owner-words\.yaml"), re.compi
 EXEMPT_DIRS = ("forge/specs", "forge/tests", "forge/archive")
 # B11: the work list holds forge and factory tasks alike, so a cite there is judged for existence and liveness, never for scope mismatch
 WORKLIST = "forge/worklist.yaml"
-FACTORY_DESIGN = "forge/specs/reports/factory-design.md"  # L-119: forge/specs is exempt, but BOOT sends workers here: read as live
+FACTORY_DESIGN = "forge/FACTORY.md"  # L-119, L-204HOU: BOOT sends workers here; read as live, no scope judgement, so rule_files skips it (judged once)
 CLOSED = ("done", "dropped")  # L-38: a closed record is judged for existence only
 REC_FIELDS = ("text", "basis", "executed_in", "open")  # L-119: the registry fields where a record cites another
 
@@ -241,7 +241,7 @@ def rule_files(root):
             rel = os.path.relpath(d, root).replace(os.sep, "/")
             dirs[:] = sorted(x for x in dirs if x != "__pycache__" and rel + "/" + x not in EXEMPT_DIRS)
             found += [rel + "/" + n for n in sorted(names)]
-    return [p for p in found if p != REG and os.path.isfile(os.path.join(root, p))]
+    return [p for p in found if p not in (REG, FACTORY_DESIGN) and os.path.isfile(os.path.join(root, p))]
 
 
 def cite_findings(rel, n, rid, records):

@@ -614,7 +614,7 @@ WHERE = "\n".join((
     "next work: python -B forge/tools/worklist.py list -- choosing the next work",
     "owner words: forge/owner-words.yaml via python -B forge/tools/words.py -- before leaning on 'the owner decided'",
     "snapshot: logs/journal/snapshots/ (newest by name) -- after a compaction",
-    "factory design: forge/specs/reports/factory-design.md -- before a factory card",
+    "factory design: forge/FACTORY.md -- before a factory card",
     "worktrees, neighbours: git worktree list -- before writing in the main checkout",
     "end-of-session carriers: forge/carriers.json -- on a session-end trigger",
     "CI: gh api repos/<owner>/<repo>/actions/runs -- after each push when git hooks are off",
