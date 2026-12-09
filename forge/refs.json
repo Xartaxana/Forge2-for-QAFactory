@@ -208,48 +208,7 @@
   },
   {
    "file": "forge/specs/20261125-forge2-light-factory-spec-part4b.md",
-   "tokens": [
-    "docs/OWNER_PRINCIPLES.md:51-57",
-    "part2:126",
-    "part2:147",
-    "part2:159",
-    "part2:25",
-    "part2:33",
-    "part2:62",
-    "part2:67",
-    "part2:69",
-    "part2:72",
-    "part2:75",
-    "part2:88",
-    "part2:89",
-    "part2b:62",
-    "part2b:67",
-    "part2b:70",
-    "part2b:73",
-    "part2b:78",
-    "part2b:81",
-    "part3:13",
-    "part3:180",
-    "part3b:65",
-    "part3b:73",
-    "part3b:76",
-    "plan:1076-1082",
-    "plan:1081-1082",
-    "plan:1083-1086",
-    "plan:1478-1479",
-    "plan:1725-2047",
-    "plan:1966-1969",
-    "spec:151",
-    "spec:19-29",
-    "spec:320",
-    "spec:334",
-    "spec:362",
-    "spec:63",
-    "v1.10:1679-1680",
-    "v1.10:1681-1683",
-    "v1.10:1694-1695",
-    "v1.10:1696"
-   ],
+   "tokens": [],
    "reason": "historic references already present at the B13 baseline in this edited specification copy"
   },
   {
@@ -340,13 +299,7 @@
   },
   {
    "file": "forge/specs/20261125-forge2-light-factory-spec-part4b-4.md",
-   "tokens": [
-    "B99",
-    "README.md:12",
-    "example.com:8080",
-    "logs/journal/s1.jsonl:4",
-    "part2:126"
-   ],
+   "tokens": [],
    "reason": "historic references already present at the B13 baseline in this edited specification copy"
   },
   {
@@ -359,33 +312,12 @@
   {
    "file": "forge/specs/20261125-forge2-light-factory-spec-part2.md",
    "reason": "Old line references of the 25.11 Trail and reads (refs.py legacy --base w/t-9656~1); the spec walk apply (t-9656) added the C1-5 placement sentence, no new token.",
-   "tokens": [
-    ".../crap_ratchet.py:17",
-    ".../dup_ratchet.py:24-26",
-    "/QAFactory/forge-repo/tools/lint_ratchet.py:1"
-   ]
+   "tokens": []
   },
   {
    "file": "forge/specs/20261125-forge2-light-factory-spec-part4b-2.md",
    "reason": "historic references already present at the B13 baseline in this edited specification copy",
-   "tokens": [
-    "part2:105",
-    "part2:117",
-    "part2:122",
-    "part2:126-130",
-    "part2:130",
-    "part2:21",
-    "plan:1454-1455",
-    "plan:1541-1543",
-    "plan:1543",
-    "plan:2034-2036",
-    "plan:2035-2036",
-    "spec:249",
-    "spec:302",
-    "spec:348",
-    "v1.10:1684-1688",
-    "v1.10:1688-1689"
-   ]
+   "tokens": []
   }
  ],
  "local_roots": [
