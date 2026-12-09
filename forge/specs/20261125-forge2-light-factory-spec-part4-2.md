@@ -79,7 +79,7 @@ On resume, a saved result on an unconfirmed build is not evidence for the curren
 - free agent: no -- a free agent stops reworking at some point too; the card keeps every fix and names what stayed open.
 
 ### A14 The move after a test-run timeout
-- amends: data row `timeout_runs_max` 2; A1 seam (the stage wall excludes test runs).
+- amends: data row `timeout_runs_max` 2.
 - Delivers: A second `timeout` over the same obligations in the stage (`timeout_runs_max`, a factory loop threshold, ruling К) -> C4-1's dead end (THE DEAD END). The stage and story caps exclude the measured child interval (A1). A 25-minute suite under the 1800 s default can finish; its time remains in the full comparison measurement (A30).
 - edges: diagnostic green -> normal results; the story cap during a run: A1 edges; invariant: no wait past the timeout, no third timed-out run on the same timeout without the person's word, no run's output lost.
 - project differs: a suite that cannot be narrowed -> the performer's judgment, else the `dead_end` question (C4-1); `timeout_runs_max` -> the factory's loop guard, more by the person's word.
