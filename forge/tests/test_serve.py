@@ -154,7 +154,7 @@ def test_coverage_on_store(tmp_path):
     with pytest.raises(AssertionError, match=r"\['C4-1'\]"):
         check_coverage.verify(tmp_path)
     store(recs + [make("L-1CC", key="A1")])
-    with pytest.raises(AssertionError, match="duplicated"):
+    with pytest.raises(AssertionError, match=r"source keys: \['A1'"):
         check_coverage.verify(tmp_path)
     green = [recs[0], dict(recs[1], refs=recs[1]["refs"] + [{"id": "C4-1", "source": "x", "title": "t"}]), recs[2]]
     store(green)
