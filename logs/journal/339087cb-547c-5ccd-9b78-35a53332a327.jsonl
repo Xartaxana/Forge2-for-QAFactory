@@ -1764,3 +1764,6 @@
 {"ts": "2026-12-09T08:38:37Z", "task": "t-9876JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:acb093e840bee7e0c node: L-200HOU reviewed:90966148099b"}
 {"ts": "2026-12-09T08:38:37Z", "task": "t-9877JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a0239e728ff0fb5b8 node: L-200HOU reviewed:90966148099b"}
 {"ts": "2026-12-09T08:38:37Z", "task": "t-9878JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:aa112de5d83b461ff node: L-200HOU reviewed:90966148099b"}
+{"ts": "2026-12-09T08:41:06Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-09T08:41:29Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-09T08:44:14Z", "task": "t-9875JGZ", "event": "return", "by": "lead", "note": "draft returned, 38543 B; Olds once per named part (script); Lead reworded one plan-key-shaped line for refs"}
