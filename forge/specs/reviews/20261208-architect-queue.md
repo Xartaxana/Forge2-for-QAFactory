@@ -229,7 +229,19 @@ No decision record. Judged as a task first (W-373), the verdict of critic t-9820
 - Check A (step 4's condition has two causes once HP-1b lands): `ask.py` also refuses the question in `mode: comparison|night` (K4). The behaviour is right in both (print lines, no question, key absent, floors), but HP-1a step 4's parenthesis "(HP-1b not yet applied)" names one cause only. The Lead drops the parenthesis or names both; a micro-edit, no round.
 - Check B (the condition's premise): before HP-1b the refusal of `ask --scope project --form critical` rests on C4-3's "form `collect` only", and C4-3's test line holds K8 as a positive row only. If no row asserts that refusal with a non-zero exit, the Lead adds one to C4-3's K8 by a passage in HP-1a (it lands with HP-1a, which relies on it; HP-1b's K1 then flips that row). HP-1a stands at 39,370 bytes (`wc -c`), so the passage is one line.
 
+## L-187JGZ TC-1 (cases and autotests at stage 4) after two rejects: the flow stands, the return bound counts author launches
+
+Decision D-51HOU. Judged as a task first (W-373), the verdict of critic t-9836JGZ read whole: the owner's flow (W-415JGZ, W-417JGZ) is carried; the one blocker N1 is the counter of R9.
+
+- The bound `case_returns_max` counts author launches that named the case's chain (the launch journal TA10 already reads), not `returns: case` rows. One launch takes every open return of each case it names; a launch that answers nothing still counts.
+- Not the critic's "one row per case per launch": code would count a writing form of the executor, and a second row would lose a return silently. A32 L6 states no row count.
+- N7 is (b): the G4.C fix round is concurrent; only tests automated from a case under revision wait. Written as TA10's wait-and-finish move, bounded by `fix_rounds_max`, outside `case_returns_max`.
+- Test rows: three defects in one launch -> one author launch; an author launch answering nothing -> counted; a return written during an author launch -> the next launch; a fix round with a case finding and a finding on a sound case's test -> both launched.
+- N2-N6 as prescribed. Size: the two Revision blocks leave TC-1a (provenance is git and the seams file); else the return loop moves by R17's rule.
+- Rounds: one fix round by the Lead, one re-review of the fix diff only; a blocker returns here.
+
 ## Told to the owner
+- L-187JGZ (D-51HOU): test cases and autotests at stage 4 (her flow of 08.12) -- the flow stands; a hole closed: a case with several defects found at once would never have gone back to its author; now the limit counts the author's rework launches, not defect lines. Fixes after the critic also run in parallel, as she said.
 - L-179JGZ: the consent part of the unknown-harness hooks (HP-1b) had two rejects; the design stands; the seam fault was mine (the split named a state no session can see); one last short review.
 - L-177JGZ (D-50HOU): the design of hooks for an unknown harness (her item 8 of 08.12) stands; its draft held three works in one file and is split in three; until the consent part lands the factory only prints the registration and never writes it.
 - Correction of what I told her on 08.12 about mutation tests: the critic's mutant probe is a rule in the critic's page, but the tool it must run through is not built (L-116), so today critics judge test strength by reading only. L-116 should be built before factory code; its priority is hers.
