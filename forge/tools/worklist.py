@@ -10,8 +10,8 @@ worklist.py add --kind K --topic T --text X --source S --title-ru T [--note-ru N
 worklist.py repeat L-n --source S
 worklist.py set L-n [--state S] [--probe-action A --probe-who W | --redecide D] [--commit C] [--answer W-n] [--reason R]
     [--for F] [--priority P] [--release R] [--note N] [--take-over --reason R] [--title-ru T] [--note-ru N] [--feature F]
-    [--milestones K[,K]|none] [--stage S] [--question -] [--resolve TEXT]
-worklist.py owner-set L-n [--priority P1|P2|P3|none] [--release yes|no] [--milestones K[,K]|none] (--word W-n | --by pane)
+    [--milestones K[,K]|none] [--stage S] [--question -] [--resolve TEXT] [--before ID | --after ID]
+worklist.py owner-set L-n [--priority P1|P2|P3|none] [--release yes|no] [--milestones K[,K]|none] [--before ID | --after ID] (--word W-n | --by pane)
 worklist.py list [--topic] [--kind] [--state] [--for] [--all] [--grep T] | view [--json] [--for W] [--release] | line
 worklist.py check [--base REF] | reseal --reason R | ids
 Common: --root D (default: this checkout), --session ID (else FORGE_SESSION). Exit: 0 done, 1 check red, 2 refused or cannot
@@ -24,6 +24,7 @@ import collections
 import datetime
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
@@ -321,12 +322,133 @@ def is_due(r, day):
     return r["state"] == "held" and bool(r.get("redecide")) and r["redecide"] <= day
 
 
-def ordered(recs, day):
-    """Her priority first; inside one priority re-decide due, then repeats descending, then last activity (invariant:
-    nothing a counter or a date does outranks her word)."""
-    recs = sorted(recs, key=lambda r: (activity(r), idnum(r)), reverse=True)
-    return sorted(recs, key=lambda r: (PRIO.index(r["priority"]) if r.get("priority") in PRIO else 3,
-                                       0 if is_due(r, day) else 1, -len(r.get("repeats", []))))
+def num_of(r):
+    """The record's number when legal, else +inf (an unnumbered record sorts after its group's numbered)."""
+    n = r.get("number")
+    return n if field_legal("number", n) else math.inf
+
+
+def milestone_order(records):
+    """Keys of the non-closed milestone records by (number, idnum): the timeline every queue is cut by (draft s2)."""
+    live = [r for r in records if r["kind"] == "milestone" and isinstance(r.get("key"), str) and r["state"] not in words.CLOSED]
+    return [r["key"] for r in sorted(live, key=lambda r: (num_of(r), idnum(r), str(r["id"])))]
+
+
+def queue_key(rec, order):
+    """The one queue order (W-469HOU, W-470HOU): earliest live milestone, then number, then idnum. Priority, repeats, dates and
+    activity are not in it; the unsorted `ordered` it replaced let a counter or a date outrank her placing."""
+    held = rec.get("milestones")
+    at = [order.index(k) for k in held if k in order] if isinstance(held, list) else []
+    return (min(at, default=len(order)), num_of(rec), idnum(rec), str(rec["id"]))
+
+
+def is_queued(rec, rows=None):
+    """False for a kind whose row says `queue: false` (milestones); with no rows only `milestone` is that kind."""
+    off = {k["id"] for k in rows["kinds"] if k.get("queue") is False} if rows else {"milestone"}
+    return rec["kind"] not in off
+
+
+def queue_rank(records, rows=None):
+    """{id: 1-based rank} over the non-closed queue-kind records: one global rank (W-478JGZ)."""
+    order = milestone_order(records)
+    live = [r for r in records if r["state"] not in words.CLOSED and is_queued(r, rows)]
+    return {r["id"]: i for i, r in enumerate(sorted(live, key=lambda r: queue_key(r, order)), 1)}
+
+
+def group_of(rec, order, rows=None):
+    """The group a number lives in: ("kind", K) for a `queue: false` kind, else its earliest live milestone key, or None."""
+    if not is_queued(rec, rows):
+        return ("kind", rec["kind"])
+    held = rec.get("milestones")
+    return min([k for k in held if k in order], key=order.index, default=None) if isinstance(held, list) else None
+
+
+def group_text(g):
+    return "no milestone" if g is None else ("kind %s" % g[1] if isinstance(g, tuple) else "milestone %s" % g)
+
+
+def column_of(rec):
+    """The one Python copy of board.js::install's column (read 09.12): closed states stand, else the stage, else the raw state."""
+    raw, stage = rec.get("state") or "open", rec.get("stage")
+    if raw in ("done", "dropped", "held"):
+        return raw
+    if raw == "in_work" and stage != "idea":
+        return "in_work"
+    return stage or ("specified" if raw == "specified" else "idea")
+
+
+def question_of(rec):
+    """The question a record shows: its object, or {text} for an open kind-question record meant for the owner, else None."""
+    if isinstance(rec.get("question"), dict):
+        return rec["question"]
+    return {"text": rec["text"]} if rec["kind"] == "question" and rec["state"] == "open" and rec.get("for") == "owner" else None
+
+
+def place_number(group, moved, neighbour, side):
+    """(number, {id: number}): `moved` placed before or after `neighbour` among `group` (records of one group). The midpoint;
+    no integer gap -> the numbered members renumbered by GAP (second value). An unnumbered record is no lower bound: refused."""
+    seq = sorted((r for r in group if r["id"] != moved["id"]), key=lambda r: (num_of(r), idnum(r), str(r["id"])))
+    at = next(i for i, r in enumerate(seq) if r["id"] == neighbour["id"]) + (side == "after")
+    prev, nxt = (seq[at - 1] if at else None), (seq[at] if at < len(seq) else None)
+    if prev is not None and num_of(prev) == math.inf:
+        raise Refuse("%s has no number: place against a numbered record" % prev["id"])
+    lo, hi = (num_of(prev) if prev else 0), (num_of(nxt) if nxt else math.inf)
+    mid = lo + GAP if hi == math.inf else (lo + hi) // 2
+    if lo < mid < hi and mid <= NUMBER_MAX:
+        return mid, {}
+    numbered = [r for r in seq if num_of(r) != math.inf]
+    fresh = {r["id"]: GAP * (i + 1) for i, r in enumerate(numbered[:at] + [moved] + numbered[at:])}
+    was = {r["id"]: num_of(r) for r in numbered}
+    return fresh.pop(moved["id"]), {i: n for i, n in fresh.items() if was[i] != n}
+
+
+def set_number(data, rec, number, renum, ts, src, owner, root):
+    """Writes the mover's number with its road and the renumbered others: her source goes to the mover only (W-476JGZ); a
+    renumbered record keeps its own road, her one takes the mover's source (only her move reaches it)."""
+    for rid in renum:
+        if not owner and find(data, rid).get("owner_source", {}).get("number"):
+            raise Refuse("%s: number set by the owner, a renumber would move it (door: owner-set)" % rid)
+    for rid, n in renum.items():
+        other = find(data, rid)
+        hist(other, ts, other.get("number"), n, "number renumber by %s" % src, field="number")
+        other["number"] = n
+        if other.get("owner_source", {}).get("number"):
+            other["owner_source"]["number"] = src
+    change_field(rec, "number", number, ts, src, owner, root)
+
+
+def give_number(data, rows, rec, ts, session, root):
+    """add: the number is the top of the record's group plus GAP, agent_source the session."""
+    order = milestone_order(data["records"])
+    g = group_of(rec, order, rows)
+    mates = [r for r in data["records"] if r["state"] not in words.CLOSED and group_of(r, order, rows) == g and num_of(r) != math.inf]
+    last = max(mates, key=lambda r: (num_of(r), idnum(r), str(r["id"])), default=None)
+    n, renum = place_number(mates, rec, last, "after") if last else (GAP, {})
+    set_number(data, rec, n, renum, ts, session, False, root)
+
+
+def place(data, rows, rec, a, ts, src, owner, root):
+    """--before/--after, alone or after --milestones (applied first, so the group is the new one): one save, one source (W-477JGZ)."""
+    if a.before and a.after:
+        raise Refuse("pass --before or --after, not both")
+    side, nid = ("before", a.before) if a.before else ("after", a.after)
+    nb = find(data, nid)
+    if nb["id"] == rec["id"]:
+        raise Refuse("%s cannot be placed against itself" % nid)
+    if rec["state"] in words.CLOSED or nb["state"] in words.CLOSED:
+        raise Refuse("a closed record has no place in the queue")
+    order = milestone_order(data["records"])
+    mine, theirs = group_of(rec, order, rows), group_of(nb, order, rows)
+    for x, y, gx, gy in ((rec, nb, mine, theirs), (nb, rec, theirs, mine)):
+        if isinstance(gx, tuple) and gx != gy:
+            raise Refuse("%s is a %s, %s is not: a %s moves among %ss" % (x["id"], gx[1], y["id"], gx[1], gx[1]))
+    if mine != theirs:
+        raise Refuse("%s is in %s, %s in %s: pass --milestones %s too" % (rec["id"], group_text(mine), nb["id"], group_text(theirs), theirs or "none"))
+    if not owner and rec.get("owner_source", {}).get("number"):
+        raise Refuse("number set by the owner (%s): her word, then `worklist.py owner-set`" % rec["owner_source"]["number"])
+    mates = [r for r in data["records"] if r["state"] not in words.CLOSED and group_of(r, order, rows) == mine]
+    n, renum = place_number(mates, rec, nb, side)
+    set_number(data, rec, n, renum, ts, src, owner, root)
 
 
 def passed_tag(r, tag):
@@ -409,7 +531,7 @@ def agent_fields(rec, a, ts, session, root, data):
 
 
 def topic_candidates(data, topic):
-    # the card: newest activity first (ordered() is her priority first and stays so for view and line)
+    # the card: newest activity first (view and line read queue_key)
     return sorted([r for r in data["records"] if r["topic"] == topic and r["state"] != "done"], key=lambda r: (activity(r), idnum(r)), reverse=True)
 
 
@@ -568,6 +690,7 @@ def cmd_add(root, a):
         rec.update(plain)
         if any(getattr(a, f, None) for f in OWNER_FIELDS):
             agent_fields(rec, a, rec["created"], session, root, data)
+        give_number(data, rows, rec, rec["created"], session, root)
         data["records"].append(rec)
         save(root, data)
         print(rec["id"])
@@ -678,10 +801,12 @@ def cmd_set(root, a):
     def run():
         rows, data = writable(root)
         rec, ts = find(data, a.id), now_ts()
+        moves = bool(a.before or a.after)
+        owned = moves or any(getattr(a, f, None) for f in OWNER_FIELDS)  # a field her word owns, or a place: needs a session
         hold_refused(rec, a)
         plain = plain_values(a, rows, data, rec)
         session = session_of(a)
-        if a.take_over or a.state == "in_work" or any(getattr(a, f, None) for f in OWNER_FIELDS):
+        if a.take_over or a.state == "in_work" or owned:
             session = need_session(a)
         took = take_over(rec, a, session, ts) if a.take_over else None
         set_state(rec, a, session, ts, root)
@@ -690,8 +815,10 @@ def cmd_set(root, a):
                 raise Refuse("--for takes %s" % "|".join(FOR))
             rec["for"] = a.for_
         agent_fields(rec, a, ts, session, root, data)
+        if moves:
+            place(data, rows, rec, a, ts, session, False, root)
         rec.update(plain)
-        if not (took or a.state or a.for_ or any(getattr(a, f, None) for f in OWNER_FIELDS) or a.note or plain):
+        if not (took or a.state or a.for_ or owned or a.note or plain):
             raise Refuse("nothing to set")
         if a.note and not a.state:
             hist(rec, ts, rec["state"], rec["state"], text_check(a.note))
@@ -703,10 +830,10 @@ def cmd_set(root, a):
 
 def cmd_owner_set(root, a):
     def run():
-        _, data = writable(root)
+        rows, data = writable(root)
         rec, ts = find(data, a.id), now_ts()
-        if not any(getattr(a, f, None) for f in OWNER_FIELDS):
-            raise Refuse("owner-set needs one of --priority, --release, --milestones")
+        if not any(getattr(a, f, None) for f in OWNER_FIELDS + ("before", "after")):
+            raise Refuse("owner-set needs one of --priority, --release, --milestones, --before, --after")
         if bool(a.word) == bool(a.by):
             raise Refuse("owner-set needs exactly one road: --word W-<n> (the Lead after her words) or --by pane (the pane's control)")
         if a.by:
@@ -725,6 +852,8 @@ def cmd_owner_set(root, a):
             if raw is None:
                 continue
             change_field(rec, f, field_value(f, raw, rec, data), ts, src, True, root)
+        if a.before or a.after:
+            place(data, rows, rec, a, ts, src, True, root)
         save(root, data)
         print("owner-set %s (%s)" % (a.id, src))
         return 0
@@ -743,7 +872,7 @@ def store_or_none(root):
     return rows, data, ("no records yet" if data is None else None)
 
 
-def visible_records(recs, day, who, release):
+def visible_records(recs, day, who, release):  # recs: the queue-kind records (build_view filters `queue: false` kinds out)
     visible = [r for r in recs if r["state"] in ("open", "in_work") or is_due(r, day)]
     if release:
         visible = [r for r in recs if r.get("release") == "yes" and r["state"] not in words.CLOSED]
@@ -790,10 +919,11 @@ def view_counts(recs, cards, kinds, day, tag, due_n):
 def build_view(root, rows, data, who=None, release=False):
     day, (tag, terr) = today(), newest_tag(root)
     kinds = {k["id"]: k for k in rows["kinds"]}
-    recs = data["records"]
+    recs = [r for r in data["records"] if is_queued(r, rows)]
     visible = visible_records(recs, day, who, release)
     due_n = sum(1 for r in visible if is_due(r, day))
-    flat = ordered(visible, day)
+    order = milestone_order(data["records"])
+    flat = sorted(visible, key=lambda r: queue_key(r, order))
     if release:
         flat = sorted(flat, key=lambda r: 0 if passed_tag(r, tag) else 1)
     cards = [card_of(r, kinds, day, tag) for r in flat]
@@ -844,7 +974,8 @@ def cmd_list(root, a):
     if data is None:
         print(note)
         return 0 if note.startswith("no") else 2
-    for r in ordered(data["records"], today()):
+    order = milestone_order(data["records"])
+    for r in sorted((r for r in data["records"] if is_queued(r, rows)), key=lambda r: queue_key(r, order)):
         hay = json.dumps(r, ensure_ascii=False).lower()
         if (a.all or a.state or a.grep or r["state"] not in words.CLOSED) and all(
                 (not v or r.get(k, "lead") == v) for k, v in (("topic", a.topic), ("kind", a.kind), ("state", a.state), ("for", a.for_))) \
@@ -1027,6 +1158,15 @@ def base_check(root, ref, data):
     return red, (["born: no list at the base, sources judged for form only"] if base is None else []), None
 
 
+def duplicate_numbers(recs, rows):
+    """Info lines, never red: two open records of one group with one number (concurrent adds, E10) sort by idnum."""
+    order, seen = milestone_order(recs), {}
+    for r in recs:
+        if r["state"] not in words.CLOSED and field_legal("number", r.get("number")):
+            seen.setdefault((group_of(r, order, rows), r["number"]), []).append(r["id"])
+    return ["duplicate number in %s: %s" % (group_text(g), ", ".join(ids)) for (g, _), ids in seen.items() if len(ids) > 1]
+
+
 def cmd_check(root, a):
     try:
         rows = load_rows(root)
@@ -1053,6 +1193,7 @@ def cmd_check(root, a):
         red.append(SEAL_ERR)
     no_title = sum(1 for r in data["records"] if r["state"] not in words.CLOSED and "title_ru" not in r)
     info += ["open records without title_ru: %d" % no_title] if no_title else []
+    info += duplicate_numbers(data["records"], rows)
     if a.base:
         red2, info2, why = base_check(root, a.base, data)
         if why:
@@ -1344,8 +1485,8 @@ def build_parser():
     cmd("repeat", "--source", ident=True)
     cmd("set", "--state", "--probe-action", "--probe-who", "--redecide", "--commit", "--answer", "--reason", "--for", "--priority",
         "--release", "--note", "--take-over", "--title-ru", "--note-ru", "--feature", "--milestones", "--stage", "--question", "--resolve",
-        ident=True)
-    cmd("owner-set", "--priority", "--release", "--milestones", "--word", "--by", ident=True)
+        "--before", "--after", ident=True)
+    cmd("owner-set", "--priority", "--release", "--milestones", "--before", "--after", "--word", "--by", ident=True)
     cmd("list", "--topic", "--kind", "--state", "--for", "--all", "--grep")
     v = cmd("view", "--for", "--json")
     v.add_argument("--release", action="store_true")
