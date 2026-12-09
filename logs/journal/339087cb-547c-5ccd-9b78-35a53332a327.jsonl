@@ -2201,3 +2201,5 @@
 {"ts": "2026-12-09T15:20:22Z", "task": "t-9971JGZ", "event": "prepare", "by": "lead", "note": "prepared: scout t-9971JGZ", "issued": true, "role": "scout", "dod": "`every hit of the draft's two class greps has a row; the trail lists commands`"}
 {"ts": "2026-12-09T15:20:37Z", "task": "t-9971JGZ", "event": "dispatch", "by": "lead", "note": "role:scout handle:a983b280bd1b171ae node: L-203HOU"}
 {"ts": "2026-12-09T15:20:37Z", "task": "t-9967JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a6929c576280775f3 node: L-203HOU reviewed:36637233d66f367f0c01d9aa89f780d3ff7f8467"}
+{"ts": "2026-12-09T15:23:10Z", "task": "t-9970JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9970JGZ", "role": "critic", "dod": "`verdict lines, findings with Old/New fixes, trail; applied tree at /tmp/claude-0/s/162320899550/scratchpad/h2-lead-2`"}
+{"ts": "2026-12-09T15:23:18Z", "task": "t-9970JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:acb69e12ed07dd9a0 node: L-203HOU reviewed:22f5f62d88d2761c622b0f46c636b6f5f727442c"}
