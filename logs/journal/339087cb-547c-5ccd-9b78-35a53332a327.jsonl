@@ -1866,3 +1866,5 @@
 {"ts": "2026-12-09T10:39:27Z", "task": "t-9917JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a4f578567618734fa node: L-203HOU"}
 {"ts": "2026-12-09T10:39:27Z", "task": "t-9919JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:ae0cc9546d6eed677 node: L-203HOU"}
 {"ts": "2026-12-09T10:39:27Z", "task": "t-9916JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a6ff9cb4cac87f96b node: L-203HOU"}
+{"ts": "2026-12-09T10:40:47Z", "task": "t-9921JGZ", "event": "prepare", "by": "lead", "note": "prepared: builder t-9921JGZ", "issued": true, "role": "builder", "owns": ["forge/tools/words.py", "forge/tools/refs.py", "forge/tests/test_words.py", "forge/tests/test_refs.py", "forge/refs.json"], "dod": "`python -B -m pytest -q forge/tests/test_words.py forge/tests/test_refs.py`"}
+{"ts": "2026-12-09T10:40:59Z", "task": "t-9921JGZ", "event": "dispatch", "by": "lead", "note": "role:builder handle:ac3021fdfb0f84331 node: L-203HOU"}
