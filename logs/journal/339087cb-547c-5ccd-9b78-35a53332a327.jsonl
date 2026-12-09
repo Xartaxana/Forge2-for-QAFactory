@@ -1758,3 +1758,9 @@
 {"ts": "2026-12-09T08:37:32Z", "task": "t-9872JGZ", "event": "return", "by": "lead", "note": "draft returned; Olds once per named part (script), refs green"}
 {"ts": "2026-12-09T08:37:32Z", "task": "t-9873JGZ", "event": "return", "by": "lead", "note": "draft returned; Olds once per named part (script), refs green"}
 {"ts": "2026-12-09T08:37:32Z", "task": "t-9874JGZ", "event": "return", "by": "lead", "note": "draft returned; Olds once per named part (script), refs green"}
+{"ts": "2026-12-09T08:37:56Z", "task": "t-9876JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9876JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-09T08:37:57Z", "task": "t-9877JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9877JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-09T08:37:57Z", "task": "t-9878JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9878JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-09T08:38:37Z", "task": "t-9876JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:acb093e840bee7e0c node: L-200HOU reviewed:90966148099b"}
+{"ts": "2026-12-09T08:38:37Z", "task": "t-9877JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a0239e728ff0fb5b8 node: L-200HOU reviewed:90966148099b"}
+{"ts": "2026-12-09T08:38:37Z", "task": "t-9878JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:aa112de5d83b461ff node: L-200HOU reviewed:90966148099b"}
