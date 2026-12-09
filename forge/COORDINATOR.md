@@ -166,7 +166,7 @@ carry: FR-2008, FR-2009, FR-2010, FR-2018, FR-2055, FR-2072, FR-2017, FR-2011, F
 
 ## Release
 - The old repository is frozen since 25.11.2026 and is not pushed any more. (case: owner, "v novyj", old rule 254)
-- A release copy equals the package with deletions mirrored; the release fingerprint is checked last; no plugin update under a live story; publication only on the owner's word. (case: B-215 of the old plans/BACKLOG.md, 30.09.2026: a critic found that a copy over the release would keep the split-away test_story_run.py, which would time out in its selftest)
+- A release copy equals the package with deletions mirrored; the release fingerprint is checked last; no package update while a story's launch runs (`factory install` refuses it, C4-14; between launches a story continues on the new package, factory/RULES.md Universality across projects); publication only on the owner's word. (case: B-215 of the old plans/BACKLOG.md, 30.09.2026: a critic found that a copy over the release would keep the split-away test_story_run.py, which would time out in its selftest)
 carry: FR-254
 rows: fp:A16
 
