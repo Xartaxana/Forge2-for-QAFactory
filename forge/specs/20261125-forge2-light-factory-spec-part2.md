@@ -57,7 +57,6 @@ Frame spec part 2: card bodies of phases 0-2, forge 2 and the light QA factory. 
 - test: none -- measuring run; witness score rows and `compare` output.
 
 ### C1-7 Calibration carry list, empty symmetry map
-- amended by: B9 (cards whose `amends:` line names this card; read them with it)
 - Delivers: `forge/calibration.md`: a row per carried old weekly check -- number, caught case (line in `C:/QAFactory/forge-repo/logs/journal/` or `docs/retro/`), outcome protected, how run now (tool, acceptance question, weekly reading); every other of the 52 (fp section B): `dropped: <reason>` (no caught case, or machinery, fp section C). `forge/siblings.md`: empty axis table (axis, what ties, caught case) and the rule: an axis is born only from a caught case (plan 3.8).
 - owns: C:/QAFactory/forge2-repo/forge/calibration.md, C:/QAFactory/forge2-repo/forge/siblings.md
 - deps: C0-1.
