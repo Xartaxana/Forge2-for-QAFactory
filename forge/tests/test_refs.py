@@ -139,6 +139,11 @@ ROWS = [
     ({"rules/r.md": "`forge/specs/s.md::f` `rules/r.md#anchor` `forge/specs`\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "`C:/Other/repo/rules/r.md`\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "`D:/Elsewhere/x.md`\n"}, {}, ["check"], 0, "not judged: outside the repository"),
+    # slimming pass 3: an archived card heading resolves; the archive is not scanned; a path into it passes; two homes are red
+    ({"forge/archive/h.md": "### B9 nine\n", "rules/r.md": "B9 `forge/archive/h.md`\n"}, {}, ["check"], 0, "green"),
+    ({"forge/archive/h.md": "### B9 nine\nB77 `forge/archive/gone.md`\n"}, {}, ["check"], 0, "green"),
+    ({"forge/archive/h.md": "### B1 one\n", "rules/r.md": "B1\n"}, {}, ["check"], 1, "headings in forge/archive/h.md, forge/specs/s.md"),
+    ({"rules/r.md": "`forge/archive/gone.md`\n"}, {}, ["check"], 1, "path does not name a tracked file"),
 ]
 
 
@@ -182,3 +187,11 @@ def test_card_index_keys(tmp_path):  # the Lead's decision (C4-1): two `- keys:`
     world(str(tmp_path), {"forge/specs/s.md": "### B1 one\n- keys: K1 a\n- keys: K2 b\n### B2 two\n- keys: K3 c\n"}, {})
     idx = refs.card_index(str(tmp_path), rels=["forge/specs/s.md"])
     assert (idx["B1"]["keys"], idx["B2"]["keys"]) == ("- keys: K1 a - keys: K2 b", "- keys: K3 c")
+
+
+def test_archived_card_keeps_built_state(tmp_path):  # review t-9922 finding 1: owns are read where headings are, so archive is not `not judged`
+    world(str(tmp_path), {"forge/archive/b.md": "### B7 seven\n- owns: forge/tools/seven.py\n", "forge/tools/seven.py": "# card: B7\n"}, {})
+    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
+    nb, nj = refs.card_states(str(tmp_path))
+    assert "B7" not in nb + nj
