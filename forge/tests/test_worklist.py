@@ -1062,16 +1062,16 @@ def test_import_board_refusals(box):  # expected from: draft N3 refusal list (ev
             (json.dumps(dict(plan, tasks=[card(0, id=a, milestones=["zz"])])), "milestone 'zz' is not a live milestone key", []),
             (json.dumps(dict(plan, tasks=[card(0, feature="no")])), "feature 'no' is not in the epics", []),
             (json.dumps(dict(plan, tasks=[card(0, title="я" * 501, note="n" * 1501)])), "title_ru is 501 characters", []),
+            (json.dumps(dict(plan, tasks=[card(0, title="я" * 501, note="n" * 1501)])), "over 1500", []),  # R1: the note cause is named too, not only the title
             (json.dumps(dict(plan, milestones=[{"id": "m1", "title": "я" * 501, "note": "a\nb", "source": "forge/x.md"}])), "m1: title_ru is 501", []),  # F1: judged like a task
             (json.dumps(dict(plan, milestones=[{"id": "m1", "title": "t", "note": "a\nb", "source": "forge/x.md"}])), "m1: note_ru holds a newline", []),
             (json.dumps(dict(plan, tasks=[card(0, state="blocked")])), "task #1: state 'blocked' is none of", []),  # F3
             (json.dumps(plan), "carried names forge/board/plan.json only", ["--plan", "forge/board/plan.json.copy"]),
             (json.dumps(dict(twice, tasks=twice["tasks"] + [card(99, feature="no")])), "feature 'no' is not in the epics", [])]
+    publish(box, plan)
+    shutil.copy(os.path.join(box.root, "forge", "board", "plan.json"), os.path.join(box.root, "forge", "board", "plan.json.copy"))  # R2: copied once; the next publish's add -A commits it for the --plan row
     for raw, said, extra in rows:
         publish(box, None, raw if raw is not None else "{}")
-        shutil.copy(os.path.join(box.root, "forge", "board", "plan.json"), os.path.join(box.root, "forge", "board", "plan.json.copy"))  # committed by the next publish
-        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", box.root, "add", "-A"], check=True)
-        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", box.root, "commit", "-q", "--allow-empty", "-m", "copy"], check=True)
         before = open(os.path.join(box.root, wl.LIST), "rb").read()
         code, out = box("--session", "imp", "import-board", *extra)
         assert (code, said in out, open(os.path.join(box.root, wl.LIST), "rb").read() == before) == (2, True, True), (said, out)
