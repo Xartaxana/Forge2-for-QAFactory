@@ -2022,3 +2022,4 @@
 {"ts": "2026-12-09T12:21:17Z", "task": "t-9945JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a98f7af4651b5d7ba node: L-203HOU"}
 {"ts": "2026-12-09T12:21:25Z", "task": "t-9944JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a3806d72376d54028 node: L-203HOU"}
 {"ts": "2026-12-09T12:21:25Z", "task": "t-9945JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a98f7af4651b5d7ba node: L-203HOU"}
+{"ts": "2026-12-09T12:27:53Z", "task": "t-9945JGZ", "event": "reject", "by": "lead", "note": "failure_class: spec; attempt: 1; basis: critic forge/specs/reviews/20261209-fold1-F2-review.md; blocker F1 (A29 restated) and F2 (A8 amends clause stays); all five findings taken as written by the Lead into r2 (F2-5 added); re-review by the same critic", "cause": "spec"}
