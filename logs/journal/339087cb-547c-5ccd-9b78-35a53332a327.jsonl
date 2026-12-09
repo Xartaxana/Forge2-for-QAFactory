@@ -1800,3 +1800,7 @@
 {"ts": "2026-12-09T09:35:42Z", "task": "t-9884JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9884JGZ", "issued": true, "role": "designer", "owns": ["forge/specs/20261209-local-ids-2-draft.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-09T09:35:56Z", "task": "t-9884JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a0f946232339a5910 node: L-196JGZ"}
 {"ts": "2026-12-09T09:48:34Z", "task": "t-9884JGZ", "event": "return", "by": "lead", "note": "draft returned, 26983 B, 58 passages; dry-run applies 58/58; forks LQ2-1, LQ2-2 keep (Lead), LQ2-3 yes (siblings node)"}
+{"ts": "2026-12-09T09:48:35Z", "task": "t-9885JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9885JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-09T09:48:35Z", "task": "t-9886JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9886JGZ", "issued": true, "role": "designer", "owns": ["forge/specs/20261209-local-ids-3-draft.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-09T09:48:58Z", "task": "t-9885JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a136eac3b5314f283 node: L-196JGZ reviewed:9fbccaf34dc7"}
+{"ts": "2026-12-09T09:48:58Z", "task": "t-9886JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a17484b63f5df0c7e node: L-196JGZ"}
