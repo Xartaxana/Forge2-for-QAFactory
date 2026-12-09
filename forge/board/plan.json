@@ -329,6 +329,8 @@
     {"id": "L-160JGZ", "feature": "dispatch", "title": "Слияние веток параллельных сессий: вопрос Архитектору после второго отказа критика", "source": "worklist.yaml", "ownerIds": ["W-276", "D-43", "D-46HOU", "D-48HOU"]},
     {"id": "L-161JGZ", "feature": "arch", "title": "Проверка X5 читает журнал на гейте вопреки D-41: перенести номер разрешённой записи в запись стори", "source": "worklist.yaml", "ownerIds": ["D-41", "D-47HOU"]},
     {"id": "L-192JGZ", "feature": "arch", "title": "Другие гейты тоже читают журнал вопреки D-41: факты запуска, knowledge_given и observe перенести в запись стори", "source": "worklist.yaml", "ownerIds": ["D-41"]},
+    {"id": "L-193JGZ", "feature": "arch", "title": "Сигнал по коду карточки: отчёт строителя называет строки кода карточки и её оценку; вдвое больше оценки -- вопрос владелице", "source": "worklist.yaml", "ownerIds": ["W-418JGZ"]},
+    {"id": "L-194JGZ", "feature": "arch", "title": "Чистка до начала кода фабрики: Архитектор проходит C4-1, C4-3, C3-1, C4-5 и режет то, что агенту не помогает", "source": "worklist.yaml", "ownerIds": ["W-418JGZ"]},
     {"id": "L-162JGZ", "feature": "dispatch", "title": "Двери в текстах отказа, называющих номер записи: refs, carry, words, pre-push", "source": "worklist.yaml"},
     {"id": "L-163JGZ", "feature": "dispatch", "title": "Номера записей N2: вопрос Архитектору после второго отказа критика", "source": "worklist.yaml", "ownerIds": ["W-390"]},
     {"id": "L-164JGZ", "feature": "arch", "title": "После внесения повторного прохода: три уточнения (повисшая отправка, повтор с отказом, нечитаемый хост) и вопрос Архитектору о неисправимом долге X5", "source": "worklist.yaml", "ownerIds": ["D-45HOU", "D-47HOU", "D-49HOU"]},
