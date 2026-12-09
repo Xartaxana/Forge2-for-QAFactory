@@ -903,6 +903,9 @@ def plan_sha(root, rel):
     return (out.decode("ascii", "replace").strip()[:12] or None), ([] if out and out.strip() else ["commit plan.json first: %s is in no commit (%s)" % (rel, err or "git log empty")])
 
 
+RAW_STATES = ("done", "held", "dropped", "in_work", "planned", "specified", None)  # the plan's raw states import_state maps
+
+
 def shape_causes(plan):
     """The shape causes the builder cannot go on from: a card with no str id, title, feature, or a bad state, stage, milestones."""
     out = []
@@ -910,6 +913,8 @@ def shape_causes(plan):
         for i, c in enumerate(items, 1):
             ok = isinstance(c, dict) and all(isinstance(c.get(k), str) for k in ("id", "title") + (("feature",) if kind == "task" else ()))
             ok = ok and all(c.get(k) is None or isinstance(c[k], str) for k in ("state", "stage"))
+            if ok and kind == "task" and c.get("state") not in RAW_STATES:  # a state the map does not know must not become `open` unseen
+                out.append("task #%d: state %r is none of %s" % (i, c["state"], ", ".join(map(str, RAW_STATES[:-1]))))
             ms = c.get("milestones") if ok else None
             ok = ok and (ms is None or (isinstance(ms, list) and all(isinstance(k, str) for k in ms)))
             out += [] if ok else ["%s #%d: needs a str id, title%s, str state and stage, milestones a list of str" % (kind, i, " and feature" if kind == "task" else "")]
@@ -992,8 +997,9 @@ def cmd_import_board(root, a):
         session, rel = need_session(a), a.plan or PLAN_REL
         plan, causes = plan_read(root, rel)
         sha, why = plan_sha(root, rel)
-        causes = causes + why + (["import-board runs once: the list already holds a milestone record or a key"]
-                                 if any(r["kind"] == "milestone" or "key" in r for r in data["records"]) else [])
+        seen = ["%s (%s)" % (r["id"], r.get("key", "milestone")) for r in data["records"] if r["kind"] == "milestone" or "key" in r]
+        causes = causes + why + (["import-board runs once: the list already holds a milestone record or a key: " + ", ".join(seen[:5])] if seen else [])
+        causes += ["carried names forge/board/plan.json only: --plan is for --dry-run"] if rel != PLAN_REL and not a.dry_run else []
         shape = shape_causes(plan) if plan else []
         causes += shape + (id_causes(plan, data) if plan else [])
         if plan and not shape:
@@ -1001,10 +1007,12 @@ def cmd_import_board(root, a):
             src = {"source": "session:" + session, "goal": None, "for_": None}
             imp = ns(session=session, ts=now_ts(), root=root, carried=carried, note="imported from " + carried,
                      build=ns(kind="build", topic="build", **src), milestone=ns(kind="milestone", topic="milestones", **src))
+            base = copy.deepcopy(data)  # I3 / AR-14 (as I1): her word is checked against the list as it was, as CI's `check --base` does
             done, rest = import_plan(data, plan, imp)
-            causes += ["%s: %s" % (c, p) for c, r, *_ in done for p in record_problems(r, rows, root, data["records"])]
+            causes += ["%s: %s" % (r.get("key", r["id"]), p) for r in data["records"] for p in record_problems(r, rows, root, data["records"])]
+            causes += base_problems(data, base)
         if causes:
-            raise Refuse("import-board writes nothing:\n" + "\n".join(causes))
+            raise Refuse("import-board writes nothing (card checks wait until the plan's shape is right):\n" + "\n".join(causes))
         if not a.dry_run:
             save(root, data)
         print("\n".join(import_report(data, rows, done, rest, plan, a.dry_run)))
