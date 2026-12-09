@@ -1624,3 +1624,6 @@
 {"ts": "2026-12-09T01:19:41Z", "task": "t-9847JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:aee0607b494629bd8 node: L-181 reviewed:38b0e3733936"}
 {"ts": "2026-12-09T01:19:50Z", "task": "t-9847JGZ", "event": "dispatch", "by": "lead", "note": "critic: node: L-181JGZ L-182JGZ; tests-row r2 re-review: blocker; reviewed:38b0e3733936"}
 {"ts": "2026-12-09T01:20:32Z", "task": "t-9840JGZ", "event": "return", "by": "lead", "note": "designer: node: L-186JGZ; PATHRES-1 r2 N1-N9 closed per L-189JGZ; measured by Lead 39738 B, 39 Olds once in base, refs green; similar: A25 {file} and C4-1 launch line also place paths into a command line"}
+{"ts": "2026-12-09T01:20:34Z", "task": "t-9848JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9848JGZ", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/20261209-pathres1-rereview2.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-09T01:20:44Z", "task": "t-9848JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a1c3aa24696c387b0 node: PATHRES-1 reviewed:b3555e38b6ee"}
+{"ts": "2026-12-09T01:20:52Z", "task": "t-9848JGZ", "event": "dispatch", "by": "lead", "note": "critic: node: L-186JGZ; PATHRES-1 r2 re-review: blocker; reviewed:b3555e38b6ee"}
