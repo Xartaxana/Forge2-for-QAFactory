@@ -2322,3 +2322,5 @@
 {"ts": "2026-12-09T22:37:49Z", "task": "t-10001JGZ", "event": "dispatch", "by": "lead", "note": "role:builder handle:a26d851527b1b1a82 node: L-219HOU"}
 {"ts": "2026-12-09T22:39:36Z", "task": "t-10002JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-10002JGZ", "issued": true, "role": "critic", "dod": "`a verdict file with verdict lines, fixes, the deviation opinion and a trail`"}
 {"ts": "2026-12-09T22:39:43Z", "task": "t-10002JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a6b7c581a0f0d8c11 node: L-219HOU reviewed:bbf26c4"}
+{"ts": "2026-12-09T22:42:02Z", "task": "t-10003JGZ", "event": "prepare", "by": "lead", "note": "prepared: builder t-10003JGZ", "issued": true, "role": "builder", "owns": ["forge/tools/worklist.py", "forge/tests/test_worklist.py"], "dod": "`python -B -m pytest forge/tests/test_worklist.py -q` green; `python -B -m pytest forge/tests/test_hooks.py -q -k work_list` green"}
+{"ts": "2026-12-09T22:42:13Z", "task": "t-10003JGZ", "event": "dispatch", "by": "lead", "note": "role:builder handle:a328c2ea93bcf50d5 node: L-219HOU"}
