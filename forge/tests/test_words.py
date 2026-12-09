@@ -429,3 +429,11 @@ def test_add_merge_gate(tmp_path, monkeypatch):
     monkeypatch.setattr(words.journal, "git_rc", lambda r, a, *k, **kw: (None, None, "boom") if "--verify" in a else real(r, a, *k, **kw))
     code, out = added(root, rec_=issued(4))
     assert code == 0 and "merge state not judged: boom" in out, out
+
+
+def test_judged_texts_walk_nested_values_not_history(tmp_path):
+    """expected from: I9 (draft N3): a work-list record's nested str are judged where they nest; the history note stays on the existence road."""
+    nested = {"refs": [{"id": "a", "source": "s", "title": "see W-9"}], "question": {"text": "q", "context": "see W-9"}, "history": HIST}
+    got, out = run(world(tmp_path, [OLD, NEW], {words.WORKLIST: wl(nested)}), "check")
+    assert got == 1 and out.count("forge/worklist.yaml:2: W-9 no such record") == 2, out
+    assert "listed: forge/worklist.yaml:2: W-1 superseded by W-2" in out and "red: forge/worklist.yaml:2: W-1" not in out, out

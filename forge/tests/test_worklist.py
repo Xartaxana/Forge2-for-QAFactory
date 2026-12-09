@@ -998,3 +998,90 @@ def test_owner_set_roads_milestones(box):  # W-476JGZ road: owner-set writes own
     assert (code, "set by the owner" in out) == (2, True) and box.store()["records"][1]["milestones"] == ["phase-1"]
     assert box("owner-set", a, "--by", "pane")[1] == "refused: owner-set needs one of --priority, --release, --milestones, --before, --after\n"
     assert box("owner-set", "L-1" + TAG, "--milestones", "phase-1", "--by", "pane")[0] == 2  # a milestone record carries none
+
+
+# One-tracker N3: import-board. Expected values come from the draft's N3 state map and board.js::install (read 09.12), not from the code.
+FEAT = wl.load_rows(REPO)["epics"][0]["features"][0]["id"]
+Q = {"text": "Принять?", "context": "ctx", "when": "later", "options": [{"id": "a", "label": "да"}]}
+CARDS = [(("done", None), ("done", None, "done")), (("held", None), ("held", None, "held")), (("dropped", None), ("dropped", None, "dropped")),
+         (("in_work", None), ("open", "in_work", "in_work")), (("in_work", "idea"), ("open", "idea", "idea")),
+         (("planned", "specified"), ("open", "specified", "specified")), (("planned", None), ("open", "idea", "idea")),
+         (("specified", None), ("open", "specified", "specified")), ((None, "idea"), ("open", "idea", "idea")), ((None, None), ("open", "idea", "idea"))]
+
+
+def publish(box, plan, raw=None):
+    """plan.json written and committed (import-board refuses a plan not clean in git)."""
+    path = os.path.join(box.root, "forge", "board", "plan.json")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(raw if raw is not None else json.dumps(plan, ensure_ascii=False))
+    if not os.path.isdir(os.path.join(box.root, ".git")):
+        shutil.copytree(box.tpl, os.path.join(box.root, ".git"))
+    g = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", box.root]
+    subprocess.run(g + ["add", "-A"], check=True)
+    subprocess.run(g + ["commit", "-q", "--allow-empty", "-m", "plan"], check=True)
+
+
+def card(i, **kw):
+    return dict({"id": "X%d" % i, "feature": FEAT, "title": "карточка %d" % i}, **kw)
+
+
+def import_world(box):
+    a, b = box.add("one"), box.add("two")
+    tasks = [card(0, id=a, milestones=["m1", "m2"], note="нота", question=Q, refs=[], ownerIds=["W-1"]), card(1, id=b, question={"resolved": "r"}, ownerIds=[])]
+    tasks += [card(i + 2, state=s, stage=g) for i, ((s, g), _) in enumerate(CARDS)]
+    tasks = [{k: v for k, v in c.items() if v is not None} for c in tasks]
+    box.add("orphan")
+    return a, b, {"tasks": tasks, "milestones": [{"id": "m1", "title": "первая", "kind": "phase", "source": "x.md", "note": "n"}, {"id": "m2", "title": "вторая", "kind": "checkpoint"}]}
+
+
+def test_import_board_world(box):  # expected from: draft N3 (state map, numbers (i+1)*GAP, W-476JGZ source), I8 (question verbatim)
+    a, b, plan = import_world(box)
+    publish(box, plan)
+    assert box("--session", "imp", "import-board")[0] == 0
+    recs = {r.get("key", r["id"]): r for r in box.store()["records"]}
+    assert [recs[m]["number"] for m in ("m1", "m2")] == [1024, 2048] and "doc" not in recs["m2"] and recs["m1"]["doc"] == "x.md" and recs["m1"]["kind"] == "milestone"
+    assert (recs[a]["question"], recs[b]["question"], recs[a]["milestones"], recs[a]["number"], recs[b]["number"]) == (Q, {"resolved": "r"}, ["m1", "m2"], 1024, 2048)
+    assert "owner_ids" not in recs[b] and "refs" not in recs[a] and recs[a]["owner_ids"] == ["W-1"] and recs[a]["agent_source"] == {"milestones": "imp", "number": "imp"} and "owner_source" not in recs[a]
+    for i, (_, (state, stage, _)) in enumerate(CARDS):
+        r = recs["X%d" % (i + 2)]
+        assert (r["state"], r.get("stage"), r["kind"], r["topic"], r["number"], "carried" in r or "reason" in r) == (state, stage, "build", "build", (i + 3) * 1024, state in ("done", "held", "dropped")), r
+        assert r["agent_source"]["number"] == "imp" and r["history"][-1]["note"].startswith("imported from forge/board/plan.json@")
+        assert wl.column_of(r) == CARDS[i][1][2]
+    assert recs[[r["id"] for r in recs.values() if r["text"] == "orphan"][0]]["number"] == 13 * 1024  # the record with no card: after the last card
+    assert box("check")[0] == 0 and box("--session", "other", "set", a, "--milestones", "m2")[0] == 0  # agent_source: an agent may reorder until she moves a card
+
+
+def test_import_board_refusals(box):  # expected from: draft N3 refusal list (every cause named, nothing written)
+    a, b, plan = import_world(box)
+    twice = dict(plan, tasks=plan["tasks"] + [plan["tasks"][2]])
+    rows = [(None, "nope.json: No such file", ["--plan", "nope.json"]), ("{", "not JSON", []), (json.dumps(dict(plan, tasks=3)), "tasks is not a list", []),
+            (json.dumps(dict(plan, milestones=[])), "nothing to import: milestones is empty", []),
+            (json.dumps(dict(plan, tasks=[card(0, id="L-99")] + plan["tasks"])), "task id L-99 is an L id with no record", []),
+            (json.dumps(twice), "task id X2 twice", []),
+            (json.dumps(dict(plan, tasks=[card(0, id=a, milestones=["zz"])])), "milestone 'zz' is not a live milestone key", []),
+            (json.dumps(dict(plan, tasks=[card(0, feature="no")])), "feature 'no' is not in the epics", []),
+            (json.dumps(dict(plan, tasks=[card(0, title="я" * 501, note="n" * 1501)])), "title_ru is 501 characters", []),
+            (json.dumps(dict(twice, tasks=twice["tasks"] + [card(99, feature="no")])), "feature 'no' is not in the epics", [])]
+    for raw, said, extra in rows:
+        publish(box, None, raw if raw is not None else "{}")
+        before = open(os.path.join(box.root, wl.LIST), "rb").read()
+        code, out = box("--session", "imp", "import-board", *extra)
+        assert (code, said in out, open(os.path.join(box.root, wl.LIST), "rb").read() == before) == (2, True, True), (said, out)
+    assert "task id X2 twice" in out  # two causes at once: both named
+    publish(box, plan)
+    with open(os.path.join(box.root, "forge", "board", "plan.json"), "a") as fh:
+        fh.write(" ")  # dirty in git
+    assert "commit plan.json first" in box("--session", "imp", "import-board")[1]
+
+
+def test_import_board_once_and_dry_run(box):  # expected from: draft N3 (--dry-run writes nothing, prints the parity line; one shot)
+    a, b, plan = import_world(box)
+    publish(box, plan)
+    before = open(os.path.join(box.root, wl.LIST), "rb").read()
+    code, out = box("--session", "imp", "import-board", "--dry-run")
+    assert code == 0 and open(os.path.join(box.root, wl.LIST), "rb").read() == before
+    assert out.splitlines()[-1].startswith("cards 12: updated 2, created 10; records without card 1 (") and out.splitlines()[-1].endswith("milestones 2; column parity 12/12")
+    assert box("--session", "imp", "import-board")[0] == 0
+    code, out = box("--session", "imp", "import-board")
+    assert (code, "import-board runs once" in out) == (2, True)
