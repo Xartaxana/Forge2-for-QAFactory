@@ -140,3 +140,13 @@ The list ("answers by option id only; never the person's word; raises no cap, wr
 - Archived rows: Grep over forge/archive/spec-history found "25.11 ~19:20", "25.11 ~21:22" (part4b-2) and "TOLD AT ENTRY (owner 25.11 ~20:56" (part4b); live part4b* hold none (Grep, control: B9 mentions found in live part4b-2).
 - Registry: `supersedes` pairs W-181/W-41, W-182/W-43, W-183/W-44, W-185/W-49, W-248/W-247, W-179/W-129; the 21:13 answer-2 phrases have 0 hits in the registry (control in the same call: W-180 found).
 - Night list: `no extra rewrite` 5 hits (C4-1, A7, A36, A1, A2); `launching model` over the parts read for pointers to C4-3 (A3, part6 A26, part8, part10, C4-12, C4-1 edges).
+
+## Lead's rulings and passages (09.12.2026)
+Q2 (recommended) taken: the 21:13 answer entered as W-464JGZ (words.py add, verbatim against the archive plan's 21:13 heading, second bullet); its three passages follow. Q3 keep (P4L-39). Q1 goes to the Architect (D-58HOU is its decision and its (1) asks each line to speak in its own card's words); P4L-40..P4L-45 stand as option (a) until the answer, dropped if it rules (c). C1 taken as the designer did (the live superseding ids). Dropped: C2 (W-436JGZ dated 24.11, the date of the Architect's words it answers; its carrier names 25.11 21:13, no reader keys on the date) and C3 (W-81 scope forge cited by factory text: words.py lists it, never red, and its own open names the factory executor C2-1) -- both readable as they stand, a superseding record would only duplicate text.
+
+**P4L-46** part6, A26 NOT ONLY WHAT FAILED (Q2). Old: «NOT ONLY WHAT FAILED (owner ~21:13;» New: «NOT ONLY WHAT FAILED (owner W-464JGZ;»
+
+**P4L-47** part6, A26 G3.1 line (Q2). Old: «(owner ~21:13: no autotest before her answer» New: «(owner W-464JGZ: no autotest before her answer»
+
+**P4L-48** part6, the plan-stop row after P4L-38 (Q2; both 21:13 answers). Old: «owner W-456JGZ, ~21:13» New: «owner W-456JGZ, W-436JGZ, W-464JGZ»
+
