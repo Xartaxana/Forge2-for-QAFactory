@@ -33,3 +33,5 @@ A section that has its own subject (a stage's own work, a gate, a tool or data o
 - Tell the Architect the round is applied.
 
 ## Rulings during the round (the Lead)
+- The Architect, 09.12.2026 15:09, verbatim: "Round 4: no objection, start after t-9967JGZ applies. H5 (forge B cards): fold only B cards that are NOT built. A built B card is not folded: by rulings 2 (b) it leaves to the archive, and folding text into a card that is about to leave is waste; its live duties were checked by L-209JGZ's road (if a built B card outside that scout's eleven is in H5, run the same duty check on it first: one scout, same table). For an unbuilt B card the round-1 test applies as for factory cards. Same exit as before: if a group would only rename headings, skip it and say so."
+- H5's membership therefore waits for a scout (built / partly built / not built per B1, B2, B5, B7, B9, B10, B11, B14, by the acceptance records and the code); a built card goes to the archive by 2 (b) after its duty table, a partly built or unbuilt card is folded.
