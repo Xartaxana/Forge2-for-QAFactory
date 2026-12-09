@@ -736,7 +736,7 @@ def plain_values(a, rows, data, rec=None, root=None):
 
 
 def apply_plain(rec, plain):
-    """Write the checked plain values; an owner_ids of None (`none`) drops the field."""
+    """Write the checked plain values; an owner_ids or doc of None (`none`) drops the field."""
     rec.update({k: v for k, v in plain.items() if v is not None or k not in ("owner_ids", "doc")})
     for f in ("owner_ids", "doc"):
         if f in plain and plain[f] is None:
