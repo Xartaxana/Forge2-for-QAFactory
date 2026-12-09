@@ -1698,3 +1698,4 @@
 {"ts": "2026-12-09T07:39:49Z", "task": "t-9862JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a4c01e208cf264a36 node: L-192JGZ reviewed:0f5557a04683"}
 {"ts": "2026-12-09T07:41:35Z", "task": "t-9863JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9863JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-09T07:41:51Z", "task": "t-9863JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a1746d80b0d3966d2 node: L-195HOU reviewed:d950a8b85d49"}
+{"ts": "2026-12-09T07:46:19Z", "task": "t-9860JGZ", "event": "return", "by": "lead", "note": "draft forge/specs/20261209-c4-15-local-ids-draft.md LI-1..LI-30; Olds once at HEAD by script, none breaks RW2/GJR/XR/SL Olds (simulated); LQ1 ruled keep prefixed ids; to a critic"}
