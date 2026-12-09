@@ -1538,3 +1538,6 @@
 {"ts": "2026-12-09T00:03:13Z", "task": "t-9831JGZ", "event": "dispatch", "by": "lead", "note": "designer: node: TC-1 (L-184JGZ); TC-1b fix round r2 (N4, N5); reviewed:86a8916d562b"}
 {"ts": "2026-12-09T00:04:30Z", "task": "t-9831JGZ", "event": "return", "by": "lead", "note": "designer: TC-1b r2; N4, N5 applied; Olds once; refs green; waits for TC-1a r3 for the joint re-review"}
 {"ts": "2026-12-09T00:09:34Z", "task": "t-9830JGZ", "event": "return", "by": "lead", "note": "designer: TC-1a r3 39803 B, TC-1a2 r3 14004 B; D-51HOU, N1-N7 applied; Olds once; refs green; small choice: only 'cases returned' launches count"}
+{"ts": "2026-12-09T00:09:37Z", "task": "t-9837JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9837JGZ", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/20261209-tc1-rereview2.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-09T00:09:52Z", "task": "t-9837JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a341020047d58bfda node: TC-1 reviewed:81c29c6bf003"}
+{"ts": "2026-12-09T00:10:03Z", "task": "t-9837JGZ", "event": "dispatch", "by": "lead", "note": "critic: node: TC-1 (L-184JGZ); fix-diff re-review per D-51HOU; reviewed:81c29c6bf003"}
