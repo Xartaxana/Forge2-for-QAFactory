@@ -1725,3 +1725,6 @@
 {"ts": "2026-12-09T07:58:55Z", "task": "t-9868JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9868JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-09T07:59:07Z", "task": "t-9868JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a9e5c62065140ccd8 node: L-195HOU reviewed:63d35d1c1897"}
 {"ts": "2026-12-09T08:03:17Z", "task": "t-9867JGZ", "event": "return", "by": "lead", "note": "re-walk 2 draft r1: F1-F7 fixed per hand-back (D-51HOU cited), RW2-62..64 added, 39849 B, refs green; Olds once (the two-part Old names part3b); to re-review"}
+{"ts": "2026-12-09T08:03:20Z", "task": "t-9869JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9869JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-09T08:03:31Z", "task": "t-9869JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:ae046f6e86df5195f node: re-walk reviewed:0b05b36bd475"}
+{"ts": "2026-12-09T08:03:55Z", "task": "t-9866JGZ", "event": "return", "by": "lead", "note": "gate readers draft r1: F1-F9 and S14 (GJR-43) per hand-back, GJR-37..44 new, 37549 B, refs green, 44 Olds once; Q4 ruled (a); to re-review"}

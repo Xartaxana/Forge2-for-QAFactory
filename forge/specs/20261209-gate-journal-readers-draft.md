@@ -2,76 +2,76 @@
 
 ## Revision r1
 
-Full rewrite (section 1 touched). GJR-1..GJR-36 keep their numbers; GJR-37..GJR-44 are new. Fix list: `forge/specs/reviews/20261209-gate-journal-readers-review.md`.
+Full rewrite (section 1 touched); GJR-1..GJR-36 keep their numbers, GJR-37..GJR-44 new. Fix list: `forge/specs/reviews/20261209-gate-journal-readers-review.md`.
 
-- F1 -> X7 reads the latest worker-kind row; a critic row carries no `knowledge_given` -> GJR-2, GJR-5, GJR-8, GJR-27, GJR-29, small choice 5
-- F2 -> a missing, unreadable or gap-marked log -> snapshot vs now, no condition -> GJR-17, GJR-20, GJR-21, section 1
-- F3 -> attempt n counts `launches` rows -> GJR-37, GJR-25, GJR-26, section 4
-- F4 -> a direct library call is N6's residual -> GJR-6, GJR-7, section 1
-- F5 -> Head premises and f9 corrected -> Head
-- F6 -> the journal `observe` event has no reader: kind and writer dropped -> GJR-4, GJR-31, GJR-33, GJR-35, GJR-38..GJR-42, GJR-44, Q4, small choice 9
-- F7 -> kind token `worker`; `stage`/`group` default `ANY` -> GJR-6, GJR-8, GJR-9, GJR-11, GJR-12, GJR-30, small choice 4
-- F8 -> J5, J7's second half, J9 and the `launches` figure answered -> sections 4, 5
-- F9 -> the mark that cannot be made is a named residual -> GJR-18, GJR-20, section 1
-- S14 -> GJR-43: the pass pairs from the pass question's `holds` at its `seq` -> sections 1, 4, Q3
+- F1 -> X7 reads the latest worker-kind row; no critic `knowledge_given` -> GJR-2, GJR-5, GJR-8, GJR-27, GJR-29
+- F2 -> missing log -> snapshot vs now, no condition -> GJR-17, GJR-20, GJR-21
+- F3 -> attempt n counts rows -> GJR-37, GJR-25, GJR-26
+- F4 -> library call is N6's residual -> GJR-6, GJR-7, section 1
+- F5 -> Head
+- F6 -> `observe` kind dropped -> GJR-4, GJR-31, GJR-33, GJR-35, GJR-38..GJR-42, GJR-44, Q4
+- F7 -> `worker`, `ANY` -> GJR-6, GJR-8, GJR-9, GJR-11, GJR-12, GJR-30
+- F8 -> sections 4, 5
+- F9 -> GJR-18, GJR-20, section 1
+- S14 -> GJR-43, Q3
 
 ## Head
 
-- designer: this file. manifest-skip: builder `test:` table -- spec passages; section 3 names each card's test row. manifest-skip: readers list -- none attached to the brief; own Grep in section 5.
-- owns: this file. Apply: the Lead edits frame (GJR-1..GJR-5, GJR-37), part3 (C3-1: GJR-6..GJR-9; C3-3: GJR-10..GJR-16; C3-4: GJR-17..GJR-21; C3-6: GJR-22; section 4: GJR-41), part3b (C4-1: GJR-23..GJR-26, GJR-43; C4-2: GJR-27..GJR-29; C4-4: GJR-30; C4-5: GJR-31..GJR-33, GJR-38, GJR-39; C4-6: GJR-40; C4-15: GJR-42), part4-2 (A16: GJR-34, GJR-35), part6 (A26: GJR-36), part10 (A35: GJR-44). Factory streams, owns as each card lists them (no widen): C3-1 (`record-schema.yaml`, `record.py`, `test_record.py`), C3-3 (`exit_check.py`, `test_exit_check.py`), C3-4 with A16 (`world.py`, `test_world.py`), C4-1 (`run_stage.py`, `test_run_stage.py`: launch rows, attempt n, the pass pairs), C4-2 (`critic.py`, `test_critic.py`), C4-5 with C4-15's row (`factory/hooks/`, `test_hooks.py`), C4-6 (`journal.py`: the `observe` kind gone). C3-6, C4-4, A26 and A35 change text only.
-- Base and order: the working tree on 09.12 (no shell). The critic counted GJR-1..GJR-36 at HEAD 0f5557a, one hit each (t1); GJR-37..GJR-44 by my Grep, one each (f1). The Olds are pairwise disjoint (critic t-9862JGZ script, t2; GJR-37..GJR-44 lie in spans no other GJR Old touches, by reading), so they apply in any order.
-- Seams. X5 draft (XR1-XR22): the same carrier form (one library writer, never revised or staled, not required). GJR-1 and XR1 share `` `exits` ``, and GJR-14's Old lies inside XR13's; both keep the shared words, so either order applies each once (critic t2); the C3-3 keys then read K17, K18, K19 or K17, K19, K18 (cosmetic). XR12 joins the touched set's paths byte for byte with a record path: GJR-18 stores `paths` as `host_adapter` gives them, `outside:` entries kept, so the join holds. GJR-40 and XR22 edit one C4-6 kinds list in disjoint spans. RW2 and SL (`forge/specs/20261209-slimming-pass-draft.md`): no shared span (their Olds read; SL-5 and SL-6 sit elsewhere in C4-1 `refused`), except RW2-50, which keeps "`observe` journals it" in C4-15 edges: Q4.
-- Passages are written for Q1 (a) and Q2 (a). Another ruling of Q1 rewrites GJR-4, GJR-17..GJR-21, GJR-31..GJR-35, GJR-38..GJR-42, GJR-44; of Q2, GJR-2, GJR-6, GJR-23, GJR-27..GJR-29.
-- Fix the class: the brief's five sites (S1-S4, S10); two more I found (A16 G5.4, A26's X7 scope: GJR-34..GJR-36); F3's attempt count (GJR-37); every writer and text of the journal `observe` kind (GJR-38..GJR-42, GJR-44); S14 (GJR-43). Launcher moves: section 4.
-- Lead rulings (09.12.2026, the owner may cancel): Q1 (a), Q2 (a); Q3: S14 joins this node, drafted as GJR-43.
+- designer: this file. manifest-skip: builder `test:` table -- spec passages; section 3 names each card's test row. manifest-skip: readers list -- none attached; own Grep in section 5.
+- owns: this file. Apply: the Lead edits frame (GJR-1..GJR-5, GJR-37), part3 (C3-1: GJR-6..GJR-9; C3-3: GJR-10..GJR-16; C3-4: GJR-17..GJR-21; C3-6: GJR-22; section 4: GJR-41), part3b (C4-1: GJR-23..GJR-26, GJR-43; C4-2: GJR-27..GJR-29; C4-4: GJR-30; C4-5: GJR-31..GJR-33, GJR-38, GJR-39; C4-6: GJR-40; C4-15: GJR-42), part4-2 (A16: GJR-34, GJR-35), part6 (A26: GJR-36), part10 (A35: GJR-44). Factory streams, owns as each card lists them: C3-1 (`record-schema.yaml`, `record.py`, `test_record.py`), C3-3 (`exit_check.py`, its test), C3-4 with A16 (`world.py`, its test), C4-1 (`run_stage.py`, its test), C4-2 (`critic.py`, its test), C4-5 with C4-15's row (`factory/hooks/`, `test_hooks.py`), C4-6 (`journal.py`). C3-6, C4-4, A26, A35: text only.
+- Base and order: the working tree on 09.12 (no shell). GJR-1..GJR-36: one hit each at HEAD 0f5557a (critic t1); GJR-37..GJR-44: one each by my Grep (f1). The Olds are pairwise disjoint (critic t-9862JGZ script; GJR-37..GJR-44 in spans no other GJR Old touches, read), so any order.
+- Seams: X5 draft, the same carrier form. GJR-1 and XR1 share `` `exits` ``; GJR-14's Old lies inside XR13's; both keep the shared words, so either order applies once each (critic t2; C3-3 keys K18/K19 order cosmetic). XR12's byte join: GJR-18 stores `paths` as `host_adapter` gives them, `outside:` kept. GJR-40 and XR22: one C4-6 list, disjoint spans. RW2, SL: no shared span (Olds read; SL-5, SL-6 elsewhere in C4-1 `refused`), but RW2-50 keeps "`observe` journals it": Q4.
+- Passages follow Q1 (a), Q2 (a). Another Q1 rewrites GJR-4, GJR-17..GJR-21, GJR-31..GJR-35, GJR-38..GJR-42, GJR-44; another Q2, GJR-2, GJR-6, GJR-23, GJR-27..GJR-29.
+- Fix the class: S1-S4, S10; found here A16 G5.4, A26 X7 scope (GJR-34..GJR-36), attempt n (GJR-37), the `observe` kind's writers and texts (GJR-38..GJR-42, GJR-44), S14 (GJR-43).
+- Lead rulings (09.12.2026, the owner may cancel): Q1 (a), Q2 (a); Q3: S14 joins this node (GJR-43); Q4 (a): the Lead, applying RW2-50, writes "writes it to world's observe log" for "observe journals it" in C4-15 edges.
 
 ### facts (claim | where read)
 
-| # | claim | where read |
+| # | claim | where |
 |---|---|---|
-| f1 | each Old one hit in its part: GJR-1..GJR-36 at HEAD (critic t1); GJR-37..GJR-44 (frame 1, part3 1, part3b 5, part10 1) | Grep with the Old escaped, `-o` |
-| f2 | critic launches are started by `critic.py` itself ("fresh launch via `host_adapter` with the launch env marking a critic launch") | part3b C4-2 (Read) |
-| f3 | launch kinds: `performer`, `critic`, `fix_round`, `conductor`, `explore`, `delivery`, `cases` | part4 A1 (Grep) |
-| f4 | launch env `FACTORY_STORY/STAGE/GROUP/AGENT/ATTEMPT`, `FACTORY_ATTEMPT` "counted by this code"; journal event after `launch_line` | part3b C4-1 (Read) |
-| f5 | `knowledge.py applicable` prints `knowledge_given: <ids>`; `context.py` carries it (C3-2 K8) | part3 C3-6, C3-2 (Read) |
-| f6 | `world.py` already reads its own files under `<story>/runs/` (snapshot) | part3 C3-4 (Read) |
-| f7 | `measure/tools/price.py` reads the journal `launch` events only | Grep, READER_ROOTS |
-| f8 | frame 3: X5's `over` is `delivery` only, though X5 joins `permissions` | frame 3 (Read) |
-| f9 | `factory/` holds `RULES.md` and `data/secret-patterns.yaml`: no code reads any of this yet | Glob `factory/**`, 2 files |
-| f10 | frame 2f: n = "1 + the earlier `launch` events"; the `attempt` field is read from env by C4-4 `runs`/`evidence`, A9, C3-3 `pending` (G6.2) | Grep `FACTORY_ATTEMPT` over the parts, 5 lines |
-| f11 | C4-1 `refused` journals "rows and input revisions in the existing refusal trail (A28)"; a pass matches when its pairs "are those journaled with the refusal it references" | part3b C4-1 (Read) |
-| f12 | the `passes` door is `ask.py ask --form critical` "naming the debt's rule, its rows in the question's `holds`"; a `passes` row's `stop` names that question | frame 2c, 2a ONE writer (Grep) |
-| f13 | no reader of the journal `observe` kind: C4-6 dashboard figures name none; `price.py` none; A1 drift names no carrier; `observe` over measure/tools, factory, .claude, .github, forge/tools, forge/tests, CLAUDE.md, AGENTS.md: 0 | Read; Grep -i (control `journal`, same globs: 521 in 29 files) |
-| f14 | part10 A35: "the journal's `observe` and X3/X5 stay the second net" | Grep, 1 hit |
+| f1 | each Old one hit in its part; GJR-37..GJR-44: frame 1, part3 1, part3b 5, part10 1 | Grep, Old escaped, `-o` |
+| f2 | critic launches start in `critic.py` ("fresh launch via `host_adapter`") | C4-2 (Read) |
+| f3 | launch kinds `performer`, `critic`, `fix_round`, `conductor`, `explore`, `delivery`, `cases` | A1 (Grep) |
+| f4 | env `FACTORY_*`; `FACTORY_ATTEMPT` "counted by this code"; journal event after `launch_line` | C4-1 (Read) |
+| f5 | `knowledge.py applicable` prints `knowledge_given:`; `context.py` carries it | C3-6, C3-2 K8 |
+| f6 | `world.py` reads its own files under `<story>/runs/` | C3-4 (Read) |
+| f7 | `price.py` reads journal `launch` events only | Grep |
+| f8 | X5's `over` is `delivery` only, though it joins `permissions` | frame 3 |
+| f9 | `factory/` holds `RULES.md`, `data/secret-patterns.yaml`: no code | Glob `factory/**`, 2 |
+| f10 | 2f: n = "1 + the earlier `launch` events"; `attempt` read by C4-4 rows, A9, C3-3 `pending` | Grep `FACTORY_ATTEMPT`, 5 lines |
+| f11 | `refused` journals "rows and input revisions in the existing refusal trail (A28)"; pass pairs "are those journaled with the refusal it references" | C4-1 (Read) |
+| f12 | `passes` door: `ask.py ask` "naming the debt's rule, its rows in the question's `holds`"; a `passes` row's `stop` names it | frame 2c, 2a |
+| f13 | no reader of the journal `observe` kind: C4-6 figures, `price.py`, A1 drift (no carrier); `observe` -i over measure/tools, factory, .claude, .github, forge/tools, forge/tests, CLAUDE.md, AGENTS.md: 0 (control `journal`: 521 in 29 files) | Read; Grep |
+| f14 | A35: "the journal's `observe` and X3/X5 stay the second net" | part10, Grep 1 |
 
 ### Contradictions noticed in the brief
 
-1. "the producer (run_stage.py for launch facts ...)": a critic launch is started by `critic.py` (f2), so it writes its own row. Q2, drafted (a).
-2. "writes the fact into the record" for observe, against "observe stays an input": drafted Q1 (a), the paths go to world's own log.
-3. S1-S4, S10 miss same-class sites: A16 G5.4, A26 X7 scope, attempt n (F3), the `observe` writers (F6), S14. All fixed here.
-4. "a launch with no record row (crashed before the write)": the row precedes the launch line, so such a launch never ran. Live cases: a row whose `by` names no launch (the agent-led path, a forged env, a session run), each named and not counted.
-5. "each Old once at HEAD": no shell; the critic counted GJR-1..GJR-36 at HEAD; the Lead re-greps GJR-37..GJR-44 at apply.
+1. "run_stage.py for launch facts": `critic.py` starts critic launches (f2). Q2 (a).
+2. "writes the fact into the record" for observe vs "observe stays an input": Q1 (a), world's own log.
+3. S1-S4, S10 miss A16, A26, attempt n (F3), the `observe` writers (F6), S14: all fixed here.
+4. "a launch with no record row (crashed before the write)": the row precedes the launch line. Live cases: a `by` with no row (agent-led path, forged env, session), named, not counted.
+5. "each Old once at HEAD": no shell; the Lead re-greps GJR-37..GJR-44 at apply.
 
 ## 1. The subject, the walk
 
-- THE SUBJECT: five gate reads take a fact from the run journal, against D-41 (a gate reads the story record through `record.py`; the journal is run measurements, frame 2f): `result_per_obligation`'s `pending` closer, `probe_per_autotest` and `rerun_per_agent_run` ("`by` matches a `critic.py` launch event"); X7's default ids ("the launch's `docs_given`"); C3-4 `diff`'s touched set, with A16 `test-diff`. Two facts of the class feed gates too: attempt n (frame 2f; G6.2 reads `attempt`) and the `refused` pass pairs (S14).
-- END STATE: every launch writes one `launches` row through `record.note_launch` before its launch line; the four predicates read it through `record.launched`; attempt n counts those rows. The observe hook writes touched paths only into world's own log through `world.py note`; `diff` and `test-diff` read only that log. A pass match takes its (variant, build) pairs from the record at its question's `seq`. The journal keeps `launch`, `docs_given` and refusal events as measurements (dashboard, A1, `price.py`); its `observe` kind goes (no reader, f13).
-- PRODUCERS: `launches` rows <- `record.note_launch` (C3-1, GJR-6), called by `run_stage.py` (C4-1, GJR-23) and `critic.py` (C4-2, GJR-27). `record.launched` <- C3-1 (GJR-6), called by `exit_check.py` (C3-3). Attempt n <- `run_stage.py` (C4-1, GJR-37). The observe log <- `world.py note` (C3-4, GJR-18), called by `observe.py` (C4-5, GJR-31); read by `diff` (GJR-17), `test-diff` (A16 in the C3-4 stream, GJR-34). The pass pairs: no new producer (the question row is `ask.py`'s, C4-3). No producer lacks an owning node.
-- Invariants touched (frame section 1; `factory/RULES.md`), each with its DoD check:
-  - AR-13, AR-14, P31: one writer of `launches` (`note_launch`, no CLI command); a performer `add`, `revise` or `stale` refused. Check: C3-1 K17.
-  - AR-27, AR-28: a closer with no earlier critic row not counted; X7 with no row or no field takes its default; an unreadable record gives exit 2, never met, and no pass match; the observe log missing, unreadable or gap-marked -> snapshot vs now, never an empty set. Check: C3-3 K19, C3-4 K5, C4-1 test row "pass pairs".
-  - AR-29: joins by `by`, `kind`, `stage`, `group`, `seq` and paths, byte for byte; no wording read. Check: C3-1 K17, C3-4 K5.
-  - AR-22, AR-23: `kind`, `agent`, `role` have the readers `record.py` (`launched`, the attempt count) and `exit_check.py`; `knowledge_given` the reader `exit_check.py` (X7), so a critic row carries none. Section not required. Check: W1 (C3-2 `test_rows.py`).
-  - RULES One action ("a fact with a reader function is read only through it"; "One artifact, one writer"): one reader `launched`, one writer `note_launch`; one store of touched paths, written by `world.py note` alone. Check: C3-3 K19, C3-4 K5, C4-5 `observe` row.
-  - RULES Continuity: `note_launch` lands with `run_stage.py` and `critic.py`; `note` with `observe.py` and `journal.py`'s kind list. Check: one apply.
-  - RULES Refusals and doors: the refused `add` names the performer's move (start the work through `run_stage.py`). Check: C3-1 K17.
-  - RULES Writing factory code (subcommand table): `world.py note` is a new verb of an existing tool, on `world.py`'s row.
-- Variety walk (frame section 1): axis 8 -- `launch` unproven: the agent-led path starts no launch, so no rows: critic closers not counted, X7 takes its default, as today with no journal `launch` event there; `observe` unproven: no log, snapshot vs now, as today. Axis 11 -- parallel groups: rows and logs per stage and group, K1 kept. Axes 1-7, 9, 10, 12, 13: none -- nothing there writes or reads a launch, a touched path or a pass pair. narrows: none.
-- Checks altered or added (owner; class): `pending` closer, `probe_per_autotest`, `rerun_per_agent_run` (altered; data; xref); X7 default ids (altered; data; presence); C3-4 touched set and A16 `test-diff` (altered; data; xref); attempt n (altered; data; xref); C4-1 `refused` pass pairs (altered; data; xref); the `launches` writer refusal (added; data; shape); no launch without its row (added; data; presence).
-- Direction of error: each read moves from advice-grade to a gate input, so each errs toward a debt. A closer counts only with a `critic` row of its `by` written before it. X7 with no row takes the applicable set at exit. A missing, unreadable or gap-marked log lists the whole stage (an agent with no tool call errs toward a debt). A pass matches only on the record's pairs; unreadable -> no match, the debt stays. Attempt n: an unreadable record launches nothing, so no silent n = 1. Adversarial inputs: a performer `record.py add` of a `launches` row -> refused. A forged `journal.py write --event launch` is not read (today it counts). Residuals, named: a forged env naming a real critic's agent, written after that launch, counts (equal to today's journal match); a performer's direct `note_launch` call from a shell import writes a row (N6's residual, as a forged env); a run outside any launch is off the re-run list, as today; a hand-edited log line adds paths (toward a debt), a removed one equals today's journal; the log folder unwritable, so neither line nor gap mark lands: the log is short and unmarked and X3 errs green there, the hook's `note` naming both failures; a run added between the refusal and its pass question is inside the pairs her answer covers.
-- project differs: section `launches`, its fields, the observe log path and `note` -> n/a -- package-internal (ruling И). Launch kinds -> A1's table, unchanged. The host -> its profile (axis 8); an unproven `launch` or `observe` keeps today's road.
-- free agent: no -- a free agent records no launches. This node moves facts the factory already writes from the journal into the record and world's own log. New refusals: a performer's `add` of a launch row (with a door) and a launch deferred while the record is busy past its lock wait, taken by the next `next`.
-- RULES headings walked: Refusals and doors, One action, Continuity, Writing factory code, Measurement (the journal keeps its measured readers), Universality (both questions), Changing the factory (this list). Text shown to a person, Identity, Delivery: none touched.
+- THE SUBJECT: five gate reads take a fact from the run journal, against D-41 (a gate reads the record through `record.py`; the journal is measurements, frame 2f): the `pending` closer, `probe_per_autotest`, `rerun_per_agent_run` ("matches a `critic.py` launch event"); X7's default ids (`docs_given`); C3-4's touched set with A16 `test-diff`. Two facts of the class also feed gates: attempt n (G6.2 reads `attempt`) and the `refused` pass pairs (S14).
+- END STATE: every launch writes one `launches` row through `record.note_launch` before its launch line; the predicates read it through `record.launched`; attempt n counts the rows. The observe hook writes touched paths only into world's log through `world.py note`, which `diff` and `test-diff` alone read. A pass takes its pairs from the record at its question's `seq`. The journal keeps `launch`, `docs_given` and refusal events as measurements; its `observe` kind goes (no reader, f13).
+- PRODUCERS: `launches` rows <- `note_launch` (C3-1, GJR-6), called by `run_stage.py` (C4-1, GJR-23) and `critic.py` (C4-2, GJR-27); `launched` <- C3-1, called by `exit_check.py` (C3-3) and the attempt count (C4-1, GJR-37); the observe log <- `world.py note` (C3-4, GJR-18), called by `observe.py` (C4-5, GJR-31), read by `diff`, `test-diff` (GJR-17, GJR-34); pass pairs: no new producer (questions are `ask.py`'s). None lacks an owning node.
+- Invariants touched, each with its DoD check:
+  - AR-13, AR-14, P31: one writer of `launches`, no CLI write; a performer `add`, `revise`, `stale` refused. C3-1 K17.
+  - AR-27, AR-28: a closer with no earlier critic row not counted; X7 with no row or field takes its default; unreadable record -> exit 2 and no pass match; the log missing, unreadable or gap-marked -> snapshot vs now. C3-3 K19, C3-4 K5, C4-1 "pass pairs".
+  - AR-29: joins by `by`, `kind`, `stage`, `group`, `seq`, paths, byte for byte. C3-1 K17, C3-4 K5.
+  - AR-22, AR-23: `kind`, `agent`, `role` read by `launched` and `exit_check.py`; `knowledge_given` by X7 alone, so a critic row has none; not required. W1 (`test_rows.py`).
+  - RULES One action, One artifact one writer: one reader, one writer; one store of touched paths. C3-3 K19, C3-4 K5, C4-5 `observe` row.
+  - RULES Continuity: `note_launch` lands with `run_stage.py` and `critic.py`; `note` with `observe.py` and `journal.py`'s kinds. One apply.
+  - RULES Refusals and doors: the refused `add` names the move (`run_stage.py`). C3-1 K17.
+  - RULES Writing factory code: `world.py note`, a new verb on `world.py`'s row.
+- Variety walk (frame section 1): axis 8 -- `launch` unproven: no launch, no rows, critic closers not counted, X7 its default, as today; `observe` unproven: snapshot vs now, as today. Axis 11 -- rows and logs per stage and group, K1 kept. Axes 1-7, 9, 10, 12, 13: none -- nothing there writes or reads a launch, touched path or pass pair. narrows: none.
+- Checks altered or added (owner; class): `pending` closer, `probe_per_autotest`, `rerun_per_agent_run`, touched set, `test-diff`, attempt n, `refused` pass pairs (altered; data; xref); X7 ids (altered; data; presence); the `launches` writer refusal (added; data; shape); no launch without its row (added; data; presence).
+- Direction of error: advice-grade reads become gate inputs, so each errs toward a debt: a closer needs a `critic` row before it; X7 with no row takes the applicable set; a missing, unreadable or gap-marked log lists the whole stage (no tool call errs toward a debt); a pass matches only on the record's pairs, unreadable -> no match; an unreadable record launches nothing, so no silent n = 1. Adversarial: a performer `add` of a launch row -> refused; a forged journal `launch` event -> not read. Residuals, named: a forged env naming a real critic, written after that launch, counts (as today); a direct `note_launch` call from a shell import writes a row (N6, as a forged env); a run outside any launch is off the re-run list (as today); a hand-added log line adds paths (toward a debt), a removed one equals today's journal; the log folder unwritable, neither line nor gap mark lands, X3 errs green there, the hook's `note` naming both; a run added between the refusal and the pass question is inside the pairs her answer covers.
+- project differs: section `launches`, its fields, the log path and `note` -> n/a -- package-internal (ruling И); launch kinds -> A1, unchanged; the host -> its profile (axis 8).
+- free agent: no -- it records no launches. New refusals: a performer's `add` of a launch row (with a door); a launch deferred on a busy record, taken by the next `next`.
+- RULES headings walked: Refusals and doors, One action, Continuity, Writing factory code, Measurement, Universality, Changing the factory. Text shown to a person, Identity, Delivery: none touched.
 
 ## 2. Passages
 
@@ -163,78 +163,68 @@ Full rewrite (section 1 touched). GJR-1..GJR-36 keep their numbers; GJR-37..GJR-
 
 **GJR-44** part10, A35 edges (F6). Old: «the journal's `observe` and X3/X5 stay the second net» New: «world's observe log (C3-4) and X3/X5 stay the second net»
 
-## 3. Tests (one line per passage, strongest first within each test file)
+## 3. Tests (one line per passage group, strongest first per file)
 
-- GJR-10, GJR-13, GJR-14, GJR-15 -> `factory/tests/test_exit_check.py` `pending` set and row "launch facts from the record" (K19): a revise with no row, or a row after it -> not counted; journal event alone -> not counted.
-- GJR-11, GJR-30, GJR-16 -> same row (K19): an agent-command run under a worker row with or without a critic re-run -> G4.5 met or unmet; a run under no row -> off the list.
-- GJR-7 -> same row (K19): a probe under a `critic` row counted; with none, not.
-- GJR-12, GJR-5, GJR-36 -> same row (K19): X7 `[KN-1]` -> debt; `[]` -> met; no row or no field -> the default; explore and `reds` read their own launch's row.
-- GJR-6, GJR-8, GJR-9, GJR-3 -> `factory/tests/test_record.py` row "`note_launch` and `launched`" (K17), the performer writes refused with their door.
-- GJR-1, GJR-2 -> C3-2 `factory/tests/test_rows.py` W1: `launches` fields with their readers green; a reader removed -> W1 names the field.
-- GJR-43, GJR-26 -> `factory/tests/test_run_stage.py` row "pass pairs from the record": a match with the journal absent; a new build after the question, or the record unreadable -> no match.
-- GJR-23, GJR-24, GJR-25, GJR-37, GJR-22 -> `test_run_stage.py` row "launch rows" (K11): a row before each launch line; busy -> deferred; unreadable -> nothing launched; attempt 2 with no journal.
-- GJR-27, GJR-28, GJR-29 -> `factory/tests/test_critic.py` row "a critic launch's `launches` row": written before the launch line, no `knowledge_given`; busy -> nothing launched.
-- GJR-17..GJR-21 -> `factory/tests/test_world.py` row "observe log" (K5): A's lines only; absent, gap mark, unreadable -> the snapshot road; `note` busy -> gap mark; mark not made -> exit 3.
-- GJR-34, GJR-35 -> `test_world.py` row test-diff: reds-launch changes from the log; gap mark -> the snapshot road.
-- GJR-31..GJR-33, GJR-38, GJR-42 -> `factory/tests/test_hooks.py` row `observe`: one log line, no journal event; `note` busy -> gap mark, not blocked.
-- GJR-4, GJR-39, GJR-40, GJR-41, GJR-44 -> no test of their own (statements); held by K19, K5 and the `observe` row.
+- GJR-10, GJR-13..GJR-16, GJR-11, GJR-30, GJR-7, GJR-12, GJR-5, GJR-36 -> `factory/tests/test_exit_check.py` `pending` set and row "launch facts" (K19): no row or a row after -> not counted; journal event alone -> not counted; G4.5 met or unmet by worker and critic rows; X7 `[KN-1]` debt, `[]` met, no row the default; explore and `reds` read their own row.
+- GJR-6, GJR-8, GJR-9, GJR-3 -> `factory/tests/test_record.py` row "`note_launch` and `launched`" (K17).
+- GJR-1, GJR-2 -> C3-2 `test_rows.py` W1: `launches` fields with readers green; a reader removed -> W1 names it.
+- GJR-43, GJR-26 -> `factory/tests/test_run_stage.py` row "pass pairs from the record".
+- GJR-23..GJR-25, GJR-37, GJR-22 -> `test_run_stage.py` row "launch rows" (K11): busy -> deferred; attempt 2 with no journal.
+- GJR-27..GJR-29 -> `factory/tests/test_critic.py`: the critic row before its launch line, no `knowledge_given`.
+- GJR-17..GJR-21, GJR-34, GJR-35 -> `factory/tests/test_world.py` rows "observe log" (K5) and test-diff.
+- GJR-31..GJR-33, GJR-38, GJR-42 -> `factory/tests/test_hooks.py` row `observe`: a log line, no journal event.
+- GJR-4, GJR-39..GJR-41, GJR-44 -> statements; held by K19, K5 and the `observe` row.
 
-## 4. Siblings: other journal reads (Grep over the parts and drafts: "launch event", "docs_given", "knowledge_given", "observe", "journal", "FACTORY_ATTEMPT"; re-walk 2 J1-J11)
+## 4. Siblings (Grep over parts and drafts: "launch event", "docs_given", "knowledge_given", "observe", "journal", "FACTORY_ATTEMPT"; re-walk 2 J1-J11)
 
-| # | site | read | applied / not applicable |
-|---|---|---|---|
-| S1 | C3-3 `pending` closer | journal `launch` | GJR-10, GJR-15 |
-| S2 | C3-3 `rerun_per_agent_run`; C4-4; G4.5 | journal `launch` | GJR-11, GJR-30 |
-| S3 | C3-1 error direction, C3-3 edges, `probe_per_autotest` | journal `launch` | GJR-7, GJR-13 |
-| S4 | X7 ids; frame 3 X7; C3-6 note | `docs_given` | GJR-5, GJR-12, GJR-22 |
-| S10 | C3-4 touched set (X3; X5 reads its output, A2) | `observe` | GJR-17..GJR-21 (Q1) |
-| S11 | A16 `test-diff` (G5.4) | `observe` | GJR-34, GJR-35 |
-| S12 | A26 explore and `reds` X7 scope | `docs_given` | GJR-36 |
-| S13 | A36 X7 "the launch's own `knowledge_given:`"; part7 X7 row | names the list | unchanged: now the launch's row |
-| S15 | frame 2f attempt n, read by G6.2 through `attempt` (F3) | journal `launch` | GJR-37 (C4-1 counts by 2f) |
-| S16 | the `observe` kind and its texts: C4-5 `event`, third question, C4-6 kinds, part3 section 4, C4-15 site row, A35 (F6) | its own writer | GJR-38..GJR-42, GJR-44; C4-15 edges Q4 |
-| S14 | C4-1 `refused` pass pairs "journaled with the refusal" | refusal trail | GJR-43 (Q3 ruled) |
-| S7 | C4-1 `next` "from record + journal"; `open` "a `cases` launch with no return", `case_returns_max` "journaled author launches" (RW2-12, RW2-13); A29 claims and J5 `stand_wait_s` (`stand_wait` events); J7's second half, A28 `refusal_relaunch_max` over the trail (it still reads the trail's pairs); A1 cut counts | launcher moves | not applicable: no gate reads them; they could count rows, a launcher choice |
-| J9 | C3-1 `permitted`: "the `seq` the hook journaled for a path write" | journal allow | L-161JGZ (X5 draft, XR6), not here |
-| S5, S6, S8 | publish and `secret_write` allows journaled; A25 `wall_s` | no gate read | not applicable |
+| # | site | applied / not applicable |
+|---|---|---|
+| S1-S3 | C3-3 `pending` closer, `rerun_per_agent_run`, `probe_per_autotest`; C3-1 error direction; C4-4 | GJR-7, GJR-10, GJR-11, GJR-13, GJR-15, GJR-30 |
+| S4, S12 | X7 ids (frame 3, C3-3, C3-6); A26 explore and `reds` | GJR-5, GJR-12, GJR-22, GJR-36 |
+| S10, S11 | C3-4 touched set (X3; X5 via A2); A16 `test-diff` | GJR-17..GJR-21, GJR-34, GJR-35 |
+| S13 | A36, part7 X7: name the list | unchanged: now the row |
+| S15 | 2f attempt n, read by G6.2 (F3) | GJR-37 |
+| S16 | the `observe` kind's writer and texts (F6) | GJR-38..GJR-42, GJR-44; C4-15 edges Q4 |
+| S14 | C4-1 `refused` pass pairs | GJR-43 |
+| S7 | C4-1 `next` "record + journal", `open` and `case_returns_max` author launches (RW2-12, RW2-13); A29 claims and J5 `stand_wait_s`; J7's second half, A28 `refusal_relaunch_max` over the trail (it still reads the trail); A1 cut counts | launcher moves, no gate reads them: not applicable |
+| J9 | C3-1 `permitted` "the `seq` the hook journaled" | L-161JGZ (X5 draft XR6) |
+| S5, S6, S8 | publish, `secret_write` allows; A25 `wall_s` | no gate read |
 
-## 5. Readers (no list attached; own Grep; the critic's blind spots)
+## 5. Readers (none attached; own Grep; the critic's blind spots)
 
-- Spec files changed: frame, part3, part3b, part4-2, part6, part10 (RECORDS). Readers outside RECORDS: `forge/board/plan.json` (part paths): unchanged, no part created or renamed. `forge/refs.json` (legacy pins of part4-2, part6, the frame): unchanged; no New adds a line reference, plan key or card id; each card cited has one heading (Grep).
-- Grep over `forge/tools/dispatch.py::READER_ROOTS` less `RECORDS`, pattern `note_launch|launched\(|LCH-|knowledge_given|launch event|docs_given|touched set|observe|world\.py|FACTORY_ATTEMPT`, -i: `forge/board/plan.json` 1 line, `forge/tests/test_score.py` 1 (the forge's scorer over 2f fields: unchanged), `measure/tools/price.py` 2 (journal `launch` events: unchanged, they stay). Control `journal`, same scope: 521 hits in 29 files.
-- Factory files the streams change: `record-schema.yaml` (readers `record.py`, `rows.py walk`): C3-1 stream. `record.py`: `note_launch`, `launched` new; callers `run_stage.py`, `critic.py`, `exit_check.py`, each in its stream. `exit_check.py`: output unchanged, its callers unchanged. `world.py`: `diff`, `touched`, `test-diff` outputs unchanged; `note` new, caller `observe.py` (C4-5). `journal.py`: kinds less `observe` (C4-6 stream); readers `dashboard.py`, `price.py`: none reads `observe` (f13). `gate-rules.yaml`: unchanged. No factory code exists (f9).
-- Blind spots: transitive readers -- the builders of C3-1, C3-3, C3-4, C4-1, C4-2, C4-5, C4-6, each in its stream. Built names: `LCH`, `note_launch`, `launched`, `observe-<stage>-<group>`: 0 hits outside this draft. `launches` already names a measurement figure (journal `launch` events) in part7 (THIN pair, DELTAS) and part2b C2-7: unchanged, another carrier counting the same launches. A1 `drift_read_factor` names no carrier: unchanged. Pinned values: "matches a `critic.py` launch event" (part3 3, part3b 1) and X7's "`docs_given`" (3), all replaced. Prose out of scope: `forge/specs/reports/20261208-factory-architecture.md`, `forge/worklist.yaml` L-192JGZ: the Lead's on landing.
+- Spec parts changed (RECORDS): frame, part3, part3b, part4-2, part6, part10. Readers outside: `forge/board/plan.json` (paths): unchanged, no part created or renamed; `forge/refs.json` (pins): unchanged, no New adds a line reference, plan key or card id.
+- Grep over `forge/tools/dispatch.py::READER_ROOTS` less `RECORDS`, `note_launch|launched\(|LCH-|knowledge_given|launch event|docs_given|touched set|observe|world\.py|FACTORY_ATTEMPT`, -i: `forge/board/plan.json` 1 line, `forge/tests/test_score.py` 1 (2f fields: unchanged), `measure/tools/price.py` 2 (`launch` events: unchanged). Control `journal`: 521 hits, 29 files.
+- Factory files: `record-schema.yaml`, `record.py` (C3-1 stream; callers in their streams); `exit_check.py`, `world.py` (outputs unchanged; `note` new, caller `observe.py`); `journal.py` kinds (C4-6 stream; `dashboard.py`, `price.py` read no `observe`, f13); `gate-rules.yaml` unchanged. No code yet (f9).
+- Blind spots: transitive readers -- each stream's builder. `LCH`, `note_launch`, `launched`, `observe-<stage>-<group>`: 0 hits outside this draft. `launches` names a measurement figure (journal `launch` events) in part7 and part2b: unchanged, another carrier. A1 `drift_read_factor` names no carrier: unchanged. "matches a `critic.py` launch event" (4) and X7's `docs_given` (3): all replaced. `forge/specs/reports/20261208-factory-architecture.md`, `forge/worklist.yaml` L-192JGZ: the Lead's on landing.
 
 ## 6. Forks
 
-- **Q1** (ruled (a)) Where do touched paths live for X3 and G5.4? (a) World's own log, one writer `world.py note`; missing, unreadable or gap-marked -> snapshot vs now. Cost: one append per observe event. (b) Record section `touched` through `record.note_touch`. Cost: a record lock per tool call; the open hook fails open on busy; hundreds of rows per launch for every `record.load`. (c) Journal stays, an Architect ruling that D-41 does not reach `world.py`, plus a fail-closed rule. Cost: a journal reader feeding a gate. Rec (a): a touched path measures the world; `world.py` reads its own files already (f6).
-- **Q2** (ruled (a)) Who writes a critic launch's row? (a) `critic.py`, which starts it (f2). (b) `run_stage.py` before calling `critic.py`. Cost: a row with no launch when `critic.py` fails first, which a forged env could match. Rec (a); one launcher (P31) is outside this node.
-- **Q3** (ruled: S14 joins this node) Drafted as GJR-43; carrier in small choice 12.
-- **Q4** RW2-50 keeps "`observe` journals it marked `outside`" in C4-15 edges, which goes stale once no `observe` event is written; any GJR Old over those words breaks RW2-50 when applied first. (a) The Lead's apply of RW2-50 takes the New «`observe` writes it to world's observe log marked `outside`, C4-5 Delivers `event`)» when this node lands with it. (b) A GJR passage applied after RW2-50 (order-bound, against the edge). (c) Leave the stale word. Rec (a): one word in a passage the Lead applies anyway.
+- **Q1** (ruled (a)) Touched paths for X3, G5.4: (a) world's log, one writer `world.py note`, snapshot on any gap; (b) record section `touched` (a lock per tool call, fails open on busy, rows for every `record.load`); (c) the journal kept by an Architect ruling plus a fail-closed rule (a journal reader feeds a gate). Rec (a).
+- **Q2** (ruled (a)) A critic launch's row: (a) `critic.py`, which starts it; (b) `run_stage.py` before calling it (a row with no launch when `critic.py` fails first). Rec (a).
+- **Q3** (ruled: S14 joins this node) GJR-43; carrier: small choice 12.
+- **Q4** RW2-50 keeps "`observe` journals it marked `outside`" (C4-15 edges), stale once no `observe` event is written; a GJR Old over those words fails when RW2-50 lands first. (a) The Lead's apply of RW2-50 takes New «`observe` writes it to world's observe log marked `outside`, C4-5 Delivers `event`)» when both land. (b) A GJR passage after RW2-50 (order-bound, against the edge). (c) Leave the stale word. Rec (a).
 
-## 7. Small choices closed (no design weight)
+## 7. Small choices closed
 
 1. Section `launches`, prefix `LCH`.
-2. No `attempt` field on the row: no gate reads it (W1, D-42 (2)); n is a count of rows (GJR-37).
-3. A closer counts only with its critic row before it (`before`); a real critic row precedes its work, so this only shuts out a forged earlier row.
-4. `launched` kind `worker` = any kind but `critic` and `conductor` (no A1 kind, F7): only critic runs leave the re-run list, and the conductor runs no command. `stage`/`group` default `ANY`; `None` is the one unlabelled group.
-5. X7's default is the latest worker-kind row of the stage and group; a critic or conductor row is never X7's (F1), and a critic row carries no `knowledge_given`.
-6. The critic match takes no stage narrowing, as today; the re-run list keeps its stage and group.
-7. `over` columns unchanged: launch rows are join inputs, as `permissions` is not in X5's `over` (f8).
-8. A busy record at launch defers the launch; a rowless critic launch would leave its work uncounted.
-9. The journal `launch` and `docs_given` events stay (dashboard, A1, `price.py`); the `observe` kind goes, no reader (f13).
-10. The observe log is per stage and group, beside the snapshot, under C3-1's lock form; the gap mark is an exclusive create.
-11. `note_launch` takes `stage` and `group` from its caller, never the env.
-12. S14's carrier is the pass question's `holds` and `seq` (existing, `ask.py`'s): no new field, row or writer, against a refusal row (a section and a writer).
+2. No `attempt` field: no gate reads it (W1, D-42 (2)); n counts rows.
+3. A closer needs its critic row before it (`before`): shuts out a forged earlier row.
+4. Kind `worker` = any but `critic`, `conductor` (no A1 kind); `stage`/`group` default `ANY`, `None` the one group.
+5. X7 reads the latest worker-kind row; critic rows carry no `knowledge_given`.
+6. The critic match takes no stage, as today; the re-run list keeps stage and group.
+7. `over` columns unchanged: launch rows are join inputs (f8).
+8. A busy record defers the launch.
+9. Journal `launch`, `docs_given` stay; `observe` goes (f13).
+10. The observe log per stage and group, C3-1's lock; gap mark by exclusive create.
+11. `note_launch` takes `stage`, `group` from its caller, never the env.
+12. S14's carrier: the pass question's `holds` and `seq` (existing): no field, row or writer, against a refusal row.
 
-## 8. Similar (analogs reported, scope not widened)
+## 8. Similar (scope not widened)
 
-- Frame 2a "Readers:" names no hook and no `critic.py` road; GJR-2's row type names its callers.
-- Two launchers, `run_stage.py` and `critic.py` (P31); Q2 keeps them.
-- C4-1's journal counts (author launches, `cases` launch with no return) could read `launches` rows (S7).
+- Frame 2a "Readers:" names no hook and no `critic.py` road. Two launchers (P31), kept by Q2. C4-1's author-launch counts could read rows (S7).
 
 ## 9. Reading trail and verification
 
-- Read: frame 1, 2a, 2c, 2e, 2f, 3; part3 C3-1, C3-3, C3-4, C3-6, section 4; part3b C4-1 (Delivers, `refused`, keys, test), C4-2, C4-4, C4-5, C4-6, C4-15 rows; part4 A1; part4-2 A16; part6 A26; part10 A35; D-41 (`forge/owner-words.yaml`); the X5 draft (XR1-XR22), RW2 Olds, the slimming draft whole; the review; `factory/RULES.md`; `dispatch.py` READER_ROOTS, RECORDS.
-- Grep: GJR-37..GJR-44 Olds, one hit each (f1); none inside an XR, RW2 or SL Old (their Old lines read; only RW2-50 meets F6's words: Q4); `FACTORY_ATTEMPT` 5 lines; `observe` readers (f13); `launches` figure (part7 5, part2b 1).
-- DoD `python -B forge/tools/refs.py check`: environment check is outside this role's tools -- a tier with Bash is needed; the Lead runs it. Size: under 40,000 B by line-length counts (estimate; the Lead measures bytes).
+- Read: frame 1, 2a, 2c, 2e, 2f, 3; part3 C3-1, C3-3, C3-4, C3-6, section 4; part3b C4-1, C4-2, C4-4, C4-5, C4-6, C4-15 rows; part4 A1; part4-2 A16; part6 A26; part10 A35; D-41; X5 draft XR1-XR22; RW2 Olds; slimming draft; the review; `factory/RULES.md`; `dispatch.py` READER_ROOTS.
+- Grep: GJR-37..GJR-44 Olds one each (f1), none in an XR, RW2 or SL Old but RW2-50's words (Q4); f10, f13, f14; `launches` (part7 5, part2b 1).
+- DoD `python -B forge/tools/refs.py check`: environment check is outside this role's tools -- a tier with Bash is needed; the Lead runs it. Size: line-length estimate under 40,000 B; the Lead measures bytes.
