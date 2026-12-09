@@ -62,3 +62,46 @@ Fix: P3K1-26 New: after «from `price.compute` (B4);» add «every other key mat
 ## Trail
 - Read: the brief; the draft whole; digests section 7 x10; words.py show D-54HOU, D-57HOU, D-59HOU, W-432JGZ, W-403JGZ (resolve: live); slimming pass 2 rulings (b) lines 15-32; slimming pass 3 rulings R3 3; archive B4; arm.py lines 8-20 and 100-112; c04 collect draft greps (INV-3, MONEY_KEEP); A36 applied whole; A26 amends lines 37-39 and K28/K33; the C3-3 table; C3-1 empty-outcomes; FACTORY.md lines 82, 111, 248-256; RULES "Measurement and money".
 - Commands: `git archive a7f1586 ... | tar -x`; `apply2.py <K1> --write` -> 34/34; `apply2.py <K1> <K2>` -> 69/69; `t-9964JGZ-crit-1.count.py` (the counts above); grep -c of every proposed Old -> 1 each.
+
+## Re-review (attempt 2, c5ad8ee; 09.12.2026)
+
+reviewed: the draft at c5ad8ee (fix diff a7f1586..c5ad8ee); the brief's Rulings (Q1, Q2 14:22; F1 14:32). Own tree `scratchpad/t-9964JGZ-crit-2` (`git archive c5ad8ee`, apply2 `--write`): `NO OLD P3K1-1`, `NO OLD P3K1-4`, `passages 44 applied 44 bad []`. It is byte-equal to the Lead's `t-9964JGZ-lead-2` on all 2026112*-spec parts (cmp, 0 differ). K2 on top (`t-9964JGZ-crit-2b`): `passages 37 applied 37 bad []`.
+
+verdict: blocker -- 1 blocking finding (R1, the Q1 class: two restatements of the relaunch counter left in C4-1); failure_class: capability
+F1: fixed -- per the Architect's (a), not the review's options. P3K1-2, -3, -35..-38 say one thing: live is `stopped` + one `dead_end` question carrying the error and the door; code never relaunches by itself; `retry` is the one relaunch; comparison|night is `no_move` `cause: host_launch`. No A28 edit (A28 already lists "a host launch error")
+F2: fixed -- P3K1-42..-45 carry the review's Olds and News byte for byte; the four old-timing phrases go 1 -> 0
+F3: fixed -- P3K1-26, -27, -30 as prescribed; the text matches `arm.py` `drop_money` (any depth, `keep` top level only) and the seven `MONEY_KEEP` names
+F4: fixed -- "no bug drafts" is C4-3's edge word for word (part3b, "`bug_or_not` with no bug drafts")
+F5: fixed -- P3K1-46; "waived by the person's word" 2 -> 0
+F6: fixed -- Q3 closed; W-432JGZ cited (words.py show: scope forge); P3K1-34 equals B4's P18 line less its "B3 record" citation, plus the D-59HOU/W-432JGZ cites
+F7: fixed -- 4b names the Architect node. FACTORY.md "Тупик ... ошибка запуска" (one question) now agrees with (a)
+F8: fixed -- 4b lists X4 and the C3-3 CLI beside the craft page and K6
+Q1 ruling: traced -- two outcomes distinct (P3K1-5: findings -> `to_report`; data rule -> `no_move` + `dead_end`); frame 2a `refused` pointer (P3K1-39); C4-1 relaunch block (P3K1-40); `refusal_relaunch_max` stays the exit counter. Residual R1
+Q2 ruling: traced -- P3K1-41 names C4-2's own start ("fresh launch via `host_adapter`", Delivers, the one line in draft section 1); one pointer, no second road
+P3K1-35..-41: fit -- each settled by a ruling; each Old is unique (apply2 counts every Old, 1 required)
+P3K1-42..-46: fit -- F2/F5 as prescribed
+withdrawn P3K1-1, -4: fit -- under (a), the THE DEAD END cause list ("a launch error") and A36's "launch error -> `no_move` as any" are right as they stand; the frame `no_move` row gives the live question
+forks Q4, Q5: fit -- stated with options, costs and a recommendation; not drafted (C4-1 edges and C4-13 K5 keep `resume --story` verbatim). One cost note: R2
+seam with K2: fit -- P3K1-38 (K5 live clause) and P3K2-22 (K5 comparison clause) are disjoint; with both applied, K5 reads whole; "once HP-1c lands" 2 -> 1 (K1) -> 0 (K1+K2); P3K1-37 uses P3K2-22's words
+class completeness: re-walked with key phrases (counts below): "never another launch" / "no other launch" / "stopped` with its door" across the parts; C4-13 Delivers, K5, edges, test; A36 whole; `refusal_relaunch_max` x13 and "relaunch <n> of" x2; "critic launch"; `to_report`. Left over: R1
+one road: none found -- Q2 removes a second road; no language, project or harness gains one
+variety: unchanged
+duplication and consistency: R1 (C4-1 keeps a second reading of the relaunch counter); otherwise none found (the key phrases below, over the parts)
+probe: none -- docs-only spec draft gate, no new code behaviour
+
+### Findings
+**R1 (blocks; Q1 class; part3b C4-1).** P3K1-40 splits the relaunch block's round line, but two restatements in the same card still read every refusal relaunch against the exit counter:
+- (i) relaunch block, same parenthesis: "the `refusal_relaunch_max`-th relaunch for the same debts carries one more line: "this is the last relaunch..."". Concrete case: `fix_rounds_max: 3`, `refusal_relaunch_max: 2` (two data rows). Round 2 of an after_critic relaunch prints "this is the last relaunch" and then round 3 runs. With the counters swapped, the line never prints. Old: «the `refusal_relaunch_max`-th relaunch for the same debts carries one more line» New: «the last relaunch its counter allows for the same debts (`refusal_relaunch_max`-th at an exit, `fix_rounds_max`-th after the critic, F8) carries one more line»
+- (ii) K3: "a refusal relaunch holds every open debt's `what` and doors ... and `relaunch <n> of <refusal_relaunch_max>`". An after_critic relaunch is a refusal relaunch (C4-1 `open`: "`refused` -> relaunch -> back to after_critic"), so a test row written from K3 asserts the line that P3K1-40 replaced. Old: «and `relaunch <n> of <refusal_relaunch_max>`; a shortfall relaunch» New: «and its round line (`relaunch <n> of <refusal_relaunch_max>` at an exit, `round <n> of <fix_rounds_max>` after the critic); a shortfall relaunch»
+Each Old counts 1 over the parts in the K1+K2 tree (grep -o -F | wc -l). K2 touches neither (0 hits in the K2 draft).
+
+**R2 (does not block; Q4's statement).** Q4 says that after a launch error "the open `dead_end` question covers it". That stops being true once she answers `retry` before the profile step: the question is closed, `resume` reads not PROVED, and the story is `stopped` with the door and nothing asked. Add that case to option (a)'s cost line. Option (b) ("unless one is open") already covers it.
+
+### Spot-checks and key phrases (base c5ad8ee -> K1 applied, live parts)
+never another launch 4->1 (part4-3: "never another launch's rows", A16, other subject); no other launch 1->0; critic launch fails -> `no_move` 1->0; stopped` with its door 2->1 (C4-13 `next`/`resume`: Q4); writes first a one-line goal, plan goes on, `plan` reads them, second time at `reds` 1->0 each; then `plan` 3->1 (part6, A26 itself); waived by the person's word 2->0; money keys dropped|stripped 1->0 each; `<work_root>/knowledge.yaml` 1->0; old `to_report` clause 1->0; relaunch <n> of <refusal_relaunch_max> 2->2 (R1). Positive control: each base count >= 1 comes from the same script on c5ad8ee.
+- THE DEAD END options include `retry` (part3b), so "her `retry` being the one relaunch" names an existing option.
+- C4-2 Delivers: "fresh launch via `host_adapter` with the launch env marking a critic launch (N6)"; C4-1 Delivers names `launch_line` for "every launch it starts". The designer's line is accurate.
+
+### Trail
+- Read: the brief's Rulings; the draft whole; the fix diff (stat, sections); THE DEAD END, C4-1 edges, relaunch block, K2/K3 and `open` (grep -o windows); C4-13 lines 230-256 (filtered); A36 lines 4-14 (filtered); frame 2a `no_move`/`refused`; C3-1 empty-outcomes row; C3-3 pointer row; arm.py `drop_money`; B4 P18 (archive part4b); words.py show W-432JGZ; FACTORY.md "ошибка запуска"; K2 draft P3K2-22.
+- Commands: `git archive c5ad8ee forge measure factory | tar -x`; `apply2.py <K1> --write` -> 44/44; cmp vs lead-2 -> 0 differ; `apply2.py <K2> --write` on a copy -> 37/37; `scratchpad/t-9964JGZ-crit-2.count.py` (the counts above); grep -c of R1's Olds -> 1 each. `refs.py check`: the Lead's run (green), not re-run.

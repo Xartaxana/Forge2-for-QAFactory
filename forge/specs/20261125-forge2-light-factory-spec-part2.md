@@ -1,4 +1,4 @@
-Frame spec part 2: card bodies of phases 0-2, forge 2 and the light QA factory. Part 1 = `forge/specs/20261125-forge2-light-factory-spec.md`; part 3 = `forge/specs/20261125-forge2-light-factory-spec-part3.md` (bodies of phases 3-4); plan = `forge/specs/20261125-forge2-light-factory-plan.md`. `owns:` paths are absolute; other paths are relative to `C:/QAFactory/forge2-repo/` unless they start with `C:/` or `experiments/` (= `C:/QAFactory/forge-repo/experiments/`).
+Frame spec part 2: card bodies of phases 0-2, forge 2 and the light QA factory. Part 1 = `forge/specs/20261125-forge2-light-factory-spec.md`; part 3 = `forge/specs/20261125-forge2-light-factory-spec-part3.md` (bodies of phases 3-4); plan = `forge/archive/20261125-forge2-light-factory-plan.md`. `owns:` paths are absolute; other paths are relative to `C:/QAFactory/forge2-repo/` unless they start with `C:/` or `experiments/` (= `C:/QAFactory/forge-repo/experiments/`).
 
 ## 1. Scope and pointers
 

@@ -1,4 +1,4 @@
-Frame spec part 3: card bodies of phases 3-4, forge 2 and the light QA factory. Frame = `forge/specs/20261125-forge2-light-factory-spec.md`; plan = `forge/specs/20261125-forge2-light-factory-plan.md`; part 2 = `forge/specs/20261125-forge2-light-factory-spec-part2.md`. `owns:` paths absolute; other paths relative to `C:/QAFactory/forge2-repo/`; `f/` = `factory/`. Contracts cited by frame section and rule id, never restated. Bodies are written against the contracts N1-N9 of the frame's re-review (frame header) as the Lead decided them; section 4 lists which body rests on which N.
+Frame spec part 3: card bodies of phases 3-4, forge 2 and the light QA factory. Frame = `forge/specs/20261125-forge2-light-factory-spec.md`; plan = `forge/archive/20261125-forge2-light-factory-plan.md`; part 2 = `forge/specs/20261125-forge2-light-factory-spec-part2.md`. `owns:` paths absolute; other paths relative to `C:/QAFactory/forge2-repo/`; `f/` = `factory/`. Contracts cited by frame section and rule id, never restated. Bodies are written against the contracts N1-N9 of the frame's re-review (frame header) as the Lead decided them; section 4 lists which body rests on which N.
 
 Sections 1 and 4 here hold for part 3b too.
 
@@ -223,7 +223,7 @@ Sections 1 and 4 here hold for part 3b too.
 - free agent: no -- the kind records the oracle a free agent also needs; `other` keeps every reading open.
 - test: G3.1 rows in `factory/tests/test_exit_check.py` | plan V6; frame 2a, 3.
 
-Bodies C4-1..C4-8: part 3b, `forge/specs/20261125-forge2-light-factory-spec-part3b.md`.
+Bodies C4-1..C4-15: part 3b, `forge/specs/20261125-forge2-light-factory-spec-part3b.md`.
 
 ## 4. Frame gaps
 
@@ -232,14 +232,14 @@ Bodies resting on the Lead's decisions N1-N9:
 - N2 (`expectations` section, stable requirement ids): C3-1, C3-2, C3-3, C3-5, C3-8, F42.
 - N3 (merged into N1): as N1.
 - N4 (preview -> critic -> fix rounds -> after_critic on the built document -> stop): C3-3, C3-5, C4-1, C4-2.
-- N5 (moves for unmet after_critic, G4.5 critic relaunch, conductor target state, critic-less fixes): C3-3, C4-1, C4-2, F43.
+- N5 (moves for unmet after_critic, G4.5 critic relaunch, target state of her free words (F43: the asking stage's performer's `decisions` row), critic-less fixes): C3-3, C4-1, C4-2, F43.
 - N6 (`passes` only by `ask.py`, `probes` only from a `critic.py` launch): C3-1, C3-3, C4-2, C4-3.
 - N7 (`reason_verdicts`): C3-1, C3-3, C3-5, C4-2, C4-3, C4-6.
 - N8 (named reason "executed by agent, no evidence"): C3-3, C4-4.
 - N9 (no new roots in comparison/night): C3-6, C4-3, C4-5.
 
 Gaps still open after N1-N9:
-- 2c `when` enum vs frame 3 C/P/D3/W1 rows -> F41; 2b `grouped` with no group-forming carrier -> F42; 2a conductor out with no section -> F43.
+- 2c `when` enum vs frame 3 C/P/D3/W1 rows -> F41; 2b `grouped` with no group-forming carrier -> F42; 2a a decision on her free words with no section -> F43 (section `decisions`).
 - 2a `at_stop` for a form with nothing to ask (G5.P, no bug drafts): reading in C4-3 -- not asked, `empty: no_bugs` closes G5.P.
 - 2a `at_stop` "by answer (V4)" for free words: reading in C4-3/C4-1 -- the performer of the asking stage classifies (judgment, P22; D-54HOU), code never guesses.
 - 2b `critic` (`none`|page) vs a stage with several craft pages and plan 5 "the same page": reading in C3-2 -- `critic` names the stage's craft set; W1 refuses a page outside it.
