@@ -42,7 +42,6 @@ OWNS = re.compile(r"^- owns\b[^:]*:(.*)")  # `- owns:` and `- owns (inside accep
 POINTER = re.compile(r"^- `[^`]+`(: .*)?$")
 CODE_DIRS = ("forge/tools/", "forge/hooks/", "forge/mods/", "measure/tools/", "factory/tools/", "factory/hooks/")
 SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv"}
-SPEC_FILE = re.compile(r"forge/specs/[^/]+\.md")
 # slimming pass 3 (archive scope): a built card moved to forge/archive keeps resolving by its one heading there; the archive is never scanned
 HEAD_FILE = re.compile(r"forge/(specs/[^/]+|archive/.+)\.md")
 
@@ -146,7 +145,7 @@ def load_cfg(root):
 
 
 def card_headings(root, rels, forms):
-    """{card id: [spec files holding its `### <id> ` heading]} across forge/specs/*.md (card_index's files)."""
+    """{card id: [card files holding its `### <id> ` heading]} across forge/specs/*.md and forge/archive (card_index's files)."""
     return {k: v["files"] for k, v in card_index(root, rels, forms).items()}
 
 
@@ -474,7 +473,7 @@ def check(root, base=None):
     rels = tracked(root)
     heads = card_headings(root, rels, forms)
     if not heads:
-        raise Cannot("forge/specs/ holds no card heading: never green on no data")
+        raise Cannot("forge/specs/ and forge/archive hold no card heading: never green on no data")
     status = sources_status(root, rels)
     ctx = Ctx(root, cfg, heads, forms)
     legacy = {r["file"]: set(r["tokens"]) for r in cfg["legacy"]}
@@ -517,7 +516,7 @@ def strip_local(p, cfg):
 def spec_owns(root, rels, cfg):
     """{card id: [owned paths]} from each card's `- owns ...:` line (the `(inside accepted cards)` forms too)."""
     out, forms = {}, Forms(cfg["card_id"])
-    for rel in [r for r in rels if SPEC_FILE.fullmatch(r)]:
+    for rel in [r for r in rels if HEAD_FILE.fullmatch(r)]:  # the same files as card_index: an archived built card keeps its owns (review t-9922)
         for cid, own in owns_lines(ratchets.text_file(root, rel), forms):
             paths = [norm(p.strip("`;.")) for p in re.split(r"[,\s]+", own) if "/" in p or "." in p]
             out.setdefault(cid, []).extend(strip_local(p, cfg) for p in paths)
@@ -558,9 +557,9 @@ def cards_not_built(root, cfg=None):
 
 
 def card_index(root, rels=None, forms=None):
-    """B15's resolver (import, never a copy): {card id: {"files": [spec files with its heading], "keys": its `- keys:`
+    """B15's resolver (import, never a copy): {card id: {"files": [card files (forge/specs, forge/archive) with its heading], "keys": its `- keys:`
     lines joined by one space in file order, or None, "status": the word of its FIRST `- status:` line or None,
-    "status_files": [the spec file of each `- status:` line]}}; a second status line is red in check (status_findings).
+    "status_files": [the card file of each `- status:` line]}}; a second status line is red in check (status_findings).
     A heading twice shows as two files; a section ends at the next `#` line."""
     forms = forms or Forms(load_cfg(root)["card_id"])
     rels, out, cur = tracked(root) if rels is None else rels, {}, None

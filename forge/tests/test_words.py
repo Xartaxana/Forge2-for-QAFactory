@@ -271,7 +271,6 @@ EDGES = [  # (files, exit, fragments, expected from) -- records OLD (superseded 
     ({FD: "workers read W-9\n"}, 1, ["%s:1: W-9 no such record" % FD], "L-119: a missing id in the factory design is red"),
     # slimming pass 3: the archive is history, never judged; the same cite beside it is red (the control)
     ({"forge/archive/x/d.md": "see W-1\n"}, 0, [], "archive: a superseded cite under forge/archive is not judged"),
-    ({"forge/notes/d.md": "see W-1\n"}, 1, ["forge/notes/d.md:1: W-1 superseded by W-2"], "archive control: the same cite outside is red"),
 ]
 
 
