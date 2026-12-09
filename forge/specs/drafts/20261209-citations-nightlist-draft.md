@@ -20,17 +20,17 @@ Citation form: a dated `owner 20:50 Q<n>` becomes `owner W-<id>`, the surroundin
 
 **P4L-10** part3b, C4-1 test K18 (Q1). Old: «A5, owner 20:50 Q1, plan v1.10 F10» New: «A5, owner W-451JGZ, plan v1.10 F10»
 
-**P4L-11** part3b, C4-3 section `new_requirements` (Q8). Old: «(owner 20:50 Q8:» New: «(owner W-437JGZ:»
+**P4L-11** part3b, C4-3 section `new_requirements` (Q8). Old: «(owner 20:50 Q8:» New: «(owner W-465JGZ:»
 
-**P4L-12** part4, header line (several answer blocks -> the ids the three part4 files execute; 19:20 by the plan's "Исполнено" lines: 1г caps = W-46, 1д late requirement = W-182, the after-compaction hook = W-183, cited by A18; 20:15 is the Architect's record, no owner words). Old: «owner records 19:20, 20:15, 20:50 (20:50 wins), ~20:56, ~21:01, ~21:13» New: «owner words W-182, W-183 and W-46 (19:20), W-451JGZ, W-452JGZ, W-453JGZ, W-454JGZ, W-455JGZ, W-437JGZ and W-456JGZ (20:50, which wins), W-81 (20:56), W-433JGZ (21:01) and W-436JGZ (21:13), and the plan's 20:15 record (the Architect's, not owner words)»
+**P4L-12** part4, header line (several answer blocks -> the ids the three part4 files execute; 19:20 by the plan's "Исполнено" lines: 1г caps = W-46, 1д late requirement = W-182, the after-compaction hook = W-183, cited by A18; 20:15 is the Architect's record, no owner words). Old: «owner records 19:20, 20:15, 20:50 (20:50 wins), ~20:56, ~21:01, ~21:13» New: «owner words W-182, W-183 and W-46 (19:20), W-451JGZ, W-452JGZ, W-453JGZ, W-454JGZ, W-455JGZ, W-465JGZ and W-456JGZ (20:50, which wins), W-81 (20:56), W-433JGZ (21:01) and W-436JGZ (21:13), and the plan's 20:15 record (the Architect's, not owner words)»
 
 **P4L-13** part4, section 1, Told at entry (20:56 = W-81). Old: «Told at entry (owner 25.11 ~20:56;» New: «Told at entry (owner W-81;»
 
 **P4L-14** part4, A1 test (Q7). Old: «owner 20:50 Q7;» New: «owner W-455JGZ;»
 
-**P4L-15** part4, A3 Delivers invariant (Q8). Old: «late requirement (owner 20:50 Q8)» New: «late requirement (owner W-437JGZ)»
+**P4L-15** part4, A3 Delivers invariant (Q8). Old: «late requirement (owner 20:50 Q8)» New: «late requirement (owner W-465JGZ)»
 
-**P4L-16** part4, A3 test (Q8). Old: «owner 20:50 Q8; plan v1.10 F6» New: «owner W-437JGZ; plan v1.10 F6»
+**P4L-16** part4, A3 test (Q8). Old: «owner 20:50 Q8; plan v1.10 F6» New: «owner W-465JGZ; plan v1.10 F6»
 
 **P4L-17** part4, A5 amends (Q1). Old: «(20:50 Q1: one stop)» New: «(W-451JGZ: one stop)»
 
@@ -66,7 +66,7 @@ Citation form: a dated `owner 20:50 Q<n>` becomes `owner W-<id>`, the surroundin
 
 **P4L-33** part4-3, A36 test (Q9). Old: «owner 20:50 Q9; F74» New: «owner W-456JGZ; F74»
 
-**P4L-34** part4b, header line (four answer blocks -> ids; 19:20 by the plan's "Исполнено" lines and the registry's executed_in: 3.9 BOOT = W-185, 3.10 hook = W-183, 3.11-3.12 = W-181, 1г.9 forge caps = W-46 (B5); 20:50 = W-179, Q5, B8; 20:56 = W-81; 21:22 = W-457JGZ, B9). Old: «the owner's words of 25.11 ~19:20, ~20:50, ~20:56 and ~21:22» New: «the owner's words W-181, W-183, W-46 and W-185 (19:20), W-179 (20:50), W-81 (20:56) and W-457JGZ (21:22)»
+**P4L-34** part4b, header line (four answer blocks -> ids; 19:20 by the plan's "Исполнено" lines and the registry's executed_in: 3.9 BOOT = W-185, 3.10 hook = W-183, 3.11-3.12 = W-181, 1г.9 forge caps = W-46 (B5); 20:50 = W-179, Q5, B8; 20:56 = W-81; 21:22 = W-457JGZ, B9). Old: «the owner's words of 25.11 ~19:20, ~20:50, ~20:56 and ~21:22» New: «the owner's words W-181, W-183, W-46 and W-185 (19:20), W-179 (20:50), W-457JGZ (21:22) and W-82 (21:38)»
 
 **P4L-35** part5, A25 STATUS (26.11.2026 = W-438JGZ, already cited beside it; the date goes). Old: «W-438JGZ (26.11.2026) (the whole card» New: «W-438JGZ (the whole card»
 
@@ -74,7 +74,7 @@ Citation form: a dated `owner 20:50 Q<n>` becomes `owner W-<id>`, the surroundin
 
 **P4L-37** part6, A26 test, the link-point row (Q9). Old: «owner 20:50 Q9; F90 (a)» New: «owner W-456JGZ; F90 (a)»
 
-**P4L-38** part6, A26 test, the plan-stop row (Q9; ~21:13 stays dated here: it covers the 21:13 answer on tests from assumptions, which has no record, Q2). Old: «owner 20:50 Q9, ~21:13» New: «owner W-456JGZ, ~21:13»
+**P4L-38** part6, A26 test, the plan-stop row (Q9; ~21:13 stays dated here: it covers the 21:13 answer on tests from assumptions, which has no record, Q2). Old: «owner 20:50 Q9, ~21:13» New: «owner W-456JGZ, W-436JGZ, W-464JGZ»
 
 **P4L-39** part9, B21 tempo line (sibling: the card's own rule "line 7 cites that W-id" once the record exists; W-248 is live and supersedes W-247; Q3). Old: «(case: W-<n>, the owner's tempo words of 13.11 and 16.11.2026;» New: «(case: W-248, the owner's tempo words of 13.11 and 16.11.2026;»
 
@@ -82,7 +82,7 @@ Citation form: a dated `owner 20:50 Q<n>` becomes `owner W-<id>`, the surroundin
 
 The list ("answers by option id only; never the person's word; raises no cap, writes no knowledge row, opens no write root, allows no extra rewrite") stands whole in five places: C4-1 Start, A7, A36, A1 Raise, A2 Delivers ("no extra rewrite": 5 hits, those five). Home: C4-3 Modes, the card of the answer road (`ask.py`; the question is written there for the launching model) and the place A3, A26, part8, part10 and C4-12 already point to for "answered by option id (C4-3)". Each other card keeps only its own consequence in its own words (D-58HOU (1): "Each of the six lines says this in its own card's words") and points home.
 
-**P4L-40** part3b, C4-3 Modes (the home). Old: «options never include a pass or outward permission (frame 2a); the stop named in the report.» New: «options never include a pass or outward permission (frame 2a); the stop named in the report. `night`, the one rule the other cards point to (D-58HOU (1)): the launching model answers a stop by option id only and its answer is never the person's word -- it raises no cap, writes no knowledge row, opens no write root and allows no extra rewrite; C4-1, A1, A2, A7 and A36 each name only their own consequence.»
+**P4L-40** part3b, C4-3 Modes (the home). Old: «options never include a pass or outward permission (frame 2a); the stop named in the report.» New: «options never include a pass or outward permission (frame 2a); the stop named in the report. `night`, the night answer rule every pointing card cites (D-58HOU (1)): the launching model answers a stop by option id only and its answer is never the person's word -- it raises no cap, writes no knowledge row, opens no write root and allows no extra rewrite; each card that points here names only its own consequence.»
 
 **P4L-41** part3b, C4-1 Start CHAT LANGUAGE (keeps its own rule: no `chat-language` move). Old: «never one the launching model names -- its answer is an option id and never the person's word: it raises no cap, writes no knowledge row, makes no `chat-language` move, opens no write root and allows no extra rewrite (D-58HOU).» New: «never one the launching model names: its answer makes no `chat-language` move (the night answer rule: C4-3 Modes; D-58HOU).»
 
@@ -142,11 +142,16 @@ The list ("answers by option id only; never the person's word; raises no cap, wr
 - Night list: `no extra rewrite` 5 hits (C4-1, A7, A36, A1, A2); `launching model` over the parts read for pointers to C4-3 (A3, part6 A26, part8, part10, C4-12, C4-1 edges).
 
 ## Lead's rulings and passages (09.12.2026)
-Q2 (recommended) taken: the 21:13 answer entered as W-464JGZ (words.py add, verbatim against the archive plan's 21:13 heading, second bullet); its three passages follow. Q3 keep (P4L-39). Q1 goes to the Architect (D-58HOU is its decision and its (1) asks each line to speak in its own card's words); P4L-40..P4L-45 stand as option (a) until the answer, dropped if it rules (c). C1 taken as the designer did (the live superseding ids). Dropped: C2 (W-436JGZ dated 24.11, the date of the Architect's words it answers; its carrier names 25.11 21:13, no reader keys on the date) and C3 (W-81 scope forge cited by factory text: words.py lists it, never red, and its own open names the factory executor C2-1) -- both readable as they stand, a superseding record would only duplicate text.
+Q2 (recommended) taken: the 21:13 answer entered as W-464JGZ (words.py add, verbatim against the archive plan's 21:13 heading, second bullet); its three passages follow. Q3 keep (P4L-39). Q1 goes to the Architect (D-58HOU is its decision and its (1) asks each line to speak in its own card's words); P4L-40..P4L-45 stand as option (a) until the answer, dropped if it rules (c). C1 taken as the designer did (the live superseding ids). Dropped: C2 (W-436JGZ's date 2026-11-24 is wrong, her answer is of 25.11 21:13 as its carrier heading says; a superseding record would only copy its words to fix a field that words.py checks for form alone and no reader keys on -- the reason restated after critic F7) and C3 (W-81 scope forge cited by factory text: words.py lists it, never red, and its own open names the factory executor C2-1) -- both readable as they stand, a superseding record would only duplicate text.
 
 **P4L-46** part6, A26 NOT ONLY WHAT FAILED (Q2). Old: «NOT ONLY WHAT FAILED (owner ~21:13;» New: «NOT ONLY WHAT FAILED (owner W-464JGZ;»
 
 **P4L-47** part6, A26 G3.1 line (Q2). Old: «(owner ~21:13: no autotest before her answer» New: «(owner W-464JGZ: no autotest before her answer»
 
-**P4L-48** part6, the plan-stop row after P4L-38 (Q2; both 21:13 answers). Old: «owner W-456JGZ, ~21:13» New: «owner W-456JGZ, W-436JGZ, W-464JGZ»
+## Fix round (the Lead, 09.12.2026; review forge/specs/reviews/20261209-citations-nightlist-review.md, critic t-9977JGZ)
+F1 (1) taken: W-465JGZ entered (the full Q8 words, carrier the 20:50 heading, supersedes W-437JGZ); P4L-11, -12, -15, -16 cite it. F2 taken: P4L-49 (W-443JGZ) and, for the first 01:58 question, W-466JGZ entered and P4L-50. F3 taken (P4L-34: W-81 out, W-82 in). F4 taken (P4L-40). F6 taken (P4L-38 New carries both 21:13 answers; P4L-48 dropped). F5: counts after this round are re-measured on the scratch apply and stated in the accept note. F7: C2 stays dropped, reason restated above. Architect's Q1 ruling: (a), the home list complete, `ended: debts <list>` stays where it is.
+
+**P4L-49** part9, B17 Sweep (F2). Old: «worktrees no longer pile up on her machine (owner's question 01:58)» New: «worktrees no longer pile up on her machine (owner's question W-443JGZ)»
+
+**P4L-50** part9, B17 Sweep (F2, the first 01:58 question). Old: «old processes no longer pile up unseen (owner's question 01:58)» New: «old processes no longer pile up unseen (owner's question W-466JGZ)»
 
