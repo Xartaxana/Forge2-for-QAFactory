@@ -150,7 +150,37 @@ def test_check_sources_and_owner_change(box):  # K13
 
 
 def listed_ids(box):
-    return [line.split()[0] for line in box("list")[1].splitlines()]
+    return [line.split()[1] for line in box("list")[1].splitlines() if not line.startswith("==")]  # N6: `<rank> <id> ...` under `== key` headers
+
+
+def test_list_queue_with_milestone_headers(box):  # expected from: W-469HOU, W-478JGZ (one global rank), plan "Agents" line, draft N6
+    box.add("first", "--key", "m1", "--title-ru", "Первая", kind="milestone", topic="milestones")
+    box.add("second", "--key", "m2", "--title-ru", "Вторая", kind="milestone", topic="milestones")
+    loose, b, a = box.add("loose"), box.add("b", "--milestones", "m2"), box.add("a", "--milestones", "m1,m2")
+    done = box.add("done", "--milestones", "m1")
+    assert box("--session", "s", "set", done, "--state", "done", "--commit", "abc1234")[0] == 0
+    want = ["== m1 Первая", "1 %s open task gates m1 -: a" % a, "== m2 Вторая", "2 %s open task gates m2 -: b" % b,
+            "== no milestone", "3 %s open task gates - -: loose" % loose]
+    assert box("list")[1].splitlines() == want
+    assert box("list", "--all")[1].splitlines()[:3] == want[:2] + ["- %s done task gates m1 -: done" % done]  # the closed one is last in m1 (idnum)
+
+
+def test_line_top_is_queue_head(box):  # expected from: I6 (200 characters), visible_records (a held record is not visible), W-478JGZ (own rank)
+    repo(box, tags=("v1",))  # a real tag read: the stub's long git error would eat the line's room
+    box.add("m", "--key", "k" * 60, kind="milestone", topic="milestones")
+    held, top = box.add("held", "--milestones", "k" * 60), box.add("t" * 500, "--milestones", "k" * 60, "--priority", "P1")
+    assert box("--session", "s", "set", held, "--state", "held", "--redecide", "2027-01-01")[0] == 0
+    line = box("line")[1].strip()
+    assert "; top: %s %s #2 P1" % (top, "k" * 60) in line and len(line) == 200 and line.endswith("...")
+
+
+def test_list_card_owner_flags(box):  # expected from: OWNER_FIELDS (the owner's source marks a field), the old priority_by / release_by values
+    box.add("m", "--key", "m1", kind="milestone", topic="milestones")
+    a = box.add("a")
+    card = lambda: json.loads(box("view", "--json")[1])["groups"][0]["records"][0]  # noqa: E731
+    assert (card()["milestones_by"], card()["priority_by"]) == ("agent", "agent")
+    assert box("owner-set", a, "--milestones", "m1", "--by", "pane")[0] == 0
+    assert (card()["milestones_by"], card()["milestone"], card()["rank"], card()["priority_by"]) == ("owner", "m1", 1, "agent")
 
 
 def test_queue_milestone_then_number(box):  # expected from: W-469HOU's example, W-470HOU (priority, repeats, dates are not in the order)
