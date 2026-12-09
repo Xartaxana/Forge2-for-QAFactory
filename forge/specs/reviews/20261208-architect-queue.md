@@ -302,6 +302,16 @@ Verdict read whole: forge/specs/reviews/20261209-slimming-pass-review.md (critic
 
 Next: one re-review of revision r1 by the critic (the fix diff and section 5), then the Lead applies. A blocker there returns to the Architect.
 
+## L-195HOU r2 and L-197JGZ (09.12.2026)
+
+L-195HOU, re-review t-9868JGZ (forge/specs/reviews/20261209-slimming-pass-rereview.md), read whole. F1-F10 fixed; N1 blocks, N2-N7 are text fixes.
+
+- N1: the person's words are never refused (BOOT provision 7). The door "save the bytes as a file" is for a performer, who writes its own batch; her words are written by code, so `ask.py` takes that door itself: words that are not UTF-8 go whole to a file under the story folder, the row holds the path and sha256, the print names it. One small branch in `ask.py`, no reader in `record.py`. The three holders (C4-3 edges and battery, A28, A27) are in section 5 with their text. This refines D-53HOU's cut 5 (one form for batches and values a performer writes); it reverses nothing, so no new decision record.
+- N2-N7: taken as the critic wrote them, in section 5.
+- Rounds: the draft had a review and a re-review. No third critic pass: N1 is a ruling, N2-N7 are prescribed text. The Lead checks section 5 by commands (each quoted Old counted once in its carrier) and applies; a quote that does not count once comes back to me as a line, not as a round.
+
+L-197JGZ, re-review t-9869JGZ (forge/specs/reviews/20261209-rewalk2-fixes-rereview.md), read whole. I agree with the critic: D-51HOU (4) keeps the fix round outside `case_returns_max`, and RW2-13 already reads the cause `cases returned`. The critic's text for RW2-6, RW2-12 and RW2-7 is taken as written, with its optional test cell (a fix-round author launch cut -> not counted). D-51HOU is unchanged. The Lead applies it and checks by commands; no third round.
+
 ## Told to the owner
 - L-194JGZ (D-52HOU): the slimming pass she ordered is drafted -- eight mechanisms cut from the four heaviest code cards, the rest kept as gates, security or her own words; my estimate for the four cards is about 4,400 lines of code after the cut (not verified until the first code is written).
 - L-189JGZ: the factory's one path resolver -- the design stands. One thing for her to know, not a question: the factory always keeps one folder `.light-factory/` in the project root holding its knowledge file; this folder cannot be moved, everything else moves with the work-folder setting. She may cancel it.
@@ -324,3 +334,4 @@ Next: one re-review of revision r1 by the critic (the fix diff and section 5), t
 - forge/COORDINATOR.md stands at its ceiling: 59392 of 59392 bytes (`python -B forge/tools/size_ratchet.py`). The next rule line there needs a cut by her word or a `ratchet-raise:`.
 - All six roles are due for the exam (`python -B measure/tools/seeded.py due`: 14 to 27 edits since 1d371b2). Exam work waits for her (L-122, L-124, L-125, L-72).
 - L-195HOU (09.12): the critic blocked the slimming draft on four points; all eight cuts stand, the draft is revised (D-53HOU). One rule of factory/RULES.md is reworded: the wording of a question is checked by the one who asks, not by code.
+- L-195HOU r2 (09.12): her words in a foreign encoding are never refused; the question tool keeps them as a file. L-197JGZ: the critic's fix is taken as written.
