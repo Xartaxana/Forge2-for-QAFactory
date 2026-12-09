@@ -29,3 +29,5 @@ Collected from the R2 (a)/(d) designers t-9907JGZ..t-9912JGZ and critics t-9913J
 - 1: F60 (a) folded into C4-1 (fold round 3 G1, P3G1-5); frame section 7 moved to forge/archive/spec-history/20261125-forge2-light-factory-spec.md; part3's "Rests on ... 7" dropped; refs.json's frame row loses the token that moved.
 - 12: the `--tried` refusal left everywhere (fold round 2 M Q2 (a), reader pass R7-28..R7-30, R7-44, R7-45, R7-47).
 - 22: A26's range edit left with M; A25's and A28's left at fold round 3 apply (the latest reading stands once in C2-1's edge); A31 is a carry table and stays.
+- 4, 5, 6: found closed on 09.12 after fold round 3 (Lead, measured): no "small choice" in any live part; part10's header says six cards with A37; part8's gate count reads the `gate_rules` budget row, no 40/45 pair.
+- 7: part4b-3's header names B11 here, B12 in file 4, B13 built and archived (2 (b)). Its section-1 tables still name B13 as the owner of the `refs` job checks: a citation of built code, kept.
