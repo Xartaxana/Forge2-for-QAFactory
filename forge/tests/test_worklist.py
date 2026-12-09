@@ -163,7 +163,7 @@ def test_queue_milestone_then_number(box):  # expected from: W-469HOU's example,
     for _ in range(9):
         box("repeat", t3, "--source", "session:s2")
     t4 = box.add("loose")  # no milestone: after every milestone, though its number is the lowest
-    assert listed_ids(box) == [t2, t1, t3, t4] and list(wl.queue_rank(box.store()["records"])) == [t2, t1, t3, t4]
+    assert listed_ids(box) == [t2, t1, t3, t4] and list(wl.queue_rank(box.store()["records"], wl.load_rows(box.root))) == [t2, t1, t3, t4]
 
 
 def test_owner_set_moves(box):  # expected from: section 2 (midpoint, GAP 1024), W-476JGZ, W-477JGZ, the N2 refusal texts
@@ -174,14 +174,26 @@ def test_owner_set_moves(box):  # expected from: section 2 (midpoint, GAP 1024),
     assert go(c, "--before", b)[0] == 0 and num(c) == 1536 and listed_ids(box) == [a, c, b]
     assert go(b, "--before", a)[0] == 0 and num(b) == 512
     assert go(b, "--after", c)[0] == 0 and num(b) == 2560 and listed_ids(box) == [a, c, b]
-    # a 10, b 20, c 11: a gap of 0 after a; all three back on the agent's road
-    edit(box, lambda d: [(r.pop("owner_source", None), r.update(number=n, agent_source={"number": "box-session"})) for r, n in zip(d["records"][1:], (10, 20, 11))])
+    # a 10, b 20, c 11: a gap of 0 after a; a, b on the agent's road, c still holds her word (an owner_source, no agent_source)
+    def rewind(d):
+        for r, n in zip(d["records"][1:], (10, 20, 11)):
+            r.pop("owner_source", None)
+            r.update(number=n, agent_source={"number": "box-session"})
+        d["records"][3].pop("agent_source")
+        d["records"][3]["owner_source"] = {"number": "pane 2026-12-09T00:00:00Z"}
+    edit(box, rewind)
     repo(box)
     assert go(b, "--after", a)[0] == 0
     recs = {r["id"]: r for r in box.store()["records"]}
     assert [recs[i]["number"] for i in (a, b, c)] == [1024, 2048, 3072] and wl.PANE_RE.fullmatch(recs[b]["owner_source"]["number"])
-    assert "owner_source" not in recs[a] and "owner_source" not in recs[c] and recs[a]["agent_source"]["number"] == "box-session"
+    assert "owner_source" not in recs[a] and recs[a]["agent_source"]["number"] == "box-session"
+    # her renumbered record takes the mover's source: without it check --base reads her value changed without her (W-476JGZ)
+    assert recs[c]["owner_source"]["number"] == recs[b]["owner_source"]["number"] != "pane 2026-12-09T00:00:00Z"
     assert box("check", "--base", "HEAD")[0] == 0
+    edit(box, lambda d: [r.update(number=n) for r, n in zip(d["records"][1:], (10, 11, 12))])  # no gap between b and c
+    before = open(os.path.join(box.root, wl.LIST), "rb").read()
+    code, out = box("--session", "s", "set", a, "--after", b)  # an agent renumber would move her b and c
+    assert (code, "a renumber would move it" in out, open(os.path.join(box.root, wl.LIST), "rb").read() == before) == (2, True, True), out
     assert box("--session", "s", "set", a, "--after", c)[0] == 0 and listed_ids(box) == [b, c, a]  # an agent moves an agent's number
     code, out = box("--session", "s", "set", b, "--after", a)
     assert (code, "set by the owner" in out) == (2, True)

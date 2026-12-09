@@ -328,39 +328,48 @@ def num_of(r):
     return n if field_legal("number", n) else math.inf
 
 
+def in_group_key(r):
+    """The one order inside a group: number, idnum, id (queue_key's tail, place_number's neighbours, give_number's top)."""
+    return (num_of(r), idnum(r), str(r["id"]))
+
+
 def milestone_order(records):
     """Keys of the non-closed milestone records by (number, idnum): the timeline every queue is cut by (draft s2)."""
     live = [r for r in records if r["kind"] == "milestone" and isinstance(r.get("key"), str) and r["state"] not in words.CLOSED]
-    return [r["key"] for r in sorted(live, key=lambda r: (num_of(r), idnum(r), str(r["id"])))]
+    return [r["key"] for r in sorted(live, key=in_group_key)]
+
+
+def earliest(rec, order):
+    """The record's earliest live milestone key, or None."""
+    held = rec.get("milestones")
+    return min([k for k in held if k in order], key=order.index, default=None) if isinstance(held, list) else None
 
 
 def queue_key(rec, order):
     """The one queue order (W-469HOU, W-470HOU): earliest live milestone, then number, then idnum. Priority, repeats, dates and
     activity are not in it; the unsorted `ordered` it replaced let a counter or a date outrank her placing."""
-    held = rec.get("milestones")
-    at = [order.index(k) for k in held if k in order] if isinstance(held, list) else []
-    return (min(at, default=len(order)), num_of(rec), idnum(rec), str(rec["id"]))
+    first = earliest(rec, order)
+    return (order.index(first) if first is not None else len(order),) + in_group_key(rec)
 
 
-def is_queued(rec, rows=None):
-    """False for a kind whose row says `queue: false` (milestones); with no rows only `milestone` is that kind."""
-    off = {k["id"] for k in rows["kinds"] if k.get("queue") is False} if rows else {"milestone"}
+def is_queued(rec, rows):
+    """False for a kind whose row says `queue: false` (milestones); rows are required so every caller ranks alike (W-478JGZ)."""
+    off = {k["id"] for k in rows["kinds"] if k.get("queue") is False}
     return rec["kind"] not in off
 
 
-def queue_rank(records, rows=None):
+def queue_rank(records, rows):
     """{id: 1-based rank} over the non-closed queue-kind records: one global rank (W-478JGZ)."""
     order = milestone_order(records)
     live = [r for r in records if r["state"] not in words.CLOSED and is_queued(r, rows)]
     return {r["id"]: i for i, r in enumerate(sorted(live, key=lambda r: queue_key(r, order)), 1)}
 
 
-def group_of(rec, order, rows=None):
+def group_of(rec, order, rows):
     """The group a number lives in: ("kind", K) for a `queue: false` kind, else its earliest live milestone key, or None."""
     if not is_queued(rec, rows):
         return ("kind", rec["kind"])
-    held = rec.get("milestones")
-    return min([k for k in held if k in order], key=order.index, default=None) if isinstance(held, list) else None
+    return earliest(rec, order)
 
 
 def group_text(g):
@@ -378,16 +387,17 @@ def column_of(rec):
 
 
 def question_of(rec):
-    """The question a record shows: its object, or {text} for an open kind-question record meant for the owner, else None."""
+    """The question a record shows: its object, or {text} for a kind-question record meant for the owner in any state (held, in_work
+    too, as serve.py lists it today); done/dropped are N5's closure rule, not this reader's."""
     if isinstance(rec.get("question"), dict):
         return rec["question"]
-    return {"text": rec["text"]} if rec["kind"] == "question" and rec["state"] == "open" and rec.get("for") == "owner" else None
+    return {"text": rec["text"]} if rec["kind"] == "question" and rec.get("for") == "owner" else None
 
 
 def place_number(group, moved, neighbour, side):
     """(number, {id: number}): `moved` placed before or after `neighbour` among `group` (records of one group). The midpoint;
     no integer gap -> the numbered members renumbered by GAP (second value). An unnumbered record is no lower bound: refused."""
-    seq = sorted((r for r in group if r["id"] != moved["id"]), key=lambda r: (num_of(r), idnum(r), str(r["id"])))
+    seq = sorted((r for r in group if r["id"] != moved["id"]), key=in_group_key)
     at = next(i for i, r in enumerate(seq) if r["id"] == neighbour["id"]) + (side == "after")
     prev, nxt = (seq[at - 1] if at else None), (seq[at] if at < len(seq) else None)
     if prev is not None and num_of(prev) == math.inf:
@@ -422,7 +432,7 @@ def give_number(data, rows, rec, ts, session, root):
     order = milestone_order(data["records"])
     g = group_of(rec, order, rows)
     mates = [r for r in data["records"] if r["state"] not in words.CLOSED and group_of(r, order, rows) == g and num_of(r) != math.inf]
-    last = max(mates, key=lambda r: (num_of(r), idnum(r), str(r["id"])), default=None)
+    last = max(mates, key=in_group_key, default=None)
     n, renum = place_number(mates, rec, last, "after") if last else (GAP, {})
     set_number(data, rec, n, renum, ts, session, False, root)
 
