@@ -3,12 +3,15 @@
 here, whole-file, under an OS lock. Card B11 (amended by B12, B14, B15, B21). The kinds, topics and source kinds come from
 forge/worklist-rows.yaml (the Lead edits it by hand).
 
-worklist.py add --kind K --topic T --text X --source S [--goal P] [--for F] [--priority P] [--release R] [--new]
+worklist.py add --kind K --topic T --text X --source S --title-ru T [--note-ru N] [--feature F] [--milestones K[,K]]
+    [--stage idea|specified|in_work] [--key K] [--question - (JSON on stdin, kind question)] [--goal P] [--for F]
+    [--priority P] [--release R] [--new]
     shows the topic's open/in_work/held/dropped records first; with any shown and no --new: writes nothing, exit 4
 worklist.py repeat L-n --source S
 worklist.py set L-n [--state S] [--probe-action A --probe-who W | --redecide D] [--commit C] [--answer W-n] [--reason R]
-    [--for F] [--priority P] [--release R] [--note N] [--take-over --reason R]
-worklist.py owner-set L-n [--priority P1|P2|P3|none] [--release yes|no] (--word W-n | --by pane)
+    [--for F] [--priority P] [--release R] [--note N] [--take-over --reason R] [--title-ru T] [--note-ru N] [--feature F]
+    [--milestones K[,K]|none] [--stage S] [--question -] [--resolve TEXT]
+worklist.py owner-set L-n [--priority P1|P2|P3|none] [--release yes|no] [--milestones K[,K]|none] (--word W-n | --by pane)
 worklist.py list [--topic] [--kind] [--state] [--for] [--all] [--grep T] | view [--json] [--for W] [--release] | line
 worklist.py check [--base REF] | reseal --reason R | ids
 Common: --root D (default: this checkout), --session ID (else FORGE_SESSION). Exit: 0 done, 1 check red, 2 refused or cannot
@@ -45,6 +48,14 @@ ID_RE, WID_RE, SHA_RE = re.compile(journal.id_form("L")), re.compile(journal.id_
 PANE_RE = re.compile(r"pane \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")  # the form now_ts() writes
 DATE_RE, WHO_RE = re.compile(r"\d{4}-\d{2}-\d{2}"), re.compile(r"lead|owner|ci:[\w.-]+|[a-z][a-z0-9-]*")
 REQUIRED = ("id", "kind", "topic", "text", "source", "created", "state")
+# One-tracker N1: the fields her word owns (a source dict each) and the fields a state owns (dropped together on a new state)
+OWNER_FIELDS = ("priority", "release", "milestones", "number")
+STATE_FIELDS = ("probe", "redecide", "commit", "answer", "reason", "by", "since", "carried")
+STAGES, NOTE_MAX, NUMBER_MAX, GAP = ("idea", "specified", "in_work"), 1500, 2**31 - 1, 1024
+KEY_RE = re.compile(r"[^\s,\x00-\x1f\x7f]{1,60}")
+CARRIED_RE = re.compile(r"forge/board/plan\.json@[0-9a-f]{7,40}")
+WHENS, OPT_STR, OPT_MAX = ("now", "later", "decision"), ("pro", "con", "recommendation", "commentPrompt"), 10
+Q_KEYS = ("text", "context", "when", "related", "options", "resolved")
 BY_DOOR = "the owner presses the control in the pane, or tells the Lead, who writes it with her W-id"
 SESSION_DOOR = "pass --session <id> (B2 prints it at start)"
 
@@ -135,6 +146,17 @@ def read_store(root, strict=False):
     return sealed_store(raw, LIST, strict)
 
 
+def epics_check(epics):
+    for e in epics:
+        if not all(isinstance(e.get(k), str) for k in ("id", "area", "label", "title", "goal")):
+            raise ValueError("epics rows need id, area, label, title, goal")
+        if not isinstance(e.get("features"), list) or not all(isinstance(f, dict) and all(isinstance(f.get(k), str) for k in ("id", "title")) for f in e["features"]):
+            raise ValueError("epics: features is a list of {id, title}")
+    fids = [f["id"] for e in epics for f in e["features"]]
+    if len(set(fids)) != len(fids):
+        raise ValueError("epics: feature ids are not unique")
+
+
 def load_rows(root):
     try:
         with open(os.path.join(root, ROWS), "rb") as fh:
@@ -144,6 +166,10 @@ def load_rows(root):
                 raise ValueError("%s rows need %s" % (key, ", ".join(need)))
         if any(s["check"] not in ("path", "registry", "stem") for s in rows["sources"]):
             raise ValueError("a source check is none of path, registry, stem")
+        if any(not isinstance(k.get("queue", True), bool) for k in rows["kinds"]):
+            raise ValueError("kinds: queue is true or false")
+        rows.setdefault("epics", [])  # optional: test_carry.py's rows have none
+        epics_check(rows["epics"])
         return rows
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
         raise Refuse("rows file %s: %s" % (ROWS, getattr(e, "strerror", None) or e))
@@ -221,15 +247,15 @@ def need_session(a):
     return s
 
 
-def text_check(text, what="text"):
+def text_check(text, what="text", limit=TEXT_MAX):
     if not isinstance(text, str) or not text.strip():
         raise Refuse("%s is empty" % what)
     try:
         text.encode("utf-8")
     except UnicodeEncodeError:
         raise Refuse("%s is not UTF-8" % what)
-    if len(text) > TEXT_MAX:
-        raise Refuse("%s is %d characters, over %d: write the detail in the source and cite it, it is never cut" % (what, len(text), TEXT_MAX))
+    if len(text) > limit:
+        raise Refuse("%s is %d characters, over %d: write the detail in the source and cite it, it is never cut" % (what, len(text), limit))
     if any(ord(c) < 32 or ord(c) == 127 for c in text):
         raise Refuse("%s holds a newline or a control character (%d characters)" % (what, len(text)))
     # L-54: a history note 'ratchets.py:358' made refs.py red and no push could carry the store; the one judge is refs, never copied.
@@ -311,7 +337,7 @@ def hist(rec, ts, frm, to, note="", **extra):
 
 
 def change_field(rec, f, val, ts, src, owner, root):
-    """One change of priority or release with exactly one source (owner: W-n / pane <ts>; agent: session stem)."""
+    """One change of an owner field (priority, release, milestones) with exactly one source (owner: W-n / pane <ts>; agent: session stem)."""
     old = rec.get(f)
     if val is None:
         rec.pop(f, None)
@@ -332,13 +358,37 @@ def change_field(rec, f, val, ts, src, owner, root):
     hist(rec, ts, old, val, "%s by %s" % (f, src), field=f)
 
 
-def agent_fields(rec, a, ts, session, root):
-    for f, raw in (("priority", a.priority), ("release", a.release)):
+def known_milestones(data):
+    """Keys of the milestone records not dropped: the only values `milestones` may name (E4)."""
+    return [r["key"] for r in data["records"] if r["kind"] == "milestone" and "key" in r and r["state"] != "dropped"]
+
+
+def field_value(f, raw, known):
+    """The checked value of one --<field> argument; None drops the field. `known`: the milestone keys a card may name."""
+    if f == "milestones":
+        if raw == "none":
+            return None
+        keys = [k.strip() for k in raw.split(",")]
+        if not all(KEY_RE.fullmatch(k) for k in keys):
+            raise Refuse("--milestones takes keys K[,K] or none, each 1-60 characters with no space or comma")
+        keys = list(dict.fromkeys(keys))
+        if [k for k in keys if k not in known]:
+            raise Refuse("unknown milestone %s; live: %s" % (", ".join(k for k in keys if k not in known), ", ".join(known) or "none"))
+        return keys
+    legal = ("P1", "P2", "P3", "none") if f == "priority" else ("yes", "no")
+    if raw not in legal:
+        raise Refuse("--%s takes %s" % (f, "|".join(legal)))
+    return None if raw == "none" else raw
+
+
+def agent_fields(rec, a, ts, session, root, data):
+    for f in OWNER_FIELDS:
+        raw = getattr(a, f, None)  # number has no flag yet (N2)
         if raw is None:
             continue
-        legal = ("P1", "P2", "P3", "none") if f == "priority" else ("yes", "no")
-        if raw not in legal:
-            raise Refuse("--%s takes %s" % (f, "|".join(legal)))
+        if f == "milestones" and rec["kind"] == "milestone":
+            raise Refuse("a milestone record carries no milestones")
+        val = field_value(f, raw, known_milestones(data))
         theirs = rec.get("owner_source", {}).get(f)
         if theirs:
             raise Refuse("%s set by the owner (%s): her word, then `worklist.py owner-set`" % (f, theirs))
@@ -349,7 +399,7 @@ def agent_fields(rec, a, ts, session, root):
                 raise Refuse("release: unknown -- %s: a marked record is not moved on no data (door: owner-set)" % err)
             if passed_tag(rec, tag):
                 raise Refuse("release passed %s: ask the owner (door: owner-set)" % tag)
-        change_field(rec, f, None if raw == "none" else raw, ts, session, False, root)
+        change_field(rec, f, val, ts, session, False, root)
 
 
 def topic_candidates(data, topic):
@@ -369,6 +419,10 @@ def add_checks(root, rows, a):
     """The arguments of `add`, in the order they are refused; returns the checked text."""
     check_kind_topic(rows, a)
     text = text_check(a.text)
+    if a.title_ru is None:
+        raise Refuse("title_ru is required: the plain Russian title the board shows")
+    if a.question is not None and a.kind != "question":
+        raise Refuse("--question is for --kind question")
     bad = source_problem(root, rows, a.source, True)
     if bad:
         raise Refuse(bad)
@@ -387,6 +441,103 @@ def show_candidates(cands, topic):
     raise Refuse("candidates shown: rerun with --new, or worklist.py repeat L-<n> --source ...", 4)
 
 
+def judged(text, what, limit):
+    """The problem text_check names for `text`, or None: the non-raising form for a stored value."""
+    try:
+        text_check(text, what, limit)
+    except Refuse as e:
+        return str(e)
+    return None
+
+
+def question_problems(q, ids=None):
+    """Problems of a question object (section 2 of the one-tracker draft); pure. `ids`: record ids `related` may name, None = not judged."""
+    if not isinstance(q, dict) or not q:
+        return ["question is not a non-empty object"]
+    out = ["question key %r unknown" % k for k in q if k not in Q_KEYS]
+    for k, limit in (("text", TEXT_MAX), ("context", NOTE_MAX), ("resolved", TEXT_MAX)):
+        out += [judged(q[k], "question " + k, limit)] if k in q and judged(q[k], "question " + k, limit) else []
+    if "text" not in q and "resolved" not in q:
+        out.append("question text is required unless resolved")
+    if "when" in q and q["when"] not in WHENS:
+        out.append("question when %r is none of %s" % (q["when"], "|".join(WHENS)))
+    if "related" in q and (not isinstance(q["related"], str) or (ids is not None and q["related"] not in ids)):
+        out.append("question related %r is not a record" % (q["related"],))
+    return out + option_problems(q.get("options", []))
+
+
+def option_problems(opts):
+    if not isinstance(opts, list) or len(opts) > OPT_MAX:
+        return ["question options is a list of at most %d" % OPT_MAX]
+    out, seen = [], set()
+    for o in opts:
+        if not isinstance(o, dict) or not all(isinstance(o.get(k), str) and o[k] for k in ("id", "label")):
+            out.append("question option needs a str id and label")
+            continue
+        out += ["question option %s key %r unknown" % (o["id"], k) for k in o if k not in ("id", "label", "defer") + OPT_STR]
+        out += ["question option %s %s is not a str" % (o["id"], k) for k in OPT_STR if k in o and not isinstance(o[k], str)]
+        out += ["question option %s defer is not a bool" % o["id"]] if "defer" in o and not isinstance(o["defer"], bool) else []
+        out += ["question option id %s twice" % o["id"]] if o["id"] in seen else []
+        seen.add(o["id"])
+    return out
+
+
+def read_question(raw):
+    if raw != "-":
+        raise Refuse("--question takes - (the JSON object on stdin)")
+    try:
+        q = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+    except UnicodeDecodeError:
+        raise Refuse("--question: stdin is not UTF-8")
+    except ValueError as e:
+        raise Refuse("--question: stdin is not JSON (%s)" % e)
+    return q
+
+
+def key_value(key, data):
+    if not KEY_RE.fullmatch(key):
+        raise Refuse("key %r: 1-60 characters, no space, comma or control character" % key)
+    if any(key in (r["id"], r.get("key")) for r in data["records"]):
+        raise Refuse("key %r is a record id or another record's key" % key)
+    return key
+
+
+def question_value(a, rec, data):
+    """The checked question object --question or --resolve makes, or None when neither is given."""
+    q = None
+    if a.question is not None:
+        q = read_question(a.question)
+    if getattr(a, "resolve", None) is not None:
+        if rec is None or not isinstance(rec.get("question"), dict):
+            raise Refuse("--resolve needs a record that holds a question")
+        q = dict(rec["question"], resolved=text_check(a.resolve, "resolved"))
+    bad = question_problems(q, {r["id"] for r in data["records"]}) if q is not None else []
+    if bad:
+        raise Refuse("; ".join(bad))
+    return q
+
+
+def plain_values(a, rows, data, rec=None):
+    """The checked values of the fields an agent writes freely (no source): title_ru, note_ru, feature, stage, key, question, resolve."""
+    out = {}
+    if a.title_ru is not None:
+        out["title_ru"] = text_check(a.title_ru, "title_ru")
+    if a.note_ru is not None:
+        out["note_ru"] = text_check(a.note_ru, "note_ru", NOTE_MAX)
+    if a.feature is not None:
+        if a.feature not in [f["id"] for e in rows["epics"] for f in e["features"]]:
+            raise Refuse("feature %r is not in the epics of %s" % (a.feature, ROWS))
+        out["feature"] = a.feature
+    if a.stage is not None:
+        if a.stage not in STAGES:
+            raise Refuse("--stage takes %s" % "|".join(STAGES))
+        out["stage"] = a.stage
+    if getattr(a, "key", None) is not None:
+        out["key"] = key_value(a.key, data)
+    q = question_value(a, rec, data)
+    return dict(out, question=q) if q is not None else out
+
+
 def new_record(data, a, text, session):
     rec = {"id": journal.next_id("L", [r["id"] for r in data["records"]], session), "kind": a.kind, "topic": a.topic, "text": text, "source": a.source, "created": now_ts(), "state": "open"}
     if a.goal:
@@ -400,13 +551,15 @@ def cmd_add(root, a):
     def run():
         rows, data = writable(root)
         text = add_checks(root, rows, a)
+        plain = plain_values(a, rows, data)
         cands = topic_candidates(data, a.topic)
         if cands and not a.new:
             show_candidates(cands, a.topic)
         session = need_session(a)  # N1: the id carries the session's tag; no session, no id
         rec = new_record(data, a, text, session)
-        if a.priority or a.release:
-            agent_fields(rec, a, rec["created"], session, root)
+        rec.update(plain)
+        if a.priority or a.release or a.milestones:
+            agent_fields(rec, a, rec["created"], session, root, data)
         data["records"].append(rec)
         save(root, data)
         print(rec["id"])
@@ -424,7 +577,7 @@ def cmd_repeat(root, a):
         ts = now_ts()
         rec.setdefault("repeats", []).append({"date": ts, "source": a.source})
         if rec["state"] in words.CLOSED:
-            kept = {k: rec.pop(k) for k in ("reason", "commit", "answer") if k in rec}
+            kept = {k: rec.pop(k) for k in STATE_FIELDS if k in rec}  # one list: a repeat of an imported done card drops `carried` too (E16)
             hist(rec, ts, rec["state"], "open", "reopened by repeat; kept %s" % json.dumps(kept, ensure_ascii=False))
             rec["state"] = "open"
         save(root, data)
@@ -479,7 +632,7 @@ def state_fields(rec, a, session, ts, root):
     """The new state's required field; the old state's fields are dropped (history keeps them)."""
     if a.state not in STATES:
         raise Refuse("--state takes %s" % "|".join(STATES))
-    for k in ("probe", "redecide", "commit", "answer", "reason", "by", "since"):
+    for k in STATE_FIELDS:
         rec.pop(k, None)  # the old state's fields stay in history, never beside the new state
     if a.state in STATE_RULES:
         STATE_RULES[a.state](rec, a, session, ts, root)
@@ -515,11 +668,12 @@ def set_state(rec, a, session, ts, root):
 
 def cmd_set(root, a):
     def run():
-        _, data = writable(root)
+        rows, data = writable(root)
         rec, ts = find(data, a.id), now_ts()
         hold_refused(rec, a)
+        plain = plain_values(a, rows, data, rec)
         session = session_of(a)
-        if a.take_over or a.state == "in_work" or a.priority or a.release:
+        if a.take_over or a.state == "in_work" or a.priority or a.release or a.milestones:
             session = need_session(a)
         took = take_over(rec, a, session, ts) if a.take_over else None
         set_state(rec, a, session, ts, root)
@@ -527,8 +681,9 @@ def cmd_set(root, a):
             if a.for_ not in FOR:
                 raise Refuse("--for takes %s" % "|".join(FOR))
             rec["for"] = a.for_
-        agent_fields(rec, a, ts, session, root)
-        if not (took or a.state or a.for_ or a.priority or a.release or a.note):
+        agent_fields(rec, a, ts, session, root, data)
+        rec.update(plain)
+        if not (took or a.state or a.for_ or a.priority or a.release or a.milestones or a.note or plain):
             raise Refuse("nothing to set")
         if a.note and not a.state:
             hist(rec, ts, rec["state"], rec["state"], text_check(a.note))
@@ -542,8 +697,8 @@ def cmd_owner_set(root, a):
     def run():
         _, data = writable(root)
         rec, ts = find(data, a.id), now_ts()
-        if not (a.priority or a.release):
-            raise Refuse("owner-set needs --priority or --release")
+        if not (a.priority or a.release or a.milestones):
+            raise Refuse("owner-set needs one of --priority, --release, --milestones")
         if bool(a.word) == bool(a.by):
             raise Refuse("owner-set needs exactly one road: --word W-<n> (the Lead after her words) or --by pane (the pane's control)")
         if a.by:
@@ -557,12 +712,13 @@ def cmd_owner_set(root, a):
             if why:
                 raise Refuse(why)
             src = a.word
-        for f, raw, legal in (("priority", a.priority, ("P1", "P2", "P3", "none")), ("release", a.release, ("yes", "no"))):
+        for f in OWNER_FIELDS:
+            raw = getattr(a, f, None)  # number has no flag yet (N2)
             if raw is None:
                 continue
-            if raw not in legal:
-                raise Refuse("--%s takes %s" % (f, "|".join(legal)))
-            change_field(rec, f, None if raw == "none" else raw, ts, src, True, root)
+            if f == "milestones" and rec["kind"] == "milestone":
+                raise Refuse("a milestone record carries no milestones")
+            change_field(rec, f, field_value(f, raw, known_milestones(data)), ts, src, True, root)
         save(root, data)
         print("owner-set %s (%s)" % (a.id, src))
         return 0
@@ -705,11 +861,20 @@ def cmd_ids(root, a):
     return 0 if got is not None else (1 if why == "no work list" else 2)
 
 
+def field_legal(f, v):
+    """The one legal-value test of an owner field as stored (the writers' checks are field_value's)."""
+    if f == "milestones":  # stored [] and stored duplicates are red: the writers never make them
+        return isinstance(v, list) and bool(v) and len(set(map(str, v))) == len(v) and all(isinstance(k, str) and KEY_RE.fullmatch(k) for k in v)
+    if f == "number":
+        return isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= NUMBER_MAX
+    return v in (PRIO if f == "priority" else ("yes", "no"))
+
+
 def field_problems(rec, root):
     out = []
-    for f, legal in (("priority", PRIO), ("release", ("yes", "no"))):
+    for f in OWNER_FIELDS:
         own, agent = rec.get("owner_source", {}).get(f), rec.get("agent_source", {}).get(f)
-        if f in rec and rec[f] not in legal:
+        if f in rec and not field_legal(f, rec[f]):
             out.append("%s value %r unknown" % (f, rec[f]))
         if f in rec and not (own or agent):
             out.append("%s: field without a source" % f)
@@ -722,7 +887,67 @@ def field_problems(rec, root):
     return out
 
 
-def record_problems(rec, rows, root):
+def doc_problem(doc):
+    if not isinstance(doc, str) or not doc or len(doc) > 200 or any(ord(c) < 32 or c == chr(92) for c in doc):
+        return "doc is not a path of 1-200 characters"
+    if doc.startswith(("/", "forge/")) or ".." in doc.split("/"):
+        return "doc %r is not relative to forge/" % doc
+    return None
+
+
+def listed(rec, f, member, limit=None):
+    """Problems of a stored list field: a non-empty list, `member` judging each entry (a text or None), at most `limit` long."""
+    v = rec[f]
+    if not isinstance(v, list) or not v or (limit and len(v) > limit):
+        return ["%s is a non-empty list%s" % (f, " of at most %d" % limit if limit else "")]
+    return [m for m in (member(x) for x in v) if m]
+
+
+def list_field_problems(rec):
+    out = []
+    if "refs" in rec:
+        ref = lambda x: None if isinstance(x, dict) and sorted(x) == ["id", "source", "title"] and all(isinstance(v, str) for v in x.values()) else "refs member is not {id, source, title} of str"  # noqa: E731
+        out += listed(rec, "refs", ref, 60)
+    if "owner_ids" in rec:
+        out += listed(rec, "owner_ids", lambda x: None if isinstance(x, str) and (WID_RE.fullmatch(x) or DID_RE.fullmatch(x)) else "owner_ids member %r is no W-/D- id" % (x,))
+        out += ["owner_ids repeats an id"] if isinstance(rec["owner_ids"], list) and len(set(map(str, rec["owner_ids"]))) != len(rec["owner_ids"]) else []
+    return out
+
+
+def xref_problems(rec, recs):
+    """The checks that need every record: live milestone keys, `key` unique and never a record id, `related` a record."""
+    live = known_milestones({"records": recs})
+    out = ["milestone %r is not a live milestone key" % k for k in (rec["milestones"] if field_legal("milestones", rec.get("milestones")) else []) if k not in live]
+    if isinstance(rec.get("key"), str):
+        out += ["key %r is not unique" % rec["key"]] if sum(r.get("key") == rec["key"] for r in recs) > 1 else []
+        out += ["key %r is a record id" % rec["key"]] if any(r["id"] == rec["key"] for r in recs) else []
+    return out
+
+
+def scalar_field_problems(rec, rows):
+    out = [p for f, limit in (("title_ru", TEXT_MAX), ("note_ru", NOTE_MAX)) if f in rec for p in [judged(rec[f], f, limit)] if p]
+    if "feature" in rec and rec["feature"] not in [f["id"] for e in rows["epics"] for f in e["features"]]:
+        out.append("feature %r is not in the epics of %s" % (rec["feature"], ROWS))
+    if "stage" in rec and rec["stage"] not in STAGES:
+        out.append("stage %r is none of %s" % (rec["stage"], "|".join(STAGES)))
+    if "key" in rec and not (isinstance(rec["key"], str) and KEY_RE.fullmatch(rec["key"])):
+        out.append("key %r: 1-60 characters, no space, comma or control character" % (rec["key"],))
+    return out + ([doc_problem(rec["doc"])] if "doc" in rec and doc_problem(rec["doc"]) else [])
+
+
+def new_field_problems(rec, rows, recs):
+    """Section 2 of the one-tracker draft: the shapes of the new fields; `recs` (all records) adds the cross-record checks."""
+    out = scalar_field_problems(rec, rows)
+    if "question" in rec:
+        out += question_problems(rec["question"], {r["id"] for r in recs} if recs is not None else None)
+    if "carried" in rec and not (isinstance(rec["carried"], str) and CARRIED_RE.fullmatch(rec["carried"]) and rec["state"] in ("done", "held")):
+        out.append("carried %r: forge/board/plan.json@<sha> on a done or held record only" % (rec["carried"],))
+    if "milestones" in rec and rec["kind"] == "milestone":
+        out.append("a milestone record carries no milestones")
+    return out + list_field_problems(rec) + (xref_problems(rec, recs) if recs is not None else [])
+
+
+def record_problems(rec, rows, root, recs=None):
     out = []
     if not ID_RE.fullmatch(str(rec["id"])):
         out.append("id %r is not L-<n>" % rec["id"])
@@ -733,8 +958,8 @@ def record_problems(rec, rows, root):
     bad = source_problem(root, rows, rec["source"], False)
     out += [bad] if bad else []
     s = rec["state"]
-    need = {"held": rec.get("redecide") or (isinstance(rec.get("probe"), dict) and rec["probe"].get("action") and rec["probe"].get("who")),
-            "done": rec.get("answer") if rec["kind"] == "question" else rec.get("commit"), "dropped": rec.get("reason"),
+    need = {"held": rec.get("redecide") or rec.get("carried") or (isinstance(rec.get("probe"), dict) and rec["probe"].get("action") and rec["probe"].get("who")),
+            "done": (rec.get("answer") if rec["kind"] == "question" else rec.get("commit")) or rec.get("carried"), "dropped": rec.get("reason"),
             "in_work": rec.get("by")}
     if s not in STATES:
         out.append("state %r unknown" % s)
@@ -746,7 +971,7 @@ def record_problems(rec, rows, root):
         out.append("goal on a record that is not kind idea")
     if rec.get("for", "lead") not in FOR:
         out.append("for %r unknown" % rec.get("for"))
-    return out + field_problems(rec, root)
+    return out + field_problems(rec, root) + new_field_problems(rec, rows, recs)
 
 
 def base_problems(head, base):
@@ -814,12 +1039,14 @@ def cmd_check(root, a):
         if r["id"] in seen:
             red.append("duplicate id %s at lines %d and %d" % (r["id"], seen[r["id"]], i + 2))
         seen[r["id"]] = i + 2
-        red += ["%s: %s" % (r["id"], p) for p in record_problems(r, rows, root)]
+        red += ["%s: %s" % (r["id"], p) for p in record_problems(r, rows, root, data["records"])]
         why = git(root, "cat-file", "-e", r["commit"] + "^{commit}")[1] if r["state"] == "done" and SHA_RE.fullmatch(str(r.get("commit"))) else None
         if why:  # cannot judge, named; the git words stay beside it, so an unreadable git is not read as a missing commit
             info.append("%s: commit not found locally (%s)" % (r["id"], why.splitlines()[0][:120]))
     if not sealed(data):
         red.append(SEAL_ERR)
+    no_title = sum(1 for r in data["records"] if r["state"] not in words.CLOSED and "title_ru" not in r)
+    info += ["open records without title_ru: %d" % no_title] if no_title else []
     if a.base:
         red2, info2, why = base_check(root, a.base, data)
         if why:
@@ -839,7 +1066,7 @@ def cmd_reseal(root, a):
         data, err = read_store(root)
         if err or data is None:
             raise Refuse(err or "no list to reseal")
-        probs = [p for r in data["records"] for p in ["%s: %s" % (r["id"], x) for x in record_problems(r, rows, root)]]
+        probs = [p for r in data["records"] for p in ["%s: %s" % (r["id"], x) for x in record_problems(r, rows, root, data["records"])]]
         if probs:
             raise Refuse("\n".join(probs))
         # the card reseals on "git unreadable" too; its own edge invariant ("no value of hers changes ... without her
@@ -852,9 +1079,9 @@ def cmd_reseal(root, a):
             was = {r["id"]: r for r in head["records"]}
             for r in data["records"]:
                 b = was.get(r["id"])
-                keys = ("priority", "release", "owner_source", "agent_source")
+                keys = OWNER_FIELDS + ("owner_source", "agent_source")
                 if (b and any(r.get(k) != b.get(k) for k in keys)) or (b is None and r.get("owner_source")):
-                    raise Refuse("priority or release changed by hand: use set or owner-set (put the fields back by hand, reseal, repeat the call)")
+                    raise Refuse("priority, release, milestones or number changed by hand: use set or owner-set (put the fields back by hand, reseal, repeat the call)")
         else:
             print("no committed list: priority and release not judged")
         data["reseals"].append({"date": now_ts(), "reason": text_check(a.reason, "reason")})
@@ -867,11 +1094,14 @@ def cmd_reseal(root, a):
 # N2 (landing): the stores' merge. One pure three-way function per sealed store, git's merge driver (D-43, D-46HOU, D-48HOU).
 MISSING = object()
 GROUPS = {  # fields that change together: one scalar tuple three-way (`state_fields` sets and drops its group together)
-    "state": ("state", "probe", "redecide", "commit", "answer", "reason", "by", "since"),
+    "state": ("state",) + STATE_FIELDS,
     "priority": ("priority", "owner_source.priority", "agent_source.priority"),
-    "release": ("release", "marked_after_tag", "owner_source.release", "agent_source.release")}
+    "release": ("release", "marked_after_tag", "owner_source.release", "agent_source.release"),
+    "milestones": ("milestones", "owner_source.milestones", "agent_source.milestones"),
+    "number": ("number", "owner_source.number", "agent_source.number")}
 # data, a row per field: scalar | append | a group name | source (the two source dicts: their group keys follow the groups)
-MERGE_RULES = dict({f: "scalar" for f in ("id", "kind", "topic", "text", "source", "created", "goal", "for")},
+MERGE_RULES = dict({f: "scalar" for f in ("id", "kind", "topic", "text", "source", "created", "goal", "for", "title_ru", "note_ru", "feature",
+                                          "stage", "key", "doc", "refs", "owner_ids", "question")},
                    repeats="append", history="append", owner_source="source", agent_source="source",
                    **{f: g for g, fs in GROUPS.items() for f in fs if "." not in f})
 
@@ -933,7 +1163,7 @@ def merge_group(rid, name, b, o, t, out):
 
 def merge_sources(rid, b, o, t, out):
     """The source dicts' keys no group owns are unruled: kept only when equal on all three."""
-    rest = lambda r, s: {k: v for k, v in r.get(s, {}).items() if k not in ("priority", "release")}  # noqa: E731
+    rest = lambda r, s: {k: v for k, v in r.get(s, {}).items() if k not in OWNER_FIELDS}  # noqa: E731
     probs = []
     for s in ("owner_source", "agent_source"):
         if not rest(b, s) == rest(o, s) == rest(t, s):
@@ -998,7 +1228,7 @@ def merge3(base, ours, theirs):
     ids = [r["id"] for r in recs]
     probs += ["duplicate id %s" % i for i in sorted(set(ids)) if ids.count(i) > 1]
     probs += ["%s: record missing field %s" % (r["id"], k) for r in recs for k in REQUIRED if k not in r]
-    probs += ["%s: %s has both sources" % (r["id"], f) for r in recs for f in ("priority", "release")
+    probs += ["%s: %s has both sources" % (r["id"], f) for r in recs for f in OWNER_FIELDS
               if f in r.get("owner_source", {}) and f in r.get("agent_source", {})]
     probs += base_problems({"records": recs}, base)
     return {"schema": SCHEMA, "records": recs, "reseals": seals, "seal": seal_of(recs)}, probs
@@ -1103,11 +1333,13 @@ def build_parser():
             else:
                 s.add_argument(f, dest=f.lstrip("-").replace("-", "_") + ("_" if f == "--for" else ""))
         return s
-    cmd("add", "--kind", "--topic", "--text", "--source", "--goal", "--for", "--priority", "--release", "--new")
+    cmd("add", "--kind", "--topic", "--text", "--source", "--goal", "--for", "--priority", "--release", "--new", "--title-ru", "--note-ru",
+        "--feature", "--milestones", "--stage", "--key", "--question")
     cmd("repeat", "--source", ident=True)
     cmd("set", "--state", "--probe-action", "--probe-who", "--redecide", "--commit", "--answer", "--reason", "--for", "--priority",
-        "--release", "--note", "--take-over", ident=True)
-    cmd("owner-set", "--priority", "--release", "--word", "--by", ident=True)
+        "--release", "--note", "--take-over", "--title-ru", "--note-ru", "--feature", "--milestones", "--stage", "--question", "--resolve",
+        ident=True)
+    cmd("owner-set", "--priority", "--release", "--milestones", "--word", "--by", ident=True)
     cmd("list", "--topic", "--kind", "--state", "--for", "--all", "--grep")
     v = cmd("view", "--for", "--json")
     v.add_argument("--release", action="store_true")

@@ -1,6 +1,7 @@
 # card: B11
 """worklist.py against fixture lists in a temp root; expected values come from the card's keys and plan records 22:20,
 22:40, 22:50 (named per row), never from a run of the code."""
+import io
 import json
 import os
 import shutil
@@ -67,6 +68,8 @@ def box(tmp_path, monkeypatch, capsys, git_template):
         args = [str(a) for a in args]
         if args[:1] == ["add"] and "--session" not in args and not cli.nosess:  # N1: add issues a tagged id and needs a session
             args = ["--session", "box-session"] + args
+        if "add" in args[:3] and "--title-ru" not in args and not cli.notitle:  # N1: add needs the Russian title; the box writes one
+            args += ["--title-ru", "заголовок"]
         code = wl.main(["--root", root] + args)
         return code, capsys.readouterr().out
 
@@ -77,7 +80,7 @@ def box(tmp_path, monkeypatch, capsys, git_template):
 
     def store():
         return wl.read_store(root)[0]
-    cli.nosess = False
+    cli.nosess = cli.notitle = False
     cli.root, cli.add, cli.store, cli.real, cli.tpl = root, add, store, real, git_template
     cli.restore_tags = lambda: monkeypatch.setattr(wl, "newest_tag", real_tags)
     return cli
@@ -586,7 +589,7 @@ def put(root, *a, s="sa"):
 
 
 def rec_add(root, text, s="sa"):
-    return put(root, "add", "--kind", "task", "--topic", "gates", "--text", text, "--source", "session:s1", "--new", s=s)
+    return put(root, "add", "--kind", "task", "--topic", "gates", "--text", text, "--source", "session:s1", "--new", "--title-ru", "заголовок", s=s)
 
 
 def word_add(root, n, s="sa"):
@@ -768,6 +771,10 @@ def test_merge3_both_sides_and_rules():
     assert wl.merge3(hh(2), hh(2), hh(1))[1] == ["L-1 history: an entry of the base is gone on theirs"]
     assert wl.merge3(hh(1), D(R("L-1", history=[h("x"), h("y")])), hh(2))[0]["records"][0]["history"] == [h("x"), h("y"), h("x")]
     assert wl.merge3(D(R("L-1", repeats=[{"s": 1}] * 2)), D(R("L-1", repeats=[{"s": 1}])), D(R("L-1", repeats=[{"s": 1}] * 2)))[1][0].endswith("gone on ours")
+    ms = lambda v, src: D(R("L-1", milestones=v, **{src[0]: {"milestones": src[1]}}))  # noqa: E731  milestones with their source
+    m, p = wl.merge3(D(R("L-1")), ms(["a"], ("agent_source", "sa")), ms(["a"], ("owner_source", "W-1")))
+    assert p == [] and m["records"][0]["owner_source"] == {"milestones": "W-1"} and "agent_source" not in m["records"][0]
+    assert wl.merge3(D(R("L-1")), ms(["a"], ("agent_source", "sa")), ms(["b"], ("agent_source", "sb")))[1] == ["L-1 milestones: changed on both sides"]
     good = wl.render([R("L-1")], []).encode()
     assert wl.merge_bytes(wl.LIST, good.replace(b'"seal": "', b'"seal": "0'), good, good)[1] == []  # the base is judged by shape, not seal
 
@@ -797,6 +804,18 @@ def test_merge_rules_cover_fields(box):
     assert set(box.store()["records"][0]) <= set(wl.MERGE_RULES)
 
 
+def test_merge_rules_cover_new_fields(box, monkeypatch):  # I5: every field the new flags write has a MERGE_RULES row
+    box.add("m", "--key", "phase-1", kind="milestone", topic="milestones")
+    q = json.dumps({"text": "q?", "options": [{"id": "a", "label": "A"}]}).encode()
+    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(q)))
+    box.add("a", "--note-ru", "n", "--feature", "manual", "--milestones", "phase-1", "--stage", "idea", "--key", "k1", "--question", "-", kind="question")
+    rec = box.store()["records"][1]
+    assert box("--session", "s", "set", rec["id"], "--resolve", "done it")[0] == 0
+    assert box("owner-set", rec["id"], "--milestones", "none", "--by", "pane")[0] == 0
+    rec = box.store()["records"][1]
+    assert {"title_ru", "note_ru", "feature", "stage", "key", "question"} <= set(rec) <= set(wl.MERGE_RULES) and rec["question"]["resolved"] == "done it"
+
+
 def test_git_list_path(box):
     """card N2 (6): owner-words.yaml read at a ref by the words parser; a path absent at the ref -> (None, None)."""
     repo(box)
@@ -814,3 +833,77 @@ def test_writable_refuses_a_stale_seal(box):
     code, out = box("add", "--kind", "task", "--topic", "gates", "--text", "z", "--source", "session:s1", "--new")
     assert code == 2 and "seal mismatch): after the Lead reads the diff, `worklist.py reseal" in out
     assert open(path, "rb").read() == before
+
+
+MS = "k" * 60  # one 60-character key, the limit
+A = ("add", "--kind", "task", "--topic", "gates", "--text", "x", "--source", "session:s1", "--new")
+S = lambda *x: ("--session", "s", "set", "L-1" + TAG, *x)  # noqa: E731  `set` of the first record the box made
+Q = lambda **kw: json.dumps(dict({"text": "t"}, **kw)).encode()  # noqa: E731
+OPTS = lambda n: [{"id": "o%d" % i, "label": "l"} for i in range(n)]  # noqa: E731
+
+
+@pytest.mark.parametrize("cmd,stdin,code,said", [  # each cell of section 2 for the new fields; expected from: section 2 of the draft
+    (A + ("--title-ru", "т" * 500), None, 0, "L-"), (A + ("--title-ru", "т" * 501), None, 2, "over 500"), (A + ("--title-ru", ""), None, 2, "is empty"),
+    (A + ("--title-ru", "a\nb"), None, 2, "newline"), (A + ("--title-ru", "см. a.py:12"), None, 2, "line reference"),
+    (A + ("--note-ru", "n" * 1500), None, 0, "L-"), (A + ("--note-ru", "n" * 1501), None, 2, "over 1500"), (A + ("--note-ru", ""), None, 2, "is empty"),
+    (A + ("--feature", "manual"), None, 0, "L-"), (A + ("--feature", "nope"), None, 2, "not in the epics"), (A + ("--feature", ""), None, 2, "not in the epics"),
+    (A + ("--milestones", "phase-1"), None, 0, "L-"), (A + ("--milestones", "phase-1,phase-1"), None, 0, "L-"), (A + ("--milestones", "none"), None, 0, "L-"),
+    (A + ("--milestones", ","), None, 2, "takes keys"), (A + ("--milestones", "zz"), None, 2, "unknown milestone"), (A + ("--milestones", "old"), None, 2, "unknown milestone"),
+    (A + ("--stage", "in_work"), None, 0, "L-"), (A + ("--stage", "done"), None, 2, "--stage takes"), (A + ("--stage", ""), None, 2, "--stage takes"),
+    (A + ("--key", MS), None, 0, "L-"), (A + ("--key", MS + "k"), None, 2, "1-60"), (A + ("--key", "a b"), None, 2, "1-60"), (A + ("--key", "a,b"), None, 2, "1-60"),
+    (A + ("--key", ""), None, 2, "1-60"), (A + ("--key", "phase-1"), None, 2, "another record"), (A + ("--key", "L-1" + TAG), None, 2, "record id"),
+    (S("--title-ru", "т"), None, 0, "set L-1"), (S("--resolve", "r"), None, 2, "holds a question"), (S(), None, 2, "nothing to set"),
+    (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(), 0, "L-"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(text="q" * 501), 2, "over 500"),
+    (A[:2] + ("question",) + A[3:] + ("--question", "-"), b"{}", 2, "non-empty"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), b'{"resolved": "r"}', 0, "L-"),
+    (A[:2] + ("question",) + A[3:] + ("--question", "-"), b'{"resolved": ""}', 2, "is empty"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(when="x"), 2, "when"),
+    (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(zz=1), 2, "key 'zz'"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(options=[dict(OPTS(1)[0], zz=1)]), 2, "key 'zz'"),
+    (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(options=OPTS(10)), 0, "L-"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(options=OPTS(11)), 2, "at most 10"),
+    (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(options=OPTS(1) * 2), 2, "twice"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(related="L-9"), 2, "not a record"),
+    (A[:2] + ("question",) + A[3:] + ("--question", "-"), b"{", 2, "not JSON"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), b"\xff", 2, "not UTF-8"),
+    (A + ("--question", "-"), Q(), 2, "for --kind question"),
+])
+def test_new_field_battery(box, monkeypatch, cmd, stdin, code, said):
+    box.add("first", "--key", "phase-1", kind="milestone", topic="milestones")  # L-1: the live milestone `phase-1`
+    box.add("gone", "--key", "old", kind="milestone", topic="milestones")
+    assert box("--session", "s", "set", "L-2" + TAG, "--state", "dropped", "--reason", "r")[0] == 0
+    box.add("t")
+    if stdin is not None:
+        monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(stdin)))
+    got, out = box(*cmd)
+    assert (got, said in out) == (code, True), out
+    if code == 0 and "--milestones" in cmd and cmd[-2] == "--milestones":  # deduped; `none` leaves no field
+        assert box.store()["records"][-1].get("milestones") == {"phase-1": ["phase-1"], "phase-1,phase-1": ["phase-1"], "none": None}[cmd[-1]]
+
+
+def test_title_required_and_carried_and_stored_shapes(box):  # section 2: add needs title_ru; carried; stored [] and numbers red
+    box.notitle = True
+    code, out = box(*A)
+    assert (code, "title_ru is required: the plain Russian title the board shows" in out) == (2, True)
+    box.notitle = False
+    rows, a = wl.load_rows(box.root), box.add("one")
+    good = dict(GOOD, owner_source={"number": PANE}, history=[{"field": "number"}])
+    probs = lambda **kw: wl.record_problems(dict(good, **kw), rows, box.root)  # noqa: E731
+    for n in (0, -1, 1.5, True, "1", 2**31):
+        assert probs(number=n) == ["number value %r unknown" % (n,)], n
+    assert probs(number=2**31 - 1) == [] and probs(number=1) == []
+    for f in ("milestones", "refs", "owner_ids"):
+        assert probs(**{f: []}) != [], f
+    assert probs(milestones=["a", "a"]) != [] and probs(owner_ids=["W-1", "W-1"]) != [] and probs(refs=[{"id": "a"}]) != [] and probs(refs=[{"id": "i", "source": "s", "title": "t"}] * 61) != []
+    sha = "forge/board/plan.json@abc1234"
+    assert probs(state="done", carried=sha) == [] and probs(state="held", carried=sha) == []  # carried stands for commit / probe
+    assert probs(carried=sha) != [] and probs(state="done", carried="plan.json@abc1234") != []
+    box("--session", "s", "set", a, "--state", "done", "--commit", "abc1234")
+    edit(box, lambda d: d["records"][0].update(carried=sha))
+    assert box("check")[0] == 0 and box("repeat", a, "--source", "session:s2")[0] == 0 and "carried" not in box.store()["records"][0]
+
+
+def test_owner_set_roads_milestones(box):  # W-476JGZ road: owner-set writes owner_source `pane <ts>`; an agent is then refused; no field -> the widened refusal
+    box.add("m", "--key", "phase-1", kind="milestone", topic="milestones")
+    a = box.add("card")
+    assert box("owner-set", a, "--milestones", "phase-1", "--by", "pane")[0] == 0
+    rec = box.store()["records"][1]
+    assert rec["milestones"] == ["phase-1"] and wl.PANE_RE.fullmatch(rec["owner_source"]["milestones"]) and box("check")[0] == 0
+    code, out = box("--session", "s9", "set", a, "--milestones", "none")
+    assert (code, "set by the owner" in out) == (2, True) and box.store()["records"][1]["milestones"] == ["phase-1"]
+    assert box("owner-set", a, "--by", "pane")[1] == "refused: owner-set needs one of --priority, --release, --milestones\n"
+    assert box("owner-set", "L-1" + TAG, "--milestones", "phase-1", "--by", "pane")[0] == 2  # a milestone record carries none
