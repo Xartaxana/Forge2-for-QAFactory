@@ -1,3 +1,4 @@
+# card: C1-2 (spec volume, plan_spec: the size of the 18 spec parts after slimming pass 3, L-203HOU, 09.12.2026; kept as run, not as a tool)
 import subprocess,re,sys
 def files(c):
     out=subprocess.run(['git','ls-tree','--name-only',c,'forge/specs/'],capture_output=True,text=True).stdout.split()
