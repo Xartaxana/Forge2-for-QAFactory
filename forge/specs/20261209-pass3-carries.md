@@ -37,3 +37,13 @@ Collected from the R2 (a)/(d) designers t-9907JGZ..t-9912JGZ and critics t-9913J
 - 19, 20: carriers, not work: 19 holds the Architect's narrowing of D-58HOU verbatim; 20 records where rulings section 5 items 1-9 went. Kept as the record.
 - 2, 3, 8, 9, 10, 15, 17, 18, 21: designer t-9967JGZ measures each and drafts Old/New or closes it (09.12).
 - 13: L-209JGZ (scout t-9928JGZ done); the Lead rules each duty before 2 (b).
+
+## L-209JGZ rulings (the Lead, 09.12.2026; before 2 (b) archives C0-1, C1-1..C1-6, B3, B4, B8, B13; scout t-9928JGZ)
+- D3 (edited copy is the home, nothing mirrored): dropped -- the old repository is frozen and not pushed (COORDINATOR Release, first line), so there is nothing to mirror into; refs.py's legacy rows cover the scan.
+- D5 (no money figure in files): carried -- P18 in forge/PRINCIPLES.md (owner's text, unchanged by clash K1 Q3 (a)), with W-432JGZ and D-59HOU for the factory side.
+- D9 (role files are pointers only): dropped -- superseded: CLAUDE.md's header says each role's rules are in its own `.claude/agents/<role>.md`; the files follow it.
+- D11 (a rule with no case is dropped, with a commit line): dropped -- every rule line carries `(case: ...)` by form, and a new mechanism names the run where its absence hurt at the gate (COORDINATOR, Cost of a mechanism, first line; size_ratchet.py); a second home for the same demand is not added.
+- D12 (an owner's word cited as a W-id, never paraphrased): carried -- CLAUDE.md, the Cyrillic line ("the owner's words stay verbatim"), BOOT provision 7 (P27), COORDINATOR Owner's words ("the owner's words, when new, as a word record first").
+- D41 (hook edits come as `<name>.next`, placed by the Lead): dropped -- superseded by linked worktrees: a builder edits a hook in its own worktree on `w/<task>` (COORDINATOR Parallel writers (3)), so the live hooks of the main checkout change only at the Lead's merge after the critic.
+- D67 (third-party material in measure/: the Lead re-asks with the file list): carried -- W-196's `open` field, executor lead, as D-59HOU ruled for D67 (item 20 item 7 above).
+- D69 (no merge on the local step alone when Actions is down): dropped -- covered: main moves only on the owner's word, and the CI canon on the converged batch is part of the last accept's witness (COORDINATOR Acceptance, the CI-canon line); with Actions down that witness cannot exist, so the batch does not close.
