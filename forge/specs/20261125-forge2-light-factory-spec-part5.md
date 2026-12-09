@@ -19,7 +19,7 @@ Spec part 5: three cards -- A24 r2, A25, B14 (t-1946, F19; r0, 26.11.2026; r1 t-
 | `product` leaves a `findings (kind: beyond)` row or `nothing_beyond` with reason and tried, each written at `product`; a goal row never counts (X1, filtered leave) | A24 | data | presence |
 | `--launch explore` only at `reds` | A24 | data | shape |
 | a manual obligation has tool evidence AND a replay or `no_replay: <why>` (G4.2 manual branch) | A25 | data | presence |
-| a stored replay holds no secret (read whole, S11), is not empty, names live `expects` ids; over `replay_max_bytes` it is held by reference and re-hashed before each run; size and encoding never refused (ruling Л) | A25 (`evidence.py`) | data | safety, shape, xref |
+| a stored replay holds no secret (read whole, over its bytes), is not empty, names live `expects` ids; over `replay_max_bytes` it is held by reference and re-hashed before each run; size and encoding never refused (ruling Л) | A25 (`evidence.py`) | data | safety, shape, xref |
 | replay expectations come from the requirement, not the screen | A25 (G4.C criterion) | judgment (critic); the person at handover | - |
 | a task id is issued once under the lock; an invented id refused; a double issue printed | B14 (C1-4) | data | shape |
 | an `in_work` record is changed only by its holder or a take-over with reason | B14 (B11) | data; reason: judgment (the Lead) | safety |
