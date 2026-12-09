@@ -431,7 +431,7 @@ def test_reseal_without_commit_is_no_list(box):  # card r1 F1: "no list at HEAD 
     subprocess.run(["git", "-C", box.root, "init", "-q"], check=True)
     edit(box, lambda d: d["records"][0].update(text="by hand"), reseal=False)
     code, out = box("reseal", "--reason", "x")
-    assert (code, "no committed list: priority and release not judged" in out) == (0, True)
+    assert (code, "no committed list: owner fields not judged" in out) == (0, True)
 
 
 def test_pane_source_needs_full_form(box):  # t-2103 finding 3: `pane <ts>` is parsed, not a prefix
@@ -852,7 +852,7 @@ OPTS = lambda n: [{"id": "o%d" % i, "label": "l"} for i in range(n)]  # noqa: E7
     (A + ("--stage", "in_work"), None, 0, "L-"), (A + ("--stage", "done"), None, 2, "--stage takes"), (A + ("--stage", ""), None, 2, "--stage takes"),
     (A + ("--key", MS), None, 0, "L-"), (A + ("--key", MS + "k"), None, 2, "1-60"), (A + ("--key", "a b"), None, 2, "1-60"), (A + ("--key", "a,b"), None, 2, "1-60"),
     (A + ("--key", ""), None, 2, "1-60"), (A + ("--key", "phase-1"), None, 2, "another record"), (A + ("--key", "L-1" + TAG), None, 2, "record id"),
-    (S("--title-ru", "т"), None, 0, "set L-1"), (S("--resolve", "r"), None, 2, "holds a question"), (S(), None, 2, "nothing to set"),
+    (S("--title-ru", "т"), None, 0, "set L-1"), (S("--resolve", "r"), None, 2, "holds a question"), (S("--question", "-", "--resolve", "r"), Q(), 2, "not both"), (S(), None, 2, "nothing to set"),
     (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(), 0, "L-"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(text="q" * 501), 2, "over 500"),
     (A[:2] + ("question",) + A[3:] + ("--question", "-"), b"{}", 2, "non-empty"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), b'{"resolved": "r"}', 0, "L-"),
     (A[:2] + ("question",) + A[3:] + ("--question", "-"), b'{"resolved": ""}', 2, "is empty"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(when="x"), 2, "when"),
@@ -881,17 +881,28 @@ def test_title_required_and_carried_and_stored_shapes(box):  # section 2: add ne
     assert (code, "title_ru is required: the plain Russian title the board shows" in out) == (2, True)
     box.notitle = False
     rows, a = wl.load_rows(box.root), box.add("one")
-    good = dict(GOOD, owner_source={"number": PANE}, history=[{"field": "number"}])
+    good = dict(GOOD, owner_source={"number": PANE, "milestones": PANE}, history=[{"field": "number"}, {"field": "milestones"}])
     probs = lambda **kw: wl.record_problems(dict(good, **kw), rows, box.root)  # noqa: E731
     for n in (0, -1, 1.5, True, "1", 2**31):
         assert probs(number=n) == ["number value %r unknown" % (n,)], n
     assert probs(number=2**31 - 1) == [] and probs(number=1) == []
-    for f in ("milestones", "refs", "owner_ids"):
+    for ms in ([], ["a", "a"]):
+        assert probs(milestones=ms) == ["milestones value %r unknown" % (ms,)], ms
+    assert probs(milestones=["a"]) == []
+    for f in ("refs", "owner_ids"):
         assert probs(**{f: []}) != [], f
-    assert probs(milestones=["a", "a"]) != [] and probs(owner_ids=["W-1", "W-1"]) != [] and probs(refs=[{"id": "a"}]) != [] and probs(refs=[{"id": "i", "source": "s", "title": "t"}] * 61) != []
+    assert probs(owner_ids=["W-1", "W-1"]) != [] and probs(refs=[{"id": "a"}]) != [] and probs(refs=[{"id": "i", "source": "s", "title": "t"}] * 61) != []
     sha = "forge/board/plan.json@abc1234"
     assert probs(state="done", carried=sha) == [] and probs(state="held", carried=sha) == []  # carried stands for commit / probe
     assert probs(carried=sha) != [] and probs(state="done", carried="plan.json@abc1234") != []
+    assert probs(kind="question", state="done", carried=sha) == ["state done lacks its required field"]  # carried is no question's answer
+    recs = [dict(good, id="L-1", kind="milestone", state="dropped", key="old"), dict(good, id="L-2", kind="milestone", key="k"), dict(good, id="L-3", kind="milestone", key="k")]
+    xp = lambda rec: wl.record_problems(dict(good, **rec), rows, box.root, recs)  # noqa: E731
+    assert "milestone 'old' is not a live milestone key" in xp(dict(milestones=["old"])) and "milestone 'zz' is not a live milestone key" in xp(dict(milestones=["zz"]))
+    assert "key 'k' is not unique" in xp(dict(key="k")) and "key 'L-1' is a record id" in xp(dict(key="L-1"))
+    assert "a milestone record carries no milestones" in xp(dict(kind="milestone", milestones=["k"]))
+    for doc, said in (("/x", "is not relative to forge/"), ("forge/x", "is not relative to forge/"), ("x" * 201, "doc is not a path of 1-200")):
+        assert any(said in p for p in probs(doc=doc)), doc
     box("--session", "s", "set", a, "--state", "done", "--commit", "abc1234")
     edit(box, lambda d: d["records"][0].update(carried=sha))
     assert box("check")[0] == 0 and box("repeat", a, "--source", "session:s2")[0] == 0 and "carried" not in box.store()["records"][0]
