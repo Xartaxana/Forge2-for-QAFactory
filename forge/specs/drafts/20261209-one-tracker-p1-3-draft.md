@@ -104,7 +104,7 @@ DoD: `python -B -m pytest forge/tests/test_worklist.py -q`; `python -B forge/too
 ### N2 (phase 1): one queue order replaces `ordered`; board-facing pure readers
 
 owns: forge/tools/worklist.py, forge/tests/test_worklist.py
-- `milestone_order`; `queue_key(rec, order)` = (index of the earliest live milestone, else len(order); number if legal else +inf; idnum; id); `queue_rank(records, rows)` (rows required, as built: t-9994JGZ F4) = {id: 1-based rank} over non-closed `queue`-kind records. Priority, repeats, dates, activity are NOT in it (W-469HOU, W-470HOU).
+- `milestone_order`; `queue_key(rec, order)` = (index of the earliest live milestone, else len(order); number if legal else +inf; idnum; id); `queue_rank(records, rows)` = {id: 1-based rank} over non-closed `queue`-kind records. Priority, repeats, dates, activity are NOT in it (W-469HOU, W-470HOU).
 - `group_of(rec, order, rows)`: ("kind", K) for a `queue: false` kind, else the earliest live milestone or None; place_number uses it; add writes number = top of the group + GAP, agent_source session; record_problems gains info `duplicate number in <group>: <ids>`.
 - DELETE `ordered`; build_view, cmd_list sort by queue_key (release "passed first" stays; topic_candidates keeps newest activity). visible_records, view_counts, cmd_list skip `queue: false` kinds.
 - `column_of(rec)`: the one Python copy of board.js::install's column (done/dropped/held -> state; in_work, stage not idea -> in_work; stage -> stage; raw `specified` -> specified; else idea), plan.json's raw states too.
@@ -136,13 +136,13 @@ DoD: `python -B -m pytest forge/tests/test_worklist.py -q -k import_board`; `pyt
 ### N4 (phase 1): coverage on the store, the plan.json write guard, the run
 
 owns: forge/board/check_coverage.py, forge/board/serve.py (the guard only), forge/tests/test_serve.py
-- check_coverage.py::verify(root): no `from serve import`; reads by worklist.read_store/load_rows. lookup = ids + keys + ref ids of queue records; expected = spec ids, В-rows, `Фаза n` (regexes unchanged); each expected key once, no duplicate key, features in rows epics, milestones and `phase-<n>` among milestone keys, docs and ref sources files relative to forge/, open decisions linked via owner_ids; a line of open records without feature (C4).
+- check_coverage.py::verify(root): no `from serve import`; reads by worklist.read_store/load_rows. lookup = ids + keys + ref ids of queue records; expected = spec ids, В-rows, `Фаза n` (regexes unchanged); each expected key found (id, key or ref id); duplicates counted among ids and keys only, a ref is coverage (t-10002JGZ f4); features in rows epics, milestones and `phase-<n>` among milestone keys, docs and ref sources files relative to forge/, open decisions linked via owner_ids; a line of open records without feature (C4).
 - serve.py::change: right before `save(plan)`, with a milestone record in the store, raise "Доска переезжает в список работ: эта правка откроется с новой доской" (F6 narrowed). Only position, milestones and non-L priority reach it; `answer` and L `priority` keep working. N5 removes it.
 - The run (E15), in the session merging N4: the Lead, on `w/<task>` cut from main, runs `import-board --dry-run` (parity 367/367), the real run, `worklist.py check` green, check_coverage; the data lands as its own PR. Open branches: E9.
 test:
 - test_coverage_on_store (tmp root: one epic, a build record keyed `A1`, an L record, a spec with `### A1 ` and `### C4-1 `, an archive plan with a phase row): red names C4-1 only; a second A1 -> "duplicated"; C4-1 as a ref -> green. expected from: check_coverage's regexes.
 - test_change_refused_after_import (one table): with a milestone record, position, milestones, non-L priority raise it, plan.json bytes unchanged; answer, L priority pass. expected from: change()'s branches.
-DoD: `python -B -m pytest forge/tests/test_serve.py -q`; after the run: check_coverage red on the 13 keys only (F5), `worklist.py check` green.
+DoD: `python -B -m pytest forge/tests/test_serve.py -q`; after the run: check_coverage: no missing or duplicated key (f4 voids F5's 13; the older open-decision red is 1a's), `worklist.py check` green.
 
 ### N5 (phase 2): the board reads and writes the store only
 
@@ -249,7 +249,7 @@ Offered, not a fork: a TESTING.md layer-3 line for place_number, queue_key, colu
 - import-board: one-shot; plan.json stays until phase 4; new questions by `add --kind question --question -`, migrated ones stay on their records (I8).
 - The board reads in-process, writes by subprocess (one door for the hook gate and the lock).
 - Sparse numbers, GAP 1024, renumber only when a gap closes, inside one group; changing milestones alone keeps the number.
-- F8's milestones (critic t-9987JGZ H): the card's keys, less its earliest live key and less every key earlier than the target, plus the target; keys of milestones not in milestone_order stay. A `[phase-3]` card dropped into phase-1 becomes `[phase-1]`, not `[phase-1, phase-3]`.
+- F8's milestones (critic t-9987JGZ H): the card's keys, less its earliest live key and less every key earlier than the target, plus the target; keys of milestones not in milestone_order stay. `[phase-3]` dropped into phase-1 -> `[phase-1]`.
 - Build records' `text` = the Russian title (no English text exists). Feature-less records: a pseudo-epic in both areas.
 - title_ru presence and duplicate numbers are info lines (a red would block N1 before any record has them).
 - NOTE_MAX 1500: notes reach 548 characters, milestone notes 841 (critic).
