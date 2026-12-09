@@ -1536,3 +1536,4 @@
 {"ts": "2026-12-09T00:03:03Z", "task": "t-9831JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:ac521ebdaedd2cc67 node: TC-1"}
 {"ts": "2026-12-09T00:03:12Z", "task": "t-9830JGZ", "event": "dispatch", "by": "lead", "note": "designer: node: TC-1 (L-184JGZ); TC-1a/TC-1a2 fix round r3 by D-51HOU (Architect); reviewed:86a8916d562b"}
 {"ts": "2026-12-09T00:03:13Z", "task": "t-9831JGZ", "event": "dispatch", "by": "lead", "note": "designer: node: TC-1 (L-184JGZ); TC-1b fix round r2 (N4, N5); reviewed:86a8916d562b"}
+{"ts": "2026-12-09T00:04:30Z", "task": "t-9831JGZ", "event": "return", "by": "lead", "note": "designer: TC-1b r2; N4, N5 applied; Olds once; refs green; waits for TC-1a r3 for the joint re-review"}
