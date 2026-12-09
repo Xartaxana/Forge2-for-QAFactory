@@ -1978,3 +1978,7 @@
 {"ts": "2026-12-09T11:49:49Z", "task": "t-9941JGZ", "event": "prepare", "by": "lead", "note": "prepared: scout t-9941JGZ", "issued": true, "role": "scout", "dod": "`all 39 Table E quotes located in the plan or stated not found with the grep shape and a positive control; each proposed quote copied verbatim by Read`"}
 {"ts": "2026-12-09T11:49:55Z", "task": "t-9941JGZ", "event": "dispatch", "by": "lead", "note": "role:scout handle:a8012e54659864591"}
 {"ts": "2026-12-09T11:49:58Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-09T11:51:03Z", "task": "t-9942JGZ", "event": "prepare", "by": "lead", "note": "prepared: scout t-9942JGZ", "issued": true, "role": "scout", "dod": "`every file of the list has one verdict with evidence`"}
+{"ts": "2026-12-09T11:51:03Z", "task": "t-9943JGZ", "event": "prepare", "by": "lead", "note": "prepared: scout t-9943JGZ", "issued": true, "role": "scout", "dod": "`every file of the list has one verdict with evidence`"}
+{"ts": "2026-12-09T11:51:09Z", "task": "t-9943JGZ", "event": "dispatch", "by": "lead", "note": "role:scout handle:ab2214a545e6d19f1"}
+{"ts": "2026-12-09T11:51:09Z", "task": "t-9942JGZ", "event": "dispatch", "by": "lead", "note": "role:scout handle:af803d12b71d0f10a"}
