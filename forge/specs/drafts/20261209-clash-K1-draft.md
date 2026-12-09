@@ -48,7 +48,7 @@ Form: **P3K1-n** <part>, <card, section>. Old: «...» New: «...».
 
 **P3K1-1** (withdrawn: F1 -- under the Architect's (a) the cause list's "a launch error" is right in both modes; the live text is carried by P3K1-2)
 
-**P3K1-2** part3b, C4-1 THE DEAD END, last sentence but one (item 1; F1 (a)). Old: «A launch error stays `no_move` with its error text, never followed by another launch.» New: «A launch error: the question's text also carries the error text and the door "run the profile step of START.md" (C4-1 edges, C4-13); code never launches again by itself, her `retry` being the one relaunch, after the profile step; in `mode: comparison|night` it stays `no_move` with its error text and `cause: host_launch`, `stopped` and named, nothing asked.»
+**P3K1-2** part3b, C4-1 THE DEAD END, last sentence but one (item 1; F1 (a)). Old: «A launch error stays `no_move` with its error text, never followed by another launch.» New: «A launch error, or in live a `launch` not PROVED at `next` or `resume`: the question's text also carries the error text (or `launch not proven: <why>`) and the door "run the profile step of START.md, then answer `retry`" (C4-1 edges, C4-13); its options are `retry` and `stop` only (no rule allows a pass over a launch that cannot start); code never launches again by itself, her `retry` being the one relaunch, after the profile step, and the session then runs `resume --story <id>`, its own move, never her door; in `mode: comparison|night` it stays `no_move` with its error text and `cause: host_launch`, `stopped` and named, nothing asked.»
 
 **P3K1-3** frame, 2a state table, the `no_move` row's move (item 1; F1 (a)). Old: «a launch error is never another launch.» New: «after a launch error code never launches again by itself: in live the `dead_end` question carries the error and the door "run the profile step" and her `retry` is the one relaunch, after that step (C4-1 edges, C4-13).»
 
@@ -139,6 +139,22 @@ Form: **P3K1-n** <part>, <card, section>. Old: «...» New: «...».
 
 **P3K1-46** part3, C3-5 project differs (F5; item 6 sibling). Old: «a stop waived by the person's word (`stops_waived`)» New: «a stop waived by the person's explicit answer (`stops_waived`)»
 
+**P3K1-47** part3b, C4-1 relaunch block (R1 (i), the critic's Old/New verbatim; Q1). Old: «the `refusal_relaunch_max`-th relaunch for the same debts carries one more line» New: «the last relaunch its counter allows for the same debts (`refusal_relaunch_max`-th at an exit, `fix_rounds_max`-th after the critic, F8) carries one more line»
+
+**P3K1-48** part3b, C4-1 K3 (R1 (ii), the critic's Old/New verbatim; Q1). Old: «and `relaunch <n> of <refusal_relaunch_max>`; a shortfall relaunch» New: «and its round line (`relaunch <n> of <refusal_relaunch_max>` at an exit, `round <n> of <fix_rounds_max>` after the critic); a shortfall relaunch»
+
+**P3K1-49** (withdrawn: folded into P3K1-2's New in the closing round -- Q4, Q5 at THE DEAD END's launch-error sentence, the home of the launch stop's question)
+
+**P3K1-50** part3b, C4-1 edges, host launch error (Q4, Q5). Old: «whose text carries the error and the door "run the profile step of START.md, then `resume --story <id>`; launch still not proven» New: «whose text carries the error and the door "run the profile step of START.md, then answer `retry`; launch still not proven»
+
+**P3K1-51** part3b, C4-1 edges, the not-PROVED stop (Q4). Old: «at `next` and `resume` the same verdict not PROVED -> `stopped` with that door;» New: «at `next` and `resume` the same verdict not PROVED -> `stopped` and the same `dead_end` question with that door (THE DEAD END: one road for every live stop on the launch);»
+
+**P3K1-52** part3b, C4-13 Delivers, `launch` read (Q4). Old: «at `next` and `resume` (not PROVED -> `stopped` with its door)» New: «at `next` and `resume` (not PROVED -> `stopped` and the `dead_end` question with its door, C4-1 edges)»
+
+**P3K1-53** part3b, C4-13 K5 (Q4, Q5). Old: «the profile step re-runs `launch`: PROVED -> `resume` launches; red -> `resume` stopped,» New: «the profile step re-runs `launch`, then her `retry` answer: PROVED -> the session's `resume` launches; red -> `resume` stopped with the same `dead_end` question,»
+
+**P3K1-54** part4, A1 invariant of the counters (Q1 class: every sentence that counts relaunches, the Architect's 14:48 word). Old: «after `refusal_relaunch_max` relaunches, the next refusal (C4-1: `no_move`)» New: «after `refusal_relaunch_max` relaunches at an exit (`fix_rounds_max` after the critic, F8), the next refusal (C4-1: `no_move`)»
+
 ## 3. Forks
 Closed (rulings in the brief, verbatim there):
 - Q1 -- (a), the Architect 09.12 14:22: drafted P3K1-5, -39, -40.
@@ -191,3 +207,8 @@ Small choices closed by the designer:
 - Greps (content, -o windows): launch error | never another launch | host_launch over the live parts (part2 1, part3b 13 places, part4-3 3, frame 1, part8 1); `resume --story`; "launch failed"; counted in F8 | after `refusal_relaunch_max` | exit or `after_critic` | inside F8; C4-2 critic start ("fresh launch via `host_adapter`", line of Delivers); "critic launch fails"; no_bugs | kind: no_cases; `once HP-1c lands` (part3b 2: C4-1 edges, C4-13 K5).
 - Uniqueness counts by Grep (count mode, live parts): P3K1-39 Old frame 1; P3K1-46 Old part3 1; P3K1-41 and P3K1-40 Olds part3b 1 each (2 lines, two patterns); P3K1-3 Old: "never another launch" frame 1 line; P3K1-37 Old: `once HP-1c lands` x2 in part3b, only one followed by "); never another launch"; P3K1-42..-45: the review's grep -c, 1 each.
 - From attempt 1 (unchanged passages): the Olds the critic applied 34/34 on a scratch tree (review header).
+
+## Revision r2 (the Lead's closing round, on the Architect's word 09.12 14:48)
+- R1: P3K1-47, -48, the critic's Old/New verbatim. Class walk (every C4-1 sentence that counts relaunches, by Grep `refusal_relaunch_max` over the parts after attempt 2): C4-1 outward_unpermitted (exit refusals: stays), C4-1 Start keys (`refusal_relaunch_max` as a key: stays), part4-3 A36 and part6 A26 (explore and X4 exits: stay), frame 2a (P3K1-39: done), A1's counter invariant -> P3K1-54.
+- Q4, Q5 (the Architect 14:42): P3K1-2's New (THE DEAD END, the home: options `retry` and `stop`, `resume --story` the session's move; -49 withdrawn into it), -50, -51 (C4-1 edges), -52 (C4-13 Delivers), -53 (C4-13 K5). Greps for the door over the parts: `resume --story <id>` left only in P3K1-49's session move and C4-1 Start's command list.
+- R2: dropped as moot (the Architect: Q4 ruled).
