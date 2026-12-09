@@ -250,7 +250,19 @@ No decision record. Judged as a task first (W-373), the verdict of critic t-9845
 - N3-N6 as the critic prescribes; N5's order line (TR15 before PATHRES-1 PR-P31) goes into the Head.
 - Rounds: one fix round, then one re-review of the fix diff only (N1-N6 and the K12 rows). A blocker there returns here.
 
+## L-189JGZ PATHRES-1 (card C4-15, the one path resolver) after two rejects: the design stands, the three logic fixes taken with two additions, one last round
+
+No decision record. Judged as a task first (W-373), the verdict of critic t-9846JGZ read whole: F1-F10 are fixed, no blocker; N3-N5 add logic and are ruled here.
+
+- N3: `work_root` joins the granted roots (PR-P11) with its K10 row, as the Lead proposes. A2 already ranks it as a root; leaving it out refuses every store of a moved `work_root`.
+- N4: an outside `observe` path is journaled as its resolved absolute path, marked `outside`, with a test_hooks row, as the Lead proposes. Dropping it would be an X5 fail-open.
+- N5: `Command` refuses, it does not escape: the factory does not know which shell the harness runs a hook command in, so no escaping is right for all. Two additions. (a) The refused set is one closed list named once: the double quote, the dollar sign, the backtick and the percent sign (a `cmd` shell expands `%NAME%` inside double quotes; which shell runs it: `estimate, not verified`, C4-13's probe). The `command_root` token itself is outside the check. (b) The refusal names the character and a door: `register --print`, the lines placed by hand. K8 rows for each.
+- N8 is not a question to the owner and the draft does not wait for one. Every option of F-PR1 keeps one fixed name in the project ((b) a fixed file, (c) loses a moved `work_root`), so there is no choice of hers to make; the marker is the factory's own anchor, and `work_root` moves everything else. It is told to her in this section's line below; she may cancel. No node PATHRES-1b.
+- N1, N2, N6, N7, N9 as the critic prescribes.
+- Rounds: one fix round, then one re-review of the fix diff only. A blocker there returns here.
+
 ## Told to the owner
+- L-189JGZ: the factory's one path resolver -- the design stands. One thing for her to know, not a question: the factory always keeps one folder `.light-factory/` in the project root holding its knowledge file; this folder cannot be moved, everything else moves with the work-folder setting. She may cancel it.
 - L-188JGZ: the gaps of the stage-4 document check (the manual-pass report) -- the design stands; two holes opened by earlier fixes are closed: a report no critic read never passes on mere presence, and the check-to-group link has one home.
 - L-187JGZ (D-51HOU): test cases and autotests at stage 4 (her flow of 08.12) -- the flow stands; a hole closed: a case with several defects found at once would never have gone back to its author; now the limit counts the author's rework launches, not defect lines. Fixes after the critic also run in parallel, as she said.
 - L-179JGZ: the consent part of the unknown-harness hooks (HP-1b) had two rejects; the design stands; the seam fault was mine (the split named a state no session can see); one last short review.
