@@ -46,4 +46,4 @@ The factory stops for the person only at: a critical question; the sources list 
 decided by the owner: forge/owner-words.yaml
 For factory work, read [the factory description and acceptance](FACTORY.md) before applying a card
 Factory coding waits for every scenario to pass a manual spec review and for a common architecture to be agreed
-phase 1: the forge 2 skeleton is being built; the session moved to forge 2 -- 2026-11-27
+state: order, milestones and priority of work -- forge/worklist.yaml

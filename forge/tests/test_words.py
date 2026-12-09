@@ -14,7 +14,7 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import words  # noqa: E402
 
-BOOT_OK = ("decided by the owner: forge/owner-words.yaml\nphase 1: build -- 2026-11-26\n# Heading\n"
+BOOT_OK = ("decided by the owner: forge/owner-words.yaml\nstate: order, milestones and priority of work -- forge/worklist.yaml\n# Heading\n"
            "## Sub\na plan line (plan 3.2)\n")
 P31 = "".join("- P%d: t\n" % i for i in range(1, 32))  # plan record S7: P1-P31, one line each
 
@@ -93,10 +93,10 @@ CHECK = [  # (records, files, exit, fragments in the output, expected from)
     ([FORGE, rec(3, id="D-3", kind="decision", text="t", decided_by="lead", rests_on=["W-1"], words=None, scope_by="lead")],
      {"forge/BOOT.md": BOOT_OK + "x (D-3) (plan 3.2)\n"}, 1, ["BOOT.md:6: decision cited as owner's word"],
      "t-2028 F5 class: a live D id before a resolving plan citation is still refused"),
-    ([FORGE, rec(49)], {"forge/BOOT.md": BOOT_OK.replace("build", "x (W-49)")}, 1, ["BOOT.md:2: owner word on BOOT: cite the plan item"],
+    ([FORGE, rec(49)], {"forge/BOOT.md": BOOT_OK.replace("priority", "x (W-49)")}, 1, ["BOOT.md:2: owner word on BOOT: cite the plan item"],
      "critic t-2030 F6: an exempt phase line holding a W id is refused, not exempt"),
     ([FORGE, rec(3, id="D-3", kind="decision", text="t", decided_by="lead", rests_on=["W-1"], words=None, scope_by="lead")],
-     {"forge/BOOT.md": BOOT_OK.replace("build", "x (D-3)")}, 1, ["BOOT.md:2: decision cited as owner's word"],
+     {"forge/BOOT.md": BOOT_OK.replace("priority", "x (D-3)")}, 1, ["BOOT.md:2: decision cited as owner's word"],
      "critic t-2034 M3-D: an exempt phase line holding a D id is refused, not exempt"),
     ([FORGE, rec(49), rec(3, id="D-3", kind="decision", text="t", decided_by="lead", rests_on=["W-1"], words=None, scope_by="lead")],
      {"forge/BOOT.md": BOOT_OK + "x (D-3) (W-49) (plan 3.2)\n"}, 1, ["BOOT.md:6: owner word on BOOT: cite the plan item"],
@@ -136,6 +136,26 @@ CHECK = [  # (records, files, exit, fragments in the output, expected from)
 def test_check(tmp_path, records, files, code, frags, source):
     got, out = run(world(tmp_path, records, files), "check")
     assert got == code and all(f in out for f in frags), out
+
+
+PTR = "state: order, milestones and priority of work -- forge/worklist.yaml"
+BOOT_STATE = [  # (BOOT text, fragments expected in the output, expected from)
+    (BOOT_OK, ["0 citations"], "N9 F13 (a), K-h: the pointer once -> green"),
+    (BOOT_OK.replace(PTR + "\n", ""), ["exempt line 2 must stand exactly once, found 0"], "K-h: pointer absent -> found 0"),
+    (BOOT_OK + PTR + "\n", ["exempt line 2 must stand exactly once, found 2"], "K-h: pointer twice -> found 2"),
+    (BOOT_OK + "phase 2: x -- 2026-12-10\n", ["BOOT.md:6: order of work on BOOT"], "K-i: a phase line beside the pointer"),
+    (BOOT_OK.replace(PTR, "state: phase 2 open, N7 next -- forge/worklist.yaml"), ["found 0", "BOOT.md:2: order of work on BOOT"],
+     "K-i, s9: a state line with other content is no pointer and red"),
+    (BOOT_OK + "state: phase 2 open, N7 next -- forge/worklist.yaml\n", ["BOOT.md:6: order of work on BOOT"], "K-i: a second state line"),
+    (BOOT_OK.replace("forge/worklist.yaml", "forge/plan.md"), ["found 0"],
+     "K-h: the pointer naming forge/plan.md is an edited pointer"),
+]
+
+
+@pytest.mark.parametrize("text,frags,source", BOOT_STATE)
+def test_boot_state_line(tmp_path, text, frags, source):
+    got, out = run(world(tmp_path, [FORGE], {"forge/BOOT.md": text}), "check")
+    assert all(f in out for f in frags) and (got == 0) == (frags == ["0 citations"]), out
 
 
 BAD = [  # (mutation of a valid word record, fragment of the refusal, expected from)

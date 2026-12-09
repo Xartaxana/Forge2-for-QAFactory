@@ -64,7 +64,9 @@ SUPERSEDED_DOOR = "(door: cite the newer record named here)"
 # N1: an id-like token is judged by journal.id_form; a malformed one (a two-letter tag) is red, never skipped unseen
 CITE_RE = re.compile(r"(?<![\w-])([WD])-([1-9][A-Za-z0-9]*)\b")
 CASE_W_RE = re.compile(r"\(case:\s*(W-[^)]*)\)")
-EXEMPT = (re.compile(r"decided by the owner: forge/owner-words\.yaml"), re.compile(r"phase \d+: .+ -- \S+"))
+# N9 (K-h): the one state line is a pointer to the work list; its text is the Architect's, an edit of it needs a new STATE_LINE
+STATE_LINE = "state: order, milestones and priority of work -- forge/worklist.yaml"
+EXEMPT = (re.compile(r"decided by the owner: forge/owner-words\.yaml"), re.compile(re.escape(STATE_LINE)))
 # slimming pass 3 (archive scope): forge/archive is history, a cite there is never judged
 EXEMPT_DIRS = ("forge/specs", "forge/tests", "forge/archive")
 # B11: the work list holds forge and factory tasks alike, so a cite there is judged for existence and liveness, never for scope mismatch
@@ -354,7 +356,7 @@ class PlanAbsent(Exception):
 
 
 def boot_line(root, s):
-    """The class of one BOOT line: an exempt marker, `ok`, or the red text (B1's classes: plan, exempt; no word class)."""
+    """The class of one BOOT line: an exempt marker, `ok`, or the red text (B1's classes: plan, exempt, order of work; no word class)."""
     m = re.search(r"\(plan (\S+)\)$", s)
     # t-2025 F3, t-2028 F5: the page states principles, her words stay records (W-101); a W or D id anywhere is refused
     kinds = {c.group(1) for c in CITE_RE.finditer(s)}
@@ -366,6 +368,9 @@ def boot_line(root, s):
     for i, pat in enumerate(EXEMPT):
         if pat.fullmatch(s):
             return "exempt:%d" % i
+    # N9 (K-i): any other `phase <n>:` or `state:` line is a second copy of the order of work
+    if re.match(r"(phase \d+|state):", s):
+        return "order of work on BOOT: it lives in forge/worklist.yaml (door: a milestone or number through worklist.py)"
     if m:
         return {True: "ok", False: "plan id absent: " + m.group(1), None: "plan copy unreadable"}[plan_key_ok(root, m.group(1))]
     # a BOOT (P<n>) is judged by principle_findings (BOOT is in P_FILES): a second reader printed the red line twice
