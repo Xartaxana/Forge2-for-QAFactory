@@ -240,7 +240,18 @@ Decision D-51HOU. Judged as a task first (W-373), the verdict of critic t-9836JG
 - N2-N6 as prescribed. Size: the two Revision blocks leave TC-1a (provenance is git and the seams file); else the return loop moves by R17's rule.
 - Rounds: one fix round by the Lead, one re-review of the fix diff only; a blocker returns here.
 
+## L-188JGZ tests-row gaps draft (L-181JGZ, L-182JGZ) after two rejects: the design stands, the Lead's two fixes taken, one last round
+
+No decision record. Judged as a task first (W-373), the verdict of critic t-9845JGZ read whole: the five blockers of r0 are fixed; N1 and N2 were opened by those fixes and each has one right fix, the one the critic and the Lead both name.
+
+- N1: D1's sha half is narrowed by data, not by occurrence: each due document whose `when` stage has a critic (C3-2 `critic` not `none`); `understanding` presence only. C3-3 `doc_seen` is edited in the same passage set, so D1 keeps one text.
+- N1, the move after the debt: an owed report written in a fix round after the rounds are spent is the same class as a document changed after the critic's last round. The K12 row names that existing road (C4-1, the last round reached); no new road, and never a pass on presence.
+- N2: `group_checks(story, group)` gets its home in C3-1 (Library passage: live expectation, none -> the one group, a key and a `test_record.py` row); `context.py --group` is named as its caller in C3-2's stream. One join, no second one left "through a seam".
+- N3-N6 as the critic prescribes; N5's order line (TR15 before PATHRES-1 PR-P31) goes into the Head.
+- Rounds: one fix round, then one re-review of the fix diff only (N1-N6 and the K12 rows). A blocker there returns here.
+
 ## Told to the owner
+- L-188JGZ: the gaps of the stage-4 document check (the manual-pass report) -- the design stands; two holes opened by earlier fixes are closed: a report no critic read never passes on mere presence, and the check-to-group link has one home.
 - L-187JGZ (D-51HOU): test cases and autotests at stage 4 (her flow of 08.12) -- the flow stands; a hole closed: a case with several defects found at once would never have gone back to its author; now the limit counts the author's rework launches, not defect lines. Fixes after the critic also run in parallel, as she said.
 - L-179JGZ: the consent part of the unknown-harness hooks (HP-1b) had two rejects; the design stands; the seam fault was mine (the split named a state no session can see); one last short review.
 - L-177JGZ (D-50HOU): the design of hooks for an unknown harness (her item 8 of 08.12) stands; its draft held three works in one file and is split in three; until the consent part lands the factory only prints the registration and never writes it.
