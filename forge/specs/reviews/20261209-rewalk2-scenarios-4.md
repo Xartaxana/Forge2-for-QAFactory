@@ -1,6 +1,6 @@
 # Re-walk 2 of the scenarios of 27-28.11, share 4: open seams O1-O4, parallel runs 1-4, filed-bug check (critic t-9853JGZ)
 
-Base: spec at a5ab29f (HEAD f78a13f, no spec change since a5ab29f); the apply is b7e6165 (`git diff c3c2eaa b7e6165`); the earlier re-walk fixes are 6a59291. Previous verdict: `forge/specs/reviews/20261208-rewalk-scenarios-4.md` (t-9727, unfit: F1, F2). Legend kept: "path holds" = the spec gives the executor the authority and a way to the result (an honest partial result counts); "open" = the executor would decide for the spec. "apply: yes/no" = whether b7e6165 changed that row's path.
+Base: spec at a5ab29f (HEAD f78a13f, no spec change since a5ab29f; the Lead's 44af5cb passages re-read, see Seam notes); the apply is b7e6165 (`git diff c3c2eaa b7e6165`); the earlier re-walk fixes are 6a59291. Previous verdict: `forge/specs/reviews/20261208-rewalk-scenarios-4.md` (t-9727, unfit: F1, F2). Legend kept: "path holds" = the spec gives the executor the authority and a way to the result (an honest partial result counts); "open" = the executor would decide for the spec. "apply: yes/no" = whether b7e6165 changed that row's path.
 
 **Verdict: fit_with_fixes -- 0 blocking findings, 3 non-blocking (N1-N3). F1 and F2 of t-9727 are closed (at 6a59291; they still hold after today's apply). F3, F4 and F5 are closed too.**
 
@@ -43,6 +43,8 @@ Output: a hung create can sit with no `unknown` row, and no state reaches her. T
 ## Seam and class notes
 - F2 (t-9727) closure, both worlds. Producer: the delivery launch (`run_stage.py`, kind `delivery`, A1 row, `FACTORY_KIND=delivery`). Readers: the C4-5 hook, X5, C3-7, C4-3 (`notice`, `delivery_blocked`). Each names the other. The PN-2 road before the end (`opens: story`) is one row of C4-3, read through `record.permitted(..., opens="story")`. No second permission store.
 - TC-1a2's case door inside the delivery launch (refused, then the case author, one G4.C round, then one `retry`; stage `held`, never `exited`) keeps the O2 states. A mismatch again leads to `not_sent` with its why (C4-1 `at_stop`, C4-8 K3).
+- Lead note, re-read at 44af5cb (SF2, SF6, SF9a, SF11b, INS-P11, INS-P13): the C4-3 DISAGREEMENT bullet ends "Free words never become `allow`, `accept`, `factory_does`, a pass or a waiver", which agrees with O2 (leave only by `allow`) and O3 (a pass only by `accept`; revocation through `ask.py stale`). Its G6.P FIXES (`report` relaunched, the stop asked again) comes before the delivery launch, so frame 2a `at_stop` is not crossed. G1.5 and the `sources_check` row are scoped to `sources`, outside these rows. INS-P11 (door wording) and INS-P13 (C0-4 prepare) touch no row here. All 13 verdict lines stand.
+- N1 is one class with t-9852JGZ F1 (same C4-1 route-`none` brief line: re-check `unknown` rows after a cut). One fix round on that line should carry both clauses.
 - No holding key was renamed or removed (K-ids re-resolved at HEAD).
 - class completeness: axes walked:
   - (1) a write after the last stop, per launch mode: route `story` holds (delivery launch); route `none` gives N1; comparison and night have no outward write (frame 2e).
