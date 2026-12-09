@@ -339,6 +339,8 @@
     {"id": "L-200HOU", "feature": "arch", "title": "Чистка 2: дизайнеры переводят решения D-54HOU/D-55HOU в точные правки, критик, наложение", "source": "worklist.yaml", "ownerIds": ["W-419HOU", "D-54HOU", "D-55HOU", "W-420HOU", "D-56HOU"]},
     {"id": "L-201JGZ", "feature": "arch", "title": "Дирижёр вне черновиков чистки 2: план, обзор, принципы, архитектура, навык idea-goal — решает архитектор", "source": "worklist.yaml", "ownerIds": ["W-419HOU", "W-421HOU"]},
     {"id": "L-202JGZ", "feature": "arch", "title": "Чистка 3: решить мелкие кандидаты, отложенные второй чисткой — архитектор", "source": "worklist.yaml", "ownerIds": ["W-422JGZ"]},
+    {"id": "L-203HOU", "feature": "arch", "title": "Чистка 3: наложение (история вон, архив, правки, мелкие кандидаты, свёртка поправок) — ведущий", "source": "worklist.yaml", "ownerIds": ["W-422JGZ", "W-423HOU", "W-424HOU", "D-57HOU"]},
+    {"id": "L-204HOU", "feature": "arch", "title": "Одно описание фабрики для владелицы со схемами — архитектор", "source": "worklist.yaml", "ownerIds": ["W-424HOU"]},
     {"id": "L-162JGZ", "feature": "dispatch", "title": "Двери в текстах отказа, называющих номер записи: refs, carry, words, pre-push", "source": "worklist.yaml"},
     {"id": "L-163JGZ", "feature": "dispatch", "title": "Номера записей N2: вопрос Архитектору после второго отказа критика", "source": "worklist.yaml", "ownerIds": ["W-390"]},
     {"id": "L-164JGZ", "feature": "arch", "title": "После внесения повторного прохода: три уточнения (повисшая отправка, повтор с отказом, нечитаемый хост) и вопрос Архитектору о неисправимом долге X5", "source": "worklist.yaml", "ownerIds": ["D-45HOU", "D-47HOU", "D-49HOU"]},

@@ -1,0 +1,29 @@
+# History taken out of 20261125-forge2-light-factory-spec-part4b-2.md (pass 3, R2 (a), D-57HOU, 09.12.2026)
+
+Moved verbatim; never edited again; answers only "why".
+
+## 7. Trail
+- r0 read: plan v1.8 lines 911-955, 1032-1222, 1374-1672, 1940-2047; frame whole (370 lines); part 2 whole; part 2b 60-84; part 3 150-184; part 3b 60-79; audit 1-186; `docs/TESTING.md` 36-95, 217-256; `docs/tasks/handoffs/20261125-forge2-recon-owner-words.md` 1-18, 140-162; `ai-packages/qa-factory/design/architecture.md` 160-249.
+- r1 read (t-1931): this file whole; verdict `docs/tasks/specs/reviews/t-1928-forge2-part4b-critic.md` whole; plan at 48fc63155 lines 1060-1067, 1600-1849, 2186-2268 and its heading list; part 2 lines 17-26, 60-69, 80-140; part 2b 68-73; part 3 8-17; frame 244-253, 298-303; part 4 18-23 (A1: `cap_warning`, `cut`, context size, the seam with t-1930); `docs/OWNER_PRINCIPLES.md:48-59` (P18 whole); `tools/agent_budget.py:1-70`; `.claude/skills/session-retro/SKILL.md:1-80`; `.claude/skills/session-handoff/SKILL.md:1-50`; audit 176-205.
+- Measured by me (Grep/Read): SessionStart `source` with `compact` handled at `C:/QAFactory/forge-repo/tools/session_context.py:1081-1106` and the hook registered at `.claude/settings.json:5-14` (r0); worker caps 250000/400000, main 300000, main step 50000, STOP moves incl. plain git at `tools/agent_budget.py:37-49`, worker key `agent_id` only at `:6-15`, context = input + cache creation + cache read at `:16-17` (r1); the plan's numbered items sit under `###` headings (`### 3.` at plan:1042, item `5.` at plan:1063; Grep `^#+ .*3\.9|^3\.9`: 0 hits, control `^#+ ` on the same file: 40+ hits) -- B1 class 2 is defined on that form; part 2 C2-7 compares "in every fingerprint field but the prompt" (part2b:70) -- B1 uses the same with `source commits`; no `--event` member list anywhere in the spec files (Grep `--event|journal\.py|event \``: only C1-4's "closed list" and part4b hits) -- F12 holds.
+- `facts:` used (Lead's, t-1931): HEAD 48fc63155; v1.10 block plan:1628-1702; part 4b 8 cards, 36545 B at r0; frame P18 at spec:63; P18 two sources at `docs/OWNER_PRINCIPLES.md:52-54`; part3:13 unreplaced; C1-4 journal fields part2:109; pre-push runs `ci.py`, secret scan pre-commit (part2:117); `not built` edge part2:130; three old repositories PRIVATE (measured 25.11 21:23); skills `session-handoff`, `session-retro`; audit 4.1 at line 180.
+- Estimates (Lead commands): whether a PreCompact hook's output reaches the model (harness docs; nothing rests on it); headless warning channel for F84 (a) (`claude --help`); whether the harness reports a cost figure on the subscription contour (F100: a headless run's JSON output); whether GitHub push protection refuses literal fixture tokens (no fixture holds one either way); B9 tool size and the Lead's minutes; this file's size (r1 exceeds 40000 bytes, allowed by the dispatch: the Lead splits by cards): `python -B -c "import os,sys;print(os.path.getsize(sys.argv[1]))" docs/tasks/specs/20261125-forge2-light-factory-spec-part4b.md`.
+- Noticed, not in scope: the owner's 21:13 word "выключи их" (the old forge's nightly CI jobs) has no node in this file (old forge, not forge 2); her 21:13 "Да пуш в новый репозиторий" -- which repository is "new" is open in the plan (plan:2256-2257), B8's first push waits on that and on question 10.
+
+
+## Fix round r1
+- F1: fixed at B1, B3 -- BOOT lines are owner words `(W-<n>)` or plan lines `(plan <id>)`, the state and pointer lines exempt by name, enforced by `words.py check`, a decision never signed as her word.
+- F2: fixed at B1 -- read-only tools in both arms, answer cost per arm beside hits, a spread margin in K5 with `no difference`/`worse`, the `without` arm a named commit and `compare`'s one differing field `source commits`.
+- F3: fixed at B1, B2 -- answers neutralised and labelled X/Y by lot, the `without` arm's hook prints nothing of BOOT (`FORGE_EVAL_ARM`), `unsure` resolved by a second blind critic, else miss.
+- F4: fixed at B4 -- P18 kept whole: the harness figure stays as `harness_cost`, agreement within the rate rounding or a range with a finding; the one-source case returned as fork F100.
+- F5: fixed at B4 -- part3:13 replaced and listed in section 5.
+- F6: fixed at B4 -- per-agent price in C4-7, per-model tokens or `unmeasured: mixed models`, `--journal` replaced by `--run` over the copied factory journal, C4-7 K3 key-level, `add-rate` the one writer with the append-only job `rates`, `rates_sha` replaced by `rate_rows`.
+- F7: fixed at B3 -- record kinds `word` (`W-<n>`, verbatim) and `decision` (`D-<n>`, `decided_by`, `rests_on`), a decision citable but never as her word.
+- F8: fixed at B3 -- a mismatch against a `scope_by: lead` record is listed for the owner, red only when she named the scope.
+- F9: fixed at B3 -- separate `asked` and `carrier` fields; words accepted at 8192 bytes, refused at 8193.
+- F10: fixed at B5, B2 -- call-boundary residual named, stop duty in `CLAUDE.md`, `role:`/`caps:` dispatch lines, role and handoff path read from the dispatch, plain git at cut, main warn step carried, `hook_failed` event, K3 next move, events `cap_warning`/`cut` and the context-size measure shared with A1.
+- F11: fixed at B8 -- pre-push and CI row `secrets` scan the whole pushed range, fixtures built at run time, `not_built` a shrink-only named state with `all-green` printing it, exit 3 red on Actions, F88 a pre-push key, old repositories measured private, Order texts written in full.
+- F12: fixed at B2 -- the whole closed event list of C1-4 stated once with producers.
+- F13: fixed at B6, B7 -- residuals named: the Lead skipping the return before review; a false "unseen: nothing".
+- Lead edits after r1 (25.11 ~21:45): B9 accepted by the owner's word and extended by the old retro prompt's questions, the chat list and the raw-material rule; B10 added on the owner's word; F100 (a) decided.
+

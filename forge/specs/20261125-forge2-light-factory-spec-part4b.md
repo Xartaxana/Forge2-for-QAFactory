@@ -2,23 +2,6 @@ Files: this part is split by cards into 4 files, read in this order: `20261125-f
 
 Amendment part 4b: forge 2 side of the v1.6-v1.8 round (t-1926, F19; r0 25.11.2026; r1 = t-1931, fix round of the critic verdict t-1928). Amends frame `docs/tasks/specs/20261125-forge2-light-factory-spec.md` r2 and parts 2-3b by pointer (`amends:` names the line or key replaced; the Lead applies it). Intent: plan v1.8 (481d9dfb4) 3.9-3.12, 1g.9, "Reshila sama" v1.6-v1.8, owner records 19:20 and 20:50; r1: plan v1.10 (48fc63155, plan:1678-1698, cited as `v1.10:<line>`), question 11 (48fc63155, plan:1713-1724), owner records 20:56 and 21:22 (48fc63155, plan:2220-2229, 2259-2264); evidence: `docs/tasks/specs/reports/20261125-forge2-ideas-audit.md` section 4. Paths relative to `C:/QAFactory/forge2-repo/` unless absolute; `spec:`, `part2:`, `part2b:`, `part3:`, `part3b:`, `plan:`, `audit:` = those files by line (`plan:` pinned to 481d9dfb4 unless marked `v1.10:` or 48fc63155).
 
-## Revision r1
-Full rewrite (rule 8 (d): every card and section 1 touched). One line per finding; the closing table is the last section "Fix round r1".
-- F1 -> BOOT lines of two classes (owner word W-id, plan line plan id), state and pointer lines exempt by name; the class rule lives in `words.py check` -> B1, B3, section 1
-- F2 -> eval tool policy (read-only tools), answer cost per arm, margin verdict, `without` arm as a named second commit, `compare` differing field `source` -> B1
-- F3 -> answers neutralised, X/Y by lot, `without` hook silent on BOOT, `unsure` by a second blind critic -> B1, B2
-- F4 -> P18 kept whole: two sources (tokens x rate, harness figure kept as `harness_cost`), range on disagreement -> B4, section 1, fork F100
-- F5 -> part3:13 replaced -> B4, section 5
-- F6 -> per-agent price, per-model tokens, `--journal` input named, key-level C4-7 K3, `rates.yaml` writer and append-only job, `rates_sha` replaced -> B4, section 1
-- F7 -> record kinds `word` (`W-<n>`) and `decision` (`D-<n>`) -> B3
-- F8 -> mismatch against a `scope_by: lead` record listed for the owner, not red -> B3
-- F9 -> fields `asked` and `carrier`; words limit 8192 bytes -> B3
-- F10 -> wall residual named; stop duty in `CLAUDE.md`; `role:`/`caps:` dispatch lines; handoff path from the dispatch; plain git at stop; main warn step; `hook_failed`; K3 next move; names `cap_warning`/`cut`, measure = context size -> B5, B2
-- F11 -> range secret scan at pre-push and CI row `secrets`; run-time fixtures; `not_built` shrink-only state; exit 3 on Actions red; F88 as a pre-push key; old repositories measured private; Order texts written -> B8, section 5
-- F12 -> the whole closed event list once -> B2 (C1-4)
-- F13 -> residuals named -> B6, B7
-- new card B9 (light session retro, question 11 (a)) -> B9, sections 1, 5, 6
-
 ## 1. Scope, invariants, owners of checks
 
 **Adds:** nine cards B1-B9 (forge side); forks F80-F89 (decided), F100. B9 waits for the owner's word (plan question 11); no card depends on it. **Not here:** factory stages, gates, person documents, caps of factory stage launches (t-1925, t-1930); the CI setup skill (phase 9).
