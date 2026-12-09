@@ -187,7 +187,7 @@ Use plan 8's acceptance to check that equivalent agent-led routes can deliver th
 - test: `factory/tests/test_case_ids.py` one table of the K6 rows, strongest first: the refusals (assertion, index, indentation, unpaired line, part token, no receipt, unsnapped file, ref, no snapshot, no form), then the snapshot kept, retaken only when missing, then the passing edits (a CRLF insert among them) | gap 14, K6, K7; witnesses otherwise: `test_record.py` K12, K13 (C3-1), and the phase-5 manual walk of the three-item publication (acceptance).
 
 ### C4-12 Onboarding: the route, its stage, the topics, the look and at most ten questions
-- amends: frame 2b, 2g, 3, 4, 5; C2-2 (6); C3-1; C3-2; C3-3; C3-6; A10; A19 (Delivers); C4-1; C4-3; C4-11. Passages: section 3 of `forge/specs/20261208-onboarding-card-draft.md`.
+- amends: frame 2b, 2g, 3, 4, 5; C2-2 (6); C3-1; C3-2; C3-3; C3-6; A10; A19 (Delivers); C4-1; C4-3; C4-11. Passages: section 3 of `forge/archive/20261208-onboarding-card-draft.md`.
 - Delivers:
   - `routes.yaml` row `onboarding: [onboard]`.
   - `stages.yaml` row `onboard` as C3-2's stages table holds it: reads none; leaves required `findings`, `exits`; craft `onboarding`; exit OB.1; no critic, no stop; `parallel_max` 1, `questions_max` 10 (BOOT provision 6).
@@ -254,7 +254,7 @@ Use plan 8's acceptance to check that equivalent agent-led routes can deliver th
 - third question: `host_adapter.py` `profile set`, `probe`, `register --write` -- safety and launch acceptance; stay. `probe_state` -- the one reader; stays.
 - Acceptance: Claude Code (shipped) and Codex (no shipped profile until phase 9): profile step, onboarding, one story to its report; counted: points PROVED/UNPROVEN with receipts, questions (1 or 0), package files changed (0), probe tokens and time.
 - DoD (builder): narrow Go tests of the `host_adapter`, `run_stage` and hooks packages only (frame D-40: `test_hooks.py` maps to the hooks package; CLAUDE.md narrow target); the C1-2 counter; the RULES change check: section 1's lists walked in the report.
-- manifest: `designer: forge/specs/20261208-unknown-harness-profile-draft.md` once accepted; `manifest-skip: none`.
+- manifest: `designer: forge/archive/20261208-unknown-harness-profile-draft.md` once accepted; `manifest-skip: none`.
 
 ### C4-14 Install: the package copied into the project, one sentence to follow START.md, for every harness alike
 - amends: frame 1 (layout paragraph), 4 index, 6 worlds, 8; C1-8 Delivers (8); A19 amends line, Delivers, AR-16 exceptions, keys, test, project differs; A12 `write_work`; C4-5 edges; doors of C3-2, A13, A26, C4-9; C0-4 `prepare` (in HP-1c); forge/COORDINATOR.md Release. Passages: section 3 of `forge/specs/20261208-ins1-install-entry-draft.md`.
