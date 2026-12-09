@@ -282,7 +282,16 @@ No decision record. Round four drafted N7-N11 in place and the draft no longer f
 - Review. Draft 1 holds logic no critic has read (`stage_groups`, TR32 at C4-1 `waiting`, the `None` call): one critic pass as a plan, on that draft only. Draft 2 is the remainder moved verbatim with the critic's own texts for N9-N11: the Lead checks by commands (each Old once in its base, `refs.py check` green, each file under the cap, no passage in both files and none missing, by a script over the passage ids).
 - A blocker in draft 1's pass is fixed once by the Lead and checked by the Lead; it does not hold draft 2's check, only its apply.
 
+## L-194JGZ slimming pass over C4-1, C4-3, C3-1, C4-5 (W-418JGZ): eight cuts, a draft of 33 passages
+
+Decision D-52HOU; draft forge/specs/20261209-slimming-pass-draft.md. The four cards were read whole. Most of their weight is a gate, security or an owner's word and stays (named in the draft's section 3); eight mechanisms go: the after-G6.P repair of a changed case, the report rewrite after a write made without permission (my D-49HOU clause, amended), the build hunt at a resume, the wording check of messages, the non-UTF-8 machinery and the row cap of the record, the relaunch for an unasked unknown, and `bind`. C4-5 is not cut: it is the write fence and the secret gate.
+
+- Estimates (`estimate, not verified`), nonblank Go production lines after the pass: C4-1 1,600; C4-3 1,100; C3-1 900; C4-5 800. The base of L-193JGZ's signal.
+- The Lead: one critic pass on the draft as a plan, then the apply with the seams of its section 5.
+- The pass covered 36% of the code-card text; the draft's section 7 names what a second pass would read.
+
 ## Told to the owner
+- L-194JGZ (D-52HOU): the slimming pass she ordered is drafted -- eight mechanisms cut from the four heaviest code cards, the rest kept as gates, security or her own words; my estimate for the four cards is about 4,400 lines of code after the cut (not verified until the first code is written).
 - L-189JGZ: the factory's one path resolver -- the design stands. One thing for her to know, not a question: the factory always keeps one folder `.light-factory/` in the project root holding its knowledge file; this folder cannot be moved, everything else moves with the work-folder setting. She may cancel it.
 - L-188JGZ: the gaps of the stage-4 document check (the manual-pass report) -- the design stands; two holes opened by earlier fixes are closed: a report no critic read never passes on mere presence, and the check-to-group link has one home.
 - L-187JGZ (D-51HOU): test cases and autotests at stage 4 (her flow of 08.12) -- the flow stands; a hole closed: a case with several defects found at once would never have gone back to its author; now the limit counts the author's rework launches, not defect lines. Fixes after the critic also run in parallel, as she said.
