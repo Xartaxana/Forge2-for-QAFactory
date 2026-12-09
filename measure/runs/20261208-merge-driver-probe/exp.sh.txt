@@ -1,0 +1,15 @@
+set -u
+D=$(pwd); rm -rf r; git init -q r; cd r; git config user.email a@b; git config user.name t
+mk(){ python3 $D/mk.py "$@"; }
+echo 'store.yaml merge=forge-store' > .gitattributes; mk store.yaml L-1; echo x > f.txt
+git add .gitattributes store.yaml f.txt; git commit -qm base
+git checkout -qb arch; mk store.yaml L-2ABC; echo arch > g.txt; git add store.yaml g.txt; git commit -qm arch
+git checkout -q master; mk store.yaml L-2XYZ; echo y >> f.txt; git add store.yaml f.txt; git commit -qm lead
+echo "--- no driver configured"; git merge --no-edit arch >/dev/null 2>&1; echo exit $?; git ls-files -u | cut -c1-70; git merge --abort
+echo "--- driver configured, store dirty"; git config merge.forge-store.driver "python3 $D/drv.py %O %A %B"; mk store.yaml L-3XYZ
+git merge --no-edit arch > o.txt 2>&1; echo "exit $?"; tail -2 o.txt; rm o.txt
+git add store.yaml; git commit -qm lead2
+echo "--- driver configured, clean"; git merge --no-edit arch > o.txt 2>&1; echo "exit $?"; tail -1 o.txt; rm o.txt
+python3 -c "import json;print([r['id'] for r in json.load(open('store.yaml'))['records']])"; git log --format='parents %p' -1; ls; git status --short
+echo "--- driver fails"; git reset -q --hard HEAD~1; git config merge.forge-store.driver "python3 $D/drv.py %O %A %B --fail"
+git merge --no-edit arch > o.txt 2>&1; echo "exit $?"; tail -2 o.txt; rm o.txt; git ls-files -u | wc -l; git --version

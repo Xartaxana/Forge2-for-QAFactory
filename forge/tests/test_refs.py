@@ -19,7 +19,7 @@ ALLOW = {"file": "rules/r.md", "token": "example.com:8080", "reason": "a host"}
 CFG = {"scan": [{"glob": "forge/specs/*.md"}, {"glob": "rules/*.md"}, {"glob": "AGENTS.md"}], "line_ok": [{"glob": "logs/journal/*.jsonl"}],
        "code_kinds": [{"glob": "**/*.py", "comment": "#"}, {"glob": "**/*.mjs", "comment": "//"}], "card_id": "A<n> | B<n> | C<d>-<n>", "line_ref_aliases": ["part2", "part3", "part9"],
        "path_scan": ["rules/*.md"], "path_suffixes": [".md", ".py"], "local_roots": ["C:/Other/repo"]}
-PLAN = "forge/specs/20261125-forge2-light-factory-plan.md"
+PLAN = "forge/archive/20261125-forge2-light-factory-plan.md"
 SPEC = "### B1 one\n- owns: forge/tools/a.py\n### B2 two\n"
 sha = lambda text: hashlib.sha256(text.encode()).hexdigest()
 SRC = {"forge/specs/SOURCES.md": "| file | sha256 |\n|---|---|\n| c.md | %s |\n" % sha("orig")}
@@ -43,6 +43,10 @@ ROWS = [
     # carrier narrowing: a line ref passes only into a pinned SOURCES row or outside the repository; list fields are judged too
     ({"forge/owner-words.yaml": WORDS % ("carrier", "forge/specs/c.md" + ":1901"), "forge/specs/c.md": "### B3 c\n", **SRC1}, {}, ["check"], 0, "green"),
     ({"forge/owner-words.yaml": WORDS % ("carrier", "/Elsewhere/repo/x.md" + ":7")}, {}, ["check"], 0, "green"),
+    # slimming pass 3: a moved spec resolves at its archive twin, line number not judged; absent at both is red naming both
+    ({"forge/owner-words.yaml": WORDS % ("carrier", "forge/specs/reviews/m.md" + ":9"), "forge/archive/reviews/m.md": "x\n"}, {}, ["check"], 0, "green"),
+    ({"forge/owner-words.yaml": WORDS % ("carrier", "forge/specs/reviews/m.md" + ":9")}, {}, ["check"], 1,
+     "(absent at forge/specs/reviews/m.md and at forge/archive/reviews/m.md)"),
     ({"forge/owner-words.yaml": WORDS % ("carrier", "forge/specs/s.md" + ":5")}, {}, ["check"], 1, "W-1: carrier: line reference forge/specs/s.md:5"),
     ({"forge/owner-words.yaml": WORDS.replace('"%s": "%s"', '"executed_in": ["a/b.py:9"]')}, {}, ["check"], 1, "W-1: executed_in: line reference a/b.py:9"),
     # L-55: every line of a SOURCES.md table is read or named (row text), a blank line ends a table
@@ -70,15 +74,26 @@ ROWS = [
     ({"rules/r.md": "example.com:8080\n"}, {"allow": [dict(ALLOW, reason="")]}, ["check"], 1, "row has no reason"),
     ({"rules/r.md": "example.com:8080\n"}, {"allow": [ALLOW]}, ["check"], 0, "green"),
     # card K1, K2, K6 and edges: a key not found exactly once is red; a broken key is red
-    ({"rules/r.md": "cites B99\n"}, {}, ["check"], 1, "rules/r.md:1: card id B99 has no heading"),
+    ({"rules/r.md": "cites B99\n"}, {}, ["check"], 1, "rules/r.md:1: card id B99 has no heading; " + refs.HEAD_DOOR),  # door by constant (L-162JGZ)
     ({"rules/r.md": "B2\n", "forge/specs/t.md": "### B2 again\n"}, {}, ["check"], 1, "forge/specs/s.md, forge/specs/t.md"),
-    ({"forge/specs/t.md": "### B5 f\n- status: deferred\n- status: withdrawn\n"}, {}, ["check"], 1, "forge/specs/t.md: card B5 has two status lines"),  # AR-27
+    ({"forge/specs/t.md": "### B5 f\n- status: deferred\n- status: withdrawn\n"}, {}, ["check"], 1, "forge/specs/t.md: card B5 has two status lines; " + refs.STATUS_DOOR),  # AR-27
     ({"rules/r.md": "cites B1 and B2 plan 3.1 and plan 3\n"}, {}, ["check"], 0, "green"),
-    ({"rules/r.md": "cites plan 3.2\n"}, {}, ["check"], 1, "plan 3.2"),
-    ({"rules/r.md": "cites L-7\n"}, {}, ["check"], 1, "cannot resolve L-7: no work list"),
+    ({"rules/r.md": "cites plan 3.2\n"}, {}, ["check"], 1, "plan 3.2` does not resolve exactly once; " + refs.PLAN_DOOR),
+    ({"rules/r.md": "cites L-7\n"}, {}, ["check"], 1, "cannot resolve L-7: no work list; " + refs.DOOR),
     ({"rules/r.md": "cites L-7\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7')\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "cites L-8\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7')\n"}, {}, ["check"], 1, "L-8: not in the list"),
     ({"rules/r.md": "cites L-7\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "sys.exit(3)\n"}, {}, ["check"], 2, "worklist.yaml unreadable"),
+    # N2 (W-390): one id grammar; a tagged L id is read whole, a token that starts like an id and fails the grammar is red
+    ({"rules/r.md": "cites L-7KQZ\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQZ')\n"}, {}, ["check"], 0, "green"),
+    ({"rules/r.md": "cites L-7\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQZ')\n"}, {}, ["check"], 1, "L-7: not in the list"),
+    ({"rules/r.md": "cites L-7KQ\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQ')\n"}, {}, ["check"], 1, "malformed id L-7KQ; " + refs.L_DOOR),
+    ({"rules/r.md": "cites L-7kqz\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQZ')\n"}, {}, ["check"], 1, "malformed id L-7kqz"),
+    ({"rules/r.md": "cites L-7KQZ-2\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQZ')\n"}, {}, ["check"], 0, "green"),
+    ({"rules/r.md": "cites https://x.org/L-7KQ and PL-12\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-1')\n"}, {}, ["check"], 0, "green"),
+    ({"rules/r.md": "cites L-07KQZ\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQ')\n"}, {}, ["check"], 1, "malformed id L-07KQZ"),
+    ({"t.py": "# card: L-7KQZ\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQZ')\n"}, {}, ["check"], 0, "green"),
+    ({"t.py": "# card: L-7KQZ\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-1')\n"}, {}, ["check"], 1, "card line names L-7KQZ: not in the work list"),
+    ({"t.py": "# card: L-7KQ\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQ')\n"}, {}, ["check"], 1, "card line names L-7KQ: malformed id"),
     # card K2: line references (an alias for every spec file present, read from the folder: t-2104 F3)
     ({"rules/r.md": "see part4b-2:45 and part5:38-49\n", "forge/specs/20261125-x-spec-part4b-2.md": "x\n", "forge/specs/20261125-x-spec-part5.md": "x\n"},
      {}, ["check"], 1, "line reference part4b-2:45"),
@@ -89,7 +104,7 @@ ROWS = [
     ({"rules/r.md": "see logs/journal/s1.jsonl:4\n"}, {}, ["check"], 0, "green"),
     # card K3 card lines: missing red, absent card red, shebang may precede, empty exempt, the widened remark forms (F9 b)
     ({"t.py": "x = 1\n"}, {}, ["check"], 1, "t.py: no `# card: <id>` line"),
-    ({"t.py": "# card: B99\n"}, {}, ["check"], 1, "card line names B99: no heading"),
+    ({"t.py": "# card: B99\n"}, {}, ["check"], 1, "card line names B99: no heading; " + refs.HEAD_DOOR),
     ({"t.py": "#!/usr/bin/python\n# card: B1\n"}, {}, ["check"], 0, "green"),
     ({"t.py": ""}, {}, ["check"], 0, "green"),
     ({"t.mjs": "// card: B2, B1\n"}, {}, ["check"], 0, "green"),
@@ -128,6 +143,11 @@ ROWS = [
     ({"rules/r.md": "`forge/specs/s.md::f` `rules/r.md#anchor` `forge/specs`\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "`C:/Other/repo/rules/r.md`\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "`D:/Elsewhere/x.md`\n"}, {}, ["check"], 0, "not judged: outside the repository"),
+    # slimming pass 3: an archived card heading resolves; the archive is not scanned; a path into it passes; two homes are red
+    ({"forge/archive/h.md": "### B9 nine\n", "rules/r.md": "B9 `forge/archive/h.md`\n"}, {}, ["check"], 0, "green"),
+    ({"forge/archive/h.md": "### B9 nine\nB77 `forge/archive/gone.md`\n"}, {}, ["check"], 0, "green"),
+    ({"forge/archive/h.md": "### B1 one\n", "rules/r.md": "B1\n"}, {}, ["check"], 1, "headings in forge/archive/h.md, forge/specs/s.md"),
+    ({"rules/r.md": "`forge/archive/gone.md`\n"}, {}, ["check"], 1, "path does not name a tracked file"),
 ]
 
 
@@ -171,3 +191,19 @@ def test_card_index_keys(tmp_path):  # the Lead's decision (C4-1): two `- keys:`
     world(str(tmp_path), {"forge/specs/s.md": "### B1 one\n- keys: K1 a\n- keys: K2 b\n### B2 two\n- keys: K3 c\n"}, {})
     idx = refs.card_index(str(tmp_path), rels=["forge/specs/s.md"])
     assert (idx["B1"]["keys"], idx["B2"]["keys"]) == ("- keys: K1 a - keys: K2 b", "- keys: K3 c")
+
+
+def test_archived_card_keeps_built_state(tmp_path):  # review t-9922 finding 1: owns are read where headings are, so archive is not `not judged`
+    world(str(tmp_path), {"forge/archive/b.md": "### B7 seven\n- owns: forge/tools/seven.py\n", "forge/tools/seven.py": "# card: B7\n"}, {})
+    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
+    nb, nj = refs.card_states(str(tmp_path))
+    assert "B7" not in nb + nj
+
+
+def test_absolute_in_repo_carrier_absent_at_both_names_both(tmp_path, capsys, monkeypatch):  # review t-9940JGZ F3: the absolute form lost the twin note
+    root = str(tmp_path)
+    monkeypatch.delenv("FORGE_BASE", raising=False)  # CI sets it; the world has no git
+    world(root, {"forge/owner-words.yaml": WORDS % ("carrier", root + "/forge/specs/gone.md:5")}, {})
+    assert refs.main(["--root", root, "check"]) == 1
+    assert "(absent at forge/specs/gone.md and at forge/archive/gone.md)" in capsys.readouterr().out

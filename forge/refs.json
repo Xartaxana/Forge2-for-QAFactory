@@ -51,6 +51,10 @@
    "comment": "//"
   },
   {
+   "glob": "**/*.go",
+   "comment": "//"
+  },
+  {
    "glob": "**/*.ps1",
    "comment": "#"
   },
@@ -84,19 +88,24 @@
  ],
  "allow": [
   {
-   "file": "forge/specs/20261126-forge2-light-factory-spec-part10.md",
-   "token": "plan 26.11",
-   "reason": "look-alike or old key in a forge 2 spec file written before B13 (seeded at landing; the Lead prunes as the files are fixed)"
+   "file": "forge/worklist.yaml",
+   "token": "L-157KQZ",
+   "reason": "record L-158's text quotes the tagged example of the new id form (W-390), well-formed and unlisted; a record's text has no tool road to change"
   },
   {
-   "file": "forge/specs/20261126-forge2-light-factory-spec-part8.md",
-   "token": "plan 26.11",
-   "reason": "look-alike or old key in a forge 2 spec file written before B13 (seeded at landing; the Lead prunes as the files are fixed)"
+   "file": "forge/COORDINATOR.md",
+   "token": "forge/tools/factory_build.py",
+   "reason": "a path card C1-8 creates (Go follow-ups apply 08.12.2026, D-44); the row goes when C1-8 lands"
   },
   {
-   "file": "forge/specs/20261126-forge2-light-factory-spec-part9.md",
-   "token": "plan 26.11",
-   "reason": "look-alike or old key in a forge 2 spec file written before B13 (seeded at landing; the Lead prunes as the files are fixed)"
+   "file": "forge/TESTING.md",
+   "token": "factory/hooks/",
+   "reason": "a factory code root with no file yet (G31, D-44); the row goes when the root holds a tracked file"
+  },
+  {
+   "file": "forge/TESTING.md",
+   "token": "factory/cmd/",
+   "reason": "a factory code root card C1-8 creates (G31, D-44); the row goes when C1-8 lands"
   },
   {
    "file": ".claude/agents/builder.md",
@@ -122,11 +131,6 @@
    "file": "forge/COORDINATOR.md",
    "token": ".md",
    "reason": "a suffix named in prose"
-  },
-  {
-   "file": "forge/COORDINATOR.md",
-   "token": "forge/specs/archive/",
-   "reason": "directory named before it holds a tracked file"
   },
   {
    "file": "forge/TESTING.md",
@@ -179,9 +183,9 @@
    "reason": "Exact historical carrier in three synthetic exam answers, kept verbatim for scoring. The citation belongs to the examinee sample."
   },
   {
-   "file": "forge/specs/20261125-forge2-light-factory-spec-part2.md",
-   "token": "plan 16",
-   "reason": "old line range of the plan (\"plan 16-45\") in the 25.11 reads list, history; judged since the spec walk apply t-9656 edited the copy"
+   "file": "forge/worklist.yaml",
+   "token": "L-164",
+   "reason": "record L-161JGZ's history note says 'L-164 draft' for the file forge/specs/20261208-l164-fixes-draft.md, not an id; a record's history has no tool road to change"
   }
  ],
  "legacy": [
@@ -194,241 +198,48 @@
    "file": "forge/specs/20261125-forge2-light-factory-spec-part2b.md",
    "reason": "Three pre-existing historical locators in the C2 copy, taken from HEAD before the regression contract edit.",
    "tokens": [
-    "A38",
-    "factory-vs-free-agent.md:44-54"
+    "A38"
    ]
   },
   {
    "file": "forge/specs/20261125-forge2-light-factory-spec-part4b.md",
-   "tokens": [
-    "/QAFactory/forge-repo/tools/agent_budget.py:16-17,46",
-    "/QAFactory/forge-repo/tools/session_context.py:1081-1106",
-    "agent_budget.py:37-44",
-    "agent_budget.py:46-49",
-    "agent_budget.py:6-15",
-    "audit:68",
-    "docs/OWNER_PRINCIPLES.md:31",
-    "docs/OWNER_PRINCIPLES.md:51-57",
-    "docs/tasks/handoffs/20261125-forge2-recon-owner-words.md:20",
-    "part2:109",
-    "part2:119",
-    "part2:121",
-    "part2:122",
-    "part2:126",
-    "part2:147",
-    "part2:159",
-    "part2:25",
-    "part2:33",
-    "part2:40",
-    "part2:62",
-    "part2:67",
-    "part2:68",
-    "part2:69",
-    "part2:72",
-    "part2:75",
-    "part2:85",
-    "part2:88",
-    "part2:89",
-    "part2:93",
-    "part2b:62",
-    "part2b:67",
-    "part2b:70",
-    "part2b:73",
-    "part2b:78",
-    "part2b:81",
-    "part3:13",
-    "part3:180",
-    "part3b:65",
-    "part3b:73",
-    "part3b:76",
-    "plan:1053-1055",
-    "plan:1065-1070",
-    "plan:1071-1075",
-    "plan:1076-1082",
-    "plan:1081-1082",
-    "plan:1083-1086",
-    "plan:1128",
-    "plan:1478-1479",
-    "plan:1497-1498",
-    "plan:1509-1510",
-    "plan:1678-1698",
-    "plan:1713-1724",
-    "plan:1725-2047",
-    "plan:1966-1969",
-    "plan:2220-2229",
-    "plan:949-951",
-    "plan:950",
-    "spec:151",
-    "spec:19-29",
-    "spec:320",
-    "spec:33-64",
-    "spec:334",
-    "spec:362",
-    "spec:63",
-    "v1.10:1638-1640",
-    "v1.10:1679-1680",
-    "v1.10:1681-1683",
-    "v1.10:1690-1693",
-    "v1.10:1694-1695",
-    "v1.10:1696"
-   ],
+   "tokens": [],
    "reason": "historic references already present at the B13 baseline in this edited specification copy"
   },
   {
-   "file": "forge/specs/20261125-forge2-light-factory-plan.md",
-   "tokens": [
-    "-spec-part3.md:64",
-    "-spec-part3b.md:30",
-    "-spec.md:184",
-    "-spec.md:52",
-    ".claude/agents/qa-test-strategist.md:101-103",
-    "20261113-plan-fabrika-ne-huzhe-agenta.md:8",
-    "A38",
-    "C3-17",
-    "C3-18",
-    "C3-29",
-    "C5-10",
-    "C5-7",
-    "C5-9",
-    "CHANGELOG.md:7674",
-    "OWNER_PRINCIPLES.md:22",
-    "OWNER_PRINCIPLES.md:36-40",
-    "OWNER_PRINCIPLES.md:41-47",
-    "OWNER_PRINCIPLES.md:58-64",
-    "ai-packages/qa-factory/CHANGELOG.md:7674",
-    "ai-packages/qa-factory/design/architecture.md:35",
-    "ai-packages/qa-factory/references/vocabularies.md:82-88",
-    "architecture.md:35",
-    "architecture.md:45-59",
-    "automation-candidacy.md:67-80",
-    "conductor/batch-2-cmp3-classes.md:8-13",
-    "delivery-reason-owners.json:4",
-    "docs/DECISIONS_ARCHIVE.md:115",
-    "docs/OWNER_PRINCIPLES.md:51-57",
-    "docs/OWNER_PRINCIPLES.md:9",
-    "docs/retro/inbox/20261124-2015-dev1.md:62-68",
-    "docs/tasks/specs/20261113-plan-fabrika-ne-huzhe-agenta.md:9",
-    "docs/tasks/specs/20261113-told-before-work-mechanism-spec.md:9-10",
-    "docs/tasks/specs/20261117-u7-pass-without-stuck-spec-r3.md:10-13",
-    "docs/tasks/specs/20261124-assumptions-plan.md:12-19",
-    "docs/tasks/specs/20261124-host-profile-hooks-plan.md:16-19",
-    "environments.md:18-107",
-    "experiments/mybooks/cart-1-run-problems.md:12-29,95",
-    "experiments/mybooks/disputed-check-plain-agent/SUMMARY.md:35,41",
-    "experiments/mybooks/factory-vs-free-agent/factory-vs-free-agent.md:58-75",
-    "experiments/mybooks/factory-vs-free-agent/factory-vs-free-agent.md:9-10",
-    "experiments/mybooks/factory-vs-free-agent/factory-vs-free-agent.md:9-10,32",
-    "experiments/mybooks/thinking-roles/thinking-roles.md:107-113",
-    "experiments/mybooks/thinking-roles/walker-vs-plain-agent.md:168",
-    "plans/BACKLOG.md:117",
-    "plans/MEASUREMENTS.md:123-124",
-    "plans/MEASUREMENTS.md:34",
-    "plans/MEASUREMENTS.md:40,111",
-    "plans/MEASUREMENTS.md:59,141",
-    "plans/RULES-PROPOSAL.md:105",
-    "plans/forge-metrics.md:51-56",
-    "plans/piles/conductor/batch-2-cmp3-classes.md:8-13",
-    "plans/piles/hotfix-12586/batch-1-run-12586.md:10-13",
-    "plans/project-knowledge-plan.md:4-7",
-    "qa-automator.md:54",
-    "qa-automator.md:56",
-    "qa-code-critic.md:40",
-    "qa-test-strategist.md:21",
-    "qa-test-strategist.md:40,58",
-    "qa-test-strategist.md:57,73",
-    "questions-for-owner.md:9-12",
-    "references/coverage-design.md:76-86",
-    "references/test-code-patterns.md:33-45",
-    "scripts/validate_artifacts.py:1767-1768",
-    "skills/qa-onboarding/phases/p4-generate.md:191-241",
-    "vocabularies.md:82-87"
-   ],
-   "reason": "old tokens of the edited copy while its bytes matched the frozen original (AR-20: a row only shrinks)"
-  },
-  {
    "file": "forge/specs/20261125-forge2-light-factory-spec-part4-2.md",
-   "tokens": [
-    "SKILL.md:11",
-    "SKILL.md:11-12",
-    "part3:34",
-    "part3:64",
-    "part3:74",
-    "part3b:30",
-    "part3b:48",
-    "qa-requirements-tester.md:17-38",
-    "qa-requirements-tester.md:45"
-   ],
+   "tokens": [],
    "reason": "historic references already present at the B13 baseline in this edited specification copy"
   },
   {
    "file": "forge/specs/20261125-forge2-light-factory-spec-part4-3.md",
-   "tokens": [
-    "/QAFactory/forge-repo/tools/transcripts.py:52",
-    "part3:191",
-    "part3:30",
-    "part3:45",
-    "part3:74",
-    "part3b:44",
-    "part3b:53",
-    "spec:131",
-    "spec:69",
-    "tools/agent_budget.py:46-47"
-   ],
+   "tokens": [],
    "reason": "historic references already present at the B13 baseline in this edited specification copy"
   },
   {
    "file": "forge/specs/20261125-forge2-light-factory-spec-part4.md",
-   "tokens": [
-    "/QAFactory/forge-repo/tools/transcripts.py:52",
-    "part3:95"
-   ],
+   "tokens": [],
    "reason": "historic references already present at the B13 baseline in this edited specification copy"
   },
   {
    "file": "forge/specs/20261125-forge2-light-factory-spec-part4b-4.md",
-   "tokens": [
-    "B99",
-    "README.md:12",
-    "example.com:8080",
-    "logs/journal/s1.jsonl:4",
-    "part2:126"
-   ],
+   "tokens": [],
    "reason": "historic references already present at the B13 baseline in this edited specification copy"
   },
   {
    "file": "forge/specs/20261125-forge2-light-factory-spec.md",
-   "tokens": [
-    "experiments/ao3-wrapper/factory-vs-free-agent/RUN-INSTRUCTIONS.md:37"
-   ],
+   "tokens": [],
    "reason": "historic references already present at the B13 baseline in this edited specification copy"
   },
   {
    "file": "forge/specs/20261125-forge2-light-factory-spec-part2.md",
    "reason": "Old line references of the 25.11 Trail and reads (refs.py legacy --base w/t-9656~1); the spec walk apply (t-9656) added the C1-5 placement sentence, no new token.",
-   "tokens": [
-    ".../crap_ratchet.py:17",
-    ".../dup_ratchet.py:24-26",
-    "/QAFactory/forge-repo/tools/lint_ratchet.py:1",
-    "RUN-INSTRUCTIONS.md:1-80",
-    "RUN-INSTRUCTIONS.md:18",
-    "RUN-INSTRUCTIONS.md:26-28",
-    "RUN-INSTRUCTIONS.md:40-41",
-    "RUN-INSTRUCTIONS.md:97-98",
-    "crap_ratchet.py:30-36",
-    "docs/TESTING.md:36-125",
-    "experiments/ao3-wrapper/factory-vs-free-agent/factory-vs-free-agent.md:21-28",
-    "experiments/mybooks/factory-vs-free-agent/factory-vs-free-agent.md:18-24,32",
-    "experiments/mybooks/factory-vs-free-agent/factory-vs-free-agent.md:40-42",
-    "factory-vs-free-agent.md:16-17",
-    "factory-vs-free-agent.md:18-38",
-    "factory-vs-free-agent.md:21-28",
-    "lint_ratchet.py:1",
-    "notebook.md:470-493",
-    "notebook.md:470-494",
-    "notebook.md:488-490",
-    "stand.ps1:13-14,30",
-    "stand/stand.ps1:5-7"
-   ]
+   "tokens": []
+  },
+  {
+   "file": "forge/specs/20261125-forge2-light-factory-spec-part4b-2.md",
+   "reason": "historic references already present at the B13 baseline in this edited specification copy",
+   "tokens": []
   }
  ],
  "local_roots": [

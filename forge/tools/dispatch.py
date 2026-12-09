@@ -597,7 +597,7 @@ def prepared(a, loaded, carry, bases, ctx):
     if loaded[1]:
         print("judged on an incomplete journal: %s" % "; ".join(loaded[1]))
     try:
-        task, extra = (a.task, {}) if a.task else journal.issue(a.root, a.seed_from, loaded)
+        task, extra = (a.task, {}) if a.task else journal.issue(a.root, a.seed_from, loaded, a.session)
     except journal.Refused as exc:
         print(exc)
         return 2
@@ -676,7 +676,7 @@ def main(argv=None):
     n.add_argument("--card")
     n.add_argument("--carry-skip")
     for f in PATHS:
-        n.add_argument("--" + f, nargs="*", default=[])
+        n.add_argument("--" + f, nargs="*", default=[], action="extend")  # a flag given twice keeps both (t-9753JGZ: the last one used to win)
     c = sub.add_parser("check")
     c.add_argument("file")
     x = sub.add_parser("context")

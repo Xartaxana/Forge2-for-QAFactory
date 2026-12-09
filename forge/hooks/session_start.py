@@ -1,14 +1,14 @@
 # card: B2
 # hook: SessionStart
 """SessionStart hook (cards B2, B17 (c) (d) start facts): prints what to re-read at a session start and after a compaction.
-It prints only, exit 0.
+It prints, sweeps worktrees (8) and sets the stores' merge driver in the git config (D-43), exit 0.
 
 session_start.py [--root D]   D defaults to this repository. Input: the event JSON on stdin, field `source`
 (startup|resume|clear|compact); empty, broken or unknown -> as startup.
 Order -- stable lines first, volatile ones last (owner's word 27.11.2026: the start text must not break the prompt cache; it
 is written once per session, and a stable head keeps the longest prefix byte-equal between sessions):
 (1) forge/BOOT.md on every source; (2) the imperative line `re-read now: ...`, always, printed LAST (wl-21); (3) `hooks: harness <w> of <n> wired[ (...)]; git:
-hooksPath <ok|wrong: v|unset>, <t> of <m> tracked executable` (B17 (c)); (4) the carriers checklist on compact; then the volatile
+hooksPath <ok|wrong: v|unset>, <t> of <m> tracked executable; merge driver: <state>` (B17 (c), D-43); (4) the carriers checklist on compact; then the volatile
 lines: (5) `now: <date weekday HH:MM offset> | last: <ts> <event> <task> by <by> | snapshot: <newest> (<age> old) | open: <ids>`;
 (6) `main: ahead <a>, behind <b> of origin/main (no fetch)` or `main: ahead/behind unknown (<why>)` (S10); (7) `old processes:
 <k> started from this tree, older than 7200 s[: <pid> <age> <parent gone|parent <pid>> <head>; ...]` (B17 (d), advice: code
@@ -253,6 +253,31 @@ def hooks_text(root):
     warn = "; pre-commit and pre-push checks do not run here, read CI after each push (gh api actions/runs)" \
         if git_part.startswith(("hooksPath unset", "hooksPath wrong")) else ""
     return "hooks: %s; git: %s%s" % (harness_text(root, harness_hooks(root)), git_part, warn)
+
+
+def driver_text(root):
+    """D-43 (landing N3): `merge driver: ok | set | not set (<why>) | ? (<why>)`. The stores' merge driver is set in the common git
+    config at every start, so a clone the hook started never meets git's text merge on a store (words.driver_want is the one value);
+    `?` with its reason, never a guess (AR-27, AR-28). Idempotent: an equal value is read, not written."""
+    if spent():
+        return "merge driver: ? (not collected: start budget)"
+    try:
+        words = HIO.tool_module("words")
+        want, key = words.driver_want(), "merge.%s.driver" % words.DRIVER_NAME
+    except Exception as exc:  # noqa: BLE001 -- a broken words.py is a `?`, never a crash of the start text
+        return "merge driver: ? (words.py: %s)" % clip(exc)
+    main, why = HIO.main_checkout(root, GIT_WAIT_S)
+    if main is None:
+        return "merge driver: ? (%s)" % why
+    got, why = git_out(main, "config", "--get", key)
+    if got is None and why != "git exit 1":
+        return "merge driver: ? (%s)" % why
+    if got is not None and got.strip() == want:
+        return "merge driver: ok"
+    r, why = git_run(main, "config", key, want)
+    if r is None:
+        return "merge driver: ? (%s)" % why
+    return "merge driver: set" if r.returncode == 0 else "merge driver: not set (%s)" % clip((r.stderr.strip().splitlines() or ["git exit %d" % r.returncode])[0])
 
 
 def process_list(now_s):
@@ -573,7 +598,7 @@ def work_text(root):
     return first[:200] if first.startswith("work list:") else "work list: unknown -- %s" % clip((r.stderr or r.stdout).strip() or "no output")
 
 
-REFUSED = ("refused here: a journal or take write without a session id; a dispatch with an invented task id; a change to a record "
+REFUSED = ("refused here: a journal, take or id-issuing add (worklist.py, words.py) without a session id; an id given to words.py add; a dispatch with an invented task id; a change to a record "
            "another session holds (door --take-over); single-writer tools whose root is a linked worktree; in the main checkout: "
            "stash, reset --hard, checkout or restore of . or a directory, clean on a dirty tree (door: byte copy or commit first); "
            "switch or checkout of a branch (door: your linked worktree); add -A, add or commit of . or a directory, a commit "
@@ -589,10 +614,11 @@ WHERE = "\n".join((
     "next work: python -B forge/tools/worklist.py list -- choosing the next work",
     "owner words: forge/owner-words.yaml via python -B forge/tools/words.py -- before leaning on 'the owner decided'",
     "snapshot: logs/journal/snapshots/ (newest by name) -- after a compaction",
-    "factory design: forge/specs/reports/factory-design.md -- before a factory card",
+    "factory design: forge/FACTORY.md -- before a factory card",
     "worktrees, neighbours: git worktree list -- before writing in the main checkout",
     "end-of-session carriers: forge/carriers.json -- on a session-end trigger",
-    "CI: gh api repos/<owner>/<repo>/actions/runs -- after each push when git hooks are off"))
+    "CI: gh api repos/<owner>/<repo>/actions/runs -- after each push when git hooks are off",
+    "landing: git merge <ref>; on a stop: git merge --abort, remove the cause it names, merge again -- a neighbour's branch"))
 
 
 def cut_open(p):
@@ -723,7 +749,7 @@ def compose(root, source, warn="", sid=None, env_note=""):
     now, now_s, wt = datetime.datetime.now().astimezone(), time.time(), worktree_blocks(root)
     sid = clip(sid) if isinstance(sid, str) and sid else None
     olines = journal.open_lines(loaded, tasks)
-    return fit({"warn": warn, "boot": boot, "bad": badtext, "field": field, "hooks": hooks_text(root),
+    return fit({"warn": warn, "boot": boot, "bad": badtext, "field": field, "hooks": hooks_text(root) + "; " + driver_text(root),
                 "check": checklist(root) if source == "compact" else "",
                 "now": now_text(now), "last": last_text(loaded[0], loaded[2]), "snap": newest_snapshot(root, now),
                 "cal": calibration_text(loaded[0], loaded[1], loaded[2], now),

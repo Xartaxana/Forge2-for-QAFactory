@@ -17,6 +17,7 @@ Residuals, known: a worker running the tool itself is not detectable; the seal i
 that recomputes it errs green (the commit diff is the trace); a path or script hiding `owner-set --by pane` passes the hook.
 """
 import argparse
+import collections
 import datetime
 import hashlib
 import json
@@ -38,8 +39,9 @@ from board import answers as board_answers
 LIST, ROWS, SCHEMA = words.WORKLIST, "forge/worklist-rows.yaml", "worklist/1"
 STATES = ("open", "in_work", "held", "done", "dropped")
 FOR, PRIO, TEXT_MAX, MAX_AHEAD = ("lead", "architect", "owner"), ("P1", "P2", "P3"), 500, 366
-DID_RE = re.compile(r"D-[1-9]\d*")
-ID_RE, WID_RE, SHA_RE = re.compile(r"L-[1-9]\d*"), re.compile(r"W-[1-9]\d*"), re.compile(r"[0-9a-f]{7,40}")
+# N1: the id regexes are journal.py's one grammar (plain and tagged ids both valid)
+DID_RE = re.compile(journal.id_form("D"))
+ID_RE, WID_RE, SHA_RE = re.compile(journal.id_form("L")), re.compile(journal.id_form("W")), re.compile(r"[0-9a-f]{7,40}")
 PANE_RE = re.compile(r"pane \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")  # the form now_ts() writes
 DATE_RE, WHO_RE = re.compile(r"\d{4}-\d{2}-\d{2}"), re.compile(r"lead|owner|ci:[\w.-]+|[a-z][a-z0-9-]*")
 REQUIRED = ("id", "kind", "topic", "text", "source", "created", "state")
@@ -105,8 +107,24 @@ def parse_store(raw, name):
     return data, None
 
 
-def read_store(root):
-    """(data, error): data None with no error = the list is not created yet."""
+def sealed(data):
+    """The one seal predicate (AR-13): the stored seal is the records' own."""
+    return data.get("seal") == seal_of(data["records"])
+
+
+SEAL_ERR = "written outside worklist.py (seal mismatch)"
+
+
+def sealed_store(raw, name, strict):
+    """(data, error): parse_store plus, when strict, the seal test; the one list reader for a file and a git blob (N2)."""
+    data, err = parse_store(raw, name)
+    if not err and strict and not sealed(data):
+        return None, "%s: %s" % (name, SEAL_ERR)
+    return data, err
+
+
+def read_store(root, strict=False):
+    """(data, error): data None with no error = the list is not created yet; strict also tests the seal (sealed_store)."""
     try:
         with open(os.path.join(root, LIST), "rb") as fh:
             raw = fh.read()
@@ -114,7 +132,7 @@ def read_store(root):
         return None, None
     except OSError as e:
         return None, "%s: %s" % (LIST, e.strerror)
-    return parse_store(raw, LIST)
+    return sealed_store(raw, LIST, strict)
 
 
 def load_rows(root):
@@ -158,8 +176,10 @@ def lock_path(root):
 
 def locked(root, fn):
     if journal.linked(root):
-        raise Refuse("%s is a linked worktree; the list is written in the main checkout only: run `python -B "
-                     "C:/QAFactory/forge2-repo/forge/tools/worklist.py`" % root)
+        raise Refuse("%s is a linked worktree; the list is written in the main checkout only: %s" % (root, journal.door(root, "worklist")))
+    block = words.merge_block(root)  # D-46HOU: no store write while a merge, cherry-pick, revert or rebase is stopped (t-9744 E1)
+    if block:
+        raise Refuse(block)
     fd = journal.take_lock(lock_path(root))
     if fd is None:
         raise Refuse("list busy: another worklist.py write is running")
@@ -172,14 +192,12 @@ def locked(root, fn):
 def writable(root):
     """(rows, data) for a write: an unreadable or hand-edited store is never built upon (invariant: no unreviewed edit)."""
     rows = load_rows(root)
-    data, err = read_store(root)
+    data, err = read_store(root, True)
+    if err and err.endswith(SEAL_ERR):  # the store is whole but hand-edited: its own text names reseal
+        raise Refuse(SEAL_ERR + ": after the Lead reads the diff, `worklist.py reseal --reason`")
     if err:
         raise Refuse("%s; fix the named line by hand, then `worklist.py reseal --reason` (never overwritten)" % err)
-    if data is None:
-        return rows, {"records": [], "reseals": []}
-    if data.get("seal") != seal_of(data["records"]):
-        raise Refuse("written outside worklist.py (seal mismatch): after the Lead reads the diff, `worklist.py reseal --reason`")
-    return rows, data
+    return rows, data or {"records": [], "reseals": []}
 
 
 def save(root, data):
@@ -226,19 +244,34 @@ def text_check(text, what="text"):
     return text
 
 
+# L-162JGZ: a refusal that names an id or a source form names its door; one cause (words.id_cause), the words door constants
+SOURCE_FORM = "kind:value"
+UNKNOWN_KIND_TEXT = "source kind %r unknown; write " + SOURCE_FORM + ", known kinds: %s"
+NO_VALUE_TEXT = "source %r has no value; write " + SOURCE_FORM + ", known kinds: %s"
+
+
+def resolve_refusal(root, rid):
+    """'cannot resolve <id>: <cause> <door>' or None when rid is a live word; the door follows the cause as in ratchets.resolve."""
+    cause = words.id_cause(root, rid)
+    if cause is None:
+        return None
+    door = words.SUPERSEDED_DOOR if cause.startswith("superseded by") else words.NO_RECORD_DOOR
+    return "cannot resolve %s: %s %s" % (rid, cause, door)
+
+
 def source_problem(root, rows, src, at_add):
     kind, _, val = str(src).partition(":")
     row = next((s for s in rows["sources"] if s["id"] == kind), None)
     if row is None:
-        return "source kind %r unknown; known: %s" % (kind, ", ".join(ids_of(rows, "sources")))
+        return UNKNOWN_KIND_TEXT % (kind, ", ".join(ids_of(rows, "sources")))
     if not val.strip():
-        return "source %r has no value" % src
+        return NO_VALUE_TEXT % (src, ", ".join(ids_of(rows, "sources")))
     if row["check"] == "path" and at_add and not os.path.exists(os.path.join(root, val)):
         return "source path %s does not exist" % val
     if row["check"] == "stem" and not journal.SESSION_RE.fullmatch(val):
         return "source %r is not a stem [A-Za-z0-9_-]{1,128}" % src
-    if row["check"] == "registry" and (not WID_RE.fullmatch(val) or words.resolve_id(root, val) is None):
-        return "cannot resolve %s" % val
+    if row["check"] == "registry":
+        return resolve_refusal(root, val) if WID_RE.fullmatch(val) else "cannot resolve %s: not a word id W-<n> %s" % (val, words.NO_RECORD_DOOR)
     return None
 
 
@@ -254,7 +287,7 @@ def activity(r):
 
 
 def idnum(r):
-    return int(r["id"][2:]) if ID_RE.fullmatch(str(r["id"])) else 0
+    return journal.idnum(r["id"]) if ID_RE.fullmatch(str(r["id"])) else 0
 
 
 def is_due(r, day):
@@ -354,9 +387,8 @@ def show_candidates(cands, topic):
     raise Refuse("candidates shown: rerun with --new, or worklist.py repeat L-<n> --source ...", 4)
 
 
-def new_record(data, a, text):
-    n = max([idnum(r) for r in data["records"]] + [0]) + 1
-    rec = {"id": "L-%d" % n, "kind": a.kind, "topic": a.topic, "text": text, "source": a.source, "created": now_ts(), "state": "open"}
+def new_record(data, a, text, session):
+    rec = {"id": journal.next_id("L", [r["id"] for r in data["records"]], session), "kind": a.kind, "topic": a.topic, "text": text, "source": a.source, "created": now_ts(), "state": "open"}
     if a.goal:
         rec["goal"] = a.goal
     rec["for"] = a.for_ or ("owner" if a.kind == "question" else "lead")
@@ -371,9 +403,10 @@ def cmd_add(root, a):
         cands = topic_candidates(data, a.topic)
         if cands and not a.new:
             show_candidates(cands, a.topic)
-        rec = new_record(data, a, text)
+        session = need_session(a)  # N1: the id carries the session's tag; no session, no id
+        rec = new_record(data, a, text, session)
         if a.priority or a.release:
-            agent_fields(rec, a, rec["created"], need_session(a), root)
+            agent_fields(rec, a, rec["created"], session, root)
         data["records"].append(rec)
         save(root, data)
         print(rec["id"])
@@ -520,11 +553,9 @@ def cmd_owner_set(root, a):
         else:
             if not WID_RE.fullmatch(a.word):
                 raise Refuse("%s is not a word id: her field moves only under her own recorded words (W-<n>)" % a.word)
-            res = words.resolve_id(root, a.word)
-            if res is None:
-                raise Refuse("cannot resolve %s: no such record" % a.word)
-            if res[0] != "word" or res[1]:
-                raise Refuse("%s is %s: only a live record of kind word counts" % (a.word, "superseded by " + res[1] if res[1] else "a " + str(res[0])))
+            why = resolve_refusal(root, a.word)
+            if why:
+                raise Refuse(why)
             src = a.word
         for f, raw, legal in (("priority", a.priority, ("P1", "P2", "P3", "none")), ("release", a.release, ("yes", "no"))):
             if raw is None:
@@ -725,8 +756,8 @@ def base_problems(head, base):
         if r is None:
             out.append("%s: id present at the base is gone" % b["id"])
             continue
-        if r.get("history", [])[:len(b.get("history", []))] != b.get("history", []):
-            out.append("%s: history is not a continuation of the base's" % b["id"])
+        if not contained(b.get("history", []), r.get("history", [])):  # D-48HOU: unordered, with counts (a landing reorders)
+            out.append("%s: history lost an entry of the base's" % b["id"])
         for f, was in b.get("owner_source", {}).items():
             mine = r.get("owner_source", {}).get(f)
             if mine is None or (mine == was and r.get(f) != b.get(f)):
@@ -734,25 +765,35 @@ def base_problems(head, base):
     return out
 
 
-def git_list(root, ref):
-    """(data, error) of the list at a git ref; data None with no error = the file is absent there."""
+def git_list(root, ref, rel=LIST, parse=sealed_store):
+    """(data, error) of a store at a git ref; data None with no error = the file is absent there. One blob reader for any store."""
     if git(root, "rev-parse", "--verify", ref + "^{commit}")[1]:
         return None, "cannot read ref %s" % ref
     # absence is an empty ls-tree, never a git message read in English (t-2103 findings 2, 17: a localized git or a
     # timeout is an unknown, not "no list")
-    names, err = git(root, "ls-tree", "--name-only", ref, "--", LIST)
+    names, err = git(root, "ls-tree", "--name-only", ref, "--", rel)
     if err:
         return None, err
     if not names.strip():
         return None, None
-    out, err = git(root, "show", "%s:%s" % (ref, LIST))
-    return (None, err) if err else parse_store(out, "%s@%s" % (LIST, ref))
+    out, err = git(root, "show", "%s:%s" % (ref, rel))
+    return (None, err) if err else parse(out, "%s@%s" % (rel, ref), False)
 
 
 def unborn(root):
     """True when git reads the repository and it holds no commit yet (the card's `no list at HEAD`); False on any error."""
     out, err = git(root, "rev-list", "-n", "1", "--all")
     return err is None and not out.strip()
+
+
+def base_check(root, ref, data):
+    """(red, info, why) of the --base judgement; why is the cannot-judge reason, else None."""
+    base, why = git_list(root, ref)
+    lost, why2 = merge_losses(root, ref) if not why else ([], None)
+    if why or why2:
+        return [], [], why or why2
+    red = (base_problems(data, base) if base else []) + lost
+    return red, (["born: no list at the base, sources judged for form only"] if base is None else []), None
 
 
 def cmd_check(root, a):
@@ -777,16 +818,15 @@ def cmd_check(root, a):
         why = git(root, "cat-file", "-e", r["commit"] + "^{commit}")[1] if r["state"] == "done" and SHA_RE.fullmatch(str(r.get("commit"))) else None
         if why:  # cannot judge, named; the git words stay beside it, so an unreadable git is not read as a missing commit
             info.append("%s: commit not found locally (%s)" % (r["id"], why.splitlines()[0][:120]))
-    if data.get("seal") != seal_of(data["records"]):
-        red.append("written outside worklist.py (seal mismatch)")
+    if not sealed(data):
+        red.append(SEAL_ERR)
     if a.base:
-        base, why = git_list(root, a.base)
+        red2, info2, why = base_check(root, a.base, data)
         if why:
             print("cannot judge: " + why)
             return 2
-        red += base_problems(data, base) if base else []
-        if base is None:
-            info.append("born: no list at the base, sources judged for form only")
+        red += red2
+        info += info2
     else:
         info.append("no base: owner-value and history rules not judged")
     print("\n".join(["red: " + p for p in red] + info) or "green")
@@ -822,6 +862,229 @@ def cmd_reseal(root, a):
         print("resealed")
         return 0
     return locked(root, run)
+
+
+# N2 (landing): the stores' merge. One pure three-way function per sealed store, git's merge driver (D-43, D-46HOU, D-48HOU).
+MISSING = object()
+GROUPS = {  # fields that change together: one scalar tuple three-way (`state_fields` sets and drops its group together)
+    "state": ("state", "probe", "redecide", "commit", "answer", "reason", "by", "since"),
+    "priority": ("priority", "owner_source.priority", "agent_source.priority"),
+    "release": ("release", "marked_after_tag", "owner_source.release", "agent_source.release")}
+# data, a row per field: scalar | append | a group name | source (the two source dicts: their group keys follow the groups)
+MERGE_RULES = dict({f: "scalar" for f in ("id", "kind", "topic", "text", "source", "created", "goal", "for")},
+                   repeats="append", history="append", owner_source="source", agent_source="source",
+                   **{f: g for g, fs in GROUPS.items() for f in fs if "." not in f})
+
+
+def pick(b, o, t):
+    """(value, ok): the three-way of one value; both sides changed differently -> not ok."""
+    if o == t or t == b:
+        return o, True
+    return (t, True) if o == b else (None, False)
+
+
+def counts(entries):
+    return collections.Counter(json.dumps(e, sort_keys=True, ensure_ascii=False) for e in entries)
+
+
+def contained(base, side):
+    """Every entry of base, whole, is on side at least as often as in base (D-48HOU: a landing reorders, so no prefix)."""
+    return not counts(base) - counts(side)
+
+
+def merge_appended(rid, f, b, o, t):
+    """(entries, problems) of an append-only list: ours, then theirs' entries ours lacks by count, in theirs' order."""
+    probs = ["%s %s: an entry of the base is gone on %s" % (rid, f, n) for n, side in (("ours", o), ("theirs", t)) if not contained(b, side)]
+    if probs or t == b:
+        return o, probs
+    if o == b:
+        return t, []
+    spare, out = counts(o), list(o)
+    for e in t:
+        k = json.dumps(e, sort_keys=True, ensure_ascii=False)
+        if spare[k] > 0:
+            spare[k] -= 1
+        else:
+            out.append(e)
+    return out, []
+
+
+def group_get(rec, path):
+    src, _, key = path.rpartition(".")
+    return rec.get(src, {}).get(key, MISSING) if src else rec.get(key, MISSING)
+
+
+def merge_group(rid, name, b, o, t, out):
+    """One group three-way as a tuple; both sides changed to one priority or release -> the side holding the owner_source key, else ours."""
+    fs = GROUPS[name]
+    w = fs.index("owner_source." + name) if name != "state" else 0  # the owner's member by name, not by position (finding 1)
+    vb, vo, vt = (tuple(group_get(r, f) for f in fs) for r in (b, o, t))
+    v, ok = pick(vb, vo, vt)
+    if not ok and name != "state" and vo[0] == vt[0]:
+        v, ok = (vt if vo[w] is MISSING and vt[w] is not MISSING else vo), True
+    if not ok:
+        return ["%s %s: changed on both sides" % (rid, name)]
+    for f, val in zip(fs, v):
+        if val is not MISSING:
+            src, _, key = f.rpartition(".")
+            (out.setdefault(src, {}) if src else out)[key] = val
+    return []
+
+
+def merge_sources(rid, b, o, t, out):
+    """The source dicts' keys no group owns are unruled: kept only when equal on all three."""
+    rest = lambda r, s: {k: v for k, v in r.get(s, {}).items() if k not in ("priority", "release")}  # noqa: E731
+    probs = []
+    for s in ("owner_source", "agent_source"):
+        if not rest(b, s) == rest(o, s) == rest(t, s):
+            probs.append("%s %s: no merge rule" % (rid, s))
+        out.setdefault(s, {}).update(rest(o, s))
+    return probs
+
+
+def merge_record(rid, b, o, t):
+    """(record, problems) of one id present on the base and both sides."""
+    out, probs = {}, []
+    for k in dict.fromkeys([*o, *t, *b]):
+        rule = MERGE_RULES.get(k)
+        if rule == "append":
+            out[k], p = merge_appended(rid, k, b.get(k, []), o.get(k, []), t.get(k, []))
+            probs += p
+            if not out[k]:
+                del out[k]
+        elif rule in ("scalar", None):
+            vs = [r.get(k, MISSING) for r in (b, o, t)]
+            v, ok = pick(*vs) if rule else (vs[1], vs[0] == vs[1] == vs[2])
+            if not ok:
+                probs.append("%s %s: %s" % (rid, k, "changed on both sides" if rule else "no merge rule"))
+            elif v is not MISSING:
+                out[k] = v
+    for g in GROUPS:
+        probs += merge_group(rid, g, b, o, t, out)
+    probs += merge_sources(rid, b, o, t, out)
+    for s in ("owner_source", "agent_source"):
+        if s in out and not out[s]:
+            del out[s]
+    order = list(dict.fromkeys([*o, *t, *b]))
+    return {k: out[k] for k in order if k in out}, probs
+
+
+def merge_records(base, ours, theirs):
+    """(records, problems) by id: ours first, then theirs' new ones in theirs' order; a base id gone on a side is refused (I1)."""
+    bm, om, tm = ({r["id"]: r for r in side} for side in (base, ours, theirs))
+    probs = ["%s: present at the base, gone on %s" % (i, n) for i in bm for n, m in (("ours", om), ("theirs", tm)) if i not in m]
+    out = []
+    for r in ours:
+        i, t = r["id"], tm.get(r["id"])
+        if i in bm and t is not None:
+            rec, p = merge_record(i, bm[i], r, t)
+            out.append(rec)
+            probs += p
+        else:
+            if t is not None and t != r:  # new on both with two bodies: a clash, unreachable under tagged ids (a residual)
+                probs.append("%s: clash, two different records" % i)
+            out.append(r)
+    return out + [r for r in theirs if r["id"] not in om], probs
+
+
+def merge3(base, ours, theirs):
+    """(data, problems), pure, on parsed stores; base None = absent. The seal is the render's, never a side's."""
+    base = base or {"records": [], "reseals": []}
+    recs, probs = merge_records(base["records"], ours["records"], theirs["records"])
+    seals, p = merge_appended("store", "reseals", base["reseals"], ours["reseals"], theirs["reseals"])
+    probs += p
+    if probs:  # a post-check on a record already refused would only echo it
+        return None, probs
+    ids = [r["id"] for r in recs]
+    probs += ["duplicate id %s" % i for i in sorted(set(ids)) if ids.count(i) > 1]
+    probs += ["%s: record missing field %s" % (r["id"], k) for r in recs for k in REQUIRED if k not in r]
+    probs += ["%s: %s has both sources" % (r["id"], f) for r in recs for f in ("priority", "release")
+              if f in r.get("owner_source", {}) and f in r.get("agent_source", {})]
+    probs += base_problems({"records": recs}, base)
+    return {"schema": SCHEMA, "records": recs, "reseals": seals, "seal": seal_of(recs)}, probs
+
+
+def render_data(data):
+    return render(data["records"], data["reseals"])
+
+
+Store = collections.namedtuple("Store", "parse merge3 render ids")
+STORES = {LIST: Store(sealed_store, merge3, render_data, lambda d: [r["id"] for r in d["records"]]),
+          words.REG: Store(words.parse_bytes, words.merge3, words.render, lambda recs: [r["id"] for r in recs])}
+
+
+def merge_bytes(path, o, a, b):
+    """(bytes, problems) of one store path from git's three files' bytes; %O empty = no base (add/add, M5)."""
+    st = STORES[path]
+    base, err = (None, None) if o == b"" else st.parse(o, path, False)  # the base is judged by shape, never by seal
+    if err:
+        return None, ["base: " + err]
+    sides = [st.parse(raw, path, True) for raw in (a, b)]
+    probs = ["%s: %s" % (n, e) for n, (_, e) in zip(("ours", "theirs"), sides) if e]
+    if probs:
+        return None, probs
+    merged, probs = st.merge3(base, sides[0][0], sides[1][0])
+    return (None if probs else st.render(merged).encode("utf-8")), probs
+
+
+def stop(code, lines):
+    print("\n".join(lines + [words.DOOR % words.ABORT_ANY]))
+    return code
+
+
+def driver(args):
+    """git's merge driver: merge <O> <A> <B> <P>. Clean -> A written (tmp + replace), 0; a problem -> 1; a fault -> 2. Writes nothing else."""
+    try:
+        o, a, b, path = args
+        path = path.replace("\\", "/")
+        if path not in STORES:
+            return stop(2, ["driver fault: %s has no store row" % path])
+        raws = [open(f, "rb").read() for f in (o, a, b)]
+        out, probs = merge_bytes(path, *raws)
+        if probs:
+            return stop(1, ["conflict: %s: %s" % (path, p) for p in probs])
+        with open(a + ".tmp", "wb") as fh:
+            fh.write(out)
+        os.replace(a + ".tmp", a)
+        print("merged %s: %d records" % (path, len(STORES[path].ids(STORES[path].parse(out, path, False)[0]))))
+        return 0
+    except Exception as e:  # own fault: exit 2, A untouched as git gave it
+        return stop(2, ["driver fault: %s" % e])
+
+
+def store_loss(root, path, c, p):
+    """(red lines, why): the ids of parent p gone at merge commit c in one store; ids only."""
+    parse = STORES[path].parse
+    was, why = git_list(root, p, path, parse)
+    if why or was is None:
+        return [], why
+    now, why = git_list(root, c, path, parse)
+    if why:
+        return [], why
+    if now is None:
+        return ["%s@%s: store gone" % (path, c[:8])], None
+    keep = set(STORES[path].ids(now))
+    return ["%s@%s: %s of parent %s is gone" % (path, c[:8], i, p[:8]) for i in STORES[path].ids(was) if i not in keep], None
+
+
+def merge_losses(root, base):
+    """(red, why): per merge commit of base..HEAD, per parent, per store: an id of the parent missing at the commit (I1, I8)."""
+    out, why = git(root, "rev-list", "--merges", base + "..HEAD")
+    red, pairs = [], []
+    for c in ([] if why else out.decode().split()):
+        line, why = git(root, "rev-list", "--parents", "-n", "1", c)
+        if why:
+            break
+        pairs += [(c, p) for p in line.decode().split()[1:]]
+    for c, p in ([] if why else pairs):
+        for path in STORES:
+            lines, why = store_loss(root, path, c, p)
+            if why:
+                break
+            red += lines
+        if why:
+            break
+    return ([], why) if why else (red, None)
 
 
 def build_parser():
@@ -860,6 +1123,9 @@ COMMANDS = {"add": cmd_add, "repeat": cmd_repeat, "set": cmd_set, "owner-set": c
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["merge"]:  # git's merge driver: no argparse, no gate (SC7); it writes git's temp file, never the store
+        return driver(argv[1:])
     a = build_parser().parse_args(argv)
     try:
         return COMMANDS[a.cmd](a.root, a)

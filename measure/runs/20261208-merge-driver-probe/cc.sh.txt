@@ -1,0 +1,15 @@
+set -u
+D=$(pwd); rm -rf cc; git init -q cc; cd cc; git config user.email a@b; git config user.name t
+mk(){ python3 $D/mk.py store.yaml "$1"; git add store.yaml; git commit -qm "$1"; }
+echo 'store.yaml merge=forge-store' > .gitattributes; git add .gitattributes; mk L-1
+git config merge.forge-store.driver "python3 $D/drv2.py %O %A %B"
+git checkout -qb arch; mk A-1; git checkout -q master; mk M-1
+git branch m1; git branch a1 arch
+git merge -q --no-edit a1 >/dev/null; git checkout -q arch; git merge -q --no-edit m1 >/dev/null
+mk A-2; git checkout -q master; mk M-2
+echo "merge bases: $(git merge-base --all HEAD arch | wc -l)"
+export DRVLOG=$D/drv.log; : > $DRVLOG
+echo "--- criss-cross with driver"; git merge --no-edit arch > o.txt 2>&1; echo "exit $?"; cat $DRVLOG
+python3 -c "import json;print(sorted(r['id'] for r in json.load(open('store.yaml'))['records']))"; rm -f o.txt
+echo "--- criss-cross, no driver"; git reset -q --hard HEAD~1; git config --unset merge.forge-store.driver
+git merge --no-edit arch > o.txt 2>&1; echo "exit $?"; git show :1:store.yaml | grep -c '^<<<<<<<\|^=======' ; rm -f o.txt; git merge --abort

@@ -19,6 +19,8 @@ import argparse
 import json
 import os
 import calendar
+import hashlib
+import importlib.util
 import re
 import subprocess
 import sys
@@ -52,9 +54,16 @@ AGENT_NOTE_RE = re.compile(r"[a-z][a-z0-9-]*: ")
 # a dispatch; the task stays open and is listed RESULT PENDING until its accept or reject
 CLOSING = ("accept", "reject")
 NOTE_MAX = 300
-# not after a letter, digit or hyphen: `backlog-audit-20261101` (a date slug) would jump the series by 20 million (t-2133 F2)
-TID = re.compile(r"(?<![A-Za-z0-9-])t-(\d+)")
 LOCK_WAIT_S = 10
+# N1 (W-390): the ONE id grammar. A 3-capital tag keeps two sessions' ids apart across clones; plain ids stay valid forever.
+TAG_RE = re.compile(r"[A-Z]{3}")
+# N5 + F6: plain or tagged, and no letter or digit right after (t-9KQ and t-9KQZW are typos, not t-9 / t-9KQZ); the tag text is
+# TAG_RE's (the one copy); the pattern string is a byte copy of hooks/dispatch_line.py::TASK; the right guard (?![^\W_]) is any
+# letter or digit, non-ASCII too (F9)
+# not after a letter, digit or hyphen: `backlog-audit-20261101` (a date slug) would jump the series by 20 million (t-2133 F2)
+TID = re.compile(r"(?<![A-Za-z0-9-])t-(\d+)(?:%s)?(?![^\W_])" % TAG_RE.pattern)
+NUM_TEXT = r"[1-9]\d*"  # one number text for id_form and idnum
+ID_PREFIXES = ("W", "D", "L", "t")
 
 
 def jdir(root):
@@ -265,9 +274,48 @@ def session_id(given):
     return session
 
 
+def id_form(prefix):
+    """The one regex text of an id: <prefix>-<number from 1><optional 3-capital tag>; a zero-led or 2-letter-tag id is malformed."""
+    if prefix not in ID_PREFIXES:
+        raise ValueError("no id prefix %r" % (prefix,))
+    return r"%s-%s(?:%s)?" % (prefix, NUM_TEXT, TAG_RE.pattern)
+
+
+def tag_of(session):
+    """3 letters A-Z from the first 3 base-26 digits of sha256(session): pure, stable, no host name read."""
+    n = int.from_bytes(hashlib.sha256(session.encode("utf-8")).digest(), "big")
+    return "".join(chr(65 + (n // 26 ** i) % 26) for i in range(3))
+
+
+def idnum(rid):
+    """The numeric part of a plain or tagged id of any prefix, 0 for a text that is no id."""
+    m = re.fullmatch(r"[A-Za-z]+-(%s)(?:%s)?" % (NUM_TEXT, TAG_RE.pattern), str(rid))
+    return int(m.group(1)) if m else 0
+
+
+def next_id(prefix, ids, session):
+    """<prefix>-<1 + the largest number among ids of that prefix><tag of the session>; refused with no session (never untagged)."""
+    sess = session_id(session)
+    top = max((idnum(i) for i in ids if re.fullmatch(id_form(prefix), str(i))), default=0)
+    return "%s-%d%s" % (prefix, top + 1, tag_of(sess))
+
+
+def door(root, tool):
+    """`run python -B <main>/forge/tools/<tool>.py`, <main> from hooks/_io.main_checkout (hio loaded by path); any failure or
+    None gives the literal <main checkout> (a cloud host has no C:/QAFactory path; the refusal stands either way)."""
+    try:
+        spec = importlib.util.spec_from_file_location("forge_hio_door", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "hio.py"))
+        hio = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(hio)
+        main = hio.io.main_checkout(root)[0]
+    except Exception:  # noqa: BLE001 -- the door text must never raise
+        main = None
+    return "run python -B %s/forge/tools/%s.py" % (str(main).replace(os.sep, "/") if main else "<main checkout>", tool)
+
+
 def main_root(root):
     if linked(root):
-        raise Refused("root %s is a linked worktree: run python -B <main checkout>/forge/tools/journal.py" % root)
+        raise Refused("root %s is a linked worktree: %s" % (root, door(root, "journal")))
 
 
 def clone_ids(root):
@@ -293,15 +341,16 @@ def clone_ids(root):
             names = os.listdir(d)
         except OSError as exc:
             raise Refused("forge/specs/reviews is unreadable (%s): no id is issued" % exc)
-        top["forge/specs/reviews"] = max((int(m.group(1)) for m in (re.match(r"t-(\d+)-", n) for n in names) if m), default=0)
+        top["forge/specs/reviews"] = max((int(m.group(1)) for m in (re.match(r"t-(\d+)(?:%s)?-" % TAG_RE.pattern, n) for n in names) if m), default=0)
     return top
 
 
-def issue(root, seed_from, loaded):
+def issue(root, seed_from, loaded, session):
     """(task, extra line fields): 1 + the largest t-<digits> of every raw journal line and of clone_ids (B14 rule 1, L-143). The
     first issue, while no line carries `issued`, is seeded from the tracked files and --seed-from (the old forge's journal) too
     (t-1966 F7)."""
     entries, bad, _ = loaded
+    tag = tag_of(session_id(session))  # N5: no session, no id (never untagged)
     if any(not b.n for b in bad):  # an unreadable file: unknown is never zero
         raise Refused("a journal file is unreadable (%s): no id is issued" % "; ".join(bad))
     top = {"journal": max((ids_in(e[3]) for e in entries), default=0)}
@@ -310,7 +359,7 @@ def issue(root, seed_from, loaded):
     if first:
         if seed_from:
             print("seeded already: %s:%d" % first)
-        return "t-%d" % (max(top.values()) + 1), {"issued": True}
+        return "t-%d%s" % (max(top.values()) + 1, tag), {"issued": True}
     if not seed_from:
         raise Refused("first issue: pass --seed-from <the old forge's logs/journal>")
     out, why = git_text(root, ["grep", "-h", "-o", "-E", "(^|[^A-Za-z0-9-])t-[0-9]+"], 60, (0, 1))
@@ -330,7 +379,7 @@ def issue(root, seed_from, loaded):
     if not top[seed_from]:
         raise Refused("--seed-from %s holds no t-<digits> (wrong path?)" % seed_from)
     src, m = max(top.items(), key=lambda kv: kv[1])
-    return "t-%d" % (m + 1), {"issued": True, "seed": "%s; largest t-%d from %s" % (seed_from, m, src)}
+    return "t-%d%s" % (m + 1, tag), {"issued": True, "seed": "%s; largest t-%d from %s" % (seed_from, m, src)}
 
 
 CAUSES = ("spec", "capability", "recon", "tooling")  # B18 FH-2110: the four causes of a reject

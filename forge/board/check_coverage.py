@@ -13,7 +13,7 @@ def verify():
     lookup = Counter(t["id"] for t in tasks)
     for t in tasks:
         lookup.update(r["id"] for r in t.get("refs", []))
-    main = next((FORGE / "specs").glob("*light-factory-plan.md")).read_text(encoding="utf-8")
+    main = next((FORGE / "archive").glob("*light-factory-plan.md")).read_text(encoding="utf-8")
     spec_ids = [k for p in (FORGE / "specs").glob("*light-factory-spec*.md")
                 for k in re.findall(r"^### ([AB]\d+|C\d+-\d+) ", p.read_text(encoding="utf-8"), re.M)]
     records = json.loads(STORE.read_bytes())["records"]

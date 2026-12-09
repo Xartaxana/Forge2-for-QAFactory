@@ -20,6 +20,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ratchets  # noqa: E402  B20's one allow-list judge, one refusal, one file reader, one base reader
 import words  # noqa: E402  B3's plan resolver: the one resolver of plan keys
+import journal  # noqa: E402  N2: the one id grammar (id_form)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 Cannot = ratchets.Refuse  # a verdict cannot be given: exit 2, never green
@@ -27,12 +28,22 @@ NUM = r"\d+(?:-\d+)?(?:,\d+)*"
 URL = re.compile(r"[A-Za-z][\w+.-]*://[^\s)>\]`]*")  # a scheme URL carries a port, not a line
 FILE_REF = re.compile(r"(?<![\w./\\-])[\w./\\-]*?[\w-]\.[A-Za-z]\w*:" + NUM + r"(?!\w)")
 PLAN_KEY = re.compile(r"(?<![\w.-])plan (\d+[^\W\d_]?(?:\.\d+)?)(?![\w:]|\.\d)")
-LIST_ID = re.compile(r"(?<![\w-])L-(\d+)(?![\w-])")
+# an id-like token (starts like an id), judged by journal.id_form("L"): a malformed one is red, not skipped (N2, W-390)
+L_TOKEN = r"L-[0-9][A-Za-z0-9]*"  # the one text of the L token shape: LIST_ID (cites) and Forms.both (card lines) read it (review t-9742 F2)
+LIST_ID = re.compile(r"(?<![\w-])" + L_TOKEN + r"(?![\w-])")
+# the one door text of an unresolved L id: the malformed, cannot-resolve and card-line refusals all read it (review t-9748 A)
+DOOR = "(door: add the record or an allow row in forge/refs.json)"
+L_DOOR = words.id_expect("L") + ", or fix the token " + DOOR  # the expectation text is words.py's: one text for the same defect (t-9764JGZ)
+# one door per family of the id refusals below (L-162JGZ, re-review t-9748 D): a heading family, a plan-key family, a status family
+HEAD_DOOR = "(door: give the id exactly one heading under forge/specs, or an allow row in forge/refs.json)"
+PLAN_DOOR = "(door: cite a plan key that stands exactly once in the plan copy, or an allow row in forge/refs.json)"
+STATUS_DOOR = "(door: keep one `- status:` line per card; delete or move the second)"
 OWNS = re.compile(r"^- owns\b[^:]*:(.*)")  # `- owns:` and `- owns (inside accepted cards):` (t-2104 F5)
 POINTER = re.compile(r"^- `[^`]+`(: .*)?$")
 CODE_DIRS = ("forge/tools/", "forge/hooks/", "forge/mods/", "measure/tools/", "factory/tools/", "factory/hooks/")
 SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv"}
-SPEC_FILE = re.compile(r"forge/specs/[^/]+\.md")
+# slimming pass 3 (archive scope): a built card moved to forge/archive keeps resolving by its one heading there; the archive is never scanned
+HEAD_FILE = re.compile(r"forge/(specs/[^/]+|archive/.+)\.md")
 
 
 class Forms:
@@ -48,7 +59,7 @@ class Forms:
         self.word = re.compile(r"(?<![\w./\\:-])(%s)(?!\w|-\d|\.\w)" % one)
         # the ids may be followed by a remark: ci.yml (`C1-6 (amended by B8). ...`) and older files already end the line that way
         # t-9713 (f): a probe or one-off file waiting on a work-list record names it `L-<n>` instead of a card
-        both = one + r"|L-\d+"
+        both = one + "|" + L_TOKEN
         self.line = re.compile(r"card:\s*((?:%s)(?:\s*,\s*(?:%s))*)(?:\s*$|\s*[(;.:]|\s+--)" % (both, both))
 
 
@@ -134,7 +145,7 @@ def load_cfg(root):
 
 
 def card_headings(root, rels, forms):
-    """{card id: [spec files holding its `### <id> ` heading]} across forge/specs/*.md (card_index's files)."""
+    """{card id: [card files holding its `### <id> ` heading]} across forge/specs/*.md and forge/archive (card_index's files)."""
     return {k: v["files"] for k, v in card_index(root, rels, forms).items()}
 
 
@@ -207,9 +218,9 @@ def card_ids_of(text, comment, forms):
     return None
 
 
-def card_line_findings(rel, text, comment, heads, forms, list_has=lambda n: False):
+def card_line_findings(rel, text, comment, heads, forms, list_has=lambda i: False):
     """[(rel, token, kind, line, message)]; the token is what an allow row names: the id, or `card line` when none is named.
-    An `L-<n>` id is judged by the work list (list_has(n)), a card id by its heading."""
+    An `L-<n>` id is judged by the work list (list_has(id)), a card id by its heading."""
     if not text.strip():
         return []  # an empty file is exempt
     ids = card_ids_of(text, comment, forms)
@@ -218,10 +229,12 @@ def card_line_findings(rel, text, comment, heads, forms, list_has=lambda n: Fals
         tok = loose.group(1) if loose else "card line"
         return [(rel, tok, "cardline", 0, "%s: no `%s card: <id>` line in the first 3 lines%s" % (
             rel, comment, " (it names %s)" % tok if loose else ""))]
-    lists = [i for i in ids if i.startswith("L-") and not list_has(i[2:])]
-    return [(rel, i, "cardline", 0, "%s: card line names %s: not in the work list" % (rel, i)) for i in lists] + [
+    bad = [i for i in ids if i.startswith("L-") and not re.fullmatch(journal.id_form("L"), i)]
+    lists = [i for i in ids if i.startswith("L-") and i not in bad and not list_has(i)]
+    return [(rel, i, "cardline", 0, "%s: card line names %s: malformed id; %s" % (rel, i, L_DOOR)) for i in bad] + [
+        (rel, i, "cardline", 0, "%s: card line names %s: not in the work list; %s" % (rel, i, DOOR)) for i in lists] + [
         (rel, i, "cardline", 0, "%s: card line names %s: %s" % (
-            rel, i, "no heading" if i not in heads else "headings in " + ", ".join(heads[i])))
+            rel, i, ("no heading" if i not in heads else "headings in " + ", ".join(heads[i])) + "; " + HEAD_DOOR))
         for i in ids if not i.startswith("L-") and len(heads.get(i, [])) != 1]
 
 
@@ -233,7 +246,9 @@ def list_ids(root):
     r = subprocess.run([sys.executable, "-B", tool, "ids"], capture_output=True, cwd=root)
     if r.returncode != 0:
         raise Cannot("forge/worklist.yaml unreadable: worklist.py ids exit %d" % r.returncode)
-    return set(re.findall(r"L-\d+", r.stdout.decode("utf-8", "replace")))
+    # whole lines, never findall: findall turned a listed tagged id into its plain prefix (N2)
+    return {ln.strip() for ln in r.stdout.decode("utf-8", "replace").split("\n")
+            if re.fullmatch(journal.id_form("L"), ln.strip())}
 
 
 class Ctx:
@@ -246,10 +261,10 @@ class Ctx:
         name = norm(token.rsplit(":", 1)[0])
         return any(glob_match(row["glob"], name) for row in self.cfg["line_ok"])
 
-    def list_has(self, n):
+    def list_has(self, rid):
         if self.ids == "unread":
             self.ids = list_ids(self.root)
-        return self.ids is not None and "L-%s" % n in self.ids
+        return self.ids is not None and rid in self.ids
 
 
 def key_findings(ctx, rel, text):
@@ -263,17 +278,19 @@ def key_findings(ctx, rel, text):
             k = m.group(1)
             got = ctx.heads.get(k, [])
             if len(got) != 1:
-                out.append(("card", k, n, "card id %s %s" % (k, "has no heading" if not got else "has headings in " + ", ".join(got))))
+                out.append(("card", k, n, "card id %s %s" % (k, ("has no heading" if not got else "has headings in " + ", ".join(got)) + "; " + HEAD_DOOR)))
         for m in PLAN_KEY.finditer(line):
             ok = words.plan_key_ok(ctx.root, m.group(1))
             if ok is None:
                 raise Cannot("plan copy absent: cannot judge `plan %s` in %s" % (m.group(1), rel))
             if not ok:
-                out.append(("plan", m.group(0), n, "plan key `%s` does not resolve exactly once" % m.group(0)))
+                out.append(("plan", m.group(0), n, "plan key `%s` does not resolve exactly once; %s" % (m.group(0), PLAN_DOOR)))
         for m in LIST_ID.finditer(line):
-            if not ctx.list_has(m.group(1)):
-                out.append(("list", m.group(0), n, "cannot resolve %s: %s" % (
-                    m.group(0), "no work list" if ctx.ids is None else "not in the list")))
+            if not re.fullmatch(journal.id_form("L"), m.group(0)):
+                out.append(("list", m.group(0), n, "malformed id %s; %s" % (m.group(0), L_DOOR)))
+            elif not ctx.list_has(m.group(0)):
+                out.append(("list", m.group(0), n, "cannot resolve %s: %s; %s" % (
+                    m.group(0), "no work list" if ctx.ids is None else "not in the list", DOOR)))
     return out
 
 
@@ -416,7 +433,7 @@ def words_findings(ctx):
     if err:
         raise Cannot(err)
     pinned = pinned_sources(ctx.root)
-    return ["%s: %s: %s: line reference %s" % (words.REG, r.get("id"), k, tok) for r in recs
+    return ["%s: %s: %s: line reference %s%s" % (words.REG, r.get("id"), k, tok, words.twin_note(k, tok, ctx.root)) for r in recs
             for k, tok in words.line_refs(r, ctx.root, pinned, lambda t: line_ref_tokens(t, ctx.aliases))]
 
 
@@ -456,7 +473,7 @@ def check(root, base=None):
     rels = tracked(root)
     heads = card_headings(root, rels, forms)
     if not heads:
-        raise Cannot("forge/specs/ holds no card heading: never green on no data")
+        raise Cannot("forge/specs/ and forge/archive hold no card heading: never green on no data")
     status = sources_status(root, rels)
     ctx = Ctx(root, cfg, heads, forms)
     legacy = {r["file"]: set(r["tokens"]) for r in cfg["legacy"]}
@@ -499,7 +516,7 @@ def strip_local(p, cfg):
 def spec_owns(root, rels, cfg):
     """{card id: [owned paths]} from each card's `- owns ...:` line (the `(inside accepted cards)` forms too)."""
     out, forms = {}, Forms(cfg["card_id"])
-    for rel in [r for r in rels if SPEC_FILE.fullmatch(r)]:
+    for rel in [r for r in rels if HEAD_FILE.fullmatch(r)]:  # the same files as card_index: an archived built card keeps its owns (review t-9922)
         for cid, own in owns_lines(ratchets.text_file(root, rel), forms):
             paths = [norm(p.strip("`;.")) for p in re.split(r"[,\s]+", own) if "/" in p or "." in p]
             out.setdefault(cid, []).extend(strip_local(p, cfg) for p in paths)
@@ -540,13 +557,13 @@ def cards_not_built(root, cfg=None):
 
 
 def card_index(root, rels=None, forms=None):
-    """B15's resolver (import, never a copy): {card id: {"files": [spec files with its heading], "keys": its `- keys:`
+    """B15's resolver (import, never a copy): {card id: {"files": [card files (forge/specs, forge/archive) with its heading], "keys": its `- keys:`
     lines joined by one space in file order, or None, "status": the word of its FIRST `- status:` line or None,
-    "status_files": [the spec file of each `- status:` line]}}; a second status line is red in check (status_findings).
+    "status_files": [the card file of each `- status:` line]}}; a second status line is red in check (status_findings).
     A heading twice shows as two files; a section ends at the next `#` line."""
     forms = forms or Forms(load_cfg(root)["card_id"])
     rels, out, cur = tracked(root) if rels is None else rels, {}, None
-    for rel in (r for r in rels if SPEC_FILE.fullmatch(r)):
+    for rel in (r for r in rels if HEAD_FILE.fullmatch(r)):
         for line in ratchets.text_file(root, rel).split("\n"):
             m = forms.heading.match(line)
             if m:
@@ -565,7 +582,7 @@ def card_index(root, rels=None, forms=None):
 def status_findings(root, rels, forms):
     """AR-27 (review t-2123 part 2 r2, the status analog of two keys lines): a card with two `- status:` lines is red once,
     naming the file of its second line; an ambiguous card never lets one reading pass in silence."""
-    return ["%s: card %s has two status lines" % (c["status_files"][1], k) for k, c in card_index(root, rels, forms).items()
+    return ["%s: card %s has two status lines; %s" % (c["status_files"][1], k, STATUS_DOOR) for k, c in card_index(root, rels, forms).items()
             if len(c["status_files"]) > 1]
 
 
