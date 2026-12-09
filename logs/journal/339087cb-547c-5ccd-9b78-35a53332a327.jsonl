@@ -1839,3 +1839,6 @@
 {"ts": "2026-12-09T10:18:34Z", "task": "t-9914JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9914JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-09T10:18:34Z", "task": "t-9915JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9915JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-09T10:19:06Z", "task": "t-9908JGZ", "event": "return", "by": "lead", "note": "p3a-g2 146 passages (part4 -248, 4-3 -215, 5 -460, 4-2 +36 B). Lead: P3A2-118, -131, -137 (F154 fold, changes a built hook) dropped until the Architect answers; Q1 ids stay; refs.json legacy rows part4, part4-2 shrink at apply"}
+{"ts": "2026-12-09T10:19:37Z", "task": "t-9913JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:aa4298ee925e91aa8 node: L-203HOU reviewed:827dfb6"}
+{"ts": "2026-12-09T10:19:37Z", "task": "t-9915JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:adee85b886701632b node: L-203HOU reviewed:827dfb6"}
+{"ts": "2026-12-09T10:19:37Z", "task": "t-9914JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a01bf78f03af3b341 node: L-203HOU reviewed:827dfb6"}
