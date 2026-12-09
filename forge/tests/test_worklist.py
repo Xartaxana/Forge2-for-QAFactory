@@ -1135,3 +1135,28 @@ def test_import_board_once_and_dry_run(box):  # expected from: draft N3 (--dry-r
     assert box("--session", "imp", "import-board")[0] == 0
     code, out = box("--session", "imp", "import-board")
     assert (code, "import-board runs once" in out, "m1 (m1)" not in out and "(m1)" in out) == (2, True, True)  # F6: the hit is named
+
+
+@pytest.mark.parametrize("val,code,said,want", [  # L-219HOU edges: W-/D- live ids, `none` drops, repeats collapse in order; expected from the dispatch edges
+    ("W-1", 0, "L-", ["W-1"]), ("D-1,W-1", 0, "L-", ["D-1", "W-1"]), ("W-1,D-1,W-1", 0, "L-", ["W-1", "D-1"]), ("none", 0, "L-", None),
+    ("W-9", 2, "cannot link W-9: not in", None), ("W-2", 2, "cannot link W-2: superseded by W-3", None),
+    ("W-1,", 2, "an item is empty", None), ("   ", 2, "an item is empty", None), (",", 2, "an item is empty", None),
+    (",".join("W-1%d" % i for i in range(31)), 2, "at most 30", None),
+])
+@pytest.mark.parametrize("cmd", ["add", "set"])
+def test_owner_ids_flag(box, cmd, val, code, said, want):
+    box.add("t", "--owner-ids", "W-3")  # L-1 holds a link already: set none must drop it
+    before = box.store()["records"]
+    got, out = box(*(A if cmd == "add" else ("--session", "s", "set", "L-1" + TAG)), "--owner-ids", val)
+    assert (got, said in out) == (code, True), out
+    recs = box.store()["records"]
+    if code:
+        assert recs == before  # store unchanged
+    else:
+        assert recs[-1 if cmd == "add" else 0].get("owner_ids") == want
+
+
+@pytest.mark.parametrize("text,live", [("none", False), ("none: closed by W-475JGZ", False), ("None", False), (" NONE: x ", False), ("a text", True), ("", False), (None, False)])
+def test_check_coverage_live_rule(text, live):  # expected from: dispatch edge (exactly none or `none:` prefix, strip, any case, is not live)
+    from board import check_coverage
+    assert check_coverage.open_is_live(text) is live
