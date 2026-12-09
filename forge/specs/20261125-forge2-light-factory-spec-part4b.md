@@ -4,9 +4,9 @@ Amendment part 4b: forge 2 side of the v1.6-v1.8 round. Amends the frame `forge/
 
 ## 1. Scope, invariants, owners of checks
 
-**Adds:** nine cards B1-B9 (forge side); forks F80-F89 (decided), F100. B9 waits for the owner's word (plan question 11); no card depends on it. **Not here:** factory stages, gates, person documents, caps of factory stage launches (part 4); the CI setup skill (phase 9).
+**Adds:** nine cards B1-B9 (forge side); forks F80-F89 (decided), F100. B9 by the owner's word W-82 (plan question 11); no card depends on it. **Not here:** factory stages, gates, person documents, caps of factory stage launches (part 4); the CI setup skill (phase 9).
 
-**Frame invariants touched** (frame section 1): P18 (B4 splits "money not in files" by side; the two-source equality kept whole on both sides; the factory side unchanged); AR-14 one writer per store (B3 `words.py add` writes the registry; B4 `price.py add-rate` writes `measure/rates.yaml`, `arm.py` the run rows, `price.py` compute and print write nothing else; B7 `carriers.json` by the Lead; B9 `retro.py` writes the counts block, the Lead the reasons block); AR-20 a raise is named (B5 cap raises, B1 size); P31 one launcher (B1's eval only through `arm.py`); P13 a person's word before an outward act (B8 publication, `measure/` clearance); AR-27/AR-28 unknown never read as zero (B2, B4, B5, B9).
+**Frame invariants touched** (frame section 1): P18 (B4 splits "money not in files" by side; the two-source equality kept whole on both sides; the factory side unchanged); AR-14 one writer per store (B3 `words.py add` writes the registry; B4 `price.py add-rate` writes `measure/rates.yaml`, `arm.py` the run rows, `price.py` compute and print write nothing else; B7 `carriers.json` by the Lead; B9 `retro.py` writes the counts block, the Lead the reasons block); AR-20 a raise is named (B5 cap raises, B1 size); P13 a person's word before an outward act (B8 publication, `measure/` clearance); AR-27/AR-28 unknown never read as zero (B2, B4, B5, B9).
 
 **Checks added or altered** (owner served; class as frame section 3):
 
@@ -14,7 +14,6 @@ Amendment part 4b: forge 2 side of the v1.6-v1.8 round. Amends the frame `forge/
 |---|---|---|---|
 | BOOT.md <= 4096 B | B1 | data | shape |
 | each BOOT line: owner word (`W-<n>`, kind word) or plan line (plan id), state and pointer lines exempt | B1 via B3 `words.py check` | data | xref |
-| boot eval: answers vs key, blind, margin | B1 | judgment (critic) | - |
 | registry shape; citation exists; kind; scope mismatch (owner-named red, Lead-named listed) | B3 | data | shape, xref |
 | price present with tariff date, or `unmeasured`; two sources agree or range printed | B4 | data | presence, equality |
 | `rates.yaml` rows append-only | B4 (job `rates`) | data | ratchet |
@@ -27,7 +26,7 @@ Amendment part 4b: forge 2 side of the v1.6-v1.8 round. Amends the frame `forge/
 
 variety: none -- forge-side amendment; no factory axis is held, widened or narrowed (B4 keeps the factory's documents money-free; B8 concerns the forge repository only).
 
-**Order:** B3 before B1 (B1 cites W-ids, B3 holds the line-class rule); B2 after C1-4, C1-5; B1 after B2, C0-4; B4 after C0-4, before C0-5; B5 after C1-5, C1-4; B6, B7 inside C1-1's round; B8 at phase 0 per F87; B9 after C1-4, C1-7 and the owner's word.
+**Order:** B3 before B1 (B1 cites W-ids, B3 holds the line-class rule); B2 after C1-4, C1-5; B1 after B2, C0-4; B4 after C0-4, before C0-5; B5 after C1-5, C1-4; B6, B7 inside C1-1's round; B8 at phase 0 per F87; B9 after C1-4 and C1-7 (the owner's word W-82 given).
 
 ## 2. Cards
 
@@ -45,7 +44,7 @@ variety: none -- forge-side amendment; no factory axis is held, widened or narro
 ### B2 Sixth hook: what to re-read at session start and after compaction
 - amended by: B7, B11, B14, B17 (cards whose `amends:` line names this card; read them with it)
 - amends: C1-5 K3 ("hooks on no other event (plan 3.5 + the pre-compaction event, F18 (a))" -> "+ SessionStart (B2); + the budget hook (B5) under F84 (b)"); C1-5 owns (`forge/hooks/` -> `forge/hooks/` except `session_start.py` (B2) and `budget.py` (B5)); C1-1 carry map (dropped "fp:A6 (... no SessionStart hook, plan 3.5)": that reason no longer holds; C1-1's builder re-judges fp:A6 against B2 -- carried as B2 or dropped with another reason); plan 3.10.
-- amends C1-4 ("`event` of a closed list") -> THE WHOLE CLOSED EVENT LIST, stated here once (F12): `dispatch` (the Lead, when a worker is sent; note starts `role:<role>`), `accept`, `reject`, `return` (the Lead; `accept` and `reject` close the task's last open `dispatch`; `return` = handed back unreviewed or partial and does NOT close: the task stays open, marked RESULT PENDING, until `accept` or `reject` (old rule FR-1127); `reject` = reviewed and refused), `session_end` (the Lead, B7), `cap_warning`, `cut` (B5 hook), `hook_failed` (B5 hook; C1-5's pre-compaction hook "the miss logged"). B9 adds `refuse` and `ask_owner` (its card; the owner's yes 25.11 ~21:38). Any other event -> refused with this list (C1-4 edge).
+- amends C1-4 ("`event` of a closed list") -> THE WHOLE CLOSED EVENT LIST, stated here once (F12): `dispatch` (the Lead, when a worker is sent; note starts `role:<role>`), `accept`, `reject`, `return` (the Lead; `accept` and `reject` close the task's last open `dispatch`; `return` = handed back unreviewed or partial and does NOT close: the task stays open, marked RESULT PENDING, until `accept` or `reject` (old rule FR-1127); `reject` = reviewed and refused), `session_end` (the Lead, B7), `cap_warning`, `cut` (B5 hook), `hook_failed` (B5 hook; C1-5's pre-compaction hook "the miss logged"). B9 adds `refuse` and `ask_owner` (its card; the owner's yes W-82 (25.11 ~21:38)). Any other event -> refused with this list (C1-4 edge).
 - Delivers: AS CONTENT (the Lead places it and registers it on SessionStart in `.claude/settings.json`, CLAUDE.md worker duties): `forge/hooks/session_start.py` reads the event's `source` (`startup|resume|clear|compact`; the old forge reads the same field, `C:/QAFactory/forge-repo/tools/session_context.py`) and prints: (1) `forge/BOOT.md` whole on `startup|clear|compact` (F82 (a)); (2) one line `re-read: forge/BOOT.md | snapshot: <newest logs/journal/snapshots/*.md> | open: <task ids>`, open = a task whose last `dispatch` has no `accept|reject|return` after it; (3) on `compact`: the carriers checklist of B7 (`forge/carriers.json`); (4) on `startup`: `previous session: closed <ts>` or `previous session: no session_end after <last journal ts> -- read the snapshot` (B7's net). Prints only; exit 0 always.
 - owns: C:/QAFactory/forge2-repo/forge/hooks/session_start.py; rows in C:/QAFactory/forge2-repo/forge/tests/test_hooks.py (C1-5's table, after C1-5)
 - deps: C1-4, C1-5; B1, B7 files (absent handled).

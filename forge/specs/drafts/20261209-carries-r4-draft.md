@@ -24,7 +24,7 @@ Form: **P4C-n** <part>, <card, section>. Old: «...» New: «...».
 ### 2a. Carry 2
 
 **P4C-1** part9, B18 Delivers, after (f) DUTIES LINE. The new (g) is the W-210 B14/B18 paragraph. It stood only in part6 F117 (now in forge/archive/spec-history/20261126-forge2-light-factory-spec-part6.md, under F117), and no live part holds it: Grep `W-210` over the live parts finds 0. The paragraph's D-4 path is rewritten to the archive path, which Glob finds. The last sentence is fork Q2's option (a). Old: «(fr:A7 also bars the Lead from certifying its own edit).» New: «(fr:A7 also bars the Lead from certifying its own edit).
-  - (g) LAUNCH AND ITS DISPATCH LINE (W-210; D-4): the task id, owns and DoD are available to the preflight before the launch. A successful launch writes exactly one `dispatch` event with its returned handle. A failed launch writes no `dispatch`; what the preflight keeps held for it is decided by D-4 (`forge/archive/reviews/20261130-architect-queue.md`, wl-23): the prepared owns stay held until a relaunch or a tooling reject. The B14/B18 integration demonstrates both cases before acceptance. Where (e) above differs (its ORDER, a refused `check` that leaves a `dispatch` line), D-4 stands; the rewrite of (e) is D-4's open item.»
+  - (g) LAUNCH AND ITS DISPATCH LINE (W-210; D-4): the task id, owns and DoD are available to the preflight before the launch. A successful launch writes exactly one `dispatch` event with its returned handle. A failed launch writes no `dispatch`; what the preflight keeps held for it is decided by D-4 (`forge/archive/reviews/20261130-architect-queue.md`, wl-23): the prepared owns stay held until a relaunch or a tooling reject. The B14/B18 integration demonstrates both cases before acceptance. Where this card differs from D-4, D-4 stands. The preflight line is `prepare` (task id, role, owns, DoD), written by `dispatch.py new` only on success. This covers the amends line (fields `owns` and `dod` on `dispatch`; "no event added"), (a) (the `dod` and the builder window read from `dispatch` lines), (e) (its ORDER; a refused `check` that leaves a `dispatch` line) and the edge that writes the line first. The rewrite of these lines is D-4's open item.»
 
 ### 2b. Carries 18 and 21 (W-438JGZ: "...идею откладываем в последнюю фазу", 2026-11-26~01:38, asked "A25, the replay of a manual pass"; W-432JGZ: "пусть с расходами, это же скорее метрика чем реальные деньги", 2026-11-26)
 
@@ -96,7 +96,7 @@ Form: **P4C-n** <part>, <card, section>. Old: «...» New: «...».
   - The four `20:50 Q<n>` tokens are plan question numbers of the owner's answers of 25.11 ~20:50. The registry holds only Q5 of them (W-179, asked "Вопрос 5"; Grep `"asked": "Вопрос \d` gives 1 hit, the control for its absence) and W-437JGZ (the late requirement, 20:50). They are owner words, not draft-local ids, so they go to fork Q5.
 - carry 10:
   - Grep `owner's word 26\.11|25\.11 ~21:01` over the live parts: 0. Control, the same pattern over forge/archive/spec-history: 2 (part8 1: "spend is a metric in forge 2 (the owner's word 26.11; ...)"; part4-3 1).
-  - part8 A30 amends now reads "spend figures are a metric in forge 2 and may stand in files (W-432JGZ)", and part10 A33 L19 reads "(E3, A26 L14's form; W-433JGZ)". Grep `W-432JGZ|W-433JGZ` counts part8 1 and part10 1.
+  - part8 A30 amends now reads "spend figures are a metric in forge 2 and may stand in files (W-432JGZ)", and part10 A33 L19 reads "(E3, A26 L14's form; W-433JGZ)". Grep `W-432JGZ|W-433JGZ` over the live parts counts 7 lines in 6 files, among them part8 1 (A30) and part10 1 (A33 L19).
   - W-433JGZ's `asked` reads "How the red probe is made (25.11.2026 21:01 ...)", and W-432JGZ is dated 2026-11-26.
 - carry 15: Grep -o over the live parts finds `an observation as \`check-selection\` says, A32 L4` 1 (part10 A32 L23). Control, same call: `an observation is what is seen, not the action` 1 (part10 A32 L4).
 - carry 3:
@@ -218,7 +218,7 @@ Outputs: none -- environment check is outside this role's tools -- a tier with B
 - similar (another zone, for the Lead): part9 B21's three B1-eval lines; B9/B2/B7/B10 dated citations (4b); the 20:50 answers class (Q5); part5 B14 rule 1 with D-4 (Q2).
 
 ## 6. The Lead's passages and rulings (09.12.2026)
-Rulings on section 3's forks (decided by the Lead): Q1 (a), done in apply2.py before the run. Q2 (a): P4C-1 as drafted, with its D-4 sentence. Q3 (a): carry 3 goes to A27's own round, fold round 4 group H4 (forge/specs/20261209-fold-round4-brief.md); the values stay as data. Q4 (a): B17 stays `in_work` (4d271ce); when it is built it leaves by 2 (b) and (f)'s truth is budget.py and its tests, so carry 17 closes with no card text (dropped: writing (f) into a card that will leave -- waste, the Architect's H5 reasoning). Q5 (a): a registry scout for the 25.11 ~20:50 answers, then one passage set citing the W-ids (its own task). Q6 (a): P4C-6 applies now.
+Rulings on section 4's forks (decided by the Lead): Q1 (a), done in apply2.py before the run. Q2 (a): P4C-1 as drafted, with its D-4 sentence. Q3 (a): carry 3 goes to A27's own round, fold round 4 group H4 (forge/specs/20261209-fold-round4-brief.md); the values stay as data. Q4 (a): B17 stays `in_work` (4d271ce); when it is built it leaves by 2 (b) and (f)'s truth is budget.py and its tests, so carry 17 closes with no card text (dropped: writing (f) into a card that will leave -- waste, the Architect's H5 reasoning). Q5 (a): a registry scout for the 25.11 ~20:50 answers, then one passage set citing the W-ids (its own task). Q6 (a): P4C-6 applies now.
 Fix the class in the same artifact (designer's similar line): part9 B21's three B1-eval lines, the class of P4C-8 (the eval is withdrawn, W-245):
 
 **P4C-20** part9, B21, the BOOT-line sentence. Old: «No BOOT line (B1's line classes are closed and a BOOT rule line reruns B1's eval; line 4 already holds» New: «No BOOT line (B1's line classes are closed; line 4 already holds»
@@ -226,3 +226,12 @@ Fix the class in the same artifact (designer's similar line): part9 B21's three 
 **P4C-21** part9, B21 cost. Old: «pays: every session's start load (bytes read). No B1 eval rerun: no BOOT line.» New: «pays: every session's start load (bytes read). No BOOT line.»
 
 **P4C-22** part9, section 6 readers. Old: «no line from this part any more (no B1 eval rerun).» New: «no line from this part any more.»
+
+## 7. Fix round (critic t-9967JGZ, forge/specs/reviews/20261209-carries-r4-review.md: blocker F1, F2-F5 non-blocking; all taken by the Lead)
+F1 taken in P4C-1 (one road: D-4 named over every B18 line it overrides; checked against forge/tools/journal.py::extra_fields, which writes role, owns, dod only on `prepare`). D-4's `open` names "B18 (e)" only; not widened -- words.py has no edit of a record (show, check, resolve, add); P4C-1's sentence names the lines, so the scope stands in the card. F2 taken: P4C-23..25 below. F3: A27's two "MyBooks -- the owner's word" citations stay dated -- W-107 supersedes W-4 but names both projects, not the measuring run's project; no record says it. F4, F5 taken.
+
+**P4C-23** part4b, B2 event list. Old: «the owner's yes 25.11 ~21:38» New: «the owner's yes W-82 (25.11 ~21:38)»
+
+**P4C-24** part4b-2, B9 status. Old: «accepted by the owner's word 25.11 ~21:38» New: «accepted by the owner's word W-82 (25.11 ~21:38)»
+
+**P4C-25** part4b-2, section 6 readers. Old: «plan copy under `forge/specs/` (C0-1)» New: «plan copy under `forge/archive/` (C0-1)»
