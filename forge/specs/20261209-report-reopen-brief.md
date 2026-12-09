@@ -3,6 +3,7 @@
 ## The owner's words (verbatim)
 - W-459HOU: «Переоткрывать более ранние этапы флоу можно только при критических ошибках. Так как это уже конец работы и начинать заново - дорого». Said about the report-gate critic (C4-2 edges).
 - W-460HOU, on the Architect's widening to all stages: «нет, это именно про последнюю стадию.»
+- W-461HOU, on the Architect's reading of "critical": «Я вообще не уверенна что там нужен критик, надо будет оценить приносит ли он пользу. Но из почти последнего этапа снова запускать стадии с кейсами будет дорого». The G6.C critic is not removed here (its benefit is measured first, its own record); the rewording must not depend on the critic existing: a reopen from report must hold whoever finds the error (critic, code, performer).
 
 ## Scope
 The last stage, `report`: its exit rules, its critic gate G6.C, the fix rounds, after_critic, and the delivery after G6.P. From there an earlier stage is reopened only on a critical error; a non-critical finding goes into the report with its mark (`to_report`, "Left to you" or "Not proven") and work goes on.
