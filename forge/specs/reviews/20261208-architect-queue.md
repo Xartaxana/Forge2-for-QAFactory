@@ -261,6 +261,17 @@ No decision record. Judged as a task first (W-373), the verdict of critic t-9846
 - N1, N2, N6, N7, N9 as the critic prescribes.
 - Rounds: one fix round, then one re-review of the fix diff only. A blocker there returns here.
 
+## L-190JGZ tests-row gaps draft back after r2 (blocker N7): the fourth and last round, checked by the Lead
+
+No decision record. The verdict of critic t-9847JGZ read: N1-N6 are fixed and the K12 road holds; N7 is the unlabelled group left outside the join that L-188JGZ homed in C3-1 -- a gap of that fix, not of the task.
+
+- N7: as the critic and the Lead say -- at a grouped stage `context.py` calls `group_checks(story, g)` with `--group`, and `group_checks(story, None)` with none; other stages print no list. K12 row: no `--group` lists CHK-7, not CHK-5.
+- N8 goes with N7, not after it: the group set has the same home. C3-1 states the stage's groups (each live label, plus `None` when its list is not empty) beside `group_checks`, and `run_stage.py` reads it there. Without it a check under no expectation can be owed by no group.
+- N9-N11 as the critic prescribes; N11 by pointing to D1's text, with no restatement.
+- Size: the draft stands at 39,643 bytes (`wc -c`). The revision tables and moved provenance in s9 leave it before the fixes go in; nothing of an applied passage is cut to fit.
+- Rounds: this is round four of four. No critic round after it: each fix carries the critic's own text and the class was walked (callers of `group_checks` at each argument value). The Lead checks by commands: each Old once in its base, `refs.py check` green, the size under the cap, the rows K12 and K16 present in the card test lines (N10). A fault found then is not a fifth round: it returns here as a split.
+- For the Lead's next drafts: this one grew from 36,134 to 39,643 bytes over three rounds, and each round's fixes opened the next round's blocker. A fix that adds a function or a flag names its home card, its callers at every argument value and its test line in the same round.
+
 ## Told to the owner
 - L-189JGZ: the factory's one path resolver -- the design stands. One thing for her to know, not a question: the factory always keeps one folder `.light-factory/` in the project root holding its knowledge file; this folder cannot be moved, everything else moves with the work-folder setting. She may cancel it.
 - L-188JGZ: the gaps of the stage-4 document check (the manual-pass report) -- the design stands; two holes opened by earlier fixes are closed: a report no critic read never passes on mere presence, and the check-to-group link has one home.
