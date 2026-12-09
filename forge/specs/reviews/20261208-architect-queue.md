@@ -272,6 +272,16 @@ No decision record. The verdict of critic t-9847JGZ read: N1-N6 are fixed and th
 - Rounds: this is round four of four. No critic round after it: each fix carries the critic's own text and the class was walked (callers of `group_checks` at each argument value). The Lead checks by commands: each Old once in its base, `refs.py check` green, the size under the cap, the rows K12 and K16 present in the card test lines (N10). A fault found then is not a fifth round: it returns here as a split.
 - For the Lead's next drafts: this one grew from 36,134 to 39,643 bytes over three rounds, and each round's fixes opened the next round's blocker. A fix that adds a function or a flag names its home card, its callers at every argument value and its test line in the same round.
 
+## L-191JGZ tests-row gaps draft over its cap after round four (42,006 bytes): split in two, as the designer proposes
+
+No decision record. Round four drafted N7-N11 in place and the draft no longer fits its cap; the return as a split is what L-190JGZ named, not a fifth round.
+
+- Draft 1, the group join: TR22, TR27, TR28, TR29, TR31, TR32, with C3-1 K16, C3-2 K12 and the K12 clause of TR7. Applied first (TR10 and TR12 cite `record.group_checks`). It is one meaning with one home: the join of a check to its group and the set of groups.
+- Draft 2, the rest: the D1 and `delivery` leave passages with N9-N11, citing draft 1 by its key.
+- The small choice is right and corrects my wording in L-190JGZ: with no label in the story `stage_groups` returns `[None]` even when that list is empty (frame 2a: none -> the one group), so a `tests` stage always has a group to launch; `None` is added beside labels only when its list is not empty.
+- Review. Draft 1 holds logic no critic has read (`stage_groups`, TR32 at C4-1 `waiting`, the `None` call): one critic pass as a plan, on that draft only. Draft 2 is the remainder moved verbatim with the critic's own texts for N9-N11: the Lead checks by commands (each Old once in its base, `refs.py check` green, each file under the cap, no passage in both files and none missing, by a script over the passage ids).
+- A blocker in draft 1's pass is fixed once by the Lead and checked by the Lead; it does not hold draft 2's check, only its apply.
+
 ## Told to the owner
 - L-189JGZ: the factory's one path resolver -- the design stands. One thing for her to know, not a question: the factory always keeps one folder `.light-factory/` in the project root holding its knowledge file; this folder cannot be moved, everything else moves with the work-folder setting. She may cancel it.
 - L-188JGZ: the gaps of the stage-4 document check (the manual-pass report) -- the design stands; two holes opened by earlier fixes are closed: a report no critic read never passes on mere presence, and the check-to-group link has one home.
