@@ -1767,3 +1767,5 @@
 {"ts": "2026-12-09T08:41:06Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
 {"ts": "2026-12-09T08:41:29Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
 {"ts": "2026-12-09T08:44:14Z", "task": "t-9875JGZ", "event": "return", "by": "lead", "note": "draft returned, 38543 B; Olds once per named part (script); Lead reworded one plan-key-shaped line for refs"}
+{"ts": "2026-12-09T08:44:16Z", "task": "t-9879JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9879JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-09T08:44:27Z", "task": "t-9879JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:ab596420fdfb9d0b6 node: L-200HOU reviewed:bab6e1f72ac3"}
