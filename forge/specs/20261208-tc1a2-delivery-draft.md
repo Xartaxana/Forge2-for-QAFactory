@@ -1,6 +1,6 @@
-# TC-1a2 draft: stage-4 delivery forms -- the cases form and its writer (C3-5), cases delivered as written (C3-7, C4-8), the case pages (A32), frame axis 6 -- designer t-9830JGZ (08.12.2026), r3 (split of TC-1a r1)
+# TC-1a2 draft: stage-4 delivery forms -- the cases form and its writer (C3-5), cases delivered as written (C3-7, C4-8), the case pages (A32), frame axis 6 -- designer t-9830JGZ (08.12.2026), r4 (split of TC-1a r1)
 
-Revision r3: D-51HOU, verdict t-9836JGZ N1-N7
+Revision r4: verdict t-9837JGZ M1-M5
 
 ## Revision r2 (split)
 
