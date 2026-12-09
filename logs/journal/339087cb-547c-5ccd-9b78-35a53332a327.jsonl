@@ -2220,3 +2220,5 @@
 {"ts": "2026-12-09T15:38:32Z", "task": "t-9975JGZ", "event": "dispatch", "by": "lead", "note": "role:scout handle:ad450bbe9bb07da4a node: L-213HOU"}
 {"ts": "2026-12-09T15:39:04Z", "task": "t-9973JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9973JGZ", "role": "critic", "dod": "`verdict lines, findings with Old/New fixes, trail; applied tree at /tmp/claude-0/s/162320899550/scratchpad/h4-lead-2`"}
 {"ts": "2026-12-09T15:39:13Z", "task": "t-9973JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a792246f1029ea541 node: L-203HOU reviewed:42e7ea4933280d02ced730dd086955237b9d13c0"}
+{"ts": "2026-12-09T15:40:05Z", "task": "t-9972JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9972JGZ", "role": "critic", "dod": "`verdict lines, findings with Old/New fixes, trail; applied tree at /tmp/claude-0/s/162320899550/scratchpad/h3-lead-2`"}
+{"ts": "2026-12-09T15:40:14Z", "task": "t-9972JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a7b564126e2c2b6c8 node: L-203HOU reviewed:762011da9be7d3f7bfaf82b0a6fc23ff173562cb"}
