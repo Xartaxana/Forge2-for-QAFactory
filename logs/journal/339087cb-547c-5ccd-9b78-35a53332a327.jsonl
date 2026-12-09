@@ -2097,3 +2097,4 @@
 {"ts": "2026-12-09T13:08:10Z", "task": "t-9954JGZ", "event": "return", "by": "lead", "note": "critic R5 re-review r1: fit, 0 blocking; F1-F4 closed"}
 {"ts": "2026-12-09T13:08:43Z", "task": "t-9953JGZ", "event": "return", "by": "lead", "note": "designer R4 r1: 37 passages (R4-33..R4-37 new; R4-26 widened for R1's F1); scratch all seven 199/199, refs green; re-review by the same critic"}
 {"ts": "2026-12-09T13:09:40Z", "task": "t-9951JGZ", "event": "return", "by": "lead", "note": "critic R2: fit_with_fixes, 0 blocking; review forge/specs/reviews/20261209-fold2-R2-review.md; findings 1-3 taken as written (draft r1), 4 stays with A8 (reason in r1 block), 5 reader pass"}
+{"ts": "2026-12-09T13:09:50Z", "task": "t-9949JGZ", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 251610 of 250000 spend 9384401"}

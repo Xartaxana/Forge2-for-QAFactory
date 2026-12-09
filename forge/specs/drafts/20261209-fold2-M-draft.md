@@ -1,20 +1,27 @@
-# Fold round 2, group M: A4, A24, A26 merged into A26 (t-9949JGZ, designer draft r0, 09.12.2026)
+# Fold round 2, group M: A4, A24, A26 merged into A26 (t-9949JGZ, designer draft r1, 09.12.2026)
+
+## Revision r1 (review forge/specs/reviews/20261209-fold2-M-review.md; the Lead's r1 rulings; the Architect 13:00 on the phase, brief end)
+- F2 / Q1 -> phase-2 with "built with": M-27 New gains one clause naming C3-1, C3-2, C3-3, C3-5, C4-1, C4-6, C4-7, A1, A12, A36 -> 2d; the board refs are the Lead's
+- F1 -> new M-54, M-55: the `reds` and `--group explore` context lines read "with `--reason` (what was tried as `--tried` when given)" -> 2c
+- F3 (a) -> M-3 heading "names why (what was tried when given)"; (b) -> new M-53, the C3-5 bullet "with what was tried when given"; (c) -> M-18 EXIT (1) keeps "carries its reason (C3-1 above)" only -> 2b, 2c
+- F4 -> M-18 REPORT drops the critic and project-form sentences (C3-5 bullet holds them) -> 2c
+- F5 -> M-40 New: `pages_check.py` also How checked with the X1 filter (A21) -> 2g
+- F6 -> the Lead's (brief, reader pass); not here. Q2 (a), Q3 (a) ruled by the Lead -> 3d
+- size: section 0 folded into section 1, forks to rulings; passages M-1..M-52 otherwise byte-identical to r0
 
 source: forge/specs/20261209-fold-round2-brief.md (whole); forge/specs/20261209-fold-round1-brief.md (fold, seams, draft form, Open); part4 A4, part5 A24, part6 A26 (live, main checkout, round 1 applied); their amended-by cards (A4 <- A24; A24 <- A26; A26 <- A24, A28, A33); forge/specs/20261209-pass3-carries.md items 22 and 12; rulings section 3 items 4, 5; the round 1 drafts F1, F2 and their reviews (form); the Lead's mid-task note (labels, C3 clauses shared).
-handoff: this file, whole. owns: this file only. The Lead applies M-1..M-52 (one Old each; M-1, M-2 and M-12 use the range form `Old: from «A» to «B»`, A and B inclusive) to part4, part5, part6.
+handoff: this file, whole. owns: this file only. The Lead applies M-1..M-55 (one Old each; M-1, M-2 and M-12 use the range form `Old: from «A» to «B»`, A and B inclusive) to part4, part5, part6.
 designer: forge/specs/drafts/20261209-fold2-M-draft.md (on the Lead's acceptance)
 manifest-skip: readers list attached by the Lead -- the brief's measurement quoted; re-derived by Grep (section 3c)
 manifest-skip: the scratch apply with apply2.py and `refs.py check` -- no shell in this role (environment check is outside this role's tools -- a tier with Bash is needed); the Lead runs both
 No shell: every count is a Grep over the working tree of the main checkout; working tree vs HEAD not measured (estimate, not verified).
 
-## 0. What this draft does
-A26 becomes the one card of the look beyond the requirements (the Architect, 09.12 12:11 and 12:41). A4's whole text (questions beyond the requirements, proposed tests, the plan-stop upgrade move, the G3.1 reading) and A24's whole text (the stage-2 look, the explore launch at `reds` only, the leave filter, the report groups) move into A26, each rule once; where A26 already states a rule, A4's or A24's copy leaves. A4 and A24 keep their heading and one line "merged into A26". Every clause naming another card (C3, C4, C2, A36, A1, A12, frame) stays in A26's amends and is listed `shared:` (section 3b). A26's labels cited from other cards stay: STAGE 2, STAGE 5, NOT ASKED, EXIT, ANSWERS, HANDED PLACES, PROJECT AXES, PAGE WORLDS, OLD LIMITS, ORDER (Grep `A26 [A-Z]` over forge/specs: STAGE 5 x13, ANSWERS 1, ORDER 1, OLD LIMITS 1, NOT ASKED 1, plus package-agents.2 NOT ASKED 1); A4's label NOT ONLY WHAT FAILED stays (no outside citation of an A4/A24 label: Grep `A(4|24)('s)? [A-Z]{3,}` over forge/ less archive, 0; control `A26 [A-Z]...` 20).
-
 ## 1. Scope, variety, invariants, checks
-- Changes: part4 A4 (body -> one line), part5 A24 (body -> one line), part6 A26 (heading, amends, Delivers, owns, deps, keys, edges, project differs, free agent, third question, test, five carry-line cells). No `amended by:` line, no frame or section table, no other card's text.
+- A26 becomes the one card of the look beyond the requirements (the Architect, 12:11, 12:41; phase-2, 13:00). A4's and A24's texts move in, each rule once; a copy of a rule A26 already states leaves. A4 and A24 keep heading + one line. Clauses naming another card stay in A26's amends, listed `shared:` (3b). A26's labels cited elsewhere stay (STAGE 2, STAGE 5, NOT ASKED, EXIT, ANSWERS, HANDED PLACES, PROJECT AXES, PAGE WORLDS, OLD LIMITS, ORDER; Grep `A26 [A-Z]` over forge/specs 20 hits); A4's NOT ONLY WHAT FAILED stays (Grep `A(4|24)('s)? [A-Z]{3,}` over forge/ less archive: 0).
+- Changes: part4 A4 (body -> one line), part5 A24 (body -> one line), part6 A26 (heading, amends, Delivers, owns, deps, keys, edges, project differs, free agent, third question, test, six carry-line cells). No `amended by:` line, no frame or section table, no other card's text.
 - variety: none -- text merges inside one card; no language, project, harness or case gains or loses a road.
 - factory/RULES.md headings touched: none (no `factory/` file written).
-- checks altered: one, by fork Q2 (applied as recommended): the `--tried` refusal of `record.py empty` leaves (carry 12; rulings 3 item 5, D-57HOU); `nothing_beyond` keeps A24's `needs: reason` refusal (data; presence). Every other check moves with its text, owner and class unchanged.
+- checks altered: one, by Q2 (a) (ruled): the `--tried` refusal of `record.py empty` leaves (carry 12; rulings 3 item 5, D-57HOU); `nothing_beyond` keeps A24's `needs: reason` refusal (data; presence). Every other check moves with its text, owner and class unchanged.
 - Direction of error (Q2): toward accepting a `nothing_beyond` with a reason and no tried list; adversarial input: `--reason "nothing"` with no `--tried` -> accepted, printed whole in the facts (REPORT), read by the G6 critic and the person (AR-29 residual, as A24 already held).
 - project differs / free agent: the three cards' answers merged in A26's lines (M-37, M-38).
 - nothing lost: every sentence of A4 and A24 is either moved verbatim (self-references rewritten to A26's section names) or named in section 4 as standing already in A26 with the words that hold it.
@@ -31,7 +38,7 @@ Form: **M-n** <part>, <card, section>. Old: «...» New: «...».
 
 ### 2b. A26 heading and amends
 
-**M-3** part6, A26 heading. Old: «### A26 The craft of the two looks: what is told at entry; a nothing-found names what was tried; every opened place is answered (F110-F116, F160)» New: «### A26 The look beyond the requirements: questions and proposed tests, stage 2's own look, the stage-5 look and their craft; a nothing-found names why and what was tried; every opened place is answered (F110-F116, F160)»
+**M-3** part6, A26 heading. Old: «### A26 The craft of the two looks: what is told at entry; a nothing-found names what was tried; every opened place is answered (F110-F116, F160)» New: «### A26 The look beyond the requirements: questions and proposed tests, stage 2's own look, the stage-5 look and their craft; a nothing-found names why (what was tried when given); every opened place is answered (F110-F116, F160)»
 
 **M-4** part6, A26 amends head. Old: «- amends (A36 and A24 stand whole: where the two looks happen, their records and caps; only what is named here changes):» New: «- amends (every A36 line not named here stands):»
 
@@ -75,8 +82,8 @@ Form: **M-n** <part>, <card, section>. Old: «...» New: «...».
 
 **M-17** part6, A26 STAGE 5 (A24's STAGE 5 LOOK). Old: «and its `explore` launch with pages exploration, deep-look and the axes).» New: «and its `explore` launch with pages exploration, deep-look and the axes). The F90 (a) look: the analyst's places -- what the bugs touch, seams, transitions between screens and states -- through the `explore` launch at `reds` started by its goal row.»
 
-**M-18** part6, A26 REPORT (A24's) and EXIT (1) (Q2, carry 12). Old: «- EXIT, added to A24: (1) `nothing_beyond` carries `tried`, at least one non-blank entry, free words; without it `record.py` refuses: `refused: nothing_beyond needs what you tried; expected: --tried "<a look you made>" (one or more); door: add --tried, or write each look as a findings row`;» New: «- REPORT (plan spec-walk ruling А; C3-5 above): the list "Looked at beyond the requirements" in the `test_report` facts (`docs_build.py facts`) stands whole in two groups: "at stage 2" (each beyond row of `product` with its outcome and reason, and the `nothing_beyond` reason, with what was tried when given) and "at stage 5" (A36's explore rows with the `stale` mark and the `exits` outcome, or the fact `not done at stage 5: no goal named`); the question count over both, by code. The `report` page's `test_report` example gains the item with the two groups; a project form names, orders and merges it its own way (C3-5); when beyond rows and a `nothing_beyond` both stand the form may leave the empty line out, the facts keep both; the critic judges that the section agrees with its facts (G6.C, as C3-5 above).
-  - EXIT, beside STAGE 2's: (1) `nothing_beyond` carries its reason (C3-1 above); what was tried rides it as `tried` words when given, never required (D-57HOU);»
+**M-18** part6, A26 REPORT (A24's) and EXIT (1) (Q2, carry 12). Old: «- EXIT, added to A24: (1) `nothing_beyond` carries `tried`, at least one non-blank entry, free words; without it `record.py` refuses: `refused: nothing_beyond needs what you tried; expected: --tried "<a look you made>" (one or more); door: add --tried, or write each look as a findings row`;» New: «- REPORT (plan spec-walk ruling А; C3-5 above): the list "Looked at beyond the requirements" in the `test_report` facts (`docs_build.py facts`) stands whole in two groups: "at stage 2" (each beyond row of `product` with its outcome and reason, and the `nothing_beyond` reason, with what was tried when given) and "at stage 5" (A36's explore rows with the `stale` mark and the `exits` outcome, or the fact `not done at stage 5: no goal named`); the question count over both, by code. The `report` page's `test_report` example gains the item with the two groups; when beyond rows and a `nothing_beyond` both stand the form may leave the empty line out, the facts keep both.
+  - EXIT, beside STAGE 2's: (1) `nothing_beyond` carries its reason (C3-1 above);»
 
 **M-19** part6, A26 EXIT, NO PLACE OPENED. Old: «at `product` A24's filter» New: «at `product` the STAGE 2 filter»
 
@@ -96,7 +103,7 @@ Form: **M-n** <part>, <card, section>. Old: «...» New: «...».
 
 **M-26** part6, A26 deps (self ids leave). Old: «C4-1, A1, A4, A21, A24, A36, A28 (d)» New: «C4-1, A1, A21, A36, A28 (d)»
 
-**M-27** part6, A26 deps (A24's F90 (a)). Old: «(F118 (a)); F110-F116.» New: «(F118 (a)); F90 (a); F110-F116.»
+**M-27** part6, A26 deps (A24's F90 (a); F2, the Architect 13:00). Old: «(F118 (a)); F110-F116.» New: «(F118 (a)); F90 (a); F110-F116. Built with C3-1, C3-2, C3-3, C3-5 (phase 3) and C4-1, C4-6, C4-7, A1, A12, A36 (phase 4): each row of this card that calls one of them lands with that card.»
 
 ### 2e. A26 keys (renumber map in section 3a)
 

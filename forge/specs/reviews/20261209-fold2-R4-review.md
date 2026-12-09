@@ -44,3 +44,20 @@ reviewed: forge/specs/drafts/20261209-fold2-R4-draft.md (r0, R4-1..R4-32), again
 ## Trail
 - Read: the dispatch; CLAUDE.md; the draft whole; the round 2 brief whole; the round 1 brief "What a fold is" and "Seams"; journal lines of t-9953JGZ (return, prepare); main part3 C3-5 whole; main part4 A2, A3, A5, A6 (word diffs against scratch); scratch part4 A2..A6 mentions of C3-5/facts/chat text; scratch part7 A27 thin node; scratch part4-2 A7, part4-3 A36 diffs; scratch A22, A25, A28, A29 C3-5 mentions; `sets_keys` across scratch parts.
 - Ran (scratch under /tmp/claude-0/s/162320899550/scratchpad/t-9953JGZ-crit-1): wdiff.py (word diff) on C3-5, A2-A3, A5-A6, A7; count.py (32 phrases, main vs scratch, the counts above); the separator grep (0, 0); the reader greps above.
+
+## Re-review r1
+reviewed: the draft's `## Revision r1` block; new R4-33..R4-37; changed R4-1, R4-2, R4-7, R4-8, R4-26; the tree /tmp/claude-0/s/162320899550/scratchpad/fold-2/chk2 (M, R2, R1, R3, R6, R4, R5 applied), read only.
+
+- draft R4 r1 (whole): fit -- F1 closed, F2-F4 closed, the new and changed passages hold one home; 0 blocking findings
+- F1: fit -- closed by R4-33 (chk2 A6 Delivers: "a document's chat text and the `bug_or_not` body (C3-5, ruling А), its rows file naming each record row id the text shows") and R4-8 now carrying "ruling А"; "author text the performer writes in" 1 -> 0 in the live parts; the rule stands once, in C3-5 Who writes
+- F2 (a): fit -- R4-34 "(documents have no language templates; their headings: C3-5)", R4-35 "headings -> C3-5"; "translates default headings" 1 -> 0, "translated by the performer" 2 -> 1 (C3-5 edge)
+- F2 (b): fit -- R4-36 "document form, place, length -> C3-5"; "her word, a found form, the default" 1 -> 0
+- F2 (c): fit -- R4-37 "listed in the facts (C3-5; W-305)"; R4-7 adds W-305 to C3-5's Project places item (a cited reason moving with its rule; it stays in A2 as well as the reason of A2's own project-differs answer, which the round 1 brief allows: "A cited W-id ... stays")
+- F3: fit -- R4-2 "Contradictions (main contradictions between sources and with the code)"; "main contradictions" 1 in part3, 0 elsewhere
+- F4: fit -- R4-1 now "`sets_keys` (`test_plan`: `repositories`, `mock_base`; A2, A10's road)", the A2 clause's words and pointers only
+- R4-26 (widened by the Lead): fit -- A5 now "`assumptions` rows (fields `reason`, `kind`: C3-1)"; the kind meanings stand once, in C3-1 (chk2 part3: "I read it so" 1, "I assume it is intended" 1, both in C3-1; part4 0). R1-1's content is critic t-9950JGZ's to judge
+- one road / VARIETY / factory node: fit -- unchanged from r0
+- class completeness: rechecked every r0 item in chk2; 23 of the 32 phrases count 1; the 2-counts are the same four judged at r0 (A6's key, K12 vs the A5 edge, A3's item-name pointer, part10 A33) plus two that match other rules ("with the code" part3b, "`repositories`, `mock_base`" part4-2 A10); no broken separator in part3/part4 (count 0). One note I missed at r0, not blocking: A5 Delivers still says "...in the repository language (A6), and, when `chat_language` differs, its chat text in `chat_language`: both author text holding the `understanding` default-form items (C3-5)". It describes what the G1.P stop shows, A5's own mechanism, with pointers. The Lead may keep it as A5's subject, or cut it to "its chat text (C3-5, A6)".
+- probe: none -- docs-only gate
+
+Trail r1: read the draft lines 3-20 and R4-1, R4-2, R4-7, R4-8, R4-26, R4-33..R4-37; wdiff.py main C3-5 vs chk2 C3-5 (13 hunks, all R4); greps in chk2 A2, A5, A6 for each new New; phrase counts main vs chk2 (above); count.py on chk2 (0 non-1 counts beyond the judged ones); separator grep part3/part4 chk2: 0, 0.
