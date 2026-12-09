@@ -2058,3 +2058,5 @@
 {"ts": "2026-12-09T12:44:13Z", "task": "t-9955JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a3bf663670e34790f node: L-203HOU fold2 R6"}
 {"ts": "2026-12-09T12:53:27Z", "task": "t-9951JGZ", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 251124 of 250000 spend 5658908"}
 {"ts": "2026-12-09T12:54:35Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-09T12:55:38Z", "task": "t-9951JGZ", "event": "return", "by": "lead", "note": "designer R2 (C3-2): 37 passages; scratch 37/37, refs green; Lead: Q1 A36 own pointer, Q2 A28 whole pointer, Q3 A27 rows.py sentence folded (A27 stays a card, its sentence leaves), Q4 nothing; readers 4c partial (designer cap)"}
+{"ts": "2026-12-09T12:55:49Z", "task": "t-9955JGZ", "event": "return", "by": "lead", "note": "designer R6 (C3-8) r1: 13 passages; Lead: Q1 (b) A4 clauses stay with M as shared:, Q2 (a) reference row points to A15; C3-7 nothing (brief row corrected)"}
