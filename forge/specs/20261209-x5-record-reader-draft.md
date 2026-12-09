@@ -4,8 +4,8 @@
 
 Full rewrite (section 1 touched); Olds XR1-XR20 unchanged, XR21-XR22 new. Fix list: `forge/specs/reviews/20261209-x5-record-reader-review.md`.
 
-- F1 -> row `path` = the event string `host_adapter` makes through C4-15 `Rel` (`outside: <resolved>` under no granted root), the one `observe.py` journals; nothing converts after it -> section 1, XR2, XR6, XR8, XR9, XR12-XR14, XR19, section 3, f16-f19
-- F2 -> `note_write(story, paths)`, one call per event, all held or nothing written; a row is the allow, not proof of the write -> section 1, XR2, XR6, XR9, XR11, XR15, XR17, XR19
+- F1 -> row `path` = the event string `host_adapter` makes by C4-15 `Rel`, the one `observe.py` journals -> section 1, XR2, XR6, XR8, XR9, XR12-XR14, XR19, f16-f19
+- F2 -> `note_write(story, paths)` per event, all held or nothing -> section 1, XR2, XR6, XR9, XR11, XR15, XR17, XR19
 - F3 -> "a write the roots allow without a permission" -> XR2, XR19
 - F4 -> publication a direct call; door names the command road -> XR5, XR3, XR7
 - F5 -> busy-allowed write named -> XR20
@@ -18,9 +18,9 @@ Full rewrite (section 1 touched); Olds XR1-XR20 unchanged, XR21-XR22 new. Fix li
 
 - Lead rulings (09.12.2026, the owner may cancel): Q1 (a), Q2 (a), Q3 (a) -- the same class outside X5 opened as node L-192JGZ (its own designer).
 - designer: this file. manifest-skip: builder `test:` table -- spec passages; section 3 names each card's test file. manifest-skip: readers list -- the Lead's fact (3) answered in section 5, with my Grep over READER_ROOTS less RECORDS.
-- owns: this file. Apply: the Lead edits frame (2a: XR1-XR3, XR21; section 3: XR4), part3 (C3-1: XR5-XR11; C3-3: XR12-XR14), part3b (C4-5: XR15-XR19; C4-1: XR20; C4-6: XR22). Factory streams, each with owns as its card already lists them (no owns widen): C3-1 (`record-schema.yaml`, `record.py`, `test_record.py`: XR1-XR3, XR5-XR11), C3-3 (`gate-rules.yaml`, `exit_check.py`, `test_exit_check.py`: XR4, XR12-XR14), C4-5 (`factory/hooks/`, `test_hooks.py`: XR15-XR19), C4-1 (`test_run_stage.py`: XR20), C4-6 (`journal.py`, `test_dashboard.py`: XR22).
+- owns: this file. Apply: the Lead edits frame (2a: XR1-XR3, XR21; section 3: XR4), part3 (C3-1: XR5-XR11; C3-3: XR12-XR14), part3b (C4-5: XR15-XR19; C4-1: XR20; C4-6: XR22). Factory streams, owns as each card lists them (no widen): C3-1 (`record-schema.yaml`, `record.py`, `test_record.py`: XR1-XR3, XR5-XR11), C3-3 (`gate-rules.yaml`, `exit_check.py`, `test_exit_check.py`: XR4, XR12-XR14), C4-5 (`factory/hooks/`, `test_hooks.py`: XR15-XR19), C4-1 (`test_run_stage.py`: XR20), C4-6 (`journal.py`, `test_dashboard.py`: XR22).
 - Base and order: the working tree on 09.12 (no shell). The critic counted XR1-XR20's Olds at HEAD 0e214545 (1 each); XR21's and XR22's by Grep (section 9). Each New keeps its Old's words: any order. XR5 and XR6 share one C3-1 sentence, disjoint (XR5's Old ends before X5's clause, XR6's starts after D-47HOU's).
-- Passages are written for the recommended option of each fork (Q1 (a), Q2 (a)); another ruling rewrites XR2, XR6, XR12, XR15, XR20.
+- Passages follow Q1 (a), Q2 (a); another ruling rewrites XR2, XR6, XR12, XR15, XR20.
 - Fix the class: five more sites of the class (section 4, S1-S4, S10) are L-192JGZ's (Q3 (a)).
 - Size: under 40,000 B (character count by a multiline Grep, section 9; the Lead measures bytes).
 
@@ -29,7 +29,7 @@ Full rewrite (section 1 touched); Olds XR1-XR20 unchanged, XR21-XR22 new. Fix li
 | # | claim | where read |
 |---|---|---|
 | f1 | "the `seq` the hook journaled for a path write" stands once, in C3-1 Library `permitted` | Lead fact (1); re-measured: Grep part3, one hit |
-| f2 | `outward_permitted` readers: part3 2, part3b 1, part4 1 | Lead fact (2); Grep -c same counts (positive control: drafts and reviews hit too) |
+| f2 | `outward_permitted` readers: part3 2, part3b 1, part4 1 | Lead fact (2); Grep -c same (control: drafts hit too) |
 | f3 | readers of the parts: `forge/board/plan.json` (part3, part3b, part4), `forge/refs.json` (part4) | Lead fact (3), `dispatch.py context --all` |
 | f4 | C4-5 K2 journals "the row id and `seq`" on a path allow; K3 "as K2"; the publish allow "with that row id and the latest `seq`" | part3b C4-5 (Read) |
 | f5 | X5 enumerates path writes through C3-4's diff ("X5 reads C3-4's diff, ignored files out") | part4 A2 edges (Read) |
@@ -38,14 +38,14 @@ Full rewrite (section 1 touched); Olds XR1-XR20 unchanged, XR21-XR22 new. Fix li
 | f8 | C4-1 K14 ends "an X5 debt on a path write -> relaunched as before (L-161JGZ, section 3)" | part3b C4-1 (Grep, Read) |
 | f9 | L-161JGZ widened (L-164JGZ draft): "can a later permission cure an X5 debt on a path write already made, or does it take D-49HOU's road" | `forge/worklist.yaml` L-161JGZ (Read) |
 | f10 | C4-3: a write a revoked row allowed, "one already made keeps it: `permitted` reads as of the write" | part3b C4-3 (Grep) |
-| f11 | C3-1 `check`: paths must be "under the story folder or a `repositories` root, or for `saved_copy` the literal"; `permitted` compares "both in the resolver's one stored form ... an entry under no granted root is her literal, F-PR2, held as a granted root for that compare" | part3 C3-1 (Read) |
+| f11 | C3-1 `check`: paths "under the story folder or a `repositories` root, or for `saved_copy` the literal"; `permitted`: "an entry under no granted root is her literal, F-PR2, held as a granted root for that compare" | part3 C3-1 (Read) |
 | f12 | frame section 3 X5 `over`: `delivery` | frame (Read) |
 | f13 | `outward_writes`, `OWR`, `note_write`: 0 hits in the spec parts (control: `knowledge_writes`, hits in part3, same tool) | Grep |
 | f14 | part3 changed under the r0 session (a G1.5 row); unchanged 4c6d867..0e214545 | r0 Read twice; review spot-checks |
 | f15 | `factory/` holds only `RULES.md`: no code reads any of this yet | Glob `factory/*` |
 | f16 | `host_adapter.py` `event`: "`paths` in the resolver's stored form, journaled so by `observe.py` (under no granted root: `Rel`'s `outside: <resolved>`, never dropped)" | part3b C4-5 Delivers (Read) |
 | f17 | C4-15 `Rel` errors: "`outside: <resolved path>` (no granted root, another volume, a link out, a loop, an unreadable component)"; `Grant` adds her outside literals of knowledge as granted roots | part3b C4-15 Delivers 2, 3 (Read) |
-| f18 | C3-4 `diff`: "one under no granted root is not X3's"; edges: "a root outside `repositories` touched -> not X3's: X5/`outward_write` own it"; A2: "under no root -> outward" | part3 C3-4, part4 A2 (Read) |
+| f18 | C3-4: "one under no granted root is not X3's"; "a root outside `repositories` touched -> not X3's: X5/`outward_write` own it"; A2: "under no root -> outward" | part3 C3-4, part4 A2 (Read) |
 | f19 | C4-15 edges: under no granted root "the caller's move: refused (`record.py add`), her literal (a `permissions` entry ...), or outside the fence (hooks; `observe` journals it marked `outside`" | part3b C4-15 (Read) |
 | f20 | `none: outside a launch` is C4-4's value of `attempt` outside a launch (2 hits, part3b); C3-1 `check` validates no `stage` value | part3b C4-4, part3 C3-1 `check` (Grep) |
 
@@ -53,9 +53,9 @@ Full rewrite (section 1 touched); Olds XR1-XR20 unchanged, XR21-XR22 new. Fix li
 
 1. END STATE "or X5 reads the path write's own record row": no such row exists today; a performer's row naming the file is Q1 (b), not taken.
 2. Edge "no hook allow row -> X5 refuses as today": today X5 reads `permitted` at the latest `seq`, so the write is met when a row is live at the check; drafted "as today" in that sense (XR6, XR12).
-3. Edge "the hook cannot write the record -> its allow decision as today" vs "fail closed": two cases. Absent or unreadable -> refused as today; busy -> the lock-free read decides as today, no row, X5 errs toward a debt (XR17).
-4. Scope "X5 only" vs Fix the class: four more gate predicates and X3's touched set read the journal (f5, f6); fork Q3.
-5. "Olds from HEAD": no shell; the critic re-counted XR1-XR20 at HEAD (f14); the Lead re-greps at apply.
+3. Edge "cannot write the record -> allow as today" vs "fail closed": absent or unreadable -> refused as today; busy -> the lock-free read decides, no row, X5 errs toward a debt (XR17).
+4. Scope "X5 only" vs Fix the class: four predicates and X3's touched set read the journal (f5, f6); Q3.
+5. "Olds from HEAD": no shell; the critic re-counted at HEAD (f14).
 
 ## 1. The subject, the walk
 
@@ -65,15 +65,15 @@ Full rewrite (section 1 touched); Olds XR1-XR20 unchanged, XR21-XR22 new. Fix li
   - AR-13, AR-14, P31 (one reader/writer of the record): the hook writes only through `record.note_write`; a performer `add`, `revise` or `stale` of the section is refused. Check: C3-1 K14 (XR9).
   - AR-27, AR-28 (an unknown never passes, unreadable is never empty): record absent or unreadable -> the hook refuses as today; X5 with no row -> the latest `seq`, never met by default; one outward path not held -> no row for any. Check: C4-5 test row (XR19), C3-3 K18 (XR13).
   - AR-29 (code reads ids, `seq`, presence): X5 joins a touched path to a row's `path` byte for byte and reads that row's `seq`, never wording. Check: C3-3 K18.
-  - AR-4 (paths in the resolver's one stored form): both sides of the join come from one converter, `host_adapter.event` through C4-15 `Rel` (C4-5): the hook event's path (`note_write`'s input, stored as given) and the `observe` path (C3-4's touched set, X5's enumeration). Under a granted root both are `Rel`'s stored form; under none both are `outside: <resolved>` (f16, f17). `note_write` and X5 convert nothing; `check` reads the row in that form. Check: C3-1 K14 and C3-3 K18 (the F-PR2 case).
-  - AR-22, AR-23 (W1 walks sections and field readers; required sections have an empty outcome): `outward_writes.path` has the reader `exit_check.py`. The section is not required: no stage leaves it, so no `empty:` row is owed. Check: W1 green over `record-schema.yaml` (C3-2 `test_rows.py`), C3-3 K18 last case.
-  - P8 and RULES Delivery ("a comparison run ... its record of outward writes is empty"): with no `permissions` rows in comparison or night, no row is ever written. Check: C4-5 test row.
-  - RULES One action ("One artifact, one writer"; "A fact with a reader function is read only through it"): one writer of the section; X5 reads through `record.load` and `permitted`, and no journal parser enters `exit_check.py`. Check: C3-3 K18 (the journal-only case).
-  - RULES Continuity ("Every field read has a producer; every field produced has a reader"): `path` producer `note_write`, reader `exit_check.py`. The journal allow line keeps its measurement role, now a named kind (XR22). Check: W1; C4-6 test row.
-  - RULES Refusals and doors (a door the refused party can use; a test opens every door): the performer's refused `add` names the write road the hook sees, in a launch and outside one; the C4-5 test opens it. Check: C4-5 test row.
-- Variety walk (frame section 1): axis 8 -- a host whose `outward_write` point is UNPROVEN, or the agent-led path with no hooks registered, writes no rows, and X5 reads such writes at the latest `seq`, the floor as today. Axis 6 -- publication is judged by `delivery` rows (D-47HOU), unchanged; narrows: none. Axes 1-5, 7, 9-13: none -- nothing there reads or writes the moment of a path write.
+  - AR-4 (paths in the resolver's one stored form): both sides of the join come from one converter, `host_adapter.event` through C4-15 `Rel` (C4-5): the hook event's path (`note_write` stores it as given) and the `observe` path (C3-4's touched set, X5's enumeration): `Rel`'s stored form under a granted root, `outside: <resolved>` under none (f16, f17). `note_write` and X5 convert nothing; `check` reads that form. Check: C3-1 K14, C3-3 K18 (the F-PR2 case).
+  - AR-22, AR-23 (W1 walks field readers; required sections have an empty outcome): `outward_writes.path` has the reader `exit_check.py`; the section is not required, no `empty:` row owed. Check: W1 (C3-2 `test_rows.py`), C3-3 K18 last case.
+  - P8 and RULES Delivery ("a comparison run ... its record of outward writes is empty"): no `permissions` rows in comparison or night, so no row. Check: C4-5 test row.
+  - RULES One action ("One artifact, one writer"; "A fact with a reader function is read only through it"): one writer; X5 reads through `record.load` and `permitted`, no journal parser in `exit_check.py`. Check: C3-3 K18 (journal-only case).
+  - RULES Continuity ("Every field read has a producer; every field produced has a reader"): `path` producer `note_write`, reader `exit_check.py`; the allow line stays a measurement, kind `allow` (XR22). Check: W1; C4-6 test row.
+  - RULES Refusals and doors (a usable door; a test opens every door): the refused `add` names the write road the hook sees, in a launch and outside one. Check: C4-5 test row.
+- Variety walk (frame section 1): axis 8 -- an UNPROVEN `outward_write` point, or the agent-led path with no hooks, writes no rows; X5 reads such writes at the latest `seq`, the floor as today. Axis 6 -- publication judged by `delivery` rows (D-47HOU), unchanged; narrows: none. Axes 1-5, 7, 9-13: none -- nothing there reads or writes a path write's moment.
 - Checks added or altered (owner; class): X5 `outward_permitted`'s path-write `at` (altered; data; safety, P13); `record.py`'s writer refusal on `outward_writes` (added; data; shape); `check`'s path rule for an `outward_writes` `path` and a `permissions` entry (altered; data; shape); the hook refusing on an absent or unreadable record (unchanged, named; data; safety).
-- Direction of error (rows of a new section become an input to a gate): toward a debt. X5 trusts only a row's `path` and its own record-assigned `seq`, and asks `permitted` again at that `seq` with the string the hook asked with. With no row, or a path that differs in any byte, it reads the latest `seq`. Adversarial inputs: a performer `record.py add` of an `outward_writes` row -> refused. A forged hook event fed to the hook subcommand -> `note_write` writes only when every outward path is held by a row live now; a row is the allow, not proof the write landed (XR17). A journal allow line with no `outward_writes` row -> not read; X5 reads the latest `seq`. A row for `src/a.py` against a touched entry spelled otherwise -> no match, the latest `seq`. A link made between the hook's event and the `observe` event changes the resolved string -> no match, the latest `seq`. A fixture row at whose `seq` no row held the path -> debt. Residual, named and equal to the journal road it replaces: a path written by an indirect command after an allowed write of the same path, or after an allow whose write did not land, is judged by the earlier row; X3 lists it where its root is a `repositories` root.
+- Direction of error (rows of a new section become an input to a gate): toward a debt. X5 trusts only a row's `path` and its record-assigned `seq`, and asks `permitted` again there with the string the hook asked with; no row, or a path differing in any byte -> the latest `seq`. Adversarial inputs: a performer `add` of a row -> refused. A forged hook event -> `note_write` writes only when every outward path is held by a row live now; a row is the allow, not proof the write landed (XR17). A journal allow line with no row -> not read, the latest `seq`. A row `src/a.py` against a touched entry spelled otherwise -> no match, the latest `seq`. A link made between the hook's event and the `observe` event changes the resolved string -> no match, the latest `seq`. A fixture row at whose `seq` no row held the path -> debt. Residual, named, equal to the journal road it replaces: an indirect write after an allowed write of the same path, or after an allow whose write did not land, is judged by that row; X3 lists it under a `repositories` root.
 - project differs: the section, its prefix, `note_write`, X5's `at` rule -> n/a -- package-internal (ruling И). Which paths are outward -> unchanged: key `repositories`, A2's `test_form` and places, her `permissions` rows. The host -> its profile (axis 8); an unproven point writes no rows, X5 keeps today's floor.
 - free agent: no -- a free agent keeps no record of what it was allowed to write. This node moves one fact from the journal into the record and refuses nothing new in the work but the performer's own `add` of the hook's section, with a usable door.
 - RULES headings walked: Refusals and doors, One action, Continuity, Delivery, Universality, Changing the factory (this list); Text shown to a person, Identity, Measurement, Writing factory code: untouched.
@@ -192,5 +192,6 @@ Full rewrite (section 1 touched); Olds XR1-XR20 unchanged, XR21-XR22 new. Fix li
 
 - Read (r0): part3 C3-1, C3-3 (whole), C3-4; part3b C4-1 Delivers and K14, C4-3 (revocation lines), C4-5 (whole), C4-6 (whole); part4 A1 head, A2 (whole); part10 (the `exec` edge); frame sections 1, 2a, 2e, 2f, 3. D-41, D-45HOU, D-47HOU, D-49HOU (`forge/owner-words.yaml`, read directly). Architect queue L-152, L-159JGZ, L-164JGZ. Worklist L-161JGZ. `factory/RULES.md` (all headings; Universality whole). `forge/tools/refs.py`; `forge/refs.json`; `dispatch.py` READER_ROOTS and RECORDS; critic.md readers line.
 - Read (r1): the review whole; part3b C4-15 (Delivers, keys, test, edges; it stands in part3b, not only the PATHRES-1 draft), C4-5 (Delivers `host_adapter`, K2, K3, edges, test), C4-6 Delivers; part3 C3-1 `permitted` and `check`, C3-4 Delivers and edges; part4 A2 Delivers and edges; part3b C4-4 (`none: outside a launch`); frame 2a Row, Readers. Drafts in flight: `forge/specs/20261209-gate-journal-readers-draft.md` (head seam, GJR-3, GJR-4, GJR-5, GJR-31..33), `forge/specs/20261209-rewalk2-fixes-draft.md` (RW2-50, J9).
+- Size (r1): multiline Grep `\A(?:[\s\S]{100}){N}` on this file; N in the hand-back (characters; guillemets add about 90 bytes).
 - Grep checks run (r1): XR21's Old in the frame: 1 hit (the `- Readers:` line); XR22's Old in part3b: 1 hit (others only in a 20261208 draft and the review, records). XR1-XR20's Olds unchanged from r0 (the critic's count at HEAD: 1 each). `none: outside a launch`: 2 hits, part3b C4-4. READER_ROOTS Grep in section 5.
 - DoD `python -B forge/tools/refs.py check`: not run -- environment check is outside this role's tools; a tier with Bash is needed. The Lead runs it.
