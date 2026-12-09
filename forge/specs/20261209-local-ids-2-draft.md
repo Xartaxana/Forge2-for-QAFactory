@@ -41,7 +41,7 @@ LI2-5 amends. Old: «kind `unknown_key` (E4);» New: «kind `unknown_key` (the f
 
 LI2-6 Delivers (1). Old: «shows the two questions of Q1 with Q2's price and how to answer,» New: «shows the two free questions in one message (problems since install or the last packing; what to do differently; either, both or neither answered) with the price line and how to answer,»
 
-LI2-7 Delivers (2). Old: «and `-suggestions.txt` (Q3, Q4; no person -> `--not-asked`, Q5);» New: «and `-suggestions.txt` (word for word, a new file per run, never overwritten, shortened or judged; one text that does not split -> whole as the problems answer, flag `answers_not_split`; no person -> `--not-asked`, recorded `not_asked`, never blank);»
+LI2-7 Delivers (2). Old: «and `-suggestions.txt` (Q3, Q4; no person -> `--not-asked`, Q5);» New: «and `-suggestions.txt` (word for word, a new file per run, never overwritten, deleted, shortened or judged; one text that does not split -> whole as the problems answer, flag `answers_not_split`; no person -> `--not-asked`, recorded `not_asked`, never blank);»
 
 LI2-8 Delivers (3). Old: «2 usage (Q31);» New: «2 usage (the old exit codes kept, its `--json` dropped);»
 
@@ -147,6 +147,7 @@ LI2-56 test. Old: «| W-415JGZ, W-417JGZ, R15, R18; refusal» New: «| W-415JGZ,
 
 LI2-57 Delivers. Old: «(C4-1 `at_stop`, R15))» New: «(C4-1 `at_stop`; a hash mismatch refuses that case's upload))»
 
+LI2-59 Delivers (critic t-9885JGZ, taken as written). Old: «through `collect.py words` (SC3),» New: «through `collect.py words` (one words file per run, not a record row: the collect is not a story),»
 LI2-58 keys K3. Old: «(C4-1 K15, R15), named» New: «(C4-1 K15; a hash mismatch refuses that case's upload), named»
 
 Apply order: none (Olds disjoint; no New holds another Old; f10). Within this draft any order.

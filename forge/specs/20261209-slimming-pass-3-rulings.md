@@ -70,7 +70,7 @@ Facts: scout t-9904HOU. Cut = the code and its field leave; the rule in words st
 ## 5. Nothing of the plan is lost (W-424HOU condition)
 Seven scouts checked about 510 items of the plan against the live set (counts are the scouts' own, partly sampled: kinds (a) and (c) of lines 1962-2841 and the section 5 catalog were sampled only). Rules: nearly all found in the spec, BOOT, COORDINATOR or CLAUDE.md. Not found, to carry BEFORE the plan moves:
 Rules, into the named home:
-1. Bug origin field: introduced by this change / was there before / already registered / cannot be established (B26) -> the bug form's card.
+1. Bug origin field: introduced by this change / was there before / already registered / cannot be established (the plan's bug item 26) -> the bug form's card.
 2. "Did not have time", "not my part", "it is obvious" are not reasons (1a rule 6) -> the reasons rule, frame 2c.
 3. An observation is what is seen, not the action: "visible", "header", "address", "first record", "response 200" alone are not expected results (1v) -> the page of the plan/cases craft.
 4. An edited understanding is delivered again as one whole document without change marks and approved again (1v) -> G1.5's card.
