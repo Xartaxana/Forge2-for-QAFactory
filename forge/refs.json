@@ -133,11 +133,6 @@
    "reason": "a suffix named in prose"
   },
   {
-   "file": "forge/COORDINATOR.md",
-   "token": "forge/specs/archive/",
-   "reason": "directory named before it holds a tracked file"
-  },
-  {
    "file": "forge/TESTING.md",
    "token": "factory/tools/",
    "reason": "directory of phase 2, holds no tracked file yet"
