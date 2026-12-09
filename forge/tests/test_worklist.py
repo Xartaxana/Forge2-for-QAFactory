@@ -1160,3 +1160,26 @@ def test_owner_ids_flag(box, cmd, val, code, said, want):
 def test_check_coverage_live_rule(text, live):  # expected from: dispatch edge (exactly none or `none:` prefix, strip, any case, is not live)
     from board import check_coverage
     assert check_coverage.open_is_live(text) is live
+
+
+ORDER = ["p1", "p2", "p3", "p4", "p5"]
+
+
+@pytest.mark.parametrize("keys, target, want", [  # expected from: draft s7 read by hand (earliest and earlier-than-target go, target comes, non-live stay)
+    (["p3"], "p1", ["p1"]), (["p1"], "p3", ["p3"]), (["p3"], "p3", ["p3"]), (["p1", "p3"], "p5", ["p5"]),
+    (["p3", "p5"], "p1", ["p1", "p5"]), (["p2", "p4"], "p3", ["p3", "p4"]), (["p1", "p3"], "p3", ["p3"]),
+    (["p1", "p2"], None, []), (["p1", "done0"], None, ["done0"]), (["p1", "done0"], "p2", ["p2", "done0"])])
+def test_moved_keys_s7(keys, target, want):
+    assert wl.moved_keys(keys, target, ORDER) == want
+
+
+def test_moved_keys_refuses_a_target_outside_order():  # a done key is no group
+    with pytest.raises(ValueError):
+        wl.moved_keys(["p1"], "done0", ORDER)
+
+
+def test_rows_of_bytes_is_load_rows_on_the_same_bytes(box):  # expected from: review t-10014JGZ B(i): one parser, load_rows reads then calls it
+    raw = open(os.path.join(box.root, wl.ROWS), "rb").read()
+    assert wl.rows_of_bytes(raw) == wl.load_rows(box.root)
+    with pytest.raises(wl.Refuse, match="rows file"):
+        wl.rows_of_bytes(b"{")
