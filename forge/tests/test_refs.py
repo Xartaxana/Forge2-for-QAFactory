@@ -201,8 +201,9 @@ def test_archived_card_keeps_built_state(tmp_path):  # review t-9922 finding 1: 
     assert "B7" not in nb + nj
 
 
-def test_absolute_in_repo_carrier_absent_at_both_names_both(tmp_path, capsys):  # review t-9940JGZ F3: the absolute form lost the twin note
+def test_absolute_in_repo_carrier_absent_at_both_names_both(tmp_path, capsys, monkeypatch):  # review t-9940JGZ F3: the absolute form lost the twin note
     root = str(tmp_path)
+    monkeypatch.delenv("FORGE_BASE", raising=False)  # CI sets it; the world has no git
     world(root, {"forge/owner-words.yaml": WORDS % ("carrier", root + "/forge/specs/gone.md:5")}, {})
     assert refs.main(["--root", root, "check"]) == 1
     assert "(absent at forge/specs/gone.md and at forge/archive/gone.md)" in capsys.readouterr().out
