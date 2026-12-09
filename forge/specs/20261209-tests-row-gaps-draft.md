@@ -6,6 +6,7 @@
 - Lead rulings r2 (09.12.2026, the owner may cancel): findings 1-6 as ruled in the dispatch.
 - Rulings r3 (Architect, L-188JGZ, 09.12.2026): N1, N2 as answered.
 - Rulings r4 (Architect, L-190JGZ, 09.12.2026): N7, N8 as ruled.
+- Split per Architect L-191JGZ (09.12.2026): the group join -- TR22, TR27, TR28, TR29, TR31, TR32 and TR7's K12 clause as TR7b (C3-1 K16, C3-2 K12) -- moved verbatim to forge/specs/20261209-group-join-draft.md ("the group-join draft"), applied first; this file keeps the D1 and `delivery` leave passages with N9-N11 and cites it by its passage keys (TR ids keep their numbers; TR7b the one new id). TR7 split: TR7 here keeps K10, K11; TR7b there holds K12; both stand on «C3-7 rows | C3-7;» at HEAD and each New keeps it at its head (either order).
 
 ## Revisions
 
@@ -13,17 +14,16 @@ r1, r2 (t-9843JGZ, t-9845JGZ): tables in git (dca5e434, 38b0e373).
 
 ## Revision r3 (re-review t-9847JGZ; L-190JGZ)
 
-- N7 -> one group's list, K12 row -> TR28, TR7, s4, s6
-- N8 -> `stage_groups`, K16 rows, C4-1 reads it -> TR27, TR22, TR32, s1, s3-s7
+- N7, N8 -> moved with their passages to the group-join draft (its revision lines)
 - N9 -> CLI head, `when: doc_presence`, K12 key -> TR30, TR8, TR9
-- N10 -> test lines -> TR7, TR9, TR31, s6
+- N10 -> test lines -> TR7, TR9, s6 (TR31, TR7b: the group-join draft)
 - N11 -> pointer to D1 -> TR26
 
 - designer: this file. manifest-skip: readers list -- none attached to the brief; own Grep over READER_ROOTS less RECORDS (section 7). manifest-skip: builder `test:` table -- spec passages; tests per passage in section 6.
-- owns: this file. Apply: the Lead edits frame (2a, 2d, 3), part3 (C3-1, C3-2, C3-3, C3-5, C3-6, C3-7), part3b (C4-1, C4-2). Factory streams, each with owns: C3-1's (`record.py`, `record-schema.yaml`, `test_record.py`: TR27, TR31, TR10, TR22); C3-2's (`stages.yaml`, `context.py`, `test_rows.py`: TR1-TR7, TR25, TR28); C3-3's (`exit_check.py`, `test_exit_check.py`: TR8, TR9, TR21, TR26, TR30); C3-5's (`person-docs.yaml`, `docs_build.py` (facts `--group` through `record.group_checks`), `test_docs_build.py`: TR10-TR13); C3-6's (`knowledge-keys.yaml`, `test_knowledge.py`: TR24); C4-1's (`run_stage.py`, `test_run_stage.py`: TR19, TR20, TR23, TR32, C3-5 K11's run rows); C4-2's (`critic.py`, `test_critic.py`: TR15, TR16, TR29); C3-7, frame 2d: text only (TR14, TR17).
-- Base and apply order: parts at HEAD; each Old found exactly once in its base (section 9). TR2 after TC-1a TA7 (base TA7's New); TR5 after TC-2 AC5; TR12 after TC-2 AC10 (base AC10's New, as the TC-2 file stands at this writing; the Lead re-checks at acceptance); TR15 before PATHRES-1 PR-P31 (N5: PR-P31's Old, a prefix of TR15's, stands once in TR15's New; reversed, TR15's Old is 0); TR29 after TC-1b J3; TR31 either order with TC-1a TA6; TR32 either order with TC-1a TA9.
-- Fix the class: `plan` and `report` carry D1 already; the missing leave at `sources`, `plan`, `reds` (TR3-TR5); the G4 read (TR15), the due rule (TR10), the moves (TR19, TR20, TR23) are the same road's other ends; no new gate row; r2: D1's second text `doc_seen` (TR26), the join's word-holders `context.py`, J3 (TR28, TR29), `no_move` also in TR12.
-- Size: estimate, not verified, about 42,000 B (line-length bins by Grep; no shell): over the cap; the Lead measures. Split if over: the group join (TR22, TR27-TR29, TR31, TR32; C3-1 K16, C3-2 K12, TR7's K12 clause) to a draft of its own, applied first (TR10, TR12 cite `record.group_checks`).
+- owns: this file. Apply: the Lead edits frame (2a, 2d, 3), part3 (C3-2, C3-3, C3-5, C3-6, C3-7), part3b (C4-1, C4-2). Factory streams, each with owns: C3-1's: the group-join draft (TR10 reads its `record.group_checks`, K16 in `test_record.py`); C3-2's (`stages.yaml`, `context.py`, `test_rows.py`: TR1-TR7, TR25); C3-3's (`exit_check.py`, `test_exit_check.py`: TR8, TR9, TR21, TR26, TR30); C3-5's (`person-docs.yaml`, `docs_build.py` (facts `--group` through `record.group_checks`), `test_docs_build.py`: TR10-TR13); C3-6's (`knowledge-keys.yaml`, `test_knowledge.py`: TR24); C4-1's (`run_stage.py`, `test_run_stage.py`: TR19, TR20, TR23, C3-5 K11's run rows); C4-2's (`critic.py`, `test_critic.py`: TR15, TR16); C3-7, frame 2d: text only (TR14, TR17).
+- Base and apply order: parts at HEAD; each Old found exactly once in its base (section 9). The group-join draft first (TR10, TR12 cite its `record.group_checks`; L-191JGZ); TR7 either order with its TR7b; TR25 either order with its TR28. TR2 after TC-1a TA7 (base TA7's New); TR5 after TC-2 AC5; TR12 after TC-2 AC10 (base AC10's New, as the TC-2 file stands at this writing; the Lead re-checks at acceptance); TR15 before PATHRES-1 PR-P31 (N5: PR-P31's Old, a prefix of TR15's, stands once in TR15's New; reversed, TR15's Old is 0).
+- Fix the class: `plan` and `report` carry D1 already; the missing leave at `sources`, `plan`, `reds` (TR3-TR5); the G4 read (TR15), the due rule (TR10), the moves (TR19, TR20, TR23) are the same road's other ends; no new gate row; r2: D1's second text `doc_seen` (TR26), `no_move` also in TR12; the join's word-holders: the group-join draft.
+- Size: estimate, not verified (no shell): under 40,000 B after the split (L-191JGZ); the Lead measures.
 
 ### facts: (claim | where read)
 
@@ -44,8 +44,7 @@ r1, r2 (t-9843JGZ, t-9845JGZ): tables in git (dca5e434, 38b0e373).
 | f14 | C3-7 `md` writes `[cases, bugs, report]` | part3 (Read) |
 | f15 | `person-docs.yaml` readers `docs_build.py`, `run_stage.py`, `knowledge.py` | part4-3 (Grep) |
 | f16, f22, f23 | Old counts, apply order, key claims | moved to s9 (Measured, apply after) |
-| f18 | `checks` carry no group (Row `group` from the launch; `plan` `grouped: no`); `check_group` "none -> one group", readers `context.py`, `run_stage.py` | frame 2a (Read) |
-| f19 | TC-1b J3/J4 write the join in words | TC-1b (Read) |
+| f18, f19 | the join's facts | moved to the group-join draft (facts) |
 | f20 | C4-1 `open`: facts "if the stage has a document", then `in_critic` | part3b (Read) |
 | f21 | `accept_target`: default `md`, a target per result kind, readers `docs_build.py`, `exit_check.py`, `context.py`, `outward_write.py`; C3-2 K8 held by GK-P7 (unapplied) | part3 C3-6, C3-2; GK draft (Read) |
 
@@ -99,7 +98,7 @@ r1, r2 (t-9843JGZ, t-9845JGZ): tables in git (dca5e434, 38b0e373).
 
 **TR6** part3, C3-2 Delivers, the `exit`-column bullet. Old: «D2 only at `sources`; stage-4 rules over the exiting group's rows.» New: «D2 only at `sources`; stage-4 rules over the exiting group's rows. The optional `delivery` leave of `sources`, `plan`, `tests` and `reds` is the `delivery` row `target: person` of the document or form the stage writes (C3-5 Where; at `report` the leave also holds the result items, C3-7); at `tests` it is the group's `manual_pass_report`, owed as C3-5's `required` says, read by the G4 critic (C4-2) and checked by the after_critic D1 as at G3 and G6 (frame 3 D1; L-181JGZ, L-182JGZ). K10 the shipped rows hold `delivery` among the optional leaves of `sources`, `plan`, `tests`, `reds` and D1 in the after_critic cell of every row whose `critic` is not `none`; W1 green with them.»
 
-**TR7** part3, C3-2 test (disjoint from GK-P8, whose Old ends at «| X7, S7;» before this text). Old: «C3-7 rows | C3-7;» New: «C3-7 rows | C3-7; shipped `delivery` leaves and after_critic D1 (K10); the `report` context's `manual_pass_report` destination {set, unset, scalar only} (K11); the `tests` check list {`--group B` lists CHK-5, A's not; no `--group` lists CHK-7, not CHK-5; `grouped: no` none} (K12) | L-181JGZ, L-182JGZ;»
+**TR7** part3, C3-2 test (disjoint from GK-P8, whose Old ends at «| X7, S7;» before this text; its K12 clause split off as the group-join draft's TR7b, on this Old, each New keeping it at its head: either order). Old: «C3-7 rows | C3-7;» New: «C3-7 rows | C3-7; shipped `delivery` leaves and after_critic D1 (K10); the `report` context's `manual_pass_report` destination {set, unset, scalar only} (K11) | L-181JGZ, L-182JGZ;»
 
 **TR8** part3, C3-3 keys K12. Old: «K12 `doc_seen`: a document changed after the critic's last read -> D1 debt;» New: «K12 `doc_seen`: a document changed after the critic's last read -> D1 debt; at a `tests` group's after_critic (scope: frame 3 D1): its `manual_pass_report` as the G4 round read it -> met, changed after that round -> D1 debt (door: a fix round, no `passes`), owed (C3-5 `required`) with no `delivery` row or no file -> D1 debt; CHK-5 `mode: manual` written at `plan`, its requirement's live expectation `check_group: B`, no row -> debt at B's exit, none at A's; a group with no manual check and no such row owes none; A's exit sees nothing of B's file; the `test_plan` changed after its G3 round -> debt at a group's exit, owed by `plan` (a shortfall); `understanding` (its `when` stage `sources` has no critic) -> presence only; an owed report with no G4 round row (written after the rounds were spent) -> D1 debt, never met on presence, on the road of a document changed after the last round (C4-1 `open` After_critic unmet: the critic re-reads it as a fix round; A13); at `report`, a `manual_pass_report` changed after its G4 round -> D1 debt owed by `tests` (the row's own stage, N1), a shortfall; `--doc-presence` runs no G4.5: due and unwritten -> D1 presence debt, `when: doc_presence`, exit 1; written -> met;»
 
@@ -127,8 +126,6 @@ r1, r2 (t-9843JGZ, t-9845JGZ): tables in git (dca5e434, 38b0e373).
 
 **TR21** frame, 3, row D1. Old: «at G3, G4, G6 also the sha256 of the file at the check equals the `doc_sha256` of the critic's last round on that document» New: «at G3, G4, G6 also, for each due document whose `when` stage has a critic (C3-5 `when`; C3-2 `critic` not `none`), the sha256 of the file at the check equals the `doc_sha256` of the critic's last round on that document, no such round row -> debt, never presence alone; a document whose `when` stage has no critic (`understanding`): presence only; due as C3-5 `required` says; at a `tests` group exit it sees the group's `manual_pass_report` row (by `group`) and the ungrouped documents whole»
 
-**TR22** frame, 2a, expectation `check_group` readers. Old: «F42; readers `context.py`, `run_stage.py`)» New: «F42; readers `context.py`, `run_stage.py`, `exit_check.py` D1, `docs_build.py` facts `--group`, `critic.py` G4 checklist; the group of a check is read through one function, `record.group_checks(story, group)`, the stage-4 groups through one, `record.stage_groups(story)` (C3-1))»
-
 **TR23** part3b, C4-1 Move per state, `open`. Old: «met -> `docs_build.py facts` if the stage has a document (written by the performer before its exit rules ended; frame 2c ORDER), then `in_critic`» New: «met -> `docs_build.py facts` if the stage has a due document (C3-5 `required`; written by the performer before its exit rules ended; frame 2c ORDER), then `in_critic`; a due document unwritten -> `refused` with the D1 presence debt that `exit_check.py --doc-presence` prints (C3-3 `doc_seen`; frame 2a `in_critic`), never `no_move` as a state the data lacks (a repeated refusal as C4-1 K2); none due -> `in_critic` with no document»
 
 **TR24** part3, C3-6 keys table, row `accept_target` (cells 1-4). Old: «| accept_target | `md` | `md` + preview | phase 4 bundles Markdown; phase 7 a target per result kind, the scalar read as the default |» New: «| accept_target | `md`; doc id `manual_pass_report` (C3-5): `report`, inside the `report` item (C3-7) | `md` + preview; `manual_pass_report` inside the `report` item | phase 4 bundles Markdown; phase 7 a target per result kind and for the doc id `manual_pass_report` beside them, the scalar read as the default of the result kinds only |»
@@ -137,33 +134,19 @@ r1, r2 (t-9843JGZ, t-9845JGZ): tables in git (dca5e434, 38b0e373).
 
 **TR26** part3 (base HEAD), C3-3 predicates (SF7's Old a prefix: either order). Old: «`doc_seen` (frame 3 D1, one text: the sha256 of the file at the check equals the `doc_sha256` of the critic's last round on that document; D1, G6.1; S4, S5)» New: «`doc_seen` (frame 3 D1, one text: D1's own there, never restated here; D1, G6.1; S4, S5; `--doc-presence` runs D1's presence half alone (CLI head; `run_stage.py` at `open`, C4-1))»
 
-**TR27** part3 (base HEAD), C3-1 Delivers, after Library `permitted` (the keys' tail is TA5's Old). Old: «a `delivery` row's `permission`; a write made under a row revoked later keeps it (C4-3).» New: «a `delivery` row's `permission`; a write made under a row revoked later keeps it (C4-3). Library `group_checks(story, group)`: the one join of a check to its stage-4 group (frame 2a `check_group`, F42): the live `checks` rows whose requirement's live expectation has `check_group` equal to `group`, in record order; `group` `None` (the one group) -> those whose expectation has no `check_group` or that have no live expectation; a label no expectation carries -> an empty list, never an error (nothing of that group: no `manual_pass_report` owed, C3-5); never reads row `group` (N1); callers at a label `g` (`--group g`) and at `None` (no `--group`) alike: `context.py`, `exit_check.py` D1, `docs_build.py facts`, `critic.py` G4, `run_stage.py` `open`; `stage_groups` at `None`; a label no expectation carries (`explore`) is passed by none (`context.py` lists only at a `grouped: yes` stage, `run_stage.py` launches only `stage_groups` entries). Library `stage_groups(story)`: the one carrier of the stage-4 group set: each `check_group` label of a live expectation, in record order, then `None` when `group_checks(story, None)` is not empty; no label -> `[None]`; caller `run_stage.py` (C4-1 `waiting`); none derives a group or the set itself (L-182JGZ, L-190JGZ). K16 CHK-5 under `check_group: B` -> in B's list, not A's; unlabelled -> in `None`'s; its expectation revised to `A` -> in A's; an unknown label -> empty; `stage_groups`: labels A, B, CHK-7 unlabelled -> `[A, B, None]`; all labelled -> `[A, B]`; a check under no live expectation -> `None` kept; no label -> `[None]`.»
-
-**TR28** part3 (base HEAD), C3-2 Delivers, `context.py` (PR-P25's Old ends before it, TR25's after). Old: «the stage row; its craft pages whole;» New: «the stage row; at a `grouped: yes` stage (`tests`) the group's check list, the live `checks` rows of `record.group_checks(story, g)` with `--group <g>`, of `record.group_checks(story, None)` with none, in order (C3-1; no join of its own); a `grouped: no` stage prints no list (`--group explore` at `product`); K12 CHK-5 under `check_group: B`, CHK-7 unlabelled: `--group B` lists CHK-5, `--group A` does not, no `--group` lists CHK-7, not CHK-5; `product` no list; its craft pages whole;»
-
-**TR29** part3b, C4-2 Delivers (after TC-1b J3; base J3's New, once there). Old: «names the group in `check_group` (none -> the one group, frame 2a)» New: «names the group in `check_group` (through `record.group_checks`, C3-1; none -> the one group, frame 2a)»
-
 **TR30** part3 (base HEAD), C3-3 Delivers, the CLI head (same line as TR26, an earlier span). Old: «`exit_check.py --story --stage [--group] --when exit|after_critic`; predicates» New: «`exit_check.py --story --stage [--group] --when exit|after_critic | --doc-presence` (`--doc-presence` in place of `--when`: D1's presence half alone, no other rule, the one output with `when: doc_presence`; caller `run_stage.py` `open`, C4-1; K12); predicates»
-
-**TR31** part3 (base HEAD), C3-1 test (disjoint from TC-1a TA6, whose Old ends at «the artifact no-op;» before this text). Old: «battery (empty, 500/501 rows» New: «`group_checks` and `stage_groups` (K16) | frame 2a F42, L-182JGZ, L-190JGZ; battery (empty, 500/501 rows»
-
-**TR32** part3b (base HEAD), C4-1 Move per state, `waiting` (TC-1a TA9's Old ends with this Old and its New keeps it: either order). Old: «(C3-6; the stage row's value is its default; S2, ruling К).» New: «(C3-6; the stage row's value is its default; S2, ruling К). A `grouped: yes` stage launches one group per entry of `record.stage_groups(story)` (C3-1), `None` with no `--group`; no set derived here (L-190JGZ).»
 
 ## 3. Keys
 
-New: C3-1 K16 (TR27; test line TR31; K15 is TC-1a's), C3-2 K10 (TR6), C3-2 K11 (TR25), C3-2 K12 (TR28; test line TR7), C3-5 K11 (TR12; K10 is TC-2's). Extended: C3-3 K12 (TR8, `--doc-presence`; test line TR9). C4-2 K5 unchanged (one round row per document read, now also at G4). No key removed; TR18 removed, its id not reused.
+New: C3-2 K10 (TR6), C3-2 K11 (TR25), C3-5 K11 (TR12; K10 is TC-2's); C3-1 K16 (TR27, TR31) and C3-2 K12 (TR28, TR7b): the group-join draft. Extended: C3-3 K12 (TR8, `--doc-presence`; test line TR9). C4-2 K5 unchanged (one round row per document read, now also at G4). No key removed; TR18 removed, its id not reused.
 
 ## 4. Edges (invariant in brackets)
 
 - a `tests` group with no manual check of its own -> no report owed, no row, the G4 critic reads no document, `in_critic` with none, D1 owes nothing [RULES: no artifact nothing can produce; `required` null outcome].
 - exit met, owed report unwritten -> `refused`, D1 presence debt (`--doc-presence`, no G4.5), door: write it and record its row; `no_move` only as C4-1 K2 [frame 2a: every state has a move].
-- `group_checks` of a label no expectation carries -> empty: no report owed [AR-23]; a check with no live expectation -> the one group, never dropped [frame 2a].
-- B and the one group in parallel, CHK-5 under B, CHK-7 unlabelled -> the one group lists CHK-7 only; CHK-5 one `cases` writer [one writer; P31].
-- every expectation labelled, a check under no live expectation -> a `None` group launched, owes it; no label -> `[None]` [frame 2a].
-- a `grouped: no` stage (`--group explore` at `product`) -> no list [N7].
+- the join's edges (unknown label, the one group beside B, every expectation labelled, `grouped: no`, an expectation with no `check_group`): the group-join draft s4.
 - after_critic, the report or its row missing -> D1 debt, no `passes` [P13 exception D1; frame 2c].
 - CHK-5 manual written at `plan`, `check_group: B` -> owed by B, none at A [the join; frame 2c SCOPE].
-- an expectation with no `check_group` -> its check belongs to the one group [frame 2a: none -> one group].
 - the report edited after the G4 round, or first written after the rounds were spent (no G4 round row; N1) -> D1 unmet, never met on presence, a fix round, the critic re-reads; rounds spent -> the re-read still runs, findings to the report; never exits on an unread file [frame 2c, F8].
 - two groups -> two files `manual_pass_report-<group>.md`, two rows; each group's D1 sees its own [one writer; per-group scope].
 - no group label -> one file `manual_pass_report.md` [axis 11: unknown -> one group].
@@ -186,10 +169,8 @@ New: C3-1 K16 (TR27; test line TR31; K15 is TC-1a's), C3-2 K10 (TR6), C3-2 K11 (
 - `delivery` first among the optional leaves, so a parallel append keeps these Olds.
 - After_critic order at `tests`: `G4.5, D1` (G4.5 may relaunch the critic; D1 reads the final round).
 - `required` values `always`, `if_manual`; owed also with a live row for it (errs toward checking a written file).
-- The join: `record.group_checks(story, group)` (C3-1 Library, TR27); `None` names the one group; K16 in the Library bullet (the keys' tail is TA5's Old).
 - `run_stage.py` takes the presence debt from `exit_check.py --doc-presence` (a flag: C4-1 calls the CLI already), no check of its own; `when: doc_presence`.
-- Name `stage_groups`; no label -> `[None]` even with an empty list (frame 2a: a `tests` stage always has a group; G3.1 owes the checks).
-- "Grouped" read from the stage row's `grouped` column, never the stage's name.
+- The join, `stage_groups` and "grouped" from the `grouped` column: the group-join draft s5.
 - The doc-id default is the value `report`, so `context.py` prints a value.
 - C3-2 K10, K11 stand in Delivers bullets: K8's line is held by GK-P7.
 - Default per-group name `<id>-<group>.md`; "Checked by hand (link to manual_pass_report)" reads as one link per group's file: no edit.
@@ -198,10 +179,9 @@ New: C3-1 K16 (TR27; test line TR31; K15 is TC-1a's), C3-2 K10 (TR6), C3-2 K11 (
 
 Rows stand in the keys and card test lines (s3); here the file and order only.
 - TR8, TR9, TR21, TR26, TR30 -> `f/tests/test_exit_check.py` C3-3 K12 rows (TR8) | frame 3 D1, 2c, N1.
-- TR28, TR7 -> `f/tests/test_rows.py` C3-2 K12 (TR28) | F42.
-- TR27, TR31, TR10, TR22 -> `f/tests/test_record.py` C3-1 K16 (TR27) | frame 2a F42.
-- TR19, TR20, TR23, TR32, TR12 -> `f/tests/test_run_stage.py` {exit met, owed report unwritten -> `refused`, D1 presence debt, `no_move` only at K2's third refusal; no manual check -> `in_critic`, no document; one launch per `stage_groups` entry, `None` with no `--group`} | frame 2a.
-- TR15, TR16 -> `f/tests/test_critic.py` (TR16) | frame 2c; TR29 -> TC-1b J5's G4-context row, unchanged.
+- TR10 -> `f/tests/test_record.py` C3-1 K16 (the group-join draft's TR27) | frame 2a F42; TR28, TR7b, TR27, TR31, TR22, TR32, TR29: the group-join draft s6.
+- TR19, TR20, TR23, TR12 -> `f/tests/test_run_stage.py` {exit met, owed report unwritten -> `refused`, D1 presence debt, `no_move` only at K2's third refusal; no manual check -> `in_critic`, no document} | frame 2a.
+- TR15, TR16 -> `f/tests/test_critic.py` (TR16) | frame 2c.
 - TR10-TR13 -> `f/tests/test_docs_build.py` C3-5 K11 (TR12) | L-182JGZ.
 - TR24, TR25, TR14 -> `f/tests/test_rows.py` C3-2 K11 (TR25); `f/tests/test_knowledge.py` K1 absent file -> the doc-id default `report` printed | L-182JGZ.
 - TR1-TR7 -> `f/tests/test_rows.py` C3-2 K10, W1 green -- the weakest (a receipt of the data): cut first if over budget | AR-22.
@@ -212,7 +192,7 @@ Rows stand in the keys and card test lines (s3); here the file and order only.
 - Spec texts: r0 Grep `(?i)spec-part3|C3-2|C3-5|C3-7|C4-2` over the repo less `forge/specs/`, `logs/`, `forge/owner-words.yaml`, `forge/worklist.yaml`, `measure/seeded/`, `measure/runs/` (the RECORDS filters): `forge/board/plan.json`, `forge/mechanisms.json`, `forge/refs.json`, `forge/ci-jobs.json`, `README.md`: unchanged.
 - `stages.yaml` (C3-2): `rows.py` (W1 sees four more leaves), `run_stage.py`, `context.py`, `exit_check.py` (C3-3 stream), `pages_check.py --write-how-checked` (D1 already on `tests` pages): unchanged code but as named.
 - `person-docs.yaml` (C3-5): `docs_build.py` (facts `--group` through `record.group_checks`: changes in C3-5's stream), `run_stage.py` (due document: changes in C4-1's stream), `knowledge.py` (`sets_keys`: unchanged), `exit_check.py` (new reader: C3-3's stream).
-- `record.py` (C3-1): new `group_checks`, `stage_groups` (TR27; callers per argument value there), each caller changing in its card's stream (TR28, TR29, TR32); every other caller unchanged. `record-schema.yaml`: `check_group` readers widen (TR22); readers `rows.py` W1, `record.py`: unchanged code.
+- `record.py`, `record-schema.yaml` (C3-1): the group-join draft s7; here `exit_check.py` D1 and `docs_build.py` facts `--group` call `record.group_checks` in their streams.
 - `knowledge-keys.yaml` (C3-6): `knowledge.py` (stores the entry as any value), `docs_build.py` (Project places: a doc-id `md:<path>` is one more place), `exit_check.py` X5 (reads `delivery` targets), `outward_write.py` (A2: a doc-id `md:<path>` under A2's rule): unchanged; `context.py`: changes in C3-2's stream (TR25).
 - `exit_check.py` (C3-3): callers `run_stage.py` (also `--doc-presence`, TR23, TR30), the performer (`--when` and the output shape unchanged, AR-18). `context.py`: callers `run_stage.py`, the session (unchanged; the one group now gets a list). `critic.py`: caller `run_stage.py` (one more read at G4). `run_stage.py`: callers the launcher, the session (commands unchanged; one move added).
 - `delivery-targets.yaml` (C3-7): no field changed; TR14 is contract text.
@@ -229,8 +209,8 @@ Rows stand in the keys and card test lines (s3); here the file and order only.
 ## 9. Seams, analogs, trail
 
 - apply order: Head (TC-2 r1's own lines: git 38b0e373 s9).
-- disjoint, checked: TR1 vs TA7; TR3 vs SF5 (stops-free-words, unapplied: both keep the bar after `requirements, questions`, either order); TR7 vs GK-P8; TR13 vs TC-2 AC11 (other span of the C3-5 test line); TR14 vs TA20, AC13; TR15 vs TC-1b J3; TR16 vs TC-1b J5 (its Old «a `pending` result judged ...» stands later in the line); TR25 vs GK-P7 (K8); TR11 vs the path-resolver node; TR26 vs SF7 (SF7's Old opens TR26's, both News keep it); TR27 vs TA5; TR28 vs PR-P25, TR25; r3 (Grep): TR30 vs TR26 (one line, two spans); TR31 vs TA6; TR32 vs TA9 (TA9's Old ends with TR32's, its New keeps it); TR30, TR31 Olds once in specs, TR32's once in part3b.
+- disjoint, checked: TR1 vs TA7; TR3 vs SF5 (stops-free-words, unapplied: both keep the bar after `requirements, questions`, either order); TR7 vs GK-P8; TR13 vs TC-2 AC11 (other span of the C3-5 test line); TR14 vs TA20, AC13; TR15 vs TC-1b J3; TR16 vs TC-1b J5 (its Old «a `pending` result judged ...» stands later in the line); TR25 vs GK-P7 (K8); TR11 vs the path-resolver node; TR26 vs SF7 (SF7's Old opens TR26's, both News keep it); TR25 vs the group-join draft's TR28; r3 (Grep): TR30 vs TR26 (one line, two spans); TR30's Old once in specs; split: TR7 vs TR7b (one Old, each New keeps it at its head); the join's seams (TR27, TR28, TR31, TR32): the group-join draft s9.
 - Olds also in drafts: r2 table, git 38b0e373 s9.
 - analogs (not drafted): `product` -- no person document, no leave (leaves runs, evidence, knowledge_writes); `onboard` (OB-P8a, unapplied) -- no person document; case files (TC-1a) -- no person documents, their own `sha256` road (R11), outside D1; export-cases and export-bugs -- C3-7 items, `report` already declares `delivery`; the `bug_or_not` body's due rule stays C4-3's (`empty: no_bugs`).
 - Read: r0-r2 in git (38b0e373 s9); r3: re-review 2, queue L-190JGZ, part3 C3-1 (Delivers, keys, test), C3-2 stage table (`grouped`), C3-3 CLI head and output, F42; part3b C4-1 `waiting`; TA6, TA9, SF7, p2a1's `waiting` New.
-- Measured by the Lead after r2: 28 Olds once in base (git 38b0e373 s9). r3 adds TR30-TR32 (bases above); the Lead re-measures all 31.
+- Measured by the Lead after r2: 28 Olds once in base (git 38b0e373 s9). r3 adds TR30-TR32 (bases above). Split (L-191JGZ): this file holds 25 passages, the group-join draft 7 (TR7b new); the Lead re-measures both.
