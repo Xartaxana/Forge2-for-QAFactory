@@ -1560,3 +1560,6 @@
 {"ts": "2026-12-09T00:20:01Z", "task": "t-9839JGZ", "event": "dispatch", "by": "lead", "note": "designer: node: L-181JGZ, L-182JGZ tests-row gaps; base 358d22294952"}
 {"ts": "2026-12-09T00:20:01Z", "task": "t-9840JGZ", "event": "dispatch", "by": "lead", "note": "designer: node: L-186JGZ PATHRES-1 path resolver card; base 358d22294952"}
 {"ts": "2026-12-09T00:32:54Z", "task": "t-9840JGZ", "event": "return", "by": "lead", "note": "designer: PATHRES-1 r0 card C4-15; 30891 B, 23 Olds once; F-PR1..3 ruled (a) by Lead; to critic plan review"}
+{"ts": "2026-12-09T00:32:58Z", "task": "t-9841JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9841JGZ", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/20261209-pathres1-review.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-09T00:33:12Z", "task": "t-9841JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a9f55884188ee69ff node: PATHRES-1 reviewed:8992fe9a9562"}
+{"ts": "2026-12-09T00:35:01Z", "task": "t-9838JGZ", "event": "return", "by": "lead", "note": "designer: node: L-185JGZ; TC-2 draft forge/specs/20261209-tc2-analyst-cases-draft.md; measured by Lead 31671 B, 18 Olds once each (5 parts, 10 TC-1a/1a2, 3 RD-1), refs green; forks F-TC2-1..4 ruled (a) by Lead"}
