@@ -208,7 +208,8 @@ Owner: data = code; judgment = a role, accepted a tier above; intent = the perso
 | G6.2 | each requirement: result per obligation, or reason (a check naming a `variant` counts results of that variant only, as G4.2; W-402JGZ) | requirements, results | data | xref | debt |
 | G6.3 | no open gate debt (critic findings: report, not debt) | all | data | presence | debt |
 | G6.C | ask checked; conclusions match evidence; author wording (F13; advice: factory ids) | record, report and its facts | judgment (critic) | - | finding |
-| G6.P | before MR and any outward write | - | intent | - | waits |<br>| OB.1 | each `onboarding-topics.yaml` row: a live `findings` row `about: onboard:<topic>` with an `outcome` and its `needs`; an `ask: always` topic `asked` with its question id, or `done` / `not_applicable` naming an answer id (`knowledge_outcome`, C4-12) | findings | data | presence | debt |
+| G6.P | before MR and any outward write | - | intent | - | waits |
+| OB.1 | each `onboarding-topics.yaml` row: a live `findings` row `about: onboard:<topic>` with an `outcome` and its `needs`; an `ask: always` topic `asked` with its question id, or `done` / `not_applicable` naming an answer id (`knowledge_outcome`, C4-12) | findings | data | presence | debt |
 | D1 | each due document or form present: a live `delivery` row `target: person` for it and its file at `path`; at G3, G4, G6 also, for each due document whose `when` stage has a critic (C3-5 `when`; C3-2 `critic` not `none`), the sha256 of the file at the check equals the `doc_sha256` of the critic's last round on that document, no such round row -> debt, never presence alone; a document whose `when` stage has no critic (`understanding`): presence only; due as C3-5 `required` says; at a `tests` group exit it sees the group's `manual_pass_report` row (by `group`) and the ungrouped documents whole; `after_critic` (2c ORDER) | docs | data | presence, xref | debt |
 | D2 | each requirement in checking or not checking; G1 only (later: G3.2, test plan) | understanding, requirements | data | xref | debt |
 | D3 | stop message cites only document/form ids (`ask.py` field); a working-file request returns to the performer (1v issue rule 3) | questions | data | xref | refuse |
@@ -259,12 +260,16 @@ All cards of phases 0-4. Owns under `C:/QAFactory/forge2-repo/` (absolute in bod
 | C4-3 | Stops, question forms, `ask.py` | 4 | `f/data/questions.yaml`, `f/tools/ask.py`, `f/tests/test_ask.py` | P3b |
 | C4-4 | Test runner, evidence recorder | 4 | `f/tools/{run_tests,evidence}.py`, `f/data/runner-forms.yaml`, `f/tests/test_run_tests.py` | P3b |
 | C4-5 | Hooks, first host profile; `secrets` reads C1-5's table | 4 | `f/data/hook-points.yaml`, `f/data/hosts/`, `f/tools/host_adapter.py`, `f/hooks/`, `f/tests/test_hooks.py` | P3b |
+| C4-13 | Unknown harness: profile assembled at the profile step, accepted by a probe | onboarding (W-404JGZ) | `f/craft/host-profile.md`; rows in `hook-points.yaml`, `knowledge-keys.yaml`, `craft-pages.yaml`; clauses in `host_adapter.py`, `run_stage.py`, `outward_write.py`, `secrets.py`, `START.md`; test rows | P3b |
 | C4-6 | Run journal, dashboard (2f) | 4 | `f/tools/{journal,dashboard}.py`, `f/data/dashboard.yaml`, `f/tests/test_dashboard.py` | P3b |
 | C4-7 | Main measurement, closes phase 4 | 4 | `measure/runs/phase4/` | P3b |
 | C4-9 | Collector: the person's words about the factory, one command, the factory problems view | 4 | `f/skills/collect/`, `f/tools/collect.py`, `f/data/{collect-sets,collect-loops,collect-redaction}.yaml`, `f/tests/test_collect.py`, `run_stage.py`, `f/tests/test_run_stage.py` (one row each) | P3b |
 | C4-10 | The secret table revised: the old collector's secret classes, the forge hook switched to the one parser | 3 | `f/data/secret-patterns.yaml` (rows), `forge/hooks/secret_scan.py` (as `.next`), `forge/tests/test_hooks.py` (rows) | P3b |
 | C4-11 | The secret table's one parser | 3 | `f/tools/secret_rows.py`, `f/tests/test_secret_rows.py` | P3b |
-| C4-8 | Delivery contract of cases and bugs | 4 | none -- contract card (C3-1 `delivery`, C3-5 forms, C3-7) | P3b |<br>| C4-12 | Onboarding: route, stage, topics, the look and at most ten questions | t-9776JGZ | `f/data/onboarding-topics.yaml`, `f/craft/onboarding.md`; rows in `routes.yaml`, `stages.yaml`, `gate-rules.yaml`, `record-schema.yaml`, `craft-pages.yaml`, `questions.yaml`; one clause each in `exit_check.py`, `ask.py`, `knowledge.py`, `rows.py`, `START.md`; test rows | placed by the Lead |
+| C4-14 | Install: the package copied into the project, one sentence to follow START.md | onboarding (L-174JGZ) | `f/tools/install.py`, `f/tests/test_install.py`; clauses in `START.md`, `outward_write.py`; test rows | P3b |
+| C4-15 | Paths: one resolver for every stored or printed path, one project-marker walk | a leaf, built before its first caller (L-186JGZ) | `f/tools/paths/`; rows in the C4-5 profile file and the callers' test files | P3b |
+| C4-8 | Delivery contract of cases and bugs | 4 | none -- contract card (C3-1 `delivery`, C3-5 forms, C3-7) | P3b |
+| C4-12 | Onboarding: route, stage, topics, the look and at most ten questions | t-9776JGZ | `f/data/onboarding-topics.yaml`, `f/craft/onboarding.md`; rows in `routes.yaml`, `stages.yaml`, `gate-rules.yaml`, `record-schema.yaml`, `craft-pages.yaml`, `questions.yaml`; one clause each in `exit_check.py`, `ask.py`, `knowledge.py`, `rows.py`, `START.md`; test rows | P3b |
 
 Order: phase 0; phases 1, 2 in parallel; C2-8 before phase 3; 3 after 1; 4 after 2 and 3; C4-11 first in phase 3 (no deps; before C3-2, C3-6, C4-4, C4-5), C4-10 after C1-5 and C4-11, C4-9 after C4-10 and the cards it amends. Bodies: tests per `forge/TESTING.md`; external input gets the battery (magnitude, nesting, encoding, empty/broken, AT and BEYOND each limit).
 
@@ -327,6 +332,7 @@ Order: phase 0; phases 1, 2 in parallel; C2-8 before phase 3; 3 after 1; 4 after
 | `record.yaml` | `record.py init` | readers refuse, door `record.py init` |
 | any `factory/data/*.yaml` | its card | `rows.py` refuses the launch by name; a file of a card not yet built is not expected: one `not built: <file> (<card>)` operator line at `run_stage.py start` (A27, PL12) |
 | `secret-patterns.yaml` | C1-5 | both secret hooks fail closed |
+| installed package `<work_root>/factory/` | `factory install` (C4-14) | the session reads START.md where it lies; its install step copies it; no runner -> the agent-led path reads that copy (A19); hooks registered in it are missing while no package place exists: the harness's own behaviour, net X5 at exit and the install step before any launch (C4-14 edges) |
 | `knowledge.yaml` | first `knowledge.py` write | defaults with `absent_means`; performer finds facts; asks at first need |
 | `repositories` key | first answer or find | each root outside `work_root` asked once (2e) |
 | host profile, hook points | C4-5 | fixture launch line; every check as its floor at stage exit |

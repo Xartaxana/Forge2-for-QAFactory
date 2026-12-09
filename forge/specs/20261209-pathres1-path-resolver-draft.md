@@ -65,7 +65,7 @@ manifest-skip: DoD run `python -B forge/tools/refs.py check` -- no shell in this
 
 ## 2. Card C4-15
 
-### C4-15 Paths: one resolver for every stored or printed path, one project-marker walk
+**Card C4-15 Paths: one resolver for every stored or printed path, one project-marker walk** (placed whole in forge/specs/20261125-forge2-light-factory-spec-part3b.md by the Lead, 09.12.2026; the heading lives there)
 - amends: frame 1 AR-4, 2a `paths`, 2b, 2g; C1-8 amends line; C3-1; C3-2 `context.py`; C3-4; C3-5; C3-6; C3-7; C4-1; C4-2; C4-3 `permissions`; C4-4; C4-5 Delivers, profile; A2; A7; A25; A29; A37; collector card Q11, R16 (C4-9); factory/RULES.md Delivery. Unchanged, named: C4-6, C4-8. Passages: section 3.
 - Delivers: Go package `factory/tools/paths/` (standard library only). STORED FORM, one for records and every judge (F2): links and `..` resolved (not yet on disk: the longest existing prefix resolved, the rest appended cleaned); `/` between segments, no `.`, `..` or empty segment; under the project root relative to it (the root `.`); under an outside granted root its literal as she wrote it plus `/`-segments (F1); existing segments in the disk's case (F6); a trailing `/` only where the field's form gives it. A volume is a drive letter or a UNC share; no device id is read (F8). The pure core takes a flavour (`posix` | `windows`) and a file-system view (real or a table): both flavours run on any CI.
   1. `Executable()`: `os.Executable`, links resolved; `Package()`: two folders above it, a package only with `START.md` and `bin/` (C4-14 Delivers 1; package data of `rows.py`, `context.py`).

@@ -63,7 +63,7 @@ Node HP-1a of L-170JGZ (D-50HOU; HP-1b, HP-1c the other two) (owner:W-404JGZ), c
 
 ## 2. Card C4-13
 
-### C4-13 Unknown harness: the profile assembled at the profile step, accepted by a probe
+**Card C4-13 Unknown harness: the profile assembled at the profile step, accepted by a probe** (placed whole in forge/specs/20261125-forge2-light-factory-spec-part3b.md by the Lead, 09.12.2026; the heading lives there)
 - amends: frame 1 axis 8, 2e hook-points bullet, 4 index; C4-5 Delivers (shape, probe, registration), edges, portability key, project differs; C4-1 Delivers, edges, project differs; C4-9 amends line; A19 Delivers, K1, project differs; A11 Delivers; C4-1 and `journal.py` `no_move` fields (HP-P24); C4-3, C3-6, A10: HP-1b; C0-4: HP-1c. Passages: section 3.
 - Delivers:
   - THE PROFILE STEP, named by START.md after the version line (A19), before any `run_stage.py start`, every route alike:

@@ -76,7 +76,7 @@ Rulings: F-INS1 (c) by the owner (W-414JGZ: her release repository; name and pus
 
 ## 2. Card C4-14
 
-### C4-14 Install: the package copied into the project, one sentence to follow START.md, for every harness alike
+**Card C4-14 Install: the package copied into the project, one sentence to follow START.md, for every harness alike** (placed whole in forge/specs/20261125-forge2-light-factory-spec-part3b.md by the Lead, 09.12.2026; the heading lives there)
 - amends: frame 1 (layout paragraph), 4 index, 6 worlds, 8; C1-8 Delivers (8); A19 amends line, Delivers, AR-16 exceptions, keys, test, project differs; A12 `write_work`; C4-5 edges; doors of C3-2, A13, A26, C4-9; C0-4 `prepare` (in HP-1c); forge/COORDINATOR.md Release. Passages: section 3.
 - Delivers: `install.py` (subcommand `factory install`). Names: P = `<work_root>/factory/`, V = `factory.previous/`, I = `factory.incoming/`, T = `factory.retired/`, all beside P; a package = a folder holding `START.md` and `bin/`; a tree = sha256 over the sorted lines `<relative path> <executable bit> <file sha256>`.
   1. SOURCE. The package root is two folders above the running executable (`os.Executable`, symlinks resolved: `<root>/bin/<goos>-<goarch>/factory`), whatever the release repository's layout. Not a package -> R3.

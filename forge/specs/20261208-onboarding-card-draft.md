@@ -53,7 +53,7 @@ Node OB-1 of worklist L-169JGZ (owner:W-393JGZ). **Adds:** card OB-1, row OB.1, 
 
 ## 2. Card OB-1
 
-### C4-12 Onboarding: the route, its stage, the topics, the look and at most ten questions
+**Card C4-12 Onboarding: the route, its stage, the topics, the look and at most ten questions** (placed whole in forge/specs/20261125-forge2-light-factory-spec-part3b.md by the Lead, 09.12.2026; the heading lives there)
 - amends: frame 2b, 2g, 3, 4, 5; C2-2 (6); C3-1; C3-2; C3-3; C3-6; A10; A19 (OB-P10); C4-1; C4-3; C4-11. Passages: section 3.
 - Delivers:
   - `routes.yaml` row `onboarding: [onboard]`.
