@@ -39,7 +39,7 @@ carry: FS-149
 ## 4. Size and the boot chain
 
 - `python -B forge/tools/size_ratchet.py` is green; a red row runs the boot-diet skill the same evening (it owns the reaction order; a rule line is never cut to fit without the owner's word).
-- Every file forge/BOOT.md and the session-start print name still exists: a rename that does not update them breaks the next session's start. (tool: none yet -- the `refs` job, B13, not built)
+- Every file forge/BOOT.md and the session-start print name still exists: a rename that does not update them breaks the next session's start. (tool: none yet; B13's `refs` job checks keys and card lines, not these paths)
 
 ## 5. Background processes
 

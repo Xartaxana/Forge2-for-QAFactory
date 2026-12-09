@@ -44,7 +44,7 @@ Nothing is copied from it by default: what moves here is decided by the plan, it
 | Phase | What | State |
 |---|---|---|
 | 0 | place, measuring projects, arm launcher, free-agent baseline (cards C0-*) | in work |
-| 1 | rules, ratchets, token tools, hooks, CI (cards C1-*) | not started |
+| 1 | rules, ratchets, token tools, hooks, CI (cards C1-*) | in work: C1-1..C1-6 built |
 | 2 | cards C2-* of the spec | not started |
 | 3 | cards C3-* of the spec | not started |
 | 4 | cards C4-* of the spec | not started |
