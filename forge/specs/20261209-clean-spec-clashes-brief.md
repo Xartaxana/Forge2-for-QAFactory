@@ -26,3 +26,9 @@ A passage of K1 never touches a sentence K2 rewrites: K2 leaves C4-1, A36, A26 K
 - Passages **P3K1-<n>** (K1) or **P3K2-<n>** (K2), `<part>, <card, section>`. Old: «...» New: «...». One Old per passage, byte-exact and unique in its live part.
 - Sections: 1 scope and checks (variety walk, factory/RULES.md headings touched, checks altered: expected none); 2 passages; 3 forks (options, what each costs, a recommendation); 4 for the Lead (amended-by lines, shared sentences); 5 trail.
 - Applied by the Lead with `python3 /tmp/claude-0/s/162320899550/scratchpad/apply-7/apply2.py <draft> [--write]` (its id pattern takes `P3K1-<n>`, `P3K2-<n>`).
+
+## Rulings (Lead, 09.12.2026)
+- K1 Q3 (P18 "(the report)" vs prices in measure/): (a), P18 unchanged -- W-432JGZ (her word, forge scope: spend figures are a metric in forge 2 and may stand in files) with D-59HOU. K1 Q1 (after_critic counter) and Q2 (critic launch failure in live): sent to the Architect.
+- K2 Q1 (C2-1 `amend:` range without A36): (b), decided by the Lead -- A36 carries no page rule (`amend:A36` 0 hits), so the range stays and its reason is written beside it (P3K2-8); no check altered. The Architect is told.
+- K2 Q2 (A27 section 5 card list): (a), left as is -- a section-5 record; naming C2-6's or A21's change would invent it.
+- Seams: K1 and K2 apply together on one scratch tree (34 + 35 passages, refs green), in either draft's order K1 then K2.
