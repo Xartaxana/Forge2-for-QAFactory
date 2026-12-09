@@ -31,3 +31,9 @@ Collected from the R2 (a)/(d) designers t-9907JGZ..t-9912JGZ and critics t-9913J
 - 22: A26's range edit left with M; A25's and A28's left at fold round 3 apply (the latest reading stands once in C2-1's edge); A31 is a carry table and stays.
 - 4, 5, 6: found closed on 09.12 after fold round 3 (Lead, measured): no "small choice" in any live part; part10's header says six cards with A37; part8's gate count reads the `gate_rules` budget row, no 40/45 pair.
 - 7: part4b-3's header names B11 here, B12 in file 4, B13 built and archived (2 (b)). Its section-1 tables still name B13 as the owner of the `refs` job checks: a citation of built code, kept.
+- 11: found done (L-205JGZ closed): the frame spec's No-reads bullet names the free request (W-213) with the example "do regression testing of this change", outside an approved route, as an agent with the factory's knowledge (P24; W-431HOU (2)); P24 in forge/PRINCIPLES.md says the same.
+- 14: BOOT's yardstick section carries "success: no false bug and one delivery verdict" (grep -c 1 in forge/BOOT.md).
+- 16: part3b C4-1 keeps `--copies` (grep -c 1); the Architect's ruling stands in this file's item 16 as the apply trail.
+- 19, 20: carriers, not work: 19 holds the Architect's narrowing of D-58HOU verbatim; 20 records where rulings section 5 items 1-9 went. Kept as the record.
+- 2, 3, 8, 9, 10, 15, 17, 18, 21: designer t-9967JGZ measures each and drafts Old/New or closes it (09.12).
+- 13: L-209JGZ (scout t-9928JGZ done); the Lead rules each duty before 2 (b).
