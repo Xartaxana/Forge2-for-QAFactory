@@ -93,3 +93,62 @@ def test_change_priority_of_a_tagged_l_task_goes_through_owner_set(monkeypatch, 
     cmd = seen["cmd"]
     assert cmd[cmd.index("owner-set") + 1] == "L-9KQZ" and cmd[cmd.index("--priority") + 1] == "P1"
     assert plan.read_bytes() == before
+
+
+def test_change_refused_after_import(monkeypatch, tmp_path):
+    """expected from: N4 test row + change()'s branches: with a milestone record, position, milestones and non-L priority are
+    refused and plan.json keeps its bytes; an answer and an L priority still pass."""
+    import pytest
+    plan = pane(monkeypatch, tmp_path, "T1", [rec("L-9KQZ"), dict(rec("L-9MSA"), kind="milestone", key="m")])
+    plan.write_text(json.dumps({"tasks": [{"id": "T1", "feature": "f"}, {"id": "T2", "feature": "f"}, {"id": "L-9KQZ"}],
+                                "epics": [], "milestones": [{"id": "m"}]}))
+    before = plan.read_bytes()
+    for body in ({"action": "position", "id": "T1", "position": 2}, {"action": "milestones", "id": "T1", "milestones": ["m"]},
+                 {"action": "priority", "id": "T1", "priority": "P1"}):
+        with pytest.raises(ValueError, match="переезжает"):
+            serve.change(dict(body, revision=serve.snapshot()["revision"]))
+        assert plan.read_bytes() == before
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: Done(0, b""))
+    serve.change({"action": "priority", "id": "L-9KQZ", "priority": "P1", "revision": serve.snapshot()["revision"]})
+    monkeypatch.setattr(serve, "answer_question", lambda body, current: None)
+    serve.change({"action": "answer", "revision": serve.snapshot()["revision"]})
+
+
+def test_coverage_on_store(tmp_path):
+    """expected from: check_coverage's regexes (`### A1 `, `### C4-1 `, `Фаза n` rows): red names the spec key with no home only;
+    a second record keyed A1 is 'duplicated'; the same key as a ref id is a home."""
+    import pytest
+    sys.path.insert(0, os.path.join(FORGE, "board"))
+    import check_coverage
+    from worklist import render
+    forge = tmp_path / "forge"
+    for d in ("archive", "specs"):
+        (forge / d).mkdir(parents=True)
+    (forge / "archive/x-light-factory-plan.md").write_text("#### Порядок фаз\n| 1. a |\n\nДля фаз\n", encoding="utf-8")
+    (forge / "specs/x-light-factory-spec.md").write_text("### A1 a\n### C4-1 b\n")
+    (forge / "owner-words.yaml").write_text(json.dumps({"records": []}))
+    (forge / "worklist-rows.yaml").write_text(json.dumps({
+        "kinds": [{"id": "build", "label": "b", "color": "c"}, {"id": "milestone", "label": "m", "color": "c", "queue": False}],
+        "topics": [{"id": "build", "label": "b"}], "sources": [{"id": "session", "check": "path"}],
+        "epics": [{"id": "E", "area": "forge", "label": "l", "title": "t", "goal": "g", "features": [{"id": "F", "title": "t"}]}]}))
+
+    def make(i, **kw):
+        return dict({"id": i, "kind": "build", "topic": "build", "text": "t", "source": "session:S", "created": "2026-12-09",
+                     "state": "open", "feature": "F"}, **kw)
+    ms = make("L-1MS", kind="milestone", key="phase-1", feature=None)
+    del ms["feature"]
+    recs = [ms, make("L-1AA", key="A1", milestones=["phase-1"], refs=[{"id": "Фаза 1", "source": "x", "title": "t"}]),
+            make("L-1BB", feature=None)]
+    del recs[2]["feature"]
+    (forge / "x").write_text("x")
+
+    def store(rs):
+        (forge / "worklist.yaml").write_text(render(rs, []))
+    store(recs)
+    with pytest.raises(AssertionError, match=r"\['C4-1'\]"):
+        check_coverage.verify(tmp_path)
+    store(recs + [make("L-1CC", key="A1")])
+    with pytest.raises(AssertionError, match="duplicated"):
+        check_coverage.verify(tmp_path)
+    store([recs[0], dict(recs[1], refs=recs[1]["refs"] + [{"id": "C4-1", "source": "x", "title": "t"}]), recs[2]])
+    assert "1 open records without feature" in check_coverage.verify(tmp_path)
