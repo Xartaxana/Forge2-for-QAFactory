@@ -59,16 +59,19 @@ def read_work():
     the very bytes parsed plus the rows bytes, so the revision hashes what the page shows (review t-10011JGZ finding 4)."""
     try:
         raw = (ROOT / worklist.LIST).read_bytes()
-        rows_raw = (ROOT / worklist.ROWS).read_bytes()
     except FileNotFoundError:
         raise ValueError("Список работ ещё не создан.")
     except OSError as exc:
         raise ValueError(str(exc))
+    try:
+        rows_raw = (ROOT / worklist.ROWS).read_bytes()
+    except OSError as exc:  # the same text load_rows gives: the message names the rows file
+        raise ValueError("rows file %s: %s" % (worklist.ROWS, exc.strerror or exc))
     data, err = worklist.sealed_store(raw, worklist.LIST, False)
     if err:
         raise ValueError(err)
     try:
-        rows = worklist.load_rows(str(ROOT))
+        rows = worklist.rows_of_bytes(rows_raw)
     except worklist.Refuse as exc:
         raise ValueError(str(exc))
     return data["records"], rows, raw + rows_raw
@@ -185,7 +188,7 @@ def milestones_arg(body, task, known, order):
             raise ValueError("Неизвестная веха.")
     elif "milestones" in body and "group" not in body:
         chosen = body["milestones"]
-        if not isinstance(chosen, list) or len(chosen) > len(order) or not all(isinstance(k, str) and k in known for k in chosen):
+        if not isinstance(chosen, list) or len(chosen) > len(known) or not all(isinstance(k, str) and k in known for k in chosen):
             raise ValueError("Неизвестная веха.")
     else:
         return None

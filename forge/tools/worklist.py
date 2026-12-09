@@ -164,7 +164,16 @@ def epics_check(epics):
 def load_rows(root):
     try:
         with open(os.path.join(root, ROWS), "rb") as fh:
-            rows = json.loads(fh.read().decode("utf-8"))
+            raw = fh.read()
+    except OSError as e:
+        raise Refuse("rows file %s: %s" % (ROWS, e.strerror or e))
+    return rows_of_bytes(raw)
+
+
+def rows_of_bytes(raw):
+    """The rows file's parsed and checked content from bytes already read (serve hashes the same bytes it parses, review t-10013JGZ B)."""
+    try:
+        rows = json.loads(raw.decode("utf-8"))
         for key, need in (("kinds", ("id", "label", "color")), ("topics", ("id", "label")), ("sources", ("id", "check"))):
             if not all(isinstance(r, dict) and all(isinstance(r.get(k), str) for k in need) for r in rows[key]):
                 raise ValueError("%s rows need %s" % (key, ", ".join(need)))

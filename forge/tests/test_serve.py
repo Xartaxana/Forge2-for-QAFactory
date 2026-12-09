@@ -121,6 +121,7 @@ def test_change_goes_through_owner_set(monkeypatch, tmp_path):
             ({"action": "milestones", "id": "L-3A", "milestones": []}, ["--milestones", "none"]),
             ({"action": "position", "id": "L-3A", "before": "L-4A"}, ["--before", "L-4A"]),
             ({"action": "milestones", "id": "L-3A", "milestones": ["z"]}, ["--milestones", "z"]),
+            ({"action": "milestones", "id": "L-3A", "milestones": ["a", "b", "z"]}, ["--milestones", "a,b,z"]),  # review t-10014JGZ A: cap is len(known)=3, order has 2
             ({"action": "milestones", "id": "L-3A", "group": "b"}, ["--milestones", "b,z"]),  # s7: a leaves, b comes, done z stays
             ({"action": "milestones", "id": "L-3A", "group": None}, ["--milestones", "z"]),
             ({"action": "position", "id": "L-3A", "after": "L-4A", "group": "b"}, ["--milestones", "b,z", "--after", "L-4A"])]
@@ -129,7 +130,7 @@ def test_change_goes_through_owner_set(monkeypatch, tmp_path):
         assert seen[-1] == ["owner-set", body["id"]] + flags + ["--by", "pane"]
     count = len(seen)
     bad = [{"action": "milestones", "id": "L-3A", "milestones": ["zz"]}, {"action": "milestones", "id": "L-3A", "milestones": ["a", 1]},
-           {"action": "milestones", "id": "L-3A", "milestones": ["a", "b", "a"]}, {"action": "position", "id": "L-3A"},
+           {"action": "milestones", "id": "L-3A", "milestones": ["a", "b", "z", "a"]}, {"action": "position", "id": "L-3A"},
            {"action": "position", "id": "L-3A", "after": "L-4A", "group": "zz"}, {"action": "position", "id": "L-3A", "group": "b"},
            {"action": "position", "id": "L-3A", "after": "L-4A", "milestones": ["b"]}, {"action": "milestones", "id": "L-3A", "group": "z"},
            {"action": "milestones", "id": "L-3A", "group": ["b"]},
@@ -236,3 +237,15 @@ def test_coverage_on_store(tmp_path):
     store(green + [green[2]])
     with pytest.raises(AssertionError, match="Duplicate record ID"):
         check_coverage.verify(tmp_path)
+
+
+def test_missing_rows_file_names_it(monkeypatch, tmp_path):
+    """expected from: review t-10014JGZ B(ii): load_rows' refusal names the rows file; a missing work list keeps its own text."""
+    import pytest
+    store = world(monkeypatch, tmp_path, [rec("L-3A")])
+    (store.parent / "worklist-rows.yaml").unlink()
+    with pytest.raises(ValueError, match="rows file .*worklist-rows"):
+        serve.read_work()
+    store.unlink()
+    with pytest.raises(ValueError, match="Список работ ещё не создан"):
+        serve.read_work()

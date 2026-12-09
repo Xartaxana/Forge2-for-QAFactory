@@ -1151,3 +1151,10 @@ def test_moved_keys_s7(keys, target, want):
 def test_moved_keys_refuses_a_target_outside_order():  # a done key is no group
     with pytest.raises(ValueError):
         wl.moved_keys(["p1"], "done0", ORDER)
+
+
+def test_rows_of_bytes_is_load_rows_on_the_same_bytes(box):  # expected from: review t-10014JGZ B(i): one parser, load_rows reads then calls it
+    raw = open(os.path.join(box.root, wl.ROWS), "rb").read()
+    assert wl.rows_of_bytes(raw) == wl.load_rows(box.root)
+    with pytest.raises(wl.Refuse, match="rows file"):
+        wl.rows_of_bytes(b"{")
