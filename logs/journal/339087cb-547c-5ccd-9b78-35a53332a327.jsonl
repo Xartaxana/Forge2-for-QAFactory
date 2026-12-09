@@ -1754,3 +1754,7 @@
 {"ts": "2026-12-09T08:25:12Z", "task": "t-9875JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a5ddb00bbb66a5362 node: L-200HOU"}
 {"ts": "2026-12-09T08:25:12Z", "task": "t-9873JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:aec4b86c8a74442f5 node: L-200HOU"}
 {"ts": "2026-12-09T08:25:12Z", "task": "t-9872JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a5fd98f147707b980 node: L-200HOU"}
+{"ts": "2026-12-09T08:37:28Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-09T08:37:32Z", "task": "t-9872JGZ", "event": "return", "by": "lead", "note": "draft returned; Olds once per named part (script), refs green"}
+{"ts": "2026-12-09T08:37:32Z", "task": "t-9873JGZ", "event": "return", "by": "lead", "note": "draft returned; Olds once per named part (script), refs green"}
+{"ts": "2026-12-09T08:37:32Z", "task": "t-9874JGZ", "event": "return", "by": "lead", "note": "draft returned; Olds once per named part (script), refs green"}
