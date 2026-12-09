@@ -1620,3 +1620,6 @@
 {"ts": "2026-12-09T01:09:28Z", "task": "t-9840JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a8b891342b7d9e36d node: PATHRES-1"}
 {"ts": "2026-12-09T01:09:36Z", "task": "t-9840JGZ", "event": "dispatch", "by": "lead", "note": "designer: node: L-186JGZ; PATHRES-1 fix round r2, attempt 3, by Architect answer L-189JGZ (f7aae23); owner question pathres1-marker-folder withdrawn by the Architect (no choice for her); base 8faf45d"}
 {"ts": "2026-12-09T01:19:29Z", "task": "t-9839JGZ", "event": "return", "by": "lead", "note": "designer: node: L-181JGZ L-182JGZ; tests-row r2 N1-N6 fixed per L-188JGZ; 40416 B, Lead trimmed section 9 measured lines to 39643 B; 28 Olds once in base; refs green"}
+{"ts": "2026-12-09T01:19:31Z", "task": "t-9847JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9847JGZ", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/20261209-tests-row-gaps-rereview2.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-09T01:19:41Z", "task": "t-9847JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:aee0607b494629bd8 node: L-181 reviewed:38b0e3733936"}
+{"ts": "2026-12-09T01:19:50Z", "task": "t-9847JGZ", "event": "dispatch", "by": "lead", "note": "critic: node: L-181JGZ L-182JGZ; tests-row r2 re-review: blocker; reviewed:38b0e3733936"}
