@@ -155,6 +155,8 @@ Form: **P3K1-n** <part>, <card, section>. Old: «...» New: «...».
 
 **P3K1-54** part4, A1 invariant of the counters (Q1 class: every sentence that counts relaunches, the Architect's 14:48 word). Old: «after `refusal_relaunch_max` relaunches, the next refusal (C4-1: `no_move`)» New: «after `refusal_relaunch_max` relaunches at an exit (`fix_rounds_max` after the critic, F8), the next refusal (C4-1: `no_move`)»
 
+**P3K1-55** part7, A27's copy of C4-1's states (R3 of re-review 2, the critic's Old/New verbatim; Q1 class, in the same round by the Architect's 14:48 word). Old: «`refused` (`refusal_relaunch_max` 2)» New: «`refused` (`refusal_relaunch_max` 2 at an exit, `fix_rounds_max` 2 after the critic, F8)»
+
 ## 3. Forks
 Closed (rulings in the brief, verbatim there):
 - Q1 -- (a), the Architect 09.12 14:22: drafted P3K1-5, -39, -40.
@@ -212,3 +214,4 @@ Small choices closed by the designer:
 - R1: P3K1-47, -48, the critic's Old/New verbatim. Class walk (every C4-1 sentence that counts relaunches, by Grep `refusal_relaunch_max` over the parts after attempt 2): C4-1 outward_unpermitted (exit refusals: stays), C4-1 Start keys (`refusal_relaunch_max` as a key: stays), part4-3 A36 and part6 A26 (explore and X4 exits: stay), frame 2a (P3K1-39: done), A1's counter invariant -> P3K1-54.
 - Q4, Q5 (the Architect 14:42): P3K1-2's New (THE DEAD END, the home: options `retry` and `stop`, `resume --story` the session's move; -49 withdrawn into it), -50, -51 (C4-1 edges), -52 (C4-13 Delivers), -53 (C4-13 K5). Greps for the door over the parts: `resume --story <id>` left only in P3K1-49's session move and C4-1 Start's command list.
 - R2: dropped as moot (the Architect: Q4 ruled).
+- R3 (re-review 2): P3K1-55, the critic's Old/New verbatim (part7 A27's copy of the counter), added in the same round.

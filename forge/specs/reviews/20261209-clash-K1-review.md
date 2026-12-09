@@ -105,3 +105,37 @@ never another launch 4->1 (part4-3: "never another launch's rows", A16, other su
 ### Trail
 - Read: the brief's Rulings; the draft whole; the fix diff (stat, sections); THE DEAD END, C4-1 edges, relaunch block, K2/K3 and `open` (grep -o windows); C4-13 lines 230-256 (filtered); A36 lines 4-14 (filtered); frame 2a `no_move`/`refused`; C3-1 empty-outcomes row; C3-3 pointer row; arm.py `drop_money`; B4 P18 (archive part4b); words.py show W-432JGZ; FACTORY.md "ошибка запуска"; K2 draft P3K2-22.
 - Commands: `git archive c5ad8ee forge measure factory | tar -x`; `apply2.py <K1> --write` -> 44/44; cmp vs lead-2 -> 0 differ; `apply2.py <K2> --write` on a copy -> 37/37; `scratchpad/t-9964JGZ-crit-2.count.py` (the counts above); grep -c of R1's Olds -> 1 each. `refs.py check`: the Lead's run (green), not re-run.
+
+## Re-review 2 (attempt 3, bf1cea5; 09.12.2026)
+
+reviewed: the fix diff c5ad8ee..bf1cea5 on the K1 draft (P3K1-2's New, P3K1-47..-54, Revision r2); the brief's Rulings (Q1 14:22; Q4, Q5 14:42); the Lead's scratch tree `t-9964JGZ-lead-5` (HEAD with K2 + attempt 3), read only.
+
+verdict: blocker -- 1 blocking finding (R3: a third restatement of the relaunch counter, in part7 A27's copy of C4-1); failure_class: capability. Its exact Old/New is below. Under the Architect's 14:48 word it goes into this same round as P3K1-55. Whether a fourth review is needed is the Lead's call. My view: it is not needed, because the fix copies the Q1 wording one-for-one.
+R1: fixed -- P3K1-47 and -48 match my Old/New byte for byte (script compare: old equal True, new equal True, both items).
+R2: moot -- Q4 is ruled; P3K1-51 closes the case R2 named (her early `retry` -> `resume` reads not PROVED -> `stopped` and the same `dead_end` question).
+Q4: traced -- THE DEAD END (P3K1-2: "or in live a `launch` not PROVED at `next` or `resume`"), C4-1 edges (P3K1-51, "one road for every live stop on the launch"), C4-13 Delivers (P3K1-52), C4-13 K5 (P3K1-53). The start-time not-PROVED case stays the agent-led path. That is not a stop, and Q4 does not cover it.
+Q5: traced -- door "run the profile step of START.md, then answer `retry`" (P3K1-2, P3K1-50); options `retry` and `stop` only, with Q5's reason (P3K1-2); `resume --story <id>` appears only as the session's move (P3K1-2) and in the C4-1 Start command list. K5 now reads "the session's `resume`" (P3K1-53).
+P3K1-2, -47, -48, -50..-54: fit -- each Old counts 1 (P3K1-50 counts 1 after P3K1-36, whose New supplies its first half; apply2 applies the passages in order); each New counts 1 in the scratch tree.
+P3K1-54: fit -- A1's invariant now follows Q1 (data rule after the critic -> F8, then `no_move`).
+class completeness: walked by `refusal_relaunch_max`, 13 hits over the 18 parts: part3b 6 (outward_unpermitted x2: exit; relaunch block x2 and K3 x1: fixed; project differs key x1), part4-3 A36 1 (explore exit), part4 A1 1 (P3K1-54), frame 2a 1 (P3K1-39), part6 3 (X4 explore exit, `reds` exit, K12 `reds`), part7 1 (R3). I also walked the counts that do not name the key: C4-1 K2 "second relaunch / third identical refusal", K5, and the dead-end test row. They hold at the defaults (both counters are 2), and the Q1 outcome after the critic is also `no_move`, so they are not findings. Door walk: `resume --story` 2 hits (HEAD 2), "`stopped` with that/its door" 0 hits (HEAD 1).
+one road: R3 is the second reading of one counter. Apart from that, Q4 makes one road for live launch stops.
+variety: unchanged.
+duplication and consistency: R3; otherwise none found (the greps above).
+code quality: n/a -- this is a spec draft.
+tests: n/a -- docs-only; there are no rows.
+probe: none -- docs-only spec draft gate, no new code behaviour.
+
+### Findings
+**R3 (blocks; Q1 class; part7, A27, the C4-1 bullet).** "states `waiting`, `open`, `refused` (`refusal_relaunch_max` 2), ..." ties the exit counter to the `refused` state as a whole. In C4-1 `open`, an after_critic refusal is also `refused` ("any other -> `refused` -> relaunch -> back to after_critic ... counted in F8"), and A27 has critic rows checked at `exit|after_critic` (part7, the portion classes). Concrete case: `fix_rounds_max: 3` (A13: more rounds by the person's word). A thin-pass builder working from this line stops an after_critic data-rule refusal after 2 relaunches, so round 3 never runs. The Revision r2 walk left part7 out. Old: «`refused` (`refusal_relaunch_max` 2)» New: «`refused` (`refusal_relaunch_max` 2 at an exit, `fix_rounds_max` 2 after the critic, F8)». The Old counts 1 over the parts in the scratch tree (grep -F). Heading: «**P3K1-55** part7, A27, C4-1 states (Q1 class, the Architect's 14:48 word).»
+
+### Seam and class notes
+- The door tail, not ruled (does not block). C4-1 edges' door goes on: "launch still not proven -> `start --story <new id> --route none ...`", and K5 calls that a door too. Q5 ruled only `resume --story`. A `start` command written into her door is the same pattern: a session command shown to the person. I propose node K1-Q6, owner the Architect: "is the agent-led `start` her door or the session's move?" I drafted no wording, because nothing beyond the rulings goes in.
+- K2 is untouched by this round (0 Olds in the K2 draft overlap -47..-54; the scratch tree already applies K2).
+
+### Spot-checks
+- THE DEAD END's general options are "`go_on_without` where the debt's rule allows a pass". The launch stop's "`retry` and `stop` only" narrows them without contradicting them.
+- FACTORY.md section 11 lists `refusal_relaunch_max` and `fix_rounds_max` as separate rows. It agrees with the ruling, and it is outside the parts.
+
+### Trail
+- Read: the fix diff; Re-review (attempt 2); brief Rulings Q1, Q4, Q5; draft P3K1-5, -35..-40; scratch part3b (C4-1 Start, `open`, THE DEAD END, relaunch block, K2/K3/K5, edges, test; C4-13 Delivers, K5), part7 (C4-1 bullet, after_critic classes), part4-2 A13, FACTORY.md section 11.
+- Commands: `grep -rio refusal_relaunch_max` over the parts -> 13 (control: upper-case -i in part3b -> 6); `grep -rio "resume --story"` -> 2 (HEAD 2); `scratchpad/t-9964JGZ-crit-3/chk.py` (Old/New counts at HEAD and in scratch; R1 byte compare); P3K1-50 Old after P3K1-36 -> 1; part7 Old `grep -rFo` -> 1. `refs.py`: the Lead's run (green), not re-run.
