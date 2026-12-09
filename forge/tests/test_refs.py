@@ -19,7 +19,7 @@ ALLOW = {"file": "rules/r.md", "token": "example.com:8080", "reason": "a host"}
 CFG = {"scan": [{"glob": "forge/specs/*.md"}, {"glob": "rules/*.md"}, {"glob": "AGENTS.md"}], "line_ok": [{"glob": "logs/journal/*.jsonl"}],
        "code_kinds": [{"glob": "**/*.py", "comment": "#"}, {"glob": "**/*.mjs", "comment": "//"}], "card_id": "A<n> | B<n> | C<d>-<n>", "line_ref_aliases": ["part2", "part3", "part9"],
        "path_scan": ["rules/*.md"], "path_suffixes": [".md", ".py"], "local_roots": ["C:/Other/repo"]}
-PLAN = "forge/specs/20261125-forge2-light-factory-plan.md"
+PLAN = "forge/archive/20261125-forge2-light-factory-plan.md"
 SPEC = "### B1 one\n- owns: forge/tools/a.py\n### B2 two\n"
 sha = lambda text: hashlib.sha256(text.encode()).hexdigest()
 SRC = {"forge/specs/SOURCES.md": "| file | sha256 |\n|---|---|\n| c.md | %s |\n" % sha("orig")}
@@ -43,6 +43,10 @@ ROWS = [
     # carrier narrowing: a line ref passes only into a pinned SOURCES row or outside the repository; list fields are judged too
     ({"forge/owner-words.yaml": WORDS % ("carrier", "forge/specs/c.md" + ":1901"), "forge/specs/c.md": "### B3 c\n", **SRC1}, {}, ["check"], 0, "green"),
     ({"forge/owner-words.yaml": WORDS % ("carrier", "/Elsewhere/repo/x.md" + ":7")}, {}, ["check"], 0, "green"),
+    # slimming pass 3: a moved spec resolves at its archive twin, line number not judged; absent at both is red naming both
+    ({"forge/owner-words.yaml": WORDS % ("carrier", "forge/specs/reviews/m.md" + ":9"), "forge/archive/reviews/m.md": "x\n"}, {}, ["check"], 0, "green"),
+    ({"forge/owner-words.yaml": WORDS % ("carrier", "forge/specs/reviews/m.md" + ":9")}, {}, ["check"], 1,
+     "(absent at forge/specs/reviews/m.md and at forge/archive/reviews/m.md)"),
     ({"forge/owner-words.yaml": WORDS % ("carrier", "forge/specs/s.md" + ":5")}, {}, ["check"], 1, "W-1: carrier: line reference forge/specs/s.md:5"),
     ({"forge/owner-words.yaml": WORDS.replace('"%s": "%s"', '"executed_in": ["a/b.py:9"]')}, {}, ["check"], 1, "W-1: executed_in: line reference a/b.py:9"),
     # L-55: every line of a SOURCES.md table is read or named (row text), a blank line ends a table

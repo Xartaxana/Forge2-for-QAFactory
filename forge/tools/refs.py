@@ -433,7 +433,7 @@ def words_findings(ctx):
     if err:
         raise Cannot(err)
     pinned = pinned_sources(ctx.root)
-    return ["%s: %s: %s: line reference %s" % (words.REG, r.get("id"), k, tok) for r in recs
+    return ["%s: %s: %s: line reference %s%s" % (words.REG, r.get("id"), k, tok, words.twin_note(tok, ctx.root) if k == "carrier" else "") for r in recs
             for k, tok in words.line_refs(r, ctx.root, pinned, lambda t: line_ref_tokens(t, ctx.aliases))]
 
 
