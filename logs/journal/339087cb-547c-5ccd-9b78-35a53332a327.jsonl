@@ -1690,3 +1690,9 @@
 {"ts": "2026-12-09T07:37:22Z", "task": "t-9856JGZ", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 258145 of 250000 spend 14983963"}
 {"ts": "2026-12-09T07:38:41Z", "task": "t-9856JGZ", "event": "return", "by": "lead", "note": "draft forge/specs/20261209-rewalk2-fixes-draft.md RW2-1..RW2-61, 36997 B, refs green; Q1-Q7 ruled by the Lead in its Head; to a plan critic"}
 {"ts": "2026-12-09T07:38:41Z", "task": "t-9858JGZ", "event": "return", "by": "lead", "note": "draft forge/specs/20261209-gate-journal-readers-draft.md GJR-1..GJR-36, 40263 B trimmed by the Lead to 39990; refs green; Q1 (a) Q2 (a), Q3 S14 joins this node; to a plan critic"}
+{"ts": "2026-12-09T07:39:05Z", "task": "t-9860JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9860JGZ", "issued": true, "role": "designer", "owns": ["forge/specs/20261209-c4-15-local-ids-draft.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-09T07:39:17Z", "task": "t-9861JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9861JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-09T07:39:17Z", "task": "t-9862JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9862JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-09T07:39:49Z", "task": "t-9860JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a47c2e067ad33c57b node: L-186JGZ"}
+{"ts": "2026-12-09T07:39:49Z", "task": "t-9861JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a2fb65541856b89b8 node: re-walk reviewed:0f5557a04683"}
+{"ts": "2026-12-09T07:39:49Z", "task": "t-9862JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a4c01e208cf264a36 node: L-192JGZ reviewed:0f5557a04683"}
