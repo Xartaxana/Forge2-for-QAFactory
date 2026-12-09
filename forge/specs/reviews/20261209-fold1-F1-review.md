@@ -46,3 +46,30 @@ probe: none -- docs-only fold (spec text moves), no new behaviour, no runner wit
 ## Trail
 - Read: the brief whole; the draft r2 whole; part2b C2-1, C2-2 (live, scratch); part4-2 A10, A21 (live, scratch); part5 A24 head; part7 A27 amends; part8 A28 amends (Grep); part10 header, section 1, A34 whole, A31/A33/A35/A37 amends lines, the rows L16/L21 (A32), L14 (A33), L5 (A34), L12 (A35); the F2/F4 drafts (Grep for A21, A34, C2-1, C2-2); journal line of the Lead's r2 return (FK rulings).
 - Commands: `diff -q` of the seven parts scratch vs live (part2b, part4-2, part10 differ; others silent); `diff` of the three (27, 12, 8 lines); `grep -c $'\r'` part2b both trees -> 0, 0; the count script /tmp/claude-0/s/162320899550/scratchpad/t-9944JGZ-crit-1/count.py on both trees (output in the hand-back); `grep -rniP "\bA21\b"` readers (positive control: `\bA34\b` in part10 -> 21).
+
+## Re-review r3
+
+verdict r3: fit -- findings 1-8 closed; 0 blocking findings; the new and changed passages hold
+probe: none -- docs-only fold, no runner with `--root`; the key-phrase count was rerun on the r3 scratch tree instead
+
+### Findings closed
+- finding 1: closed -- F1-11: in the scratch tree, A21's `amends:` reads "C3-2 W1 + "a due rule with no page"." The second id-range rule ("valid when A<n> is a card"), "a new id source" and "the generation below" each count 0 across the parts.
+- finding 2: closed -- F1-9's pointer now names rows only, each ending `(amend:A3n)`. The carry cards' edges and keys are no longer called page rules.
+- finding 3: closed -- F1-19 cuts A34's C2-1 clause down to the row list. F1-23 turns the section 1 checks-table cell into a pointer to C2-1 K4 (the Lead accepted it; its owner, class and presence cells are unchanged). "in every page's How checked" now counts 1 (part2b).
+- finding 4: closed -- F1-3: "its lines are those A34's amends names for the `common` entry (A34)". That list survives in A34 (F1-19).
+- finding 5: closed -- F1-4's map clause carries no range; the range stands once, in the F1-6 edge.
+- finding 6: closed -- F1-10 renames the heading to "A21 A due rule with no page (W1)". Nothing reads the old title: a Grep of the old title over forge/ and factory/ hits only part4-2 itself (positive control: the A22 title, the same Grep finds 1).
+- finding 7: closed -- FK4 is restated to one home. F1-17 removes A24's "- A21:" sentence and F1-18 removes A27's "A21:" sentence; C2-1 keeps "(A24)" and "(A27)". "required leaves with their filters" and "lacking a present X row" each count 1 (part2b). Nothing is lost from the A27 line: the IN list now reads "A2: IN through the C4-5 hook. Every other A-card: ...". How checked is C2-1's own text, a phase-2 card built whole before the thin pass. A27's own other citations of How checked (its frame-invariants line, and the `pages_check.py` line in its readers) still say "A21" and reach C2-1 through A21's Delivers. Section 4a names the range edits of A25, A26, A28 and A31 as an item for the Lead's amended-by pass.
+- finding 8: closed -- section 4c adds an A21 readers line: 67 hits in 11 files, answered "unchanged: A21 Delivers forwards".
+
+### Passages judged in r3
+- F1-3, F1-4, F1-6, F1-9: fit -- as in findings 2, 4 and 5; the rest of their text is unchanged from r2.
+- F1-10, F1-11: fit -- the heading and `amends:` now match what stays in A21 (the C3-2 W1 edge, key and test).
+- F1-17, F1-18: fit -- each removes exactly the A21 sentence; the neighbouring clauses are byte-equal; LF line endings kept (0 CR in part5 and part7).
+- F1-19, F1-23: fit -- each removes only the restated rule; the row list and the table's other cells stay.
+- A21's `amended by:` line (A24, A25, A26, A27, A28, A31) still names cards whose sentences left or now target a removed edge. That is the Lead's amended-by rewrite, named in 4a; it is not a finding against the draft.
+
+### Trail r3
+- Read: the draft's Revision r3 block, passages F1-3..F1-23 and sections 4a and 4c.
+- Diffed the scratch tree (/tmp/claude-0/s/162320899550/scratchpad/fold-1/f1c) against the main checkout at cd79c6b. Changed lines per part: part2b 16 (C2-1 and C2-2 only), part4-2 14, part5 1, part7 2, part10 10; part6 and part8 0.
+- Reran the count script (/tmp/claude-0/s/162320899550/scratchpad/t-9944JGZ-crit-1/count.py) on that tree. Every moved phrase counts 1 in part2b. "present in `gate-rules.yaml`" counts 2, both inside C2-1 (How checked and K4), which is fine. The three A21 amends phrases count 0. Control: "zz no such rule" counts 2.

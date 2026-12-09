@@ -141,15 +141,13 @@ carried: C3-5 default-form items (plan spec-walk ruling А): the `bug_or_not` bo
 - project differs: the report's form, the kind of evidence the product gives and where it sits -> the form taken (C3-5); the capture command -> the project's (`commands.screenshot`, C4-4).
 - free agent: no -- a free agent also attaches what it saw; the card keeps the capture tool-recorded.
 
-### A21 Questions to requirements on the stage-1 page; How checked from the due rows
-- amended by: A24, A25, A26, A27, A28, A31 (cards whose `amends:` line names this card; read them with it)
-- amends: C2-2 `requirements.md` rules; C2-1 statement map and `pages_check.py`: a new id source `amend:A<n>` (valid when A<n> is a card of this part); C2-1 Delivers "How checked (F12 (a): generated from gate rows naming this page ...)" -> the generation below (F1); C3-2 W1 + "a due rule with no page".
-- Delivers: a section of questions each requirement is checked with: one reading only; testable (an observable outcome); boundaries named; error behaviour named; each "no" -> a question row or a contradiction, never a silent reading. Source: ideal-test-factory `qa-requirements-tester.md` (via audit 3).
-- How checked (plan v1.10 F1; owner ~20:56): a page's `## How checked` = every gate row due at (the exit or after_critic column of, C3-2) any stage whose craft set holds the page, from that stage on, plus the implied rules X1-X7 on EVERY page (they are asked at every exit and stand in no exit column (X7 also told by `context.py`'s knowledge block, C3-2), C3-2 stage table; X5 with its A2 meaning; `rows.py` W1 reads them as due at every stage), plus the page's critic criteria. LINE FORM (W-407JGZ: the performer knows before work what its record is checked against, when, and what it can do about each rule): one line per row, `<id> (<when>; <predicate>): <debt> -- doors: <door>`, the `debt` and `door` words copied verbatim from the row (frame 2c), an `after_critic` row's `<when>` printed `after the critic reads`; the section's head line, once: "A rule marked after the critic reads is checked once the critic has read, against what your return left in place: have in place what its doors name; a door naming `critic.py` is not your move. In `mode: live` every rule below except D1 also passes by the person's word: `ask.py ask --form critical --cause <id> --tried ...` naming the rule, its rows in the question's `holds` (`factory_refusal` when you judge the debt wrong)"; `pages_check.py --write-how-checked` regenerates it on every change of `gate-rules.yaml` or `stages.yaml` (C2-1 K4 equality). `context.py` hands the craft pages whole, so every rule due at a stage's exit is in its context before work.
-- edges: C2-1 "an id not in its digest -> red" -> `amend:` ids valid only for A1-A24 (invariant: an invented home never counts); the same id source carries the page rules of A4, A7, A8, A10, A15, A16; a rule due at a stage whose craft set holds no page -> W1 red (invariant: no due rule is untold).
-- keys: C2-2 K1-K4 as is; C2-1 K-new `pages_check` accepts `amend:A21`, refuses `amend:A99`; C2-1 K-new adding G3.5 to `plan`'s exit regenerates `check-selection` How checked with the row; C3-2 K-new W1 names a due rule with no page.
-- test: `f/tests/test_pages_check.py` rows `amend:` ids, How checked from due rows; `f/tests/test_rows.py` W1 row due rule without page | audit 3; plan v1.10 F1.
-- key: every craft page's `## How checked` holds X1-X7 beside its due rows (C2-1 K4 equality covers it: the generated text includes them); a page lacking one -> `pages_check.py` red.
+### A21 A due rule with no page (W1)
+- amended by: A25, A26, A28, A31 (cards whose `amends:` line names this card; read them with it)
+- amends: C3-2 W1 + "a due rule with no page".
+- Delivers: its C2-2 rule (the questions each requirement is checked with) and its How checked generation stand in C2-2 and C2-1; here only C3-2's W1 (edges, keys, test).
+- edges: a rule due at a stage whose craft set holds no page -> W1 red (invariant: no due rule is untold).
+- keys: C3-2 K-new W1 names a due rule with no page.
+- test: `f/tests/test_rows.py` W1 row due rule without page | audit 3; plan v1.10 F1.
 - project differs: craft pages and How checked -> n/a -- package-internal (factory text); the project's own review checklist -> a knowledge entry the stage follows (C3-6).
 - free agent: no -- a free agent has no list of what will be checked; the page hands it over before work.
 
