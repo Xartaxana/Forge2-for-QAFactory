@@ -161,13 +161,17 @@ def epics_check(epics):
         raise ValueError("epics: feature ids are not unique")
 
 
-def load_rows(root):
+def rows_bytes(root):
     try:
         with open(os.path.join(root, ROWS), "rb") as fh:
             raw = fh.read()
     except OSError as e:
         raise Refuse("rows file %s: %s" % (ROWS, e.strerror or e))
-    return rows_of_bytes(raw)
+    return raw
+
+
+def load_rows(root):
+    return rows_of_bytes(rows_bytes(root))
 
 
 def rows_of_bytes(raw):
@@ -184,8 +188,8 @@ def rows_of_bytes(raw):
         rows.setdefault("epics", [])  # optional: test_carry.py's rows have none
         epics_check(rows["epics"])
         return rows
-    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
-        raise Refuse("rows file %s: %s" % (ROWS, getattr(e, "strerror", None) or e))
+    except (ValueError, KeyError, TypeError, AttributeError) as e:
+        raise Refuse("rows file %s: %s" % (ROWS, e))
 
 
 def ids_of(rows, key):

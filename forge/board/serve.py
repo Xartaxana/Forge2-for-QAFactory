@@ -64,9 +64,9 @@ def read_work():
     except OSError as exc:
         raise ValueError(str(exc))
     try:
-        rows_raw = (ROOT / worklist.ROWS).read_bytes()
-    except OSError as exc:  # the same text load_rows gives: the message names the rows file
-        raise ValueError("rows file %s: %s" % (worklist.ROWS, exc.strerror or exc))
+        rows_raw = worklist.rows_bytes(str(ROOT))  # the one reader and text of the rows read (review t-10015JGZ D)
+    except worklist.Refuse as exc:
+        raise ValueError(str(exc))
     data, err = worklist.sealed_store(raw, worklist.LIST, False)
     if err:
         raise ValueError(err)
