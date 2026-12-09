@@ -2,7 +2,7 @@
 
 Rules of the factory's craft, for whoever changes the factory (not for the factory's own roles). Restored from the old forge at sha b01363a15: the rules behind `docs/FACTORY_RULES_INDEX.md` (full text `ai-packages/qa-factory/design/factory-rules.md`, ids FR-n) and `docs/ARCHITECTURE_INDEX.md` (full text `ai-packages/qa-factory/design/architecture.md`, ids AR-n), grouped by the old headings; reasons and examples dropped. An AR invariant that restated an FR rule is merged into that rule's line, and its id stands on that heading's `carry:` line. `P<n>` is a line of `forge/PRINCIPLES.md`. Old package tools do not exist here: a duty a tool would enforce ends `(tool: none yet)`. Each `carry:` line names the carry-ledger ids restored under its heading.
 
-For minimal-code implementation choices by epic, see the first section of the [factory design](../forge/specs/reports/factory-design.md).
+For minimal-code implementation choices by epic, see the first section of the archived [factory design](../forge/archive/reports/factory-design.md); its live home is being decided (L-204HOU follow-up).
 
 ## Refusals and doors
 - The door a refusal names is one the refused party can use: a role's refusal names a command in that role's own permitted set; a refusal never names a path or tool the refused party cannot reach and never leaves it without a move; a test opens every door a refusal names (P15).

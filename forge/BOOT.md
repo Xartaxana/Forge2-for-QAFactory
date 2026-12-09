@@ -44,6 +44,6 @@ The factory stops for the person only at: a critical question; the sources list 
 ## Decisions and state
 
 decided by the owner: forge/owner-words.yaml
-For factory work, read [the factory design and acceptance](specs/reports/factory-design.md) before applying a card
+For factory work, read [the factory description](FACTORY.md) before applying a card
 Factory coding waits for every scenario to pass a manual spec review and for a common architecture to be agreed
 phase 1: the forge 2 skeleton is being built; the session moved to forge 2 -- 2026-11-27
