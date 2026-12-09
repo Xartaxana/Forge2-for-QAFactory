@@ -183,6 +183,7 @@ Owner: data = code; judgment = a role, accepted a tier above; intent = the perso
 | G1.2 | understanding recorded | understanding | data | presence | debt |
 | G1.3 | questions recorded; critical ones asked | questions | data | presence | debt |
 | G1.4 | each requirement: text and source | requirements | data | shape | debt |
+| G1.5 | the live `delivery` row of `understanding` is later (`seq`) than every live `sources` and `requirements` row of stage `sources`: the understanding shown at G1.P is never older than its sources (W-395JGZ); due at `sources`, later only over new rows of stage `sources` (2c SCOPE BY SECTION; a reopened `sources` owes it again); a later stage's row is outside it, by that stage's road: a source -> Found late of the next document (A37 L12), a REQ at `plan` -> G3.2 and the test plan (N1), after `plan` -> A3's `new_requirements`, a changed meaning -> V4 `intent changed` | sources, requirements, delivery | data | xref | debt |
 | G1.P | one stop, two steps (W-395JGZ): the sources list in chat (form `sources_check`) while the understanding is already written, then, on her `agree`, the understanding with requirements confirmed (`approve`) | - | intent | - | waits; launching model answers |
 | G2.1 | product run + smoke, or "no environment" with attempt | runs, evidence | data | presence | debt |
 | G2.2 | environment facts in knowledge, or "nothing new" | knowledge_writes, exits | data | presence | debt |
