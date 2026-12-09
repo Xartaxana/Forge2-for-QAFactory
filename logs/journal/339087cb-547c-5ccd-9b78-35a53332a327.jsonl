@@ -1590,3 +1590,6 @@
 {"ts": "2026-12-09T00:44:57Z", "task": "t-9839JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:acf87fa1eb74a3a1a node: L-181JGZ"}
 {"ts": "2026-12-09T00:45:05Z", "task": "t-9839JGZ", "event": "dispatch", "by": "lead", "note": "designer: node: L-181JGZ L-182JGZ; tests-row fix round r1, attempt 2; verdict forge/specs/reviews/20261209-tests-row-gaps-review.md; base 47a76b6a0821"}
 {"ts": "2026-12-09T00:48:42Z", "task": "t-9838JGZ", "event": "return", "by": "lead", "note": "designer: node: L-185JGZ; TC-2 r1 F1-F7 fixed, F2 reversed (keeps K10); 41081 B, Lead trimmed trail lines to 39743 B; 21 Olds once each; refs green"}
+{"ts": "2026-12-09T00:48:54Z", "task": "t-9844JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9844JGZ", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/20261209-tc2-rereview.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-09T00:49:09Z", "task": "t-9844JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:ab3568e627074ad49 node: TC-2 reviewed:3732a7227a61"}
+{"ts": "2026-12-09T00:49:16Z", "task": "t-9844JGZ", "event": "dispatch", "by": "lead", "note": "critic: node: L-185JGZ; TC-2 r1 re-review: blocker; reviewed:3732a7227a61"}
