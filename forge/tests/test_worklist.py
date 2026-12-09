@@ -129,7 +129,7 @@ def test_owner_set_roads(box, args, code, said):
 def test_owner_value_closed_to_agents(box):  # K12: agent writes a free field, never her value (her `none` included); she overrides
     box.add()
     assert box("--session", "s9", "set", "L-1" + TAG, "--priority", "P2")[0] == 0
-    assert box.store()["records"][0]["agent_source"] == {"priority": "s9"}
+    assert box.store()["records"][0]["agent_source"] == {"priority": "s9", "number": "box-session"}  # N2: add numbers its record, source the session
     assert box("owner-set", "L-1" + TAG, "--priority", "none", "--word", "W-1")[0] == 0
     code, out = box("--session", "s9", "set", "L-1" + TAG, "--priority", "P3")
     rec = box.store()["records"][0]
@@ -149,17 +149,97 @@ def test_check_sources_and_owner_change(box):  # K13
     assert "field without a source" in box("check")[1]
 
 
-def test_order_her_priority_over_repeats_and_dates(box):  # K15, plan record 22:40: nothing a counter or a date does outranks her word
-    a, b = box.add("unset many repeats"), box.add("p3 quiet")
-    box("--session", "s", "set", b, "--priority", "P3")
+def listed_ids(box):
+    return [line.split()[0] for line in box("list")[1].splitlines()]
+
+
+def test_queue_milestone_then_number(box):  # expected from: W-469HOU's example, W-470HOU (priority, repeats, dates are not in the order)
+    box.add("precode", "--key", "precode", kind="milestone", topic="milestones")
+    box.add("phase", "--key", "phase-1", kind="milestone", topic="milestones")
+    t1, t2, t3 = (box.add(n, "--milestones", m, "--priority", "P1") for n, m in (("one", "precode"), ("two", "precode"), ("three", "phase-1")))
+    assert listed_ids(box) == [t1, t2, t3]
+    assert box("owner-set", t2, "--before", t1, "--by", "pane")[0] == 0 and listed_ids(box) == [t2, t1, t3]
+    box("owner-set", t2, "--priority", "P3", "--by", "pane")
     for _ in range(9):
-        box("repeat", a, "--source", "session:s2")
-    box("set", a, "--state", "held", "--redecide", "2026-11-28")
-    assert box("--session", "s", "set", a, "--state", "open")[0] == 0
-    edit(box, lambda d: d["records"][0].update(state="held", redecide="2026-11-26"))
-    top = json.loads(box("view", "--json")[1])["top"]
-    assert [t["id"] for t in top] == [b, a] and top[1]["due"] == "2026-11-26"
-    assert "top: L-2" + TAG + " P3" in box("line")[1]
+        box("repeat", t3, "--source", "session:s2")
+    t4 = box.add("loose")  # no milestone: after every milestone, though its number is the lowest
+    assert listed_ids(box) == [t2, t1, t3, t4] and list(wl.queue_rank(box.store()["records"], wl.load_rows(box.root))) == [t2, t1, t3, t4]
+
+
+def test_owner_set_moves(box):  # expected from: section 2 (midpoint, GAP 1024), W-476JGZ, W-477JGZ, the N2 refusal texts
+    box.add("m1", "--key", "m1", kind="milestone", topic="milestones")
+    a, b, c = (box.add(n) for n in "abc")  # numbers 1024, 2048, 3072
+    num = lambda i: wl.find(box.store(), i)["number"]  # noqa: E731
+    go = lambda *x: box("owner-set", *x, "--by", "pane")  # noqa: E731
+    assert go(c, "--before", b)[0] == 0 and num(c) == 1536 and listed_ids(box) == [a, c, b]
+    assert go(b, "--before", a)[0] == 0 and num(b) == 512
+    assert go(b, "--after", c)[0] == 0 and num(b) == 2560 and listed_ids(box) == [a, c, b]
+    # a 10, b 20, c 11: a gap of 0 after a; a, b on the agent's road, c still holds her word (an owner_source, no agent_source)
+    def rewind(d):
+        for r, n in zip(d["records"][1:], (10, 20, 11)):
+            r.pop("owner_source", None)
+            r.update(number=n, agent_source={"number": "box-session"})
+        d["records"][3].pop("agent_source")
+        d["records"][3]["owner_source"] = {"number": "pane 2026-12-09T00:00:00Z"}
+    edit(box, rewind)
+    repo(box)
+    assert go(b, "--after", a)[0] == 0
+    recs = {r["id"]: r for r in box.store()["records"]}
+    assert [recs[i]["number"] for i in (a, b, c)] == [1024, 2048, 3072] and wl.PANE_RE.fullmatch(recs[b]["owner_source"]["number"])
+    assert "owner_source" not in recs[a] and recs[a]["agent_source"]["number"] == "box-session"
+    # her renumbered record takes the mover's source: without it check --base reads her value changed without her (W-476JGZ)
+    assert recs[c]["owner_source"]["number"] == recs[b]["owner_source"]["number"] != "pane 2026-12-09T00:00:00Z"
+    assert box("check", "--base", "HEAD")[0] == 0
+    edit(box, lambda d: [r.update(number=n) for r, n in zip(d["records"][1:], (10, 11, 12))])  # no gap between b and c
+    before = open(os.path.join(box.root, wl.LIST), "rb").read()
+    code, out = box("--session", "s", "set", a, "--after", b)  # an agent renumber would move her b and c
+    assert (code, "a renumber would move it" in out, open(os.path.join(box.root, wl.LIST), "rb").read() == before) == (2, True, True), out
+    assert box("--session", "s", "set", a, "--after", c)[0] == 0 and listed_ids(box) == [b, c, a]  # an agent moves an agent's number
+    code, out = box("--session", "s", "set", b, "--after", a)
+    assert (code, "set by the owner" in out) == (2, True)
+    for what, argv, said in (("unknown", (a, "--after", "L-99"), "no such record"), ("self", (a, "--before", a), "itself"),
+                             ("kind", (a, "--after", "L-1" + TAG), "L-1%s is a milestone, %s is not: a milestone moves among milestones" % (TAG, a)),
+                             ("kind2", ("L-1" + TAG, "--after", a), "refused: L-1%s is a milestone, %s is not" % (TAG, a)),
+                             ("group", (a, "--after", b, "--milestones", "m1"), "pass --milestones none too"), ("closed", (a, "--after", c), "no place")):
+        if what == "closed":
+            box("--session", "s", "set", c, "--state", "dropped", "--reason", "r")
+        before = open(os.path.join(box.root, wl.LIST), "rb").read()
+        code, out = go(*argv)
+        assert (code, said in out, open(os.path.join(box.root, wl.LIST), "rb").read() == before) == (2, True, True), (what, out)
+
+
+def test_owner_set_milestone_and_number_in_one_save(box):  # expected from: W-477JGZ (one owner write, one source), s7 F8
+    for k in ("m1", "m2"):
+        box.add(k, "--key", k, kind="milestone", topic="milestones")
+    x, y, z = box.add("x", "--milestones", "m1"), box.add("y", "--milestones", "m2"), box.add("z")
+    assert box("owner-set", x, "--milestones", "m2", "--after", y, "--by", "pane")[0] == 0
+    r = box.store()["records"]
+    rx, ry = r[2], r[3]
+    assert (rx["milestones"], rx["number"] > ry["number"], rx["owner_source"]["milestones"] == rx["owner_source"]["number"]) == (["m2"], True, True)
+    assert box("owner-set", x, "--milestones", "none", "--before", z, "--by", "pane")[0] == 0
+    rx = box.store()["records"][2]
+    assert "milestones" not in rx and rx["number"] < box.store()["records"][4]["number"] and box("check")[0] == 0
+
+
+def test_milestone_move_renumbers_no_task(box):  # expected from: W-476JGZ edge (a milestone moves among milestones only), section 2 (add's number)
+    for k in ("m1", "m2", "m3"):
+        box.add(k, "--key", k, kind="milestone", topic="milestones")
+    task = box.add("t")
+    edit(box, lambda d: [r.update(number=n) for r, n in zip(d["records"], (1024, 1025, 2048, 1024))])
+    assert box("owner-set", "L-3" + TAG, "--after", "L-1" + TAG, "--by", "pane")[0] == 0
+    r = box.store()["records"]
+    assert [x["number"] for x in r[:3]] == [1024, 3072, 2048] and r[3]["number"] == 1024 and r[3]["id"] == task
+    assert wl.milestone_order(r) == ["m1", "m3", "m2"] and "owner_source" not in r[3]
+    box.add("m4", "--key", "m4", kind="milestone", topic="milestones")
+    assert box.store()["records"][-1]["number"] == 4096
+
+
+@pytest.mark.parametrize("raw,stage,col", [  # expected from: board.js::install as read 09.12 (raw state, stage -> column)
+    ("done", "idea", "done"), ("dropped", None, "dropped"), ("held", "specified", "held"), ("in_work", "idea", "idea"), ("in_work", "specified", "in_work"),
+    ("in_work", None, "in_work"), ("open", "idea", "idea"), ("open", "specified", "specified"), ("open", "in_work", "in_work"), ("open", None, "idea"),
+    ("specified", None, "specified"), ("specified", "idea", "idea"), (None, None, "idea")])
+def test_column_of(raw, stage, col):
+    assert wl.column_of({k: v for k, v in (("state", raw), ("stage", stage)) if v}) == col
 
 
 def test_release_passed_by_newer_tag(box):  # K15, plan record 22:40: a v* tag is the release; only her answer clears the mark
@@ -413,7 +493,7 @@ def test_linked_worktree_root_refused(box, monkeypatch):  # B14 K6: the single w
     monkeypatch.setattr(wl.journal, "linked", box.real)
     try:
         code = wl.main(["--root", wt, "set", "L-1" + TAG, "--note", "n"])
-        assert code == 2 and box.store()["records"][0]["history"] == []
+        assert code == 2 and [h for h in box.store()["records"][0]["history"] if h["note"] == "n"] == []
     finally:
         subprocess.run(["git", "-C", box.root, "worktree", "remove", "--force", wt], check=True)
 
@@ -660,7 +740,7 @@ def test_merge_landing_three(clone, capsys):
         assert sh(clone, "merge", "-q", src, ok=False).returncode == 0
         for parent in ("HEAD^1", "HEAD^2"):
             assert put(clone, "check", "--base", parent) == 0, capsys.readouterr().out
-    notes = [h["note"] for h in json.load(open(os.path.join(clone, STORE)))["records"][0]["history"]]
+    notes = [h["note"] for h in json.load(open(os.path.join(clone, STORE)))["records"][0]["history"] if not h["note"].startswith("number by")]
     assert sorted(notes) == sorted("%s%d" % (b, n) for b in ("main", "theirs") for n in range(3))
 
 
@@ -916,5 +996,5 @@ def test_owner_set_roads_milestones(box):  # W-476JGZ road: owner-set writes own
     assert rec["milestones"] == ["phase-1"] and wl.PANE_RE.fullmatch(rec["owner_source"]["milestones"]) and box("check")[0] == 0
     code, out = box("--session", "s9", "set", a, "--milestones", "none")
     assert (code, "set by the owner" in out) == (2, True) and box.store()["records"][1]["milestones"] == ["phase-1"]
-    assert box("owner-set", a, "--by", "pane")[1] == "refused: owner-set needs one of --priority, --release, --milestones\n"
+    assert box("owner-set", a, "--by", "pane")[1] == "refused: owner-set needs one of --priority, --release, --milestones, --before, --after\n"
     assert box("owner-set", "L-1" + TAG, "--milestones", "phase-1", "--by", "pane")[0] == 2  # a milestone record carries none
