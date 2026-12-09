@@ -86,3 +86,30 @@ Draft: forge/specs/drafts/20261209-clash-K2-draft.md (r0). Base: 39cae14 (HEAD f
   - apply2 dry run, K1+K2 and K2+K1 -> `69 applied 69 bad []` both.
   - dead-path scanners `scratchpad/t-9965JGZ-tools/dead.py`, `dead2.py` on both trees.
   - Greps of the stale phrases (table above); `^### C4-` count 15; Greps of `amend:A3\d`, `once HP-1c`, `pathres1`, `host_launch` in arm.py, and night/agent-led future wording (0; control `night` 12 in the frame).
+
+## Re-review (attempt 2, head 0fd3a32), critic, 09.12.2026
+Fix diff: `git diff 6d45b52 0fd3a32 -- <K2 draft>` (base = attempt 1 as reviewed; the last two commits of the file are 39cae14 and 0fd3a32). The diff changes P3K2-3, -4 and -26, adds P3K2-36 and -37, and touches the prose of sections 1, 2a, 3, 4a-4f and 5. No other passage changed.
+
+### Verdict lines
+- draft K2 attempt 2: fit -- 0 blocking findings. Findings 1-6 are fixed. Finding 7 stays in K1's zone by design.
+- finding 1 (P3K2-3): fixed -- the New is the review's second option, verbatim: «other routes: phase 6, one `routes.yaml` row each (W-392JGZ)».
+- finding 2 (P3K2-4): fixed -- the New is the review's text, verbatim. The applied row keeps 4 pipes, as at HEAD.
+- finding 3: fixed -- P3K2-36 was added.
+- finding 4: fixed -- P3K2-37 was added.
+- finding 5: fixed -- both B15 `ideas-lessons` paths are named in 4c beside the pilot. The owns path went to fork Q3, and the Lead ruled (a) in the brief ("left as a record of a built card's owns; no passage"). That ruling is the Lead's.
+- finding 6 (P3K2-26): fixed, with a sound wording change. The draft uses "cut by" where the review had "withdrawn by", because the clause already ends "withdrawn (the Lead,". The pointer now names A26's amends, which is the review's point.
+- finding 7: not fixed in K2, as the dispatch's non-goals require. 4a carries the Old/New. K1's draft at HEAD has 0 hits on `once HP-1c`. Fix of this round: executor K1's fix round t-9964JGZ, owner the Lead. Its re-review should check for the passage. If K1 lands without it, the passage becomes P3K2-38 as 4a says. Not blocking K2.
+- P3K2-36 (part3b C4-15 amends): fit. The stale text is real: `ls forge/specs/20261209-pathres1*` finds no such file, and the draft is at `forge/archive/20261209-pathres1-path-resolver-draft.md`. The New holds: part3b line 284 now reads the archive path. The Old is unique: fresh-tree apply 37/37 with no bad passages.
+- P3K2-37 (frame section 4, row C4-8): fit. The stale text is real: C4-8's `- owns:` names `factory/tools/case_ids.py` and `factory/tests/test_case_ids.py`. The New keeps the `f/` short form (27 uses in the frame) and stays 6 pipes. "otherwise a contract card" matches the owns line ("data and tests otherwise in C3-1 ..., C3-5 ..., C3-7"). The Old is unique (apply 37/37).
+- fit passages untouched: yes -- the diff holds no other passage line.
+- class completeness: the stale-phrase table was rerun on the applied tree. The `forge/specs/20261209-pathres1` path goes 1 -> 0, and "none -- contract card" 1 -> 0. "other routes: phase 6" stays 1 by intent (W-392JGZ). `once HP-1c lands` stays 1 (finding 7). `forge/specs/recon/ideas-lessons` stays 2 and `package-agents.md` (part6) 1; all three are named records. dead2.py on the applied tree finds exactly those 3 lines; attempt 1 had 4.
+- one road / VARIETY / factory node: unchanged from the first verdict. The phase-6 road for the other routes is now kept (P3K2-3, -4).
+- K1 seams: K1 (HEAD, r0) + K2 attempt 2 dry run, both orders: `passages 71 applied 71 bad []`. P3K2-36 sits on C4-15's line, which is K1's card. 4b says to re-read if K1's fix round cuts that line.
+- probe: none -- a docs-only gate with no new behaviour.
+
+### Note for the Lead (not a draft fix)
+- The given scratch tree `scratchpad/t-9965JGZ-lead-2` does NOT have attempt 2 applied. All 18 parts are byte-equal (md5) to 0fd3a32, and `phases 6-10` and `conductor` are still present. The "refs green" in the dispatch was therefore taken on an unapplied tree, and I could not reproduce the claim on that tree. I built `scratchpad/t-9965JGZ-3` from `git archive 0fd3a32`, ran apply2 `--write` and refs check there: green. `t-9965JGZ-4` is the fresh dry-run tree. The Lead's acceptance run should use an applied tree.
+
+### Trail
+- Read: this review; the fix diff whole; the brief's Rulings (K2 Q1-Q3, K1 F1); frame rows C4-7..C4-15, row 1.9 and the seams row (applied); part3b C4-8 `- owns:` and line 284; the K1 draft (Grep only).
+- Ran: md5 of the 18 parts in lead-2 against `git show 0fd3a32:` (all `same`); `git archive 0fd3a32` into t-9965JGZ-3 and -4; `apply-7/apply2.py <K2> --write` in -3, then `refs.py check` -> `refs: green`; dry run in -4 -> `passages 37 applied 37 bad []`; K1+K2 and K2+K1 -> `71 applied 71 bad []`; Greps of the stale phrases (control: `C4-8` 28 hits); dead2.py on -3 -> 3 lines; CR in the draft 0; Cyrillic in the draft 1, in 4d ("plan 1а", unchanged since r0, not a passage).
