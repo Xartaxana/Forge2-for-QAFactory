@@ -2056,3 +2056,5 @@
 {"ts": "2026-12-09T12:44:12Z", "task": "t-9953JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:af30cfd889fe0f966 node: L-203HOU fold2 R4"}
 {"ts": "2026-12-09T12:44:12Z", "task": "t-9954JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a17029191748d0a0b node: L-203HOU fold2 R5"}
 {"ts": "2026-12-09T12:44:13Z", "task": "t-9955JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a3bf663670e34790f node: L-203HOU fold2 R6"}
+{"ts": "2026-12-09T12:53:27Z", "task": "t-9951JGZ", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 251124 of 250000 spend 5658908"}
+{"ts": "2026-12-09T12:54:35Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}

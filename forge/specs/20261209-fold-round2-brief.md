@@ -26,7 +26,7 @@ Source: pass 3 rulings `forge/specs/20261209-slimming-pass-3-rulings.md` section
 | R3 | C3-3 | A3, A4, A6, A7, A8, A9, A16, A23, A24, A36, A25, A26, A27, A28, A30, A33, A34, A37 |
 | R4 | C3-5 | A2, A3, A4, A5, A6, A7, A22, A24, A36, A25, A26, A27, A28, A29, A30, A33, A34, A35, A37, C4-9 |
 | R5 | C3-4, C3-6 | C3-4: A8, A16; C3-6: A1, A2, A6, A7, A8, A9, A10, A26, A27, A29, A30, C4-11 |
-| R6 | C3-7, C3-8 | both: A4, A5, A7, A15, A27 |
+| R6 | C3-7, C3-8 | C3-8: A4, A5, A7, A15, A27; C3-7 has no `amended by:` line (corrected by the Lead after designer R6: the first table read C3-8's line twice) |
 
 - Group M writes passages only in A4, A24 and A26 (part4, part5, part6). The merged A26 holds every rule of the three once; A4 and A24 become one line each ("merged into A26"), so their headings still resolve until the Lead repoints the readers. The merged card's phase (A4 phase-2, A24 phase-4 on the board) is a fork for the Lead, not decided by the designer.
 - Groups R1..R6 write passages only in their own cards and in amendment sentences that concern only their own cards; never in A4, A24 or A26. Where a C3 group and M would touch the same passage, M's text applies first and the C3 group's Old is re-read after it (the Architect's rule).
