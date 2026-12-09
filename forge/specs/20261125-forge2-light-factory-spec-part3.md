@@ -221,16 +221,6 @@ Sections 1 and 4 here hold for part 3b too.
 
 Bodies C4-1..C4-8: part 3b, `forge/specs/20261125-forge2-light-factory-spec-part3b.md`.
 
-## 3. Forks
-
-F40 (G6.1/D1 timing) and F44 (carrier of an `other` reason's acceptance) of this draft are withdrawn: answered by the Lead's N4 and N7.
-
-**F41** (C3-3; frame 2c `when: exit|after_critic` vs frame 3 rows owned by the critic, the person, `ask.py` and CI): (a) every frame-3 id stays a row of `gate-rules.yaml` (one home, F12 "How checked" generated from it, AR-19) and `when` gains `critic|stop|ask|ci`; `exit_check.py` evaluates only `exit|after_critic`. Cost: frame 2c enum grows. (b) C and P rows live only in stage rows (`critic`, `stop`), D3 in `ask.py`, W1 in `rows.py`; `gate-rules.yaml` holds data rows only -- How checked must then read three homes. Rec (a).
-
-**F42** (C3-2, C4-1; frame 2b `grouped`, axis 11 "unknown value -> one group"): who forms stage-4 groups (N1's row `group` records the writing launch's group, not which requirements a launch gets). (a) The `plan` performer writes a group label on each `expectations` row (N2 section; judgment, axis 11 role); absent -> one group; a typed field + W1 reader (`context.py`, `run_stage.py`). (b) Code splits by a fixed count in id order -- related requirements split apart. (c) Always one group until the conductor splits on the window -- no parallel groups in practice. Rec (a). (D-54HOU: no group split; over the window rows go by reference, C3-2.)
-
-**F43** (C4-1; frame 2a conductor out "rows `by: conductor`" names no section; N5 adds a target state but no section): (a) a new section `decisions` (decision, reason, option id, target state; `target_stage` added by SF-1, W-401JGZ) in frame 2a -- clean, as fix 6 split critic findings from `findings`. (b) `findings` rows `about: conductor` -- re-overloads `findings` (fix 6's defect). Rec (a). (D-54HOU: a `decisions` row is written `by: <its stage>` by the stage performer in a launch that carries a free-words answer, frame 2a.)
-
 ## 4. Frame gaps
 
 Bodies resting on the Lead's decisions N1-N9:

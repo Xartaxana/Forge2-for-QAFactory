@@ -366,11 +366,3 @@ Status: F1-F4 open for the owner; F5, F6, F7, F13 taken by the Lead by the recom
 **F31** (fix 20; was `axis 8: narrows`): a host without Python 3 -- moot under D-40: the factory needs no runtime on the host, its executable ships per system at a release (C1-8). What stays: a system with no shipped binary, or one whose protection blocks an unsigned binary (not measured, D-40), gets one question and the agent-led path (A19 r2). The options were: (a) a declared precondition with door "install Python 3" (then recommended; A19 r1 on the owner's 20:50 Q6); (b) a second writer in another runtime (AR-14, P31); (c) a packaged binary, "does not load here, untestable" -- D-40 took (c) after the probe ran it on clean Windows and macOS machines (`measure/runs/20261208-language-probe/result.md`). A19, C1-8.
 
 **F60** (r2 fix 4; F8 vs the re-check after an `after_critic` refusal): (a) in the F8 count, spent -> `no_move`, the `dead_end` question (D-54HOU); (b) outside F8, up to `refusal_relaunch_max`. Rec (a); taken. C4-1, C4-2.
-
-## 8. Small choices closed
-- Only `factory/` ships, copied into a project's `<work_root>/factory/` by `factory install` (C4-14), the same for every harness; first harness Claude Code (Codex phase 9). Ids `<PREFIX>-<n>`, obligations `<CHK-n>.<k>`; global `seq`.
-- `work_root` default `.light-factory`, out of X3; G4.4 on the stage's files only.
-- Data rows: `marathon_minutes` 20, `refusal_relaunch_max` 2, `case_returns_max` 2 (author launches naming a case chain, never `returns` rows; a return of a spent chain is not open, C4-1 `open`; W-415JGZ, R18).
-- Secret table owned by C1-5 (first reader in phase 1); `ci.yml` runs `ci.py <job>` per `ci-jobs.json` entry.
-- `q-bug-or-not.md`, `export-cases.md`, `export-bugs.md` and one per document: default forms in `factory/templates/` (C3-5), never filled by code.
-- Forge documents may be Russian; `factory/` English-only (C1-2). 37 cards vs about 45 plan nodes.

@@ -22,3 +22,12 @@ Moved verbatim; never edited again; answers only "why".
 - Not read: the original plan's established-facts sections and the unread transition into its caps section.
 - r2 read: t-1919, r1 whole. Closed small: one live `expectations` row per requirement; latest verdict decides.
 
+## Forks and small choices, moved after their choices were stated in the cards (pass 3, L-203HOU)
+
+## 8. Small choices closed
+- Only `factory/` ships, copied into a project's `<work_root>/factory/` by `factory install` (C4-14), the same for every harness; first harness Claude Code (Codex phase 9). Ids `<PREFIX>-<n>`, obligations `<CHK-n>.<k>`; global `seq`.
+- `work_root` default `.light-factory`, out of X3; G4.4 on the stage's files only.
+- Data rows: `marathon_minutes` 20, `refusal_relaunch_max` 2, `case_returns_max` 2 (author launches naming a case chain, never `returns` rows; a return of a spent chain is not open, C4-1 `open`; W-415JGZ, R18).
+- Secret table owned by C1-5 (first reader in phase 1); `ci.yml` runs `ci.py <job>` per `ci-jobs.json` entry.
+- `q-bug-or-not.md`, `export-cases.md`, `export-bugs.md` and one per document: default forms in `factory/templates/` (C3-5), never filled by code.
+- Forge documents may be Russian; `factory/` English-only (C1-2). 37 cards vs about 45 plan nodes.

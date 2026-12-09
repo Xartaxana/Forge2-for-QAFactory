@@ -52,3 +52,56 @@ Decisions: plan records 26.11 about 01:23 (section 2) and about 01:58 (sections 
 - t-1966 F19: fixed at B15 CHECK KEYS (head sentence: the row proves a decision exists, never fidelity; the second layer is the card critic's per-row answer).
 - recount: the only line of this file saying F9's budget was reached (section 1) now reads 39 in the frame, 44 with part 4's five, one under 45; F113 (b)'s "goes to 46" corrected to "the last free row, 45".
 
+## Forks and small choices, moved after their choices were stated in the cards (pass 3, L-203HOU)
+
+## 3. Forks
+
+None is decided by the designer; each card is written for the recommended option.
+
+**F110** (A26, where the deep craft lives): (a) a new page `deep-look.md` in the craft sets of `reds` (so its explore launch) -- `exploration.md` stays shallow and reaches stage 2; (b) one page with two sections, handed whole everywhere: stage 2 is told the deep techniques (against "the first look stays shallow"); (c) the deep craft inside `red-analysis.md` -- the analyst gets it, a planned exploratory check at `tests` cannot. Rec (a).
+
+**F111** (A26, stage 4): (a) `tests` gets `deep-look` too: a check of level `exploratory` is a planned deep look (the old S6 cells and the strategist's "exploratory charters" land there); (b) not: the exploratory level has no craft. Rec (a).
+
+**F112** (A26, first-look words): (a) an optional field `seen` (`present|missing|unreachable|access|nature`) on findings, home `record-schema.yaml`, never asked at exit; the plan reads it; (b) no field: free words in `reason`, the words as examples on the page. Rec (a): a closed word lets `plan` tell "absent" from "could not reach" at the cost of one enum.
+
+**F113** (A26, places): (a) a place is a `findings` row `outcome: open`, answered by `revise` to matched / asked / not_done / bug (`bug` new, with its id); X4 widened ("no stale row and no open place", predicate `no_unresolved`), no new row; the explore launch's own exit asks it too; (b) a new row G5.5 "each place opened is answered": one predicate per row, taking the last free row of F9's budget (39 + 5 = 44 -> 45 at r1, plan record 26.11 01:58; after X7, G1.5 and OB.1 (counted 09.12.2026): 42 + 5 = 47, so a G5.5 would be the 48th row, inside `forge/budgets.json` `gate_rules` 50 since W-409JGZ, raised from 45); (c) no gate: open places printed "not settled" in the report (the old `close_unsettled`), the owner's "an answer for every place" only told. Rec (a).
+
+**F114** (A26, a `reds` stage that opens no place and names no goal): (a) the `reds` exit asks a `kind: beyond` row or `nothing_beyond` with tried (the `product` filter): A36 r1's line `not done at stage 5: no goal named` becomes a debt; cost: one record per story; (b) as A24 r2: nothing owed, the report line only. Rec (a): the owner's two places both leave a record.
+
+**F115** (A26, the exploratory pile's unbuilt frame -- L39, L40, L51, L52, L54, L56, L62, L63): (a) one B11 work-list record per item (the feature-on-request skill, the feature map, the coverage matrix, the product map at onboarding, E6-E7), each ledger row `carried` with `where: L-<n>` (F120); dropped on purpose: the ten-axis proposal (its file is not in the tree) and E4-E5's two new roles (no new role; the looks are performer work); (b) all dropped (route `story` only; stage 1 and the plan cover a story's search and coverage). Rec (a).
+
+**F116** (A26, the owner's word of 31.10.2026 «как минимум эти 3 бага»): (a) `deep-look`'s `## Seeded tasks` names a C2-6 set holding the MyBooks cart bugs Б-1 (cannot enter «12»), Б-2 (`GET /api/books/{id}` 500 takes the cart page down), Б-4 (`POST /api/cart/merge` 500); its seeded run is the page key (C2-2 K4); (b) not carried: the skill it was set for is not built. Rec (a).
+
+**F117** (B15, what refuses a builder dispatch): (a) `dispatch.py new|check` through `carry.py rows`; errs GREEN on a hand-typed dispatch (no `carry:` line: acceptance sees it); (b) a PreToolUse hook on the agent-launch tool reading the dispatch text: a machine layer, one more enforcement file. Rec (a): no new enforcement hook; promotion after a caught case. W-210 amends C1-5 (owns and K3): the Lead registers `forge/hooks/dispatch_line.py` for Claude Code PostToolUse on Agent or Task. The hook records the returned handle through `journal.py` after the launch, with no permission check on the launch. The Lead uses the same writer if the host has no active launch hook or the automatic write is missing. `forge/tests/test_dispatch_line.py` exercises the hook; the first live launch after placement must leave one dispatch row.
+
+W-210 integration with future B14 and B18: the task id, ownership and DoD must be available for preflight before launch. A successful launch writes exactly one dispatch event with its returned handle. A failed launch writes no dispatch; what the preflight keeps held for it is decided by D-4 (forge/specs/reviews/20261130-architect-queue.md, wl-23): the prepared owns stay held until a relaunch or a tooling reject. The B14/B18 integration must demonstrate both cases before acceptance.
+
+**F118** (B15, carriers that block before their inventory): (a) package and forge carriers block their cards by `blocks:`; the 34 piles, notes and experiments block nothing until their rows exist (the plan's order: piles last); risk: a card built before its pile is read takes a later amendment; (b) every carrier blocks: nothing is dispatched until the 1195 findings are read (about 40 runs, `estimate` from the pilot). Rec (a).
+
+**F119** (B15, the ideas-and-lessons tables): (a) one form: they become the piles' ledgers (`findings-<pile>.md`), the pilot's 143 rows gain the verdict columns, `n` -> `<prefix>-n`; (b) two forms: a ledger row per finding file pointing at its idea rows, verdicts in the ideas tables -- a second checker or none. Rec (a).
+
+**F120** (B15, `where: L-<n>`): (a) a row carried beyond phases 1-4 names its B11 record; the B11 import of themes goes through it; (b) cards only: such a row stays `not-found`, `where: none`, until its card exists. Rec (a).
+
+**F121** (B15, a drop already in the spec, e.g. C2-1's not-carried lines): (a) the performer copies it as `dropped`, `decider: spec <key>`, the key resolved by code; (b) strict: always `not-found`, the Architect rewrites each. Rec (a): the decision was the Architect's when the spec was accepted; the key is its trace.
+
+**F122** (B15, group no-mechanism lines): (a) for pure data and fixture files only; tests and changelog entries get rows per file (they hold lessons); (b) also tests and changelog (cheaper; lessons there may be lost). Rec (a).
+
+**F160** (A26 r1, how `reds` answers a place handed to it): (a) a new `findings` row written at `reds`, `kind: beyond`, `about: <handed id>`, with its answer; the handed row stays the hander's, untouched; X4 matches by `about`; the filter excludes it; (b) `record.py revise <handed id>` by `reds`: a new row superseding the handed one (C3-1 `revise`), one row fewer, but one stage rewrites another stage's row and the hander's X4 history moves to `reds`. Rec (a): each stage writes only its own rows, and the report shows the hand and its answer side by side. The card is written for (a).
+
+**F161** (B15 r1, what `late` reads as "the card is already accepted", t-1966 F9 as decided): (a) built = B13's `refs.py cards` no longer lists it `not built` (a code file names it); a card with no code-kind owns (pages, data) is printed `state not judged`, the Lead judges it at the phase close; (b) a new status line `- status: accepted <date>` written under each card heading by the Lead at acceptance, read by `carry.py` -- exact for every card, one more duty per acceptance and a line a missed acceptance leaves silent. Rec (a): no new duty; the unjudged cards are printed, never read as unbuilt.
+
+## 4. Small choices closed
+
+- A26: the look craft is split by depth across two pages, never repeated; general rules (record at once, oracle, nothing-found) live on `exploration.md`, which `reds` and `tests` also receive (telling them the shallow rules costs nothing; the constraint is only that stage 2 never gets the deep page).
+- A26: `perturbations.yaml` is a data file handed with the page through a `data` column, not copied into it (one home); its rows carry no surface column: the performer judges fit (axis 2).
+- A26: project axes are knowledge entries, not a key (decision 9: no tool reads them, `context.py` prints them) and not a project file: one writer (`knowledge.py`), a source on every entry, a project's own list linked.
+- A26: the place answers reuse A4's outcome words plus `bug`; no second vocabulary.
+- B15: ledgers stay in `forge/specs/recon/carry/` (the pilot's path); ids never renumbered; `topic` is B11's list; the CI row is born `built` (C1-6's ratchet); `carry.py` is its own small tool because no existing tool owns this input (it imports the resolvers it needs).
+- B15: "carrier" here means an old source folder; B7's `carriers.json` keeps its meaning (named, not renamed).
+- B15 limits 240/300/200/1200 chars and 300 rows / 150000 bytes: the pilot's `what` bounds kept; the rest sized for one performer's reading.
+- r1, A26: the hand word is written `handed` here (plan record 01:23: "the Lead chooses the word at the fix"); its home is A28 (d) -- if the Lead or A28's round names another word, it replaces `handed` in this card word for word, with no other change.
+- r1, A26: the old step values travel as words in the kind's `why`, not as a new `values` field (t-1949 F12 offered both; the smaller one); `matched` names what was seen in `reason`, no new evidence field (L12; the themes' frame: no new required field).
+- r1, A26: the explore launch answers a suspected bug `asked` (t-1949 F3's fix; only `product` and `tests` hand, A28 (d) point (2); the launch writes no bug, plan record 01:23).
+- r1, B15: `none -- <why>` proofs stay legal for the performer and are listed under `proof waived` (t-1966 F13's second option, the smaller: no red on the 82 such rows the critic counted); `late --since` takes the previous phase close as a git ref rather than reading acceptance dates from history.
+- r1, B15: the theme-verdict check compares words by one table; a change that keeps the word but moves the home is named as a residual, not machined.
+- r1: the Revision block points at the closing section instead of repeating its lines (the DoD counts lines of that form; a copy would double the count).

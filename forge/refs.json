@@ -191,11 +191,6 @@
    "file": "forge/worklist.yaml",
    "token": "L-164",
    "reason": "record L-161JGZ's history note says 'L-164 draft' for the file forge/specs/20261208-l164-fixes-draft.md, not an id; a record's history has no tool road to change"
-  },
-  {
-   "file": "forge/specs/20261125-forge2-light-factory-spec-part4b-2.md",
-   "token": "plan 1g",
-   "reason": "pre-existing key of the plan's section 1g in a forge card text; judged since the pass-3 history cut edited this copy; the card leaves to the archive by D-57HOU R2 (b) if built"
   }
  ],
  "legacy": [
@@ -367,16 +362,13 @@
    "tokens": [
     ".../crap_ratchet.py:17",
     ".../dup_ratchet.py:24-26",
-    "/QAFactory/forge-repo/tools/lint_ratchet.py:1",
-    "RUN-INSTRUCTIONS.md:18",
-    "crap_ratchet.py:30-36"
+    "/QAFactory/forge-repo/tools/lint_ratchet.py:1"
    ]
   },
   {
    "file": "forge/specs/20261125-forge2-light-factory-spec-part4b-2.md",
    "reason": "historic references already present at the B13 baseline in this edited specification copy",
    "tokens": [
-    "docs/tasks/handoffs/20261125-forge2-recon-owner-words.md:152",
     "part2:105",
     "part2:117",
     "part2:122",
@@ -386,15 +378,13 @@
     "plan:1454-1455",
     "plan:1541-1543",
     "plan:1543",
-    "plan:1981-1983",
     "plan:2034-2036",
     "plan:2035-2036",
     "spec:249",
     "spec:302",
     "spec:348",
     "v1.10:1684-1688",
-    "v1.10:1688-1689",
-    "v1.10:1692-1693"
+    "v1.10:1688-1689"
    ]
   }
  ],

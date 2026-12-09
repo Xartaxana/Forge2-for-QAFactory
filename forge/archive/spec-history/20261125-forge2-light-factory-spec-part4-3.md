@@ -71,3 +71,28 @@ By the Architect, 25.11.2026; verdict `docs/tasks/specs/reviews/t-1935-forge2-pa
 - P2, P3: removed with the scoping -- the explore exit keeps X1 (since the run's start), X3, X5; explore rows are advisory, printed with a `stale` mark (A36).
 - P4: fixed at A3 -- the report-stop rebuild is a named `fix_round` with its test row.
 
+## Forks and small choices, moved after their choices were stated in the cards (pass 3, L-203HOU)
+
+## 3. Forks
+
+Decided by the Lead 25.11 (the owner may cancel; plan v1.9): (a) in F70, F73-F76; F71 (a) folded into the test-plan approval (the plan names the tests root; a separate question only when a write starts without it) -- carrier: A2 (r1). F72: the owner's word. F90 (a) decided by the Lead 25.11 ~21:47 (the owner may cancel): carrier A36, last line.
+
+**F70** (A1; plan 1г p1 "story cap 5x the free agent" has no free-agent time in a user project): (a) measuring runs: 5 x the free arm's baseline time (C0-5); user projects: row `story_wall_s`, temporary 6 x the stage wall cap (2 h), raised by the person's word; (b) story cap only in measuring runs -- a live story is bounded by stage caps alone; (c) story cap = the sum of the route's stage caps, no own number. Rec (a).
+
+**F71** (A2, A10; who may record a `tests` root): (a) the person's word once per project (one `critical` question at the first test write; comparison/night: given at launch by `arm.py`) -- one question per project; (b) the performer records a `found:` tests root when the directory already holds tests (runner-forms detect) and is not a product root -- no question, but an agent can open a root for itself. Rec (a) (owner 19:20 "lezet kod perepisyvat").
+
+**F72** (A2 vs C4-2 probe): DECIDED by the owner 25.11 ~21:01 -- test side only (A22); rec (a), product code through `critic.py`, not taken.
+
+**F73** (A4 vs C3-8 `common_logic`): (a) dropped: an expectation never rests on common logic; after the answer the kind is `person_word` with the question id, the origin kept by `found_while`; (b) kept, needing an ANSWERED question id -- two kinds that both mean "the person said so". Rec (a). Changes C3-8 Delivers and edge "`person_word` or `common_logic` without its question id".
+
+**F74** (A4 vs A1: the launcher can cut only launches): (a) the product look (stage 2) and the exploration (stage 5) run as their own launch, caps row `explore` (temporary 600 s, 100000 tokens and a 30-turn watchdog); (b) inside the stage launch, time kept by the performer, warning only -- "short" unenforced. Rec (a).
+
+**F75** (A7; no mock base, a story needs a mock; mocks plan phase 2, owner 24.11 answer 4 "only if mocks are needed and none exist"): (a) in phases 1-4: one `critical` question proposing one base by the project's test stack; yes -> base created in a tests root, knowledge row -- one question, craft text; (b) phase 5: until then the side stays unchecked and named -- the factory may do less than a free agent that mocks inline. Rec (a).
+
+**F76** (A15 rung 1 vs plan V3 "the factory does not build the old version itself"): (a) rung 1 only when an environment already runs the earlier commit; (b) the factory builds the earlier commit when the project has a build command -- breaks V3. Rec (a). Restated by W-384 (08.12, the owner's word): the earlier commit is one case of a reference (etalon, A15), an optional source of the expected result; rung 1 reads `running_reference` and is used only where an environment already runs the reference (W-384) or the person names how to run it (decided by the Lead 08.12, the owner may cancel; P13); the factory builds or launches no reference unasked and keeps no compatibility with its own earlier versions (W-384, W-385: out of scope).
+
+**F90** (A36, A4 vs F74 (a); plan v1.10 F8 "launched once by code after stage `product`" names no road for the stage-5 exploration that F74 (a) and plan 1д p4 also give their own capped launch): (a) a second `explore` launch at `reds`, started by `run_stage.py` when the reds performer writes a one-line goal row (`findings` `kind: beyond`, `about: plan:exploration`), at most once per `reds` stage, same caps row and tools -- the stage-5 look stays bounded by code, as F74 (a) decided; cost: one more move in C4-1 and its K row; (b) the stage-5 exploration stays inside the `reds` launch, bounded only by the `reds` caps -- "short" held by the performer, against F74 (a)'s reason; (c) no stage-5 exploration -- against plan 1д p4. Rec (a). A36 and A4 were written by the designer for the decided part only; the stage-5 road is A36's last line (the Lead, F90 (a)).
+
+## 5. Small choices closed
+- New files go to accepted owners (C4-1, C4-4, C3-8's file, C4-5); no new card but A36 (a move, not a file). Gate ids G3.5, G4.6, G5.4, G6.4, D4 (free). Tool kinds, the cut's round, the warning via `note`: A1, A12.
+- r1: the caps file is `launches.yaml` (it holds tools too, F15); `ask.py` stales a `not_requirement` REQ itself (the person's option acts, no relaunch); silence on a late REQ = `unconfirmed`, the state `decide_later` gives (V8: silence is no answer, so never confirmed); `mock_base` joins the person-only keys (its path becomes writable); hunk and file id formula (A8); build-identity command limit 30 s (A9); `covers` lets one test-change entry serve several reds (A16); inversion counts present for G4.5, reported apart (A22); explore is group `explore` of stage `product` (A36); D4 is a new row, not a second predicate on D1 (one predicate per row), which brings the count to F9's 45.

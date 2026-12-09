@@ -54,3 +54,55 @@ Decisions: plan records 26.11 ≈ 01:23 p.2, ≈ 01:38 p.3, ≈ 01:45 p.1, ≈ 0
 - t-1966 F26: fixed at B16 (c) WORLDS -- each pointer line written by its target's builder (BOOT's by B1); class (4) never reds an unwritten pointer; K3.
 - t-1966 F27: fixed at B16 (d) KEY SHAPE and WORLDS -- (a) no `measure/runs/` in the tree -> `not judged`, judged at pre-push; (b) `behaviour.<card id>.<figure>` objects, `stage_start_load` scalar -> object at (d)'s landing with `context.py`'s reading both ways.
 
+## Forks and small choices, moved after their choices were stated in the cards (pass 3, L-203HOU)
+
+## 3. Forks
+
+None is decided by the designer; each card is written for the recommended option.
+
+**F140** (A28 (d), the road from a confirmed breach with no test to a bug draft): (a) `bugs` an optional leave at `product` and `tests` (as A3 did for requirements); G5.3's shape at the `reds` exit, debtor the row's stage; G5.P asks it; cost: two stage-row edits and one G5.3 reading; (b) the breach travels as a finding; `reds` reads `findings` and writes the draft -- one bug writer, but the `reds` performer drafts what it never saw; (c) report line only (FR-22 stays uncarried). Rec (a).
+
+**F141** (A28 (b), factory-owned failures before a question): (a) `causes` rows with `ways_out` in `questions.yaml`; `ask.py` refuses a factory-cause question missing a way's entry; (b) told at entry only (pages and context say "try X first"): no code layer, nothing on the path of the question. Rec (a): one table, one presence check, no new tool. Closed (b) by D-54HOU (5), 09.12.2026: the check left; `--tried` stays free words.
+
+**F142** (A28 (a), an answer that settles nothing): (a) her words to the asking stage's performer (D-54HOU (1)), then follow-ups, at most `follow_up_max` 2, then the target `stopped` and named; (b) no limit: follow-ups until she settles it (her time unbounded). Rec (a).
+
+**F143** (A29 (b), the default for a project whose key `stand` says nothing of sharing): (a) `one`: stand launches go one at a time; cost: the two `tests` groups and two stories wait for each other; a project opens it by one knowledge row; (b) `free`: no lease until the project says so -- the TP1-15045 incident (five runs, one account) stays possible; (c) ask her at the first second stand launch -- a question to the person on every project. Rec (a): the free agent also runs one thing at a time.
+
+**F144** (A29 (b), the lease unit): (a) the launch, taken with its claim (walks = manual-only group launches); (b) each `run_tests.py` call, as the old suite lease; manual walks unleased (the performer's own driver is on no factory path), and a launch's critic probes and replays queue inside the call. Rec (a): the launch is the one moment the factory holds both the record lock and the knowledge of a group's modes.
+
+**F145** (A29 (c), which torn runs leave the stand unknown): (a) any torn run on a stand launch; cost: a reset or a question after a torn read-only run; (b) only runs whose check the plan marked data-changing (a new typed field on checks; a missed mark leaves a corrupt stand read as known). Rec (a).
+
+**F146** (A30 (a), the warn numbers): (a) set from C0-5's baseline at 2x its mean (the plan's 2x target), `null` before; (b) temporary numbers now, replaced after a run (A1's form) -- a number with no measurement under it. Rec (a). Closed by D-54HOU (5), 09.12.2026: no warn values; the figures stay on her dashboard.
+
+**F147** (A30 (d), where the three variants run): (a) C2-8 only (the floor named by the digest K12); (b) C2-8 and C4-7: two more runs per project per arm at the main measurement. Rec (a); (b) by her word after C2-8's result.
+
+**F148** (A30 (d), a third unfamiliar project; the owner's open question of the record 01:00): (a) none until her word, every result names `two familiar projects`; (b) a third project she names: its truth table, baseline and runs as written in A30 (d). Rec (a) until she answers; the Lead keeps the question open.
+
+**F149** (B16 (b), what makes the cost rule unskippable): (a) `size_ratchet.py` counts mechanisms; growth needs a `mechanism:` line per item (machine presence; meaning by the reviewer); (b) rule text only, checked at acceptance (discipline; the old rule 10 failed this way, digest K2). Rec (a).
+
+**F150** (B16 (d), C1-2's unset rows): (a) a named row state `not set`, counted and listed, never green, the job's exit from set rows only; (b) exit 3 as C1-2 says now -- by TESTING rule 7 exit 3 is red on Actions, so `all-green` stays red from the day the rows land to the first measured run (phase 2 or later). Rec (a); it also changes C1-2's existing `stage_start_load` edge.
+
+**F151** (A30 (c), which greens need an identified build): (a) any green that follows a red on the same obligation (G5.2, any cause); (b) only after a product change (`wrong_version`, a bug re-check). Rec (a): code cannot tell a redeploy from a test fix.
+
+**F152** (B16 (c), what keeps `AGENTS.md` from drifting): (a) `refs.py` class (4) (pointer form, paths exist) + a 1024 B row; (b) C1-1's one-time key script only. Rec (a).
+
+**F153** (A28 (c), how code knows "the same question"): (a) identity = form + section or cause + row ids, never the text; (b) text equality: a reworded repeat passes. Rec (a); cost: a new matter on the same rows needs `--follows` with one clause.
+
+Fix round r1 (open; each card is written for the recommended option):
+
+**F180** (B16, phase 1 vs part (d); arises from the decision on t-1966 F20): the decision lands part (d) with C4-6 (phase 4), but C1-2 (phase 1) already says `stage_start_load: null` -> exit 3, red on Actions (TESTING rule 7), so `all-green` would be red through phases 1-3. (a) the `not set` row state (F150 (a)) lands in phase 1 with (b)'s `size_ratchet.py` change, for C1-2's scalar only; the behaviour rows, the object form and their checks stay with C4-6; cost: one edge of a file phase 1 edits anyway; (b) all of F150 waits for phase 4: C1-2 is changed by its own fix in phase 1, outside B16; (c) as decided literally: red until phase 4. Rec (a).
+
+**F181** (A30 (a), where per-project warn values live; t-1965 F32 named two forms, no decision speaks): (a) two knowledge keys (C3-6), per project by their store, written by `knowledge.py` with the baseline run as `source`; cost: two key rows, no project id needed (`estimate`: comparison runs read the project's knowledge as C0-4 prepares it); (b) `launches.yaml` rows keyed by a project id -- factory data names projects, and the factory holds no project id today. Rec (a). Closed by D-54HOU (5), 09.12.2026: no warn keys.
+
+**F182** (A28 (d), the hand word; the plan record ≈ 01:23 leaves the word to the Lead): (a) `outcome: handed` with field `why`; (b) another word the Lead names. Rec (a); renaming is one enum value and its prints.
+
+**F183** (A28 (d), how the `bug` page reaches `product` and `tests`; the decision on t-1965 F18 leaves it to the Lead by start load): (a) a pointer line from a `craft_ref` column (about 80 B per launch, one Read by a drafter); (b) the page whole in `craft` (its bytes on every `product` and `tests` group launch). Rec (a) while `stage_start_load` is not set; the switch is one data row once a measured run shows room.
+
+## 4. Small choices closed
+
+- A28: follow-ups and causes live in `questions.yaml` and `ask.py` (the one question writer); identity is computed, not stored by the performer; FR-3, FR-4, FR-7, FR-22, FR-50 cited as carried lines (B15 ledger `package-design` rows get `carried`, proof `A28 K<n>`).
+- A29: the claim is a journal event, not a new store: states are already computed from record + journal (C4-1); the lease lives in `stand.py` (A9 owns the stand); `next` on busy exits 0 (work in progress is no error).
+- A29 limits: `claim_stale_s` 7200 (a launch's wall cap 1200 s plus test runs bounded by their timeouts, A1); `stand_wait_s` 1800 carried; walks: any positive integer (the project's sharing policy, ruling К).
+- A30: one `cost` facts item replaces A1's separate test-time line; `tail_by` left (spec walk A30).
+- B16: the third layer's list sits under the rule in `forge/TESTING.md` (one home); `AGENTS.md` is written by C1-1's builder (its rule files' owner).
+- r1: A29's liveness uses existing journal events as signs of life (no heartbeat kind); the `launch` event carries the child pid (no new store); L2 is tried, never waited for, under L1 (so the C3-1 wait of a performer is never spent on our lock chain). A28: `follows` stored as the root instead of refusing a link of the chain (never hinders a right action). B16 F23: the critic offered amending B9 or dropping the clause; chosen: the clause dropped and the listing put in the Lead's phase-close record (B9's `retro.py` reads the journal only "after her yes", part 4b-2's readers list -- a promise there would hang on it). B16 F22: three globs widened (cheap, each a registry or hook), ledgers kept as a named GREEN residual (a ledger part is a row set, not a mechanism). A30 D1: no decision-row reading (left, spec walk A30).
