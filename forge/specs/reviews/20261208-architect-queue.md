@@ -290,6 +290,18 @@ Decision D-52HOU; draft forge/specs/20261209-slimming-pass-draft.md. The four ca
 - The Lead: one critic pass on the draft as a plan, then the apply with the seams of its section 5.
 - The pass covered 36% of the code-card text; the draft's section 7 names what a second pass would read.
 
+## L-195HOU -- slimming draft, the critic's blocker F1-F4 (09.12.2026, D-53HOU)
+
+Verdict read whole: forge/specs/reviews/20261209-slimming-pass-review.md (critic t-9863JGZ). Judged as a task first: the critic reversed no cut; the four blockers are a recon miss of mine (holders and one gate reader), not a wrong design. All eight cuts stand.
+
+- F1: the `project differs:` and `free agent:` lines are in the draft's head.
+- F2: section 5 names every holder with its text after the cut. C3-6 takes C3-1's form and keeps no `.bin` of its own (one form, not two); frame 2e and C4-5 keep the secret rule whole, re-aimed at a file that is not UTF-8.
+- F3: cut 4 stands; the RULES clause is reworded (the asker reads its text before sending; code checks no wording). My D-52HOU item 4 said "judged by the critic": wrong, no critic reads `ask.py` messages; corrected.
+- F4: the output kept on a busy record moves to `<story>/unrecorded/`, which is no run for X3; the G4.2 debt stays until a new run.
+- F5-F9 fixed in the draft; F10: apply after the X5 draft's passage on the same line.
+
+Next: one re-review of revision r1 by the critic (the fix diff and section 5), then the Lead applies. A blocker there returns to the Architect.
+
 ## Told to the owner
 - L-194JGZ (D-52HOU): the slimming pass she ordered is drafted -- eight mechanisms cut from the four heaviest code cards, the rest kept as gates, security or her own words; my estimate for the four cards is about 4,400 lines of code after the cut (not verified until the first code is written).
 - L-189JGZ: the factory's one path resolver -- the design stands. One thing for her to know, not a question: the factory always keeps one folder `.light-factory/` in the project root holding its knowledge file; this folder cannot be moved, everything else moves with the work-folder setting. She may cancel it.
@@ -311,3 +323,4 @@ Decision D-52HOU; draft forge/specs/20261209-slimming-pass-draft.md. The four ca
 - L-149: the report stop G6.P is never waived (D-38); the spec walk phase 1 rewrites S1 once and applies. L-148 waits for an Architect session on her computer.
 - forge/COORDINATOR.md stands at its ceiling: 59392 of 59392 bytes (`python -B forge/tools/size_ratchet.py`). The next rule line there needs a cut by her word or a `ratchet-raise:`.
 - All six roles are due for the exam (`python -B measure/tools/seeded.py due`: 14 to 27 edits since 1d371b2). Exam work waits for her (L-122, L-124, L-125, L-72).
+- L-195HOU (09.12): the critic blocked the slimming draft on four points; all eight cuts stand, the draft is revised (D-53HOU). One rule of factory/RULES.md is reworded: the wording of a question is checked by the one who asks, not by code.
