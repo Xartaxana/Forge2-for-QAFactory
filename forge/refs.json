@@ -228,9 +228,7 @@
   },
   {
    "file": "forge/specs/20261125-forge2-light-factory-spec.md",
-   "tokens": [
-    "experiments/ao3-wrapper/factory-vs-free-agent/RUN-INSTRUCTIONS.md:37"
-   ],
+   "tokens": [],
    "reason": "historic references already present at the B13 baseline in this edited specification copy"
   },
   {

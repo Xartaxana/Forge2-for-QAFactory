@@ -4,7 +4,7 @@ Sections 1 and 4 here hold for part 3b too.
 
 ## 1. Scope and pointers
 
-**Adds:** bodies of the 16 cards the frame index (section 4) marks `P3`; forks F41-F43 (F40, F44 dropped: answered by N4, N7); frame gaps. **Rests on:** frame 1 (invariants, variety walk; bodies add no axis, F42 touches axis 11, held by table|role), 2a-2g, 3, 6, 7.
+**Adds:** bodies of the 16 cards the frame index (section 4) marks `P3`; forks F41-F43 (F40, F44 dropped: answered by N4, N7); frame gaps. **Rests on:** frame 1 (invariants, variety walk; bodies add no axis, F42 touches axis 11, held by table|role), 2a-2g, 3, 6.
 
 **Order** (frame 4: phase 3 after phase 1 and C2-8; phase 4 after 2 and 3; all owns disjoint, so cards run in parallel against the frame contracts with fixture data from the cards they wait for):
 - Phase 3: C3-1 first (every reader loads the record). Then C3-2, C3-6, C3-7, C3-8 in parallel; C3-3 after C3-2 and C3-8 (stage rows name rule ids; G3.1 reads kinds); C3-4 and C3-5 after C3-1, in parallel with C3-3.
