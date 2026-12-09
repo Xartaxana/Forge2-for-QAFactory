@@ -2119,3 +2119,5 @@
 {"ts": "2026-12-09T13:23:42Z", "task": "t-9957JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a9a58e16a00c4defe node: L-203HOU"}
 {"ts": "2026-12-09T13:23:42Z", "task": "t-9959JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:afdc0fd8a66260287 node: L-203HOU"}
 {"ts": "2026-12-09T13:31:19Z", "task": "t-9956JGZ", "event": "return", "by": "lead", "note": "designer RP (A4/A24 readers): 43 passages + Lead R7-44 (Q2); Q1 (a); scratch apply 44/44, refs green; 14 stays lines"}
+{"ts": "2026-12-09T13:31:21Z", "task": "t-9956JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9956JGZ", "role": "critic", "dod": "`every passage R7-1..R7-44 judged; every stays line checked; verdict line; trail`"}
+{"ts": "2026-12-09T13:31:35Z", "task": "t-9956JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a252ec9b0f68020d0 node: L-203HOU reviewed:e8c5e89"}
