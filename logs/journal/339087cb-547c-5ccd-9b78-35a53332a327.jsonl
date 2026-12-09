@@ -1601,3 +1601,6 @@
 {"ts": "2026-12-09T00:57:05Z", "task": "t-9845JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a9da5057591f7c53c node: L-181 reviewed:dca5e4341809"}
 {"ts": "2026-12-09T00:57:13Z", "task": "t-9845JGZ", "event": "dispatch", "by": "lead", "note": "critic: node: L-181JGZ L-182JGZ; tests-row r1 re-review: blocker; reviewed:dca5e4341809"}
 {"ts": "2026-12-09T01:00:41Z", "task": "t-9840JGZ", "event": "return", "by": "lead", "note": "designer: node: L-186JGZ; PATHRES-1 r1 F1-F10 fixed, PR-P24..P39 added; measured by Lead 38722 B, 39 Olds once each in base, refs green; live seams with tests-row PR-P7, PR-P31"}
+{"ts": "2026-12-09T01:00:43Z", "task": "t-9846JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9846JGZ", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/20261209-pathres1-rereview.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-09T01:00:54Z", "task": "t-9846JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a7e2fc6cafc8f8a85 node: PATHRES-1 reviewed:c297612c8e4b"}
+{"ts": "2026-12-09T01:01:02Z", "task": "t-9846JGZ", "event": "dispatch", "by": "lead", "note": "critic: node: L-186JGZ; PATHRES-1 r1 re-review: blocker; reviewed:c297612c8e4b"}
