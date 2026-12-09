@@ -344,6 +344,7 @@
     {"id": "L-206JGZ", "feature": "arch", "title": "Чистка 3: хвосты для свёртки поправок и раунда раздела 3 (одиннадцать пунктов) — ведущий", "source": "worklist.yaml"},
     {"id": "L-207JGZ", "feature": "arch", "title": "Ключ automation.selection (из плана, не строим сейчас) — ведущий", "source": "worklist.yaml"},
     {"id": "L-208JGZ", "feature": "arch", "title": "Ремесло доступности и производительности (фазы 13-14 плана, не строим сейчас) — ведущий", "source": "worklist.yaml"},
+    {"id": "L-209JGZ", "feature": "arch", "title": "Обязанности, которые держат только построенные карточки, до их переноса в архив (шаг 2b) — архитектор", "source": "worklist.yaml"},
     {"id": "L-204HOU", "feature": "arch", "title": "Одно описание фабрики для владелицы со схемами — архитектор", "source": "worklist.yaml", "ownerIds": ["W-424HOU"]},
     {"id": "L-162JGZ", "feature": "dispatch", "title": "Двери в текстах отказа, называющих номер записи: refs, carry, words, pre-push", "source": "worklist.yaml"},
     {"id": "L-163JGZ", "feature": "dispatch", "title": "Номера записей N2: вопрос Архитектору после второго отказа критика", "source": "worklist.yaml", "ownerIds": ["W-390"]},

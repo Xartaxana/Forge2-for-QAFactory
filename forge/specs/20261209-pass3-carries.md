@@ -14,5 +14,6 @@ Collected from the R2 (a)/(d) designers t-9907JGZ..t-9912JGZ and critics t-9913J
 10. Two owner words without a registry id: part8 A30 amends "the owner's word 26.11"; part10 A33 L19 "owner 25.11 ~21:01".
 11. L-205JGZ: one example sentence in the free request (W-213): regression on request, P24.
 12. R3 5's `--tried` refusal stands in A26 itself (part6), outside the p3b-5 scope: remove it at A26's fold (t-9920JGZ Q5).
-13. Before 2 (b) moves the built cards, one scout lists duties held only by them (F88 stands only in B8; its rule is live in W-196 and the pre-push door) (t-9916JGZ).
+13. Before 2 (b) moves the built cards, one scout lists duties held only by them (F88 stands only in B8; its ask-again rule is live only in W-196's `open`; the pre-push door passes measure/ since `measure_cleared` is set and cannot tell forge-written from third-party files) (t-9916JGZ).
 14. Section 5 item 5 (success wording of 7.2: no false bug, one delivery verdict) does not fit BOOT (rules_coordinator 60382 of 60416 B): it goes to the owner's description (L-204HOU), as the ruling's else branch says.
+15. P3B1-3 reaches the `plan` performer only; the case author's self-check (part10 A32 L23, "each step with its expected result") gets a pointer to `check-selection` at that page's 2 (c) fold, one home kept (critic t-9924JGZ F5; decided by the Lead).
