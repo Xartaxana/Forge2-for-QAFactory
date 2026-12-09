@@ -36,3 +36,6 @@ Source: pass 3 rulings `forge/specs/20261209-slimming-pass-3-rulings.md` section
 - Apply order G1..G6 (re-read an Old after an earlier group if they share a line); rewrite the C4 `amended by:` lines by the designers' section 3 lists; move what `shared:` lines remain; journal each accept.
 - Carry 1: frame section 7 to the history, part3's pointer dropped. Carry 22 closed by the groups or noted.
 - Tell the Architect: round 3 applied is the first apply L-204HOU waits for.
+
+## Rulings during the round (the Lead)
+- G4 (t-9960JGZ) Q1 (a) A9's `stand.py` owns and A29's torn-mark clauses stay in their cards; Q2 (a) A1's edge "status: cut" folds into C4-4; Q3 the "(A14)" pointer follows G1: if G1 folds A14's move into C4-1 it reads C4-1 (the Lead fixes it at apply, G1 applies first); Q4 A25's A21-range clause (carry 22) names cards of several groups: the Lead drops it at apply, pointing at C2-1's edge if anything remains; Q5 A27/A35 still naming `evidence.py attach` (cut in pass 3): the Lead's reader pass after the apply.

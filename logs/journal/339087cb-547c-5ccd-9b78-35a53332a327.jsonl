@@ -2121,3 +2121,4 @@
 {"ts": "2026-12-09T13:31:19Z", "task": "t-9956JGZ", "event": "return", "by": "lead", "note": "designer RP (A4/A24 readers): 43 passages + Lead R7-44 (Q2); Q1 (a); scratch apply 44/44, refs green; 14 stays lines"}
 {"ts": "2026-12-09T13:31:21Z", "task": "t-9956JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9956JGZ", "role": "critic", "dod": "`every passage R7-1..R7-44 judged; every stays line checked; verdict line; trail`"}
 {"ts": "2026-12-09T13:31:35Z", "task": "t-9956JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a252ec9b0f68020d0 node: L-203HOU reviewed:e8c5e89"}
+{"ts": "2026-12-09T13:34:37Z", "task": "t-9960JGZ", "event": "return", "by": "lead", "note": "designer G4 (C4-4): 17 passages, scratch apply 17/17, refs green, 24466 B; A1, A2, A14 fold; Q1-Q5 ruled in the round-3 brief"}
