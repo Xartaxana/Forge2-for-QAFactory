@@ -104,7 +104,7 @@ DoD: `python -B -m pytest forge/tests/test_worklist.py -q`; `python -B forge/too
 ### N2 (phase 1): one queue order replaces `ordered`; board-facing pure readers
 
 owns: forge/tools/worklist.py, forge/tests/test_worklist.py
-- `milestone_order`; `queue_key(rec, order)` = (index of the earliest live milestone, else len(order); number if legal else +inf; idnum; id); `queue_rank(records)` = {id: 1-based rank} over non-closed `queue`-kind records. Priority, repeats, dates, activity are NOT in it (W-469HOU, W-470HOU).
+- `milestone_order`; `queue_key(rec, order)` = (index of the earliest live milestone, else len(order); number if legal else +inf; idnum; id); `queue_rank(records, rows)` (rows required, as built: t-9994JGZ F4) = {id: 1-based rank} over non-closed `queue`-kind records. Priority, repeats, dates, activity are NOT in it (W-469HOU, W-470HOU).
 - `group_of(rec, order, rows)`: ("kind", K) for a `queue: false` kind, else the earliest live milestone or None; place_number uses it; add writes number = top of the group + GAP, agent_source session; record_problems gains info `duplicate number in <group>: <ids>`.
 - DELETE `ordered`; build_view, cmd_list sort by queue_key (release "passed first" stays; topic_candidates keeps newest activity). visible_records, view_counts, cmd_list skip `queue: false` kinds.
 - `column_of(rec)`: the one Python copy of board.js::install's column (done/dropped/held -> state; in_work, stage not idea -> in_work; stage -> stage; raw `specified` -> specified; else idea), plan.json's raw states too.
