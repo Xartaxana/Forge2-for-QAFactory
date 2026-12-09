@@ -1677,3 +1677,7 @@
 {"ts": "2026-12-09T07:21:54Z", "task": "t-9856JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9856JGZ", "issued": true, "role": "designer", "owns": ["forge/specs/20261209-rewalk2-fixes-draft.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-09T07:22:13Z", "task": "t-9856JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:ad69c160b6549d11d"}
 {"ts": "2026-12-09T07:23:42Z", "task": "t-9855JGZ", "event": "return", "by": "lead", "note": "designer L-161JGZ draft returned: XR1-XR20, forks Q1-Q3"}
+{"ts": "2026-12-09T07:24:04Z", "task": "t-9857JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9857JGZ", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/20261209-x5-record-reader-review.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-09T07:24:05Z", "task": "t-9858JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9858JGZ", "issued": true, "role": "designer", "owns": ["forge/specs/20261209-gate-journal-readers-draft.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-09T07:24:27Z", "task": "t-9857JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:abcc2b5395ec51860 node: L-161JGZ reviewed:0e214545512c"}
+{"ts": "2026-12-09T07:24:27Z", "task": "t-9858JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a4b7573df730ccc18 node: L-192JGZ"}
