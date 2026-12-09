@@ -2124,3 +2124,4 @@
 {"ts": "2026-12-09T13:34:37Z", "task": "t-9960JGZ", "event": "return", "by": "lead", "note": "designer G4 (C4-4): 17 passages, scratch apply 17/17, refs green, 24466 B; A1, A2, A14 fold; Q1-Q5 ruled in the round-3 brief"}
 {"ts": "2026-12-09T13:34:39Z", "task": "t-9960JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9960JGZ", "role": "critic", "dod": "`every passage judged; every amendment on the group's amended-by lines traced (folded to its place, or stays with a pointer); key phrases counted over the live parts of the scratch tree; verdict line; trail`"}
 {"ts": "2026-12-09T13:34:52Z", "task": "t-9960JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:afcd6abee61cd6008 node: L-203HOU reviewed:895e27a"}
+{"ts": "2026-12-09T13:36:27Z", "task": "t-9961JGZ", "event": "return", "by": "lead", "note": "designer G5 (C4-5): 9 passages + Lead P3G5-10 (Q2 b); scratch apply 10/10, refs green; A1, A13, B17 leave"}
