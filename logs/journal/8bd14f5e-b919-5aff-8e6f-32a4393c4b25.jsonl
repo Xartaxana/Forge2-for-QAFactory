@@ -2,3 +2,5 @@
 {"ts": "2026-12-08T14:09:27Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
 {"ts": "2026-12-08T14:36:19Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 301377 of 300000 spend 18402200"}
 {"ts": "2026-12-08T14:41:05Z", "task": "", "event": "session_end", "by": "lead", "note": "unseen: nothing; retro logs/retro/8bd14f5e-b919-5aff-8e6f-32a4393c4b25.md; decisions D-39, D-40, D-41 and words W-386..W-389 are on branch ccr-8f3f01ea-yyf9dt; open for the Architect: L-148"}
+{"ts": "2026-12-08T15:36:10Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-08T16:11:48Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}

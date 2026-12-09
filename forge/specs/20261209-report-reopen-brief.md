@@ -12,7 +12,7 @@ Not touched: the reopen roads of earlier stages (A3's late requirement at stages
 ## Rows (scout t-9975JGZ, forge/specs/reviews/20261209-t-9975JGZ-reopen-places.md)
 R2 C4-2 edge (part3b) as it fires at G6.C; R4 A3 edge "written at `report` -> shortfalls reopen `plan` and `tests`, the report waits (G6.3)" (part4); R6 G6.2 report-exit debts owed by `tests` (part4-2 "reading changed"; part3 C3-3 debtor rule); R7 G6.3 doors (part3); R11 REOPEN at G6.P (her words: stays; state it once if the new rule would seem to narrow it); R5 A3 G6.4 (her answer: stays).
 
-## "Critical" (the Architect's reading, not her words; one home, reuse the existing `critical` causes, no new list)
+## "Critical" (the owner's word W-462HOU, 09.12.2026, confirming the Architect's reading: cite W-462HOU; one home, reuse the existing `critical` causes, no new list)
 The error changes the story's goal, boundary or expected behaviour, or makes a conclusion of the report false (a requirement shown proven that is not; a bug or red hidden). Closest existing sentence: part10 PA-333 L4 "a blocker changing goal, boundary or expected behaviour is a `critical` question (C4-3)". For a late requirement at report the cheap road is preferred: the requirement and its check are added at the current stage where the stage can do it; `plan` is reopened only if her answer changes the approved plan's intent.
 
 ## Forks to return (the Architect decides; do not decide them)
