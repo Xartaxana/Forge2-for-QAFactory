@@ -45,3 +45,27 @@ Draft: forge/specs/drafts/20261209-fold1-F2-draft.md (r1). Folded parts read in 
 - `diff` main vs scratch for part2b, part4-2, part10: one changed line each (part2b also +1 line); `diff -rq`: those three plus drafts/20261209-fold1-F1-draft.md (newer in main).
 - Python check: `514 True 1` (A8 paragraph in folded part2b); CRLF 0 in all three files in both trees; "Delivers rest unchanged: True", "other lines equal: True".
 - Live-part counts (scratch, `2026112*-forge2-light-factory-spec*.md`): "Report important missing or extra behaviour" 1 (part2b); "one line pointing the stage-3 performer" 2 (part2b, part8); "check-selection.md` rule (`amend:A8`)" 1 (part4-2); "(amend:A8)" 1 (part2b). Grep -F over all of scratch specs: "Ground blast radius" 1, "Compare implemented scope with requested scope" 1, "Distinguish refactoring evidence" 1, "never a stop of its own (W-216)" 1, "an observation as `check-selection` says" 1 (part10), "the reference ladder" 1. Positive control: "check_group" hits in 8 files.
+
+## Re-review r2
+Scope: F2-1 and F2-5 as changed in the draft's Revision r2, whether findings 1-5 are closed, and whether sections 1, 3, 4c still hold. Read in the scratch tree /tmp/claude-0/s/162320899550/scratchpad/fold-1/f2b (r2 applied 5/5).
+
+- F2-1 (r2): fit_with_fixes -- the A29 sentence is now a pointer, the A25 deferral is named, the method words are gone. The A29 pointer names a page outside C2-3 (R2-3).
+- F2-5: fit -- A8's `- amends:` now ends "`hunks_named`.". Inside A8, C2-3 is named only by F2-3's pointer line, so section 3's "leaving: A8" holds. part4-2 changes only lines 15 and 17.
+- finding 1: closed -- "one line pointing the stage-3 performer" counts 1 across the live parts (part8 only); A29 keeps its rule and its `amend:A29` marker.
+- finding 2: closed -- "check-selection.md` rule (`amend:A8`)" counts 0; the marker stands once, in F2-2's bullet ("(amend:A8)" 1, part2b).
+- finding 3: closed -- "(P24; a manual pass's replay as regression: A25, deferred)".
+- finding 4: closed -- section 1 now says the pointer names the rule's home and that the rule itself at `tests` would be a new node.
+- finding 5: closed -- "Page rules in their own cards:"; "one pointer per mechanism" counts 0 in the live parts.
+- the one check: fit -- every A8 C2-3 rule once (four paragraph phrases count 1, part2b); A29's rule once (part8); nothing new.
+- verdict: fit_with_fixes, 0 blocking findings.
+
+### Findings r2
+R2-1. Does not block, fix before merge (draft prose, not applied text). Draft section 1, scope line: "No `- amends:` or `- amended by:` line" is now false, because F2-5 edits A8's `- amends:` line. The same line lists part4-2's change as only "A8 opening paragraph -> a one-line pointer". Fix: "part4-2 (A8 opening paragraph -> a one-line pointer; A8 `- amends:` loses its C2-3 clause, F2-5). No `- amended by:` line ...". Section 3's "leaving: A8 ... (F2-2, F2-3)" should also cite F2-5; it is incomplete, not false.
+R2-2. Does not block, fix before merge (draft prose). Draft section 4c, first bullet: "F2-1 restates it as C2-3's one pointer. After the Lead's mechanical amends pass it stands once." This is false under r2. F2-1 no longer restates A29's rule, no amends pass exists or is needed, and the rule stands once now (part8). The second bullet's "F2-1 reduces to its A25 and A29 sentences" names an A29 sentence that is gone. Fix: "A29's C2-3 rule stays in its own `- amends:` block (finding 1 (b)); F2-1 holds only its pointer." Drop the stale clause of the second bullet.
+R2-3. Does not block, fix before merge. part2b C2-3 Delivers (F2-1 r2): "checks that share a mutable resource (A29: `stand`, AR-10)". Every other pointer in the list names the C2-3 pages its card acts on (A7: `automate`; A15: `check-selection`). For A29 that page is `check-selection`: A29's clause gives `check-selection.md` one line pointing to the C2-4 `stand` rule. `stand` is C2-4's page. A C2-3 builder reading the list sees no C2-3 page for A29 and can miss that line. Fix: "(A29: `check-selection`, one line to the `stand` page's rule; AR-10)".
+
+### Trail r2
+- Read: the draft's Revision r2, sections 0-4 (Grep and lines 26-36, 53-57, 73-74), F2-1 and F2-5.
+- `diff -rq` main vs f2b: part2b, part4-2, part10 differ (plus the two review files and a journal, not spec text). part2b: 3 diff lines; Python check "True True True" (the rest of Delivers and every other line unchanged). part4-2: lines 15 and 17 only.
+- Live-part counts in f2b: "one line pointing the stage-3 performer" 1 (part8); "check-selection.md` rule (`amend:A8`)" 0; "(amend:A8)" 1 (part2b); "Ground blast radius" 1 (part2b); "Page rules in their own cards" 1; "one pointer per mechanism" 0; "(A29: `stand`, AR-10)" 1; "an observation as `check-selection` says" 1 (part10). "A25, deferred" 3: part2b plus one each in part6 and part8, both already in main (count 1 each in the main checkout). No CRLF in any live part.
+- probe: none -- docs-only fold.
