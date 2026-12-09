@@ -2003,3 +2003,7 @@
 {"ts": "2026-12-09T12:02:01Z", "task": "t-9947JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:aa5d22c11a650560e node: L-203HOU"}
 {"ts": "2026-12-09T12:02:01Z", "task": "t-9946JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a8bd6fc3f456b767e node: L-203HOU"}
 {"ts": "2026-12-09T12:02:01Z", "task": "t-9945JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a51a62fc2ea805ae6 node: L-203HOU"}
+{"ts": "2026-12-09T12:10:20Z", "task": "t-9947JGZ", "event": "return", "by": "lead", "note": "designer F4 draft 15972 B, 11 passages; scratch apply 11/11; forks: Q1 A30 pointer kept (named whole by rulings), Q2 A27's C2-6 sentence folded (decided by the Lead: a sentence about one card), Q3 B4 money lines folded (B4 built, W-432JGZ)"}
+{"ts": "2026-12-09T12:10:20Z", "task": "t-9947JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9947JGZ", "role": "critic", "dod": "`every passage F4-1..F4-11 judged; every rule of the three cards' amendments traced to its folded place or named missing; verdict line; trail`"}
+{"ts": "2026-12-09T12:10:27Z", "task": "t-9947JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a7e2a503d2004bb28 node: L-203HOU"}
+{"ts": "2026-12-09T12:10:54Z", "task": "t-9946JGZ", "event": "return", "by": "lead", "note": "designer F3 draft 2 passages; forks Q1-Q4 on what is a whole mechanism (A4, A7, A16, A24, A26, A3n carry tables) sent to the Architect; brief seam on amends lines corrected; waits"}

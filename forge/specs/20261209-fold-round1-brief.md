@@ -11,7 +11,7 @@ Source: pass 3 rulings `forge/specs/20261209-slimming-pass-3-rulings.md` section
 ## Seams (one writer per passage)
 - Each designer writes passages only in its own cards' text (heading to the next `###`) and in the amendment sentences that concern ONLY its own cards.
 - An amendment sentence that names cards of two groups stays as it is. The designer lists it in its hand-back (`shared: <amendment> "<first 8 words>" -- <cards>`). The Lead moves it after every group's fold is applied.
-- `- amends:` lines of amendments and `- amended by:` lines of cards are edited by no designer. The Lead rewrites them mechanically after each apply. The draft lists, per folded card, which ids leave its `amended by:` line.
+- `- amended by:` lines of cards are edited by no designer; the Lead rewrites them after each apply. An amendment's `- amends:` line is edited only where a clause names only this group's card and holds a rule (a page rule, a key): that clause may move into the card like any sentence (correction 09.12 after designer F3: A24, A26, A28, A29 hold page rules there); a clause naming cards of two groups is `shared:`. The draft lists, per folded card, which ids leave its `amended by:` line.
 - Frame tables (section 4 index, section 6) are not touched in this round.
 
 ## Groups (four designers in parallel)
@@ -30,3 +30,6 @@ Pass 3 carries that land in these cards: `forge/specs/20261209-pass3-carries.md`
 - Section 1 names the variety walk (expected: none), the factory/RULES.md headings touched (expected: none) and the checks altered (expected: none, text only).
 - Section 3 (per card): the ids that leave its `amended by:` line and the ids that stay with the reason (whole mechanism, or a shared sentence still in the amendment).
 - Section 4: `shared:` lines, forks, and the readers list of each touched file (a case-insensitive Grep of the card id over forge/, factory/, .claude/, CLAUDE.md, with hit counts).
+
+## Open (09.12)
+- Designer F3's forks Q1-Q4 (which amendments are whole mechanisms: A4, A7, A16, A24, A26, the carry tables of A31-A33, A35) are with the Architect; group F3 waits for the answer, F1, F2, F4 go on.
