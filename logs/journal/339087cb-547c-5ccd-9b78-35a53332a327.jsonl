@@ -1559,3 +1559,4 @@
 {"ts": "2026-12-09T00:20:01Z", "task": "t-9838JGZ", "event": "dispatch", "by": "lead", "note": "designer: node: L-185JGZ TC-2 analyst cases; base 358d22294952"}
 {"ts": "2026-12-09T00:20:01Z", "task": "t-9839JGZ", "event": "dispatch", "by": "lead", "note": "designer: node: L-181JGZ, L-182JGZ tests-row gaps; base 358d22294952"}
 {"ts": "2026-12-09T00:20:01Z", "task": "t-9840JGZ", "event": "dispatch", "by": "lead", "note": "designer: node: L-186JGZ PATHRES-1 path resolver card; base 358d22294952"}
+{"ts": "2026-12-09T00:32:54Z", "task": "t-9840JGZ", "event": "return", "by": "lead", "note": "designer: PATHRES-1 r0 card C4-15; 30891 B, 23 Olds once; F-PR1..3 ruled (a) by Lead; to critic plan review"}
