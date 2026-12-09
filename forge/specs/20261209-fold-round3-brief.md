@@ -1,0 +1,38 @@
+# Fold round 3: the phase 4 cards C4-1..C4-8 (Lead brief and seams, 09.12.2026, L-203HOU step 3)
+
+Source: pass 3 rulings `forge/specs/20261209-slimming-pass-3-rulings.md` section 2 (c); the round 1 brief `forge/specs/20261209-fold-round1-brief.md` (its sections "What a fold is", "Seams" and "Draft form" hold here too, with `fold3-` in the file names and `P3G<n>-` passage ids, see Draft form below); the round 2 brief `forge/specs/20261209-fold-round2-brief.md` (its Lessons hold here). Rounds 1 and 2 are applied (round 2: 718498e, 3738cf4; A4 and A24 merged into A26).
+
+## The Architect's answer (verbatim, 09.12.2026 13:20)
+"Architect -> Lead: round 2 noted. Round 3: no objection, start from the C4 amended-by lines. No card is named in advance to stay whole and no merge is ruled in advance: the round-1 test decides (own subject, readable without the card it amends -> a card; otherwise folded). F60 into C4-1 and A17 into C4-6: fold if that test says so, the designer states it in one line each. A merge of several A-sections of one subject comes to me as a fork, as M did. After round 3 applies, tell me: that is the "first apply" L-204HOU waits for, and I start the owner's description from the clean spec."
+
+## Lessons from round 2 (added to round 2's list)
+- An amends line that names cards of several groups: each group's Old quotes only its own clause (from its card id up to the next `;` that starts another card's clause), never the whole line, so two groups' Olds never overlap. A clause that cannot be cut so (one sentence naming two groups' cards) is a fork to the Lead, not edited.
+- A sentence a fold moves may be restated elsewhere in the amending card (its Delivers, edges, keys, test, project-differs lines): walk each line of each card that leaves the `amended by:` line, and say per card "clean" or the passage that removes the restatement (round 2 R1 F1, R4 F1, R5 F1-F2: two homes in other wording).
+- The look beyond the requirements is ONE pointer to A26; A4 and A24 are stubs and are never cited.
+- A card id that stays on `amended by:` keeps its clause; one that leaves has no clause naming the target left anywhere (amends, Delivers, deps). The designer's section 3 lists, per target, who stays and who leaves with the reason (the Lead rewrites the lines by that list).
+- A whole mechanism keeps one pointer in the target card; a pointer restates no rule.
+
+## Groups (six designers in parallel)
+| group | cards | amended by (card headers, 09.12 after round 2) |
+|---|---|---|
+| G1 | C4-1 | A1, A2, A3, A26, A5, A9, A12, A13, A14, A19, A36, A27, A28, A29, A30, A34, C4-9; and carry 1 (F60 (a)'s spent -> `no_move` branch, L-206JGZ) |
+| G2 | C4-2, C4-7, C4-8 | C4-2: A1, A7, A13, A16, A22, A25, A34; C4-7: A27, B4; C4-8: A25 |
+| G3 | C4-3 | A3, A26, A5, A6, A25, A27, A28, C4-9 |
+| G4 | C4-4 | A1, A2, A9, A14, A25, A27, A29, A35, C4-11 |
+| G5 | C4-5 | A1, A2, A12, A13, A18, A27, A35, B17, C4-9, C4-11 |
+| G6 | C4-6 | A1, A17, A27, A29, A30, A35, B4, B16, C4-9; and the R1 critic's residual (A17 holds only a C4-6 dashboard view) |
+
+- C4-9..C4-15 carry no `amended by:` line: nothing folds into them this round. A C4 card that amends another C4 card (C4-9, C4-11) and the B cards (B4, B16, B17) are judged by the same test.
+- Each group writes passages only in its own cards and in amendment clauses that concern only its own cards; never in another group's card, never in A26's body (a clause of A26 naming a group card: the clause only).
+- Carry 22 lands where its card is in a group: A25's and A28's id-range edits (the A21 range edge) point at C2-1's edge or leave, by the group whose card the clause names; A31 is a carry table and stays.
+- Carry 1 (F60) is G1's; moving frame section 7 to the history and dropping part3's "Rests on: frame ... 7" pointer is the Lead's after the apply.
+- A merge of several A sections of one subject is a fork to the Lead, who takes it to the Architect; no designer merges cards.
+
+## Draft form
+- File `forge/specs/drafts/20261209-fold3-G<n>-draft.md`; passages `**P3G<n>-k**` (the apply tool's id regex reads `P3[A-Z]\d-\d+`: G1 -> `P3G1-1`), each `<part>, <card or section>. Old: «...» New: «...»`; sections: 1 scope and checks, 2 passages, 3 for the Lead (per target: stays / leaves with reason; shared: lines; forks with options and a recommendation), 4 small choices closed, 5 trail.
+- DoD: on a scratch copy (`git archive HEAD | tar -x -C scratchpad/<task>-<n>`) the draft applies with `python3 /tmp/claude-0/s/162320899550/scratchpad/apply-7/apply2.py <draft> --write`, every passage, and `python -B forge/tools/refs.py check` is green; key phrases of each moved rule count 1 over the live parts.
+
+## After the apply (the Lead)
+- Apply order G1..G6 (re-read an Old after an earlier group if they share a line); rewrite the C4 `amended by:` lines by the designers' section 3 lists; move what `shared:` lines remain; journal each accept.
+- Carry 1: frame section 7 to the history, part3's pointer dropped. Carry 22 closed by the groups or noted.
+- Tell the Architect: round 3 applied is the first apply L-204HOU waits for.
