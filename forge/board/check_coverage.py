@@ -1,6 +1,5 @@
 # card: B11
 """Verify that repository planning records have a unique home in the one work store (N4: no second reader, no serve import)."""
-import json
 import re
 import sys
 from collections import Counter
@@ -23,20 +22,20 @@ def verify(root=None):
     assert len(set(ids)) == len(ids), "Duplicate record ID"
     queue = [r for r in records if worklist.is_queued(r, rows)]
     keys = Counter(r["key"] for r in records if "key" in r)
-    lookup = Counter(ids) + keys
-    for r in queue:
-        lookup.update(x["id"] for x in r.get("refs", []))
+    held = Counter(ids) + keys  # record ids and keys: the only places a duplicate can be
+    mentioned = {x["id"] for r in queue for x in r.get("refs", [])}  # a ref mention is coverage, never a duplicate (F4)
     main = next((forge / "archive").glob("*light-factory-plan.md")).read_text(encoding="utf-8")
     spec_ids = [k for p in (forge / "specs").glob("*light-factory-spec*.md")
                 for k in re.findall(r"^### ([AB]\d+|C\d+-\d+) ", p.read_text(encoding="utf-8"), re.M)]
     expected = spec_ids + re.findall(r"^\| (В\d+)\. ", main, re.M)
     phases = re.findall(r"^\| (\d+[аa]?)\. ", main.split("#### Порядок фаз")[1].split("\n\nДля фаз")[0], re.M)
     expected += ["Фаза " + n for n in phases]
-    invalid = [k for k in expected if lookup[k] != 1]
+    invalid = [k for k in expected if held[k] > 1 or (held[k] == 0 and k not in mentioned)]
     assert not invalid, f"Missing or duplicated source keys: {invalid}"
     twice = sorted(k for k, n in keys.items() if n > 1)
     assert not twice, f"Keys duplicated in the store: {twice}"
-    wordbook = json.loads((forge / "owner-words.yaml").read_bytes())["records"]
+    wordbook, werr = words.read_registry(str(root))  # the one registry reader (siblings axis 1), names file:line on a bad line
+    assert wordbook is not None and not werr, werr
     superseded = set()
     for r in wordbook:
         old = r.get("supersedes") or []

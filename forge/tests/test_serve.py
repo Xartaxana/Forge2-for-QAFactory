@@ -99,9 +99,15 @@ def test_change_refused_after_import(monkeypatch, tmp_path):
     """expected from: N4 test row + change()'s branches: with a milestone record, position, milestones and non-L priority are
     refused and plan.json keeps its bytes; an answer and an L priority still pass."""
     import pytest
-    plan = pane(monkeypatch, tmp_path, "T1", [rec("L-9KQZ"), dict(rec("L-9MSA"), kind="milestone", key="m")])
+    plan = pane(monkeypatch, tmp_path, "T1", [rec("L-9KQZ")])
     plan.write_text(json.dumps({"tasks": [{"id": "T1", "feature": "f"}, {"id": "T2", "feature": "f"}, {"id": "L-9KQZ"}],
                                 "epics": [], "milestones": [{"id": "m"}]}))
+    # fix 2: with no milestone record the guard is off and a position write goes through (kills `if any(...)` -> `if True`)
+    old = plan.read_bytes()
+    serve.change({"action": "position", "id": "T1", "position": 2, "revision": serve.snapshot()["revision"]})
+    assert plan.read_bytes() != old and json.loads(plan.read_bytes())["tasks"][1]["id"] == "T1"
+    plan.write_bytes(old)
+    serve.STORE.write_text(json.dumps({"records": [rec("L-9KQZ"), dict(rec("L-9MSA"), kind="milestone", key="m")]}))
     before = plan.read_bytes()
     for body in ({"action": "position", "id": "T1", "position": 2}, {"action": "milestones", "id": "T1", "milestones": ["m"]},
                  {"action": "priority", "id": "T1", "priority": "P1"}):
@@ -126,7 +132,7 @@ def test_coverage_on_store(tmp_path):
         (forge / d).mkdir(parents=True)
     (forge / "archive/x-light-factory-plan.md").write_text("#### Порядок фаз\n| 1. a |\n\nДля фаз\n", encoding="utf-8")
     (forge / "specs/x-light-factory-spec.md").write_text("### A1 a\n### C4-1 b\n")
-    (forge / "owner-words.yaml").write_text(json.dumps({"records": []}))
+    (forge / "owner-words.yaml").write_text(__import__("words").render([]))
     (forge / "worklist-rows.yaml").write_text(json.dumps({
         "kinds": [{"id": "build", "label": "b", "color": "c"}, {"id": "milestone", "label": "m", "color": "c", "queue": False}],
         "topics": [{"id": "build", "label": "b"}], "sources": [{"id": "session", "check": "path"}],
@@ -150,5 +156,16 @@ def test_coverage_on_store(tmp_path):
     store(recs + [make("L-1CC", key="A1")])
     with pytest.raises(AssertionError, match="duplicated"):
         check_coverage.verify(tmp_path)
-    store([recs[0], dict(recs[1], refs=recs[1]["refs"] + [{"id": "C4-1", "source": "x", "title": "t"}]), recs[2]])
+    green = [recs[0], dict(recs[1], refs=recs[1]["refs"] + [{"id": "C4-1", "source": "x", "title": "t"}]), recs[2]]
+    store(green)
     assert "1 open records without feature" in check_coverage.verify(tmp_path)
+    # finding 4: A1 is a card and also another record's ref -> still green (a ref mention is never a duplicate)
+    store(green + [make("L-1DD", key="B7", refs=[{"id": "A1", "source": "x", "title": "t"}])])
+    check_coverage.verify(tmp_path)
+    # fix 3: each guard red alone, on keys outside the expected set
+    store(green + [make("L-1EE", key="X9"), make("L-1FF", key="X9")])
+    with pytest.raises(AssertionError, match="Keys duplicated in the store"):
+        check_coverage.verify(tmp_path)
+    store(green + [green[2]])
+    with pytest.raises(AssertionError, match="Duplicate record ID"):
+        check_coverage.verify(tmp_path)
