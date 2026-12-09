@@ -162,6 +162,7 @@ def test_list_queue_with_milestone_headers(box):  # expected from: W-469HOU, W-4
     want = ["== m1 Первая", "1 %s open task gates m1 -: a" % a, "== m2 Вторая", "2 %s open task gates m2 -: b" % b,
             "== no milestone", "3 %s open task gates - -: loose" % loose]
     assert box("list")[1].splitlines() == want
+    assert box("list", "--grep", "loose")[1].splitlines() == want[4:]  # the rank stays global under a filter (3, not 1)
     assert box("list", "--all")[1].splitlines()[:3] == want[:2] + ["- %s done task gates m1 -: done" % done]  # the closed one is last in m1 (idnum)
 
 
@@ -176,11 +177,12 @@ def test_line_top_is_queue_head(box):  # expected from: I6 (200 characters), vis
 
 def test_list_card_owner_flags(box):  # expected from: OWNER_FIELDS (the owner's source marks a field), the old priority_by / release_by values
     box.add("m", "--key", "m1", kind="milestone", topic="milestones")
-    a = box.add("a")
+    box.add("m2", "--key", "m2", kind="milestone", topic="milestones")
+    a = box.add("a", "--milestones", "m1")
     card = lambda: json.loads(box("view", "--json")[1])["groups"][0]["records"][0]  # noqa: E731
-    assert (card()["milestones_by"], card()["priority_by"]) == ("agent", "agent")
-    assert box("owner-set", a, "--milestones", "m1", "--by", "pane")[0] == 0
-    assert (card()["milestones_by"], card()["milestone"], card()["rank"], card()["priority_by"]) == ("owner", "m1", 1, "agent")
+    assert (card()["milestones_by"], card()["milestone"]) == ("agent", "m1")
+    assert box("owner-set", a, "--milestones", "m2", "--by", "pane")[0] == 0
+    assert (card()["milestones_by"], card()["milestone"], card()["rank"], card()["priority_by"]) == ("owner", "m2", 1, "agent")
 
 
 def test_queue_milestone_then_number(box):  # expected from: W-469HOU's example, W-470HOU (priority, repeats, dates are not in the order)

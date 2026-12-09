@@ -1048,7 +1048,7 @@ def queue_fields(r, order, rank):
             "title_ru": r.get("title_ru"), "feature": r.get("feature"), "stage": r.get("stage"), "key": r.get("key")}
 
 
-def card_of(r, kinds, day, tag, rank=None, order=()):
+def card_of(r, kinds, day, tag, rank, order):
     src = r.get("owner_source", {})
     card = {"id": r["id"], "kind": r["kind"], "kind_label": kinds.get(r["kind"], {}).get("label", r["kind"]),
             "color": kinds.get(r["kind"], {}).get("color", "#999999"), "state": r["state"], "priority": r.get("priority"),
@@ -1116,7 +1116,7 @@ def line_of(view):
     lead = "; top: %s %s #%s %s " % (t["id"], t["milestone"] or "no milestone", t["rank"], t["priority"] or "-")
     room = min(60, 200 - len(head) - len(lead))  # the key can take 60 characters (I6): the text gives way, the line keeps 200
     text = t["text"] if len(t["text"]) <= room else t["text"][:max(0, room - 3)] + "..."
-    out = (head + lead + text) if room > 0 else (head + lead).rstrip()
+    out = (head + lead + text) if room > 3 else (head + lead).rstrip()
     return out if len(out) <= 200 else out[:197] + "..."  # a long release error in the head can leave the key no room: the cap holds (I6)
 
 
@@ -1140,8 +1140,8 @@ def cmd_line(root, a):
     return 0 if data is not None or note.startswith("no") else 2
 
 
-def list_header(key, rows_by_key):
-    title = rows_by_key.get(key, {}).get("title_ru")
+def list_header(key, milestones_by_key):
+    title = milestones_by_key.get(key, {}).get("title_ru")
     return "== no milestone" if key is None else "== %s%s" % (key, " " + title if title else "")
 
 
@@ -1156,7 +1156,7 @@ def cmd_list(root, a):
         return 0 if note.startswith("no") else 2
     order = milestone_order(data["records"])
     ranks = queue_rank(data["records"], rows)
-    titles = {r["key"]: r for r in data["records"] if r["kind"] == "milestone" and isinstance(r.get("key"), str)}
+    milestones_by_key = {r["key"]: r for r in data["records"] if r["kind"] == "milestone" and isinstance(r.get("key"), str)}
     shown = None  # the header last printed: the queue order already holds a group together
     for r in sorted((r for r in data["records"] if is_queued(r, rows)), key=lambda r: queue_key(r, order)):
         hay = json.dumps(r, ensure_ascii=False).lower()
@@ -1165,7 +1165,7 @@ def cmd_list(root, a):
                 and (not a.grep or a.grep.lower() in hay):
             key = earliest(r, order)
             if shown is None or shown[0] != key:
-                print(list_header(key, titles))
+                print(list_header(key, milestones_by_key))
                 shown = (key,)
             print(list_item(r, ranks.get(r["id"], "-"), key))
     return 0
