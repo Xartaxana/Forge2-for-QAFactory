@@ -12,6 +12,7 @@ worklist.py set L-n [--state S] [--probe-action A --probe-who W | --redecide D] 
     [--for F] [--priority P] [--release R] [--note N] [--take-over --reason R] [--title-ru T] [--note-ru N] [--feature F]
     [--milestones K[,K]|none] [--stage S] [--question -] [--resolve TEXT] [--before ID | --after ID]
 worklist.py owner-set L-n [--priority P1|P2|P3|none] [--release yes|no] [--milestones K[,K]|none] [--before ID | --after ID] (--word W-n | --by pane)
+worklist.py import-board [--plan forge/board/plan.json] [--dry-run]    one shot: the board's plan.json into the list (ruling F3 b of the one-tracker draft: no --word)
 worklist.py list [--topic] [--kind] [--state] [--for] [--all] [--grep T] | view [--json] [--for W] [--release] | line
 worklist.py check [--base REF] | reseal --reason R | ids
 Common: --root D (default: this checkout), --session ID (else FORGE_SESSION). Exit: 0 done, 1 check red, 2 refused or cannot
@@ -21,6 +22,7 @@ that recomputes it errs green (the commit diff is the trace); a path or script h
 """
 import argparse
 import collections
+import copy
 import datetime
 import hashlib
 import json
@@ -469,8 +471,9 @@ def hist(rec, ts, frm, to, note="", **extra):
     rec.setdefault("history", []).append(dict({"date": ts, "from": frm, "to": to, "note": note}, **extra))
 
 
-def change_field(rec, f, val, ts, src, owner, root):
-    """One change of an owner field (priority, release, milestones) with exactly one source (owner: W-n / pane <ts>; agent: session stem)."""
+def change_field(rec, f, val, ts, src, owner, root, note=None):
+    """One change of an owner field (priority, release, milestones, number) with exactly one source (owner: W-n / pane <ts>; agent: session
+    stem); `note` replaces the history note (import-board names the plan bytes there)."""
     old = rec.get(f)
     if val is None:
         rec.pop(f, None)
@@ -488,7 +491,7 @@ def change_field(rec, f, val, ts, src, owner, root):
     rec.get(other, {}).pop(f, None)
     if not rec.get(other, True):
         rec.pop(other)
-    hist(rec, ts, old, val, "%s by %s" % (f, src), field=f)
+    hist(rec, ts, old, val, note or "%s by %s" % (f, src), field=f)
 
 
 def feature_ids(rows):
@@ -868,6 +871,153 @@ def cmd_owner_set(root, a):
         print("owner-set %s (%s)" % (a.id, src))
         return 0
     return locked(root, run)
+
+
+# One-tracker N3: the one-shot migration of forge/board/plan.json into the store. The owner's ruling F3 b of the draft: the importing
+# session is the source of the milestones and numbers it writes, so agents reorder until she moves a card; the command takes no --word.
+PLAN_REL, CARRIED_PREFIX = "forge/board/plan.json", "forge/board/plan.json@"
+
+
+def plan_read(root, rel):
+    """(plan, causes): the parsed plan, or None with every reason it cannot be used."""
+    try:
+        with open(os.path.join(root, rel), "rb") as fh:
+            plan = json.loads(fh.read().decode("utf-8"))
+    except OSError as e:
+        return None, ["%s: %s" % (rel, e.strerror)]
+    except ValueError as e:
+        return None, ["%s is not JSON (%s)" % (rel, e)]
+    if not isinstance(plan, dict):
+        return None, ["%s is not an object with tasks and milestones" % rel]
+    bad = ["%s: %s is not a list" % (rel, k) if not isinstance(plan.get(k), list) else "nothing to import: %s is empty" % k
+           for k in ("tasks", "milestones") if not (isinstance(plan.get(k), list) and plan[k])]
+    return (None if bad else plan), bad
+
+
+def plan_sha(root, rel):
+    """(sha, causes): the commit that last wrote the plan, 12 hex; a plan not clean in git is refused so `carried` names the bytes read."""
+    out, err = git(root, "status", "--porcelain", "--", rel)
+    if err or out.strip():
+        return None, ["%s: cannot read git state (%s)" % (rel, err) if err else "commit plan.json first: %s has uncommitted changes" % rel]
+    out, err = git(root, "log", "-1", "--format=%H", "--", rel)
+    return (out.decode("ascii", "replace").strip()[:12] or None), ([] if out and out.strip() else ["commit plan.json first: %s is in no commit (%s)" % (rel, err or "git log empty")])
+
+
+RAW_STATES = ("done", "held", "dropped", "in_work", "planned", "specified", None)  # the plan's raw states import_state maps
+
+
+def shape_causes(plan):
+    """The shape causes the builder cannot go on from: a card with no str id, title, feature, or a bad state, stage, milestones."""
+    out = []
+    for kind, items in (("task", plan["tasks"]), ("milestone", plan["milestones"])):
+        for i, c in enumerate(items, 1):
+            ok = isinstance(c, dict) and all(isinstance(c.get(k), str) for k in ("id", "title") + (("feature",) if kind == "task" else ()))
+            ok = ok and all(c.get(k) is None or isinstance(c[k], str) for k in ("state", "stage"))
+            if ok and kind == "task" and c.get("state") not in RAW_STATES:  # a state the map does not know must not become `open` unseen
+                out.append("task #%d: state %r is none of %s" % (i, c["state"], ", ".join(map(str, RAW_STATES[:-1]))))
+            ms = c.get("milestones") if ok else None
+            ok = ok and (ms is None or (isinstance(ms, list) and all(isinstance(k, str) for k in ms)))
+            out += [] if ok else ["%s #%d: needs a str id, title%s, str state and stage, milestones a list of str" % (kind, i, " and feature" if kind == "task" else "")]
+    return out
+
+
+def id_causes(plan, data):
+    """Causes that stop nothing in the builder, so they are named beside the rest: a duplicate id, an L id with no record."""
+    out, have = [], {r["id"] for r in data["records"]}
+    for kind, items in (("task", plan["tasks"]), ("milestone", plan["milestones"])):
+        ids = [c["id"] for c in items if isinstance(c, dict) and isinstance(c.get("id"), str)]
+        out += ["%s id %s twice" % (kind, x) for x in sorted({x for x in ids if ids.count(x) > 1})]
+        out += ["%s id %s is an L id with no record in the list" % (kind, x) for x in ids if kind == "task" and ID_RE.fullmatch(x) and x not in have]
+    return out
+
+
+def import_state(raw, carried):
+    """The state the plan's raw state becomes for a created record (draft N3 map); in_work, planned, specified and none open."""
+    return {"done": {"state": "done", "carried": carried}, "held": {"state": "held", "carried": carried},
+            "dropped": {"state": "dropped", "reason": "carried from " + carried}}.get(raw, {"state": "open"})
+
+
+def import_stage(card, raw):
+    """The stage that keeps the board column: board.js::install's column, re-derived by column_of from the new record."""
+    stage = card.get("stage")
+    if raw in ("done", "held", "dropped"):
+        return stage
+    return ("idea" if stage == "idea" else "in_work") if raw == "in_work" else stage or ("specified" if raw == "specified" else "idea")
+
+
+def import_card(data, card, n, by_id, imp):
+    """One task: an L id updates its record (its state stays), another id creates a build record keyed by the old id. Returns
+    (record, column before, column after); `before` is the board's own: the store's state over the plan's stage, as snapshot did."""
+    old = by_id.get(card["id"]) if ID_RE.fullmatch(card["id"]) else None
+    raw = old["state"] if old else card.get("state")
+    before = column_of({"state": raw, "stage": card.get("stage")})
+    rec = old or new_record(data, imp.build, card["title"], imp.session)
+    if not old:
+        rec.update(import_state(raw, imp.carried), key=card["id"])
+        data["records"].append(rec)
+    plain = (("title_ru", card["title"]), ("note_ru", card.get("note")), ("feature", card["feature"]), ("doc", card.get("source")),
+             ("refs", card.get("refs")), ("owner_ids", card.get("ownerIds")), ("question", card.get("question")), ("stage", import_stage(card, raw)))
+    rec.update({f: copy.deepcopy(v) for f, v in plain if v is not None and v != []})  # an empty list is dropped, never stored
+    keys = list(dict.fromkeys(card.get("milestones") or []))
+    if keys:
+        change_field(rec, "milestones", keys, imp.ts, imp.session, False, imp.root, imp.note)
+    change_field(rec, "number", n * GAP, imp.ts, imp.session, False, imp.root, imp.note)
+    return rec, before, column_of(rec)
+
+
+def import_plan(data, plan, imp):
+    """The plan into `data`, in memory: (rows [(card id, record, before, after)], ids of the records with no card)."""
+    first = {r["id"]: r for r in data["records"]}
+    for n, m in enumerate(plan["milestones"], 1):
+        rec = new_record(data, imp.milestone, "milestone " + m["id"], imp.session)
+        rec.update({"key": m["id"], "title_ru": m["title"], **{f: m[k] for f, k in (("note_ru", "note"), ("doc", "source")) if k in m}})
+        change_field(rec, "number", n * GAP, imp.ts, imp.session, False, imp.root, imp.note)
+        data["records"].append(rec)
+    done = [(c["id"],) + import_card(data, c, n, first, imp) for n, c in enumerate(plan["tasks"], 1)]
+    carded = {c["id"] for c in plan["tasks"]}
+    rest = sorted((r for r in first.values() if r["id"] not in carded), key=lambda r: (idnum(r), r["id"]))
+    for n, r in enumerate(rest, len(plan["tasks"]) + 1):  # E2: a record with no card stays and is numbered after the last card
+        change_field(r, "number", n * GAP, imp.ts, imp.session, False, imp.root, imp.note)
+    return done, [r["id"] for r in rest]
+
+
+def import_report(data, rows, done, rest, plan, dry):
+    rank = queue_rank(data["records"], rows)
+    lines = ["%s -> %s column %s/%s rank %s milestones %s" % (c, r["id"], b, a, rank.get(r["id"], "-"), ",".join(r.get("milestones", [])) or "-")
+             for c, r, b, a in done] if dry else []
+    made = sum(1 for c, r, _, _ in done if r.get("key") == c)
+    parity = sum(1 for *_, b, a in done if a == b)
+    return lines + ["cards %d: updated %d, created %d; records without card %d%s; milestones %d; column parity %d/%d" % (
+        len(done), len(done) - made, made, len(rest), " (%s)" % ", ".join(rest) if rest else "", len(plan["milestones"]), parity, len(done))]
+
+
+def cmd_import_board(root, a):
+    def run():
+        rows, data = writable(root)
+        session, rel = need_session(a), a.plan or PLAN_REL
+        plan, causes = plan_read(root, rel)
+        sha, why = plan_sha(root, rel)
+        seen = ["%s (%s)" % (r["id"], r.get("key", "milestone")) for r in data["records"] if r["kind"] == "milestone" or "key" in r]
+        causes = causes + why + (["import-board runs once: the list already holds a milestone record or a key: " + ", ".join(seen[:5])] if seen else [])
+        causes += ["carried names forge/board/plan.json only: --plan is for --dry-run"] if rel != PLAN_REL and not a.dry_run else []
+        shape = shape_causes(plan) if plan else []
+        causes += shape + (id_causes(plan, data) if plan else [])
+        if plan and not shape:
+            carried, ns = CARRIED_PREFIX + (sha or "0000000"), argparse.Namespace
+            src = {"source": "session:" + session, "goal": None, "for_": None}
+            imp = ns(session=session, ts=now_ts(), root=root, carried=carried, note="imported from " + carried,
+                     build=ns(kind="build", topic="build", **src), milestone=ns(kind="milestone", topic="milestones", **src))
+            base = copy.deepcopy(data)  # I3 / AR-14 (as I1): her word is checked against the list as it was, as CI's `check --base` does
+            done, rest = import_plan(data, plan, imp)
+            causes += ["%s: %s" % (r.get("key", r["id"]), p) for r in data["records"] for p in record_problems(r, rows, root, data["records"])]
+            causes += base_problems(data, base)
+        if causes:
+            raise Refuse("import-board writes nothing (card checks wait until the plan's shape is right):\n" + "\n".join(causes))
+        if not a.dry_run:
+            save(root, data)
+        print("\n".join(import_report(data, rows, done, rest, plan, a.dry_run)))
+        return 0
+    return run() if a.dry_run else locked(root, run)  # a dry run writes nothing, so it takes no lock and runs in any checkout
 
 
 def store_or_none(root):
@@ -1485,7 +1635,7 @@ def build_parser():
         if ident:
             s.add_argument("id")
         for f in flags:
-            if f in ("--new", "--all", "--json", "--take-over"):
+            if f in ("--new", "--all", "--json", "--take-over", "--dry-run"):
                 s.add_argument(f, action="store_true")
             else:
                 s.add_argument(f, dest=f.lstrip("-").replace("-", "_") + ("_" if f == "--for" else ""))
@@ -1497,6 +1647,7 @@ def build_parser():
         "--release", "--note", "--take-over", "--title-ru", "--note-ru", "--feature", "--milestones", "--stage", "--question", "--resolve",
         "--before", "--after", ident=True)
     cmd("owner-set", "--priority", "--release", "--milestones", "--before", "--after", "--word", "--by", ident=True)
+    cmd("import-board", "--plan", "--dry-run")
     cmd("list", "--topic", "--kind", "--state", "--for", "--all", "--grep")
     v = cmd("view", "--for", "--json")
     v.add_argument("--release", action="store_true")
@@ -1507,7 +1658,7 @@ def build_parser():
     return p
 
 
-COMMANDS = {"add": cmd_add, "repeat": cmd_repeat, "set": cmd_set, "owner-set": cmd_owner_set, "list": cmd_list, "view": cmd_view,
+COMMANDS = {"add": cmd_add, "repeat": cmd_repeat, "set": cmd_set, "owner-set": cmd_owner_set, "import-board": cmd_import_board, "list": cmd_list, "view": cmd_view,
             "line": cmd_line, "check": cmd_check, "reseal": cmd_reseal, "ids": cmd_ids}
 
 

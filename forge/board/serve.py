@@ -210,6 +210,9 @@ def change(body):
             task["priority"] = priority
     else:
         raise ValueError("Неизвестное действие.")
+    # N4 (F6 narrowed): after import-board the order lives in the store, so a plan.json write would be silently lost; N5 removes this.
+    if any(r["kind"] == "milestone" for r in json.loads(STORE.read_bytes())["records"]):
+        raise ValueError("Доска переезжает в список работ: эта правка откроется с новой доской")
     save(plan)
 
 
