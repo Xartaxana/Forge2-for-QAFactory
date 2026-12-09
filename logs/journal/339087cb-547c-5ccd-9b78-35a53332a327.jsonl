@@ -1895,3 +1895,6 @@
 {"ts": "2026-12-09T10:54:24Z", "task": "t-9924JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a4829781cc18f76d4 node: L-203HOU reviewed:c0394c5"}
 {"ts": "2026-12-09T10:54:24Z", "task": "t-9925JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:afe189e35092b0907 node: L-203HOU reviewed:c0394c5"}
 {"ts": "2026-12-09T10:54:24Z", "task": "t-9926JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a45eea4cf68f0e590 node: L-203HOU reviewed:c0394c5"}
+{"ts": "2026-12-09T10:54:57Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-09T10:55:01Z", "task": "t-9927JGZ", "event": "prepare", "by": "lead", "note": "prepared: designer t-9927JGZ", "issued": true, "role": "designer", "owns": ["forge/specs/drafts/20261209-p3b-6-draft.md (new)"], "dod": "`python -B forge/tools/refs.py check`"}
+{"ts": "2026-12-09T10:55:11Z", "task": "t-9927JGZ", "event": "dispatch", "by": "lead", "note": "role:designer handle:acaed0cc973d7b024 node: L-203HOU"}
