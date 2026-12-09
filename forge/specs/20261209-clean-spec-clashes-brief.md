@@ -1,0 +1,28 @@
+# Clean-spec clashes after fold round 3 (Lead brief, 09.12.2026, L-203HOU)
+
+Source: ten scouts' digests of the clean spec, `forge/specs/reviews/20261209-clean-spec-digests.md` (section 7 of each digest lists clashes still in the text). The Architect's message to the Lead of 09.12.2026 14:04 names the clashes that change behaviour. Its text, verbatim:
+
+> Ten scouts' digests of the clean spec are saved verbatim in forge/specs/reviews/20261209-clean-spec-digests.md; section 7 of each lists clashes still in the text. The ones that change behaviour, for a reader pass or a fork to me:
+> 1) C4-1: a launch error in live mode is a dead end with the dead_end question in one paragraph and plain `stopped` (door "run the profile step") in the edges.
+> 2) C4-1: fix rounds spent -> `to_report`, go on (fix round) vs "rounds spent -> no_move" (after_critic).
+> 3) A36 still says the explore launch runs after product; A26 K28 says no explore after product. A26 wins (my reading, used in the description): A36's text follows.
+> 4) knowledge.yaml place: C4-14 R8 `<work_root>/knowledge.yaml` vs C4-15 / frame 2g `.light-factory/knowledge.yaml`.
+> 5) C3-3 gate table has no rows for G3.5, G4.6, G5.4, G6.4, D4 that the stage rows name; `empty: no_bugs` has no row in the empty-outcome kinds.
+> 6) A5 "waivable by her standing word" vs A10 "a stop is waived only by her answer": by D-57 R3 3 an explicit option, never free words; one wording.
+> 7) Stale: part headers (2, 2b, 3, 3b) name the plan at its old path as a live pointer; frame section 6 seams call night mode and the agent-led path future; C2-1 K5 amend range "A1-A35 and A37" leaves A36 out; C4-9/10/11/15 cite drafts now under forge/archive; part3 section 4 gap notes still say "conductor"; A26 "F74 status: stage-2 half withdrawn" beside the full stage-2 look.
+> 8) Money: part2 "no money figure in any file" vs C2-7/C2-8 writing price per run into measure/runs: by D-59HOU a price in measure/ is the measure side, but C0-4 "keys matching cost|usd|price are dropped before any repo write" contradicts C2-7: needs one sentence.
+
+## Two drafts in parallel (disjoint passages)
+
+| draft | scope |
+|---|---|
+| K1 behaviour | items 1-6 and 8. Each item: which text is later or holds the owner's or a decision's word (W-, D- ids read in `forge/owner-words.yaml` through `python -B forge/tools/words.py`), then either Old/New passages where one reading is settled by a later text or a decision, or a fork to the Architect with options and a recommendation. Item 3: the Architect's reading (A26 wins) is given; write A36's passages. |
+| K2 stale | item 7, plus every other clash in section 7 of the ten digests that the Architect did not list and that a reader pass can settle (a stale pointer, a count, a dead path, a word left from a removed mechanism). A clash that changes behaviour goes to section 3 as a fork for K1's round, never decided. |
+
+A passage of K1 never touches a sentence K2 rewrites: K2 leaves C4-1, A36, A26 K28, C4-14 R8, C4-15, frame 2g, C3-3's gate table, A5, A10, part2's money sentence, C0-4, C2-7, C2-8 to K1 (it lists any stale words it sees there for K1).
+
+## Draft form
+- The file is `forge/specs/drafts/20261209-clash-<K1|K2>-draft.md`, at most 40,000 bytes.
+- Passages **P3K1-<n>** (K1) or **P3K2-<n>** (K2), `<part>, <card, section>`. Old: «...» New: «...». One Old per passage, byte-exact and unique in its live part.
+- Sections: 1 scope and checks (variety walk, factory/RULES.md headings touched, checks altered: expected none); 2 passages; 3 forks (options, what each costs, a recommendation); 4 for the Lead (amended-by lines, shared sentences); 5 trail.
+- Applied by the Lead with `python3 /tmp/claude-0/s/162320899550/scratchpad/apply-7/apply2.py <draft> [--write]` (its id pattern takes `P3K1-<n>`, `P3K2-<n>`).
