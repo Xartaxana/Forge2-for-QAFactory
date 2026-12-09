@@ -2,14 +2,14 @@
 
 **Adds:** A24 (replaces the stage-2 half of A36), A25 (new, factory phases 3-4), B14 (new, forge phase 1); forks F107-F109. **Not here:** the import of old ideas and lessons into the work list (B11; waits for a scout's inventory); any old team machinery (piles, batches, freezing, file zones, clone letters, the journal's merge validator, the old worktree sweep -- a light sweep returns in the sibling card B17 (returned after the owner's questions about what was dropped), and B14 rule 6 points to it); any price figure.
 
-**Frame invariants touched:** AR-10 told at entry (A24's leave filter and look line, A25's G4.2 branch, B14's refusals line); AR-29 code judges presence, never meaning (A24: a beyond record exists; A25: a replay or a reason exists, `expects` ids resolve; B14: take-over reasons are never judged); P20 an expectation never from code or screen (A25); P24 regression handed over in the default story pass (A25: the in-story replay is the story's own check, not the project's regression); P26 code records evidence (A25: `evidence.py replay`); AR-14 one writer per store (B14: ids issued by `journal.py`, takes by `worklist.py`); AR-15 one secret table (A25 scans replays with it); AR-27/AR-28 unknown never read as zero (B14: no session id never guessed; an unreadable `git status` never read as a clean tree; neighbours unknown never read as none). Gate rows: the frame holds 42 (section 3, counted 09.12.2026: X 7, G 30, OB 1, D 3, W 1; X7 added by the spec walk phase 1, 08.12.2026; G1.5 and OB.1 applied 09.12.2026), with part 4-3's five rows (G3.5, G4.6, G5.4, G6.4, D4) 47, under F9's ceiling: `forge/budgets.json` `gate_rules` 50, raised from 45 by W-409JGZ, three slots free; a new row in these cards takes a free slot only by a critic-reviewed passage, and past 50 goes to the owner as a fork, never added; this part adds none -- A24 uses X1 with a leave filter, A25 (deferred to the last phase) would widen G4.2 (F108 (b)).
+**Frame invariants touched:** AR-10 told at entry (A26's leave filter and look line, A25's G4.2 branch, B14's refusals line); AR-29 code judges presence, never meaning (A26: a beyond record exists; A25: a replay or a reason exists, `expects` ids resolve; B14: take-over reasons are never judged); P20 an expectation never from code or screen (A25); P24 regression handed over in the default story pass (A25: the in-story replay is the story's own check, not the project's regression); P26 code records evidence (A25: `evidence.py replay`); AR-14 one writer per store (B14: ids issued by `journal.py`, takes by `worklist.py`); AR-15 one secret table (A25 scans replays with it); AR-27/AR-28 unknown never read as zero (B14: no session id never guessed; an unreadable `git status` never read as a clean tree; neighbours unknown never read as none). Gate rows: the frame holds 42 (section 3, counted 09.12.2026: X 7, G 30, OB 1, D 3, W 1; X7 added by the spec walk phase 1, 08.12.2026; G1.5 and OB.1 applied 09.12.2026), with part 4-3's five rows (G3.5, G4.6, G5.4, G6.4, D4) 47, under F9's ceiling: `forge/budgets.json` `gate_rules` 50, raised from 45 by W-409JGZ, three slots free; a new row in these cards takes a free slot only by a critic-reviewed passage, and past 50 goes to the owner as a fork, never added; this part adds none -- A26 uses X1 with a leave filter, A25 (deferred to the last phase) would widen G4.2 (F108 (b)).
 
 **Checks added or altered** (owner served; class as frame section 3):
 
 | Check | Card | Owner | Class |
 |---|---|---|---|
-| `product` leaves a `findings (kind: beyond)` row or `nothing_beyond` with its reason, each written at `product`; a goal row never counts (X1, filtered leave) | A24 | data | presence |
-| `--launch explore` only at `reds` | A24 | data | shape |
+| `product` leaves a `findings (kind: beyond)` row or `nothing_beyond` with its reason, each written at `product`; a goal row never counts (X1, filtered leave) | A26 | data | presence |
+| `--launch explore` only at `reds` | A26 | data | shape |
 | a manual obligation has tool evidence AND a replay or `no_replay: <why>` (G4.2 manual branch) | A25 | data | presence |
 | a stored replay holds no secret (read whole, over its bytes), is not empty, names live `expects` ids; kept as a byte copy with its sha256, any size; size and encoding never refused (ruling Л) | A25 (`evidence.py`) | data | safety, shape, xref |
 | replay expectations come from the requirement, not the screen | A25 (G4.C criterion) | judgment (critic); the person at handover | - |
@@ -22,12 +22,11 @@
 | a closing event on a task already closed prints the earlier close | B14 (C1-4) | data | presence (advice) |
 | neighbours, dirty hand files, refusals printed at start | B14 (B2) | data | presence (advice) |
 
-**Variety walk delta** (forms of the frame's walk): axis 3: held by role -- a replay's run command is named on its evidence row by the performer (no step language in code); unknown value -> `no_replay: <why>`. Axis 3 also: a replay of any size or encoding kept (ruling Л); a runner form a helper, an exit-code verdict named (ruling Е). Axis 6: replays under key `evidence_place` (S2); report items are facts and default-form items (C3-5, ruling А). Axis 9: the person's `retry` at the dead end passes the rewrite threshold (ruling К). Other axes: none (A24 moves a look inside a stage; B14 is forge-side).
+**Variety walk delta** (forms of the frame's walk): axis 3: held by role -- a replay's run command is named on its evidence row by the performer (no step language in code); unknown value -> `no_replay: <why>`. Axis 3 also: a replay of any size or encoding kept (ruling Л); a runner form a helper, an exit-code verdict named (ruling Е). Axis 6: replays under key `evidence_place` (S2); report items are facts and default-form items (C3-5, ruling А). Axis 9: the person's `retry` at the dead end passes the rewrite threshold (ruling К). Other axes: none (A26 moves a look inside a stage; B14 is forge-side).
 
 ## 2. Cards
 
 ### A24 The look beyond the requirements: stage 2's own work, the stage-5 launch kept
-- amended by: A26 (cards whose `amends:` line names this card; read them with it)
 - merged into A26 (part 6), the look beyond the requirements: its rules stand there once.
 
 ### A25 A manual pass leaves its replay: the script kept, replayed by the test runner, handed over as regression (F107, F108)

@@ -203,7 +203,7 @@ Owner: data = code; judgment = a role, accepted a tier above; intent = the perso
 | D3 | each `questions` row cites only document/form ids in its `ask.py` field, checked at exit (2c `when`); the `dead_end` text code fills (2a) is outside it; a working-file request returns to the performer (1v issue rule 3) | questions | data | xref | debt |
 | W1 | each read and typed-field reader has a producer, each leave a reader (CI) | stage rows, schema | data | xref | CI red |
 
-Gate rows amended by pointer: X1 by A24; X2, X6 by A36; X4 by A24, A26, A28, A36; X3, X5 by none; G1.1 by A37 (cards whose `amends:` line names the row; read them with it).
+Gate rows amended by pointer: X1 by A26; X2, X6 by A36; X4 by A26, A28, A36; X3, X5 by none; G1.1 by A37 (cards whose `amends:` line names the row; read them with it).
 
 The critic sits only in G3, G4, G6 (stage row column). A red cause, its root cause and the evidence that tells the readings apart, the grouping of reds into one bug per root cause, a duplicate verdict, a reason, critical mark or `holds` is the performer's judgment: code checks presence and row-set membership (AR-29); critic or person accepts it (at `reds`, which has no critic (W-410JGZ), the person at G5.P, and the G6 critic reads the drafts at G6.C; a red explained by a filed bug (`known_bug`) raises no stop on its own: beside drafts the `bug_or_not` body lists it, with none she reads it in the report's Product bugs at G6.P, before anything goes outward).
 

@@ -85,9 +85,10 @@ Form: **R7-n** <part>, <card or section> (hit). Old: «...» New: «...». `New:
 **R7-29** part6, section 1, frame invariants, AR-23 (carry 12, F6). Old: «AR-23 empty is a row (`nothing_beyond` with `tried`)» New: «AR-23 empty is a row (`nothing_beyond` with its reason)»
 
 **R7-30** part6, section 1, checks table, the `tried` row (carry 12, F6; the row and its line end leave). Old: «| `nothing_beyond` carries at least one `tried` entry | A26 (C3-1 `record.py`) | data | presence |
-» New: «»
+» New: «| `nothing_beyond` carries its reason | A26 (C3-1 `record.py`) | data | presence |
+»
 
-**R7-31** part6, section 5, the A24 entry (h36; a historical record of this part, so one merged note; it also carries the stale `--tried` and "the same words land in" a fix round that the merge replaced, F6). Old: «A24 (context line, `--tried`; F114 changes "not done at stage 5" to a debt; the filter's empty outcome scoped to the exiting stage, K3, the `nothing_beyond` edge, the cut close line -- the same words land in part 5's own fix round)» New: «A24 (merged into A26 above)»
+**R7-31** part6, section 5, the A24 entry (h36; a historical record of this part, so one merged note; it also carries the stale `--tried` and "the same words land in" a fix round that the merge replaced, F6). Old: «A24 (context line, `--tried`; F114 changes "not done at stage 5" to a debt; the filter's empty outcome scoped to the exiting stage, K3, the `nothing_beyond` edge, the cut close line -- the same words land in part 5's own fix round)» New: «A24 (merged into A26 above; with it A26 amends A1 (`explore` row at `reds` only), A12 (tools row), frame 2b (one leave filter), frame 3 X1 and G3.1 readings)»
 
 **R7-32** part6, section 6, the readers line of the cards amended by pointer (h37; A26 no longer amends A24, whose text it now holds). Old: «- part 5 (A24) and part 8 (A28 (d)): amended by pointer here; their own fix rounds write the text in place» New: «- part 8 (A28 (d)): amended by pointer here; its own fix round writes the text in place»
 
@@ -228,3 +229,22 @@ Touched: the live parts named in section 1 (non-heading lines only). Grep -i `li
 - Q2 -> reword, passage R7-44 below (carry 12 sibling S12; the words of A26's heading).
 
 **R7-44** part6, head Intent (S12; carry 12, D-57HOU). Old: «a nothing-found with the list of what was tried, an answer» New: «a nothing-found with its reason (what was tried when given), an answer»
+
+## Lead r2 (critic forge/specs/reviews/20261209-fold2-RP-review.md F1-F4 taken as written)
+- F3: R7-30 keeps a row for the reason check (the first option). F2: R7-31 names A24's other targets; R7-46, R7-47 below. F1: R7-45. F4: R7-48, R7-49.
+
+**R7-45** part6, A26 STAGE 2 `context.py` line at `product` (critic F1). Old: «--reason "<why>" --tried "<a look>"...`".» New: «--reason "<why>"`, what was tried as `--tried "<a look>"...` when given".»
+
+**R7-46** part4-3 section 4 index, C4-1 (critic F2). Old: «approval writes knowledge; new-requirements ask) <- A1, A2, A3, A5, A12, A14, A19, A36;» New: «approval writes knowledge; new-requirements ask; the plan-stop move) <- A1, A2, A3, A5, A12, A14, A19, A26, A36;»
+
+**R7-47** part6 section 5, the C-card bullet (critic F2 same class; carry 12). Old: «- C3-1 (`outcome` + `open`, `bug`; fields `bug`, `seen`; `nothing_beyond` `tried`); C3-2 (craft sets, `reds` filter, context); C3-3 (X4, `no_unresolved`, `flaky` needs); C3-5 (facts list and default-form item "Looked at beyond the requirements"); C4-1 (explore X4);» New: «- C3-1 (`outcome` + `open`, `bug`; fields `bug`, `seen`; `nothing_beyond` with its reason); C3-2 (craft sets, `reds` filter, context); C3-3 (X4, `no_unresolved`, `flaky` needs); C3-5 (facts list and default-form item "Looked at beyond the requirements"); C3-8 (`common_logic` dropped, `person_word` `needs`); C4-1 (explore X4; the plan-stop move); C4-3 (`bug_or_not` sections `beyond`, `proposed_tests`; `ask.py answer` writes the requirement row);»
+
+**R7-48** part4, stub `amended by:` line (critic F4; M 3a). Old: «### A4 Looks beyond the requirements
+- amended by: A24 (cards whose `amends:` line names this card; read them with it)
+» New: «### A4 Looks beyond the requirements
+»
+
+**R7-49** part5, stub `amended by:` line (critic F4; M 3a). Old: «### A24 The look beyond the requirements: stage 2's own work, the stage-5 launch kept
+- amended by: A26 (cards whose `amends:` line names this card; read them with it)
+» New: «### A24 The look beyond the requirements: stage 2's own work, the stage-5 launch kept
+»
