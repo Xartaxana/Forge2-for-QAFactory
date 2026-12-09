@@ -1,0 +1,15 @@
+# Pass 3 carries for the 2 (c) fold and the section 3 round (Lead, 09.12.2026, L-203HOU)
+
+Collected from the R2 (a)/(d) designers t-9907JGZ..t-9912JGZ and critics t-9913JGZ..t-9915JGZ; the drafts are in forge/archive/pass3-drafts.
+
+1. F60 (a)'s spent -> `no_move` branch is in no card; fold it into C4-1. Then move frame section 7 (Forks) to the history and drop part3's "Rests on: frame ... 7" pointer (critic t-9913JGZ F5, F6).
+2. F117's W-210 B14/B18 paragraph has no card in parts 6-7: fold it into B18 (part9).
+3. A27's two `origin` data values (a plan record, t-1965 F12) stay until the C3-3 fold.
+4. part3 C3-4 "(small choice, section 4)" points at nothing; part3b header lines on readers.
+5. part10's header says five cards but the file also holds A37.
+6. part8 section 6 gate counts read 40/45 against 42/47.
+7. part4b-3's header says B11-B13 but the file holds only B11.
+8. part4b: B9 "waits" and B1 eval lines in sections 5 and 6 are stale.
+9. Draft-local ids left in part3, part4-2 and part8 (LQ3-2 (a)): the fold designers replace them, each resolving the carrier before counting.
+10. Two owner words without a registry id: part8 A30 amends "the owner's word 26.11"; part10 A33 L19 "owner 25.11 ~21:01".
+11. L-205JGZ: one example sentence in the free request (W-213): regression on request, P24.
