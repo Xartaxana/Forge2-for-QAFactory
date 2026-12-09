@@ -1,5 +1,7 @@
 # Go follow-ups: the spec and the rules follow D-40 -- L-154 items 1, 2, 3 and the stale half of 5 (designer draft, t-9720, r2)
 
+status 09.12.2026: applied to spec part 2 at 3b4f30b (C1-8, C1-9, G1-G41; last round ffe6306, D-44); archived as history. The cards' builds stay with L-154.
+
 ## Revision r2
 
 Verdict `forge/specs/reviews/20261208-go-followups-review.md` (critic t-9728, unfit: N1 blocking) and the Lead's rulings of 08.12.2026 (section 4b). A full rewrite: section 1 and both cards are touched; passages G1-G3, G5-G15, G17-G27 are byte-identical to r1.

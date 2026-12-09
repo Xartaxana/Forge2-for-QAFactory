@@ -1,5 +1,7 @@
 # Go follow-ups, the cards C1-8 and C1-9 and the passages for C1-5, C4-10, C4-11 (designer draft t-9720, r2)
 
+status 09.12.2026: applied to spec part 2 at 3b4f30b (C1-8, C1-9, G1-G41; last round ffe6306, D-44); archived as history. The cards' builds stay with L-154.
+
 Section 3 of `forge/specs/20261208-go-followups-draft.md`, kept apart to hold both files under 40,000 bytes; the rulings of the forks are in that file's section 4b, the revision lines (r2, findings N1-N10 of `forge/specs/reviews/20261208-go-followups-review.md`) in its `## Revision r2`. Both cards are rewritten whole in r2; section 3b is new (N9).
 
 ## 3. Cards (home: spec part 2 after C1-7; at apply the Lead demotes these headings to `####` with "(home moved to spec part 2)", as C4-11's draft was)

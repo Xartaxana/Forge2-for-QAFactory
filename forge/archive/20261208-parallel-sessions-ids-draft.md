@@ -1,5 +1,6 @@
 # Parallel sessions: session-unique W/D/L and t- ids -- designer draft t-9714, cut r3 (t-9731)
 
+status 09.12.2026: applied in code and rules (L-89 done at 7fbab35: ids N1, N2, N4, N5 as L-163JGZ); archived as history. The line below is the r3 status as written.
 status: draft r3 for Lead acceptance; nothing here is applied. A resubmission cut to the ids half by D-43 (W-390); the critic re-reviews the cut. Q1 is ruled by the owner (W-390); Q4-Q5 by the Lead, as recommended; Q6 is L-158. Q8-Q10 ruled by the Lead (5b). Every card is written for the ruled or recommended options.
 designer: resubmission t-9714 (r3 by t-9731; r2 at e1c8712 re-reviewed by critic t-9729)
 manifest-skip: factory/ -- the draft touches no factory path; manifest-skip: exam zone (measure/seeded, measure/runs) -- non-goal of the brief, read only.
