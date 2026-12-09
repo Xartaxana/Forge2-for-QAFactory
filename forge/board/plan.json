@@ -334,6 +334,7 @@
     {"id": "L-195HOU", "feature": "arch", "title": "Чистка: критик на черновик SL-1..SL-33 как на план, затем наложение со швами раздела 5", "source": "worklist.yaml", "ownerIds": ["W-418JGZ", "D-52HOU", "D-53HOU"]},
     {"id": "L-196JGZ", "feature": "arch", "title": "Номера находок из черновиков в C4-9, C4-1, C4-8 заменить смыслом (после наложения черновиков на C4-1)", "source": "worklist.yaml"},
     {"id": "L-197JGZ", "feature": "arch", "title": "Повторный прогон 2: второй отказ с блокером (граница D-51HOU в RW2-6, -7, -12) -- к Архитектору", "source": "worklist.yaml", "ownerIds": ["D-51HOU"]},
+    {"id": "L-198JGZ", "feature": "arch", "title": "Чтение журнала гейтами: второй отказ с блокерами (F6 три места XR, F3 счёт попыток) -- к Архитектору", "source": "worklist.yaml", "ownerIds": ["D-41"]},
     {"id": "L-162JGZ", "feature": "dispatch", "title": "Двери в текстах отказа, называющих номер записи: refs, carry, words, pre-push", "source": "worklist.yaml"},
     {"id": "L-163JGZ", "feature": "dispatch", "title": "Номера записей N2: вопрос Архитектору после второго отказа критика", "source": "worklist.yaml", "ownerIds": ["W-390"]},
     {"id": "L-164JGZ", "feature": "arch", "title": "После внесения повторного прохода: три уточнения (повисшая отправка, повтор с отказом, нечитаемый хост) и вопрос Архитектору о неисправимом долге X5", "source": "worklist.yaml", "ownerIds": ["D-45HOU", "D-47HOU", "D-49HOU"]},
