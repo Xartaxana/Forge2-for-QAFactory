@@ -27,7 +27,7 @@ import journal  # one OS lock form with the journal (B14): take_lock, jdir, the 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REG = "forge/owner-words.yaml"
-PLAN = "forge/specs/20261125-forge2-light-factory-plan.md"
+PLAN = "forge/archive/20261125-forge2-light-factory-plan.md"  # slimming pass 3: history lives in forge/archive, keys still resolve there
 BOOT = "forge/BOOT.md"
 PRINCIPLES = "forge/PRINCIPLES.md"
 P_FILES = ("CLAUDE.md", "forge/COORDINATOR.md", BOOT)  # plus .claude/agents/*.md; a missing file is skipped
@@ -368,7 +368,8 @@ def boot_line(root, s):
             return "exempt:%d" % i
     if m:
         return {True: "ok", False: "plan id absent: " + m.group(1), None: "plan copy unreadable"}[plan_key_ok(root, m.group(1))]
-    return "uncited line"
+    # a BOOT (P<n>) is judged by principle_findings (BOOT is in P_FILES): a second reader printed the red line twice
+    return "ok"
 
 
 def boot_findings(root):
@@ -428,16 +429,44 @@ def judged_texts(rec):
                 yield k, t
 
 
+def carrier_name(tok, root):
+    """The carrier file of a `file:line` token, normalised and repo-relative (an in-repo absolute path made relative); None when
+    it lies outside the repository. The one derivation of carrier_exempt and twin_note (t-9940JGZ F3: a copy dropped the relative step)."""
+    name = tok.rsplit(":", 1)[0].replace("\\", "/")
+    if name.startswith("/"):  # the tokenizer starts a token after a drive colon, so no token carries a drive letter
+        name = os.path.relpath(name, root).replace("\\", "/")
+        if name.startswith("../") or name == "..":
+            return None
+    return os.path.normpath(name).replace("\\", "/")
+
+
 def carrier_exempt(tok, root, pinned):
     """A line reference inside `carrier` passes only when its file is a pinned row of forge/specs/SOURCES.md (`pinned`: repo-relative
     paths) or lies outside the repository (an absolute path not under `root`); a carrier into a living file is judged."""
-    name = tok.rsplit(":", 1)[0].replace("\\", "/")
-    if name.startswith("/"):  # the tokenizer starts a token after a drive colon, so no token carries a drive letter
-        rel = os.path.relpath(name, root).replace("\\", "/")
-        if rel.startswith("../") or rel == "..":
-            return True
-        name = rel
-    return os.path.normpath(name).replace("\\", "/") in pinned
+    name = carrier_name(tok, root)
+    if name is None:
+        return True
+    return name in pinned or twin_state(name, root) == "archived"
+
+
+def archive_twin(name):
+    """forge/specs/<rest> -> forge/archive/<rest> (reviews/ and recon/ included: one rule); None for any other path. Slimming
+    pass 3: moved history is outside every check but "the path exists", so a line number after it is not judged."""
+    return "forge/archive/" + name[len("forge/specs/"):] if name.startswith("forge/specs/") else None
+
+
+def twin_state(name, root):
+    """`archived` (absent under forge/specs, present at its archive twin), `absent` (at neither), else None."""
+    twin = archive_twin(name)
+    if twin is None or os.path.exists(os.path.join(root, name)):
+        return None
+    return "archived" if os.path.exists(os.path.join(root, twin)) else "absent"
+
+
+def twin_note(k, tok, root):
+    """The two paths a `carrier` line reference into a vanished spec names, for the red text; empty for any other field or token."""
+    name = carrier_name(tok, root) if k == "carrier" else None
+    return " (absent at %s and at %s)" % (name, archive_twin(name)) if name and twin_state(name, root) == "absent" else ""
 
 
 def line_refs(rec, root, pinned, tokens_of):
@@ -452,7 +481,7 @@ def line_ref_problems(root, rec):
     try:
         import refs  # lazy: refs imports words
         pinned = refs.pinned_sources(root)
-        return ["%s cites a line reference %s: write path::symbol or a key, never a line number" % (k, tok)
+        return ["%s cites a line reference %s%s: write path::symbol or a key, never a line number" % (k, tok, twin_note(k, tok, root))
                 for k, tok in line_refs(rec, root, pinned, refs.line_ref_tokens)]
     except Exception as e:
         return ["cannot judge line references: %s" % e]
