@@ -4,6 +4,7 @@ from urllib.parse import parse_qs
 
 import words
 
+# a parse key of board-answer carriers in forge/owner-words.yaml, kept after the board file moved to forge/archive (phase 4); never opened as a path
 BOARD_ANSWER = "forge/board/plan.json#question?"
 
 
