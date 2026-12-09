@@ -347,6 +347,7 @@
     {"id": "L-209JGZ", "feature": "arch", "title": "Обязанности, которые держат только построенные карточки, до их переноса в архив (шаг 2b) — архитектор", "source": "worklist.yaml", "ownerIds": ["D-59HOU"]},
     {"id": "L-210JGZ", "feature": "design", "title": "Ключ automation.selection: что автоматизировать — своя строка проекта; держим открытым, не строим сейчас", "source": "worklist.yaml"},
     {"id": "L-211JGZ", "feature": "design", "title": "Ремесло качества в пользовании и производительности (поздние фазы 13–14); держим открытым, не строим сейчас", "source": "worklist.yaml"},
+    {"id": "L-212JGZ", "feature": "carry", "title": "carry.py check красный: 19 старых находок в журналах переноса и calibration.md (вне чистки 3)", "source": "worklist.yaml"},
     {"id": "L-204HOU", "feature": "arch", "title": "Одно описание фабрики для владелицы со схемами — архитектор", "source": "worklist.yaml", "ownerIds": ["W-424HOU"]},
     {"id": "L-162JGZ", "feature": "dispatch", "title": "Двери в текстах отказа, называющих номер записи: refs, carry, words, pre-push", "source": "worklist.yaml"},
     {"id": "L-163JGZ", "feature": "dispatch", "title": "Номера записей N2: вопрос Архитектору после второго отказа критика", "source": "worklist.yaml", "ownerIds": ["W-390"]},
