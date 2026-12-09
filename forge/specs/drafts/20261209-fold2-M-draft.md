@@ -135,7 +135,7 @@ Form: **M-n** <part>, <card, section>. Old: «...» New: «...».
 
 **M-39** part6, free agent cost (Q2). Old: «Cost: one `--tried` per nothing-found» New: «Cost: one `--reason` per nothing-found»
 
-**M-40** part6, third question (A24's). Old: «the `data` entry names a file; stays.» New: «the `data` entry names a file; stays. `rows.py` -- the W1 filter check, a helper at the factory's build, never run in the project; stays. The stage-2 look adds to these tools: `exit_check.py` the X1 leave filter (gate), `record.py empty --reason` (helper), `context.py` the look line (helper, prints and never limits), `run_stage.py` no explore step after `product` (kept by the owner, W-353) (plan spec-walk ruling З).»
+**M-40** part6, third question (A24's; F5). Old: «the `data` entry names a file; stays.» New: «the `data` entry names a file, and How checked carries X1 with the filter (A21); stays. `rows.py` -- the W1 filter check, a helper at the factory's build, never run in the project; stays. The stage-2 look adds to these tools: `exit_check.py` the X1 leave filter (gate), `record.py empty --reason` (helper), `context.py` the look line (helper, prints and never limits), `run_stage.py` no explore step after `product` (kept by the owner, W-353) (plan spec-walk ruling З).»
 
 ### 2h. A26 test
 
@@ -164,6 +164,14 @@ Form: **M-n** <part>, <card, section>. Old: «...» New: «...».
 **M-51** part6, carry line L38 (Q2). Old: «| `nothing_beyond` needs `tried`; `matched` rows are their own list |» New: «| `nothing_beyond` carries `tried` when given (D-57HOU); `matched` rows are their own list |»
 
 **M-52** part6, carry line L45. Old: «`findings` `kind: beyond|proposed_test` (A4), questions by `ask.py`» New: «`findings` `kind: beyond|proposed_test` (QUESTIONS), questions by `ask.py`»
+
+**M-53** part6, A26 amends C3-5 (F3 (b)). Old: «the `nothing_beyond` reason with its tried list;» New: «the `nothing_beyond` reason, with what was tried when given;»
+
+**M-54** part6, A26 STAGE 5 `reds` context line (F1). Old: «nothing found: `nothing_beyond` with `--tried`; each red:» New: «nothing found: `nothing_beyond` with `--reason` (what was tried as `--tried` when given); each red:»
+
+**M-55** part6, A26 STAGE 5 `--group explore` context line (F1). Old: «nothing found: `nothing_beyond` with `--tried`; only your own open places are yours» New: «nothing found: `nothing_beyond` with `--reason` (what was tried as `--tried` when given); only your own open places are yours»
+
+M-53 (line of M-13), M-54, M-55 (line of M-17): Grep `-o` count 1 each in part6, disjoint from the other Olds of their line; no C3 group writes in A26.
 
 Old uniqueness (Grep `-o`, per part, every Old or range end; each count 1): part4 "- amends: C3-8 kind `common_logic` dropped" 1, "plan 1д p3-4, v1.8; plan v1.10 F7, F17." 1; part5 "- amends (every A36 line not named here stands):" 1, "| A4, this card, ruling А." 1; part6: every Old and range end of M-3..M-52 counted 1 in three alternation Greps (Trail); M-3 by `^### A26` 1, M-4 by "A36 and A24 stand whole" 1. Every Old was copied from a Read of its line. Overlaps: none (M-6, M-7, M-8 sit in one line, disjoint; M-12's range ends in the line before M-13's Old). Apply order: any. M-1, M-2, M-12 use the range form.
 
@@ -196,7 +204,7 @@ Grep `\bA4\b` / `\bA24\b` (case-sensitive) over the checkout less forge/archive:
 - factory/ 0, .claude/ 0 (Grep -i `\bA(4|24|26)\b`).
 - Readers-search blind spots (critic.md): Grep `spec-part(4|5|6)\.md` over dispatch.py READER_ROOTS less RECORDS: forge/board/plan.json 11, forge/refs.json 3, forge/tests/test_refs.py 1 (fixture), forge/archive 64 in 41 files (history); file names unchanged: unchanged. Heading title "The craft of the two looks" read by no tool (Grep -i: part6 2 = heading and part intro, archive 1).
 
-### 3d. Forks (questions)
+### 3d. Forks (r1: all ruled -- Q1 phase-2 with "built with", the Architect 13:00, M-27; Q2 (a) and Q3 (a), the Lead; the r0 text below is kept as the record)
 - Q1 the merged card's phase (board A4 phase-2, A26 phase-2, A24 phase-4): (a) phase-2 -- recommended: A26 (phase-2) already rests on A24's filter (EXIT "at `product` the STAGE 2 filter", deps), so the stage-2 look is built with it; cost: C4-1's route change and the X1 filter land in phase 2; (b) phase-4 -- A26's craft and A4's questions wait two phases; (c) the Lead/Architect splits the build portion, one card. Not decided here.
 - Q2 the `--tried` refusal (applied as (a) in M-10, M-18, M-28, M-35, M-38, M-39, M-43, M-51): (a) it leaves -- carry 12 ("remove it at A26's fold"), rulings 3 item 5 / D-57HOU, and A24's own sentence naming A26 ("free words stored when given and never required (D-57HOU)"), which the brief's rule reads as "a sentence says otherwise"; (b) keep A26's refusal (the later card) -- then those eight passages revert to A26's words and A24 K3 is rewritten instead. Recommended (a).
 - Q3 A24's report fact `not done at stage 5: no goal named` (REPORT, K32) beside F114 (a), which makes the `reds` look a debt (part6 section 5: "F114 changes "not done at stage 5" to a debt"): (a) keep the words (they name the explore launch's group; `reds`' own look is owed by EXIT (4)) -- recommended, nothing new; (b) reword the fact to the explore launch only. Kept as (a).
