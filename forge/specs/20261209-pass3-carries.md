@@ -13,3 +13,6 @@ Collected from the R2 (a)/(d) designers t-9907JGZ..t-9912JGZ and critics t-9913J
 9. Draft-local ids left in part3, part4-2 and part8 (LQ3-2 (a)): the fold designers replace them, each resolving the carrier before counting.
 10. Two owner words without a registry id: part8 A30 amends "the owner's word 26.11"; part10 A33 L19 "owner 25.11 ~21:01".
 11. L-205JGZ: one example sentence in the free request (W-213): regression on request, P24.
+12. R3 5's `--tried` refusal stands in A26 itself (part6), outside the p3b-5 scope: remove it at A26's fold (t-9920JGZ Q5).
+13. Before 2 (b) moves the built cards, one scout lists duties held only by them (F88 stands only in B8; its rule is live in W-196 and the pre-push door) (t-9916JGZ).
+14. Section 5 item 5 (success wording of 7.2: no false bug, one delivery verdict) does not fit BOOT (rules_coordinator 60382 of 60416 B): it goes to the owner's description (L-204HOU), as the ruling's else branch says.
