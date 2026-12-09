@@ -665,7 +665,7 @@ OWNER_IDS_MAX = 30
 
 def owner_ids_value(root, raw):
     """--owner-ids: W-/D- ids comma-separated (each a live word or decision, repeats collapsed in order) or `none` (None: drop the field).
-    L-219HOU: the import left W-475..478JGZ and others unlinked and no flag could link them."""
+    L-219HOU: the import left words given after it (W-475JGZ to W-478JGZ and others) unlinked and no flag could link them."""
     if raw.strip() == "none":
         return None
     ids = [x.strip() for x in raw.split(",")]
