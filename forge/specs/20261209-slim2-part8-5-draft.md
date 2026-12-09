@@ -39,7 +39,7 @@ A New «» deletes the Old; "(line)" = the Old is a whole line, deleted with its
 
 **P2D-13** part 8, A28 (a). Old: «Neither (free words with no V4 class; an option whose effect is already in place) -> the conductor seam (C4-1) with the question and the answer verbatim; the conductor moves the target or writes the follow-up.» New: «Neither: free words with no V4 class -> given verbatim to the performer of the stage that asked, relaunched once, which classes them by the `questions` page and writes one `decisions` row `by: <its stage>` (C4-1; D-54HOU (1)); an option whose effect is already in place -> a `no_move`: `stopped` with the `dead_end` question (C4-1; D-54HOU (2)).»
 
-**P2D-14** part 8, A28 (a) FOLLOW-UP LIMIT. Old: «the conductor's word never reopens it;» New: «no role's `decisions` row reopens it;»
+**P2D-14** part 8, A28 (a) FOLLOW-UP LIMIT. Old: «the conductor's word never reopens it;» New: «the `decisions` row of the performer that received her words never reopens it;»
 
 **P2D-15** part 8, A28 (b). Old: «(b) FACTORY-OWNED FIRST (F141 (a)). `questions.yaml` `critical` gains `causes` rows: `id`, `owner` (`factory|product|person|environment`; FR-3 carried), `ways_out` (ids), `options`. Factory rows: `source_unreadable` (ways `routes` -- relevant authorized alternatives under P5, with a reason for inapplicable routes -- and `rerun` when useful); `tool_error` (a factory tool exit 2 or crash, a host launch error; ways `rerun` once, `relaunch`, `conductor`); `factory_refusal` (a debt the performer reports as wrong, or the next refusal of the same debt after `refusal_relaunch_max` relaunches; ways `relaunch`, `conductor`); `cut` (A1's 3rd rung; ways `relaunch`, `conductor`); `other` (owner unknown, no ways: the free word of ruling Д -- a cause id not in the table is asked under `other`, the given id kept as words, printed `cause <id> not in the table: asked as other`; never refused). Form `conductor`: owner factory, way `conductor` twice (C4-1 K5). `ask.py ask --form critical --cause <id> --tried "<way>: <what happened>"...` refuses when a way of the cause has no entry: `refused: cause <id> owes what was tried: <ways>; door: try them, or --tried "<way>: not possible -- <why>"`; the message shows `tried` first.» New: «(b) FACTORY-OWNED FIRST (F141 (b): "try before asking" is the `questions` page's rule, judged where a critic reads the stage; D-54HOU (5)). `questions.yaml` `critical` gains `causes` rows, labels: `id`, `owner` (`factory|product|person|environment`; FR-3 carried), `options`. Factory rows: `source_unreadable` (trying the relevant authorized alternatives is the performer's, P5); `tool_error` (a factory tool exit 2 or crash); `factory_refusal` (a debt the performer reports as wrong; still refused after the last allowed relaunch -> the `dead_end` question, D-54HOU (2)); `cut` (a label kept; A1's 2nd cut on the same set is the `dead_end` question, D-54HOU (2)); `other` (owner unknown: the free word of ruling Д -- a cause id not in the table is asked under `other`, the given id kept as words, printed `cause <id> not in the table: asked as other`; never refused). Form `dead_end` (D-54HOU (2)): owner factory, filled by code (C4-1). `ask.py ask --form critical --cause <id> --tried "<what was tried>"...`: `--tried` is free words, stored whole and shown first in the message; no entry is owed, none refused.»
 
@@ -97,9 +97,9 @@ A New «» deletes the Old; "(line)" = the Old is a whole line, deleted with its
 
 **P2D-42** part 8, A29 S5 (iv). Old: «(iv) state `unknown`, a reset command -> set `resetting (<story>/<launch>, next pid + start, ts)` and add this launch as the SOLE holder; L3 `claim`, `stand_reset: start`; release L2; release L1.» New: «(iv) state `unknown`, a reset command -> add this launch as the SOLE holder, the state stays `unknown`; L3 `claim`; release L2; release L1; launch with the block line "stand state unknown after <torn run>: reset it with `stand.py reset`, then rerun <tests>" (D-55HOU).»
 
-**P2D-43** part 8, A29 S6. Old: «- S6. Run the reset with NO lock held (timeout: key field `stand.reset_timeout_s`, default 600).» New: «- RESET BY THE HOLDER (D-55HOU; no S6, S7): `stand.py reset` is the sole holder's own call, like any run: it runs the unit's reset command with no lock held, then takes L2 alone and sets `known` on exit 0; non-zero or the command's death -> the state stays `unknown`; L3 `stand_reset: <result>`. A performer that dies or fails there leaves `unknown`: the next stand launch gets the same block; one that cannot reset asks `critical stand_unknown` itself.»
+**P2D-43** part 8, A29 S6. Old: «- S6. Run the reset with NO lock held (timeout: key field `stand.reset_timeout_s`, default 600).» New: «- RESET BY THE HOLDER (D-55HOU; no S6, S7): `stand.py reset` is the sole holder's own call, like any run: it runs the unit's reset command with no lock held, then takes L2 alone and sets `known` on exit 0; non-zero or the command's death -> the state stays `unknown`; L3 `stand_reset: <result>`; no `runs` row (the journal's `stand_reset` is its record). Called by a launch that does not hold the unit, it takes the unit as SOLE holder or is busy, as any run on an unheld unit (K16). A performer that dies or fails there leaves `unknown`: the next stand launch gets the same block; one that cannot reset asks `critical stand_unknown` itself.»
 
-**P2D-44** part 8, A29 S7 (line). Old: «- S7. Take L1 (waited, C3-1; nothing else is held); write the `runs` row (`obtained_by: stand.py`); take L2 (tried, as above); set the state `known` (exit 0) or `unknown (<story>/<reset run>)` (non-zero, timeout, the command's death); L3 `stand_reset: <result>`. Known -> release L2; release L1; launch with the block line. Unknown -> drop the holder; L3 `claim_broken: reset failed`; release L2; release L1; then `ask.py` `critical stand_unknown`, `tried: reset: <result>`. L1 still busy after its wait -> take L2 alone; set the state from the result; drop the holder; L3 `stand_reset: <result>; runs row not written: record busy`, `claim_broken: record busy`; release L2; nothing launched (the next `next` goes on from the recorded state).» New: «»
+**P2D-44** part 8, A29 S7 (line; the Old keeps its four leading spaces). Old: «    - S7. Take L1 (waited, C3-1; nothing else is held); write the `runs` row (`obtained_by: stand.py`); take L2 (tried, as above); set the state `known` (exit 0) or `unknown (<story>/<reset run>)` (non-zero, timeout, the command's death); L3 `stand_reset: <result>`. Known -> release L2; release L1; launch with the block line. Unknown -> drop the holder; L3 `claim_broken: reset failed`; release L2; release L1; then `ask.py` `critical stand_unknown`, `tried: reset: <result>`. L1 still busy after its wait -> take L2 alone; set the state from the result; drop the holder; L3 `stand_reset: <result>; runs row not written: record busy`, `claim_broken: record busy`; release L2; nothing launched (the next `next` goes on from the recorded state).» New: «»
 
 **P2D-45** part 8, A29 Other takes. Old: «her `stand.py release`, the one take that removes another host's L2 lock» New: «`stand.py reset` by the unit's holder (RESET BY THE HOLDER above); her `stand.py release`, the one take that removes another host's L2 lock»
 
@@ -129,7 +129,7 @@ A New «» deletes the Old; "(line)" = the Old is a whole line, deleted with its
 
 **P2D-58** part 8, A29 project differs. Old: «stand name, sharing, reset command, reset timeout, build identity -> key `stand`» New: «stand name, sharing, reset command, build identity -> key `stand`»
 
-**P2D-59** part 8, A29 project differs. Old: «an isolated stand -> `sharing: free` (no lease; an unknown state is still reset first);» New: «an isolated stand -> `sharing: free` (no lease; an unknown state is still reset first); a reset that takes long -> bounded by the launch's own caps (A1), not by a second timer (D-55HOU);»
+**P2D-59** part 8, A29 project differs. Old: «an isolated stand -> `sharing: free` (no lease; an unknown state is still reset first);» New: «an isolated stand -> `sharing: free` (no lease on a `known` unit; an `unknown` one is taken by one launch as SOLE holder, which resets it); a reset that takes long -> bounded by the launch's own caps (A1), not by a second timer (D-55HOU);»
 
 **P2D-60** part 8, A30 amends. Old: «C3-6 knowledge keys + `story_spend_warn_tokens`, `story_wall_full_warn_s` (per project; F146 (a), F181; rows as applied in C3-6, `source_must_be: any`, `since: 1`, spec walk); C4-1 the warn line; C4-6 `dashboard.py` story view + `spend_tokens`, `wall_full_s` (one definition with A27), `test_run_s` (a union), journal kind `spend_warning`;» New: «C4-6 `dashboard.py` story view + `spend_tokens`, `wall_full_s` (one definition with A27), `test_run_s` (a union);»
 
@@ -205,7 +205,7 @@ A New «» deletes the Old; "(line)" = the Old is a whole line, deleted with its
 
 **P2D-95** part 5, A25 edges. Old: «a script over `replay_max_bytes` -> kept whole by reference (`stored: reference`, its sha256), never refused; outside the granted roots -> copied whatever its size (invariant: what runs is byte-equal to what was recorded: a copy, or a reference re-hashed before each run);» New: «a script of any size -> copied whole with its sha256, never refused (invariant: what runs is byte-equal to what was recorded: the copy);»
 
-**P2D-96** part 5, A25 edges (the implicit dead end). Old: «a second timeout -> `no_move`);» New: «a second timeout -> `no_move`: `stopped` with the `dead_end` question, C4-1, D-54HOU (2); comparison and night: stopped, named in the report);»
+**P2D-96** part 5, A25 edges (the implicit dead end). Old: «a second timeout -> `no_move`);» New: «a second timeout -> `no_move`: `stopped` with the `dead_end` question, C4-1, D-54HOU (2); comparison or night: stopped, named);»
 
 **P2D-97** part 5, A25 test. Old: «262144 copied / 262145 by reference, a referenced script changed -> `setup_stopped`, » New: «any size copied whole (a 1 MiB fixture), »
 
@@ -213,38 +213,34 @@ A New «» deletes the Old; "(line)" = the Old is a whole line, deleted with its
 
 ## 3. Rulings item -> passage ids
 
-| rulings item | P2D ids |
-|---|---|
-| 1 (a) free words to the asking stage's performer | 4, 9, 13, 14, 17, 19, 20, 21, 29, 72, 80 |
-| 1 (b) dead ends: the `dead_end` question | 4, 11, 12, 13, 15, 16, 23, 29, 36, 53, 96 |
-| 1 (c) A28 ways `conductor` leave; A29 "killed three times"; kind `conductor` leaves the lease text | 15, 16, 22, 36, 37, 53 |
-| P2-1 A28 ways-out check | 1, 2, 3, 8, 10, 15, 16, 18, 22, 24-28, 30, 31, 71 |
-| P2-2 A30 spend and wall warnings | 6, 60-70, 73, 74, 76, 78, 79, 81, 82, 83 |
-| P2-6 A29 reset out of the lock order (D-55HOU) | 5, 7, 32-35, 38-52, 54-59, 75, 77, 83 |
-| P2-5 A25 replay by reference | 84-95, 97, 98 |
-| part 5 implicit `no_move` on a second replay timeout | 96 |
+- 1 (a) free words to the asking stage's performer: 4, 9, 13, 14, 17, 19-21, 29, 72, 80.
+- 1 (b) the `dead_end` question: 4, 11-13, 15, 16, 23, 29, 36, 53, 96.
+- 1 (c) A28 ways `conductor`, A29 "killed three times", kind `conductor` in the lease: 15, 16, 22, 36, 37, 53.
+- P2-1 A28 ways-out check: 1-3, 8, 10, 15, 16, 18, 22, 24-28, 30, 31, 71.
+- P2-2 A30 warnings: 6, 60-70, 73, 74, 76, 78, 79, 81-83.
+- P2-6 A29 reset out of the lock order (D-55HOU): 5, 7, 32-35, 38-52, 54-59, 75, 77, 83.
+- P2-5 A25 replay by reference: 84-95, 97, 98; part 5 implicit `no_move` at a 2nd replay timeout: 96.
 
 ## 4. Siblings: 'conductor' (Grep -i) left in the target files after apply
 
 - part 8: none; its 13 lines at HEAD are seamed by P2D-4, 9, 11-17, 19-22, 29, 36, 37, 53, 72, 80.
 - part 5: none at HEAD (0 hits; the same -i call found the replay patterns).
-- Left (dated r1 trails, other words of the cut): the fix-round line "t-1965 F24" and the section 7 note "S1-S7 are its object".
+- Left (dated r1 trails, other words of the cut): the fix-round lines "t-1965 F24" and "t-1965 F32" (its A30 (a) heading leaves by P2D-62), and the section 7 note "S1-S7 are its object".
+- Russian (seams S11): `[дД]ириж|ДИРИЖ` 0 in both files; the same Grep finds «ложится» in part 8 and «гейтов» in part 5.
 
 ## 5. Forks (for the Architect)
 
-- Q1 (A29 (a), K17; rulings 1 (b) against 1 (c)): when does a repeated break reach the `dead_end` question? (a) at the 2nd break with no return between: A1's ladder "rung 1, then the `dead_end` question" (1 (c)), "a second cut on the same set" (1 (b)), A29 sharing A1's count; (b) at the 3rd: the literal "a third break of one work" (1 (b)) and "killed three times ... -> the `dead_end` question" (1 (c)). Rec (a): one count for cuts and breaks, as A29 (a) already says. P2D-36 and P2D-53 are written for (a); for (b) both read "a third break".
+- Q1 (A29 (a), K17): when does a repeated break reach the `dead_end` question? (a) at the 2nd break with no return between (A1's ladder, 1 (c); "a second cut on the same set", 1 (b); A29's shared count); (b) at the 3rd (the literal "a third break", "killed three times"). Rec (a). Settled (a) by seams S4 (the Lead; the Architect may overrule): P2D-36, 53 stand; for (b) both would read "a third break".
 
 ## 6. Small choices closed
 
 - An option already in effect -> `no_move`, `dead_end`: 1 (b) "one road for every case the conductor took" (P2D-13).
-- Empty journal -> `tried: none in the journal`; ways are gone (P2D-16, 27).
-- `stand.py reset` runs with no lock, records under L2 alone, as old S6: L2 held across a long reset would block every unit (P2D-43, 45).
-- `free` + `unknown`: the sole-holder rule, per the card's invariant (P2D-47).
-- F141, F146, F181: one "Closed by" clause each; options stay as history (P2D-71, 73, 74).
-- K8: a 1 MiB fixture replaces the threshold pair (P2D-94, 97).
-- A30 owns/deps lose what served only the warns (P2D-63, 64).
-- P5 stays the performer's duty to try; it never asked code to refuse (P2D-15).
-- No revision line: the apply records the round.
+- Empty journal -> `tried: none in the journal` (P2D-16, 27).
+- `stand.py reset`: no lock while it runs, L2 alone to record, no `runs` row: L2 across a long reset would block every unit (P2D-43, 45).
+- `free` + `unknown`: the sole-holder rule, per the card's invariant (P2D-47, 59).
+- F141, F146, F181: one "Closed by" clause each, options kept as history (P2D-71, 73, 74).
+- K8: a 1 MiB fixture replaces the threshold pair (P2D-94, 97); A30 owns/deps lose what served only the warns (P2D-63, 64).
+- P5 stays the performer's duty to try, never a code refusal (P2D-15). No revision line in the parts: the apply records the round.
 
 ## 7. Readers of the two changed files
 
@@ -259,11 +255,18 @@ Grep `spec-part8|spec-part5|part ?8|part ?5` (-i) over `forge/tools/dispatch.py:
 
 ## 8. Analogs in other designers' files (reported, not written)
 
-- part 3 C3-6 `reset_timeout_s` and the two warn keys (P2A); part 4-2 A9 `reset_timeout_s` (P2C); frame 8 `replay_max_bytes` (P2A); part 3b C4-1 S1-S7, C4-3 form `conductor` (P2B).
+- `reset_timeout_s`: part 3 C3-6 -> P2A, part 4-2 A9 -> P2C, by seams S8 (no passage here); part 3 C3-6 the two warn keys (P2A); part 3b C4-3 form `conductor` (P2B).
+- Not at HEAD (Grep 0; control: the same call finds part 5 and part 8): frame `replay_max_bytes` (only in the unapplied p3a draft) and part 3b `S1-S7`.
 - unapplied spec-walk drafts p3a (12 hits), p3c (17), p1b (1): their appliers rebase.
 
 ## 9. Trail
 
 - Read whole: the rulings; part 8 sections 1-7 and fix round; part 5 sections 1, A25, 3-7 and fix round; W-419HOU, D-54HOU, D-55HOU, W-402JGZ; factory/RULES.md Universality; P5; refs.py patterns. In part: part 4 A1 (Grep `rung`: 1st cut relaunch, 2nd conductor, 3rd `critical`), Q1's basis.
 - Measured (Grep -o, escaped full Olds): every Old once at HEAD; Olds on one line disjoint; "a `tried` entry per way" stands twice, P2D-2 quotes the invariants form only; the A25 row re-read after b4dc330.
-- Size by Grep line-length buckets (`^.{k}` counts): about 38,000 characters, `estimate, not verified` -- the Lead measures `python -B -c "import os,sys;print(os.path.getsize(sys.argv[1]))" forge/specs/20261209-slim2-part8-5-draft.md`. `refs.py check`: not run (no shell).
+- r1 (t-9883JGZ): read the verdict, seams, part 8 S5-S7 and the next bullet (Read: four spaces), FOLLOW-UP LIMIT, K16, A29 project differs; Grep -o of each changed Old: once.
+- Size: 39,584 bytes by Grep: line lengths by bit buckets (`^(?:.{2b})*.{b,2b-1}$`, b = 1..2048) + two-byte characters + newlines; confirm `python -B -c "import os,sys;print(os.path.getsize(sys.argv[1]))" forge/specs/20261209-slim2-part8-5-draft.md`. `refs.py check`: not run (no shell).
+
+## 10. Fix log r1 (finding or seam -> passage ids)
+
+- verdict 1 (blocking) -> P2D-44 (Old with its four leading spaces); 2 -> section 8 (S8 owners; frame and part 3b misstatements); 3 -> P2D-59; 4 -> P2D-14; 5 -> P2D-43 (no `runs` row; non-holder per K16); 6 -> section 4.
+- seams S4 -> P2D-36, 53 unchanged, section 5; S11 -> section 4 (0 Russian hits); S3 night wording -> P2D-96; S8 -> section 8. S1, S7: no option list here, dead ends point to C4-1.
