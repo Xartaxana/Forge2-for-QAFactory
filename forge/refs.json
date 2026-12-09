@@ -178,6 +178,11 @@
    "reason": "plan-record node B22, no card heading: card B15 names the rule-cut gate it shares a reader with (D-15, Lead 01.12.2026)"
   },
   {
+   "file": "forge/worklist.yaml",
+   "token": "B22",
+   "reason": "plan-record node B22, no card heading: a board ref (source tools/rule_cuts.py) carried by import-board (L-219HOU, Lead 09.12.2026)"
+  },
+  {
    "file": "forge/specs/20261203-seeded-keys-k1r-c3-answers.md",
    "token": "forge/specs/20261125-forge2-light-factory-plan.md:2052",
    "reason": "Exact historical carrier in three synthetic exam answers, kept verbatim for scoring. The citation belongs to the examinee sample."
