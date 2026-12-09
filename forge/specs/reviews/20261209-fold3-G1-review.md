@@ -57,3 +57,16 @@ F6 (not blocking) part3b, C4-9 Readers, a neighbour of P3G1-23: "`host-probe.jso
 ## Trail
 Read: the dispatch; round 3 brief whole; round 1/2 briefs (fold, Seams, Lessons); the G1 draft whole; carries 1, 22; G4 draft (A14), G2 draft (A34, F60); R5 review; scratch: C4-1, C4-5 K4, C4-9, A1, A2, A5, A9, A13, A14, A19, A36, A26 amends, A34, A30, frame section 7 F60. Rule trace: section 3a of the draft, each line confirmed by the word diffs.
 Commands: `cmp` of the parts against HEAD (6 parts changed); word diffs HEAD vs scratch per part; `grep -F -c` of the phrases in spot-check 6; an awk pass listing amends blocks naming `C4-1([^0-9]|$)`; Old-uniqueness greps for the F1/F2 fixes (1 each); own copy at scratchpad/t-9957JGZ-crit-2 with apply2.py and `refs.py check` (outputs quoted in spot-check 1).
+
+## Re-review r1 (t-9957JGZ, draft at 2dbd659; fix diff scratchpad/fix-G1.diff; sequence tree scratchpad/fold-3-seq4, G1..G6 applied, read only)
+- F1: fixed -- P3G1-39 as prescribed. In the sequence tree, A19 (2) reads "The session keeps the person's words (their import into the record: C4-1 Start, PREFLIGHT WORDS)."; "once the executable runs" counts 1 (part3b) and "start --preflight-words <file>` writes" counts 1 (part3b).
+- F2: fixed -- P3G1-47 as prescribed. A14 edges read "diagnostic green -> normal results; the story cap during a run: A1 edges; invariant: ...". The story-cap move stands in A1 (its Delivers, edge and K11, A1's own, as before) and in C4-1 ("At the story cap (A1)" 1). A14 holds only the pointer ("the story cap during a run" 1). "named in the report (D-54HOU)" is left once in part4-2 (A11 edges, another card) and once in part4 (A1).
+- F3: fixed -- P3G1-24 New «; C4-1 Delivers "Launch"». A1's `- amends:` ends "frame 8 data rows; C4-1 Delivers "Launch"." (count 1), so A1 stays on C4-1's line with its clause.
+- F4: fixed -- C4-1 `in_critic` ends "(frame 2b's `fix_round` row; notes: A34)."; "opens none: A34" counts 0.
+- F5: fixed (as a note) -- the "Lead r1" block of the draft states it: F60 folded whole into C4-1, C4-2 nothing, section 7 may move. Section 3b's line itself is not rewritten; the Lead's own note governs.
+- F6: fixed -- P3G1-48: C4-9 Readers "`run_stage.py start` (its reader: C4-1 Start)" 1, "new reader, which no Readers line" 0.
+- (2) no collision: P3G1-47's Old ends before "; timeout from key", and P3G4-14 removes that clause. Both apply in the sequence ("none bad" per the Lead). A14 edges show neither removed clause.
+- note (not a finding, the Lead's re-read of P3G4-15/-16): in the sequence tree A14 has no `- keys:` or `- test:` line. Its keys and rows live in C4-1 (K17, row) and C4-4 (K2, row).
+- probe: none -- draft gate, text passages only.
+- verdict r1: fit (0 blocking findings; F1-F6 closed).
+- trail r1: read fix-G1.diff whole. In fold-3-seq4: A14 whole, A19 (2), C4-1 `in_critic`, A1 `- amends:`, C4-9 Readers (grep windows). `grep -F -c` over forge/specs/*light-factory-spec*.md of the phrases above. Output: once the executable runs 1 (part3b); the story cap during a run 1 (part4-2); At the story cap (A1) 1 (part3b); opens none: A34 0; notes: A34 1; C4-1 Delivers "Launch" 1 (part4); its reader: C4-1 Start 1; new reader, which no Readers line 0. `python -B forge/tools/refs.py check` in fold-3-seq4 -> "refs: green".
