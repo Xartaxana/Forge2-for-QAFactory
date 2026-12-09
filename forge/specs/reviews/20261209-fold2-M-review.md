@@ -73,3 +73,31 @@ F6 (does not block M; executor the Lead). Carry 12 says the refusal leaves every
 - `frag.py a4.txt a24.txt`: "a4.txt 121 missing 25", "a24.txt 195 missing 73" (traced by hand, above).
 - `grep -o -F -i` loop over `ls 2026112*-forge2-light-factory-spec*.md` (18 files): counts as in Spot-checks.
 - `grep -r -o 'A26 [A-Z]...'` less archive/drafts/reviews: STAGE 5 11, L41 15, X4 5, NOT ASKED 2, ORDER 1, OLD LIMITS 1, ANSWERS 1; each resolves in the merged card. `grep -E 'A26 K[0-9]+'` less archive: draft only (control `A28 K[0-9]+` in part6: 1). `\bA(4|24) K[0-9]*`: 7 ledger hits + rulings 1.
+
+## Re-review r1 (critic t-9949JGZ, draft r1 at 718498e; the fix diff against r0 at 3d3f440)
+
+### Verdict lines
+- draft M r1 (whole): fit_with_fixes -- F1-F5 closed as prescribed, 0 blocking findings, 1 fix that does not block (R1-F1)
+- F1: fixed -- M-54 and M-55. Both context lines now read "with `--reason` (what was tried as `--tried` when given)". "`nothing_beyond` with `--tried`" counts 0 in the applied A26.
+- F2: fixed -- M-27 adds "Built with C3-1, C3-2, C3-3, C3-5 (phase 3) and C4-1, C4-6, C4-7, A1, A12, A36 (phase 4)". That covers all nine rows of my list, and G2.1 (K30) is covered through C3-3's `gate-rules.yaml`. It is one clause in deps, so no second home. It is the build-order rule the Architect ruled at 13:00 (brief end, verbatim), so no rule of the designer's own. The board refs are the Lead's.
+- F3: fixed -- (a) M-3: the heading reads "names why (what was tried when given)". (b) M-53: "with its tried list" counts 0. (c) M-18: EXIT (1) keeps only "carries its reason (C3-1 above)", so "never required (D-57HOU)" counts 1 (the C3-1 bullet).
+- F4: fixed -- M-18: REPORT drops the critic sentence and the project-form sentence. "merges it its own way" counts 0 in A26, and "the critic judges" counts 1 (the C3-5 bullet).
+- F5: fixed -- M-40. "How checked carries X1 with the filter (A21)" counts 2 (STAGE 2 and the third question). The third-question line names what each tool checks and classes it, as it already does for the `data` entry (also stated in C2-1's bullet). It is not a second home, and the wording is the one I prescribed.
+- F6: the Lead's -- the brief's reader-pass item now lists all three `tried` mentions in part6 section 1. Not judged here.
+- M-53, M-54, M-55: fit -- each Old counts 1 and is disjoint from the other Olds on its line. Each is a Q2 rewording of an existing sentence, so no new rule and no second home.
+- R1-F1 (does not block; part6 A26 deps line, the M-27 New): the A4 rows of the merged card call phase 3-4 builds that the built-with clause does not name, and neither does deps:
+  - C3-8 (phase 3): `common_logic` dropped, `person_word` `needs`, the Guard's C3-8 `other`.
+  - C4-3 (phase 4): `bug_or_not` sections `beyond`/`proposed_tests`, and `ask.py answer` writing the requirement row (QUESTIONS; K25).
+  - A3 (phase 3): G6.4 counting that row confirmed.
+  The Architect's check named the A24 sections only, and A4 sat in phase-2 with these calls already. So this is the same class, and a gap rather than a defect. Fix of this round, if the Lead takes it: add "C3-8, A3 (phase 3)" and "C4-3 (phase 4)" to the clause and to deps. Whether to widen past A24 is the Lead's decision.
+- seam: fit -- M r1 applies over HEAD 718498e with the six C3 groups applied: 55/55, each Old unique. part4, part5 and part6 come out byte-identical to the tree t-9949JGZ-rr-1 (cmp). The C3 groups left A4, A24 and A26 unchanged (diff 3d3f440 vs 718498e over the three card ranges: empty).
+- passages otherwise: fit -- between r0 and r1 only M-3, M-18, M-27 and M-40 changed, and M-53..M-55 were added (diff of the passage lines). The rest stands as judged in r0.
+- size: 46,250 B, over the designer cap; the Lead takes it whole (not a finding).
+- probe: none -- spec text, no new behaviour.
+
+### Trail
+- `diff fix.diff` read whole (101 lines); `git show 718498e:...brief` tail (the Architect 13:00 verbatim); `plan.json` phases A3 phase-3, C3-8 phase-3, C4-3 phase-4.
+- Copies of part4, part5, part6 at 718498e plus the r1 draft in scratchpad/t-9949JGZ-crit-2: `python3 apply_m.py draft.md` -> "applied 55"; `cmp` against t-9949JGZ-rr-1 -> "same" x3.
+- `diff` of the three card ranges at 3d3f440 vs 718498e -> "unchanged by C3" x3.
+- `grep -o -F` over the applied A26: "with `--reason` (what was tried as `--tried` when given)" 2; "`nothing_beyond` with `--tried`" 0; "never required (D-57HOU)" 1; "with its tried list" 0; "names why (what was tried when given)" 1; "the critic judges" 1; "merges it its own way" 0; "How checked carries X1 with the filter (A21)" 2; "Built with C3-1" 1.
+- `diff` of `^\*\*M-` lines r0 vs r1: M-3, M-18, M-27, M-40 changed; M-53, M-54, M-55 added.

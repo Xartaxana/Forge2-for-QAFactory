@@ -101,9 +101,9 @@ Form: **M-n** <part>, <card, section>. Old: «...» New: «...».
 
 **M-25** part6, A26 owns (A24's `launches.yaml`). Old: «measure/seeded/red-grouping/ (C2-6) -- as those cards' revisions» New: «measure/seeded/red-grouping/ (C2-6); C:/QAFactory/forge2-repo/factory/data/launches.yaml (A1) -- as those cards' revisions»
 
-**M-26** part6, A26 deps (self ids leave). Old: «C4-1, A1, A4, A21, A24, A36, A28 (d)» New: «C4-1, A1, A21, A36, A28 (d)»
+**M-26** part6, A26 deps (self ids leave; C3-8, C4-3, A3 the A4 rows call: re-review R1-F1, taken by the Lead). Old: «C4-1, A1, A4, A21, A24, A36, A28 (d)» New: «C3-8, C4-1, C4-3, A1, A3, A21, A36, A28 (d)»
 
-**M-27** part6, A26 deps (A24's F90 (a); F2, the Architect 13:00). Old: «(F118 (a)); F110-F116.» New: «(F118 (a)); F90 (a); F110-F116. Built with C3-1, C3-2, C3-3, C3-5 (phase 3) and C4-1, C4-6, C4-7, A1, A12, A36 (phase 4): each row of this card that calls one of them lands with that card.»
+**M-27** part6, A26 deps (A24's F90 (a); F2, the Architect 13:00). Old: «(F118 (a)); F110-F116.» New: «(F118 (a)); F90 (a); F110-F116. Built with C3-1, C3-2, C3-3, C3-5, C3-8, A3 (phase 3) and C4-1, C4-3, C4-6, C4-7, A1, A12, A36 (phase 4): each row of this card that calls one of them lands with that card.»
 
 ### 2e. A26 keys (renumber map in section 3a)
 
