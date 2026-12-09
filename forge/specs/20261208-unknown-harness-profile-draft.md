@@ -1,5 +1,7 @@
 # Unknown-harness profile, card C4-13 (node HP-1a): assembled at the profile step, accepted by a probe (t-9784JGZ, draft r6 by the Lead, 08.12.2026)
 
+> Record, not live text (09.12.2026): the live card C4-13 and its K5 stand in part3b; the launch dead end's door and options are in part3b C4-1 THE DEAD END (clash K1, K1-Q6). Where this draft differs, part3b holds.
+
 Node HP-1a of L-170JGZ (D-50HOU; HP-1b, HP-1c the other two) (owner:W-404JGZ), card id C4-13 (Lead, F10). Not here: OB-1 (onboarding), PN-2 (publication, C4-1 agent-led brief text), INS-1 (install, L-174JGZ), code. Owner's terms: the host-profile hooks plan, her answers of 24.11.
 
 ## Revision r7 by the Lead (re-review t-9820JGZ R1)
