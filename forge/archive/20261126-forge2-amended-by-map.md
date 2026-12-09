@@ -1,5 +1,7 @@
 # Forge 2: the true "amended by" map (t-1980, F19)
 
+status 09.12.2026: history. Superseded by slimming pass 3 fold rounds 1-4 (L-203HOU): each amendment now stands inside the card it changes, and the live map is the `amended by:` lines of the cards (69 -> 34, measure/runs/20261209-spec-size-after-pass3/result.md). Archived by the Lead.
+
 Designer draft for the Lead. A MAP only: no spec part, plan or ledger is edited here. Spec parts below are identified by their part names and named cards or sections; the frame is `20261125-forge2-light-factory-spec.md`.
 
 How it was judged. An id counts as amended when the amends entry changes that card's text, list, rows, fields, rule,
