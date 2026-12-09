@@ -2366,3 +2366,4 @@
 {"ts": "2026-12-09T23:20:56Z", "task": "t-10015JGZ", "event": "dispatch", "by": "lead", "note": "role:builder handle:a7f84b733442c197c node: L-219HOU"}
 {"ts": "2026-12-09T23:21:52Z", "task": "t-10016JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-10016JGZ", "issued": true, "role": "critic", "dod": "a verdict file: A and B fixed or not, verdict lines, trail; `python -B -m pytest forge/tests/test_serve.py forge/tests/test_worklist.py -q` run in /home/user/wt/t-10015JGZ"}
 {"ts": "2026-12-09T23:22:02Z", "task": "t-10016JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a1d9de4193a14da37 node: L-219HOU reviewed:23c6262"}
+{"ts": "2026-12-09T23:23:14Z", "task": "t-10012JGZ", "event": "return", "by": "lead", "note": "designer draft p4 returned, 34.5 KB, 8 forks ruled by the Lead in the draft; plan critic next"}
