@@ -65,7 +65,8 @@ SUPERSEDED_DOOR = "(door: cite the newer record named here)"
 CITE_RE = re.compile(r"(?<![\w-])([WD])-([1-9][A-Za-z0-9]*)\b")
 CASE_W_RE = re.compile(r"\(case:\s*(W-[^)]*)\)")
 EXEMPT = (re.compile(r"decided by the owner: forge/owner-words\.yaml"), re.compile(r"phase \d+: .+ -- \S+"))
-EXEMPT_DIRS = ("forge/specs", "forge/tests")
+# slimming pass 3 (archive scope): forge/archive is history, a cite there is never judged
+EXEMPT_DIRS = ("forge/specs", "forge/tests", "forge/archive")
 # B11: the work list holds forge and factory tasks alike, so a cite there is judged for existence and liveness, never for scope mismatch
 WORKLIST = "forge/worklist.yaml"
 FACTORY_DESIGN = "forge/specs/reports/factory-design.md"  # L-119: forge/specs is exempt, but BOOT sends workers here: read as live

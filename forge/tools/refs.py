@@ -43,6 +43,8 @@ POINTER = re.compile(r"^- `[^`]+`(: .*)?$")
 CODE_DIRS = ("forge/tools/", "forge/hooks/", "forge/mods/", "measure/tools/", "factory/tools/", "factory/hooks/")
 SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv"}
 SPEC_FILE = re.compile(r"forge/specs/[^/]+\.md")
+# slimming pass 3 (archive scope): a built card moved to forge/archive keeps resolving by its one heading there; the archive is never scanned
+HEAD_FILE = re.compile(r"forge/(specs/[^/]+|archive/.+)\.md")
 
 
 class Forms:
@@ -562,7 +564,7 @@ def card_index(root, rels=None, forms=None):
     A heading twice shows as two files; a section ends at the next `#` line."""
     forms = forms or Forms(load_cfg(root)["card_id"])
     rels, out, cur = tracked(root) if rels is None else rels, {}, None
-    for rel in (r for r in rels if SPEC_FILE.fullmatch(r)):
+    for rel in (r for r in rels if HEAD_FILE.fullmatch(r)):
         for line in ratchets.text_file(root, rel).split("\n"):
             m = forms.heading.match(line)
             if m:

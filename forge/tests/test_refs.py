@@ -139,6 +139,11 @@ ROWS = [
     ({"rules/r.md": "`forge/specs/s.md::f` `rules/r.md#anchor` `forge/specs`\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "`C:/Other/repo/rules/r.md`\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "`D:/Elsewhere/x.md`\n"}, {}, ["check"], 0, "not judged: outside the repository"),
+    # slimming pass 3: an archived card heading resolves; the archive is not scanned; a path into it passes; two homes are red
+    ({"forge/archive/h.md": "### B9 nine\n", "rules/r.md": "B9 `forge/archive/h.md`\n"}, {}, ["check"], 0, "green"),
+    ({"forge/archive/h.md": "### B9 nine\nB77 `forge/archive/gone.md`\n"}, {}, ["check"], 0, "green"),
+    ({"forge/archive/h.md": "### B1 one\n", "rules/r.md": "B1\n"}, {}, ["check"], 1, "headings in forge/archive/h.md, forge/specs/s.md"),
+    ({"rules/r.md": "`forge/archive/gone.md`\n"}, {}, ["check"], 1, "path does not name a tracked file"),
 ]
 
 
