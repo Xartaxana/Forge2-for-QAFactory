@@ -2,6 +2,8 @@
 
 ## Head
 
+- Lead rulings (09.12.2026, the owner may cancel): Q1 (a), Q2 (a), Q3 (a) -- the same class outside X5 opened as node L-192JGZ (its own designer).
+
 - designer: this file. manifest-skip: builder `test:` table -- spec passages; one test line per passage in section 3, each naming its card's test file. manifest-skip: readers list -- the Lead's fact (3) quoted and answered in section 5, with my own Grep over READER_ROOTS less RECORDS.
 - owns: this file. Apply: the Lead edits frame (2a: XR1-XR3; section 3: XR4), part3 (C3-1: XR5-XR11; C3-3: XR12-XR14), part3b (C4-5: XR15-XR19; C4-1: XR20). Factory streams, each with owns as its card already lists them (no owns widen): C3-1 (`record-schema.yaml`, `record.py`, `test_record.py`: XR1-XR3, XR5-XR11), C3-3 (`gate-rules.yaml`, `exit_check.py`, `test_exit_check.py`: XR4, XR12-XR14), C4-5 (`factory/hooks/`, `test_hooks.py`: XR15-XR19), C4-1 (`test_run_stage.py`: XR20).
 - Base and order: the parts at HEAD as read in the working tree on 09.12 (no shell: no git; see f14). Each Old was found exactly once in its base by Grep (section 6); each New keeps its Old's words, so passages apply in any order among themselves. XR5 and XR6 share one sentence of C3-1 and are disjoint (XR5's Old ends before "X5's `outward_permitted`", XR6's starts after D-47HOU's clause).
