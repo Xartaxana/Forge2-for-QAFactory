@@ -38,7 +38,7 @@ Collected from the R2 (a)/(d) designers t-9907JGZ..t-9912JGZ and critics t-9913J
 - 2, 3, 8, 9, 10, 15, 17, 18, 21: designer t-9967JGZ measures each and drafts Old/New or closes it (09.12).
 - 13: L-209JGZ (scout t-9928JGZ done); the Lead rules each duty before 2 (b).
 
-## L-209JGZ rulings (the Lead, 09.12.2026; before 2 (b) archives C0-1, C1-1..C1-6, B3, B4, B8, B13; scout t-9928JGZ)
+## L-209JGZ rulings (the Lead, 09.12.2026; the duties of C0-1, C1-1..C1-6, B3, B4, B8, B13, which 2 (b) archived in 4d271ce; scout t-9928JGZ)
 - D3 (edited copy is the home, nothing mirrored): dropped -- the old repository is frozen and not pushed (COORDINATOR Release, first line), so there is nothing to mirror into; refs.py's legacy rows cover the scan.
 - D5 (no money figure in files): carried -- P18 in forge/PRINCIPLES.md (owner's text, unchanged by clash K1 Q3 (a)), with W-432JGZ and D-59HOU for the factory side.
 - D9 (role files are pointers only): dropped -- superseded: CLAUDE.md's header says each role's rules are in its own `.claude/agents/<role>.md`; the files follow it.
@@ -47,3 +47,6 @@ Collected from the R2 (a)/(d) designers t-9907JGZ..t-9912JGZ and critics t-9913J
 - D41 (hook edits come as `<name>.next`, placed by the Lead): dropped -- superseded by linked worktrees: a builder edits a hook in its own worktree on `w/<task>` (COORDINATOR Parallel writers (3)), so the live hooks of the main checkout change only at the Lead's merge after the critic.
 - D67 (third-party material in measure/: the Lead re-asks with the file list): carried -- W-196's `open` field, executor lead, as D-59HOU ruled for D67 (item 20 item 7 above).
 - D69 (no merge on the local step alone when Actions is down): dropped -- covered: main moves only on the owner's word, and the CI canon on the converged batch is part of the last accept's witness (COORDINATOR Acceptance, the CI-canon line); with Actions down that witness cannot exist, so the batch does not close.
+
+## Signal of done, interim (rulings section 2, the same measure)
+The 18 files `forge/specs/2026112[56]-forge2-light-factory-spec*.md`, summed `git cat-file -s` per commit: 293d26c 1,514,300 B; 10d2df3+ (09.12, after folds 1-3 and clashes K1, K2, K1-Q6) 1,296,368 B, -217,932 B (-14.4 %).
