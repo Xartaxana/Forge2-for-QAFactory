@@ -1769,3 +1769,7 @@
 {"ts": "2026-12-09T08:44:14Z", "task": "t-9875JGZ", "event": "return", "by": "lead", "note": "draft returned, 38543 B; Olds once per named part (script); Lead reworded one plan-key-shaped line for refs"}
 {"ts": "2026-12-09T08:44:16Z", "task": "t-9879JGZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-9879JGZ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check`"}
 {"ts": "2026-12-09T08:44:27Z", "task": "t-9879JGZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:ab596420fdfb9d0b6 node: L-200HOU reviewed:bab6e1f72ac3"}
+{"ts": "2026-12-09T08:51:33Z", "task": "t-9872JGZ", "event": "reject", "by": "lead", "note": "failure_class: recon; attempt: 1; critic t-9876JGZ blocker: Russian conductor line in factory-design.md missed, retry at story cap vs W-420HOU, P2A-34 night, P2A-15 past ruling", "cause": "recon"}
+{"ts": "2026-12-09T08:51:33Z", "task": "t-9873JGZ", "event": "reject", "by": "lead", "note": "failure_class: recon; attempt: 1; critic t-9877JGZ blocker: C4-9 K6 3rd rung stale; readers search missed holders", "cause": "recon"}
+{"ts": "2026-12-09T08:51:33Z", "task": "t-9874JGZ", "event": "reject", "by": "lead", "note": "failure_class: recon; attempt: 1; critic t-9878JGZ blocker: night at A1 cut, K2, A11, A14; K5 kept by P2B; A3 stays open vs FIXES done", "cause": "recon"}
+{"ts": "2026-12-09T08:51:33Z", "task": "t-9875JGZ", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 1; critic t-9879JGZ blocker: P2D-44 Old drops four leading spaces", "cause": "capability"}
