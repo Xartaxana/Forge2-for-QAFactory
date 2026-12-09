@@ -1,6 +1,6 @@
 # Scout t-9939JGZ: owner quotes of the plan with no registry record (hand-back as given)
 
-Lead's note (09.12.2026, L-203HOU step 2): entered as W-434JGZ..W-441JGZ (P1, P3-P9). P2 is a paraphrase in the plan's "already agreed" list, not her verbatim words, and was not entered. P6 (W-438JGZ) also gives a carrier to carries item 18's first A25 word. The 39 rows of Table E and the review rows cut at its cap stay unchecked: a floor, named to the Architect.
+Lead's note (09.12.2026, L-203HOU step 2): entered as W-434JGZ..W-441JGZ (P1, P3-P9). P2 was first set aside as a paraphrase; the plan marks its passage verbatim (the experiment notebook), so it is entered whole as W-444JGZ (scout t-9941JGZ). P6 (W-438JGZ) also gives a carrier to carries item 18's first A25 word. The 39 rows of Table E and the review rows cut at its cap stay unchecked: a floor, named to the Architect.
 
 ---
 
