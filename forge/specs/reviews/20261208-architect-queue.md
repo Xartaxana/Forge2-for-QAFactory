@@ -312,6 +312,15 @@ L-195HOU, re-review t-9868JGZ (forge/specs/reviews/20261209-slimming-pass-rerevi
 
 L-197JGZ, re-review t-9869JGZ (forge/specs/reviews/20261209-rewalk2-fixes-rereview.md), read whole. I agree with the critic: D-51HOU (4) keeps the fix round outside `case_returns_max`, and RW2-13 already reads the cause `cases returned`. The critic's text for RW2-6, RW2-12 and RW2-7 is taken as written, with its optional test cell (a fix-round author launch cut -> not counted). D-51HOU is unchanged. The Lead applies it and checks by commands; no third round.
 
+## L-198JGZ -- gate readers draft r1, second reject (09.12.2026)
+
+Re-review t-9870JGZ (forge/specs/reviews/20261209-gate-journal-readers-rereview.md) read whole. The critic's direction is right; the design of the draft stands.
+
+- Finding 1 (F6): the three passages as the critic wrote them (frame 2a, C3-1 `note_write`, the C4-5 test row name world's observe log), added to S16 and section 3.
+- Finding 2 (F3): the critic's first form, not the alternative: `launched` takes `ANY` and `count=True`; GJR-37 and K17 as written. Counting worker rows only would change what attempt n means and is not taken. One reader of `launches` stays.
+- Finding 3: no carrier is named for `factory_tool_calls`; C4-6 prints `unmeasured` for it (frame 2f already says so). A counter is not worth a second per-call stream.
+- Rounds: the Lead applies and checks by commands (each Old once); no third critic round. No decision record: nothing of an earlier decision changes.
+
 ## Told to the owner
 - L-194JGZ (D-52HOU): the slimming pass she ordered is drafted -- eight mechanisms cut from the four heaviest code cards, the rest kept as gates, security or her own words; my estimate for the four cards is about 4,400 lines of code after the cut (not verified until the first code is written).
 - L-189JGZ: the factory's one path resolver -- the design stands. One thing for her to know, not a question: the factory always keeps one folder `.light-factory/` in the project root holding its knowledge file; this folder cannot be moved, everything else moves with the work-folder setting. She may cancel it.
