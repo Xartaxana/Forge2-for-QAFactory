@@ -1,22 +1,22 @@
 # PATHRES-1: the factory's one path resolver (card C4-15; t-9840JGZ, draft r1, 09.12.2026)
 
-Lead rulings (09.12.2026, the owner may cancel): F-PR1 (a), F-PR2 (a), F-PR3 (a) (with HP-1a and HP-1c, seam lines). Lead's measurement r0: 30891 B; 23 Olds each once; refs green; no Cyrillic.
+Lead rulings (09.12.2026, the owner may cancel): F-PR1 (a), F-PR2 (a), F-PR3 (a) (with HP-1a and HP-1c, seam lines).
 Lead rulings r1 (09.12.2026, the owner may cancel): F1, F2, F4, F5 as ruled in the dispatch.
 
 ## Revision r1 (verdict forge/specs/reviews/20261209-pathres1-review.md, critic t-9841JGZ; a full rewrite: section 1 touched)
 | finding | change -> where |
 |---|---|
-| F1 | granted roots (project root + her outside literals); under an outside root: its literal + `/`-segments; `Abs` returns it; containment per root -> Delivers 2-4; PR-P4, P5, P6, P9, P11, P18, P22, P32, P38; K10 |
-| F2 | one stored form, the resolved one, for records and judges -> Delivers head, 3; small choice 5; PR-P4, P24; K3 |
-| F3 | a passage or an `unchanged:` line per site -> PR-P24..P37, P39; unchanged lines; amends |
-| F4 | C4-9 root from `Find`, project path by `Within` -> Delivers 8; PR-P36, P37 |
-| F5 | claude-code `command_root` `$CLAUDE_PROJECT_DIR`; empty -> absolute at install; prints root-relative, root named once per block -> Delivers 7, 9; PR-P12, P13, P16, P39; K8, K11 |
-| F6 | disk case stored -> Delivers head; K4 |
-| F7 | wider path-call scan, a CI test row -> DoD |
-| F8 | volume = drive letter or UNC share -> Delivers head; error direction; K4 |
-| F9 | facts line; owns names rows in C4-5's file -> facts; owns |
-| F10 | marker line: fixed, no road for her word, carrier F-PR1 (a) -> project differs |
-| Tests | F1, F2, F5, F6, volume top, `Command` windows, `.light-factory` a file -> K3, K4, K8, K10-K13; site rows |
+| F1 | granted roots; outside: literal + `/`-segments; `Abs` returns it; containment per root -> Delivers 2-4; PR-P4..P6, P9, P11, P18, P22, P32, P38; K10 |
+| F2 | one resolved stored form -> Delivers head, 3; choice 5; PR-P4, P24; K3 |
+| F3 | passage or `unchanged:` per site -> PR-P24..P37, P39; unchanged lines |
+| F4 | C4-9: `Find`, `Within` -> Delivers 8; PR-P36, P37 |
+| F5 | `command_root` `$CLAUDE_PROJECT_DIR`, empty -> absolute at install; root named once per print -> Delivers 7, 9; PR-P12, P13, P16, P39; K8, K11 |
+| F6 | disk case -> Delivers head; K4 |
+| F7 | wider scan, a CI row -> DoD |
+| F8 | volume = drive or UNC share -> Delivers head; K4 |
+| F9 | facts; owns -> facts, owns |
+| F10 | marker: fixed, carrier F-PR1 (a) -> project differs |
+| Tests | missing rows -> K3, K4, K8, K10-K13; site rows |
 
 source: node PATHRES-1 (L-186JGZ, state open; INS-1 re-review R5, critic t-9833JGZ); factory/RULES.md Delivery "Nothing the factory writes or names is tied to one machine". Not here: code, other drafts, spec parts (passages only).
 handoff: this file, whole.
@@ -25,14 +25,13 @@ manifest-skip: readers list attached by the Lead -- none attached; derived by Gr
 manifest-skip: DoD run `python -B forge/tools/refs.py check` -- no shell in this role; the Lead runs it
 
 ## facts (claim | where read)
-- no Go code in factory/ | Glob `factory/**` -> `factory/RULES.md`, `factory/data/secret-patterns.yaml`; `factory/**/*.go` -> 0 (F9)
-- RULES Delivery names "the factory's one path resolver", "one project-marker walk", `(tool: none yet)` | factory/RULES.md Delivery
-- C1-8's amend sentences (C4-1 `PATH`, C4-5 command = `os.Executable`) stand only in C1-8's amends line | part 2 C1-8; part 3b C4-5
-- this repo's `.claude/settings.json` runs hooks as `python "$CLAUDE_PROJECT_DIR/forge/hooks/..."`; they run in this session (a PreToolUse hook's `limits:` line reached this context) | Grep there: 5 lines; `forge/hooks/session_start.py` reads it too. The value after a `cd` and on Windows: estimate, not verified (C4-13's probe)
-- C4-1 sets no working folder for a launch | Grep `cwd` over part 3b: 1 hit (C4-4)
-- `knowledge.yaml` lives under `<work_root>` and holds key `work_root` | frame 2g; C3-6 key table
-- each Old once in its named base at HEAD da009888257b | Grep, this session, escaped pattern, count mode (section 8)
-- `### C4-15` free; C4-13 unapplied | r0's Grep
+- no Go code in factory/ | Glob `factory/**` -> `factory/RULES.md`, `factory/data/secret-patterns.yaml`; `**/*.go` -> 0 (F9)
+- RULES Delivery names the one path resolver and marker walk, `(tool: none yet)` | RULES Delivery
+- C1-8's amend sentences (C4-1 `PATH`, C4-5 `os.Executable`) stand only in its amends line | part 2 C1-8; part 3b C4-5
+- `.claude/settings.json` runs hooks as `python "$CLAUDE_PROJECT_DIR/forge/hooks/..."`; they run in this session (a PreToolUse hook's `limits:` line reached this context) | Grep: 5 lines; `session_start.py` reads it too. Its value after a `cd`, on Windows: estimate, not verified (C4-13's probe)
+- C4-1 sets no working folder | Grep `cwd` over part 3b: 1 hit (C4-4)
+- `knowledge.yaml` under `<work_root>` holds key `work_root` | frame 2g; C3-6
+- each Old once in its base at HEAD da009888257b | Grep (section 8); `### C4-15` free, C4-13 unapplied | r0's Grep
 
 ## 1. Scope, variety walk, invariants
 
@@ -41,9 +40,9 @@ manifest-skip: DoD run `python -B forge/tools/refs.py check` -- no shell in this
 **Contradictions noticed:** (1) `<work_root>/knowledge.yaml` holds the key saying where `<work_root>` is -> F-PR1, PR-P2. (2) C3-6 "relative path in the project root or `<work_root>`": relative to which? -> PR-P9. (3) An absolute registration is machine-tied; a clone's copy runs the source's package -> PR-P12, F5. (4) C4-1 sets no working folder: a printed relative path opens by chance (RULES Contracts "A path a role needs is given to it") -> PR-P15. (5) C3-6 kept an outside root absolute -> F1, PR-P11. (6) RULES Delivery "relative to the project root" against F1's outside literal -> PR-P38. (7) C3-7 `where:` spells `<work_root>/stories/<id>` beside the one expander -> PR-P28. (8) Forge analogs (another pile): `refs.py` `local_roots`, `dispatch_line.py`, `session_start.py` -- reported, not widened.
 
 **Variety walk** (frame section 1):
-- axes 1, 2, 3, 4, 5, 7, 9, 11, 12: variety: none -- the resolver reads no language, surface, test stack, readiness, source, stand, stop, group or craft; it spells and finds paths.
-- axis 6: touched -- every result place (`docs_place`, `evidence_place`, `accept_target` `md:<path>`, `lease_place`) is stored by `Rel`; one outside the project is her literal, a granted root (F-PR2, F1); the destination choice stays C3-6's and C3-7's.
-- axis 8: touched -- `command_root`, `root_from` are profile rows (AR-1, AR-5): claude-code `$CLAUDE_PROJECT_DIR`, `env:CLAUDE_PROJECT_DIR`; an unknown harness: empty -> the absolute command written at install, the walk from the event's working folder; C4-13's probe proves either (UNPROVEN -> floor, unchanged).
+- axes 1, 2, 3, 4, 5, 7, 9, 11, 12: variety: none -- the resolver reads no language, surface, stack, readiness, source, stand, stop, group or craft.
+- axis 6: touched -- every result place (`docs_place`, `evidence_place`, `accept_target` `md:<path>`, `lease_place`) stored by `Rel`; outside the project her literal, a granted root (F1); the choice stays C3-6's, C3-7's.
+- axis 8: touched -- `command_root`, `root_from` are profile rows (AR-1, AR-5): claude-code `$CLAUDE_PROJECT_DIR`, `env:CLAUDE_PROJECT_DIR`; an unknown harness: empty -> the absolute command at install, the walk from the event's folder; C4-13's probe proves either (UNPROVEN -> floor).
 - axis 10: held -- a path prints as stored (`/`) in every document language.
 - axis 13: touched -- an older record's absolute path inside the root reads through `Abs` and is named by `record.py check` (C3-1 K5); never rewritten by the resolver.
 
@@ -60,14 +59,14 @@ manifest-skip: DoD run `python -B forge/tools/refs.py check` -- no shell in this
 
 **Checks added** (owner, class): stored form in `record.py add`/`check` -- data, shape; containment per granted root in `Rel`, read by `outward_write`, X5, `permitted` -- data, safety (P13: her `permissions` row still passes); `Abs` presence -- data, presence, reported only; the marker walk -- data, presence; the path-call scan -- data, shape.
 
-**Error direction:** `Rel` judges containment for a safety hook and `permitted`, so it errs toward OUTSIDE: a link loop, an unreadable component, an unstorable name, another volume (a drive letter or UNC share; POSIX has one: a mount under the root is inside, F8); an entry is compared resolved, so a link retargeted after the grant matches nothing (F2); the walk errs toward `no root`. The hook command depends on no working folder (F5); how the harness treats a hook that cannot start: estimate, not verified (non-blocking errors fail open) -- C4-13's probe and the X5 floor stay the net. Adversarial inputs: `docs/../../etc/hosts`; a link `docs -> /`; `qa/out` retargeted to `src`; `C:\x` on POSIX; `\\server\share\x`; `D:\proj` against root `C:\proj`; `C:\P\Docs` against disk `C:\p\docs`; a hand-edited `../x` in a record (check names it); a forged start: residual -- an agent can `cd` into another project and run a tool there (the hook roots by the harness variable, A12).
+**Error direction:** `Rel` judges containment for a safety hook and `permitted`, so it errs toward OUTSIDE: a link loop, an unreadable component, an unstorable name, another volume (a drive letter or UNC share; POSIX has one: a mount under the root is inside, F8); an entry is compared resolved, so a link retargeted after the grant matches nothing (F2); the walk errs toward `no root`. The hook command depends on no working folder (F5); a hook that cannot start: harness handling estimate, not verified (non-blocking errors fail open) -- C4-13's probe and the X5 floor stay the net. Adversarial inputs: the K3-K5 inputs; a hand-edited `../x` in a record (check names it); a forged start: residual -- an agent can `cd` into another project and run a tool there (the hook roots by the harness variable, A12).
 
 ## 2. Card C4-15
 
 ### C4-15 Paths: one resolver for every stored or printed path, one project-marker walk
 - amends: frame 1 AR-4, 2a `paths`, 2b, 2g; C1-8 amends line; C3-1; C3-2 `context.py`; C3-4; C3-5; C3-6; C3-7; C4-1; C4-2; C4-3 `permissions`; C4-4; C4-5 Delivers, profile; A2; A7; A25; A29; A37; collector card Q11, R16 (C4-9); factory/RULES.md Delivery. Unchanged, named: C4-6, C4-8. Passages: section 3.
 - Delivers: Go package `factory/tools/paths/` (standard library only). STORED FORM, one for records and every judge (F2): links and `..` resolved (a path not yet on disk: its longest existing prefix resolved, the rest appended cleaned); `/` between segments, no `.`, `..` or empty segment; under the project root relative to it (the root itself `.`); under an outside granted root that root's literal as she wrote it plus `/`-segments (F1, F-PR2); an existing segment in the case found on disk (F6); a trailing `/` only where the field's form gives it (a `permissions` entry). A volume is a drive letter or a UNC share; no device id is read (F8). The pure core takes a flavour (`posix` | `windows`) and a file-system view (real, or a table) so both flavours run on any CI; exported functions pass `runtime.GOOS` and the real view.
-  1. `Executable()`: `os.Executable`, links resolved; `Package()`: two folders above it, a package only when it holds `START.md` and `bin/` (C4-14 Delivers 1; `rows.py`, `context.py` find package data through it).
+  1. `Executable()`: `os.Executable`, links resolved; `Package()`: two folders above it, a package only with `START.md` and `bin/` (C4-14 Delivers 1; package data of `rows.py`, `context.py`).
   2. `Find(start) (Root, error)`: THE MARKER WALK. From `start` (links resolved) up to the volume's top, the first folder D where `D/.light-factory/` is a folder is the root (a file of that name is none; F-PR1 (a)); the nearest wins; `.git` plays no part. None -> `no root: walked <start> .. <top>`. `(Root) Grant(literals...) Root` adds her outside literals as granted roots (one inside the project root adds nothing). The ONE constructor callers use is `knowledge.py`'s root call (PR-P11): `Find`, then `Grant` with her outside literals; no caller calls `Find` alone. Starts: a tool, its working folder (a launch's is the root, C4-1); a hook, profile `root_from`; never the executable's place. `At(folder) Root`: no walk, `factory install --project` only (C4-14), which creates the marker.
   3. `(Root) Rel(p, from) (Path, error)`: `p` absolute or relative to `from` (empty: the root; a relative `from` read from the root), `/` or on `windows` `\` -> `Path{Stored, Root}` (`Root`: `.` or the granted literal holding it). A root holds a path when its resolved form is a `/`-segment prefix of the resolved path (case-insensitive on `windows`); the longest wins, the project root over an equal literal. Errors: `outside: <resolved path>` (under no granted root, another volume, a link out of every root, a loop, an unreadable component), `unstorable` (a POSIX name holding `\`, a control byte), `empty`.
   4. `(Root) Abs(stored) (string, bool)`: relative -> under the root; starting with a granted literal -> that literal plus its segments; a stored `\` is a separator everywhere; an absolute value inside the project root accepted (old rows, `check` names it); else, or with `..` -> `outside`. The bool: a file stands there (a hint, read fresh).
@@ -182,9 +181,9 @@ Unchanged, each with why (F3):
 - C4-9: PR-P36, PR-P37 apply after the collector card (F4). Frame 4 index: the C4-15 row placed by the Lead (after C4-11, as INS-P2).
 
 ## 5. Forks (options, costs, recommendation; all ruled)
-- **F-PR1** (the Lead; frame 2g): the marker. (a) `.light-factory/` under the project root, always holding `knowledge.yaml`; `work_root` moves every other store; cost: one fixed folder per project. (b) a marker file `.light-factory.json` naming `work_root`; cost: a write outside `work_root`, a second home of the value. (c) the marker is the default `work_root` only; a moved one is lost: a one-road defect. Rec (a); ruled (a).
-- **F-PR2** (the Lead; RULES Delivery): a path outside the project. (a) her literal, as given, by her word: machine-tied by her choice. (b) refuse every outside path; cost: shared leases (A29), outward roots (2e) lost. (c) `../` forms; cost: break when the project moves alone. Rec (a); ruled (a); F1 adds the paths under it.
-- **F-PR3** (the Lead, with HP-1a/HP-1c): the hook command. (a) profile token + relative path (`Command`), probed; (b) absolute `os.Executable`; cost: machine-tied, a clone's copy runs the source's package; (c) bare `factory` on `PATH`; cost: `PATH` set only inside launches. Rec (a); ruled (a); F5 fixes the claude-code token and the empty case.
+- **F-PR1** (frame 2g) the marker: (a) `.light-factory/` under the root, always holding `knowledge.yaml`, `work_root` moving the rest; cost: one fixed folder. (b) a file `.light-factory.json` naming `work_root`; cost: a write outside `work_root`, a second home. (c) the default `work_root` only; a moved one is lost (one-road defect). Rec (a); ruled (a).
+- **F-PR2** (RULES Delivery) a path outside the project: (a) her literal, by her word (machine-tied by her choice). (b) refuse; cost: shared leases (A29), outward roots (2e). (c) `../` forms; cost: break when the project moves alone. Rec (a); ruled (a); F1 adds the paths under it.
+- **F-PR3** (with HP-1a/HP-1c) the hook command: (a) profile token + relative path, probed; (b) absolute `os.Executable`; cost: machine-tied, a clone runs the source's package; (c) bare `factory` on `PATH`; cost: `PATH` exists only in launches. Rec (a); ruled (a); F5 fixes the token.
 
 ## 6. Small choices closed
 1. A library, no subcommand. 2. Package `factory/tools/paths/`. 3. No env hint of the root beyond the profile's harness variable (a forged env re-roots a tool). 4. A flavour and a table file-system view (Windows rows on Linux CI). 5. One resolved stored form (F2; r0's lexical one dropped). 6. `.git` no part of the walk. 7. Id C4-15; placement the Lead's. 8. Row names `root_from`, `command_root`; claude-code `root_from` = `env:CLAUDE_PROJECT_DIR` too: an agent's `cd` never re-roots its hook. 9. Outside errors carry the resolved path. 10. Two literals on one folder: the first in `knowledge.py`'s key order (`repositories`, `docs_place`, `evidence_place`, `lease_place`, `accept_target`). 11. The command double-quoted. 12. The path-call scan a `paths_test.go` row, not a C1-2 name row (C1-2 `allow` rows: shrink-only, per file and token, `universality.py` docstring).
