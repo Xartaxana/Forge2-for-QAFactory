@@ -179,18 +179,14 @@ def hook_entries(doc):
     return pairs
 
 
+RESOLVE_DOOR = "(door: cite a live record of kind %s in forge/owner-words.yaml, written by the Lead)"
+
+
 def resolve(root, rid, kinds=("word",)):
     """B3's door (F252): None when the id is a live record of the tree under root whose kind is in kinds, else the red line
     naming the cause. An absent or unreadable registry is red, never green on no data (words.resolve_id returns None)."""
-    found = words.resolve_id(root, rid)
-    if found is None:
-        return "cannot resolve %s: not in %s or registry unreadable" % (rid, words.REG)
-    kind, newer = found
-    if newer is not None:
-        return "cannot resolve %s: superseded by %s" % (rid, newer)
-    if kind not in kinds:
-        return "cannot resolve %s: kind %s, wants %s" % (rid, kind, " or ".join(kinds))
-    return None
+    cause = words.id_cause(root, rid, kinds)
+    return None if cause is None else "cannot resolve %s: %s %s" % (rid, cause, RESOLVE_DOOR % " or ".join(kinds))
 
 
 def judge_raises(root, base, rel, keys, out, refuse=None):

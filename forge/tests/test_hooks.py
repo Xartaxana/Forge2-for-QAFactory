@@ -255,8 +255,10 @@ def test_table_real_seed_rows():
 
 # expected from: the brief's section 3 Pre-push steps and Owner-word edges (fixed order, first refusal stops, ci.py exit
 # 0 passes, anything else refuses); B8 part4b-2:15, 21 (remote.json, other remote, measure_cleared, W-id refused: F237)
-def steps(tmp_path, monkeypatch, remote, url="o", ents=(), msg="m", ref="refs/heads/main", ci=0, blob="clean", walk=None):
+def steps(tmp_path, monkeypatch, remote, url="o", ents=(), msg="m", ref="refs/heads/main", ci=0, blob="clean", walk=None, reg=None):
     root = mkroot(tmp_path, remote if remote != "absent" else None, ci is not None)
+    if reg is not None:
+        put(root + "/forge/owner-words.yaml", json.dumps({"schema": "words/2", "records": reg}))
     if remote == "absent":
         os.remove(root + "/forge/remote.json")
     if ci:
@@ -303,6 +305,28 @@ def test_pre_push_steps(tmp_path, monkeypatch, kw, door, ci_ran):
     res, ran = steps(tmp_path, monkeypatch, **kw)
     assert (res[1] if res else None) == door and ran == ci_ran and "PW123" not in str(res)
     assert door != "measure" or ("F88" in res[0]) == (kw["remote"]["measure_cleared"] is None)
+
+
+REG = [{"id": "W-401KQZ", "kind": "word"}, {"id": "W-5", "kind": "word"}, {"id": "W-6", "kind": "word", "supersedes": "W-5"},
+       {"id": "D-7", "kind": "decision"}]
+
+
+@pytest.mark.parametrize("cid,reg,want", [
+    ("W-401KQZ", REG, None), ("W-9", REG, "not in forge/owner-words.yaml or the registry is unreadable"),
+    ("W-401KQZ", None, "not in forge/owner-words.yaml or the registry is unreadable"),
+    ("W-5", REG, "superseded by W-6"), ("D-7", REG, "kind decision, wants word"), ("W-401KQ", REG, "malformed")])
+def test_pre_push_measure_id(tmp_path, monkeypatch, cid, reg, want):
+    """expected from: F237 (a) and part4b-2 carriers row: a live kind-word id clears; absent, unreadable, superseded (newer id
+    named) are refused; a decision is never the owner's word; a two-letter tag is malformed. B19 door form: no inline door, the
+    text is the cause and the door is the one DOORS line, which names both clearing forms."""
+    res, _ = steps(tmp_path, monkeypatch, remote=ok(cid), ents=["measure/r.txt"], reg=reg)
+    if want is None:
+        assert res is None
+        return
+    assert res[1] == "measure" and "door:" not in res[0]
+    assert res[0] == ("measure/ in the pushed range and measure_cleared is malformed" if want == "malformed"
+                      else "measure/ in the pushed range: cannot resolve %s: %s" % (cid, want))
+    assert "W-<n> of kind word" in pp.door_of(res[1]) and "owner-word line" in pp.door_of(res[1])
 
 
 def test_pre_push_lines(monkeypatch, tmp_path):

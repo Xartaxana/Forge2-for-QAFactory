@@ -20,13 +20,13 @@ def pay(desc, resp, **kw):
     return {**p, **kw}
 
 
-def launch(root, data, prepared=True):
+def launch(root, data, prepared=True, task="t-2109"):
     os.makedirs(root / "forge" / "tools", exist_ok=True)
     shutil.copy(os.path.join(FORGE, "tools", "journal.py"), root / "forge" / "tools")
     if prepared:  # D-4: a launch names a prepared id; laid down in the tool's line form, in a session file of its own
         os.makedirs(root / "logs" / "journal")
         (root / "logs" / "journal" / "prep.jsonl").write_text(json.dumps(
-            {"ts": "2026-11-25T10:00:00Z", "task": "t-2109", "event": "prepare", "by": "lead", "note": "n"}) + "\n")
+            {"ts": "2026-11-25T10:00:00Z", "task": task, "event": "prepare", "by": "lead", "note": "n"}) + "\n")
     return subprocess.run([sys.executable, "-B", HOOK, "--root", str(root)], input=data.encode(), capture_output=True)
 
 
@@ -60,6 +60,9 @@ EDGES = [
     ("builder: t-2109 x", {"agentId": "x node: evil"}, {}, ("told", "no agent id")),
     ("builder: no id here", {"agentId": "ab12"}, {}, ("told", "no task id in description")),
     ("builder: run_t-2109 x", {"agentId": "ab12"}, {}, ("line", "role:builder handle:ab12")),  # t-2133 N6: the issuer's id boundary
+    # F6 (the Lead's ruling): a letter after the id is no id (t-2109KQ is a typo, not t-2109; t-2109KQZW not t-2109KQZ)
+    ("builder: t-2109KQ x", {"agentId": "ab12"}, {}, ("told", "no task id in description")),
+    ("builder: t-2109KQZW x", {"agentId": "ab12"}, {}, ("told", "no task id in description")),
     ("critic re-review t-2105", {"agentId": "ab12"}, {}, ("told", "role None")),
     ("lead: t-2109 x", {"agentId": "ab12"}, {}, ("told", "role 'lead'")),
     ("scout: t-2109 x", {"status": "done"}, {}, ("told", "no agent id")),
@@ -166,3 +169,10 @@ def test_task_is_the_issuers_id_pattern():  # t-2133 N6, G1: a copy, not an impo
         mods.append(importlib.util.module_from_spec(spec))
         spec.loader.exec_module(mods[-1])
     assert mods[0].TASK.pattern == mods[1].TID.pattern
+
+
+def test_a_tagged_id_launches(tmp_path):  # draft N5: the hook reads t-<n><tag> whole and writes the line with that task
+    r = launch(tmp_path, json.dumps(pay("builder: t-2109KQZ x", {"agentId": "ab12"})), task="t-2109KQZ")
+    assert r.returncode == 0 and [x["task"] for x in journal_lines(tmp_path)] == ["t-2109KQZ"]
+
+

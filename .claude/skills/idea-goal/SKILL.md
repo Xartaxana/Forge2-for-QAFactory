@@ -60,7 +60,7 @@ queue as a finding, not into this file.
 ## Hard rules
 
 1. **Name the subject of every change.** For every verb (reads, writes, refuses, moves, measures) say WHAT it acts on
-   and WHO acts: code, a role, the conductor, the person. A section about the wrong object is the most expensive
+   and WHO acts: code, a role, the person. A section about the wrong object is the most expensive
    mistake of a plan. When the owner corrects a subject, re-read the WHOLE document for the same confusion.
 2. **The first sentence is the end state, not the mechanism**: "<what> becomes <what kind>". How it is built is the
    designer's.
@@ -115,7 +115,7 @@ The scout's trail (queries, pages read) goes beside the table. Nothing found: on
 Where the idea contradicts the code, an invariant or a principle; what the owner answered.
 
 ## Что меняется
-By subject: who acts (code / role / conductor / person) and on what. Where judgment lives.
+By subject: who acts (code / role / person) and on what. Where judgment lives.
 
 ## Фазы
 | phase | gives on its own | waits for | parallel with |

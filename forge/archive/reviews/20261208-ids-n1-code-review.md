@@ -1,0 +1,62 @@
+# Code review: N1 of the parallel-sessions ids draft (critic t-9738)
+
+Branch w/t-9737, worktree /home/user/wt-t-9737, diff `git diff de1873a...11ebd30`, against node N1 and section 1 (I1, I3-I6) of `forge/specs/20261208-parallel-sessions-ids-draft.md`. No edit of the branch; no git state changed.
+
+## Verdict lines
+
+- item 1 (grammar in journal.py): fit_with_fixes -- `id_form`, `tag_of`, `idnum`, `next_id` as written; `TAG_RE` is never read and the tag text is written three times (F3).
+- item 2 (`journal.door`): fit -- three doors (journal `main_root`, words `add`, worklist `locked`) go through one `door` over `hio.io.main_checkout`; failure gives `<main checkout>`; the phrase `is a linked worktree` kept; no `forge2-repo` text left (grep 0, base control 1).
+- item 3 (words.py add issues): fit -- a record with `id` refused "omit id: words.py issues it"; the id is issued under the lock after the registry read; `--session` else FORGE_SESSION through `journal.session_id`; prints `added <id>`.
+- item 4 (worklist.py add issues): fit -- `next_id("L", ids, need_session(a))`; no session refused with SESSION_DOOR, store unchanged.
+- item 5 (validation on the grammar): fit -- `ID_RE` (words), `DID_RE`/`ID_RE`/`WID_RE` (worklist) built from `journal.id_form`; the four W/D sites, `record_problems` and `idnum` read those constants; `CITE_RE` is the spec's token text, judged by `id_form` in `cite_findings` and `exist_findings`.
+- item 6 (serve.py `answer_question`): fit_with_fixes -- loop and `max+1` gone, no id, `--session board-<CHECKOUT[:12]>` (a hex digest, valid for SESSION_RE), reads `added <id>`; but a words.py crash is reported as "busy" and its text dropped (F2).
+- item 7 (mechanisms.json row): fit -- protects, origin, cost gain the three texts; pays, detector, skip byte-equal.
+- item 8 (double supersession): fit -- refused at `add` (known = all records) and at `check` (`registry_findings` passes only earlier records, so the later record is named; measured below).
+- tests: blocker -- the only row checking the duplicate-id refusal `id <id> exists` was deleted and no row replaces it (F1); every other rewrite follows N1 and drops nothing.
+- one road: fit -- every W/D/L issue goes through `journal.next_id` (serve through words.py); every linked-worktree door through `journal.door`; no language, project or case exclusion; no allow row or `remains:` added.
+- factory node: n/a -- a forge mechanism; no `factory/` path touched.
+- VARIETY: fit -- an unknown or absent session is refused with `journal.session_id`'s text (the draft's invariant: never issued untagged), not defaulted; a failed `hio` load gives the literal door, the refusal stands; no host name read.
+- DUPLICATION AND CONSISTENCY: fit_with_fixes -- `journal.door` re-implements the by-path load of `dispatch.py::hook` (dispatch.py:71-78, lru_cached); journal cannot import dispatch (dispatch imports journal), and the draft prescribes "as dispatch.py::hook loads hooks": named, no fix. `journal.idnum` re-writes the grammar text instead of building on `id_form`/`TAG_RE` (F3). Grepped: `spec_from_file_location` over forge/tools (2 hits: dispatch.py, journal.py), `forge2-repo`, `linked worktree` doors over forge/tools and forge/board (3 doors, all on `door`).
+- CODE QUALITY: fit_with_fixes -- F3; no new function over 60 lines or 3 nesting levels (the largest new one, `door`, is 10 lines).
+- Architecture: fit_with_fixes -- AR-14 (one writer per store: serve.py stops issuing W ids) and AR-27/AR-28 (the door never raises; an unknown main checkout is the literal, never a guess) are touched; the commit message names no AR-n (F4).
+- class completeness: the id regex sites N1 item 5 names (words `ID_RE`, `CITE_RE`; worklist `DID_RE`, `ID_RE`, `WID_RE` and their six readers) all on the grammar; the doors (journal, words, worklist) all on `door`; N2's sites (refs.py, carry.py, pre-push, serve `snapshot`/`change`) untouched as the dispatch asks; neighbour of F1 walked: worklist's duplicate-id row (`test_check_base_red` case `dup`) stands, so only words.py lost its row; neighbour of F2: words.py add's other exits are 0 (added), 1 (busy) and 2 (every refusal), so exit 1 is shared only by busy and an uncaught exception.
+- probe: none -- no mutation runner with `--root` exists in forge 2 (tool: none yet; `ls forge/tools | grep -i "mut\|probe"` empty, `survived` grep hits only specs and reviews); the role forbids a by-hand copy-edit-restore, so the dispatch's scratch-copy permission was not used. F1's gap is shown by search with a positive control and by a pure-function run instead.
+- overall: blocker -- failure_class: capability; 1 blocking finding (F1), 3 non-blocking.
+
+## Findings
+
+F1 (blocks merge). forge/tests/test_words.py, table `BAD` (the row stood between "card B3 edge: bad date" and "card B3 edge: kind outside the set", now `test_words.py:143`). The deleted row `({"id": "W-1"}, "id W-1 exists: a record is never changed", "card B3 K3: duplicate id / edit attempt")` was the only test of `words.common_problems`'s `elif rid in known` branch. Its "edit attempt" half is now refused earlier by "omit id" (covered by `test_add_refuses_explicit_id_and_no_session`); its "duplicate id" half is still live code and load-bearing for I5 ("in one clone an existing id is refused exists"; the landing draft's merge reaches it through `registry_findings`), but no row checks it after the diff: `grep -rln "never changed\|exists: a record" forge/tests measure` -> only an exam fixture under measure/runs; same grep on the base (`git grep -l ... de1873a -- forge/tests`) -> test_words.py. Input: a registry holding `W-7KQZ` twice. Output today: `registry_findings` -> `W-7KQZ: id W-7KQZ exists: a record is never changed ...` (measured). Failure scenario: a later edit drops that branch (or makes `known` the wrong map) and `words.py check` goes green on two clones' clashing tagged ids, with every test green. Fix: one `CHECK` row, e.g. records `[rec(1), rec(7, id="W-7KQZ"), rec(7, id="W-7KQZ")]` -> exit 1, fragment `W-7KQZ: id W-7KQZ exists`, expected from N1 edges / I5. The spec's own test list names no "exists" row (a gap of the spec, not of the builder's reading); the rule "a deleted test names where its behaviour is still checked or that the spec removed it" is what fails.
+
+F2 (fix in this round, not blocking). forge/board/serve.py `answer_question`, `serve.py:133` `if run.returncode == 1:`. An uncaught exception in words.py also exits 1. Input (measured in a scratch world): a world whose `forge/owner-words.yaml.tmp` is a directory -> `words.py add` exits 1 with `IsADirectoryError` -> serve raises "Реестр занят параллельной записью. Повторите сохранение." and drops the traceback; on Windows a registry file held open by another program (PermissionError on `os.replace`) takes the same road. On the base the same input gave "Реестр не сохранил ответ. <error>". The spec's edge says "busy -> exit 1"; where the spec is silent (other exit-1 causes) the safe way is to show words.py's text. Fix: key "busy" on `registry busy` in `out` (words.py's own line), or append `out.strip()` to the busy text.
+
+F3 (fix before merge, code quality). forge/tools/journal.py: `TAG_RE` (journal.py:61) is defined as item 1 asks but never read (grep `TAG_RE` over forge/ -> the definition only); `id_form` (journal.py:277) and `idnum` (journal.py:288) each re-write `[A-Z]{3}`, and `idnum` re-writes the number text `[1-9]\d*`. One grammar means one text: build `id_form` from `TAG_RE.pattern` and `idnum` from the same pieces, so a later change of the tag (4 letters, the draft's cost note) cannot leave `idnum` reading the old form and returning 0 (AR-27: a tagged id read as no id).
+
+F4 (not blocking). Commit 11ebd30's message names no AR-n invariant; the diff touches AR-14 and AR-27/AR-28 (Architecture line). No reader starved. Fix: name them in the merge commit or the hand-back.
+
+## Seam and class notes
+
+- serve.py: only `answer_question` changed; N2's `snapshot`/`change` fullmatches untouched. journal.py: additive (two imports, constants, five new functions, `main_root` text). mechanisms.json: one row. No reordering.
+- The rewrites of pinned values, judged one by one: test_words `issued()` pops `id` in all 22 `BAD` rows (the D-2 and W-2 rows test decision fields and byte limits, not the id) -- follows item 3; `test_add_refusals` `"id": "W-2` prefix -- follows item 3 (exact tag checked by `test_add_issues_tagged_id_above_every_number`); `test_linked_worktree_refused` door pin `forge2-repo/...` -> the tmp main checkout -- follows item 2; autouse `FORGE_SESSION` -- no base row tested a sessionless add. test_worklist: every `L-<n>` -> `L-<n>` + TAG and the `cli` wrapper adding `--session box-session` to an `add` that has none -- follows item 4; no base row tested a sessionless `add` (base grep `session` over the file: none), so the wrapper masks no check. The only removed line not about ids is F1's row (diff grep below). Assertion and row counts: test_worklist 128 -> 137, test_words 55 -> 66.
+- worklist `cmd_add` asks for the session after showing candidates: a sessionless `add` without `--new` exits 4 with candidates before the refusal; nothing is written, so not a finding.
+
+## Spot-checks
+
+- Spec test rows all present: test_words (tagged issue above plain and tagged, explicit id, no session, `W-401KQ` red / `W-401KQZ` green / "W-9 and D-0056 and FH-D-1", door, double supersession), test_worklist (tagged L, no session, owner-set, `--answer`, `owner:` source, two-letter tag red, idnum), test_token_tools (grammar, `tag_of`, door fallback), test_serve (no id, `board-` session, printed id).
+- `CITE_RE` on the adversarial inputs (pure run): `W-2a`, `W-401KQ`, `W-12abc` taken (then judged malformed); `W-401KQZ` taken; `D-0056`, `FH-D-1`, `PL-12`, `W-1_x` not taken. `words.py check` in the worktree exits 0, so the malformed-red rule finds nothing in today's scanned files (the draft's edge).
+- `session_of` validates SESSION_RE before `next_id`, so worklist never raises an uncaught `journal.Refused`.
+- CRLF: all nine files LF at base and head. No Cyrillic added outside serve.py's existing Russian UI texts (forge/board, not factory).
+- CI: not read -- `w/t-9737` has no upstream (`git rev-parse @{u}` -> "no upstream configured"), so no CI run exists; ratchets unjudged here.
+- Builder's `similar:`/`friction:` lines: not attached to the dispatch; the journal `return` line carries only the Lead's witness. Not checked.
+
+## Trail
+
+- Read: draft sections 1, 2 (N1, N2, N4, N5), 3-7; the whole diff; words.py `common_problems`, `cite_findings`, `exist_findings`, `registry_findings`, `boot_line`, `append`, `add`; worklist.py `session_of`, `need_session`, id-regex sites; journal.py `session_id`; hooks/hio.py; hooks/_io.py `main_checkout`; dispatch.py `hook`; serve.py imports and `CHECKOUT`.
+- DoD in the worktree, `FORGE_SESSION=t-9738-critic`, `-p no:cacheprovider`, `git status --porcelain` empty before and after:
+  - `pytest test_words.py test_worklist.py test_serve.py -q` -> `181 passed in 2.50s`
+  - `pytest test_token_tools.py -q -k "id_grammar or door"` -> `3 passed, 245 deselected in 0.60s`
+  - `words.py check` -> exit 0 (three `listed:` scope lines for factory/RULES.md)
+  - `refs.py check` -> `forge/specs/20261208-go-followups-cards-draft.md:32: card id B22 has no heading`, `...:41: card id B018 has no heading`, `refs: red, 2 findings` -- both in a file outside this diff (as the dispatch says, fixed later on the branch).
+- Pure runs (forge/tests helpers, no code changed): `registry_findings([rec(1), W-7KQZ, W-7KQZ])` -> `W-7KQZ: id W-7KQZ exists: ...`; `registry_findings([W-1, W-2 sup W-1, W-3 sup W-1])` -> only `W-3: supersedes W-1, already superseded by W-2; this record W-3 would be a second`.
+- F2 witness: scratch world `/tmp/claude-0/s/162320899550/scratchpad/t-9738-1/w1` with `owner-words.yaml.tmp` as a directory; `words.py --root <it> add rec.json --session t-9738-critic` -> `rc=1`, last line `IsADirectoryError: [Errno 21] Is a directory: '.../owner-words.yaml.tmp'`.
+- Removed lines in the two test files: 34; filtered of id rewrites -> one line, F1's row.
+- Greps: `TAG_RE|ID_PREFIXES` over forge/ -> journal.py:61, 62, 275 only; `forge2-repo` over forge/tools, hooks, board -> 0 (base words.py control 1); `main checkout>|forge2-repo/forge/tools` over tests, tools, hooks, board, measure/tools, .github -> test_token_tools.py:1124 only.

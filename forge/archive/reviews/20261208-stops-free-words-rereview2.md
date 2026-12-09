@@ -1,0 +1,54 @@
+SF-1 draft r3 (forge/specs/20261208-stops-free-words-draft.md, the Lead's fix, diff 189bfc48ac0e..c6fa08fdf042, 39,672 bytes), re-review t-9799JGZ (tier check) against re-review t-9795JGZ: blocker -- 1 blocking finding (M1), 1 non-blocking (M2); N1, N2 and the G1.5 ratchet line fixed; N3's write is gone, but its new wording opens M1; failure_class: capability
+
+## Findings of t-9795JGZ
+- N1 (W-405JGZ, per-answer roads): fixed -- (a) SF11b's environment case is replaced by one general sentence pointing at C3-6 CALLERS (GK-1). (b) The whole-plan reject case is cut. (c) The dropped-check case is cut. (d) SF25 now reads "or her word (C3-6 CALLERS)". (e) SF34's parenthesis is cut, so only the field names stay. (f) SF30a's clause is cut. (g) SF30c reads "when the project declares several". (h) Section 0 item 4 points at GK-P12, and SF11b (3)'s A3 clause is now "revised rows take their stage's roads (A3)". Every road I found by grep is gone (trail). The A3 pointer still holds r1 item 9: part4 A3 says "every REQ a performer wrote IS asked" and "a performer-written REQ citing that answer as `source` -> not confirmed by it, asked as any late REQ (r4)".
+- N2 (K23 collision with PN-2 PN2l): fixed -- At HEAD, PN-2's PN2l anchors on SF15's New tail («"allow it" inside a sentence on `outward_permission` -> no `permissions` row.»). Its header says "dependency: applied after SF-1 SF15; its Old is SF15's New tail, 0 in part3b now", and it writes K24. Its F4 line says "K24 after SF15", and its non-goals leave "C4-3 K23" to SF-1. SF-1 section 4 Seams says the same. No other live draft writes a C4-3 K23 or K24 (grep, trail).
+- N3 (who writes `default`): fixed in intent. The second write and its ordering are gone: SF25 makes `default` a data reading, and SF27b K11 reads "`default` still declared after the first variant". The new sentence, though, names the wrong reader and makes "declared" carry two meanings. See M1.
+- G1.5 ratchet line: fixed -- Section 1 Checks gains: "G1.5 is a new `gate-rules.yaml` row; 45 applied (OB-1 r2 critic, measured) plus OB-1's OB.1 and G1.5 = 47, within `forge/budgets.json` `gate_rules` 50 (W-409JGZ)". The 45 has its carrier (onboarding-card-rereview F17). budgets.json reads `"ceiling": 50`. W-409JGZ is kind `word`, scope factory, words "Поднять до 50 (Рек.)".
+
+## Verdict lines
+- ratchet row: `gate_rules` goes from 45 to 47 (OB-1 OB.1; SF-1 G1.5, the sources-step delivery gate of W-395JGZ), under the 50 ceiling that W-409JGZ allows. GK-1, OB-2 and RD-1 declare no new row. The PN-2 draft has no `gate_rules` line (grep).
+- Olds once in target: fit -- 58 anchors (55 Old, 5 After per the counter), each found exactly once, with no self-overlap (script re-run at HEAD).
+- no overlap with the other 20261208 drafts: fit -- Only applied drafts' News are hit (prestart-gaps part2 PQ31, part1b, rewalk RF8e). The SF15/PN2l hit is gone because PN2l now anchors on SF15's New, as planned. OB-P9b and SF34 still edit different sentences.
+- size: fit -- 39,672 bytes (wc -c), under 40,000.
+- W-405JGZ no road per possible answer: fit -- see N1.
+- every refusal names a usable door: fit -- SF24, SF36c, the G1.5 door, the reason xref and `target_stage` are unchanged. The account door of the cut SF34 parenthesis now lives in A10 (3)'s existing door, SF35 K10 ("refused with A10's door") and GK-P12 ("refused by A10 with its door, one confirming question about that key").
+- dispatch test 1 (at G3.P: "run CHK-3 on stage, here is its address"): fit -- The conductor classes it (2) FIXES, so the `plan` performer is relaunched with her words verbatim. SF11b's sentence and GK-P12 make the receiver write `knowledge.py set stand.variants.stage.address --source answer:<qid>` (`any`, stored). The performer revises CHK-3 with `variant: stage`, which C3-1 K8 finds declared, and G3.P is asked again after ORDER. At stage 4 the group takes unit `<name>/stage` (SF36c), and G4.2/G6.2 count only `stage` runs. No step needed a per-answer passage.
+- dispatch test 2 (a check with no variant after a first variant is written): fit_with_fixes -- SF25 says `default` stays declared. SF21 counts any declared variant for evidence, SF36c leases `<name>/default`, and K11 counts the earlier `default` run. The same sentence breaks the case before any variant is written (M1).
+- one road (Q12): fit -- The knowledge write from her words is stated once, in GK-P12. SF11b keeps a one-clause gist plus a pointer, and it does not contradict GK-P12 ("the performer that receives the answer verbatim"). That leaves the reading of declared variants, M1 (b).
+- factory node (`project differs:`, `free agent:`): fit -- section 3 is unchanged and still answers per group.
+- VARIETY: blocker -- M1 (a). An unknown or empty `variants` field (the common project) meets a refusal, where today it gets `default`.
+- duplication and consistency (Q4): fit_with_fixes -- M1 (b) names a second reader of declared names. M2 lists stale neighbours. Grepped `her word|free words|relaunched performer|new environment|A10's question|confirming|GK-` in the draft, `resolver|variant rule` in part4-2/part3/frame, and `one resolver` over the spec parts.
+- code quality (Q6): n/a -- no code.
+- tests (Q5): fit_with_fixes -- K11's new clause is a code-level row. Under M1 it needs its pre-variant twin: A9's existing key "none declared -> `default`" must stay green.
+- class completeness: axes walked -- per-answer roads over every passage and sections 0, 3, 4 and 5 (M2 neighbours). Readers of "declared variant": VARIANT RULE in record.py, run_tests.py, evidence.py and stand.py probe; C3-1 K8; exit_check G4.2/G6.2; the A29 lease (M1). K23/K24 across the live drafts. The `gate_rules` lines across the drafts. The GK-1 dependency carriers (SF11b, SF25, SF35 "the confirming question").
+- probe: none -- plan gate (spec text only, no new behaviour in code).
+
+## New findings
+M1. BLOCKING -- SF25's new sentence "`default` (the key's own address and commands) is always a declared variant, read so by `stand.py`'s one resolver (C4-11)", with SF27b K11's last clause.
+  (a) It contradicts A9's VARIANT RULE (part4-2 A9 Delivers): "a name key `stand` `variants` does not declare -> refused ...; variants declared and none given -> refused; none declared -> `default`". If `default` is "always" declared, the second branch fires on every project and the third is never reached. Input: a project with no `variants` field, `run_tests.py run` with no `--variant`. Read literally, it is refused ("variants declared and none given", list [default]). A9's kept key "none declared -> `default`" (SF27b's own Old) says it runs as `default`. That is the commonest project path.
+  (b) It names the wrong carrier as the reader. Part3b C4-11 defines "`stand.py`'s one resolver" as the one that "gives the `stand` secret values" (SF27 keeps that meaning). Declared names are read by the VARIANT RULE, which `record.py add` applies (SF22 "`record.py` (variant rule)", SF24 C3-1 K8), and so do `run_tests.py`, `evidence.py` and `stand.py probe`. `exit_check.py` reads them too (SF21's "any declared variant", G4.2/G6.2). K11's "an earlier `default` run still counted" is decided at G4.2 by `exit_check.py`, not by `stand.py`. Scenario: `exit_check.py` reads declared as the written names {stage}, so a no-variant check's earlier `default` run is not counted and G4.2 shows a false debt. A builder of `record.py` reading "by `stand.py`'s one resolver" would also refuse a later `variant: default` row.
+  Fix (one clause in SF25, within the 328 bytes left): "`default` (the key's own address and commands) stays declared beside every written variant, by A9's VARIANT RULE (none written -> `default`, as now)", and drop "read so by `stand.py`'s one resolver (C4-11)". K11 stays as written. failure_class: capability.
+M2. non-blocking, fix in round -- stale neighbours of the N1 and N3 fixes, and the dependency carrier.
+  (1) Section 4 Producers says "variant writes -> `knowledge.py` (C3-6) via the relaunched performer". The `product` performer finds variants at its own launch, which is not a relaunch (SF25). Write "via the performer that finds or receives it (C3-6 CALLERS)".
+  (2) Section 5 "Small choices closed: ... `default` with the first variant" should follow M1's wording.
+  (3) The GK-1 dependency is stated only in the r3 change log. Section 4 Seams, which the applier reads, does not name it. SF11b, SF25 and SF35 K10's "the confirming question" rely on GK-P12, and part3 has 0 `CALLERS` today. Add to Seams: "GK-1 lands first (GK-P12 writes C3-6 CALLERS)". Fixing these leaves 0 hits of "relaunched performer" in section 4 and 0 hits of "with the first variant".
+
+## Seam and class notes
+- GK-1 is in its own fix round. If GK-P12's label `CALLERS` or its confirming-question sentence changes, SF11b, SF25, SF35 K10 and section 0 item 4 must follow. Executor: the GK-1 fix round names it, or SF-1's applier re-greps `CALLERS` in part3 before applying.
+- PN2l depends on SF15's New tail byte for byte. Any later edit to SF15's last clause breaks PN2l's Old. This is named in both drafts.
+
+## Spot-checks
+- PN-2 at HEAD: PN2l header and F4 line quoted above. Its Uniqueness note reads "PN2l: its Old 0 times now, once after SF15 is applied". Control: the same grep found PN2l and the line 8 non-goal.
+- `gate_rules`: `forge/budgets.json` line `"gate_rules": {... "ceiling": 50}`. W-409JGZ read through its `words` field.
+- The C4-11 resolver's meaning: part3b C4-11 text "C4-4 with A9 (`stand.py`'s one resolver gives the `stand` secret values)". The VARIANT RULE text: part4-2 A9 Delivers, quoted in M1.
+- `CALLERS`: part3 0 hits; control: GK-1 draft 2 hits (same grep).
+- After c6fa08f, HEAD moved to db7f6cd (two commits). Neither touches the SF-1 or GK-1 drafts (git diff --stat).
+
+## Trail
+- `git diff 189bfc48ac0e c6fa08fdf042 -- <draft>` is byte-equal to the given sf1-r3.diff (cmp: same). Read the whole diff, section 1 Checks, SF20-SF24, SF36a-h, SF37-SF40, and sections 4-6.
+- Re-ran the prior critic's `scratchpad/t-9795JGZ-1/olds.py` read-only. Output: 58 lines with count 1; "anchors: 58 Old: 55 After: 5"; OVERLAP SF31 prestart-gaps-part2; PARTIAL SF40 part1b; OVERLAP SF38 rewalk-fixes (all three applied). No SF15 line.
+- `grep -ln "K23\|K24" 20261208-*-draft.md` returned agent-path-publish, onboarding-extras (its own K1b, not C4-3 K23/K24) and stops-free-words. C4-3 keys passages: LF4h K22, LF4m K20, RF1z K18, OB2-P5 K1b, PN2l K24, SF15 K23.
+- GK-1 draft: GK-P12 and GK-P5 read whole, and the notes N1-N5.
+- Part4 A3 grep `new_requirements` gave the r4 lines quoted under N1. Part4-2 grep `VARIANT RULE` gave 1 hit. Part3b grep `one resolver` gave 1 hit (C4-11).
+- `grep -noE "gate_rules"` over the drafts: SF-1 line 50, OB-1 lines 107 and 185 (47 with G1.5), GK-1 "no row added", RD-1 and OB-2 no new row.

@@ -1,0 +1,6 @@
+import sys,json,hashlib
+p=sys.argv[1]
+try: d=json.load(open(p))
+except Exception: d={'records':[]}
+d['records'].append({'id':sys.argv[2]}); d['seal']=hashlib.sha256(json.dumps(d['records']).encode()).hexdigest()
+json.dump(d,open(p,'w'),indent=1)

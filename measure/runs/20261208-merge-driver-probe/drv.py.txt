@@ -1,0 +1,7 @@
+import sys,json,hashlib
+o,a,b=[json.load(open(p)) for p in sys.argv[1:4]]
+if '--fail' in sys.argv: sys.exit(1)
+ids={r['id'] for r in a['records']}
+a['records']+= [r for r in b['records'] if r['id'] not in ids]
+a['seal']=hashlib.sha256(json.dumps(a['records']).encode()).hexdigest()
+json.dump(a,open(sys.argv[2],'w'),indent=1)

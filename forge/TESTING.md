@@ -2,7 +2,7 @@
 
 Card C1-6 (amended by B8). Rule text for workers; each rule is stated once.
 
-1. What is tested. Tool code only: files under `forge/tools/`, `forge/hooks/`, `factory/tools/`, `measure/tools/`. Rule
+1. What is tested. Tool code only: files under `forge/tools/`, `forge/hooks/`, `factory/tools/`, `factory/hooks/`, `factory/cmd/`, `measure/tools/`. Rule
    text, documents and config have no test; they are judged by their card's keys.
 2. Layers. Three, no fourth: stories on real run artifacts; data joints (one data file read against the file or tool that
    consumes it); and a table of cases for a PURE function with real combinatorics -- parsing of ids, keys and hashes, number

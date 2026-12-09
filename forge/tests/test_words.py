@@ -55,8 +55,21 @@ def run(root, *args, stdin=b""):
     return code, buf.getvalue()
 
 
+@pytest.fixture(autouse=True)
+def _session(monkeypatch):
+    monkeypatch.setenv("FORGE_SESSION", "t-9737-builder")  # N1: add issues a tagged id and refuses with no session
+
+
+def issued(i, **kw):
+    """A record as `add` takes it: words.py issues the id (N1 item 3, W-390)."""
+    r = rec(i, **kw)
+    r.pop("id")
+    return r
+
+
 FORGE, LEAD, FACT = rec(1), rec(2, scope_by="lead"), rec(3, scope="factory")
 CHECK = [  # (records, files, exit, fragments in the output, expected from)
+    ([rec(1), rec(7, id="W-7KQZ"), rec(7, id="W-7KQZ")], {}, 1, ["W-7KQZ: id W-7KQZ exists"], "N1 edge I5: an existing id in the registry is refused (exists)"),
     ([FORGE], {"factory/a.md": "(case: W-1)"}, 1, ["factory/a.md:1: W-1 scope mismatch"], "card B3 K2; plan 3.11 (money case)"),
     ([LEAD], {"factory/a.md": "(case: W-2)"}, 0, ["listed: factory/a.md:1: W-2 scope mismatch", "named by the lead"], "card B3 K2"),
     ([FACT], {"CLAUDE.md": "x\n(case: W-3)"}, 1, ["CLAUDE.md:2: W-3 scope mismatch"], "card B3 check: a forge rule citing factory"),
@@ -65,8 +78,8 @@ CHECK = [  # (records, files, exit, fragments in the output, expected from)
     ([FACT], {"forge/COORDINATOR.md": "(case: W-3)"}, 1, ["forge/COORDINATOR.md:1: W-3 scope mismatch"], "card B3 check: only forge/worklist.yaml is skipped"),
     ([rec(1, scope="unknown", scope_by="lead")], {"CLAUDE.md": "W-1"}, 0, ["listed: CLAUDE.md:1: W-1 scope unknown"], "card B3"),
     ([FORGE], {"CLAUDE.md": "(case: W-1, D-4)"}, 1, ["decision cited as owner's word"], "card B3 check; v1.10 1694-1695"),
-    ([FORGE], {"CLAUDE.md": "W-9 and D-0056 and FH-D-1"}, 1, ["CLAUDE.md:1: W-9 no such record"], "card B3 K2 (a missing id; old ids not read)"),
-    ([FORGE, rec(2, supersedes="W-1")], {"CLAUDE.md": "W-1"}, 1, ["W-1 superseded by W-2"], "card B3 edge: later word supersedes"),
+    ([FORGE], {"CLAUDE.md": "W-9 and D-0056 and FH-D-1"}, 1, ["CLAUDE.md:1: W-9 no such record " + words.NO_RECORD_DOOR], "card B3 K2 (a missing id; old ids not read)"),
+    ([FORGE, rec(2, supersedes="W-1")], {"CLAUDE.md": "W-1"}, 1, ["W-1 superseded by W-2 " + words.SUPERSEDED_DOOR], "card B3 edge: later word supersedes"),
     ([FORGE, rec(2, scope_by="lead", supersedes="W-1"), rec(1, id="D-1", kind="decision", text="t", decided_by="lead",
       rests_on=["W-1"], words=None, scope_by="lead")], {}, 0, ["D-1 rests on W-1, superseded by W-2"],
      "card B3 edge: a decision resting on a superseded word is listed"),
@@ -88,7 +101,8 @@ CHECK = [  # (records, files, exit, fragments in the output, expected from)
     ([FORGE, rec(49), rec(3, id="D-3", kind="decision", text="t", decided_by="lead", rests_on=["W-1"], words=None, scope_by="lead")],
      {"forge/BOOT.md": BOOT_OK + "x (D-3) (W-49) (plan 3.2)\n"}, 1, ["BOOT.md:6: owner word on BOOT: cite the plan item"],
      "critic t-2030 M3: W and D on one line -> the W red (W before D)"),
-    ([FORGE], {"forge/BOOT.md": BOOT_OK + "no citation here\n"}, 1, ["BOOT.md:6: uncited line"], "card B3 K2: a BOOT line with no citation"),
+    ([FORGE], {"forge/BOOT.md": BOOT_OK + "no citation here\nx (P1)\n"}, 0, ["citations"], "slimming pass 3 rulings s.1: uncited legal, (P1) resolves"),
+    ([FORGE], {"forge/BOOT.md": BOOT_OK + "x (P99)\n"}, 1, ["BOOT.md:6: P99 no such principle"], "rulings s.1: a BOOT (P<n>) must stand in PRINCIPLES"),
     ([FORGE], {"forge/BOOT.md": BOOT_OK + "x (plan 3.9)\ny (plan 8)\n"}, 1, ["BOOT.md:6: plan id absent: 3.9", "BOOT.md:7: plan id absent: 8"],
      "card B1 class 2: <h>.<n> under a ### heading"),
     ([FORGE], {"forge/BOOT.md": BOOT_OK + "z (D-1)\n"}, 1, ["BOOT.md:6: decision cited as owner's word"], "v1.10 1694-1695"),
@@ -128,7 +142,6 @@ BAD = [  # (mutation of a valid word record, fragment of the refusal, expected f
     ({"words": ""}, "words is missing or empty", "card B3 edge: empty words"),
     ({"scope": "both2"}, "scope 'both2' is not one of", "card B3 edge: scope outside the set"),
     ({"date": "2026-13-45"}, "date '2026-13-45' is not YYYY-MM-DD", "card B3 edge: bad date"),
-    ({"id": "W-1"}, "id W-1 exists: a record is never changed", "card B3 K3: duplicate id / edit attempt"),
     ({"kind": "note"}, "kind 'note' is not one of word, decision", "card B3 edge: kind outside the set"),
     ({"carrier": None}, "carrier is missing or empty", "card B3 edge: a word without carrier"),
     ({"extra": 1}, "unknown field 'extra' for kind word", "card B3 (every bad field named)"),
@@ -161,7 +174,7 @@ def test_add(tmp_path, mut, frag, source):
     before = open(os.path.join(root, words.REG), "rb").read()
     path = os.path.join(root, "new.json")
     with open(path, "wb") as fh:
-        fh.write(json.dumps(rec(2, **mut)).encode("ascii"))
+        fh.write(json.dumps(issued(2, **mut)).encode("ascii"))
     code, out = run(root, "add", path)
     after = open(os.path.join(root, words.REG), "rb").read()
     if frag is None:
@@ -177,12 +190,12 @@ def test_add_refusals(tmp_path):
     hand = words.render([rec(1)]).encode("utf-8").replace(b'{"schema"', b'{"note": "x", "schema"')
     with open(path, "wb") as fh:
         fh.write(hand)
-    code, out = run(root, "add", "-", stdin=json.dumps(rec(2)).encode("ascii"))
+    code, out = run(root, "add", "-", stdin=json.dumps(issued(2)).encode("ascii"))
     assert code == 2 and "not canonical" in out and "words.render" in out and open(path, "rb").read() == hand
     with open(path, "wb") as fh:
         fh.write(words.render([rec(1)]).encode("utf-8").replace(b"\n", b"\r\n"))
-    code, out = run(root, "add", "-", stdin=json.dumps(rec(2)).encode("ascii"))
-    assert code == 0 and b'"id": "W-2"' in open(path, "rb").read() and b'"id": "W-1"' in open(path, "rb").read()
+    code, out = run(root, "add", "-", stdin=json.dumps(issued(2)).encode("ascii"))
+    assert code == 0 and b'"id": "W-2' in open(path, "rb").read() and b'"id": "W-1"' in open(path, "rb").read()
     code, out = run(root, "add", os.path.join(root, "nope.json"))
     assert code == 2 and out.startswith("refused: cannot read ") and "nope.json" in out
 
@@ -211,11 +224,11 @@ def test_linked_worktree_refused(tmp_path, monkeypatch, capsys):
     for args in (["init", "-q"], ["add", "-A"], ["commit", "-q", "--allow-empty", "-m", "x"], ["worktree", "add", "-q", wt, "-b", "w/x"]):
         subprocess.run(git + args, check=True, capture_output=True)
     world(tmp_path / "wt2", [rec(1)])
-    new = json.dumps(rec(2)).encode("ascii")
+    new = json.dumps(issued(2)).encode("ascii")
     assert not words.linked_worktree(str(main)) and not words.linked_worktree(str(tmp_path / "wt2"))
     assert words.linked_worktree(wt)
     code, out = run(wt, "add", "-", stdin=new)
-    assert code == 2 and "linked worktree" in out and "forge2-repo/forge/tools/words.py" in out
+    assert code == 2 and "linked worktree" in out and "run python -B %s/forge/tools/words.py" % str(main).replace(os.sep, "/") in out
     assert run(str(main), "add", "-", stdin=new)[0] == 0
     assert [words.journal.linked_worktree(p)[0] for p in (str(main), wt, str(tmp_path / "wt2"))] == ["main", "linked", "main"]
     capsys.readouterr()
@@ -230,7 +243,7 @@ def test_add_after_a_missing_line_feed(tmp_path):
     root = world(tmp_path, words.render([rec(1)]).encode("utf-8").rstrip(b"\n"))
     path = os.path.join(root, words.REG)
     before = open(path, "rb").read()
-    code, out = run(root, "add", "-", stdin=json.dumps(rec(2)).encode("ascii"))
+    code, out = run(root, "add", "-", stdin=json.dumps(issued(2)).encode("ascii"))
     assert code == 2 and "not canonical" in out and open(path, "rb").read() == before
 
 
@@ -243,7 +256,7 @@ def wl(*recs):
 
 OLD, NEW = rec(1), rec(2, supersedes="W-1")
 HIST = [{"date": "d", "from": "open", "to": "open", "note": "cites W-1"}]
-FD = "forge/specs/reports/factory-design.md"
+FD = "forge/FACTORY.md"
 EDGES = [  # (files, exit, fragments, expected from) -- records OLD (superseded by NEW) and NEW
     ({words.WORKLIST: wl({"state": "done", "text": "see W-1"})}, 0, ["listed: forge/worklist.yaml:2: W-1 superseded by W-2"],
      "L-38 + Lead edge 1: a done record is judged for existence, a superseded id is listed"),
@@ -255,8 +268,10 @@ EDGES = [  # (files, exit, fragments, expected from) -- records OLD (superseded 
      "L-85: a superseded id in a history note is listed, never red"),
     ({words.WORKLIST: wl({"state": "open", "history": [{"note": "cites W-9"}]})}, 1, ["forge/worklist.yaml:2: W-9 no such record"],
      "Lead edge 1: a missing id in a history note stays red"),
-    ({FD: "workers read W-1\n"}, 1, ["%s:1: W-1 superseded by W-2" % FD], "L-119 + Lead edge 2: factory design reads as live"),
+    ({FD: "workers read W-1\n"}, 1, ["%s:1: W-1 superseded by W-2 %s" % (FD, words.SUPERSEDED_DOOR)], "L-119 + Lead edge 2: factory design reads as live"),
     ({FD: "workers read W-9\n"}, 1, ["%s:1: W-9 no such record" % FD], "L-119: a missing id in the factory design is red"),
+    # slimming pass 3: the archive is history, never judged; the same cite beside it is red (the control)
+    ({"forge/archive/x/d.md": "see W-1\n"}, 0, [], "archive: a superseded cite under forge/archive is not judged"),
 ]
 
 
@@ -267,7 +282,8 @@ def test_closed_records_history_and_factory_design(tmp_path, files, code, frags,
 
 
 REC_ROWS = [
-    ([OLD, NEW, rec(3, text=None, executed_in=["W-9"])], 1, ["W-3: executed_in: W-9 no such record"], "L-119: a missing id in a record's executed_in is red"),
+    ([OLD, NEW, rec(3, text=None, executed_in=["W-9"])], 1, ["W-3: executed_in: W-9 no such record " + words.NO_RECORD_DOOR], "L-119 + F10: a missing id in a record's executed_in is red, with its door"),
+    ([OLD, NEW, rec(3, text=None, executed_in=["W-401KQ"])], 1, ["W-3: executed_in: W-401KQ malformed id; " + words.id_door("W")], "F3 (t-9766JGZ): the exist path's malformed id carries its door"),
     ([OLD, NEW, rec(3, open="waits for W-1")], 0, ["listed: W-3: open: W-1 superseded by W-2"], "L-119: a superseded id in a record's text is listed"),
 ]
 
@@ -276,6 +292,12 @@ def test_record_citing_itself_or_its_supersedes_not_listed(tmp_path):
     """F1 (t-9572): W-1 is superseded; its own `open` field names itself and W-2 names the id it supersedes."""
     got, out = run(world(tmp_path, [rec(1, open="W-1"), rec(2, supersedes="W-1", open="W-1")]), "check")
     assert got == 0 and "W-1 superseded" not in out, out
+
+
+def test_factory_scope_cite_in_factory_design_is_no_mismatch(tmp_path):
+    """L-204HOU: FACTORY.md sits under forge/ but describes the factory; it is read as live, never scope-judged."""
+    got, out = run(world(tmp_path, [OLD, NEW, rec(3, scope="factory")], {FD: "see W-3\n"}), "check")
+    assert got == 0 and "scope mismatch" not in out, out
 
 
 def test_factory_design_absent_is_listed(tmp_path):
@@ -288,3 +310,122 @@ def test_factory_design_absent_is_listed(tmp_path):
 def test_ids_inside_registry_records(tmp_path, records, code, frags, why):
     got, out = run(world(tmp_path, records), "check")
     assert got == code and all(f in out for f in frags), (why, out)
+
+
+def added(root, *extra, rec_=None, **env):
+    code, out = run(root, "add", "-", *extra, stdin=json.dumps(rec_ if rec_ is not None else issued(9)).encode("utf-8"))
+    return code, out
+
+
+def test_add_issues_tagged_id_above_every_number(tmp_path):
+    """expected from: N1 item 3 + test row 1: the issued id is W-<1+max over plain AND tagged numbers><tag of the session>."""
+    root = world(tmp_path, [rec(1), rec(7, id="W-7KQZ")])
+    code, out = added(root)
+    tag = words.journal.tag_of("t-9737-builder")
+    assert code == 0 and out == "added W-8%s\n" % tag and len(tag) == 3 and tag.isalpha() and tag.isupper(), out
+    assert added(root, "--session", "other-session")[1] == "added W-9%s\n" % words.journal.tag_of("other-session")
+    assert words.main(["--root", root, "check"]) == 0
+    dec = issued(2, kind="decision", text="t", decided_by="lead", rests_on=["W-1"], words=None, scope_by="lead")
+    assert added(root, rec_=dec) == (0, "added D-1%s\n" % tag)  # a decision counts its own series
+
+
+def test_add_refuses_explicit_id_and_no_session(tmp_path, monkeypatch):
+    """expected from: N1 item 3 + edges: a caller-given id is refused, no session is refused, bytes stay."""
+    root = world(tmp_path, [rec(1)])
+    before = open(os.path.join(root, words.REG), "rb").read()
+    code, out = added(root, rec_=rec(2))
+    assert code == 2 and "omit id: words.py issues it" in out
+    monkeypatch.delenv("FORGE_SESSION")
+    code, out = added(root)
+    assert code == 2 and "no session id" in out
+    assert open(os.path.join(root, words.REG), "rb").read() == before
+
+
+def test_malformed_tagged_cite_is_red_registered_one_green(tmp_path):
+    """expected from: N1 item 5 + test row: `W-401KQ` is red, a registered `W-401KQZ` green, D-0056 and FH-D-1 unread."""
+    files = {"CLAUDE.md": "(case: W-401KQ)\n"}
+    got, out = run(world(tmp_path / "a", [rec(1)], files), "check")
+    assert got == 1 and "CLAUDE.md:1: W-401KQ malformed id; " + words.id_door("W") in out, out
+    got, out = run(world(tmp_path / "b", [rec(1), rec(401, id="W-401KQZ")], {"CLAUDE.md": "(case: W-401KQZ)\n"}), "check")
+    assert got == 0, out
+    got, out = run(world(tmp_path / "c", [rec(1)], {"CLAUDE.md": "W-9 and D-0056 and FH-D-1\n"}), "check")
+    assert got == 1 and "W-9 no such record" in out and "D-0056" not in out and "FH-D-1" not in out, out
+
+
+def test_add_refuses_a_second_supersession(tmp_path):
+    """expected from: N1 item 8 (F6): an id superseded once is refused a second time at add and at check, naming both."""
+    root = world(tmp_path, [rec(1), rec(2, supersedes="W-1")])
+    code, out = added(root, rec_=issued(3, supersedes="W-1"))
+    assert code == 2 and "supersedes W-1, already superseded by W-2" in out, out
+    got, out = run(world(tmp_path / "x", [rec(1), rec(2, supersedes="W-1"), rec(3, supersedes="W-1")]), "check")
+    assert got == 1 and "W-3: supersedes W-1, already superseded by W-2" in out, out
+
+
+@pytest.mark.parametrize("base, ours, theirs, want_ids, frag", [
+    ([rec(1)], [rec(1), rec(2)], [rec(1), rec(3)], ["W-1", "W-2", "W-3"], None),  # both append (08.12): union, ours first
+    ([], [rec(2)], [rec(2, asked="other")], ["W-2"], "W-2: clash, two different records"),
+    ([rec(1)], [rec(1)], [rec(1, asked="x")], ["W-1"], "W-1: changed on theirs outside words.py"),
+    ([rec(1)], [], [rec(1)], None, "W-1: present at the base, gone on ours"),
+    ([rec(1)], [rec(1), rec(2, supersedes="W-1")], [rec(1), rec(3, supersedes="W-1")], None, "already superseded by W-2"),
+    (None, [rec(1)], [rec(1)], ["W-1"], None),  # base absent (%O empty): []; one copy of a record new on both sides, equal
+])
+def test_merge3_words(base, ours, theirs, want_ids, frag):
+    """expected from: card N1 item 2 (D-43 landing): union ours first; a gone or changed base record, a clash, a second superseder
+    are problems; a record new on both sides and equal is one copy."""
+    merged, probs = words.merge3(base, ours, theirs)
+    assert (not probs) if frag is None else any(frag in p for p in probs), probs
+    assert want_ids is None or [r["id"] for r in merged] == want_ids
+
+
+def test_parse_bytes_canonical_and_crlf(tmp_path):
+    """expected from: card N1 item 1: canonical -> append's message; CRLF canonical accepted; read_registry unchanged."""
+    good = words.render([rec(1)]).encode("utf-8")
+    assert words.parse_bytes(good.replace(b"\n", b"\r\n"), "n", True) == ([rec(1)], None)
+    recs, err = words.parse_bytes(good.rstrip(b"\n"), "n", True)
+    assert recs is None and err.startswith("n is not canonical (hand-edited)") and "words.render(records)" in err
+    assert words.parse_bytes(good.rstrip(b"\n"), "n", False)[1] is None
+    assert words.parse_bytes(b"[]", "n", False) == (None, "n:1: not a words/2 registry")
+    root = world(tmp_path, b"\xff")
+    assert words.read_registry(root) == (None, "%s:1: not UTF-8" % words.REG)
+
+
+def _git(root, *args, check=True):
+    return subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t"] + list(args), check=check,
+                          capture_output=True, text=True)
+
+
+def _commit_rec(root, i, branch=None):
+    if branch:
+        _git(root, "checkout", "-q", "-b", branch)
+    assert added(root, rec_=issued(i, asked="q%d" % i))[0] == 0  # unlike text: both sides conflict
+    _git(root, "commit", "-qam", "r%d" % i)
+
+
+def test_add_merge_gate(tmp_path, monkeypatch):
+    """expected from: card N1 item 3 + D-46HOU: a stopped merge or cherry-pick refuses add (exit 2) with its own abort door and the
+    config line, bytes unchanged; the config set -> no config line; no repository -> writes; git failing -> told, writes."""
+    root = world(tmp_path / "r", [rec(1)])
+    code, out = added(world(tmp_path / "plain", [rec(1)]))  # no repository: writes, silent (reaches NO_REPO, before the monkeypatch)
+    assert code == 0 and "merge state not judged" not in out, out
+    _git(root, "init", "-q"), _git(root, "add", "-A"), _git(root, "commit", "-qm", "base")
+    main = _git(root, "branch", "--show-current").stdout.strip()
+    _commit_rec(root, 2, "side")
+    _git(root, "checkout", "-q", main)
+    assert added(root, rec_=issued(3, asked="q3"))[0] == 0 and _git(root, "commit", "-qam", "m3")
+    path = os.path.join(root, words.REG)
+    assert _git(root, "merge", "side", check=False).returncode == 1
+    before = open(path, "rb").read()
+    code, out = added(root, rec_=issued(4))
+    assert code == 2 and "MERGE_HEAD present" in out and "door: git merge --abort;" in out, out
+    assert "git config merge.forge-store.driver '%s'" % words.driver_want() in out and open(path, "rb").read() == before
+    _git(root, "config", "merge.forge-store.driver", words.driver_want())
+    assert "driver is not set" not in added(root, rec_=issued(4))[1]
+    _git(root, "merge", "--abort")
+    _git(root, "cherry-pick", "side", check=False)
+    code, out = added(root, rec_=issued(4))
+    assert code == 2 and "CHERRY_PICK_HEAD present" in out and "door: git cherry-pick --abort;" in out, out
+    _git(root, "cherry-pick", "--abort")
+    real = words.journal.git_rc
+    monkeypatch.setattr(words.journal, "git_rc", lambda r, a, *k, **kw: (None, None, "boom") if "--verify" in a else real(r, a, *k, **kw))
+    code, out = added(root, rec_=issued(4))
+    assert code == 0 and "merge state not judged: boom" in out, out

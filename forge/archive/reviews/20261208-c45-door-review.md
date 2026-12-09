@@ -1,0 +1,60 @@
+PN-1 draft r1 (forge/specs/20261208-c45-door-draft.md): fit_with_fixes -- the door split is sound, every Old is found once, K6 opens both doors; 0 blocking, 7 fixes (a mode-axis sibling, a dangling key, a record call short of a required flag, a door-loop residual, the DoD's Old count, the Q2 residual as a node, a door with no command left without an executor)
+passages PN1a-PN1f (Old once in part3b): fit_with_fixes -- 6/6 Olds occur once, no New occurs before the apply, line count 182 -> 182 on a simulated apply; RF11 in PN1e/PN1f (F2), record flag (F3)
+PN1g and the Lead's ruling Q3 (a): fit_with_fixes -- the Old occurs once in frame 2e, the clause matches C4-5 Delivers and frame 2a `at_stop`; RF11 is no key of the package (F2); PN-2 must own this sentence (F6)
+the Lead's ruling Q2 (a): fit_with_fixes -- the text is true to the cards and moves no verdict, but "goes to the owner as a question" is a pass-on line; the residual leaves as proposed node PN-2 (F6)
+door usable in every A1 launch kind (RULES Refusals and doors bullet 1): fit_with_fixes -- delivery: door 1; performer plan/tests/reds/report, critic, fix_round, explore, comparison: door 2's `ask.py ask` and `run_tests.py record` are in each kind's tools (A12: `ask.py` batches under `write_work` in EVERY launch; every kind that can run a publication has `exec`; conductor runs no command); no launch env: only the "meanwhile" moves are usable (F6); the door's record form is short of a required flag (F3) and can loop on itself (F4)
+K6 opens the doors it names (P15): fit_with_fixes -- revoked row -> `permits` -> `allow` -> allowed (door 1); `tests` -> door 2 commands allowed, publication allowed in the delivery launch (door 2); F3, F4
+RULES bullet 5 (the person's word accepted and recorded): fit_with_fixes -- met at G6.P on every routed story; unmet on the agent-led path (F6) and inside a non-delivery launch (Q1, carried with the coverage report's fork B7 (a) to the owner)
+one road (Q12): fit_with_fixes -- the branch reads `FACTORY_KIND` alone, no stage, destination, language or project; the one exclusion written is the agent-led path, which stays only as node PN-2 (F6)
+factory node (`project differs:`, `free agent:`): fit -- PN1e names the CI-only road with its carrier (C4-4 `record`, W-379); `free agent: no` holds: a free agent with the same rights (no push right before G6.P) would not push either
+VARIETY: fit -- an unknown `FACTORY_KIND` value falls to door 2: refused as today, with a usable move, never a block or a silent pass
+duplication and consistency (Q4): fit -- none found: grepped part3b for a second door string for publication (`door.{0,100}(permits|permission|person's word)`, 8 hits, all walked in the draft's section 3) and for `run_tests.py record` (C4-4's one signature); the door text repeats in PN1e only as the card answer
+code quality: n/a -- no code
+tests (Q5): fit_with_fixes -- two rows at the hook's door, strongest first, the C4-5 table extended not duplicated (PN1d replaces its own clause); K6's `<cmd>` placeholder hides the loop case (F4)
+readers: fit -- reproduced: `spec-part3b` outside forge/specs -> 3 files (refs.json, board/plan.json, one journal), control inside forge/specs 23 files; refs.json's line reference survives (line count unchanged)
+DoD: fit_with_fixes -- "each Old 0 times" is false for PN1e by construction (F5); `refs.py check` green on the tree as it stands
+class completeness: axes walked -- launch kind (A1 kinds x stage), mode (live, comparison, night), launch env (none: agent-led path, session), door kind (permission door, command-less door) over C4-5 and frame 2e, A12; the mode axis gives a sibling in the node's own card, C4-5 K2 (F1), and partial siblings in the `.bin` door (C4-5 edges, frame 2e) and the A12 scope door (part4-2); the command-less door of C4-5 edges is left with no executor (F7)
+probe: none -- plan gate, no new behaviour
+failure_class: n/a -- not a blocker
+
+## Findings
+
+F1 (fix in this round; blocks: no, given an executor). Mode-axis sibling of the defect class "a door naming the person's permission where it is never read". C4-5 K2: a write outside `repositories` + `work_root` is refused with door "ask the person for this write (`ask.py ask` with `permits`, C4-3)", and allowed under a live row "(none in comparison/night)"; C4-3 Modes: in `comparison|night` "options never include a pass or outward permission". Input: a comparison launch writes to a known path outside the roots -> refused, door `permits` -> no question can grant it: the refused party has no usable move (RULES bullet 1). The comparison edge of C4-5 covers only the unknown root ("refused, no question, named in the report"). Partial siblings, one dead option each in comparison: the `.bin` door of C4-5 edges and of frame 2e ("or a live `permissions` row naming the file"), and the A12 scope door (forge/specs/20261125-forge2-light-factory-spec-part4-2.md, A12 Delivers). Fix: passage PN1h on K2 in part3b (owned): "; in `mode: comparison|night` no permission is asked: the write stays refused, named in the report, other work goes on (frame 2e)"; the `.bin` doors (part3b, frame 2e, PN1g's file already opened) in the same round; A12 by the Lead's widening or a node with its executor.
+
+F2 (fix before apply; blocks: no). PN1e, PN1f and PN1g put "RF11" into the package spec. RF11 is a passage id of forge/specs/20261208-rewalk-fixes-draft-2.md (applied to frame 2a `at_stop`). Measured: RF ids in part3b and the frame: 0 (control, the same grep over the draft: 9). After the apply a reader of C4-5 or frame 2e meets a key no card resolves. Fix: cite "frame 2a `at_stop`" (and "C4-1 `at_stop`" in part3b).
+
+F3 (fix before apply; blocks: no). C4-4's signature is `run_tests.py record --output <file> --command "<cmd>" --obtained-by "<how>" [--evidence ...]`: `--obtained-by` is not optional. PN1c's K6 call `run_tests.py record --output out.txt --command "<cmd>" --evidence <link>` omits it, and PN1b's door shortens the call to `run_tests.py record --evidence <link>`. A performer following the door verbatim gets run_tests.py's own refusal instead of a recorded run. Fix: K6 adds `--obtained-by "<how>"`; the door names the call as "`run_tests.py record` with the run's output and `--evidence <link>` (C4-4)" or in full.
+
+F4 (fork for the Lead; blocks: no). S2's reason ("`run_tests.py run --command` runs the command") does not hold for `record`: C4-4 copies the output and never runs `--command` or fetches a link. The residual is wider than 1.5 names, and it sits in PN-1's own target case. Input: CI started by the person's push; the performer records with `--obtained-by "person ran git push origin <branch>, pipeline <id>"`. C4-5 says nothing on how a row matches a command, and its edges read commands literally, so a literal scan matches the factory's push row -> refused with the same door, a loop. K6's `<cmd>` placeholder lets the builder pick a text that never shows it. Fix: K6 pins a `record` whose label text names the push and states the verdict; the Lead picks (i) C4-5 says a publication row matches the program a command runs, never the label arguments of `record` (`run --command` still matched, it executes), or (ii) the refusal stays and 1.5/S2 name this residual and its door wording.
+
+F5 (fix; blocks: no). Section 7: "After applying: each New occurs once and each Old 0 times." PN1e's New starts with its Old (append). Simulated apply of PN1a-PN1f on a copy: PN1e Old 1, the other Olds 0, every New 1. An applier running the DoD as written gets a red on a correct apply. Fix: "PN1e's Old stays once, inside its New".
+
+F6 (judges Q2; fix in this round; blocks: no if the node opens this round). Ruling (a) is true to the cards: route `none` "nothing is launched through `host_adapter`, no stage is entered or exited" (C4-1); the delivery launch comes only from `at_stop` at G6.P; no verdict moves; the old `permits` door never opened there either (C4-5 opens only under `FACTORY_KIND=delivery`), so PN-1 reveals the gap, not creates it. But the text writes "not supported on the agent-led path" into C4-5. With a profile and route `none`, the person's own MR request is refused, and her word is accepted nowhere: RULES bullet 5 and Universality bullet 1 ("a person's word still passes any gate", P13) stay unmet. That is a one-road residual with none of the three exits. "Goes to the owner as a question" is a line to pass on. Proposed node PN-2: "publication with no launch env (agent-led path, a session under the profile's hooks)". Owner: the Lead's spec tier. Fork: (b) is the owner's word, (c) is technical, and the draft recommends (c). Owns: C4-5 Delivers door clause, frame 2e (PN1g's sentence, which (b) would change), C4-1 agent path, C4-3. It also takes the open question of what a missing `FACTORY_*` env means. Until PN-2 lands, (a)'s text stands.
+
+F7 (class leftover; blocks: no, given an executor). C4-5 edges: "a project row matching the factory's own output -> that write refused, door the person's word or the row fixed (P13)". The door names no command (RULES bullet 1: "names a command"), and it is in the node's own card. The draft reports it as "an analog, not fixed here" and names no executor. Fix: a passage naming the command, for example the `ask.py ask --form critical --about knowledge:<key>` form of the malformed-row door beside it (the designer names the key), or a node with its executor.
+
+## Seam and class notes
+
+- Q3 (a) lifts "a publication only inside the delivery launch" into the frame. Any later (b) under PN-2 edits PN1g's sentence too, so PN-2 owns it.
+- Q1 (a publication in a `tests` launch on her word) stays the owner's, carried as the coverage report's fork B7 (a). If chosen, PN1b door 2 names `permits` again (draft Q1).
+- Door 1 sits beside C4-1 `at_stop` "an item with none `not_sent`". K6 now tests the in-launch ask -> allow road. Both moves are legitimate, and the door may name `not_sent` beside `permits` (optional).
+- Additive: every New sits inside one existing line, nothing is reordered (simulation below).
+
+## Spot-checks
+
+- Each Old once: PN1a-PN1f in part3b 1/1/1/1/1/1, PN1g in the frame 1; each New 0 before the apply (script below).
+- "comparison, night -> no delivery launch": C4-1 `at_stop` "no outward item (`md` or a project place only, comparison, night) -> no delivery launch". Reproduced.
+- C4-4 "door: a run made at that place enters by `record`": 1 hit. Reproduced.
+- `person_runs` (C4-3 ENVIRONMENT GAP): executor the asking stage, `executable_where` set, Left to you; in comparison only `factory_does` and `accept_always` drop out (K11), so door 2's ask works in comparison. Route `none` asks through `ask.py` at first need (C4-1), so it works on the agent-led path.
+- G6.P is never waived: C4-1 "`stops_waived` (decision 1; never G6.P or `critical`)".
+- Critic launch: C4-2 names no `ask.py` call of its own (grep `ask`: 1 hit, the conductor's question), so door 2's ask comes from A12's `write_work` grant to every launch.
+- Readers premise re-run: 3 files outside forge/specs (control 23 inside).
+
+## Trail
+
+- Read: the draft whole; part3b C4-5 whole, C4-1 agent path and `at_stop`, C4-3 ENVIRONMENT GAP, Modes, `ask.py ask` signature and K11, C4-4 `record`, C4-2 for `ask`; frame 2e; A1 Delivers and edges; A12 whole; A36 for questions; RULES Refusals and doors, Universality across projects; the coverage review whole.
+- Script scratchpad/t-9773JGZ-1/olds.py (Old/New counts): `PN1a old: 1 new-before: 0` ... `PN1g old: 1 new-before: 0`; apply.py on a copy: `PN1e old after 1 new after 1`, others `old after 0 new after 1`, `lines 182 182`.
+- `grep -o 'RF[0-9]\+[a-z]\?'` over part3b and the frame: no output; over the draft: `8 RF11`, `1 RF11b`.
+- `grep -ril spec-part3b --exclude-dir=specs .` -> forge/refs.json, forge/board/plan.json, logs/journal/339087cb-...jsonl.
+- `git status --porcelain`: empty at start; HEAD 9691e2f.
+- `python -B forge/tools/refs.py check` -> `refs: green` (before writing this file; rerun after, in the hand-back).
