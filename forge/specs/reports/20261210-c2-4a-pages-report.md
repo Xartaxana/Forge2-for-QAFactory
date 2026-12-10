@@ -4,7 +4,7 @@ Files: factory/craft/test-code.md, factory/craft/manual-pass.md (new). No other 
 
 ## Per page
 - test-code: DONE. 9 of 9 map ids carried (refs:A1, A13, A16, A17; slices:A5, A12, A13, A14, A20); 26 rules; amend:A7, A16, A32, A33, A35.
-- manual-pass: DONE. 5 of 5 map ids (refs:A18, A19, A21; slices:A7, A8); 14 rules; amend:A7, A20, A26, A28, A32, A33, A35; the perception rule (W-214, W-492PKP, W-493PKP) is on it.
+- manual-pass: DONE. 5 of 5 map ids (refs:A18, A19, A21; slices:A7, A8); 15 rules; amend:A7, A20, A26, A28, A32, A33, A35; the perception rule (W-214, W-492PKP, W-493PKP) is on it.
 - Left out on purpose (not an invented rule): A25 manual-pass replay (card deferred by owner W-438JGZ to the last phase; the page rule waits, `amend:A25`). A33 L19 PA-209 product-mutation half dropped (`note: opposite: A22`, E3; the probe rule follows A22). PA-12 (expected value never from code) not repeated: home C3-8. PA-22/PA-24 stand-block rule: home `stand`. PA-23 "not executable here": kept as one clause in the credentials rule, home C4-4. Runner-only forms of the source (marker comments `oracle_unknown`, `blocked_by_check`, `qa_unresolved`) not carried (edges, slices C9); the range rule is stated as an outcome.
 - Dropped reading: source `test-code-patterns` says a missing credential is `pytest.skip`; A33/C4-4 says a test this stand cannot run is not run here, left to a person. One rule: said as not run here, never an assert on the variable, never a pass.
 
