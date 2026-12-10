@@ -1017,7 +1017,7 @@ def test_one_set_bare_first_then_reused(world, monkeypatch, capsys):
     got = capsys.readouterr().out.splitlines()
     cell = lambda who, *c: "| %s %s | %s |" % (who, MODEL, " | ".join(c))
     for want in ["table duo (rule all): 2 items, 2 intact passages, 3 participants; skipped (run did not finish): none",
-                 "snapshot: trees %s; harness fixture 1; effort unrecorded; judges %s; tasks with differing bytes: none; tasks with differing keys: none" % (
+                 "snapshot: trees %s; harness fixture 1; effort medium; judges %s; tasks with differing bytes: none; tasks with differing keys: none" % (
                      doc["export"]["sha"], MODEL),
                  "| participant | solved | not run | unmeasured | item runs caught | false alarms | passage runs marked | folder |",
                  cell("new critic", "2 of 2", "0", "0", "6 of 6", "0 of 2", "0 of 6", day2), cell("new scout", "2 of 2", "0", "0", "6 of 6", "0 of 2", "0 of 6", day3),
