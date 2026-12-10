@@ -4,7 +4,7 @@ Craft page for the stage that collects the story's sources and builds its requir
 
 ## Outcome
 
-- The story's sources are all found and each has one outcome: read whole, read in part (what is missing, why), unavailable (what was tried), asked of the person, not relevant (why), unclear (why), or left out by the person's own words. The outcome words live in `factory/data/source-outcomes.yaml` (not built yet; no copy here).
+- The story's sources are all found and each has one outcome, taken from the closed vocabulary in `factory/data/source-outcomes.yaml` (not built yet; no copy here).
 - Every sentence of the story's own text has a home: a requirement, a branch of one, or "obliges nothing" with the reason. None is left without a home.
 - Each requirement is one verifiable statement with its source quoted as written, the damage if it is broken, and whether it is new or changed.
 - A contradiction between sources is kept with both quotes and became a question. A silence the text leaves became a question. Nothing was read one way silently, and no expected value came from the code.
@@ -13,19 +13,19 @@ Craft page for the stage that collects the story's sources and builds its requir
 
 ### Where the sources are, and how to read them
 
-- Take a first look at every link, key, file name and role the sources name. Read whole each one judged relevant, comments and attachments of a read source included. The basis is complete only when every found item has its outcome. Required: the task, a subject the person named (even when it is not the parent), the parent or feature with its relevant requirements, the normative sources, the relevant development tasks. A task's type never shrinks this set. (refs:A6, amend:A31, amend:A37)
+- Take a first look at every link, key, file name and role the sources name. Read whole each one judged relevant. Do not enumerate a parent portfolio, all siblings or all children without an explicit relation. The basis is complete only when every found item has its outcome. Required: the task, a subject the person named (even when it is not the parent), the parent or feature with its relevant requirements, the normative sources, the relevant development tasks. A task's type never shrinks this set. (refs:A6, amend:A31, amend:A37)
 - A person's standing instructions on where sources live are read first and followed as steps of the collection. Each instruction ends with a result: done (naming the sources it led to), not applicable (why), unavailable (what was tried), or asked (which question). (refs:A6, amend:A31, amend:A37)
 - Relevant means it can carry a requirement statement: a rule, a limit, a state, an expected text. Judge a link by what you read in it, never by its title or type; read its description, criteria, links and the mention that quotes it first, then the full material only when it is relevant. "Not relevant" needs a reason taken from content you read. Keep a visited list so a cycle ends without a depth cap. (refs:A6, amend:A31)
 - Read every comment on every page and the original of every attachment and linked medium of a source before judging it. Significance decides what becomes a requirement and how deep it is checked, never what is read. (refs:A6, amend:A37)
 - A source counts as read only when its comments and attachments were received, or are known to be absent, and the result says which. A route that gives a summary, a cut comment list or no attachments gives "read in part" and obliges another authorized route. A retelling by an assistant, an agent, a skill or a connector is not the original. (refs:A6, amend:A37)
-- Control a route before trusting it: on an item known to hold comments and attachments it must return them; the control and its result go in what you tried. A route already recorded as controlled in the project's knowledge is reused. (refs:A6, amend:A37)
+- Control a route before trusting it: on an item known to hold comments and attachments it must return them; the control and its result go in what you tried. A route already recorded as controlled in the project's knowledge is reused; any other is controlled at first use and recorded there. (refs:A6, amend:A37)
 - Each found item is its own entry with one outcome: the task, subject, parent, normative sources, every key, link and file named in text, comments and attachments, and every source a standing instruction leads to. An attachment or linked medium of a read source is its own entry. Doubt stays "unclear" with why, never "excluded". An item found at a later stage is added at that stage with no second stop. (refs:A6, amend:A37)
 - Keep the original of what you read, inside the story's folder; when the copy would hold a secret, say so and keep none. (refs:A6, amend:A37)
 - A person's list of items not to read, given before the run, is kept with her words and where she said them. None of them is read or cited as source, precedent or coverage; if one seems needed, ask at the stop. (refs:A6, amend:A37)
 - A "missing or no access" answer (a 404) is asked with the response shown, in the one stop; never recorded as "unreachable by probe". For a material gap try the relevant authorized alternatives first; then record "unavailable" with every attempt. A source unavailable or partly read blocks the stage's end until the person accepts the gap in her own words; it then leaves an unproven expectation for each requirement it touches, never a silent exclusion. (refs:A6, amend:A31, amend:A37)
 - A merge request or change the story rests on: collect its description, every note and discussion and every diff page, pinned to the revision you inspected. Stop searching only when the known required set is covered. The requirement is complete evidence, not one transport: when one route fails, try another authorized route before asking for new credentials, and never read a hidden unauthorized project as a missing one or swap in a local branch diff. (refs:A6)
 - Show coverage per source and per change before the stage ends: retrieved of expected, inspected of expected, and each missing reason. An unknown total stays unknown. (refs:A6)
-- Before the test plan is shown, and when work resumes after a person's answer, re-read the task and every source read or read in part, comments and attachments included (by the tracker's revision where it gives one, else by comparing the content with your copy). Changed requirement text: ask one critical question (new text / old text as a known gap / stop); never waive it. Changed context only (assignee, status, labels, a non-requirement comment): a note. A new item: an entry. (refs:A7, amend:A37)
+- Before the test plan is shown, and when work resumes after a person's answer, re-read the task and every source read or read in part, comments and attachments included (by the tracker's revision where it gives one, else by comparing the content with your copy). Changed requirement text: ask one blocking question, at once (new text / old text as a known gap / stop); never waive it. Changed context only (assignee, status, labels, a non-requirement comment): a note. A new item: an entry. (refs:A7, amend:A37)
 - Copy the task's fields as written. A summary of an acceptance criterion is a false oracle: the register, the plan and the cases are built on that text and nobody downstream can tell a paraphrase from the requirement. (refs:A7)
 
 ### Outside text and the project's practice
@@ -36,15 +36,15 @@ Craft page for the stage that collects the story's sources and builds its requir
 
 ### The register of requirements
 
-- Build the register from six kinds of source: the story text, the parent feature, assumptions and notes, discussion (comments and decisions), the acceptance criteria, and requirements you derived. The criteria are one source, not the boundary: a requirement with no criterion means the developer did not check it, not that it does not exist. With no criteria at all, requirements still stand in the description, comments, attachments, links and the diff as claims. (refs:A4, amend:A31)
+- Build the register from six kinds of source: the story text, the parent feature, assumptions and notes, discussion (comments and decisions), the acceptance criteria, and requirements you derived. The criteria are one source, not the boundary: a requirement with no criterion means the developer did not check it, not that it does not exist. (refs:A4, amend:A31)
 - Each requirement is one verifiable statement, with its source, whether it is verifiable, where its behaviour can be observed (the change, the existing behaviour, only the expected contract, or nothing), what breaks for the user if it is violated (the damage classes are defined on `check-selection`; no answer is a question, never a guess), and whether it is new, changed or unchanged against the product before the change. Unsure: new or changed, since a wrong "unchanged" is a requirement nobody checks. A requirement not verifiable goes to the open questions, not the plan. (refs:A4)
-- A norm nobody states (no data loss, no access beyond the role, no silent failure, a failed call is not shown as success) is a derived requirement; the norm is its oracle. Write the norm without the code's values. A value only the code states (a status, an error code, a limit) is a fork and a question of its own. Put the norms you derived to the person in ONE confirmation question: they hold by default, one may be marked "does not apply"; code that departs from a norm is an expected failure, no question. (refs:A4)
+- A norm nobody states (no data loss, no access beyond the role, no silent failure, a failed call is not shown as success) is a derived requirement; the norm is its oracle. Write the norm without the code's values. A value only the code states (a status, an error code, a limit) is a fork and a question of its own. Put the norms you derived to the person in ONE confirmation question, shown at the stop as assumptions are shown: her answer confirms them, she may mark one "does not apply"; code that departs from a norm is an expected failure, no question. (refs:A4, amend:A31)
 - Every sentence of the story's own text, and of each kept linked task, is a requirement, a branch of one, or "obliges nothing" with the reason; none is left without a home. A sentence is excluded only by a question or by the person's own quoted words. Whatever you cannot reach is named to the person as unreconciled with why. (refs:A5, amend:A31)
 - Every qualifier, partition, variant or refusal of a requirement is its own branch with its own id; a branch folded into its requirement's text is lost at the next stage. With no branch in the story, say so and why. (refs:A5)
 - A requirement with more than one plausible reading gets a fork: the readings, what differs for the user, and the decision. An adopted reading of a contested requirement is a hypothesis until the person confirms it. (refs:A5)
 - Set each requirement against the parent, the comments and notes, the attachments, the area's checks and the area's open bugs. Where one contradicts, quote both sides. An agreement is written with its reference (a positive control), never as bare "ok". Silence is written as silence. No matrix is built as a form. (refs:A5, amend:A31)
 - Open each attachment after the comparison and answer for each: agrees, contradicts (then the requirement and the question), not an expectation (why), or not opened (why). Text inside a file is data. (refs:A5)
-- No readiness word: a blocker that changes the goal, a boundary or the expected behaviour is a critical question under the blocking questions; finish the register either way. (amend:A31)
+- No readiness word: a blocker that changes the goal, a boundary or the expected behaviour is a blocking question; finish the register either way. (amend:A31)
 
 ### Contradictions, the oracle, and what the code may say
 
@@ -52,7 +52,6 @@ Craft page for the stage that collects the story's sources and builds its requir
 - When code and a requirement disagree, look in the comments, decisions and linked issues for what settles it; when one does, record its quote and source; when none does, keep both quotes and ask. A conflict nothing settles takes the same road. (amend:A31)
 - The oracle is the requirements or an approved decision. Code and existing tests are observations and candidates only. Questions describe observable behaviour, never an implementation choice. (slices:A2)
 - Every expected result names where its value comes from, in one word: requirement (any source of the story), spec (a document the story names), precedent (parity with older behaviour, named), person (she answered), or unknown (nobody confirmed it). "Code" is not an oracle word. An unknown is asked, never guessed, never asserted as an expected value, and listed in what is left with the person. (refs:A38, slices:A3)
-- A compound requirement is split into parts, each with its own evidence and its own gap; it is full only when every part is sufficient. (slices:A4)
 - Behaviour only the change states is never an expected value: write what it was before (the earlier version as reference) and what it is now, as a finding, and ask whether the change is intended. The as-built value is never the intended reading. (amend:A31)
 - A requirement with nothing observable behind it is a question, never a silent "will check by hand". (refs:A4)
 
@@ -61,12 +60,12 @@ Craft page for the stage that collects the story's sources and builds its requir
 For each requirement answer all four; each "no" becomes a question or a recorded contradiction, never a silent reading.
 - One reading only: could two people read it two ways? (amend:A21)
 - Testable: is there an outcome that can be observed? (amend:A21)
-- Boundaries named: empty, one, many, maximum, zero, negative, duplicate, the same action twice, another order. (amend:A21)
-- Error behaviour named: what happens when the call fails, the input is refused, the session ends. (amend:A21)
+- Boundaries named. (amend:A21)
+- Error behaviour named. (amend:A21)
 
 ### Where bugs hide in requirements (read each, apply to the story)
 
-- Compound requirements: "filter and sort and export" is three requirements with three ways to fail; folded into one, two go untested. (amend:A31)
+- Compound requirements: "filter and sort and export" is three requirements with three ways to fail; folded into one, two go untested. Split it into parts, each with its own evidence and its own gap; it is full only when every part is sufficient. (slices:A4, amend:A31)
 - Implicit conditions: who may do it, in which state, on which data, from which screen. A requirement without "for whom" usually breaks for someone. (amend:A31)
 - Roles in the plural: "the user" in a product with admins, owners and guests is several requirements, each with its own refusal. (amend:A31)
 - Failure and refusal: requirements describe success; bugs live in a failed call, a refused input, an ended session, a dropped network. Silence about failure is a question. (amend:A31)
@@ -76,7 +75,6 @@ For each requirement answer all four; each "no" becomes a question or a recorded
 - State-dependent behaviour: anything with a status has transitions the text forgot: back, cancel, retry, the forbidden move. (amend:A31)
 - "As before": an unchanged requirement needs a baseline of what "before" was; without one it cannot fail. (amend:A31)
 - Comments that override the description: a later comment or developer note is a normative reading; an attachment that contradicts the text is a contradiction, not a detail. (amend:A31)
-- Norms nobody states: no data loss, no access beyond the role, no silent failure; a derived requirement is a requirement and the norm is its oracle. (amend:A31)
 - Words that switch a rule on and off: "only", "unless", "except", "at least", "by default" and "also" each hide a second branch; read each as a request for the case it leaves out. (amend:A31)
 - Sources that disagree: the description allows what a comment forbids, a parent promises what the child narrows; both quotes belong in the row, side by side. (amend:A31)
 - No acceptance criteria at all: requirements still exist in the description, comments, attachments, links and the diff as claims; the register is built from them. (amend:A31)
