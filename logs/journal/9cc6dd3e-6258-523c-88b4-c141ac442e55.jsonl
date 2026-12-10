@@ -86,3 +86,5 @@
 {"ts": "2026-12-10T12:17:11Z", "task": "t-10043XPQ", "event": "prepare", "by": "lead", "note": "prepared: critic t-10043XPQ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check && python -B forge/tools/words.py check`"}
 {"ts": "2026-12-10T12:17:21Z", "task": "t-10043XPQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a1a10cbe73da61bbc node: L-400XPQ reviewed:777601d7"}
 {"ts": "2026-12-10T12:21:22Z", "task": "t-10043XPQ", "event": "accept", "by": "lead", "note": "findings-travel re-review 2 fit_with_fixes, N1-N3 fixed, A3 road correct; R1, R2 fixed by the Lead (cite and two key cuts); spot: K12 still held the either-order pair, confirmed"}
+{"ts": "2026-12-10T12:21:23Z", "task": "t-10044XPQ", "event": "prepare", "by": "lead", "note": "prepared: critic t-10044XPQ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check && python -B forge/tools/words.py check`"}
+{"ts": "2026-12-10T12:21:31Z", "task": "t-10044XPQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:ab84c1d11a5f6d782 node: L-400XPQ reviewed:32c65fb4"}
