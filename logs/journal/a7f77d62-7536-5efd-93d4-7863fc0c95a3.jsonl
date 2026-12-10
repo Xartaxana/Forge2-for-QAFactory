@@ -61,3 +61,4 @@
 {"ts": "2026-12-10T17:41:58Z", "task": "t-10063PKP", "event": "accept", "by": "architect", "note": "re-review accepted by its trail; B1, R1, R2 (D-65PKP), R3 applied to the draft by its own words, 8 strings 1 hit each"}
 {"ts": "2026-12-10T17:41:58Z", "task": "t-10062PKP", "event": "accept", "by": "architect", "note": "basis: critic t-10063PKP; its remaining fixes applied by the Architect in the verdict's words, no architecture change, no third pass; applied in 1f173b1: 23 OLD 1 hit each, refs green, coverage green"}
 {"ts": "2026-12-10T17:42:08Z", "task": "t-10054PKP", "event": "reject", "by": "architect", "note": "failure_class: tooling; launch never made: the Architect read the old repositories directly (dispatch_skipped line above)", "cause": "tooling"}
+{"ts": "2026-12-10T17:54:11Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
