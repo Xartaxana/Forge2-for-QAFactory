@@ -421,11 +421,22 @@ def principle_findings(root):
 
 
 def judged_texts(rec):
-    """F7 (t-9285 fix round): the ONE walk of a record's judged text: (field, text) for every str value and every str item of a
-    list value (executed_in, rests_on: the field where a `file:line` would most likely be written, F6). Both judges use it."""
+    """F7 (t-9285 fix round), widened by one-tracker N3 (K-g, I9): the ONE walk of a record's judged text: (top-level field, text) for
+    every str reached through dict and list values at any depth (executed_in, rests_on; refs[].title, question.context, owner_source,
+    agent_source, repeats[].source, probe.action of a work-list record). The top-level `history` is skipped: worklist_record_findings
+    judges it for existence only. Dict keys are never judged. Both judges use it."""
+    def walk(v):
+        if isinstance(v, str):
+            yield v
+        elif isinstance(v, dict):
+            for x in v.values():
+                yield from walk(x)
+        elif isinstance(v, list):
+            for x in v:
+                yield from walk(x)
     for k, v in rec.items():
-        for t in v if isinstance(v, list) else [v]:
-            if isinstance(t, str):
+        if k != "history":
+            for t in walk(v):
                 yield k, t
 
 
