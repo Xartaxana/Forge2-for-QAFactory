@@ -4,3 +4,5 @@
 {"ts": "2026-12-10T16:00:03Z", "task": "t-10046PKP", "event": "dispatch", "by": "lead", "note": "role:scout handle:a3bc688d7116921f3 node: L-248JGZ"}
 {"ts": "2026-12-10T16:00:03Z", "task": "t-10045PKP", "event": "dispatch", "by": "lead", "note": "role:scout handle:a51252c69b90da360 node: L-254JGZ"}
 {"ts": "2026-12-10T16:00:03Z", "task": "t-10047PKP", "event": "dispatch", "by": "lead", "note": "role:scout handle:a06bbe2d203ae1f94 node: L-8"}
+{"ts": "2026-12-10T16:03:03Z", "task": "t-10045PKP", "event": "accept", "by": "lead", "note": "scout digest: 24 rows, trail present; spot: REP row 9 quote and RMN five-projects quote each grep 1 hit, walk-g1 holds 7 rows; trail line checked: Read G1; saved forge/specs/recon/20261210-t-10045PKP-scenario-records.md"}
+{"ts": "2026-12-10T16:03:13Z", "task": "t-10046PKP", "event": "accept", "by": "lead", "note": "scout digest: 7 records, trail present; spot: measure/rates.yaml holds 6 rows (grep model count 6), arm.py parsers launch, compare, collect confirmed; trail line checked: Read measure/rates.yaml; saved forge/specs/recon/20261210-t-10046PKP-measure-prep.md"}
