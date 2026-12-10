@@ -1052,7 +1052,7 @@ def test_carried_after_import_board(box):  # expected from: I11 (a carried value
     with pytest.raises(SystemExit) as e:
         wl.main(["--root", box.root, "import-board"])
     assert e.value.code == 2
-    a = box.add("one")
+    box.add("one")
     edit(box, lambda d: d["records"][0].update(state="done", carried="forge/board/plan.json@abc1234"))
     code, out = box("check")
     assert code == 0 and "carried" not in out, out
