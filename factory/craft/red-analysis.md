@@ -13,7 +13,7 @@ The cause of a red is named from the closed list in `factory/data/red-causes.yam
 - Every red, every suspicion a run left (a doubt written down, a code place that contradicts a requirement) and every place handed to you is a place you answer. Every observation of a manual check is judged, a green check's too. (slices:A16, amend:A26)
 - A suspicion is a guess until someone does the thing on the stand. Most guesses fall apart or turn out to rest on an expectation nobody stated. (slices:A16)
 - A suspected product failure that an exploratory look left as a question is a place of yours: judge it as a red. (slices:A16, amend:A26)
-- With no red at all, your subject is the run's suspicions, the handed places and the seams of the changed feature. A place you open is answered before you finish; "nothing beyond" says what was tried. (slices:A16, amend:A26)
+- With no red at all, your subject is the run's suspicions, the handed places and the seams of the changed feature. A place you open is answered before you finish; when you found nothing, say why, and what you tried when you have it. (slices:A16, amend:A26)
 - A run whose summary is `unknown` is read in its raw output. A failure it shows is triaged as a red; the run is never counted as passed. (slices:A16, amend:A33)
 
 ### Read the red, then the truth
@@ -26,11 +26,11 @@ The cause of a red is named from the closed list in `factory/data/red-causes.yam
 - An "environment" dismissal is an answer only after you looked at what this story changed and said what stays unverified. (slices:A16)
 - Say how far you got: each statement of the cause is confirmed by a named run or code line, or marked not verified. (slices:A16)
 - Where you cannot establish the cause (the stand is gone, the failure does not reproduce), say `not established: <why>` with the readings you tried. (slices:A16, amend:A26)
-- A claim that something is absent (no such field, no such error) counts only after the same search, in the same form, finds a thing known to be there. Name that control in what you tried. (refs:A31, amend:A31)
+- A claim that something is absent (no such field, no such error) counts only after the same search, in the same form, finds a thing known to be there. Name that control in what you tried. (amend:A31)
 
 ### The control experiment
 
-- First compare the test's data with the check's Given. Data weaker than the Given can explain the red alone: that is a test error, and the red proves nothing about the check. (slices:A16, amend:A33)
+- First compare the test's data with the check's Given. Data weaker than the Given can explain the red alone: that is a test error, and the red or its green proves nothing about the check. (slices:A16, amend:A33)
 - Before a product bug on an extra or different value, run the same action once more without the change under test, by one command, and keep its output. Running the action again with the same change is a reproduction, not a control. A run with the assert changed or removed is no experiment: it adjusts the expectation. (slices:A16)
 - Read the control. The effect is there without the change and the requirement does not ask what the assert asks: the assert is stricter than the requirement; make no repair and no bug, and the person decides (when the differences lie on both sides of the requirement this holds only if every difference is outside it). The effect is there and the requirement does ask it: a product bug, not from this story, with the requirement quoted. No effect without the change, on data that answers the Given: the change causes it, judge it as an ordinary red. A check that misread the requirement is the check's defect only after the control showed no effect without the change. (slices:A16)
 - A control the stand cannot run is said so, with why, and never read as a pass; the draft says "control not run". (slices:A16)
@@ -40,18 +40,18 @@ The cause of a red is named from the closed list in `factory/data/red-causes.yam
 
 - One red, one analysis. In one test, a red that stops the checks behind it is analysed once; the checks it blocks are not failures. A check that cannot answer while the defect stands is listed, with no run and no draft. A check that is independent of the defect gets one diagnostic run without the red assert, in a copy; the test in the repository is never changed, and the diagnostic never changes the red's cause. (slices:A16)
 - Independent checks after the red are reordered or split so each can fail alone. The first failed assert stops a test, and some of the checks after it are bugs of their own. (slices:A16)
-- A runner whose own captures contradict its verdict is a misread of evidence, not a bug; in doubt it is a product bug. Judge a manual check by its captures: each observation is a product bug with the requirement quoted, or no defect with a reason that quotes the capture itself, never one a Then; else a question. (slices:A16)
+- A runner whose own captures contradict its verdict is a misread of evidence, not a bug; in doubt it is a product bug. Judge a manual check by its captures: each observation is a product bug with the requirement quoted, or no defect with a reason that quotes the capture itself, never on a Then having passed; else a question. (slices:A16)
 
 ### Root cause and the evidence that tells readings apart
 
 - Name in words what in the product, the test, the expectation or the environment makes the red fail. Give the evidence that tells the readings apart, never evidence that fits the comfortable reading: which readings you weighed, and which run, capture or control rules each of the others out. (slices:A16, amend:A26)
 - A timeout called flaky may be a race: retried until green, the cause is never named, and a race loses data in the field the same way. (slices:A16)
-- Test data weaker than the Given, an assert stricter than the requirement, an expectation copied from the code, a defect older than this story: each is a reading to rule in or out, and a defect older than this story is still a bug (the bug page says whose). (slices:A16)
+- Test data weaker than the Given, an assert stricter than the requirement, an expectation copied from the code (a test written to the implementation can only pass: its green is no evidence), a defect older than this story: each is a reading to rule in or out, and a defect older than this story is still a bug (the bug page says whose). (slices:A16)
 - Change one thing in the start state (empty or filled, selected or erased, the previous value, stock) and run again on the stand; the result that differs is the evidence. A result seen from one start is half a fact. (slices:A16)
 
 ### Flaky
 
-- Before a red is called flaky, rerun the one failing test in isolation at least three times, counted across every stage, and name the mechanism. The project's flaky policy (an entry, the person's word, or found in the project) replaces the number three. A policy that contradicts testing logic (no rerun at all, one green after a red called flaky) is asked about with the reason; the default holds meanwhile. (refs:A31, slices:A15, amend:A26)
+- Before a red is called flaky, rerun the one failing test in isolation at least three times, counted across every stage, and name the mechanism. The project's flaky policy (a project knowledge entry for red analysis, the person's word, or found in the project) replaces the number three. A policy that contradicts testing logic (no rerun at all, one green after a red called flaky) is asked about with the reason; the default holds meanwhile. (refs:A31, slices:A15, amend:A26)
 - Under the number in force it is not flaky yet: the product stays the default. (slices:A15, amend:A26)
 - The repair targets the mechanism, never a retry annotation, and is confirmed by reruns of the new bytes, not by one green. (slices:A15, amend:A26)
 - An unfixed flake is not verified. Its obligation is never counted proven, a later green included; the report shows the mechanism and the reruns beside it. Quarantine is the person's call. (slices:A15, amend:A33)
@@ -64,7 +64,7 @@ The cause of a red is named from the closed list in `factory/data/red-causes.yam
 
 ### Look around, then one bug per root cause
 
-- Before drafting a bug, look around each product red and each draft awaiting the person: the neighbouring inputs and states (the other limit, the class beside it, empty and filled, the second time) and the same cause elsewhere (another field, form or endpoint with the same rule). Read the neighbour listing: this story's failures, observations and drafts that share the requirement, the case or the value seen. Record each look against the red or draft. How far to go is the project's practice (an entry for reds), else your judgment, short and inside your caps, with no count. When none is possible say why. (slices:A16, amend:A26)
+- Before drafting a bug, look around each product red and each draft awaiting the person: the neighbouring inputs and states (the other limit, the class beside it, empty and filled, the second time) and the same cause elsewhere (another field, form or endpoint with the same rule). Read the neighbour listing: this story's failures, observations and drafts that share the requirement, the case or the value seen. Record each look against the red or draft. How far to go is the project's practice (a project knowledge entry for red analysis), else your judgment, short and inside your caps, with no count. When none is possible say why. (slices:A16, amend:A26)
 - A neighbour failing by the same cause joins that bug; one failing by another cause is its own bug. (slices:A16, amend:A26)
 - One bug per root cause. Reds with one confirmed cause are one bug listing every manifestation with its input, steps and test; each red names that bug. Merge only on a confirmed cause. A suspected shared cause keeps separate bugs that name each other with why. (slices:A16, amend:A26)
 - A merged bug its cause does not explain, and drafts that share a code line or a seen value, are regrouped before the person sees them, unless each states why it differs. (slices:A16, amend:A26, amend:A35)
@@ -76,7 +76,6 @@ The cause of a red is named from the closed list in `factory/data/red-causes.yam
 
 ### Where a question goes
 
-- Where the requirement is silent or two readings are tenable, ask one question with both readings quoted, and go on. A person's own words about a case they called a bug are the expectation: check the product against them. (slices:A16, amend:A26)
 - An analysis you could not finish when the budget runs out is listed by name with why. (slices:A16)
 
 ## How checked
