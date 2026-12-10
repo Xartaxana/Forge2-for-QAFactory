@@ -74,7 +74,7 @@ The cause of a red is named from the closed list in `factory/data/red-causes.yam
 
 - A case your analysis shows missing or wrong (a manifestation or neighbour no case walks, a step or an expected result that hid the cause) you write yourself, never sent back to the earlier stage. A rework is saved as a new version, so the version the critic judged keeps its own file. Take the case form from the earlier stage's road. Read the `test-case` page before your first case. A supplied case is never reworked: add your own beside it, and name any departure from its approved check. A behaviour no live check covers gets no case here: it is a late requirement. The report marks your cases as made by you and not critiqued. (slices:A16, amend:A26)
 
-### Where a question goes
+### When the budget runs out
 
 - An analysis you could not finish when the budget runs out is listed by name with why. (slices:A16)
 
