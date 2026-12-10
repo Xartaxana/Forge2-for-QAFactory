@@ -18,7 +18,8 @@ Frame spec part 2b: card bodies of phase 2 (C2-1..C2-8), forge 2 and the light Q
   - regression (C2-3): no digest row; rests on P24; states the regression clauses of slices:A20, A23
   - test-code (C2-4): refs:A1, A13, A16, A17; slices:A5, A12, A13, A14, A20
   - manual-pass (C2-4): refs:A18, A19, A21; slices:A7, A8
-  - exploration (C2-4): refs:A20
+  - exploration (C2-4): no digest row; rests on A26 (its page rules `amend:A26`; the A20 reading "nothing broke needs the tried table" is dropped by A26 NOT ASKED)
+  - deep-look (C2-4, A26): refs:A20
   - stand (C2-4, F22): refs:A29, A30; slices:A9, A22, A25
   - red-analysis (C2-5): refs:A31 (vocabulary home `factory/data/red-causes.yaml`, C3-3); slices:A11, A15, A16
   - bug (C2-5): refs:A32; slices:A17
