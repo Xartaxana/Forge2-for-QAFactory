@@ -50,3 +50,5 @@
 {"ts": "2026-12-10T10:10:53Z", "task": "t-10034XPQ", "event": "dispatch", "by": "lead", "note": "role:designer handle:ad11ae6ce7560b03d node: L-253JGZ"}
 {"ts": "2026-12-10T10:10:53Z", "task": "t-10032XPQ", "event": "dispatch", "by": "lead", "note": "role:builder handle:a78c449a449fa5030 node: L-137"}
 {"ts": "2026-12-10T10:10:53Z", "task": "t-10035XPQ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a5ecb9af655d2cd2f node: L-240JGZ"}
+{"ts": "2026-12-10T10:12:36Z", "task": "t-10036XPQ", "event": "prepare", "by": "lead", "note": "prepared: critic t-10036XPQ", "issued": true, "role": "critic", "dod": "`python -B -m pytest forge/tests/test_seeded.py -q` (in the worktree)"}
+{"ts": "2026-12-10T10:12:47Z", "task": "t-10036XPQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a58aad18a7adeb146 node: L-137 reviewed:dccd5792"}
