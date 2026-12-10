@@ -62,7 +62,7 @@ def world(tmp_path_factory):
                           "settings": ".claude/settings.json", "skills": ".claude/skills"},
            "launch": {"mechanism": "A", "command": py + ["{task}", "{model}"], "judge_command": py + ["judge", "{model}"],
                       "version_command": [sys.executable, "-c", "print('fixture 1')"], "text_key": "result",
-                      "models_key": "modelUsage", "residual": "tools Read, Glob, Grep: no run, no write",
+                      "models_key": "modelUsage", "residual": "tools Read, Glob, Grep: no run, no write", "effort": "medium",
                       "sessions_dir": "{env:CLAUDE_CONFIG_DIR|~/.claude}/projects",
                       "sessions_naming": "cwd-nonalnum-dash"}, "shapes": {"modelUsage": SHAPE},
            "arms": [{"id": "new", "kind": "tree_overlay", "source": f2, "remove": [], "closure": [], "model": MODEL,
@@ -1141,6 +1141,24 @@ def test_effort_fills_both_commands_and_missing_key_is_refused():
         assert got[got.index("--effort") + 1] == "medium" and "{effort}" not in " ".join(got), key
     with pytest.raises(arm.Refuse):
         arm.fill(launch["command"], {"model": MODEL, "role": "r"}, "/nonexistent")
+
+
+def test_launch_without_effort_is_refused_by_name(world, capsys):
+    tmp, doc = world
+    doc = json.loads(json.dumps(doc))
+    doc["launch"].pop("effort", None)
+    doc["copies_root"] = os.path.join(tmp, "copies")
+    root = lay(tmp, doc, KEY, "no-effort")
+    code = seeded.main(["run", "--set", "critic", "--root", root])
+    out = capsys.readouterr().out
+    assert code == 2 and "effort" in out and not os.path.isdir(os.path.join(root, seeded.RUNS_REL)), out
+
+
+def test_spec_carries_the_launch_effort(world):
+    _, doc = world
+    ex = type("Ex", (), {"doc": dict(doc, launch=dict(doc["launch"], effort="high")), "role": "r"})()
+    spec = seeded.spec_for(ex, "m", "run1", "arm1", {}, "command")
+    assert spec["effort"] == "high"
 
 
 def test_fingerprint_differs_by_effort():

@@ -67,7 +67,7 @@ STEP_KEY = re.compile(r"([a-z0-9_-]+)/([^/\s]+)/([^/\s]+)")
 HEADER = ("schema", "note", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
 HEADER_REQ = ("schema", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
 HOST = ("instructions", "role", "settings", "skills")
-LAUNCH_REQ = ("mechanism", "command", "judge_command", "version_command", "text_key", "models_key", "residual")
+LAUNCH_REQ = ("mechanism", "command", "judge_command", "version_command", "text_key", "models_key", "residual", "effort")  # effort required: W-363, no silent default
 LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming", "judge_model", "family_names")  # session folders and the judge's own model; optional
 LAUNCH_TYPES = {"sessions_dir": str, "sessions_naming": str, "judge_model": str, "family_names": list}  # a list crashed after scoring (critic t-2126 review 2 E)
 SOURCE = ("repo", "sha")
@@ -596,7 +596,8 @@ def new_id(ex, task, who):
 def spec_for(ex, model, run_id, who, parts, command_key, role=None):
     launch = ex.doc["launch"]
     spec = {"command": launch[command_key], "version_command": launch["version_command"], "model": model,
-            "text_key": launch["text_key"], "models_key": launch["models_key"], "role": role or ex.role, "run": run_id, "arm": who}
+            "text_key": launch["text_key"], "models_key": launch["models_key"], "role": role or ex.role, "run": run_id, "arm": who,
+            "effort": launch["effort"]}  # W-363: arm.py::fill needs it for {effort}
     shape = ex.doc["shapes"].get(launch["models_key"])
     if shape is not None:  # none: the spec carries none and collect says `unmeasured: spec names no usage shape`
         spec["shape"] = shape
