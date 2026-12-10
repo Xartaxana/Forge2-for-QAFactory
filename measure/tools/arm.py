@@ -5,7 +5,7 @@ arm.py launch --task <folder> --spec <launch.json> --out <dir> [--dry-run]
   Runs the spec's harness command once, cwd = <folder>, stdin empty, and prints ONE run row (JSON) on stdout; --dry-run
   runs only the version command and prints the row with its fingerprint, no harness session (seeded.py's reuse check).
   The spec (written by seeded.py from measure/seeded/arms.yaml `launch`): command, version_command, text_key, models_key,
-  model, role, run, arm, and the fingerprint parts tree, task, rules_bundle. Placeholders in a command: {model}, {role},
+  model, role, run, arm, and the fingerprint parts tree, task, rules_bundle. Placeholders in a command: {model}, {role}, {effort} (launch.effort),
   {task} (the folder's task.md text), {role_file} (the folder's role file, mechanism B).
 arm.py compare <run.json> <run.json> [--allow FIELD]...   exit 0 comparable, 1 refused naming the differing field
 Run row: run, arm, mode (comparison), fingerprint, start, end, wall_s, tokens (per model), status (`measured |
@@ -208,15 +208,20 @@ def task_text(folder):
 def fill(argv, spec, folder):
     """The placeholders of a command row; {task} carries task.md whole (the E0 row runs with no tools, so the prompt is
     the task; Windows refuses a command line over ~32 KB, which run_cmd reports as a harness that cannot start)."""
-    values = {"{model}": spec["model"], "{role}": spec["role"], "{task}": task_text(folder),
+    if any("{effort}" in a for a in argv) and not (isinstance(spec.get("effort"), str) and spec["effort"].strip()):
+        # W-363: compared models run at one effort; a missing key never falls back to the harness default (02.12 ran with none)
+        raise Refuse("a command names {effort} but the spec has no non-empty string `effort` (arms.yaml launch)")
+    values = {"{effort}": spec.get("effort"), "{model}": spec["model"], "{role}": spec["role"], "{task}": task_text(folder),
               "{role_file}": os.path.join(folder, ROLE_FILE % spec["role"])}
-    return [re.sub(r"\{model\}|\{role\}|\{task\}|\{role_file\}", lambda m: values[m.group(0)], a) for a in argv]
+    return [re.sub(r"\{effort\}|\{model\}|\{role\}|\{task\}|\{role_file\}", lambda m: values[m.group(0)], a) for a in argv]
 
 
 def run_cmd(argv, cwd):
     """(exit code, stdout text), or (None, why) when the process cannot start."""
     try:
-        done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL)
+        # W-363: the --effort flag is the only effort source; an env override would change a run the fingerprint calls equal
+        env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_EFFORT")}
+        done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=env)
     except OSError as exc:
         return None, "cannot start (%s)" % (exc.strerror or type(exc).__name__)
     return done.returncode, done.stdout.decode("utf-8", "replace")
@@ -232,7 +237,8 @@ def fingerprint(spec, harness):
     """C0-4's fingerprint as named fields, so compare names the one that differs; S11-1 adds rules_bundle (I1)."""
     launch = sha(json.dumps([spec["command"], spec["text_key"], spec["models_key"]], sort_keys=True).encode("utf-8"))
     return {"mode": MODE, "model": spec["model"], "harness": harness, "launch": launch, "tree": spec["tree"],
-            "task": spec["task"], "rules_bundle": spec["rules_bundle"]}
+            "task": spec["task"], "rules_bundle": spec["rules_bundle"],
+            "effort": spec.get("effort")}  # W-363: a run at another effort (or an old row with none) never compares equal
 
 
 def compare(a, b, allow=()):
