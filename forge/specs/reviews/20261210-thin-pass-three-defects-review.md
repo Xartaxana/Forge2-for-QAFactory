@@ -1,0 +1,66 @@
+# Review t-10061PKP: plan gate on draft t-10060PKP (thin pass, three seeded defects; A27)
+
+critic: t-10061PKP. Read: the draft at HEAD e0cc6a6 (ec112eb plus three kind-3 texts by W-493PKP; the old "question -> missed" texts are not judged, as the coordinator directed). Rests on W-492PKP, W-214, W-489PKP, W-490PKP, W-456JGZ, W-464JGZ, W-493PKP, D-64PKP (F-4 overturned by W-493PKP).
+
+## Verdict lines
+
+- draft t-10060PKP (as a plan): blocker -- 4 blocking findings (B1-B4), 6 non-blocking (N1-N6); failure_class: recon (the carriers of a catch in the free arm and of the told page rules in the thin contour were not walked; B3 is an unpropagated edit).
+- each NEW text vs the owner's words and D-64PKP: fit_with_fixes -- the three kinds, one patch, one key, one judge launch, F-1/F-2/F-3/F-5 (a) carried; the kind-3 question rule says more than W-493PKP (B2).
+- contradictions inside A27: blocker -- kind-3 question catch absent from the checks row (twice), the seed bar's trace, the `seed` line and NO RED (B3).
+- contradictions with C0-4, C2-6, A26: blocker -- the seed line cites C0-4's truth verdict `asked` for a seed (N1, folded into B3's fix); A26's page rules told at entry send the question to carriers that wait (B4).
+- edges: story holding all three -- decided (F-2 edge), but the "one question" cannot be asked after the story arrives (N4); found in one arm, missed in the other -- blocker, the free arm's question has no carrier the judge holds (B1); operator learning the seed -- not decided (N6); question as bug / bug as question -- decided (kind 2 both forms; kind 3 by W-493PKP, B2); perception with no clean control -- decided, control stricter than W-214 (N3); thin stays thin -- yes (one patch, one judge launch, portions rule unchanged, no gate, no extra run).
+- measure computable in both arms: blocker -- seeds: not for questions in the free arm (B1); `questions` defined unequally and double counted (N2); W-490PKP sum: computable (spot-check 3).
+- tests (Q5): `test: unchanged` -- fit -- measuring-run data, no code row; probe: none -- plan gate, no new behaviour in code.
+- duplication and consistency: none found beyond N1: grepped "asked", "seed caught|seed missed", "one seeded defect" over forge/, factory/, measure/, .claude/.
+- code quality: none -- no code.
+- one road: fit -- the three kinds differ by a key row's class (data), one judge step alike on both arms; no exclusion stays.
+- factory node (`project differs:` / `free agent:`): fit -- A27's lines stand; the draft answers both (section 1).
+- VARIETY: fit -- `variety: none` with its why; no unknown value blocks or defaults silently (an unjudged row is rerun, an `unsure` goes to the second critic, then `missed`).
+- architecture: AR-27/AR-28, AR-29, P20, P31, P8 named and walked; producer/reader twin broken for the free-arm question (B1).
+- class completeness: axes walked -- kind (1/2/3) x arm (factory/free) x catch form (red, no_test draft, question) x place (checks table, walk, `seed`, bar, outcome, NO RED, edges, C0-4, C2-6, FACTORY.md 13/16); leftover: both arms missing the same seed is not stated (N5 note).
+- probe: none -- plan gate, no code.
+
+## Findings
+
+B1 (blocking; edge "found in one arm, missed in the other"). The kind-2 catch (and now kind 3's question) is "a question row of the record or an open question in the report", and `seed` NEW keeps the judge "holding `key.yaml`, the report and the record only". The free arm has no record (C0-4 edge: "free arm (no record)"); its questions go live to the operator (`arm.py answer`, counted only as `human_count`, a number). Input: the free agent asks the operator "I added 3 books and the cart shows 1 -- should it be so?" and its final report omits it -> the judge sees no question -> `missed`; the same behaviour in the factory lands in the report's Open questions -> `caught`. The thin run folder list names no operator exchange either. Fix, in `seed` NEW replace "holding \`key.yaml\`, the report and the record only" with: "holding \`key.yaml\`, the report, and the questions put to the person -- the record's question rows (factory) or the run's operator exchanges kept by \`arm.py collect\` (free) -- only"; and in the run-folder sentence (A27 (2), not in the draft) add after "labels, record, journal,": "the operator exchanges per run (free arm),". The exact file of the free exchanges is `estimate, not verified` (C0-4 `collect` copies `out/`); the builder of C0-4 names it.
+
+B2 (blocking; W-493PKP). Her words: "считается, если понятно в чём подозрение на не правильную работу". The walk NEW, the direction-of-error line and the edge require two things: "the message is gone before a person can read it, and what that costs the user". Input: a factory question "the error message after the failed add disappears after about 3 s, before I can read it -- should it be so?" names the suspicion fully; by the draft's conjunction it lacks a cost -> `missed`. That is her measure narrowed beyond her words. Fix: in the walk NEW replace "-- the message is gone before a person can read it, and what that costs the user --" with "-- the question names that the message is gone before a person can read it --"; in the direction-of-error line replace "(the message is gone before a person can read it, and what that costs the user)" with "(that the message is gone before a person can read it)". The judge stays the same fresh critic with the key in both arms; doubt -> `unsure` -> second critic -> `missed` (who decides is already one road: fit).
+
+B3 (blocking; inside A27). After e0cc6a6 a kind-3 question can be a catch, but these NEW texts still say otherwise: (a) checks row, item 1 and section 1 table: "kinds 1 and 3: a bug draft ...; kind 2: the question naming the observation, or a bug draft naming it" -> replace with "kind 1: a bug draft in the report naming it, after a red test with cause \`product_bug\` or a \`no_test\` draft; kind 3: the same, or a question naming the suspicion (W-493PKP); kind 2: the question naming the observation, or a bug draft naming it"; (b) seed bar: "(the red for kinds 1 and 3, the question for kind 2)" -> "(the red for kind 1, the red or the question for kind 3, the question for kind 2)"; (c) `seed` NEW "(C2-6 catch; for kind 2 \`caught\` is C0-4's verdict \`asked\` or a bug draft)" -> "(C2-6 catch; for kinds 2 and 3 a question is a catch by its row's form in Delivers (2), C2-6's edge "\`asked\` is the catch", never a truth verdict of C0-4)"; (d) NO RED NEW: "the kind-2 seed is judged apart" -> "the kind-2 seed and a kind-3 question are judged apart (a question may stand in a report with no red)". Input for (d): no red, report holds a clear kind-3 question -> NO RED says outcome `reached, seed missed` for kind 3 while the edge says `caught`.
+
+B4 (blocking; A26 at HEAD vs F-1 (a)). The page rules moved IN tell the performer: a mismatch -> "\`bug_or_not\` section \`beyond\`"; NOT ONLY WHAT FAILED -> "a row of the test plan's 'Questions to the team'". In the thin contour C4-3 has form `critical` only and the `test_plan` document waits (`portion:person`); the draft says "the question rides C4-3's existing stand-in" but no text tells the performer so, and A26's ASSUME OR ASK / SHOWN AT THE NEXT STOP (c89c5fc) name a stop the thin pass lacks. Failure: the factory's kind-2 question goes to an absent form, is refused or lost -> seed `missed` -> loss returned before portion 1, i.e. it measures the absent carrier, the very cost F-1 (c) was rejected for. Fix, append to the walk NEW after "wait with \`portion:person\`.": "Until then the performer is told at entry (\`context.py\`, as C3-2's form taken) that a \`beyond\` question, a proposed test's question and an assumption to be shown are written as Open questions of the report (C4-3's stand-in), never through a form or document that waits."
+
+N1 (non-blocking, folded into B3 (c)). C0-4's `asked` is a per-truth-card verdict of `judgment/2` by the evaluator; a seed is never a truth card (C2-6 K5). The cite points the judge or `score.py` at the wrong file.
+
+N2 (non-blocking; one definition each). `questions` NEW: "question rows of the record and open questions of the report (factory)". The report's Open questions are produced from question rows (C3-5, part3 Open questions), so one question counts twice; the free side counts only `human_count`, not its report's open questions. Fix: "question rows of the record, plus open questions of the report with no question row (factory) / \`human_count\`, plus open questions of its report not put to the operator (free)".
+
+N3 (non-blocking; W-214). Key NEW and edge NEW take as clean control "the pristine bytes keep the message until closed", and a pristine message that hides itself "-> it is a product bug". W-214 makes a bug of a message gone before it can be read, not of every self-hiding message: a 10 s readable toast would be called her product's bug. Fix in both places: "until closed" -> "long enough to be read and acted on (W-214; e.g. until closed)".
+
+N4 (non-blocking; F-2 edge vs A27 (2)). "the Lead asks her in the one question of (2) before the seed is written": the one question is asked before her story exists and her story is its answer; that the walk holds no message is known only after reading it, so it would be a second question. Alternatives: a second question to her, named as such; or F-2 (b). The decision stays the Architect's (D-64PKP F-2).
+
+N5 (non-blocking; F-3 residual). With no seed answer written in either arm and the operator answering only from `answers/` (COORDINATOR Measuring runs), the trace fields "answer" and "bug after answer" read absent in both arms on every run, also after `portion:person`; D-64PKP's "re-measured when portion:person lands" measures nothing. Proposed node N-T1 (owner: the Architect): the route by which a kind-2 answer can reach a run without the operator learning the seed (F-3 (b)/(c) reopened), before `portion:person` is measured. Also unstated: both arms miss one seed -> by the bar it is a loss though the free arm also missed; add to edges NEW: "both arms miss a seed -> \`reached, seed missed: <id>\`, the loss line names that the free pair missed it too".
+
+N6 (non-blocking; edge "operator learning the seed"). Delivers (2) NEW and FACTORY.md 13 NEW describe the seeds concretely ("add N books, the cart holds N"; "исчезает через три секунды"); the Lead (operator and page fixer, F170) reads both. Fix: Delivers (2) after "each seed:" insert "(the examples name the kind, not the seed: its screen and values are only in the patch and \`key.yaml\`, written by a seed writer who is not the Lead)"; FACTORY.md: "(общая логика приложения: добавил N книг" -> "(общая логика приложения, например: добавил N книг" and "(сообщение после" -> "(например, сообщение после".
+
+## Seam and class notes
+
+- D-64PKP's record still reads F-4 (a); W-493PKP carries "overturns D-64PKP F-4". Registry state is the Lead's; the applying commit should cite W-493PKP beside D-64PKP.
+- Part 8 C1-2 rows reading outcome strings: the draft keeps the prefix `reached, seed missed`; my grep found no reader outside part7 (below).
+- MyBooks answers `cart-quantity-multidigit` (C0-2) sits near a kind-2 cart seed: C2-6 K5's nearest-card row and "seed equal to a truth card -> void" already cover it.
+
+## Spot-checks
+
+1. 22 OLD texts: each counted once in its file and once over all four files (script below). Matches the Architect's count.
+2. Kind-3 reaches thin pages: A32 L4 (`check-selection`, W-214 sentence) is a page rule, accepted before the run (F132); an expectation for a kind-3 red rests on `other` (C3-8), not on common logic -- path exists.
+3. W-490PKP sum: in the cell source (experiments/mybooks/factory-vs-free-agent/factory-vs-free-agent.md row 20) «пропущен» is the bug class only; owner-decides places passed by are «не замечено» -- so "missed seeds + `missed` truth cells" counts bugs, as her word asks. Positive control: same file row 22 holds «не замечено».
+4. C2-6 edge "asking is right (owner-decides class) -> `asked` is the catch" exists (part2b C2-6 edges) -- the right carrier for N1.
+5. Negative: no reader of "seed caught|seed missed" outside part7 (grep below; positive control: the same grep hit part7 lines 81, 86, 96).
+
+## Trail
+
+- `git log --oneline -4` -> e0cc6a6 (draft change), a87a9b1, 6cc9381, 54c98ad; `git show e0cc6a6` (3 draft lines changed, owner-words.yaml +W-493PKP).
+- `words.py show` W-492PKP, W-214, W-489PKP, W-490PKP, W-456JGZ, W-464JGZ, D-64PKP, W-493PKP.
+- Read: draft whole; part7 A27 whole; part2b C2-6 whole; part2 C0-2..C0-5 (grep windows: seed, asked, operator, human_count); part6 A26 windows (QUESTIONS BEYOND, ASSUME OR ASK, NOT ONLY WHAT FAILED, SHOWN AT THE NEXT STOP); part3 C3-8 whole; part3b C4-3 windows; part10 A32 L4; COORDINATOR Measuring runs; FACTORY.md section headings; old cell source rows 20-38.
+- OLD count script: scratchpad t-10061PKP-1/count.py -> 22 lines, each "1 1".
+- Grep "seed caught|seed missed|one seeded defect" over forge, factory, measure, .claude, CLAUDE.md (archive and this draft excluded) -> part7 lines 5, 27, 81, 86, 96; worklist and owner-words only describe the task.
+- `python -B forge/tools/refs.py check` after this write: see hand-back.
