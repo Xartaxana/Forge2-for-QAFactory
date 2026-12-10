@@ -19,3 +19,5 @@
 {"ts": "2026-12-10T16:12:07Z", "task": "t-10050PKP", "event": "dispatch", "by": "lead", "note": "role:designer handle:a380050487444c541 node: L-275JGZ"}
 {"ts": "2026-12-10T16:17:55Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
 {"ts": "2026-12-10T16:18:01Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 300336 of 300000 spend 20920279"}
+{"ts": "2026-12-10T16:18:18Z", "task": "t-10051PKP", "event": "prepare", "by": "lead", "note": "prepared: critic t-10051PKP", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/20261210-walk-w215-goal-fix-review.md (new)"], "dod": "`python -B -c \"import sys;t=open(sys.argv[1],encoding='utf-8').read();sys.exit(0 if 'overall:' in t else 1)\" forge/specs/reviews/20261210-walk-w215-goal-fix-review.md`"}
+{"ts": "2026-12-10T16:18:32Z", "task": "t-10051PKP", "event": "dispatch", "by": "lead", "note": "role:critic handle:aefeb1e4f4e171e38 node: L-275JGZ reviewed:ab810aec"}
