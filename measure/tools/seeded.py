@@ -221,7 +221,7 @@ def check_effort(launch):
     """W-363 review finding 1: the one effort is a known level, checked at load, before any tree is built (a blank or
     unknown value would reach the harness flag after the run was paid for)."""
     levels = launch["effort_levels"]
-    if not levels or not all(isinstance(x, str) and x.strip() for x in levels):
+    if not levels or not all(isinstance(x, str) and x.strip() and x == x.strip() for x in levels):
         raise Refuse("%s launch: effort_levels must be a non-empty list of non-empty strings" % ARMS_REL)
     if not launch["effort"].strip() or launch["effort"] not in levels:
         raise Refuse("%s launch: effort %r is not one of effort_levels %s" % (ARMS_REL, launch["effort"], levels))

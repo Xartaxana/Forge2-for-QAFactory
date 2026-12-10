@@ -406,6 +406,9 @@ REFUSALS = [  # (what to change, expected fragment, expected from)
     ({"launch": {"judge_model": ""}}, "launch: judge_model is empty", "W-258: an empty judge_model is refused by name"),
     ({"launch": {"sessions_dir": ["a"]}}, "launch: field sessions_dir must be a str",
      "critic t-2126 review 2 E, D-9: a list is refused before any run, never a crash after scoring"),
+    ({"launch": {"effort_levels": []}}, "effort_levels must be a non-empty list of non-empty strings", "W-363 re-review C: an empty list is refused"),
+    ({"launch": {"effort_levels": [" medium", "high"]}}, "effort_levels must be a non-empty list of non-empty strings", "W-363 re-review B: a padded level is refused"),
+    ({"launch": {"effort_levels": ["medium", 3]}}, "effort_levels must be a non-empty list of non-empty strings", "W-363 re-review C: a non-string level is refused"),
 ]
 
 
