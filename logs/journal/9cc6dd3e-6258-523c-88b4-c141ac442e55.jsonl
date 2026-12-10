@@ -34,3 +34,4 @@
 {"ts": "2026-12-10T10:03:02Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 300519 of 300000 spend 27500567"}
 {"ts": "2026-12-10T10:03:02Z", "task": "t-10033XPQ", "event": "prepare", "by": "lead", "note": "prepared: critic t-10033XPQ", "issued": true, "role": "critic", "dod": "`python -B -c \"import sys;t=open(sys.argv[1],encoding=\\\"utf-8\\\").read();sys.exit(0 if \\\"overall:\\\" in t else 1)\" forge/specs/reviews/20261210-l137-code-review.md`"}
 {"ts": "2026-12-10T10:03:24Z", "task": "t-10033XPQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:af618aada4ff72f97 node: L-137 reviewed:0e0ecdb2"}
+{"ts": "2026-12-10T10:05:02Z", "task": "t-10029XPQ", "event": "dispatch_skipped", "by": "lead", "note": "builder: the Lead fixed the ci:carry detector itself (one mechanisms value, calibration row K16): it blocks the current step, size red on PR 86"}
