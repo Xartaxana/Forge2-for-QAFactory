@@ -161,10 +161,23 @@ def epics_check(epics):
         raise ValueError("epics: feature ids are not unique")
 
 
-def load_rows(root):
+def rows_bytes(root):
     try:
         with open(os.path.join(root, ROWS), "rb") as fh:
-            rows = json.loads(fh.read().decode("utf-8"))
+            raw = fh.read()
+    except OSError as e:
+        raise Refuse("rows file %s: %s" % (ROWS, e.strerror or e))
+    return raw
+
+
+def load_rows(root):
+    return rows_of_bytes(rows_bytes(root))
+
+
+def rows_of_bytes(raw):
+    """The rows file's parsed and checked content from bytes already read (serve hashes the same bytes it parses, review t-10013JGZ B)."""
+    try:
+        rows = json.loads(raw.decode("utf-8"))
         for key, need in (("kinds", ("id", "label", "color")), ("topics", ("id", "label")), ("sources", ("id", "check"))):
             if not all(isinstance(r, dict) and all(isinstance(r.get(k), str) for k in need) for r in rows[key]):
                 raise ValueError("%s rows need %s" % (key, ", ".join(need)))
@@ -175,8 +188,8 @@ def load_rows(root):
         rows.setdefault("epics", [])  # optional: test_carry.py's rows have none
         epics_check(rows["epics"])
         return rows
-    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
-        raise Refuse("rows file %s: %s" % (ROWS, getattr(e, "strerror", None) or e))
+    except (ValueError, KeyError, TypeError, AttributeError) as e:
+        raise Refuse("rows file %s: %s" % (ROWS, e))
 
 
 def ids_of(rows, key):
@@ -345,6 +358,17 @@ def earliest(rec, order):
     """The record's earliest live milestone key, or None."""
     held = rec.get("milestones")
     return min([k for k in held if k in order], key=order.index, default=None) if isinstance(held, list) else None
+
+
+def moved_keys(keys, target, order):
+    """s7 (W-477JGZ): a card's keys after it moves to the group `target` (None = no milestone): less its earliest live key and less
+    every live key earlier than target, plus target; a key not in order (done, dropped) stays. Pure; the board's one composition."""
+    if target is not None and target not in order:
+        raise ValueError("target %r is not a live milestone" % (target,))
+    cut = len(order) if target is None else order.index(target)
+    first = earliest({"milestones": keys}, order)
+    kept = [k for k in keys if k not in order or (k != first and order.index(k) >= cut)]
+    return list(dict.fromkeys(kept if target is None else [target] + kept))
 
 
 def queue_key(rec, order):
