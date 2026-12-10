@@ -83,3 +83,5 @@
 {"ts": "2026-12-10T12:16:41Z", "task": "t-10042XPQ", "event": "accept", "by": "lead", "note": "findings-travel re-review blocker N1 (A3 late requirement road vs K22 and Cost), N2, N3; F1-F7 fixed; probes and passes sibling not a defect; spot: part4 A3 shortfall to exited plan for that row confirmed"}
 {"ts": "2026-12-10T12:16:41Z", "task": "t-10041XPQ", "event": "defect_found", "by": "lead", "note": "designer: re-review t-10042XPQ N1 blocker, N2, N3 on the accepted fix round"}
 {"ts": "2026-12-10T12:16:41Z", "task": "t-10041XPQ", "event": "escalated", "by": "lead", "note": "lead: second failed designer round on L-400XPQ; the Lead makes round 3 itself (N1 option a: name A3's road, her W-483XPQ allows new requirements), critic re-review: tier"}
+{"ts": "2026-12-10T12:17:11Z", "task": "t-10043XPQ", "event": "prepare", "by": "lead", "note": "prepared: critic t-10043XPQ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check && python -B forge/tools/words.py check`"}
+{"ts": "2026-12-10T12:17:21Z", "task": "t-10043XPQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a1a10cbe73da61bbc node: L-400XPQ reviewed:777601d7"}
