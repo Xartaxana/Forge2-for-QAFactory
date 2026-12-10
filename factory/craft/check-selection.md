@@ -87,7 +87,7 @@ Choose examples by consequential outcomes: equivalence classes and boundaries fi
 - A manual check that changes a record others read says so, and whether it must run alone. Data and accounts the project's way first; only what it cannot make is a question at the stop. (amend:A32)
 - Code that contradicts a requirement gets one check at the lowest level, expected red. Two tenable readings of a contradiction: plan both and show both, never pick one. (amend:A32)
 - A field of a check you disagree with is kept and the disagreement is said, as a finding about that check, never a silent change. (amend:A32)
-- Checks that share a mutable resource (an account, a data set, a results folder) without proven isolation: follow the rule on the stand page; the person planning and the critic read that page for it. (amend:A29)
+- Checks that share a mutable resource (an account, a data set, a results folder) without proven isolation share one `check_group` by the rule on the stand page, which the person planning and the critic read for it. (amend:A29)
 
 ### Self-check before you finish
 
@@ -121,7 +121,7 @@ A check against a reference: "Report totals match the earlier version. Working b
 
 A proposed test with its reason: "Question for the team: should an expired permit renew? No source says. Proposed check: renew an expired permit, expect a refusal. Reason: the renewal screen allows it today. No autotest until you answer."
 
-A test plan in the story's words (what a person reads before saying yes): "Goal: renewal fees are right and a refused renewal changes nothing; depth: severe for fees, normal for the rest. Levels: the fee rounding at the lowest level, the payment return at the user path. Checks by level: for each, what it covers, the requirement, the defect expected, its impact and whether it is automated or walked by hand. Techniques used, and the seams between features. Requirements with no check and why. Non-functional wishes. Regression, or 'no regression: why'. Environment: each environment the plan uses, its address, its source, and which check runs where. Where tests go: the tests folder, the file form, the mock base proposed. Requirements added after the first reading. What I decided. My assumptions, one line each with its reason. Exploration: its goal and time cap."
+A test plan in the story's words (what a person reads before saying yes): "Left open by the critic: each point the plan critic did not close, fixed by a later stage where it can be, and the report names what stays. Goal: renewal fees are right and a refused renewal changes nothing; depth: severe for fees, normal for the rest. Levels: the fee rounding at the lowest level, the payment return at the user path. Checks by level: for each, what it covers, the requirement, the defect expected, its impact and whether it is automated or walked by hand. Techniques used, and the seams between features. Requirements with no check and why. Non-functional wishes. Regression, or 'no regression: why'. Environment: each environment the plan uses, its address, its source, and which check runs where. Where tests go: the tests folder, the file form, the mock base proposed. Requirements added after the first reading. What I decided. My assumptions, one line each with its reason. Exploration: its goal and time cap. Questions to the team, each with the default I go on with, and each proposed test with its reason." (card:C3-5)
 
 ## Seeded tasks
 
