@@ -11,6 +11,12 @@ import worklist  # noqa: E402 -- the one store reader (read_store, load_rows, is
 import words  # noqa: E402
 
 
+def open_is_live(text):
+    """An `open` text that is exactly none or starts with `none:` (strip, any case) is closed by the convention of W-475JGZ..W-478JGZ."""
+    t = text.strip().lower() if isinstance(text, str) else text
+    return bool(t) and not (t == "none" or (isinstance(t, str) and t.startswith("none:")))
+
+
 def verify(root=None):
     root = Path(root) if root else HERE.parent.parent
     forge = root / "forge"
@@ -40,7 +46,7 @@ def verify(root=None):
     for r in wordbook:
         old = r.get("supersedes") or []
         superseded.update([old] if isinstance(old, str) else old)
-    live = {r["id"] for r in wordbook if r.get("open") and r["id"] not in superseded}
+    live = {r["id"] for r in wordbook if open_is_live(r.get("open")) and r["id"] not in superseded}
     linked = {k for r in queue for k in r.get("owner_ids", [])}
     assert live <= linked, f"Unlinked decision records: {live - linked}"
     features = {f["id"] for e in rows["epics"] for f in e["features"]}

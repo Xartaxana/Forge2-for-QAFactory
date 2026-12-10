@@ -660,9 +660,33 @@ def question_value(a, rec, data):
     return q
 
 
-def plain_values(a, rows, data, rec=None):
-    """The checked values of the fields an agent writes freely (no source): title_ru, note_ru, feature, stage, key, question, resolve."""
+OWNER_IDS_MAX = 30
+
+
+def owner_ids_value(root, raw):
+    """--owner-ids: W-/D- ids comma-separated (each a live word or decision, repeats collapsed in order) or `none` (None: drop the field).
+    L-219HOU: the import left words given after it (W-475JGZ to W-478JGZ and others) unlinked and no flag could link them."""
+    if raw.strip() == "none":
+        return None
+    ids = [x.strip() for x in raw.split(",")]
+    if not all(ids):
+        raise Refuse("--owner-ids takes W-/D- ids comma-separated or none; an item is empty")
+    ids = list(dict.fromkeys(ids))
+    if len(ids) > OWNER_IDS_MAX:
+        raise Refuse("--owner-ids takes at most %d ids, got %d" % (OWNER_IDS_MAX, len(ids)))
+    for i in ids:
+        cause = words.id_cause(root, i, kinds=("word", "decision"))
+        if cause:
+            raise Refuse("cannot link %s: %s" % (i, cause))
+    return ids
+
+
+def plain_values(a, rows, data, rec=None, root=None):
+    """The checked values of the fields an agent writes freely (no source): title_ru, note_ru, feature, stage, key, owner_ids, question, resolve.
+    owner_ids None means `none`: the caller drops the field."""
     out = {}
+    if getattr(a, "owner_ids", None) is not None:
+        out["owner_ids"] = owner_ids_value(root, a.owner_ids)
     if a.title_ru is not None:
         out["title_ru"] = text_check(a.title_ru, "title_ru")
     if a.note_ru is not None:
@@ -681,6 +705,13 @@ def plain_values(a, rows, data, rec=None):
     return dict(out, question=q) if q is not None else out
 
 
+def apply_plain(rec, plain):
+    """Write the checked plain values; an owner_ids of None (`none`) drops the field."""
+    rec.update({k: v for k, v in plain.items() if v is not None or k != "owner_ids"})
+    if "owner_ids" in plain and plain["owner_ids"] is None:
+        rec.pop("owner_ids", None)
+
+
 def new_record(data, a, text, session):
     rec = {"id": journal.next_id("L", [r["id"] for r in data["records"]], session), "kind": a.kind, "topic": a.topic, "text": text, "source": a.source, "created": now_ts(), "state": "open"}
     if a.goal:
@@ -694,13 +725,13 @@ def cmd_add(root, a):
     def run():
         rows, data = writable(root)
         text = add_checks(root, rows, a)
-        plain = plain_values(a, rows, data)
+        plain = plain_values(a, rows, data, None, root)
         cands = topic_candidates(data, a.topic)
         if cands and not a.new:
             show_candidates(cands, a.topic)
         session = need_session(a)  # N1: the id carries the session's tag; no session, no id
         rec = new_record(data, a, text, session)
-        rec.update(plain)
+        apply_plain(rec, plain)
         if any(getattr(a, f, None) for f in OWNER_FIELDS):
             agent_fields(rec, a, rec["created"], session, root, data)
         give_number(data, rows, rec, rec["created"], session, root)
@@ -817,7 +848,7 @@ def cmd_set(root, a):
         moves = bool(a.before or a.after)
         owned = moves or any(getattr(a, f, None) for f in OWNER_FIELDS)  # a field her word owns, or a place: needs a session
         hold_refused(rec, a)
-        plain = plain_values(a, rows, data, rec)
+        plain = plain_values(a, rows, data, rec, root)
         session = session_of(a)
         if a.take_over or a.state == "in_work" or owned:
             session = need_session(a)
@@ -830,7 +861,7 @@ def cmd_set(root, a):
         agent_fields(rec, a, ts, session, root, data)
         if moves:
             place(data, rows, rec, a, ts, session, False, root)
-        rec.update(plain)
+        apply_plain(rec, plain)
         if not (took or a.state or a.for_ or owned or a.note or plain):
             raise Refuse("nothing to set")
         if a.note and not a.state:
@@ -1668,10 +1699,10 @@ def build_parser():
                 s.add_argument(f, dest=f.lstrip("-").replace("-", "_") + ("_" if f == "--for" else ""))
         return s
     cmd("add", "--kind", "--topic", "--text", "--source", "--goal", "--for", "--priority", "--release", "--new", "--title-ru", "--note-ru",
-        "--feature", "--milestones", "--stage", "--key", "--question")
+        "--feature", "--milestones", "--stage", "--key", "--question", "--owner-ids")
     cmd("repeat", "--source", ident=True)
     cmd("set", "--state", "--probe-action", "--probe-who", "--redecide", "--commit", "--answer", "--reason", "--for", "--priority",
-        "--release", "--note", "--take-over", "--title-ru", "--note-ru", "--feature", "--milestones", "--stage", "--question", "--resolve",
+        "--release", "--note", "--take-over", "--title-ru", "--note-ru", "--feature", "--milestones", "--stage", "--question", "--resolve", "--owner-ids",
         "--before", "--after", ident=True)
     cmd("owner-set", "--priority", "--release", "--milestones", "--before", "--after", "--word", "--by", ident=True)
     cmd("import-board", "--plan", "--dry-run")
