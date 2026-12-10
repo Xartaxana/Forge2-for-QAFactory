@@ -216,7 +216,7 @@ All cards of phases 0-4. Owns under `C:/QAFactory/forge2-repo/` (absolute in bod
 |---|---|---|---|---|
 | C0-1 | Place: plan + spec copies, README | 0 | `README.md`, `forge/specs/` | P2 |
 | C0-2 | MyBooks measuring project | 0 | `measure/mybooks/` | P2 |
-| C0-3 | ao3-wrapper measuring project; truth table frozen before any page or seeded set (F5) | 0 | `measure/ao3-wrapper/` | P2 |
+| C0-3 | ao3-wrapper measuring project; truth table frozen before any seeded set (F5), from sources older than the craft pages (W-495PKP) | 0 | `measure/ao3-wrapper/` | P2 |
 | C0-4 | The one arm launcher; scorer (counts passes) | 0 | `measure/tools/arm.py`, `measure/tools/score.py`, `forge/tests/test_score.py` | P2 |
 | C0-5 | Free-agent baseline (F6), MEASURING RUN | 0 | `measure/runs/baseline/` | P2 |
 | C1-1 | Forge rules, budgeted (F9); role files (F16) | 1 | `CLAUDE.md`, `forge/COORDINATOR.md`, `.claude/agents/` | P2 |
@@ -315,7 +315,7 @@ Order: phase 0; phases 1, 2 in parallel; C2-8 before phase 3; 3 after 1; 4 after
 |---|---|---|
 | forge 2 skeleton | C1-1..C1-6 | phase 0 follows the old forge's `CLAUDE.md`, `docs/TESTING.md`; factory code waits for C1-3, C1-6 and plan 8 |
 | truth tables, baseline | C0-2..C0-5 | no behaviour change accepted; unit tests only |
-| ao3 truth table | C0-3 | no craft page or seeded set written (F5) |
+| ao3 truth table | C0-3 | no seeded set written (F5); craft pages may precede it under C0-3's guard (W-495PKP) |
 | stage-chain spike | C2-8 | phase 3 not dispatched |
 | craft pages | C2-2..C2-5 | W1 names the page; stage not launchable; phase 3 uses fixture pages |
 | `record.yaml` | `record.py init` | readers refuse, door `record.py init` |
