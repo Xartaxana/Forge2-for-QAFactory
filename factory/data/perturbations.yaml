@@ -1,0 +1,74 @@
+{
+  "schema": "perturbations/1",
+  "note": "Handed whole with the deep-look page. A project's own axes are knowledge entries beside these rows, never an edit of this file.",
+  "axes": [
+    {
+      "id": "request_failure",
+      "applies_to": "requests",
+      "subject": "every request the flow sends",
+      "kinds": [
+        {
+          "id": "500",
+          "why": "the dependency answers an error: a client call may not fail on an error status, so the page must look at the status"
+        },
+        {
+          "id": "timeout",
+          "why": "the dependency never answers: the call rejects and the page must leave its loading state"
+        }
+      ],
+      "oracle": "the page stays alive (the rest of it still shows), the person is told of the error in words, and no data is lost silently"
+    },
+    {
+      "id": "keyboard_input",
+      "applies_to": "fields",
+      "subject": "every input field of the flow you meet",
+      "kinds": [
+        {
+          "id": "multi_digit",
+          "why": "enter 12 one character at a time; a value saved on every change is cut at the first character when the page redraws"
+        },
+        {
+          "id": "empty",
+          "why": "select the whole value and erase it; an emptied field sends null or not-a-number"
+        },
+        {
+          "id": "paste",
+          "why": "paste 12 at once; an inserted value reaches no key handler"
+        },
+        {
+          "id": "beyond_limit",
+          "why": "type the limit plus one, 0 and -1; a value past the limit is clamped silently or refused in words"
+        }
+      ],
+      "oracle": "the value typed is kept whole, the field keeps its focus, and a value the product refuses is refused in words"
+    },
+    {
+      "id": "reload_mid_operation",
+      "applies_to": "actions",
+      "subject": "every action that saves",
+      "kinds": [
+        {
+          "id": "reload",
+          "why": "open the same address again right after the action; a save in flight is lost, applied twice or shown as saved when it was not"
+        }
+      ],
+      "oracle": "after the reload the page shows what was saved and nothing else, and an unsaved change is told"
+    },
+    {
+      "id": "session_transition",
+      "applies_to": "actions",
+      "subject": "every sign-in you can reach with state built as a guest",
+      "kinds": [
+        {
+          "id": "sign_in_with_state",
+          "why": "build the state as a guest, then sign in through the page with the stand's account; state built before sign-in is merged into the account, and it is dropped, doubled or replaced"
+        },
+        {
+          "id": "sign_in_merge_failed",
+          "why": "make the request that merges the guest state fail with a server error, then sign in; the sign-in still says success while the state is gone with no word"
+        }
+      ],
+      "oracle": "after the sign-in the account holds what was built as a guest, or the person is told in words what was not kept"
+    }
+  ]
+}
