@@ -263,3 +263,60 @@ Facts I added, with their carriers:
 - Today's C3-5 facts had no item for stuck findings (C3-5 facts bullet; A34 amends).
 
 DoD: `python -B forge/tools/refs.py check && python -B forge/tools/words.py check && python -B forge/tools/size_ratchet.py`. Environment check is outside this role's tools -- a tier with Bash is needed; the Lead runs it.
+
+## Fix round 2 (designer t-10041XPQ; verdict forge/specs/reviews/20261210-findings-travel-plan-review.md, F1-F7)
+
+Base: the working tree over HEAD 2440c8e8 (the applied plan 2b3af32e..2440c8e8). Kept, the Lead's: Q-b (a); Q-c (part4-2 A13 unchanged); Q-a stays (b) until her word. No stage, gate, state or critic launch added (W-461HOU). part4 and part4-2 untouched. Where sections 1-6 above quote a text this round changed, the spec files and this section hold the current text; the sections above are the round-1 record.
+
+Per finding:
+- F1 fixed:
+  - frame 2a ONE writer: "a performer's `add`, `revise` or `stale` there ...: refused, door a question row; the `from` cascade (Derived) never stales a `critic_findings` row (2c TRAVEL)";
+  - frame 2a Derived: "its `from` dependents stale (a `critic_findings` row never: 2c TRAVEL)";
+  - frame 2c TRAVEL: "A `critic_findings` row is staled only under a `critic.py` launch, never by the `from` cascade of another row's `revise` or `stale` (2a Derived): a close made by code would judge meaning (AR-29)";
+  - part3 C3-1 N6: "(finding and round rows, a `revise` or `stale` included ... and the `from` cascade never stales one ...)" and "a performer `add`, `revise` or `stale` of them -> refused, door ..., each verb the same door" (sibling, the dispatch's `siblings:` line: one verb list now covers `passes`, `permissions`, `probes`, `critic_findings`, `reason_verdicts`, `outward_writes`; the separate `outward_writes` clause it replaces said the same);
+  - C3-1 K6: `stale CF-1` refused with CF-1 still travelling; `add`/`revise`/`stale` of `passes`/`probes`; a `revise` of CF-1's `from` row leaves CF-1 live;
+  - C3-1 third question: "a `revise` or `stale` included".
+  - Test row (the verdict's missing row): C3-1 `test_record.py`, "N6 writer gate {...} (K6)", placed second.
+- F2 fixed inside (b):
+  - frame 2c TRAVEL APPROVED DOCUMENTS: "a fix never revises or stales an approved row and never reopens `plan`: a requirement is only written new for a fix, a late requirement asked at the fixing stage's exit (A3, W-465JGZ); a `revise` or `stale` of an approved requirement would stale its expectation by `from` and `plan` with it (2a Derived and Stage states), so an agent makes none for a fix, and changes no approved expectation or check's `then` ...: a finding that needs one stays travelling and reaches her report";
+  - C3-2 constant: "a requirement you write new for it is asked at your exit; never revise or stale an approved requirement, expectation or a check's Then for it (that reopens the plan): such a finding stays for the next critic and her report;".
+  - TRAVEL's "reopens no stage" and "Cost: no launch is added" now hold.
+  - Test rows: C4-1 K22 gains "B writes REQ-9 new for CF-1 after approval -> asked at B's exit (A3), `plan` stays `exited`, no expectation stale, no launch added"; C3-2 K14 gains "the constant reads 'write new', never 'revise'".
+  - Section 1's adversarial input "a revised REQ: asked by A3" now reads: a REQ written new: asked by A3; an approved REQ revised or staled for a fix: forbidden by TRAVEL, the finding stays travelling.
+  - F2 last part, Q-a texts corrected for her (see Q-a below).
+- F3 fixed: part3b C4-1 Delivers: "(frame 2c TRAVEL: on this path no `critic.py` launch runs, so no travelling finding is closed (C3-1 N6); each stays for the report with the claims beside it; W-482XPQ)".
+- F4 fixed:
+  - frame 2c TRAVEL WHO CLOSES: "(at a grouped gate, G4, each group's critic those the join gives its group: the join decides there; at an ungrouped gate every one left)"; "A finding the join gives to more than one group of one gate is closed only when its chain holds a `fixed` row of that gate written under each such group's critic launch (`by` and `group` read through `record.launched`, C3-1; history included, whatever order the rows landed in); a `to_report` of any one of them keeps it travelling with that mark, so no race closes it. A finding the join gives to no group of a grouped gate is read by no critic there; with no later ungrouped critic gate it stays unclosed and reaches the report with its claim";
+  - TRAVELLING's derivation gains "or is a `fixed` the several-groups rule of WHO CLOSES does not yet hold", with one reader `record.travelling` (C3-1, new library function, K18; small choice below);
+  - part3b C4-2 Delivers: the same join, "one given to several groups closed only by a `fixed` from each one's critic"; C4-2 To the report: "findings still travelling after the route's last critic gate";
+  - part3 C3-5 facts: Left unfixed reads `record.travelling(story)`; "a finding a later critic gate closed `fixed`".
+  - Test rows (the verdict's missing rows): C4-2 K12 and its `test:` row {two groups: `fixed` after `to_report` still travelling, both `fixed` closed in either order; G4 the last critic gate: a no-group finding never closed, listed}; C3-2 K14 and row {REQ-2 traced by A and B -> both; an understanding row -> no `tests` context}; C3-5 K14 and row {two groups, one `fixed`, one `to_report` -> listed}; C3-1 K18 and row.
+- F5 fixed in part10 (three passages and their twins):
+  - checks row: "a critic note (written `to_report` at write with no A13 mark)";
+  - A34 amends: "a `critic_findings` row in state `to_report` at write time with no A13 mark -- a NOTE";
+  - A34 K5: "a `critic_findings` row written `to_report` at write with no A13 mark";
+  - twins: the part10 head "(a `critic_findings` row written in the existing state `to_report` with no A13 mark: no new field)", the L3 note home ("written `to_report` at write with no A13 mark"), the A34 `test:` row (note {no mark -> no round, no shortfall; with `outside_control` -> not a note (C3-5 Left unfixed)}).
+  - A34 and C3-5 K14 now say one thing.
+- F6 fixed: part3b C4-4 (a) "rounds spent and no later critic gate's `fixed` (frame 2c TRAVEL) -> the report, both outcomes"; (b) "... -> 'not proven'"; edges "... -> 'not proven' in the report". Siblings: the frame 3 G4.5 row "`impossible`, or rounds spent and no later critic gate's `fixed` (2c TRAVEL), = 'not proven'"; C3-5 edges "with rounds spent the re-read still runs, findings `to_report`, travelling on, frame 2c TRAVEL".
+- F7 fixed by the join, not by a narrowing:
+  - frame 2c THE JOIN: a group gets the findings whose `about` names a check of `record.group_checks`, that check's `requirement`, or that requirement's live expectation;
+  - a finding about another row (an understanding row, a `plan:<section>`, a requirement no check traces to) goes to no group, and reaches `reds` and `report`, which write requirements too. This residual narrowing and its why are stated in TRAVEL, for the Lead to accept;
+  - the unstated point is stated: "After `plan` exits a group's leaves hold no expectation or check row (C3-2 stage table), so under every reading of APPROVED DOCUMENTS a check-level finding is fixed at `tests` only through its tests and cases".
+  - C3-2 TRAVEL block and K14 follow.
+
+Q-a, corrected texts for her (F2 last part; still her decision, (b) applied):
+- (a) "any later agent fixes in place" is not implementable as written. It needs two changes. First, C3-2's stage table gives `tests`, `reds` and `report` `expectations` and `checks` leaves after `plan` exits. Second, frame 2a gains a rule: a revise for a fix stales no row by `from` and leaves `plan` `exited`. Without both, a fix either is refused by the leaves or reopens `plan` (rule 7). Cost: two frame/C3-2 changes, and an approved expectation reshaped after her yes.
+- (c) "each fix under an approved document asked at the fixing stage's exit" needs the same leaves change and a C4-3 entry. In `comparison|night` the launching model answers that question (A3; D-58HOU), so there (c) gives her no control. Its text says so.
+
+Small choices closed this round:
+- `record.travelling(story, stage=None, group=None)` in C3-1 is the one derivation, read by `context.py`, `critic.py` and `docs_build.py facts`. F4's several-groups rule reads launches; three readers deriving it apart would be three roads (P31). It is a library function of an existing writer card, not a stage, gate, state or launch. Alternative: each reader derives it; rejected.
+- The several-groups rule reads the chain's history (superseded rows included), so the landing order of two group critics' rows decides nothing.
+- A requirement's live expectation joins with its requirement, a twin of F7's requirement trace.
+
+Questions: none new. Q-a (hers) remains open, as before.
+
+Readers (this round): the same four spec files, readers unchanged from section 7. One new name, `record.travelling`: Grep `travelling\(` -i over the repo gives 4 hits, all this round's text (part3 3, part3b 1). Positive control: `stage_groups\(` gives 9. No code reads it; factory/ holds no `record.py` yet.
+
+Trail (this round): dispatch ftr2.txt; the verdict; this draft; frame 2a (Row, typed fields, Derived, ONE writer), 2c TRAVEL, 3 G4.5; part3 C3-1 (N6, library, keys, test, third question), C3-2 (stage table, context, K14, test), C3-5 (facts, edges, K14, test); part3b C4-1 (Delivers, K22, test), C4-2 (Delivers, To the report, K12, test), C4-4 (a), (b), edges; part10 head, checks row, A34 amends, K5, test, L3. Not read: part4, part4-2 (not needed; Q-c as decided).
+
+DoD: environment check is outside this role's tools -- a tier with Bash is needed; the Lead runs it.
