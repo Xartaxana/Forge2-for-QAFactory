@@ -5,9 +5,9 @@
     "manifesto_goal": "Improve the quality of the released product by investigating consequential discrepancies, preserving evidence and surfacing open questions.",
     "critic_criteria": [
       "an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding",
-      "name what you did not look at and why; name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted and check the work goes on safely",
+      "name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely",
       "answer each How checked criterion, weighed or rejected, in the critic's note",
-      "on check-selection, each self-check line is a criterion for the G3 critic; on test-code and on the case author's page, each self-check line is a criterion for the G4 critic",
+      "on check-selection, each self-check line is a criterion for the G3 critic; on test-code and on the case author's page (TC-1a), each self-check line is a criterion for the G4 critic",
       "a file that will not open is never guessed and never approved",
       "quote, do not paraphrase: a return that cannot quote the line has not located the defect"
     ]
@@ -35,7 +35,8 @@
         "each requirement quotes its source as written and names the damage if it is broken",
         "a contradiction between sources or a silence in the text became a question; no expected value came from the code"
       ],
-      "seeded_set": null
+      "seeded_set": null,
+      "data": []
     },
     {
       "id": "questions",
@@ -54,7 +55,8 @@
         "each question has a closed set of answers with the price of each, in the story's own words",
         "work went on past the question and what rests on the answer is marked"
       ],
-      "seeded_set": null
+      "seeded_set": null,
+      "data": []
     },
     {
       "id": "report",
@@ -74,7 +76,8 @@
         "each claim has a witness and each number is the one the facts give; nothing unknown is shown as passed",
         "every open observation, limitation, question and unconfirmed assumption stays visible"
       ],
-      "seeded_set": null
+      "seeded_set": null,
+      "data": []
     },
     {
       "id": "check-selection",
@@ -88,10 +91,12 @@
         "slices:A23"
       ],
       "critic_criteria": [
-        "every proposed-test row of Questions to the team has a live expectation from it",
-        "the author's choice is judged: extend versus new, merge versus parametrise, declared deviations"
+        "what nobody stated is asked about, not assumed: a proposed test sits among the questions to the team with its reason, its expectation written from its question and unresolved until the person answers",
+        "the author's choice is judged: level, reuse and the framework's structures used as intended, extend versus new, merge or parametrise, the declared deviations; an existing test is looked for before a new one is accepted",
+        "each live assumption is judged by G3.C's assumption questions (frame 3)"
       ],
-      "seeded_set": null
+      "seeded_set": null,
+      "data": []
     },
     {
       "id": "levels",
@@ -104,10 +109,11 @@
         "slices:A24"
       ],
       "critic_criteria": [
-        "a high rung names its risk",
+        "a check above the lowest level that can observe the behaviour gives its reason",
         "the project's level word is mapped to a rung"
       ],
-      "seeded_set": null
+      "seeded_set": null,
+      "data": []
     },
     {
       "id": "automate",
@@ -120,9 +126,11 @@
         "refs:A14"
       ],
       "critic_criteria": [
-        "each substituted side names a mock under a base and a source"
+        "test code only for a check that runs many times or is red, observable and deterministic, with an expected result that has a source; every other check walked by hand, handed to a person or set aside, each with a reason",
+        "each live assumption is judged by G3.C's assumption questions (frame 3)"
       ],
-      "seeded_set": null
+      "seeded_set": null,
+      "data": []
     },
     {
       "id": "regression",
@@ -131,9 +139,10 @@
       "stages": [],
       "statements": [],
       "critic_criteria": [
-        "the list holds only existing tests, one command, and the needs per item"
+        "the list holds only existing tests that defend what the change could break, each with what it needs of a stand, or says no regression with the reason"
       ],
-      "seeded_set": null
+      "seeded_set": null,
+      "data": []
     },
     {
       "id": "test-code",
@@ -153,13 +162,18 @@
       ],
       "critic_criteria": [
         "a test that cannot fail, or sees what a lower test sees, is a finding",
-        "the test was red before the change",
+        "would the test go red on the build before the change (with no such build, that is said and the next question carries the weight); the smallest wrong change of the product line it would miss is named",
         "the assert kind fits and is no stricter than the requirement (stricter is a note, no round)",
         "extend versus new, structures used as the framework intends, deviations declared",
         "a new file beside another group's file was forced: a note",
-        "a probe failure is placed at the mutated line, never at setup, locator or timeout"
+        "a failed probe is read in its run log before it is named: a failure at the mutated line counts; a timeout, a network error or a throw inside the check's own arguments does not; a failure that cannot be placed is rerun alone or recorded impossible with the quoted failure line, never counted failed",
+        "a finding names file and line, the problem and the state expected, quoted, and is worded, never fixed by the critic; every test is read before any probe; a green run from key commands is never rerun, except C4-4's agent-run and record-run cases",
+        "a selector or route reopened where stage 2 saw it, a placeholder-locator test, a side or account the project knows -- judged by their records",
+        "the group's cases and tests against the approved checklist, per obligation, never one test per case: each obligation carried or its departure declared; the red line read as its future reader",
+        "each live assumption is judged by G3.C's assumption questions (frame 3)"
       ],
-      "seeded_set": null
+      "seeded_set": null,
+      "data": []
     },
     {
       "id": "manual-pass",
@@ -178,9 +192,11 @@
         "a pass has a quote per Then and a completion proof",
         "the policy was not weakened after the run",
         "a message shown to a person is judged as read (duration measured), not by presence",
-        "no workaround of an impossible step; personal data masked"
+        "no workaround of an impossible step; personal data masked",
+        "each live assumption is judged by G3.C's assumption questions (frame 3)"
       ],
-      "seeded_set": null
+      "seeded_set": null,
+      "data": []
     },
     {
       "id": "exploration",
@@ -193,7 +209,8 @@
         "every place opened is answered before return",
         "a look that finds nothing says what was tried"
       ],
-      "seeded_set": null
+      "seeded_set": null,
+      "data": []
     },
     {
       "id": "deep-look",
@@ -206,9 +223,13 @@
       "critic_criteria": [
         "each look is a row made as the work went",
         "every place opened is answered before return",
-        "a look that finds nothing says what was tried"
+        "a look that finds nothing says what was tried",
+        "each live assumption is judged by G3.C's assumption questions (frame 3)"
       ],
-      "seeded_set": null
+      "seeded_set": null,
+      "data": [
+        "perturbations"
+      ]
     },
     {
       "id": "stand",
@@ -225,9 +246,11 @@
       "critic_criteria": [
         "the stand and whether it is safe to break are known before step 1",
         "checks use their own data and clean it up; real data never reaches an artifact",
-        "a block names its owner and the change that ends it; a product answer is never filed as a stand block"
+        "a block names its owner and the change that ends it; a product answer is never filed as a stand block",
+        "each live assumption is judged by G3.C's assumption questions (frame 3)"
       ],
-      "seeded_set": null
+      "seeded_set": null,
+      "data": []
     },
     {
       "id": "red-analysis",
@@ -246,7 +269,8 @@
         "reds with one cause are one bug; a merged bug its cause does not explain is regrouped",
         "an absence claim names its control"
       ],
-      "seeded_set": null
+      "seeded_set": null,
+      "data": []
     },
     {
       "id": "bug",
@@ -263,7 +287,8 @@
         "damage is said as who loses what, with no \"may\"",
         "a confirmed verdict has both runs and the checks of the behaviour the fix touched"
       ],
-      "seeded_set": null
+      "seeded_set": null,
+      "data": []
     }
   ],
   "not_carried": [
