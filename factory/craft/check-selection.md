@@ -87,7 +87,7 @@ Choose examples by consequential outcomes: equivalence classes and boundaries fi
 - A manual check that changes a record others read says so, and whether it must run alone. Data and accounts the project's way first; only what it cannot make is a question at the stop. (amend:A32)
 - Code that contradicts a requirement gets one check at the lowest level, expected red. Two tenable readings of a contradiction: plan both and show both, never pick one. (amend:A32)
 - A field of a check you disagree with is kept and the disagreement is said, as a finding about that check, never a silent change. (amend:A32)
-- Checks that share a mutable resource (an account, a data set, a results folder) without proven isolation share one `check_group` by the rule on the stand page, which the person planning and the critic read for it. (amend:A29)
+- Checks that share a mutable resource (an account, a data set, a results folder) without proven isolation share one `check_group` by the rule on the stand page, which you and the plan's critic read for it. (amend:A29)
 
 ### Self-check before you finish
 
