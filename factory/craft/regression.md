@@ -9,8 +9,7 @@ The story's result carries a regression list the person can run: the existing te
 - In the story route, find regression and hand it to the person; never run it yourself. On a person's direct request ("do regression testing of this change") do the work, outside the approved route, as an agent with the factory's knowledge. A regression run is never part of a feature run. (P24)
 - The list holds only tests that already exist (none written in this same run), with real paths, and one command that can be run on another machine, with no repeats. It is not cut to what this stand can do: the person may run it elsewhere, so each item names what it needs of a stand. Instability between runs is not a regression defect. (P24)
 - Name the radius of what else could break, with the reason, and say what the tool or search could not see (dynamic calls, routes, a user interface calling a service, code in another language). A tool's own output is evidence for the radius, not the radius, and repeating its sentence is no reason. The regression is the existing tests that read or write what the change touches, within that radius; a test of an untouched area is not regression. (P24, amend:A32)
-- Existing tests that defend the blast radius are the recommended regression; when you find none, write "no regression" with the reason, never an empty list. (P24)
-- A manual check that changes a record other checks read is named with the regression that depends on that record. (amend:A32)
+- When you find no such test, write "no regression" with the reason, never an empty list. (P24)
 
 ## How checked
 

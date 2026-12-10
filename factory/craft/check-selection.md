@@ -8,33 +8,35 @@ Every requirement has a check or is set aside with a reason. Each check rests on
 
 ### Ground the change
 
-- Ground the blast radius in actual dependencies: callers, consumers, shared state and contracts, using code, configuration or observations appropriate to the project. A text search of the code is evidence, not the radius. (amend:A8)
+- Ground the blast radius in actual dependencies: callers, consumers, shared state and contracts, using code, configuration or observations appropriate to the project. (amend:A8)
 - Before a full run compare the implemented scope with the requested scope. Report important missing or extra behaviour and ask the person whether to return it, test the agreed subset or accept a clarified scope: one critical question, or shown at the nearest stop, never a stop of its own. Distinguish refactoring evidence from a changed user outcome. (amend:A8)
 - Craft goes beyond test-design techniques: gather fuller requirements, check that each requirement is implemented and working, ground the radius beyond a code grep, and ask whether the parts lead to the story's one goal. An action with no visible consequence is asked about (is the result in another story, or is it broken), never accepted because the criteria were silent. (amend:A8)
 - A file beyond the ticket's subject (a shared helper, a migration, a configuration default) widens the story: name it with the requirement it touches, or raise it as a question. (amend:A31)
 - A contradiction the late code shows against an approved check is raised as a finding or a question, never settled by editing the check. (amend:A31)
-- When the project declares several environments, each check names the one it runs on. (no id: the owner's word W-402JGZ)
-- A free request (a person asks to check something with no story): use the expectation sources the request states, and return the actual observations and the gaps.
+- When the project declares several environments, each check names the one it runs on. (W-402JGZ)
+- A free request (a person asks to check something with no story): use the expectation sources the request states, and return the actual observations and the gaps. (card:C2-3)
 
 ### A hypothesis, impact and depth per check
 
 - Write the bug you expect before the check: a defect class at a place, its impact, the observable result and where its expected value comes from. Think in mutations (a flipped condition, an off-by-one, a missing check); a check no such change turns red is weak. An observation from the first look at the product is evidence for what to automate as red or hand to a person, never an oracle. (refs:A8, slices:A23, amend:A32)
-- `impact` is how bad the consequence is if this defect ships, as a risk word (low, moderate, severe, unknown). It is not the damage class (what kind of harm: data, money, access and so on), which is a separate question with its own list in the factory's data; priority is derived from the damage class, never typed by hand. (refs:D4)
+- A check with no hypothesis is at most a smoke check, one per requirement. (refs:A8)
+- `impact` is how bad the consequence is if this defect ships, as a risk word (low, moderate, severe, unknown). The kind of harm (data, money, access and so on) is written in words inside the hypothesis. The order of work comes from impact and likelihood, never from a priority typed by hand. (refs:D4, refs:A8)
 - Risk chooses the depth of checking, not the price of the model. Judge each changed behaviour on its own: ticket priority, diff length, a component's name or missing tests alone do not decide risk, and an unknown consequence stays unknown, never low. Missing coverage raises the checking owed and lowers confidence; it does not invent a catastrophe. A budget shortage never lowers risk: offer a cheaper sufficient level or show the gap. (refs:A12)
 - Severe, evidenced consequences (unauthorized access, irreversible data loss, material financial harm, a key flow failing broadly; a one-line access change may qualify) get critical depth: positive and negative paths, boundaries, recovery, idempotency and data-integrity rules where they apply, every material branch of the expected result, and a sensitivity proof for each new assertion (see the self-check). Bounded, reversible, local effects with a clear oracle and low likelihood get low depth. The rest is normal depth. Unknown impact or oracle, or sources that disagree, never go to low; the unresolved scope is written down. (refs:A12)
+- An async negative check needs an action-completion or observation boundary. A limited list query does not prove absence without a complete search or a direct lookup. (refs:A12)
 - Rank by impact times likelihood. A few deep checks on the riskiest requirement beat one shallow check each; say which get less and why. When the flow is new end to end, one thin check on the main path comes first: if it is red, the deep checks behind it tell nothing. (amend:A32)
-- A check that something is NOT written names a control that does write; otherwise it cannot fail. An unsettled expected value stays unresolved with its question. (amend:A31)
+- A check that something is NOT written names a control that writes; otherwise it cannot fail. An unsettled expected value stays unresolved with its question. (amend:A31)
 - When a risk is real but the result unknown, plan an exploration at the exploratory level with a goal, its box (time or steps) and what counts as a finding. (amend:A26)
 
 ### What the expected result may rest on
 
-- Every Then is observable and has an oracle grounded in the requirements. An observation is what is seen, not the action: "visible", "header", "address", "first record" or "response 200" alone is no expected result. What the product shows a person is shown to be read: a shown message the person cannot read and act on (gone before it can be read) is a defect even when the same facts are available elsewhere; what nobody needs to read belongs in a log. (amend:A32)
-- A response can prove a response requirement; use an independent observation for an effect beyond it, such as persistence or delivery. A refusal is checked by its effect and by unchanged state: the refusal shown, and what it guards re-read unchanged, with no side edit elsewhere. That the product never attempted the refused write needs a call signal or an audit (a request or call log, the project's audit trail, a lower-level check of the call); with neither, the check claims effect and unchanged state only and names the attempt unproven. (amend:A32)
-- A Then belongs to its own requirement's check. A requirement that contradicts what the first look at the product saw: the check follows the requirement and the discrepancy is a finding. Reuse the path the first look walked or an equivalent one. (amend:A32)
+- Every Then is observable and has an oracle grounded in the requirements. An observation is what is seen, not the action: "visible", "header", "address", "first record" or "response 200" alone is no expected result. What a person must read is judged on the manual-pass page. (refs:A15, amend:A32)
+- A response can prove a response requirement; use an independent channel for an effect beyond it, such as persistence or delivery. A refusal is checked by its effect and by unchanged state: the refusal shown, and what it guards re-read unchanged, with no side edit elsewhere. That the product never attempted the refused write needs a call signal or an audit (a request or call log, the project's audit trail, a lower-level check of the call); with neither, the check claims effect and unchanged state only and names the attempt unproven. (amend:A32)
+- A requirement that contradicts what the first look at the product saw: the check follows the requirement and the discrepancy is a finding. (amend:A32)
 - A Given the stand may lack is a precondition that names who gives it: the check itself (its own data), the stand's account, or a question. (amend:A32)
 - A check on "unchanged" or "as before", and a check against a reference, names its working base: which answer counts as working (a successful status and a true flag, a non-empty value), because a refusal answers the same on both sides. A base the stand cannot give is a precondition, never a match with the reference. (amend:A31)
-- A reference (an etalon) is an optional source of the expected result: an earlier version of the product, another application the story repeats, or anything the project names. Use it where the project or story (an upgrade, a migration, a refactoring) has one; it is never an obligatory behaviour. Try in order and record each attempt: an environment that already runs the reference; history (version control, old cases, old bugs, recordings); the project's own reference (a golden file, a staging snapshot, a design file) with its source and why it is reliable. None reached: ask the person. The reference and its route are a source with provenance, cited by the expectation. Build or launch no reference yourself, only one the project already runs or one the person tells you how to run. The story's requirement outranks a reference: the difference is named in the expectation, never copied silently. Never read the reference from the product's current code. (refs:A15, amend:A15)
-- When you think a test is needed for a rule nobody stated, or the expectation is only common logic, that is a reason to look and ask, never to write a test: put it as a proposed test with its reason among the questions to the team. Its expectation stays unresolved until the person's answer; only an approved proposed test gets an autotest, and every proposed test has its expectation written from its question. (amend:A26)
+- A reference (an etalon) is an optional source of the expected result: an earlier version of the product, another application the story repeats, or anything the project names. Use it where the project or story (an upgrade, a migration, a refactoring) has one; it is never an obligatory behaviour. Try in order and record each attempt: an environment that already runs the reference; history (version control, old cases, old bugs, recordings); the project's own reference (a golden file, a staging snapshot, a design file) with its source and why it is reliable. None reached: ask the person. The reference and its route are a source with provenance, cited by the expectation. Build or launch no reference yourself, only one the project already runs or one the person tells you how to run. The story's requirement outranks a reference: the difference is named in the expectation, never copied silently. Never read the reference from the product's current code. (amend:A15)
+- When you think a test is needed for a rule nobody stated, or the expectation is only common logic, that is a reason to look and ask, never to write a test: put it as a proposed test with its reason among the questions to the team. Its expectation stays unresolved until the person's answer; every proposed test has its expectation written from its question. (amend:A26)
 
 ### Techniques
 
@@ -50,7 +52,7 @@ Choose examples by consequential outcomes: equivalence classes and boundaries fi
 - Error guessing: from the area's earlier bugs and the hypothesis: the input that broke before, the forgotten refusal, the double submit. (amend:A32)
 - One requirement per Then, many Thens per check. A check asserts its own requirements only. (amend:A32)
 - The negative twin: for each Then that something happens, add what must stay unchanged (the neighbouring record, another user's data); apply it to every write, delete and send. (amend:A32)
-- Take the walked path: steps follow the path the first look at the product walked, and a step off it says why. (amend:A32)
+- Take the walked path: steps follow the path the first look at the product walked or an equivalent one, and a step off it says why. (amend:A32)
 - Every function of the story is walked by a check that goes through it as a person does and records every oddity on the way. (amend:A26)
 
 ### Where bugs hide (look for each while planning)
@@ -60,11 +62,10 @@ Choose examples by consequential outcomes: equivalence classes and boundaries fi
 - Empty, many, repeated, reordered: nothing, one, a page and a half; the same action twice; the steps in another order. (amend:A32)
 - The interrupted operation: cancel halfway, reload mid-save, a second click before the first answer, the back button after submit. (amend:A32)
 - Permissions and roles: a permission refusal is two Thens, the denied call and an allowed call by the same account proving the account works. A new action is checked for the role that asked and forgotten for the others: check an access rule per role the product distinguishes, as parameters of one check where enough; never invent a role from the code. (amend:A32)
-- Server-written values: a stamp or count written later needs a tolerance from the requirements and a "cannot tell" outcome; its upper bound is never the moment the call returned. Time moves what "today" and "after" mean: midnight, month ends, time zones, daylight saving. (amend:A32)
+- Server-written values: a stamp or count written later needs a tolerance from the requirements and a "cannot tell" outcome; if the write follows the response, its upper bound is never the moment the call returned. Time moves what "today" and "after" mean: midnight, month ends, time zones, daylight saving. (amend:A32)
 - Shared data: where the stand cannot be reset, a check reads only its own uniquely marked records; a global count or bulk data is fragile, so plan it on its own data or say why not. (amend:A32)
 - Order between checks: a Then that only makes sense after another check says which one. (amend:A32)
 - Look-alike outcomes: two failures can show the same message; a Then that reads only the message cannot tell a refusal from a crash, so it reads a second signal as well. (amend:A32)
-- Expected from the implementation: a value copied from the code makes a check that can only pass. A Then true before the change proves nothing about the story: pick the value only the new behaviour produces and say what the old build gave. (amend:A32)
 - Silent loss: a saved value quietly trimmed, a second record overwritten, a notification never sent. Read the stored state back, not the screen that confirmed it. (amend:A32)
 - The changed branches of the diff: each new condition, early return or moved check is a place the old behaviour can break; before you stop, lay the changed branches beside the checks, because a branch with no check and no reason is a hole in the plan. (amend:A26)
 - Seams between features: where changed code hands data to code it did not change, such as a new field the old consumer ignores or a format the reader does not expect. (amend:A26)
@@ -76,7 +77,7 @@ Choose examples by consequential outcomes: equivalence classes and boundaries fi
 - The second time and the undo: running the new flow twice, or undoing it, finds idempotency and cleanup bugs. (amend:A26)
 - What the flow leaves behind: data a flow creates (a draft, a file, a scheduled job) and never removes grows until a limit trips; plan a check for it. (amend:A26)
 - Counts computed twice: totals, percentages and page counts built in two places drift apart by one; compare them. (amend:A26)
-- Appearance is cheap, behaviour is not: colour, badge and icon state rarely earn automated code; the behaviour does. (amend:A26)
+- Appearance is cheap, behaviour is not: colour, badge and icon state rarely earn end-to-end code; the behaviour does. (amend:A26)
 - A norm row (a rule the project states as its norm) does not wait for a question about the norms list: the norm is its oracle. (amend:A26)
 
 ### Reuse, norms and disagreement
@@ -94,13 +95,14 @@ Ask each of these of your own plan, as the critic will:
 
 - Does every sentence, field and branch of the sources have a requirement, and does any requirement fold two behaviours into one? A boundary the text is silent on (empty, maximum, the second time) with no branch and no question is a gap in the requirements behind your checks. (amend:A32)
 - Seed the defect: plant the defect of each check's hypothesis at its place. Does the Then fail? If not, the check is weak. A negative check needs proof its branch is reachable; a permission refusal needs an allowed call by the same account and the reason a source names; the data must tell the outcomes apart; the defect must not be mocked away. (amend:A33)
-- Cases one branch apart on one requirement are one parametrised check; keep them apart only when one failing line could not tell the branches apart, or the level differs. A check on a high rung says whether a lower level is possible. (amend:A32)
+- Are cases one branch apart merged, and does a check on a high rung say whether a lower level is possible, as the levels page asks? (amend:A32)
 - Does the plan's declared technique show up in the data? Where a requirement has a limit, is there a check at it and beyond it; where it has classes, one of each? (amend:A32)
-- Is a Given that needs something the stand may lack (a flag, data, a second account, a service) written as a precondition with a giver? (amend:A32)
+- Is every Given the stand may lack written as a precondition with a giver? (amend:A32)
 - Is a Then contradicted by another source (comments, out-of-scope notes, the parent)? Then it goes to a question with both quotes; a value imported from a precedent the story never states is unknown, not an assertion. Does a Then read from a response name a field the response really has (when the shape cannot be read, say unverified, never pass)? (amend:A32)
-- Does a Then answer its own requirement and not another's? A time-fork Then needs a tolerance from the requirements and a "cannot tell" outcome. (amend:A32)
-- Did you steer by the stand's account and roles the project knows, and say why where a step leaves the walked path? A new word in a closed list is written as other with words, never refused and never used to carry the code as a source. (amend:A32)
+- Does a Then answer its own requirement and not another's, and does a time-fork Then follow the server-written values rule? (amend:A32)
+- Did you steer by the stand's account and roles the project knows, and keep to the walked path? A new word in a closed list is written as other with words, never refused and never used to carry the code as a source. (amend:A32)
 - Was a doubt (an open question, an unverified row, a "cannot tell") covered with a default? The work must go on safely from it. (amend:A32)
+- Follow one requirement end to end: register, check, Then; a hand-over that loses a word of it is a finding. (amend:A32)
 
 ## How checked
 
@@ -118,6 +120,8 @@ A hypothesis written before the check: "Defect: the renewal limit of 3 is checke
 A check against a reference: "Report totals match the earlier version. Working base: the old report returns a non-empty total for the same account; an error page that reads the same on both builds does not count as a match."
 
 A proposed test with its reason: "Question for the team: should an expired permit renew? No source says. Proposed check: renew an expired permit, expect a refusal. Reason: the renewal screen allows it today. No autotest until you answer."
+
+A test plan in the story's words (what a person reads before saying yes): "Goal: renewal fees are right and a refused renewal changes nothing; depth: severe for fees, normal for the rest. Levels: the fee rounding at the lowest level, the payment return at the user path. Checks by level: for each, what it covers, the requirement, the defect expected, its impact and whether it is automated or walked by hand. Techniques used, and the seams between features. Requirements with no check and why. Non-functional wishes. Regression, or 'no regression: why'. Environment: each environment the plan uses, its address, its source, and which check runs where. Where tests go: the tests folder, the file form, the mock base proposed. Requirements added after the first reading. What I decided. My assumptions, one line each with its reason. Exploration: its goal and time cap."
 
 ## Seeded tasks
 
