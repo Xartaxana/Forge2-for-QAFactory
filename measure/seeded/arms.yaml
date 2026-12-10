@@ -6,8 +6,9 @@
   "host_paths": {"instructions": "CLAUDE.md", "role": ".claude/agents/<role>.md", "settings": ".claude/settings.json", "skills": ".claude/skills"},
   "launch": {
     "mechanism": "A",
-    "command": ["claude", "-p", "--model", "{model}", "--tools", "Read,Glob,Grep", "--output-format", "json", "--no-session-persistence", "--agent", "{role}", "{task}"],
-    "judge_command": ["claude", "-p", "--model", "{model}", "--tools", "", "--output-format", "json", "--no-session-persistence", "{task}"],
+    "effort": "medium",
+    "command": ["claude", "-p", "--model", "{model}", "--effort", "{effort}", "--tools", "Read,Glob,Grep", "--output-format", "json", "--no-session-persistence", "--agent", "{role}", "{task}"],
+    "judge_command": ["claude", "-p", "--model", "{model}", "--effort", "{effort}", "--tools", "", "--output-format", "json", "--no-session-persistence", "{task}"],
     "version_command": ["claude", "--version"],
     "sessions_dir": "{env:CLAUDE_CONFIG_DIR|~/.claude}/projects",
     "sessions_naming": "cwd-nonalnum-dash",

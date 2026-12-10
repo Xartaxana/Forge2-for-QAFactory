@@ -1130,3 +1130,20 @@ def test_an_intact_passage_unsure_twice_is_unmeasured(rule):
     row = lambda rep, c: {"task": "T1", "item": "I1", "run": "r%d" % rep, "rep": rep, "kind": "intact", "catch": c}
     assert seeded.outcomes([row(1, "missed"), row(2, "unmeasured: unsure twice")], rule) == {("T1", "I1"): "unmeasured"}
     assert seeded.outcomes([row(1, "caught"), row(2, "unmeasured: unsure twice")], "all") == {("T1", "I1"): "caught"}
+
+
+# expected from: W-363 / L-137: one effort for compared models, through the --effort flag, in both commands; no silent default
+def test_effort_fills_both_commands_and_missing_key_is_refused():
+    launch = json.load(open(os.path.join(os.path.dirname(seeded.ARM), "..", "seeded", "arms.yaml"), encoding="utf-8"))["launch"]
+    spec = {"model": MODEL, "role": "r", "effort": launch["effort"]}
+    for key in ("command", "judge_command"):
+        got = arm.fill(launch[key], spec, "/nonexistent")
+        assert got[got.index("--effort") + 1] == "medium" and "{effort}" not in " ".join(got), key
+    with pytest.raises(arm.Refuse):
+        arm.fill(launch["command"], {"model": MODEL, "role": "r"}, "/nonexistent")
+
+
+def test_fingerprint_differs_by_effort():
+    base = {"command": ["c"], "text_key": "t", "models_key": "m", "model": MODEL, "tree": "t", "task": "k", "rules_bundle": "b"}
+    low, med = (arm.fingerprint(dict(base, effort=e), "h") for e in ("low", "medium"))
+    assert arm.compare(low, med) == "effort" and arm.compare(med, arm.fingerprint(dict(base, effort="medium"), "h")) is None

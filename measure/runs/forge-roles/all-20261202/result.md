@@ -47,3 +47,4 @@ What it says, read by the Lead:
 - Noise: three runs per task; differences of 2 to 3 items of 88 are not a ranking.
 - 39 of the 88 items have an estimated step, not a measured one (`estimated` column of the `by step` block; sets.yaml `sets.all.estimated`).
 - Price of Haiku's own runs (unpriced by the tool).
+- Effort: this run passed no `--effort` (the harness default); later runs fix one effort in arms.yaml `launch.effort` (W-363), so these numbers are not compared with them.
