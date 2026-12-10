@@ -67,9 +67,9 @@ STEP_KEY = re.compile(r"([a-z0-9_-]+)/([^/\s]+)/([^/\s]+)")
 HEADER = ("schema", "note", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
 HEADER_REQ = ("schema", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
 HOST = ("instructions", "role", "settings", "skills")
-LAUNCH_REQ = ("mechanism", "command", "judge_command", "version_command", "text_key", "models_key", "residual", "effort")  # effort required: W-363, no silent default
+LAUNCH_REQ = ("mechanism", "command", "judge_command", "version_command", "text_key", "models_key", "residual", "effort", "effort_levels")  # effort and its levels required: W-363, no silent default
 LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming", "judge_model", "family_names")  # session folders and the judge's own model; optional
-LAUNCH_TYPES = {"sessions_dir": str, "sessions_naming": str, "judge_model": str, "family_names": list}  # a list crashed after scoring (critic t-2126 review 2 E)
+LAUNCH_TYPES = {"effort": str, "effort_levels": list, "sessions_dir": str, "sessions_naming": str, "judge_model": str, "family_names": list}  # a list crashed after scoring (critic t-2126 review 2 E)
 SOURCE = ("repo", "sha")
 KINDS = ("tree_overlay",)
 ROW = ("id", "kind", "source", "put", "remove", "closure", "model", "body", "role_from", "as_role", "reuse")
@@ -87,6 +87,7 @@ ITEM_CLASS = {("caught", "missed"): "LOSS", ("missed", "caught"): "GAIN", ("miss
 INTACT_CLASS = {("missed", "caught"): "LOSS", ("caught", "missed"): "GAIN"}  # caught = a blocker raised on the passage
 FRONT = re.compile(rb"\A(---\r?\n.*?\r?\n---\r?\n)(.*)\Z", re.S)
 MODEL_LINE = re.compile(rb"^model:[^\r\n]*", re.M)
+EFFORT_LINE = re.compile(rb"^effort:[^\r\n]*(?:\r?\n)?", re.M)
 MARK = re.compile(r"^[\s>*`-]*([A-Za-z0-9_.-]+)`?\s*:\s*`?(caught|missed|refused|unsure)\b`?(.*)$", re.M | re.I)
 JUDGE_HEAD = """You judge one output, labelled %s, against a key. Use no tools; judge the text below only.
 For every item listed, print exactly one line, in one of these four forms:
@@ -216,6 +217,16 @@ def check_shapes(doc):
             raise Refuse("%s shapes %s: shape %s" % (ARMS_REL, name, why))
 
 
+def check_effort(launch):
+    """W-363 review finding 1: the one effort is a known level, checked at load, before any tree is built (a blank or
+    unknown value would reach the harness flag after the run was paid for)."""
+    levels = launch["effort_levels"]
+    if not levels or not all(isinstance(x, str) and x.strip() for x in levels):
+        raise Refuse("%s launch: effort_levels must be a non-empty list of non-empty strings" % ARMS_REL)
+    if not launch["effort"].strip() or launch["effort"] not in levels:
+        raise Refuse("%s launch: effort %r is not one of effort_levels %s" % (ARMS_REL, launch["effort"], levels))
+
+
 def load_arms(root):
     doc = fields(read_doc(os.path.join(root, ARMS_REL), ARMS_REL), HEADER, HEADER_REQ, ARMS_REL)
     for name, allowed, need in (("host_paths", HOST, HOST), ("launch", LAUNCH, LAUNCH_REQ), ("export", SOURCE, SOURCE)):
@@ -223,6 +234,7 @@ def load_arms(root):
     types(doc["launch"], LAUNCH_TYPES, ARMS_REL + " launch")
     if not doc["launch"].get("judge_model", "x").strip():
         raise Refuse("%s launch: judge_model is empty" % ARMS_REL)
+    check_effort(doc["launch"])
     check_shapes(doc)
     rows = doc["arms"] if isinstance(doc["arms"], list) else []
     for i, row in enumerate(rows):
@@ -399,6 +411,7 @@ def shape_role(data, row):
     if not m:
         raise Refuse("%s row %s: role file has no front matter" % (ARMS_REL, row["id"]))
     head = MODEL_LINE.sub(b"model: " + row["model"].encode("utf-8"), m.group(1), count=1)
+    head = EFFORT_LINE.sub(b"", head)  # W-363: the --effort flag is the only effort source
     return head + (row["body"].encode("utf-8") + b"\n" if "body" in row else m.group(2))
 
 
@@ -1367,9 +1380,9 @@ def snapshot_line(base, rows):
     one = lambda xs: ", ".join(sorted(set(xs))) or "none"
     fp = lambda s, k: s.get("fingerprint", {}).get(k)
     measured = [s for s in rows if s["catch"] in ("caught", "missed")]
-    return "snapshot: trees %s; harness %s; judges %s; tasks with differing bytes: %s; tasks with differing keys: %s" % (
+    return "snapshot: trees %s; harness %s; effort %s; judges %s; tasks with differing bytes: %s; tasks with differing keys: %s" % (
         one(fp(s, "tree") for s in rows if fp(s, "tree")), one(fp(s, "harness") for s in measured if fp(s, "harness")),
-        ", ".join(judge_models(base, rows)) or "none", one(spread(measured, lambda s: fp(s, "task"))),
+        ", ".join(sorted(set(fp(s, "effort") or "unrecorded" for s in measured))) or "none", ", ".join(judge_models(base, rows)) or "none", one(spread(measured, lambda s: fp(s, "task"))),
         one(spread(rows, lambda s: s.get("key", "unrecorded"))))
 
 

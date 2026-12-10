@@ -7,6 +7,7 @@
   "launch": {
     "mechanism": "A",
     "effort": "medium",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
     "command": ["claude", "-p", "--model", "{model}", "--effort", "{effort}", "--tools", "Read,Glob,Grep", "--output-format", "json", "--no-session-persistence", "--agent", "{role}", "{task}"],
     "judge_command": ["claude", "-p", "--model", "{model}", "--effort", "{effort}", "--tools", "", "--output-format", "json", "--no-session-persistence", "{task}"],
     "version_command": ["claude", "--version"],

@@ -208,9 +208,9 @@ def task_text(folder):
 def fill(argv, spec, folder):
     """The placeholders of a command row; {task} carries task.md whole (the E0 row runs with no tools, so the prompt is
     the task; Windows refuses a command line over ~32 KB, which run_cmd reports as a harness that cannot start)."""
-    if any("{effort}" in a for a in argv) and "effort" not in spec:
+    if any("{effort}" in a for a in argv) and not (isinstance(spec.get("effort"), str) and spec["effort"].strip()):
         # W-363: compared models run at one effort; a missing key never falls back to the harness default (02.12 ran with none)
-        raise Refuse("a command names {effort} but the spec has no `effort` (arms.yaml launch)")
+        raise Refuse("a command names {effort} but the spec has no non-empty string `effort` (arms.yaml launch)")
     values = {"{effort}": spec.get("effort"), "{model}": spec["model"], "{role}": spec["role"], "{task}": task_text(folder),
               "{role_file}": os.path.join(folder, ROLE_FILE % spec["role"])}
     return [re.sub(r"\{effort\}|\{model\}|\{role\}|\{task\}|\{role_file\}", lambda m: values[m.group(0)], a) for a in argv]
@@ -219,7 +219,9 @@ def fill(argv, spec, folder):
 def run_cmd(argv, cwd):
     """(exit code, stdout text), or (None, why) when the process cannot start."""
     try:
-        done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL)
+        # W-363: the --effort flag is the only effort source; an env override would change a run the fingerprint calls equal
+        env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_EFFORT")}
+        done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=env)
     except OSError as exc:
         return None, "cannot start (%s)" % (exc.strerror or type(exc).__name__)
     return done.returncode, done.stdout.decode("utf-8", "replace")
