@@ -50,7 +50,7 @@ When you verify a filed bug's fix, the outcome is one of four words, each with t
 
 - The filed ticket's text is the state before the fix. The expectation comes from the requirement source, not from the ticket's own expected result. (card:C2-5)
 - Same bug: the red cites the ticket and no draft is written. The report gives the steps that reproduced it (its check's case), the run and the evidence ids, and proposes keeping the ticket open or reopening it. Changing the ticket is an outward write and waits for the person's permission. (amend:A26)
-- Confirmed: the original failure is established and the same check is green on the build that carries the fix. The report gives both runs with their evidence ids, and the checks of the behaviour the fix touched with their results. It proposes closing the ticket; the close waits for the person's permission. (W-28)
+- Confirmed: the original failure is established and the same check is green on the build that carries the fix. The report gives both runs with their evidence ids, and the checks of the behaviour the fix touched with their results. It proposes closing the ticket; the close waits for the person's permission. (W-131)
 - A failure in behaviour the fix touched is named in that proposal and drafted as its own bug (another defect); it is never hidden behind "confirmed". (card:C2-5)
 - A green on a build you cannot identify, or with the original failure unestablished (no supplied evidence of it, no red on an older build), is "not yet possible". Ask for the build when its identity matters. (card:C2-5)
 
