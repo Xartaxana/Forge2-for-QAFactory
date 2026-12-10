@@ -85,3 +85,4 @@
 {"ts": "2026-12-10T12:16:41Z", "task": "t-10041XPQ", "event": "escalated", "by": "lead", "note": "lead: second failed designer round on L-400XPQ; the Lead makes round 3 itself (N1 option a: name A3's road, her W-483XPQ allows new requirements), critic re-review: tier"}
 {"ts": "2026-12-10T12:17:11Z", "task": "t-10043XPQ", "event": "prepare", "by": "lead", "note": "prepared: critic t-10043XPQ", "issued": true, "role": "critic", "dod": "`python -B forge/tools/refs.py check && python -B forge/tools/words.py check`"}
 {"ts": "2026-12-10T12:17:21Z", "task": "t-10043XPQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a1a10cbe73da61bbc node: L-400XPQ reviewed:777601d7"}
+{"ts": "2026-12-10T12:21:22Z", "task": "t-10043XPQ", "event": "accept", "by": "lead", "note": "findings-travel re-review 2 fit_with_fixes, N1-N3 fixed, A3 road correct; R1, R2 fixed by the Lead (cite and two key cuts); spot: K12 still held the either-order pair, confirmed"}
