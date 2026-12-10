@@ -33,6 +33,7 @@ model: sonnet
 - A new refusal names how a person's recorded decision passes it: the orchestrator records the word, a role never runs the waiver itself (FR-4, FR-57).
 - An internal boundary gets no test; a test goes where input comes from outside (a CLI, a ticket, a config, a host answer).
 - A builder changing `factory/` reads `factory/RULES.md` whole before the edit and again before the report.
+- A builder changing `factory/` writes in its report the card's nonblank code lines, with the counting command, and the card's estimate as the dispatch gives it (`estimate: <n>` or `estimate: none`). (case: W-418JGZ, the per-card signal that replaced the factory_code ceiling)
 - When the dispatch names a `handoff:` path, the full report, witness included, is written there and the final message is its digest; with no such path, or a refused Write, the full report goes into the final message and the 2,000-character cap does not apply.
 - In the final message a line is text split at newline, blank and fence lines count, and a line over 200 characters counts as ceil(len/200) lines.
 - The report lists every mechanism path the diff touches (paths `forge/tools/dispatch.py::mechanism_paths` prints, as in the dispatch's `mechanism:` line) with its commit: such a change reaches main only by the Lead's merge after the critic (forge/COORDINATOR.md, Tiers and roles).
