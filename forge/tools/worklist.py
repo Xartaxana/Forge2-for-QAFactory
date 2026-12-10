@@ -1041,14 +1041,23 @@ def visible_records(recs, day, who, release):  # recs: the queue-kind records (b
     return visible
 
 
-def card_of(r, kinds, day, tag):
+def queue_fields(r, order, rank):
+    """The queue's named fields of a card (N6): the one rank and earliest milestone every reader shows (W-478JGZ); the pane reads named fields only."""
+    held = r.get("milestones")
+    return {"milestones": held if isinstance(held, list) else [], "milestone": earliest(r, order), "number": r.get("number"), "rank": rank,
+            "title_ru": r.get("title_ru"), "feature": r.get("feature"), "stage": r.get("stage"), "key": r.get("key")}
+
+
+def card_of(r, kinds, day, tag, rank, order):
     src = r.get("owner_source", {})
-    return {"id": r["id"], "kind": r["kind"], "kind_label": kinds.get(r["kind"], {}).get("label", r["kind"]),
+    card = {"id": r["id"], "kind": r["kind"], "kind_label": kinds.get(r["kind"], {}).get("label", r["kind"]),
             "color": kinds.get(r["kind"], {}).get("color", "#999999"), "state": r["state"], "priority": r.get("priority"),
-            "release": r.get("release", "no"), "owner_source": src, "priority_by": "owner" if "priority" in src else "agent",
-            "release_by": "owner" if "release" in src else "agent", "repeats": len(r.get("repeats", [])), "text": r["text"],
+            "release": r.get("release", "no"), "owner_source": src, "repeats": len(r.get("repeats", [])), "text": r["text"],
             "due": r.get("redecide") if is_due(r, day) else None, "release_passed": passed_tag(r, tag),
             "by": r.get("by"), "topic": r["topic"], "for": r.get("for", "lead")}
+    card.update({f + "_by": "owner" if f in src else "agent" for f in OWNER_FIELDS})  # same values as the old priority_by / release_by
+    card.update(queue_fields(r, order, rank))
+    return card
 
 
 def group_key(c):
@@ -1086,7 +1095,8 @@ def build_view(root, rows, data, who=None, release=False):
     flat = sorted(visible, key=lambda r: queue_key(r, order))
     if release:
         flat = sorted(flat, key=lambda r: 0 if passed_tag(r, tag) else 1)
-    cards = [card_of(r, kinds, day, tag) for r in flat]
+    ranks = queue_rank(data["records"], rows)  # one global rank over the whole queue, not a rank among the visible (W-478JGZ)
+    cards = [card_of(r, kinds, day, tag, ranks.get(r["id"]), order) for r in flat]
     groups = group_cards(rows, cards)
     return {"schema": "worklist-view/1", "counts": view_counts(recs, cards, kinds, day, tag, due_n), "top": cards[:3],
             "groups": [g for g in groups if g["records"]], "newest_tag": tag, "release_error": terr, "empty": None if cards else "0 open"}
@@ -1103,10 +1113,11 @@ def line_of(view):
     if not view["top"]:
         return head
     t = view["top"][0]
-    how = t["priority"] or ("re-decide" if t["due"] else "%dx repeats" % t["repeats"])
-    room = 200 - len(head) - len("; top: %s %s " % (t["id"], how))
-    text = t["text"] if len(t["text"]) <= min(60, room) else t["text"][:max(0, min(60, room) - 3)] + "..."
-    return "%s; top: %s %s %s" % (head, t["id"], how, text)
+    lead = "; top: %s %s #%s %s " % (t["id"], t["milestone"] or "no milestone", t["rank"], t["priority"] or "-")
+    room = min(60, 200 - len(head) - len(lead))  # the key can take 60 characters (I6): the text gives way, the line keeps 200
+    text = t["text"] if len(t["text"]) <= room else t["text"][:max(0, room - 3)] + "..."
+    out = (head + lead + text) if room > 3 else (head + lead).rstrip()
+    return out if len(out) <= 200 else out[:197] + "..."  # a long release error in the head can leave the key no room: the cap holds (I6)
 
 
 def cmd_view(root, a):
@@ -1129,18 +1140,34 @@ def cmd_line(root, a):
     return 0 if data is not None or note.startswith("no") else 2
 
 
+def list_header(key, milestones_by_key):
+    title = milestones_by_key.get(key, {}).get("title_ru")
+    return "== no milestone" if key is None else "== %s%s" % (key, " " + title if title else "")
+
+
+def list_item(r, rank, key):
+    return "%s %s %s %s %s %s %s: %s" % (rank, r["id"], r["state"], r["kind"], r["topic"], key or "-", r.get("priority", "-"), r["text"])
+
+
 def cmd_list(root, a):
     rows, data, note = store_or_none(root)
     if data is None:
         print(note)
         return 0 if note.startswith("no") else 2
     order = milestone_order(data["records"])
+    ranks = queue_rank(data["records"], rows)
+    milestones_by_key = {r["key"]: r for r in data["records"] if r["kind"] == "milestone" and isinstance(r.get("key"), str)}
+    shown = None  # the header last printed: the queue order already holds a group together
     for r in sorted((r for r in data["records"] if is_queued(r, rows)), key=lambda r: queue_key(r, order)):
         hay = json.dumps(r, ensure_ascii=False).lower()
         if (a.all or a.state or a.grep or r["state"] not in words.CLOSED) and all(
                 (not v or r.get(k, "lead") == v) for k, v in (("topic", a.topic), ("kind", a.kind), ("state", a.state), ("for", a.for_))) \
                 and (not a.grep or a.grep.lower() in hay):
-            print("%s %s %s %s %s: %s" % (r["id"], r["state"], r["kind"], r["topic"], r.get("priority", "-"), r["text"]))
+            key = earliest(r, order)
+            if shown is None or shown[0] != key:
+                print(list_header(key, milestones_by_key))
+                shown = (key,)
+            print(list_item(r, ranks.get(r["id"], "-"), key))
     return 0
 
 
