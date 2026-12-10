@@ -48,3 +48,4 @@
 {"ts": "2026-12-10T17:19:09Z", "task": "t-10060PKP", "event": "dispatch", "by": "lead", "note": "role:designer handle:aed261175408e46b7 node: L-403PKP"}
 {"ts": "2026-12-10T17:21:14Z", "task": "t-10059PKP", "event": "accept", "by": "architect", "note": "re-review accepted by its trail: 12 closed, N1 N2 applied to the draft by its own words (4 strings, 1 hit each)"}
 {"ts": "2026-12-10T17:21:14Z", "task": "t-10058PKP", "event": "accept", "by": "architect", "note": "basis: critic t-10059PKP fit_with_fixes; draft r1 applied in 14c61bf: 31 OLD texts 1 hit each, every NEW present after apply, refs green, coverage green"}
+{"ts": "2026-12-10T17:21:27Z", "task": "t-10058PKP", "event": "accept", "by": "architect", "note": "basis: critic t-10059PKP; correction: the applying commit is c89c5fc (the earlier accept line named 14c61bf because the first commit attempt failed on a path)"}
