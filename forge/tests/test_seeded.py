@@ -62,7 +62,7 @@ def world(tmp_path_factory):
                           "settings": ".claude/settings.json", "skills": ".claude/skills"},
            "launch": {"mechanism": "A", "command": py + ["{task}", "{model}"], "judge_command": py + ["judge", "{model}"],
                       "version_command": [sys.executable, "-c", "print('fixture 1')"], "text_key": "result",
-                      "models_key": "modelUsage", "residual": "tools Read, Glob, Grep: no run, no write",
+                      "models_key": "modelUsage", "residual": "tools Read, Glob, Grep: no run, no write", "effort": "medium", "effort_levels": ["low", "medium", "high", "xhigh", "max"],
                       "sessions_dir": "{env:CLAUDE_CONFIG_DIR|~/.claude}/projects",
                       "sessions_naming": "cwd-nonalnum-dash"}, "shapes": {"modelUsage": SHAPE},
            "arms": [{"id": "new", "kind": "tree_overlay", "source": f2, "remove": [], "closure": [], "model": MODEL,
@@ -406,6 +406,9 @@ REFUSALS = [  # (what to change, expected fragment, expected from)
     ({"launch": {"judge_model": ""}}, "launch: judge_model is empty", "W-258: an empty judge_model is refused by name"),
     ({"launch": {"sessions_dir": ["a"]}}, "launch: field sessions_dir must be a str",
      "critic t-2126 review 2 E, D-9: a list is refused before any run, never a crash after scoring"),
+    ({"launch": {"effort_levels": []}}, "effort_levels must be a non-empty list of non-empty strings", "W-363 re-review C: an empty list is refused"),
+    ({"launch": {"effort_levels": [" medium", "high"]}}, "effort_levels must be a non-empty list of non-empty strings", "W-363 re-review B: a padded level is refused"),
+    ({"launch": {"effort_levels": ["medium", 3]}}, "effort_levels must be a non-empty list of non-empty strings", "W-363 re-review C: a non-string level is refused"),
 ]
 
 
@@ -1017,7 +1020,7 @@ def test_one_set_bare_first_then_reused(world, monkeypatch, capsys):
     got = capsys.readouterr().out.splitlines()
     cell = lambda who, *c: "| %s %s | %s |" % (who, MODEL, " | ".join(c))
     for want in ["table duo (rule all): 2 items, 2 intact passages, 3 participants; skipped (run did not finish): none",
-                 "snapshot: trees %s; harness fixture 1; judges %s; tasks with differing bytes: none; tasks with differing keys: none" % (
+                 "snapshot: trees %s; harness fixture 1; effort medium; judges %s; tasks with differing bytes: none; tasks with differing keys: none" % (
                      doc["export"]["sha"], MODEL),
                  "| participant | solved | not run | unmeasured | item runs caught | false alarms | passage runs marked | folder |",
                  cell("new critic", "2 of 2", "0", "0", "6 of 6", "0 of 2", "0 of 6", day2), cell("new scout", "2 of 2", "0", "0", "6 of 6", "0 of 2", "0 of 6", day3),
@@ -1130,3 +1133,64 @@ def test_an_intact_passage_unsure_twice_is_unmeasured(rule):
     row = lambda rep, c: {"task": "T1", "item": "I1", "run": "r%d" % rep, "rep": rep, "kind": "intact", "catch": c}
     assert seeded.outcomes([row(1, "missed"), row(2, "unmeasured: unsure twice")], rule) == {("T1", "I1"): "unmeasured"}
     assert seeded.outcomes([row(1, "caught"), row(2, "unmeasured: unsure twice")], "all") == {("T1", "I1"): "caught"}
+
+
+# expected from: W-363 / L-137: one effort for compared models, through the --effort flag, in both commands; no silent default
+def test_effort_fills_both_commands_and_missing_key_is_refused():
+    with open(os.path.join(os.path.dirname(seeded.ARM), "..", "seeded", "arms.yaml"), encoding="utf-8") as f:
+        launch = json.load(f)["launch"]
+    spec = {"model": MODEL, "role": "r", "effort": launch["effort"]}
+    for key in ("command", "judge_command"):
+        got = arm.fill(launch[key], spec, "/nonexistent")
+        assert got[got.index("--effort") + 1] == launch["effort"] and "{effort}" not in " ".join(got), key
+    for bad in ({}, {"effort": None}, {"effort": " "}, {"effort": 5}):
+        with pytest.raises(arm.Refuse):
+            arm.fill(launch["command"], dict(spec, **bad) if bad else {"model": MODEL, "role": "r"}, "/nonexistent")
+
+
+def test_launch_without_effort_is_refused_by_name(world, capsys):
+    tmp, doc = world
+    doc = json.loads(json.dumps(doc))
+    doc["launch"].pop("effort", None)
+    doc["copies_root"] = os.path.join(tmp, "copies")
+    root = lay(tmp, doc, KEY, "no-effort")
+    code = seeded.main(["run", "--set", "critic", "--root", root])
+    out = capsys.readouterr().out
+    assert code == 2 and "effort" in out and not os.path.isdir(os.path.join(root, seeded.RUNS_REL)), out
+
+
+def test_spec_carries_the_launch_effort(world):
+    tmp, doc = world
+    ex = exam(tmp, dict(doc, launch=dict(doc["launch"], effort="high")), "eff")
+    spec = seeded.spec_for(ex, "m", "run1", "arm1", {}, "command")
+    assert spec["effort"] == "high"
+
+
+def test_fingerprint_differs_by_effort():
+    base = {"command": ["c"], "text_key": "t", "models_key": "m", "model": MODEL, "tree": "t", "task": "k", "rules_bundle": "b"}
+    low, med = (arm.fingerprint(dict(base, effort=e), "h") for e in ("low", "medium"))
+    assert arm.compare(low, med) == "effort" and arm.compare(med, arm.fingerprint(dict(base, effort="medium"), "h")) is None
+
+
+# expected from: review finding 1 (W-363): a blank, non-string or unknown effort is refused at load, naming the field
+@pytest.mark.parametrize("bad", [None, "", 5, "bogus"])
+def test_bad_effort_is_refused_at_load_by_name(world, bad):
+    tmp, doc = world
+    doc = json.loads(json.dumps(doc))
+    doc["launch"]["effort"] = bad
+    root = lay(tmp, doc, KEY, "bad-effort")
+    with pytest.raises(seeded.Refuse, match="effort"):
+        seeded.load_arms(root)
+
+
+# expected from: review finding 3 (W-363): the flag is the only effort source
+def test_role_file_effort_line_is_dropped():
+    out = seeded.shape_role(b"---\nname: r\nmodel: opus\neffort: max\n---\nbody\n", {"id": "a", "model": MODEL})
+    assert b"effort" not in out and b"model: " + MODEL.encode() in out
+
+
+def test_child_env_has_no_effort_override(monkeypatch):
+    monkeypatch.setenv("CLAUDE_CODE_EFFORT_LEVEL", "max")
+    monkeypatch.setenv("CLAUDE_EFFORT", "max")
+    code, out = arm.run_cmd([sys.executable, "-c", "import os;print(sorted(k for k in os.environ if 'EFFORT' in k))"], ".")
+    assert code == 0 and out.strip() == "[]", out
