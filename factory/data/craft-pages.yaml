@@ -53,7 +53,8 @@
       "critic_criteria": [
         "nothing in a question the factory could settle itself or the person already answered",
         "each question has a closed set of answers with the price of each, in the story's own words",
-        "work went on past the question and what rests on the answer is marked"
+        "work went on past the question and what rests on the answer is marked",
+        "each live assumption is judged by G3.C's assumption questions (frame 3)"
       ],
       "seeded_set": null,
       "data": []
@@ -127,7 +128,8 @@
       ],
       "critic_criteria": [
         "test code only for a check that runs many times or is red, observable and deterministic, with an expected result that has a source; every other check walked by hand, handed to a person or set aside, each with a reason",
-        "each live assumption is judged by G3.C's assumption questions (frame 3)"
+        "each live assumption is judged by G3.C's assumption questions (frame 3)",
+        "each substituted side names a mock under a base and a source"
       ],
       "seeded_set": null,
       "data": []
@@ -164,7 +166,7 @@
         "a test that cannot fail, or sees what a lower test sees, is a finding",
         "would the test go red on the build before the change (with no such build, that is said and the next question carries the weight); the smallest wrong change of the product line it would miss is named",
         "the assert kind fits and is no stricter than the requirement (stricter is a note, no round)",
-        "extend versus new, structures used as the framework intends, deviations declared",
+        "extend versus new, merge or parametrise, structures used as the framework intends, deviations declared; an existing test is looked for before a new one is accepted",
         "a new file beside another group's file was forced: a note",
         "a failed probe is read in its run log before it is named: a failure at the mutated line counts; a timeout, a network error or a throw inside the check's own arguments does not; a failure that cannot be placed is rerun alone or recorded impossible with the quoted failure line, never counted failed",
         "a finding names file and line, the problem and the state expected, quoted, and is worded, never fixed by the critic; every test is read before any probe; a green run from key commands is never rerun, except C4-4's agent-run and record-run cases",
@@ -207,7 +209,8 @@
       "critic_criteria": [
         "each look is a row made when it was made",
         "every place opened is answered before return",
-        "a look that finds nothing says what was tried"
+        "a look that finds nothing says what was tried",
+        "each live assumption is judged by G3.C's assumption questions (frame 3)"
       ],
       "seeded_set": null,
       "data": []
