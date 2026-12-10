@@ -1,0 +1,21 @@
+# MyBooks measuring project (card C0-2). Machine-only fields are unknown with why: nothing here is guessed.
+schema: project/1
+name: mybooks
+story: story/LOCAL-1.md
+truth: truth.yaml            # frozen at the acceptance commit of C0-2; scored version v2026-11-05-owner
+truth_version: v2026-11-05-owner
+prompt_template: free-prompt.md   # placeholder in the template: <stand>; values: unknown, machine-only (C0-4)
+answers_dir: answers/
+stand:
+  script: stand/stand.ps1
+  mcp_config: stand/free-mcp.json
+  commands_per_arm: unknown   # why: machine-only, read from a stand run on the owner's computer, not from the copy
+  expected_status: unknown    # why: same
+source: unknown               # why: pristine clones of the app, machine-only; not read here
+commit: unknown               # per source; why: the clones are not on this machine; C0-5 cannot start until known
+copies_root: unknown          # why: outside both repos, owner's machine path
+env: unknown                  # why: machine-only
+model: unknown                # why: equals the roles' model (P7), set by C0-4 / the Lead
+allowed_tools: unknown        # why: from RUN-INSTRUCTIONS free-arm rules, which C0-4 carries
+forbidden_hosts: unknown      # why: same
+machine_notes: unknown        # why: RUN-INSTRUCTIONS section 2 traps are carried by C0-4
