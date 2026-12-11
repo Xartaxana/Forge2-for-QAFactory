@@ -32,6 +32,7 @@ Every requirement has a check or is set aside with a reason. Each check rests on
 
 - Every Then is observable and has an oracle grounded in the requirements. An observation is what is seen, not the action: "visible", "header", "address", "first record" or "response 200" alone is no expected result. What a person must read is judged on the manual-pass page.
 - A response can prove a response requirement; use an independent channel for an effect beyond it, such as persistence or delivery. A refusal is checked by its effect and by unchanged state: the refusal shown, and what it guards re-read unchanged, with no side edit elsewhere. That the product never attempted the refused write needs a call signal or an audit (a request or call log, the project's audit trail, a lower-level check of the call); with neither, the check claims effect and unchanged state only and names the attempt unproven.
+- When the source fixes no exact value but does fix a relation between two runs (a narrower filter never returns more rows, a repeat changes nothing, reordering the inputs keeps the total), assert that relation and quote its source.
 - A requirement that contradicts what the first look at the product saw: the check follows the requirement and the discrepancy is a finding.
 - A Given the stand may lack is a precondition that names who gives it: the check itself (its own data), the stand's account, or a question.
 - A check on "unchanged" or "as before", and a check against a reference, names its working base: which answer counts as working (a successful status and a true flag, a non-empty value), because a refusal answers the same on both sides. A base the stand cannot give is a precondition, never a match with the reference.
@@ -40,14 +41,16 @@ Every requirement has a check or is set aside with a reason. Each check rests on
 
 ### Techniques
 
-Choose examples by consequential outcomes: equivalence classes and boundaries first, meaningful combinations where conditions interact, deeper passes where a signal justifies them. One combined check may cover several outcomes when each is observable and its failure distinguishable. An economical check with equivalent evidence is accepted; there is no prescribed number of inputs or cases.
+Choose examples by consequential outcomes: equivalence classes and boundaries first, meaningful combinations where conditions interact, deeper passes where a signal justifies them. Valid partitions may share one check, when each outcome is observable and its failure distinguishable; invalid values never share an input (see invalid values below). An economical check with equivalent evidence is accepted; there is no prescribed number of inputs or cases.
 
 - Where the order of events changes the result (a status, a resume, a retry, two writers of one thing), model it before choosing examples: name the start state, the events, the transition conditions and the property that must hold; enumerate the orders inside the model's bound with the shortest sequence that would show a failure; check the fitting sequences with the project's own means; say what the model enumerated and which combinations stayed outside it.
 - Boundary value analysis: for each range, just below, at and just above each edge; name the partition of each. Boundary and negative checks go on meaningful edges and refusals, by scope and risk, at and beyond each edge.
 - Equivalence partitioning: one partition per class that behaves differently. Inputs with the same steps that differ only in the value entered and expected are one check with a table of values. Equivalence by consequence: two inputs share a partition only if the same Then holds for both; when a Then differs, split it.
 - State transitions: for anything with a status, each allowed move, the forbidden move, and a move from the end state.
-- Decision tables: when conditions combine, one partition per column the plan kept; name the rest as left out.
-- Pairwise: for options that combine (role, state, setting) cover every pair once and name the pairs left out; the full product is for the pairs marked risky.
+- Invalid values: send each invalid value on its own, every other input valid, with its own assertion, so a first refusal never hides a missing second one; such attempts may live in one case.
+- Decision tables: when conditions combine, one partition per column the plan kept; name the rest as left out. For a changed condition joined by and/or, choose a pair of examples per condition where only that condition flips and the outcome flips.
+- Settings with a few states: a changed toggle, switch or other setting is checked in every state it can take.
+- Pairwise: for options that combine (role, state, setting) cover every pair of values; say that combinations of three or more stay unchecked; for the factors marked risky raise the strength (triples and up), not the full product unless it is small.
 - Use-case flows: the main flow, then each alternate and exception flow from the same start; an alternate the requirements name that no check walks is a gap.
 - Error guessing: from the area's earlier bugs and the hypothesis: the input that broke before, the forgotten refusal, the double submit.
 - One requirement per Then, many Thens per check. A check asserts its own requirements only.
@@ -61,7 +64,7 @@ Choose examples by consequential outcomes: equivalence classes and boundaries fi
 - Focus and partial input: a field that goes to the server or redraws the page on each key loses what was typed; its Then is the value kept whole and the field still in focus.
 - Empty, many, repeated, reordered: nothing, one, a page and a half; the same action twice; the steps in another order.
 - The interrupted operation: cancel halfway, reload mid-save, a second click before the first answer, the back button after submit.
-- Permissions and roles: a permission refusal is two Thens, the denied call and an allowed call by the same account proving the account works. A new action is checked for the role that asked and forgotten for the others: check an access rule per role the product distinguishes, as parameters of one check where enough; never invent a role from the code.
+- Permissions and roles: a permission refusal is two Thens, the denied call and an allowed call by the same account proving the account works. A new action is checked for the role that asked and forgotten for the others: check an access rule per role the product distinguishes, as parameters of one check where enough; never invent a role from the code. For each new or changed read or write of a record by its id, repeat the call as a second account of the same role with the first account's id, at the API and not only on screen; expect a refusal and the record unchanged.
 - Server-written values: a stamp or count written later needs a tolerance from the requirements and a "cannot tell" outcome; if the write follows the response, its upper bound is never the moment the call returned. Time moves what "today" and "after" mean: midnight, month ends, time zones, daylight saving.
 - Shared data: where the stand cannot be reset, a check reads only its own uniquely marked records; a global count or bulk data is fragile, so plan it on its own data or say why not.
 - Order between checks: a Then that only makes sense after another check says which one.
