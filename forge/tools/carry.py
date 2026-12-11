@@ -50,7 +50,6 @@ CYR_OK = ("section", "searched")  # D-5.3: the old heading and the trace of a se
 ROW_MAX, ROWS_MAX, BYTES_MAX = 1200, 300, 150000
 HEAD_RE = re.compile(r"^(%s): (.*)$" % "|".join(HEADS + ("glob",)))
 DECIDER = re.compile(r"(-|owner\?|spec (\S+)|architect (\d{4}-\d{2}-\d{2})( (\S+))?|owner (%s))" % words.journal.id_form("W"))
-CRAFT = "f/data/craft-pages.yaml"
 CYR = re.compile("[Ѐ-ӿ]")
 THEME_WORD = {"carry": "carried", "carried-differently": "carried-differently", "dropped": "dropped", "work-list": "carried"}
 PART = re.compile(r"(?:^|; )(%s)(?: \([^)]*\))?:" % "|".join(THEME_WORD))  # THEMES: `split -- <word>: ...; <word>: ...`
@@ -257,7 +256,6 @@ class Ctx:
     def __init__(self, root):
         self.root, self.cards = root, refs.card_index(root)
         self.topics = self.load_topics(root)
-        self.craft = os.path.isfile(os.path.join(root, CRAFT))
         self.spec = "\n".join(ratchets.text_file(root, f) for f in sorted(
             {x for c in self.cards.values() for x in c["files"]}))
         self.lists = refs.list_ids(root)
@@ -638,8 +636,8 @@ def notes_of(ctx, items):
     out = [TOPIC] if ctx.topics is None else []
     n = sum(r["topic"] == "-" for r in rows)
     out += ["topic not set: %d rows" % n] if n else []
-    if not ctx.craft and any(r["proof"].startswith("advice -- ") for r in rows):
-        out.append("advice pages not judged: no craft-pages.yaml (C2-1)")
+    if any(r["proof"].startswith("advice -- ") for r in rows):
+        out.append("advice pages not judged: no code judges them yet (pages_check.py, card C2-1, not built)")
     return out + (["rule files not judged: none tracked"] if not ctx.rules.set else []) + off_line(ctx, items)
 
 

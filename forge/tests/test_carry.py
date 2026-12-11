@@ -202,9 +202,19 @@ def test_bytes_limit(tmp_path, extra, word):
     assert (word in "\n".join(red)) if word else not red
 
 
+NOTE = "advice pages not judged: no code judges them yet (pages_check.py, card C2-1, not built)"
+
+
+@pytest.mark.parametrize("index,proof,shown", [(0, "advice -- p1", 1), (1, "advice -- p1", 1), (0, "ok", 0)])
+def test_advice_note(tmp_path, index, proof, shown):  # the note ignores the index file; only advice rows raise it
+    base = {"factory/data/craft-pages.yaml": "pages: []\n"} if index else None
+    _, notes = carry.check(world(tmp_path, {"l.md": ledger(R(proof=proof))}, base=base))
+    assert (NOTE in notes) == bool(shown)
+
+
 def test_notes(tmp_path):  # K22: topic `-` is a counted line, never red; advice proofs before C2-1's file is a line
     red, notes = carry.check(world(tmp_path, {"l.md": ledger(R(proof="advice -- p1"))}))
-    assert not red and "topic not set: 1 rows" in notes and "advice pages not judged: no craft-pages.yaml (C2-1)" in notes
+    assert not red and "topic not set: 1 rows" in notes and NOTE in notes
 
 
 # expected from: card B15 K24 (D-5.1) and K25 (D-5.2) as written; XX-1 names `Worker duties`, the row under test is XX-5
