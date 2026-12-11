@@ -284,3 +284,4 @@
 {"ts": "2026-12-11T05:19:22Z", "task": "t-10119PKP", "event": "dispatch", "by": "lead", "note": "role:designer handle:a7cd738e02ab1bfab"}
 {"ts": "2026-12-11T05:35:45Z", "task": "t-10119PKP", "event": "accept", "by": "lead", "note": "designer draft against the dispatch form: sections A-E, old/new pairs grep-checked by designer (40), edges K1-K7, forks F1-F7 ruled (a); 38443 bytes; critic on the spec next"}
 {"ts": "2026-12-11T05:35:46Z", "task": "t-10120PKP", "event": "prepare", "by": "lead", "note": "prepared: critic t-10120PKP", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/20261211-test-design-spec-review.md (new)"], "dod": "`review file with verdict lines per section and fork, findings with replacement texts, trail`"}
+{"ts": "2026-12-11T05:35:55Z", "task": "t-10120PKP", "event": "dispatch", "by": "lead", "note": "role:critic handle:aea6687a9ddcea7bf reviewed:630788d"}
