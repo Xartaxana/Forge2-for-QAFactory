@@ -505,3 +505,15 @@ F0-F7. With every recommendation taken: N1 a1, b1, b2, c2, d1, e1-e3, f1, f2, g1
 - F6 (a): g1.
 - F7 (b): not this round; recorded as its own worklist node with an executor and a witness.
 - Sizes in section F that are `estimate` are re-measured by the builder with `wc -c` before and after (measured now: stand 6217, levels 3852, automate 8300, questions-to-person 13728, manual-pass 8735, red-analysis 20512, deep-look 7784, bug 10396, requirements 21009, check-selection 16791). test-case.md is absent in the repo (K7): e3 and p6-3 stand as drafted, the page itself is outside this round.
+
+## Lead's rulings after critic t-10131PKP (verdict blocker, forge/specs/reviews/20261211-pointer-sets-spec-review.md)
+
+- F3 re-ruled (b): stand joins the `plan` set (+6217 B per `plan` launch, `wc -c`); the grouping rule stays on stand, as frame 2a, part2b C2-3/C2-6 and A29 already say. b2, f1, p8-2, p8-3 are withdrawn; P3 closes by the set addition. This removes findings 1 and 2.
+- Finding 3: add test-design.md and automate.md to the part3 "plan did not run" line's named pages, with a key each.
+- Finding 4: section E takes the key names the witness reads (`present`, `gone`, `absent_re`, per file), or the builder runs the critic's evaluator `/tmp/claude-0/s/677096537136/scratchpad/t-10131PKP-1/ekeys.py` as the one witness; the spec names which.
+- Finding 5: section F and F1's percentages restated from the measured sizes; p8-1 states the `product` pointer cost.
+- Finding 6: b1 NEW as the critic wrote it (presence may still be automated).
+- Finding 7: the id regex added to `absent_re_each_touched_page`.
+- Finding 8: p8-1 says the per-id clause lives in the `craft_ref` cell beside its id.
+- Finding 9: pointer rows are named PT1-PT15.
+- Finding 10: K5 cites the "added tersely" sentence of factory/RULES.md and states the byte figures; no reading is asked.
