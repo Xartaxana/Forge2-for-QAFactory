@@ -34,14 +34,14 @@ Craft page for every stage that has to ask a person, or has to decide whether to
 - Every option carries its price, for example in three lines, worded only from this closed list; the page is its one home, no data file holds a copy and no code checks it. A cost nobody measured is one of these words, never a number; no factory role name stands in a price line.
   - the factory: nothing runs / a record only / a factory command runs, no agent works / one more pass by the factory (<what>) / <stages> run again / the factory reviews it itself
   - you: nothing more / this answer / your work outside: <what> / checks left with you: <which>
-  - the story: stays unverified: <what> / goes to the report as open / delivery ready / not ready / ready after your checks / waits / unchanged / not known
+  - the story: stays unverified: <what> / goes to the report as open / ready from the testing side / not ready from the testing side / ready from the testing side after your checks / waits / unchanged / not known
 
 ### Questions about requirements
 
 - A requirement question carries: the sources quoted with where each is written; at least two readings, each with where it comes from and what changes if it is chosen (which check is written or rewritten, which stays by hand, which bug closes); how blocking it is; and whom the answer concerns. One reading is a decision, not a question. Do not propose a working interpretation in place of the readings: a proposal she skims becomes a silent decision. Her own wording stays open to her and is never written down as a third reading.
 - A plan row that rests on an open question says what each answer does to it, one line per answer, including "not needed".
 - Two tenable readings: ask one question holding both quoted, and go on. A person's own words about what she called a bug are the expectation.
-- When requirements are silent on an expected value, show her how it was BEFORE and how it is NOW; until she answers, the expectation stays open and no value is taken from the code.
+- When requirements and the other named sources (the requirements page says where to look) are silent on an expected value, show her how it was BEFORE and how it is NOW; until she answers, the expectation stays open and no value is taken from the code.
 - A question never carries a proposed default and silence adopts nothing: the readings stand open until she answers.
 
 ### Beyond the requirements, and assumptions
@@ -65,7 +65,7 @@ Whose gap it is (a weak text and its good form):
 - Weak: "cannot fill person.review_recorded. Decide?" A form field she has never seen, a decision she could have made in a sentence.
 - Good: "The review of the two import checks (the oversize check and the format check) is finished and both passed; no real problem was found. What is missing is our own paperwork: the tool that stamps a review as accepted cannot yet verify two technical details. That is a gap in our tooling, not in the checks. I tried the stamping tool again and a second route; both stopped at the same two details. Which should happen?
   (a) pass: the factory records the problem. the factory: a record only. you: nothing more. the story: goes to the report as open.
-  (b) stop. the factory: nothing runs. you: nothing more. the story: not ready."
+  (b) stop. the factory: nothing runs. you: nothing more. the story: not ready from the testing side."
 
 Options with their price (a stand question; her free words were not one of the offered answers):
 
@@ -73,7 +73,7 @@ Options with their price (a stand question; her free words were not one of the o
 - Good: "The checks of this story need a stand and none is confirmed. Your words, 'the staging one should be up by now', are not one of the offered answers, so nothing was recorded and nothing has run. Which should happen?
   (a) prepare the stand: the factory starts it with the command your project names and checks that it answers. the factory: a factory command runs, no agent works. you: nothing more. the story: waits.
   (b) retry: you start the stand and tell me to look again. the factory: nothing runs. you: your work outside: starting the stand. the story: waits.
-  (c) stop. the factory: nothing runs. you: nothing more. the story: not ready."
+  (c) stop. the factory: nothing runs. you: nothing more. the story: not ready from the testing side."
 
 An answer at a stop that was not approval:
 

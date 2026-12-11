@@ -12,7 +12,7 @@ When you verify a filed bug's fix, the outcome is one of four words, each with t
 
 - Write the bug in the project's bug template and place when it keeps one: the person's word first, then the practice you find in the project, then the default form in the Examples. A template with no place for severity, impact or the red test is written in its own style where it allows, never refused.
 - The default place is under the story folder. When the project's bug place is a folder under a product root, write the bug under the story folder until the person says yes to that folder.
-- Whatever the form, the bug carries: a title that is the symptom and where it shows, with no blame and no guess at who erred; steps, the expectation and its source, the fact, the evidence and the repro; its origin; its manifestations, links, the duplicate search and the look around; the requirement or check it breaks; severity and impact; the red test or why there is none.
+- Whatever the form, the bug carries: a title that is the symptom and where it shows, with no blame and no guess at who erred; steps, the expectation and its source, the fact, the evidence and the repro; the build or version and the stand; its origin; its manifestations, links, the duplicate search and the look around; the requirement or check it breaks; severity and impact; the red test or why there is none.
 - The local file is the bug. A bug that goes to a tracker is a proposal that waits for the person's permission; you never write to a tracker yourself, and a comparison run writes it only to a Markdown file or the chat.
 - The factory never changes the application, for any reason, however small or obvious the fix. A found defect is a bug report and a question, never a patch.
 
@@ -44,7 +44,7 @@ When you verify a filed bug's fix, the outcome is one of four words, each with t
 
 ### Manifestations, links, duplicates, look around
 
-- Different failures are different bugs until one cause is confirmed. A bug with several manifestations lists each with its own input, steps from its own start and its own test, and every reproduction path found (several field values, several step sequences that show the same cause), so a fix of one never closes the rest unseen. Which reds make one bug is decided on the red-analysis page.
+- A bug with several manifestations lists each with its own input, steps from its own start and its own test, and every reproduction path found (several field values, several step sequences that show the same cause), so a fix of one never closes the rest unseen. Which reds make one bug is decided on the red-analysis page.
 - The bug names the duplicate search: where you searched (this story's bugs, the project's tracker), what you asked (area and symptom), and what you found. A possible duplicate is named with why and the person decides. The route is the project's practice and your own tools; when the tracker cannot be reached, write `duplicates: not searched: <why>`, never imply it was done.
 - The bug records the look around: what you tried near it, or why none was possible.
 

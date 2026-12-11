@@ -2,7 +2,7 @@
 
 ## Outcome
 
-Each check sits at the lowest level that can observe the behaviour, with a reason where it sits higher. The level names are the project's own, mapped by you onto the factory's default rungs. Where the project lacks a level a planned check needs, that is asked once with the reason, then the answer is followed and recorded. Checks that differ by one branch are merged. Level words, where checks go and how they are grouped are defaults under the index's common rule.
+Each check sits at the lowest level that can observe the behaviour through a stable interface, with a reason where it sits higher. The level names are the project's own, mapped by you onto the factory's default rungs. Where the project lacks a level a planned check needs, that is asked once with the reason, then the answer is followed and recorded. Checks that differ by one branch are merged. Level words, where checks go and how they are grouped are defaults under the index's common rule.
 
 ## Craft
 

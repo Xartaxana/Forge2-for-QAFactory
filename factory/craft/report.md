@@ -12,7 +12,7 @@ Craft page for the stage that writes the final report the person reads.
 
 ### Order, words and numbers
 
-- Write from the decision down, for a reader who does not know the factory's words: open with what changed for the person's task and what the answer is, then verdict, proven, bugs, left with you, skipped by plan, not proven with its cost; the factory's account of itself comes after, in words. A first reason for "not ready" names a requirement, a behaviour or a user, never a receipt.
+- Write from the decision down, for a reader who does not know the factory's words: open with what changed for the person's task and what the answer is, then verdict, proven, bugs, left with you, skipped by plan, not proven with its cost; the factory's account of itself comes after, in words. A first reason for "not ready from the testing side" names a requirement, a behaviour or a user, never a receipt.
 - Every count, verdict and size comes from the factory's facts for this run. A number typed by hand is overwritten by the next run; one with no source is not written. No factory word, internal id or machine state stands where the person reads: a word she never learned (a state, a hash, a stage name) cannot decide anything for her.
 - Repeat the fact; never "see item 2". Each line carries what is needed to read it alone. A risk that matters is not moved to the appendix: detail goes behind it.
 - Say once, briefly, what is proved and needs no action, so that her items stand out. Ask for answers she can give: a choice or a yes or no, never an essay.

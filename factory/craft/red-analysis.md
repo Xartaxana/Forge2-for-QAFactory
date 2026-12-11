@@ -51,9 +51,9 @@ The cause of a red is named from the closed list in `factory/data/red-causes.yam
 
 ### Flaky
 
-- Before a red is called flaky, rerun the suspected test both alone and in its original suite order, at least three times in all, counted across every stage, and name the mechanism; a red only in order points to state shared between tests. Only a suspected test is rerun; a test with no sign of flakiness is never run several times in a row. The project's flaky policy (a project knowledge entry for red analysis, the person's word, or found in the project) replaces the number three. A policy that contradicts testing logic (no rerun at all, one green after a red called flaky) is asked about with the reason; the default holds meanwhile.
+- Before a red is called flaky, rerun the suspected test both alone and in its original suite order, at least three times in all, counted across every stage, and name the mechanism; a red only in order points to state shared between tests. Only a suspected test is rerun several times or in another order; a test with no sign of flakiness is never run several times in a row. The project's flaky policy (a project knowledge entry for red analysis, the person's word, or found in the project) replaces the number three. A policy that contradicts testing logic (no rerun at all, one green after a red called flaky) is asked about with the reason; the default holds meanwhile.
 - Under the number in force it is not flaky yet: the product stays the default.
-- The repair targets the mechanism, never a retry annotation, and is confirmed by reruns of the new bytes, not by one green.
+- The repair targets the mechanism, never a retry annotation, and is confirmed by a series of reruns of the new bytes long enough for the observed failure rate, with the count stated, not by one green.
 - An unfixed flake is not verified. Its obligation is never counted proven, a later green included; the report shows the mechanism and the reruns beside it. Quarantine is the person's call.
 
 ### After a red: the test and its expectation
@@ -93,7 +93,7 @@ Weak and good root cause, one failing check on a room-booking form (the guests f
 
 Grouping:
 
-- Three reds: guests = -1, 0 and `abc` are all accepted. One root cause (no input check on the field), so one bug with three manifestations, each with its input, steps and test. Three bugs would be fixed once and leave two open.
+- Three reds: guests = -1, 0 and `abc` are all accepted. One root cause (no input check on the field), so one bug with three manifestations, each with its input, steps and test. Until the cause was confirmed they were three bugs; as one bug it lists all three inputs, so a fix that handles only one never closes the other two unseen.
 - A fourth red: the date field accepts a past date. A different rule and a different cause; its own bug, linked with "same missing validation layer, suspected, not confirmed".
 
 Changed test after a red (the entry):
@@ -103,4 +103,4 @@ Changed test after a red (the entry):
 
 A flaky case:
 
-- The booking test failed once in four runs. Four isolated runs of that test (counted across the stages) gave one red and three greens; the mechanism: two checks share one booking slot (shared state). No repair has been made yet, so the obligation is not verified: it stays out of "proven" even if a later run is green, and the report shows the mechanism and the four runs. If a repair gives each check its own slot, it is confirmed by three reruns of the new bytes, not by one green.
+- The booking test failed once in four runs. Four reruns of that test (counted across the stages), two alone and two in its original suite order, gave three greens and one red, in suite order; the mechanism: two checks share one booking slot (shared state). No repair has been made yet, so the obligation is not verified: it stays out of "proven" even if a later run is green, and the report shows the mechanism and the four runs. If a repair gives each check its own slot, it is confirmed by a series of reruns of the new bytes long enough for a one-in-four rate, with the count stated (with no fix, three greens in a row still come about four times in ten), not by one green.
