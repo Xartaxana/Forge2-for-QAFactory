@@ -97,7 +97,7 @@ For each requirement answer all four; each "no" becomes a question or a recorded
 - Comments and decisions after the description: the real rule is often a comment weeks later, a reply in a review thread, or a line in the parent. A requirement read only from the description is half a requirement.
 - Attachments: mock-ups, tables and exported specs carry limits, texts and states the description never repeats. An attachment nobody opened is a requirement nobody tests.
 - The parent and the siblings: a sibling may already have changed the same screen; the parent states the rule the child forgets to repeat.
-- Linked bugs: a story often quietly fixes a bug; that bug's steps are the best regression check the story will get.
+- Linked bugs: a story often quietly fixes a bug; that bug's steps are the first check that the bug stays fixed. Confirming a fix is not regression.
 - Neighbouring changes: another change on the same files alters what "before" means; the diff alone does not show it.
 - The data path, not the function name: a story about one action is also about every screen that shows, edits or undoes what it wrote: where the person starts it, where they see its result, where they change or undo it; then follow the data to who reads and who changes it.
 - Two readers of one value: two screens showing one value may read it from different places; a change to one writer and not the other reader is a bug waiting.
