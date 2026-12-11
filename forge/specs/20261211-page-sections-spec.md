@@ -2,6 +2,7 @@
 
 ## Revision r1
 - Lead size fix (40421 B > 40000) -> prose tightened, no key, fork, reader, invariant or trail line dropped -> 1 (goal, checks, variety, free agent, K2, K5, K6), C (Unchanged, answered), E prose, Small choices, Sizes. Pairs, keys, forks, readers, trail byte-identical.
+- Lead: no `<Capital><digit>` in a heading -> node and fork tokens in the A-E and pair headings written out in words -> headings.
 
 Brief: plan forge/specs/20261211-stage-task-and-pages-plan.md, index rows 19a, 38, 43 ("now": owner W-516PKP item 19, W-518PKP). Recon t-10145PKP (this digest), t-10138PKP (rows R1, R2, R4, R6, R7, R16-R18, F7, F10, F13, F14). Form model: forge/specs/20261211-test-design-page-spec.md. Text in A-D is English ASCII, LF. Every anchor below hit once in its file before this draft (trail).
 

@@ -169,22 +169,22 @@ Stand row (refs:A30, slices:A9, slices:A25 and its data criterion leave with b1-
 - REMOVE LINES (each unique in the file): `        "refs:A30",`, `        "slices:A9",`, `        "checks use their own data and clean it up; real data never reaches an artifact",`.
 - OLD (two lines) `        "slices:A22",` + newline + `        "slices:A25"` NEW `        "slices:A22"`.
 
-### A3 read-when (t-10139PKP's line form; plan index rows)
+### d3 read-when (t-10139PKP's line form; plan index rows)
 
-The page serves these actions of the plan index, by row: 5 prepare the stand and its data, or check the stand is fit (`prepare-stand`: the data half of that row, "test data management only a paragraph on stand" in the plan); 11 write an automated test (`write-test`: the test makes, names and removes its data); 12 walk a check by hand (`walk-by-hand`: the pass's accounts and data); 14 build a test framework (`build-framework`: the data layer and its policy); 27 make, mask or isolate test data (new action). The row lists the ids in the actions' table order (F6).
+Plan index rows served: 5 prepare the stand and its data (`prepare-stand`: the data half, "only a paragraph on stand" in the plan); 11 write an automated test (`write-test`); 12 walk a check by hand (`walk-by-hand`: its accounts and data); 14 build a test framework (`build-framework`: the data layer, its policy); 27 make, mask or isolate test data (new). Ids in the actions' table order (F6).
 
-New `actions` row, appended after the `write-report` row (the 21st under F1 (a)), in its neighbours' form:
+New `actions` row after `write-report` (the 21st under F1 (a)):
 ```
     {
       "id": "make-test-data",
       "text": "make, mask or isolate test data"
     }
 ```
-Pointer lines it gives (t-10139PKP form, its index order): `before you make, mask or isolate test data, read: factory/craft/test-data.md`; the lines of `prepare-stand`, `write-test`, `walk-by-hand`, `build-framework` gain `factory/craft/test-data.md` at the row's index place (after stand.md).
+Pointer: `before you make, mask or isolate test data, read: factory/craft/test-data.md`; the four other lines gain the path at its index place (after stand.md).
 
 ## B. Old/new pairs: stand.md, manual-pass.md (N1)
 
-Form: OLD verbatim (in a double-backtick span, the text between the outer spaces). OLD SPAN: whole lines from the line starting with its first quote to the line starting with its last quote, both included. Untouched text stays byte-identical.
+Form: OLD verbatim (in a double-backtick span, the text between the outer spaces); OLD SPAN: whole lines from the line starting with the first quote to the one starting with the last, both included. Untouched text stays byte-identical.
 
 ### Pair b1: stand.md, Outcome
 OLD: `Checks use their own data and clean it up; real data never reaches an artifact; a block`
@@ -194,11 +194,11 @@ NEW: `A block`
 OLD: `is the author's own defect: build the minimum the Then needs, through the API.`
 NEW: `` is the author's own defect: build the minimum the Then needs, the way the `test-data` page says. ``
 
-### Pair b3: stand.md, Craft, the three data rules (moved to A1 verbatim)
+### Pair b3: stand.md, Craft, the three data rules (moved to d1 verbatim)
 OLD SPAN: from `- A check creates and verifies its own deterministic data` to `- Data the project marked as real never reaches an artifact verbatim:` (three lines).
 NEW: `` - The data and accounts a check uses (how they are made, kept apart from other runs and removed, and real data in artifacts) follow the `test-data` page. ``
 
-(Credentials, the evidence of a red captured before cleanup, `check_group`, `parallel_max`, the factory owning data seeding and a case's stand needs stay on `stand`; the page links to them.)
+(Credentials, evidence before cleanup, `check_group`, `parallel_max`, data seeding ownership and a case's stand needs stay on `stand`, linked.)
 
 ### Pair b4: manual-pass.md, Craft, the stated start
 OLD: `from a stated start (build, account, data, screen), each observation tied to its step;`
@@ -208,7 +208,7 @@ NEW: `` from a stated start (build, account, data, screen; the account and data 
 OLD: `- A quoted value that is real personal data is masked in what you write, since evidence outlives the run.`
 NEW: `` - Real personal data in what you write is masked as the `test-data` page says, since evidence outlives the run. ``
 
-(The manual-pass criterion "no workaround of an impossible step; personal data masked" stays: it judges the pass's own writing.)
+(Its criterion "personal data masked" stays: S6.)
 
 ## D. Spec edits
 
