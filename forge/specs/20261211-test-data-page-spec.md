@@ -2,7 +2,7 @@
 
 ## Revision r1
 - Lead size -> prose tightened, no key, fork, reader, edge or trail line dropped -> 1, A-E, Small choices.
-- Lead refs -> headings A1-A3 renamed d1-d3; spec edits d1-d3 renamed x1-x3 (names freed); B1-B3 mentions to b1-b3 -> all sections.
+- Lead refs -> the three section-A headings renamed d1-d3; the spec edits renamed x1-x3 (freeing d1-d3); capital pair mentions lowercased (b1-b3) -> all sections.
 
 Brief: plan forge/specs/20261211-stage-task-and-pages-plan.md (row 27; "now" list W-518PKP, word, scope factory). Recon: forge/specs/recon/20261211-t-10144PKP-test-data-practice.md. Form: forge/specs/20261211-test-design-page-spec.md; read-when: forge/specs/20261211-stage-task-pointer-spec.md (t-10139PKP r0). Default data policy: ideal-test-factory qa-bootstrap-framework SKILL.md step 2 item 5, step 4 item 11. A and B: English ASCII, LF; every OLD hit once before this draft (trail).
 
