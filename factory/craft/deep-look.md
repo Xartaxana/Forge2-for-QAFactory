@@ -8,8 +8,8 @@ The Craft is a set of techniques you choose by the surface and the story's risk;
 - Write the hypothesis before the route: the breakage you expect, the oracle, and the observation that would refute it, all before you capture. A hypothesis with no refuting observation cannot fail: rewrite it until it can.
 - Take one cell per call, with an undisturbed control: change one thing, and look at the same step with no change first. A page that looks the same without the change says nothing about it.
 - Start from the first look's rows (the stage-2 rows): they are observations, never oracles. Go deep where one shows an odd answer or a place it could not reach; do not repeat its pass.
-- The oracle is a requirement, quoted. Where the requirements are silent, the oracle sentence of the axis tells you what to expect, and the silence is a question for the person.
-- The perturbation axes are in `perturbations.yaml`, handed with this page; use them, do not copy them. For each request and field you take, judge which axis fits the surface. A list of axes or an exploration practice the project keeps is read fresh beside them, and each such entry handed to you gets its outcome row (done, or not applicable with why).
+- The oracle is a requirement, quoted. Where the requirements are silent, the "what must hold" of the closest example tells you what to expect, and the silence is a question for the person.
+- Invent the ways to break the flow from what you see in this product: its requests, fields, saves, sessions and its own specifics. The examples below are a start, never a list. A list of such ways the project keeps is read fresh as its practice, and each entry handed to you gets its outcome (done, or not applicable with why).
 - Boundary values and classes on a field you take: one value inside, one at the limit, one beyond, empty, long, 0, a negative, a pasted value. The limit comes from the requirements; where they give none, ask and try 0, -1 and a long number anyway. A silent clamp and a refusal in words are different behaviours: the requirement decides, never what the code happens to do.
 - Capture the state before the action under test and the state that proves the outcome.
 - Go a step at a time: act, look at what is really there (a disabled control, a missing row, an error message are in the page itself, not in a summary of it), then decide the next step.
@@ -45,3 +45,9 @@ A hypothesis written before the capture (a made-up gym-class booking app with a 
 One cell with its control, and a broken answer that never reached the page:
 - "Control: a booking with the class list loading normally shows 12 classes. Cell: the class-list request fails with an error status, set before the click that opens the list. Seen: the page stays blank, no message -- violated; asked, since the requirements do not say what a failed list shows."
 - "The request failure was set after I opened the page, so the list had already loaded: not tried, the broken answer never reached the page. Set it before the open and rerun."
+
+Four ways to break a flow, each with what must hold (a start, not a list):
+- A failed request: the server answers 500, or never answers. The page stays alive, the error is told in words, and nothing is lost silently.
+- Keyed input: type 12 one character at a time, erase the whole value, paste it, type past the limit, try 0 and -1. The value is kept whole, focus stays, and a refusal is in words.
+- A reload right after a save: the page shows what was saved and nothing else.
+- State built as a guest, then sign in: nothing the guest built is lost or doubled.
