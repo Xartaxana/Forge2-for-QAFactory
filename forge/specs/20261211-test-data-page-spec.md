@@ -6,7 +6,7 @@
 
 Brief: plan forge/specs/20261211-stage-task-and-pages-plan.md (row 27; "now" list W-518PKP, word, scope factory). Recon: forge/specs/recon/20261211-t-10144PKP-test-data-practice.md. Form: forge/specs/20261211-test-design-page-spec.md; read-when: forge/specs/20261211-stage-task-pointer-spec.md (t-10139PKP r0). Default data policy: ideal-test-factory qa-bootstrap-framework SKILL.md step 2 item 5, step 4 item 11. A and B: English ASCII, LF; every OLD hit once before this draft (trail).
 
-designer: this file (r0, for Lead acceptance)
+designer: this file (r1, for Lead acceptance)
 manifest-skip: carry -- the dispatch says skipped (craft-page spec, no card carry).
 
 ## 1. Scope, nodes, invariants, variety
@@ -16,7 +16,7 @@ Goal: test data has one home, `factory/craft/test-data.md`: making, naming, isol
 Nodes (disjoint owns; N1 is one commit: a rule leaves `stand` in the commit that lands it on the new page -- RULES Continuity, one home):
 - N1 page, index, pointers, map. owns: /home/user/Forge2-for-QAFactory/factory/craft/test-data.md (new), /home/user/Forge2-for-QAFactory/factory/data/craft-pages.yaml, /home/user/Forge2-for-QAFactory/factory/craft/stand.md, /home/user/Forge2-for-QAFactory/factory/craft/manual-pass.md, /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part2b.md (C2-1 map line; K7 count line under F1 (a)). Text: A, B, x1, x2. Lands after t-10139PKP's N1 (F1 (a)).
 - N2 sets, HELD for the Lead's ruling on F2 (the brief's non-goal gives stage sets to t-10139PKP). owns: /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part3.md (C3-2 table, four `craft` cells). Text: x3. Under F2 (b) x3 moves verbatim into t-10139PKP's revision; under F2 (c) it is dropped.
-- N3 witness. owns: scratchpad/<task>-1/ only; runs /tmp/claude-0/s/677096537136/scratchpad/td-1/witness.py unchanged: `python3 -I <witness.py> <root> forge/specs/20261211-test-data-page-spec.md` (N1 alone: add `test-data.md,stand.md,manual-pass.md,craft-pages.yaml,spec-part2b.md`; the full run, with global counts, after N2).
+- N3 witness. owns: scratchpad/<task>-1/ only; runs /tmp/claude-0/s/677096537136/scratchpad/td-1/witness.py unchanged: `python3 -I <witness.py> <root> forge/specs/20261211-test-data-page-spec.md` (N1 alone: add `test-data.md,stand.md,manual-pass.md,craft-pages.yaml,spec-part2b.md`; full run after N2).
 
 DoD (each node): each OLD, span start and remove line hits once (`grep -cF`) before the edit, 0 after; craft-pages.yaml loads with `json.load`, ids unique, `pages` 16 rows (another page landed first: base rows + 1, the E `json` key read so); witness PASS over E; no byte > 0x7F, no CR in a touched factory file; `wc -c` of the four factory files before and after in the report; `git diff --stat` shows only the node's owns.
 
