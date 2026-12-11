@@ -2,7 +2,7 @@
 
 ## Revision r1
 - Lead fix 1 (40413 B over the 40000 cap) -> wording cut; no key, fork, reader, edge or trail line dropped -> 1, d2, B, E notes, Small choices, Sizes, similar/friction
-- Lead fix 2 (heading `A2.` reads as a card id) -> section renamed `d2. Read-when`; the mechanisms edit, formerly d2, renamed d3 so each d-name is one section; 4 `A2` references and 2 `d2` references updated -> 1, d2, C, D, E notes, Readers, F6
+- Lead fix 2 (heading `A2.` reads as a card id) -> section renamed `d2. Read-when`; the mechanisms edit, formerly d2, renamed d3 so each d-name is one section; 2 headings and 8 references updated (4 `A2` -> `d2`, 2 `d2` -> `d3`, 2 `D1` -> `d1`) -> 1, d2, C, D, E notes, Readers, F6
 
 Brief: plan forge/specs/20261211-stage-task-and-pages-plan.md (v5; "now" list W-518PKP; framework later W-517PKP; index rows 8, 14, 25). Recon: forge/specs/recon/20261211-t-10143PKP-test-doubles-practice.md. Model: forge/specs/20261211-test-design-page-spec.md. Read-when form: forge/specs/20261211-stage-task-pointer-spec.md (t-10139PKP, in flight). Text in A-D: English ASCII, LF.
 

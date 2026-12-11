@@ -351,19 +351,19 @@ Key notes: part2b `gone` "(15 pages, 20 actions)" holds before c4 lands too; und
 
 ## Small choices closed
 
-- S1 title equals H1; row after `stand`; `seeded_set: null` as every row; the common "live assumption" criterion is not repeated (stand carries it, the page sits beside it in every set under F2 (a)).
-- S2 stand's title "Stand: where the checks run, its data and its blocks" stays: data seeding ownership, a case's data needs and `check_group` stay there.
-- S3 no tool, vendor or framework named (the recon's Cypress, Playwright, factory_bot, Faker, Redgate, HashiCorp dropped); privacy law named once as an example; the recon's unconfirmed "named locks" not used; the transaction-rollback caveat kept (an engineering fact, the scout's inference).
-- S4 the moved rules keep their wording verbatim (B3 OLD = A1 text), each gains a "Why".
-- S5 action id `make-test-data`, text from plan row 27; t-10139PKP's id and text form.
-- S6 manual-pass's criterion "personal data masked" stays (it judges the pass's writing, not where the rule lives).
+- S1 title equals H1; row after `stand`; `seeded_set: null`; the common "live assumption" criterion not repeated (stand carries it, beside the page in every set under F2 (a)).
+- S2 stand's title ("its data") stays: seeding ownership, a case's data needs, `check_group` stay there.
+- S3 no tool, vendor or framework named (the recon's Cypress, Playwright, factory_bot, Faker, Redgate, HashiCorp dropped); privacy law once, as an example; the unconfirmed "named locks" unused; the rollback caveat kept (engineering fact, scout's inference).
+- S4 moved rules verbatim (b3 OLD = d1 text), each gains a "Why".
+- S5 action id `make-test-data`, text from plan row 27, t-10139PKP's form.
+- S6 manual-pass's criterion "personal data masked" stays (it judges the pass's writing).
 
-## Sizes (estimate, not verified: no shell; `wc -c` before and after in the report)
+## Sizes (estimate, not verified: no shell)
 
-stand 6160 -> about 5650; manual-pass 8735 -> about 8790; test-data 0 -> about 11900; craft-pages.yaml +about 1600. Per launch: nothing at start (pages come by action, W-515PKP); the pointer grows about 120 bytes (one line, four paths).
+stand 6160 -> about 5650; manual-pass 8735 -> about 8790; test-data about 11900; craft-pages.yaml +about 1600. Start load: nothing (W-515PKP); the pointer about +120 bytes.
 
-similar: four sibling page specs in flight (t-10147PKP, t-10148PKP, test-doubles, test-case) each add a row and an action to craft-pages.yaml and meet the same pinned count and the same set question -- d2 removes the count for all; F2's answer is theirs too.
-friction: t-10139PKP is r0 and pins the index count, so every page spec of this round has an order fork; no shell, so sizes and the base freshness are estimates.
+similar: four sibling page specs in flight (t-10147PKP, t-10148PKP, test-doubles, test-case) add rows and actions and meet the same pinned count and set question -- x2 removes the count for all; F2's answer is theirs too.
+friction: t-10139PKP is r0 and pins the index count: every page spec has an order fork; no shell: sizes and base freshness are estimates.
 
 ## Reading trail
 
