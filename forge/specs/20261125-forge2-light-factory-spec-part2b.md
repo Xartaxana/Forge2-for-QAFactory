@@ -20,6 +20,7 @@ Frame spec part 2b: card bodies of phase 2 (C2-1..C2-8), forge 2 and the light Q
   - manual-pass (C2-4): refs:A18, A19, A21; slices:A7, A8
   - exploration (C2-4): no digest row; rests on A26 (its page rules; the A20 reading "nothing broke needs the tried table" is dropped by A26 NOT ASKED)
   - deep-look (C2-4, A26): refs:A20
+  - test-design (W-505PKP): no digest row; the techniques of `requirements`, `check-selection` and `deep-look` moved to one page
   - stand (C2-4, F22): refs:A29, A30; slices:A9, A22, A25
   - red-analysis (C2-5): refs:A31 (vocabulary home `factory/data/red-causes.yaml`, C3-3); slices:A11, A15, A16
   - bug (C2-5): refs:A32; slices:A17
