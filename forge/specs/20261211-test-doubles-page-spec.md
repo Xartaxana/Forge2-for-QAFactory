@@ -339,10 +339,10 @@ Key notes: `actions` and `read_when` (d2) hang on F1, so unkeyed; under F1 (a) N
 
 ## Sizes (estimate, not verified: no shell; `wc -c` before and after)
 
-automate 8253 -> about 7.3 KB; test-code 17845 -> about 17.5 KB; test-doubles 0 -> about 11.5 KB; craft-pages.yaml 15059 -> about 15.9 KB. This draft: about 33 KB (`wc -c forge/specs/20261211-test-doubles-page-spec.md`).
+automate 8253 -> ~7.3 KB; test-code 17845 -> ~17.5 KB; test-doubles ~11.5 KB; craft-pages.yaml 15059 -> ~15.9 KB. This draft r1: ~39.3 KB (Lead's r0 `wc -c` 40413 less the r1 cuts, `estimate`).
 
-similar: manual-pass's mock line restates the base and real-side rules (F5); check-selection's "the defect must not be mocked away" (Seed the defect) is a plan check, not a second home -- unchanged; red-analysis lists the clock among what a run does not control -- a cause, not a control rule, unchanged.
-friction: the read-when field is in flight (t-10139PKP), so the row's shape and the action ids hang on landing order (F1); t-10139PKP's E pins 15 rows, which every new page breaks.
+similar: manual-pass's mock line (F5); check-selection's "mocked away" (a plan check) and red-analysis's clock (a cause) are not second homes, unchanged.
+friction: `read_when` in flight, so the row's shape and ids hang on landing order; t-10139PKP's E pins 15 rows (F1).
 
 ## Reading trail
 

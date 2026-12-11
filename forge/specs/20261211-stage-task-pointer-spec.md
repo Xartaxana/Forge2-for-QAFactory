@@ -21,7 +21,7 @@ Nodes (disjoint owns, paths from /home/user/Forge2-for-QAFactory; one PR, RULES 
 - N1 data. owns: factory/data/craft-pages.yaml (d1), factory/data/assignments.yaml (new, d2), forge/mechanisms.json (d3).
 - N2 spec edits (B). owns, in forge/specs/: 20261125-forge2-light-factory-spec-part2b.md (C2-1, C2-5), 20261125-forge2-light-factory-spec-part3.md (C3-2), 20261125-forge2-light-factory-spec-part3b.md (C4-1, C4-2), 20261126-forge2-light-factory-spec-part6.md (A26), 20261126-forge2-light-factory-spec-part8.md (A28), 20261125-forge2-light-factory-spec.md (section 1, AR-8 and AR-10 lines).
 - N3 witness: /tmp/claude-0/s/677096537136/scratchpad/td-1/witness.py unchanged, `python3 -I <witness.py> <root> forge/specs/20261211-stage-task-pointer-spec.md`; no second reader.
-- After N1, in their own nodes: the page specs test-data, impact-analysis, api-and-contract, test-doubles, test-case each add a page row with `read_when` and the `actions` rows it lacks; K7 holds at any count; one that changes an existing page's `read_when` lists this spec's E key among its readers.
+- After N1, in their own nodes: page specs test-data, impact-analysis, api-and-contract, test-doubles, test-case add their page rows with `read_when` and the `actions` rows they lack (K7 at any count); one changing an existing page's `read_when` lists this E key as a reader.
 
 DoD: N1 -- both data files load with `json.load`; witness PASS on the factory keys (ASCII, no CR); `git diff --stat` shows only the N1 files; `wc -c` of craft-pages.yaml before/after and of the pointer rendered from section 2 in the report; the `size` job command green. N2 -- each OLD hits once (`grep -cF`) before, 0 after; witness PASS; the `refs` job command green; no factory/ byte changed.
 
