@@ -14,7 +14,7 @@ Nodes (disjoint owns; one PR; N2's spec edits naming the page land in the commit
 - N2 five pages and sets. owns: /home/user/Forge2-for-QAFactory/factory/craft/{check-selection,requirements,deep-look,test-code,exploration}.md, /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part3.md (C3-2), /home/user/Forge2-for-QAFactory/forge/specs/20261126-forge2-light-factory-spec-part6.md (A26 C3-2 line). Text: B, D1, D3.
 - N3 witness (the page critic, plan phase 4). owns: scratchpad/<task>-1/ only; produces the witness output over E.
 
-DoD (each node): each OLD hits once with `grep -F` before the edit, 0 after; each E `present` key hits; craft-pages.yaml parses as JSON, 15 rows, ids unique (N1); no byte > 0x7F, no CR in a touched factory file; `wc -c factory/craft/*.md` before/after in the report. Invariants -> check: one home per rule (BOOT 2) -> E global counts; a path a role needs is given to it (RULES Contracts) -> D1/D3 sets hold the page wherever a page points to it; producer and readers in one commit (RULES Continuity) -> one PR, ORDER; every form a default (RULES Universality) -> E `read it fresh at each use`; expectation never from code (P20) -> E `never from what the code happens to do`; no id or forge reference in a page (W-496PKP) -> E `absent_re`; every-stage text added tersely (RULES Writing factory code) -> sizes reported.
+DoD (each node): each OLD hits once with `grep -F` before the edit, 0 after; each E `present` key hits; craft-pages.yaml parses as JSON, 15 rows, ids unique (N1); no byte > 0x7F, no CR in a touched factory file; `wc -c factory/craft/*.md` before/after in the report. Invariants -> check: one home per rule (BOOT 2) -> E global counts; a path a role needs is given to it (RULES Contracts) -> D1/D3 sets hold the page wherever a page points to it; producer and readers in one commit (RULES Continuity) -> one PR, ORDER; every form a default (RULES Universality) -> E `read it fresh at each use`; expectation never from code (P20) -> E `never from what the code happens to do`; no id or forge reference in a page (W-496PKP) -> E `absent_re`; every-stage text added tersely (RULES Writing factory code) -> sizes reported.; AR-8 (context hands the stage its pages) -> D1/D3; AR-10 (every check in the stage's page before work) -> the row's criteria judge plan and tests, both sets hold the page (D1); base 630788d carries origin/main 4b44fcb: yes
 
 test: (strongest first) witness over E, all touched files (N3) | expected from: this spec E, plan success 1-2. The live role run (plan phase 5) is outside this spec.
 
@@ -259,7 +259,7 @@ NEW (two lines):
 OLD: `` Test-design techniques and perturbations are not used here: they belong to the `deep-look` page. ``
 NEW: `` Test-design techniques and perturbations are not used here: they belong to the `test-design` and `deep-look` pages. ``
 
-Unchanged, answered (siblings axis 1, recon Q1): red-analysis (Look around uses neighbours, defines nothing; its `test-case` sentence: F2), bug (input shrinking, not a selection technique), manual-pass ("vary the start", shared with deep-look and red-analysis: an analog reported, another zone), report (names techniques used), levels and automate ("boundary" = execution or contract boundary).
+Unchanged, answered (siblings axis 1, recon Q1): red-analysis (Look around uses neighbours, defines nothing; its `test-case` sentence: F2), bug (input shrinking, not a selection technique), manual-pass ("vary the start", shared with deep-look and red-analysis: an analog reported, another zone), report (names techniques used), levels and automate ("boundary" = execution or contract boundary).; requirements, Techniques for sources (Error guessing from history says where to search the area's earlier bugs while sources are collected, a reading use; Risk-based selection is reading depth, not a choice of examples); levels (its Merge example applies its own merge rule)
 
 ## C. craft-pages.yaml row (N1)
 
@@ -309,35 +309,183 @@ OLD `` the launch row `explore` (A36) = exploration, deep-look; `` NEW `` the la
 ```json
 {
  "factory/craft/test-design.md": {
-  "headings_in_order": ["## Outcome", "## Craft", "## How checked", "## Examples"],
-  "present": ["not generated yet: the rules your work is checked against will be listed here.", "just below, at and just above", "only an ordered range has edges", "what the page checks against what the server checks", "one invalid value per attempt", "names the columns left out", "a move from the end state", "cover every pair of values", "read it fresh at each use", "never from what the code happens to do", "never a list to finish", "counts computed twice", "a usage scenario is a long route"],
-  "absent_re": ["[A-Z]+-[0-9]+", "forge/", "amend:"]
+  "headings_in_order": [
+   "## Outcome",
+   "## Craft",
+   "## How checked",
+   "## Examples"
+  ],
+  "present": [
+   "not generated yet: the rules your work is checked against will be listed here.",
+   "just below, at and just above",
+   "only an ordered range has edges",
+   "what the page checks against what the server checks",
+   "one invalid value per attempt",
+   "names the columns left out",
+   "a move from the end state",
+   "cover every pair of values",
+   "read it fresh at each use",
+   "never from what the code happens to do",
+   "never a list to finish",
+   "counts computed twice",
+   "a usage scenario is a long route",
+   "compare them.",
+   "check what is left once the flow ends",
+   "- misses: what the product never claims.",
+   "what each value must give comes from the requirements"
+  ],
+  "absent_re": [
+   "[A-Z]+-[0-9]+",
+   "forge/",
+   "amend:"
+  ]
  },
  "factory/craft/check-selection.md": {
-  "present": ["defined once on the `test-design` page", "depth follows risk", "### where bugs hide at planning", "check an access rule per role", "- focus and partial input:", "the changed branches of the diff", "three values at each edge", "the negative twin"],
-  "gone": ["Boundary value analysis:", "Equivalence partitioning:", "State transitions: for anything", "one partition per column the plan kept", "Pairwise: for options", "Use-case flows:", "Error guessing: from", "(see invalid values below)", "- Edges of input:", "- Seams between features:", "- Migrations and old data:", "Time moves what", "forgotten for the others: check", "a check at it and beyond it", "(look for each while planning)"]
+  "present": [
+   "defined once on the `test-design` page",
+   "depth follows risk",
+   "### where bugs hide at planning",
+   "check an access rule per role",
+   "- focus and partial input:",
+   "the changed branches of the diff",
+   "by its rule on the `test-design` page, and does each name its occasion",
+   "the negative twin"
+  ],
+  "gone": [
+   "Boundary value analysis:",
+   "Equivalence partitioning:",
+   "State transitions: for anything",
+   "one partition per column the plan kept",
+   "Pairwise: for options",
+   "Use-case flows:",
+   "Error guessing: from",
+   "(see invalid values below)",
+   "- Edges of input:",
+   "- Seams between features:",
+   "- Migrations and old data:",
+   "Time moves what",
+   "forgotten for the others: check",
+   "a check at it and beyond it",
+   "(look for each while planning)",
+   "redraws the page on each key",
+   "by the rule each technique gives",
+   "A boundary the text is silent on"
+  ]
  },
  "factory/craft/requirements.md": {
-  "present": ["defined on the `test-design` page", "the text does not fix is a branch or a question", "- cause and effect:", "- work an example by hand:"],
-  "gone": ["- Equivalence partitioning:", "at and just beyond each edge", "each column is a branch", "- State transitions:", "- Create, read, update, delete per object:", "- The negative of every rule:"]
+  "present": [
+   "defined on the `test-design` page",
+   "the text does not fix is a branch or a question",
+   "- cause and effect:",
+   "- work an example by hand:",
+   "- limits and cases nobody wrote:"
+  ],
+  "gone": [
+   "- Equivalence partitioning:",
+   "at and just beyond each edge",
+   "each column is a branch",
+   "- State transitions:",
+   "- Create, read, update, delete per object:",
+   "- The negative of every rule:"
+  ]
  },
  "factory/craft/deep-look.md": {
-  "present": ["as the `test-design` page says, one invalid value per attempt", "a silent clamp and a refusal in words", "the places are listed once on the `test-design` page", "key it one character at a time", "each its own attempt from the same start", "- error messages: bring up each error message"],
-  "gone": ["one value inside, one at the limit, one beyond", "try 0 and -1. The value", "- Seams between features:", "- Shared mutable state:", "- Counts computed twice:", "may lead the look: a long route"]
+  "present": [
+   "as the `test-design` page says, one invalid value per attempt",
+   "a silent clamp and a refusal in words",
+   "the places are listed once on the `test-design` page",
+   "key it one character at a time",
+   "each its own attempt from the same start",
+   "- error messages: bring up each error message"
+  ],
+  "gone": [
+   "one value inside, one at the limit, one beyond",
+   "try 0 and -1. The value",
+   "- Seams between features:",
+   "- Shared mutable state:",
+   "- Counts computed twice:",
+   "may lead the look: a long route"
+  ]
  },
  "factory/craft/test-code.md": {
-  "present": ["id=\"limit-minus-one\"", "four cases, one parametrised test", "come from its check and the `test-design` page", "a transition table with one executor"],
-  "gone": ["One setup and action, three cases"]
+  "present": [
+   "id=\"limit-minus-one\"",
+   "six cases, one parametrised test",
+   "come from its check, which chose them by the `test-design` page",
+   "a transition table with one executor",
+   "id=\"lower-limit-plus-one\""
+  ],
+  "gone": [
+   "One setup and action, three cases"
+  ]
  },
- "factory/craft/exploration.md": {"present": ["belong to the `test-design` and `deep-look` pages"], "gone": ["belong to the `deep-look` page."]},
- "factory/data/craft-pages.yaml": {"json": {"pages": 15, "row": {"id": "test-design", "file": "factory/craft/test-design.md", "stages": [], "statements": [], "seeded_set": null}}},
+ "factory/craft/exploration.md": {
+  "present": [
+   "belong to the `test-design` and `deep-look` pages"
+  ],
+  "gone": [
+   "belong to the `deep-look` page."
+  ]
+ },
+ "factory/data/craft-pages.yaml": {
+  "json": {
+   "pages": 15,
+   "row": {
+    "id": "test-design",
+    "file": "factory/craft/test-design.md",
+    "stages": [],
+    "statements": [],
+    "seeded_set": null
+   }
+  }
+ },
  "forge/specs/20261125-forge2-light-factory-spec-part3.md": {
-  "present": ["| requirements, questions, test-design |", "| requirements, check-selection, test-design,", "| test-case, test-design, test-code,", "| red-analysis, bug, test-design, test-case, questions, stand |", "the `test-design` page in each set"],
-  "gone": ["| requirements, questions | G1.1", "| requirements, check-selection, levels,", "| test-case, test-code,", "| red-analysis, bug, questions, stand |"]
+  "present": [
+   "| requirements, questions, test-design |",
+   "| requirements, check-selection, test-design,",
+   "| test-case, test-design, test-code,",
+   "| red-analysis, bug, test-design, test-case, questions, stand |",
+   "the `test-design` page in each set"
+  ],
+  "gone": [
+   "| requirements, questions | G1.1",
+   "| requirements, check-selection, levels,",
+   "| test-case, test-code,",
+   "| red-analysis, bug, questions, stand |"
+  ]
  },
- "forge/specs/20261126-forge2-light-factory-spec-part6.md": {"present": ["= exploration, deep-look, test-design (w-505pkp);"], "gone": ["(A36) = exploration, deep-look;"]},
- "forge/specs/20261125-forge2-light-factory-spec-part2b.md": {"present": ["- test-design (w-505pkp): no digest row"]},
- "global_counts": {"boundary value": {"test-design.md": ">=1", "others": 0}, "decision table": {"test-design.md": ">=1", "others": 0}, "state transition": {"test-design.md": ">=1", "test-code.md": 1, "others": 0}}
+ "forge/specs/20261126-forge2-light-factory-spec-part6.md": {
+  "present": [
+   "= exploration, deep-look, test-design (w-505pkp);"
+  ],
+  "gone": [
+   "(A36) = exploration, deep-look;"
+  ]
+ },
+ "forge/specs/20261125-forge2-light-factory-spec-part2b.md": {
+  "present": [
+   "- test-design (w-505pkp): no digest row"
+  ]
+ },
+ "global_counts": {
+  "boundary value": {
+   "test-design.md": ">=1",
+   "others": 0
+  },
+  "decision table": {
+   "test-design.md": ">=1",
+   "others": 0
+  },
+  "state transition": {
+   "test-design.md": ">=1",
+   "test-code.md": 1,
+   "others": 0
+  },
+  "just below, at and just above": {
+   "test-design.md": 1,
+   "others": 0
+  }
+ }
 }
 ```
 
@@ -376,6 +524,9 @@ Before -> after: check-selection ~24.5 -> ~19.5 KB; requirements ~19.5 -> ~18.8;
 ## Reading trail
 
 Read whole: the brief; recon t-10117PKP, t-10118PKP; factory/craft check-selection, requirements, deep-look, test-code, exploration, red-analysis, manual-pass; craft-pages.yaml; factory/RULES.md; part3 C3-1 head and C3-2; part2b C2-1, C2-6; part6 A26 amends; part10 A32. Grep: BOOT.md provisions; frame Variety walk; siblings.md axis 1; owner-words W-505PKP, W-506PKP; refs digest A8, A12, A15, A20; `boundar|equivalen|transition|decision table` over factory/craft (23 lines); bug.md; `test-design` (16 files; 2 in READER_ROOTS less RECORDS); `deep-look` over forge (61; control); `test-case` in spec parts (5); carry.py, mechanisms.json, test_carry.py, dispatch.py READER_ROOTS. Every OLD, span start and remove-line start: Grep regex with escapes, one hit each (check-selection 5 + 13 + 2, requirements 4, deep-look 5 + 1, test-code 3, exploration 1, part3 5, part6 1, part2b 1). Not run: `wc -c` (no shell).
+
+## Amendments from the plan critic t-10120PKP (applied by the Lead, 11.12.2026)
+Review: forge/specs/reviews/20261211-test-design-spec-review.md. Findings 1-12 apply as written there (each OLD/NEW pair or inserted line); where a finding and sections A-D overlap, the finding wins. Finding 13: the 'Unchanged, answered' line gains the review's text; the 'vary the start' analog goes to the work list as its own record. Finding 14: section 1's invariants gain the review's text. Finding 15: applied to section E above. No architecture change: the Lead checks the fixes (COORDINATOR, Critic gate), no repeat plan critic.
 
 ## Lead's rulings (11.12.2026, owner asleep: decided by the Lead, until the owner's word)
 F1 (a), F2 (a), F3 (a), F4 (a), F5 (a), F6 (a), F7 (a): each recommendation taken. Plan success 1 counts definitions on test-design and the pointing pages; test-code's transition-table pattern is a code pattern (F5), not a second definition.
