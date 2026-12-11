@@ -96,6 +96,20 @@
       "seeded_set": null
     },
     {
+      "id": "test-design",
+      "file": "factory/craft/test-design.md",
+      "title": "Test design: choose the examples by technique, for a reason the story gives",
+      "stages": [],
+      "statements": [],
+      "critic_criteria": [
+        "each technique a plan uses names its occasion in the story, and a case or test that adds a technique its check did not name names its own; a technique with no occasion, or a list of techniques covered for its own sake, is a finding",
+        "a boundary check stands on an ordered range only, with the values just below, at and just above each edge it takes; an edge copied from the text with no look for the product's own limits is a note",
+        "each invalid value is tried on its own, every other input valid; two invalid values in one attempt is a finding",
+        "the decision-table columns the plan left out are named"
+      ],
+      "seeded_set": null
+    },
+    {
       "id": "levels",
       "file": "factory/craft/levels.md",
       "title": "Levels: check at the lowest level where the behaviour shows",
