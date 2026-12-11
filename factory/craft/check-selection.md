@@ -41,45 +41,26 @@ Every requirement has a check or is set aside with a reason. Each check rests on
 
 ### Techniques
 
-Choose examples by consequential outcomes: equivalence classes and boundaries first, meaningful combinations where conditions interact, deeper passes where a signal justifies them. Valid partitions may share one check, when each outcome is observable and its failure distinguishable; invalid values never share one attempt (see invalid values below). An economical check with equivalent evidence is accepted; there is no prescribed number of inputs or cases.
+The techniques of choosing examples are defined once on the `test-design` page, each with its occasion, its rule, what it misses and its common mistake. Here they choose the plan's examples.
 
-- Where the order of events changes the result (a status, a resume, a retry, two writers of one thing), model it before choosing examples: name the start state, the events, the transition conditions and the property that must hold; enumerate the orders inside the model's bound with the shortest sequence that would show a failure; check the fitting sequences with the project's own means; say what the model enumerated and which combinations stayed outside it.
-- Boundary value analysis: for each range, just below, at and just above each edge; name the partition of each. Boundary and negative checks go on meaningful edges and refusals, by scope and risk, at and beyond each edge.
-- Equivalence partitioning: one partition per class that behaves differently. Inputs with the same steps that differ only in the value entered and expected are one check with a table of values. Equivalence by consequence: two inputs share a partition only if the same Then holds for both; when a Then differs, split it.
-- State transitions: for anything with a status, each allowed move, the forbidden move, and a move from the end state.
-- Invalid values: send each invalid value on its own, every other input valid, with its own assertion, so a first refusal never hides a missing second one; such attempts may live in one case.
-- Decision tables: when conditions combine, one partition per column the plan kept; name the rest as left out. For a changed condition joined by and/or, choose a pair of examples per condition where only that condition flips and the outcome flips.
-- Settings with a few states: a changed toggle, switch or other setting is checked in every state it can take.
-- Pairwise: for options that combine (role, state, setting) cover every pair of values; say that combinations of three or more stay unchecked; for the factors marked risky raise the strength (triples and up), not the full product unless it is small.
-- Use-case flows: the main flow, then each alternate and exception flow from the same start; an alternate the requirements name that no check walks is a gap.
-- Error guessing: from the area's earlier bugs and the hypothesis: the input that broke before, the forgotten refusal, the double submit.
+- Choose examples by consequential outcomes: classes and edges first, meaningful combinations where conditions interact, deeper passes where a signal justifies them. Each technique the plan uses names its occasion in the story and the requirement it serves. An economical check with equivalent evidence is accepted; there is no prescribed number of inputs or cases.
+- Depth follows risk: at critical depth take each technique the story gives an occasion for by its full rule; at normal and low depth take fewer examples, chosen by meaning and risk, and say which were left and why.
 - One requirement per Then, many Thens per check. A check asserts its own requirements only.
 - The negative twin: for each Then that something happens, add what must stay unchanged (the neighbouring record, another user's data); apply it to every write, delete and send.
 - Take the walked path: steps follow the path the first look at the product walked or an equivalent one, and a step off it says why.
 - Every function of the story is walked by a check that goes through it as a person does and records every oddity on the way.
 
-### Where bugs hide (look for each while planning)
+### Where bugs hide at planning
 
-- Edges of input: the field's limits (the maximum, one past it) and the classes that fit its type: empty, one character, spaces only, a value with a separator, a pasted value, a multi-digit value typed one key at a time.
-- Focus and partial input: a field that goes to the server or redraws the page on each key loses what was typed; its Then is the value kept whole and the field still in focus.
-- Empty, many, repeated, reordered: nothing, one, a page and a half; the same action twice; the steps in another order.
-- The interrupted operation: cancel halfway, reload mid-save, a second click before the first answer, the back button after submit.
-- Permissions and roles: a permission refusal is two Thens, the denied call and an allowed call by the same account proving the account works. A new action is checked for the role that asked and forgotten for the others: check an access rule per role the product distinguishes, as parameters of one check where enough; never invent a role from the code. For each new or changed read or write of a record by its id, repeat the call as a second account of the same role with the first account's id, at the API and not only on screen; expect a refusal and the record unchanged.
-- Server-written values: a stamp or count written later needs a tolerance from the requirements and a "cannot tell" outcome; if the write follows the response, its upper bound is never the moment the call returned. Time moves what "today" and "after" mean: midnight, month ends, time zones, daylight saving.
+The places where bugs hide are listed once on the `test-design` page; look for each of them while planning. What some of them ask of a plan, and places only a plan meets:
+
+- Focus and partial input: its Then is the value kept whole and the field still in focus.
+- Permissions and roles: a permission refusal is two Thens, the denied call and an allowed call by the same account proving the account works. Check an access rule per role the product distinguishes, as parameters of one check where enough; never invent a role from the code. For each new or changed read or write of a record by its id, repeat the call as a second account of the same role with the first account's id, at the API and not only on screen; expect a refusal and the record unchanged.
+- Server-written values: a stamp or count written later needs a tolerance from the requirements and a "cannot tell" outcome; if the write follows the response, its upper bound is never the moment the call returned.
 - Shared data: where the stand cannot be reset, a check reads only its own uniquely marked records; a global count or bulk data is fragile, so plan it on its own data or say why not.
 - Order between checks: a Then that only makes sense after another check says which one.
 - Look-alike outcomes: two failures can show the same message; a Then that reads only the message cannot tell a refusal from a crash, so it reads a second signal as well.
-- Silent loss: a saved value quietly trimmed, a second record overwritten, a notification never sent. Read the stored state back, not the screen that confirmed it.
 - The changed branches of the diff: each new condition, early return or moved check is a place the old behaviour can break; before you stop, lay the changed branches beside the checks, because a branch with no check and no reason is a hole in the plan.
-- Seams between features: where changed code hands data to code it did not change, such as a new field the old consumer ignores or a format the reader does not expect.
-- Shared mutable state: caches, singletons, counters, a record two screens edit; the bug appears only when two paths touch it.
-- Concurrency and order: double submit, two tabs, a retry after a timeout, a background job racing the request.
-- Failure of a dependency: each request the flow makes can fail; what does the person see when it does?
-- Migrations and old data: records written before the change meet the new code.
-- Flags and configuration: each switch doubles the paths and the off path is the one nobody tests.
-- The second time and the undo: running the new flow twice, or undoing it, finds idempotency and cleanup bugs.
-- What the flow leaves behind: data a flow creates (a draft, a file, a scheduled job) and never removes grows until a limit trips; plan a check for it.
-- Counts computed twice: totals, percentages and page counts built in two places drift apart by one; compare them.
 - Appearance is cheap, behaviour is not: colour, badge and icon state rarely earn end-to-end code; the behaviour does.
 - A norm row (a rule the project states as its norm) does not wait for a question about the norms list: the norm is its oracle.
 
@@ -96,10 +77,10 @@ Choose examples by consequential outcomes: equivalence classes and boundaries fi
 
 Ask each of these of your own plan, as the critic will:
 
-- Does every sentence, field and branch of the sources have a requirement, and does any requirement fold two behaviours into one? A boundary the text is silent on (empty, maximum, the second time) with no branch and no question is a gap in the requirements behind your checks.
+- Does every sentence, field and branch of the sources have a requirement, and does any requirement fold two behaviours into one? A limit or case the text is silent on (empty, maximum, the second time) with no branch and no question is a gap in the requirements behind your checks.
 - Seed the defect: plant the defect of each check's hypothesis at its place. Does the Then fail? If not, the check is weak. A negative check needs proof its branch is reachable; a permission refusal needs an allowed call by the same account and the reason a source names; the data must tell the outcomes apart; the defect must not be mocked away.
 - Are cases one branch apart merged, and does a check on a high rung say whether a lower level is possible, as the levels page asks?
-- Does the plan's declared technique show up in the data? Where a requirement has a limit, is there a check at it and beyond it; where it has classes, one of each?
+- Does each technique the plan declares show up in the data by its rule on the `test-design` page, and does each name its occasion in the story?
 - Is every Given the stand may lack written as a precondition with a giver?
 - Is a Then contradicted by another source (comments, out-of-scope notes, the parent)? Then it goes to a question with both quotes; a value taken from a precedent with no named, quoted source is unknown, not an assertion. Does a Then read from a response name a field the response really has (when the shape cannot be read, say unverified, never pass)?
 - Does a Then answer its own requirement and not another's, and does a time-fork Then follow the server-written values rule?

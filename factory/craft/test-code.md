@@ -35,6 +35,7 @@ Forms on this page (where tests live, their layout, names, markers, how paramete
 - A test file another group of this stage is changing is not yours: put your check in a new file beside it, named and placed by the project's norms; your own file stays yours in repair rounds.
 - A check that fails and then passes on a rerun is never a pass: report both outcomes with their evidence and hand it on as a suspected flaky test; whether it is flaky is decided on the red-analysis page. A rerun after a visible stand obstacle was found and cleared is not this case (the stand page keeps its own rule for it).
 - An expected value that depends on the current date or time, the time zone, the locale or randomness uses the project's clock or seed hook, or is computed from the same input the product used; never a literal that holds only on the day it was written.
+- The values a test takes come from its check, which chose them by the `test-design` page; each invalid value is its own parameter, named by its id, with the rest valid; several values through one setup and action are one parametrised test, as above.
 - Each value an assertion depends on is set or named in the test itself; builders and fixtures supply only what no assertion reads.
 - Assert the returned value or the changed state. Assert a call when the call is the requirement (a message sent, a cache hit), or, as weaker proof said as such, when neither the real collaborator nor a fake can be used. Use the real collaborator or a fake before a stub or mock.
 - A run is judged by what it ran: a run with zero tests executed is no pass, whatever its preflight said; a result names the build and commit it ran on, and evidence bound to another build is stale for this one.
@@ -47,13 +48,16 @@ Not generated yet: the rules your work is checked against will be listed here.
 
 A runner and a language below are examples only; the project's own decide.
 
-One setup and action, three cases, one parametrised test; each parameter id names its case, the count is asserted before unpacking, and the refusal check carries a control (a profile form whose display name has a length limit):
+One setup and action, six cases, one parametrised test; each parameter id names its case, the count is asserted before unpacking, and the refusal check carries a control (a profile form whose display name takes 1 to 40 characters; both edges are taken, the empty name being the value below the lower one):
 
 ```python
 @pytest.mark.parametrize("name, expected", [
+    pytest.param("a" * 39, "accepted",  id="limit-minus-one"),
     pytest.param("a" * 40, "accepted",  id="limit"),
     pytest.param("a" * 41, "too_long",  id="limit-plus-one"),
     pytest.param("",       "required",  id="empty"),
+    pytest.param("a",      "accepted",  id="lower-limit"),
+    pytest.param("aa",     "accepted",  id="lower-limit-plus-one"),
 ])
 def test_display_name_rules(profile_api, name, expected):   # profile_api: a fresh profile per case
     before = profile_api.read_name()                        # base read before the action

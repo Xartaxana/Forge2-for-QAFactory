@@ -69,7 +69,7 @@ For each requirement answer all four; each "no" becomes a question or a recorded
 - Implicit conditions: who may do it, in which state, on which data, from which screen. A requirement without "for whom" usually breaks for someone.
 - Roles in the plural: "the user" in a product with admins, owners and guests is several requirements, each with its own refusal.
 - Failure and refusal: requirements describe success; bugs live in a failed call, a refused input, an ended session, a dropped network. Silence about failure is a question.
-- Boundaries nobody wrote: empty, one, many, maximum, zero, negative, duplicate, twice, another order. Each is a branch or a question.
+- Limits and cases nobody wrote: empty, one, many, maximum, zero, negative, duplicate, twice, another order. Each is a branch or a question.
 - Defaults: what a screen shows before anyone touches it, and what a missing value becomes, is a requirement the text leaves to the developer.
 - Units and formats: dates, time zones, currencies, separators and units the text names once and the code reads in many places.
 - State-dependent behaviour: anything with a status has transitions the text forgot: back, cancel, retry, the forbidden move.
@@ -81,13 +81,8 @@ For each requirement answer all four; each "no" becomes a question or a recorded
 
 ### Techniques (read as: what a limit or class the text does not fix is a question)
 
-- Equivalence partitioning: split each input and condition into classes that behave alike; every class is a branch with its own expected result.
-- Boundary values: for every range, length or count name the values at and just beyond each edge; a boundary the text does not fix is a question.
-- Decision tables: when conditions combine, write the table; each column is a branch; an empty cell is a question, never a guess.
-- State transitions: for anything with statuses list states, events and forbidden transitions; each arrow is a requirement, each missing arrow a question.
+- The techniques of choosing examples are defined on the `test-design` page. Read the text with each that fits: every class is a branch with its own expected result; an edge, a combination of conditions, a state's move or an operation on an object that the text does not fix is a branch or a question, never a guess; for each "can" ask who cannot, for each "must" what happens when it is not met.
 - Cause and effect: for each sentence ask what makes it happen, what the person sees, what changes in the data; a missing cause or effect is a question.
-- Create, read, update, delete per object: ask whether each is said; the unsaid one is a branch or a question.
-- The negative of every rule: for each "can", who cannot and what they see; for each "must", what happens when it is not met.
 - Requirement smells: "fast", "user-friendly", "as needed", "etc.", "and/or", "should" hide an untestable requirement; each is a question with two readings.
 - Say it as a user story: who, what, why; a missing who or why marks a gap. Apply it to sentences that read well but name no actor.
 - A criterion written as one example ("3 items at 10 show 30") illustrates a rule: write the rule as a reading to confirm, and check its branches and boundaries, not only the example's value.
