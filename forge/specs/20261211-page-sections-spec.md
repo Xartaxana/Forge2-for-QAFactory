@@ -1,4 +1,7 @@
-# Spec: sections for the regression, bug and test design pages (t-10151PKP, designer draft r0)
+# Spec: sections for the regression, bug and test design pages (t-10151PKP, designer draft r1)
+
+## Revision r1
+- Lead size fix (40421 B > 40000) -> prose tightened, no key, fork, reader, invariant or trail line dropped -> 1, E, Small choices, Sizes.
 
 Brief: plan forge/specs/20261211-stage-task-and-pages-plan.md, index rows 19a, 38, 43 ("now": owner W-516PKP item 19, W-518PKP). Recon t-10145PKP (this digest), t-10138PKP (rows R1, R2, R4, R6, R7, R16-R18, F7, F10, F13, F14). Form model: forge/specs/20261211-test-design-page-spec.md. Text in A-D is English ASCII, LF. Every anchor below hit once in its file before this draft (trail).
 
@@ -7,7 +10,7 @@ manifest-skip: none
 
 ## 1. Scope, nodes, invariants, variety
 
-Goal: the regression page says how to run a regression on a person's request; the bug page says how to reproduce a report from outside (a production problem included) and how to re-check stale open bugs; the test design page gains the six techniques in its own form (Pays / Rule / Misses / Mistake), flags by extending its settings section and data lifecycle by one sentence on its create-read-update-delete section. Every rule another page already holds is linked, never restated.
+Goal: regression gains running a regression on request; bug gains reproducing a report from outside (production included) and re-checking stale open bugs; test-design gains the six techniques in its form (Pays / Rule / Misses / Mistake), flags extending its settings section, data lifecycle one sentence on CRUD. A rule another page holds is linked, never restated.
 
 Nodes (disjoint owns; one PR):
 - N1 pages and rows. owns: /home/user/Forge2-for-QAFactory/factory/craft/regression.md, /home/user/Forge2-for-QAFactory/factory/craft/bug.md, /home/user/Forge2-for-QAFactory/factory/craft/test-design.md, /home/user/Forge2-for-QAFactory/factory/data/craft-pages.yaml (the two criterion lines of D only). Text: A, B, C, D.

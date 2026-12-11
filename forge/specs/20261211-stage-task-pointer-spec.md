@@ -264,7 +264,7 @@ Closed: gaps 2, 12 (due lines), 3, 4, 11, 19 (rows), 5, 6 (S6), 8 (X rows in due
 
 ## Reading trail
 
-r0 whole: the plan, recon t-10135PKP, craft-pages.yaml, pointer-sets spec, hand walk, RULES.md, siblings.md, witness.py; in part: C3-2, C2-1, C2-5, C4-1, C4-2, A28, A26, A1, frame section 1, FACTORY.md, mechanisms.json, refs.json, refs.py, READER_ROOTS, critic.md, ci-jobs.json, COORDINATOR; Greps: `craft_ref`, readers pattern, `launches.yaml`, "pages whole", "page index", every OLD. r1: r0 and rulings, witness.py, pointer-sets headings, every OLD re-grepped, size by Grep. Not read: recon t-10136PKP beyond the plan; part10. Not run (no shell): wc -c, git, the witness.
+r0 whole: the plan, recon t-10135PKP, craft-pages.yaml, pointer-sets spec, hand walk, RULES.md, siblings.md, witness.py; in part: C3-2, C2-1, C2-5, C4-1, C4-2, A28, A26, A1, frame section 1, FACTORY.md, mechanisms.json, refs.json, refs.py, READER_ROOTS, critic.md, ci-jobs.json, COORDINATOR; Greps: `craft_ref`, readers pattern, `launches.yaml`, "pages whole", "page index", every OLD. r1: r0, rulings, witness.py, pointer-sets headings, OLDs re-grepped, size by Grep. Not read: recon t-10136PKP past the plan; part10. Not run (no shell): wc -c, git, witness.
 
 ## Lead's rulings on r0 (2026-12-11)
 
