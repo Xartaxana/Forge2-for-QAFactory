@@ -278,3 +278,5 @@
 {"ts": "2026-12-11T05:02:44Z", "task": "t-10117PKP", "event": "dispatch", "by": "lead", "note": "role:scout handle:abbfb7b2f3a055c40"}
 {"ts": "2026-12-11T05:02:56Z", "task": "t-10118PKP", "event": "dispatch", "by": "lead", "note": "role:scout handle:ac1e5f66b198d3860 (general-purpose, web)"}
 {"ts": "2026-12-11T05:06:24Z", "task": "t-10117PKP", "event": "accept", "by": "lead", "note": "by trail: Q1-Q4 covered; verified boundary sets differ (check-selection below/at/above, requirements at/beyond, deep-look inside/at/beyond) by grep; saved recon t-10117PKP"}
+{"ts": "2026-12-11T05:10:26Z", "task": "t-10118PKP", "event": "accept", "by": "lead", "note": "by trail: (1)-(4) covered; verified Bolton 'Boundaries Unbounded' page and ISTQB invalid partitions and defect masking text in downloads; trail line in transcript; saved recon t-10118PKP"}
+{"ts": "2026-12-11T05:11:45Z", "task": "", "event": "ask_owner", "by": "lead", "note": "slug: test-design-page-plan-v1; yes on the plan"}
