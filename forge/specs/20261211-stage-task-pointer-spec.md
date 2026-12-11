@@ -19,7 +19,7 @@ Goal: every launch and the agent-led path open with the ASSIGNMENT (who the agen
 
 Nodes (disjoint owns, paths from /home/user/Forge2-for-QAFactory; one PR, RULES Continuity):
 - N1 data. owns: factory/data/craft-pages.yaml (d1), factory/data/assignments.yaml (new, d2), forge/mechanisms.json (d3).
-- N2 spec edits (B). owns, in forge/specs/: 20261125-forge2-light-factory-spec-part2b.md (C2-1, C2-5), 20261125-forge2-light-factory-spec-part3.md (C3-2), 20261125-forge2-light-factory-spec-part3b.md (C4-1, C4-2), 20261126-forge2-light-factory-spec-part6.md (A26), 20261126-forge2-light-factory-spec-part8.md (A28), 20261125-forge2-light-factory-spec.md (section 1, AR-8 and AR-10 lines).
+- N2 spec edits (B). owns, in forge/specs/: 20261125-forge2-light-factory-spec-part2b.md, 20261125-forge2-light-factory-spec-part3.md, 20261125-forge2-light-factory-spec-part3b.md, 20261126-forge2-light-factory-spec-part6.md, 20261126-forge2-light-factory-spec-part8.md, 20261125-forge2-light-factory-spec.md.
 - N3 witness: /tmp/claude-0/s/677096537136/scratchpad/td-1/witness.py unchanged, `python3 -I <witness.py> <root> forge/specs/20261211-stage-task-pointer-spec.md`; no second reader.
 - After N1, in their own nodes: page specs test-data, impact-analysis, api-and-contract, test-doubles, test-case add their page rows with `read_when` and the `actions` rows they lack (K7 at any count); one changing an existing page's `read_when` lists this E key as a reader.
 
@@ -260,7 +260,7 @@ S1 action ids English kebab. S2 a line's paths in index row order. S3 `read_when
 
 ## Gap map and sizes
 
-Closed: gaps 2, 12 (due lines), 3, 4, 11, 19 (rows), 5, 6 (S6), 8 (X rows in due lines), half of 13; the rest F7. Start load now, B per stage (Lead, `os.path.getsize`): sources 47432, product 24077, the plan stage 88528, tests 99770, reds 84068, explore 67512, report 9835; after (`estimate`): pointer about 2.4 KB (36 paths), one row 0.4-0.6 KB, due lines (unknown until gate-rules.yaml), a critic set line.
+Closed: gaps 2, 12 (due lines), 3, 4, 11, 19 (rows), 5, 6 (S6), 8 (X rows in due lines), half of 13; the rest F7. Start load now, B per stage (Lead, `os.path.getsize`): sources 47432, product 24077, the plan stage 88528, tests 99770, reds 84068, explore 67512, report 9835; after (`estimate`): pointer about 2.4 KB (36 paths), a row 0.4-0.6 KB, due lines unknown (gate-rules.yaml unbuilt).
 
 ## Reading trail
 

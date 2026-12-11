@@ -1,4 +1,8 @@
-# Spec: the test data craft page (t-10146PKP, designer draft r0)
+# Spec: the test data craft page (t-10146PKP, designer draft r1)
+
+## Revision r1
+- Lead size -> prose tightened, no key, fork, reader, edge or trail line dropped -> 1, A-E, Small choices.
+- Lead refs -> headings A1-A3 renamed d1-d3; spec edits d1-d3 renamed x1-x3 (names freed); B1-B3 mentions to b1-b3 -> all sections.
 
 Brief: plan forge/specs/20261211-stage-task-and-pages-plan.md (row 27; "now" list W-518PKP, word, scope factory). Recon: forge/specs/recon/20261211-t-10144PKP-test-data-practice.md. Form: forge/specs/20261211-test-design-page-spec.md; read-when: forge/specs/20261211-stage-task-pointer-spec.md (t-10139PKP r0). Default data policy: ideal-test-factory qa-bootstrap-framework SKILL.md step 2 item 5, step 4 item 11. A and B: English ASCII, LF; every OLD hit once before this draft (trail).
 
@@ -34,7 +38,7 @@ Checks added (owner, class): E keys -- data (the witness), presence and xref. Th
 Variety walk (frame section 1): axis 1 (language), axis 3 (runner): variety: none -- no tool, runner or language is named; examples are a made-up app, said a start. Axis 7 (stand): held by key|role -- the account of the project's `stand` key moves verbatim; which stand and whether it may be broken stay on `stand`. Axis 11 (grouping): held by table|role -- `check_group` stays on `stand`, linked. Axes 2, 4-6, 8-10, 12, 13: variety: none -- no surface, readiness, source, destination, host, stop, language, request or onboarding value is read; a product with no API takes its seed or command road (A).
 
 project differs: the data policy, naming pattern, cleanup rule, allowed sources, builders, seeding, loaders, sweeper, masking -> the person's word, then the practice the performer finds (read fresh at each use), then the page's default, said in the record (A); a written policy in the project -> only by its practice or the person's word (F4); the page's sections, row and action -> n/a -- package-internal.
-free agent: no -- a free agent with the same tools makes data ad hoc: a record found on the stand, a fixed name, a broad delete, a hard-coded id, a masked dump taken as safe (recon B and practices 2, 4, 7, 8, 10); the page gives the defaults and the reasons. `estimate, not verified` until the plan's phase 3 walk.
+free agent: no -- a free agent makes data ad hoc: a found record, a fixed name, a broad delete, a hard-coded id, a masked dump taken as safe (recon practices 2, 4, 7, 8, 10); the page gives defaults and reasons. `estimate, not verified` until the plan's phase 3 walk.
 
 Edges: a project with its own practice -> its form wins (forms paragraph, policy section); no tool a practice names -> tools are examples, none named on the page; no data policy -> the defaults, said; a product with no API -> its seed or command road, else the screens, said; nothing may delete -> run-unique names, the leftovers listed; overlap with a page -> a link; absent pages (test-case, onboarding) -> named nowhere on the page or in the pairs.
 
