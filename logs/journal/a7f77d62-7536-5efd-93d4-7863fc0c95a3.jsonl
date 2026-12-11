@@ -225,3 +225,4 @@
 {"ts": "2026-12-11T04:09:46Z", "task": "t-10103PKP", "event": "dispatch", "by": "lead", "note": "role:builder handle:aa8065deac3ac0521"}
 {"ts": "2026-12-11T04:10:54Z", "task": "t-10107PKP", "event": "prepare", "by": "lead", "note": "prepared: critic t-10107PKP", "issued": true, "role": "critic", "dod": "`a verdict file with overall fit, fit_with_fixes or blocker, one line per edit, fixes with replacement text`"}
 {"ts": "2026-12-11T04:11:03Z", "task": "t-10107PKP", "event": "dispatch", "by": "lead", "note": "role:critic handle:ad039df679d2cca38 reviewed:29ae3aa"}
+{"ts": "2026-12-11T04:12:45Z", "task": "t-10102PKP", "event": "accept", "by": "lead", "note": "digest saved verbatim to forge/specs/recon/20261211-t-10102PKP-ideal-test-factory-nfr-charters.md; trail checked: not_ours in qa-test-strategist.md and positive_control in f8n.md found; Lead second pass over full history: scenario charters never committed"}
