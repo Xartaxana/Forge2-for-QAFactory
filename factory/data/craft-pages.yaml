@@ -35,8 +35,7 @@
         "each requirement quotes its source as written and names the damage if it is broken",
         "a contradiction between sources or a silence in the text became a question; no expected value came from the code"
       ],
-      "seeded_set": null,
-      "data": []
+      "seeded_set": null
     },
     {
       "id": "questions",
@@ -56,8 +55,7 @@
         "work went on past the question and what rests on the answer is marked",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
       ],
-      "seeded_set": null,
-      "data": []
+      "seeded_set": null
     },
     {
       "id": "report",
@@ -77,8 +75,7 @@
         "each claim has a witness and each number is the one the facts give; nothing unknown is shown as passed",
         "every open observation, limitation, question and unconfirmed assumption stays visible"
       ],
-      "seeded_set": null,
-      "data": []
+      "seeded_set": null
     },
     {
       "id": "check-selection",
@@ -96,8 +93,7 @@
         "the author's choice is judged: level, reuse and the framework's structures used as intended, extend versus new, merge or parametrise, the declared deviations; an existing test is looked for before a new one is accepted",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
       ],
-      "seeded_set": null,
-      "data": []
+      "seeded_set": null
     },
     {
       "id": "levels",
@@ -113,8 +109,7 @@
         "a check above the lowest level that can observe the behaviour gives its reason",
         "the project's level word is mapped to a rung"
       ],
-      "seeded_set": null,
-      "data": []
+      "seeded_set": null
     },
     {
       "id": "automate",
@@ -131,8 +126,7 @@
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)",
         "each substituted side names a mock under a base and a source"
       ],
-      "seeded_set": null,
-      "data": []
+      "seeded_set": null
     },
     {
       "id": "regression",
@@ -143,8 +137,7 @@
       "critic_criteria": [
         "the list holds only existing tests that defend what the change could break, each with what it needs of a stand, or says no regression with the reason"
       ],
-      "seeded_set": null,
-      "data": []
+      "seeded_set": null
     },
     {
       "id": "test-code",
@@ -174,8 +167,7 @@
         "the group's cases and tests against the approved checklist, per obligation, never one test per case: each obligation carried or its departure declared; the red line read as its future reader",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
       ],
-      "seeded_set": null,
-      "data": []
+      "seeded_set": null
     },
     {
       "id": "manual-pass",
@@ -197,8 +189,7 @@
         "no workaround of an impossible step; personal data masked",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
       ],
-      "seeded_set": null,
-      "data": []
+      "seeded_set": null
     },
     {
       "id": "exploration",
@@ -212,8 +203,7 @@
         "a look that finds nothing says what was tried",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
       ],
-      "seeded_set": null,
-      "data": []
+      "seeded_set": null
     },
     {
       "id": "deep-look",
@@ -229,10 +219,7 @@
         "a look that finds nothing says what was tried",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
       ],
-      "seeded_set": null,
-      "data": [
-        "perturbations"
-      ]
+      "seeded_set": null
     },
     {
       "id": "stand",
@@ -252,8 +239,7 @@
         "a block names its owner and the change that ends it; a product answer is never filed as a stand block",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
       ],
-      "seeded_set": null,
-      "data": []
+      "seeded_set": null
     },
     {
       "id": "red-analysis",
@@ -272,8 +258,7 @@
         "reds with one cause are one bug; a merged bug its cause does not explain is regrouped",
         "an absence claim names its control"
       ],
-      "seeded_set": null,
-      "data": []
+      "seeded_set": null
     },
     {
       "id": "bug",
@@ -290,8 +275,7 @@
         "damage is said as who loses what, with no \"may\"",
         "a confirmed verdict has both runs and the checks of the behaviour the fix touched"
       ],
-      "seeded_set": null,
-      "data": []
+      "seeded_set": null
     }
   ],
   "not_carried": [
