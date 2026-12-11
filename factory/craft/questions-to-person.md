@@ -41,7 +41,7 @@ Craft page for every stage that has to ask a person, or has to decide whether to
 - A requirement question carries: the sources quoted with where each is written; at least two readings, each with where it comes from and what changes if it is chosen (which check is written or rewritten, which stays by hand, which bug closes); how blocking it is; and whom the answer concerns. One reading is a decision, not a question. Do not propose a working interpretation in place of the readings: a proposal she skims becomes a silent decision. Her own wording stays open to her and is never written down as a third reading.
 - A plan row that rests on an open question says what each answer does to it, one line per answer, including "not needed".
 - Two tenable readings: ask one question holding both quoted, and go on. A person's own words about what she called a bug are the expectation.
-- When requirements and the other named sources (the requirements page says where to look) are silent on an expected value, show her how it was BEFORE and how it is NOW; until she answers, the expectation stays open and no value is taken from the code.
+- When the requirements and the other named sources are silent on an expected value, show her how it was BEFORE and how it is NOW; until she answers, the expectation stays open and no value is taken from the code.
 - A question never carries a proposed default and silence adopts nothing: the readings stand open until she answers.
 
 ### Beyond the requirements, and assumptions
