@@ -142,7 +142,7 @@ The page is read before these actions of the plan's index (English words; the id
 - row 14: build a test framework or a mock system from scratch (t-10139PKP's existing action `build-framework`, text verbatim).
 - row 8: decide what to automate, how many tests and where mocks go (existing `decide-automation`; F2).
 
-Builder rule: if t-10139PKP's N1 has landed (F1 (a)), the row carries `read_when` right after `file` with the ids of rows 8 and 14 and the new id of row 25, in actions-table order, and N1 adds the row-25 `{"id", "text"}` row to `actions` after `build-framework`, text `make stubs, mocks or a simulation of an external service`, id by t-10139PKP S1 (S3 below). If it has not landed, the row takes the neighbours' current shape (`"stages": []`) and the three actions go to the Lead for t-10139PKP's table (F1 (b)).
+Builder rule: t-10139PKP's N1 landed (F1 (a)) -> the row carries `read_when` right after `file`: the ids of rows 8, 14 and 25 in actions-table order; N1 adds the row-25 `{"id", "text"}` to `actions` after `build-framework`, text `make stubs, mocks or a simulation of an external service`, id by its S1 (S3). Not landed -> today's shape (`"stages": []`); the three actions go to the Lead for t-10139PKP's table (F1 (b)).
 
 ## B. The allotted pages: old/new pairs (N2)
 
@@ -180,7 +180,7 @@ NEW: `` The order in which a double is chosen is on the `test-doubles` page. ``
 OLD: `uses the project's clock or seed hook, or is computed from the same input the product used;`
 NEW: `` uses the project's clock or seed hook (how a clock or a seed is controlled is on the `test-doubles` page), or is computed from the same input the product used; ``
 
-Unchanged, answered: test-code "a test that cannot fail is a ritual: ... an assert on the mock" (its home; the page links it); test-code probe step (2) "on a mock, the mock's answer changed must turn it red" (the critic's probe; linked); test-code catalog "direct dependence on a third-party SDK or protocol -> an adapter in domain terms" (a pattern of the test code's own layers, not a double); automate "depends on a non-deterministic third party" -> walked by hand (stands; the page adds the product's own side against a double and links back); automate's title and its row's criterion "each substituted side names a mock under a base and a source" (the plan still names them, a1); automate "No working test base" (a test base, not a mock base; framework later, W-517PKP).
+Unchanged, answered: test-code "a test that cannot fail ... an assert on the mock" (its home; linked); its probe step (2) "the mock's answer changed must turn it red" (the critic's probe; linked); its catalog "third-party SDK -> an adapter in domain terms" (a test-code layer, not a double); automate "a non-deterministic third party" -> by hand (stands; the page adds the product's own side and links back); automate's title and criterion (S7); automate "No working test base" (a test base; framework later, W-517PKP).
 
 ## C. craft-pages.yaml row (N1)
 
