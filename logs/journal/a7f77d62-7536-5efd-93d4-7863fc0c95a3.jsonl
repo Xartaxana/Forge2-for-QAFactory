@@ -253,3 +253,4 @@
 {"ts": "2026-12-11T04:38:14Z", "task": "t-10112PKP", "event": "dispatch", "by": "lead", "note": "background; general-purpose stands in for a web scout where named"}
 {"ts": "2026-12-11T04:38:14Z", "task": "t-10113PKP", "event": "dispatch", "by": "lead", "note": "background; general-purpose stands in for a web scout where named"}
 {"ts": "2026-12-11T04:38:14Z", "task": "t-10114PKP", "event": "dispatch", "by": "lead", "note": "background; general-purpose stands in for a web scout where named"}
+{"ts": "2026-12-11T04:41:29Z", "task": "t-10111PKP", "event": "accept", "by": "lead", "note": "digest saved verbatim to forge/specs/recon/20261211-t-10111PKP-nfr-pages-recon.md (extracted from the hand-back); spot-check: onboarding-topics.yaml rows in part3b C4-12 found"}
