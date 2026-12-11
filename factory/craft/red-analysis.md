@@ -44,14 +44,14 @@ The cause of a red is named from the closed list in `factory/data/red-causes.yam
 
 ### Root cause and the evidence that tells readings apart
 
-- Name in words what in the product, the test, the expectation or the environment makes the red fail. Give the evidence that tells the readings apart, never evidence that fits the comfortable reading: which readings you weighed, and which run, capture or control rules each of the others out.
+- Name in words what in the product, the test, the expectation or the environment makes the red fail. A red may have more than one cause (a weak test and a real defect at once): ruling one in does not rule the other out; name each that holds. Give the evidence that tells the readings apart, never evidence that fits the comfortable reading: which readings you weighed, and which run, capture or control rules each of the others out.
 - A timeout called flaky may be a race: retried until green, the cause is never named, and a race loses data in the field the same way.
 - Test data weaker than the Given, an assert stricter than the requirement, an expectation copied from the code (a test written to the implementation can only pass: its green is no evidence), a defect older than this story: each is a reading to rule in or out, and a defect older than this story is still a bug (the bug page says whose).
 - Change one thing in the start state (empty or filled, selected or erased, the previous value, stock) and run again on the stand; the result that differs is the evidence. A result seen from one start is half a fact.
 
 ### Flaky
 
-- Before a red is called flaky, rerun the one failing test in isolation at least three times, counted across every stage, and name the mechanism. The project's flaky policy (a project knowledge entry for red analysis, the person's word, or found in the project) replaces the number three. A policy that contradicts testing logic (no rerun at all, one green after a red called flaky) is asked about with the reason; the default holds meanwhile.
+- Before a red is called flaky, rerun the suspected test both alone and in its original suite order, at least three times in all, counted across every stage, and name the mechanism; a red only in order points to state shared between tests. Only a suspected test is rerun; a test with no sign of flakiness is never run several times in a row. The project's flaky policy (a project knowledge entry for red analysis, the person's word, or found in the project) replaces the number three. A policy that contradicts testing logic (no rerun at all, one green after a red called flaky) is asked about with the reason; the default holds meanwhile.
 - Under the number in force it is not flaky yet: the product stays the default.
 - The repair targets the mechanism, never a retry annotation, and is confirmed by reruns of the new bytes, not by one green.
 - An unfixed flake is not verified. Its obligation is never counted proven, a later green included; the report shows the mechanism and the reruns beside it. Quarantine is the person's call.
