@@ -1,7 +1,7 @@
 # Spec: the test doubles craft page (t-10149PKP, designer draft r1)
 
 ## Revision r1
-- Lead fix 1 (40413 B over the 40000 cap) -> wording cut; no key, fork, reader, edge or trail line dropped -> 1, B, E notes, Small choices, Sizes, similar/friction
+- Lead fix 1 (40413 B over the 40000 cap) -> wording cut; no key, fork, reader, edge or trail line dropped -> 1, d2, B, E notes, Small choices, Sizes, similar/friction
 - Lead fix 2 (heading `A2.` reads as a card id) -> section renamed `d2. Read-when`; the mechanisms edit, formerly d2, renamed d3 so each d-name is one section; 4 `A2` references and 2 `d2` references updated -> 1, d2, C, D, E notes, Readers, F6
 
 Brief: plan forge/specs/20261211-stage-task-and-pages-plan.md (v5; "now" list W-518PKP; framework later W-517PKP; index rows 8, 14, 25). Recon: forge/specs/recon/20261211-t-10143PKP-test-doubles-practice.md. Model: forge/specs/20261211-test-design-page-spec.md. Read-when form: forge/specs/20261211-stage-task-pointer-spec.md (t-10139PKP, in flight). Text in A-D: English ASCII, LF.
@@ -201,7 +201,7 @@ Insert after the `test-code` row, in the neighbours' JSON form (2-space indent; 
       "seeded_set": null
     },
 ```
-`statements: []` with D1's map line (no digest row names mocks: grep `mock` over both recon digests, 0 hits; the rules came from amend A7). `seeded_set: null` as every row.
+`statements: []` with d1's map line (no digest row names mocks: grep `mock` over both recon digests, 0 hits; the rules came from amend A7). `seeded_set: null` as every row.
 
 ## D. Spec edit
 
