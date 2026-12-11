@@ -8,9 +8,9 @@ manifest-skip: carry -- the dispatch says skipped (forge spec, no card carry).
 ## Revision r1 (Changes in r1; full rewrite)
 
 - rulings F1-F8 -> all (a); forks left: none -> Forks.
-- refs (Lead): headings A1-A3 -> `d1`-`d3` (the rulings' "(A3)" verbatim = d3); a bare card token (Readers) and a number after "plan" (Gap map) rephrased -> A, Readers, Gap map.
-- page specs after N1 (Lead) -> no count pinned: c4's NEW drops "(15 pages, 20 actions)", E's `json` key becomes a bug-row `present` key; section 1 names them -> 1, c4, E.
-- size cap (r0 44187 B) -> prose tightened; section 2's page table folded into E's `read_when` keys; E's indent and the keys' leading `"id": `/`"kind": ` dropped, checked values kept -> 1, 2, d2, E, tails.
+- refs (Lead): headings A1-A3 -> `d1`-`d3` (rulings' "(A3)" = d3); a bare card token and a number after "plan" rephrased -> A, Readers, Gap map.
+- page specs after N1 (Lead) -> no count pinned: c4's NEW drops "(15 pages, 20 actions)", the `json` key becomes a bug-row `present` key; section 1 names them -> 1, c4, E.
+- size cap -> prose tightened; section 2's page table folded into E's keys; E's indent and the keys' leading `"id": `/`"kind": ` dropped, values kept -> 1, 2, d2, E, tails.
 - unchanged: every OLD, every NEW but c4's, every action text, every d2 row's (kind, stage) and E-checked strings.
 
 ## 1. Scope, nodes, invariants, variety
@@ -36,13 +36,13 @@ Variety walk (frame section 1): axis 8 held by table -- pointer and assignment a
 project differs: `read_when`, `actions`, the pointer, assignment rows -> n/a, package-internal (P31); the project's own way to ask, plan, write cases, tests or bugs -> unchanged roads: the person's word, the practice the performer finds, the page's default.
 free agent: no -- a free agent knows its task and reads what it needs as it goes; this gives the factory's agent the same.
 
-Contradictions in the brief: r0's K1-K7 (the 20 gaps vs this intent; start content vs AR-10, W-407JGZ, A28 TOLD AT ENTRY; the critic's unread pages; `stages` and `craft` two homes of one map; the `explore` set; plan row 14's framework (phase 9, W-517PKP); L-412PKP's questions-to-person load) are closed by F7, F2, F4, F1, F8, automate staying, F3.
+Contradictions in the brief: r0's K1-K7, closed by F7, F2, F4, F1, F8, F3; K6 (plan row 14's framework is phase 9, W-517PKP): automate stays.
 
 Edges: a page with several actions -> several ids; an action with several pages -> one line, index order; a kind with no main action (delivery, fix round, onboard while its page is absent) -> its assignment says what to do, same pointer; a page named by a set but absent (test-case, onboarding) -> no index row, in no line; W1 keeps `tests`, `reds`, `onboard` unlaunchable as today; a page added later -> carries `read_when` (K7), adds the `actions` rows it lacks (plan rows 15, 21-45; the page specs above); agent-led with no route -> request, `agent_led` row, same pointer; questions-to-person -> `ask-person` in every context.
 
 ## 2. Actions (the plan's index rows 1-22)
 
-Line form `before you <text>, read: <path>, <path>`; head `read_when_head`, critic action `critic_read_when` and each action's `text`: verbatim in E. Actions in this order (plan row): find-requirements (1), ask-person (2), impact (3), first-look (4), prepare-stand (5), choose-checks (6), choose-level (7), decide-automation (8), pick-examples (9), write-case (10; test-case joins when built), write-test (11), walk-by-hand (12), break-flow (13), build-framework (14), analyse-red (16), write-bug (17), verify-fix (18), hand-regression (19), run-regression (19a), write-report (20). Each page's `read_when` is its E key, ids in this order; an action's line lists the pages naming it, in index row order. Not now (no built page): rows 15, 21 (onboarding brings `learn-project`), 22, 23-45.
+Line form `before you <text>, read: <path>, <path>`; head `read_when_head`, critic action `critic_read_when` and the `actions` rows (`id`, `text`): verbatim in E, rows in E's key order (plan rows 1-14, 16-20, 19a after 19; test-case joins write-case when built). A page's `read_when` is its E key, ids in that order; an action's line lists the pages naming it, in index row order. Not now (no built page): plan rows 15, 21 (onboarding brings `learn-project`), 22, 23-45.
 
 ## A. Data (N1)
 
@@ -234,13 +234,13 @@ Key notes: every built page has its `read_when` key; part2b and part3 `gone` "cr
 
 ## Readers (the Lead's list answered, then the blind spots)
 
-- part2b -> forge/refs.json (its legacy row for the part2b card): unchanged, no line reference added.
+- part2b -> forge/refs.json (its legacy row): unchanged, no line reference added.
 - part3b -> forge/FACTORY.md (agent-led path "те же стадии, страницы ремесла и шаг критика", W-403JGZ): still true, unchanged; forge/worklist-rows.yaml (a source path): unchanged.
-- craft-pages.yaml -> mechanisms.json: `cost` changes (d3); forge/tests/test_carry.py (fixture `pages: []`, reads no field): unchanged; unbuilt `pages_check.py` (c1-c5), `context.py`, `rows.py` (p3-*), the agent-led brief (b1, b2), `carry.py` (advice ids): change in their cards when built; the five page specs: add rows after N1.
-- assignments.yaml (new) -> unbuilt `context.py`, `rows.py` W1 (C3-2), `run_stage.py start --route none` (C4-1), texts edited here; mechanisms.json row (d3).
+- craft-pages.yaml -> mechanisms.json: `cost` (d3); forge/tests/test_carry.py (fixture `pages: []`, reads no field): unchanged; unbuilt `pages_check.py` (c1-c5), `context.py`, `rows.py` (p3-*), agent-led brief (b1, b2), `carry.py` (advice ids): in their cards; the five page specs: rows after N1.
+- assignments.yaml (new) -> unbuilt `context.py`, `rows.py` W1 (C3-2), `run_stage.py start --route none` (C4-1): texts edited here; mechanisms.json row (d3).
 - part3, part6, part8, frame -> forge/archive only (history): unchanged. The hand walk is a record; phase 3 writes a new one.
-- this spec -> `refs.py` (heading ids, card and plan keys): headings `d1`-`d3`, no bare card token without a heading, no number after "plan"; the `refs` job is the Lead's run.
-- Blind spots (critic.md readers line): Grep `(?i)craft_ref|craft-pages|plan did not run|page index|assignments\.yaml|"stages"` over the repo, 369 hits in 98 files (r0); in READER_ROOTS less RECORDS, outside forge/archive: factory/data/craft-pages.yaml 16, forge/mechanisms.json 1, forge/tests/test_carry.py 1, forge/tests/test_worklist.py 1, forge/worklist-rows.yaml 1 (the last two: `stages` as a work-list topic). Transitive: no page body changes; every page is in the pointer, so page-to-page pointers resolve in every launch. Built path or name: no factory/tools (Glob `factory/**/*`: 18 files), so no built code reads `stages` or `craft_ref`. Pinned value: `"stages": []` in 15 rows (all removed); "plan did not run" in part3 only (K13 keeps the line). Short stem: `stages` searched quoted. Prose out of scope: forge/specs drafts, reviews, reports, recon. Stale base: environment check is outside this role's tools -- a tier with Bash is needed.
+- this spec -> `refs.py` (heading ids, card and plan keys): headings `d1`-`d3`, no bare card token, no number after "plan"; the `refs` run is the Lead's.
+- Blind spots (critic.md readers line): Grep `(?i)craft_ref|craft-pages|plan did not run|page index|assignments\.yaml|"stages"`, repo, 369 hits in 98 files (r0); in READER_ROOTS less RECORDS, outside forge/archive: factory/data/craft-pages.yaml 16, forge/mechanisms.json 1, forge/tests/test_carry.py 1, forge/tests/test_worklist.py 1, forge/worklist-rows.yaml 1 (the last two: `stages` as a work-list topic). Transitive: no page body changes; every page is in the pointer, so page-to-page pointers resolve. Built path or name: no factory/tools (Glob `factory/**/*`: 18 files); no built code reads `stages` or `craft_ref`. Pinned value: `"stages": []` in 15 rows (all removed); "plan did not run" in part3 only (K13 keeps it). Short stem: `stages` searched quoted. Prose out of scope: specs drafts, reviews, reports, recon. Stale base: environment check is outside this role's tools -- a tier with Bash is needed.
 
 ## Forks (all ruled (a) on r0; options not taken in brackets)
 
@@ -256,7 +256,7 @@ Forks left: none.
 
 ## Small choices closed
 
-S1 action ids English kebab words, read after "before you". S2 an action line's paths in index row order. S3 `read_when` right after `file`. S4 head line and critic action in `common`. S5 `stage: null` = every stage of the kind; a fix round prints the re-run kind's row, then `fix_round`. S6 opening order: goal header, assignment, due lines, pointer, then C3-2's order (gaps 5, 6). S7 W1's missing-page rule unchanged. S8 A28's readers lines edited (p8-6, p8-7). S9 long OLDs as one-line spans.
+S1 action ids English kebab. S2 a line's paths in index row order. S3 `read_when` right after `file`. S4 head and critic action in `common`. S5 `stage: null` = every stage of the kind; a fix round prints the re-run kind's row, then `fix_round`. S6 opening: goal header, assignment, due lines, pointer, then C3-2's order. S7 W1's missing-page rule unchanged. S8 A28's readers lines edited. S9 long OLDs as spans.
 
 ## Gap map and sizes
 

@@ -10,7 +10,7 @@ manifest-skip: carry -- the dispatch says skipped (designer draft of a craft-pag
 Goal: the case author (and the analyst reworking a case at `reds`) has one page: what a case is, whose form it takes, how to write it so others can follow it, how to keep it current, and the self-check the tests critic judges it by; a rule homed elsewhere is linked.
 
 Nodes (disjoint owns; one PR; page and row in one commit: pages_check reads page <-> row both ways, C2-1):
-- N1 page and row. owns: /home/user/Forge2-for-QAFactory/factory/craft/test-case.md (new), /home/user/Forge2-for-QAFactory/factory/data/craft-pages.yaml (one row inserted), /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part2b.md (one C2-1 map line, F7 (a)). Text: A1, A2, D1.
+- N1 page and row. owns: /home/user/Forge2-for-QAFactory/factory/craft/test-case.md (new), /home/user/Forge2-for-QAFactory/factory/data/craft-pages.yaml (one row inserted), /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part2b.md (one C2-1 map line, F7 (a)). Text: d1, d2, p1.
 - N2 witness (the page critic). owns: scratchpad/<task>-1/ only; runs `python3 -I /tmp/claude-0/s/677096537136/scratchpad/td-1/witness.py <root> forge/specs/20261211-test-case-page-spec.md` (the test-design spec's witness, unchanged; it reads section E).
 
 DoD (N1): witness PASS over E; craft-pages.yaml parses as JSON, ids unique, the row before `test-code`; no byte > 0x7F and no CR in a touched factory file; `wc -c factory/craft/test-case.md factory/data/craft-pages.yaml` before/after in the report; `git diff --stat` shows only N1's files. No existing page changes (allotted set: none).
@@ -18,9 +18,9 @@ DoD (N1): witness PASS over E; craft-pages.yaml parses as JSON, ids unique, the 
 test: (strongest first) witness over E, all N1 files (N2) | expected from: this spec E; the statement map (A32 L6, L15, L16, L23, L24). The live role run (plan phase 3 walk, C4-7) is outside this spec.
 
 Invariants touched (factory/RULES.md, frame section 1) -> check:
-- Every form of the factory is a default (RULES Universality) -> A1 form bullets; E `defaults under the index's common rule`, `an example, never a condition`.
+- Every form of the factory is a default (RULES Universality) -> d1 form bullets; E `defaults under the index's common rule`, `an example, never a condition`.
 - Every factory node answers project differs / free agent (RULES Universality) -> below.
-- A path a role needs is given to it (RULES Contracts) -> C3-2 `tests` and `reds` sets already name `test-case` (part3, read); the row lands with the page; read-when A3.
+- A path a role needs is given to it (RULES Contracts) -> C3-2 `tests` and `reds` sets already name `test-case` (part3, read); the row lands with the page; read-when d3.
 - Producer and readers in one commit (RULES Continuity; Changing the factory) -> one PR; Readers.
 - Expectation from a requirement, never from the code (RULES Continuity, P20) -> E `an expected result no source gives is never filled in`, `you write and never run`.
 - Text read at every stage added tersely (RULES Writing factory code) -> read on action, not at start (W-515PKP); size reported.
@@ -29,21 +29,21 @@ Invariants touched (factory/RULES.md, frame section 1) -> check:
 - No id or forge reference in a page (W-496PKP) -> E `absent_re`.
 - Base: not measured -- no shell (`git merge-base --is-ancestor origin/main HEAD`, the Lead runs it).
 
-Checks added (owner, class): the row's three critic criteria (A2) -- judgment (tests critic G4, accepted by the Lead), judgment (P27); the page's self-check lines -- judgment (G4 criteria through the index `common` line already shipped, A34 L5), judgment; E keys -- data (the witness), presence and shape. Direction of error (a new page whose self-check becomes G4 criteria: advice to gate): toward a finding answered in a fix round or a return; no code reads the page; a wrong criterion costs a round, never a block. Adversarial inputs: a project form with no precondition field, the start in its first lines -> no finding; a scenario Then naming the read-back in domain words -> no finding (F1); "if the banner appears, close it" -> finding; an expected message text no source gives -> finding; a second case beside one covering the same behaviour -> finding; a supplied case reworded -> finding; a case for a check marked none -> finding.
+Checks added (owner, class): the row's three critic criteria (d2) -- judgment (tests critic G4, accepted by the Lead), judgment (P27); the page's self-check lines -- judgment (G4 criteria through the index `common` line already shipped, A34 L5), judgment; E keys -- data (the witness), presence and shape. Direction of error (a new page whose self-check becomes G4 criteria: advice to gate): toward a finding answered in a fix round or a return; no code reads the page; a wrong criterion costs a round, never a block. Adversarial inputs: a project form with no precondition field, the start in its first lines -> no finding; a scenario Then naming the read-back in domain words -> no finding (F1); "if the banner appears, close it" -> finding; an expected message text no source gives -> finding; a second case beside one covering the same behaviour -> finding; a supplied case reworded -> finding; a case for a check marked none -> finding.
 
 Variety walk (frame section 1):
-- axis 6: held by key|role -- the case form road (her word -> the project's form found -> the page's default example, C3-5), the place (the project's, else the story's cases folder), destination at delivery (C3-7) -> A1 form bullets, Examples.
+- axis 6: held by key|role -- the case form road (her word -> the project's form found -> the page's default example, C3-5), the place (the project's, else the story's cases folder), destination at delivery (C3-7) -> d1 form bullets, Examples.
 - axis 10: held by key|role -- a case takes the language of the project's cases (the form taken); documents stay in the repository's language (`questions-to-person`, unchanged).
-- axis 11: held by role -- one case per check by default; the project's grouping practice wins (A32 L24) -> A1 one purpose per case (F3).
+- axis 11: held by role -- one case per check by default; the project's grouping practice wins (A32 L24) -> d1 one purpose per case (F3).
 - axis 12: functional craft, the owner's "now" list (W-518PKP).
 - axis 13: held by role -- a first story without onboarding: the case author finds the project's case form itself; the onboarding page is absent today and is not named on this page.
 - axes 1-5, 7-9: variety: none -- the case author runs nothing (no runner, stand, host, stop or source route is read); a surface's actions are written by the author's judgment; tools and examples are a start, never a condition.
 - narrows: none.
 
-project differs: the case's parts, their order and names, title style, tool, file and place, grouping, language, shared steps and parameters -> the project's practice found by the performer, the person's word, else the page's default (A1, the index's common rule); retiring a case (archive or delete) -> the project's way, none found -> marked retired, the person decides at delivery (F2); the examples -> a start, never a list; `case kept:` and `deviation:` words, the return parts -> n/a -- package-internal.
+project differs: the case's parts, their order and names, title style, tool, file and place, grouping, language, shared steps and parameters -> the project's practice found by the performer, the person's word, else the page's default (d1, the index's common rule); retiring a case (archive or delete) -> the project's way, none found -> marked retired, the person decides at delivery (F2); the examples -> a start, never a list; `case kept:` and `deviation:` words, the return parts -> n/a -- package-internal.
 free agent: no -- a free agent writes cases in a form of its own and tends to put preconditions in step 1, fill an expected result from what the screen shows, and add a new case beside an old one (survey P8, P21, P22; `estimate, not verified` until the plan's phase 3 walk); the page asks for the project's form first, a followability self-check the G4 critic reads in the launch it already has, and update before add.
 
-Edges (brief): a project with its own practice -> its form wins (A1 form bullets); a project without the tools a practice names -> "an example, never a condition"; overlap with an existing page -> link (statement map, last line); a page absent today (onboarding) -> named only here, as absent; a check at the exploratory level -> no case, linked to check-selection, exploration, deep-look; a check marked none -> no case; a group with no case to write -> says so with the reason; a supplied case -> kept word for word, its defect one question to its supplier; the analyst at `reds` -> the same page through the write-case action (red-analysis keeps its own rework rules, unchanged).
+Edges (brief): a project with its own practice -> its form wins (d1 form bullets); a project without the tools a practice names -> "an example, never a condition"; overlap with an existing page -> link (statement map, last line); a page absent today (onboarding) -> named only here, as absent; a check at the exploratory level -> no case, linked to check-selection, exploration, deep-look; a check marked none -> no case; a group with no case to write -> says so with the reason; a supplied case -> kept word for word, its defect one question to its supplier; the analyst at `reds` -> the same page through the write-case action (red-analysis keeps its own rework rules, unchanged).
 
 Contradictions noticed in the brief:
 - K1 "L6, L15 are statements this page must carry": L6's first clause (a field of a check you disagree with) is homed on `check-selection`, L15's word form on `test-code`; the page links the first and states the case author's own departure in case terms (S3).
@@ -63,7 +63,7 @@ Contradictions noticed in the brief:
 | L6 no-source expected result is no case defect | `never a case defect` |
 | L6 return limit, finishing returned cases, fix-round wait | n/a: automator side (`test-code`, unchanged), C4-1 |
 | L15 `deviation:` for a case (obligation, requirement, level, mode) | `deviation: <what> -- <why>`, `an obligation added or dropped` |
-| L16 cases judged per obligation; returned and kept judged over both sides | per obligation: `test-code` row, unchanged; A2 criterion 3 |
+| L16 cases judged per obligation; returned and kept judged over both sides | per obligation: `test-code` row, unchanged; d2 criterion 3 |
 | L23 start, giver, reach | `the start is a state`, `names its giver`, `each step is reachable` |
 | L23 expected per step, Thens, linked requirement | `one action per step`, `each obligation's then is observed`, `not only linked` |
 | L23 a form keeping fewer parts | `still goes where the form lets it be said` (F6) |
@@ -79,7 +79,7 @@ Contradictions noticed in the brief:
 
 ## A. The page, its row, its read-when (N1)
 
-### A1 factory/craft/test-case.md (whole file: the text between the four-backtick fences)
+### d1 factory/craft/test-case.md (whole file: the text between the four-backtick fences)
 
 ````
 # Test case: a case anyone can follow, in the project's form, kept current
@@ -195,7 +195,7 @@ Weak and good:
 - Upkeep. The story raises the limit to 10. Weak: a new case "Booking of 11 seats is refused" beside the old one, which now fails on a correct product. Good: the old case revised (title, data and expected result changed to 11, what changed said), the earlier version kept as history.
 ````
 
-### A2 craft-pages.yaml row
+### d2 craft-pages.yaml row
 
 Insert before the `test-code` row, neighbours' JSON form. F5 (a): if t-10139PKP has landed, `"read_when": ["write-case", "write-test", "walk-by-hand"],` after `"file"` and no `stages`; else `"stages": [],` as below.
 
@@ -214,19 +214,19 @@ Insert before the `test-code` row, neighbours' JSON form. F5 (a): if t-10139PKP 
       "seeded_set": null
     },
 ```
-`statements: []` with map line D1 (F7 (a)); `seeded_set: null` as all rows (S2). The criteria hold only what the self-check lines (G4 criteria through `common`) do not.
+`statements: []` with map line p1 (F7 (a)); `seeded_set: null` as all rows (S2). The criteria hold only what the self-check lines (G4 criteria through `common`) do not.
 
-### A3 Read-when actions (plan index rows; line form: spec t-10139PKP)
+### d3 Read-when actions (plan index rows; line form: spec t-10139PKP)
 
 Row 10 "write a test case" (the case author; the analyst at `reds`); row 11 "write an automated test" (the automator judges whether a case can be followed before it automates or returns it; F4); row 12 "walk a check by hand" (from the check's case; F4). In t-10139PKP r0 section 2 (in flight) the ids are `write-case`, `write-test`, `walk-by-hand` ("test-case joins when built"); ids and line form are that spec's. The tests critic reads the page in its `tests` set (C3-2), unchanged.
 
 ## B. Old/new pairs on existing pages
 
-None: allotted set none; changes outside the owns are forks (F5, F7). Unchanged, answered (siblings axis 1): test-code (the automator's return and its words, L6 automator side; L15 word form for tests) -- unchanged; check-selection, stand, manual-pass, test-design, requirements -- linked, unchanged; red-analysis (the analyst's rework as a new version, a supplied case never reworked) -- unchanged, consistent with A1; regression (existing cases as coverage) -- unchanged.
+None: allotted set none; changes outside the owns are forks (F5, F7). Unchanged, answered (siblings axis 1): test-code (the automator's return and its words, L6 automator side; L15 word form for tests) -- unchanged; check-selection, stand, manual-pass, test-design, requirements -- linked, unchanged; red-analysis (the analyst's rework as a new version, a supplied case never reworked) -- unchanged, consistent with d1; regression (existing cases as coverage) -- unchanged.
 
 ## D. Spec edit (N1, F7 (a))
 
-### Edit d1: part2b, C2-1 statement map
+### Edit p1: part2b, C2-1 statement map
 
 After the line `  - test-design (W-505PKP): no digest row; the techniques of `requirements`, `check-selection` and `deep-look` moved to one page` insert: ``  - test-case (A32 TC-1a, W-518PKP): no digest row; states A32 L23, L24 and the case side of L6 and L15 `` (two leading spaces).
 
@@ -327,7 +327,7 @@ The H1 key pins the title equal to the row's; a rule's reason is judged by the p
 
 - factory/craft/test-case.md (new). Grep `test-case` -i over READER_ROOTS less RECORDS (glob `!forge/specs/**`): 0 hits in factory/, .claude/, measure/tools/, .github/, CLAUDE.md, AGENTS.md; non-record hits only forge/archive/ (23 files: old TC-1a drafts and reviews, historical, no reader) -> unchanged. Control, same shape (`check-selection`, archive excluded too): factory/data/craft-pages.yaml 3 hits. Future readers: C3-2 `tests` and `reds` sets (part3, read: they already name `test-case`) -> now satisfied; `context.py`, `pages_check.py` (unbuilt) -> page <-> row both ways, N1 lands both; the tests critic (G4) and the pointer's write-case line (t-10139PKP) -> F5.
 - factory/data/craft-pages.yaml (Lead's list: forge/mechanisms.json, forge/tests/test_carry.py): mechanisms.json pins the index's cost ("329 nonblank lines, 15059 bytes ... 15 pages'") -> stale by one row: refreshed per F5 (a); test_carry.py builds a fixture `pages: []` and asserts the carry note on the file's presence -> unchanged; carry.py reads presence (`CRAFT`) -> unchanged; t-10139PKP (in flight) pins `"pages": 15` -> F5.
-- part2b (d1): the C2-1 map's builder (`pages_check.py`, unbuilt) -> gains the line; forge/refs.json names the file only -> unchanged.
+- part2b (p1): the C2-1 map's builder (`pages_check.py`, unbuilt) -> gains the line; forge/refs.json names the file only -> unchanged.
 - Blind spots (critic.md, Review form): transitive readers -> context.py -> launches (unbuilt), none today; a built path or name -> `factory/craft/<id>.md` built from the row (unbuilt; Grep `craft/` over READER_ROOTS less RECORDS and archive: forge/FACTORY.md, forge/owner-words.yaml, craft-pages.yaml -- no builder); a pinned VALUE -> page count 15: Grep `15 pages|15 rows|"pages": 15` same scope: forge/mechanisms.json (F5), owner-words and worklist (records; unchanged); a short stem -> none; prose out of scope -> forge/FACTORY.md says `factory/craft/` does not exist (stale prose, not this node's; similar line); stale base -> not measured, no shell.
 
 ## Forks (questions; the draft follows each recommendation)
@@ -336,9 +336,9 @@ The H1 key pins the title equal to the row's; a rule's reason is judged by the p
 - F2 (tension b) retiring a case: delete or archive. (a) the project's way; none found -> marked retired with the reason and the replacing case, never deleted, the person decides at delivery; the case author deletes nothing [recommended: writes only where granted; history kept]; (b) delete when no practice is found (TestLodge; loses what was once checked); (c) always archive, whatever the project does (against "its form wins").
 - F3 (tension c) a combined case. (a) one case per check, that check's Thens share it; several checks in one case only by the project's grouping practice, each outcome observable and each failure told apart (A32 head, L24) [recommended]; (b) the author may combine on a stable area by judgment (Kaner; departs from L24's default); (c) one Then per case (against `check-selection` "many Thens per check").
 - F4 read-when actions. (a) rows 10, 11, 12 [recommended: whoever builds or walks from a case reads what a followable case is; the automator's return rests on these clauses]; (b) row 10 only (the automator relies on `test-code`'s two-clause return line; one page lighter per group, misses the clauses it returns by).
-- F5 landing order with t-10139PKP (in flight; pins 15 pages, rewrites `stages` to `read_when`). (a) whichever lands second carries the join: this row takes `read_when` with the three ids if the pointer landed first, else `stages: []` and t-10139PKP's builder counts 16 pages, adds this row's `read_when` and re-measures mechanisms.json's cost (its A3 already re-measures); if this lands second, N1 also refreshes that cost line [recommended]; (b) this page waits for t-10139PKP; (c) t-10139PKP waits for this page.
+- F5 landing order with t-10139PKP (in flight; pins 15 pages, rewrites `stages` to `read_when`). (a) whichever lands second carries the join: this row takes `read_when` with the three ids if the pointer landed first, else `stages: []` and t-10139PKP's builder counts 16 pages, adds this row's `read_when` and re-measures mechanisms.json's cost (its mechanisms.json node already re-measures); if this lands second, N1 also refreshes that cost line [recommended]; (b) this page waits for t-10139PKP; (c) t-10139PKP waits for this page.
 - F6 (K3) a part the project's case form does not keep. (a) no field is added; what the check needs (start, Thens) still goes where the form lets it be said [recommended: reconciles A32 L23 "owing nothing" with C3-5 "added in its style"]; (b) add the part in the form's style (C3-5 alone; changes the project's form); (c) owe it nothing (A32 alone; a form with no expected field loses the Thens).
-- F7 the C2-1 statement map line. (a) N1 owns part2b and inserts d1, `statements: []` as `test-design`, `exploration`, `regression` [recommended]; (b) `statements: ["amend:A32"]` (no row lists an amend id; A32's other lines live on five pages); (c) no map line (the map silent on a row).
+- F7 the C2-1 statement map line. (a) N1 owns part2b and inserts p1, `statements: []` as `test-design`, `exploration`, `regression` [recommended]; (b) `statements: ["amend:A32"]` (no row lists an amend id; A32's other lines live on five pages); (c) no map line (the map silent on a row).
 - F8 an existing project case the story makes wrong (not supplied). (a) update it: a new version keeps its id and title where they hold, says what changed, and lands in the project's store only at delivery with her permission [recommended: survey P21; the C3-7 road]; (b) leave it and write a new case beside it, naming the stale one for the person (duplicates, survey P22).
 
 ## Small choices closed

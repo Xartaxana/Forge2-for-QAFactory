@@ -1,7 +1,7 @@
 # Spec: sections for the regression, bug and test design pages (t-10151PKP, designer draft r1)
 
 ## Revision r1
-- Lead size fix (40421 B > 40000) -> prose tightened, no key, fork, reader, invariant or trail line dropped -> 1, E, Small choices, Sizes.
+- Lead size fix (40421 B > 40000) -> prose tightened, no key, fork, reader, invariant or trail line dropped -> 1 (goal, checks, variety, free agent, K2, K5, K6), C (Unchanged, answered), E prose, Small choices, Sizes. Pairs, keys, forks, readers, trail byte-identical.
 
 Brief: plan forge/specs/20261211-stage-task-and-pages-plan.md, index rows 19a, 38, 43 ("now": owner W-516PKP item 19, W-518PKP). Recon t-10145PKP (this digest), t-10138PKP (rows R1, R2, R4, R6, R7, R16-R18, F7, F10, F13, F14). Form model: forge/specs/20261211-test-design-page-spec.md. Text in A-D is English ASCII, LF. Every anchor below hit once in its file before this draft (trail).
 
@@ -31,9 +31,9 @@ DoD (N1): each anchor hits once with `grep -F` before the edit; after it, each r
 
 test: (strongest first) N2 witness over E, all touched files | expected from: this spec E and the brief's DoD. A live run of the sections is outside this spec.
 
-Checks added: E keys -- owner data (the witness script), class presence and shape. D's two critic criteria -- owner judgment (the critic role, accepted by the Lead), class judgment (P27). Direction of error: no existing function takes a more consequential role; the criteria advise a judge, an error costs one finding answered in a round. Adversarial inputs for the criteria: a run report with one pass rate and no baseline -> finding; a baseline red with no bug sorted as known -> finding; "cannot reproduce" with no conditions or build -> finding; a stale bug gone on the current build reported as fixed -> finding; a "not reproduced" on a build older than the reporter's -> finding.
+Checks added: E keys -- owner data (the witness script), class presence and shape. D's two critic criteria -- owner judgment (the critic role, accepted by the Lead), class judgment (P27). Direction of error: no function takes a more consequential role; a criterion advises a judge, an error costs one finding in a round. Adversarial (each -> finding): one pass rate and no baseline; a baseline red with no bug sorted known; "cannot reproduce" with no conditions or build; a stale bug gone reported fixed; "not reproduced" on a build older than the reporter's.
 
-Variety walk (frame section 1): axes 1-5, 7-11, 13: variety: none -- the sections read no language, surface, runner, readiness, source route, stand key, host, stop, document language, grouping or onboarding state; no tool is named (a fake clock, an idempotency key, a tracker are generic words). Axis 6 (destination): a bug draft, a tracker change and a message to a reporter keep the bug page's one road (the local file; a proposal under the person's permission). Axis 12: functional craft by explicit request (W-516PKP item 19, W-518PKP).
+Variety walk (frame section 1): axes 1-5, 7-11, 13: variety: none -- no language, surface, runner, readiness, source route, stand key, host, stop, document language, grouping or onboarding state is read; no tool is named. Axis 6 (destination): a bug draft, a tracker change and a message to a reporter keep the bug page's one road (the local file; a proposal under the person's permission). Axis 12: functional craft by explicit request (W-516PKP item 19, W-518PKP).
 
 project differs:
 - a project's own regression practice (suite or tags, a known-failure list, the run it compares with, its report form) -> its way, found by the performer and followed; the person's word first (A, intro of the new section);
@@ -41,17 +41,17 @@ project differs:
 - a project's own technique list or checklist -> already answered by the page's "How to use the techniques" (unchanged);
 - a rounding rule, a time zone rule, who wins two saves, a role matrix -> requirements, never a package default; silence is a question (C);
 - page sections and their order -> n/a -- package-internal craft; examples -> a start, never a list.
-free agent: no -- a free agent with the same tools has no such sections; they add what a free agent tends to skip: a named baseline run and a known red only with its bug, "not reproduced under" with the conditions and the build, the version caveat, deny cells, the rounding rule as the oracle (`estimate, not verified` until a live run).
+free agent: no -- the sections add what a free agent tends to skip: a named baseline and a known red only with its bug, "not reproduced under" with conditions and build, the version caveat, deny cells, the rounding rule as oracle (`estimate, not verified` until a live run).
 
 Contradictions noticed in the brief:
 - K1 "six technique sections": the page already holds "Settings with a few states" and "Combinations of options"; a seventh home for flags would restate them. -> F4.
-- K2 "a section 'run a regression on request'" vs frame section 1 (P24 line): "A person's request to run it is the free request (2b), kept to the scope she asked ... never a second road". The section is written as that free request, not a new road (E key).
+- K2 "a section 'run a regression on request'" vs frame section 1 (P24 line: "the free request (2b), kept to the scope she asked ... never a second road"): written as that free request (E key).
 - K3 the bug sections add a purpose while the bug row's title is pinned by C2-5 ("Bug: write one; verify a filed bug's fix") and by t-10139PKP's E row key. -> F2.
 - K4 plan row 38 is "now" (W-518PKP), yet t-10139PKP's pointer has no action for it (its rows 23-45 "not now"): no pointer line leads an agent with an outside report to the bug page. -> F1.
-- K5 "choosing scope by change lives on impact-analysis": the regression page's own Craft already finds the places by the change ("Work in this order"). The section keeps "the places at risk found as above" and links impact-analysis for selecting tests by the change; where the line between them falls is the impact designer's (analog, `similar:`).
-- K6 brief facts give red-analysis 20392 B; the pointer-sets spec gives 20512 B (Lead's rulings, earlier). This spec does not edit red-analysis; noted only.
+- K5 "choosing scope by change lives on impact-analysis": regression's Craft already finds places by the change ("Work in this order"); the section keeps "the places at risk found as above" and links impact-analysis for tests by change; the line between them is the impact designer's (`similar:`).
+- K6 red-analysis: brief 20392 B, pointer-sets spec 20512 B (earlier). Not edited here; noted.
 
-## A. regression.md (N1)
+## A. regression.md (builder node)
 
 Form for A-C: OLD is verbatim (inside one line unless SPAN). OLD SPAN: whole lines from the line starting with its first quote to the line starting with its last quote. INSERT BEFORE / APPEND AFTER: the NEW lines go before / after the whole line starting with the quote, one blank line between. Untouched text stays byte-identical.
 
@@ -91,7 +91,7 @@ APPEND AFTER the line starting `A weak list and its good form`:
 A regression run on request (the same portal): "Regression for release 2.3: build 2.3.0 (commit given) on staging; permit purchase walked first, green. Baseline: the release 2.2 run (run id given). Scope: 48 automated tests by one command and 6 cases by id; left out: the partner export, which needs the partner's stand. Payments: 18 run, 1 new red (the renewal fee is a cent off; analysed, bug draft). Permits: 20 run, 1 known red (its bug cited). Accounts: 8 run, all green, 1 now passing (its bug proposed for a re-check). Cases: 6 walked, all green. Not run: 2 notification tests, the mail sandbox was down."
 ```
 
-## B. bug.md (N1)
+## B. bug.md (builder node)
 
 ### Pair b1: Outcome (inside the line)
 
@@ -141,14 +141,14 @@ Verdict: not reproduced under these four conditions on build 3.2.0; untried: the
 A stale bug: "Export cuts names at 20 characters", filed on build 2.8. Its own steps on 3.2.0: a 30-character name is exported whole. Verdict: gone on 3.2.0; proposal: close, waiting for the person's permission; not a confirmed fix, since no red on an older build was established.
 ```
 
-## C. test-design.md (N1)
+## C. test-design.md (builder node)
 
 ### Pair c1: How to use the techniques (inside the line)
 
 OLD: `a flow, a claim, an area that broke before.`
 NEW: `a flow, a claim, an area that broke before, a date or a clock, an action two people or two requests can take at once, a flag, roles, an amount of money, an older version the change must match.`
 
-### Pair c2: Settings, extended to flags and configurations (F4 (a))
+### Pair c2: Settings, extended to flags and configurations (fork four, a)
 
 OLD SPAN: from `### Settings with a few states` to `- Mistake: only the state the story's text shows; the off path is the one nobody tests.`
 NEW:
@@ -161,7 +161,7 @@ NEW:
 - Mistake: only the state the story's text shows; the off path is the one nobody tests; the fallback never tried.
 ```
 
-### Pair c3: Create, read, update, delete (inside the line; data lifecycle, F6 (a))
+### Pair c3: Create, read, update, delete (inside the line; data lifecycle, fork six, a)
 
 OLD: `the unsaid one is a branch or a question.`
 NEW: `the unsaid one is a branch or a question. Follow the object past its update and delete where the product keeps it: a soft delete and its restore, an archive, a retention period, and its copies in exports, search and caches.`
@@ -206,7 +206,7 @@ INSERT BEFORE the line starting `### Where bugs hide (a start for every techniqu
 - Mistake: the old version's bug kept as expected; intended differences left unlisted, so a new one hides among them.
 ```
 
-### Pair c5: Where bugs hide, Time (whole line; F7 (a))
+### Pair c5: Where bugs hide, Time (whole line; fork seven, a)
 
 OLD: `- Time: what "today" and "after" mean moves at midnight, month ends, time zones, daylight saving.`
 NEW: `- Time: what "today" and "after" mean moves; the Time and the clock technique above says where to look.`
@@ -220,9 +220,9 @@ APPEND AFTER the line starting `- A state model: a booking is held`, with no bla
 - Money: three seats at 10.05 with 15% off: rounded per seat (half up), 3 x 8.54 = 25.62; rounded on the total, 30.15 x 0.85 = 25.6275, so 25.63. The requirement's rule decides which; the expected total is worked by hand.
 ```
 
-Unchanged, answered: red-analysis.md -- no edit: the sections link its ways (change one condition at a time, halving the versions, sizing runs to the rate, Flaky) and nothing there conflicts. check-selection.md -- no change needed: the permission matrix links its refusal rule, the older-version technique links its reference and working-base rules (not this designer's pairs). Where bugs hide keeps Concurrency and order, Flags and configuration and Permissions and roles as places (a start), the techniques giving the method.
+Unchanged, answered: red-analysis.md -- no edit: the sections link its ways (one condition at a time, halving versions, runs sized to the rate, Flaky); nothing conflicts. check-selection.md -- no change needed: the matrix links its refusal rule, the older-version technique its reference and working-base rules. Where bugs hide keeps Concurrency, Flags and Permissions as places; the techniques give the method.
 
-## D. craft-pages.yaml (N1, F3 (a))
+## D. craft-pages.yaml (builder node, fork three, a)
 
 The file's JSON form, 8-space indent in `critic_criteria`.
 - regression row. OLD (whole line): `        "the list holds only existing tests that defend what the change could break, each with what it needs of a stand, or says no regression with the reason"` NEW (two lines):
@@ -237,9 +237,9 @@ The file's JSON form, 8-space indent in `critic_criteria`.
 ```
 Titles, ids, files, `statements` and the other rows unchanged (F2 (a)); `read_when` and `actions` are t-10139PKP's (F1).
 
-## E. Acceptance keys (witness, N2)
+## E. Acceptance keys (witness node)
 
-`present`: lowercase substring of the lowercased file. `gone`: exact case-sensitive substring absent. `absent_re`: Python regex, no match in the file. `headings_in_order`: each is a whole line of the file, in this order (other lines may lie between). `section_bullets`: within the section from the heading to the next line starting `#`, the lines starting `- ` are exactly these in number and each starts with its prefix, in order. `exists`: the path is a file. `json`: the file parses with `json.load`; `row_criteria_contains`: the row of that id has the string as one element of `critic_criteria`. `global_counts`: lines matching `grep -ciE <key>` per file; "others" are the 15 files of factory/craft before this spec (automate, bug, check-selection, deep-look, exploration, levels, manual-pass, questions-to-person, red-analysis, regression, report, requirements, stand, test-code, test-design) less the ones named. Every touched factory file ASCII only, no CR.
+`present`: lowercase substring of the lowercased file. `gone`: exact case-sensitive substring absent. `absent_re`: Python regex, no match in the file. `headings_in_order`: each is a whole line of the file, in this order (other lines may lie between). `section_bullets`: within the section from the heading to the next line starting `#`, the lines starting `- ` are exactly these in number and each starts with its prefix, in order. `exists`: the path is a file. `json`: the file parses with `json.load`; `row_criteria_contains`: the row of that id has the string as one element of `critic_criteria`. `global_counts`: lines matching `grep -ciE <key>` per file; "others" are the 15 factory/craft files before this spec (its base commit) less the ones named. Every touched factory file ASCII only, no CR.
 
 ```json
 {
@@ -338,7 +338,7 @@ Titles, ids, files, `statements` and the other rows unchanged (F2 (a)); `read_wh
 }
 ```
 
-Base counts (Grep over factory/craft before this spec, case-insensitive): `deny cell|attempt matrix|baseline run|idempotency key|daylight saving|not reproduced` -> test-design 2 (daylight saving, Boundary values and Where bugs hide), red-analysis 1 ("has not reproduced the failure", hence the key `not reproduced under`), others 0; positive control in the same call shape: `known-failure` -> test-code 2.
+Base counts (Grep -i over factory/craft): `deny cell|attempt matrix|baseline run|idempotency key|daylight saving|not reproduced` -> test-design 2 (daylight saving), red-analysis 1 ("has not reproduced the failure": hence `not reproduced under`), others 0; control, same call: `known-failure` -> test-code 2.
 
 ## Readers (no list was attached for the three pages; Grep over READER_ROOTS less RECORDS, archive set aside)
 
@@ -364,13 +364,13 @@ Base counts (Grep over factory/craft before this spec, case-insensitive): `deny 
 - S3 a page not built yet is linked by its path (brief); a built page as "the `<id>` page", the pages' own form.
 - S4 the five new techniques stand after Error guessing and before Where bugs hide ("the places below" in Error guessing still holds); flags stay in place (c2).
 - S5 the test-design row gets no new criterion: its four are technique-general and the techniques' oracles fall under them.
-- S6 examples reuse each page's made-up product (the permit portal, the seat-booking form); the bug page gets a checkout ticket; no tool, tracker or vendor named; no id.
-- S7 from the digest, left out as vendor-specific or too narrow: Stripe's 24-hour key expiry and currency tables, Chromium and Mozilla verdict words and day limits (the project's verdict words and limits are its practice), ddmin, record-and-replay of agent calls, Google's flaky figures, NIST factor counts, Scientist's API.
-- S8 regression's report line links the `report` page for the form and adds only the sorts, the baseline and per-area counts.
+- S6 examples reuse each page's made-up product (permit portal, seat booking; bug: a checkout ticket); no tool, vendor or id.
+- S7 digest items left out (vendor-specific or narrow): Stripe key expiry and currency tables, Chromium and Mozilla verdict words and day limits (a project's are its practice), ddmin, agent record-and-replay, Google flaky figures, NIST factor counts.
+- S8 regression's report line links the `report` page and adds only the sorts, the baseline and per-area counts.
 
 ## Sizes (estimate, not verified: no shell; the builder reports `wc -c` before and after)
 
-Before (brief facts, `wc -c factory/craft/*.md`, Lead): regression 5943, bug 10396, test-design 12726, red-analysis 20392 (unchanged). After, estimated from the NEW text lengths: regression about 10,000 (+4,100), bug about 15,300 (+4,900), test-design about 17,700 (+5,000), craft-pages.yaml about +330. Under the pointer form (W-515PKP) a page is read when its action comes, not at stage start: the bug page's `write-bug` and `verify-fix` readers pay the +4.9 KB of sections they do not use, the regression page's `hand-regression` readers +4.1 KB, test-design's five actions +5.0 KB; a page of its own was ruled out by the owner (W-518PKP: a section of the bug page; W-516PKP item 19: a section of the regression page).
+Before (brief facts, `wc -c factory/craft/*.md`, Lead): regression 5943, bug 10396, test-design 12726, red-analysis 20392 (unchanged). After, estimated: regression about 10,000 (+4,100), bug about 15,300 (+4,900), test-design about 17,700 (+5,000), craft-pages.yaml about +330. Under the pointer form (W-515PKP) a page is read when its action comes: `write-bug` and `verify-fix` readers pay +4.9 KB they do not use, `hand-regression` +4.1 KB, test-design's five actions +5.0 KB; a page of its own was ruled out by the owner (W-518PKP, W-516PKP item 19: sections).
 
 ## Reading trail
 

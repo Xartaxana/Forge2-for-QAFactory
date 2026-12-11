@@ -1,37 +1,37 @@
 # Spec: the test data craft page (t-10146PKP, designer draft r0)
 
-Brief: plan forge/specs/20261211-stage-task-and-pages-plan.md (index row 27, "now" list approved: owner word W-518PKP, kind word, scope factory). Recon: forge/specs/recon/20261211-t-10144PKP-test-data-practice.md (verbatim scout digest, Lead two-pass check). Model of form: forge/specs/20261211-test-design-page-spec.md. Read-when form: forge/specs/20261211-stage-task-pointer-spec.md (t-10139PKP r0, in flight). Owner's earlier material: ideal-test-factory qa-bootstrap-framework SKILL.md step 2 item 5, step 4 item 11 (the default data-policy contract). Text in A and B is English ASCII, LF. Every OLD below hit once in its file before this draft (trail).
+Brief: plan forge/specs/20261211-stage-task-and-pages-plan.md (row 27; "now" list W-518PKP, word, scope factory). Recon: forge/specs/recon/20261211-t-10144PKP-test-data-practice.md. Form: forge/specs/20261211-test-design-page-spec.md; read-when: forge/specs/20261211-stage-task-pointer-spec.md (t-10139PKP r0). Default data policy: ideal-test-factory qa-bootstrap-framework SKILL.md step 2 item 5, step 4 item 11. A and B: English ASCII, LF; every OLD hit once before this draft (trail).
 
 designer: this file (r0, for Lead acceptance)
 manifest-skip: carry -- the dispatch says skipped (craft-page spec, no card carry).
 
 ## 1. Scope, nodes, invariants, variety
 
-Goal: test data has one home, the new page `factory/craft/test-data.md`: how a check gets, names, isolates and removes its data, what never enters a test, real versus masked versus generated data, and the project's data policy first, with the owner's bootstrap contract as the default when the project keeps none. The three data rules now on `stand` move there with their statement ids (F3 (a)); `stand` and `manual-pass` keep a pointer and their own use; every other overlap is a link from the page.
+Goal: test data has one home, `factory/craft/test-data.md`: making, naming, isolating and removing a check's data, what never enters a test, real, masked and generated data, the project's data policy first (the owner's contract the default). Stand's three data rules move there with their ids (F3 (a)); `stand` and `manual-pass` keep a pointer; other overlaps are links.
 
 Nodes (disjoint owns; N1 is one commit: a rule leaves `stand` in the commit that lands it on the new page -- RULES Continuity, one home):
-- N1 page, index, pointers, map. owns: /home/user/Forge2-for-QAFactory/factory/craft/test-data.md (new), /home/user/Forge2-for-QAFactory/factory/data/craft-pages.yaml, /home/user/Forge2-for-QAFactory/factory/craft/stand.md, /home/user/Forge2-for-QAFactory/factory/craft/manual-pass.md, /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part2b.md (C2-1 map line; K7 count line under F1 (a)). Text: A, B, D1, D2. Lands after t-10139PKP's N1 (F1 (a)).
-- N2 sets, HELD for the Lead's ruling on F2 (the brief's non-goal gives stage sets to t-10139PKP). owns: /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part3.md (C3-2 table, four `craft` cells). Text: D3. Under F2 (b) D3 moves verbatim into t-10139PKP's revision; under F2 (c) it is dropped.
+- N1 page, index, pointers, map. owns: /home/user/Forge2-for-QAFactory/factory/craft/test-data.md (new), /home/user/Forge2-for-QAFactory/factory/data/craft-pages.yaml, /home/user/Forge2-for-QAFactory/factory/craft/stand.md, /home/user/Forge2-for-QAFactory/factory/craft/manual-pass.md, /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part2b.md (C2-1 map line; K7 count line under F1 (a)). Text: A, B, x1, x2. Lands after t-10139PKP's N1 (F1 (a)).
+- N2 sets, HELD for the Lead's ruling on F2 (the brief's non-goal gives stage sets to t-10139PKP). owns: /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part3.md (C3-2 table, four `craft` cells). Text: x3. Under F2 (b) x3 moves verbatim into t-10139PKP's revision; under F2 (c) it is dropped.
 - N3 witness. owns: scratchpad/<task>-1/ only; runs /tmp/claude-0/s/677096537136/scratchpad/td-1/witness.py unchanged: `python3 -I <witness.py> <root> forge/specs/20261211-test-data-page-spec.md` (N1 alone: add `test-data.md,stand.md,manual-pass.md,craft-pages.yaml,spec-part2b.md`; the full run, with global counts, after N2).
 
-DoD (each node): each OLD, span start and remove line hits once (`grep -cF`) before the edit, 0 after; craft-pages.yaml loads with `json.load`, ids unique, `pages` 16 rows (more if another page landed first: then that count, and the E `json` key is read as rows + 1 over the base); witness PASS over E; no byte > 0x7F and no CR in a touched factory file; `wc -c factory/craft/stand.md factory/craft/manual-pass.md factory/craft/test-data.md factory/data/craft-pages.yaml` before and after in the report; `git diff --stat` shows only the node's owns.
+DoD (each node): each OLD, span start and remove line hits once (`grep -cF`) before the edit, 0 after; craft-pages.yaml loads with `json.load`, ids unique, `pages` 16 rows (another page landed first: base rows + 1, the E `json` key read so); witness PASS over E; no byte > 0x7F, no CR in a touched factory file; `wc -c` of the four factory files before and after in the report; `git diff --stat` shows only the node's owns.
 
 test: (strongest first) witness over E, all touched files (N3) | expected from: this spec E; plan row 27 and row 5. A live role run is the plan's phase 3 walk and C4-7, outside this spec.
 
 Invariants touched -> check:
-- One home per rule (plan provision 2; BOOT) -> the three stand rules move whole (B1-B3), every other overlap is a link (A: `stand`, `test-code`, `test-design`, `manual-pass`, `questions-to-person`); E `global_counts`.
-- C2-1 statement map: every id one home (C2-1 K1, `pages_check.py` unbuilt) -> refs:A30, slices:A9, slices:A25 move from the stand row and map line to the test-data row and map line (A2, D1); 65 ids unchanged.
+- One home per rule (plan provision 2; BOOT) -> the three stand rules move whole (b1-b3), every other overlap is a link (A: `stand`, `test-code`, `test-design`, `manual-pass`, `questions-to-person`); E `global_counts`.
+- C2-1 statement map: every id one home (C2-1 K1, `pages_check.py` unbuilt) -> refs:A30, slices:A9, slices:A25 move from the stand row and map line to the test-data row and map line (d2, x1); 65 ids unchanged.
 - Every form a default; a project's practice found is followed; `project differs:` (RULES Universality) -> the page's forms paragraph and "The project's data policy first"; E `read it fresh at each use`, `the defaults on this page are that policy`.
 - A practice never widens rights (craft-pages `common.rule`) -> a sweeper on a shared stand and any written policy need the project's practice or the person's word (F4); E `needs the project's practice or the person's word`.
 - No id or forge reference in a page or criterion (C2-1, W-496PKP) -> E `absent_re` on the page; the row's criteria hold none.
-- A path a role needs is given to it (RULES Contracts) -> `read_when` (A3) puts the page on five pointer lines; the critic's set line needs the page in the sets where the moved criterion is judged (F2, D3).
-- Every field read has a producer; a pinned value moves with its producer (RULES Continuity) -> the action row `make-test-data` lands with the page naming it; K7's pinned count (D2).
+- A path a role needs is given to it (RULES Contracts) -> `read_when` (d3) puts the page on five pointer lines; the critic's set line needs the page in the sets where the moved criterion is judged (F2, x3).
+- Every field read has a producer; a pinned value moves with its producer (RULES Continuity) -> the action row `make-test-data` lands with the page naming it; K7's pinned count (x2).
 - Text read at every stage is added tersely (RULES Writing factory code) -> the page is read by action, never loaded whole at start (W-515PKP); sizes reported.
 - base 2f5b8389 is origin/main: no (`.git/refs/remotes/origin/main` = b4b75cff, a ref file read, freshness `estimate, not verified`).
 
-Checks added (owner, class): E keys -- data (the witness), presence and xref. The row's five critic criteria -- judgment (the critic of each set holding the page, accepted by the Lead; P27); criterion 2 (no secret, production id or real data) is class safety (P13). The stand row loses its data criterion, which the test-data row carries further. Direction of error (stand's data rules and criterion change home): toward a finding answered in a round while the page is in the sets that held stand (F2 (a)); without that, toward silence (the moved criterion unread) -- F2. No code reads a page. Adversarial: a check on a seeded user the project declared shared -> no finding; cleanup by name prefix on a shared stand -> finding; a legacy record by a named loader, read back through the API, skips named -> no finding; a masked dump keeping customer numbers -> real data, finding; random names with the seed printed -> no finding; a product with no API made by its seed command, said -> no finding.
+Checks added (owner, class): E keys -- data (the witness), presence and xref. The row's five criteria -- judgment (each set's critic, accepted by the Lead; P27); criterion 2 (no secret, production id or real data) class safety (P13); they carry the stand data criterion further. Direction of error (rules and criterion change home): toward a finding answered in a round while the page sits in stand's sets (F2 (a)), else toward silence -- F2. No code reads a page. Adversarial: a check on a seeded user the project declared shared -> no finding; cleanup by name prefix on a shared stand -> finding; a legacy record by a named loader, read back through the API, skips named -> no finding; a masked dump keeping customer numbers -> real data, finding; random names with the seed printed -> no finding; a product with no API made by its seed command, said -> no finding.
 
-Variety walk (frame section 1): axis 1 (language), axis 3 (runner): variety: none -- no tool, runner or language is named; examples are a made-up app, said a start. Axis 7 (stand): held by key|role -- the account of the project's `stand` key moves verbatim; which stand and whether it may be broken stay on `stand`. Axis 11 (grouping): held by table|role -- `check_group` stays on `stand`, linked. Axes 2, 4-6, 8-10, 12, 13: variety: none -- the page reads no surface, readiness, source route, destination, host, stop, document language, craft-by-request or onboarding value; a product with no API takes the project's seed or command road (A, Making the data).
+Variety walk (frame section 1): axis 1 (language), axis 3 (runner): variety: none -- no tool, runner or language is named; examples are a made-up app, said a start. Axis 7 (stand): held by key|role -- the account of the project's `stand` key moves verbatim; which stand and whether it may be broken stay on `stand`. Axis 11 (grouping): held by table|role -- `check_group` stays on `stand`, linked. Axes 2, 4-6, 8-10, 12, 13: variety: none -- no surface, readiness, source, destination, host, stop, language, request or onboarding value is read; a product with no API takes its seed or command road (A).
 
 project differs: the data policy, naming pattern, cleanup rule, allowed sources, builders, seeding, loaders, sweeper, masking -> the person's word, then the practice the performer finds (read fresh at each use), then the page's default, said in the record (A); a written policy in the project -> only by its practice or the person's word (F4); the page's sections, row and action -> n/a -- package-internal.
 free agent: no -- a free agent with the same tools makes data ad hoc: a record found on the stand, a fixed name, a broad delete, a hard-coded id, a masked dump taken as safe (recon B and practices 2, 4, 7, 8, 10); the page gives the defaults and the reasons. `estimate, not verified` until the plan's phase 3 walk.
@@ -40,15 +40,15 @@ Edges: a project with its own practice -> its form wins (forms paragraph, policy
 
 Contradictions noticed in the brief:
 - K1 "every rule already on an existing page is linked, not restated" vs a page whose new rules (ownership, cleanup order, sweeper, masking depth, policy) extend three rules homed on `stand`: linking leaves one subject on two pages -> F3.
-- K2 "the line form comes from t-10139PKP, do not invent it": t-10139PKP has no action for plan row 27 (rows 23-45 "not now") and its edge says a page added later "adds the `actions` row its action lacks" -> A3 adds `make-test-data` in its form.
-- K3 t-10139PKP pins the index count (E `json` pages 15; its c4 K7 text "(15 pages, 20 actions)"); this page makes 16 and 21, and four sibling page specs add more -> F1, D2.
+- K2 "the line form comes from t-10139PKP, do not invent it": t-10139PKP has no action for plan row 27 (rows 23-45 "not now") and its edge says a page added later "adds the `actions` row its action lacks" -> d3 adds `make-test-data` in its form.
+- K3 t-10139PKP pins the index count (E `json` pages 15; its c4 K7 text "(15 pages, 20 actions)"); this page makes 16 and 21, and four sibling page specs add more -> F1, x2.
 - K4 non-goal "no stage-set design" vs a page whose criteria a critic reads only when its set holds the page -> F2.
 - K5 the owner's skill writes the policy into the project's framework rules; this page's work has no right to write there (common rule) -> F4.
-- K6 brief fact "readers of craft-pages.yaml: forge/mechanisms.json, forge/tests/test_carry.py": both answered in Readers; the test-design spec's claim that `forge/tools/carry.py` reads the file is not borne out (Readers).
+- K6 the test-design spec's claim that `forge/tools/carry.py` reads craft-pages.yaml is not borne out (Readers).
 
 ## A. The page, its row and its read-when (N1)
 
-### A1 factory/craft/test-data.md (whole file)
+### d1 factory/craft/test-data.md (whole file)
 
 ```
 # Test data: make it for the check, keep it apart, remove it, keep real data out
@@ -135,9 +135,9 @@ A made-up library app: members borrow books; a loan is open, returned or overdue
 - A masked copy. Weak: "Member names are replaced; member numbers kept so the loans still join." Good: "Member numbers are a key back to the person, so this is still personal data. Use generated members, or numbers mapped the same way in every table with a secret salt."
 ```
 
-### A2 craft-pages.yaml rows (the new row; the stand row)
+### d2 craft-pages.yaml rows (the new row; the stand row)
 
-New row, inserted right after the `stand` row, in the neighbours' JSON form (the form after t-10139PKP's N1: `read_when` right after `file`, no `stages`; under F1 (b) see F1):
+New row right after the `stand` row, in the form after t-10139PKP's N1 (`read_when` after `file`, no `stages`; F1 (b): see F1):
 ```
     {
       "id": "test-data",
@@ -165,7 +165,7 @@ New row, inserted right after the `stand` row, in the neighbours' JSON form (the
       "seeded_set": null
     },
 ```
-Stand row (refs:A30, slices:A9, slices:A25 and its data criterion leave with B1-B3):
+Stand row (refs:A30, slices:A9, slices:A25 and its data criterion leave with b1-b3):
 - REMOVE LINES (each unique in the file): `        "refs:A30",`, `        "slices:A9",`, `        "checks use their own data and clean it up; real data never reaches an artifact",`.
 - OLD (two lines) `        "slices:A22",` + newline + `        "slices:A25"` NEW `        "slices:A22"`.
 

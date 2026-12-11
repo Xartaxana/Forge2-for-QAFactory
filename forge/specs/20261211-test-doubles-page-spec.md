@@ -1,6 +1,10 @@
-# Spec: the test doubles craft page (t-10149PKP, designer draft r0)
+# Spec: the test doubles craft page (t-10149PKP, designer draft r1)
 
-Brief: plan forge/specs/20261211-stage-task-and-pages-plan.md (v5; "now" list approved W-518PKP; framework later W-517PKP; index rows 8, 14, 25). Recon: forge/specs/recon/20261211-t-10143PKP-test-doubles-practice.md (digest items 1-13, section B). Model of form: forge/specs/20261211-test-design-page-spec.md. Read-when form: forge/specs/20261211-stage-task-pointer-spec.md (t-10139PKP, in flight). Text in A-D is English ASCII, LF. Every OLD quote below hit once in its file before this draft (trail).
+## Revision r1
+- Lead fix 1 (40413 B over the 40000 cap) -> wording cut; no key, fork, reader, edge or trail line dropped -> 1, B, E notes, Small choices, Sizes, similar/friction
+- Lead fix 2 (heading `A2.` reads as a card id) -> section renamed `d2. Read-when`; the mechanisms edit, formerly d2, renamed d3 so each d-name is one section; 4 `A2` references and 2 `d2` references updated -> 1, d2, C, D, E notes, Readers, F6
+
+Brief: plan forge/specs/20261211-stage-task-and-pages-plan.md (v5; "now" list W-518PKP; framework later W-517PKP; index rows 8, 14, 25). Recon: forge/specs/recon/20261211-t-10143PKP-test-doubles-practice.md. Model: forge/specs/20261211-test-design-page-spec.md. Read-when form: forge/specs/20261211-stage-task-pointer-spec.md (t-10139PKP, in flight). Text in A-D: English ASCII, LF.
 
 designer: this file (draft for Lead acceptance)
 manifest-skip: carry -- the dispatch says skipped (designer draft of a craft-page spec, no card carry).
@@ -10,7 +14,7 @@ manifest-skip: carry -- the dispatch says skipped (designer draft of a craft-pag
 Goal: choosing, building, sourcing and keeping honest a test double has one home, the new page `factory/craft/test-doubles.md`; `automate.md` and `test-code.md` keep a one-line pointer where their mock rules stood and keep their own use (the plan names the side and the double; a call is asserted by test-code's rule; a test that cannot fail stays test-code's). A project's mock system is in scope; a framework skeleton is not (W-517PKP).
 
 Nodes (disjoint owns; one PR; ORDER: lands after t-10139PKP's N1 data and after the `api-and-contract` page (t-10147PKP), F1, F4):
-- N1 page and index. owns: /home/user/Forge2-for-QAFactory/factory/craft/test-doubles.md (new), /home/user/Forge2-for-QAFactory/factory/data/craft-pages.yaml (one row; one `actions` row if t-10139PKP has landed), /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part2b.md (C2-1 map line), /home/user/Forge2-for-QAFactory/forge/mechanisms.json (the craft-pages row's `cost` counts, F6). Text: A, A2, C, D.
+- N1 page and index. owns: /home/user/Forge2-for-QAFactory/factory/craft/test-doubles.md (new), /home/user/Forge2-for-QAFactory/factory/data/craft-pages.yaml (one row; one `actions` row if t-10139PKP has landed), /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part2b.md (C2-1 map line), /home/user/Forge2-for-QAFactory/forge/mechanisms.json (the craft-pages row's `cost` counts, F6). Text: A, d2, C, D.
 - N2 two pages. owns: /home/user/Forge2-for-QAFactory/factory/craft/automate.md, /home/user/Forge2-for-QAFactory/factory/craft/test-code.md. Text: B.
 - N3 witness. owns: scratchpad/<task>-1/ only; runs /tmp/claude-0/s/677096537136/scratchpad/td-1/witness.py unchanged: `python3 -I <witness.py> <root> forge/specs/20261211-test-doubles-page-spec.md`.
 
@@ -25,7 +29,7 @@ Invariants -> check:
 - Every form a default; a practice never widens rights (RULES Universality; the index's common rule) -> E `are defaults under the index's common rule`, `any tool named here is an example, never a condition`, `waits for the approval of its root`.
 - Expectation never from code (P20) -> E `nothing that stands on invention, common logic or the product's own code`.
 - The tester writes no product code (test-code probe rule) -> digest item 5 adapted: E `never a product edit by you` (K5).
-- A path a role needs is given to it (RULES Contracts) -> the page's `read_when` (A2) puts it on the pointer's lines; the pointers in B name it where the rules stood; F1 ORDER keeps the moved rules reachable.
+- A path a role needs is given to it (RULES Contracts) -> the page's `read_when` (d2) puts it on the pointer's lines; the pointers in B name it where the rules stood; F1 ORDER keeps the moved rules reachable.
 - Producer and readers in one commit (RULES Continuity) -> one PR; Readers below.
 - Text read at stages is added tersely (RULES Writing factory code) -> page read on its action, not loaded; sizes reported.
 
@@ -40,12 +44,12 @@ Contradictions noticed in the brief:
 - K1 "pairs on automate.md and test-code.md only": manual-pass.md (writer t-10146PKP) restates the base rule and the real/substituted sides -> F5.
 - K2 plan index row 8 ("where mocks go") names automate only; the choice moves here -> F2.
 - K3 craft-pages.yaml's row shape is in flux: t-10139PKP drops `stages`, adds `read_when` and `actions`, and its E pins `"pages": 15` -> F1.
-- K4 frame card A7 (part4-2) names automate, test-code and manual-pass as the homes of the mock rules -> D1's map line records the move; A7 itself unchanged.
-- K5 digest item 5 ("put your own adapter in front") presumes product code; test-code forbids the tester any product code -> adapted: substitute at a boundary the project owns, a missing seam is a question.
-- K6 digest item 6 ("the fake is owned by whoever owns the real implementation") is outside a tester's control -> adapted: prefer a fake its owners keep; build your own only when you can keep it in step.
-- K7 the `api-and-contract` page, the home of drift checks against a provider (seam ruled by the Lead), is absent today -> F4.
-- K8 the page is in no stage set; its criteria are judged only where a set holds it, and G4.C (part4-2) judges "the mock lies in the base, every answer has a source" at the tests stage -> F3.
-- K9 forge/mechanisms.json's craft-pages `cost` says 15 pages and 15059 bytes; any new row stales it -> F6.
+- K4 card A7 (part4-2) names automate, test-code, manual-pass as the mock rules' homes -> d1's map line records the move; A7 unchanged.
+- K5 digest item 5 (own adapter in front) presumes product code, which test-code forbids the tester -> adapted: a boundary the project owns; a missing seam is a question.
+- K6 digest item 6 (the fake's owner owns the real side) is beyond a tester -> adapted: prefer a fake its owners keep; your own only if kept in step.
+- K7 `api-and-contract`, home of drift checks against a provider (Lead's seam), is absent today -> F4.
+- K8 the page is in no set; criteria are judged only where a set holds it; G4.C (part4-2) judges "every answer has a source" at tests -> F3.
+- K9 mechanisms.json's craft-pages `cost` says 15 pages, 15059 bytes; a new row stales it -> F6.
 
 ## A. factory/craft/test-doubles.md (whole file, N1)
 
@@ -131,7 +135,7 @@ A parking permit portal that takes payment through an outside provider. The tool
 - A result line: "Declined payment leaves no permit: passed, checked only on a mock (provider simulated from the sandbox recording of 3 December); the real decline is in the release check by a person."
 ```
 
-## A2. Read-when: the plan index actions (N1)
+## d2. Read-when: the plan index actions (N1)
 
 The page is read before these actions of the plan's index (English words; the id and line form are t-10139PKP's, not invented here):
 - row 25: make stubs, mocks or a simulation of an external service (new; t-10139PKP lists rows 23-45 as "not now", and its edge "a page added later ... adds the `actions` row its action lacks" makes N1 its producer).
@@ -180,7 +184,7 @@ Unchanged, answered: test-code "a test that cannot fail is a ritual: ... an asse
 
 ## C. craft-pages.yaml row (N1)
 
-Insert after the `test-code` row, in the neighbours' JSON form (2-space indent; shape by A2's builder rule; shown in today's shape):
+Insert after the `test-code` row, in the neighbours' JSON form (2-space indent; shape by d2's builder rule; shown in today's shape):
 ```
     {
       "id": "test-doubles",
@@ -205,7 +209,7 @@ Insert after the `test-code` row, in the neighbours' JSON form (2-space indent; 
 
 After the line starting `  - test-design (W-505PKP): no digest row` insert: ``   - test-doubles (W-518PKP): no digest row; the mock rules of `automate` and `test-code` (A7) moved to one page`` (two leading spaces).
 
-### Edit d2: forge/mechanisms.json, the craft-pages row's `cost` (N1, F6)
+### Edit d3: forge/mechanisms.json, the craft-pages row's `cost` (N1, F6)
 
 Re-measure after the N1 edit and replace only the numbers: nonblank lines (`grep -c . factory/data/craft-pages.yaml`), bytes (`wc -c`), the page count in "all N pages' How checked" and its line estimate (6 common lines per page); nothing else in the row changes.
 
@@ -303,11 +307,11 @@ Re-measure after the N1 edit and replace only the numbers: nonblank lines (`grep
 }
 ```
 
-Key notes: the `actions` row and `read_when` (A2) are not keyed here: their presence depends on F1; under F1 (a) N3 adds `"\"text\": \"make stubs, mocks or a simulation of an external service\""` to the craft-pages `present` list before the run, and t-10139PKP's K7 (when built) checks the ids. Global counts hold only if F5's manual-pass pair keeps "checked only on a mock" out of manual-pass (today it has none: grep, 0).
+Key notes: `actions` and `read_when` (d2) hang on F1, so unkeyed; under F1 (a) N3 adds `"\"text\": \"make stubs, mocks or a simulation of an external service\""` to the craft-pages `present` before the run; t-10139PKP's K7 checks the ids. manual-pass holds no "checked only on a mock" today (grep, 0); F5's pair keeps it so.
 
 ## Readers (the Lead's list answered, then the blind spots)
 
-- craft-pages.yaml -> forge/mechanisms.json: its `cost` counts change (d2, F6); `size_ratchet.py` reads only that the six keys are present -- unchanged. forge/tests/test_carry.py: a fixture `pages: []`, reads no field -- unchanged. Unbuilt `pages_check.py` (page <-> row both ways: N1 lands both), `context.py` and the agent-led brief (the pointer, by `read_when`): change in their cards when built.
+- craft-pages.yaml -> forge/mechanisms.json: its `cost` counts change (d3, F6); `size_ratchet.py` reads only that the six keys are present -- unchanged. forge/tests/test_carry.py: a fixture `pages: []`, reads no field -- unchanged. Unbuilt `pages_check.py` (page <-> row both ways: N1 lands both), `context.py` and the agent-led brief (the pointer, by `read_when`): change in their cards when built.
 - automate.md, test-code.md (Grep `automate\.md|test-code\.md|checked only on a mock|mock base`, -i, outside forge/specs, logs, owner-words, worklist: 60 hits in 35 files; outside forge/archive and measure/runs: factory/craft automate 2, test-code 1, check-selection 1, manual-pass 1, craft-pages.yaml 2): craft-pages rows -- titles and automate's criterion unchanged; check-selection's plan form "Where tests go: ... the mock base proposed" -- unchanged, a1 keeps the plan naming it; manual-pass's mock line -- F5. forge/archive (history) and measure/runs (a record of a hand walk) -- unchanged.
 - part2b -> forge/refs.json (names the file only): unchanged.
 - mechanisms.json -> forge/tools/size_ratchet.py (`ROWS`, six keys): unchanged shape.
@@ -321,17 +325,17 @@ Key notes: the `actions` row and `read_when` (A2) are not keyed here: their pres
 - F3 which sets judge the page (K8; set design is t-10139PKP's, so the Lead routes it). (a) `plan` and `tests` hold test-doubles, as they hold automate and test-code; edit part3 C3-2: OLD `| requirements, check-selection, test-design, levels, automate, regression, questions-to-person, stand |` NEW `| requirements, check-selection, test-design, levels, automate, test-doubles, regression, questions-to-person, stand |`; OLD `| test-case, test-design, test-code, manual-pass, exploration, red-analysis, automate, questions-to-person, stand |` NEW `| test-case, test-design, test-code, manual-pass, exploration, red-analysis, automate, test-doubles, questions-to-person, stand |`; executor: t-10139PKP's N2 (it owns part3) or a node the Lead adds to this spec [recommended: the tests critic judges G4.C and these criteria; the test-design spec put its page in its sets the same way]; (b) no set: the four criteria stay unjudged until a later set pass.
 - F4 the `api-and-contract` link (K7). (a) keep the link; ORDER: lands with or after that page (t-10147PKP) [recommended: one home for contract checks]; (b) no link: the drift bullet ends at "never a red product check", a second edit later.
 - F5 manual-pass's mock line (K1; writer t-10146PKP, one writer per page). (a) the Lead hands that writer the pair: OLD `- The pass uses the same mocks as the tests: the project's own mock base, never a mock outside it; say which sides were real and which substituted; a result seen only on a mock is said so and never stands for the real side.` NEW `` - A side the pass substitutes comes from the same mock base as the tests and is named in the pass, as the `test-doubles` page says. `` [recommended: fix the class in the same wave]; (b) it stays: the base rule and the "real side" rule keep a second home.
-- F6 mechanisms.json `cost` (K9). (a) N1 re-measures and updates the counts (d2); a merge with another page spec re-measures [recommended: a stale number in our reach is fixed by the card]; (b) one refresh by the Lead after the page wave (a finding for the work list).
+- F6 mechanisms.json `cost` (K9). (a) N1 re-measures and updates the counts (d3); a merge with another page spec re-measures [recommended: a stale number in our reach is fixed by the card]; (b) one refresh by the Lead after the page wave (a finding for the work list).
 
 ## Small choices closed
 
-- S1 Page order: choose, the mock system, sources, honesty, failures, time, over-substitution, manual use, reporting (recon C outline; kinds folded into "choose").
-- S2 automate's mock example moves to the page (a2) and grows into the Examples; the parking-permit portal kept as automate's and levels' product.
-- S3 The row-25 action id: English kebab words by t-10139PKP S1, chosen by N1's builder and named in its report (no design weight).
-- S4 Row inserted after `test-code`; H1 equals the title.
-- S5 Clock kinds, seed logging, fault catalogue and the adapter rule are new text (recon B "not on our pages yet"); the test-code clock rule keeps the expected value (t3 links).
-- S6 Vendor names dropped from the page (WireMock, Hoverfly, Pact, Testcontainers, MSW, Toxiproxy, Charles): only kinds of tool, as examples.
-- S7 automate's title and criterion unchanged: the plan still names side, double and base (a1).
+- S1 Page order by the recon C outline; kinds folded into "choose".
+- S2 automate's mock example moves (a2) into the Examples; the parking-permit portal kept (automate's, levels' product).
+- S3 The row-25 action id: kebab words by t-10139PKP S1, named in N1's report.
+- S4 Row after `test-code`; H1 equals the title.
+- S5 Clock kinds, seed logging, faults, the adapter rule: new text (recon B); test-code keeps the expected value (t3 links).
+- S6 Vendor names dropped (WireMock, Hoverfly, Pact, Testcontainers, MSW, Toxiproxy, Charles): kinds of tool only.
+- S7 automate's title and criterion unchanged (a1 keeps the plan naming them).
 
 ## Sizes (estimate, not verified: no shell; `wc -c` before and after)
 
