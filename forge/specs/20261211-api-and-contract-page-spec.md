@@ -284,7 +284,7 @@ After the line `  - test-design (W-505PKP): no digest row; the techniques of `re
 }
 ```
 
-Key notes: `gone` "consumer pacts, a schema" and the global `consumer pacts` 0 pin b1; the levels `present` keys pin b2 and the untouched Examples; the craft-pages keys pin the row's place after `automate` and before `regression` (the `"id": "automate",` key is the positive control of the row form); the part2b key pins D after the test-design line. A run with the third argument (`only`) skips global counts: run without it.
+Key notes: `gone` and `consumer pacts` 0 pin b1; levels `present` pins b2 and the untouched Examples; the craft-pages keys pin the row before `regression` (`"id": "automate",` is the row form's control); names of forge/universality-names.json: universality.py (DoD). Run the witness without its third argument (`only` skips global counts).
 
 ## Readers (the Lead's list answered, then the blind spots)
 
@@ -311,7 +311,7 @@ Lead's list (`dispatch.py context --all --owns factory/data/craft-pages.yaml`: f
 - S1 the row after `automate`, before `regression` (its neighbours in a plan: levels, automate); H1 equals the title.
 - S2 `statements: []`, `seeded_set: null` as test-design (no digest row; no seeded set built).
 - S3 messages and events: three checks (schema, duplicate and order, malformed parked) from general practice; the recon covers them only by query (t-10143PKP trail: idempotent consumers with duplicates and reordering) -- `estimate, not verified` as world practice beyond that trail.
-- S4 not carried from the recon: deleting high-level tests (K5); vendor specifics (a 24-hour key expiry, saved server errors, a broker's deploy commands, dated per-account versions); the spec-to-implementation runner of unknown maintenance; standards cited by number (no ids on a page: the HTTP rule and the problem-details shape are named by content).
+- S4 not carried: deleting high-level tests (K5); vendor specifics (key expiry hours, saved server errors, broker commands, per-account dated versions); a runner of unknown maintenance; standards by number (the HTTP rule and problem-details shape named by content).
 - S5 security-adjacent items the recon lists (introspection, aliases, batching) are named only in the boundary sentence; the functional access checks (401/403/404, another user's object, field and admin access) stay, as the brief says.
 - S6 examples on the parking permit portal, the product of `levels`, `automate` and `regression`.
 - S7 refusal control and read-back are linked to `test-code`, never restated (global count `same credentials`).
