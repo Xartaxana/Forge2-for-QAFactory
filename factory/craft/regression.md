@@ -11,7 +11,7 @@ The story's result carries a regression list the person can act on: the places o
 - Look for places beyond the code search: shared data (tables, migrations, caches), configuration and feature flags, API contracts and their consumers (other services, mobile clients, older app versions), shared UI components, background jobs, roles and permissions.
 - Use the defect history: where the tracker or the git log of the touched files shows repeated fixes, rank the place higher.
 - Order the list by risk: how likely a break is and how costly. The project's key business flows are always on it.
-- A found test that is disabled, skipped or unstable is not coverage: the place counts as uncovered, and the item says why.
+- A found test that is disabled, skipped or unstable (flaky) is not coverage: the place counts as uncovered, and the item says why.
 - A change of schema or format is checked against existing data and older clients, not only new ones.
 - Re-checking a bug's fix is not regression. When the story fixes a bug, both are needed; a green check of the fix says nothing about the rest.
 - An uncovered place that matters proposes a new regression test for the project's suite (how to write and place it is on the automate page; do not repeat it here).
