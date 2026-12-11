@@ -4,7 +4,7 @@
 A short look at the product beyond what the requirements list: where things lie, whether it starts, whether the feature is there at all, whether it is grossly broken, and what is visible that nobody asked about. Each look is left as a row made when it was made; every place you opened is answered before you return; a look that finds nothing says what was tried.
 
 ## Craft
-- Look wide and shallow, as a free agent would: where things lie, does it start, is the feature there at all, is it grossly broken, what is visible beyond the requirements. One short path per requirement ("is it there, and where", not "does it hold"). Test-design techniques and perturbations are not used here: they belong to the `deep-look` page.
+- Look wide and shallow, as a free agent would: where things lie, does it start, is the feature there at all, is it grossly broken, what is visible beyond the requirements. One short path per requirement ("is it there, and where", not "does it hold"). Test-design techniques and perturbations are not used here: they belong to the `test-design` and `deep-look` pages.
 - After the requirements are collected, think what else could break or is usually expected, and look at it. No requirement is held as an assumption.
 - If the first look finds that the product will not start or the story's core path is gone, say at once that this blocks further testing; it is never one row among others.
 - Walk as a user. Write each look as its row at the moment you make it, never at the end.
