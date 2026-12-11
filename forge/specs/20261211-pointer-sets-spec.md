@@ -36,7 +36,7 @@ Invariants -> check:
 - a producer and its readers change in one commit (RULES Continuity; Changing the factory) -> a page's pointer and its set change in one PR (ORDER).
 - a change finds its twins (RULES One action, one way) -> stand's flaky sentence and its twin in test-code: test-code keeps its pointer (`tests` loads red-analysis and stand), stand drops the clause (P13).
 - every form is a default (RULES Universality) -> no form is touched.
-- no id and no forge reference inside a page; English ASCII -> E `absent_re`.
+- no id and no forge reference inside a page; English ASCII -> E `absent_re_each_touched_page`.
 - the oracle phrase "the requirements and the other named sources" -> d1, E key.
 
 test: (strongest first) witness over E, all touched files (N3) | expected from: this spec E. A live run of a stage on the new sets is outside this spec.
@@ -338,22 +338,21 @@ Every remaining page pointer, by the sets holding its page: automate -> none; bu
 
 ## E. Acceptance keys (witness, N3)
 
-`must_contain`: lowercase substring of the lowercased file. `must_not_contain`: exact case-sensitive substring absent. `absent_re`: Python regex, no match (run on the base first: a hit already on the base is reported to the Lead, not fixed here). `unchanged`: `git diff --stat` shows no line. `global_counts`: lines matching, case-insensitive (`grep -ciE`), per file of factory/craft/*.md; `others` = every other file there. Keys marked F2 (a), F3 (a), F5 (a), F6 (a) hold only under that ruling.
+`must_contain`: lowercase substring of the lowercased file. `must_not_contain`: exact case-sensitive substring absent. `absent_re_each_touched_page`: Python regexes, no match in each of the seven N1 pages (run on the base first: a hit already on the base is reported to the Lead, not fixed here). `unchanged`: `git diff --stat` shows no line. `global_counts`: lines matching, case-insensitive (`grep -ciE`), per file of factory/craft/*.md; `others` = every other file there. Keys marked F2 (a), F3 (a), F5 (a), F6 (a) hold only under that ruling.
 
 ```json
 {
+ "absent_re_each_touched_page": ["\\b(W|L|D|FR|FO|FH|AR)-[0-9]+", "forge/", "[^\\x00-\\x7f]", "\\r"],
  "factory/craft/automate.md": {
   "must_contain": ["a case that becomes automatable after a person's answer climbs the ladder again.\n"],
-  "must_not_contain": ["levels page"],
-  "absent_re": ["\\b(W|L|D|FR|FO|FH|AR)-[0-9]+", "forge/", "[^\\x00-\\x7f]", "\\r"]
+  "must_not_contain": ["levels page"]
  },
  "factory/craft/check-selection.md": {
   "must_contain": [
    "a then on what a person must read and act on is walked by hand, where it is judged as a person perceives it.",
    "without proven isolation share one `check_group`; the plan's critic judges it."
   ],
-  "must_not_contain": ["manual-pass page", "stand page"],
-  "absent_re": ["\\b(W|L|D|FR|FO|FH|AR)-[0-9]+", "forge/", "[^\\x00-\\x7f]", "\\r"]
+  "must_not_contain": ["manual-pass page", "stand page"]
  },
  "factory/craft/deep-look.md": {
   "must_contain": [
@@ -361,13 +360,11 @@ Every remaining page pointer, by the sets holding its page: automate -> none; bu
    "as the manual-pass outcome says.",
    "by the manual-pass rule on what a person must perceive."
   ],
-  "must_not_contain": ["requirements page"],
-  "absent_re": ["\\b(W|L|D|FR|FO|FH|AR)-[0-9]+", "forge/", "[^\\x00-\\x7f]", "\\r"]
+  "must_not_contain": ["requirements page"]
  },
  "factory/craft/questions-to-person.md": {
   "must_contain": ["when the requirements and the other named sources are silent on an expected value"],
-  "must_not_contain": ["requirements page"],
-  "absent_re": ["\\b(W|L|D|FR|FO|FH|AR)-[0-9]+", "forge/", "[^\\x00-\\x7f]", "\\r"]
+  "must_not_contain": ["requirements page"]
  },
  "factory/craft/red-analysis.md": {
   "must_contain": [
@@ -375,8 +372,7 @@ Every remaining page pointer, by the sets holding its page: automate -> none; bu
    "- before drafting, search for a duplicate. a story draft",
    "take the case form from the earlier stage's road. a supplied case"
   ],
-  "must_not_contain": ["bug page", "`test-case` page"],
-  "absent_re": ["\\b(W|L|D|FR|FO|FH|AR)-[0-9]+", "forge/", "[^\\x00-\\x7f]", "\\r"]
+  "must_not_contain": ["bug page", "`test-case` page"]
  },
  "factory/craft/stand.md": {
   "must_contain": [
@@ -384,13 +380,11 @@ Every remaining page pointer, by the sets holding its page: automate -> none; bu
    "hand it on as a suspected flaky test. the rerun after",
    "ask the person through the `questions-to-person` page"
   ],
-  "must_not_contain": ["red-analysis page", "The plan's critic judges this", "without proven isolation"],
-  "absent_re": ["\\b(W|L|D|FR|FO|FH|AR)-[0-9]+", "forge/", "[^\\x00-\\x7f]", "\\r"]
+  "must_not_contain": ["red-analysis page", "The plan's critic judges this", "without proven isolation"]
  },
  "factory/craft/requirements.md": {
   "must_contain": ["(who loses what, in words, for example data, money or access; no answer is a question, never a guess)"],
-  "must_not_contain": ["defined on `check-selection`"],
-  "absent_re": ["\\b(W|L|D|FR|FO|FH|AR)-[0-9]+", "forge/", "[^\\x00-\\x7f]", "\\r"]
+  "must_not_contain": ["defined on `check-selection`"]
  },
  "factory/craft/manual-pass.md": {"unchanged": true},
  "factory/craft/exploration.md": {"unchanged": true},
@@ -482,15 +476,15 @@ Key notes: `\n` in a `must_contain` entry is a newline (the sentence ends its li
 
 Page bytes: red-analysis 20411, deep-look 7789, manual-pass 8740, bug 10434 (critic t-10128PKP, `wc -c` on copies with the bug-investigation spec applied); exploration 4218, check-selection 16791, requirements 21003, test-design 12686 (review 20261211-test-design-pages-review, `wc -c` at d862548); questions-to-person ~15.4 KB, stand ~6.6 KB, levels ~4.1 KB, automate ~9.4 KB (designer's line-by-line count of the Read output; `estimate, not verified`); test-case 0 (absent). Practice batches of 11.12 may have moved any of these. Command: `wc -c factory/craft/*.md`.
 
-Page deltas (designer's count of OLD/NEW): automate -47, check-selection +7, deep-look -42 (F2 (a)), questions-to-person -39, red-analysis -120, stand -192, requirements +10.
+Page deltas (designer's count of OLD/NEW): automate -47, check-selection +4, deep-look -42 (F2 (a)), questions-to-person -39, red-analysis -120, stand -192, requirements +10.
 
 Per set, loaded pages, before -> after (recommended options):
 - sources: ~49.1 KB -> -29 B.
 - product: ~10.8 KB -> ~26.0 KB (+15.4 KB questions-to-person, -192 stand; +130 B `craft_ref` line).
-- plan: ~79.4 KB + regression -> -69 B.
+- plan: ~79.4 KB + regression -> -72 B.
 - tests: 100208 (critic t-10128PKP, measured on copies) -> about 99770 (-440 B).
 - reds: ~77.5 KB -> ~85.8 KB (+8.7 KB manual-pass, -393 B).
-- explore: 45234 (critic t-10128PKP) -> ~69.1 KB (+53%: questions-to-person, manual-pass, -201 B).
+- explore: 45234 (critic t-10128PKP) -> ~69.2 KB (+53%: questions-to-person, manual-pass, -201 B).
 - report: unchanged.
 
 ## Reading trail
@@ -500,3 +494,14 @@ Read whole: the sweep; the form spec; factory/craft automate, check-selection, d
 ## Rulings left to the Lead
 
 F0-F7. With every recommendation taken: N1 a1, b1, b2, c2, d1, e1-e3, f1, f2, g1; N2 p3-1 to p3-3, p6-1 to p6-3, p8-1 to p8-3; c1 and c3 not applied.
+
+## Lead's rulings (11.12.2026)
+
+- F0: every row's recommendation is taken.
+- F1 (a): questions-to-person joins `product` and the explore row. Measured `wc -c factory/craft/questions-to-person.md` = 13728 B (not ~15.4 KB), so about +13.7 KB per launch of each; a question in factory words with no prices costs the person more than the bytes (P27).
+- F2 (a): manual-pass joins `reds` and the explore row; `wc -c` 8735 B. c1 and c3 not applied.
+- F3 (a): the `check_group` grouping lives on check-selection, stand keeps the run order.
+- F5 (a): red-analysis named in `product`'s `craft_ref`.
+- F6 (a): g1.
+- F7 (b): not this round; recorded as its own worklist node with an executor and a witness.
+- Sizes in section F that are `estimate` are re-measured by the builder with `wc -c` before and after (measured now: stand 6217, levels 3852, automate 8300, questions-to-person 13728, manual-pass 8735, red-analysis 20512, deep-look 7784, bug 10396, requirements 21009, check-selection 16791). test-case.md is absent in the repo (K7): e3 and p6-3 stand as drafted, the page itself is outside this round.
