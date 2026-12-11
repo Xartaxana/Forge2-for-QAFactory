@@ -28,7 +28,7 @@ When you verify a filed bug's fix, the outcome is one of four words, each with t
 ### Steps and evidence
 
 - Steps are what a person does in the product, never the test's assertion line. Start from a stated state and say what must exist before step 1; a reproduction that works only on your leftovers fails for the developer.
-- Keep the fewest steps that still show it: remove steps one at a time until the bug disappears. Shrink the failing input the same way (a large payload, a file): drop parts while the failure holds, and keep the smallest input that still fails.
+- Keep the fewest steps and the smallest input that still show it, cut down as the `red-analysis` page says.
 - Name the build or version and the stand the bug was seen on; when either cannot be read, write `build: unknown` and why.
 - When the product showed its own error (error text, stack trace, request id, a server log line), quote it with the evidence.
 - Read the actual result through a channel other than the one that acted, and quote it. Quote the requirement and the observed value; do not paraphrase.
@@ -40,7 +40,7 @@ When you verify a filed bug's fix, the outcome is one of four words, each with t
 ### Origin
 
 - State where the bug came from, in one of four ways: introduced by this change; was there before; already registered; cannot be established. Whether the current requirement is violated and when the defect first appeared are different questions, so a red that proves the first does not answer the second.
-- "Was there before" and "introduced by this change" each rest on a named run or record, for example the same check on a build before the change (the control experiment, red-analysis page). With none, say "cannot be established" and what you tried.
+- "Was there before" and "introduced by this change" each rest on a named run or record, for example the same check on a build before the change (the control experiment) or the first bad version found by halving the versions, both on the red-analysis page. With none, say "cannot be established" and what you tried.
 
 ### Manifestations, links, duplicates, look around
 
