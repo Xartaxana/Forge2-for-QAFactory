@@ -95,7 +95,7 @@ Every example a check, a case, a test or a live try uses was chosen for a reason
 
 ### Where bugs hide (a start for every technique, never a list to finish)
 
-- Edges of input: the field's limits and the classes its type allows: empty, one character, spaces only, a value with a separator, a pasted value, a multi-digit value typed one key at a time.
+- Edges of input: the field's limits and the classes its type allows: empty, one character, a long value, zero, a negative number, spaces only, a value with a separator, a pasted value, a multi-digit value typed one key at a time.
 - Partial input: a field that goes to the server or redraws the page on each key loses what was typed: "12" becomes "1", or the focus leaves.
 - Empty, many, repeated, reordered: nothing, one, a page and a half; the same action twice; the steps in another order.
 - The interrupted operation: cancel halfway, reload or back in the middle of a save, a second click before the first answer, the back button after submit: the change lost, applied twice, or shown as saved when it was not.

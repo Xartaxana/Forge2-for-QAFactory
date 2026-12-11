@@ -48,7 +48,7 @@ Four ways to break a flow, each with what must hold (a start, not a list):
 - A reload right after a save: the page shows what was saved and nothing else.
 - State built as a guest, then sign in: nothing the guest built is lost or doubled.
 
-Usage scenarios, each a long route across features with what must hold (a start, not a list):
+Usage scenarios, each with what must hold (a start, not a list):
 - A first visit: find the way to a first done thing and sign up on the way. Nothing chosen before the sign-up is lost or doubled.
 - A forgetful person: forgot the password, forgot the email, forgot they changed the password. Each way back works and says in words what happened, and nothing the account held is lost.
 - Does something, changes the settings, goes on with something else. What was done before the change is neither lost nor doubled, and what follows is shown under the new settings.

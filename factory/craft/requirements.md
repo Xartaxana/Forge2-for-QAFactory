@@ -60,7 +60,7 @@ Craft page for the stage that collects the story's sources and builds its requir
 For each requirement answer all four; each "no" becomes a question or a recorded contradiction, never a silent reading.
 - One reading only: could two people read it two ways?
 - Testable: is there an outcome that can be observed?
-- Boundaries named.
+- Limits and cases named.
 - Error behaviour named.
 
 ### Where bugs hide in requirements (read each, apply to the story)
