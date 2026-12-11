@@ -45,5 +45,5 @@ The factory stops for the person only at: a critical question; the sources list 
 
 decided by the owner: forge/owner-words.yaml
 For factory work, read [the factory description and acceptance](FACTORY.md) before applying a card
-Factory code start conditions are closed: every scenario passed a manual spec review (W-487PKP) and the common architecture is agreed (W-500PKP)
+Factory code start conditions are closed: every scenario passed a manual spec review and the common architecture is agreed (FACTORY.md section 16)
 state: order, milestones and priority of work -- forge/worklist.yaml

@@ -446,7 +446,7 @@ Key notes: `\n` in a `must_contain` entry is a newline (the sentence ends its li
 - the pages -> forge/BOOT.md ("manual-pass evidence", a code example): unchanged.
 - the pages -> forge/archive, forge/specs reviews and drafts: history, never edited. Unchanged.
 - part3, part6, part8 -> forge/refs.json 2, forge/worklist-rows.yaml 1 (Grep `spec-part(3|6|8)\b` outside records and archive: 3 hits in 2 files): names only, unchanged. C3-2's builders (`stages.yaml`, `rows.py` W1, `context.py`; factory/data holds only craft-pages.yaml and secret-patterns.yaml, Glob): change in their card by the rows (p3-1, p3-2, p6-1, p8-1); W1 finds each new id's page present (questions-to-person.md, manual-pass.md, red-analysis.md exist).
-- part10 A31 (Delivers "questions-to-person to sources, plan, tests and reds"; K5 "the plan, tests and reds contexts each hold questions-to-person.md whole"): true after this spec (those sets still hold it); the L-412 widening is stated in C3-2's note and A26 (p3-3, p6-1). Unchanged.
+- part10 A31 (Delivers "questions-to-person to sources, plan, tests and reds"; K5 "the plan, tests and reds contexts each hold questions-to-person.md whole"): true after this spec (those sets still hold it); the L-412PKP widening is stated in C3-2's note and A26 (p3-3, p6-1). Unchanged.
 - part6 A26 K6 ("the `product` context holds neither" deep-look nor the reds line): unchanged and true.
 - part8 A28 K9 (W1 over `craft_ref`): a second id at `product` is checked the same way. Unchanged text.
 - part8 A29 K13 (a G3.C finding on two groups sharing one account): reads the plan critic's judgment, now told on check-selection (p8-3). Unchanged.
