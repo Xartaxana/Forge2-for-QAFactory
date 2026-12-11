@@ -19,7 +19,7 @@ The cause of a red is named from the closed list in `factory/data/red-causes.yam
 ### Read the red, then the truth
 
 - First understand what the red says: read the failure line, the expected and the observed values before you decide anything. A locator error, a timeout, "already exists" and a login failure are first guesses, not verdicts.
-- Check against the requirement, never against the application code. The code may hold the bug.
+- Check against the requirement or another named source, never against the application code. The code may hold the bug.
 - Reading code is evidence only when no run can speak, and only against an oracle settled before you read. A contradicting code place with no oracle is a suspicion, not a bug.
 - The product stays the default reading of a red until the evidence says otherwise. A red called a test problem, flaky or environment because that is easier to close is the comfortable reading. When both readings are tenable, the product bug is the default, and only after the control experiment below.
 - Find out the truth on the stand: for each unconfirmed place do what a person would do, a step or a short run at a time, look, decide the next step. Use your own steps, never the test's own output. Then say which it is: a bug, with the requirement or other named source it breaks, quoted; not a bug, with the words you saw; or a place the requirements and the other named sources are silent on, which is a question for the person, never a bug. Name where your expectation comes from; an expectation the factory derived itself is no requirement. A place the stand cannot show is said so, with why.
