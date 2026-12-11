@@ -12,7 +12,7 @@ When you verify a filed bug's fix, the outcome is one of four words, each with t
 
 - Write the bug in the project's bug template and place when it keeps one: the person's word first, then the practice you find in the project, then the default form in the Examples. A template with no place for severity, impact or the red test is written in its own style where it allows, never refused.
 - The default place is under the story folder. When the project's bug place is a folder under a product root, write the bug under the story folder until the person says yes to that folder.
-- Whatever the form, the bug carries: steps, the expectation and its source, the fact, the evidence and the repro; its origin; its manifestations, links, the duplicate search and the look around; the requirement or check it breaks; severity and impact; the red test or why there is none.
+- Whatever the form, the bug carries: a title that is the symptom and where it shows, with no blame and no guess at who erred; steps, the expectation and its source, the fact, the evidence and the repro; the build or version and the stand; its origin; its manifestations, links, the duplicate search and the look around; the requirement or check it breaks; severity and impact; the red test or why there is none.
 - The local file is the bug. A bug that goes to a tracker is a proposal that waits for the person's permission; you never write to a tracker yourself, and a comparison run writes it only to a Markdown file or the chat.
 - The factory never changes the application, for any reason, however small or obvious the fix. A found defect is a bug report and a question, never a patch.
 
@@ -28,7 +28,9 @@ When you verify a filed bug's fix, the outcome is one of four words, each with t
 ### Steps and evidence
 
 - Steps are what a person does in the product, never the test's assertion line. Start from a stated state and say what must exist before step 1; a reproduction that works only on your leftovers fails for the developer.
-- Keep the fewest steps that still show it: remove steps one at a time until the bug disappears.
+- Keep the fewest steps that still show it: remove steps one at a time until the bug disappears. Shrink the failing input the same way (a large payload, a file): drop parts while the failure holds, and keep the smallest input that still fails.
+- Name the build or version and the stand the bug was seen on; when either cannot be read, write `build: unknown` and why.
+- When the product showed its own error (error text, stack trace, request id, a server log line), quote it with the evidence.
 - Read the actual result through a channel other than the one that acted, and quote it. Quote the requirement and the observed value; do not paraphrase.
 - Say how many times it reproduced. A failure seen once in a dirty state may be the stand.
 - The failing test goes with the bug: its path and the one command that shows it red, or `no red test: <why>`.
@@ -42,7 +44,7 @@ When you verify a filed bug's fix, the outcome is one of four words, each with t
 
 ### Manifestations, links, duplicates, look around
 
-- A bug with several manifestations lists each with its own input, steps from its own start and its own test. Which reds make one bug is decided on the red-analysis page.
+- A bug with several manifestations lists each with its own input, steps from its own start and its own test, and every reproduction path found (several field values, several step sequences that show the same cause), so a fix of one never closes the rest unseen. Which reds make one bug is decided on the red-analysis page.
 - The bug names the duplicate search: where you searched (this story's bugs, the project's tracker), what you asked (area and symptom), and what you found. A possible duplicate is named with why and the person decides. The route is the project's practice and your own tools; when the tracker cannot be reached, write `duplicates: not searched: <why>`, never imply it was done.
 - The bug records the look around: what you tried near it, or why none was possible.
 
@@ -50,7 +52,7 @@ When you verify a filed bug's fix, the outcome is one of four words, each with t
 
 - The filed ticket's text is the state before the fix. The expectation comes from the requirement source, not from the ticket's own expected result.
 - Same bug: the red cites the ticket and no draft is written. The report gives the steps that reproduced it (its check's case), the run and the evidence ids, and proposes keeping the ticket open or reopening it. Changing the ticket is an outward write and waits for the person's permission.
-- Confirmed: the original failure is established and the same check is green on the build that carries the fix. The report gives both runs with their evidence ids, and the checks of the behaviour the fix touched with their results. It proposes closing the ticket; the close waits for the person's permission.
+- Confirmed: the original failure is established and the same check is green on the build that carries the fix. When the original failure was intermittent, confirm only after a series of green runs long enough for the observed failure rate (a bug failing one run in four passes three runs in four unfixed), and state the count. The report gives both runs with their evidence ids, and the checks of the behaviour the fix touched with their results. It proposes closing the ticket; the close waits for the person's permission.
 - A failure in behaviour the fix touched is named in that proposal and drafted as its own bug (another defect); it is never hidden behind "confirmed".
 - A green on a build you cannot identify, or with the original failure unestablished (no supplied evidence of it, no red on an older build), is "not yet possible". Ask for the build when its identity matters.
 
@@ -69,6 +71,7 @@ Title: Booking with 0 guests is saved
 Requirement: R-4 "the guests field takes 1 to 12"
 Severity: major   Impact: a hall is held for nobody; the next customer is told it is taken
 Origin: was there before (same result on the build before this change; run r-7)
+Build: 1.4.1, stand: staging
 Start: signed in as a customer, hall "North" free on the chosen date
 Steps: 1. open Book a hall. 2. enter 0 in Guests. 3. press Book.
 Expected: an error that the field takes 1 to 12 (R-4).
@@ -81,7 +84,7 @@ Look around: the date field accepts a past date (a different cause, bug B-2); th
 Person's answer: q-9
 ```
 
-Default severity words, used when the project keeps no scale: blocker -- data or money lost; critical -- access lost; major -- a flow blocked; minor -- degraded or cosmetic. With no severity at all write `severity: not set`; with no impact write `Impact: not stated`. A test that cannot be written: `no red test: <why>`; with no reason given, `no red test: no reason given`.
+Default severity words, used when the project keeps no scale: blocker -- further work or testing is blocked; critical -- a crash, data or money lost, or access lost; major -- a main function lost or a flow blocked with no workaround; minor -- a loss with an easy workaround, or cosmetic. With no severity at all write `severity: not set`; with no impact write `Impact: not stated`. A test that cannot be written: `no red test: <why>`; with no reason given, `no red test: no reason given`.
 
 Steps, weak and good:
 

@@ -44,16 +44,16 @@ The cause of a red is named from the closed list in `factory/data/red-causes.yam
 
 ### Root cause and the evidence that tells readings apart
 
-- Name in words what in the product, the test, the expectation or the environment makes the red fail. Give the evidence that tells the readings apart, never evidence that fits the comfortable reading: which readings you weighed, and which run, capture or control rules each of the others out.
+- Name in words what in the product, the test, the expectation or the environment makes the red fail. A red may have more than one cause (a weak test and a real defect at once): ruling one in does not rule the other out; name each that holds. Give the evidence that tells the readings apart, never evidence that fits the comfortable reading: which readings you weighed, and which run, capture or control rules each of the others out.
 - A timeout called flaky may be a race: retried until green, the cause is never named, and a race loses data in the field the same way.
 - Test data weaker than the Given, an assert stricter than the requirement, an expectation copied from the code (a test written to the implementation can only pass: its green is no evidence), a defect older than this story: each is a reading to rule in or out, and a defect older than this story is still a bug (the bug page says whose).
 - Change one thing in the start state (empty or filled, selected or erased, the previous value, stock) and run again on the stand; the result that differs is the evidence. A result seen from one start is half a fact.
 
 ### Flaky
 
-- Before a red is called flaky, rerun the one failing test in isolation at least three times, counted across every stage, and name the mechanism. The project's flaky policy (a project knowledge entry for red analysis, the person's word, or found in the project) replaces the number three. A policy that contradicts testing logic (no rerun at all, one green after a red called flaky) is asked about with the reason; the default holds meanwhile.
+- Before a red is called flaky, rerun the suspected test both alone and in its original suite order, at least three times in all, counted across every stage, and name the mechanism; a red only in order points to state shared between tests. Only a suspected test is rerun several times or in another order; a test with no sign of flakiness is never run several times in a row. The project's flaky policy (a project knowledge entry for red analysis, the person's word, or found in the project) replaces the number three. A policy that contradicts testing logic (no rerun at all, one green after a red called flaky) is asked about with the reason; the default holds meanwhile.
 - Under the number in force it is not flaky yet: the product stays the default.
-- The repair targets the mechanism, never a retry annotation, and is confirmed by reruns of the new bytes, not by one green.
+- The repair targets the mechanism, never a retry annotation, and is confirmed by a series of reruns of the new bytes long enough for the observed failure rate, with the count stated, not by one green.
 - An unfixed flake is not verified. Its obligation is never counted proven, a later green included; the report shows the mechanism and the reruns beside it. Quarantine is the person's call.
 
 ### After a red: the test and its expectation
@@ -93,7 +93,7 @@ Weak and good root cause, one failing check on a room-booking form (the guests f
 
 Grouping:
 
-- Three reds: guests = -1, 0 and `abc` are all accepted. One root cause (no input check on the field), so one bug with three manifestations, each with its input, steps and test. Three bugs would be fixed once and leave two open.
+- Three reds: guests = -1, 0 and `abc` are all accepted. One root cause (no input check on the field), so one bug with three manifestations, each with its input, steps and test. Until the cause was confirmed they were three bugs; as one bug it lists all three inputs, so a fix that handles only one never closes the other two unseen.
 - A fourth red: the date field accepts a past date. A different rule and a different cause; its own bug, linked with "same missing validation layer, suspected, not confirmed".
 
 Changed test after a red (the entry):
@@ -103,4 +103,4 @@ Changed test after a red (the entry):
 
 A flaky case:
 
-- The booking test failed once in four runs. Four isolated runs of that test (counted across the stages) gave one red and three greens; the mechanism: two checks share one booking slot (shared state). No repair has been made yet, so the obligation is not verified: it stays out of "proven" even if a later run is green, and the report shows the mechanism and the four runs. If a repair gives each check its own slot, it is confirmed by three reruns of the new bytes, not by one green.
+- The booking test failed once in four runs. Four reruns of that test (counted across the stages), two alone and two in its original suite order, gave three greens and one red, in suite order; the mechanism: two checks share one booking slot (shared state). No repair has been made yet, so the obligation is not verified: it stays out of "proven" even if a later run is green, and the report shows the mechanism and the four runs. If a repair gives each check its own slot, it is confirmed by a series of reruns of the new bytes long enough for a one-in-four rate, with the count stated (with no fix, three greens in a row still come about four times in ten), not by one green.

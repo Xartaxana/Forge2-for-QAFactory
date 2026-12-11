@@ -106,7 +106,7 @@
         "slices:A24"
       ],
       "critic_criteria": [
-        "a check above the lowest level that can observe the behaviour gives its reason",
+        "a check above the lowest level that can observe the behaviour through a stable interface gives its reason",
         "the project's level word is mapped to a rung"
       ],
       "seeded_set": null

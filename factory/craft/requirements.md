@@ -50,8 +50,8 @@ Craft page for the stage that collects the story's sources and builds its requir
 
 - A contradiction is raised, never resolved. Two sources that disagree, or a requirement and the code: record both sides with quotes and put the question to the owner at the nearest stop; a silently chosen interpretation is a hidden bug. Existing tests and the code are never the oracle.
 - When code and a requirement disagree, look in the comments, decisions and linked issues for what settles it; when one does, record its quote and source; when none does, keep both quotes and ask. A conflict nothing settles takes the same road.
-- The oracle is the requirements or an approved decision. Code and existing tests are observations and candidates only. Questions describe observable behaviour, never an implementation choice.
-- Every expected result names where its value comes from, in one word: requirement (any source of the story), spec (a document the story names), precedent (parity with older behaviour, named), person (she answered), or unknown (nobody confirmed it). "Code" is not an oracle word. An unknown is asked, never guessed, never asserted as an expected value, and listed in what is left with the person.
+- The oracle is the requirements, an approved decision, or another named source quoted as the next line says. Code and existing tests are observations and candidates only. Questions describe observable behaviour, never an implementation choice.
+- Every expected result names where its value comes from, in one word: requirement (any source of the story), spec (a document the story names, or one the product publishes or must meet: its help or API docs, a standard or law), precedent (parity with older behaviour or the product's other screens, named), person (she answered), or unknown (nobody confirmed it). "Code" is not an oracle word. Before you mark a value unknown, look for it in what the product itself claims (help text, user or API docs), in its other screens, in an earlier version, and in a standard or law it must meet; quote what you find as the source, and where it disagrees with the story, ask, quoting both: such sources can be wrong too. An unknown is asked, never guessed, never asserted as an expected value, and listed in what is left with the person.
 - Behaviour only the change states is never an expected value: write what it was before (the earlier version as reference) and what it is now, as a finding, and ask whether the change is intended. The as-built value is never the intended reading.
 - A requirement with nothing observable behind it is a question, never a silent "will check by hand".
 
@@ -90,6 +90,7 @@ For each requirement answer all four; each "no" becomes a question or a recorded
 - The negative of every rule: for each "can", who cannot and what they see; for each "must", what happens when it is not met.
 - Requirement smells: "fast", "user-friendly", "as needed", "etc.", "and/or", "should" hide an untestable requirement; each is a question with two readings.
 - Say it as a user story: who, what, why; a missing who or why marks a gap. Apply it to sentences that read well but name no actor.
+- A criterion written as one example ("3 items at 10 show 30") illustrates a rule: write the rule as a reading to confirm, and check its branches and boundaries, not only the example's value.
 - Work an example by hand: invent one concrete input for each rule and compute the answer; where two readers get two answers, the text has two readings. Apply it to rules with numbers, dates or sets.
 
 ### Where bugs hide in the sources (read each, apply to the story)
