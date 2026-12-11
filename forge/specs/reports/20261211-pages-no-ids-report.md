@@ -16,5 +16,5 @@ Sentences reworded where an id carried meaning:
 
 Not touched: index `statements`, perturbations.yaml, specs.
 
-similar: grep -rn -E "\((refs|slices|amend|card):" factory forge/tools --include=*.md --include=*.yaml -l -> only the 14 pages/yaml; positive control: same grep on HEAD lists them; each: changed too. Other consumers of the tails (pages_check) not in owns: not touched.
+similar: grep -rln -E "\((refs|slices|amend|card):" factory forge/tools --include=*.md --include=*.yaml --include=*.py -> now only forge/archive drafts (records, left); positive control: the same grep on HEAD~1 also lists the 14 pages; each: changed too (pages), differs: archive drafts are records. `git grep -l pages_check` -> specs/archive only, no code reader.
 friction: n/a -- no tool a role calls
