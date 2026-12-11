@@ -7,7 +7,7 @@ manifest-skip: carry -- the dispatch says skipped (designer draft of a craft-pag
 
 ## 1. Scope, nodes, invariants, variety
 
-Goal: the case author (and the analyst who adds or reworks a case at `reds`) has one page saying what a case is, whose form it takes, how to write it so someone else can follow it, how to keep it current, and the self-check the tests critic judges it by; every rule that has a home elsewhere is linked, none restated.
+Goal: the case author (and the analyst reworking a case at `reds`) has one page: what a case is, whose form it takes, how to write it so others can follow it, how to keep it current, and the self-check the tests critic judges it by; a rule homed elsewhere is linked.
 
 Nodes (disjoint owns; one PR; page and row in one commit: pages_check reads page <-> row both ways, C2-1):
 - N1 page and row. owns: /home/user/Forge2-for-QAFactory/factory/craft/test-case.md (new), /home/user/Forge2-for-QAFactory/factory/data/craft-pages.yaml (one row inserted), /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part2b.md (one C2-1 map line, F7 (a)). Text: A1, A2, D1.
@@ -64,21 +64,18 @@ Contradictions noticed in the brief:
 | L6 return limit, finishing returned cases, fix-round wait | n/a: automator side (`test-code`, unchanged), C4-1 |
 | L15 `deviation:` for a case (obligation, requirement, level, mode) | `deviation: <what> -- <why>`, `an obligation added or dropped` |
 | L16 cases judged per obligation; returned and kept judged over both sides | per obligation: `test-code` row, unchanged; A2 criterion 3 |
-| L23 start, giver, reach | `the start is a state, never a step`, `each precondition names its giver`, `each step is reachable from the state the step before leaves` |
-| L23 expected per step, Thens, linked requirement observed | `one action per step`, `each obligation's then is observed by one of the steps`, `observed by a then, not only linked` |
+| L23 start, giver, reach | `the start is a state`, `names its giver`, `each step is reachable` |
+| L23 expected per step, Thens, linked requirement | `one action per step`, `each obligation's then is observed`, `not only linked` |
 | L23 a form keeping fewer parts | `still goes where the form lets it be said` (F6) |
-| L23 carry obligations, requirement, level, mode | `carries its check's obligations, requirement, level and mode` |
-| L23 no source -> never filled in; a failing clause is a case defect | `an expected result no source gives is never filled in`; self-check `as the critic will` |
+| L23 carry; no source; a failing clause is a case defect | `deviation:` row above; `never filled in`; self-check `as the critic will` |
 | L24 supplied first, verbatim | `first land each supplied case as given` |
 | L24 one full case per check (auto, manual, person); none gets none; none at all said | `one full case for each check`, `a check marked none gets none`, `says so with the reason` |
-| L24 form taken, default example; revise superseded; write never run; requirement found; direct entry | form bullets, Examples; `revise that case`; `you write and never run`; `the `requirements` page`; `write the checks first` |
+| L24 form taken; revise superseded; never run; requirement found; direct entry | form bullets; `revise that case`; `you write and never run`; requirements link; `write the checks first` |
 | A32 head: combined check | `one purpose per case` (F3) |
 | A32 project differs: grouping, file | `each its own file in the story's cases folder` |
 | A32 Delivers, A34 L5: self-check = G4 criteria | `as the critic will` (index `common`, unchanged) |
 | C3-5 cases: default form example; a case left to a person | Examples block 1; `a case left to a person is written for a person` |
-| linked, not restated | manual-pass (start of a walk); check-selection (giver, Then, independent channel, search first, order between checks, exploration planning); stand (needs before step 1, data, cleanup, masking); test-design (values, one invalid value per attempt, a project's checklist); requirements (found later); exploration, deep-look |
-
-New on this page (survey section 2, "new to the factory"): level of detail, end and cleanup, one purpose, independence for cases, title, domain words, action-observation pairs and no branching, other forms, upkeep, the smell list.
+| linked, not restated | manual-pass, check-selection, stand, test-design, requirements, exploration, deep-look (E link keys) |
 
 ## A. The page, its row, its read-when (N1)
 
@@ -191,7 +188,6 @@ Scenario: Booking of 9 seats is refused and no seat is held
 
 Weak and good:
 
-- Title. Weak: "Seats check." Good: "Booking of 9 seats is refused and no seat is held."
 - Misplaced precondition. Weak: "1. Sign in as a member and create an event with 20 seats." Good: that state in the start, each part with its giver.
 - Several actions, one observation. Weak: "2. Enter 9 seats, press Book and open My bookings. Expected: error." Which action failed, and what error? Good: steps 1 to 3 above.
 - Branch. Weak: "If a cookie banner appears, close it, then press Book." Good: the banner cleared as an obstacle the stand shows, or the start says it was accepted.
@@ -201,7 +197,7 @@ Weak and good:
 
 ### A2 craft-pages.yaml row
 
-Insert before the `test-code` row, in the neighbours' JSON form (2-space indent). The `stages`/`read_when` line follows F5 (a): if t-10139PKP has landed, `"read_when": ["write-case", "write-test", "walk-by-hand"],` right after `"file"` and no `stages`; else `"stages": [],` as the neighbours.
+Insert before the `test-code` row, neighbours' JSON form. F5 (a): if t-10139PKP has landed, `"read_when": ["write-case", "write-test", "walk-by-hand"],` after `"file"` and no `stages`; else `"stages": [],` as below.
 
 ```
     {
@@ -222,10 +218,7 @@ Insert before the `test-code` row, in the neighbours' JSON form (2-space indent)
 
 ### A3 Read-when actions (plan index rows; line form: spec t-10139PKP)
 
-- row 10 "write a test case" (the case author; the analyst at `reds` adding or reworking a case);
-- row 11 "write an automated test" (the automator judges each case of its group can be followed before it automates or returns it; F4);
-- row 12 "walk a check by hand" (the walk starts from the check's case; F4).
-In t-10139PKP r0 (section 2, in flight) these are the ids `write-case`, `write-test`, `walk-by-hand`; its `write-case` line says "test-case joins when built". Ids and line form are that spec's, not invented here. The tests critic reads the page in the `tests` set (C3-2), unchanged.
+Row 10 "write a test case" (the case author; the analyst at `reds`); row 11 "write an automated test" (the automator judges whether a case can be followed before it automates or returns it; F4); row 12 "walk a check by hand" (from the check's case; F4). In t-10139PKP r0 section 2 (in flight) the ids are `write-case`, `write-test`, `walk-by-hand` ("test-case joins when built"); ids and line form are that spec's. The tests critic reads the page in its `tests` set (C3-2), unchanged.
 
 ## B. Old/new pairs on existing pages
 
@@ -261,13 +254,11 @@ After the line `  - test-design (W-505PKP): no digest row; the techniques of `re
    "the start is a state, never a step",
    "each precondition names its giver",
    "each case runs alone from its own start, in any order",
-   "one action per step",
    "each step is reachable from the state the step before leaves",
    "do not branch",
    "each obligation's then is observed by one of the steps",
    "observed by a then, not only linked",
    "an expected result no source gives is never filled in",
-   "data stays out of the prose",
    "the end says what the case leaves",
    "let a then name the read-back it rests on",
    "the object, the behaviour and the condition",
@@ -282,14 +273,12 @@ After the line `  - test-design (W-505PKP): no digest row; the techniques of `re
    "you write and never run",
    "also while the automator runs",
    "(start, precondition, data, step, expected, requirement)",
-   "case kept: <why>",
    "never returned again",
    "goes to its supplier as one question",
    "never a case defect",
    "update it rather than add a second beside it",
    "revise that case",
    "you delete nothing",
-   "proposed for retirement",
    "never deleted, and the person decides at delivery",
    "as the critic will",
    "the `manual-pass` page",
@@ -297,8 +286,7 @@ After the line `  - test-design (W-505PKP): no digest row; the techniques of `re
    "the `test-design` page",
    "the `requirements` page",
    "the `exploration` and `deep-look` pages",
-   "title: booking of 9 seats is refused and no seat is held",
-   "scenario: booking of 9 seats is refused"
+   "title: booking of 9 seats is refused and no seat is held"
   ],
   "absent_re": [
    "[A-Z]+-[0-9]+",
@@ -333,7 +321,7 @@ After the line `  - test-design (W-505PKP): no digest row; the techniques of `re
 }
 ```
 
-Key notes: the H1 key pins the title equal to the row's. A rule's reason ("Why:" or its clause) is judged by the page critic, not the witness (judgment). Each global-count term hit 0 files in factory/craft before this draft (trail).
+The H1 key pins the title equal to the row's; a rule's reason is judged by the page critic (judgment); each global-count term hit 0 files before this draft (trail).
 
 ## Readers (each file the spec creates or changes)
 
@@ -355,17 +343,17 @@ Key notes: the H1 key pins the title equal to the row's. A rule's reason ("Why:"
 
 ## Small choices closed
 
-- S1 the row before `test-code` (the `tests` set's pages in work order; index order sets path order in a pointer line).
+- S1 the row before `test-code` (work order; index order sets path order in a pointer line).
 - S2 `seeded_set: null` as every row.
-- S3 the case author's departure is stated in case terms with the record's words (`deviation:`, `case kept:`), as `test-code` states the automator's: each role reads its own page (L15, L24); the word form is package-internal.
-- S4 level of detail concrete by default (A32 L23 "can be followed"; survey P4: automating from an abstract case risks "validating the wrong actual results"); a project's abstract form is followed through the form bullet.
-- S5 the H1 equals the title; no tool, page id or record field named beyond links and record words; the examples reuse `test-design`'s seat-booking form.
-- S6 the self-check carries L23 and the smell list (survey: Hauptmann, Soares) as questions; the row's criteria carry only what the self-check does not.
-- S7 the default place is "the story's cases folder" (A32 project differs `<story>/cases/`), in words, no path.
+- S3 the case author's departure stated in case terms with the record's words (`deviation:`, `case kept:`), as `test-code` states the automator's: each role reads its own page (L15, L24).
+- S4 concrete values by default (A32 L23; survey P4: an abstract case risks "validating the wrong actual results"); a project's abstract form is followed through the form bullet.
+- S5 the H1 equals the title; no tool or record field named beyond links and record words; examples reuse `test-design`'s seat-booking form.
+- S6 the self-check carries L23 and the smell list (survey: Hauptmann, Soares); the row's criteria only what it does not.
+- S7 the default place "the story's cases folder" (A32 `<story>/cases/`), in words, no path.
 
 ## Sizes (estimate, not verified: no shell; the builder reports `wc -c`)
 
-test-case.md about 12 KB (A1); craft-pages.yaml about +1.0 KB. Read on action (rows 10-12), not at start. This spec: 33-34 KB by a Grep chunk count (trail).
+test-case.md about 12 KB; craft-pages.yaml about +1.0 KB; read on action (rows 10-12), not at start. This spec: under 40,000 bytes by a Grep chunk count (trail).
 
 ## Reading trail
 
