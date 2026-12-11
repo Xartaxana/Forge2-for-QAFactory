@@ -13,7 +13,7 @@ The Craft is a set of techniques you choose by the surface and the story's risk;
 - Boundary values and classes on a field you take: one value inside, one at the limit, one beyond, empty, long, 0, a negative, a pasted value. The limit comes from the requirements; where they give none, ask and try 0, -1 and a long number anyway. A silent clamp and a refusal in words are different behaviours: the requirement decides, never what the code happens to do.
 - Capture the state before the action under test and the state that proves the outcome.
 - Go a step at a time: act, look at what is really there (a disabled control, a missing row, an error message are in the page itself, not in a summary of it), then decide the next step.
-- Set up the broken answer (for example, the server's 500) before you press the button that sends the request. If the broken answer never reached the page, write "not tried", never "the page coped".
+- Set up the broken answer (for example, the server's 500) before the action that sends the request: the button you press or the call you make. If the broken answer never reached the product, write "not tried: the broken answer never reached it", never "the page coped".
 - Vary the start on odd input. When a field behaves oddly, repeat the same keys from another start: empty and filled, selected and erased, a previous value, a different stock; write the start in the row.
 - A probe copies the client's call. When you imitate an SDK or API call by hand, name the call you imitate and send it in that call's shape: another shape tests another request, not the product.
 

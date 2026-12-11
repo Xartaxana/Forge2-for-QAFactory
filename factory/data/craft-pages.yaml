@@ -1,7 +1,7 @@
 {
   "schema": "craft-pages/1",
   "common": {
-    "rule": "A page states its forms (documents, fields, levels, places, order of work) as defaults under one order: the person's word, then the project's practice found, then the default. A practice is followed without a question and is asked about only where it contradicts testing logic, with the reason. A practice never widens rights.",
+    "rule": "A page states its forms (documents, fields, levels, places, order of work) as defaults under one order: the person's word, then the project's practice found, then the default. A practice is followed without a question and is asked about only where it contradicts testing logic, with the reason. A practice never widens rights: a right it names (a place for tests, a push, an account) is a proposal in the plan or one question, never a permission.",
     "manifesto_goal": "Improve the quality of the released product by investigating consequential discrepancies, preserving evidence and surfacing open questions.",
     "critic_criteria": [
       "an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding",
@@ -169,7 +169,7 @@
         "extend versus new, merge or parametrise, structures used as the framework intends, deviations declared; an existing test is looked for before a new one is accepted",
         "a new file beside another group's file was forced: a note",
         "a failed probe is read in its run log before it is named: a failure at the mutated line counts; a timeout, a network error or a throw inside the check's own arguments does not; a failure that cannot be placed is rerun alone or recorded impossible with the quoted failure line, never counted failed",
-        "a finding names file and line, the problem and the state expected, quoted, and is worded, never fixed by the critic; every test is read before any probe; a green run from key commands is never rerun, except the runs the agent made itself and the runs recorded from elsewhere",
+        "a finding names file and line, the problem and the state expected, quoted, and is worded, never fixed by the critic; every test is read before any probe; a green run from key commands is never rerun, except the runs on a command the agent chose itself and the runs recorded from elsewhere",
         "a selector or route reopened where stage 2 saw it, a placeholder-locator test, a side or account the project knows -- judged by their records",
         "the group's cases and tests against the approved checklist, per obligation, never one test per case: each obligation carried or its departure declared; the red line read as its future reader",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
