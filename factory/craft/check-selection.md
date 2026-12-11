@@ -60,7 +60,7 @@ Choose examples by consequential outcomes: equivalence classes and boundaries fi
 
 ### Where bugs hide (look for each while planning)
 
-- Edges of input: empty, one character, the maximum, one past it, spaces only, a value with a separator, a pasted value, a multi-digit value typed one key at a time.
+- Edges of input: the field's limits (the maximum, one past it) and the classes that fit its type: empty, one character, spaces only, a value with a separator, a pasted value, a multi-digit value typed one key at a time.
 - Focus and partial input: a field that goes to the server or redraws the page on each key loses what was typed; its Then is the value kept whole and the field still in focus.
 - Empty, many, repeated, reordered: nothing, one, a page and a half; the same action twice; the steps in another order.
 - The interrupted operation: cancel halfway, reload mid-save, a second click before the first answer, the back button after submit.

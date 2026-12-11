@@ -9,7 +9,7 @@ A short look at the product beyond what the requirements list: where things lie,
 - If the first look finds that the product will not start or the story's core path is gone, say at once that this blocks further testing; it is never one row among others.
 - Walk as a user. Write each look as its row at the moment you make it, never at the end.
 - The oracle is the requirement or another named source (the product elsewhere, an earlier version, its docs, a standard), quoted; never what the changed screen does now. Reading the application's code to choose where to look is fine; an expectation is never taken from it.
-- Write what you saw, never what you expect. When the requirements are silent on what you see, or it looks suspicious, ask through the `questions` page: it is no bug yet, and no test rests on it before the answer.
+- Write what you saw, never what you expect. When the requirements and the other named sources are silent on what you see, or it looks suspicious, ask through the `questions` page: it is no bug yet, and no test rests on it before the answer.
 - Where the project keeps a list of risk areas or its own exploration practice, read it fresh and follow it.
 - A place you cannot settle now stays open and is answered before you return: seen fine (its reason names what you saw, an evidence id or words), asked, not done (the stand cannot show it; the reason names the attempt), or handed to the analyst with what you tried, where your stage may hand. The closed list of answers and the `seen` words are in `record-schema.yaml`, `findings`; use them, do not retell them.
 - A breach is a requirement's text against what the stand, the code or a document shows. A suspicion stays a look row, a question or a hand-over; you confirm a breach only by holding the requirement id, evidence taken with the project's capture command (or a quote read from the product's repository), and the repro steps or "not repeatable: <why>". Then write the bug with the reason no test can show it, and answer the place as a bug. Where your stage writes no bugs, ask or hand it.
@@ -23,7 +23,7 @@ Not generated yet: the rules your work is checked against will be listed here.
 ## Examples
 A weak look row and its good form (a made-up gym-class booking app; the browser is only the example's tool):
 - Weak: "Looked at the booking page, works."
-- Good: "Signed in as a member, opened the class list: the 18:00 class shows its Book button, and the confirmation names the class and time -- seen fine (screenshot of this walk). The full class shows no waiting-list link and the requirements are silent on a full class -- asked."
+- Good: "Signed in as a member, opened the class list: the 18:00 class shows its Book button, and the confirmation names the class and time -- seen fine (screenshot of this walk). The full class shows no waiting-list link and the requirements and the other named sources are silent on a full class -- asked."
 
 A nothing-found with what was tried:
 - Weak: "nothing beyond."
