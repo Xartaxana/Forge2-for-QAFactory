@@ -22,7 +22,7 @@ Forms on this page (the report's shape, where evidence lives, the capture comman
 - A step impossible in the product is never worked around by another route a person could not take: report the step and why it cannot be done, as a question, and leave the check unfinished.
 - The pass uses the same mocks as the tests: the project's own mock base, never a mock outside it; say which sides were real and which substituted; a result seen only on a mock is said so and never stands for the real side.
 - A quoted value that is real personal data is masked in what you write, since evidence outlives the run.
-- Before you hand a breach on, cut its steps to the fewest that still show it, repeat it once from a clean start, and say the worst effect on a person you saw.
+- Before you hand a breach on, while the stand is at hand, cut its steps as the bug page says (the fewest that still show it), repeat it once from a clean start, and say the worst effect on a person you saw.
 - A breach you meet with no test to show it is confirmed by holding the requirement it breaks, evidence made by the tool or a quote read from the product's source, and the steps to repeat it (or the honest "not repeatable" with why); it goes to the person as a bug draft that says why no test can show it. A suspicion this pass cannot settle is handed on to the analysis that owes it an answer, with its capture, and is not a bug until confirmed.
 
 ## How checked

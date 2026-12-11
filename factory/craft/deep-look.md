@@ -9,9 +9,9 @@ The Craft is a set of techniques you choose by the surface and the story's risk;
 - Take one cell per call, with an undisturbed control: change one thing, and look at the same step with no change first. A page that looks the same without the change says nothing about it.
 - Start from the first look's rows (the stage-2 rows): they are observations, never oracles. Go deep where one shows an odd answer or a place it could not reach; do not repeat its pass.
 - Before the look, write its mission in one sentence: what you explore and what you want to find out. Besides the mission, a usage scenario may lead the look: a long route a person takes through several features, crossing their seams, where state built in one feature meets another. Invent the scenarios from this product's features; the examples are a start, never a list.
-- The oracle is a requirement or another named source (the product elsewhere, an earlier version, its docs, a standard; the requirements page says where to look), quoted. Where the requirements are silent, the "what must hold" of the closest example tells you what to expect, and the silence is a question for the person.
+- The oracle is a requirement or another named source (the product elsewhere, an earlier version, its docs, a standard; the requirements page says where to look), quoted. Where the requirements and those sources are silent, the "what must hold" of the closest example tells you what to expect, and the silence is a question for the person.
 - Invent the ways to break the flow from what you see in this product: its requests, fields, saves, sessions and its own specifics. The examples below are a start, never a list. A list of such ways the project keeps is read fresh as its practice, and each entry handed to you gets its outcome (done, or not applicable with why).
-- Boundary values come from the field's ordered range in the requirements: one value inside, one at the limit, one beyond. Empty, long, pasted, zero and negative values are other classes: take those that fit the field's type. Where the requirements give no limit, ask, and try the values the field's type suggests. A silent clamp and a refusal in words are different behaviours: the requirement decides, never what the code happens to do.
+- Boundary values come from the field's ordered range in the requirements: one value inside, one at the limit, one beyond. Empty, long, pasted, zero and negative values are other classes: take those that fit the field's type. Where the requirements give no limit, ask, and try the values the field's type suggests. A silent clamp and a refusal in words are different behaviours: the oracle decides, never what the code happens to do.
 - Capture the state before the action under test and the state that proves the outcome.
 - Go a step at a time: act, look at what is really there (a disabled control, a missing row, an error message are in the page itself, not in a summary of it), then decide the next step.
 - Set up the broken answer (for example, the server's 500) before the action that sends the request: the button you press or the call you make. If the broken answer never reached the product, write "not tried: the broken answer never reached it", never "the page coped".
@@ -35,7 +35,7 @@ Where bugs hide in a live flow, one place each:
 - Error messages: bring up each error message the requirements name (never every message the world could produce) and read it as a person would, by the manual-pass rule on what a person must perceive.
 
 - An exploratory check planned for `tests` names its box (time or steps) and what counts as a finding.
-- A cell that violates its oracle is answered as the place's outcome allows: a bug where your stage writes bugs, otherwise asked. It is never left in prose only, and the deep look files no bug on its own. Before you hand a breach on, cut and repeat it by the manual-pass rule.
+- A cell that violates its oracle is answered as the place's outcome allows: a bug where your stage writes bugs, otherwise asked. It is never left in prose only, and the deep look files no bug on its own. Before you hand a breach on, cut it, repeat it and say its worst effect, by the manual-pass rule.
 
 ## How checked
 Not generated yet: the rules your work is checked against will be listed here.
@@ -55,8 +55,8 @@ Four ways to break a flow, each with what must hold (a start, not a list):
 - A reload right after a save: the page shows what was saved and nothing else.
 - State built as a guest, then sign in: nothing the guest built is lost or doubled.
 
-Usage scenarios, each a long route across features (a start, not a list); what must hold in each: nothing built earlier is lost, doubled or shown under the old settings.
-- A first visit.
-- A forgetful person: forgot the password, forgot the email, forgot they changed the password.
-- Does something, changes the settings, goes on with something else.
-- As a guest adds to the cart and marks items as interesting, only then registers, changes the settings and goes on buying and adding to the cart.
+Usage scenarios, each a long route across features with what must hold (a start, not a list):
+- A first visit: find the way to a first done thing and sign up on the way. Nothing chosen before the sign-up is lost or doubled.
+- A forgetful person: forgot the password, forgot the email, forgot they changed the password. Each way back works and says in words what happened, and nothing the account held is lost.
+- Does something, changes the settings, goes on with something else. What was done before the change is neither lost nor doubled, and what follows is shown under the new settings.
+- As a guest adds to the cart and marks items as interesting, only then registers, changes the settings and goes on buying or adding to the cart. Every cart item and every mark survive the registration, none doubled, all shown under the new settings.
