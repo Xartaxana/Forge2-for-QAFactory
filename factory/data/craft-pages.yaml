@@ -38,8 +38,8 @@
       "seeded_set": null
     },
     {
-      "id": "questions",
-      "file": "factory/craft/questions.md",
+      "id": "questions-to-person",
+      "file": "factory/craft/questions-to-person.md",
       "title": "Questions: ask a person only what only a person can decide",
       "stages": [],
       "statements": [

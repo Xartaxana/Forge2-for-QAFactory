@@ -1,4 +1,4 @@
-# questions
+# Questions to the person
 
 Craft page for every stage that has to ask a person, or has to decide whether to. A question is written in the language the person chats in; documents stay in the repository's language.
 
