@@ -9,7 +9,7 @@ manifest-skip: none
 
 Goal: each way to narrow a failure down is stated once, on `factory/craft/red-analysis.md`; manual-pass, deep-look and bug keep a one-line pointer and their own use; every stage set whose pages point to the page hands it.
 
-Nodes (disjoint owns; one PR; N4 lands in the commit of N2 or before it -- ORDER: no page points to a page its set does not hand):
+Nodes (disjoint owns; one PR; N4 lands in the commit of N2 or before it -- ORDER: no pointer this spec adds names a page its set does not hand):
 - N1 red-analysis. owns: /home/user/Forge2-for-QAFactory/factory/craft/red-analysis.md. Text: A.
 - N2 pointers. owns: /home/user/Forge2-for-QAFactory/factory/craft/manual-pass.md, /home/user/Forge2-for-QAFactory/factory/craft/deep-look.md, /home/user/Forge2-for-QAFactory/factory/craft/bug.md. Text: B.
 - N3 witness. owns: scratchpad/<task>-1/ only; a script reads the JSON of section E and prints one line per key, pass or fail.
@@ -59,7 +59,7 @@ NEW:
 ```
 The class is a label, not the explanation: the explanation is the root cause below.
 
-The ways to narrow a failure down on this page serve every failure you meet: a red, a suspicion, a breach seen in a manual pass or a live look. Take those the failure gives you a reason for; they are a start, never a list to finish. A breach met while walking or looking is handed on as that work says; before that, while the stand is at hand, cut its steps, repeat it once from a clean start and look for its worst effect on a person, as below.
+The ways to narrow a failure down on this page serve every failure you meet: a red, a suspicion, a breach seen in a manual pass or a live look. Take those the failure gives you a reason for; they are a start, never a list to finish. A breach met while walking or looking is handed on as that work says; before that, while the stand is at hand, cut its steps, repeat it once from a clean start and say the worst effect on a person you saw; the search for a worse one is the analysis's, as below.
 ```
 
 ### a2 Root cause and the evidence that tells readings apart (whole line replaced)
@@ -68,7 +68,7 @@ OLD (whole line): `- Change one thing in the start state (empty or filled, selec
 NEW:
 ```
 - Vary the start: change one thing in the start state (empty or filled, selected or erased, a previous value, a different stock) and repeat the same steps or keys; write each start beside its result. The result that differs is the evidence; a result seen from one start is half a fact. When a field behaves oddly, try this first.
-- Vary what surrounds the failure the same way, one thing at a time: the settings that persist between sessions, the data the product loads (a file or a list it reads at start, records an older version wrote) and the environment (a browser, a device, a locale or time zone, another stand). The data loaded at start is the one most often forgotten.
+- Vary what surrounds the failure the same way: the settings that persist between sessions, the data the product loads (a file or a list it reads at start, records an older version wrote) and the environment (a browser, a device, a locale or time zone, another stand). The data loaded at start is the one most often forgotten.
 - Find the first step where the state goes wrong. The failure you see ends a chain: from a start you know is good, read the state after each step (the stored record, the response, the screen, the log) and name the first step whose state already breaks what the requirements and the other named sources expect. The cause is looked for at that step, not at the one that shows the failure. With many steps, read the state halfway first, then halfway again in the half where it went wrong.
 - Cut the steps and the input to the fewest that still fail: remove half at a time, not one by one, and keep the half that still fails; when neither half fails alone, cut smaller pieces. Stop when every step and every part left is needed. A run that fails with another message has not reproduced the failure: count it as a different result. A cut-down failure is easier to explain and shows duplicates.
 - When it worked before, find where it stopped working, where older versions can be run: run the same check on a version known good and one known bad, then on the one halfway between, and go on in the half that holds the change (for example git bisect over commits, or halving over nightly builds). Start each step from a clean build; a version you cannot test is marked and skipped, and the wider range it leaves is said. The first bad version and its change are evidence, not yet the cause.
@@ -103,18 +103,18 @@ NEW:
 
 INSERT BEFORE the line `A flaky case:` (the blank line before that line stays; NEW ends with a blank line):
 ```
-Narrowing a failure down (a booking with a discount code; the requirement: prices are rounded down to whole cents; payment shows 90.00 where 89.99 is due):
+Narrowing a failure down (a booking at 99.99 with a discount code of 10%; the requirement: prices are rounded down to whole cents; payment shows 90.00 where 89.99 is due):
 
-- First bad step: reading the state after each step, the cart holds the right price, the discount step stores 89.995, and payment only shows it rounded up. The cause is looked for at the discount step, not at payment.
-- Worse and ordinary: followed one step further, the payment provider refuses the odd amount and the booking stays locked, so the person cannot book at all: the worst effect shown. The first try used a price of 99999.99; a plain 19.99 with the same code fails too, and the bug gives both.
-- The log: "1. Changed: an empty cart instead of a saved one. Expected: same error. Saw: no error. 2. Changed: saved cart, no discount code. Expected: no error. Saw: no error. So: a saved cart and a discount code together."
+- First bad step: reading the state after each step, the cart holds the right price, the discount step stores 89.991, and payment only shows it rounded up. The cause is looked for at the discount step, not at payment.
+- Worse and ordinary: followed one step further, the payment provider refuses the odd amount and the booking stays locked, so the person cannot book at all: the worst effect shown. It was first seen on the largest price the form takes, 99999.99; the ordinary 99.99 fails the same way, and the bug gives both.
+- The log: "1. Changed: no discount code. Expected: 99.99 paid. Saw: 99.99 paid. 2. Changed: the code on a price of 50.00 (45.00 exactly). Expected: 45.00 paid. Saw: 45.00 paid. So: only a discount that leaves part of a cent fails."
 
 ```
 
 INSERT AFTER the line starting with: `- The booking test failed once in four runs.`
 NEW:
 ```
-- Timing: another booking test failed 5 runs of 20. In a copy of the test with a 2-second wait between the save and reading the list, it failed 0 of 20; the same wait before the save changed nothing (5 of 20). The mechanism: reading the list races the save. Whether the list must show the booking at once is for the requirements to say; if it must, this is a product bug, and the repair is never a fixed wait or a retry.
+- Timing: another booking test failed 5 runs of 20. In a copy of the test with a 2-second wait between the save and reading the list, it failed 0 of 20; the same wait before the save changed nothing (5 of 20). The mechanism: reading the list races the save. Whether the list must show the booking at once is for the requirements and the other named sources to say; if it must, this is a product bug, and the repair is never a fixed wait or a retry.
 ```
 
 ## B. The pointing pages (N2)
@@ -127,7 +127,7 @@ NEW: `` - When a field behaves oddly, vary the start before you judge it, as the
 ### b2 manual-pass.md, Craft (whole line replaced; F2 (a), F3 (a))
 
 OLD (whole line): `- Before you hand a breach on, while the stand is at hand, cut its steps as the bug page says (the fewest that still show it), repeat it once from a clean start, and say the worst effect on a person you saw.`
-NEW: `` - Before you hand a breach on, while the stand is at hand, narrow it down as the `red-analysis` page says: cut it, repeat it, look for its worst effect. ``
+NEW: `` - Before you hand a breach on, while the stand is at hand, narrow it down as the `red-analysis` page says: cut it, repeat it, say its worst effect. ``
 
 ### b3 deep-look.md, Craft (whole line replaced)
 
@@ -137,12 +137,12 @@ NEW: `` - When a field behaves oddly, vary the start before you judge it, as the
 ### b4 deep-look.md, Craft (inside line; F3 (a))
 
 OLD: `Before you hand a breach on, cut it, repeat it and say its worst effect, by the manual-pass rule.`
-NEW: `` Before you hand a breach on, narrow it down as the `red-analysis` page says: cut it, repeat it, look for its worst effect. ``
+NEW: `` Before you hand a breach on, narrow it down as the `red-analysis` page says: cut it, repeat it, say its worst effect. ``
 
 ### b5 bug.md, Steps and evidence (whole line replaced; F2 (a))
 
 OLD (whole line): `- Keep the fewest steps that still show it: remove steps one at a time until the bug disappears. Shrink the failing input the same way (a large payload, a file): drop parts while the failure holds, and keep the smallest input that still fails.`
-NEW: `` - Keep the fewest steps and the smallest input that still show it, cut down as the `red-analysis` page says; every step left is needed to show it. ``
+NEW: `` - Keep the fewest steps and the smallest input that still show it, cut down as the `red-analysis` page says. ``
 
 ### b6 bug.md, Origin (inside line)
 
@@ -176,6 +176,11 @@ NEW `` the launch row `explore` (A36) = exploration, deep-look, test-design (W-5
 
 `reds` already holds red-analysis and bug (part3 C3-2 `reds` row): no edit.
 
+### c4 part6, A26 STAGE 5 (critic t-10128PKP F2)
+
+OLD `` with pages red-analysis, bug, exploration, deep-look; and its `explore` launch with pages exploration, deep-look and the axes) ``
+NEW `` with the pages of its craft set above; and its `explore` launch with the pages of the `explore` row above and the axes) ``
+
 ## E. Acceptance keys (witness, N3)
 
 `must_contain`: lowercase substring of the lowercased file. `must_not_contain`: exact case-sensitive substring absent. `absent_re`: Python regex, no match. `headings_in_order`: the lines starting with `#` in order, equal to the list. `global_counts`: lines matching, case-insensitive (`grep -ci`), per file of factory/craft/*.md; `others` = every other file there.
@@ -202,7 +207,7 @@ NEW `` the launch row `explore` (A36) = exploration, deep-look, test-design (W-5
   ],
   "must_contain": [
    "the ways to narrow a failure down on this page serve every failure you meet",
-   "cut its steps, repeat it once from a clean start and look for its worst effect on a person",
+   "cut its steps, repeat it once from a clean start and say the worst effect on a person you saw",
    "vary the start: change one thing in the start state",
    "the data loaded at start is the one most often forgotten",
    "find the first step where the state goes wrong",
@@ -221,7 +226,7 @@ NEW `` the launch row `explore` (A36) = exploration, deep-look, test-design (W-5
    "look for a worse consequence",
    "show it with ordinary values too",
    "another product built on the same component",
-   "narrowing a failure down (a booking with a discount code",
+   "narrowing a failure down (a booking at 99.99 with a discount code of 10%",
    "- timing: another booking test failed 5 runs of 20"
   ],
   "must_not_contain": [
@@ -238,7 +243,7 @@ NEW `` the launch row `explore` (A36) = exploration, deep-look, test-design (W-5
  "factory/craft/manual-pass.md": {
   "must_contain": [
    "vary the start before you judge it, as the `red-analysis` page says.",
-   "narrow it down as the `red-analysis` page says: cut it, repeat it, look for its worst effect.",
+   "narrow it down as the `red-analysis` page says: cut it, repeat it, say its worst effect.",
    "type as a person types"
   ],
   "must_not_contain": [
@@ -251,7 +256,7 @@ NEW `` the launch row `explore` (A36) = exploration, deep-look, test-design (W-5
  "factory/craft/deep-look.md": {
   "must_contain": [
    "vary the start before you judge it, as the `red-analysis` page says.",
-   "narrow it down as the `red-analysis` page says: cut it, repeat it, look for its worst effect.",
+   "narrow it down as the `red-analysis` page says: cut it, repeat it, say its worst effect.",
    "by the manual-pass rule on what a person must perceive"
   ],
   "must_not_contain": [
@@ -263,7 +268,7 @@ NEW `` the launch row `explore` (A36) = exploration, deep-look, test-design (W-5
  },
  "factory/craft/bug.md": {
   "must_contain": [
-   "cut down as the `red-analysis` page says; every step left is needed to show it.",
+   "cut down as the `red-analysis` page says.",
    "the first bad version found by halving the versions, both on the red-analysis page",
    "which reds make one bug is decided on the red-analysis page"
   ],
@@ -282,12 +287,13 @@ NEW `` the launch row `explore` (A36) = exploration, deep-look, test-design (W-5
    "`red-analysis` in `tests` and in a26's `explore` row"
   ],
   "must_not_contain": [
-   "| manual-pass, exploration, automate, questions-to-person, stand |"
+   "test-code, manual-pass, exploration, automate,"
   ]
  },
  "forge/specs/20261126-forge2-light-factory-spec-part6.md": {
   "must_contain": [
-   "= exploration, deep-look, test-design (w-505pkp), red-analysis (w-509pkp);"
+   "= exploration, deep-look, test-design (w-505pkp), red-analysis (w-509pkp);",
+   "launch with the pages of the `explore` row above"
   ],
   "must_not_contain": [
    "test-design (W-505PKP); `tests`"
@@ -310,7 +316,8 @@ Key notes: `global_counts` keys are regexes for `grep -ciE`. "vary the start" co
 
 - red-analysis.md, manual-pass.md, deep-look.md, bug.md -> factory/data/craft-pages.yaml: no row text changes (ids, file names, titles, `statements`, `critic_criteria` unchanged; F4 (a)); the page file names do not change. Unchanged.
 - the same pages -> forge/archive drafts and reviews: history, never edited. Unchanged.
-- Blind spots (critic readers line): Grep `(?i)red-analysis|manual-pass|deep-look|craft/bug` over the repo, kept to READER_ROOTS less RECORDS and less forge/archive: factory/craft/bug.md 2, check-selection.md 1, deep-look.md 3, exploration.md 1, stand.md 1, test-code.md 1, factory/data/craft-pages.yaml 7, forge/BOOT.md 1 (17 hits). Answers: bug.md, deep-look.md change in N2 (B); check-selection ("What a person must read is judged on the manual-pass page") unchanged -- an analog of K1 (F6); exploration (techniques "belong to the `test-design` and `deep-look` pages") unchanged; stand.md, test-code.md (flaky decided on the red-analysis page) unchanged and still true; BOOT.md ("manual-pass evidence" as a code example) unchanged; craft-pages.yaml unchanged. Page names written without backticks: Grep `bug page|manual-pass rule` over factory/craft: red-analysis 2 (bug page, stays: bug is in `reds`), manual-pass 1 (b2 removes), deep-look 2 (b4 removes one; the perception one stays: F6). Positive control: the same Grep shape found the known line check-selection.md "manual-pass page".
+- A26 G3.C line ("the critic criteria of `check-selection` and of the `tests` pages: G3.C's questions about assumptions"): red-analysis (as test-design) is read in `tests` for narrowing a failure down only; its criteria stay `reds` work and its 0 assumption criteria add nothing to G3.C: unchanged (critic t-10128PKP F9).
+- Blind spots (critic readers line): Grep `(?i)red-analysis|manual-pass|deep-look|craft/bug` over the repo, kept to READER_ROOTS less RECORDS and less forge/archive: factory/craft/bug.md 2, check-selection.md 1, deep-look.md 3, exploration.md 1, stand.md 1, test-code.md 1, factory/data/craft-pages.yaml 7, forge/BOOT.md 1 (17 hits). Answers: bug.md, deep-look.md change in N2 (B); check-selection ("What a person must read is judged on the manual-pass page") unchanged -- an analog of K1 (F6); exploration (techniques "belong to the `test-design` and `deep-look` pages") unchanged; stand.md, test-code.md (flaky decided on the red-analysis page) unchanged and still true; BOOT.md ("manual-pass evidence" as a code example) unchanged; craft-pages.yaml unchanged. Page names written without backticks: Grep `bug page|manual-pass rule` over factory/craft: red-analysis -> bug 2, test-case 1: after N4 also read in `tests` and `explore`, which hand neither bug nor (in `explore`) test-case; both pointers serve drafting and case work done at `reds`; carried by L-412PKP, manual-pass 1 (b2 removes), deep-look 2 (b4 removes one; the perception one stays: F6). Positive control: the same Grep shape found the known line check-selection.md "manual-pass page".
 - part3, part6 (N4 only): Grep `spec-part3|spec-part6` over READER_ROOTS less RECORDS and archive: 5 hits in 3 files (forge/FACTORY.md 1, forge/refs.json 2, forge/worklist-rows.yaml 2): names only, unchanged (FACTORY.md has no craft-set line, measured by the test-design spec's trail; not re-read here). C3-2's builders (`stages.yaml`, `context.py`, unbuilt as that trail says, `estimate, not verified` for today): change in N4 by the table row.
 
 ## Forks (questions; the draft follows each recommendation)
@@ -333,9 +340,9 @@ Key notes: `global_counts` keys are regexes for `grep -ciE`. "vary the start" co
 - S7 run-count arithmetic, written in words: 0.95^20 = 0.36 ("about one time in three"); one in a hundred against one in fifty, about a thousand runs (recon, stb-tester; designer's normal approximation, 5% two-sided and 80% power, n about 980); the timing example 0.75^20 = 0.003, so 0 of 20 is no chance result.
 - S8 pointers name the technique by one word ("vary the start", "narrow it down") and carry no list.
 
-## F. Sizes (estimate, not verified: no shell; the builder reports `wc -c` before and after)
+## F. Sizes (measured by the plan critic; the builder reports `wc -c` before and after)
 
-Before -> after: red-analysis about 16.6 -> 22.7 KB (a1 +0.45, a2 +2.4 net, a3 +1.3, a4 +0.75, a5 +1.2); manual-pass about 11.9 -> 11.7; deep-look about 8.4 -> 8.3; bug about 9.9 -> 9.8. Per set with F1 (a): `reds` +6 KB (the page grows); `tests` +22.7 KB; `explore` +22.7 KB.
+Measured by critic t-10128PKP (`wc -c`, current pages -> spec applied to copies): red-analysis 14324 -> 20411; manual-pass 8884 -> 8740; deep-look 7869 -> 7789; bug 10464 -> 10434. Per set with F1 (a): the `explore` launch's pages 24823 -> 45234 bytes (+82%); the `tests` pages that exist 79797 -> 100208 (+26%); `reds` grows by the page's +6 KB.
 
 ## Reading trail
 
@@ -344,3 +351,7 @@ Read whole: the recon t-10124PKP; factory/craft red-analysis, manual-pass, deep-
 ## Lead's rulings (11.12.2026, before the plan critic)
 
 F1 (a), F2 (a), F3 (a), F4 (a), F5 (a): each recommendation taken; F1 follows the owner's confirmation of the same choice for test-design (W-510PKP). F6 (b): the other pointers to pages a set does not hand are their own node, recorded by the Lead with an executor and a witness, outside this round (pre-existing, not bug investigation, each a context-cost choice).
+
+## Amendments from the plan critic t-10128PKP (applied by the Lead, 11.12.2026)
+
+Verdict fit_with_fixes, 0 blocking (forge/specs/reviews/20261211-bug-investigation-spec-review.md). Findings F1-F9 are applied in the text above: F1 ORDER wording and the Readers line, the three red-analysis pointers (bug 2, test-case 1) and the analogs the critic named (deep-look Outcome to manual-pass, exploration and stand to questions-to-person) join L-412PKP; F2 new edit c4 and its key; F3 key; F4 example arithmetic and log; F5 oracle wording; F6 ruled by the Lead as recommended: stage 4 keeps "say the worst effect you saw", the search for a worse one is the analysis's (fork F3's "look for the worst effect" reads so); F7 duplicate clauses removed; F8 measured sizes, F1 (a) kept at +82% for `explore` (red-analysis is what a walker needs to narrow a failure down before handing it on); F9 Readers line.
