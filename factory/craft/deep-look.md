@@ -15,7 +15,7 @@ The Craft is a set of techniques you choose by the surface and the story's risk;
 - Capture the state before the action under test and the state that proves the outcome.
 - Go a step at a time: act, look at what is really there (a disabled control, a missing row, an error message are in the page itself, not in a summary of it), then decide the next step.
 - Set up the broken answer (for example, the server's 500) before the action that sends the request: the button you press or the call you make. If the broken answer never reached the product, write "not tried: the broken answer never reached it", never "the page coped".
-- Vary the start on odd input. When a field behaves oddly, repeat the same keys from another start: empty and filled, selected and erased, a previous value, a different stock; write the start in the row.
+- When a field behaves oddly, vary the start before you judge it, as the `red-analysis` page says.
 - A probe copies the client's call. When you imitate an SDK or API call by hand, name the call you imitate and send it in that call's shape: another shape tests another request, not the product.
 
 Where bugs hide in a live flow: the places are listed once on the `test-design` page; in a live run, look for each of them this way:
@@ -28,7 +28,7 @@ Where bugs hide in a live flow: the places are listed once on the `test-design` 
 - Error messages: bring up each error message the requirements name (never every message the world could produce) and read it as a person would, by the manual-pass rule on what a person must perceive.
 
 - An exploratory check planned for `tests` names its box (time or steps) and what counts as a finding.
-- A cell that violates its oracle is answered as the place's outcome allows: a bug where your stage writes bugs, otherwise asked. It is never left in prose only, and the deep look files no bug on its own. Before you hand a breach on, cut it, repeat it and say its worst effect, by the manual-pass rule.
+- A cell that violates its oracle is answered as the place's outcome allows: a bug where your stage writes bugs, otherwise asked. It is never left in prose only, and the deep look files no bug on its own. Before you hand a breach on, narrow it down as the `red-analysis` page says: cut it, repeat it, say its worst effect.
 
 ## How checked
 Not generated yet: the rules your work is checked against will be listed here.
