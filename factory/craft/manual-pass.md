@@ -1,0 +1,48 @@
+# Manual pass
+
+## Outcome
+
+Every check the plan gives to a hand walk is walked live by you as a user would, on evidence recorded for this attempt, every oddity met on the way written down, and nothing reported as checked that did not run. What a person must perceive counts as part of the outcome. The pass ends with what slowed or blocked the testing (the stand, the data, the tools) and what was left unwalked.
+
+## Craft
+
+Forms on this page (the report's shape, where evidence lives, the capture command, how a step is written) are defaults: the person's word first, then the project's practice found by you, then the default here. A found practice is followed without a question and never widens your rights; it is asked about, with the reason, only where it contradicts testing logic.
+
+- Walk the check as a user. Its goal is yours, not the letter of its steps. Write the pass as the steps you performed, in order, from a stated start (build, account, data, screen), each observation tied to its step; read what the page shows and look at a screenshot when the text does not tell. Change the steps and capture again when the product surprises you.
+- Type as a person types: one character at a time, reading the value and the focus after each; a field that sends its value on every change, typed whole, hides the loss; typed one key at a time it can lose a character or the focus, which only a keyed walk shows. A focus loss is a finding of the check, never noise, and no pass goes over it.
+- Stop at the first deviation: a step that could not run, an error the page did not expect, a read that came out otherwise. Look before you act: say in one sentence what you planned and what happened, then decide (a locator to correct, a page state you did not foresee, a doubtful place to record). Never send the same steps again unchanged: one corrected attempt per stopped step; a second stop on that step is a result (fail or inconclusive), not a reason to retry.
+- Every doubt at any step is an observation, not only a failed Then: the step, what you expected, what you saw, the capture, a quote copied from it. A fall before the first Then counts too (the input is not shown, a second key typed at once is lost). Where the requirements and the other named sources are silent, record the question and go on.
+- Vary the start on odd input: when a field behaves oddly, try the same keys from another start (empty and filled, selected and erased, a previous value) and write each start in the rows.
+- A verdict stands on a capture of this attempt, never on memory and never on a copy of an earlier pass. A pass carries a quote for every Then, copied from a text capture of this attempt (the shortest part that decides; a Then only the picture shows says what the picture shows); a fail carries the quote of the Then it failed on, and a Then you never reached says so; an inconclusive carries the limitation that stopped the check. Missing evidence is inconclusive, never a pass.
+- The record of a manual pass is measured and current: what the product showed before the action, after it, and a proof that the operation completed (a pass without a completion proof is no pass; a static state may keep after-only evidence, below). An outcome a person must see goes in the walk's own words and in the capture; a successful status alone proves nothing about an effect.
+- Evidence follows the kind of obligation, and the policy is never weakened after the run to turn an outcome green: for a UI or native visual change, images before and after plus the actual steps (motion: a trace or video with a checked final state); for an API or a command line, a secret-free request or command, the response or output with the exit code, and enough state to judge the oracle; for an absence of a record or side effect, the relevant state before and after and a confirmed completion boundary; for a static state, after-only evidence only where before has no value, and the reason is written at design time. Never fabricate a screenshot. A missing capability is an environment gap unless another allowed form is enough; before saying a check needs a person or a tool you lack, make a bounded search of the allowed tools and the project's examples, and record the result.
+- Proof is recorded by the factory's evidence tool with the project's capture command, not typed by you; a capture is labelled by what it proves (before the action, after it, supporting; the one that proves completion says so). With no capture command available, the honest reason is "executed by agent, no evidence: <why>", and the result is shown as the agent's word with no proof.
+- A claim that something did not change or leak needs, in order: a read of the state before, the action, proof the operation completed, a read after, and a separate positive control that really mutates, showing the read would have seen a change. A parity claim (the same outcome on two inputs or sides) needs the expected outcome per input class: two equal failures do not make a pass.
+- Every part of the product meant for people (a screen, a message, an email, a document, a notification) is checked as a person perceives it. A message, notice or state the product shows, above all after a failed operation, is judged by whether a person can read and act on it: on screen long enough, in words a person can read and act on, not gone or covered before it can be read. A message that disappears before it can be read is a defect even when the requirement "a message is shown" holds, an automated check of its presence is green, and the same facts sit in a log: what is shown is shown to be read, and what nobody needs to read belongs in a log. Measure it, never decide from the text alone: capture the screen at the moment the message appears and again after the time a person needs, and record how long it stayed. A message that stays until closed is the clean case. A requirement silent on the time is no reason to doubt a message gone before it can be read; ask only when you truly cannot tell, and the question names what you saw, for how long and why a person may miss it -- such a question keeps the suspicion open; then go on.
+- A step impossible in the product is never worked around by another route a person could not take: report the step and why it cannot be done, as a question, and leave the check unfinished.
+- The pass uses the same mocks as the tests: the project's own mock base, never a mock outside it; say which sides were real and which substituted; a result seen only on a mock is said so and never stands for the real side.
+- A quoted value that is real personal data is masked in what you write, since evidence outlives the run.
+- Before you hand a breach on, while the stand is at hand, cut its steps as the bug page says (the fewest that still show it), repeat it once from a clean start, and say the worst effect on a person you saw.
+- A breach you meet with no test to show it is confirmed by holding the requirement or other named source it breaks, quoted, evidence made by the tool or a quote read from the product's source, and the steps to repeat it (or the honest "not repeatable" with why); it goes to the person as a bug draft that says why no test can show it. A suspicion this pass cannot settle is handed on to the analysis that owes it an answer, with its capture, and is not a bug until confirmed.
+
+## How checked
+
+Not generated yet: the rules your work is checked against will be listed here.
+
+## Examples
+
+A manual pass on a settings page, written as steps performed (the form is the default; the project's own report form wins when it keeps one):
+
+```
+Start: build 2.4.1 on the test stand, signed in as the generated account "qa-7f3", Settings > Profile open, display name "Ann".
+1. Clear the field, type "B" "o" "b" one character at a time. After each character: value "B", "Bo", "Bob"; focus stays. Capture: step-1.txt.
+2. Press Save with the network blocked for the save request. Expected (requirement R-12): an error says the save failed and the name is kept. Seen: a red notice "Could not save" appeared; capture after 0 s and after 5 s: gone at 5 s. Notice stayed about 3 s (frame times 00:00.0 - 00:03.1). Capture: step-2-0s.png, step-2-5s.png.
+3. Reload. Seen: name "Ann" (unchanged, as R-12 expects).
+Verdict: step 2 fails perception: the notice is shown, but gone before a person can read and act on it.
+```
+
+Weak and good:
+
+- Weak: "Error message is displayed. Pass." Good: step, expected, seen with the capture and a quote of its words; and how long it stayed.
+- Weak: "Could not repeat step 4 (the button is missing), pressed Enter on the form instead. Pass." Good: "Step 4 impossible: no Save button on this screen; not worked around; question raised."
+- Weak: evidence typed from memory. Good: "executed by agent, no evidence: this stand has no capture command" when the tool cannot capture.

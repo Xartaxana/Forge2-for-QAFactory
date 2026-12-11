@@ -1,0 +1,329 @@
+{
+  "schema": "craft-pages/1",
+  "common": {
+    "rule": "A page states its forms (documents, fields, levels, places, order of work) as defaults under one order: the person's word, then the project's practice found, then the default. A practice is followed without a question and is asked about only where it contradicts testing logic, with the reason. A practice never widens rights: a right it names (a place for tests, a push, an account) is a proposal in the plan or one question, never a permission.",
+    "manifesto_goal": "Improve the quality of the released product by investigating consequential discrepancies, preserving evidence and surfacing open questions.",
+    "critic_criteria": [
+      "an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding",
+      "name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely",
+      "answer each How checked criterion, weighed or rejected, in the critic's note",
+      "on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic",
+      "a file that will not open is never guessed and never approved",
+      "quote, do not paraphrase: a return that cannot quote the line has not located the defect"
+    ]
+  },
+  "pages": [
+    {
+      "id": "requirements",
+      "file": "factory/craft/requirements.md",
+      "title": "Requirements: find every source, give each sentence a home, ask what the text leaves open",
+      "stages": [],
+      "statements": [
+        "refs:A3",
+        "refs:A4",
+        "refs:A5",
+        "refs:A6",
+        "refs:A7",
+        "refs:A38",
+        "slices:A2",
+        "slices:A3",
+        "slices:A4",
+        "slices:A26"
+      ],
+      "critic_criteria": [
+        "every sentence of the story's own text is a requirement, a branch of one, or obliges nothing with the reason",
+        "each requirement quotes its source as written and names the damage if it is broken",
+        "a contradiction between sources or a silence in the text became a question; no expected value came from the code"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "questions-to-person",
+      "file": "factory/craft/questions-to-person.md",
+      "title": "Questions: ask a person only what only a person can decide",
+      "stages": [],
+      "statements": [
+        "refs:A24",
+        "refs:A25",
+        "refs:A26",
+        "refs:A27",
+        "slices:A21"
+      ],
+      "critic_criteria": [
+        "nothing in a question the factory could settle itself or the person already answered",
+        "each question has a closed set of answers with the price of each, in the story's own words",
+        "work went on past the question and what rests on the answer is marked",
+        "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "report",
+      "file": "factory/craft/report.md",
+      "title": "Report: one report a person can decide from",
+      "stages": [],
+      "statements": [
+        "refs:A2",
+        "refs:A22",
+        "refs:A23",
+        "slices:A1",
+        "slices:A10",
+        "slices:A18"
+      ],
+      "critic_criteria": [
+        "the answer comes first, then proven, broken, left to the person, not checked and could not be checked",
+        "each claim has a witness and each number is the one the facts give; nothing unknown is shown as passed",
+        "every open observation, limitation, question and unconfirmed assumption stays visible"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "check-selection",
+      "file": "factory/craft/check-selection.md",
+      "title": "Choosing checks: ground the change, a hypothesis per check, techniques, reuse",
+      "stages": [],
+      "statements": [
+        "refs:A8",
+        "refs:A12",
+        "refs:A15",
+        "slices:A23"
+      ],
+      "critic_criteria": [
+        "what nobody stated is asked about, not assumed: a proposed test sits among the questions to the team with its reason, its expectation written from its question and unresolved until the person answers",
+        "the author's choice is judged: level, reuse and the framework's structures used as intended, extend versus new, merge or parametrise, the declared deviations; an existing test is looked for before a new one is accepted",
+        "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "test-design",
+      "file": "factory/craft/test-design.md",
+      "title": "Test design: choose the examples by technique, for a reason the story gives",
+      "stages": [],
+      "statements": [],
+      "critic_criteria": [
+        "each technique a plan uses names its occasion in the story, and a case or test that adds a technique its check did not name names its own; a technique with no occasion, or a list of techniques covered for its own sake, is a finding",
+        "a boundary check stands on an ordered range only, with the values just below, at and just above each edge it takes; an edge copied from the text with no look for the product's own limits is a note",
+        "each invalid value is tried on its own, every other input valid; two invalid values in one attempt is a finding",
+        "the decision-table columns the plan left out are named"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "levels",
+      "file": "factory/craft/levels.md",
+      "title": "Levels: check at the lowest level where the behaviour shows",
+      "stages": [],
+      "statements": [
+        "refs:A11",
+        "slices:A6",
+        "slices:A24"
+      ],
+      "critic_criteria": [
+        "a check above the lowest level that can observe the behaviour through a stable interface gives its reason",
+        "the project's level word is mapped to a rung"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "automate",
+      "file": "factory/craft/automate.md",
+      "title": "Automate: what earns test code, how many tests, mocks, where tests go",
+      "stages": [],
+      "statements": [
+        "refs:A9",
+        "refs:A10",
+        "refs:A14"
+      ],
+      "critic_criteria": [
+        "test code only for a check that runs many times or is red, observable and deterministic, with an expected result that has a source; every other check walked by hand, handed to a person or set aside, each with a reason",
+        "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)",
+        "each substituted side names a mock under a base and a source"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "regression",
+      "file": "factory/craft/regression.md",
+      "title": "Regression: find it and hand it over",
+      "stages": [],
+      "statements": [],
+      "critic_criteria": [
+        "the list holds only existing tests that defend what the change could break, each with what it needs of a stand, or says no regression with the reason"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "test-code",
+      "file": "factory/craft/test-code.md",
+      "title": "Test code: tests that can fail, reuse first, the project's way",
+      "stages": [],
+      "statements": [
+        "refs:A1",
+        "refs:A13",
+        "refs:A16",
+        "refs:A17",
+        "slices:A5",
+        "slices:A12",
+        "slices:A13",
+        "slices:A14",
+        "slices:A20"
+      ],
+      "critic_criteria": [
+        "a test that cannot fail, or sees what a lower test sees, is a finding",
+        "would the test go red on the build before the change (with no such build, that is said and the next question carries the weight); the smallest wrong change of the product line it would miss is named",
+        "the assert kind fits and is no stricter than the requirement (stricter is a note, no round)",
+        "extend versus new, merge or parametrise, structures used as the framework intends, deviations declared; an existing test is looked for before a new one is accepted",
+        "a new file beside another group's file was forced: a note",
+        "a failed probe is read in its run log before it is named: a failure at the mutated line counts; a timeout, a network error or a throw inside the check's own arguments does not; a failure that cannot be placed is rerun alone or recorded impossible with the quoted failure line, never counted failed",
+        "a finding names file and line, the problem and the state expected, quoted, and is worded, never fixed by the critic; every test is read before any probe; a green run from key commands is never rerun, except the runs on a command the agent chose itself and the runs recorded from elsewhere",
+        "a selector or route reopened where stage 2 saw it, a placeholder-locator test, a side or account the project knows -- judged by their records",
+        "the group's cases and tests against the approved checklist, per obligation, never one test per case: each obligation carried or its departure declared; the red line read as its future reader",
+        "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "manual-pass",
+      "file": "factory/craft/manual-pass.md",
+      "title": "Manual pass: walk as a user, evidence of this attempt, what a person must perceive",
+      "stages": [],
+      "statements": [
+        "refs:A18",
+        "refs:A19",
+        "refs:A21",
+        "slices:A7",
+        "slices:A8"
+      ],
+      "critic_criteria": [
+        "every verdict quotes a capture of this attempt",
+        "a pass has a quote per Then and a completion proof",
+        "the policy was not weakened after the run",
+        "a message shown to a person is judged as read (duration measured), not by presence",
+        "no workaround of an impossible step; personal data masked",
+        "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "exploration",
+      "file": "factory/craft/exploration.md",
+      "title": "Exploration: the first look",
+      "stages": [],
+      "statements": [],
+      "critic_criteria": [
+        "each look is a row made when it was made",
+        "every place opened is answered before return",
+        "a look that finds nothing says what was tried",
+        "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "deep-look",
+      "file": "factory/craft/deep-look.md",
+      "title": "Deep look: breaking the flow the way the world breaks it",
+      "stages": [],
+      "statements": [
+        "refs:A20"
+      ],
+      "critic_criteria": [
+        "each look is a row made as the work went",
+        "every place opened is answered before return",
+        "a look that finds nothing says what was tried",
+        "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "stand",
+      "file": "factory/craft/stand.md",
+      "title": "Stand: where the checks run, its data and its blocks",
+      "stages": [],
+      "statements": [
+        "refs:A29",
+        "refs:A30",
+        "slices:A9",
+        "slices:A22",
+        "slices:A25"
+      ],
+      "critic_criteria": [
+        "the stand and whether it is safe to break are known before step 1",
+        "checks use their own data and clean it up; real data never reaches an artifact",
+        "a block names its owner and the change that ends it; a product answer is never filed as a stand block",
+        "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "red-analysis",
+      "file": "factory/craft/red-analysis.md",
+      "title": "Red analysis: root cause, look around, one bug per cause",
+      "stages": [],
+      "statements": [
+        "refs:A31",
+        "slices:A11",
+        "slices:A15",
+        "slices:A16"
+      ],
+      "critic_criteria": [
+        "a root cause names the readings weighed and the run, capture or control that rules each out",
+        "a changed test file after a red has an entry with a ground",
+        "reds with one cause are one bug; a merged bug its cause does not explain is regrouped",
+        "an absence claim names its control"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "bug",
+      "file": "factory/craft/bug.md",
+      "title": "Bug: write one; verify a filed bug's fix",
+      "stages": [],
+      "statements": [
+        "refs:A32",
+        "slices:A17"
+      ],
+      "critic_criteria": [
+        "steps, expectation and source, fact, evidence and repro are present",
+        "origin is stated and rests on a run or a record, or says it cannot be established",
+        "damage is said as who loses what, with no \"may\"",
+        "a confirmed verdict has both runs and the checks of the behaviour the fix touched"
+      ],
+      "seeded_set": null
+    }
+  ],
+  "not_carried": [
+    {
+      "id": "refs:A28",
+      "reason": "home C3-5 templates, part 1 2d"
+    },
+    {
+      "id": "refs:A33",
+      "reason": "AR-28, part 1 2f, C4-6"
+    },
+    {
+      "id": "refs:A34",
+      "reason": "plan: 48 metrics not carried"
+    },
+    {
+      "id": "refs:A35",
+      "reason": "retro, F3 (a)"
+    },
+    {
+      "id": "slices:A19",
+      "reason": "retro, F3 (a)"
+    },
+    {
+      "id": "refs:A36",
+      "reason": "onboarding: card C4-12"
+    },
+    {
+      "id": "refs:A37",
+      "reason": "cross-story state: phase 5"
+    },
+    {
+      "id": "slices:A27",
+      "reason": "spend: part 1 2f, F7"
+    }
+  ]
+}

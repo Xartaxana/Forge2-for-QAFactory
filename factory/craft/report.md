@@ -1,0 +1,65 @@
+# report
+
+Craft page for the stage that writes the final report the person reads.
+
+## Outcome
+
+- One report a person who does not know the factory can decide from: the answer first, then what is proven, what is broken, what is left to her, what the plan chose not to check, what could not be checked and what that costs.
+- Each claim in it has a witness; each number is the one the factory's own facts give; nothing proven is overstated and nothing unknown is shown as passed.
+- Everything open stays visible: an unresolved observation, a limitation, a question, an assumption no one has confirmed.
+
+## Craft
+
+### Order, words and numbers
+
+- Write from the decision down, for a reader who does not know the factory's words: open with what changed for the person's task and what the answer is, then verdict, proven, bugs, left with you, skipped by plan, not proven with its cost; the factory's account of itself comes after, in words. A first reason for "not ready from the testing side" names a requirement, a behaviour or a user, never a receipt.
+- Every count, verdict and size comes from the factory's facts for this run. A number typed by hand is overwritten by the next run; one with no source is not written. No factory word, internal id or machine state stands where the person reads: a word she never learned (a state, a hash, a stage name) cannot decide anything for her.
+- Repeat the fact; never "see item 2". Each line carries what is needed to read it alone. A risk that matters is not moved to the appendix: detail goes behind it.
+- Say once, briefly, what is proved and needs no action, so that her items stand out. Ask for answers she can give: a choice or a yes or no, never an essay.
+- Read the report as the person at the final stop: close the records and read only the report. Could you say what was proved, what is yours to do and what to answer?
+- Read the triage as its consumer: a verdict you would have to explain away in the report is the triage's defect; name it, do not repair it here. A ledger row fixed by hand hides whose defect it was: name the upstream defect, never repair it here.
+- Two parts of one report that disagree (a summary against a table) make the person trust neither. Each figure is read from one source.
+- The factory's own defects are not in the report. Where one changes the story's result, the report states that effect in the story's terms: not proven, not run, checked less, left to you.
+- Whatever the form (the project's, when it keeps one, else the default of the examples below) it carries: the three outcomes and "left to you"; no internal names; no money figure in any file; a "was -> is" in every expectation question; the unknown named, never shown as passed.
+
+### What counts as proven
+
+- Never report "no bugs". Report one of three outcomes, each in its own place and none passed off as another: checked and clean, checked and found something, could not check. Name the boundaries: within these boundaries, with these techniques, nothing was found. An empty list from a check that never ran is not a result. Name per area which techniques covered it, taken from the upstream records of what was tried.
+- A limit is a statement: "not run on this stand, and why" says more than silence. Applicable clean results still support coverage. Leave refuted hypotheses out of the final report; show an unresolved observation, limitation or question under the open items.
+- Every claim, positive or negative, has a witness: a path to recorded evidence plus the minimal facts needed to trust it without re-reading everything (for a run: the path to its summary, its exit code, the one-line totals), never pasted output. A conclusion with no recorded trace is an opinion.
+- Keep three things apart: proven (a test green and shown to catch a failure), reviewed only (a test read but not shown to work, or not verified by the critic), not proven (not run, not run to the end, or no oracle). A green test the critic could not verify is left with the person, never counted as proven.
+- A reviewed link between a check and a requirement is not verified until fresh execution evidence exists for the build under test. Stale or missing freshness reads "unverified", never green.
+- A result whose expectation rests on an assumption no one has confirmed is listed under not proven, never under proven.
+- What the plan decided not to check and the person approved is listed first, each with its reason verbatim and the risk it leaves; "not proven" then holds what could not run, each with what stopped it and the risk. A failing test under a waiver is neither: it is a bug.
+
+### Left with you, open items and assumptions
+
+- "Left with you" is whole: one item per left entry, naming its requirement, its check, whether a test exists and where it would run. Four kinds are each listed: a check not executable here, a deferral the person worded, an expectation nobody confirmed, a failure whose expected value is stricter than the requirement (the person decides). Each item says what you would see and what answer is wanted, or what is missing, in words a person acts on. In the regression list, an item that cannot run elsewhere (a test written in this run, a path that does not exist, a command that needs your machine) is a defect: name it. With no round left the report is written on what exists, and the gap is named under not proven in the story's words (what is missing, for which requirement).
+- The delivery word speaks for the testing only, and the release decision stays with the person. It has three values: ready from the testing side, ready from the testing side once you finish the checks left with you, not ready from the testing side. The middle one is never given while a failure or a product gap stands.
+- Where the project keeps a Definition of Done or exit criteria, the verdict lists each of its items as met, not met or not known, with the witness.
+- A draft whose manifestations its cause does not explain, or drafts that share a code line or a seen value with no stated difference, are shown to the person before anything is filed, as a finding about them.
+- Show everything looked at beyond the requirements, whole, in two groups: the first look at the product (before the plan) and the look around failures and bugs (after the run). Per place, its answer; a place still open: "left open: why"; a place handed on that was never answered: "left open: handed, not answered"; a nothing-found carries its reason and what was tried; the question count over both groups.
+- Agent's assumptions, whole: the counts made, confirmed, corrected, struck and left without her word; each with its reason and its stop. Those written after the test plan was shown are "confirmed if you approve this report". For a stop she waived: "awaiting your word".
+
+### Where the work lives
+
+- Branches, commits and the merge request follow the project's rules. The factory never switches the branch of a working tree the person or another group works in, since their checkout and uncommitted work would change under them. The branch question goes with the final stop, where the merge request is asked anyway; her word names the switch, or a linked worktree as a new root. Until then nothing is committed and the other work goes on. In an unattended run no permission or root is asked: the tree stays as it is, named in the report.
+
+## How checked
+
+Not generated yet: the rules your work is checked against will be listed here.
+
+## Examples
+
+A verdict, weak and good (a room-booking tool; the product is an example only):
+
+- Weak: "24 reasons on the product side; verified 0 beside 18 green tests." Twenty of those reasons are the factory's own bookkeeping; the reader cannot tell what to decide.
+- Good: "Not ready from the testing side. Because: a member who cancels a booking is still shown it in 'My bookings' (requirement 4). 1 bug (major). Of 12 requirements, 8 are proven, 2 are not proven, 2 wait for you."
+
+A left item a person can start: "Cancel with fewer than 24 hours left (requirement 4, check C-9). To check: the booking is refused with the policy message. There is no automated test: the staging stand has no clock control. Needed: a stand where the date can be set, or check by hand: book a slot starting in 3 hours, press Cancel. Answer wanted: check now / other stand / accept the risk."
+
+A not-proven line: "Requirement 7 (reminder email): not run, the staging mail server was down; if it fails in production, members miss their reminders."
+
+The report in its default form (items; a project's own report form wins, an item it has no place for is added in its style):
+
+1. Look first, in a few lines. 2. The change. 3. Verdict (three outcomes). 4. Proven. 5. Checked by hand (link to the manual-check report). 6. Product bugs: per draft what broke, expectation and source, evidence, the root cause with how it was told from the others, every manifestation (input, steps, test or "no test: why"), drafts it may share a cause with and why, the duplicate search, what the look around found; and "Reds explained by bugs already filed" (per red: tracker key, root cause, why the same cause). 7. Departures from the approved plan. 8. Left unfixed (what the critic found that no stage fixed, with what was tried). 9. Left to you (including the regression to run). 10. Open questions. 11. Looked at beyond the requirements (two groups). 12. Agent's assumptions. 13. Skipped by plan. 14. Not proven. 15. Coverage by level and mode. 16. Readiness per requirement. 17. What you decided, verbatim. 18. Added after approval. 19. Cases by who wrote them. 20. Not critiqued. 21. Reasons and passes by name. 22. Goes outward. 23. Appendix: traceability. A source found after the understanding was written stands in the next document written after it, under "found late", with its stage and outcome.
