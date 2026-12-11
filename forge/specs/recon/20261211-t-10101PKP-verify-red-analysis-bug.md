@@ -1,0 +1,45 @@
+# t-10101PKP: verification of the red-analysis and bug digest (t-10094PKP)
+
+Digest: forge/specs/recon/20261211-t-10094PKP-practice-red-analysis-bug.md (10 gaps, 3 contradictions). Proposal numbers refer to forge/specs/20261211-craft-practice-proposals.md. Pages re-read: factory/craft/bug.md, factory/craft/red-analysis.md. Every source below was downloaded with curl and read as text (PDFs through pdftotext); quotes are verbatim, ASCII-folded.
+
+Proxy refused (CONNECT 403): developer.mozilla.org (although on the Lead's list), chromium.org, glossary.istqb.org, ryan-blunden.github.io, experts.illinois.edu, lup.lub.lu.se, www.cs.utsa.edu, qualitysafety.bmj.com, spin.atomicobject.com. Site-side refusal: www.ministryoftesting.com (Cloudflare JS challenge, HTTP 403). www.satisfice.com answers query-string URLs with HTTP 406 plus the home page.
+
+## Gaps
+
+G1 (prop. 32, build and stand in every bug): CONFIRMED. https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf (sec. 5.5): "Identification of the test object and test environment". Also BBST slides (URL at G4): "Version (build) identifier"; MDN archive (URL at G10): "Include the Build ID from about:support". Rule is a fair reading. Nuance: Bettenburg (URL at G7) found developers rarely use version info ("Rarely used contents include version, summary, and operating system") -- no reason to drop the rule, the field serves replay. Page: bug.md asks for the build only in "Verify a filed bug's fix"; the "carries" list has none. Not held.
+
+G2 (prop. 17, rerun a flake in suite order): CONFIRMED in mechanism; the "50.5% of 422" figure UNCONFIRMED. Read: https://raw.githubusercontent.com/idflakies/iDFlakies/master/README.md: "Minimize aims to determine the minimal set of tests that can make the order-dependent test pass/fail." Detection uses the original order and "random test orderings". The cited PDF on cs.gmu.edu now redirects to the department home page; the README links the paper on mir.cs.illinois.edu (not on the allowed list, not tried); experts.illinois.edu refused. Rule is fair. Page: red-analysis.md Flaky says "rerun the one failing test in isolation at least three times". Not held.
+
+G3 (prop. 34, series of greens to confirm an intermittent fix): UNCONFIRMED. Tried https://www.satisfice.com/?p=34 (406, home page served), https://www.satisfice.com/blog/archives/34 (404), the post sitemap https://www.satisfice.com/wp-sitemap-posts-post-1.xml (no id 34) and site search https://www.satisfice.com/search/intermittent/ (no intermittent-failure post listed). Other source tried: BBST Bug Advocacy slides (URL at G4) -- silent on fix confirmation. The rule rests on arithmetic (an unfixed bug failing 1 run in 4 gives n greens with chance 0.75^n): estimate, not verified by a source. Page: bug.md "Confirmed" needs one green on the fixed build; red-analysis.md asks reruns only for a test repair. Not held.
+
+G4 (prop. 35, severity with reason, priority not the agent's): CONFIRMED. https://bbst.courses/wp-content/uploads/2023/08/BBST%C2%AEBugAdvocacy2021.pdf (slide 96): "Priority is the project manager's decision about when the bug has to be fixed." Also "Severity is the reporter's assessment of the badness of the bug." Second source https://www.mediawiki.org/wiki/Bug_management/Bugzilla_usage: priority set by maintainers "not by the one filing the bug or by outside observers". The ISTQB syllabus lists "Severity of the defect (degree of impact)" and "Priority to fix" as separate fields but says nothing about who sets priority; the glossary host is refused. Rule is fair. Page: severity-with-reason is held ("Severity is your call, with the reason"); priority is absent. Half held; the priority half is new.
+
+G5 (prop. 36, shrink the input): CONFIRMED. https://www.st.cs.uni-saarland.de/papers/tse2002/tse2002.pdf: "It stops when a minimal test case is reached, where removing any single input entity would cause the failure to disappear." The paper reduced "896 lines of HTML to the single line that caused the failure". The source is an automated algorithm; the manual rule is a fair, weaker reading. Page: bug.md shrinks steps only. Not held.
+
+G6 (prop. 37, bisect): CONFIRMED. Read https://raw.githubusercontent.com/git/git/master/Documentation/git-bisect.adoc (same text as the cited web.mit.edu copy, which was not tried): "This command uses a binary search algorithm to find which commit in your project's history introduced a bug." Rule ("name the range found") is weaker than the tool and fair. web.dev not on the list. Page: bug.md Origin and red-analysis.md control experiment compare one earlier build only. Not held.
+
+G7 (prop. 33, the product's own error output): CONFIRMED, with a small correction of the "why". https://www.st.cs.uni-saarland.de/publications/files/bettenburg-tr-2007.pdf: "steps to reproduce stands out for all three projects. Next in line are stack traces and test cases". Also: "Bug reports containing stack traces get fixed sooner." Correction: stack traces rank right after steps, level with test cases, not after test cases. The source speaks of stack traces (MDN archive adds crash IDs); prop. 33 widening to request ids and server log lines is an extension, not the source's words. Page: bug.md quotes observed values but has no product-error line. Not held.
+
+G8 (prop. 38, duplicate search with two phrasings): UNCONFIRMED. Cited hosts lup.lub.lu.se and www.cs.utsa.edu refused by the proxy. Other sources tried: Bettenburg TR (duplicates only as a minor problem), MDN archive ("check if the bug has already been reported"), BBST slides (duplicate status) -- none speaks of phrasing. Page: bug.md names the query ("what you asked (area and symptom)"), but one phrasing suffices. Not held.
+
+G9 (prop. 39, more than one cause): UNCONFIRMED. qualitysafety.bmj.com refused by the proxy; no other reachable source on the list speaks of single-cause RCA. Page: red-analysis.md wants evidence that "rules each of the others out" and "Each red has its root cause" (singular). Not held.
+
+G10 (prop. 40, neutral, symptom-first title): CONFIRMED. BBST slides (URL at G4), slide 90: "Keep your tone neutral and nonantagonistic. Angry, blaming reports discredit the reporter." MDN archive, read at https://raw.githubusercontent.com/mdn/archived-content/main/files/en-us/mozilla/qa/bug_writing_guidelines/index.html (cited developer.mozilla.org refused): "Clearly separate facts (observations) from speculations." The summary "should explain the problem, not your suggested solution". Rule is fair. Page: the example title "Booking with 0 guests is saved" fits, but no rule. Not held.
+
+## Contradictions
+
+C1 (prop. 41, severity words): CONFIRMED. https://www.mediawiki.org/wiki/Bug_management/Bugzilla_usage (page now titled "Bugzilla/Fields", marked outdated): Blocker "Blocks further development and/or testing work."; Critical "Crashes, loss of data ... in a widely used and important component." bug.md Examples holds "blocker -- data or money lost; critical -- access lost". The digest's added claim about Mozilla ("broken important user-facing features") is UNCONFIRMED (Mozilla hosts refused). Note for the owner: Bugzilla's blocker is about blocked team work, not damage to a person, while bug.md defines impact as "damage to a person". Aligning the words changes what the top word means, not only its level.
+
+C2 (prop. 17, isolated reruns): CONFIRMED in mechanism, figure unconfirmed. Same source as G2 (iDFlakies README); the page sentence is present verbatim in red-analysis.md Flaky.
+
+C3 (prop. 42, "Three bugs would be fixed once and leave two open"): CONFIRMED. BBST slides (URL at G4), slide 81: "Keep it simple: only one failure per report". Slide 86: "If half the bug could be fixed and the other half not, report two bugs." Also: "Half the report gets fixed and it gets closed". The page sentence is in red-analysis.md Grouping. Prop. 42's rewrite is fair. Note: Kaner's test (report two bugs when half could be fixed without the other) is stricter than our "merge on a confirmed cause". The kept merge rule still departs from the source; the rewrite only fixes the stated reason.
+
+## Held items, spot-check of two
+
+H5 (expected vs actual with its source): HOLDS. ISTQB syllabus (URL at G1) sec. 5.5: "Expected results and actual results". bug.md has "the expectation it breaks and its source, quoted in their own words".
+
+H8 (confirmation plus regression around the fix): HOLDS. ISTQB syllabus sec. 2.2.3: "Regression testing confirms that no adverse consequences have been caused by a change, including a fix that has already been confirmation tested." bug.md has "the checks of the behaviour the fix touched with their results".
+
+## Counts
+
+13 items: confirmed 10 (G1, G2*, G4, G5, G6, G7 with a minor correction, G10, C1, C2*, C3; * = mechanism confirmed, statistic unconfirmed); corrected 0 as a rule (G7 corrects only the reasoning); unconfirmed 3 (G3, G8, G9); held already 0 (G4 half held: severity with reason is on the page, priority is not). Spot-checked held items: 2 of 2 hold.
