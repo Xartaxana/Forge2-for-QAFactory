@@ -1,6 +1,6 @@
 # Spec: the API and contract craft page (t-10147PKP, designer draft r0)
 
-Brief: the dispatch of t-10147PKP; intent forge/specs/20261211-stage-task-and-pages-plan.md (owner's "now" list W-518PKP, kind word, scope factory; index rows 15, 23, 24). Recon (world practice): forge/specs/recon/20261211-t-10142PKP-api-and-contract-practice.md. Model of form: forge/specs/20261211-test-design-page-spec.md. Text in A-D is English ASCII, LF. Every OLD quote below hit once in its file before this draft (trail).
+Brief: dispatch t-10147PKP; intent forge/specs/20261211-stage-task-and-pages-plan.md ("now" list W-518PKP, kind word, scope factory; rows 15, 23, 24). Recon: forge/specs/recon/20261211-t-10142PKP-api-and-contract-practice.md. Form: forge/specs/20261211-test-design-page-spec.md. A-D: English ASCII, LF. Every OLD hit once before this draft (trail).
 
 designer: this file (draft for Lead acceptance)
 manifest-skip: carry -- the dispatch says skipped (designer draft of a craft-page spec, no card carry).
@@ -17,33 +17,33 @@ Nodes (disjoint owns; one PR):
 
 DoD (each node): each OLD hits once with `grep -cF` before, 0 after; witness PASS; craft-pages.yaml loads with `json.load`, ids unique, rows before + 1 (N1); `wc -c` of the three factory files before/after in the report; `python -B forge/tools/universality.py` green (no name of forge/universality-names.json on the page); `git diff --stat` only the node's owns.
 
-test: (strongest first) witness over E, all touched files (N3) | expected from: this spec E, the brief's DoD, the recon's section 8 (what our pages already hold); `python -B forge/tools/universality.py` | C1-2. A live role run on an API story is outside this spec (plan phase 3 walk, C4-7).
+test: (strongest first) witness over E (N3) | expected from: this spec E, the brief's DoD, recon section 8; `python -B forge/tools/universality.py` | C1-2. A live run on an API story: outside (plan phase 3, C4-7).
 
 Invariants (frame section 1 and factory/RULES.md lines touched) -> check:
-- One home per rule (forge/BOOT.md provision 2) -> the page links `levels`, `automate`, `test-design`, `test-code`, `regression` and restates none of their rules (E global counts: `same credentials` stays 1 on test-code; `consumer pacts` 0 everywhere; the levels contract line gone, its pointer present).
-- Each page says how the work is judged (BOOT 2) -> How checked placeholder (generated later, C2-1) and the row's four critic criteria (C).
-- Every form is a default; a practice found is followed; tools are examples (RULES Universality; AR-1, AR-2, P31) -> page Craft bullets 2-3, E `tools named here are examples, never conditions`; universality.py green.
+- One home per rule (forge/BOOT.md provision 2) -> links to `levels`, `automate`, `test-design`, `test-code`, `regression`, nothing restated (E global counts; levels `gone`/`present`).
+- Each page says how the work is judged (BOOT 2) -> How checked placeholder (C2-1 generates it) and four critic criteria (C).
+- Every form is a default; a practice found is followed; tools are examples (RULES Universality; AR-1, AR-2, P31) -> Craft bullet 2, E `tools named here are examples, never conditions`; universality.py green.
 - Expectation never from code (P20; RULES Continuity, requirements as the unit) -> E `never from what the interface answers today`.
 - No id or forge reference in a page or criterion (W-496PKP, C2-1) -> E `absent_re`.
-- One road for every API style (one road, AR-2) -> the checks of "One operation" hold for every style; the style notes are examples of where each style carries the answer, never a branch (E `examples, never a list`).
-- A path a role needs is given to it (RULES Contracts) -> the page reaches a launch only through the pointer's `read_when` (t-10139PKP) and, for its criteria, a stage set (F2, F3).
-- Every field produced has a reader (RULES Continuity) -> the row's `critic_criteria` are read only through a set naming the page (F3); the mechanisms.json cost names the page count (N1).
-- Text read at every stage is added tersely (RULES Writing factory code) -> the page is read on its action, not at start (W-515PKP (c)); sizes reported.
+- One road for every API style (AR-2) -> one list for every style; style notes are examples of where the answer sits, never a branch (E `the checks above hold for every style`).
+- A path a role needs is given to it (RULES Contracts) -> the pointer's `read_when` (t-10139PKP) and a stage set (F2, F3).
+- Every field produced has a reader (RULES Continuity) -> `critic_criteria` read through a set naming the page (F3); mechanisms.json cost re-counted (N1).
+- Text read at every stage is added tersely (RULES Writing factory code) -> read on its action (W-515PKP (c)); sizes reported.
 - Security depth belongs to plan L-409PKP -> the page's last Craft section draws the line in words (F4).
 
-Checks added and their owners: E keys -- data (the witness), presence and xref; the row's critic criteria (C) -- judgment, by the critic of each stage whose set names the page (F3), accepted by the Lead; their class judgment (P27). No check altered. Direction of error (advice to gate: a page rule becomes a critic finding): toward a finding answered in a fix round; no code reads the page. Adversarial: a GraphQL check asserting only status 200 -> finding (criterion 4); an access rule checked with one account where the requirement names owners -> finding (criterion 1); a renamed response field called compatible -> finding (criterion 3); expected body copied from today's answer -> finding (criterion 2); a project with no description and the weaker comparison said -> no finding; a project with no contract tool, checks done by hand -> no finding.
+Checks added: E keys -- data (witness), presence and xref; the row's critic criteria (C) -- judgment by the critic of each stage whose set names the page (F3), accepted by the Lead, class judgment (P27). None altered. Direction of error (advice to gate: a page rule becomes a finding): toward a finding answered in a fix round; no code reads the page. Adversarial: GraphQL asserting only 200 -> finding (c4); one account where the requirement names owners -> finding (c1); a renamed field called compatible -> finding (c3); body copied from today's answer -> finding (c2); no description, weaker comparison said -> none; no contract tool, checks by hand -> none.
 
-Variety walk (frame section 1): axis 2 (surface kind) held by role -- the page's checks hold for every interface style; HTTP, GraphQL, remote procedure calls and messages are named as examples; an unknown style -> the performer applies the same list where that style carries its answer (page: "the checks above hold for every style"). Axis 3 (runner, tools) held by role -- contract, diff and generation tools are examples, never conditions; none present -> the same checks by hand. Axis 12 held by role -- functional API craft by the owner's "now" list (W-518PKP); security depth left to L-409PKP. Axes 1, 4-11, 13: variety: none -- the page reads no language, readiness, source route, destination, stand, host, stop, document language, grouping or onboarding state.
+Variety walk (frame section 1): axis 2 held by role -- one list for every interface style, styles named as examples; an unknown style -> the same list where it carries its answer. Axis 3 held by role -- tools are examples; none -> the same checks by hand. Axis 12 held by role -- functional API craft by W-518PKP; security depth to L-409PKP. Axes 1, 4-11, 13: variety: none -- no language, readiness, source route, destination, stand, host, stop, document language, grouping or onboarding state is read.
 
-project differs: its interface description, error model, versioning and deprecation policy, contract tests and tools -> its practice, found by the performer, read fresh at each use and followed; one against testing logic -> a question with the reason (A, Craft bullet 2); a project with none of the tools -> the same checks by its means or by hand (Craft bullet 3); no published description -> the requirement and the interface's owners are the source, the build-to-build comparison is said to be weaker (A); the page's sections and the row -> n/a -- package-internal craft; examples -> a start, never a list.
-free agent: no -- a free agent has no such page; the page adds what a free agent tends to miss (a second account for another user's object, a repeated create, paging under change, the compatibility list, the limit of a description diff, errors inside a success answer; recon t-10142PKP sections 1-6; `estimate, not verified` until a live run).
+project differs: its interface description, error model, versioning and deprecation policy, contract tests and tools -> its practice, found by the performer, read fresh at each use and followed; one against testing logic -> a question with the reason; none of the tools -> the same checks by its means or by hand (A, Craft bullet 2); no published description -> the requirement and the interface's owners are the source, the build-to-build comparison is said to be weaker (A); the page's sections and the row -> n/a -- package-internal craft; examples -> a start, never a list.
+free agent: no -- it has no such page; the page adds what it tends to miss (a second account, a repeated create, paging under change, the compatibility list, a diff's limit, errors inside a success; recon sections 1-6; `estimate, not verified` until a live run).
 
-Edges (the brief's): a project's own practice -> its form wins (Craft bullet 2); a project without the tools -> tools are examples (bullet 3); overlap with an existing page -> linked, never restated (section "What this page covers", E global counts); an absent page (test-case, onboarding; also security and test-doubles, both absent today) -> named only in words, no page id (F4).
+Edges (the brief's): own practice -> its form wins, tools -> examples (Craft bullet 2); overlap -> linked, never restated (bullet 1, E global counts); an absent page (test-case, onboarding; security, test-doubles) -> named in words, no page id (F4).
 
 Contradictions noticed in the brief:
-- K1 "the line form comes from spec t-10139PKP (in flight)" vs the DoD's row "(id, file, title, statements, critic_criteria)": today's index also requires `stages`; t-10139PKP deletes `stages`, adds `read_when` and pins "15 pages, 20 actions" (its K7) and `"pages": 15` (its E). Whichever lands second must change those counts. -> F2.
+- K1 "line form from t-10139PKP (in flight)" vs the DoD's row fields: today's index also has `stages`; t-10139PKP drops it, adds `read_when`, pins "15 pages, 20 actions" (K7) and `"pages": 15` (E); whichever lands second re-counts. -> F2.
 - K2 plan rows 15, 23 and 24 all name this page; row 15 says "see 23-24". -> F1.
-- K3 the brief asks for a link to the security page of plan L-409PKP, and its edges say a page absent today is named only as absent; the security page is absent (Glob factory/craft: 15 pages, no security.md). The same holds for test-doubles, which owns keeping fakes in line with the real service (recon t-10143PKP item 6). -> F4.
+- K3 "a link" to L-409PKP's security page vs the edge "a page absent today named only as absent": no security.md (Glob factory/craft: 15 pages); likewise test-doubles (fakes kept in line, recon t-10143PKP item 6). -> F4.
 - K4 "no stage-set design" vs a critic criterion needing a reader: How checked and the critic read a page only through a stage set (C2-1, C4-2; t-10139PKP F4). -> F3.
 - K5 the recon's "delete high-level tests that add no confidence": not the agent's decision on a project suite (test-code: a removed component never authorizes deleting a required test). Not carried.
 
@@ -60,15 +60,14 @@ Rows 23, 24 and 15 (15 points to 23-24), in English words, each read after "befo
 
 ## Outcome
 
-Each changed operation of an interface that programs call (an HTTP endpoint, a GraphQL field, a remote procedure, a message a service sends or takes) is checked at that interface against what its requirement and its published description promise: the result code, the shape, the error answer, who may call it and what it does when called again, including calls no screen of the product would make. Each change to an interface others consume is named compatible or breaking, with the consumers it reaches, and is checked against the project's contracts or description where the project keeps them. What could not be checked (no description, no second account, consumers unknown) is said with the reason, never passed over. Forms and tools named here are defaults and examples under the index's common rule.
+Each changed operation of an interface that programs call (an HTTP endpoint, a GraphQL field, a remote procedure, a message) is checked at that interface against what its requirement and published description promise: result code, shape, error answer, who may call it and what a repeated call does, including calls no screen would make. Each change to an interface others consume is named compatible or breaking, with the consumers it reaches, and is checked against the project's contracts or description where the project keeps them. What could not be checked (no description, no second account, consumers unknown) is said with the reason, never passed over. Forms and tools named here are defaults and examples under the index's common rule.
 
 ## Craft
 
 ### What this page covers and where its neighbours begin
 
 - This page says what to check at an interface and how to judge a change to it. The level a check sits at is the `levels` page's rule, whether it earns test code is the `automate` page's, how its values are chosen is the `test-design` page's (a limit the page enforces and the server does not is a hidden edge there), and how its assertions are written is the `test-code` page's. Reason: each rule lives in one place, so a change to it is made once.
-- Read the project's own practice first, fresh at each use: its interface description (an OpenAPI or AsyncAPI file, a protobuf or GraphQL schema, a written page), its error model, its versioning and deprecation policy, its contract tests and the tools that run them. Follow it; a practice that contradicts testing logic (no negative calls, a breaking change shipped with no notice) is asked about with the reason. Reason: the consumers depend on the project's rules, not on a default.
-- Tools named here are examples, never conditions. A project without them still gets every check, by its own means or by hand: a client that sends a request and reads the answer is enough. Reason: the checks protect the consumers whatever the tooling.
+- Read the project's own practice first, fresh at each use: its interface description (an OpenAPI or AsyncAPI file, a protobuf or GraphQL schema, a written page), error model, versioning and deprecation policy, contract tests and their tools. Follow it; a practice that contradicts testing logic (no negative calls, a breaking change shipped with no notice) is asked about with the reason. Tools named here are examples, never conditions: without them every check is still done, by the project's means or by hand with a client that sends a request and reads the answer. Reason: the consumers depend on the project's rules, whatever its tooling.
 - The expected answer comes from the requirement and the published description, never from what the interface answers today. Where the two disagree, ask, quoting both. Where the running service disagrees with its description, that is a finding: every consumer built from the description will fail. Where nothing is published, the requirement and the people who own the interface are the source, and the report says the description is missing.
 
 ### One operation: what to check
@@ -82,14 +81,14 @@ For each changed operation take each item that fits it, and say why an item that
 - Another user's object: with two accounts, the second reads, changes and deletes the first one's object by its id, reads a field only another role may see, and calls an operation meant for an administrator. Each is refused, and the object reads back unchanged. Without a second account, ask for one or say this was not checked. Reason: interfaces hand out object ids, and serving any id to any caller is the most common interface defect.
 - A repeated call: a call repeated after a timeout must not do its work twice where the operation promises otherwise. Reads, PUT and DELETE are idempotent by the HTTP rule; a create is safe to repeat only through the project's mechanism, often an idempotency key: the same key and body give the first result and create nothing; the same key with another body is refused; a key past its expiry acts as new. Count what was created through another read. Reason: clients retry on timeout, and a second order or payment is the damage.
 - A list: walk every page to the end marker and count that nothing is missing or repeated; add or remove an item between pages and check what the paging promises (offset paging skips or repeats, cursor paging keeps its place); send the largest page size allowed and one above it; use a cursor only as given, never built by hand. Each filter alone and combined, a filter that matches nothing, each sort. Reason: paging bugs lose or double data without an error.
-- Limits: past the documented rate the answer is "too many requests" (429 in HTTP) with when to retry, and not before that rate; a page, a body or an upload over its limit is refused in words, not a crash or a timeout. How the service holds under load is performance testing, not this page's work. Reason: an unbounded request costs money and takes the service from other users.
+- Limits: past the documented rate, and not before, the answer is "too many requests" (429 in HTTP) with when to retry; a page, body or upload over its limit is refused in words, not a crash or a timeout. Load itself is performance testing, not this page's work. Reason: an unbounded request costs money and takes the service from other users.
 - Across calls: what a create made reads back at once through the read operation and the list; what a delete removed is gone from both; what an update changed reads back changed through another operation than the one that wrote it. Reason: each call can pass alone while the life of the object is broken.
 
 ### Input the screens never send
 
 - Call the interface directly with what the screens forbid or cannot produce: a value past the page's limit, a field the form hides, another type, a required field or header missing, an unsupported method or content type, a body that does not parse. Each is refused in words with the documented error, never accepted, stored or answered with a server error. The values come from the `test-design` page, one invalid value per attempt. Reason: anyone can call the interface without the screens, so the server's checks are the real ones.
 - Valid input in every documented form is accepted: an optional field absent, values at the documented edges, extra fields where the description allows them. Reason: a validator stricter than its description turns real clients away.
-- Input generated from the description (schema-based or property-based generation, where the project has such a tool) finds shape violations cheaply but knows only what the description states, never the business rules: those negatives are still designed by hand. Reason: a generated run that passes says nothing about rules it was never told.
+- Input generated from the description (where the project has such a tool) finds shape violations cheaply but knows only what the description states, never the business rules: those negatives are designed by hand. Reason: a generated run that passes says nothing about rules it was never told.
 
 ### A change others consume: compatible or breaking
 
@@ -109,7 +108,7 @@ For each changed operation take each item that fits it, and say why an item that
 - A published description says what a provider offers; a consumer contract says what one consumer uses. Where the project keeps consumer contracts (consumer-driven contract tests, Pact being one example), a change to a provider is verified against every consumer's contract before it ships, and a deploy waits for that where the project gates on it. Reason: the provider learns which obligations are real and which consumer a change breaks.
 - A consumer contract tests the consumer's own client of the interface, not its screens. It states only what the consumer reads and what would change its behaviour if it changed, matches values by type, and uses an exact value only where the value changes what the consumer does; each interaction names the provider state it needs. The provider's business rules stay out: they are the provider's own functional checks. Reason: a contract that asserts more than the consumer uses breaks on harmless changes.
 - A provider is verified against the contracts while it runs locally; what it calls downstream is replaced only after the request is parsed and validated, or a malformed request passes unseen. A new consumer expectation the provider does not meet yet is marked pending by the project's practice, not a red build; a failure on an existing one is red. Reason: the check must block a real break and nothing else.
-- Contracts fit services inside one organisation whose teams both change them. They do not fit a public interface with unknown consumers (there the published description and the compatibility rules above carry the weight), a pass-through gateway, load, or the provider's own behaviour. Keeping a team's fakes of another service in line with the real one is test-double work, not covered here. Reason: a contract proves the message format between two known parties, nothing more.
+- Contracts fit services inside one organisation whose teams both change them; not a public interface with unknown consumers (there the description and the compatibility rules above carry the weight), a pass-through gateway, load, or the provider's own behaviour. Keeping a team's fakes of another service in line with the real one is test-double work, not covered here. Reason: a contract proves the message format between two known parties, nothing more.
 
 ### Where each style carries the answer (examples, never a list)
 
@@ -134,7 +133,7 @@ A made-up parking permit portal with a public interface and a mobile app. The ex
 - A repeated create. Weak: "POST /permits twice: both answer created." Good: "POST /permits with an idempotency key, then the same request with the same key: the same permit id both times, and GET /permits shows one new permit. The same key with another zone: refused with the documented error. With no key, the documentation says what a repeat does; that is checked."
 - Another user's object. Weak: "GET /permits/{id} as its owner: 200." Good: "Accounts A and B. B asks for A's permit by its id: the portal hides others' permits, so not found, and nothing of A's permit in the body; B's change and delete of it are refused, and A reads it back unchanged; B reads its own permit with the same token: allowed."
 - A change named. Weak: "The answer's `expires` was renamed `expiresAt`; the new field is checked, all green." Good: "Breaking: the two released app versions read `expires`. The description diff against the main branch shows the removal. Asked: keep both fields for the stated time with `expires` marked deprecated, as the project's policy says, or ship a new version?"
-- A list. "45 permits, page size 20: three pages, 45 distinct ids, 5 on the last with the end marker; a permit added between the first and second page appears once or not at all, never twice; page size 101 where 100 is the maximum: refused or capped, as documented."
+- A list. "45 permits, page size 20: three pages, 45 distinct ids, the end marker on the last; a permit added between pages appears once or not at all, never twice; page size 101 where 100 is the maximum: refused or capped, as documented."
 - GraphQL. Weak: "status 200 asserted." Good: "`errors` is empty and `permit.fee` is not null; with a token lacking the fee right, `fee` is null with an error naming it, and the other fields still resolve."
 ```
 
@@ -228,7 +227,6 @@ After the line `  - test-design (W-505PKP): no digest row; the techniques of `re
    "- where the change alters an interface other programs use, check it at that interface",
    "is judged as the `api-and-contract` page says.",
    "a level with no reason is a finding. when a check at a high rung fails and no lower check fails with it",
-   "- mapping the project's words: the project says \"smoke\", \"contract\" and \"ui-flow\"",
    "an api-level check plus one hand check"
   ],
   "gone": [
@@ -310,15 +308,15 @@ Lead's list (`dispatch.py context --all --owns factory/data/craft-pages.yaml`: f
 
 - S1 the row after `automate`, before `regression` (its neighbours in a plan: levels, automate); H1 equals the title.
 - S2 `statements: []`, `seeded_set: null` as test-design (no digest row; no seeded set built).
-- S3 messages and events: three checks (schema, duplicate and order, malformed parked) from general practice; the recon covers them only by query (t-10143PKP trail: idempotent consumers with duplicates and reordering) -- `estimate, not verified` as world practice beyond that trail.
+- S3 messages and events (schema, duplicate and order, malformed parked): only by query in recon t-10143PKP's trail -- `estimate, not verified` as world practice.
 - S4 not carried: deleting high-level tests (K5); vendor specifics (key expiry hours, saved server errors, broker commands, per-account dated versions); a runner of unknown maintenance; standards by number (the HTTP rule and problem-details shape named by content).
-- S5 security-adjacent items the recon lists (introspection, aliases, batching) are named only in the boundary sentence; the functional access checks (401/403/404, another user's object, field and admin access) stay, as the brief says.
-- S6 examples on the parking permit portal, the product of `levels`, `automate` and `regression`.
-- S7 refusal control and read-back are linked to `test-code`, never restated (global count `same credentials`).
+- S5 introspection, aliases, batching: only in the security boundary sentence; functional access checks (401/403/404, another user's object, field and admin access) stay (brief).
+- S6 examples on the parking permit portal (the product of `levels`, `automate`, `regression`).
+- S7 refusal control and read-back linked to `test-code` (global count `same credentials`).
 
 ## Sizes (estimate, not verified: no shell; `wc -c` before and after in N1's report)
 
-api-and-contract.md 0 -> about 13.5 KB; levels.md 3852 (Lead's fact) -> about 4.15 KB; craft-pages.yaml about +1.2 KB. The page is read on its action (W-515PKP (c)), not at a stage's start.
+api-and-contract.md 0 -> about 13 KB; levels.md 3852 (Lead's fact) -> about 4.15 KB; craft-pages.yaml about +1.2 KB; read on its action (W-515PKP (c)).
 
 ## Reading trail
 
