@@ -167,7 +167,7 @@ A made-up seat-booking form: 1 to 8 seats per booking, a seat class (economy, bu
 
 Form: OLD is verbatim (in a double-backtick span, the text between the outer spaces). OLD SPAN: whole lines from the line starting with its first quote to the line starting with its last quote, both included, blank lines between included. REMOVE LINES: each whole line starting with a quote, each quote unique on its page. Untouched text stays byte-identical.
 
-### B1 check-selection.md, section Techniques
+### Pair b1: check-selection.md, section Techniques
 
 OLD SPAN: from `Choose examples by consequential outcomes: equivalence classes and boundaries first` to `- Error guessing: from the area's earlier bugs and the hypothesis:`
 NEW:
@@ -179,7 +179,7 @@ The techniques of choosing examples are defined once on the `test-design` page, 
 ```
 (The bullets from `- One requirement per Then` to the section's end stay.)
 
-### B2 check-selection.md, section Where bugs hide
+### Pair b2: check-selection.md, section Where bugs hide
 
 OLD: `### Where bugs hide (look for each while planning)`
 NEW:
@@ -193,29 +193,29 @@ OLD: `A new action is checked for the role that asked and forgotten for the othe
 OLD (with the space before it): `` Time moves what "today" and "after" mean: midnight, month ends, time zones, daylight saving. `` NEW: nothing.
 (Focus and partial input, Shared data, Order between checks, Look-alike outcomes, The changed branches, Appearance, A norm row stay.)
 
-### B3 check-selection.md, Self-check
+### Pair b3: check-selection.md, Self-check
 
 OLD: `- Does the plan's declared technique show up in the data? Where a requirement has a limit, is there a check at it and beyond it; where it has classes, one of each?`
 NEW: `` - Does the plan's declared technique show up in the data, by its rule on the `test-design` page: an ordered range with its three values at each edge, one example per class, each invalid value on its own? ``
 
-### B4 requirements.md, section Techniques
+### Pair b4: requirements.md, section Techniques
 
 OLD SPAN: from `- Equivalence partitioning: split each input and condition into classes` to `- State transitions: for anything with statuses list states,`
 NEW: `` - The techniques of choosing examples are defined on the `test-design` page. Read the text with each that fits: every class is a branch with its own expected result; an edge, a combination of conditions, a state's move or an operation on an object that the text does not fix is a branch or a question, never a guess; for each "can" ask who cannot, for each "must" what happens when it is not met. ``
 REMOVE LINES (F4 (a)): `- Create, read, update, delete per object:`, `- The negative of every rule:`.
 (The heading and Cause and effect, Requirement smells, Say it as a user story, A criterion written as one example, Work an example by hand stay.)
 
-### B5 deep-look.md, Craft, boundary bullet
+### Pair b5: deep-look.md, Craft, boundary bullet
 
 OLD: `- Boundary values come from the field's ordered range in the requirements: one value inside, one at the limit, one beyond. Empty, long, pasted, zero and negative values are other classes: take those that fit the field's type. Where the requirements give no limit, ask, and try the values the field's type suggests. A silent clamp and a refusal in words are different behaviours: the oracle decides, never what the code happens to do.`
 NEW: `` - Edges and classes are chosen as the `test-design` page says, one invalid value per attempt. A live run shows the product's own limits: a field that stops taking keys, a silent clamp, a value cut on save, a server answer that differs from the page's own check. Where the requirements give no limit, ask, and try the values the field's type suggests. A silent clamp and a refusal in words are different behaviours: the oracle decides, never what the code happens to do. ``
 
-### B6 deep-look.md, Craft, mission bullet (inside the line)
+### Pair b6: deep-look.md, Craft, mission bullet (inside the line)
 
 OLD: `Besides the mission, a usage scenario may lead the look: a long route a person takes through several features, crossing their seams, where state built in one feature meets another.`
 NEW: `` Besides the mission, a usage scenario (the `test-design` page says what one is) may lead the look. ``
 
-### B7 deep-look.md, the live-flow list
+### Pair b7: deep-look.md, the live-flow list
 
 OLD SPAN: from `Where bugs hide in a live flow, one place each:` to `- A value that is entered in one place and shown or used in others:` (the Error messages bullet after it stays).
 NEW:
@@ -229,12 +229,12 @@ Where bugs hide in a live flow: the places are listed once on the `test-design` 
 - Two paths at once and the second time: two tabs, a double submit, a retry after a timeout; then run the flow twice, and undo it.
 ```
 
-### B8 deep-look.md, Examples
+### Pair b8: deep-look.md, Examples
 
 OLD: `- Keyed input: type 12 one character at a time, erase the whole value, paste it, type past the limit, try 0 and -1. The value is kept whole, focus stays, and a refusal is in words.`
 NEW: `- Keyed input, each its own attempt from the same start: type 12 one character at a time; erase the whole value; paste it; type past the limit; try 0; try -1. Each time the value is kept whole, focus stays, and a refusal is in words.`
 
-### B9 test-code.md, Craft (a bullet inserted)
+### Pair b9: test-code.md, Craft (a bullet inserted)
 
 OLD: `- Each value an assertion depends on is set or named in the test itself; builders and fixtures supply only what no assertion reads.`
 NEW (two lines):
@@ -243,7 +243,7 @@ NEW (two lines):
 - Each value an assertion depends on is set or named in the test itself; builders and fixtures supply only what no assertion reads.
 ```
 
-### B10 test-code.md, Examples (the edge shown whole)
+### Pair b10: test-code.md, Examples (the edge shown whole)
 
 OLD: `One setup and action, three cases, one parametrised test; each parameter id names its case, the count is asserted before unpacking, and the refusal check carries a control (a profile form whose display name has a length limit):`
 NEW: `One setup and action, four cases, one parametrised test; each parameter id names its case, the count is asserted before unpacking, and the refusal check carries a control (a profile form whose display name takes 1 to 40 characters; the upper edge's three values and the empty class are shown):`
@@ -254,7 +254,7 @@ NEW (two lines):
     pytest.param("a" * 40, "accepted",  id="limit"),
 ```
 
-### B11 exploration.md, Craft (inside the first bullet)
+### Pair b11: exploration.md, Craft (inside the first bullet)
 
 OLD: `` Test-design techniques and perturbations are not used here: they belong to the `deep-look` page. ``
 NEW: `` Test-design techniques and perturbations are not used here: they belong to the `test-design` and `deep-look` pages. ``
@@ -284,7 +284,7 @@ Insert after the `check-selection` row, in the neighbours' JSON form:
 
 ## D. Spec edits
 
-### D1 part3, C3-2 (N2)
+### Edit d1: part3, C3-2 (N2)
 
 - OLD `| requirements, questions | G1.1-G1.4, D2` NEW `| requirements, questions, test-design | G1.1-G1.4, D2`
 - OLD `| requirements, check-selection, levels, automate, regression, questions | G3.1-G3.5` NEW `| requirements, check-selection, test-design, levels, automate, regression, questions | G3.1-G3.5`
@@ -294,11 +294,11 @@ Insert after the `check-selection` row, in the neighbours' JSON form:
 
 Deep-look's placement: no edit; A26 holds it (F1 (a)).
 
-### D2 part2b, C2-1 statement map (N1)
+### Edit d2: part2b, C2-1 statement map (N1)
 
 After the line `  - deep-look (C2-4, A26): refs:A20` insert: ``   - test-design (W-505PKP): no digest row; the techniques of `requirements`, `check-selection` and `deep-look` moved to one page `` (two leading spaces).
 
-### D3 part6, A26's C3-2 line (N2)
+### Edit d3: part6, A26's C3-2 line (N2)
 
 OLD `` the launch row `explore` (A36) = exploration, deep-look; `` NEW `` the launch row `explore` (A36) = exploration, deep-look, test-design (W-505PKP); ``
 
