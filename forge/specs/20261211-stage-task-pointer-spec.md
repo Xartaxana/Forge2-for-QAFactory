@@ -33,8 +33,8 @@ Checks added: C2-1 K7 (data; shape, xref); C3-2 W1 assignment coverage (data; pr
 
 Variety walk (frame section 1): axis 8 held by table -- pointer and assignment are plain text in the context file, a host profile may render them its own way (provision 8; plan "Решила сама"), an unknown harness gets the same text on the agent-led path. Axes 1-7, 9-13: variety: none -- the page-per-action map and a launch kind's task are the factory's own route (P31).
 
-project differs: `read_when`, `actions`, the pointer, assignment rows -> n/a, package-internal (P31); the project's own way to ask, plan, write cases, tests or bugs -> unchanged roads: the person's word, the practice the performer finds, the page's default.
-free agent: no -- a free agent knows its task and reads what it needs as it goes; this gives the factory's agent the same.
+project differs: `read_when`, `actions`, the pointer, assignment rows -> n/a, package-internal (P31); the project's own way to ask, plan, write cases, tests or bugs -> unchanged roads (the person's word, the practice found, the page's default).
+free agent: no -- a free agent knows its task and reads as it goes; this gives the factory's agent the same.
 
 Contradictions in the brief: r0's K1-K7, closed by F7, F2, F4, F1, F8, F3; K6 (plan row 14's framework is phase 9, W-517PKP): automate stays.
 
@@ -51,11 +51,11 @@ Every page row: delete `"stages": [],`; insert `"read_when": [...]` right after 
 
 ### d2 factory/data/assignments.yaml (new)
 `{"schema": "assignments/1", "rows": [{"kind", "stage", "text"}, ...]}`, rows in this order, 2-space JSON indent, `-` = `null`:
-- performer, sources: You are the requirements analyst, at the story's first stage. Find every source the request names or implies and give each sentence a home in the requirements register: a requirement, a branch of one, or nothing owed with the reason; a contradiction or silence becomes a question to the person. Why: every later check and verdict counts against these requirements. You hand over sources, the goal as understood, requirements and questions; the person approves the understanding at this stage's stop, then the product stage reads them.
+- performer, sources: You are the requirements analyst, at the story's first stage. Find every source the request names or implies and give each sentence a home in the requirements register: a requirement, a branch of one, or nothing owed with the reason; a contradiction or silence becomes a question to the person. Why: every later check and verdict counts against these requirements. You hand over sources, the goal as understood, requirements and questions for the person's approval at this stage's stop, then to the product stage.
 - performer, product: You are the product scout. Establish which build carries the change and where it runs and can be observed; take a first look as a user would, a row per look as you make it; a breach no test can show becomes a bug draft, a suspicion you cannot settle goes to the red analysis with what you tried. Why: later conclusions hold only for the build and place you establish. You hand over runs, evidence and what you learned (commands, the stand, its address) as project knowledge to the plan stage.
-- performer, plan: You are the test planner. Write each live requirement's expectation from its source; choose the checks that tell a consequential failure from expected behaviour, each with its requirement, level, mode (automated, by hand, by a person) and group; name the regression the change could break. Why: the plan decides what is checked within the budget, and the person approves it before any test is written. You hand over expectations, checks and the test plan to the plan critic and the person at this stage's stop; the tests stage takes the checks group by group.
+- performer, plan: You are the test planner. Write each live requirement's expectation from its source; choose the checks that tell a consequential failure from expected behaviour, each with its requirement, level, mode (automated, by hand, by a person) and group; name the regression the change could break. Why: the plan decides what is checked within the budget, approved by the person before any test is written. You hand over expectations, checks and the test plan to the plan critic and the person's stop; the tests stage takes the checks group by group.
 - performer, tests: You are the automator of one group of checks; its case author writes the cases. Automate the checks marked automated, walk those marked by hand on the stand with evidence of each attempt, run what you wrote and record each run and result against its check; a case you find defective goes back to its author as a return while you go on. Why: the person decides from results anyone can check again. You hand over tests, runs, results, evidence and the manual pass report to the tests critic; the red analysis takes every red and open suspicion.
-- performer, reds: You are the analyst of this story's reds. For every failed test, open suspicion and place handed to you, find the root cause with evidence that tells the readings apart, look around for the same cause, and draft one bug per root cause with every manifestation; write a missing case yourself. Why: the team must know what to fix or clarify; a red that is no product bug says whose it is. You hand over every red answered, the bug drafts and your findings; the person decides each draft at this stage's stop, then the report stage reads them.
+- performer, reds: You are the analyst of this story's reds. For every failed test, open suspicion and place handed to you, find the root cause with evidence that tells the readings apart, look around for the same cause, and draft one bug per root cause with every manifestation; write a missing case yourself. Why: the team must know what to fix or clarify; a red that is no product bug says whose it is. You hand over every red answered, the bug drafts and your findings for the person's decision on each draft at this stage's stop, then to the report stage.
 - performer, report: You are the reporter. Write one report the person can decide from: the answer to the story's goal first, then what is proven, broken, left to the person, not checked and could not be checked, each claim with its witness, every open question and limitation visible. Why: the person acts on it; nothing unknown may read as passed. You hand over the report to the report critic and the person at the last stop; a delivery launch sends what she approved.
 - performer, onboard: You are learning this project before its stories. Look at how it builds, tests and accepts work, from the project itself; ask the person only what the project cannot show, within this stage's questions; write what you learn as project knowledge with how you found it. Why: later stories then ask almost nothing. You hand over the knowledge entries and your findings to every later story.
 - cases, -: You are the case author of one group of checks. Land each supplied case as given (supplier, original id, words), write one full case for each check marked automated, by hand or by a person that no live case covers, and answer each case returned to you; you run nothing. Why: the automator works from your cases; the project may keep them. You hand over the cases to your group's automator.
@@ -230,7 +230,7 @@ td-1/witness.py: `present` (case-insensitive substring, `\n` a newline), `gone` 
 }
 ```
 
-Key notes: every built page has its `read_when` key; part2b and part3 `gone` "craft_ref" hold once c7 and p3-3 drop their one mention each.
+Key notes: part2b and part3 `gone` "craft_ref" hold once c7 and p3-3 drop their one mention each.
 
 ## Readers (the Lead's list answered, then the blind spots)
 
@@ -244,14 +244,14 @@ Key notes: every built page has its `read_when` key; part2b and part3 `gone` "cr
 
 ## Forks (all ruled (a) on r0; options not taken in brackets)
 
-- F1 read-when home -> (a) `read_when` + `actions` rows, empty `stages` leaves [(b) `stages` reused; (c) both kept].
-- F2 rules due at exit -> (a) due lines at start by C2-1's generator; the Lead: exit rules, not a page (W-407JGZ) [(b) pointer only, `exit_check.py` before return; (c) pages whole].
-- F3 pointer scope -> (a) all actions, same bytes everywhere (W-515PKP) [(b) per stage; (c) main actions first].
-- F4 critic -> (a) a set line before the verdict [(b) set whole; (c) general pointer only].
-- F5 assignment home -> (a) `assignments.yaml` + mechanisms.json row (d3) [(b) `launches.yaml` column; (c) spec text].
-- F6 C4-1's plain line -> (a) stays C4-1's constant after the `agent_led` row [(b) moved into the row].
-- F7 gaps 7, 9, 10, 13 (`after_critic`), 14-18, 20 -> (a) one later launch-text node under L-415PKP, phase 3 walk witness; gap 1 (test-case page) stays L-416PKP [(b) each card's build; (c) widen this spec].
-- F8 `explore` set -> (a) withdrawn, p6-1 [(b) kept as a judged set].
+- F1 read-when home -> (a) `read_when` + `actions`, `stages` leaves [(b) `stages` reused; (c) both].
+- F2 due rules -> (a) due lines at start (C2-1's generator); the Lead: exit rules, not a page (W-407JGZ) [(b) `exit_check.py` before return; (c) pages whole].
+- F3 pointer scope -> (a) all actions, same bytes everywhere (W-515PKP) [(b) per stage; (c) main first].
+- F4 critic -> (a) a set line before the verdict [(b) set whole; (c) pointer only].
+- F5 assignment home -> (a) `assignments.yaml` + row d3 [(b) `launches.yaml` column; (c) spec text].
+- F6 C4-1's plain line -> (a) C4-1's constant after the `agent_led` row [(b) inside the row].
+- F7 gaps 7, 9, 10, 13 (`after_critic`), 14-18, 20 -> (a) a later launch-text node under L-415PKP, phase 3 witness; gap 1 stays L-416PKP [(b) each card's build; (c) widen this spec].
+- F8 `explore` set -> (a) withdrawn, p6-1 [(b) kept].
 Forks left: none.
 
 ## Small choices closed

@@ -212,7 +212,7 @@ NEW: `` - Real personal data in what you write is masked as the `test-data` page
 
 ## D. Spec edits
 
-### Edit d1: part2b, C2-1 statement map (N1)
+### Edit x1: part2b, C2-1 statement map (N1)
 OLD `  - stand (C2-4, F22): refs:A29, A30; slices:A9, A22, A25`
 NEW (two lines):
 ```
@@ -220,10 +220,10 @@ NEW (two lines):
   - test-data (W-518PKP): refs:A30; slices:A9, A25 (moved from stand: one home for test data)
 ```
 
-### Edit d2: part2b, C2-1 K7 (N1, under F1 (a), after t-10139PKP's c4 landed)
-OLD `the shipped index (15 pages, 20 actions) green` NEW `the shipped index green` (every row is pinned by K7's own clauses; a count churns with each of the five pages in flight). Not landed yet -> skip d2, say so in the report, and the line goes to t-10139PKP (F1).
+### Edit x2: part2b, C2-1 K7 (N1, under F1 (a), after t-10139PKP's c4)
+OLD `the shipped index (15 pages, 20 actions) green` NEW `the shipped index green` (K7's clauses pin every row; a count churns with five pages in flight). c4 not landed -> skip x2, say so; the line goes to t-10139PKP (F1).
 
-### Edit d3: part3, C3-2 `craft` cells (N2, HELD for F2)
+### Edit x3: part3, C3-2 `craft` cells (N2, HELD for F2)
 - OLD `| stand, exploration, questions-to-person |` NEW `| stand, test-data, exploration, questions-to-person |` (product)
 - OLD `questions-to-person, stand | G3.1` NEW `questions-to-person, stand, test-data | G3.1` (plan)
 - OLD `questions-to-person, stand | G4.1` NEW `questions-to-person, stand, test-data | G4.1` (tests)
@@ -231,7 +231,7 @@ OLD `the shipped index (15 pages, 20 actions) green` NEW `the shipped index gree
 
 ## E. Acceptance keys (witness, N3)
 
-td-1/witness.py: `present` lowercase substring (a `\n` in the JSON string is a newline), `gone` exact substring absent, `absent_re` no match, `json` row count and one row, `headings_in_order`; factory files refused on a byte > 0x7F or a CR; `global_counts`: lines matching, case-insensitive, over factory/craft/*.md. The part3 entry is checked only once N2 lands (F2 (a)); under F2 (c) it is deleted from this block.
+td-1/witness.py: `present` lowercase substring (`\n` a newline), `gone` exact absent, `absent_re` no match, `json` row count and one row; factory files refused on a byte > 0x7F or a CR; `global_counts` matching lines, case-insensitive, over factory/craft/*.md. The part3 entry waits for N2 (F2 (a)); F2 (c) deletes it.
 
 ```json
 {
