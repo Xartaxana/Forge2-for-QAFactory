@@ -15,7 +15,7 @@ manifest-skip: carry -- the dispatch says skipped (forge spec, no card carry).
 
 ## 1. Scope, nodes, invariants, variety
 
-Goal: every launch and the agent-led path open with the ASSIGNMENT (who the agent is here, what it does, why, what it hands over, to whom) and the POINTER (`before you <action>, read: <pages>`); no craft page is loaded whole, a page is read when its action comes (W-515PKP (c)); pages map to actions many-to-many by a per-page `read_when`. `craft_ref` (A28), the "plan did not run" pages clause (C3-2) and the agent-led page index (C4-1) become this one pointer (siblings axis 1).
+Goal: every launch and the agent-led path open with the ASSIGNMENT (who the agent is, what it does, why, what it hands over, to whom) and the POINTER (`before you <action>, read: <pages>`); no page is loaded whole, each is read when its action comes (W-515PKP (c)), mapped by a per-page `read_when`. `craft_ref` (A28), the "plan did not run" pages clause (C3-2) and the agent-led page index (C4-1) become this one pointer (siblings axis 1).
 
 Nodes (disjoint owns, paths from /home/user/Forge2-for-QAFactory; one PR, RULES Continuity):
 - N1 data. owns: factory/data/craft-pages.yaml (d1), factory/data/assignments.yaml (new, d2), forge/mechanisms.json (d3).
@@ -31,7 +31,7 @@ Invariants -> check: RULES Contracts (paths a role needs) -> every page row carr
 
 Checks added: C2-1 K7 (data; shape, xref); C3-2 W1 assignment coverage (data; presence, xref); K16 (data; presence); no critic criterion changes. Direction of error (`craft` stops loading pages; the agent decides when to read): toward reading LESS, bounded by the due lines (F2), the critic's set line (F4), C4-7 counting reads before questions (plan success 3); any page readable any time (provision 1). Adversarial: checks chosen without check-selection -> due lines name the plan rules, the plan critic reads the page; a question asked unread -> `ask-person` everywhere, C4-7's journal shows it; a page author names a wrong action -> K7 passes the id, the page's critic judges (P27); all pages read at once -> allowed, bytes only; no `read_when` -> K7 red (until `pages_check.py`: the critic, this witness).
 
-Variety walk (frame section 1): axis 8 held by table -- pointer and assignment are plain text in the context file, a host profile may render them its own way (provision 8; plan "Решила сама"), an unknown harness gets the same text on the agent-led path. Axes 1-7, 9-13: variety: none -- the page-per-action map and a launch kind's task are the factory's own route (P31).
+Variety walk (frame section 1): axis 8 held by table -- pointer and assignment are plain text; a host profile may render them its way (provision 8; plan "Решила сама"); an unknown harness gets them on the agent-led path. Axes 1-7, 9-13: variety: none -- the factory's own route (P31).
 
 project differs: `read_when`, `actions`, the pointer, assignment rows -> n/a, package-internal (P31); the project's own way to ask, plan, write cases, tests or bugs -> unchanged roads (the person's word, the practice found, the page's default).
 free agent: no -- a free agent knows its task and reads as it goes; this gives the factory's agent the same.
@@ -64,7 +64,7 @@ Every page row: delete `"stages": [],`; insert `"read_when": [...]` right after 
 - critic, report: You are the report critic, a separate judge. Read the report against its facts and the record: answer first, each claim with its witness, each number from the facts, nothing unknown shown as passed; answer each How checked criterion of the report page and write each defect as a finding quoting its line; you fix nothing. Why: the person decides from this report. You hand over findings to the reporter for a fix round; what stays open is shown to the person.
 - explore, reds: You are the deep look the analyst of this story's reds launched: one short launch that breaks the flow the way the world does, beyond the requirements. Write each look as a row as you make it, with what you tried and saw; ask the person about a suspected bug; you write no bug, case or test. Why: the analyst decides with what the plan did not cover. You hand your rows back to the analyst.
 - delivery, report: You deliver what the person approved at the report stop. Write each approved item your delivery line names at its destination under her permission and record each write's state; change no content, send nothing unapproved, re-check a write of unknown state before a re-send. Why: what she approved must land once, and she must know where. You hand back the delivery states; she gets them in one message.
-- fix_round, -: This launch is a fix round of the work above: the critic's findings follow, each with its section. Fix each where your stage can, through your own writer, or write why not; leave the rest alone. Why: only the critic decides whether a finding is fixed; one left open goes to the report. You hand back the revised rows; the critic reads them again.
+- fix_round, -: This launch is a fix round of the work above: the critic's findings follow, each with its section. Fix each where your stage can, through your own writer, or write why not; leave the rest alone. Why: only the critic decides a finding is fixed; one left open goes to the report. You hand back the revised rows to the critic.
 - agent_led, -: You are one agent carrying this story without the factory's standard launch: play each stage of the route below in order, by its own assignment, and the critic step as a separate pass. Why: the factory could not launch its agents here; the person still gets the same work against the same exit rules, told it is less reliable. You hand over what the stages would, and the report to the person.
 
 ### d3 forge/mechanisms.json
@@ -236,7 +236,7 @@ Key notes: part2b and part3 `gone` "craft_ref" hold once c7 and p3-3 drop their 
 
 - part2b -> forge/refs.json (its legacy row): unchanged, no line reference added.
 - part3b -> forge/FACTORY.md (agent-led path "те же стадии, страницы ремесла и шаг критика", W-403JGZ): still true, unchanged; forge/worklist-rows.yaml (a source path): unchanged.
-- craft-pages.yaml -> mechanisms.json: `cost` (d3); forge/tests/test_carry.py (fixture `pages: []`, reads no field): unchanged; unbuilt `pages_check.py` (c1-c5), `context.py`, `rows.py` (p3-*), agent-led brief (b1, b2), `carry.py` (advice ids): in their cards; the five page specs: rows after N1.
+- craft-pages.yaml -> mechanisms.json: `cost` (d3); forge/tests/test_carry.py (fixture `pages: []`): unchanged; unbuilt `pages_check.py` (c1-c5), `context.py`, `rows.py` (p3-*), agent-led brief (b1, b2), `carry.py`: in their cards; the page specs: rows after N1.
 - assignments.yaml (new) -> unbuilt `context.py`, `rows.py` W1 (C3-2), `run_stage.py start --route none` (C4-1): texts edited here; mechanisms.json row (d3).
 - part3, part6, part8, frame -> forge/archive only (history): unchanged. The hand walk is a record; phase 3 writes a new one.
 - this spec -> `refs.py` (heading ids, card and plan keys): headings `d1`-`d3`, no bare card token, no number after "plan"; the `refs` run is the Lead's.
@@ -256,7 +256,7 @@ Forks left: none.
 
 ## Small choices closed
 
-S1 action ids English kebab. S2 a line's paths in index row order. S3 `read_when` right after `file`. S4 head and critic action in `common`. S5 `stage: null` = every stage of the kind; a fix round prints the re-run kind's row, then `fix_round`. S6 opening: goal header, assignment, due lines, pointer, then C3-2's order. S7 W1's missing-page rule unchanged. S8 A28's readers lines edited. S9 long OLDs as spans.
+S1 ids English kebab. S2 paths in index order. S3 `read_when` after `file`. S4 head and critic action in `common`. S5 `stage: null` = any stage of the kind; a fix round prints the re-run kind's row, then `fix_round`. S6 opening: goal header, assignment, due lines, pointer, then C3-2's order. S7 W1's missing-page rule kept. S8 A28 readers edited. S9 long OLDs as spans.
 
 ## Gap map and sizes
 
