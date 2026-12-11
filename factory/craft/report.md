@@ -35,7 +35,8 @@ Craft page for the stage that writes the final report the person reads.
 ### Left with you, open items and assumptions
 
 - "Left with you" is whole: one item per left entry, naming its requirement, its check, whether a test exists and where it would run. Four kinds are each listed: a check not executable here, a deferral the person worded, an expectation nobody confirmed, a failure whose expected value is stricter than the requirement (the person decides). Each item says what you would see and what answer is wanted, or what is missing, in words a person acts on. In the regression list, an item that cannot run elsewhere (a test written in this run, a path that does not exist, a command that needs your machine) is a defect: name it. With no round left the report is written on what exists, and the gap is named under not proven in the story's words (what is missing, for which requirement).
-- A delivery word has three values: ready, ready once you finish the checks left with you, not ready. "Ready once you finish the checks left with you" is never given while a failure or a product gap stands.
+- The delivery word speaks for the testing only, and the release decision stays with the person. It has three values: ready from the testing side, ready from the testing side once you finish the checks left with you, not ready from the testing side. The middle one is never given while a failure or a product gap stands.
+- Where the project keeps a Definition of Done or exit criteria, the verdict lists each of its items as met, not met or not known, with the witness.
 - A draft whose manifestations its cause does not explain, or drafts that share a code line or a seen value with no stated difference, are shown to the person before anything is filed, as a finding about them.
 - Show everything looked at beyond the requirements, whole, in two groups: the first look at the product (before the plan) and the look around failures and bugs (after the run). Per place, its answer; a place still open: "left open: why"; a place handed on that was never answered: "left open: handed, not answered"; a nothing-found carries its reason and what was tried; the question count over both groups.
 - Agent's assumptions, whole: the counts made, confirmed, corrected, struck and left without her word; each with its reason and its stop. Those written after the test plan was shown are "confirmed if you approve this report". For a stop she waived: "awaiting your word".
@@ -53,7 +54,7 @@ Not generated yet: the rules your work is checked against will be listed here.
 A verdict, weak and good (a room-booking tool; the product is an example only):
 
 - Weak: "24 reasons on the product side; verified 0 beside 18 green tests." Twenty of those reasons are the factory's own bookkeeping; the reader cannot tell what to decide.
-- Good: "Not ready to ship as is. Because: a member who cancels a booking is still shown it in 'My bookings' (requirement 4). 1 bug (major). Of 12 requirements, 8 are proven, 2 are not proven, 2 wait for you."
+- Good: "Not ready from the testing side. Because: a member who cancels a booking is still shown it in 'My bookings' (requirement 4). 1 bug (major). Of 12 requirements, 8 are proven, 2 are not proven, 2 wait for you."
 
 A left item a person can start: "Cancel with fewer than 24 hours left (requirement 4, check C-9). To check: the booking is refused with the policy message. There is no automated test: the staging stand has no clock control. Needed: a stand where the date can be set, or check by hand: book a slot starting in 3 hours, press Cancel. Answer wanted: check now / other stand / accept the risk."
 

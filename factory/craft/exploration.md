@@ -6,8 +6,9 @@ A short look at the product beyond what the requirements list: where things lie,
 ## Craft
 - Look wide and shallow, as a free agent would: where things lie, does it start, is the feature there at all, is it grossly broken, what is visible beyond the requirements. One short path per requirement ("is it there, and where", not "does it hold"). Test-design techniques and perturbations are not used here: they belong to the `deep-look` page.
 - After the requirements are collected, think what else could break or is usually expected, and look at it. No requirement is held as an assumption.
+- If the first look finds that the product will not start or the story's core path is gone, say at once that this blocks further testing; it is never one row among others.
 - Walk as a user. Write each look as its row at the moment you make it, never at the end.
-- The oracle is the requirement, never what the product does. Reading the application's code to choose where to look is fine; an expectation is never taken from it.
+- The oracle is the requirement or another named source (the product elsewhere, an earlier version, its docs, a standard), quoted; never what the changed screen does now. Reading the application's code to choose where to look is fine; an expectation is never taken from it.
 - Write what you saw, never what you expect. When the requirements are silent on what you see, or it looks suspicious, ask through the `questions` page: it is no bug yet, and no test rests on it before the answer.
 - Where the project keeps a list of risk areas or its own exploration practice, read it fresh and follow it.
 - A place you cannot settle now stays open and is answered before you return: seen fine (its reason names what you saw, an evidence id or words), asked, not done (the stand cannot show it; the reason names the attempt), or handed to the analyst with what you tried, where your stage may hand. The closed list of answers and the `seen` words are in `record-schema.yaml`, `findings`; use them, do not retell them.
