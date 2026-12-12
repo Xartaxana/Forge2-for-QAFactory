@@ -3,11 +3,13 @@
     "tool": "1",
     "python": "3.12",
     "constants": {
-      "kinds": ["language", "runner", "framework", "tracker", "case_manager", "harness"],
+      "kinds": ["language", "runner", "framework", "tracker", "case_manager", "harness", "result_place", "level", "severity", "doc_heading"],
       "match": "non-letter- or camelCase-bounded, case-insensitive",
-      "cyrillic": "U+0400-U+04FF"
+      "cyrillic": "U+0400-U+04FF",
+      "paired": ["level", "severity"],
+      "marker": "default_of: key:<knowledge key> or entry:<project topic>, factory/data only, one per line"
     },
-    "roots": ["factory/tools", "factory/hooks", "factory"]
+    "roots": ["factory/tools", "factory/hooks", "factory/data", "factory"]
   },
   "names": {
     "language": ["python", "java", "javascript", "typescript", "kotlin", "csharp", "golang", "ruby", "php", "swift"],
@@ -15,7 +17,15 @@
     "framework": ["selenium", "playwright", "cypress", "appium", "webdriverio", "puppeteer"],
     "tracker": ["jira", "youtrack", "redmine", "gitlab"],
     "case_manager": ["testrail", "qase", "zephyr", "testlink", "allure"],
-    "harness": ["claude", "codex", "anthropic", "openai"]
+    "harness": ["claude", "codex", "anthropic", "openai"],
+    "result_place": ["junit.xml", "test-results", "TestResults", "surefire-reports", "failsafe-reports", "allure-results", "playwright-report"],
+    "level": ["unit", "integration", "e2e", "e2e_ui", "exploratory", "smoke"],
+    "severity": ["blocker", "critical", "major", "minor", "trivial"],
+    "doc_heading": ["left to you", "looked at beyond the requirements", "added after plan approval", "readiness per requirement", "where tests go", "not critiqued", "replays to keep as regression", "product bugs", "look first", "sources read", "steps to reproduce", "actual result"]
   },
-  "allow": []
+  "allow": [
+    {"file": "factory/data/craft-pages.yaml", "token": "smoke", "reason": "craft index prose: a smoke check as an action example; advice, no list code branches on"},
+    {"file": "factory/data/craft-pages.yaml", "token": "unit", "reason": "craft index prose: 'unit, API or interface' as level examples, 'the unit under test'; advice"},
+    {"file": "factory/data/craft-pages.yaml", "token": "where tests go", "reason": "craft index prose: the automate page's title, not A2 F71's test plan section"}
+  ]
 }
