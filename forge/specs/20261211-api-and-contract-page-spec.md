@@ -30,7 +30,7 @@ manifest-skip: carry -- the dispatch says skipped (designer draft of a craft-pag
 Goal: one page tells the agent what to check at an interface programs call (any style) and how to judge a change others consume; it links every rule another page holds; the contract bullet of `levels` moves here, `levels` keeps a pointer.
 
 Nodes (disjoint owns; one PR; lands 4th in R1's order, after the pointer's N1):
-- N1 page, row, actions, levels, cost. owns: /home/user/Forge2-for-QAFactory/factory/craft/api-and-contract.md (new), /home/user/Forge2-for-QAFactory/factory/data/craft-pages.yaml, /home/user/Forge2-for-QAFactory/factory/craft/levels.md, /home/user/Forge2-for-QAFactory/forge/mechanisms.json (the craft-pages row's `cost`, re-measured by command, R5). Text: A, B, C.
+- N1 page, row, actions, levels, cost. owns: /home/user/Forge2-for-QAFactory/factory/craft/api-and-contract.md (new), /home/user/Forge2-for-QAFactory/factory/data/craft-pages.yaml, /home/user/Forge2-for-QAFactory/factory/craft/levels.md, /home/user/Forge2-for-QAFactory/factory/craft/impact-analysis.md (b3 only), /home/user/Forge2-for-QAFactory/forge/mechanisms.json (the craft-pages row's `cost`, re-measured by command, R5). Text: A, B, C.
 - N2 spec edits. owns: /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part2b.md (one map line), /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part3.md (two set-cell insertions, R5). Text: D.
 - N3 witness. owns: scratchpad/<task>-1/ only; `python3 -I /tmp/claude-0/s/677096537136/scratchpad/td-1/witness.py <root> forge/specs/20261211-api-and-contract-page-spec.md`, unchanged, over E, without the third argument.
 - ORDER (R1): each OLD and anchor re-grepped against the files as the earlier landings left them; the pointer spec's witness keys that pin counts then are re-counted in this commit.
@@ -40,7 +40,7 @@ DoD (each node): each OLD and insertion anchor hits once (`grep -cF`) before, th
 test: (strongest first) witness over E (N3) | expected from: this spec E, the review's finding 2, R1-R9; `python -B forge/tools/universality.py` | C1-2. A live run on an API story: outside (plan phase 3, C4-7).
 
 Invariants -> check:
-- One home per rule (forge/BOOT.md provision 2; R7) -> links to `levels`, `automate`, `test-design`, `check-selection`, `test-code`, `regression`, nothing restated (E global counts, link keys, levels `gone`).
+- One home per rule (forge/BOOT.md provision 2; R7) -> links to `levels`, `automate`, `test-design`, `check-selection`, `test-code`, `regression`, `impact-analysis`, nothing restated (E global counts, link keys, levels `gone`).
 - Each page says how the work is judged (BOOT 2) -> How checked placeholder (C2-1 generates it) and four criteria (C), read through the `plan` and `tests` sets (D).
 - Every form a default; practice followed; tools examples (RULES Universality; AR-1, AR-2, P31) -> Craft bullet 2; universality.py green.
 - Expectation never from code (P20) -> E `never from what the interface answers today`, `can only agree with it`, `never taken as expected`.
@@ -110,7 +110,7 @@ For each changed operation take each item that fits it, and say why one that doe
 
 ### A change others consume: compatible or breaking
 
-- Before a change ships, name who consumes the interface (other services, released app versions still in use, partners, the product's own screens) and name each change compatible or breaking. Finding the places a change reaches is the `regression` page's work; here each consumer gets how it may break. Reason: the consumer nobody named is the one that breaks.
+- Before a change ships, name who consumes the interface (other services, released app versions still in use, partners, the product's own screens) and name each change compatible or breaking. Finding the places a change reaches is the `impact-analysis` page's work; here each consumer gets how it may break. Reason: the consumer nobody named is the one that breaks.
 - Breaking, unless the project's policy says otherwise: removing or renaming a field, operation, parameter or enum value; adding a required request field or parameter; changing a type or a format, even to one the wire still accepts; changing a default, a unit or a limit; tightening validation; changing a code or status a client branches on; in a numbered binary schema (protobuf and the like), reusing or changing a field's number or type. Also a change of meaning with the same shape (an amount now in cents): no tool sees it, so name it from the code change and the requirement. Reason: each breaks a client that did nothing wrong.
 - Usually compatible: an added optional field, operation or parameter. A new value of a returned enum breaks a client that rejects unknown values: check how the consumers treat it, or name it breaking. A consumer the project owns ignores unknown fields and handles an unknown enum value; check that where the change adds them. Reason: "only added" is safe only for a tolerant reader.
 - How the project versions its interface (path, header, media type, dated version, none) and retires old forms is its own choice, followed as found. A breaking change follows the project's road (a new version, a deprecation notice, the old form kept for its stated time); one with neither a new version nor a notice is a finding. Reason: consumers plan around the notice.
@@ -169,6 +169,11 @@ NEW: `` - Where the change alters an interface other programs use, check it at t
 OLD: `and say why when you go higher; a check at a high rung names its risk, and a level with no reason is a finding.`
 NEW: `and say why when you go higher; a check at a high rung names its risk, and a level with no reason is a finding. When a check at a high rung fails and no lower check fails with it, look for a lower rung that shows the cause; where one does, add the check there, so the next failure points at the cause and not only at the path.`
 
+### Pair b3: impact-analysis.md, the contracts link (inside the line; R6)
+
+OLD: ``Checking the change against the project's contracts is on the `levels` page.``
+NEW: ``Checking the change against the project's contracts is on the `api-and-contract` page.``
+
 Analogs (automate, test-code, check-selection, test-design, regression): linked from the page, unchanged.
 
 ## C. craft-pages.yaml row and actions rows (N1)
@@ -208,7 +213,7 @@ Actions rows, appended after the last `actions` row (section 2), same indent as 
 
 ## D. Spec edits (N2)
 
-d1 part2b, C2-1 statement map: after the line `  - test-design (W-505PKP): no digest row; the techniques of `requirements`, `check-selection` and `deep-look` moved to one page` insert ``  - api-and-contract (W-518PKP): no digest row; craft from recon t-10142PKP; the contract bullet of `levels` moved to it`` (two leading spaces). If impact-analysis's map line already follows that anchor, insert after it.
+d1 part2b, C2-1 statement map: after the line ``  - test-design (W-505PKP): no digest row; the techniques of `requirements`, `check-selection` and `deep-look` moved to one page`` insert ``  - api-and-contract (W-518PKP): no digest row; craft from recon t-10142PKP; the contract bullet of `levels` moved to it`` (two leading spaces). If impact-analysis's map line already follows that anchor, insert after it.
 
 d2 part3, C3-2 stage table (R5 insertions; F3 (a)):
 - add `api-and-contract` to the `craft` cell of set `plan` (the row starting `| plan |`), right after `levels` (`levels, automate,` -> `levels, api-and-contract, automate,` as the cell reads today);
@@ -232,7 +237,7 @@ d2 part3, C3-2 stage table (R5 insertions; F3 (a)):
    "is the `levels` page's rule",
    "design each refusal as the `check-selection` page says and assert it with its control as the `test-code` page says",
    "the values come from the `test-design` page, one invalid value per attempt",
-   "is the `regression` page's work",
+   "is the `impact-analysis` page's work",
    "reads back changed, read as the `test-code` page says",
    "as the `test-design` page says for an older version used as the oracle",
    "never taken as expected",
@@ -268,7 +273,7 @@ d2 part3, C3-2 stage table (R5 insertions; F3 (a)):
    "45 permits, page size 20",
    "`errors` is empty"
   ],
-  "absent_re": ["[A-Z]+-[0-9]+", "forge/", "amend:", "\\b(A[0-9]+|P[0-9]+|G[0-9]\\.[0-9])\\b", "(?i)\\b(stage|story record)\\b"]
+  "absent_re": ["[A-Z]+-[0-9]+", "forge/", "amend:", "\\b(A[0-9]+|P[0-9]+|G[0-9]\\.[0-9])\\b", "(?i)\\b(stage|story record)\\b", "\\bt-[0-9]{4,}", "\\bP[0-9]+\\b", "\\b[A-Z][0-9]+-[0-9]+\\b"]
  },
  "factory/craft/levels.md": {
   "present": [
@@ -278,6 +283,9 @@ d2 part3, C3-2 stage table (R5 insertions; F3 (a)):
    "an api-level check plus one hand check"
   ],
   "gone": ["consumer pacts, a schema", "check the change against them at that boundary"]
+ },
+ "factory/craft/impact-analysis.md": {
+  "present": ["contracts is on the `api-and-contract` page"]
  },
  "factory/data/craft-pages.yaml": {
   "present": [

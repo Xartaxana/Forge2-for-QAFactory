@@ -1,5 +1,8 @@
 # Spec: sections for the regression, bug and test design pages (t-10151PKP, designer draft r2)
 
+## Revision r3
+- P1 (review forge/specs/reviews/20261212-page-specs-r2-review-b.md) -> E keys run by td-1/witness.py (`exists`, `section_bullets`, `json` replaced; legend cut) -> N2, E.
+
 ## Revision r2 (full rewrite: section 1 changes)
 Review forge/specs/reviews/20261212-page-sections-review.md; rulings forge/specs/20261212-page-specs-lead-rulings.md (R1-R9).
 - 1 -> rulings carried: owns D lines and mechanisms.json, ORDER (R1), E action and ids, pointer keys as readers; received pairs stay with their specs (R6) -> 1, D, E, Readers.
@@ -21,7 +24,7 @@ Goal: regression gains a run on request; bug gains a report from outside (produc
 
 Nodes (disjoint owns; one PR):
 - N1 pages, rows, cost. owns: /home/user/Forge2-for-QAFactory/factory/craft/regression.md, /home/user/Forge2-for-QAFactory/factory/craft/bug.md, /home/user/Forge2-for-QAFactory/factory/craft/test-design.md, /home/user/Forge2-for-QAFactory/factory/data/craft-pages.yaml (D only: one `actions` row, three `read_when` ids, two criteria), /home/user/Forge2-for-QAFactory/forge/mechanisms.json (the craft-pages row's `cost`). Text: A-D.
-- N2 witness. owns: scratchpad/<task>-1/ only; a script over E, its output in the report.
+- N2 witness. owns: scratchpad/<task>-1/ only; `python3 -I /tmp/claude-0/s/677096537136/scratchpad/td-1/witness.py <root> forge/specs/20261211-page-sections-spec.md`, its output in the report.
 
 ORDER (R1): the pointer spec's N1, then test-case, test-data, impact-analysis, api-and-contract, test-doubles, then this N1; E `exists` holds at landing. Anchors re-grepped on the pages as earlier landings leave them (R6); impact-analysis's regression.md pairs and test-data's bug.md pair touch none (`- Work in this order.` survives).
 
@@ -240,7 +243,7 @@ Titles, ids, files, `statements`, other rows unchanged (F2 (a)).
 
 ## E. Acceptance keys (witness node)
 
-`present`: lowercase substring of the lowercased file; `gone`: exact substring absent; `absent_re`: regex, no match; `headings_in_order`: whole lines in this order; `section_bullets`: heading to the next `#` line, its `- ` lines exactly these prefixes in order; `exists`: a file; `json`: parses; `action`: an equal `actions` row; `read_when_has`: ids held; `read_when_ordered`: ids in `actions` order; `row_criteria_contains`: a `critic_criteria` element; `global_counts`: `grep -ciE` lines per file, "others" every factory/craft/*.md at landing less the named. Nothing pinned (R5). ASCII, no CR.
+`present`: lowercase substring of the lowercased file; `gone`: exact substring absent; `absent_re`: regex, no match; `headings_in_order`: whole lines in this order; `global_counts`: `grep -ciE` lines per file, "others" every factory/craft/*.md at landing less the named. Nothing pinned (R5). ASCII, no CR.
 
 ```json
 {
@@ -290,14 +293,6 @@ Titles, ids, files, `statements`, other rows unchanged (F2 (a)).
  },
  "factory/craft/test-design.md": {
   "headings_in_order": ["## Craft", "### Flags, settings and configurations", "### Combinations of options", "### Create, read, update, delete", "### Error guessing", "### Time and the clock", "### Concurrent and repeated actions", "### Permission matrix", "### Calculations and money", "### An older version as the oracle", "### Where bugs hide (a start for every technique, never a list to finish)", "## How checked", "## Examples"],
-  "section_bullets": {
-   "### Flags, settings and configurations": ["- Pays", "- Rule:", "- Misses:", "- Mistake:"],
-   "### Time and the clock": ["- Pays", "- Rule:", "- Misses:", "- Mistake:"],
-   "### Concurrent and repeated actions": ["- Pays", "- Rule:", "- Misses:", "- Mistake:"],
-   "### Permission matrix": ["- Pays", "- Rule:", "- Misses:", "- Mistake:"],
-   "### Calculations and money": ["- Pays", "- Rule:", "- Misses:", "- Mistake:"],
-   "### An older version as the oracle": ["- Pays", "- Rule:", "- Misses:", "- Mistake:"]
-  },
   "present": [
    "a date or a clock, an action two people or two requests can take at once",
    "check the changed setting in every state it can take",
@@ -321,22 +316,29 @@ Titles, ids, files, `statements`, other rows unchanged (F2 (a)).
    "never run a write twice against shared data",
    "working answer are on the `check-selection` page",
    "the time and the clock technique above",
-   "30.15 x 0.85 = 25.6275"
+   "30.15 x 0.85 = 25.6275",
+   "### flags, settings and configurations\n\n- pays",
+   "### time and the clock\n\n- pays",
+   "### concurrent and repeated actions\n\n- pays",
+   "### permission matrix\n\n- pays",
+   "### calculations and money\n\n- pays",
+   "### an older version as the oracle\n\n- pays"
   ],
   "gone": ["### Settings with a few states", "moves at midnight, month ends, time zones, daylight saving.", "its safe answer is a refusal"],
   "absent_re": ["[A-Z]+-[0-9]+", "forge/", "amend:", "\\bt-[0-9]{4,}", "\\bP[0-9]+\\b", "\\b[A-Z][0-9]+-[0-9]+\\b"]
  },
- "exists": ["factory/craft/impact-analysis.md", "factory/craft/test-doubles.md", "factory/craft/api-and-contract.md"],
+ "factory/craft/impact-analysis.md": {},
+ "factory/craft/test-doubles.md": {},
+ "factory/craft/api-and-contract.md": {},
  "factory/data/craft-pages.yaml": {
-  "json": {
-   "action": {"id": "reproduce-report", "text": "reproduce a report from outside or re-check stale open bugs"},
-   "read_when_has": {"bug": ["reproduce-report"], "red-analysis": ["reproduce-report"], "stand": ["run-regression"]},
-   "read_when_ordered": ["bug", "red-analysis", "stand"],
-   "row_criteria_contains": {
-    "regression": "a regression run on request names its build and its baseline run or says there is none, sorts every red against that run, and counts a red as known only with its bug",
-    "bug": "a report from outside that did not reproduce names the conditions tried, the build and what stayed untried; a stale bug gone on a build is a proposal to close, never a confirmed fix"
-   }
-  }
+  "present": [
+   "\"id\": \"reproduce-report\",\n      \"text\": \"reproduce a report from outside or re-check stale open bugs\"",
+   "bug.md\",\n      \"read_when\": [\n        \"write-bug\",\n        \"verify-fix\",\n        \"reproduce-report\"\n      ]",
+   "red-analysis.md\",\n      \"read_when\": [\n        \"analyse-red\",\n        \"write-bug\",\n        \"run-regression\",\n        \"reproduce-report\"\n      ]",
+   "stand.md\",\n      \"read_when\": [\n        \"first-look\",\n        \"prepare-stand\",\n        \"walk-by-hand\",\n        \"run-regression\"\n      ]",
+   "a regression run on request names its build and its baseline run or says there is none, sorts every red against that run, and counts a red as known only with its bug",
+   "a report from outside that did not reproduce names the conditions tried, the build and what stayed untried; a stale bug gone on a build is a proposal to close, never a confirmed fix"
+  ]
  },
  "global_counts": {
   "baseline run": {"regression.md": ">=1", "others": 0},
