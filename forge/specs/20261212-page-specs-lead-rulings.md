@@ -204,3 +204,18 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   stdout alone. All recommended; taken by the Lead; the owner may cancel any.
 - Pair form, read by the Lead's scratch build: "NEW: OLD + ``x``" = OLD, one space, x; the plan critic checks that
   reading against every such pair.
+
+## Knowledge-area spec (t-10202PKP r0, L-418PKP, L-419PKP, L-420PKP), Lead's rulings 12.12.2026
+
+- Q1 (a) a story's area is an `area` field on its live `understanding` row. Q2 (a) K1 widened by the two clauses
+  (frame 2g `area` field and retire row; C3-1 `understanding.area`): the fix round after the plan critic writes them
+  as pairs. Q3 (a) supersede rights by rank (a found source never over a person row). Q4 (a) retire covers entries and
+  key value rows. Q5 (a) no `areas` key. Q6 (a) narrower first. Q7 (a) the Lead adds two Russian lines to
+  forge/FACTORY.md section 7 in the landing round. Q8 (a) a `cases` write with no launch env accepted, the residual
+  named. All recommended; taken by the Lead; the owner may cancel any.
+- Size: r0 is 46,544 B, over the 40,000 B draft cap by 6.5 KB (the designer hit its token cap at hand-back, the
+  draft is whole: 33 pairs apply, witness PASS on a scratch build, FAIL on HEAD). Kept whole for the critic: a split
+  costs a fresh designer round with no content gain. The fix round writes its pairs as a separate r1 draft section,
+  under the cap on its own. Decided by the Lead; recorded here, not parked.
+- Stacking (K2): on a scratch build with this spec applied first, the launch-text spec's 18 pairs still apply (m3's
+  OLD hits once) and both witnesses PASS; the landed siblings' witnesses are unchanged.
