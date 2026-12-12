@@ -3,20 +3,11 @@
 ## Revision r2
 
 Review forge/specs/reviews/20261212-test-data-page-review.md (t-10155PKP); rulings forge/specs/20261212-page-specs-lead-rulings.md. Section 1 changed: full rewrite.
-- 1 -> no page or action count anywhere (R5); DoD: `json.load`, ids unique -> 1, E.
-- 2 -> N1 owns forge/mechanisms.json and re-measures the craft-pages `cost` by command -> 1, Readers.
-- 3 -> x2, K3, the part2b count key and its note deleted (pointer r1 c4 reads "whatever its page and action count") -> 1, D, E.
-- 4 -> pair b6 on test-case.md carried here (R6); edge rewritten -> 1, B, E.
-- 5 -> Builders bullet as the review gives -> d1.
-- 6 -> three reasons added -> d1.
-- 7 -> criterion 5 as the review gives -> d2, E.
-- 8 -> criteria, b1's NEW and the row's place keyed by `present` (R5 drops the `json` key: it needs a count) -> E.
-- 9 -> results "where the work keeps its results (on a flow, the story record)" (R8); free-path edge -> d1, 1.
-- 10 -> N2 folded into N1 (F2 (a) ruled); forks shown as ruled -> 1, Forks.
-- 11 -> pairs b7-b9 (bug, test-code, check-selection) carried here (R6) -> B, E.
-- 12 -> answered: test-doubles.md lands 5th with test-data present; its link is t-10149PKP's own page text, not a pair -> Forks.
-- 13 -> Readers line as the review gives -> Readers.
-- R1 -> lands 2nd (after the pointer's N1 and test-case), `read_when` form, own action row, cells on the then-current line, `cost` re-measured -> 1. R2 -> d3 adds `make-test-data`. R3, R6 -> b6-b9 here; the manual-pass mock pair is test-doubles', not here -> B. R4 -> a tester action -> d3. R5 -> no count or cost in E; x3 as insertions; N1 owns part3 and mechanisms.json -> 1, D, E. R7 -> n/a: no idempotency, oracle or refusal seam here. R8 -> no record assumed -> d1. R9 -> what the work adds to the project's repository waits for the person's approval -> d1, E.
+- 1 -> no count anywhere (R5); DoD `json.load`, ids unique -> 1, E. 2 -> N1 owns mechanisms.json, `cost` re-measured -> 1, Readers. 3 -> x2, K3, the count key and note deleted -> 1, D, E.
+- 4 -> b6 on test-case.md here (R6), edge rewritten -> 1, B, E. 5, 6 -> Builders bullet and three reasons as given -> d1. 7 -> criterion 5 as given -> d2, E.
+- 8 -> criteria, b1 NEW, row place keyed by `present` (the `json` key needs a count, R5) -> E. 9 -> "where the work keeps its results" (R8), free-path edge -> d1, 1.
+- 10 -> N2 folded into N1; forks ruled -> 1, Forks. 11 -> b7-b9 here (R6) -> B, E. 12 -> t-10149PKP's own page text, not a pair -> Forks. 13 -> Readers line as given.
+- R1 lands 2nd, `read_when` form, own action, `cost` re-measured -> 1. R2 -> d3. R3, R6 -> b6-b9 here; manual-pass mock pair stays test-doubles' -> B. R4 -> d3. R5 -> no count or cost in E; x3 insertions; part3, mechanisms.json owned -> 1, D, E. R7 n/a (no such seam). R8 -> d1. R9 -> repository additions after approval -> d1, E.
 
 Brief: plan forge/specs/20261211-stage-task-and-pages-plan.md (row 27; "now" list W-518PKP, word, scope factory). Recon: forge/specs/recon/20261211-t-10144PKP-test-data-practice.md. Form: forge/specs/20261211-test-design-page-spec.md; read-when: forge/specs/20261211-stage-task-pointer-spec.md (r1). Default data policy: ideal-test-factory qa-bootstrap-framework SKILL.md step 2 item 5, step 4 item 11. d1-d3 and B: English ASCII, LF; every OLD hit once before this draft (trail).
 
@@ -43,23 +34,19 @@ Invariants touched -> check:
 - No id or forge reference in a page or criterion (C2-1, W-496PKP) -> E `absent_re` on the page; criteria hold none.
 - A path a role needs is given to it (RULES Contracts) -> `read_when` (d3) puts the page on five pointer lines; the four sets holding `stand` gain it (x3), so their critics read the moved criterion.
 - Every field read has a producer; a pinned value moves with its producer (RULES Continuity; R5) -> `make-test-data` lands with the page naming it; no count pinned; `cost` re-measured (DoD).
-- Text read at every stage added tersely (RULES Writing factory code) -> the page is read by action, never at start (W-515PKP); sizes reported.
-- The free path (P32, R4, R8) -> the action is a tester action; results "where the work keeps its results"; no stage word required on the page.
+- Text read at every stage added tersely (RULES) -> read by action, never at start (W-515PKP); sizes reported.
+- The free path (P32, R4, R8) -> a tester action; results "where the work keeps its results".
 
-Checks added (owner, class): E keys -- data (the witness), presence and xref. The row's five criteria -- judgment (each set's critic, accepted by the Lead; P27); criterion 2 (no secret, production id or real data) class safety (P13); they carry the stand data criterion further. Direction of error (rules and criterion change home): toward a finding answered in a round, the page sitting in stand's four sets (x3). No code reads a page. Adversarial: a seeded user the project declared shared -> no finding; cleanup by name prefix on a shared stand -> finding; a legacy record by a named loader, read back through the API, skips named -> no finding; a masked dump keeping customer numbers -> real data, finding; random names with the seed printed -> no finding; a product with no API made by its seed command, said -> no finding; a project pattern unique per run only -> no finding (criterion 5).
+Checks added (owner, class): E keys -- data (witness), presence, xref. Five criteria -- judgment (set critics, Lead accepts; P27); criterion 2 class safety (P13). Direction of error: toward a finding answered in a round (page in stand's four sets, x3); no code reads a page. Adversarial: a seeded user the project declared shared -> no finding; cleanup by name prefix on a shared stand -> finding; a legacy record by a named loader, read back through the API, skips named -> no finding; a masked dump keeping customer numbers -> real data, finding; random names with the seed printed -> no finding; a product with no API made by its seed command, said -> no finding; a project pattern unique per run only -> no finding (criterion 5).
 
-Variety walk (frame section 1): axis 1 (language), axis 3 (runner): variety: none -- no tool, runner or language is named; examples are a made-up app, said a start. Axis 7 (stand): held by key|role -- the account of the project's `stand` key moves verbatim; which stand and whether it may be broken stay on `stand`. Axis 11 (grouping): held by table|role -- `check_group` stays on `stand`, linked. Axes 2, 4-6, 8-10, 12, 13: variety: none -- no surface, readiness, source, destination, host, stop, language, request or onboarding value is read; a product with no API takes its seed or command road (d1).
+Variety walk (frame section 1): axes 1, 3: variety: none -- no tool, runner or language named. Axis 7: held by key|role -- the `stand` key's account moves verbatim; stand choice and safety stay on `stand`. Axis 11: held by table|role -- `check_group` stays on `stand`, linked. Axes 2, 4-6, 8-10, 12, 13: variety: none -- no such value read; no API -> seed or command road (d1).
 
 project differs: the data policy, naming pattern, cleanup rule, allowed sources, builders, seeding, loaders, sweeper, masking -> the person's word, then the practice the performer finds (read fresh at each use), then the page's default, said where the work keeps its results (d1); a written policy in the project -> only by its practice or the person's word (F4); the page's sections, row and action -> n/a -- package-internal.
 free agent: no -- a free agent makes data ad hoc: a found record, a fixed name, a broad delete, a hard-coded id, a masked dump taken as safe (recon practices 2, 4, 7, 8, 10); the page gives defaults and reasons. `estimate, not verified` until the plan's phase 3 walk.
 
 Edges: a project with its own practice -> its form wins (forms paragraph, policy section); no tool a practice names -> tools are examples, none named on the page; no data policy -> the defaults, said; a product with no API -> its seed or command road, else the screens, said; nothing may delete -> run-unique names, the leftovers said; overlap with a page -> a link; test-case present at landing (R1) -> its real-data link moves to this page (b6); onboarding absent -> named nowhere; a free path with no stage -> `make-test-data` and the four action lines reach it, no stage, plan or story word required on the page.
 
-Contradictions noticed in the brief (r0; K3, K4 closed by R1, R5 and F2 (a)):
-- K1 "every rule already on an existing page is linked, not restated" vs new rules that extend three rules homed on `stand` -> F3 (a).
-- K2 "the line form comes from t-10139PKP, do not invent it" vs no action for plan row 27 there -> d3 adds `make-test-data` in its form (R2).
-- K5 the owner's skill writes the policy into the project's framework rules; this page's work has no right to write there (common rule) -> F4 (a).
-- K6 the test-design spec's claim that `forge/tools/carry.py` reads craft-pages.yaml is not borne out (Readers).
+Contradictions in the brief (r0): K1 link-not-restate vs rules extending stand's -> F3 (a); K2 no row-27 action in the pointer -> d3 (R2); K5 the skill writes a policy file, this work has no such right -> F4 (a); K6 carry.py does not read craft-pages.yaml (Readers); K3, K4 closed by R1, R5, F2 (a).
 
 ## A. The page, its row and its read-when (N1)
 
@@ -258,7 +245,7 @@ Add `test-data` to the `craft` cell of set `product`, right after `stand`; of se
 
 ## E. Acceptance keys (witness, N2)
 
-td-1/witness.py: `present` lowercase substring (`\n` a newline), `gone` exact absent, `absent_re` no match; factory files refused on a byte > 0x7F or a CR; `global_counts` matching lines, case-insensitive, over factory/craft/*.md. No key pins a page count, an action count or `cost` (R5). The part3 keys read the cells at this landing (no later landing before it, R1).
+td-1/witness.py: `present` lowercase substring, `gone` exact absent, `absent_re` no match; factory files ASCII, no CR; `global_counts` lines over factory/craft/*.md. No count or `cost` key (R5); part3 keys read the cells at this landing (R1).
 
 ```json
 {
@@ -365,15 +352,15 @@ td-1/witness.py: `present` lowercase substring (`\n` a newline), `gone` exact ab
 
 ## Readers (each file this spec creates or changes; Lead's list quoted and answered)
 
-- Lead's list, craft-pages.yaml: `forge/mechanisms.json` -- `cost` re-measured (R1, R5; DoD), `protects` unchanged (one row per page, one home per id: the move keeps both). `forge/tests/test_carry.py` -- builds its own index fixture (`pages: []`), never reads the shipped file; unchanged. `forge/tools/carry.py`: Grep `craft` -i over forge/tools 0 hits, control `pages` over carry.py 1 hit (its advice note): it does not read the file. Earlier writers: the pointer's N1 and test-case (R1 order). Future: `pages_check.py` (C2-1, unbuilt) -- page<->row and map, held by d2 + x1 in one commit; `context.py` and the C4-1 brief (unbuilt) print the pointer from `read_when` -- d3.
-- factory/craft/test-data.md (new): Grep `test-data` -i over the repo: 6 files at r0; within READER_ROOTS less RECORDS one hit, forge/archive/recon/20261125-forge2-recon-questions-v11-v22.md (an old recon, names no path to read) -- no reader today; control `test-design` same shape: 45 files, factory/craft pages, craft-pages.yaml, forge/mechanisms.json among them. Future: the pointer (d3), the critics of the four sets (x3), `pages_check.py`, the links b2-b9.
+- Lead's list, craft-pages.yaml: `forge/mechanisms.json` -- `cost` re-measured (R1, R5), `protects` unchanged. `forge/tests/test_carry.py` -- own fixture (`pages: []`); unchanged. `forge/tools/carry.py`: Grep `craft` -i over forge/tools 0, control `pages` in carry.py 1: not a reader. Earlier writers: pointer N1, test-case (R1). Future: `pages_check.py` (C2-1, unbuilt) -- page<->row and map, held by d2 + x1 in one commit; `context.py` and the C4-1 brief (unbuilt) print the pointer from `read_when` -- d3.
+- factory/craft/test-data.md (new): Grep `test-data` -i: 6 files at r0, in READER_ROOTS less RECORDS one old archive recon -- no reader today; control `test-design`: 45 files incl. craft pages, craft-pages.yaml. Future: the pointer (d3), the critics of the four sets (x3), `pages_check.py`, the links b2-b9.
 - factory/craft/stand.md: readers by name -- check-selection (`check_group` "by the rule on the stand page": stays), test-code (the rerun-after-obstacle rule: stays), test-case (case needs: stays; real data: b6), page-sections' regression run ("as the `stand` page asks": build and stand, stays); the four sets (its data criterion leaves -> x3). Stand case-needs rule: unchanged -- a case's stand needs are stand's; the precondition giver is the plan's (check-selection).
-- factory/craft/manual-pass.md: readers by name -- deep-look ("as the manual-pass Outcome says"; "by the manual-pass rule on what a person must perceive"): both unchanged; Grep `manual-pass` -i over factory, forge tools/tests, .claude, .github, measure/tools, root docs: deep-look 2, craft-pages.yaml 2, BOOT.md 1 (a word), records. Unchanged; test-doubles' mock pair lands later on the page b4/b5 leave.
+- factory/craft/manual-pass.md: readers by name -- deep-look ("as the manual-pass Outcome says"; "by the manual-pass rule on what a person must perceive"): both unchanged; Grep `manual-pass` -i over reader roots: deep-look 2, craft-pages.yaml 2, BOOT.md 1 (a word). Unchanged; test-doubles' mock pair lands later on the page b4/b5 leave.
 - test-case.md, bug.md, test-code.md, check-selection.md: one line each changes to a link (b6-b9); no page or tool quotes those lines (Grep of each OLD over factory: 1 hit each, its own page). Later specs editing these pages re-grep on the page this commit leaves (R6).
 - part2b C2-1: `pages_check.py` (unbuilt) reads the map -- x1 keeps every id one home; the pointer's c2-c6 edit other lines (disjoint).
 - part3 C3-2: `context.py`/`stages.yaml` (unbuilt) read the `craft` cells; later page specs insert after their own neighbours (R5), so x3's insertions do not stale them.
 - forge/mechanisms.json: read by `size_ratchet` and the `mechanisms` checks as a row list; only the `cost` text changes.
-- Blind spots (critic.md, Review form): transitive readers -- context.py reads craft-pages.yaml, then the page by its `file` path (unbuilt); a built path -- `factory/craft/<id>.md`: the row's `file` matches; a pinned VALUE -- page and action counts: none in this spec's E (R5); the craft-pages `cost` numbers, re-measured (DoD); a short stem -- `stand` is a common word, searched as `stand page|stand. page|\`stand\``; prose out of scope -- the plan's rows 5 and 27 (records, unchanged); stale base -- not measured here (no shell; the review saw HEAD move to 0a5ce526 and no origin/main).
+- Blind spots (critic.md, Review form): transitive readers -- context.py reads craft-pages.yaml, then the page by its `file` path (unbuilt); a built path -- `factory/craft/<id>.md`: the row's `file` matches; a pinned VALUE -- no count in E (R5), `cost` re-measured; a short stem -- `stand` searched as `stand page|\`stand\``; prose out of scope -- plan rows 5, 27 (records); stale base -- not measurable here (review: HEAD 0a5ce526, no origin/main).
 
 ## Forks (ruled 2026-12-12: F1 by R1, F2-F6 (a))
 
@@ -388,7 +375,7 @@ td-1/witness.py: `present` lowercase substring (`\n` a newline), `gone` exact ab
 
 - S1 title equals H1; row after `stand`; `seeded_set: null`; the common "live assumption" criterion not repeated (stand carries it, beside the page in every set).
 - S2 stand's title ("its data") stays: seeding ownership, a case's data needs, `check_group` stay there.
-- S3 no tool, vendor or framework named (the recon's Cypress, Playwright, factory_bot, Faker, Redgate, HashiCorp dropped); privacy law once, as an example; the unconfirmed "named locks" unused; the rollback caveat kept (engineering fact, scout's inference).
+- S3 no tool or vendor named; privacy law once, an example; "named locks" unused; rollback caveat kept.
 - S4 moved rules verbatim (b3 OLD = d1 text), each gains a "Why".
 - S5 action id `make-test-data`, text from plan row 27, the pointer's form.
 - S6 manual-pass's criterion "personal data masked" stays (it judges the pass's writing).
@@ -396,11 +383,11 @@ td-1/witness.py: `present` lowercase substring (`\n` a newline), `gone` exact ab
 
 ## Sizes (estimate, not verified: no shell)
 
-stand 6160 -> about 5650; manual-pass 8735 -> about 8790; test-data about 12600 (d1 measured 12037 at r1 by the critic, plus the r2 reasons); craft-pages.yaml +about 1600; test-case, bug, test-code, check-selection about +20 to -40 each. Start load: nothing (W-515PKP); the pointer about +120 bytes.
+stand 6160 -> about 5650; manual-pass 8735 -> about 8790; test-data about 12600 (r1 d1 12037, critic); craft-pages.yaml +about 1600; b6-b9 pages under 50 each. Start load: nothing (W-515PKP); pointer about +120.
 
-similar: four sibling page specs (t-10147PKP, t-10148PKP, t-10149PKP, t-10151PKP) carry the same R5 and R6 changes: insert cells after a neighbour, drop count keys, re-grep each OLD on the page as earlier landings left it; t-10149PKP's recording-mask line is this zone's analog (Forks F5).
-friction: the pointer's count text changed between r0 and r1 and staled x2 and a key; four landings edit the same pages in order, so every OLD here depends on the order R1 fixes; no shell, sizes are estimates and the spec's own bytes are counted by a multiline Grep of 1000-character chunks.
+similar: t-10147PKP, t-10148PKP, t-10149PKP, t-10151PKP carry the same R5/R6 changes (cell insertions, no count keys, OLDs re-grepped in R1 order); t-10149PKP's recording-mask line is this zone's analog (F5).
+friction: the pointer's r1 count text staled x2; every OLD here depends on R1's order; no shell: bytes counted by a multiline Grep of 1000-character chunks.
 
 ## Reading trail
 
-Read whole: the brief; recon t-10144PKP; the plan; test-design-page-spec; factory/craft stand, manual-pass, test-code; factory/RULES.md; craft-pages.yaml; witness td-1/witness.py; r2: the review t-10155PKP, the rulings (both passes). Read in part: SKILL.md lines 30-93; pointer spec r1 lines 60-89 and E 160-184; part2b C2-1 (lines 9-48); part3 C3-2 rows 44-50; test_carry.py 200-224; .git HEAD and refs. Grep: SKILL.md data policy; pointer read_when, actions, c4 text; factory/craft data words over 12 pages; archive recon A9, A22, A25, A29, A30; W-518PKP status (kind word, scope factory); stand-page mentions; `test-data`, `test-design` over the repo; `manual-pass` over reader roots; `craft`, `pages` in forge/tools; pinned counts; mechanisms.json craft-pages `cost`; test-case spec headings and its real-data line (1 hit); the global terms over the five sibling specs (0; control `` `stand` page `` 2 files); frame variety walk; critic.md blind spots; dispatch.py READER_ROOTS, RECORDS. Every OLD, span line and remove line: Grep regex with escapes, one hit each (stand 5, manual-pass 2, craft-pages 4, bug 1, test-code 1, check-selection 1, test-case spec 1, part2b map line read). Not run: `wc -c`, `json.load`, the witness (no shell).
+Read whole: brief; recon t-10144PKP; plan; test-design-page-spec; craft stand, manual-pass, test-code; RULES.md; craft-pages.yaml; td-1/witness.py; review t-10155PKP; rulings. In part: SKILL.md 30-93; pointer r1 60-89, E 160-184; part2b C2-1; part3 C3-2 rows; test_carry.py 200-224; .git refs. Grep: SKILL.md policy; pointer read_when, actions, c4; craft data words (12 pages); archive recon A9, A22, A25, A29, A30; W-518PKP (word, factory); stand-page mentions; `test-data`, `test-design`, `manual-pass` over roots; forge/tools `craft`, `pages`; pinned counts; mechanisms.json `cost`; test-case spec real-data line (1); global terms over sibling specs (0; control 2 files); frame variety; critic.md blind spots; READER_ROOTS. Every OLD, span line and remove line: Grep regex with escapes, one hit each (stand 5, manual-pass 2, craft-pages 4, bug 1, test-code 1, check-selection 1, test-case spec 1, part2b map line read). Not run: `wc -c`, `json.load`, the witness (no shell).

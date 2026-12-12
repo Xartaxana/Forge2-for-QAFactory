@@ -7,24 +7,19 @@ manifest-skip: carry -- the dispatch says skipped (craft-page spec, no card carr
 
 ## Revision r2
 
-- 1 -> row in `read_when` form only (ids `impact`, `verify-fix`, `hand-regression`, `run-regression`, the pointer's action order); r0's S2 `stages` clause, K4, F4's two-form note dropped; E `json` row gains `read_when`, craft-pages `gone` `"stages"` -> C, E, Small choices
-- 2 -> d-a, d-b drop `impact` from the `check-selection` and `regression` rows (R2, F3 (a)); their OLDs start after `factory/craft/` (the review's start with a quote would hit 0); the pointer's two E keys listed as readers -> D, E, Readers
-- 3 -> part3 in N1's owns; d-c inserts `impact-analysis` in the `plan` cell after `requirements` (R5 insertion form) -> 1, D, E
-- 4 -> no page count and no cost in E (R5); N1's DoD re-measures the craft-pages `cost` in forge/mechanisms.json by command -> 1, E
-- 5 -> regression's radius lines as exact pairs g1-g4 in N2 (R6: they link this page) -> 1, B, E
-- 6 -> example place (2) replaced by the critic's traced text (a second reminder, not a missed one) -> A
-- 7 -> criterion 2 replaced by the critic's text; its key follows -> C, E
-- 8 -> "An unknown cost ..." now links check-selection; "never an empty list": answered otherwise -- regression's line stays (t-10151PKP appends after it, byte-exact), and the page links it instead of restating -> A, E
-- 9 -> "The breadth of the search follows the change" (`depth` is check-selection's word) -> A
+- 1 -> row in `read_when` form (`impact`, `verify-fix`, `hand-regression`, `run-regression`, action order); S2, K4, F4 note gone; `gone` `"stages"` -> C, E
+- 2 -> d-a, d-b drop `impact` from check-selection and regression; OLDs start after `factory/craft/` (a leading quote hits 0); pointer keys as readers -> D, E, Readers
+- 3 -> part3 owned; d-c inserts the page in the `plan` cell after `requirements` (R5) -> 1, D, E
+- 4 -> no count or cost in E (R5); N1's DoD re-measures `cost` by command -> 1, E
+- 5 -> regression pairs g1-g4 exact, in N2 (R6) -> 1, B, E
+- 6 -> example place (2): the critic's traced text -> A
+- 7 -> criterion 2: the critic's text; key follows -> C, E
+- 8 -> unknown cost links check-selection; "never an empty list": regression's line stays (t-10151PKP's append anchor), the page links it -> A, E
+- 9 -> "The breadth of the search follows the change" -> A
 - 10 -> c1 "that comparison found" -> B, E
-- 11 -> `absent_re` gains the pointer's card-token regex; five `present` keys added (the knowledge one follows R9's rewording) -> E
-- 12 -> K1 and Readers restated for pointer r1 (pins no count); base per the critic's measure; the frame's P24 line answered -> 1, Readers
-- R1 -> lands third, after the pointer, test-case, test-data; each OLD re-grepped against the tree they leave -> 1
-- R2 -> no new `actions` row: all four ids exist -> C
-- R4, R8 -> the page names no stage and assumes no story record ("on a flow", "where the work keeps its results") -> A
-- R6 -> test-data's check-selection pair stays with test-data; disjoint from c1-c3 (its lines "Shared data:", "Data and accounts") -> B
-- R7 -> no seam on this page (no idempotency, older-version oracle or refusal control text) -> none
-- R9 -> a write to the project's own documents waits for the person's approval -> A
+- 11 -> card-token regex and five `present` keys (the knowledge one reworded by R9) -> E
+- 12 -> pointer r1 pins no count; base per the critic; P24 line answered -> 1, Readers
+- R1 third landing, OLDs re-grepped -> 1; R2 no new action -> C; R4, R8 no stage word, no story record assumed -> A; R6 test-data's check-selection pair stays there, disjoint -> B; R7 no seam here; R9 a project write waits for approval -> A
 
 ## 1. Scope, nodes, invariants, variety
 
@@ -35,34 +30,22 @@ Nodes (disjoint owns; paths from /home/user/Forge2-for-QAFactory; one PR; R1: th
 - N2 three pages. owns: factory/craft/check-selection.md, factory/craft/requirements.md, factory/craft/regression.md. Text: B. Lands in N1's commit or after it (no page links an absent page).
 - N3 witness. owns: scratchpad/t-10148PKP-<n>/ only; `python3 -I /tmp/claude-0/s/677096537136/scratchpad/td-1/witness.py <root> forge/specs/20261211-impact-analysis-page-spec.md` (reads E's first json block).
 
-DoD: each OLD of B and D hits once with `grep -cF` against the tree the earlier landings left, and 0 after; witness PASS over E; craft-pages.yaml loads with `json.load`, ids unique; no byte > 0x7F and no CR in a touched factory file; forge/mechanisms.json: after N1's edit re-measure the craft-pages row's `cost` and replace only its numbers -- nonblank lines (`grep -c . factory/data/craft-pages.yaml`), bytes (`wc -c`), the page count in "all N pages'" (rows by `json.load`) and the figures that scale with it (common lines times pages, KB), the pointer's size where the pointer's d3 left one; `wc -c` of every touched page before and after in the report.
+DoD: each OLD of B and D hits once with `grep -cF` against the tree the earlier landings left, and 0 after; witness PASS over E; craft-pages.yaml loads with `json.load`, ids unique; no byte > 0x7F and no CR in a touched factory file; forge/mechanisms.json: after N1's edit re-measure the craft-pages `cost`, replacing only its numbers -- nonblank lines (`grep -c .`), bytes (`wc -c`), N in "all N pages'" (rows by `json.load`) and the figures scaling with N; `wc -c` of every touched page before and after in the report.
 
 test: (strongest first) witness over E (N3) | expected from: this spec E; the brief's DoD; the review's findings. A live run on the page is plan success 3 (C4-7), outside this spec.
 
-Invariants -> check:
-- One home per rule (BOOT; siblings axis 1) -> E `gone` and global counts; the page links, never restates, `check-selection` (the plan's answer to a scope difference, the changed branches, an unknown consequence), `regression` (coverage, hand-over, "no regression"), `test-design` (seams), `levels` (contract check), `requirements` (removed code), `questions-to-person`.
-- A path a role needs is given to it (RULES Contracts) -> `read_when` (C) puts the path on four pointer lines; the `plan` cell (d-c) hands it to the plan critic.
-- Every form a default (RULES Universality) -> E `defaults under the index's common rule`, `read it fresh at each use`, `tools named on this page are examples, never conditions`.
-- Expectation never from code (P20) -> the page sets no expected value; a difference between asked and built is a question.
-- No id or forge reference in a page or criterion (W-496PKP) -> E `absent_re` (two regexes).
-- Text read at every stage is added tersely (RULES Writing factory code) -> read only when its action comes (pointer); sizes below.
-- Producer and readers in one commit (RULES Continuity) -> page, row, cell, cards in N1; linking pages in N2, same PR; Readers.
-- The free path (P32, R4, R8) and store writes (R9) -> no stage word, no story record assumed; a project write waits for approval.
+Invariants -> check: one home per rule (BOOT; siblings axis 1) -> E `gone`, global counts; the page links `check-selection` (scope difference, changed branches, unknown consequence), `regression` (coverage, hand-over, "no regression"), `test-design` (seams), `levels` (contracts), `requirements` (removed code), `questions-to-person`. A path a role needs is given to it (RULES Contracts) -> `read_when` (C), the `plan` cell (d-c). Every form a default (RULES Universality) -> E `defaults under the index's common rule`, `read it fresh at each use`, `examples, never conditions`. P20 -> no expected value on the page; a difference is a question. W-496PKP -> E `absent_re`. Terse every-stage text (RULES Writing factory code) -> read by action only; sizes. RULES Continuity -> page, row, cell, cards in N1, links in N2, one PR. P32, R4, R8, R9 -> no stage word, no story record assumed, a project write waits for approval.
 
-Checks added: E keys -- owner data (the witness), class presence and xref (the row's ids are `actions` rows, the cell names an index page); the row's four critic criteria (C) -- owner judgment (the plan critic through the `plan` set, accepted by the Lead), class judgment. Direction of error (advice becomes a judged criterion): toward a finding answered in a fix round; no code reads the page. Adversarial: a radius as file and function names -> finding; "no regression, the build is green" -> finding; a dependency map not checked now -> finding; a project with no tools whose statement names code, configuration, history and people as its method -> no finding; a narrow change searched narrowly with configuration and data named -> no finding; a developer's estimate taken as the radius -> finding.
+Checks added: E keys -- owner data (the witness), class presence and xref (the row's ids are `actions` rows, the cell names an index page); the row's four critic criteria (C) -- owner judgment (the plan critic through the `plan` set, accepted by the Lead), class judgment. Direction of error (advice becomes a judged criterion): toward a finding answered in a fix round; no code reads the page. Adversarial: file and function names as places, "the build is green" as the bound, an unchecked map, a developer's estimate as the radius -> finding; no tools but code, configuration, history and people named, or a narrow change searched narrowly with configuration and data named -> no finding.
 
 Variety walk (frame section 1): axes 1-11 and 13: variety: none -- the page reads no language, surface, runner, readiness, source route, destination, stand, host, stop, document language, grouping or onboarding state; tools are examples, never conditions. Axis 12: functional craft by explicit request (W-518PKP).
 
 project differs: the statement's form, fields and order -> a default: the project's own impact form, change template, risk matrix or service map is its practice, found by the performer and read fresh at each use, the person's word above both (the index's common rule); tools a practice names -> examples; a practice against testing logic -> a question with the reason; page id, row, `read_when`, set cell -> n/a -- package-internal.
 free agent: no -- a free agent reads a diff and names callers; the page adds what it tends to miss: changes outside the code diff, old data and older clients, deployed consumer versions, stale maps, a green build taken as a bound, internal names instead of places, its method's direction of error (`estimate, not verified` until plan success 3).
 
-Edges: a project's own practice -> its form wins; no tools -> code, configuration, history and people, named; overlap with a page -> a link; absent pages (test-case, onboarding) -> not named (E `absent_re`); asked before any code -> an estimate from intent, redone when the code exists; a fix's touched behaviour -> `verify-fix` in `read_when`.
+Edges: own practice -> its form wins; no tools -> code, configuration, history, people, named; overlap -> a link; absent pages (test-case, onboarding) -> not named (E); before any code -> an estimate, redone later; a fix's touched behaviour -> `verify-fix`.
 
-Contradictions noticed in the brief (r0, kept for the trail):
-- K1 "the line form comes from t-10139PKP, do not invent it": its r1 gives ids and texts; C cites them; it pins no count ("K7 at any count").
-- K2 "regression (places, coverage, blind spots)": places and blind spots move here (g1-g4); coverage, hand-over and "no regression" stay regression's.
-- K3 the cards that fix check-selection's grounding text (part2b C2-3, part10 A32 L16 and K4, the C2-1 map) -> D (F2 (a)).
-- K5 forge/mechanisms.json's craft-pages `cost` names a page count -> N1's DoD (F6 (a)).
+Contradictions in the brief (r0): K1 line form -> pointer r1's ids, no count pinned (C); K2 regression's split -> g1-g4; K3 cards fixing check-selection's text -> D; K5 the `cost` page count -> N1's DoD.
 
 ## A. factory/craft/impact-analysis.md (whole file, N1)
 
@@ -203,7 +186,7 @@ OLD: `Say what the search could not see (dynamic calls, routes, a user interface
 NEW: `Carry what the impact analysis could not see into the list; repeating a tool's sentence is no reason.`
 (Its last sentence "A check of an untouched area is not regression." stays; so does `- When you find no place at risk, write "no regression" with the reason, never an empty list.`, the anchor t-10151PKP appends after.)
 
-Unchanged, answered (one home): requirements' Neighbouring changes, Two readers of one value, Requirements in disguise, Deleted code, Configuration and environment, "All" and "every", Risk-based selection, Error guessing from history (reading sources; linked where needed); check-selection's Outcome sentence, The changed branches of the diff, its unknown-consequence rule (linked); test-design's seams, migrations and flags places (linked); levels' contract line (linked; t-10147PKP's page); automate's "a migration in the radius"; bug's "checks of the behaviour the fix touched" (`verify-fix` in `read_when`).
+Unchanged, answered (one home): requirements' source-reading bullets (Neighbouring changes, Two readers, Requirements in disguise, Deleted code, Configuration, "All" and "every", Risk-based selection, Error guessing); check-selection's Outcome, changed branches, unknown consequence; test-design's seams, migrations, flags; levels' contract line; automate's "a migration in the radius"; bug's "behaviour the fix touched" (`verify-fix`).
 
 ## C. craft-pages.yaml row (N1)
 
@@ -243,7 +226,7 @@ The ids are the pointer spec's `actions` rows (plan rows 3, 18, 19, 19a), in the
 
 ## E. Acceptance keys (witness, N3)
 
-`present`: lowercase substring of the lowercased file (`\n` a newline); `gone`: exact substring absent; `absent_re`: Python regex, no match; `json`: unique ids and one row's fields (the witness also compares the row count: the builder sets `pages` to the count `json.load` gives on the landed file, R5 -- the key pins no number by itself). Every touched factory file ASCII only, no CR. Global counts: lines matching the key as a case-insensitive regex in each factory/craft/*.md.
+`present`: lowercase substring (`\n` a newline); `gone`: exact substring absent; `absent_re`: regex, no match; factory files ASCII, no CR; global counts: lines matching the key, case-insensitive, per factory/craft/*.md.
 
 ```json
 {
@@ -366,16 +349,16 @@ The ids are the pointer spec's `actions` rows (plan rows 3, 18, 19, 19a), in the
 }
 ```
 
-Key notes: no key pins a page or action count or the `cost` (R5); the witness's `json` branch needs a `pages` number, so this block uses `present` on the row instead of `json` (unique ids by the DoD's `json.load`). The row's place (after `report`, before `check-selection`) is pinned by the last craft-pages `present` key. `regression.md` ">=1" lets t-10151PKP add links after.
+Key notes: no count or `cost` pinned (R5): the witness's `json` branch always compares a row count, so the row is checked by `present` (unique ids by the DoD's `json.load`); the last craft-pages key pins the row's place; `regression.md` ">=1" lets t-10151PKP add links.
 
 ## Readers (the Lead's list answered, then the blind spots)
 
 - factory/data/craft-pages.yaml (Lead: `dispatch.py context --all --owns factory/data/craft-pages.yaml` -> forge/mechanisms.json, forge/tests/test_carry.py): mechanisms.json's `cost` names "all N pages'" and bytes -> re-measured in N1 (DoD); test_carry.py (fixture `pages: []`, reads no field) -> unchanged. The pointer spec's E keys `check-selection.md ... "read_when": [ "impact", "choose-checks" ]` and `regression.md ... [ "impact", "hand-regression", "run-regression" ]` -> outdated by d-a, d-b; that spec has landed before this one (R1), its witness is not re-run after. Unbuilt `pages_check.py` (K7: each id an `actions` row -- all four are), `context.py` (the `impact` line now prints this page alone) -> change in their cards when built.
-- check-selection.md, requirements.md, regression.md: Grep `craft/requirements\.md|craft/check-selection\.md|craft-pages` -i less forge/specs, forge/archive, logs (r0): 14 hits, 6 files, none outside RECORDS but craft-pages.yaml, mechanisms.json, test_carry.py and a measure/runs record -> unchanged. Readers of the moved text: Grep `Ground the blast radius|ground the radius beyond|A file beyond the ticket|Distinguish refactoring|What else may be affected|who reads and who changes it` -i less logs (r0): 21 hits, 16 files; part2b C2-3, part10 A32 -> D; part3 C3-5 (section name "What else may be affected") -> unchanged, r2 keeps it; the rest history. Regression's moved lines: Grep `beyond the code search|defect history|Order the list by risk|older clients|could not see|never an empty list|First read the code change|impact-analysis` over forge/specs/20261211-page-sections-spec.md: its append anchor (regression's "no regression" line) -> kept byte-exact (g4 note); its link to this page's "choosing tests by the change" -> E key; its K5 "the places at risk found as above" -> still true after g1. Sibling specs' keys on check-selection (test-design's, test-data's) -> untouched by c1-c3.
-- factory/craft/impact-analysis.md (new): Grep `impact-analysis|impact analysis` -i (r0): no hit in READER_ROOTS less RECORDS; control `check-selection`: 209 hits. After the PR: check-selection, requirements, regression (B); t-10151PKP's regression section; `context.py` by `read_when`; the plan critic by the `plan` cell.
-- forge/specs/...-part3.md: the `plan` cell -> `context.py`/`stages.yaml` (unbuilt); test-data (earlier) appends at the cell's end, api-and-contract and test-doubles (later) anchor on fragments (review seam note) -> d-c's locator survives the earlier landing.
+- The three pages: Grep `craft/requirements\.md|craft/check-selection\.md|craft-pages` -i less specs, archive, logs (r0): 14 hits, 6 files; outside RECORDS only craft-pages.yaml, mechanisms.json, test_carry.py, a measure/runs record -> unchanged. Moved text: Grep `Ground the blast radius|ground the radius beyond|A file beyond the ticket|Distinguish refactoring|What else may be affected|who reads and who changes it` -i less logs (r0): 21 hits, 16 files; part2b C2-3, part10 A32 -> D; part3 C3-5 (the section name) -> unchanged; the rest history. The page-sections spec (Grep of regression's moved phrases and this page's id): its append anchor (the "no regression" line) -> kept byte-exact; its link to "choosing tests by the change" -> E key; its "places at risk found as above" -> true after g1. Sibling keys on check-selection (test-design, test-data) -> untouched by c1-c3.
+- impact-analysis.md (new): Grep `impact-analysis|impact analysis` -i (r0): no hit in READER_ROOTS less RECORDS; control `check-selection`: 209. After the PR: the three pages, t-10151PKP's section, `context.py` by `read_when`, the plan critic by the cell.
+- part3 `plan` cell -> `context.py`/`stages.yaml` (unbuilt); test-data appends at its end before this, later specs anchor on fragments -> d-c's locator holds.
 - The frame's P24 line "determine blast radius and hand over the affected existing regression" -> unchanged, names no page.
-- Blind spots: page ids inside pages -> the Grep above; no factory/tools exist (r0 trail, the test-design spec's Glob); base: the critic measured `git diff --stat ba01a61a HEAD` over factory/, mechanisms.json, part2b, part3, part10 empty, so every OLD stood at review; the landing re-greps (DoD).
+- Blind spots: ids inside pages -> the Grep above; no factory/tools; base: the critic's `git diff --stat ba01a61a HEAD` over the owned files was empty; the landing re-greps (DoD).
 
 ## Forks
 
@@ -383,12 +366,7 @@ None open. Rulings carried: F1 (a) as g1-g4 here (R6); F2 (a) D; F3 (a) d-a, d-b
 
 ## Small choices closed
 
-- S1 Row after `report`, before `check-selection`.
-- S3 The page avoids "impact" and "depth" as risk words (check-selection's `impact` and depth words); it ranks by cost and likelihood and sizes the search by "breadth".
-- S4 Anchor kept: "widens the story" (A32 L16) stands on the page.
-- S5 Dropped from the digest: vendor names and numbers (TAP's 10 edges, the 0-100 PR score, Facebook's 99.9%), the authorship score, "mocks that do not reflect the change" (test-doubles' zone).
-- S6 Examples on the parking permit portal, as check-selection, regression and levels.
-- S7 `absent_re` "\\bstage": the page names no stage (R4).
+S1 row after `report`. S3 no "impact" or "depth" as risk words (check-selection's); cost, likelihood, "breadth". S4 anchor "widens the story" (A32 L16) on the page. S5 dropped: vendor names and numbers, the authorship score, stale mocks (test-doubles' zone). S6 the parking permit portal. S7 `absent_re` `\bstage` (R4).
 
 ## Sizes (estimate, not verified: no shell; `wc -c` before and after)
 
@@ -401,4 +379,4 @@ friction: the shared witness's `json` branch always compares a row count, so an 
 
 ## Reading trail
 
-r0: the brief, recon, plan, test-design spec, craft-pages.yaml, factory/RULES.md, check-selection, regression, requirements, levels whole; part2b C2-1, C2-3; part10 A32; part3 C3-2; bug.md; frame Variety walk; dispatch.py READER_ROOTS; mechanisms.json, test_carry.py lines. r2: the review and rulings whole; pointer r1 sections 1, 2, A, E; api-and-contract spec readers and forks; test-data spec x3; page-sections spec lines naming regression or this page (Grep); craft-pages.yaml `read_when|"stages"` (15 `stages`: the pointer not landed in this tree). Greps r2: g1-g4 OLDs one hit each (`-o`, line 21 by `$`); `never an empty list|dynamic calls|older clients|beyond the code search|unknown, never low` over factory/craft (5). Not run (no shell): wc -c, git, the witness.
+r0: as r0's trail (brief, recon, plan, pages, cards). r2: review and rulings whole; pointer r1 sections 1, 2, A, E; api-and-contract readers; test-data x3; page-sections lines (Grep); craft-pages.yaml `read_when|"stages"` (15 `stages`: pointer not landed here). Greps: g1-g4 OLDs one hit each; the global-count terms over factory/craft (5). Size: Grep `[\s\S]{250}` count. Not run (no shell): wc -c, git, the witness.
