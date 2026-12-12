@@ -128,3 +128,13 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   landings leave it; a spec drafted now quotes HEAD and its builder re-reads.
 - S4 a run (a measuring run, a hand assembly) is an action, not a pair: its spec names the moment it runs and its
   carrier under measure/runs/, and the Lead records it in forge/specs/20261212-audit-fixes-plan.md, Actions.
+
+## Comparison spec (t-10184PKP r0, audit item 15), Lead's rulings 12.12.2026
+
+- Q1 (a) task U is a new free request on MyBooks outside LOCAL-1, keyed by the Lead before any run; the
+  `generality not measured` line stays. Q2 (a) at least two fresh runs per arm. Q3 (a) the Lead opens one node on
+  part2 C0-4 for the new arms, landing before C4-7 runs (one launcher, P31). Q4 (a) a chosen fallback arm
+  `factory-led` on a proven launch, scored. Q5 (a) phase 4 closes with rows 09-12 `not run: item 13 not built`; the
+  first free launch on a real project waits for item 13. Q6 (a) the Lead adds the FACTORY lines in the landing round.
+  Q7 (a) three training packs by the Lead (two measuring projects and one fixture), redaction checked on planted
+  secrets. All taken by the Lead; the owner may cancel any.
