@@ -34,7 +34,7 @@ When you verify a filed bug's fix, the outcome is one of four words, each with t
 - Read the actual result through a channel other than the one that acted, and quote it. Quote the requirement and the observed value; do not paraphrase.
 - Say how many times it reproduced. A failure seen once in a dirty state may be the stand.
 - The failing test goes with the bug: its path and the one command that shows it red, or `no red test: <why>`.
-- A real person's data in a quoted value is masked: evidence outlives the run.
+- A real person's data in a quoted value is masked as the `test-data` page says: evidence outlives the run.
 - Read the bug as the developer would: could someone who was not here reproduce it from your words alone? Where you can, walk your own steps once more.
 
 ### Origin

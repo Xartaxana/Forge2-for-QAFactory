@@ -94,6 +94,10 @@
     {
       "id": "write-report",
       "text": "write a report or a summary"
+    },
+    {
+      "id": "make-test-data",
+      "text": "make, mask or isolate test data"
     }
   ],
   "pages": [
@@ -387,16 +391,37 @@
       "title": "Stand: where the checks run, its data and its blocks",
       "statements": [
         "refs:A29",
-        "refs:A30",
-        "slices:A9",
-        "slices:A22",
-        "slices:A25"
+        "slices:A22"
       ],
       "critic_criteria": [
         "the stand and whether it is safe to break are known before step 1",
-        "checks use their own data and clean it up; real data never reaches an artifact",
         "a block names its owner and the change that ends it; a product answer is never filed as a stand block",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "test-data",
+      "file": "factory/craft/test-data.md",
+      "read_when": [
+        "prepare-stand",
+        "write-test",
+        "walk-by-hand",
+        "build-framework",
+        "make-test-data"
+      ],
+      "title": "Test data: make it for the check, keep it apart, remove it, keep real data out",
+      "statements": [
+        "refs:A30",
+        "slices:A9",
+        "slices:A25"
+      ],
+      "critic_criteria": [
+        "each check runs on data it made or on a type the project declared shared, made the project's way or by the page's defaults, said; a check leaning on an existing record, the first record of a type or a guessed id is a finding",
+        "no production id, environment constant, credential, saved session or real person's data in a test, a case, a fixture or an artifact; masked data a key still links to a person counts as real",
+        "cleanup deletes only the ids the check's own setup returned, children first, and reports each failed delete; a broad or by-pattern delete on a shared stand is a finding",
+        "data made by a direct database write names the state the API cannot reach and what the write skipped; a permission granted by such a write is a finding",
+        "created names follow the project's pattern, or with none are unique per run and worker; random data has its seed in the run's output"
       ],
       "seeded_set": null
     },
