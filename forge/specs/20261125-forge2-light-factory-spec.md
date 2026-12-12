@@ -25,9 +25,9 @@ In a project the package is installed at `<work_root>/factory/` by `factory inst
 **Invariants kept** (how -> what shows it broken).
 - AR-7, P1, FR-47: no tool is the only road but each store's writer (AR-14); a run by another road counts with `obtained_by`; manual "passed" evidence is tool-recorded (P26), else reason "executed by agent, no evidence" (why; 2c) -> a run refused for its road; agent-written proof.
 - AR-6, P5: use any sufficient authorized read route. Record the original material with provenance -> a summary standing in for the source.
-- AR-8, W-353: `context.py` hands the stage its sections, pages and commands and never forbids gathering more; rows past the host window go by reference, never cut, never a launch refusal -> a performer searching the package; a launch refused for size.
+- AR-8, W-353, W-515PKP: `context.py` hands the stage its sections and commands, names every craft page by the pointer before its action (C3-2), and never forbids gathering more; rows past the host window go by reference, never cut, never a launch refusal -> a performer searching the package; a launch refused for size.
 - AR-9, P15, FR-1, FR-2: a refusal names the expectation and a door the refused party has; the person's explicit answer passes it (P13 line below) -> a doorless refusal.
-- AR-10, FR-38: every check is in the stage's page before work (F12) -> a debt the page never named.
+- AR-10, FR-38: every check is in the stage's context before work (its due lines, C3-2 POINTER; F12) -> a debt the context never named.
 - AR-11: stage start load one number under F9 -> an unreported overrun.
 - AR-12, P11, FR-55: friction measured each run (C4-6) -> a dearer stage, unreported.
 - AR-13, AR-14: `record.py` one reader/writer -> another writer.
