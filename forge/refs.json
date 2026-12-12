@@ -201,10 +201,8 @@
   },
   {
    "file": "forge/specs/20261125-forge2-light-factory-spec-part2b.md",
-   "reason": "Three pre-existing historical locators in the C2 copy, taken from HEAD before the regression contract edit.",
-   "tokens": [
-    "A38"
-   ]
+   "reason": "The historical recon locator A38 is qualified in the statement map. The safety amendment has its own heading, so no legacy exception remains.",
+   "tokens": []
   },
   {
    "file": "forge/specs/20261125-forge2-light-factory-spec-part4b.md",
