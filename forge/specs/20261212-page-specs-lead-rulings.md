@@ -271,3 +271,13 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
 - Count (COORDINATOR, Escalation): this is the card's second fix round; the r1 blocker came from the review's own
   r0.1 fix text (R1) and its other findings closed, so the round is converging; a third blocker goes to the
   Architect.
+
+## Launch-text form spec r1 (t-10209PKP), Lead's notes 12.12.2026
+
+- Scratch build: 22 pairs apply on HEAD alone and on top of the knowledge spec r0; witness PASS on both, FAIL on
+  HEAD (55 lines). The file is 45,214 B, rewritten whole; the r1 section is its own delta, kept as for the other two.
+- Sibling of F1 (the designer's similar line): C1-8's other pending sentence, the C4-5 hook-command one, has 0 hits
+  in part3b either. Same class (C1-8's Lead-applied sentences never applied), same owner: this spec owns C4-5 (m4-m6),
+  so the re-review judges a pair for it and the next round of this spec writes it; no new record.
+- For the knowledge spec (K1): the `--by` value of a writer with no launch (the agent-led brief, `--free`, the
+  measuring operator's `prepare`) is C3-6's to name; the arms r1 re-review R1 asks the same.
