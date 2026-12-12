@@ -112,3 +112,17 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
 - F2 (a) this spec lands first; the free-path N4 writes into the new section 2 paragraph.
 - F3 (a) stages scoped to a flow. F4 (a) README state column goes, a line points to forge/worklist.yaml.
 - F5 (a) the outside-a-flow question inside RULES `free agent:`. F6 (a) q2 rewords the missing-route line (W-523PKP).
+
+## Audit wave 2 seams (items 12, 15, 16; owner's word W-526PKP), Lead's rulings 12.12.2026
+
+- S1 one writer per passage. Item 12 (self-check spec) owns the `How checked` section of every factory/craft page and
+  the C2-1 page-form passage on `How checked`. Item 16 (stand-substitution spec) owns the body of
+  factory/craft/stand.md outside `How checked`, A9 (part4-2) and A29 (part8). Item 15 (comparison spec) owns C2-7 and
+  C2-8 (part2b), C4-7 (part3b) and the measure/ files it names. The definition spec (items 10-11) owns README, BOOT,
+  FACTORY sections 1-2 head, RULES and visual/README.md.
+- S2 a need in another's passage is written in the drafter's spec as `for <item n>: <need>`, never as a pair; the
+  Lead relays it.
+- S3 landing order: definition, then 16, then 12, then 15. Each spec's OLDs are read on the tree as the earlier
+  landings leave it; a spec drafted now quotes HEAD and its builder re-reads.
+- S4 a run (a measuring run, a hand assembly) is an action, not a pair: its spec names the moment it runs and its
+  carrier under measure/runs/, and the Lead records it in forge/specs/20261212-audit-fixes-plan.md, Actions.
