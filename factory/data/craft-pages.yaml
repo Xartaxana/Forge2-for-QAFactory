@@ -174,10 +174,28 @@
       "seeded_set": null
     },
     {
+      "id": "impact-analysis",
+      "file": "factory/craft/impact-analysis.md",
+      "read_when": [
+        "impact",
+        "verify-fix",
+        "hand-regression",
+        "run-regression"
+      ],
+      "title": "Impact analysis: what a change touches, by what evidence, and what it could break",
+      "statements": [],
+      "critic_criteria": [
+        "each place is named as a user, an operator or a partner sees it, with how it may suffer and the evidence that ties it to the change; a place with no evidence is labelled a guess, and a list of files or function names given as the places is a finding",
+        "what the search could not see is named; a radius drawn from a code search alone with no word on configuration, flags, data or consumers outside it, a green build taken as its bound, or a map not checked against the code or the traffic now is a finding",
+        "every key business flow the change can reach is listed, and 'touches nothing else' gives its reason",
+        "a difference between what was asked and what the change does became a question"
+      ],
+      "seeded_set": null
+    },
+    {
       "id": "check-selection",
       "file": "factory/craft/check-selection.md",
       "read_when": [
-        "impact",
         "choose-checks"
       ],
       "title": "Choosing checks: ground the change, a hypothesis per check, techniques, reuse",
@@ -258,7 +276,6 @@
       "id": "regression",
       "file": "factory/craft/regression.md",
       "read_when": [
-        "impact",
         "hand-regression",
         "run-regression"
       ],

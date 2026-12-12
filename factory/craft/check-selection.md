@@ -8,10 +8,9 @@ Every requirement has a check or is set aside with a reason. Each check rests on
 
 ### Ground the change
 
-- Ground the blast radius in actual dependencies: callers, consumers, shared state and contracts, using code, configuration or observations appropriate to the project.
-- Before a full run compare the implemented scope with the requested scope. Report important missing or extra behaviour and ask the person whether to return it, test the agreed subset or accept a clarified scope: one critical question, or shown at the nearest stop, never a stop of its own. Distinguish refactoring evidence from a changed user outcome.
-- Craft goes beyond test-design techniques: gather fuller requirements, check that each requirement is implemented and working, ground the radius beyond a code grep, and ask whether the parts lead to the story's one goal. An action with no visible consequence is asked about (is the result in another story, or is it broken), never accepted because the criteria were silent.
-- A file beyond the ticket's subject (a shared helper, a migration, a configuration default) widens the story: name it with the requirement it touches, or raise it as a question.
+- What the change touches is worked out once on the `impact-analysis` page: its behaviour changes, its radius with the evidence for each place, what the search could not see, and how what was built differs from what was asked. Here that work grounds the plan.
+- Before a full run, report the important missing or extra behaviour that comparison found and ask the person whether to return it, test the agreed subset or accept a clarified scope: one critical question, or shown at the nearest stop, never a stop of its own.
+- Craft goes beyond test-design techniques: gather fuller requirements, check that each requirement is implemented and working, and ask whether the parts lead to the story's one goal. An action with no visible consequence is asked about (is the result in another story, or is it broken), never accepted because the criteria were silent.
 - A contradiction the late code shows against an approved check is raised as a finding or a question, never settled by editing the check.
 - When the project declares several environments, each check names the one it runs on.
 - A free request (a person asks to check something with no story): use the expectation sources the request states, and return the actual observations and the gaps.
