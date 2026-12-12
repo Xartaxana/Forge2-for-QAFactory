@@ -39,7 +39,7 @@ Head line, verbatim (C2-1), `ask.py` printed `factory ask`:
 ```
 A rule marked after the critic reads is checked once the critic has read, against what your return left in place: have in place what its doors name; a door naming `critic.py` is not your move. In `mode: live` every rule below except D1 also passes by the person's word: `factory ask ask --form critical --cause <id> --tried ...` naming the rule, its rows in the question's `holds` (`factory_refusal` when you judge the debt wrong)
 ```
-One line per rule, `<id> (<when>; <predicate>): <debt> -- doors: <door>`. The rules: X1-X7 at every stage, the `tests` exit cell G4.1-G4.4, G4.6 plus G5.3 (A28 (d): "due at `product` and `tests` too"), after_critic G4.5, D1. Doors: C3-3's table, verbatim. Predicates: where C3-3 or an A card names one. `<debt>`: gate-rules.yaml's `debt` words, which no card writes (N1); the frame 3 `check` cell stands in brackets so the walk can be read.
+One line per rule, `<id> (<when>; <predicate>): <debt> -- doors: <door>`. The rules: X1-X7 at every stage, the `tests` exit cell G4.1-G4.4, G4.6 plus G5.3 (A28 (d): "due at `product` and `tests` too"), after_critic G4.5, D1. Doors: C3-3's table, verbatim. Predicates: tied to the row by C3-3 or an A card for X5 (A2), X7, G4.1 (A23), G4.5, G4.6 (A7), D1; for X1, X2, X3, X6, G4.3, G4.4, G5.3 matched by name from C3-3's closed predicate list (a reading); X4, G4.2: none named. `<debt>`: gate-rules.yaml's `debt` words, which no card writes (N1); the frame 3 `check` cell stands in brackets so the walk can be read.
 ```
 X1 (exit; row_or_empty): [debt words: GAP C3-3; frame 3: each required leave has a row or `empty:`] -- doors: the row, an `empty:` row, a named reason
 X2 (exit; exit_answers): [GAP C3-3; frame 3: three exit answers; "nothing" is a row] -- doors: the row, an `empty:` row, a named reason
@@ -89,7 +89,7 @@ before you make stubs, mocks or a simulation of an external service, read: .ligh
 before you reproduce a report from outside or re-check stale open bugs, read: .light-factory/factory/craft/red-analysis.md, .light-factory/factory/craft/bug.md
 When your work ends, record your path: each action you took, in order, with the pages you read for it and its gap, if any: no_page (no page fit: you used your own experience and checked the result), partial (a page covered part: you added your own and say what lacked), not_found (a page existed but the pointer did not lead you to it), file_missing (a page the pointer names is absent: a package defect, never a pass), fact_missing or permission_missing (you gathered evidence or left the question open: experience never replaces a fact or a permission), tool (a factory tool failed). Name only action ids and page names, never task text, addresses, accounts or product details. Write it once with the collect tool's path command and repeat it in your last message.
 ```
-25 action lines, pages in index row order, from the built index (its `read_when` cells differ from the pointer spec's E in four rows; the built file is the carrier). All 20 pages have a row and a file (Glob, section 6).
+25 action lines, pages in index row order, from the built index (its `read_when` cells for check-selection, regression, stand, red-analysis and bug, and its later actions and pages, differ from the pointer spec's E: the page specs landed after it; the built file is the carrier). The index holds 20 page rows and `factory/craft/` 20 `.md` files, the same names (Glob, section 7).
 
 ### A5 Stage line (C3-2 LAUNCH TEXT; frame 2b order) -- form given
 ```
@@ -137,7 +137,7 @@ accept_target: default: md; doc id manual_pass_report: report, inside the report
 doc_language: default: en (absent_means: English, printed)
 mock_base: default: none (absent_means: no base)
 ```
-- The row set is the C3-6 table (8 rows) plus `mock_base`, whose readers "include `context.py`, so the automator sees it at entry" (C3-6, landed by the knowledge spec k15; Grep, section 6). `caps` prints only in A1's line (A15); `change_ref` (reader `world.py hunks`) is not printed.
+- The row set is the C3-6 table (8 rows) plus `mock_base`, whose readers "include `context.py`, so the automator sees it at entry" (C3-6, landed by the knowledge spec k15; Grep, section 6). `caps` prints only in A1's line (A18); `change_ref` (reader `world.py hunks`) is not printed.
 - Order: the table's; where the appended rows (`caps`, `mock_base`, `change_ref`) sit in `knowledge-keys.yaml` is not said (`mock_base` placed last).
 - Three `absent_means` cells carry forge ids ("(plan V13)", "(F4)", "(decision 8)" in other cells); they are dropped above: whether the built rows keep them is the C3-6 builder's (observation, no gap).
 
