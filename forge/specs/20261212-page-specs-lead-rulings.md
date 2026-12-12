@@ -106,6 +106,9 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
 
 - F1 (a) the Russian definition once, verbatim, in FACTORY section 1; BOOT links it in English. Asked of the owner to
   confirm, since her answer W-524PKP names BOOT too; (b) on her word.
+- F1 re-ruled (b) on the owner's word W-525PKP ("Вариант б", 12.12.2026): the definition verbatim in BOOT "What we
+  build" and in FACTORY section 1; the boot_page and rules_coordinator ceilings rise by the measured need (about 1 KB
+  each), the raise a `ratchet-raise: budgets.json <row> -- W-525PKP` commit line in the landing.
 - F2 (a) this spec lands first; the free-path N4 writes into the new section 2 paragraph.
 - F3 (a) stages scoped to a flow. F4 (a) README state column goes, a line points to forge/worklist.yaml.
 - F5 (a) the outside-a-flow question inside RULES `free agent:`. F6 (a) q2 rewords the missing-route line (W-523PKP).
