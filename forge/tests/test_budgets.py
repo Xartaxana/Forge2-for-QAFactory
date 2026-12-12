@@ -219,6 +219,7 @@ D, T = "factory/data/d.yaml", "factory/tools/a.py"
     ({D: '{"default_of": "levels"}\n'}, 1, "default marker needs", None),  # a malformed marker, hit or not
     ({D: '{"default_of": "key:x"}\nunit smoke\n'}, 1, "%s:2 (level)" % D, "default:"),  # the line above marks nothing
     ({T: 'a = "unit smoke"  # "default_of": "key:x"\n'}, 1, "(a default_of marker counts in factory/data only", None),
+    ({D: '{"w": "unit", "default_of": "key:x"}\nsmoke\n'}, 1, "%s:2 (level)" % D, None),  # K2/K3 a marked hit counts toward the pair
     ({D: "r: pytest junit\n"}, 0, "", "new:"), ({D: "r: junit.xml\n"}, 1, "%s:1 (result_place)" % D, None),  # K4
 ])
 def test_universality_forms(tmp_path, files, code, has, hasnt):
