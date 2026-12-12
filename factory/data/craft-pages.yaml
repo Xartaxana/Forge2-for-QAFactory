@@ -106,6 +106,10 @@
     {
       "id": "check-contract",
       "text": "check a contract between services, or whether an interface change breaks its users"
+    },
+    {
+      "id": "make-doubles",
+      "text": "make stubs, mocks or a simulation of an external service"
     }
   ],
   "pages": [
@@ -276,7 +280,7 @@
       "critic_criteria": [
         "test code only for a check that runs many times or is red, observable and deterministic, with an expected result that has a source; every other check walked by hand, handed to a person or set aside, each with a reason",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)",
-        "each substituted side names a mock under a base and a source"
+        "each check that substitutes a side names the side and the double, and the mock base beside the place tests go"
       ],
       "seeded_set": null
     },
@@ -359,6 +363,24 @@
         "a selector or route reopened where stage 2 saw it, a placeholder-locator test, a side or account the project knows -- judged by their records",
         "the group's cases and tests against the approved checklist, per obligation, never one test per case: each obligation carried or its departure declared; the red line read as its future reader",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "test-doubles",
+      "file": "factory/craft/test-doubles.md",
+      "read_when": [
+        "decide-automation",
+        "build-framework",
+        "make-doubles"
+      ],
+      "title": "Test doubles: the real side first, a sourced double where it cannot serve, the substituted side named",
+      "statements": [],
+      "critic_criteria": [
+        "each substituted side gives the reason the real side could not serve and the kind of double; a side the work leans on keeps a check without the double or is said unchecked",
+        "a double that answers an unknown request with success, stands in for the product or the unit under test, mocks a library's own types, or whose changed answer leaves its check green is a finding",
+        "every answer a double gives names its source; a recording carries its date and no secret or personal data",
+        "each result says which side was real, substituted or absent; a result seen only on a double and reported as the real side's is a finding"
       ],
       "seeded_set": null
     },

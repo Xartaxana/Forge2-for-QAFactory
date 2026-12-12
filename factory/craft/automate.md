@@ -20,10 +20,7 @@ Test code is written only for what will run many times or is red, and only where
 
 ### Mocks
 
-- Use the project's own mock base when it keeps one (a mocks folder, a stub-server configuration, recorded fixtures), found by looking, recorded and proposed with the place tests go. Reading and running a found base needs no word; a write into it outside every tests root waits for the approval of its root. A mock outside a base is never written.
-- When the story needs a mock and none exists, say so and ask once, proposing one base by the project's own test stack; a yes creates it in the tests root.
-- Every answer a mock gives has a named source from the expectation-source file's mock answer sources (a source outside them is written as other with words). Nothing that stands on invention, common logic or the product's own code. A request the mock does not know never gets success. A side with no source is not written; ask, and leave that side unchecked until the answer.
-- Only what is outside the product is substituted, never the product itself. A result that came only from a substituted side never stands for the real side; the report says "checked only on a mock".
+- Which side of a check is substituted, with which kind of double, in which mock base and from which sources is decided as the `test-doubles` page says; the plan names the side and the double for each check that substitutes one, and the mock base beside the place tests go.
 
 ### No working test base
 
@@ -49,5 +46,3 @@ The five dispositions with reasons (product: a parking permit portal).
 Choosing the shape: five cases that differ only by the entered term and the expected date are one parametrised test with five parameter names; "a payment refused leaves the balance unchanged" stays its own test, because its setup and fixture differ.
 
 A proposal for a project with no test base: "The project has no test that runs. I propose a new folder `tests/` with its own dependency file, using pytest 8 (the product is a Python service), and the one command `pytest tests`. Reason: the product has no test tool of its own and I will not change its manifest. Say yes to create it." (A runner named here is an example, never the rule.)
-
-A mock with sources: "Payment provider mock: the 'declined' answer is recorded from the provider's sandbox; the 'timeout' answer comes from its documentation; an unknown request gets an error, never success."
