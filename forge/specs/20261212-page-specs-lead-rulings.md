@@ -219,3 +219,17 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   under the cap on its own. Decided by the Lead; recorded here, not parked.
 - Stacking (K2): on a scratch build with this spec applied first, the launch-text spec's 18 pairs still apply (m3's
   OLD hits once) and both witnesses PASS; the landed siblings' witnesses are unchanged.
+
+## C0-4 new arms spec, after the r0.1 review (blocker, forge/specs/reviews/20261212-c04-new-arms-review.md)
+
+- F1 taken as the review's recommended fix: the factory entry line is the bytes the source's `register --print`
+  prints, carried into the clone's entry place; never `register --write` (HP-1b keeps her `write`). Not taken: an
+  operator-written `hook_registration` answer (P13).
+- F2 taken as the review's alternative, which narrows ruling Q6: the caller names the agent-led path only in
+  `mode: comparison` on a PROVED launch; in live and night the path stays the fallback of a flow the harness cannot
+  launch (W-523PKP, FACTORY.md section 5). F10 then closes with both FACTORY.md lines true.
+- F3, F4 and the non-blocking F5-F13 taken as written. F4's seam with the knowledge spec (K1): the free print keeps
+  its fence line first and the common knowledge line right after the entries, so that spec's `areas:` line falls
+  inside the cut; the knowledge spec's critic and fix round keep that order.
+- The fix round is a fresh designer carrying the spec, the review and these lines; a critic re-review reads the fix
+  diff and the verdict (`re-review: blocker`).
