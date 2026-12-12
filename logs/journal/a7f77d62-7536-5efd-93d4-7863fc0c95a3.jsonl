@@ -433,3 +433,4 @@
 {"ts": "2026-12-12T01:12:51Z", "task": "t-10139PKP", "event": "reject", "by": "lead", "note": "r1 blocked by critic t-10161PKP (5 findings); r2 on the r1 designer", "cause": "recon"}
 {"ts": "2026-12-12T01:12:52Z", "task": "t-10139PKP", "event": "prepare", "by": "lead", "note": "prepared: designer t-10139PKP", "role": "designer", "owns": ["forge/specs/20261211-stage-task-pointer-spec.md"], "dod": "`r2 at most 40000 bytes by wc -c: every critic finding applied or answered in a Revision r2 block; rulings R5 and R8 carried; the agent-led path kept as the flow fallback (W-523PKP); no heading <Capital><digit>; similar and friction lines`"}
 {"ts": "2026-12-12T01:12:52Z", "task": "t-10139PKP", "event": "dispatch", "by": "lead", "note": "role:designer handle:a71b80c806a9a69f9 r2 resumed by message node: L-415PKP"}
+{"ts": "2026-12-12T01:14:00Z", "task": "t-10150PKP", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 253183 of 250000 spend 12916709"}
