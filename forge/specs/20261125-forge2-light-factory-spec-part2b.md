@@ -22,6 +22,7 @@ Frame spec part 2b: card bodies of phase 2 (C2-1..C2-8), forge 2 and the light Q
   - deep-look (C2-4, A26): refs:A20
   - test-design (W-505PKP): no digest row; the techniques of `requirements`, `check-selection` and `deep-look` moved to one page
   - impact-analysis (W-518PKP): no digest row; the change grounding of `check-selection` (A8, A32 L16) and the radius lines of `regression` moved to one page
+  - api-and-contract (W-518PKP): no digest row; craft from recon t-10142PKP; the contract bullet of `levels` moved to it
   - test-case (A32 TC-1a, W-518PKP): no digest row; states A32 L23, L24 and the case side of L6 and L15
   - stand (C2-4, F22): refs:A29; slices:A22
   - test-data (W-518PKP): refs:A30; slices:A9, A25 (moved from stand: one home for test data)

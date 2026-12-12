@@ -98,6 +98,14 @@
     {
       "id": "make-test-data",
       "text": "make, mask or isolate test data"
+    },
+    {
+      "id": "check-api",
+      "text": "check an API: its requests, answers and errors"
+    },
+    {
+      "id": "check-contract",
+      "text": "check a contract between services, or whether an interface change breaks its users"
     }
   ],
   "pages": [
@@ -269,6 +277,23 @@
         "test code only for a check that runs many times or is red, observable and deterministic, with an expected result that has a source; every other check walked by hand, handed to a person or set aside, each with a reason",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)",
         "each substituted side names a mock under a base and a source"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "api-and-contract",
+      "file": "factory/craft/api-and-contract.md",
+      "read_when": [
+        "check-api",
+        "check-contract"
+      ],
+      "title": "API and contract: check what an interface answers, and that a change keeps faith with those who use it",
+      "statements": [],
+      "critic_criteria": [
+        "each changed operation's checks take each item of the page's list that fits it (result code, shape, error answer, who may call, another user's object, a repeated call, a list, limits, across calls) or say why it is left; an access rule checked with one account where the requirement names roles or owners is a finding",
+        "an expected answer comes from the requirement or the published description, never from what the interface answers today; a disagreement between the description, the requirement and the running service is a question or a finding that quotes both",
+        "each change to an interface others consume is named compatible or breaking with its consumers; a breaking change with neither a new version nor a notice, or with no check against the consumers' contracts where the project keeps them, is a finding",
+        "a check that asserts only the status where the style can carry an error inside a success answer (a GraphQL response) is a finding"
       ],
       "seeded_set": null
     },
