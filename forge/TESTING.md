@@ -29,7 +29,8 @@ Card C1-6 (amended by B8). Rule text for workers; each rule is stated once.
 8. The `tests` job stays `not_built` until the first file under
    `forge/tests/` lands.
 
-Layer-3 functions (one table each; the Lead adds a line): none yet.
+Layer-3 functions (one table each; the Lead adds a line):
+- `worklist.unclosed_cards` (L-438PKP): the join of a dispatch's node, its accept, an open task of that node and the card's history dates; rows by those combinations.
 
 Kept outside the layers (a table that fits no layer, kept by the Lead with its reason; `budgets.json` row `layer3_kept`
 counts these lines and only shrinks):
