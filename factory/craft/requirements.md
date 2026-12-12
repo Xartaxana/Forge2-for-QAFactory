@@ -118,6 +118,15 @@ For each requirement answer all four; each "no" becomes a question or a recorded
 
 ## How checked
 
+Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
+
+- Has every source you found its outcome, and every sentence of the text you were given a home: a requirement, a branch of one, or "obliges nothing" with the reason?
+- Is each requirement one verifiable statement, its source quoted as written, with the damage if it is broken and whether it is new or changed?
+- Did each contradiction between sources (both quotes kept) and each silence of the text become a question?
+- Did any expected value come from the code? Enough: a quote you can point to. Weak: your paraphrase, or what the product does today.
+
+A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
+
 Not generated yet: the rules your work is checked against will be listed here.
 
 ## Examples

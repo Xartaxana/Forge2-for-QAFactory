@@ -1,14 +1,17 @@
 # Stand: where the checks run, its data and its blocks
 
 ## Outcome
-You know what stand you are on, whether it is safe to break, and what each check needs from it before step 1. A block names its owner and the change that ends it; a product answer is never filed as a stand block.
+You know what stand you are on (and, when it is not the one a check named, why and on whose word), whether it is safe to break, and what each check needs from it before step 1. A block names its owner and the change that ends it; a product answer is never filed as a stand block.
 
 ## Craft
 - A stand is unsafe to break until the project marks it safe: absence of the mark means unsafe, not unknown. A destructive check runs only on a stand so marked. Which stand to use, and how to bring it up, is the project's word or what you find in its files; a found account is a proposal, never a right. With no stand found, say "no environment" and what you tried.
 - An environment problem is a blocker, not a debt line, and has one owner. The factory owns data seeding, bringing up or mounting the test stack's services, and test configuration: fix it in the same stage, never an application-code change. The person owns what is beyond your rights or access (a missing credential, a flag only an admin can flip, VPN): that goes to her as a concrete list of what is needed from whom. A block that never ends is a finding about the stand's setup, not something to absorb.
 - Every block carries its remedy, in names only: what kind of change (a flag, a credential, data, a service), where (the file and lines, or the variable NAME), what to set, what to restart. Never a value: an artifact is read by everyone the story is shown to. Credentials live where the project keeps them (its environment file, secret store or CI variables), never in a test or a record; if a check signs in as another account than its case names, say so.
-- A blocked area is stopped and reported with the concrete list of what is missing. It is never routed around and never skipped silently, and "chronic" or "pre-existing" is no reason to leave it. Only the person's explicit word to defer turns a block into a tracked deferral, and it is closed with the reason that she decided not to check.
+- A blocked area is stopped and reported with the concrete list of what is missing. It is never routed around and never skipped silently, and "chronic" or "pre-existing" is no reason to leave it; a check run on another stand allowed for it, chosen as the rules below say, is no routing around: its block stays named. Only the person's explicit word to defer turns a block into a tracked deferral, and it is closed with the reason that she decided not to check.
 - When the environments available leave a consequential observation unresolved, ask the person through the `questions-to-person` page; independent work goes on.
+- Another stand in place of the one a check names (busy, down) is chosen before the check runs, never after a result. It must be allowed for that check, by the person's word or by the project's knowledge (a practice you find, read again at use), and equal on what the check depends on: its goal, the build, the settings and flags, the data, the account and its rights. Probe both and compare; a condition unknown or different means not equal. Where a plan names each check's stand, it also names which others may replace it and who allowed each; a check that names none runs only on its own.
+- When a check runs on another stand, keep both facts where the work keeps its results (on a flow, the story record): the stand it ran on, and what kept the planned one out (who held it or what failed, and when you saw it), with who allowed the other. A check that needs its own stand (its settings, its data, its deployment, a defect seen there), or whose other stand differs where it looks, is not closed by a result from elsewhere: it stays open, named with what it waits for, and the work that does not need that stand goes on.
+- A busy or down stand is a reading at a time, not a fact, and so is an equal one: read it again from its source just before you choose, probe both again at use when the choice was made earlier, and use the planned stand once it is free. The project's knowledge keeps which stand may replace which, for what kind of check, and where to read whether a stand is free; never that a stand is busy.
 - How many groups of checks run at once on the stand is the key `parallel_max`: the project's practice or the person's word, else the stage's default.
 - Checks that share a mutable resource (an account, a data set, a results folder) without proven isolation get one `check_group` and run in the order of its check list. The plan's critic judges this.
 - Tell the stand from the product by a second route: before a red is blamed on either, repeat the check another way (a direct call, stand health). A product answer is never a stand block: a wrong status code, a wrong body or a failed assertion is a red.
@@ -22,6 +25,15 @@ You know what stand you are on, whether it is safe to break, and what each check
 - Never switch a branch of a product or tests repository; the build under test is the one the stand runs. A result on a build not identified is no evidence for another build; when identity matters and nothing establishes it, ask.
 
 ## How checked
+Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
+
+- Before step 1, do you know which stand you are on, whether the project marked it safe to break, and what each check needs of it?
+- Does each block name its owner and its remedy in names only, never a value, with what you tried?
+- Was each red told from a stand block by a second route, and is a product answer kept a red?
+- If you used another stand than the one meant: was it allowed for that check and chosen before it ran, compared equal on what the check depends on, are the stand used, what kept the meant one out and when it was seen, and who allowed the other all said, does a check that needs the meant stand stay open, and was a busy stand read again just before you chose?
+
+A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
+
 Not generated yet: the rules your work is checked against will be listed here.
 
 ## Examples
@@ -34,3 +46,8 @@ Product answer or stand block:
 - "The page shows a cookie banner over the Book button. Cleared it, ran the step again: the booking works."
 
 A shared resource: two checks both edit the demo member's profile and the stand has one demo member: one `check_group`, the order of its check list as written.
+
+Another stand in place of a busy one:
+- Weak: "Stand one was busy, so I ran the booking check on stand two: it passes."
+- Good: "Ran the booking check on stand two in place of stand one: stand one was held by the nightly load run at 10:40 and still at 10:55. Stand two is allowed for screen checks by the project's environments page; both run build 4.2.1 with the same flags; its own demo member has the same role."
+- Only stand one will do: "The check is that the payment sandbox flag on stand one is off. Stand two keeps its own flag, so its result says nothing about stand one: the check stays open, waiting for stand one; the rest of the run goes on."

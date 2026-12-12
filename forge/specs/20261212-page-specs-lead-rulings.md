@@ -138,6 +138,12 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   first free launch on a real project waits for item 13. Q6 (a) the Lead adds the FACTORY lines in the landing round.
   Q7 (a) three training packs by the Lead (two measuring projects and one fixture), redaction checked on planted
   secrets. All taken by the Lead; the owner may cancel any.
+- r1 (t-10190PKP, after the r0 review blocker): Q8 (a) the row-13 clause dropped, phase 4 waits for row 13 (errs
+  toward not claiming). Q9 (a) U per row of its C2-6-form key, the story per row of C0-4's table; NO FLOWS gets its
+  own `free` and `factory` arms (K6 holds). Q2 story projects (a) MyBooks and ao3-wrapper, as K1. All recommended
+  options; taken by the Lead; the owner may cancel any.
+- r1 re-review (t-10194PKP, fit_with_fixes): R1 recommended NEW taken by the Lead -- the story bar pairs KNOWLEDGE's
+  `free+factory` runs with NO FLOWS's own `free` runs, per project; applied by the Lead in the spec (m1 and E).
 
 ## Stand-substitution spec (t-10183PKP r0, audit item 16), Lead's rulings 12.12.2026
 
@@ -147,6 +153,8 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   those three lines only). F5 (a) no read_when change. F6 (a) the Lead adds the FACTORY section 10 sentence in the
   landing round. F7 (a) a stand is declared as a variant of key `stand` first. All taken by the Lead; the owner may
   cancel any.
+- r1 re-review (t-10195PKP, fit_with_fixes): R-1..R-3 applied by the Lead (c2, c5, c6, new pair a8, E keys). S1 widened
+  by one more line: Edit y1 writes part3b C4-6's journal kinds list (`stand_substitute`); no other item owns C4-6.
 
 ## Self-check spec (t-10182PKP r0, audit item 12), Lead's rulings 12.12.2026
 
@@ -156,3 +164,10 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   F3 (a) How checked points to the existing Craft self-checks of check-selection, impact-analysis and test-case.
   F4 (a) the stage words in the index's critic criteria stay. All taken by the Lead; the owner may cancel any; the plan
   critic checks F1 against provision 2 and W-81.
+- After the r0 review (blocker, forge/specs/reviews/20261212-page-self-check-review.md): finding 2's open call is
+  taken by the Lead -- item 12 widens its scope to the stand row's `critic_criteria` in `factory/data/craft-pages.yaml`
+  (the same class as p17: item 16's "for item 12" line asks both; one writer, S1 kept, stand.md body stays item 16's).
+  Finding 7 (W-81 `open`) is the Lead's at landing, through the words tool.
+- r1 (t-10193PKP): F5 (a) N1 owns the craft-pages `cost` in forge/mechanisms.json and re-measures it by command in
+  its commit (one road for an index edit). The r1 file (41,969 B) is kept whole: the 40,000 B cap is per draft of one
+  dispatch and a spec part may hold several (CLAUDE.md size caps); the same for the stand spec r1 (41,739 B).

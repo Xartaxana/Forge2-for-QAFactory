@@ -66,6 +66,14 @@ The default form: one line for the change as behaviour; then each place by risk,
 
 ## How checked
 
+Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
+
+- Ask each question under Self-check before you finish, above.
+- Enough evidence for a place: a reference, a call path, a configuration or a record that ties it to the change. Weak: a name match or a guess, and then it is labelled a guess.
+- Does "touches nothing else" give its reason, and is the way the method errs named?
+
+A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
+
 Not generated yet: the rules your work is checked against will be listed here.
 
 ## Examples

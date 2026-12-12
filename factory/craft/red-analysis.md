@@ -94,6 +94,15 @@ The ways to narrow a failure down on this page serve every failure you meet: a r
 
 ## How checked
 
+Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
+
+- Does each red's root cause name the readings weighed and the run, capture or control that rules each out?
+- Did you look at each product red's neighbours before anything was drafted?
+- Do reds with one cause stand as one bug, and is a bug already filed cited, not drafted again?
+- Is each change to a red's test files accounted for, and each suspicion you could not settle listed with why?
+
+A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
+
 Not generated yet: the rules your work is checked against will be listed here.
 
 ## Examples
