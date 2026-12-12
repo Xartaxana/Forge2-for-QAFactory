@@ -50,3 +50,36 @@ owner's words W-521PKP and W-522PKP (below).
 
 One critic per spec (blind to the other critics), then one r2 per spec carrying its critic's findings and the pairs
 received above, then the builders in the R1 order.
+
+## Rulings after the critics (2026-12-12, second pass)
+
+Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-page-review.md,
+-api-and-contract-page-review.md, -test-doubles-page-review.md, -page-sections-review.md (and, when in, the impact-analysis
+review). Every r2 takes its own critic's findings and these rulings.
+
+- R5 no pinned counts. No E key pins an absolute page count, action count or the craft-pages byte `cost`: a key checks
+  the row's presence, its `read_when` ids, its own `actions` rows and its set cells. The landing node of every page
+  spec owns forge/mechanisms.json and re-measures the `cost` by command in its commit; a node that writes set cells
+  owns the part3 file. A set cell edit is written as an insertion ("add `<page>` to the cell of set `<set>`, after
+  `<neighbour>`"), never as a whole-line OLD, so the R1 order cannot stale it.
+- R6 a link lands with the page it points to. A pair whose NEW text links a page lands in the spec of the page it
+  links, whichever page it edits; the earlier ruling R3 is narrowed to this. So: the manual-pass mock pair stays in
+  test-doubles (lands 5th), not test-data; the pointer pair on api-and-contract.md toward test-doubles (OLD "Keeping a
+  team's fakes of another service in line with the real one is test-double work, not covered here.") goes to
+  test-doubles, and the api-and-contract E key on "not covered here" leaves; the real-data link on test-case.md toward
+  test-data goes to test-data; test-data's pairs on bug.md, test-code.md and check-selection.md stay with test-data;
+  impact-analysis's regression.md pairs stay with impact-analysis. A page edited by several specs takes them in the R1
+  order, each OLD re-grepped against the page as the earlier landings left it.
+- R7 one home per seam the critics found.
+  - Idempotency key: home on api-and-contract (what a retry with the same key must do); test-design's "Concurrent and
+    repeated actions" links it, and the sections spec's witness key on "idempotency key" changes to that link.
+  - An older version as the oracle: method home on test-design (sections spec); api-and-contract keeps only what the
+    comparison proves for consumers and links test-design.
+  - Refusal control: check-selection holds the check design (a refusal is two Thens), test-code holds the control that
+    passes without the violated condition; every page that touches refusals (api-and-contract, the permission matrix
+    in test-design) links both, in that order.
+- R8 the free path (P32, owner's words W-521PKP, W-523PKP). A page never assumes a story record: where it says where
+  results go, it says "where the work keeps its results (on a flow, the story record)". A free request has no stage;
+  the agent-led path is the fallback launch of a flow and keeps its stages.
+- R9 store writes. A case, a bug or any project artifact reaches the project's store only after the person approves
+  (the delivery stop on a flow, her word on a free path); every page that updates a project artifact says so.
