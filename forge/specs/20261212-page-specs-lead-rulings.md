@@ -300,3 +300,19 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   causes) is the same class and inside b1's line: the re-review gives its clause and it is closed in this spec, not
   parked. The designer's small choice (a `knowledge:` row that is a YAML map refused, door "quote the row as one
   string") is judged by the re-review.
+
+## Launch-text form spec, after the r1 re-review (fit_with_fixes, forge/specs/reviews/20261212-launch-text-form-r1-review.md)
+
+- R1-R4 applied by the Lead as r1.1 (the review's OLD/NEW, R1's prose lines included); 24 pairs apply on HEAD
+  alone and on the knowledge r1 build, witness PASS on both, FAIL on HEAD (58 lines); refs green. The spec is ready
+  to land after the knowledge spec (K2).
+- R5 (an empty `command_root` and C0-4's byte carry run the source's package from a clone): same class as the arms
+  spec's F1 (what the clone's entry and hook lines are), inside C0-4's passage, so the arms spec closes it with one
+  clause: "an empty `command_root`: the clone's entry and hook lines are the clone's own `register --print` output,
+  never the source's bytes"; no new record.
+
+## Owner's word on the free+pages arm (W-530PKP, 12.12.2026)
+
+- "free+pages убираем, проверяем сразу со страницами и знаниями проекта": a new node, L-429PKP, its own spec
+  (forge/specs/20261212-drop-free-pages-arm-spec.md, designer t-10215PKP) landing after the arms spec, so the
+  running arms review is not changed under it (COORDINATOR: a new owner decision opens a new node).
