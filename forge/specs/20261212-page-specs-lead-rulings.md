@@ -339,3 +339,21 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
 - Full stack on HEAD: knowledge r1.1 (45 pairs) -> launch-text r1.1 (24) -> arms r2.1 (13); all three witnesses and
   the four landed ones PASS; knowledge FAIL on HEAD (96 lines); refs green. All three specs are ready to land as one
   card-edit node (no code), in that order.
+
+## Launch-text gaps r2 spec, the draft's six forks (forge/specs/20261212-launch-text-gaps-r2-spec.md, t-10219PKP)
+
+- Source of the gaps: the hand walk r2 (measure/runs/20261212-l10-tests-stage-prompt-r2/prompt.md, N1-N12, N14) and
+  the three-modes r3 (measure/runs/20261212-three-modes-hand-assembly/r3-story.md, B1-B3); Lead ruling at the walk's
+  accept: same-class residuals are open gaps, not passes.
+- F1 (a): the `debt` words are a build value by the card's word, one home (frame 3 and the amending card).
+- F2 (a): `record.py show <ids>` through `load`. The brief's non-goal "no new mechanism" is ruled not breached: a
+  read verb over the one existing reader is a small helper of the record form (FACTORY.md, minimum code), and option
+  (b) would open a second road to the record that errs toward a dead row read as live.
+- F3 (a): the brief tells what is: no measured caps on the agent-led path, write scope by A12's no-env clause.
+- F4 (b), against r3's (a): `FACTORY_STORY=<id>` on every factory command of the brief, one road for every tool
+  (the env a launch gives), closing the same gap in `record.py`; `get` gains no `--story` flag.
+- F5 (a): every launch but a critic's writes knowledge, the case author included.
+- F6 (a): `stale` printed beside `set` and `add`.
+- Lead build: 28 pairs applied on a scratch copy of HEAD; its witness PASS on the build, FAIL on HEAD; the seven
+  earlier witnesses (knowledge-area, launch-text-form, c04-new-arms, comparison-run, stand-substitution,
+  page-self-check, free-path-blocks) PASS on the build. Next: the plan critic.
