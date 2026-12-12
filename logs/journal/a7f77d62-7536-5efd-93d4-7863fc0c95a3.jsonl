@@ -516,3 +516,4 @@
 {"ts": "2026-12-12T12:10:57Z", "task": "t-10184PKP", "event": "dispatch", "by": "lead", "note": "role:designer handle:af07851d465d77cb7 node: L-424PKP"}
 {"ts": "2026-12-12T12:10:57Z", "task": "t-10183PKP", "event": "dispatch", "by": "lead", "note": "role:designer handle:acd73d0abc4b6cab7 node: L-424PKP"}
 {"ts": "2026-12-12T12:11:53Z", "task": "L-424PKP", "event": "dispatch_skipped", "by": "lead", "note": "builder: one-line fix of the assignments.yaml mechanism row detector; it blocks the merge of PR 91 (size red on the PR run)"}
+{"ts": "2026-12-12T12:14:46Z", "task": "", "event": "ask_owner", "by": "lead", "note": "slug: free-request-check; how the agent is checked on a free request: (a) read trace by hook vs path line, (b) independent critic for weighty results, (c) averages only; Lead recommends (a)+(b)"}
