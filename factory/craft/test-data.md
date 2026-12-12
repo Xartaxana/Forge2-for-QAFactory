@@ -69,6 +69,15 @@ Forms on this page (the naming pattern, whether cleanup is required, the allowed
 
 ## How checked
 
+Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
+
+- Does each check run on data it made, or on a type the project declared shared, never on an existing record, the first of a type or a guessed id?
+- Is any production id, environment constant, credential, saved session or real person's data in a test, case, fixture or artifact? Masked data a key still links to a person counts as real.
+- Does cleanup delete only the ids the check's own setup returned, children first, and report each failed delete?
+- Do created names follow the project's pattern, or are they unique per run and worker, and is the seed of random data in the run's output?
+
+A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
+
 Not generated yet: the rules your work is checked against will be listed here.
 
 ## Examples

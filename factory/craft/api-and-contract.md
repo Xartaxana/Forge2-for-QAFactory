@@ -67,6 +67,15 @@ The checks above hold for every style; what differs is where the answer sits. Re
 
 ## How checked
 
+Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
+
+- For each changed operation, did you take each item of the list (result code, shape, error answer, who may call, another user's object, a repeated call, a list, limits, across calls) or say why not?
+- Does each expected answer come from the requirement or the published description, never from what the interface answers today?
+- Is each change to an interface others use named compatible or breaking, with the consumers it reaches?
+- Weak: an access rule checked with one account where roles or owners are named; a status-only check where an error can ride in a success answer.
+
+A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
+
 Not generated yet: the rules your work is checked against will be listed here.
 
 ## Examples

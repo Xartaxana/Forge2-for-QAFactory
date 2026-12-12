@@ -89,6 +89,13 @@ Ask each of these of your own plan, as the critic will:
 
 ## How checked
 
+Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
+
+- Ask each question under Self-check before you finish, above. Where one names another page, the story or a hand-over, ask instead: does a check on a high rung say why no lower level can observe it, does each technique you used name its occasion in the request or the product, and does one requirement followed from its source reach its check and Then with no word lost?
+- Enough for a check: a Then that fails when its hypothesis's defect is planted, from a source you can quote. Weak: a Then that held before the change, or one whose source is the code.
+
+A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
+
 Not generated yet: the rules your work is checked against will be listed here.
 
 ## Examples

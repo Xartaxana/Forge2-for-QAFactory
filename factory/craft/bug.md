@@ -78,6 +78,15 @@ A request to re-check open bugs that have stood a long time. The person's word c
 
 ## How checked
 
+Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
+
+- Could a stranger replay it from its stated start: the steps, the expectation with its source, what happened, the evidence and the failing test or why there is none?
+- Is the damage said as who loses what, with no "may", and does its origin rest on a run or a record, or say it cannot be established?
+- Verifying a fix: does a confirmed verdict rest on both runs and the checks of what the fix touched, and does a report that did not reproduce name the conditions tried, the build and what stayed untried?
+- Is it still a draft, nothing sent outward or closed without the person's permission?
+
+A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
+
 Not generated yet: the rules your work is checked against will be listed here.
 
 ## Examples

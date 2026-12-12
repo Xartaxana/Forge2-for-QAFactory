@@ -31,6 +31,14 @@ Where bugs hide in a live flow: the places are listed once on the `test-design` 
 - A cell that violates its oracle is answered as the place's outcome allows: a bug where your stage writes bugs, otherwise asked. It is never left in prose only, and the deep look files no bug on its own. Before you hand a breach on, narrow it down as the `red-analysis` page says: cut it, repeat it, say its worst effect.
 
 ## How checked
+Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
+
+- Did each attempt break the flow the way a user's world does (a dependency fails, a reload in the middle of a save), not only as the requirements list?
+- Is each look a row made as you went, every place you opened answered, and a look that found nothing given what was tried?
+- Are what slowed or blocked you and what was left unwalked said?
+
+A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
+
 Not generated yet: the rules your work is checked against will be listed here.
 
 ## Examples

@@ -15,6 +15,15 @@ Each check sits at the lowest level that can observe the behaviour through a sta
 
 ## How checked
 
+Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
+
+- Does each check sit at the lowest level that can observe its behaviour through a stable interface, with a reason where it sits higher?
+- Is each level word of the project mapped to a rung?
+- Was a level the project lacks asked once, with the reason, and the answer followed?
+- Are checks that differ by one branch merged?
+
+A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
+
 Not generated yet: the rules your work is checked against will be listed here.
 
 ## Examples

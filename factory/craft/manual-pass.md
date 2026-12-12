@@ -27,6 +27,15 @@ Forms on this page (the report's shape, where evidence lives, the capture comman
 
 ## How checked
 
+Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
+
+- Does every verdict quote a capture of this attempt, and every pass a quote per Then and its completion proof?
+- Is every oddity met on the way written down?
+- Was a message a person must read judged as read, its duration measured, not by its presence?
+- Is anything reported as checked that did not run, and are what slowed or blocked you and what was left unwalked said?
+
+A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
+
 Not generated yet: the rules your work is checked against will be listed here.
 
 ## Examples

@@ -33,6 +33,14 @@ A person's direct request to run regression is a free request: keep to the scope
 
 ## How checked
 
+Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
+
+- Does each place on the list say how it may suffer, what checks it today and what that needs of a stand, and does a place nothing checks stay on the list with how to check it?
+- Is "no regression" given with its reason?
+- On a run: does it name its build and its baseline run, or that there is none, sort every red against that run, count a red as known only with its bug, and say what did not run?
+
+A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
+
 Not generated yet: the rules your work is checked against will be listed here.
 
 ## Examples
