@@ -171,3 +171,171 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
 - r1 (t-10193PKP): F5 (a) N1 owns the craft-pages `cost` in forge/mechanisms.json and re-measures it by command in
   its commit (one road for an index edit). The r1 file (41,969 B) is kept whole: the 40,000 B cap is per draft of one
   dispatch and a spec part may hold several (CLAUDE.md size caps); the same for the stand spec r1 (41,739 B).
+
+## C0-4 new arms spec (t-10200PKP r0, L-428PKP), Lead's rulings 12.12.2026
+
+- Q1 (a) `skills: none` refused while no flow skill ships; NO FLOWS waits, recorded `not run: no flow skill shipped`.
+  Q2 (a) the record keeps its mode, a `passes` row in any record of the clone unscores the run. Q3 (a) a `knowledge:`
+  key in each `project.yaml`, written before C4-7's runs. Q4 (a) the bytes `context --free` printed, cut at the fence.
+  Q5 (a) `arm.py launch` runs `start --route none --follows story`. Q6 (a) and Q7 (a): this spec writes the two pairs
+  itself (C4-1 chosen-cause clause; C4-7 K6 "but those C0-4's ARMS cells let differ"), S1 widened by those two lines;
+  item 15 and its passages are landed, no other owner. All recommended; taken by the Lead; the owner may cancel any.
+
+## Doc-only wave seams (12.12.2026, owner's word "доделываем всё что можно в облаке без написания кода")
+
+- K1 two parallel designers, one writer per passage. Knowledge spec (L-418PKP, L-419PKP, L-420PKP): C3-6 whole, C3-1
+  N6 writer-bound list, C3-2's knowledge-block sentences only, C4-1's brief knowledge clause, C4-12's onboarding
+  areas question. Launch-text spec (L-415PKP, pointer spec F7 gaps 7, 9, 10, 13-18, 20): C3-2's other passages,
+  assignments.yaml rows, launch template and printed keys. A need in the other's passage is a `for <spec>:` line.
+- K2 landing order: knowledge spec first (part3 C3-6 and C3-1 first), then launch-text.
+- K3 L-409PKP (non-functional pages) waits for the first working version (W-505PKP); L-404PKP waits for a person-portion
+  design; L-150, L-12 need code or an app action: not in this wave.
+
+## Launch-text form spec (t-10203PKP r0, L-415PKP), Lead's rulings 12.12.2026
+
+- Q1 (a) the spec owns the frame passages (f1-f3) and the C4-1 and C4-5 passages for gaps 9, 13, 16, 17, 18 (m1-m6):
+  no other wave spec writes them. K1 seam: m3 edits the C4-1 brief's caps-and-write-scope phrase, the knowledge spec
+  owns the brief's knowledge clause; by K2 the knowledge spec lands first and m3's OLD is re-hit on that HEAD at
+  landing (a miss is a stop, not a rewrite).
+- Q2 (a) line forms as `context.py` constants quoted in C3-2. Q3 (a) the frame rule `factory <x>`, one `factory =`
+  line; C1-8's pending C4-1 `PATH` sentence is applied in the same landing (0 hits in part3b at HEAD: the builder
+  writes it from part2 C1-8 verbatim). Q4 (a). Q5 (a) no `after_critic` field. Q6 (a). Q7 (a) whole text as the first
+  message, `prompt_via`. Q8 (a) one counter. Q9 (a) printed keys by C3-6 `readers`. Q10 (a). Q11 (a) load line on
+  stdout alone. All recommended; taken by the Lead; the owner may cancel any.
+- Pair form, read by the Lead's scratch build: "NEW: OLD + ``x``" = OLD, one space, x; the plan critic checks that
+  reading against every such pair.
+
+## Knowledge-area spec (t-10202PKP r0, L-418PKP, L-419PKP, L-420PKP), Lead's rulings 12.12.2026
+
+- Q1 (a) a story's area is an `area` field on its live `understanding` row. Q2 (a) K1 widened by the two clauses
+  (frame 2g `area` field and retire row; C3-1 `understanding.area`): the fix round after the plan critic writes them
+  as pairs. Q3 (a) supersede rights by rank (a found source never over a person row). Q4 (a) retire covers entries and
+  key value rows. Q5 (a) no `areas` key. Q6 (a) narrower first. Q7 (a) the Lead adds two Russian lines to
+  forge/FACTORY.md section 7 in the landing round. Q8 (a) a `cases` write with no launch env accepted, the residual
+  named. All recommended; taken by the Lead; the owner may cancel any.
+- Size: r0 is 46,544 B, over the 40,000 B draft cap by 6.5 KB (the designer hit its token cap at hand-back, the
+  draft is whole: 33 pairs apply, witness PASS on a scratch build, FAIL on HEAD). Kept whole for the critic: a split
+  costs a fresh designer round with no content gain. The fix round writes its pairs as a separate r1 draft section,
+  under the cap on its own. Decided by the Lead; recorded here, not parked.
+- Stacking (K2): on a scratch build with this spec applied first, the launch-text spec's 18 pairs still apply (m3's
+  OLD hits once) and both witnesses PASS; the landed siblings' witnesses are unchanged.
+
+## C0-4 new arms spec, after the r0.1 review (blocker, forge/specs/reviews/20261212-c04-new-arms-review.md)
+
+- F1 taken as the review's recommended fix: the factory entry line is the bytes the source's `register --print`
+  prints, carried into the clone's entry place; never `register --write` (HP-1b keeps her `write`). Not taken: an
+  operator-written `hook_registration` answer (P13).
+- F2 taken as the review's alternative, which narrows ruling Q6: the caller names the agent-led path only in
+  `mode: comparison` on a PROVED launch; in live and night the path stays the fallback of a flow the harness cannot
+  launch (W-523PKP, FACTORY.md section 5). F10 then closes with both FACTORY.md lines true.
+- F3, F4 and the non-blocking F5-F13 taken as written. F4's seam with the knowledge spec (K1): the free print keeps
+  its fence line first and the common knowledge line right after the entries, so that spec's `areas:` line falls
+  inside the cut; the knowledge spec's critic and fix round keep that order.
+- The fix round is a fresh designer carrying the spec, the review and these lines; a critic re-review reads the fix
+  diff and the verdict (`re-review: blocker`).
+
+## Knowledge-area spec, after the r0 review (blocker, forge/specs/reviews/20261212-knowledge-area-review.md)
+
+- F1, F2, F5 taken as the review's fixes: the fix-round relaunch at `reds` (A1 kind `fix_round`) and the case
+  author's `fix_round` launch named in n1, n3 and n4; a story reads its area row only once its G1.P closed
+  `answered` with that `understanding` row live (her confirmation, so a found judgment never selects her rights:
+  frame 2g ADOPTION, P27), before that or waived the common row; `load(story=None)` takes the caller's story, then
+  `FACTORY_STORY`, then none.
+- F3, F4, F7-F11 taken as written; F6 gives the Q2 pairs (frame 2g, C3-1 `understanding.area`) the fix round writes.
+- From the arms review F4 (K1 seam): the free print keeps its fence line first and the common knowledge line right
+  after the entries, so the `areas:` line falls inside the cut; the r1 keeps that order and says so in c1.
+- The review runs about 2,400 words against the critic's 1,800-word cap, most of it OLD/NEW pairs the DoD asked for:
+  taken, not returned.
+- The fix round is a fresh designer carrying the spec, the review and these lines; a critic re-review reads the fix
+  diff and the verdict (`re-review: blocker`).
+
+## Launch-text form spec, after the r0 review (blocker, forge/specs/reviews/20261212-launch-text-form-review.md)
+
+- F1 taken: C1-8's anchor misses part3b at HEAD (0 hits, checked by the Lead), so Q3 is applied by the spec's own
+  pairs m7 and m8, not by a builder writing C1-8 verbatim; Q3's line in these rulings reads "m7, m8 write it".
+- F2 taken, widening Q1 by one clause: the spec owns the C4-2 critic-launch clause (pair c1 in the review) so
+  `critic.py` launches take the same env, `FACTORY_AGENT`, `PATH` and load lines (one launcher road, P31); no other
+  wave spec writes C4-2 (the arms and knowledge specs hold no C4-2 pair, checked by the Lead).
+- F3, F4 and the non-blocking F5-F13 taken as written.
+- The fix round is a fresh designer carrying the spec, the review and these lines; a critic re-review reads the fix
+  diff and the verdict (`re-review: blocker`).
+
+## C0-4 new arms spec, after the r1 re-review (blocker, forge/specs/reviews/20261212-c04-new-arms-r1-review.md)
+
+- R1 (a): every `knowledge:` row is a prose entry written by `add --applies all --scope project`, never `set`, so
+  every row lands in the block `context --free` prints and in its sha256 (one road for the knowledge bytes; no row
+  sets a key or a right, P13). The `for the knowledge spec (K1)` line names the `--by` value of an operator writer.
+- R2 taken: a `--follows` call that meets none of b1's causes is refused, door "start the flow by its route"; one E
+  key and one section 4 row. R3 taken as written.
+- R4: r1 (54,967 B) kept whole as the knowledge spec was; r2 writes only its own delta section, under the cap.
+- Count (COORDINATOR, Escalation): this is the card's second fix round; the r1 blocker came from the review's own
+  r0.1 fix text (R1) and its other findings closed, so the round is converging; a third blocker goes to the
+  Architect.
+
+## Launch-text form spec r1 (t-10209PKP), Lead's notes 12.12.2026
+
+- Scratch build: 22 pairs apply on HEAD alone and on top of the knowledge spec r0; witness PASS on both, FAIL on
+  HEAD (55 lines). The file is 45,214 B, rewritten whole; the r1 section is its own delta, kept as for the other two.
+- Sibling of F1 (the designer's similar line): C1-8's other pending sentence, the C4-5 hook-command one, has 0 hits
+  in part3b either. Same class (C1-8's Lead-applied sentences never applied), same owner: this spec owns C4-5 (m4-m6),
+  so the re-review judges a pair for it and the next round of this spec writes it; no new record.
+- For the knowledge spec (K1): the `--by` value of a writer with no launch (the agent-led brief, `--free`, the
+  measuring operator's `prepare`) is C3-6's to name; the arms r1 re-review R1 asks the same.
+
+## Knowledge-area spec r1 (t-10208PKP), Lead's notes 12.12.2026
+
+- Scratch build (apply.py extended to g = frame spec, u = part3, inserts indented as the anchor line): 43 pairs
+  apply on HEAD, witness PASS, FAIL on HEAD (92 lines); stacked with the launch-text r1 (22 pairs) and the arms r1
+  (12 pairs) all apply, knowledge and launch-text witnesses PASS, landed siblings PASS. File 66,603 B, edited in
+  place; kept whole as ruled for the other two.
+- F11 read by the designer as one verb `stale` (C3-1's), `retire` renamed: taken.
+- F2's `for C3-5` clause: K1 widened by it (no other wave spec writes C3-5): the re-review gives its OLD/NEW pair
+  and the spec carries it in its next round or by the Lead's fix at fit_with_fixes.
+
+## C0-4 new arms spec r2 (t-10211PKP), Lead's notes 12.12.2026
+
+- Scratch build: 12 pairs apply on HEAD, witness PASS, FAIL on HEAD (41 lines); on the full stack (knowledge r1 ->
+  launch-text r1 -> arms r2) all three witnesses PASS and the four landed siblings PASS.
+- The designer's sibling of R2 (`start --route none` with no `--follows` on a PROVED launch, meeting none of the
+  causes) is the same class and inside b1's line: the re-review gives its clause and it is closed in this spec, not
+  parked. The designer's small choice (a `knowledge:` row that is a YAML map refused, door "quote the row as one
+  string") is judged by the re-review.
+
+## Launch-text form spec, after the r1 re-review (fit_with_fixes, forge/specs/reviews/20261212-launch-text-form-r1-review.md)
+
+- R1-R4 applied by the Lead as r1.1 (the review's OLD/NEW, R1's prose lines included); 24 pairs apply on HEAD
+  alone and on the knowledge r1 build, witness PASS on both, FAIL on HEAD (58 lines); refs green. The spec is ready
+  to land after the knowledge spec (K2).
+- R5 (an empty `command_root` and C0-4's byte carry run the source's package from a clone): same class as the arms
+  spec's F1 (what the clone's entry and hook lines are), inside C0-4's passage, so the arms spec closes it with one
+  clause: "an empty `command_root`: the clone's entry and hook lines are the clone's own `register --print` output,
+  never the source's bytes"; no new record.
+
+## Owner's word on the free+pages arm (W-530PKP, 12.12.2026)
+
+- "free+pages убираем, проверяем сразу со страницами и знаниями проекта": a new node, L-429PKP, its own spec
+  (forge/specs/20261212-drop-free-pages-arm-spec.md, designer t-10215PKP) landing after the arms spec, so the
+  running arms review is not changed under it (COORDINATOR: a new owner decision opens a new node).
+- Refined the same day by W-531PKP ("Любое плечо должна быть возможность не прогонять в этот или другой
+  эксперимент"): no card edit removes an arm. The designer t-10215PKP was stopped and rejected, no spec written.
+  Arms stay a catalogue in C0-4; an experiment names the arms it runs. Carriers: a line under the comparison spec's
+  arms table (B not run here, C2-7's runs take `free+pages+knowledge`); and at the arms spec's landing the Lead adds
+  one sentence to its ARMS passage: "an experiment names the arms it runs; any arm may be left out, named in its
+  `result.md` as `not run: <why>`". L-429PKP closes with that landing.
+
+## C0-4 new arms spec, after the r2 re-review (fit_with_fixes, forge/specs/reviews/20261212-c04-new-arms-r2-review.md)
+
+- N1, N2, S applied by the Lead as r2.1; N3 taken: S1 widened by one C4-1 test line (pair b3), as Q6 widened it for
+  the clause. Added in the same round: the launch-text r1 review R5 clause and W-531PKP's sentence (arms optional per
+  experiment) in a2, each with an E key. 13 pairs apply on HEAD and on the full stack (knowledge r1 -> launch-text
+  r1.1 -> arms r2.1); all three witnesses PASS; FAIL on HEAD (46 lines); refs green. Ready to land after the other two.
+
+## Knowledge-area spec, after the r1 re-review (fit_with_fixes, forge/specs/reviews/20261212-knowledge-area-r1-review.md)
+
+- R1-R5 applied by the Lead as r1.1 (the critic's own fix script for k1, g5, K14, k5, u1, u4 and E, read before it
+  ran; the prose lines by hand). R2: the `--by` of a writer with no launch is `session` for an agent and the tool's
+  own name for a tool (k5); not the C4-4 literal. R6 taken: k15, `mock_base` readers include `context.py` (closes the
+  launch-text spec's gap 20 half).
+- Full stack on HEAD: knowledge r1.1 (45 pairs) -> launch-text r1.1 (24) -> arms r2.1 (13); all three witnesses and
+  the four landed ones PASS; knowledge FAIL on HEAD (96 lines); refs green. All three specs are ready to land as one
+  card-edit node (no code), in that order.
