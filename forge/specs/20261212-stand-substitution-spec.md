@@ -2,6 +2,8 @@
 
 ## Revision r1
 
+r1 Lead edit after re-review t-10195PKP: R-1 one `stand_substitute` per V -> c2, c5, E; R-2 new pair a8 (BUILD RULE) -> E; R-3 c6 NEW as a double-backtick span.
+
 Review forge/specs/reviews/20261212-stand-substitution-review.md (rulings F1-F7 all (a)), each fix as written: F-1 -> build equal at use, probe at use, rows, residual -> a2, c2, p3, a4, a5, c4, c5, section 1, E; F-2 -> `stand_substitute` in C4-6 -> c1, y1, N1 owns, E; F-3 -> c2, E; F-4 -> c6, E; F-5 -> a6, section 1, E; F-6 -> a2, E; F-7 -> section 1, a2 FACTS, a4, E; F-8 -> section 1 Edges; F-9 -> B Form; F-10 -> Readers.
 
 ## Revision r0
@@ -135,13 +137,17 @@ NEW: `` which variant may replace which for a check -> her word (`answer:<qid>`)
 OLD: `on a variant with no build source it counts greens as a free agent would, named "build not identified".`
 NEW: `on a variant with no build source it counts greens as a free agent would, named "build not identified". On another stand it asks, as a careful free agent does, whether that stand is allowed and equal before the check and says which stand it used and why; the record keeps the planned variant, so a check that needs it is never closed from elsewhere.`
 
+### Pair a8: part4-2, the stand-probe card, Delivers (BUILD RULE meets the SUBSTITUTE RULE; r1 re-review R-2)
+OLD: `another variant's measured build changes nothing for it.`
+NEW: `another variant's measured build changes nothing for it, save the named variant's for a row run in place of it (SUBSTITUTE RULE).`
+
 ### Pair c1: part8, the one-launch card, amends line (the page rule list)
 OLD: ``key `stand` `sharing` stays per lease unit (LEASE UNIT, (b)), never per resource;``
 NEW: ``key `stand` `sharing` stays per lease unit (LEASE UNIT, (b)), never per resource; a check runs on another stand only when it was allowed for it and compared before the check, the stand used and what kept the planned one out are kept, a check that needs its own stand stays open, and a busy reading is read again at use (audit fixes plan item 16; the record side: A9 SUBSTITUTE RULE); C4-6 journal kind `stand_substitute`;``
 
 ### Pair c2: part8, the one-launch card, (b) STAND LEASE, the SUBSTITUTE take
 OLD: `While one group waits, independent work can proceed.`
-NEW: ``While one group waits, independent work can proceed. SUBSTITUTE (audit fixes plan item 16; the record side and the counting: A9 SUBSTITUTE RULE). At S5 (i), before the busy road, for each busy unit U of this take: when every check of this work that names U lists in `substitutes` a variant whose unit V is free and `known` at this take, the launch takes V in place of U (per check its first such entry in list order, so one work may take several units; all or none, as above, in the same L2 hold), journals `stand_substitute` {U, V, checks, `obstacle`: `<U> held by <story>/<stage>[/<group>] since <ts>; read <ts>`}, and its block says `stand <U> busy (<obstacle>); checks <ids> run on <V>, listed for them: probe <U> and <V> (stand.py probe), then run with --variant <V> --in-place-of <U> --obstacle "<obstacle>"`. U is read first at every take, so a U freed since the last take is taken and no substitute is used. Not taken: a V `unknown` (its own reset road, (c)), busy, or not declared -- the busy line names it and its state; a work with one check naming U and listing none (only U will do) -> the busy road whole, `stand_wait`, then `stand_busy` (residual named: a group mixing both waits whole; its planner may split it). Nothing is asked for a listed substitute: it was allowed before the check, so comparison and night take it as any run. A down U (not held, failing its probe) is the performer's: a run on V as on any unheld unit, with A9's flags.``
+NEW: ``While one group waits, independent work can proceed. SUBSTITUTE (audit fixes plan item 16; the record side and the counting: A9 SUBSTITUTE RULE). At S5 (i), before the busy road, for each busy unit U of this take: when every check of this work that names U lists in `substitutes` a variant whose unit V is free and `known` at this take, the launch takes V in place of U (per check its first such entry in list order, so one work may take several units; all or none, as above, in the same L2 hold), journals one `stand_substitute` per V taken {U, V, its checks, `obstacle`: `<U> held by <story>/<stage>[/<group>] since <ts>; read <ts>`}, and its block says `stand <U> busy (<obstacle>); checks <ids> run on <V>, listed for them: probe <U> and <V> (stand.py probe), then run with --variant <V> --in-place-of <U> --obstacle "<obstacle>"`. U is read first at every take, so a U freed since the last take is taken and no substitute is used. Not taken: a V `unknown` (its own reset road, (c)), busy, or not declared -- the busy line names it and its state; a work with one check naming U and listing none (only U will do) -> the busy road whole, `stand_wait`, then `stand_busy` (residual named: a group mixing both waits whole; its planner may split it). Nothing is asked for a listed substitute: it was allowed before the check, so comparison and night take it as any run. A down U (not held, failing its probe) is the performer's: a run on V as on any unheld unit, with A9's flags.``
 
 ### Pair c3: part8, the one-launch card, the busy step of the take
 OLD: ``(i) busy (the sharing rule; a live launch holding an `unknown` unit is its sole holder, so it is busy too) -> L3 `stand_wait` once per wait;``
@@ -153,11 +159,11 @@ NEW: ``a claim with no `kind` -> a performer's. K18 (audit fixes plan item 16) `
 
 ### Pair c5: part8, the one-launch card, test
 OLD: `` `one` busy, wait 1800/1801 s, ``
-NEW: `` `one` busy, wait 1800/1801 s, substitute {a listed free `known` one taken with `stand_substitute` before `claim`, the named unit free again -> it is taken, an `unknown` or busy substitute not taken, a mixed group waits whole, comparison takes it asking nothing, `stage` redeployed after the listing -> the block asks the probe of both} (K18; audit fixes plan item 16), ``
+NEW: `` `one` busy, wait 1800/1801 s, substitute {a listed free `known` one taken with `stand_substitute` before `claim`, the named unit free again -> it is taken, an `unknown` or busy substitute not taken, a mixed group waits whole, comparison takes it asking nothing, `stage` redeployed after the listing -> the block asks the probe of both, two checks listing different free substitutes -> both taken in one hold, one `stand_substitute` each} (K18; audit fixes plan item 16), ``
 
 ### Pair c6: part8, the one-launch card, project differs
 OLD: `Comparison and night -> a busy or unknown stand stops the target, named (Ж).`
-NEW: `Which stand may replace which for a check -> her word or a project knowledge entry, listed per check by its planner (A9 SUBSTITUTE RULE), never the factory's; a listed substitute is taken in comparison and night too (allowed before the run). Comparison and night -> a busy or unknown stand with no listed substitute free and `known` at the take stops the target, named (Ж).`
+NEW: `` Which stand may replace which for a check -> her word or a project knowledge entry, listed per check by its planner (A9 SUBSTITUTE RULE), never the factory's; a listed substitute is taken in comparison and night too (allowed before the run). Comparison and night -> a busy or unknown stand with no listed substitute free and `known` at the take stops the target, named (Ж). ``
 
 ### Pair c7: part8, the one-launch card, free agent
 OLD: `a torn run costs a reset or one question, never a silent green.`
@@ -230,14 +236,15 @@ td-1/witness.py: `present` lowercase substring, `gone` exact absent, `absent_re`
    "substitute flags {",
    "which variant may replace which for a check",
    "where a stand's busy state is read -> the lease at the take (a29)",
-   "whether that stand is allowed and equal before the check"
+   "whether that stand is allowed and equal before the check",
+   "save the named variant's for a row run in place of it (substitute rule)"
   ]
  },
  "forge/specs/20261126-forge2-light-factory-spec-part8.md": {
   "present": [
    "a check runs on another stand only when it was allowed for it and compared before the check",
    "substitute (audit fixes plan item 16; the record side and the counting",
-   "journals `stand_substitute`",
+   "journals one `stand_substitute` per v taken",
    "u is read first at every take",
    "only u will do",
    "per check its first such entry in list order",
@@ -246,6 +253,7 @@ td-1/witness.py: `present` lowercase substring, `gone` exact absent, `absent_re`
    "the substitute take of (b) first",
    "k18 (audit fixes plan item 16)",
    "substitute {a listed free `known` one taken",
+   "both taken in one hold, one `stand_substitute` each",
    "which stand may replace which for a check",
    "a busy or unknown stand with no listed substitute free and",
    "a busy stand with a listed substitute costs neither"

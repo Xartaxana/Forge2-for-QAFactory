@@ -142,6 +142,8 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   toward not claiming). Q9 (a) U per row of its C2-6-form key, the story per row of C0-4's table; NO FLOWS gets its
   own `free` and `factory` arms (K6 holds). Q2 story projects (a) MyBooks and ao3-wrapper, as K1. All recommended
   options; taken by the Lead; the owner may cancel any.
+- r1 re-review (t-10194PKP, fit_with_fixes): R1 recommended NEW taken by the Lead -- the story bar pairs KNOWLEDGE's
+  `free+factory` runs with NO FLOWS's own `free` runs, per project; applied by the Lead in the spec (m1 and E).
 
 ## Stand-substitution spec (t-10183PKP r0, audit item 16), Lead's rulings 12.12.2026
 
@@ -151,6 +153,8 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   those three lines only). F5 (a) no read_when change. F6 (a) the Lead adds the FACTORY section 10 sentence in the
   landing round. F7 (a) a stand is declared as a variant of key `stand` first. All taken by the Lead; the owner may
   cancel any.
+- r1 re-review (t-10195PKP, fit_with_fixes): R-1..R-3 applied by the Lead (c2, c5, c6, new pair a8, E keys). S1 widened
+  by one more line: Edit y1 writes part3b C4-6's journal kinds list (`stand_substitute`); no other item owns C4-6.
 
 ## Self-check spec (t-10182PKP r0, audit item 12), Lead's rulings 12.12.2026
 
