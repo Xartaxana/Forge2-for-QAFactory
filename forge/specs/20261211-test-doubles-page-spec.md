@@ -1,5 +1,8 @@
 # Spec: the test doubles craft page (t-10149PKP, designer draft r2)
 
+## Revision r3
+- Review forge/specs/reviews/20261212-page-specs-r2-review-a.md (t-10168PKP): 3 -> R9 approval sentence in the mock-base bullet, E `present` key, r2 R9 clause -> A, E, r2; 5 -> map line two leading spaces -> d1
+
 ## Revision r2 (full rewrite: section 1 and most cards change)
 - B1 -> N1 owns part3; the two C3-2 cells are insertions after `automate` (R5); E part3 key; DoD count 2 -> sections 1, D (d4), E
 - B2 -> row in the `read_when` form only; the id `make-doubles` is set here; E keys the row's ids and the action row; the not-landed branch and F1 (b) are dropped -> d2, C, E, Forks
@@ -16,7 +19,7 @@
 - N9 -> criteria 2 and 4 keyed; automate `absent_re` on a trailing blank line; the received test-code pair stays with test-data by R6 (R6 decides over "Received") -> E, Readers
 - N10 -> "the work" for "the story"; the free-path road for the base proposal; results "where the work keeps its results" (R8) -> A, C
 - N11 -> no pinned count left; craft-pages 15079 B; page measured; page-sections named as a future reader -> 1, Readers, Sizes
-- R1 order (5th), R2 own action row, R3/R6 pairs, R5 no counts and insertions, R7 seed/masking homes, R8 free-path wording, R9 base writes (held by "waits for the approval of its root"); R4 the action is a tester action -> 1, A, d2, B, C, D, E
+- R1 order (5th), R2 own action row, R3/R6 pairs, R5 no counts and insertions, R7 seed/masking homes, R8 free-path wording, R9 -> the approval sentence in the mock-base bullet; R4 the action is a tester action -> 1, A, d2, B, C, D, E
 
 Brief: plan forge/specs/20261211-stage-task-and-pages-plan.md (v5; "now" W-518PKP; framework later W-517PKP; rows 8, 14, 25). Recon t-10143PKP. Model: the test-design page spec. Read-when: pointer spec r1 (t-10139PKP). Review: forge/specs/reviews/20261212-test-doubles-page-review.md. Rulings: forge/specs/20261212-page-specs-lead-rulings.md (R1-R9). Text in A-D: English ASCII, LF.
 
@@ -220,7 +223,7 @@ c3 -- `actions`: append the d2 row.
 
 ### Edit d1: part2b, C2-1 statement map
 
-After the line starting `  - test-design (W-505PKP): no digest row` insert ``   - test-doubles (W-518PKP): no digest row; the mock rules of `automate`, `test-code` and `manual-pass` (A7) moved to one page`` (two leading spaces).
+After the line starting `  - test-design (W-505PKP): no digest row` insert ``  - test-doubles (W-518PKP): no digest row; the mock rules of `automate`, `test-code` and `manual-pass` (A7) moved to one page`` (two leading spaces).
 
 ### Edit d3: forge/mechanisms.json, the craft-pages row's `cost`
 

@@ -1,5 +1,9 @@
 # Spec: the test data craft page (t-10146PKP, designer draft r2)
 
+## Revision r3
+
+Review forge/specs/reviews/20261212-page-specs-r2-review-a.md (t-10168PKP): 1 -> REMOVE LINES before the new row, each once in the stand row; DoD "0 after in the stand row" -> d2, 1; 2 -> "the work's results are shown to" (R8) -> d1.
+
 ## Revision r2
 
 Review forge/specs/reviews/20261212-test-data-page-review.md (t-10155PKP); rulings forge/specs/20261212-page-specs-lead-rulings.md. Section 1 changed: full rewrite.

@@ -1,5 +1,9 @@
 # Spec: the case author's craft page `test-case` (t-10150PKP, designer r2)
 
+## Revision r3
+
+Review forge/specs/reviews/20261212-page-specs-r2-review-a.md (t-10168PKP): 4 -> "; the field still shows 9" deleted from step 2; Sizes gives the measured 14,385 B -> d1 Examples, Sizes.
+
 ## Revision r2
 
 Review forge/specs/reviews/20261212-test-case-page-review.md (c1-c9); rulings forge/specs/20261212-page-specs-lead-rulings.md (R1-R9).
@@ -181,7 +185,7 @@ Start: the build under test on the test stand; signed in as a generated member a
 Preconditions: the event -- given by the case itself, created through the API before step 1; the member account -- given by the stand's account.
 Data: seats = 9 (just above the upper edge 8).
 1. Enter the seats value. Expected: the field shows 9.
-2. Press Book. Expected: the booking is refused with a message that names the limit of 8 (requirement 3); the field still shows 9.
+2. Press Book. Expected: the booking is refused with a message that names the limit of 8 (requirement 3).
 3. Open My bookings. Expected: no booking for "Spring concert".
 4. Open the event page. Expected: 20 free seats.
 End: nothing booked; delete the event the case created.
@@ -379,7 +383,7 @@ The H1 key pins the title equal to the row's; the second yaml key pins the row b
 
 ## Sizes
 
-r0 page 13,855 bytes, yaml 15,850 bytes after the row (the critic's build, review trail); r2 page about the same (estimate, not verified: no shell; the builder reports `wc -c`). Read on action (rows 10-12), not at start.
+r0 page 13,855 bytes, yaml 15,850 bytes after the row (the critic's build, review trail); r2 page 14,385 bytes (`wc -c` of the r2 scratch build, review forge/specs/reviews/20261212-page-specs-r2-review-a.md, spot-check 3); r3 deletes 25 bytes from Examples step 2. Read on action (rows 10-12), not at start.
 
 ## Reading trail
 
