@@ -1,5 +1,5 @@
 # card: C1-2
-"""Universality scanner: the one scanner of C1-2, two scans.
+"""Universality scanner: the one scanner of C1-2, three scans.
 
 universality.py [--root D] [--base R] [--update [--record ID]] [--basis]    exit 0 green, 1 red, 2 cannot judge, 3 not judged here
 Names: every name of forge/universality-names.json in factory/tools and factory/hooks, case-insensitive, bounded by any
@@ -7,6 +7,17 @@ non-letter or a camelCase step: lower to upper, or an acronym's end, a capital b
 (JIRAClient = JIRA + Client). So jira_url, run_pytest, python3, PytestRunner and getJiraIssue are flagged (t-1992 N5); a
 common word that is a name errs red, its door an allow row; a name joined to a word with no case step or non-letter errs
 green (pytestish, JIRAAPI, JIRAs).
+Forms (hardcode guard spec N1): the kinds result_place, level, severity and doc_heading of the same list, matched the same way
+(longest token first), in those roots AND in factory/data (names stay out of data: a name's legal home). A level or severity
+token is a site only in a file holding two distinct tokens of its kind (a lone `critical` or `unit` is noise). A line of a
+factory/data file holding the JSON field `default_of` with the value key:<knowledge key> or entry:<project topic> marks the hits
+on that line as a declared default: no site, a `default:` line printed. A malformed `default_of` there is red, hit or not. The
+marker counts in factory/data only: in code the site stays, its door a data row or an allow row. Code checks the marker's
+shape; that its named door exists is the critic's judgment. A token listed under two kinds is refused (exit 2).
+Form misses (green): a single level or severity token in a file; a form not in the lists; a token glued to letters with no case
+step (unittest for unit); a phrase split across lines or spaced other than one space (`left  to you`); a value built from
+pieces ("test" + "-results"); a marker whose named door is false; factory/templates and factory/craft (not scanned: a template
+is the default form itself, craft text is advice); a value read from the environment; docs/ and evidence/ places joined by hand.
 In code, comments and strings. Cyrillic U+0400-U+04FF: every file of factory/ (factory/data is not name-scanned, its text is).
 A file that is not UTF-8 is a red finding naming it (exit 1), as crap, lint and clone report a file they cannot parse.
 An allow row is {file, token, reason}, no line. A row that suppresses nothing is `stale:` and red; one without a reason is red.
@@ -19,7 +30,12 @@ import sys
 import ratchets
 
 REL = "forge/universality-names.json"
-KINDS = ("language", "runner", "framework", "tracker", "case_manager", "harness")
+FORMS = ("result_place", "level", "severity", "doc_heading")  # hardcode guard N1: forms vary between projects
+PAIRED = ("level", "severity")  # a site only in a file holding two distinct tokens of the kind (F2)
+KINDS = ("language", "runner", "framework", "tracker", "case_manager", "harness") + FORMS
+DATA_ROOT = "factory/data"
+MARKER = "default_of: key:<knowledge key> or entry:<project topic>, factory/data only, one per line"
+MARK = re.compile(r'"default_of"\s*:\s*"((?:key|entry)\s*:\s*[A-Za-z0-9_.-]+)"')
 NAME_ROOTS = ("factory/tools", "factory/hooks")
 TEXT_ROOT = "factory"
 SCOPE = [TEXT_ROOT + "/**"]  # one glob for the scan and the --update warning (t-1994 F2)
@@ -33,8 +49,8 @@ EDGE = r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])"
 def basis():
     return {"tool": ratchets.TOOL_VERSION, "python": ratchets.python_minor(),
             "constants": {"kinds": list(KINDS), "match": "non-letter- or camelCase-bounded, case-insensitive",
-                          "cyrillic": "U+0400-U+04FF"},
-            "roots": list(NAME_ROOTS) + [TEXT_ROOT]}
+                          "cyrillic": "U+0400-U+04FF", "paired": list(PAIRED), "marker": MARKER},
+            "roots": list(NAME_ROOTS) + [DATA_ROOT, TEXT_ROOT]}
 
 
 def check_names(names):
@@ -45,6 +61,11 @@ def check_names(names):
             raise ratchets.Refuse("%s: kind %s is outside %s" % (REL, kind, ", ".join(KINDS)))
         if not (isinstance(words, list) and words and all(isinstance(w, str) and w.strip() for w in words)):
             raise ratchets.Refuse("%s: kind %s needs a non-empty list of names" % (REL, kind))
+    own = {}
+    for kind, words in names.items():
+        for w in words:
+            if own.setdefault(w.strip().lower(), kind) != kind:
+                raise ratchets.Refuse("%s: token %s is listed under %s and %s" % (REL, w.strip(), own[w.strip().lower()], kind))
     return names
 
 
@@ -55,30 +76,52 @@ def key_of(row):
     return (file, token.strip().lower())
 
 
-def pattern(names):
-    words = sorted({w.strip() for ws in names.values() for w in ws}, key=len, reverse=True)
+def pattern(words):
+    words = sorted({w.strip() for w in words}, key=len, reverse=True)
     alts = "|".join(map(re.escape, words))
     return re.compile(r"(?:(?<![A-Za-z])|%s)(?i:(%s))(?:(?![A-Za-z])|%s)" % (EDGE, alts, EDGE))  # F8, N5
 
 
-def file_scan(rx, rel, text):
-    """One file's (name sites [((file, token), 'file:line')], Cyrillic findings [(identity, 'file:line')])."""
-    in_names, hits, cyr = rel.startswith(tuple(r + "/" for r in NAME_ROOTS)), [], []
+def marker(line):
+    """(door, malformed) of one factory/data line: the marker's `key:x` / `entry:y` text, or a field of another shape (S9)."""
+    found = MARK.search(line)
+    if "default_of" not in line:
+        return None, False
+    return (re.sub(r"\s", "", found.group(1)), False) if found and line.count("default_of") == 1 else (None, True)
+
+
+def counted(hits):
+    """The hits whose kind needs no pair, or whose file holds two distinct tokens of it; marked hits count toward the two."""
+    seen = {k: {h[1] for h in hits if h[0] == k} for k in PAIRED}
+    return [h for h in hits if h[0] not in PAIRED or len(seen[h[0]]) > 1]
+
+
+def file_scan(rxs, kinds, rel, text):
+    """One file's (sites [((file, token), 'file:line (kind)')], red findings [(identity, detail)], `default:` lines)."""
+    code, data = rel.startswith(tuple(r + "/" for r in NAME_ROOTS)), rel.startswith(DATA_ROOT + "/")
+    rx, hits, red = rxs[0] if code else rxs[1] if data else None, [], []
     for n, line in enumerate(text.split("\n"), 1):
+        at, (door, bad) = "%s:%d" % (rel, n), marker(line) if data else (None, False)
         if CYRILLIC.search(line):
-            cyr.append(("%s::cyrillic" % ratchets.encode(rel), "%s:%d" % (rel, n)))
-        if in_names:
-            hits += [((rel, m.group(1).lower()), "%s:%d" % (rel, n)) for m in rx.finditer(line)]
-    return hits, cyr
+            red.append(("%s::cyrillic" % ratchets.encode(rel), at))
+        if bad:
+            red.append(("%s::default_of" % ratchets.encode(rel), "%s default marker needs key:<key> or entry:<topic>" % at))
+        hits += [(kinds[m.group(1).lower()], m.group(1).lower(), at, door, "default_of" in line) for m in rx.finditer(line)] if rx else []
+    note = " (a default_of marker counts in factory/data only: move the value to a data row)"
+    sites = [((rel, t), "%s (%s)%s" % (at, k, note if mk and not data else "")) for k, t, at, door, mk in counted(hits) if not door]
+    return sites, red, ["default: %s %s -> %s" % (at, t, door) for k, t, at, door, _ in hits if door]
 
 
 def scan(root, a, data):
-    """The name sites and the Cyrillic findings, as one Scan. ratchets.parse_all reads and counts the files (t-1998 F2): a
-    file that is not UTF-8 or cannot be read is a red `cannot parse` finding (exit 1), the run's other findings kept."""
-    rx, files = pattern(check_names(data.get("names"))), ratchets.files_of(root, SCOPE)
-    found, broken, read = ratchets.parse_all(root, files, lambda rel, text: file_scan(rx, rel, text), ratchets.utf8_of)
-    return ratchets.Scan([h for hs, _ in found for h in hs], broken, len(files), read, lines=[],
-                         red=[c for _, cs in found for c in cs])
+    """The sites, the red findings and the `default:` lines, as one Scan. ratchets.parse_all reads and counts the files
+    (t-1998 F2): a file that is not UTF-8 or cannot be read is a red `cannot parse` finding (exit 1), the others kept."""
+    names = check_names(data.get("names"))
+    kinds = {w.strip().lower(): k for k, ws in names.items() for w in ws}
+    forms = [w for k in FORMS for w in names.get(k, ())]
+    rxs, files = (pattern(w for ws in names.values() for w in ws), pattern(forms) if forms else None), ratchets.files_of(root, SCOPE)
+    found, broken, read = ratchets.parse_all(root, files, lambda rel, text: file_scan(rxs, kinds, rel, text), ratchets.utf8_of)
+    return ratchets.Scan([h for hs, _, _ in found for h in hs], broken, len(files), read, lines=[],
+                         red=[c for _, cs, _ in found for c in cs], green=[g for _, _, gs in found for g in gs])
 
 
 def names_removed(old, data):

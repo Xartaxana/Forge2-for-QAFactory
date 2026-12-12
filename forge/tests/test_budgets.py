@@ -6,6 +6,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -48,6 +49,14 @@ def names(allow=(), basis=None):
     return {"forge/universality-names.json": json.dumps(
         {"basis": basis or uni.basis(), "names": {"runner": ["pytest"], "tracker": ["jira"], "framework": ["playwright"]},
          "allow": list(allow)})}
+
+
+FORMS = {"result_place": ["junit.xml", "TestResults"], "level": ["unit", "smoke", "e2e", "e2e_ui"], "doc_heading": ["left to you"]}
+
+
+def forms(kinds=None):  # a list with form kinds beside a name; names() has none, so it also proves "no form kind, no form scan"
+    doc = json.loads(names()["forge/universality-names.json"])
+    return {"forge/universality-names.json": json.dumps(dict(doc, names=dict(doc["names"], **(kinds or FORMS))))}
 
 
 def run(mod, root, *args):
@@ -195,6 +204,47 @@ def test_universality(tmp_path, files, allow, code, has, hasnt):
     assert c == code and all(h in o for h in (has if isinstance(has, tuple) else (has,))) and (hasnt is None or hasnt not in o), o
 
 
+# expected from: hardcode guard spec N1 keys K1-K4 and section 2 (marker form, paired rule, roots); W-540PKP
+D, T = "factory/data/d.yaml", "factory/tools/a.py"
+
+@pytest.mark.parametrize("files, code, has, hasnt", [
+    ({T: "x = TestResultsDir\n"}, 1, "a.py::testresults factory/tools/a.py:1 (result_place)", None),  # K1 camel step
+    ({T: "# LEFT TO YOU\n"}, 1, "(doc_heading)", None),  # K1 case
+    ({T: "a = 'e2e_ui', 'unit'\n"}, 1, "a.py::e2e_ui", "a.py::e2e "),  # K1 longest token first
+    ({T: "a = 'unit'\n"}, 0, "", "a.py"), ({T: "a = 'unit', 'Unit'\n"}, 0, "", "a.py"),  # K2 one distinct token: no site
+    ({T: "a = 'unit', 'smoke'\n"}, 1, "a.py::smoke", None),  # K2 two distinct
+    ({D: '{"w": "unit smoke", "default_of": "key:x"}\n'}, 0, "default: %s:1 unit -> key:x" % D, "new:"),  # K3
+    ({D: '{"w": "unit smoke", "default_of":"entry:y"}\n'}, 0, "-> entry:y", "new:"),
+    ({D: '{"w": "unit smoke", "default_of": "levels"}\n'}, 1, "d.yaml::default_of %s:1 default marker needs" % D, None),
+    ({D: '{"default_of": "levels"}\n'}, 1, "default marker needs", None),  # a malformed marker, hit or not
+    ({D: '{"default_of": "key:x"}\nunit smoke\n'}, 1, "%s:2 (level)" % D, "default:"),  # the line above marks nothing
+    ({T: 'a = "unit smoke"  # "default_of": "key:x"\n'}, 1, "(a default_of marker counts in factory/data only", None),
+    ({D: "r: pytest junit\n"}, 0, "", "new:"), ({D: "r: junit.xml\n"}, 1, "%s:1 (result_place)" % D, None),  # K4
+])
+def test_universality_forms(tmp_path, files, code, has, hasnt):
+    put(tmp_path, dict(forms(), **files))
+    c, o = run(uni, tmp_path)
+    assert c == code and has in o and (hasnt is None or hasnt not in o), o
+
+
+# expected from: hardcode guard spec N1 K7, K8 (one planted run over a copy of the real tree and list: planted N, caught N; the
+# clean-tree half is the exact set) and the plan's success item 1; python is the local minor, the shipped basis names CI's
+def test_universality_planted(tmp_path):
+    here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    shutil.copytree(os.path.join(here, "factory"), tmp_path / "factory")
+    doc = json.load(open(os.path.join(here, "forge/universality-names.json")))
+    put(tmp_path, {"forge/universality-names.json": json.dumps(dict(doc, basis=dict(doc["basis"], python=uni.basis()["python"])))})
+    want = set()
+    for kind in uni.FORMS:
+        for root in uni.NAME_ROOTS + (uni.DATA_ROOT,):
+            toks = doc["names"][kind][:2 if kind in uni.PAIRED else 1]
+            f = "%s/planted_%s.txt" % (root, kind)
+            put(tmp_path, {f: " ".join(toks) + "\n"})
+            want |= {"new: %s %s:1 (%s)" % (ratchets.label((f, t.lower())), f, kind) for t in toks}
+    c, o = run(uni, tmp_path)
+    assert c == 1 and {l for l in o.splitlines() if l.startswith("new:")} == want, o
+
+
 # expected from: B20 part9:130, 139 (basis drift exit 2, another Python minor exit 3); C1-2 part2:100 (kinds); AR-28 (an empty table)
 @pytest.mark.parametrize("data, code, has", [
     ({"basis": dict(uni.basis(), tool="0")}, 2, "basis tool 0 -> 1"),
@@ -203,6 +253,7 @@ def test_universality(tmp_path, files, allow, code, has, hasnt):
     ({"names": {"runner": []}}, 2, "non-empty list"),
     ({"names": {"cook": ["x"]}}, 2, "outside"),
     ({"names": {}}, 2, "never a pass"),
+    ({"names": {"runner": ["junit"], "result_place": [" Junit "]}}, 2, "token Junit is listed under runner and result_place"),
 ])
 def test_names_file(tmp_path, data, code, has):
     put(tmp_path, {"forge/universality-names.json": json.dumps(dict(json.loads(names()["forge/universality-names.json"]), **data))})
