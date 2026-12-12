@@ -1,11 +1,11 @@
 # Spec: the factory's blocks reach a free request, and every path comes back as a path line (t-10160PKP r0, t-10163PKP r1)
 
-Intent: P32 (owner's words W-521PKP), W-522PKP, W-523PKP (the Lead's correction of 12.12.2026). Plan: forge/specs/20261211-stage-task-and-pages-plan.md (its W-521PKP and W-522PKP sections). Work list: L-421PKP, L-422PKP. Form reused, never a second one: forge/specs/20261211-stage-task-pointer-spec.md (the POINTER, `assignments.yaml`, its witness). Recon: forge/specs/recon/20261211-t-10152PKP-project-knowledge.md, forge/specs/recon/20261211-t-10153PKP-stage-record-handover.md. Audit (the Lead's addition): forge/specs/reports/20261212-audit-light-qa-factory.md sections 2, 3, 4, 6, 8. English ASCII, LF.
+Intent: P32 (owner's words W-521PKP), W-522PKP, W-523PKP (the Lead's correction). Plan: forge/specs/20261211-stage-task-and-pages-plan.md (its W-521PKP and W-522PKP sections). Work list: L-421PKP, L-422PKP. Form reused, never a second one: forge/specs/20261211-stage-task-pointer-spec.md (the POINTER, `assignments.yaml`, its witness). Recon: forge/specs/recon/20261211-t-10152PKP-project-knowledge.md, forge/specs/recon/20261211-t-10153PKP-stage-record-handover.md. Audit (the Lead's addition): forge/specs/reports/20261212-audit-light-qa-factory.md sections 2, 3, 4, 6, 8. English ASCII, LF.
 
 designer: this file (r1, for Lead acceptance)
 manifest-skip: carry -- the dispatch says skipped (a designer draft of a spec amending cards, no card carry).
 
-## Revision r1 (forge/specs/20261212-page-specs-lead-rulings.md, section "Free-path spec (t-10160PKP r0), Lead's rulings")
+## Revision r1 (rulings: forge/specs/20261212-page-specs-lead-rulings.md, free-path section)
 
 - F1-F9 ruled (a) -> one line each -> Forks; F2 (a): b3-b7, a1 apply -> Spec edits.
 - F8 (a) -> x1-x4 (C3-3 CLI head, `--outward`, K21, test), b8, b9 (C4-1 plain line, K6), E keys, check, invariant, direction -> 1, Spec edits, E, Readers.
@@ -178,7 +178,7 @@ td-1/witness.py: `present` case-insensitive, `gone` exact, `absent_re` regex; fa
 },
 "forge/specs/20261125-forge2-light-factory-spec-part3b.md": {
 "present": ["knowledge block by its one `context.py` function", "`context.py`'s (c3-2 k17)", "the fallback launch of a flow the harness cannot", "a route (a flow walked without its launcher", "fits -> a free request:", "(none with no `--follows`)", "a free request (c3-2 free path;", "`entry_place` (the file the harness's agent reads", "`entry_place` (c4-5; w-521pkp)", "the profile's `entry_place` is asked", "written in form `line`", "the entry line's place `entry_place` (entry)", "k12 entry: shipped claude-code", "(6) path line (w-522pkp;", "sets a, b, d, e, g, h and p", "k14 path line:", "`file_missing`, `fact_missing`, `permission_missing`, `tool`", "passport, words and path lines only", "} | k14, w-522pkp;", "- forge side (w-522pkp;", "never read as a project without problems", "frequency alone never fixes a flow", "`<work_root>/collect/paths/` (new)", "`exit_check.py --story <id> --outward` (x5 alone", "`exit_check.py --outward` (c3-3 k21)"],
-"gone": ["--stage report --when exit` again", "X5 by `exit_check.py --stage report`", "line from its one `context.py` constant", "brief holding C3-2's common knowledge line", "the agent-led path, taken when", "a request no route fits -> `--route none`", "no route fits, or no host profile", "passport and words only"]
+"gone": ["--stage report --when exit` again", "X5 by `exit_check.py --stage report`", "common knowledge line from its one `context.py` constant", "brief holding C3-2's common knowledge line", "the agent-led path, taken when", "a request no route fits -> `--route none`", "no route fits, or no host profile", "passport and words only"]
 },
 "forge/specs/20261125-forge2-light-factory-spec-part4-2.md": {
 "present": ["`start --route none --follows <route>` when a route fits", "the free request's `factory context --free` (c3-2 free path) and the live decisions duties"],
@@ -201,7 +201,7 @@ Files this spec changes:
 
 Blind spots (critic.md readers line): Grep `(?i)craft-pages|assignments\.yaml|collect/paths|context\.py --free|entry_place|path_line|route none` over READER_ROOTS (`forge/`, `factory/`, `.claude/`, `measure/tools/`, `.github/`, `CLAUDE.md`, `AGENTS.md`): 442 hits in 133 files; less RECORDS (`forge/specs/`, owner-words, worklist, journal) and forge/archive (history): factory/data/craft-pages.yaml 1 (positive control), forge/mechanisms.json 1, forge/tests/test_carry.py 1. Transitive: no page body changes. Built path or name: no factory tool is built (recon t-10153PKP: no factory/tools). Pinned value: the pointer's K16 "byte-equal" now includes `path_line` (p1 says so). Short stem: `route none` searched whole. Stale base: environment check is outside this role's tools -- a tier with Bash is needed.
 
-## Forks (ruled by the Lead 12.12.2026, forge/specs/20261212-page-specs-lead-rulings.md; the options not taken in brackets)
+## Forks (ruled by the Lead 12.12.2026, the rulings file; options not taken in brackets)
 
 - F1 (a) the entry: one line in the harness's instruction file (`entry_place`), placed by `register --write` on her `write` (e1-e6) [not: (b) a session-start hook; (c) START.md only].
 - F2 (a) `start --route none` with no `--follows` stays, an optional record for a free request (b3-b7, a1) [not: (b) removed; (c) C4-1 unchanged].
@@ -219,7 +219,7 @@ S1 entry command `factory context --free` (a C3-2 flag). S2 marker `(light-facto
 
 ## Similar and friction
 
-Similar: forge/FACTORY.md section 2 (N4); C4-5's door "with no story start one (`run_stage.py start --route none`)": true on F2 (a); C4-1's plain line "this is less reliable" on a no-`--follows` record (left: true; b4 drops only her `notice`). Friction: p1, p3, p4, c1 quote the pointer's unlanded NEW text in two files, so N2 waits on its N2 and N2b.
+Similar: forge/FACTORY.md section 2 (N4); C4-5's door "with no story start one (`run_stage.py start --route none`)": true on F2 (a); C4-1's plain line "this is less reliable" on a no-`--follows` record (left: true; b4 drops only her `notice`). Friction: p1, p3, p4, c1 quote the pointer's unlanded NEW text in two files, so N2 waits on its N2 and N2b; p2's anchor line is the split's OLD too (both insert before it).
 
 ## Reading trail
 

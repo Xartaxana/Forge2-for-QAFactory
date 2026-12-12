@@ -165,7 +165,7 @@ NEW: `` - Where the change alters an interface other programs use, check it at t
 OLD: `and say why when you go higher; a check at a high rung names its risk, and a level with no reason is a finding.`
 NEW: `and say why when you go higher; a check at a high rung names its risk, and a level with no reason is a finding. When a check at a high rung fails and no lower check fails with it, look for a lower rung that shows the cause; where one does, add the check there, so the next failure points at the cause and not only at the path.`
 
-### Pair b3: impact-analysis.md, the contracts link (inside the line; R6)
+### Pair b3: impact-analysis.md, the contracts link (inside the line)
 
 OLD: ``Checking the change against the project's contracts is on the `levels` page.``
 NEW: ``Checking the change against the project's contracts is on the `api-and-contract` page.``
