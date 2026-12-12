@@ -15,10 +15,10 @@ Verdict: blocker -- 6 blocking findings; failure_class: spec (finding 1, the rul
 - Small choices: fit_with_fixes -- S3 (9); S1, S2, S4-S8 fit.
 - Sizes: fit -- measured on an applied copy: regression 9491, bug 14907, test-design 18394, craft-pages.yaml 15427 (estimate was 10000/15300/17700/+330).
 - Contradictions K1-K6: fit.
-- one road: fit -- no language, project or case reaches a mechanism; the project's way stays the first road on A and B once 6 lands.
+- one road: fit -- no language, project or case reaches a mechanism.
 - factory node: fit_with_fixes -- `project differs:` and `free agent:` present; the B claim needs 6.
 - VARIETY: fit -- axes walked; nothing read, no tool named.
-- class completeness: one home walked across the 15 pages and the five sibling page specs (idempotency, clock, older clients, baseline, deny cell, attempt matrix, rounding, permission/role matrix); expectation source (P20) walked over every new Rule; project-practice clause walked over every new section; link form walked over every new link.
+- class completeness: one home over the 15 pages and five sibling specs (idempotency, clock, older clients, baseline, deny cell, attempt matrix, rounding, role matrix); P20 over every new Rule; project clause over every new section; link form over every new link.
 - probe: none -- spec gate, no diff and no runner with `--root`.
 
 ## Findings
@@ -49,21 +49,18 @@ Verdict: blocker -- 6 blocking findings; failure_class: spec (finding 1, the rul
 
 ## Seam and class notes
 
-- Kept clean: links to red-analysis (Change one thing per run; halving versions; runs sized to the rate; Quarantine is the person's call), stand (build identity), test-code ("A run is judged by what it ran"), check-selection (refusal; working base; reference), questions-to-person. Each named rule is on its page. Time links test-doubles for the clock and does not restate it. Test-code's "computed from the same input the product used" does not clash with Time's Mistake.
-- Overlap accepted: Concurrent's "a record two people edit" against State transitions' "two writers". It points to who wins; it does not restate the model.
-- The pinned value: "Settings with a few states" has no reader outside the page (the spec's grep, accepted). The owner's "every state" stays verbatim in c2's Rule.
+- Links checked to hold their rule: red-analysis (one thing per run, halving versions, runs sized to the rate, quarantine), stand (build identity), test-code (judged by what it ran), check-selection (refusal, working base, reference), questions-to-person; Time links test-doubles, no restatement. Concurrent's "record two people edit" vs State transitions' "two writers": a pointer to who wins, accepted.
 
 ## Spot-checks
 
-- Every OLD and anchor (16) hits exactly once in its file (occurrence, line-start and whole-line counts). Negative control `ZZQ-no-such-anchor`: 0. The Grep tool confirms b1's OLD at bug.md:7, with the control `the `red-analysis` page` hit at bug.md:31.
-- The craft-pages.yaml OLD lines are the last element of each `critic_criteria`, so D's comma form gives valid JSON (json.load passed on the applied copy).
-- Premise re-run, base counts: red-analysis 1, test-design 2, others 0; control `known-failure`: test-code 2. Reproduced.
-- Premise re-run, readers: `(regression|bug|test-design|red-analysis)\.md` gives craft-pages.yaml plus forge/worklist.yaml and forge/owner-words.yaml, both in dispatch.py RECORDS. Reproduced.
-- Stale base: this clone has no `origin/main` ref. HEAD is b8c9b69c, the dispatch's 809951e4 is an ancestor, and nothing under factory/ changed between them.
-- Money example: 10.05 x 0.85 = 8.5425, so 8.54 and 3 x 8.54 = 25.62; 30.15 x 0.85 = 25.6275, so 25.63. Regression example: 18+20+8 run plus 2 not run = 48. Both correct.
+- 16 OLDs and anchors: each `occ=1` in its file; control `ZZQ-no-such-anchor` 0; Grep tool: b1 OLD at bug.md:7, control `the `red-analysis` page` at bug.md:31.
+- D's OLD lines end each `critic_criteria` list: json.load passes on the applied copy.
+- Premises re-run: base counts (red-analysis 1, test-design 2; control known-failure test-code 2) and readers (craft-pages.yaml; worklist.yaml and owner-words.yaml are dispatch.py RECORDS) reproduce.
+- Stale base: no `origin/main` ref in this clone; HEAD b8c9b69c, 809951e4 an ancestor, no factory/ change between.
+- Examples: 10.05 x 0.85 = 8.5425 -> 8.54, x3 = 25.62; 30.15 x 0.85 = 25.6275 -> 25.63; 18+20+8+2 = 48. Correct.
 
 ## Trail
 
-- Read: the spec whole; the rulings; regression.md, bug.md, test-design.md whole; red-analysis, stand, test-code, check-selection lines by grep; the digest's parts (a)-(c); P20, P24, P27, P32; RULES lines 72, 83; plan row 38; the pointer spec's E `read_when` and actions lines; the sibling specs' F1 (impact-analysis), F5 (test-data), the repeated-call rule and global counts (api-and-contract), and the clock lines (test-doubles).
-- Scripts in /tmp/claude-0/s/677096537136/scratchpad/t-10159PKP-1. `anchors.py` gives every anchor `occ=1`, with the control at `occ=0`. `apply.py` applies A-D to a copy and runs every E key: `skip [] fails 0`. With one pair skipped at a time: a1 1, a2 1, a3 12, a4 1, b1 1, b2 11, b3 1, c1 1, c2 raised (heading missing), c3 1, c4 raised, c5 3, c6 1, d 2.
-- Grep: the six key phrases over the five sibling specs; `production` over RULES and the pages (only "reproduction" hits, so no conflicting rule); `W-496` over forge/tools, forge/tests and factory: 0 (no built check to reuse).
+- Read: spec, rulings, the three pages whole; red-analysis, stand, test-code, check-selection by grep; digest (a)-(c); P20, P24, P27, P32; RULES Universality and terse lines; plan row 38; pointer spec E and actions; sibling specs' F1, F5, repeated-call rule, counts, clock lines.
+- /tmp/claude-0/s/677096537136/scratchpad/t-10159PKP-1: `anchors.py`; `apply.py` (A-D applied to a copy, every E key run): `skip [] fails 0`; one pair skipped: a1 1, a2 1, a3 12, a4 1, b1 1, b2 11, b3 1, c1 1, c2 raised, c3 1, c4 raised, c5 3, c6 1, d 2. absent_re probe: `see t-10139PKP and P27, card C2-5` matches none of the five; `AR-29 D-0060` matches none of bug's.
+- Grep: key phrases over the five sibling specs; `production` over RULES and pages (only "reproduction"); `W-496` over forge/tools, forge/tests, factory: 0.

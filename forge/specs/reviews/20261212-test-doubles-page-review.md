@@ -64,8 +64,7 @@ N11 stale premises (non-blocking). K3/F1/friction "t-10139PKP's E pins `"pages":
 ## Spot-checks
 
 - Every OLD once in its page, 0 elsewhere (trail); controls `### Mocks` 1, `ZZZ-no-such-text` 0; part3 OLDs 1 and 1; part2b anchor 1.
-- A block: 0 bytes > 0x7F; `absent_re` 0 matches; headings in order; every `present` key hits (`checked only on a mock` twice, harmless).
-- Global counts today: each moved phrase only in automate/test-code; a1+t1+a2 remove them all.
+- A block: 0 bytes > 0x7F; `absent_re` 0 matches; headings in order; every `present` key hits.
 - The vocabulary file is absent today; the cited phrase is automate's, carried verbatim -- not new.
 - Base: 809951e4 is an ancestor of HEAD b8c9b69c; `git diff --stat` over factory, part2b, part3, mechanisms.json: empty.
 
