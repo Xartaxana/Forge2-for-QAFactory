@@ -171,3 +171,13 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
 - r1 (t-10193PKP): F5 (a) N1 owns the craft-pages `cost` in forge/mechanisms.json and re-measures it by command in
   its commit (one road for an index edit). The r1 file (41,969 B) is kept whole: the 40,000 B cap is per draft of one
   dispatch and a spec part may hold several (CLAUDE.md size caps); the same for the stand spec r1 (41,739 B).
+
+## Doc-only wave seams (12.12.2026, owner's word "доделываем всё что можно в облаке без написания кода")
+
+- K1 two parallel designers, one writer per passage. Knowledge spec (L-418PKP, L-419PKP, L-420PKP): C3-6 whole, C3-1
+  N6 writer-bound list, C3-2's knowledge-block sentences only, C4-1's brief knowledge clause, C4-12's onboarding
+  areas question. Launch-text spec (L-415PKP, pointer spec F7 gaps 7, 9, 10, 13-18, 20): C3-2's other passages,
+  assignments.yaml rows, launch template and printed keys. A need in the other's passage is a `for <spec>:` line.
+- K2 landing order: knowledge spec first (part3 C3-6 and C3-1 first), then launch-text.
+- K3 L-409PKP (non-functional pages) waits for the first working version (W-505PKP); L-404PKP waits for a person-portion
+  design; L-150, L-12 need code or an app action: not in this wave.
