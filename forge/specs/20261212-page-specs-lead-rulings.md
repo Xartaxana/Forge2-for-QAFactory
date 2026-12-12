@@ -1,0 +1,158 @@
+# Lead's rulings on the page-spec drafts of idea L-415PKP (2026-12-12)
+
+Drafts ruled here (each r0 or its size/heading fix):
+- forge/specs/20261211-test-case-page-spec.md (t-10150PKP)
+- forge/specs/20261211-test-data-page-spec.md (t-10146PKP)
+- forge/specs/20261211-impact-analysis-page-spec.md (t-10148PKP)
+- forge/specs/20261211-api-and-contract-page-spec.md (t-10147PKP)
+- forge/specs/20261211-test-doubles-page-spec.md (t-10149PKP)
+- forge/specs/20261211-page-sections-spec.md (t-10151PKP)
+
+The pointer spec forge/specs/20261211-stage-task-pointer-spec.md (t-10139PKP) is ruled in its own file; its r2 carries its
+review and the audit fixes. The owner's words W-521PKP and W-522PKP land in forge/specs/20261212-free-path-blocks-spec.md
+(t-10160PKP), not in the pointer spec (corrected 12.12.2026).
+
+## Common rulings
+
+- R1 landing order. The pointer spec lands first (its N1). The page specs land after it, one at a time, in this order:
+  test-case, test-data, impact-analysis, api-and-contract, test-doubles, page sections. Each landing writes its
+  craft-pages.yaml row in the `read_when` form only (never `"stages": []`), adds its own `actions` rows, writes its own
+  stage-set cells in part3 C3-2 against the then-current line, re-counts the page and action counts the pointer's
+  witness keys pin, and re-measures the craft-pages `cost` in forge/mechanisms.json. Every fork about landing order or
+  counts resolves to this rule.
+- R2 content brings its own pointer line. A spec that brings new content adds the action rows and `read_when` ids that
+  reach it; the pointer spec is not reopened for them.
+- R3 seams. A change to a page that another spec owns is handed to that spec as an OLD/NEW pair and applied in that
+  spec's r2, after its critic. No spec writes another spec's page. The pairs handed now are listed under each spec.
+- R4 the free path (owner's words W-521PKP, now principle P32 in forge/PRINCIPLES.md). The factory supplies blocks to
+  any path the agent builds; a flow is a fixed path of them. The same pointer reaches a free path (pointer r2). So a
+  page's actions are worded as tester actions that make sense outside any stage ("prepare test data", not "stage 4
+  step 2").
+
+## Per spec
+
+- test-case (t-10150PKP): F1-F4 (a); F5 by R1; F6-F8 (a). Its edit id renamed `p1` stands.
+- test-data (t-10146PKP): F1 by R1; F2 (a), this spec writes the four set cells; F3 (a); F4 (a); F5 (a): the pointer
+  pairs go to their owners in r2 -- bug.md to t-10151PKP, test-code.md to t-10149PKP, check-selection.md to t-10148PKP;
+  F6 (a). Received for its r2: test-doubles F5, the manual-pass mock line pair.
+- impact-analysis (t-10148PKP): F1 (a), the regression.md pair goes to t-10151PKP's r2; F2 (a); F3 (a), written by this
+  spec (R2); F4 by R1; F5 (a), this spec writes the `plan` set cell; F6 (a). Received for its r2: test-data F5, the
+  check-selection pointer pair.
+- api-and-contract (t-10147PKP): F1 (a); F2 by R1; F3 (a), this spec writes the `plan` and `tests` cells; F4 (a); F5 (a);
+  F6 (a).
+- test-doubles (t-10149PKP): F1 by R1; F2 (a); F3 (a), this spec writes the two C3-2 cells; F4 (a), lands after
+  api-and-contract (R1 order); F5 (a), the pair goes to t-10146PKP's r2; F6 (a). Received for its r2: test-data F5, the
+  test-code pointer pair.
+- page sections (t-10151PKP): F1 (b) by R2, this spec adds the `reproduce-report` action and both `read_when` ids;
+  F2 (a); F3 (a); F4 (a); F5 by R2, this spec adds `stand` to `run-regression`; F6 (a); F7 (a). Received for its r2:
+  impact-analysis F1, the regression.md radius pairs; test-data F5, the bug.md masking pointer pair.
+
+## Next
+
+One critic per spec (blind to the other critics), then one r2 per spec carrying its critic's findings and the pairs
+received above, then the builders in the R1 order.
+
+## Rulings after the critics (2026-12-12, second pass)
+
+Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-page-review.md,
+-api-and-contract-page-review.md, -test-doubles-page-review.md, -page-sections-review.md, -impact-analysis-page-review.md. Every r2 takes its own critic's findings and these rulings.
+
+- R5 no pinned counts. No E key pins an absolute page count, action count or the craft-pages byte `cost`: a key checks
+  the row's presence, its `read_when` ids, its own `actions` rows and its set cells. The landing node of every page
+  spec owns forge/mechanisms.json and re-measures the `cost` by command in its commit; a node that writes set cells
+  owns the part3 file. A set cell edit is written as an insertion ("add `<page>` to the cell of set `<set>`, after
+  `<neighbour>`"), never as a whole-line OLD, so the R1 order cannot stale it.
+- R6 a link lands with the page it points to. A pair whose NEW text links a page lands in the spec of the page it
+  links, whichever page it edits; the earlier ruling R3 is narrowed to this. So: the manual-pass mock pair stays in
+  test-doubles (lands 5th), not test-data; the pointer pair on api-and-contract.md toward test-doubles (OLD "Keeping a
+  team's fakes of another service in line with the real one is test-double work, not covered here.") goes to
+  test-doubles, and the api-and-contract E key on "not covered here" leaves; the real-data link on test-case.md toward
+  test-data goes to test-data; test-data's pairs on bug.md, test-code.md and check-selection.md stay with test-data;
+  impact-analysis's regression.md pairs stay with impact-analysis. A page edited by several specs takes them in the R1
+  order, each OLD re-grepped against the page as the earlier landings left it. Where R6 contradicts a "Received for its
+  r2" line under Per spec, R6 decides.
+- R7 one home per seam the critics found.
+  - Idempotency key: home on api-and-contract (what a retry with the same key must do); test-design's "Concurrent and
+    repeated actions" links it, and the sections spec's witness key on "idempotency key" changes to that link.
+  - An older version as the oracle: method home on test-design (sections spec); api-and-contract keeps only what the
+    comparison proves for consumers and links test-design.
+  - Refusal control: check-selection holds the check design (a refusal is two Thens), test-code holds the control that
+    passes without the violated condition; every page that touches refusals (api-and-contract, the permission matrix
+    in test-design) links both, in that order.
+- R8 the free path (P32, owner's words W-521PKP, W-523PKP). A page never assumes a story record: where it says where
+  results go, it says "where the work keeps its results (on a flow, the story record)". A free request has no stage;
+  the agent-led path is the fallback launch of a flow and keeps its stages.
+- R9 store writes. A case, a bug or any project artifact reaches the project's store only after the person approves
+  (the delivery stop on a flow, her word on a free path); every page that updates a project artifact says so.
+- R10 new `actions` rows (asked by test-doubles r2, S3). A spec that adds an action appends its row at the end of
+  `actions` in craft-pages.yaml; specs land in the R1 order, so the rows end up in that order. No spec inserts in the
+  middle or reorders existing rows; a later spec's OLD for the list tail is re-grepped as the earlier landings left it.
+
+## Free-path spec (t-10160PKP r0), Lead's rulings 12.12.2026
+
+- F1 (a) the entry is one line in the harness's instruction file, placed by `register --write` on her `write`.
+- F2 (a) `start --route none` with no `--follows` stays, as an optional record for a free request.
+- F3 (a) every context prints the path line; one form.
+- F4 (a) `collect.py path` writes path files under `<work_root>/collect/paths/`.
+- F5 (a) the forge-side reading of packs is its own node on L-422PKP, opened after this spec lands.
+- F6 (a) the Lead amends forge/FACTORY.md section 2 in the landing round.
+- F7 (a) a free request gets every live project entry with its `applies`; areas are L-420PKP's round.
+- F8 (a) `exit_check.py --story <id> --outward`, X5 alone, no stage rule; the part3 C3-3 pair goes in this spec's N2.
+- F9 (a) the audit's scenarios go to C4-7's measuring run as variant C (audit fixes plan, item 15).
+- Size: the spec splits or cuts to 40,000 B; the OLDs that quote the pointer spec's NEW text are re-grepped against
+  the pointer spec r2 and its split part, where that text now lives.
+
+## Definition spec (t-10166PKP), Lead's rulings 12.12.2026
+
+- F1 (a) the Russian definition once, verbatim, in FACTORY section 1; BOOT links it in English. Asked of the owner to
+  confirm, since her answer W-524PKP names BOOT too; (b) on her word.
+- F1 re-ruled (b) on the owner's word W-525PKP ("Вариант б", 12.12.2026): the definition verbatim in BOOT "What we
+  build" and in FACTORY section 1; the boot_page and rules_coordinator ceilings rise by the measured need (about 1 KB
+  each), the raise a `ratchet-raise: budgets.json <row> -- W-525PKP` commit line in the landing.
+- F7 (a) (r2, t-10181PKP) no code check keeps the BOOT and FACTORY copies equal: Q at landing, FACTORY's carrier line
+  binds a change to both; c8 measured size + 128 B kept (rules_coordinator +1281 B is "about 1 KB" of W-525PKP).
+- F2 (a) this spec lands first; the free-path N4 writes into the new section 2 paragraph.
+- F3 (a) stages scoped to a flow. F4 (a) README state column goes, a line points to forge/worklist.yaml.
+- F5 (a) the outside-a-flow question inside RULES `free agent:`. F6 (a) q2 rewords the missing-route line (W-523PKP).
+
+## Audit wave 2 seams (items 12, 15, 16; owner's word W-526PKP), Lead's rulings 12.12.2026
+
+- S1 one writer per passage. Item 12 (self-check spec) owns the `How checked` section of every factory/craft page and
+  the C2-1 page-form passage on `How checked`. Item 16 (stand-substitution spec) owns the body of
+  factory/craft/stand.md outside `How checked`, A9 (part4-2) and A29 (part8). Item 15 (comparison spec) owns C2-7 and
+  C2-8 (part2b), C4-7 (part3b) and the measure/ files it names. The definition spec (items 10-11) owns README, BOOT,
+  FACTORY sections 1-2 head, RULES and visual/README.md.
+- S2 a need in another's passage is written in the drafter's spec as `for <item n>: <need>`, never as a pair; the
+  Lead relays it.
+- S3 landing order: definition, then 16, then 12, then 15. Each spec's OLDs are read on the tree as the earlier
+  landings leave it; a spec drafted now quotes HEAD and its builder re-reads.
+- S4 a run (a measuring run, a hand assembly) is an action, not a pair: its spec names the moment it runs and its
+  carrier under measure/runs/, and the Lead records it in forge/specs/20261212-audit-fixes-plan.md, Actions.
+
+## Comparison spec (t-10184PKP r0, audit item 15), Lead's rulings 12.12.2026
+
+- Q1 (a) task U is a new free request on MyBooks outside LOCAL-1, keyed by the Lead before any run; the
+  `generality not measured` line stays. Q2 (a) at least two fresh runs per arm. Q3 (a) the Lead opens one node on
+  part2 C0-4 for the new arms, landing before C4-7 runs (one launcher, P31). Q4 (a) a chosen fallback arm
+  `factory-led` on a proven launch, scored. Q5 (a) phase 4 closes with rows 09-12 `not run: item 13 not built`; the
+  first free launch on a real project waits for item 13. Q6 (a) the Lead adds the FACTORY lines in the landing round.
+  Q7 (a) three training packs by the Lead (two measuring projects and one fixture), redaction checked on planted
+  secrets. All taken by the Lead; the owner may cancel any.
+
+## Stand-substitution spec (t-10183PKP r0, audit item 16), Lead's rulings 12.12.2026
+
+- F1 (a) substitutes listed before the run, `in_place_of` and `obstacle` kept on the run row, A29 takes a listed free
+  substitute. F2 (a) her word or a project knowledge entry allows; an account only her word. F3 (a) a prose knowledge
+  entry, no key field. F4 (a) A9's `amends:` names C3-1, C3-3, C3-5 and x1 adds the three back-links (S1 widened by
+  those three lines only). F5 (a) no read_when change. F6 (a) the Lead adds the FACTORY section 10 sentence in the
+  landing round. F7 (a) a stand is declared as a variant of key `stand` first. All taken by the Lead; the owner may
+  cancel any.
+
+## Self-check spec (t-10182PKP r0, audit item 12), Lead's rulings 12.12.2026
+
+- F1 (a) How checked holds the page's self-check (page text), then the generated block with the critic criteria only;
+  gate rows and X1-X7 print only in the stage's context (plan item 12; BOOT provision 2 kept: the page still says how
+  the critic judges). F2 (a) one reading line in C2-1 for the cards that say "told at entry: <page> How checked".
+  F3 (a) How checked points to the existing Craft self-checks of check-selection, impact-analysis and test-case.
+  F4 (a) the stage words in the index's critic criteria stay. All taken by the Lead; the owner may cancel any; the plan
+  critic checks F1 against provision 2 and W-81.

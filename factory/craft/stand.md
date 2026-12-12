@@ -1,7 +1,7 @@
 # Stand: where the checks run, its data and its blocks
 
 ## Outcome
-You know what stand you are on, whether it is safe to break, and what each check needs from it before step 1. Checks use their own data and clean it up; real data never reaches an artifact; a block names its owner and the change that ends it; a product answer is never filed as a stand block.
+You know what stand you are on, whether it is safe to break, and what each check needs from it before step 1. A block names its owner and the change that ends it; a product answer is never filed as a stand block.
 
 ## Craft
 - A stand is unsafe to break until the project marks it safe: absence of the mark means unsafe, not unknown. A destructive check runs only on a stand so marked. Which stand to use, and how to bring it up, is the project's word or what you find in its files; a found account is a proposal, never a right. With no stand found, say "no environment" and what you tried.
@@ -15,11 +15,9 @@ You know what stand you are on, whether it is safe to break, and what each check
 - A check that fails and then passes on a rerun is never a pass: report both outcomes with their evidence and hand it on as a suspected flaky test. The rerun after an obstacle the screen showed and you cleared (below) is not this case.
 - On a red, keep the product's own error output (the error text, a stack trace; a request id and the matching server log lines where the product gives them) beside the screenshot, captured before cleanup.
 - A defect of the check is told from a defect of the product by a control and the requirement quote.
-- A block from a fixture the check's Then never asks for is the author's own defect: build the minimum the Then needs, through the API. A timeout is the project's per-test limit killing your test: fit it or mark it as the project does, never a stand block.
+- A block from a fixture the check's Then never asks for is the author's own defect: build the minimum the Then needs, the way the `test-data` page says. A timeout is the project's per-test limit killing your test: fit it or mark it as the project does, never a stand block.
 - An obstacle the screen shows is cleared and the step run again. Record a failure only when the product does not do what the check demands. A step that fails twice with nothing in its way is inconclusive: the product stays the default, hand it on with both attempts' captures, and never write "stand unavailable" without a shown obstacle.
-- A check creates and verifies its own deterministic data and cleans it up. Depending on an existing record, or on "the first available" one of a type, is a defect, unless the project declared that type shared seeded data: read the declaration, never recall the strategy.
-- Accounts and data come the project's way first: the account of the project's `stand` key (the person's alone) or the seeding practice you find. With neither, create an account with a generated name; never a global admin.
-- Data the project marked as real never reaches an artifact verbatim: screenshots, pasted output, case steps and bug repro steps carry masked or generated stand-ins.
+- The data and accounts a check uses (how they are made, kept apart from other runs and removed, and real data in artifacts) follow the `test-data` page.
 - A case states what it needs from the stand before step 1 (a flag, data, an account, an environment, a service), and each need is checked before the plan goes to the person. Say who provides it: the case itself, a stand account, or the person. What only the person can say reaches her once, as one grouped question per case.
 - Never switch a branch of a product or tests repository; the build under test is the one the stand runs. A result on a build not identified is no evidence for another build; when identity matters and nothing establishes it, ask.
 

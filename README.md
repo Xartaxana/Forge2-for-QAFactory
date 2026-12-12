@@ -1,13 +1,13 @@
 # Forge 2 and the light QA factory
 
-Status: the plan is approved. The light factory itself is not built yet.
+Status: the plan is approved and the factory is being built. Its craft pages in [factory/craft](factory/craft) and data files in [factory/data](factory/data) grow card by card; there is no factory/tools folder yet.
 
 ## What this repository is for
 
-- **The light factory** (not built yet) -- the QA factory rebuilt: work goes in stages, each stage in a fresh
-  context with its own craft page; one story record is the only handoff form between stages; a gate at the exit of
-  each stage does not hinder the performer inside the stage and does not let unfinished work pass.
+- **The light factory** -- the QA factory rebuilt; what it is stands in the words the owner chose (Russian) in [forge/FACTORY.md, section 1](forge/FACTORY.md).
 - **Forge 2** -- the tooling and rules that build the light factory.
+
+The main idea in pictures: [visual](visual/README.md).
 
 ## Yardstick
 
@@ -41,10 +41,12 @@ Nothing is copied from it by default: what moves here is decided by the plan, it
 
 ## Phases
 
-| Phase | What | State |
-|---|---|---|
-| 0 | place, measuring projects, arm launcher, free-agent baseline (cards C0-*) | in work |
-| 1 | rules, ratchets, token tools, hooks, CI (cards C1-*) | in work: C1-1..C1-6 built |
-| 2 | cards C2-* of the spec | not started |
-| 3 | cards C3-* of the spec | not started |
-| 4 | cards C4-* of the spec | not started |
+| Phase | What |
+|---|---|
+| 0 | place, measuring projects, arm launcher, free-agent baseline (cards C0-*) |
+| 1 | rules, ratchets, token tools, hooks, CI (cards C1-*) |
+| 2 | craft pages, seeded sets and measuring runs (cards C2-* of the spec) |
+| 3 | cards C3-* of the spec |
+| 4 | cards C4-* of the spec |
+
+The state of each phase's cards and tasks lives in one place, [forge/worklist.yaml](forge/worklist.yaml) (the board above shows it); it is not copied here.

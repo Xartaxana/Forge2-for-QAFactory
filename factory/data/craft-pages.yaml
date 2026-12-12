@@ -3,6 +3,10 @@
   "common": {
     "rule": "A page states its forms (documents, fields, levels, places, order of work) as defaults under one order: the person's word, then the project's practice found, then the default. A practice is followed without a question and is asked about only where it contradicts testing logic, with the reason. A practice never widens rights: a right it names (a place for tests, a push, an account) is a proposal in the plan or one question, never a permission.",
     "manifesto_goal": "Improve the quality of the released product by investigating consequential discrepancies, preserving evidence and surfacing open questions.",
+    "read_when_head": "Craft pages: read a page when its action comes, not before; read any other page whenever it helps.",
+    "critic_read_when": "give your verdict on this stage's work",
+    "path_line": "When your work ends, record your path: each action you took, in order, with the pages you read for it and its gap, if any: no_page (no page fit: you used your own experience and checked the result), partial (a page covered part: you added your own and say what lacked), not_found (a page existed but the pointer did not lead you to it), file_missing (a page the pointer names is absent: a package defect, never a pass), fact_missing or permission_missing (you gathered evidence or left the question open: experience never replaces a fact or a permission), tool (a factory tool failed). Name only action ids and page names, never task text, addresses, accounts or product details. Write it once with the collect tool's path command and repeat it in your last message.",
+    "entry_line": "QA factory here: before any testing work in this project, unless the factory already gave you an assignment (a launch's context or a flow's brief: follow that), run `<package>/bin/<system>/factory context --free` (`<system>` as named under `<package>/bin/`; `factory.exe` on Windows): it names the craft pages to read before each action and what is known about this project. A story with stages starts from `<package>/START.md`. If `<package>` is absent, ignore this line. (light-factory entry)",
     "critic_criteria": [
       "an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding",
       "name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely",
@@ -12,12 +16,117 @@
       "quote, do not paraphrase: a return that cannot quote the line has not located the defect"
     ]
   },
+  "actions": [
+    {
+      "id": "find-requirements",
+      "text": "find the sources and take the requirements apart: the list, contradictions, silences"
+    },
+    {
+      "id": "ask-person",
+      "text": "ask a person a question"
+    },
+    {
+      "id": "impact",
+      "text": "work out what a change touches and what it could break"
+    },
+    {
+      "id": "first-look",
+      "text": "take a first look at the product or run a smoke check"
+    },
+    {
+      "id": "prepare-stand",
+      "text": "prepare the stand and its data, or check that the stand is fit"
+    },
+    {
+      "id": "choose-checks",
+      "text": "choose checks and their expected results"
+    },
+    {
+      "id": "choose-level",
+      "text": "decide the level of a check: unit, API or interface"
+    },
+    {
+      "id": "decide-automation",
+      "text": "decide what to automate, how many tests and where mocks go"
+    },
+    {
+      "id": "pick-examples",
+      "text": "pick examples: values, combinations, states, scenarios"
+    },
+    {
+      "id": "write-case",
+      "text": "write a test case"
+    },
+    {
+      "id": "write-test",
+      "text": "write an automated test"
+    },
+    {
+      "id": "walk-by-hand",
+      "text": "walk a check by hand"
+    },
+    {
+      "id": "break-flow",
+      "text": "break a flow or look deeper than the requirements"
+    },
+    {
+      "id": "build-framework",
+      "text": "build a test framework or a mock system from scratch"
+    },
+    {
+      "id": "analyse-red",
+      "text": "take a red apart, narrow a failure down or judge a flaky test"
+    },
+    {
+      "id": "write-bug",
+      "text": "write a bug report"
+    },
+    {
+      "id": "verify-fix",
+      "text": "verify a filed bug's fix"
+    },
+    {
+      "id": "hand-regression",
+      "text": "find the regression to hand over with a change"
+    },
+    {
+      "id": "run-regression",
+      "text": "run a regression on request: choose by risk, run, tell a new failure from a known one, report"
+    },
+    {
+      "id": "write-report",
+      "text": "write a report or a summary"
+    },
+    {
+      "id": "make-test-data",
+      "text": "make, mask or isolate test data"
+    },
+    {
+      "id": "check-api",
+      "text": "check an API: its requests, answers and errors"
+    },
+    {
+      "id": "check-contract",
+      "text": "check a contract between services, or whether an interface change breaks its users"
+    },
+    {
+      "id": "make-doubles",
+      "text": "make stubs, mocks or a simulation of an external service"
+    },
+    {
+      "id": "reproduce-report",
+      "text": "reproduce a report from outside or re-check stale open bugs"
+    }
+  ],
   "pages": [
     {
       "id": "requirements",
       "file": "factory/craft/requirements.md",
+      "read_when": [
+        "find-requirements",
+        "choose-checks"
+      ],
       "title": "Requirements: find every source, give each sentence a home, ask what the text leaves open",
-      "stages": [],
       "statements": [
         "refs:A3",
         "refs:A4",
@@ -40,8 +149,10 @@
     {
       "id": "questions-to-person",
       "file": "factory/craft/questions-to-person.md",
+      "read_when": [
+        "ask-person"
+      ],
       "title": "Questions: ask a person only what only a person can decide",
-      "stages": [],
       "statements": [
         "refs:A24",
         "refs:A25",
@@ -60,8 +171,11 @@
     {
       "id": "report",
       "file": "factory/craft/report.md",
+      "read_when": [
+        "run-regression",
+        "write-report"
+      ],
       "title": "Report: one report a person can decide from",
-      "stages": [],
       "statements": [
         "refs:A2",
         "refs:A22",
@@ -78,10 +192,31 @@
       "seeded_set": null
     },
     {
+      "id": "impact-analysis",
+      "file": "factory/craft/impact-analysis.md",
+      "read_when": [
+        "impact",
+        "verify-fix",
+        "hand-regression",
+        "run-regression"
+      ],
+      "title": "Impact analysis: what a change touches, by what evidence, and what it could break",
+      "statements": [],
+      "critic_criteria": [
+        "each place is named as a user, an operator or a partner sees it, with how it may suffer and the evidence that ties it to the change; a place with no evidence is labelled a guess, and a list of files or function names given as the places is a finding",
+        "what the search could not see is named; a radius drawn from a code search alone with no word on configuration, flags, data or consumers outside it, a green build taken as its bound, or a map not checked against the code or the traffic now is a finding",
+        "every key business flow the change can reach is listed, and 'touches nothing else' gives its reason",
+        "a difference between what was asked and what the change does became a question"
+      ],
+      "seeded_set": null
+    },
+    {
       "id": "check-selection",
       "file": "factory/craft/check-selection.md",
+      "read_when": [
+        "choose-checks"
+      ],
       "title": "Choosing checks: ground the change, a hypothesis per check, techniques, reuse",
-      "stages": [],
       "statements": [
         "refs:A8",
         "refs:A12",
@@ -98,8 +233,14 @@
     {
       "id": "test-design",
       "file": "factory/craft/test-design.md",
+      "read_when": [
+        "find-requirements",
+        "choose-checks",
+        "pick-examples",
+        "write-case",
+        "break-flow"
+      ],
       "title": "Test design: choose the examples by technique, for a reason the story gives",
-      "stages": [],
       "statements": [],
       "critic_criteria": [
         "each technique a plan uses names its occasion in the story, and a case or test that adds a technique its check did not name names its own; a technique with no occasion, or a list of techniques covered for its own sake, is a finding",
@@ -112,8 +253,11 @@
     {
       "id": "levels",
       "file": "factory/craft/levels.md",
+      "read_when": [
+        "choose-level",
+        "write-test"
+      ],
       "title": "Levels: check at the lowest level where the behaviour shows",
-      "stages": [],
       "statements": [
         "refs:A11",
         "slices:A6",
@@ -128,8 +272,12 @@
     {
       "id": "automate",
       "file": "factory/craft/automate.md",
+      "read_when": [
+        "decide-automation",
+        "write-test",
+        "build-framework"
+      ],
       "title": "Automate: what earns test code, how many tests, mocks, where tests go",
-      "stages": [],
       "statements": [
         "refs:A9",
         "refs:A10",
@@ -138,26 +286,68 @@
       "critic_criteria": [
         "test code only for a check that runs many times or is red, observable and deterministic, with an expected result that has a source; every other check walked by hand, handed to a person or set aside, each with a reason",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)",
-        "each substituted side names a mock under a base and a source"
+        "each check that substitutes a side names the side and the double, and the mock base beside the place tests go"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "api-and-contract",
+      "file": "factory/craft/api-and-contract.md",
+      "read_when": [
+        "check-api",
+        "check-contract"
+      ],
+      "title": "API and contract: check what an interface answers, and that a change keeps faith with those who use it",
+      "statements": [],
+      "critic_criteria": [
+        "each changed operation's checks take each item of the page's list that fits it (result code, shape, error answer, who may call, another user's object, a repeated call, a list, limits, across calls) or say why it is left; an access rule checked with one account where the requirement names roles or owners is a finding",
+        "an expected answer comes from the requirement or the published description, never from what the interface answers today; a disagreement between the description, the requirement and the running service is a question or a finding that quotes both",
+        "each change to an interface others consume is named compatible or breaking with its consumers; a breaking change with neither a new version nor a notice, or with no check against the consumers' contracts where the project keeps them, is a finding",
+        "a check that asserts only the status where the style can carry an error inside a success answer (a GraphQL response) is a finding"
       ],
       "seeded_set": null
     },
     {
       "id": "regression",
       "file": "factory/craft/regression.md",
+      "read_when": [
+        "hand-regression",
+        "run-regression"
+      ],
       "title": "Regression: find it and hand it over",
-      "stages": [],
       "statements": [],
       "critic_criteria": [
-        "the list holds only existing tests that defend what the change could break, each with what it needs of a stand, or says no regression with the reason"
+        "the list holds only existing tests that defend what the change could break, each with what it needs of a stand, or says no regression with the reason",
+        "a regression run on request names its build and its baseline run or says there is none, sorts every red against that run, and counts a red as known only with its bug"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "test-case",
+      "file": "factory/craft/test-case.md",
+      "read_when": [
+        "write-case",
+        "write-test",
+        "walk-by-hand"
+      ],
+      "title": "Test case: a case anyone can follow, in the project's form, kept current",
+      "statements": [],
+      "critic_criteria": [
+        "the project's case form, tool and place were looked for and followed; a second form beside the project's, or a part added as a field the form does not keep, is a finding",
+        "a case that should have updated an existing one stands beside it, a supplied case was reworded, or a case was deleted or written to the project's store before the person approved: a finding",
+        "a returned case is judged by the self-check over both sides' findings, the return and the revision or the kept-case reason; a return left unanswered is a finding"
       ],
       "seeded_set": null
     },
     {
       "id": "test-code",
       "file": "factory/craft/test-code.md",
+      "read_when": [
+        "write-test",
+        "verify-fix",
+        "run-regression"
+      ],
       "title": "Test code: tests that can fail, reuse first, the project's way",
-      "stages": [],
       "statements": [
         "refs:A1",
         "refs:A13",
@@ -184,10 +374,32 @@
       "seeded_set": null
     },
     {
+      "id": "test-doubles",
+      "file": "factory/craft/test-doubles.md",
+      "read_when": [
+        "decide-automation",
+        "build-framework",
+        "make-doubles"
+      ],
+      "title": "Test doubles: the real side first, a sourced double where it cannot serve, the substituted side named",
+      "statements": [],
+      "critic_criteria": [
+        "each substituted side gives the reason the real side could not serve and the kind of double; a side the work leans on keeps a check without the double or is said unchecked",
+        "a double that answers an unknown request with success, stands in for the product or the unit under test, mocks a library's own types, or whose changed answer leaves its check green is a finding",
+        "every answer a double gives names its source; a recording carries its date and no secret or personal data",
+        "each result says which side was real, substituted or absent; a result seen only on a double and reported as the real side's is a finding"
+      ],
+      "seeded_set": null
+    },
+    {
       "id": "manual-pass",
       "file": "factory/craft/manual-pass.md",
+      "read_when": [
+        "walk-by-hand",
+        "verify-fix",
+        "run-regression"
+      ],
       "title": "Manual pass: walk as a user, evidence of this attempt, what a person must perceive",
-      "stages": [],
       "statements": [
         "refs:A18",
         "refs:A19",
@@ -208,8 +420,10 @@
     {
       "id": "exploration",
       "file": "factory/craft/exploration.md",
+      "read_when": [
+        "first-look"
+      ],
       "title": "Exploration: the first look",
-      "stages": [],
       "statements": [],
       "critic_criteria": [
         "each look is a row made when it was made",
@@ -222,8 +436,10 @@
     {
       "id": "deep-look",
       "file": "factory/craft/deep-look.md",
+      "read_when": [
+        "break-flow"
+      ],
       "title": "Deep look: breaking the flow the way the world breaks it",
-      "stages": [],
       "statements": [
         "refs:A20"
       ],
@@ -238,28 +454,59 @@
     {
       "id": "stand",
       "file": "factory/craft/stand.md",
+      "read_when": [
+        "first-look",
+        "prepare-stand",
+        "walk-by-hand",
+        "run-regression"
+      ],
       "title": "Stand: where the checks run, its data and its blocks",
-      "stages": [],
       "statements": [
         "refs:A29",
-        "refs:A30",
-        "slices:A9",
-        "slices:A22",
-        "slices:A25"
+        "slices:A22"
       ],
       "critic_criteria": [
         "the stand and whether it is safe to break are known before step 1",
-        "checks use their own data and clean it up; real data never reaches an artifact",
         "a block names its owner and the change that ends it; a product answer is never filed as a stand block",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
       ],
       "seeded_set": null
     },
     {
+      "id": "test-data",
+      "file": "factory/craft/test-data.md",
+      "read_when": [
+        "prepare-stand",
+        "write-test",
+        "walk-by-hand",
+        "build-framework",
+        "make-test-data"
+      ],
+      "title": "Test data: make it for the check, keep it apart, remove it, keep real data out",
+      "statements": [
+        "refs:A30",
+        "slices:A9",
+        "slices:A25"
+      ],
+      "critic_criteria": [
+        "each check runs on data it made or on a type the project declared shared, made the project's way or by the page's defaults, said; a check leaning on an existing record, the first record of a type or a guessed id is a finding",
+        "no production id, environment constant, credential, saved session or real person's data in a test, a case, a fixture or an artifact; masked data a key still links to a person counts as real",
+        "cleanup deletes only the ids the check's own setup returned, children first, and reports each failed delete; a broad or by-pattern delete on a shared stand is a finding",
+        "data made by a direct database write names the state the API cannot reach and what the write skipped; a permission granted by such a write is a finding",
+        "created names follow the project's pattern, or with none are unique per run and worker; random data has its seed in the run's output"
+      ],
+      "seeded_set": null
+    },
+    {
       "id": "red-analysis",
       "file": "factory/craft/red-analysis.md",
+      "read_when": [
+        "analyse-red",
+        "write-bug",
+        "run-regression",
+        "reproduce-report"
+      ],
       "title": "Red analysis: root cause, look around, one bug per cause",
-      "stages": [],
       "statements": [
         "refs:A31",
         "slices:A11",
@@ -277,8 +524,12 @@
     {
       "id": "bug",
       "file": "factory/craft/bug.md",
+      "read_when": [
+        "write-bug",
+        "verify-fix",
+        "reproduce-report"
+      ],
       "title": "Bug: write one; verify a filed bug's fix",
-      "stages": [],
       "statements": [
         "refs:A32",
         "slices:A17"
@@ -287,7 +538,8 @@
         "steps, expectation and source, fact, evidence and repro are present",
         "origin is stated and rests on a run or a record, or says it cannot be established",
         "damage is said as who loses what, with no \"may\"",
-        "a confirmed verdict has both runs and the checks of the behaviour the fix touched"
+        "a confirmed verdict has both runs and the checks of the behaviour the fix touched",
+        "a report from outside that did not reproduce names the conditions tried, the build and what stayed untried; a stale bug gone on a build is a proposal to close, never a confirmed fix"
       ],
       "seeded_set": null
     }

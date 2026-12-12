@@ -95,7 +95,7 @@ For each requirement answer all four; each "no" becomes a question or a recorded
 - The parent and the siblings: a sibling may already have changed the same screen; the parent states the rule the child forgets to repeat.
 - Linked bugs: a story often quietly fixes a bug; that bug's steps are the first check that the bug stays fixed. Confirming a fix is not regression.
 - Neighbouring changes: another change on the same files alters what "before" means; the diff alone does not show it.
-- The data path, not the function name: a story about one action is also about every screen that shows, edits or undoes what it wrote: where the person starts it, where they see its result, where they change or undo it; then follow the data to who reads and who changes it.
+- The data path, not the function name: a story about one action is also about every screen that shows, edits or undoes what it wrote: where the person starts it, where they see its result, where they change or undo it; then follow the data to who reads and who changes it, as the `impact-analysis` page traces a change outward.
 - Two readers of one value: two screens showing one value may read it from different places; a change to one writer and not the other reader is a bug waiting.
 - Requirements in disguise: validation messages, feature switches, config defaults, limits in constants and error texts in the diff are requirements nobody wrote down; record them as observables so the next stage can ask.
 - Deleted code: a removed check, branch or message is a rule someone retired or a regression nobody noticed; record it with its before and now.
@@ -134,6 +134,6 @@ A contradiction kept with both quotes (never resolved by choosing):
 The understanding, in its default form (a project's own form wins when it keeps one; this is the default):
 
 1. Sources, one line each with its outcome: "Task BK-41 (the story): read whole, comments and attachments received. Parent BK-30: read whole. Mock-up booking.png (attachment of BK-41): read, gave the slot-length limit. BK-17 (named in a comment): not relevant, it is about invoices (read its description). Page 'cancel policy' (404): asked, missing or no access." No limit on the number of lines; every found source stands here.
-2. Why this change. 3. How understood. 4. What we check (one line per requirement with its source kind). 5. What we do not check, and why. 6. What else may be affected. 7. Contradictions between sources and with the code. 8. Agent's assumptions, one line each with its reason. 9. Blocking questions. 10. A count line.
+2. Why this change. 3. How understood. 4. What we check (one line per requirement with its source kind). 5. What we do not check, and why. 6. What else may be affected: the places by risk, as the `impact-analysis` page states them. 7. Contradictions between sources and with the code. 8. Agent's assumptions, one line each with its reason. 9. Blocking questions. 10. A count line.
 
 The sources check shown to the person before work goes on: every source in the story's words with its outcome, which gave requirements and which none, what could not be read and why, what she told us to leave out; a count line. A source found later stands in the next document written after it, under "found late", with its stage and outcome.

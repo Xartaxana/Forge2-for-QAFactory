@@ -2,7 +2,11 @@
 
 ## What we build and why
 
-We build the light test factory, set out in nine provisions below
+> Лёгкая тестовая фабрика помогает агенту качественно выполнять задачи тестирования. Страницы ремесла передают опыт тестировщиков и дают способы самопроверки. Знания проекта помогают применять этот опыт в конкретных условиях. Общие правила безопасности действуют на любом пути.
+>
+> В свободном запросе агент сам собирает последовательность действий и при необходимости опирается на собственный опыт. Для повторяющихся задач команда может закрепить проверенный путь в скилле. Если среда не умеет запустить его автоматически, агент ведёт тот же флоу сам.
+
+We build the light test factory, set out in nine provisions below; what it is: the owner's words above, verbatim as in [FACTORY.md section 1](FACTORY.md)
 Forge 2 is the rules and tools that build and change the light factory; its first requirement: no code that hinders the agent acting correctly, and token-saving tools from day one
 Why light: in two comparison runs the free agent with one prompt gave a report in minutes, the old factory none in hours; the new factory does no less than the free agent, and more, with better quality and predictability
 Growth guard: over half of the old factory's pile nodes (about 1270 of 2063) fixed its own code and rules, not testing, so growth is held by seven mechanisms, each with a number or a run
@@ -18,7 +22,7 @@ Time and cost of a story: at most twice the free agent's as the goal, at most fi
 
 ## The nine provisions
 
-1. Work goes in stages: each has a fresh context and its own craft page, one story record passes between them, code (not a model) starts the next stage, and inside a stage the executor acts as a free agent
+1. A flow's work goes in stages: each has a fresh context and its own craft page, one story record passes between them, code (not a model) starts the next stage, and inside a stage the executor acts as a free agent
 2. Role craft is kept as pages, one home per rule; each page says how the work will be judged, and the critic judges by that same page
 3. The story record is one data file with known sections; everything passed between stages goes through it; code owns its sections and links, never the project's formats; the executor writes its content
 4. Gates stand between stages: nothing passes until the necessary is finished or the person authorizes passage, and acting is never hindered; a gate checks the record at stage exit, not the moves
@@ -34,7 +38,7 @@ Every form is a default: document, template, fields, levels, severities, environ
 Universal, not uniform: one way of testing whatever the language, source or destination; "one road" is how factory code is written, not a demand on projects (P31)
 The project's practice is adopted, never copied: onboarding finds its rules and asks for others, links each document, read fresh at every use, asks only where it contradicts the craft
 Minimum code: gates and security; other code only helps (record form, project knowledge, context that never limits the role, manual-pass evidence and the like) and stays small; no adapter for what a free agent does unaided; builders' ceilings never limit a project (P1)
-Every node answers: what if the project does it otherwise, and is the factory here not worse than the free agent
+Every node answers: what if the project does it otherwise, is the factory here not worse than the free agent, and what does it give an agent outside a flow
 
 ## Six stages and where the person stands
 
