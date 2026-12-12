@@ -164,3 +164,6 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   taken by the Lead -- item 12 widens its scope to the stand row's `critic_criteria` in `factory/data/craft-pages.yaml`
   (the same class as p17: item 16's "for item 12" line asks both; one writer, S1 kept, stand.md body stays item 16's).
   Finding 7 (W-81 `open`) is the Lead's at landing, through the words tool.
+- r1 (t-10193PKP): F5 (a) N1 owns the craft-pages `cost` in forge/mechanisms.json and re-measures it by command in
+  its commit (one road for an index edit). The r1 file (41,969 B) is kept whole: the 40,000 B cap is per draft of one
+  dispatch and a spec part may hold several (CLAUDE.md size caps); the same for the stand spec r1 (41,739 B).

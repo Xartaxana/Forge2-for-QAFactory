@@ -1,12 +1,19 @@
 # Spec: a self-check in every craft page's How checked (audit fixes item 12; t-10182PKP, designer r0)
 
-## Revision r0
+## Revision r1
 
-r0: first draft, for Lead acceptance; no review yet. Forks F1-F4 are open questions; the pairs below are written under the option each fork recommends and change if the Lead rules otherwise.
+r1 (t-10193PKP): forge/specs/reviews/20261212-page-self-check-review.md findings 1-7 and the Lead's rulings after it (rulings file, "Self-check spec"); nothing else changed. r0 (t-10182PKP): F1-F4 ruled (a).
+- 1 -> p6 bullet 2; landed global_counts line -> A, Readers
+- 2 -> p17 bullet 4; y1 the stand row's criterion (ruling: owns widen); E stand and index keys; item 16 line; F5 -> 1, A, C, E, Readers, Forks
+- 3 -> p5 bullet 1 -> A
+- 4 -> c3d NEW -> B
+- 5 -> c4 NEW; c3a head line key -> B
+- 6 -> c3e NEW -> B
+- 7 -> W-81 line for the Lead -> C
 
 Brief: plan item 12; audit section 3 and its two-column table; rulings "Audit wave 2 seams" S1-S4; W-524PKP, W-526PKP. Text in factory/ is English ASCII, LF.
 
-designer: this file (r0, for Lead acceptance)
+designer: this file (r1, for Lead acceptance)
 manifest-skip: carry -- the dispatch says skipped (audit fix node; no card carry rows)
 
 ## 1. Scope, nodes, invariants, variety
@@ -14,16 +21,17 @@ manifest-skip: carry -- the dispatch says skipped (audit fix node; no card carry
 Goal: an agent that opened one craft page, with no stage, record or other page (a free request, P32), can check its own action from that page's `## How checked`; the exit rules of a flow's stage stay in the stage's task (the context's due lines, C3-2 POINTER), never in a page.
 
 Nodes (one PR; landing after the definition spec and item 16, rulings S3; each OLD re-read on the tree as they leave it):
-- N1 pages and C2-1. owns: /home/user/Forge2-for-QAFactory/factory/craft/*.md (20 files; the `## How checked` section only, S1), /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part2b.md (the C2-1 page-form passage on How checked only, S1). deps: item 16 landed (stand.md body, its substitution rule; section C). Text: A (p1-p20), B (c1-c7).
+- N1 pages and C2-1. owns: /home/user/Forge2-for-QAFactory/factory/craft/*.md (20 files; the `## How checked` section only, S1), /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part2b.md (the C2-1 page-form passage on How checked only, S1), /home/user/Forge2-for-QAFactory/factory/data/craft-pages.yaml (the `stand` row's `critic_criteria` only; ruling after the r0 review). deps: item 16 landed (stand.md body, its substitution rule; section C). Text: A (p1-p20, y1), B (c1-c7).
 - N2 witness. owns: scratchpad/<task>-1/ only; runs `python3 -I /tmp/claude-0/s/677096537136/scratchpad/td-1/witness.py <root> forge/specs/20261212-page-self-check-spec.md` (unchanged; reads section E).
-actions rows, read_when ids, C3-2 set cells, craft-pages.yaml, mechanisms.json: none owed (no page or action added; the index is unchanged).
+actions rows, read_when ids, C3-2 set cells: none owed (no page or action added); craft-pages.yaml: y1 only; mechanisms.json: F5.
 
-DoD (N1): witness PASS over E; no byte > 0x7F and no CR in a touched factory file; `git diff -U0 -- factory/craft` shows every hunk between a page's `## How checked` line and its next `## ` heading, one hunk per page, 20 pages, T1 after the heading and the stub after T2 (`grep -n` of the three lines per page in the report); `git diff --stat` shows only N1's files; `wc -c factory/craft/*.md` before and after in the report (fact: 249455 total before, the Lead's command).
+DoD (N1): witness PASS over E; no byte > 0x7F and no CR in a touched factory file; `git diff -U0 -- factory/craft` shows every hunk between a page's `## How checked` line and its next `## ` heading, one hunk per page, 20 pages, T1 after the heading and the stub after T2 (`grep -n` of the three lines per page in the report); `git diff --stat` shows only N1's files; `wc -c factory/craft/*.md` before and after in the report (fact: 249455 total before, the Lead's command); y1: one added line in the `stand` row (`git diff -U0`), the index still loads as JSON.
 
 test: (strongest first) witness over E on a scratch tree, all N1 files (N2) | expected from: plan item 12; audit section 3 table rows 3-4; rulings S1-S3. A live run on a free request is item 18's hand assembly (S4), outside this spec.
 
 Checks added or altered (owner, class):
 - the 20 self-checks (A) -- judgment: the agent on its own work, and the critic, who answers each How checked criterion (C4-2; factory/data/assignments.yaml critic rows), accepted by the Lead; class judgment (P27).
+- the stand row's new criterion (y1) -- judgment: the critic, accepted by the Lead; class judgment (P27).
 - C2-1 K4 (B, c5): a page with no self-check or no shared lines -> red; regeneration leaves the self-check byte-identical -- data (code: `pages_check.py`, unbuilt); class presence and shape.
 - C2-1 K6 (c6): a new due row reaches the context, never a page -- data (code); class xref.
 - E keys -- data (the witness); class presence and shape.
@@ -112,13 +120,13 @@ p4 impact-analysis.md
 ```
 p5 check-selection.md
 ```
-- Ask each question under Self-check before you finish, above.
+- Ask each question under Self-check before you finish, above. Where one names another page, the story or a hand-over, ask instead: does a check on a high rung say why no lower level can observe it, does each technique you used name its occasion in the request or the product, and does one requirement followed from its source reach its check and Then with no word lost?
 - Enough for a check: a Then that fails when its hypothesis's defect is planted, from a source you can quote. Weak: a Then that held before the change, or one whose source is the code.
 ```
 p6 test-design.md
 ```
 - Does each technique you used name its occasion in the request or the product, and each class it touches have an example or a reason to leave it?
-- Is each edge of an ordered range taken with its values just below, at and just above, or left with a reason?
+- Is each edge of an ordered range taken with its three values, or left with a reason?
 - Is each invalid value tried on its own, every other input valid?
 - Have you said what the techniques you used leave out?
 ```
@@ -192,7 +200,7 @@ p17 stand.md (after item 16 lands; its fourth bullet asks item 16's rule, sectio
 - Before step 1, do you know which stand you are on, whether the project marked it safe to break, and what each check needs of it?
 - Does each block name its owner and its remedy in names only, never a value, with what you tried?
 - Was each red told from a stand block by a second route, and is a product answer kept a red?
-- If you used another stand than the one meant: was it allowed and chosen before the check, are the stand used and the first obstacle both said, does a check that needs the first stand stay open, and was a busy stand checked again first?
+- If you used another stand than the one meant: was it allowed for that check and chosen before it ran, compared equal on what the check depends on, are the stand used, what kept the meant one out and who allowed the other all said, does a check that needs the meant stand stay open, and was a busy stand read again just before you chose?
 ```
 p18 test-data.md
 ```
@@ -215,6 +223,11 @@ p20 bug.md
 - Verifying a fix: does a confirmed verdict rest on both runs and the checks of what the fix touched, and does a report that did not reproduce name the conditions tried, the build and what stayed untried?
 - Is it still a draft, nothing sent outward or closed without the person's permission?
 ```
+
+y1 factory/data/craft-pages.yaml, the `stand` row's `critic_criteria` (item 16's for-line, p17's fourth bullet as a criterion). OLD (once in the file):
+``"a block names its owner and the change that ends it; a product answer is never filed as a stand block",``
+NEW: the OLD line, then this line, indented as it:
+``"a check on another stand than the one meant was allowed for that check and chosen before it ran, compared equal on what the check depends on, and names the stand used, what kept the meant one out and who allowed the other; a check that needs the meant stand stays open; a busy stand was read again just before the choice",``
 
 ## B. Spec pairs: the page-form passage on How checked, part2b (node one)
 
@@ -240,12 +253,12 @@ c3 (the How checked bullet: five spans of its one line; between them its X1-X7 p
 ```
 c3a NEW:
 ```
-- How checked (plan v1.10 F1; owner W-81; audit fixes plan item 12): a page's `## How checked` holds two parts, in this order. (1) The self-check, page text its author writes and changes with the page, never generated: the questions an agent asks of its own result with only this page open, whatever asked for the work (a stage of a flow or a free request, P32): how to tell the result is right, how to spot an error, what evidence is enough and what is weak; it opens with the line every page shares, "Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:", and closes with the shared line "A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked."; it names no stage, record field, gate row or factory tool, and asks about the page's Outcome and Craft without adding a rule they lack. (2) The generated block, from its first line to the next heading: the `common` critic criteria (F212) and the page's own `critic_criteria`, under the head line "Where your work has a critic, it also reads your work against these:" (until `pages_check.py` is built, the line "Not generated yet: the rules your work is checked against will be listed here." holds its place); `pages_check.py --write-how-checked` regenerates it on every change of the index. The gate rows due at a stage are no page text (F12 (a): `gate-rules.yaml` their one home, with the page key, never a field of the gate row): every gate row due at (the exit or after_critic column of, C3-2) the stage, plus the implied rules X1-X7 present in `gate-rules.yaml` (A27) at EVERY stage (they
+- How checked (plan v1.10 F1; owner W-81; audit fixes plan item 12): a page's `## How checked` holds two parts, in this order. (1) The self-check, page text its author writes and changes with the page, never generated: the questions an agent asks of its own result with only this page open, whatever asked for the work (a stage of a flow or a free request, P32): how to tell the result is right, how to spot an error, what evidence is enough and what is weak; it opens with the line every page shares, "Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:", and closes with the shared line "A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked."; it names no stage, record field, gate row or factory tool, and asks about the page's Outcome and Craft without adding a rule they lack. (2) The generated block, from its first line to the next heading: the `common` critic criteria (F212) and the page's own `critic_criteria`, under the head line, the index `common` entry's `how_checked_head` (it lands with `pages_check.py`), "Where your work has a critic, it also reads your work against these:" (until `pages_check.py` is built, the line "Not generated yet: the rules your work is checked against will be listed here." holds its place); `pages_check.py --write-how-checked` regenerates it on every change of the index. The gate rows due at a stage are no page text (F12 (a): `gate-rules.yaml` their one home, with the page key, never a field of the gate row): every gate row due at (the exit or after_critic column of, C3-2) the stage, plus the implied rules X1-X7 present in `gate-rules.yaml` (A27) at EVERY stage (they
 ```
 c3b OLD ``A26), plus the `common` critic criteria (F212) and the page's own critic criteria. LINE FORM`` NEW ``A26). LINE FORM``
 c3c OLD ``the section's head line, once:`` NEW ``the lines' head line, once:``
-c3d OLD ``; `pages_check.py --write-how-checked` regenerates it on every change of `gate-rules.yaml` or `stages.yaml` (K4 equality).`` NEW ``; the generator regenerates them on every change of `gate-rules.yaml` or `stages.yaml` (K4 equality).``
-c3e OLD ``is in its context before work; pages are read when their action comes (W-515PKP).`` NEW ``is in its context before work (W-81, W-407JGZ) and a page read on a free path carries no stage's rule; pages are read when their action comes (W-515PKP). A card that says a gate row is told at entry by a page's How checked, copied into it or regenerated in it (A21) means these context lines (F2).``
+c3d OLD ``; `pages_check.py --write-how-checked` regenerates it on every change of `gate-rules.yaml` or `stages.yaml` (K4 equality).`` NEW ``; the generator builds them from `gate-rules.yaml` and `stages.yaml` at each context, none stored (K4: line form, head line once, X rows).``
+c3e OLD ``is in its context before work; pages are read when their action comes (W-515PKP).`` NEW ``is in its context before work (W-81, W-407JGZ) and a page read on a free path carries no stage's rule; pages are read when their action comes (W-515PKP). A card that puts a gate row or a gate's job in a page's How checked (told at entry by it, copied into it, regenerated in it, standing in it, or as it says; A21) means these context lines (F2).``
 
 c4 (keys, K4). OLD:
 ```
@@ -253,7 +266,7 @@ K4 How checked equals its regeneration; each generated line holds the line form 
 ```
 NEW:
 ```
-K4 a page's generated block equals its regeneration, and regeneration leaves every byte above it (the self-check) unchanged; every page's How checked holds the two shared self-check lines with at least one question between them, before its generated block, a page lacking one -> red naming the page; every page's How checked holds the common entry after regeneration; the context's due lines hold the line form above, their head line once (W-407JGZ), the X rows present in `gate-rules.yaml` beside the due rows, a context lacking a present X row -> red (A27);
+K4 a page's generated block equals its regeneration, and regeneration leaves every byte above it (the self-check) unchanged; every page's How checked holds the two shared self-check lines, the index `common` entry's `self_check_open` and `self_check_close`, with at least one bullet line between them, before its generated block, a page lacking one -> red naming the page; every page's How checked holds the common entry after regeneration; the generator's due lines for each stage hold the line form above, their head line once (W-407JGZ), the X rows present in `gate-rules.yaml` beside the due rows, a stage's lines lacking a present X row -> red (A27);
 ```
 c5 (keys, K6). OLD:
 ```
@@ -291,8 +304,9 @@ Unchanged in C2-1: Common critic criteria (F212) line, project differs, free age
 
 ## C. For other items (the Lead relays them)
 
-- for item 16 (stand substitution, owner of stand.md outside How checked): stand.md's Craft states the rule that p17's fourth question asks, in these terms or the builder of item 12 re-reads them (S3): a substitute stand is allowed and chosen before the check; the stand used and the first obstacle are both said; a check that needs the first stand stays open; a stand reported busy is checked again before a substitute. A term item 16 words otherwise -> p17's fourth bullet takes item 16's words at item 12's landing.
+- for item 16 (stand substitution, owner of stand.md outside How checked): stand.md's Craft states the rule that p17's fourth question asks, in these terms or the builder of item 12 re-reads them (S3): a substitute stand is allowed and chosen before the check and compared equal on what the check depends on; the stand used and the first obstacle are both said; a check that needs the first stand stays open; a stand reported busy is checked again before a substitute. A term item 16 words otherwise -> p17's fourth bullet takes item 16's words at item 12's landing.
 - for item 15 (comparison, owner of C2-7, C2-8 in part2b): no need; the same file, a disjoint passage; item 15 lands after item 12 (S3) and re-greps its OLDs.
+- for the Lead at landing: W-81 `open` -> the exit checks told at entry by the context's due lines (C3-2 POINTER, C2-1 How checked), through the words tool.
 
 ## E. Acceptance keys (witness, node two)
 
@@ -316,10 +330,11 @@ Key forms as witness.py reads them (`present` lowercased, `gone` exact, `heading
  "factory/craft/manual-pass.md": {"present": ["is every oddity met on the way written down?"]},
  "factory/craft/exploration.md": {"present": ["not written up afterwards?"]},
  "factory/craft/deep-look.md": {"present": ["a reload in the middle of a save"]},
- "factory/craft/stand.md": {"present": ["was a busy stand checked again first?", "whether the project marked it safe to break, and what each check needs of it?"]},
+ "factory/craft/stand.md": {"present": ["was a busy stand read again just before you chose?", "whether the project marked it safe to break, and what each check needs of it?"]},
  "factory/craft/test-data.md": {"present": ["the first of a type or a guessed id?"]},
  "factory/craft/red-analysis.md": {"present": ["did you look at each product red's neighbours before anything was drafted?"]},
  "factory/craft/bug.md": {"present": ["nothing sent outward or closed without the person's permission?"]},
+ "factory/data/craft-pages.yaml": {"present": ["compared equal on what the check depends on, and names the stand used, what kept the meant one out and who allowed the other"]},
  "forge/specs/20261125-forge2-light-factory-spec-part2b.md": {
   "present": [
    "`## how checked` (the page's self-check, written with the page, then a block",
@@ -364,8 +379,9 @@ The `Not generated yet` count pins that the stub stays once (s1); the K7 key pin
   - craft-pages.yaml `common` criteria ("answer each How checked criterion"; "on check-selection, each self-check line is a criterion ...") -> unchanged: F3 (a) keeps the Craft subsections.
   - mechanisms.json craft-pages `cost` ("its 6 common lines ... print in all 20 pages' How checked") -> unchanged: the criteria still print there (c3).
   - forge/tools/universality.py (Cyrillic over factory/) -> unchanged; NEW text ASCII.
-  - landed page specs' E keys pinning `not generated yet: the rules your work is checked against will be listed here.` (test-case, test-data, impact-analysis, api-and-contract, test-doubles, test-design, pointer-sets; Grep 34 files, specs among them) -> still green: the stub stays verbatim (s1).
+  - landed page specs' E keys pinning `not generated yet: the rules your work is checked against will be listed here.` (test-case, test-data, impact-analysis, api-and-contract, test-doubles, test-design, pointer-sets; Grep 34 files, specs among them) -> still green: the stub stays verbatim (s1); landed global_counts over factory/craft walked (16 specs, HEAD vs build; the r0 review's run): test-design's `just below, at and just above` stays 1 (p6).
   - future: the performer on any path (pointer `read_when`), the critic (C4-2 "whose How checked criteria it answers"), `pages_check.py` and `context.py` (unbuilt) -> the C2-1 text in B; item 16's spec -> section C; measure/runs/20261211-l10-tests-stage-prompt/prompt.md -> historical, unchanged.
+- factory/data/craft-pages.yaml, the `stand` row (y1). Grep `craft-pages|critic_criteria` -i over the repo less RECORDS, forge/archive/, logs/: 31 hits in 5 files -- the index 22 (control), forge/mechanisms.json 1, forge/tests/test_carry.py 1, measure/runs/ 2 files (outside READER_ROOTS). Answers: the critic of a stand action (assignments.yaml critic rows) -> answers the new criterion; mechanisms.json craft-pages `cost` ("581 nonblank lines, 26390 bytes") -> stale by one line, F5; test_carry.py (a `pages: []` stub) -> unchanged; landed specs' `json` keys on the index -> unchanged: still JSON, no `stand` row pinned (Grep `"id": ?"stand"` over forge/specs 0, control `"id": ?"[a-z-]+"` 24); item 16 (no index edit, its F5 (a)) -> unchanged; `pages_check.py` (unbuilt) -> prints it in stand's How checked; measure/runs/ -> historical.
 - part2b C2-1 passage. Readers: the `pages_check.py` builder (unbuilt) -> changes here (c1-c7); the `context.py` builder (C3-2 POINTER) -> unchanged, the due lines were already printed there; the pointer spec's landed pairs c3, c4 (forge/specs/20261211-stage-task-pointer-spec.md) -> their NEW phrases kept verbatim, K7 kept; the cards whose lines say a gate row is told at entry by, copied into or regenerated in a page's How checked -> F2 (Grep `told at entry[^.;]*How checked` -i over forge/specs: 10 lines in part4, part4-2, part6, part10; plus part3b C4-1 "which `report` How checked copies verbatim", part10 C2-2 K5 and its edges line, part10 A34 Delivers "How checked rides in the pages"); item 15 (C2-7, C2-8, same file) -> section C; forge/refs.json names the file only -> unchanged.
 - Blind spots (critic.md, Review form and plan gate): transitive readers -> `context.py` -> every launch (unbuilt; prints due lines, unchanged); a built path -> `pages_check.py` reads `factory/craft/<id>.md` from the index (unbuilt); a pinned value -> page bytes: no ratchet (Grep `craft` -i in forge/budgets.json 0, control `boot` 2; size_ratchet.py MECH lists no factory/craft); a short stem -> "self-check" (craft-pages.yaml common line, answered above); prose out of scope -> intro lines "Craft page for the stage that ..." in report, requirements, questions-to-person (similar); stale base -> not measured, no shell.
 
@@ -375,6 +391,8 @@ The `Not generated yet` count pins that the stub stays once (s1); the K7 key pin
 - F2 the cards that still say "told at entry: `<page>` How checked (A21)" or alike (listed in Readers). (a) one reading line in C2-1 (c3 last sentence) (recommended: one home, S1's grant); (b) a pair on each line in this spec, owns widen to part3b, part4, part4-2, part6, part10 (about 14 short pairs, about 2.5 KB); (c) a node of its own after item 12 lands.
 - F3 (K4) the Craft "Self-check before you finish" of check-selection, impact-analysis, test-case. (a) How checked points to it and adds the evidence line (recommended: one home, S1 grants How checked only); (b) move each into How checked (one form on 20 pages; owns widen to three Craft passages; the landed specs' keys still pass); (c) leave How checked without a self-check on these three: against item 12.
 - F4 stage words in the index's critic criteria that will print in How checked once generated ("the plan critic's three assumption questions" on 8 rows, test-code's "where stage 2 saw it", "the approved checklist"). (a) leave: the generated head line frames them as the critic's, the critic has the questions in its role (recommended; no defect for its reader); (b) reword them here, owns widen to craft-pages.yaml `critic_criteria`; (c) a for-line to whoever next owns the index.
+
+- F5 (r1, y1) the craft-pages `cost` in forge/mechanisms.json, stale by y1's line. (a) N1 owns that `cost` and re-measures it by command in its commit, as R5 asks of a page spec (recommended: one road for an index edit); (b) the next landing that owns it (R5) re-measures: stale until then. Owner of the call: the Lead.
 
 ## Small choices closed
 
@@ -387,8 +405,9 @@ The `Not generated yet` count pins that the stub stays once (s1); the K7 key pin
 
 ## Sizes
 
-Added per page about 0.5-1 KB (T1, T2 and the bullets), about 14 KB over the 20 pages, 249455 -> about 264 KB (`estimate, not verified`: from the fences, no shell; the builder reports `wc -c`). part2b grows by about 1.3 KB (c3). Read on action, never at start. This draft: about 38 KB by a Grep count of line lengths (`estimate`; the Lead runs `wc -c forge/specs/20261212-page-self-check-spec.md`).
+Added per page about 0.5-1 KB (T1, T2 and the bullets), about 14 KB over the 20 pages, 249455 -> about 264 KB (`estimate, not verified`: from the fences, no shell; the builder reports `wc -c`). part2b grows by about 1.3 KB (c3). Read on action, never at start. This draft: r0 37895 B (the Lead's `wc -c`); r1 in the hand-back (Grep `[\s\S]` multiline count, plus one byte per Cyrillic letter).
 
 ## Reading trail
 
 The brief; plan item 12 and its table; audit section 3 whole (lines of "Самостоятельность ремесла" and "Если нужного кубика нет"); rulings whole (R1-R10, S1-S4); witness.py whole; part2b C2-1 whole (Delivers, How checked, keys, edges, test); test-case page spec (form, E, readers); craft-pages.yaml whole; factory/RULES.md Writing factory code, Universality; frame Variety walk; owner words W-81, W-407JGZ, W-515PKP, W-524PKP-W-526PKP; pages: stand.md, test-case.md whole, check-selection and impact-analysis self-checks, test-data tail, Outcome of all 20. Greps: `How checked` -i over factory/craft (20) and the repo (count, 149 files); `Not generated yet` -i (34 files; factory/craft 20); `Self-check before you finish` (3); `counts as checked|your own result|hand it on` over factory/craft (3 hits, none of the new terms; control); `[A-Z]+-[0-9]+|forge/` over factory/craft (ids in examples); `told at entry[^.;]*How checked` (10 in 4 files); A21 card; `whose How checked`; pointer spec pairs on C2-1; `craft` in budgets.json (0; control `boot` 2); dispatch.py READER_ROOTS, RECORDS; size_ratchet, universality roots. Not run: `wc -c`, git base (no shell).
+r1: the review and rulings whole; item 16 spec D for-lines; the index's `stand` row; witness.py. Greps: the y1 OLD over factory/ (2: stand.md, the index once); `craft-pages|critic_criteria` (5 files); `"id": ?"stand"` over forge/specs (0; control 24); the mechanisms.json craft-pages `cost`; each r1 OLD in this file (once); size by character count (r0: 37851 + 44 Cyrillic = 37895, equal to `wc -c`).
