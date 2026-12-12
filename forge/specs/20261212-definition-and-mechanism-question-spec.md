@@ -1,5 +1,9 @@
 # Spec: the factory's definition in one home, the two axes, and the question to every mechanism (t-10166PKP r0)
 
+## Revision r1
+
+r1 (t-10176PKP; forge/specs/reviews/20261212-definition-and-mechanism-question-review.md): F-2 -> r1, f1 NEW unpinned, DoD bullet 3 only `ls factory/tools`, c4 dropped, a factory/tools reader line -> s1, s2, small choices, Readers; F-3 -> q2 NEW + RULES E key -> s2, E; F-4 -> b3 NEW (+43 B) + BOOT E key -> s2, E; F-5 -> one `free agent:` line -> s1; F-6 -> F1 (a) bracket -> Forks; F-7 -> N1 owns visual/README.md, pair v1, E key, DoD bullets 1 and 9, Readers -> s1, s2, E; F-8 -> pair f5, E keys, c5 -> s1, s2, E; F-1 and section 3 wait for the owner's answer on BOOT.
+
 Intent: audit fixes plan forge/specs/20261212-audit-fixes-plan.md items 10 and 11 (phase C); the owner's answer W-524PKP ("1 а": the audit's working definition verbatim, section 1 of forge/specs/reports/20261212-audit-light-qa-factory.md); W-523PKP (the agent-led path is the flow's fallback launch, not a free request); P32 (the free request is the main mode). Form of E keys reused from forge/specs/20261211-stage-task-pointer-spec.md (td-1/witness.py). English except the NEW texts of forge/FACTORY.md (owner-facing, Russian), LF.
 
 designer: this file (r0, for Lead acceptance)
@@ -159,7 +163,7 @@ q2 the agent-led path is a flow's (F6 (a)). OLD ``A missing route or launch prof
 
 ## E. Acceptance keys (witness)
 
-td-1/witness.py: `present` case-insensitive, `gone` exact, `absent_re` regex; factory/ files refused on a byte > 0x7F or a CR. visual/README.md is unchanged: its keys guard the sibling. Under F3 (b) the b2 keys and the FACTORY "три вещи" key drop; under F4 (b) the README worklist key drops.
+td-1/witness.py: `present` case-insensitive, `gone` exact, `absent_re` regex; factory/ files refused on a byte > 0x7F or a CR. visual/README.md gains only v1's link; its other keys guard the sibling. Under F3 (b) the b2 keys and the FACTORY "три вещи" key drop; under F4 (b) the README worklist key drops.
 
 ```json
 {
@@ -226,7 +230,8 @@ The Lead's list: "forge/specs/20261212-definition-and-mechanism-question-spec.md
 - forge/FACTORY.md -> words.py factory_design_findings (every W/D id exists and is live): new ids W-524PKP, W-523PKP are records of kind word -> DoD words check. session_start.py (names the path), CLAUDE.md, COORDINATOR.md (via BOOT's link), forge/worklist-rows.yaml (`source: FACTORY.md`, a name): unchanged. The free-path spec N4 (the Lead's edit of section 2): changes in that stream, after N1 (F2). The pointer spec's reader line (part3b -> FACTORY agent-led path "те же стадии, страницы ремесла и шаг критика"): that paragraph is kept byte-identical, still true. forge/specs/recon/20261211-t-10111PKP-nfr-pages-recon.md names the old heading "## 2. Три способа работы": a record, unchanged.
 - README.md -> no code reader (forge/tests/test_refs.py holds the name in a fixture string only): unchanged; humans.
 - factory/RULES.md -> builder.md (reads it whole), critic.md and designer.md (the `free agent:` answer "as factory/RULES.md asks"), COORDINATOR.md (the same pointer, Package changes), PRINCIPLES.md P31 (points to "Every form of the factory is a default"), idea-goal skill: unchanged, they point to the line and pick up q1. dispatch.py (a list of rule paths): unchanged. rule_cuts.py -> DoD. words.py rule_files (W/D scope): q1, q2 add no id -> unchanged. C1-2 ASCII -> witness. The free-path spec's reader line "factory/RULES.md 'A missing route or launch profile leaves an agent-led path': unchanged, still true" becomes stale after q2: changes in that spec's next revision (a reader judgment, no write conflict).
-- visual/README.md -> unchanged (E keys only).
+- visual/README.md (v1) -> README.md's pictures link (a name, unchanged); no code reader (Grep `visual/README` case-insensitive over the repo less logs, forge/specs, forge/archive: 1 hit, README.md, which is the positive control); humans.
+- README.md r1 and FACTORY f1 "no factory/tools" sentences -> the node that creates factory/tools owns both "no factory/tools" sentences: changes in that node's stream.
 Blind spots (critic.md readers-search line): Grep `BOOT\.md|FACTORY\.md|README\.md|RULES\.md`, case-insensitive, over dispatch.py::READER_ROOTS less RECORDS (forge/ less forge/specs/, owner-words.yaml, worklist.yaml, and less forge/archive/ as history; .claude/, factory/, measure/tools/, .github/, CLAUDE.md, AGENTS.md; .codex/ added): 96 hits in 22 files under forge/ and 16 hits in 10 files elsewhere (positive control: BOOT.md's own 2 hits). Every hit file is answered above; measure/tools/, .github/ and AGENTS.md hold none.
 
 ## Forks (questions, with a recommendation)
@@ -243,7 +248,7 @@ Blind spots (critic.md readers-search line): Grep `BOOT\.md|FACTORY\.md|README\.
 - c1 b1 edits BOOT's existing "We build" line instead of adding one: fewer bytes, the line already says what we build; its link is the plain file plus "section 1" (ASCII, as BOOT's other FACTORY link), no Cyrillic anchor.
 - c2 The definition stays a quoted block, copied by bytes from the audit, followed by a carrier line naming the audit and W-524PKP.
 - c3 README's pictures line keeps the link and drops its clause: it restated part of the definition.
-- c5 FACTORY section 2's heading changes to name the two axes; only a record names the old heading. The agent-led path paragraph (with W-403JGZ), the example, the data-row and the build-order paragraphs stay byte-identical.
+- c5 FACTORY section 2's heading changes to name the two axes; only a record names the old heading. The agent-led path paragraph (with W-403JGZ; only its head changes, f5), the example, the data-row and the build-order paragraphs stay byte-identical.
 - c6 Specs already in flight are not re-opened for the q1 part; it applies at their next gate.
 - c7 BOOT's "Six stages and where the person stands" stays as it is (its heading already scopes it to the story flow; 56 B of room left).
 
