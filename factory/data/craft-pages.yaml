@@ -3,6 +3,8 @@
   "common": {
     "rule": "A page states its forms (documents, fields, levels, places, order of work) as defaults under one order: the person's word, then the project's practice found, then the default. A practice is followed without a question and is asked about only where it contradicts testing logic, with the reason. A practice never widens rights: a right it names (a place for tests, a push, an account) is a proposal in the plan or one question, never a permission.",
     "manifesto_goal": "Improve the quality of the released product by investigating consequential discrepancies, preserving evidence and surfacing open questions.",
+    "read_when_head": "Craft pages: read a page when its action comes, not before; read any other page whenever it helps.",
+    "critic_read_when": "give your verdict on this stage's work",
     "critic_criteria": [
       "an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding",
       "name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely",
@@ -12,12 +14,97 @@
       "quote, do not paraphrase: a return that cannot quote the line has not located the defect"
     ]
   },
+  "actions": [
+    {
+      "id": "find-requirements",
+      "text": "find the sources and take the requirements apart: the list, contradictions, silences"
+    },
+    {
+      "id": "ask-person",
+      "text": "ask a person a question"
+    },
+    {
+      "id": "impact",
+      "text": "work out what a change touches and what it could break"
+    },
+    {
+      "id": "first-look",
+      "text": "take a first look at the product or run a smoke check"
+    },
+    {
+      "id": "prepare-stand",
+      "text": "prepare the stand and its data, or check that the stand is fit"
+    },
+    {
+      "id": "choose-checks",
+      "text": "choose checks and their expected results"
+    },
+    {
+      "id": "choose-level",
+      "text": "decide the level of a check: unit, API or interface"
+    },
+    {
+      "id": "decide-automation",
+      "text": "decide what to automate, how many tests and where mocks go"
+    },
+    {
+      "id": "pick-examples",
+      "text": "pick examples: values, combinations, states, scenarios"
+    },
+    {
+      "id": "write-case",
+      "text": "write a test case"
+    },
+    {
+      "id": "write-test",
+      "text": "write an automated test"
+    },
+    {
+      "id": "walk-by-hand",
+      "text": "walk a check by hand"
+    },
+    {
+      "id": "break-flow",
+      "text": "break a flow or look deeper than the requirements"
+    },
+    {
+      "id": "build-framework",
+      "text": "build a test framework or a mock system from scratch"
+    },
+    {
+      "id": "analyse-red",
+      "text": "take a red apart, narrow a failure down or judge a flaky test"
+    },
+    {
+      "id": "write-bug",
+      "text": "write a bug report"
+    },
+    {
+      "id": "verify-fix",
+      "text": "verify a filed bug's fix"
+    },
+    {
+      "id": "hand-regression",
+      "text": "find the regression to hand over with a change"
+    },
+    {
+      "id": "run-regression",
+      "text": "run a regression on request: choose by risk, run, tell a new failure from a known one, report"
+    },
+    {
+      "id": "write-report",
+      "text": "write a report or a summary"
+    }
+  ],
   "pages": [
     {
       "id": "requirements",
       "file": "factory/craft/requirements.md",
+      "read_when": [
+        "find-requirements",
+        "choose-checks"
+      ],
       "title": "Requirements: find every source, give each sentence a home, ask what the text leaves open",
-      "stages": [],
       "statements": [
         "refs:A3",
         "refs:A4",
@@ -40,8 +127,10 @@
     {
       "id": "questions-to-person",
       "file": "factory/craft/questions-to-person.md",
+      "read_when": [
+        "ask-person"
+      ],
       "title": "Questions: ask a person only what only a person can decide",
-      "stages": [],
       "statements": [
         "refs:A24",
         "refs:A25",
@@ -60,8 +149,11 @@
     {
       "id": "report",
       "file": "factory/craft/report.md",
+      "read_when": [
+        "run-regression",
+        "write-report"
+      ],
       "title": "Report: one report a person can decide from",
-      "stages": [],
       "statements": [
         "refs:A2",
         "refs:A22",
@@ -80,8 +172,11 @@
     {
       "id": "check-selection",
       "file": "factory/craft/check-selection.md",
+      "read_when": [
+        "impact",
+        "choose-checks"
+      ],
       "title": "Choosing checks: ground the change, a hypothesis per check, techniques, reuse",
-      "stages": [],
       "statements": [
         "refs:A8",
         "refs:A12",
@@ -98,8 +193,14 @@
     {
       "id": "test-design",
       "file": "factory/craft/test-design.md",
+      "read_when": [
+        "find-requirements",
+        "choose-checks",
+        "pick-examples",
+        "write-case",
+        "break-flow"
+      ],
       "title": "Test design: choose the examples by technique, for a reason the story gives",
-      "stages": [],
       "statements": [],
       "critic_criteria": [
         "each technique a plan uses names its occasion in the story, and a case or test that adds a technique its check did not name names its own; a technique with no occasion, or a list of techniques covered for its own sake, is a finding",
@@ -112,8 +213,11 @@
     {
       "id": "levels",
       "file": "factory/craft/levels.md",
+      "read_when": [
+        "choose-level",
+        "write-test"
+      ],
       "title": "Levels: check at the lowest level where the behaviour shows",
-      "stages": [],
       "statements": [
         "refs:A11",
         "slices:A6",
@@ -128,8 +232,12 @@
     {
       "id": "automate",
       "file": "factory/craft/automate.md",
+      "read_when": [
+        "decide-automation",
+        "write-test",
+        "build-framework"
+      ],
       "title": "Automate: what earns test code, how many tests, mocks, where tests go",
-      "stages": [],
       "statements": [
         "refs:A9",
         "refs:A10",
@@ -145,8 +253,12 @@
     {
       "id": "regression",
       "file": "factory/craft/regression.md",
+      "read_when": [
+        "impact",
+        "hand-regression",
+        "run-regression"
+      ],
       "title": "Regression: find it and hand it over",
-      "stages": [],
       "statements": [],
       "critic_criteria": [
         "the list holds only existing tests that defend what the change could break, each with what it needs of a stand, or says no regression with the reason"
@@ -156,8 +268,12 @@
     {
       "id": "test-code",
       "file": "factory/craft/test-code.md",
+      "read_when": [
+        "write-test",
+        "verify-fix",
+        "run-regression"
+      ],
       "title": "Test code: tests that can fail, reuse first, the project's way",
-      "stages": [],
       "statements": [
         "refs:A1",
         "refs:A13",
@@ -186,8 +302,12 @@
     {
       "id": "manual-pass",
       "file": "factory/craft/manual-pass.md",
+      "read_when": [
+        "walk-by-hand",
+        "verify-fix",
+        "run-regression"
+      ],
       "title": "Manual pass: walk as a user, evidence of this attempt, what a person must perceive",
-      "stages": [],
       "statements": [
         "refs:A18",
         "refs:A19",
@@ -208,8 +328,10 @@
     {
       "id": "exploration",
       "file": "factory/craft/exploration.md",
+      "read_when": [
+        "first-look"
+      ],
       "title": "Exploration: the first look",
-      "stages": [],
       "statements": [],
       "critic_criteria": [
         "each look is a row made when it was made",
@@ -222,8 +344,10 @@
     {
       "id": "deep-look",
       "file": "factory/craft/deep-look.md",
+      "read_when": [
+        "break-flow"
+      ],
       "title": "Deep look: breaking the flow the way the world breaks it",
-      "stages": [],
       "statements": [
         "refs:A20"
       ],
@@ -238,8 +362,12 @@
     {
       "id": "stand",
       "file": "factory/craft/stand.md",
+      "read_when": [
+        "first-look",
+        "prepare-stand",
+        "walk-by-hand"
+      ],
       "title": "Stand: where the checks run, its data and its blocks",
-      "stages": [],
       "statements": [
         "refs:A29",
         "refs:A30",
@@ -258,8 +386,12 @@
     {
       "id": "red-analysis",
       "file": "factory/craft/red-analysis.md",
+      "read_when": [
+        "analyse-red",
+        "write-bug",
+        "run-regression"
+      ],
       "title": "Red analysis: root cause, look around, one bug per cause",
-      "stages": [],
       "statements": [
         "refs:A31",
         "slices:A11",
@@ -277,8 +409,11 @@
     {
       "id": "bug",
       "file": "factory/craft/bug.md",
+      "read_when": [
+        "write-bug",
+        "verify-fix"
+      ],
       "title": "Bug: write one; verify a filed bug's fix",
-      "stages": [],
       "statements": [
         "refs:A32",
         "slices:A17"
