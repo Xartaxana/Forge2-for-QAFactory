@@ -16,7 +16,7 @@ Nodes (paths from /home/user/Forge2-for-QAFactory):
 DoD (N1):
 - Before the edit, each OLD (or each anchor of an anchored block) counts 1 by `str.count` over the file read as UTF-8 (`python -B -c "import sys;print(open(sys.argv[1],encoding='utf-8').read().count(sys.argv[2]))" <file> "<OLD>"`); after, 0 -- except b1, whose NEW keeps the OLD as its prefix (it stays 1). A miss returns the node, never a guess.
 - The two definition lines in f2 are COPIED BY BYTES from the audit file (the lines starting `> Лёгкая` and `> В свободном запросе`, and the `>` line between them), never retyped.
-- r1 and f1 values (craft page count, data file names, date) are measured on the build day: `ls factory/craft/*.md | wc -l`, `ls factory/data`, `ls factory/tools`; when they differ from the NEW text below, the measured values are written and the report says so.
+- r1 and f1 values (no factory/tools folder) are measured on the build day: `ls factory/tools`; when they differ from the NEW text below, the measured values are written and the report says so.
 - Witness PASS on E (factory/RULES.md stays ASCII, no CR).
 - `python -B forge/tools/size_ratchet.py` green: boot_page at most 5120 (estimate after: 5064, section 3) and rules_coordinator at most 60928 (estimate, not verified, section 3). A red row stops the node: no line is cut to fit; it returns to the Lead (fork F1 numbers).
 - `python -B forge/tools/words.py check` green (no W/D id on a BOOT line; every id in FACTORY exists and is live).
@@ -41,8 +41,7 @@ Direction of error. The `free agent:` answer takes a more consequential role (a 
 Variety walk (frame section 1). Axes 1-9, 11-13: variety: none -- the spec changes builder and owner documents; no project shape is read, fixed or narrowed. Axis 10 (person-doc language; package text English): FACTORY stays Russian (owner-facing forge document), BOOT, README's English part and RULES stay English; RULES ASCII is checked by the witness. Nothing narrows.
 
 project differs: n/a -- package-internal: the RULES wording fixes no path, format, list, order or limit a project holds; FACTORY, BOOT and README are forge documents.
-free agent: no -- texts only; the added question makes every later mechanism say what it gives the free agent's own path and keep route demands on the route.
-outside a flow (the new part, applied to itself): this node gives an agent at run time nothing directly; it is the rule that makes the other nodes answer it.
+free agent: no -- texts only; outside a flow it gives an agent nothing at run time: it is the rule that makes every later mechanism say what it gives the free agent's own path and keep route demands on the route.
 
 ## 2. Pairs
 
@@ -52,7 +51,7 @@ A single-line OLD is quoted whole. An anchored block is replaced from its first 
 
 r1 status. OLD ``Status: the plan is approved. The light factory itself is not built yet.`` NEW (one line):
 ```text
-Status: the plan is approved and the factory is being built. On 12.12.2026 it has 15 craft pages in [factory/craft](factory/craft), two data files in [factory/data](factory/data) (`craft-pages.yaml`, the page index, and `secret-patterns.yaml`) and no tools yet: there is no factory/tools folder.
+Status: the plan is approved and the factory is being built. Its craft pages in [factory/craft](factory/craft) and data files in [factory/data](factory/data) grow card by card; there is no factory/tools folder yet.
 ```
 
 r2 what the factory is. Anchored block, 3 lines: first ``- **The light factory** (not built yet) -- the QA factory rebuilt: work goes in stages, each stage in a fresh``, last ``  each stage does not hinder the performer inside the stage and does not let unfinished work pass.`` NEW (one line):
@@ -81,13 +80,13 @@ b1 the link line (F1 (a)). OLD ``We build the light test factory, set out in nin
 
 b2 provision 1 scoped to a flow (F3 (a)). OLD ``1. Work goes in stages: `` NEW ``1. A flow's work goes in stages: `` (the rest of the line byte-identical; +9 B).
 
-b3 the mechanism question (item 11). OLD ``Every node answers: what if the project does it otherwise, and is the factory here not worse than the free agent`` NEW ``Every node answers: what if the project does it otherwise, is the factory here not worse than the free agent, and what does it give an agent outside a flow; a one-route mechanism limits its demands to that route, and shared safety is checked with no stages too`` (+148 B).
+b3 the mechanism question (item 11). OLD ``Every node answers: what if the project does it otherwise, and is the factory here not worse than the free agent`` NEW ``Every node answers: what if the project does it otherwise, is the factory here not worse than the free agent, and what does it give an agent outside a flow`` (+43 B).
 
 ### forge/FACTORY.md
 
 f1 the head status. OLD: the whole line beginning ``**Состояние на сегодня.** Это проект, а не построенная фабрика`` (one line). NEW (one line):
 ```text
-**Состояние на 12.12.2026.** Фабрика строится. Есть 15 страниц ремесла в `factory/craft/` (страница ремесла — инструкция агенту: как делать работу и по чему её проверят, BOOT, положение 2) и два файла данных в `factory/data/`: указатель страниц `craft-pages.yaml` и таблица секретов `secret-patterns.yaml`. Инструментов фабрики ещё нет (папки `factory/tools/` нет). Построен каркас форджа — правила и инструменты, которыми фабрику строят. Состояние каждой карточки — в `forge/worklist.yaml`. Всё ниже, кроме страниц и данных, — то, что говорит спека.
+**Состояние.** Фабрика строится: страницы ремесла (страница ремесла — инструкция агенту: как делать работу и по чему её проверят, BOOT, положение 2) появляются в `factory/craft/`, их указатель и другие данные — в `factory/data/`. Инструментов фабрики ещё нет (папки `factory/tools/` нет). Построен каркас форджа — правила и инструменты, которыми фабрику строят. Состояние каждой карточки — в `forge/worklist.yaml`. Всё ниже, кроме страниц и данных, — то, что говорит спека.
 ```
 
 f2 section 1, the definition (F3 (a)). OLD: the whole line beginning ``Фабрика берёт задачу на тестирование (историю, баг, просьбу) и ведёт её по стадиям`` (one line). NEW (7 lines; lines 1-3 copied by bytes from the audit):
@@ -140,7 +139,7 @@ NEW:
 `free agent:` once per node: would the factory do this worse than a free agent with the same rights and tools -- a yes is not accepted -- and what the node gives an agent outside a flow (a free request, no stages): a mechanism only one route needs limits its demands to that route, and a shared safety mechanism is shown working on a path with no stages.
 ```
 
-q2 the agent-led path is a flow's (F6 (a)). OLD ``A missing route or launch profile leaves an agent-led path.`` NEW ``A missing route row or launch profile leaves the agent-led path of the chosen flow; a request no flow fits is a free request, not this path.``
+q2 the agent-led path is a flow's (F6 (a)). OLD ``A missing route or launch profile leaves an agent-led path.`` NEW ``A missing route row or launch profile leaves the agent-led path of the chosen flow (the same stages and checks, led by the agent), never a free request; a request in chat stays a free request unless its goal and scope match a whole flow.``
 
 ## 3. Bytes (BOOT ceiling)
 
@@ -179,7 +178,7 @@ td-1/witness.py: `present` case-insensitive, `gone` exact, `absent_re` regex; fa
 "present": [
 "We build the light test factory, set out in nine provisions below; what it is, in the words the owner chose, has one home: [FACTORY.md section 1](FACTORY.md)",
 "1. A flow's work goes in stages: each has a fresh context",
-"is the factory here not worse than the free agent, and what does it give an agent outside a flow; a one-route mechanism limits its demands to that route, and shared safety is checked with no stages too"
+"is the factory here not worse than the free agent, and what does it give an agent outside a flow"
 ],
 "gone": ["1. Work goes in stages", "otherwise, and is the factory here"],
 "absent_re": ["[А-яЁё]", "(?<![\\w-])[WD]-[1-9]"]
@@ -199,7 +198,7 @@ td-1/witness.py: `present` case-insensitive, `gone` exact, `absent_re` regex; fa
 "factory/RULES.md": {
 "present": [
 "-- a yes is not accepted -- and what the node gives an agent outside a flow (a free request, no stages): a mechanism only one route needs limits its demands to that route, and a shared safety mechanism is shown working on a path with no stages.",
-"A missing route row or launch profile leaves the agent-led path of the chosen flow; a request no flow fits is a free request, not this path."
+"A missing route row or launch profile leaves the agent-led path of the chosen flow (the same stages and checks, led by the agent), never a free request; a request in chat stays a free request unless its goal and scope match a whole flow."
 ],
 "gone": ["A missing route or launch profile leaves an agent-led path."]
 },
@@ -222,7 +221,7 @@ Blind spots (critic.md readers-search line): Grep `BOOT\.md|FACTORY\.md|README\.
 
 ## Forks (questions, with a recommendation)
 
-- F1 the owner's answer names BOOT. W-524PKP chose option (а) whose text reads "Да, как есть, в BOOT «What we build» и FACTORY § 1" (carrier: forge/owner-words.yaml W-524PKP; plan, owner's answers). (a) The Lead's ruling: the Russian text once, verbatim, in FACTORY section 1; BOOT's "We build" line links it in English (b1, +92 B -> 5064 of 5120). It departs from the literal "в BOOT", so the Lead asks the owner to confirm. [recommended: one home per rule (BOOT provision 2); BOOT stays English and under its ceiling] (b) Verbatim in BOOT too: about +1014 B -> about 5986 with b2, b3 (about 870 B over 5120), a `ratchet-raise: budgets.json boot_page -- <W-n>` and a rules_coordinator raise on the owner's word, a second copy of the definition, Cyrillic in an English page. (c) The definition's home moves to BOOT and FACTORY links it: the same bytes as (b), one home kept, the owner-facing Russian document loses its own first section. Cost of covering both literally: (b).
+- F1 the owner's answer names BOOT. W-524PKP chose option (а) whose text reads "Да, как есть, в BOOT «What we build» и FACTORY § 1" (carrier: forge/owner-words.yaml W-524PKP; plan, owner's answers). (a) The Lead's ruling: the Russian text once, verbatim, in FACTORY section 1; BOOT's "We build" line links it in English (b1, +92 B -> 5064 of 5120). It departs from the literal "в BOOT", so the Lead asks the owner to confirm. [recommended: one home per rule; cost: no session sees the definition at start (session_start prints BOOT, not FACTORY); still 136 B over rules_coordinator (F-1)] (b) Verbatim in BOOT too: about +1014 B -> about 5986 with b2, b3 (about 870 B over 5120), a `ratchet-raise: budgets.json boot_page -- <W-n>` and a rules_coordinator raise on the owner's word, a second copy of the definition, Cyrillic in an English page. (c) The definition's home moves to BOOT and FACTORY links it: the same bytes as (b), one home kept, the owner-facing Russian document loses its own first section. Cost of covering both literally: (b).
 - F2 two writers of FACTORY section 2. The free-path spec's N4 (the Lead) adds the free request's entry and path line to section 2. (a) N1 lands first; N4 writes its sentences into the new "Кто выбирает путь" paragraph. [recommended: plan item 10 is "P0, first after this plan"; N4 is not yet written as OLD/NEW] (b) N4 first; f4's anchors are re-grepped after it and the free-request paragraph absorbs N4's sentences. (c) N4 folded into f4 now: not possible, N4 waits on its spec's acceptance.
 - F3 the stage statements under the definition. (a) Scope them to a flow: BOOT provision 1 "A flow's work goes in stages" (b2, +9 B); FACTORY section 1's list becomes what a flow adds (three items), the person-about-intent item moves out as true on any path (f2, f3). [recommended: otherwise both pages say "the factory is stages" right under a definition that says the free request has none] (b) Leave both: b2 and f3 drop, f2 keeps "Фабрика добавляет к этому четыре вещи" after the definition (a contradiction the reader resolves).
 - F4 README phases table. (a) The State column goes; one line points to forge/worklist.yaml, the one home of state (BOOT's state line does the same). [recommended: "phase 2 not started" is false (15 pages of cards C2-2..C2-5 exist), and the other rows would need the work list read card by card] (b) Rewrite each row's state from the work list now: the builder reads every C0-C4 card's state; it goes stale again.
@@ -234,7 +233,6 @@ Blind spots (critic.md readers-search line): Grep `BOOT\.md|FACTORY\.md|README\.
 - c1 b1 edits BOOT's existing "We build" line instead of adding one: fewer bytes, the line already says what we build; its link is the plain file plus "section 1" (ASCII, as BOOT's other FACTORY link), no Cyrillic anchor.
 - c2 The definition stays a quoted block, copied by bytes from the audit, followed by a carrier line naming the audit and W-524PKP.
 - c3 README's pictures line keeps the link and drops its clause: it restated part of the definition.
-- c4 Status claims are dated (12.12.2026) and measured on the build day: page waves in flight will add pages.
 - c5 FACTORY section 2's heading changes to name the two axes; only a record names the old heading. The agent-led path paragraph (with W-403JGZ), the example, the data-row and the build-order paragraphs stay byte-identical.
 - c6 Specs already in flight are not re-opened for the q1 part; it applies at their next gate.
 - c7 BOOT's "Six stages and where the person stands" stays as it is (its heading already scopes it to the story flow; 56 B of room left).
