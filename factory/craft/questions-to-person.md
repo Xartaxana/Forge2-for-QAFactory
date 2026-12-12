@@ -56,6 +56,15 @@ Craft page for every stage that has to ask a person, or has to decide whether to
 
 ## How checked
 
+Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
+
+- Could the sources, the product, the project's files or an earlier answer settle it? Then it is no question.
+- Is it asked once, in the words of the work, with a closed set of answers she can give in a sentence and the price of each?
+- Did the work go on past it, with what rests on the answer marked?
+- Is any factory word, unexplained id or machine state left in it?
+
+A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
+
 Not generated yet: the rules your work is checked against will be listed here.
 
 ## Examples

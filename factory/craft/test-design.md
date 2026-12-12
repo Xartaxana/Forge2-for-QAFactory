@@ -152,6 +152,15 @@ Every example a check, a case, a test or a live try uses was chosen for a reason
 
 ## How checked
 
+Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
+
+- Does each technique you used name its occasion in the request or the product, and each class it touches have an example or a reason to leave it?
+- Is each edge of an ordered range taken with its three values, or left with a reason?
+- Is each invalid value tried on its own, every other input valid?
+- Have you said what the techniques you used leave out?
+
+A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
+
 Not generated yet: the rules your work is checked against will be listed here.
 
 ## Examples

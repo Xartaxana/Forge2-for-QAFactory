@@ -71,6 +71,13 @@ Ask each of these of your own cases, as the critic will:
 
 ## How checked
 
+Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
+
+- Ask each question under Self-check before you finish, above.
+- Read each case as someone who has only the case: every guess you would have to make is a gap to close or a question to ask.
+
+A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
+
 Not generated yet: the rules your work is checked against will be listed here.
 
 ## Examples

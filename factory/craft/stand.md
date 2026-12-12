@@ -25,6 +25,15 @@ You know what stand you are on (and, when it is not the one a check named, why a
 - Never switch a branch of a product or tests repository; the build under test is the one the stand runs. A result on a build not identified is no evidence for another build; when identity matters and nothing establishes it, ask.
 
 ## How checked
+Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
+
+- Before step 1, do you know which stand you are on, whether the project marked it safe to break, and what each check needs of it?
+- Does each block name its owner and its remedy in names only, never a value, with what you tried?
+- Was each red told from a stand block by a second route, and is a product answer kept a red?
+- If you used another stand than the one meant: was it allowed for that check and chosen before it ran, compared equal on what the check depends on, are the stand used, what kept the meant one out and when it was seen, and who allowed the other all said, does a check that needs the meant stand stay open, and was a busy stand read again just before you chose?
+
+A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
+
 Not generated yet: the rules your work is checked against will be listed here.
 
 ## Examples

@@ -18,6 +18,14 @@ A short look at the product beyond what the requirements list: where things lie,
 - The look is short and inside your stage's caps; it never delays the route. A place that needs depth is handed or asked with what you saw, never dug into here.
 
 ## How checked
+Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
+
+- Is each look a row made when it was made, not written up afterwards?
+- Is every place you opened answered, and does a look that found nothing say what was tried?
+- Did you say whether it starts, whether the feature is there, whether it is grossly broken, and what is visible that nobody asked about?
+
+A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
+
 Not generated yet: the rules your work is checked against will be listed here.
 
 ## Examples

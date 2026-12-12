@@ -63,6 +63,15 @@ Each check runs against the real side wherever the real side can serve it. A dou
 
 ## How checked
 
+Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
+
+- Does each double give the reason the real side could not serve, and is it the simplest kind that serves?
+- Does each answer it gives name its source, and does it refuse a request it does not know?
+- Change one answer of the double: does its check go red? If not, the double hides the defect.
+- Does each result say which sides were real, substituted or absent?
+
+A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
+
 Not generated yet: the rules your work is checked against will be listed here.
 
 ## Examples

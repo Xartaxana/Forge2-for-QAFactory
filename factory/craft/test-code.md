@@ -42,6 +42,15 @@ Forms on this page (where tests live, their layout, names, markers, how paramete
 
 ## How checked
 
+Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
+
+- Would each test go red on the defect its check aims at: on the build before the change, or on the smallest wrong change of the line under test? One you could not show able to fail says so.
+- Does it see something no lower test already sees, with an assert no stricter than the requirement?
+- Was an existing test looked for first, and extend, merge or parametrise weighed before a new one?
+- Is anything reported as run that did not run, and is what could not be automated said with its reason?
+
+A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
+
 Not generated yet: the rules your work is checked against will be listed here.
 
 ## Examples
