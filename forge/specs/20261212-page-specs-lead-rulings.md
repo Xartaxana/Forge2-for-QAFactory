@@ -248,3 +248,14 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   taken, not returned.
 - The fix round is a fresh designer carrying the spec, the review and these lines; a critic re-review reads the fix
   diff and the verdict (`re-review: blocker`).
+
+## Launch-text form spec, after the r0 review (blocker, forge/specs/reviews/20261212-launch-text-form-review.md)
+
+- F1 taken: C1-8's anchor misses part3b at HEAD (0 hits, checked by the Lead), so Q3 is applied by the spec's own
+  pairs m7 and m8, not by a builder writing C1-8 verbatim; Q3's line in these rulings reads "m7, m8 write it".
+- F2 taken, widening Q1 by one clause: the spec owns the C4-2 critic-launch clause (pair c1 in the review) so
+  `critic.py` launches take the same env, `FACTORY_AGENT`, `PATH` and load lines (one launcher road, P31); no other
+  wave spec writes C4-2 (the arms and knowledge specs hold no C4-2 pair, checked by the Lead).
+- F3, F4 and the non-blocking F5-F13 taken as written.
+- The fix round is a fresh designer carrying the spec, the review and these lines; a critic re-review reads the fix
+  diff and the verdict (`re-review: blocker`).
