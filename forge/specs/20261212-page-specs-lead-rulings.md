@@ -426,3 +426,9 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   critic's text (the number rule before `record.py init`), N1-N3 by the critic's texts. Intersection to rule: the
   free PDCA spec (forge/specs/20261212-free-pdca-spec.md, another session, landed on main) also edits C3-2 FREE
   PATH and names this spec in its readers.
+- Owner 12.12.2026 night (W-552PKP): the counting scheme suits; spec r2 and its cards, no Architect round (L-431PKP
+  closed by her word). r2 takes the revised proposal (1)-(3) above and two more: (4) an independent review the free
+  PDCA spec allows (its R6: by request, policy or before high-impact sign-off) is a launch of its own and its tokens
+  count into the same request and ticket; the reviewer is named on the request's marks like any executor; (5) the
+  transcript reader (find the transcript holding a printed line, sum its usage) is one function a later trail check
+  (FO-1121 trail_unbacked, offered to the owner) can reuse, so it is named as such and not buried in one command.

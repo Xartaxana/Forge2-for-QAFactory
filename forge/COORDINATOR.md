@@ -22,7 +22,7 @@ For test-factory work, follow the factory design link in forge/BOOT.md before ro
 - A critic verdict whose verdict lines are missing or unreadable, or that carries no trail of what was checked (files, traced scenarios, runs; an ACCEPT is a claim too), is returned, never accepted from its prose (fail-closed). (tool: none yet)
 - A node is accepted on its own witness; a defect found later in accepted work is a `defect_found` line (`journal.py --event defect_found --task <the task of the original accept> --note "<agent>: <what broke>"`, the false-accept stream), never a reopening; a calibration run is a `calibrated` line whose note names the last mechanism commit it reviewed.
 - The CI canon on the batch after its branches converge is the coordinator's duty: its output is appended to the witness of the batch's last `accept`, after the node's own narrow run and labelled as the canon, never replacing it; a canon failure found after convergence is a `defect_found` against the responsible node. (tool: B18 witness field)
-carry: FR-1019, FR-1093, FR-1096, FR-1101, FR-1102, FO-51, FR-1042, FR-1131, FO-1121, FO-1105, FO-25, FR-100, FR-1016, FR-1018, FR-1036, FR-1041, FO-17, FS-145, FS-149
+carry: FR-1019, FR-1093, FR-1096, FR-1101, FR-1102, FR-1042, FR-1131, FO-1121, FO-25, FR-100, FR-1016, FR-1018, FR-1036, FR-1041, FO-17, FS-145, FS-149
 rows: fr:A7, fr:B1, fr:B2, fr:A10, fr:A19, fr:B5
 
 ## Tiers and roles
