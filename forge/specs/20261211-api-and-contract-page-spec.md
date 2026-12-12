@@ -5,6 +5,9 @@ Brief: dispatch t-10147PKP (r0), r2 dispatch of 2026-12-12; intent forge/specs/2
 designer: this file (r2, for Lead acceptance)
 manifest-skip: carry -- the dispatch says skipped (designer draft of a craft-page spec, no card carry).
 
+## Revision r3
+- A1-A4 (forge/specs/reviews/20261212-page-specs-r2-review-b.md) -> as written, b3 owned by N1; Checks added cut to fit -> 1, A, B, D, E, Readers.
+
 ## Revision r2 (full rewrite: section 1 and most cards touched)
 
 - finding 1, R1 -> the row in `read_when` form only, no `stages` -> C
@@ -50,7 +53,7 @@ Invariants -> check:
 - Every field produced has a reader (RULES Continuity) -> actions rows read by the pointer printer; criteria by the sets (D); cost re-measured (N1).
 - Store writes after approval (R9) and the free path (P32, R4, R8) -> A Craft bullet 4; action texts stage-free.
 
-Checks added: E keys -- data (witness), presence and xref; the row's criteria -- judgment by the `plan` and `tests` critics, accepted by the Lead, class judgment (P27). None altered. Direction of error (advice to gate: a page rule becomes a finding): toward a finding answered in a fix round; no code reads the page. Adversarial: GraphQL asserting only 200 -> finding (c4); one account where the requirement names owners -> finding (c1); a renamed field called compatible -> finding (c3); a breaking change with a deprecation notice and no new version -> no finding (c3, page); body copied from today's answer -> finding (c2); no description, weaker comparison said -> none; no contract tool, checks by hand -> none.
+Checks added: E keys -- data (witness; presence, xref); criteria -- judgment (`plan`, `tests` critics, Lead; P27). None altered. Error toward a finding (advice to gate); no code reads the page. Adversarial: 200-only GraphQL (c4), one account (c1), a renamed field called compatible (c3), body from today's answer (c2) -> finding; a notice without a new version (c3), a weaker comparison said, checks by hand -> none.
 
 Variety walk (frame section 1): axis 2 held by role -- one list for every interface style, styles named as examples; an unknown style -> the same list where it carries its answer. Axis 3 held by role -- tools are examples; none -> the same checks by hand. Axis 12 held by role -- functional API craft by W-518PKP; security depth to L-409PKP. Axes 1, 4-11, 13: variety: none -- no language, readiness, source route, destination, stand, host, stop, document language, grouping or onboarding state is read.
 
@@ -323,6 +326,7 @@ Key notes: the row key pins `read_when` after `file` and the field order; the pa
 - craft-pages.yaml, unbuilt readers: `pages_check.py` (C2-1, K7: `read_when` ids each an `actions` row, each row named) -> holds, N1 lands both; `context.py` pointer printer (C3-2 POINTER) -> prints the two new lines; the pointer spec's E keys on the other 15 rows -> untouched (this row adds, changes no other row's `read_when`).
 - factory/craft/api-and-contract.md (new): Grep `api-and-contract` -i: no reader in READER_ROOTS less RECORDS (r0: 10 hits in 4 files, all records; control `test-design` 239/45). After this spec: levels.md (b1), the row, part2b, part3 cells; later test-doubles' pair (R6), test-design's links (R7).
 - factory/craft/levels.md: Grep `craft/levels|levels\.md|`levels` page|the levels page` -i (r0: 82/41); outside RECORDS and archive: check-selection (its self-check line, unchanged), the row (unchanged); part2b C2-3 K5's phrase stays (b2 appends later in the line).
+- factory/craft/impact-analysis.md (b3): its spec's E key `the `levels` page` stale after this landing (R1: not re-run).
 - part2b (N2): forge/refs.json names the file only: unchanged; impact-analysis inserts after the same anchor (d1 handles it).
 - part3 (N2): C3-2's `stages.yaml` builder and the How checked generator (C2-1, unbuilt) -> read the cells; the plan and tests critics then answer this page's criteria; forge/refs.json, FACTORY.md name the file only: unchanged; the sibling page specs insert other pages in the same cells (R1, R5 insertions).
 - Blind spots: transitive -- linked pages unchanged; built path or name -- no factory tool reads a page or the index (no factory/tools); pinned value -- "15 pages" in mechanisms.json (re-measured, N1), the pointer's keys (re-counted at landing, R1); the levels contract line quoted in records (history); short stem -- `pact` hits "impact", `breaking` hits deep-look's title, so the keys are `consumer pacts`, `compatible or breaking`; prose out of scope -- specs, recon, reviews: history; stale base -- the critic measured `git diff --stat 809951e4 HEAD` empty over the owns; for this draft: environment check is outside this role's tools -- a tier with Bash is needed.
