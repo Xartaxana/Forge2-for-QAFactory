@@ -259,3 +259,15 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
 - F3, F4 and the non-blocking F5-F13 taken as written.
 - The fix round is a fresh designer carrying the spec, the review and these lines; a critic re-review reads the fix
   diff and the verdict (`re-review: blocker`).
+
+## C0-4 new arms spec, after the r1 re-review (blocker, forge/specs/reviews/20261212-c04-new-arms-r1-review.md)
+
+- R1 (a): every `knowledge:` row is a prose entry written by `add --applies all --scope project`, never `set`, so
+  every row lands in the block `context --free` prints and in its sha256 (one road for the knowledge bytes; no row
+  sets a key or a right, P13). The `for the knowledge spec (K1)` line names the `--by` value of an operator writer.
+- R2 taken: a `--follows` call that meets none of b1's causes is refused, door "start the flow by its route"; one E
+  key and one section 4 row. R3 taken as written.
+- R4: r1 (54,967 B) kept whole as the knowledge spec was; r2 writes only its own delta section, under the cap.
+- Count (COORDINATOR, Escalation): this is the card's second fix round; the r1 blocker came from the review's own
+  r0.1 fix text (R1) and its other findings closed, so the round is converging; a third blocker goes to the
+  Architect.
