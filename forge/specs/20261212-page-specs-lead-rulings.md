@@ -109,6 +109,8 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
 - F1 re-ruled (b) on the owner's word W-525PKP ("Вариант б", 12.12.2026): the definition verbatim in BOOT "What we
   build" and in FACTORY section 1; the boot_page and rules_coordinator ceilings rise by the measured need (about 1 KB
   each), the raise a `ratchet-raise: budgets.json <row> -- W-525PKP` commit line in the landing.
+- F7 (a) (r2, t-10181PKP) no code check keeps the BOOT and FACTORY copies equal: Q at landing, FACTORY's carrier line
+  binds a change to both; c8 measured size + 128 B kept (rules_coordinator +1281 B is "about 1 KB" of W-525PKP).
 - F2 (a) this spec lands first; the free-path N4 writes into the new section 2 paragraph.
 - F3 (a) stages scoped to a flow. F4 (a) README state column goes, a line points to forge/worklist.yaml.
 - F5 (a) the outside-a-flow question inside RULES `free agent:`. F6 (a) q2 rewords the missing-route line (W-523PKP).
