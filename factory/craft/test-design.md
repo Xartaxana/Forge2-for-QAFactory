@@ -8,7 +8,7 @@ Every example a check, a case, a test or a live try uses was chosen for a reason
 
 ### How to use the techniques
 
-- A technique earns its place by an occasion in the story: a range, a set of classes, combined conditions, a status, options that combine, an object with operations, a flow, a claim, an area that broke before. Name the occasion; a technique with no occasion is not used. Covering the list of techniques is never a goal, and neither is coverage of the code: it cannot see a requirement nobody implemented.
+- A technique earns its place by an occasion in the story: a range, a set of classes, combined conditions, a status, options that combine, an object with operations, a flow, a claim, an area that broke before, a date or a clock, an action two people or two requests can take at once, a flag, roles, an amount of money, an older version the change must match. Name the occasion; a technique with no occasion is not used. Covering the list of techniques is never a goal, and neither is coverage of the code: it cannot see a requirement nobody implemented.
 - Each technique says when it pays, its rule, what it misses and its common mistake. Combine them: one technique ruling your thinking is a blind spot.
 - Any technique runs from a plan or in a live exploratory run (the first wide, shallow look uses none), and each work uses it its own way: reading the requirements, what the text does not fix is a question; the plan chooses the examples, depth by risk; cases and tests take the values; a live run takes what to try next, where the product shows limits the text never named.
 - The values to try come from the requirements and from the product itself (its field types, stored lengths, its own checks), never from a template; what each value must give comes from the requirements, never from what the code happens to do.
@@ -44,12 +44,12 @@ Every example a check, a case, a test or a live try uses was chosen for a reason
 - Misses: a state the model left out; the data inside a state.
 - Mistake: every state visited but not every move; a model too coarse to tell which move failed.
 
-### Settings with a few states
+### Flags, settings and configurations
 
-- Pays when the change touches a toggle, a switch or another setting.
-- Rule: check the changed setting in every state it can take.
-- Misses: two settings that act together; a setting changed while a flow is under way.
-- Mistake: only the state the story's text shows; the off path is the one nobody tests.
+- Pays when the change touches a toggle, a switch, a feature flag, a configuration value or a tenant's settings.
+- Rule: check the changed setting in every state it can take. For a flag, the states that matter: the one production has now, the one planned for the release, the default the product falls back to when the flag or the configuration cannot be read, and any state that broke before. Flags that act on the same behaviour are combined: two in all their joint states, three or more as Combinations of options below says; never every combination of every flag.
+- Misses: a setting changed while a flow is under way; flags that interact where nobody knew they did.
+- Mistake: only the state the story's text shows; the off path is the one nobody tests; the fallback never tried.
 
 ### Combinations of options
 
@@ -61,7 +61,7 @@ Every example a check, a case, a test or a live try uses was chosen for a reason
 ### Create, read, update, delete
 
 - Pays for every object the story writes or shows.
-- Rule: for each object, is each of the four operations said, and tried, by each role that may do it; the unsaid one is a branch or a question.
+- Rule: for each object, is each of the four operations said, and tried, by each role that may do it; the unsaid one is a branch or a question. Follow the object past its update and delete where the product keeps it: a soft delete and its restore, an archive, a retention period, and its copies in exports, search and caches.
 - Misses: what an operation does to other objects: a delete that leaves orphans, an update another view never shows.
 - Mistake: create checked, update and delete forgotten.
 
@@ -93,6 +93,41 @@ Every example a check, a case, a test or a live try uses was chosen for a reason
 - Misses: a bug unlike any the area had before.
 - Mistake: guessing alone, with no technique that covers the rest.
 
+### Time and the clock
+
+- Pays when the story has a date, a deadline, an expiry, a schedule, a timer, or people in more than one time zone.
+- Rule: control the clock rather than wait for it (how to fake one is on the `test-doubles` page). Whose time zone counts (the person's, the server's, the place's) comes from the requirements; silence is a question. Beside the hidden edges of dates under Boundary values, take the minute before and after midnight, a local date unlike the UTC date, both daylight saving changes (the hour that is skipped and the hour that repeats, so days of 23 and 25 hours), a zone with a half-hour or 45-minute offset, and a client clock ahead of or behind the server's. A scheduled job on a changeover night runs once, never zero or two times; a future local event keeps its local time when the zone's rules change.
+- Misses: zone rules that change after the release; clocks that drift on real devices.
+- Mistake: a test green only in the tester's zone and on today's date; the expected time computed with the library the product uses.
+
+### Concurrent and repeated actions
+
+- Pays for a one-time action, a limit, a balance, a stock count, a submit, and a record two people edit.
+- Rule: send the requests one after another first to learn the normal result, then the same requests at once, at the API and not only through the button. Read the stored state back and count what happened: records, charges, messages, stock. A retry is checked as the `api-and-contract` page says for a repeated call. Two people saving one record: the requirements say who wins; silence is a question.
+- Misses: a race window narrower than the stand lets you hit; load that only production has.
+- Mistake: a disabled button taken as proof that the server refuses the second request.
+
+### Permission matrix
+
+- Pays when the story names roles, owners of records, tenants or shared links.
+- Rule: write the matrix from the requirements and the product's roles: each role, on records it owns, on another account's of the same role and on another tenant's, against each action. Every deny cell is a check, at the API and not only on screen; an action the matrix lacks is a question, its expected result open until answered; meanwhile an access the product grants there is reported as a risk, never as a pass. Take a role changed in the middle of a session, and what runs outside the request: background jobs, exports, files and links. How a refusal is checked is on the `check-selection` page, and its control on the `test-code` page.
+- Misses: a role nobody listed; a path to the data the matrix never named.
+- Mistake: only the allowed cells tested; a hidden button taken as proof.
+
+### Calculations and money
+
+- Pays when the story computes an amount: a price, a tax, a discount, a fee, a share, a total.
+- Rule: the expected value comes from the requirement's rounding rule (where it rounds: per item, per line or on the total; how: half up, half to even, down), worked by hand or by a second means, never with the product's own rounding. Take a half exactly, per line against on the total, a currency with no minor unit and one with three decimals, the smallest and the largest amount, and parts (instalments, prorations, refunds, splits) that must add back to the whole. A rule the text does not give is a question.
+- Misses: a currency or a tax nobody named.
+- Mistake: an expected value copied from the code; only a two-decimal currency tried.
+
+### An older version as the oracle
+
+- Pays when the change must keep behaviour: a refactor, a migration, a replacement with no change of requirement.
+- Rule: the same inputs to the old and the new version; values that change by themselves (stamps, ids, an order that does not matter) masked; the differences the change intends written before the comparison, and every other difference judged against the requirements: a defect of the new version, an old defect the new one fixed, or one more intended difference the person confirms; one the requirements do not settle goes to the person, before and now shown, and unanswered stays a gap. Never run a write twice against shared data. Where the old version comes from and what counts as its working answer are on the `check-selection` page.
+- Misses: a defect both versions share; behaviour the old version never had.
+- Mistake: the old version's bug kept as expected; intended differences left unlisted, so a new one hides among them.
+
 ### Where bugs hide (a start for every technique, never a list to finish)
 
 - Edges of input: the field's limits and the classes its type allows: empty, one character, a long value, zero, a negative number, spaces only, a value with a separator, a pasted value, a multi-digit value typed one key at a time.
@@ -103,7 +138,7 @@ Every example a check, a case, a test or a live try uses was chosen for a reason
 - Failure of a dependency: each request the flow makes can fail; the other parts must still show and the person be told in words what is missing.
 - State held before sign-in and merged on sign-in (a guest basket, a draft): lost or doubled at the merge.
 - Permissions and roles: a new action is checked for the role that asked and forgotten for the others; the refusal path is the test; roles come from the requirements and the product, never from the code.
-- Time: what "today" and "after" mean moves at midnight, month ends, time zones, daylight saving.
+- Time: what "today" and "after" mean moves; the Time and the clock technique above says where to look.
 - Silent loss: a saved value quietly trimmed, a second record overwritten, a notification never sent. Read the stored state back, not the screen that confirmed it.
 - A value entered in one place and shown or used in others: a list, an export, a message, another role's view.
 - Seams between features: where changed code hands data to code it did not change, such as a new field the old consumer ignores or a format the reader does not expect; two features nobody walked together.
@@ -128,3 +163,6 @@ A made-up seat-booking form: 1 to 8 seats per booking, a seat class (economy, bu
 - One invalid value per attempt. Weak: "0 seats, an empty name and a past date in one submit: refused." The first refusal hides whether the other two are checked at all. Good: three attempts, each with one invalid value and the rest valid, each with its own expected refusal.
 - A decision table: member or guest, total over 100 or not, sale or not: eight columns. The plan keeps the four where a discount applies or must be refused and names the four left out, with why: no discount rule reaches them.
 - A state model: a booking is held, paid or cancelled. Allowed: held to paid, held to cancelled, paid to cancelled with a refund. Forbidden: pay a cancelled booking. From the end state: cancel it again. Outside the model, named and not checked: two tabs paying one held booking.
+- Time: a booking at 02:30 local on the night the clocks go forward names a time that does not exist: the product refuses or moves it as the requirements say; on the night the clocks go back, the reminder job runs once, not twice.
+- Concurrent actions: two requests for the last seat at once, at the API: one booking stored, one refused, the seats left read back as 0, one payment taken.
+- Money: three seats at 10.05 with 15% off: rounded per seat (half up), 3 x 8.54 = 25.62; rounded on the total, 30.15 x 0.85 = 25.6275, so 25.63. The requirement's rule decides which; the expected total is worked by hand.

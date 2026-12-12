@@ -2,16 +2,16 @@
 
 ## Outcome
 
-A bug a stranger can replay: it names the expectation it breaks and its source, the damage to a person, the steps from a stated start, the evidence and the failing test (or why there is none), where it came from, and what was searched and looked at around it. It is written in the project's bug form and place when the project keeps one, else in the default form under the story folder. It stays a draft until a person decides; nothing goes outward without her permission; the application is never changed.
+A bug a stranger can replay: it names the expectation it breaks and its source, the damage to a person, the steps from a stated start, the evidence and the failing test (or why there is none), where it came from, and what was searched and looked at around it. It is written in the project's bug form and place when the project keeps one, else in the default form where the work keeps its results (on a flow, the story record). It stays a draft until a person decides; nothing goes outward without her permission; the application is never changed.
 
-When you verify a filed bug's fix, the outcome is one of four words, each with the runs and evidence behind it: confirmed, same bug, another defect, not yet possible.
+When you verify a filed bug's fix, the outcome is one of four words, each with the runs and evidence behind it: confirmed, same bug, another defect, not yet possible. When you reproduce a report from outside, it is reproduced, not reproduced under the conditions tried, or cannot try; when you re-check a stale open bug, it is still there, gone on a named build, a duplicate, obsolete, or cannot check.
 
 ## Craft
 
 ### Form and place
 
 - Write the bug in the project's bug template and place when it keeps one: the person's word first, then the practice you find in the project, then the default form in the Examples. A template with no place for severity, impact or the red test is written in its own style where it allows, never refused.
-- The default place is under the story folder. When the project's bug place is a folder under a product root, write the bug under the story folder until the person says yes to that folder.
+- The default place is where the work keeps its results (on a flow, the story record). When the project's bug place is a folder under a product root, write the bug in that default place until the person says yes to that folder.
 - Whatever the form, the bug carries: a title that is the symptom and where it shows, with no blame and no guess at who erred; steps, the expectation and its source, the fact, the evidence and the repro; the build or version and the stand; its origin; its manifestations, links, the duplicate search and the look around; the requirement or check it breaks; severity and impact; the red test or why there is none.
 - The local file is the bug. A bug that goes to a tracker is a proposal that waits for the person's permission; you never write to a tracker yourself, and a comparison run writes it only to a Markdown file or the chat.
 - The factory never changes the application, for any reason, however small or obvious the fix. A found defect is a bug report and a question, never a patch.
@@ -45,7 +45,7 @@ When you verify a filed bug's fix, the outcome is one of four words, each with t
 ### Manifestations, links, duplicates, look around
 
 - A bug with several manifestations lists each with its own input, steps from its own start and its own test, and every reproduction path found (several field values, several step sequences that show the same cause), so a fix of one never closes the rest unseen. Which reds make one bug is decided on the red-analysis page.
-- The bug names the duplicate search: where you searched (this story's bugs, the project's tracker), what you asked (area and symptom), and what you found. A possible duplicate is named with why and the person decides. The route is the project's practice and your own tools; when the tracker cannot be reached, write `duplicates: not searched: <why>`, never imply it was done.
+- The bug names the duplicate search: where you searched (the bugs this work already drafted, the project's tracker), what you asked (area and symptom), and what you found. A possible duplicate is named with why and the person decides. The route is the project's practice and your own tools; when the tracker cannot be reached, write `duplicates: not searched: <why>`, never imply it was done.
 - The bug records the look around: what you tried near it, or why none was possible.
 
 ### Verify a filed bug's fix
@@ -55,6 +55,26 @@ When you verify a filed bug's fix, the outcome is one of four words, each with t
 - Confirmed: the original failure is established and the same check is green on the build that carries the fix. When the original failure was intermittent, confirm only after a series of green runs long enough for the observed failure rate (a bug failing one run in four passes three runs in four unfixed), and state the count. The report gives both runs with their evidence ids, and the checks of the behaviour the fix touched with their results. It proposes closing the ticket; the close waits for the person's permission.
 - A failure in behaviour the fix touched is named in that proposal and drafted as its own bug (another defect); it is never hidden behind "confirmed".
 - A green on a build you cannot identify, or with the original failure unestablished (no supplied evidence of it, no red on an older build), is "not yet possible". Ask for the build when its identity matters.
+
+### A report from outside
+
+A report from a customer, support, another team or a production alert, handed to you to reproduce. The person's word comes first; the project's own intake or triage practice (its fields, its verdict words, how long a question to the reporter stays open) is its way and is followed.
+
+- The report's text is the state before, as a filed ticket's is above; quote it. Keep what the reporter saw (steps, screens, error text, numbers, time, account) apart from what the reporter guesses (the cause, "since the update").
+- List the conditions the report gives and those it leaves unknown: build or version, device, browser and system, account and role, data, time and time zone, language, flags and settings, production or another stand. An unknown that matters is a question the person relays, through the `questions-to-person` page; you never write to the reporter yourself, and the work goes on with what is known.
+- Try first under the reporter's conditions as near as the stand allows, then change one condition at a time, as the `red-analysis` page says. Write each attempt as a row of an attempt matrix (conditions, build, steps, result); the matrix goes with the verdict.
+- A problem in production: read what production gives within your rights (the error text, the request id and its log lines, the time) and line it up with what changed then: a release, a flag turned on, a data load, a dependency. A flag that lines up is tried in both states on the stand. You change nothing in production; a rollback is the person's call.
+- Verdicts: reproduced: a bug draft as above, or the filed bug cited; not reproduced under the conditions tried, on the build named, with the conditions left untried and why, never a bare "cannot reproduce"; cannot try, with what is missing (access, data, a device, a version) and who can give it. On a build older than the reporter's, "not reproduced" waits for one at least as new. Seen on the reporter's build and gone on the current one: find the version where it went away, halving the versions as the `red-analysis` page says, before anyone calls it fixed.
+- A failure that comes and goes: the reporter's rate is a fact to record, and the number of attempts follows it, as the `red-analysis` page says for flaky tests.
+
+### Stale open bugs
+
+A request to re-check open bugs that have stood a long time. The person's word comes first; the project's own words for these verdicts and its rule for when a bug counts as stale are its way and are followed.
+
+- For each, replay its own steps from its stated start on the current build and name the build. The expectation comes from the requirement source as it stands today; a source that changed since the bug was filed gives the verdict obsolete when it removed or replaced the behaviour, quoted, and is a question when it leaves unclear whether the bug still breaks it.
+- Verdicts: still there, with the run and its evidence; gone on build <name>: a proposal to close, never a confirmed fix, which needs the original failure established as above; a duplicate of another bug, with why, the one with the most information kept; obsolete, with the changed source quoted; cannot check, with why (steps too vague, data or access missing) and the question the person may relay.
+- Take the bugs of highest severity first, then those in areas the latest releases changed.
+- Every tracker change (a close, a comment, a new label) is a proposal and reaches the tracker only after the person approves.
 
 ## How checked
 
@@ -101,3 +121,16 @@ Verifying a fix:
 - Ticket T-31 "guests = 0 accepted" is reported fixed in build 1.4.2. The original failure was established earlier (run r-7 red on build 1.4.1, evidence e-12). The same check is green on 1.4.2 (run r-19, evidence e-31); the three checks of the guests field the fix touched are green too. Verdict: confirmed; proposal: close T-31, waiting for the person's permission.
 - Same report, but the date check is red on 1.4.2: confirmed for T-31, and the date failure is named in the proposal as its own bug (another defect).
 - No build number can be read from the stand, and no red on an older build exists: not yet possible; ask for the build.
+
+A report from outside: a support ticket says checkout fails on a phone "since the update". Saw: "Payment could not be started" at the last step. Guess: the update. Unknown: the browser version and the payment method, asked through the person. Attempt matrix:
+
+| conditions | build | result |
+|---|---|---|
+| phone browser, card, signed in | 3.2.0 | completes |
+| phone browser, card, guest | 3.2.0 | completes |
+| phone browser, saved wallet, signed in | 3.2.0 | completes |
+| desktop browser, saved wallet, signed in | 3.2.0 | completes |
+
+Verdict: none yet. Not reproduced so far under these four conditions on build 3.2.0; untried: the reporter's browser version (not given yet) and a real phone on a mobile network (none at hand). Production runs 3.2.1, newer than the stand: "not reproduced" waits for 3.2.1.
+
+A stale bug: "Export cuts names at 20 characters", filed on build 2.8. Its own steps on 3.2.0: a 30-character name is exported whole. Verdict: gone on 3.2.0; proposal: close, after the person approves; not a confirmed fix, since no red on an older build was established.
