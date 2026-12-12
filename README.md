@@ -9,6 +9,8 @@ Status: the plan is approved. The light factory itself is not built yet.
   each stage does not hinder the performer inside the stage and does not let unfinished work pass.
 - **Forge 2** -- the tooling and rules that build the light factory.
 
+The main idea in pictures: [forge/visual](forge/visual/README.md) -- craft pages tell the agent how to test; project knowledge tells it how to test here.
+
 ## Yardstick
 
 The factory does everything a free agent with one prompt would do, and more: better and more predictably. A factory
