@@ -4,7 +4,7 @@
 
 r0: first draft, for Lead acceptance; no review yet. Forks F1-F4 are open questions; the pairs below are written under the option each fork recommends and change if the Lead rules otherwise.
 
-Brief: forge/specs/20261212-audit-fixes-plan.md item 12; audit section 3 (forge/specs/reports/20261212-audit-light-qa-factory.md, "Самостоятельность ремесла и самопроверка" with its two-column table); seams forge/specs/20261212-page-specs-lead-rulings.md "Audit wave 2 seams" S1-S4; owner's words W-524PKP, W-526PKP. Text in factory/ is English ASCII, LF.
+Brief: plan item 12; audit section 3 and its two-column table; rulings "Audit wave 2 seams" S1-S4; W-524PKP, W-526PKP. Text in factory/ is English ASCII, LF.
 
 designer: this file (r0, for Lead acceptance)
 manifest-skip: carry -- the dispatch says skipped (audit fix node; no card carry rows)
@@ -18,9 +18,9 @@ Nodes (one PR; landing after the definition spec and item 16, rulings S3; each O
 - N2 witness. owns: scratchpad/<task>-1/ only; runs `python3 -I /tmp/claude-0/s/677096537136/scratchpad/td-1/witness.py <root> forge/specs/20261212-page-self-check-spec.md` (unchanged; reads section E).
 actions rows, read_when ids, C3-2 set cells, craft-pages.yaml, mechanisms.json: none owed (no page or action added; the index is unchanged).
 
-DoD (N1): witness PASS over E; no byte > 0x7F and no CR in a touched factory file; `git diff -U0 -- factory/craft` shows every hunk between a page's `## How checked` line and its next `## ` heading, one hunk per page, 20 pages; `git diff --stat` shows only N1's files; `wc -c factory/craft/*.md` before and after in the report (fact: 249455 total before, the Lead's command).
+DoD (N1): witness PASS over E; no byte > 0x7F and no CR in a touched factory file; `git diff -U0 -- factory/craft` shows every hunk between a page's `## How checked` line and its next `## ` heading, one hunk per page, 20 pages, T1 after the heading and the stub after T2 (`grep -n` of the three lines per page in the report); `git diff --stat` shows only N1's files; `wc -c factory/craft/*.md` before and after in the report (fact: 249455 total before, the Lead's command).
 
-test: (strongest first) witness over E on a scratch tree, all N1 files (N2) | expected from: plan item 12; audit section 3 table rows 3-4 (how to check the result and spot an error; enough and weak evidence, the limit of confidence); rulings S1-S3. A live run of a page on a free request is item 18's hand assembly (S4), outside this spec.
+test: (strongest first) witness over E on a scratch tree, all N1 files (N2) | expected from: plan item 12; audit section 3 table rows 3-4; rulings S1-S3. A live run on a free request is item 18's hand assembly (S4), outside this spec.
 
 Checks added or altered (owner, class):
 - the 20 self-checks (A) -- judgment: the agent on its own work, and the critic, who answers each How checked criterion (C4-2; factory/data/assignments.yaml critic rows), accepted by the Lead; class judgment (P27).
@@ -62,7 +62,7 @@ Contradictions noticed in the brief:
 
 HEAD state, every page: `## How checked` holds only the stub "Not generated yet: the rules your work is checked against will be listed here." (Grep `Not generated yet` over factory/craft: 20 files, one line each; positive control `How checked` 20). No page's How checked says how to check one's own action, so no page is "already says it". No page is "not applicable": each page serves an action whose result can be checked (questions-to-person: the question itself).
 
-Verdicts (questions drawn from the page's Outcome and its index criteria unless said): requirements changed (p1); questions-to-person changed (p2); report changed (p3); impact-analysis changed, points to its Craft self-check plus an evidence line (p4, F3); check-selection changed, the same (p5, F3); test-design changed (p6); levels changed (p7); automate changed (p8); api-and-contract changed (p9); regression changed (p10); test-case changed, points to its Craft self-check plus a reread line (p11, F3); test-code changed (p12); test-doubles changed, from its Outcome's "How the work is judged" (p13); manual-pass changed (p14); exploration changed (p15); deep-look changed (p16); stand changed after item 16 lands, from its Outcome, Craft and item 16's rule (p17, section C); test-data changed (p18); red-analysis changed (p19); bug changed, the verify-fix line included (p20).
+Verdicts, questions drawn from each page's Outcome and index criteria: changed -- requirements p1, questions-to-person p2, report p3, test-design p6, levels p7, automate p8, api-and-contract p9, regression p10, test-code p12, test-doubles p13, manual-pass p14, exploration p15, deep-look p16, test-data p18, red-analysis p19, bug p20 (verify-fix included); changed, pointing to the page's Craft self-check plus one line (F3) -- impact-analysis p4, check-selection p5, test-case p11; changed after item 16 lands, with item 16's rule -- stand p17 (section C).
 
 ## A. Page pairs (node one)
 
@@ -296,30 +296,30 @@ Unchanged in C2-1: Common critic criteria (F212) line, project differs, free age
 
 ## E. Acceptance keys (witness, node two)
 
-`present`: lowercase substring of the lowercased file; `gone`: exact substring absent; `headings_in_order`: exact substrings, first occurrences in order; global counts: lines matching (case-insensitive regex) per factory/craft/*.md. Every touched factory file ASCII only, no CR. No count of pages or bytes is pinned (R5).
+Key forms as witness.py reads them (`present` lowercased, `gone` exact, `headings_in_order` exact first occurrences, global counts lines per factory/craft/*.md); ASCII and no CR on every factory file; no page or byte count pinned (R5).
 
 ```json
 {
- "factory/craft/requirements.md": {"headings_in_order": ["## How checked", "Ask these of your own result", "Not generated yet:"], "present": ["obliges nothing\" with the reason?"]},
- "factory/craft/questions-to-person.md": {"headings_in_order": ["## How checked", "Ask these of your own result", "Not generated yet:"], "present": ["then it is no question."]},
- "factory/craft/report.md": {"headings_in_order": ["## How checked", "Ask these of your own result", "Not generated yet:"], "present": ["would a reader who never saw the factory understand every word?"]},
+ "factory/craft/requirements.md": {"present": ["obliges nothing\" with the reason?"]},
+ "factory/craft/questions-to-person.md": {"present": ["then it is no question."]},
+ "factory/craft/report.md": {"present": ["would a reader who never saw the factory understand every word?"]},
  "factory/craft/impact-analysis.md": {"headings_in_order": ["### Self-check before you finish", "## How checked", "Ask these of your own result", "Ask each question under Self-check before you finish, above.", "Not generated yet:"], "present": ["is the way the method errs named?"]},
  "factory/craft/check-selection.md": {"headings_in_order": ["### Self-check before you finish", "## How checked", "Ask these of your own result", "Ask each question under Self-check before you finish, above.", "Not generated yet:"], "present": ["a then that fails when its hypothesis's defect is planted"]},
- "factory/craft/test-design.md": {"headings_in_order": ["## How checked", "Ask these of your own result", "Not generated yet:"], "present": ["have you said what the techniques you used leave out?"]},
- "factory/craft/levels.md": {"headings_in_order": ["## How checked", "Ask these of your own result", "Not generated yet:"], "present": ["is each level word of the project mapped to a rung?"]},
- "factory/craft/automate.md": {"headings_in_order": ["## How checked", "Ask these of your own result", "Not generated yet:"], "present": ["has every other check its disposition"]},
- "factory/craft/api-and-contract.md": {"headings_in_order": ["## How checked", "Ask these of your own result", "Not generated yet:"], "present": ["never from what the interface answers today?"]},
- "factory/craft/regression.md": {"headings_in_order": ["## How checked", "Ask these of your own result", "Not generated yet:"], "present": ["count a red as known only with its bug, and say what did not run?"]},
+ "factory/craft/test-design.md": {"present": ["have you said what the techniques you used leave out?"]},
+ "factory/craft/levels.md": {"present": ["is each level word of the project mapped to a rung?"]},
+ "factory/craft/automate.md": {"present": ["has every other check its disposition"]},
+ "factory/craft/api-and-contract.md": {"present": ["never from what the interface answers today?"]},
+ "factory/craft/regression.md": {"present": ["count a red as known only with its bug, and say what did not run?"]},
  "factory/craft/test-case.md": {"headings_in_order": ["### Self-check before you finish", "## How checked", "Ask these of your own result", "Ask each question under Self-check before you finish, above.", "Not generated yet:"], "present": ["read each case as someone who has only the case"]},
- "factory/craft/test-code.md": {"headings_in_order": ["## How checked", "Ask these of your own result", "Not generated yet:"], "present": ["one you could not show able to fail says so."]},
- "factory/craft/test-doubles.md": {"headings_in_order": ["## How checked", "Ask these of your own result", "Not generated yet:"], "present": ["change one answer of the double: does its check go red?"]},
- "factory/craft/manual-pass.md": {"headings_in_order": ["## How checked", "Ask these of your own result", "Not generated yet:"], "present": ["is every oddity met on the way written down?"]},
- "factory/craft/exploration.md": {"headings_in_order": ["## How checked", "Ask these of your own result", "Not generated yet:"], "present": ["not written up afterwards?"]},
- "factory/craft/deep-look.md": {"headings_in_order": ["## How checked", "Ask these of your own result", "Not generated yet:"], "present": ["a reload in the middle of a save"]},
- "factory/craft/stand.md": {"headings_in_order": ["## How checked", "Ask these of your own result", "Not generated yet:"], "present": ["was a busy stand checked again first?", "whether the project marked it safe to break, and what each check needs of it?"]},
- "factory/craft/test-data.md": {"headings_in_order": ["## How checked", "Ask these of your own result", "Not generated yet:"], "present": ["the first of a type or a guessed id?"]},
- "factory/craft/red-analysis.md": {"headings_in_order": ["## How checked", "Ask these of your own result", "Not generated yet:"], "present": ["did you look at each product red's neighbours before anything was drafted?"]},
- "factory/craft/bug.md": {"headings_in_order": ["## How checked", "Ask these of your own result", "Not generated yet:"], "present": ["nothing sent outward or closed without the person's permission?"]},
+ "factory/craft/test-code.md": {"present": ["one you could not show able to fail says so."]},
+ "factory/craft/test-doubles.md": {"present": ["change one answer of the double: does its check go red?"]},
+ "factory/craft/manual-pass.md": {"present": ["is every oddity met on the way written down?"]},
+ "factory/craft/exploration.md": {"present": ["not written up afterwards?"]},
+ "factory/craft/deep-look.md": {"present": ["a reload in the middle of a save"]},
+ "factory/craft/stand.md": {"present": ["was a busy stand checked again first?", "whether the project marked it safe to break, and what each check needs of it?"]},
+ "factory/craft/test-data.md": {"present": ["the first of a type or a guessed id?"]},
+ "factory/craft/red-analysis.md": {"present": ["did you look at each product red's neighbours before anything was drafted?"]},
+ "factory/craft/bug.md": {"present": ["nothing sent outward or closed without the person's permission?"]},
  "forge/specs/20261125-forge2-light-factory-spec-part2b.md": {
   "present": [
    "`## how checked` (the page's self-check, written with the page, then a block",
@@ -387,7 +387,7 @@ The `Not generated yet` count pins that the stub stays once (s1); the K7 key pin
 
 ## Sizes
 
-NEW text per page about 0.4-0.8 KB, about 11 KB over the 20 pages (`estimate, not verified`: counted from the fences above, no shell; the builder reports `wc -c` before and after). part2b grows by about 1.6 KB (c3). Read on action, never at start. This draft: under 40,000 B by its own count of sections (`estimate`; the Lead runs `wc -c forge/specs/20261212-page-self-check-spec.md`).
+Added per page about 0.5-1 KB (T1, T2 and the bullets), about 14 KB over the 20 pages, 249455 -> about 264 KB (`estimate, not verified`: from the fences, no shell; the builder reports `wc -c`). part2b grows by about 1.3 KB (c3). Read on action, never at start. This draft: about 38 KB by a Grep count of line lengths (`estimate`; the Lead runs `wc -c forge/specs/20261212-page-self-check-spec.md`).
 
 ## Reading trail
 
