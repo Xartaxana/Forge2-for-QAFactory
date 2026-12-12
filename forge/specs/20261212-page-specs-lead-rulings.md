@@ -83,3 +83,6 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   the agent-led path is the fallback launch of a flow and keeps its stages.
 - R9 store writes. A case, a bug or any project artifact reaches the project's store only after the person approves
   (the delivery stop on a flow, her word on a free path); every page that updates a project artifact says so.
+- R10 new `actions` rows (asked by test-doubles r2, S3). A spec that adds an action appends its row at the end of
+  `actions` in craft-pages.yaml; specs land in the R1 order, so the rows end up in that order. No spec inserts in the
+  middle or reorders existing rows; a later spec's OLD for the list tail is re-grepped as the earlier landings left it.
