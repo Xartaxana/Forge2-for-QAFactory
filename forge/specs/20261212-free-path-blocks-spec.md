@@ -2,8 +2,15 @@
 
 Intent: P32 (owner's words W-521PKP), W-522PKP, W-523PKP (the Lead's correction). Plan: forge/specs/20261211-stage-task-and-pages-plan.md (its W-521PKP and W-522PKP sections). Work list: L-421PKP, L-422PKP. Form reused, never a second one: forge/specs/20261211-stage-task-pointer-spec.md (the POINTER, `assignments.yaml`, its witness). Recon: forge/specs/recon/20261211-t-10152PKP-project-knowledge.md, forge/specs/recon/20261211-t-10153PKP-stage-record-handover.md. Audit (the Lead's addition): forge/specs/reports/20261212-audit-light-qa-factory.md sections 2, 3, 4, 6, 8. English ASCII, LF.
 
-designer: this file (r1, for Lead acceptance)
+designer: this file (r2, for Lead acceptance)
 manifest-skip: carry -- the dispatch says skipped (a designer draft of a spec amending cards, no card carry).
+
+## Revision r2 (review forge/specs/reviews/20261212-free-path-blocks-review.md; definition review F-3; t-10177PKP)
+
+- 1 -> E `entry_line` "unless the factory already gave you an assignment", p2, p3 NEW, a part3 key; 2 -> p5; 3 -> a3, e7; 4 -> e4, e6; 5 -> e8, k3 (C3-6 K13); 7 -> e3 "about 0.45 KB"; 9 -> g2 "a URL" -> E, the split file B and E.
+- 6 -> d3 re-measures; 8 -> Direction of error "X5 where a record exists", an Edges line; 10 -> Readers RULES line -> d, 1, Readers. Definition review F-3 -> b5 NEW narrowed, its key -> split file.
+- Size: the fixes pass 40,000 B -> pairs p, k, x, b, a, e, g and their E keys moved verbatim to forge/specs/20261212-free-path-card-edits-spec.md (node N2b); c1 stays (N2) -> 1, Spec edits, E.
+- Section 1 edited in place on the Lead's word (the full-rewrite rule noted, as in r1).
 
 ## Revision r1 (rulings: forge/specs/20261212-page-specs-lead-rulings.md, free-path section)
 
@@ -19,12 +26,13 @@ Goal. Two roads, kept apart (W-523PKP). (i) A FREE REQUEST (no route, the main m
 
 Nodes (disjoint owns; paths from /home/user/Forge2-for-QAFactory; land AFTER the pointer spec's N1, N2 and N2b, page-specs rulings R1):
 - N1 data (builder). owns: factory/data/craft-pages.yaml (`common` only, d1), factory/data/assignments.yaml (one row, d2), forge/mechanisms.json (two answers, d3).
-- N2 spec edits (builder). owns, in forge/specs/: 20261125-forge2-light-factory-spec-part2b.md, 20261125-forge2-light-factory-spec-part3.md, 20261125-forge2-light-factory-spec-part3b.md, 20261125-forge2-light-factory-spec-part4-2.md.
-- N3 witness: /tmp/claude-0/s/677096537136/scratchpad/td-1/witness.py unchanged, `python3 -I <witness.py> <root> forge/specs/20261212-free-path-blocks-spec.md`; no second reader.
+- N2 spec edits (builder). owns, in forge/specs/: 20261125-forge2-light-factory-spec-part2b.md (c1).
+- N2b card edits (builder; r2 split): part3, part3b, part4-2 -- its pairs, DoD and E in forge/specs/20261212-free-path-card-edits-spec.md.
+- N3 witness: /tmp/claude-0/s/677096537136/scratchpad/td-1/witness.py unchanged, `python3 -I <witness.py> <root> forge/specs/20261212-free-path-blocks-spec.md`, the same over forge/specs/20261212-free-path-card-edits-spec.md; no second reader.
 - N4 (F6 (a)) the Lead: forge/FACTORY.md section 2, the free request's entry and path line (owner-facing, Russian).
 - N5 (F5 (a)) the forge-side reading of packs: its own node on L-422PKP, opened by the Lead; this spec writes only its card line (g5).
 
-DoD: N1 -- both data files load with `json.load`; witness PASS on the factory keys (ASCII, no CR); `git diff --stat` shows only the N1 files; `wc -c` of craft-pages.yaml and assignments.yaml before and after in the report; the `size` job command green; the report walks the RULES lines named below (RULES Changing the factory). N2 -- each OLD hits once (`grep -cF`) before, each NEW once after (p1, p3, p4, c1 quote the pointer's NEW: grepped after its N2 and N2b landed; a miss returns the node, never a guess); witness PASS; the `refs` job command green; no factory/ byte changed.
+DoD: N1 -- both data files load with `json.load`; witness PASS on the factory keys (ASCII, no CR); `git diff --stat` shows only the N1 files; `wc -c` of craft-pages.yaml and assignments.yaml before and after in the report; the `size` job command green; the report walks the RULES lines named below (RULES Changing the factory). N2 (N2b: its DoD in the split file) -- each OLD hits once (`grep -cF`) before, each NEW once after (p1, p3, p4, c1 quote the pointer's NEW: grepped after its N2 and N2b landed; a miss returns the node, never a guess); witness PASS; the `refs` job command green; no factory/ byte changed.
 
 test: (strongest first) td-1/witness.py over E | expected from: this spec E; `python -B forge/tools/refs.py check` | B13; `python -B forge/tools/size_ratchet.py` | COORDINATOR Cost of a mechanism. Built behaviour: C3-2 K17, C3-3 K21, C4-9 K14, C4-13 K12 in their cards' tests when built; a live free request: C4-7's measuring run, outside this spec.
 
@@ -41,7 +49,7 @@ Invariants touched (frame section 1, factory/RULES.md) -> how kept -> change che
 
 Checks added or altered (owner, class): `collect.py path` id and step checks (data; xref, shape); `context.py --free` no-root refusal (data; presence); the ENTRY question (intent; safety P13); `applicable()` no-stage selection (data; no gate reads it); `exit_check.py --outward` (data; safety P13: X5 unchanged, the stage rules dropped). No critic criterion changes.
 
-Direction of error. `applicable()` takes a wider role (advice to a free request and the fallback): it errs toward MORE entries, each with its `applies`, the agent judging; the fence "grants no rights" stays. Adversarial inputs: an entry naming a right ("push to main") -> printed under the fence, the hooks and X5 still gate; a superseded entry -> not printed (C3-6); a path line claiming pages never read -> a measurement, no gate, C4-7's transcript read judges it; a secret or host in `other:` words -> redacted at `pack` (C4-9); a 1 MB or non-UTF-8 stdin -> the part 3 battery (refused naming the input, nothing written); an entry line committed to the product repository for colleagues without the factory -> "if absent, ignore". `--outward` (F8) takes the `report` exit's X5 role: every `delivery` and `outward_writes` row read, never fewer; on a story with stages -> X5 alone, each stage's exit still run by its own call, no stage debt skipped.
+Direction of error. `applicable()` takes a wider role (advice to a free request and the fallback): it errs toward MORE entries, each with its `applies`, the agent judging; the fence "grants no rights" stays. Adversarial inputs: an entry naming a right ("push to main") -> printed under the fence, the hooks gate, and X5 where a record exists; a superseded entry -> not printed (C3-6); a path line claiming pages never read -> a measurement, no gate, C4-7's transcript read judges it; a secret or host in `other:` words -> redacted at `pack` (C4-9); a 1 MB or non-UTF-8 stdin -> the part 3 battery (refused naming the input, nothing written); an entry line committed to the product repository for colleagues without the factory -> "if absent, ignore". `--outward` (F8) takes the `report` exit's X5 role: every `delivery` and `outward_writes` row read, never fewer; on a story with stages -> X5 alone, each stage's exit still run by its own call, no stage debt skipped.
 
 Variety walk (frame section 1). Axis 8 (harness) held by a data row: profile field `entry_place` (C4-5), read by a capability key, never a harness name; unknown -> `unknown: <tried>`, the line printed for her. The VCS: an instruction file inside a product root shared through git -> named so in the question, as hook registration does. Axes 1-7, 9-13: variety: none -- pointer, knowledge block and path line are the factory's own forms, alike on every project (P31).
 
@@ -61,6 +69,7 @@ Edges:
 - Several projects' packs with different action ids: counted per release under their own ids, never merged by code; `other:` words verbatim; the passport's `project_id` keeps projects apart; synonyms are the Lead's judgment.
 - No runner (A19's no-binary road): the entry command fails; the agent works with the craft files and its own tools (A19), and the path line goes in its last message only (nothing packs it).
 - Two harnesses in one project: each profile's `entry_place` asked once per place.
+- A free request with an outward write and no record: `outward_write` judges it by roots and permissions alone (A2 K5), no X5; an agent wanting X5's delivery check opens a record (`--route none`) and runs `--outward`; the minimum protection on any path is the audit fixes plan item 13's node.
 - Her words in chat with no story: written with `--source "<her words verbatim>"` (C3-6's third form); `answer:<qid>` needs a story and is refused by its own door.
 
 ## d. Data (the data node)
@@ -74,79 +83,13 @@ In `common`, right after the `critic_read_when` entry (pointer spec d1), insert 
 After the `agent_led` row add `{"kind": "free", "stage": null, "text": <its first E key's text>}` (audit section 2; plan items 3, 4) in the file's form (2-space JSON indent). The `agent_led` row is unchanged (the fallback's, W-523PKP).
 
 ### d3 forge/mechanisms.json
-Row `factory/data/assignments.yaml`: `cost` re-measured (16 rows, `wc -c`). Row `factory/data/craft-pages.yaml`: `cost` gains "the path line (about 0.8 KB) printed last in every pointer, and the entry line (about 0.45 KB) in each session's start load where the person said write (forge/specs/20261212-free-path-blocks-spec.md)"; `detector` unchanged.
+Row `factory/data/assignments.yaml`: `cost` re-measured (16 rows, `wc -c`). Row `factory/data/craft-pages.yaml`: `cost` gains "the path line (about 0.8 KB) printed last in every pointer, and the entry line (about 0.45 KB) in each session's start load where the person said write (forge/specs/20261212-free-path-blocks-spec.md)", and the row's leading lines and bytes re-measured (`wc -c`, nonblank lines); `detector` unchanged.
 
 ## Spec edits (the spec-edit node)
 
-OLD verbatim inside one line; NEW replaces it; the rest byte-identical. Ids p, k, x: part3; b, e, g: part3b; a: part4-2; c: part2b.
-
-p1 part3 C3-2 POINTER (p3-6 NEW of the pointer split, N2b). OLD ``each as the resolver prints it (C4-15); the same bytes in every context and the agent-led brief (C4-1), one printer in `context.py`.`` NEW ``each as the resolver prints it (C4-15), then the index's `path_line` (C2-1; W-522PKP); the same bytes in every context, the agent-led brief (C4-1) and `context.py --free` (FREE PATH), one printer in `context.py`.``
-
-p2 part3 C3-2 new bullet. OLD ``- Keep sources and other permitted record sections reachable by reference.`` NEW: this bullet, then that line unchanged on the next line: ``- FREE PATH (P32, W-521PKP, W-523PKP; L-421PKP; forge/specs/20261212-free-path-blocks-spec.md): a free request (no route, the main mode) needs no `run_stage.py` call. `context.py --free`, run by the agent (no story, stage, group or launch env; the root by `knowledge.py`'s root call from its working folder, C4-15), prints to stdout and writes nothing: the `free` row of `assignments.yaml`; the POINTER above (the same printer and bytes, `path_line` last); the knowledge block by the one function, `applicable()` with no stage and no story (C3-6: every live project entry with its `applies` and rank), under the same fence, then the common knowledge line and `knowledge_given: <ids>` (a measurement: no launch, no `launches` row, no X7); the tool lines needing no story (`knowledge.py get`, `list`, `applicable`, `set`, `add`; `collect.py path`, C4-9; `run_stage.py start` for a flow, C4-1). The agent-led brief (C4-1) uses the same function, the story's entries added. No `knowledge.yaml` -> `knowledge_given: []` and the common line (K8). No root -> refused naming the walk (C4-15), door "run it from inside the project folder, or install the factory there (`factory install --project <folder>`, C4-14)". The agent meets this command by the entry line (C4-13 ENTRY) or START.md (A19).``
-
-p3 part3 C3-2 keys (p3-7 NEW of the split). OLD ``the bug page's path is on the `write-bug` and `verify-fix` lines of the `product` and `tests` contexts (A28 K9).`` NEW: OLD + `` K17 FREE PATH: `context.py --free` with no launch env prints the `free` row, the pointer byte-equal to K16's with `path_line` last, every live project entry with its `applies` and rank, the common line, `knowledge_given:` and the tool lines, writing no file; no `knowledge.yaml` -> `knowledge_given: []` and the common line; from a subfolder -> the same bytes; outside any project -> refused with its door; the agent-led brief's block byte-equal for the same project entries, a story entry added.``
-
-p4 part3 C3-2 test (p3-8 NEW of the split). OLD ``a `launches.yaml` row with no assignment -> W1 miss} (K16) | W-514PKP, W-515PKP;`` NEW: OLD + `` free path {`--free` bytes and no write, no `knowledge.yaml`, every `applies` printed, a subfolder, no root, the brief's block equal} (K17) | W-521PKP, L-421PKP;``
-
-k1 part3 C3-6 commands. OLD ```applicable --stage <s> --story <id>` -> live entries of that stage (`applies` holds it or `all`) and scope (`project` or this story),`` NEW ```applicable [--stage <s>] [--story <id>]` -> live entries of that stage (`applies` holds it or `all`; no `--stage`: every live entry with its `applies`, C3-2 FREE PATH) and scope (`project` or this story; no `--story`: `project` only),``
-
-k2 part3 C3-6 CALLERS. OLD ``every other writer is as C4-3 and A10 state.`` NEW ``an agent on a free request or on the agent-led path (C3-2 FREE PATH, C4-1) reads and writes the same way, told by the same common line, its sources `found:<how>` or her words verbatim (with no story an `answer:` source is refused by `set`'s own door); every other writer is as C4-3 and A10 state.``
-
-x1 part3 C3-3 CLI head (F8). OLD ``--when exit|after_critic | --doc-presence` (`--doc-presence` in place of `--when`:`` NEW ``--when exit|after_critic | --doc-presence | --outward` (`--doc-presence` in place of `--when`:``
-
-x2 the same line. OLD ``caller `run_stage.py` `open`, C4-1; K12);`` NEW ``caller `run_stage.py` `open`, C4-1; K12; `--outward` in place of `--stage`, `--group` and `--when` (W-523PKP; forge/specs/20261212-free-path-blocks-spec.md): X5 alone over the story's `delivery` and `outward_writes` rows, no other rule and no debt owed by a stage, the one output with `when: outward`; caller the agent after its last outward write on the agent-led path, C4-1; K21);``
-
-x3 C3-3 keys. OLD ``K20 a check whose requirement has a higher `seq` -> G4.1 met (A23).`` NEW: OLD + `` K21 OUTWARD (W-523PKP): a `--route none` record, no stage list, OWR-1 under live PRM-1 -> met, `when: outward`, no stage debt; no permission live at OWR-1's `at` -> the X5 debt, exit 1; a `--follows story` record before `report` -> X5 alone, no stage's debt; its X5 debts byte-equal to those of `--stage report --when exit` over the same rows; no `outward_writes` or `delivery` row -> met.``
-
-x4 C3-3 test. OLD ``written -> met; no G4.5} (K12) | frame 3 D1, L-181JGZ;`` NEW: OLD + `` `--outward` {no stage list met, no permission debt, a stage story before `report` X5 alone, X5 debts equal to the `report` exit's} (K21) | W-523PKP;``
+OLD verbatim inside one line; NEW replaces it; the rest byte-identical. Id c: part2b. The part3, part3b and part4-2 pairs (p, k, x, b, a, e, g) and their E keys: forge/specs/20261212-free-path-card-edits-spec.md (node N2b, r2 split).
 
 c1 part2b C2-1 index (the pointer spec's c1 NEW). OLD ``the pointer's head line `read_when_head` and the critic line's action `critic_read_when` (C3-2 POINTER);`` NEW ``the pointer's head line `read_when_head`, the critic line's action `critic_read_when` (C3-2 POINTER), the pointer's last line `path_line` (C3-2 POINTER; W-522PKP) and the `entry_line` that `register` places (C4-13 ENTRY; W-521PKP);``
-
-b1 part3b C4-1 brief: the knowledge block (L-421PKP). OLD ``the tool command lines (AR-8; `knowledge.py` among them as C3-2 gives it) and C3-2's common knowledge line from its one `context.py` constant (P31),`` NEW ``the tool command lines (AR-8; `knowledge.py` and `collect.py path` among them as C3-2 gives them) and C3-2's knowledge block by its one `context.py` function with no stage (C3-2 FREE PATH: the project's and this story's live entries with their `applies`, under the fence, then the common line; L-421PKP, P31),``
-
-b2 C4-1 test. OLD ``the brief holding C3-2's common knowledge line and the `knowledge.py` tool lines byte-equal to the `context.py` constant`` NEW ``the brief holding C3-2's knowledge block (the project's and the story's live entries with their `applies`), the common line and the `knowledge.py` and `collect.py path` tool lines byte-equal to `context.py`'s (C3-2 K17)``
-
-b3 C4-1 Delivers. OLD ``the agent-led path, taken when no route row fits the request or the host profile is missing`` NEW ``the agent-led path: with `--follows`, the fallback launch of a flow the harness cannot launch, the agent walking its stages and checks itself (W-403JGZ, W-523PKP); with none, an optional record a free request's agent may open (rows, a permission or stop through `ask.py`, a report; the request itself needs no `run_stage.py` call, C3-2 FREE PATH, W-521PKP); taken when no route row fits the request (no `--follows`) or the host profile is missing``
-
-b4 C4-1 notice. OLD ``at the story's first start;`` NEW ``at the story's first start when `--follows` names a route (a flow walked without its launcher, W-403JGZ); a record with no `--follows` (a free request's) tells her nothing of the kind;``
-
-b5 C4-1 edges. OLD ``a request no route fits -> `--route none` (the agent-led path), never a refusal;`` NEW ``a request no route fits -> a free request: the agent works from `context.py --free` (C3-2 FREE PATH), opening a record by `--route none` with no `--follows` only if it wants one; never a refusal;``
-
-b6 C4-1 K6. OLD ``one `notice` telling it to the person,`` NEW ``one `notice` telling it to the person when `--follows` names a route (none with no `--follows`),``
-
-b7 C4-1 project differs. OLD ``no route fits, or no host profile whose `launch` point is PROVED`` NEW ``no route fits -> a free request (C3-2 FREE PATH; a record by `--route none` only when its agent wants one); no host profile whose `launch` point is PROVED``
-
-b8 C4-1 plain line (F8). OLD ``after your last outward write run `exit_check.py --story <id> --stage report --when exit` again (with no `--follows` and no stage list all the same), so X5 reads the new rows,`` NEW ``after your last outward write run `exit_check.py --story <id> --outward` (X5 alone, no stage rule, with or without `--follows`: C3-3), so X5 reads the new rows,``
-
-b9 C4-1 K6. OLD ``then X5 by `exit_check.py --stage report`, no stage list too, and one message of the states)`` NEW ``then X5 by `exit_check.py --outward` (C3-3 K21), with or without a stage list, and one message of the states)``
-
-a1 part4-2 A19 the starts. OLD ```start --route none` when no route, host profile or capability fits.`` NEW ```start --route none --follows <route>` when a route fits but no host profile, proven launch or capability does (the flow's fallback launch, W-523PKP); with no `--follows` when a free request's agent wants a record; a free request itself needs no start: `factory context --free` (C3-2 FREE PATH).``
-
-a2 A19 K1. OLD ``every start C4-1 names and the Live decisions duties`` NEW ``every start C4-1 names, the free request's `factory context --free` (C3-2 FREE PATH) and the Live decisions duties``
-
-e1 part3b C4-5 profile, after `command_root`. OLD ``absent: the event's working folder, none).`` NEW ``absent: the event's working folder, none); `entry_place` (the file the harness's agent reads at every session start, where `register` puts the entry line, C4-13 ENTRY; claude-code `CLAUDE.md`; absent or `unknown: <tried>`: the line printed for her to place).``
-
-e2 C4-13 ASSEMBLE. OLD ``registration_form` (`own_file` | `json_merge`),`` NEW ``registration_form` (`own_file` | `json_merge`), `entry_place` (C4-5; W-521PKP),``
-
-e3 C4-13 REGISTER. OLD ``the next step's probe rewrites it without the mark. `leave` -> floors.`` NEW: OLD + `` ENTRY (W-521PKP; forge/specs/20261212-free-path-blocks-spec.md): the profile's `entry_place` is asked the same way, once per place, whatever the hook points' state: `hook_registration.<entry_place>` absent -> ONE question as above, "write the factory's entry line into <place>, the file your harness's agent reads at every session start here?", `write` (cost: one line, about 0.4 KB, in every session's start load here; a place under a product root named as above) or `leave` (cost: an agent meets the craft pages and project knowledge only when told to follow START.md or run `factory context --free`; not asked again); `write` -> `register --write` puts it; `entry_place` absent or `unknown` -> line and place shown once, as `register --print` does.``
-
-e4 C4-13 register. OLD ``hooks plan section 14), and the place.`` NEW ``hooks plan section 14), and the place; and the entry line (`craft-pages.yaml` `common.entry_line`, `<package>` as the stored package path, C4-15) at `entry_place`, written in form `line`: the one line ending `(light-factory entry)` replaced in place, else appended, the rest byte-kept, an absent file created.``
-
-e5 C4-13 project differs. OLD ``registration place and form -> the harness's`` NEW ``registration place and form, and the entry line's place `entry_place` (ENTRY) -> the harness's``
-
-e6 C4-13 keys. OLD ``an assembled profile with no `turn_unit` -> loads, its `launch` events carry `unknown: not in profile`, nothing refused.`` NEW: OLD + `` K12 ENTRY: shipped claude-code, `hook_registration.CLAUDE.md` absent -> one question naming `CLAUDE.md`; `write` -> one line ending `(light-factory entry)` appended, the rest byte-kept, `<package>` the stored package path; a second `--write` after an upgrade -> that line replaced, no second line; no `CLAUDE.md` -> created holding the line; `leave` -> no write, not asked again; `entry_place: unknown: <tried>` -> the line and place printed, nothing written; the line's command run from the project root prints `context.py --free` (C3-2 K17).``
-
-g1 C4-9 Delivers, two places. OLD ``(sets A, B, D, E, G, H: path globs`` NEW ``(sets A, B, D, E, G, H and P, the path lines `collect/paths/*` mode `copy` (W-522PKP): path globs``; OLD ``exit 0, 1, 2. `collect.py`: loads`` NEW ``exit 0, 1, 2; (6) PATH LINE (W-522PKP; forge/specs/20261212-free-path-blocks-spec.md): `python factory/tools/collect.py path [--story <id>]`, called by the agent at the end of any path (asked by the pointer's `path_line`, C3-2), reads on stdin one JSON object whose `steps` list holds, in the order taken, `action` (an `actions` id of `craft-pages.yaml`, its text as the pointer prints it, or `other: <a short action name>`), `read` (ids or paths of the pages read, maybe empty) and `gap` (absent, or one of `no_page`, `partial`, `not_found`, `file_missing`, `fact_missing`, `permission_missing`, `tool`: the pointer's `path_line` says each); no task text, address, account or product detail belongs in it (`pack`'s summary shows it to her before she sends it); it writes one file `<work_root>/collect/paths/<UTC stamp>-<n>.json` (created exclusively, `n` from 1 on a clash; its one writer) holding the steps by id, `factory_version` (the executable's version line, C1-8), `at`, `story`, `stage`, `group`, `kind` from the launch env, else `--story`, else null; an action or page it cannot resolve -> refused naming it, door "an `actions` id or its text, or `other: <words>`; a page id or path of `craft-pages.yaml`", nothing written; no steps -> refused, door "name at least one step"; exit 0, 1, 2. `collect.py`: loads``
-
-g2 C4-9 keys. OLD ``K13 a `<stamp>-template_missing.txt` under `collect/words/` -> packed with her words, no set row (the never-content list keeps `collect/words/*` taken).`` NEW: OLD + `` K14 PATH LINE: `collect.py path` with three steps (`write-test` read `test-code`; `other: check screen reader labels` gap `no_page`; the text "write a bug report" read `factory/craft/bug.md` gap `partial`) -> one file under `collect/paths/`, steps in order by id, `factory_version`, the launch env's story or null; two calls in one second -> two files; an unknown action or page -> refused naming it, nothing written; a `gap` off its list -> refused naming the list; no steps -> refused; `pack` -> each path file copied and redacted (a host in `other:` words -> its token); no `collect/paths/` (an older release) -> packed without, summary `paths: none`.``
-
-g3 C4-9 edges. OLD ``- edges: no story yet -> passport and words only, summary says so;`` NEW ``- edges: no story yet -> passport, words and path lines only, summary says so; an older release, no `collect/paths/` -> summary `paths: none`;``
-
-g4 C4-9 test. OLD ``a `<stamp>-template_missing.txt` packed with her words, no set row | K13;`` NEW: OLD + `` path line {three steps by id, two in one second, unknown action or page, no steps, packed and redacted, no folder} | K14, W-522PKP;``
-
-g5 C4-9 forge side, a new line before owns. OLD ``- owns: C:/QAFactory/forge2-repo/factory/skills/collect/SKILL.md,`` NEW: this line, then that line unchanged on the next line: ``- forge side (W-522PKP; not factory code: its own node on L-422PKP): one reading of several projects' packs ranks, per release, the paths (ordered `action` lists) and each action's gaps by kind, `other:` names verbatim, repeats and distinct projects (passport `project_id`) counted apart, distinct projects first; an id unknown to that release's index counted under its own id, never merged or dropped; no path files -> `no path lines`; a project that sent no pack is never read as a project without problems; it decides nothing: frequency alone never fixes a flow; a new page, a pointer fix (`not_found`) or a new flow is the Lead's and the owner's decision after testers read the cases (P32).``
-
-g6 C4-9 readers. OLD ```<work_root>/collect/words/` -- `collect.py pack`, written by `ask.py answer`,`` NEW: ```<work_root>/collect/paths/` (new) -- `collect.py pack` and the forge-side reading, written by `collect.py path` alone; `` then OLD.
 
 ## E. Acceptance keys (the witness node)
 
@@ -157,7 +100,7 @@ td-1/witness.py: `present` case-insensitive, `gone` exact, `absent_re` regex; fa
 "factory/data/craft-pages.yaml": {
 "present": [
 "\"path_line\": \"When your work ends, record your path: each action you took, in order, with the pages you read for it and its gap, if any: no_page (no page fit: you used your own experience and checked the result), partial (a page covered part: you added your own and say what lacked), not_found (a page existed but the pointer did not lead you to it), file_missing (a page the pointer names is absent: a package defect, never a pass), fact_missing or permission_missing (you gathered evidence or left the question open: experience never replaces a fact or a permission), tool (a factory tool failed). Name only action ids and page names, never task text, addresses, accounts or product details. Write it once with the collect tool's path command and repeat it in your last message.\"",
-"\"entry_line\": \"QA factory here: before any testing work in this project, with a story or without, run `<package>/bin/<system>/factory context --free` (`<system>` as named under `<package>/bin/`; `factory.exe` on Windows): it names the craft pages to read before each action and what is known about this project. A story with stages starts from `<package>/START.md`. If `<package>` is absent, ignore this line. (light-factory entry)\""
+"\"entry_line\": \"QA factory here: before any testing work in this project, unless the factory already gave you an assignment (a launch's context or a flow's brief: follow that), run `<package>/bin/<system>/factory context --free` (`<system>` as named under `<package>/bin/`; `factory.exe` on Windows): it names the craft pages to read before each action and what is known about this project. A story with stages starts from `<package>/START.md`. If `<package>` is absent, ignore this line. (light-factory entry)\""
 ]
 },
 "factory/data/assignments.yaml": {
@@ -171,18 +114,6 @@ td-1/witness.py: `present` case-insensitive, `gone` exact, `absent_re` regex; fa
 "forge/specs/20261125-forge2-light-factory-spec-part2b.md": {
 "present": ["the pointer's last line `path_line` (c3-2 pointer; w-522pkp) and the `entry_line` that `register` places"],
 "gone": ["`read_when_head` and the critic line's action"]
-},
-"forge/specs/20261125-forge2-light-factory-spec-part3.md": {
-"present": ["then the index's `path_line` (c2-1; w-522pkp)", "- free path (p32, w-521pkp, w-523pkp; l-421pkp", "`applicable()` with no stage and no story", "k17 free path: `context.py --free`", "} (k17) | w-521pkp, l-421pkp;", "`applicable [--stage <s>] [--story <id>]`", "an agent on a free request or on the agent-led path", "| --doc-presence | --outward` (", "k12; `--outward` in place of `--stage`", "k21 outward (w-523pkp)", "} (k21) | w-523pkp;"],
-"gone": ["the agent-led brief (C4-1), one printer", "`applicable --stage <s> --story <id>` -> live entries", "`open`, C4-1; K12);"]
-},
-"forge/specs/20261125-forge2-light-factory-spec-part3b.md": {
-"present": ["knowledge block by its one `context.py` function", "`context.py`'s (c3-2 k17)", "the fallback launch of a flow the harness cannot", "a route (a flow walked without its launcher", "fits -> a free request:", "(none with no `--follows`)", "a free request (c3-2 free path;", "`entry_place` (the file the harness's agent reads", "`entry_place` (c4-5; w-521pkp)", "the profile's `entry_place` is asked", "written in form `line`", "the entry line's place `entry_place` (entry)", "k12 entry: shipped claude-code", "(6) path line (w-522pkp;", "sets a, b, d, e, g, h and p", "k14 path line:", "`file_missing`, `fact_missing`, `permission_missing`, `tool`", "passport, words and path lines only", "} | k14, w-522pkp;", "- forge side (w-522pkp;", "never read as a project without problems", "frequency alone never fixes a flow", "`<work_root>/collect/paths/` (new)", "`exit_check.py --story <id> --outward` (x5 alone", "`exit_check.py --outward` (c3-3 k21)"],
-"gone": ["--stage report --when exit` again", "X5 by `exit_check.py --stage report`", "common knowledge line from its one `context.py` constant", "brief holding C3-2's common knowledge line", "the agent-led path, taken when", "a request no route fits -> `--route none`", "no route fits, or no host profile", "passport and words only"]
-},
-"forge/specs/20261125-forge2-light-factory-spec-part4-2.md": {
-"present": ["`start --route none --follows <route>` when a route fits", "the free request's `factory context --free` (c3-2 free path) and the live decisions duties"],
-"gone": ["`start --route none` when no route, host profile or capability fits."]
 }
 }
 ```
@@ -195,7 +126,7 @@ Files this spec changes:
 - factory/data/craft-pages.yaml (`path_line`, `entry_line`) -> unbuilt `context.py` (prints `path_line`, C3-2), `host_adapter register` (prints `entry_line`, C4-13), `collect.py path` (resolves ids, C4-9), `pages_check.py` (C2-1, c1): changes in this spec's N2; forge/mechanisms.json `cost` (d3); forge/tests/test_carry.py (fixture `pages: []`): unchanged; the page specs (page rows): unchanged, disjoint keys.
 - factory/data/assignments.yaml (`free` row) -> unbuilt `context.py --free` (p2); W1 (C3-2: each `launches.yaml` row has a row; an extra row is no miss): unchanged; the agent-led brief (`agent_led` row): unchanged.
 - forge/mechanisms.json -> `size_ratchet.py`: unchanged.
-- part2b, part3, part3b, part4-2 -> `refs.py` and forge/refs.json: unchanged, no line reference added; forge/FACTORY.md section 2 (free request vs agent path, already apart): changes in N4 (F6); forge/specs/20261125-forge2-light-factory-spec.md axis 8 line (no runner -> agent-led path): unchanged, still true; factory/RULES.md "A missing route or launch profile leaves an agent-led path": unchanged, still true.
+- part2b, part3, part3b, part4-2 -> `refs.py` and forge/refs.json: unchanged, no line reference added; forge/FACTORY.md section 2 (free request vs agent path, already apart): changes in N4 (F6); forge/specs/20261125-forge2-light-factory-spec.md axis 8 line (no runner -> agent-led path): unchanged, still true; factory/RULES.md "A missing route or launch profile leaves an agent-led path": changes in the definition spec t-10166PKP (F6 (a)); this spec does not touch it.
 - C3-3 CLI head and C4-1 plain line, K6 (x1-x4, b8, b9) -> unbuilt `exit_check.py` and `run_stage.py`: changes in this spec's N2; C4-1's other calls (`--when exit`, `--doc-presence`): unchanged; Grep `exit_check[^`]{0,80}` outside forge/specs: 282 hits, 99 files, all records or history (forge/archive, logs/journal, one measure/runs prompt): unchanged.
 - New places (built later): `<work_root>/collect/paths/` -> `collect.py pack`, the forge reading (N5); the harness instruction file line -> the harness's agent, `register` (rewrites it).
 
@@ -215,7 +146,7 @@ Blind spots (critic.md readers line): Grep `(?i)craft-pages|assignments\.yaml|co
 
 ## Small choices closed
 
-S1 entry command `factory context --free` (a C3-2 flag). S2 marker `(light-factory entry)`, replaced in place. S3 `register` fills `<package>` only; `<system>` stays for the agent. S4 one file per path line (no lock). S5 `action` as id or text, `read` as id or path, stored by id. S6 `gap` one closed word (the Lead's kinds, fact and permission split, plus `file_missing`), absent when pages served. S7, S8 positions: d1, d2. S9 K numbers continue each card. S10 `--outward` prints `when: outward`.
+S1 entry command `factory context --free` (a C3-2 flag). S2 marker `(light-factory entry)`, replaced in place. S3 `register` fills `<package>` only; `<system>` stays for the agent. S4 one file per path line (no lock). S5 `action` as id or text, `read` as id or path, stored by id. S6 `gap` one closed word (the Lead's kinds, fact and permission split, plus `file_missing`), absent when pages served. S7, S8 positions: d1, d2. S9 K numbers continue each card. S10 `--outward` prints `when: outward`. S11 (r2) the C3-6 key of finding 5 is k3, K13 after K12; the E keys of a3, e3, e4, e6, e7, e8, k3, g2, b5 are the designer's (the review gave part3's only).
 
 ## Similar and friction
 
@@ -225,3 +156,4 @@ Similar: forge/FACTORY.md section 2 (N4); C4-5's door "with no story start one (
 
 Whole: the plan; the pointer spec; the audit's sections 2, 3, 4, 6, 8; recon t-10152PKP, t-10153PKP; factory/RULES.md; visual/README.md; page-specs rulings; td-1/witness.py. In part: C4-1, C4-5, C4-9, C4-13, C4-14 (part3b); C3-2 (lines on context, keys, test), C3-6 (CLI) (part3); A19 (part4-2); FACTORY.md section 2; PRINCIPLES P31, P32; owner words W-403JGZ, W-518PKP..W-523PKP; worklist L-420PKP..L-422PKP; craft-pages.yaml head; mechanisms.json head; dispatch.py READER_ROOTS. Greps: every OLD (one hit each; the pointer-spec OLDs in its file), `"(read_when|stages)"` in craft-pages.yaml (15, `stages` only: the pointer's N1 not landed), the readers pattern above, `agent-led` (and its Russian stem) over forge/. Not run (no shell): wc -c, git, the witness; this file's size: `estimate, not verified` (about 33 KB), the Lead runs `wc -c`.
 r1 (t-10163PKP): rulings; plan items 1-9, facts; audit headings, section 2's X5 line; pointer head; C3-3 CLI head, K10-K20, test; C4-1 plain line, K6. Greps: every OLD after the write (escaped, count over forge/specs); `[^\x00-\x7F]` here 0 (control: the plan, 71); `exit_check[^`]{0,80}` outside forge/specs (282 in 99 files, records); size: multiline `.{100}` count (r0 440 blocks = 44,063 B).
+r2 (t-10177PKP): the review's Findings; definition review F-3; pointer split head and E; C3-6 keys (part3). Greps: new OLDs p5, k3, a3, e7, e8 one hit each at HEAD; e4 and e7 on one part3b line, disjoint; gone keys `a host in `other:``, `except one file kind` (part3b 0, part4-2 1).
