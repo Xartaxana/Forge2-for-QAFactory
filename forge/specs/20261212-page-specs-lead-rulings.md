@@ -414,3 +414,15 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   (measure/runs/20261212-claude-code-session-env/notes.md). Lead proposal, not applied: drop `printed_token` from this
   spec (machinery for an unmeasured host; CLAUDE.md one experiment before machinery), `session_from` takes
   `env:<var>|unknown`; take the critic's texts for findings 2 and 4 and N1-N3; then one re-review.
+- Owner 12.12.2026 evening (W-546PKP): the mechanism works on any harness; what Claude's harness shows decides
+  nothing. The Lead's earlier proposal (drop `printed_token`, lean on `CLAUDE_CODE_SESSION_ID`) is withdrawn: it
+  made a Claude value the road. Revised proposal for the Architect (L-431PKP), not applied: (1) time is paired by
+  id, not by session -- every start prints its id (`FREE-<n>`, the path's id), the agent names it on its later
+  commands as it names `FACTORY_STORY`, and each end or stage mark carries it, so a piece is bounded by its own
+  marks on any harness and two sessions on one ticket never mix (removes r0 findings 1 and 2 at the root); (2)
+  tokens: each mark prints one unique line, and the profile's usage reader finds the transcript holding that line
+  (any harness with a readable transcript); an env variable naming the session is only a profile shortcut where a
+  harness has one; no readable transcript -> tokens `unmeasured`, time still measured; (3) finding 4 by the
+  critic's text (the number rule before `record.py init`), N1-N3 by the critic's texts. Intersection to rule: the
+  free PDCA spec (forge/specs/20261212-free-pdca-spec.md, another session, landed on main) also edits C3-2 FREE
+  PATH and names this spec in its readers.

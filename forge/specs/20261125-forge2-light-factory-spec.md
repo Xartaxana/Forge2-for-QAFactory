@@ -221,7 +221,7 @@ All cards of phases 0-4. Owns under `C:/QAFactory/forge2-repo/` (absolute in bod
 | C0-4 | The one arm launcher; scorer (counts passes) | 0 | `measure/tools/arm.py`, `measure/tools/score.py`, `forge/tests/test_score.py` | P2 |
 | C0-5 | Free-agent baseline (F6), MEASURING RUN | 0 | `measure/runs/baseline/` | P2 |
 | C1-1 | Forge rules, budgeted (F9); role files (F16) | 1 | `CLAUDE.md`, `forge/COORDINATOR.md`, `.claude/agents/` | P2 |
-| C1-2 | Size ratchet, universality counter, English check | 1 | `forge/budgets.json`, `forge/universality-names.json`, `forge/tools/{size_ratchet,universality}.py`, tests | P2 |
+| C1-2 | Size ratchet, universality counter (names in code; forms -- result places, levels, severities, document headings -- in code and data: hardcode guard spec N1), English check | 1 | `forge/budgets.json`, `forge/universality-names.json`, `forge/tools/{size_ratchet,universality}.py`, tests | P2 |
 | C1-3 | CRAP, lint, clone ratchets at zero | 1 | `forge/tools/{crap,lint,clone}_ratchet.py`, `forge/baselines/`, tests | P2 |
 | C1-4 | Token tools | 1 | `forge/tools/{journal,dispatch,trim,snapshot}.py`, `logs/journal/`, tests | P2 |
 | C1-5 | Forge hooks; the ONE secret table | 1 | `forge/hooks/`, `f/data/secret-patterns.yaml`, tests | P2 |
