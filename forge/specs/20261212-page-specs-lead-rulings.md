@@ -101,3 +101,11 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
 - F9 (a) the audit's scenarios go to C4-7's measuring run as variant C (audit fixes plan, item 15).
 - Size: the spec splits or cuts to 40,000 B; the OLDs that quote the pointer spec's NEW text are re-grepped against
   the pointer spec r2 and its split part, where that text now lives.
+
+## Definition spec (t-10166PKP), Lead's rulings 12.12.2026
+
+- F1 (a) the Russian definition once, verbatim, in FACTORY section 1; BOOT links it in English. Asked of the owner to
+  confirm, since her answer W-524PKP names BOOT too; (b) on her word.
+- F2 (a) this spec lands first; the free-path N4 writes into the new section 2 paragraph.
+- F3 (a) stages scoped to a flow. F4 (a) README state column goes, a line points to forge/worklist.yaml.
+- F5 (a) the outside-a-flow question inside RULES `free agent:`. F6 (a) q2 rewords the missing-route line (W-523PKP).
