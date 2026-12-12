@@ -52,7 +52,7 @@ Spec: forge/specs/20261211-api-and-contract-page-spec.md, judged under forge/spe
 
 10. b2 (spec:152): "a lower check is missing: add it" is false where the high rung is the lowest that shows the behaviour (levels: "higher only when nothing lower sees it"). Input: a payment-redirect check fails and no lower rung can see the redirect -> the rule orders an impossible check. NEW: `... a level with no reason is a finding. When a check at a high rung fails and no lower check fails with it, look for a lower rung that shows the cause; where one does, add the check there, so the next failure points at the cause and not only at the path.` E key spec:229 ends `... fails with it, look for a lower rung`. Fix before merge.
 
-11. spec:319 "about 13 KB": the section A block measures 15,534 bytes (chk.py, Trail); the fifth largest page. The spec is 39,691 bytes against the 40,000 draft cap; finding 2 needs the bytes finding 5 and a shorter Readers free. Not blocking.
+11. spec:319 "about 13 KB": the section A block measures 15,534 bytes. The spec is 39,691 bytes against the 40,000 draft cap; finding 2 needs the bytes finding 5 and a shorter Readers free. Not blocking.
 
 ## Seam and class notes
 
@@ -60,7 +60,7 @@ Spec: forge/specs/20261211-api-and-contract-page-spec.md, judged under forge/spe
 - S2 the same file's "An older version as the oracle" holds the comparison method; this page's spec:104 bullet is its interface case. Proposed: method home test-design, this bullet keeps what it proves for consumers plus finding 8; the pair goes to whichever r2 lands second; owner the Lead.
 - S3 refusal control, two homes: factory/craft/test-code.md ("a control that passes without the violated condition") and factory/craft/check-selection.md ("a permission refusal is two Thens"); this page links test-code, page sections' "Permission matrix" links check-selection. Same seam ruled two ways; owner the Lead.
 - S4 F4 (a) promises the test-doubles designer a pointer pair on this page; the rulings hand none. Proposed: t-10149PKP r2 carries OLD `Keeping a team's fakes of another service in line with the real one is test-double work, not covered here.` NEW ``Keeping a team's fakes of another service in line with the real one is on the `test-doubles` page.``; this spec's E key `is test-double work, not covered here` then leaves; owner the Lead.
-- Named seams: levels one line and one in-line append, part2b one line, mechanisms.json `cost` only; nothing reordered.
+- Named seams additive; nothing reordered.
 
 ## Spot-checks
 
