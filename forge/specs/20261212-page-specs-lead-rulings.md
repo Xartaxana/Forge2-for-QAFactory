@@ -147,3 +147,12 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   those three lines only). F5 (a) no read_when change. F6 (a) the Lead adds the FACTORY section 10 sentence in the
   landing round. F7 (a) a stand is declared as a variant of key `stand` first. All taken by the Lead; the owner may
   cancel any.
+
+## Self-check spec (t-10182PKP r0, audit item 12), Lead's rulings 12.12.2026
+
+- F1 (a) How checked holds the page's self-check (page text), then the generated block with the critic criteria only;
+  gate rows and X1-X7 print only in the stage's context (plan item 12; BOOT provision 2 kept: the page still says how
+  the critic judges). F2 (a) one reading line in C2-1 for the cards that say "told at entry: <page> How checked".
+  F3 (a) How checked points to the existing Craft self-checks of check-selection, impact-analysis and test-case.
+  F4 (a) the stage words in the index's critic criteria stay. All taken by the Lead; the owner may cancel any; the plan
+  critic checks F1 against provision 2 and W-81.
