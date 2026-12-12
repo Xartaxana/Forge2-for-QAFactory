@@ -5,6 +5,10 @@ Intent: P32 (owner's words W-521PKP), W-522PKP, W-523PKP (the Lead's correction)
 designer: this file (r2, for Lead acceptance)
 manifest-skip: carry -- the dispatch says skipped (a designer draft of a spec amending cards, no card carry).
 
+## Revision r3 (review forge/specs/reviews/20261212-free-path-blocks-r2-review.md, t-10179PKP)
+
+- N3 -> "about 0.5 KB" in section 1 (Writing factory code) and d3; N4 -> Direction of error "a secret or URL in"; N1, N2, N3 (e3), N5, N6, N7 -> the split file's B and E.
+
 ## Revision r2 (review forge/specs/reviews/20261212-free-path-blocks-review.md; definition review F-3; t-10177PKP)
 
 - 1 -> E `entry_line` "unless the factory already gave you an assignment", p2, p3 NEW, a part3 key; 2 -> p5; 3 -> a3, e7; 4 -> e4, e6; 5 -> e8, k3 (C3-6 K13); 7 -> e3 "about 0.45 KB"; 9 -> g2 "a URL" -> E, the split file B and E.
@@ -42,14 +46,14 @@ Invariants touched (frame section 1, factory/RULES.md) -> how kept -> change che
 - RULES Identity (an id resolved by its producer when stored): `collect.py path` resolves an action text or page path to its index id at write -> E (C4-9).
 - RULES Refusals and doors: each new refusal names a door its caller can use (C3-2 no root; C4-9 unknown id, no steps) -> E.
 - RULES Measurement (an unknown never a fact): a pack with no path files reads `paths: none` / `no path lines`, never zero paths -> E (C4-9).
-- RULES Writing factory code (terse text every run pays; start load): `path_line` about 0.8 KB in every context (against 10-100 KB of pages the pointer spec removes); the entry line about 0.45 KB in every session's start load where she said `write` (`estimate, not verified`: `wc -c` in N1's report) -> d3.
+- RULES Writing factory code (terse text every run pays; start load): `path_line` about 0.8 KB in every context (against 10-100 KB of pages the pointer spec removes); the entry line about 0.5 KB in every session's start load where she said `write` (`estimate, not verified`: `wc -c` in N1's report) -> d3.
 - P13 and the A11 exception: a line in her instruction file only on her one `write` -> C4-13 ENTRY; never in comparison or night (`register --write` refused there already).
 - P8: the path line and `context.py --free` write only under `<work_root>` (or nothing) -> C4-9, C3-2.
 - Universality -> `project differs:`, `free agent:` below.
 
 Checks added or altered (owner, class): `collect.py path` id and step checks (data; xref, shape); `context.py --free` no-root refusal (data; presence); the ENTRY question (intent; safety P13); `applicable()` no-stage selection (data; no gate reads it); `exit_check.py --outward` (data; safety P13: X5 unchanged, the stage rules dropped). No critic criterion changes.
 
-Direction of error. `applicable()` takes a wider role (advice to a free request and the fallback): it errs toward MORE entries, each with its `applies`, the agent judging; the fence "grants no rights" stays. Adversarial inputs: an entry naming a right ("push to main") -> printed under the fence, the hooks gate, and X5 where a record exists; a superseded entry -> not printed (C3-6); a path line claiming pages never read -> a measurement, no gate, C4-7's transcript read judges it; a secret or host in `other:` words -> redacted at `pack` (C4-9); a 1 MB or non-UTF-8 stdin -> the part 3 battery (refused naming the input, nothing written); an entry line committed to the product repository for colleagues without the factory -> "if absent, ignore". `--outward` (F8) takes the `report` exit's X5 role: every `delivery` and `outward_writes` row read, never fewer; on a story with stages -> X5 alone, each stage's exit still run by its own call, no stage debt skipped.
+Direction of error. `applicable()` takes a wider role (advice to a free request and the fallback): it errs toward MORE entries, each with its `applies`, the agent judging; the fence "grants no rights" stays. Adversarial inputs: an entry naming a right ("push to main") -> printed under the fence, the hooks gate, and X5 where a record exists; a superseded entry -> not printed (C3-6); a path line claiming pages never read -> a measurement, no gate, C4-7's transcript read judges it; a secret or URL in `other:` words -> redacted at `pack` (C4-9); a 1 MB or non-UTF-8 stdin -> the part 3 battery (refused naming the input, nothing written); an entry line committed to the product repository for colleagues without the factory -> "if absent, ignore". `--outward` (F8) takes the `report` exit's X5 role: every `delivery` and `outward_writes` row read, never fewer; on a story with stages -> X5 alone, each stage's exit still run by its own call, no stage debt skipped.
 
 Variety walk (frame section 1). Axis 8 (harness) held by a data row: profile field `entry_place` (C4-5), read by a capability key, never a harness name; unknown -> `unknown: <tried>`, the line printed for her. The VCS: an instruction file inside a product root shared through git -> named so in the question, as hook registration does. Axes 1-7, 9-13: variety: none -- pointer, knowledge block and path line are the factory's own forms, alike on every project (P31).
 
@@ -83,7 +87,7 @@ In `common`, right after the `critic_read_when` entry (pointer spec d1), insert 
 After the `agent_led` row add `{"kind": "free", "stage": null, "text": <its first E key's text>}` (audit section 2; plan items 3, 4) in the file's form (2-space JSON indent). The `agent_led` row is unchanged (the fallback's, W-523PKP).
 
 ### d3 forge/mechanisms.json
-Row `factory/data/assignments.yaml`: `cost` re-measured (16 rows, `wc -c`). Row `factory/data/craft-pages.yaml`: `cost` gains "the path line (about 0.8 KB) printed last in every pointer, and the entry line (about 0.45 KB) in each session's start load where the person said write (forge/specs/20261212-free-path-blocks-spec.md)", and the row's leading lines and bytes re-measured (`wc -c`, nonblank lines); `detector` unchanged.
+Row `factory/data/assignments.yaml`: `cost` re-measured (16 rows, `wc -c`). Row `factory/data/craft-pages.yaml`: `cost` gains "the path line (about 0.8 KB) printed last in every pointer, and the entry line (about 0.5 KB) in each session's start load where the person said write (forge/specs/20261212-free-path-blocks-spec.md)", and the row's leading lines and bytes re-measured (`wc -c`, nonblank lines); `detector` unchanged.
 
 ## Spec edits (the spec-edit node)
 
