@@ -379,3 +379,22 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   case-folding in check_names and the paired rule); 38686 B, 0 non-ASCII. fixes checked by Lead:
   forge/specs/reviews/20261212-hardcode-guard-review.md, border 0 (spec text only, no new logic). The spec is ready
   for its N1 builder once the owner says when forge code is written.
+
+## Cost per ticket spec, the draft's seven forks and the Lead edits (forge/specs/20261212-cost-per-ticket-spec.md, t-10223PKP; plan W-545PKP)
+
+- F1-F7 all (a), the designer's recommendations, each following an owner word: the number is taken at the one
+  `context --free` call and a later match or her correction refiles by `journal.py request --to` (F1; W-542PKP:
+  no request without a ticket); `entry_line` names `--story`/`--about` through node N-E (F2); profile
+  `session_from` with values in data, claude-code's value measured at C4-5's build (F3); the unsure question goes
+  inside the agent's chat line, no `ask.py` (F4; W-543PKP: it stops nothing); the Lead's package-change round adds
+  the marks to RULES Measurement and money (F5); start-load growth recorded on the `context.py` mechanisms row (F6);
+  `--new` on any start (F7; W-542PKP one numbering road).
+- Hand-back over the cap (41,433 B, `decomposable:` part A t51-t61 and f31-f33, part B m31-m46; journaled as a
+  `decomposable` event). Ruled: kept whole, trimmed by the Lead to 39,997 B. Every DoD item was drafted and the
+  30 pairs build; a split would redraft the same pairs at twice the price. Trimmed: readers and trail prose only,
+  one small choice that contradicted m39 (the counter's guard: m39's journal lock stands). No pair text cut.
+- Lead fix of a pair: m38 wrote its marks inside `(A29))` and broke the landed stand-substitution text (its
+  witness failed on the build). m38 now inserts the mark lines after `(A29));`, its E key changed to match, the
+  `gone` key on `(A29));` dropped. Build g5: apply.py "applied 30"; this spec's witness PASS on the build, FAIL on
+  HEAD; the eight landed witnesses (gaps r2, knowledge area, launch-text form, c04 arms, comparison, stand
+  substitution, page self-check, free-path blocks) PASS on the build. Next: the plan critic.
