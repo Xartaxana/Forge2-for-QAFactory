@@ -138,6 +138,10 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   first free launch on a real project waits for item 13. Q6 (a) the Lead adds the FACTORY lines in the landing round.
   Q7 (a) three training packs by the Lead (two measuring projects and one fixture), redaction checked on planted
   secrets. All taken by the Lead; the owner may cancel any.
+- r1 (t-10190PKP, after the r0 review blocker): Q8 (a) the row-13 clause dropped, phase 4 waits for row 13 (errs
+  toward not claiming). Q9 (a) U per row of its C2-6-form key, the story per row of C0-4's table; NO FLOWS gets its
+  own `free` and `factory` arms (K6 holds). Q2 story projects (a) MyBooks and ao3-wrapper, as K1. All recommended
+  options; taken by the Lead; the owner may cancel any.
 
 ## Stand-substitution spec (t-10183PKP r0, audit item 16), Lead's rulings 12.12.2026
 
@@ -156,3 +160,7 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   F3 (a) How checked points to the existing Craft self-checks of check-selection, impact-analysis and test-case.
   F4 (a) the stage words in the index's critic criteria stay. All taken by the Lead; the owner may cancel any; the plan
   critic checks F1 against provision 2 and W-81.
+- After the r0 review (blocker, forge/specs/reviews/20261212-page-self-check-review.md): finding 2's open call is
+  taken by the Lead -- item 12 widens its scope to the stand row's `critic_criteria` in `factory/data/craft-pages.yaml`
+  (the same class as p17: item 16's "for item 12" line asks both; one writer, S1 kept, stand.md body stays item 16's).
+  Finding 7 (W-81 `open`) is the Lead's at landing, through the words tool.

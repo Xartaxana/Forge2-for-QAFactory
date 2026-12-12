@@ -15,14 +15,14 @@ Reviewed: forge/specs/20261212-page-self-check-spec.md at 63335eb7 (unchanged at
 - F1 (a): fit -- provision 2 and W-81 hold (Seam notes); residual finding 7
 - F2 (a): fit_with_fixes -- finding 6 (the reading line's scope)
 - F3 (a): fit_with_fixes -- finding 3
-- F4 (a): fit -- the generated head line frames the criteria as a critic's; a free reader is not misled
+- F4 (a): fit -- the head line frames the criteria as a critic's
 - tests (Q5): fit -- witness over E: HEAD 85 FAIL lines, build PASS; no test file added
 - one road: fit -- one form (T1, bullets, T2, stub) on all 20 pages, one K4 check; F3's three pointer pages are an ordinary condition of the task, not an exclusion
 - factory node: fit -- `project differs:` and `free agent:` present (section 1); free agent answered with an `estimate, not verified` label
 - DUPLICATION AND CONSISTENCY: fit_with_fixes -- finding 5 (T1, T2 and the new head line have no data home; K4 would need them in code)
-- CODE QUALITY: none found: no code in the diff (spec and page prose only); grepped `def |import ` over the spec's fences: 0
-- VARIETY: fit -- an unanswerable question is said with why and never counts as checked (T2): no block, no silent pass, no hand-off to the person
-- architecture: fit -- touches the told-at-entry invariant (W-81, W-407JGZ, AR-10) and one-home (provision 2); producer `gate-rules.yaml` -> generator -> context due lines walked both ways (C3-2 POINTER prints them "by C2-1's How checked generator"; the pointer spec closed "X rows in due lines")
+- CODE QUALITY: none found: no code in the plan (its fences, read whole, hold page prose, part2b prose and one JSON key block)
+- VARIETY: fit -- an unanswerable question is said and never counts as checked (T2): no block, no silent pass, no hand-off
+- architecture: fit -- told at entry (W-81, W-407JGZ, AR-10) and one home (provision 2): `gate-rules.yaml` -> generator -> context due lines walked both ways (C3-2 POINTER; the pointer spec's "X rows in due lines")
 - RULES headings touched: Writing factory code (terse; +12997 B on pages, read on action) fit; Universality (outcomes, not forms) fit; Universality "closed variety lives in data" -> finding 5; One action, one way fit; Continuity between stages not touched
 - class completeness: 20 pages, the three Craft self-checks, 16 landed spec witnesses (HEAD vs build), item 16's for-line, part2b C2-1/C2-2, part3 C3-2, the `told at entry` cards; none left beyond findings 1-7
 - probe: none -- plan gate, no new behaviour code; the witness run on the scratch build with its HEAD control stands in its place
