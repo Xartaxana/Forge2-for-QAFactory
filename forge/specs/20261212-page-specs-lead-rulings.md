@@ -190,3 +190,17 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
 - K2 landing order: knowledge spec first (part3 C3-6 and C3-1 first), then launch-text.
 - K3 L-409PKP (non-functional pages) waits for the first working version (W-505PKP); L-404PKP waits for a person-portion
   design; L-150, L-12 need code or an app action: not in this wave.
+
+## Launch-text form spec (t-10203PKP r0, L-415PKP), Lead's rulings 12.12.2026
+
+- Q1 (a) the spec owns the frame passages (f1-f3) and the C4-1 and C4-5 passages for gaps 9, 13, 16, 17, 18 (m1-m6):
+  no other wave spec writes them. K1 seam: m3 edits the C4-1 brief's caps-and-write-scope phrase, the knowledge spec
+  owns the brief's knowledge clause; by K2 the knowledge spec lands first and m3's OLD is re-hit on that HEAD at
+  landing (a miss is a stop, not a rewrite).
+- Q2 (a) line forms as `context.py` constants quoted in C3-2. Q3 (a) the frame rule `factory <x>`, one `factory =`
+  line; C1-8's pending C4-1 `PATH` sentence is applied in the same landing (0 hits in part3b at HEAD: the builder
+  writes it from part2 C1-8 verbatim). Q4 (a). Q5 (a) no `after_critic` field. Q6 (a). Q7 (a) whole text as the first
+  message, `prompt_via`. Q8 (a) one counter. Q9 (a) printed keys by C3-6 `readers`. Q10 (a). Q11 (a) load line on
+  stdout alone. All recommended; taken by the Lead; the owner may cancel any.
+- Pair form, read by the Lead's scratch build: "NEW: OLD + ``x``" = OLD, one space, x; the plan critic checks that
+  reading against every such pair.
