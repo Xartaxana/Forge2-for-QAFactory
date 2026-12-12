@@ -75,6 +75,11 @@
       "kind": "agent_led",
       "stage": null,
       "text": "You are one agent running this story's flow without the factory's standard launch: play each stage of the route below in order, by its own assignment. At each critic step, if the harness can launch an independent critic, run it in a fresh context; otherwise make a separate pass by its criteria and say plainly that no independent check ran. Why: this environment cannot launch each stage as its own agent with its own tools and fresh context; the person still gets the same work against the same exit rules, told which guarantees were missing. You hand over what the stages would, and the report to the person."
+    },
+    {
+      "kind": "free",
+      "stage": null,
+      "text": "You are carrying a request that follows no fixed flow. Do what was asked, within the scope asked: choose the actions it needs, and before each one open the craft pages the pointer below names for it and what this project already knows. Check your result and name its material limits. Where no page fits an action, use your own experience and check that result too. A flow fits only when the goal and scope of the request match the whole flow; a request for part of it keeps its own scope, and the word bug alone is no reason to run a whole route. Why: the person gets what she asked for, built on tested craft and this project's own facts. You hand over what the request asks for to whoever asked, and at the end your path line."
     }
   ]
 }
