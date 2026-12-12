@@ -22,7 +22,7 @@ Nodes (R1: lands 2nd, after the pointer's N1 and test-case; one commit -- a rule
 - N1 page, index, pointers, map, sets, cost. owns: /home/user/Forge2-for-QAFactory/factory/craft/test-data.md (new), /home/user/Forge2-for-QAFactory/factory/data/craft-pages.yaml, /home/user/Forge2-for-QAFactory/factory/craft/stand.md, /home/user/Forge2-for-QAFactory/factory/craft/manual-pass.md, and for one pair each /home/user/Forge2-for-QAFactory/factory/craft/{test-case,bug,test-code,check-selection}.md, /home/user/Forge2-for-QAFactory/forge/mechanisms.json (the craft-pages row's `cost` only), /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part2b.md (x1), /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part3.md (x3). Text: d1-d3, B, x1, x3.
 - N2 witness. owns: scratchpad/<task>-1/ only; runs /tmp/claude-0/s/677096537136/scratchpad/td-1/witness.py unchanged: `python3 -I <witness.py> <root> forge/specs/20261211-test-data-page-spec.md`.
 
-DoD: each OLD, span line and remove line hits once (`grep -cF`) on the file as the earlier landings left it (R6), 0 after; each x3 cell holds `stand` once before; craft-pages.yaml loads with `json.load`, ids unique; witness PASS over E; no byte > 0x7F, no CR in a touched factory file; `cost` re-measured after the edit, its numbers replaced in place: nonblank lines `grep -cv '^ *$' factory/data/craft-pages.yaml`, bytes `wc -c` of it, pages `python3 -c "import json;print(len(json.load(open('factory/data/craft-pages.yaml'))['pages']))"` (How checked lines = 6 x pages); `wc -c` of the touched pages before and after in the report; `git diff --stat` shows only N1's owns.
+DoD: each OLD, span line and remove line hits once (`grep -cF`) on the file as the earlier landings left it (R6), 0 after in the stand row (the new test-data row holds `refs:A30` and `slices:A9`); each x3 cell holds `stand` once before; craft-pages.yaml loads with `json.load`, ids unique; witness PASS over E; no byte > 0x7F, no CR in a touched factory file; `cost` re-measured after the edit, its numbers replaced in place: nonblank lines `grep -cv '^ *$' factory/data/craft-pages.yaml`, bytes `wc -c` of it, pages `python3 -c "import json;print(len(json.load(open('factory/data/craft-pages.yaml'))['pages']))"` (How checked lines = 6 x pages); `wc -c` of the touched pages before and after in the report; `git diff --stat` shows only N1's owns.
 
 test: (strongest first) witness over E (N2) | expected from: this spec E; plan rows 5 and 27; rulings R1-R9. A live role run is the plan's phase 3 walk and C4-7, outside this spec.
 
@@ -108,7 +108,7 @@ Forms on this page (the naming pattern, whether cleanup is required, the allowed
 
 ### Real, masked and generated data
 
-- Data the project marked as real never reaches an artifact verbatim: screenshots, pasted output, case steps and bug repro steps carry masked or generated stand-ins. Why: an artifact outlives the run and is read by everyone the story is shown to.
+- Data the project marked as real never reaches an artifact verbatim: screenshots, pasted output, case steps and bug repro steps carry masked or generated stand-ins. Why: an artifact outlives the run and is read by everyone the work's results are shown to.
 - Prefer generated data. A copy of production data reaches a test stand only by the project's word. Why: the copy escapes the access rules of its source, a test stand is guarded less, and moving it across borders can break privacy law.
 - Masked is not anonymous: data whose names were swapped but that a key or a mix of fields links back to a person is still personal data (privacy law in the European Union, for example, says so); treat it as real. A failure from production turned into a fixture is masked before it enters the repository, since the repository is read by everyone who reads the code.
 - Masking that must keep links between tables maps the same input to the same output everywhere, with a secret salt; a subset keeps every reference whole. Why: otherwise joins break and the check fails on the data, not the product; without the salt the mapping can be reversed.
@@ -169,7 +169,7 @@ New row right after the `stand` row, in the `read_when` form (R1):
     },
 ```
 Stand row (refs:A30, slices:A9, slices:A25 and its data criterion leave with b1-b3):
-- REMOVE LINES (each unique in the file): `        "refs:A30",`, `        "slices:A9",`, `        "checks use their own data and clean it up; real data never reaches an artifact",`.
+- Before the new row is inserted, REMOVE LINES (each once, in the stand row): `        "refs:A30",`, `        "slices:A9",`, `        "checks use their own data and clean it up; real data never reaches an artifact",`.
 - OLD (two lines) `        "slices:A22",` + newline + `        "slices:A25"` NEW `        "slices:A22"`.
 
 ### d3 read-when (pointer r1's line form; plan index rows)
