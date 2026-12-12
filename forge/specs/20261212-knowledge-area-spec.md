@@ -117,7 +117,7 @@ k1 C3-6, insert after the line holding ``- Entries (frame 2g form): `knowledge.p
 
 k2 C3-6 key table head. OLD ``(`never` = never asked; a person's word, or a found practice unless `source_must_be: person`, still replaces the value)`` NEW ``(`never` = never asked; a person's word, or a found practice unless `source_must_be: person`, still replaces the default or a `found`-ranked value, never hers: SUPERSEDE RIGHTS)``
 
-k3 C3-6 CLI. OLD ``- `get <key>` -> value with its source, or `default: <v> (absent_means: ...)`.`` NEW ``- `get <key> [--area <name>]` -> value with its source (the named area's, else the story's area's under a launch, else the common one: AREAS), or `default: <v> (absent_means: ...)`.``
+k3 C3-6 CLI. OLD ``- `get <key>` -> value with its source, or `default: <v> (absent_means: ...)`.`` NEW ``- `get <key> [--area <name>]` -> value with its source (the named area's, else the story's area's as AREAS selects it for the caller's story, else the common one), or `default: <v> (absent_means: ...)`.``
 
 k4 C3-6 CLI. OLD ``--by <agent:role>` -> a value row (an `answer:<qid>` source`` NEW ``--by <agent:role> [--area <name>]` -> a value row (with `--area`, that area's row, AREAS; an `answer:<qid>` source``
 
