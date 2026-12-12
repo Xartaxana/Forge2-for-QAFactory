@@ -328,6 +328,31 @@ def activity(r):
     return max([r["created"]] + [x.get("date", "") for x in r.get("repeats", [])] + [h.get("date", "") for h in r.get("history", [])])
 
 
+NODE_RE = re.compile(r"node:\s*([^\s;,]+)")
+
+
+def unclosed_cards(records, entries):
+    """L-438PKP (owner W-554PKP): [(card, last accepted task, its accept ts)] for open/in_work records with an accepted task whose
+    dispatch note says `node: <card>`, no open task with that node, and no history entry after the last accept: the card is to
+    close or note. A pure selection, sorted by card id; the start hook prints it, nothing here writes (a 16-branch pile of
+    merged work with open cards was found by hand on 09.12.2026)."""
+    node = {}
+    for e in entries:
+        o = e[4] or {}
+        m = NODE_RE.search(o.get("note", "")) if o.get("event") == "dispatch" else None
+        if m:
+            node[o["task"]] = m.group(1)
+    live = {node[t] for t, s in journal.states(entries).items() if s and t in node}
+    last = {}
+    for e in entries:
+        o = e[4] or {}
+        if o.get("event") == "accept" and o.get("task") in node:
+            last[node[o["task"]]] = max(last.get(node[o["task"]], ("", "")), (str(o.get("ts", "")), o["task"]))
+    return [(r["id"], last[r["id"]][1], last[r["id"]][0]) for r in sorted(records, key=lambda r: r["id"])
+            if r.get("state") in ("open", "in_work") and r["id"] in last and r["id"] not in live
+            and not any(h.get("date", "") > last[r["id"]][0] for h in r.get("history", []))]
+
+
 def idnum(r):
     return journal.idnum(r["id"]) if ID_RE.fullmatch(str(r["id"])) else 0
 

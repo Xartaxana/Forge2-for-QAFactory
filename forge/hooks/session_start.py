@@ -18,6 +18,9 @@ LAST, under an OS lock, inside the start budget (B17 (e)); other sources only re
 `neighbours: ...` (the other journal files with no session_end, or `unknown`; they replace block (4)'s previous-session line,
 B14 rule 5) and `dirty hand files: ...`; the refusals line `refused here: ...` stands after `hooks`, and
 the `calibration: ...` line (item 2 of L-95) and the `session: <id>` line after the facts, all never cut; every source writes FORGE_SESSION into CLAUDE_ENV_FILE;
+(8c) L-438PKP (owner W-554PKP), group 4, after the linked-worktree line: `merged branches on origin: <n> (last fetch)[: <first 5>, and <k> more]`
+(one git call on the local refs, no network, or `unknown -- <why>`) and `cards to close or note: <n>[: <card> (last accept <task> <date>), ...]`
+(worklist.unclosed_cards); they only print, nothing is deleted or closed;
 (10) `work list: ...` (card B11, one line from forge/tools/worklist.py `line`,
 printed on every source, placed after the facts, absent when the tool is absent). Every call shares START_BUDGET_S; a call past it prints `not collected: start budget`.
 Any error, or no readable payload -> the line `session_start not checked: <why>; read forge/BOOT.md and forge/COORDINATOR.md by
@@ -421,6 +424,47 @@ def takes(root):
     return out
 
 
+def merged_text(root):
+    """L-438PKP (owner W-554PKP): remote branches already merged into origin/main, from the local refs of the last fetch, ONE git
+    call, no network. Prints only: nothing is deleted here (16 merged branches stood on the host on 09.12.2026). A missing
+    origin/main or a failing git is `unknown -- <why>`, never a crash."""
+    r, why = git_run(root, "branch", "-r", "--merged", "refs/remotes/origin/main", "--format=%(refname)")
+    if r is None or r.returncode:
+        return "merged branches on origin: unknown -- %s" % clip(why or (r.stderr.strip().splitlines() or ["git exit %d" % r.returncode])[0])
+    names = [n[len("refs/remotes/"):] for n in r.stdout.split() if n.startswith("refs/remotes/")]
+    names = [n for n in names if n not in ("origin/main", "origin/HEAD")]
+    return "merged branches on origin: %d (last fetch)%s" % (len(names), listing(names, lambda n: n))
+
+
+def listing(items, show):
+    """`: a, b, ... and k more` for the first ROWS_MAX-bounded 5 items, empty for none (the two L-438PKP lines)."""
+    if not items:
+        return ""
+    return ": " + ", ".join(show(i) for i in items[:5]) + (", and %d more" % (len(items) - 5) if len(items) > 5 else "")
+
+
+def cards_text(root, entries):
+    """L-438PKP: the work-list cards to close or note, chosen by worklist.unclosed_cards (the one selection) from the journal entries
+    compose already loaded. A broken list or tool is `unknown -- <why>`, never a crash; prints only, no card is closed here."""
+    if spent():
+        return "cards to close or note: not collected: start budget"
+    try:
+        wl = HIO.tool_module("worklist")
+        data, error = wl.read_store(root)
+        if error:
+            return "cards to close or note: unknown -- %s" % clip(error)
+        found = wl.unclosed_cards((data or {}).get("records", []), entries)
+    except Exception as exc:  # noqa: BLE001 -- a broken worklist.py is a line, never a crash of the start text
+        return "cards to close or note: unknown -- %s" % clip(exc)
+    return "cards to close or note: %d%s" % (len(found), listing(found, lambda c: "%s (last accept %s %s)" % (c[0], c[1], c[2][:10])))
+
+
+def mb_parts(root, entries):
+    """The two L-438PKP lines as (full, cut) pairs: group 4 of render (cut with the worktree rows)."""
+    return ((merged_text(root), "[cut: merged branches on origin; git branch -r --merged refs/remotes/origin/main]"),
+            (cards_text(root, entries), "[cut: cards to close or note; python -B forge/tools/worklist.py list]"))
+
+
 def neighbours(root, entries, tasks, sid, now, status="ok", bad=()):
     """B14 rule 5: (full, cut) text of the other journal files (git-hooks.jsonl never) with no session_end last: those with a
     line in the last 24 h as rows with their open tasks and takes, the older ones as one count. No journal, an unreadable
@@ -649,8 +693,9 @@ def render(p, cut):
                                                              cut_open(p) if cut >= 1 else p["open"])
     old, wt = (p["old"][1], p["wt"][1]) if cut >= 4 else (p["old"][0], p["wt"][0])
     nb = p.get("nb", ("", ""))[cut >= 4]
+    mb, cc = p.get("mb", ("", ""))[cut >= 4], p.get("cc", ("", ""))[cut >= 4]
     return "\n".join(x for x in (p.get("warn"), p["boot"], p["hooks"], REFUSED, check, facts, p.get("cal"), p.get("sid"), work, p["git"], old, wt,
-                                 p.get("lw"), nb, WHERE, p["field"]) if x)
+                                 p.get("lw"), mb, cc, nb, WHERE, p["field"]) if x)
 
 
 def enc(text):
@@ -748,14 +793,14 @@ def compose(root, source, warn="", sid=None, env_note=""):
     field = now_read + rules if present else now_read + " (not written yet, B1)" + rules
     now, now_s, wt = datetime.datetime.now().astimezone(), time.time(), worktree_blocks(root)
     sid = clip(sid) if isinstance(sid, str) and sid else None
-    olines = journal.open_lines(loaded, tasks)
+    olines, (mb, cc) = journal.open_lines(loaded, tasks), mb_parts(root, loaded[0])
     return fit({"warn": warn, "boot": boot, "bad": badtext, "field": field, "hooks": hooks_text(root) + "; " + driver_text(root),
                 "check": checklist(root) if source == "compact" else "",
                 "now": now_text(now), "last": last_text(loaded[0], loaded[2]), "snap": newest_snapshot(root, now),
                 "cal": calibration_text(loaded[0], loaded[1], loaded[2], now),
                 "open": open_text(status, olines, bad), "open_n": (len(olines), sum("RESULT PENDING" in t for t in olines)), "git": main_sync(root), "old": old_text(root, now_s, wt),
                 "work": work_text(root), "sid": "session: " + (sid or "unknown -- no session id in the hook input") + env_note,
-                "lw": linked_line(root),
+                "lw": linked_line(root), "mb": mb, "cc": cc,
                 "nb": nb_parts(root, loaded[0], tasks, sid, now, status, bad),
                 "wt": worktrees_text(root, source, wt, view, reread)})  # LAST: the sweep removes things (B17 (e))
 
