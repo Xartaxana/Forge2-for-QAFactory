@@ -233,8 +233,8 @@ The ids are the pointer spec's `actions` rows (plan rows 3, 18, 19, 19a), in the
 
 ## D. Edits (N1)
 
-- d-a craft-pages.yaml, the `check-selection` row. OLD `"check-selection.md",\n      "read_when": [\n        "impact",\n        "choose-checks"` NEW `"check-selection.md",\n      "read_when": [\n        "choose-checks"` (`\n` a newline, 2-space indent as the pointer left it).
-- d-b craft-pages.yaml, the `regression` row. OLD `"regression.md",\n      "read_when": [\n        "impact",\n        "hand-regression",` NEW `"regression.md",\n      "read_when": [\n        "hand-regression",`.
+- d-a craft-pages.yaml, the `check-selection` row. OLD `check-selection.md",\n      "read_when": [\n        "impact",\n        "choose-checks"` NEW `check-selection.md",\n      "read_when": [\n        "choose-checks"` (`\n` a newline, 2-space indent as the pointer left it; the OLD starts after `factory/craft/`, as the pointer's E keys do).
+- d-b craft-pages.yaml, the `regression` row. OLD `regression.md",\n      "read_when": [\n        "impact",\n        "hand-regression",` NEW `regression.md",\n      "read_when": [\n        "hand-regression",`.
 - d-c part3 C3-2, the `plan` set: add `impact-analysis` to the `craft` cell of set `plan`, after `requirements` (locator, 1 hit: `| requirements, check-selection, test-design,` -> `| requirements, impact-analysis, check-selection, test-design,`).
 - d1 part2b C2-1 map. After the line ``  - test-design (W-505PKP): no digest row; the techniques of `requirements`, `check-selection` and `deep-look` moved to one page`` insert ``  - impact-analysis (W-518PKP): no digest row; the change grounding of `check-selection` (A8, A32 L16) and the radius lines of `regression` moved to one page`` (two leading spaces).
 - d2 part2b C2-3 grounding line. OLD ``Ground blast radius in actual dependencies: callers, consumers, shared state and contracts, using code, configuration or observations appropriate to the project. Compare implemented scope with requested scope before a full run.`` NEW ``The blast radius in actual dependencies (callers, consumers, shared state and contracts, by code, configuration or observations appropriate to the project), the comparison of implemented with requested scope and the refactoring-or-changed-outcome distinction live on the `impact-analysis` page (W-518PKP), which this page points to; before a full run it uses that comparison.`` -- OLD `` Distinguish refactoring evidence from a changed user outcome. This rule carries W-220`` NEW `` This rule carries W-220`` -- OLD ``a blast radius grounded beyond a code grep, `` NEW ``a blast radius grounded beyond a code grep (the `impact-analysis` page), ``.
@@ -333,8 +333,8 @@ The ids are the pointer spec's `actions` rows (plan rows 3, 18, 19, 19a), in the
  "factory/data/craft-pages.yaml": {
   "present": [
    "\"id\": \"impact-analysis\",\n      \"file\": \"factory/craft/impact-analysis.md\",\n      \"read_when\": [\n        \"impact\",\n        \"verify-fix\",\n        \"hand-regression\",\n        \"run-regression\"\n      ],",
-   "\"check-selection.md\",\n      \"read_when\": [\n        \"choose-checks\"",
-   "\"regression.md\",\n      \"read_when\": [\n        \"hand-regression\",",
+   "check-selection.md\",\n      \"read_when\": [\n        \"choose-checks\"",
+   "regression.md\",\n      \"read_when\": [\n        \"hand-regression\",",
    "a place with no evidence is labelled a guess",
    "a map not checked against the code or the traffic now is a finding",
    "'touches nothing else' gives its reason",
