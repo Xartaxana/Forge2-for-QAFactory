@@ -329,3 +329,13 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   the clause. Added in the same round: the launch-text r1 review R5 clause and W-531PKP's sentence (arms optional per
   experiment) in a2, each with an E key. 13 pairs apply on HEAD and on the full stack (knowledge r1 -> launch-text
   r1.1 -> arms r2.1); all three witnesses PASS; FAIL on HEAD (46 lines); refs green. Ready to land after the other two.
+
+## Knowledge-area spec, after the r1 re-review (fit_with_fixes, forge/specs/reviews/20261212-knowledge-area-r1-review.md)
+
+- R1-R5 applied by the Lead as r1.1 (the critic's own fix script for k1, g5, K14, k5, u1, u4 and E, read before it
+  ran; the prose lines by hand). R2: the `--by` of a writer with no launch is `session` for an agent and the tool's
+  own name for a tool (k5); not the C4-4 literal. R6 taken: k15, `mock_base` readers include `context.py` (closes the
+  launch-text spec's gap 20 half).
+- Full stack on HEAD: knowledge r1.1 (45 pairs) -> launch-text r1.1 (24) -> arms r2.1 (13); all three witnesses and
+  the four landed ones PASS; knowledge FAIL on HEAD (96 lines); refs green. All three specs are ready to land as one
+  card-edit node (no code), in that order.
