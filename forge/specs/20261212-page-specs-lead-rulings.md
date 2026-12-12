@@ -316,3 +316,16 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
 - "free+pages убираем, проверяем сразу со страницами и знаниями проекта": a new node, L-429PKP, its own spec
   (forge/specs/20261212-drop-free-pages-arm-spec.md, designer t-10215PKP) landing after the arms spec, so the
   running arms review is not changed under it (COORDINATOR: a new owner decision opens a new node).
+- Refined the same day by W-531PKP ("Любое плечо должна быть возможность не прогонять в этот или другой
+  эксперимент"): no card edit removes an arm. The designer t-10215PKP was stopped and rejected, no spec written.
+  Arms stay a catalogue in C0-4; an experiment names the arms it runs. Carriers: a line under the comparison spec's
+  arms table (B not run here, C2-7's runs take `free+pages+knowledge`); and at the arms spec's landing the Lead adds
+  one sentence to its ARMS passage: "an experiment names the arms it runs; any arm may be left out, named in its
+  `result.md` as `not run: <why>`". L-429PKP closes with that landing.
+
+## C0-4 new arms spec, after the r2 re-review (fit_with_fixes, forge/specs/reviews/20261212-c04-new-arms-r2-review.md)
+
+- N1, N2, S applied by the Lead as r2.1; N3 taken: S1 widened by one C4-1 test line (pair b3), as Q6 widened it for
+  the clause. Added in the same round: the launch-text r1 review R5 clause and W-531PKP's sentence (arms optional per
+  experiment) in a2, each with an E key. 13 pairs apply on HEAD and on the full stack (knowledge r1 -> launch-text
+  r1.1 -> arms r2.1); all three witnesses PASS; FAIL on HEAD (46 lines); refs green. Ready to land after the other two.

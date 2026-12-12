@@ -79,6 +79,8 @@ The audit's "variant" is NOT the fingerprint field `variant` (A30 (d): `plain`, 
 | D standard | `factory` | `run_stage.py`, the story flow | C4-7 (kept); C2-8's chain by hand |
 | D fallback | `factory-led` | the story flow led by the agent: `start --route none --follows story` | new (scenario 02); Q4 |
 
+Arms are a catalogue, not a set every experiment runs (owner W-531PKP): an experiment names the arms it runs and any arm may be left out. This experiment does not run B `free+pages` (W-530PKP): pages are measured together with the project's knowledge (`free+pages+knowledge`), C2-7's runs included.
+
 A bug-fix request stays legal only as a free request (`free`, `free+factory`); task U may be one (Q1).
 
 ## 3. Runs: each with its moment and carrier (actions, S4; L-426PKP)
