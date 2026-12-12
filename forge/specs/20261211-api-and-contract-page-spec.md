@@ -169,7 +169,7 @@ NEW: `` - Where the change alters an interface other programs use, check it at t
 OLD: `and say why when you go higher; a check at a high rung names its risk, and a level with no reason is a finding.`
 NEW: `and say why when you go higher; a check at a high rung names its risk, and a level with no reason is a finding. When a check at a high rung fails and no lower check fails with it, look for a lower rung that shows the cause; where one does, add the check there, so the next failure points at the cause and not only at the path.`
 
-Unchanged, answered (analogs): levels Examples (level words); automate (contract boundary pulls automation), test-code (endpoint client, control, assert strictness, read-back), check-selection (refusal design), test-design (hidden edge, roles, the second time), regression (consumers as places) -- linked from the page.
+Analogs (automate, test-code, check-selection, test-design, regression): linked from the page, unchanged.
 
 ## C. craft-pages.yaml row and actions rows (N1)
 
@@ -336,12 +336,11 @@ No new fork in r2.
 - S3 messages and events: only by query in recon t-10143PKP's trail -- `estimate, not verified` as world practice.
 - S4 not carried: deleting high-level tests; vendor specifics (key expiry hours, saved server errors, broker commands, per-account dated versions); a runner of unknown maintenance; standards by number.
 - S5 introspection, aliases, batching: only in the security boundary sentence; functional access checks stay.
-- S6 examples on the parking permit portal (the product of `levels`, `automate`, `regression`).
-- S7 the R9 sentence names no destination ("the project"), so it holds on a flow and a free path.
+- S6 examples on the parking permit portal; the R9 sentence names no destination, so it holds on any path.
 
 ## Sizes
 
-Page block: r0 15,534 B (the critic's script); r2 about the same (+ the R9 bullet, - shorter bullets), `estimate`; levels.md 3852 (Lead's fact) -> about 4.2 KB; craft-pages.yaml about +1.4 KB. Read on its action (W-515PKP (c)). This file: Grep chunk count after the last edit, in the hand-back.
+Page block: r0 15,534 B (critic); r2 about the same, `estimate`; levels.md 3852 -> about 4.2 KB; craft-pages.yaml about +1.4 KB.
 
 ## Reading trail
 

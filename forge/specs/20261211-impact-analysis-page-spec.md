@@ -8,7 +8,7 @@ manifest-skip: carry -- the dispatch says skipped (craft-page spec, no card carr
 ## Revision r2
 
 - 1 -> row in `read_when` form only (ids `impact`, `verify-fix`, `hand-regression`, `run-regression`, the pointer's action order); r0's S2 `stages` clause, K4, F4's two-form note dropped; E `json` row gains `read_when`, craft-pages `gone` `"stages"` -> C, E, Small choices
-- 2 -> d-a, d-b drop `impact` from the `check-selection` and `regression` rows (R2, F3 (a)); the pointer's two E keys listed as readers -> D, E, Readers
+- 2 -> d-a, d-b drop `impact` from the `check-selection` and `regression` rows (R2, F3 (a)); their OLDs start after `factory/craft/` (the review's start with a quote would hit 0); the pointer's two E keys listed as readers -> D, E, Readers
 - 3 -> part3 in N1's owns; d-c inserts `impact-analysis` in the `plan` cell after `requirements` (R5 insertion form) -> 1, D, E
 - 4 -> no page count and no cost in E (R5); N1's DoD re-measures the craft-pages `cost` in forge/mechanisms.json by command -> 1, E
 - 5 -> regression's radius lines as exact pairs g1-g4 in N2 (R6: they link this page) -> 1, B, E
@@ -340,7 +340,7 @@ The ids are the pointer spec's `actions` rows (plan rows 3, 18, 19, 19a), in the
    "'touches nothing else' gives its reason",
    "became a question\"\n      ],\n      \"seeded_set\": null\n    },\n    {\n      \"id\": \"check-selection\""
   ],
-  "gone": ["\"stages\"", "\"check-selection.md\",\n      \"read_when\": [\n        \"impact\",", "\"regression.md\",\n      \"read_when\": [\n        \"impact\","]
+  "gone": ["\"stages\"", "check-selection.md\",\n      \"read_when\": [\n        \"impact\",", "regression.md\",\n      \"read_when\": [\n        \"impact\","]
  },
  "forge/specs/20261125-forge2-light-factory-spec-part3.md": {
   "present": ["| requirements, impact-analysis, check-selection,"]
