@@ -328,9 +328,6 @@ def activity(r):
     return max([r["created"]] + [x.get("date", "") for x in r.get("repeats", [])] + [h.get("date", "") for h in r.get("history", [])])
 
 
-NODE_RE = re.compile(r"node:\s*([^\s;,]+)")
-
-
 def unclosed_cards(records, entries):
     """L-438PKP (owner W-554PKP): [(card, last accepted task, its accept ts)] for open/in_work records with an accepted task whose
     dispatch note says `node: <card>`, no open task with that node, and no history entry after the last accept: the card is to
@@ -339,8 +336,8 @@ def unclosed_cards(records, entries):
     node = {}
     for e in entries:
         o = e[4] or {}
-        m = NODE_RE.search(o.get("note", "")) if o.get("event") == "dispatch" else None
-        if m:
+        m = journal.NODE_RE.search(o["note"]) if o.get("event") == "dispatch" and isinstance(o.get("note"), str) else None
+        if m and isinstance(o.get("task"), str) and o["task"]:  # F2: a line with no task or a null note is skipped, as journal.states does
             node[o["task"]] = m.group(1)
     live = {node[t] for t, s in journal.states(entries).items() if s and t in node}
     last = {}
@@ -1080,6 +1077,17 @@ def cmd_line(root, a):
     return 0 if data is not None or note.startswith("no") else 2
 
 
+def cmd_unclosed(root, a):
+    """L-438PKP F3: print the cards unclosed_cards selects (the start text's `cards to close or note` line cut to its count points here)."""
+    data, err = read_store(root)
+    if err or data is None:
+        print("unclosed: " + (err or "no work list"))
+        return 2
+    for card, task, ts in unclosed_cards(data["records"], journal.load(root)[0]):
+        print("%s (last accept %s %s)" % (card, task, ts[:10]))
+    return 0
+
+
 def list_header(key, milestones_by_key):
     title = milestones_by_key.get(key, {}).get("title_ru")
     return "== no milestone" if key is None else "== %s%s" % (key, " " + title if title else "")
@@ -1618,6 +1626,7 @@ def build_parser():
     v = cmd("view", "--for", "--json")
     v.add_argument("--release", action="store_true")
     cmd("line")
+    cmd("unclosed")
     cmd("check", "--base")
     cmd("reseal", "--reason")
     cmd("ids")
@@ -1625,7 +1634,7 @@ def build_parser():
 
 
 COMMANDS = {"add": cmd_add, "repeat": cmd_repeat, "set": cmd_set, "owner-set": cmd_owner_set, "list": cmd_list, "view": cmd_view,
-            "line": cmd_line, "check": cmd_check, "reseal": cmd_reseal, "ids": cmd_ids}
+            "line": cmd_line, "unclosed": cmd_unclosed, "check": cmd_check, "reseal": cmd_reseal, "ids": cmd_ids}
 
 
 def main(argv=None):

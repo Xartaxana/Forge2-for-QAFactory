@@ -18,7 +18,7 @@ LAST, under an OS lock, inside the start budget (B17 (e)); other sources only re
 `neighbours: ...` (the other journal files with no session_end, or `unknown`; they replace block (4)'s previous-session line,
 B14 rule 5) and `dirty hand files: ...`; the refusals line `refused here: ...` stands after `hooks`, and
 the `calibration: ...` line (item 2 of L-95) and the `session: <id>` line after the facts, all never cut; every source writes FORGE_SESSION into CLAUDE_ENV_FILE;
-(8c) L-438PKP (owner W-554PKP), group 4, after the linked-worktree line: `merged branches on origin: <n> (last fetch)[: <first 5>, and <k> more]`
+(8c) L-438PKP (owner W-554PKP), after the linked-worktree line, cut FIRST (render cut 0, before the open list; the cut forms keep the count and name a command): `merged branches on origin: <n> (last fetch)[: <first ROWS_MAX>, and <k> more]`
 (one git call on the local refs, no network, or `unknown -- <why>`) and `cards to close or note: <n>[: <card> (last accept <task> <date>), ...]`
 (worklist.unclosed_cards); they only print, nothing is deleted or closed;
 (10) `work list: ...` (card B11, one line from forge/tools/worklist.py `line`,
@@ -425,44 +425,51 @@ def takes(root):
 
 
 def merged_text(root):
-    """L-438PKP (owner W-554PKP): remote branches already merged into origin/main, from the local refs of the last fetch, ONE git
-    call, no network. Prints only: nothing is deleted here (16 merged branches stood on the host on 09.12.2026). A missing
-    origin/main or a failing git is `unknown -- <why>`, never a crash."""
+    """(full, cut) text of the merged-branches line (L-438PKP, owner W-554PKP): origin's branches already merged into origin/main, from
+    the local refs of the last fetch, ONE git call, no network; the names are shown without `origin/`. Prints only: nothing is deleted
+    here (16 merged branches stood on the host on 09.12.2026). A missing origin/main or a failing git is `unknown -- <why>`, never a
+    crash. The cut form keeps the count and names the command that prints the selection (t-9651 form)."""
     r, why = git_run(root, "branch", "-r", "--merged", "refs/remotes/origin/main", "--format=%(refname)")
     if r is None or r.returncode:
-        return "merged branches on origin: unknown -- %s" % clip(why or (r.stderr.strip().splitlines() or ["git exit %d" % r.returncode])[0])
-    names = [n[len("refs/remotes/"):] for n in r.stdout.split() if n.startswith("refs/remotes/")]
-    names = [n for n in names if n not in ("origin/main", "origin/HEAD")]
-    return "merged branches on origin: %d (last fetch)%s" % (len(names), listing(names, lambda n: n))
+        text = "merged branches on origin: unknown -- %s" % clip(why or (r.stderr.strip().splitlines() or ["git exit %d" % r.returncode])[0])
+        return text, text
+    head = "refs/remotes/origin/"
+    names = [n[len(head):] for n in r.stdout.split() if n.startswith(head) and n[len(head):] not in ("main", "HEAD")]
+    return ("merged branches on origin: %d (last fetch)%s" % (len(names), listing(names, lambda n: n)),
+            "merged branches on origin: %d [cut: names; git branch -r --merged refs/remotes/origin/main]" % len(names))
 
 
 def listing(items, show):
-    """`: a, b, ... and k more` for the first ROWS_MAX-bounded 5 items, empty for none (the two L-438PKP lines)."""
+    """`: a, b, ... and k more` for the first ROWS_MAX items (limits.json, as the other lists), empty for none (the two L-438PKP lines)."""
     if not items:
         return ""
-    return ": " + ", ".join(show(i) for i in items[:5]) + (", and %d more" % (len(items) - 5) if len(items) > 5 else "")
+    return ": " + ", ".join(show(i) for i in items[:ROWS_MAX]) + (", and %d more" % (len(items) - ROWS_MAX) if len(items) > ROWS_MAX else "")
 
 
 def cards_text(root, entries):
-    """L-438PKP: the work-list cards to close or note, chosen by worklist.unclosed_cards (the one selection) from the journal entries
-    compose already loaded. A broken list or tool is `unknown -- <why>`, never a crash; prints only, no card is closed here."""
+    """(full, cut) text of the cards line: the work-list cards to close or note, chosen by worklist.unclosed_cards (the one selection) from
+    the journal entries compose already loaded. A broken list or tool is `unknown -- <why>`, never a crash; prints only, no card is
+    closed here. The cut form keeps the count and names `worklist.py unclosed`, which prints the selection."""
     if spent():
-        return "cards to close or note: not collected: start budget"
+        text = "cards to close or note: not collected: start budget"
+        return text, text
     try:
         wl = HIO.tool_module("worklist")
         data, error = wl.read_store(root)
         if error:
-            return "cards to close or note: unknown -- %s" % clip(error)
+            text = "cards to close or note: unknown -- %s" % clip(error)
+            return text, text
         found = wl.unclosed_cards((data or {}).get("records", []), entries)
     except Exception as exc:  # noqa: BLE001 -- a broken worklist.py is a line, never a crash of the start text
-        return "cards to close or note: unknown -- %s" % clip(exc)
-    return "cards to close or note: %d%s" % (len(found), listing(found, lambda c: "%s (last accept %s %s)" % (c[0], c[1], c[2][:10])))
+        text = "cards to close or note: unknown -- %s" % clip(exc)
+        return text, text
+    return ("cards to close or note: %d%s" % (len(found), listing(found, lambda c: "%s (last accept %s %s)" % (c[0], c[1], c[2][:10]))),
+            "cards to close or note: %d [cut: names; python -B forge/tools/worklist.py unclosed]" % len(found))
 
 
 def mb_parts(root, entries):
-    """The two L-438PKP lines as (full, cut) pairs: group 4 of render (cut with the worktree rows)."""
-    return ((merged_text(root), "[cut: merged branches on origin; git branch -r --merged refs/remotes/origin/main]"),
-            (cards_text(root, entries), "[cut: cards to close or note; python -B forge/tools/worklist.py list]"))
+    """The two L-438PKP lines as (full, cut) pairs: the first cut group of render, before the open list (F9: informational lines go first)."""
+    return merged_text(root), cards_text(root, entries)
 
 
 def neighbours(root, entries, tasks, sid, now, status="ok", bad=()):
@@ -684,7 +691,7 @@ def cut_checklist(text):
 
 
 def render(p, cut):
-    """p: the parts dict; cut = how many cuttable pieces go, in order: 1 the open list, 2 the work list line, 3 the checklist, 4 the
+    """p: the parts dict; cut = how many cuttable pieces go, in order: -1 none, 0 the merged-branches and cards lines (L-438PKP, first: F9), 1 the open list, 2 the work list line, 3 the checklist, 4 the
     process and worktree rows and the neighbours with the dirty hand files (the checklist goes before them). Never cut: the refusals
     line, the calibration line (after the facts), the session line, the linked-worktree line. Stable lines first, volatile last (the module docstring says why)."""
     check = (cut_checklist(p["check"]) if cut >= 3 else p["check"]) if p["check"] else ""
@@ -693,7 +700,7 @@ def render(p, cut):
                                                              cut_open(p) if cut >= 1 else p["open"])
     old, wt = (p["old"][1], p["wt"][1]) if cut >= 4 else (p["old"][0], p["wt"][0])
     nb = p.get("nb", ("", ""))[cut >= 4]
-    mb, cc = p.get("mb", ("", ""))[cut >= 4], p.get("cc", ("", ""))[cut >= 4]
+    mb, cc = p.get("mb", ("", ""))[cut >= 0], p.get("cc", ("", ""))[cut >= 0]
     return "\n".join(x for x in (p.get("warn"), p["boot"], p["hooks"], REFUSED, check, facts, p.get("cal"), p.get("sid"), work, p["git"], old, wt,
                                  p.get("lw"), mb, cc, nb, WHERE, p["field"]) if x)
 
@@ -709,11 +716,11 @@ def emitted(text):
 
 
 def fit(p):
-    """The whole text, then without the open list, then without the checklist too. A valid UTF-8 BOOT is never cut;
+    """The whole text, then with the two L-438PKP lines in their cut forms, then without the open list, then without the checklist too. A valid UTF-8 BOOT is never cut;
     a non-UTF-8 one (p["bad"]) is cut last, to the cap, with a marker line (t-2010 B2-6)."""
     if p.get("bad") is not None:
         p = dict(p, boot=bad_boot(p["bad"], CAP))
-    for cut in range(5):
+    for cut in range(-1, 5):
         text = render(p, cut)
         if emitted(text) <= CAP:
             return text

@@ -1125,7 +1125,30 @@ def _ev(ts, task, event, note=""):  # a journal.load entry: (ts, file, n, raw, o
       _ev("2026-12-01T00:00:00Z", "t-2", "dispatch", "node: L-1"), _ev("2026-12-02T01:00:00Z", "t-2", "reject")],
      [("L-1", "t-1", "2026-12-02T00:00:00Z")]),  # a note before the accept; a rejected task is no open task
     ([{"id": "L-1", "state": "open"}], [None], []),  # an unreadable journal line (obj None)
+    ([{"id": "L-1", "state": "open"}, {"id": "L-2", "state": "open"}],  # F1: the writer's grammar (dispatch_line `node: %s`): a dot or a paren ends the id
+     [_ev("2026-12-01T00:00:00Z", "t-1", "dispatch", "role:b node: L-1."), _ev("2026-12-02T00:00:00Z", "t-1", "accept"),
+      _ev("2026-12-01T00:00:00Z", "t-2", "dispatch", "(node: L-2)"), _ev("2026-12-02T00:00:00Z", "t-2", "accept")],
+     [("L-1", "t-1", "2026-12-02T00:00:00Z"), ("L-2", "t-2", "2026-12-02T00:00:00Z")]),
+    ([{"id": "L-1", "state": "open"}], [_ev("2026-12-01T00:00:00Z", "t-1", "dispatch", "subnode: L-1"), _ev("2026-12-02T00:00:00Z", "t-1", "accept")],
+     []),  # F1: `node:` is a word, `subnode:` names no card
+    ([{"id": "L-1", "state": "open"}],  # F2: a dispatch with no task and one with a null note are skipped, as journal.states skips them
+     [("2026-12-01T00:00:00Z", "s.jsonl", 1, "", {"event": "dispatch", "note": "node: L-1"}),
+      ("2026-12-01T00:00:00Z", "s.jsonl", 2, "", {"event": "dispatch", "task": "t-1", "note": None}), _ev("2026-12-02T00:00:00Z", "t-1", "accept")], []),
+    ([{"id": "L-1", "state": "open"}],  # F6a: a returned task (RESULT PENDING, not closed) with the node still holds the card
+     [_ev("2026-12-01T00:00:00Z", "t-1", "dispatch", "node: L-1"), _ev("2026-12-02T00:00:00Z", "t-1", "accept"),
+      _ev("2026-12-03T00:00:00Z", "t-2", "dispatch", "node: L-1"), _ev("2026-12-04T00:00:00Z", "t-2", "return")], []),
 ])
 def test_unclosed_cards(recs, evs, want):
     evs = [e if e else ("", "s.jsonl", 1, "x", None) for e in evs]
     assert wl.unclosed_cards(recs, evs) == want
+
+
+def test_unclosed_command_prints_the_selection(tmp_path, capsys):  # expected from: review F3 (the cut form's door prints what the start line counts)
+    (tmp_path / "forge").mkdir()
+    (tmp_path / "forge" / "worklist.yaml").write_text(json.dumps({"schema": "worklist/1", "records": [
+        dict(id="L-1", kind="k", topic="t", text="x", source="s", created="2026-01-01", state="open")]}))
+    (tmp_path / "logs" / "journal").mkdir(parents=True)
+    (tmp_path / "logs" / "journal" / "s.jsonl").write_text("".join(json.dumps(
+        {"ts": "2026-12-0%dT00:00:00Z" % n, "task": "t-1", "event": ev, "note": "node: L-1"}) + "\n" for n, ev in ((1, "dispatch"), (2, "accept"))))
+    assert wl.main(["--root", str(tmp_path), "unclosed"]) == 0
+    assert capsys.readouterr().out == "L-1 (last accept t-1 2026-12-02)\n"
