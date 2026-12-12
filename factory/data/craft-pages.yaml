@@ -110,6 +110,10 @@
     {
       "id": "make-doubles",
       "text": "make stubs, mocks or a simulation of an external service"
+    },
+    {
+      "id": "reproduce-report",
+      "text": "reproduce a report from outside or re-check stale open bugs"
     }
   ],
   "pages": [
@@ -311,7 +315,8 @@
       "title": "Regression: find it and hand it over",
       "statements": [],
       "critic_criteria": [
-        "the list holds only existing tests that defend what the change could break, each with what it needs of a stand, or says no regression with the reason"
+        "the list holds only existing tests that defend what the change could break, each with what it needs of a stand, or says no regression with the reason",
+        "a regression run on request names its build and its baseline run or says there is none, sorts every red against that run, and counts a red as known only with its bug"
       ],
       "seeded_set": null
     },
@@ -450,7 +455,8 @@
       "read_when": [
         "first-look",
         "prepare-stand",
-        "walk-by-hand"
+        "walk-by-hand",
+        "run-regression"
       ],
       "title": "Stand: where the checks run, its data and its blocks",
       "statements": [
@@ -495,7 +501,8 @@
       "read_when": [
         "analyse-red",
         "write-bug",
-        "run-regression"
+        "run-regression",
+        "reproduce-report"
       ],
       "title": "Red analysis: root cause, look around, one bug per cause",
       "statements": [
@@ -517,7 +524,8 @@
       "file": "factory/craft/bug.md",
       "read_when": [
         "write-bug",
-        "verify-fix"
+        "verify-fix",
+        "reproduce-report"
       ],
       "title": "Bug: write one; verify a filed bug's fix",
       "statements": [
@@ -528,7 +536,8 @@
         "steps, expectation and source, fact, evidence and repro are present",
         "origin is stated and rests on a run or a record, or says it cannot be established",
         "damage is said as who loses what, with no \"may\"",
-        "a confirmed verdict has both runs and the checks of the behaviour the fix touched"
+        "a confirmed verdict has both runs and the checks of the behaviour the fix touched",
+        "a report from outside that did not reproduce names the conditions tried, the build and what stayed untried; a stale bug gone on a build is a proposal to close, never a confirmed fix"
       ],
       "seeded_set": null
     }
