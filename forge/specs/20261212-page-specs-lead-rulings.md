@@ -233,3 +233,18 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   inside the cut; the knowledge spec's critic and fix round keep that order.
 - The fix round is a fresh designer carrying the spec, the review and these lines; a critic re-review reads the fix
   diff and the verdict (`re-review: blocker`).
+
+## Knowledge-area spec, after the r0 review (blocker, forge/specs/reviews/20261212-knowledge-area-review.md)
+
+- F1, F2, F5 taken as the review's fixes: the fix-round relaunch at `reds` (A1 kind `fix_round`) and the case
+  author's `fix_round` launch named in n1, n3 and n4; a story reads its area row only once its G1.P closed
+  `answered` with that `understanding` row live (her confirmation, so a found judgment never selects her rights:
+  frame 2g ADOPTION, P27), before that or waived the common row; `load(story=None)` takes the caller's story, then
+  `FACTORY_STORY`, then none.
+- F3, F4, F7-F11 taken as written; F6 gives the Q2 pairs (frame 2g, C3-1 `understanding.area`) the fix round writes.
+- From the arms review F4 (K1 seam): the free print keeps its fence line first and the common knowledge line right
+  after the entries, so the `areas:` line falls inside the cut; the r1 keeps that order and says so in c1.
+- The review runs about 2,400 words against the critic's 1,800-word cap, most of it OLD/NEW pairs the DoD asked for:
+  taken, not returned.
+- The fix round is a fresh designer carrying the spec, the review and these lines; a critic re-review reads the fix
+  diff and the verdict (`re-review: blocker`).
