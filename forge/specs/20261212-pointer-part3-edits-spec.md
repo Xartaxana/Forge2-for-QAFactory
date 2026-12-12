@@ -1,9 +1,13 @@
 # Spec: the pointer spec's part3 edits, node N2b (t-10162PKP, split of t-10139PKP r2)
 
-Parent: forge/specs/20261211-stage-task-pointer-spec.md (its r2, accepted form; goal, invariants, readers, forks and rulings stand there). This file holds that spec's part3 edits p3-1..p3-11 and their E key, moved verbatim (t-10162PKP; the parent keeps a one-line pointer here). English ASCII, LF.
+Parent: forge/specs/20261211-stage-task-pointer-spec.md (its r3; goal, invariants, readers, forks and rulings stand there). This file holds that spec's part3 edits p3-1..p3-11 and their E key, moved verbatim (t-10162PKP; the parent keeps a one-line pointer here). English ASCII, LF.
 
 designer: this file (split of the parent r2, for Lead acceptance)
 manifest-skip: carry -- the dispatch says skipped (designer split of a spec draft, no card carry).
+
+## Revision r4 (review forge/specs/reviews/20261212-stage-task-pointer-r3-review.md, t-10169PKP)
+
+- 2 -> p3-5 "the agent-led path with `--follows` (C4-1)" -> B; 3 -> gone key "`reds` and in that row" -> E; 5 -> Parent line "its r3" -> head.
 
 ## 1. Scope
 
@@ -25,7 +29,7 @@ p3-3 C3-2 plan-did-not-run line. OLD ``; pages factory/craft/requirements.md, ch
 
 p3-4 C3-2 W1. OLD ``each (kind, stage) row of `launches.yaml` has `tools` (A12);`` NEW ``each (kind, stage) row of `launches.yaml` has `tools` (A12) and an assignment row, its own or its kind's with `stage: null` (POINTER; W-514PKP);``
 
-p3-5 C3-2 start of the prompt. OLD ``For a critic or other scoped launch, use its own assignment.`` NEW ``Next comes the launch's ASSIGNMENT, its one home the `factory/data/assignments.yaml` row of its (kind, stage), else its kind's row with `stage: null`: who the agent is in this launch, what it does, why, what it hands over and to whom (W-514PKP); every kind has one: the performer per stage, `cases`, `critic` per gated stage, `explore`, `delivery`, `fix_round` (after the row of the launch it re-runs) and the agent-led path (C4-1); neither row -> the line `assignment: none for <kind> at <stage>` and the launch goes on (never refused; W1 names it at build).``
+p3-5 C3-2 start of the prompt. OLD ``For a critic or other scoped launch, use its own assignment.`` NEW ``Next comes the launch's ASSIGNMENT, its one home the `factory/data/assignments.yaml` row of its (kind, stage), else its kind's row with `stage: null`: who the agent is in this launch, what it does, why, what it hands over and to whom (W-514PKP); every kind has one: the performer per stage, `cases`, `critic` per gated stage, `explore`, `delivery`, `fix_round` (after the row of the launch it re-runs) and the agent-led path with `--follows` (C4-1); neither row -> the line `assignment: none for <kind> at <stage>` and the launch goes on (never refused; W1 names it at build).``
 
 p3-6 C3-2 new bullet. OLD ``- Keep sources and other permitted record sections reachable by reference.`` NEW: this bullet, then that line unchanged on the next line: ``- POINTER (W-515PKP option (c), due lines W-519PKP; forge/specs/20261211-stage-task-pointer-spec.md): after the assignment every context prints the DUE LINES of the exit its return is checked at -- the stage row's exit and after_critic rules, or for `explore` (A36) and `delivery` (C4-8) the launch row's own exit rules -- by C2-1's How checked generator, its head line once -- then the POINTER: the index's `read_when_head` (C2-1), then one line per `actions` row in index order, `before you <text>, read: <paths>`, the paths of the page rows whose `read_when` names it, in index row order, each as the resolver prints it (C4-15); the same bytes in every context and the agent-led brief (C4-1), one printer in `context.py`. A critic context adds one line of that form, `before you <critic_read_when>, read: <the stage's craft pages>` (C4-2). No craft page is loaded whole: the `craft` column names the pages a stage's work is judged by (How checked, C2-1; the critic, F12; W1); the agent reads a page when its action comes, or any page any time (AR-8). A page with no index row is in no line; a stage whose `craft` names an absent page stays W1-red. After the pointer the parts follow this card's sentence order, amending cards' parts last by card number. Head line, action texts and assignment rows are data; the code holds none of their words.``
 
@@ -47,7 +51,7 @@ td-1/witness.py: `present` case-insensitive, `gone` exact, `absent_re` regex. Th
 {
 "forge/specs/20261125-forge2-light-factory-spec-part3.md": {
 "present": ["each opens with its own assignment row", "`product` no list; no craft page whole", "read the craft pages listed for choosing checks", "has `tools` (a12) and an assignment row", "next comes the launch's assignment, its one home", "`assignment: none for <kind> at <stage>`", "- pointer (w-515pkp option (c), due lines w-519pkp", "the due lines of the exit its return is checked at", "k16 assignment and pointer", "an `explore` context's due lines are its own exit rows", "} (k16) | w-514pkp, w-515pkp;", "opens with the goal header, then its own assignment row", "the stage's context before work (ar-10)"],
-"gone": ["Both get the stage's craft set whole", "its craft pages whole;", "read them before your first such row", "use its own assignment.", "craft_ref", "opens with its own assignment;", "A26's `explore` row", "in reds` and in that row", "stage's page before work"]
+"gone": ["Both get the stage's craft set whole", "its craft pages whole;", "read them before your first such row", "use its own assignment.", "craft_ref", "opens with its own assignment;", "A26's `explore` row", "`reds` and in that row", "stage's page before work"]
 }
 }
 ```

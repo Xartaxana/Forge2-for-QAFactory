@@ -5,6 +5,10 @@ Intent: forge/specs/20261211-stage-task-and-pages-plan.md (W-514PKP, W-515PKP op
 designer: this file (r3, for Lead acceptance)
 manifest-skip: carry -- the dispatch says skipped (forge spec, no card carry).
 
+## Revision r4 (review forge/specs/reviews/20261212-stage-task-pointer-r3-review.md, t-10169PKP)
+
+- 1 -> E agent_led key "running this story's flow" -> E; 2 -> b1 NEW pointer after the agent_led row only with `--follows`, E part3b present -> B, E (p3-5 in the part3 file); 4 -> row 0.3-0.7 KB, rows 323-611 B -> 1, Gap map.
+
 ## Revision r3 (split, t-10162PKP)
 
 - decomposable (t-10139PKP) -> p3-1..p3-11 and the E part3 key moved verbatim to forge/specs/20261212-pointer-part3-edits-spec.md (node N2b) -> 1 Nodes, B, E.
@@ -32,7 +36,7 @@ DoD: N1 -- both data files load with `json.load`; witness PASS on the factory ke
 
 test: (strongest first) td-1/witness.py over E | expected from: this spec E; `python -B forge/tools/refs.py check` | B13; `python -B forge/tools/size_ratchet.py` | COORDINATOR Cost of a mechanism. A live launch: the phase 3 walk and C4-7, outside this spec.
 
-Invariants -> check: RULES Contracts -> every page row carries `read_when`, so every path is in every pointer (E, K7). One action, one way (siblings axis 1) -> three "read on need" roads become one (E `gone`). RULES Continuity -> `stages` (no reader) leaves; `read_when`, `actions` -> `context.py`, C4-1, `pages_check.py`; `assignments.yaml` -> `context.py`, C4-1, W1; the `explore` set leaves with its readers (p6-1, p3-10, a36-1). AR-10/FR-38, W-407JGZ, W-519PKP, A28 TOLD AT ENTRY -> due lines of the checked exit at start (F2; f2, c3, p3-11, K16). AR-8 -> f1. RULES Writing factory code (terse) -> pointer about 2.4 KB and a row (0.3-0.6 KB) replace 10-100 KB of pages. Universality -> `project differs:`, `free agent:` below. One home per rule -> a row says what and why, never a page's how. No id or forge reference in factory text -> E `absent_re`, c2. P27 -> `ask-person` in every launch. P32 -> the pointer holds no stage; a free path prints the same bytes.
+Invariants -> check: RULES Contracts -> every page row carries `read_when`, so every path is in every pointer (E, K7). One action, one way (siblings axis 1) -> three "read on need" roads become one (E `gone`). RULES Continuity -> `stages` (no reader) leaves; `read_when`, `actions` -> `context.py`, C4-1, `pages_check.py`; `assignments.yaml` -> `context.py`, C4-1, W1; the `explore` set leaves with its readers (p6-1, p3-10, a36-1). AR-10/FR-38, W-407JGZ, W-519PKP, A28 TOLD AT ENTRY -> due lines of the checked exit at start (F2; f2, c3, p3-11, K16). AR-8 -> f1. RULES Writing factory code (terse) -> pointer about 2.4 KB and a row (0.3-0.7 KB) replace 10-100 KB of pages. Universality -> `project differs:`, `free agent:` below. One home per rule -> a row says what and why, never a page's how. No id or forge reference in factory text -> E `absent_re`, c2. P27 -> `ask-person` in every launch. P32 -> the pointer holds no stage; a free path prints the same bytes.
 
 Checks added: C2-1 K7 (data; shape, xref); C3-2 W1 assignment coverage (data; presence, xref); K16 (data; presence); no critic criterion changes. Direction of error (the agent decides when to read): toward reading LESS, bounded by the due lines (F2), the critic's set line (F4), C4-7 counting reads before questions (plan success 3); any page readable any time. Adversarial: checks chosen without check-selection -> due lines name the plan rules, the plan critic reads the page; a question asked unread -> `ask-person` everywhere, C4-7's journal shows it; a wrong action named by a page author -> K7 passes the id, the page's critic judges (P27); all pages read at once -> bytes only; no `read_when` -> K7 red; `explore` given the reds rules -> its own exit rows (p3-6, K16).
 
@@ -97,7 +101,7 @@ p3-1..p3-11 (part3 C3-2) and their E part3 key: moved verbatim to forge/specs/20
 
 a36-1 part4-3 A36. OLD ``the craft set of the launch row `explore` (C3-2, as A26 sets it), `` NEW ``its assignment row, its due lines and the pointer (C3-2 POINTER), ``
 
-b1 part3b C4-1 brief. OLD ``the craft page index (one line per `craft-pages.yaml` row, C2-1: its `file` and `title`, the title naming the page's purpose; the `bug` row names verifying a filed bug's fix, C2-5)`` NEW ``the `agent_led` assignment row and the pointer (C3-2 POINTER: the same bytes every context prints)``
+b1 part3b C4-1 brief. OLD ``the craft page index (one line per `craft-pages.yaml` row, C2-1: its `file` and `title`, the title naming the page's purpose; the `bug` row names verifying a filed bug's fix, C2-5)`` NEW ``the pointer (C3-2 POINTER: the same bytes every context prints), after the `agent_led` assignment row when `--follows` names a route (with none, no assignment: the request alone; W-523PKP)``
 
 b2 C4-1 route stages. OLD ``(per stage from `stages.yaml`: outcome, craft page, exit rules and the tools that check them, critic page, stop)`` NEW ``(per stage from `stages.yaml` and `assignments.yaml`: outcome, the performer's assignment row, the due lines and the tools that check them, the critic's set line (C4-2), stop)``
 
@@ -194,7 +198,7 @@ td-1/witness.py: `present` case-insensitive, `gone` exact, `absent_re` regex; fa
 "\"explore\",\n      \"stage\": \"reds\",\n      \"text\": \"You are the deep look",
 "\"delivery\",\n      \"stage\": \"report\",\n      \"text\": \"You deliver what the person approved",
 "\"fix_round\",\n      \"stage\": null,\n      \"text\": \"This launch is a fix round",
-"\"agent_led\",\n      \"stage\": null,\n      \"text\": \"You are one agent carrying this story",
+"\"agent_led\",\n      \"stage\": null,\n      \"text\": \"You are one agent running this story's flow",
 "a case you find defective goes back to its author as a return",
 "to the launch that started yours"
 ],
@@ -206,7 +210,7 @@ td-1/witness.py: `present` case-insensitive, `gone` exact, `absent_re` regex; fa
 "gone": ["`stages` (empty allowed before C3-2)", "hands the craft pages whole", "page index (C4-1)", "craft_ref"]
 },
 "forge/specs/20261125-forge2-light-factory-spec-part3b.md": {
-"present": ["the `agent_led` assignment row and the pointer", "the performer's assignment row, the due lines", "before you give your verdict on this stage's work, read:", "their assignments, the pointer and exit checks", "the pages that line names"],
+"present": ["after the `agent_led` assignment row when `--follows` names a route", "the performer's assignment row, the due lines", "before you give your verdict on this stage's work, read:", "their assignments, the pointer and exit checks", "the pages that line names"],
 "gone": ["the craft page index", "outcome, craft page, exit rules", "with the stage's craft pages (same as the performer", "the stage's critic page", "these stages, their pages"]
 },
 "forge/specs/20261125-forge2-light-factory-spec-part4-3.md": {
@@ -257,7 +261,7 @@ S1 ids English kebab. S2 paths in index order. S3 `read_when` after `file`. S4 h
 
 ## Gap map and sizes
 
-Closed: gaps 2, 12 (due lines), 3, 4, 11, 19 (rows), 5, 6 (S6), 8 (X rows in due lines), half of 13; the rest F7. Start load now, B per stage (Lead, `os.path.getsize`): sources 47432, product 24077, the plan stage 88528, tests 99770, reds 84068, explore 67512, report 9835; after: pointer 2396 B (36 paths) and rows 323-557 B (the reviewer's simulated build), due lines unknown (gate-rules.yaml unbuilt).
+Closed: gaps 2, 12 (due lines), 3, 4, 11, 19 (rows), 5, 6 (S6), 8 (X rows in due lines), half of 13; the rest F7. Start load now, B per stage (Lead, `os.path.getsize`): sources 47432, product 24077, the plan stage 88528, tests 99770, reds 84068, explore 67512, report 9835; after: pointer 2396 B (36 paths) and rows 323-611 B (r3 review build), due lines unknown (gate-rules.yaml unbuilt).
 
 ## Reading trail
 
