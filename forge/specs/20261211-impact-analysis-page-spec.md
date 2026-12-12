@@ -5,6 +5,9 @@ Brief: Lead dispatch t-10148PKP; plan forge/specs/20261211-stage-task-and-pages-
 designer: this file (r2, full rewrite: section 1 changed)
 manifest-skip: carry -- the dispatch says skipped (craft-page spec, no card carry).
 
+## Revision r3
+- I1 (forge/specs/reviews/20261212-page-specs-r2-review-b.md) -> page `absent_re` gains the three id forms -> E.
+
 ## Revision r2
 
 - 1 -> row in `read_when` form (`impact`, `verify-fix`, `hand-regression`, `run-regression`, action order); S2, K4, F4 note gone; `gone` `"stages"` -> C, E
@@ -281,7 +284,7 @@ The ids are the pointer spec's `actions` rows (plan rows 3, 18, 19, 19a), in the
    "the `questions-to-person` page"
   ],
   "gone": ["get no reminder at all", "Depth follows the change", "stays unknown, never low"],
-  "absent_re": ["[A-Z]+-[0-9]+", "\\b(A[0-9]+|C[0-9]-[0-9]+|G[0-9]\\.[0-9A-Z]+|P[0-9]+)\\b", "forge/", "amend:", "test-case", "onboarding", "\\bstage"]
+  "absent_re": ["[A-Z]+-[0-9]+", "\\b(A[0-9]+|C[0-9]-[0-9]+|G[0-9]\\.[0-9A-Z]+|P[0-9]+)\\b", "forge/", "amend:", "test-case", "onboarding", "\\bstage", "\\bt-[0-9]{4,}", "\\bP[0-9]+\\b", "\\b[A-Z][0-9]+-[0-9]+\\b"]
  },
  "factory/craft/check-selection.md": {
   "present": [

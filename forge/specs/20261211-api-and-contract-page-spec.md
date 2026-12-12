@@ -6,27 +6,20 @@ designer: this file (r2, for Lead acceptance)
 manifest-skip: carry -- the dispatch says skipped (designer draft of a craft-page spec, no card carry).
 
 ## Revision r3
-- A1-A4 (forge/specs/reviews/20261212-page-specs-r2-review-b.md) -> as written, b3 owned by N1; Checks added cut to fit -> 1, A, B, D, E, Readers.
+- A1-A4 (forge/specs/reviews/20261212-page-specs-r2-review-b.md) -> as written, b3 owned by N1; Checks added and the r2 block condensed to fit -> 1, A, B, D, E, Readers.
 
 ## Revision r2 (full rewrite: section 1 and most cards touched)
 
-- finding 1, R1 -> the row in `read_when` form only, no `stages` -> C
-- finding 2, R2, R5 -> two `actions` rows; N2 owns part3 and inserts the `plan` and `tests` cells; E keys the row's `read_when`, the actions rows, the cells and 20 more page bullets -> 1, 2, C, D, E
-- finding 3 -> criterion 3 matches the page ("neither a new version nor a notice") -> C
-- finding 4 -> criterion 4 names no batch -> C, E
-- finding 5, R1, R5 -> K1 and F2 premise replaced: no count pinned; the landing re-counts what the pointer's keys pin then and re-measures the cost -> 1, Forks
-- finding 6 -> the expected-answer bullet gains its reason -> A
-- finding 7 -> Across calls links `test-code` for the read-back -> A
-- finding 8, seam S2, R7 -> the build-to-build bullet keeps what it proves for consumers ("never taken as expected"; sameness proves compatibility, not correctness) and links `test-design` for the method (an older version used as the oracle, landing with the page sections spec, last in R1) -> A
-- finding 9, R4, R8 -> edge "free path" added; the page names no stage and no story record ("you say the description is missing") -> 1, A
-- finding 10 -> b2 NEW: look for a lower rung that shows the cause -> B, E
-- finding 11 -> sizes from the critic's measure (page block 15,534 B in r0) -> Sizes
-- seam S1, R7 -> the idempotency-key rule's home is this page; unchanged; the global count on it leaves (test-design will link it) -> E
-- seam S3, R7 -> refusals link `check-selection` (design), then `test-code` (control) -> A
-- seam S4, R6 -> the "test-double work, not covered here" sentence stays for test-doubles' pair; its E key leaves -> E
-- R5 -> no page count, action count or cost byte in E; N1 owns forge/mechanisms.json and re-measures `cost` by command -> 1, E
-- R9 -> a change to the project's contracts, description or published results reaches it only after the person approves -> A
-- no heading <Capital><digit> -> headings checked
+(r3: condensed to fit 40,000 B; every id and target kept)
+- finding 1, R1 -> row in `read_when` form, no `stages` -> C
+- finding 2, R2, R5 -> two `actions` rows; N2 owns part3, inserts the `plan`, `tests` cells; E keys them and 20 more bullets -> 1, 2, C, D, E
+- finding 3 -> criterion 3 matches the page -> C. finding 4 -> criterion 4 names no batch -> C, E
+- finding 5, R1, R5 -> K1, F2: no count pinned; re-counted, cost re-measured at landing -> 1, Forks
+- finding 6 -> expected-answer reason; finding 7 -> `test-code` read-back link -> A
+- finding 8, seam S2, R7 -> build-to-build bullet keeps the consumer side, links `test-design` for the method -> A
+- finding 9, R4, R8 -> free path; no stage, no story record -> 1, A. finding 10 -> b2 lower rung -> B, E. finding 11 -> measured sizes -> Sizes
+- seams S1, S3 (R7), S4 (R6) -> idempotency key homed here, its count leaves; refusals link `check-selection`, `test-code`; test-double sentence stays, its key leaves -> A, E
+- R5 -> no count or cost byte in E; N1 re-measures `cost` -> 1, E. R9 -> project changes after approval -> A. No heading <Capital><digit>.
 
 ## 1. Scope, nodes, invariants, variety
 
