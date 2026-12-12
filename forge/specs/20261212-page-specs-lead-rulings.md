@@ -362,3 +362,55 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   grepped once in the rebuilt cards; 28 pairs apply on HEAD; the spec's witness and the seven earlier witnesses PASS
   on the build, the spec's FAIL on HEAD. fixes checked by Lead: forge/specs/reviews/20261212-launch-text-gaps-r2-review.md,
   border 0 (pair text only, no new logic). Ready to land as one card-edit node.
+
+## Hardcode guard spec, the draft's eight forks (forge/specs/20261212-hardcode-guard-spec.md, t-10221PKP; plan W-540PKP)
+
+- F1-F8 all (a), the designer's recommendations: the `default_of` marker counts in `factory/data` only (F1); a level or
+  severity token counts paired per file (F2; a lone branch is missed, real projects will show it, W-539PKP); names
+  stay out of `factory/data` (F3); test files under the code roots are scanned (F4); `craft-pages.yaml` is scanned
+  as data code reads (F5; the plan excludes the craft pages, not their index); code checks the marker's form only,
+  the door is the critic's (F6); the nightly base is main 24 hours back (F7); `api` and `manual` stay out (F8).
+- Lead check of the pinned OLDs: E1, E2, E4, E5 (protects row), E6, E7 hit once each in their files; E8's OLD hits
+  9 times in forge/mechanisms.json, so it is applied only inside the row `ci:universality` (a finding for the plan
+  critic to confirm the scoping words). E1 and E2 are applied by the Lead when the spec lands; E3-E8 by the builder.
+- Plan review fit_with_fixes (forge/specs/reviews/20261212-hardcode-guard-review.md, t-10224PKP): the seven fixes
+  applied by the Lead as r0.1 (section 2 and S9 marker shape; K1 three adversarial rows; K7 one run; E8 count and
+  row scope; E9 new, C3-2 loader and W1, its OLD hits once in part3; E5 cost re-measure and N2 skip neighbours;
+  case-folding in check_names and the paired rule); 38686 B, 0 non-ASCII. fixes checked by Lead:
+  forge/specs/reviews/20261212-hardcode-guard-review.md, border 0 (spec text only, no new logic). The spec is ready
+  for its N1 builder once the owner says when forge code is written.
+
+## Cost per ticket spec, the draft's seven forks and the Lead edits (forge/specs/20261212-cost-per-ticket-spec.md, t-10223PKP; plan W-545PKP)
+
+- F1-F7 all (a), the designer's recommendations, each following an owner word: the number is taken at the one
+  `context --free` call and a later match or her correction refiles by `journal.py request --to` (F1; W-542PKP:
+  no request without a ticket); `entry_line` names `--story`/`--about` through node N-E (F2); profile
+  `session_from` with values in data, claude-code's value measured at C4-5's build (F3); the unsure question goes
+  inside the agent's chat line, no `ask.py` (F4; W-543PKP: it stops nothing); the Lead's package-change round adds
+  the marks to RULES Measurement and money (F5); start-load growth recorded on the `context.py` mechanisms row (F6);
+  `--new` on any start (F7; W-542PKP one numbering road).
+- Hand-back over the cap (41,433 B, `decomposable:` part A t51-t61 and f31-f33, part B m31-m46; journaled as a
+  `decomposable` event). Ruled: kept whole, trimmed by the Lead to 39,997 B. Every DoD item was drafted and the
+  30 pairs build; a split would redraft the same pairs at twice the price. Trimmed: readers and trail prose only,
+  one small choice that contradicted m39 (the counter's guard: m39's journal lock stands). No pair text cut.
+- Lead fix of a pair: m38 wrote its marks inside `(A29))` and broke the landed stand-substitution text (its
+  witness failed on the build). m38 now inserts the mark lines after `(A29));`, its E key changed to match, the
+  `gone` key on `(A29));` dropped. Build g5: apply.py "applied 30"; this spec's witness PASS on the build, FAIL on
+  HEAD; the eight landed witnesses (gaps r2, knowledge area, launch-text form, c04 arms, comparison, stand
+  substitution, page self-check, free-path blocks) PASS on the build. Next: the plan critic.
+- Plan review blocker (forge/specs/reviews/20261212-cost-per-ticket-review.md, t-10225PKP): 8 blocking findings of
+  12. Fix round r1 by a fresh designer (`defect_found` on t-10223PKP). Rulings for r1: findings 1-10 take the
+  critic's replacement texts unless the designer returns a fork with a reason; finding 8 is the Lead's own trim,
+  ruled: the counter has its own lock `<work_root>/counters.json.lock` with C3-1's wait. Finding 11 (the LOCAL-1
+  clash) is fixed in this round, not parked: a pair in C4-7 makes the unfamiliar arm name its own ticket by
+  `--story` (part3b is already this spec's file). Finding 12 is fixed in this round: a node N-R with the exact NEW
+  text for factory/RULES.md Measurement and money, first line (builder; before C4-6's build). Size: the spec stays
+  under 40,000 B; sections 3 (readers) and 6 (trail) move whole to forge/specs/recon/20261212-cost-per-ticket-trail.md,
+  the spec keeping a pointer line. F6's start-load estimate is restated with the critic's open-list figure.
+- Re-review r1 blocker (forge/specs/reviews/20261212-cost-per-ticket-review-r1.md, t-10227PKP): r0 findings 1, 2, 4
+  partly fixed and blocking; 3 and 5-12 fixed; N1-N3 new, non-blocking. Second blocker at the Lead's tier: escalated
+  to the Architect (a work-list record --for architect); only this card waits. Lead measurement for the Architect:
+  Claude Code cloud 2.1.42 gives the shell `CLAUDE_CODE_SESSION_ID`, which names the transcript
+  (measure/runs/20261212-claude-code-session-env/notes.md). Lead proposal, not applied: drop `printed_token` from this
+  spec (machinery for an unmeasured host; CLAUDE.md one experiment before machinery), `session_from` takes
+  `env:<var>|unknown`; take the critic's texts for findings 2 and 4 and N1-N3; then one re-review.
