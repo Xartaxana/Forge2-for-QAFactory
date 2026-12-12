@@ -281,3 +281,13 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   so the re-review judges a pair for it and the next round of this spec writes it; no new record.
 - For the knowledge spec (K1): the `--by` value of a writer with no launch (the agent-led brief, `--free`, the
   measuring operator's `prepare`) is C3-6's to name; the arms r1 re-review R1 asks the same.
+
+## Knowledge-area spec r1 (t-10208PKP), Lead's notes 12.12.2026
+
+- Scratch build (apply.py extended to g = frame spec, u = part3, inserts indented as the anchor line): 43 pairs
+  apply on HEAD, witness PASS, FAIL on HEAD (92 lines); stacked with the launch-text r1 (22 pairs) and the arms r1
+  (12 pairs) all apply, knowledge and launch-text witnesses PASS, landed siblings PASS. File 66,603 B, edited in
+  place; kept whole as ruled for the other two.
+- F11 read by the designer as one verb `stale` (C3-1's), `retire` renamed: taken.
+- F2's `for C3-5` clause: K1 widened by it (no other wave spec writes C3-5): the re-review gives its OLD/NEW pair
+  and the spec carries it in its next round or by the Lead's fix at fit_with_fixes.

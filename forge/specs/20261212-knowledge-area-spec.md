@@ -12,7 +12,7 @@ Review forge/specs/reviews/20261212-knowledge-area-review.md (blocker); rulings 
 - F2 fixed: k1 (a key or field reads the story's area row only once its G1.P closed `answered` with that `understanding` row live; before that or waived, the common row), k9 (both inputs with outcomes), k10 K14 row, k12, g5; section 1 (Goal "kept" line, invariants, direction of error, edges); the `for C3-5` clause -> N3.
 - F3 fixed: o2, o4 (`one area`: every `area` entry superseded, every key `area` row staled, its value set common where it differs).
 - F4 fixed: k1 (`When any live row carries an area`), c1 (`with any area row`), k10 K14 (one area name -> the line), section 1 variety and edges, section 5.
-- F5 fixed: k1 (`load(story=None)`: the caller's story, else `FACTORY_STORY`, else none), k10 K14 (`stand.py probe --story` with no launch env), section 1 direction of error and edges.
+- F5 fixed: k1 (`load(story=None)`: the caller's story, else `FACTORY_STORY`, else none), k3 (`get` selects for the caller's story as AREAS does), k10 K14 (`stand.py probe --story` with no launch env), section 1 direction of error and edges.
 - F6 fixed: g1-g5 (frame 2g: `area` on the value row and the entry, the stale row's form, (2) DELIVERY, (4) CHANGE, precedence), u1-u3 (C3-1 `understanding.area`, a K8 row, a test row); section 1 Nodes and Needs; E holds a frame block.
 - F7 fixed: k11 (a `stale` of a key level with no live row refused, naming the levels that hold one), k10 K15 row, k12.
 - F8 fixed: section 2 insert rule and E (the k6 and k13 keys carry their two leading spaces); the scratch build indents inserts per the rule (apply.py, the Lead's).
