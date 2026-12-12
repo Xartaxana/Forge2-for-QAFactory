@@ -357,3 +357,8 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
 - Lead build: 28 pairs applied on a scratch copy of HEAD; its witness PASS on the build, FAIL on HEAD; the seven
   earlier witnesses (knowledge-area, launch-text-form, c04-new-arms, comparison-run, stand-substitution,
   page-self-check, free-path-blocks) PASS on the build. Next: the plan critic.
+- Plan review fit_with_fixes (forge/specs/reviews/20261212-launch-text-gaps-r2-review.md, t-10220PKP): the six
+  findings and the variety clause applied by the Lead as r0.1 (t21, t22, t37, t38, t40, t42, t44, m24); each fix
+  grepped once in the rebuilt cards; 28 pairs apply on HEAD; the spec's witness and the seven earlier witnesses PASS
+  on the build, the spec's FAIL on HEAD. fixes checked by Lead: forge/specs/reviews/20261212-launch-text-gaps-r2-review.md,
+  border 0 (pair text only, no new logic). Ready to land as one card-edit node.
