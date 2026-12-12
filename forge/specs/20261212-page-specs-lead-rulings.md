@@ -373,3 +373,9 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
 - Lead check of the pinned OLDs: E1, E2, E4, E5 (protects row), E6, E7 hit once each in their files; E8's OLD hits
   9 times in forge/mechanisms.json, so it is applied only inside the row `ci:universality` (a finding for the plan
   critic to confirm the scoping words). E1 and E2 are applied by the Lead when the spec lands; E3-E8 by the builder.
+- Plan review fit_with_fixes (forge/specs/reviews/20261212-hardcode-guard-review.md, t-10224PKP): the seven fixes
+  applied by the Lead as r0.1 (section 2 and S9 marker shape; K1 three adversarial rows; K7 one run; E8 count and
+  row scope; E9 new, C3-2 loader and W1, its OLD hits once in part3; E5 cost re-measure and N2 skip neighbours;
+  case-folding in check_names and the paired rule); 38686 B, 0 non-ASCII. fixes checked by Lead:
+  forge/specs/reviews/20261212-hardcode-guard-review.md, border 0 (spec text only, no new logic). The spec is ready
+  for its N1 builder once the owner says when forge code is written.
