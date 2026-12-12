@@ -54,8 +54,7 @@ received above, then the builders in the R1 order.
 ## Rulings after the critics (2026-12-12, second pass)
 
 Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-page-review.md,
--api-and-contract-page-review.md, -test-doubles-page-review.md, -page-sections-review.md (and, when in, the impact-analysis
-review). Every r2 takes its own critic's findings and these rulings.
+-api-and-contract-page-review.md, -test-doubles-page-review.md, -page-sections-review.md, -impact-analysis-page-review.md. Every r2 takes its own critic's findings and these rulings.
 
 - R5 no pinned counts. No E key pins an absolute page count, action count or the craft-pages byte `cost`: a key checks
   the row's presence, its `read_when` ids, its own `actions` rows and its set cells. The landing node of every page
@@ -69,7 +68,8 @@ review). Every r2 takes its own critic's findings and these rulings.
   test-doubles, and the api-and-contract E key on "not covered here" leaves; the real-data link on test-case.md toward
   test-data goes to test-data; test-data's pairs on bug.md, test-code.md and check-selection.md stay with test-data;
   impact-analysis's regression.md pairs stay with impact-analysis. A page edited by several specs takes them in the R1
-  order, each OLD re-grepped against the page as the earlier landings left it.
+  order, each OLD re-grepped against the page as the earlier landings left it. Where R6 contradicts a "Received for its
+  r2" line under Per spec, R6 decides.
 - R7 one home per seam the critics found.
   - Idempotency key: home on api-and-contract (what a retry with the same key must do); test-design's "Concurrent and
     repeated actions" links it, and the sections spec's witness key on "idempotency key" changes to that link.
