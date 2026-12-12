@@ -219,7 +219,7 @@ S1 entry command `factory context --free` (a C3-2 flag). S2 marker `(light-facto
 
 ## Similar and friction
 
-Similar: forge/FACTORY.md section 2 (N4); C4-5's door "with no story start one (`run_stage.py start --route none`)": true on F2 (a); C4-1's plain line "this is less reliable" on a no-`--follows` record (left: true; b4 drops only her `notice`). Friction: p1, p3, p4, c1 quote the pointer's unlanded NEW text in two files, so N2 waits on its N2 and N2b; p2's anchor line is the split's OLD too (both insert before it).
+Similar: forge/FACTORY.md section 2 (N4); C4-5's door "with no story start one (`run_stage.py start --route none`)": true on F2 (a); C4-1's plain line "this is less reliable" on a no-`--follows` record (left: true; b4 drops only her `notice`). Friction: p1, p3, p4, c1 quote the pointer's unlanded NEW text in two files, so N2 waits on its N2 and N2b; p2's anchor line is an OLD in the split too.
 
 ## Reading trail
 
