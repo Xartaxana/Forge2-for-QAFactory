@@ -21,7 +21,9 @@ Frame spec part 2b: card bodies of phase 2 (C2-1..C2-8), forge 2 and the light Q
   - exploration (C2-4): no digest row; rests on A26 (its page rules; the A20 reading "nothing broke needs the tried table" is dropped by A26 NOT ASKED)
   - deep-look (C2-4, A26): refs:A20
   - test-design (W-505PKP): no digest row; the techniques of `requirements`, `check-selection` and `deep-look` moved to one page
-  - stand (C2-4, F22): refs:A29, A30; slices:A9, A22, A25
+  - test-case (A32 TC-1a, W-518PKP): no digest row; states A32 L23, L24 and the case side of L6 and L15
+  - stand (C2-4, F22): refs:A29; slices:A22
+  - test-data (W-518PKP): refs:A30; slices:A9, A25 (moved from stand: one home for test data)
   - red-analysis (C2-5): refs:A31 (vocabulary home `factory/data/red-causes.yaml`, C3-3); slices:A11, A15, A16
   - bug (C2-5): refs:A32; slices:A17
   - not carried: refs:A28 (home C3-5 templates, part 1 2d); refs:A33 (AR-28, part 1 2f, C4-6); refs:A34 (plan: 48 metrics not carried); refs:A35, slices:A19 (retro, F3 (a)); refs:A36, A37 (onboarding: card C4-12; cross-story state: phase 5); slices:A27 (spend: part 1 2f, F7).
