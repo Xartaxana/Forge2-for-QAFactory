@@ -1,4 +1,8 @@
-# Spec: stand substitution (audit fixes plan item 16; t-10183PKP, designer draft r0)
+# Spec: stand substitution (audit fixes plan item 16; t-10183PKP, designer draft r0; fix round r1 t-10191PKP)
+
+## Revision r1
+
+Review forge/specs/reviews/20261212-stand-substitution-review.md (rulings F1-F7 all (a)), each fix as written: F-1 -> build equal at use, probe at use, rows, residual -> a2, c2, p3, a4, a5, c4, c5, section 1, E; F-2 -> `stand_substitute` in C4-6 -> c1, y1, N1 owns, E; F-3 -> c2, E; F-4 -> c6, E; F-5 -> a6, section 1, E; F-6 -> a2, E; F-7 -> section 1, a2 FACTS, a4, E; F-8 -> section 1 Edges; F-9 -> B Form; F-10 -> Readers.
 
 ## Revision r0
 
@@ -17,7 +21,8 @@ Where it lands (S1: this spec owns the body of factory/craft/stand.md outside `H
 - the `stand` page: the judgment, for every path (free request, flow, agent-led): pairs p1-p4;
 - A9 (part4-2): the record side, one home -- SUBSTITUTE RULE: a check's `substitutes`, the run's `in_place_of` and `obstacle`, the counting, the facts line: pairs a1-a7;
 - A29 (part8): the lease side -- a listed free substitute taken at the take in place of a busy unit, the busy unit read first at every take: pairs c1-c7;
-- part3: A9 added to three `amended by:` lines (F4 (a)): edit x1.
+- part3: A9 added to three `amended by:` lines (F4 (a)): edit x1;
+- part3b: `stand_substitute` in C4-6's A29 kinds (F-2, the F4 form): edit y1.
 
 Nodes (lands after the definition spec, before item 12, S3; one commit):
 - N1 page and spec text. owns: /home/user/Forge2-for-QAFactory/factory/craft/stand.md (body outside `How checked`), /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part4-2.md (card A9 only), /home/user/Forge2-for-QAFactory/forge/specs/20261126-forge2-light-factory-spec-part8.md (card A29 only), /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part3.md (three `amended by:` lines, F4 (a)). Text: B, D.
