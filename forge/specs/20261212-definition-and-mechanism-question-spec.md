@@ -10,11 +10,11 @@ manifest-skip: carry -- the dispatch says skipped (a designer spec of forge and 
 Goal. One meaning of "what the factory is" across the main documents, with ONE home: the audit's definition, Russian, verbatim, in forge/FACTORY.md section 1. BOOT and README link that home with one English line each and restate nothing. FACTORY section 2 is restated on two axes: who picks the path (the person: a skill, or chat) and who leads a chosen flow (code, or the agent as the fallback); the free request stands apart from the flow fallback. README and the FACTORY head say what is true now. Every factory node also answers what it gives an agent outside a flow (BOOT "Every node answers" line, factory/RULES.md `free agent:` answer).
 
 Nodes (paths from /home/user/Forge2-for-QAFactory):
-- N1 texts (builder). owns: README.md (pairs r1-r4), forge/BOOT.md (b1-b3), forge/FACTORY.md (f1-f4: the head status paragraph, section 1, section 2 from its heading through the free-request paragraph), factory/RULES.md (q1, q2). Lands BEFORE the free-path spec's N4 (forge/specs/20261212-free-path-blocks-spec.md, the Lead's edit of FACTORY section 2) -- fork F2.
+- N1 texts (builder). owns: README.md (pairs r1-r4), forge/BOOT.md (b1-b3), forge/FACTORY.md (f1-f5: the head status paragraph, section 1, section 2 from its heading through the free-request paragraph, the agent-led path paragraph's head), factory/RULES.md (q1, q2), visual/README.md (v1). Lands BEFORE the free-path spec's N4 (forge/specs/20261212-free-path-blocks-spec.md, the Lead's edit of FACTORY section 2) -- fork F2.
 - N2 witness: /tmp/claude-0/s/677096537136/scratchpad/td-1/witness.py unchanged, `python3 -I <witness.py> <root> forge/specs/20261212-definition-and-mechanism-question-spec.md`; no second reader.
 
 DoD (N1):
-- Before the edit, each OLD (or each anchor of an anchored block) counts 1 by `str.count` over the file read as UTF-8 (`python -B -c "import sys;print(open(sys.argv[1],encoding='utf-8').read().count(sys.argv[2]))" <file> "<OLD>"`); after, 0 -- except b1, whose NEW keeps the OLD as its prefix (it stays 1). A miss returns the node, never a guess.
+- Before the edit, each OLD (or each anchor of an anchored block) counts 1 by `str.count` over the file read as UTF-8 (`python -B -c "import sys;print(open(sys.argv[1],encoding='utf-8').read().count(sys.argv[2]))" <file> "<OLD>"`); after, 0 -- except b1 and v1, whose NEW keeps the OLD as its prefix (it stays 1). A miss returns the node, never a guess.
 - The two definition lines in f2 are COPIED BY BYTES from the audit file (the lines starting `> Лёгкая` and `> В свободном запросе`, and the `>` line between them), never retyped.
 - r1 and f1 values (no factory/tools folder) are measured on the build day: `ls factory/tools`; when they differ from the NEW text below, the measured values are written and the report says so.
 - Witness PASS on E (factory/RULES.md stays ASCII, no CR).
@@ -22,7 +22,7 @@ DoD (N1):
 - `python -B forge/tools/words.py check` green (no W/D id on a BOOT line; every id in FACTORY exists and is live).
 - `python -B forge/tools/rule_cuts.py --base <commit before N1>` green, or the commit carries `rule-reworded: "<old gist>" -- "<new gist>"` for b2, b3 or q2 as it prints.
 - `python -B forge/tools/refs.py check` green.
-- `git diff --stat` shows only the four N1 files; `wc -c forge/BOOT.md` before and after in the report; the report walks factory/RULES.md headings touched (Universality across projects; Writing factory code) as RULES Changing the factory asks.
+- `git diff --stat` shows only the five N1 files; `wc -c forge/BOOT.md` before and after in the report; the report walks factory/RULES.md headings touched (Universality across projects; Writing factory code) as RULES Changing the factory asks.
 
 test: (strongest first) td-1/witness.py over E | expected from: this spec E; `python -B forge/tools/size_ratchet.py` | budgets.json rows boot_page, rules_coordinator; `python -B forge/tools/words.py check` | words.py boot_findings, factory_design_findings; `python -B forge/tools/rule_cuts.py` | forge/rule-cuts.json; `python -B forge/tools/refs.py check` | refs.json path_scan. No pytest: texts only.
 
@@ -126,7 +126,16 @@ f4 section 2 on two axes. Anchored block, 9 lines: first ``## 2. Три спос
 
 Флоу сейчас два: `story` — обычная история (шесть стадий 1–6, ворота, остановки; раздел 3) и `onboarding` — знакомство с проектом: фабрика читает проект сама и задаёт не больше десяти вопросов одним сообщением (одна стадия `onboard`).
 ```
-The paragraphs after it (the agent-led path with W-403JGZ, the example, the data rows, the build order) stay byte-identical.
+The paragraphs after it (the agent-led path with W-403JGZ, the example, the data rows, the build order) stay byte-identical, except the agent-led path paragraph's head (f5).
+
+f5 the agent-led path paragraph's head (review F-8). OLD ``**Агентский путь** — запрос подходит к маршруту (например, к истории), но`` NEW ``**Агентский путь** — флоу выбран (скиллом или из чата, см. выше), но``. The rest of the paragraph stays byte-identical; the pointer spec's quoted phrase is untouched.
+
+### visual/README.md
+
+v1 the definition's link (review F-7). OLD: the whole line beginning ``Фабрика — набор кубиков для агента: страницы ремесла и знание о проекте`` (one line). NEW: that line byte-identical, then an empty line, then:
+```text
+Определение фабрики — в [forge/FACTORY.md, раздел 1](../forge/FACTORY.md).
+```
 
 ### factory/RULES.md
 
@@ -170,9 +179,10 @@ td-1/witness.py: `present` case-insensitive, `gone` exact, `absent_re` regex; fa
 "запасной способ запуска того же флоу, а не свободный запрос",
 "| Вход | Кто выбрал путь | Кто задаёт последовательность | Кто ведёт переходы |",
 "Агентский путь, но почему без этапов и критика?",
+"**Агентский путь** — флоу выбран (скиллом или из чата, см. выше), но",
 "Инструментов фабрики ещё нет"
 ],
-"gone": ["## 2. Три способа работы", "Фабрика берёт задачу на тестирование", "Фабрика добавляет к этому четыре вещи", "4. **Человека — про намерение.**", "**Состояние на сегодня.**", "папки `factory/craft/` нет", "| `none` — без запуска стадий фабрикой |", "и ни один маршрут к просьбе не подходит"]
+"gone": ["## 2. Три способа работы", "Фабрика берёт задачу на тестирование", "Фабрика добавляет к этому четыре вещи", "4. **Человека — про намерение.**", "**Состояние на сегодня.**", "папки `factory/craft/` нет", "| `none` — без запуска стадий фабрикой |", "и ни один маршрут к просьбе не подходит", "запрос подходит к маршруту (например, к истории)"]
 },
 "forge/BOOT.md": {
 "present": [
@@ -203,7 +213,7 @@ td-1/witness.py: `present` case-insensitive, `gone` exact, `absent_re` regex; fa
 "gone": ["A missing route or launch profile leaves an agent-led path."]
 },
 "visual/README.md": {
-"present": ["Это запасной способ запуска флоу, а не свободный запрос"],
+"present": ["Это запасной способ запуска флоу, а не свободный запрос", "Определение фабрики — в [forge/FACTORY.md, раздел 1](../forge/FACTORY.md)."],
 "absent_re": ["помогает агенту качественно"]
 }
 }
