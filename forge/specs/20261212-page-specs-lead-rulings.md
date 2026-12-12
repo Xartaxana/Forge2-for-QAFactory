@@ -398,3 +398,12 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   `gone` key on `(A29));` dropped. Build g5: apply.py "applied 30"; this spec's witness PASS on the build, FAIL on
   HEAD; the eight landed witnesses (gaps r2, knowledge area, launch-text form, c04 arms, comparison, stand
   substitution, page self-check, free-path blocks) PASS on the build. Next: the plan critic.
+- Plan review blocker (forge/specs/reviews/20261212-cost-per-ticket-review.md, t-10225PKP): 8 blocking findings of
+  12. Fix round r1 by a fresh designer (`defect_found` on t-10223PKP). Rulings for r1: findings 1-10 take the
+  critic's replacement texts unless the designer returns a fork with a reason; finding 8 is the Lead's own trim,
+  ruled: the counter has its own lock `<work_root>/counters.json.lock` with C3-1's wait. Finding 11 (the LOCAL-1
+  clash) is fixed in this round, not parked: a pair in C4-7 makes the unfamiliar arm name its own ticket by
+  `--story` (part3b is already this spec's file). Finding 12 is fixed in this round: a node N-R with the exact NEW
+  text for factory/RULES.md Measurement and money, first line (builder; before C4-6's build). Size: the spec stays
+  under 40,000 B; sections 3 (readers) and 6 (trail) move whole to forge/specs/recon/20261212-cost-per-ticket-trail.md,
+  the spec keeping a pointer line. F6's start-load estimate is restated with the critic's open-list figure.
