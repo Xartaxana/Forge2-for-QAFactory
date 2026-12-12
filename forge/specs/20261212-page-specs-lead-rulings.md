@@ -8,8 +8,9 @@ Drafts ruled here (each r0 or its size/heading fix):
 - forge/specs/20261211-test-doubles-page-spec.md (t-10149PKP)
 - forge/specs/20261211-page-sections-spec.md (t-10151PKP)
 
-The pointer spec forge/specs/20261211-stage-task-pointer-spec.md (t-10139PKP) is ruled in its own file and gets an r2 for the
-owner's words W-521PKP and W-522PKP (below).
+The pointer spec forge/specs/20261211-stage-task-pointer-spec.md (t-10139PKP) is ruled in its own file; its r2 carries its
+review and the audit fixes. The owner's words W-521PKP and W-522PKP land in forge/specs/20261212-free-path-blocks-spec.md
+(t-10160PKP), not in the pointer spec (corrected 12.12.2026).
 
 ## Common rulings
 
@@ -86,3 +87,17 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
 - R10 new `actions` rows (asked by test-doubles r2, S3). A spec that adds an action appends its row at the end of
   `actions` in craft-pages.yaml; specs land in the R1 order, so the rows end up in that order. No spec inserts in the
   middle or reorders existing rows; a later spec's OLD for the list tail is re-grepped as the earlier landings left it.
+
+## Free-path spec (t-10160PKP r0), Lead's rulings 12.12.2026
+
+- F1 (a) the entry is one line in the harness's instruction file, placed by `register --write` on her `write`.
+- F2 (a) `start --route none` with no `--follows` stays, as an optional record for a free request.
+- F3 (a) every context prints the path line; one form.
+- F4 (a) `collect.py path` writes path files under `<work_root>/collect/paths/`.
+- F5 (a) the forge-side reading of packs is its own node on L-422PKP, opened after this spec lands.
+- F6 (a) the Lead amends forge/FACTORY.md section 2 in the landing round.
+- F7 (a) a free request gets every live project entry with its `applies`; areas are L-420PKP's round.
+- F8 (a) `exit_check.py --story <id> --outward`, X5 alone, no stage rule; the part3 C3-3 pair goes in this spec's N2.
+- F9 (a) the audit's scenarios go to C4-7's measuring run as variant C (audit fixes plan, item 15).
+- Size: the spec splits or cuts to 40,000 B; the OLDs that quote the pointer spec's NEW text are re-grepped against
+  the pointer spec r2 and its split part, where that text now lives.
