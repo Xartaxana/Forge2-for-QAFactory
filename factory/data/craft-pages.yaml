@@ -266,6 +266,23 @@
       "seeded_set": null
     },
     {
+      "id": "test-case",
+      "file": "factory/craft/test-case.md",
+      "read_when": [
+        "write-case",
+        "write-test",
+        "walk-by-hand"
+      ],
+      "title": "Test case: a case anyone can follow, in the project's form, kept current",
+      "statements": [],
+      "critic_criteria": [
+        "the project's case form, tool and place were looked for and followed; a second form beside the project's, or a part added as a field the form does not keep, is a finding",
+        "a case that should have updated an existing one stands beside it, a supplied case was reworded, or a case was deleted or written to the project's store before the person approved: a finding",
+        "a returned case is judged by the self-check over both sides' findings, the return and the revision or the kept-case reason; a return left unanswered is a finding"
+      ],
+      "seeded_set": null
+    },
+    {
       "id": "test-code",
       "file": "factory/craft/test-code.md",
       "read_when": [
