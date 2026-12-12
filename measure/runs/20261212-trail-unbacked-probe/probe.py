@@ -1,3 +1,4 @@
+# card: C1-4 (the trail_unbacked probe of L-4 / L-437PKP, 12.12.2026; kept as run, not as a tool)
 import json, re, os, sys
 J="logs/journal/a7f77d62-7536-5efd-93d4-7863fc0c95a3.jsonl"
 SUB="/root/.claude/projects/-home-user-Forge2-for-QAFactory/a7f77d62-7536-5efd-93d4-7863fc0c95a3/subagents"
