@@ -291,3 +291,12 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
 - F11 read by the designer as one verb `stale` (C3-1's), `retire` renamed: taken.
 - F2's `for C3-5` clause: K1 widened by it (no other wave spec writes C3-5): the re-review gives its OLD/NEW pair
   and the spec carries it in its next round or by the Lead's fix at fit_with_fixes.
+
+## C0-4 new arms spec r2 (t-10211PKP), Lead's notes 12.12.2026
+
+- Scratch build: 12 pairs apply on HEAD, witness PASS, FAIL on HEAD (41 lines); on the full stack (knowledge r1 ->
+  launch-text r1 -> arms r2) all three witnesses PASS and the four landed siblings PASS.
+- The designer's sibling of R2 (`start --route none` with no `--follows` on a PROVED launch, meeting none of the
+  causes) is the same class and inside b1's line: the re-review gives its clause and it is closed in this spec, not
+  parked. The designer's small choice (a `knowledge:` row that is a YAML map refused, door "quote the row as one
+  string") is judged by the re-review.
