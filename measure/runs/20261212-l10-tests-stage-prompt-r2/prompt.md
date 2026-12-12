@@ -437,5 +437,6 @@ Greps (Grep tool; each negative with a positive control of the same shape):
 - test-case.md: "return names the defective part ..." (line hit) and "the story's cases folder" (N5).
 - forge/FACTORY.md: `(?i)follows|agent-led|launch text|context\.py` 0 hits; positive control `(?i)factory` 16 hits; its prose is Russian, so a one-language query may miss: read beyond this was not done.
 - craft-pages.yaml `read_when` cells differ from the pointer spec's E for check-selection, regression, stand, red-analysis, bug (Read of the built file); the pointer above uses the built file.
+- Glob `factory/craft/*.md`: 20 files, the names of the index's 20 page rows.
 Not read: C4-2 beyond its clause in the spec, C4-4 argument shapes, C4-9 `collect path`, C4-14/C4-15 bodies (the P prefix and `Command`), A9, A29 bodies, part10.
 Not run (no shell): `wc -c` of this file (estimate about 33 KB, under 40,000 B), `git log` (the base is the Lead's fact). The Lead runs `wc -c measure/runs/20261212-l10-tests-stage-prompt-r2/prompt.md`.
