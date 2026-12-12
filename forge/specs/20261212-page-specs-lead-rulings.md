@@ -407,3 +407,10 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   text for factory/RULES.md Measurement and money, first line (builder; before C4-6's build). Size: the spec stays
   under 40,000 B; sections 3 (readers) and 6 (trail) move whole to forge/specs/recon/20261212-cost-per-ticket-trail.md,
   the spec keeping a pointer line. F6's start-load estimate is restated with the critic's open-list figure.
+- Re-review r1 blocker (forge/specs/reviews/20261212-cost-per-ticket-review-r1.md, t-10227PKP): r0 findings 1, 2, 4
+  partly fixed and blocking; 3 and 5-12 fixed; N1-N3 new, non-blocking. Second blocker at the Lead's tier: escalated
+  to the Architect (a work-list record --for architect); only this card waits. Lead measurement for the Architect:
+  Claude Code cloud 2.1.42 gives the shell `CLAUDE_CODE_SESSION_ID`, which names the transcript
+  (measure/runs/20261212-claude-code-session-env/notes.md). Lead proposal, not applied: drop `printed_token` from this
+  spec (machinery for an unmeasured host; CLAUDE.md one experiment before machinery), `session_from` takes
+  `env:<var>|unknown`; take the critic's texts for findings 2 and 4 and N1-N3; then one re-review.
