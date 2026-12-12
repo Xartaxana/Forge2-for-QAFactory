@@ -2,8 +2,12 @@
 
 Intent: forge/specs/20261211-stage-task-and-pages-plan.md (W-514PKP, W-515PKP option (c), W-517PKP). Form: forge/specs/20261211-pointer-sets-spec.md. Recon: forge/specs/recon/20261211-t-10135PKP-stage-task-pages.md, forge/specs/recon/20261211-t-10136PKP-world-practice-step-tasks.md. Gaps: measure/runs/20261211-l10-tests-stage-prompt/prompt.md (the hand walk). Sections A-C: English ASCII, LF.
 
-designer: this file (r2, for Lead acceptance)
+designer: this file (r3, for Lead acceptance)
 manifest-skip: carry -- the dispatch says skipped (forge spec, no card carry).
+
+## Revision r3 (split, t-10162PKP)
+
+- decomposable (t-10139PKP) -> p3-1..p3-11 and the E part3 key moved verbatim to forge/specs/20261212-pointer-part3-edits-spec.md (node N2b) -> 1 Nodes, B, E.
 
 ## Revision r2 (review forge/specs/reviews/20261212-stage-task-pointer-review.md; rulings forge/specs/20261212-page-specs-lead-rulings.md; full rewrite)
 
@@ -19,8 +23,9 @@ Goal: every launch and the agent-led path (a flow's fallback launch, W-523PKP) o
 
 Nodes (disjoint owns, paths from /home/user/Forge2-for-QAFactory; one PR, RULES Continuity):
 - N1 data. owns: factory/data/craft-pages.yaml (d1), factory/data/assignments.yaml (new, d2), forge/mechanisms.json (d3).
-- N2 spec edits (B). owns: the seven forge/specs files E names after mechanisms.json (part2b, part3, part3b, part4-3, part6, part8, the frame spec).
-- N3 witness: /tmp/claude-0/s/677096537136/scratchpad/td-1/witness.py unchanged, `python3 -I <witness.py> <root> forge/specs/20261211-stage-task-pointer-spec.md`.
+- N2 spec edits (B). owns: the six forge/specs files E names after mechanisms.json (part2b, part3b, part4-3, part6, part8, the frame spec).
+- N2b part3 edits: forge/specs/20261212-pointer-part3-edits-spec.md (owns part3; lands right after N1 and N2).
+- N3 witness: /tmp/claude-0/s/677096537136/scratchpad/td-1/witness.py unchanged, `python3 -I <witness.py> <root> forge/specs/20261211-stage-task-pointer-spec.md`, then the same over forge/specs/20261212-pointer-part3-edits-spec.md.
 - After N1, one at a time (R1): the page specs (test-case to page sections) add their rows, ids, `actions`, set cells and re-measure the `cost`; no key here pins a count or the cost (R5); one adding an id to an existing page (bug, stand) re-pins that page's key here in its landing.
 
 DoD: N1 -- both data files load with `json.load`; witness PASS on the factory keys (ASCII, no CR); a script prints each d2 row's `text` byte-equal to its line (all rows); `git diff --stat` shows only the N1 files; in the report `wc -c` of craft-pages.yaml before/after and of the rendered pointer; the `size` job command green. N2 -- each OLD hits once (`grep -cF`) before, 0 after; witness PASS; the `refs` job command green; no factory/ byte changed.
@@ -88,27 +93,7 @@ c6 part2b C2-1. OLD ``- project differs: page sections, index and `manifesto_goa
 
 c7 part2b C2-5. OLD ``so the route `none` page index (C4-1) and the `craft_ref` pointer line (A28) lead to it by purpose.`` NEW ``so its `read_when` (writing a bug report, verifying a filed bug's fix) puts it on those lines of the pointer every context and the agent-led brief print (C3-2 POINTER).``
 
-p3-1 part3 C3-2 two performers. OLD ``Both get the stage's craft set whole;`` NEW ``Each opens with its own assignment row and, as every context, the due lines and the pointer (POINTER below), never a page whole;``
-
-p3-2 C3-2 context. OLD ```product` no list; its craft pages whole;`` NEW ```product` no list; no craft page whole (POINTER below);``
-
-p3-3 C3-2 plan-did-not-run line. OLD ``; pages factory/craft/requirements.md, check-selection.md, levels.md, test-design.md, automate.md -- read them before your first such row" (paths named, not loaded, as A28's `craft_ref` line)`` NEW ``; before you write such a row, read the craft pages listed for choosing checks, deciding a check's level and deciding what to automate"``
-
-p3-4 C3-2 W1. OLD ``each (kind, stage) row of `launches.yaml` has `tools` (A12);`` NEW ``each (kind, stage) row of `launches.yaml` has `tools` (A12) and an assignment row, its own or its kind's with `stage: null` (POINTER; W-514PKP);``
-
-p3-5 C3-2 start of the prompt. OLD ``For a critic or other scoped launch, use its own assignment.`` NEW ``Next comes the launch's ASSIGNMENT, its one home the `factory/data/assignments.yaml` row of its (kind, stage), else its kind's row with `stage: null`: who the agent is in this launch, what it does, why, what it hands over and to whom (W-514PKP); every kind has one: the performer per stage, `cases`, `critic` per gated stage, `explore`, `delivery`, `fix_round` (after the row of the launch it re-runs) and the agent-led path (C4-1); neither row -> the line `assignment: none for <kind> at <stage>` and the launch goes on (never refused; W1 names it at build).``
-
-p3-6 C3-2 new bullet. OLD ``- Keep sources and other permitted record sections reachable by reference.`` NEW: this bullet, then that line unchanged on the next line: ``- POINTER (W-515PKP option (c), due lines W-519PKP; forge/specs/20261211-stage-task-pointer-spec.md): after the assignment every context prints the DUE LINES of the exit its return is checked at -- the stage row's exit and after_critic rules, or for `explore` (A36) and `delivery` (C4-8) the launch row's own exit rules -- by C2-1's How checked generator, its head line once -- then the POINTER: the index's `read_when_head` (C2-1), then one line per `actions` row in index order, `before you <text>, read: <paths>`, the paths of the page rows whose `read_when` names it, in index row order, each as the resolver prints it (C4-15); the same bytes in every context and the agent-led brief (C4-1), one printer in `context.py`. A critic context adds one line of that form, `before you <critic_read_when>, read: <the stage's craft pages>` (C4-2). No craft page is loaded whole: the `craft` column names the pages a stage's work is judged by (How checked, C2-1; the critic, F12; W1); the agent reads a page when its action comes, or any page any time (AR-8). A page with no index row is in no line; a stage whose `craft` names an absent page stays W1-red. After the pointer the parts follow this card's sentence order, amending cards' parts last by card number. Head line, action texts and assignment rows are data; the code holds none of their words.``
-
-p3-7 C3-2 K16. OLD ``the request and the unconfirmed-intent line, byte-equal to its constant.`` NEW: OLD + `` K16 ASSIGNMENT AND POINTER: every context opens with the goal header, its assignment row byte-equal (a fix round: the re-run kind's row, then `fix_round`), the due lines, then the pointer, byte-equal across a `sources`, a `tests` group, a relaunch and a critic context and the agent-led brief; a critic context adds its set line; an `explore` context's due lines are its own exit rows; no context holds a page body; the bug page's path is on the `write-bug` and `verify-fix` lines of the `product` and `tests` contexts (A28 K9).``
-
-p3-8 C3-2 test. OLD ``a critic context -> its own assignment} (K15) | walk t-10049PKP F1, C3-2 goal delivery;`` NEW ``a critic context -> the goal header, then its assignment row} (K15) | walk t-10049PKP F1, C3-2 goal delivery; assignment and pointer {row per (kind, stage), `stage: null` fallback, fix round two rows, pointer byte-equal in four contexts and the brief, critic set line, due lines, explore due lines its own exit rows, no page body, a `launches.yaml` row with no assignment -> W1 miss} (K16) | W-514PKP, W-515PKP;``
-
-p3-9 C3-2 K15. OLD ``a critic context opens with its own assignment;`` NEW ``a critic context opens with the goal header, then its own assignment row (K16);``
-
-p3-10 C3-2 sets, four pieces of one line, each OLD once: OLD `` (with A26's `explore` row)`` NEW (empty); OLD ```red-analysis` in `tests` and in A26's `explore` row, where`` NEW ```red-analysis` in `tests`, where``; OLD ```questions-to-person` in `product` and in A26's `explore` row, where`` NEW ```questions-to-person` in `product`, where``; OLD ```manual-pass` in `reds` and in that row, where`` NEW ```manual-pass` in `reds`, where``.
-
-p3-11 C3-2 AR-10. OLD ``so the debt is in the stage's page before work (AR-10)`` NEW ``so the debt is in the stage's context before work (AR-10)``
+p3-1..p3-11 (part3 C3-2) and their E part3 key: moved verbatim to forge/specs/20261212-pointer-part3-edits-spec.md (node N2b, t-10162PKP).
 
 a36-1 part4-3 A36. OLD ``the craft set of the launch row `explore` (C3-2, as A26 sets it), `` NEW ``its assignment row, its due lines and the pointer (C3-2 POINTER), ``
 
@@ -219,10 +204,6 @@ td-1/witness.py: `present` case-insensitive, `gone` exact, `absent_re` regex; fa
 "forge/specs/20261125-forge2-light-factory-spec-part2b.md": {
 "present": ["`file`, `read_when` (ids of the `actions`", "`critic_read_when` (c3-2 pointer); `actions` rows", "an action text or a head line (w-496pkp)", "prints the lines of the rules due at the stage, by this generator", "k7 a page row with empty or absent `read_when`", "`read_when` {empty, unknown action", "`read_when`, `actions` and the pointer -> n/a", "puts it on those lines of the pointer"],
 "gone": ["`stages` (empty allowed before C3-2)", "hands the craft pages whole", "page index (C4-1)", "craft_ref"]
-},
-"forge/specs/20261125-forge2-light-factory-spec-part3.md": {
-"present": ["each opens with its own assignment row", "`product` no list; no craft page whole", "read the craft pages listed for choosing checks", "has `tools` (a12) and an assignment row", "next comes the launch's assignment, its one home", "`assignment: none for <kind> at <stage>`", "- pointer (w-515pkp option (c), due lines w-519pkp", "the due lines of the exit its return is checked at", "k16 assignment and pointer", "an `explore` context's due lines are its own exit rows", "} (k16) | w-514pkp, w-515pkp;", "opens with the goal header, then its own assignment row", "the stage's context before work (ar-10)"],
-"gone": ["Both get the stage's craft set whole", "its craft pages whole;", "read them before your first such row", "use its own assignment.", "craft_ref", "opens with its own assignment;", "A26's `explore` row", "in reds` and in that row", "stage's page before work"]
 },
 "forge/specs/20261125-forge2-light-factory-spec-part3b.md": {
 "present": ["the `agent_led` assignment row and the pointer", "the performer's assignment row, the due lines", "before you give your verdict on this stage's work, read:", "their assignments, the pointer and exit checks", "the pages that line names"],
