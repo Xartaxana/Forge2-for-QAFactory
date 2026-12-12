@@ -172,6 +172,15 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   its commit (one road for an index edit). The r1 file (41,969 B) is kept whole: the 40,000 B cap is per draft of one
   dispatch and a spec part may hold several (CLAUDE.md size caps); the same for the stand spec r1 (41,739 B).
 
+## C0-4 new arms spec (t-10200PKP r0, L-428PKP), Lead's rulings 12.12.2026
+
+- Q1 (a) `skills: none` refused while no flow skill ships; NO FLOWS waits, recorded `not run: no flow skill shipped`.
+  Q2 (a) the record keeps its mode, a `passes` row in any record of the clone unscores the run. Q3 (a) a `knowledge:`
+  key in each `project.yaml`, written before C4-7's runs. Q4 (a) the bytes `context --free` printed, cut at the fence.
+  Q5 (a) `arm.py launch` runs `start --route none --follows story`. Q6 (a) and Q7 (a): this spec writes the two pairs
+  itself (C4-1 chosen-cause clause; C4-7 K6 "but those C0-4's ARMS cells let differ"), S1 widened by those two lines;
+  item 15 and its passages are landed, no other owner. All recommended; taken by the Lead; the owner may cancel any.
+
 ## Doc-only wave seams (12.12.2026, owner's word "доделываем всё что можно в облаке без написания кода")
 
 - K1 two parallel designers, one writer per passage. Knowledge spec (L-418PKP, L-419PKP, L-420PKP): C3-6 whole, C3-1
