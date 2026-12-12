@@ -26,7 +26,7 @@ DoD (N1):
 - The two definition lines in f2 and in b1 are COPIED BY BYTES from the audit file (the lines starting `> Лёгкая` and `> В свободном запросе`, and the `>` line between them), never retyped. Byte check (Q): `python -B -c "import sys;a=open(sys.argv[1],encoding='utf-8').read();i=a.index('> Лёгкая');q=a[i:a.index('флоу сам.',i)+9];print([q in open(f,encoding='utf-8').read() for f in sys.argv[2:]])" forge/specs/reports/20261212-audit-light-qa-factory.md forge/FACTORY.md forge/BOOT.md` prints `[True, True]`.
 - r1 and f1 values (no factory/tools folder) are measured on the build day: `ls factory/tools`; when they differ from the NEW text below, the measured values are written and the report says so.
 - Witness PASS on E (factory/RULES.md stays ASCII, no CR).
-- `python -B forge/tools/size_ratchet.py` green before N1, else the node returns. After b1-b3, g1, g2 set each ceiling to the row's size it prints + 128 (estimate: 6104, 62209); the commit carries `ratchet-raise: budgets.json boot_page -- W-525PKP` and `ratchet-raise: budgets.json rules_coordinator -- W-525PKP` (ratchets.py RAISE_RE). Then `python -B forge/tools/size_ratchet.py --base <commit before N1>` green, both rows in the report. No line is cut to fit.
+- `python -B forge/tools/size_ratchet.py` green before N1, else the node returns. After b1-b3, g1, g2 set each ceiling to the row's size size_ratchet.py then prints + 128 (estimate: 6104, 62209); the commit carries `ratchet-raise: budgets.json boot_page -- W-525PKP` and `ratchet-raise: budgets.json rules_coordinator -- W-525PKP` (ratchets.py RAISE_RE). Then `python -B forge/tools/size_ratchet.py --base <commit before N1>` green, both rows in the report. No line is cut to fit.
 - `python -B forge/tools/words.py check` green (no W/D id on a BOOT line; every id in FACTORY exists and is live).
 - `python -B forge/tools/rule_cuts.py --base <commit before N1>` green, or the commit carries `rule-reworded: "<old gist>" -- "<new gist>"` for b2, b3 or q2 as it prints.
 - `python -B forge/tools/refs.py check` green.
@@ -281,5 +281,5 @@ Measured (Grep/Glob, no shell):
 - Readers grep: see Readers.
 - rules_coordinator: r0 used a past journal reading (60407); r2 uses the Lead's facts (60920 now).
 r2 read: review; rulings; W-524PKP, W-525PKP (kind word; Grep `"supersedes": "W-52[345]PKP"` 0, control `"supersedes": "W-` 75); budgets.json; boot-diet; BOOT; size_ratchet.py `raised`; ratchets.py RAISE_RE (the critic's "60928 -> 61184" form would not match); words.py boot_line; session_start.py boot_block, enc, fit; witness.py.
-r2 measured (Grep/Glob, no shell): audit `^> |^>$` 4 hits (lines 1-3 of the definition, a later quote); `> Лёгкая` and `флоу сам.` once each (Q's anchors); g1, g2 OLD rows once each (Read).
+r2 measured (Grep/Glob, no shell): audit `^> |^>$` 4 hits (lines 1-3 of the definition, a later quote); `> Лёгкая` and `флоу сам.` once each (Q's anchors); g1, g2 OLDs once each (Read).
 Estimates: BOOT and rules_coordinator after, the new ceilings (section 3): `estimate, not verified`; the builder's size_ratchet run decides. Lead's facts: BOOT 4815, COORDINATOR 56105, rules_coordinator 60920, the definition 1014.
