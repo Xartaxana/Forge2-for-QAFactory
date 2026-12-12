@@ -2,6 +2,8 @@
 
 ## Revision r1
 
+r1 Lead edit after re-review t-10196PKP: "and when" carried into p17, y1 and the section C item 16 line; F5 (a) in N1 owns and DoD (forge/mechanisms.json cost).
+
 r1 (t-10193PKP): forge/specs/reviews/20261212-page-self-check-review.md findings 1-7 and the Lead's rulings after it (rulings file, "Self-check spec"); nothing else changed. r0 (t-10182PKP): F1-F4 ruled (a).
 - 1 -> p6 bullet 2; landed global_counts line -> A, Readers
 - 2 -> p17 bullet 4; y1 the stand row's criterion (ruling: owns widen); E stand and index keys; item 16 line; F5 -> 1, A, C, E, Readers, Forks
@@ -21,11 +23,11 @@ manifest-skip: carry -- the dispatch says skipped (audit fix node; no card carry
 Goal: an agent that opened one craft page, with no stage, record or other page (a free request, P32), can check its own action from that page's `## How checked`; the exit rules of a flow's stage stay in the stage's task (the context's due lines, C3-2 POINTER), never in a page.
 
 Nodes (one PR; landing after the definition spec and item 16, rulings S3; each OLD re-read on the tree as they leave it):
-- N1 pages and C2-1. owns: /home/user/Forge2-for-QAFactory/factory/craft/*.md (20 files; the `## How checked` section only, S1), /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part2b.md (the C2-1 page-form passage on How checked only, S1), /home/user/Forge2-for-QAFactory/factory/data/craft-pages.yaml (the `stand` row's `critic_criteria` only; ruling after the r0 review). deps: item 16 landed (stand.md body, its substitution rule; section C). Text: A (p1-p20, y1), B (c1-c7).
+- N1 pages and C2-1. owns: /home/user/Forge2-for-QAFactory/factory/craft/*.md (20 files; the `## How checked` section only, S1), /home/user/Forge2-for-QAFactory/forge/specs/20261125-forge2-light-factory-spec-part2b.md (the C2-1 page-form passage on How checked only, S1), /home/user/Forge2-for-QAFactory/factory/data/craft-pages.yaml (the `stand` row's `critic_criteria` only; ruling after the r0 review), /home/user/Forge2-for-QAFactory/forge/mechanisms.json (the craft-pages `cost` only; F5 (a), R5). deps: item 16 landed (stand.md body, its substitution rule; section C). Text: A (p1-p20, y1), B (c1-c7).
 - N2 witness. owns: scratchpad/<task>-1/ only; runs `python3 -I /tmp/claude-0/s/677096537136/scratchpad/td-1/witness.py <root> forge/specs/20261212-page-self-check-spec.md` (unchanged; reads section E).
 actions rows, read_when ids, C3-2 set cells: none owed (no page or action added); craft-pages.yaml: y1 only; mechanisms.json: F5.
 
-DoD (N1): witness PASS over E; no byte > 0x7F and no CR in a touched factory file; `git diff -U0 -- factory/craft` shows every hunk between a page's `## How checked` line and its next `## ` heading, one hunk per page, 20 pages, T1 after the heading and the stub after T2 (`grep -n` of the three lines per page in the report); `git diff --stat` shows only N1's files; `wc -c factory/craft/*.md` before and after in the report (fact: 249455 total before, the Lead's command); y1: one added line in the `stand` row (`git diff -U0`), the index still loads as JSON.
+DoD (N1): witness PASS over E; no byte > 0x7F and no CR in a touched factory file; `git diff -U0 -- factory/craft` shows every hunk between a page's `## How checked` line and its next `## ` heading, one hunk per page, 20 pages, T1 after the heading and the stub after T2 (`grep -n` of the three lines per page in the report); `git diff --stat` shows only N1's files; `wc -c factory/craft/*.md` before and after in the report (fact: 249455 total before, the Lead's command); y1: one added line in the `stand` row (`git diff -U0`), the index still loads as JSON; the craft-pages `cost` re-measured by command (`grep -c .` and `wc -c` of the index) and its output in the report.
 
 test: (strongest first) witness over E on a scratch tree, all N1 files (N2) | expected from: plan item 12; audit section 3 table rows 3-4; rulings S1-S3. A live run on a free request is item 18's hand assembly (S4), outside this spec.
 
@@ -200,7 +202,7 @@ p17 stand.md (after item 16 lands; its fourth bullet asks item 16's rule, sectio
 - Before step 1, do you know which stand you are on, whether the project marked it safe to break, and what each check needs of it?
 - Does each block name its owner and its remedy in names only, never a value, with what you tried?
 - Was each red told from a stand block by a second route, and is a product answer kept a red?
-- If you used another stand than the one meant: was it allowed for that check and chosen before it ran, compared equal on what the check depends on, are the stand used, what kept the meant one out and who allowed the other all said, does a check that needs the meant stand stay open, and was a busy stand read again just before you chose?
+- If you used another stand than the one meant: was it allowed for that check and chosen before it ran, compared equal on what the check depends on, are the stand used, what kept the meant one out and when it was seen, and who allowed the other all said, does a check that needs the meant stand stay open, and was a busy stand read again just before you chose?
 ```
 p18 test-data.md
 ```
@@ -227,7 +229,7 @@ p20 bug.md
 y1 factory/data/craft-pages.yaml, the `stand` row's `critic_criteria` (item 16's for-line, p17's fourth bullet as a criterion). OLD (once in the file):
 ``"a block names its owner and the change that ends it; a product answer is never filed as a stand block",``
 NEW: the OLD line, then this line, indented as it:
-``"a check on another stand than the one meant was allowed for that check and chosen before it ran, compared equal on what the check depends on, and names the stand used, what kept the meant one out and who allowed the other; a check that needs the meant stand stays open; a busy stand was read again just before the choice",``
+``"a check on another stand than the one meant was allowed for that check and chosen before it ran, compared equal on what the check depends on, and names the stand used, what kept the meant one out and who allowed the other, and when the obstacle was seen; a check that needs the meant stand stays open; a busy stand was read again just before the choice",``
 
 ## B. Spec pairs: the page-form passage on How checked, part2b (node one)
 
@@ -304,7 +306,7 @@ Unchanged in C2-1: Common critic criteria (F212) line, project differs, free age
 
 ## C. For other items (the Lead relays them)
 
-- for item 16 (stand substitution, owner of stand.md outside How checked): stand.md's Craft states the rule that p17's fourth question asks, in these terms or the builder of item 12 re-reads them (S3): a substitute stand is allowed and chosen before the check and compared equal on what the check depends on; the stand used and the first obstacle are both said; a check that needs the first stand stays open; a stand reported busy is checked again before a substitute. A term item 16 words otherwise -> p17's fourth bullet takes item 16's words at item 12's landing.
+- for item 16 (stand substitution, owner of stand.md outside How checked): stand.md's Craft states the rule that p17's fourth question asks, in these terms or the builder of item 12 re-reads them (S3): a substitute stand is allowed and chosen before the check and compared equal on what the check depends on; the stand used, the first obstacle and when it was seen, and who allowed the other are all said; a check that needs the first stand stays open; a stand reported busy is checked again before a substitute. A term item 16 words otherwise -> p17's fourth bullet takes item 16's words at item 12's landing.
 - for item 15 (comparison, owner of C2-7, C2-8 in part2b): no need; the same file, a disjoint passage; item 15 lands after item 12 (S3) and re-greps its OLDs.
 - for the Lead at landing: W-81 `open` -> the exit checks told at entry by the context's due lines (C3-2 POINTER, C2-1 How checked), through the words tool.
 
