@@ -138,3 +138,12 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   first free launch on a real project waits for item 13. Q6 (a) the Lead adds the FACTORY lines in the landing round.
   Q7 (a) three training packs by the Lead (two measuring projects and one fixture), redaction checked on planted
   secrets. All taken by the Lead; the owner may cancel any.
+
+## Stand-substitution spec (t-10183PKP r0, audit item 16), Lead's rulings 12.12.2026
+
+- F1 (a) substitutes listed before the run, `in_place_of` and `obstacle` kept on the run row, A29 takes a listed free
+  substitute. F2 (a) her word or a project knowledge entry allows; an account only her word. F3 (a) a prose knowledge
+  entry, no key field. F4 (a) A9's `amends:` names C3-1, C3-3, C3-5 and x1 adds the three back-links (S1 widened by
+  those three lines only). F5 (a) no read_when change. F6 (a) the Lead adds the FACTORY section 10 sentence in the
+  landing round. F7 (a) a stand is declared as a variant of key `stand` first. All taken by the Lead; the owner may
+  cancel any.
