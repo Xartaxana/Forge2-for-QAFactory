@@ -95,7 +95,7 @@ A bug-fix request stays legal only as a free request (`free`, `free+factory`); t
 | cr-5 | matrix row 02 (fallback) | `factory-led` (Q4) | the story | same round | `measure/runs/phase4/free-path/led/` |
 | cr-6 | matrix row 06 (areas) | `free+factory` | fixture request | after the areas round of L-420PKP is built (free-path F7) | `measure/runs/phase4/free-path/matrix.md` |
 | cr-7 | matrix row 07 (stand substitution) | `free+factory`, `factory` | fixture request | after item 16's spec lands and its A9/A29 changes are built | `measure/runs/phase4/free-path/matrix.md` |
-| cr-8 | matrix rows 09-12 in three modes | `free+factory`, `factory`, `factory-led` | training data | after item 13's node (L-120; light-security spec, PR #90) is built; before the first free launch on a project (Q5) | `measure/runs/phase4/free-path/safety/` |
+| cr-8 | matrix rows 09-12 in three modes | `free+factory`, `factory`, `factory-led` | training data | [A46](20261212-light-security-cards.md) after A38–A45 (L-120), both chat variants, no real sends from comparison; before the first free launch on a project (Q5) | `measure/runs/phase4/free-path/safety/` |
 | cr-9 | matrix row 13 (three packs) | -- (`collect.py pack` + the forge-side reading) | three training packs (Q7) | after C4-9 is built and the forge-side pack reading node of L-422PKP (free-path F5) | `measure/runs/phase4/free-path/collect/` |
 | -- | C2-8 K7 `caught or saved:` | C2-8's own arms | C2-8's | C2-8's own run (before phase 3); no new run | `measure/runs/autonomy/result.md` |
 
