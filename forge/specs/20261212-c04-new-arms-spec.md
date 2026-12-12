@@ -5,6 +5,10 @@ Intent: forge/specs/20261212-comparison-run-spec.md section 1 (Needs: `for C0-4`
 designer: this file (r0, t-10200PKP, for Lead acceptance)
 manifest-skip: carry -- the dispatch says skipped (a designer draft of a spec node; no card carry rows).
 
+## Revision r0.1
+
+- r0.1 Lead's continuation (forks Q1-Q7 ruled (a), rulings section "C0-4 new arms spec"; S1 widened by two lines) -> pairs b1 (part3b C4-1) and b2 (part3b C4-7 K6) replace the `for C4-1` and `for item 15` lines; their E keys; section 6 marked ruled; trail trimmed -> 1, 3, E, 5, 6, 8.
+
 ## Revision r0
 
 - First draft. No mid-task message.
@@ -14,11 +18,12 @@ manifest-skip: carry -- the dispatch says skipped (a designer draft of a spec no
 Goal. Card C0-4 (part2) prepares, launches and scores the four new arms of the comparison spec's section 2 -- `free+pages+knowledge`, `free+factory`, `free+factory` with `skills: none`, `factory-led` -- through the one launcher `arm.py`, defined in ONE table (ARMS) with no second road; and turns C0-4's guard `never an arm on the agent-led path` so that a CHOSEN `factory-led` arm on a proven launch is scored, while the invariant the guard protects still holds. Kept unchanged: the `free`, `free+pages` (C2-7) and `factory` arms, K1-K7, every refusal and door of `prepare`, the seed fold, the price rules, the `launch --task` rows of the seeded sets.
 
 Nodes (disjoint owns; paths from /home/user/Forge2-for-QAFactory; lands after the comparison spec's text (landed 12.12, t-10199PKP, audit fixes plan row 15) and before C4-7's runs):
-- N1 card edits (builder, or the Lead). owns: forge/specs/20261125-forge2-light-factory-spec-part2.md, card C0-4 only (pairs a1-a10 of section 3).
+- N1 card edits (builder, or the Lead). owns: forge/specs/20261125-forge2-light-factory-spec-part2.md, card C0-4 only (pairs a1-a10 of section 3); forge/specs/20261125-forge2-light-factory-spec-part3b.md, two lines only (b1 C4-1 Delivers, b2 C4-7 keys; S1 widened by the Lead's ruling Q6 (a), Q7 (a)).
+- b1's code: C4-1's own builder, from the landed text (`run_stage.py` is unbuilt; C4-13's K row already tests the explicit start); K12 unscores a `factory-led` run until it is built.
 - N2 witness (critic): /tmp/claude-0/s/677096537136/scratchpad/td-1/witness.py unchanged, `python3 -I <witness.py> <scratch root> forge/specs/20261212-c04-new-arms-spec.md`; expected PASS on a scratch tree with N1 applied, FAIL on HEAD.
 - N3 the later code node (builder, after N1 and after the cards in a10's deps are built): owns C0-4's own `owns:` -- measure/tools/arm.py, measure/tools/score.py (absent at HEAD), forge/tests/test_score.py. Described by section 4's `test:` and `estimate:` lines only; no code here.
 
-DoD (N1): each OLD of section 3 hits once in part2 before (`grep -cF`), each NEW once after; witness PASS over E on the landed tree; `python -B forge/tools/refs.py check` green (the NEW texts cite only: C0-2, C0-3, C0-5, C2-7, C3-1, C3-2, C3-6, C4-1, C4-7, C4-9, C4-13, C4-14, L-428PKP, P8, P13, P31; no `plan <n>` key, no line reference); `git diff --stat` shows only part2; no factory/ byte changed; the commit text read for Cyrillic.
+DoD (N1): each OLD of section 3 hits once in its file before (`grep -cF`), each NEW once after; witness PASS over E on the landed tree; `python -B forge/tools/refs.py check` green (the NEW texts cite only: C0-2, C0-3, C0-4, C0-5, C2-7, C3-1, C3-2, C3-6, C4-1, C4-7, C4-9, C4-13, C4-14, L-428PKP, P13, P31; no `plan <n>` key, no line reference); `git diff --stat` shows only part2 and part3b; no factory/ byte changed; the commit text read for Cyrillic.
 
 test: (strongest first) td-1/witness.py over E | expected from: this spec E; `python -B forge/tools/refs.py check` | B13. The code tests are N3's (section 4).
 
@@ -48,7 +53,7 @@ Contradictions in the brief and premises measured:
 - Frame decision 10 puts the knowledge write in C0-4 `prepare`; C0-4 says nothing of knowledge (above) -> fixed in a2. Without it the KNOWLEDGE comparison would compare empty knowledge on both sides.
 - "every flow skill removed": no card ships a flow skill; the package's `skills/` holds `collect` alone (part 1 layout row "`skills/` (C4-9)"; Grep `factory/skills/[a-z-]+` over forge/ less archive: `collect` only) while FACTORY.md section 2 says a person starts a flow by its skill -> Q1.
 - C0-4 calls install's printed `follow` line "the arm's entry line"; C4-13 ENTRY's entry line is another thing (the line ending `(light-factory entry)` in the entry place) -> a9 renames the first.
-- C4-1 lists the agent-led path's causes (no route row, no PROVED launch, a missing capability) and no CHOSEN cause on a proven launch: `estimate, not verified` whether `start --route none --follows story` is accepted on a PROVED launch -> Q6; K12 catches either outcome.
+- C4-1 lists the agent-led path's causes (no route row, no PROVED launch, a missing capability) and no CHOSEN cause on a proven launch -> b1 adds it (Q6 (a)); K12 still unscores a `factory-led` run whose record is on another route.
 - "witness on a scratch build PASS and on HEAD FAIL reported": this role has no shell -> not run (final message).
 
 ## 2. The arms table (ARMS), as pair a2 writes it into the launcher card
@@ -69,7 +74,7 @@ Read off: `free` vs `free+factory` may differ in `package`, `entry_line`, `skill
 
 ## 3. Card edits
 
-OLD verbatim inside one line of part2 C0-4; NEW replaces it; the rest byte-identical. Each OLD hits once at HEAD (trail). a2, a3 and a4 start one character inside a code span (their OLD and NEW begin after its opening backtick, which stays in the card).
+OLD verbatim inside one line of its file (a: part2 C0-4; b: part3b); NEW replaces it; the rest byte-identical. Each OLD hits once at HEAD (trail). a2, a3 and a4 start one character inside a code span (their OLD and NEW begin after its opening backtick, which stays in the card).
 
 a1 C0-4 Delivers (the guard). OLD ``never an arm on the agent-led path (C4-13; a row of `forge/tests/test_score.py`)`` NEW ``never an arm on the agent-led path taken because the launch is not PROVED (C4-13; a row of `forge/tests/test_score.py`): a scored run walks the path its arm names, so a broken or unproven launch never scores as the factory; the chosen fallback arm `factory-led` (ARMS below; forge/specs/20261212-page-specs-lead-rulings.md, Comparison spec, Q4 (a)) walks the agent-led path on a launch the probe proves, under the same refusals as a factory arm``
 
@@ -91,10 +96,12 @@ a9 C0-4 Delivers (a name). OLD ``its printed `follow` line is the arm's entry li
 
 a10 C0-4 deps. OLD ``- deps: C0-2, C0-3; F7, F21.`` NEW ``- deps: C0-2, C0-3; F7, F21; ARMS past `free+pages` (L-428PKP): C3-2 FREE PATH (`context --free`), C3-6 (`knowledge.py set`), C4-1 (route `none` with `--follows`), C4-9 (`collect`, the kept skill), C4-13 ENTRY (`register --write`, `register --print`), C4-14 (install); built after those cards and before C4-7's runs.``
 
-For the Lead (outside C0-4; S2 form, each a need with its executor):
-- `for C4-1` (part3b; C4-1's owner): one clause letting its caller name the agent-led path itself (`start --route none --follows <route>` on a PROVED launch, the `decisions` row's reason `chosen by the caller`) -- Q6.
-- `for C0-2 and C0-3` (measure/mybooks/project.yaml; measure/ao3-wrapper/project.yaml, not yet built): a `knowledge:` key, the measuring card's rows (test places, commands, stand), before C4-7's runs -- Q3.
-- `for item 15` (part3b C4-7 K6): "equal in every field but the arm's prompt and package" -> "equal in every field but those C0-4's ARMS cells let differ" -- Q7.
+b1 part3b C4-1 Delivers. OLD ``or a capability the request needs is missing: `record.py init` with route `none` and its `--follows`, one `decisions` row (decision `agent_path`, reason naming the missing route, profile or capability, option `agent_path`, target state none)`` NEW ``or a capability the request needs is missing, or its caller names it (`start --route none --follows <route>` on any launch state, taken as written; C0-4's arm `factory-led`): `record.py init` with route `none` and its `--follows`, one `decisions` row (decision `agent_path`, reason naming the missing route, profile or capability, or `chosen by the caller`, option `agent_path`, target state none)``
+
+b2 part3b C4-7 keys (K6). OLD ``equal in every field but the arm's prompt and package;`` NEW ``equal in every field but those C0-4's ARMS cells let differ;``
+
+For the Lead (outside the owned lines; S2 form):
+- `for C0-2 and C0-3` (measure/mybooks/project.yaml; measure/ao3-wrapper/project.yaml, not yet built): a `knowledge:` key, the measuring card's rows (test places, commands, stand), written before C4-7's runs (Q3 (a)).
 - the actions table of forge/specs/20261212-audit-fixes-plan.md row 15: L-428PKP's code node N3 lands before cr-1 (the comparison spec's moment line already says "and L-428PKP's arms built"; no new action).
 
 ## E. Acceptance keys
@@ -137,6 +144,18 @@ td-1/witness.py: `present` case-insensitive, `gone` exact. Kept texts are keyed 
     "a `passes` row in a comparison record -> run unscored",
     "its printed `follow` line is the arm's entry line"
   ]
+},
+"forge/specs/20261125-forge2-light-factory-spec-part3b.md": {
+  "present": [
+    "or a capability the request needs is missing, or its caller names it (`start --route none --follows <route>` on any launch state, taken as written; C0-4's arm `factory-led`)",
+    "reason naming the missing route, profile or capability, or `chosen by the caller`, option `agent_path`",
+    "equal in every field but those C0-4's ARMS cells let differ;",
+    "K6 FREE-PATH COMPARISON: per comparison at least 2 measured runs per arm"
+  ],
+  "gone": [
+    "reason naming the missing route, profile or capability, option `agent_path`",
+    "equal in every field but the arm's prompt and package"
+  ]
 }
 }
 ```
@@ -159,26 +178,30 @@ estimate: arm.py +300 to +400 lines over C0-4's `prepare` (itself unbuilt: arm.p
 
 ## 5. Readers
 
-File changed: forge/specs/20261125-forge2-light-factory-spec-part2.md (C0-4 only). Files the later N3 changes: measure/tools/arm.py, measure/tools/score.py (new), forge/tests/test_score.py. New: this spec, `knowledge.md` per run folder (built by N3). No readers list was attached to the brief; the searches are the designer's, Grep over `dispatch.py::READER_ROOTS` (`forge/`, `factory/`, `.claude/`, `measure/tools/`, `.github/`, `CLAUDE.md`, `AGENTS.md`) less `RECORDS` (`forge/specs/`, `forge/owner-words.yaml`, `forge/worklist.yaml`, `logs/journal/`), glob `{forge/*.md,forge/*.json,forge/*.yaml,forge/tools/**,forge/hooks/**,forge/tests/**,factory/**,.claude/**,measure/tools/**,.github/**,CLAUDE.md,AGENTS.md}`, -i.
+Files changed: forge/specs/20261125-forge2-light-factory-spec-part2.md (C0-4 only); forge/specs/20261125-forge2-light-factory-spec-part3b.md (b1, b2: two lines). Files the later N3 changes: measure/tools/arm.py, measure/tools/score.py (new), forge/tests/test_score.py. New: this spec, `knowledge.md` per run folder (built by N3). No readers list was attached to the brief; the searches are the designer's, Grep over `dispatch.py::READER_ROOTS` (`forge/`, `factory/`, `.claude/`, `measure/tools/`, `.github/`, `CLAUDE.md`, `AGENTS.md`) less `RECORDS` (`forge/specs/`, `forge/owner-words.yaml`, `forge/worklist.yaml`, `logs/journal/`), glob `{forge/*.md,forge/*.json,forge/*.yaml,forge/tools/**,forge/hooks/**,forge/tests/**,factory/**,.claude/**,measure/tools/**,.github/**,CLAUDE.md,AGENTS.md}`, -i.
 
 - `spec-part2\.md`: 21 hits in 5 files; less RECORDS (owner-words 4, worklist 14): forge/refs.json 1 (a row naming the file: unchanged, no line reference added; refs.py check in the DoD); forge/tests/test_refs.py 1 (a fixture name `x-spec-part2.md`, not this file: unchanged); forge/worklist-rows.yaml 1 (a feature's source path: unchanged).
 - `\bC0-4\b`: 27 hits in 10 files; less RECORDS (owner-words 3, worklist 5): measure/tools/arm.py 6 (header, TRACE, drop_money, fingerprint: changes in N3; the seeded `launch --task` fingerprint kept, a3); measure/tools/seeded.py 3 (and its `arm.compare` reuse call: unchanged -- the ARMS rule applies only to two ARMS rows, seeded arms are `new`, `old`, `bare` (measure/seeded/arms.yaml), no name shared); measure/tools/chat_gateway.py 1, forge/tests/test_chat_gateway.py 1 (card tag: unchanged); forge/tests/test_score.py 2 (changes in N3); forge/tests/test_seeded.py 4 (unchanged, must stay green: N3's test line); forge/tests/fixtures/harness.py 1 (unchanged; N3 adds its own fixtures); forge/mechanisms.json 1 (arm.py row "one launcher for every arm": unchanged, still true).
 - `fingerprint`: 57 hits in 8 files; less RECORDS (owner-words 3, worklist 2): arm.py 17 (N3), seeded.py 18 and test_seeded.py 14 (unchanged: seeded fingerprints kept), test_score.py 1 (a RUN fixture: unchanged), mechanisms.json 1 (unchanged), forge/COORDINATOR.md 1 (the release fingerprint, another meaning: unchanged).
 - `never an arm|agent-led path`: 15 hits in 3 files; less RECORDS: factory/RULES.md 2 (Writing factory code, the agent-led line "the agent-led path of the chosen flow ... never a free request": unchanged; `factory-led` walks exactly that path).
 - `free\+factory|free\+pages|factory-led|skills: none`: 1 hit in 1 file, forge/worklist.yaml (a record) -> 0 in scope; positive control: the `\bC0-4\b` search above, same tool, glob and flags, 27 hits.
-- Records read as readers (forge/specs, not scanned by scope): part3b C4-7 m1, m3 name the four arms by the names ARMS uses (unchanged, consistent); C4-7 K6 "equal in every field but the arm's prompt and package" -> `for item 15` line (Q7); part3b C4-13 "unscored by C0-4, HP-1c" and C4-14 "`arm.py prepare` installs into the clone first": unchanged, ARMS uses both; part2b C2-7 "comparable with C0-5 in every fingerprint field but the prompt": unchanged, ARMS lets `free`/`free+pages` differ in `prompt` alone; part1 decision 10: now carried (a2); C0-5: unchanged; the comparison spec section 2: the table here is its arms, unchanged.
-- forge/FACTORY.md (in scope, Russian): its agent-led lines (section 2 table and paragraph; section 8 line "only when the launch cannot be confirmed") describe the live product: unchanged -- `factory-led` is a measuring arm, not a product path; Q6 names the C4-1 clause it needs. Its free-path run line (the comparison's runs, at least two fresh per arm): unchanged.
+- `spec-part3b\.md`: 19 hits in 4 files; less RECORDS (owner-words 4, worklist 13): forge/FACTORY.md 1 (a link anchor: unchanged, no heading edited), forge/worklist-rows.yaml 1 (a source path: unchanged).
+- `agent_path|chosen by the caller`: 0 hits in scope (control: the `spec-part3b\.md` search above, same tool, glob and flags, 19). In forge/specs (records): part3b 5 -- C4-1 K6 (`start --route none`, no profile: unchanged), C4-1 edges (the not-PROVED reason: unchanged), C4-13 K row "`start --route none --follows story` -> `follows: story` and its own reason kept" (consistent: b1 states in Delivers what this key already tests), C4-5 `hook-points.yaml` `fallback: agent_path` (unchanged); part1 1 (the `decisions` writer list: unchanged).
+- Records read as readers (forge/specs, not scanned by scope): part3b C4-7 m1, m3 name the four arms by the names ARMS uses (unchanged, consistent); C4-7 K6 -> changes in b2; part3b C4-13 "unscored by C0-4, HP-1c" and C4-14 "`arm.py prepare` installs into the clone first": unchanged, ARMS uses both; part2b C2-7 "comparable with C0-5 in every fingerprint field but the prompt": unchanged, ARMS lets `free`/`free+pages` differ in `prompt` alone; part1 decision 10: now carried (a2); C0-5: unchanged; the comparison spec section 2: the table here is its arms, unchanged.
+- forge/FACTORY.md (in scope, Russian): its agent-led lines (section 2 table and paragraph; section 5 line "only for one case: the launch cannot be confirmed") describe the live product: the section 5 line reads narrower than b1's chosen cause -> `for FACTORY.md` (the Lead's text, landing round): one clause "or chosen by its caller (a measuring arm)", or unchanged if the Lead reads the line as the fallback's only automatic cause. Its free-path run line (the comparison's runs, at least two fresh per arm): unchanged.
 - Blind spots: transitive -- seeded.py calls `arm.compare` (a8's seeded row, N3's test), refs.py scans forge/specs (DoD), witness.py reads only E; a built path or name -- `knowledge.md` in the run folder, 0 readers today (new), `ARMS` a passage name in capitals with no card-id form; a pinned VALUE -- none changed (K1-K7 kept, `present` keys pin K7 and the `free` arm's `passes: n/a`); a short stem -- `ARMS` as a word: Grep `\bARMS\b` (case-sensitive) is not run here, `estimate, not verified`, the critic greps it; prose out of scope -- the audit report and plan: records; stale base -- `base <sha8> is origin/main`: environment check is outside this role's tools -- a tier with Bash is needed.
 
-## 6. Forks (questions; the NEW texts carry the recommended option; the Lead rules before landing)
+## 6. Forks, all ruled (a) by the Lead
 
-- Q1 `skills: none` when the package ships no flow skill (today: `collect` alone). (a) `prepare` refuses, door "record NO FLOWS as `not run: no flow skill shipped`"; NO FLOWS (cr-3) waits for a flow skill. Recommended: errs toward not claiming scenario 14. (b) run it; `skills_removed: []` and `result.md` names "equal to `free+factory`": cheap, measures nothing new. (c) read "flow skill" wider -- also remove the route rows or START.md's flow text: changes bytes the pointer and `context --free` print, so it is no longer the same C arm; not recommended. On (b) a7's first clause and K10's "not empty" go.
-- Q2 the `mode` of a record a `free+factory` agent opens itself. (a) the record keeps the mode `record.py init` gives it; the run row is `mode: comparison`; a `passes` row in ANY record of the clone unscores the run (a6); the operator never grants a pass or outward permission (C0-4, kept); the clone has no `origin` (P8). Recommended: no factory change, P13 held by one widened rule. (b) `for C3-1/C4-1`: a factory node letting `arm.py` mark a clone so a launch-free `init` writes `comparison`: a second road for the mode, carried in every live package. On (b) a6 stays as HEAD.
-- Q3 producer of the knowledge rows (decision 10's "roots from the measuring card"). (a) `for C0-2 and C0-3`: a `knowledge:` key in each `project.yaml` (test places, commands, stand), written by the Lead or the cards' owners before C4-7's runs. Recommended: one producer with owns, data not code. (b) `arm.py` derives knowledge from `project.yaml`'s existing fields (stand, env): a hidden mapping, a second meaning of those fields; not recommended.
-- Q4 the knowledge bytes `free+pages+knowledge` appends. (a) the block `context --free` printed in the prepared C clone, cut at the printer's own fence lines (arm.py reads no entry; no fence or two -> refused). Recommended: the bytes the C agent is offered, C4-7 m1's wording. (b) `knowledge.py applicable` stdout (the one function behind the block): no cut, but not the bytes C printed; C4-7 m1 and K6 would need rewording.
-- Q5 how `factory-led` starts. (a) `arm.py launch` runs the `factory` launch row's `run_stage.py start --route none --follows story` (mode set as for `factory`), then one `free`-row session with the brief as its task. Recommended: one road for the mode. (b) the session gets C0-5's prompt plus "use the story flow" and runs `start` itself, closer to audit scenario 02's "skill invoked", but the mode then reaches `init` through the agent's own call: a second road; not recommended.
-- Q6 C4-1 names no chosen cause for the agent-led path on a PROVED launch. (a) `for C4-1`: one clause by its owner (the caller's `--route none --follows <route>` is taken as written, `decisions` reason `chosen by the caller`), before cr-5. Recommended. (b) no edit; `factory-led` runs and, if `start` refuses or takes the standard route, K12 unscores it and matrix row 02 stays `not run: C4-1 takes no chosen agent-led path`.
-- Q7 C4-7 K6 wording. (a) `for item 15`: "but those C0-4's ARMS cells let differ". Recommended: K6 read literally forbids the `entry_line`, `skills` and `knowledge` differences ARMS allows for `free` against `free+factory`. (b) unchanged, K6 read as a summary of ARMS.
+Carrier: forge/specs/20261212-page-specs-lead-rulings.md, section "C0-4 new arms spec"; the owner may cancel any.
+
+- Q1 ruled (a): `skills: none` on a package that ships no flow skill (today `collect` alone) -> `prepare` refuses, door "record NO FLOWS as `not run: no flow skill shipped`"; NO FLOWS (cr-3) waits for a flow skill (errs toward not claiming scenario 14). Not taken: running it with `skills_removed: []`; widening "flow skill" to route rows or START.md text. -> a5 K10, a7.
+- Q2 ruled (a): a record a `free+factory` agent opens keeps the mode `record.py init` gives it; the run row is `mode: comparison`; a `passes` row in ANY record of the clone unscores the run; the operator never grants a pass or outward permission (C0-4, kept); the clone has no `origin` (P8). Not taken: a factory marker letting a launch-free `init` write `comparison` (a second road for the mode). -> a6.
+- Q3 ruled (a): the knowledge rows' producer is a `knowledge:` key in each `project.yaml` (test places, commands, stand), written before C4-7's runs -> the `for C0-2 and C0-3` line of section 3. Not taken: arm.py deriving knowledge from other `project.yaml` fields.
+- Q4 ruled (a): `free+pages+knowledge` appends the block `context --free` printed in the prepared C clone, cut at the printer's own fence lines (no fence or two -> refused). Not taken: `knowledge.py applicable` stdout. -> a2, a7.
+- Q5 ruled (a): `arm.py launch` runs the `factory` launch row's `run_stage.py start --route none --follows story` (mode set as for `factory`), then one `free`-row session with the brief as its task. Not taken: the session running `start` itself. -> a2.
+- Q6 ruled (a): C4-1 takes the caller's `--route none --follows <route>` as written on any launch state, `decisions` reason `chosen by the caller` -> b1 (S1 widened by that line).
+- Q7 ruled (a): C4-7 K6 reads "but those C0-4's ARMS cells let differ" -> b2 (S1 widened by that line).
 
 ## 7. Small choices closed by the designer
 
@@ -193,7 +216,5 @@ File changed: forge/specs/20261125-forge2-light-factory-spec-part2.md (C0-4 only
 
 ## 8. Reading trail
 
-Read: the comparison spec (whole); part2 lines 1-60 (C0-2, C0-3, C0-4, C0-5); measure/tools/arm.py (whole); rulings "Common rulings" head, "Audit wave 2 seams", "Comparison spec" and the next two sections; td-1/witness.py; factory/RULES.md sections Measurement through Changing the factory; measure/mybooks/project.yaml.
-Grep windows (no whole read): part3b C4-1 (agent-led causes, `--route none`, comparison `no_move`), C4-5 portability key, C4-7 (m1, m3, project differs), C4-9 owns, C4-13 ENTRY and K12, C4-14 output and `mode: comparison` edge; part3 C3-2 FREE PATH (`context --free` prints the knowledge block under the pointer's fence); part1 decision 10 and the record header `mode` ("set at init by the launcher"); part2b C2-7 Delivers; the audit section 8 row 14; FACTORY.md agent-led and free-path lines; dispatch.py READER_ROOTS, RECORDS; critic.md readers lines; audit fixes plan row 15.
-Greps (counts at HEAD, part2): a1 OLD 1 (line of C0-4 Delivers), a2 1, a3 1, a4 1, a5 1, a6 1, a7 1, a8 1, a9 1, a10 1 (each one `-o` hit on one line; the a1 text also hits once in forge/specs/reviews/20261212-comparison-run-review.md, another file). `knowledge` -i in part2: 0. test_score.py `agent-led|agent_led|route none`: 0 (control `def test_`: 26). `factory/skills/[a-z-]+` over forge/ less archive: `collect` (and `qa-story` in a 12.03 legacy report). `### S11-1` heading in forge/specs: 0 (so the NEWs do not cite S11-1). Readers greps: section 5.
-Not run (no shell): witness, refs.py, `grep -cF`, `wc -c`, git.
+Read: the comparison spec; part2 C0-2..C0-5; arm.py; rulings (seams, "Comparison spec", "C0-4 new arms spec"); witness.py; RULES.md Measurement..Changing the factory; mybooks project.yaml. Grep windows: part3b C4-1, C4-5, C4-7, C4-9, C4-13, C4-14; part3 C3-2 FREE PATH; part1 decision 10 and record `mode`; part2b C2-7; audit row 14; FACTORY.md; dispatch.py READER_ROOTS; critic.md readers lines.
+OLD hits at HEAD (Grep `-o`, one hit on one line each): part2 a1-a10 1 each; part3b b1 1 (C4-1 Delivers), b2 1 (C4-7 keys). `knowledge` -i in part2: 0. test_score.py `agent-led|agent_led|route none`: 0 (control `def test_`: 26). `### S11-1` in forge/specs: 0. Readers: section 5. The Lead's r0 check: scratch build PASS, HEAD FAIL (27 lines), refs green, 38623 B. Not run here (no shell): witness, refs.py, `wc -c`.
