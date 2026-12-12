@@ -362,3 +362,14 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   grepped once in the rebuilt cards; 28 pairs apply on HEAD; the spec's witness and the seven earlier witnesses PASS
   on the build, the spec's FAIL on HEAD. fixes checked by Lead: forge/specs/reviews/20261212-launch-text-gaps-r2-review.md,
   border 0 (pair text only, no new logic). Ready to land as one card-edit node.
+
+## Hardcode guard spec, the draft's eight forks (forge/specs/20261212-hardcode-guard-spec.md, t-10221PKP; plan W-540PKP)
+
+- F1-F8 all (a), the designer's recommendations: the `default_of` marker counts in `factory/data` only (F1); a level or
+  severity token counts paired per file (F2; a lone branch is missed, real projects will show it, W-539PKP); names
+  stay out of `factory/data` (F3); test files under the code roots are scanned (F4); `craft-pages.yaml` is scanned
+  as data code reads (F5; the plan excludes the craft pages, not their index); code checks the marker's form only,
+  the door is the critic's (F6); the nightly base is main 24 hours back (F7); `api` and `manual` stay out (F8).
+- Lead check of the pinned OLDs: E1, E2, E4, E5 (protects row), E6, E7 hit once each in their files; E8's OLD hits
+  9 times in forge/mechanisms.json, so it is applied only inside the row `ci:universality` (a finding for the plan
+  critic to confirm the scoping words). E1 and E2 are applied by the Lead when the spec lands; E3-E8 by the builder.
