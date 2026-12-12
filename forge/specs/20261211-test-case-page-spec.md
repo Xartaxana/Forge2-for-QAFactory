@@ -241,7 +241,7 @@ None: allotted set none. Unchanged, answered (siblings axis 1): test-code (the a
 
 ## D. Spec edit (node one, fork seven (a))
 
-### Edit p1: part2b, C2-1 statement map
+### Edit p1: part2b, the statement map of the index card
 
 After the line `  - test-design (W-505PKP): no digest row; the techniques of `requirements`, `check-selection` and `deep-look` moved to one page` insert: ``  - test-case (A32 TC-1a, W-518PKP): no digest row; states A32 L23, L24 and the case side of L6 and L15 `` (two leading spaces).
 
