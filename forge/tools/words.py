@@ -230,7 +230,8 @@ def plan_key_ok(root, key):
 def text_lines(root, rel):
     """The lines of one file, or None when it cannot be read. Keys are ASCII: a UTF-16 file with a BOM (LE or BE) is decoded as UTF-16,
     any other file as UTF-8, both with errors replaced, so a UTF-16 file without a BOM is judged as replaced bytes (its ASCII is not seen).
-    A UTF-32 file (its BOM begins FF FE) takes the UTF-16 path, so its citations are not seen."""
+    A UTF-32 file is not decoded: an LE one (BOM FF FE 00 00) takes the UTF-16 path, a BE one (BOM 00 00 FE FF) the UTF-8 path,
+    so its citations are not seen either way."""
     try:
         with open(os.path.join(root, rel), "rb") as fh:
             raw = fh.read()
