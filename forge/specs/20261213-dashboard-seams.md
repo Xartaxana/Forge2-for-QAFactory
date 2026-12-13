@@ -32,6 +32,10 @@ Reviews: `forge/specs/reviews/20261213-free-request-ticket-review-r1.md` (1a), `
 | 1b r1 fix G1: `dearest_stage` when money is present | (a) rank by tokens, show money beside | tokens are always measured, money only where a rate is known |
 | 1b r1 fix G2: the start bound of an agent-led stage | (a) one `story_start` journal line on C4-1, identity from `journal.session_identity()` | a bound written by code the agent already calls, no agent-carried mark |
 | 1b size | spec split by the Lead: part A `forge/specs/20261213-dashboard-cost-capture-spec-cards.md` (card pairs m1-m34, readers), part B the rest; text unchanged | the 40,000-byte draft cap; owns disjoint |
+| 1a r1 fix F9: the 300 B bound and a long ticket | (a) at most 300 B for a named ticket up to 25 B and an assigned one up to 22 B; a longer number she named adds its own bytes, never refused | her form stands (RULES, Every form a default) |
+| 1a r1 fix F10: start-load offset (RULES, Writing factory code) | (a) the addition stands without an offset: the owner approved adding this text with a bound (plan success 4, W-559AMX, W-560AMX); named to her in the PR | nothing in the `--free` output was found to remove; the bound replaces the offset |
+| 1a r1 fix F11: reach of `printed:<id>` | (a) per process: a line-writing process with no profile id stores the id it prints; 1b's exit-check line prints its one id only when the profile has none | no id carried on later commands (D-69AMX) |
+| 1a size | spec split by the Lead: part A `forge/specs/20261213-free-request-ticket-spec-cards.md` (part3b pairs d1-a2), part B the rest; text unchanged | the 40,000-byte draft cap |
 
 ## Still true from the plan
 
