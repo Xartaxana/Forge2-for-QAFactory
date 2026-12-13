@@ -570,9 +570,8 @@ def context_lines(root, owns, bases, all_=False):
         r = rel_owns(bases, e)
         (pre if r is None else rels).append("context: %s: not inside the root, not read" % raw if r is None else r + (" (new)" if new else ""))
     try:
-        import ratchets
         names, why = ratchets.tree_names(root, "HEAD"), ""
-    except Exception as exc:  # noqa: BLE001 -- Refuse, OSError or no import: said, the rest still prints
+    except Exception as exc:  # noqa: BLE001 -- Refuse or OSError: said, the rest still prints
         names, why = None, "readers not listed: %s" % exc
     sha = (journal.git_text(root, ["rev-parse", "--short=8", "HEAD"])[0] or "not read").strip()
     body = pre + ["mechanism: " + mechanism_paths(rels, root)] + ([why] if names is None else reader_lines(root, rels, names, all_))

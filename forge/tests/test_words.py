@@ -1,6 +1,7 @@
 # card: B3
 """One table per behaviour for forge/tools/words.py (card B3): `check` over a small temp tree, the `add` battery, the linked
 worktree refusal. Every row ends with `expected from:` (forge/TESTING.md rule 4); in-process through main(argv)."""
+import codecs
 import contextlib
 import hashlib
 import io
@@ -111,6 +112,8 @@ CHECK = [  # (records, files, exit, fragments in the output, expected from)
      "L-423PKP ruling: a binary suffix (any case) is skipped and listed, exit 0"),
     ([FORGE], {"factory/u16.md": "(case: W-9998XYZ)".encode("utf-16")}, 1, ["factory/u16.md:1: W-9998XYZ no such record"],
      "L-423PKP F3 (r2): a UTF-16 file with a BOM is decoded, its ASCII citation seen"),
+    ([FORGE], {"factory/u16be.md": codecs.BOM_UTF16_BE + "(case: W-9997XYZ)".encode("utf-16-be")}, 1, ["factory/u16be.md:1: W-9997XYZ no such record"],
+     "L-423PKP N2 (r3): a UTF-16 BE file with a BOM is decoded, its ASCII citation seen"),
     ([FORGE], {"forge/u.md": b"a\x00 W-9 x"}, 1, ["forge/u.md:1: W-9 no such record"], "L-423PKP edge: a NUL file with a text suffix stays judged"),
     (None, {}, 2, ["cannot judge: forge/owner-words.yaml"], "card B3 edge: registry absent -> exit 2"),
     (b'{"schema": "words/2",\n"records": [\n x]}', {}, 2, ["owner-words.yaml:3: broken syntax"], "card B3 edge: broken YAML names the line"),
