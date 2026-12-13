@@ -9,12 +9,24 @@ answers_dir: answers/
 stand:
   script: stand/stand.ps1
   mcp_config: stand/free-mcp.json
-  commands_per_arm: unknown   # why: machine-only, read from a stand run on the owner's computer, not from the copy
-  expected_status: unknown    # why: same
-source: unknown               # why: pristine clones of the app, machine-only; not read here
-commit: unknown               # per source; why: the clones are not on this machine; C0-5 cannot start until known
-copies_root: unknown          # why: outside both repos, owner's machine path
-env: unknown                  # why: machine-only
+  linux_operator: stand/stand.sh
+  linux_instructions: stand/README.md
+  commands_per_arm:  # stand.sh up prepares both arms before either is started
+    factory: node stand/app.mjs status <root> factory
+    free: node stand/app.mjs status <root> free
+  expected_status: "application ok, database up"
+source:
+  app: https://github.com/e-semenyuk/MyBooks.git
+  tests: https://github.com/e-semenyuk/MyBooks-TAF.git
+commit:
+  app: a25b0801669b97d76f96f5a981fdc9ad4525d63d
+  tests: d33d6194e0ad497e12a7a264f1d2e4933d78c712
+copies_root: "<root>/runtime" # operator chooses a private physical path outside both sources
+env:
+  factory: http://127.0.0.1:3000
+  free: http://127.0.0.1:3001
+  data: synthetic
+  credentials: operator-only
 model: unknown                # why: equals the roles' model (P7), set by C0-4 / the Lead
 allowed_tools: unknown        # why: from RUN-INSTRUCTIONS free-arm rules, which C0-4 carries
 forbidden_hosts: unknown      # why: same
