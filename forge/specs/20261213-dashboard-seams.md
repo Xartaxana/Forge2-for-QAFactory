@@ -29,6 +29,9 @@ Reviews: `forge/specs/reviews/20261213-free-request-ticket-review-r1.md` (1a), `
 | 1a r1 F5 = 1b r1 F1: two session identities (1a `session_id_from` + `journal.session_identity()`, 1b `session_env` + `host_adapter.session_id()`) | ONE: the profile row `session_id_from` (written by 1a) and the one function `journal.session_identity()` (1a). 1b drops `session_env` and `host_adapter.session_id()` and calls `journal.session_identity()` everywhere, its exit-check line included | AR-5 one road; seams 1a F3, 1a F4 |
 | 1a r1 F2 = 1b r1 F2: no session id from the profile | the value is never a bare `unknown`: with no profile id, `journal.session_identity()` returns `printed:<id>`, a unique id the free-start command prints once (plan S2), and the same process passes it on; two sessions never share it. 1b's charset admits the `printed:` form, and the W-546PKP fallback searches the transcript for that printed id | two sessions with no id must not close each other's requests; the fallback must be reachable |
 | 1b r1 F5: the dashboard folder created by more than one node | one function creates `<work_root>/dashboard/` and writes its `.gitignore` `*` in the same move; every node (`rate add`, the end build, the page build, serve) calls it, none creates the folder itself | the ignore file must exist whenever the folder does (seams 1b F3) |
+| 1b r1 fix G1: `dearest_stage` when money is present | (a) rank by tokens, show money beside | tokens are always measured, money only where a rate is known |
+| 1b r1 fix G2: the start bound of an agent-led stage | (a) one `story_start` journal line on C4-1, identity from `journal.session_identity()` | a bound written by code the agent already calls, no agent-carried mark |
+| 1b size | spec split by the Lead: part A `forge/specs/20261213-dashboard-cost-capture-spec-cards.md` (card pairs m1-m34, readers), part B the rest; text unchanged | the 40,000-byte draft cap; owns disjoint |
 
 ## Still true from the plan
 

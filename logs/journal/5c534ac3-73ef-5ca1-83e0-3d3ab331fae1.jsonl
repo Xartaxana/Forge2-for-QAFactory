@@ -54,3 +54,4 @@
 {"ts": "2026-12-13T07:52:20Z", "task": "t-10262AMX", "event": "prepare", "by": "lead", "note": "prepared: designer t-10262AMX", "issued": true, "role": "designer", "owns": ["forge/specs/20261213-dashboard-cost-capture-spec.md"], "dod": "`every blocking and non-blocking finding of the review answered fixed or not with where; OLDs re-grepped once at HEAD; size under 40,000 bytes`"}
 {"ts": "2026-12-13T07:52:33Z", "task": "t-10262AMX", "event": "dispatch", "by": "lead", "note": "role:designer handle:a6f2eb3837b4b2e89 node: L-440AMX"}
 {"ts": "2026-12-13T07:52:33Z", "task": "t-10261AMX", "event": "dispatch", "by": "lead", "note": "role:designer handle:a2eb3b486efcfe964 node: L-430PKP"}
+{"ts": "2026-12-13T08:01:17Z", "task": "t-10262AMX", "event": "return", "by": "lead", "note": "designer fix round: all 14 findings and 3 seams rulings answered; decomposable by size, split by the Lead into part A cards (15,438 B) and part B (36,428 B); forks G1 G2 ruled (a)"}
