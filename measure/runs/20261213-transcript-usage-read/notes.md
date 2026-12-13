@@ -12,3 +12,7 @@ Measured 2026-12-13 by the Architect session 5c534ac3 on its own transcript (Cla
 | child agent files in `<session>/subagents/*.jsonl` | 1 (the scout t-10248AMX) |
 
 Reading: with no subagent at all, the one agent's own requests are in its session transcript, each with usage and a time; the commands it ran (a factory command would be one) are there too, so a bound can be found in the transcript or taken from the factory journal by time. Not measured: Codex or any other harness, a local CLI, Windows; a session after a compaction or a resume.
+
+## Cost of the read (W-559AMX), measured 2026-12-13 a little later in the same session
+
+One whole read of the same transcript by Python `json.loads` per line, timed by `time.perf_counter`: 1,648,500 bytes, 488 records, 8 ms. The read is done by code after the work, at display; it sends nothing to a model, so it adds 0 model tokens. Not measured: a transcript of tens of megabytes; the Go reader.
