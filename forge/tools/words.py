@@ -228,22 +228,30 @@ def plan_key_ok(root, key):
 
 
 def text_lines(root, rel):
-    """The lines of one file, or None when it cannot be read; keys are ASCII, so a non-UTF-8 file is still judged."""
+    """The lines of one file, or None when it cannot be read. Keys are ASCII: a UTF-16 file with a BOM (LE or BE) is decoded as UTF-16,
+    any other file as UTF-8, both with errors replaced, so a UTF-16 file without a BOM is judged as replaced bytes (its ASCII is not seen).
+    A UTF-32 file is not decoded: an LE one (BOM FF FE 00 00) takes the UTF-16 path, a BE one (BOM 00 00 FE FF) the UTF-8 path,
+    so its citations are not seen either way."""
     try:
         with open(os.path.join(root, rel), "rb") as fh:
-            return fh.read().decode("utf-8", "replace").split("\n")
+            raw = fh.read()
+        return raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8", "replace").split("\n")
     except OSError:
         return None
 
 
 def rule_files(root):
+    """(text files to judge, files skipped by a binary suffix): one pass, the predicate is ratchets.is_binary (L-423PKP)."""
+    import ratchets  # late: ratchets imports words at its top
     found = ["CLAUDE.md"]
     for top in (".claude/agents", "forge", "factory"):
         for d, dirs, names in os.walk(os.path.join(root, top)):
             rel = os.path.relpath(d, root).replace(os.sep, "/")
             dirs[:] = sorted(x for x in dirs if x != "__pycache__" and rel + "/" + x not in EXEMPT_DIRS)
             found += [rel + "/" + n for n in sorted(names)]
-    return [p for p in found if p not in (REG, FACTORY_DESIGN) and os.path.isfile(os.path.join(root, p))]
+    keep = [p for p in found if p not in (REG, FACTORY_DESIGN) and os.path.isfile(os.path.join(root, p))]
+    skipped = [p for p in keep if ratchets.is_binary(p)]
+    return [p for p in keep if p not in skipped], skipped
 
 
 def cite_findings(rel, n, rid, records):
@@ -338,7 +346,10 @@ def factory_design_findings(root, records):
 
 def citation_findings(root, records):
     red, listed, count = [], [], 0
-    for rel in rule_files(root):
+    import ratchets
+    files, skipped = rule_files(root)
+    listed += [ratchets.listed_row(skipped)] * bool(skipped)
+    for rel in files:
         if rel == WORKLIST:
             r, li, c = worklist_findings(root, rel, records)
             red, listed, count = red + r, listed + li, count + c
