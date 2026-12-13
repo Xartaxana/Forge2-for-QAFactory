@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/install"
@@ -29,6 +30,10 @@ func report(out io.Writer, err error, redact func(string) string) int {
 	if _, writeErr := fmt.Fprintln(out, message); writeErr != nil {
 		fmt.Fprintln(os.Stderr, "Cannot report command error:", writeErr)
 	}
+	var usageError interface{ ExitCode() int }
+	if errors.As(err, &usageError) {
+		return usageError.ExitCode()
+	}
 	return 1
 }
 
@@ -45,6 +50,11 @@ func approvedStore(pkg string) (local.Store, error) {
 	var s local.Store
 	if _, active := os.LookupEnv("FACTORY_KIND"); active {
 		return s, errLaunched
+	}
+	for _, key := range []string{"FACTORY_GROUP", "FACTORY_STAGE"} {
+		if _, present := os.LookupEnv(key); present {
+			return s, errors.New("free commands require a session without stage or group variables")
+		}
 	}
 	root, err := paths.Find(".")
 	if err != nil {
@@ -63,7 +73,8 @@ func approvedStore(pkg string) (local.Store, error) {
 	if err != nil {
 		return s, err
 	}
-	if err = install.Verify(s.Package, s.Work, os.Getenv("FACTORY_TRUST_SHA256")); err != nil {
+	s.ApprovedDigest = strings.ToLower(os.Getenv("FACTORY_TRUST_SHA256"))
+	if err = install.Verify(s.Package, s.Work, s.ApprovedDigest); err != nil {
 		return s, err
 	}
 	s.Redact, err = secretrows.Load(s.Package)

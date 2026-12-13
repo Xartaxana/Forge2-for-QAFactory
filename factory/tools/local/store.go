@@ -16,6 +16,7 @@ import (
 )
 
 type Store struct {
+	ApprovedDigest                                   string
 	WorkInfo                                         os.FileInfo
 	Package, Project, Work, Version, Session, Prefix string
 	Redact                                           func(string) string

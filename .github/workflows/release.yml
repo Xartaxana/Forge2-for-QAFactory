@@ -3,6 +3,13 @@ name: factory release artifact
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'factory/**/*.go'
+      - 'factory/go.mod'
+      - 'forge/factory-build.json'
+      - 'forge/tools/factory_build.py'
+      - '.github/workflows/release.yml'
 
 permissions:
   contents: read
@@ -38,8 +45,11 @@ jobs:
       - name: Verify identical release bytes across builders
         run: |
           diff -qr build-ubuntu-latest build-windows-latest
-          find build-ubuntu-latest -type f -exec sha256sum {} +
+          (cd build-ubuntu-latest && find . -type f -print0 | sort -z | xargs -0 sha256sum) > targets.sha256
+          (cd build-windows-latest && sha256sum --check ../targets.sha256)
+          cat targets.sha256
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: factory-bin
           path: build-ubuntu-latest/

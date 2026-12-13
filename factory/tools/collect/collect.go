@@ -69,68 +69,6 @@ func readInput(in io.Reader) ([]byte, error) {
 	return b, nil
 }
 
-func checkJSON(data []byte) error {
-	dec := json.NewDecoder(bytes.NewReader(data))
-	if err := jsonValue(dec, 0); err != nil {
-		return err
-	}
-	if _, err := dec.Token(); err != io.EOF {
-		return errors.New("expected one JSON object")
-	}
-	return nil
-}
-
-func jsonValue(dec *json.Decoder, depth int) error {
-	if depth > 64 {
-		return errors.New("JSON nesting too deep")
-	}
-	token, err := dec.Token()
-	if err != nil {
-		return err
-	}
-	delim, ok := token.(json.Delim)
-	if !ok {
-		return nil
-	}
-	if delim == '{' {
-		return jsonObject(dec, depth+1)
-	}
-	if delim == '[' {
-		return jsonArray(dec, depth+1)
-	}
-	return errors.New("unexpected JSON delimiter")
-}
-
-func jsonObject(dec *json.Decoder, depth int) error {
-	seen := map[string]bool{}
-	for dec.More() {
-		token, err := dec.Token()
-		if err != nil {
-			return err
-		}
-		key, ok := token.(string)
-		if !ok || seen[key] {
-			return errors.New("duplicate or invalid JSON key")
-		}
-		seen[key] = true
-		if err = jsonValue(dec, depth); err != nil {
-			return err
-		}
-	}
-	_, err := dec.Token()
-	return err
-}
-
-func jsonArray(dec *json.Decoder, depth int) error {
-	for dec.More() {
-		if err := jsonValue(dec, depth); err != nil {
-			return err
-		}
-	}
-	_, err := dec.Token()
-	return err
-}
-
 func words(s local.Store, in io.Reader, out io.Writer) error {
 	b, err := readInput(in)
 	if err != nil {
@@ -164,13 +102,8 @@ func path(s local.Store, story string, in io.Reader, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err = checkJSON(raw); err != nil {
-		return fmt.Errorf("invalid path: %w", err)
-	}
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	if err = dec.Decode(&input); err != nil {
-		return fmt.Errorf("invalid path: %w", err)
+	if err = local.DecodeJSON(raw, &input); err != nil {
+		return errors.New("invalid path: expected a single JSON object with steps")
 	}
 	if err = normalize(s, index, input.Steps); err != nil {
 		return err

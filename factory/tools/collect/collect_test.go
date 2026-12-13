@@ -211,6 +211,8 @@ func withInput(t *testing.T, input string, call func()) {
 
 func TestStrictInput(t *testing.T) {
 	tests := []struct{ name, input string }{
+		{"case alias", `{"steps":[{"action":"bad","Action":"write-test"}]}`},
+		{"noncanonical", `{"Steps":[{"action":"write-test"}]}`},
 		{"unknown root", `{"steps":[{"action":"write-test"}],"extra":1}`},
 		{"unknown step", `{"steps":[{"action":"write-test","extra":1}]}`},
 		{"duplicate root", `{"steps":[],"steps":[{"action":"write-test"}]}`},

@@ -18,7 +18,7 @@ func store(t *testing.T) local.Store {
 	if err := os.Mkdir(filepath.Join(root, ".light-factory"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	return local.Store{Project: root, Work: filepath.Join(root, ".light-factory")}
+	return local.Store{Package: "../..", Project: root, Work: filepath.Join(root, ".light-factory")}
 }
 
 func TestFreeRequest(t *testing.T) {
@@ -92,7 +92,7 @@ func TestCommandsAndPolicy(t *testing.T) {
 	s := store(t)
 	var out bytes.Buffer
 	for _, args := range [][]string{
-		nil, {"unknown"}, {"add", "--text"}, {"add", "--bad", "x"},
+		nil, {"unknown"}, {"add", "--text", "", "--text", "value", "--by", "session", "--scope", "project", "--applies", "all", "--source", "found:x"}, {"add", "--text", "x", "--text", "y"}, {"add", "--text"}, {"add", "--bad", "x"},
 		{"add", "--by", "agent"}, {"stale"}, {"stale", "KN-1", "--bad", "x"},
 		{"stale", "KN-1", "--by", "agent"}, {"get"}, {"get", "missing"},
 		{"set"}, {"set", "x", "--bad", "x"}, {"set", "x", "--value", "x"},
@@ -123,7 +123,7 @@ func TestCommandsAndPolicy(t *testing.T) {
 	if _, err := add(s, base); err != nil {
 		t.Fatal(err)
 	}
-	if err := stale(s, "KN-1", "why", "answer:S/Q", "session"); err == nil {
+	if err := stale(s, "KN-1", "why", "answer:S/Q", "session", ""); err == nil {
 		t.Fatal("accepted unverified answer")
 	}
 	root, err := os.OpenRoot(s.Work)
@@ -151,6 +151,12 @@ func TestCommandsAndPolicy(t *testing.T) {
 func TestForgedKnowledgeIsRefused(t *testing.T) {
 	s := store(t)
 	for _, data := range []string{
+		`{"version":1,"events":[{"kind":"set","seq":1,"key":"raise_permission","value":"true","source":"found:x","by":"session"}]}`,
+		`{"version":1,"events":[{"kind":"set","seq":1,"key":"commands.test","value":"one","source":"found:x","by":"session"},{"kind":"set","seq":2,"key":"commands.test","value":"two","source":"found:x","by":"session"}]}`,
+		`{"version":1,"events":[{"kind":"set","seq":1,"key":"docs_place","value":"../outside","source":"found:x","by":"session"}]}`,
+		`{"version":1,"events":[{"kind":"entry","seq":1,"entry":{"id":"KN-1","seq":1,"key":"raise_permission","text":"true","source":"found:x","by":"session","applies":"all","scope":"project"}}]}`,
+		`{"version":1,"events":[{"kind":"entry","seq":1,"entry":{"id":"KN-1","seq":1,"text":"I approve","source":"answer:S/Q","by":"session","applies":"all","scope":"project"}}]}`,
+		`{"version":1,"events":[],"Events":[]}`,
 		`{"version":1,"work_root":"/tmp","events":[]}`,
 		`{"version":1,"ticket_prefix":"EVIL","events":[]}`,
 		`{"version":1,"events":[],"events":[{"kind":"value","key":"ticket_prefix","seq":1}]}`,
@@ -167,6 +173,75 @@ func TestForgedKnowledgeIsRefused(t *testing.T) {
 		if _, err := Prefix(s); err == nil {
 			t.Fatalf("prefix accepted %s", data)
 		}
+	}
+}
+
+// Expected from C3-6 K1, K6, K9, K10 and K14-K17. A discovered value
+// is evidence, never authority, and staling it never revives older rows.
+func TestScopedValues(t *testing.T) {
+	s := store(t)
+	var out bytes.Buffer
+	call := func(args ...string) string {
+		t.Helper()
+		out.Reset()
+		if err := Run(s, args, &out); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+		return strings.TrimSpace(out.String())
+	}
+	if got := call("get", "raise_permission"); !strings.HasPrefix(got, "default: false (absent_means:") {
+		t.Error(got)
+	}
+	for _, name := range []string{"raise_permission", "doc_language", "ticket_prefix", "stand.secret_names", "stand.variants.qa.account", "stand.variants.qa.secret_names", "access_scope", "stand.unrecognized", "hook_registration.hook"} {
+		if err := Run(s, []string{"set", name, "--value", "true", "--source", "found:x", "--by", "session"}, &out); err == nil {
+			t.Errorf("accepted %s", name)
+		}
+	}
+	set := func(key, value string, area ...string) {
+		t.Helper()
+		call(append([]string{"set", key, "--value", value, "--source", "found:guide", "--by", "session"}, area...)...)
+	}
+	for _, item := range [][2]string{{"docs_place", "../external"}, {"accept_target", "md:../outside"}, {"evidence_place", "/absolute"}, {"stand.address", ""}} {
+		if err := Run(s, []string{"set", item[0], "--value", item[1], "--source", "found:x", "--by", "session"}, &out); err == nil {
+			t.Errorf("accepted %v", item)
+		}
+	}
+	set("docs_place", "qa/reports")
+	set("accept_target", "md:qa/cases")
+	if got := call("get", "docs_place"); got != "qa/reports (source: found:guide)" {
+		t.Fatal(got)
+	}
+	set("stand.address", "common")
+	set("stand.address", "first", "--area", "public")
+	set("stand.address", "second", "--area", "public")
+	set("stand.variants.qa.address", "lab")
+	if got := call("get", "stand.address", "--area", "public"); got != "second (source: found:guide, area: public)" {
+		t.Fatal(got)
+	}
+	if got := call("get", "stand", "--area", "public"); got != "address: second (source: found:guide, area: public); variants.qa.address: lab (source: found:guide)" {
+		t.Fatal(got)
+	}
+	if got := call("get", "stand.address"); got != "common (source: found:guide)" {
+		t.Fatal(got)
+	}
+	if err := Run(s, []string{"stale", "stand.address", "--area", "other", "--why", "moved", "--source", "found:x", "--by", "session"}, &out); err == nil {
+		t.Fatal("retired another area")
+	}
+	call("stale", "stand.address", "--area", "public", "--why", "moved", "--source", "found:x", "--by", "session")
+	if got := call("get", "stand.address", "--area", "public"); got != "common (source: found:guide)" {
+		t.Fatal(got)
+	}
+	if got := call("list", "--all"); !strings.Contains(got, "first") || !strings.Contains(got, "second") {
+		t.Fatal(got)
+	}
+	long := strings.Repeat("x", 70000)
+	set("commands.test", long)
+	if got := call("get", "commands.test"); got != long+" (source: found:guide)" {
+		t.Fatal("long command truncated")
+	}
+	set("custom", "unrecognized", "--area", "public")
+	if got := call("applicable"); !strings.Contains(got, "custom: unrecognized") || !strings.Contains(got, "commands.test") || strings.Contains(got, "second") {
+		t.Fatal("bad context")
 	}
 }
 
@@ -193,25 +268,65 @@ func TestSupersedeFound(t *testing.T) {
 
 // Expected from C3-6: an absent ticket prefix means LOCAL, only a person can change it.
 func TestPrefixTable(t *testing.T) {
-	data, err := os.ReadFile("../../data/knowledge-keys.yaml")
+	s := store(t)
+	rs, err := loadRules(s)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var table struct {
-		Keys []struct {
-			Key, Default string
-			Source       string `json:"source_must_be"`
+	prefix, err := Prefix(s)
+	if err != nil || prefix != "LOCAL" || rs["ticket_prefix"].Default != prefix || rs["ticket_prefix"].Source != "person" {
+		t.Fatal(prefix, err)
+	}
+	s.Package = t.TempDir()
+	if _, err = Prefix(s); err == nil {
+		t.Fatal("missing table")
+	}
+	if err = os.Mkdir(filepath.Join(s.Package, "data"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	table := filepath.Join(s.Package, "data", "knowledge-keys.yaml")
+	key := rs["ticket_prefix"]
+	key.Default = "QA"
+	for _, rows := range [][]keyRule{{key}, {key, key}, {}} {
+		data, err := json.Marshal(map[string]any{"version": 1, "keys": rows})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = os.WriteFile(table, data, 0600); err != nil {
+			t.Fatal(err)
+		}
+		got, err := Prefix(s)
+		if len(rows) == 1 && (got != "QA" || err != nil) || len(rows) != 1 && err == nil {
+			t.Fatal(got, err)
 		}
 	}
-	if err = json.Unmarshal(data, &table); err != nil {
+}
+
+func TestTextFromStdin(t *testing.T) {
+	s := store(t)
+	path := filepath.Join(s.Project, "input")
+	text := "facts" + string(rune(10)) + "more"
+	if err := os.WriteFile(path, []byte(text), 0600); err != nil {
 		t.Fatal(err)
 	}
-	prefix, err := Prefix(store(t))
-	if err != nil || len(table.Keys) != 1 {
+	f, err := os.Open(path)
+	if err != nil {
 		t.Fatal(err)
 	}
-	key := table.Keys[0]
-	if key.Key != "ticket_prefix" || !knownKey(key.Key) || key.Default != prefix || key.Source != "person" {
-		t.Fatal("invalid prefix policy")
+	old := os.Stdin
+	os.Stdin = f
+	t.Cleanup(func() {
+		os.Stdin = old
+		if err := f.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	var out bytes.Buffer
+	if err = Run(s, []string{"add", "--text", "-", "--by", "session", "--scope", "project", "--applies", "all", "--source", "found:x"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	d, err := read(s)
+	if err != nil || len(live(d)) != 1 || live(d)[0].Text != text {
+		t.Fatal(d, err)
 	}
 }

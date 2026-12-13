@@ -21,7 +21,7 @@ func invoke(t *testing.T, root string, want int, args ...string) string {
 
 func cleanCaller(t *testing.T) {
 	t.Helper()
-	for _, key := range []string{"FACTORY_KIND", "FACTORY_STORY", "FACTORY_HOST_PROFILE", "FACTORY_SAFE_COPY", "FACTORY_TRUST_SHA256"} {
+	for _, key := range []string{"FACTORY_KIND", "FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_STORY", "FACTORY_HOST_PROFILE", "FACTORY_SAFE_COPY", "FACTORY_TRUST_SHA256"} {
 		t.Setenv(key, "")
 		if err := os.Unsetenv(key); err != nil {
 			t.Fatal(err)
@@ -83,6 +83,14 @@ func TestInstalledRequest(t *testing.T) {
 	t.Setenv("FACTORY_TRUST_SHA256", strings.Repeat("0", 64))
 	invoke(t, root, 1, "context", "--free")
 	t.Setenv("FACTORY_TRUST_SHA256", digest)
+	invoke(t, root, 2, "journal", "refile", "--request", id[1])
+	for _, key := range []string{"FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_STORY"} {
+		t.Setenv(key, "")
+		invoke(t, root, 1, "context", "--free")
+		if err := os.Unsetenv(key); err != nil {
+			t.Fatal(err)
+		}
+	}
 	t.Setenv("FACTORY_KIND", "")
 	invoke(t, root, 1, "install", "--digest")
 	invoke(t, root, 1, "context", "--free")

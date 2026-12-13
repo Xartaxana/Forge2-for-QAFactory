@@ -27,27 +27,33 @@ var ErrUnwritable = errors.New("request journal unwritable")
 type Request struct{ ID, Ticket, TicketBy string }
 
 // Ticket describes a ticket with a request filed under it.
-type Ticket struct{ ID, About string }
+type Ticket struct{ ID, About, Date string }
 
 type event struct {
-	Kind     string  `json:"kind"`
-	At       string  `json:"at"`
-	Session  string  `json:"session"`
-	Request  string  `json:"request,omitempty"`
-	Ticket   string  `json:"ticket,omitempty"`
-	TicketBy string  `json:"ticket_by,omitempty"`
-	About    string  `json:"about,omitempty"`
-	End      string  `json:"end,omitempty"`
-	Story    *string `json:"story,omitempty"`
-	PathFile string  `json:"path_file,omitempty"`
+	Kind     string    `json:"kind"`
+	At       time.Time `json:"at"`
+	Session  string    `json:"session"`
+	Request  string    `json:"request,omitempty"`
+	Ticket   string    `json:"ticket,omitempty"`
+	TicketBy string    `json:"ticket_by,omitempty"`
+	About    string    `json:"about,omitempty"`
+	End      string    `json:"end,omitempty"`
+	Story    *string   `json:"story,omitempty"`
+	PathFile string    `json:"path_file,omitempty"`
 }
 
-func randomID(prefix string) (string, error) {
+func randomID(prefix string, events []event) (string, error) {
 	var b [4]byte
 	if _, err := rand.Read(b[:]); err != nil {
 		return "", err
 	}
-	return prefix + hex.EncodeToString(b[:]), nil
+	id := prefix + hex.EncodeToString(b[:])
+	for _, prior := range events {
+		if prior.ID() == id {
+			return "", invalid("refused: id already in use, run the command again")
+		}
+	}
+	return id, nil
 }
 
 func launch() bool { _, ok := os.LookupEnv("FACTORY_KIND"); return ok }
@@ -57,7 +63,7 @@ func session(s local.Store, id string) string {
 	}
 	return "printed:" + id
 }
-func now() string { return time.Now().UTC().Format(time.RFC3339Nano) }
+func now() time.Time { return time.Now().UTC() }
 
 func read(s local.Store) ([]event, error) {
 	b, err := s.Read(journalPath)
@@ -67,7 +73,21 @@ func read(s local.Store) ([]event, error) {
 	if err != nil {
 		return nil, err
 	}
-	return parseLines(b, reportBroken, func(e event) bool { return safeEvent(s, e) }), nil
+	seen := map[string]bool{}
+	return parseLines(b, reportBroken, func(e event) bool {
+		if !safeEvent(s, e) {
+			return false
+		}
+		if e.Kind == "free_refile" {
+			return seen[e.Request]
+		}
+		id := e.ID()
+		if seen[id] {
+			return false
+		}
+		seen[id] = true
+		return true
+	}), nil
 }
 
 func reportBroken(line int) {
@@ -84,7 +104,7 @@ func parseLines(b []byte, report func(int), valid func(event) bool) []event {
 			continue
 		}
 		var e event
-		if !utf8.ValidString(line) || json.Unmarshal([]byte(line), &e) != nil || !valid(e) {
+		if local.DecodeJSON([]byte(line), &e) != nil || !valid(e) {
 			report(i + 1)
 			continue
 		}
@@ -93,8 +113,15 @@ func parseLines(b []byte, report func(int), valid func(event) bool) []event {
 	return result
 }
 
-func requestID(id string) bool {
-	if len(id) != 10 || !strings.HasPrefix(id, "r-") {
+func (e event) ID() string {
+	if e.Kind == "path_end" {
+		return e.End
+	}
+	return e.Request
+}
+
+func validID(id, prefix string) bool {
+	if len(id) != 10 || !strings.HasPrefix(id, prefix) {
 		return false
 	}
 	for _, c := range id[2:] {
@@ -109,35 +136,48 @@ func safeText(s local.Store, value string, max int) bool {
 	return len(value) <= max && utf8.ValidString(value) && strings.IndexFunc(value, unicode.IsControl) < 0 && s.Check(value) == nil
 }
 
-func safeEvent(s local.Store, e event) bool {
-	if _, err := time.Parse(time.RFC3339Nano, e.At); err != nil {
+func safeSession(s local.Store, e event) bool {
+	if !safeText(s, e.Session, 256) || e.Session == "" || e.Session == "unknown" {
 		return false
 	}
-	if !safeText(s, e.Session, 256) || e.Session == "" {
+	return !strings.HasPrefix(e.Session, "printed:") || e.Session == "printed:"+e.ID()
+}
+
+func safeEvent(s local.Store, e event) bool {
+	if e.At.IsZero() || !safeSession(s, e) {
 		return false
 	}
 	switch e.Kind {
 	case "free_start":
-		return safeStart(s, e)
+		return safeFiling(s, e) && e.About == "" && (e.TicketBy == "named" || e.TicketBy == "assigned")
 	case "free_refile":
-		return requestID(e.Request) && safeTicket(s, e.Ticket) && safeText(s, e.About, 200)
+		return safeFiling(s, e) && e.TicketBy == "" && safeText(s, e.About, 200)
 	case "path_end":
 		return safeEnd(s, e)
 	}
 	return false
 }
 
-func safeStart(s local.Store, e event) bool {
-	return requestID(e.Request) && safeTicket(s, e.Ticket) && (e.TicketBy == "named" || e.TicketBy == "assigned")
+func safeFiling(s local.Store, e event) bool {
+	return validID(e.Request, "r-") && safeTicket(s, e.Ticket) && e.End == "" && e.Story == nil && e.PathFile == ""
 }
 
 func safeEnd(s local.Store, e event) bool {
-	return (requestID(e.Request) || e.Request == "none" || e.Request == "unknown: no session id") && safeText(s, e.PathFile, 4096)
+	if !validID(e.End, "e-") || e.Ticket != "" || e.TicketBy != "" || e.About != "" || e.PathFile == "" || !safeText(s, e.PathFile, 4096) {
+		return false
+	}
+	if strings.HasPrefix(e.Session, "printed:") {
+		return e.Request == "unknown: no session id"
+	}
+	return validID(e.Request, "r-") || e.Request == "none"
 }
 
 func safeTicket(s local.Store, id string) bool { return validTicket(id) == nil && s.Check(id) == nil }
 
 func appendEvent(s local.Store, e event) error {
+	if strings.HasPrefix(s.Session, "printed:") || !safeEvent(s, e) {
+		return invalid("refused: check the session identity and event fields before recording")
+	}
 	b, err := json.Marshal(e)
 	if err != nil {
 		return err
@@ -180,12 +220,12 @@ func Start(s local.Store, named string) (Request, error) {
 	if launch() {
 		return result, invalid("refused: start outside the launch")
 	}
-	id, err := randomID("r-")
-	if err != nil {
-		return result, err
-	}
-	err = locked(s, func() error {
+	err := locked(s, func() error {
 		events, err := read(s)
+		if err != nil {
+			return err
+		}
+		id, err := randomID("r-", events)
 		if err != nil {
 			return err
 		}
@@ -202,11 +242,7 @@ func Start(s local.Store, named string) (Request, error) {
 		if err = check(s, ticket); err != nil {
 			return err
 		}
-		sess := session(s, id)
-		if err = check(s, sess); err != nil {
-			return err
-		}
-		e := event{Kind: "free_start", At: now(), Session: sess, Request: id, Ticket: ticket, TicketBy: by}
+		e := event{Kind: "free_start", At: now(), Session: session(s, id), Request: id, Ticket: ticket, TicketBy: by}
 		if err = appendEvent(s, e); err != nil {
 			return err
 		}
@@ -230,21 +266,10 @@ func ReadRequest(s local.Store, id string) (Request, error) {
 }
 
 func current(events []event, id string) (Request, bool) {
-	var r Request
-	found := false
-	for _, e := range events {
-		if e.Request != id {
-			continue
-		}
-		if e.Kind == "free_start" {
-			r = Request{id, e.Ticket, e.TicketBy}
-			found = true
-		}
-		if e.Kind == "free_refile" && found {
-			r.Ticket = e.Ticket
-		}
+	if r := projectRequests(events).requests[id]; r != nil {
+		return r.Request, true
 	}
-	return r, found
+	return Request{}, false
 }
 
 // PathEnd records a path end and returns its printed id. A launch writes nothing.
@@ -252,21 +277,17 @@ func PathEnd(s local.Store, story, pathFile string) (string, error) {
 	if launch() {
 		return "", nil
 	}
-	id, err := randomID("e-")
-	if err != nil {
-		return "", err
-	}
-	err = locked(s, func() error {
+	var id string
+	err := locked(s, func() error {
 		events, err := read(s)
 		if err != nil {
 			return err
 		}
-		sess := session(s, id)
-		for _, v := range []string{sess, pathFile} {
-			if err = check(s, v); err != nil {
-				return err
-			}
+		id, err = randomID("e-", events)
+		if err != nil {
+			return err
 		}
+		sess := session(s, id)
 		e := event{Kind: "path_end", At: now(), Session: sess, End: id, Request: openRequest(events, sess), PathFile: pathFile}
 		value, err := pathStory(s, events, story)
 		if err != nil {
@@ -299,19 +320,8 @@ func openRequest(events []event, sess string) string {
 	if strings.HasPrefix(sess, "printed:") {
 		return "unknown: no session id"
 	}
-	id := "none"
-	for _, e := range events {
-		if e.Session != sess {
-			continue
-		}
-		switch e.Kind {
-		case "free_start":
-			id = e.Request
-		case "path_end":
-			if e.Request == id {
-				id = "none"
-			}
-		}
+	if id := projectRequests(events).open[sess]; id != "" {
+		return id
 	}
-	return id
+	return "none"
 }

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	"factory/tools/local"
@@ -14,8 +15,12 @@ import (
 func options(args []string) (map[string]string, error) {
 	m := map[string]string{}
 	for i := 0; i < len(args); i += 2 {
-		if i+1 >= len(args) || !strings.HasPrefix(args[i], "--") || m[args[i]] != "" {
+		_, seen := m[args[i]]
+		if i+1 >= len(args) || !strings.HasPrefix(args[i], "--") || seen {
 			return nil, errors.New("expected unique --option value pairs")
+		}
+		if args[i+1] == "" {
+			return nil, errors.New("nothing to record")
 		}
 		m[args[i]] = args[i+1]
 	}
@@ -92,6 +97,13 @@ func runAdd(s local.Store, args []string, out io.Writer) error {
 	if err = only(m, "--text", "--source", "--by", "--applies", "--scope", "--link", "--area", "--supersedes"); err != nil {
 		return err
 	}
+	if m["--text"] == "-" {
+		b, err := io.ReadAll(os.Stdin)
+		if err != nil {
+			return err
+		}
+		m["--text"] = string(b)
+	}
 	e := Entry{Text: m["--text"], Source: m["--source"], By: m["--by"], Applies: m["--applies"], Scope: m["--scope"], Link: m["--link"], Area: m["--area"], Supersedes: m["--supersedes"]}
 	if e.By != "session" {
 		return errors.New("free request writer must be session")
@@ -112,13 +124,13 @@ func runStale(s local.Store, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err = only(m, "--why", "--source", "--by"); err != nil {
+	if err = only(m, "--why", "--source", "--by", "--area"); err != nil {
 		return err
 	}
 	if m["--by"] != "session" {
 		return errors.New("free request writer must be session")
 	}
-	if err = stale(s, args[0], m["--why"], m["--source"], m["--by"]); err != nil {
+	if err = stale(s, args[0], m["--why"], m["--source"], m["--by"], m["--area"]); err != nil {
 		return err
 	}
 	_, err = fmt.Fprintln(out, "ok", args[0])
@@ -126,17 +138,33 @@ func runStale(s local.Store, args []string, out io.Writer) error {
 }
 
 func runGet(s local.Store, args []string, out io.Writer) error {
-	if len(args) != 1 {
+	if len(args) == 0 {
 		return errors.New("get requires a key")
 	}
-	if args[0] != "ticket_prefix" {
-		return errors.New("unknown key")
-	}
-	v, err := Prefix(s)
+	m, err := options(args[1:])
 	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(out, "default: %s (absent_means: LOCAL, printed assigned)\n", v)
+	if err = only(m, "--area"); err != nil {
+		return err
+	}
+	rs, err := loadRules(s)
+	if err != nil {
+		return err
+	}
+	row := rs.lookup(args[0])
+	if row.Key == "" {
+		return errors.New("unknown key")
+	}
+	d, err := read(s)
+	if err != nil {
+		return err
+	}
+	value := renderValue(d, row, args[0], m["--area"])
+	if s.Redact != nil {
+		value = s.Redact(value)
+	}
+	_, err = fmt.Fprintln(out, value)
 	return err
 }
 
@@ -148,7 +176,7 @@ func runSet(s local.Store, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err = only(m, "--value", "--source", "--by"); err != nil {
+	if err = only(m, "--value", "--source", "--by", "--area"); err != nil {
 		return err
 	}
 	if err = valid(s, args[0], m["--value"], m["--source"], m["--by"]); err != nil {
@@ -157,19 +185,27 @@ func runSet(s local.Store, args []string, out io.Writer) error {
 	if m["--by"] != "session" {
 		return errors.New("free request writer must be session")
 	}
-	key := strings.SplitN(args[0], ".", 2)[0]
-	if knownKey(key) {
-		return errors.New("key writes require authenticated person or key policy; ask the person")
-	}
-	id, err := add(s, Entry{Text: args[0] + ": " + m["--value"], Source: m["--source"], By: m["--by"], Applies: "all", Scope: "project"})
+	rs, err := loadRules(s)
 	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(out, "stored as entry %s: no factory tool reads %s\n", id, args[0])
+	row := rs.lookup(args[0])
+	e := Entry{Text: m["--value"], Source: m["--source"], By: m["--by"], Applies: "all", Scope: "project", Area: m["--area"]}
+	if row.Key == "" {
+		e.Text = args[0] + ": " + e.Text
+	} else if row.permits(s, args[0], e.Text) {
+		e.Key = args[0]
+	} else {
+		return fmt.Errorf("%s requires authenticated policy; ask the person about knowledge:%s", row.Key, row.Key)
+	}
+	id, err := add(s, e)
+	if err != nil {
+		return err
+	}
+	if e.Key == "" {
+		_, err = fmt.Fprintf(out, "stored as entry %s: no factory tool reads %s\n", id, inline(args[0]))
+	} else {
+		_, err = fmt.Fprintln(out, "ok", id)
+	}
 	return err
-}
-
-func knownKey(key string) bool {
-	keys := " access_scope access_denials verified_targets work_root commands linter repositories docs_place evidence_place parallel_max test_timeout_s stand raise_permission who_answers stops_waived accept_target doc_language marathon_minutes publish_commands case_id_form secret_patterns ticket_prefix caps mock_base change_ref "
-	return strings.Contains(keys, " "+key+" ")
 }

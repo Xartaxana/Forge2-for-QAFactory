@@ -5,9 +5,9 @@ package journal
 import (
 	"errors"
 	"fmt"
+	"math/big"
 	"os"
 	"sort"
-	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -19,16 +19,19 @@ func validTicket(id string) error {
 	if id == "" {
 		return invalid("refused: name a number")
 	}
-	if !utf8.ValidString(id) {
-		return invalid("refused: non-UTF-8 byte; name the number with - in its place")
-	}
 	if len(id) > 64 {
 		return invalid("refused: number at most 64 bytes")
 	}
 	if id == "." || id == ".." {
 		return invalid("refused: name the number with - in place of .")
 	}
-	for _, r := range id {
+	for i, r := range id {
+		if r == utf8.RuneError {
+			_, size := utf8.DecodeRuneInString(id[i:])
+			if size == 1 {
+				return invalid(fmt.Sprintf("refused: name the number with - in place of 0x%02x", id[i]))
+			}
+		}
 		if unicode.IsControl(r) || strings.ContainsRune(`/\:*?"<>|`, r) {
 			return invalid(fmt.Sprintf("refused: name the number with - in place of %q", r))
 		}
@@ -156,7 +159,7 @@ func nextTicket(s local.Store, events []event) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	max := uint64(0)
+	max := new(big.Int)
 	head := fold(prefix) + "-"
 	for _, name := range names {
 		n := fold(name)
@@ -164,16 +167,17 @@ func nextTicket(s local.Store, events []event) (string, error) {
 			continue
 		}
 		suffix := strings.TrimPrefix(n, head)
-		if suffix == "" {
+		if suffix == "" || suffix[0] < '0' || suffix[0] > '9' {
 			continue
 		}
-		v, e := strconv.ParseUint(suffix, 10, 64)
-		if e == nil && v > max {
+		v, ok := new(big.Int).SetString(suffix, 10)
+		if ok && v.Cmp(max) > 0 {
 			max = v
 		}
 	}
-	if max == ^uint64(0) {
+	next := prefix + "-" + max.Add(max, big.NewInt(1)).String()
+	if len(next) > 64 {
 		return "", invalid("refused: ticket number exhausted")
 	}
-	return fmt.Sprintf("%s-%d", prefix, max+1), nil
+	return next, nil
 }

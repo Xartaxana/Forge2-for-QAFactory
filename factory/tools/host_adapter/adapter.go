@@ -17,6 +17,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 
 	"factory/tools/local"
 )
@@ -38,6 +39,7 @@ type point struct {
 	Floor string `json:"floor"`
 }
 type receipt struct {
+	PackageDigest  string                      `json:"package_digest"`
 	Profile        string                      `json:"profile"`
 	SHA256         string                      `json:"sha256"`
 	HarnessVersion string                      `json:"harness_version"`
@@ -84,7 +86,7 @@ func selected(s local.Store) (string, error) {
 		return "", err
 	}
 	var r receipt
-	if err = json.Unmarshal(data, &r); err != nil || !validID.MatchString(r.Profile) {
+	if err = local.DecodeJSON(data, &r); err != nil || !validID.MatchString(r.Profile) {
 		return "", errors.New("invalid probe receipt")
 	}
 	return r.Profile, nil
@@ -102,7 +104,7 @@ func Session(s local.Store) (string, error) {
 // SessionForProfile accepts an independently authenticated profile selection.
 // Only a shipped description may choose the single session variable it names.
 func SessionForProfile(s local.Store, id string) (string, error) {
-	p, err := shipped(s, id)
+	p, _, err := load(s, id)
 	if err != nil {
 		return "", err
 	}
@@ -114,6 +116,9 @@ func SessionForProfile(s local.Store, id string) (string, error) {
 		return "", errors.New("invalid session_id_from")
 	}
 	value := os.Getenv(name)
+	if len(value) > 256 || strings.IndexFunc(value, unicode.IsControl) >= 0 || strings.HasPrefix(value, "printed:") || value == "unknown" {
+		return "", errors.New("invalid host session identifier")
+	}
 	if err := s.Check(value); err != nil {
 		return "", err
 	}
@@ -121,24 +126,6 @@ func SessionForProfile(s local.Store, id string) (string, error) {
 }
 
 var sessionName = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,63}_(SESSION_ID|THREAD_ID)$`)
-
-func shipped(s local.Store, id string) (profile, error) {
-	if !validID.MatchString(id) {
-		return profile{}, errors.New("invalid profile id")
-	}
-	data, err := os.ReadFile(filepath.Join(s.Package, "data", "hosts", id+".yaml"))
-	if err != nil {
-		return profile{}, errors.New("shipped profile unavailable")
-	}
-	var p profile
-	if err = json.Unmarshal(data, &p); err != nil {
-		return profile{}, err
-	}
-	if p.ID != id || p.Origin != "shipped" {
-		return profile{}, errors.New("invalid shipped profile")
-	}
-	return p, nil
-}
 
 func writeJSON(s local.Store, name string, value any) error {
 	data, err := json.MarshalIndent(value, "", "  ")
@@ -182,8 +169,11 @@ func Checked(s local.Store) error {
 		return errors.New("local probe receipt unavailable")
 	}
 	var r receipt
-	if err = json.Unmarshal(data, &r); err != nil {
+	if err = local.DecodeJSON(data, &r); err != nil {
 		return errors.New("invalid local probe receipt")
+	}
+	if id := os.Getenv("FACTORY_HOST_PROFILE"); id != "" && id != r.Profile {
+		return errors.New("probe profile differs from the selected host")
 	}
 	if !markerName.MatchString(r.Marker) || r.Synthetic != markerSummary {
 		return errors.New("local probe marker not recorded")
@@ -192,8 +182,8 @@ func Checked(s local.Store) error {
 	if err != nil {
 		return err
 	}
-	if hash != r.SHA256 {
-		return errors.New("local probe profile changed")
+	if hash != r.SHA256 || r.PackageDigest != s.ApprovedDigest {
+		return errors.New("local probe profile or package changed")
 	}
 	data, err = s.Read(r.Marker)
 	if err != nil {
@@ -236,7 +226,7 @@ func probe(s local.Store, id string) error {
 	if err != nil {
 		return errors.New("synthetic probe unavailable")
 	}
-	r := receipt{Profile: id, SHA256: hash, HarnessVersion: "unknown: not probed", Registration: "unknown: not inspected", At: time.Now().UTC().Format(time.RFC3339), Marker: marker, Synthetic: markerSummary, Points: map[string]point{}}
+	r := receipt{Profile: id, SHA256: hash, PackageDigest: s.ApprovedDigest, HarnessVersion: "unknown: not probed", Registration: "unknown: not inspected", At: time.Now().UTC().Format(time.RFC3339), Marker: marker, Synthetic: markerSummary, Points: map[string]point{}}
 	for name, floor := range floors {
 		r.Points[name] = point{"UNPROVEN", "safe isolated host probe unavailable", floor}
 	}
@@ -253,7 +243,7 @@ func state(s local.Store) (receipt, error) {
 		return receipt{}, err
 	}
 	var r receipt
-	if err = json.Unmarshal(data, &r); err != nil || !validID.MatchString(r.Profile) {
+	if err = local.DecodeJSON(data, &r); err != nil || !validID.MatchString(r.Profile) {
 		return receipt{}, errors.New("invalid probe receipt")
 	}
 	_, hash, err := load(s, r.Profile)
@@ -263,6 +253,8 @@ func state(s local.Store) (receipt, error) {
 	why := "safe isolated host probe unavailable"
 	if hash != r.SHA256 {
 		why = "profile changed"
+	} else if r.PackageDigest != s.ApprovedDigest {
+		why = "package changed"
 	}
 	// Local receipts are not an authenticated host proof and can never grant authority.
 	r = receipt{Points: map[string]point{}, HarnessVersion: "unknown: not probed", Registration: "unknown: not inspected", Synthetic: "unverified", Bindings: unknownBindings(), Channels: unprovenChannels(why)}

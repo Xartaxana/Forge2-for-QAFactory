@@ -7,11 +7,17 @@ import (
 	"io"
 	"sort"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
 	"factory/tools/local"
 )
+
+type missingDestination struct{}
+
+func (missingDestination) Error() string { return "refused: name --to <ticket> or --about <words>" }
+func (missingDestination) ExitCode() int { return 2 }
 
 func refile(s local.Store, id, to, about string, hasTo, hasAbout bool) (Request, error) {
 	var result Request
@@ -19,7 +25,7 @@ func refile(s local.Store, id, to, about string, hasTo, hasAbout bool) (Request,
 		return result, invalid("refused: the session that leads the request files it outside the launch")
 	}
 	if !hasTo && !hasAbout {
-		return result, invalid("refused: name --to <ticket> or --about <words>")
+		return result, missingDestination{}
 	}
 	if hasAbout && (!utf8.ValidString(about) || len(about) > 200 || strings.IndexFunc(about, unicode.IsControl) >= 0) {
 		return result, invalid("refused: about needs a few words, at most 200 bytes")
@@ -65,47 +71,97 @@ func refileLocked(s local.Store, id, to, about string, hasTo, hasAbout bool) (Re
 	return r, err
 }
 
-type ticketState struct {
-	ticket, about string
-	order         int
+type activity struct {
+	at   time.Time
+	line int
 }
 
-func projectRequests(events []event) map[string]ticketState {
-	requests := map[string]ticketState{}
+func (a activity) newer(b activity) bool {
+	return a.at.After(b.at) || a.at.Equal(b.at) && a.line > b.line
+}
+
+type requestState struct {
+	Request
+	last      activity
+	about     string
+	aboutLine int
+}
+
+type history struct {
+	requests map[string]*requestState
+	open     map[string]string
+}
+
+// Project one snapshot. Filing and session changes follow line order, even
+// when a clock moved backwards. Times only rank the resulting tickets.
+func projectRequests(events []event) history {
+	h := history{requests: map[string]*requestState{}, open: map[string]string{}}
 	for i, e := range events {
-		switch e.Kind {
-		case "free_start":
-			requests[e.Request] = ticketState{ticket: e.Ticket, order: i}
-		case "free_refile":
-			v, ok := requests[e.Request]
-			if !ok {
-				continue
-			}
-			v.ticket = e.Ticket
-			if e.About != "" {
-				v.about = e.About
-			}
-			v.order = i
-			requests[e.Request] = v
+		v := h.apply(e, i+1)
+		if v == nil {
+			continue
+		}
+		stamp := activity{e.At.UTC(), i + 1}
+		if stamp.newer(v.last) {
+			v.last = stamp
 		}
 	}
-	return requests
+	return h
 }
 
-// OpenTickets returns journal-only tickets that currently hold requests.
+func (h history) apply(e event, line int) *requestState {
+	v := h.requests[e.Request]
+	switch e.Kind {
+	case "free_start":
+		v = &requestState{Request: Request{e.Request, e.Ticket, e.TicketBy}}
+		h.requests[e.Request] = v
+		h.open[e.Session] = e.Request
+	case "free_refile":
+		if v == nil {
+			return nil
+		}
+		v.Ticket = e.Ticket
+		if e.About != "" {
+			v.about, v.aboutLine = e.About, line
+		}
+	case "path_end":
+		if h.open[e.Session] != e.Request {
+			return nil
+		}
+		delete(h.open, e.Session)
+	}
+	return v
+}
+
+type ticketState struct {
+	Ticket
+	last      activity
+	aboutLine int
+}
+
+func (h history) tickets() map[string]ticketState {
+	latest := map[string]ticketState{}
+	for _, r := range h.requests {
+		v := latest[r.Ticket]
+		if r.last.newer(v.last) {
+			v.ID, v.Date, v.last = r.Ticket, r.last.at.Format(time.DateOnly), r.last
+		}
+		if r.aboutLine > v.aboutLine {
+			v.About, v.aboutLine = r.about, r.aboutLine
+		}
+		latest[r.Ticket] = v
+	}
+	return latest
+}
+
+// OpenTickets returns currently filed requests grouped by their last ticket.
+// Story folders remain unknown until the story record reader is available.
 func OpenTickets(s local.Store) ([]Ticket, error) {
 	events, err := read(s)
 	if err != nil {
 		return nil, err
 	}
-	requests := projectRequests(events)
-	latest := map[string]ticketState{}
-	for _, v := range requests {
-		old, ok := latest[v.ticket]
-		if !ok || v.order > old.order {
-			latest[v.ticket] = v
-		}
-	}
+	latest := projectRequests(events).tickets()
 
 	names, err := held(s, nil)
 	if err != nil {
@@ -113,7 +169,7 @@ func OpenTickets(s local.Store) ([]Ticket, error) {
 	}
 	for _, name := range names {
 		if _, ok := latest[name]; !ok {
-			latest[name] = ticketState{ticket: name, about: "unknown", order: -1}
+			latest[name] = ticketState{Ticket: Ticket{ID: name, About: "unknown", Date: "unknown"}}
 		}
 	}
 	var states []ticketState
@@ -121,16 +177,33 @@ func OpenTickets(s local.Store) ([]Ticket, error) {
 		states = append(states, v)
 	}
 	sort.Slice(states, func(i, j int) bool {
-		if states[i].order == states[j].order {
-			return states[i].ticket < states[j].ticket
+		if states[i].last == states[j].last {
+			return states[i].ID < states[j].ID
 		}
-		return states[i].order > states[j].order
+		return states[i].last.newer(states[j].last)
 	})
 	result := make([]Ticket, 0, len(states))
 	for _, v := range states {
-		result = append(result, Ticket{v.ticket, v.about})
+		result = append(result, v.Ticket)
 	}
 	return result, nil
+}
+
+// String preserves the whole ticket and date under the 100-byte list cap.
+func (t Ticket) String() string {
+	about := t.About
+	if about == "" {
+		about = "no words recorded"
+	}
+	line := fmt.Sprintf("%s %s: %s", t.ID, t.Date, about)
+	if len(line) <= 100 {
+		return line
+	}
+	line = line[:97]
+	for !utf8.ValidString(line) {
+		line = line[:len(line)-1]
+	}
+	return line + "..."
 }
 
 func options(args []string, allowed map[string]bool) (map[string]string, error) {
@@ -192,11 +265,7 @@ func runTickets(s local.Store, args []string, out io.Writer) error {
 		return err
 	}
 	for _, t := range tickets {
-		about := t.About
-		if about == "" {
-			about = "no words recorded"
-		}
-		if _, err = fmt.Fprintf(out, "%s: %s\n", t.ID, about); err != nil {
+		if _, err = fmt.Fprintln(out, t.String()); err != nil {
 			return err
 		}
 	}
@@ -212,21 +281,26 @@ func printRequests(s local.Store, ticket string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	h := projectRequests(events)
 	for _, e := range events {
 		if e.Kind != "free_start" {
 			continue
 		}
-		r, ok := current(events, e.Request)
-		if !ok || r.Ticket != ticket {
+		r := h.requests[e.Request]
+		if r.Ticket != ticket {
 			continue
 		}
 		status := "ended"
 		if strings.HasPrefix(e.Session, "printed:") {
 			status = "unknown"
-		} else if openRequest(events, e.Session) == e.Request {
+		} else if h.open[e.Session] == e.Request {
 			status = "open"
 		}
-		if _, err = fmt.Fprintf(out, "%s %s %s\n", e.Request, e.At, status); err != nil {
+		line := fmt.Sprintf("%s %s %s", e.Request, e.At.UTC().Format(time.RFC3339Nano), status)
+		if r.about != "" {
+			line += " " + r.about
+		}
+		if _, err = fmt.Fprintln(out, line); err != nil {
 			return err
 		}
 	}

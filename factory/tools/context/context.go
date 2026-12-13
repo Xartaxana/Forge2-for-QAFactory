@@ -112,7 +112,7 @@ func render(s local.Store) (*bytes.Buffer, error) {
 		return nil, err
 	}
 	fmt.Fprint(&b, known)
-	fmt.Fprintln(&b, "you write as: session. Inspect with factory knowledge applicable. Record reusable observations with factory knowledge add --text <fact> --source found:<source> --by session --applies all --scope project.")
+	fmt.Fprintln(&b, "you write as: session. Inspect with factory knowledge applicable, factory knowledge list and factory knowledge get <key>. For verified changes use factory knowledge set or factory knowledge stale with the source. Record reusable observations with factory knowledge add --text <fact> --source found:<source> --by session --applies all --scope project.")
 	fmt.Fprintln(&b, "Send the final path to factory collect path on stdin as JSON with steps containing action, read and optional gap. Use factory collect words for optional local feedback.")
 	if err := pointer(&b, s.Package, index); err != nil {
 		return nil, err
@@ -128,7 +128,10 @@ func ticket(s local.Store, args []string, b *bytes.Buffer) error {
 		request, err = journal.ReadRequest(s, args[2])
 		verb = "reprinted"
 	} else {
-		story := os.Getenv("FACTORY_STORY")
+		story, present := os.LookupEnv("FACTORY_STORY")
+		if len(args) == 1 && present && story == "" {
+			return errors.New("FACTORY_STORY is empty: name a ticket or unset the variable")
+		}
 		if len(args) == 3 {
 			story = args[2]
 		}

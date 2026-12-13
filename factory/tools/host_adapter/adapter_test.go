@@ -332,3 +332,44 @@ func TestHookTable(t *testing.T) {
 		t.Fatal("missing hook points")
 	}
 }
+
+func TestBindingAndSessionIntegrity(t *testing.T) {
+	s := store(t)
+	if err := probe(s, "fixture-one"); err != nil {
+		t.Fatal(err)
+	}
+	s.ApprovedDigest = strings.Repeat("a", 64)
+	if Checked(s) == nil {
+		t.Fatal("prior package receipt survived an upgrade")
+	}
+	if err := probe(s, "fixture-one"); err != nil {
+		t.Fatal(err)
+	}
+	if err := Checked(s); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("FACTORY_HOST_PROFILE", "fixture-two")
+	if Checked(s) == nil {
+		t.Fatal("probe for a different profile accepted")
+	}
+	t.Setenv("FACTORY_HOST_PROFILE", "fixture-one")
+	for _, bad := range []string{"a\nb", "printed:fake", "unknown", strings.Repeat("x", 257)} {
+		t.Setenv("FIXTURE_SESSION_ID", bad)
+		if _, err := Session(s); err == nil {
+			t.Fatal("invalid session accepted")
+		}
+	}
+	data, err := s.Read("host-probe.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"Profile", "profile"} {
+		tampered := append([]byte(`{"`+key+`":"fixture-two",`), data[1:]...)
+		if err = s.Write("host-probe.json", tampered); err != nil {
+			t.Fatal(err)
+		}
+		if Checked(s) == nil {
+			t.Fatal("ambiguous probe accepted")
+		}
+	}
+}
