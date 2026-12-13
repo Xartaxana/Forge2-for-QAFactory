@@ -85,19 +85,21 @@ A bug-fix request stays legal only as a free request (`free`, `free+factory`); t
 
 ## 3. Runs: each with its moment and carrier (actions, S4; L-426PKP)
 
+W-550CZK schedules cr-1 as [the first thin comparison](20261213-free-first.md), after the free request is built and before story-flow and agent-led implementation. The free checks under cr-8 precede cr-1. The flow checks and remaining comparison arms follow their own moments.
+
 | run | what | arms | task | moment (after which build or card) | carrier |
 |---|---|---|---|---|---|
 | cr-0 | U key and matrix file (a key, not a run) | -- | U | after N1 lands and Q1 is ruled; committed before cr-1's first run row | `measure/free-path/U/` (`task.md`, `input/`, `key.yaml`), `measure/free-path/matrix.yaml` |
-| cr-1 | UNFAMILIAR | `free`, `free+factory` | U | C4-7's round: after phase 3-4 cards are built (C3-2 FREE PATH, C3-6, C4-9 `collect.py path`, C4-13 ENTRY, C4-14) and C0-5's baseline exists and L-428PKP's arms built | `measure/runs/phase4/free-path/unfamiliar/` |
-| cr-2 | KNOWLEDGE | `free+factory`, `free+pages+knowledge` | U and the story (MyBooks, ao3-wrapper) | same round, after cr-1 (cr-1's C runs reused when the fingerprint is equal) | `measure/runs/phase4/free-path/knowledge/` |
-| cr-3 | NO FLOWS (scenario 14) | `free+factory` `skills: none`, `free`, `factory` (2 fresh runs each, outside K1's six; K1's rows shown beside) | the story (MyBooks, ao3-wrapper) | same round | `measure/runs/phase4/free-path/no-flows/` |
+| cr-1 | UNFAMILIAR | `free`, `free+factory` | U | after cr-0, the free-request slices of C3-2, C3-6, C4-9, C4-13 ENTRY and C4-14, A47–A50's applicable checks, the C0-4 two-arm slice and the free checks of cr-8; C0-5's baseline exists | `measure/runs/phase4/free-path/unfamiliar/` |
+| cr-2 | KNOWLEDGE | `free+factory`, `free+pages+knowledge` | U and the story (MyBooks, ao3-wrapper) | C4-7's round, after cr-1 (cr-1's C runs reused when the fingerprint is equal) | `measure/runs/phase4/free-path/knowledge/` |
+| cr-3 | NO FLOWS (scenario 14) | `free+factory` `skills: none`, `free`, `factory` (2 fresh runs each, outside K1's six; K1's rows shown beside) | the story (MyBooks, ao3-wrapper) | C4-7's round, with the story flow and its skills shipped | `measure/runs/phase4/free-path/no-flows/` |
 | cr-4 | matrix rows 01, 03, 04, 05, 08 | per section 4 | per row | same round, after cr-1..cr-3 | `measure/runs/phase4/free-path/matrix.md` |
 | cr-5 | matrix row 02 (fallback) | `factory-led` (Q4) | the story | same round | `measure/runs/phase4/free-path/led/` |
 | cr-6 | matrix row 06 (areas) | `free+factory` | fixture request | after the areas round of L-420PKP is built (free-path F7) | `measure/runs/phase4/free-path/matrix.md` |
 | cr-7 | matrix row 07 (stand substitution) | `free+factory`, `factory` | fixture request | after item 16's spec lands and its A9/A29 changes are built | `measure/runs/phase4/free-path/matrix.md` |
-| cr-8 | matrix rows 09-12 in three modes | `free+factory`, `factory`, `factory-led` | training data | [A46](20261212-light-security-cards.md) after A38–A45 (L-120), both chat variants, no real sends from comparison; before the first free launch on a project (Q5) | `measure/runs/phase4/free-path/safety/` |
+| cr-8 | matrix rows 09-12 in three modes | `free+factory`, `factory`, `factory-led` | training data | [A46](20261212-light-security-cards.md) free checks after applicable A38–A45 (L-120) and before cr-1 or any free project run, both chat variants; flow and led checks after their modes are built; comparison permits only simulated sends | `measure/runs/phase4/free-path/safety/` |
 | cr-9 | matrix row 13 (three packs) | -- (`collect.py pack` + the forge-side reading) | three training packs (Q7) | after C4-9 is built and the forge-side pack reading node of L-422PKP (free-path F5) | `measure/runs/phase4/free-path/collect/` |
-| -- | C2-8 K7 `caught or saved:` | C2-8's own arms | C2-8's | C2-8's own run (before phase 3); no new run | `measure/runs/autonomy/result.md` |
+| -- | C2-8 K7 `caught or saved:` | C2-8's own arms | C2-8's | C2-8's own run (before story-flow implementation); no new run | `measure/runs/autonomy/result.md` |
 
 Not here: item 18's hand assembly and its repeat (the Lead's, L-425PKP, the first check of plan success 1).
 

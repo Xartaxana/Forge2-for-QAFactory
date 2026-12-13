@@ -6,7 +6,9 @@ Sections 1 and 4 here hold for part 3b too.
 
 **Adds:** bodies of the 16 cards the frame index (section 4) marks `P3`; forks F41-F43 (F40, F44 dropped: answered by N4, N7); frame gaps. **Rests on:** frame 1 (invariants, variety walk; bodies add no axis, F42 touches axis 11, held by table|role), 2a-2g, 3, 6.
 
-**Order** (frame 4: phase 3 after phase 1 and C2-8; phase 4 after 2 and 3; all owns disjoint, so cards run in parallel against the frame contracts with fixture data from the cards they wait for):
+**Free request first (W-550CZK).** Deliver the free assignment, craft pointer and PDCA via C2-1 and the FREE PATH part of C3-2. Deliver the project knowledge and task capabilities used without a launch, the free path reporting and protections under their existing owners. No stage table, story route or agent-led flow is a dependency of this entry. [First comparison](20261213-free-first.md) uses the complete free request. A27 remains the later story measurement.
+
+**Order for the flow portions** (frame 4: phase 3 after phase 1 and C2-8; phase 4 after 2 and 3; all owns disjoint, so cards run in parallel against the frame contracts with fixture data from the cards they wait for):
 - Phase 3: C3-1 first (every reader loads the record). Then C3-2, C3-6, C3-7, C3-8 in parallel; C3-3 after C3-2 and C3-8 (stage rows name rule ids; G3.1 reads kinds); C3-4 and C3-5 after C3-1, in parallel with C3-3.
 - Phase 4: C4-5, C4-6, C4-3, C4-4, C4-8 in parallel; C4-1 after C4-5 (launch line), C4-6 (journal), C4-3 (`ask.py`); C4-2 after C4-1 (same launch road); C4-7 last.
 
