@@ -1,3 +1,4 @@
+# card: C1-9
 """Find suppression comments in Python and markers in factory Go (C1-9)."""
 from collections import Counter
 import io

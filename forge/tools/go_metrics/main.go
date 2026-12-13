@@ -1,3 +1,4 @@
+// card: C1-9
 // C1-9: Go cyclomatic complexity, exact CRAP and statement coverage.
 package main
 

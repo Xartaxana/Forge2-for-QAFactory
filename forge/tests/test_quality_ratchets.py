@@ -1,3 +1,4 @@
+# card: C1-9
 """C1-9 suppression and dead-code ratchets."""
 import json
 import contextlib
