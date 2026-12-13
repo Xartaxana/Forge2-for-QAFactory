@@ -22,6 +22,7 @@ GATES, VIEWS = "factory/data/gate-rules.yaml", "factory/data/dashboard.yaml"  # 
 ROWS, KEYS = "forge/mechanisms.json", ("protects", "origin", "cost", "pays", "detector", "skip")  # the six answers, in the tree
 TESTS = ("forge/tests/**/*.py", "factory/tests/**/*.py")
 PRODUCT = tuple(d + "/**/*.py" for d in ("forge/tools", "forge/hooks", "factory/tools", "factory/hooks", "measure/tools")) + ("forge/hooks/git/*",)
+GO_ROOTS = ("factory/tools/", "factory/hooks/", "factory/cmd/")
 
 
 def check_rows(data):
@@ -66,6 +67,8 @@ def items(root, rev, out=str):
     if VIEWS in names:  # t-2128 G10 (the Lead): no view:<id> counter yet, so its rows would pass unseen
         raise ratchets.Refuse("%s: view rows not counted (B16 residual: no view:<id> counter)" % VIEWS)
     found = {ratchets.encode(f) for f in names if any(glob(f, p) for p in MECH)}
+    found |= {ratchets.encode(f.rsplit("/", 1)[0]) for f in names
+              if f.endswith(".go") and f.startswith(GO_ROOTS)}
     return found | hooks(root, rev, out) | ids(root, rev, "forge/ci-jobs.json", "ci:") | ids(root, rev, GATES, "gate:", "rows")
 
 
@@ -194,7 +197,10 @@ def raised(old, rows):
 
 def figure(root):
     try:  # N17: never a verdict, so an unreadable test or hook file (a binary blob) is n/a, not exit 2 (t-1992 N1)
-        t, p = (sum(nonblank(root, f) for f in ratchets.files_of(root, g)) for g in (TESTS, PRODUCT))
+        go = ratchets.files_of(root, ("factory/**/*.go",))
+        tests = ratchets.files_of(root, TESTS) + [f for f in go if f.endswith("_test.go")]
+        product = ratchets.files_of(root, PRODUCT) + [f for f in go if f.startswith(GO_ROOTS) and not f.endswith("_test.go")]
+        t, p = (sum(nonblank(root, f) for f in files) for files in (tests, product))
     except ratchets.Refuse as exc:
         return "tests: n/a lines, product: n/a lines (ratio n/a: %s)" % exc
     return "tests: %d lines, product: %d lines (ratio %s)" % (t, p, "%.2f" % (t / p) if p else "n/a")

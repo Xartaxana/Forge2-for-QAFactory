@@ -184,6 +184,8 @@ def test_files_absent(tmp_path):
     ({"factory/tools/x.py": "# runs PyTest\nr = 'pytestish'\n", "factory/data/d.yaml": "r: pytest\n"}, [], 1,
      "factory/tools/x.py:1", "x.py:2"),
     ({"factory/hooks/h": "a = 'pytest'\n"}, [], 1, "factory/hooks/h:1", "d.yaml"),
+    ({"factory/cmd/x/main.go": "package main // PyTest\n"}, [], 1, "factory/cmd/x/main.go:1", None),
+    ({"forge/factory-build.json": '{"out":"factory/bin"}', "factory/bin/x": b"\xff"}, [], 0, "", "factory/bin/x"),
     ({"factory/tools/j.py": "def run_pytest(): pass\n"}, [], 1, "j.py:1", None),
     ({"factory/tools/j.py": "x = 'pytest3'\n"}, [], 1, "j.py:1", None),
     *[({"factory/tools/c.py": src}, [], 1, "c.py:1", None)  # t-1992 N5: camelCase steps and an acronym's end
@@ -202,6 +204,20 @@ def test_universality(tmp_path, files, allow, code, has, hasnt):
     put(tmp_path, dict(names(allow), **files))
     c, o = run(uni, tmp_path)
     assert c == code and all(h in o for h in (has if isinstance(has, tuple) else (has,))) and (hasnt is None or hasnt not in o), o
+
+
+# expected from: C1-9 K5: each Go package folder owes a mechanism row and tests do not count as product
+def test_go_packages(tmp_path_factory):
+    files = {"factory/tools/a/a.go": "package a\n\nfunc a() {}\n", "factory/cmd/b/main.go": "package main\n",
+             "factory/tools/a/a_test.go": "package a\n\nfunc TestA() {}\n", "factory/other_test.go": "package factory\n"}
+    g, shas, _ = world(tmp_path_factory, [("base", budg(B)), ("go", files)])
+    found = sz.items(g, "HEAD")
+    assert {"factory/tools/a", "factory/cmd/b"} <= found
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output):
+        assert sz.owed(g, shas[0], print) == 1
+    assert "factory/tools/a" in output.getvalue() and "factory/cmd/b" in output.getvalue()
+    assert sz.figure(g) == "tests: 3 lines, product: 3 lines (ratio 1.00)"
 
 
 # expected from: hardcode guard spec N1 keys K1-K4 and section 2 (marker form, paired rule, roots); W-540PKP
@@ -235,6 +251,7 @@ def test_universality_planted(tmp_path):
     shutil.copytree(os.path.join(here, "factory"), tmp_path / "factory")
     doc = json.load(open(os.path.join(here, "forge/universality-names.json")))
     put(tmp_path, {"forge/universality-names.json": json.dumps(dict(doc, basis=dict(doc["basis"], python=uni.basis()["python"])))})
+    shutil.copyfile(os.path.join(here, "forge/factory-build.json"), tmp_path / "forge/factory-build.json")
     want = set()
     for kind in uni.FORMS:
         for root in uni.NAME_ROOTS + (uni.DATA_ROOT,):
