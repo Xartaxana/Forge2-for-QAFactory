@@ -197,6 +197,7 @@ def test_files_absent(tmp_path):
     ({"factory/tools/y.py": "a = 1\n"}, [row("y")], 2, "found nothing", None),
     ({"factory/tools/y.py": "a = 1\n"}, [row("y"), row("y")], 2, "duplicate", None),
     ({"factory/notes.md": "ok\nzh \u0436\n"}, [], 1, "factory/notes.md:2", None),
+    ({"factory/plant.PNG": b"\x89PNG\x00\xff"}, [], 0, "listed: 1 files not judged (binary): factory/plant.PNG", "cannot parse"),  # L-423PKP
     ({"factory/bad.txt": b"\xff\xfe\x00x"}, [], 1, "new: factory/bad.txt cannot parse", None),  # t-1998 F2 (Lead Q3): 1, as crap
     ({"factory/bad.txt": b"\xff", "factory/notes.md": "zh \u0436\n"}, [], 1, ("factory/bad.txt", "factory/notes.md:1"), None),
 ])

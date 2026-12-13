@@ -126,9 +126,12 @@ def scan(root, a, data):
         if not isinstance(build, dict) or build.get("out") != "factory/bin":
             raise ratchets.Refuse("%s: expected factory/bin as the binary directory" % config)
         files = [f for f in files if not f.startswith(build["out"] + "/")]
+    skipped = [f for f in files if ratchets.is_binary(f)]  # L-423PKP: by suffix only; a NUL file with a text suffix stays red
+    files = [f for f in files if f not in skipped]
     found, broken, read = ratchets.parse_all(root, files, lambda rel, text: file_scan(rxs, kinds, rel, text), ratchets.utf8_of)
     return ratchets.Scan([h for hs, _, _ in found for h in hs], broken, len(files), read, lines=[],
-                         red=[c for _, cs, _ in found for c in cs], green=[g for _, _, gs in found for g in gs])
+                         red=[c for _, cs, _ in found for c in cs],
+                         green=[g for _, _, gs in found for g in gs] + ["listed: " + ratchets.listed_row(skipped)] * bool(skipped))
 
 
 def names_removed(old, data):
