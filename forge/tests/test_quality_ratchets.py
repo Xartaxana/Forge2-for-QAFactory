@@ -17,6 +17,12 @@ import suppress_ratchet as suppress
 import vulture_ratchet as vulture
 
 
+@pytest.fixture(autouse=True)
+def isolate_fixture_root(monkeypatch):
+    # These temporary source trees have no Git history from the Actions checkout.
+    monkeypatch.delenv("FORGE_BASE", raising=False)
+
+
 def run(tool, root, *args):
     output = io.StringIO()
     with contextlib.redirect_stdout(output):
