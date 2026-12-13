@@ -39,3 +39,5 @@
 {"ts": "2026-12-13T07:25:18Z", "task": "t-10257AMX", "event": "dispatch", "by": "lead", "note": "role:designer handle:a43e29ec4e8d19104 node: L-430PKP"}
 {"ts": "2026-12-13T07:36:39Z", "task": "t-10257AMX", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 255101 of 250000 spend 9518304"}
 {"ts": "2026-12-13T07:39:33Z", "task": "t-10258AMX", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 258454 of 250000 spend 13520258"}
+{"ts": "2026-12-13T07:41:03Z", "task": "t-10257AMX", "event": "return", "by": "lead", "note": "designer draft returned; size by wc -c: 38130 B under 40,000; forks ruled in forge/specs/20261213-dashboard-seams.md; critic next"}
+{"ts": "2026-12-13T07:41:03Z", "task": "t-10258AMX", "event": "return", "by": "lead", "note": "designer draft returned; size by wc -c: 38554 B under 40,000; forks ruled in forge/specs/20261213-dashboard-seams.md; critic next"}
