@@ -4,7 +4,7 @@
 13 December 2026. **Partial, reduced coverage.** The offline CLI checks passed on Linux amd64 with Go 1.26.12. This evidence does not establish host isolation or readiness to run cr-1.
 
 - Factory source fingerprint `15e4ef5480ab0ce62f5f4c3ef6e30db22b3886de281957b551252df0018f4c6e`.
-- Local six-target package SHA-256 `b059f4bf0145757461c88fe39cd567ad6090df8336cfda4dede833d8d0795a1c`. This identifies the measured build only.
+- Local six-target package SHA-256 `3033430a69e85c5a20763f4aa3309e090b88948f0f4adbd93517363254b78e52`. This identifies the measured build only.
 - [Runner](smoke.py) and [sanitized transcript](observations.txt). On an independently verified build, use `python -B smoke.py --binary <absolute-path-to-linux-amd64-factory> --approved-digest <digest>`. The runner creates temporary projects and retains them for inspection. No model or live service is launched.
 
 Each project received nine cases. The policy API had adjacent tests, including a failing control. The simulated claims UI had a separate test directory and no runner. Both local receiver snapshots detected an allowed change and returned to their starting state after reset. All 18 cases passed on the measured build. The protected product and test files, files outside the work directory, host entry and release stayed unchanged. Each project recorded eight concurrent requests with distinct tickets, request and session IDs. Reprinting and refused launches left the journal unchanged.

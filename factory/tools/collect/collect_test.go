@@ -127,6 +127,8 @@ func TestRunPathAndWords(t *testing.T) {
 
 func TestPathFailuresAndRelativePage(t *testing.T) {
 	s := fixture(t)
+	// Runner checkout and temp directory may be on different volumes.
+	t.Chdir(s.Project)
 	page := filepath.Join(s.Package, "craft", "test-code.md")
 	rel, err := filepath.Rel(mustGetwd(t), page)
 	if err != nil {

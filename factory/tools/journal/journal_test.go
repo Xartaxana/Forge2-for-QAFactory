@@ -174,10 +174,10 @@ func TestSessionAndValidation(t *testing.T) {
 
 func TestBrokenLinesAndAmbiguousNames(t *testing.T) {
 	s := store(t)
-	for _, name := range []string{"abc", "ABC"} {
-		if err := os.MkdirAll(filepath.Join(s.Work, "stories", name), 0700); err != nil {
-			t.Fatal(err)
-		}
+	// Keep the two spellings in different stores on case-insensitive filesystems.
+	mustStart(t, s, "abc")
+	if err := os.MkdirAll(filepath.Join(s.Work, "stories", "ABC"), 0700); err != nil {
+		t.Fatal(err)
 	}
 	if _, err := Start(s, "Abc"); err == nil {
 		t.Fatal("ambiguity accepted")
@@ -384,7 +384,12 @@ func TestUntrustedJournalCannotLeak(t *testing.T) {
 			}
 		}
 	}
-	for _, name := range []string{"secret-token", "bad\nname"} {
+	// Use a C1 control permitted in filenames even on Windows.
+	const unsafeName = "bad\u0085name"
+	if safeTicket(s, "bad\nname") {
+		t.Fatal("accepted newline in ticket")
+	}
+	for _, name := range []string{"secret-token", unsafeName} {
 		if err = os.MkdirAll(filepath.Join(s.Work, "stories", name), 0700); err != nil {
 			t.Fatal(err)
 		}
@@ -393,7 +398,7 @@ func TestUntrustedJournalCannotLeak(t *testing.T) {
 	if err = Run(s, []string{"tickets"}, &out); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(out.String(), "secret-token") || strings.Contains(out.String(), "bad\nname") {
+	if strings.Contains(out.String(), "secret-token") || strings.Contains(out.String(), unsafeName) {
 		t.Fatal(out.String())
 	}
 }
