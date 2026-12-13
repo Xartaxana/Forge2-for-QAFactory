@@ -1,2 +1,4 @@
 {"ts": "2026-12-13T06:15:43Z", "task": "t-10248AMX", "event": "prepare", "by": "lead", "note": "prepared: scout t-10248AMX", "issued": true, "role": "scout", "dod": "`none -- a read-only digest; complete when each of the six questions has an answer or a not-found with its trail`"}
 {"ts": "2026-12-13T06:16:00Z", "task": "t-10248AMX", "event": "dispatch", "by": "lead", "note": "role:scout handle:a59067af36472e30d"}
+{"ts": "2026-12-13T06:22:21Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-13T06:22:31Z", "task": "t-10248AMX", "event": "accept", "by": "architect", "note": "scout digest accepted by its trail: six questions covered; spot-checked 48 catalogue ids and five cost_capture.py symbols; trail line on task_at matched by my own read; saved: forge/specs/recon/20261213-t-10248AMX-old-dashboard-map.md"}
