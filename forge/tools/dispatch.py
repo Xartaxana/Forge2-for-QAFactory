@@ -477,8 +477,8 @@ def read_text(root, rel):  # (text, None) or (None, reason): the one byte reader
     if not os.path.exists(p) or os.path.isdir(p) or os.path.getsize(p) > READ_MAX:
         return None, "absent, not read" if not os.path.exists(p) else "a directory, not read" if os.path.isdir(p) else "over 1 MiB, not read"
     try:
-        raw = open(p, "rb").read()
-        return (raw.decode("utf-8-sig"), None) if b"\0" not in raw[:8192] else (None, "not text, not read")
+        # the one binary-suffix predicate (L-423PKP); a non-UTF-8 file is still "not text"
+        return (None, "not text, not read") if ratchets.is_binary(rel) else (open(p, "rb").read().decode("utf-8-sig"), None)
     except (OSError, ValueError):
         return None, "not text, not read"
 
@@ -570,9 +570,8 @@ def context_lines(root, owns, bases, all_=False):
         r = rel_owns(bases, e)
         (pre if r is None else rels).append("context: %s: not inside the root, not read" % raw if r is None else r + (" (new)" if new else ""))
     try:
-        import ratchets
         names, why = ratchets.tree_names(root, "HEAD"), ""
-    except Exception as exc:  # noqa: BLE001 -- Refuse, OSError or no import: said, the rest still prints
+    except Exception as exc:  # noqa: BLE001 -- Refuse or OSError: said, the rest still prints
         names, why = None, "readers not listed: %s" % exc
     sha = (journal.git_text(root, ["rev-parse", "--short=8", "HEAD"])[0] or "not read").strip()
     body = pre + ["mechanism: " + mechanism_paths(rels, root)] + ([why] if names is None else reader_lines(root, rels, names, all_))
