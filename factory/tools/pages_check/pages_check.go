@@ -206,7 +206,7 @@ func validateIndex(index Index, fail func(string, ...any), checkText func(string
 	for _, field := range []struct{ name, value string }{
 		{"rule", index.Common.Rule}, {"manifesto_goal", index.Common.ManifestoGoal},
 		{"critic_read_when", index.Common.CriticReadWhen}, {"path_line", index.Common.PathLine},
-		{"entry_line", index.Common.EntryLine}, {"pilot_path_suffix", index.Common.PilotPathSuffix}, {"path_collect_suffix", index.Common.PathCollectSuffix},
+		{"entry_line", index.Common.EntryLine}, {"path_collect_suffix", index.Common.PathCollectSuffix},
 	} {
 		if strings.TrimSpace(field.value) == "" {
 			fail("common %s is empty", field.name)

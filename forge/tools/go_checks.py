@@ -67,7 +67,7 @@ def cognitive_args(root):
         row = data["rows"]["go_cognitive"]
         limit = row["ceiling"]
         if row["unit"] == "limit" and type(limit) is int and limit >= 0:
-            return ["-test=false", "-over", str(limit), "."]
+            return ["-test=false", "-exact-recursion", "-over", str(limit), "."]
     except (KeyError, TypeError):
         pass
     raise ratchets.Refuse("go_cognitive requires an integer limit >= 0")

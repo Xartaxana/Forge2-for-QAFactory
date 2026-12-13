@@ -20,7 +20,7 @@ func fixture(t *testing.T) (string, Index, string) {
 			t.Fatal(err)
 		}
 	}
-	idx := Index{Schema: "craft-pages/1", Common: Common{HowCheckedHead: "Check these:", SelfCheckOpen: "Ask yourself:", SelfCheckClose: "Say what remains open.", CriticCriteria: []string{"common criterion"}, ReadWhenHead: "Read:", CriticReadWhen: "review", Rule: "rule", ManifestoGoal: "goal", PathLine: "path", EntryLine: "entry", PilotPathSuffix: "pilot", PathCollectSuffix: "collect"}, Actions: []Action{{ID: "work", Text: "do work"}}, Pages: []Page{{ID: "one", File: "factory/craft/one.md", Title: "One", ReadWhen: []string{"work"}, Statements: []string{"refs:A1"}, CriticCriteria: []string{"page criterion"}}}}
+	idx := Index{Schema: "craft-pages/1", Common: Common{HowCheckedHead: "Check these:", SelfCheckOpen: "Ask yourself:", SelfCheckClose: "Say what remains open.", CriticCriteria: []string{"common criterion"}, ReadWhenHead: "Read:", CriticReadWhen: "review", Rule: "rule", ManifestoGoal: "goal", PathLine: "path", EntryLine: "entry", PathCollectSuffix: "collect"}, Actions: []Action{{ID: "work", Text: "do work"}}, Pages: []Page{{ID: "one", File: "factory/craft/one.md", Title: "One", ReadWhen: []string{"work"}, Statements: []string{"refs:A1"}, CriticCriteria: []string{"page criterion"}}}}
 	for _, g := range []struct {
 		prefix string
 		max    int
@@ -58,7 +58,6 @@ func TestRun(t *testing.T) {
 		{"valid", "", nil},
 		{"bad schema", "invalid index schema", func(i *Index, p *string) { i.Schema = "wrong" }},
 		{"empty header", "common read_when_head is empty", func(i *Index, p *string) { i.Common.ReadWhenHead = "" }},
-		{"empty pilot suffix", "common pilot_path_suffix is empty", func(i *Index, p *string) { i.Common.PilotPathSuffix = "" }},
 		{"empty collect suffix", "common path_collect_suffix is empty", func(i *Index, p *string) { i.Common.PathCollectSuffix = "" }},
 		{"empty actions", "index has no actions", func(i *Index, p *string) { i.Actions = nil }},
 		{"invalid UTF-8 page", "not UTF-8", func(i *Index, p *string) { *p += string([]byte{0xff}) }},

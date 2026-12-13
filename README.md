@@ -9,10 +9,9 @@ From the repository root with the Go toolchain in [factory/go.mod](factory/go.mo
 ```sh
 cd factory
 go run ./cmd/factory pages_check
-go run ./cmd/factory context --free
 ```
 
-The context is an instruction for the agent. It reads no project knowledge file yet, starts no session and saves no ticket or path. The agent checks authorized project sources and reports any missing facts or permissions. A live comparison still requires the project and safety checks in the linked plan.
+For a free request follow [START](factory/START.md) in a clean session on an approved sanitized copy. The installed CLI checks the package against an independently approved digest, reads project observations, issues a request ID and ticket, and saves the path and feedback locally. The probe checks a local marker only. Live host controls and budget enforcement remain unverified. The first comparison still requires the safety evidence in the linked plan.
 
 After changing critic criteria in [the index](factory/data/craft-pages.yaml), run `go run ./cmd/factory pages_check --write-how-checked` from the same directory and review the diff. The command keeps each page's handwritten self-check.
 

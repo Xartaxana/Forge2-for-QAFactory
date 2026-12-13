@@ -19,7 +19,6 @@ type Common struct {
 	Rule              string   `json:"rule"`
 	ManifestoGoal     string   `json:"manifesto_goal"`
 	PathLine          string   `json:"path_line"`
-	PilotPathSuffix   string   `json:"pilot_path_suffix"`
 	PathCollectSuffix string   `json:"path_collect_suffix"`
 	EntryLine         string   `json:"entry_line"`
 }

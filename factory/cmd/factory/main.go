@@ -10,7 +10,10 @@ import (
 	"path/filepath"
 	"slices"
 
+	"factory/tools/collect"
 	"factory/tools/context"
+	"factory/tools/journal"
+	"factory/tools/knowledge"
 	pagescheck "factory/tools/pages_check"
 )
 
@@ -24,7 +27,12 @@ func commands() []command {
 	return []command{
 		{"version", "version", version},
 		{"pages_check", "pages_check [--write-how-checked]", checkPages},
-		{"context", "context --free", freeContext},
+		{"install", "install --digest | --project <folder> --trust-sha256 <approved digest> [--after-cut]", installPackage},
+		{"host_adapter", "host_adapter list | probe --profile <id> | probe_state | register --print", adapter},
+		{"context", "context --free [--story <ticket> | --request <id>]", freeContext},
+		{"knowledge", "knowledge add | get | set | stale | list | applicable", project(knowledge.Run, false)},
+		{"journal", "journal tickets | refile --request <id> --to <ticket>", project(journal.Run, true)},
+		{"collect", "collect path | words", project(collect.Run, true)},
 	}
 }
 
@@ -37,16 +45,10 @@ func checkPages(root string, args []string, out io.Writer) int {
 }
 
 func freeContext(root string, args []string, out io.Writer) int {
-	if !slices.Equal(args, []string{"--free"}) {
+	if !context.ValidArgs(args) {
 		return usage(out)
 	}
-	if err := context.Free(root, out); err != nil {
-		if _, writeErr := fmt.Fprintln(out, "Cannot load free context:", err); writeErr != nil {
-			fmt.Fprintln(os.Stderr, "Cannot report context error:", writeErr)
-		}
-		return 1
-	}
-	return 0
+	return project(context.Run, true)(root, args, out)
 }
 
 func usage(out io.Writer) int {

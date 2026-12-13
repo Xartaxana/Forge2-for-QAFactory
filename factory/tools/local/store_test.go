@@ -1,0 +1,92 @@
+// card: C3-1, C4-15
+
+package local
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+// Expected from C3-1, C4-15: exclusive creation and append under one lock.
+// A failed change releases its own lock and leaves all other writers alone.
+func TestChange(t *testing.T) {
+	s := Store{Work: t.TempDir(), Wait: -time.Second}
+	const name = "requests/test.jsonl"
+	failure := errors.New("missing data")
+	if err := s.Locked(name, func() error {
+		if err := s.Locked(name, func() error { return nil }); !errors.Is(err, ErrBusy) {
+			t.Fatal(err)
+		}
+		return failure
+	}); !errors.Is(err, failure) {
+		t.Fatal(err)
+	}
+	if err := s.Locked(name, func() error { return s.Append(name, []byte("first")) }); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Create(name, []byte("overwrite")); !errors.Is(err, os.ErrExist) {
+		t.Fatal(err)
+	}
+	if err := s.Append(name, []byte("second")); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := s.Read(name); err != nil || string(data) != "first\nsecond" {
+		t.Fatalf("history changed: %q %v", data, err)
+	}
+	if err := s.Write(name, []byte("new")); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := s.Read(name); err != nil || string(data) != "new" {
+		t.Fatal(string(data), err)
+	}
+}
+
+func TestBoundaries(t *testing.T) {
+	s := Store{Work: t.TempDir(), Redact: func(v string) string { return strings.ReplaceAll(v, "private", "<secret>") }}
+	if s.Check("private") == nil || s.Check("\x00") == nil || s.Check("ok") != nil {
+		t.Fatal("invalid text handling")
+	}
+	for _, p := range []string{"", "..", "factory /file", "loose./x", "../escape", "a/../b", "x:y", "factory/bin/tool", "factory.previous/x", "x\\y"} {
+		if err := s.Write(p, nil); err == nil {
+			t.Fatal(p)
+		}
+	}
+	if err := s.Create("file", nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Write("file/child", nil); err == nil {
+		t.Fatal("not a directory")
+	}
+	if _, err := s.Read("."); err == nil {
+		t.Fatal("directory read")
+	}
+	if err := (Store{Work: filepath.Join(s.Work, "file")}).Create("x", nil); err == nil {
+		t.Fatal("bad root")
+	}
+	if err := os.Symlink("file", filepath.Join(s.Work, "link")); err != nil {
+		t.Skip(err)
+	}
+	if _, err := s.Read("link"); err == nil {
+		t.Fatal("read through link")
+	}
+	if err := s.Write("link", nil); err == nil {
+		t.Fatal("overwrote a link")
+	}
+}
+
+func TestReplacedWork(t *testing.T) {
+	s := Store{Work: t.TempDir()}
+	original, err := os.Stat(s.Work)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.WorkInfo = original
+	s.Work = t.TempDir()
+	if err = s.Write("test", nil); err == nil {
+		t.Fatal("different work root accepted")
+	}
+}

@@ -1,0 +1,1 @@
+{"version":1,"keys":[{"key":"ticket_prefix","default":"LOCAL","absent_means":"LOCAL, printed assigned","asked_when":"never","source_must_be":"person","since":1,"readers":["journal"]}]}

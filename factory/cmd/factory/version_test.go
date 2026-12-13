@@ -45,7 +45,7 @@ func TestCommands(t *testing.T) {
 		{"version extra", 2, "usage:"},
 		{"pages_check", 0, ""},
 		{"pages_check --write", 2, "usage:"},
-		{"context --free", 0, "requirements.md"},
+		{"context --free", 1, "no root"},
 		{"context", 2, "usage:"},
 		{"context --free --stage", 2, "usage:"},
 		{"", 2, "usage:"},
@@ -57,7 +57,7 @@ func TestCommands(t *testing.T) {
 	}
 	t.Setenv("FACTORY_KIND", "worker")
 	var out bytes.Buffer
-	if code := run(root, []string{"context", "--free"}, &out); code != 1 || !strings.Contains(out.String(), "Cannot load free context:") {
+	if code := run(root, []string{"context", "--free"}, &out); code != 1 || !strings.Contains(out.String(), "FACTORY_KIND") {
 		t.Fatalf("launch refusal: %d %s", code, out.String())
 	}
 }

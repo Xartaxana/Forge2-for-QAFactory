@@ -73,7 +73,7 @@ def test_checks(tmp_path, monkeypatch, check, mod, extra, returncode, output, ex
             assert "@v" in a[2] and k["env"]["GOBIN"] != str(factory)
             return subprocess.CompletedProcess(a, 0, "", "")
         if check == "cognitive":
-            assert a[1:] == ["-test=false", "-over", "13", "."]
+            assert a[1:] == ["-test=false", "-exact-recursion", "-over", "13", "."]
         if check == "crap" and a[0] == "go":
             return subprocess.CompletedProcess(a, 0, "", "")
         if check == "fuzz" and "-list" in a and returncode:
