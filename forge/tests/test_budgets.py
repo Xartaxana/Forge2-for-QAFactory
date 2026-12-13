@@ -218,6 +218,7 @@ def test_go_packages(tmp_path_factory):
         assert sz.owed(g, shas[0], print) == 1
     assert "factory/tools/a" in output.getvalue() and "factory/cmd/b" in output.getvalue()
     assert sz.figure(g) == "tests: 3 lines, product: 3 lines (ratio 1.00)"
+    assert sz.measure(g, {"paths": ["factory/**/*.go"], "unit": "nonblank_lines"}) == 3
 
 
 # expected from: hardcode guard spec N1 keys K1-K4 and section 2 (marker form, paired rule, roots); W-540PKP

@@ -1,3 +1,5 @@
+// card: C1-8
+
 // Command factory runs the tools shipped with the QA factory.
 package main
 

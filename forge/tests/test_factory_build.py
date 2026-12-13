@@ -1,3 +1,4 @@
+# card: C1-8
 """C1-8: release identity, tracked bytes, mode, and local freshness."""
 import json
 import contextlib

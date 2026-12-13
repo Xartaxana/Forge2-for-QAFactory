@@ -1,3 +1,5 @@
+// card: C1-8
+
 package main
 
 import (

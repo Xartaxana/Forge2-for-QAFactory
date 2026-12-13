@@ -1,3 +1,5 @@
+// card: C2-1
+
 // Package pagescheck validates the craft page index and generated checks.
 package pagescheck
 

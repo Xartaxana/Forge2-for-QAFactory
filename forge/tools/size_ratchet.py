@@ -17,7 +17,7 @@ import ratchets
 REL = "forge/budgets.json"
 UNITS = ("bytes", "nonblank_lines", "rows", "limit", "mechanisms", "kept")
 MECH = ("forge/tools/*.py", "forge/hooks/*.py", "factory/tools/*.py", "factory/hooks/*.py", "measure/tools/*.py", "forge/hooks/git/*",
-        "forge/*.json", "forge/*.yaml", "factory/data/*.yaml")
+        "forge/*.json", "forge/*.yaml", "factory/data/*.yaml", ".github/workflows/release.yml")
 GATES, VIEWS = "factory/data/gate-rules.yaml", "factory/data/dashboard.yaml"  # JSON rows with `id` (frame 2c, count_rows)
 ROWS, KEYS = "forge/mechanisms.json", ("protects", "origin", "cost", "pays", "detector", "skip")  # the six answers, in the tree
 TESTS = ("forge/tests/**/*.py", "factory/tests/**/*.py")
@@ -157,7 +157,7 @@ def measure(root, row):
     """The row's value, or None when no file of its paths exists."""
     if row["unit"] == "mechanisms":
         return len(items(root, "HEAD", print))
-    files = ratchets.files_of(root, row["paths"])
+    files = [f for f in ratchets.files_of(root, row["paths"]) if not f.endswith("_test.go")]
     if not files:
         return None
     each = {"bytes": lambda f: os.path.getsize(os.path.join(root, f)), "nonblank_lines": lambda f: nonblank(root, f), "kept": lambda f: kept(root, f)}

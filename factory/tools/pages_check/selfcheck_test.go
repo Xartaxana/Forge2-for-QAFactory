@@ -1,3 +1,5 @@
+// card: C2-1
+
 package pagescheck
 
 import (

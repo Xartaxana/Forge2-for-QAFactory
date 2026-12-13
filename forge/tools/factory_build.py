@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# card: C1-8
 """Build factory executables and judge release binaries (C1-8)."""
 import hashlib
 import importlib.machinery
