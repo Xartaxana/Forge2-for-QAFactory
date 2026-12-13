@@ -438,3 +438,9 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   PDCA spec (R10 defers to t52, one carrier); F10 the mark line on stderr. Build: applied 31, witness PASS on the
   build. Left to the Lead after the plan critic: FACTORY.md section 2, one sentence on the reviewer's tokens. W-552PKP
   is recorded with scope forge though it decides a factory scheme; the store is append-only, so this line is its note.
+
+## L-4 carried rows dropped (owner W-551PKP, 12.12.2026)
+
+- FO-47, FO-48, FO-74, FO-51, FO-1089, FO-1105, FR-63: verdict `dropped`, carrier none, removed from the `carry:` lines
+  of CLAUDE.md, forge/COORDINATOR.md, .claude/agents/critic.md and .claude/agents/scout.md. The rule-cuts gate reads the
+  `rule-cut:` lines of the commit that records this section. FO-1121 stays carried and goes to L-437PKP (W-553PKP).
