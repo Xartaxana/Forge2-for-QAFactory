@@ -253,7 +253,7 @@ def test_context_no_owns_is_exit_2(wa, capsys):  # R7: no --owns
 @pytest.fixture(scope="module")
 def wb(tmp_path_factory):
     k = (1 << 20) - len(doc("never a", ""))  # the docstring file is exactly 1 MiB, and one byte more
-    files = {"big/at.py": doc("never a", "x" * k), "big/over.py": doc("never a", "x" * (k + 1)), "bin0.md": b"a\0b", "syn.py": "def (:\n", "bom.py": b"\xef\xbb\xbf" + doc("never a"),
+    files = {"big/at.py": doc("never a", "x" * k), "big/over.py": doc("never a", "x" * (k + 1)), "bin0.png": b"a\0b", "syn.py": "def (:\n", "bom.py": b"\xef\xbb\xbf" + doc("never a"),
              "forge/tools/t.py": doc(), "factory/RULES.md": "x", "forge/bin.md": b"a\0b", "forge/cp.md": b"\xff\xfe", "forge/gone.md": "x"}
     w = world(tmp_path_factory, files)
     os.remove(w + "/forge/gone.md")
@@ -264,7 +264,7 @@ def wb(tmp_path_factory):
     (["../x.py"], "context: ../x.py: not inside the root, not read"), (["forge/tools"], "mechanism: forge/tools (MECHANISM, MECH)"),
     (["factory"], "mechanism: factory (MECHANISM, MECH)"), ([".", "forge/tools/t.py"], "mechanism: . (MECHANISM, MECH), forge/tools/t.py (MECHANISM, MECH)"),
     ([".", "forge/tools/t.py"], "readers: .: 0 outside owns"), (["big/at.py"], "invariants: big/at.py: never a"), (["big/over.py"], "invariants: big/over.py: over 1 MiB, not read"),
-    (["bin0.md"], "invariants: bin0.md: not text, not read"), (["syn.py"], "invariants: syn.py: not parsed: "), (["bom.py"], "invariants: bom.py: never a"),
+    (["bin0.png"], "invariants: bin0.png: not text, not read"), (["syn.py"], "invariants: syn.py: not parsed: "), (["bom.py"], "invariants: bom.py: never a"),
     (["forge/gone.md"], "invariants: forge/gone.md: absent, not read"), (["forge/tools"], "invariants: forge/tools: a directory, not read"),
     (["forge/tools/t.py"], "readers: 3 files not read (absent, binary, not UTF-8 or over 1 MiB): "),
 ])
