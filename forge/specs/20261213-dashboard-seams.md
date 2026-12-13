@@ -36,6 +36,8 @@ Reviews: `forge/specs/reviews/20261213-free-request-ticket-review-r1.md` (1a), `
 | 1a r1 fix F10: start-load offset (RULES, Writing factory code) | (a) the addition stands without an offset: the owner approved adding this text with a bound (plan success 4, W-559AMX, W-560AMX); named to her in the PR | nothing in the `--free` output was found to remove; the bound replaces the offset |
 | 1a r1 fix F11: reach of `printed:<id>` | (a) per process: a line-writing process with no profile id stores the id it prints; 1b's exit-check line prints its one id only when the profile has none | no id carried on later commands (D-69AMX) |
 | 1a size | spec split by the Lead: part A `forge/specs/20261213-free-request-ticket-spec-cards.md` (part3b pairs d1-a2), part B the rest; text unchanged | the 40,000-byte draft cap |
+| joint re-review r3 B1: a flow begun from a free request never got a stage 1 row | the critic's replacements (a)-(d) applied verbatim by the Lead to 1b (BOUNDS, m35, N6 and N2 tests); each OLD hit once | `story_start` becomes the start of the flow's stages on its timeline |
+| joint re-review r3 B2: the transcript search matches a bare id | dropped: the error is in the safe direction (a reprint in another session leaves the request `unmeasured: ambiguous`, never wrong), and the replacement would fix printed key forms for five commands the specs do not define; the N1 builder settles the printed form under its own test | no wrong figure is possible; a key form chosen here would be a second design |
 
 ## Still true from the plan
 
