@@ -254,7 +254,7 @@ def test_context_no_owns_is_exit_2(wa, capsys):  # R7: no --owns
 def wb(tmp_path_factory):
     k = (1 << 20) - len(doc("never a", ""))  # the docstring file is exactly 1 MiB, and one byte more
     files = {"big/at.py": doc("never a", "x" * k), "big/over.py": doc("never a", "x" * (k + 1)), "bin0.png": b"a\0b", "syn.py": "def (:\n", "bom.py": b"\xef\xbb\xbf" + doc("never a"),
-             "forge/tools/t.py": doc(), "factory/RULES.md": "x", "forge/bin.md": b"a\0b", "forge/cp.md": b"\xff\xfe", "forge/gone.md": "x"}
+             "forge/tools/t.py": doc(), "factory/RULES.md": "x", "forge/bin.png": b"a\0b", "forge/cp.md": b"\xff\xfe", "forge/gone.md": "x"}
     w = world(tmp_path_factory, files)
     os.remove(w + "/forge/gone.md")
     return w
