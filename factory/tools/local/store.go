@@ -166,7 +166,18 @@ func (s Store) Locked(name string, change func() error) error {
 		if err != nil {
 			return err
 		}
-		defer func() { err = errors.Join(err, r.Remove(p)) }()
+		defer func() { err = errors.Join(err, releaseLock(r, p)) }()
 		return change()
 	})
+}
+
+// Unpublish the shared name before deletion. On Windows a deleted name
+// can remain unavailable to exclusive creates while other handles close.
+// Only remove this owner's retired file, never a successor's live lock.
+func releaseLock(r *os.Root, name string) error {
+	retired := name + "." + rand.Text() + ".retired"
+	if err := r.Rename(name, retired); err != nil {
+		return err
+	}
+	return r.Remove(retired)
 }

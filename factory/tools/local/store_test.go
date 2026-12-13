@@ -90,3 +90,47 @@ func TestReplacedWork(t *testing.T) {
 		t.Fatal("different work root accepted")
 	}
 }
+
+// Expected from C4-6: a reader of the previous lock must not block a
+// new owner from creating the same name or change what that reader sees.
+func TestReleaseWithOutstandingReader(t *testing.T) {
+	dir := t.TempDir()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := root.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+	const name = "journal.lock"
+	if err = fresh(root, name, []byte("first")); err != nil {
+		t.Fatal(err)
+	}
+	old, err := root.Open(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := old.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+	if err = releaseLock(root, name); err != nil {
+		t.Fatal(err)
+	}
+	if err = fresh(root, name, []byte("next")); err != nil {
+		t.Fatal(err)
+	}
+	var first [5]byte
+	if _, err = old.ReadAt(first[:], 0); err != nil || string(first[:]) != "first" {
+		t.Fatal(string(first[:]), err)
+	}
+	if data, err := root.ReadFile(name); err != nil || string(data) != "next" {
+		t.Fatal(string(data), err)
+	}
+	if err = releaseLock(root, "missing"); err == nil {
+		t.Fatal("missing lock ignored")
+	}
+}
