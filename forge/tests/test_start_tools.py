@@ -366,7 +366,10 @@ def test_cards_line_and_cap(tmp_path, monkeypatch):  # expected from: card L-438
     assert "cards to close or note: 1: L-1 (last accept t-1 2026-12-02)" in text and "merged branches on origin: unknown" in text
     assert text.index("merged branches") < text.index("cards to close") < text.index("neighbours:")  # after worktrees, before neighbours
     assert sst.cards_text(root, [])[1] == "cards to close or note: 0 [cut: names; python -B forge/tools/worklist.py unclosed]"
-    p = {"boot": "b" * 7200, "bad": None, "check": "", "work": "", "now": "n", "last": "l", "snap": "s", "open": "OPENFULL", "git": "g",
+    p = {"boot": "", "bad": None, "check": "", "work": "", "now": "n", "last": "l", "snap": "s", "open": "OPENFULL", "git": "g",
          "old": ("", ""), "wt": ("", ""), "field": "f", "hooks": "h", "mb": ("M" * 400, "[cut: merged]"), "cc": ("C" * 400, "[cut: cards]")}
+    base = sst.emitted(sst.render(p, -1))  # N2: boot sized from a measured render, so the full text overflows CAP by a fixed 200 B whatever REFUSED/WHERE weigh
+    p["boot"] = "b" * (sst.CAP - base + 200 - 1)  # -1: the newline the join adds once boot is non-empty
+    assert sst.emitted(sst.render(p, -1)) == sst.CAP + 200
     got = sst.fit(p)  # F9: the two lines go BEFORE the open list (cut 1), so the open list is whole here
     assert "[cut: merged]" in got and "[cut: cards]" in got and "MMMM" not in got and "OPENFULL" in got
