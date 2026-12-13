@@ -228,10 +228,12 @@ def plan_key_ok(root, key):
 
 
 def text_lines(root, rel):
-    """The lines of one file, or None when it cannot be read; keys are ASCII, so a non-UTF-8 file is still judged."""
+    """The lines of one file, or None when it cannot be read. Keys are ASCII: a UTF-16 file with a BOM (LE or BE) is decoded as UTF-16,
+    any other file as UTF-8, both with errors replaced, so a UTF-16 file without a BOM is judged as replaced bytes (its ASCII is not seen)."""
     try:
         with open(os.path.join(root, rel), "rb") as fh:
-            return fh.read().decode("utf-8", "replace").split("\n")
+            raw = fh.read()
+        return raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8", "replace").split("\n")
     except OSError:
         return None
 

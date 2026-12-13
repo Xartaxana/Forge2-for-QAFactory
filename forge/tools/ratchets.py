@@ -18,7 +18,7 @@ import sys
 import tokenize
 import warnings
 
-import words  # the owner-words registry reader (B3); words imports ratchets back, but only inside rule_files (a late import), so the top-level graph has no cycle
+import words  # the owner-words registry reader (B3); words imports ratchets back, but only inside rule_files and citation_findings (late imports), so the top-level graph has no cycle
 
 TOOL_VERSION = "1"
 ROOTS = ("factory", "forge/tools", "forge/hooks", "measure/tools")  # the C1-3 roots (crap, lint, clone)
