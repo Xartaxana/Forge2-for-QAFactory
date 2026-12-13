@@ -29,6 +29,24 @@ import go_checks  # noqa: E402
     ("vet", "module x", "", 0, "", 0, "0 findings"),
     ("test", "module x", "", 1, "FAIL x", 1, "FAIL x"),
     ("test", "module x", "", 0, "ok x coverage: 0.0%", 0, "coverage: 0.0%"),
+    ("race", "module x", "", 1, "WARNING: DATA RACE", 1, "DATA RACE"),
+    ("fuzz", "module x", "", 0, "PASS", 2, "FuzzRenderPage missing"),
+    ("fuzz", "module x", "", 1, "oracle rejected input", 1, "oracle rejected"),
+    ("windows", "module x", "", 0, "ok", 0, "0 findings"),
+    ("windows", "module x", "linux", 0, "ok", 2, "native Windows required"),
+    ("dead", "module x", "", 0, "unreachable func: unused", 1, "unreachable"),
+    ("dead", "module x", "install", 1, "offline", 2, "offline"),
+    ("clone", "module x", "", 0, "a.go:1: duplicate of b.go:2", 1, "duplicate of"),
+    ("staticcheck", "module x", "", 1, "unused (U1000)", 1, "U1000"),
+    ("errcheck", "module x", "", 1, "ignored error", 1, "ignored error"),
+    ("errcheck", "module x", "", 1, "", 2, "without a report"),
+    ("cognitive", "module x", "", 1, "16 main over", 1, "16 main over"),
+    ("cognitive", "module x", "", 0, "", 0, "0 findings"),
+    ("cognitive", "module x", "invalid", 0, "", 2, "go_cognitive requires"),
+    ("crap", "module x", "", 0, "go-crap: 0 findings", 0, "0 findings"),
+    ("crap", "module x", "", 1, "go-crap: 1 findings", 1, "1 findings"),
+    ("crap", "module x", "", 2, "missing profile", 2, "missing profile"),
+    ("crap", "module x", "", 0, "", 2, "invalid metrics result"),
     ("test", "module x", "missing", 0, "", 2, "go absent"),
     ("mod", "", "no_mod", 0, "", 2, "go.mod absent"),
 ])
@@ -41,10 +59,25 @@ def test_checks(tmp_path, monkeypatch, check, mod, extra, returncode, output, ex
         (factory / "main.go").write_text("package main", encoding="utf-8")
     if extra == "sum":
         (factory / "go.sum").write_text("x", encoding="utf-8")
+    if check == "windows":
+        monkeypatch.setattr(sys, "platform", "linux" if extra == "linux" else "win32")
+    if check in ("cognitive", "crap"):
+        (tmp_path / "forge").mkdir()
+        budget = '{"rows":{"go_cognitive":{"unit":"limit","ceiling":13}}}'
+        (tmp_path / "forge/budgets.json").write_text("{}" if extra == "invalid" else budget, encoding="utf-8")
     monkeypatch.setattr(go_checks.shutil, "which", lambda _: None if extra == "missing" else "go")
-    def command(*a, **k):
+    def command(a, **k):
         if extra == "no_tool":
             raise OSError("missing")
+        if a[:2] == ["go", "install"] and extra != "install":
+            assert "@v" in a[2] and k["env"]["GOBIN"] != str(factory)
+            return subprocess.CompletedProcess(a, 0, "", "")
+        if check == "cognitive":
+            assert a[1:] == ["-test=false", "-over", "13", "."]
+        if check == "crap" and a[0] == "go":
+            return subprocess.CompletedProcess(a, 0, "", "")
+        if check == "fuzz" and "-list" in a and returncode:
+            return subprocess.CompletedProcess(a, 0, "FuzzRenderPage\n", "")
         return subprocess.CompletedProcess(a, returncode, output, "")
     monkeypatch.setattr(go_checks.subprocess, "run", command)
     buf = io.StringIO()

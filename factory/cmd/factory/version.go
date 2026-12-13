@@ -14,6 +14,8 @@ func version(_ string, args []string, out io.Writer) int {
 	if len(args) != 0 {
 		return usage(out)
 	}
-	fmt.Fprintln(out, "factory source", source)
+	if _, err := fmt.Fprintln(out, "factory source", source); err != nil {
+		return 1
+	}
 	return 0
 }

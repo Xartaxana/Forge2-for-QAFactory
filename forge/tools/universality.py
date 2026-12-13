@@ -113,13 +113,8 @@ def file_scan(rxs, kinds, rel, text):
     return sites, red, ["default: %s %s -> %s" % (at, t, door) for k, t, at, door, _ in hits if door]
 
 
-def scan(root, a, data):
-    """The sites, the red findings and the `default:` lines, as one Scan. ratchets.parse_all reads and counts the files
-    (t-1998 F2): a file that is not UTF-8 or cannot be read is a red `cannot parse` finding (exit 1), the others kept."""
-    names = check_names(data.get("names"))
-    kinds = {w.strip().lower(): k for k, ws in names.items() for w in ws}
-    forms = [w for k in FORMS for w in names.get(k, ())]
-    rxs, files = (pattern(w for ws in names.values() for w in ws), pattern(forms) if forms else None), ratchets.files_of(root, SCOPE)
+def source_files(root):
+    files = ratchets.files_of(root, SCOPE)
     config = "forge/factory-build.json"
     if os.path.isfile(os.path.join(root, config)):
         build = ratchets.read_json(os.path.join(root, config), config)
@@ -127,7 +122,17 @@ def scan(root, a, data):
             raise ratchets.Refuse("%s: expected factory/bin as the binary directory" % config)
         files = [f for f in files if not f.startswith(build["out"] + "/")]
     skipped = [f for f in files if ratchets.is_binary(f)]  # L-423PKP: by suffix only; a NUL file with a text suffix stays red
-    files = [f for f in files if f not in skipped]
+    return [f for f in files if f not in skipped], skipped
+
+
+def scan(root, a, data):
+    """The sites, the red findings and the `default:` lines, as one Scan. ratchets.parse_all reads and counts the files
+    (t-1998 F2): a file that is not UTF-8 or cannot be read is a red `cannot parse` finding (exit 1), the others kept."""
+    names = check_names(data.get("names"))
+    kinds = {w.strip().lower(): k for k, ws in names.items() for w in ws}
+    forms = [w for k in FORMS for w in names.get(k, ())]
+    rxs = pattern(w for ws in names.values() for w in ws), pattern(forms) if forms else None
+    files, skipped = source_files(root)
     found, broken, read = ratchets.parse_all(root, files, lambda rel, text: file_scan(rxs, kinds, rel, text), ratchets.utf8_of)
     return ratchets.Scan([h for hs, _, _ in found for h in hs], broken, len(files), read, lines=[],
                          red=[c for _, cs, _ in found for c in cs],

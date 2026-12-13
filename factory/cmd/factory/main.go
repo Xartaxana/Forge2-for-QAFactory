@@ -41,7 +41,9 @@ func freeContext(root string, args []string, out io.Writer) int {
 		return usage(out)
 	}
 	if err := context.Free(root, out); err != nil {
-		fmt.Fprintln(out, "Cannot load free context:", err)
+		if _, writeErr := fmt.Fprintln(out, "Cannot load free context:", err); writeErr != nil {
+			fmt.Fprintln(os.Stderr, "Cannot report context error:", writeErr)
+		}
 		return 1
 	}
 	return 0
@@ -49,7 +51,9 @@ func freeContext(root string, args []string, out io.Writer) int {
 
 func usage(out io.Writer) int {
 	for _, c := range commands() {
-		fmt.Fprintln(out, "usage: factory", c.usage)
+		if _, err := fmt.Fprintln(out, "usage: factory", c.usage); err != nil {
+			return 2
+		}
 	}
 	return 2
 }

@@ -73,17 +73,7 @@ func TestFreeRejectsUnavailableInputs(t *testing.T) {
 		{"unknown action", original, bytes.Replace(index, []byte(`"find-requirements",`), []byte(`"unknown-action",`), 1)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			root := t.TempDir()
-			if err := os.Mkdir(filepath.Join(root, "data"), 0700); err != nil {
-				t.Fatal(err)
-			}
-			for name, data := range map[string][]byte{"assignments.yaml": tc.assignments, "craft-pages.yaml": tc.index} {
-				if data != nil {
-					if err := os.WriteFile(filepath.Join(root, "data", name), data, 0600); err != nil {
-						t.Fatal(err)
-					}
-				}
-			}
+			root := inputRoot(t, tc.assignments, tc.index)
 			var out bytes.Buffer
 			if err := Free(root, &out); err == nil {
 				t.Fatal("expected error")
@@ -93,6 +83,22 @@ func TestFreeRejectsUnavailableInputs(t *testing.T) {
 			}
 		})
 	}
+}
+
+func inputRoot(t *testing.T, assignments, index []byte) string {
+	t.Helper()
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "data"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	for name, data := range map[string][]byte{"assignments.yaml": assignments, "craft-pages.yaml": index} {
+		if data != nil {
+			if err := os.WriteFile(filepath.Join(root, "data", name), data, 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	return root
 }
 
 type failedWriter struct{}
@@ -124,10 +130,14 @@ func unsetKind(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
+		var err error
 		if had {
-			_ = os.Setenv("FACTORY_KIND", old)
+			err = os.Setenv("FACTORY_KIND", old)
 		} else {
-			_ = os.Unsetenv("FACTORY_KIND")
+			err = os.Unsetenv("FACTORY_KIND")
+		}
+		if err != nil {
+			t.Error(err)
 		}
 	})
 }
@@ -144,9 +154,13 @@ func TestPathsFromOtherWorkingDirectory(t *testing.T) {
 	if err := Free(root, &out); err != nil {
 		t.Fatal(err)
 	}
-	want, err := filepath.Rel(working, filepath.Join(root, "craft", "test-design.md"))
+	working, err = filepath.EvalSymlinks(working)
 	if err != nil {
 		t.Fatal(err)
+	}
+	want := filepath.Join(root, "craft", "test-design.md")
+	if relative, err := filepath.Rel(working, want); err == nil {
+		want = relative
 	}
 	if !strings.Contains(out.String(), filepath.ToSlash(want)) {
 		t.Fatalf("missing usable path %q", want)

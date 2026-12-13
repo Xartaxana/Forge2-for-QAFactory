@@ -40,13 +40,17 @@ type Index struct {
 }
 
 // ReadIndex reads the JSON-formatted YAML index from the factory directory.
-func ReadIndex(root string) (Index, error) {
+func ReadIndex(root string) (result Index, resultErr error) {
 	var index Index
 	r, err := os.OpenRoot(root)
 	if err != nil {
 		return index, err
 	}
-	defer r.Close()
+	defer func() {
+		if closeErr := r.Close(); resultErr == nil && closeErr != nil {
+			resultErr = closeErr
+		}
+	}()
 	b, err := r.ReadFile("data/craft-pages.yaml")
 	if err != nil {
 		return index, err
@@ -82,20 +86,25 @@ func PagePath(file string) (string, bool) {
 }
 
 // Run validates the complete index and all pages before changing any page.
-func Run(root string, write bool, out io.Writer) int {
+func Run(root string, write bool, out io.Writer) (status int) {
 	index, err := ReadIndex(root)
 	if err != nil {
-		fmt.Fprintf(out, "error: %v\n", err)
-		return 1
+		return reportFailure(out, "error: %v\n", err)
 	}
 	r, err := os.OpenRoot(root)
 	if err != nil {
-		fmt.Fprintf(out, "error: %v\n", err)
-		return 1
+		return reportFailure(out, "error: %v\n", err)
 	}
-	defer r.Close()
+	defer func() {
+		if r.Close() != nil {
+			status = 1
+		}
+	}()
 	bad := false
-	fail := func(format string, args ...any) { bad = true; fmt.Fprintf(out, "error: "+format+"\n", args...) }
+	fail := func(format string, args ...any) {
+		bad = true
+		reportFailure(out, "error: "+format+"\n", args...)
+	}
 	checkText := func(where, s string) {
 		if strings.TrimSpace(s) == "" {
 			fail("%s is empty", where)
@@ -107,13 +116,7 @@ func Run(root string, write bool, out io.Writer) int {
 	validateIndex(index, fail, checkText)
 	actions := map[string]bool{}
 	used := map[string]bool{}
-	for _, a := range index.Actions {
-		if a.ID == "" || actions[a.ID] {
-			fail("empty or duplicate action id %q", a.ID)
-		}
-		actions[a.ID] = true
-		checkText("action "+a.ID, a.Text)
-	}
+	validateActions(index.Actions, actions, fail, checkText)
 	homes := map[string][]string{}
 	expected, allowed := statementIDs()
 	add := func(id, home string) {
@@ -132,12 +135,30 @@ func Run(root string, write bool, out io.Writer) int {
 	}
 	for _, c := range checker.changes {
 		if e := r.WriteFile(c.name, []byte(c.text), c.mode); e != nil {
-			fmt.Fprintf(out, "error: writing %s: %v\n", c.name, e)
-			return 1
+			return reportFailure(out, "error: writing %s: %v\n", c.name, e)
 		}
 	}
-	fmt.Fprintln(out, "pages check: ok")
+	if _, err := fmt.Fprintln(out, "pages check: ok"); err != nil {
+		return 1
+	}
 	return 0
+}
+
+func reportFailure(out io.Writer, format string, args ...any) int {
+	if _, err := fmt.Fprintf(out, format, args...); err != nil {
+		fmt.Fprintln(os.Stderr, "Cannot report page error:", err)
+	}
+	return 1
+}
+
+func validateActions(items []Action, actions map[string]bool, fail func(string, ...any), checkText func(string, string)) {
+	for _, a := range items {
+		if a.ID == "" || actions[a.ID] {
+			fail("empty or duplicate action id %q", a.ID)
+		}
+		actions[a.ID] = true
+		checkText("action "+a.ID, a.Text)
+	}
 }
 
 // statementIDs returns the digest's required IDs and optional amendments.
@@ -206,25 +227,7 @@ func validatePages(pages []Page, actions, used, files map[string]bool, add func(
 	ids := map[string]bool{}
 	fail := c.fail
 	for _, p := range pages {
-		if p.ID == "" || ids[p.ID] {
-			fail("empty or duplicate page id %q", p.ID)
-		}
-		ids[p.ID] = true
-		if strings.TrimSpace(p.Title) == "" {
-			fail("page %s has empty title", p.ID)
-		}
-		if len(p.ReadWhen) == 0 {
-			fail("page %s has empty read_when", p.ID)
-		}
-		for _, a := range p.ReadWhen {
-			if !actions[a] {
-				fail("page %s names unknown action %q", p.ID, a)
-			}
-			used[a] = true
-		}
-		for _, s := range p.Statements {
-			add(s, "page "+p.ID)
-		}
+		validatePageMetadata(p, ids, actions, used, add, fail)
 		name, ok := PagePath(p.File)
 		if !ok {
 			fail("page %s has invalid file %q", p.ID, p.File)
@@ -239,6 +242,28 @@ func validatePages(pages []Page, actions, used, files map[string]bool, add func(
 		}
 		files[name] = true
 		c.checkFile(p, name)
+	}
+}
+
+func validatePageMetadata(p Page, ids, actions, used map[string]bool, add func(string, string), fail func(string, ...any)) {
+	if p.ID == "" || ids[p.ID] {
+		fail("empty or duplicate page id %q", p.ID)
+	}
+	ids[p.ID] = true
+	if strings.TrimSpace(p.Title) == "" {
+		fail("page %s has empty title", p.ID)
+	}
+	if len(p.ReadWhen) == 0 {
+		fail("page %s has empty read_when", p.ID)
+	}
+	for _, a := range p.ReadWhen {
+		if !actions[a] {
+			fail("page %s names unknown action %q", p.ID, a)
+		}
+		used[a] = true
+	}
+	for _, s := range p.Statements {
+		add(s, "page "+p.ID)
 	}
 }
 
@@ -264,7 +289,9 @@ func (c *pageChecker) checkFile(p Page, name string) {
 	}
 	rendered, warnings, e := renderPage(string(b), c.common, p.CriticCriteria)
 	for _, w := range warnings {
-		fmt.Fprintf(c.out, "warning: page %s: %s\n", p.ID, w)
+		if _, err := fmt.Fprintf(c.out, "warning: page %s: %s\n", p.ID, w); err != nil {
+			c.fail("writing warning: %v", err)
+		}
 	}
 	if e != nil {
 		fail("page %s: %v", p.ID, e)

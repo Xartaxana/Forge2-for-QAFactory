@@ -1,0 +1,340 @@
+// C1-9: Go cyclomatic complexity, exact CRAP and statement coverage.
+package main
+
+import (
+	"bufio"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io"
+	"math/big"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+type limits struct{ crap, cyclomatic, coverage int }
+type row struct {
+	Unit    string `json:"unit"`
+	Ceiling *int   `json:"ceiling"`
+	Floor   *int   `json:"floor"`
+}
+type position struct{ line, col int }
+type block struct {
+	start, end        position
+	statements, count int
+}
+type function struct {
+	name       string
+	start, end position
+	complexity int
+	nonempty   bool
+}
+
+func readLimits(path string) (limits, error) {
+	var data struct {
+		Rows map[string]row `json:"rows"`
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return limits{}, err
+	}
+	if err = json.Unmarshal(b, &data); err != nil {
+		return limits{}, err
+	}
+	c, a, v := data.Rows["crap_limit"], data.Rows["go_cyclomatic"], data.Rows["go_coverage"]
+	if c.Unit != "limit" || a.Unit != "limit" || v.Unit != "limit" || c.Ceiling == nil || a.Ceiling == nil || v.Floor == nil || *c.Ceiling < 0 || *a.Ceiling < 0 || *v.Floor < 0 || *v.Floor > 100 {
+		return limits{}, errors.New("budgets require nonnegative crap_limit and go_cyclomatic ceilings and go_coverage floor (0..100), all unit limit")
+	}
+	return limits{*c.Ceiling, *a.Ceiling, *v.Floor}, nil
+}
+
+var profileLine = regexp.MustCompile(`^(.+):([0-9]+)\.([0-9]+),([0-9]+)\.([0-9]+) ([0-9]+) ([0-9]+)$`)
+
+func readProfile(path, module string) (map[string][]block, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	s := bufio.NewScanner(f)
+	s.Buffer(make([]byte, 4096), 1024*1024)
+	if !s.Scan() || (s.Text() != "mode: set" && s.Text() != "mode: count" && s.Text() != "mode: atomic") {
+		return nil, errors.New("invalid coverage profile header")
+	}
+	files := map[string][]block{}
+	for s.Scan() {
+		m := profileLine.FindStringSubmatch(s.Text())
+		if m == nil {
+			return nil, fmt.Errorf("invalid profile row %q", s.Text())
+		}
+		if !strings.HasPrefix(m[1], module+"/") {
+			return nil, fmt.Errorf("profile file outside module: %s", m[1])
+		}
+		rel := strings.TrimPrefix(m[1], module+"/")
+		if filepath.IsAbs(rel) || strings.HasPrefix(rel, "../") || filepath.ToSlash(filepath.Clean(rel)) != rel {
+			return nil, fmt.Errorf("invalid profile path %s", rel)
+		}
+		n := make([]int, 6)
+		for i := range n {
+			n[i], err = strconv.Atoi(m[i+2])
+			if err != nil {
+				return nil, err
+			}
+		}
+		b := block{position{n[0], n[1]}, position{n[2], n[3]}, n[4], n[5]}
+		if b.start.line < 1 || b.start.col < 1 || b.end.line < 1 || b.end.col < 1 || before(b.end, b.start) {
+			return nil, fmt.Errorf("invalid profile block %s", s.Text())
+		}
+		files[rel] = append(files[rel], b)
+	}
+	if err := s.Err(); err != nil {
+		return nil, err
+	}
+	if len(files) == 0 {
+		return nil, errors.New("empty coverage profile")
+	}
+	return files, nil
+}
+
+func before(a, b position) bool { return a.line < b.line || a.line == b.line && a.col < b.col }
+func pos(fs *token.FileSet, p token.Pos) position {
+	v := fs.Position(p)
+	return position{v.Line, v.Column}
+}
+
+// Match gocyclo's syntax rules: decisions in nested literals count in their
+// enclosing declaration, as do the coverage blocks inside those literals.
+func complexity(body *ast.BlockStmt) int {
+	n := 1
+	ast.Inspect(body, func(node ast.Node) bool {
+		switch x := node.(type) {
+		case *ast.IfStmt, *ast.ForStmt, *ast.RangeStmt:
+			n++
+		case *ast.CaseClause:
+			if x.List != nil {
+				n++
+			}
+		case *ast.CommClause:
+			if x.Comm != nil {
+				n++
+			}
+		case *ast.BinaryExpr:
+			if x.Op == token.LAND || x.Op == token.LOR {
+				n++
+			}
+		}
+		return true
+	})
+	return n
+}
+
+func functions(path string) ([]function, error) {
+	fs := token.NewFileSet()
+	tree, err := parser.ParseFile(fs, path, nil, 0)
+	if err != nil {
+		return nil, err
+	}
+	var result []function
+	for _, decl := range tree.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok {
+			// gocognit starts at named declarations. A package initializer
+			// containing a closure would have no enclosing function to score.
+			var literal token.Pos
+			ast.Inspect(decl, func(node ast.Node) bool {
+				if f, found := node.(*ast.FuncLit); found {
+					literal = f.Pos()
+				}
+				return !literal.IsValid()
+			})
+			if literal.IsValid() {
+				return nil, fmt.Errorf("%s: cannot measure package-level function literal; use a named function", fs.Position(literal))
+			}
+			continue
+		}
+		if fn.Body == nil {
+			continue
+		}
+		name := fn.Name.Name
+		if fn.Recv != nil {
+			name = fmt.Sprint(fs.Position(fn.Pos()).Line) + ":" + name
+		}
+		result = append(result, function{name, pos(fs, fn.Body.Lbrace), pos(fs, fn.Body.Rbrace), complexity(fn.Body), len(fn.Body.List) != 0})
+	}
+	return result, nil
+}
+
+func moduleName(root string) (string, error) {
+	b, err := os.ReadFile(filepath.Join(root, "go.mod"))
+	if err != nil {
+		return "", err
+	}
+	for _, line := range strings.Split(string(b), "\n") {
+		f := strings.Fields(line)
+		if len(f) >= 2 && f[0] == "module" {
+			return strings.Trim(f[1], `"`), nil
+		}
+	}
+	return "", errors.New("go.mod has no module directive")
+}
+
+func sourceFiles(root string) ([]string, error) {
+	var files []string
+	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if path == root {
+			return nil
+		}
+		if entry.IsDir() {
+			if strings.HasPrefix(entry.Name(), ".") || entry.Name() == "vendor" || entry.Name() == "testdata" {
+				return filepath.SkipDir
+			}
+			if _, e := os.Stat(filepath.Join(path, "go.mod")); e == nil {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if strings.HasSuffix(path, ".go") && !strings.HasSuffix(path, "_test.go") {
+			rel, e := filepath.Rel(root, path)
+			if e != nil {
+				return e
+			}
+			files = append(files, filepath.ToSlash(rel))
+		}
+		return nil
+	})
+	sort.Strings(files)
+	return files, err
+}
+
+func score(complexity, covered, total int) float64 {
+	if total == 0 {
+		return float64(complexity)
+	}
+	miss := float64(total-covered) / float64(total)
+	return float64(complexity*complexity)*miss*miss*miss + float64(complexity)
+}
+
+// Compare the unrounded CRAP value using integer arithmetic, including at the
+// ceiling: c + c²*(uncovered/total)³ > ceiling.
+func exceedsCRAP(c, covered, total, ceiling int) bool {
+	if c > ceiling {
+		return true
+	}
+	if total == 0 {
+		return false
+	}
+	miss := big.NewInt(int64(total - covered))
+	t := big.NewInt(int64(total))
+	lhs := new(big.Int).Exp(miss, big.NewInt(3), nil)
+	lhs.Mul(lhs, big.NewInt(int64(c)))
+	lhs.Mul(lhs, big.NewInt(int64(c)))
+	rhs := new(big.Int).Exp(t, big.NewInt(3), nil)
+	rhs.Mul(rhs, big.NewInt(int64(ceiling-c)))
+	return lhs.Cmp(rhs) > 0
+}
+
+func judge(root, profile, budget string, out io.Writer) (int, error) {
+	lim, err := readLimits(budget)
+	if err != nil {
+		return 0, err
+	}
+	module, err := moduleName(root)
+	if err != nil {
+		return 0, err
+	}
+	blocks, err := readProfile(profile, module)
+	if err != nil {
+		return 0, err
+	}
+	files, err := sourceFiles(root)
+	if err != nil {
+		return 0, err
+	}
+	if len(files) == 0 {
+		return 0, errors.New("no Go source files")
+	}
+	var findings []string
+	total, covered := 0, 0
+	for _, file := range files {
+		fns, err := functions(filepath.Join(root, filepath.FromSlash(file)))
+		if err != nil {
+			return 0, err
+		}
+		bs, exists := blocks[file]
+		if !exists && len(fns) > 0 {
+			return 0, fmt.Errorf("coverage missing for %s", file)
+		}
+		delete(blocks, file)
+		for _, b := range bs {
+			total += b.statements
+			if b.count > 0 {
+				covered += b.statements
+			}
+		}
+		for _, fn := range fns {
+			all, hit, count := 0, 0, 0
+			for _, b := range bs {
+				if !before(b.start, fn.start) && before(b.start, fn.end) {
+					count++
+					all += b.statements
+					if b.count > 0 {
+						hit += b.statements
+					}
+				}
+			}
+			if count == 0 && fn.nonempty {
+				return 0, fmt.Errorf("coverage missing for %s::%s", file, fn.name)
+			}
+			if fn.complexity > lim.cyclomatic {
+				findings = append(findings, fmt.Sprintf("%s::%s cyclomatic %d > %d", file, fn.name, fn.complexity, lim.cyclomatic))
+			}
+			value := score(fn.complexity, hit, all)
+			if exceedsCRAP(fn.complexity, hit, all, lim.crap) {
+				findings = append(findings, fmt.Sprintf("%s::%s crap %.12g > %d (complexity %d, covered %d/%d)", file, fn.name, value, lim.crap, fn.complexity, hit, all))
+			}
+		}
+	}
+	if len(blocks) != 0 {
+		return 0, fmt.Errorf("coverage contains unknown source files: %v", blocks)
+	}
+	if total == 0 {
+		return 0, errors.New("coverage has no statements")
+	}
+	if covered*100 < total*lim.coverage {
+		findings = append(findings, fmt.Sprintf("coverage %d/%d (%.12g%%) < %d%%", covered, total, float64(covered)*100/float64(total), lim.coverage))
+	}
+	fmt.Fprintf(out, "go-crap: %d findings; coverage %d/%d (%.12g%%)\n", len(findings), covered, total, float64(covered)*100/float64(total))
+	for _, finding := range findings {
+		fmt.Fprintln(out, "new:", finding)
+	}
+	return len(findings), nil
+}
+
+func main() {
+	profile := flag.String("profile", "", "go test coverage profile")
+	budget := flag.String("budgets", "", "budgets.json")
+	flag.Parse()
+	if *profile == "" || *budget == "" || flag.NArg() != 0 {
+		fmt.Fprintln(os.Stderr, "profile and budgets are required")
+		os.Exit(2)
+	}
+	n, err := judge(".", *profile, *budget, os.Stdout)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "cannot judge:", err)
+		os.Exit(2)
+	}
+	if n > 0 {
+		os.Exit(1)
+	}
+}

@@ -97,6 +97,22 @@ func TestRun(t *testing.T) {
 			}
 		})
 	}
+	t.Run("output failure", checkOutputFailure)
+}
+
+func checkOutputFailure(t *testing.T) {
+	root, idx, _ := fixture(t)
+	save(t, root, idx)
+	out, err := os.CreateTemp(t.TempDir(), "output")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := out.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if code := Run(root, false, out); code != 1 {
+		t.Fatalf("output failure returned %d", code)
+	}
 }
 
 func TestPagePath(t *testing.T) {

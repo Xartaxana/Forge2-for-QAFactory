@@ -4,6 +4,8 @@ package main
 
 import (
 	"bytes"
+	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -11,10 +13,28 @@ import (
 
 // expected from: C1-8 version and package layout, C2-1, C3-2 FREE PATH.
 func TestCommands(t *testing.T) {
+	old, had := os.LookupEnv("FACTORY_KIND")
+	if err := os.Unsetenv("FACTORY_KIND"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		var err error
+		if had {
+			err = os.Setenv("FACTORY_KIND", old)
+		} else {
+			err = os.Unsetenv("FACTORY_KIND")
+		}
+		if err != nil {
+			t.Error(err)
+		}
+	})
 	root := filepath.Join("..", "..")
 	installed := filepath.Join(root, "bin", "test-system", "factory")
 	if packageRoot(installed) != root {
 		t.Fatal("installed executable must use its package")
+	}
+	if packageRoot(filepath.Join(root, "development", "factory")) != "." {
+		t.Fatal("development binary must use current directory")
 	}
 	for _, tc := range []struct {
 		args     string
@@ -33,6 +53,31 @@ func TestCommands(t *testing.T) {
 		var buf bytes.Buffer
 		if code := run(root, strings.Fields(tc.args), &buf); code != tc.code || !strings.Contains(buf.String(), tc.contains) {
 			t.Errorf("%s: exit %d: %s", tc.args, code, buf.String())
+		}
+	}
+	t.Setenv("FACTORY_KIND", "worker")
+	var out bytes.Buffer
+	if code := run(root, []string{"context", "--free"}, &out); code != 1 || !strings.Contains(out.String(), "Cannot load free context:") {
+		t.Fatalf("launch refusal: %d %s", code, out.String())
+	}
+}
+
+type failedWriter struct{}
+
+func (failedWriter) Write([]byte) (int, error) { return 0, errors.New("write failed") }
+
+func TestCommandWriteFailure(t *testing.T) {
+	t.Setenv("FACTORY_KIND", "worker")
+	for _, tc := range []struct {
+		args []string
+		code int
+	}{
+		{[]string{"version"}, 1},
+		{[]string{"unknown"}, 2},
+		{[]string{"context", "--free"}, 1},
+	} {
+		if got := run("../..", tc.args, failedWriter{}); got != tc.code {
+			t.Errorf("%v: exit %d, want %d", tc.args, got, tc.code)
 		}
 	}
 }

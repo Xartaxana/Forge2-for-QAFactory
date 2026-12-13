@@ -30,17 +30,41 @@ var internalReference = regexp.MustCompile(`(?i)\b(?:(?:refs|slices|amend):[AD][
 
 // renderPage validates the handwritten self-check and replaces only the generated block.
 func renderPage(src string, common Common, criteria []string) (string, []string, error) {
+	if err := validateRenderInput(src, common, criteria); err != nil {
+		return "", nil, err
+	}
+	start, end, warnings, err := renderSection(src)
+	if err != nil {
+		return "", warnings, err
+	}
+	body := src[start:end]
+	block, err := selfCheckEnd(body, common)
+	if err != nil {
+		return "", warnings, err
+	}
+	block, eol, err := generatedBlock(body, block)
+	if err != nil {
+		return "", warnings, err
+	}
+	return src[:start+block] + renderCriteria(common, criteria, eol) + src[end:], warnings, nil
+}
+
+func validateRenderInput(src string, common Common, criteria []string) error {
 	if common.SelfCheckOpen == "" || common.SelfCheckClose == "" || common.HowCheckedHead == "" {
-		return "", nil, fmt.Errorf("missing common self-check or generated heading")
+		return fmt.Errorf("missing common self-check or generated heading")
 	}
 	if internalReference.MatchString(src) {
-		return "", nil, fmt.Errorf("page contains an internal reference")
+		return fmt.Errorf("page contains an internal reference")
 	}
 	for _, line := range append(append([]string{common.HowCheckedHead, common.SelfCheckOpen, common.SelfCheckClose}, common.CriticCriteria...), criteria...) {
 		if line == "" || strings.ContainsAny(line, "\r\n") || internalReference.MatchString(line) {
-			return "", nil, fmt.Errorf("invalid criterion or heading: %q", line)
+			return fmt.Errorf("invalid criterion or heading: %q", line)
 		}
 	}
+	return nil
+}
+
+func renderSection(src string) (int, int, []string, error) {
 	sections := make(map[string][][2]int)
 	for _, pos := range pageHeading.FindAllStringIndex(src, -1) {
 		name := strings.TrimSpace(strings.TrimPrefix(src[pos[0]:pos[1]], "## "))
@@ -53,41 +77,49 @@ func renderPage(src string, common Common, criteria []string) (string, []string,
 		}
 	}
 	if len(sections["How checked"]) != 1 {
-		return "", warnings, fmt.Errorf("missing or duplicate How checked section")
+		return 0, 0, warnings, fmt.Errorf("missing or duplicate How checked section")
 	}
-	start := sections["How checked"][0][1]
-	end := len(src)
-	for _, pos := range nextHeading.FindAllStringIndex(src[start:], -1) {
-		end = start + pos[0]
-		break
+	return sections["How checked"][0][1], sectionEnd(src, sections["How checked"][0][1]), warnings, nil
+}
+
+func sectionEnd(src string, start int) int {
+	pos := nextHeading.FindStringIndex(src[start:])
+	if pos == nil {
+		return len(src)
 	}
-	body := src[start:end]
+	return start + pos[0]
+}
+
+func selfCheckEnd(body string, common Common) (int, error) {
 	lines := strings.SplitAfter(body, "\n")
 	open, close, offset := -1, -1, 0
 	for _, line := range lines {
 		text := strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r")
 		if text == common.SelfCheckOpen {
 			if open >= 0 {
-				return "", warnings, fmt.Errorf("duplicate self-check opening")
+				return 0, fmt.Errorf("duplicate self-check opening")
 			}
 			open = offset
 		}
 		if text == common.SelfCheckClose {
 			if close >= 0 {
-				return "", warnings, fmt.Errorf("duplicate self-check closing")
+				return 0, fmt.Errorf("duplicate self-check closing")
 			}
 			close = offset
 		}
 		offset += len(line)
 	}
 	if open < 0 || close <= open {
-		return "", warnings, fmt.Errorf("missing or out-of-order self-check lines")
+		return 0, fmt.Errorf("missing or out-of-order self-check lines")
 	}
 	between := body[open+len(common.SelfCheckOpen) : close]
 	if !regexp.MustCompile(`(?m)^[-*] +[^ \r\n]`).MatchString(between) {
-		return "", warnings, fmt.Errorf("self-check has no bullet")
+		return 0, fmt.Errorf("self-check has no bullet")
 	}
-	block := close + len(common.SelfCheckClose)
+	return close + len(common.SelfCheckClose), nil
+}
+
+func generatedBlock(body string, block int) (int, string, error) {
 	eol := "\n"
 	if strings.HasPrefix(body[block:], "\r\n") {
 		eol = "\r\n"
@@ -96,20 +128,24 @@ func renderPage(src string, common Common, criteria []string) (string, []string,
 		block++
 	}
 	rest := body[block:]
-	lines = strings.Split(strings.ReplaceAll(rest, "\r\n", "\n"), "\n")
+	lines := strings.Split(strings.ReplaceAll(rest, "\r\n", "\n"), "\n")
 	if len(lines) == 0 || strings.TrimSpace(lines[0]) == "" {
-		return "", warnings, fmt.Errorf("missing generated block after self-check")
+		return 0, "", fmt.Errorf("missing generated block after self-check")
 	}
 	for _, line := range lines[1:] {
 		if strings.TrimSpace(line) != "" && !strings.HasPrefix(line, "- ") {
-			return "", warnings, fmt.Errorf("unexpected text in generated block after self-check")
+			return 0, "", fmt.Errorf("unexpected text in generated block after self-check")
 		}
 	}
+	return block, eol, nil
+}
+
+func renderCriteria(common Common, criteria []string, eol string) string {
 	var generated strings.Builder
 	generated.WriteString(common.HowCheckedHead + eol + eol)
 	for _, criterion := range append(append([]string{}, common.CriticCriteria...), criteria...) {
 		generated.WriteString("- " + criterion + eol)
 	}
 	generated.WriteString(eol)
-	return src[:start+block] + generated.String() + src[end:], warnings, nil
+	return generated.String()
 }

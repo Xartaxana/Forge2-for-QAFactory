@@ -60,3 +60,42 @@ Example.
 		t.Fatal("unexpected prose in generated block was accepted")
 	}
 }
+
+func FuzzRenderPage(f *testing.F) {
+	common := Common{SelfCheckOpen: "Opening", SelfCheckClose: "Closing", HowCheckedHead: "New heading", CriticCriteria: []string{"Common criterion"}}
+	for _, seed := range []string{
+		"## How checked\n\nOpening\n- Question?\nClosing\n\nOld heading\n\n- Old criterion\n\n## Examples\nExample\n",
+		"## How checked\r\nOpening\r\n- Question?\r\nClosing\r\nOld heading\r\n",
+	} {
+		if _, _, err := renderPage(seed, common, []string{"Page criterion"}); err != nil {
+			f.Fatalf("valid page rejected: %v", err)
+		}
+		f.Add(seed)
+	}
+	f.Add("## How checked\nOpening\nClosing\n")
+	f.Fuzz(func(t *testing.T, src string) {
+		got, warnings, err := renderPage(src, common, []string{"Page criterion"})
+		if err != nil {
+			return
+		}
+		again, warningsAgain, err := renderPage(got, common, []string{"Page criterion"})
+		if err != nil || got != again || strings.Join(warnings, "|") != strings.Join(warningsAgain, "|") {
+			t.Fatalf("render is not idempotent: %v", err)
+		}
+		start, end, _, err := renderSection(src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		block, err := selfCheckEnd(src[start:end], common)
+		if err != nil {
+			t.Fatal(err)
+		}
+		block, _, err = generatedBlock(src[start:end], block)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.HasPrefix(got, src[:start+block]) || !strings.HasSuffix(got, src[end:]) {
+			t.Fatal("render changed handwritten content")
+		}
+	})
+}

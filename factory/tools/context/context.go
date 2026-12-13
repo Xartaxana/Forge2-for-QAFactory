@@ -88,33 +88,56 @@ func Free(root string, out io.Writer) error {
 }
 
 func pointer(b *bytes.Buffer, root string, index pagescheck.Index) error {
-	var err error
-	root, err = filepath.Abs(root)
+	root, cwd, err := pointerLocations(root)
 	if err != nil {
-		return fmt.Errorf("factory root: %w", err)
+		return err
+	}
+	actions, err := indexActions(index.Actions)
+	if err != nil {
+		return err
+	}
+	pathsByAction, err := indexPagePaths(root, cwd, index.Pages, actions)
+	if err != nil {
+		return err
+	}
+	return renderPointer(b, index, pathsByAction)
+}
+
+func pointerLocations(root string) (string, string, error) {
+	root, err := filepath.Abs(root)
+	if err != nil {
+		return "", "", fmt.Errorf("factory root: %w", err)
 	}
 	cwd, err := os.Getwd()
 	if err == nil {
 		cwd, err = filepath.EvalSymlinks(cwd)
 	}
 	if err != nil {
-		return fmt.Errorf("working directory: %w", err)
+		return "", "", fmt.Errorf("working directory: %w", err)
 	}
+	return root, cwd, nil
+}
+
+func indexActions(rows []pagescheck.Action) (map[string]bool, error) {
 	actions := make(map[string]bool)
-	for _, action := range index.Actions {
+	for _, action := range rows {
 		if strings.TrimSpace(action.ID) == "" || strings.TrimSpace(action.Text) == "" || actions[action.ID] {
-			return fmt.Errorf("invalid craft action %q", action.ID)
+			return nil, fmt.Errorf("invalid craft action %q", action.ID)
 		}
 		actions[action.ID] = true
 	}
+	return actions, nil
+}
+
+func indexPagePaths(root, cwd string, pages []pagescheck.Page, actions map[string]bool) (map[string][]string, error) {
 	pathsByAction := make(map[string][]string)
-	for _, page := range index.Pages {
+	for _, page := range pages {
 		name, ok := pagescheck.PagePath(page.File)
 		if !ok {
-			return fmt.Errorf("invalid craft page path %q", page.File)
+			return nil, fmt.Errorf("invalid craft page path %q", page.File)
 		}
 		if len(page.ReadWhen) == 0 {
-			return fmt.Errorf("craft page %q has no actions", page.File)
+			return nil, fmt.Errorf("craft page %q has no actions", page.File)
 		}
 		printed := filepath.Join(root, filepath.FromSlash(name))
 		// Different Windows volumes cannot be addressed by a relative path.
@@ -123,11 +146,15 @@ func pointer(b *bytes.Buffer, root string, index pagescheck.Index) error {
 		}
 		for _, id := range page.ReadWhen {
 			if !actions[id] {
-				return fmt.Errorf("craft page %q names unknown action %q", page.File, id)
+				return nil, fmt.Errorf("craft page %q names unknown action %q", page.File, id)
 			}
 			pathsByAction[id] = append(pathsByAction[id], filepath.ToSlash(printed))
 		}
 	}
+	return pathsByAction, nil
+}
+
+func renderPointer(b *bytes.Buffer, index pagescheck.Index, pathsByAction map[string][]string) error {
 	fmt.Fprintln(b, index.Common.ReadWhenHead)
 	for _, action := range index.Actions {
 		if len(pathsByAction[action.ID]) == 0 {

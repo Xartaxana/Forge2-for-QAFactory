@@ -157,6 +157,11 @@ def test_raises(repo, monkeypatch, head, base, env, code, has, hasnt):
     ({"forge/budgets.json": "{not json"}, 2, ["cannot judge"]),
     ({"forge/budgets.json": json.dumps({"rows": {"x": {"unit": "bytes", "paths": ["a"], "ceiling": -1}}})}, 2, ["ceiling"]),
     ({"forge/budgets.json": json.dumps({"rows": {"crap_limit": None}})}, 2, ["unit"]),
+    (budg({"go_coverage": {"unit": "limit", "floor": 85}}), 0, ["go_coverage: floor 85"]),
+    (budg({"go_coverage": {"unit": "limit", "floor": 101}}), 2, ["go_coverage"]),
+    (budg({"go_coverage": {"unit": "limit", "floor": True}}), 2, ["go_coverage"]),
+    ({"factory/cmd/x/main.go": "package main\n", "factory/cmd/x/main_test.go": "package main\n"}, 0,
+     ["tests: 1 lines, product: 1 lines"]),
     ({"forge/budgets.json": json.dumps({"rows": {"x": {"unit": "bytes", "paths": ["a"], "ceiling": None}}}), "a": "12345"}, 0,
      ["x: 5 bytes (no ceiling: measured only)"]),  # W-226
     ({"forge/budgets.json": json.dumps({"rows": {"crap_limit": {"unit": "limit", "ceiling": None}}})}, 2, ["ceiling"]),
@@ -175,6 +180,14 @@ def test_size(tmp_path, files, code, has):
 
 def test_files_absent(tmp_path):
     assert (run(sz, tmp_path)[0], run(uni, tmp_path)[0]) == (2, 2)
+
+
+def test_coverage_ratchet():
+    # expected from: C1-9, B20. A lower coverage requirement loosens the budget.
+    before = {"go_coverage": {"unit": "limit", "floor": 85}}
+    after = {"go_coverage": {"unit": "limit", "floor": 84}}
+    assert "go_coverage" in sz.raised(before, after)
+    assert not sz.raised(after, before)
 
 
 # expected from: C1-2 part2:100 (case-insensitive, word-bounded, code/comments/strings; factory/data not counted); B20 part9:129,

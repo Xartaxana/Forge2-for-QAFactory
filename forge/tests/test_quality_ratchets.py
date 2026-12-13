@@ -1,0 +1,114 @@
+"""C1-9 suppression and dead-code ratchets."""
+import json
+import contextlib
+import io
+from types import SimpleNamespace
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+TOOLS = ROOT / "forge" / "tools"
+sys.path.insert(0, str(TOOLS))
+import suppress_ratchet as suppress
+import vulture_ratchet as vulture
+
+
+def run(tool, root, *args):
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output):
+        code = {"suppress": suppress, "vulture": vulture}[tool].main(["--root", str(root), *args])
+    return SimpleNamespace(returncode=code, stdout=output.getvalue())
+
+
+def baseline(root, tool, basis, rows):
+    path = root / "forge" / "baselines" / (tool + ".json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"basis": basis, "rows": rows}), encoding="utf-8")
+
+
+def write(root, path, text):
+    file = root / path
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(text, encoding="utf-8")
+
+
+def test_suppress_comments_and_scope(tmp_path):
+    write(tmp_path, "forge/a.py", "s = '# noqa'\n# noqa\n# type: ignore\n# pragma: no cover\n")
+    write(tmp_path, "forge/a.md", "# noqa\n")
+    result = run("suppress", tmp_path)
+    assert result.returncode == 1
+    assert all(x in result.stdout for x in ("::noqa", "::type:%20ignore", "::pragma:%20no%20cover"))
+    assert "a.md" not in result.stdout
+    assert result.stdout.count("::noqa") == 1
+
+
+def test_suppress_stale_and_factory_requires_word(tmp_path):
+    write(tmp_path, "forge/a.py", "# noqa\n")
+    write(tmp_path, "factory/a.go", 'var x = "//nolint"\n')
+    baseline(tmp_path, "suppress", suppress.basis(), [
+        {"id": "forge/old.py::noqa", "reason": "old"},
+        {"id": "factory/a.go:://nolint", "reason": "old"},
+    ])
+    result = run("suppress", tmp_path)
+    assert result.returncode == 1
+    assert "stale: forge/old.py::noqa" in result.stdout
+    assert "factory suppression needs a person's word" in result.stdout
+
+
+def test_go_analyzer_directives(tmp_path):
+    write(tmp_path, "factory/a.go", "//lint:file-ignore U1000 ignored\n//gocognit:ignore\n")
+    result = run("suppress", tmp_path)
+    assert result.returncode == 1
+    assert "lint:file-ignore" in result.stdout and "gocognit:ignore" in result.stdout
+
+
+def test_vulture_new_and_stale(tmp_path):
+    pytest.importorskip("vulture")
+    write(tmp_path, "forge/tools/a.py", "def unused_function():\n    pass\n")
+    result = run("vulture", tmp_path)
+    assert result.returncode == 1
+    assert "forge/tools/a.py::function::unused_function" in result.stdout
+    baseline(tmp_path, "vulture", vulture.basis(), [{"id": "forge/tools/old.py::function::old", "reason": "old"}])
+    result = run("vulture", tmp_path)
+    assert result.returncode == 1
+    assert "stale: forge/tools/old.py::function::old" in result.stdout
+
+
+def test_vulture_unavailable(tmp_path):
+    result = subprocess.run([sys.executable, "-S", str(TOOLS / "vulture_ratchet.py"), "--root", str(tmp_path)],
+                            capture_output=True, text=True, env={})
+    assert result.returncode == 2
+    assert "vulture not importable" in result.stdout
+
+
+def test_factory_suppression_recorded_word(tmp_path):
+    write(tmp_path, "factory/a.go", "//nolint\n")
+    write(tmp_path, "forge/owner-words.yaml", (ROOT / "forge/owner-words.yaml").read_text(encoding="utf-8"))
+    result = run("suppress", tmp_path, "--update", "--record", "W-388")
+    assert result.returncode == 0, result.stdout
+    result = run("suppress", tmp_path)
+    assert result.returncode == 0, result.stdout
+
+
+def test_repeated_suppression_is_new(tmp_path, capsys):
+    write(tmp_path, "forge/a.py", "# noqa\n")
+    baseline(tmp_path, "suppress", suppress.basis(), [{"id": "forge/a.py::noqa", "reason": "old"}])
+    write(tmp_path, "forge/a.py", "# noqa\n# noqa\n")
+    assert suppress.main(["--root", str(tmp_path)]) == 1
+    output = capsys.readouterr().out
+    assert "new: forge/a.py::noqa::x2" in output
+    assert "stale: forge/a.py::noqa" in output
+
+
+def test_repeated_vulture_name_is_new(tmp_path, capsys):
+    pytest.importorskip("vulture")
+    write(tmp_path, "forge/tools/a.py", "class A:\n    def unused(self): pass\n")
+    baseline(tmp_path, "vulture", vulture.basis(), [{"id": "forge/tools/a.py::method::unused", "reason": "old"}])
+    write(tmp_path, "forge/tools/a.py", "class A:\n    def unused(self): pass\nclass B:\n    def unused(self): pass\n")
+    assert vulture.main(["--root", str(tmp_path)]) == 1
+    output = capsys.readouterr().out
+    assert "new: forge/tools/a.py::method::unused::x2" in output
+    assert "stale: forge/tools/a.py::method::unused" in output
