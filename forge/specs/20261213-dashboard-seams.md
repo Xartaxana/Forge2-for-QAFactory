@@ -20,6 +20,16 @@ Drafts: `forge/specs/20261213-free-request-ticket-spec.md` (1a, t-10257AMX), `fo
 | 1b F4: ticket time | (a) union of the rows' intervals | parallel work is not counted twice |
 | 1b F5: the plan's wait on a Codex transcript measurement | (a) 1b is accepted with Codex `unmeasured`; the measurement is node N8, before phase 1в | the plan's success 5 allows `не измерено`; the measurement needs a Codex host |
 
+## Rulings after the critics r1 (13.12.2026)
+
+Reviews: `forge/specs/reviews/20261213-free-request-ticket-review-r1.md` (1a), `forge/specs/reviews/20261213-dashboard-cost-capture-review-r1.md` (1b).
+
+| finding | ruling | why |
+|---|---|---|
+| 1a r1 F5 = 1b r1 F1: two session identities (1a `session_id_from` + `journal.session_identity()`, 1b `session_env` + `host_adapter.session_id()`) | ONE: the profile row `session_id_from` (written by 1a) and the one function `journal.session_identity()` (1a). 1b drops `session_env` and `host_adapter.session_id()` and calls `journal.session_identity()` everywhere, its exit-check line included | AR-5 one road; seams 1a F3, 1a F4 |
+| 1a r1 F2 = 1b r1 F2: no session id from the profile | the value is never a bare `unknown`: with no profile id, `journal.session_identity()` returns `printed:<id>`, a unique id the free-start command prints once (plan S2), and the same process passes it on; two sessions never share it. 1b's charset admits the `printed:` form, and the W-546PKP fallback searches the transcript for that printed id | two sessions with no id must not close each other's requests; the fallback must be reachable |
+| 1b r1 F5: the dashboard folder created by more than one node | one function creates `<work_root>/dashboard/` and writes its `.gitignore` `*` in the same move; every node (`rate add`, the end build, the page build, serve) calls it, none creates the folder itself | the ignore file must exist whenever the folder does (seams 1b F3) |
+
 ## Still true from the plan
 
 S2 (fields: ticket, UTC time, session identity; never a join by time alone), S4 (a rewrite is an appended line, last wins), S5 (the ticket is a measurement no gate reads, D-41) stand as written.
