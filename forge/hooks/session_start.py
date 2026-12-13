@@ -18,13 +18,16 @@ LAST, under an OS lock, inside the start budget (B17 (e)); other sources only re
 `neighbours: ...` (the other journal files with no session_end, or `unknown`; they replace block (4)'s previous-session line,
 B14 rule 5) and `dirty hand files: ...`; the refusals line `refused here: ...` stands after `hooks`, and
 the `calibration: ...` line (item 2 of L-95) and the `session: <id>` line after the facts, all never cut; every source writes FORGE_SESSION into CLAUDE_ENV_FILE;
+(8c) L-438PKP (owner W-554PKP), after the linked-worktree line, cut FIRST (render cut 0, before the open list; the cut forms keep the count and name a command): `merged branches on origin: <n> (last fetch)[: <first ROWS_MAX>, and <k> more]`
+(one git call on the local refs, no network, or `unknown -- <why>`) and `cards to close or note: <n>[: <card> (last accept <task> <date>), ...]`
+(worklist.unclosed_cards); they only print, nothing is deleted or closed;
 (10) `work list: ...` (card B11, one line from forge/tools/worklist.py `line`,
 printed on every source, placed after the facts, absent when the tool is absent). Every call shares START_BUDGET_S; a call past it prints `not collected: start budget`.
 Any error, or no readable payload -> the line `session_start not checked: <why>; read forge/BOOT.md and forge/COORDINATOR.md by
 hand` (B17 (a), t-1973 F9; the facts still print as on startup). Limits come from forge/hooks/limits.json (missing -> defaults
 and the line `limits.json missing: defaults`). COORDINATOR is named, not printed (wl-21); on compact and clear the budget.py
 reminder mark is cleared.
-Cap 9500 emitted bytes (a margin under Claude Code's 10,000-character hook stdout cap, past it the model gets a file path and a 2,000-character preview: code.claude.com/docs/en/hooks.md, t-9658). A fixed `where to look` block (WHERE: at most 10 lines, 1000 B, never cut) stands after the facts, before the re-read line. Cut order: the open list is cut first, then the work list line, then the checklist, then the process and worktree rows
+Cap 9500 emitted bytes (a margin under Claude Code's 10,000-character hook stdout cap, past it the model gets a file path and a 2,000-character preview: code.claude.com/docs/en/hooks.md, t-9658). A fixed `where to look` block (WHERE: at most 10 lines, 1000 B, never cut) stands after the facts, before the re-read line. Cut order: the merged-branches and cards lines first (counts kept), then the open list, then the work list line, then the checklist, then the process and worktree rows
 and the neighbours with the dirty hand files (`[cut: neighbours, dirty hand files]`), each with a `[cut: <what>]` marker; a valid UTF-8 BOOT never; a non-UTF-8 BOOT last, to the cap, then a marker line: `shown with
 replacement characters` or `cut after file byte <k> of <total>`.
 """
@@ -421,6 +424,54 @@ def takes(root):
     return out
 
 
+def merged_text(root):
+    """(full, cut) text of the merged-branches line (L-438PKP, owner W-554PKP): origin's branches already merged into origin/main, from
+    the local refs of the last fetch, ONE git call, no network; the names are shown without `origin/`. Prints only: nothing is deleted
+    here (16 merged branches stood on the host on 09.12.2026). A missing origin/main or a failing git is `unknown -- <why>`, never a
+    crash. The cut form keeps the count and names the command that prints the selection (t-9651 form)."""
+    r, why = git_run(root, "branch", "-r", "--merged", "refs/remotes/origin/main", "--format=%(refname)")
+    if r is None or r.returncode:
+        text = "merged branches on origin: unknown -- %s" % clip(why or (r.stderr.strip().splitlines() or ["git exit %d" % r.returncode])[0])
+        return text, text
+    head = "refs/remotes/origin/"
+    names = [n[len(head):] for n in r.stdout.split() if n.startswith(head) and n[len(head):] not in ("main", "HEAD")]
+    return ("merged branches on origin: %d (last fetch)%s" % (len(names), listing(names, lambda n: n)),
+            "merged branches on origin: %d [cut: names; git branch -r --merged refs/remotes/origin/main]" % len(names))
+
+
+def listing(items, show):
+    """`: a, b, ... and k more` for the first ROWS_MAX items (limits.json, as the other lists), empty for none (the two L-438PKP lines)."""
+    if not items:
+        return ""
+    return ": " + ", ".join(show(i) for i in items[:ROWS_MAX]) + (", and %d more" % (len(items) - ROWS_MAX) if len(items) > ROWS_MAX else "")
+
+
+def cards_text(root, entries):
+    """(full, cut) text of the cards line: the work-list cards to close or note, chosen by worklist.unclosed_cards (the one selection) from
+    the journal entries compose already loaded. A broken list or tool is `unknown -- <why>`, never a crash; prints only, no card is
+    closed here. The cut form keeps the count and names `worklist.py unclosed`, which prints the selection."""
+    if spent():
+        text = "cards to close or note: not collected: start budget"
+        return text, text
+    try:
+        wl = HIO.tool_module("worklist")
+        data, error = wl.read_store(root)
+        if error:
+            text = "cards to close or note: unknown -- %s" % clip(error)
+            return text, text
+        found = wl.unclosed_cards((data or {}).get("records", []), entries)
+    except Exception as exc:  # noqa: BLE001 -- a broken worklist.py is a line, never a crash of the start text
+        text = "cards to close or note: unknown -- %s" % clip(exc)
+        return text, text
+    return ("cards to close or note: %d%s" % (len(found), listing(found, lambda c: "%s (last accept %s %s)" % (c[0], c[1], c[2][:10]))),
+            "cards to close or note: %d [cut: names; python -B forge/tools/worklist.py unclosed]" % len(found))
+
+
+def mb_parts(root, entries):
+    """The two L-438PKP lines as (full, cut) pairs: the first cut group of render, before the open list (F9: informational lines go first)."""
+    return merged_text(root), cards_text(root, entries)
+
+
 def neighbours(root, entries, tasks, sid, now, status="ok", bad=()):
     """B14 rule 5: (full, cut) text of the other journal files (git-hooks.jsonl never) with no session_end last: those with a
     line in the last 24 h as rows with their open tasks and takes, the older ones as one count. No journal, an unreadable
@@ -640,7 +691,7 @@ def cut_checklist(text):
 
 
 def render(p, cut):
-    """p: the parts dict; cut = how many cuttable pieces go, in order: 1 the open list, 2 the work list line, 3 the checklist, 4 the
+    """p: the parts dict; cut = how many cuttable pieces go, in order: -1 none, 0 the merged-branches and cards lines (L-438PKP, first: F9), 1 the open list, 2 the work list line, 3 the checklist, 4 the
     process and worktree rows and the neighbours with the dirty hand files (the checklist goes before them). Never cut: the refusals
     line, the calibration line (after the facts), the session line, the linked-worktree line. Stable lines first, volatile last (the module docstring says why)."""
     check = (cut_checklist(p["check"]) if cut >= 3 else p["check"]) if p["check"] else ""
@@ -649,8 +700,9 @@ def render(p, cut):
                                                              cut_open(p) if cut >= 1 else p["open"])
     old, wt = (p["old"][1], p["wt"][1]) if cut >= 4 else (p["old"][0], p["wt"][0])
     nb = p.get("nb", ("", ""))[cut >= 4]
+    mb, cc = p.get("mb", ("", ""))[cut >= 0], p.get("cc", ("", ""))[cut >= 0]
     return "\n".join(x for x in (p.get("warn"), p["boot"], p["hooks"], REFUSED, check, facts, p.get("cal"), p.get("sid"), work, p["git"], old, wt,
-                                 p.get("lw"), nb, WHERE, p["field"]) if x)
+                                 p.get("lw"), mb, cc, nb, WHERE, p["field"]) if x)
 
 
 def enc(text):
@@ -664,11 +716,11 @@ def emitted(text):
 
 
 def fit(p):
-    """The whole text, then without the open list, then without the checklist too. A valid UTF-8 BOOT is never cut;
+    """The whole text, then with the two L-438PKP lines in their cut forms, then without the open list, then without the checklist too. A valid UTF-8 BOOT is never cut;
     a non-UTF-8 one (p["bad"]) is cut last, to the cap, with a marker line (t-2010 B2-6)."""
     if p.get("bad") is not None:
         p = dict(p, boot=bad_boot(p["bad"], CAP))
-    for cut in range(5):
+    for cut in range(-1, 5):
         text = render(p, cut)
         if emitted(text) <= CAP:
             return text
@@ -748,14 +800,14 @@ def compose(root, source, warn="", sid=None, env_note=""):
     field = now_read + rules if present else now_read + " (not written yet, B1)" + rules
     now, now_s, wt = datetime.datetime.now().astimezone(), time.time(), worktree_blocks(root)
     sid = clip(sid) if isinstance(sid, str) and sid else None
-    olines = journal.open_lines(loaded, tasks)
+    olines, (mb, cc) = journal.open_lines(loaded, tasks), mb_parts(root, loaded[0])
     return fit({"warn": warn, "boot": boot, "bad": badtext, "field": field, "hooks": hooks_text(root) + "; " + driver_text(root),
                 "check": checklist(root) if source == "compact" else "",
                 "now": now_text(now), "last": last_text(loaded[0], loaded[2]), "snap": newest_snapshot(root, now),
                 "cal": calibration_text(loaded[0], loaded[1], loaded[2], now),
                 "open": open_text(status, olines, bad), "open_n": (len(olines), sum("RESULT PENDING" in t for t in olines)), "git": main_sync(root), "old": old_text(root, now_s, wt),
                 "work": work_text(root), "sid": "session: " + (sid or "unknown -- no session id in the hook input") + env_note,
-                "lw": linked_line(root),
+                "lw": linked_line(root), "mb": mb, "cc": cc,
                 "nb": nb_parts(root, loaded[0], tasks, sid, now, status, bad),
                 "wt": worktrees_text(root, source, wt, view, reread)})  # LAST: the sweep removes things (B17 (e))
 
