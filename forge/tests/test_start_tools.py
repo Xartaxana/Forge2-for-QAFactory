@@ -324,3 +324,52 @@ def test_driver_text_unknowns_and_refusal(tmp_path, monkeypatch):  # card N3 edg
 
 def test_where_landing_line():  # card N3 (4): the landing pointer stands in the never-cut WHERE block, inside its pin
     assert "landing: git merge <ref>; on a stop: git merge --abort" in sst.WHERE and len(sst.WHERE.splitlines()) <= 10
+
+
+def git_repo_with_origin(tmp_path, names):
+    """A repo whose origin/main holds `names` merged remote-tracking refs and one unmerged (refs made by hand: no network)."""
+    root = str(tmp_path)
+    g = lambda *a: subprocess.run(["git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t"] + list(a), capture_output=True, check=True)
+    g("init", "-q", "-b", "main")
+    g("commit", "-q", "--allow-empty", "-m", "a")
+    g("update-ref", "refs/remotes/origin/main", "HEAD")
+    for n in names:
+        g("update-ref", "refs/remotes/origin/" + n, "HEAD")
+    g("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+    g("commit", "-q", "--allow-empty", "-m", "b")
+    g("update-ref", "refs/remotes/origin/w/unmerged", "HEAD")  # ahead of origin/main: not merged
+    return root
+
+
+def test_merged_branches_line(tmp_path, monkeypatch):  # expected from: card L-438PKP DoD (1) + review F3 F4 F9: names without origin/, counts kept in the cut form, ROWS_MAX
+    root = git_repo_with_origin(tmp_path, ["w/m%d" % i for i in range(7)])
+    full, cut = sst.merged_text(root)
+    assert full == "merged branches on origin: 7 (last fetch): w/m0, w/m1, w/m2, w/m3, w/m4, and 2 more"
+    assert cut == "merged branches on origin: 7 [cut: names; git branch -r --merged refs/remotes/origin/main]"
+    monkeypatch.setattr(sst, "ROWS_MAX", 3)  # F4: the limits.json rows_max, as the neighbours' lists
+    assert sst.merged_text(root)[0].endswith(": w/m0, w/m1, w/m2, and 4 more")
+    bare = tmp_path / "n"
+    bare.mkdir()
+    subprocess.run(["git", "-C", str(bare), "init", "-q"], check=True)
+    assert sst.merged_text(str(bare))[0].startswith("merged branches on origin: unknown -- ")  # no origin/main ref
+
+
+def test_cards_line_and_cap(tmp_path, monkeypatch):  # expected from: card L-438PKP DoD (2), the 9500-byte cap, review F3 F9: cut FIRST, counts kept
+    rec = lambda i, st: dict(id=i, kind="k", topic="t", text="x", source="s", created="2026-01-01", state=st)
+    lists = json.dumps({"schema": "worklist/1", "records": [rec("L-1", "open"), rec("L-2", "done")]})
+    files = {"me": [("2026-12-01T00:00:00Z", "t-1", "dispatch"), ("2026-12-02T00:00:00Z", "t-1", "accept")]}
+    root, out = block6(tmp_path, monkeypatch, files, "[]", lists=lists)
+    with open(os.path.join(root, "logs", "journal", "me.jsonl"), "w") as fh:
+        for ts, ev in (("2026-12-01T00:00:00Z", "dispatch"), ("2026-12-02T00:00:00Z", "accept")):
+            fh.write(json.dumps({"ts": ts, "task": "t-1", "event": ev, "note": "node: L-1; x"}) + "\n")
+    text = out()
+    assert "cards to close or note: 1: L-1 (last accept t-1 2026-12-02)" in text and "merged branches on origin: unknown" in text
+    assert text.index("merged branches") < text.index("cards to close") < text.index("neighbours:")  # after worktrees, before neighbours
+    assert sst.cards_text(root, [])[1] == "cards to close or note: 0 [cut: names; python -B forge/tools/worklist.py unclosed]"
+    p = {"boot": "", "bad": None, "check": "", "work": "", "now": "n", "last": "l", "snap": "s", "open": "OPENFULL", "git": "g",
+         "old": ("", ""), "wt": ("", ""), "field": "f", "hooks": "h", "mb": ("M" * 400, "[cut: merged]"), "cc": ("C" * 400, "[cut: cards]")}
+    base = sst.emitted(sst.render(p, -1))  # N2: boot sized from a measured render, so the full text overflows CAP by a fixed 200 B whatever REFUSED/WHERE weigh
+    p["boot"] = "b" * (sst.CAP - base + 200 - 1)  # -1: the newline the join adds once boot is non-empty
+    assert sst.emitted(sst.render(p, -1)) == sst.CAP + 200
+    got = sst.fit(p)  # F9: the two lines go BEFORE the open list (cut 1), so the open list is whole here
+    assert "[cut: merged]" in got and "[cut: cards]" in got and "MMMM" not in got and "OPENFULL" in got

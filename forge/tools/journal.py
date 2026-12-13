@@ -62,6 +62,9 @@ TAG_RE = re.compile(r"[A-Z]{3}")
 # letter or digit, non-ASCII too (F9)
 # not after a letter, digit or hyphen: `backlog-audit-20261101` (a date slug) would jump the series by 20 million (t-2133 F2)
 TID = re.compile(r"(?<![A-Za-z0-9-])t-(\d+)(?:%s)?(?![^\W_])" % TAG_RE.pattern)
+# L-438PKP F1: the ONE grammar of the `node: <id>` field a dispatch note carries: hooks/dispatch_line.py writes it with this pattern
+# (HIO.tool_module) and worklist.unclosed_cards reads it with the same; `\b`, so `subnode:` is no field; the id ends at a dot or a paren
+NODE_RE = re.compile(r"\bnode:\s*([A-Za-z0-9_-]+)")
 NUM_TEXT = r"[1-9]\d*"  # one number text for id_form and idnum
 ID_PREFIXES = ("W", "D", "L", "t")
 
