@@ -426,3 +426,21 @@ Reviews read: forge/specs/reviews/20261212-test-case-page-review.md, -test-data-
   critic's text (the number rule before `record.py init`), N1-N3 by the critic's texts. Intersection to rule: the
   free PDCA spec (forge/specs/20261212-free-pdca-spec.md, another session, landed on main) also edits C3-2 FREE
   PATH and names this spec in its readers.
+- Owner 12.12.2026 night (W-552PKP): the counting scheme suits; spec r2 and its cards, no Architect round (L-431PKP
+  closed by her word). r2 takes the revised proposal (1)-(3) above and two more: (4) an independent review the free
+  PDCA spec allows (its R6: by request, policy or before high-impact sign-off) is a launch of its own and its tokens
+  count into the same request and ticket; the reviewer is named on the request's marks like any executor; (5) the
+  transcript reader (find the transcript holding a printed line, sum its usage) is one function a later trail check
+  (FO-1121 trail_unbacked, offered to the owner) can reuse, so it is named as such and not buried in one command.
+- r2 (designer t-10240PKP, 44,755 B over the 40,000 cap; trail file 25,042 B): kept whole as with r0, no trim (the
+  split A/B offered splits one mechanism; the plan critic reads it whole). Forks ruled (a): F8 this spec's card edits
+  land first, the PDCA cards L-432ROH..L-435ROH are open and their builders re-read the cards; F9 no edit of the
+  PDCA spec (R10 defers to t52, one carrier); F10 the mark line on stderr. Build: applied 31, witness PASS on the
+  build. Left to the Lead after the plan critic: FACTORY.md section 2, one sentence on the reviewer's tokens. W-552PKP
+  is recorded with scope forge though it decides a factory scheme; the store is append-only, so this line is its note.
+
+## L-4 carried rows dropped (owner W-551PKP, 12.12.2026)
+
+- FO-47, FO-48, FO-74, FO-51, FO-1089, FO-1105, FR-63: verdict `dropped`, carrier none, removed from the `carry:` lines
+  of CLAUDE.md, forge/COORDINATOR.md, .claude/agents/critic.md and .claude/agents/scout.md. The rule-cuts gate reads the
+  `rule-cut:` lines of the commit that records this section. FO-1121 stays carried and goes to L-437PKP (W-553PKP).

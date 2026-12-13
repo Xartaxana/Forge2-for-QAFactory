@@ -8,7 +8,7 @@ dispatch_line.py [--root D]   the tool call JSON arrives on the input. The descr
 agent id of the launch: the tool response's `agentId` key, else the measured async launch marker in its text (measured on a real
 async launch result of this harness: toolUseResult {"isAsync":true,"status":"async_launched","agentId":"a8f0..."} and the text
 "agentId: a8f0... (internal ID ...)"). Note: `role:<role> handle:<id>`, plus `node: <id>` when the description names one
-(`node: <id>`), `reviewed:<sha>` for a review and `replaces:<old handle>` for a replacement. Worker launches are ignored. No task id, an unknown role, an unloadable role table or no agent id -> no line, one stderr note.
+(`node: <id>`), `reviewed:<sha>` for a review and `replaces:<old handle>` for a replacement. Worker launches are ignored. No task id, an unknown role, an unloadable role table or node grammar or no agent id -> no line, one stderr note.
 No session id -> no line (journal.py's own rule), told as such with the hand-written journal.py door; journal busy or refusing -> a note. Every no-line case is said on stderr AND
 as additionalContext on stdout (the Lead sees only the latter). An unreadable input -> the same note, once from this body.
 """
@@ -22,6 +22,12 @@ sys.path.insert(0, HERE)
 from hio import io as HIO  # noqa: E402
 
 
+def load_tools():
+    """(roles, NODE): the role table is dispatch.py's and the `node:` grammar is journal.py's NODE_RE (L-438PKP F1: one grammar for
+    the writer here and the reader worklist.unclosed_cards), through the one import helper. It raises; plan's except tells it."""
+    return load_roles(), HIO.tool_module("journal").NODE_RE
+
+
 def load_roles():
     """The role table is dispatch.py's (t-2109 F2: one copy), through the one import helper (t-2141 a1: a by-path load was a
     third lazy-import form). It raises; body's except tells a broken dispatch.py (G1). One hook run is one process: no stale module."""
@@ -30,7 +36,6 @@ def load_roles():
 # journal.py's TID text, byte for byte: the hook launches only ids the issuer counts (t-2133 N6); not imported, so a broken
 # journal.py never kills the hook before its guard (G1)
 TASK = re.compile(r"(?<![A-Za-z0-9-])t-(\d+)(?:[A-Z]{3})?(?![^\W_])")
-NODE = re.compile(r"\bnode:\s*([A-Za-z0-9_-]+)")
 REVIEWED = re.compile(r"\breviewed:\s*([0-9a-fA-F]{4,40})\b")
 REPLACES = re.compile(r"\breplaces:[ \t]*([A-Za-z0-9_.@:-]+)")
 HEX = re.compile(r"[0-9a-fA-F]+")
@@ -87,16 +92,16 @@ def plan(payload):
     if not t:
         return "dispatch_line: no task id in description", None
     try:
-        roles = load_roles()  # G1: not at import; a broken dispatch.py must be said to the Lead, not kill the hook before its guard
+        roles, node = load_tools()  # G1: not at import; a broken dispatch.py must be said to the Lead, not kill the hook before its guard
     except Exception as exc:  # as dispatch.py::caps_line does for budget.py
-        return "dispatch_line: role table not loadable (forge/tools/dispatch.py): %r" % exc, None
+        return "dispatch_line: role table or node grammar not loadable (forge/tools/dispatch.py, journal.py): %r" % exc, None
     if role not in roles:
         return "dispatch_line: role %r is not one of %s" % (role, "|".join(roles)), None
     aid = agent_id(payload.get("tool_response"))
     if not aid:
         return "dispatch_line: no agent id in the tool result", None
     note = "role:%s handle:%s" % (role, aid)
-    for pat, fmt in ((NODE, " node: %s"), (REVIEWED, " reviewed:%s"), (REPLACES, " replaces:%s")):
+    for pat, fmt in ((node, " node: %s"), (REVIEWED, " reviewed:%s"), (REPLACES, " replaces:%s")):
         f = pat.search(desc)
         note += fmt % f.group(1) if f else ""
     return note, t.group(0)

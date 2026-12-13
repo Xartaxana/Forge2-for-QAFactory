@@ -65,3 +65,54 @@ Read: CLAUDE.md, designer.md, the dispatch header, the spec r0 whole, the review
 Greps (regex, the OLD escaped; one hit each): t54 `writing no file;`, m35, m38 `(A29)); token and turn fields`, m44, m47 `a new free request on MyBooks outside LOCAL-1 (Q1 (a); ... line stays)`; `FACTORY_KIND` (the launch env's marker, part3 and part3b); the reader Greps above.
 Size: Grep `[\s\S]` multiline count over the spec (control: r0 counted 39,997, the Lead's figure); non-ASCII: Grep `[^\x00-\x7F]` count 0 over both files. The final figures are in the hand-back.
 Not run (no shell): apply.py, witness.py, refs.py, `wc -c`, `git`: the Lead's, on a scratch build ("applied 31"; witness PASS on the build, FAIL on HEAD; the landed witnesses, the comparison-run one included, PASS).
+
+## 1 r2. Section 1 text moved from the spec in r2 (t-10240PKP, for the cap)
+
+Invariants touched (frame section 1, factory/RULES.md) -> how kept -> change check:
+- P31 one road: one mark function `journal.mark` (story rule, launch-env rule, open-work check, printed line, one reason form; `write` refuses marks) for every kind and writer; one transcript reader for every work and harness, reused by the trail check (L-437PKP); one counter writer and numbering road; one refile verb; one join verb for any reviewer; one view (W-542PKP) -> m35, m38, m39, t51, m31 (C4-5 K9, C4-6 K9, K10).
+- W-546PKP any harness: time from mark `at`s and work ids alone; tokens from a printed line in any readable transcript; the one harness value, `transcript_env`, a profile row with a default (absent -> search; AR-1) -> m34, m35, f31, f33.
+- D-41, frame 2f: a mark is a measurement, no `launches` row, no gate reader, none in a launch env -> f31, m39 (K9). AR-13: OPEN STORIES through `record.load` -> m39. AR-18: `exit_check` stdout and exit unchanged, its mark line on stderr -> t59 (K22).
+- RULES Contracts: `--free` stdout gains the TICKET block, read by the agent alone; mark lines and reasons on stderr, parsed by no code -> t52, m39, m44.
+- RULES Measurement and money: unknown -> `unmeasured`, never 0; a transcript record counted once per row; two works never share a piece; measurers tested (C4-5 K9, C4-6 K11); "what the factory launched" -> N-R.
+- RULES Identity: one NUMBER RULE wherever a story id enters (`--story` of `context`, `start`, `collect`; `FACTORY_STORY`; `--to`; `--new`), no folder before it passes, case-folded; a wrong filing has its way out; a broken counter is rebuilt -> t51, m31, m39. One artifact, one writer: `counters.json` under its own lock, marks by `journal.mark` alone -> m38, m39.
+- RULES Text shown to a person -> F4; Writing factory code (start load) -> F6; factory/ (N-R, N-E): C1-2, Package changes, mechanism path -> their DoDs. P18, F7: no money in a new line (K3). P8: marks and counter under the clone's own `work_root` (K9, K15).
+
+Adversarial inputs (direction of error, the spec keeps the statement): `../x`, a control byte, a newline as `--story` or `FACTORY_STORY` -> refused, no mark, no folder; `FACTORY_STORY=<another ticket>` -> the work not open there, not marked; `FACTORY_WORK=<another session's open work>` -> that chain takes the mark (no right gained), its piece across two transcripts `unmeasured`; a launch env -> no mark; a mark line quoted into a second transcript -> `unmeasured: line in 2 transcripts`; a hand-edited transcript -> wrong figures, no gate reads them (D-41); a secret in `--about` -> redacted at packing (C4-9 K3).
+
+Contradictions in the brief (r2): W-552PKP is recorded with scope `forge` though it decides a factory scheme (applied as the rulings record it; its scope is the Lead's); "the path's id" names no form (`PATH-<n>`, 5 r2); the PDCA spec's R10 cites "m45" for the launch-env rule, which is m44's text (ids kept so it stays true); r1 named N-E "only if F2 (a)" though F2 was ruled (a); m46's OLD drifted at HEAD (C4-9's test line now reads "minimized by default and checked after unpacking", Grep `path line \{three steps by id.{0,120}` on part3b: 1 hit).
+
+## 3 r2. Readers (t-10240PKP)
+
+The dispatch's lines, quoted and answered:
+- `readers: forge/specs/20261212-cost-per-ticket-spec.md: 1 outside owns: forge/FACTORY.md` -> section 2's free-request paragraph cites this spec's path and W-541PKP..W-544PKP: unchanged (the path stays). Similar, for the Lead's FACTORY round: one sentence that a reviewer's work counts into its request, and the entry line's "about 0.5 KB" grows by N-E's about 90 B (estimate, not verified).
+- `readers: forge/specs/recon/20261212-cost-per-ticket-trail.md: 0 outside owns` -> none; read through the spec's pointers.
+New names: Grep `(?i)FACTORY_WORK|read_transcript|session_env|journal(\.py)? join|PATH-<n>|PATH-\d|join_start` over the repo: 14 in 9 files, every hit `session_env` (forge/hooks/session_start.py 2, forge/tests/test_hooks.py 1, forge/tests/test_start_tools.py 1, forge/archive 10: the forge's own session start, a name twin) -> the profile field is named `transcript_env`; `(?i)transcript_env|WORK SPANS|join_end`: 0. Control, same tool and count mode: `(?i)FACTORY_STORY` outside forge/specs: 50 in 22 files.
+N-E's files: `(?i)entry_line|craft-pages\.yaml` over factory/, forge/tools, forge/hooks, forge/tests, .claude/, measure/tools, .github: factory/data/craft-pages.yaml 1 (the row itself), forge/tests/test_carry.py 1 (a fixture reading the file's shape, unchanged by a string edit). Unbuilt readers: C4-13 ENTRY and `register --print` (print the line), C0-4 `arm.py prepare` (carries its bytes). The page specs (rulings R1, R5) write other rows and re-measure the same `cost`: N-E's depends. PDCA A47 adds nothing to `entry_line` (its R1): no clash. `mechanisms\.json` in forge/tools, hooks, tests: size_ratchet.py 2, test_budgets.py 4: they read the `cost` N-E re-measures by command (unchanged code).
+PDCA readers: `(?i)free_start|journal\.mark|cost-per-ticket` over forge/specs: free-pdca-spec.md 2, free-pdca-cards.md 1 (their reading-trail and `given:` lines, not pairs), the rulings 4, the reviews 20, this spec and trail. Their R7 and R10 name t52 and m45: kept (section 1a of the spec).
+Blind spots r2: transitive -- the trail check (L-437PKP) will import `read_transcript`, its own spec; built path or name -- none built; pinned VALUE -- new key ids as r1 (C4-5 K9 unchanged in r2), `PATH-<n>` free (above); short stem -- `join`, `work`, `line` searched only in compound forms; prose out of scope -- FACTORY.md (above), the PDCA texts (section 1a, F9).
+
+## 5 r2. Small choices closed by the designer (moved from the spec for the cap)
+
+- Work ids `FREE-<n>` and `PATH-<n>`, global per `work_root`, from one counter: a refile keeps the id; "the path's id" read as `PATH-<n>`.
+- `FACTORY_WORK=<id>` beside `FACTORY_STORY=<id>`: the env-prefix form every factory command already takes (gaps r2 F4).
+- The mark line `mark: <kind> <work> <executor> #<k> <at>`: unique by id and count; it names no session and no story.
+- Records half-open (opening line, closing line]: the turn that ran a marking command counts before its mark.
+- A request's chain holds its paths' marks; a piece no `stage_mark` closes goes to the request, else `unstaged` (r1's order); a `path_end` on a path ends its request too (W-544PKP; PDCA R10: one path line per request).
+- An open work's figures stop at its chain's last mark, never the read moment (r1 review finding 1's direction).
+- A reviewer is named by the agent first (`join`), then runs its own start and end (W-552PKP: "named on the request's marks"); an unnamed start is refused, so a silent reviewer reads `unmeasured`, never 0.
+- A flow the request starts on a launched route counts by its launches (stage rows); launches write no mark, so nothing counts twice.
+- `read_transcript` takes the profile and two lines (`hint` optional) and no story, so a forge tool can call it (L-437PKP); whether the forge imports the factory function or copies it is that card's spec.
+- Kept from r1: the open-stories list (assigned only, 20 lines, 120 characters, row id); K17's knowledge block bytes; a case-folded number takes the story's spelling; a refile copies the request's lines; stage marks only on `route: none`; task U `U-1`; N-R's words.
+
+## r1 text moved in r2
+
+r1's Revision r1 block, whole: review forge/specs/reviews/20261212-cost-per-ticket-review.md (t-10225PKP); rulings cost per ticket, last bullet then. Section 1 touched: a full rewrite; pairs not named keep r0's bytes; findings 1-10 take the critic's texts. 1 -> t52, m35, m36, m37, m39, m40 (K9, K11), m42; 2 -> m39, m40 (K11), m42; 3 -> m39, m44, m45, m46, f31; 4 -> t51, m39, m40 (K9), m42, m44, m45; 5 -> t51, t52, t55, t56; 6 -> t52, m39, m40 (K10), m42; 7 -> t54; 8 -> m39 COUNTER's own lock; 9 -> m39, t55; 10 -> m38, m40 (K9); 11 -> m47; 12 -> node N-R; sections 3 and 6 moved to this file; "applied 31".
+r1's contradictions line: `usage_stream` names no session -> m34 (F3); FREE PATH "writes nothing" -> t51, t54; RULES "what the factory launched" -> N-R (F5); one question form -> F4; `entry_line` is data -> F2 (N-E); `LOCAL-1` is the forge's MyBooks story -> m47; a `--free` re-read splits a request -> t51, t52 (`--request`).
+r1's small choices dropped in r2 (obsolete under id pairing): "under `printed_token` a later mark's session resolves at read"; "an overlap is two free requests, or two agent-led paths, never a request and its own path" (r1 review finding 2's residual guess goes with it: a request and a path share one chain, two works never share a piece); "the request line stands alone ... the token is one whole line" (every mark prints its own line now).
+
+## 6 r2. Reading trail (t-10240PKP)
+
+Read: CLAUDE.md, designer.md, the dispatch header; the spec r1 and this trail whole; both reviews whole; the rulings (cost per ticket, all bullets); the free PDCA spec and cards whole; lt/apply.py, td-1/witness.py; part3 C3-2 FREE PATH, LAUNCH TEXT, K17-K19; part3b C4-5, C4-6, C4-7, C4-9 whole lines; craft-pages.yaml `path_line`, `entry_line`; FACTORY.md section 2 line; owner-words W-546PKP..W-553PKP; worklist L-430PKP..L-437PKP; measure/runs/20261212-claude-code-session-env/notes.md and -trail-unbacked-probe/notes.md.
+Greps (one hit each, -o): the eleven part3 OLDs (t51-t61) and the frame's three (f31-f33); part3b's sixteen OLDs (m31-m45, m47) hit once; m46's r1 OLD hit 0 (drift, re-read: 1 hit); `FACTORY_[A-Z]+` over the cards (no `FACTORY_WORK`; control `FACTORY_STORY` hits); the reader Greps above.
+Size: Grep `[\s\S]` multiline count over the spec: 44,755 at hand-back (r1's 39,743 by the r1 critic's `wc -c`; the count method matched r0's 39,997); non-ASCII `[^\x00-\x7F]`: 0.
+Not run (no shell; the dispatch's build check is the Lead's): apply.py, witness.py, refs.py, `wc -c`, `git`. Expected: "applied 31"; witness PASS on the build, FAIL on HEAD (estimate, not verified).

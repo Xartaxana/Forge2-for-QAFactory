@@ -13,7 +13,7 @@ worklist.py set L-n [--state S] [--probe-action A --probe-who W | --redecide D] 
     [--milestones K[,K]|none] [--doc PATH|none] [--stage S] [--question -] [--resolve TEXT] [--before ID | --after ID]
 worklist.py owner-set L-n [--priority P1|P2|P3|none] [--release yes|no] [--milestones K[,K]|none] [--before ID | --after ID] (--word W-n | --by pane)
 worklist.py list [--topic] [--kind] [--state] [--for] [--all] [--grep T] | view [--json] [--for W] [--release] | line
-worklist.py check [--base REF] | reseal --reason R | ids
+worklist.py check [--base REF] | reseal --reason R | ids | unclosed (the cards to close or note)
 Common: --root D (default: this checkout), --session ID (else FORGE_SESSION). Exit: 0 done, 1 check red, 2 refused or cannot
 judge, 4 candidates shown. Test hook: WORKLIST_TODAY=YYYY-MM-DD fixes the date of view, line, set (check reads no clock).
 Residuals, known: a worker running the tool itself is not detectable; the seal is a plain sha256, so a deliberate hand edit
@@ -326,6 +326,28 @@ def find(data, rid):
 
 def activity(r):
     return max([r["created"]] + [x.get("date", "") for x in r.get("repeats", [])] + [h.get("date", "") for h in r.get("history", [])])
+
+
+def unclosed_cards(records, entries):
+    """L-438PKP (owner W-554PKP): [(card, last accepted task, its accept ts)] for open/in_work records with an accepted task whose
+    dispatch note says `node: <card>`, no open task with that node, and no history entry after the last accept: the card is to
+    close or note. A pure selection, sorted by card id; the start hook prints it, nothing here writes (a 16-branch pile of
+    merged work with open cards was found by hand on 09.12.2026)."""
+    node = {}
+    for e in entries:
+        o = e[4] or {}
+        m = journal.NODE_RE.search(o["note"]) if o.get("event") == "dispatch" and isinstance(o.get("note"), str) else None
+        if m and isinstance(o.get("task"), str) and o["task"]:  # F2: a line with no task or a null note is skipped, as journal.states does
+            node[o["task"]] = m.group(1)
+    live = {node[t] for t, s in journal.states(entries).items() if s and t in node}
+    last = {}
+    for e in entries:
+        o = e[4] or {}
+        if o.get("event") == "accept" and o.get("task") in node:
+            last[node[o["task"]]] = max(last.get(node[o["task"]], ("", "")), (str(o.get("ts", "")), o["task"]))
+    return [(r["id"], last[r["id"]][1], last[r["id"]][0]) for r in sorted(records, key=lambda r: r["id"])
+            if r.get("state") in ("open", "in_work") and r["id"] in last and r["id"] not in live
+            and not any(h.get("date", "") > last[r["id"]][0] for h in r.get("history", []))]
 
 
 def idnum(r):
@@ -1055,6 +1077,17 @@ def cmd_line(root, a):
     return 0 if data is not None or note.startswith("no") else 2
 
 
+def cmd_unclosed(root, a):
+    """L-438PKP F3: print the cards unclosed_cards selects (the start text's `cards to close or note` line cut to its count points here)."""
+    data, err = read_store(root)
+    if err or data is None:
+        print("unclosed: " + (err or "no work list"))
+        return 2
+    for card, task, ts in unclosed_cards(data["records"], journal.load(root)[0]):
+        print("%s (last accept %s %s)" % (card, task, ts[:10]))
+    return 0
+
+
 def list_header(key, milestones_by_key):
     title = milestones_by_key.get(key, {}).get("title_ru")
     return "== no milestone" if key is None else "== %s%s" % (key, " " + title if title else "")
@@ -1593,6 +1626,7 @@ def build_parser():
     v = cmd("view", "--for", "--json")
     v.add_argument("--release", action="store_true")
     cmd("line")
+    cmd("unclosed")
     cmd("check", "--base")
     cmd("reseal", "--reason")
     cmd("ids")
@@ -1600,7 +1634,7 @@ def build_parser():
 
 
 COMMANDS = {"add": cmd_add, "repeat": cmd_repeat, "set": cmd_set, "owner-set": cmd_owner_set, "list": cmd_list, "view": cmd_view,
-            "line": cmd_line, "check": cmd_check, "reseal": cmd_reseal, "ids": cmd_ids}
+            "line": cmd_line, "unclosed": cmd_unclosed, "check": cmd_check, "reseal": cmd_reseal, "ids": cmd_ids}
 
 
 def main(argv=None):
