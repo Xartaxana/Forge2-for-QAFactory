@@ -18,7 +18,7 @@ import sys
 import tokenize
 import warnings
 
-import words  # the owner-words registry reader (B3); words imports journal only, so no cycle
+import words  # the owner-words registry reader (B3); words imports ratchets back, but only inside rule_files (a late import), so the top-level graph has no cycle
 
 TOOL_VERSION = "1"
 ROOTS = ("factory", "forge/tools", "forge/hooks", "measure/tools")  # the C1-3 roots (crap, lint, clone)
@@ -216,6 +216,21 @@ def files_of(root, patterns):
             if os.path.isfile(os.path.join(root, rel)) and "__pycache__" not in rel.split("/"):
                 found.add(rel)
     return sorted(found)
+
+
+# t-10251AMX (L-423PKP): a picture or a pdf is not text, so the walkers that judge text skip it by suffix ONLY (no read, no NUL
+# test: a NUL file with a text suffix stays judged and red, t-1998 F2).
+BINARY_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".ico", ".webp", ".tif", ".tiff", ".pdf", ".zip", ".gz", ".tgz", ".bz2",
+                   ".xz", ".7z", ".tar", ".woff", ".woff2", ".ttf", ".otf", ".eot", ".pyc", ".so", ".dll", ".exe")
+
+
+def is_binary(rel):
+    return os.path.splitext(rel)[1].lower() in BINARY_SUFFIXES
+
+
+def listed_row(skipped):
+    """The text after `listed: ` for the files a walker did not judge, or "" when none was skipped (never silent, r0 F5)."""
+    return "%d files not judged (binary): %s" % (len(skipped), skipped[0]) if skipped else ""
 
 
 def raw_of(root, rel):

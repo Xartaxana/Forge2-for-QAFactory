@@ -477,8 +477,8 @@ def read_text(root, rel):  # (text, None) or (None, reason): the one byte reader
     if not os.path.exists(p) or os.path.isdir(p) or os.path.getsize(p) > READ_MAX:
         return None, "absent, not read" if not os.path.exists(p) else "a directory, not read" if os.path.isdir(p) else "over 1 MiB, not read"
     try:
-        raw = open(p, "rb").read()
-        return (raw.decode("utf-8-sig"), None) if b"\0" not in raw[:8192] else (None, "not text, not read")
+        import ratchets  # late: the one binary-suffix predicate (L-423PKP); a non-UTF-8 file is still "not text"
+        return (None, "not text, not read") if ratchets.is_binary(rel) else (open(p, "rb").read().decode("utf-8-sig"), None)
     except (OSError, ValueError):
         return None, "not text, not read"
 

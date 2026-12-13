@@ -237,13 +237,17 @@ def text_lines(root, rel):
 
 
 def rule_files(root):
+    """(text files to judge, files skipped by a binary suffix): one pass, the predicate is ratchets.is_binary (L-423PKP)."""
+    import ratchets  # late: ratchets imports words at its top
     found = ["CLAUDE.md"]
     for top in (".claude/agents", "forge", "factory"):
         for d, dirs, names in os.walk(os.path.join(root, top)):
             rel = os.path.relpath(d, root).replace(os.sep, "/")
             dirs[:] = sorted(x for x in dirs if x != "__pycache__" and rel + "/" + x not in EXEMPT_DIRS)
             found += [rel + "/" + n for n in sorted(names)]
-    return [p for p in found if p not in (REG, FACTORY_DESIGN) and os.path.isfile(os.path.join(root, p))]
+    keep = [p for p in found if p not in (REG, FACTORY_DESIGN) and os.path.isfile(os.path.join(root, p))]
+    skipped = [p for p in keep if ratchets.is_binary(p)]
+    return [p for p in keep if p not in skipped], skipped
 
 
 def cite_findings(rel, n, rid, records):
@@ -338,7 +342,10 @@ def factory_design_findings(root, records):
 
 def citation_findings(root, records):
     red, listed, count = [], [], 0
-    for rel in rule_files(root):
+    import ratchets
+    files, skipped = rule_files(root)
+    listed += [ratchets.listed_row(skipped)] * bool(skipped)
+    for rel in files:
         if rel == WORKLIST:
             r, li, c = worklist_findings(root, rel, records)
             red, listed, count = red + r, listed + li, count + c
