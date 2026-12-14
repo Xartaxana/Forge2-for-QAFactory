@@ -4,17 +4,15 @@ package runstage
 
 import (
 	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"os"
-	"regexp"
-	"strings"
 
 	"factory/tools/journal"
 	"factory/tools/local"
+	"factory/tools/record"
 	"factory/tools/rows"
 )
 
@@ -41,20 +39,6 @@ type storySession struct {
 	path    string
 	binding storyBinding
 	stages  []rows.Stage
-}
-
-var storyID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
-var deviceID = regexp.MustCompile(`(?i)^(con|prn|aux|nul|com[0-9]|lpt[0-9])$`)
-
-func checkAccess(s local.Store, id string) error {
-	digest, err := hex.DecodeString(s.ApprovedDigest)
-	if err != nil || len(digest) != sha256.Size || s.Redact == nil {
-		return errors.New("use the approved package with its digest and secret filter")
-	}
-	if !storyID.MatchString(id) || deviceID.MatchString(id) {
-		return errors.New("use a portable story ID: 1-64 letters, digits, hyphens or underscores; start with a letter or digit and avoid device names")
-	}
-	return s.Check(id)
 }
 
 func openStory(s local.Store, id string) (storySession, error) {
@@ -126,9 +110,6 @@ func (q storySession) save(d savedStory) error {
 	return q.store.Write(q.path, data)
 }
 
-// All story paths share the existing lock name because they share the file.
-func storyLock(id string) string { return "guided-" + strings.ToLower(id) }
-
 type storyChange func(storySession) (savedStory, error)
 
 // Lock before resolving the canonical spelling. A lock outside stories/
@@ -136,7 +117,7 @@ type storyChange func(storySession) (savedStory, error)
 func changeStory(s local.Store, id string, out io.Writer, change storyChange) error {
 	var result savedView
 	var written bool
-	err := s.Locked(storyLock(id), func() error {
+	err := s.Locked(record.StoryLock(id), func() error {
 		q, err := openStory(s, id)
 		if err != nil {
 			return err

@@ -54,10 +54,11 @@ type recordSection struct {
 }
 
 type recordSchema struct {
-	Schema   string                   `json:"schema"`
-	Header   json.RawMessage          `json:"header"`
-	Sections map[string]recordSection `json:"sections"`
-	Levels   []string                 `json:"levels"`
+	Schema    string                   `json:"schema"`
+	Header    json.RawMessage          `json:"header"`
+	Sections  map[string]recordSection `json:"sections"`
+	DefaultOf string                   `json:"default_of,omitempty"`
+	Levels    []string                 `json:"levels"`
 }
 
 func (w *WalkResult) walkSchema(r *os.Root, stages []Stage) error {
@@ -67,8 +68,7 @@ func (w *WalkResult) walkSchema(r *os.Root, stages []Stage) error {
 		return err
 	}
 	if !built {
-		w.NotBuilt = append(w.NotBuilt, "record-schema.yaml (C3-1)")
-		return nil
+		return errors.New("record-schema.yaml (C3-1): required package table is missing")
 	}
 	if schema.Schema != "record/1" || len(schema.Sections) == 0 {
 		return errors.New("record-schema.yaml (C3-1): expected record/1 with sections")

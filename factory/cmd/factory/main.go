@@ -13,6 +13,7 @@ import (
 	"factory/tools/collect"
 	"factory/tools/context"
 	"factory/tools/dashboard"
+	docsbuild "factory/tools/docs_build"
 	"factory/tools/journal"
 	"factory/tools/knowledge"
 	pagescheck "factory/tools/pages_check"
@@ -34,6 +35,9 @@ func commands() []command {
 		{"context", "context --free [--story <ticket> | --request <id>]", freeContext},
 		{"knowledge", "knowledge add | get | set | stale | list | applicable", project(knowledge.Run, false)},
 		{"journal", "journal tickets | refile --request <id> --to <ticket>", project(journal.Run, true)},
+		{"record", "record init|add|revise|stale|empty|load|check|pause|resume --story <id>", operatorProject(recordCommand)},
+		{"exit_check", "exit_check --story <id> --stage <stage> --when exit", checkExit},
+		{"docs_build", "docs_build facts --story <id> --doc test_report", operatorProject(docsbuild.Run)},
 		{"collect", "collect path | words", project(collect.Run, true)},
 		{"dashboard", dashboard.Usage, runDashboard},
 		{"story", "story start|next|resume | plan [--stage <id>] | next < prefix.json | replay < fixture.json | guide start|resume|advance", story},

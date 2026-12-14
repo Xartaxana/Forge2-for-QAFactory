@@ -1,0 +1,163 @@
+// card: C3-1, C4-1
+
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+
+	"factory/tools/local"
+	"factory/tools/record"
+)
+
+const recordUsage = "factory record init|add|revise|stale|empty|load|check|pause|resume --story <id>"
+
+type recordArgs struct {
+	action, story, stage, route, follows, mode, id, reason, section, kind string
+}
+
+func parseRecord(args []string) (recordArgs, error) {
+	var a recordArgs
+	if len(args) == 0 {
+		return a, errors.New("usage: " + recordUsage)
+	}
+	a.action = args[0]
+	flags := flag.NewFlagSet(a.action, flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	flags.StringVar(&a.story, "story", "", "")
+	if err := recordFlags(flags, &a); err != nil {
+		return a, err
+	}
+	if err := flags.Parse(args[1:]); err != nil {
+		return a, err
+	}
+	if flags.NArg() != 0 || a.story == "" {
+		return a, errors.New("usage: " + recordUsage)
+	}
+	return a, nil
+}
+
+func recordFlags(f *flag.FlagSet, a *recordArgs) error {
+	switch a.action {
+	case "init":
+		f.StringVar(&a.route, "route", "", "")
+		f.StringVar(&a.follows, "follows", "", "")
+		f.StringVar(&a.mode, "mode", "live", "")
+	case "add", "revise":
+		f.StringVar(&a.stage, "stage", "", "")
+		if a.action == "revise" {
+			f.StringVar(&a.id, "id", "", "")
+		}
+	case "empty":
+		f.StringVar(&a.stage, "stage", "", "")
+		f.StringVar(&a.section, "section", "", "")
+		f.StringVar(&a.kind, "kind", "", "")
+	case "stale", "pause":
+		f.StringVar(&a.reason, "reason", "", "")
+		if a.action == "stale" {
+			f.StringVar(&a.id, "id", "", "")
+		} else {
+			f.StringVar(&a.stage, "stage", "", "")
+		}
+	case "resume":
+		f.StringVar(&a.stage, "stage", "", "")
+	case "load", "check":
+		if a.action == "load" {
+			f.StringVar(&a.section, "section", "", "")
+		}
+	default:
+		return errors.New("usage: " + recordUsage)
+	}
+	return nil
+}
+
+func recordCommand(s local.Store, args []string, out io.Writer) error {
+	a, err := parseRecord(args)
+	if err != nil {
+		return err
+	}
+	return runRecord(s, a, os.Stdin, out)
+}
+
+func runRecord(s local.Store, a recordArgs, in io.Reader, out io.Writer) error {
+	switch a.action {
+	case "init":
+		return record.Init(s, a.story, a.route, a.follows, a.mode)
+	case "add", "revise":
+		return writeRecord(s, a, in, out)
+	case "empty":
+		if a.section == "" || a.kind == "" {
+			return errors.New("empty needs --section and --kind")
+		}
+		ids, err := record.Add(s, a.story, a.stage, []record.Draft{{Section: a.section, Empty: a.kind}})
+		return showRecordWrite(out, ids, err)
+	case "stale":
+		return record.Stale(s, a.story, []string{a.id}, a.reason)
+	case "pause":
+		return record.Pause(s, a.story, a.stage, a.reason)
+	case "resume":
+		return record.Resume(s, a.story, a.stage)
+	default:
+		return inspectRecord(s, a, out)
+	}
+}
+
+func inspectRecord(s local.Store, a recordArgs, out io.Writer) error {
+	d, err := record.Load(s, a.story)
+	if err != nil {
+		return err
+	}
+	if a.action == "check" {
+		_, err = fmt.Fprintln(out, "record: valid")
+		return err
+	}
+	if a.section != "" {
+		if !d.Knows(a.section) {
+			return errors.New("unknown record section; see the installed story schema")
+		}
+		return json.NewEncoder(out).Encode(d.Live(a.section))
+	}
+	return json.NewEncoder(out).Encode(d)
+}
+
+func writeRecord(s local.Store, a recordArgs, in io.Reader, out io.Writer) error {
+	const capBytes = 1 << 20
+	packet, err := io.ReadAll(io.LimitReader(in, capBytes+1))
+	if err != nil || len(packet) > capBytes {
+		return errors.New("record input needs one JSON object within 1 MiB")
+	}
+	if err = s.Check(string(packet)); err != nil {
+		return err
+	}
+	var input struct {
+		Rows []record.Draft `json:"rows"`
+	}
+	if local.DecodeJSON(packet, &input) != nil || len(input.Rows) == 0 {
+		return errors.New("record input needs a nonempty rows list")
+	}
+	switch a.action {
+	case "revise":
+		if len(input.Rows) != 1 {
+			return errors.New("revise needs exactly one replacement row")
+		}
+		id, err := record.Revise(s, a.story, a.stage, a.id, input.Rows[0])
+		return showRecordWrite(out, []string{id}, err)
+	default:
+		ids, err := record.Add(s, a.story, a.stage, input.Rows)
+		return showRecordWrite(out, ids, err)
+	}
+}
+
+func showRecordWrite(out io.Writer, ids []string, err error) error {
+	if err != nil {
+		return err
+	}
+	if err := json.NewEncoder(out).Encode(ids); err != nil {
+		return errors.New("record saved; use factory record load before retrying")
+	}
+	return nil
+}

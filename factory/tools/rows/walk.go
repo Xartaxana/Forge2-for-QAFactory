@@ -44,9 +44,7 @@ func Walk(root string) (result WalkResult, err error) {
 		return result, err
 	}
 	rules, err := pagescheck.ReadGateRules(root)
-	if errors.Is(err, os.ErrNotExist) {
-		result.NotBuilt = append(result.NotBuilt, "gate-rules.yaml (C3-3)")
-	} else if err != nil {
+	if err != nil {
 		return result, err
 	}
 	// C3-2's complete data-reader map has not landed. Merely adding the
@@ -133,8 +131,9 @@ func (w *WalkResult) checkRule(rule pagescheck.GateRule) {
 		w.miss("gate-rules.yaml: incomplete declaration for %s", rule.ID)
 	}
 	if rule.When == "ci" && rule.ID == "W1" {
-		// The card names the command and phase, not its predicate registry key.
-		w.NotBuilt = append(w.NotBuilt, "W1 CI predicate binding (C3-3)")
+		if rule.Predicate != "rows_walk" {
+			w.miss("gate-rules.yaml: W1 needs rows_walk at ci")
+		}
 		return
 	}
 	if rule.When == "ci" || rule.Predicate != "row_or_empty" && rule.Predicate != "knowledge_outcome" {

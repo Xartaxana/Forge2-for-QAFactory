@@ -1,7 +1,8 @@
 // card: C3-1, A27
 
-// Package record holds the story pilot's stage evidence in memory.
-// The stage mover owns the allowed sections. Rows grant no permissions.
+// Package record owns the durable record/1 reader and writer. The older
+// guided/standard pilots use Record only as an in-memory replay buffer;
+// their separate file formats are never converted here. Rows grant no rights.
 package record
 
 import (

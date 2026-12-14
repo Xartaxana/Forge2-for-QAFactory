@@ -15,24 +15,30 @@ import (
 // are honest gaps; a malformed or unbound declaration is a failure.
 func TestWalkStory(t *testing.T) {
 	root := t.TempDir()
-	for _, name := range []string{"data", "craft", "tools/record"} {
+	for _, name := range []string{"data", "craft"} {
 		if err := os.CopyFS(filepath.Join(root, name), os.DirFS("../../"+name)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	got, err := Walk(root)
-	if err != nil || len(got.Findings) != 0 {
-		t.Fatal(got, err)
+	reader := filepath.Join(root, "tools", "record")
+	if err := os.MkdirAll(reader, 0700); err != nil {
+		t.Fatal(err)
 	}
-	for _, gap := range []string{"gate-rules.yaml (C3-3)", "record-schema.yaml (C3-1)", "launches.yaml (A1)"} {
-		if !slices.Contains(got.NotBuilt, gap) {
-			t.Fatalf("missing gap: %s", gap)
-		}
+	if err := os.WriteFile(filepath.Join(reader, "record.go"), []byte("package record\n"), 0600); err != nil {
+		t.Fatal(err)
 	}
 	addContracts(t, root)
-	got, err = Walk(root)
-	if err != nil || len(got.Findings) != 0 || len(got.NotBuilt) == 0 {
+	got, err := Walk(root)
+	if err != nil || len(got.Findings) != 0 || !slices.Contains(got.NotBuilt, "remaining package data reader map (C3-2)") {
 		t.Fatalf("valid joins alone do not prove a complete reader map: %+v %v", got, err)
+	}
+	for _, name := range []string{"gate-rules.yaml", "record-schema.yaml"} {
+		t.Run("required "+name, func(t *testing.T) {
+			edit(t, filepath.Join(root, "data", name), "", "")
+			if _, err := Walk(root); err == nil || !strings.Contains(err.Error(), name) {
+				t.Fatalf("missing shipped table must fail: %v", err)
+			}
+		})
 	}
 	for _, tc := range []struct{ name, file, old, replacement, want string }{
 		{"prior input", "stages", `"reads": ["sources"`, `"reads": ["future"`, "earlier producers"},
@@ -123,6 +129,6 @@ func addContracts(t *testing.T, root string) {
 		return map[string]any{"id": id, "when": phase, "over": []string{"requirements"}, "checks": check, "owner": "data", "class": "presence", "door": "Supply it.", "debt": "Missing.", "protects": "links", "origin": "fixture", "on_unknown": "ask"}
 	}
 	write("gate-rules", map[string]any{"schema": "gate-rules/1", "rows": []any{
-		gate("X1", "exit", "row_or_empty"), gate("X7", "exit", "knowledge_outcome"), gate("W1", "ci", "rows.py walk"),
+		gate("X1", "exit", "row_or_empty"), gate("X7", "exit", "knowledge_outcome"), gate("W1", "ci", "rows_walk"),
 	}})
 }

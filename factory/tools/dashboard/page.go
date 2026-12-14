@@ -34,10 +34,8 @@ func place(s local.Store) error {
 // CheckOperator gives dashboard callers a way out before the common
 // project guard. It does not substitute for the installed-copy checks.
 func CheckOperator() error {
-	for _, key := range []string{"FACTORY_KIND", "FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_STORY", "FACTORY_AGENT", "FACTORY_ATTEMPT"} {
-		if _, ok := os.LookupEnv(key); ok {
-			return errors.New("dashboard is for the operator: run it in your terminal outside a factory launch")
-		}
+	if local.InLaunch() {
+		return errors.New("dashboard is for the operator: run it in your terminal outside a factory launch")
 	}
 	return nil
 }

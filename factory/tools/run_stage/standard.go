@@ -16,6 +16,7 @@ import (
 
 	"factory/tools/knowledge"
 	"factory/tools/local"
+	"factory/tools/record"
 )
 
 // StageHost is a trusted integration, not a program selected by the project.
@@ -44,14 +45,14 @@ func Standard(s local.Store, host StageHost, args []string, out io.Writer) error
 	if host == nil {
 		return errLaunchUnproven
 	}
-	if err := checkAccess(s, c.id); err != nil {
+	if err := record.CheckAccess(s, c.id); err != nil {
 		return err
 	}
 	if c.action == "resume" {
 		return resumeStandard(s, c.id, out)
 	}
 	var v savedView
-	if err := s.Locked(storyLock(c.id), func() error {
+	if err := s.Locked(record.StoryLock(c.id), func() error {
 		q, err := standardStory(s, c.id)
 		if err != nil {
 			return err

@@ -122,3 +122,13 @@ func adapter(root string, args []string, out io.Writer) int {
 	}
 	return report(out, err, s.Redact)
 }
+
+// New local write/inspection commands are operator-only. An empty launch field is still present.
+func operatorProject(fn action) func(string, []string, io.Writer) int {
+	return func(root string, args []string, out io.Writer) int {
+		if local.InLaunch() {
+			return report(out, errors.New("run this command from your terminal outside a factory launch"), nil)
+		}
+		return project(fn, false)(root, args, out)
+	}
+}

@@ -56,3 +56,12 @@ This is the agent-led path, not a standard hosted `factory` launch or a measured
 In the approved copy, run `factory dashboard page` to create the private dashboard directory. Import only already-sanitized usage records with no prompts, messages, credentials, tool arguments, or paths. Name the files by their explicit session IDs and put them and the comparison manifest in `.light-factory/dashboard/`. Run `factory dashboard page --input runs.json` and open its local `index.html`. Repeat the command to refresh the snapshot.
 
 The [Cost pilot inputs](https://github.com/Xartaxana/Forge2-for-QAFactory/blob/w/free-request-pilot/measure/runs/thin-pass/cost-pilot.md) describe the manifest and import form. The page uses reference list prices, not your invoice or subscription charges. An unmeasured run or missing usage is not a zero-cost run. Do not commit the exports, generated page, or amounts. Do not use this view to certify that a run's assigned arm really launched.
+
+## Keep and check a typed story record locally
+
+Use a fresh ticket in an approved sanitized copy. `factory record init --story QA-2 --route story` creates a local record/1. This format is separate from the guided and standard pilot records. The factory refuses to overwrite an existing pilot record or open it in a different mode.
+
+- `factory record add --story QA-2 --stage sources < rows.json` validates the whole typed batch before writing. `record load` reads it; `record check` checks integrity. The JSON input is bounded to 1 MiB and the local record to 8 MiB. A local outcome that was never observed must not be written as evidence from a tool. See the repository’s local record witness for an example batch.
+- `factory record pause --story QA-2 --stage sources --reason "Waiting for a local fixture"` holds that story's edits. `factory record resume --story QA-2 --stage sources` reopens local editing. It does not answer an approval, rerun a stage, recover a host attempt or start an agent.
+- `factory exit_check --story QA-2 --stage sources --when exit` prints one local gate result. A missing required section is a debt. Without a trusted record of issued knowledge, X7 is unknown, even when the remaining local checks are clear.
+- `factory docs_build facts --story QA-2 --doc test_report` writes local facts for the report author. Missing or unverified evidence is not passed, and the facts neither approve nor deliver the report.

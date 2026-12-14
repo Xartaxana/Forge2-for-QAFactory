@@ -2,12 +2,19 @@
 package record_test
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
+	"factory/tools/local"
 	"factory/tools/record"
 )
 
@@ -77,5 +84,380 @@ func TestConcurrentBatches(t *testing.T) {
 		if row.Seq != i+1 || row.Stage != rows[i/2*2].Stage {
 			t.Fatalf("split or unordered batch: %v", rows)
 		}
+	}
+}
+
+const storyFile = "stories/Fix_1/record.yaml"
+
+type fields = map[string]any
+
+func work(t *testing.T) local.Store {
+	t.Helper()
+	return local.Store{Package: "../..", Work: t.TempDir(), ApprovedDigest: strings.Repeat("a", 64), Redact: func(raw string) string {
+		return strings.ReplaceAll(raw, "private-value", "masked")
+	}}
+}
+
+func start(t *testing.T, mode string) local.Store {
+	t.Helper()
+	s := work(t)
+	if err := record.Init(s, "Fix_1", "none", "story", mode); err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func load(t *testing.T, s local.Store) record.Story {
+	t.Helper()
+	d, err := record.Load(s, "fix_1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+func snapshot(t *testing.T, s local.Store) []byte {
+	t.Helper()
+	got, err := s.Read(storyFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return got
+}
+
+func data(section string, values fields) record.Draft {
+	return record.Draft{Section: section, Fields: values}
+}
+
+func write(t *testing.T, s local.Store, stage string, batch ...record.Draft) []string {
+	t.Helper()
+	ids, err := record.Add(s, "FIX_1", stage, batch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ids
+}
+
+func unchanged(t *testing.T, s local.Store, before []byte, err error) {
+	t.Helper()
+	if err == nil || !bytes.Equal(snapshot(t, s), before) {
+		t.Fatalf("expected refusal without writing, got %v", err)
+	}
+}
+
+func TestTypedStory(t *testing.T) {
+	// expected from: C3-1 K1, K2, K7-K9, K11, K13a, frame 2a Derived.
+	s := start(t, "live")
+	story := load(t, s)
+	if story.Mode != "live" || story.Follows != "story" || story.ApprovedPlanSeq != nil || story.Seq != 0 || len(story.Stages) != 0 || story.Story != "Fix_1" {
+		t.Fatalf("bad initial header: %+v", story)
+	}
+	if !story.Knows("checks") || story.Knows("absent") || !slices.Contains(story.Sections(), "cases") || story.EmptyWords("bugs", "no_bugs") != "no bug drafts" || !story.EmptyAllowed("questions", "no_questions") || story.Required("absent") != nil {
+		t.Fatal("snapshot missing its package schema")
+	}
+	long := strings.Repeat("x", 70000)
+	ids := write(t, s, "sources", data("sources", fields{"text": long}),
+		record.Draft{Section: "requirements", From: []string{"SRC-1"}, Fields: fields{"source": "SRC-1", "text": "condition"}},
+		data("understanding", fields{"area": "  open area  ", "checking": []string{"REQ-1"}}),
+		record.Draft{Section: "questions", Empty: "no_questions"},
+		data("assumptions", fields{"kind": "common_logic", "about": "plan:coverage", "reason": "known pattern"}))
+	if !slices.Equal(ids, []string{"SRC-1", "REQ-1", "UND-1", "Q-1", "ASM-1"}) {
+		t.Fatal(ids)
+	}
+	write(t, s, "plan",
+		data("expectations", fields{"requirement": "REQ-1", "check_group": "A"}),
+		record.Draft{Section: "checks", From: []string{"EXP-1"}, Fields: fields{"requirement": "REQ-1", "then": []any{"holds", "stays"}, "level": "local", "rung": "other: local", "variant": "new", "mode": "manual"}},
+		data("findings", fields{"about": "knowledge:KN-1", "outcome": "unavailable", "attempts": []string{"looked"}}),
+		data("findings", fields{"about": "sources", "text": "open"}))
+	write(t, s, "tests", record.Draft{Section: "results", From: []string{"CHK-1"}, Fields: fields{"obligation": "CHK-1.2", "status": "pending"}})
+	story = load(t, s)
+	if story.Seq != 10 || story.Live("sources")[0].Text("text") != long || story.Live("understanding")[0].Text("area") != "  open area  " || story.Live("questions")[0].Empty != "no_questions" || story.Live("expectations")[0].From[0] != "REQ-1" || len(story.Live("checks")[0].List("then")) != 2 {
+		t.Fatal("lost typed content, derivation or controlled empty")
+	}
+	id, err := record.Revise(s, "fix_1", "plan", "REQ-1", data("requirements", fields{"text": "changed", "source": "SRC-1"}))
+	if err != nil || id != "REQ-2" {
+		t.Fatal(id, err)
+	}
+	before := snapshot(t, s)
+	_, err = record.Revise(s, "Fix_1", "sources", "REQ-1", data("requirements", fields{"text": "wrong version"}))
+	unchanged(t, s, before, err)
+	if err := record.Stale(s, "Fix_1", []string{"REQ-1"}, "old"); err != nil {
+		t.Fatal(err)
+	}
+	if err := record.Stale(s, "Fix_1", []string{"REQ-1"}, "again"); err != nil {
+		t.Fatal(err)
+	}
+	story = load(t, s)
+	if len(story.Live("results")) != 0 || len(story.Live("checks")) != 0 || story.Rows[1].Why != "old" || story.Live("requirements")[0].ID != "REQ-2" || story.Rows[10].Supersedes != "REQ-1" {
+		t.Fatal("stale did not follow only from")
+	}
+	if err := record.Stale(s, "Fix_1", []string{"REQ-2"}, "withdrawn"); err != nil {
+		t.Fatal(err)
+	}
+	if len(load(t, s).Live("requirements")) != 0 {
+		t.Fatal("a superseded row was resurrected")
+	}
+}
+
+func TestProtectedBatch(t *testing.T) {
+	// expected from: C3-1 K1, K3, K6, K8, K9, K11, K14, K17 and FACTORY section 6.
+	s := start(t, "comparison")
+	write(t, s, "sources", data("sources", fields{"text": "a"}))
+	before := snapshot(t, s)
+	batch := []record.Draft{
+		data("requirements", fields{"source": "SRC-1", "text": "ok"}),
+		data("requirements", fields{"source": "SRC-99"}),
+		data("requirements", fields{"speaker": "person"}),
+		data("requirements", fields{"by": "critic"}),
+		data("assumptions", fields{"kind": "not-known"}),
+		data("findings", fields{"about": "knowledge:KN-1", "outcome": "wrong"}),
+		data("findings", fields{"about": "REQ-99"}),
+		data("sources", fields{"path": "/outside"}),
+		data("sources", fields{"text": "private-value"}),
+		data("sources", fields{"text": string([]byte{0xff})}),
+		data("sources", fields{"text": false}),
+		data("understanding", fields{"checking": []any{1}}),
+		data("requirements", fields{"source": "REQ-1"}),
+		data("delivery", fields{"doc": "test_report", "sha256": "guessed"}),
+		data("questions", fields{"text": "ask", "answer": "yes"}),
+		record.Draft{Section: "sources", From: []string{"SRC-99"}, Fields: fields{"text": "a"}},
+		record.Draft{Section: "questions", Empty: "no_bugs"},
+		record.Draft{Section: "sources", Empty: "no_sources"},
+		record.Draft{Section: "unknown"},
+		record.Draft{Section: "sources"},
+	}
+	for _, name := range []string{"passes", "permissions", "probes", "critic_findings", "reason_verdicts", "outward_writes", "launches", "exits"} {
+		batch = append(batch, data(name, fields{"text": "forged"}))
+	}
+	ids, err := record.Add(s, "Fix_1", "sources", batch)
+	unchanged(t, s, before, err)
+	if len(ids) > 0 || !strings.Contains(err.Error(), "not written in mode comparison") || strings.Contains(err.Error(), "private-value") {
+		t.Fatal(ids, err)
+	}
+	for n := 2; n <= len(batch); n++ {
+		if !strings.Contains(err.Error(), fmt.Sprintf("row %d:", n)) {
+			t.Fatalf("missing row %d: %v", n, err)
+		}
+	}
+	for _, tc := range []struct {
+		stage string
+		batch []record.Draft
+	}{
+		{"sources", nil},
+		{"product", []record.Draft{data("runs", fields{"status": "green"}), data("evidence", fields{"path": "stories/Fix_1/file"})}},
+		{"plan", []record.Draft{data("checks", fields{"rung": "outside"})}},
+		{"tests", []record.Draft{data("results", fields{"obligation": "CHK-1.5"})}},
+		{"nowhere", []record.Draft{data("sources", fields{"text": "a"})}},
+		{"sources", []record.Draft{{Section: "sources", Empty: "no_sources"}}},
+	} {
+		_, err := record.Add(s, "Fix_1", tc.stage, tc.batch)
+		unchanged(t, s, before, err)
+	}
+	for _, mode := range []string{"live", "night"} {
+		other := start(t, mode)
+		_, err := record.Add(other, "Fix_1", "sources", []record.Draft{{Section: "permissions"}})
+		if err == nil || mode == "night" && !strings.Contains(err.Error(), "mode night") {
+			t.Fatal(mode, err)
+		}
+	}
+}
+
+func TestLocalPause(t *testing.T) {
+	// expected from: C4-1 stopped plus local-only boundary: no approval or dispatch.
+	s := start(t, "live")
+	draft := data("sources", fields{"text": "a"})
+	write(t, s, "sources", draft)
+	before := snapshot(t, s)
+	unchanged(t, s, before, record.Pause(s, "Fix_1", "sources", "private-value"))
+	unchanged(t, s, before, record.Pause(s, "Fix_1", "absent", "stop"))
+	unchanged(t, s, before, record.Resume(s, "Fix_1", "sources"))
+	if err := record.Pause(s, "Fix_1", "sources", "local stop"); err != nil {
+		t.Fatal(err)
+	}
+	before = snapshot(t, s)
+	d := load(t, s)
+	if d.Stages["sources"].Reason != "local stop" || d.Stages["sources"].State != "stopped" || d.Seq != 1 {
+		t.Fatal("missing manual pause")
+	}
+	_, err := record.Add(s, "Fix_1", "plan", []record.Draft{draft})
+	unchanged(t, s, before, err)
+	_, err = record.Revise(s, "Fix_1", "sources", "SRC-1", draft)
+	unchanged(t, s, before, err)
+	unchanged(t, s, before, record.Stale(s, "Fix_1", []string{"SRC-1"}, "stale"))
+	unchanged(t, s, before, record.Resume(s, "Fix_1", "plan"))
+	unchanged(t, s, before, record.Pause(s, "Fix_1", "plan", "other"))
+	if err := record.Resume(s, "Fix_1", "sources"); err != nil {
+		t.Fatal(err)
+	}
+	d = load(t, s)
+	if len(d.Stages) != 1 || d.Stages["sources"].Reason != "" || d.Stages["sources"].State != "open" || d.Seq != 1 || d.ApprovedPlanSeq != nil {
+		t.Fatal("unexpected effect from local resume")
+	}
+	write(t, s, "sources", draft)
+	before = snapshot(t, s)
+	unchanged(t, s, before, record.Stale(s, "Fix_1", []string{"SRC-1", "missing"}, "stale"))
+	unchanged(t, s, before, record.Stale(s, "Fix_1", []string{"SRC-1"}, " "))
+}
+
+func TestLocalFiles(t *testing.T) {
+	// expected from: C3-1 K5, K10 and K15. Case and item hashes come only from the file.
+	s := start(t, "live")
+	const file = "stories/Fix_1/cases/notes.txt"
+	write(t, s, "plan", data("checks", fields{"then": []string{"holds"}, "rung": "unit"}))
+	draft := data("cases", fields{"checks": []string{"CHK-1"}, "path": file, "form": "default"})
+	before := snapshot(t, s)
+	_, err := record.Add(s, "Fix_1", "tests", []record.Draft{draft})
+	unchanged(t, s, before, err)
+	if err := s.Write(file, []byte("body")); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []fields{
+		{"path": file, "checks": []string{"CHK-2"}},
+		{"path": file, "sha256": "user input"},
+		{"path": file, "form": "word:Q-1"},
+		{"path": file, "form": "project: "},
+		{"path": storyFile},
+		{"path": "stories/Fix_1/../other/file"},
+		{"path": "stories/other/cases/notes.txt"},
+		{"place": "no file"},
+	} {
+		_, err := record.Add(s, "Fix_1", "tests", []record.Draft{data("cases", bad)})
+		unchanged(t, s, before, err)
+	}
+	write(t, s, "tests", draft)
+	if draft.Fields["sha256"] != nil {
+		t.Fatal("mutated caller-owned fields")
+	}
+	before = snapshot(t, s)
+	_, err = record.Revise(s, "Fix_1", "reds", "CASE-1", draft)
+	unchanged(t, s, before, err)
+	const updated = "stories/Fix_1/cases/rework.txt"
+	if err := s.Write(updated, []byte("other")); err != nil {
+		t.Fatal(err)
+	}
+	draft.Fields["path"] = updated
+	if id, err := record.Revise(s, "Fix_1", "reds", "CASE-1", draft); err != nil || id != "CASE-2" {
+		t.Fatal(id, err)
+	}
+	write(t, s, "report",
+		data("delivery", fields{"target": "person", "doc": "test_report", "path": file}),
+		data("delivery", fields{"target": "person", "item": "CASE-2", "form": "default", "path": updated}),
+		data("delivery", fields{"target": "person", "item": "CASE-2", "path": "stories/Fix_1/docs/absent"}))
+	story := load(t, s)
+	delivered := story.Live("delivery")
+	if story.Rows[1].Text("sha256") != fmt.Sprintf("%x", sha256.Sum256([]byte("body"))) || delivered[0].Text("sha256") != "" || delivered[1].Text("sha256") != fmt.Sprintf("%x", sha256.Sum256([]byte("other"))) || delivered[2].Text("sha256") != "none" || story.Live("cases")[0].From[0] != "CHK-1" {
+		t.Fatal("missing item witness or document hashed as an item")
+	}
+	before = snapshot(t, s)
+	_, err = record.Add(s, "Fix_1", "report", []record.Draft{
+		data("delivery", fields{"target": "person", "path": file}),
+		data("delivery", fields{"target": "person", "doc": "test_report", "path": file, "form": "default"}),
+		data("delivery", fields{"target": "person", "doc": "test_report", "path": "stories/Fix_1/RecoRd.YAML"}),
+		data("delivery", fields{"target": "person", "doc": "test_report", "path": "stories/Fix_1/FACTS/test_report.yaml"}),
+		data("delivery", fields{"target": "person", "doc": "test_report", "path": "stories/Fix_1/docs/unknown./report"}),
+	})
+	unchanged(t, s, before, err)
+	for row := 1; row <= 5; row++ {
+		if !strings.Contains(err.Error(), fmt.Sprintf("row %d:", row)) {
+			t.Fatalf("missing delivery error %d: %v", row, err)
+		}
+	}
+}
+
+func TestLocalLock(t *testing.T) {
+	// expected from: C3-1 K4; every spelling of one story shares the pilot lock.
+	s := start(t, "live")
+	draft := data("sources", fields{"text": "source"})
+	var group sync.WaitGroup
+	for _, id := range []string{"Fix_1", "FIX_1"} {
+		group.Go(func() {
+			if _, err := record.Add(s, id, "sources", []record.Draft{draft, draft}); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	group.Wait()
+	s.Wait = time.Nanosecond
+	if err := record.WithLive(s, "fix_1", func(d record.Story) error {
+		if d.Seq != 4 || d.Rows[3].ID != "SRC-4" {
+			return errors.New("lost update")
+		}
+		_, err := record.Add(s, "FIX_1", "sources", []record.Draft{draft})
+		if !errors.Is(err, local.ErrBusy) {
+			return errors.New("lock not held through dependent write")
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(s.Work, "guided-fix_1.lock")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("story lock leaked")
+	}
+}
+
+func TestLocalBoundary(t *testing.T) {
+	// expected from: C3-1 K5, K13a, AR-28. Never replace or silently migrate a pilot story.
+	s := work(t)
+	if _, err := record.Load(s, "Fix_1"); err == nil {
+		t.Fatal("missing record read as empty")
+	}
+	for _, tc := range [][4]string{{"nul", "story", "", "live"}, {"../dir", "story", "", "live"}, {"Fix_1", "story", "story", "live"}, {"Fix_1", "none", "unknown", "live"}, {"Fix_1", "story", "", "other"}} {
+		if err := record.Init(s, tc[0], tc[1], tc[2], tc[3]); err == nil {
+			t.Fatalf("invalid init: %v", tc)
+		}
+	}
+	if err := record.Init(s, "Fix_1", "story", "", "live"); err != nil {
+		t.Fatal(err)
+	}
+	write(t, s, "sources", data("sources", fields{"text": "entry"}))
+	valid := snapshot(t, s)
+	for _, bad := range []string{
+		`{"schema":"story-guided/1","steps":[]}`,
+		`{"schema":"story-standard-pilot/1","steps":[]}`,
+		`{"schema":"record/1","schema":"record/1"}`,
+		strings.Replace(string(valid), `"entry"`, `"edited"`, 1),
+		strings.Replace(string(valid), `"group":"",`, ``, 1),
+		strings.Replace(string(valid), `"agent_word"`, `"person"`, 1),
+		strings.Replace(string(valid), `"SRC-1"`, `"SRC-2"`, 1),
+		strings.Replace(string(valid), `"open"`, `"cut"`, 1),
+		strings.Replace(string(valid), `"approved_plan_seq":null`, `"approved_plan_seq":1`, 1),
+		strings.Replace(string(valid), `"entry"`, `"private-value"`, 1),
+	} {
+		if err := s.Write(storyFile, []byte(bad)); err != nil {
+			t.Fatal(err)
+		}
+		_, err := record.Load(s, "Fix_1")
+		unchanged(t, s, []byte(bad), err)
+		unchanged(t, s, []byte(bad), record.Init(s, "FIX_1", "none", "", "live"))
+		unchanged(t, s, []byte(bad), record.Pause(s, "Fix_1", "sources", "hold"))
+		unchanged(t, s, []byte(bad), record.WithLive(s, "fix_1", func(record.Story) error { return nil }))
+	}
+	if err := s.Write(storyFile, valid); err != nil {
+		t.Fatal(err)
+	}
+	s.ApprovedDigest = strings.Repeat("b", 64)
+	_, err := record.Load(s, "Fix_1")
+	unchanged(t, s, valid, err)
+	s.Redact = nil
+	unchanged(t, s, valid, record.Resume(s, "Fix_1", "sources"))
+}
+
+func TestCommitAfterUnlockFailure(t *testing.T) {
+	// expected from: C3-1 all or nothing. A post-replace cleanup problem is
+	// not a failed add; a retry would consume another ID.
+	s := start(t, "live")
+	lost := false
+	s.Redact = func(value string) string {
+		if value == "mark" && !lost {
+			lost = true
+			if err := os.Remove(filepath.Join(s.Work, "guided-fix_1.lock")); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return value
+	}
+	ids, err := record.Add(s, "Fix_1", "sources", []record.Draft{data("sources", fields{"text": "mark"})})
+	if !errors.Is(err, record.ErrSaved) || !slices.Equal(ids, []string{"SRC-1"}) || load(t, s).Seq != 1 {
+		t.Fatalf("commit state ambiguous: %v %v", ids, err)
 	}
 }

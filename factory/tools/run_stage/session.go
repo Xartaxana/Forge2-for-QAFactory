@@ -48,7 +48,7 @@ type savedView struct {
 
 // StartSaved pins the goal and the knowledge actually given to each stage.
 func StartSaved(s local.Store, id, goal string, out io.Writer) error {
-	if err := checkAccess(s, id); err != nil {
+	if err := record.CheckAccess(s, id); err != nil {
 		return err
 	}
 	if len(goal) > fixtureLimit || strings.TrimSpace(goal) == "" {
@@ -68,7 +68,7 @@ func StartSaved(s local.Store, id, goal string, out io.Writer) error {
 
 // ResumeSaved reads one whole snapshot without taking a write lock or making directories.
 func ResumeSaved(s local.Store, id string, out io.Writer) error {
-	if err := checkAccess(s, id); err != nil {
+	if err := record.CheckAccess(s, id); err != nil {
 		return err
 	}
 	q, err := openStory(s, id)
@@ -89,7 +89,7 @@ func ResumeSaved(s local.Store, id string, out io.Writer) error {
 // AdvanceSaved reads one packet before locking, then validates it against
 // the fresh prefix. Waiting for operator input never holds another writer.
 func AdvanceSaved(s local.Store, id string, in io.Reader, out io.Writer) error {
-	if err := checkAccess(s, id); err != nil {
+	if err := record.CheckAccess(s, id); err != nil {
 		return err
 	}
 	data, err := io.ReadAll(io.LimitReader(in, fixtureLimit+1))
