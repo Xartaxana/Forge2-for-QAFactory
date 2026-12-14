@@ -103,24 +103,14 @@ func TestOneLocalStoryToDraft(t *testing.T) {
 		facts.Trace[1].Reason != "blocked" || facts.Summary["could_not_verify"] != 2 {
 		t.Fatal("canonical facts lost the failure or misrepresented evidence", facts)
 	}
-	out := invoke(t, root, 0, "docs_build", "draft", "--story", id, "--doc", "test_report")
-	path := ".light-factory/stories/" + id + "/facts/test_report.draft.md"
-	body, err := os.ReadFile(filepath.FromSlash(path))
-	if err != nil || strings.TrimSpace(out) != fmt.Sprintf("ok %s %x", path, sha256.Sum256(body)) ||
-		!strings.Contains(string(body), "Requirement 1") || !strings.Contains(string(body), "Result 1") || !strings.Contains(string(body), "Result 2") {
-		t.Fatal("expected a private draft with both outcomes and a matching receipt", err)
-	}
-	if strings.TrimSpace(invoke(t, root, 0, "record", "load", "--story", id, "--section", "delivery")) != "[]" {
-		t.Fatal("local report created a delivery")
+	saved := snapshot()
+	digests := localDrafts(t, root, id, nil)
+	if snapshot() != saved || strings.TrimSpace(invoke(t, root, 0, "record", "load", "--story", id, "--section", "delivery")) != "[]" {
+		t.Fatal("a local draft changed the story or created a delivery")
 	}
 	invoke(t, root, 0, "record", "stale", "--story", id, "--id", "SRC-1", "--reason", "fixture source withdrawn")
 	readProgress(invoke(t, root, 0, resume...), "sources", 0)
-	newReceipt := invoke(t, root, 0, "docs_build", "draft", "--story", id, "--doc", "test_report")
-	newBody, err := os.ReadFile(filepath.FromSlash(path))
-	if err != nil || newReceipt == out || strings.Contains(string(newBody), "Result 1") ||
-		strings.TrimSpace(newReceipt) != fmt.Sprintf("ok %s %x", path, sha256.Sum256(newBody)) {
-		t.Fatal("draft reused a stale outcome", err)
-	}
+	localDrafts(t, root, id, digests)
 	startRepair := snapshot()
 	advance("sources", 1, []record.Draft{{Section: "sources", Fields: map[string]any{"text": "incomplete repair"}}})
 	if snapshot() != startRepair {
@@ -140,7 +130,7 @@ func TestOneLocalStoryToDraft(t *testing.T) {
 	readProgress(invoke(t, root, 0, resume...), "sources", 0)
 	readProgress(advance("sources", 0, []record.Draft{}), "product", 1)
 	readProgress(advance("product", 0, []record.Draft{}), "plan", 2)
-	out = advance("plan", 1, []record.Draft{{Section: "expectations", Empty: "no_expectations"}})
+	out := advance("plan", 1, []record.Draft{{Section: "expectations", Empty: "no_expectations"}})
 	if !strings.Contains(out, "REQ-2") || !strings.Contains(out, "REQ-3") {
 		t.Fatal("repair hid uncovered requirements", out)
 	}
@@ -152,6 +142,55 @@ func TestOneLocalStoryToDraft(t *testing.T) {
 		)
 	}
 	readProgress(advance("plan", 0, repairedPlan), "tests", 3)
+}
+
+// C3-5 K1/K2: withdrawing the basket source changes all three projections,
+// even though staling rows does not advance the record sequence.
+func localDrafts(t *testing.T, root, id string, prior map[string]string) map[string]string {
+	t.Helper()
+	digests := map[string]string{}
+	for _, d := range []struct{ doc, first, last string }{
+		{"understanding", "Requirement 1 | Source 1", "checking"},
+		{"test_plan", "Requirement 1 | Check 1", "Check 1.2"},
+		{"test_report", "Requirement 1 | Check 1.1 | Test 1 | Result 1", "Result 2"},
+	} {
+		body, digest := localDraft(t, root, id, d.doc)
+		if prior == nil {
+			if !strings.Contains(body, d.first) || !strings.Contains(body, d.last) {
+				t.Fatal("missing live trace", body)
+			}
+		} else if digest == prior[d.doc] || strings.Contains(body, "Requirement 1") || strings.Contains(body, "Check 1.") || strings.Contains(body, "Result 1") {
+			t.Fatal("draft reused stale facts or outcomes", body)
+		}
+		digests[d.doc] = digest
+	}
+	return digests
+}
+
+func localDraft(t *testing.T, root, id, doc string) (string, string) {
+	t.Helper()
+	body := readDraftReceipt(t, root, id, doc)
+	digest := readLocalFacts(t, root, id, doc, nil)
+	assertMatchingFacts(t, body, digest)
+	return body, digest
+}
+
+func readDraftReceipt(t *testing.T, root, id, doc string) string {
+	t.Helper()
+	name := ".light-factory/stories/" + id + "/facts/" + doc
+	out := invoke(t, root, 0, "docs_build", "draft", "--story", id, "--doc", doc)
+	body, err := os.ReadFile(filepath.FromSlash(name + ".draft.md"))
+	if err != nil || strings.TrimSpace(out) != fmt.Sprintf("ok %s.draft.md %x", name, sha256.Sum256(body)) {
+		t.Fatal("draft receipt mismatch", err, out)
+	}
+	return string(body)
+}
+
+func assertMatchingFacts(t *testing.T, body, digest string) {
+	t.Helper()
+	if !strings.Contains(body, "Matching facts (SHA-256): "+digest) {
+		t.Fatal("facts mismatch", body)
+	}
 }
 
 // Expected from: A3, C3-3 and C4-1. A local checkpoint is not approval.

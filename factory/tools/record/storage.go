@@ -95,14 +95,15 @@ type saved struct {
 	ContentSHA256 string `json:"content_sha256"`
 }
 
-func digest(data []byte) string { return fmt.Sprintf("%x", sha256.Sum256(data)) }
+// Digest identifies the exact content bytes. It does not authenticate a writer.
+func Digest(data []byte) string { return fmt.Sprintf("%x", sha256.Sum256(data)) }
 
 func encode(d Story) ([]byte, error) {
 	data, err := json.Marshal(d)
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(saved{d, digest(data)})
+	return json.Marshal(saved{d, Digest(data)})
 }
 
 // As with the local pilot, never parse a prefix of an oversize work file.

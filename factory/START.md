@@ -107,6 +107,30 @@ check or operator note confirms a late requirement.
 
 This is operator-led, not a standard hosted launch or a comparison arm.
 Completing the local sequence never proves X7, authorizes work or delivers a
-document. `factory docs_build draft --story QA-3 --doc test_report` creates
-a private readable draft under this story's `facts/` directory and prints
-a SHA-256 receipt. A draft is not independent review or a delivery verdict.
+document. `factory docs_build draft --story QA-3 --doc understanding`
+creates a private understanding draft. The same command accepts
+`--doc test_plan` or `--doc test_report`. It writes one file under this
+story's `facts/` directory and prints a SHA-256 receipt. Run the matching
+`docs_build facts` command to inspect its references and compare the
+facts hash embedded in the draft. Rebuild after a story edit. None of
+these files is an approval, independent review or a delivery verdict.
+
+## Rehearse functional evidence and change grounding
+
+`factory run_fixture --story QA-3 --obligation CHK-1.1` runs the two
+bundled basket controls against the synthetic basket story documented
+in the repository witness. The correct basket must give zero for an
+empty basket; the seeded minimum-charge defect makes that assertion
+fail while the one-item control still gives five. Exit 0 means the
+paired observation was written, not that both controls passed.
+The private report can show this observation separately. It does not
+test the target project, run arbitrary commands, verify X7 or measure Cost.
+
+`factory grounding preview --story QA-3 < change.json` reads an explicit,
+sanitized diff packet and looks up its links in the live plan. Start
+with `{"base":"before","source":"synthetic","complete":true,"hunks":[{"path":"basket/total.go","line":4,"removed":"old total","added":"new total"}],"links":[]}`.
+Use the emitted hunk or file IDs in `links`: name a live requirement and
+its matching checks, or an explicit out-of-scope reason. This compares
+identifiers only; it does not read or modify the project diff, decide
+whether a reason is sound, persist links or pass G3.5. Incomplete input
+is unknown, not proof of no change.

@@ -23,6 +23,8 @@ raw text, evidence contents, monetary amounts and factory findings.
 ## Understanding and test plan
 
 - `understanding-facts/1` links to the sources, requirements and understanding.
+  `placement.sources` maps each requirement with a live source to that source.
+  It is omitted if there are no such links.
   `placement.checking` uses live, structured checking references only.
   Missing references go to `unplaced`, never to an inferred exclusion.
   There is no structured exclusion with a reason yet; a free-text placement
@@ -60,23 +62,31 @@ consistent evidence fixture yields a claim, not proof: every obligation remains
 `not_proven`, the whole story has not been reviewed independently and delivery readiness is not
 assessed. No final document, dashboard amount or outward action is produced.
 
-## Local test report draft
+## Local drafts
 
 ```sh
+factory docs_build draft --story QA-1 --doc understanding
+factory docs_build draft --story QA-1 --doc test_plan
 factory docs_build draft --story QA-1 --doc test_report
 ```
 
-This optional Markdown **working view for the author** is not the person's
-report. It atomically replaces only `facts/test_report.draft.md` under the
-story lock, inside the reserved facts directory. The receipt hashes that
-Markdown. The draft itself includes the SHA-256 of the matching report facts,
-rebuilt in memory from the current record. It neither reads nor refreshes a
-previous facts file. To inspect the links, run the report facts command too
-and compare its receipt with the hash in the draft. Rebuild both if they differ.
+Each optional Markdown **working view for the author** atomically replaces
+only `facts/<doc>.draft.md` under the story lock. Its receipt hashes the
+Markdown. Inside the draft, a separate SHA-256 identifies the matching facts
+rebuilt in memory from the current record. The draft command neither reads
+nor refreshes a previous facts file. To look up the numbered references, run
+`facts` for the same document and compare its receipt with the hash inside
+the draft. Rebuild both if they differ.
+
+The understanding draft traces each requirement to its live source and
+distinguishes checking from unplaced. The test plan maps checks to planned
+outcomes, not execution. Both show gaps and unconfirmed items. Local questions
+appear separately by number and status, never as approval. Withdrawing a
+source changes the next snapshot; old files are not updated automatically.
 
 Names such as “Result 2” refer to the second live row of that section in the
 matching facts, not a stable ID. “Check 1.2” is the second planned outcome of
-the first check. The table keeps each linked test and result. The counts
+the first check. The test report table keeps each linked test and result. Its counts
 describe claims per planned outcome, not verified execution. Reported failures
 are also listed separately, even when evidence or a current check is missing.
 “Questions” covers the official section only, not local operator notes.

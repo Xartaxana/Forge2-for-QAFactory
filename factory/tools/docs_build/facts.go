@@ -4,7 +4,10 @@
 // the author's report, asserts release readiness or delivers a document.
 package docsbuild
 
-import "factory/tools/record"
+import (
+	"factory/tools/record"
+	runfixture "factory/tools/run_fixture"
+)
 
 const (
 	reportedClean = "reported clean"
@@ -41,20 +44,21 @@ type trace struct {
 // The index links back to the original live rows rather than copying their
 // prose. A future trusted run writer is required to mark anything proven.
 type facts struct {
-	Schema           string   `json:"schema"`
-	Story            string   `json:"story"`
-	Seq              int      `json:"record_seq"`
-	Sections         sections `json:"sections"`
-	Summary          *summary `json:"reported_outcomes"`
-	DeliveryReady    string   `json:"delivery_ready"`
-	NotCritiqued     string   `json:"not_critiqued"`
-	Trace            []trace  `json:"traceability"`
-	NotProven        []string `json:"not_proven"`
-	LeftToPerson     []string `json:"left_to_person"`
-	Unconfirmed      []string `json:"unconfirmed"`
-	LateRequirements []string `json:"local_late_requirements,omitempty"`
-	FailureClaims    []string `json:"reported_failures"`
-	Gaps             []string `json:"gaps"`
+	Schema           string                  `json:"schema"`
+	Story            string                  `json:"story"`
+	Seq              int                     `json:"record_seq"`
+	Sections         sections                `json:"sections"`
+	Summary          *summary                `json:"reported_outcomes"`
+	DeliveryReady    string                  `json:"delivery_ready"`
+	NotCritiqued     string                  `json:"not_critiqued"`
+	Trace            []trace                 `json:"traceability"`
+	NotProven        []string                `json:"not_proven"`
+	LeftToPerson     []string                `json:"left_to_person"`
+	Unconfirmed      []string                `json:"unconfirmed"`
+	LateRequirements []string                `json:"local_late_requirements,omitempty"`
+	FailureClaims    []string                `json:"reported_failures"`
+	Gaps             []string                `json:"gaps"`
+	FixtureRun       *runfixture.Observation `json:"local_fixture_run,omitempty"`
 }
 
 func summarize(items []record.Item, files map[string]bool, names []string, late ...record.Item) facts {

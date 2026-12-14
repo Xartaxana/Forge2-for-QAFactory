@@ -46,7 +46,7 @@ func (v validation) attachDigest(row *Item) error {
 		return err
 	}
 	content, err := v.s.ReadBounded(row.Text("path"), storyLimit)
-	sum := digest(content)
+	sum := Digest(content)
 	if errors.Is(err, fs.ErrNotExist) && row.Section == "delivery" {
 		sum = "none"
 	} else if err != nil {

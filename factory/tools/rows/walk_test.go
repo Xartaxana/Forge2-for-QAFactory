@@ -20,7 +20,7 @@ func TestWalkStory(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	fixtureReaders(t, root, "record rows knowledge pages_check dashboard host_adapter secret_rows context docs_build exit_check journal run_stage paths")
+	fixtureReaders(t, root, "record rows knowledge pages_check dashboard host_adapter secret_rows context docs_build exit_check journal run_stage paths grounding run_fixture")
 	// Structural positive only, with the original package tables. No shipped
 	// reader or runtime is declared built by these synthetic source files.
 	fixtureReaders(t, root, "ask case_ids evidence outward_write run_tests stand world")

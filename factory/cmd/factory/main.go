@@ -17,6 +17,7 @@ import (
 	"factory/tools/journal"
 	"factory/tools/knowledge"
 	pagescheck "factory/tools/pages_check"
+	runfixture "factory/tools/run_fixture"
 )
 
 type command struct {
@@ -36,11 +37,13 @@ func commands() []command {
 		{"knowledge", "knowledge add | get | set | stale | list | applicable", project(knowledge.Run, false)},
 		{"journal", "journal tickets | refile --request <id> --to <ticket>", project(journal.Run, true)},
 		{"record", recordSyntax, operatorProject(recordCommand)},
+		{"grounding", groundingUsage, checkGrounding},
 		{"case_ids", caseIDUsage, checkCaseIDs},
 		{"exit_check", "exit_check --story <id> --stage <stage> --when exit", checkExit},
 		{"docs_build", docsbuild.Usage, operatorProject(docsbuild.Run)},
 		{"collect", "collect path | words", project(collect.Run, true)},
 		{"dashboard", dashboard.Usage, runDashboard},
+		{"run_fixture", runfixture.Usage, operatorProject(runfixture.Run)},
 		{"story", "story start|next|resume | plan [--stage <id>] | next < prefix.json | replay < fixture.json | guide start|resume|advance | local start|resume|context|advance", story},
 	}
 }

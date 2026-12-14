@@ -14,10 +14,11 @@ import (
 	"factory/tools/local"
 	"factory/tools/paths"
 	"factory/tools/record"
+	runfixture "factory/tools/run_fixture"
 )
 
 // Usage is also the executable registry entry.
-const Usage = "docs_build facts --story <id> --doc understanding|test_plan|test_report or docs_build draft --story <id> --doc test_report"
+const Usage = "docs_build facts|draft --story <id> --doc understanding|test_plan|test_report"
 
 // Run writes only the story-local working file. WithLive owns the lock during
 // selection, projection and atomic replacement. Neither final report nor delivery
@@ -54,9 +55,6 @@ func request(args []string) (id, doc string) {
 	case args[1] == "--doc" && args[3] == "--story":
 		doc, id = args[2], args[4]
 	}
-	if args[0] == "draft" && doc != "test_report" {
-		return "", ""
-	}
 	switch doc {
 	case "understanding", "test_plan", "test_report":
 		return id, doc
@@ -79,11 +77,11 @@ func saveSnapshot(s local.Store, story record.Story, doc string, draft bool) (st
 			files[row.ID] = hasEvidence(s, dir, row.Text("path"))
 		}
 	}
-	var view any
-	var f facts
+	var view projection
 	if doc == "test_report" {
-		f = summarize(items, files, story.Sections(), story.LocalLateRequirements()...)
+		f := summarize(items, files, story.Sections(), story.LocalLateRequirements()...)
 		f.Story, f.Seq = story.Story, story.Seq
+		f.FixtureRun = runfixture.Current(s, story)
 		view = f
 	} else {
 		view = earlyFacts(story, items, doc)
@@ -95,8 +93,8 @@ func saveSnapshot(s local.Store, story record.Story, doc string, draft bool) (st
 	data = append(data, '\n')
 	name := dir + "facts/" + doc + ".yaml"
 	if draft {
-		name = dir + "facts/test_report.draft.md"
-		data = renderDraft(f, sha256.Sum256(data))
+		name = dir + "facts/" + doc + ".draft.md"
+		data = renderDraft(view, sha256.Sum256(data))
 	}
 	if err = s.Check(string(data)); err != nil {
 		return "", err

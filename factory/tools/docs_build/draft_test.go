@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -24,8 +25,9 @@ func readDraft(t *testing.T, s local.Store, args []string) string {
 	if err := Run(s, args, &out); err != nil {
 		t.Fatal(err)
 	}
-	b, err := s.Read(reportDraft)
-	if err != nil || out.String() != fmt.Sprintf("ok %s/%s %x\n", paths.Marker, reportDraft, sha256.Sum256(b)) {
+	path := folder + "facts/" + args[slices.Index(args, "--doc")+1] + ".draft.md"
+	b, err := s.Read(path)
+	if err != nil || out.String() != fmt.Sprintf("ok %s/%s %x\n", paths.Marker, path, sha256.Sum256(b)) {
 		t.Fatal("draft receipt", err, out.String())
 	}
 	return string(b)
@@ -110,6 +112,58 @@ func TestDraftRebuild(t *testing.T) {
 	}
 }
 
+// Expected from C3-5 K1/K2/K4/K5 and the C4-3 local note boundary.
+// Neither actor text nor a previous facts file supplies Markdown.
+func TestEarlyDraft(t *testing.T) {
+	s := fixture(t)
+	draftRows(t, s)
+	id, err := record.AskLocal(s, "QA-1", "plan", "private question")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ doc, gap string }{
+		{"understanding", "Requirement 1: placement not established"},
+		{"test_plan", "Requirement 2: no check outcomes planned"},
+	} {
+		args := []string{"draft", "--doc", tc.doc, "--story", "QA-1"}
+		path := folder + "facts/" + tc.doc + ".yaml"
+		if err := s.Write(path, []byte("private prior facts")); err != nil {
+			t.Fatal(err)
+		}
+		got := readDraft(t, s, args)
+		prior, err := s.Read(path)
+		if err != nil || string(prior) != "private prior facts" || got != readDraft(t, s, args) {
+			t.Fatal("unstable draft or facts overwritten", err)
+		}
+		for _, bad := range []string{"QA-1", "REQ-", "SRC-", "CHK-", "Result 1", "private", "https:", "$99", "passed", id} {
+			if strings.Contains(got, bad) {
+				t.Fatal(bad, got)
+			}
+		}
+		for _, want := range []string{tc.gap, "Unconfirmed: Requirement 2", "Questions: explicitly empty", "No approval or delivery"} {
+			if !strings.Contains(got, want) {
+				t.Fatal(want, got)
+			}
+		}
+		if tc.doc == "understanding" {
+			if strings.Contains(got, "Check 1") || strings.Contains(got, "pending") {
+				t.Fatal("later work in understanding", got)
+			}
+		} else {
+			if !strings.Contains(got, "pending") || !strings.Contains(got, "Critic findings: not built") {
+				t.Fatal(got)
+			}
+			if err := record.AnswerLocal(s, "QA-1", "plan", id, "private answer"); err != nil {
+				t.Fatal(err)
+			}
+			next := readDraft(t, s, args)
+			if !strings.Contains(next, "answered locally") || !strings.Contains(next, "Unconfirmed: Requirement 2") || strings.Contains(next, "private") {
+				t.Fatal(next)
+			}
+		}
+	}
+}
+
 func TestDraftRefusal(t *testing.T) {
 	s := fixture(t)
 	if err := s.Create(reportDraft, []byte("prior")); err != nil {
@@ -121,7 +175,7 @@ func TestDraftRefusal(t *testing.T) {
 			t.Fatal("false receipt", args, out.String())
 		}
 	}
-	refuse([]string{"draft", "--story", "QA-1", "--doc", "test_plan"})
+	refuse([]string{"draft", "--story", "QA-1", "--doc", "manual_pass_report"})
 	refuse([]string{"draft", "--story", "QA-1", "--doc", "../path"})
 	refuse([]string{"draft", "--story", "other", "--doc", "test_report"})
 	if _, err := record.Add(s, "QA-1", "tests", []record.Draft{{Section: "cases", Fields: map[string]any{"path": reportDraft}}}); err == nil {

@@ -47,8 +47,9 @@ func notes(story record.Story, doc string) []note {
 }
 
 type placement struct {
-	Checking []string `json:"checking"`
-	Unplaced []string `json:"unplaced"`
+	Checking []string          `json:"checking"`
+	Unplaced []string          `json:"unplaced"`
+	Sources  map[string]string `json:"sources,omitempty"`
 }
 
 type plan struct {
@@ -67,7 +68,7 @@ func earlyFacts(story record.Story, items []record.Item, doc string) brief {
 	names := []string{"understanding", "requirements", "questions", "assumptions", "findings"}
 	if doc == "understanding" {
 		names = append(names, "sources")
-		b.Placement = &placement{Checking: []string{}, Unplaced: []string{}}
+		b.Placement = &placement{Checking: []string{}, Unplaced: []string{}, Sources: map[string]string{}}
 	} else {
 		names = append(names, "checks", "critic_findings")
 		b.Plan = &plan{Checks: []plannedCheck{}, WithoutObligations: []string{}}
@@ -118,9 +119,13 @@ func (b *brief) link(idx index) {
 		}
 	}
 	for _, id := range b.Sections["requirements"].IDs {
-		req := idx.byID[id]
-		if !idx.has(req.Text("source"), "sources") || idx.unconfirmed[id] {
+		source := idx.byID[id].Text("source")
+		live := idx.has(source, "sources")
+		if !live || idx.unconfirmed[id] {
 			b.Unconfirmed = append(b.Unconfirmed, id)
+		}
+		if live && b.Placement != nil {
+			b.Placement.Sources[id] = source
 		}
 		b.place(id, checking[id], idx.planned[id])
 	}

@@ -7,20 +7,34 @@ import (
 	"strings"
 )
 
+// The same value supplies the serialized facts and their private reading aid.
+type projection interface {
+	draftLines() (title string, lines []string)
+}
+
 // A private reading aid, not a document for delivery. Only local numbers
 // and fixed vocabulary enter the Markdown; never quote an actor's words,
 // paths, statuses, empty-outcome text or links, even inside code spans.
-func renderDraft(f facts, digest [32]byte) []byte {
-	labels := draftLabels(f)
+func renderDraft(view projection, digest [32]byte) []byte {
+	title, body := view.draftLines()
 	lines := []string{
-		"# Test report · Local draft", "",
+		"# " + title + " · Local draft", "",
 		"Working notes only. No approval or delivery. Nothing here is independently verified.",
 		fmt.Sprintf("Matching facts (SHA-256): %x", digest), "",
 		"## Scope", "",
 	}
-	for _, name := range []string{"Sources", "Requirements", "Checks", "Tests", "Results", "Runs", "Evidence", "Questions", "Assumptions"} {
-		lines = append(lines, "- "+name+": "+draftCount(f.Sections[strings.ToLower(name)]))
+	return []byte(strings.Join(append(lines, body...), "\n") + "\n")
+}
+
+func (f facts) draftLines() (string, []string) {
+	labels := draftLabels(f.Sections)
+	next := map[string]int{}
+	for _, t := range f.Trace {
+		check, _, _ := strings.Cut(t.Obligation, ".")
+		labels[t.Obligation] = key(labels[check], next[check])
+		next[check]++
 	}
+	lines := f.Sections.scope("Sources", "Requirements", "Checks", "Tests", "Results", "Runs", "Evidence", "Questions", "Assumptions")
 	if f.Summary != nil {
 		lines = append(lines, "", fmt.Sprintf("Planned check outcomes: %d. With matching records (unverified): %d reported clean, %d reported issues. Other outcomes: %d.",
 			len(f.Trace), f.Summary.Clean, f.Summary.Issues, f.Summary.Unverified))
@@ -32,17 +46,95 @@ func renderDraft(f facts, digest [32]byte) []byte {
 		"", "## Trace (not proven)", "",
 		"Numbers indicate positions within each section of this snapshot. The number after the dot identifies the expectation within a check.", "")
 	lines = append(lines, labels.traceLines(f)...)
-	lines = append(lines, "", "## Gaps and open work", "",
-		"- Unconfirmed: "+labels.list(f.Unconfirmed, "none recorded"),
-		"- Planned for a person: "+labels.list(f.LeftToPerson, "none recorded"))
+	lines = append(lines, labels.fixtureLines(f)...)
+	extra := []string{"- Planned for a person: " + labels.list(f.LeftToPerson, "none recorded")}
 	if len(f.LateRequirements) > 0 {
-		lines = append(lines, "- Added after the local plan checkpoint (not confirmed): "+labels.list(f.LateRequirements, "Unknown requirement"))
+		extra = append(extra, "- Added after the local plan checkpoint (not confirmed): "+labels.list(f.LateRequirements, "Unknown requirement"))
 	}
-	for _, gap := range f.Gaps {
+	return "Test report", append(lines, labels.openWork(f.Unconfirmed, f.Gaps, extra...)...)
+}
+
+func (b brief) draftLines() (string, []string) {
+	labels := draftLabels(b.Sections)
+	title := "Understanding"
+	scope := []string{"Sources", "Understanding", "Requirements", "Questions", "Assumptions", "Findings"}
+	if b.Plan != nil {
+		title = "Test plan"
+		scope = []string{"Understanding", "Requirements", "Checks", "Questions", "Assumptions", "Findings", "Critic findings"}
+	}
+	lines := b.Sections.scope(scope...)
+	lines = append(lines, "", "## Trace", "",
+		"Numbers refer to positions in the matching facts, not permanent identifiers.", "")
+	if b.Plan != nil {
+		lines = append(lines, labels.planLines(*b.Plan)...)
+	} else {
+		lines = append(lines, labels.placementLines(*b.Placement)...)
+	}
+	lines = append(lines, labels.openWork(b.Unconfirmed, b.Gaps)...)
+	if len(b.Notes) > 0 {
+		lines = append(lines, "", "### Local questions", "", "Local answers do not confirm assumptions or approve a plan.", "")
+		for i, note := range b.Notes {
+			status := "pending"
+			if note.Status == "answered locally" {
+				status = "answered locally"
+			}
+			lines = append(lines, fmt.Sprintf("- Local question %d: %s", i+1, status))
+		}
+	}
+	return title, lines
+}
+
+func (names labelsByID) placementLines(p placement) []string {
+	if len(p.Checking)+len(p.Unplaced) == 0 {
+		return []string{"No live requirements recorded. Scope is not established."}
+	}
+	lines := []string{"An unplaced requirement is not an exclusion.", "",
+		"Requirement | Source | Placement", "--- | --- | ---"}
+	for _, group := range []struct {
+		ids   []string
+		label string
+	}{{p.Checking, "checking"}, {p.Unplaced, "unplaced"}} {
+		for _, id := range group.ids {
+			source := names.list([]string{p.Sources[id]}, "not linked")
+			lines = append(lines, names[id]+" | "+source+" | "+group.label)
+		}
+	}
+	return lines
+}
+
+func (names labelsByID) planLines(p plan) []string {
+	if len(p.Checks) == 0 {
+		return []string{"No live checks recorded. Coverage cannot be assessed."}
+	}
+	lines := []string{"The number after the dot identifies a planned outcome, not a test result.", "",
+		"Requirement | Check | Planned outcomes", "--- | --- | ---"}
+	for _, c := range p.Checks {
+		for i, id := range c.Obligations {
+			names[id] = key(names[c.Check], i)
+		}
+		lines = append(lines, strings.Join([]string{names.list([]string{c.Requirement}, "not linked"),
+			names[c.Check], names.list(c.Obligations, "not recorded")}, " | "))
+	}
+	return lines
+}
+
+func (names labelsByID) openWork(unconfirmed, gaps []string, extra ...string) []string {
+	lines := []string{"", "## Gaps and open work", "", "- Unconfirmed: " + names.list(unconfirmed, "none recorded")}
+	lines = append(lines, extra...)
+	for _, gap := range gaps {
 		kind, id, _ := strings.Cut(gap, ": ")
-		lines = append(lines, "- "+labels.list([]string{id}, "Unknown reference")+": "+gapLabel(kind))
+		lines = append(lines, "- "+names.list([]string{id}, "Unknown reference")+": "+gapLabel(kind))
 	}
-	return []byte(strings.Join(lines, "\n") + "\n")
+	return lines
+}
+
+func (s sections) scope(names ...string) []string {
+	var lines []string
+	for _, name := range names {
+		field := strings.ReplaceAll(strings.ToLower(name), " ", "_")
+		lines = append(lines, "- "+name+": "+draftCount(s[field]))
+	}
+	return lines
 }
 
 func draftCount(s section) string {
@@ -51,6 +143,8 @@ func draftCount(s section) string {
 		return fmt.Sprint(s.Count)
 	case len(s.Empty) > 0:
 		return "explicitly empty"
+	case strings.HasPrefix(s.Status, "not built: "):
+		return "not built"
 	default:
 		return "not recorded"
 	}
@@ -58,21 +152,16 @@ func draftCount(s section) string {
 
 type labelsByID map[string]string
 
-func draftLabels(f facts) labelsByID {
+func draftLabels(s sections) labelsByID {
 	names := labelsByID{}
 	for name, label := range map[string]string{
 		"requirements": "Requirement", "checks": "Check", "tests": "Test", "results": "Result", "runs": "Run",
 		"evidence": "Evidence", "links": "Link", "questions": "Question", "assumptions": "Assumption", "unknowns": "Unknown",
+		"sources": "Source",
 	} {
-		for i, id := range f.Sections[name].IDs {
+		for i, id := range s[name].IDs {
 			names[id] = fmt.Sprintf("%s %d", label, i+1)
 		}
-	}
-	next := map[string]int{}
-	for _, t := range f.Trace {
-		check, _, _ := strings.Cut(t.Obligation, ".")
-		next[check]++
-		names[t.Obligation] = fmt.Sprintf("%s.%d", names[check], next[check])
 	}
 	return names
 }
@@ -113,7 +202,7 @@ func gapLabel(kind string) string {
 		return "no check outcomes planned"
 	case "result without live obligation":
 		return "result without a current check outcome"
-	case "evidence missing", "test link not confirmed":
+	case "evidence missing", "test link not confirmed", "placement not established", "check without live requirement":
 		return kind
 	default:
 		return "needs review"

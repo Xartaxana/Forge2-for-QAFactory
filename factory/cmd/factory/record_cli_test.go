@@ -199,17 +199,21 @@ type reportView struct {
 	} `json:"traceability"`
 }
 
-func readLocalFacts(t *testing.T, root, id, doc string, dst any) {
+func readLocalFacts(t *testing.T, root, id, doc string, dst any) string {
 	t.Helper()
 	receipt := invoke(t, root, 0, "docs_build", "facts", "--story", id, "--doc", doc)
 	name := ".light-factory/stories/" + id + "/facts/" + doc + ".yaml"
 	b, err := os.ReadFile(filepath.FromSlash(name))
-	if err != nil || strings.TrimSpace(receipt) != fmt.Sprintf("ok %s %x", name, sha256.Sum256(b)) {
+	digest := fmt.Sprintf("%x", sha256.Sum256(b))
+	if err != nil || strings.TrimSpace(receipt) != "ok "+name+" "+digest {
 		t.Fatal("invalid facts receipt", receipt, err)
 	}
-	if err := json.Unmarshal(b, dst); err != nil {
-		t.Fatal("invalid facts", doc, err)
+	if dst != nil {
+		if err := json.Unmarshal(b, dst); err != nil {
+			t.Fatal("invalid facts", doc, err)
+		}
 	}
+	return digest
 }
 
 func reportSnapshot(t *testing.T, root, id string) reportView {
