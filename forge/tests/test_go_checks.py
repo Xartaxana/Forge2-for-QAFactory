@@ -1,6 +1,7 @@
 # card: C1-9
 """Data-joint tests of the Go checks against fixture module and tool output."""
 import contextlib
+import importlib.util
 import io
 import os
 import subprocess
@@ -8,8 +9,11 @@ import sys
 
 import pytest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(__file__)), "tools"))
-import go_checks  # noqa: E402
+TOOLS = os.path.join(os.path.dirname(os.path.dirname(__file__)), "tools")
+sys.path.insert(0, TOOLS)  # go_checks imports ratchets
+SPEC = importlib.util.spec_from_file_location("go_checks", os.path.join(TOOLS, "go_checks.py"))
+go_checks = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(go_checks)
 
 
 # expected from: C1-9 K1, K2 and edges: forbidden module directives, missing tools and failing Go commands
@@ -36,6 +40,7 @@ import go_checks  # noqa: E402
     ("windows", "module x", "linux", 0, "ok", 2, "native Windows required"),
     ("dead", "module x", "", 0, "unreachable func: unused", 1, "unreachable"),
     ("dead", "module x", "install", 1, "offline", 2, "offline"),
+    ("dead", "module x", "silent", 0, "unreachable func: unused", 2, "positive control of dead did not fire"),
     ("clone", "module x", "", 0, "a.go:1: duplicate of b.go:2", 1, "duplicate of"),
     ("staticcheck", "module x", "", 1, "unused (U1000)", 1, "U1000"),
     ("errcheck", "module x", "", 1, "ignored error", 1, "ignored error"),
@@ -72,6 +77,8 @@ def test_checks(tmp_path, monkeypatch, check, mod, extra, returncode, output, ex
         if a[:2] == ["go", "install"] and extra != "install":
             assert "@v" in a[2] and k["env"]["GOBIN"] != str(factory)
             return subprocess.CompletedProcess(a, 0, "", "")
+        if k["cwd"].endswith("go_control"):
+            return subprocess.CompletedProcess(a, 0, "" if extra == "silent" else check + ".go:1: seeded", "")
         if check == "cognitive":
             assert a[1:] == ["-test=false", "-exact-recursion", "-over", "13", "."]
         if check == "crap" and a[0] == "go":
@@ -84,3 +91,11 @@ def test_checks(tmp_path, monkeypatch, check, mod, extra, returncode, output, ex
     with contextlib.redirect_stdout(buf):
         result = go_checks.main([check, "--root", str(tmp_path)])
     assert result == expected and has in buf.getvalue(), buf.getvalue()
+
+
+def test_inherited_goflags_never_reach_go(monkeypatch):
+    seen = []
+    monkeypatch.setenv("GOFLAGS", "-run=^NONE$")
+    monkeypatch.setattr(go_checks.subprocess, "run", lambda a, **k: seen.append(k["env"]) or subprocess.CompletedProcess(a, 0, "", ""))
+    go_checks.execute(["go", "test"], ".")
+    assert seen[0]["GOFLAGS"] == "" and seen[0]["GOWORK"] == "off"

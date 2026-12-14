@@ -86,10 +86,6 @@
       "reason": "recorded by W-388"
     },
     {
-      "id": "forge/tests/test_go_checks.py::noqa",
-      "reason": "recorded by W-388"
-    },
-    {
       "id": "forge/tests/test_hooks.py::noqa::x14",
       "reason": "recorded by W-388"
     },

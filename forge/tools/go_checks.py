@@ -35,9 +35,14 @@ def module_findings(root):
     return findings
 
 
-def execute(command, factory, env=None):
+def go_env(**extra):
+    # An inherited GOFLAGS such as -run=^NONE$ turns failing tests green (critic F1); one builder, no env=None.
+    return dict(os.environ, GOFLAGS="", GOWORK="off", **extra)
+
+
+def execute(command, factory, **extra):
     try:
-        return subprocess.run(command, cwd=factory, capture_output=True, text=True, errors="replace", env=env)
+        return subprocess.run(command, cwd=factory, capture_output=True, text=True, errors="replace", env=go_env(**extra))
     except OSError as exc:
         raise ratchets.Refuse("cannot run %s: %s" % (command[0], exc))
 
@@ -53,8 +58,8 @@ def format_findings(root, factory):
     return ["factory/%s: run gofmt -w factory/%s" % (line, line) for line in lines]
 
 
-def require_success(command, folder, env=None):
-    proc = execute(command, folder, env)
+def require_success(command, folder, **extra):
+    proc = execute(command, folder, **extra)
     if proc.returncode:
         raise ratchets.Refuse("%s failed: %s" % (" ".join(command), proc.stdout + proc.stderr))
     return proc.stdout
@@ -73,15 +78,24 @@ def cognitive_args(root):
     raise ratchets.Refuse("go_cognitive requires an integer limit >= 0")
 
 
+def control(check, command):
+    # Critic F10: the same executable and args must go red on a seeded defect, or "0 findings" proves nothing.
+    seeded = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "fixtures", "go_control")
+    proc = execute(command, seeded)
+    if check + ".go" not in proc.stdout + proc.stderr:
+        raise ratchets.Refuse("positive control of %s did not fire: %s" % (check, (proc.stdout + proc.stderr).strip()))
+
+
 def analyze(check, root, factory):
     package, args = ANALYZERS[check]
     if check == "cognitive":
         args = cognitive_args(root)
     with tempfile.TemporaryDirectory() as folder:
         # Install outside the product module and retain the actual tool's exit status.
-        require_success(["go", "install", package], folder, dict(os.environ, GOBIN=folder))
+        require_success(["go", "install", package], folder, GOBIN=folder)
         name = package.rsplit("/", 1)[1].split("@")[0]
         executable = os.path.join(folder, name + (".exe" if os.name == "nt" else ""))
+        control(check, [executable] + args)
         proc = execute([executable] + args, factory)
     lines = (proc.stdout + proc.stderr).splitlines()
     if proc.returncode and not lines:
