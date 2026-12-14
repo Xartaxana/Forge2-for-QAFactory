@@ -26,15 +26,18 @@ tests_sha=d33d6194e0ad497e12a7a264f1d2e4933d78c712
 tests=test-automation-framework
 arms=(factory free)
 source_copy() {
-    local path=$1 remote=$2 commit=$3
+    local path=$1 remote=$2 commit=$3 checkout status
     if [[ ! -e $path && $action == up ]]; then
-        git init -q "$path"
-        git -C "$path" fetch -q --depth=1 "$remote" "$commit"
-        git -C "$path" checkout -q --detach "$commit"
+        checkout=$(mktemp -d "$path.fetch.XXXXXXXX")
+        git init -q "$checkout"
+        git -C "$checkout" fetch -q --depth=1 "$remote" "$commit"
+        git -C "$checkout" checkout -q --detach "$commit"
+        mv -T -- "$checkout" "$path"
     fi
     [[ $(realpath -- "$path") == "$path" && $(git -C "$path" rev-parse HEAD) == "$commit" ]] ||
         { echo "Wrong source for $path" >&2; exit 1; }
-    git -C "$path" diff --quiet HEAD -- || { echo "Modified source: $path" >&2; exit 1; }
+    status=$(git --no-optional-locks -C "$path" status --porcelain --untracked-files=all --ignore-submodules=none)
+    [[ -z $status ]] || { echo "Modified source: $path" >&2; exit 1; }
 }
 
 services() { bash "$here/services.sh" "$1" "$root/runtime/services"; }
@@ -46,29 +49,60 @@ if [[ $action == stop ]]; then
 fi
 source_copy "$root/MyBooks" https://github.com/e-semenyuk/MyBooks.git "$app_sha"
 source_copy "$root/$tests" https://github.com/e-semenyuk/MyBooks-TAF.git "$tests_sha"
-# Only an empty pair can be initialized. A missing copy is never a reset request.
-if [[ $action == up ]]; then
-    for arm in "${arms[@]}"; do
-        if [[ ! -e $root/runtime/$arm/MyBooks && -e $root/runtime/services/$arm.pgpass ]]; then
-            echo "Missing $arm application with prior database state. Recover the private runtime before starting." >&2
-            exit 1
-        fi
-    done
-    services up
-fi
+# Keep partial files private. A failed install must not overwrite an earlier copy.
+save_partial() {
+    local path=$1 archive
+    [[ -e $path || -L $path ]] || return 0
+    archive=$(mktemp -d "$work/partial.XXXXXXXX")
+    mv -- "$path" "$archive/"
+}
 for arm in "${arms[@]}"; do
     work=$root/runtime/$arm
     private_dir "$work"
-    if [[ $action == up && ! -e $work/MyBooks ]]; then
-        application setup "$arm"
-        application seed "$arm"
-    fi
-    [[ $(cat "$work/source") == "$app_sha" ]] || { echo "Incomplete or stale $arm build" >&2; exit 1; }
     source_copy "$work/$tests" "$root/$tests" "$tests_sha"
-    if [[ $action == up && ! -d $work/$tests/node_modules ]]; then
-        (cd "$work/$tests" && npm ci --no-fund --no-audit --ignore-scripts)
+    if [[ -e $work/seed.pending ]]; then
+        echo "Unconfirmed $arm seed. Verify the private database before acknowledging seed.pending." >&2
+        exit 1
+    fi
+    if [[ $action == check && ( -e $work/npm.pending || ! -d $work/$tests/node_modules ) ]]; then
+        echo "Incomplete $arm test dependencies. Retry up." >&2
+        exit 1
+    fi
+    if [[ $action == up && ! -e $work/MyBooks && ! -e $work/setup.pending ]]; then
+        [[ ! -e $root/runtime/services/$arm.pgpass && ! -e $work/source &&
+           ! -e $work/seed.confirmed && ! -e $work/app.pid ]] ||
+            { echo "Missing $arm application. Recover the private runtime before starting." >&2; exit 1; }
+        (set -o noclobber; echo "$app_sha" > "$work/setup.pending")
+    fi
+    if [[ -e $work/setup.pending ]]; then
+        [[ $action == up && $(cat "$work/setup.pending") == "$app_sha" &&
+           ! -e $work/app.pid && ! -e $work/seed.confirmed ]] ||
+            { echo "Incomplete $arm setup. Check the original runtime before retrying up." >&2; exit 1; }
+    else
+        [[ -d $work/MyBooks && $(cat "$work/source") == "$app_sha" ]] ||
+            { echo "Incomplete or stale $arm build" >&2; exit 1; }
     fi
 done
+if [[ $action == up ]]; then
+    services up
+    for arm in "${arms[@]}"; do
+        work=$root/runtime/$arm
+        if [[ -e $work/setup.pending ]]; then
+            for item in MyBooks build-cache source; do save_partial "$work/$item"; done
+            application setup "$arm"
+            # Move the marker before the first destructive call. Never retry a seed.
+            mv -T -- "$work/setup.pending" "$work/seed.pending"
+            application seed "$arm"
+            mv -T -- "$work/seed.pending" "$work/seed.confirmed"
+        fi
+        if [[ ! -d $work/$tests/node_modules || -e $work/npm.pending ]]; then
+            touch "$work/npm.pending"
+            save_partial "$work/$tests/node_modules"
+            (cd "$work/$tests" && npm ci --no-fund --no-audit --ignore-scripts)
+            mv -T -- "$work/npm.pending" "$work/npm.confirmed"
+        fi
+    done
+fi
 # Prepare both copies before starting either server, so both use one build.
 for arm in "${arms[@]}"; do
     if [[ $action == up ]]; then application start "$arm"; else application status "$arm"; fi

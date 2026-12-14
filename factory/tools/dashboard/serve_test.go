@@ -8,10 +8,14 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	hostadapter "factory/tools/host_adapter"
+	"factory/tools/install"
 	"factory/tools/local"
 )
 
@@ -57,10 +61,57 @@ func attr(t *testing.T, html, key string) string {
 	return value
 }
 
+// Keep the real approved digest and the selected local probe for the
+// refresh test. The usage imports remain outside the installed package.
+func approvedDashboard(t *testing.T) local.Store {
+	t.Helper()
+	s := dashboardWorld(t)
+	src := s.Package
+	if err := os.CopyFS(filepath.Join(src, "data", "hosts"), os.DirFS("../../data/hosts")); err != nil {
+		t.Fatal(err)
+	}
+	hosts, err := os.ReadDir(filepath.Join(src, "data", "hosts"))
+	if err != nil || len(hosts) == 0 {
+		t.Fatal("no shipped profile", err)
+	}
+	id := strings.TrimSuffix(hosts[0].Name(), ".yaml")
+	t.Setenv("FACTORY_HOST_PROFILE", id)
+	if err := os.Mkdir(filepath.Join(src, "bin"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"START.md", "bin/factory"} {
+		if err := os.WriteFile(filepath.Join(src, name), []byte("fixture"), 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var digest strings.Builder
+	if err := install.Run(src, "sample", []string{"--digest"}, &digest); err != nil {
+		t.Fatal(err)
+	}
+	s.Project, err = filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.ApprovedDigest = strings.TrimSpace(digest.String())
+	if err := install.Run(src, "sample", []string{"--project", s.Project, "--trust-sha256", s.ApprovedDigest}, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	old := s.Work
+	s.Work = filepath.Join(s.Project, ".light-factory")
+	s.Package = filepath.Join(s.Work, "factory")
+	if err := os.CopyFS(filepath.Join(s.Work, "dashboard"), os.DirFS(filepath.Join(old, "dashboard"))); err != nil {
+		t.Fatal(err)
+	}
+	if err := hostadapter.Run(s, []string{"probe", "--profile", id}, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
 // expected from: dashboard-cost-capture N5. A local server reads again
 // only after an authorized click. Every amount here uses fixtureRates.
 func TestServeCost(t *testing.T) {
-	s := dashboardWorld(t)
+	s := approvedDashboard(t)
 	out := make(serveOutput, 2)
 	done := make(chan error, 1)
 	before := snapshotText(t, s)
@@ -118,6 +169,32 @@ func TestServeCost(t *testing.T) {
 	next := visit("GET", "", 200)
 	if !strings.Contains(next, "8.00 USD") || attr(t, next, "nonce") == attr(t, first, "nonce") || attr(t, next, "data-token") != token {
 		t.Fatal("refresh or nonce failed")
+	}
+	// Expected from A45 K2 and N5. A trusted page cannot switch to an
+	// unapproved rate or read another session after losing the marker.
+	changed := strings.Replace(fixtureRates, `"in":1`, `"in":3`, 1)
+	rates := filepath.Join(s.Package, "data", "rates.yaml")
+	if err := os.WriteFile(rates, []byte(changed), 0600); err != nil {
+		t.Fatal(err)
+	}
+	visit("POST", "refresh", 500)
+	if !strings.Contains(visit("GET", "", 200), "8.00 USD") {
+		t.Fatal("unapproved tariff published")
+	}
+	if err := os.WriteFile(rates, []byte(fixtureRates), 0600); err != nil {
+		t.Fatal(err)
+	}
+	visit("POST", "refresh", 204)
+	if err := os.Remove(filepath.Join(s.Work, "host-probe.json")); err != nil {
+		t.Fatal(err)
+	}
+	put(t, s, "sa.jsonl", line("sa", "a", 0, 0))
+	visit("POST", "refresh", 500)
+	if !strings.Contains(visit("GET", "", 200), "8.00 USD") {
+		t.Fatal("page rebuilt without probe")
+	}
+	if err := hostadapter.Run(s, []string{"probe", "--profile", os.Getenv("FACTORY_HOST_PROFILE")}, io.Discard); err != nil {
+		t.Fatal(err)
 	}
 	put(t, s, "runs.json", "invalid")
 	visit("POST", "refresh", 500)

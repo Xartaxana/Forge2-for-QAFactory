@@ -30,6 +30,9 @@ func (b *bucket) missing(reason string) {
 
 func (b *bucket) add(u hostadapter.Usage, q Quote, interval span) {
 	b.requests++
+	if u.Incomplete != "" {
+		b.gap = true
+	}
 	b.charges = append(b.charges, q)
 	if !interval.start.IsZero() {
 		b.intervals = append(b.intervals, interval)

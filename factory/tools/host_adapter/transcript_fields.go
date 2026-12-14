@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -66,6 +67,23 @@ func (f usageFields) label(name string) string {
 	return v
 }
 
+// Only fields in the usage object affect pricing. Never echo new
+// field names from the export in diagnostics.
+func (f usageFields) hasUnknown(allowed ...string) bool {
+	for name := range f {
+		if !slices.Contains(allowed, name) {
+			return true
+		}
+	}
+	return false
+}
+
+func (f usageFields) unknownDimension(split usageFields) bool {
+	return f.hasUnknown("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens",
+		"cache_creation", "server_tool_use", "service_tier", "inference_geo", "speed", "iterations") ||
+		split.hasUnknown("ephemeral_5m_input_tokens", "ephemeral_1h_input_tokens")
+}
+
 // A valid non-request has no ID. An ungrounded request is unread, never
 // charged to a nearby session or assigned the import time.
 func parseUsage(line []byte) (Usage, bool) {
@@ -73,10 +91,19 @@ func parseUsage(line []byte) (Usage, bool) {
 		return Usage{}, false
 	}
 	row := fieldsOf(line)
-	if kind := row.text("type"); kind != "assistant" {
-		return Usage{}, kind != ""
+	if row["usage"] != nil {
+		return Usage{}, false
 	}
 	message := fieldsOf(row["message"])
+	switch row.text("type") {
+	case "user", "system":
+		// A malformed message (including duplicate usage keys) cannot
+		// establish that this record is free of charges.
+		return Usage{}, (row["message"] == nil || message != nil) && message["usage"] == nil
+	case "assistant":
+	default:
+		return Usage{}, false
+	}
 	if message.text("model") == "<synthetic>" {
 		return Usage{}, true
 	}
@@ -102,6 +129,9 @@ func parseUsage(line []byte) (Usage, bool) {
 func (u *Usage) readCounts(f usageFields) []string {
 	var reasons []string
 	split := fieldsOf(f["cache_creation"])
+	if f.unknownDimension(split) {
+		reasons = append(reasons, "unknown usage field")
+	}
 	if f["cache_creation"] != nil && split == nil {
 		reasons = append(reasons, "invalid cache_creation")
 	}
@@ -205,7 +235,11 @@ func iterationProblem(raw json.RawMessage) string {
 	if len(entries) != 1 {
 		return fmt.Sprintf("iterations=%d", len(entries))
 	}
-	if fieldsOf(entries[0]).text("type") != "message" {
+	entry := fieldsOf(entries[0])
+	if entry.hasUnknown("type") {
+		return "unknown iteration field"
+	}
+	if entry.text("type") != "message" {
 		return "iterations not a message"
 	}
 	return ""

@@ -17,6 +17,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	hostadapter "factory/tools/host_adapter"
+	"factory/tools/install"
 	"factory/tools/local"
 )
 
@@ -54,6 +56,29 @@ type costServer struct {
 	current                atomic.Pointer[pageView]
 }
 
+// Retain the operator's approved digest for the life of the server.
+// A package update or lost probe must not replace the last trusted view.
+func verifySource(s local.Store) error {
+	if err := install.Verify(s.Package, s.Work, s.ApprovedDigest); err != nil {
+		return err
+	}
+	if err := hostadapter.Checked(s); err != nil {
+		return err
+	}
+	return install.CheckWork(s.Work)
+}
+
+func livePage(s local.Store, name string) (pageView, error) {
+	if err := verifySource(s); err != nil {
+		return pageView{}, err
+	}
+	v, err := buildPage(s, name, false)
+	if err != nil {
+		return pageView{}, err
+	}
+	return v, verifySource(s)
+}
+
 // Nothing sent by the browser selects a file, command, rate or session.
 // Keep only a trusted view in memory: index.html can have been replaced.
 func serve(s local.Store, args []string, out io.Writer, idle time.Duration) error {
@@ -62,7 +87,7 @@ func serve(s local.Store, args []string, out io.Writer, idle time.Duration) erro
 		return err
 	}
 	s.Wait = -1 // refuse another page builder, never queue a refresh
-	h := &costServer{token: rand.Text(), build: func() (pageView, error) { return buildPage(s, name, false) }}
+	h := &costServer{token: rand.Text(), build: func() (pageView, error) { return livePage(s, name) }}
 	initial, err := h.build()
 	if err != nil {
 		return errors.New("serve: check the private dashboard folder and selected local inputs, then retry")

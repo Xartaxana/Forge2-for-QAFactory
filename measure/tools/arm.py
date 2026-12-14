@@ -7,7 +7,8 @@ arm.py launch --task <folder> --spec <launch.json> --out <dir> [--dry-run]
   The spec (written by seeded.py from measure/seeded/arms.yaml `launch`): command, version_command, text_key, models_key,
   model, role, run, arm, and the fingerprint parts tree, task, rules_bundle. Placeholders in a command: {model}, {role}, {effort} (launch.effort),
   {task} (the folder's task.md text), {role_file} (the folder's role file, mechanism B).
-arm.py compare <run.json> <run.json> [--allow FIELD]...   exit 0 comparable, 1 refused naming the differing field
+arm.py compare <run.json> <run.json> [--allow FIELD]...   exit 0 comparable, 1 different, 2 invalid row or exception.
+  The C0-4 arms table fixes allowed differences. Only S11-1 launch --task supports an optional rules_bundle difference.
 Run row: run, arm, mode (comparison), fingerprint, start, end, wall_s, tokens (per model), status (`measured |
 unmeasured: <why>`). A key matching cost|usd|price is dropped before anything is written (C0-4 K2). Raw stdout ->
 <out>/raw.txt, the agent's text -> <out>/out.txt, the row -> <out>/run.json (all under copies_root).
@@ -326,14 +327,6 @@ def launch(a):
     return emit(row, a.out)
 
 
-def fingerprint_of(path):
-    row = load_json(path, "run row")
-    found = row.get("fingerprint")
-    if not isinstance(found, dict):
-        raise Refuse("run row %s: no fingerprint" % path)
-    return found
-
-
 def key_why(m, u, shape):
     """Rule 5, first checks: an unknown usage key (any money-looking key outside `money` too), then a missing mapped key."""
     known = {*shape["map"], shape["cache_total"], *shape["zero"], *shape["info"], *shape["money"], *shape["expect"]}
@@ -522,14 +515,7 @@ def collect(a):
     return 0
 
 
-def compare_cli(a):
-    prints = [fingerprint_of(p) for p in (a.a, a.b)]
-    field = compare(prints[0], prints[1], tuple(a.allow))
-    print("comparable" if field is None else "refused: fingerprints differ in %s" % field)
-    return 0 if field is None else 1
-
-
-# C0-4 ARMS, story-plan/1. None requires a planned SHA-256, not an absent cell.
+# C0-4 ARMS. The same cells apply to plans and recorded fingerprints. None requires a SHA-256.
 STORY_CELLS = ("package", "entry_line", "skills", "knowledge", "path")
 STORY_ARMS = {
     "free":         ("none", "none", "n/a",  "none", "free"),
@@ -541,32 +527,78 @@ STORY_DIGESTS = ("story", "answers", "truth", "commits", "stand", "build", "seed
                  "allowed_tools", "rights", "limits", "prompt", "seed")
 
 
-def story_fingerprint(row, where):
-    fp = row["fingerprint"]
+def concrete(value):
+    return (isinstance(value, str) and value.isprintable() and value == value.strip()
+            and value.lower().partition(":")[0].strip() not in ("", "none", "unknown", "n/a", "unchecked", "unmeasured"))
+
+
+def check_fingerprint(fp, where, labels, digests, fixed):
     if not isinstance(fp, dict):
         raise Refuse(where + "needs a fingerprint")
-    fixed = dict(zip(STORY_CELLS, STORY_ARMS[row["arm"]]), mode=MODE)
-    fields = (*STORY_LABELS, *STORY_DIGESTS, *fixed)
-    for field in fields:
+    for field in labels:
+        if not concrete(fp.get(field)):
+            raise Refuse(where + "supply a concrete " + field)
+    for field in digests:
         value = fp.get(field)
-        if not isinstance(value, str) or not value or not value.isprintable() or value != value.strip():
-            raise Refuse(where + "missing or invalid " + field)
-        if field == "variant" and value not in ("plain", "return", "env_down"):
-            raise Refuse(where + "use an A30 variant: plain, return or env_down")
-        if field in STORY_LABELS:
-            if value.lower().partition(":")[0] in ("none", "unknown", "n/a", "unchecked", "unmeasured"):
-                raise Refuse(where + "supply a concrete " + field)
-        elif fixed.get(field) is not None:
-            if value != fixed[field]:
-                raise Refuse(where + field + " must be " + fixed[field])
-        elif not (field == "seed" and value == "none") and not re.fullmatch("[0-9a-f]{64}", value):
+        if field == "seed" and value == "none":
+            continue
+        if not isinstance(value, str) or not re.fullmatch("[0-9a-f]{64}", value):
             raise Refuse(where + field + " needs a SHA-256")
-    if len(fp) != len(fields):
+    for field, expected in fixed.items():
+        if fp.get(field) != expected:
+            raise Refuse(where + field + " must be " + expected)
+    if len(fp) != len(labels) + len(digests) + len(fixed):
         raise Refuse(where + "unexpected fingerprint field")
 
 
-def story_difference(left, right):
-    # Compare every pair: checking against free alone misses different packages or knowledge on the two installed arms.
+def story_fingerprint(row, where):
+    cells = dict(zip(STORY_CELLS, STORY_ARMS[row["arm"]]))
+    digests = (*STORY_DIGESTS, *(field for field in cells if cells[field] is None))
+    fixed = {field: value for field, value in cells.items() if value is not None}
+    fp = row["fingerprint"]
+    check_fingerprint(fp, where, STORY_LABELS, digests, dict(fixed, mode=MODE))
+    if fp["variant"] not in ("plain", "return", "env_down"):
+        raise Refuse(where + "use an A30 variant: plain, return or env_down")
+    if row.get("project", fp["project"]) != fp["project"]:
+        raise Refuse(where + "project differs from fingerprint")
+
+
+def task_fingerprint(row, where):
+    # S11-1 uses a Git export commit and hashes of the command, task files and rules.
+    fp = row["fingerprint"]
+    labels = ("model", "harness", "effort")
+    if row["arm"] == "judge":
+        check_fingerprint(fp, where, labels, ("launch", "task"), dict(mode=MODE, tree="none", rules_bundle="none"))
+    else:
+        check_fingerprint(fp, where, labels + ("tree",), ("launch", "task", "rules_bundle"), dict(mode=MODE))
+        if not re.fullmatch("[0-9a-f]{40}(?:[0-9a-f]{24})?", fp["tree"]):
+            raise Refuse(where + "tree needs a Git commit")
+
+
+def comparison_row(path):
+    row = load_json(path, "run row")
+    for field in ("run", "arm"):
+        if not concrete(row.get(field)):
+            raise Refuse("run row needs a concrete " + field)
+    if row.get("mode") != MODE:
+        raise Refuse("run row needs mode comparison")
+    if "fingerprint" not in row:
+        raise Refuse("run row needs a fingerprint")
+    if row["arm"] in STORY_ARMS:
+        story_fingerprint(row, "run row: ")
+    else:
+        task_fingerprint(row, "launch --task row: ")
+    return row
+
+
+def check_allow(requested, allowed):
+    for field in requested:
+        if field not in allowed:
+            raise Refuse("cannot allow a difference in " + field)
+
+
+def story_difference(left, right, requested=()):
+    # Comparing against free alone misses different packages or knowledge on the two installed arms.
     a, b = STORY_ARMS[left["arm"]], STORY_ARMS[right["arm"]]
     allowed = [field for field, x, y in zip(STORY_CELLS, a, b) if x != y]
     first, second = left["fingerprint"], right["fingerprint"]
@@ -574,7 +606,21 @@ def story_difference(left, right):
         if first["prompt"] == second["prompt"]:
             return "prompt (use a distinct launcher prompt)"
         allowed.append("prompt")
+    check_allow(requested, allowed)
     return compare(first, second, allowed)
+
+
+def compare_cli(a):
+    left, right = comparison_row(a.a), comparison_row(a.b)
+    if (left["arm"] in STORY_ARMS) != (right["arm"] in STORY_ARMS):
+        raise Refuse("cannot compare a C0-4 arm and a launch --task row")
+    if left["arm"] in STORY_ARMS:
+        field = story_difference(left, right, a.allow)
+    else:
+        check_allow(a.allow, ("rules_bundle",))
+        field = compare(left["fingerprint"], right["fingerprint"], a.allow)
+    print("comparable" if field is None else "refused: fingerprints differ in %s" % field)
+    return 0 if field is None else 1
 
 
 def story_slots(path, expected_sha=ABSENT):

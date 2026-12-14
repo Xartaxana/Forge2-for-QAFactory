@@ -41,7 +41,8 @@ func TestReadUsage(t *testing.T) {
 	data.WriteString(changed(`"output_tokens":2`, `"output_tokens":7`))
 	data.WriteString(changed(`"output_tokens":2`, `"output_tokens":7`, "m-1", "tie"))
 	data.WriteString(changed("m-1", "<synthetic>"))
-	data.WriteString(changed("assistant", "user"))
+	data.WriteString(`{"type":"user","message":{"role":"user"}}` + "\n")
+	data.WriteString(`{"type":"system","content":"do-not-retain"}` + "\n")
 	data.WriteString(changed("requestId", "uuid", "q-1", "q-2", "m-1", "m-2", `"web_search_requests":0`, `"web_search_requests":2,"web_fetch_requests":1`))
 	for i := 3; i <= 35; i++ {
 		data.WriteString(changed("q-1", fmt.Sprintf("q-%d", i)))
@@ -72,7 +73,7 @@ func TestUsageUnknowns(t *testing.T) {
 		problem    string
 	}{
 		{"missing hour", changed(`,"ephemeral_1h_input_tokens":5`, ""), []string{"cache_write_1h"}, ""},
-		{"total only", changed(`"cache_creation"`, `"other"`), []string{"cache_write", "cache_write_1h"}, ""},
+		{"total only", changed(`"cache_creation":{"ephemeral_5m_input_tokens":4,"ephemeral_1h_input_tokens":5},`, ""), []string{"cache_write", "cache_write_1h"}, ""},
 		{"invalid counts", changed(
 			`"input_tokens":11`, `"input_tokens":10000000000000`,
 			`"output_tokens":2`, `"output_tokens":-1`,
@@ -83,6 +84,9 @@ func TestUsageUnknowns(t *testing.T) {
 			`"cache_creation_input_tokens":9`, `"cache_creation_input_tokens":0`,
 		), []string{"cache_write", "cache_write_1h"}, "invalid cache_creation"},
 		{"null hour", changed(`"ephemeral_1h_input_tokens":5`, `"ephemeral_1h_input_tokens":null`), []string{"cache_write_1h"}, "invalid cache_write_1h"},
+		{"new kind", changed(`"input_tokens":11`, `"input_tokens":11,"reasoning_tokens":500000`), nil, "unknown usage field"},
+		{"unknown dimension", changed(`"cache_creation":{`, `"cache_creation":{"do-not-retain":3,`), nil, "unknown usage field"},
+		{"unknown iteration", changed(`"type":"message"`, `"type":"message","reasoning_tokens":15`), nil, "unknown iteration field"},
 		{"priority", changed("standard", "priority"), nil, "service_tier=priority"},
 		{"region", changed("global", "us"), nil, "inference_geo=us"},
 		{"untrusted region", changed("global", "do-not-retain"), nil, "inference_geo=unknown"},
@@ -127,6 +131,10 @@ func TestUsageBoundaries(t *testing.T) {
 	}
 	for _, line := range []string{
 		"not-json\n", "{\n", "{} {}\n", changed("requestId", "other"), changed("sessionId", "other"),
+		`{"type":"response.completed","usage":{"input_tokens":5}}` + "\n",
+		`{"type":"response.completed","response":{"usage":{"input_tokens":5}}}` + "\n",
+		`{"type":"system","message":{"usage":{"input_tokens":5},"usage":{}}}` + "\n",
+		changed("assistant", "user"), changed(`"type":"assistant"`, `"type":"assistant","usage":{}`),
 		changed("timestamp", "other"), changed("usage", "other"), changed(`"output_tokens":2`, `"output_tokens":3,"output_tokens":1`),
 	} {
 		if s := readImport(t, line); s.Unread != 1 || len(s.Requests) != 0 {

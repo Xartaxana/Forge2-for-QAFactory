@@ -168,3 +168,33 @@ func TestRefuseDashboard(t *testing.T) {
 		}
 	}
 }
+
+// Expected from N1 and N3. An unsupported request or usage dimension
+// prevents the aggregate from being presented as exact.
+func TestCostUnknownUsage(t *testing.T) {
+	s := dashboardWorld(t)
+	valid := line("sa", "a1", 0, 0)
+	for _, tc := range []struct{ extra, why string }{
+		{strings.Replace(line("sa", "a2", 1, 0), `"usage":{`, `"usage":{"reasoning_tokens":500000,`, 1), "unknown usage field"},
+		{`{"type":"response.completed","usage":{"input_tokens":500000}}` + "\n", "1 unread lines"},
+	} {
+		put(t, s, "sa.jsonl", valid+tc.extra)
+		text := snapshotText(t, s)
+		if !strings.Contains(text, "incomplete: "+tc.why+"; known part: 6.00 USD") || !strings.Contains(text, "Partial usage") {
+			t.Errorf("unknown charges hidden for %s", tc.why)
+		}
+	}
+}
+
+// Expected from N3. A project correction is not a shipped list price.
+// Exercise the same loader as a real page in addition to the pure tier test.
+func TestShippedRateSource(t *testing.T) {
+	s := dashboardWorld(t)
+	if err := os.WriteFile(filepath.Join(s.Package, "data", "rates.yaml"), []byte(strings.Replace(fixtureRates, "list_price", "project", 1)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	text := snapshotText(t, s)
+	if !strings.Contains(text, "No rate list") || strings.Contains(text, " USD") {
+		t.Fatal("project rate accepted as a shipped list price")
+	}
+}

@@ -470,6 +470,44 @@ def story_plan():
         for i, (name, fp) in enumerate(arms * 2)]}
 
 
+# Expected from C0-4 K4, K8, ARMS section 2 and S11-1 K3. Compare actual run rows, independently of check-story.
+def comparison_runs():
+    rows = [dict(row, mode="comparison") for row in story_plan()["runs"]]
+    seeded = dict(model="model-1", harness="test 1", effort="high", mode="comparison", launch="a" * 64,
+                  task="b" * 64, tree="c" * 40, rules_bundle="d" * 64)
+    return rows + [dict(run="s1", arm="old", mode="comparison", fingerprint=seeded),
+                   dict(run="s2", arm="new", mode="comparison", fingerprint=dict(seeded, rules_bundle="e" * 64))]
+
+
+@pytest.mark.parametrize("i,j,edits,allow,code,why", [
+    (0, 1, [((k, "fingerprint"), {}) for k in (0, 1)], [], 2, "project"),
+    (0, 1, [((1, "fingerprint", "model"), "other")], ["model"], 2, "model"),
+    (0, 1, [((1, "fingerprint", "model"), "other")], [], 1, "model"),
+    (0, 1, [], [], 0, "comparable"), (1, 0, [], ["package"], 0, "comparable"),
+    (1, 2, [], [], 0, "comparable"), (0, 2, [], [], 0, "comparable"),
+    (1, 2, [((2, "fingerprint", "knowledge"), "1" * 64)], [], 1, "knowledge"),
+    (1, 4, [((4, "fingerprint", "entry_line"), "2" * 64)], [], 1, "entry_line"),
+    (0, 1, [((k, "fingerprint", "knowledge"), DEL) for k in (0, 1)], [], 2, "knowledge"),
+    (0, 1, [((k, "fingerprint", "model"), "unknown : no model") for k in (0, 1)], [], 2, "model"),
+    (0, 1, [((1, "fingerprint", "entry_line"), "unchecked: no probe")], [], 2, "entry_line"),
+    (0, 1, [((1, "arm"), "free")], [], 2, "package"),
+    (0, 1, [((1, "mode"), "live")], [], 2, "mode"),
+    (0, 1, [((1, "project"), "other")], [], 2, "project"),
+    (0, 6, [], [], 2, "arm"),
+    (6, 7, [], [], 1, "rules_bundle"), (6, 7, [], ["rules_bundle"], 0, "comparable"),
+    (6, 7, [], ["rules_bundle", "model"], 2, "model"),
+    (6, 7, [((7, "fingerprint", "launch"), DEL)], ["rules_bundle"], 2, "launch"),
+    (6, 7, [((7, "arm"), "free+factory")], ["rules_bundle"], 2, "project"),
+])
+def test_compare_runs(tmp_path, capsys, i, j, edits, allow, code, why):
+    rows = edited(comparison_runs(), *edits)
+    paths = [tmp_path / name for name in ("left.json", "right.json")]
+    for path, index in zip(paths, (i, j)):
+        path.write_text(json.dumps(rows[index]))
+    assert arm.main(["compare", *map(str, paths), *[v for f in allow for v in ("--allow", f)]]) == code
+    assert why in capsys.readouterr().out
+
+
 FREE, PLUS, FLOW = (("runs", i, "fingerprint") for i in range(3))
 
 

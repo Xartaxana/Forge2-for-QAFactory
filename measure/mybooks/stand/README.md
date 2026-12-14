@@ -9,7 +9,7 @@ bash measure/mybooks/stand/stand.sh check /workspace/mybooks-stand
 bash measure/mybooks/stand/stand.sh stop /workspace/mybooks-stand
 ```
 
-- **up** fetches the two pinned source revisions if missing, checks the commits, starts two Docker projects and builds the application once. The second arm gets its own files from that build. On initial creation the script applies migrations and seeds each database. On reuse it starts existing services and checks the pair without reseeding. It refuses to initialize a missing application against existing database credentials.
+- **up** fetches the two pinned source revisions if missing, checks the commits, starts two Docker projects and builds the application once. The second arm gets its own files from that build. On initial creation the script applies migrations and seeds each database. On reuse it starts existing services and checks the pair without reseeding. It refuses to initialize a missing application against existing database credentials unless it recorded an unfinished setup before creating those credentials.
 - **check** uses each test copy's Playwright request client to read the local catalog and mail count. It requires live applications with connected databases, matching build IDs and matching catalog fingerprints across 38 books. It does not open a browser, follow redirects or fetch cover images.
 - **stop** stops just this pair, leaving the private runtime and named database volumes in place. Treat mail as transient. Keep this directory private. Never publish its files, logs, synthetic secrets or authenticated browser state.
 
@@ -19,6 +19,17 @@ bash measure/mybooks/stand/stand.sh stop /workspace/mybooks-stand
 | free | 127.0.0.1:3001 | 5434 | 1026 | 8026 |
 
 One pair per host. The scripts use the Compose projects `mybooks-factory` and `mybooks-free`. Run from the same directory on the same host if the files and volumes survive. On a replacement machine, start from an empty directory and rerun `up`. Never transplant a lone password file or reuse a previous experiment's working tree as a clean control.
+
+## Interrupted setup
+
+Both `up` and `check` reject tracked changes and non-ignored untracked files in either source checkout and both test copies. Preserve any changes outside the stand and restore clean checkouts before retrying.
+
+Inspect the affected arm under `runtime/<arm>/` on the same host.
+
+- With `setup.pending` or `npm.pending`, rerun `up`. It saves incomplete files in private `partial.*` directories and retries the failed installation. A failed fetch leaves its own private `*.fetch.*` directory.
+- With `seed.pending`, both commands stop. An operator must independently verify that this arm's synthetic seed completed successfully before renaming `seed.pending` to `seed.confirmed` and rerunning `up`. If uncertain, preserve the runtime and start a fresh pair on a new host.
+
+Run `bash measure/mybooks/stand/test-stand.sh` to exercise failures and restarts using disposable Git fixtures and doubles for services, Node and npm. The test runs offline and does not check the live application.
 
 ## Before another measurement
 
