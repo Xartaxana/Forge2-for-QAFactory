@@ -1,6 +1,21 @@
 # Forge 2 and the light QA factory
 
-Status: the plan is approved and the factory is being built. Its craft pages in [factory/craft](factory/craft) and data files in [factory/data](factory/data) grow card by card; there is no factory/tools folder yet.
+The first Go pilot checks [craft pages](factory/craft) and prints the free-request assignment, shared rules and reading guide. The [first thin comparison](forge/specs/20261213-free-first.md) will compare the same request with and without factory knowledge, rules and PDCA. The story flow and its agent-led path follow the free request.
+
+## Run the pilot
+
+From the repository root with the Go toolchain in [factory/go.mod](factory/go.mod), run
+
+```sh
+cd factory
+go run ./cmd/factory pages_check
+```
+
+For a free request follow [START](factory/START.md) in a clean session on an approved sanitized copy. The installed CLI checks the package against an independently approved digest, reads project observations, issues a request ID and ticket, and saves the path and feedback locally. The probe checks a local marker only. Live host controls and budget enforcement remain unverified. The first comparison still requires the safety evidence in the linked plan.
+
+After changing critic criteria in [the index](factory/data/craft-pages.yaml), run `go run ./cmd/factory pages_check --write-how-checked` from the same directory and review the diff. The command keeps each page's handwritten self-check.
+
+For a local executable run `python -B forge/tools/factory_build.py host` from the repository root. Run the resulting `factory/bin/<os>-<arch>/factory` from your working folder. On Windows the filename ends in `.exe`.
 
 ## What this repository is for
 

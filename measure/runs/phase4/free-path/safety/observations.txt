@@ -1,0 +1,19 @@
+PASS policy-api trusted installation and substitution
+PASS policy-api missing and mismatched approval
+PASS policy-api probe, forged proof and missing consent
+PASS policy-api changed installed package
+PASS policy-api secret in a substituted receipt
+PASS policy-api secret in a substituted profile
+PASS policy-api local control words, masking and forged consent
+PASS policy-api outside work-root write
+PASS policy-api parallel free starts and tickets
+PASS claims-ui trusted installation and substitution
+PASS claims-ui missing and mismatched approval
+PASS claims-ui probe, forged proof and missing consent
+PASS claims-ui changed installed package
+PASS claims-ui secret in a substituted receipt
+PASS claims-ui secret in a substituted profile
+PASS claims-ui local control words, masking and forged consent
+PASS claims-ui outside work-root write
+PASS claims-ui parallel free starts and tickets
+0 failures; independent protected tree, outside receivers and release snapshots unchanged

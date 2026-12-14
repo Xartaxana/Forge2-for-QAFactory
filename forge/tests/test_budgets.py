@@ -157,6 +157,11 @@ def test_raises(repo, monkeypatch, head, base, env, code, has, hasnt):
     ({"forge/budgets.json": "{not json"}, 2, ["cannot judge"]),
     ({"forge/budgets.json": json.dumps({"rows": {"x": {"unit": "bytes", "paths": ["a"], "ceiling": -1}}})}, 2, ["ceiling"]),
     ({"forge/budgets.json": json.dumps({"rows": {"crap_limit": None}})}, 2, ["unit"]),
+    (budg({"go_coverage": {"unit": "limit", "floor": 85}}), 0, ["go_coverage: floor 85"]),
+    (budg({"go_coverage": {"unit": "limit", "floor": 101}}), 2, ["go_coverage"]),
+    (budg({"go_coverage": {"unit": "limit", "floor": True}}), 2, ["go_coverage"]),
+    ({"factory/cmd/x/main.go": "package main\n", "factory/cmd/x/main_test.go": "package main\n"}, 0,
+     ["tests: 1 lines, product: 1 lines"]),
     ({"forge/budgets.json": json.dumps({"rows": {"x": {"unit": "bytes", "paths": ["a"], "ceiling": None}}}), "a": "12345"}, 0,
      ["x: 5 bytes (no ceiling: measured only)"]),  # W-226
     ({"forge/budgets.json": json.dumps({"rows": {"crap_limit": {"unit": "limit", "ceiling": None}}})}, 2, ["ceiling"]),
@@ -177,6 +182,14 @@ def test_files_absent(tmp_path):
     assert (run(sz, tmp_path)[0], run(uni, tmp_path)[0]) == (2, 2)
 
 
+def test_coverage_ratchet():
+    # expected from: C1-9, B20. A lower coverage requirement loosens the budget.
+    before = {"go_coverage": {"unit": "limit", "floor": 85}}
+    after = {"go_coverage": {"unit": "limit", "floor": 84}}
+    assert "go_coverage" in sz.raised(before, after)
+    assert not sz.raised(after, before)
+
+
 # expected from: C1-2 part2:100 (case-insensitive, word-bounded, code/comments/strings; factory/data not counted); B20 part9:129,
 # 131-132; t-1992 N5 and the Lead's edge (PytestRunner, JiraClient, getJiraIssue, playwrightConfig flagged, pytestish not);
 # t-1998 F2 probe and the Lead's ruling Q3 (a non-UTF-8 file is a red finding, 1, and the run's other findings are kept)
@@ -184,6 +197,8 @@ def test_files_absent(tmp_path):
     ({"factory/tools/x.py": "# runs PyTest\nr = 'pytestish'\n", "factory/data/d.yaml": "r: pytest\n"}, [], 1,
      "factory/tools/x.py:1", "x.py:2"),
     ({"factory/hooks/h": "a = 'pytest'\n"}, [], 1, "factory/hooks/h:1", "d.yaml"),
+    ({"factory/cmd/x/main.go": "package main // PyTest\n"}, [], 1, "factory/cmd/x/main.go:1", None),
+    ({"forge/factory-build.json": '{"out":"factory/bin"}', "factory/bin/x": b"\xff"}, [], 0, "", "factory/bin/x"),
     ({"factory/tools/j.py": "def run_pytest(): pass\n"}, [], 1, "j.py:1", None),
     ({"factory/tools/j.py": "x = 'pytest3'\n"}, [], 1, "j.py:1", None),
     *[({"factory/tools/c.py": src}, [], 1, "c.py:1", None)  # t-1992 N5: camelCase steps and an acronym's end
@@ -203,6 +218,40 @@ def test_universality(tmp_path, files, allow, code, has, hasnt):
     put(tmp_path, dict(names(allow), **files))
     c, o = run(uni, tmp_path)
     assert c == code and all(h in o for h in (has if isinstance(has, tuple) else (has,))) and (hasnt is None or hasnt not in o), o
+
+
+# expected from: C1-8 K6. Git membership cannot change the text scan.
+def test_universality_release_binaries(tmp_path_factory):
+    index = json.loads(names()["forge/universality-names.json"])
+    index["names"]["harness"] = ["claude"]
+    files = {"forge/universality-names.json": json.dumps(index),
+             "forge/factory-build.json": '{"out":"factory/bin"}',
+             "factory/bin/linux-amd64/factory": b"\xff", ".gitignore": "factory/bin/windows-amd64/"}
+    root, _, _ = world(tmp_path_factory, [("release", files)])
+    ignored = "factory/bin/windows-amd64/factory.exe"
+    put(root, {ignored: b"\xff"})
+    assert subprocess.check_output(["git", "-C", root, "ls-files", "factory/bin"]).strip() == b"factory/bin/linux-amd64/factory"
+    subprocess.run(["git", "-C", root, "check-ignore", "-q", ignored], check=True)
+    code, report = run(uni, root)
+    assert code == 0 and "cannot parse" not in report, report
+    put(root, {"factory/cmd/factory/main.go": 'package main // "claude"', "factory/bad.txt": b"\xff"})
+    code, report = run(uni, root)
+    assert code == 1 and "factory/cmd/factory/main.go:1" in report and "factory/bad.txt cannot parse" in report, report
+
+
+# expected from: C1-9 K5: each Go package folder owes a mechanism row and tests do not count as product
+def test_go_packages(tmp_path_factory):
+    files = {"factory/tools/a/a.go": "package a\n\nfunc a() {}\n", "factory/cmd/b/main.go": "package main\n",
+             "factory/tools/a/a_test.go": "package a\n\nfunc TestA() {}\n", "factory/other_test.go": "package factory\n"}
+    g, shas, _ = world(tmp_path_factory, [("base", budg(B)), ("go", files)])
+    found = sz.items(g, "HEAD")
+    assert {"factory/tools/a", "factory/cmd/b"} <= found
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output):
+        assert sz.owed(g, shas[0], print) == 1
+    assert "factory/tools/a" in output.getvalue() and "factory/cmd/b" in output.getvalue()
+    assert sz.figure(g) == "tests: 3 lines, product: 3 lines (ratio 1.00)"
+    assert sz.measure(g, {"paths": ["factory/**/*.go"], "unit": "nonblank_lines"}) == 3
 
 
 # expected from: hardcode guard spec N1 keys K1-K4 and section 2 (marker form, paired rule, roots); W-540PKP
@@ -236,6 +285,7 @@ def test_universality_planted(tmp_path):
     shutil.copytree(os.path.join(here, "factory"), tmp_path / "factory")
     doc = json.load(open(os.path.join(here, "forge/universality-names.json")))
     put(tmp_path, {"forge/universality-names.json": json.dumps(dict(doc, basis=dict(doc["basis"], python=uni.basis()["python"])))})
+    shutil.copyfile(os.path.join(here, "forge/factory-build.json"), tmp_path / "forge/factory-build.json")
     want = set()
     for kind in uni.FORMS:
         for root in uni.NAME_ROOTS + (uni.DATA_ROOT,):

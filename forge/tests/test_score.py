@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -226,11 +227,15 @@ def test_main_runs_each_command(tmp_path, monkeypatch, capsys, argv, edit, code,
     if edit:
         open(p, "w").write("# header\n" + A.replace("15.0", "16.0"))
     monkeypatch.setattr(price, "RATES", p)
+    generated = tmp_path / "shipped.yaml"
+    monkeypatch.setattr(price, "SHIPPED_RATES", generated)
     assert price.main([str(tmp_path / "run") if x == "RUN" else x for x in argv]) == code
     out = capsys.readouterr().out
     assert frag in out
     if argv == ADD:
         assert price.read_rows(p)[-1]["model"] == "m-new"
+        assert json.loads(generated.read_text())["rows"][-1]["model"] == "m-new"
+        assert price.main(["ship", "--check"]) == 0
 
 
 # --- arm.py collect (draft t-9121 N1; C0-4 as B4 amends it). The fixtures copy the shape of a real harness raw.txt (T1-judge-2).
@@ -449,3 +454,209 @@ def test_spec_refusals_from_collect_and_launch(cx, tmp_path, capsys, spec, why):
     assert (code, row, out.strip()) == (2, False, want)
     assert arm.main(["launch", "--task", str(tmp_path), "--spec", str(d / "launch.json"), "--out", str(d), "--dry-run"]) == 2
     assert capsys.readouterr().out.strip() == want
+
+
+# C0-4 ARMS: expected from the comparison-run spec sections 2-3 and the story-plan/1 pilot.
+def story_plan():
+    common = {k: hashlib.sha256(k.encode()).hexdigest() for k in
+              "story answers truth commits stand build seed_command data allowed_tools rights limits".split()}
+    common.update(project="fixture", model="model-1", harness="test 1", effort="high", variant="plain", seed="none", mode="comparison")
+    free = dict(common, prompt="a" * 64, package="none", entry_line="none", skills="n/a", knowledge="none", path="free")
+    plus = dict(free, package="b" * 64, entry_line="c" * 64, skills="kept", knowledge="d" * 64)
+    flow = dict(plus, prompt="e" * 64, entry_line="none", path="launcher")
+    arms = [("free", free), ("free+factory", plus), ("factory", flow)]
+    return {"schema": "story-plan/1", "runs": [
+        dict(run="r%d" % i, copy="c%d" % i, reset="s%d" % i, arm=name, fingerprint=fp)
+        for i, (name, fp) in enumerate(arms * 2)]}
+
+
+# Expected from C0-4 K4, K8, ARMS section 2 and S11-1 K3. Compare actual run rows, independently of check-story.
+def comparison_runs():
+    rows = [dict(row, mode="comparison") for row in story_plan()["runs"]]
+    seeded = dict(model="model-1", harness="test 1", effort="high", mode="comparison", launch="a" * 64,
+                  task="b" * 64, tree="c" * 40, rules_bundle="d" * 64)
+    return rows + [dict(run="s1", arm="old", mode="comparison", fingerprint=seeded),
+                   dict(run="s2", arm="new", mode="comparison", fingerprint=dict(seeded, rules_bundle="e" * 64))]
+
+
+@pytest.mark.parametrize("i,j,edits,allow,code,why", [
+    (6, 7, [((7, "arm"), "free+pages")], ["rules_bundle"], 2, "arm"),
+    (6, 7, [((6, "arm"), "free+pages+knowledge")], ["rules_bundle"], 2, "arm"),
+    (6, 7, [((7, "arm"), "factory-led")], ["rules_bundle"], 2, "arm"),
+    (0, 1, [((k, "fingerprint"), {}) for k in (0, 1)], [], 2, "project"),
+    (0, 1, [((1, "fingerprint", "model"), "other")], ["model"], 2, "model"),
+    (0, 1, [((1, "fingerprint", "model"), "other")], [], 1, "model"),
+    (0, 1, [], [], 0, "comparable"), (1, 0, [], ["package"], 0, "comparable"),
+    (1, 2, [], [], 0, "comparable"), (0, 2, [], [], 0, "comparable"),
+    (1, 2, [((2, "fingerprint", "knowledge"), "1" * 64)], [], 1, "knowledge"),
+    (1, 4, [((4, "fingerprint", "entry_line"), "2" * 64)], [], 1, "entry_line"),
+    (0, 1, [((k, "fingerprint", "knowledge"), DEL) for k in (0, 1)], [], 2, "knowledge"),
+    (0, 1, [((k, "fingerprint", "model"), "unknown : no model") for k in (0, 1)], [], 2, "model"),
+    (0, 1, [((1, "fingerprint", "entry_line"), "unchecked: no probe")], [], 2, "entry_line"),
+    (0, 1, [((1, "arm"), "free")], [], 2, "package"),
+    (0, 1, [((1, "mode"), "live")], [], 2, "mode"),
+    (0, 1, [((1, "project"), "other")], [], 2, "project"),
+    (0, 6, [], [], 2, "arm"),
+    (6, 7, [], [], 1, "rules_bundle"), (6, 7, [], ["rules_bundle"], 0, "comparable"),
+    (6, 7, [], ["rules_bundle", "model"], 2, "model"),
+    (6, 7, [((7, "fingerprint", "launch"), DEL)], ["rules_bundle"], 2, "launch"),
+    (6, 7, [((7, "arm"), "free+factory")], ["rules_bundle"], 2, "project"),
+])
+def test_compare_runs(tmp_path, capsys, i, j, edits, allow, code, why):
+    rows = edited(comparison_runs(), *edits)
+    paths = [tmp_path / name for name in ("left.json", "right.json")]
+    for path, index in zip(paths, (i, j)):
+        path.write_text(json.dumps(rows[index]))
+    assert arm.main(["compare", *map(str, paths), *[v for f in allow for v in ("--allow", f)]]) == code
+    assert why in capsys.readouterr().out
+
+
+FREE, PLUS, FLOW = (("runs", i, "fingerprint") for i in range(3))
+
+
+@pytest.mark.parametrize("path,value,why", [
+    ((), None, None),
+    (FREE + ("package",), "b" * 64, "package"),          # no installed package for free
+    (PLUS + ("entry_line",), "none", "entry_line"),     # installed, but not discoverable
+    (PLUS + ("prompt",), "f" * 64, "prompt"),            # A and C get the same request
+    (FLOW + ("prompt",), "a" * 64, "prompt"),            # D must use the launcher
+    (FLOW + ("path",), "led", "path"),                   # fallback is not the standard flow
+    (FLOW + ("knowledge",), "f" * 64, "knowledge"),      # C and D must agree even though A has none
+    (FLOW + ("skills",), "none", "skills"),              # not the ablation arm
+    (("runs", 5, "fingerprint", "package"), "f" * 64, "package"),
+    (("runs", 5, "fingerprint", "stand"), "f" * 64, "stand"),
+    (FREE + ("rights",), DEL, "rights"),
+    (FREE + ("harness",), "   ", "harness"),
+    (FREE + ("model",), "unchecked: no model", "model"),
+    (FREE + ("limits",), [], "limits"),
+    (FREE + ("mode",), "live", "mode"),
+    (FREE + ("variant",), "thin", "variant"),          # A30, not the name of the experiment
+    (FREE + ("command",), ["unexpected"], "unexpected fingerprint field"),
+    (("runs", 0, "arm"), "factory-led", "arm"),
+    (("runs", 0, "status"), "measured", "row"),
+    (("runs", 0, "run"), "r3", "run"), (("runs", 0, "copy"), "c3", "copy"), (("runs", 0, "reset"), "s3", "reset"),
+    (("runs", 0), DEL, "six"),
+    (("runs", 0), story_plan()["runs"][1] | dict(run="r0", copy="c0", reset="s0"), "two"),
+    (("schema",), "run/1", "story-plan/1"),
+])
+def test_story_plan(tmp_path, capsys, path, value, why):
+    plan = edited(story_plan(), (path, value)) if path else story_plan()
+    manifest = tmp_path / "plan.json"
+    original = json.dumps(plan).encode()
+    manifest.write_bytes(original)
+    code = arm.main(["check-story", str(manifest)])
+    text = capsys.readouterr().out
+    if why:
+        assert code == 2 and text.startswith("refused:") and why in text
+    else:
+        assert code == 0 and text.strip() == "unmeasured: plan only (6 slots, no launches)"
+    assert list(tmp_path.iterdir()) == [manifest] and manifest.read_bytes() == original
+
+
+# Expected from: C0-4 three-arm pilot, C4-6 Cost pilot. Join on identity, never position or export presence.
+LEDGER = ("ledger", "runs", 0)
+COST = ("cost", "runs", 0)
+
+
+@pytest.mark.parametrize("edits,why", [
+    ([(COST + ("sessions", 0, "id"), "invented")], "plan row 1: Cost sessions"),
+    ([(COST + ("sessions", 0, "id"), "s3"), (("cost", "runs", 3, "sessions", 0, "id"), "s0")], "sessions"),
+    ([(COST + ("run",), "foreign")], "run"),
+    ([(COST + ("arm",), "factory")], "arm"),
+    ([(COST + ("run",), "r3")], "run"),
+    ([(COST, DEL)], "sessions"),
+    ([(COST + ("sessions",), [])], "session"),
+    ([(COST + ("sessions", 0, "stage"), "tests")], "stage"),
+    ([(COST + ("sessions", 0, "unknown"), "private")], "session"),
+    ([(COST + ("sessions", 0, "id"), ["bad"])], "session"),
+    ([(COST + ("sessions", 0, "id"), "S1")], "session"),
+    ([(("cost", "ticket"), "other")], "ticket"),
+    ([(("cost", "schema"), "story-plan/1")], "cost-pilot/1"),
+    ([(("cost", "runs"), [])], "slot"),
+    ([(("cost", "runs"), [{}] * 7)], "slot"),
+    ([(("cost", "runs", 2, "sessions", 1), DEL)], "sessions"),  # dropped child
+    ([(("cost", "runs", 2, "sessions", 1, "stage"), "report")], "sessions"),
+    ([(("ledger", "extra"), True)], "story-ledger/1"),
+    ([(LEDGER + ("claim",), "launched")], "run"),
+    ([(LEDGER + ("arm",), "factory")], "arm"),
+    ([(LEDGER + ("run",), "r3")], "run"),
+    ([(LEDGER + ("sessions", 0, "id"), "s1")], "session"),
+    ([(LEDGER + ("sessions", 0, "id"), "../foreign")], "session"),
+    ([(LEDGER + ("sessions", 0, "id"), "x" * 129)], "session"),
+    ([(LEDGER + ("sessions",), [dict(id="x%d" % i) for i in range(123)])], "128"),
+    ([(key + ("sessions",), [dict(id="x%d" % i) for i in range(122)]) for key in (LEDGER, COST)], None),
+    ([(key + ("sessions", 0, "id"), "x" * 128) for key in (LEDGER, COST)], None),
+    ([(LEDGER + ("sessions",), [])], "sessions"),  # no association but Cost claims one
+    ([(LEDGER, DEL)], "slot"),
+    ([(("plan", "runs", 0, "copy"), "other")], "SHA-256"),  # still a valid plan, but no longer the frozen one
+    ([(("ledger", "plan_sha256"), None)], "SHA-256"),
+    ([(("ledger",), DEL)], "--ledger"),
+    ([(("cost",), DEL)], "--cost"),
+    ([(LEDGER + ("sessions",), []), (COST, DEL)], None),
+    ([], None),
+])
+def test_story_cost_join(tmp_path, capsys, edits, why):
+    plan = story_plan()
+    runs = [dict(run=r["run"], arm=r["arm"], sessions=[dict(id="s%d" % i)]) for i, r in enumerate(plan["runs"])]
+    runs[2]["sessions"].append(dict(id="child", stage="tests"))
+    ledger = dict(schema="story-ledger/1", ticket="fixture", runs=runs,
+                  plan_sha256=hashlib.sha256(json.dumps(plan).encode()).hexdigest())
+    docs = edited(dict(plan=plan, ledger=ledger, cost=dict(schema="cost-pilot/1", ticket="fixture", runs=runs)), *edits)
+    if "cost" in docs:
+        docs["cost"]["runs"].reverse()
+    args = ["check-story", str(tmp_path / "plan.json")]
+    before = {}
+    for key, doc in docs.items():
+        path = tmp_path / (key + ".json")
+        before[path] = json.dumps(doc).encode()
+        path.write_bytes(before[path])
+        if key != "plan":
+            args.extend(["--" + key, str(path)])
+    code = arm.main(args)
+    out = capsys.readouterr().out
+    assert str(tmp_path) not in out and "invented" not in out
+    if why:
+        assert code == 2 and out.startswith("refused:") and why in out
+    else:
+        # All exports are absent. Matching metadata measures nothing.
+        n = len(docs["cost"]["runs"])
+        assert code == 0 and out.startswith("unmeasured: metadata only") and "%d/6" % n in out
+        assert ("unlinked plan rows: 1" in out) == (n == 5)
+        assert "launches and exports not verified" in out
+    assert {p: p.read_bytes() for p in tmp_path.iterdir()} == before
+
+
+def test_shipped_rates_and_go_buckets(tmp_path):
+    # C4-6 and dashboard N3/N7: both readers price the same fixture buckets.
+    from decimal import Decimal
+
+    fixture = Path(price.ROOT) / "factory/tests/testdata"
+    assert price.ship(check_only=True)
+    reference = json.loads((fixture / "reference-rates/data/rates.yaml").read_text(encoding="utf-8"))
+    pinned = rates(tmp_path, *("- " + json.dumps(row) + "\n" for row in reference["rows"]))
+    for c in json.loads((fixture / "price_cases.json").read_text(encoding="utf-8")):
+        fields = c["counts"]
+        prompt = sum(fields[k] for k in ("in", "cache_read", "cache_write", "cache_write_1h"))
+        assert price.bucket(c["model"], c["speed"], prompt, path=pinned) == c["bucket"]
+        result = price.compute({c["bucket"]: fields}, path=pinned)["price"]
+        if c["expected"]:
+            assert Decimal(str(result)) == Decimal(c["expected"])
+        else:
+            assert result.startswith("unmeasured: ")
+
+    src = rates(tmp_path, A)
+    target = tmp_path / "shipped.yaml"
+    assert not price.ship(src, target, check_only=True)
+    assert price.ship(src, target)
+    assert price.ship(src, target, check_only=True)
+    assert b'"cache_read": 0.30' in target.read_bytes()
+    target.write_text('{"rows":[]}', encoding="utf-8")
+    assert not price.ship(src, target, check_only=True)
+
+
+@pytest.mark.parametrize("change", [{"model": ""}, {"currency": "usd"}, {"source": " "}, {"prompt_over": 2**63}])
+def test_add_rate_refuses_unshippable_rows(tmp_path, change):
+    src = rates(tmp_path, A)
+    with pytest.raises(price.ratchets.Refuse):
+        price.add_rate(args_of(**change), src)
+    assert Path(src).read_text(encoding="utf-8") == "# header\n" + A

@@ -1,0 +1,415 @@
+// card: C3-6, A49
+package knowledge
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+
+	"factory/tools/local"
+)
+
+const file = "knowledge.yaml"
+
+// Entry is a piece of project knowledge and its provenance.
+type Entry struct {
+	Key        string `json:"-"`
+	ID         string `json:"id"`
+	Text       string `json:"text"`
+	Source     string `json:"source"`
+	By         string `json:"by"`
+	Applies    string `json:"applies"`
+	Scope      string `json:"scope"`
+	Link       string `json:"link,omitempty"`
+	Area       string `json:"area,omitempty"`
+	Supersedes string `json:"supersedes,omitempty"`
+	Seq        int    `json:"seq"`
+}
+
+type event struct {
+	Area       string `json:"area,omitempty"`
+	Supersedes string `json:"supersedes,omitempty"`
+	Kind       string `json:"kind"`
+	Entry      *Entry `json:"entry,omitempty"`
+	Key        string `json:"key,omitempty"`
+	Value      string `json:"value,omitempty"`
+	Target     string `json:"target,omitempty"`
+	Why        string `json:"why,omitempty"`
+	Source     string `json:"source,omitempty"`
+	By         string `json:"by,omitempty"`
+	Seq        int    `json:"seq"`
+}
+
+type document struct {
+	Version int     `json:"version"`
+	Events  []event `json:"events"`
+	rules   rules
+}
+
+func read(s local.Store) (document, error) {
+	if filepath.Clean(s.Work) != filepath.Join(filepath.Clean(s.Project), ".light-factory") {
+		return document{}, errors.New("unsupported work_root: use the project .light-factory")
+	}
+	b, err := s.Read(file)
+	if errors.Is(err, os.ErrNotExist) {
+		return document{Version: 1}, nil
+	}
+	if err != nil {
+		return document{}, fmt.Errorf("read %s: %w; fix or remove it", file, err)
+	}
+	d, err := parse(b)
+	if err != nil {
+		return document{}, err
+	}
+	err = checkKeys(s, &d)
+	return d, err
+}
+
+// CheckWork validates knowledge through an already confined work directory.
+func CheckWork(root *os.Root) error {
+	info, err := root.Lstat(file)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return errors.New("knowledge.yaml must be an ordinary file")
+	}
+	b, err := root.ReadFile(file)
+	if err != nil {
+		return err
+	}
+	_, err = parse(b)
+	return err
+}
+
+func parse(b []byte) (document, error) {
+	var d document
+	if err := local.DecodeJSON(b, &d); err != nil || d.Version != 1 {
+		return document{}, fmt.Errorf("invalid %s; fix or remove it", file)
+	}
+	if err := validateHistory(d.Events); err != nil {
+		return document{}, err
+	}
+	return d, nil
+}
+
+// A value and a note share one sequence, lock and supersession history.
+// Only observations are admitted until authenticated answers are available.
+func (e event) observation() *Entry {
+	if e.Kind != "set" {
+		return e.Entry
+	}
+	return &Entry{ID: fmt.Sprintf("KN-%d", e.Seq), Key: e.Key, Text: e.Value, Area: e.Area, Source: e.Source, By: e.By, Seq: e.Seq, Supersedes: e.Supersedes, Applies: "all", Scope: "project"}
+}
+
+func validateHistory(events []event) error {
+	active := map[string]Entry{}
+	values := map[[2]string]string{}
+	for i, e := range events {
+		if e.Seq != i+1 {
+			return fmt.Errorf("invalid history in %s", file)
+		}
+		if err := e.validate(); err != nil {
+			return err
+		}
+		if e.Kind == "stale" {
+			prior, ok := active[e.Target]
+			if !ok {
+				return errors.New("invalid stale target")
+			}
+			delete(active, e.Target)
+			delete(values, [2]string{prior.Key, prior.Area})
+			continue
+		}
+		v := e.observation()
+		if err := validateEntry(*v, active, values); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (e event) validate() error {
+	if e.Key == "work_root" || e.Key == "secret_patterns" || strings.HasPrefix(e.Key, "secret_patterns.") {
+		return errors.New("work_root and secret_patterns require authenticated policy; ask the person")
+	}
+	if e.Kind == "set" {
+		return e.validateValue()
+	}
+	if e.Key != "" || e.Value != "" || e.Area != "" || e.Supersedes != "" {
+		return errors.New("unexpected key fields")
+	}
+	if e.Kind == "stale" {
+		if e.Entry != nil || e.Why == "" || !sessionObservation(e.Source, e.By) {
+			return errors.New("invalid stale row")
+		}
+		return nil
+	}
+	return e.validateNote()
+}
+
+func (e event) validateValue() error {
+	if e.Key == "" || e.Value == "" || e.Entry != nil || e.Target != "" || e.Why != "" {
+		return errors.New("invalid value row")
+	}
+	return nil
+}
+
+func (e event) validateNote() error {
+	if e.Kind != "entry" || e.Entry == nil || e.Entry.ID != fmt.Sprintf("KN-%d", e.Seq) || e.Entry.Seq != e.Seq {
+		return fmt.Errorf("invalid entry in %s", file)
+	}
+	if e.Target != "" || e.Why != "" || e.Source != "" || e.By != "" {
+		return errors.New("unexpected fields in entry")
+	}
+	return nil
+}
+
+func sessionObservation(source, by string) bool {
+	return by == "session" && source != "" && !strings.HasPrefix(source, "answer:")
+}
+
+func validateEntry(v Entry, active map[string]Entry, values map[[2]string]string) error {
+	if v.Text == "" || !sessionObservation(v.Source, v.By) || v.Applies != "all" || v.Scope != "project" {
+		return errors.New("invalid knowledge entry")
+	}
+	if v.Key != "" {
+		slot := [2]string{v.Key, v.Area}
+		if values[slot] != v.Supersedes {
+			return errors.New("ambiguous value history")
+		}
+		values[slot] = v.ID
+	}
+	if v.Supersedes != "" {
+		prior, ok := active[v.Supersedes]
+		if !ok || prior.Key != v.Key || prior.Area != v.Area {
+			return errors.New("invalid supersession")
+		}
+		delete(active, v.Supersedes)
+	}
+	active[v.ID] = v
+	return nil
+}
+
+func save(s local.Store, change func(*document) error) error {
+	return s.Locked(file, func() error {
+		d, err := read(s)
+		if err != nil {
+			return err
+		}
+		if err = change(&d); err != nil {
+			return err
+		}
+		b, err := json.MarshalIndent(d, "", "  ")
+		if err != nil {
+			return err
+		}
+		return s.Write(file, b)
+	})
+}
+
+func valid(s local.Store, values ...string) error {
+	for _, value := range values {
+		if value == "" {
+			return errors.New("nothing to record")
+		}
+		if !utf8.ValidString(value) {
+			return errors.New("save the bytes as a file and give its path as the entry's link")
+		}
+		if err := s.Check(value); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func live(d document) []Entry {
+	var entries []Entry
+	dead := map[string]bool{}
+	for _, e := range d.Events {
+		if v := e.observation(); v != nil {
+			dead[v.Supersedes] = true
+		} else {
+			dead[e.Target] = true
+		}
+	}
+	for _, e := range d.Events {
+		if v := e.observation(); v != nil && !dead[v.ID] {
+			entries = append(entries, *v)
+		}
+	}
+	return entries
+}
+
+func validateNew(s local.Store, e Entry) error {
+	if err := valid(s, e.Text, e.Source, e.By, e.Applies, e.Scope); err != nil {
+		return err
+	}
+	if e.Scope != "project" {
+		return errors.New("free requests require project scope")
+	}
+	if e.Applies != "all" {
+		return errors.New("stage vocabulary unavailable; use all")
+	}
+	if !sessionObservation(e.Source, e.By) {
+		return errors.New("answer cannot be authenticated; name a verified source")
+	}
+	for _, value := range []string{e.Link, e.Area, e.Key, e.Supersedes} {
+		if value != "" {
+			if err := valid(s, value); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func add(s local.Store, e Entry) (string, error) {
+	if err := validateNew(s, e); err != nil {
+		return "", err
+	}
+	err := save(s, func(d *document) error {
+		e.Seq = len(d.Events) + 1
+		e.ID = fmt.Sprintf("KN-%d", e.Seq)
+		row := event{Kind: "entry", Entry: &e, Seq: e.Seq}
+		if e.Key != "" {
+			old := selectValues(*d, e.Key, e.Area)[e.Key]
+			if old.Area == e.Area {
+				e.Supersedes = old.ID
+			}
+			row = event{Kind: "set", Key: e.Key, Value: e.Text, By: e.By, Source: e.Source, Area: e.Area, Seq: e.Seq, Supersedes: e.Supersedes}
+		} else if err := canSupersede(*d, e); err != nil {
+			return err
+		}
+		d.Events = append(d.Events, row)
+		return nil
+	})
+	return e.ID, err
+}
+
+func canSupersede(d document, next Entry) error {
+	id := next.Supersedes
+	if id == "" {
+		return nil
+	}
+	for _, prior := range live(d) {
+		if prior.ID == id && prior.Key == next.Key && prior.Area == next.Area {
+			return nil
+		}
+	}
+	return errors.New("no supersedable live entry; ask the person")
+}
+
+func stale(s local.Store, id, why, source, by, area string) error {
+	if err := valid(s, id, why, source, by); err != nil {
+		return err
+	}
+	if strings.HasPrefix(source, "answer:") {
+		return errors.New("answer cannot be authenticated")
+	}
+	return save(s, func(d *document) error {
+		e, err := staleTarget(*d, id, area)
+		if err != nil {
+			return err
+		}
+		d.Events = append(d.Events, event{Kind: "stale", Target: e.ID, Why: why, Source: source, By: by, Seq: len(d.Events) + 1})
+		return nil
+	})
+}
+
+// Prefix comes from the approved package. A project file cannot authenticate a person.
+func Prefix(s local.Store) (string, error) {
+	if _, err := read(s); err != nil {
+		return "", err
+	}
+	rs, err := loadRules(s)
+	if err != nil {
+		return "", err
+	}
+	return rs["ticket_prefix"].Default, nil
+}
+
+// Context returns live project entries in an inert Markdown fence.
+func Context(s local.Store) (string, error) {
+	text, _, err := ContextWithIDs(s)
+	return text, err
+}
+
+// ContextWithIDs returns the same text and the identities actually shown.
+// The identities let a caller check knowledge outcomes without trusting input.
+func ContextWithIDs(s local.Store) (string, []string, error) {
+	d, err := read(s)
+	if err != nil {
+		return "", nil, err
+	}
+	var lines []string
+	ids := []string{}
+	areas := map[string]bool{}
+	for _, e := range live(d) {
+		if e.Area != "" {
+			areas[e.Area] = true
+		}
+		if e.Key != "" {
+			lines = append(lines, inline(e.Key)+": "+valueClause(s, d.rules.lookup(e.Key), e))
+			continue
+		}
+		b, err := json.Marshal(e)
+		if err != nil {
+			return "", nil, err
+		}
+		lines = append(lines, "rank: found "+string(b))
+		ids = append(ids, e.ID)
+
+	}
+	if len(areas) != 0 {
+		lines = append([]string{areaLine(areas)}, lines...)
+	}
+	lines = append(lines, "Project knowledge: verify observations against authorized sources. Record reusable discoveries with their source and scope. Ask the person before changing protected settings.")
+	body := strings.Join(lines, "\n")
+	if s.Redact != nil {
+		body = s.Redact(body)
+	}
+	fence := dataFence(body)
+	encoded, err := json.Marshal(ids)
+	if err != nil {
+		return "", nil, err
+	}
+	return fence + "text\n" + body + "\n" + fence + "\nknowledge_given: " + string(encoded) + "\n", ids, nil
+}
+
+func areaLine(areas map[string]bool) string {
+	names := make([]string, 0, len(areas))
+	for name := range areas {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	quoted := make([]string, 0, len(names))
+	for _, name := range names {
+		quoted = append(quoted, strconv.Quote(name))
+	}
+	return "areas: [" + strings.Join(quoted, ", ") + "]; story area: no story; a fact of one area only: write it with --area <name>"
+}
+
+// Scan once even when the observation itself contains a long run of backticks.
+func dataFence(body string) string {
+	width, run := 3, 0
+	for _, c := range body {
+		if c != '`' {
+			run = 0
+			continue
+		}
+		run++
+		width = max(width, run+1)
+	}
+	return strings.Repeat("`", width)
+}

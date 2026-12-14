@@ -7,11 +7,14 @@ arm.py launch --task <folder> --spec <launch.json> --out <dir> [--dry-run]
   The spec (written by seeded.py from measure/seeded/arms.yaml `launch`): command, version_command, text_key, models_key,
   model, role, run, arm, and the fingerprint parts tree, task, rules_bundle. Placeholders in a command: {model}, {role}, {effort} (launch.effort),
   {task} (the folder's task.md text), {role_file} (the folder's role file, mechanism B).
-arm.py compare <run.json> <run.json> [--allow FIELD]...   exit 0 comparable, 1 refused naming the differing field
+arm.py compare <run.json> <run.json> [--allow FIELD]...   exit 0 comparable, 1 different, 2 invalid row or exception.
+  The C0-4 arms table fixes allowed differences. Only S11-1 launch --task supports an optional rules_bundle difference.
 Run row: run, arm, mode (comparison), fingerprint, start, end, wall_s, tokens (per model), status (`measured |
 unmeasured: <why>`). A key matching cost|usd|price is dropped before anything is written (C0-4 K2). Raw stdout ->
 <out>/raw.txt, the agent's text -> <out>/out.txt, the row -> <out>/run.json (all under copies_root).
 Exit 0 a row printed (measured or not), 2 refused: spec or folder absent or malformed (the caller records `unmeasured`).
+arm.py check-story <plan.json> [--ledger <ledger.json> --cost <runs.json>]
+  Read-only story-plan/1 check and optional association check against Cost; exit 0 unmeasured, 2 refused.
 arm.py collect --spec <launch.json> --out <dir>
   Reads <dir>/run.json and <dir>/raw.txt of a launch and writes ONE row to <dir>/collected.json (also the last stdout line):
   run, arm, mode, fingerprint, start, end, wall_s, status (from run.json), tokens (per model {in, out, cache_read, cache_write,
@@ -135,35 +138,38 @@ def parsed(data):
     return doc
 
 
-def read_strict(path):
+def read_strict(path, *, limit=RAW_CAP, expected_sha=ABSENT):
     """The ONE strict reader of launch.json, run.json, raw.txt and (through seeded.py) the data files: the dict, or Unreadable
     (INV-7: no input gives a traceback)."""
     if not os.path.isfile(path):
         raise Unreadable("absent", "absent")
     try:
         with open(path, "rb") as fh:
-            data = fh.read(RAW_CAP + 1)
+            data = fh.read(limit + 1)
     except OSError as exc:
         raise Unreadable("unreadable", "unreadable (%s)" % type(exc).__name__)
     if not data.strip():
         raise Unreadable("empty", "empty")
-    if len(data) > RAW_CAP:
-        raise Unreadable("broken", "over %d bytes" % RAW_CAP)
+    if len(data) > limit:
+        raise Unreadable("broken", "over %d bytes" % limit)
+    if expected_sha is not ABSENT and sha(data) != expected_sha:
+        raise Unreadable("broken", "SHA-256 differs from the ledger")
     return parsed(data)
 
 
-def read_doc(path):
+def read_doc(path, **checks):
     """(dict, None) or (None, why): read_strict for the callers that print the short why."""
     try:
-        return read_strict(path), None
+        return read_strict(path, **checks), None
     except Unreadable as exc:
         return None, exc.why
 
 
-def load_json(path, what):
-    doc, why = read_doc(path)
+def load_json(path, what, *, private=False, **checks):
+    doc, why = read_doc(path, **checks)
     if why:
-        raise Refuse("%s %s: %s" % (what, path, why))
+        subject = what if private else "%s %s" % (what, path)
+        raise Refuse("%s: %s" % (subject, why))
     return doc
 
 
@@ -319,14 +325,6 @@ def launch(a):
         return emit(row)
     row.update(session(spec, a.task, a.out) if harness else {"status": "unmeasured: harness version unknown"})
     return emit(row, a.out)
-
-
-def fingerprint_of(path):
-    row = load_json(path, "run row")
-    found = row.get("fingerprint")
-    if not isinstance(found, dict):
-        raise Refuse("run row %s: no fingerprint" % path)
-    return found
 
 
 def key_why(m, u, shape):
@@ -517,11 +515,227 @@ def collect(a):
     return 0
 
 
+# C0-4 ARMS. The same cells apply to plans and recorded fingerprints. None requires a SHA-256.
+STORY_CELLS = ("package", "entry_line", "skills", "knowledge", "path")
+UNSUPPORTED_STORY_ARMS = ("free+pages", "free+pages+knowledge", "factory-led")
+STORY_ARMS = {
+    "free":         ("none", "none", "n/a",  "none", "free"),
+    "free+factory": (None,   None,   "kept", None,   "free"),
+    "factory":      (None,   "none", "kept", None,   "launcher"),
+}
+STORY_LABELS = ("project", "model", "harness", "effort", "variant")
+STORY_DIGESTS = ("story", "answers", "truth", "commits", "stand", "build", "seed_command", "data",
+                 "allowed_tools", "rights", "limits", "prompt", "seed")
+
+
+def concrete(value):
+    return (isinstance(value, str) and value.isprintable() and value == value.strip()
+            and value.lower().partition(":")[0].strip() not in ("", "none", "unknown", "n/a", "unchecked", "unmeasured"))
+
+
+def check_fingerprint(fp, where, labels, digests, fixed):
+    if not isinstance(fp, dict):
+        raise Refuse(where + "needs a fingerprint")
+    for field in labels:
+        if not concrete(fp.get(field)):
+            raise Refuse(where + "supply a concrete " + field)
+    for field in digests:
+        value = fp.get(field)
+        if field == "seed" and value == "none":
+            continue
+        if not isinstance(value, str) or not re.fullmatch("[0-9a-f]{64}", value):
+            raise Refuse(where + field + " needs a SHA-256")
+    for field, expected in fixed.items():
+        if fp.get(field) != expected:
+            raise Refuse(where + field + " must be " + expected)
+    if len(fp) != len(labels) + len(digests) + len(fixed):
+        raise Refuse(where + "unexpected fingerprint field")
+
+
+def story_fingerprint(row, where):
+    cells = dict(zip(STORY_CELLS, STORY_ARMS[row["arm"]]))
+    digests = (*STORY_DIGESTS, *(field for field in cells if cells[field] is None))
+    fixed = {field: value for field, value in cells.items() if value is not None}
+    fp = row["fingerprint"]
+    check_fingerprint(fp, where, STORY_LABELS, digests, dict(fixed, mode=MODE))
+    if fp["variant"] not in ("plain", "return", "env_down"):
+        raise Refuse(where + "use an A30 variant: plain, return or env_down")
+    if row.get("project", fp["project"]) != fp["project"]:
+        raise Refuse(where + "project differs from fingerprint")
+
+
+def task_fingerprint(row, where):
+    # S11-1 uses a Git export commit and hashes of the command, task files and rules.
+    fp = row["fingerprint"]
+    labels = ("model", "harness", "effort")
+    if row["arm"] == "judge":
+        check_fingerprint(fp, where, labels, ("launch", "task"), dict(mode=MODE, tree="none", rules_bundle="none"))
+    else:
+        check_fingerprint(fp, where, labels + ("tree",), ("launch", "task", "rules_bundle"), dict(mode=MODE))
+        if not re.fullmatch("[0-9a-f]{40}(?:[0-9a-f]{24})?", fp["tree"]):
+            raise Refuse(where + "tree needs a Git commit")
+
+
+def comparison_row(path):
+    row = load_json(path, "run row")
+    for field in ("run", "arm"):
+        if not concrete(row.get(field)):
+            raise Refuse("run row needs a concrete " + field)
+    if row.get("mode") != MODE:
+        raise Refuse("run row needs mode comparison")
+    if "fingerprint" not in row:
+        raise Refuse("run row needs a fingerprint")
+    if row["arm"] in STORY_ARMS:
+        story_fingerprint(row, "run row: ")
+    elif row["arm"] in UNSUPPORTED_STORY_ARMS:
+        raise Refuse("unsupported C0-4 arm " + row["arm"] + " requires its own story fingerprint")
+    else:
+        task_fingerprint(row, "launch --task row: ")
+    return row
+
+
+def check_allow(requested, allowed):
+    for field in requested:
+        if field not in allowed:
+            raise Refuse("cannot allow a difference in " + field)
+
+
+def story_difference(left, right, requested=()):
+    # Comparing against free alone misses different packages or knowledge on the two installed arms.
+    a, b = STORY_ARMS[left["arm"]], STORY_ARMS[right["arm"]]
+    allowed = [field for field, x, y in zip(STORY_CELLS, a, b) if x != y]
+    first, second = left["fingerprint"], right["fingerprint"]
+    if "path" in allowed:
+        if first["prompt"] == second["prompt"]:
+            return "prompt (use a distinct launcher prompt)"
+        allowed.append("prompt")
+    check_allow(requested, allowed)
+    return compare(first, second, allowed)
+
+
 def compare_cli(a):
-    prints = [fingerprint_of(p) for p in (a.a, a.b)]
-    field = compare(prints[0], prints[1], tuple(a.allow))
+    left, right = comparison_row(a.a), comparison_row(a.b)
+    if (left["arm"] in STORY_ARMS) != (right["arm"] in STORY_ARMS):
+        raise Refuse("cannot compare a C0-4 arm and a launch --task row")
+    if left["arm"] in STORY_ARMS:
+        field = story_difference(left, right, a.allow)
+    else:
+        check_allow(a.allow, ("rules_bundle",))
+        field = compare(left["fingerprint"], right["fingerprint"], a.allow)
     print("comparable" if field is None else "refused: fingerprints differ in %s" % field)
     return 0 if field is None else 1
+
+
+def story_slots(path, expected_sha=ABSENT):
+    plan = load_json(path, "story plan", private=expected_sha is not ABSENT, expected_sha=expected_sha)
+    if set(plan) != {"schema", "runs"} or plan["schema"] != "story-plan/1":
+        raise Refuse("supply only schema story-plan/1 and runs")
+    rows = plan["runs"]
+    if not isinstance(rows, list) or len(rows) != 6:
+        raise Refuse("plan six fresh slots")
+    return rows
+
+
+def checked_slots(rows):
+    counts = dict.fromkeys(STORY_ARMS, 0)
+    seen = {key: set() for key in ("run", "copy", "reset")}
+    for i, row in enumerate(rows):
+        where = "row %d: " % (i + 1)
+        if not isinstance(row, dict) or set(row) != {*seen, "arm", "fingerprint"}:
+            raise Refuse(where + "supply only run, copy, reset, arm and fingerprint")
+        if not isinstance(row["arm"], str) or row["arm"] not in counts:
+            raise Refuse(where + "arm must be one of " + ", ".join(counts))
+        counts[row["arm"]] += 1
+        for key, ids in seen.items():
+            value = row[key]
+            if not isinstance(value, str) or not re.fullmatch("[a-z0-9][a-z0-9_-]{0,63}", value) or value in ids:
+                raise Refuse(where + "use a fresh lowercase id for " + key)
+            ids.add(value)
+        story_fingerprint(row, where)
+        for j, earlier in enumerate(rows[:i], 1):
+            difference = story_difference(earlier, row)
+            if difference:
+                raise Refuse(where + "mismatch with row %d: %s" % (j, difference))
+    if any(n != 2 for n in counts.values()):
+        raise Refuse("plan two fresh slots per arm")
+    return {r["run"]: r["arm"] for r in rows}
+
+
+# Only the association fields of C4-6. Dashboard capture remains the sole reader of usage exports.
+def cost_label(value):
+    return isinstance(value, str) and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", value)
+
+
+def story_manifest(path, schema):
+    doc = load_json(path, schema, private=True, limit=1 << 20)
+    fields = {"schema", "ticket", "runs"}
+    if schema == "story-ledger/1":
+        fields.add("plan_sha256")
+    if set(doc) != fields or doc["schema"] != schema or not cost_label(doc["ticket"]):
+        raise Refuse("supply a %s manifest with a file-safe ticket" % schema)
+    if not isinstance(doc["runs"], list) or not 1 <= len(doc["runs"]) <= 6:
+        raise Refuse(schema + ": supply one row per associated slot, at most six")
+    return doc
+
+
+def story_sessions(row, where, seen):
+    sessions = {}
+    for ref in row["sessions"]:
+        if not isinstance(ref, dict) or set(ref) - {"id", "stage"} or not cost_label(ref.get("id")):
+            raise Refuse(where + "supply a file-safe session id and optional stage")
+        sid = ref["id"]
+        if sid.lower() in seen or len(seen) >= 128:
+            raise Refuse(where + "use at most 128 distinct sessions")
+        if "stage" in ref and (row["arm"] != "factory" or not cost_label(ref["stage"])):
+            raise Refuse(where + "only factory sessions may name a file-safe stage")
+        seen.add(sid.lower())
+        sessions[sid] = ref.get("stage")
+    return sessions
+
+
+def story_associations(doc, slots):
+    ledger = doc["schema"] == "story-ledger/1"
+    result, seen = {}, set()
+    for i, row in enumerate(doc["runs"], 1):
+        where = "%s row %d: " % (doc["schema"], i)
+        if not isinstance(row, dict) or set(row) != {"run", "arm", "sessions"}:
+            raise Refuse(where + "supply only run, arm and sessions")
+        run = row["run"]
+        if not isinstance(run, str) or run not in slots or run in result:
+            raise Refuse(where + "use each planned run only once")
+        if row["arm"] != slots[run]:
+            raise Refuse(where + "arm differs from plan")
+        if not isinstance(row["sessions"], list) or (not ledger and not row["sessions"]):
+            raise Refuse(where + "list sessions; only the ledger may have an empty list")
+        result[run] = story_sessions(row, where, seen)
+    if ledger and result.keys() != slots.keys():
+        raise Refuse("ledger must list all six slots, even without a session")
+    return {run: ids for run, ids in result.items() if ids}
+
+
+def check_story(a):
+    if (a.ledger is None) != (a.cost is None):
+        raise Refuse("supply --ledger and --cost together")
+    ledger = story_manifest(a.ledger, "story-ledger/1") if a.ledger is not None else None
+    rows = story_slots(a.manifest, ledger["plan_sha256"] if ledger else ABSENT)
+    slots = checked_slots(rows)
+    if ledger is None:
+        print("unmeasured: plan only (6 slots, no launches)")
+        return 0
+    expected = story_associations(ledger, slots)
+    cost = story_manifest(a.cost, "cost-pilot/1")
+    if cost["ticket"] != ledger["ticket"]:
+        raise Refuse("Cost ticket differs from ledger")
+    actual = story_associations(cost, slots)
+    missing = []
+    for i, run in enumerate(slots, 1):
+        if actual.get(run) != expected.get(run):
+            raise Refuse("plan row %d: Cost sessions differ from ledger; check session ids and stages" % i)
+        if run not in expected:
+            missing.append(str(i))
+    gap = "; unlinked plan rows: " + ", ".join(missing) if missing else ""
+    print("unmeasured: metadata only (%d/6 slots linked%s; launches and exports not verified)" % (len(expected), gap))
+    return 0
 
 
 def main(argv):
@@ -535,12 +749,16 @@ def main(argv):
     co.add_argument("a")
     co.add_argument("b")
     co.add_argument("--allow", action="append", default=[])
+    story = sub.add_parser("check-story", help="check a three-arm plan without launching or scoring")
+    story.add_argument("manifest")
+    story.add_argument("--ledger", help="private story-ledger/1 pinned to the frozen plan")
+    story.add_argument("--cost", help="sanitized cost-pilot/1 manifest to compare with the ledger")
     cl = sub.add_parser("collect")
     for flag in ("--spec", "--out"):
         cl.add_argument(flag, required=True)
     a = ap.parse_args(argv)
     try:
-        return {"launch": launch, "compare": compare_cli, "collect": collect}[a.cmd](a)
+        return {"launch": launch, "compare": compare_cli, "check-story": check_story, "collect": collect}[a.cmd](a)
     except Refuse as exc:
         print("refused: %s" % exc)
         return 2

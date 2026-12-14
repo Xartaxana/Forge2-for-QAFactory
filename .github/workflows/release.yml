@@ -1,0 +1,56 @@
+# card: C1-8
+name: factory release artifact
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'factory/**/*.go'
+      - 'factory/go.mod'
+      - 'forge/factory-build.json'
+      - 'forge/tools/factory_build.py'
+      - '.github/workflows/release.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: factory/go.mod
+          cache: false
+      - run: python -B forge/tools/factory_build.py build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.os }}
+          path: factory/bin/
+          if-no-files-found: error
+
+  compare:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: build-*
+      - name: Verify identical release bytes across builders
+        run: |
+          diff -qr build-ubuntu-latest build-windows-latest
+          (cd build-ubuntu-latest && find . -type f -print0 | sort -z | xargs -0 sha256sum) > targets.sha256
+          (cd build-windows-latest && sha256sum --check ../targets.sha256)
+          cat targets.sha256
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: factory-bin
+          path: build-ubuntu-latest/
+          if-no-files-found: error

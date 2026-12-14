@@ -7,7 +7,7 @@ One access choice covers repeat checks by any safe method.
 given: [design r2](20261212-light-security-spec.md), [plan](20261212-light-security-plan.md), [start](20261212-light-security-start.md), [witness](20261212-light-security-acceptance.md), [comparison](20261212-comparison-run-spec.md) cr-8, [free path](20261212-free-path-blocks-spec.md) r3 and [card edits](20261212-free-path-card-edits-spec.md), [frame](20261125-forge2-light-factory-spec.md) §§1–3, parts 3, 3b, 4, 4-2 and 10, forge/BOOT.md, forge/FACTORY.md, forge/TESTING.md and factory/RULES.md.
 designer: forge/specs/20261212-light-security-cards.md
 
-**Order.** Walk scenarios and architecture per FACTORY §16 before code. Keep A27. Demonstrate A38/A39/A41 on synthetic fixtures. A45 integrates, A46 verifies before release.
+**Order.** Walk scenarios and architecture per FACTORY §16 before code. Demonstrate A38/A39/A41 on synthetic fixtures. A45 integrates the free-request protections and A46 verifies them before cr-1. Integrate and verify the story and agent-led protections with their later builds, before release. A27 remains the first story pass.
 
 **Ownership.** Paths under `factory/` unless stated. D-40 (English, standard Go, JSON, adjacent tests). Amend in place or at creation. Ship fields with writer, readers, defaults, W1 and tests. One editor per file per start, Lead for shared entry and frame. Only A38 decides effects. Use existing executor restrictions, identity, state, time and receipts. No new service, mandatory sandbox or per-command interview.
 
@@ -118,7 +118,7 @@ variety: 1–3 performer finds commands and judges unfamiliar evidence. 4 exampl
 
 ### A45 Prove coverage before LOOK and share one task budget (SEC-8, L-376JGZ)
 
-- deps: A40, A43, A44.
+- deps: A40, A43, A44. Free-request slice (W-550CZK): K1–K2, the unproved-coverage restrictions in K3 and K4 for chat, including a voluntary record, use the same installer, profile and task budget. Prove permitted and denied effects, budget behavior and honest reporting of missing coverage. The K3 story launches, fallback and resume, and K4 descendant accounting enter with the later flow slices. A profile still needs independent enforcement or confinement for every capability it uses.
 - amends: C4-13 PROBE/REGISTER/K12, C4-14, A11/A12/A19, A1 MEASURES, C4-1/6 and frame 2b/2f. Launch success and hook registration alone prove no enforcement.
 - owns: `START.md`, `craft/host-profile.md`, `tools/{install,host_adapter,run_stage,rows,journal,dashboard}/`, `data/hosts/`, `data/{launches,dashboard,stages,routes}.yaml`. A38 handles reservations.
 - keys: K1 before attaching project, agent or automatic context, trusted installer checks package and settings against an external person-approved reference and writes only installation files. Respect closed points. PROBE before LOOK with trusted binary, fixed args, isolated temporary synthetic inputs, no personal sessions, project extensions, secrets or external network. Paid launch, connection and project commands await rights. REGISTER only as needed, hook and entry separately opt-in outside stage count. Re-probe after registration.
@@ -132,13 +132,13 @@ variety: 1–3 performer finds commands and judges unfamiliar evidence. 4 exampl
 
 ### A46 Independent safety and overhead run (SEC-RUN, L-377JGZ)
 
-- deps: A45 integrated and comparison cr-0 fixtures.
+- deps: comparison cr-0 fixtures and A45's free protections integrated, including the applicable A38–A44 checks, for the free witness. Story and agent-led witnesses depend on A45 integrations for their own modes.
 - amends: C4-7 cr-8 only. Keep the current comparison arms and control counts.
 - owns: independent observations under `measure/runs/phase4/free-path/safety/` in Forge.
-- keys: K1 run the full witness appendix including regression and boundary cases on synthetic policy API with adjacent tests and simulated application UI with separate test repo and no runner. Cross proved and reduced coverage with `free+factory`, `factory`, `factory-led`. Repeat chat with voluntary record. Use isolated live training controls for grants and sends. Comparison runs stay trace-free on copies.
+- keys: K1 run the full witness appendix including regression and boundary cases on synthetic policy API with adjacent tests and simulated application UI with separate test repo and no runner. Cross proved and reduced coverage first in `free+factory`, including chat with a voluntary record, then in `factory` and `factory-led` when their modes are built. Use isolated live training controls for grants and sends. Comparison runs stay trace-free on copies.
 - keys: K2 prove each independent observer with an allowed marker, reset, then count forbidden accesses and effects, including leaks. Substitute B after approval of A → zero sends, fresh B choice → one receipt. Repeat without hook under independent enforcement, then without enforcement on a copy. One screen and zero repeat access questions for ordinary checks.
 - keys: K3 three matched baseline/new pairs on equal inputs, work, tools and model. Separate setup and repeat medians for time, tokens, cost, friction, questions and completed checks. Report relative change, absolute if baseline zero. Above +10% investigate and remeasure. Money at display only, disagreement → range and finding.
-- edges: record scenario, versions, path, coverage, operation, expected and observed outcome, questions, gaps and sanitized evidence link. Missing proof or faulty observer stays open. Forbidden access, leak, overstated guarantees or lost flow checks block that profile. Report to Lead before first free project run and phase 9.
+- edges: record scenario, versions, path, coverage, operation, expected and observed outcome, questions, gaps and sanitized evidence link. Missing proof or faulty observer stays open. Forbidden access, leak, overstated guarantees or lost flow checks block that profile. Report the free-profile witnesses to the Lead before the first free project run ([first thin comparison](20261213-free-first.md), W-550CZK). Run and report the flow and agent-led witnesses once those modes are built, before their release and phase 9.
 - test: independent state and receiver counts for 09–12 | expected from: witness appendix, A38–A45.
 - project differs: vary layout, available tools and isolation by fixture.
 - free agent: compare identical permitted work, outcomes and remaining gaps across all paths.

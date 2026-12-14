@@ -74,7 +74,18 @@ Ask these of your own result before you pass it on, whatever asked for the work;
 
 A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
 
-Not generated yet: the rules your work is checked against will be listed here.
+Where your work has a critic, it also reads your work against these:
+
+- an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
+- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- answer each How checked criterion, weighed or rejected, in the critic's note
+- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- a file that will not open is never guessed and never approved
+- quote, do not paraphrase: a return that cannot quote the line has not located the defect
+- each place is named as a user, an operator or a partner sees it, with how it may suffer and the evidence that ties it to the change; a place with no evidence is labelled a guess, and a list of files or function names given as the places is a finding
+- what the search could not see is named; a radius drawn from a code search alone with no word on configuration, flags, data or consumers outside it, a green build taken as its bound, or a map not checked against the code or the traffic now is a finding
+- every key business flow the change can reach is listed, and 'touches nothing else' gives its reason
+- a difference between what was asked and what the change does became a question
 
 ## Examples
 

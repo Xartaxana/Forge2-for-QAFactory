@@ -142,6 +142,8 @@ For the Lead (outside the owned lines; S2 form):
 - `for the knowledge spec (K1)`: the free print keeps its fence line first and the common knowledge line right after the entries, so that spec's `areas:` line falls inside a2's cut (rulings, "C0-4 new arms spec, after the r0.1 review", F4); `add` keeps `--source found:<how>`, `--applies all` and `--scope project` (a2 names them); C3-6 names the `--by` value of a writer with no launch (the measuring operator's `prepare`): C3-6 at HEAD has `--by <agent:role>` only (R1).
 - the actions table of forge/specs/20261212-audit-fixes-plan.md row 15: L-428PKP's code node N3 lands before cr-1 (the comparison spec's moment line already says "and L-428PKP's arms built"; no new action).
 
+Build order after W-550CZK. The live C0-4 dependency line applies a10 in slices. Deliver the two free arms for [the first thin comparison](20261213-free-first.md) as soon as their own inputs are ready. The `--follows` dependency belongs to `factory-led`, and the skill-removal witness waits for the story flow's skills. The a10 pair records the earlier design.
+
 ## E. Acceptance keys
 
 td-1/witness.py: `present` case-insensitive, `gone` exact. Kept texts are keyed `present` too (the seed fold, K7, the `free` arm's `passes: n/a`). The `gone` keys of r0.1 texts never on HEAD guard a stale apply.

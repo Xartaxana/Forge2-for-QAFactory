@@ -1,0 +1,177 @@
+{
+  "basis": {
+    "tool": "suppress/1",
+    "python": "3.12",
+    "roots": [
+      "forge/**/*.py",
+      "measure/**/*.py",
+      "factory/**/*.py",
+      "forge/hooks/git/*",
+      "factory/**/*.go"
+    ],
+    "constants": {
+      "python": {
+        "noqa": "\\bnoqa\\b",
+        "type: ignore": "\\btype:\\s*ignore\\b",
+        "pragma: no cover": "\\bpragma:\\s*no\\s+cover\\b"
+      },
+      "go": [
+        "//nolint",
+        "//lint:ignore",
+        "//lint:file-ignore",
+        "//gocognit:ignore",
+        "#nosec"
+      ]
+    }
+  },
+  "rows": [
+    {
+      "id": "forge/board/check_coverage.py::noqa::x2",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/hooks/_io.py::noqa::x3",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/hooks/budget.py::noqa::x5",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/hooks/dispatch_line.py::noqa",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/hooks/foreign_write.py::noqa::x4",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/hooks/git/pre-commit::noqa::x2",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/hooks/git/pre-push::noqa::x2",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/hooks/pre_compact.py::noqa",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/hooks/secret_scan.py::noqa",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/hooks/session_start.py::noqa::x7",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tests/test_band.py::noqa",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tests/test_budgets.py::noqa::x3",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tests/test_carry.py::noqa",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tests/test_chat_gateway.py::noqa",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tests/test_dispatch_paths.py::noqa",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tests/test_go_checks.py::noqa",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tests/test_hooks.py::noqa::x14",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tests/test_ratchets.py::noqa::x6",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tests/test_refs.py::noqa",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tests/test_rule_cuts.py::noqa::x2",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tests/test_score.py::noqa::x10",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tests/test_seeded.py::noqa::x2",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tests/test_serve.py::noqa",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tests/test_start_tools.py::noqa::x2",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tests/test_token_tools.py::noqa::x4",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tests/test_words.py::noqa",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tests/test_worklist.py::noqa::x16",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tools/carry.py::noqa::x6",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tools/dispatch.py::noqa::x8",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tools/journal.py::noqa::x3",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tools/refs.py::noqa::x3",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tools/retro.py::noqa",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tools/snapshot.py::noqa",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tools/worklist.py::noqa::x4",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "measure/seeded/forge/scout/T1/input/attached/pre_compact.py::noqa::x2",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "measure/tools/price.py::noqa::x2",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "measure/tools/seeded.py::noqa::x3",
+      "reason": "recorded by W-388"
+    }
+  ]
+}

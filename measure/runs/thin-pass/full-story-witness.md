@@ -1,0 +1,26 @@
+<!-- card: C3-1, C3-3, C3-5, C4-1, C4-3, C4-8, A27 -->
+# Empty basket: offline story through private report facts
+
+From the repository root:
+
+```sh
+go -C factory test ./cmd/factory -run '^TestBasketReplay$' -count=1 -v
+```
+
+On a disposable project the test walks six synthetic stages in memory
+through `story next` and `story replay`. It checks that no record was saved.
+The seeded calculation charges five for an empty basket instead of zero.
+One item still costs five. The two-item case is unavailable.
+
+The same drafts are then submitted to one typed agent-led story
+`QA-BASKET` through `story advance`. No launch or delivery is claimed.
+The operator asks and answers a local question, resumes, checks private
+understanding and plan facts and previews one case annotation. Publication
+stays unknown. Each stage has zero local debts, but exit code 3: X7 is
+unknown without a trusted list of issued knowledge.
+
+The test verifies the three facts-file receipts. The final facts trace
+`REQ-1` to both obligations: `CHK-1.1` links to `TST-1` and the reported
+failure `RES-1`, without trusted evidence; `CHK-1.2` has no linked test
+and a blocked `RES-2`. Both remain unverified. This exercise proves the
+local handoffs, not a live run, independent acceptance, cost or delivery.

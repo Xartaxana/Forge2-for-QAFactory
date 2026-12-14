@@ -1,0 +1,8 @@
+[
+  {"name":"write tiers","model":"claude-opus-5-5","speed":"standard","bucket":"claude-opus-5-5","counts":{"in":0,"out":0,"cache_read":0,"cache_write":1000,"cache_write_1h":2000},"expected":"0.021"},
+  {"name":"threshold equal","model":"claude-haiku-5-5","speed":"standard","bucket":"claude-haiku-5-5","counts":{"in":99000,"out":0,"cache_read":0,"cache_write":1000,"cache_write_1h":0},"expected":"0.010025"},
+  {"name":"threshold exceeded","model":"claude-haiku-5-5","speed":"standard","bucket":"claude-haiku-5-5>100000","counts":{"in":99000,"out":0,"cache_read":1,"cache_write":1000,"cache_write_1h":0},"expected":"0.05012505"},
+  {"name":"fast rate missing","model":"claude-haiku-5-5","speed":"fast","bucket":"claude-haiku-5-5@fast>100000","counts":{"in":100001,"out":0,"cache_read":0,"cache_write":0,"cache_write_1h":0},"expected":""},
+  {"name":"entire read measured zero","model":"claude-haiku-5-5","speed":"standard","bucket":"claude-haiku-5-5","counts":{"in":0,"out":0,"cache_read":0,"cache_write":0,"cache_write_1h":0},"expected":"0.00"},
+  {"name":"exact decimal at maximum count","model":"claude-haiku-5-5","speed":"standard","bucket":"claude-haiku-5-5>100000","counts":{"in":1000000000000,"out":0,"cache_read":0,"cache_write":0,"cache_write_1h":0},"expected":"500000.00"}
+]

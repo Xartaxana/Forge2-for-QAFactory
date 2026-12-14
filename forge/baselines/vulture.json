@@ -1,0 +1,80 @@
+{
+  "basis": {
+    "tool": "vulture 2.14",
+    "python": "3.12",
+    "roots": [
+      "forge/tools",
+      "forge/hooks",
+      "measure/tools"
+    ],
+    "constants": {
+      "min_confidence": 60
+    }
+  },
+  "rows": [
+    {
+      "id": "forge/tools/lint_ratchet.py::method::flake",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tools/lint_ratchet.py::method::syntaxError",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tools/lint_ratchet.py::method::unexpectedError",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tools/lint_ratchet.py::variable::offset",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tools/worklist.py::function::column_of",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tools/worklist.py::function::moved_keys",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tools/worklist.py::function::question_of",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "forge/tools/worklist.py::variable::BY_DOOR",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "measure/tools/chat_gateway.py::method::do_HEAD",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "measure/tools/chat_gateway.py::method::do_POST",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "measure/tools/chat_gateway.py::method::handle_error",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "measure/tools/chat_gateway.py::method::log_message",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "measure/tools/chat_gateway.py::method::redirect_request",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "measure/tools/chat_gateway.py::variable::client_address",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "measure/tools/chat_gateway.py::variable::daemon_threads",
+      "reason": "recorded by W-388"
+    },
+    {
+      "id": "measure/tools/price.py::attribute::prec",
+      "reason": "recorded by W-388"
+    }
+  ]
+}

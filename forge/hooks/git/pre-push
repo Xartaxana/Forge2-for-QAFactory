@@ -45,6 +45,7 @@ DOORS = {
 OWNER = re.compile(r"\s*owner-word: «(.+)» (\d{4}-\d{2}-\d{2})\s*", re.ASCII)
 HEX = re.compile(r"[0-9a-f]{40}")
 LOCAL_REF = re.compile(r"refs/(heads|tags)/local/")
+RELEASE_REF = re.compile(r"refs/tags/v.*|refs/heads/release")
 
 
 def owner_word(text):
@@ -131,7 +132,7 @@ def measure_refusal(root, cleared):
 def release_refusal(root, act):
     """A pushed release tag or branch needs an owner-word line in its commit; the first refusal, or None."""
     for f in act:
-        if re.fullmatch(r"refs/tags/v.*|refs/heads/release", f[2]):
+        if RELEASE_REF.fullmatch(f[2]):
             try:
                 commit = ss.git(root, "rev-parse", "--verify", f[1] + "^{commit}").decode("ascii", "replace").strip()
             except ss.Cannot:

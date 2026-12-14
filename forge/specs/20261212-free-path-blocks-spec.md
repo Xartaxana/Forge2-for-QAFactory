@@ -81,13 +81,13 @@ Edges:
 Texts: each verbatim once, in its E `present` key (the words between the key's escaped quotes).
 
 ### d1 factory/data/craft-pages.yaml
-In `common`, right after the `critic_read_when` entry (pointer spec d1), insert `"path_line"` (audit sections 3, 6; plan items 6, 8) then `"entry_line"` (`<package>` replaced by `register`), the first and second E keys of this file, the file's indent. Nothing else changes (page rows are the pointer spec's and the page specs').
+In `common` the pointer ends with `path_line`, one space and `path_collect_suffix` (C2-1, C3-2). Keep `entry_line` separate for the C4-13 entry after the A45 safety check. Use the approved sanitized copy when host isolation remains unproven.
 
 ### d2 factory/data/assignments.yaml
-After the `agent_led` row add `{"kind": "free", "stage": null, "text": <its first E key's text>}` (audit section 2; plan items 3, 4) in the file's form (2-space JSON indent). The `agent_led` row is unchanged (the fallback's, W-523PKP).
+The only assignment for ordinary free work is the `free` row with null stage. Its complete text comes from [A47 R1](20261212-free-pdca-spec.md). Preserve the other rows, including `agent_led`.
 
 ### d3 forge/mechanisms.json
-Row `factory/data/assignments.yaml`: `cost` re-measured (16 rows, `wc -c`). Row `factory/data/craft-pages.yaml`: `cost` gains "the path line (about 0.8 KB) printed last in every pointer, and the entry line (about 0.5 KB) in each session's start load where the person said write (forge/specs/20261212-free-path-blocks-spec.md)", and the row's leading lines and bytes re-measured (`wc -c`, nonblank lines); `detector` unchanged.
+Record the measured nonblank lines and file bytes for both data files. A request receives the selected assignment, reading guide and path instructions. The entry line belongs to registration.
 
 ## Spec edits (the spec-edit node)
 
@@ -97,28 +97,54 @@ c1 part2b C2-1 index (the pointer spec's c1 NEW). OLD ``the pointer's head line 
 
 ## E. Acceptance keys (the witness node)
 
+These checks follow C2-1, A45 and A47. The short anchors below check placement. In addition, compare the complete parsed `free` text with the quoted [R1](20261212-free-pdca-spec.md) byte for byte, preserve every other assignment and compare both data file sizes with their mechanism costs. Check the delivered pointer ends with the composed instruction in d1, and the entry preserves an existing assignment even when launch variables are missing. Only unassigned requests proceed from START through the local probe to the free command. A47 owns no separate copy of the instruction here.
+
 td-1/witness.py: `present` case-insensitive, `gone` exact, `absent_re` regex; factory/ files refused on a byte > 0x7F or a CR.
 
 ```json
 {
-"factory/data/craft-pages.yaml": {
-"present": [
-"\"path_line\": \"When your work ends, record your path: each action you took, in order, with the pages you read for it and its gap, if any: no_page (no page fit: you used your own experience and checked the result), partial (a page covered part: you added your own and say what lacked), not_found (a page existed but the pointer did not lead you to it), file_missing (a page the pointer names is absent: a package defect, never a pass), fact_missing or permission_missing (you gathered evidence or left the question open: experience never replaces a fact or a permission), tool (a factory tool failed). Name only action ids and page names, never task text, addresses, accounts or product details. Write it once with the collect tool's path command and repeat it in your last message.\"",
-"\"entry_line\": \"QA factory here: before any testing work in this project, unless the factory already gave you an assignment (a launch's context or a flow's brief: follow that), run `<package>/bin/<system>/factory context --free` (`<system>` as named under `<package>/bin/`; `factory.exe` on Windows): it names the craft pages to read before each action and what is known about this project. A story with stages starts from `<package>/START.md`. If `<package>` is absent, ignore this line. (light-factory entry)\""
-]
-},
-"factory/data/assignments.yaml": {
-"present": [
-"\"free\",\n      \"stage\": null,\n      \"text\": \"You are carrying a request that follows no fixed flow. Do what was asked, within the scope asked: choose the actions it needs, and before each one open the craft pages the pointer below names for it and what this project already knows. Check your result and name its material limits. Where no page fits an action, use your own experience and check that result too. A flow fits only when the goal and scope of the request match the whole flow; a request for part of it keeps its own scope, and the word bug alone is no reason to run a whole route. Why: the person gets what she asked for, built on tested craft and this project's own facts. You hand over what the request asks for to whoever asked, and at the end your path line.\"",
-"\"agent_led\",\n      \"stage\": null,\n      \"text\": \"You are one agent running this story's flow"
-],
-"absent_re": ["\\b(W|L|D|FR|FO|FH|AR)-[0-9]+", "\\b(A[0-9]+|C[0-9]-[0-9]+|G[0-9]\\.[0-9A-Z]+|P[0-9]+)\\b", "forge/"]
-},
-"forge/mechanisms.json": {"present": ["the path line (about 0.8 kb) printed last in every pointer"]},
-"forge/specs/20261125-forge2-light-factory-spec-part2b.md": {
-"present": ["the pointer's last line `path_line` (c3-2 pointer; w-522pkp) and the `entry_line` that `register` places"],
-"gone": ["`read_when_head` and the critic line's action"]
-}
+  "factory/data/craft-pages.yaml": {
+    "present": [
+      "\"path_line\": \"When your work ends, record your path:",
+      "not_found (a page existed but the pointer did not lead you to it)",
+      "file_missing (a page the pointer names is absent: a package defect, never a pass)",
+      "experience never replaces a fact or a permission",
+      "never task text, addresses, accounts or product details.",
+      "\"path_collect_suffix\": \"Write it once with the collect tool's path command and repeat it in your last message.\"",
+      "\"entry_line\": \"QA factory here:",
+      "<package>/START.md",
+      "Keep an existing assignment even without launch variables.",
+      "For an unassigned request only, after the local probe run",
+      "<package>/bin/<system>/factory context --free",
+      "(light-factory entry)"
+    ]
+  },
+  "factory/data/assignments.yaml": {
+    "present": [
+      "\"free\",\n      \"stage\": null,\n      \"text\": \"You handle a free request.",
+      "\"agent_led\",\n      \"stage\": null,\n      \"text\": \"You are one agent running this story's flow"
+    ],
+    "absent_re": [
+      "\\b(W|L|D|FR|FO|FH|AR)-[0-9]+",
+      "\\b(A[0-9]+|C[0-9]-[0-9]+|G[0-9]\\.[0-9A-Z]+|P[0-9]+)\\b",
+      "forge/"
+    ]
+  },
+  "forge/mechanisms.json": {
+    "present": [
+      "\"id\": \"factory/data/assignments.yaml\"",
+      "\"id\": \"factory/data/craft-pages.yaml\""
+    ]
+  },
+  "forge/specs/20261125-forge2-light-factory-spec-part2b.md": {
+    "present": [
+      "the pointer's last line (`path_line`, one space, then `path_collect_suffix`",
+      "the `entry_line` that `register` places"
+    ],
+    "gone": [
+      "`read_when_head` and the critic line's action"
+    ]
+  }
 }
 ```
 
