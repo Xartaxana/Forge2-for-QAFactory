@@ -90,18 +90,28 @@ def analyze(check, root, factory):
     package, args = ANALYZERS[check]
     if check == "cognitive":
         args = cognitive_args(root)
+    # The forge's own Go tool is its own module and is judged with the same budget (g5 F5).
+    folders = [("factory", factory)]
+    if check == "cognitive":
+        own = os.path.join(root, "forge", "tools", "go_metrics")
+        if not os.path.isdir(own):
+            raise ratchets.Refuse("forge/tools/go_metrics absent")
+        folders.append(("forge/tools/go_metrics", own))
+    out = []
     with tempfile.TemporaryDirectory() as folder:
         # Install outside the product module and retain the actual tool's exit status.
         require_success(["go", "install", package], folder, GOBIN=folder)
         name = package.rsplit("/", 1)[1].split("@")[0]
         executable = os.path.join(folder, name + (".exe" if os.name == "nt" else ""))
         control(check, [executable] + args)
-        proc = execute([executable] + args, factory)
-    lines = (proc.stdout + proc.stderr).splitlines()
-    if proc.returncode and not lines:
-        raise ratchets.Refuse("%s exited %d without a report" % (name, proc.returncode))
+        for label, where in folders:
+            proc = execute([executable] + args, where)
+            lines = (proc.stdout + proc.stderr).splitlines()
+            if proc.returncode and not lines:
+                raise ratchets.Refuse("%s exited %d without a report in %s" % (name, proc.returncode, label))
+            out += ["%s: %s" % (label, x) for x in lines] if check == "cognitive" else lines
     # deadcode and dupl exit zero even for findings.
-    return lines, []
+    return out, []
 
 
 def metrics(root, factory):

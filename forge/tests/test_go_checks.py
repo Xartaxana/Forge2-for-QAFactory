@@ -47,6 +47,9 @@ SPEC.loader.exec_module(go_checks)
     ("errcheck", "module x", "", 1, "", 2, "without a report"),
     ("cognitive", "module x", "", 1, "16 main over", 1, "16 main over"),
     ("cognitive", "module x", "", 0, "", 0, "0 findings"),
+    ("cognitive", "module x", "", 1, "16 main over", 1, "factory: 16 main over"),
+    ("cognitive", "module x", "", 1, "16 main over", 1, "forge/tools/go_metrics: 16 main over"),
+    ("cognitive", "module x", "nometrics", 0, "", 2, "go_metrics absent"),
     ("cognitive", "module x", "invalid", 0, "", 2, "go_cognitive requires"),
     ("crap", "module x", "", 0, "go-crap: 0 findings", 0, "0 findings"),
     ("crap", "module x", "", 1, "go-crap: 1 findings", 1, "1 findings"),
@@ -68,6 +71,8 @@ def test_checks(tmp_path, monkeypatch, check, mod, extra, returncode, output, ex
         monkeypatch.setattr(sys, "platform", "linux" if extra == "linux" else "win32")
     if check in ("cognitive", "crap"):
         (tmp_path / "forge").mkdir()
+        if extra != "nometrics":
+            (tmp_path / "forge/tools/go_metrics").mkdir(parents=True)
         budget = '{"rows":{"go_cognitive":{"unit":"limit","ceiling":13}}}'
         (tmp_path / "forge/budgets.json").write_text("{}" if extra == "invalid" else budget, encoding="utf-8")
     monkeypatch.setattr(go_checks.shutil, "which", lambda _: None if extra == "missing" else "go")
