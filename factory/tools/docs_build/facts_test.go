@@ -71,7 +71,10 @@ func TestWholeLists(t *testing.T) {
 		f.Sections["bugs"].Empty[0] != "no_bugs" || f.Sections["tests"].Status != "not recorded: tests" || f.Summary != nil {
 		t.Fatal("absent, empty or whole-list contract lost")
 	}
-	b, _ := json.Marshal(f)
+	b, err := json.Marshal(f)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if strings.Contains(string(b), "INTERNAL") || strings.Contains(string(b), "confidential") || strings.Contains(string(b), "factory_findings") {
 		t.Fatal("internal defect disclosed")
 	}
