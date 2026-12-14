@@ -62,6 +62,18 @@ func TestCommands(t *testing.T) {
 	}
 }
 
+// Expected from C1-8 K10: host compares the entire embedded source line.
+func TestVersionWithEmbeddedSource(t *testing.T) {
+	const digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	original := source
+	t.Cleanup(func() { source = original })
+	source = digest
+	var out bytes.Buffer
+	if code := run(".", []string{"version"}, &out); code != 0 || out.String() != "factory source "+digest+"\n" {
+		t.Fatalf("version: exit %d, output %q", code, out.String())
+	}
+}
+
 type failedWriter struct{}
 
 func (failedWriter) Write([]byte) (int, error) { return 0, errors.New("write failed") }

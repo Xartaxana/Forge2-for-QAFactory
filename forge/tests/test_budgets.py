@@ -220,6 +220,25 @@ def test_universality(tmp_path, files, allow, code, has, hasnt):
     assert c == code and all(h in o for h in (has if isinstance(has, tuple) else (has,))) and (hasnt is None or hasnt not in o), o
 
 
+# expected from: C1-8 K6. Git membership cannot change the text scan.
+def test_universality_release_binaries(tmp_path_factory):
+    index = json.loads(names()["forge/universality-names.json"])
+    index["names"]["harness"] = ["claude"]
+    files = {"forge/universality-names.json": json.dumps(index),
+             "forge/factory-build.json": '{"out":"factory/bin"}',
+             "factory/bin/linux-amd64/factory": b"\xff", ".gitignore": "factory/bin/windows-amd64/"}
+    root, _, _ = world(tmp_path_factory, [("release", files)])
+    ignored = "factory/bin/windows-amd64/factory.exe"
+    put(root, {ignored: b"\xff"})
+    assert subprocess.check_output(["git", "-C", root, "ls-files", "factory/bin"]).strip() == b"factory/bin/linux-amd64/factory"
+    subprocess.run(["git", "-C", root, "check-ignore", "-q", ignored], check=True)
+    code, report = run(uni, root)
+    assert code == 0 and "cannot parse" not in report, report
+    put(root, {"factory/cmd/factory/main.go": 'package main // "claude"', "factory/bad.txt": b"\xff"})
+    code, report = run(uni, root)
+    assert code == 1 and "factory/cmd/factory/main.go:1" in report and "factory/bad.txt cannot parse" in report, report
+
+
 # expected from: C1-9 K5: each Go package folder owes a mechanism row and tests do not count as product
 def test_go_packages(tmp_path_factory):
     files = {"factory/tools/a/a.go": "package a\n\nfunc a() {}\n", "factory/cmd/b/main.go": "package main\n",

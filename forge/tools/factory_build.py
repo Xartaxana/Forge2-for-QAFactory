@@ -40,18 +40,36 @@ def filename(target):
     return target["goos"] + "-" + target["goarch"] + "/factory" + (".exe" if target["goos"] == "windows" else "")
 
 
+def go(args, **settings):
+    env = dict(os.environ, GOFLAGS="", GOENV="off", GOWORK="off", **settings)
+    return run(["go", *args], ROOT / "factory", env)
+
+
 def toolchain():
-    # Running in the module selects (and, if needed, obtains) go.mod's toolchain.
-    run(["go", "env", "GOVERSION"], ROOT / "factory")
+    # Go treats the module's toolchain as a minimum when a newer Go is installed.
+    module = ROOT / "factory"
+    lines = (module / "go.mod").read_text(encoding="utf-8").splitlines()
+    pins = [line.partition("//")[0].split() for line in lines]
+    versions = [parts[1] for parts in pins if len(parts) == 2 and parts[0] == "toolchain"]
+    if len(versions) != 1:
+        raise ValueError("expected one toolchain directive in factory/go.mod")
+    actual = go(["env", "GOVERSION"]).stdout.decode().strip()
+    if actual != versions[0]:
+        raise ValueError(f"expected {versions[0]}, found {actual}")
 
 
 def build(target, destination, cfg, digest):
     destination.parent.mkdir(parents=True, exist_ok=True)
-    env = os.environ.copy()
-    env.update({"CGO_ENABLED": cfg["flags"]["CGO_ENABLED"], "GOOS": target["goos"], "GOARCH": target["goarch"]})
     flags = cfg["flags"]
-    run(["go", "build", *flags["build"], "-ldflags", flags["ldflags"] + " -X main.source=" + digest,
-         "-o", str(destination), "./cmd/factory"], ROOT / "factory", env)
+    # A prior binary cannot stand in for the output of this invocation.
+    with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
+        output = Path(tmp) / destination.name
+        go(["build", *flags["build"], "-ldflags", flags["ldflags"] + " -X main.source=" + digest,
+            "-o", str(output), "./cmd/factory"], CGO_ENABLED=flags["CGO_ENABLED"],
+           GOOS=target["goos"], GOARCH=target["goarch"])
+        if not output.is_file() or not output.stat().st_size:
+            raise OSError("Go produced no executable")
+        output.replace(destination)
 
 
 def is_release():
@@ -92,7 +110,7 @@ def off_release(files, out):
 
 
 def host(cfg, digest):
-    values = run(["go", "env", "GOOS", "GOARCH"], ROOT / "factory").stdout.decode().split()
+    values = go(["env", "GOHOSTOS", "GOHOSTARCH"]).stdout.decode().split()
     target = {"goos": values[0], "goarch": values[1]}
     dest = ROOT / cfg["out"] / filename(target)
     try:
@@ -119,7 +137,7 @@ def compare(target, path, dest, files):
         problems.append("unmerged")
     if target["goos"] != "windows" and mode != "100755":
         problems.append("wrong mode; git update-index --chmod=+x " + path)
-    if dest.exists() and hashlib.sha256(dest.read_bytes()).digest() != hashlib.sha256(run(["git", "cat-file", "blob", blob]).stdout).digest():
+    if hashlib.sha256(dest.read_bytes()).digest() != hashlib.sha256(run(["git", "cat-file", "blob", blob]).stdout).digest():
         problems.append("different")
     return problems
 
@@ -139,8 +157,9 @@ def build_all(action, cfg, digest, files):
                 build(target, dest, cfg, digest)
             except (OSError, subprocess.CalledProcessError) as exc:
                 problems.append("build failed: " + detail(exc))
-            if action == "check":
-                problems.extend(compare(target, path, dest, files))
+            else:
+                if action == "check":
+                    problems.extend(compare(target, path, dest, files))
             print(name + ": " + ("; ".join(problems) if problems else ("same" if action == "check" else "built")), flush=True)
             failed |= bool(problems)
         if action == "check":
@@ -163,7 +182,7 @@ def main():
         return off_release(files, cfg["out"])
     try:
         toolchain()
-    except (OSError, subprocess.CalledProcessError) as exc:
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(("cannot judge" if action == "check" else "cannot build here") + ": install the Go toolchain of factory/go.mod")
         print(detail(exc), file=sys.stderr)
         return 2
