@@ -64,6 +64,11 @@ if bash stand.sh check "$root"; then echo 'partial dependencies reported ready' 
 bash stand.sh up "$root"
 [[ -f $root/runtime/free/test-automation-framework/node_modules/ready && ! -e $root/runtime/free/npm.pending ]]
 bash stand.sh check "$root"
+mv "$root/runtime/free/npm.confirmed" ./legacy
+if bash stand.sh check "$root"; then echo 'unconfirmed dependencies reported ready' >&2; exit 1; fi
+bash stand.sh up "$root"
+[[ -f $root/runtime/free/npm.confirmed && $(find "$root/runtime/free" -name ready | wc -l) == 2 ]]
+fail=npm bash stand.sh up "$root"
 touch "$root/runtime/free/test-automation-framework/untracked"
 refused
 mv "$root/runtime/free/test-automation-framework/untracked" ./saved-runtime

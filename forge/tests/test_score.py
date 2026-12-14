@@ -480,6 +480,9 @@ def comparison_runs():
 
 
 @pytest.mark.parametrize("i,j,edits,allow,code,why", [
+    (6, 7, [((7, "arm"), "free+pages")], ["rules_bundle"], 2, "arm"),
+    (6, 7, [((6, "arm"), "free+pages+knowledge")], ["rules_bundle"], 2, "arm"),
+    (6, 7, [((7, "arm"), "factory-led")], ["rules_bundle"], 2, "arm"),
     (0, 1, [((k, "fingerprint"), {}) for k in (0, 1)], [], 2, "project"),
     (0, 1, [((1, "fingerprint", "model"), "other")], ["model"], 2, "model"),
     (0, 1, [((1, "fingerprint", "model"), "other")], [], 1, "model"),

@@ -517,6 +517,7 @@ def collect(a):
 
 # C0-4 ARMS. The same cells apply to plans and recorded fingerprints. None requires a SHA-256.
 STORY_CELLS = ("package", "entry_line", "skills", "knowledge", "path")
+UNSUPPORTED_STORY_ARMS = ("free+pages", "free+pages+knowledge", "factory-led")
 STORY_ARMS = {
     "free":         ("none", "none", "n/a",  "none", "free"),
     "free+factory": (None,   None,   "kept", None,   "free"),
@@ -586,6 +587,8 @@ def comparison_row(path):
         raise Refuse("run row needs a fingerprint")
     if row["arm"] in STORY_ARMS:
         story_fingerprint(row, "run row: ")
+    elif row["arm"] in UNSUPPORTED_STORY_ARMS:
+        raise Refuse("unsupported C0-4 arm " + row["arm"] + " requires its own story fingerprint")
     else:
         task_fingerprint(row, "launch --task row: ")
     return row

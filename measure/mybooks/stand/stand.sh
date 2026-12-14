@@ -56,6 +56,9 @@ save_partial() {
     archive=$(mktemp -d "$work/partial.XXXXXXXX")
     mv -- "$path" "$archive/"
 }
+dependencies_ready() {
+    [[ -f $work/npm.confirmed && ! -e $work/npm.pending && -d $work/$tests/node_modules ]]
+}
 for arm in "${arms[@]}"; do
     work=$root/runtime/$arm
     private_dir "$work"
@@ -64,7 +67,7 @@ for arm in "${arms[@]}"; do
         echo "Unconfirmed $arm seed. Verify the private database before acknowledging seed.pending." >&2
         exit 1
     fi
-    if [[ $action == check && ( -e $work/npm.pending || ! -d $work/$tests/node_modules ) ]]; then
+    if [[ $action == check ]] && ! dependencies_ready; then
         echo "Incomplete $arm test dependencies. Retry up." >&2
         exit 1
     fi
@@ -95,7 +98,7 @@ if [[ $action == up ]]; then
             application seed "$arm"
             mv -T -- "$work/seed.pending" "$work/seed.confirmed"
         fi
-        if [[ ! -d $work/$tests/node_modules || -e $work/npm.pending ]]; then
+        if ! dependencies_ready; then
             touch "$work/npm.pending"
             save_partial "$work/$tests/node_modules"
             (cd "$work/$tests" && npm ci --no-fund --no-audit --ignore-scripts)

@@ -27,6 +27,7 @@ Both `up` and `check` reject tracked changes and non-ignored untracked files in 
 Inspect the affected arm under `runtime/<arm>/` on the same host.
 
 - With `setup.pending` or `npm.pending`, rerun `up`. It saves incomplete files in private `partial.*` directories and retries the failed installation. A failed fetch leaves its own private `*.fetch.*` directory.
+- Older stands may lack `npm.confirmed`. In that case `check` refuses readiness and the next `up` saves the existing test dependencies under `partial.*` and runs `npm ci` once. The existing database keeps its data.
 - With `seed.pending`, both commands stop. An operator must independently verify that this arm's synthetic seed completed successfully before renaming `seed.pending` to `seed.confirmed` and rerunning `up`. If uncertain, preserve the runtime and start a fresh pair on a new host.
 
 Run `bash measure/mybooks/stand/test-stand.sh` to exercise failures and restarts using disposable Git fixtures and doubles for services, Node and npm. The test runs offline and does not check the live application.
