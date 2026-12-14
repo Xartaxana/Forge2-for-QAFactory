@@ -118,3 +118,122 @@ func TestUnknownExit(t *testing.T) {
 	d.Follows = "story"
 	expect(t, Check(s.Package, "sources", d, nil), 1, "refused", 4, 1)
 }
+
+// Expected from: C3-3 N1, G3.2/G3.3, G4.1/G4.3 and G6.2 (structural
+// subset only). A real revision may leave live field references to history.
+// Only a matching link and an outcome per obligation close the local trace;
+// neither a reported failure nor a blocked check establishes trusted proof.
+func TestLocalCoverage(t *testing.T) {
+	s := testStore(t)
+	type fields = map[string]any
+	row := func(section string, values fields, from ...string) record.Draft {
+		return record.Draft{Section: section, Fields: values, From: from}
+	}
+	add := func(stage string, rows ...record.Draft) {
+		t.Helper()
+		if _, err := record.Add(s, "QA-1", stage, rows); err != nil {
+			t.Fatal(err)
+		}
+	}
+	revise := func(stage, id string, replacement record.Draft) {
+		t.Helper()
+		if _, err := record.Revise(s, "QA-1", stage, id, replacement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stale := func(id string) {
+		t.Helper()
+		if err := record.Stale(s, "QA-1", []string{id}, "withdrawn"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := func(stage string, ids ...string) {
+		t.Helper()
+		r := Check(s.Package, stage, readStory(t, s), nil)
+		if len(ids) == 0 {
+			expect(t, r, 3, "unknown", 0, 1)
+		} else {
+			expect(t, r, 1, "refused", len(ids), 1)
+		}
+		if r.Unknowns[0].Rule != "X7" {
+			t.Fatal(r)
+		}
+		for i, debt := range r.Debts {
+			if debt.Row != ids[i] || debt.OwedBy != stage || !strings.HasPrefix(debt.Rule, "local-") ||
+				len(debt.Doors) == 0 || !strings.Contains(debt.Doors[0], "record") {
+				t.Fatal(r)
+			}
+		}
+	}
+	add("sources", row("sources", fields{"text": "source"}),
+		row("requirements", fields{"source": "SRC-1", "text": "empty"}),
+		row("requirements", fields{"text": "refund"}),
+		row("understanding", fields{"checking": []string{"REQ-1", "REQ-2"}}),
+		record.Draft{Section: "questions", Empty: "no_questions"})
+	add("plan", row("expectations", fields{"requirement": "REQ-1"}),
+		row("checks", fields{"requirement": "REQ-1", "then": []string{"zero", "no charge"}}),
+		row("checks", fields{"requirement": "REQ-2", "mode": "manual"}),
+		record.Draft{Section: "diff_hunks", Empty: "no_diff_hunks"})
+	want("plan", "CHK-2", "REQ-2")
+	revise("plan", "CHK-2", row("checks", fields{"requirement": "REQ-2", "then": []string{"refund"}, "variant": "mock"}))
+	want("plan")
+	add("tests", row("requirements", fields{"text": "late discovery", "placement": "free wording"}))
+	want("plan", "REQ-3")
+	want("sources")
+	stale("REQ-3")
+	want("plan")
+	const path = "stories/QA-1/case.md"
+	if err := s.Write(path, []byte("Inspect both requirements.")); err != nil {
+		t.Fatal(err)
+	}
+	add("tests", row("cases", fields{"path": path, "checks": []string{"CHK-1", "CHK-3"}}),
+		row("tests", fields{"checks": []string{"CHK-1"}, "requirement": "REQ-1"}),
+		row("links", fields{"obligation": "CHK-1.1", "test": "TST-1", "check": "CHK-3"}),
+		row("results", fields{"obligation": "CHK-1.1", "status": "failed", "variant": "other"}, "TST-1"),
+		record.Draft{Section: "runs", Empty: "no_runs"}, record.Draft{Section: "evidence", Empty: "no_evidence"})
+	want("tests", "TST-1", "LNK-1", "RES-1")
+	revise("tests", "LNK-1", row("links", fields{"obligation": "CHK-1.1", "test": "TST-1"}))
+	want("tests")
+	add("report", row("results", fields{"obligation": "CHK-1.2", "status": "blocked", "reason": "out of stock"}))
+	want("report", "CHK-3.1")
+	add("report", row("results", fields{"obligation": "CHK-3.1", "status": "not_run", "variant": "mock"}))
+	want("report")
+	// A direct report check must also expose an earlier conflict, even
+	// when both results are owned by tests and the report adds no duplicate.
+	add("tests", row("results", fields{"obligation": "CHK-1.1", "status": "passed"}))
+	want("tests", "RES-4")
+	conflict := Check(s.Package, "report", readStory(t, s), nil)
+	expect(t, conflict, 1, "refused", 1, 1)
+	if d := conflict.Debts[0]; d.Row != "RES-4" || d.OwedBy != "tests" {
+		t.Fatal(conflict)
+	}
+	stale("RES-4")
+	// Frame 2a: CHK-1 leaves the variant open, but CHK-3 pins it.
+	add("tests", row("results", fields{"obligation": "CHK-3.1", "status": "passed", "variant": "other"}))
+	want("tests", "RES-5")
+	revise("tests", "RES-5", row("results", fields{"obligation": "CHK-1.2", "status": "passed"}, "TST-1"))
+	want("tests", "RES-6")
+	stale("RES-6")
+	want("report")
+	add("report", row("results", fields{"obligation": "CHK-1.1", "status": "passed"}))
+	want("report", "RES-7")
+	want("tests")
+	revise("tests", "TST-1", row("tests", fields{"checks": []string{"CHK-3"}}))
+	add("tests", row("results", fields{"obligation": "CHK-1.1", "status": "blocked"}))
+	want("tests", "LNK-2", "TST-2")
+	add("tests", row("results", fields{"obligation": "CHK-3.1", "status": "blocked", "variant": "mock"}))
+	revise("plan", "CHK-3", row("checks", fields{"requirement": "REQ-2", "then": []string{"new"}}))
+	want("plan")
+	want("tests", "CASE-1", "LNK-2", "TST-2", "RES-9")
+	add("reds", row("bugs", fields{"text": "charge"}), row("bugs", fields{"linked": []string{"BUG-1"}}),
+		row("reds", fields{"bug": "BUG-1", "cause": "product_bug"}))
+	want("reds")
+	revise("reds", "BUG-1", row("bugs", fields{"text": "revised charge"}))
+	want("reds", "BUG-2", "RED-1")
+	revise("sources", "SRC-1", row("sources", fields{"text": "new rule"}))
+	want("sources", "REQ-1")
+	revise("sources", "REQ-1", row("requirements", fields{"text": "new", "source": "SRC-2"}))
+	want("sources", "UND-1")
+	revise("sources", "UND-1", row("understanding", fields{"checking": []string{"REQ-2", "REQ-4"}}))
+	want("sources")
+}

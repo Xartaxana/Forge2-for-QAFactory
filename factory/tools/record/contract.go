@@ -31,6 +31,7 @@ type contract struct {
 	Sections  map[string]sectionDef `json:"sections"`
 	DefaultOf string                `json:"default_of,omitempty"`
 	Levels    []string              `json:"levels"`
+	order     []string
 	stages    map[string]rows.Stage
 	empty     map[string]map[string]string
 }
@@ -84,6 +85,7 @@ func (c *contract) bind(plan []rows.Stage, outcomes emptyTable) error {
 	c.stages = map[string]rows.Stage{}
 	c.empty = map[string]map[string]string{}
 	for _, stage := range plan {
+		c.order = append(c.order, stage.ID)
 		c.stages[stage.ID] = stage
 	}
 	if err := c.checkSections(); err != nil {

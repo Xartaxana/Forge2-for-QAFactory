@@ -31,6 +31,7 @@ func Check(root, stage string, snapshot record.Story, issued []string) Result {
 	}
 	live := snapshot.Live("")
 	r.checkLeaves(gates["X1"], required, live, snapshot.EmptyAllowed)
+	r.checkTrace(live)
 	knowledge := gates["X7"]
 	if !validIssued(issued) {
 		return r.unknown("X7", "No verified knowledge list for this stage. The applicable set is not established by this local check.", knowledge.OnUnknown)

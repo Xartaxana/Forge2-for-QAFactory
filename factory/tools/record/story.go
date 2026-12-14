@@ -9,17 +9,18 @@ import (
 // Story is one checked record/1 snapshot. It is not a pilot record, a proof of
 // identity, or a grant. Reading a snapshot never starts a stage or a host.
 type Story struct {
-	Schema          string                `json:"schema"`
-	Story           string                `json:"story"`
-	Route           string                `json:"route"`
-	Follows         string                `json:"follows,omitempty"`
-	Mode            string                `json:"mode"`
-	PackageSHA256   string                `json:"package_sha256"`
-	Seq             int                   `json:"seq"`
-	ApprovedPlanSeq *int                  `json:"approved_plan_seq"`
-	Stages          map[string]StageState `json:"stages"`
-	Rows            []Item                `json:"rows"`
-	rules           *contract
+	Schema           string                `json:"schema"`
+	Story            string                `json:"story"`
+	Route            string                `json:"route"`
+	Follows          string                `json:"follows,omitempty"`
+	Mode             string                `json:"mode"`
+	PackageSHA256    string                `json:"package_sha256"`
+	Seq              int                   `json:"seq"`
+	ApprovedPlanSeq  *int                  `json:"approved_plan_seq"`
+	LocalCheckpoints *int                  `json:"local_checkpoints,omitempty"`
+	Stages           map[string]StageState `json:"stages"`
+	Rows             []Item                `json:"rows"`
+	rules            *contract
 }
 
 type StageState struct {

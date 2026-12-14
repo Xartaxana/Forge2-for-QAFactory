@@ -118,7 +118,7 @@ func derived(row Item) string {
 
 // Since every reference is backward, one forward pass suffices even for a
 // long chain. Never follow supersedes or stale a travelling critic finding.
-func (d Story) cascade(roots map[string]bool, includeRoots bool, why string) {
+func (d Story) cascade(seen rowIndex, roots map[string]bool, includeRoots bool, why string) {
 	for n := range d.Rows {
 		row := &d.Rows[n]
 		if row.Section == "critic_findings" || row.State == "stale" {
@@ -128,6 +128,9 @@ func (d Story) cascade(roots map[string]bool, includeRoots bool, why string) {
 		if affected || includeRoots && roots[row.ID] {
 			roots[row.ID] = true
 			row.State, row.Why = "stale", why
+			if seen.replaced[row.ID] == "" {
+				d.rewind(row.Stage)
+			}
 		}
 	}
 }

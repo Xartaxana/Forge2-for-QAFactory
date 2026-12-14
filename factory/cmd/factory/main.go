@@ -41,7 +41,7 @@ func commands() []command {
 		{"docs_build", docsbuild.Usage, operatorProject(docsbuild.Run)},
 		{"collect", "collect path | words", project(collect.Run, true)},
 		{"dashboard", dashboard.Usage, runDashboard},
-		{"story", "story start|next|resume | plan [--stage <id>] | next < prefix.json | replay < fixture.json | guide start|resume|advance", story},
+		{"story", "story start|next|resume | plan [--stage <id>] | next < prefix.json | replay < fixture.json | guide start|resume|advance | local start|resume|advance", story},
 	}
 }
 

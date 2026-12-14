@@ -67,3 +67,25 @@ Use a fresh ticket in an approved sanitized copy. `factory record init --story Q
 - In a local story initialized in `live` mode, `factory record ask-local --story QA-2 --stage sources < question.json` holds edits and prints a local question ID. Supply one object such as `{"text":"Which fixture applies?"}`. Use `factory record answer-local --story QA-2 --stage sources --id <local-id> < answer.json` with the same input shape, then explicitly `record resume`. The answer stays in the local record; it is not an approval, does not satisfy a gate, and is never sent. Use sanitized text, up to 1 MiB per input object.
 - `factory docs_build facts --story QA-2 --doc understanding`, `--doc test_plan` or `--doc test_report` writes a private projection and prints its SHA-256. Missing or unverified evidence is not passed, and the facts neither approve nor deliver a document.
 - `factory case_ids preview --story QA-2 < preview.json` checks proposed case ID annotations against the live case and test rows. A synthetic input can be `{"form":"[{id}]","tests":[{"test":"TST-1","before":"basket check","after":"[CASE-1] basket check"}]}`. Even a match leaves publication unknown (exit 2); a rejected proposal returns 1. This preview does not open or edit test files or confirm delivery.
+
+## Advance a single local story
+
+In an approved sanitized copy, run `factory story local start --story QA-3`
+with a fresh ID. To inspect the current step from a new terminal, run
+`factory story local resume --story QA-3`. It does not launch a worker.
+
+Supply one object with a `rows` list (the same format as `record add`) to
+`factory story local advance --story QA-3 --stage <current> < rows.json`.
+It saves the typed rows and local checkpoint together or refuses the whole
+batch. An explicit empty list is allowed when the existing story already
+has the required material. After revising or staling an upstream row, use
+`resume` to see which checkpoint needs another look. An accepted advance cannot be repeated unless an edit reopens its stage.
+Use `record add` only for an earlier checkpoint that needs repair, and
+`record revise` in the row's original stage. Use `rows: []` to recheck work
+that is already recorded.
+
+This is operator-led, not a standard hosted launch or a comparison arm.
+Completing the local sequence never proves X7, authorizes work or delivers a
+document. `factory docs_build draft --story QA-3 --doc test_report` creates
+a private readable draft under this story's `facts/` directory and prints
+a SHA-256 receipt. A draft is not independent review or a delivery verdict.

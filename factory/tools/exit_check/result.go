@@ -1,7 +1,7 @@
 // card: C3-3, A27
 
-// Package exitcheck checks the two local A27 predicates on a validated
-// record. It never writes a record, launches a host or grants a permission.
+// Package exitcheck checks the two A27 predicates and local structural
+// links on a validated record. It never writes, launches or grants permission.
 package exitcheck
 
 import (
@@ -86,7 +86,11 @@ func (r Result) unknown(rule, why, fallback string) Result {
 }
 
 func (r *Result) refuse(rule pagescheck.GateRule, row string) {
+	r.debt(rule.ID, row, r.Stage, rule.Debt, rule.Door)
+}
+
+func (r *Result) debt(rule, row, stage, why, door string) {
 	r.Verdict = "refused"
-	r.Debts = append(r.Debts, Debt{Rule: rule.ID, Row: row, OwedBy: r.Stage, Kind: "refused",
-		What: rule.Debt + " " + row, Doors: []string{rule.Door}})
+	r.Debts = append(r.Debts, Debt{Rule: rule, Row: row, OwedBy: stage, Kind: "refused",
+		What: why + " " + row, Doors: []string{door}})
 }

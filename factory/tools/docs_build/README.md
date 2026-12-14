@@ -53,4 +53,27 @@ This slice has no trusted run/evidence writer, independent review, approval or
 publication. Performer results alone cannot substantiate execution. Even a
 consistent evidence fixture yields a claim, not proof: every obligation remains
 `not_proven`, the whole story has not been reviewed independently and delivery readiness is not
-assessed. No document, dashboard amount or outward action is produced.
+assessed. No final document, dashboard amount or outward action is produced.
+
+## Local test report draft
+
+```sh
+factory docs_build draft --story QA-1 --doc test_report
+```
+
+This optional Markdown **working view for the author** is not the person's
+report. It atomically replaces only `facts/test_report.draft.md` under the
+story lock, inside the reserved facts directory. The receipt hashes that
+Markdown. The draft itself includes the SHA-256 of the matching report facts,
+rebuilt in memory from the current record. It neither reads nor refreshes a
+previous facts file. To inspect the links, run the report facts command too
+and compare its receipt with the hash in the draft. Rebuild both if they differ.
+
+Names such as “Result 2” refer to the second live row of that section in the
+matching facts, not a stable ID. “Check 1.2” is the second planned outcome of
+the first check. The table keeps each linked test and result. The counts
+describe claims per planned outcome, not verified execution. Reported failures
+are also listed separately, even when evidence or a current check is missing.
+“Questions” covers the official section only, not local operator notes.
+No raw prose, file paths or clickable evidence links appear in the draft.
+It does not replace independent review, authorize a stop or record delivery.

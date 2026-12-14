@@ -58,6 +58,9 @@ func (d Story) enter(stage string) error {
 	if d.rules.stages[stage].ID == "" {
 		return errors.New("unknown stage; use a stage from stages.yaml")
 	}
+	if d.LocalCheckpoints != nil && d.nextStage() != stage {
+		return errors.New("use the current stage from factory story local resume")
+	}
 	if d.Stages[stage].State == "" {
 		d.Stages[stage] = StageState{State: "open", Since: now()}
 	}

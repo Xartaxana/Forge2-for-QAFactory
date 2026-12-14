@@ -5,8 +5,6 @@ package docsbuild
 import (
 	"fmt"
 	"slices"
-	"strconv"
-	"strings"
 
 	"factory/tools/record"
 )
@@ -54,7 +52,7 @@ func (x index) indexTests(items []record.Item) []string {
 			continue
 		}
 		obligation, test := row.Text("obligation"), row.Text("test")
-		if !x.connected(obligation, test, row.Text("check")) {
+		if !row.LinkedTest(x.byID, x.obligations) {
 			gaps = append(gaps, "test link not confirmed: "+row.ID)
 			continue
 		}
@@ -67,19 +65,7 @@ func (x index) indexTests(items []record.Item) []string {
 	return gaps
 }
 
-func (x index) connected(obligation, test, check string) bool {
-	id, _, _ := strings.Cut(obligation, ".")
-	if !x.obligations[obligation] || !x.has(test, "tests") || check != "" && id != check {
-		return false
-	}
-	if req := x.byID[test].Text("requirement"); req != "" && x.byID[id].Text("requirement") != req {
-		return false
-	}
-	refs := x.byID[test].List("checks")
-	return len(refs) == 0 || slices.Contains(refs, id)
-}
-
-func key(id string, i int) string { return id + "." + strconv.Itoa(i+1) }
+func key(id string, i int) string { return record.ObligationID(id, i) }
 
 // From points to earlier live rows. An unconfirmed premise travels through
 // the chain and the expectation changes readiness for its entire requirement.

@@ -1,0 +1,67 @@
+// card: C4-1, C3-3
+
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"strings"
+
+	exitcheck "factory/tools/exit_check"
+	"factory/tools/local"
+	"factory/tools/record"
+)
+
+const localStoryUsage = "usage: factory story local start|resume --story <id> | advance --story <id> --stage <stage> < rows.json"
+
+func storyLocal(s local.Store, args []string, out io.Writer) error {
+	if len(args) < 3 || args[1] != "--story" || args[2] == "" {
+		return errors.New(localStoryUsage)
+	}
+	action, id := args[0], args[2]
+	var progress record.LocalProgress
+	var err error
+	switch {
+	case action == "start" && len(args) == 3:
+		progress, err = record.StartLocal(s, id)
+	case action == "resume" && len(args) == 3:
+		progress, err = record.ResumeLocal(s, id)
+	case action == "advance" && len(args) == 5 && args[3] == "--stage":
+		var rows []record.Draft
+		if rows, err = readDrafts(s, os.Stdin); err == nil {
+			progress, err = record.AdvanceLocal(s, id, args[4], rows, localExit(s.Package))
+		}
+	default:
+		return errors.New(localStoryUsage)
+	}
+	if err != nil {
+		return err
+	}
+	if err := json.NewEncoder(out).Encode(progress); err != nil {
+		return errors.New("use factory story local resume to inspect progress before retrying")
+	}
+	return nil
+}
+
+// A local checkpoint is not a gate exit. No flag, row or operator claim
+// can pass X7; every other unknown stops this command.
+func localExit(pkg string) func(record.Story, string) error {
+	return func(d record.Story, stage string) error {
+		r := exitcheck.Check(pkg, stage, d, nil)
+		if len(r.Debts) != 0 {
+			missing := make([]string, 0, len(r.Debts))
+			for _, debt := range r.Debts {
+				door := strings.Join(debt.Doors, " ")
+				missing = append(missing, strings.TrimSpace(debt.Rule+" "+debt.Row+": "+debt.What+" "+door))
+			}
+			return errors.New(strings.Join(missing, "; "))
+		}
+		if r.ExitCode() != 3 || len(r.Unknowns) != 1 || r.Unknowns[0].Rule != "X7" {
+			return fmt.Errorf("cannot evaluate local checkpoint %s; check the approved package and story", stage)
+		}
+		return nil
+	}
+}

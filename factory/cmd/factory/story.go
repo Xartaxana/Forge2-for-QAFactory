@@ -54,6 +54,8 @@ func storyWithHost(host runstage.StageHost, root string, args []string, out io.W
 		switch args[0] {
 		case "guide":
 			return project(storyGuide, true)(root, args[1:], out)
+		case "local":
+			return operatorProject(storyLocal)(root, args[1:], out)
 		case "start", "resume":
 			return standard()
 		case "next":

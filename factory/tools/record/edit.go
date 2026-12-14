@@ -18,29 +18,41 @@ func Add(s local.Store, story, stage string, batch []Draft) ([]string, error) {
 		if len(batch) == 0 {
 			return errors.New("nothing to add; provide rows or a controlled empty outcome")
 		}
-		if err := d.enter(stage); err != nil {
-			return err
+		// On the route, Add can only repair an earlier checkpoint. The
+		// repair immediately reopens it, never advances to the next one.
+		if d.LocalCheckpoints != nil && !d.rewind(stage) {
+			return errors.New("use factory story local advance at the current stage")
 		}
-		v := validation{s, d, index(d.Rows), true}
-		current, err := d.liveSet(v.seen)
-		if err != nil {
-			return err
-		}
-		var problems []error
-		for i, draft := range batch {
-			id, err := v.append(stage, draft, "", current)
-			if err != nil {
-				problems = append(problems, fmt.Errorf("refused: row %d: %w", i+1, err))
-			} else {
-				ids = append(ids, id)
-			}
-		}
-		return errors.Join(problems...)
+		var err error
+		ids, err = d.appendBatch(s, stage, batch)
+		return err
 	})
 	if err != nil && !errors.Is(err, ErrSaved) {
 		return nil, err
 	}
 	return ids, err
+}
+
+func (d *Story) appendBatch(s local.Store, stage string, batch []Draft) ([]string, error) {
+	ids := []string{}
+	if err := d.enter(stage); err != nil {
+		return nil, err
+	}
+	v := validation{s, d, index(d.Rows), true}
+	current, err := d.liveSet(v.seen)
+	if err != nil {
+		return nil, err
+	}
+	var problems []error
+	for i, draft := range batch {
+		id, err := v.append(stage, draft, "", current)
+		if err != nil {
+			problems = append(problems, fmt.Errorf("refused: row %d: %w", i+1, err))
+		} else {
+			ids = append(ids, id)
+		}
+	}
+	return ids, errors.Join(problems...)
 }
 
 func (v validation) append(stage string, draft Draft, prior string, current liveSet) (string, error) {
@@ -67,14 +79,14 @@ func (v validation) append(stage string, draft Draft, prior string, current live
 func Revise(s local.Store, story, stage, id string, draft Draft) (string, error) {
 	var added string
 	err := change(s, story, func(d *Story) error {
-		if err := d.enter(stage); err != nil {
-			return err
-		}
 		seen := index(d.Rows)
 		if err := seen.revision(id, stage, draft); err != nil {
 			return err
 		}
-		d.cascade(map[string]bool{id: true}, false, "source revised: "+id)
+		if err := d.editSource(stage, seen.byID[id]); err != nil {
+			return err
+		}
+		d.cascade(seen, map[string]bool{id: true}, false, "source revised: "+id)
 		v := validation{s, d, index(d.Rows), true}
 		v.seen.replaced[id] = "pending"
 		current, err := d.liveSet(v.seen)
@@ -130,7 +142,7 @@ func Stale(s local.Store, story string, ids []string, why string) error {
 			}
 			roots[id] = true
 		}
-		d.cascade(roots, true, why)
+		d.cascade(seen, roots, true, why)
 		return nil
 	})
 }

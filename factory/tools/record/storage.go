@@ -82,6 +82,9 @@ func (f storyFile) checkHeader(d Story) error {
 	if !slices.Contains(strings.Split(f.rules.Header["mode"], "|"), d.Mode) {
 		return errors.New("expected mode live, comparison or night")
 	}
+	if err := d.checkRoute(); err != nil {
+		return err
+	}
 	return d.checkStates(f.s)
 }
 
@@ -169,13 +172,17 @@ func mutate(s local.Store, story string, write func(storyFile) error) error {
 }
 
 func Init(s local.Store, story, route, follows, mode string) error {
+	return initialize(s, story, &Story{Route: route, Follows: follows, Mode: mode})
+}
+
+func initialize(s local.Store, story string, d *Story) error {
 	return mutate(s, story, func(f storyFile) error {
 		if _, err := f.s.ReadBounded(f.path, 1); !errors.Is(err, fs.ErrNotExist) {
 			return errors.New("record exists or is inaccessible; use the existing record or a new story id")
 		}
-		d := Story{Schema: f.rules.Schema, Story: f.id, PackageSHA256: s.ApprovedDigest,
-			Route: route, Follows: follows, Mode: mode, Stages: map[string]StageState{}, Rows: []Item{}, rules: f.rules}
-		return f.write(d)
+		d.Schema, d.Story, d.PackageSHA256 = f.rules.Schema, f.id, s.ApprovedDigest
+		d.Stages, d.Rows, d.rules = map[string]StageState{}, []Item{}, f.rules
+		return f.write(*d)
 	})
 }
 
@@ -209,6 +216,9 @@ func change(s local.Store, story string, edit func(*Story) error) error {
 		d, err := f.read()
 		if err != nil {
 			return err
+		}
+		if d.LocalCheckpoints != nil && local.InLaunch() {
+			return errLaunched
 		}
 		if err := edit(&d); err != nil {
 			return err

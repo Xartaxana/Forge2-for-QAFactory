@@ -130,30 +130,43 @@ func inspectRecord(s local.Store, a recordArgs, out io.Writer) error {
 	return json.NewEncoder(out).Encode(d)
 }
 
-func writeRecord(s local.Store, a recordArgs, in io.Reader, out io.Writer) error {
+// readDrafts is the shared bounded row packet reader. An explicitly empty
+// list is meaningful for a local checkpoint, not an operator batch edit.
+func readDrafts(s local.Store, in io.Reader) ([]record.Draft, error) {
 	const capBytes = 1 << 20
 	packet, err := io.ReadAll(io.LimitReader(in, capBytes+1))
 	if err != nil || len(packet) > capBytes {
-		return errors.New("record input needs one JSON object within 1 MiB")
+		return nil, errors.New("record input needs one JSON object within 1 MiB")
 	}
-	if err = s.Check(string(packet)); err != nil {
-		return err
+	if err := s.Check(string(packet)); err != nil {
+		return nil, err
 	}
 	var input struct {
 		Rows []record.Draft `json:"rows"`
 	}
-	if local.DecodeJSON(packet, &input) != nil || len(input.Rows) == 0 {
+	if local.DecodeJSON(packet, &input) != nil || input.Rows == nil {
+		return nil, errors.New("record input needs an explicit rows list")
+	}
+	return input.Rows, nil
+}
+
+func writeRecord(s local.Store, a recordArgs, in io.Reader, out io.Writer) error {
+	drafts, err := readDrafts(s, in)
+	if err != nil {
+		return err
+	}
+	if len(drafts) == 0 {
 		return errors.New("record input needs a nonempty rows list")
 	}
 	switch a.action {
 	case "revise":
-		if len(input.Rows) != 1 {
+		if len(drafts) != 1 {
 			return errors.New("revise needs exactly one replacement row")
 		}
-		id, err := record.Revise(s, a.story, a.stage, a.id, input.Rows[0])
+		id, err := record.Revise(s, a.story, a.stage, a.id, drafts[0])
 		return showRecordWrite(out, []string{id}, err)
 	default:
-		ids, err := record.Add(s, a.story, a.stage, input.Rows)
+		ids, err := record.Add(s, a.story, a.stage, drafts)
 		return showRecordWrite(out, ids, err)
 	}
 }

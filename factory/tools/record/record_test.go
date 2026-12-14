@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	exitcheck "factory/tools/exit_check"
 	"factory/tools/local"
 	"factory/tools/record"
 )
@@ -565,4 +566,151 @@ func TestLocalQuestion(t *testing.T) {
 		t.Fatal("question identity reused", err)
 	}
 	unchanged(t, s, snapshot(t, s), record.AnswerLocal(s, "Fix_1", stage, id, "old response"))
+}
+
+// expected from: C3-3 X1/X7, C4-1. A local checkpoint is not a trusted exit.
+func localCheck(d record.Story, stage string) error {
+	r := exitcheck.Check("../..", stage, d, nil)
+	if r.ExitCode() != 3 || len(r.Unknowns) != 1 || r.Unknowns[0].Rule != "X7" {
+		return fmt.Errorf("unexpected local exit: %+v", r)
+	}
+	return nil
+}
+
+func TestLocalRoute(t *testing.T) {
+	// expected from: routes.yaml, stages.yaml, C3-1 K4 and C4-1.
+	s := work(t)
+	progress, err := record.StartLocal(s, "Fix_1")
+	if err != nil || progress.Next != "sources" || progress.Status != "ready" || progress.X7 != "unknown" {
+		t.Fatal(progress, err)
+	}
+	empty := func(section string) record.Draft {
+		return record.Draft{Section: section, Empty: "no_" + section}
+	}
+	stages := []struct {
+		stage string
+		batch []record.Draft
+	}{
+		{"sources", []record.Draft{empty("sources"), empty("understanding"), empty("requirements"), empty("questions")}},
+		{"product", []record.Draft{empty("runs"), empty("evidence")}},
+		{"plan", []record.Draft{empty("expectations"), empty("checks"), empty("diff_hunks")}},
+		{"tests", []record.Draft{empty("cases"), {Section: "tests", Empty: "no_autotests_planned"}, {Section: "links", Empty: "no_autotests_planned"}, empty("runs"), empty("results"), empty("evidence")}},
+		{"reds", []record.Draft{empty("reds"), empty("bugs")}},
+		{"report", []record.Draft{empty("results")}},
+	}
+	for i, step := range stages {
+		p, err := record.ResumeLocal(s, "FIX_1")
+		if err != nil || p.Next != step.stage || p.Completed != i || p.Story != "Fix_1" || p.X7 != "unknown" {
+			t.Fatal(p, err)
+		}
+		before := snapshot(t, s)
+		_, err = record.AdvanceLocal(s, "Fix_1", step.stage, nil, localCheck)
+		unchanged(t, s, before, err)
+		progress, err = record.AdvanceLocal(s, "Fix_1", step.stage, step.batch, localCheck)
+		if err != nil || len(progress.IDs) != len(step.batch) {
+			t.Fatal(progress, err)
+		}
+		before = snapshot(t, s)
+		_, err = record.AdvanceLocal(s, "Fix_1", step.stage, step.batch, localCheck)
+		unchanged(t, s, before, err)
+	}
+	d := load(t, s)
+	if progress.Completed != 6 || progress.Status != "complete" || progress.Next != "" || progress.X7 != "unknown" || d.Seq != 18 || d.ApprovedPlanSeq != nil || len(d.Live("exits")) != 0 {
+		t.Fatal(progress, d)
+	}
+	if err := record.Stale(s, "Fix_1", []string{"Q-1"}, "review questions"); err != nil {
+		t.Fatal(err)
+	}
+	for i, step := range stages {
+		var batch []record.Draft
+		if i == 0 {
+			batch = []record.Draft{empty("questions")}
+		}
+		p, err := record.AdvanceLocal(s, "Fix_1", step.stage, batch, localCheck)
+		if err != nil || p.Completed != i+1 || len(p.IDs) != len(batch) {
+			t.Fatal(p, err)
+		}
+	}
+}
+
+func TestLocalRepair(t *testing.T) {
+	// expected from: C3-1 K4, K9, C4-1 and C4-3. One writer; no skipped
+	// stage, accidental approval, unanswered question or stale checkpoint.
+	s := work(t)
+	if _, err := record.StartLocal(s, "Fix_1"); err != nil {
+		t.Fatal(err)
+	}
+	req := record.Draft{Section: "requirements", From: []string{"SRC-1"}, Fields: fields{"text": "trace", "source": "SRC-1"}}
+	batch := []record.Draft{data("sources", fields{"text": "story"}), req, data("understanding", fields{"goal": "trace"}), {Section: "questions", Empty: "no_questions"}}
+	before := snapshot(t, s)
+	_, err := record.Add(s, "Fix_1", "sources", batch)
+	unchanged(t, s, before, err)
+	_, err = record.AdvanceLocal(s, "Fix_1", "sources", append(batch, record.Draft{Section: "permissions"}), localCheck)
+	unchanged(t, s, before, err)
+	_, err = record.AdvanceLocal(s, "Fix_1", "sources", batch, nil)
+	unchanged(t, s, before, err)
+	var group sync.WaitGroup
+	results := make(chan error, 2)
+	for _, id := range []string{"Fix_1", "FIX_1"} {
+		group.Go(func() { _, err := record.AdvanceLocal(s, id, "sources", batch, localCheck); results <- err })
+	}
+	group.Wait()
+	first, second := <-results, <-results
+	if (first == nil) == (second == nil) || load(t, s).Seq != 4 {
+		t.Fatal("expected a single winning batch")
+	}
+	q, err := record.AskLocal(s, "Fix_1", "product", "what build?")
+	if err != nil {
+		t.Fatal(err)
+	}
+	before = snapshot(t, s)
+	if p, err := record.ResumeLocal(s, "Fix_1"); err != nil || p.Status != "paused" {
+		t.Fatal(p, err)
+	}
+	_, err = record.Revise(s, "Fix_1", "sources", "SRC-1", batch[0])
+	unchanged(t, s, before, err)
+	unchanged(t, s, before, record.Resume(s, "Fix_1", "product"))
+	if err := record.AnswerLocal(s, "Fix_1", "product", q, "latest"); err != nil {
+		t.Fatal(err)
+	}
+	if err := record.Resume(s, "Fix_1", "product"); err != nil {
+		t.Fatal(err)
+	}
+	product := []record.Draft{{Section: "runs", Empty: "no_runs"}, {Section: "evidence", Empty: "no_evidence"}}
+	before = snapshot(t, s)
+	_, err = record.AdvanceLocal(s, "Fix_1", "product", product, func(d record.Story, stage string) error {
+		if stage == "sources" && d.Seq == 6 {
+			return errors.New("earlier debt")
+		}
+		return nil
+	})
+	unchanged(t, s, before, err)
+	if _, err := record.AdvanceLocal(s, "Fix_1", "product", product, localCheck); err != nil {
+		t.Fatal(err)
+	}
+	if ids := write(t, s, "sources", req); !slices.Equal(ids, []string{"REQ-2"}) {
+		t.Fatal(ids)
+	}
+	if p, err := record.ResumeLocal(s, "Fix_1"); err != nil || p.Next != "sources" || p.Completed != 0 {
+		t.Fatal(p, err)
+	}
+	before = snapshot(t, s)
+	_, err = record.Revise(s, "Fix_1", "product", "SRC-1", batch[0])
+	unchanged(t, s, before, err)
+	if _, err := record.Revise(s, "Fix_1", "sources", "SRC-1", batch[0]); err != nil {
+		t.Fatal(err)
+	}
+	before = snapshot(t, s)
+	_, err = record.AdvanceLocal(s, "Fix_1", "sources", nil, localCheck)
+	unchanged(t, s, before, err)
+	req.From, req.Fields["source"] = []string{"SRC-2"}, "SRC-2"
+	if p, err := record.AdvanceLocal(s, "Fix_1", "sources", []record.Draft{req}, localCheck); err != nil || p.IDs[0] != "REQ-3" {
+		t.Fatal(p, err)
+	}
+	if err := record.Stale(s, "Fix_1", []string{"SRC-1"}, "obsolete"); err != nil {
+		t.Fatal(err)
+	}
+	if p, err := record.ResumeLocal(s, "Fix_1"); err != nil || p.Next != "product" {
+		t.Fatal(p, err)
+	}
 }
