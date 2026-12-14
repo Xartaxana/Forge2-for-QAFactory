@@ -1,6 +1,5 @@
 # card: B11
-"""Explicit context for the optional Next move hint; no execution or authority."""
-from collections import Counter
+"""Focused help for one visible card, with or without ranked hints; no execution or authority."""
 from io import BytesIO
 
 import ratchets
@@ -45,15 +44,14 @@ def input_strings(value):
             yield from input_strings(member)
 
 
-def read_assistance(view, records):
-    # Only the opted-in CLI imports this reader. The configured token table comes
-    # from Forge, not the --root caller or the submitted JSON.
+def read_assistance(view, counts):
+    # Only --assist-stdin with help enabled imports this reader. The configured
+    # token table comes from Forge, not the --root caller or the submitted JSON.
     from review_packet import scanner
     try:
         lines, _ = scanner.HIO.read_input("lines", max_bytes=LIMIT, deadline_s=2)
         # A non-strict worklist view can contain duplicate IDs, including
         # records hidden by a filter. They cannot bind assistance uniquely.
-        counts = Counter(rec["id"] for rec in records if isinstance(rec["id"], str))
         visible = {card["id"] for group in view.get("groups", []) for card in group["records"]
                    if counts[card["id"]] == 1}
         patterns = [row["rx"] for row in scanner.load_table(ratchets.ROOT) if row["kind"] == "token_regex"]

@@ -5,14 +5,15 @@ forge/worklist-rows.yaml (the Lead edits it by hand).
 
 worklist.py add --kind K --topic T --text X --source S --title-ru T [--note-ru N] [--feature F] [--milestones K[,K]] [--doc PATH]
     [--stage idea|specified|in_work] [--key K] [--question - (JSON on stdin, kind question)] [--goal P] [--for F]
-    [--priority P] [--release R] [--new]
+    [--priority P] [--release R] [--discovered-from L-n] [--new]
     shows the topic's open/in_work/held/dropped records first; with any shown and no --new: writes nothing, exit 4
 worklist.py repeat L-n --source S
 worklist.py set L-n [--state S] [--probe-action A --probe-who W | --redecide D] [--commit C] [--answer W-n] [--reason R]
     [--for F] [--priority P] [--release R] [--note N] [--take-over --reason R] [--title-ru T] [--note-ru N] [--feature F]
     [--milestones K[,K]|none] [--doc PATH|none] [--stage S] [--question -] [--resolve TEXT] [--before ID | --after ID]
 worklist.py owner-set L-n [--priority P1|P2|P3|none] [--release yes|no] [--milestones K[,K]|none] [--before ID | --after ID] (--word W-n | --by pane)
-worklist.py list [--topic] [--kind] [--state] [--for] [--all] [--grep T] | view [--json] [--for W] [--release] [--experimental-next-move on|off] [--assist-stdin] | line
+worklist.py list [--topic] [--kind] [--state] [--for] [--all] [--grep T] | line
+worklist.py view [--json] [--for W] [--release] [--experimental-next-move on|off] [--assist-stdin] [--assistance on|off]
 worklist.py check [--base REF] | reseal --reason R | ids | unclosed (the cards to close or note)
 worklist.py release-preview [--include L-n] [--exclude L-n] [--now L-n] [--json] (read-only; repeat flags for more cards)
 Common: --root D (default: this checkout), --session ID (else FORGE_SESSION). Exit: 0 done, 1 check red, 2 refused or cannot
@@ -766,10 +767,33 @@ def apply_plain(rec, plain):
             rec.pop(f, None)
 
 
+def id_counts(records):
+    return collections.Counter(r["id"] for r in records if isinstance(r["id"], str))
+
+
+def discovery_problem(rec, counts=None):
+    """Provenance is not question.related (an answer projection) or a dependency."""
+    if "discovered_from" not in rec:
+        return None
+    origin = rec["discovered_from"]
+    if not isinstance(origin, str) or not ID_RE.fullmatch(origin) or origin == rec["id"]:
+        return "discovered_from: choose another record by its L-<n> id"
+    if counts is not None and counts[origin] != 1:
+        return "discovered_from: choose one existing, unique L-<n> id from worklist.py list --all"
+    return None
+
+
 def new_record(data, a, text, session):
     rec = {"id": journal.next_id("L", [r["id"] for r in data["records"]], session), "kind": a.kind, "topic": a.topic, "text": text, "source": a.source, "created": now_ts(), "state": "open"}
     if a.goal:
         rec["goal"] = a.goal
+    if a.discovered_from is not None:
+        if len(a.discovered_from) != 1:
+            raise Refuse("pass --discovered-from only once, with the original card id")
+        rec["discovered_from"] = a.discovered_from[0]
+        problem = discovery_problem(rec, id_counts(data["records"]))
+        if problem:
+            raise Refuse(problem)
     rec["for"] = a.for_ or ("owner" if a.kind == "question" else "lead")
     rec["repeats"], rec["history"] = [], []
     return rec
@@ -989,7 +1013,7 @@ def queue_fields(r, order, rank):
             "title_ru": r.get("title_ru"), "feature": r.get("feature"), "stage": r.get("stage"), "key": r.get("key")}
 
 
-def card_of(r, kinds, day, tag, rank, order):
+def card_of(r, kinds, day, tag, rank, order, counts=None):
     src = r.get("owner_source", {})
     card = {"id": r["id"], "kind": r["kind"], "kind_label": kinds.get(r["kind"], {}).get("label", r["kind"]),
             "color": kinds.get(r["kind"], {}).get("color", "#999999"), "state": r["state"], "priority": r.get("priority"),
@@ -998,6 +1022,8 @@ def card_of(r, kinds, day, tag, rank, order):
             "by": r.get("by"), "topic": r["topic"], "for": r.get("for", "lead")}
     card.update({f + "_by": "owner" if f in src else "agent" for f in OWNER_FIELDS})  # same values as the old priority_by / release_by
     card.update(queue_fields(r, order, rank))
+    if "discovered_from" in r and not discovery_problem(r, counts):
+        card["discovered_from"] = r["discovered_from"]
     return card
 
 
@@ -1026,7 +1052,7 @@ def view_counts(recs, cards, kinds, day, tag, due_n):
     return counts
 
 
-def build_view(root, rows, data, who=None, release=False):
+def build_view(root, rows, data, who=None, release=False, *, counts=None):
     day, (tag, terr) = today(), newest_tag(root)
     kinds = {k["id"]: k for k in rows["kinds"]}
     recs = [r for r in data["records"] if is_queued(r, rows)]
@@ -1037,7 +1063,9 @@ def build_view(root, rows, data, who=None, release=False):
     if release:
         flat = sorted(flat, key=lambda r: 0 if passed_tag(r, tag) else 1)
     ranks = queue_rank(data["records"], rows)  # one global rank over the whole queue, not a rank among the visible (W-478JGZ)
-    cards = [card_of(r, kinds, day, tag, ranks.get(r["id"]), order) for r in flat]
+    if counts is None:  # Origins may be closed or hidden by a filter.
+        counts = id_counts(data["records"])
+    cards = [card_of(r, kinds, day, tag, ranks.get(r["id"]), order, counts) for r in flat]
     groups = group_cards(rows, cards)
     return {"schema": "worklist-view/1", "counts": view_counts(recs, cards, kinds, day, tag, due_n), "top": cards[:3],
             "groups": [g for g in groups if g["records"]], "newest_tag": tag, "release_error": terr, "empty": None if cards else "0 open"}
@@ -1133,19 +1161,24 @@ def print_next_move(hint):
 
 def cmd_view(root, a):
     rows, data, note = store_or_none(root)
+    counts = {}
     if data is None:
         if not note.startswith("no"):
             print(note)
             return 2
         view = {"schema": "worklist-view/1", "empty": note}
     else:
-        view = build_view(root, rows, data, a.for_, a.release)
+        counts = id_counts(data["records"])
+        view = build_view(root, rows, data, a.for_, a.release, counts=counts)
         board_answers.attach_to_view(view, root)
     if a.experimental_next_move == "on":
         view["next_move"] = next_move(view, rows, data)
-        if a.assist_stdin:
-            from worklist_assist import read_assistance
-            view["next_move"]["assistance"] = read_assistance(view, data["records"] if data is not None else ())
+    # Keep the original nested result when ranking is requested. Omitting the
+    # ranking flag now differs from explicitly opting out of both hints.
+    target = view.get("next_move", view)
+    if a.assist_stdin and a.assistance == "on" and a.experimental_next_move != "off":
+        from worklist_assist import read_assistance
+        target["assistance"] = read_assistance(view, counts)
     if a.json:
         print(json.dumps(view, ensure_ascii=False))
         return 0
@@ -1154,11 +1187,10 @@ def cmd_view(root, a):
     else:
         board_answers.print_view(view)
     if "next_move" in view:
-        hint = view["next_move"]
-        print_next_move(hint)
-        if "assistance" in hint:
-            from worklist_assist import print_assistance
-            print_assistance(hint["assistance"])
+        print_next_move(view["next_move"])
+    if "assistance" in target:
+        from worklist_assist import print_assistance
+        print_assistance(target["assistance"])
     return 0
 
 
@@ -1184,8 +1216,11 @@ def list_header(key, milestones_by_key):
     return "== no milestone" if key is None else "== %s%s" % (key, " " + title if title else "")
 
 
-def list_item(r, rank, key):
-    return "%s %s %s %s %s %s %s: %s" % (rank, r["id"], r["state"], r["kind"], r["topic"], key or "-", r.get("priority", "-"), r["text"])
+def list_item(r, rank, key, counts=None):
+    line = "%s %s %s %s %s %s %s: %s" % (rank, r["id"], r["state"], r["kind"], r["topic"], key or "-", r.get("priority", "-"), r["text"])
+    if "discovered_from" in r and not discovery_problem(r, counts):
+        return line + " [discovered from %s]" % r["discovered_from"]
+    return line
 
 
 def cmd_list(root, a):
@@ -1196,6 +1231,7 @@ def cmd_list(root, a):
     order = milestone_order(data["records"])
     ranks = queue_rank(data["records"], rows)
     milestones_by_key = {r["key"]: r for r in data["records"] if r["kind"] == "milestone" and isinstance(r.get("key"), str)}
+    counts = id_counts(data["records"])
     shown = None  # the header last printed: the queue order already holds a group together
     for r in sorted((r for r in data["records"] if is_queued(r, rows)), key=lambda r: queue_key(r, order)):
         hay = json.dumps(r, ensure_ascii=False).lower()
@@ -1206,7 +1242,7 @@ def cmd_list(root, a):
             if shown is None or shown[0] != key:
                 print(list_header(key, milestones_by_key))
                 shown = (key,)
-            print(list_item(r, ranks.get(r["id"], "-"), key))
+            print(list_item(r, ranks.get(r["id"], "-"), key, counts))
     return 0
 
 
@@ -1368,9 +1404,14 @@ def scalar_field_problems(rec, rows):
     return out + ([doc_problem(rec["doc"])] if "doc" in rec and doc_problem(rec["doc"]) else [])
 
 
-def new_field_problems(rec, rows, recs):
+def new_field_problems(rec, rows, recs, counts=None):
     """Section 2 of the one-tracker draft: the shapes of the new fields; `recs` (all records) adds the cross-record checks."""
     out = scalar_field_problems(rec, rows)
+    if counts is None and recs is not None and "discovered_from" in rec:
+        counts = id_counts(recs)
+    problem = discovery_problem(rec, counts)
+    if problem:
+        out.append(problem)
     if "question" in rec:
         out += question_problems(rec["question"], {r["id"] for r in recs} if recs is not None else None)
     if "carried" in rec and not (isinstance(rec["carried"], str) and CARRIED_RE.fullmatch(rec["carried"]) and rec["state"] in ("done", "held")):
@@ -1380,7 +1421,7 @@ def new_field_problems(rec, rows, recs):
     return out + list_field_problems(rec) + (xref_problems(rec, recs) if recs is not None else [])
 
 
-def record_problems(rec, rows, root, recs=None):
+def record_problems(rec, rows, root, recs=None, counts=None):
     out = []
     if not ID_RE.fullmatch(str(rec["id"])):
         out.append("id %r is not L-<n>" % rec["id"])
@@ -1404,7 +1445,7 @@ def record_problems(rec, rows, root, recs=None):
         out.append("goal on a record that is not kind idea")
     if rec.get("for", "lead") not in FOR:
         out.append("for %r unknown" % rec.get("for"))
-    return out + field_problems(rec, root) + new_field_problems(rec, rows, recs)
+    return out + field_problems(rec, root) + new_field_problems(rec, rows, recs, counts)
 
 
 def base_problems(head, base):
@@ -1477,11 +1518,12 @@ def cmd_check(root, a):
         print("not created yet")
         return 0
     red, info, seen = [], [], {}
+    counts = id_counts(data["records"])
     for i, r in enumerate(data["records"]):
         if r["id"] in seen:
             red.append("duplicate id %s at lines %d and %d" % (r["id"], seen[r["id"]], i + 2))
         seen[r["id"]] = i + 2
-        red += ["%s: %s" % (r["id"], p) for p in record_problems(r, rows, root, data["records"])]
+        red += ["%s: %s" % (r["id"], p) for p in record_problems(r, rows, root, data["records"], counts)]
         why = git(root, "cat-file", "-e", r["commit"] + "^{commit}")[1] if r["state"] == "done" and SHA_RE.fullmatch(str(r.get("commit"))) else None
         if why:  # cannot judge, named; the git words stay beside it, so an unreadable git is not read as a missing commit
             info.append("%s: commit not found locally (%s)" % (r["id"], why.splitlines()[0][:120]))
@@ -1509,7 +1551,8 @@ def cmd_reseal(root, a):
         data, err = read_store(root)
         if err or data is None:
             raise Refuse(err or "no list to reseal")
-        probs = [p for r in data["records"] for p in ["%s: %s" % (r["id"], x) for x in record_problems(r, rows, root, data["records"])]]
+        counts = id_counts(data["records"])
+        probs = [p for r in data["records"] for p in ["%s: %s" % (r["id"], x) for x in record_problems(r, rows, root, data["records"], counts)]]
         if probs:
             raise Refuse("\n".join(probs))
         # the card reseals on "git unreadable" too; its own edge invariant ("no value of hers changes ... without her
@@ -1544,7 +1587,7 @@ GROUPS = {  # fields that change together: one scalar tuple three-way (`state_fi
     "number": ("number", "owner_source.number", "agent_source.number")}
 # data, a row per field: scalar | append | a group name | source (the two source dicts: their group keys follow the groups)
 MERGE_RULES = dict({f: "scalar" for f in ("id", "kind", "topic", "text", "source", "created", "goal", "for", "title_ru", "note_ru", "feature",
-                                          "stage", "key", "doc", "refs", "owner_ids", "question")},
+                                          "stage", "key", "doc", "refs", "owner_ids", "question", "discovered_from")},
                    repeats="append", history="append", owner_source="source", agent_source="source",
                    **{f: g for g, fs in GROUPS.items() for f in fs if "." not in f})
 
@@ -1671,6 +1714,11 @@ def merge3(base, ours, theirs):
     ids = [r["id"] for r in recs]
     probs += ["duplicate id %s" % i for i in sorted(set(ids)) if ids.count(i) > 1]
     probs += ["%s: record missing field %s" % (r["id"], k) for r in recs for k in REQUIRED if k not in r]
+    counts = id_counts(recs)
+    for r in recs:
+        problem = discovery_problem(r, counts)
+        if problem:
+            probs.append("%s: %s" % (r["id"], problem))
     probs += ["%s: %s has both sources" % (r["id"], f) for r in recs for f in OWNER_FIELDS
               if f in r.get("owner_source", {}) and f in r.get("agent_source", {})]
     probs += base_problems({"records": recs}, base)
@@ -1776,8 +1824,10 @@ def build_parser():
             else:
                 s.add_argument(f, dest=f.lstrip("-").replace("-", "_") + ("_" if f == "--for" else ""))
         return s
-    cmd("add", "--kind", "--topic", "--text", "--source", "--goal", "--for", "--priority", "--release", "--new", "--title-ru", "--note-ru",
-        "--feature", "--milestones", "--stage", "--key", "--question", "--owner-ids", "--doc")
+    add = cmd("add", "--kind", "--topic", "--text", "--source", "--goal", "--for", "--priority", "--release", "--new", "--title-ru", "--note-ru",
+              "--feature", "--milestones", "--stage", "--key", "--question", "--owner-ids", "--doc")
+    add.add_argument("--discovered-from", action="append", metavar="L-ID",
+                     help="one existing record where this finding arose; no blocking, priority or release implications")
     cmd("repeat", "--source", ident=True)
     cmd("set", "--state", "--probe-action", "--probe-who", "--redecide", "--commit", "--answer", "--reason", "--for", "--priority",
         "--release", "--note", "--take-over", "--title-ru", "--note-ru", "--feature", "--milestones", "--stage", "--question", "--resolve", "--owner-ids", "--doc",
@@ -1785,11 +1835,14 @@ def build_parser():
     cmd("owner-set", "--priority", "--release", "--milestones", "--before", "--after", "--word", "--by", ident=True)
     cmd("list", "--topic", "--kind", "--state", "--for", "--all", "--grep")
     v = cmd("view", "--for", "--json")
+    v.allow_abbrev = False  # A prefix such as --assist-s must not opt the process into reading stdin.
     v.add_argument("--release", action="store_true")
-    v.add_argument("--experimental-next-move", choices=("on", "off"), default="off",
-                   help="append advisory review options for the current view (default: off)")
+    v.add_argument("--experimental-next-move", choices=("on", "off"),
+                   help="on adds ranked review options; omit for no ranking; explicit off disables both hints and stdin")
     v.add_argument("--assist-stdin", action="store_true",
-                   help="read optional fork/stuck context for a visible card; ignored when the hint is off")
+                   help="read JSON context for one visible card (up to 16 KiB); never read stdin without this flag")
+    v.add_argument("--assistance", choices=("on", "off"), default="on",
+                   help="fork and repeated-failure advice with --assist-stdin (default: on); off skips input, not ranking")
     cmd("line")
     cmd("unclosed")
     cmd("check", "--base")

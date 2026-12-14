@@ -1,5 +1,5 @@
 # card: B11
-"""Optional Next move advice on one task's supplied attempt history, oldest first.
+"""Focused advice on one task's supplied attempt history, oldest first.
 
 An approach ID names one hypothesis and method. The history is reported evidence,
 not a journal, a diagnosis or a reason to interrupt independent work.

@@ -404,6 +404,30 @@ def test_add_shows_candidates_then_writes(box):  # K1, plan record 22:20 item 3:
     assert first == "L-1" + TAG
 
 
+def test_discovery_is_not_a_blocker_or_a_release_mark(box, tmp_path):
+    # Expected from the adaptive-workflow report: provenance links a finding, not its decisions.
+    origin = box.add("origin")
+    repo(box, real_tags=True)
+    assert box("owner-set", origin, "--priority", "P1", "--release", "yes", "--by", "pane")[0] == 0
+    before = box.store()["records"][0]
+    child = box.add("finding", "--discovered-from", origin, kind="bug-forge")
+    parent, found = box.store()["records"]
+    assert parent == before and found["source"] == "session:s1" and set(found) <= set(wl.MERGE_RULES)
+    assert found["discovered_from"] == origin and found["state"] == "open" and not found.get("owner_source")
+    card = next(c for c in json.loads(box("view", "--json")[1])["top"] if c["id"] == child)
+    assert card["discovered_from"] == origin and card["release"] == "no" and card["priority"] is None
+    assert "discovered from " + origin in box("list")[1] and box("check")[0] == 0
+    assert f"Discovered while working on {origin} (provenance only)" in box("view")[1]
+    assert json.loads(box("release-preview", "--json")[1])["current"] == [origin]
+    assert box("--session", "s", "set", origin, "--state", "dropped", "--reason", "closed")[0] == 0
+    assert json.loads(box("view", "--json")[1])["top"][0]["discovered_from"] == origin
+    edit(box, lambda d: d["records"][1].update(discovered_from=child))
+    assert box("check")[0] == 1 and "discovered_from" not in box("view", "--json")[1]
+    edit(box, lambda d: d.update(records=[before, before]))
+    raw = (tmp_path / wl.LIST).read_bytes()
+    assert box(*A, "--discovered-from", origin)[0] == 2 and (tmp_path / wl.LIST).read_bytes() == raw
+
+
 def test_repeat_reopens(box):  # K2 and plan record 22:20: a repeat moves a record up; dropped reopens with its reason kept
     a = box.add()
     box("set", a, "--state", "dropped", "--reason", "nope")
@@ -1047,6 +1071,11 @@ def test_merge3_both_sides_and_rules():
     assert wl.merge3(D(R("L-1")), ms(["a"], ("agent_source", "sa")), ms(["b"], ("agent_source", "sb")))[1] == ["L-1 milestones: changed on both sides"]
     good = wl.render([R("L-1")], []).encode()
     assert wl.merge_bytes(wl.LIST, good.replace(b'"seal": "', b'"seal": "0'), good, good)[1] == []  # the base is judged by shape, not seal
+    discovered = lambda rid: wl.render([R("L-1"), R("L-2", discovered_from=rid)], []).encode()  # noqa: E731
+    assert wl.merge_bytes(wl.LIST, good, good, discovered("L-1")) == (discovered("L-1"), [])
+    for bad in ("L-2", "L-9"):
+        raw, problems = wl.merge_bytes(wl.LIST, good, good, discovered(bad))
+        assert raw is None and problems[0].startswith("L-2: discovered_from")
 
 
 def test_check_base_cannot_judge(box, monkeypatch):
@@ -1131,6 +1160,9 @@ OPTS = lambda n: [{"id": "o%d" % i, "label": "l"} for i in range(n)]  # noqa: E7
     (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(options=OPTS(1) * 2), 2, "twice"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(related="L-9"), 2, "not a record"),
     (A[:2] + ("question",) + A[3:] + ("--question", "-"), b"{", 2, "not JSON"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), b"\xff", 2, "not UTF-8"),
     (A + ("--question", "-"), Q(), 2, "for --kind question"),
+    (A + ("--discovered-from", "W-1"), None, 2, "discovered_from"),
+    (A + ("--discovered-from", "L-9"), None, 2, "discovered_from"),
+    (A + ("--discovered-from", "L-3" + TAG, "--discovered-from", "L-3" + TAG), None, 2, "only once"),
 ])
 def test_new_field_battery(box, monkeypatch, cmd, stdin, code, said):
     box.add("first", "--key", "phase-1", kind="milestone", topic="milestones")  # L-1: the live milestone `phase-1`
@@ -1331,9 +1363,9 @@ def assistance_context(card):
                                    for i in (1, 2)], "diagnostic": "trace-input"}}
 
 
-# Expected from the adaptive-workflow report: off ignores input, on extends
-# the same view, and an eligible spike or diagnostic confers no authority.
-def test_worklist_assistance_is_opt_in(box):
+# Expected from the adaptive-workflow report: context alone enables focused help.
+# Ranking stays optional and neither a spike nor a diagnostic confers authority.
+def test_worklist_assistance_defaults_to_supplied_context(box):
     card = box.add("candidate", "--for", "lead")
     store = os.path.join(box.root, wl.LIST)
     with open(store, "rb") as f:
@@ -1346,19 +1378,32 @@ def test_worklist_assistance_is_opt_in(box):
     got = json.loads(assistance_cmd(box, "--json", *ordinary, "--assist-stdin", data=data))
     assist = got["next_move"].pop("assistance")
     assert got == baseline and assist["card"] == card and not assist["authorizes_action"]
+    focused = json.loads(assistance_cmd(box, "--json", "--assist-stdin", data=data))
+    assert focused.pop("assistance") == assist and focused == json.loads(base)
+    bad = json.loads(assistance_cmd(box, "--json", "--assist-stdin", data=b"broken"))
+    assert bad.pop("assistance")["status"] == "unknown" and bad == json.loads(base)
     assert assist["fork"]["status"] == "spike" and assist["fork"]["spike"]["minutes"] == 5
     assert assist["stuck"]["status"] == "repeated_failure" and assist["stuck"]["diagnostic"] == "trace-input"
     human = assistance_cmd(box, *ordinary, "--assist-stdin", data=data)
     assert b"Focused assistance" in human and b"Not executed." in human and b"Affected part: AC-1." in human
+    plain = assistance_cmd(box, "--assist-stdin", data=data)
+    assert plain == assistance_cmd(box) + human[human.index(b"Focused assistance"):] and b"Next move" not in plain
     with open(store, "rb") as f:
         assert f.read() == before
 
 
 def test_worklist_assistance_switch_off_does_not_read(box, monkeypatch):
     box.add()
+    monkeypatch.setattr(__import__("worklist_assist"), "read_assistance", lambda *_: pytest.fail("unexpected stdin read"))
     baseline = box("view", "--json")
-    monkeypatch.setattr(__import__("worklist_assist"), "read_assistance", lambda _: pytest.fail("off read stdin"))
-    assert box("view", "--json", "--experimental-next-move", "off", "--assist-stdin") == baseline
+    assert box("view", "--json", "--assistance", "on") == baseline
+    assert box("view", "--json", MOVE, "off", "--assist-stdin", "--assistance", "on") == baseline
+    for flags in ((), (MOVE, "on")):
+        control = box("view", "--json", *flags)
+        assert box("view", "--json", *flags, "--assist-stdin", "--assistance", "off") == control
+    with pytest.raises(SystemExit) as exc:
+        box("view", "--assist-s")
+    assert exc.value.code == 2
 
 
 def test_worklist_assistance_refuses_unbound_or_unsafe_input(box):

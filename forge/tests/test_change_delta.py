@@ -34,6 +34,11 @@ def pair(**changes):
     ({"before": EMPTY}, "missing_input"),
     ({"before": EMPTY, "after": None}, "missing_input"),
     ({**pair(), TEXT: 1}, "invalid_delta"),
+    ({"left": EMPTY, "right": EMPTY}, "missing_input"),
+    (dict(base=EMPTY, left=None, right=EMPTY), "missing_input"),
+    (dict(pair(), base=EMPTY), "invalid_delta"),
+    (dict(base=EMPTY, left=EMPTY, right=dict(EMPTY, schema="other")), "unsupported_schema"),
+    (dict(base=EMPTY, left=dict(EMPTY, checks=[CHECK, CHECK]), right=EMPTY), "duplicate_id"),
     (b'{"before":', "invalid_json"),
     (b'{"x":{"private prose":0,"private prose":1}}', "invalid_json"),
     pytest.param(b"[" * 2000 + b"]" * 2000, "invalid_json", id="deep"),
@@ -130,6 +135,49 @@ def test_detached_and_dangling_do_not_count_as_current_links():
     assert result["unverified"] == [{"requirement": "Q", "reason": "no_linked_check_after"}]
     assert result["unresolved_refs"] == [
         dict(id="C", requirement="orphan", side="after", reason="unknown_requirement")]
+
+
+# Expected from the adaptive-workflow report: shared IDs prompt review, not a merge verdict.
+def test_parallel_changes_share_one_explicit_base(tmp_path):
+    a, b = dict(REQ, id="A"), dict(REQ, id="B")
+    other = dict(CHECK, id="other", requirements=["A"])
+    base = dict(EMPTY, requirements=[a, REQ, b], checks=[CHECK, other])
+    left = dict(base, requirements=[dict(a, invariant=True), dict(REQ, text=TEXT + "!"), b],
+                checks=[CHECK, dict(other, text=TEXT + "!")])
+    right = dict(base, requirements=[b, REQ], checks=[dict(CHECK, requirements=["orphan"])])
+    out = invoke(dict(base=base, left=left, right=right), cwd=tmp_path)
+    assert not list(tmp_path.iterdir())
+    assert out["schema"] == "forge-change-overlap/1" and not out["coverage_verified"]
+    assert out["advisory"] and not out["base_verified"] and out["status"] == "compared"
+    assert out["overlap"] == {"requirements": ["A"], "via_checks": ["Q"], "checks": ["other"], "via_requirements": ["C"]}
+    assert out["recheck"] == ["C", "other"]
+    assert out["right"]["unresolved_refs"] == [
+        dict(id="C", requirement="orphan", side="after", reason="unknown_requirement")]
+    assert dict(requirement="Q", reason="no_linked_check_after") in out["right"]["unverified"]
+    assert out["left"] == invoke({"before": base, "after": left})
+    assert out["right"] == invoke({"before": base, "after": right})
+
+
+def test_parallel_shared_addition_keeps_checks_from_both_sides():
+    left = dict(EMPTY, requirements=[REQ], checks=[CHECK])
+    right = dict(EMPTY, requirements=[REQ], checks=[dict(CHECK, id="new")])
+    out = invoke(dict(base=EMPTY, left=left, right=right))
+    assert out["overlap"] == {"requirements": ["Q"], "via_checks": [], "checks": [], "via_requirements": []}
+    assert out["recheck"] == ["C", "new"]
+    unrelated = dict(EMPTY, requirements=[dict(REQ, id="C")])
+    apart = invoke(dict(base=EMPTY, left=left, right=unrelated))
+    assert apart["overlap"] == {"requirements": [], "via_checks": [], "checks": [], "via_requirements": []}
+    assert apart["recheck"] == [] and apart["right"]["unverified"]
+
+
+def test_parallel_edits_meet_at_an_unchanged_shared_check():
+    a, b = dict(REQ, id="A"), dict(REQ, id="B")
+    base = dict(EMPTY, requirements=[a, b], checks=[dict(CHECK, id="pair", requirements=["A", "B"])])
+    left = dict(base, requirements=[dict(a, text="new A"), b])
+    right = dict(base, requirements=[a, dict(b, text="new B")])
+    out = invoke(dict(base=base, left=left, right=right))
+    assert out["recheck"] == ["pair"]
+    assert out["overlap"] == {"requirements": [], "via_checks": [], "checks": [], "via_requirements": ["pair"]}
 
 
 def test_no_paths_or_write_options():

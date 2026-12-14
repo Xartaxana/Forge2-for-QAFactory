@@ -28,27 +28,35 @@ that does less than a free agent is working wrong.
 
 [Сравнение фреймворков и контракт пилота](forge/specs/reports/20261214-adaptive-workflow-comparison.md).
 
+Помощь при развилке и повторном сбое включена по умолчанию. Передайте
+[контекст видимой карточки](forge/specs/reports/20261214-adaptive-workflow-comparison.md#уточнение-развилки-и-помощь-при-повторном-сбое)
+через `--assist-stdin`. Для контрольного прогона добавьте `--assistance off`.
+Обычный `view` не читает stdin и сохраняет прежний вывод.
+
 ```sh
+python -B forge/tools/worklist.py view --json --assist-stdin < context.json
+python -B forge/tools/worklist.py view --json --assist-stdin --assistance off < context.json
 python -B forge/tools/worklist.py view --json --experimental-next-move off
 python -B forge/tools/worklist.py view --json --experimental-next-move on
 python -B forge/tools/worklist.py release-preview --include L-392JGZ --now L-393JGZ --json
 ```
 
-Без флага первая команда даёт тот же обычный вывод, что и с `off`.
-При `on` появляется отдельная подсказка о кандидатах из того же среза.
-Она не выбирает задачу и не объявляет её готовой. Тогл действует только
-для текущего вызова: его не надо сбрасывать перед контрольным прогоном.
-
-Для явно выбранной видимой карточки можно дополнительно передать
-`view --json --experimental-next-move on --assist-stdin < context.json`.
-[Формат контекста и ограничения](forge/specs/reports/20261214-adaptive-workflow-comparison.md#уточнение-развилки-и-помощь-при-повторном-сбое).
-Ни проба, ни диагностика не запускаются автоматически.
+Список кандидатов «Следующий ход» по-прежнему появляется только при
+`--experimental-next-move on`. Его можно оставить при `--assistance off`.
+Явный `--experimental-next-move off` отключает обе подсказки и чтение stdin
+для этого вызова. Forge не выбирает задачу, не объявляет её готовой
+и не запускает пробу или диагностику.
 
 Предпросмотр релиза показывает текущие отметки и предложенные изменения
 (`--include` и `--exclude`). `--now` показывает отдельное намерение
 работать над карточкой сейчас, не меняя её принадлежность к релизу.
 Ни одна из этих команд не записывает решений и не изменяет порядок,
 карточки или теги.
+
+Перед сведением параллельных изменений можно подать один общий снимок и
+два результата в [сверку пересечений](forge/specs/reports/20261214-adaptive-workflow-comparison.md#сверка-параллельных-изменений).
+Связь `add --discovered-from L-10` к [новой находке](forge/specs/reports/20261214-adaptive-workflow-comparison.md#откуда-взялась-находка)
+указывает её происхождение, а не блокировку или включение в релиз.
 
 Byte copies, made in phase 0 card C0-1, are in `forge/specs/`:
 
