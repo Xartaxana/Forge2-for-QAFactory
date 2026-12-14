@@ -28,11 +28,9 @@ GO_ROOTS = ("factory/tools/", "factory/hooks/", "factory/cmd/", "forge/tools/")
 def valid_budget(key, row):
     if not isinstance(row, dict) or row.get("unit") not in UNITS:
         return False
-    if key == "go_coverage":
+    if "floor" in row:  # F9: a floor row is told by its shape, any key
         return (row["unit"] == "limit" and "ceiling" not in row
                 and type(row.get("floor")) is int and 0 <= row["floor"] <= 100)
-    if "floor" in row:
-        return False
     return open_row(row) or type(row.get("ceiling")) is int and row["ceiling"] >= 0
 
 
@@ -48,7 +46,7 @@ def check_rows(data):
         ok = valid_budget(key, row)
         paths = row.get("paths") if ok else None
         if not ok or (row["unit"] not in ("limit", "mechanisms") and not (isinstance(paths, list) and paths and all(isinstance(p, str) for p in paths))):
-            raise ratchets.Refuse("%s row %s: check unit, paths and integer ceiling (go_coverage needs a floor 0..100)" % (REL, key))
+            raise ratchets.Refuse("%s row %s: check unit, paths and integer ceiling (a floor row needs unit limit, no ceiling, an integer floor 0..100)" % (REL, key))
     return rows
 
 

@@ -5,6 +5,7 @@
     "roots": [
       "forge/tools",
       "forge/hooks",
+      "forge/board",
       "measure/tools"
     ],
     "constants": {
@@ -13,68 +14,60 @@
   },
   "rows": [
     {
+      "id": "forge/board/serve.py::method::do_POST",
+      "reason": "http.server protocol callback: BaseHTTPRequestHandler dispatches do_<VERB> by name"
+    },
+    {
       "id": "forge/tools/lint_ratchet.py::method::flake",
-      "reason": "recorded by W-388"
+      "reason": "pyflakes reporter protocol: the checker calls Reporter.flake by name, no caller in this repo"
     },
     {
       "id": "forge/tools/lint_ratchet.py::method::syntaxError",
-      "reason": "recorded by W-388"
+      "reason": "pyflakes reporter protocol: the checker calls Reporter.syntaxError by name"
     },
     {
       "id": "forge/tools/lint_ratchet.py::method::unexpectedError",
-      "reason": "recorded by W-388"
+      "reason": "pyflakes reporter protocol: the checker calls Reporter.unexpectedError by name"
     },
     {
       "id": "forge/tools/lint_ratchet.py::variable::offset",
-      "reason": "recorded by W-388"
-    },
-    {
-      "id": "forge/tools/worklist.py::function::column_of",
-      "reason": "recorded by W-388"
-    },
-    {
-      "id": "forge/tools/worklist.py::function::moved_keys",
-      "reason": "recorded by W-388"
-    },
-    {
-      "id": "forge/tools/worklist.py::function::question_of",
-      "reason": "recorded by W-388"
+      "reason": "parameter of the pyflakes Reporter.syntaxError signature, fixed by the flake reporter protocol"
     },
     {
       "id": "forge/tools/worklist.py::variable::BY_DOOR",
-      "reason": "recorded by W-388"
+      "reason": "test-only: forge/tests/test_worklist.py asserts it equals the board's PANE_DOOR text; no tool reads it"
     },
     {
       "id": "measure/tools/chat_gateway.py::method::do_HEAD",
-      "reason": "recorded by W-388"
+      "reason": "http.server protocol callback: BaseHTTPRequestHandler dispatches do_<VERB> by name"
     },
     {
       "id": "measure/tools/chat_gateway.py::method::do_POST",
-      "reason": "recorded by W-388"
+      "reason": "http.server protocol callback: BaseHTTPRequestHandler dispatches do_<VERB> by name"
     },
     {
       "id": "measure/tools/chat_gateway.py::method::handle_error",
-      "reason": "recorded by W-388"
+      "reason": "http.server protocol callback: socketserver calls handle_error on a failed request"
     },
     {
       "id": "measure/tools/chat_gateway.py::method::log_message",
-      "reason": "recorded by W-388"
+      "reason": "http.server protocol callback: the handler base class calls log_message for each request"
     },
     {
       "id": "measure/tools/chat_gateway.py::method::redirect_request",
-      "reason": "recorded by W-388"
+      "reason": "urllib protocol callback: HTTPRedirectHandler calls redirect_request on a 3xx answer"
     },
     {
       "id": "measure/tools/chat_gateway.py::variable::client_address",
-      "reason": "recorded by W-388"
+      "reason": "parameter of the socketserver handle_error signature, fixed by the protocol"
     },
     {
       "id": "measure/tools/chat_gateway.py::variable::daemon_threads",
-      "reason": "recorded by W-388"
+      "reason": "socketserver class attribute read by ThreadingMixIn, not by this repo"
     },
     {
       "id": "measure/tools/price.py::attribute::prec",
-      "reason": "recorded by W-388"
+      "reason": "decimal.Context field set to widen precision; the decimal module reads it"
     }
   ]
 }
