@@ -12,12 +12,13 @@ import (
 // LocalProgress counts operator checkpoints only. Even "complete" makes
 // no exit decision, authenticates no launch and grants no permission.
 type LocalProgress struct {
-	Story     string   `json:"story"`
-	Next      string   `json:"next"`
-	Completed int      `json:"completed"`
-	Status    string   `json:"status"`
-	X7        string   `json:"x7"`
-	IDs       []string `json:"ids"`
+	Story       string   `json:"story"`
+	Next        string   `json:"next"`
+	Completed   int      `json:"completed"`
+	Status      string   `json:"status"`
+	X7          string   `json:"x7"`
+	IDs         []string `json:"ids"`
+	Unconfirmed []string `json:"unconfirmed,omitempty"`
 }
 
 var errNotLocal = errors.New("not a local story route; use factory story local start with a new story")
@@ -59,7 +60,11 @@ func (d Story) progress(ids []string) LocalProgress {
 	} else if d.Stages[next].State == "stopped" {
 		status = "paused"
 	}
-	return LocalProgress{d.Story, next, *d.LocalCheckpoints, status, "unknown", ids}
+	p := LocalProgress{Story: d.Story, Next: next, Completed: *d.LocalCheckpoints, Status: status, X7: "unknown", IDs: ids}
+	for _, req := range d.LocalLateRequirements() {
+		p.Unconfirmed = append(p.Unconfirmed, req.ID)
+	}
+	return p
 }
 
 // StartLocal opts in at creation. Never convert an existing story or mirror a pilot.
@@ -106,16 +111,14 @@ func AdvanceLocal(s local.Store, story, stage string, batch []Draft, check func(
 		if d.LocalCheckpoints == nil {
 			return errNotLocal
 		}
+		previous := d.Seq
 		ids, err := d.appendBatch(s, stage, batch)
 		if err != nil {
 			return err
 		}
-		for _, owner := range d.rules.order[:*d.LocalCheckpoints+1] {
-			if err := check(*d, owner); err != nil {
-				return fmt.Errorf("local checkpoint refused at %s: %w", owner, err)
-			}
+		if err := d.checkpoint(previous, check); err != nil {
+			return err
 		}
-		*d.LocalCheckpoints++
 		p = d.progress(ids)
 		return nil
 	})
@@ -123,6 +126,26 @@ func AdvanceLocal(s local.Store, story, stage string, batch []Draft, check func(
 		return LocalProgress{}, err
 	}
 	return p, err
+}
+
+// Check the complete candidate, including the finding stage. Only new
+// planning work can wait, never an old debt or a malformed row. The value
+// receiver keeps repairFrom off the saved story; only the counter persists.
+func (d Story) checkpoint(previous int, check func(Story, string) error) error {
+	if slices.ContainsFunc(d.Rows[previous:], d.needsLatePlan) {
+		d.repairFrom = previous + 1
+	}
+	for _, owner := range d.rules.order[:*d.LocalCheckpoints+1] {
+		if err := check(d, owner); err != nil {
+			return fmt.Errorf("local checkpoint refused at %s: %w", owner, err)
+		}
+	}
+	if d.repairFrom == 0 {
+		*d.LocalCheckpoints++
+	} else if !d.rewind("plan") {
+		return errors.New("late requirement needs an earlier local plan checkpoint; check the story route")
+	}
+	return nil
 }
 
 // Revisions always belong to their original stage on a local route. Keep

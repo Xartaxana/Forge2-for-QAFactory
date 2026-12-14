@@ -1,7 +1,9 @@
 <!-- card: C4-6 -->
 # Cost pilot: compare imported usage for one story
 
-The Cost tab shows a reference price from the installed rate list, **not an invoice**. The offline file needs no server. Optional refresh talks only to the local factory process. Nothing here starts a model, scans a home directory or proves that a comparison took place. The [six-slot rehearsal](three-arm-pilot.md) creates both inputs. Keep its plan separate: only the Cost manifest and usage exports go in the dashboard folder. Check conditions and run identities independently before comparing costs.
+The Cost tab shows a reference price from the installed rate list, **not an invoice**. The offline file needs no server. Optional refresh talks only to the local factory process. Nothing here starts a model, scans a home directory or proves that a comparison took place.
+
+For the [six-slot rehearsal](three-arm-pilot.md#check-the-associations-before-importing), check the manifest against the frozen plan and a separate session ledger before import. The dashboard does not perform that check. Only the Cost manifest and usage exports go in the dashboard folder. Verify actual conditions and run identities independently.
 
 ## Build the local page
 

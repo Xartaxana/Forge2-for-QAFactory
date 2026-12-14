@@ -178,6 +178,14 @@ func (v validation) body(row Item) error {
 	if len(row.Fields) == 0 {
 		return errors.New("provide fields or an explicit empty outcome")
 	}
+	if v.doc.IsLocalLateRequirement(row) {
+		if row.Text("text") == "" || row.Text("source") == "" || row.Text("found_while") == "" {
+			return fmt.Errorf("%s: supply text, source (a live source ID) and found_while for a late requirement", row.ID)
+		}
+		if v.seen.byID[row.Supersedes].Empty != "" {
+			return errors.New("stale the empty outcome and use factory story local advance to record a new requirement")
+		}
+	}
 	return v.checkContent(row)
 }
 

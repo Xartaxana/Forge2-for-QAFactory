@@ -15,7 +15,7 @@
       "prefix": "UND",
       "fields": {
         "text": {"type": "text", "readers": ["docs_build"], "from_stage": "sources"},
-        "goal": {"type": "text", "readers": ["docs_build"], "from_stage": "sources"},
+        "goal": {"type": "text", "readers": ["docs_build", "context"], "from_stage": "sources"},
         "depth": {"type": "text", "readers": ["docs_build"], "from_stage": "sources"},
         "checking": {"type": "refs:requirements", "readers": ["docs_build", "exit_check", "record"], "from_stage": "sources"},
         "affected": {"type": "list", "readers": ["docs_build", "record"], "from_stage": "sources"},
@@ -25,10 +25,10 @@
     "requirements": {
       "prefix": "REQ",
       "fields": {
-        "text": {"type": "text", "readers": ["docs_build"], "from_stage": "sources"},
+        "text": {"type": "text", "readers": ["docs_build", "record", "context"], "from_stage": "sources"},
         "source": {"type": "ref:sources", "readers": ["docs_build", "exit_check", "record"], "from_stage": "sources"},
         "placement": {"type": "text", "readers": ["docs_build"], "from_stage": "sources"},
-        "found_while": {"type": "text", "readers": ["docs_build"], "from_stage": "sources"}
+        "found_while": {"type": "text", "readers": ["docs_build", "record"], "from_stage": "sources"}
       }
     },
     "questions": {
@@ -110,8 +110,8 @@
     "expectations": {
       "prefix": "EXP",
       "fields": {
-        "requirement": {"type": "ref:requirements", "readers": ["docs_build", "record"], "from_stage": "plan"},
-        "kind": {"type": "text", "readers": ["docs_build"], "from_stage": "plan"},
+        "requirement": {"type": "ref:requirements", "readers": ["docs_build", "record", "exit_check"], "from_stage": "plan"},
+        "kind": {"type": "text", "readers": ["docs_build", "exit_check"], "from_stage": "plan"},
         "readiness": {"type": "text", "readers": ["docs_build"], "from_stage": "plan"},
         "check_group": {"type": "text", "readers": ["docs_build"], "from_stage": "plan"}
       }
@@ -125,7 +125,7 @@
         "mode": {"type": "text", "enum": ["auto", "manual", "person", "none"], "readers": ["docs_build"], "from_stage": "plan"},
         "variant": {"type": "text", "readers": ["docs_build", "exit_check"], "from_stage": "plan"},
         "executable_where": {"type": "text", "readers": ["docs_build"], "from_stage": "plan"},
-        "then": {"type": "list", "readers": ["docs_build", "exit_check", "record"], "from_stage": "plan"},
+        "then": {"type": "list", "readers": ["docs_build", "exit_check", "record", "context"], "from_stage": "plan"},
         "breaks": {"type": "text", "readers": ["docs_build"], "from_stage": "plan"},
         "impact": {"type": "text", "readers": ["docs_build"], "from_stage": "plan"},
         "technique": {"type": "text", "readers": ["docs_build"], "from_stage": "plan"}

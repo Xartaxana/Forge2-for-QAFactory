@@ -1,5 +1,5 @@
 <!-- card: C0-4 -->
-# Three-arm story pilot: plan only
+# Three-arm story pilot: frozen plan and offline Cost check
 
 **Unmeasured.** This is a local rehearsal, not a result of A27 or cr-1. Compare one frozen story across three conditions, not against an unrelated free-request baseline. Two fresh slots per condition; each slot gets its own run, clean copy and stand reset. Before a real run those conditions must be verified, not just declared.
 
@@ -49,6 +49,9 @@ for (run, sessions), (arm, fp) in zip(slots, arms + arms[::-1], strict=True):
     plan.append(dict(run=run, copy="copy-"+run, reset="reset-"+run, arm=arm, fingerprint=fp))
     costs.append(dict(run=run, arm=arm, sessions=[dict(id=s) for s in sessions]))
 write("plan.json", [dict(schema="story-plan/1", runs=plan)])
+# Synthetic shortcut only. Never derive a real association ledger from Cost.
+pin = hashlib.sha256(Path("plan.json").read_bytes()).hexdigest()
+write("ledger.json", [dict(schema="story-ledger/1", plan_sha256=pin, ticket="fixture", runs=costs[::-1])])
 write("runs.json", [dict(schema="cost-pilot/1", ticket="fixture", runs=costs)])
 
 def event(session, request, minute, output=0):
@@ -73,7 +76,42 @@ From the repository root, run `python -B measure/tools/arm.py check-story <path-
 
 The shared digests identify the story, answer set, truth version, source revisions, stand, build, seed command, initial data, allowed tools, rights and budgets. `seed` is a patch SHA-256 or `none`. Use lowercase SHA-256 for all digests. `variant` is `plain`, `return` or `env_down` (A30), not the arm. All other shared fields must agree exactly. The checker reads only the manifest. It verifies consistency, not honesty, isolation or permissions; it never creates copies, runs the harness or scores evidence.
 
-### Read the two outputs separately
+### Check the associations before importing
+
+From the repository root, use the three private files from the example:
+
+```text
+python -B measure/tools/arm.py check-story <plan.json> --ledger <ledger.json> --cost <runs.json>
+```
+
+Expect exit 0 and `unmeasured: metadata only (6/6 slots linked; launches and exports not verified)`.
+The checker reads just these files, not usage exports or session histories.
+In a copy of `runs.json`, swap the two free runs' session IDs: both still
+look valid to Cost alone, but the join must refuse them (exit 2).
+
+- Keep the ledger separate from the dashboard. For a real comparison,
+  use an **independent** record of the ticket, frozen plan SHA-256 (exact
+  bytes, including any final newline) and all six planned run/arm pairs.
+  Supply only the association fields shown above. Keep evidence of the
+  actual launch, copy, reset and fingerprint privately alongside it.
+- List the session IDs from that evidence, including resumes and children.
+  Use the [Cost format](cost-pilot.md) for each row and optional stage.
+  Both manifests are limited to 1 MiB each and 128 distinct sessions.
+  IDs must match exactly; IDs differing only in case cannot be reused.
+  Run and session order do not matter.
+- **No association:** use `sessions: []` in the ledger and omit only that
+  run from Cost. The check names unlinked plan rows by position. If none
+  have sessions, keep the plan-only result and skip the import.
+- **Missing export:** keep the known session ID in both files. Do not
+  replace it with a made-up ID, remove a repeat or supply zero usage.
+
+Exit 2 also refuses a changed plan, a missing ledger row, a foreign run or
+ticket, a duplicate, a mismatch or either option supplied alone.
+Matching declarations cannot detect the same false attribution in both
+files. Check the underlying evidence separately; this is not proof of
+launches or completeness. Recheck the exact manifest used for each import.
+
+### Read the synthetic Cost output
 
 - In a **fresh** private [Cost analysis copy](cost-pilot.md), import only
   `runs.json` and the six synthetic JSONL files. No session files from any
@@ -85,12 +123,6 @@ The shared digests identify the story, answer set, truth version, source revisio
   into zero, a cheaper winner or an omitted repeat. No price ratio is valid.
   This exercises the same import pattern as `TestCostRepeats` (which uses a
   synthetic tariff and larger token units).
-- With real evidence, retain a private ledger tying each planned run and arm
-  to its actual launch, copy, reset, fingerprint and authoritative session
-  IDs, including resumes and children. Check that join **before** reading
-  Cost: the two readers do not cross-check each other. Do not invent a
-  session for an unlaunched slot. Record it as unmeasured in the ledger;
-  do not infer a comparison from the remaining rows.
 
 ## Freeze the real comparison before any slot
 

@@ -183,6 +183,8 @@ func TestLocalRecordHandoff(t *testing.T) {
 
 type reportView struct {
 	Seq              int            `json:"record_seq"`
+	LateRequirements []string       `json:"local_late_requirements"`
+	Gaps             []string       `json:"gaps"`
 	ReportedFailures []string       `json:"reported_failures"`
 	NotProven        []string       `json:"not_proven"`
 	Summary          map[string]int `json:"reported_outcomes"`

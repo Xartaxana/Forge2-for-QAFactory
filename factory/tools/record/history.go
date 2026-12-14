@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 )
 
 func (f storyFile) validate(d Story) error {
@@ -58,8 +59,8 @@ func (v validation) checkLinks(row Item) error {
 			return errors.New("supersedes: expected the previous row of this section")
 		}
 	}
-	if ref := derived(row); ref != "" && !slices.Contains(row.From, ref) {
-		return errors.New("missing derivation from requirement or check")
+	if !slices.Equal(v.derivedFrom(row), row.From) {
+		return errors.New("missing derivation from source, requirement, check or test")
 	}
 	return nil
 }
@@ -104,8 +105,91 @@ func (d Story) liveSet(seen rowIndex) (liveSet, error) {
 	return set, nil
 }
 
-func derived(row Item) string {
+// Derived edges are identical on admission and reload. Keep the ordinary
+// case's first check, plus every late check regardless of list order.
+func (v validation) derivedFrom(row Item) []string {
+	refs := []string{v.primaryRef(row)}
+	if v.doc.LocalCheckpoints == nil {
+		return includeRefs(row.From, refs)
+	}
 	switch row.Section {
+	case "cases", "tests":
+		for _, id := range row.List("checks") {
+			if v.lateCheck(id) {
+				refs = append(refs, id)
+			}
+		}
+	case "links":
+		// A shared test goes stale as a whole; even its links to an
+		// ordinary check must not point back to a withdrawn test.
+		test := v.seen.byID[row.Text("test")]
+		if slices.ContainsFunc(test.From, v.lateCheck) {
+			refs = append(refs, test.ID)
+		}
+	}
+	return includeRefs(row.From, refs)
+}
+
+// Do not mutate the operator's draft or duplicate explicit dependencies.
+func includeRefs(from, refs []string) []string {
+	if len(refs) == 0 || len(refs) == 1 && refs[0] == "" {
+		return from
+	}
+	seen := make(map[string]bool, len(from))
+	for _, id := range from {
+		seen[id] = true
+	}
+	out := slices.Clip(from)
+	for _, id := range refs {
+		if id != "" && !seen[id] {
+			out = append(out, id)
+			seen[id] = true
+		}
+	}
+	return out
+}
+
+func (v validation) lateCheck(id string) bool {
+	check := v.seen.byID[id]
+	return check.Section == "checks" && v.doc.IsLocalLateRequirement(v.seen.byID[check.Text("requirement")])
+}
+
+// A test may omit checks and be tied to them only by subsequent links.
+// Resolve these while staging this batch, not by rewriting an older test.
+// The dependency is on an earlier check, never on a future link.
+func (v validation) lateTestLinks(batch []Draft) map[string][]string {
+	if v.doc.LocalCheckpoints == nil {
+		return nil
+	}
+	linked := map[string][]string{}
+	for _, draft := range batch {
+		if draft.Section != "links" {
+			continue
+		}
+		link := Item{Draft: draft}
+		if id := v.primaryRef(link); id != "" {
+			test := link.Text("test")
+			linked[test] = append(linked[test], id)
+		}
+	}
+	return linked
+}
+
+func (v validation) primaryRef(row Item) string {
+	switch row.Section {
+	case "requirements":
+		if v.doc.IsLocalLateRequirement(row) {
+			return row.Text("source")
+		}
+	case "checks", "tests":
+		if req := v.seen.byID[row.Text("requirement")]; v.doc.IsLocalLateRequirement(req) {
+			return req.ID
+		}
+	case "links", "results":
+		id, _, _ := strings.Cut(row.Text("obligation"), ".")
+		if v.lateCheck(id) {
+			return id
+		}
 	case "expectations":
 		return row.Text("requirement")
 	case "cases":

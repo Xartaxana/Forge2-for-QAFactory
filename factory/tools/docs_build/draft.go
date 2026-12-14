@@ -35,6 +35,9 @@ func renderDraft(f facts, digest [32]byte) []byte {
 	lines = append(lines, "", "## Gaps and open work", "",
 		"- Unconfirmed: "+labels.list(f.Unconfirmed, "none recorded"),
 		"- Planned for a person: "+labels.list(f.LeftToPerson, "none recorded"))
+	if len(f.LateRequirements) > 0 {
+		lines = append(lines, "- Added after the local plan checkpoint (not confirmed): "+labels.list(f.LateRequirements, "Unknown requirement"))
+	}
 	for _, gap := range f.Gaps {
 		kind, id, _ := strings.Cut(gap, ": ")
 		lines = append(lines, "- "+labels.list([]string{id}, "Unknown reference")+": "+gapLabel(kind))

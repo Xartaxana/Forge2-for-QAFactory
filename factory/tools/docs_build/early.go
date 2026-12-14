@@ -84,7 +84,7 @@ func earlyFacts(story record.Story, items []record.Item, doc string) brief {
 			b.Sections.include(row)
 		}
 	}
-	b.link(indexRows(items, nil))
+	b.link(indexRows(items, nil, story.LocalLateRequirements()...))
 	return b
 }
 

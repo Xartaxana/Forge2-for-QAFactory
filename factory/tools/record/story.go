@@ -21,6 +21,9 @@ type Story struct {
 	Stages           map[string]StageState `json:"stages"`
 	Rows             []Item                `json:"rows"`
 	rules            *contract
+	// Candidate only: move these new rows to a local plan repair rather
+	// than discarding the finding batch. Never read from or saved to disk.
+	repairFrom int
 }
 
 type StageState struct {

@@ -4,7 +4,6 @@ package record
 import (
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 
 	"factory/tools/local"
@@ -22,6 +21,11 @@ func Add(s local.Store, story, stage string, batch []Draft) ([]string, error) {
 		// repair immediately reopens it, never advances to the next one.
 		if d.LocalCheckpoints != nil && !d.rewind(stage) {
 			return errors.New("use factory story local advance at the current stage")
+		}
+		for _, draft := range batch {
+			if d.IsLocalLateRequirement(Item{Stage: stage, Draft: draft}) {
+				return errors.New("record a new requirement with factory story local advance at the stage that found it")
+			}
 		}
 		var err error
 		ids, err = d.appendBatch(s, stage, batch)
@@ -44,7 +48,11 @@ func (d *Story) appendBatch(s local.Store, stage string, batch []Draft) ([]strin
 		return nil, err
 	}
 	var problems []error
+	linked := v.lateTestLinks(batch)
 	for i, draft := range batch {
+		if draft.Section == "tests" {
+			draft.From = includeRefs(draft.From, linked[v.nextID("tests")])
+		}
 		id, err := v.append(stage, draft, "", current)
 		if err != nil {
 			problems = append(problems, fmt.Errorf("refused: row %d: %w", i+1, err))
@@ -58,9 +66,7 @@ func (d *Story) appendBatch(s local.Store, stage string, batch []Draft) ([]strin
 func (v validation) append(stage string, draft Draft, prior string, current liveSet) (string, error) {
 	row := Item{ID: v.nextID(draft.Section), Seq: v.doc.Seq + 1, Draft: draft, Stage: stage,
 		State: "live", By: localAuthor, ObtainedBy: "agent_word", Supersedes: prior}
-	if ref := derived(row); ref != "" && !slices.Contains(row.From, ref) {
-		row.From = append(slices.Clone(row.From), ref)
-	}
+	row.From = v.derivedFrom(row)
 	if err := v.body(row); err != nil {
 		return "", err
 	}

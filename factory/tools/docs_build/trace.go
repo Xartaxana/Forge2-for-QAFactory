@@ -19,9 +19,12 @@ type index struct {
 	unconfirmed map[string]bool
 }
 
-func indexRows(items []record.Item, files map[string]bool) index {
+func indexRows(items []record.Item, files map[string]bool, late ...record.Item) index {
 	x := index{byID: map[string]record.Item{}, results: map[string][]record.Item{}, tests: map[string][]string{}, files: files,
 		planned: map[string]bool{}, obligations: map[string]bool{}, unconfirmed: map[string]bool{}}
+	for _, row := range late {
+		x.unconfirmed[row.ID] = true
+	}
 	for _, row := range items {
 		if row.Empty != "" || row.Section == "factory_findings" {
 			continue
@@ -74,7 +77,7 @@ func (x index) dependencies(row record.Item) {
 	case "questions", "assumptions", "unknowns":
 		x.unconfirmed[row.ID] = true
 	case "requirements":
-		x.unconfirmed[row.ID] = x.unconfirmed[row.Text("source")]
+		x.unconfirmed[row.ID] = x.unconfirmed[row.ID] || x.unconfirmed[row.Text("source")]
 	}
 	for _, ref := range row.From {
 		if x.unconfirmed[ref] {

@@ -104,6 +104,16 @@ func DueLines(rules []GateRule, exit, required []string) ([]string, error) {
 	if rules == nil && len(exit) == 0 {
 		return []string{"gate rows: none yet"}, nil
 	}
+	lines, err := DueRuleLines(rules, exit, required)
+	if err != nil {
+		return nil, err
+	}
+	return append([]string{dueHead}, lines...), nil
+}
+
+// DueRuleLines renders checks from a built table without the live approval
+// instructions. A local operator cannot authorize a gate by answering a note.
+func DueRuleLines(rules []GateRule, exit, required []string) ([]string, error) {
 	byID := make(map[string]GateRule, len(rules))
 	due := append([]string(nil), exit...)
 	for _, rule := range rules {
@@ -115,7 +125,7 @@ func DueLines(rules []GateRule, exit, required []string) ([]string, error) {
 	if len(due) == 0 {
 		return nil, errors.New("gate-rules.yaml (C3-3): no rule due at this stage")
 	}
-	lines := []string{dueHead}
+	lines := make([]string, 0, len(due))
 	for _, id := range due {
 		rule, ok := byID[id]
 		if !ok {

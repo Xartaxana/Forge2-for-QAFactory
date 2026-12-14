@@ -512,6 +512,79 @@ def test_story_plan(tmp_path, capsys, path, value, why):
     assert list(tmp_path.iterdir()) == [manifest] and manifest.read_bytes() == original
 
 
+# Expected from: C0-4 three-arm pilot, C4-6 Cost pilot. Join on identity, never position or export presence.
+LEDGER = ("ledger", "runs", 0)
+COST = ("cost", "runs", 0)
+
+
+@pytest.mark.parametrize("edits,why", [
+    ([(COST + ("sessions", 0, "id"), "invented")], "plan row 1: Cost sessions"),
+    ([(COST + ("sessions", 0, "id"), "s3"), (("cost", "runs", 3, "sessions", 0, "id"), "s0")], "sessions"),
+    ([(COST + ("run",), "foreign")], "run"),
+    ([(COST + ("arm",), "factory")], "arm"),
+    ([(COST + ("run",), "r3")], "run"),
+    ([(COST, DEL)], "sessions"),
+    ([(COST + ("sessions",), [])], "session"),
+    ([(COST + ("sessions", 0, "stage"), "tests")], "stage"),
+    ([(COST + ("sessions", 0, "unknown"), "private")], "session"),
+    ([(COST + ("sessions", 0, "id"), ["bad"])], "session"),
+    ([(COST + ("sessions", 0, "id"), "S1")], "session"),
+    ([(("cost", "ticket"), "other")], "ticket"),
+    ([(("cost", "schema"), "story-plan/1")], "cost-pilot/1"),
+    ([(("cost", "runs"), [])], "slot"),
+    ([(("cost", "runs"), [{}] * 7)], "slot"),
+    ([(("cost", "runs", 2, "sessions", 1), DEL)], "sessions"),  # dropped child
+    ([(("cost", "runs", 2, "sessions", 1, "stage"), "report")], "sessions"),
+    ([(("ledger", "extra"), True)], "story-ledger/1"),
+    ([(LEDGER + ("claim",), "launched")], "run"),
+    ([(LEDGER + ("arm",), "factory")], "arm"),
+    ([(LEDGER + ("run",), "r3")], "run"),
+    ([(LEDGER + ("sessions", 0, "id"), "s1")], "session"),
+    ([(LEDGER + ("sessions", 0, "id"), "../foreign")], "session"),
+    ([(LEDGER + ("sessions", 0, "id"), "x" * 129)], "session"),
+    ([(LEDGER + ("sessions",), [dict(id="x%d" % i) for i in range(123)])], "128"),
+    ([(key + ("sessions",), [dict(id="x%d" % i) for i in range(122)]) for key in (LEDGER, COST)], None),
+    ([(key + ("sessions", 0, "id"), "x" * 128) for key in (LEDGER, COST)], None),
+    ([(LEDGER + ("sessions",), [])], "sessions"),  # no association but Cost claims one
+    ([(LEDGER, DEL)], "slot"),
+    ([(("plan", "runs", 0, "copy"), "other")], "SHA-256"),  # still a valid plan, but no longer the frozen one
+    ([(("ledger", "plan_sha256"), None)], "SHA-256"),
+    ([(("ledger",), DEL)], "--ledger"),
+    ([(("cost",), DEL)], "--cost"),
+    ([(LEDGER + ("sessions",), []), (COST, DEL)], None),
+    ([], None),
+])
+def test_story_cost_join(tmp_path, capsys, edits, why):
+    plan = story_plan()
+    runs = [dict(run=r["run"], arm=r["arm"], sessions=[dict(id="s%d" % i)]) for i, r in enumerate(plan["runs"])]
+    runs[2]["sessions"].append(dict(id="child", stage="tests"))
+    ledger = dict(schema="story-ledger/1", ticket="fixture", runs=runs,
+                  plan_sha256=hashlib.sha256(json.dumps(plan).encode()).hexdigest())
+    docs = edited(dict(plan=plan, ledger=ledger, cost=dict(schema="cost-pilot/1", ticket="fixture", runs=runs)), *edits)
+    if "cost" in docs:
+        docs["cost"]["runs"].reverse()
+    args = ["check-story", str(tmp_path / "plan.json")]
+    before = {}
+    for key, doc in docs.items():
+        path = tmp_path / (key + ".json")
+        before[path] = json.dumps(doc).encode()
+        path.write_bytes(before[path])
+        if key != "plan":
+            args.extend(["--" + key, str(path)])
+    code = arm.main(args)
+    out = capsys.readouterr().out
+    assert str(tmp_path) not in out and "invented" not in out
+    if why:
+        assert code == 2 and out.startswith("refused:") and why in out
+    else:
+        # All exports are absent. Matching metadata measures nothing.
+        n = len(docs["cost"]["runs"])
+        assert code == 0 and out.startswith("unmeasured: metadata only") and "%d/6" % n in out
+        assert ("unlinked plan rows: 1" in out) == (n == 5)
+        assert "launches and exports not verified" in out
+    assert {p: p.read_bytes() for p in tmp_path.iterdir()} == before
+
+
 def test_shipped_rates_and_go_buckets(tmp_path):
     # C4-6 and dashboard N3/N7: both readers price the same fixture buckets.
     from decimal import Decimal

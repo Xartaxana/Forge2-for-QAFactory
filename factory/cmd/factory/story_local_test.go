@@ -8,11 +8,31 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"factory/tools/record"
 )
+
+func localBasketPackets(t *testing.T) func(string) []record.Draft {
+	t.Helper()
+	if err := os.WriteFile(filepath.FromSlash(".light-factory/"+basketCase), []byte("Check zero and one item."), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var prior []record.Row
+	return func(stage string) []record.Draft {
+		t.Helper()
+		var batch []record.Draft
+		for _, row := range basketPacket(t, stage, prior) {
+			if row.Section != "delivery" {
+				batch = append(batch, basketDraft(t, row))
+				prior = append(prior, record.Row{Stage: stage, Entry: row})
+			}
+		}
+		return batch
+	}
+}
 
 func TestOneLocalStoryToDraft(t *testing.T) {
 	root, _ := fixture(t)
@@ -37,26 +57,15 @@ func TestOneLocalStoryToDraft(t *testing.T) {
 	}
 	readProgress(invoke(t, root, 0, "story", "local", "start", "--story", id), "sources", 0)
 	invoke(t, root, 1, "story", "local", "start", "--story", id)
-	if err := os.WriteFile(filepath.FromSlash(".light-factory/"+basketCase), []byte("Check zero and one item."), 0600); err != nil {
-		t.Fatal(err)
-	}
+	packet := localBasketPackets(t)
 	before := snapshot()
 	advance("sources", 1, []record.Draft{{Section: "sources", Fields: map[string]any{"text": "incomplete"}}})
 	if snapshot() != before {
 		t.Fatal("refusal changed the canonical story")
 	}
-	var prior []record.Row
 	for i, stage := range steps {
 		readProgress(invoke(t, root, 0, resume...), stage, i)
-		packet := basketPacket(t, stage, prior)
-		drafts := []record.Draft{}
-		for _, row := range packet {
-			if row.Section == "delivery" {
-				continue
-			}
-			drafts = append(drafts, basketDraft(t, row))
-			prior = append(prior, record.Row{Stage: stage, Entry: row})
-		}
+		drafts := packet(stage)
 		if stage == "plan" {
 			before := snapshot()
 			out := advance(stage, 1, []record.Draft{
@@ -74,7 +83,7 @@ func TestOneLocalStoryToDraft(t *testing.T) {
 				Fields: map[string]any{"source": "SRC-1", "text": "Also check the discounted total."}}
 			out := advance(stage, 1, append(append([]record.Draft{}, drafts...), late))
 			if !strings.Contains(out, "REQ-2") || snapshot() != before {
-				t.Fatal("late uncovered requirement was lost or written without its check", out)
+				t.Fatal("late requirement without found_while must be refused atomically", out)
 			}
 		}
 		next := ""
@@ -143,4 +152,113 @@ func TestOneLocalStoryToDraft(t *testing.T) {
 		)
 	}
 	readProgress(advance("plan", 0, repairedPlan), "tests", 3)
+}
+
+// Expected from: A3, C3-3 and C4-1. A local checkpoint is not approval.
+// Keep the original basket work across two shortfalls and one reported gap.
+func TestLocalLateRequirements(t *testing.T) {
+	root, _ := fixture(t)
+	const id = basketStory
+	invoke(t, root, 0, "story", "local", "start", "--story", id)
+	packet := localBasketPackets(t)
+	snapshot := func() string { return invoke(t, root, 0, "record", "load", "--story", id) }
+	advance := lateAdvance(t, root, id, snapshot)
+	late := func(source, found string) record.Draft {
+		return record.Draft{Section: "requirements", Fields: map[string]any{
+			"text": "Check the discount found during " + found, "source": source, "found_while": found}}
+	}
+	advance("sources", "product", packet("sources"))
+	advance("product", "plan", packet("product"))
+	advance("plan", "tests", packet("plan"))
+	tests := append(packet("tests"), late("SRC-1", "other: checking the price"))
+	invoke(t, root, 0, "record", "pause", "--story", id, "--stage", "tests", "--reason", "inspect price")
+	advance("tests", "refused", tests)
+	invoke(t, root, 0, "record", "resume", "--story", id, "--stage", "tests")
+	advance("tests", "refused", append(tests, late("REQ-1", "tests")))
+	advance("tests", "refused", append(tests, record.Draft{Section: "requirements", Fields: map[string]any{"text": "No source.", "found_while": "tests"}}))
+	advance("tests", "refused", append(tests, record.Draft{Section: "results", Fields: map[string]any{"obligation": "CHK-1.1", "status": "green"}}))
+	advance("tests", "plan", tests)
+	brief := invoke(t, root, 0, "story", "local", "context", "--story", id, "--stage", "plan")
+	if !strings.Contains(brief, `"unconfirmed":["REQ-2"]`) {
+		t.Fatal("scope preview lost the pending late requirement", brief)
+	}
+	empty := []record.Draft{}
+	check := record.Draft{Section: "checks", Fields: map[string]any{"requirement": "REQ-2", "then": []string{"discount applies"}}}
+	expectation := record.Draft{Section: "expectations", Fields: map[string]any{"requirement": "REQ-2", "kind": "source"}}
+	advance("plan", "refused", []record.Draft{check})
+	advance("plan", "refused", []record.Draft{expectation})
+	advance("plan", "tests", []record.Draft{expectation, check})
+	advance("tests", "reds", empty)
+	advance("reds", "plan", append(packet("reds"), late("SRC-1", "analysis")))
+	invoke(t, root, 0, "record", "stale", "--story", id, "--id", "REQ-3", "--reason", "duplicate")
+	advance("plan", "tests", empty)
+	advance("tests", "reds", empty)
+	advance("reds", "report", empty)
+	report := packet("report")
+	advance("report", "refused", append(report, late("SRC-1", "report")))
+	report = append(report, record.Draft{Section: "results", Fields: map[string]any{"obligation": "CHK-2.1", "status": "passed"}})
+	advance("report", "refused", append(report, late("SRC-1", " ")))
+	advance("report", "", append(report, late("SRC-1", "report")))
+	assertLateReport(t, root, id, snapshot())
+	var d record.Story
+	invoke(t, root, 0, "record", "stale", "--story", id, "--id", "REQ-2", "--reason", "withdrawn")
+	advance("plan", "tests", empty)
+	advance("tests", "reds", empty)
+	advance("reds", "report", empty)
+	advance("report", "", empty)
+	if json.Unmarshal([]byte(snapshot()), &d) != nil || len(d.Live("checks")) != 1 || d.Live("checks")[0].ID != "CHK-1" || len(d.Live("results")) != 2 {
+		t.Fatal("withdrawing one requirement damaged an unrelated check or left a dangling result")
+	}
+}
+
+func lateAdvance(t *testing.T, root, id string, snapshot func() string) func(string, string, []record.Draft) {
+	return func(stage, next string, rows []record.Draft) {
+		t.Helper()
+		code, before := 0, ""
+		if next == "refused" {
+			code, before = 1, snapshot()
+		}
+		raw := invokeJSON(t, root, code, map[string]any{"rows": rows}, "story", "local", "advance", "--story", id, "--stage", stage)
+		if code == 1 {
+			if snapshot() != before {
+				t.Fatal("refusal changed the story", raw)
+			}
+			return
+		}
+		var p record.LocalProgress
+		if json.Unmarshal([]byte(raw), &p) != nil || p.Next != next || p.X7 != "unknown" {
+			t.Fatal("wrong checkpoint after discovery", raw)
+		}
+	}
+}
+
+func assertLateReport(t *testing.T, root, id, snapshot string) {
+	t.Helper()
+	raw := invoke(t, root, 0, "story", "local", "resume", "--story", id)
+	var d record.Story
+	if !strings.Contains(raw, `"unconfirmed":["REQ-2","REQ-4"]`) || json.Unmarshal([]byte(snapshot), &d) != nil ||
+		d.ApprovedPlanSeq != nil || len(d.Live("requirements")) != 3 || len(d.Live("checks")) != 2 || len(d.Live("results")) != 3 ||
+		d.Live("requirements")[1].Stage != "tests" || d.Live("requirements")[2].Stage != "report" {
+		t.Fatal("lost original scope or invented approval", raw)
+	}
+	out := invoke(t, root, 3, "exit_check", "--story", id, "--stage", "report", "--when", "exit")
+	if !strings.Contains(out, `"row":"REQ-2"`) || !strings.Contains(out, `"row":"REQ-4"`) ||
+		strings.Count(out, "unconfirmed") != 2 || !strings.Contains(out, "not proven") {
+		t.Fatal("late requirements not visible as provisional", out)
+	}
+	facts := reportSnapshot(t, root, id)
+	if !slices.Equal(facts.LateRequirements, []string{"REQ-2", "REQ-4"}) ||
+		!slices.Contains(facts.Gaps, "no obligations for requirement: REQ-4") ||
+		len(facts.Trace) != 3 || facts.Trace[2].Outcome != "could not verify" {
+		t.Fatal("report lost the gap or credited the unconfirmed requirement", facts)
+	}
+	for _, doc := range []string{"understanding", "test_plan"} {
+		var early struct {
+			Unconfirmed []string `json:"unconfirmed"`
+		}
+		readLocalFacts(t, root, id, doc, &early)
+		if !slices.Equal(early.Unconfirmed, facts.LateRequirements) {
+			t.Fatal("late requirements are not provisional in", doc, early.Unconfirmed)
+		}
+	}
 }

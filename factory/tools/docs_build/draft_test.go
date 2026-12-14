@@ -190,3 +190,29 @@ func TestDraftEvidenceAndVocabulary(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+// expected from: A3 report edge and G6.4; local notes never confirm a late requirement.
+func TestDraftLateRequirements(t *testing.T) {
+	items := sample("passed")
+	fromTests := items[1]
+	fromReport := item("REQ-2", "requirements", map[string]any{"source": "SRC-1", "text": "never echo this"})
+	fromTests.Stage, fromReport.Stage = "tests", "report"
+	items[1] = fromTests
+	items = append(items, fromReport)
+	f := summarize(items, map[string]bool{"EVD-1": true}, nil, fromTests, fromReport)
+	if len(f.Unconfirmed) != 2 || f.Trace[0].Outcome != unverified || f.Trace[0].Reason != "unconfirmed dependency" {
+		t.Fatal("late requirement credited as confirmed", f)
+	}
+	draft := string(renderDraft(f, [32]byte{}))
+	for _, line := range []string{
+		"Added after the local plan checkpoint (not confirmed): Requirement 1, Requirement 2",
+		"Requirement 2: no check outcomes planned",
+	} {
+		if !strings.Contains(draft, line) {
+			t.Fatal("missing", line)
+		}
+	}
+	if strings.Contains(draft, "never echo this") || strings.Contains(draft, "REQ-2") {
+		t.Fatal("raw late requirement in draft")
+	}
+}

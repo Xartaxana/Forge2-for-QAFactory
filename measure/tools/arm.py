@@ -12,7 +12,8 @@ Run row: run, arm, mode (comparison), fingerprint, start, end, wall_s, tokens (p
 unmeasured: <why>`). A key matching cost|usd|price is dropped before anything is written (C0-4 K2). Raw stdout ->
 <out>/raw.txt, the agent's text -> <out>/out.txt, the row -> <out>/run.json (all under copies_root).
 Exit 0 a row printed (measured or not), 2 refused: spec or folder absent or malformed (the caller records `unmeasured`).
-arm.py check-story <manifest.json>   read-only story-plan/1 consistency check; exit 0 unmeasured (plan only), 2 refused
+arm.py check-story <plan.json> [--ledger <ledger.json> --cost <runs.json>]
+  Read-only story-plan/1 check and optional association check against Cost; exit 0 unmeasured, 2 refused.
 arm.py collect --spec <launch.json> --out <dir>
   Reads <dir>/run.json and <dir>/raw.txt of a launch and writes ONE row to <dir>/collected.json (also the last stdout line):
   run, arm, mode, fingerprint, start, end, wall_s, status (from run.json), tokens (per model {in, out, cache_read, cache_write,
@@ -136,35 +137,38 @@ def parsed(data):
     return doc
 
 
-def read_strict(path):
+def read_strict(path, *, limit=RAW_CAP, expected_sha=ABSENT):
     """The ONE strict reader of launch.json, run.json, raw.txt and (through seeded.py) the data files: the dict, or Unreadable
     (INV-7: no input gives a traceback)."""
     if not os.path.isfile(path):
         raise Unreadable("absent", "absent")
     try:
         with open(path, "rb") as fh:
-            data = fh.read(RAW_CAP + 1)
+            data = fh.read(limit + 1)
     except OSError as exc:
         raise Unreadable("unreadable", "unreadable (%s)" % type(exc).__name__)
     if not data.strip():
         raise Unreadable("empty", "empty")
-    if len(data) > RAW_CAP:
-        raise Unreadable("broken", "over %d bytes" % RAW_CAP)
+    if len(data) > limit:
+        raise Unreadable("broken", "over %d bytes" % limit)
+    if expected_sha is not ABSENT and sha(data) != expected_sha:
+        raise Unreadable("broken", "SHA-256 differs from the ledger")
     return parsed(data)
 
 
-def read_doc(path):
+def read_doc(path, **checks):
     """(dict, None) or (None, why): read_strict for the callers that print the short why."""
     try:
-        return read_strict(path), None
+        return read_strict(path, **checks), None
     except Unreadable as exc:
         return None, exc.why
 
 
-def load_json(path, what):
-    doc, why = read_doc(path)
+def load_json(path, what, *, private=False, **checks):
+    doc, why = read_doc(path, **checks)
     if why:
-        raise Refuse("%s %s: %s" % (what, path, why))
+        subject = what if private else "%s %s" % (what, path)
+        raise Refuse("%s: %s" % (subject, why))
     return doc
 
 
@@ -573,8 +577,8 @@ def story_difference(left, right):
     return compare(first, second, allowed)
 
 
-def story_slots(path):
-    plan = load_json(path, "story plan")
+def story_slots(path, expected_sha=ABSENT):
+    plan = load_json(path, "story plan", private=expected_sha is not ABSENT, expected_sha=expected_sha)
     if set(plan) != {"schema", "runs"} or plan["schema"] != "story-plan/1":
         raise Refuse("supply only schema story-plan/1 and runs")
     rows = plan["runs"]
@@ -583,8 +587,7 @@ def story_slots(path):
     return rows
 
 
-def check_story(a):
-    rows = story_slots(a.manifest)
+def checked_slots(rows):
     counts = dict.fromkeys(STORY_ARMS, 0)
     seen = {key: set() for key in ("run", "copy", "reset")}
     for i, row in enumerate(rows):
@@ -606,7 +609,83 @@ def check_story(a):
                 raise Refuse(where + "mismatch with row %d: %s" % (j, difference))
     if any(n != 2 for n in counts.values()):
         raise Refuse("plan two fresh slots per arm")
-    print("unmeasured: plan only (6 slots, no launches)")
+    return {r["run"]: r["arm"] for r in rows}
+
+
+# Only the association fields of C4-6. Dashboard capture remains the sole reader of usage exports.
+def cost_label(value):
+    return isinstance(value, str) and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", value)
+
+
+def story_manifest(path, schema):
+    doc = load_json(path, schema, private=True, limit=1 << 20)
+    fields = {"schema", "ticket", "runs"}
+    if schema == "story-ledger/1":
+        fields.add("plan_sha256")
+    if set(doc) != fields or doc["schema"] != schema or not cost_label(doc["ticket"]):
+        raise Refuse("supply a %s manifest with a file-safe ticket" % schema)
+    if not isinstance(doc["runs"], list) or not 1 <= len(doc["runs"]) <= 6:
+        raise Refuse(schema + ": supply one row per associated slot, at most six")
+    return doc
+
+
+def story_sessions(row, where, seen):
+    sessions = {}
+    for ref in row["sessions"]:
+        if not isinstance(ref, dict) or set(ref) - {"id", "stage"} or not cost_label(ref.get("id")):
+            raise Refuse(where + "supply a file-safe session id and optional stage")
+        sid = ref["id"]
+        if sid.lower() in seen or len(seen) >= 128:
+            raise Refuse(where + "use at most 128 distinct sessions")
+        if "stage" in ref and (row["arm"] != "factory" or not cost_label(ref["stage"])):
+            raise Refuse(where + "only factory sessions may name a file-safe stage")
+        seen.add(sid.lower())
+        sessions[sid] = ref.get("stage")
+    return sessions
+
+
+def story_associations(doc, slots):
+    ledger = doc["schema"] == "story-ledger/1"
+    result, seen = {}, set()
+    for i, row in enumerate(doc["runs"], 1):
+        where = "%s row %d: " % (doc["schema"], i)
+        if not isinstance(row, dict) or set(row) != {"run", "arm", "sessions"}:
+            raise Refuse(where + "supply only run, arm and sessions")
+        run = row["run"]
+        if not isinstance(run, str) or run not in slots or run in result:
+            raise Refuse(where + "use each planned run only once")
+        if row["arm"] != slots[run]:
+            raise Refuse(where + "arm differs from plan")
+        if not isinstance(row["sessions"], list) or (not ledger and not row["sessions"]):
+            raise Refuse(where + "list sessions; only the ledger may have an empty list")
+        result[run] = story_sessions(row, where, seen)
+    if ledger and result.keys() != slots.keys():
+        raise Refuse("ledger must list all six slots, even without a session")
+    return {run: ids for run, ids in result.items() if ids}
+
+
+def check_story(a):
+    if (a.ledger is None) != (a.cost is None):
+        raise Refuse("supply --ledger and --cost together")
+    ledger = story_manifest(a.ledger, "story-ledger/1") if a.ledger is not None else None
+    rows = story_slots(a.manifest, ledger["plan_sha256"] if ledger else ABSENT)
+    slots = checked_slots(rows)
+    if ledger is None:
+        print("unmeasured: plan only (6 slots, no launches)")
+        return 0
+    expected = story_associations(ledger, slots)
+    cost = story_manifest(a.cost, "cost-pilot/1")
+    if cost["ticket"] != ledger["ticket"]:
+        raise Refuse("Cost ticket differs from ledger")
+    actual = story_associations(cost, slots)
+    missing = []
+    for i, run in enumerate(slots, 1):
+        if actual.get(run) != expected.get(run):
+            raise Refuse("plan row %d: Cost sessions differ from ledger; check session ids and stages" % i)
+        if run not in expected:
+            missing.append(str(i))
+    gap = "; unlinked plan rows: " + ", ".join(missing) if missing else ""
+    print("unmeasured: metadata only (%d/6 slots linked%s; launches and exports not verified)" % (len(expected), gap))
     return 0
 
 
@@ -621,7 +700,10 @@ def main(argv):
     co.add_argument("a")
     co.add_argument("b")
     co.add_argument("--allow", action="append", default=[])
-    sub.add_parser("check-story", help="check a three-arm plan without launching or scoring").add_argument("manifest")
+    story = sub.add_parser("check-story", help="check a three-arm plan without launching or scoring")
+    story.add_argument("manifest")
+    story.add_argument("--ledger", help="private story-ledger/1 pinned to the frozen plan")
+    story.add_argument("--cost", help="sanitized cost-pilot/1 manifest to compare with the ledger")
     cl = sub.add_parser("collect")
     for flag in ("--spec", "--out"):
         cl.add_argument(flag, required=True)

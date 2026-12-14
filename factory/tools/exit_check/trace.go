@@ -14,6 +14,7 @@ import (
 // need not still point to a live row after a revision outside its From chain.
 type traceIndex struct {
 	rows        map[string]record.Item
+	expected    map[string]bool
 	planned     map[string]bool
 	obligations map[string]bool
 	links       map[string]map[string]bool // test -> check IDs and exact obligation IDs
@@ -22,9 +23,10 @@ type traceIndex struct {
 
 const repairRow = "Correct the rejected batch and retry factory story local advance, or use factory record revise or factory record stale on an existing row and replay."
 
-func (r *Result) checkTrace(live []record.Item) {
+func (r *Result) checkTrace(live []record.Item, snapshot record.Story) {
 	x := traceIndex{
-		rows: map[string]record.Item{}, planned: map[string]bool{}, obligations: map[string]bool{},
+		rows: map[string]record.Item{}, expected: map[string]bool{},
+		planned: map[string]bool{}, obligations: map[string]bool{},
 		links: map[string]map[string]bool{}, results: map[string]bool{},
 	}
 	// The writer only admits backward references. Index a link after its
@@ -44,12 +46,14 @@ func (r *Result) checkTrace(live []record.Item) {
 			}
 		}
 	}
-	r.coverage(live, x)
+	r.coverage(live, x, snapshot)
 }
 
 func (x traceIndex) index(row record.Item) {
 	x.rows[row.ID] = row
 	switch row.Section {
+	case "expectations":
+		x.expected[row.Text("requirement")] = row.Text("kind") != ""
 	case "checks":
 		req := row.Text("requirement")
 		if x.rows[req].Section != "requirements" {
@@ -167,18 +171,39 @@ func (x traceIndex) resultGap(row record.Item) string {
 
 // No exclusion can be inferred from free-form placement text. The report
 // can name a blocked or unverified outcome without claiming a run happened.
-func (r *Result) coverage(live []record.Item, x traceIndex) {
+func (r *Result) coverage(live []record.Item, x traceIndex, snapshot record.Story) {
 	for _, row := range live {
 		if row.Empty != "" || row.Group != r.Group {
 			continue
 		}
-		if r.Stage == "plan" && row.Section == "requirements" && !x.planned[row.ID] {
-			r.debt("local-plan", row.ID, "plan", "No live check with obligations for requirement.",
-				"If the batch rejected a new requirement, use factory record add at sources. For an existing requirement add or revise its check at plan. Retry factory story local advance or factory exit_check as applicable.")
+		if row.Section == "requirements" {
+			r.requirePlan(row, x, snapshot)
 		}
 		if r.Stage == "report" && row.Section == "checks" {
 			r.requireResults(row, x.results)
 		}
+	}
+}
+
+func (r *Result) requirePlan(row record.Item, x traceIndex, snapshot record.Story) {
+	late := snapshot.IsLocalLateRequirement(row)
+	if late && (r.Stage == "report" || r.owns(row)) {
+		why := "unconfirmed: a local checkpoint is not approval"
+		if row.Stage == "report" && !x.planned[row.ID] {
+			why += "; not proven: no check for a requirement discovered at report"
+		}
+		r.Provisional = append(r.Provisional, Provisional{Row: row.ID, Reason: why})
+	}
+	if r.Stage != "plan" || snapshot.DeferLocalPlan(row) {
+		return
+	}
+	if late && !x.expected[row.ID] {
+		r.debt("local-plan", row.ID, "plan", "No live expectation with a kind for late requirement.",
+			"Supply an expectation with requirement and kind to factory story local advance at plan, or use factory record revise.")
+	}
+	if !x.planned[row.ID] {
+		r.debt("local-plan", row.ID, "plan", "No live check with obligations for requirement.",
+			"Supply its check with requirement and then to factory story local advance at plan, or use factory record add or factory record revise.")
 	}
 }
 

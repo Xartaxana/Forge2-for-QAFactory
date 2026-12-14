@@ -41,22 +41,23 @@ type trace struct {
 // The index links back to the original live rows rather than copying their
 // prose. A future trusted run writer is required to mark anything proven.
 type facts struct {
-	Schema        string   `json:"schema"`
-	Story         string   `json:"story"`
-	Seq           int      `json:"record_seq"`
-	Sections      sections `json:"sections"`
-	Summary       *summary `json:"reported_outcomes"`
-	DeliveryReady string   `json:"delivery_ready"`
-	NotCritiqued  string   `json:"not_critiqued"`
-	Trace         []trace  `json:"traceability"`
-	NotProven     []string `json:"not_proven"`
-	LeftToPerson  []string `json:"left_to_person"`
-	Unconfirmed   []string `json:"unconfirmed"`
-	FailureClaims []string `json:"reported_failures"`
-	Gaps          []string `json:"gaps"`
+	Schema           string   `json:"schema"`
+	Story            string   `json:"story"`
+	Seq              int      `json:"record_seq"`
+	Sections         sections `json:"sections"`
+	Summary          *summary `json:"reported_outcomes"`
+	DeliveryReady    string   `json:"delivery_ready"`
+	NotCritiqued     string   `json:"not_critiqued"`
+	Trace            []trace  `json:"traceability"`
+	NotProven        []string `json:"not_proven"`
+	LeftToPerson     []string `json:"left_to_person"`
+	Unconfirmed      []string `json:"unconfirmed"`
+	LateRequirements []string `json:"local_late_requirements,omitempty"`
+	FailureClaims    []string `json:"reported_failures"`
+	Gaps             []string `json:"gaps"`
 }
 
-func summarize(items []record.Item, files map[string]bool, names []string) facts {
+func summarize(items []record.Item, files map[string]bool, names []string, late ...record.Item) facts {
 	f := facts{Schema: "test-report-facts/1", Sections: blankSections(names),
 		DeliveryReady: "not assessed: no independent execution or review", NotCritiqued: "whole story",
 		Trace: []trace{}, NotProven: []string{}, LeftToPerson: []string{}, Unconfirmed: []string{}, Gaps: []string{}, FailureClaims: []string{}}
@@ -66,7 +67,10 @@ func summarize(items []record.Item, files map[string]bool, names []string) facts
 		}
 		f.Sections.include(row)
 	}
-	idx := indexRows(items, files)
+	for _, row := range late {
+		f.LateRequirements = append(f.LateRequirements, row.ID)
+	}
+	idx := indexRows(items, files, late...)
 	f.Gaps = append(f.Gaps, idx.indexTests(items)...)
 	for _, row := range items {
 		if row.Empty == "" {

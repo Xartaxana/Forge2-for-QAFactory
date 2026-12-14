@@ -82,7 +82,7 @@ func saveSnapshot(s local.Store, story record.Story, doc string, draft bool) (st
 	var view any
 	var f facts
 	if doc == "test_report" {
-		f = summarize(items, files, story.Sections())
+		f = summarize(items, files, story.Sections(), story.LocalLateRequirements()...)
 		f.Story, f.Seq = story.Story, story.Seq
 		view = f
 	} else {

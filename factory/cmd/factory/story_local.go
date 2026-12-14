@@ -10,12 +10,13 @@ import (
 	"os"
 	"strings"
 
+	"factory/tools/context"
 	exitcheck "factory/tools/exit_check"
 	"factory/tools/local"
 	"factory/tools/record"
 )
 
-const localStoryUsage = "usage: factory story local start|resume --story <id> | advance --story <id> --stage <stage> < rows.json"
+const localStoryUsage = "usage: factory story local start|resume --story <id> | context --story <id> [--stage <expected>] | advance --story <id> --stage <stage> < rows.json"
 
 func storyLocal(s local.Store, args []string, out io.Writer) error {
 	if len(args) < 3 || args[1] != "--story" || args[2] == "" {
@@ -29,6 +30,8 @@ func storyLocal(s local.Store, args []string, out io.Writer) error {
 		progress, err = record.StartLocal(s, id)
 	case action == "resume" && len(args) == 3:
 		progress, err = record.ResumeLocal(s, id)
+	case action == "context":
+		return localContext(s, id, args[3:], out)
 	case action == "advance" && len(args) == 5 && args[3] == "--stage":
 		var rows []record.Draft
 		if rows, err = readDrafts(s, os.Stdin); err == nil {
@@ -44,6 +47,16 @@ func storyLocal(s local.Store, args []string, out io.Writer) error {
 		return errors.New("use factory story local resume to inspect progress before retrying")
 	}
 	return nil
+}
+
+func localContext(s local.Store, id string, args []string, out io.Writer) error {
+	if len(args) == 0 {
+		return context.LocalStage(s, id, "", out)
+	}
+	if len(args) != 2 || args[0] != "--stage" || args[1] == "" {
+		return errors.New(localStoryUsage)
+	}
+	return context.LocalStage(s, id, args[1], out)
 }
 
 // A local checkpoint is not a gate exit. No flag, row or operator claim

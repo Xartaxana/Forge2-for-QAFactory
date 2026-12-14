@@ -714,3 +714,51 @@ func TestLocalRepair(t *testing.T) {
 		t.Fatal(p, err)
 	}
 }
+
+// Expected from: A3, C3-1 rule 7. A late check can be named second,
+// or only by a test's link. Withdraw the dependent rows, not their peers.
+func TestLocalLateWithdrawal(t *testing.T) {
+	s := work(t)
+	if _, err := record.StartLocal(s, "Fix_1"); err != nil {
+		t.Fatal(err)
+	}
+	advance := func(stage, next string, rows ...record.Draft) {
+		t.Helper()
+		p, err := record.AdvanceLocal(s, "Fix_1", stage, rows, localCheck)
+		if err != nil || p.Next != next {
+			t.Fatal(p, err)
+		}
+	}
+	advance("sources", "product", data("sources", fields{"text": "source"}), data("requirements", fields{"text": "original"}),
+		data("understanding", fields{"goal": "basket"}), record.Draft{Section: "questions", Empty: "no_questions"})
+	advance("product", "plan", record.Draft{Section: "runs", Empty: "no_runs"}, record.Draft{Section: "evidence", Empty: "no_evidence"})
+	advance("plan", "tests", data("expectations", fields{"requirement": "REQ-1", "kind": "source"}),
+		data("checks", fields{"requirement": "REQ-1", "then": []string{"original"}}), record.Draft{Section: "diff_hunks", Empty: "no_diff_hunks"})
+	const path = "stories/Fix_1/cases.txt"
+	if err := s.Write(path, []byte("Inspect basket and receipt.")); err != nil {
+		t.Fatal(err)
+	}
+	cases := func(ids ...string) record.Draft { return data("cases", fields{"path": path, "checks": ids}) }
+	link := func(test, key string) record.Draft { return data("links", fields{"test": test, "obligation": key}) }
+	advance("tests", "plan", cases("CHK-1"), data("tests", fields{"checks": []string{"CHK-1"}}), link("TST-1", "CHK-1.1"),
+		record.Draft{Section: "runs", Empty: "no_runs"}, record.Draft{Section: "evidence", Empty: "no_evidence"},
+		data("results", fields{"obligation": "CHK-1.1", "status": "blocked"}),
+		data("requirements", fields{"text": "receipt", "source": "SRC-1", "found_while": "tests"}))
+	advance("plan", "tests", data("expectations", fields{"requirement": "REQ-2", "kind": "source"}),
+		data("checks", fields{"requirement": "REQ-2", "then": []string{"receipt"}}))
+	advance("tests", "reds", cases("CHK-1", "CHK-2"), cases("CHK-2", "CHK-1"),
+		data("tests", fields{"checks": []string{"CHK-2"}}), link("TST-2", "CHK-2.1"),
+		data("tests", fields{"checks": []string{"CHK-1", "CHK-2"}}), link("TST-3", "CHK-1.1"), link("TST-3", "CHK-2.1"),
+		data("tests", fields{"text": "linked by obligation only"}), link("TST-4", "CHK-2.1"))
+	if err := record.Stale(s, "Fix_1", []string{"REQ-2"}, "withdrawn"); err != nil {
+		t.Fatal(err)
+	}
+	d := load(t, s)
+	for section, retained := range map[string]string{"tests": "TST-1", "cases": "CASE-1", "links": "LNK-1", "checks": "CHK-1", "results": "RES-1"} {
+		if got := d.Live(section); len(got) != 1 || got[0].ID != retained {
+			t.Errorf("%s: expected only %s; got %d live rows", section, retained, len(got))
+		}
+	}
+	advance("plan", "tests")
+	advance("tests", "reds")
+}

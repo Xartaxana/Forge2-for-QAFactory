@@ -48,6 +48,11 @@ raw text, evidence contents, monetary amounts and factory findings.
 - `left_to_person` is limited to planned person-mode obligations; a pending
   judgment stays solely a debt, not a task handed to the person.
   `unconfirmed` names premises without confirmation; `gaps` lists missing links.
+- `local_late_requirements` lists live requirements added after the local plan
+  checkpoint. Their status remains unconfirmed even after a local check is
+  added. A requirement first recorded at the report checkpoint stays visible
+  here and in the gap list if it has no check. The draft uses numbered
+  references for these rows, not their text or identifiers.
 
 This slice has no trusted run/evidence writer, independent review, approval or
 publication. Performer results alone cannot substantiate execution. Even a
