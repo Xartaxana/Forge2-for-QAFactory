@@ -449,3 +449,59 @@ def test_spec_refusals_from_collect_and_launch(cx, tmp_path, capsys, spec, why):
     assert (code, row, out.strip()) == (2, False, want)
     assert arm.main(["launch", "--task", str(tmp_path), "--spec", str(d / "launch.json"), "--out", str(d), "--dry-run"]) == 2
     assert capsys.readouterr().out.strip() == want
+
+
+# C0-4 ARMS: expected from the comparison-run spec sections 2-3 and the story-plan/1 pilot.
+def story_plan():
+    common = {k: hashlib.sha256(k.encode()).hexdigest() for k in
+              "story answers truth commits stand build seed_command data allowed_tools rights limits".split()}
+    common.update(project="fixture", model="model-1", harness="test 1", effort="high", variant="plain", seed="none", mode="comparison")
+    free = dict(common, prompt="a" * 64, package="none", entry_line="none", skills="n/a", knowledge="none", path="free")
+    plus = dict(free, package="b" * 64, entry_line="c" * 64, skills="kept", knowledge="d" * 64)
+    flow = dict(plus, prompt="e" * 64, entry_line="none", path="launcher")
+    arms = [("free", free), ("free+factory", plus), ("factory", flow)]
+    return {"schema": "story-plan/1", "runs": [
+        dict(run="r%d" % i, copy="c%d" % i, reset="s%d" % i, arm=name, fingerprint=fp)
+        for i, (name, fp) in enumerate(arms * 2)]}
+
+
+FREE, PLUS, FLOW = (("runs", i, "fingerprint") for i in range(3))
+
+
+@pytest.mark.parametrize("path,value,why", [
+    ((), None, None),
+    (FREE + ("package",), "b" * 64, "package"),          # no installed package for free
+    (PLUS + ("entry_line",), "none", "entry_line"),     # installed, but not discoverable
+    (PLUS + ("prompt",), "f" * 64, "prompt"),            # A and C get the same request
+    (FLOW + ("prompt",), "a" * 64, "prompt"),            # D must use the launcher
+    (FLOW + ("path",), "led", "path"),                   # fallback is not the standard flow
+    (FLOW + ("knowledge",), "f" * 64, "knowledge"),      # C and D must agree even though A has none
+    (FLOW + ("skills",), "none", "skills"),              # not the ablation arm
+    (("runs", 5, "fingerprint", "package"), "f" * 64, "package"),
+    (("runs", 5, "fingerprint", "stand"), "f" * 64, "stand"),
+    (FREE + ("rights",), DEL, "rights"),
+    (FREE + ("harness",), "   ", "harness"),
+    (FREE + ("model",), "unchecked: no model", "model"),
+    (FREE + ("limits",), [], "limits"),
+    (FREE + ("mode",), "live", "mode"),
+    (FREE + ("variant",), "thin", "variant"),          # A30, not the name of the experiment
+    (FREE + ("command",), ["unexpected"], "unexpected fingerprint field"),
+    (("runs", 0, "arm"), "factory-led", "arm"),
+    (("runs", 0, "status"), "measured", "row"),
+    (("runs", 0, "run"), "r3", "run"), (("runs", 0, "copy"), "c3", "copy"), (("runs", 0, "reset"), "s3", "reset"),
+    (("runs", 0), DEL, "six"),
+    (("runs", 0), story_plan()["runs"][1] | dict(run="r0", copy="c0", reset="s0"), "two"),
+    (("schema",), "run/1", "story-plan/1"),
+])
+def test_story_plan(tmp_path, capsys, path, value, why):
+    plan = edited(story_plan(), (path, value)) if path else story_plan()
+    manifest = tmp_path / "plan.json"
+    original = json.dumps(plan).encode()
+    manifest.write_bytes(original)
+    code = arm.main(["check-story", str(manifest)])
+    text = capsys.readouterr().out
+    if why:
+        assert code == 2 and text.startswith("refused:") and why in text
+    else:
+        assert code == 0 and text.strip() == "unmeasured: plan only (6 slots, no launches)"
+    assert list(tmp_path.iterdir()) == [manifest] and manifest.read_bytes() == original

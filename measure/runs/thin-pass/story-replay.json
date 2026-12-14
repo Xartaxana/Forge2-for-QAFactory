@@ -1,0 +1,126 @@
+{
+  "kind": "synthetic",
+  "steps": [
+    {
+      "stage": "sources",
+      "rows": [
+        {
+          "section": "sources",
+          "text": "SRC-1: the synthetic catalog story requires an empty basket total of zero."
+        },
+        {
+          "section": "understanding",
+          "text": "Scope: local basket total only; changes to payment are out of scope."
+        },
+        {
+          "section": "requirements",
+          "text": "REQ-1 from SRC-1: zero selected items implies a zero total."
+        },
+        {
+          "section": "questions",
+          "empty_reason": "no questions arose in the bounded fixture"
+        }
+      ],
+      "knowledge_given": [
+        "KN-1"
+      ],
+      "knowledge_outcome": [
+        {
+          "id": "KN-1",
+          "outcome": "not_applicable",
+          "why": "No live stand is used in this fixture."
+        }
+      ]
+    },
+    {
+      "stage": "product",
+      "rows": [
+        {
+          "section": "runs",
+          "text": "RUN-0: fixture-v1 opened with a fresh empty basket."
+        },
+        {
+          "section": "evidence",
+          "text": "OBS-0 from RUN-0: fixture-v1 displayed zero selected items."
+        }
+      ],
+      "knowledge_given": []
+    },
+    {
+      "stage": "plan",
+      "rows": [
+        {
+          "section": "expectations",
+          "text": "EXP-1 from REQ-1: an empty basket shows a zero total."
+        },
+        {
+          "section": "checks",
+          "text": "CHK-1 checks EXP-1; a one-item observation is the positive control."
+        },
+        {
+          "section": "diff_hunks",
+          "empty_reason": "no product change in this fixture"
+        }
+      ],
+      "knowledge_given": []
+    },
+    {
+      "stage": "tests",
+      "rows": [
+        {
+          "section": "cases",
+          "text": "TC-1 for CHK-1: read the empty total, then add one item priced at 5 fixture units."
+        },
+        {
+          "section": "tests",
+          "text": "T-1 is the fixture's manual check; this receipt does not invoke a runner."
+        },
+        {
+          "section": "links",
+          "text": "T-1 covers TC-1 and CHK-1."
+        },
+        {
+          "section": "runs",
+          "text": "RUN-1 records scripted fixture-v1 observations, not a live stand."
+        },
+        {
+          "section": "results",
+          "text": "RUN-1: TC-1 matched the fixture expectation."
+        },
+        {
+          "section": "evidence",
+          "text": "OBS-1 from RUN-1: empty total 0 and one-item total 5 fixture units."
+        }
+      ],
+      "knowledge_given": []
+    },
+    {
+      "stage": "reds",
+      "rows": [
+        {
+          "section": "reds",
+          "empty_reason": "no failing fixture observation"
+        },
+        {
+          "section": "bugs",
+          "empty_reason": "no product defect asserted"
+        }
+      ],
+      "knowledge_given": []
+    },
+    {
+      "stage": "report",
+      "rows": [
+        {
+          "section": "results",
+          "text": "REQ-1 is supported by OBS-1 in the synthetic example only."
+        },
+        {
+          "section": "delivery",
+          "text": "Fixture report: CHK-1 matched the scripted empty-case expectation and its one-item control. No live product behavior was measured."
+        }
+      ],
+      "knowledge_given": []
+    }
+  ]
+}
