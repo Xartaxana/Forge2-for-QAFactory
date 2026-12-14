@@ -35,9 +35,16 @@ func commands() []command {
 		{"knowledge", "knowledge add | get | set | stale | list | applicable", project(knowledge.Run, false)},
 		{"journal", "journal tickets | refile --request <id> --to <ticket>", project(journal.Run, true)},
 		{"collect", "collect path | words", project(collect.Run, true)},
-		{"dashboard", "dashboard page [--input runs.json]", project(dashboard.Run, false)},
+		{"dashboard", dashboard.Usage, runDashboard},
 		{"story", "story start|next|resume | plan [--stage <id>] | next < prefix.json | replay < fixture.json | guide start|resume|advance", story},
 	}
+}
+
+func runDashboard(root string, args []string, out io.Writer) int {
+	if err := dashboard.CheckOperator(); err != nil {
+		return report(out, err, nil)
+	}
+	return project(dashboard.Run, false)(root, args, out)
 }
 
 func checkPages(root string, args []string, out io.Writer) int {

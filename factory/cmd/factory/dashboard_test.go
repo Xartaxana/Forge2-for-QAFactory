@@ -14,9 +14,12 @@ func TestDashboardSnapshot(t *testing.T) {
 	root, _ := fixture(t)
 	work := filepath.Join(".light-factory", "dashboard")
 	page := filepath.Join(work, "index.html")
-	for _, key := range []string{"FACTORY_KIND", "FACTORY_STORY"} {
-		t.Setenv(key, "worker")
+	for _, key := range []string{"FACTORY_KIND", "FACTORY_STORY", "FACTORY_GROUP", "FACTORY_STAGE", "FACTORY_AGENT", "FACTORY_ATTEMPT"} {
+		t.Setenv(key, "")
 		invoke(t, root, 1, "dashboard", "page")
+		if out := invoke(t, root, 1, "dashboard", "serve"); !strings.Contains(out, "terminal") {
+			t.Fatal("launch refusal must name the operator terminal")
+		}
 		if err := os.Unsetenv(key); err != nil {
 			t.Fatal(err)
 		}

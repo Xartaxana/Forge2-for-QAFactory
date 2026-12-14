@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"time"
 
 	"factory/tools/local"
 )
@@ -30,10 +31,27 @@ func place(s local.Store) error {
 	return nil
 }
 
+// CheckOperator gives dashboard callers a way out before the common
+// project guard. It does not substitute for the installed-copy checks.
+func CheckOperator() error {
+	for _, key := range []string{"FACTORY_KIND", "FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_STORY", "FACTORY_AGENT", "FACTORY_ATTEMPT"} {
+		if _, ok := os.LookupEnv(key); ok {
+			return errors.New("dashboard is for the operator: run it in your terminal outside a factory launch")
+		}
+	}
+	return nil
+}
+
 // Run never sends a price, usage, session identifier or file content to stdout.
 func Run(s local.Store, args []string, out io.Writer) error {
-	if _, set := os.LookupEnv("FACTORY_STORY"); set || s.Redact == nil {
+	if err := CheckOperator(); err != nil {
+		return err
+	}
+	if s.Redact == nil {
 		return errors.New("run the installed dashboard from a clean operator terminal")
+	}
+	if len(args) > 0 && args[0] == "serve" {
+		return serve(s, args[1:], out, time.Hour)
 	}
 	var name string
 	switch {
@@ -41,35 +59,49 @@ func Run(s local.Store, args []string, out io.Writer) error {
 	case len(args) == 3 && args[0] == "page" && args[1] == "--input" && args[2] != "":
 		name = args[2]
 	default:
-		return errors.New("usage: factory dashboard page [--input runs.json]")
+		return errors.New("usage: factory " + Usage)
 	}
-	if err := place(s); err != nil {
-		return fmt.Errorf("dashboard not built: %w", err)
-	}
-	err := s.Locked("dashboard/page", func() error { return renderPage(s, name) })
-	if err != nil {
+	if _, err := buildPage(s, name, true); err != nil {
 		return fmt.Errorf("dashboard update failed; verify the snapshot timestamp before using it: %w", err)
 	}
-	_, err = fmt.Fprintln(out, "Local snapshot: dashboard/index.html in the work folder. Keep this folder private.")
+	_, err := fmt.Fprintln(out, "Local snapshot: dashboard/index.html in the work folder. Keep this folder private.")
 	return err
 }
 
-func renderPage(s local.Store, name string) error {
-	c, err := loadCapture(s, name)
-	if err != nil {
-		return err
-	}
-	var html bytes.Buffer
-	if err = page.Execute(&html, build(s, c, name)); err != nil {
-		return errors.New("cannot render this snapshot; check the installed package")
-	}
+type pageView struct {
+	snapshot
+	Serve, Token, Nonce string
+}
+
+// Both modes use the same private directory, lock, bounded imports and
+// template. Only the explicit page command writes the offline snapshot.
+func buildPage(s local.Store, name string, offline bool) (v pageView, err error) {
 	if err = place(s); err != nil {
-		return err
+		return v, err
 	}
-	if err = s.Write("dashboard/index.html", html.Bytes()); err != nil {
-		return errors.New("cannot replace the local page; check the dashboard folder and retry")
-	}
-	return nil
+	err = s.Locked("dashboard/page", func() error {
+		c, e := loadCapture(s, name)
+		if e != nil {
+			return e
+		}
+		v.snapshot = build(s, c, name)
+		v.Serve = "factory dashboard serve"
+		if name != "" {
+			v.Serve += " --input " + name
+		}
+		if e = place(s); e != nil || !offline {
+			return e
+		}
+		var html bytes.Buffer
+		if e = page.Execute(&html, v); e != nil {
+			return errors.New("cannot render this snapshot; check the installed package")
+		}
+		if e = s.Write("dashboard/index.html", html.Bytes()); e != nil {
+			return errors.New("cannot replace the local page; check the dashboard folder and retry")
+		}
+		return nil
+	})
+	return v, err
 }
 
 var page = template.Must(template.New("cost").Parse(pageHTML))

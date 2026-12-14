@@ -1,14 +1,22 @@
 <!-- card: C4-6 -->
 # Cost pilot: compare imported usage for one story
 
-The Cost tab shows a reference price from the installed rate list, **not an invoice**. The browser never contacts a service. Nothing here starts a model, scans a home directory or proves that a comparison took place. Keep the [six-slot comparison plan](three-arm-pilot.md) separate: it contains no usage. Check conditions and run identities independently before comparing costs.
+The Cost tab shows a reference price from the installed rate list, **not an invoice**. The offline file needs no server. Optional refresh talks only to the local factory process. Nothing here starts a model, scans a home directory or proves that a comparison took place. Keep the [six-slot comparison plan](three-arm-pilot.md) separate: it contains no usage. Check conditions and run identities independently before comparing costs.
 
 ## Build the local page
 
 1. In a separate approved, sanitized analysis copy, follow [installation and the local probe](../../../factory/START.md). Use the installed executable in that folder from a clean operator terminal. Do not install the factory in the `free` control to collect data.
 2. Run `factory dashboard page` once. It creates `.light-factory/dashboard/` with its own `.gitignore` and an empty page. Confirm the whole folder is private and untracked; ignore rules do not protect files already tracked. Keep the exports, manifest and HTML out of commits, test results and uploads.
 3. Put `runs.json` and one authorized, sanitized `<id>.jsonl` per listed session directly in that dashboard folder. Do not point the command at raw chat histories. Match the session's pseudonymous ID exactly; keep request identifiers stable across resumed exports.
-4. Run `factory dashboard page --input runs.json` and open `.light-factory/dashboard/index.html`. Use the same command after updating the files, then reload. The file's Refresh control shows the command; there is no background server. The command without `--input` builds an empty page, not a refresh of imported data.
+4. Run `factory dashboard page --input runs.json` and open `.light-factory/dashboard/index.html`. Use the same command after updating the files, then reload. The file's Refresh control shows the command. Without `--input` both commands show an empty view, not a refresh of imported data.
+
+### Refresh in the browser
+
+Run `factory dashboard serve --input runs.json` in the same clean operator terminal. Open the printed `http://127.0.0.1:PORT/` on the same computer. Use a private, trusted machine: other local processes could read the page. Do not publish, proxy or share the listener. If you already use SSH, forward that same port on loopback only (`ssh -L 127.0.0.1:PORT:127.0.0.1:PORT user@host`).
+
+After replacing the sanitized files, select **Refresh**. The server rereads the selected manifest and exports. A browser reload alone shows the last successful view. On a failed refresh, correct the inputs and retry. The local view does not read or overwrite `index.html`. Use the `page` command separately for an updated offline file.
+
+The default `--port 0` chooses a free port; use `--port N` to request a specific one. Press Ctrl+C to stop the server. It also stops after one hour of inactivity (fixed for this pilot; an idle-time settings table is deferred). Reopen the printed address after each restart.
 
 Example manifest for three runs, one per arm. To cover the planned repeats, add another row per arm with fresh run and session IDs. Use one ticket and the same frozen story. A `factory` session can carry an optional stage ID only if the entire session belongs to that stage. For a guided session spanning several stages omit it: the run is shown without a guessed stage split.
 
@@ -37,3 +45,8 @@ Use short file-safe identifiers (ASCII letters or digits first, then letters, di
 - Cards show **totals**, not averages. Use the individual run rows to compare unequal repeat counts. Active time merges observed intervals capped at 120 seconds per gap within each session, not full elapsed time. A single timestamp does not measure a duration.
 - Within one run, resumed history counts once. An ID shared between runs is excluded everywhere and marks both runs incomplete. A missing file, unread row, missing rate or unknown usage is not a zero. Known portions and ranges remain labelled; different currencies are never added together.
 - The model, day, session and stage views regroup the same imports. They are not independent billing checks. There is no automatic journal attribution, host discovery, human-wait or top-tool measurement in this pilot. [Live verification remains open](../20261214-dashboard-pass/notes.md). Retain the original evidence privately; a page is not evidence that a flow launched or passed.
+
+Refresh was also exercised on an installed executable with a browser and
+synthetic usage: the button picked up a changed import without restarting
+the listener, and the offline HTML retained its original SHA-256. No bill
+or live provider usage was collected.
