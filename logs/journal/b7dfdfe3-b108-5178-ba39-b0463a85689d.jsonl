@@ -11,3 +11,5 @@
 {"ts": "2026-12-14T22:49:10Z", "task": "t-10272PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:a7de9722d0c2842f7 reviewed:ebb916e"}
 {"ts": "2026-12-14T22:49:10Z", "task": "t-10267PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:a0b2e60e918c8e2bf reviewed:ebb916e"}
 {"ts": "2026-12-14T22:49:10Z", "task": "t-10269PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:ac230f044aa579c78 reviewed:ebb916e"}
+{"ts": "2026-12-14T22:55:29Z", "task": "t-10269PGG", "event": "return", "by": "lead", "note": "critic verdict forge/specs/reviews/20261214-pr101-g3-story-kernel.md: record blocker, rows and exit_check fit_with_fixes; spot check: second schema reader rows/walk_data.go::readSchema present, exit_cli passes no issued list"}
+{"ts": "2026-12-14T22:55:29Z", "task": "t-10272PGG", "event": "return", "by": "lead", "note": "critic verdict forge/specs/reviews/20261214-pr101-g6-cost-measure.md: dashboard blocker (project rate road absent), arm.py and stand fit_with_fixes; spot check: price.go project basis branch present, loader accepts list_price only, no data/dashboard.yaml"}
