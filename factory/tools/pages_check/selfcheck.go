@@ -25,7 +25,7 @@ type Common struct {
 
 var pageHeading = regexp.MustCompile(`(?m)^## [^\r\n]+\r?$`)
 var nextHeading = regexp.MustCompile(`(?m)^#{1,6} [^\r\n]+\r?$`)
-var internalReference = regexp.MustCompile(`(?i)\b(?:(?:refs|slices|amend):[AD][0-9]+|(?:W|D|L|FR|AR|FH)-[0-9]+[A-Z]*|C[0-9]+-[0-9]+|(?:AGENTS|CLAUDE|COORDINATOR|BOOT|PRINCIPLES)\.md)\b|(?i)\bforge/`)
+var internalReference = regexp.MustCompile(`(?i)\b(?:(?:refs|slices|amend):[AD][0-9]+|(?:W|D|L|FR|AR|FH)-[0-9]+[A-Z]*|C[0-9]+-[0-9]+|(?:AGENTS|CLAUDE|COORDINATOR|BOOT|PRINCIPLES)\.md)\b|(?i)\bforge/|\b(?-i:X[1-7]|G[1-6]\.(?:[0-9]+|C|P)|D[1-4]|W1|OB\.1)\b|\b[A-Z][A-Z0-9._-]* \((?:exit|after the critic reads); [^\r\n]+\): [^\r\n]+ -- doors:`)
 
 // renderPage validates the handwritten self-check and replaces only the generated block.
 func renderPage(src string, common Common, criteria []string) (string, []string, error) {
@@ -49,14 +49,14 @@ func renderPage(src string, common Common, criteria []string) (string, []string,
 }
 
 func validateRenderInput(src string, common Common, criteria []string) error {
-	if common.SelfCheckOpen == "" || common.SelfCheckClose == "" || common.HowCheckedHead == "" {
-		return fmt.Errorf("missing common self-check or generated heading")
+	if len(common.CriticCriteria) == 0 {
+		return fmt.Errorf("missing common critic criteria")
 	}
 	if internalReference.MatchString(src) {
 		return fmt.Errorf("page contains an internal reference")
 	}
 	for _, line := range append(append([]string{common.HowCheckedHead, common.SelfCheckOpen, common.SelfCheckClose}, common.CriticCriteria...), criteria...) {
-		if line == "" || strings.ContainsAny(line, "\r\n") || internalReference.MatchString(line) {
+		if strings.TrimSpace(line) == "" || strings.ContainsAny(line, "\r\n") || internalReference.MatchString(line) {
 			return fmt.Errorf("invalid criterion or heading: %q", line)
 		}
 	}

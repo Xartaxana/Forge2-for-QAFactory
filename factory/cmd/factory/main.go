@@ -28,6 +28,7 @@ func commands() []command {
 	return []command{
 		{"version", "version", version},
 		{"pages_check", "pages_check [--write-how-checked]", checkPages},
+		{"rows", "rows walk [--pilot]", checkRows},
 		{"install", "install --digest | --project <folder> --trust-sha256 <approved digest> [--after-cut]", installPackage},
 		{"host_adapter", "host_adapter list | probe --profile <id> | probe_state | register --print", adapter},
 		{"context", "context --free [--story <ticket> | --request <id>]", freeContext},
@@ -35,7 +36,7 @@ func commands() []command {
 		{"journal", "journal tickets | refile --request <id> --to <ticket>", project(journal.Run, true)},
 		{"collect", "collect path | words", project(collect.Run, true)},
 		{"dashboard", "dashboard page [--input runs.json]", project(dashboard.Run, false)},
-		{"story", "story start|next|resume | plan | next < prefix.json | replay < fixture.json | guide start|resume|advance", story},
+		{"story", "story start|next|resume | plan [--stage <id>] | next < prefix.json | replay < fixture.json | guide start|resume|advance", story},
 	}
 }
 

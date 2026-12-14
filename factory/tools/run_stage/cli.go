@@ -1,4 +1,4 @@
-// card: C4-1, A27
+// card: C2-1, C4-1, A27
 
 package runstage
 
@@ -18,6 +18,8 @@ const reportCondition = "report needs one concrete fixture report in delivery"
 // It never uses project data, executes commands, or launches a host.
 func Run(root string, args []string, in io.Reader, out io.Writer) error {
 	switch {
+	case len(args) == 3 && args[0] == "plan" && args[1] == "--stage":
+		return previewStage(root, args[2], out)
 	case slices.Equal(args, []string{"plan"}):
 		return printPlan(root, out)
 	case slices.Equal(args, []string{"replay"}):
@@ -25,8 +27,32 @@ func Run(root string, args []string, in io.Reader, out io.Writer) error {
 	case slices.Equal(args, []string{"next"}):
 		return next(root, in, out)
 	default:
-		return errors.New("usage: factory story plan | next < prefix.json | replay < fixture.json")
+		return errors.New("usage: factory story plan [--stage <id>] | next < prefix.json | replay < fixture.json")
 	}
+}
+
+// previewStage never passes the static rows to a mover or evaluates a gate.
+func previewStage(root, id string, out io.Writer) error {
+	stages, err := rows.Preview(root)
+	if err != nil {
+		return err
+	}
+	for i, stage := range stages {
+		if stage.ID != id {
+			continue
+		}
+		lines, err := guidance(root, stages[:i+1], true)
+		if err != nil {
+			return err
+		}
+		value := struct {
+			Mode     string     `json:"mode"`
+			Stage    rows.Stage `json:"stage"`
+			Guidance []string   `json:"guidance"`
+		}{"preview only: no host launch or gate evaluation", stage, lines}
+		return json.NewEncoder(out).Encode(value)
+	}
+	return errors.New("unknown story stage; see factory story plan for stage IDs")
 }
 
 func printPlan(root string, out io.Writer) error {

@@ -19,43 +19,19 @@ import (
 	"factory/tools/knowledge"
 	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
+	"factory/tools/rows"
 )
 
 func readAssignment(root string) (string, error) {
-	assignmentsPath := filepath.Join(root, "data", "assignments.yaml")
-	data, err := os.ReadFile(assignmentsPath)
+	items, err := rows.ReadAssignments(root)
 	if err != nil {
-		return "", fmt.Errorf("read assignments %s: %w", assignmentsPath, err)
+		return "", err
 	}
-	if !utf8.Valid(data) {
-		return "", fmt.Errorf("assignments %s is not UTF-8", assignmentsPath)
+	assignment, found := rows.FindAssignment(items, "free", "")
+	if !found {
+		return "", errors.New("assignments.yaml (C3-2): missing free assignment")
 	}
-	var assignments struct {
-		Schema string `json:"schema"`
-		Rows   []struct {
-			Kind  string          `json:"kind"`
-			Stage json.RawMessage `json:"stage"`
-			Text  string          `json:"text"`
-		} `json:"rows"`
-	}
-	if err := json.Unmarshal(data, &assignments); err != nil {
-		return "", fmt.Errorf("parse assignments %s: %w", assignmentsPath, err)
-	}
-	if assignments.Schema != "assignments/1" {
-		return "", fmt.Errorf("invalid assignments schema in %s", assignmentsPath)
-	}
-	assignment := ""
-	count := 0
-	for _, row := range assignments.Rows {
-		if row.Kind == "free" && bytes.Equal(bytes.TrimSpace(row.Stage), []byte("null")) {
-			count++
-			assignment = row.Text
-		}
-	}
-	if count != 1 || strings.TrimSpace(assignment) == "" {
-		return "", fmt.Errorf("assignments %s must have exactly one nonempty free row with null stage", assignmentsPath)
-	}
-	return assignment, nil
+	return assignment.Text, nil
 }
 
 // ValidArgs reports whether args select a free context and at most one ticket option.

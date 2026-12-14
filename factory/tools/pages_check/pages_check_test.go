@@ -5,6 +5,7 @@ package pagescheck
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -76,6 +77,8 @@ func TestRun(t *testing.T) {
 		{"missing self check", "self-check", func(i *Index, p *string) { *p = strings.Replace(*p, "Ask yourself:", "", 1) }},
 		{"internal criterion", "invalid criterion", func(i *Index, p *string) { i.Pages[0].CriticCriteria = []string{"refs:A1"} }},
 		{"internal action", "internal reference", func(i *Index, p *string) { i.Actions[0].Text = "see forge/rules" }},
+		{"embedded gate", "internal reference", func(i *Index, p *string) { *p += "OTHER.1 (exit; row_or_empty): absent -- doors: record" }},
+		{"shared gate id", "internal reference", func(i *Index, p *string) { *p += "Complete X7." }},
 		{"decision id", "internal reference", func(i *Index, p *string) { *p += "See D-68ROH." }},
 		{"worker rules", "internal reference", func(i *Index, p *string) { *p += "See CLAUDE.md." }},
 	}
@@ -97,6 +100,23 @@ func TestRun(t *testing.T) {
 		})
 	}
 	t.Run("output failure", checkOutputFailure)
+	t.Run("two pages", checkDuplicateHomes)
+}
+
+// Expected from C2-1 K2: identify both conflicting pages.
+func checkDuplicateHomes(t *testing.T) {
+	root, idx, page := fixture(t)
+	second := idx.Pages[0]
+	second.ID, second.File = "two", "factory/craft/two.md"
+	idx.Pages = append(idx.Pages, second)
+	save(t, root, idx)
+	if err := os.WriteFile(filepath.Join(root, "craft/two.md"), []byte(page), 0644); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if Run(root, false, &out) != 1 || !strings.Contains(out.String(), "refs:A1 has multiple homes: page one, page two") {
+		t.Fatal("duplicate not attributed to both pages", out.String())
+	}
 }
 
 func checkOutputFailure(t *testing.T) {
@@ -175,7 +195,7 @@ func TestWriteValidationAndWarning(t *testing.T) {
 		t.Fatal(err)
 	}
 	out.Reset()
-	if Run(root, false, &out) != 0 || !strings.Contains(out.String(), "missing section: Examples") {
+	if Run(root, false, &out) != 0 || !strings.Contains(out.String(), "page one: missing section: Examples") {
 		t.Fatal(out.String())
 	}
 }
@@ -207,5 +227,84 @@ func TestShippedIndex(t *testing.T) {
 	var out bytes.Buffer
 	if Run("../..", false, &out) != 0 {
 		t.Fatal(out.String())
+	}
+}
+
+// Expected from C2-1 K4 and F212: a bad index cannot erase the shared block.
+func TestCannotEraseCriteria(t *testing.T) {
+	root, idx, page := fixture(t)
+	for _, tc := range []struct{ common, page []string }{
+		{nil, idx.Pages[0].CriticCriteria},
+		{[]string{}, idx.Pages[0].CriticCriteria},
+		{[]string{"  "}, idx.Pages[0].CriticCriteria},
+		{idx.Common.CriticCriteria, []string{" "}},
+	} {
+		idx.Common.CriticCriteria, idx.Pages[0].CriticCriteria = tc.common, tc.page
+		save(t, root, idx)
+		var out bytes.Buffer
+		if Run(root, true, &out) != 1 || !strings.Contains(out.String(), "page one:") {
+			t.Fatal("invalid criteria accepted", out.String())
+		}
+		got, err := os.ReadFile(filepath.Join(root, "craft/one.md"))
+		if err != nil || string(got) != page {
+			t.Fatal("failed generation rewrote the page", err)
+		}
+	}
+}
+
+// Expected from C2-1 K4/K6, A27 and frame 2c: every present X rule,
+// precise phase and remedy; a broken table cannot mean "not built".
+func TestGateTable(t *testing.T) {
+	root, _, _ := fixture(t)
+	if _, err := ReadGateRules(root); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("missing gate table not distinguished", err)
+	}
+	lines, err := DueLines(nil, nil, nil)
+	if err != nil || len(lines) != 1 || lines[0] != "gate rows: none yet" {
+		t.Fatal(lines, err)
+	}
+	const row = `{"id":"D1","when":"after_critic","checks":"doc_seen","debt":"changed report","door":"restore the reviewed bytes"}`
+	const prefix = `{"schema":"gate-rules/1","rows":[`
+	write := func(content string) ([]GateRule, error) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(root, gateFile), []byte(content), 0600); err != nil {
+			t.Fatal(err)
+		}
+		return ReadGateRules(root)
+	}
+	for _, bad := range []string{
+		"{", prefix + "]}", prefix + row + "," + row + "]}",
+		prefix + strings.Replace(row, "after_critic", "later", 1) + "]}",
+		prefix + strings.Replace(row, "D1", "X7", 1) + "]}",
+		prefix + strings.Replace(row, "changed report", " ", 1) + "]}",
+	} {
+		if got, err := write(bad); got != nil || err == nil || errors.Is(err, os.ErrNotExist) {
+			t.Fatal("bad table accepted or reported as absent", got, err)
+		}
+	}
+	table := prefix + row + `,{"id":"W1","when":"ci","checks":"walk","debt":"no reader","door":"fix the stage"}`
+	for i := 1; i <= 7; i++ {
+		table += fmt.Sprintf(`,{"id":"X%d","when":"exit","checks":"predicate","debt":"missing row","door":"supply a row"}`, i)
+	}
+	rules, err := write(table + "]}")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines, err = DueLines(rules, []string{"D1"}, []string{"checks"})
+	if err != nil || len(lines) != 9 || strings.Count(strings.Join(lines, "\n"), "A rule marked after the critic reads") != 1 {
+		t.Fatal("wrong number of due rows or headings", lines, err)
+	}
+	if lines[1] != "D1 (after the critic reads; doc_seen): changed report -- doors: restore the reviewed bytes" {
+		t.Fatal(lines[1])
+	}
+	for i := 1; i <= 7; i++ {
+		if !strings.HasPrefix(lines[i+1], fmt.Sprintf("X%d (exit; predicate): missing row -- doors: supply a row", i)) {
+			t.Fatal("missing implied rule", i, lines)
+		}
+	}
+	for _, id := range []string{"absent", "W1"} {
+		if got, err := DueLines(rules, []string{id}, nil); err == nil || got != nil {
+			t.Fatal("bad exit silently accepted", id)
+		}
 	}
 }

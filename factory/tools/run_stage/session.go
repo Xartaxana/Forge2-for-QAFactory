@@ -155,7 +155,7 @@ func (q storySession) view(d savedStory) (savedView, error) {
 	stage := q.stages[n]
 	v.Status, v.Stage, v.Inputs = "open", &stage, inputs(sheet, stage)
 	v.UntrustedKnowledge, v.KnowledgeGiven = d.UntrustedKnowledge, d.KnowledgeGiven
-	v.Guidance, err = guidance(q.store.Package, stage, d.Route == "none")
+	v.Guidance, err = guidance(q.store.Package, q.stages[:n+1], d.Route == "none")
 	return v, err
 }
 
