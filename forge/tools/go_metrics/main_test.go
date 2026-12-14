@@ -53,6 +53,19 @@ func TestJudgeBoundaries(t *testing.T) {
 	if n, err := run("func() { "+strings.Repeat("if true {} ;", 15)+" }()", row(100, 100)); err != nil || n != 1 {
 		t.Fatalf("nested decisions must count toward their parent: %d %v", n, err)
 	}
+	// Hand count of every decision arm of complexity(): base 1; the if, && and
+	// || are 3; the range is 1; `case 1` and `case 2, 3` are 2 while default
+	// adds nothing; the select case is 1 while its default adds nothing.
+	// 1 + 3 + 1 + 2 + 1 = 8, so a ceiling of 7 reports exactly "cyclomatic 8 > 7".
+	arms := "a, b := 1, 2; c := make(chan int); if a > 0 && b > 0 || a < 0 {}; for i := range []int{1} { _ = i }; " +
+		"switch a { case 1: case 2, 3: default: }; select { case <-c: default: }"
+	tight := write("tight.json", `{"rows":{"crap_limit":{"unit":"limit","ceiling":20},"go_cyclomatic":{"unit":"limit","ceiling":7},"go_coverage":{"unit":"limit","floor":85}}}`)
+	write("main.go", "package main\nfunc f() { "+arms+" }\n")
+	write("cover.out", row(100, 100))
+	var armsOut bytes.Buffer
+	if n, err := judge(root, profile, tight, &armsOut); err != nil || n != 1 || !strings.Contains(armsOut.String(), "f cyclomatic 8 > 7") {
+		t.Fatalf("each decision arm counts once: %d %v %s", n, err, &armsOut)
+	}
 	// A fully covered 95-statement sibling keeps the aggregate above the
 	// floor. The uncovered function alone fails CRAP (5 + 25 = 30).
 	write("main.go", "package main\nfunc risky() { "+strings.Repeat("if true {} ;", 4)+" }\nfunc safe() { println(1) }\n")

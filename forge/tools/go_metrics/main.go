@@ -245,66 +245,88 @@ func exceedsCRAP(c, covered, total, ceiling int) bool {
 	return lhs.Cmp(rhs) > 0
 }
 
-func judge(root, profile, budget string, out io.Writer) (int, error) {
+// attribute sums the coverage blocks that start inside fn's body.
+func attribute(fn function, bs []block) (count, all, hit int) {
+	for _, b := range bs {
+		if before(b.start, fn.start) || !before(b.start, fn.end) {
+			continue
+		}
+		count++
+		all += b.statements
+		if b.count > 0 {
+			hit += b.statements
+		}
+	}
+	return count, all, hit
+}
+
+func load(root, profile, budget string) (limits, map[string][]block, []string, error) {
 	lim, err := readLimits(budget)
 	if err != nil {
-		return 0, err
+		return lim, nil, nil, err
 	}
 	module, err := moduleName(root)
 	if err != nil {
-		return 0, err
+		return lim, nil, nil, err
 	}
 	blocks, err := readProfile(profile, module)
 	if err != nil {
-		return 0, err
+		return lim, nil, nil, err
 	}
 	files, err := sourceFiles(root)
+	if err == nil && len(files) == 0 {
+		err = errors.New("no Go source files")
+	}
+	return lim, blocks, files, err
+}
+
+// judgeFile scores one source file against its profile blocks.
+func judgeFile(root, file string, bs []block, exists bool, lim limits) (findings []string, total, covered int, err error) {
+	fns, err := functions(filepath.Join(root, filepath.FromSlash(file)))
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	if !exists && len(fns) > 0 {
+		return nil, 0, 0, fmt.Errorf("coverage missing for %s", file)
+	}
+	for _, b := range bs {
+		total += b.statements
+		if b.count > 0 {
+			covered += b.statements
+		}
+	}
+	for _, fn := range fns {
+		count, all, hit := attribute(fn, bs)
+		if count == 0 && fn.nonempty {
+			return nil, 0, 0, fmt.Errorf("coverage missing for %s::%s", file, fn.name)
+		}
+		if fn.complexity > lim.cyclomatic {
+			findings = append(findings, fmt.Sprintf("%s::%s cyclomatic %d > %d", file, fn.name, fn.complexity, lim.cyclomatic))
+		}
+		if exceedsCRAP(fn.complexity, hit, all, lim.crap) {
+			findings = append(findings, fmt.Sprintf("%s::%s crap %.12g > %d (complexity %d, covered %d/%d)", file, fn.name, score(fn.complexity, hit, all), lim.crap, fn.complexity, hit, all))
+		}
+	}
+	return findings, total, covered, nil
+}
+
+func judge(root, profile, budget string, out io.Writer) (int, error) {
+	lim, blocks, files, err := load(root, profile, budget)
 	if err != nil {
 		return 0, err
-	}
-	if len(files) == 0 {
-		return 0, errors.New("no Go source files")
 	}
 	var findings []string
 	total, covered := 0, 0
 	for _, file := range files {
-		fns, err := functions(filepath.Join(root, filepath.FromSlash(file)))
+		bs, exists := blocks[file]
+		found, t, c, err := judgeFile(root, file, bs, exists, lim)
 		if err != nil {
 			return 0, err
 		}
-		bs, exists := blocks[file]
-		if !exists && len(fns) > 0 {
-			return 0, fmt.Errorf("coverage missing for %s", file)
-		}
 		delete(blocks, file)
-		for _, b := range bs {
-			total += b.statements
-			if b.count > 0 {
-				covered += b.statements
-			}
-		}
-		for _, fn := range fns {
-			all, hit, count := 0, 0, 0
-			for _, b := range bs {
-				if !before(b.start, fn.start) && before(b.start, fn.end) {
-					count++
-					all += b.statements
-					if b.count > 0 {
-						hit += b.statements
-					}
-				}
-			}
-			if count == 0 && fn.nonempty {
-				return 0, fmt.Errorf("coverage missing for %s::%s", file, fn.name)
-			}
-			if fn.complexity > lim.cyclomatic {
-				findings = append(findings, fmt.Sprintf("%s::%s cyclomatic %d > %d", file, fn.name, fn.complexity, lim.cyclomatic))
-			}
-			value := score(fn.complexity, hit, all)
-			if exceedsCRAP(fn.complexity, hit, all, lim.crap) {
-				findings = append(findings, fmt.Sprintf("%s::%s crap %.12g > %d (complexity %d, covered %d/%d)", file, fn.name, value, lim.crap, fn.complexity, hit, all))
-			}
-		}
+		findings = append(findings, found...)
+		total += t
+		covered += c
 	}
 	if len(blocks) != 0 {
 		return 0, fmt.Errorf("coverage contains unknown source files: %v", blocks)
