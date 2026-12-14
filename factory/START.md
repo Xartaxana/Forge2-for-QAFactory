@@ -35,7 +35,11 @@ Use the trusted package. `factory story plan` prints the shipped six-stage order
 
 The mover passes only the declared rows to the next stage; the final stage must supply one concrete fixture report in `delivery`. The receipt is `unmeasured`: it proves local wiring only, not a harness launch, delivery, or agent effectiveness. These commands do not execute project code, write a story record, install hooks, or publish anything. Use synthetic data only.
 
-`factory story start` still refuses with `no_move: host_launch`. A successful rehearsal does not change host permissions, close C4-1 or A27, or replace the free-request comparison. `context --free --story <ticket>` remains a free request with a ticket.
+## Standard story launch: unavailable on shipped profiles
+
+`factory story start --story QA-1 --route story --mode comparison --goal "Check the empty basket total"` is the code-driven pilot entry. It does not silently switch to guided or replay. It returns `no_move: host_launch` in the shipped CLI: neither host profile has an independently verified launch integration. The synthetic marker does not grant this ability.
+
+The integration test drives the same entry with a disposable test-only performer: `start` launches the first step, each `next --story QA-1 --mode comparison --stage <expected>` launches at most one more, and `resume --story QA-1 --mode comparison` only inspects the saved result. It never retries an unresolved launch. This tests dispatch and handoff, not a live host, full gate enforcement (including W1), or a scoreable comparison. `context --free --story <ticket>` remains a free request with a ticket.
 
 ## Work through a story in a guided session
 

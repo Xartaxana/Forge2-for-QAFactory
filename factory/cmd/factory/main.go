@@ -15,7 +15,6 @@ import (
 	"factory/tools/journal"
 	"factory/tools/knowledge"
 	pagescheck "factory/tools/pages_check"
-	runstage "factory/tools/run_stage"
 )
 
 type command struct {
@@ -34,15 +33,8 @@ func commands() []command {
 		{"knowledge", "knowledge add | get | set | stale | list | applicable", project(knowledge.Run, false)},
 		{"journal", "journal tickets | refile --request <id> --to <ticket>", project(journal.Run, true)},
 		{"collect", "collect path | words", project(collect.Run, true)},
-		{"story", "story plan | next < prefix.json | replay < fixture.json | guide start|resume|advance", story},
+		{"story", "story start|next|resume | plan | next < prefix.json | replay < fixture.json | guide start|resume|advance", story},
 	}
-}
-
-func story(root string, args []string, out io.Writer) int {
-	if len(args) > 0 && args[0] == "guide" {
-		return project(storyGuide, true)(root, args[1:], out)
-	}
-	return report(out, runstage.Run(root, args, os.Stdin, out), nil)
 }
 
 func checkPages(root string, args []string, out io.Writer) int {

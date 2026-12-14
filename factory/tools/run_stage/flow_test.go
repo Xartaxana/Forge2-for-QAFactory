@@ -133,7 +133,7 @@ func TestPlanAndEntryBoundaries(t *testing.T) {
 	if err := Run(shippedRoot, []string{"plan"}, nil, closedWriter{}); err == nil {
 		t.Fatal("discarded write failure")
 	}
-	if err := Run("", []string{"start"}, nil, &out); err == nil || !strings.Contains(err.Error(), "no_move: host_launch") {
+	if err := Run("", []string{"start"}, nil, &out); err == nil || !strings.Contains(err.Error(), "usage:") {
 		t.Fatal(err)
 	}
 	if err := Run("", nil, nil, &out); err == nil {

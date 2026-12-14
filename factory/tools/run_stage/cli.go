@@ -24,8 +24,6 @@ func Run(root string, args []string, in io.Reader, out io.Writer) error {
 		return replay(root, in, out)
 	case slices.Equal(args, []string{"next"}):
 		return next(root, in, out)
-	case len(args) > 0 && args[0] == "start":
-		return errors.New("no_move: host_launch; standard story launch is unproven; use factory story plan or a synthetic replay")
 	default:
 		return errors.New("usage: factory story plan | next < prefix.json | replay < fixture.json")
 	}

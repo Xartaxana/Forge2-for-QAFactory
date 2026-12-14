@@ -18,12 +18,13 @@ import (
 	"factory/tools/rows"
 )
 
-// This pilot format is not record/1. Neither progress nor a local report
-// proves a launch, a permission, an independent review or a delivery.
+// Neither pilot format is record/1. The binding prevents a guided
+// record from being read as standard or reused under another mode.
 type storyBinding struct {
 	Schema        string `json:"schema"`
 	Story         string `json:"story"`
 	PackageSHA256 string `json:"package_sha256"`
+	ProjectSHA256 string `json:"project_sha256,omitempty"`
 	storyRoute
 }
 
@@ -67,7 +68,7 @@ func openStory(s local.Store, id string) (storySession, error) {
 		return q, err
 	}
 	route := storyRoute{Route: "none", Follows: "story", Mode: "live", Decision: "agent_path", HostLaunch: "unproven"}
-	pin := storyBinding{"story-guided/1", canonical, s.ApprovedDigest, route}
+	pin := storyBinding{Schema: "story-guided/1", Story: canonical, PackageSHA256: s.ApprovedDigest, storyRoute: route}
 	return storySession{s, "stories/" + canonical + "/record.yaml", pin, stages}, nil
 }
 
@@ -89,20 +90,20 @@ func (q storySession) read() (savedStory, error) {
 	var r savedRecord
 	data, err := q.store.ReadBounded(q.path, savedLimit)
 	if errors.Is(err, local.ErrReadLimit) {
-		return savedStory{}, errors.New("record exceeds the guided pilot limit of 8 MiB; restore the original record")
+		return savedStory{}, errors.New("record exceeds the story pilot limit of 8 MiB; restore the original record")
 	}
 	if err != nil {
-		return savedStory{}, errors.New("cannot read the story; check the ID and restore its guided record if missing")
+		return savedStory{}, errors.New("cannot read the story; check the ID and restore its story record if missing")
 	}
 	if err := q.store.Check(string(data)); err != nil {
 		return savedStory{}, err
 	}
 	if local.DecodeJSON(data, &r) != nil || r.storyBinding != q.binding || r.Steps == nil {
-		return savedStory{}, errors.New("wrong guided record or package; use the original story and its approved package")
+		return savedStory{}, errors.New("wrong record, mode or package; use the original story and its approved package")
 	}
 	sum, err := r.checksum()
 	if err != nil || sum != r.ContentSHA256 {
-		return savedStory{}, errors.New("story contents changed; restore the original guided record")
+		return savedStory{}, errors.New("story contents changed; restore the original story record")
 	}
 	return r.savedStory, nil
 }
@@ -117,13 +118,16 @@ func (q storySession) save(d savedStory) error {
 		return err
 	}
 	if len(data) > savedLimit {
-		return errors.New("guided record would exceed 8 MiB; use references for large material")
+		return errors.New("story record would exceed 8 MiB; use references for large material")
 	}
 	if err := q.store.Check(string(data)); err != nil {
 		return err
 	}
 	return q.store.Write(q.path, data)
 }
+
+// All story paths share the existing lock name because they share the file.
+func storyLock(id string) string { return "guided-" + strings.ToLower(id) }
 
 type storyChange func(storySession) (savedStory, error)
 
@@ -132,7 +136,7 @@ type storyChange func(storySession) (savedStory, error)
 func changeStory(s local.Store, id string, out io.Writer, change storyChange) error {
 	var result savedView
 	var written bool
-	err := s.Locked("guided-"+strings.ToLower(id), func() error {
+	err := s.Locked(storyLock(id), func() error {
 		q, err := openStory(s, id)
 		if err != nil {
 			return err

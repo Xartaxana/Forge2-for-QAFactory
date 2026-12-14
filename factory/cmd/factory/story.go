@@ -35,3 +35,32 @@ func storyGuide(s local.Store, args []string, out io.Writer) error {
 func guideUsage() error {
 	return errors.New("usage: factory story guide start --story <id> --goal <words> | resume --story <id> | advance --story <id> < stage.json")
 }
+
+// Neither shipped profile currently provides a verified integration.
+func story(root string, args []string, out io.Writer) int {
+	return storyWithHost(nil, root, args, out)
+}
+
+func storyWithHost(host runstage.StageHost, root string, args []string, out io.Writer) int {
+	if len(args) > 0 {
+		standard := func() int {
+			if host == nil {
+				return report(out, runstage.Standard(local.Store{}, nil, args, out), nil)
+			}
+			return project(func(s local.Store, args []string, out io.Writer) error {
+				return runstage.Standard(s, host, args, out)
+			}, true)(root, args, out)
+		}
+		switch args[0] {
+		case "guide":
+			return project(storyGuide, true)(root, args[1:], out)
+		case "start", "resume":
+			return standard()
+		case "next":
+			if len(args) > 1 {
+				return standard()
+			}
+		}
+	}
+	return report(out, runstage.Run(root, args, os.Stdin, out), nil)
+}

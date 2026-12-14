@@ -26,6 +26,7 @@ type savedStory struct {
 	UntrustedKnowledge string        `json:"untrusted_knowledge"`
 	KnowledgeGiven     []string      `json:"knowledge_given"`
 	Steps              []stageOutput `json:"steps"`
+	Pending            string        `json:"pending,omitempty"`
 }
 
 type savedView struct {
@@ -42,6 +43,7 @@ type savedView struct {
 	Report             string       `json:"report,omitempty"`
 	ReportSHA256       string       `json:"report_sha256,omitempty"`
 	Delivery           string       `json:"delivery,omitempty"`
+	Pending            string       `json:"pending,omitempty"`
 }
 
 // StartSaved pins the goal and the knowledge actually given to each stage.
@@ -60,7 +62,7 @@ func StartSaved(s local.Store, id, goal string, out io.Writer) error {
 			return savedStory{}, errors.New("story already exists or is inaccessible; use factory story guide resume --story <id> or choose another ID")
 		}
 		context, ids, err := knowledge.ContextWithIDs(s)
-		return savedStory{q.binding, goal, context, ids, []stageOutput{}}, err
+		return savedStory{storyBinding: q.binding, Goal: goal, UntrustedKnowledge: context, KnowledgeGiven: ids, Steps: []stageOutput{}}, err
 	})
 }
 
@@ -131,6 +133,16 @@ func (q storySession) view(d savedStory) (savedView, error) {
 		return v, err
 	}
 	v = savedView{storyRoute: d.storyRoute, Path: "guided", Story: d.Story, Goal: d.Goal, Inputs: []record.Row{}, KnowledgeGiven: []string{}}
+	if d.Route == "story" {
+		v.Path = "standard_pilot"
+	}
+	if d.Pending != "" {
+		if d.Route != "story" || n >= len(q.stages) || q.stages[n].ID != d.Pending {
+			return savedView{}, errors.New("invalid unsettled launch in saved story")
+		}
+		v.Status, v.Pending = "stopped", d.Pending
+		return v, nil
+	}
 	if n == len(q.stages) {
 		v.Report = fixtureReport(sheet.Read([]string{"delivery"}))
 		if v.Report == "" {
@@ -143,7 +155,7 @@ func (q storySession) view(d savedStory) (savedView, error) {
 	stage := q.stages[n]
 	v.Status, v.Stage, v.Inputs = "open", &stage, inputs(sheet, stage)
 	v.UntrustedKnowledge, v.KnowledgeGiven = d.UntrustedKnowledge, d.KnowledgeGiven
-	v.Guidance, err = guidance(q.store.Package, stage)
+	v.Guidance, err = guidance(q.store.Package, stage, d.Route == "none")
 	return v, err
 }
 

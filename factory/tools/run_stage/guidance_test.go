@@ -19,7 +19,7 @@ func TestGuidanceFromShippedRows(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, stage := range stages {
-		lines, err := guidance(shippedRoot, stage)
+		lines, err := guidance(shippedRoot, stage, true)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -53,7 +53,7 @@ func TestGuidanceRejectsMissingPage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, err := guidance(root, stages[0]); err == nil || got != nil {
+	if got, err := guidance(root, stages[0], true); err == nil || got != nil {
 		t.Fatalf("guidance with missing craft: %v, %v", got, err)
 	}
 }
