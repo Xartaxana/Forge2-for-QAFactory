@@ -7,7 +7,7 @@ import sys
 import ratchets
 import suppress_ratchet
 
-ROOTS = ("forge/tools", "forge/hooks", "measure/tools")
+ROOTS = ("forge/tools", "forge/hooks", "forge/board", "measure/tools")
 CONFIDENCE = 60
 SPEC = ratchets.Spec("forge/baselines/vulture.json", scope=ratchets.globs(ROOTS))
 
