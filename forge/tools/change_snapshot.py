@@ -20,14 +20,14 @@ class SnapshotError(ValueError):
         self.code = code
 
 
-def _object(pairs):
+def _object(pairs, max_fields):
     # Neither a snapshot nor a check has more than four fields. Bound the duplicate scan first.
-    if len(pairs) > 4:
-        raise ValueError("outside snapshot width")
+    if len(pairs) > max_fields:
+        raise ValueError("outside input width")
     return ratchets.one_object(pairs)
 
 
-def _check_depth(text):
+def _check_depth(text, max_depth):
     # The deepest input is delta -> snapshot -> checks -> check -> link array.
     # Reject deeper JSON before Python's version-dependent decoder recursion limit.
     depth, quoted = 0, False
@@ -37,23 +37,23 @@ def _check_depth(text):
             quoted = not quoted
         elif not quoted:
             depth += 1 if symbol in ("{", "[") else -1
-            if not 0 <= depth <= 5:
-                raise ValueError("outside snapshot depth")
+            if not 0 <= depth <= max_depth:
+                raise ValueError("outside input depth")
 
 
-def read_json(stream):
+def read_json(stream, *, max_bytes=MAX_BYTES, max_depth=5, max_fields=4):
     try:
-        raw = stream.read(MAX_BYTES + 1)
+        raw = stream.read(max_bytes + 1)
     except OSError:
         raise SnapshotError("input_unreadable") from None
-    if len(raw) > MAX_BYTES:
+    if len(raw) > max_bytes:
         raise SnapshotError("input_too_large")
     if not raw.strip():
         raise SnapshotError("missing_input")
     try:
         text = raw.decode("utf-8")
-        _check_depth(text)
-        return json.loads(text, object_pairs_hook=_object, parse_constant=ratchets.no_constant)
+        _check_depth(text, max_depth)
+        return json.loads(text, object_pairs_hook=lambda pairs: _object(pairs, max_fields), parse_constant=ratchets.no_constant)
     except (ValueError, RecursionError):
         raise SnapshotError("invalid_json") from None
 
@@ -63,8 +63,13 @@ def _require(condition):
         raise SnapshotError("invalid_snapshot")
 
 
+def valid_id(value, max_length=128):
+    """An opaque, bounded label only, never a path or a command."""
+    return isinstance(value, str) and len(value) <= max_length and ID.fullmatch(value) is not None
+
+
 def _unique(key, seen, code):
-    _require(isinstance(key, str) and ID.fullmatch(key))
+    _require(valid_id(key))
     if key in seen:
         raise SnapshotError(code)
     seen.add(key)

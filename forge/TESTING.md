@@ -30,6 +30,8 @@ Card C1-6 (amended by B8). Rule text for workers; each rule is stated once.
    `forge/tests/` lands.
 
 Layer-3 functions (one table each; the Lead adds a line):
+- `fork_assist.analyze_fork` (optional B11 hint): evidence availability × whether the result changes a choice × reversible technical work versus an owner decision × admissible probe shape.
+- `stuck_assist.analyze_stuck` (optional B11 hint): distinct ordered attempts × terminal result and symptom/approach pair × optional diagnostic.
 - `worklist.unclosed_cards` (L-438PKP): the join of a dispatch's node, its accept, an open task of that node and the card's history dates; rows by those combinations.
 
 Kept outside the layers (a table that fits no layer, kept by the Lead with its reason; `budgets.json` row `layer3_kept`

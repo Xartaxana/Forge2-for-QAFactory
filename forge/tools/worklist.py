@@ -12,7 +12,7 @@ worklist.py set L-n [--state S] [--probe-action A --probe-who W | --redecide D] 
     [--for F] [--priority P] [--release R] [--note N] [--take-over --reason R] [--title-ru T] [--note-ru N] [--feature F]
     [--milestones K[,K]|none] [--doc PATH|none] [--stage S] [--question -] [--resolve TEXT] [--before ID | --after ID]
 worklist.py owner-set L-n [--priority P1|P2|P3|none] [--release yes|no] [--milestones K[,K]|none] [--before ID | --after ID] (--word W-n | --by pane)
-worklist.py list [--topic] [--kind] [--state] [--for] [--all] [--grep T] | view [--json] [--for W] [--release] [--experimental-next-move on|off] | line
+worklist.py list [--topic] [--kind] [--state] [--for] [--all] [--grep T] | view [--json] [--for W] [--release] [--experimental-next-move on|off] [--assist-stdin] | line
 worklist.py check [--base REF] | reseal --reason R | ids | unclosed (the cards to close or note)
 worklist.py release-preview [--include L-n] [--exclude L-n] [--now L-n] [--json] (read-only; repeat flags for more cards)
 Common: --root D (default: this checkout), --session ID (else FORGE_SESSION). Exit: 0 done, 1 check red, 2 refused or cannot
@@ -1096,7 +1096,8 @@ def hint_review(rec, card, refs):
     if checks:
         return checks
     if card["stage"] == "idea" or card["kind"] == "idea":
-        return ["clarify the intended outcome"]
+        return ["clarify the intended outcome",
+                "consider the new-idea spike question in forge/specs/reports/20261214-adaptive-workflow-comparison.md#evidence-when-shaping-a-new-idea"]
     if refs:
         return ["look for acceptance criteria in the document" if refs[0].startswith("forge/") else "verify the scope of the linked records"]
     return ["identify the expected result and a narrow check"]
@@ -1142,6 +1143,9 @@ def cmd_view(root, a):
         board_answers.attach_to_view(view, root)
     if a.experimental_next_move == "on":
         view["next_move"] = next_move(view, rows, data)
+        if a.assist_stdin:
+            from worklist_assist import read_assistance
+            view["next_move"]["assistance"] = read_assistance(view, data["records"] if data is not None else ())
     if a.json:
         print(json.dumps(view, ensure_ascii=False))
         return 0
@@ -1150,7 +1154,11 @@ def cmd_view(root, a):
     else:
         board_answers.print_view(view)
     if "next_move" in view:
-        print_next_move(view["next_move"])
+        hint = view["next_move"]
+        print_next_move(hint)
+        if "assistance" in hint:
+            from worklist_assist import print_assistance
+            print_assistance(hint["assistance"])
     return 0
 
 
@@ -1780,6 +1788,8 @@ def build_parser():
     v.add_argument("--release", action="store_true")
     v.add_argument("--experimental-next-move", choices=("on", "off"), default="off",
                    help="append advisory review options for the current view (default: off)")
+    v.add_argument("--assist-stdin", action="store_true",
+                   help="read optional fork/stuck context for a visible card; ignored when the hint is off")
     cmd("line")
     cmd("unclosed")
     cmd("check", "--base")

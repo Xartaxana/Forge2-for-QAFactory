@@ -18,6 +18,106 @@ Forge помогает агенту выполнять разные задачи
 действующие требования безопасности, полномочия владельца и доказательства
 приёмки.
 
+## Evidence when shaping a new idea
+
+When shaping a new idea, use this question to find useful uncertainty before
+drafting the solution. It is not a new workflow or a requirement to run a trial.
+
+> Какие спайки можно запустить перед этой задачей? Для каждого: вопрос, как ответ изменит решение, бюджет.
+
+Name a spike only if its answer can change a decision. State the bounded
+question, what would change on either answer, and a budget (time, plus any
+relevant spend or access limit). If none would change the decision, say so and
+continue. Work that does not depend on the answer can continue. A proposed
+probe is not authorization to run it.
+
+Rate evidence for the **specific claim and environment**. Use the same labels
+in hand-backs; do not make a local observation a claim about a different build,
+task, target, or owner decision.
+
+| Level | Kind of evidence |
+| --- | --- |
+| 0 | Assumption or untested hypothesis. |
+| 1 | External evidence not reproduced here: documentation, an article, benchmark or someone else’s result. |
+| 2 | Direct static inspection of the relevant code or implementation artifacts, without a run. |
+| 3 | Isolated run: a script, fixture or simplified simulation. |
+| 4 | Run in a near-target environment or a representative simulator that preserves the relevant conditions. |
+| 5 | Direct observation on the actual target within approved scope. |
+
+The talk uses production observation at step 5. In Forge, the actual target
+may also be non-production, depending on the task.
+
+Keep the source, result, limits and effect on the choice. Unknown is not a
+pass, and a high step does not make an unrelated conclusion stronger. Use
+the cheapest evidence that can distinguish the options; do not request a real
+environment solely to climb the ladder. A product preference, priority,
+permission or release decision still belongs to the owner.
+
+### Running a spike
+
+Adapted from the same talk. A spike is a short probe that informs one choice,
+not a miniature delivery and not acceptance evidence by itself.
+
+1. **When.** Before committing to a design or estimate, name the material unknown
+   that prevents estimating, choosing or starting, and how an answer could
+   change the move. Turn concerns into hypotheses; start at the junction with
+   the highest cost of being wrong. Skip the spike when a known invariant or
+   relevant test already answers it, neither result changes the decision, or an
+   authorized, cheap-to-revert change and direct feedback cost less. A spike
+   does not substitute for required approvals, contracts or compliance.
+2. **Input.** Give the agent one question or hypothesis, only relevant context,
+   the alternatives (if comparing), and what changes for each possible answer.
+   Pin the representative input, environment and revision, the baseline or
+   control, and the observable decision criterion. Agree a time budget and,
+   when spending, a token/API/monetary limit. Prefer authorized real examples
+   and the real interface if the result depends on them; redact data as needed.
+   If a credential is necessary, prefer one scoped to the task, with expiry and
+   a spend cap where available. Never put credentials or sensitive inputs in
+   evidence artifacts. The 15-minute hint cap is a pilot limit, not a general
+   process rule or authority.
+3. **Run.** Build only enough to see the risky junction work: connect the key
+   dependencies as they interact in practice. If no approved real interface
+   is available, model the relevant behavior from documentation, authorized
+   traces or recorded runs, including timing or failure modes if they matter;
+   label the substitute and do not equate it with a live result. Public flows
+   and API contracts can inform a starting hypothesis, not prove your design.
+   Compare on the same inputs and conditions. With a meaningful metric, try
+   cheap alternatives first, prune weak branches, and verify that the apparent
+   winner meets the actual objective. Without a credible metric, give the
+   decision-maker a small set of working, comparable examples to judge.
+   Keep the feedback loop short and run independent probes in parallel when
+   the budget and isolation allow; do not broaden access or use production
+   merely to gain a stronger evidence label.
+4. **Stop.** Stop once you can decide, another answer would not change the
+   choice, the budget or authorized scope is reached, or there are already
+   more options than the reviewer will examine. A weak, missing or conflicting
+   result is inconclusive, not success. Report what would resolve it only if
+   the answer still matters; continue independent work.
+5. **Output.** Record measured facts, a reproducible step or artifact, the
+   evidence level, what was not checked and why, and what changes in the task,
+   spec or tests. Capture durable discoveries (contracts, platform limits, UI
+   behavior), negative results and a revisit trigger if known. Keep that
+   evidence with the existing task, decision or hand-back. Discard throwaway
+   code unless separately accepted. Promote a reproducible failure or useful
+   boundary into a deterministic check where appropriate, and share a reusable
+   simulator or harness if it will save future probes.
+6. **Respect the reader's attention.** Put the recommendation (or unresolved
+   decision), the decisive measured fact, and any material caveat up front.
+   Ask for a decision only when it belongs to that person. Show only as many
+   viable options as they can realistically review, on the same criteria.
+   For a simple result, use a few lines. Where comparison or interaction helps,
+   prefer a visual table, short demo, or an interactive HTML report with
+   expandable sections for the tested boundary, raw runs/logs and what goes
+   into the spec. Link detail for audit rather than pasting it into the
+   summary. Never hide a limitation that changes the recommendation.
+
+Brief: `question → options and what changes → input and control → budget`.
+Readout: `recommendation + decisive evidence and caveat → choice or next unknown`,
+with the reproducible evidence linked.
+
+Sources: [Refat Ametov's slides](https://www.refatametov.com/talks/evidence-based-sdlc/)
+(slides 13–24, 36–37, 41–42) and the [AI Dev Live recap](https://ai-dev.live/recaps/evidence-sdlc/).
+
 ## Сравнение
 
 | Подход и источник | Что перенести | Что оставить за рамками |
@@ -160,3 +260,75 @@ HEAD, а заявленная проверка нового HEAD осталас�
 **Раскрытие ровно текущей карточки.** Только когда видно, что краткого
 брифа недостаточно. Полезно, если оно убирает повторный брак, а не
 превращает каждую карточку в большой документ.
+
+## Уточнение развилки и помощь при повторном сбое
+
+Это необязательные подсказки внутри «Следующего хода», а не новые стадии.
+Из [Evidence-based SDLC Рефата Аметова](https://ai-dev.live/recaps/evidence-sdlc/)
+берём практическое правило: проба окупается, если различает варианты и
+может поменять решение. Дешевизна прогона не делает его обязательным.
+Из подхода Superpowers берём работу с конкретным наблюдением и одной
+альтернативной диагностикой вместо ещё одного такого же исправления.
+
+```sh
+python -B forge/tools/worklist.py view --json --experimental-next-move on --assist-stdin < context.json
+```
+
+Контекст относится к точно выбранной видимой карточке в том же срезе
+`view`. Передавайте один JSON-объект до 16 КиБ, а не инструкцию модели.
+Без `--assist-stdin` не читается ничего дополнительного; с прежним
+`--experimental-next-move off` новый флаг и stdin игнорируются. Это
+позволяет сравнивать режимы на одном и том же входе. Например:
+
+```json
+{
+  "schema": "worklist-assistance/1",
+  "card": "L-10",
+  "fork": {
+    "kind": "technical", "depends_on": "AC-1", "answer": "unknown",
+    "reversible": true, "changes_choice": true,
+    "probe": {"kind": "test", "in_scope": true, "minutes": 5, "if_yes": "A", "if_no": "B"}
+  },
+  "stuck": {
+    "attempts": [
+      {"id": "T-1", "symptom": "timeout", "approach": "cache", "result": "failed"},
+      {"id": "T-2", "symptom": "timeout", "approach": "cache", "result": "failed"}
+    ],
+    "diagnostic": "trace-input"
+  }
+}
+```
+
+Оба раздела необязательны, но нужен хотя бы один. Подсказка появляется для
+указанного `card`, даже если он не среди первых трёх, пока карточка видима
+в текущем срезе и её идентификатор уникален во всём списке. Карточка, отфильтрованная через `--for` или `--release`,
+не становится видимой из-за запроса. Повреждённый или неоднозначный ввод
+не меняет текущий список и не превращается в «ничего не блокирует».
+Адаптер отказывается печатать идентификаторы из контекста с распознанными
+секретами; это не гарантия обнаружения любых секретов.
+
+- **Развилка.** Классы: `technical`, `product`, `release`, `access`.
+  Бюджет предлагаемой пробы от 1 до 15 минут; виды `read`, `test`,
+  `simulation`. Для обратимой технической развилки с неизвестным ответом
+  нужна явная способность поменять выбор, два разных исхода и сообщённая
+  допустимая область. Это предложение, не проверка полномочий.
+  Решение продукта, порядок выпуска или доступ определяет владелец.
+  Можно приложить сообщение о наблюдении, например
+  `"observation":{"ref":"E-1","result":"yes","limit":"fixture","level":3}`.
+  Необязательный уровень от 0 до 5 задаёт автор наблюдения; Forge его не
+  угадывает и не повышает. Для новой идеи используйте
+  [вопрос о спайках и лестницу свидетельств](#evidence-when-shaping-a-new-idea)
+  и [короткий протокол прогона](#running-a-spike).
+  Это ссылка на сообщённое наблюдение, не подтверждение области и не
+  разрешение. Инструмент не запускает пробу и не читает её артефакт.
+- **Повторный сбой.** Передавайте от 1 до 32 различных попыток в порядке
+  времени, результаты `failed`, `passed` или `inconclusive`. Причина
+  не угадывается: сравниваются последние две неудачи с тем же симптомом
+  и подходом. Повтор одного идентификатора не считается второй попыткой.
+  Успех, неясный результат или другой подход разрывает последовательность.
+  Дополнительный диагностический приём можно назвать как `trace-input`,
+  `compare-reference` или `isolate-boundary`; уже испробованный приём
+  не выдаётся как новый. Это шаблон следующего наблюдения, не команда.
+
+Ничто здесь не переназначает карточку, не меняет очередь и релиз,
+не записывает ответ владельца и не подменяет работу критика.

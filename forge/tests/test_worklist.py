@@ -545,6 +545,7 @@ def test_next_move_is_an_additive_read_only_view(box, tmp_path, monkeypatch):
     lead = json.loads(box("view", "--for", "lead", "--json", MOVE, "on")[1])["next_move"]
     assert [(r["id"], r["rank"]) for r in lead["choices"]] == [(first, 1), (due, 3), (later, 4)]
     assert lead["omitted"] == 0 and "clarify the intended outcome" in lead["choices"][-1]["review"]
+    assert any("forge/specs/reports/20261214-adaptive-workflow-comparison.md#evidence-when-shaping-a-new-idea" in cue for cue in lead["choices"][-1]["review"])
     assert box("view", "--json") == (0, raw) and snapshot() == before
 
 
@@ -1309,3 +1310,103 @@ def test_unclosed_command_prints_the_selection(tmp_path, capsys):  # expected fr
         {"ts": "2026-12-0%dT00:00:00Z" % n, "task": "t-1", "event": ev, "note": "node: L-1"}) + "\n" for n, ev in ((1, "dispatch"), (2, "accept"))))
     assert wl.main(["--root", str(tmp_path), "unclosed"]) == 0
     assert capsys.readouterr().out == "L-1 (last accept t-1 2026-12-02)\n"
+
+
+def assistance_cmd(box, *args, data=b""):
+    """Real input descriptor, not the in-process worklist fixture's captured stdin."""
+    run = subprocess.run(
+        [sys.executable, "-B", wl.__file__, "--root", box.root, "view", *args],
+        input=data, capture_output=True, timeout=8,
+    )
+    assert run.returncode == 0 and not run.stderr, run.stderr
+    return run.stdout
+
+
+def assistance_context(card):
+    return {"schema": "worklist-assistance/1", "card": card,
+            "fork": {"kind": "technical", "depends_on": "AC-1", "answer": "unknown",
+                     "reversible": True, "changes_choice": True,
+                     "probe": {"kind": "test", "in_scope": True, "minutes": 5, "if_yes": "A", "if_no": "B"}},
+            "stuck": {"attempts": [{"id": f"T-{i}", "symptom": "timeout", "approach": "cache", "result": "failed"}
+                                   for i in (1, 2)], "diagnostic": "trace-input"}}
+
+
+# Expected from the adaptive-workflow report: off ignores input, on extends
+# the same view, and an eligible spike or diagnostic confers no authority.
+def test_worklist_assistance_is_opt_in(box):
+    card = box.add("candidate", "--for", "lead")
+    store = os.path.join(box.root, wl.LIST)
+    with open(store, "rb") as f:
+        before = f.read()
+    base = assistance_cmd(box, "--json")
+    assert assistance_cmd(box, "--json", "--experimental-next-move", "off", "--assist-stdin", data=b"broken") == base
+    ordinary = ("--experimental-next-move", "on")
+    baseline = json.loads(assistance_cmd(box, "--json", *ordinary))
+    data = json.dumps(assistance_context(card)).encode()
+    got = json.loads(assistance_cmd(box, "--json", *ordinary, "--assist-stdin", data=data))
+    assist = got["next_move"].pop("assistance")
+    assert got == baseline and assist["card"] == card and not assist["authorizes_action"]
+    assert assist["fork"]["status"] == "spike" and assist["fork"]["spike"]["minutes"] == 5
+    assert assist["stuck"]["status"] == "repeated_failure" and assist["stuck"]["diagnostic"] == "trace-input"
+    human = assistance_cmd(box, *ordinary, "--assist-stdin", data=data)
+    assert b"Focused assistance" in human and b"Not executed." in human and b"Affected part: AC-1." in human
+    with open(store, "rb") as f:
+        assert f.read() == before
+
+
+def test_worklist_assistance_switch_off_does_not_read(box, monkeypatch):
+    box.add()
+    baseline = box("view", "--json")
+    monkeypatch.setattr(__import__("worklist_assist"), "read_assistance", lambda _: pytest.fail("off read stdin"))
+    assert box("view", "--json", "--experimental-next-move", "off", "--assist-stdin") == baseline
+
+
+def test_worklist_assistance_refuses_unbound_or_unsafe_input(box):
+    card = box.add("lead candidate", "--for", "lead")
+    context = assistance_context(card)
+    flags = ("--json", "--experimental-next-move", "on", "--assist-stdin")
+    fake = "gh" + "p_" + "Z" * 36
+    context["fork"]["depends_on"] = fake
+    valid = json.dumps(assistance_context(card)).encode()
+    cap = valid.ljust(16 * 1024, b" ")
+    out = assistance_cmd(box, *flags, data=cap)
+    assert json.loads(out)["next_move"]["assistance"]["status"] == "advisory"
+    for data, reason in [
+        (b'{"schema":0,"schema":1}', "invalid bounded assistance JSON"),
+        (cap + b" ", "missing or unreadable assistance input"),
+        (b'"\xff"', "missing or unreadable assistance input"),
+        (b'[[[[[[]]]]]]', "invalid bounded assistance JSON"),
+        (json.dumps(context).encode(), "remove credential-like context before requesting assistance"),
+    ]:
+        out = assistance_cmd(box, *flags, data=data)
+        result = json.loads(out)["next_move"]["assistance"]
+        assert result == {"status": "unknown", "reason": reason, "authorizes_action": False}
+        assert fake.encode() not in out
+    out = assistance_cmd(box, *flags, "--for", "owner", data=valid)
+    assert json.loads(out)["next_move"]["assistance"]["reason"] == "select an exact card ID in the current view"
+
+    unrelated = box.add("another card", "--for", "lead")
+    for audience in ("lead", "owner"):
+        edit(box, lambda store: store["records"].append(dict(store["records"][0], **{"for": audience})))
+        out = assistance_cmd(box, *flags, "--for", "lead", data=valid)
+        assert json.loads(out)["next_move"]["assistance"]["status"] == "unknown"
+        out = assistance_cmd(box, *flags, "--for", "lead", data=json.dumps(assistance_context(unrelated)).encode())
+        assert json.loads(out)["next_move"]["assistance"]["status"] == "advisory"
+        edit(box, lambda store: store["records"].pop())
+
+
+def test_worklist_assistance_reports_but_does_not_decide(box):
+    card = box.add("release decision")
+    context = assistance_context(card)
+    context["fork"].update(kind="release", observation={"ref": "E-1", "result": "yes", "limit": "fixture", "level": 3})
+    context["stuck"]["attempts"][-1]["result"] = "passed"
+    flags = ("--experimental-next-move", "on", "--assist-stdin")
+    data = json.dumps(context).encode()
+    got = json.loads(assistance_cmd(box, "--json", *flags, data=data))["next_move"]["assistance"]
+    assert got["fork"]["status"] == "ask_owner" and got["fork"]["spike"] is None
+    assert got["fork"]["reported"]["ref"] == "E-1" and not got["authorizes_action"]
+    assert got["fork"]["reported"]["level"] == 3
+    assert got["stuck"]["status"] == "no_repeat" and got["stuck"]["diagnostic"] is None
+    human = assistance_cmd(box, *flags, data=data)
+    assert b"Not verified." in human and b"Spike proposal" not in human
+    assert b"Reported evidence level: 3/5" in human
