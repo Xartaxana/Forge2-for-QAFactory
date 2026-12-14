@@ -4,6 +4,7 @@
 price.py add-rate --model M --in N --out N --cache-read N --cache-write N --currency C --tariff-date D --source S
           [--basis list_price] [--cache-write-1h N] [--speed fast] [--prompt-over N]   (the ONE writer, append-only)
 price.py check --base <ref>      every rate row at <ref> is byte-identical at head (CI job `rates`)
+price.py ship [--check]         build or check the installed reference table
 price.py --run <folder> [--at D]  price per agent, stage, story (factory journal.jsonl copy) and per run row
 Never an invented rate: no row -> `unmeasured`, never 0, never a partial total."""
 import argparse
@@ -13,10 +14,12 @@ import math
 import os
 import re
 import sys
+import tempfile
 from decimal import Decimal, localcontext
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RATES = os.path.join(ROOT, "measure", "rates.yaml")
+SHIPPED_RATES = os.path.join(ROOT, "factory", "data", "rates.yaml")
 KINDS = ("in", "out", "cache_read", "cache_write", "cache_write_1h")
 UNCHECKED = "unchecked -- one source"
 # ONE mask for the writer and the reader (D-3 N1): digits, optional .digits, at most 12 before the point and 12 after; `.5`, `+3`, `1E-1`, NaN,
@@ -217,6 +220,25 @@ def show(res):
     return "%s %s (%s; %s)" % (amount, res["currency"], d, res.get("label") or "agree: " + res["agree"])
 
 
+def shippable_why(row):
+    """Stricter package contract: refuse before appending an unshippable row."""
+    why = row_why(row)
+    if why:
+        return why
+    keys = set(KINDS) | {"model", "speed", "prompt_over", "currency", "tariff_date", "source", "basis"}
+    if row.keys() - keys:
+        return "unexpected field in shipped rate"
+    if not row["model"].strip() or not re.fullmatch(r"[A-Z]{3}", row["currency"]):
+        return "shipped rate needs a model and a three-letter currency"
+    if not isinstance(row.get("source"), str) or not row["source"].strip() or row.get("basis") != "list_price":
+        return "shipping requires a source and list_price rows"
+    if row.get("prompt_over", 0) > 2**63 - 1:
+        return "prompt_over is too large to ship"
+    if row.get("speed", "standard") not in {"standard", "fast"}:
+        return "speed must be standard or fast"
+    return None
+
+
 def add_rate(a, path=RATES):
     """The one writer: a field its reader would misread is refused before anything is written (F1, F10), by Refuse (F14)."""
     parts = {'"model"': json.dumps(a.model)}
@@ -237,12 +259,13 @@ def add_rate(a, path=RATES):
         row = parse_row(line[1:])
     except ValueError as exc:
         raise ratchets.Refuse("not a rate row: %s" % exc) from exc
-    why = row_why(row)
+    why = shippable_why(row)
     if why:
         raise ratchets.Refuse(why)
     key, tariff_day = row_key(row), day(row["tariff_date"])
     if any(row_key(r) == key and r["_date"] == tariff_day for r in read_rows(path) or ()):
         raise ratchets.Refuse("a row for %s with tariff_date %s exists; rows are never edited" % (key, a.tariff_date))
+    shipping_bytes(shipping_lines(path) + [line.strip()])
     journal.append_bytes(path, line.encode("utf-8"))  # N4: a missing last line feed is written first, never two rows on one line
 
 
@@ -325,12 +348,59 @@ def run_report(folder, at=None, path=RATES):
     return lines
 
 
+def shipping_lines(path):
+    if not os.path.isfile(path):
+        return []
+    with open(path, encoding="utf-8") as source:
+        return [line.strip() for line in source if line.strip() and not line.lstrip().startswith("#")]
+
+
+def shipping_bytes(lines):
+    """Emit the validated reference rows without rounding their source decimals."""
+    for line in lines:
+        if not line.startswith("- "):
+            raise ratchets.Refuse("expected one '- {JSON object}' per rate row")
+        try:
+            row = parse_row(line[2:])
+        except ValueError as exc:
+            raise ratchets.Refuse("invalid shipped rate row") from exc
+        why = shippable_why(row)
+        if why:
+            raise ratchets.Refuse(why)
+    data = ('{"rows": [\n' + ",\n".join("  " + line[2:] for line in lines) + "\n]}\n").encode()
+    if len(data) > 1 << 20:
+        raise ratchets.Refuse("shipped rate list exceeds 1 MiB")
+    return data
+
+
+def ship(path=RATES, target=SHIPPED_RATES, check_only=False):
+    if not os.path.isfile(path):
+        raise ratchets.Refuse("shipping requires a reference list_price table")
+    data = shipping_bytes(shipping_lines(path))
+    if check_only:
+        try:
+            with open(target, "rb") as current:
+                return current.read() == data
+        except FileNotFoundError:
+            return False
+    with tempfile.NamedTemporaryFile(dir=os.path.dirname(target), delete=False) as pending:
+        pending.write(data)
+    try:
+        os.chmod(pending.name, 0o644)
+        os.replace(pending.name, target)
+    finally:
+        if os.path.exists(pending.name):
+            os.unlink(pending.name)
+    return True
+
+
 def main(argv):
     p = argparse.ArgumentParser(prog="price.py")
     p.add_argument("--run")
     p.add_argument("--at")
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("check").add_argument("--base", required=True)
+    sub.add_parser("ship").add_argument("--check", action="store_true")
     s = sub.add_parser("add-rate")
     for k in ("model", "currency", "tariff_date", "source") + KINDS[:4]:
         s.add_argument("--" + k.replace("_", "-"), dest=k, required=True)
@@ -349,6 +419,11 @@ def main(argv):
 def dispatch(p, a):
     if a.cmd == "add-rate":
         add_rate(a, RATES)
+        ship(RATES, SHIPPED_RATES)
+    elif a.cmd == "ship":
+        if not ship(RATES, SHIPPED_RATES, check_only=a.check):
+            print("shipped rates differ; run python -B measure/tools/price.py ship")
+            return 1
     elif a.cmd == "check":
         bad = check(a.base, RATES)
         print("\n".join("rate row changed or removed: " + b for b in bad) or "rates: append-only holds")

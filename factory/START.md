@@ -50,3 +50,9 @@ Choose this path explicitly in an approved sanitized copy after the local setup 
 3. Use `factory story guide resume --story QA-1` from a new clean session to see the current stage and its inputs without starting over. Advance through the report stage, which needs one concrete report in `delivery`. The report remains local; it is not sent to anyone.
 
 This is the agent-led path, not a standard hosted `factory` launch or a measured comparison arm. Package approval and the local marker still apply. The goal, pinned knowledge and each input packet are bounded to 1 MiB each; the local record is bounded to 8 MiB. Refer to large permitted materials rather than copying them into rows. The guided record does not grant permissions or implement the full C3-1 schema. An existing story record is never replaced by starting again; a package change needs its own migration decision.
+
+## View comparison costs from approved usage-only exports
+
+In the approved copy, run `factory dashboard page` to create the private dashboard directory. Import only already-sanitized usage records with no prompts, messages, credentials, tool arguments, or paths. Name the files by their explicit session IDs and put them and the comparison manifest in `.light-factory/dashboard/`. Run `factory dashboard page --input runs.json` and open its local `index.html`. Repeat the command to refresh the snapshot.
+
+The [Cost pilot inputs](https://github.com/Xartaxana/Forge2-for-QAFactory/blob/w/free-request-pilot/measure/runs/thin-pass/cost-pilot.md) describe the manifest and import form. The page uses reference list prices, not your invoice or subscription charges. An unmeasured run or missing usage is not a zero-cost run. Do not commit the exports, generated page, or amounts. Do not use this view to certify that a run's assigned arm really launched.

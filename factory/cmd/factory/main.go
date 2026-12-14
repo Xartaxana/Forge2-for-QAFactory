@@ -12,6 +12,7 @@ import (
 
 	"factory/tools/collect"
 	"factory/tools/context"
+	"factory/tools/dashboard"
 	"factory/tools/journal"
 	"factory/tools/knowledge"
 	pagescheck "factory/tools/pages_check"
@@ -33,6 +34,7 @@ func commands() []command {
 		{"knowledge", "knowledge add | get | set | stale | list | applicable", project(knowledge.Run, false)},
 		{"journal", "journal tickets | refile --request <id> --to <ticket>", project(journal.Run, true)},
 		{"collect", "collect path | words", project(collect.Run, true)},
+		{"dashboard", "dashboard page [--input runs.json]", project(dashboard.Run, false)},
 		{"story", "story start|next|resume | plan | next < prefix.json | replay < fixture.json | guide start|resume|advance", story},
 	}
 }

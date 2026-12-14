@@ -4,6 +4,7 @@ package runstage
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
@@ -226,5 +227,106 @@ func TestSavedTrust(t *testing.T) {
 	}
 	if ResumeSaved(s, "QA-1", io.Discard) == nil || StartSaved(s, "QA-1", "new", io.Discard) == nil || !bytes.Equal(foreign, captured(t, s)) {
 		t.Fatal("foreign record accepted or overwritten")
+	}
+}
+
+type probeHost struct {
+	verified LaunchBinding
+	refuse   error
+	response []byte
+	calls    int
+}
+
+func (h *probeHost) Verify(_ context.Context, b LaunchBinding) error {
+	h.verified = b
+	return h.refuse
+}
+
+func (h *probeHost) Launch(ctx context.Context, b LaunchBinding, data []byte, limit int) ([]byte, error) {
+	h.calls++
+	_, bounded := ctx.Deadline()
+	if !bounded || b != h.verified || limit != fixtureLimit || len(data) > limit {
+		return nil, errors.New("unverified or unbounded launch")
+	}
+	return h.response, nil
+}
+
+// Expected from C4-1 and A45: bind attempts to the original project, never
+// retry a pending stage, and keep the last accepted prefix on a lost response.
+func TestStandardCheckpoint(t *testing.T) {
+	s := savedStore(t)
+	addNote(t, s, "A known observation")
+	_, f := sample(t)
+	h := &probeHost{response: packet(t, f.Steps[0])}
+	start := strings.Fields("start --story QA-1 --route story --mode comparison --goal Review")
+	next := strings.Fields("next --story QA-1 --mode comparison --stage product")
+	resume := strings.Fields("resume --story QA-1 --mode comparison")
+	if err := Standard(s, h, start, closedWriter{}); err == nil || !strings.Contains(err.Error(), "progress saved") {
+		t.Fatal("commit not acknowledged", err)
+	}
+	first := captured(t, s)
+	other := savedStore(t)
+	if err := other.Write(storyPath, first); err != nil {
+		t.Fatal(err)
+	}
+	if Standard(other, h, resume, io.Discard) == nil || Standard(other, h, next, io.Discard) == nil {
+		t.Fatal("copied progress accepted in a different project")
+	}
+	if Standard(s, h, start, io.Discard) == nil || h.calls != 1 {
+		t.Fatal("duplicate start launched a worker")
+	}
+	h.refuse = errors.New("stale")
+	if err := Standard(s, h, next, io.Discard); !errors.Is(err, errLaunchUnproven) || h.calls != 1 || !bytes.Equal(first, captured(t, s)) {
+		t.Fatal("stale binding changed progress", err)
+	}
+	h.refuse = nil
+	h.response = packet(t, f.Steps[1]) // Omits the knowledge pinned at start.
+	if err := Standard(s, h, next, io.Discard); err == nil || !strings.Contains(err.Error(), "X7") {
+		t.Fatal("missing knowledge accepted", err)
+	}
+	pending := captured(t, s)
+	var out bytes.Buffer
+	if err := Standard(s, h, resume, &out); err != nil {
+		t.Fatal(err)
+	}
+	var v savedView
+	if json.Unmarshal(out.Bytes(), &v) != nil || v.Pending != "product" || v.Status != "stopped" || v.Stage != nil {
+		t.Fatal("wrong unresolved attempt", out.String())
+	}
+	if Standard(s, h, next, io.Discard) == nil || h.calls != 2 || !bytes.Equal(pending, captured(t, s)) {
+		t.Fatal("unresolved attempt retried or rewritten")
+	}
+}
+
+// Expected from A27, C4-1 comparison-only pilot and the 1 MiB handoff limit.
+func TestStandardDispatchBounds(t *testing.T) {
+	s := savedStore(t)
+	h := &probeHost{}
+	start := strings.Fields("start --story QA-1 --route story --mode comparison --goal Review")
+	if err := Standard(s, nil, start, io.Discard); !errors.Is(err, errLaunchUnproven) {
+		t.Fatal(err)
+	}
+	for _, request := range []string{
+		"start --story QA-1 --route none --mode comparison --goal Review",
+		"start --story QA-1 --route story --mode live --goal Review",
+		"next --story QA-1 --mode comparison --stage",
+		"resume --story QA-1 --mode comparison --stage product",
+	} {
+		if err := Standard(s, h, strings.Fields(request), io.Discard); err == nil || !strings.Contains(err.Error(), "usage:") {
+			t.Fatalf("unexpected handling of %s: %v", request, err)
+		}
+	}
+	if h.verified != (LaunchBinding{}) {
+		t.Fatal("bad arguments reached the host")
+	}
+	for _, reply := range [][]byte{[]byte("incomplete"), bytes.Repeat([]byte(" "), fixtureLimit+1)} {
+		s = savedStore(t)
+		h.response = reply
+		if err := Standard(s, h, start, io.Discard); err == nil || !strings.Contains(err.Error(), "attempt retained") {
+			t.Fatal("invalid response did not stop the story", err)
+		}
+		if !bytes.Contains(captured(t, s), []byte(`"pending":"sources"`)) {
+			t.Fatal("attempt was lost")
+		}
 	}
 }

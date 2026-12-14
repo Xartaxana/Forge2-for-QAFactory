@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -226,11 +227,15 @@ def test_main_runs_each_command(tmp_path, monkeypatch, capsys, argv, edit, code,
     if edit:
         open(p, "w").write("# header\n" + A.replace("15.0", "16.0"))
     monkeypatch.setattr(price, "RATES", p)
+    generated = tmp_path / "shipped.yaml"
+    monkeypatch.setattr(price, "SHIPPED_RATES", generated)
     assert price.main([str(tmp_path / "run") if x == "RUN" else x for x in argv]) == code
     out = capsys.readouterr().out
     assert frag in out
     if argv == ADD:
         assert price.read_rows(p)[-1]["model"] == "m-new"
+        assert json.loads(generated.read_text())["rows"][-1]["model"] == "m-new"
+        assert price.main(["ship", "--check"]) == 0
 
 
 # --- arm.py collect (draft t-9121 N1; C0-4 as B4 amends it). The fixtures copy the shape of a real harness raw.txt (T1-judge-2).
@@ -505,3 +510,39 @@ def test_story_plan(tmp_path, capsys, path, value, why):
     else:
         assert code == 0 and text.strip() == "unmeasured: plan only (6 slots, no launches)"
     assert list(tmp_path.iterdir()) == [manifest] and manifest.read_bytes() == original
+
+
+def test_shipped_rates_and_go_buckets(tmp_path):
+    # C4-6 and dashboard N3/N7: both readers price the same fixture buckets.
+    from decimal import Decimal
+
+    fixture = Path(price.ROOT) / "factory/tests/testdata"
+    assert price.ship(check_only=True)
+    reference = json.loads((fixture / "reference-rates/data/rates.yaml").read_text(encoding="utf-8"))
+    pinned = rates(tmp_path, *("- " + json.dumps(row) + "\n" for row in reference["rows"]))
+    for c in json.loads((fixture / "price_cases.json").read_text(encoding="utf-8")):
+        fields = c["counts"]
+        prompt = sum(fields[k] for k in ("in", "cache_read", "cache_write", "cache_write_1h"))
+        assert price.bucket(c["model"], c["speed"], prompt, path=pinned) == c["bucket"]
+        result = price.compute({c["bucket"]: fields}, path=pinned)["price"]
+        if c["expected"]:
+            assert Decimal(str(result)) == Decimal(c["expected"])
+        else:
+            assert result.startswith("unmeasured: ")
+
+    src = rates(tmp_path, A)
+    target = tmp_path / "shipped.yaml"
+    assert not price.ship(src, target, check_only=True)
+    assert price.ship(src, target)
+    assert price.ship(src, target, check_only=True)
+    assert b'"cache_read": 0.30' in target.read_bytes()
+    target.write_text('{"rows":[]}', encoding="utf-8")
+    assert not price.ship(src, target, check_only=True)
+
+
+@pytest.mark.parametrize("change", [{"model": ""}, {"currency": "usd"}, {"source": " "}, {"prompt_over": 2**63}])
+def test_add_rate_refuses_unshippable_rows(tmp_path, change):
+    src = rates(tmp_path, A)
+    with pytest.raises(price.ratchets.Refuse):
+        price.add_rate(args_of(**change), src)
+    assert Path(src).read_text(encoding="utf-8") == "# header\n" + A

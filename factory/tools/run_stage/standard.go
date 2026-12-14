@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"slices"
 	"strings"
 	"time"
 
@@ -55,24 +56,9 @@ func Standard(s local.Store, host StageHost, args []string, out io.Writer) error
 		if err != nil {
 			return err
 		}
-		var d savedStory
-		if c.action == "start" {
-			if _, err := s.ReadBounded(q.path, 1); !errors.Is(err, fs.ErrNotExist) {
-				return errors.New("story already exists or is inaccessible; choose a fresh story ID")
-			}
-			goal := c.goal
-			if err := s.Check(goal); err != nil {
-				return err
-			}
-			d = savedStory{storyBinding: q.binding, Goal: goal, Steps: []stageOutput{}}
-		} else if d, err = q.read(); err != nil {
+		d, err := q.prepareMove(c)
+		if err != nil {
 			return err
-		}
-		if d.Pending != "" {
-			return errors.New("story stopped: previous launch is unresolved; resume to inspect without retrying")
-		}
-		if c.action == "next" && (len(d.Steps) >= len(q.stages) || q.stages[len(d.Steps)].ID != c.stage) {
-			return errors.New("expected stage is not open; use factory story resume before choosing the next move")
 		}
 		v, err = q.launch(host, d, c.action == "start")
 		return err
@@ -87,27 +73,59 @@ func Standard(s local.Store, host StageHost, args []string, out io.Writer) error
 
 type standardCall struct{ action, id, goal, stage string }
 
+// prepareMove runs under the story lock, before any host interaction.
+func (q storySession) prepareMove(c standardCall) (savedStory, error) {
+	if c.action == "start" {
+		if _, err := q.store.ReadBounded(q.path, 1); !errors.Is(err, fs.ErrNotExist) {
+			return savedStory{}, errors.New("story already exists or is inaccessible; choose a fresh story ID")
+		}
+		if err := q.store.Check(c.goal); err != nil {
+			return savedStory{}, err
+		}
+		return savedStory{storyBinding: q.binding, Goal: c.goal, Steps: []stageOutput{}}, nil
+	}
+	d, err := q.read()
+	if err != nil {
+		return savedStory{}, err
+	}
+	if d.Pending != "" {
+		return savedStory{}, errors.New("story stopped: previous launch is unresolved; resume to inspect without retrying")
+	}
+	if len(d.Steps) >= len(q.stages) || q.stages[len(d.Steps)].ID != c.stage {
+		return savedStory{}, errors.New("expected stage is not open; use factory story resume before choosing the next move")
+	}
+	return d, nil
+}
+
+// Require the exact ordered flags and a single trailing value.
+func standardValue(options []string, flags ...string) string {
+	n := len(flags)
+	if len(options) != n+1 || !slices.Equal(options[:n], flags) {
+		return ""
+	}
+	return options[n]
+}
+
 func parseStandard(args []string) (standardCall, error) {
 	var c standardCall
 	if len(args) < 3 || args[1] != "--story" {
 		return c, standardUsage()
 	}
 	c.action, c.id = args[0], args[2]
+	options := args[3:]
 	switch c.action {
 	case "start":
-		if len(args) != 9 || args[3] != "--route" || args[4] != "story" ||
-			args[5] != "--mode" || args[6] != "comparison" ||
-			args[7] != "--goal" || strings.TrimSpace(args[8]) == "" || len(args[8]) > fixtureLimit {
+		c.goal = standardValue(options, "--route", "story", "--mode", "comparison", "--goal")
+		if strings.TrimSpace(c.goal) == "" || len(c.goal) > fixtureLimit {
 			return c, standardUsage()
 		}
-		c.goal = args[8]
 	case "next":
-		if len(args) != 7 || args[3] != "--mode" || args[4] != "comparison" || args[5] != "--stage" || args[6] == "" {
+		c.stage = standardValue(options, "--mode", "comparison", "--stage")
+		if c.stage == "" {
 			return c, standardUsage()
 		}
-		c.stage = args[6]
 	case "resume":
-		if len(args) != 5 || args[3] != "--mode" || args[4] != "comparison" {
+		if !slices.Equal(options, []string{"--mode", "comparison"}) {
 			return c, standardUsage()
 		}
 	default:
@@ -160,25 +178,11 @@ func (q storySession) launch(host StageHost, d savedStory, starting bool) (saved
 		}
 		d.UntrustedKnowledge, d.KnowledgeGiven = k, ids
 	}
-	v, err := q.view(d)
+	b, err := q.handoff(d)
 	if err != nil {
 		return savedView{}, err
 	}
-	// Only the next scoped handoff crosses the trust boundary.
-	b, err := json.Marshal(struct {
-		savedView
-		Response string `json:"response_contract"`
-	}{v, responseContract})
-	if err != nil {
-		return savedView{}, err
-	}
-	if len(b) > fixtureLimit {
-		return savedView{}, errors.New("story handoff exceeds the 1 MiB pilot limit")
-	}
-	if err = q.store.Check(string(b)); err != nil {
-		return savedView{}, err
-	}
-	d.Pending = v.Stage.ID
+	d.Pending = binding.Stage
 	if ctx.Err() != nil {
 		return savedView{}, errLaunchUnproven
 	}
@@ -189,7 +193,31 @@ func (q storySession) launch(host StageHost, d savedStory, starting bool) (saved
 	if err != nil || ctx.Err() != nil || len(packet) > fixtureLimit {
 		return savedView{}, fmt.Errorf("story stopped at %s: launch failed or exceeded its limit; attempt retained", d.Pending)
 	}
-	if err = q.store.Check(string(packet)); err != nil {
+	return q.acceptResponse(d, packet)
+}
+
+func (q storySession) handoff(d savedStory) ([]byte, error) {
+	v, err := q.view(d)
+	if err != nil {
+		return nil, err
+	}
+	// Only the next scoped handoff crosses the trust boundary.
+	b, err := json.Marshal(struct {
+		savedView
+		Response string `json:"response_contract"`
+	}{v, responseContract})
+	if err != nil {
+		return nil, err
+	}
+	if len(b) > fixtureLimit {
+		return nil, errors.New("story handoff exceeds the 1 MiB pilot limit")
+	}
+	return b, q.store.Check(string(b))
+}
+
+// An invalid response must leave the saved pending attempt intact.
+func (q storySession) acceptResponse(d savedStory, packet []byte) (savedView, error) {
+	if err := q.store.Check(string(packet)); err != nil {
 		return savedView{}, err
 	}
 	var step stageOutput
