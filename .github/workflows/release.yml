@@ -33,6 +33,7 @@ jobs:
         with:
           name: build-${{ matrix.os }}
           path: factory/bin/
+          retention-days: 1
           if-no-files-found: error
 
   compare:
