@@ -237,3 +237,19 @@ func staleTarget(d document, id, area string) (Entry, error) {
 	}
 	return Entry{}, fmt.Errorf("no live entry for %q", id)
 }
+
+// PackageReaders returns only the static reader names. It does not open a
+// project, read a knowledge value or grant any right.
+func PackageReaders(pkg string) (map[string]bool, error) {
+	defs, err := loadRules(local.Store{Package: pkg})
+	if err != nil {
+		return nil, err
+	}
+	readers := map[string]bool{}
+	for _, entry := range defs {
+		for _, reader := range entry.Readers {
+			readers[reader] = true
+		}
+	}
+	return readers, nil
+}

@@ -1,7 +1,7 @@
 <!-- card: C4-6 -->
 # Cost pilot: compare imported usage for one story
 
-The Cost tab shows a reference price from the installed rate list, **not an invoice**. The offline file needs no server. Optional refresh talks only to the local factory process. Nothing here starts a model, scans a home directory or proves that a comparison took place. Keep the [six-slot comparison plan](three-arm-pilot.md) separate: it contains no usage. Check conditions and run identities independently before comparing costs.
+The Cost tab shows a reference price from the installed rate list, **not an invoice**. The offline file needs no server. Optional refresh talks only to the local factory process. Nothing here starts a model, scans a home directory or proves that a comparison took place. The [six-slot rehearsal](three-arm-pilot.md) creates both inputs. Keep its plan separate: only the Cost manifest and usage exports go in the dashboard folder. Check conditions and run identities independently before comparing costs.
 
 ## Build the local page
 
@@ -18,7 +18,7 @@ After replacing the sanitized files, select **Refresh**. The server rereads the 
 
 The default `--port 0` chooses a free port; use `--port N` to request a specific one. Press Ctrl+C to stop the server. It also stops after one hour of inactivity (fixed for this pilot; an idle-time settings table is deferred). Reopen the printed address after each restart.
 
-Example manifest for three runs, one per arm. To cover the planned repeats, add another row per arm with fresh run and session IDs. Use one ticket and the same frozen story. A `factory` session can carry an optional stage ID only if the entire session belongs to that stage. For a guided session spanning several stages omit it: the run is shown without a guessed stage split.
+Example manifest for three runs, one per arm. To cover the planned repeats, add another row per arm with fresh run and session IDs. Use one ticket and the same frozen story. A `factory` session can carry an optional stage ID only if the entire session belongs to that stage. Do not import guided sessions or replays as standard story runs. For a standard session spanning several stages omit the stage rather than guessing a split.
 
 ```json
 {

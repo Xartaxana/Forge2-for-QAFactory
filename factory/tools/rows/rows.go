@@ -59,6 +59,11 @@ func load(root string, preview bool) (plan []Stage, err error) {
 		return nil, err
 	}
 	defer func() { err = errors.Join(err, r.Close()) }()
+	if !preview {
+		if err := packageFiles(r); err != nil {
+			return nil, err
+		}
+	}
 	plan, err = readStory(r)
 	if err != nil {
 		return nil, err
@@ -77,7 +82,28 @@ func load(root string, preview bool) (plan []Stage, err error) {
 			return nil, fmt.Errorf("stages.yaml (C3-2): %s: %w", stage.ID, err)
 		}
 	}
+	if err := checkPlanData(r, root, plan, preview); err != nil {
+		return nil, fmt.Errorf("%w; restore the trusted package", err)
+	}
 	return plan, nil
+}
+
+func checkPlanData(r *os.Root, root string, plan []Stage, preview bool) error {
+	briefs, err := ReadAssignments(root)
+	if err != nil {
+		return err
+	}
+	var checked WalkResult
+	if err := checked.walkLaunches(r, plan, briefs); err != nil {
+		return err
+	}
+	if len(checked.Findings) != 0 {
+		return fmt.Errorf("launches.yaml (A1): %s", strings.Join(checked.Findings, "; "))
+	}
+	if !preview {
+		return checked.loadOtherData(r, root)
+	}
+	return nil
 }
 
 func readStory(r *os.Root) ([]Stage, error) {

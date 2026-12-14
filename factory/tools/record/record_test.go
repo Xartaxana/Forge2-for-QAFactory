@@ -461,3 +461,32 @@ func TestCommitAfterUnlockFailure(t *testing.T) {
 		t.Fatalf("commit state ambiguous: %v %v", ids, err)
 	}
 }
+
+// Expected from C3-2: default_of is metadata, not a second empty outcome.
+func TestEmptyOutcomeDefault(t *testing.T) {
+	s := work(t)
+	s.Package = t.TempDir()
+	dir := filepath.Join(s.Package, "data")
+	if err := os.CopyFS(dir, os.DirFS("../../data")); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(dir, "empty-outcomes.yaml")
+	src, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	updated := bytes.Replace(src, []byte(`"kind": "no_bugs"`), []byte(`"kind":"no_bugs","default_of":"entry:bug-practice"`), 1)
+	if bytes.Equal(src, updated) {
+		t.Fatal("missing outcome fixture")
+	}
+	if err := os.WriteFile(file, updated, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := record.Init(s, "Fix_1", "none", "story", "live"); err != nil {
+		t.Fatal(err)
+	}
+	story := load(t, s)
+	if story.EmptyWords("bugs", "no_bugs") != "no bug drafts" || story.EmptyAllowed("bugs", "entry:bug-practice") {
+		t.Fatal("default changed the declared outcome")
+	}
+}

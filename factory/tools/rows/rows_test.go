@@ -51,6 +51,17 @@ func TestLoadRefusesBrokenStory(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct{ name, file, old, replacement, reason string }{
+		{"missing launch table", "launches", "", "", "launches.yaml (A1)"},
+		{"missing brief table", "assignments", "", "", "assignments.yaml"},
+		{"zero cap", "launches", `"tokens":300000`, `"tokens":0`, "nonpositive cap"},
+		{"no warning", "launches", `"warn_at":0.8`, `"warn_at":1`, "warning"},
+		{"bad lease", "launches", `"stand":"none"`, `"stand":"skip"`, "stand"},
+		{"unknown scope", "launches", `"read","write_work"`, `"read","all"`, "tools"},
+		{"repeated scope", "launches", `"read","write_work"`, `"read","read"`, "tools"},
+		{"unreadable gate", "gate-rules", "{", "[", "gate-rules.yaml (C3-3)"},
+		{"unreadable rate list", "rates", "{", "[", "rates.yaml (C4-6)"},
+		{"unreadable schema", "record-schema", "{", "[", "record-schema.yaml (C3-1)"},
+		{"unreadable key table", "knowledge-keys", "{", "[", "knowledge-keys.yaml (C3-6)"},
 		{"missing table", "routes", "", "", "routes.yaml"},
 		{"wrong schema", "stages", "stages/1", "stages/2", "schema"},
 		{"duplicate key", "routes", `"id":`, `"id":"story", "id":`, "duplicate"},

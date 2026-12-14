@@ -317,20 +317,22 @@ func TestHookTable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var table struct{ Points []struct{ ID, Floor string } }
-	if err = json.Unmarshal(data, &table); err != nil {
+	if err := CheckHookTable(data); err != nil {
 		t.Fatal(err)
 	}
-	seen := map[string]bool{}
-	for _, p := range table.Points {
-		if seen[p.ID] || p.Floor == "" || floors[p.ID] != p.Floor {
-			t.Fatal("invalid hook point", p.ID)
+	for _, change := range [][2]string{
+		{`"required":true`, `"required":false`},
+		{`"need":"refuse"`, `"need":"observe"`},
+		{`"on_hook_failure":"closed"`, `"on_hook_failure":"open"`},
+		{`"floor":"X5"`, `"floor":"X3"`},
+		{`"id":"secrets"`, `"id":"outward_write"`},
+		{`"hook-points/1"`, `"hook-points/2"`},
+	} {
+		if CheckHookTable(bytes.Replace(data, []byte(change[0]), []byte(change[1]), 1)) == nil {
+			t.Fatalf("accepted modified hook table: %s", change[0])
 		}
-		seen[p.ID] = true
 	}
-	if len(seen) != len(floors) {
-		t.Fatal("missing hook points")
-	}
+
 }
 
 func TestBindingAndSessionIntegrity(t *testing.T) {

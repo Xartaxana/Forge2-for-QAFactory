@@ -25,12 +25,24 @@ func (w *WalkResult) miss(format string, args ...any) {
 
 // Walk is a read-only build check on a factory source tree, not a check of
 // the installed project's state. It never grants permission to run a stage.
-func Walk(root string) (result WalkResult, err error) {
+func Walk(root string) (WalkResult, error) {
+	// Integration status belongs to the build. Neither a source stub nor
+	// deleting a knowledge key can promote a deferred reader to built.
+	return walk(root, map[string]string{
+		"ask": "C4-3", "case_ids": "C4-8", "evidence": "C4-4", "outward_write": "C4-5",
+		"run_tests": "C4-4", "stand": "A9", "world": "C3-4",
+	})
+}
+
+func walk(root string, deferred map[string]string) (result WalkResult, err error) {
 	r, err := os.OpenRoot(root)
 	if err != nil {
 		return result, err
 	}
 	defer func() { err = errors.Join(err, r.Close()) }()
+	if err := packageFiles(r); err != nil {
+		return result, err
+	}
 	plan, err := readStory(r)
 	if err != nil {
 		return result, err
@@ -47,9 +59,9 @@ func Walk(root string) (result WalkResult, err error) {
 	if err != nil {
 		return result, err
 	}
-	// C3-2's complete data-reader map has not landed. Merely adding the
-	// three outstanding files must not promote a pilot check to full W1.
-	result.NotBuilt = append(result.NotBuilt, "remaining package data reader map (C3-2)")
+	if err := result.walkPackage(r, root, deferred); err != nil {
+		return result, err
+	}
 	if _, ok := FindAssignment(briefs, "free", ""); !ok {
 		result.miss("assignments.yaml: missing free assignment with null stage")
 	}

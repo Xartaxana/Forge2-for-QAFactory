@@ -41,3 +41,19 @@ plan and subsequent preview, not at sources. X1 and X7 were also visible;
 every craft page had the same SHA-256 before and after. The ordinary pilot
 story plan continued refusing the configured stage rules. These are command
 and package checks, not a live exit or a release pass.
+
+## Launch rows and the shipped reader map
+
+`launches.yaml` declares limits, tool scopes and stand expectations for six
+performer stages. The loader rejects a missing or invalid declaration; this
+does not authorize a launch or establish that a host enforces the limits.
+
+The pilot passed on the shipped package. Strict W1 returned 3 and named
+seven missing knowledge-reader integrations: `ask`, `case_ids`, `evidence`,
+`outward_write`, `run_tests`, `stand` and `world`. A separate synthetic
+structural control with every reader present passed; it is not evidence that
+those integrations exist. The full W1 CI row and C3-2 remain open.
+
+On a separate copy, a zero wall limit made the built pilot CLI return 1.
+Disabling just the launch kind/stage check made both wrong-role controls fail
+in `TestWalkStory`; the normal build passed them.

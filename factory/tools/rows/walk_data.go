@@ -61,17 +61,22 @@ type recordSchema struct {
 	Levels    []string                 `json:"levels"`
 }
 
-func (w *WalkResult) walkSchema(r *os.Root, stages []Stage) error {
+func readSchema(r *os.Root) (recordSchema, error) {
 	var schema recordSchema
 	built, err := optional(r, "record-schema", &schema)
 	if err != nil {
+		return schema, fmt.Errorf("record-schema.yaml (C3-1): %w", err)
+	}
+	if !built || schema.Schema != "record/1" || len(schema.Sections) == 0 {
+		return schema, errors.New("record-schema.yaml (C3-1): expected record/1 with sections")
+	}
+	return schema, nil
+}
+
+func (w *WalkResult) walkSchema(r *os.Root, stages []Stage) error {
+	schema, err := readSchema(r)
+	if err != nil {
 		return err
-	}
-	if !built {
-		return errors.New("record-schema.yaml (C3-1): required package table is missing")
-	}
-	if schema.Schema != "record/1" || len(schema.Sections) == 0 {
-		return errors.New("record-schema.yaml (C3-1): expected record/1 with sections")
 	}
 	read := w.fieldReaders(r, schema.Sections)
 	later := map[string]bool{}
@@ -170,11 +175,10 @@ func (w *WalkResult) walkLaunches(r *os.Root, stages []Stage, briefs []Assignmen
 	}
 	built, err := optional(r, "launches", &table)
 	if err != nil {
-		return err
+		return fmt.Errorf("launches.yaml (A1): %w", err)
 	}
 	if !built {
-		w.NotBuilt = append(w.NotBuilt, "launches.yaml (A1)")
-		return nil
+		return errors.New("launches.yaml (A1): required package table is missing")
 	}
 	if table.Schema != "launches/1" || len(table.Rows) == 0 {
 		return errors.New("launches.yaml (A1): expected launches/1 with rows")
@@ -195,9 +199,10 @@ func (w *WalkResult) checkLaunches(stages []Stage, briefs []Assignment, launches
 			w.miss("launches.yaml: unknown stage or duplicate launch %s/%s", row.Kind, row.Stage)
 		}
 		seen[key] = true
-		if len(row.Tools) == 0 || slices.ContainsFunc(row.Tools, func(s string) bool { return strings.TrimSpace(s) == "" }) {
-			w.miss("launches.yaml: missing tools for %s/%s", row.Kind, row.Stage)
+		if !row.validPair() {
+			w.miss("launches.yaml: invalid launch pair %s/%s", row.Kind, row.Stage)
 		}
+		w.checkDeclaration(row)
 		if _, ok := FindAssignment(briefs, row.Kind, row.Stage); !ok {
 			w.miss("launches.yaml: missing assignment for %s/%s", row.Kind, row.Stage)
 		}
@@ -207,4 +212,60 @@ func (w *WalkResult) checkLaunches(stages []Stage, briefs []Assignment, launches
 			w.miss("launches.yaml: missing performer for %s", s.ID)
 		}
 	}
+}
+
+// A1, A12: validate declarations, not host capabilities. The table owns
+// the defaults; a syntactically valid row never proves enforcement.
+func (w *WalkResult) checkDeclaration(row launch) {
+	if row.Tokens <= 0 || row.Turns <= 0 || row.Wall <= 0 || row.StoryWall <= 0 {
+		w.miss("launches.yaml: nonpositive cap for %s/%s", row.Kind, row.Stage)
+	}
+	if row.WarnAt <= 0 || row.WarnAt >= 1 {
+		w.miss("launches.yaml: warning must precede the cap for %s/%s", row.Kind, row.Stage)
+	}
+	switch row.Stand {
+	case "none", "run", "walk":
+	default:
+		w.miss("launches.yaml: invalid stand for %s/%s", row.Kind, row.Stage)
+	}
+	if !validTools(row.Tools) {
+		w.miss("launches.yaml: invalid or missing tools for %s/%s", row.Kind, row.Stage)
+	}
+	if row.Kind == "cases" && row.Before != "performer" || row.Kind != "cases" && row.Before != "" {
+		w.miss("launches.yaml: invalid before for %s/%s", row.Kind, row.Stage)
+	}
+}
+
+func validTools(tools []string) bool {
+	seen := map[string]bool{}
+	for _, tool := range tools {
+		switch tool {
+		case "read", "write_work", "write", "exec", "web":
+		default:
+			return false
+		}
+		if seen[tool] {
+			return false
+		}
+		seen[tool] = true
+	}
+	return seen["read"] && seen["exec"] && seen["write_work"] != seen["write"]
+}
+
+// A1 distinguishes an assignment fallback from a launchable role. In
+// particular, free and agent-led requests do not create a stage launch.
+func (row launch) validPair() bool {
+	switch row.Kind {
+	case "performer", "fix_round":
+		return true // the stage itself must also be on the route
+	case "critic":
+		return row.Stage == "plan" || row.Stage == "tests" || row.Stage == "report"
+	case "cases":
+		return row.Stage == "tests" || row.Stage == "report"
+	case "delivery":
+		return row.Stage == "report"
+	case "explore":
+		return row.Stage == "reds"
+	}
+	return false
 }

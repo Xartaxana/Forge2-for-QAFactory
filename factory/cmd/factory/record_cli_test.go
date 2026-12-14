@@ -1,13 +1,19 @@
-// card: C3-1, C3-3, C4-1
+// card: C3-1, C3-3, C3-5, C4-1
 
 package main
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	exitcheck "factory/tools/exit_check"
 )
 
 func TestRecordCLIInitPauseResume(t *testing.T) {
@@ -116,4 +122,90 @@ func TestRecordCLIUsesOneWriter(t *testing.T) {
 	if out := invoke(t, root, 0, "record", "load", "--story", "QA-WRITE", "--section", "sources"); strings.TrimSpace(out) != "[]" {
 		t.Fatal(out)
 	}
+}
+
+// Expected from C3-1 Derived, C3-3 X1/X7, C4-1 stopped and C3-5:
+// fixing a missing section is not approval; withdrawing its source
+// invalidates a claim even when the record sequence does not move.
+func TestLocalRecordHandoff(t *testing.T) {
+	root, _ := fixture(t)
+	const id = "QA-JOIN"
+	add := func(stage, input string) {
+		t.Helper()
+		invokeJSON(t, root, 0, json.RawMessage(input), "record", "add", "--story", id, "--stage", stage)
+	}
+	check := func(code int, verdict string, missing ...string) {
+		t.Helper()
+		raw := invoke(t, root, code, "exit_check", "--story", id, "--stage", "sources", "--when", "exit")
+		var r exitcheck.Result
+		if err := json.Unmarshal([]byte(raw), &r); err != nil || r.Verdict != verdict ||
+			len(r.Unknowns) != 1 || r.Unknowns[0].Rule != "X7" || len(r.Debts) != len(missing) {
+			t.Fatal("unexpected gate result", raw, err)
+		}
+		for i, debt := range r.Debts {
+			if debt.Rule != "X1" || debt.Row != missing[i] {
+				t.Fatal("wrong missing leaf", raw)
+			}
+		}
+	}
+
+	invoke(t, root, 0, "record", "init", "--story", id, "--route", "story", "--mode", "comparison")
+	add("sources", `{"rows":[
+		{"section":"sources","fields":{"text":"basket rule"}},
+		{"section":"requirements","from":["SRC-1"],"fields":{"source":"SRC-1","text":"an empty basket totals zero"}},
+		{"section":"understanding","fields":{"goal":"check the total"}}]}`)
+	check(1, "refused", "questions")
+	invoke(t, root, 0, "record", "pause", "--story", id, "--stage", "sources", "--reason", "review the rule")
+	empty := []string{"record", "empty", "--story", id, "--stage", "sources", "--section", "questions", "--kind", "no_questions"}
+	invoke(t, root, 1, empty...)
+	invoke(t, root, 0, "record", "resume", "--story", id, "--stage", "sources")
+	check(1, "refused", "questions")
+	invoke(t, root, 0, empty...)
+	check(3, "unknown")
+
+	add("plan", `{"rows":[{"section":"checks","from":["REQ-1"],"fields":{"requirement":"REQ-1","then":["zero"]}}]}`)
+	add("tests", `{"rows":[{"section":"results","from":["CHK-1"],"fields":{"obligation":"CHK-1.1","status":"passed"}}]}`)
+	before := reportSnapshot(t, root, id)
+	if before.Seq != 6 || before.Summary["could_not_verify"] != 1 || before.Summary["reported_clean"] != 0 ||
+		!slices.Equal(before.NotProven, []string{"CHK-1.1"}) || len(before.Trace) != 1 ||
+		before.Trace[0].Requirement != "REQ-1" || before.Trace[0].Obligation != "CHK-1.1" ||
+		before.Trace[0].Outcome != "could not verify" || !slices.Equal(before.Trace[0].Results, []string{"RES-1"}) {
+		t.Fatal("unsupported pass must stay unverified", before)
+	}
+	invoke(t, root, 0, "record", "stale", "--story", id, "--id", "SRC-1", "--reason", "rule withdrawn")
+	check(1, "refused", "sources", "requirements")
+	after := reportSnapshot(t, root, id)
+	if before.Seq != after.Seq || after.Summary != nil || len(after.Trace) != 0 || len(after.NotProven) != 0 ||
+		strings.TrimSpace(invoke(t, root, 0, "record", "load", "--story", id, "--section", "results")) != "[]" {
+		t.Fatal("stale claim survived or sequence changed", after)
+	}
+}
+
+type reportView struct {
+	Seq       int            `json:"record_seq"`
+	NotProven []string       `json:"not_proven"`
+	Summary   map[string]int `json:"reported_outcomes"`
+	Delivery  string         `json:"delivery_ready"`
+	Trace     []struct {
+		Requirement string
+		Obligation  string
+		Outcome     string
+		Results     []string
+	} `json:"traceability"`
+}
+
+func reportSnapshot(t *testing.T, root, id string) reportView {
+	t.Helper()
+	receipt := invoke(t, root, 0, "docs_build", "facts", "--story", id, "--doc", "test_report")
+	name := ".light-factory/stories/" + id + "/facts/test_report.yaml"
+	b, err := os.ReadFile(filepath.FromSlash(name))
+	if err != nil || strings.TrimSpace(receipt) != fmt.Sprintf("ok %s %x", name, sha256.Sum256(b)) {
+		t.Fatal("invalid facts receipt", receipt, err)
+	}
+	var f reportView
+	if err := json.Unmarshal(b, &f); err != nil || f.Trace == nil || f.NotProven == nil ||
+		!strings.HasPrefix(f.Delivery, "not assessed:") {
+		t.Fatal("invalid facts", string(b), err)
+	}
+	return f
 }

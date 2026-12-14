@@ -36,12 +36,8 @@ type contract struct {
 }
 
 type emptyTable struct {
-	Schema string `json:"schema"`
-	Rows   []struct {
-		Kind    string `json:"kind"`
-		Section string `json:"section"`
-		Words   string `json:"words"`
-	} `json:"rows"`
+	Schema string              `json:"schema"`
+	Rows   []rows.EmptyOutcome `json:"rows"`
 }
 
 func readData(root *os.Root, name string, into any) error {

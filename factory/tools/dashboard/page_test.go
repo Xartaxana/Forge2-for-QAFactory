@@ -109,6 +109,38 @@ func TestCostImports(t *testing.T) {
 	}
 }
 
+// Expected from C0-4's comparison plan and C4-6 N2/N4: mirror the
+// three arms, but omit a repeat's export. The first story's resumed
+// request still contributes once, using its larger final output.
+func TestCostRepeats(t *testing.T) {
+	s := dashboardWorld(t)
+	put(t, s, "runs.json", strings.TrimSuffix(pilot, "]}")+`,
+ {"arm":"factory","run":"d2","sessions":[{"id":"sflow","stage":"report"}]},
+ {"arm":"free+factory","run":"c2","sessions":[{"id":"sgap"}]},
+ {"arm":"free","run":"a2","sessions":[{"id":"sfree"}]}
+]}`)
+	put(t, s, "sflow.jsonl", line("sflow", "d3", 4, 0))
+	put(t, s, "sfree.jsonl", line("sfree", "a3", 5, 0))
+	text := snapshotText(t, s)
+	if strings.Count(text, "2 runs listed") != 3 || !strings.Contains(text, "Copied history: 1") ||
+		!strings.Contains(text, "incomplete: missing export; known part: 9.00 USD") ||
+		!strings.Contains(text, `class="amount">incomplete: missing export; known part: 2.00 USD</div>`) {
+		t.Fatal("expected six slots and a partial total with one resumed request")
+	}
+	for _, want := range []struct{ run, tokens, price string }{
+		{"a / free", "2000000", "2.00 USD"}, {"c / free+factory", "2000000", "2.00 USD"},
+		{"d / factory", "3000000", "3.00 USD"}, {"d2 / factory", "1000000", "1.00 USD"},
+		{"c2 / free+factory", "unmeasured", "unmeasured: missing export"}, {"a2 / free", "1000000", "1.00 USD"},
+	} {
+		_, rest, found := strings.Cut(text, "<tr><td>"+want.run+"</td>")
+		row, _, ended := strings.Cut(rest, "</tr>")
+		if !found || !ended || !strings.Contains(row, `data-title="Tokens">`+want.tokens+"</td>") ||
+			!strings.Contains(row, `data-title="List price">`+want.price+"</td>") {
+			t.Errorf("%s: wrong token count or charge: %s", want.run, row)
+		}
+	}
+}
+
 // Invalid data never replaces the previous page. Initializing a second
 // time must not undo the operator's decision to remove local protection.
 func TestRefuseDashboard(t *testing.T) {

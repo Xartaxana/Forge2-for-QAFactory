@@ -42,6 +42,11 @@ func readGuide(t *testing.T, raw string) guideView {
 
 func advanceGuide(t *testing.T, root string, want int, packet map[string]any) string {
 	t.Helper()
+	return invokeJSON(t, root, want, packet, "story", "guide", "advance", "--story", "QA-1")
+}
+
+func invokeJSON(t *testing.T, root string, want int, packet any, args ...string) string {
+	t.Helper()
 	f, err := os.CreateTemp(t.TempDir(), "stage-*.json")
 	if err != nil {
 		t.Fatal(err)
@@ -60,7 +65,7 @@ func advanceGuide(t *testing.T, root string, want int, packet map[string]any) st
 		t.Fatal(err)
 	}
 	os.Stdin = f
-	return invoke(t, root, want, "story", "guide", "advance", "--story", "QA-1")
+	return invoke(t, root, want, args...)
 }
 
 func guidePackets(t *testing.T) []map[string]any {
