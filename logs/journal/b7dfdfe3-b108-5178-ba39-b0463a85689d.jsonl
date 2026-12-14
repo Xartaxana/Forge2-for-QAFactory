@@ -56,3 +56,4 @@
 {"ts": "2026-12-14T23:54:29Z", "task": "t-10278PGG", "event": "dispatch", "by": "lead", "note": "role:builder handle:ad632cb0979cd657e"}
 {"ts": "2026-12-14T23:55:18Z", "task": "t-10279PGG", "event": "prepare", "by": "lead", "note": "prepared: scout t-10279PGG", "issued": true, "role": "scout", "dod": "`every Delivers and keys item of the four cards has a present or absent or partial line with its path; each absent claim has its control`"}
 {"ts": "2026-12-14T23:55:31Z", "task": "t-10279PGG", "event": "dispatch", "by": "lead", "note": "role:scout handle:a864457ec51806bfb"}
+{"ts": "2026-12-14T23:55:59Z", "task": "t-10278PGG", "event": "return", "by": "lead", "note": "N4 hand-back at a4478b09: F2 retention 1 day, F3 rows. Continues: merge the piece branch (W-565PGG) and N1, then cite W-565PGG by id and drop not merged at this commit"}
