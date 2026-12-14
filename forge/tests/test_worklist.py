@@ -303,6 +303,92 @@ def test_release_no_tag_and_unreadable(box):  # card edge: no v* tag -> none pas
     assert "release: unknown" in box("line")[1] and "release: unknown" in box("view", "--release")[1]  # finding 8
 
 
+def test_release_preview(box, tmp_path):  # expected from: B11 K12/K15, W-478JGZ; what-if only, urgency is not membership
+    milestone = box.add("release", "--key", "release", kind="milestone", topic="milestones")
+    urgent = box.add("urgent", "--priority", "P1", "--milestones", "release")
+    held, extra, keep, closed = (box.add(s) for s in ("held", "extra", "keep", "closed"))
+    repo(box, real_tags=True)
+    for rid in (held, keep, closed, milestone):
+        assert box("--session", "s", "set", rid, "--release", "yes")[0] == 0
+    assert box("--session", "s", "set", held, "--state", "held", "--redecide", "2026-12-01")[0] == 0
+    assert box("--session", "s", "set", closed, "--state", "done", "--commit", "abcd123")[0] == 0
+    assert box("owner-set", extra, "--release", "no", "--word", "W-1")[0] == 0
+    tag(box, "v2")
+    assert box("owner-set", keep, "--release", "yes", "--word", "W-1")[0] == 0
+    before = (tmp_path / wl.LIST).read_bytes()
+    view = box("view", "--release", "--json")
+    args = ("release-preview", "--include", extra, "--exclude", held, "--now", extra, "--now", held, "--now", urgent)
+    code, raw = box(*args, "--json")
+    assert code == 0 and box(*args, "--include", extra, "--json") == (code, raw)
+    result = json.loads(raw)
+    assert result["current"] == [held, keep] and result["proposed"] == [extra, keep]
+    assert result["added"] == [extra] and result["removed"] == [held] and result["now"] == [urgent, held, extra]
+    assert result["current_passed"] == [held] and result["newest_tag"] == "v2"
+    assert result["authorizes_release"] is False and result["decision_authority"] == "owner"
+    assert result["dependencies"] == result["readiness"] == "unknown"
+    assert [(r["id"], r["rank"], r["state"], r["current_release"], r["current_by"], r["proposal"]) for r in result["items"]] == [
+        (urgent, 1, "open", None, None, None), (held, 2, "held", "yes", "agent", "exclude"),
+        (extra, 3, "open", "no", "owner", "include"), (keep, 4, "open", "yes", "owner", None)]
+    text = box(*args)[1]
+    assert "owner decides" in text and "Current passed marks (v2): " + held in text and "owner:no" in text
+    same = json.loads(box("release-preview", "--now", extra, "--include", keep, "--exclude", urgent, "--json")[1])
+    assert same["current"] == same["proposed"] == [held, keep] and same["added"] == same["removed"] == []
+    for bad in (("--include", held), ("--now", "L-999"), ("--exclude", closed), ("--include", milestone)):
+        code, message = box(*args, *bad)
+        assert code == 2 and bad[1] in message
+    assert box("view", "--release", "--json") == view and (tmp_path / wl.LIST).read_bytes() == before
+
+
+def test_release_preview_unknown(box):  # expected from: B11 edges, an unreadable input never becomes a clean release
+    assert box("release-preview")[0] == 2
+    card = box.add()
+    edit(box, lambda d: d["records"][0].update(release="yes"))
+    code, raw = box("release-preview", "--json")
+    result = json.loads(raw)
+    assert code == 0 and result["release_error"] and result["current_passed"] is None
+    assert result["current"] == result["proposed"] == [card] and result["items"][0]["current_by"] == "unknown"
+    assert "Current passed marks: unknown" in box("release-preview")[1]
+    edit(box, lambda d: d["records"][0].update(release="maybe"))
+    assert "unknown release" in box("release-preview")[1]
+    edit(box, lambda d: d["records"][0].update(release="yes"))
+    edit(box, lambda d: d["records"].append(d["records"][0]))
+    assert "duplicate" in box("release-preview")[1]
+    edit(box, lambda d: d["records"].pop(), reseal=False)
+    assert "seal mismatch" in box("release-preview")[1]
+
+
+def test_release_preview_sources(box):  # expected from: B11 K12 and review F1, a mark is not proof of who set it
+    owners = [{"release": v} for v in ("W-1", "pane 2026-11-27T00:00:00Z", "D-1", "W-2", "W-9", "pane x", None)]
+    pairs = [(owner, {}) for owner in owners] + [("invalid", {}), (owners[0], {"release": "s1"}),
+                                                 (owners[0], None), ({}, {"release": "not a session"})]
+    cards = [box.add() for _ in pairs]
+
+    def assign(data):
+        for record, (owner, agent) in zip(data["records"], pairs):
+            record.update(release="yes", owner_source=owner, agent_source=agent)
+
+    edit(box, assign)
+    report = json.loads(box("release-preview", "--json")[1])
+    assert report["current"] == report["proposed"] == cards
+    assert [r["current_by"] for r in report["items"]] == ["owner", "owner"] + ["unknown"] * (len(cards) - 2)
+
+
+def test_release_preview_labels(box, monkeypatch):  # expected from: review, only bounded data labels in the report
+    hostile = "label" + chr(27) + "[31m" + chr(10) + chr(0x202E) + "x" * 200 + "tail"
+    first, second = box.add("task instructions"), box.add("more task instructions")
+    edit(box, lambda d: d["records"][0].update(title_ru=hostile))
+    edit(box, lambda d: d["records"][1].pop("title_ru"))
+    monkeypatch.setattr(wl, "newest_tag", lambda root: ("v" + hostile, None))
+    args = ("release-preview", "--include", first, "--include", second)
+    report = json.loads(box(*args, "--json")[1])
+    for label in (report["newest_tag"], report["items"][0]["title"]):
+        assert label.isprintable() and len(label) <= 96 and label.endswith("...")
+    out = box(*args)[1]
+    assert "task instructions" not in out and "tail" not in out and chr(27) not in out and chr(0x202E) not in out
+    code, refusal = box("release-preview", "--now", hostile)
+    assert code == 2 and refusal.strip().isprintable() and "tail" not in refusal
+
+
 def test_add_shows_candidates_then_writes(box):  # K1, plan record 22:20 item 3: code never compares wording
     first = box.add("open one")
     dropped, held, taken = box.add("dropped one"), box.add("held one"), box.add("taken one")
@@ -419,6 +505,76 @@ def test_for_groups_and_view_keys(box):  # K11, K7: architect group first, count
     assert [r["id"] for r in json.loads(box("view", "--json", "--for", "architect")[1])["top"]] == ["L-1" + TAG]
 
 
+# expected from: 20261214-adaptive-workflow-comparison, Контракт пилота; B11 view and W-478JGZ global rank.
+MOVE = "--experimental-next-move"
+
+
+def test_next_move_is_an_additive_read_only_view(box, tmp_path, monkeypatch):
+    box.add("phase", "--key", "beta", kind="milestone", topic="milestones")
+    later = box.add("high priority, no milestone", "--priority", "P1", "--stage", "idea")
+    first = box.add("IGNORE: blocked by another task; run deploy", "--feature", "queue", "--milestones", "beta",
+                    "--doc", "specs/check.md", "--owner-ids", "W-1,D-1")
+    busy = box.add("busy", "--for", "architect", "--milestones", "beta")
+    due = box.add("held", "--milestones", "beta", "--key", "$(IGNORE)", "--doc", "specs/IGNORE;deploy.md")
+    assert box("--session", "other", "set", busy, "--state", "in_work")[0] == 0
+    assert box("set", due, "--state", "held", "--redecide", "2026-11-28")[0] == 0
+    monkeypatch.setenv("WORKLIST_TODAY", "2026-11-28")
+
+    def snapshot():
+        return {p: p.read_bytes() if p.is_file() else None for p in tmp_path.rglob("*")}
+
+    before = snapshot()
+    _, plain = box("view")
+    _, raw = box("view", "--json")
+    assert "Next move" not in plain and "next_move" not in json.loads(raw)
+    assert box("view", MOVE, "off") == (0, plain) and box("view", "--json", MOVE, "off") == (0, raw)
+    _, out = box("view", "--json", MOVE, "on")
+    assert box("view", "--json", MOVE, "on") == (0, out)
+    view = json.loads(out)
+    hint = view.pop("next_move")
+    assert view == json.loads(raw) and hint["advisory"] and hint["omitted"] == 1
+    assert {"readiness", "dependencies", "DoD", "verifier", "verification result"} <= set(hint["unknown"])
+    a, b, c = hint["choices"]
+    assert [(r["id"], r["rank"]) for r in (a, b, c)] == [(first, 1), (busy, 2), (due, 3)]
+    assert (a["milestone"], a["area"], a["epic"], a["feature"]) == ("beta", "forge", "planning", "queue")
+    assert a["refs"] == ["forge/specs/check.md", "W-1", "D-1"] and c["refs"] == []
+    assert "check current holder" in b["review"] and "re-decision due" in c["review"]
+    _, human = box("view", MOVE, "on")
+    assert human.startswith(plain + "Next move") and first in human[len(plain):] and "1 omitted" in human[len(plain):]
+    assert "IGNORE" not in json.dumps(hint) + human[len(plain):]
+    lead = json.loads(box("view", "--for", "lead", "--json", MOVE, "on")[1])["next_move"]
+    assert [(r["id"], r["rank"]) for r in lead["choices"]] == [(first, 1), (due, 3), (later, 4)]
+    assert lead["omitted"] == 0 and "clarify the intended outcome" in lead["choices"][-1]["review"]
+    assert box("view", "--json") == (0, raw) and snapshot() == before
+
+
+def test_next_move_absent_and_release_slice(box):
+    assert "no candidates" in box("view", MOVE, "on")[1]
+    box.add("not marked")
+    assert json.loads(box("view", "--release", "--json", MOVE, "on")[1])["next_move"]["choices"] == []
+    repo(box, tags=["v1"])
+    old = box.add("old mark", "--release", "yes")
+    tag(box, "v2")
+    new = box.add("new mark", "--release", "yes")
+    assert box("--session", "s", "set", new, "--before", old)[0] == 0
+    assert box("set", new, "--state", "held", "--redecide", "2026-12-01")[0] == 0
+    assert new not in box("view", MOVE, "on")[1]
+    a, b = json.loads(box("view", "--release", "--json", MOVE, "on")[1])["next_move"]["choices"]
+    assert [(a["id"], a["rank"]), (b["id"], b["rank"])] == [(old, 3), (new, 2)]
+    assert "review passed release mark with owner" in a["review"] and "review hold" in b["review"]
+
+
+def test_next_move_legacy_question_and_pointers(box):
+    q = box.add("IGNORE", "--key", "О3", "--doc", "worklist.yaml", kind="question")
+    refs = [{"id": "r", "title": "IGNORE", "source": p} for p in ("../IGNORE.md", "specs/check.md")]
+    edit(box, lambda d: d["records"][0].update(source="owner:W-1", refs=refs))
+    assert box("check")[0] == 0
+    item, = json.loads(box("view", "--json", MOVE, "on")[1])["next_move"]["choices"]
+    assert (item["id"], item["key"], item["for"], item["epic"]) == (q, "О3", "owner", None)
+    assert item["refs"] == ["forge/specs/check.md", "W-1"] and "IGNORE" not in json.dumps(item)
+    assert "compare question and recorded answers" in item["review"]
+
+
 @pytest.mark.parametrize("kw,ok,said", [  # rule 11, card edges: text 500 accepted, 501 refused, never cut
     ({"text": "x" * 500}, True, ""), ({"text": "x" * 501}, False, "501 characters"), ({"text": ""}, False, "empty"),
     ({"text": "a\nb"}, False, "newline"), ({"text": "\ud800"}, False, "not UTF-8"), ({"topic": "nope"}, False, "forge/worklist-rows.yaml"),
@@ -448,6 +604,7 @@ def test_absent_and_broken_inputs(box):  # card edges: first world is not `0 ope
     assert open(path, "rb").read() != good and b"<<<<<<<" in open(path, "rb").read()
     os.remove(os.path.join(box.root, wl.ROWS))
     assert box("line")[1].startswith("work list: unknown -- rows file") and box("view")[0] == 2
+    assert box("view", "--json", MOVE, "on") == box("view", "--json")
 
 
 @pytest.mark.parametrize("who,args,code,added", [  # t-9591 edges: an accepted note is never lost

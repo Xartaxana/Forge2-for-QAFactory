@@ -24,6 +24,27 @@ that does less than a free agent is working wrong.
 
 Ответ владельца можно отправить в разделе «Вопросы» или в связанной карточке. «Одобрить» сохраняет одобрение и комментарий, «Отправить уточнение» оставляет решение на подтверждении. Для вопроса можно выбрать предложенный вариант или написать свой ответ. Forge записывает текст в `forge/owner-words.yaml` с номером `W-…`. Агент видит его у задачи через `python forge/tools/worklist.py view` и может прочитать исходный вопрос и ответ через `words.py show W-…`.
 
+### Необязательные подсказки Forge
+
+[Сравнение фреймворков и контракт пилота](forge/specs/reports/20261214-adaptive-workflow-comparison.md).
+
+```sh
+python -B forge/tools/worklist.py view --json --experimental-next-move off
+python -B forge/tools/worklist.py view --json --experimental-next-move on
+python -B forge/tools/worklist.py release-preview --include L-392JGZ --now L-393JGZ --json
+```
+
+Без флага первая команда даёт тот же обычный вывод, что и с `off`.
+При `on` появляется отдельная подсказка о кандидатах из того же среза.
+Она не выбирает задачу и не объявляет её готовой. Тогл действует только
+для текущего вызова: его не надо сбрасывать перед контрольным прогоном.
+
+Предпросмотр релиза показывает текущие отметки и предложенные изменения
+(`--include` и `--exclude`). `--now` показывает отдельное намерение
+работать над карточкой сейчас, не меняя её принадлежность к релизу.
+Ни одна из этих команд не записывает решений и не изменяет порядок,
+карточки или теги.
+
 Byte copies, made in phase 0 card C0-1, are in `forge/specs/`:
 
 - the plan: `forge/specs/20261125-forge2-light-factory-plan.md`

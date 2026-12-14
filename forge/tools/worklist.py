@@ -12,8 +12,9 @@ worklist.py set L-n [--state S] [--probe-action A --probe-who W | --redecide D] 
     [--for F] [--priority P] [--release R] [--note N] [--take-over --reason R] [--title-ru T] [--note-ru N] [--feature F]
     [--milestones K[,K]|none] [--doc PATH|none] [--stage S] [--question -] [--resolve TEXT] [--before ID | --after ID]
 worklist.py owner-set L-n [--priority P1|P2|P3|none] [--release yes|no] [--milestones K[,K]|none] [--before ID | --after ID] (--word W-n | --by pane)
-worklist.py list [--topic] [--kind] [--state] [--for] [--all] [--grep T] | view [--json] [--for W] [--release] | line
+worklist.py list [--topic] [--kind] [--state] [--for] [--all] [--grep T] | view [--json] [--for W] [--release] [--experimental-next-move on|off] | line
 worklist.py check [--base REF] | reseal --reason R | ids | unclosed (the cards to close or note)
+worklist.py release-preview [--include L-n] [--exclude L-n] [--now L-n] [--json] (read-only; repeat flags for more cards)
 Common: --root D (default: this checkout), --session ID (else FORGE_SESSION). Exit: 0 done, 1 check red, 2 refused or cannot
 judge, 4 candidates shown. Test hook: WORKLIST_TODAY=YYYY-MM-DD fixes the date of view, line, set (check reads no clock).
 Residuals, known: a worker running the tool itself is not detectable; the seal is a plain sha256, so a deliberate hand edit
@@ -969,10 +970,13 @@ def store_or_none(root):
     return rows, data, ("no records yet" if data is None else None)
 
 
+def release_marks(recs):
+    """Queue cards marked for release include held work regardless of the re-decision date."""
+    return [r for r in recs if r.get("release") == "yes" and r["state"] not in words.CLOSED]
+
+
 def visible_records(recs, day, who, release):  # recs: the queue-kind records (build_view filters `queue: false` kinds out)
-    visible = [r for r in recs if r["state"] in ("open", "in_work") or is_due(r, day)]
-    if release:
-        visible = [r for r in recs if r.get("release") == "yes" and r["state"] not in words.CLOSED]
+    visible = release_marks(recs) if release else [r for r in recs if r["state"] in ("open", "in_work") or is_due(r, day)]
     if who:
         visible = [r for r in visible if r.get("for", "lead") == who]
     return visible
@@ -1057,17 +1061,96 @@ def line_of(view):
     return out if len(out) <= 200 else out[:197] + "..."  # a long release error in the head can leave the key no room: the cap holds (I6)
 
 
+def hint_token(value):
+    """Untrusted labels are data. Only short identifiers go into the advisory, never titles, commands or prose."""
+    return value if isinstance(value, str) and re.fullmatch(r"\w[\w.-]{0,59}", value) else None
+
+
+def hint_refs(rec, card):
+    """One document and up to two word/decision IDs. Pointers only: no path access, no inference about their contents."""
+    # A pointer back to the worklist itself tells us less than a specific linked document.
+    paths = [] if rec.get("doc") == "worklist.yaml" else [rec.get("doc")]
+    if isinstance(rec.get("refs"), list):
+        paths.extend(ref.get("source") for ref in rec["refs"] if isinstance(ref, dict))
+    path = next((p for p in paths if not doc_problem(p) and re.fullmatch(r"\w[\w./-]*[.](md|yaml|json)", p)), None)
+    source = str(rec["source"])
+    ids = [source.removeprefix("owner:")] if source.startswith("owner:") else []
+    ids.extend(a["wordId"] for a in card.get("owner_answers", []) if not a["superseded"])
+    if isinstance(rec.get("owner_ids"), list):
+        ids.extend(rec["owner_ids"])
+    typed = dict.fromkeys(i for i in ids if hint_token(i) and (WID_RE.fullmatch(i) or DID_RE.fullmatch(i)))
+    return (["forge/" + path] if path else []) + list(typed)[:2]
+
+
+def hint_review(rec, card, refs):
+    """State is evidence of a hold or claim; an open row is not evidence that work can start."""
+    checks = []
+    if card["state"] == "held":
+        checks.append("re-decision due" if card["due"] else "review hold")
+    elif card["state"] == "in_work":
+        checks.append("check current holder")
+    if card["release_passed"]:
+        checks.append("review passed release mark with owner")
+    if question_of(rec):
+        checks.append("compare question and recorded answers")
+    if checks:
+        return checks
+    if card["stage"] == "idea" or card["kind"] == "idea":
+        return ["clarify the intended outcome"]
+    if refs:
+        return ["look for acceptance criteria in the document" if refs[0].startswith("forge/") else "verify the scope of the linked records"]
+    return ["identify the expected result and a narrow check"]
+
+
+def next_move(view, rows, data):
+    # Reuse top, not groups or a new sort: --for keeps global ranks and --release can put passed marks first.
+    parents = {f["id"]: (e["area"], e["id"]) for e in rows["epics"] for f in e["features"]}
+    choices = []
+    for card in view.get("top", []):
+        rec = find(data, card["id"])
+        item = {k: hint_token(card[k]) for k in ("id", "for", "state", "key", "milestone", "feature")}
+        area, epic = parents.get(item["feature"], (None, None))
+        refs = hint_refs(rec, card)
+        item.update(rank=card["rank"], area=hint_token(area), epic=hint_token(epic),
+                    review=hint_review(rec, card, refs), refs=refs)
+        choices.append(item)
+    return {"advisory": True, "choices": choices, "omitted": view.get("counts", {}).get("total", 0) - len(choices),
+            "unknown": ["readiness", "dependencies", "other blockers", "DoD", "verifier", "verification result"]}
+
+
+def print_next_move(hint):
+    if not hint["choices"]:
+        print("Next move (advisory): no candidates in this view")
+        return
+    print("Next move (advisory, %d omitted). Unknown: %s." % (hint["omitted"], ", ".join(hint["unknown"])))
+    for c in hint["choices"]:
+        name = " ".join(x for x in (c["id"], c["key"]) if x)
+        path = "/".join(x for x in (c["area"], c["epic"], c["feature"]) if x)
+        context = ", ".join(x for x in (c["for"], c["state"], c["milestone"], path) if x)
+        print("  #%s %s [%s]: %s; refs: %s" % (c["rank"], name, context, "; ".join(c["review"]), ", ".join(c["refs"]) or "none shown"))
+
+
 def cmd_view(root, a):
     rows, data, note = store_or_none(root)
     if data is None:
-        print(json.dumps({"schema": "worklist-view/1", "empty": note}) if a.json and note.startswith("no") else note)
-        return 0 if note.startswith("no") else 2
-    view = build_view(root, rows, data, a.for_, a.release)
-    board_answers.attach_to_view(view, root)
+        if not note.startswith("no"):
+            print(note)
+            return 2
+        view = {"schema": "worklist-view/1", "empty": note}
+    else:
+        view = build_view(root, rows, data, a.for_, a.release)
+        board_answers.attach_to_view(view, root)
+    if a.experimental_next_move == "on":
+        view["next_move"] = next_move(view, rows, data)
     if a.json:
         print(json.dumps(view, ensure_ascii=False))
         return 0
-    board_answers.print_view(view)
+    if data is None:
+        print(note)
+    else:
+        board_answers.print_view(view)
+    if "next_move" in view:
+        print_next_move(view["next_move"])
     return 0
 
 
@@ -1133,6 +1216,61 @@ def cmd_ids(root, a):
     return 0 if got is not None else (1 if why == "no work list" else 2)
 
 
+def preview_index(records, rows):
+    """Do not silently lose a duplicate, a status or a mark when taking the release snapshot."""
+    out, kinds = {}, ids_of(rows, "kinds")
+    for r in records:
+        rid = r["id"]
+        if not isinstance(rid, str) or not ID_RE.fullmatch(rid):
+            raise Refuse("invalid worklist id in release preview")
+        if rid in out:
+            raise Refuse("duplicate worklist id %s" % rid)
+        if r["kind"] not in kinds or r["state"] not in STATES:
+            raise Refuse("%s: unknown kind or state" % rid)
+        for field in OWNER_FIELDS:
+            if field in r and not field_legal(field, r[field]):
+                raise Refuse("%s: unknown %s value" % (rid, field))
+        out[rid] = r
+    return out
+
+
+def preview_source(root, record):
+    """Keep the mark even when its source is missing, invalid or ambiguous. Absent is not an agent's 'no'."""
+    if "release" not in record:
+        return None
+    own, agent = record.get("owner_source", {}), record.get("agent_source", {})
+    if not isinstance(own, dict) or not isinstance(agent, dict) or ("release" in own) == ("release" in agent):
+        return "unknown"
+    if "release" in own:
+        return "owner" if valid_owner_source(root, own["release"], current=True) else "unknown"
+    value = agent["release"]
+    return "agent" if isinstance(value, str) and journal.SESSION_RE.fullmatch(value) else "unknown"
+
+
+def cmd_release_preview(root, a):
+    import release_preview
+    try:
+        rows = load_rows(root)
+        data, err = read_store(root, strict=True)
+        if data is None:
+            raise Refuse(err or "no records yet")
+        records = data["records"]
+        index = preview_index(records, rows)
+        ranks = queue_rank(records, rows)
+        marked = release_marks(index[rid] for rid in ranks)
+        report = release_preview.project(index, ranks, {r["id"] for r in marked}, a)
+    except (ValueError, TypeError, RecursionError) as e:
+        raise Refuse("release preview: %s" % e) from e
+    for card in report["items"]:
+        card["current_by"] = preview_source(root, index[card["id"]])
+    # Only existing marks can have passed. A proposal neither clears their debt nor creates any.
+    tag, error = newest_tag(root)
+    passed = None if error else [r["id"] for r in marked if passed_tag(r, tag)]
+    report.update(newest_tag=release_preview.label(tag), release_error=release_preview.label(error), current_passed=passed)
+    print(json.dumps(report, ensure_ascii=False) if a.json else release_preview.render(report))
+    return 0
+
+
 def field_legal(f, v):
     """The one legal-value test of an owner field as stored (the writers' checks are field_value's)."""
     if f == "milestones":  # stored [] and stored duplicates are red: the writers never make them
@@ -1140,6 +1278,21 @@ def field_legal(f, v):
     if f == "number":
         return isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= NUMBER_MAX
     return v in (PRIO if f == "priority" else ("yes", "no"))
+
+
+def valid_owner_source(root, value, *, current=False):
+    """B11 checks the recorded source's kind; a current attribution additionally requires a live word."""
+    if not isinstance(value, str):
+        return False
+    if PANE_RE.fullmatch(value):
+        return True
+    if not WID_RE.fullmatch(value):
+        return False
+    try:
+        found = words.resolve_id(root, value)
+    except (KeyError, RecursionError):  # malformed registry, not evidence of an owner's decision
+        return False
+    return bool(found and found[0] == "word" and (not current or found[1] is None))
 
 
 def field_problems(rec, root):
@@ -1152,7 +1305,7 @@ def field_problems(rec, root):
             out.append("%s: field without a source" % f)
         if own and agent:
             out.append("%s: both owner_source and agent_source" % f)
-        if own and not (PANE_RE.fullmatch(own) or (WID_RE.fullmatch(own) and (words.resolve_id(root, own) or (0,))[0] == "word")):
+        if own and not valid_owner_source(root, own):
             out.append("%s: owner_source %r is neither a live-kind word W-<n> nor `pane <ts>`" % (f, own))
         if (own or agent) and not any(h.get("field") == f for h in rec.get("history", [])):
             out.append("%s: no history entry" % f)
@@ -1625,16 +1778,24 @@ def build_parser():
     cmd("list", "--topic", "--kind", "--state", "--for", "--all", "--grep")
     v = cmd("view", "--for", "--json")
     v.add_argument("--release", action="store_true")
+    v.add_argument("--experimental-next-move", choices=("on", "off"), default="off",
+                   help="append advisory review options for the current view (default: off)")
     cmd("line")
     cmd("unclosed")
     cmd("check", "--base")
     cmd("reseal", "--reason")
     cmd("ids")
+    preview = cmd("release-preview", "--json")
+    preview.description = "Compare open release marks with a proposal. Read-only; the owner decides. Repeat flags for more cards."
+    preview.add_argument("--include", metavar="L-ID", action="append", default=[], help="propose adding a card to the release")
+    preview.add_argument("--exclude", metavar="L-ID", action="append", default=[], help="propose removing a card from the release")
+    preview.add_argument("--now", metavar="L-ID", action="append", default=[], help="urgent only; does not change marks, priority or order")
     return p
 
 
 COMMANDS = {"add": cmd_add, "repeat": cmd_repeat, "set": cmd_set, "owner-set": cmd_owner_set, "list": cmd_list, "view": cmd_view,
-            "line": cmd_line, "unclosed": cmd_unclosed, "check": cmd_check, "reseal": cmd_reseal, "ids": cmd_ids}
+            "line": cmd_line, "unclosed": cmd_unclosed, "check": cmd_check, "reseal": cmd_reseal, "ids": cmd_ids,
+            "release-preview": cmd_release_preview}
 
 
 def main(argv=None):
