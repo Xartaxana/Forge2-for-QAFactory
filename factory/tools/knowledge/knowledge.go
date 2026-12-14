@@ -341,9 +341,16 @@ func Prefix(s local.Store) (string, error) {
 
 // Context returns live project entries in an inert Markdown fence.
 func Context(s local.Store) (string, error) {
+	text, _, err := ContextWithIDs(s)
+	return text, err
+}
+
+// ContextWithIDs returns the same text and the identities actually shown.
+// The identities let a caller check knowledge outcomes without trusting input.
+func ContextWithIDs(s local.Store) (string, []string, error) {
 	d, err := read(s)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	var lines []string
 	ids := []string{}
@@ -358,7 +365,7 @@ func Context(s local.Store) (string, error) {
 		}
 		b, err := json.Marshal(e)
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
 		lines = append(lines, "rank: found "+string(b))
 		ids = append(ids, e.ID)
@@ -375,9 +382,9 @@ func Context(s local.Store) (string, error) {
 	fence := dataFence(body)
 	encoded, err := json.Marshal(ids)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
-	return fence + "text\n" + body + "\n" + fence + "\nknowledge_given: " + string(encoded) + "\n", nil
+	return fence + "text\n" + body + "\n" + fence + "\nknowledge_given: " + string(encoded) + "\n", ids, nil
 }
 
 func areaLine(areas map[string]bool) string {

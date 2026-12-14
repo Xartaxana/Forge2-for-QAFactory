@@ -36,6 +36,9 @@ func fixture(t *testing.T) (string, string) {
 	if err := os.CopyFS(filepath.Join(src, "data"), os.DirFS("../../data")); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.CopyFS(filepath.Join(src, "craft"), os.DirFS("../../craft")); err != nil {
+		t.Fatal(err)
+	}
 	profiles, err := os.ReadDir(filepath.Join(src, "data", "hosts"))
 	if err != nil || len(profiles) == 0 {
 		t.Fatal("missing shipped profiles", err)

@@ -96,7 +96,7 @@ func move(sheet *record.Record, stage rows.Stage, perform func(handoff) (stageOu
 		return stepReceipt{}, err
 	}
 	if out.Stage != stage.ID {
-		return stepReceipt{}, errors.New("fixture output does not match the current stage")
+		return stepReceipt{}, errors.New("stage output does not match the current stage")
 	}
 	if err := leaves(stage, out.Rows); err != nil {
 		return stepReceipt{}, err
@@ -121,7 +121,7 @@ func leaves(stage rows.Stage, entries []record.Entry) error {
 	found := map[string]bool{}
 	for _, e := range entries {
 		if !slices.Contains(stage.Required, e.Section) && !slices.Contains(stage.Optional, e.Section) {
-			return errors.New("fixture row is outside the stage's leaves")
+			return errors.New("row is outside the stage's leaves")
 		}
 		found[e.Section] = true
 	}

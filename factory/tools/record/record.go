@@ -55,7 +55,7 @@ func (r *Record) Commit(stage string, entries []Entry) error {
 }
 
 // Validate the text without changing its bytes. This package does not scan
-// secrets. The offline caller takes synthetic data and does not print row text.
+// secrets: replay takes synthetic data; guided input is checked by its store.
 func present(s string) bool {
 	return strings.TrimSpace(s) != "" && (local.Store{}).Check(s) == nil
 }

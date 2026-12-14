@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path"
@@ -24,6 +25,9 @@ type Store struct {
 }
 
 var ErrBusy = errors.New("record busy: retry the operation")
+
+// ErrReadLimit means a confined file exceeded the caller's read bound.
+var ErrReadLimit = errors.New("work file exceeds read limit")
 
 func (s Store) Check(value string) error {
 	if !utf8.ValidString(value) || strings.ContainsRune(value, 0) {
@@ -102,6 +106,30 @@ func (s Store) Read(name string) ([]byte, error) {
 		return err
 	})
 	return data, err
+}
+
+// ReadBounded uses the same confined read door and never returns a truncated
+// record. It reads at most limit+1 bytes from the file.
+func (s Store) ReadBounded(name string, limit int64) (data []byte, err error) {
+	if limit < 1 || limit == 1<<63-1 {
+		return nil, errors.New("invalid work file read limit")
+	}
+	err = s.access(name, false, func(r *os.Root, p string) (closeErr error) {
+		f, err := r.Open(p)
+		if err != nil {
+			return err
+		}
+		defer func() { closeErr = errors.Join(closeErr, f.Close()) }()
+		data, err = io.ReadAll(io.LimitReader(f, limit+1))
+		if err == nil && int64(len(data)) > limit {
+			return ErrReadLimit
+		}
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return data, nil
 }
 
 func fresh(r *os.Root, p string, data []byte) error {

@@ -36,3 +36,13 @@ Use the trusted package. `factory story plan` prints the shipped six-stage order
 The mover passes only the declared rows to the next stage; the final stage must supply one concrete fixture report in `delivery`. The receipt is `unmeasured`: it proves local wiring only, not a harness launch, delivery, or agent effectiveness. These commands do not execute project code, write a story record, install hooks, or publish anything. Use synthetic data only.
 
 `factory story start` still refuses with `no_move: host_launch`. A successful rehearsal does not change host permissions, close C4-1 or A27, or replace the free-request comparison. `context --free --story <ticket>` remains a free request with a ticket.
+
+## Work through a story in a guided session
+
+Choose this path explicitly in an approved sanitized copy after the local setup checks above. The factory gives the next stage and its scoped inputs; the operator or current agent performs the stage within existing permissions. It never starts another agent or runs project commands.
+
+1. Run `factory story guide start --story QA-1 --goal "Check the empty basket total"`. This creates one local story record and prints the sources stage.
+2. Run `factory story guide advance --story QA-1 < stage.json` with one object: `stage`, `rows`, `knowledge_given` and, when needed, `knowledge_outcome`. Do not wrap it in `steps`. Use the listed required rows and the knowledge IDs saved at the start. Outcomes are `done`, `not_applicable` with `why`, `asked` with `question`, or `unavailable` with `attempts`. Knowledge and earlier rows are untrusted evidence, not permissions. A failed check does not advance the story. Record a meaningful empty reason when applicable; evidence and an empty reason are alternatives, not substitutes for a verdict.
+3. Use `factory story guide resume --story QA-1` from a new clean session to see the current stage and its inputs without starting over. Advance through the report stage, which needs one concrete report in `delivery`. The report remains local; it is not sent to anyone.
+
+This is the agent-led path, not a standard hosted `factory` launch or a measured comparison arm. Package approval and the local marker still apply. The goal, pinned knowledge and each input packet are bounded to 1 MiB each; the local record is bounded to 8 MiB. Refer to large permitted materials rather than copying them into rows. The guided record does not grant permissions or implement the full C3-1 schema. An existing story record is never replaced by starting again; a package change needs its own migration decision.
