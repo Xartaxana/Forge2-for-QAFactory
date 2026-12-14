@@ -14,11 +14,11 @@ import (
 	"factory/tools/record"
 )
 
-const recordSyntax = "record init|add|revise|stale|empty|load|check|pause|resume|ask-local|answer-local --story <id>"
+const recordSyntax = "record add|revise|stale|empty|load|check|pause|resume|ask-local|answer-local --story <id>"
 const recordUsage = "factory " + recordSyntax
 
 type recordArgs struct {
-	action, story, stage, route, follows, mode, id, reason, section, kind string
+	action, story, stage, id, reason, section, kind string
 }
 
 func parseRecord(args []string) (recordArgs, error) {
@@ -44,10 +44,6 @@ func parseRecord(args []string) (recordArgs, error) {
 
 func recordFlags(f *flag.FlagSet, a *recordArgs) error {
 	switch a.action {
-	case "init":
-		f.StringVar(&a.route, "route", "", "")
-		f.StringVar(&a.follows, "follows", "", "")
-		f.StringVar(&a.mode, "mode", "live", "")
 	case "add", "revise":
 		f.StringVar(&a.stage, "stage", "", "")
 		if a.action == "revise" {
@@ -89,8 +85,6 @@ func recordCommand(s local.Store, args []string, out io.Writer) error {
 
 func runRecord(s local.Store, a recordArgs, in io.Reader, out io.Writer) error {
 	switch a.action {
-	case "init":
-		return record.Init(s, a.story, a.route, a.follows, a.mode)
 	case "add", "revise":
 		return writeRecord(s, a, in, out)
 	case "empty":

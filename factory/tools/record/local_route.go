@@ -21,7 +21,7 @@ type LocalProgress struct {
 	Unconfirmed []string `json:"unconfirmed,omitempty"`
 }
 
-var errNotLocal = errors.New("not a local story route; use factory story local start with a new story")
+var errNotLocal = errors.New("not a local story route; use factory story start with a new story")
 var errLaunched = errors.New("the local story route is for an operator outside a launch")
 
 func (d Story) nextStage() string {
@@ -36,7 +36,7 @@ func (d Story) checkRoute() error {
 		return nil
 	}
 	n := *d.LocalCheckpoints
-	if d.Mode != "live" || d.Route != "story" || n < 0 || n > len(d.rules.order) {
+	if d.Mode != "live" || d.Route != "none" || d.Follows != "story" || n < 0 || n > len(d.rules.order) {
 		return errors.New("invalid local story route or checkpoint count")
 	}
 	for _, stage := range d.rules.order[:n] {
@@ -72,7 +72,7 @@ func StartLocal(s local.Store, story string) (LocalProgress, error) {
 	if local.InLaunch() {
 		return LocalProgress{}, errLaunched
 	}
-	d := Story{Mode: "live", Route: "story", LocalCheckpoints: new(int)}
+	d := Story{Mode: "live", Route: "none", Follows: "story", LocalCheckpoints: new(int)}
 	err := initialize(s, story, &d)
 	if err != nil && !errors.Is(err, ErrSaved) {
 		return LocalProgress{}, err

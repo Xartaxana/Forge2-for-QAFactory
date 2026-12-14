@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 
 	"factory/tools/local"
@@ -155,4 +156,32 @@ func (r GateRule) dueLine(required []string) (string, error) {
 		line += "; required leaves: " + strings.Join(required, ", ")
 	}
 	return line, nil
+}
+
+// ReadGateRules checks unique IDs and one-line text. Restrict execution
+// to the A27 contract, independently of any later rules a preview can show.
+// W1 is resolved by rows walk at build time, never by a stage exit.
+func SupportedPilot(rules []GateRule) bool {
+	if len(rules) != 3 {
+		return false
+	}
+	for _, rule := range rules {
+		if rule.Owner != "data" || strings.TrimSpace(rule.Protects) == "" || strings.TrimSpace(rule.Origin) == "" || !knownRule(rule) {
+			return false
+		}
+	}
+	return true
+}
+
+func knownRule(rule GateRule) bool {
+	expected, ok := map[string]struct {
+		when, predicate, class, fallback string
+		over                             []string
+	}{
+		"X1": {"exit", "row_or_empty", "presence", "ask", []string{"leaves"}},
+		"X7": {"exit", "knowledge_outcome", "presence", "default: knowledge applicable at exit", []string{"findings"}},
+		"W1": {"ci", "rows_walk", "xref", "ask", []string{"stages", "record_schema"}},
+	}[rule.ID]
+	return ok && rule.When == expected.when && rule.Predicate == expected.predicate &&
+		rule.Class == expected.class && rule.OnUnknown == expected.fallback && slices.Equal(rule.Over, expected.over)
 }

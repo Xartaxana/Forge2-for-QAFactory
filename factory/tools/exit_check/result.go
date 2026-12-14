@@ -19,6 +19,7 @@ type Result struct {
 	Verdict     string        `json:"verdict"`
 	Debts       []Debt        `json:"debts"`
 	Unknowns    []Unknown     `json:"unknowns"`
+	Diagnostics []Diagnostic  `json:"diagnostics"`
 	Provisional []Provisional `json:"provisional"`
 	unreadable  bool
 }
@@ -30,6 +31,15 @@ type Debt struct {
 	Kind   string   `json:"kind"`
 	What   string   `json:"what"`
 	Doors  []string `json:"doors"`
+}
+
+// Diagnostic reports a local observation without adding a gate or changing the verdict.
+type Diagnostic struct {
+	Rule  string `json:"rule"`
+	Row   string `json:"row"`
+	Stage string `json:"stage"`
+	What  string `json:"what"`
+	Door  string `json:"door"`
 }
 
 type Unknown struct {
@@ -53,7 +63,7 @@ func result(story, stage string) Result {
 		stage = ""
 	}
 	return Result{Story: story, Stage: stage, When: "exit", Verdict: "unknown",
-		Debts: []Debt{}, Unknowns: []Unknown{}, Provisional: []Provisional{}}
+		Debts: []Debt{}, Unknowns: []Unknown{}, Diagnostics: []Diagnostic{}, Provisional: []Provisional{}}
 }
 
 // Unreadable reports a guarded read failure without echoing paths or
@@ -86,11 +96,11 @@ func (r Result) unknown(rule, why, fallback string) Result {
 }
 
 func (r *Result) refuse(rule pagescheck.GateRule, row string) {
-	r.debt(rule.ID, row, r.Stage, rule.Debt, rule.Door)
+	r.Verdict = "refused"
+	r.Debts = append(r.Debts, Debt{Rule: rule.ID, Row: row, OwedBy: r.Stage, Kind: "refused",
+		What: rule.Debt + " " + row, Doors: []string{rule.Door}})
 }
 
-func (r *Result) debt(rule, row, stage, why, door string) {
-	r.Verdict = "refused"
-	r.Debts = append(r.Debts, Debt{Rule: rule, Row: row, OwedBy: stage, Kind: "refused",
-		What: why + " " + row, Doors: []string{door}})
+func (r *Result) note(rule, row, stage, what, door string) {
+	r.Diagnostics = append(r.Diagnostics, Diagnostic{Rule: rule, Row: row, Stage: stage, What: what, Door: door})
 }

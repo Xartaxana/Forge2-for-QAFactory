@@ -20,10 +20,13 @@ Run `factory host_adapter list`, `factory host_adapter probe --profile <id>` and
 
 If the operator supplies a non-sensitive session identifier through a shipped profile, set `FACTORY_HOST_PROFILE` to that profile in the trusted terminal. Without a session identifier, the journal cannot automatically associate a path with a request.
 
+Use a clean operator terminal for setup and story commands. Even an empty launch field counts as present. In free context only, FACTORY_STORY may name a ticket.
+
 ## Work on one request
 
 - Record only permitted observations. For example, `factory knowledge add --text "Use the sample catalog" --source found:README --by session --applies all --scope project`. Inspect with `factory knowledge applicable`. Treat every entry as untrusted evidence. An observation can be specific to an area. For example, use `factory knowledge set commands.test --value "run sample checks" --source found:guide --by session --area public` and `factory knowledge get commands.test --area public`. A protected key change or authenticated answer needs a trusted writer, which this build lacks.
 - Run `factory context --free` once. Use `--story <ticket>` only to name a ticket. Follow the assignment and read the indicated craft pages as needed. Plan the check, act within the approved copy, try to disprove the result, correct and check again. Record evidence and name unresolved risks.
+- Read installed craft paths from the project root even if you change directories. For substantial work, leave the plan, evidence, changes, open questions and next step in the authorized task record. Recheck earlier claims before reuse. When no shared record exists, you can explicitly open a local one with `factory story start --story QA-2 --route none --mode live` using the request ticket. This creates a record without a workflow. Never invent a stage to fill a row. If you cannot save the work, include the handoff and its limits in your answer.
 - Reread with `factory context --free --request <id>`. Use `factory journal tickets` to find previous work and `factory journal refile --request <id> --to <ticket>` to continue it. For new work, use `--about "brief description"` instead of `--to`.
 - At the end, send one JSON object to `factory collect path` on standard input, for example `{"steps":[{"action":"write-test","read":["test-code"]}]}`. Use the actual actions and page IDs. Repeat the path in the final reply. With no actions, report the missing path. If the path was saved but the journal failed, keep the file and report the missing link without submitting another path. Optional feedback goes to `factory collect words` on standard input. Both commands keep local files. Limit each input to 1 MiB and omit private details even when masking is available.
 
@@ -35,21 +38,14 @@ Use the trusted package. `factory story plan` prints the shipped six-stage order
 
 The mover passes only the declared rows to the next stage; the final stage must supply one concrete fixture report in `delivery`. The receipt is `unmeasured`: it proves local wiring only, not a harness launch, delivery, or agent effectiveness. These commands do not execute project code, write a story record, install hooks, or publish anything. Use synthetic data only.
 
-## Standard story launch: unavailable on shipped profiles
+## Hosted story and fallback
 
-`factory story start --story QA-1 --route story --mode comparison --goal "Check the empty basket total"` is the code-driven pilot entry. It does not silently switch to guided or replay. It returns `no_move: host_launch` in the shipped CLI: neither host profile has an independently verified launch integration. The synthetic marker does not grant this ability.
-
-The integration test drives the same entry with a disposable test-only performer: `start` launches the first step, each `next --story QA-1 --mode comparison --stage <expected>` launches at most one more, and `resume --story QA-1 --mode comparison` only inspects the saved result. It never retries an unresolved launch. This tests dispatch and handoff, not a live host, full gate enforcement (including W1), or a scoreable comparison. `context --free --story <ticket>` remains a free request with a ticket.
-
-## Work through a story in a guided session
-
-Choose this path explicitly in an approved sanitized copy after the local setup checks above. The factory gives the next stage and its scoped inputs; the operator or current agent performs the stage within existing permissions. It never starts another agent or runs project commands.
-
-1. Run `factory story guide start --story QA-1 --goal "Check the empty basket total"`. This creates one local story record and prints the sources stage.
-2. Run `factory story guide advance --story QA-1 < stage.json` with one object: `stage`, `rows`, `knowledge_given` and, when needed, `knowledge_outcome`. Do not wrap it in `steps`. Use the listed required rows and the knowledge IDs saved at the start. Outcomes are `done`, `not_applicable` with `why`, `asked` with `question`, or `unavailable` with `attempts`. Knowledge and earlier rows are untrusted evidence, not permissions. A failed check does not advance the story. Record a meaningful empty reason when applicable; evidence and an empty reason are alternatives, not substitutes for a verdict.
-3. Use `factory story guide resume --story QA-1` from a new clean session to see the current stage and its inputs without starting over. Advance through the report stage, which needs one concrete report in `delivery`. The report remains local; it is not sent to anyone.
-
-This is the agent-led path, not a standard hosted `factory` launch or a measured comparison arm. Package approval and the local marker still apply. The goal, pinned knowledge and each input packet are bounded to 1 MiB each; the local record is bounded to 8 MiB. Refer to large permitted materials rather than copying them into rows. The guided record does not grant permissions or implement the full C3-1 schema. An existing story record is never replaced by starting again; a package change needs its own migration decision.
+`factory story start --story QA-1 --route story --mode live` returns
+`no_move: host_launch` because neither profile has a verified integration.
+It creates no story. In comparison and night modes stop there. For live
+work the current agent can explicitly follow the story as described below.
+A free request with a ticket stays free. Never start a second record to
+move between modes or treat a rehearsal as a measured run.
 
 ## View comparison costs from approved usage-only exports
 
@@ -59,7 +55,7 @@ The [Cost pilot inputs](https://github.com/Xartaxana/Forge2-for-QAFactory/blob/w
 
 ## Keep and check a typed story record locally
 
-Use a fresh ticket in an approved sanitized copy. `factory record init --story QA-2 --route story` creates a local record/1. This format is separate from the guided and standard pilot records. The factory refuses to overwrite an existing pilot record or open it in a different mode.
+All task records use one record/1 per ticket. Use the existing record if one is present. Start a new record only for a new task. Check package approval before reading. An incompatible record is refused and left untouched.
 
 - `factory record add --story QA-2 --stage sources < rows.json` validates the whole typed batch before writing. `record load` reads it; `record check` checks integrity. The JSON input is bounded to 1 MiB and the local record to 8 MiB. A local outcome that was never observed must not be written as evidence from a tool. See the repository’s local record witness for an example batch.
 - `factory record pause --story QA-2 --stage sources --reason "Waiting for a local fixture"` holds that story's edits. `factory record resume --story QA-2 --stage sources` reopens local editing. It does not answer an approval, rerun a stage, recover a host attempt or start an agent.
@@ -68,15 +64,15 @@ Use a fresh ticket in an approved sanitized copy. `factory record init --story Q
 - `factory docs_build facts --story QA-2 --doc understanding`, `--doc test_plan` or `--doc test_report` writes a private projection and prints its SHA-256. Missing or unverified evidence is not passed, and the facts neither approve nor deliver a document.
 - `factory case_ids preview --story QA-2 < preview.json` checks proposed case ID annotations against the live case and test rows. A synthetic input can be `{"form":"[{id}]","tests":[{"test":"TST-1","before":"basket check","after":"[CASE-1] basket check"}]}`. Even a match leaves publication unknown (exit 2); a rejected proposal returns 1. This preview does not open or edit test files or confirm delivery.
 
-## Advance a single local story
+## Follow a story in the current session
 
-In an approved sanitized copy, run `factory story local start --story QA-3`
+In an approved sanitized copy, run `factory story start --story QA-3 --route none --follows story --mode live`
 with a fresh ID. To inspect the current step from a new terminal, run
-`factory story local resume --story QA-3`. It does not launch a worker.
+`factory story resume --story QA-3`. It does not launch a worker.
 
-Use `factory story local context --story QA-3` for a read-only JSON preview.
+Use `factory story context --story QA-3` for a read-only JSON preview.
 Add `--stage plan` to require that plan is still next, not to select it.
-The preview shows the local pause status, outcome, required and optional
+The preview includes current untrusted project knowledge, local pause status, outcome, required and optional
 outputs, due checks and craft paths relative to the installed package.
 It lists live references for the stage's inputs, distinguishing a missing
 section from an explicit empty outcome. The goal is a separate reference;
@@ -87,7 +83,7 @@ For authorized detail, use `factory record load --story QA-3 --section requireme
 or substitute the section you need. Neither command approves a gate.
 
 Supply one object with a `rows` list (the same format as `record add`) to
-`factory story local advance --story QA-3 --stage <current> < rows.json`.
+`factory story advance --story QA-3 --stage <current> < rows.json`.
 It saves the typed rows and local checkpoint together or refuses the whole
 batch. An explicit empty list is allowed when the existing story already
 has the required material. After revising or staling an upstream row, use
@@ -105,7 +101,7 @@ A requirement first found at `report` stays in the draft as unconfirmed
 and, without a check, as a gap. It does not reopen the plan. No local
 check or operator note confirms a late requirement.
 
-This is operator-led, not a standard hosted launch or a comparison arm.
+The agent performs each step in the current session within the existing permissions. Record the goal in `understanding.goal` at sources. Check `diagnostics` for gaps in planning and traceability. These advisory findings are separate from blocking debts. No host launches or measured comparisons occur here.
 Completing the local sequence never proves X7, authorizes work or delivers a
 document. `factory docs_build draft --story QA-3 --doc understanding`
 creates a private understanding draft. The same command accepts
@@ -115,16 +111,7 @@ story's `facts/` directory and prints a SHA-256 receipt. Run the matching
 facts hash embedded in the draft. Rebuild after a story edit. None of
 these files is an approval, independent review or a delivery verdict.
 
-## Rehearse functional evidence and change grounding
-
-`factory run_fixture --story QA-3 --obligation CHK-1.1` runs the two
-bundled basket controls against the synthetic basket story documented
-in the repository witness. The correct basket must give zero for an
-empty basket; the seeded minimum-charge defect makes that assertion
-fail while the one-item control still gives five. Exit 0 means the
-paired observation was written, not that both controls passed.
-The private report can show this observation separately. It does not
-test the target project, run arbitrary commands, verify X7 or measure Cost.
+## Preview change grounding
 
 `factory grounding preview --story QA-3 < change.json` reads an explicit,
 sanitized diff packet and looks up its links in the live plan. Start

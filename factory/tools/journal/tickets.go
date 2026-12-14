@@ -45,6 +45,9 @@ func held(s local.Store, events []event) ([]string, error) {
 		if e.Ticket != "" {
 			seen[e.Ticket] = true
 		}
+		if e.Story != nil && safeTicket(s, *e.Story) {
+			seen[*e.Story] = true
+		}
 	}
 	entries, err := storyFolders(s)
 	if err != nil {

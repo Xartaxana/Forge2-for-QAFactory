@@ -17,7 +17,6 @@ import (
 	"factory/tools/journal"
 	"factory/tools/knowledge"
 	pagescheck "factory/tools/pages_check"
-	runfixture "factory/tools/run_fixture"
 )
 
 type command struct {
@@ -43,8 +42,7 @@ func commands() []command {
 		{"docs_build", docsbuild.Usage, operatorProject(docsbuild.Run)},
 		{"collect", "collect path | words", project(collect.Run, true)},
 		{"dashboard", dashboard.Usage, runDashboard},
-		{"run_fixture", runfixture.Usage, operatorProject(runfixture.Run)},
-		{"story", "story start|next|resume | plan [--stage <id>] | next < prefix.json | replay < fixture.json | guide start|resume|advance | local start|resume|context|advance", story},
+		{"story", "story start --story <id> --route none [--follows story] --mode live | resume|context|advance | plan [--stage <id>] | next < prefix.json | replay < fixture.json", story},
 	}
 }
 

@@ -391,7 +391,7 @@ func TestLocalLock(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(s.Work, "guided-fix_1.lock")); !errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Stat(filepath.Join(s.Work, "story-fix_1.lock")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("story lock leaked")
 	}
 }
@@ -451,7 +451,7 @@ func TestCommitAfterUnlockFailure(t *testing.T) {
 	s.Redact = func(value string) string {
 		if value == "mark" && !lost {
 			lost = true
-			if err := os.Remove(filepath.Join(s.Work, "guided-fix_1.lock")); err != nil {
+			if err := os.Remove(filepath.Join(s.Work, "story-fix_1.lock")); err != nil {
 				t.Fatal(err)
 			}
 		}

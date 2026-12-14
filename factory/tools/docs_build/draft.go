@@ -46,7 +46,6 @@ func (f facts) draftLines() (string, []string) {
 		"", "## Trace (not proven)", "",
 		"Numbers indicate positions within each section of this snapshot. The number after the dot identifies the expectation within a check.", "")
 	lines = append(lines, labels.traceLines(f)...)
-	lines = append(lines, labels.fixtureLines(f)...)
 	extra := []string{"- Planned for a person: " + labels.list(f.LeftToPerson, "none recorded")}
 	if len(f.LateRequirements) > 0 {
 		extra = append(extra, "- Added after the local plan checkpoint (not confirmed): "+labels.list(f.LateRequirements, "Unknown requirement"))

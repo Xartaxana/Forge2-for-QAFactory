@@ -78,7 +78,7 @@ func (r *Result) checkOutcomes(rule pagescheck.GateRule, issued []string, outcom
 	}
 	for _, row := range outcomes {
 		about := row.Text("about")
-		if !owed[about] || !explained(row, questions) {
+		if !owed[about] || !Explained(row.Text("outcome"), row.Text("why"), row.List("attempts"), questions[row.Text("question")]) {
 			r.refuse(rule, row.ID)
 		}
 		delete(owed, about)
@@ -90,17 +90,19 @@ func (r *Result) checkOutcomes(rule pagescheck.GateRule, issued []string, outcom
 	}
 }
 
-func explained(row record.Item, questions map[string]bool) bool {
-	switch row.Text("outcome") {
+// Explained checks the outcome against the evidence the caller can verify.
+// Only a matching live question in the same scope can establish asked.
+func Explained(outcome, why string, attempts []string, linkedQuestion bool) bool {
+	switch outcome {
 	case "done":
 		return true
 	case "not_applicable":
-		return strings.TrimSpace(row.Text("why")) != ""
+		return strings.TrimSpace(why) != ""
 	case "unavailable":
-		attempts := row.List("attempts")
+
 		return len(attempts) != 0 && !slices.ContainsFunc(attempts, func(s string) bool { return strings.TrimSpace(s) == "" })
 	case "asked":
-		return questions[row.Text("question")]
+		return linkedQuestion
 	}
 	return false
 }

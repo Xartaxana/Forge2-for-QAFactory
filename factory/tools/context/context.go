@@ -44,7 +44,7 @@ func Run(s local.Store, args []string, out io.Writer) error {
 	if !ValidArgs(args) {
 		return fmt.Errorf("use --free [--story <id> | --request <id>]; name one of them")
 	}
-	if _, present := os.LookupEnv("FACTORY_KIND"); present {
+	if local.LaunchField() != "" {
 		return fmt.Errorf("free context is unavailable inside a launch: use the assignment the factory gave you")
 	}
 	b, err := render(s)
@@ -89,8 +89,9 @@ func render(s local.Store) (*bytes.Buffer, error) {
 	}
 	fmt.Fprint(&b, known)
 	fmt.Fprintln(&b, "you write as: session. Inspect with factory knowledge applicable, factory knowledge list and factory knowledge get <key>. For verified changes use factory knowledge set or factory knowledge stale with the source. Record reusable observations with factory knowledge add --text <fact> --source found:<source> --by session --applies all --scope project.")
+	fmt.Fprintln(&b, "For substantial work, keep a short plan, evidence, open questions and the next step in the authorized task record. Reuse it. If needed, open a local record once with factory story start --story <ticket> --route none --mode live. Read with factory record load --story <ticket>. Only add rows with a real stage and source. Report anything left unsaved.")
 	fmt.Fprintln(&b, "Send the final path to factory collect path on stdin as JSON with steps containing action, read and optional gap. Use factory collect words for optional local feedback.")
-	if err := pointer(&b, s.Package, index); err != nil {
+	if err := pointer(&b, s, index); err != nil {
 		return nil, err
 	}
 	return &b, nil
@@ -182,8 +183,8 @@ func safeTaskLine(s local.Store, line string) string {
 	return line
 }
 
-func pointer(b *bytes.Buffer, root string, index pagescheck.Index) error {
-	root, cwd, err := pointerLocations(root)
+func pointer(b *bytes.Buffer, s local.Store, index pagescheck.Index) error {
+	root, base, err := pointerLocations(s)
 	if err != nil {
 		return err
 	}
@@ -191,18 +192,27 @@ func pointer(b *bytes.Buffer, root string, index pagescheck.Index) error {
 	if err != nil {
 		return err
 	}
-	pathsByAction, err := indexPagePaths(root, cwd, index.Pages, actions)
+	pathsByAction, err := indexPagePaths(root, base, index.Pages, actions)
 	if err != nil {
 		return err
+	}
+	if base == s.Project {
+		fmt.Fprintln(b, "Read craft paths from the project root.")
 	}
 	return renderPointer(b, index, pathsByAction)
 }
 
-func pointerLocations(root string) (string, string, error) {
-	root, err := filepath.Abs(root)
+func pointerLocations(s local.Store) (string, string, error) {
+	root, err := filepath.Abs(s.Package)
 	if err != nil {
 		return "", "", fmt.Errorf("factory root: %w", err)
 	}
+	// An installed package stays under the project. Its pointer must survive
+	// a change of folder between starting, rereading and submitting a path.
+	if rel, err := filepath.Rel(s.Project, root); err == nil && filepath.IsLocal(rel) {
+		return root, s.Project, nil
+	}
+	// A development checkout can be external, including on another volume.
 	cwd, err := os.Getwd()
 	if err == nil {
 		cwd, err = filepath.EvalSymlinks(cwd)
@@ -224,7 +234,7 @@ func indexActions(rows []pagescheck.Action) (map[string]bool, error) {
 	return actions, nil
 }
 
-func indexPagePaths(root, cwd string, pages []pagescheck.Page, actions map[string]bool) (map[string][]string, error) {
+func indexPagePaths(root, base string, pages []pagescheck.Page, actions map[string]bool) (map[string][]string, error) {
 	pathsByAction := make(map[string][]string)
 	for _, page := range pages {
 		name, ok := pagescheck.PagePath(page.File)
@@ -236,7 +246,7 @@ func indexPagePaths(root, cwd string, pages []pagescheck.Page, actions map[strin
 		}
 		printed := filepath.Join(root, filepath.FromSlash(name))
 		// Different Windows volumes cannot be addressed by a relative path.
-		if relative, err := filepath.Rel(cwd, printed); err == nil {
+		if relative, err := filepath.Rel(base, printed); err == nil {
 			printed = relative
 		}
 		for _, id := range page.ReadWhen {

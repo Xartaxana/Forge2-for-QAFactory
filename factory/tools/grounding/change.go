@@ -39,17 +39,6 @@ type hunk struct {
 	State  string `json:"state"`
 }
 
-func sanitized(s local.Store, values ...string) bool {
-	for _, v := range values {
-		// JSON decoding collapses unpaired UTF-16 escapes to U+FFFD.
-		// A literal replacement character is indistinguishable after decoding.
-		if strings.ContainsRune(v, unicode.ReplacementChar) || s.Check(v) != nil {
-			return false
-		}
-	}
-	return true
-}
-
 func readPacket(s local.Store, in io.Reader) (packet, error) {
 	const limit = 1 << 20
 	var p packet
@@ -60,11 +49,11 @@ func readPacket(s local.Store, in io.Reader) (packet, error) {
 	if !p.Complete || len(p.Hunks) == 0 || strings.TrimSpace(p.Base) == "" || strings.TrimSpace(p.Source) == "" {
 		return p, errors.New("change not compared: supply base, source and a complete nonempty text change")
 	}
-	if !sanitized(s, p.Source, p.Base) {
+	if !s.Sanitized(p.Source, p.Base) {
 		return p, errors.New("supply base and source as lossless sanitized UTF-8 without U+FFFD")
 	}
 	for i, l := range p.Links {
-		if !sanitized(s, l.Requirement, l.OutOfScope) || !sanitized(s, l.IDs...) || !sanitized(s, l.Checks...) {
+		if !s.Sanitized(l.Requirement, l.OutOfScope) || !s.Sanitized(l.IDs...) || !s.Sanitized(l.Checks...) {
 			return p, fmt.Errorf("link %d: use lossless sanitized UTF-8 without U+FFFD", i+1)
 		}
 	}
@@ -74,7 +63,7 @@ func readPacket(s local.Store, in io.Reader) (packet, error) {
 func (c change) valid(s local.Store) bool {
 	return fs.ValidPath(c.Path) && c.Path != "." && strings.TrimSpace(c.Path) != "" &&
 		!strings.ContainsAny(c.Path, "\\:") && strings.IndexFunc(c.Path, unicode.IsControl) < 0 &&
-		c.Removed != nil && c.Added != nil && *c.Removed != *c.Added && sanitized(s, c.Path, *c.Removed, *c.Added)
+		c.Removed != nil && c.Added != nil && *c.Removed != *c.Added && s.Sanitized(c.Path, *c.Removed, *c.Added)
 }
 
 func enumerate(s local.Store, changes []change) ([]hunk, error) {

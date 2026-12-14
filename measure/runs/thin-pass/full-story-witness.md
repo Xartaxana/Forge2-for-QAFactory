@@ -4,20 +4,16 @@
 From the repository root:
 
 ```sh
-go -C factory test ./cmd/factory -run '^TestStandardStoryDispatch$/^basket$' -count=1 -v
+go -C factory test ./cmd/factory -run '^TestBasketReplay$' -count=1 -v
 ```
 
-On one disposable project, the shipped CLI refuses to launch without a
-verified host. The test injects the [test-only host](standard-launch-witness.md)
-and starts six fresh processes for `QA-1`: sources, product, plan, tests,
-reds and report. Each consumes the previous stages' scoped inputs. An item
-costs five. The seeded calculation charges five for an empty basket instead
-of zero; one item still costs five. The two-item case is unavailable.
-Resume returns the same hashed, undelivered report without a seventh launch.
+On a disposable project the test walks six synthetic stages in memory
+through `story next` and `story replay`. It checks that no record was saved.
+The seeded calculation charges five for an empty basket instead of zero.
+One item still costs five. The two-item case is unavailable.
 
-The standard pilot does **not** write `record/1`. After each accepted stage
-the test, acting as a local operator, submits the same performer drafts to
-a separate `QA-BASKET` record. It transfers neither proof nor delivery.
+The same drafts are then submitted to one typed agent-led story
+`QA-BASKET` through `story advance`. No launch or delivery is claimed.
 The operator asks and answers a local question, resumes, checks private
 understanding and plan facts and previews one case annotation. Publication
 stays unknown. Each stage has zero local debts, but exit code 3: X7 is

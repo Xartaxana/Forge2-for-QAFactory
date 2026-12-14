@@ -147,6 +147,40 @@ func unsetKind(t *testing.T) {
 	})
 }
 
+// Expected from C3-2 K17 and C4-15: one installed pointer, rooted at the project.
+func TestInstalledPointerOnReread(t *testing.T) {
+	unsetKind(t)
+	s := testStore(t, "")
+	s.Package = filepath.Join(s.Work, "factory")
+	if err := os.CopyFS(filepath.Join(s.Package, "data"), os.DirFS("../../data")); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(s.Project)
+	var out bytes.Buffer
+	if err := Run(s, []string{"--free"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	initial, ticket, ok := strings.Cut(out.String(), "ticket: ")
+	if !ok || !strings.Contains(initial, ".light-factory/factory/craft/test-design.md") {
+		t.Fatal("missing installed pointer or ticket")
+	}
+	_, id, ok := strings.Cut(ticket, "reread with --request ")
+	if !ok {
+		t.Fatal("missing request id")
+	}
+	if err := os.Mkdir("src", 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir("src")
+	out.Reset()
+	if err := Run(s, []string{"--free", "--request", strings.Fields(id)[0]}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if again, _, _ := strings.Cut(out.String(), "ticket: "); again != initial {
+		t.Fatal("changing directory changed the installed pointer")
+	}
+}
+
 func TestPathsFromOtherWorkingDirectory(t *testing.T) {
 	unsetKind(t)
 	root, err := filepath.Abs("../..")

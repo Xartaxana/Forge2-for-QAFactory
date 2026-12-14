@@ -12,7 +12,7 @@ import (
 func TestGroundingPreview(t *testing.T) {
 	root, _ := fixture(t)
 	const story = "LOCAL-DIFF"
-	invoke(t, root, 0, "record", "init", "--story", story, "--route", "story")
+	seedRecord(t, root, story, "live")
 	add := func(stage, input string) {
 		t.Helper()
 		invokeJSON(t, root, 0, json.RawMessage(input), "record", "add", "--story", story, "--stage", stage)

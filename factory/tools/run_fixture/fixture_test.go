@@ -1,6 +1,6 @@
 // card: C4-4, L-337JGZ
 
-package runfixture_test
+package runfixture
 
 import (
 	"bytes"
@@ -11,10 +11,10 @@ import (
 	"strings"
 	"testing"
 
+	docsbuild "factory/tools/docs_build"
 	exitcheck "factory/tools/exit_check"
 	"factory/tools/local"
 	"factory/tools/record"
-	runfixture "factory/tools/run_fixture"
 )
 
 const story = "BASKET"
@@ -56,11 +56,11 @@ func basket(t *testing.T) local.Store {
 	return s
 }
 
-func current(t *testing.T, s local.Store) *runfixture.Observation {
+func current(t *testing.T, s local.Store) *Observation {
 	t.Helper()
-	var got *runfixture.Observation
+	var got *Observation
 	if err := record.WithLive(s, story, func(d record.Story) error {
-		got = runfixture.Current(s, d)
+		got = Current(s, d)
 		return nil
 	}); err != nil {
 		t.Fatal(err)
@@ -68,21 +68,50 @@ func current(t *testing.T, s local.Store) *runfixture.Observation {
 	return got
 }
 
+func reportBytes(t *testing.T, s local.Store) [2]string {
+	t.Helper()
+	var snapshots [2]string
+	for i, doc := range []struct{ action, file string }{{"facts", "test_report.yaml"}, {"draft", "test_report.draft.md"}} {
+		if err := docsbuild.Run(s, []string{doc.action, "--story", story, "--doc", "test_report"}, io.Discard); err != nil {
+			t.Fatal(err)
+		}
+		b, err := s.Read("stories/" + story + "/facts/" + doc.file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		snapshots[i] = string(b)
+	}
+	return snapshots
+}
+
 // Expected from C4-4 and Identity and evidence: the exact control bytes
 // must belong to this package, story and still-live planned obligation.
 func TestPrivateBasketReceipt(t *testing.T) {
 	s := basket(t)
+	before := reportBytes(t, s)
 	args := []string{"--story", story, "--obligation", "CHK-1.1"}
 	if current(t, s) != nil {
 		t.Fatal("missing receipt counted")
 	}
-	if err := runfixture.Run(s, args, io.Discard); err != nil {
+	if err := Run(s, args, io.Discard); err != nil {
 		t.Fatal(err)
 	}
 	original, err := s.Read(file)
 	got := current(t, s)
 	if err != nil || got == nil || got.Bytes != len(original) || got.SHA256 != fmt.Sprintf("%x", sha256.Sum256(original)) {
 		t.Fatal("missing or unbound observation", got, err)
+	}
+	if len(got.Results) != 2 {
+		t.Fatal("expected paired fixture controls", got.Results)
+	}
+	clean, seed := got.Results[0], got.Results[1]
+	if clean.Variant != "clean" || clean.Outcome != "passed" || clean.Empty != 0 || clean.One != 5 ||
+		seed.Variant != "seeded-minimum" || seed.Outcome != "failed" || seed.Empty != 5 || seed.One != 5 {
+		t.Fatal("empty-basket discrepancy or adjacent control lost", got.Results)
+	}
+	// Review 101 item 7. Even a valid matching legacy receipt must be ignored.
+	if reportBytes(t, s) != before {
+		t.Fatal("a synthetic receipt changed project facts or draft")
 	}
 	assertBadFixtureRequests(t, s, args, original)
 	results, err := json.Marshal(got.Results)
@@ -103,13 +132,13 @@ func TestPrivateBasketReceipt(t *testing.T) {
 	if err := s.Write(file, original); err != nil || current(t, s) == nil {
 		t.Fatal("cannot restore original receipt", err)
 	}
-	if err := record.Pause(s, story, "tests", "hold"); err != nil || runfixture.Run(s, args, io.Discard) == nil || current(t, s) != nil {
+	if err := record.Pause(s, story, "tests", "hold"); err != nil || Run(s, args, io.Discard) == nil || current(t, s) != nil {
 		t.Fatal("ignored pause", err)
 	}
 	if err := record.Resume(s, story, "tests"); err != nil || current(t, s) == nil {
 		t.Fatal("resume lost current receipt", err)
 	}
-	if err := record.Stale(s, story, []string{"CHK-1"}, "withdrawn"); err != nil || current(t, s) != nil || runfixture.Run(s, args, io.Discard) == nil {
+	if err := record.Stale(s, story, []string{"CHK-1"}, "withdrawn"); err != nil || current(t, s) != nil || Run(s, args, io.Discard) == nil {
 		t.Fatal("stale check counted", err)
 	}
 }
@@ -130,7 +159,7 @@ func assertBadFixtureRequests(t *testing.T, s local.Store, args []string, origin
 				t.Setenv("FACTORY_KIND", "")
 			}
 			var out bytes.Buffer
-			if err := runfixture.Run(s, tc.args, &out); err == nil || out.Len() != 0 {
+			if err := Run(s, tc.args, &out); err == nil || out.Len() != 0 {
 				t.Fatal("invalid request produced an observation", tc.args)
 			}
 			if after, err := s.Read(file); err != nil || !bytes.Equal(after, original) {

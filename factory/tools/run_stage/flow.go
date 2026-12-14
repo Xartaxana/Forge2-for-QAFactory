@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	exitcheck "factory/tools/exit_check"
 	"factory/tools/record"
 	"factory/tools/rows"
 )
@@ -145,7 +146,11 @@ func exitsKnowledge(out stageOutput) error {
 		owed[id] = true
 	}
 	for _, entry := range out.KnowledgeOutcome {
-		if !owed[entry.ID] || !explained(entry) {
+		// Untyped fixture rows cannot establish a link to a live question.
+		if entry.Outcome == "asked" {
+			return errors.New("X7 cannot verify a question ID in this packet; report unavailable with the attempts made")
+		}
+		if !owed[entry.ID] || !exitcheck.Explained(entry.Outcome, entry.Why, entry.Attempts, false) {
 			return errors.New("X7 refuses an unexpected or unexplained knowledge outcome")
 		}
 		delete(owed, entry.ID)
@@ -154,18 +159,4 @@ func exitsKnowledge(out stageOutput) error {
 		return errors.New("X7 needs an outcome for each knowledge entry given")
 	}
 	return nil
-}
-
-func explained(entry knowledgeOutcome) bool {
-	switch entry.Outcome {
-	case "done":
-		return true
-	case "not_applicable":
-		return strings.TrimSpace(entry.Why) != ""
-	case "unavailable":
-		return len(entry.Attempts) > 0 && !slices.ContainsFunc(entry.Attempts, func(s string) bool { return strings.TrimSpace(s) == "" })
-	case "asked":
-		return strings.TrimSpace(entry.Question) != ""
-	}
-	return false
 }

@@ -16,8 +16,8 @@ import (
 func TestInstalledLocalStoryContext(t *testing.T) {
 	root, digest := fixture(t)
 	const id = basketStory
-	args := []string{"story", "local", "context", "--story", id}
-	invoke(t, root, 0, "story", "local", "start", "--story", id)
+	args := []string{"story", "context", "--story", id}
+	invoke(t, root, 0, "story", "start", "--story", id, "--route", "none", "--follows", "story", "--mode", "live")
 	if !strings.Contains(basketContext(t, root, "sources", "ready"), `"untrusted_goal":{"status":"unknown"`) {
 		t.Fatal("missing goal presented as known")
 	}
@@ -46,8 +46,8 @@ func TestInstalledLocalStoryContext(t *testing.T) {
 	}
 	advanceBasket(t, root, "report", packet("report"))
 	invoke(t, root, 1, args...)
-	invoke(t, root, 0, "record", "init", "--story", "OTHER", "--route", "story")
-	invoke(t, root, 1, "story", "local", "context", "--story", "OTHER")
+	seedRecord(t, root, "OTHER", "live")
+	invoke(t, root, 1, "story", "context", "--story", "OTHER")
 	checkWithdrawnInputs(t, root)
 	t.Setenv("FACTORY_TRUST_SHA256", strings.Repeat("0", 64))
 	invoke(t, root, 1, args...)
@@ -86,7 +86,7 @@ func checkPausedStoryContext(t *testing.T, root string) {
 
 func advanceBasket(t *testing.T, root, stage string, drafts []record.Draft) {
 	t.Helper()
-	invokeJSON(t, root, 0, map[string]any{"rows": drafts}, "story", "local", "advance", "--story", basketStory, "--stage", stage)
+	invokeJSON(t, root, 0, map[string]any{"rows": drafts}, "story", "advance", "--story", basketStory, "--stage", stage)
 }
 
 func checkRevisedGoal(t *testing.T, root string, sources []record.Draft) {
@@ -105,7 +105,7 @@ func checkRevisedGoal(t *testing.T, root string, sources []record.Draft) {
 	for _, revision := range []struct{ previous, text string }{{"UND-1", "private" + strings.Repeat("x", 250)}, {"UND-2", "Check revised total"}} {
 		row := record.Draft{Section: "understanding", Fields: map[string]any{"goal": revision.text}}
 		invokeJSON(t, root, 0, map[string]any{"rows": []record.Draft{row}}, "record", "revise", "--story", basketStory, "--stage", "sources", "--id", revision.previous)
-		invoke(t, root, 1, "story", "local", "context", "--story", basketStory, "--stage", "product")
+		invoke(t, root, 1, "story", "context", "--story", basketStory, "--stage", "product")
 		advanceBasket(t, root, "sources", []record.Draft{})
 		raw = basketContext(t, root, "product", "ready")
 	}
@@ -118,7 +118,7 @@ func checkRevisedGoal(t *testing.T, root string, sources []record.Draft) {
 func basketContext(t *testing.T, root, next, status string, want ...string) string {
 	t.Helper()
 	const id = basketStory
-	args := []string{"story", "local", "context", "--story", id}
+	args := []string{"story", "context", "--story", id}
 	load := []string{"record", "load", "--story", id}
 	before := invoke(t, root, 0, load...)
 	raw := invoke(t, root, 0, args...)

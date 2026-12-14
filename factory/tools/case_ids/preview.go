@@ -84,12 +84,12 @@ func readPacket(s local.Store, in io.Reader) (packet, error) {
 	const limit = 1 << 20
 	var p packet
 	b, err := io.ReadAll(io.LimitReader(in, limit+1))
-	if err != nil || len(b) > limit || local.DecodeJSON(b, &p) != nil || len(p.Tests) == 0 || s.Check(p.Form) != nil {
-		return p, errors.New("supply one sanitized JSON object up to 1 MiB with a literal form and selected tests")
+	if err != nil || len(b) > limit || local.DecodeJSON(b, &p) != nil || len(p.Tests) == 0 || !s.Sanitized(p.Form) {
+		return p, errors.New("supply one sanitized JSON object up to 1 MiB with a literal form and selected tests, using lossless UTF-8 without U+FFFD")
 	}
 	for i, t := range p.Tests {
-		if t.Test == "" || t.Before == nil || t.After == nil || s.Check(t.Test) != nil || s.Check(*t.Before) != nil || s.Check(*t.After) != nil {
-			return p, fmt.Errorf("input %d: supply a test ID and sanitized before and after text", i+1)
+		if t.Test == "" || t.Before == nil || t.After == nil || !s.Sanitized(t.Test, *t.Before, *t.After) {
+			return p, fmt.Errorf("input %d: supply a test ID and sanitized before and after text in lossless UTF-8 without U+FFFD", i+1)
 		}
 	}
 	return p, nil
@@ -125,6 +125,10 @@ func (r *Result) compare(i int, t sample, live map[string]record.Item, form *reg
 			return
 		}
 		seen[id] = true
+	}
+	// Link identity spans the whole test, including unchanged lines.
+	for _, match := range form.FindAllStringSubmatch(*t.Before, -1) {
+		delete(seen, match[1])
 	}
 	r.Matched += len(seen)
 	r.Duplicates += len(ids) - len(seen)

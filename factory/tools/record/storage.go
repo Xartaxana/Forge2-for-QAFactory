@@ -20,9 +20,8 @@ import (
 var storyID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
 var deviceID = regexp.MustCompile(`(?i)^(con|prn|aux|nul|com[0-9]|lpt[0-9])$`)
 
-// CheckAccess and StoryLock are common to record/1 and both pilot formats.
-// They own the same pathname. Never treat another format as an empty story.
-func CheckAccess(s local.Store, id string) error {
+// checkAccess verifies the package binding and portable ticket spelling.
+func checkAccess(s local.Store, id string) error {
 	digest, err := hex.DecodeString(s.ApprovedDigest)
 	if err != nil || len(digest) != sha256.Size || s.Redact == nil {
 		return errors.New("use the approved package with its digest and secret filter")
@@ -33,7 +32,7 @@ func CheckAccess(s local.Store, id string) error {
 	return s.Check(id)
 }
 
-func StoryLock(id string) string { return "guided-" + strings.ToLower(id) }
+func storyLock(id string) string { return "story-" + strings.ToLower(id) }
 
 type storyFile struct {
 	s     local.Store
@@ -57,10 +56,10 @@ func openFile(s local.Store, id string) (storyFile, error) {
 // Lock before resolving spelling. All aliases serialize through one lock,
 // outside stories/, so a rejected first operation creates no phantom ticket.
 func locked(s local.Store, id string, act func(storyFile) error) error {
-	if err := CheckAccess(s, id); err != nil {
+	if err := checkAccess(s, id); err != nil {
 		return err
 	}
-	return s.Locked(StoryLock(id), func() error {
+	return s.Locked(storyLock(id), func() error {
 		f, err := openFile(s, id)
 		if err != nil {
 			return err
@@ -106,13 +105,13 @@ func encode(d Story) ([]byte, error) {
 	return json.Marshal(saved{d, Digest(data)})
 }
 
-// As with the local pilot, never parse a prefix of an oversize work file.
+// Never parse a prefix of an oversize work file.
 const storyLimit = 8 << 20
 
 func (f storyFile) read() (Story, error) {
 	data, err := f.s.ReadBounded(f.path, storyLimit)
 	if errors.Is(err, fs.ErrNotExist) {
-		return Story{}, errors.New("story absent; use factory record init")
+		return Story{}, errors.New("story absent; use factory story start")
 	}
 	if err != nil {
 		return Story{}, fmt.Errorf("cannot read story; restore record.yaml: %w", err)
@@ -122,7 +121,7 @@ func (f storyFile) read() (Story, error) {
 	}
 	var row saved
 	if local.DecodeJSON(data, &row) != nil {
-		return Story{}, errors.New("expected a readable record/1; keep pilot stories in their original format")
+		return Story{}, errors.New("expected a readable record/1")
 	}
 	d := row.Story
 	d.rules = f.rules
@@ -190,7 +189,7 @@ func initialize(s local.Store, story string, d *Story) error {
 // Load sees one complete record by atomic replacement. For a dependent write
 // use WithLive instead so no revision can intervene.
 func Load(s local.Store, story string) (Story, error) {
-	if err := CheckAccess(s, story); err != nil {
+	if err := checkAccess(s, story); err != nil {
 		return Story{}, err
 	}
 	f, err := openFile(s, story)

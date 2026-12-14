@@ -1,7 +1,6 @@
 // card: C4-4, L-337JGZ
 
-// Package runfixture observes only the factory's bundled arithmetic controls.
-// Its private receipt is a local content witness, never a project result.
+// Package runfixture reproduces the retired basket command in tests only.
 package runfixture
 
 import (
@@ -89,7 +88,7 @@ func basketPlan(src, req, exp, check record.Item) bool {
 		slices.Equal(check.List("then"), []string{"zero", "ten"})
 }
 
-var errPlan = errors.New("use factory story local resume and complete the bundled basket plan; select its live empty-basket obligation")
+var errPlan = errors.New("use factory story resume and complete the bundled basket plan; select its live empty-basket obligation")
 
 func bind(d record.Story, obligation string) (receipt, error) {
 	if !planned(d) {
@@ -179,7 +178,7 @@ func Run(s local.Store, args []string, out io.Writer) error {
 	return json.NewEncoder(out).Encode(observation)
 }
 
-// Current runs under the report writer's WithLive lock. Compare canonical
+// Current runs under the test's WithLive lock. Compare canonical
 // bytes against the fixed control key without running a test during a read.
 // Even an exact match is not authentication or evidence about the project.
 func Current(s local.Store, d record.Story) *Observation {

@@ -21,7 +21,7 @@ type traceIndex struct {
 	results     map[string]bool
 }
 
-const repairRow = "Correct the rejected batch and retry factory story local advance, or use factory record revise or factory record stale on an existing row and replay."
+const repairRow = "Use factory record revise to correct the row or factory record stale to withdraw it."
 
 func (r *Result) checkTrace(live []record.Item, snapshot record.Story) {
 	x := traceIndex{
@@ -42,7 +42,7 @@ func (r *Result) checkTrace(live []record.Item, snapshot record.Story) {
 	for _, row := range live {
 		if r.owns(row) && row.Empty == "" {
 			if gap := x.gap(row); gap != "" {
-				r.debt("local-trace", row.ID, row.Stage, gap, repairRow)
+				r.note("local-trace", row.ID, row.Stage, gap, repairRow)
 			}
 		}
 	}
@@ -83,7 +83,7 @@ func (r *Result) priorResults(x traceIndex, live []record.Item) {
 			continue
 		}
 		if gap := x.executionGap(row); gap != "" {
-			r.debt("local-trace", row.ID, row.Stage, gap, repairRow)
+			r.note("local-trace", row.ID, row.Stage, gap, repairRow)
 		}
 	}
 }
@@ -198,12 +198,12 @@ func (r *Result) requirePlan(row record.Item, x traceIndex, snapshot record.Stor
 		return
 	}
 	if late && !x.expected[row.ID] {
-		r.debt("local-plan", row.ID, "plan", "No live expectation with a kind for late requirement.",
-			"Supply an expectation with requirement and kind to factory story local advance at plan, or use factory record revise.")
+		r.note("local-plan", row.ID, "plan", "No live expectation with a kind for late requirement.",
+			"Use factory record add or factory record revise at plan to supply an expectation with requirement and kind.")
 	}
 	if !x.planned[row.ID] {
-		r.debt("local-plan", row.ID, "plan", "No live check with obligations for requirement.",
-			"Supply its check with requirement and then to factory story local advance at plan, or use factory record add or factory record revise.")
+		r.note("local-plan", row.ID, "plan", "No live check with obligations for requirement.",
+			"Use factory record add or factory record revise at plan to supply a check with requirement and then.")
 	}
 }
 
@@ -211,8 +211,8 @@ func (r *Result) requireResults(row record.Item, results map[string]bool) {
 	for i := range row.List("then") {
 		key := record.ObligationID(row.ID, i)
 		if !results[key] {
-			r.debt("local-trace", key, "report", "No live result for obligation.",
-				"Supply a result with its status and any blocker to factory story local advance, or use factory record add or factory record revise.")
+			r.note("local-trace", key, "report", "No live result for obligation.",
+				"Use factory record add or factory record revise to supply the result with its status and any blocker.")
 		}
 	}
 }

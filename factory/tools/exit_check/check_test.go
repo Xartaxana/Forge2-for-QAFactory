@@ -150,17 +150,13 @@ func TestLocalCoverage(t *testing.T) {
 	want := func(stage string, ids ...string) {
 		t.Helper()
 		r := Check(s.Package, stage, readStory(t, s), nil)
-		if len(ids) == 0 {
-			expect(t, r, 3, "unknown", 0, 1)
-		} else {
-			expect(t, r, 1, "refused", len(ids), 1)
-		}
-		if r.Unknowns[0].Rule != "X7" {
+		expect(t, r, 3, "unknown", 0, 1)
+		if r.Unknowns[0].Rule != "X7" || len(r.Diagnostics) != len(ids) {
 			t.Fatal(r)
 		}
-		for i, debt := range r.Debts {
-			if debt.Row != ids[i] || debt.OwedBy != stage || !strings.HasPrefix(debt.Rule, "local-") ||
-				len(debt.Doors) == 0 || !strings.Contains(debt.Doors[0], "record") {
+		for i, d := range r.Diagnostics {
+			if d.Row != ids[i] || d.Stage != stage || !strings.HasPrefix(d.Rule, "local-") ||
+				d.What == "" || !strings.Contains(d.Door, "record") {
 				t.Fatal(r)
 			}
 		}
@@ -175,6 +171,16 @@ func TestLocalCoverage(t *testing.T) {
 		row("checks", fields{"requirement": "REQ-2", "mode": "manual"}),
 		record.Draft{Section: "diff_hunks", Empty: "no_diff_hunks"})
 	want("plan", "CHK-2", "REQ-2")
+	known := Check(s.Package, "plan", readStory(t, s), []string{})
+	expect(t, known, 0, "met", 0, 0)
+	if len(known.Diagnostics) != 2 || known.Diagnostics[0].Rule != "local-trace" || known.Diagnostics[1].Rule != "local-plan" {
+		t.Fatal(known)
+	}
+	missing := Check(s.Package, "plan", readStory(t, s), []string{"KN-1"})
+	expect(t, missing, 1, "refused", 1, 0)
+	if missing.Debts[0].Rule != "X7" || len(missing.Diagnostics) != 2 {
+		t.Fatal(missing)
+	}
 	revise("plan", "CHK-2", row("checks", fields{"requirement": "REQ-2", "then": []string{"refund"}, "variant": "mock"}))
 	want("plan")
 	add("tests", row("requirements", fields{"text": "late discovery", "placement": "free wording"}))
@@ -203,8 +209,8 @@ func TestLocalCoverage(t *testing.T) {
 	add("tests", row("results", fields{"obligation": "CHK-1.1", "status": "passed"}))
 	want("tests", "RES-4")
 	conflict := Check(s.Package, "report", readStory(t, s), nil)
-	expect(t, conflict, 1, "refused", 1, 1)
-	if d := conflict.Debts[0]; d.Row != "RES-4" || d.OwedBy != "tests" {
+	expect(t, conflict, 3, "unknown", 0, 1)
+	if d := conflict.Diagnostics; len(d) != 1 || d[0].Row != "RES-4" || d[0].Stage != "tests" {
 		t.Fatal(conflict)
 	}
 	stale("RES-4")

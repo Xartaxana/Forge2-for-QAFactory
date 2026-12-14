@@ -151,8 +151,12 @@ func (w *WalkResult) loadOtherData(r *os.Root, root string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := pagescheck.ReadGateRules(abs); err != nil {
+	rules, err := pagescheck.ReadGateRules(abs)
+	if err != nil {
 		return err
+	}
+	if !pagescheck.SupportedPilot(rules) {
+		return errors.New("gate-rules.yaml (C3-3): restore the supported X1, X7 and W1 rules")
 	}
 	if _, err := knowledge.PackageReaders(abs); err != nil {
 		return fmt.Errorf("knowledge-keys.yaml (C3-6): %w", err)

@@ -193,3 +193,14 @@ func TestNextUsesAcceptedPrefix(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// X7 needs a real question link. Replay packets have no trusted question IDs.
+func TestUnboundQuestion(t *testing.T) {
+	_, f := sample(t)
+	for _, question := range []string{"not a question id", "Q-1"} {
+		f.Steps[0].KnowledgeOutcome[0] = knowledgeOutcome{ID: "KN-1", Outcome: "asked", Question: question}
+		if out, err := runFixture(t, f); err == nil || !strings.Contains(err.Error(), "X7") || out != "" {
+			t.Fatal(question, out, err)
+		}
+	}
+}

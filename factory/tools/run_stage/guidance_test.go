@@ -23,7 +23,7 @@ func TestGuidanceFromShippedRows(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i, stage := range stages {
-		lines, err := guidance(shippedRoot, stages[:i+1], true)
+		lines, err := guidance(shippedRoot, stages[:i+1])
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -57,7 +57,7 @@ func TestGuidanceRejectsMissingPage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, err := guidance(root, stages[:1], true); err == nil || got != nil {
+	if got, err := guidance(root, stages[:1]); err == nil || got != nil {
 		t.Fatalf("guidance with missing craft: %v, %v", got, err)
 	}
 }
@@ -87,7 +87,7 @@ func TestStageDueLines(t *testing.T) {
 	if err := os.WriteFile(path, []byte(table), 0600); err != nil {
 		t.Fatal(err)
 	}
-	stages, err := rows.Load(root)
+	stages, err := rows.Preview(root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -170,5 +170,18 @@ func checkCraftBytes(t *testing.T, root string) {
 		if err != nil || !bytes.Equal(before, after) {
 			t.Fatal("gate change rewrote", name, err)
 		}
+	}
+}
+
+// No offline entry may offer approval commands that the caller cannot use.
+func TestNoLiveDoorInOfflineContext(t *testing.T) {
+	stages, err := rows.Load(shippedRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines, err := guidance(shippedRoot, stages[:1])
+	text := strings.Join(lines, " ")
+	if err != nil || strings.Contains(text, "factory ask") || !strings.Contains(text, "craft/requirements.md") {
+		t.Fatal("unavailable approval or missing craft path", err)
 	}
 }

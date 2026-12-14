@@ -495,3 +495,76 @@ func TestUntrustedJournalCannotLeak(t *testing.T) {
 		t.Fatal(out.String())
 	}
 }
+
+// Expected from C4-6 NUMBER RULE. A path can name a story without any
+// associated free request, even in a session without an identity.
+func TestPathEndReservesStory(t *testing.T) {
+	s := store(t)
+	s.Session = ""
+	for _, story := range []string{"LOCAL-1", "local-007", "", "LOCAL-99/bad"} {
+		if _, err := PathEnd(s, story, "collect/paths/check.json"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	events, err := read(s)
+	if err != nil || len(events) != 4 {
+		t.Fatal(events, err)
+	}
+	names, err := held(s, events)
+	if err != nil || strings.Join(names, ",") != "LOCAL-1,local-007" {
+		t.Errorf("held %q: %v", names, err)
+	}
+	if got := mustStart(t, s, ""); got.Ticket != "LOCAL-8" {
+		t.Errorf("wrong next ticket %s", got.Ticket)
+	}
+	if got := mustStart(t, s, "LOCAL-007"); got.Ticket != "local-007" {
+		t.Errorf("lost story spelling %s", got.Ticket)
+	}
+}
+
+// Expected from C3-2 K20 and C4-6 K10. A move resolves the assignment,
+// while words alone leave its provenance unchanged.
+func TestRefileProvenance(t *testing.T) {
+	s := store(t)
+	req := mustStart(t, s, "")
+	readBack := func(ticket, by string) {
+		t.Helper()
+		got, err := ReadRequest(s, req.ID)
+		if err != nil || got.Ticket != ticket || got.TicketBy != by {
+			t.Errorf("expected %s (%s), got %+v %v", ticket, by, got, err)
+		}
+	}
+	command(t, s, "refile", "--request", req.ID, "--about", "login")
+	readBack("LOCAL-1", "assigned")
+	command(t, s, "refile", "--request", req.ID, "--to", "PROJ-4")
+	readBack("PROJ-4", "named")
+	command(t, s, "refile", "--request", req.ID, "--to", "local-1")
+	readBack("LOCAL-1", "named")
+}
+
+// Expected from C4-6 K10. A missing or unreadable story alone cannot
+// establish a task. A request still owns its ticket when the story is lost.
+func TestTicketDetailsFallback(t *testing.T) {
+	s := store(t)
+	for _, id := range []string{"MISSING", "PROJ-4", "DETACHED", "PROJ-3"} {
+		if err := os.MkdirAll(filepath.Join(s.Work, "stories", id), 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r := mustStart(t, s, "PROJ-4")
+	command(t, s, "refile", "--request", r.ID, "--about", "safe words")
+	s.TicketDetails = func(_ local.Store, id string) (string, string, error) {
+		switch id {
+		case "PROJ-3":
+			return "recorded goal", "story", nil
+		case "DETACHED":
+			return "not filed", "none", nil
+		default:
+			return "corrupted", "", errors.New("bad record")
+		}
+	}
+	got, err := OpenTickets(s)
+	if err != nil || len(got) != 2 || got[0].ID != "PROJ-4" || got[0].About != "safe words" || got[1] != (Ticket{ID: "PROJ-3", Date: "unknown", About: "recorded goal"}) {
+		t.Fatal(got, err)
+	}
+}

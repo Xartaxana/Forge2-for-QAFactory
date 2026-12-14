@@ -51,6 +51,21 @@ func save(t *testing.T, root string, idx Index) {
 	}
 }
 
+// Expected from C2-1: the index is authoritative, one field per page property.
+func TestReadIndexFields(t *testing.T) {
+	root, _, _ := fixture(t)
+	for _, extra := range []string{"", `,"read_when":[]`, `,"Read_When":[]`, `,"unlisted":true`, `,"seeded_set":{}`} {
+		raw := `{"pages":[{"read_when":["work"],"seeded_set":"set-1"` + extra + `}]}`
+		if err := os.WriteFile(filepath.Join(root, "data", "craft-pages.yaml"), []byte(raw), 0600); err != nil {
+			t.Fatal(err)
+		}
+		_, err := ReadIndex(root)
+		if (extra == "") != (err == nil) {
+			t.Errorf("extra %q got %v", extra, err)
+		}
+	}
+}
+
 func TestRun(t *testing.T) {
 	cases := []struct {
 		name, want string
@@ -305,6 +320,41 @@ func TestGateTable(t *testing.T) {
 	for _, id := range []string{"absent", "W1"} {
 		if got, err := DueLines(rules, []string{id}, nil); err == nil || got != nil {
 			t.Fatal("bad exit silently accepted", id)
+		}
+	}
+}
+
+// Expected from A27 section 1 and C3-3 K1. W1 is a build check, never
+// an extra stage debt. A missing, unsupported or partial table cannot pass.
+func TestThinGateTable(t *testing.T) {
+	rules, err := ReadGateRules("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rules) != 3 || !SupportedPilot(rules) || SupportedPilot(rules[:2]) {
+		t.Fatalf("unexpected shipped rules: %+v", rules)
+	}
+	for i, rule := range rules {
+		if !strings.Contains(rule.Door, "row") || !strings.Contains(rule.Origin, rule.ID) {
+			t.Errorf("%s: no move or source in the table", rule.ID)
+		}
+		for _, bad := range []struct{ field, value string }{
+			{"checks", "not_built"}, {"when", "stop"}, {"protects", " "}, {"owner", "other"},
+		} {
+			change := append([]GateRule(nil), rules...)
+			switch bad.field {
+			case "checks":
+				change[i].Predicate = bad.value
+			case "when":
+				change[i].When = bad.value
+			case "protects":
+				change[i].Protects = bad.value
+			case "owner":
+				change[i].Owner = bad.value
+			}
+			if SupportedPilot(change) {
+				t.Errorf("accepted broken %s on %s", bad.field, rule.ID)
+			}
 		}
 	}
 }

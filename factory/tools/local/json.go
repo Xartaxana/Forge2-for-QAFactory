@@ -1,4 +1,4 @@
-// card: C3-6, C4-5, C4-6, C4-9
+// card: C3-6, C4-5, C4-6, C4-8, C4-9, A8
 package local
 
 import (
@@ -7,8 +7,22 @@ import (
 	"errors"
 	"io"
 	"regexp"
+	"strings"
+	"unicode"
 	"unicode/utf8"
 )
+
+// Sanitized checks decoded preview text before byte comparisons. JSON
+// decoding turns an unpaired UTF-16 escape into U+FFFD, indistinguishable
+// from a literal replacement character.
+func (s Store) Sanitized(values ...string) bool {
+	for _, v := range values {
+		if strings.ContainsRune(v, unicode.ReplacementChar) || s.Check(v) != nil {
+			return false
+		}
+	}
+	return true
+}
 
 var fieldName = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 

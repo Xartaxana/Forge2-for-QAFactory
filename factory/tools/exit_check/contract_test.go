@@ -8,44 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	pagescheck "factory/tools/pages_check"
 )
-
-// Expected from A27 section 1 and C3-3 K1. W1 is a build check, never
-// an extra stage debt. A missing, unsupported or partial table cannot pass.
-func TestThinGateTable(t *testing.T) {
-	rules, err := pagescheck.ReadGateRules("../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(rules) != 3 || !supported(rules) {
-		t.Fatalf("unexpected shipped rules: %+v", rules)
-	}
-	for i, rule := range rules {
-		if !strings.Contains(rule.Door, "row") || !strings.Contains(rule.Origin, rule.ID) {
-			t.Errorf("%s: no move or source in the table", rule.ID)
-		}
-		for _, bad := range []struct{ field, value string }{
-			{"checks", "not_built"}, {"when", "stop"}, {"protects", " "}, {"owner", "other"},
-		} {
-			change := append([]pagescheck.GateRule(nil), rules...)
-			switch bad.field {
-			case "checks":
-				change[i].Predicate = bad.value
-			case "when":
-				change[i].When = bad.value
-			case "protects":
-				change[i].Protects = bad.value
-			case "owner":
-				change[i].Owner = bad.value
-			}
-			if supported(change) {
-				t.Errorf("accepted broken %s on %s", bad.field, rule.ID)
-			}
-		}
-	}
-}
 
 // C3-3 AR-18: distinguish no due rules (3) from a record read failure
 // (2), and never return a false success or echo an untrusted path.

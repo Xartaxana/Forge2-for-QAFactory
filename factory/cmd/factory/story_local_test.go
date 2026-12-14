@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	exitcheck "factory/tools/exit_check"
 	"factory/tools/record"
 )
 
@@ -34,14 +35,44 @@ func localBasketPackets(t *testing.T) func(string) []record.Draft {
 	}
 }
 
+func wantDiagnostic(t *testing.T, raw, rule, row, detail string) {
+	t.Helper()
+	var result exitcheck.Result
+	if json.Unmarshal([]byte(raw), &result) != nil || len(result.Diagnostics) != 1 {
+		t.Fatal("expected one diagnostic", raw)
+	}
+	d := result.Diagnostics[0]
+	if d.Rule != rule || d.Row != row || !strings.Contains(d.What, detail) || d.Door == "" || len(result.Debts) != 0 {
+		t.Fatal("missing diagnostic or unexpected gate debt", raw)
+	}
+}
+
+func TestLocalPlanDiagnostics(t *testing.T) {
+	root, _ := fixture(t)
+	const id = basketStory
+	invoke(t, root, 0, "story", "start", "--story", id, "--route", "none", "--follows", "story", "--mode", "live")
+	packet := localBasketPackets(t)
+	advance := lateAdvance(t, root, id, func() string { return invoke(t, root, 0, "record", "load", "--story", id) })
+	advance("sources", "product", packet("sources"))
+	advance("product", "plan", packet("product"))
+	raw := advance("plan", "tests", []record.Draft{
+		{Section: "expectations", Empty: "no_expectations"},
+		{Section: "checks", Empty: "no_checks"},
+		{Section: "diff_hunks", Empty: "no_diff_hunks"},
+	})
+	wantDiagnostic(t, raw, "local-plan", "REQ-1", "check")
+	raw = invoke(t, root, 3, "exit_check", "--story", id, "--stage", "plan", "--when", "exit")
+	wantDiagnostic(t, raw, "local-plan", "REQ-1", "check")
+}
+
 func TestOneLocalStoryToDraft(t *testing.T) {
 	root, _ := fixture(t)
 	const id = basketStory
 	steps := strings.Fields("sources product plan tests reds report")
-	resume := []string{"story", "local", "resume", "--story", id}
+	resume := []string{"story", "resume", "--story", id}
 	advance := func(stage string, code int, drafts []record.Draft) string {
 		t.Helper()
-		return invokeJSON(t, root, code, map[string]any{"rows": drafts}, "story", "local", "advance", "--story", id, "--stage", stage)
+		return invokeJSON(t, root, code, map[string]any{"rows": drafts}, "story", "advance", "--story", id, "--stage", stage)
 	}
 	readProgress := func(raw, want string, count int) {
 		t.Helper()
@@ -55,8 +86,8 @@ func TestOneLocalStoryToDraft(t *testing.T) {
 		t.Helper()
 		return invoke(t, root, 0, "record", "load", "--story", id)
 	}
-	readProgress(invoke(t, root, 0, "story", "local", "start", "--story", id), "sources", 0)
-	invoke(t, root, 1, "story", "local", "start", "--story", id)
+	readProgress(invoke(t, root, 0, "story", "start", "--story", id, "--route", "none", "--follows", "story", "--mode", "live"), "sources", 0)
+	invoke(t, root, 1, "story", "start", "--story", id, "--route", "none", "--follows", "story", "--mode", "live")
 	packet := localBasketPackets(t)
 	before := snapshot()
 	advance("sources", 1, []record.Draft{{Section: "sources", Fields: map[string]any{"text": "incomplete"}}})
@@ -70,11 +101,10 @@ func TestOneLocalStoryToDraft(t *testing.T) {
 			before := snapshot()
 			out := advance(stage, 1, []record.Draft{
 				{Section: "expectations", Empty: "no_expectations"},
-				{Section: "checks", Empty: "no_checks"},
 				{Section: "diff_hunks", Empty: "no_diff_hunks"},
 			})
-			if !strings.Contains(out, "REQ-1") || snapshot() != before {
-				t.Fatal("uncovered live requirement was not an atomic refusal", out)
+			if !strings.Contains(out, "X1 checks") || snapshot() != before {
+				t.Fatal("missing checks leaf was not an atomic refusal", out)
 			}
 		}
 		if stage == "tests" {
@@ -131,7 +161,8 @@ func TestOneLocalStoryToDraft(t *testing.T) {
 	readProgress(advance("sources", 0, []record.Draft{}), "product", 1)
 	readProgress(advance("product", 0, []record.Draft{}), "plan", 2)
 	out := advance("plan", 1, []record.Draft{{Section: "expectations", Empty: "no_expectations"}})
-	if !strings.Contains(out, "REQ-2") || !strings.Contains(out, "REQ-3") {
+	if !strings.Contains(out, "X1 checks") || !strings.Contains(out, "advisory local-plan REQ-2") ||
+		!strings.Contains(out, "advisory local-plan REQ-3") {
 		t.Fatal("repair hid uncovered requirements", out)
 	}
 	var repairedPlan []record.Draft
@@ -198,7 +229,7 @@ func assertMatchingFacts(t *testing.T, body, digest string) {
 func TestLocalLateRequirements(t *testing.T) {
 	root, _ := fixture(t)
 	const id = basketStory
-	invoke(t, root, 0, "story", "local", "start", "--story", id)
+	invoke(t, root, 0, "story", "start", "--story", id, "--route", "none", "--follows", "story", "--mode", "live")
 	packet := localBasketPackets(t)
 	snapshot := func() string { return invoke(t, root, 0, "record", "load", "--story", id) }
 	advance := lateAdvance(t, root, id, snapshot)
@@ -215,18 +246,21 @@ func TestLocalLateRequirements(t *testing.T) {
 	invoke(t, root, 0, "record", "resume", "--story", id, "--stage", "tests")
 	advance("tests", "refused", append(tests, late("REQ-1", "tests")))
 	advance("tests", "refused", append(tests, record.Draft{Section: "requirements", Fields: map[string]any{"text": "No source.", "found_while": "tests"}}))
-	advance("tests", "refused", append(tests, record.Draft{Section: "results", Fields: map[string]any{"obligation": "CHK-1.1", "status": "green"}}))
-	advance("tests", "plan", tests)
-	brief := invoke(t, root, 0, "story", "local", "context", "--story", id, "--stage", "plan")
+	duplicate := record.Draft{Section: "results", Fields: map[string]any{"obligation": "CHK-1.1", "status": "green"}}
+	wantDiagnostic(t, advance("tests", "plan", append(tests, duplicate)), "local-trace", "RES-2", "one live result")
+	invoke(t, root, 0, "record", "stale", "--story", id, "--id", "RES-2", "--reason", "duplicate")
+	brief := invoke(t, root, 0, "story", "context", "--story", id, "--stage", "plan")
 	if !strings.Contains(brief, `"unconfirmed":["REQ-2"]`) {
 		t.Fatal("scope preview lost the pending late requirement", brief)
 	}
 	empty := []record.Draft{}
 	check := record.Draft{Section: "checks", Fields: map[string]any{"requirement": "REQ-2", "then": []string{"discount applies"}}}
 	expectation := record.Draft{Section: "expectations", Fields: map[string]any{"requirement": "REQ-2", "kind": "source"}}
-	advance("plan", "refused", []record.Draft{check})
-	advance("plan", "refused", []record.Draft{expectation})
-	advance("plan", "tests", []record.Draft{expectation, check})
+	wantDiagnostic(t, advance("plan", "tests", []record.Draft{expectation}), "local-plan", "REQ-2", "check")
+	invoke(t, root, 0, "record", "stale", "--story", id, "--id", "EXP-2", "--reason", "review expectation")
+	wantDiagnostic(t, advance("plan", "tests", []record.Draft{check}), "local-plan", "REQ-2", "expectation")
+	invokeJSON(t, root, 0, map[string]any{"rows": []record.Draft{expectation}}, "record", "add", "--story", id, "--stage", "plan")
+	advance("plan", "tests", empty)
 	advance("tests", "reds", empty)
 	advance("reds", "plan", append(packet("reds"), late("SRC-1", "analysis")))
 	invoke(t, root, 0, "record", "stale", "--story", id, "--id", "REQ-3", "--reason", "duplicate")
@@ -234,10 +268,13 @@ func TestLocalLateRequirements(t *testing.T) {
 	advance("tests", "reds", empty)
 	advance("reds", "report", empty)
 	report := packet("report")
-	advance("report", "refused", append(report, late("SRC-1", "report")))
-	report = append(report, record.Draft{Section: "results", Fields: map[string]any{"obligation": "CHK-2.1", "status": "passed"}})
 	advance("report", "refused", append(report, late("SRC-1", " ")))
-	advance("report", "", append(report, late("SRC-1", "report")))
+	wantDiagnostic(t, advance("report", "", append(report, late("SRC-1", "report"))), "local-trace", "CHK-2.1", "result")
+	result := record.Draft{Section: "results", Fields: map[string]any{"obligation": "CHK-2.1", "status": "passed"}}
+	invokeJSON(t, root, 0, map[string]any{"rows": []record.Draft{result}}, "record", "add", "--story", id, "--stage", "report")
+	if out := advance("report", "", empty); strings.Contains(out, "local-trace") || strings.Contains(out, "local-plan") {
+		t.Fatal("repair left obsolete diagnostics", out)
+	}
 	assertLateReport(t, root, id, snapshot())
 	var d record.Story
 	invoke(t, root, 0, "record", "stale", "--story", id, "--id", "REQ-2", "--reason", "withdrawn")
@@ -250,30 +287,31 @@ func TestLocalLateRequirements(t *testing.T) {
 	}
 }
 
-func lateAdvance(t *testing.T, root, id string, snapshot func() string) func(string, string, []record.Draft) {
-	return func(stage, next string, rows []record.Draft) {
+func lateAdvance(t *testing.T, root, id string, snapshot func() string) func(string, string, []record.Draft) string {
+	return func(stage, next string, rows []record.Draft) string {
 		t.Helper()
 		code, before := 0, ""
 		if next == "refused" {
 			code, before = 1, snapshot()
 		}
-		raw := invokeJSON(t, root, code, map[string]any{"rows": rows}, "story", "local", "advance", "--story", id, "--stage", stage)
+		raw := invokeJSON(t, root, code, map[string]any{"rows": rows}, "story", "advance", "--story", id, "--stage", stage)
 		if code == 1 {
 			if snapshot() != before {
 				t.Fatal("refusal changed the story", raw)
 			}
-			return
+			return raw
 		}
 		var p record.LocalProgress
 		if json.Unmarshal([]byte(raw), &p) != nil || p.Next != next || p.X7 != "unknown" {
 			t.Fatal("wrong checkpoint after discovery", raw)
 		}
+		return raw
 	}
 }
 
 func assertLateReport(t *testing.T, root, id, snapshot string) {
 	t.Helper()
-	raw := invoke(t, root, 0, "story", "local", "resume", "--story", id)
+	raw := invoke(t, root, 0, "story", "resume", "--story", id)
 	var d record.Story
 	if !strings.Contains(raw, `"unconfirmed":["REQ-2","REQ-4"]`) || json.Unmarshal([]byte(snapshot), &d) != nil ||
 		d.ApprovedPlanSeq != nil || len(d.Live("requirements")) != 3 || len(d.Live("checks")) != 2 || len(d.Live("results")) != 3 ||

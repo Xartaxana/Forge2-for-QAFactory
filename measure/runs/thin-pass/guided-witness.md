@@ -1,15 +1,10 @@
 <!-- card: C4-1, A27 -->
-# Guided story: installed CLI witness
+# Agent-led story on one typed record
 
-The local mover runs on a disposable, approved synthetic copy. The input is [story-replay.json](story-replay.json). It is adapted into one packet per stage, carrying the knowledge ID issued by the guided story. This is a witness for the lifecycle and data handoff, not a harness run or the A27 comparison.
+Run `go -C factory test ./cmd/factory -run 'Test(AgentLedStoryInApprovedCopy|OneStoryWriter|OneLocalStoryToDraft|FreeRequestKeepsOptionalPlan)$' -count=1`.
 
-The installed executable was invoked as a new process for each start, resume and advance. Resume showed sources, product, plan, tests, reds and report in order. The scoped input counts were 0, 4, 6, 6, 9 and 17. Dropping the pinned knowledge ID and repeating an accepted stage were refused, leaving the saved bytes unchanged. The final report was read back from another process; its SHA-256 was `61f78b2575d24723acd48b75a4e757e8f93dce5b1bffa8242b746d0b3ae07b9b`. Nothing was delivered externally. No free-request journal was created. Standard story start refused with `no_move: host_launch`.
+The [installed CLI](../../../factory/START.md) uses `story start --story QA-1 --route none --follows story --mode live` for the fallback. The tests read the same goal from the ticket and record, refuse a repeated stage, and check that invalid packets preserve all saved rows. The [six-stage witness](canonical-local-story-witness.md) ends with X7 unknown.
 
-The same lifecycle and its controls run without a host:
+Without `--follows story` a free request can keep a task plan with no route. Reprinting the request does not start another. A request by itself creates no story file.
 
-```sh
-go -C factory test -run TestGuidedStoryInApprovedCopy ./cmd/factory
-go -C factory test -race ./tools/run_stage ./tools/local ./tools/knowledge ./cmd/factory
-```
-
-Not verified: hosted agent launch or isolation, actual product findings, the full C3-1 schema, gates beyond this guided slice, cost or speed. The three-arm measurement is later work and this witness does not make any slot scoreable.
+The previous text-packet pilot is retired. Neither an old file nor a synthetic reply establishes launch authority.

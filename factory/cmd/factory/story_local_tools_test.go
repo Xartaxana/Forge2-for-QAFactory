@@ -13,7 +13,7 @@ import (
 func TestLocalQuestionCommands(t *testing.T) {
 	root, _ := fixture(t)
 	const story = "LOCAL-Q"
-	invoke(t, root, 0, "record", "init", "--story", story, "--route", "story")
+	seedRecord(t, root, story, "live")
 	ask := []string{"record", "ask-local", "--story", story, "--stage", "sources"}
 	out := invokeJSON(t, root, 0, map[string]string{"text": "Which basket fixture applies?"}, ask...)
 	var id string
@@ -39,7 +39,7 @@ func TestLocalQuestionCommands(t *testing.T) {
 func TestCaseIDPreviewCommand(t *testing.T) {
 	root, _ := fixture(t)
 	const story = "LOCAL-CASES"
-	invoke(t, root, 0, "record", "init", "--story", story, "--route", "story")
+	seedRecord(t, root, story, "live")
 	add := func(stage, input string) {
 		t.Helper()
 		invokeJSON(t, root, 0, json.RawMessage(input), "record", "add", "--story", story, "--stage", stage)

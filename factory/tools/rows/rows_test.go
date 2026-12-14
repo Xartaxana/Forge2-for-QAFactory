@@ -58,6 +58,8 @@ func TestLoadRefusesBrokenStory(t *testing.T) {
 		{"bad lease", "launches", `"stand":"none"`, `"stand":"skip"`, "stand"},
 		{"unknown scope", "launches", `"read","write_work"`, `"read","all"`, "tools"},
 		{"repeated scope", "launches", `"read","write_work"`, `"read","read"`, "tools"},
+		{"missing X7", "gate-rules", `"id": "X7"`, `"id": "X2"`, "gate-rules.yaml (C3-3)"},
+		{"wrong X1", "gate-rules", "row_or_empty", "knowledge_outcome", "gate-rules.yaml (C3-3)"},
 		{"unreadable gate", "gate-rules", "{", "[", "gate-rules.yaml (C3-3)"},
 		{"unreadable rate list", "rates", "{", "[", "rates.yaml (C4-6)"},
 		{"unreadable schema", "record-schema", "{", "[", "record-schema.yaml (C3-1)"},

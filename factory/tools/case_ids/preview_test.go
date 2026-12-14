@@ -36,6 +36,7 @@ func TestPreview(t *testing.T) {
 		t.Fatal(err)
 	}
 	add("tests", row("cases", map[string]any{"path": file, "checks": []string{"CHK-1", "CHK-2"}}),
+		row("cases", map[string]any{"path": file, "checks": []string{"CHK-1"}}),
 		row("tests", map[string]any{"checks": []string{"CHK-1"}}),
 		row("tests", map[string]any{"checks": []string{"CHK-1"}, "requirement": "REQ-2"}),
 		row("tests", map[string]any{"checks": []string{"CHK-2"}}))
@@ -56,7 +57,7 @@ func TestPreview(t *testing.T) {
 		}
 		got, err := caseids.Preview(s, "sample", bytes.NewReader(b))
 		if err != nil || got.ExitCode() != code || got.Matched != n || got.Duplicates != duplicates || got.Publication != "unknown" || (len(got.Findings) == 0) != (code == 2) {
-			t.Fatalf("expected %d, %d links, %d repeats; got %+v %v", code, n, duplicates, got, err)
+			t.Errorf("expected %d, %d links, %d repeats; got %+v %v", code, n, duplicates, got, err)
 		}
 	}
 	const form = "[{id}]"
@@ -82,6 +83,11 @@ func TestPreview(t *testing.T) {
 	run("TST-1", form, "x", "x\t[CASE-1]", 2, 1, 0)
 	run("TST-1", form, "x", "[CASE-1] [CASE-1] x", 2, 1, 1)
 	run("TST-1", form, "x", "[CASE-1] x [CASE-1]", 2, 1, 1)
+	// A repeated annotation is still a duplicate when the same link already
+	// existed on this line or another line of the supplied test.
+	run("TST-1", form, "[CASE-1] x", "[CASE-1] [CASE-1] x", 2, 0, 1)
+	run("TST-1", form, "[CASE-1] x\ny\n", "[CASE-1] x\n[CASE-1]\n[CASE-2] y\n", 2, 1, 1)
+	run("TST-1", form, "test('\\ud800')", "[CASE-1] test('\\ud800')", 2, 1, 0)
 	run("TST-1", form, "\n", "[CASE-1]\n", 2, 1, 0)
 	run("TST-1", form, "\n", "[CASE-1]\n\n", 2, 1, 0)
 	run("TST-3", form, "x", "[CASE-1] x", 2, 1, 0)
@@ -91,6 +97,9 @@ func TestPreview(t *testing.T) {
 		t.Fatal("duplicate sample was not reported", dup, err)
 	}
 	for _, raw := range []string{"{}", "!", "{\"tests\":[{}]}",
+		`{"form":"[{id}]","tests":[{"test":"TST-1","before":"\ud800x","after":"[CASE-1] \ud801x"}]}`,
+		`{"form":"[{id}]","tests":[{"test":"TST-1","before":"\ufffd","after":"[CASE-1] \ufffd"}]}`,
+		`{"form":"\ud800{id}","tests":[` + pair + `]}`,
 		`{"form":"[{id}]{id}","tests":[` + pair + `]}`,
 		`{"form":"[{id}]","tests":[` + pair + `],"receipt":"forbidden"}`,
 		"{\"form\":\"[{id}]\",\"tests\":[{\"test\":\"TST-1\",\"after\":\"[CASE-1]\"}]}",

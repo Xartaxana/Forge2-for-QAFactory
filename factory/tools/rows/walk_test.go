@@ -20,7 +20,7 @@ func TestWalkStory(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	fixtureReaders(t, root, "record rows knowledge pages_check dashboard host_adapter secret_rows context docs_build exit_check journal run_stage paths grounding run_fixture")
+	fixtureReaders(t, root, "record rows knowledge pages_check dashboard host_adapter secret_rows context docs_build exit_check journal run_stage paths grounding")
 	// Structural positive only, with the original package tables. No shipped
 	// reader or runtime is declared built by these synthetic source files.
 	fixtureReaders(t, root, "ask case_ids evidence outward_write run_tests stand world")
@@ -170,12 +170,15 @@ func addContracts(t *testing.T, root string) {
 	}
 	launches = append(launches, launch{Kind: "cases", Stage: "tests", Tools: []string{"read", "write_work", "exec"}, Tokens: 300000, Wall: 1200, Turns: 80, StoryWall: 7200, WarnAt: 0.8, Stand: "none", Before: "performer"})
 	write("launches", map[string]any{"schema": "launches/1", "rows": launches})
-	gate := func(id, phase, check string) map[string]any {
-		return map[string]any{"id": id, "when": phase, "over": []string{"requirements"}, "checks": check, "owner": "data", "class": "presence", "door": "Supply it.", "debt": "Missing.", "protects": "links", "origin": "fixture", "on_unknown": "ask"}
+	raw, err := os.ReadFile("../../data/gate-rules.yaml")
+	if err != nil {
+		t.Fatal(err)
 	}
-	write("gate-rules", map[string]any{"schema": "gate-rules/1", "rows": []any{
-		gate("X1", "exit", "row_or_empty"), gate("X7", "exit", "knowledge_outcome"), gate("W1", "ci", "rows_walk"),
-	}})
+	var rules map[string]any
+	if err := json.Unmarshal(raw, &rules); err != nil {
+		t.Fatal(err)
+	}
+	write("gate-rules", rules)
 }
 
 func fixtureReaders(t *testing.T, root, names string) {

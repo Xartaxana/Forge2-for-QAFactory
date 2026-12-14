@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"factory/tools/context"
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/install"
 	"factory/tools/knowledge"
@@ -17,7 +18,7 @@ import (
 	secretrows "factory/tools/secret_rows"
 )
 
-var errLaunched = errors.New("FACTORY_KIND is present: use the assignment from the launch")
+var errLaunched = errors.New("run this command from your terminal outside a factory launch")
 
 func report(out io.Writer, err error, redact func(string) string) int {
 	if err == nil {
@@ -38,7 +39,7 @@ func report(out io.Writer, err error, redact func(string) string) int {
 }
 
 func installPackage(root string, args []string, out io.Writer) int {
-	if _, active := os.LookupEnv("FACTORY_KIND"); active {
+	if local.InLaunch() {
 		return report(out, errLaunched, nil)
 	}
 	return report(out, install.Run(root, versionLine(), args, out), nil)
@@ -48,13 +49,8 @@ func installPackage(root string, args []string, out io.Writer) int {
 // A local receipt alone cannot establish trust or prove host protection.
 func approvedStore(pkg string) (local.Store, error) {
 	var s local.Store
-	if _, active := os.LookupEnv("FACTORY_KIND"); active {
-		return s, errLaunched
-	}
-	for _, key := range []string{"FACTORY_GROUP", "FACTORY_STAGE"} {
-		if _, present := os.LookupEnv(key); present {
-			return s, errors.New("free commands require a session without stage or group variables")
-		}
+	if key := local.LaunchField(); key != "" {
+		return s, fmt.Errorf("%s is present: use the assignment from the launch", key)
 	}
 	root, err := paths.Find(".")
 	if err != nil {
@@ -96,6 +92,7 @@ func prepare(s *local.Store, records bool) error {
 		return err
 	}
 	s.Session = session
+	s.TicketDetails = context.TicketDetails
 	s.Prefix, err = knowledge.Prefix(*s)
 	return err
 }
@@ -116,6 +113,9 @@ func project(fn action, records bool) func(string, []string, io.Writer) int {
 }
 
 func adapter(root string, args []string, out io.Writer) int {
+	if local.InLaunch() {
+		return report(out, errLaunched, nil)
+	}
 	s, err := approvedStore(root)
 	if err == nil {
 		err = hostadapter.Run(s, args, out)
@@ -127,7 +127,7 @@ func adapter(root string, args []string, out io.Writer) int {
 func operatorProject(fn action) func(string, []string, io.Writer) int {
 	return func(root string, args []string, out io.Writer) int {
 		if local.InLaunch() {
-			return report(out, errors.New("run this command from your terminal outside a factory launch"), nil)
+			return report(out, errLaunched, nil)
 		}
 		return project(fn, false)(root, args, out)
 	}

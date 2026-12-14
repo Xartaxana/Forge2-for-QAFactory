@@ -4,7 +4,6 @@
 package pagescheck
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
 	"io/fs"
@@ -13,6 +12,8 @@ import (
 	"sort"
 	"strings"
 	"unicode/utf8"
+
+	"factory/tools/local"
 )
 
 type Action struct {
@@ -24,6 +25,7 @@ type Page struct {
 	File           string   `json:"file"`
 	Title          string   `json:"title"`
 	ReadWhen       []string `json:"read_when"`
+	SeededSet      *string  `json:"seeded_set"`
 	Statements     []string `json:"statements"`
 	CriticCriteria []string `json:"critic_criteria"`
 }
@@ -55,10 +57,7 @@ func ReadIndex(root string) (result Index, resultErr error) {
 	if err != nil {
 		return index, err
 	}
-	if !utf8.Valid(b) {
-		return index, fmt.Errorf("data/craft-pages.yaml is not UTF-8")
-	}
-	if err = json.Unmarshal(b, &index); err != nil {
+	if err = local.DecodeJSON(b, &index); err != nil {
 		return index, fmt.Errorf("data/craft-pages.yaml: %w", err)
 	}
 	return index, nil

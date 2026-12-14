@@ -19,10 +19,10 @@ func (d Story) LocalPrefix(expected string) (LocalProgress, []rows.Stage, error)
 	}
 	p := d.progress([]string{})
 	if p.Next == "" {
-		return LocalProgress{}, nil, errors.New("local checkpoints complete; use factory story local resume to inspect progress")
+		return LocalProgress{}, nil, errors.New("local checkpoints complete; use factory story resume to inspect progress")
 	}
 	if expected != "" && expected != p.Next {
-		return LocalProgress{}, nil, errors.New("stage changed or out of order; use factory story local resume for the current stage")
+		return LocalProgress{}, nil, errors.New("stage changed or out of order; use factory story resume for the current stage")
 	}
 	prefix := make([]rows.Stage, 0, p.Completed+1)
 	for _, id := range d.rules.order[:p.Completed+1] {

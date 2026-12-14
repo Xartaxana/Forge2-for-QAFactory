@@ -21,7 +21,7 @@ func invoke(t *testing.T, root string, want int, args ...string) string {
 
 func cleanCaller(t *testing.T) {
 	t.Helper()
-	for _, key := range []string{"FACTORY_KIND", "FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_STORY", "FACTORY_HOST_PROFILE", "FACTORY_SAFE_COPY", "FACTORY_TRUST_SHA256"} {
+	for _, key := range []string{"FACTORY_KIND", "FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_STORY", "FACTORY_AGENT", "FACTORY_ATTEMPT", "FACTORY_HOST_PROFILE", "FACTORY_SAFE_COPY", "FACTORY_TRUST_SHA256"} {
 		t.Setenv(key, "")
 		if err := os.Unsetenv(key); err != nil {
 			t.Fatal(err)
@@ -105,5 +105,29 @@ func checkStarts(t *testing.T, n int) {
 	b, err := os.ReadFile(filepath.Join(".light-factory", "requests", "journal.jsonl"))
 	if err != nil || strings.Count(string(b), "free_start") != n {
 		t.Fatalf("starts: %s %v", b, err)
+	}
+}
+
+// A45 and C4-1. Empty launch fields still identify a caller inside a stage.
+func TestOperatorRejectsPartialLaunchBeforeLookup(t *testing.T) {
+	cleanCaller(t)
+	for _, key := range []string{"FACTORY_KIND", "FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_AGENT", "FACTORY_ATTEMPT", "FACTORY_STORY"} {
+		for _, value := range []string{"", "attempt-X"} {
+			t.Run(key+"-"+value, func(t *testing.T) {
+				t.Setenv(key, value)
+				for _, args := range [][]string{{"story", "start", "--story", "QA", "--route", "none", "--follows", "story", "--mode", "live"}, {"install", "--digest"}, {"host_adapter", "list"}} {
+					got := invoke(t, "missing", 1, args...)
+					if !strings.Contains(got, "launch") {
+						t.Fatal(args, got)
+					}
+				}
+				if key != "FACTORY_STORY" {
+					got := invoke(t, "missing", 1, "context", "--free")
+					if !strings.Contains(got, "launch") {
+						t.Fatal(got)
+					}
+				}
+			})
+		}
 	}
 }

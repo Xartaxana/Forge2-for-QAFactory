@@ -14,7 +14,6 @@ import (
 	"factory/tools/local"
 	"factory/tools/paths"
 	"factory/tools/record"
-	runfixture "factory/tools/run_fixture"
 )
 
 // Usage is also the executable registry entry.
@@ -81,7 +80,6 @@ func saveSnapshot(s local.Store, story record.Story, doc string, draft bool) (st
 	if doc == "test_report" {
 		f := summarize(items, files, story.Sections(), story.LocalLateRequirements()...)
 		f.Story, f.Seq = story.Story, story.Seq
-		f.FixtureRun = runfixture.Current(s, story)
 		view = f
 	} else {
 		view = earlyFacts(story, items, doc)

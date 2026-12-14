@@ -41,7 +41,7 @@ func previewStage(root, id string, out io.Writer) error {
 		if stage.ID != id {
 			continue
 		}
-		lines, err := guidance(root, stages[:i+1], true)
+		lines, err := guidance(root, stages[:i+1])
 		if err != nil {
 			return err
 		}

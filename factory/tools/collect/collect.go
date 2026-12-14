@@ -222,6 +222,9 @@ func normalize(s local.Store, index pagescheck.Index, steps []step) error {
 		if !validGap(steps[i].Gap) {
 			return fmt.Errorf("invalid gap %q; use no_page, partial, not_found, file_missing, fact_missing, permission_missing or tool", steps[i].Gap)
 		}
+		if steps[i].Read == nil {
+			steps[i].Read = []string{}
+		}
 		for j, page := range steps[i].Read {
 			id, err := resolvePage(s, index.Pages, page)
 			if err != nil {
@@ -267,16 +270,24 @@ func resolveAction(s local.Store, actions []pagescheck.Action, value string) (st
 }
 
 func resolvePage(s local.Store, pages []pagescheck.Page, value string) (string, error) {
-	absolute, err := filepath.Abs(filepath.FromSlash(value))
+	// Pointers are project-relative. Older callers also supply paths
+	// relative to their working folder. Neither form opens a file.
+	supplied := filepath.FromSlash(value)
+	absolute, err := filepath.Abs(supplied)
 	if err != nil {
 		return "", err
+	}
+	projectPath := absolute
+	if filepath.IsLocal(supplied) {
+		projectPath = filepath.Join(s.Project, supplied)
 	}
 	for _, p := range pages {
 		if value == p.ID || value == p.File {
 			return p.ID, nil
 		}
 		name, ok := pagescheck.PagePath(p.File)
-		if ok && filepath.Clean(absolute) == filepath.Clean(filepath.Join(s.Package, filepath.FromSlash(name))) {
+		installed := filepath.Join(s.Package, filepath.FromSlash(name))
+		if ok && (installed == projectPath || installed == absolute) {
 			return p.ID, nil
 		}
 	}

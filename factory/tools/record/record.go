@@ -1,8 +1,7 @@
 // card: C3-1, A27
 
-// Package record owns the durable record/1 reader and writer. The older
-// guided/standard pilots use Record only as an in-memory replay buffer;
-// their separate file formats are never converted here. Rows grant no rights.
+// Package record owns the durable record/1 reader and writer. Record is
+// an in-memory buffer for synthetic replay only. Rows grant no rights.
 package record
 
 import (
@@ -56,7 +55,7 @@ func (r *Record) Commit(stage string, entries []Entry) error {
 }
 
 // Validate the text without changing its bytes. This package does not scan
-// secrets: replay takes synthetic data; guided input is checked by its store.
+// secrets. Replay takes synthetic data only.
 func present(s string) bool {
 	return strings.TrimSpace(s) != "" && (local.Store{}).Check(s) == nil
 }

@@ -20,11 +20,11 @@ func Add(s local.Store, story, stage string, batch []Draft) ([]string, error) {
 		// On the route, Add can only repair an earlier checkpoint. The
 		// repair immediately reopens it, never advances to the next one.
 		if d.LocalCheckpoints != nil && !d.rewind(stage) {
-			return errors.New("use factory story local advance at the current stage")
+			return errors.New("use factory story advance at the current stage")
 		}
 		for _, draft := range batch {
 			if d.IsLocalLateRequirement(Item{Stage: stage, Draft: draft}) {
-				return errors.New("record a new requirement with factory story local advance at the stage that found it")
+				return errors.New("record a new requirement with factory story advance at the stage that found it")
 			}
 		}
 		var err error

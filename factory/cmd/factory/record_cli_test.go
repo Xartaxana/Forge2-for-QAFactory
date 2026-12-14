@@ -14,12 +14,28 @@ import (
 	"testing"
 
 	exitcheck "factory/tools/exit_check"
+	"factory/tools/record"
 )
 
-func TestRecordCLIInitPauseResume(t *testing.T) {
+// Seed a bare snapshot for low-level edits without simulating a host launch.
+func seedRecord(t *testing.T, root, id, mode string) {
+	t.Helper()
+	s, err := approvedStore(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := prepare(&s, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := record.Init(s, id, "story", "", mode); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRecordCLIPauseResume(t *testing.T) {
 	root, _ := fixture(t)
 	const id = "QA-REC"
-	invoke(t, root, 0, "record", "init", "--story", id, "--route", "story", "--mode", "comparison")
+	seedRecord(t, root, id, "comparison")
 	invoke(t, root, 0, "record", "pause", "--story", id, "--stage", "sources", "--reason", "Wait for local fixtures")
 	before := invoke(t, root, 0, "record", "load", "--story", id)
 	if !strings.Contains(before, `"state":"stopped"`) || !strings.Contains(before, "Wait for local fixtures") {
@@ -71,7 +87,7 @@ func TestExitCLIIsNotAnApproval(t *testing.T) {
 	if !strings.Contains(missing, `"verdict":"unknown"`) || strings.Contains(missing, filepath.Dir(root)) {
 		t.Fatal(missing)
 	}
-	invoke(t, root, 0, "record", "init", "--story", "QA", "--route", "story")
+	seedRecord(t, root, "QA", "live")
 	checked := invoke(t, root, 1, "exit_check", "--story", "QA", "--stage", "sources", "--when", "exit")
 	if !strings.Contains(checked, `"rule":"X1"`) || !strings.Contains(checked, `"rule":"X7"`) || strings.Contains(checked, `"verdict":"met"`) {
 		t.Fatal(checked)
@@ -82,7 +98,7 @@ func TestLocalRecordCommandsRefuseAWorker(t *testing.T) {
 	root, _ := fixture(t)
 	for _, key := range []string{"FACTORY_STORY", "FACTORY_AGENT", "FACTORY_ATTEMPT", "FACTORY_KIND", "FACTORY_GROUP", "FACTORY_STAGE"} {
 		t.Setenv(key, "")
-		invoke(t, root, 1, "record", "init", "--story", "QA-BLOCKED", "--route", "story")
+		invoke(t, root, 1, "story", "start", "--story", "QA-BLOCKED", "--route", "none", "--follows", "story", "--mode", "live")
 		invoke(t, root, 1, "docs_build", "facts", "--story", "QA-BLOCKED", "--doc", "test_report")
 		invoke(t, root, 2, "exit_check", "--story", "QA-BLOCKED", "--stage", "sources", "--when", "exit")
 		if err := os.Unsetenv(key); err != nil {
@@ -103,7 +119,7 @@ func TestRecordCLIUsesOneWriter(t *testing.T) {
 	if err = prepare(&s, false); err != nil {
 		t.Fatal(err)
 	}
-	invoke(t, root, 0, "record", "init", "--story", "QA-WRITE", "--route", "story")
+	seedRecord(t, root, "QA-WRITE", "live")
 	const row = `{"rows":[{"section":"sources","fields":{"text":"synthetic source"}}]}`
 	for _, tc := range []struct {
 		action, id, result string
@@ -149,7 +165,7 @@ func TestLocalRecordHandoff(t *testing.T) {
 		}
 	}
 
-	invoke(t, root, 0, "record", "init", "--story", id, "--route", "story", "--mode", "comparison")
+	seedRecord(t, root, id, "comparison")
 	add("sources", `{"rows":[
 		{"section":"sources","fields":{"text":"basket rule"}},
 		{"section":"requirements","from":["SRC-1"],"fields":{"source":"SRC-1","text":"an empty basket totals zero"}},

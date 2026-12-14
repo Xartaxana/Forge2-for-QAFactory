@@ -41,6 +41,12 @@ func refile(s local.Store, id, to, about string, hasTo, hasAbout bool) (Request,
 	return result, err
 }
 
+func (r *Request) move(ticket string) {
+	if ticket != r.Ticket {
+		r.Ticket, r.TicketBy = ticket, "named"
+	}
+}
+
 func refileLocked(s local.Store, id, to, about string, hasTo, hasAbout bool) (Request, error) {
 	events, err := read(s)
 	if err != nil {
@@ -52,13 +58,14 @@ func refileLocked(s local.Store, id, to, about string, hasTo, hasAbout bool) (Re
 	}
 	old := r.Ticket
 	if hasTo {
-		r.Ticket, err = resolve(s, events, to)
+		target, err := resolve(s, events, to)
 		if err != nil {
 			return r, err
 		}
-		if err = check(s, r.Ticket); err != nil {
+		if err = check(s, target); err != nil {
 			return r, err
 		}
+		r.move(target)
 	}
 	if hasTo && !hasAbout && old == r.Ticket {
 		return r, nil
@@ -120,7 +127,7 @@ func (h history) apply(e event, line int) *requestState {
 		if v == nil {
 			return nil
 		}
-		v.Ticket = e.Ticket
+		v.move(e.Ticket)
 		if e.About != "" {
 			v.about, v.aboutLine = e.About, line
 		}
@@ -155,7 +162,7 @@ func (h history) tickets() map[string]ticketState {
 }
 
 // OpenTickets returns currently filed requests grouped by their last ticket.
-// Story folders remain unknown until the story record reader is available.
+// A story can contribute a goal but no date until its journal is available.
 func OpenTickets(s local.Store) ([]Ticket, error) {
 	events, err := read(s)
 	if err != nil {
@@ -168,9 +175,7 @@ func OpenTickets(s local.Store) ([]Ticket, error) {
 		return nil, err
 	}
 	for _, name := range names {
-		if _, ok := latest[name]; !ok {
-			latest[name] = ticketState{Ticket: Ticket{ID: name, About: "unknown", Date: "unknown"}}
-		}
+		mergeStory(s, name, latest)
 	}
 	var states []ticketState
 	for _, v := range latest {
@@ -187,6 +192,23 @@ func OpenTickets(s local.Store) ([]Ticket, error) {
 		result = append(result, v.Ticket)
 	}
 	return result, nil
+}
+
+func mergeStory(s local.Store, name string, latest map[string]ticketState) {
+	state, filed := latest[name]
+	if !filed {
+		state.Ticket = Ticket{ID: name, Date: "unknown", About: "unknown"}
+	}
+	if s.TicketDetails != nil {
+		goal, route, err := s.TicketDetails(s, name)
+		if !filed && (err != nil || route == "none") {
+			return
+		}
+		if err == nil && (goal != "" || !filed) {
+			state.About = goal
+		}
+	}
+	latest[name] = state
 }
 
 // String preserves the whole ticket and date under the 100-byte list cap.

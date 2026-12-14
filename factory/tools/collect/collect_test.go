@@ -36,7 +36,7 @@ func fixture(t *testing.T) local.Store {
 func TestPath(t *testing.T) {
 	s := fixture(t)
 	t.Setenv("FACTORY_KIND", "launch")
-	input := `{"steps":[{"action":"write a test","read":["factory/craft/test-code.md"]},{"action":"other: inspect labels","read":[],"gap":"no_page"}]}`
+	input := `{"steps":[{"action":"write a test","read":["factory/craft/test-code.md"]},{"action":"other: inspect labels","gap":"no_page"},{"action":"write-test","read":null}]}`
 	var out bytes.Buffer
 	for i := 0; i < 2; i++ {
 		if err := path(s, "", strings.NewReader(input), &out); err != nil {
@@ -55,8 +55,12 @@ func TestPath(t *testing.T) {
 	if err = json.Unmarshal(b, &line); err != nil {
 		t.Fatal(err)
 	}
-	if line.Version != s.Version || line.Story != nil || len(line.Steps) != 2 || line.Steps[0].Action != "write-test" || line.Steps[0].Read[0] != "test-code" || line.Steps[1].Gap != "no_page" {
+	if line.Version != s.Version || line.Story != nil || len(line.Steps) != 3 || line.Steps[0].Action != "write-test" || line.Steps[0].Read[0] != "test-code" || line.Steps[1].Gap != "no_page" {
 		t.Fatalf("path: %+v", line)
+	}
+	// Expected from C4-9 PATH LINE: steps always carry a list of page IDs.
+	if bytes.Count(b, []byte(`"read":[]`)) != 2 {
+		t.Fatalf("expected explicit empty page lists: %s", b)
 	}
 }
 
@@ -141,6 +145,20 @@ func TestPathFailuresAndRelativePage(t *testing.T) {
 	}
 	if err = path(s, "", strings.NewReader(index), &bytes.Buffer{}); err != nil {
 		t.Fatal(err)
+	}
+	// Expected from C3-2 K17 and C4-15: collect from a different folder.
+	t.Chdir(s.Work)
+	out := new(bytes.Buffer)
+	if err = path(s, "", strings.NewReader(index), out); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(s.Project, strings.TrimSpace(out.String())))
+	if err != nil || !bytes.Contains(raw, []byte(`"read":["test-code"]`)) {
+		t.Fatal("wrong stored page", string(raw), err)
+	}
+	old := strings.Replace(index, filepath.ToSlash(rel), "../"+filepath.ToSlash(rel), 1)
+	if err = path(s, "", strings.NewReader(old), out); err != nil {
+		t.Fatal("legacy pointer", err)
 	}
 	if err = checkStep(s, step{Read: []string{"sensitive-value"}}); err == nil {
 		t.Fatal("accepted sensitive page")
