@@ -1,3 +1,4 @@
+// card: C1-9
 package control
 
 // SumA and SumB are the same token for token, just above the 100 tokens of dupl -t 100 (a raised -t silences it).
