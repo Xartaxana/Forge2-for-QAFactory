@@ -14,7 +14,8 @@ import (
 	"factory/tools/record"
 )
 
-const recordUsage = "factory record init|add|revise|stale|empty|load|check|pause|resume --story <id>"
+const recordSyntax = "record init|add|revise|stale|empty|load|check|pause|resume|ask-local|answer-local --story <id>"
+const recordUsage = "factory " + recordSyntax
 
 type recordArgs struct {
 	action, story, stage, route, follows, mode, id, reason, section, kind string
@@ -63,8 +64,11 @@ func recordFlags(f *flag.FlagSet, a *recordArgs) error {
 		} else {
 			f.StringVar(&a.stage, "stage", "", "")
 		}
-	case "resume":
+	case "resume", "ask-local", "answer-local":
 		f.StringVar(&a.stage, "stage", "", "")
+		if a.action == "answer-local" {
+			f.StringVar(&a.id, "id", "", "")
+		}
 	case "load", "check":
 		if a.action == "load" {
 			f.StringVar(&a.section, "section", "", "")
@@ -101,6 +105,8 @@ func runRecord(s local.Store, a recordArgs, in io.Reader, out io.Writer) error {
 		return record.Pause(s, a.story, a.stage, a.reason)
 	case "resume":
 		return record.Resume(s, a.story, a.stage)
+	case "ask-local", "answer-local":
+		return recordQuestion(s, a, in, out)
 	default:
 		return inspectRecord(s, a, out)
 	}

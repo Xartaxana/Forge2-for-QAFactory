@@ -41,35 +41,30 @@ type trace struct {
 // The index links back to the original live rows rather than copying their
 // prose. A future trusted run writer is required to mark anything proven.
 type facts struct {
-	Schema        string             `json:"schema"`
-	Story         string             `json:"story"`
-	Seq           int                `json:"record_seq"`
-	Sections      map[string]section `json:"sections"`
-	Summary       *summary           `json:"reported_outcomes"`
-	DeliveryReady string             `json:"delivery_ready"`
-	NotCritiqued  string             `json:"not_critiqued"`
-	Trace         []trace            `json:"traceability"`
-	NotProven     []string           `json:"not_proven"`
-	LeftToPerson  []string           `json:"left_to_person"`
-	Unconfirmed   []string           `json:"unconfirmed"`
-	FailureClaims []string           `json:"reported_failures"`
-	Gaps          []string           `json:"gaps"`
+	Schema        string   `json:"schema"`
+	Story         string   `json:"story"`
+	Seq           int      `json:"record_seq"`
+	Sections      sections `json:"sections"`
+	Summary       *summary `json:"reported_outcomes"`
+	DeliveryReady string   `json:"delivery_ready"`
+	NotCritiqued  string   `json:"not_critiqued"`
+	Trace         []trace  `json:"traceability"`
+	NotProven     []string `json:"not_proven"`
+	LeftToPerson  []string `json:"left_to_person"`
+	Unconfirmed   []string `json:"unconfirmed"`
+	FailureClaims []string `json:"reported_failures"`
+	Gaps          []string `json:"gaps"`
 }
 
 func summarize(items []record.Item, files map[string]bool, names []string) facts {
-	f := facts{Schema: "test-report-facts/1", Sections: map[string]section{},
+	f := facts{Schema: "test-report-facts/1", Sections: blankSections(names),
 		DeliveryReady: "not assessed: no independent execution or review", NotCritiqued: "whole story",
 		Trace: []trace{}, NotProven: []string{}, LeftToPerson: []string{}, Unconfirmed: []string{}, Gaps: []string{}, FailureClaims: []string{}}
-	for _, name := range names {
-		if name != "factory_findings" {
-			f.Sections[name] = section{Status: "not recorded: " + name}
-		}
-	}
 	for _, row := range items {
 		if row.Section == "factory_findings" {
 			continue
 		}
-		f.include(row)
+		f.Sections.include(row)
 	}
 	idx := indexRows(items, files)
 	f.Gaps = append(f.Gaps, idx.indexTests(items)...)
@@ -81,8 +76,20 @@ func summarize(items []record.Item, files map[string]bool, names []string) facts
 	return f
 }
 
-func (f *facts) include(row record.Item) {
-	v := f.Sections[row.Section]
+type sections map[string]section
+
+func blankSections(names []string) sections {
+	s := sections{}
+	for _, name := range names {
+		if name != "factory_findings" {
+			s[name] = section{Status: "not recorded: " + name}
+		}
+	}
+	return s
+}
+
+func (s sections) include(row record.Item) {
+	v := s[row.Section]
 	if row.Empty != "" {
 		v.Empty = append(v.Empty, row.Empty)
 		if v.Count == 0 {
@@ -93,7 +100,7 @@ func (f *facts) include(row record.Item) {
 		v.Count++
 		v.IDs = append(v.IDs, row.ID)
 	}
-	f.Sections[row.Section] = v
+	s[row.Section] = v
 }
 
 func (f *facts) account(row record.Item, idx index) {

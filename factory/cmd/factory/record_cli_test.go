@@ -182,30 +182,41 @@ func TestLocalRecordHandoff(t *testing.T) {
 }
 
 type reportView struct {
-	Seq       int            `json:"record_seq"`
-	NotProven []string       `json:"not_proven"`
-	Summary   map[string]int `json:"reported_outcomes"`
-	Delivery  string         `json:"delivery_ready"`
-	Trace     []struct {
+	Seq              int            `json:"record_seq"`
+	ReportedFailures []string       `json:"reported_failures"`
+	NotProven        []string       `json:"not_proven"`
+	Summary          map[string]int `json:"reported_outcomes"`
+	Delivery         string         `json:"delivery_ready"`
+	Trace            []struct {
 		Requirement string
 		Obligation  string
 		Outcome     string
 		Results     []string
+		Tests       []string
+		Reason      string `json:"not_proven_because"`
 	} `json:"traceability"`
 }
 
-func reportSnapshot(t *testing.T, root, id string) reportView {
+func readLocalFacts(t *testing.T, root, id, doc string, dst any) {
 	t.Helper()
-	receipt := invoke(t, root, 0, "docs_build", "facts", "--story", id, "--doc", "test_report")
-	name := ".light-factory/stories/" + id + "/facts/test_report.yaml"
+	receipt := invoke(t, root, 0, "docs_build", "facts", "--story", id, "--doc", doc)
+	name := ".light-factory/stories/" + id + "/facts/" + doc + ".yaml"
 	b, err := os.ReadFile(filepath.FromSlash(name))
 	if err != nil || strings.TrimSpace(receipt) != fmt.Sprintf("ok %s %x", name, sha256.Sum256(b)) {
 		t.Fatal("invalid facts receipt", receipt, err)
 	}
+	if err := json.Unmarshal(b, dst); err != nil {
+		t.Fatal("invalid facts", doc, err)
+	}
+}
+
+func reportSnapshot(t *testing.T, root, id string) reportView {
+	t.Helper()
 	var f reportView
-	if err := json.Unmarshal(b, &f); err != nil || f.Trace == nil || f.NotProven == nil ||
+	readLocalFacts(t, root, id, "test_report", &f)
+	if f.Trace == nil || f.NotProven == nil ||
 		!strings.HasPrefix(f.Delivery, "not assessed:") {
-		t.Fatal("invalid facts", string(b), err)
+		t.Fatal("invalid report", f)
 	}
 	return f
 }

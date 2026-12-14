@@ -16,7 +16,8 @@ import (
 	"factory/tools/record"
 )
 
-const usage = "usage: factory docs_build facts --story <id> --doc test_report"
+// Usage is also the executable registry entry.
+const Usage = "docs_build facts --story <id> --doc understanding|test_plan|test_report"
 
 // Run writes only the story-local working file. WithLive owns the lock during
 // selection, projection and atomic replacement. Neither report nor delivery
@@ -25,14 +26,14 @@ func Run(s local.Store, args []string, out io.Writer) error {
 	if local.InLaunch() || s.Redact == nil {
 		return errors.New("use the approved operator session with secret masking")
 	}
-	id := storyID(args)
+	id, doc := request(args)
 	if id == "" {
-		return errors.New(usage)
+		return errors.New("usage: factory " + Usage)
 	}
 	var receipt string
 	err := record.WithLive(s, id, func(story record.Story) error {
 		var err error
-		receipt, err = saveFacts(s, story)
+		receipt, err = saveFacts(s, story, doc)
 		return err
 	})
 	if err != nil {
@@ -42,20 +43,25 @@ func Run(s local.Store, args []string, out io.Writer) error {
 	return err
 }
 
-func storyID(args []string) string {
+// Only the registered document names may become path components.
+func request(args []string) (id, doc string) {
 	if len(args) != 5 || args[0] != "facts" {
-		return ""
+		return "", ""
 	}
-	if args[1] == "--story" && args[3] == "--doc" && args[4] == "test_report" {
-		return args[2]
+	switch {
+	case args[1] == "--story" && args[3] == "--doc":
+		id, doc = args[2], args[4]
+	case args[1] == "--doc" && args[3] == "--story":
+		doc, id = args[2], args[4]
 	}
-	if args[1] == "--doc" && args[2] == "test_report" && args[3] == "--story" {
-		return args[4]
+	switch doc {
+	case "understanding", "test_plan", "test_report":
+		return id, doc
 	}
-	return ""
+	return "", ""
 }
 
-func saveFacts(s local.Store, story record.Story) (string, error) {
+func saveFacts(s local.Store, story record.Story, doc string) (string, error) {
 	dir := "stories/" + story.Story + "/"
 	items := story.Live("")
 	files := map[string]bool{}
@@ -66,13 +72,19 @@ func saveFacts(s local.Store, story record.Story) (string, error) {
 				return "", errors.New("unknown empty outcome; check the record schema")
 			}
 			items[i].Empty = s.Redact(words)
-		} else if row.Section == "evidence" {
+		} else if doc == "test_report" && row.Section == "evidence" {
 			files[row.ID] = hasEvidence(s, dir, row.Text("path"))
 		}
 	}
-	f := summarize(items, files, story.Sections())
-	f.Story, f.Seq = story.Story, story.Seq
-	data, err := json.MarshalIndent(f, "", "  ")
+	var view any
+	if doc == "test_report" {
+		f := summarize(items, files, story.Sections())
+		f.Story, f.Seq = story.Story, story.Seq
+		view = f
+	} else {
+		view = earlyFacts(story, items, doc)
+	}
+	data, err := json.MarshalIndent(view, "", "  ")
 	if err != nil {
 		return "", err
 	}
@@ -80,7 +92,7 @@ func saveFacts(s local.Store, story record.Story) (string, error) {
 	if err = s.Check(string(data)); err != nil {
 		return "", err
 	}
-	name := dir + "facts/test_report.yaml"
+	name := dir + "facts/" + doc + ".yaml"
 	if err = s.Write(name, data); err != nil {
 		return "", errors.New("cannot replace story facts; check the local facts folder")
 	}

@@ -1,17 +1,44 @@
-# Local test-report facts (C3-5 pilot)
+# Local document facts (C3-5 pilot)
 
-In the approved operator session, run `factory docs_build facts --story QA-1 --doc test_report`.
+In the approved operator session, use one of these commands:
+
+```sh
+factory docs_build facts --story QA-1 --doc understanding
+factory docs_build facts --story QA-1 --doc test_plan
+factory docs_build facts --story QA-1 --doc test_report
+```
+
 The only output on success is `ok <project-relative path> <sha256>`. It identifies the
-exact bytes of `.light-factory/stories/QA-1/facts/test_report.yaml` (JSON syntax).
+exact bytes of `.light-factory/stories/QA-1/facts/<doc>.yaml` (JSON syntax).
 The writer reads a validated `record/1` under the story lock and atomically replaces
 only this derived file. Rerun after any change: `record_seq` counts added rows,
 not changes in their state. The file is not proof of freshness or a delivery receipt.
 
 The author uses these **internal** links to inspect live sources, then writes
-the report separately. Do not copy row IDs into the person's report. A section
+the document separately. Do not copy row IDs into the person's report. A section
 with no live rows reads `not recorded`; a controlled empty row supplies words
 from the package. Superseded and stale rows do not count. The projection omits
 raw text, evidence contents, monetary amounts and factory findings.
+
+## Understanding and test plan
+
+- `understanding-facts/1` links to the sources, requirements and understanding.
+  `placement.checking` uses live, structured checking references only.
+  Missing references go to `unplaced`, never to an inferred exclusion.
+  There is no structured exclusion with a reason yet; a free-text placement
+  does not stand in for one. This is not a D2 verdict or an approved baseline.
+- `test-plan-facts/1` lists checks and their obligation IDs, requirements
+  without obligations and findings tagged `plan:<section>` at the
+  plan stage, not a later exploration goal. Unbuilt
+  critic findings are distinct from an empty critic review. A planned
+  obligation says nothing about whether it ran.
+- Each view lists the assumptions for its own stop. The separate
+  `local_questions` list names manual notes through that stop and their
+  status only. A local answer never confirms a premise, approves a plan
+  or changes the official questions section. Rebuild after a local answer
+  even if the record sequence is unchanged.
+
+## Test report
 
 - `reported_outcomes` counts check obligations, not tests or file rows. Without
   obligations it is null. A single check can have several obligations.

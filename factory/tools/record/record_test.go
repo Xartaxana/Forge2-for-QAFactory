@@ -1,4 +1,4 @@
-// card: C3-1, A27
+// card: C3-1, C4-3, A27
 package record_test
 
 import (
@@ -489,4 +489,80 @@ func TestEmptyOutcomeDefault(t *testing.T) {
 	if story.EmptyWords("bugs", "no_bugs") != "no bug drafts" || story.EmptyAllowed("bugs", "entry:bug-practice") {
 		t.Fatal("default changed the declared outcome")
 	}
+}
+
+// Expected from C4-3 K1 and silence edge; A39/A41: local text is never
+// an authenticated decision. An answer completes a note, not a stage.
+func TestLocalQuestion(t *testing.T) {
+	for _, mode := range []string{"comparison", "night"} {
+		s := start(t, mode)
+		before := snapshot(t, s)
+		_, err := record.AskLocal(s, "Fix_1", "sources", "What is the total?")
+		unchanged(t, s, before, err)
+	}
+	s := start(t, "live")
+	const stage = "sources"
+	const prompt = "  Which total?  "
+	before := snapshot(t, s)
+	for _, bad := range []string{" ", "private-value"} {
+		_, err := record.AskLocal(s, "Fix_1", stage, bad)
+		unchanged(t, s, before, err)
+	}
+	id, err := record.AskLocal(s, "FIX_1", stage, prompt)
+	if err != nil || id != "local:Fix_1:sources:1" {
+		t.Fatal("wrong question binding", id, err)
+	}
+	before = snapshot(t, s)
+	unchanged(t, s, before, record.Resume(s, "Fix_1", stage))
+	_, err = record.AskLocal(s, "Fix_1", stage, "a second question")
+	unchanged(t, s, before, err)
+	for _, tc := range [][3]string{{stage, id, " "}, {stage, id, "private-value"}, {"plan", id, "x"}, {stage, "local:other:sources:1", "x"}} {
+		unchanged(t, s, before, record.AnswerLocal(s, "Fix_1", tc[0], tc[1], tc[2]))
+	}
+	for _, bad := range [][3]string{
+		{id, "local:other:sources:1", "invalid local question"},
+		{"stopped", "open", "hold a stage"},
+		{`"live"`, `"night"`, "invalid local question"},
+	} {
+		edited := bytes.ReplaceAll(before, []byte(bad[0]), []byte(bad[1]))
+		if err := s.Write(storyFile, edited); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := record.Load(s, "Fix_1"); err == nil || !strings.Contains(err.Error(), bad[2]) {
+			t.Fatal("unchecked question state", err)
+		}
+	}
+	if err := s.Write(storyFile, before); err != nil {
+		t.Fatal(err)
+	}
+	answer := "  Include tax.\n" + strings.Repeat("x", 70000) + "  "
+	if err := record.AnswerLocal(s, "fix_1", stage, id, answer); err != nil {
+		t.Fatal(err)
+	}
+	before = snapshot(t, s)
+	unchanged(t, s, before, record.AnswerLocal(s, "Fix_1", stage, id, "replace"))
+	_, err = record.Add(s, "Fix_1", "plan", []record.Draft{data("findings", fields{"text": "local"})})
+	unchanged(t, s, before, err)
+	if err := record.Resume(s, "Fix_1", stage); err != nil {
+		t.Fatal(err)
+	}
+	if err := record.Pause(s, "Fix_1", stage, "manual"); err != nil {
+		t.Fatal(err)
+	}
+	unchanged(t, s, snapshot(t, s), record.AnswerLocal(s, "Fix_1", stage, id, "manual is not a question"))
+	if err := record.Resume(s, "Fix_1", stage); err != nil {
+		t.Fatal(err)
+	}
+	write(t, s, "plan", data("findings", fields{"text": "local"}))
+	d := load(t, s)
+	notes := d.Stages[stage].LocalQuestions
+	if len(notes) != 1 || notes[0].Text != prompt || notes[0].Answer != answer || d.ApprovedPlanSeq != nil ||
+		d.Seq != 1 || len(d.Live("questions")) != 0 || d.Stages[stage].State != "open" {
+		t.Fatal("lost clarification or unintended authority")
+	}
+	next, err := record.AskLocal(s, "Fix_1", stage, prompt)
+	if err != nil || next == id {
+		t.Fatal("question identity reused", err)
+	}
+	unchanged(t, s, snapshot(t, s), record.AnswerLocal(s, "Fix_1", stage, id, "old response"))
 }

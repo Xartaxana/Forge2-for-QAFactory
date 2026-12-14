@@ -1,4 +1,4 @@
-// card: C3-1, A27
+// card: C3-1, C4-3, A27
 package record
 
 import (
@@ -23,9 +23,18 @@ type Story struct {
 }
 
 type StageState struct {
-	State  string `json:"state"`
-	Since  string `json:"since"`
-	Reason string `json:"reason,omitempty"`
+	State          string          `json:"state"`
+	Since          string          `json:"since"`
+	Reason         string          `json:"reason,omitempty"`
+	LocalQuestions []LocalQuestion `json:"local_questions,omitempty"`
+}
+
+// LocalQuestion is an operator note, never a trusted answer, approval or
+// permission. Only the live local copy supports this manual handoff.
+type LocalQuestion struct {
+	ID     string `json:"id"`
+	Text   string `json:"text"`
+	Answer string `json:"answer,omitempty"`
 }
 
 // Draft is the entire performer input. No ID, provenance, authority, launch
