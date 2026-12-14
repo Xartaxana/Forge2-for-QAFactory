@@ -87,7 +87,19 @@ Ask these of your own result before you pass it on, whatever asked for the work;
 
 A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
 
-Not generated yet: the rules your work is checked against will be listed here.
+Where your work has a critic, it also reads your work against these:
+
+- an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
+- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- answer each How checked criterion, weighed or rejected, in the critic's note
+- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- a file that will not open is never guessed and never approved
+- quote, do not paraphrase: a return that cannot quote the line has not located the defect
+- steps, expectation and source, fact, evidence and repro are present
+- origin is stated and rests on a run or a record, or says it cannot be established
+- damage is said as who loses what, with no "may"
+- a confirmed verdict has both runs and the checks of the behaviour the fix touched
+- a report from outside that did not reproduce names the conditions tried, the build and what stayed untried; a stale bug gone on a build is a proposal to close, never a confirmed fix
 
 ## Examples
 

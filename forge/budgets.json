@@ -12,6 +12,9 @@
     "mechanisms": {"unit": "mechanisms", "ceiling": null},
     "layer3_kept": {"unit": "kept", "paths": ["forge/TESTING.md"], "ceiling": 0},
     "stage_start_load": null,
-    "crap_limit": {"unit": "limit", "ceiling": 20}
+    "crap_limit": {"unit": "limit", "ceiling": 20},
+    "go_cyclomatic": {"unit": "limit", "ceiling": 15},
+    "go_cognitive": {"unit": "limit", "ceiling": 15},
+    "go_coverage": {"unit": "limit", "floor": 85}
   }
 }

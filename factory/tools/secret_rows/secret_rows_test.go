@@ -1,0 +1,142 @@
+// card: C4-11
+
+package secretrows
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func percent(text string) string {
+	var out strings.Builder
+	for i := range len(text) {
+		fmt.Fprintf(&out, "%%%02X", text[i])
+	}
+	return out.String()
+}
+
+func TestRedact(t *testing.T) {
+	pkg, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	token := "gh" + "p_" + strings.Repeat("q", 36)
+	value := strings.Repeat("z", 20)
+	block := "-----BE" + "GIN ENCRYPTED PRIVATE KEY-----\n" + value + "\n-----END ENCRYPTED PRIVATE KEY-----"
+	wire := "ey" + "J" + strings.Repeat("a", 12) + ".ey" + "J" + strings.Repeat("b", 12) + "." + value
+	project := "fixture-" + strings.Repeat("c", 12)
+	longWord := strings.Repeat("%FF", (1<<20)/3+1)
+	redact, err := LoadWithPatterns(pkg, []string{`fixture-c{12}`, `\b`})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ name, input, want string }{
+		{"token", "before " + token + " after", "before <secret> after"},
+		{"authorization", "Author" + "ization: Basic " + value, marker},
+		{"cookie", "Cookie" + ": a=" + value, marker},
+		{"bearer", "saw Bear" + "er " + value + " today", "saw <secret> today"},
+		{"URL", "https://someone:" + value + "@test.invalid/w", "<secret>test.invalid/w"},
+		{"nested URL", "before " + percent("https://someone:"+value+"%20end@test.invalid/w") + " after", "before <secret> after"},
+		{"assignment", "api_" + "key='" + value + "'", marker},
+		{"JSON", `{"pass` + `word":"short value","note":"ok"}`, `{"pass` + `word":"<secret>","note":"ok"}`},
+		{"JSON header", `{"headers":{"Author` + `ization":"Basic ` + value + `","other":"ok"}}`, `{"headers":{"Author` + `ization":"<secret>","other":"ok"}}`},
+		{"JSON escaped", `{"pass` + `word":"short\"` + value + `","note":"ok"}`, marker},
+		{"JWT overlap", wire, marker},
+		{"block", "before\n" + block + "\nafter", "before\n<secret>\nafter"},
+		{"unclosed", strings.Split(block, "\n-----END")[0], marker},
+		{"encoded block", "before " + percent(block) + " after", "before <secret> after"},
+		{"encoded token", "before " + percent(percent(token)) + "% after", "before <secret> after"},
+		{"encoded middle line", "first\nbefore " + percent(token) + " after", "first\nbefore <secret> after"},
+		{"encoded header", percent("Author"+"ization: Basic "+value) + "\nafter", "<secret>\nafter"},
+		{"unicode escape", `before \u0067` + token[1:] + `\U after`, "before <secret> after"},
+		{"mixed encoding", `before %5Cu0067` + token[1:] + ` after`, "before <secret> after"},
+		{"encoded JSON key", `before {"pass\u0077ord":"` + value + `"} after`, "before <secret> after"},
+		{"unicode words", "left\u2003" + percent(token) + "\u2003right", "left\u2003<secret>\u2003right"},
+		{"percent limit", percent(percent(percent(percent(token)))), percent(percent(percent(percent(token))))},
+		{"not a credential", "before ssh://someone@test.invalid/w .env.sample 50% \xe3 %FF", "before ssh://someone@test.invalid/w .env.sample 50% \xe3 %FF"},
+		{"invalid and valid escapes", `\ %FF \u` + percent(token), `\ %FF <secret>`},
+		{"long encoded word", longWord, longWord},
+		{"unicode supplementary", `before \uD83D\uDE00` + percent(token) + ` after`, "before <secret> after"},
+		{"byte preservation", "\xff " + token + " \xfe", "\xff <secret> \xfe"},
+		{"project", "safe " + project, "safe <secret>"},
+		{"marker", `<secret>`, marker},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := redact(tc.input); got != tc.want {
+				t.Errorf("unexpected redaction (got length %d, want %d)", len(got), len(tc.want))
+			}
+		})
+	}
+}
+
+func TestLoad(t *testing.T) {
+	pkg := t.TempDir()
+	data := filepath.Join(pkg, "data")
+	if err := os.Mkdir(data, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(data, "secret-patterns.yaml")
+	private := "private-" + strings.Repeat("z", 24)
+	valid := `{"schema":"secret-patterns/1","rows":[{"id":"key","kind":"token_regex","pattern":"matchthis"}]}`
+	for _, tc := range []struct{ name, content, errword string }{
+		{"missing", "", "cannot read"},
+		{"valid", valid, ""},
+		{"malformed", private, "invalid table"},
+		{"unsupported schema", strings.Replace(valid, "/1", "/2", 1), "invalid table"},
+		{"empty", `{"schema":"secret-patterns/1","rows":[]}`, "invalid table"},
+		{"unknown kind", strings.Replace(valid, "token_regex", private, 1), "row 1"},
+		{"empty match", strings.Replace(valid, "matchthis", "z*", 1), "row 1"},
+		{"invalid regex", strings.Replace(valid, "matchthis", "["+private, 1), "row 1"},
+		{"invalid glob", strings.Replace(strings.Replace(valid, "token_regex", "path_glob", 1), "matchthis", "[", 1), "row 1"},
+		{"missing id", strings.Replace(valid, `"key"`, `""`, 1), "row 1"},
+		{"decode bounds", valid[:len(valid)-1] + `,"decode":{"percent_rounds":4}}`, "decode limits"},
+		{"decode disabled", valid[:len(valid)-1] + `,"decode":{"percent_rounds":0,"unescape_rounds":0}}`, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.content != "" {
+				if err := os.WriteFile(file, []byte(tc.content), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			redact, err := Load(pkg)
+			if tc.errword != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.errword) || strings.Contains(err.Error(), private) {
+					t.Fatal("expected a safe load error")
+				}
+				return
+			}
+			if err != nil || redact("before matchthis") != "before <secret>" {
+				t.Fatal("installed table rule did not apply")
+			}
+			if tc.name == "decode disabled" && redact(percent("matchthis")) != percent("matchthis") {
+				t.Fatal("decoding ignored installed limits")
+			}
+		})
+	}
+	if _, err := Load("relative"); err == nil {
+		t.Fatal("relative package path accepted")
+	}
+	if _, err := LoadWithPatterns(pkg, []string{"[" + private}); err == nil || strings.Contains(err.Error(), private) {
+		t.Fatal("expected a safe pattern error")
+	}
+}
+
+func TestJSONOutput(t *testing.T) {
+	pkg, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	redact, err := Load(pkg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := `{"aws_secret_access_ke` + `y":"` + strings.Repeat("r", 16) + `"}`
+	got := redact(text)
+	if !json.Valid([]byte(got)) || !strings.Contains(got, `"<secret>":"<secret>"`) {
+		t.Fatal("expected masked key and value in valid JSON")
+	}
+}

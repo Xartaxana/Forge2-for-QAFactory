@@ -637,7 +637,7 @@ def notes_of(ctx, items):
     n = sum(r["topic"] == "-" for r in rows)
     out += ["topic not set: %d rows" % n] if n else []
     if any(r["proof"].startswith("advice -- ") for r in rows):
-        out.append("advice pages not judged: no code judges them yet (pages_check.py, card C2-1, not built)")
+        out.append("advice content needs review: pages_check verifies index coverage and page structure only")
     return out + (["rule files not judged: none tracked"] if not ctx.rules.set else []) + off_line(ctx, items)
 
 
