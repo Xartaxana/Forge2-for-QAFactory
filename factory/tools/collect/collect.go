@@ -112,16 +112,14 @@ func path(s local.Store, story string, in io.Reader, out io.Writer) error {
 	if v := os.Getenv("FACTORY_STORY"); v != "" {
 		story = v
 	}
-	if story != "" {
-		story, err = journal.ResolveTicket(s, story)
-		if err != nil {
-			return err
-		}
-	}
-	line := pathLine{Steps: input.Steps, Version: s.Version, At: now.Format(time.RFC3339Nano), Story: optional(story), Stage: optional(os.Getenv("FACTORY_STAGE")), Group: optional(os.Getenv("FACTORY_GROUP")), Kind: optional(os.Getenv("FACTORY_KIND"))}
 	if err = checkMetadata(s, story); err != nil {
 		return err
 	}
+	resolved, err := storyForFile(s, story)
+	if err != nil {
+		return err
+	}
+	line := pathLine{Steps: input.Steps, Version: s.Version, At: now.Format(time.RFC3339Nano), Story: optional(resolved), Stage: optional(os.Getenv("FACTORY_STAGE")), Group: optional(os.Getenv("FACTORY_GROUP")), Kind: optional(os.Getenv("FACTORY_KIND"))}
 	b, err := json.Marshal(line)
 	if err != nil {
 		return err
@@ -136,6 +134,22 @@ func path(s local.Store, story string, in io.Reader, out io.Writer) error {
 	}
 	pathFile = filepath.ToSlash(pathFile)
 	return finish(s, story, pathFile, out)
+}
+
+// A free path is evidence even if its ticket cannot be read or resolved.
+func storyForFile(s local.Store, story string) (string, error) {
+	if story == "" {
+		return "", nil
+	}
+	value, err := journal.ResolveTicket(s, story)
+	if err != nil {
+		if _, launched := os.LookupEnv("FACTORY_KIND"); launched {
+			return "", err
+		}
+		// PathEnd resolves again under the journal lock and records the outcome.
+		return "", nil
+	}
+	return value, s.Check(value)
 }
 
 func checkMetadata(s local.Store, story string) error {

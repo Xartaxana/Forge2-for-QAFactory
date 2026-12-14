@@ -128,6 +128,7 @@ func TestTicketHistory(t *testing.T) {
 }
 
 func TestConcurrentNumbersAndReservation(t *testing.T) {
+	t.Parallel()
 	s := store(t)
 	if err := os.MkdirAll(filepath.Join(s.Work, "stories", "local-07"), 0700); err != nil {
 		t.Fatal(err)
@@ -155,7 +156,7 @@ func TestConcurrentNumbersAndReservation(t *testing.T) {
 		}
 		seen[r.Ticket] = true
 	}
-	if !seen["LOCAL-8"] || !seen["LOCAL-15"] {
+	if len(seen) != count || !seen["LOCAL-8"] || !seen["LOCAL-15"] {
 		t.Fatal(seen)
 	}
 	mustStart(t, s, "local-00018446744073709551616")
@@ -267,6 +268,22 @@ func TestBusyAndUnwritable(t *testing.T) {
 	}
 }
 
+// Expected from C4-6: a recorded start stays recorded when lock cleanup fails.
+func TestRecordedStartSurvivesLockCleanup(t *testing.T) {
+	s := store(t)
+	err := locked(s, func() error {
+		if err := s.Append(journalPath, []byte("recorded\n")); err != nil {
+			return err
+		}
+		lock := filepath.Join(s.Work, "requests", "journal.lock")
+		return os.Rename(lock, lock+".test")
+	})
+	b, readErr := s.Read(journalPath)
+	if err != nil || readErr != nil || string(b) != "recorded\n" {
+		t.Fatal(string(b), err, readErr)
+	}
+}
+
 func TestCommandsAndSafety(t *testing.T) {
 	s := store(t)
 	r := mustStart(t, s, "MY-1")
@@ -371,6 +388,7 @@ func TestInvalidWriterIdentity(t *testing.T) {
 }
 
 func TestConcurrentRefileAndStart(t *testing.T) {
+	t.Parallel()
 	s := store(t)
 	s.Wait = 5 * time.Second
 	r := mustStart(t, s, "")
@@ -394,8 +412,8 @@ func TestConcurrentRefileAndStart(t *testing.T) {
 		}
 	}
 	events, err := read(s)
-	if err != nil {
-		t.Fatal(err)
+	if err != nil || len(events) != 1+2*count {
+		t.Fatal(len(events), err)
 	}
 	seen := map[string]bool{}
 	last := ""
@@ -411,7 +429,7 @@ func TestConcurrentRefileAndStart(t *testing.T) {
 		}
 	}
 	current, err := ReadRequest(s, r.ID)
-	if err != nil || current.Ticket != last {
+	if err != nil || len(seen) != count+1 || current.Ticket != last {
 		t.Fatal(current, last, err)
 	}
 	next := mustStart(t, s, "")

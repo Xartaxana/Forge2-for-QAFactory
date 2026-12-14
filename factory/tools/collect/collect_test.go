@@ -160,7 +160,21 @@ func TestBusyJournalKeepsPath(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out bytes.Buffer
-	if err := path(s, "", strings.NewReader(`{"steps":[{"action":"write-test"}]}`), &out); err != nil {
+	if err := path(s, "PROJ-7", strings.NewReader(`{"steps":[{"action":"write-test"}]}`), &out); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(s.Project, strings.TrimSpace(out.String()))); err != nil {
+		t.Fatal(err)
+	}
+	// With the journal unreadable, a named request still keeps its path.
+	if err := os.Remove(filepath.Join(s.Work, "requests", "journal.lock")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(s.Work, "requests", "journal.jsonl"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if err := path(s, "PROJ-7", strings.NewReader(`{"steps":[{"action":"write-test"}]}`), &out); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(s.Project, strings.TrimSpace(out.String()))); err != nil {
@@ -275,6 +289,23 @@ func TestStoryResolution(t *testing.T) {
 	}
 	var line pathLine
 	if err = json.Unmarshal(b, &line); err != nil || line.Story == nil || *line.Story != "PROJ-4" {
+		t.Fatal(string(b), err)
+	}
+	// Expected from C4-9 K15: free-path evidence survives a refused ticket.
+	if err = os.Unsetenv("FACTORY_KIND"); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("FACTORY_STORY", "a/b")
+	out.Reset()
+	if err = path(s, "", strings.NewReader(input), &out); err != nil {
+		t.Fatal(err)
+	}
+	b, err = os.ReadFile(filepath.Join(s.Project, strings.TrimSpace(out.String())))
+	if err != nil || !bytes.Contains(b, []byte(`"story":null`)) {
+		t.Fatal(string(b), err)
+	}
+	b, err = s.Read("requests/journal.jsonl")
+	if err != nil || !bytes.Contains(b, []byte(`"story":"refused:`)) {
 		t.Fatal(string(b), err)
 	}
 }

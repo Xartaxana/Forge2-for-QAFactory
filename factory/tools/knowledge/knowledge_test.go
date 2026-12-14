@@ -266,6 +266,38 @@ func TestSupersedeFound(t *testing.T) {
 	}
 }
 
+// Expected from C3-6 K15: an unusable observation can still be marked stale.
+func TestRetireUnavailablePlace(t *testing.T) {
+	s := store(t)
+	var out bytes.Buffer
+	call := func(args ...string) string {
+		t.Helper()
+		out.Reset()
+		if err := Run(s, args, &out); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+		return out.String()
+	}
+	call("set", "docs_place", "--value", "prior-reports", "--source", "found:guide", "--by", "session")
+	if err := os.WriteFile(filepath.Join(s.Project, "prior-reports"), nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if got := call("get", "docs_place"); !strings.HasPrefix(got, "unavailable:") {
+		t.Fatal(got)
+	}
+	if got := call("applicable"); strings.Contains(got, "prior-reports") {
+		t.Fatal(got)
+	}
+	call("stale", "docs_place", "--why", "moved", "--source", "found:guide", "--by", "session")
+	call("set", "docs_place", "--value", "new-reports", "--source", "found:guide", "--by", "session")
+	if got := call("applicable"); !strings.Contains(got, "docs_place: new-reports") || strings.Contains(got, "prior-reports") {
+		t.Fatal(got)
+	}
+	if prefix, err := Prefix(s); prefix != "LOCAL" || err != nil {
+		t.Fatal(prefix, err)
+	}
+}
+
 // Expected from C3-6: an absent ticket prefix means LOCAL, only a person can change it.
 func TestPrefixTable(t *testing.T) {
 	s := store(t)

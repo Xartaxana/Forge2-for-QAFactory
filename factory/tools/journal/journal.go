@@ -192,7 +192,16 @@ func appendEvent(s local.Store, e event) error {
 }
 
 func locked(s local.Store, fn func() error) error {
-	err := s.Locked("requests/journal", fn)
+	committed := false
+	err := s.Locked("requests/journal", func() error {
+		changeErr := fn()
+		committed = changeErr == nil
+		return changeErr
+	})
+	if err != nil && committed {
+		fmt.Fprintln(os.Stderr, "journal operation completed; could not clean up the lock")
+		return nil
+	}
 	if err == nil || errors.Is(err, local.ErrBusy) {
 		return err
 	}

@@ -50,6 +50,7 @@ type event struct {
 type document struct {
 	Version int     `json:"version"`
 	Events  []event `json:"events"`
+	rules   rules
 }
 
 func read(s local.Store) (document, error) {
@@ -67,7 +68,8 @@ func read(s local.Store) (document, error) {
 	if err != nil {
 		return document{}, err
 	}
-	return d, checkKeys(s, d)
+	err = checkKeys(s, &d)
+	return d, err
 }
 
 // CheckWork validates knowledge through an already confined work directory.
@@ -351,7 +353,7 @@ func Context(s local.Store) (string, error) {
 			areas[e.Area] = true
 		}
 		if e.Key != "" {
-			lines = append(lines, inline(e.Key)+": "+e.clause())
+			lines = append(lines, inline(e.Key)+": "+valueClause(s, d.rules.lookup(e.Key), e))
 			continue
 		}
 		b, err := json.Marshal(e)

@@ -160,7 +160,7 @@ func runGet(s local.Store, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	value := renderValue(d, row, args[0], m["--area"])
+	value := renderValue(s, d, row, args[0], m["--area"])
 	if s.Redact != nil {
 		value = s.Redact(value)
 	}
@@ -193,7 +193,7 @@ func runSet(s local.Store, args []string, out io.Writer) error {
 	e := Entry{Text: m["--value"], Source: m["--source"], By: m["--by"], Applies: "all", Scope: "project", Area: m["--area"]}
 	if row.Key == "" {
 		e.Text = args[0] + ": " + e.Text
-	} else if row.permits(s, args[0], e.Text) {
+	} else if row.permits(args[0], e.Text, func(place string) bool { return projectPlace(s, place) }) {
 		e.Key = args[0]
 	} else {
 		return fmt.Errorf("%s requires authenticated policy; ask the person about knowledge:%s", row.Key, row.Key)

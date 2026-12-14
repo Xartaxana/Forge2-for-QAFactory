@@ -84,17 +84,26 @@ func matchesField(pattern, field string) bool {
 
 // This check only validates a suggested place. No directory is created
 // and no observer receives permission to write there.
-func projectPlace(s local.Store, place string) bool {
+func localPlace(place string) bool {
 	if !filepath.IsLocal(place) || strings.ContainsAny(place, `\:`) || strings.IndexFunc(place, unicode.IsControl) >= 0 {
+		return false
+	}
+	for _, part := range strings.Split(place, "/") {
+		if part != "." && (strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ")) {
+			return false
+		}
+	}
+	return true
+}
+
+func projectPlace(s local.Store, place string) bool {
+	if !localPlace(place) {
 		return false
 	}
 	dir := s.Project
 	for _, part := range strings.Split(place, "/") {
 		if part == "" || part == "." {
 			continue
-		}
-		if strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ") {
-			return false
 		}
 		dir = filepath.Join(dir, part)
 		info, err := os.Lstat(dir)
@@ -108,12 +117,12 @@ func projectPlace(s local.Store, place string) bool {
 	return true
 }
 
-func (r keyRule) permits(s local.Store, name, value string) bool {
+func (r keyRule) permits(name, value string, placeOK func(string) bool) bool {
 	if r.Source == "person_outside_roots" {
-		return name == r.Key && projectPlace(s, value)
+		return name == r.Key && placeOK(value)
 	}
 	if r.Key == "accept_target" && strings.HasPrefix(value, "md:") {
-		return name == r.Key && projectPlace(s, strings.TrimPrefix(value, "md:"))
+		return name == r.Key && placeOK(strings.TrimPrefix(value, "md:"))
 	}
 	if r.Source != "any" {
 		return false
@@ -130,7 +139,7 @@ func (r keyRule) permits(s local.Store, name, value string) bool {
 	return false
 }
 
-func checkKeys(s local.Store, d document) error {
+func checkKeys(s local.Store, d *document) error {
 	var rs rules
 	var err error
 	for _, ev := range d.Events {
@@ -144,10 +153,11 @@ func checkKeys(s local.Store, d document) error {
 			}
 		}
 		row := rs.lookup(ev.Key)
-		if !row.permits(s, ev.Key, ev.Value) {
+		if !row.permits(ev.Key, ev.Value, localPlace) {
 			return errors.New("invalid or protected knowledge key in knowledge.yaml")
 		}
 	}
+	d.rules = rs
 	return nil
 }
 
@@ -181,17 +191,24 @@ func inline(s string) string {
 	return s
 }
 
-func renderValue(d document, row keyRule, key, area string) string {
+func valueClause(s local.Store, row keyRule, entry Entry) string {
+	if !row.permits(entry.Key, entry.Text, func(place string) bool { return projectPlace(s, place) }) {
+		return "unavailable: project path no longer resolves to ordinary directories; review or mark stale"
+	}
+	return entry.clause()
+}
+
+func renderValue(s local.Store, d document, row keyRule, key, area string) string {
 	values := selectValues(d, key, area)
 	if len(values) == 0 {
 		return fmt.Sprintf("default: %s (absent_means: %s)", row.Default, row.Absent)
 	}
 	if entry, ok := values[key]; ok {
-		return entry.clause()
+		return valueClause(s, row, entry)
 	}
 	var clauses []string
 	for k, e := range values {
-		clauses = append(clauses, inline(strings.TrimPrefix(k, key+"."))+": "+e.clause())
+		clauses = append(clauses, inline(strings.TrimPrefix(k, key+"."))+": "+valueClause(s, row, e))
 	}
 	sort.Strings(clauses)
 	return strings.Join(clauses, "; ")
