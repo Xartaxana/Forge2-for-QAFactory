@@ -59,6 +59,34 @@ func readLimits(path string) (limits, error) {
 
 var profileLine = regexp.MustCompile(`^(.+):([0-9]+)\.([0-9]+),([0-9]+)\.([0-9]+) ([0-9]+) ([0-9]+)$`)
 
+// parseBlock reads one profile row into its module-relative path and block.
+func parseBlock(line, module string) (string, block, error) {
+	m := profileLine.FindStringSubmatch(line)
+	if m == nil {
+		return "", block{}, fmt.Errorf("invalid profile row %q", line)
+	}
+	if !strings.HasPrefix(m[1], module+"/") {
+		return "", block{}, fmt.Errorf("profile file outside module: %s", m[1])
+	}
+	rel := strings.TrimPrefix(m[1], module+"/")
+	if filepath.IsAbs(rel) || strings.HasPrefix(rel, "../") || filepath.ToSlash(filepath.Clean(rel)) != rel {
+		return "", block{}, fmt.Errorf("invalid profile path %s", rel)
+	}
+	n := make([]int, 6)
+	for i := range n {
+		v, err := strconv.Atoi(m[i+2])
+		if err != nil {
+			return "", block{}, err
+		}
+		n[i] = v
+	}
+	b := block{position{n[0], n[1]}, position{n[2], n[3]}, n[4], n[5]}
+	if b.start.line < 1 || b.start.col < 1 || b.end.line < 1 || b.end.col < 1 || before(b.end, b.start) {
+		return "", block{}, fmt.Errorf("invalid profile block %s", line)
+	}
+	return rel, b, nil
+}
+
 func readProfile(path, module string) (map[string][]block, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -72,27 +100,9 @@ func readProfile(path, module string) (map[string][]block, error) {
 	}
 	files := map[string][]block{}
 	for s.Scan() {
-		m := profileLine.FindStringSubmatch(s.Text())
-		if m == nil {
-			return nil, fmt.Errorf("invalid profile row %q", s.Text())
-		}
-		if !strings.HasPrefix(m[1], module+"/") {
-			return nil, fmt.Errorf("profile file outside module: %s", m[1])
-		}
-		rel := strings.TrimPrefix(m[1], module+"/")
-		if filepath.IsAbs(rel) || strings.HasPrefix(rel, "../") || filepath.ToSlash(filepath.Clean(rel)) != rel {
-			return nil, fmt.Errorf("invalid profile path %s", rel)
-		}
-		n := make([]int, 6)
-		for i := range n {
-			n[i], err = strconv.Atoi(m[i+2])
-			if err != nil {
-				return nil, err
-			}
-		}
-		b := block{position{n[0], n[1]}, position{n[2], n[3]}, n[4], n[5]}
-		if b.start.line < 1 || b.start.col < 1 || b.end.line < 1 || b.end.col < 1 || before(b.end, b.start) {
-			return nil, fmt.Errorf("invalid profile block %s", s.Text())
+		rel, b, err := parseBlock(s.Text(), module)
+		if err != nil {
+			return nil, err
 		}
 		files[rel] = append(files[rel], b)
 	}
@@ -187,6 +197,16 @@ func moduleName(root string) (string, error) {
 	return "", errors.New("go.mod has no module directive")
 }
 
+// skipsDir names the directories the walk never enters: hidden ones, vendor,
+// testdata and nested modules.
+func skipsDir(path string, entry os.DirEntry) bool {
+	if strings.HasPrefix(entry.Name(), ".") || entry.Name() == "vendor" || entry.Name() == "testdata" {
+		return true
+	}
+	_, err := os.Stat(filepath.Join(path, "go.mod"))
+	return err == nil
+}
+
 func sourceFiles(root string) ([]string, error) {
 	var files []string
 	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
@@ -196,23 +216,17 @@ func sourceFiles(root string) ([]string, error) {
 		if path == root {
 			return nil
 		}
-		if entry.IsDir() {
-			if strings.HasPrefix(entry.Name(), ".") || entry.Name() == "vendor" || entry.Name() == "testdata" {
-				return filepath.SkipDir
-			}
-			if _, e := os.Stat(filepath.Join(path, "go.mod")); e == nil {
-				return filepath.SkipDir
-			}
+		if entry.IsDir() && skipsDir(path, entry) {
+			return filepath.SkipDir
+		}
+		if entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		if strings.HasSuffix(path, ".go") && !strings.HasSuffix(path, "_test.go") {
-			rel, e := filepath.Rel(root, path)
-			if e != nil {
-				return e
-			}
+		rel, e := filepath.Rel(root, path)
+		if e == nil {
 			files = append(files, filepath.ToSlash(rel))
 		}
-		return nil
+		return e
 	})
 	sort.Strings(files)
 	return files, err
