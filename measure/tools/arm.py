@@ -566,7 +566,7 @@ def tree_sha(path):
                 with open(full, "rb") as fh:
                     data = fh.read()
             # name, NUL, digest of the bytes: the form of seeded.py::digest; raw bytes after a name let two trees collide (review F6)
-            h.update(os.path.relpath(full, path).encode() + b"\0" + hashlib.sha256(data).hexdigest().encode())
+            h.update(os.path.relpath(full, path).encode() + b"\0" + hashlib.sha256(data).digest())
     return h.hexdigest()
 
 

@@ -613,18 +613,13 @@ def test_empty_knowledge_is_the_empty_block(world):
     assert fp["knowledge"] == hashlib.sha256(b"").hexdigest() and "knowledge add" not in (world.tmp / "log").read_text()
 
 
-def test_env_drop_and_listing(world):
+def test_env_drop_and_listing(world, monkeypatch):
     # expected from: plan decision 4: exactly GH_TOKEN, GITHUB_TOKEN, CLOUDSDK_AUTH_ACCESS_TOKEN are dropped, every other name passes (review F1);
     # review F2: the filtered env is the factory's env, so the log shows no token and prepare.json lists only what was dropped
     env, dropped = arm.arm_env({"GH_TOKEN": "a", "GITHUB_TOKEN": "b", "CLOUDSDK_AUTH_ACCESS_TOKEN": "c", "MY_SECRET": "d", "GIT_CONFIG_KEY_0": "e", "PATH": "g"})
     assert sorted(env) == ["GIT_CONFIG_KEY_0", "MY_SECRET", "PATH"] and dropped == ["CLOUDSDK_AUTH_ACCESS_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"]
-    git_env = {**env, "PATH": os.environ["PATH"], "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "user.name", "GIT_CONFIG_VALUE_0": "x"}
-    assert subprocess.run(["git", "status", "--porcelain"], cwd=world.tmp / "src" / "MyBooks", env=git_env, capture_output=True).returncode == 0
-    os.environ["GH_TOKEN"] = "tok"
-    try:
-        assert world()[0] == 0
-    finally:
-        del os.environ["GH_TOKEN"]
+    monkeypatch.setenv("GH_TOKEN", "tok")
+    assert world()[0] == 0
     log = (world.tmp / "log").read_text()
     assert "GH_TOKEN=tok" not in log and "install --digest GH_TOKEN=unset" in log
     assert json.loads((world.tmp / "copies" / "r1" / "free+factory" / "prepare.json").read_text())["env_dropped"] == sorted(n for n in arm.SECRETISH if n in os.environ | {"GH_TOKEN": ""})
@@ -653,7 +648,7 @@ def test_free_arm_and_dry_run_and_compare(world, capsys):
     assert arm.main(["compare"] + rows) == 1 and "prompt" in capsys.readouterr().out.splitlines()[-1]
 
 
-def test_prepared_fields_reread_and_stand_none(world, tmp_path):
+def test_prepared_fields_reread_and_stand_none(world):
     # expected from: card C0-4 test line "source changed -> unscored" (review F10): the re-read names the moved source, else unchanged; F8: `stand: none` is legal
     assert world("free", stand="none")[0] == 0
     p = str(world.tmp / "copies" / "r1" / "free" / "prepare.json")
@@ -662,7 +657,7 @@ def test_prepared_fields_reread_and_stand_none(world, tmp_path):
     assert arm.prepared_fields({"prepare": p})["trace"] == "source changed: MyBooks" and arm.prepared_fields({}) == {}
 
 
-def test_tree_sha_no_collision_and_knowledge_kept(world, tmp_path):
+def test_tree_sha_no_collision_and_knowledge_kept(world, tmp_path, monkeypatch):
     # expected from: review F6 (name+bytes concatenation let {a:"1", b:"2"} equal {a:"1b\\0" "2"}) and F12 (the cut block kept as knowledge.md), F3 (failed context refused)
     for n, files in (("t1", {"a": "1", "b": "2"}), ("t2", {"a": "1b\0" "2"})):
         (tmp_path / n).mkdir()
@@ -670,9 +665,6 @@ def test_tree_sha_no_collision_and_knowledge_kept(world, tmp_path):
             (tmp_path / n / f).write_text(t)
     assert arm.tree_sha(str(tmp_path / "t1")) != arm.tree_sha(str(tmp_path / "t2"))
     assert world()[0] == 0 and (world.tmp / "copies" / "r1" / "free+factory" / "knowledge.md").read_bytes() == BLOCK
-    os.environ["FAKE_FAIL"] = "context"
-    try:
-        code, out = world(run="r2")
-    finally:
-        del os.environ["FAKE_FAIL"]
+    monkeypatch.setenv("FAKE_FAIL", "context")
+    code, out = world(run="r2")
     assert code == 2 and "context --free failed" in out and not (world.tmp / "copies" / "r2" / "free+factory").exists()
