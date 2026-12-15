@@ -440,40 +440,43 @@ def section(n):
     return "# T\n\n" + dispatch.RETRY_HEAD + "\n" + "".join("rule line %d\n\n" % i for i in range(n)) + "\n## NEXT section\nnext body\n"
 
 
-REAL = open(PAGE, encoding="utf-8").read() if os.path.exists(PAGE) else ""
+def own_page(*lines):
+    return "# T\n\n" + dispatch.RETRY_HEAD + "\n" + "".join(l + "\n" for l in lines) + "\n## NEXT section\nnext body\n"
+
+
+TEXT = own_page("first rule line", "", "second rule line")
 
 
 @pytest.mark.parametrize("causes,page,want,unwanted", [
-    ([], REAL, [], ["retry:"]),
-    (["capability"], REAL, ["retry: 1 earlier reject(s)", "  " + "Two failures in a row", SECTION], ["## Running a spike", "Name a spike only"]),
-    (["spec", "capability"], REAL, ["retry: 2 earlier", "(causes: spec, capability)"], []),
-    (["tooling"], REAL, [], ["retry:"]),
-    (["tooling", "spec"], REAL, ["retry: 1 earlier", "(causes: spec)"], []),
-    (["spec"], None, ["retry: 1", "rule not printed: %s absent" % dispatch.EVIDENCE], []),
+    ([], TEXT, [], ["retry:"]),
+    (["capability"], TEXT, ["retry: 1 earlier reject(s)", "  first rule line", "  second rule line"], ["next body", "## NEXT"]),
+    (["spec", "capability"], TEXT, ["retry: 2 earlier", "(causes: spec, capability)"], []),
+    (["tooling"], TEXT, [], ["retry:"]),
+    (["tooling", "spec"], TEXT, ["retry: 1 earlier", "(causes: spec)"], []),
+    ([None, 7], TEXT, ["retry: 2 earlier", "(causes: None, 7)"], []),  # a hand-edited journal line: a cause is any JSON value
+    (["spec"], None, ["retry: 1", "rule not printed: %s absent" % dispatch.EVIDENCE], []),  # the exit code stays 0 (asserted below)
     (["spec"], "# T\n## Other\nx\n", ["rule not printed: no section"], []),
+    (["spec"], own_page("", "  "), ["retry: 1", "rule not printed: no section"], ["next body"]),  # a heading with a blank body
+    (["spec"], "# T\n" + dispatch.RETRY_HEAD + "\n## NEXT\nnext body\n", ["rule not printed: no section"], ["next body"]),
     (["spec"], section(dispatch.RETRY_MAX), ["rule line %d" % (dispatch.RETRY_MAX - 1)], ["[cut:", "next body"]),
     (["spec"], section(dispatch.RETRY_MAX + 1), ["rule line %d" % (dispatch.RETRY_MAX - 1), "[cut: 1 more lines"], ["rule line %d" % dispatch.RETRY_MAX, "next body"]),
 ])
 def test_retry_lines_on_reprepare(tmp_path, capsys, causes, page, want, unwanted):
+    # a refused `new` shows no retry line: a freshly issued id has no rejects, so that edge cannot occur
     code, out = retry_run(tmp_path, capsys, causes, page)
     assert code == 0 and [w for w in want if w not in out] == [] and [u for u in unwanted if u in out] == []
     if page and causes == ["spec"]:
         assert len([l for l in out.splitlines() if l.startswith("  rule line")]) == min(dispatch.RETRY_MAX, page.count("rule line"))
 
 
-def test_retry_page_absent_keeps_exit_code(tmp_path, capsys):
-    absent = retry_run(tmp_path / "a", capsys, ["spec"], None) if (tmp_path / "a").mkdir() is None else None
-    present = retry_run(tmp_path / "b", capsys, ["spec"], REAL) if (tmp_path / "b").mkdir() is None else None
-    assert absent[0] == present[0] == 0 and "rule not printed:" in absent[1] and "rule not printed:" not in present[1]
-
-
-def test_retry_refused_new_shows_no_id(tmp_path, capsys):
-    code, out = retry_run(tmp_path, capsys, ["spec"], REAL, owns="/elsewhere/q.py")
-    assert code == 1 and "task: (not issued: refused)" in out and "task: t-2" not in out
+def test_retry_rule_of_the_real_page_is_printed():
+    assert [l for l in dispatch.retry_rule(dispatch.ROOT) if "rule not printed" in l] == []  # guards a rename of the heading
 
 
 def test_retry_lines_leave_the_header_check_alone(tmp_path, capsys):
-    code, out = retry_run(tmp_path, capsys, ["spec"], REAL)
+    code, out = retry_run(tmp_path, capsys, ["spec"], TEXT)
     assert "retry:" in out
-    bare = out.replace("retry:", "retr:")  # same text, the line no longer a retry line
-    assert dispatch.check(out, str(tmp_path)) == dispatch.check(bare, str(tmp_path))
+    capsys.readouterr()
+    assert dispatch.check(out, str(tmp_path)) == 0
+    short = "\n".join(l for l in out.splitlines() if not l.startswith("owns:"))
+    assert dispatch.check(short, str(tmp_path)) != 0  # positive control: the check does see a missing header line

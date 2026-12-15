@@ -508,7 +508,7 @@ def retry_lines(root, entries, task):  # t-10313WAS: facts on a re-prepare of a 
     if not causes:
         return []
     return ["retry: %d earlier reject(s) of this task (causes: %s) -- before another attempt of the same kind read the rule below, from %s"
-            % (len(causes), ", ".join(causes), EVIDENCE)] + retry_rule(root)
+            % (len(causes), ", ".join(map(str, causes)), EVIDENCE)] + retry_rule(root)
 
 
 def hit(q, e, isdir):  # `.` matches every entry; a `/` entry is a prefix; a file a glob of equal depth, a directory an entry's literal head
