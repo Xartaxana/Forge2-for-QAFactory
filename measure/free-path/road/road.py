@@ -580,6 +580,13 @@ def prompt_hook(_args):
             fh.write(("\n\n--- a later message of the person ---\n" if fh.tell() else "") + text + "\n")
 
 
+_VERDICT = {"type": "object", "properties": {"verdict": {"type": "string"}, "note": {"type": "string"}}, "required": ["verdict"]}
+CHECK_SCHEMA = {"type": "object", "required": ["dropped", "lines", "missing"], "properties": {
+    "dropped": {"type": "array", "items": dict(_VERDICT, properties=dict(_VERDICT["properties"], id={"type": "string"}))},
+    "lines": {"type": "array", "items": dict(_VERDICT, properties=dict(_VERDICT["properties"], key={"type": "string"}))},
+    "missing": {"type": "array", "items": {"type": "string"}}}}
+
+
 def independent_check(rec):
     """Runs a fresh-context checker over the work; returns (findings as lines for the author, row for checks.jsonl)."""
     import subprocess
@@ -604,15 +611,19 @@ def independent_check(rec):
                 lines.append("- [%s] %s\n  author's claim: %s" % (key, text, claim))
     brief = CHECK_BRIEF % {"request": request_text(), "goal": p["goal"], "actions": "; ".join(acts), "lines": "\n".join(lines)}
     argv = ["claude", "-p", "--model", os.environ.get("ROAD_CHECK_MODEL", "claude-sonnet-5-5"), "--output-format", "json",
-            "--allowedTools", "Read", "Glob", "Grep", "--disallowedTools", "Bash", "Edit", "Write"]
+            "--allowedTools", "Read", "Glob", "Grep", "--disallowedTools", "Bash", "Edit", "Write",
+            "--json-schema", json.dumps(CHECK_SCHEMA)]
     row = {"call": "check", "round": rec.get("checks", 0) + 1, "lines": len(lines)}
     t0 = time.time()
     try:
         run = subprocess.run(argv, input=brief.encode("utf-8"), stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=480, cwd=os.getcwd())
         doc = json.loads(run.stdout.decode("utf-8", "replace"))
         text = doc.get("result") or ""
-        answer = json.loads(text[text.index("{"):text.rindex("}") + 1])
-        row.update(cost=doc.get("total_cost_usd"), turns=doc.get("num_turns"))
+        row.update(cost=doc.get("total_cost_usd"), turns=doc.get("num_turns"), answer_tail=text[-300:])
+        answer = doc.get("structured_output")
+        if not isinstance(answer, dict):  # r1-check round 2: free text around the JSON did not parse
+            answer = json.loads(text[text.index("{"):text.rindex("}") + 1])
+        row.pop("answer_tail")
     except Exception as exc:  # the check is unavailable: said, never guessed
         row.update(wall_s=round(time.time() - t0, 1), status="unavailable: %s" % type(exc).__name__)
         return None, row
