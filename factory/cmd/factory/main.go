@@ -19,16 +19,17 @@ type command struct {
 	name  string
 	usage string
 	run   func(string, []string, io.Writer) int
+	ok    func([]string) bool // arguments fit the command's shape; checked before any project is opened
 }
 
 func commands() []command {
 	return []command{
-		{"version", "version", version},
-		{"pages_check", "pages_check [--write-how-checked]", checkPages},
-		{"install", "install --digest | --project <folder> --trust-sha256 <approved digest> [--after-cut]", installPackage},
-		{"host_adapter", "host_adapter list | probe --profile <id> | probe_state | register --print", adapter},
-		{"knowledge", "knowledge add | get | set | stale | list | applicable", project(knowledge.Run, false)},
-		{"journal", "journal tickets | refile --request <id> --to <ticket>", project(journal.Run, true)},
+		{"version", "version", version, nil},
+		{"pages_check", "pages_check [--write-how-checked]", checkPages, nil},
+		{"install", "install --digest | --project <folder> --trust-sha256 <approved digest> [--after-cut]", installPackage, flagFirst},
+		{"host_adapter", "host_adapter list | probe --profile <id> | probe_state | register --print", adapter, words(map[string]int{"list": 0, "probe": 2, "probe_state": 0, "register": -1})},
+		{"knowledge", "knowledge add | get | set | stale | list | applicable", project(knowledge.Run, false), words(map[string]int{"add": -1, "get": -1, "set": -1, "stale": -1, "list": 1, "applicable": 0})},
+		{"journal", "journal tickets | refile --request <id> --to <ticket>", project(journal.Run, true), words(map[string]int{"tickets": -1, "refile": -1})},
 	}
 }
 
@@ -52,6 +53,9 @@ func usage(out io.Writer) int {
 func run(root string, args []string, out io.Writer) int {
 	for _, c := range commands() {
 		if len(args) > 0 && args[0] == c.name {
+			if c.ok != nil && !c.ok(args[1:]) {
+				return usageOf(c)
+			}
 			return c.run(root, args[1:], out)
 		}
 	}
