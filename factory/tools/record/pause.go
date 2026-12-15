@@ -11,13 +11,10 @@ import (
 // Local open means editable only. Unentered stages are absent. A manual stop
 // pauses this whole story; it is not an at_stop question or a host cut.
 func (d Story) checkStates(s local.Store) error {
-	if d.Free() && len(d.Stages) != 0 {
-		return errors.New("a free record has no stage states")
-	}
 	stops := 0
 	for stage, item := range d.Stages {
-		if d.rules.stages[stage].ID == "" {
-			return errors.New("unknown stage; use a stage from stages.yaml")
+		if !d.onRoute(stage) {
+			return errors.New("unknown stage; use a stage of this record's route in routes.yaml")
 		}
 		if _, err := time.Parse(time.RFC3339Nano, item.Since); err != nil {
 			return errors.New("expected a stage timestamp")
@@ -54,8 +51,8 @@ func (d Story) enter(stage string) error {
 	if err := d.editable(); err != nil {
 		return err
 	}
-	if d.rules.stages[stage].ID == "" {
-		return errors.New("unknown stage; use a stage from stages.yaml")
+	if !d.onRoute(stage) {
+		return errors.New("unknown stage; use a stage of this record's route in routes.yaml")
 	}
 	if d.Stages[stage].State == "" {
 		d.Stages[stage] = StageState{State: "open", Since: now()}

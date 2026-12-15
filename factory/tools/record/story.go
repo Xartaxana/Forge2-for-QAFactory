@@ -118,7 +118,7 @@ func (d Story) Sections() []string {
 
 // Required reads the stage definition used to admit this very snapshot.
 func (d Story) Required(stage string) []string {
-	if d.rules == nil {
+	if d.rules == nil || !d.onRoute(stage) {
 		return nil
 	}
 	return slices.Clone(d.rules.stages[stage].Required)
@@ -142,4 +142,18 @@ func (d Story) IsFinal(stage string) bool {
 	}
 	list := d.rules.routes[d.Route]
 	return stage == list[len(list)-1]
+}
+
+// onRoute is true for a stage of this record's own route; a stage of another
+// route is not admitted, kept or judged here (PR 101 piece 3 review, F3).
+func (d Story) onRoute(stage string) bool {
+	return d.rules != nil && slices.Contains(d.rules.routes[d.Route], stage)
+}
+
+// rowStage: a free row names no stage; a routed row names one it entered.
+func (d Story) rowStage(stage string) bool {
+	if d.Free() {
+		return stage == ""
+	}
+	return d.Stages[stage].State != ""
 }

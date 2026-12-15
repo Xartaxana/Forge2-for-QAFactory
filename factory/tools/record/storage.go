@@ -75,6 +75,9 @@ func (f storyFile) checkHeader(d Story) error {
 	if d.Stages == nil || d.Rows == nil || d.Seq != len(d.Rows) || d.ApprovedPlanSeq != nil {
 		return errors.New("incomplete or inconsistent story header; no approval is supported here")
 	}
+	if d.Free() && len(d.Stages) != 0 {
+		return errors.New("a free record has no stage states")
+	}
 	// The agent-led header (follows, local checkpoints) arrives with piece 6.
 	if !d.Free() && !d.Routed() || d.Follows != "" || d.LocalCheckpoints != nil {
 		return errors.New("name a route from routes.yaml or the free route; follows and local checkpoints are not supported here")

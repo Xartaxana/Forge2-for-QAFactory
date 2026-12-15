@@ -496,3 +496,35 @@ func TestRecordValidators(t *testing.T) {
 		}
 	}
 }
+
+// Expected from the piece 3 review F3: a record is admitted only at stages of
+// its own route; a second route (quick: sources, report) has no plan stage.
+func TestStageOffTheRoute(t *testing.T) {
+	s := work(t)
+	s.Package = testpkg.Package(t)
+	file := filepath.Join(s.Package, "data", "routes.yaml")
+	src, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	updated := bytes.Replace(src, []byte(`"rows": [`), []byte(`"rows": [
+    {"id": "quick", "stages": ["sources", "report"]},`), 1)
+	if bytes.Equal(src, updated) {
+		t.Fatal("missing routes fixture")
+	}
+	if err := os.WriteFile(file, updated, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := record.Init(s, "Fix_1", "quick", "", "live"); err != nil {
+		t.Fatal(err)
+	}
+	before := snapshot(t, s)
+	_, err = record.Add(s, "Fix_1", "plan", []record.Draft{data("expectations", fields{"requirement": "REQ-1", "check_group": "A"})})
+	unchanged(t, s, before, err)
+	if !strings.Contains(err.Error(), "unknown stage") {
+		t.Errorf("refused for another reason: %v", err)
+	}
+	if got := load(t, s).Required("plan"); got != nil {
+		t.Errorf("a stage off the route requires %v", got)
+	}
+}

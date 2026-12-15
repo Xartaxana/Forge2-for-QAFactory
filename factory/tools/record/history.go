@@ -36,7 +36,7 @@ func (v validation) checkItem(row Item, seq int) error {
 		return errors.New("unverified writer, group or provenance")
 	}
 	// A free record names no stage; a routed row names an entered one.
-	if v.doc.Free() && row.Stage != "" || !v.doc.Free() && v.doc.Stages[row.Stage].State == "" {
+	if !v.doc.rowStage(row.Stage) {
 		return errors.New("missing or unknown row stage")
 	}
 	if row.State != "live" || row.Why != "" {
