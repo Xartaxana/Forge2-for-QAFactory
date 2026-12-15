@@ -1,0 +1,63 @@
+go-crap: 62 findings; coverage 290/324 (89.5061728395%)
+new: cmd/factory/main.go::commands cyclomatic 1 > 0
+new: cmd/factory/main.go::commands crap 1 > 0 (complexity 1, covered 1/1)
+new: cmd/factory/main.go::checkPages cyclomatic 3 > 0
+new: cmd/factory/main.go::checkPages crap 3 > 0 (complexity 3, covered 4/4)
+new: cmd/factory/main.go::usage cyclomatic 3 > 0
+new: cmd/factory/main.go::usage crap 3 > 0 (complexity 3, covered 4/4)
+new: cmd/factory/main.go::run cyclomatic 4 > 0
+new: cmd/factory/main.go::run crap 4 > 0 (complexity 4, covered 4/4)
+new: cmd/factory/main.go::packageRoot cyclomatic 2 > 0
+new: cmd/factory/main.go::packageRoot crap 2 > 0 (complexity 2, covered 4/4)
+new: cmd/factory/main.go::main cyclomatic 3 > 0
+new: cmd/factory/main.go::main crap 12 > 0 (complexity 3, covered 0/7)
+new: cmd/factory/version.go::versionLine cyclomatic 1 > 0
+new: cmd/factory/version.go::versionLine crap 1 > 0 (complexity 1, covered 1/1)
+new: cmd/factory/version.go::version cyclomatic 3 > 0
+new: cmd/factory/version.go::version crap 3 > 0 (complexity 3, covered 5/5)
+new: tools/local/json.go::DecodeJSON cyclomatic 5 > 0
+new: tools/local/json.go::DecodeJSON crap 5 > 0 (complexity 5, covered 12/12)
+new: tools/local/json.go::jsonValue cyclomatic 6 > 0
+new: tools/local/json.go::jsonValue crap 6.01638598088 > 0 (complexity 6, covered 12/13)
+new: tools/local/json.go::jsonObject cyclomatic 7 > 0
+new: tools/local/json.go::jsonObject crap 7.02230314065 > 0 (complexity 7, covered 12/13)
+new: tools/local/json.go::jsonArray cyclomatic 3 > 0
+new: tools/local/json.go::jsonArray crap 3 > 0 (complexity 3, covered 5/5)
+new: tools/pages_check/pages_check.go::ReadIndex cyclomatic 6 > 0
+new: tools/pages_check/pages_check.go::ReadIndex crap 6.44242148384 > 0 (complexity 6, covered 10/13)
+new: tools/pages_check/pages_check.go::PagePath cyclomatic 14 > 0
+new: tools/pages_check/pages_check.go::PagePath crap 14 > 0 (complexity 14, covered 12/12)
+new: tools/pages_check/pages_check.go::Run cyclomatic 11 > 0
+new: tools/pages_check/pages_check.go::Run crap 11.1123605287 > 0 (complexity 11, covered 37/41)
+new: tools/pages_check/pages_check.go::reportFailure cyclomatic 2 > 0
+new: tools/pages_check/pages_check.go::reportFailure crap 2.14814814815 > 0 (complexity 2, covered 2/3)
+new: tools/pages_check/pages_check.go::validateActions cyclomatic 4 > 0
+new: tools/pages_check/pages_check.go::validateActions crap 4.128 > 0 (complexity 4, covered 4/5)
+new: tools/pages_check/pages_check.go::statementIDs cyclomatic 6 > 0
+new: tools/pages_check/pages_check.go::statementIDs crap 6 > 0 (complexity 6, covered 11/11)
+new: tools/pages_check/pages_check.go::validateIndex cyclomatic 7 > 0
+new: tools/pages_check/pages_check.go::validateIndex crap 7.22685185185 > 0 (complexity 7, covered 10/12)
+new: tools/pages_check/pages_check.go::validatePages cyclomatic 5 > 0
+new: tools/pages_check/pages_check.go::validatePages crap 5.05925925926 > 0 (complexity 5, covered 13/15)
+new: tools/pages_check/pages_check.go::validatePageMetadata cyclomatic 8 > 0
+new: tools/pages_check/pages_check.go::validatePageMetadata crap 8.23304506145 > 0 (complexity 8, covered 11/13)
+new: tools/pages_check/pages_check.go::269:checkFile cyclomatic 10 > 0
+new: tools/pages_check/pages_check.go::269:checkFile crap 10.1229956268 > 0 (complexity 10, covered 25/28)
+new: tools/pages_check/pages_check.go::validateCoverage cyclomatic 10 > 0
+new: tools/pages_check/pages_check.go::validateCoverage crap 10.0203541624 > 0 (complexity 10, covered 16/17)
+new: tools/pages_check/pages_check.go::validateFiles cyclomatic 6 > 0
+new: tools/pages_check/pages_check.go::validateFiles crap 6.10495626822 > 0 (complexity 6, covered 6/7)
+new: tools/pages_check/selfcheck.go::renderPage cyclomatic 5 > 0
+new: tools/pages_check/selfcheck.go::renderPage crap 5.01137915339 > 0 (complexity 5, covered 12/13)
+new: tools/pages_check/selfcheck.go::validateRenderInput cyclomatic 7 > 0
+new: tools/pages_check/selfcheck.go::validateRenderInput crap 7 > 0 (complexity 7, covered 8/8)
+new: tools/pages_check/selfcheck.go::renderSection cyclomatic 5 > 0
+new: tools/pages_check/selfcheck.go::renderSection crap 5.01878287002 > 0 (complexity 5, covered 10/11)
+new: tools/pages_check/selfcheck.go::sectionEnd cyclomatic 2 > 0
+new: tools/pages_check/selfcheck.go::sectionEnd crap 2 > 0 (complexity 2, covered 4/4)
+new: tools/pages_check/selfcheck.go::selfCheckEnd cyclomatic 9 > 0
+new: tools/pages_check/selfcheck.go::selfCheckEnd crap 9.09447441318 > 0 (complexity 9, covered 17/19)
+new: tools/pages_check/selfcheck.go::generatedBlock cyclomatic 10 > 0
+new: tools/pages_check/selfcheck.go::generatedBlock crap 10.0455166136 > 0 (complexity 10, covered 12/13)
+new: tools/pages_check/selfcheck.go::renderCriteria cyclomatic 2 > 0
+new: tools/pages_check/selfcheck.go::renderCriteria crap 2 > 0 (complexity 2, covered 6/6)

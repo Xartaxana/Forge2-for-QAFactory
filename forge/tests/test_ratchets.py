@@ -520,10 +520,20 @@ def test_ci_matrix_ignores_local(tmp_path, ci_repo, monkeypatch):
     assert go(tmp_path, LOCAL, ["matrix"], ci_repo) == (0, json.dumps({"count": 2, "include": [{"id": "a"}, {"id": "t"}], "not_built": []}) + "\n")
 
 
-# expected from: verdict t-9173 r2 N4 (4): the one row that runs the test set (tests) is local false; crap reads it through ci.skipped_here
+# expected from: C1-8, C1-9, TESTING rule 7. These jobs run on Actions even when skipped at pre-push.
 def test_ci_real_list_local_false_set():
     rows = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
-    assert {r["id"] for r in rows if r.get("local", True) is False} == {"tests"}
+    assert {r["id"] for r in rows if r.get("local", True) is False} == {
+        "tests", "factory-build", "vulture", "go-mod", "go-fmt", "go-test", "go-vet", "go-dead",
+        "go-crap", "go-crap4go", "go-cognitive", "go-staticcheck", "go-errcheck", "go-clone", "go-race", "go-fuzz", "go-windows"}
+    assert [(r["id"], r["runner"]) for r in rows if "runner" in r] == [("go-windows", "windows-latest")]
+
+
+def test_ci_native_runner(tmp_path, ci_repo):
+    rows = [dict(row("win"), runner="windows-latest")]
+    code, report = go(tmp_path, rows, ["matrix"], ci_repo)
+    assert code == 0 and json.loads(report)["include"] == [{"id": "win", "runner": "windows-latest"}]
+    assert go(tmp_path, bad(runner="self-hosted"), [], ci_repo)[0] == 2
 
 
 @pytest.mark.parametrize("val", ["false", 0, None])

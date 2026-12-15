@@ -17,11 +17,21 @@ import ratchets
 REL = "forge/budgets.json"
 UNITS = ("bytes", "nonblank_lines", "rows", "limit", "mechanisms", "kept")
 MECH = ("forge/tools/*.py", "forge/hooks/*.py", "factory/tools/*.py", "factory/hooks/*.py", "measure/tools/*.py", "forge/hooks/git/*",
-        "forge/*.json", "forge/*.yaml", "factory/data/*.yaml")
+        "forge/*.json", "forge/*.yaml", "factory/data/*.yaml", ".github/workflows/release.yml")
 GATES, VIEWS = "factory/data/gate-rules.yaml", "factory/data/dashboard.yaml"  # JSON rows with `id` (frame 2c, count_rows)
 ROWS, KEYS = "forge/mechanisms.json", ("protects", "origin", "cost", "pays", "detector", "skip")  # the six answers, in the tree
 TESTS = ("forge/tests/**/*.py", "factory/tests/**/*.py")
 PRODUCT = tuple(d + "/**/*.py" for d in ("forge/tools", "forge/hooks", "factory/tools", "factory/hooks", "measure/tools")) + ("forge/hooks/git/*",)
+GO_ROOTS = ("factory/tools/", "factory/hooks/", "factory/cmd/", "forge/tools/")
+
+
+def valid_budget(row):
+    if not isinstance(row, dict) or row.get("unit") not in UNITS:
+        return False
+    if "floor" in row:  # F9: a floor row is told by its shape, any key
+        return (row["unit"] == "limit" and "ceiling" not in row
+                and type(row.get("floor")) is int and 0 <= row["floor"] <= 100)
+    return open_row(row) or type(row.get("ceiling")) is int and row["ceiling"] >= 0
 
 
 def check_rows(data):
@@ -33,11 +43,10 @@ def check_rows(data):
             continue
         if key == "stage_start_load":  # F3: an unknown form is never a pass; L5 (C4-6) defines the object
             raise ratchets.Refuse("%s: stage_start_load object: C4-6 not built" % REL)
-        ok = isinstance(row, dict) and row.get("unit") in UNITS
-        ok = ok and (open_row(row) or type(row.get("ceiling")) is int and row["ceiling"] >= 0)
+        ok = valid_budget(row)
         paths = row.get("paths") if ok else None
         if not ok or (row["unit"] not in ("limit", "mechanisms") and not (isinstance(paths, list) and paths and all(isinstance(p, str) for p in paths))):
-            raise ratchets.Refuse("%s row %s: needs a known unit, a non-negative integer ceiling and paths" % (REL, key))
+            raise ratchets.Refuse("%s row %s: check unit, paths and integer ceiling (a floor row needs unit limit, no ceiling, an integer floor 0..100)" % (REL, key))
     return rows
 
 
@@ -66,6 +75,8 @@ def items(root, rev, out=str):
     if VIEWS in names:  # t-2128 G10 (the Lead): no view:<id> counter yet, so its rows would pass unseen
         raise ratchets.Refuse("%s: view rows not counted (B16 residual: no view:<id> counter)" % VIEWS)
     found = {ratchets.encode(f) for f in names if any(glob(f, p) for p in MECH)}
+    found |= {ratchets.encode(f.rsplit("/", 1)[0]) for f in names
+              if f.endswith(".go") and f.startswith(GO_ROOTS)}
     return found | hooks(root, rev, out) | ids(root, rev, "forge/ci-jobs.json", "ci:") | ids(root, rev, GATES, "gate:", "rows")
 
 
@@ -154,7 +165,7 @@ def measure(root, row):
     """The row's value, or None when no file of its paths exists."""
     if row["unit"] == "mechanisms":
         return len(items(root, "HEAD", print))
-    files = ratchets.files_of(root, row["paths"])
+    files = [f for f in ratchets.files_of(root, row["paths"]) if not f.endswith("_test.go")]
     if not files:
         return None
     each = {"bytes": lambda f: os.path.getsize(os.path.join(root, f)), "nonblank_lines": lambda f: nonblank(root, f), "kept": lambda f: kept(root, f)}
@@ -166,7 +177,8 @@ def judge_row(root, key, row, out):
         out("%s: %s" % (key, "not set: first measured run (F9)" if row is None else "set (judged by the stage start card)"))
         return 0
     if row["unit"] == "limit":
-        out("%s: limit %d (read by its tool)" % (key, row["ceiling"]))
+        field = "floor" if "floor" in row else "ceiling"
+        out("%s: %s %d (read by its tool)" % (key, "floor" if field == "floor" else "limit", row[field]))
         return 0
     value = measure(root, row)
     out("%s: %s (%s)" % (key, "absent: 0" if value is None else "%d %s" % (value, row["unit"]),
@@ -187,6 +199,9 @@ def raised(old, rows):
         elif isinstance(row, dict) and isinstance(before, dict):
             if (row["unit"], row.get("paths")) != (before["unit"], before.get("paths")):
                 keys[key] = "scan narrowed"
+            elif "floor" in before:
+                if row["floor"] < before["floor"]:
+                    keys[key] = "floor %d -> %d" % (before["floor"], row["floor"])
             elif before["ceiling"] is not None and (row["ceiling"] is None or row["ceiling"] > before["ceiling"]):
                 keys[key] = "ceiling %d -> %s" % (before["ceiling"], "none" if row["ceiling"] is None else row["ceiling"])
     return {k: (what, ("word",)) for k, what in keys.items()}
@@ -194,7 +209,10 @@ def raised(old, rows):
 
 def figure(root):
     try:  # N17: never a verdict, so an unreadable test or hook file (a binary blob) is n/a, not exit 2 (t-1992 N1)
-        t, p = (sum(nonblank(root, f) for f in ratchets.files_of(root, g)) for g in (TESTS, PRODUCT))
+        go = ratchets.files_of(root, ("factory/**/*.go", "forge/tools/**/*.go"))
+        tests = ratchets.files_of(root, TESTS) + [f for f in go if f.endswith("_test.go")]
+        product = ratchets.files_of(root, PRODUCT) + [f for f in go if f.startswith(GO_ROOTS) and not f.endswith("_test.go")]
+        t, p = (sum(nonblank(root, f) for f in files) for files in (tests, product))
     except ratchets.Refuse as exc:
         return "tests: n/a lines, product: n/a lines (ratio n/a: %s)" % exc
     return "tests: %d lines, product: %d lines (ratio %s)" % (t, p, "%.2f" % (t / p) if p else "n/a")

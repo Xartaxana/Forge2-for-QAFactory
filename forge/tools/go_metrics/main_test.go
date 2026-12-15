@@ -1,0 +1,161 @@
+// card: C1-9
+package main
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// expected from the C1-9 dispatch: ceilings are inclusive, the coverage
+// floor is inclusive, and missing or empty data must not pass.
+func TestJudgeBoundaries(t *testing.T) {
+	root := t.TempDir()
+	write := func(name, data string) string {
+		t.Helper()
+		path := filepath.Join(root, name)
+		if err := os.WriteFile(path, []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	write("go.mod", "module example.test/m\n\ngo 1.26\n")
+	budget := write("budgets.json", `{"rows":{"crap_limit":{"unit":"limit","ceiling":20},"go_cyclomatic":{"unit":"limit","ceiling":15},"go_coverage":{"unit":"limit","floor":85}}}`)
+	profile := filepath.Join(root, "cover.out")
+	run := func(body, coverage string) (int, error) {
+		t.Helper()
+		write("main.go", "package main\nfunc f() { "+body+" }\n")
+		write("cover.out", coverage)
+		var out bytes.Buffer
+		return judge(root, profile, budget, &out)
+	}
+	row := func(total, hit int) string {
+		return fmt.Sprintf("mode: set\nexample.test/m/main.go:2.12,2.13 %d %d\nexample.test/m/main.go:2.14,2.15 %d 0\n", hit, 1, total-hit)
+	}
+	if n, err := run("println(1)", row(100, 85)); err != nil || n != 0 {
+		t.Fatalf("coverage at floor: %d %v", n, err)
+	}
+	if n, err := run("println(1)", row(100, 84)); err != nil || n != 1 {
+		t.Fatalf("coverage below floor: %d %v", n, err)
+	}
+	if n, err := run("println(1)", row(10000, 8499)); err != nil || n != 1 {
+		t.Fatalf("coverage rounding up to the floor: %d %v", n, err)
+	}
+	if n, err := run(strings.Repeat("if true {} ;", 14), row(100, 100)); err != nil || n != 0 {
+		t.Fatalf("complexity at ceiling: %d %v", n, err)
+	}
+	if n, err := run(strings.Repeat("if true {} ;", 15), row(100, 100)); err != nil || n != 1 {
+		t.Fatalf("complexity above ceiling: %d %v", n, err)
+	}
+	if n, err := run("func() { "+strings.Repeat("if true {} ;", 15)+" }()", row(100, 100)); err != nil || n != 1 {
+		t.Fatalf("nested decisions must count toward their parent: %d %v", n, err)
+	}
+	// Hand count of every decision arm of complexity(): base 1; the if, && and
+	// || are 3; the range is 1; `case 1` and `case 2, 3` are 2 while default
+	// adds nothing; the select case is 1 while its default adds nothing.
+	// 1 + 3 + 1 + 2 + 1 = 8, so a ceiling of 7 reports exactly "cyclomatic 8 > 7".
+	arms := "a, b := 1, 2; c := make(chan int); if a > 0 && b > 0 || a < 0 {}; for i := range []int{1} { _ = i }; " +
+		"switch a { case 1: case 2, 3: default: }; select { case <-c: default: }"
+	tight := write("tight.json", `{"rows":{"crap_limit":{"unit":"limit","ceiling":20},"go_cyclomatic":{"unit":"limit","ceiling":7},"go_coverage":{"unit":"limit","floor":85}}}`)
+	write("main.go", "package main\nfunc f() { "+arms+" }\n")
+	write("cover.out", row(100, 100))
+	var armsOut bytes.Buffer
+	if n, err := judge(root, profile, tight, &armsOut); err != nil || n != 1 || !strings.Contains(armsOut.String(), "f cyclomatic 8 > 7") {
+		t.Fatalf("each decision arm counts once: %d %v %s", n, err, &armsOut)
+	}
+	// A fully covered 95-statement sibling keeps the aggregate above the
+	// floor. The uncovered function alone fails CRAP (5 + 25 = 30).
+	write("main.go", "package main\nfunc risky() { "+strings.Repeat("if true {} ;", 4)+" }\nfunc safe() { println(1) }\n")
+	write("cover.out", "mode: set\nexample.test/m/main.go:2.15,2.16 5 0\nexample.test/m/main.go:3.14,3.15 95 1\n")
+	var out bytes.Buffer
+	if n, err := judge(root, profile, budget, &out); err != nil || n != 1 || !strings.Contains(out.String(), "risky crap 30") {
+		t.Fatalf("independent risk and weighted coverage: %d %v %s", n, err, &out)
+	}
+	// K3 of C1-9: crap_limit comes from the budgets file. Function: 4 ifs, so
+	// complexity 5; 20 statements, 3 covered, miss 17/20 = 0.85. By hand:
+	// 5 + 25*0.85^3 = 5 + 25*0.614125 = 20.353125, between 20 and 21.
+	write("main.go", "package main\nfunc f() { "+strings.Repeat("if true {} ;", 4)+" }\n")
+	write("cover.out", "mode: set\nexample.test/m/main.go:2.12,2.13 3 1\nexample.test/m/main.go:2.14,2.15 17 0\n")
+	for limit, want := range map[int]int{21: 0, 20: 1} {
+		b := write(fmt.Sprintf("b%d.json", limit), fmt.Sprintf(`{"rows":{"crap_limit":{"unit":"limit","ceiling":%d},"go_cyclomatic":{"unit":"limit","ceiling":15},"go_coverage":{"unit":"limit","floor":0}}}`, limit))
+		var k3 bytes.Buffer
+		if n, err := judge(root, profile, b, &k3); err != nil || n != want {
+			t.Fatalf("crap_limit %d: %d findings, want %d: %v %s", limit, n, want, err, &k3)
+		}
+	}
+	if _, err := run("println(1)", "mode: set\n"); err == nil {
+		t.Fatal("empty profile accepted")
+	}
+	write("main.go", "package main\nvar f = func() { println(1) }\n")
+	if _, err := functions(filepath.Join(root, "main.go")); err == nil {
+		t.Fatal("unmeasured package-level function literal accepted")
+	}
+	write("other.go", "package main\nfunc missing() { println(1) }\n")
+	if _, err := run("println(1)", row(100, 100)); err == nil {
+		t.Fatal("missing file accepted")
+	}
+}
+
+func TestExactCRAP(t *testing.T) {
+	// expected from the dispatch formula: c + c²*(1 - coverage)³,
+	// compared to the ceiling without rounding.
+	if !exceedsCRAP(20, 38, 39, 20) {
+		t.Fatal("20.0067 must fail even though a one-decimal report prints 20.0")
+	}
+	if exceedsCRAP(4, 0, 1, 20) {
+		t.Fatal("20 must pass")
+	}
+	if !exceedsCRAP(4, 0, 1, 19) {
+		t.Fatal("20 must exceed 19")
+	}
+	if !exceedsCRAP(5, 1, 7, 20) {
+		t.Fatal("just over 20 must fail")
+	}
+	if exceedsCRAP(5, 1, 5, 20) {
+		t.Fatal("below 20 must pass")
+	}
+}
+
+// Each row is a profile line the reader must refuse, or accept once.
+func TestParseBlockRows(t *testing.T) {
+	for _, bad := range []string{
+		"garbage",
+		"other.test/x/a.go:1.1,1.2 1 1",
+		"example.test/m/../a.go:1.1,1.2 1 1",
+		"example.test/m/a.go:0.1,1.2 1 1",
+		"example.test/m/a.go:2.1,1.2 1 1",
+	} {
+		if _, _, err := parseBlock(bad, "example.test/m"); err == nil {
+			t.Fatalf("accepted %q", bad)
+		}
+	}
+	rel, b, err := parseBlock("example.test/m/a.go:1.2,3.4 5 6", "example.test/m")
+	if err != nil || rel != "a.go" || b != (block{position{1, 2}, position{3, 4}, 5, 6}) {
+		t.Fatalf("good row: %s %v %v", rel, b, err)
+	}
+}
+
+// Hidden, vendor, testdata and nested-module folders and _test files are not sources.
+func TestSourceFilesSkips(t *testing.T) {
+	root := t.TempDir()
+	for name, data := range map[string]string{
+		"a.go": "package a", "a_test.go": "package a", "sub/b.go": "package b",
+		".h/c.go": "package c", "vendor/d.go": "package d", "testdata/e.go": "package e",
+		"nested/go.mod": "module n", "nested/f.go": "package f", "note.txt": "x",
+	} {
+		path := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := sourceFiles(root)
+	if err != nil || strings.Join(got, ",") != "a.go,sub/b.go" {
+		t.Fatalf("sources: %v %v", got, err)
+	}
+}

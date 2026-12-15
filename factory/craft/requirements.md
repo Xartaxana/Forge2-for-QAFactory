@@ -127,7 +127,17 @@ Ask these of your own result before you pass it on, whatever asked for the work;
 
 A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
 
-Not generated yet: the rules your work is checked against will be listed here.
+Where your work has a critic, it also reads your work against these:
+
+- an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
+- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- answer each How checked criterion, weighed or rejected, in the critic's note
+- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- a file that will not open is never guessed and never approved
+- quote, do not paraphrase: a return that cannot quote the line has not located the defect
+- every sentence of the story's own text is a requirement, a branch of one, or obliges nothing with the reason
+- each requirement quotes its source as written and names the damage if it is broken
+- a contradiction between sources or a silence in the text became a question; no expected value came from the code
 
 ## Examples
 

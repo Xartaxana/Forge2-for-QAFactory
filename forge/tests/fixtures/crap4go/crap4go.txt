@@ -1,0 +1,10 @@
+ok  	factory/tools/pages_check	0.114s	coverage: 90.0% of statements
+CRAP Report
+===========
+Function                       Package                               CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+Run                            pagescheck                            11   90.2%     11.1
+pageChecker.checkFile          pagescheck                            10   89.3%     10.1
+main                           main                                   3    0.0%     12.0
+render                         pagescheck                             2  100.0%      2.0
+render                         local                                  3   50.0%      4.1
