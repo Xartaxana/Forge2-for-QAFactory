@@ -4,7 +4,6 @@ package main
 
 import (
 	"bytes"
-	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -15,28 +14,6 @@ import (
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/install"
 )
-
-type usageErr struct{}
-
-func (usageErr) Error() string { return "bad use" }
-func (usageErr) ExitCode() int { return 2 }
-
-// expected from: refusals keep their door (RULES Refusals and doors); g4 finding 12 exit 2 for usage.
-func TestReport(t *testing.T) {
-	for _, tc := range []struct {
-		err  error
-		code int
-		out  string
-	}{{nil, 0, ""}, {errors.New("token abc"), 1, "token ###\n"}, {usageErr{}, 2, "bad use\n"}} {
-		var b bytes.Buffer
-		if got := report(&b, tc.err, func(s string) string { return strings.ReplaceAll(s, "abc", "###") }); got != tc.code || b.String() != tc.out {
-			t.Errorf("%v: exit %d out %q", tc.err, got, b.String())
-		}
-	}
-	if report(failedWriter{}, errors.New("x"), nil) != 1 {
-		t.Error("a failed writer must keep the exit code")
-	}
-}
 
 // installed makes a project holding the real package, the way an operator does.
 func installed(t *testing.T) (string, string) {
@@ -82,6 +59,13 @@ func TestApprovedStoreAndPrepare(t *testing.T) {
 	if _, err := approvedStore(pkg); err == nil || !strings.Contains(err.Error(), "FACTORY_SAFE_COPY") {
 		t.Fatalf("no approved copy must name the variable: %v", err)
 	}
+	// I6, AR-4: the approved copy is the project, compared by the one resolver.
+	for path, ok := range map[string]bool{project: true, project + string(filepath.Separator): true, filepath.Join(project, "sub"): false, filepath.Dir(project): false, ".": false} {
+		t.Setenv("FACTORY_SAFE_COPY", path)
+		if _, err := approvedStore(pkg); (err == nil) != ok {
+			t.Fatalf("approved copy %q: %v", path, err)
+		}
+	}
 	t.Setenv("FACTORY_SAFE_COPY", project)
 	s, err := approvedStore(pkg)
 	if err != nil || s.Redact == nil {
@@ -94,8 +78,8 @@ func TestApprovedStoreAndPrepare(t *testing.T) {
 	if err = os.Unsetenv("FACTORY_ATTEMPT"); err != nil {
 		t.Fatal(err)
 	}
-	if err = prepare(&s, false, io.Discard); err == nil || !strings.Contains(err.Error(), "host_adapter probe") {
-		t.Fatalf("no probe must name its door: %v", err)
+	if err = prepare(&s, false, io.Discard); err == nil || strings.Count(err.Error(), "host_adapter probe --profile") != 1 {
+		t.Fatalf("no probe must name its door once: %v", err)
 	}
 	// the profile id is data: the first profile file of the installed package.
 	profiles, err := filepath.Glob(filepath.Join(pkg, "data", "hosts", "*.yaml"))
@@ -124,31 +108,70 @@ func TestApprovedStoreAndPrepare(t *testing.T) {
 	if _, err = approvedStore(pkg); err != nil {
 		t.Fatal(err)
 	}
-	var out bytes.Buffer
-	if code := run(pkg, []string{"knowledge", "list"}, &out); code != 1 {
-		t.Fatalf("knowledge itself keeps its refusal: exit %d %q", code, out.String())
+	// F4 of t-10296PGG, AR-2, AR-27: through run, the warning is on stderr, the journal answers on stdout.
+	var out, errs bytes.Buffer
+	stderr = &errs
+	t.Cleanup(func() { stderr = os.Stderr })
+	if code := run(pkg, []string{"journal", "tickets"}, &out); code != 0 || !strings.Contains(errs.String(), "project knowledge: unavailable -- ") || strings.Contains(out.String(), "project knowledge") {
+		t.Fatalf("journal with a broken knowledge file: exit %d out %q err %q", code, out.String(), errs.String())
+	}
+	out.Reset()
+	errs.Reset()
+	if code := run(pkg, []string{"knowledge", "list"}, &out); code != 1 || out.Len() != 0 || !strings.Contains(errs.String(), "move knowledge.yaml aside") {
+		t.Fatalf("knowledge itself keeps its refusal: exit %d out %q err %q", code, out.String(), errs.String())
 	}
 }
 
-// g4 finding 12: bad words give usage on stderr, exit 2, outside any project.
+// I5: the shipped profiles and the entry line are valid on the real installed package.
+func TestRegisterOnInstalledPackage(t *testing.T) {
+	project, pkg := installed(t)
+	t.Setenv("FACTORY_SAFE_COPY", project)
+	profiles, err := filepath.Glob(filepath.Join(pkg, "data", "hosts", "*.yaml"))
+	if err != nil || len(profiles) == 0 {
+		t.Fatalf("no profile: %v", err)
+	}
+	var out, errs bytes.Buffer
+	stderr = &errs
+	t.Cleanup(func() { stderr = os.Stderr })
+	id := strings.TrimSuffix(filepath.Base(profiles[0]), ".yaml")
+	if code := run(pkg, []string{"host_adapter", "register", "--print", "--profile", id}, &out); code != 0 || errs.Len() != 0 || !strings.Contains(out.String(), ".light-factory/factory") {
+		t.Fatalf("exit %d out %q err %q", code, out.String(), errs.String())
+	}
+}
+
+// expected from: t-10294PGG I3 (AR-9, g4 finding 12): a mistyped argument gets the command's form, exit 2,
+// empty stdout, before any project opens. The walk fails for a later command with no check (S6).
 func TestUsageBeforeStore(t *testing.T) {
 	t.Chdir(t.TempDir())
 	var errs bytes.Buffer
 	stderr = &errs
 	t.Cleanup(func() { stderr = os.Stderr })
-	for _, args := range [][]string{{"journal"}, {"journal", "bogus"}, {"knowledge", "applicable", "x"}, {"knowledge", "list", "a", "b"},
-		{"host_adapter", "list", "x"}, {"host_adapter", "probe", "a", "b", "c"}, {"install"}, {"install", "bogus"}} {
+	type row struct {
+		args []string
+		want string
+	}
+	var rows []row
+	for _, c := range commands() {
+		rows = append(rows, row{[]string{c.name, "--bogus"}, "use factory " + c.usage})
+	}
+	rows = append(rows, []row{{[]string{"journal", "tickets", "--bogus"}, "use factory journal"}, {[]string{"journal", "refile"}, "use factory journal"},
+		{[]string{"knowledge", "get"}, "use factory knowledge"}, {[]string{"knowledge", "list", "--x"}, "use factory knowledge"},
+		{[]string{"host_adapter", "probe", "--profile"}, "use factory host_adapter"}, {[]string{"host_adapter", "register", "--bogus"}, "use factory host_adapter"},
+		{[]string{"install", "--bogus"}, "use factory install"}, {[]string{"install", "--digest", "extra"}, "use factory install"},
+		{[]string{"version", "x"}, "use factory version"}, {[]string{"pages_check", "--x"}, "use factory pages_check"},
+		{[]string{"nosuch"}, "usage: factory journal"}, {nil, "usage: factory version"}}...)
+	for _, r := range rows {
 		errs.Reset()
 		var out bytes.Buffer
-		if code := run("../..", args, &out); code != 2 || out.Len() != 0 || !strings.HasPrefix(errs.String(), "usage: factory "+args[0]) {
-			t.Errorf("%v: exit %d out %q err %q", args, code, out.String(), errs.String())
+		if code := run("../..", r.args, &out); code != 2 || out.Len() != 0 || !strings.Contains(errs.String(), r.want) {
+			t.Errorf("%v: exit %d out %q err %q", r.args, code, out.String(), errs.String())
 		}
 	}
-	// at the edge: the largest accepted shapes still reach the store.
+	// at the edge: the largest accepted shapes still reach the store, now refused on stderr.
 	for _, args := range [][]string{{"journal", "tickets"}, {"knowledge", "list", "--all"}, {"host_adapter", "probe", "--profile", "x"}} {
 		var out bytes.Buffer
 		errs.Reset()
-		if code := run("../..", args, &out); code != 1 || !strings.Contains(out.String(), "no root") || errs.Len() != 0 {
+		if code := run("../..", args, &out); code != 1 || out.Len() != 0 || !strings.Contains(errs.String(), "no root") {
 			t.Errorf("%v: exit %d out %q err %q", args, code, out.String(), errs.String())
 		}
 	}

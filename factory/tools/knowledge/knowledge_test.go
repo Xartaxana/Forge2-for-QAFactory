@@ -4,8 +4,12 @@ package knowledge
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -418,7 +422,131 @@ func TestUnknownKeyEventIsSkipped(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(s.Work, file), []byte(bad), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Context(s); err == nil || !strings.Contains(err.Error(), "set event 1: key access_scope is protected or its value is not allowed; fix or remove the event") {
+	if _, err := Context(s); err == nil || !strings.Contains(err.Error(), "event 1: key access_scope is protected or its value is not allowed; move knowledge.yaml aside") {
 		t.Fatalf("protected key: %v", err)
+	}
+}
+
+func entryRow(seq int, extra string) string {
+	return fmt.Sprintf(`{"kind":"entry","seq":%d,"entry":{"id":"KN-%d","seq":%d,"text":"x","source":"found:x","by":"session","applies":"all","scope":"project"%s}}`, seq, seq, seq, extra)
+}
+
+func history(rows ...string) string {
+	return `{"version":1,"events":[` + strings.Join(rows, ",") + `]}`
+}
+
+// expected from: t-10294PGG I4, F8 (AR-9): each bad event names its number and the one door that works.
+func TestFileDoors(t *testing.T) {
+	const act = "move knowledge.yaml aside to start it empty, then record what you need again with factory knowledge add|set"
+	for _, tc := range []struct{ name, data, want string }{
+		{"seq", history(entryRow(2, "")), "event 1: seq 2, expected 1"},
+		{"stale target", history(`{"kind":"stale","seq":1,"target":"KN-9","why":"x","source":"found:x","by":"session"}`), "event 1: stale target"},
+		{"stale row", history(entryRow(1, ""), `{"kind":"stale","seq":2,"target":"KN-1","source":"found:x","by":"session"}`), "event 2: invalid stale row"},
+		{"entry", history(`{"kind":"entry","seq":1}`), "event 1: invalid entry"},
+		{"knowledge entry", history(strings.Replace(entryRow(1, ""), `"by":"session"`, `"by":"person"`, 1)), "event 1: invalid knowledge entry"},
+		{"supersession", history(entryRow(1, `,"supersedes":"KN-7"`)), "event 1: invalid supersession"},
+		{"person only", history(`{"kind":"set","seq":1,"key":"work_root","value":"x","source":"found:x","by":"session"}`), "event 1: work_root is set only by the person's authenticated answer"},
+		{"device place", history(`{"kind":"set","seq":1,"key":"docs_place","value":"CON/x","source":"found:x","by":"session"}`), "event 1: key docs_place is protected"},
+		{"not a document", "not a document", "knowledge.yaml in the work root is not a version 1 document"},
+	} {
+		s := store(t)
+		if err := os.WriteFile(filepath.Join(s.Work, file), []byte(tc.data), 0600); err != nil {
+			t.Fatal(err)
+		}
+		_, err := Context(s)
+		if err == nil || !strings.Contains(err.Error(), tc.want) || !strings.HasSuffix(err.Error(), act) {
+			t.Errorf("%s: %v", tc.name, err)
+		}
+	}
+	// a directory in the file's place: both readers refuse it with the door.
+	s := store(t)
+	if err := os.Mkdir(filepath.Join(s.Work, file), 0700); err != nil {
+		t.Fatal(err)
+	}
+	root, err := os.OpenRoot(s.Work)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := root.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	if err = CheckWork(root); err == nil || !strings.Contains(err.Error(), "must be an ordinary file; "+act) {
+		t.Errorf("check: %v", err)
+	}
+	if _, err = Context(s); err == nil || !strings.Contains(err.Error(), "cannot be read") || !strings.HasSuffix(err.Error(), act) {
+		t.Errorf("read: %v", err)
+	}
+}
+
+// expected from: t-10294PGG I4 :91, no portable fault reaches :84 (the same builder).
+func TestCheckWorkUnreadable(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("a mode-000 file is still readable on Windows and for root")
+	}
+	s := store(t)
+	if err := os.WriteFile(filepath.Join(s.Work, file), []byte("x"), 0); err != nil {
+		t.Fatal(err)
+	}
+	root, err := os.OpenRoot(s.Work)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := root.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	if err = CheckWork(root); err == nil || !strings.Contains(err.Error(), "knowledge.yaml in the work root cannot be read (") {
+		t.Errorf("%v", err)
+	}
+}
+
+// expected from: t-10294PGG I4 (c1, AR-3, AR-9): the person-only refusal names the default taken.
+func TestDoorTexts(t *testing.T) {
+	s := store(t)
+	err := Run(s, []string{"set", "work_root", "--value", "x", "--source", "found:x"}, io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "work_root is set only by the person's authenticated answer, which this version cannot record; work goes on with the default: default, printed") {
+		t.Errorf("person only: %v", err)
+	}
+	err = Run(s, []string{"add", "--text", "x", "--source", "found:x", "--supersedes", "KN-9"}, io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "no live entry KN-9") || !strings.Contains(err.Error(), "factory knowledge list") {
+		t.Errorf("supersede: %v", err)
+	}
+	for _, args := range [][]string{{"add", "--text", "x", "--source", "answer:S/Q"}, {"stale", "KN-1", "--why", "x", "--source", "answer:S/Q"}} {
+		if err = Run(s, args, io.Discard); !errors.Is(err, errAnswer) || err.Error() != "answer cannot be authenticated; name a verified source" {
+			t.Errorf("%v: %v", args, err)
+		}
+	}
+	// E2: the store's component rule governs places.
+	for place, ok := range map[string]bool{"CON/x": false, "a./b": false, "a /b": false, "./docs": true, "docs/x": true} {
+		if localPlace(place) != ok {
+			t.Errorf("localPlace(%q) = %v", place, !ok)
+		}
+	}
+}
+
+// expected from: t-10294PGG I2 (AR-9, AR-2): one parser gates cmd and Run, exit 2.
+func TestCheckArgs(t *testing.T) {
+	var coded interface{ ExitCode() int }
+	for _, args := range [][]string{nil, {"bogus"}, {"list", "x"}, {"applicable", "--all"}, {"list", "--all", "x"}, {"get"}, {"get", "k", "extra"}, {"get", "k", "--area"}, {"get", "k", "--area", "a", "--area", "b"},
+		{"get", "k", "--bogus", "x"}, {"set"}, {"stale"}, {"add", "--text"}, {"add", "--text", ""}, {"add", "--text", "a", "--text", "b"}, {"add", "x"}, {"add", "--bogus", "x"}} {
+		check, run := CheckArgs(args), Run(local.Store{}, args, io.Discard)
+		if check == nil || run == nil || check.Error() != run.Error() || !errors.As(run, &coded) || coded.ExitCode() != 2 || !strings.Contains(check.Error(), "use factory knowledge") {
+			t.Errorf("%q: check %v run %v", args, check, run)
+		}
+	}
+	// the largest shapes pass the check; `--text -` reads no stdin there.
+	for _, args := range [][]string{{"list", "--all"}, {"applicable"}, {"get", "k", "--area", "a"}, {"set", "k", "--value", "v", "--source", "s", "--by", "session", "--area", "a"},
+		{"stale", "KN-1", "--why", "w", "--source", "s", "--by", "session", "--area", "a"}, {"add", "--text", "-"}} {
+		if err := CheckArgs(args); err != nil {
+			t.Errorf("%q: %v", args, err)
+		}
+	}
+	// a state refusal stays exit 1.
+	err := Run(store(t), []string{"add", "--text", "x", "--source", "found:x", "--by", "person"}, io.Discard)
+	if err == nil || errors.As(err, &coded) || !strings.Contains(err.Error(), "writer must be session") {
+		t.Errorf("state: %v", err)
 	}
 }

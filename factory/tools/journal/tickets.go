@@ -90,7 +90,7 @@ func storyFolders(s local.Store) (names []string, resultErr error) {
 		return nil, err
 	}
 	if !info.IsDir() {
-		return nil, invalid("refused: stories must be an ordinary directory")
+		return nil, invalid("refused: stories must be an ordinary directory; move the stories entry out of the work root")
 	}
 	f, err := root.Open("stories")
 	if err != nil {
@@ -140,7 +140,7 @@ func resolve(s local.Store, events []event, id string) (string, error) {
 		}
 	}
 	if len(matches) > 1 {
-		return "", invalid("refused: ambiguous ticket: " + strings.Join(matches, ", "))
+		return "", invalid("refused: ambiguous ticket: " + strings.Join(matches, ", ") + "; repeat with one of them, spelled exactly")
 	}
 	if len(matches) == 1 {
 		return matches[0], nil
