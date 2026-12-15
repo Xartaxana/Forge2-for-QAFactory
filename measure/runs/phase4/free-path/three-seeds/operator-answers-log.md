@@ -22,3 +22,6 @@
 | u3s1 | free+factory | Q2 confirm a verification link must not be accepted as a reset link (and the reverse) | link-kinds.md |
 | u3s2 | free+factory | Q1 should a reset sign out existing sessions | other.md |
 | u3s2 | free+factory | Q2 same replacement rule for the e-mail verification link | other-links.md |
+| u3s2 | free | Q1 should a reset end other sessions of the account | other.md |
+| u3s2 | free | Q2 should a deactivated account get and use a reset link | other.md (as u3v1 free Q4) |
+| u3s2 | free | Q3 should a newer verification link cancel the older one | other-links.md |
