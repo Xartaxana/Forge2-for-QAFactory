@@ -147,3 +147,12 @@ func resolve(s local.Store, events []event, id string) (string, error) {
 	}
 	return id, nil
 }
+
+// ResolveTicket applies the common ticket spelling and safety rule.
+func ResolveTicket(s local.Store, id string) (string, error) {
+	events, err := read(s)
+	if err != nil {
+		return "", err
+	}
+	return resolve(s, events, id)
+}

@@ -13,6 +13,7 @@ import (
 
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/install"
+	"factory/tools/testpkg"
 )
 
 // installed makes a project holding the real package, the way an operator does.
@@ -28,10 +29,7 @@ func installed(t *testing.T) (string, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	src := t.TempDir()
-	if err = os.CopyFS(filepath.Join(src, "data"), os.DirFS("../../data")); err != nil {
-		t.Fatal(err)
-	}
+	src := testpkg.Package(t)
 	if err = os.MkdirAll(filepath.Join(src, "bin", "t"), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -52,6 +50,35 @@ func installed(t *testing.T) (string, string) {
 	t.Chdir(project)
 	t.Setenv("FACTORY_TRUST_SHA256", sum)
 	return project, filepath.Join(project, ".light-factory", "factory")
+}
+
+// invoke runs one command; stdout and stderr land in one buffer, as the source
+// helper read them before refusals moved to stderr.
+func invoke(t *testing.T, root string, want int, args ...string) string {
+	t.Helper()
+	var b bytes.Buffer
+	stderr = &b
+	t.Cleanup(func() { stderr = os.Stderr })
+	if code := run(root, args, &b); code != want {
+		t.Fatalf("%v: exit %d: %s", args, code, b.String())
+	}
+	stderr = os.Stderr
+	return b.String()
+}
+
+// fixture is the installed package with the approved copy named and the first
+// shipped profile probed, so a command that needs the store can run.
+func fixture(t *testing.T) (string, string) {
+	t.Helper()
+	project, pkg := installed(t)
+	t.Setenv("FACTORY_SAFE_COPY", project)
+	profiles, err := filepath.Glob(filepath.Join(pkg, "data", "hosts", "*.yaml"))
+	if err != nil || len(profiles) == 0 {
+		t.Fatalf("the installed package holds no host profile: %v", err)
+	}
+	sort.Strings(profiles)
+	invoke(t, pkg, 0, "host_adapter", "probe", "--profile", strings.TrimSuffix(filepath.Base(profiles[0]), ".yaml"))
+	return pkg, os.Getenv("FACTORY_TRUST_SHA256")
 }
 
 func TestApprovedStoreAndPrepare(t *testing.T) {

@@ -1,0 +1,6 @@
+{
+  "schema": "routes/1",
+  "rows": [
+    {"id": "story", "stages": ["sources", "product", "plan", "tests", "reds", "report"]}
+  ]
+}
