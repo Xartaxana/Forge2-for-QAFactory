@@ -1,6 +1,8 @@
 # card: C1-9
 """C1-9 Go quality gates. Exit 0 green, 1 finding, 2 cannot judge."""
 import argparse
+import collections
+import json
 import os
 import re
 import shutil
@@ -132,6 +134,60 @@ def metrics(root, factory):
     return proc.returncode
 
 
+# W-566PGG, W-567PGG: crap4go is a standing cross-check of go_metrics; its own threshold is never the gate.
+CRAP4GO = "github.com/unclebob/crap4go/cmd/crap4go@v0.0.0-20260521190544-bee16dbdadb4"
+CRAP_TOLERANCE = 0.05  # crap4go prints one decimal; go_metrics prints twelve digits
+C4_ROW = re.compile(r"^(\S+)\s+\S+\s+(\d+)\s+[\d.]+%\s+([\d.]+)$")
+GM_ROW = re.compile(r"::(?:\d+:)?(\S+) crap ([\d.]+) > 0 \(complexity (\d+),")
+
+
+def scores(rows):
+    # Joined by the bare name: go_metrics prints a method as LINE:name with no receiver (measured 15.12.2026),
+    # crap4go prints Recv.name; a name in several files or receivers is one multiset of (complexity, CRAP).
+    table = collections.defaultdict(list)
+    for name, cc, crap in rows:
+        table[name.rsplit(".", 1)[-1]].append((cc, float(crap)))
+    return {name: sorted(rows) for name, rows in table.items()}
+
+
+def cross_findings(c4_text, gm_text):
+    c4 = scores((m[1], int(m[2]), m[3]) for m in map(C4_ROW.match, map(str.strip, c4_text.splitlines())) if m)
+    gm = scores((m[1], int(m[3]), m[2]) for m in map(GM_ROW.search, gm_text.splitlines()) if m)
+    if not c4 or not gm:
+        raise ratchets.Refuse("crap4go cross-check parsed %d crap4go and %d go_metrics functions" % (len(c4), len(gm)))
+    out = []
+    for name in sorted(set(c4) | set(gm)):
+        a, b = c4.get(name, []), gm.get(name, [])
+        # Measured 15.12.2026 on factory/: crap4go lists every function (31 of 31), so a name in one list only is a finding either way.
+        if len(a) != len(b) or any(x[0] != y[0] or abs(x[1] - y[1]) > CRAP_TOLERANCE + 1e-9 for x, y in zip(a, b)):
+            out.append("%s: crap4go %s, go_metrics %s (complexity, CRAP)" % (name, a or "absent", b or "absent"))
+    return out
+
+
+def crap4go_findings(root, factory):
+    helper = os.path.join(root, OWN)
+    budgets = os.path.join(root, "forge", "budgets.json")
+    rows = ratchets.read_json(budgets, "forge/budgets.json")
+    for key in ("crap_limit", "go_cyclomatic"):
+        rows["rows"][key]["ceiling"] = 0  # every function is listed as a finding with its scores
+    with tempfile.TemporaryDirectory() as folder:
+        work = os.path.join(folder, "factory")  # crap4go writes target/coverage into its working folder
+        shutil.copytree(factory, work)
+        zero = os.path.join(folder, "budgets0.json")
+        with open(zero, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(rows))
+        require_success(["go", "install", CRAP4GO], folder, GOBIN=folder)
+        binary = os.path.join(folder, "metrics")
+        require_success(["go", "build", "-o", binary, "."], helper)
+        c4 = execute([os.path.join(folder, "crap4go")], work)
+        if c4.returncode:
+            raise ratchets.Refuse("crap4go exited %d: %s" % (c4.returncode, c4.stdout + c4.stderr))
+        gm = execute([binary, "-profile", os.path.join(work, "target", "coverage", "coverage.out"), "-budgets", zero], work)
+    if gm.returncode not in (0, 1):
+        raise ratchets.Refuse("go_metrics exited %d: %s" % (gm.returncode, gm.stdout + gm.stderr))
+    return cross_findings(c4.stdout, gm.stdout)
+
+
 def tool_result(check, factory):
     if check == "windows" and sys.platform != "win32":
         raise ratchets.Refuse("native Windows required")
@@ -157,9 +213,18 @@ def findings_for(check, root, factory):
     return tool_result(check, factory)
 
 
+def report(check, findings, coverage):
+    print("%s: %d findings" % (check, len(findings)))
+    for line in coverage:
+        print(line)
+    for index, finding in enumerate(findings, 1):
+        print(ratchets.finding("go-%s::%d" % (check, index), finding))
+    return bool(findings)
+
+
 def run(argv):
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("check", choices=("fmt", "mod", "crap", *GO, *ANALYZERS))
+    ap.add_argument("check", choices=("fmt", "mod", "crap", "crap4go", *GO, *ANALYZERS))
     ap.add_argument("--root", default=ratchets.ROOT)
     a = ap.parse_args(argv)
     root = os.path.abspath(a.root)
@@ -170,13 +235,10 @@ def run(argv):
         raise ratchets.Refuse("go absent; install the Go toolchain")
     if a.check == "crap":
         return metrics(root, factory)
+    if a.check == "crap4go":
+        return report("crap4go", crap4go_findings(root, factory), [])
     findings, coverage = findings_for(a.check, root, factory)
-    print("%s: %d findings" % (a.check, len(findings)))
-    for line in coverage:
-        print(line)
-    for index, finding in enumerate(findings, 1):
-        print(ratchets.finding("go-%s::%d" % (a.check, index), finding))
-    return bool(findings)
+    return report(a.check, findings, coverage)
 
 
 def main(argv):

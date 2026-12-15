@@ -3,6 +3,7 @@
 import contextlib
 import importlib.util
 import io
+import json
 import os
 import subprocess
 import sys
@@ -105,3 +106,55 @@ def test_inherited_goflags_never_reach_go(monkeypatch):
     go_checks.execute(["go", "test"], ".")
     assert seen[0]["GOFLAGS"] == "" and seen[0]["GOWORK"] == "off" and seen[0]["GOENV"] == "off"
 
+
+
+FIX = os.path.join(os.path.dirname(__file__), "fixtures", "crap4go")
+
+
+def read_fixture(name):
+    with open(os.path.join(FIX, name), encoding="utf-8") as handle:
+        return handle.read()
+
+
+# expected from: C1-9 go-crap4go edge: equal 0 findings, a differing score, a name in one list only, duplicate names as a multiset, no output exit 2
+@pytest.mark.parametrize("old,new,which,returncode,expected,has", [
+    ("", "", "", 0, 0, "0 findings"),
+    ("(complexity 3, covered 0/7)", "(complexity 4, covered 0/7)", "gm", 0, 1, "main: crap4go [(3, 12.0)], go_metrics [(4, 12.0)]"),
+    ("crap 12 >", "crap 12.3 >", "gm", 0, 1, "main:"),
+    ("main                           main", "mainx                          main", "c4", 0, 2, ""),
+    ("render crap 2 >", "render crap 2.5 >", "gm", 0, 1, "render:"),
+    ("local                                  3   50.0%      4.1", "local                                  3   50.0%      4.1\nextra                          local                                  1  100.0%      1.0", "c4", 0, 1, "extra: crap4go [(1, 1.0)], go_metrics absent"),
+    ("", "", "", 1, 2, "crap4go exited 1"),
+])
+def test_crap4go(tmp_path, monkeypatch, old, new, which, returncode, expected, has):
+    texts = {"c4": read_fixture("crap4go.txt"), "gm": read_fixture("go_metrics.txt")}
+    if which and old.startswith("main  "):
+        texts["c4"] = ""  # empty output: nothing parsed, cannot judge
+    elif which:
+        assert old in texts[which], old
+        texts[which] = texts[which].replace(old, new)
+    (tmp_path / "factory").mkdir()
+    (tmp_path / "factory/go.mod").write_text("module x", encoding="utf-8")
+    (tmp_path / "forge").mkdir()
+    (tmp_path / "forge/budgets.json").write_text('{"rows":{"crap_limit":{"unit":"limit","ceiling":20},"go_cyclomatic":{"unit":"limit","ceiling":15}}}', encoding="utf-8")
+    monkeypatch.setattr(go_checks.shutil, "which", lambda _: "go")
+    def command(a, **k):
+        if a[0] == "go":
+            assert a[1] != "install" or ("@v" in a[2] and k["env"]["GOBIN"] != str(tmp_path / "factory"))
+            return subprocess.CompletedProcess(a, 0, "", "")
+        if os.path.basename(a[0]) == "crap4go":
+            assert k["cwd"] != str(tmp_path / "factory")  # crap4go leaves no target/ in the repo
+            return subprocess.CompletedProcess(a, returncode, texts["c4"], "")
+        assert json_ceilings(a[a.index("-budgets") + 1]) == (0, 0)
+        return subprocess.CompletedProcess(a, 1, texts["gm"], "")
+    monkeypatch.setattr(go_checks.subprocess, "run", command)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        result = go_checks.main(["crap4go", "--root", str(tmp_path)])
+    assert result == expected and has in buf.getvalue(), buf.getvalue()
+
+
+def json_ceilings(path):
+    with open(path, encoding="utf-8") as handle:
+        rows = json.load(handle)["rows"]
+    return rows["crap_limit"]["ceiling"], rows["go_cyclomatic"]["ceiling"]

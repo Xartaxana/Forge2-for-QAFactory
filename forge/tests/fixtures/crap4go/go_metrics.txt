@@ -1,0 +1,11 @@
+go-crap: 10 findings; coverage 290/324 (89.5061728395%)
+new: tools/pages_check/pages_check.go::Run cyclomatic 11 > 0
+new: tools/pages_check/pages_check.go::Run crap 11.1123605287 > 0 (complexity 11, covered 37/41)
+new: tools/pages_check/pages_check.go::269:checkFile cyclomatic 10 > 0
+new: tools/pages_check/pages_check.go::269:checkFile crap 10.1229956268 > 0 (complexity 10, covered 25/28)
+new: cmd/factory/main.go::main cyclomatic 3 > 0
+new: cmd/factory/main.go::main crap 12 > 0 (complexity 3, covered 0/7)
+new: tools/local/local.go::render cyclomatic 3 > 0
+new: tools/local/local.go::render crap 4.125 > 0 (complexity 3, covered 2/4)
+new: tools/pages_check/render.go::render cyclomatic 2 > 0
+new: tools/pages_check/render.go::render crap 2 > 0 (complexity 2, covered 4/4)
