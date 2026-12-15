@@ -6,6 +6,7 @@ package secretrows
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -79,12 +80,19 @@ func LoadWithPatterns(pkg string, patterns []string) (func(string) string, error
 	if !filepath.IsAbs(pkg) {
 		return nil, errors.New("secret-patterns.yaml: an absolute package directory is required")
 	}
-	data, err := os.ReadFile(filepath.Join(pkg, "data", "secret-patterns.yaml"))
+	root, err := os.OpenRoot(pkg)
 	if err != nil {
 		return nil, errors.New("secret-patterns.yaml: cannot read the file; restore the installed package")
 	}
+	defer root.Close()
 	var value table
-	if err := local.DecodeJSON(data, &value); err != nil || value.Schema != "secret-patterns/1" || len(value.Rows) == 0 {
+	found, err := local.PackageData(root, "data/secret-patterns.yaml", &value)
+	// PackageData wraps a read failure as an *fs.PathError and bad JSON as plain text.
+	var pathErr *fs.PathError
+	if err == nil && !found || errors.As(err, &pathErr) {
+		return nil, errors.New("secret-patterns.yaml: cannot read the file; restore the installed package")
+	}
+	if err != nil || value.Schema != "secret-patterns/1" || len(value.Rows) == 0 {
 		return nil, errors.New("secret-patterns.yaml: invalid table; restore the installed package")
 	}
 	limits := decodeLimits{Percent: 3, Escapes: 8}

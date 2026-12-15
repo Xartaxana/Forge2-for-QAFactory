@@ -19,6 +19,7 @@ import (
 	"unicode"
 
 	"factory/tools/local"
+	pagescheck "factory/tools/pages_check"
 	"factory/tools/paths"
 )
 
@@ -94,21 +95,18 @@ type receipt struct {
 	Profile       string `json:"profile"`
 	SHA256        string `json:"sha256"`
 	Marker        string `json:"marker"`
-	Synthetic     string `json:"synthetic"`
 }
 
 // report is the probe_state answer, always built fresh and never read from disk.
 type report struct {
 	HarnessVersion string                      `json:"harness_version"`
 	Registration   string                      `json:"registration"`
-	Synthetic      string                      `json:"synthetic"`
 	Points         map[string]point            `json:"points"`
 	Channels       map[string]map[string]point `json:"channels"`
 	Bindings       map[string]string           `json:"bindings"`
 }
 
 var validID = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
-var floors = map[string]string{"outward_write": "X5", "secrets": "X5", "observe": "X3", "launch": "agent_path", "usage": "unmeasured", "restrict_tools": "independent_enforcement"}
 
 func load(s local.Store, id string) (profile, string, error) {
 	if !validID.MatchString(id) {
@@ -239,7 +237,6 @@ func writeJSON(s local.Store, name string, value any) error {
 }
 
 const markerText = "factory synthetic probe\n"
-const markerSummary = "local marker read back; no host capability proved"
 
 var markerName = regexp.MustCompile(`^probe/synthetic-[0-9a-f]{32}\.txt$`)
 
@@ -287,7 +284,7 @@ func Checked(s local.Store) error {
 	if err = sameHost(r.Profile); err != nil {
 		return err
 	}
-	if !markerName.MatchString(r.Marker) || r.Synthetic != markerSummary {
+	if !markerName.MatchString(r.Marker) {
 		return withProbeDoor(errors.New("local probe marker not recorded"), "")
 	}
 	hash, err := receiptProfile(s, r.Profile)
@@ -338,7 +335,7 @@ func probe(s local.Store, id string) error {
 	if err != nil {
 		return withProbeDoor(fmt.Errorf("synthetic probe unavailable: %w", err), "check that the work root is writable")
 	}
-	r := receipt{Profile: id, SHA256: hash, PackageDigest: s.ApprovedDigest, Marker: marker, Synthetic: markerSummary}
+	r := receipt{Profile: id, SHA256: hash, PackageDigest: s.ApprovedDigest, Marker: marker}
 	return s.Locked("host-probe", func() error {
 		return writeJSON(s, "host-probe.json", r)
 	})
@@ -360,6 +357,10 @@ func state(s local.Store) (report, error) {
 	if err != nil {
 		return report{}, err
 	}
+	table, err := HookTable(s.Package)
+	if err != nil {
+		return report{}, local.PackageDefect(err.Error())
+	}
 	why := "safe isolated host probe unavailable"
 	if hash != r.SHA256 {
 		why = "profile changed"
@@ -367,9 +368,9 @@ func state(s local.Store) (report, error) {
 		why = "package changed"
 	}
 	// Local receipts are not an authenticated host proof and can never grant authority.
-	rep := report{Points: map[string]point{}, HarnessVersion: "unknown: not probed", Registration: "unknown: not inspected", Synthetic: "unverified", Bindings: unknownBindings(), Channels: unprovenChannels(why)}
-	for name, floor := range floors {
-		rep.Points[name] = point{"UNPROVEN", why, floor}
+	rep := report{Points: map[string]point{}, HarnessVersion: "unknown: not probed", Registration: "unknown: not inspected", Bindings: unknownBindings(), Channels: unprovenChannels(why)}
+	for _, p := range table {
+		rep.Points[p.ID] = point{"UNPROVEN", why, p.Floor}
 	}
 	return rep, nil
 }
@@ -466,16 +467,8 @@ func register(s local.Store, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	data, err := os.ReadFile(filepath.Join(s.Package, "data", "craft-pages.yaml"))
-	if err != nil {
-		return err
-	}
-	// The page file carries more keys than this reader needs, so only the top level stays raw.
-	var pages map[string]json.RawMessage
-	var common struct {
-		Entry string `json:"entry_line"`
-	}
-	if err = local.DecodeJSON(data, &pages); err != nil || json.Unmarshal(pages["common"], &common) != nil || common.Entry == "" {
+	index, err := pagescheck.ReadIndex(s.Package)
+	if err != nil || index.Common.EntryLine == "" {
 		return local.PackageDefect("data/craft-pages.yaml: no entry line")
 	}
 	// (b1) of t-10294PGG: Verify already refuses a package outside the project (state.go), same act.
@@ -483,7 +476,7 @@ func register(s local.Store, args []string, out io.Writer) error {
 	if err != nil || !in {
 		return errors.New("the package is outside the project; run the installed factory copy")
 	}
-	entry := strings.ReplaceAll(common.Entry, "<package>", rel)
+	entry := strings.ReplaceAll(index.Common.EntryLine, "<package>", rel)
 	if err = s.Check(entry); err != nil {
 		return err
 	}
@@ -538,7 +531,8 @@ func CheckProfile(pkg, id string) error {
 	return err
 }
 
-type hookPoint struct {
+// HookPoint is one row of data/hook-points.yaml, the one source of a harness's points (axis 8).
+type HookPoint struct {
 	ID        string `json:"id"`
 	Kind      string `json:"kind"`
 	Need      string `json:"need"`
@@ -548,36 +542,50 @@ type hookPoint struct {
 	DefaultOf string `json:"default_of,omitempty"`
 }
 
-// CheckHookTable checks the shipped fallbacks, not the live controls.
-func CheckHookTable(data []byte) error {
+const hookFile = "data/hook-points.yaml"
+
+// HookTable reads and checks the shipped fallbacks, not the live controls. An
+// unreadable or invalid table is an error naming the package file, never a code floor.
+func HookTable(pkg string) (points []HookPoint, err error) {
+	root, err := os.OpenRoot(pkg)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", hookFile, err)
+	}
+	defer func() {
+		if closeErr := root.Close(); err == nil && closeErr != nil {
+			err = closeErr
+		}
+	}()
 	var table struct {
 		Schema string      `json:"schema"`
-		Points []hookPoint `json:"points"`
+		Points []HookPoint `json:"points"`
 	}
-	if local.DecodeJSON(data, &table) != nil || table.Schema != "hook-points/1" || len(table.Points) != len(floors) {
-		return errors.New("invalid or incomplete hook point table")
+	found, err := local.PackageData(root, hookFile, &table)
+	if err == nil && !found {
+		err = errors.New(hookFile + ": cannot be read")
+	}
+	if err != nil {
+		return nil, err
+	}
+	if table.Schema != "hook-points/1" || len(table.Points) == 0 {
+		return nil, errors.New(hookFile + ": invalid or incomplete hook point table")
 	}
 	seen := map[string]bool{}
 	for _, p := range table.Points {
 		if seen[p.ID] || !p.valid() {
-			return errors.New("invalid or duplicate hook point")
+			return nil, errors.New(hookFile + ": invalid or duplicate hook point")
 		}
 		seen[p.ID] = true
 	}
-	return nil
+	return table.Points, nil
 }
 
-func (p hookPoint) valid() bool {
-	if p.Required == nil || p.Floor == "" || floors[p.ID] != p.Floor {
+// valid is shape only, with no point id: a required point that must refuse
+// fails closed (F-g), so only an optional observe point may fail open.
+func (p HookPoint) valid() bool {
+	if p.ID == "" || p.Required == nil || p.Floor == "" {
 		return false
 	}
-	if p.ID == "outward_write" || p.ID == "secrets" {
-		return *p.Required && p.Kind == "hook" && p.Need == "refuse" && p.Failure == "closed"
-	}
-	return p.validShape()
-}
-
-func (p hookPoint) validShape() bool {
 	return (p.Kind == "hook" || p.Kind == "capability") && (p.Need == "observe" || p.Need == "refuse") &&
 		(p.Failure == "closed" || p.Failure == "open" && !*p.Required && p.Need == "observe")
 }

@@ -34,6 +34,13 @@ func store(t *testing.T) local.Store {
 	if err := os.WriteFile(filepath.Join(pkg, "data", "craft-pages.yaml"), []byte(`{"common":{"entry_line":"<package>/bin/test/factory context --free"}}`), 0600); err != nil {
 		t.Fatal(err)
 	}
+	shipped, err := os.ReadFile(filepath.Join("..", "..", "data", "hook-points.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(pkg, "data", "hook-points.yaml"), shipped, 0600); err != nil {
+		t.Fatal(err)
+	}
 	return local.Store{Package: pkg, Work: work, Project: t.TempDir(), Prefix: ".light-factory/factory"}
 }
 
@@ -293,7 +300,7 @@ func TestHostileOutputCannotLeak(t *testing.T) {
 	pkgProfile(t, s, "fixture-one", hostile)
 	// The receipt names a valid profile so state gets past load and its fields are in reach of a leak.
 	pkgProfile(t, s, "fixture-ok", `{"id":"fixture-ok","origin":"shipped","names":["test"],"registration_place":"settings.json","registration_form":"json_merge","entry_place":"ENTRY.md","session_source":"provided","launch":"unknown: not tested"}`)
-	hostileReceipt := fmt.Sprintf(`{"profile":"fixture-ok","sha256":"%s","marker":"%s","synthetic":"%s"}`, secret, secret, secret)
+	hostileReceipt := fmt.Sprintf(`{"profile":"fixture-ok","sha256":"%s","marker":"%s"}`, secret, secret)
 	pkgProfile(t, s, "fixture-two", strings.Replace(hostile, `"fixture-one"`, `"fixture-two"`, 1))
 	if err := s.Write("host-probe.json", []byte(hostileReceipt)); err != nil {
 		t.Fatal(err)
@@ -395,7 +402,7 @@ func TestProbeWritesOnlyWhatIsRead(t *testing.T) {
 	if err = json.Unmarshal(data, &keys); err != nil {
 		t.Fatal(err)
 	}
-	for _, k := range []string{"points", "channels", "bindings", "harness_version", "registration"} {
+	for _, k := range []string{"points", "channels", "bindings", "harness_version", "registration", "synthetic"} {
 		if _, ok := keys[k]; ok {
 			t.Errorf("receipt carries unread key %s", k)
 		}
@@ -404,6 +411,92 @@ func TestProbeWritesOnlyWhatIsRead(t *testing.T) {
 		if _, ok := keys[k]; !ok {
 			t.Errorf("receipt lacks %s", k)
 		}
+	}
+}
+
+// An old receipt carries the dropped synthetic key: refused with the probe door, not read as valid.
+func TestOldReceiptRefused(t *testing.T) {
+	s := store(t)
+	old := `{"package_digest":"","profile":"fixture-one","sha256":"x","marker":"probe/synthetic-00000000000000000000000000000000.txt","synthetic":"local marker read back; no host capability proved"}`
+	if err := s.Write("host-probe.json", []byte(old)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(t, s, "probe_state"); !errors.Is(err, errBadReceipt) || !strings.Contains(err.Error(), "host_adapter probe") {
+		t.Errorf("old receipt: %v", err)
+	}
+}
+
+func hookPkg(t *testing.T, rows string) string {
+	t.Helper()
+	pkg := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(pkg, "data"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(pkg, "data", "hook-points.yaml"), []byte(`{"schema":"hook-points/1","points":[`+rows+`]}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	return pkg
+}
+
+func TestHookTable(t *testing.T) {
+	const row = `{"id":"%s","kind":"hook","need":"%s","on_hook_failure":"%s","required":%s,"floor":"X"}`
+	mk := func(id, need, fail, req string) string { return fmt.Sprintf(row, id, need, fail, req) }
+	for name, tc := range map[string]struct {
+		rows string
+		ok   bool
+	}{
+		"valid":                 {mk("a", "refuse", "closed", "true") + "," + mk("b", "observe", "open", "false"), true},
+		"duplicate id":          {mk("a", "refuse", "closed", "true") + "," + mk("a", "refuse", "closed", "true"), false},
+		"required refuse open":  {mk("a", "refuse", "open", "true"), false},
+		"required observe open": {mk("a", "observe", "open", "true"), false},
+		"no points":             {"", false},
+		"blank floor":           {strings.Replace(mk("a", "refuse", "closed", "true"), `"X"`, `""`, 1), false},
+		"required unset":        {strings.Replace(mk("a", "refuse", "closed", "true"), `"required":true,`, "", 1), false},
+	} {
+		if _, err := HookTable(hookPkg(t, tc.rows)); (err == nil) != tc.ok || err != nil && !strings.Contains(err.Error(), "data/hook-points.yaml") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	_, err := HookTable(t.TempDir())
+	if err == nil || !strings.Contains(err.Error(), "data/hook-points.yaml") {
+		t.Errorf("missing table: %v", err)
+	}
+	shipped, err := HookTable(filepath.Join("..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	required := map[string]bool{}
+	for _, p := range shipped {
+		required[p.ID] = *p.Required
+	}
+	if !required["outward_write"] || !required["secrets"] {
+		t.Errorf("shipped outward_write and secrets must be required: %v", required)
+	}
+}
+
+// A seventh row of the shipped shape shows in probe_state with no code change; a broken table shows no points.
+func TestProbeStateReadsTable(t *testing.T) {
+	s := store(t)
+	if _, err := run(t, s, "probe", "--profile", "fixture-one"); err != nil {
+		t.Fatal(err)
+	}
+	table := filepath.Join(s.Package, "data", "hook-points.yaml")
+	data, err := os.ReadFile(table)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seventh := strings.Replace(string(data), `"points": [`, `"points": [{"id":"seventh","kind":"hook","need":"observe","on_hook_failure":"open","required":false,"floor":"F7"},`, 1)
+	if err = os.WriteFile(table, []byte(seventh), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := run(t, s, "probe_state"); err != nil || !strings.Contains(out, `"seventh"`) || !strings.Contains(out, `"F7"`) {
+		t.Errorf("seventh point: %v %s", err, out)
+	}
+	if err = os.WriteFile(table, []byte(strings.Replace(seventh, `"closed"`, `"sideways"`, 1)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := run(t, s, "probe_state"); err == nil || !strings.Contains(err.Error(), "data/hook-points.yaml") || strings.Contains(out, "UNPROVEN") {
+		t.Errorf("broken table: %v %s", err, out)
 	}
 }
 
@@ -425,6 +518,7 @@ func TestStrictProfileAndPages(t *testing.T) {
 	for name, data := range map[string]string{
 		"duplicate": `{"common":{"entry_line":"a","entry_line":"b"}}`,
 		"alias":     `{"Common":{"entry_line":"a"}}`,
+		"folded":    `{"common":{"Entry_Line":"<package>/x"}}`,
 		"extra":     `{"schema":"x","common":{"entry_line":"<package>/x","rule":"r"}}`,
 	} {
 		if err := os.WriteFile(pages, []byte(data), 0600); err != nil {
