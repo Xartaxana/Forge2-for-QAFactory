@@ -18,7 +18,11 @@ import (
 	"factory/tools/journal"
 	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
+	"factory/tools/paths"
 )
+
+// Usage is the command's form, printed with every refusal of a mistyped call.
+const Usage = "collect path [--story <ticket>] | words"
 
 type step struct {
 	Action string   `json:"action"`
@@ -36,21 +40,36 @@ type pathLine struct {
 	Kind    *string `json:"kind"`
 }
 
+// parseArgs is the one reading of the command line, shared by Run and cmd's check (g4-F12).
+func parseArgs(args []string) (action, story string, ok bool) {
+	if len(args) == 1 && (args[0] == "words" || args[0] == "path") {
+		return args[0], "", true
+	}
+	if len(args) == 3 && args[0] == "path" && args[1] == "--story" && args[2] != "" {
+		return "path", args[2], true
+	}
+	return "", "", false
+}
+
+// ValidArgs reports whether args are one of the command's forms.
+func ValidArgs(args []string) bool {
+	_, _, ok := parseArgs(args)
+	return ok
+}
+
 // Run reads one command's input from stdin and stores it under the work root.
 func Run(s local.Store, args []string, out io.Writer) error {
+	action, story, ok := parseArgs(args)
+	if !ok {
+		return local.Usage("collect takes path [--story <ticket>] or words", Usage)
+	}
 	if s.Redact == nil {
 		return errors.New("secret redaction is unavailable")
 	}
-	if len(args) == 1 && args[0] == "words" {
+	if action == "words" {
 		return words(s, os.Stdin, out)
 	}
-	if len(args) == 1 && args[0] == "path" {
-		return path(s, "", os.Stdin, out)
-	}
-	if len(args) == 3 && args[0] == "path" && args[1] == "--story" && args[2] != "" {
-		return path(s, args[2], os.Stdin, out)
-	}
-	return errors.New("usage: collect path [--story <id>] | collect words")
+	return path(s, story, os.Stdin, out)
 }
 
 const maxInput = 1 << 20
@@ -61,7 +80,7 @@ func readInput(in io.Reader) ([]byte, error) {
 		return nil, err
 	}
 	if len(b) > maxInput {
-		return nil, errors.New("input exceeds 1 MiB")
+		return nil, errors.New("input exceeds 1 MiB: send a shorter path or words")
 	}
 	if !utf8.Valid(b) || bytes.IndexByte(b, 0) >= 0 {
 		return nil, errors.New("input must be UTF-8 without NUL")
@@ -75,7 +94,10 @@ func words(s local.Store, in io.Reader, out io.Writer) error {
 		return err
 	}
 	redacted := s.Redact(string(b))
-	if len(redacted) > maxInput || !utf8.ValidString(redacted) || strings.ContainsRune(redacted, 0) {
+	if len(redacted) > maxInput {
+		return errors.New("the words with secrets removed exceed 1 MiB: send shorter words")
+	}
+	if !utf8.ValidString(redacted) || strings.ContainsRune(redacted, 0) {
 		return errors.New("invalid redacted words")
 	}
 	if err = s.Check(redacted); err != nil {
@@ -91,6 +113,11 @@ func words(s local.Store, in io.Reader, out io.Writer) error {
 }
 
 func path(s local.Store, story string, in io.Reader, out io.Writer) error {
+	// The session's ticket is chosen before stdin is read: a conflict refuses with nothing read (g1-F11).
+	story, err := local.SessionTicket(story)
+	if err != nil {
+		return err
+	}
 	index, err := pagescheck.ReadIndex(s.Package)
 	if err != nil {
 		return err
@@ -109,9 +136,6 @@ func path(s local.Store, story string, in io.Reader, out io.Writer) error {
 		return err
 	}
 	now := time.Now().UTC()
-	if v := os.Getenv("FACTORY_STORY"); v != "" {
-		story = v
-	}
 	if err = checkMetadata(s, story); err != nil {
 		return err
 	}
@@ -119,7 +143,7 @@ func path(s local.Store, story string, in io.Reader, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	line := pathLine{Steps: input.Steps, Version: s.Version, At: now.Format(time.RFC3339Nano), Story: optional(resolved), Stage: optional(os.Getenv("FACTORY_STAGE")), Group: optional(os.Getenv("FACTORY_GROUP")), Kind: optional(os.Getenv("FACTORY_KIND"))}
+	line := pathLine{Steps: input.Steps, Version: s.Version, At: now.Format(time.RFC3339Nano), Story: optional(resolved)}
 	b, err := json.Marshal(line)
 	if err != nil {
 		return err
@@ -128,11 +152,14 @@ func path(s local.Store, story string, in io.Reader, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	pathFile, err := filepath.Rel(s.Project, filepath.Join(s.Work, filepath.FromSlash(name)))
+	pathFile, inside, err := paths.Rel(s.Project, filepath.Join(s.Work, filepath.FromSlash(name)))
 	if err != nil {
 		return err
 	}
-	pathFile = filepath.ToSlash(pathFile)
+	if !inside {
+		// Unreachable through approvedStore; fails closed (F-b, C1).
+		return errors.New("the work root lies outside the project; reinstall with factory install")
+	}
 	return finish(s, story, pathFile, out)
 }
 
@@ -143,9 +170,6 @@ func storyForFile(s local.Store, story string) (string, error) {
 	}
 	value, err := journal.ResolveTicket(s, story)
 	if err != nil {
-		if _, launched := os.LookupEnv("FACTORY_KIND"); launched {
-			return "", err
-		}
 		// PathEnd resolves again under the journal lock and records the outcome.
 		return "", nil
 	}
@@ -153,7 +177,7 @@ func storyForFile(s local.Store, story string) (string, error) {
 }
 
 func checkMetadata(s local.Store, story string) error {
-	for _, value := range []string{s.Version, story, os.Getenv("FACTORY_STAGE"), os.Getenv("FACTORY_GROUP"), os.Getenv("FACTORY_KIND")} {
+	for _, value := range []string{s.Version, story} {
 		if err := s.Check(value); err != nil {
 			return err
 		}
@@ -162,17 +186,10 @@ func checkMetadata(s local.Store, story string) error {
 }
 
 func finish(s local.Store, story, pathFile string, out io.Writer) error {
-	if _, launched := os.LookupEnv("FACTORY_KIND"); launched {
-		_, err := fmt.Fprintln(out, pathFile)
-		return err
-	}
 	end, err := journal.PathEnd(s, story, pathFile)
 	if err != nil {
-		reason := "unwritable"
-		if errors.Is(err, local.ErrBusy) {
-			reason = "busy"
-		}
-		if _, writeErr := fmt.Fprintf(os.Stderr, "path_end not recorded: %s\n", reason); writeErr != nil {
+		// The reason is the journal's own text with its door; the path stays evidence (F-d, W-564PGG).
+		if _, writeErr := fmt.Fprintf(os.Stderr, "path end not recorded -- %s; the path is kept: name %s in your last message\n", s.Redact(err.Error()), pathFile); writeErr != nil {
 			return writeErr
 		}
 	} else if _, err = fmt.Fprintf(os.Stderr, "path end %s\n", end); err != nil {
@@ -270,24 +287,24 @@ func resolveAction(s local.Store, actions []pagescheck.Action, value string) (st
 }
 
 func resolvePage(s local.Store, pages []pagescheck.Page, value string) (string, error) {
-	// Pointers are project-relative. Older callers also supply paths
-	// relative to their working folder. Neither form opens a file.
-	supplied := filepath.FromSlash(value)
-	absolute, err := filepath.Abs(supplied)
-	if err != nil {
-		return "", err
-	}
-	projectPath := absolute
-	if filepath.IsLocal(supplied) {
-		projectPath = filepath.Join(s.Project, supplied)
+	// A pointer is an id, the index's file string, or a path: absolute, or relative to the project.
+	candidate := filepath.FromSlash(value)
+	if !filepath.IsAbs(candidate) {
+		candidate = filepath.Join(s.Project, candidate)
 	}
 	for _, p := range pages {
 		if value == p.ID || value == p.File {
 			return p.ID, nil
 		}
 		name, ok := pagescheck.PagePath(p.File)
-		installed := filepath.Join(s.Package, filepath.FromSlash(name))
-		if ok && (installed == projectPath || installed == absolute) {
+		if !ok {
+			continue
+		}
+		rel, same, err := paths.Rel(filepath.Join(s.Package, filepath.FromSlash(name)), candidate)
+		if err != nil {
+			return "", fmt.Errorf("page %q: %w", value, err)
+		}
+		if same && rel == "." {
 			return p.ID, nil
 		}
 	}
