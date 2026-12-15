@@ -29,8 +29,8 @@ func validTicket(id string) error {
 	}
 	// The store's own component rule, so a ticket the journal records is one the
 	// story folder can be made for (g2 finding 8).
-	if local.Component(id) != nil {
-		return invalid("refused: the number ends in . or space or is a device name; end it with a letter or digit")
+	if err := local.Component(id); err != nil {
+		return invalid("refused: the number: " + err.Error())
 	}
 	return nil
 }

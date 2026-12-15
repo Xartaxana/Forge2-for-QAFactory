@@ -58,22 +58,37 @@ func validate(r *os.Root, name string) error {
 // as another file or refuses them (g2 finding 8: a journal ticket was recorded
 // that the story folder rule then refused). Callers outside the store reuse it.
 func Component(part string) error {
-	if strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ") || device(part) {
-		return errors.New("ambiguous work path")
+	if strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ") {
+		return errors.New("the name ends in . or space; drop it")
+	}
+	if device(part) {
+		return errors.New("the name is a Windows device name; rename it, for example CON-1")
 	}
 	return nil
 }
 
+// device follows Go's internal filepathlite isReservedName: the stem is the part
+// before the first dot, with trailing spaces trimmed (so "CON .x" is CON), and
+// COM and LPT take a digit 1-9 or a superscript one, two or three.
 func device(part string) bool {
 	stem := strings.ToUpper(part)
 	if i := strings.IndexByte(stem, '.'); i >= 0 {
 		stem = stem[:i]
 	}
+	stem = strings.TrimRight(stem, " ")
 	switch stem {
 	case "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$":
 		return true
 	}
-	return len(stem) == 4 && (strings.HasPrefix(stem, "COM") || strings.HasPrefix(stem, "LPT")) && stem[3] >= '1' && stem[3] <= '9'
+	for _, prefix := range []string{"COM", "LPT"} {
+		if rest, ok := strings.CutPrefix(stem, prefix); ok {
+			switch rest {
+			case "1", "2", "3", "4", "5", "6", "7", "8", "9", "\u00b9", "\u00b2", "\u00b3":
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func ordinaryPath(r *os.Root, parts []string) error {
