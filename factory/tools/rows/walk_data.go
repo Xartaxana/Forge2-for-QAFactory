@@ -40,10 +40,31 @@ func (w *WalkResult) checkLinks(stage Stage, schema *Schema, read, later map[str
 // walkReaders joins reader names with the build. A reader marked pending in
 // knowledge-keys.yaml is NotBuilt while it has no file and a finding once it
 // has one; an unmarked reader without a file is a finding (A27).
-func (w *WalkResult) walkReaders(r *os.Root, pending map[string]string, schema *Schema) map[string]bool {
+func (w *WalkResult) walkReaders(r *os.Root, pending map[string]string, named map[string]bool, schema *Schema) map[string]bool {
+	read, field := map[string]bool{}, map[string]bool{}
+	for section, def := range schema.Sections {
+		for name, contract := range def.Fields {
+			for _, reader := range contract.Readers {
+				field[reader] = true
+				if readerFile(r, reader) || pending[reader] != "" {
+					read[section] = true
+				} else {
+					w.miss("record-schema.yaml: %s.%s has no production Go reader file for %q", section, name, reader)
+				}
+			}
+		}
+	}
+	w.walkPending(r, pending, named, field)
+	return read
+}
+
+// walkPending: a pending mark that no key and no schema field names is stale.
+func (w *WalkResult) walkPending(r *os.Root, pending map[string]string, named, field map[string]bool) {
 	for name, card := range pending {
 		built := readerFile(r, name)
 		switch {
+		case card != "" && !named[name] && !field[name]:
+			w.miss("knowledge-keys.yaml (C3-6): pending reader %q is named by no key or field", name)
 		case built && card != "":
 			w.miss("knowledge-keys.yaml (C3-6): reader %q is built; drop its pending mark", name)
 		case !built && card != "":
@@ -52,19 +73,6 @@ func (w *WalkResult) walkReaders(r *os.Root, pending map[string]string, schema *
 			w.miss("knowledge-keys.yaml (C3-6): unknown reader %q", name)
 		}
 	}
-	read := map[string]bool{}
-	for section, def := range schema.Sections {
-		for field, contract := range def.Fields {
-			for _, name := range contract.Readers {
-				if readerFile(r, name) || pending[name] != "" {
-					read[section] = true
-				} else {
-					w.miss("record-schema.yaml: %s.%s has no production Go reader file for %q", section, field, name)
-				}
-			}
-		}
-	}
-	return read
 }
 
 // D-40: a tool's legacy .py name denotes a Go package, not a script.
@@ -141,12 +149,12 @@ func (w *WalkResult) checkLaunches(stages []Stage, briefs []Assignment, launches
 			w.miss("launches.yaml: unknown stage or duplicate launch %s/%s", row.Kind, row.Stage)
 		}
 		seen[key] = true
-		if !row.validPair() {
-			w.miss("launches.yaml: invalid launch pair %s/%s", row.Kind, row.Stage)
-		}
 		w.checkDeclaration(row)
+		// A fallback row is no launchable role: free and agent-led requests create no stage launch (A1).
 		if _, ok := FindAssignment(briefs, row.Kind, row.Stage); !ok {
 			w.miss("launches.yaml: missing assignment for %s/%s", row.Kind, row.Stage)
+		} else if !Launchable(briefs, row.Kind, row.Stage) {
+			w.miss("launches.yaml: invalid launch pair %s/%s", row.Kind, row.Stage)
 		}
 	}
 	for _, s := range stages {
@@ -192,22 +200,4 @@ func validTools(tools []string) bool {
 		seen[tool] = true
 	}
 	return seen["read"] && seen["exec"] && seen["write_work"] != seen["write"]
-}
-
-// A1 distinguishes an assignment fallback from a launchable role. In
-// particular, free and agent-led requests do not create a stage launch.
-func (row launch) validPair() bool {
-	switch row.Kind {
-	case "performer", "fix_round":
-		return true // the stage itself must also be on the route
-	case "critic":
-		return row.Stage == "plan" || row.Stage == "tests" || row.Stage == "report"
-	case "cases":
-		return row.Stage == "tests" || row.Stage == "report"
-	case "delivery":
-		return row.Stage == "report"
-	case "explore":
-		return row.Stage == "reds"
-	}
-	return false
 }

@@ -107,7 +107,7 @@ func (w *WalkResult) loadOtherData(r *os.Root, root string) error {
 	if _, err := pagescheck.ReadGateRules(abs); err != nil {
 		return err
 	}
-	if _, err := knowledge.PackageReaders(abs); err != nil {
+	if _, _, err := knowledge.PackageReaders(abs); err != nil {
 		return fmt.Errorf("knowledge-keys.yaml (C3-6): %w", err)
 	}
 	if _, err := ReadSchema(abs); err != nil {

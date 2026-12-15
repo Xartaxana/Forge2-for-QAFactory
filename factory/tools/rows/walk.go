@@ -61,11 +61,11 @@ func Walk(root string) (result WalkResult, err error) {
 	if err := result.walkPackage(r, root); err != nil {
 		return result, err
 	}
-	pending, err := knowledge.PackageReaders(root)
+	pending, named, err := knowledge.PackageReaders(root)
 	if err != nil {
 		result.miss("knowledge-keys.yaml (C3-6): invalid knowledge table")
 	}
-	read := result.walkReaders(r, pending, schema)
+	read := result.walkReaders(r, pending, named, schema)
 	if _, ok := FindAssignment(briefs, "free", ""); !ok {
 		result.miss("assignments.yaml: missing free assignment with null stage")
 	}

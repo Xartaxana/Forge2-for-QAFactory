@@ -7,19 +7,23 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 )
 
 // Assignment is the package's brief. A blank Stage means the row explicitly
-// declared a null stage, and can be used as the kind's fallback.
+// declared a null stage, and can be used as the kind's fallback. LaunchAt
+// lists the stages a null-stage row also admits as launches ("*": every one).
 type Assignment struct {
 	Kind, Stage, Text string
+	LaunchAt          []string
 }
 
 type assignmentRow struct {
 	Kind      string          `json:"kind"`
 	Stage     json.RawMessage `json:"stage"`
 	Text      string          `json:"text"`
+	LaunchAt  []string        `json:"launch_at,omitempty"`
 	DefaultOf string          `json:"default_of,omitempty"`
 }
 
@@ -34,7 +38,32 @@ func ReadAssignments(root string) (result []Assignment, err error) {
 	if err != nil {
 		return nil, err
 	}
-	return compileAssignments(entries)
+	result, err = compileAssignments(entries)
+	if err != nil {
+		return nil, err
+	}
+	stages, err := table[Stage](r, "stages")
+	if err != nil {
+		return nil, err
+	}
+	return result, checkLaunchAt(result, stages)
+}
+
+// checkLaunchAt: a launch_at stage must be a defined stage (or "*"), so a
+// renamed stage cannot leave a launch pair that names nothing.
+func checkLaunchAt(items []Assignment, stages []Stage) error {
+	defined := map[string]bool{"*": true}
+	for _, s := range stages {
+		defined[s.ID] = true
+	}
+	for _, a := range items {
+		for _, stage := range a.LaunchAt {
+			if !defined[stage] {
+				return fmt.Errorf("assignments.yaml (C3-2): %s launch_at names undefined stage %q", a.Kind, stage)
+			}
+		}
+	}
+	return nil
 }
 
 func compileAssignments(entries []assignmentRow) ([]Assignment, error) {
@@ -53,7 +82,7 @@ func compileAssignments(entries []assignmentRow) ([]Assignment, error) {
 }
 
 func validatedAssignment(row assignmentRow) (Assignment, bool) {
-	a := Assignment{Kind: row.Kind, Text: row.Text}
+	a := Assignment{Kind: row.Kind, Text: row.Text, LaunchAt: row.LaunchAt}
 	if !identifier.MatchString(a.Kind) || strings.TrimSpace(a.Text) == "" {
 		return a, false
 	}
@@ -79,4 +108,12 @@ func FindAssignment(items []Assignment, kind, stage string) (Assignment, bool) {
 		}
 	}
 	return fallback, fallback.Kind != ""
+}
+
+// Launchable: a launch (kind, stage) needs the exact row, or the kind's
+// null-stage row listing the stage. A null-stage row without launch_at
+// (agent_led, free) admits no stage launch.
+func Launchable(items []Assignment, kind, stage string) bool {
+	a, ok := FindAssignment(items, kind, stage)
+	return ok && (a.Stage == stage || slices.Contains(a.LaunchAt, stage) || slices.Contains(a.LaunchAt, "*"))
 }

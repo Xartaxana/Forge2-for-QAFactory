@@ -111,17 +111,32 @@ func (s *Schema) check(routes map[string][]Stage) error {
 	}
 	seen := map[string]bool{}
 	for _, name := range slices.Sorted(maps.Keys(s.Sections)) {
-		section := s.Sections[name]
-		if !identifier.MatchString(name) || !rowPrefix.MatchString(section.Prefix) || seen[section.Prefix] ||
-			len(section.Fields) == 0 || section.Writer != "" && section.Writer != "tool" {
-			return fmt.Errorf("invalid name, prefix, writer or fields for %s", name)
+		if err := s.checkSection(name, seen, stages); err != nil {
+			return err
 		}
-		seen[section.Prefix] = true
-		for _, field := range slices.Sorted(maps.Keys(section.Fields)) {
-			if !s.validField(section.Fields[field], stages) {
-				return fmt.Errorf("invalid field %s.%s", name, field)
-			}
+	}
+	return nil
+}
+
+// checkSection also refuses a tool-written section whose fields all start on
+// the free route: no tool writes there, so its caller rows would all be refused.
+func (s *Schema) checkSection(name string, seen, stages map[string]bool) error {
+	section := s.Sections[name]
+	if !identifier.MatchString(name) || !rowPrefix.MatchString(section.Prefix) || seen[section.Prefix] ||
+		len(section.Fields) == 0 || section.Writer != "" && section.Writer != "tool" {
+		return fmt.Errorf("invalid name, prefix, writer or fields for %s", name)
+	}
+	seen[section.Prefix] = true
+	freeOnly := true
+	for _, field := range slices.Sorted(maps.Keys(section.Fields)) {
+		def := section.Fields[field]
+		if !s.validField(def, stages) {
+			return fmt.Errorf("invalid field %s.%s", name, field)
 		}
+		freeOnly = freeOnly && def.FromStage == s.FreeRoute
+	}
+	if section.Writer == "tool" && freeOnly {
+		return fmt.Errorf("writer tool on %s, which only the free route fills", name)
 	}
 	return nil
 }
@@ -143,20 +158,28 @@ func (s *Schema) validField(def Field, stages map[string]bool) bool {
 // bindEmpty fills Empty and demands, for every required section of every
 // stage, one declared empty home: a kind row or a never row (F-d).
 func (s *Schema) bindEmpty(rows []EmptyOutcome, stages []Stage) error {
+	never, err := s.emptyRows(rows)
+	if err != nil {
+		return err
+	}
+	return s.checkHomes(stages, never)
+}
+
+func (s *Schema) emptyRows(rows []EmptyOutcome) (never map[string]bool, err error) {
 	s.Empty = map[string]map[string]string{}
-	never := map[string]bool{}
+	never = map[string]bool{}
 	for _, row := range rows {
 		if _, ok := s.Sections[row.Section]; !ok {
-			return fmt.Errorf("unknown section %q", row.Section)
+			return nil, fmt.Errorf("unknown section %q", row.Section)
 		}
 		switch {
 		case row.Never != "":
 			if strings.TrimSpace(row.Never) == "" || row.Kind != "" || row.Words != "" || never[row.Section] {
-				return fmt.Errorf("invalid or repeated never row for %s", row.Section)
+				return nil, fmt.Errorf("invalid or repeated never row for %s", row.Section)
 			}
 			never[row.Section] = true
 		case strings.TrimSpace(row.Kind) == "" || row.Kind == "never" || strings.TrimSpace(row.Words) == "" || s.Empty[row.Section][row.Kind] != "":
-			return fmt.Errorf("invalid or repeated section/kind %s/%s", row.Section, row.Kind)
+			return nil, fmt.Errorf("invalid or repeated section/kind %s/%s", row.Section, row.Kind)
 		default:
 			if s.Empty[row.Section] == nil {
 				s.Empty[row.Section] = map[string]string{}
@@ -166,9 +189,13 @@ func (s *Schema) bindEmpty(rows []EmptyOutcome, stages []Stage) error {
 	}
 	for name := range never {
 		if len(s.Empty[name]) != 0 {
-			return fmt.Errorf("%s has both a never row and an empty row", name)
+			return nil, fmt.Errorf("%s has both a never row and an empty row", name)
 		}
 	}
+	return never, nil
+}
+
+func (s *Schema) checkHomes(stages []Stage, never map[string]bool) error {
 	for _, stage := range stages {
 		for _, name := range slices.Concat(stage.Required, stage.Optional) {
 			if s.Sections[name].Prefix == "" {

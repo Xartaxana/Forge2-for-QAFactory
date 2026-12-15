@@ -53,7 +53,13 @@ func loadTable(s local.Store) (raw keyTable, result rules, err error) {
 	}
 	defer func() { err = errors.Join(err, root.Close()) }()
 	found, err := local.PackageData(root, "data/knowledge-keys.yaml", &raw)
-	if err != nil || !found || raw.Version != 1 {
+	if err != nil {
+		return raw, nil, keysDefect(err.Error())
+	}
+	if !found {
+		return raw, nil, keysDefect("missing")
+	}
+	if raw.Version != 1 {
 		return raw, nil, keysDefect("not a version 1 key table")
 	}
 	result = rules{}
@@ -230,21 +236,22 @@ func staleTarget(d document, id, area string) (Entry, error) {
 }
 
 // PackageReaders returns each reader a key names or a pending mark lists,
-// with the card that will bring it ("" when it is not pending). A schema
-// field may name a reader no key does (grounding), so the table lists it in
-// pending_readers. It does not open a project, read a
-// knowledge value or grant any right.
-func PackageReaders(pkg string) (map[string]string, error) {
+// with the card that will bring it ("" when it is not pending), and the set
+// of readers a key names. A schema field may name a reader no key does
+// (grounding), so the table lists it in pending_readers; the named set lets
+// the walk refuse a mark that no key and no field names any more. It does not
+// open a project, read a knowledge value or grant any right.
+func PackageReaders(pkg string) (readers map[string]string, named map[string]bool, err error) {
 	table, defs, err := loadTable(local.Store{Package: pkg})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	readers := map[string]string{}
+	readers, named = map[string]string{}, map[string]bool{}
 	for _, entry := range defs {
 		for _, reader := range entry.Readers {
-			readers[reader] = table.Pending[reader]
+			readers[reader], named[reader] = table.Pending[reader], true
 		}
 	}
 	maps.Copy(readers, table.Pending)
-	return readers, nil
+	return readers, named, nil
 }
