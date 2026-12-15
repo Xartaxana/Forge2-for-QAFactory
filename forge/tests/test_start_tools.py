@@ -227,7 +227,8 @@ def test_retro_check_on_a_host_without_the_transcript_is_not_red(tmp_path):
     (tmp_path / "empty").mkdir()
     code, out = retro_run(tmp_path, {"CLAUDE_CONFIG_DIR": str(tmp_path / "empty")}, "check", path)
     assert code == 0 and "not judged here: refuse (store tools) (no transcript on this host)" in out and "a recount" not in out
-    assert "refuse (store tools): no transcript on this host" in retro_run(tmp_path, {"CLAUDE_CONFIG_DIR": str(tmp_path / "empty")}, "sum", "--since", "2026-11-01")[1]
+    # t-10314WAS: this file was written with a transcript, so sum on the empty host reads its stored lines instead of the absence line
+    assert "transcript counters from the retro file: 1 of 1" in retro_run(tmp_path, {"CLAUDE_CONFIG_DIR": str(tmp_path / "empty")}, "sum", "--since", "2026-11-01")[1]
     with open(path, encoding="utf-8") as fh:  # t-9578 tests note: a journal line still differs there, and the red names a recount
         text = fh.read().replace("accept: 2", "accept: 3")
     with open(path, "w", encoding="utf-8") as fh:
@@ -404,3 +405,65 @@ def test_retro_evidence_line_is_not_judged_without_the_transcript(tmp_path):
     (tmp_path / "empty").mkdir()
     code, out = retro_run(tmp_path, {"CLAUDE_CONFIG_DIR": str(tmp_path / "empty")}, "check", str(tmp_path / "logs" / "retro" / "s1.md"))
     assert code == 0 and "not judged here" in out
+
+
+# expected from: the t-10314WAS dispatch edges (sum takes the stored transcript lines only when this host has no transcript and the
+# file was written with one; a recount wins; a non-integer stored value is ignored; absence is counted per session)
+def sum_out(tmp_path, env, since="2026-11-01"):
+    return retro_run(tmp_path, env, "sum", "--since", since)[1]
+
+
+def blind(tmp_path):
+    (tmp_path / "empty").mkdir(exist_ok=True)
+    return {"CLAUDE_CONFIG_DIR": str(tmp_path / "empty")}
+
+
+def edit_file(tmp_path, old, new, name="s1"):
+    p = tmp_path / "logs" / "retro" / (name + ".md")
+    p.write_text(p.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+
+
+FROM = "transcript counters from the retro file"
+
+
+def test_retro_sum_takes_stored_counters_on_a_host_without_the_transcript(tmp_path):
+    env = retro_store_fixture(tmp_path, uses=COUNTED)
+    retro_run(tmp_path, env, "write", "s1")
+    here = sum_out(tmp_path, env)
+    assert "refuse (worklist.py): 1" in here and "evidence page read: 2" in here and FROM not in here
+    edit_file(tmp_path, "evidence page read: 2", "evidence page read: 7")
+    assert "evidence page read: 2" in sum_out(tmp_path, env)  # the recount wins
+    out = sum_out(tmp_path, blind(tmp_path))
+    assert "refuse (worklist.py): 1" in out and "refuse (journal.py): 1" in out and "evidence page read: 7" in out
+    assert FROM + ": 1 of 1 sessions" in out and "no transcript" not in out.replace(FROM, "").replace("(no transcript on this host;", "")
+    edit_file(tmp_path, "evidence page read: 7", "evidence page read: many")
+    out = sum_out(tmp_path, blind(tmp_path))
+    assert "evidence page read" not in out and "refuse (worklist.py): 1" in out
+
+
+def test_retro_sum_keeps_absence_for_a_file_written_without_the_transcript(tmp_path):
+    retro_store_fixture(tmp_path)
+    retro_run(tmp_path, blind(tmp_path), "write", "s1")
+    out = sum_out(tmp_path, blind(tmp_path))
+    assert "refuse (store tools): no transcript on this host" in out and FROM not in out
+
+
+def test_retro_sum_mixes_stored_and_absent_sessions(tmp_path):
+    env = retro_store_fixture(tmp_path)
+    jl = (tmp_path / "logs" / "journal" / "s1.jsonl").read_text().replace("2026-11-20", "2026-11-21")
+    (tmp_path / "logs" / "journal" / "s2.jsonl").write_text(jl)
+    retro_run(tmp_path, env, "write", "s1")
+    retro_run(tmp_path, blind(tmp_path), "write", "s2")
+    out = sum_out(tmp_path, blind(tmp_path))
+    assert "refuse (worklist.py): 1" in out and "no transcript for 1 of 2 sessions" in out and FROM + ": 1 of 2 sessions" in out
+
+
+B, E = "<!-- retro:counts:begin -->", "<!-- retro:counts:end -->"
+N = "refuse (store tools): no transcript on this host"
+
+
+@pytest.mark.parametrize("text,want", [("no markers\n", None), ("a\n%s\n%s\n%s\n" % (B, N, E), None), ("a\n%s\naccept: 2\n%s\n" % (B, E), {})])
+def test_retro_stored_tx_rows(text, want):
+    import retro  # a function-level import: the module-level ones carry the E402 noqa, no new one
+    got = retro.stored_tx(text)
+    assert got == want if want is None else dict(got) == want

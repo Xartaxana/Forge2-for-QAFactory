@@ -15,7 +15,9 @@ page (a Read of its file or a Skill call `evidence`): the store tools print refu
 projects/*/<session>.jsonl and its subagents/), by the transcript line's own time inside the window. A refusal is a Bash
 result of worklist.py, journal.py, words.py or dispatch.py that is exactly exit code 2 ("Exit code 2" followed by a
 newline or the end) or has a line starting "refus".
-No transcript on this host: those lines are absent, not zero (residual). A page read by a Bash command (cat, grep) is not
+No transcript on this host: `write` and `check` leave those lines absent, not zero; `sum` takes them from the session's
+retro file when that file was written with a transcript, and says how many sessions it read so; a session with no retro
+file, or whose file was written with no transcript, stays absent (residual). A page read by a Bash command (cat, grep) is not
 counted, and the rule lines dispatch.py prints on a re-prepare are a delivery by code, not a read. A counter the closed event list cannot carry is not counted.
 Output is at most 40 lines: the counts block holds BLOCK_MAX lines, detail lines (named bad lines, per-task lines) are
 cut first with a marker, the totals never. The slug of ask_owner is the Lead's: a repeated question under a new slug
@@ -256,6 +258,39 @@ def tx_line(no_tx, of):
     return NO_TX if no_tx == of else "refuse (store tools): no transcript for %d of %d sessions" % (no_tx, of)
 
 
+def stored_tx(text):
+    """The transcript counters a retro file stored, or None when it has no counts block or was written with no transcript
+    (NO_TX: absent, not zero). A line that is no integer is ignored (t-10314WAS)."""
+    lines = text.split("\n")
+    if BEGIN not in lines or END not in lines:
+        return None
+    block = lines[lines.index(BEGIN) + 1:lines.index(END)]
+    if NO_TX in block:
+        return None
+    got = Counter()
+    for label, key in NAMES:
+        for line in block if key in TX_KEYS else ():
+            if re.fullmatch(re.escape(label) + r": (\d+)", line):
+                got[key] = int(line.rsplit(": ", 1)[1])
+    return got
+
+
+def tx_from_file(c, text):
+    """True when this host has no transcript (c["no_tx"]) and the file's stored counters filled `c` instead."""
+    stored = stored_tx(text) if c["no_tx"] else None
+    if stored is None:
+        return False
+    c.update(stored)
+    c["no_tx"] = 0
+    return True
+
+
+def from_file_line(n, of):
+    """The one line naming how many sessions had their transcript counters read from the retro file; none when n is 0."""
+    return ["transcript counters from the retro file: %d of %d sessions (no transcript on this host; a file is not recounted here)"
+            % (n, of)] * bool(n)
+
+
 def render(c, retried, bad, git_none, status, no_tx=None):
     out = ["counts: " + status]
     for label, key in NAMES:
@@ -480,7 +515,7 @@ def cmd_sum(root, since):
     if not loaded[2]:
         print("counts: unknown -- no journal")
         return 0
-    total_c, used, bad_s, no_r, no_a = Counter(), [], [], [], []
+    total_c, used, bad_s, no_r, no_a, from_file = Counter(), [], [], [], [], []
     for s in sessions(loaded[0], loaded[1]):  # a session with no retro file is only on the missing line (t-2031 N6)
         text = read(retro_path(root, s)) if os.path.exists(retro_path(root, s)) else None
         win = recorded_window(text) if text is not None else None
@@ -490,6 +525,7 @@ def cmd_sum(root, since):
             continue
         block, names, _w, c = counts_block(loaded, s, win)  # the file's recorded window, as check does
         used.append(s)
+        from_file += [s] * tx_from_file(c, text)
         total_c.update(c)
         bad_s += [s] if block[0] != "counts: ok" else []
         r, a = gaps(text, names)
@@ -500,6 +536,8 @@ def cmd_sum(root, since):
     for label, items in (("incomplete", bad_s), ("reasons missing", no_r), ("answers missing", no_a)):
         if items:
             print("%s: %s" % (label, ", ".join(items)))
+    note = from_file_line(len(from_file), len(used))
+    print(*note, end="\n" * len(note))  # nothing at all, not a blank line, when no session was read from its file
     print(missing_line(missing_list(root, loaded[0], loaded[1])))
     return 0
 

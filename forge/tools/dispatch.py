@@ -638,8 +638,7 @@ def prepared(a, loaded, carry, bases, ctx):
     try:
         with contextlib.redirect_stdout(buf):
             print(head, end="")
-            print("\n".join(ctx)) if ctx else None
-            for line in retry_lines(a.root, loaded[0], task):
+            for line in list(ctx) + retry_lines(a.root, loaded[0], task):
                 print(line)
             for line in envs(dod):
                 print(line)
