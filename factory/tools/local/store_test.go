@@ -134,3 +134,36 @@ func TestReleaseWithOutstandingReader(t *testing.T) {
 		t.Fatal("missing lock ignored")
 	}
 }
+
+// Expected from g1 F6 and the g3 seam: a crashed holder's lock stays, and the
+// busy error names the file and the act. Expected from g1 F14: Factory/x refused.
+func TestBusyNamesLockAndAct(t *testing.T) {
+	s := Store{Work: t.TempDir(), Wait: -time.Second}
+	lock := filepath.Join(s.Work, "requests", "j.lock")
+	if err := os.MkdirAll(filepath.Dir(lock), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(lock, []byte("1 crashed\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	err := s.Locked("requests/j", func() error { t.Fatal("ran under a held lock"); return nil })
+	if !errors.Is(err, ErrBusy) || !strings.Contains(err.Error(), "delete "+lock) || !strings.Contains(err.Error(), "no factory command running?") {
+		t.Fatal(err)
+	}
+	if err = os.Remove(lock); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.Locked("requests/j", func() error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{"Factory/x", "FACTORY/x", "x/CON", "aux.log", "x/lpt3", "new/x."} {
+		if s.Write(p, nil) == nil {
+			t.Error(p)
+		}
+	}
+	for _, p := range []string{"Factories/x", "console", "com0"} {
+		if err := s.Write(p, nil); err != nil {
+			t.Error(p, err)
+		}
+	}
+}

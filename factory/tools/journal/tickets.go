@@ -24,10 +24,21 @@ func validTicket(id string) error {
 	if id == "." || id == ".." {
 		return invalid("refused: name the number with - in place of .")
 	}
+	if err := badRune(id); err != nil {
+		return err
+	}
+	// The store's own component rule, so a ticket the journal records is one the
+	// story folder can be made for (g2 finding 8).
+	if local.Component(id) != nil {
+		return invalid("refused: the number ends in . or space or is a device name; end it with a letter or digit")
+	}
+	return nil
+}
+
+func badRune(id string) error {
 	for i, r := range id {
 		if r == utf8.RuneError {
-			_, size := utf8.DecodeRuneInString(id[i:])
-			if size == 1 {
+			if _, size := utf8.DecodeRuneInString(id[i:]); size == 1 {
 				return invalid(fmt.Sprintf("refused: name the number with - in place of 0x%02x", id[i]))
 			}
 		}
