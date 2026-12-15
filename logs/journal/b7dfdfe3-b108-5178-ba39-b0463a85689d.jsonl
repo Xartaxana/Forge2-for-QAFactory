@@ -564,3 +564,6 @@
 {"ts": "2026-12-15T15:48:10Z", "task": "t-10352PGG", "event": "escalated", "by": "lead", "note": "lead: two rejects on t-10352PGG at builder tier; round 3 runs on the Lead's model, then re-review: tier"}
 {"ts": "2026-12-15T15:48:11Z", "task": "t-10352PGG", "event": "prepare", "by": "lead", "note": "prepared: builder t-10352PGG", "role": "builder", "owns": ["measure/tools/arm.py", "forge/tests/test_score.py"], "dod": "`python -B -m pytest -q forge/tests/test_score.py -k \"launch or answer or leak\"` green"}
 {"ts": "2026-12-15T15:48:17Z", "task": "t-10352PGG", "event": "dispatch", "by": "lead", "note": "role:builder handle:a763a0c1fb0895929"}
+{"ts": "2026-12-15T15:49:24Z", "task": "t-10352PGG", "event": "return", "by": "lead", "note": "builder: round 3 d3deae3f N1 add_tokens, total_usage nests 2, 29 passed"}
+{"ts": "2026-12-15T15:49:25Z", "task": "t-10352PGG", "event": "prepare", "by": "lead", "note": "prepared: critic t-10352PGG", "role": "critic", "owns": ["forge/specs/reviews/20261215-t-10352PGG-arm-launch-rereview2.md (new)"], "dod": "`one verdict file: N1 fixed or not with the quoted line; no logic beyond it; verdict fit, fit_with_fixes or blocker; narrow pytest tail; a trail`"}
+{"ts": "2026-12-15T15:49:29Z", "task": "t-10352PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:af2752de6a2ea3f27 reviewed:d3deae3f"}
