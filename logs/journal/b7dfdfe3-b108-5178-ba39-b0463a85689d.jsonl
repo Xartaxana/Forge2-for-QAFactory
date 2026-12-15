@@ -304,3 +304,4 @@
 {"ts": "2026-12-15T10:57:33Z", "task": "t-10315PGG", "event": "return", "by": "lead", "note": "designer draft forge/specs/20261215-pr101-piece3-fix-draft.md: nodes A-E, forks F-a to F-i"}
 {"ts": "2026-12-15T10:57:33Z", "task": "t-10315PGG", "event": "accept", "by": "lead", "note": "draft checked against the dispatch form: nodes with disjoint owns, edges, readers, forks returned as questions; 37976 bytes; Lead rulings appended as section 12"}
 {"ts": "2026-12-15T10:57:33Z", "task": "t-10318PGG", "event": "prepare", "by": "lead", "note": "prepared: critic t-10318PGG", "issued": true, "role": "critic", "dod": "`verdict file: overall fit, fit_with_fixes or blocker; a line per node and per ruling; findings with severity and smallest fix; a trail; about 1500 words`"}
+{"ts": "2026-12-15T10:57:50Z", "task": "t-10318PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:ac483d17875b97959 reviewed:5c9cf65b9e4973c86752e91fccf43bae62698bb0"}
