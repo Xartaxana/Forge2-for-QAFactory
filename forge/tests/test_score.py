@@ -725,6 +725,21 @@ def test_leak_row_one_form_each_and_phrases(armrun, monkeypatch, tmp_path):
     assert row["leak"] == "leak: paths %s; phrases KEYPHRASE" % ", ".join(want) and row["outside"] == ["/dev/null", "/login"]
 
 
+def test_leak_own_harness_space_is_outside_not_leak(armrun, world, capsys, monkeypatch, tmp_path):
+    # expected from: the dispatch DoD/edges (15.12.2026 measurement): /tmp/claude-*/<slug of work>/... directly under a claude-* dir is listed outside, never a leak;
+    # another arm's slug, slug+"x", a deeper claude-* dir and a path in another leak root stay leaks
+    assert world("free", leak_roots=["/tmp", "/home/user/wt"])[0] == 0
+    work = json.loads((tmp_path / "copies" / "r1" / "free" / "prepare.json").read_text())["work"]
+    slug, other = re.sub(r"[^A-Za-z0-9]", "-", work), re.sub(r"[^A-Za-z0-9]", "-", work.replace("/free/", "/free+factory/"))
+    own = "/tmp/claude-0/%s/sess/tasks/a.output" % slug
+    bad = ["/tmp/claude-0/%sx/b" % slug, "/tmp/claude-0/%s/c" % other, "/tmp/x/claude-0/%s/d" % slug, "/home/user/wt/claude-0/%s/e" % slug]
+    monkeypatch.setenv("FAKE_TOOLS", json.dumps(["cat " + p for p in [own] + bad]))
+    capsys.readouterr()
+    assert arm.main(["launch", "--prepared", str(tmp_path / "copies" / "r1" / "free")]) == 0
+    row = json.loads(capsys.readouterr().out)
+    assert row["leak"] == "leak: paths %s; phrases none" % ", ".join(sorted(bad)) and own in row["outside"] and not set(bad) & set(row["outside"])
+
+
 def test_launch_env_cwd_command_row_and_reset(armrun, tmp_path):
     # expected from: the dispatch edges (cwd = work clone, command = the card's list + --model + --mcp-config, arm_env + the two FACTORY_ vars for free+factory only
     # even when the parent has them, raw kept as bytes, row fields, reset script)
