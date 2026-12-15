@@ -35,13 +35,15 @@ var shapes = map[string]shape{
 
 // Usage is the command's form, read by cmd's table and every shape refusal; built
 // from the table in sorted order so a new subcommand cannot be left out (F6 of t-10299PGG).
-var Usage = func() string {
+var Usage = usageOf(shapes)
+
+func usageOf(shapes map[string]shape) string {
 	var forms []string
 	for _, name := range slices.Sorted(maps.Keys(shapes)) {
 		forms = append(forms, shapes[name].form)
 	}
 	return "knowledge " + strings.Join(forms, " | ") + ", each with its --option value pairs"
-}()
+}
 
 // parseArgs is the one parser of the arguments, read by CheckArgs and Run. It
 // reads no stdin: `--text -` passes here and only Run reads the stream.

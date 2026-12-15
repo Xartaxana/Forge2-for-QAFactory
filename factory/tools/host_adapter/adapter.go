@@ -255,6 +255,20 @@ func synthetic(s local.Store) (string, error) {
 	return name, nil
 }
 
+// sameHost refuses a receipt for another profile than the one the environment selects.
+func sameHost(profile string) error {
+	id := os.Getenv("FACTORY_HOST_PROFILE")
+	switch {
+	case id == "":
+		return nil
+	case !validID.MatchString(id):
+		return errBadSessionProfile
+	case id != profile:
+		return withProbeDoor(errors.New("probe profile differs from the selected host"), "")
+	}
+	return nil
+}
+
 // Checked checks local receipt consistency, not host security or authenticity.
 func Checked(s local.Store) error {
 	data, err := s.Read("host-probe.json")
@@ -268,12 +282,8 @@ func Checked(s local.Store) error {
 	if err = local.DecodeJSON(data, &r); err != nil || !validID.MatchString(r.Profile) {
 		return withProbeDoor(errBadReceipt, "")
 	}
-	id := os.Getenv("FACTORY_HOST_PROFILE")
-	if id != "" && !validID.MatchString(id) {
-		return errBadSessionProfile
-	}
-	if id != "" && id != r.Profile {
-		return withProbeDoor(errors.New("probe profile differs from the selected host"), "")
+	if err = sameHost(r.Profile); err != nil {
+		return err
 	}
 	if !markerName.MatchString(r.Marker) || r.Synthetic != markerSummary {
 		return withProbeDoor(errors.New("local probe marker not recorded"), "")
