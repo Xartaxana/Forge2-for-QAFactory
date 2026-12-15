@@ -209,6 +209,17 @@ func TestDefaultsFlag(t *testing.T) {
 		if strings.Count(on2, suffix) != 2 || strings.ReplaceAll(on2, suffix, "\n") != off.String() {
 			t.Fatalf("%s: want suffix %q on both lines:\n%s\nvs off:\n%s", c.body, suffix, on.String(), off.String())
 		}
+		// F5 of the t-10316PGG re-review: the stripping above hides a judgeFile that drops the token,
+		// so the crap line's tail is read whole; at 1/1 coverage crap4go's score is c+n itself.
+		crapWant, crapLine := fmt.Sprintf(" defaults %d crap4go-crap %s\n", c.want, c.crap), ""
+		for _, l := range strings.SplitAfter(on.String(), "\n") {
+			if strings.Contains(l, " crap ") {
+				crapLine = l
+			}
+		}
+		if !strings.HasSuffix(crapLine, crapWant) {
+			t.Fatalf("%s: crap line %q, want tail %q", c.body, crapLine, crapWant)
+		}
 	}
 }
 
