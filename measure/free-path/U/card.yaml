@@ -1,0 +1,28 @@
+# Project card of task U for arm.py prepare (thin pass, W-574PGG). Paths relative to this folder unless absolute.
+# Written by the Lead 15.12.2026 with the fields t-10350PGG's prepare reads.
+schema: project/1
+name: mybooks-u
+sources:
+  - {name: MyBooks, path: /home/user/mybooks-stand/MyBooks}
+  - {name: test-automation-framework, path: /home/user/mybooks-stand/test-automation-framework}
+work: test-automation-framework      # the agent's working folder (the approved free prompt)
+seed_target: MyBooks                 # the seed patch applies to the app clone
+commit:                              # pinned; prepare records the HEAD it clones
+  MyBooks: a25b0801669b97d76f96f5a981fdc9ad4525d63d
+  test-automation-framework: d33d6194e0ad497e12a7a264f1d2e4933d78c712
+copies_root: /home/user/mybooks-runs
+model: sonnet                        # plan decision 1: the approved free prompt's model, both arms
+prompt_template: prompt.md
+prompt_values: {}
+answers_dir: answers
+factory: /home/user/wt/t-10351PGG/factory/bin/linux-amd64/factory   # the A47 build (t-10351PGG, accepted)
+stand:
+  script: ../../mybooks/stand/stand.sh
+  root: /home/user/mybooks-stand
+# Project knowledge for the free+factory arm: facts found in the project's own files, never findings of a run and
+# never the seed or the key (plan decision 3). The free arm can read the same files.
+knowledge:
+  - "Tests run with `npm test` (playwright test) in the test repository; `npm run test:smoke` runs tests/e2e tagged @smoke, `npm run test:api` runs tests/api tagged @api, `npm run test:regression` runs everything tagged @regression (source: test-automation-framework package.json scripts)."
+  - "The application's API is described in ../MyBooks/docs/openapi.json and its sign-in, account and token rules in ../MyBooks/docs/AUTH.md (source: MyBooks docs folder)."
+  - "Test-support endpoints under /api/test/ answer only with the header x-test-secret equal to TEST_SECRET from .env; anything else gets a plain 404 (source: MyBooks src/lib/testSupport/guard.ts)."
+  - "The stand's mail catcher is at MAILPIT_URL from .env; mails the application sends to test accounts land there (source: the stand's .env keys)."
