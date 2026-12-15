@@ -418,7 +418,7 @@ func TestUnknownKeyEventIsSkipped(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(s.Work, file), []byte(bad), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Context(s); err == nil {
-		t.Fatal("protected key accepted")
+	if _, err := Context(s); err == nil || !strings.Contains(err.Error(), "set event 1: key access_scope is protected or its value is not allowed; fix or remove the event") {
+		t.Fatalf("protected key: %v", err)
 	}
 }

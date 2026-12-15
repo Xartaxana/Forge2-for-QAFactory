@@ -68,6 +68,7 @@ func TestRedact(t *testing.T) {
 		{"ref braces", "pass" + "word: ${DB_PASSWORD}", "pass" + "word: ${DB_PASSWORD}"},
 		{"ref dollar", "pass" + "word=$DB_PASSWORD", "pass" + "word=$DB_PASSWORD"},
 		{"ref percent", "pass" + "word: %DB_PASSWORD%", "pass" + "word: %DB_PASSWORD%"},
+		{"ref percent, 3 characters", "pass" + "word: %ABC%", "pass" + "word: %ABC%"},
 		{"ref environ", `api_` + `key = os.environ["API_KEY"]`, `api_` + `key = os.environ["API_KEY"]`},
 		{"ref getenv", `api_` + `key = os.getenv("API_KEY")`, `api_` + `key = os.getenv("API_KEY")`},
 		{"ref JSON", `{"pass` + `word":"${DB_PASSWORD}"}`, `{"pass` + `word":"${DB_PASSWORD}"}`},
