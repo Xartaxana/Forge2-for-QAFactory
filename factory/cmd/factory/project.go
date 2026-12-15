@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"factory/tools/context"
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/install"
 	"factory/tools/knowledge"
@@ -99,6 +100,7 @@ func prepare(s *local.Store, records bool, warn io.Writer) error {
 		return err
 	}
 	s.Session = session
+	s.TicketDetails = context.TicketDetails
 	if unread == nil {
 		s.Prefix, unread = knowledge.Prefix(*s)
 	}
