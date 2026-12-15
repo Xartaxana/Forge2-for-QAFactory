@@ -79,6 +79,11 @@ func TestRedact(t *testing.T) {
 		{"prose cookie", "Cookie" + ": consent banner shows twice", "Cookie" + ": consent banner shows twice"},
 		{"header one token", "Author" + "ization: " + value, marker},
 		{"header k=v pairs", "Cookie" + ": a=1; b=" + value, marker},
+		// expected from: decode.go percentRef comment (t-10295PGG F4).
+		{"gap: non-ASCII escape then name", "before %A9s" + percent(token) + " after", "before %A9s" + percent(token) + " after"},
+		{"two-character name is an escape", "before %A9" + percent(token) + " after", "before <secret> after"},
+		{"first digit 7 is an escape", "before %7Fs" + percent(token) + " after", "before <secret> after"},
+		{"underscore start is a reference", "before %_ab" + percent(token) + " after", "before %_ab" + percent(token) + " after"},
 		{"header scheme k=v", "Author" + `ization: Digest username="u", response="` + value + `"`, marker},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
