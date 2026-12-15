@@ -50,7 +50,8 @@ func TestPackageData(t *testing.T) {
 			t.Errorf("%s accepted: %v %v", name, found, err)
 		}
 	}
-	if _, err := PackageData(r, "ok.json/x", &v); err == nil || strings.Count(err.Error(), "ok.json/x") != 1 {
+	// A name escaping the root fails Lstat on every platform; "ok.json/x" reads as absent on Windows.
+	if _, err := PackageData(r, "../x.json", &v); err == nil || strings.Count(err.Error(), "../x.json") != 1 {
 		t.Error("an Lstat failure names the file once (rereview5 F2b):", err)
 	}
 }
