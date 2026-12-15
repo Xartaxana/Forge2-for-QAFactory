@@ -531,3 +531,6 @@
 {"ts": "2026-12-15T15:20:38Z", "task": "t-10351PGG", "event": "escalated", "by": "lead", "note": "lead: two rejects on t-10351PGG at builder tier; round 3 runs on the Lead's model, then re-review: tier"}
 {"ts": "2026-12-15T15:20:38Z", "task": "t-10351PGG", "event": "prepare", "by": "lead", "note": "prepared: builder t-10351PGG", "role": "builder", "owns": ["factory/tools/context/context_test.go (new)"], "dod": "`cd factory && go test ./tools/context/` green, and the R2 negative check on a copy shows the named panic message"}
 {"ts": "2026-12-15T15:20:44Z", "task": "t-10351PGG", "event": "dispatch", "by": "lead", "note": "role:builder handle:aabc6a452eeb7e1a7 node: A47"}
+{"ts": "2026-12-15T15:21:36Z", "task": "t-10351PGG", "event": "return", "by": "lead", "note": "builder: round 3 67f73b0a, R1 R2 fixed, context tests green, named panic shown on a copy"}
+{"ts": "2026-12-15T15:21:36Z", "task": "t-10351PGG", "event": "prepare", "by": "lead", "note": "prepared: critic t-10351PGG", "role": "critic", "dod": "`one verdict file: R1 and R2 fixed or not with the quoted line; no logic beyond them; verdict fit, fit_with_fixes or blocker; narrow go test tail; a trail`"}
+{"ts": "2026-12-15T15:21:40Z", "task": "t-10351PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:aecb29a2257e3ac57 reviewed:67f73b0a"}
