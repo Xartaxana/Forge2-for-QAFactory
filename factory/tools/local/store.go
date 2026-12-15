@@ -53,11 +53,53 @@ func validate(r *os.Root, name string) error {
 	return ordinaryPath(r, parts)
 }
 
-func ordinaryPath(r *os.Root, parts []string) error {
-	for i, part := range parts {
-		if strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ") {
-			return errors.New("ambiguous work path")
+// Component is the one rule for a single name inside the work directory: no
+// trailing dot or space and no Windows device name, because Windows reads those
+// as another file or refuses them (g2 finding 8: a journal ticket was recorded
+// that the story folder rule then refused). Callers outside the store reuse it.
+func Component(part string) error {
+	if strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ") {
+		return errors.New("the name ends in . or space; drop it")
+	}
+	if device(part) {
+		return errors.New("the name is a Windows device name; rename it, for example CON-1")
+	}
+	return nil
+}
+
+// device follows Go's internal filepathlite isReservedName: the stem is the part
+// before the first dot, with trailing spaces trimmed (so "CON .x" is CON), and
+// COM and LPT take a digit 1-9 or a superscript one, two or three.
+func device(part string) bool {
+	stem := strings.ToUpper(part)
+	if i := strings.IndexByte(stem, '.'); i >= 0 {
+		stem = stem[:i]
+	}
+	stem = strings.TrimRight(stem, " ")
+	switch stem {
+	case "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$":
+		return true
+	}
+	for _, prefix := range []string{"COM", "LPT"} {
+		if rest, ok := strings.CutPrefix(stem, prefix); ok {
+			switch rest {
+			case "1", "2", "3", "4", "5", "6", "7", "8", "9", "\u00b9", "\u00b2", "\u00b3":
+				return true
+			}
 		}
+	}
+	return false
+}
+
+func ordinaryPath(r *os.Root, parts []string) error {
+	// Every component first: the walk below stops at the first name that does not
+	// exist yet, which would leave "new/CON" and "new/x." unchecked.
+	for _, part := range parts {
+		if err := Component(part); err != nil {
+			return err
+		}
+	}
+	for i := range parts {
 		info, err := r.Lstat(filepath.FromSlash(strings.Join(parts[:i+1], "/")))
 		if errors.Is(err, fs.ErrNotExist) {
 			return nil
@@ -166,7 +208,10 @@ func (s Store) Locked(name string, change func() error) error {
 				break
 			}
 			if time.Now().After(until) {
-				return ErrBusy
+				// g1 F6, g3 seam: a crashed holder leaves the file; the Lead decided no
+				// breaking by age or pid, so the error names the lock and the act.
+				lock := filepath.Join(s.Work, p)
+				return fmt.Errorf("%w: lock %s is held; no factory command running? delete %s", ErrBusy, lock, lock)
 			}
 			time.Sleep(200 * time.Millisecond)
 		}
