@@ -130,8 +130,11 @@ func pos(fs *token.FileSet, p token.Pos) position {
 
 // Match gocyclo's syntax rules: decisions in nested literals count in their
 // enclosing declaration, as do the coverage blocks inside those literals.
-func complexity(body *ast.BlockStmt) int {
-	n := 1
+// The second result counts the clauses the first skips: a switch or type switch
+// default (CaseClause with no list) and a select default (CommClause with no comm);
+// one walk, so the two cannot drift apart.
+func complexity(body *ast.BlockStmt) (n, defaults int) {
+	n = 1
 	ast.Inspect(body, func(node ast.Node) bool {
 		switch x := node.(type) {
 		case *ast.IfStmt, *ast.ForStmt, *ast.RangeStmt:
@@ -139,10 +142,14 @@ func complexity(body *ast.BlockStmt) int {
 		case *ast.CaseClause:
 			if x.List != nil {
 				n++
+			} else {
+				defaults++
 			}
 		case *ast.CommClause:
 			if x.Comm != nil {
 				n++
+			} else {
+				defaults++
 			}
 		case *ast.BinaryExpr:
 			if x.Op == token.LAND || x.Op == token.LOR {
@@ -151,27 +158,7 @@ func complexity(body *ast.BlockStmt) int {
 		}
 		return true
 	})
-	return n
-}
-
-// defaultClauses counts the clauses complexity() skips: a switch or type switch
-// default (CaseClause with no list) and a select default (CommClause with no comm).
-func defaultClauses(body *ast.BlockStmt) int {
-	n := 0
-	ast.Inspect(body, func(node ast.Node) bool {
-		switch x := node.(type) {
-		case *ast.CaseClause:
-			if x.List == nil {
-				n++
-			}
-		case *ast.CommClause:
-			if x.Comm == nil {
-				n++
-			}
-		}
-		return true
-	})
-	return n
+	return n, defaults
 }
 
 // defaultsSuffix is empty without -defaults, so every output byte stays as before.
@@ -180,6 +167,14 @@ func defaultsSuffix(fn function) string {
 		return ""
 	}
 	return fmt.Sprintf(" defaults %d", fn.defaults)
+}
+
+// crapSuffix adds crap4go's CRAP, score() at c+n, so go_checks holds no copy of the formula.
+func crapSuffix(fn function, hit, all int) string {
+	if !showDefaults {
+		return ""
+	}
+	return defaultsSuffix(fn) + fmt.Sprintf(" crap4go-crap %.12g", score(fn.complexity+fn.defaults, hit, all))
 }
 
 func functions(path string) ([]function, error) {
@@ -213,7 +208,8 @@ func functions(path string) ([]function, error) {
 		if fn.Recv != nil {
 			name = fmt.Sprint(fs.Position(fn.Pos()).Line) + ":" + name
 		}
-		result = append(result, function{name, pos(fs, fn.Body.Lbrace), pos(fs, fn.Body.Rbrace), complexity(fn.Body), defaultClauses(fn.Body), len(fn.Body.List) != 0})
+		c, d := complexity(fn.Body)
+		result = append(result, function{name, pos(fs, fn.Body.Lbrace), pos(fs, fn.Body.Rbrace), c, d, len(fn.Body.List) != 0})
 	}
 	return result, nil
 }
@@ -353,7 +349,7 @@ func judgeFile(root, file string, bs []block, exists bool, lim limits) (findings
 			findings = append(findings, fmt.Sprintf("%s::%s cyclomatic %d > %d%s", file, fn.name, fn.complexity, lim.cyclomatic, defaultsSuffix(fn)))
 		}
 		if exceedsCRAP(fn.complexity, hit, all, lim.crap) {
-			findings = append(findings, fmt.Sprintf("%s::%s crap %.12g > %d (complexity %d, covered %d/%d)%s", file, fn.name, score(fn.complexity, hit, all), lim.crap, fn.complexity, hit, all, defaultsSuffix(fn)))
+			findings = append(findings, fmt.Sprintf("%s::%s crap %.12g > %d (complexity %d, covered %d/%d)%s", file, fn.name, score(fn.complexity, hit, all), lim.crap, fn.complexity, hit, all, crapSuffix(fn, hit, all)))
 		}
 	}
 	return findings, total, covered, nil

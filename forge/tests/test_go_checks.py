@@ -121,14 +121,14 @@ def read_fixture(name):
 @pytest.mark.parametrize("old,new,which,returncode,expected,has", [
     ("crap 12 > 0 (complexity 3, covered 0/7)", "crap 3 > 0 (complexity 3, covered 0/0)", "gm", 0, 0, "0 findings"),
     ("crap 12 > 0 (complexity 3, covered 0/7)", "crap 4 > 0 (complexity 4, covered 0/0)", "gm", 0, 1, "1 findings"),
-    (("4.1", "4/4) defaults 0"), ("4.1\nS.a  x  2   80.0%      2.0\nT.a  x  2   90.0%      2.0", "4/4) defaults 0\nnew: x.go::3:a crap 2.032 > 0 (complexity 2, covered 8/10) defaults 0\n"
-     "new: x.go::9:a crap 2.004 > 0 (complexity 2, covered 9/10) defaults 0"), "both", 0, 0, "0 findings"),
+    (("4.1", "4/4) defaults 0 crap4go-crap 2"), ("4.1\nS.a  x  2   80.0%      2.0\nT.a  x  2   90.0%      2.0", "4/4) defaults 0 crap4go-crap 2\nnew: x.go::3:a crap 2.032 > 0 (complexity 2, covered 8/10) defaults 0 crap4go-crap 2.032\n"
+     "new: x.go::9:a crap 2.004 > 0 (complexity 2, covered 9/10) defaults 0 crap4go-crap 2.004"), "both", 0, 0, "0 findings"),
     # rereview R6: a 0/0 and a 3/3 String, killing `t[2]` (TypeError) and `t[2] or 100.0` (file order pairs 3/3 with 0.0%)
-    (("4.1", "4/4) defaults 0"), ("4.1\nS.String  x  1  100.0%  1.0\nT.String  x  1  0.0%  2.0", "4/4) defaults 0\nnew: x.go::3:String crap 1 > 0 (complexity 1, covered 3/3) defaults 0\n"
-     "new: x.go::9:String crap 1 > 0 (complexity 1, covered 0/0) defaults 0"), "both", 0, 0, "0 findings"),
+    (("4.1", "4/4) defaults 0 crap4go-crap 2"), ("4.1\nS.String  x  1  100.0%  1.0\nT.String  x  1  0.0%  2.0", "4/4) defaults 0 crap4go-crap 2\nnew: x.go::3:String crap 1 > 0 (complexity 1, covered 3/3) defaults 0 crap4go-crap 1\n"
+     "new: x.go::9:String crap 1 > 0 (complexity 1, covered 0/0) defaults 0 crap4go-crap 1"), "both", 0, 0, "0 findings"),
     # rereview R7: equal Cov% 50.0 at one decimal, CRAP 142.4 listed before 142.6; killing the dropped -t[1] tie-break
-    (("4.1", "4/4) defaults 0"), ("4.1\nS.b  x  30  50.0%  142.4\nT.b  x  30  50.0%  142.6", "4/4) defaults 0\nnew: x.go::5:b crap 142.6351 > 0 (complexity 30, covered 2499/5000) defaults 0\n"
-     "new: x.go::9:b crap 142.3651 > 0 (complexity 30, covered 2501/5000) defaults 0"), "both", 0, 0, "0 findings"),
+    (("4.1", "4/4) defaults 0 crap4go-crap 2"), ("4.1\nS.b  x  30  50.0%  142.4\nT.b  x  30  50.0%  142.6", "4/4) defaults 0 crap4go-crap 2\nnew: x.go::5:b crap 142.6351 > 0 (complexity 30, covered 2499/5000) defaults 0 crap4go-crap 142.6351\n"
+     "new: x.go::9:b crap 142.3651 > 0 (complexity 30, covered 2501/5000) defaults 0 crap4go-crap 142.3651"), "both", 0, 0, "0 findings"),
     # rereview R8: 36/40 against 37/41, coverage delta 0.2439 with CRAP inside 0.05; kills COVER_TOLERANCE 0.5
     ("90.2%", "90.0%", "c4", 0, 1, "Run:"),
     ("", "", "empty-c4", 0, 2, "parsed 0 crap4go and 4 go_metrics"),
@@ -137,15 +137,17 @@ def read_fixture(name):
     ("", "", "budget", 0, 2, "rows.crap_limit.ceiling"),
     ("", "", "empty-gm", 0, 2, "parsed 4 crap4go and 0 go_metrics"),
     ("(complexity 3, covered 0/7)", "(complexity 4, covered 0/7)", "gm", 0, 1, "main: crap4go [(3, 12.0, 0.0)], go_metrics [(4, 12.0, 0.0)]"),
-    ("crap 12 >", "crap 12.3 >", "gm", 0, 1, "main:"),
+    ("defaults 0 crap4go-crap 12\n", "defaults 0 crap4go-crap 12.3\n", "gm", 0, 1, "main:"),
     ("main                           main", "mainx                          main", "c4", 0, 1, "2 findings"),
-    ("render crap 2 >", "render crap 2.5 >", "gm", 0, 1, "render:"),
+    ("covered 4/4) defaults 0 crap4go-crap 2", "covered 4/4) defaults 0 crap4go-crap 2.5", "gm", 0, 1, "render:"),
     ("local                                  3   50.0%      4.1", "local                                  3   50.0%      4.1\nextra                          local                                  1  100.0%      1.0", "c4", 0, 1, "extra: crap4go [(1, 1.0, 100.0)], go_metrics absent"),
     ("", "", "", 1, 2, "crap4go exited 1"),
     # t-10313PGG: crap4go counts a default as one more complexity; go_metrics (complexity 2, one default) is 3 like crap4go
-    ("(complexity 3, covered 2/4) defaults 0", "(complexity 2, covered 2/4) defaults 1", "gm", 0, 0, "0 findings"),
-    ("(complexity 3, covered 2/4) defaults 0", "(complexity 2, covered 2/4) defaults 2", "gm", 0, 1, "render: crap4go [(2, 2.0, 100.0), (3, 4.1, 50.0)], go_metrics [(2, 2.0, 100.0), (4, 6.0, 50.0)]"),
-    (" defaults 0", "", "gm", 0, 2, "no 'defaults' token"),
+    ("crap 4.125 > 0 (complexity 3, covered 2/4) defaults 0", "crap 2.5 > 0 (complexity 2, covered 2/4) defaults 1", "gm", 0, 0, "0 findings"),
+    ("crap 4.125 > 0 (complexity 3, covered 2/4) defaults 0 crap4go-crap 4.125", "crap 2.5 > 0 (complexity 2, covered 2/4) defaults 2 crap4go-crap 6", "gm", 0, 1,
+     "render: crap4go [(2, 2.0, 100.0), (3, 4.1, 50.0)], go_metrics [(2, 2.0, 100.0), (4, 6.0, 50.0)]"),
+    (" defaults 0", "", "gm", 0, 2, "lacks 'defaults' or 'crap4go-crap'"),
+    (" crap4go-crap 4.125", "", "gm", 0, 2, "lacks 'defaults' or 'crap4go-crap'"),
 ])
 def test_crap4go(tmp_path, monkeypatch, old, new, which, returncode, expected, has):
     texts = {"c4": read_fixture("crap4go.txt"), "gm": read_fixture("go_metrics.txt")}

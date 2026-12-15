@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -203,8 +204,25 @@ func TestDefaultsFlag(t *testing.T) {
 			}
 		}
 		suffix := fmt.Sprintf(" defaults %d\n", c.want)
-		if strings.Count(on.String(), suffix) != 2 || strings.ReplaceAll(on.String(), suffix, "\n") != off.String() {
+		on2 := crapToken.ReplaceAllString(on.String(), "")
+		if strings.Count(on2, suffix) != 2 || strings.ReplaceAll(on2, suffix, "\n") != off.String() {
 			t.Fatalf("%s: want suffix %q on both lines:\n%s\nvs off:\n%s", c.body, suffix, on.String(), off.String())
 		}
+	}
+}
+
+var crapToken = regexp.MustCompile(` crap4go-crap [\d.]+`)
+
+// expected from crap4go: complexity 2 plus one default is 3, and score(3, 2, 4) = 9*(2/4)^3 + 3 = 4.125.
+func TestCrapSuffixAtDefault(t *testing.T) {
+	defer func() { showDefaults = false }()
+	fn := function{complexity: 2, defaults: 1}
+	showDefaults = true
+	if got := crapSuffix(fn, 2, 4); got != " defaults 1 crap4go-crap 4.125" {
+		t.Fatalf("on: %q", got)
+	}
+	showDefaults = false
+	if got := crapSuffix(fn, 2, 4); got != "" {
+		t.Fatalf("off: %q", got)
 	}
 }
