@@ -4,8 +4,10 @@ package record_test
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -14,6 +16,8 @@ import (
 
 	"factory/tools/local"
 	"factory/tools/record"
+	"factory/tools/rows"
+	"factory/tools/testpkg"
 )
 
 const storyFile = "stories/Fix_1/record.yaml"
@@ -27,13 +31,56 @@ func work(t *testing.T) local.Store {
 	}}
 }
 
-func start(t *testing.T, mode string) local.Store {
+// open starts a record through Init on a route read from the shipped routes.yaml
+// or the free route of record-schema.yaml: no hand-built header.
+func start(t *testing.T, mode string) local.Store { return open(t, mode, false) }
+
+func startFree(t *testing.T, mode string) local.Store { return open(t, mode, true) }
+
+func open(t *testing.T, mode string, free bool) local.Store {
 	t.Helper()
 	s := work(t)
-	if err := record.Init(s, "Fix_1", "none", "story", mode); err != nil {
+	schema, err := rows.ReadSchema(s.Package)
+	if err != nil {
+		t.Fatal(err)
+	}
+	route := schema.FreeRoute
+	if !free {
+		routes, err := rows.Routes(s.Package)
+		if err != nil {
+			t.Fatal(err)
+		}
+		route = slices.Sorted(maps.Keys(routes))[0]
+	}
+	if err := record.Init(s, "Fix_1", route, "", mode); err != nil {
 		t.Fatal(err)
 	}
 	return s
+}
+
+// reseal rewrites the record with a recomputed digest, so only the semantic
+// validators can refuse it (probe M1).
+func reseal(t *testing.T, s local.Store, edit func(*record.Story)) {
+	t.Helper()
+	var d record.Story
+	if err := json.Unmarshal(snapshot(t, s), &d); err != nil {
+		t.Fatal(err)
+	}
+	edit(&d)
+	body, err := json.Marshal(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := json.Marshal(struct {
+		record.Story
+		ContentSHA256 string `json:"content_sha256"`
+	}{d, record.Digest(body)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Write(storyFile, out); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func load(t *testing.T, s local.Store) record.Story {
@@ -78,7 +125,7 @@ func TestTypedStory(t *testing.T) {
 	// expected from: C3-1 K1, K2, K7-K9, K11, K13a, frame 2a Derived.
 	s := start(t, "live")
 	story := load(t, s)
-	if story.Mode != "live" || story.Follows != "story" || story.ApprovedPlanSeq != nil || story.Seq != 0 || len(story.Stages) != 0 || story.Story != "Fix_1" {
+	if story.Mode != "live" || story.Follows != "" || story.ApprovedPlanSeq != nil || story.Seq != 0 || len(story.Stages) != 0 || story.Story != "Fix_1" {
 		t.Fatalf("bad initial header: %+v", story)
 	}
 	if !story.Knows("checks") || story.Knows("absent") || !slices.Contains(story.Sections(), "cases") || story.EmptyWords("bugs", "no_bugs") != "no bug drafts" || !story.EmptyAllowed("questions", "no_questions") || story.Required("absent") != nil {
@@ -103,6 +150,14 @@ func TestTypedStory(t *testing.T) {
 	if story.Seq != 10 || story.Live("sources")[0].Text("text") != long || story.Live("understanding")[0].Text("area") != "  open area  " || story.Live("questions")[0].Empty != "no_questions" || story.Live("expectations")[0].From[0] != "REQ-1" || len(story.Live("checks")[0].List("then")) != 2 {
 		t.Fatal("lost typed content, derivation or controlled empty")
 	}
+}
+
+func TestReviseAndStale(t *testing.T) {
+	s := start(t, "live")
+	write(t, s, "sources", data("sources", fields{"text": "a"}),
+		record.Draft{Section: "requirements", From: []string{"SRC-1"}, Fields: fields{"source": "SRC-1", "text": "condition"}})
+	write(t, s, "plan", record.Draft{Section: "checks", From: []string{"REQ-1"}, Fields: fields{"requirement": "REQ-1", "then": []any{"holds"}, "level": "local", "rung": "unit", "variant": "new", "mode": "manual"}})
+	write(t, s, "tests", record.Draft{Section: "results", From: []string{"CHK-1"}, Fields: fields{"obligation": "CHK-1.1", "status": "pending"}})
 	id, err := record.Revise(s, "fix_1", "plan", "REQ-1", data("requirements", fields{"text": "changed", "source": "SRC-1"}))
 	if err != nil || id != "REQ-2" {
 		t.Fatal(id, err)
@@ -116,8 +171,8 @@ func TestTypedStory(t *testing.T) {
 	if err := record.Stale(s, "Fix_1", []string{"REQ-1"}, "again"); err != nil {
 		t.Fatal(err)
 	}
-	story = load(t, s)
-	if len(story.Live("results")) != 0 || len(story.Live("checks")) != 0 || story.Rows[1].Why != "old" || story.Live("requirements")[0].ID != "REQ-2" || story.Rows[10].Supersedes != "REQ-1" {
+	story := load(t, s)
+	if len(story.Live("results")) != 0 || len(story.Live("checks")) != 0 || story.Rows[1].Why != "old" || story.Live("requirements")[0].ID != "REQ-2" || story.Rows[4].Supersedes != "REQ-1" {
 		t.Fatal("stale did not follow only from")
 	}
 	if err := record.Stale(s, "Fix_1", []string{"REQ-2"}, "withdrawn"); err != nil {
@@ -155,12 +210,12 @@ func TestProtectedBatch(t *testing.T) {
 		record.Draft{Section: "unknown"},
 		record.Draft{Section: "sources"},
 	}
-	for _, name := range []string{"passes", "permissions", "probes", "critic_findings", "reason_verdicts", "outward_writes", "launches", "exits"} {
+	for _, name := range []string{"passes", "permissions", "probes", "launches", "exits"} {
 		batch = append(batch, data(name, fields{"text": "forged"}))
 	}
 	ids, err := record.Add(s, "Fix_1", "sources", batch)
 	unchanged(t, s, before, err)
-	if len(ids) > 0 || !strings.Contains(err.Error(), "not written in mode comparison") || strings.Contains(err.Error(), "private-value") {
+	if len(ids) > 0 || strings.Contains(err.Error(), "private-value") {
 		t.Fatal(ids, err)
 	}
 	for n := 2; n <= len(batch); n++ {
@@ -168,6 +223,12 @@ func TestProtectedBatch(t *testing.T) {
 			t.Fatalf("missing row %d: %v", n, err)
 		}
 	}
+}
+
+func TestRefusedStages(t *testing.T) {
+	s := start(t, "comparison")
+	write(t, s, "sources", data("sources", fields{"text": "a"}))
+	before := snapshot(t, s)
 	for _, tc := range []struct {
 		stage string
 		batch []record.Draft
@@ -181,13 +242,6 @@ func TestProtectedBatch(t *testing.T) {
 	} {
 		_, err := record.Add(s, "Fix_1", tc.stage, tc.batch)
 		unchanged(t, s, before, err)
-	}
-	for _, mode := range []string{"live", "night"} {
-		other := start(t, mode)
-		_, err := record.Add(other, "Fix_1", "sources", []record.Draft{{Section: "permissions"}})
-		if err == nil || mode == "night" && !strings.Contains(err.Error(), "mode night") {
-			t.Fatal(mode, err)
-		}
 	}
 }
 
@@ -254,11 +308,16 @@ func TestLocalFiles(t *testing.T) {
 		unchanged(t, s, before, err)
 	}
 	write(t, s, "tests", draft)
+	rework(t, s, draft, file)
+}
+
+func rework(t *testing.T, s local.Store, draft record.Draft, file string) {
+	t.Helper()
 	if draft.Fields["sha256"] != nil {
 		t.Fatal("mutated caller-owned fields")
 	}
-	before = snapshot(t, s)
-	_, err = record.Revise(s, "Fix_1", "reds", "CASE-1", draft)
+	before := snapshot(t, s)
+	_, err := record.Revise(s, "Fix_1", "reds", "CASE-1", draft)
 	unchanged(t, s, before, err)
 	const updated = "stories/Fix_1/cases/rework.txt"
 	if err := s.Write(updated, []byte("other")); err != nil {
@@ -268,6 +327,11 @@ func TestLocalFiles(t *testing.T) {
 	if id, err := record.Revise(s, "Fix_1", "reds", "CASE-1", draft); err != nil || id != "CASE-2" {
 		t.Fatal(id, err)
 	}
+	delivery(t, s, file, updated)
+}
+
+func delivery(t *testing.T, s local.Store, file, updated string) {
+	t.Helper()
 	write(t, s, "report",
 		data("delivery", fields{"target": "person", "doc": "test_report", "path": file}),
 		data("delivery", fields{"target": "person", "item": "CASE-2", "form": "default", "path": updated}),
@@ -277,8 +341,8 @@ func TestLocalFiles(t *testing.T) {
 	if story.Rows[1].Text("sha256") != fmt.Sprintf("%x", sha256.Sum256([]byte("body"))) || delivered[0].Text("sha256") != "" || delivered[1].Text("sha256") != fmt.Sprintf("%x", sha256.Sum256([]byte("other"))) || delivered[2].Text("sha256") != "none" || story.Live("cases")[0].From[0] != "CHK-1" {
 		t.Fatal("missing item witness or document hashed as an item")
 	}
-	before = snapshot(t, s)
-	_, err = record.Add(s, "Fix_1", "report", []record.Draft{
+	before := snapshot(t, s)
+	_, err := record.Add(s, "Fix_1", "report", []record.Draft{
 		data("delivery", fields{"target": "person", "path": file}),
 		data("delivery", fields{"target": "person", "doc": "test_report", "path": file, "form": "default"}),
 		data("delivery", fields{"target": "person", "doc": "test_report", "path": "stories/Fix_1/RecoRd.YAML"}),
@@ -316,12 +380,8 @@ func TestCommitAfterUnlockFailure(t *testing.T) {
 // Expected from C3-2: default_of is metadata, not a second empty outcome.
 func TestEmptyOutcomeDefault(t *testing.T) {
 	s := work(t)
-	s.Package = t.TempDir()
-	dir := filepath.Join(s.Package, "data")
-	if err := os.CopyFS(dir, os.DirFS("../../data")); err != nil {
-		t.Fatal(err)
-	}
-	file := filepath.Join(dir, "empty-outcomes.yaml")
+	s.Package = testpkg.Package(t)
+	file := filepath.Join(s.Package, "data", "empty-outcomes.yaml")
 	src, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
@@ -333,7 +393,7 @@ func TestEmptyOutcomeDefault(t *testing.T) {
 	if err := os.WriteFile(file, updated, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := record.Init(s, "Fix_1", "none", "story", "live"); err != nil {
+	if err := record.Init(s, "Fix_1", "story", "", "live"); err != nil {
 		t.Fatal(err)
 	}
 	story := load(t, s)
@@ -342,78 +402,97 @@ func TestEmptyOutcomeDefault(t *testing.T) {
 	}
 }
 
-// Expected from C4-3 K1 and silence edge; A39/A41: local text is never
-// an authenticated decision. An answer completes a note, not a stage.
-func TestLocalQuestion(t *testing.T) {
-	for _, mode := range []string{"comparison", "night"} {
-		s := start(t, mode)
-		before := snapshot(t, s)
-		_, err := record.AskLocal(s, "Fix_1", "sources", "What is the total?")
-		unchanged(t, s, before, err)
+// Expected from W-564PGG: a free request keeps its evidence and resumes the
+// next day; from the owner's line, a free record names no stage.
+func TestFreeRecord(t *testing.T) {
+	s := startFree(t, "live")
+	note := func(kind string) record.Draft { return data("notes", fields{"kind": kind, "text": "t"}) }
+	evidence := data("notes", fields{"kind": "evidence", "text": "seen", "path": "stories/Fix_1/evidence/run.txt"})
+	ids := write(t, s, "", note("plan"), evidence, note("change"), note("question"), note("next_step"))
+	if !slices.Equal(ids, []string{"NOTE-1", "NOTE-2", "NOTE-3", "NOTE-4", "NOTE-5"}) {
+		t.Fatal(ids)
 	}
-	s := start(t, "live")
-	const stage = "sources"
-	const prompt = "  Which total?  "
 	before := snapshot(t, s)
-	for _, bad := range []string{" ", "private-value"} {
-		_, err := record.AskLocal(s, "Fix_1", stage, bad)
+	_, err := record.Add(s, "Fix_1", "sources", []record.Draft{note("plan")})
+	unchanged(t, s, before, err)
+	if !strings.Contains(err.Error(), "names no stage") {
+		t.Fatal("the stage door is missing:", err)
+	}
+	if err := record.Pause(s, "Fix_1", "", "wait"); err == nil || !strings.Contains(err.Error(), "kind next_step") {
+		t.Fatal("pause must name the door:", err)
+	}
+	unchanged(t, s, before, record.Resume(s, "Fix_1", ""))
+	if id, err := record.Revise(s, "Fix_1", "", "NOTE-1", note("plan")); err != nil || id != "NOTE-6" {
+		t.Fatal(id, err)
+	}
+	next := work(t)
+	next.Work = s.Work
+	d, err := record.Load(next, "Fix_1")
+	if err != nil || !d.Free() || d.Routed() || len(d.Live("notes")) != 5 || len(d.Stages) != 0 {
+		t.Fatal("next-day load lost the rows:", err)
+	}
+}
+
+// Expected from the schema's writer column: a tool-only section takes an empty
+// outcome from a caller, never a row (P13).
+func TestWriterColumn(t *testing.T) {
+	s := startFree(t, "live")
+	schema, err := rows.ReadSchema(s.Package)
+	if err != nil {
+		t.Fatal(err)
+	}
+	accepted := 0
+	for name, section := range schema.Sections {
+		if section.Writer != "tool" {
+			continue
+		}
+		before := snapshot(t, s)
+		_, err := record.Add(s, "Fix_1", "", []record.Draft{data(name, fields{slices.Sorted(maps.Keys(section.Fields))[0]: "x"})})
 		unchanged(t, s, before, err)
+		for kind := range schema.Empty[name] {
+			write(t, s, "", record.Draft{Section: name, Empty: kind})
+			accepted++
+		}
 	}
-	id, err := record.AskLocal(s, "FIX_1", stage, prompt)
-	if err != nil || id != "local:Fix_1:sources:1" {
-		t.Fatal("wrong question binding", id, err)
+	if accepted == 0 || len(load(t, s).Rows) != accepted {
+		t.Fatal("no tool section with an empty outcome", accepted)
 	}
-	before = snapshot(t, s)
-	unchanged(t, s, before, record.Resume(s, "Fix_1", stage))
-	_, err = record.AskLocal(s, "Fix_1", stage, "a second question")
-	unchanged(t, s, before, err)
-	for _, tc := range [][3]string{{stage, id, " "}, {stage, id, "private-value"}, {"plan", id, "x"}, {stage, "local:other:sources:1", "x"}} {
-		unchanged(t, s, before, record.AnswerLocal(s, "Fix_1", tc[0], tc[1], tc[2]))
-	}
-	for _, bad := range [][3]string{
-		{id, "local:other:sources:1", "invalid local question"},
-		{"stopped", "open", "hold a stage"},
-		{`"live"`, `"night"`, "invalid local question"},
+}
+
+// Expected from probe M1: each tamper below is resealed with a fresh digest, so
+// only the semantic validator can refuse it.
+func TestRecordValidators(t *testing.T) {
+	one := 1
+	for _, tc := range []struct {
+		name, want string
+		free       bool
+		edit       func(*record.Story)
+	}{
+		{"control", "", false, func(*record.Story) {}},
+		{"approval", "no approval", false, func(d *record.Story) { d.ApprovedPlanSeq = &one }},
+		{"by", "unverified writer", false, func(d *record.Story) { d.Rows[0].By = "person" }},
+		{"obtained_by", "unverified writer", false, func(d *record.Story) { d.Rows[0].ObtainedBy = "person_confirmed" }},
+		{"state done", "only local open", false, func(d *record.Story) {
+			d.Stages["sources"] = record.StageState{State: "done", Since: d.Stages["sources"].Since}
+		}},
+		{"free row names a stage", "unknown row stage", true, func(d *record.Story) { d.Rows[0].Stage = "sources" }},
+		{"routed row without a stage", "unknown row stage", false, func(d *record.Story) { d.Rows[0].Stage = "" }},
+		{"follows", "follows and local", true, func(d *record.Story) { d.Follows = "story" }},
+		{"local checkpoints", "follows and local", false, func(d *record.Story) { d.LocalCheckpoints = &one }},
+		{"free stage map", "no stage states", true, func(d *record.Story) {
+			d.Stages["sources"] = record.StageState{State: "open", Since: "2026-01-01T00:00:00Z"}
+		}},
 	} {
-		edited := bytes.ReplaceAll(before, []byte(bad[0]), []byte(bad[1]))
-		if err := s.Write(storyFile, edited); err != nil {
-			t.Fatal(err)
+		s := open(t, "live", tc.free)
+		if tc.free {
+			write(t, s, "", data("notes", fields{"kind": "plan", "text": "t"}))
+		} else {
+			write(t, s, "sources", data("sources", fields{"text": "a"}))
 		}
-		if _, err := record.Load(s, "Fix_1"); err == nil || !strings.Contains(err.Error(), bad[2]) {
-			t.Fatal("unchecked question state", err)
+		reseal(t, s, tc.edit)
+		_, err := record.Load(s, "Fix_1")
+		if (tc.want == "") != (err == nil) || err != nil && !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: want %q, got %v", tc.name, tc.want, err)
 		}
 	}
-	if err := s.Write(storyFile, before); err != nil {
-		t.Fatal(err)
-	}
-	answer := "  Include tax.\n" + strings.Repeat("x", 70000) + "  "
-	if err := record.AnswerLocal(s, "fix_1", stage, id, answer); err != nil {
-		t.Fatal(err)
-	}
-	before = snapshot(t, s)
-	unchanged(t, s, before, record.AnswerLocal(s, "Fix_1", stage, id, "replace"))
-	_, err = record.Add(s, "Fix_1", "plan", []record.Draft{data("findings", fields{"text": "local"})})
-	unchanged(t, s, before, err)
-	if err := record.Resume(s, "Fix_1", stage); err != nil {
-		t.Fatal(err)
-	}
-	if err := record.Pause(s, "Fix_1", stage, "manual"); err != nil {
-		t.Fatal(err)
-	}
-	unchanged(t, s, snapshot(t, s), record.AnswerLocal(s, "Fix_1", stage, id, "manual is not a question"))
-	if err := record.Resume(s, "Fix_1", stage); err != nil {
-		t.Fatal(err)
-	}
-	write(t, s, "plan", data("findings", fields{"text": "local"}))
-	d := load(t, s)
-	notes := d.Stages[stage].LocalQuestions
-	if len(notes) != 1 || notes[0].Text != prompt || notes[0].Answer != answer || d.ApprovedPlanSeq != nil ||
-		d.Seq != 1 || len(d.Live("questions")) != 0 || d.Stages[stage].State != "open" {
-		t.Fatal("lost clarification or unintended authority")
-	}
-	next, err := record.AskLocal(s, "Fix_1", stage, prompt)
-	if err != nil || next == id {
-		t.Fatal("question identity reused", err)
-	}
-	unchanged(t, s, snapshot(t, s), record.AnswerLocal(s, "Fix_1", stage, id, "old response"))
 }

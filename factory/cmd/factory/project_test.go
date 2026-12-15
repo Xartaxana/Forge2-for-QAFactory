@@ -13,6 +13,7 @@ import (
 
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/install"
+	"factory/tools/testpkg"
 )
 
 // installed makes a project holding the real package, the way an operator does.
@@ -28,10 +29,7 @@ func installed(t *testing.T) (string, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	src := t.TempDir()
-	if err = os.CopyFS(filepath.Join(src, "data"), os.DirFS("../../data")); err != nil {
-		t.Fatal(err)
-	}
+	src := testpkg.Package(t)
 	if err = os.MkdirAll(filepath.Join(src, "bin", "t"), 0o700); err != nil {
 		t.Fatal(err)
 	}

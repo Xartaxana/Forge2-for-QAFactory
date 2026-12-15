@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 )
 
 func (f storyFile) validate(d Story) error {
@@ -36,7 +35,8 @@ func (v validation) checkItem(row Item, seq int) error {
 	if row.By != localAuthor || row.Group != "" || row.ObtainedBy != "agent_word" {
 		return errors.New("unverified writer, group or provenance")
 	}
-	if v.doc.Stages[row.Stage].State == "" {
+	// A free record names no stage; a routed row names an entered one.
+	if v.doc.Free() && row.Stage != "" || !v.doc.Free() && v.doc.Stages[row.Stage].State == "" {
 		return errors.New("missing or unknown row stage")
 	}
 	if row.State != "live" || row.Why != "" {
@@ -105,29 +105,9 @@ func (d Story) liveSet(seen rowIndex) (liveSet, error) {
 	return set, nil
 }
 
-// Derived edges are identical on admission and reload. Keep the ordinary
-// case's first check, plus every late check regardless of list order.
+// Derived edges are identical on admission and reload.
 func (v validation) derivedFrom(row Item) []string {
-	refs := []string{v.primaryRef(row)}
-	if v.doc.LocalCheckpoints == nil {
-		return includeRefs(row.From, refs)
-	}
-	switch row.Section {
-	case "cases", "tests":
-		for _, id := range row.List("checks") {
-			if v.lateCheck(id) {
-				refs = append(refs, id)
-			}
-		}
-	case "links":
-		// A shared test goes stale as a whole; even its links to an
-		// ordinary check must not point back to a withdrawn test.
-		test := v.seen.byID[row.Text("test")]
-		if slices.ContainsFunc(test.From, v.lateCheck) {
-			refs = append(refs, test.ID)
-		}
-	}
-	return includeRefs(row.From, refs)
+	return includeRefs(row.From, []string{v.primaryRef(row)})
 }
 
 // Do not mutate the operator's draft or duplicate explicit dependencies.
@@ -149,47 +129,8 @@ func includeRefs(from, refs []string) []string {
 	return out
 }
 
-func (v validation) lateCheck(id string) bool {
-	check := v.seen.byID[id]
-	return check.Section == "checks" && v.doc.IsLocalLateRequirement(v.seen.byID[check.Text("requirement")])
-}
-
-// A test may omit checks and be tied to them only by subsequent links.
-// Resolve these while staging this batch, not by rewriting an older test.
-// The dependency is on an earlier check, never on a future link.
-func (v validation) lateTestLinks(batch []Draft) map[string][]string {
-	if v.doc.LocalCheckpoints == nil {
-		return nil
-	}
-	linked := map[string][]string{}
-	for _, draft := range batch {
-		if draft.Section != "links" {
-			continue
-		}
-		link := Item{Draft: draft}
-		if id := v.primaryRef(link); id != "" {
-			test := link.Text("test")
-			linked[test] = append(linked[test], id)
-		}
-	}
-	return linked
-}
-
 func (v validation) primaryRef(row Item) string {
 	switch row.Section {
-	case "requirements":
-		if v.doc.IsLocalLateRequirement(row) {
-			return row.Text("source")
-		}
-	case "checks", "tests":
-		if req := v.seen.byID[row.Text("requirement")]; v.doc.IsLocalLateRequirement(req) {
-			return req.ID
-		}
-	case "links", "results":
-		id, _, _ := strings.Cut(row.Text("obligation"), ".")
-		if v.lateCheck(id) {
-			return id
-		}
 	case "expectations":
 		return row.Text("requirement")
 	case "cases":
@@ -201,20 +142,17 @@ func (v validation) primaryRef(row Item) string {
 }
 
 // Since every reference is backward, one forward pass suffices even for a
-// long chain. Never follow supersedes or stale a travelling critic finding.
-func (d Story) cascade(seen rowIndex, roots map[string]bool, includeRoots bool, why string) {
+// long chain. Never follow supersedes.
+func (d Story) cascade(roots map[string]bool, includeRoots bool, why string) {
 	for n := range d.Rows {
 		row := &d.Rows[n]
-		if row.Section == "critic_findings" || row.State == "stale" {
+		if row.State == "stale" {
 			continue
 		}
 		affected := slices.ContainsFunc(row.From, func(id string) bool { return roots[id] })
 		if affected || includeRoots && roots[row.ID] {
 			roots[row.ID] = true
 			row.State, row.Why = "stale", why
-			if seen.replaced[row.ID] == "" {
-				d.rewind(row.Stage)
-			}
 		}
 	}
 }

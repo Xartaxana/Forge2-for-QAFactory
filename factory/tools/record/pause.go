@@ -3,7 +3,6 @@ package record
 
 import (
 	"errors"
-	"fmt"
 	"time"
 
 	"factory/tools/local"
@@ -12,13 +11,16 @@ import (
 // Local open means editable only. Unentered stages are absent. A manual stop
 // pauses this whole story; it is not an at_stop question or a host cut.
 func (d Story) checkStates(s local.Store) error {
+	if d.Free() && len(d.Stages) != 0 {
+		return errors.New("a free record has no stage states")
+	}
 	stops := 0
 	for stage, item := range d.Stages {
 		if d.rules.stages[stage].ID == "" {
 			return errors.New("unknown stage; use a stage from stages.yaml")
 		}
-		if err := d.checkStageDetails(s, stage, item); err != nil {
-			return err
+		if _, err := time.Parse(time.RFC3339Nano, item.Since); err != nil {
+			return errors.New("expected a stage timestamp")
 		}
 		switch item.State {
 		case "open":
@@ -39,9 +41,6 @@ func (d Story) checkStates(s local.Store) error {
 
 func (d Story) editable() error {
 	for _, state := range d.Stages {
-		if state.pending() {
-			return errors.New("answer the local question with factory record answer-local before resuming")
-		}
 		if state.State == "stopped" {
 			return errors.New("story paused; use factory record resume with the paused stage")
 		}
@@ -58,18 +57,20 @@ func (d Story) enter(stage string) error {
 	if d.rules.stages[stage].ID == "" {
 		return errors.New("unknown stage; use a stage from stages.yaml")
 	}
-	if d.LocalCheckpoints != nil && d.nextStage() != stage {
-		return errors.New("use the current stage from factory story resume")
-	}
 	if d.Stages[stage].State == "" {
 		d.Stages[stage] = StageState{State: "open", Since: now()}
 	}
 	return nil
 }
 
+var errFreePause = errors.New("a free record has no stage to pause; leave a notes row with kind next_step; factory record load reads it the next day")
+
 // Pause and Resume change no row, approval or exit decision.
 func Pause(s local.Store, story, stage, reason string) error {
 	return change(s, story, func(d *Story) error {
+		if d.Free() {
+			return errFreePause
+		}
 		if err := d.enter(stage); err != nil {
 			return err
 		}
@@ -85,86 +86,15 @@ func Pause(s local.Store, story, stage, reason string) error {
 
 func Resume(s local.Store, story, stage string) error {
 	return change(s, story, func(d *Story) error {
-		state := d.Stages[stage]
-		if state.pending() {
-			return errors.New("use factory record answer-local with the pending question before resuming")
+		if d.Free() {
+			return errFreePause
 		}
+		state := d.Stages[stage]
 		if state.State != "stopped" {
 			return errors.New("resume only the stage paused manually in this story")
 		}
 		state.State, state.Since, state.Reason = "open", now(), ""
 		d.Stages[stage] = state
-		return nil
-	})
-}
-
-func (state StageState) pending() bool {
-	n := len(state.LocalQuestions)
-	return n > 0 && state.LocalQuestions[n-1].Answer == ""
-}
-
-func (d Story) localID(stage string, n int) string {
-	return fmt.Sprintf("local:%s:%s:%d", d.Story, stage, n)
-}
-
-func (d Story) checkStageDetails(s local.Store, stage string, state StageState) error {
-	if _, err := time.Parse(time.RFC3339Nano, state.Since); err != nil {
-		return errors.New("expected a stage timestamp")
-	}
-	for i, q := range state.LocalQuestions {
-		if d.Mode != "live" || q.ID != d.localID(stage, i+1) || !present(q.Text) || s.Check(q.Text) != nil {
-			return errors.New("invalid local question or story mode")
-		}
-		if q.Answer == "" {
-			if state.State != "stopped" || i+1 != len(state.LocalQuestions) {
-				return errors.New("only the latest local question can hold a stage")
-			}
-		} else if !present(q.Answer) || s.Check(q.Answer) != nil {
-			return errors.New("expected a nonblank local answer without secrets")
-		}
-	}
-	return nil
-}
-
-// AskLocal binds one clarification to a manual pause, not an at_stop
-// decision. No tool-authored questions row or authority is created.
-func AskLocal(s local.Store, story, stage, text string) (string, error) {
-	var id string
-	err := change(s, story, func(d *Story) error {
-		if d.Mode != "live" {
-			return errors.New("local questions are unavailable in comparison and night modes")
-		}
-		if !present(text) || s.Check(text) != nil {
-			return errors.New("supply a nonblank local question without secrets")
-		}
-		if err := d.enter(stage); err != nil {
-			return err
-		}
-		state := d.Stages[stage]
-		id = d.localID(stage, len(state.LocalQuestions)+1)
-		state.LocalQuestions = append(state.LocalQuestions, LocalQuestion{ID: id, Text: text})
-		state.State, state.Since, state.Reason = "stopped", now(), "local question: "+id
-		d.Stages[stage] = state
-		return nil
-	})
-	if err != nil && !errors.Is(err, ErrSaved) {
-		return "", err
-	}
-	return id, err
-}
-
-// AnswerLocal records text once. It never resumes the stage or changes
-// protected question rows, approved_plan_seq or project knowledge.
-func AnswerLocal(s local.Store, story, stage, id, text string) error {
-	return change(s, story, func(d *Story) error {
-		state := d.Stages[stage]
-		if !state.pending() || state.LocalQuestions[len(state.LocalQuestions)-1].ID != id {
-			return errors.New("use the pending local question ID and its stage from factory record load")
-		}
-		if !present(text) || s.Check(text) != nil {
-			return errors.New("supply a nonblank local answer without secrets")
-		}
-		state.LocalQuestions[len(state.LocalQuestions)-1].Answer = text
 		return nil
 	})
 }

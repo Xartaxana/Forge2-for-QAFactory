@@ -17,16 +17,6 @@ func Add(s local.Store, story, stage string, batch []Draft) ([]string, error) {
 		if len(batch) == 0 {
 			return errors.New("nothing to add; provide rows or a controlled empty outcome")
 		}
-		// On the route, Add can only repair an earlier checkpoint. The
-		// repair immediately reopens it, never advances to the next one.
-		if d.LocalCheckpoints != nil && !d.rewind(stage) {
-			return errors.New("use factory story advance at the current stage")
-		}
-		for _, draft := range batch {
-			if d.IsLocalLateRequirement(Item{Stage: stage, Draft: draft}) {
-				return errors.New("record a new requirement with factory story advance at the stage that found it")
-			}
-		}
 		var err error
 		ids, err = d.appendBatch(s, stage, batch)
 		return err
@@ -39,7 +29,7 @@ func Add(s local.Store, story, stage string, batch []Draft) ([]string, error) {
 
 func (d *Story) appendBatch(s local.Store, stage string, batch []Draft) ([]string, error) {
 	ids := []string{}
-	if err := d.enter(stage); err != nil {
+	if err := d.stageFor(stage); err != nil {
 		return nil, err
 	}
 	v := validation{s, d, index(d.Rows), true}
@@ -48,11 +38,7 @@ func (d *Story) appendBatch(s local.Store, stage string, batch []Draft) ([]strin
 		return nil, err
 	}
 	var problems []error
-	linked := v.lateTestLinks(batch)
 	for i, draft := range batch {
-		if draft.Section == "tests" {
-			draft.From = includeRefs(draft.From, linked[v.nextID("tests")])
-		}
 		id, err := v.append(stage, draft, "", current)
 		if err != nil {
 			problems = append(problems, fmt.Errorf("refused: row %d: %w", i+1, err))
@@ -61,6 +47,17 @@ func (d *Story) appendBatch(s local.Store, stage string, batch []Draft) ([]strin
 		}
 	}
 	return ids, errors.Join(problems...)
+}
+
+// stageFor admits the stage of a write: a free record names none.
+func (d *Story) stageFor(stage string) error {
+	if !d.Free() {
+		return d.enter(stage)
+	}
+	if stage != "" {
+		return errors.New("a free record names no stage; use --stage only on a routed record")
+	}
+	return d.editable()
 }
 
 func (v validation) append(stage string, draft Draft, prior string, current liveSet) (string, error) {
@@ -89,10 +86,10 @@ func Revise(s local.Store, story, stage, id string, draft Draft) (string, error)
 		if err := seen.revision(id, stage, draft); err != nil {
 			return err
 		}
-		if err := d.editSource(stage, seen.byID[id]); err != nil {
+		if err := d.stageFor(stage); err != nil {
 			return err
 		}
-		d.cascade(seen, map[string]bool{id: true}, false, "source revised: "+id)
+		d.cascade(map[string]bool{id: true}, false, "source revised: "+id)
 		v := validation{s, d, index(d.Rows), true}
 		v.seen.replaced[id] = "pending"
 		current, err := d.liveSet(v.seen)
@@ -143,12 +140,12 @@ func Stale(s local.Store, story string, ids []string, why string) error {
 			if !ok {
 				return errors.New("stale: name an existing row")
 			}
-			if err := writerDoor(d.Mode, row); err != nil {
+			if err := d.rules.writerDoor(row); err != nil {
 				return err
 			}
 			roots[id] = true
 		}
-		d.cascade(seen, roots, true, why)
+		d.cascade(roots, true, why)
 		return nil
 	})
 }

@@ -104,6 +104,47 @@ func TestLocalRecordCommandsRefuseAWorker(t *testing.T) {
 	}
 }
 
+// F-f: a session holding a free ticket keeps that ticket's record; a worker
+// marker still refuses. These rows run in node D's DoD (cmd compiles after D).
+func TestRecordFreeSession(t *testing.T) {
+	root, _ := fixture(t)
+	t.Setenv("FACTORY_STORY", "QA-1")
+	invoke(t, root, 0, "record", "start", "--story", "QA-1", "--mode", "live")
+	s, err := approvedStore(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = prepare(&s, false, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	const note = `{"rows":[{"section":"notes","fields":{"kind":"next_step","text":"ask for the build"}}]}`
+	if err = runRecord(s, recordArgs{action: "add", story: "QA-1"}, strings.NewReader(note), &out); err != nil || !strings.Contains(out.String(), "NOTE-1") {
+		t.Fatal(err, out.String())
+	}
+	if got := invoke(t, root, 0, "record", "load", "--story", "QA-1"); !strings.Contains(got, "ask for the build") {
+		t.Fatal(got)
+	}
+	if got := invoke(t, root, 1, "record", "start", "--story", "QA-1", "--mode", "live", "--route", "story"); !strings.Contains(got, "a routed record opens in a later build") {
+		t.Fatal(got)
+	}
+	if got := invoke(t, root, 1, "record", "add", "--story", "QA-2"); !strings.Contains(got, "QA-1") {
+		t.Fatal("the refusal must name this session's ticket:", got)
+	}
+	t.Setenv("FACTORY_KIND", "worker")
+	if got := invoke(t, root, 1, "record", "load", "--story", "QA-1"); !strings.Contains(got, "outside a factory launch") {
+		t.Fatal(got)
+	}
+}
+
+func TestRecordEmptyTicketIsAMarker(t *testing.T) {
+	root, _ := fixture(t)
+	t.Setenv("FACTORY_STORY", "")
+	if got := invoke(t, root, 1, "record", "load", "--story", "QA-1"); !strings.Contains(got, "outside a factory launch") {
+		t.Fatal(got)
+	}
+}
+
 func TestRecordCLIUsesOneWriter(t *testing.T) {
 	root, _ := fixture(t)
 	s, err := approvedStore(root)

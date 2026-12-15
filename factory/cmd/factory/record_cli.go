@@ -9,12 +9,14 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"factory/tools/local"
 	"factory/tools/record"
+	"factory/tools/rows"
 )
 
-const recordSyntax = "record add|revise|stale|empty|load|check|pause|resume|ask-local|answer-local --story <id>"
+const recordSyntax = "record start|add|revise|stale|empty|load|check|pause|resume --story <id>"
 const recordUsage = "factory " + recordSyntax
 
 // checkRecordArgs is the arguments' own parser, run before any project opens.
@@ -26,7 +28,7 @@ func checkRecordArgs(args []string) error {
 }
 
 type recordArgs struct {
-	action, story, stage, id, reason, section, kind string
+	action, story, stage, id, reason, section, kind, mode, route string
 }
 
 func parseRecord(args []string) (recordArgs, error) {
@@ -68,11 +70,11 @@ func recordFlags(f *flag.FlagSet, a *recordArgs) error {
 		} else {
 			f.StringVar(&a.stage, "stage", "", "")
 		}
-	case "resume", "ask-local", "answer-local":
+	case "start":
+		f.StringVar(&a.mode, "mode", "", "")
+		f.StringVar(&a.route, "route", "", "")
+	case "resume":
 		f.StringVar(&a.stage, "stage", "", "")
-		if a.action == "answer-local" {
-			f.StringVar(&a.id, "id", "", "")
-		}
 	case "load", "check":
 		if a.action == "load" {
 			f.StringVar(&a.section, "section", "", "")
@@ -88,11 +90,17 @@ func recordCommand(s local.Store, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	// F-f: a session holding a free ticket keeps the record of that ticket only.
+	if ticket := os.Getenv("FACTORY_STORY"); ticket != "" && !strings.EqualFold(ticket, a.story) {
+		return fmt.Errorf("this session holds ticket %s; use --story %s", ticket, ticket)
+	}
 	return runRecord(s, a, os.Stdin, out)
 }
 
 func runRecord(s local.Store, a recordArgs, in io.Reader, out io.Writer) error {
 	switch a.action {
+	case "start":
+		return startRecord(s, a)
 	case "add", "revise":
 		return writeRecord(s, a, in, out)
 	case "empty":
@@ -107,11 +115,22 @@ func runRecord(s local.Store, a recordArgs, in io.Reader, out io.Writer) error {
 		return record.Pause(s, a.story, a.stage, a.reason)
 	case "resume":
 		return record.Resume(s, a.story, a.stage)
-	case "ask-local", "answer-local":
-		return recordQuestion(s, a, in, out)
 	default:
 		return inspectRecord(s, a, out)
 	}
+}
+
+// startRecord opens the stage-free record of a free request (W-564PGG); a
+// routed record has no command in this tree yet.
+func startRecord(s local.Store, a recordArgs) error {
+	schema, err := rows.ReadSchema(s.Package)
+	if err != nil {
+		return err
+	}
+	if a.route != "" && a.route != schema.FreeRoute {
+		return errors.New("a routed record opens in a later build; for a free record run factory record start --story <id> --mode <m>")
+	}
+	return record.Init(s, a.story, schema.FreeRoute, "", a.mode)
 }
 
 func inspectRecord(s local.Store, a recordArgs, out io.Writer) error {

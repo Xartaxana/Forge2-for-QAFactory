@@ -11,27 +11,15 @@ import (
 	"strings"
 
 	"factory/tools/local"
+	"factory/tools/rows"
 )
 
 // No env or packet value authenticates a tool writer. A controlled empty is
-// explicitly the absence of an observation, never evidence or an answer.
-func writerDoor(mode string, row Item) error {
-	switch row.Section {
-	case "passes", "permissions":
-		if mode != "live" {
-			return fmt.Errorf("%s rows are not written in mode %s; door: stop named in the report; the gate stays", row.Section, mode)
-		}
-		return errors.New("ask the person through the trusted question writer")
-	case "critic_findings", "probes", "reason_verdicts":
-		return errors.New("the critic writes probes and critic findings; record a finding instead")
-	case "launches":
-		return errors.New("a launch is recorded only by the code that starts it")
-	case "outward_writes":
-		return errors.New("only the protected executor records outward writes")
-	case "questions", "runs", "evidence", "knowledge_writes", "exits":
-		if row.Empty == "" {
-			return errors.New("a tool writer is required; record a finding instead")
-		}
+// explicitly the absence of an observation, never evidence or an answer. The
+// sections only a tool writes are rows of record-schema.yaml (writer: tool).
+func (c *contract) writerDoor(row Item) error {
+	if c.Sections[row.Section].Writer == "tool" && row.Empty == "" {
+		return errors.New("a tool writer is required; record a finding instead")
 	}
 	return nil
 }
@@ -119,7 +107,7 @@ func availablePath(relative string) bool {
 	return true
 }
 
-func (v validation) scalar(def fieldDef, value string) bool {
+func (v validation) scalar(def rows.Field, value string) bool {
 	if !present(value) || v.s.Check(value) != nil {
 		return false
 	}
@@ -145,7 +133,7 @@ func (v validation) scalar(def fieldDef, value string) bool {
 	return false
 }
 
-func (v validation) field(row Item, key string, def fieldDef) error {
+func (v validation) field(row Item, key string, def rows.Field) error {
 	values := []string{row.Text(key)}
 	if def.Type == "list" || strings.HasPrefix(def.Type, "refs:") {
 		values = row.List(key)
@@ -162,11 +150,14 @@ func (v validation) field(row Item, key string, def fieldDef) error {
 }
 
 func (v validation) body(row Item) error {
-	if err := writerDoor(v.doc.Mode, row); err != nil {
+	if err := v.doc.rules.writerDoor(row); err != nil {
 		return err
 	}
-	stage := v.doc.rules.stages[row.Stage]
-	if !slices.Contains(stage.Required, row.Section) && !slices.Contains(stage.Optional, row.Section) {
+	if v.doc.Free() {
+		if v.doc.rules.Sections[row.Section].Prefix == "" {
+			return errors.New("unknown section; use record-schema.yaml")
+		}
+	} else if stage := v.doc.rules.stages[row.Stage]; !slices.Contains(stage.Required, row.Section) && !slices.Contains(stage.Optional, row.Section) {
 		return errors.New("use a section this stage leaves in stages.yaml")
 	}
 	if row.Empty != "" {
@@ -177,14 +168,6 @@ func (v validation) body(row Item) error {
 	}
 	if len(row.Fields) == 0 {
 		return errors.New("provide fields or an explicit empty outcome")
-	}
-	if v.doc.IsLocalLateRequirement(row) {
-		if row.Text("text") == "" || row.Text("source") == "" || row.Text("found_while") == "" {
-			return fmt.Errorf("%s: supply text, source (a live source ID) and found_while for a late requirement", row.ID)
-		}
-		if v.seen.byID[row.Supersedes].Empty != "" {
-			return errors.New("stale the empty outcome and use factory story advance to record a new requirement")
-		}
 	}
 	return v.checkContent(row)
 }

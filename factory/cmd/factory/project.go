@@ -127,9 +127,10 @@ func project(fn action, records bool) func(string, []string, io.Writer) int {
 }
 
 // New local write/inspection commands are operator-only. An empty launch field is still present.
+// A nonblank FACTORY_STORY is a free ticket, not a launch (F-f); an empty one is a marker.
 func operatorProject(fn action) func(string, []string, io.Writer) int {
 	return func(root string, args []string, out io.Writer) int {
-		if local.InLaunch() {
+		if ticket, set := os.LookupEnv("FACTORY_STORY"); local.LaunchField() != "" || set && strings.TrimSpace(ticket) == "" {
 			return report(errLaunched, nil)
 		}
 		return project(fn, false)(root, args, out)

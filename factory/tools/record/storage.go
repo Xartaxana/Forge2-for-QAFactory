@@ -69,20 +69,18 @@ func locked(s local.Store, id string, act func(storyFile) error) error {
 }
 
 func (f storyFile) checkHeader(d Story) error {
-	if d.Schema != f.rules.Schema || d.Story != f.id || d.PackageSHA256 != f.s.ApprovedDigest {
+	if d.Schema != f.rules.Schema.Schema || d.Story != f.id || d.PackageSHA256 != f.s.ApprovedDigest {
 		return errors.New("wrong record, story or package; use the original story and its approved package")
 	}
 	if d.Stages == nil || d.Rows == nil || d.Seq != len(d.Rows) || d.ApprovedPlanSeq != nil {
 		return errors.New("incomplete or inconsistent story header; no approval is supported here")
 	}
-	if d.Route != "story" && d.Route != "none" || d.Follows != "" && (d.Route != "none" || d.Follows != "story") {
-		return errors.New("name a route from routes.yaml, or use none and omit --follows")
+	// The agent-led header (follows, local checkpoints) arrives with piece 6.
+	if !d.Free() && !d.Routed() || d.Follows != "" || d.LocalCheckpoints != nil {
+		return errors.New("name a route from routes.yaml or the free route; follows and local checkpoints are not supported here")
 	}
 	if !slices.Contains(strings.Split(f.rules.Header["mode"], "|"), d.Mode) {
 		return errors.New("expected mode live, comparison or night")
-	}
-	if err := d.checkRoute(); err != nil {
-		return err
 	}
 	return d.checkStates(f.s)
 }
@@ -111,7 +109,7 @@ const storyLimit = 8 << 20
 func (f storyFile) read() (Story, error) {
 	data, err := f.s.ReadBounded(f.path, storyLimit)
 	if errors.Is(err, fs.ErrNotExist) {
-		return Story{}, errors.New("story absent; use factory story start")
+		return Story{}, errors.New("story absent; for a free record run factory record start --story <id> --mode <mode>")
 	}
 	if err != nil {
 		return Story{}, fmt.Errorf("cannot read story; restore record.yaml: %w", err)
@@ -180,7 +178,7 @@ func initialize(s local.Store, story string, d *Story) error {
 		if _, err := f.s.ReadBounded(f.path, 1); !errors.Is(err, fs.ErrNotExist) {
 			return errors.New("record exists or is inaccessible; use the existing record or a new story id")
 		}
-		d.Schema, d.Story, d.PackageSHA256 = f.rules.Schema, f.id, s.ApprovedDigest
+		d.Schema, d.Story, d.PackageSHA256 = f.rules.Schema.Schema, f.id, s.ApprovedDigest
 		d.Stages, d.Rows, d.rules = map[string]StageState{}, []Item{}, f.rules
 		return f.write(*d)
 	})
@@ -204,9 +202,6 @@ func change(s local.Store, story string, edit func(*Story) error) error {
 		d, err := f.read()
 		if err != nil {
 			return err
-		}
-		if d.LocalCheckpoints != nil && local.InLaunch() {
-			return errLaunched
 		}
 		if err := edit(&d); err != nil {
 			return err

@@ -21,24 +21,12 @@ type Story struct {
 	Stages           map[string]StageState `json:"stages"`
 	Rows             []Item                `json:"rows"`
 	rules            *contract
-	// Candidate only: move these new rows to a local plan repair rather
-	// than discarding the finding batch. Never read from or saved to disk.
-	repairFrom int
 }
 
 type StageState struct {
-	State          string          `json:"state"`
-	Since          string          `json:"since"`
-	Reason         string          `json:"reason,omitempty"`
-	LocalQuestions []LocalQuestion `json:"local_questions,omitempty"`
-}
-
-// LocalQuestion is an operator note, never a trusted answer, approval or
-// permission. Only the live local copy supports this manual handoff.
-type LocalQuestion struct {
-	ID     string `json:"id"`
-	Text   string `json:"text"`
-	Answer string `json:"answer,omitempty"`
+	State  string `json:"state"`
+	Since  string `json:"since"`
+	Reason string `json:"reason,omitempty"`
 }
 
 // Draft is the entire performer input. No ID, provenance, authority, launch
@@ -118,7 +106,7 @@ func (d Story) EmptyWords(section, kind string) string {
 	if d.rules == nil {
 		return ""
 	}
-	return d.rules.empty[section][kind]
+	return d.rules.Empty[section][kind]
 }
 
 func (d Story) Sections() []string {
@@ -134,4 +122,24 @@ func (d Story) Required(stage string) []string {
 		return nil
 	}
 	return slices.Clone(d.rules.stages[stage].Required)
+}
+
+// Free is the stage-free record of a free request: its route is the schema's
+// free_route, it names no stage and holds no stage state (W-564PGG).
+func (d Story) Free() bool {
+	return d.rules != nil && d.Route == d.rules.FreeRoute
+}
+
+// Routed is a record on a routes.yaml route.
+func (d Story) Routed() bool {
+	return d.rules != nil && d.rules.routes[d.Route] != nil
+}
+
+// IsFinal reads the last stage of this record's route from data, never a name.
+func (d Story) IsFinal(stage string) bool {
+	if !d.Routed() {
+		return false
+	}
+	list := d.rules.routes[d.Route]
+	return stage == list[len(list)-1]
 }
