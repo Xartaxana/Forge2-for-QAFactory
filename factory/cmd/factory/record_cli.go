@@ -91,7 +91,7 @@ func recordCommand(s local.Store, args []string, out io.Writer) error {
 		return err
 	}
 	// F-f: a session holding a free ticket keeps the record of that ticket only.
-	if ticket := os.Getenv("FACTORY_STORY"); ticket != "" && !strings.EqualFold(ticket, a.story) {
+	if ticket, _ := freeTicket(); ticket != "" && !strings.EqualFold(ticket, a.story) {
 		return fmt.Errorf("this session holds ticket %s; use --story %s", ticket, ticket)
 	}
 	return runRecord(s, a, os.Stdin, out)
