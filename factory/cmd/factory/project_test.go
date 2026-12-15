@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strings"
 	"testing"
@@ -218,13 +219,12 @@ func cleanCaller(t *testing.T) {
 	}
 }
 
-// sourcePackage is absolute: the fixtures change directory.
-var sourcePackage, _ = filepath.Abs("../..")
-
 // hostUnproven is the free row's host-control line, read from the package data (AR-1).
 func hostUnproven(t *testing.T) string {
 	t.Helper()
-	items, err := rows.ReadAssignments(sourcePackage)
+	// the fixtures change directory, so the package path is taken from the test's own file
+	_, file, _, _ := runtime.Caller(0)
+	items, err := rows.ReadAssignments(filepath.Join(filepath.Dir(file), "..", ".."))
 	free, found := rows.FindAssignment(items, "free", "")
 	if err != nil || !found || free.HostUnproven == "" {
 		t.Fatalf("free row: %v %v", found, err)

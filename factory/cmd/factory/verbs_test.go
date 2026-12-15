@@ -10,7 +10,7 @@ import (
 	"factory/tools/rows"
 )
 
-var verbPattern = regexp.MustCompile("(?:^|[^/.\\w-])factory ([a-z_]+)(?: ([a-z_]+))?")
+var verbPattern = regexp.MustCompile(`(?:^|[^/.\w-])factory ([a-z_]+)(?: ([a-z_]+))?`)
 
 // Expected from: START and the free row name only shipped verbs (g3 finding 1, g4 finding 1): every
 // `factory <word> [<word>]` they print is a command of the table and, when a verb, a word of its usage.
@@ -28,9 +28,7 @@ func TestNamedVerbsAreShipped(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, span := range regexp.MustCompile("`[^`]+`").FindAllString(string(start), -1) {
-		texts = append(texts, span)
-	}
+	texts = append(texts, regexp.MustCompile(`\x60[^\x60]+\x60`).FindAllString(string(start), -1)...)
 	usages := map[string]string{}
 	for _, c := range commands() {
 		usages[c.name] = c.usage
