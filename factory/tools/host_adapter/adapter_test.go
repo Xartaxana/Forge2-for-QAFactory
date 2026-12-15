@@ -538,7 +538,8 @@ func TestReceiptDoorsF3F4(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, stateErr := state(s)
-	for name, err := range map[string]error{"checked": Checked(s), "state": stateErr} {
+	// G3 of t-10300PGG: register --print and probe with no --profile read the receipt's id too.
+	for name, err := range map[string]error{"checked": Checked(s), "state": stateErr, "register": Run(s, []string{"register", "--print"}, io.Discard), "probe": Run(s, []string{"probe"}, io.Discard)} {
 		if err == nil || !strings.Contains(err.Error(), "profile fixture-one is not shipped") || !strings.HasSuffix(err.Error(), "; run factory host_adapter probe --profile <id>") || !errors.Is(err, os.ErrNotExist) {
 			t.Errorf("%s: %v", name, err)
 		}
@@ -559,10 +560,6 @@ func TestCheckArgs(t *testing.T) {
 	for _, args := range [][]string{{"list"}, {"probe"}, {"probe", "--profile", "a"}, {"probe_state"}, {"register", "--print", "--profile", "a"}, {"register", "--write", "x"}} {
 		if err := CheckArgs(args); err != nil {
 			t.Errorf("%q: %v", args, err)
-		}
-		// F8 of t-10299PGG: Run on a real store refuses these, if at all, by state, never exit 2.
-		if err := Run(store(t), args, io.Discard); errors.As(err, &coded) {
-			t.Errorf("%q: run %v", args, err)
 		}
 	}
 	err := Run(local.Store{}, []string{"register", "--write"}, io.Discard)

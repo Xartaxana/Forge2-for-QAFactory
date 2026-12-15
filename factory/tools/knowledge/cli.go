@@ -215,6 +215,19 @@ func fieldList(row keyRule) string {
 	return strings.Join(row.Fields, ", ")
 }
 
+// notTaken names the move that works for a key the session may set (G2 of t-10300PGG:
+// a key with no fields or a refused place got a door to fields that do not exist).
+// The value is not echoed: it may be a secret, and get redacts it too.
+func notTaken(row keyRule, key, value string) error {
+	switch {
+	case key != row.Key && len(row.Fields) == 0:
+		return fmt.Errorf("%s takes no field: set %s --value <value>", row.Key, row.Key)
+	case row.PlacePrefix != "" && strings.HasPrefix(value, row.PlacePrefix):
+		return fmt.Errorf("the place after %s must be a folder inside the project: set %s --value %s<folder>", row.PlacePrefix, row.Key, row.PlacePrefix)
+	}
+	return fmt.Errorf("%s is not a field or value that %s takes (fields: %s); set one of them, or knowledge add it as a note", inline(key), row.Key, fieldList(row))
+}
+
 func runSet(s local.Store, key string, m map[string]string, out io.Writer) error {
 	defaults(m, "--by", "session")
 	if err := valid(s, key, m["--value"], m["--source"], m["--by"]); err != nil {
@@ -237,7 +250,7 @@ func runSet(s local.Store, key string, m map[string]string, out io.Writer) error
 		return fmt.Errorf("%s; work goes on with the default: %s", personOnly(row.Key), row.Absent)
 	} else {
 		// F1 of t-10299PGG: a key the session may set must not be called person-only.
-		return fmt.Errorf("%s is not a field or value that %s takes (fields: %s); set one of them, or knowledge add it as a note", inline(key), row.Key, fieldList(row))
+		return notTaken(row, key, e.Text)
 	}
 	id, err := add(s, e)
 	if err != nil {
