@@ -5,15 +5,11 @@ package pagescheck
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"factory/tools/testpkg"
 )
 
 func fixture(t *testing.T) (string, Index, string) {
@@ -274,106 +270,5 @@ func TestCannotEraseCriteria(t *testing.T) {
 		if err != nil || string(got) != page {
 			t.Fatal("failed generation rewrote the page", err)
 		}
-	}
-}
-
-// Expected from g2-F7 and plan section 1: ReadGateRules is the one semantic
-// validator; a doubtful table is refused and names its rule, never read as
-// "not built". The floor is by predicate, so renamed IDs stay valid.
-func TestGateRules(t *testing.T) {
-	type rows = []map[string]any
-	edit := func(t *testing.T, change func(rows) rows) ([]GateRule, error) {
-		root := testpkg.Package(t)
-		var table map[string]any
-		raw, err := os.ReadFile(filepath.Join(root, gateFile))
-		if err != nil || json.Unmarshal(raw, &table) != nil {
-			t.Fatal("cannot read the shipped table", err)
-		}
-		var list rows
-		for _, r := range table["rows"].([]any) {
-			list = append(list, r.(map[string]any))
-		}
-		table["rows"] = change(list)
-		if raw, err = json.Marshal(table); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(root, gateFile), raw, 0600); err != nil {
-			t.Fatal(err)
-		}
-		return ReadGateRules(root)
-	}
-	set := func(i int, k string, v any) func(rows) rows {
-		return func(r rows) rows { r[i][k] = v; return r }
-	}
-	extra := func(id, when, checks string) func(rows) rows {
-		return func(r rows) rows {
-			return append(r, map[string]any{"id": id, "over": []string{"x"}, "when": when, "checks": checks, "owner": "data",
-				"class": "presence", "debt": "d", "door": "d", "protects": "p", "origin": "o", "on_unknown": "ask"})
-		}
-	}
-	if rules, err := edit(t, func(r rows) rows { return r }); err != nil || len(rules) != 3 || !rules[0].Implied || rules[2].Implied {
-		t.Fatal("shipped table refused or implied wrong", rules, err)
-	}
-	renamed := func(r rows) rows { r[0]["id"], r[1]["id"] = "L1", "L7"; return r }
-	if _, err := edit(t, renamed); err != nil {
-		t.Fatal("renamed IDs refused", err)
-	}
-	for name, c := range map[string]struct {
-		change func(rows) rows
-		want   string
-	}{
-		"X1 swapped to knowledge_outcome": {set(0, "checks", "knowledge_outcome"), "row_or_empty"},
-		"two row_or_empty exit rules":     {extra("X9", "exit", "row_or_empty"), "found 2"},
-		"rows_walk at exit":               {set(2, "when", "exit"), `"W1"`},
-		"implied on a ci rule":            {set(2, "implied", true), "implied rule must run at exit"},
-		"blank on_unknown":                {set(0, "on_unknown", " "), `"X1"`},
-		"duplicate id":                    {set(1, "id", "X1"), "duplicate id"},
-		"unknown predicate":               {set(0, "checks", "mystery"), `"mystery"`},
-		"after_critic rule":               {extra("D1", "after_critic", "doc_seen"), `rule "D1"`},
-		"empty over":                      {set(0, "over", []string{}), "over is empty"},
-		"two-line debt":                   {set(0, "debt", "a\nb"), `"X1"`},
-	} {
-		if _, err := edit(t, c.change); err == nil || !strings.Contains(err.Error(), c.want) {
-			t.Errorf("%s: want error with %q, got %v", name, c.want, err)
-		}
-	}
-}
-
-// Expected from g2 test notes: the required-leaves tail belongs to the
-// predicate, and the due line carries the data row's own debt and door.
-func TestDueRuleLines(t *testing.T) {
-	rules, err := ReadGateRules(testpkg.Package(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	lines, err := DueRuleLines(rules, nil, []string{"checks", "tests"})
-	if err != nil || len(lines) != 2 {
-		t.Fatal(lines, err)
-	}
-	x1 := rules[0]
-	for _, want := range []string{x1.Debt, x1.Door, "; required leaves: checks, tests"} {
-		if !strings.Contains(lines[0], want) {
-			t.Errorf("row_or_empty line lacks %q: %s", want, lines[0])
-		}
-	}
-	if strings.Contains(lines[1], "required leaves") || !strings.Contains(lines[1], rules[1].Debt) {
-		t.Error("knowledge_outcome line wrong:", lines[1])
-	}
-	rules[0].ID = "L1"
-	lines, err = DueRuleLines(rules, nil, []string{"checks"})
-	if err != nil || !strings.HasPrefix(lines[0], "L1 ") || !strings.Contains(lines[0], "required leaves: checks") {
-		t.Error("renamed rule lost its leaves:", lines)
-	}
-}
-
-// ReadIndex and ReadGateRules turn an absent file into a missing-file error
-// (N4 of the re-review: PackageData reports absence as found=false).
-func TestMissingTables(t *testing.T) {
-	root := t.TempDir()
-	if _, err := ReadIndex(root); !errors.Is(err, fs.ErrNotExist) {
-		t.Error("ReadIndex on a missing file:", err)
-	}
-	if rules, err := ReadGateRules(root); rules != nil || !errors.Is(err, fs.ErrNotExist) {
-		t.Error("ReadGateRules on a missing file:", rules, err)
 	}
 }

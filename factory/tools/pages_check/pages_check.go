@@ -53,12 +53,12 @@ func ReadIndex(root string) (result Index, resultErr error) {
 			resultErr = closeErr
 		}
 	}()
-	found, err := local.PackageData(r, "data/craft-pages.yaml", &index)
-	if err == nil && !found {
-		err = fmt.Errorf("data/craft-pages.yaml: %w", fs.ErrNotExist)
-	}
+	b, err := r.ReadFile("data/craft-pages.yaml")
 	if err != nil {
 		return index, err
+	}
+	if err = local.DecodeJSON(b, &index); err != nil {
+		return index, fmt.Errorf("data/craft-pages.yaml: %w", err)
 	}
 	return index, nil
 }

@@ -147,7 +147,10 @@ func listAll(s local.Store, out io.Writer) error {
 		return err
 	}
 	value := string(b)
-	_, err = fmt.Fprintln(out, s.RedactText(value))
+	if s.Redact != nil {
+		value = s.Redact(value)
+	}
+	_, err = fmt.Fprintln(out, value)
 	return err
 }
 
@@ -198,7 +201,10 @@ func runGet(s local.Store, key string, m map[string]string, out io.Writer) error
 		return err
 	}
 	value := renderValue(d, row, key, m["--area"])
-	_, err = fmt.Fprintln(out, s.RedactText(value))
+	if s.Redact != nil {
+		value = s.Redact(value)
+	}
+	_, err = fmt.Fprintln(out, value)
 	return err
 }
 

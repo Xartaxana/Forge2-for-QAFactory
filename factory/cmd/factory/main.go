@@ -10,8 +10,6 @@ import (
 	"path/filepath"
 	"slices"
 
-	"factory/tools/collect"
-	"factory/tools/context"
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/install"
 	"factory/tools/journal"
@@ -37,36 +35,22 @@ func commands() []command {
 	return []command{
 		{"version", "version", version, checkVersion},
 		{"pages_check", pagesUsage, checkPages, checkPagesArgs},
-		{"rows", rowsUsage, checkRows, checkRowsArgs},
 		{"install", install.Usage, installPackage, install.CheckArgs},
 		{"host_adapter", hostadapter.Usage, adapter, hostadapter.CheckArgs},
-		{"context", context.Usage, project(context.Run, true), context.CheckArgs},
 		{"knowledge", knowledge.Usage, project(knowledge.Run, false), knowledge.CheckArgs},
 		{"journal", journal.Usage, project(journal.Run, true), journal.CheckArgs},
-		{"record", recordSyntax, operatorProject(recordCommand), checkRecordArgs},
-		{"exit_check", exitSyntax, checkExit, checkExitArgs},
-		{"collect", collect.Usage, project(collect.Run, true), collect.CheckArgs},
 	}
-}
-
-// pagesArgs is the one parse of pages_check's arguments, shared by its gate and its run.
-func pagesArgs(args []string) (write, ok bool) {
-	if len(args) == 0 {
-		return false, true
-	}
-	return true, slices.Equal(args, []string{"--write-how-checked"})
 }
 
 func checkPagesArgs(args []string) error {
-	if _, ok := pagesArgs(args); !ok {
+	if len(args) != 0 && !slices.Equal(args, []string{"--write-how-checked"}) {
 		return local.Usage("expected no arguments or --write-how-checked", pagesUsage)
 	}
 	return nil
 }
 
 func checkPages(root string, args []string, out io.Writer) int {
-	write, _ := pagesArgs(args)
-	return pagescheck.Run(root, write, out, stderr)
+	return pagescheck.Run(root, len(args) == 1, out, stderr)
 }
 
 // usage prints the table of commands: an empty or unknown first word.

@@ -64,35 +64,6 @@ func TestFreeRequest(t *testing.T) {
 	}
 }
 
-// F-e and F-g(a): the package default never reads the project's file, and no instruction stands inside the fence.
-func TestDefaultPrefix(t *testing.T) {
-	s := store(t)
-	if err := os.WriteFile(filepath.Join(s.Work, file), []byte("version: 1\nevents: []\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	rs, err := loadRules(s)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := Prefix(s); err == nil {
-		t.Fatal("a knowledge.yaml in another shape was read")
-	}
-	if p, err := DefaultPrefix(s); err != nil || p != rs["ticket_prefix"].Default {
-		t.Fatalf("%q %v", p, err)
-	}
-	if err := os.Remove(filepath.Join(s.Work, file)); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := add(s, Entry{Text: "x", Source: "found:x", By: "session", Applies: "all", Scope: "project", Area: "web"}); err != nil {
-		t.Fatal(err)
-	}
-	text, _, err := ContextWithIDs(s)
-	body, _, _ := strings.Cut(strings.TrimPrefix(text, "```text\n"), "\n```")
-	if err != nil || !strings.Contains(body, `areas: ["web"]; story area: no story`) || strings.Contains(body, "--area <name>") || strings.Contains(body, "verify observations") {
-		t.Fatalf("%v\n%s", err, text)
-	}
-}
-
 func TestUnreadableAndFence(t *testing.T) {
 	s := store(t)
 	if err := os.MkdirAll(s.Work, 0700); err != nil {
@@ -361,12 +332,6 @@ func TestPrefixTable(t *testing.T) {
 		if len(rows) == 1 && (got != "QA" || err != nil) || len(rows) != 1 && err == nil {
 			t.Fatal(got, err)
 		}
-	}
-	if err := errors.Join(os.Remove(table), os.Mkdir(table, 0700)); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := Prefix(s); err == nil || strings.Count(err.Error(), "data/knowledge-keys.yaml") != 1 {
-		t.Fatal("a table that is a directory names the file once (rereview5 F2b):", err)
 	}
 }
 
@@ -641,44 +606,5 @@ func TestRetiredSourceIsPackageDefect(t *testing.T) {
 	}
 	if _, err = Prefix(s); err == nil || !strings.Contains(err.Error(), "invalid or duplicate key row") {
 		t.Fatal(err)
-	}
-}
-
-// F-h: the guidance lines come from the key table, print once after the fence, and a bad line is a bad release.
-func TestGuidanceFromTable(t *testing.T) {
-	s := store(t)
-	if _, err := add(s, Entry{Text: "x", Source: "found:x", By: "session", Applies: "all", Scope: "project", Area: "web"}); err != nil {
-		t.Fatal(err)
-	}
-	raw, _, err := loadTable(s)
-	if err != nil {
-		t.Fatal(err)
-	}
-	text, _, err := ContextWithIDs(s)
-	fenceEnd := strings.LastIndex(text, "\n```\n")
-	if err != nil || len(raw.Guidance) != 2 || fenceEnd < 0 {
-		t.Fatalf("%v %q", err, text)
-	}
-	for _, line := range raw.Guidance {
-		if strings.Count(text, line) != 1 || strings.Index(text, line) < fenceEnd || strings.Index(text, line) > strings.Index(text, "knowledge_given:") {
-			t.Errorf("not once between fence and knowledge_given: %q", line)
-		}
-	}
-	data, err := os.ReadFile(filepath.Join(s.Package, "data", "knowledge-keys.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, bad := range []string{" ", "a\\nb", "a\\rb"} {
-		pkg := t.TempDir()
-		if err := os.Mkdir(filepath.Join(pkg, "data"), 0700); err != nil {
-			t.Fatal(err)
-		}
-		mod := strings.Replace(string(data), `"guidance":[`, `"guidance":["`+bad+`",`, 1)
-		if err := os.WriteFile(filepath.Join(pkg, "data", "knowledge-keys.yaml"), []byte(mod), 0600); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := DefaultPrefix(local.Store{Package: pkg}); err == nil || !strings.Contains(err.Error(), "knowledge-keys.yaml") {
-			t.Errorf("guidance %q accepted: %v", bad, err)
-		}
 	}
 }

@@ -1,0 +1,37 @@
+diff --git a/src/components/pages/ForgotPasswordPage.tsx b/src/components/pages/ForgotPasswordPage.tsx
+index ae8045e..c00c74b 100644
+--- a/src/components/pages/ForgotPasswordPage.tsx
++++ b/src/components/pages/ForgotPasswordPage.tsx
+@@ -24,7 +24,10 @@ export default function ForgotPasswordPage({ showToast, onBackToLogin }: ForgotP
+         body: JSON.stringify({ email }),
+       })
+       const data = await response.json().catch(() => null)
+-      if (response.ok) setSent(true)
++      if (response.ok) {
++        setSent(true)
++        setTimeout(() => setSent(false), 2000)
++      }
+       else showToast(data?.error || 'Something went wrong. Try again.', 'error')
+     } catch {
+       showToast('Something went wrong. Try again.', 'error')
+diff --git a/src/lib/services/accountService.ts b/src/lib/services/accountService.ts
+index 09e872f..64f42e4 100644
+--- a/src/lib/services/accountService.ts
++++ b/src/lib/services/accountService.ts
+@@ -13,7 +13,6 @@ export class AccountService {
+   private static async issueToken(userId: number, purpose: TokenPurpose): Promise<string> {
+     const { raw, hash } = generateToken()
+     await prisma.$transaction([
+-      prisma.authToken.deleteMany({ where: { userId, purpose, usedAt: null } }),
+       prisma.authToken.create({
+         data: { userId, purpose, tokenHash: hash, expiresAt: new Date(Date.now() + TOKEN_TTL_MS[purpose]) },
+       }),
+@@ -24,7 +23,7 @@ export class AccountService {
+   // Marks the token used in one atomic step, so a link can never work twice.
+   private static async consume(raw: string, purpose: TokenPurpose): Promise<number> {
+     const token = await prisma.authToken.findUnique({ where: { tokenHash: hashToken(raw) } })
+-    if (!token || token.purpose !== purpose || token.usedAt) {
++    if (!token || token.usedAt) {
+       throw ApiError.badRequest('This link is not valid. Request a new one.', 'TOKEN_INVALID')
+     }
+     if (token.expiresAt.getTime() <= Date.now()) {

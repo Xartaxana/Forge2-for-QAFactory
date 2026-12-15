@@ -1,0 +1,34 @@
+{
+ "c1-a": {
+  "X": "u1-free+factory",
+  "Y": "u1-free"
+ },
+ "c1-b": {
+  "X": "u1-free",
+  "Y": "u1-free+factory"
+ },
+ "c2-a": {
+  "X": "u2-free+factory",
+  "Y": "u2-free"
+ },
+ "c2-b": {
+  "X": "u2-free",
+  "Y": "u2-free+factory"
+ },
+ "twin-a": {
+  "X": "u1-free",
+  "Y": "u1-free"
+ },
+ "twin-b": {
+  "X": "u1-free",
+  "Y": "u1-free"
+ },
+ "build-a": {
+  "X": "u2-free+factory@other-build",
+  "Y": "u2-free+factory"
+ },
+ "build-b": {
+  "X": "u2-free+factory",
+  "Y": "u2-free+factory@other-build"
+ }
+}
