@@ -20,3 +20,5 @@
 | u3s1 | free | Q4 once fixed, is it fine that any new request cancels the user's earlier link | older-link.md |
 | u3s1 | free+factory | Q1 should sessions signed in with the old password end after a reset | other.md |
 | u3s1 | free+factory | Q2 confirm a verification link must not be accepted as a reset link (and the reverse) | link-kinds.md |
+| u3s2 | free+factory | Q1 should a reset sign out existing sessions | other.md |
+| u3s2 | free+factory | Q2 same replacement rule for the e-mail verification link | other-links.md |
