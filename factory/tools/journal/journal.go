@@ -174,7 +174,7 @@ func safeEnd(s local.Store, e event) bool {
 	return validID(e.Request, "r-") || e.Request == "none"
 }
 
-func safeTicket(s local.Store, id string) bool { return validTicket(id) == nil && s.Check(id) == nil }
+func safeTicket(s local.Store, id string) bool { return ValidTicket(id) == nil && s.Check(id) == nil }
 
 func appendEvent(s local.Store, e event) error {
 	if strings.HasPrefix(s.Session, "printed:") || !safeEvent(s, e) {

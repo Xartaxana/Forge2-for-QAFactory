@@ -116,17 +116,17 @@ func refused(t *testing.T, err error, want string) {
 // story folder could not be made for; finding 3 and 11 refusals at their edges.
 func TestTicketNamesAndRefileEdges(t *testing.T) {
 	for _, id := range []string{"PROJ-4.", "PROJ-4 ", "CON", "con.txt", "CON .x", "LPT1", "com9", "COM\u00b9", "LPT\u00b3", "com\u00b2.txt"} {
-		if validTicket(id) == nil {
+		if ValidTicket(id) == nil {
 			t.Errorf("%q accepted", id)
 		}
 	}
 	for _, id := range []string{"PROJ-4", "CONSOLE", "COM0", "CON-1", "a.b", strings.Repeat("n", 64)} {
-		if err := validTicket(id); err != nil {
+		if err := ValidTicket(id); err != nil {
 			t.Errorf("%q refused: %v", id, err)
 		}
 	}
 	for _, id := range []string{"", strings.Repeat("n", 65), "..", "a/b", "a\xffb", "a\x01"} {
-		if validTicket(id) == nil {
+		if ValidTicket(id) == nil {
 			t.Errorf("%q accepted", id)
 		}
 	}
@@ -380,37 +380,58 @@ func TestStartRefileAndPath(t *testing.T) {
 	}
 }
 
+// One world: starts racing refiles over a store holding a story folder. Numbers are unique and none
+// falls on the folder's reservation (local-07); the refiled request ends on its last refile.
 func TestConcurrentNumbersAndReservation(t *testing.T) {
 	t.Parallel()
 	s := store(t)
+	s.Wait = 5 * time.Second
 	if err := os.MkdirAll(filepath.Join(s.Work, "stories", "local-07"), 0700); err != nil {
 		t.Fatal(err)
 	}
+	r := mustStart(t, s, "")
+	if r.Ticket != "LOCAL-8" {
+		t.Fatal(r.Ticket)
+	}
 	const count = 8
-	results := make(chan Request, count)
-	errs := make(chan error, count)
 	var wg sync.WaitGroup
+	errs := make(chan error, count*2)
 	for i := 0; i < count; i++ {
-		wg.Add(1)
-		go func() { defer wg.Done(); r, err := Start(s, ""); results <- r; errs <- err }()
+		wg.Add(2)
+		go func() { defer wg.Done(); _, err := Start(s, ""); errs <- err }()
+		go func(n int) {
+			defer wg.Done()
+			_, err := refile(s, r.ID, fmt.Sprintf("LOCAL-%d", 100+n), "", true, false)
+			errs <- err
+		}(i)
 	}
 	wg.Wait()
-	close(results)
 	close(errs)
 	for err := range errs {
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
-	seen := map[string]bool{}
-	for r := range results {
-		if seen[r.Ticket] {
-			t.Fatal(r)
-		}
-		seen[r.Ticket] = true
+	events, err := read(s)
+	if err != nil || len(events) != 1+2*count {
+		t.Fatal(len(events), err)
 	}
-	if len(seen) != count || !seen["LOCAL-8"] || !seen["LOCAL-15"] {
-		t.Fatal(seen)
+	seen := map[string]bool{}
+	last := ""
+	for _, e := range events {
+		if e.Kind == "free_start" {
+			if seen[e.Ticket] || e.Ticket == "LOCAL-7" {
+				t.Fatal("duplicate or reserved", e.Ticket)
+			}
+			seen[e.Ticket] = true
+		}
+		if e.Kind == "free_refile" && e.Request == r.ID {
+			last = e.Ticket
+		}
+	}
+	current, err := ReadRequest(s, r.ID)
+	if err != nil || len(seen) != count+1 || current.Ticket != last {
+		t.Fatal(current, last, err)
 	}
 	mustStart(t, s, "local-00018446744073709551616")
 	if next := mustStart(t, s, ""); next.Ticket != "LOCAL-18446744073709551617" {
@@ -418,6 +439,69 @@ func TestConcurrentNumbersAndReservation(t *testing.T) {
 	}
 	if _, err := Start(s, "a"+string([]byte{0xff})); err == nil || !strings.Contains(err.Error(), "0xff") {
 		t.Fatal(err)
+	}
+}
+
+func journalText(t *testing.T, s local.Store) string {
+	t.Helper()
+	b, err := s.Read(journalPath)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// g2-F2: a held name at the 64-byte edge does not lock out assigned starts; no fitting number
+// refuses with the door; an empty prefix refuses with the door (F-e). Journal bytes stay unchanged.
+func TestTicketNumbersAtLimit(t *testing.T) {
+	long := "LOCAL-" + strings.Repeat("9", 58)
+	almost := "LOCAL-" + strings.Repeat("9", 57) + "8"
+	folder := func(t *testing.T, s local.Store, names ...string) {
+		for _, n := range names {
+			if err := os.MkdirAll(filepath.Join(s.Work, "stories", n), 0700); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	for _, c := range []struct {
+		name  string
+		setup func(*testing.T, local.Store)
+		want  string
+	}{
+		{"named", func(t *testing.T, s local.Store) { mustStart(t, s, long) }, "LOCAL-1"},
+		{"folder", func(t *testing.T, s local.Store) { folder(t, s, long) }, "LOCAL-1"},
+		{"refile", func(t *testing.T, s local.Store) {
+			r := mustStart(t, s, "A")
+			if _, err := refile(s, r.ID, long, "", true, false); err != nil {
+				t.Fatal(err)
+			}
+		}, "LOCAL-1"},
+		{"almost", func(t *testing.T, s local.Store) { folder(t, s, almost) }, long},
+		{"none fits", func(t *testing.T, s local.Store) { folder(t, s, almost, long) }, ""},
+	} {
+		s := store(t)
+		c.setup(t, s)
+		before := journalText(t, s)
+		r, err := Start(s, "")
+		if c.want == "" {
+			after := journalText(t, s)
+			if err == nil || !strings.Contains(err.Error(), "name a ticket with --story") || after != before {
+				t.Errorf("%s: %v", c.name, err)
+			}
+		} else if err != nil || r.Ticket != c.want {
+			t.Errorf("%s: %v %v", c.name, r.Ticket, err)
+		}
+	}
+	s := store(t)
+	_, err := Start(s, long+"9")
+	refused(t, err, "at most 64 bytes")
+	s.Prefix = ""
+	before := journalText(t, s)
+	_, err = Start(s, "")
+	after := journalText(t, s)
+	refused(t, err, "name a ticket with --story")
+	if after != before {
+		t.Fatal("empty prefix wrote")
 	}
 }
 
@@ -612,57 +696,6 @@ func TestInvalidWriterIdentity(t *testing.T) {
 	data, err := s.Read(journalPath)
 	if err != nil || bytes.Count(data, []byte("\n")) != 1 {
 		t.Fatal(err)
-	}
-}
-
-func TestConcurrentRefileAndStart(t *testing.T) {
-	t.Parallel()
-	s := store(t)
-	s.Wait = 5 * time.Second
-	r := mustStart(t, s, "")
-	const count = 10
-	var wg sync.WaitGroup
-	errs := make(chan error, count*2)
-	for i := 0; i < count; i++ {
-		wg.Add(2)
-		go func() { defer wg.Done(); _, err := Start(s, ""); errs <- err }()
-		go func(n int) {
-			defer wg.Done()
-			_, err := refile(s, r.ID, fmt.Sprintf("LOCAL-%d", 100+n), "", true, false)
-			errs <- err
-		}(i)
-	}
-	wg.Wait()
-	close(errs)
-	for err := range errs {
-		if err != nil {
-			t.Fatal(err)
-		}
-	}
-	events, err := read(s)
-	if err != nil || len(events) != 1+2*count {
-		t.Fatal(len(events), err)
-	}
-	seen := map[string]bool{}
-	last := ""
-	for _, e := range events {
-		if e.Kind == "free_start" {
-			if seen[e.Ticket] {
-				t.Fatal("duplicate", e.Ticket)
-			}
-			seen[e.Ticket] = true
-		}
-		if e.Kind == "free_refile" && e.Request == r.ID {
-			last = e.Ticket
-		}
-	}
-	current, err := ReadRequest(s, r.ID)
-	if err != nil || len(seen) != count+1 || current.Ticket != last {
-		t.Fatal(current, last, err)
-	}
-	next := mustStart(t, s, "")
-	if seen[next.Ticket] {
-		t.Fatal("reused", next.Ticket)
 	}
 }
 
