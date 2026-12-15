@@ -404,7 +404,7 @@ func ContextWithIDs(s local.Store) (string, []string, error) {
 			areas[e.Area] = true
 		}
 		if e.Key != "" {
-			lines = append(lines, inline(e.Key)+": "+valueClause(s, d.rules.lookup(e.Key), e))
+			lines = append(lines, inline(e.Key)+": "+e.clause())
 			continue
 		}
 		b, err := json.Marshal(e)

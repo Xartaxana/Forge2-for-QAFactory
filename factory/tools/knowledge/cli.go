@@ -200,17 +200,13 @@ func runGet(s local.Store, key string, m map[string]string, out io.Writer) error
 	if err != nil {
 		return err
 	}
-	value := renderValue(s, d, row, key, m["--area"])
+	value := renderValue(d, row, key, m["--area"])
 	if s.Redact != nil {
 		value = s.Redact(value)
 	}
 	_, err = fmt.Fprintln(out, value)
 	return err
 }
-
-// placeRule is why a local name is not a folder inside the project: localPlace's
-// and projectPlace's refusals, said once for both place texts (Q2 of t-10302PGG).
-const placeRule = ` (no file or link on the way, no \ or :, no name ending in a dot or space, no device name)`
 
 func fieldList(row keyRule) string {
 	if len(row.Fields) == 0 {
@@ -225,13 +221,8 @@ func fieldList(row keyRule) string {
 // The value is not echoed: it may be a secret, and get redacts it too.
 func notTaken(row keyRule, key, value string) error {
 	switch {
-	case row.Source == "person_outside_roots":
-		// H1, Q1 of t-10302PGG: every refused set of such a key gets the in-project move and the person's road.
-		return fmt.Errorf("%s must be a folder inside the project: set %s --value <folder>%s; %s; work goes on with the default: %s", row.Key, row.Key, placeRule, personOnly("a place outside the project"), row.Absent)
 	case key != row.Key && len(row.Fields) == 0:
 		return fmt.Errorf("%s takes no field: set %s --value <value>", row.Key, row.Key)
-	case row.PlacePrefix != "" && strings.HasPrefix(value, row.PlacePrefix):
-		return fmt.Errorf("the place after %s must be a folder inside the project: set %s --value %s<folder>%s", row.PlacePrefix, row.Key, row.PlacePrefix, placeRule)
 	}
 	return fmt.Errorf("%s is not a field or value that %s takes (fields: %s); set one of them, or knowledge add it as a note", inline(key), row.Key, fieldList(row))
 }
@@ -252,9 +243,9 @@ func runSet(s local.Store, key string, m map[string]string, out io.Writer) error
 	e := Entry{Text: m["--value"], Source: m["--source"], By: m["--by"], Applies: "all", Scope: "project", Area: m["--area"]}
 	if row.Key == "" {
 		e.Text = key + ": " + e.Text
-	} else if row.permits(key, e.Text, func(place string) bool { return projectPlace(s, place) }) {
+	} else if row.permits(key, e.Text) {
 		e.Key = key
-	} else if row.Source == "person" {
+	} else if row.Source == "person" || row.placeValue(e.Text) {
 		return fmt.Errorf("%s; work goes on with the default: %s", personOnly(row.Key), row.Absent)
 	} else {
 		// F1 of t-10299PGG: a key the session may set must not be called person-only.
