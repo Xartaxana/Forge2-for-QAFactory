@@ -27,7 +27,7 @@ def row(arm_dir):
     work = json.load(open(os.path.join(arm_dir, "prepare.json"), encoding="utf-8"))["work"]
     out = {"run": run["run"], "wall_s": run["wall_s"], "turns": run["turns"], "cost": (run.get("harness_cost") or {}).get("amount"),
            "status": run["status"], "leak": run["leak"]}
-    raw_calls, last_text, segments = collections.Counter(), "", 0
+    raw_calls, last_text, segments, durs, texts = collections.Counter(), "", 0, [], []
     for raw in sorted(glob.glob(os.path.join(arm_dir, "harness", "raw-*.jsonl"))):
         segments += 1
         for d in lines(raw):
@@ -38,7 +38,11 @@ def row(arm_dir):
                         raw_calls[" ".join(x for x in m.groups() if x)] += 1
             if d.get("type") == "result":
                 last_text = d.get("result") or ""
+                texts.append(last_text)
+                durs.append(round((d.get("duration_ms") or 0) / 1000, 1))
     out["segments"] = segments
+    # wall_s of run.json also counts the wait for a background command's time limit; the results' own durations do not
+    out["result_s"] = durs
     o = os.path.join(work, "out")
     out["bugs"] = sorted(os.listdir(os.path.join(o, "bugs"))) if os.path.isdir(os.path.join(o, "bugs")) else []
     out["evidence_files"] = len(os.listdir(os.path.join(o, "evidence"))) if os.path.isdir(os.path.join(o, "evidence")) else 0
@@ -60,7 +64,7 @@ def row(arm_dir):
         "knowledge_added": [k.get("text") for k in rec.get("knowledge_added", [])],
         "gaps": [g for g in done.get("gaps", []) if isinstance(g, dict) and g.get("gap") not in (None, "none")] if isinstance(done.get("gaps"), list) else None,
         "hook_fired": len(hooks), "hook_sent_back": sum(1 for h in hooks if h.get("status") in ("owed", "no-start") and h.get("returns", 0) < 2),
-        "handed": rec.get("handed"), "block_in_last_message": "HAND-OVER " in last_text,
+        "handed": rec.get("handed"), "block_in_a_final_message": any("HAND-OVER " in t for t in texts),
         "checks": [{k: c.get(k) for k in ("round", "status", "lines", "verdicts", "dropped", "missing", "cost", "wall_s")} for c in rec.get("check_rows", [])],
         "open_findings": len(rec.get("open_findings", [])),
     }
