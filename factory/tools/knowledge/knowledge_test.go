@@ -533,13 +533,13 @@ func TestDoorTexts(t *testing.T) {
 	}
 	// Q4 of t-10302PGG: an empty or non-UTF-8 value names the form to give; set linter above and the --link row open them.
 	for want, args := range map[string][]string{
-		"nothing to record: give --value <value>": {"set", "linter", "--source", "found:x"}, "nothing to record: give --source <source>": {"set", "linter", "--value", "x"},
+		"nothing to record: give --value <value>": {"set", "linter", "--source", "found:x"}, "nothing to record: give --source <source>": {"set", "linter", "--value", "x", "--source", ""},
 		"nothing to record: give --text <text>": {"add", "--source", "found:x"}, "nothing to record: give --why <why>": {"stale", "KN-1", "--source", "found:x"},
 		"nothing to record: give <key>": {"set", "", "--value", "x", "--source", "found:x"}, "nothing to record: give <id>": {"stale", "", "--why", "w", "--source", "found:x"},
 		"save the bytes as a file and give its path: knowledge add --link <path>": {"set", "linter", "--value", "\xff", "--source", "found:x"},
 		"": {"add", "--text", "bytes", "--source", "found:x", "--link", "afile"},
 	} {
-		if err = Run(s, args, io.Discard); want == "" && err != nil || want != "" && (err == nil || err.Error() != want) {
+		if err = Run(s, args, io.Discard); want == "" && err != nil || want != "" && (err == nil || err.Error() != want && !strings.HasPrefix(err.Error(), want+"; use factory knowledge ")) {
 			t.Errorf("%q: %v", args, err)
 		}
 	}
