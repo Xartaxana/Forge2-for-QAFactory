@@ -5,6 +5,7 @@ package pagescheck
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -269,6 +270,98 @@ func TestCannotEraseCriteria(t *testing.T) {
 		got, err := os.ReadFile(filepath.Join(root, "craft/one.md"))
 		if err != nil || string(got) != page {
 			t.Fatal("failed generation rewrote the page", err)
+		}
+	}
+}
+
+// Expected from C2-1 K4/K6, A27 and frame 2c: every present X rule,
+// precise phase and remedy; a broken table cannot mean "not built".
+func TestGateTable(t *testing.T) {
+	root, _, _ := fixture(t)
+	if _, err := ReadGateRules(root); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("missing gate table not distinguished", err)
+	}
+	lines, err := DueLines(nil, nil, nil)
+	if err != nil || len(lines) != 1 || lines[0] != "gate rows: none yet" {
+		t.Fatal(lines, err)
+	}
+	const row = `{"id":"D1","when":"after_critic","checks":"doc_seen","debt":"changed report","door":"restore the reviewed bytes"}`
+	const prefix = `{"schema":"gate-rules/1","rows":[`
+	write := func(content string) ([]GateRule, error) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(root, gateFile), []byte(content), 0600); err != nil {
+			t.Fatal(err)
+		}
+		return ReadGateRules(root)
+	}
+	for _, bad := range []string{
+		"{", prefix + "]}", prefix + row + "," + row + "]}",
+		prefix + strings.Replace(row, "after_critic", "later", 1) + "]}",
+		prefix + strings.Replace(row, "D1", "X7", 1) + "]}",
+		prefix + strings.Replace(row, "changed report", " ", 1) + "]}",
+	} {
+		if got, err := write(bad); got != nil || err == nil || errors.Is(err, os.ErrNotExist) {
+			t.Fatal("bad table accepted or reported as absent", got, err)
+		}
+	}
+	table := prefix + row + `,{"id":"W1","when":"ci","checks":"walk","debt":"no reader","door":"fix the stage"}`
+	for i := 1; i <= 7; i++ {
+		table += fmt.Sprintf(`,{"id":"X%d","when":"exit","checks":"predicate","debt":"missing row","door":"supply a row"}`, i)
+	}
+	rules, err := write(table + "]}")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines, err = DueLines(rules, []string{"D1"}, []string{"checks"})
+	if err != nil || len(lines) != 9 || strings.Count(strings.Join(lines, "\n"), "A rule marked after the critic reads") != 1 {
+		t.Fatal("wrong number of due rows or headings", lines, err)
+	}
+	if lines[1] != "D1 (after the critic reads; doc_seen): changed report -- doors: restore the reviewed bytes" {
+		t.Fatal(lines[1])
+	}
+	for i := 1; i <= 7; i++ {
+		if !strings.HasPrefix(lines[i+1], fmt.Sprintf("X%d (exit; predicate): missing row -- doors: supply a row", i)) {
+			t.Fatal("missing implied rule", i, lines)
+		}
+	}
+	for _, id := range []string{"absent", "W1"} {
+		if got, err := DueLines(rules, []string{id}, nil); err == nil || got != nil {
+			t.Fatal("bad exit silently accepted", id)
+		}
+	}
+}
+
+// Expected from A27 section 1 and C3-3 K1. W1 is a build check, never
+// an extra stage debt. A missing, unsupported or partial table cannot pass.
+func TestThinGateTable(t *testing.T) {
+	rules, err := ReadGateRules("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rules) != 3 || !SupportedPilot(rules) || SupportedPilot(rules[:2]) {
+		t.Fatalf("unexpected shipped rules: %+v", rules)
+	}
+	for i, rule := range rules {
+		if !strings.Contains(rule.Door, "row") || !strings.Contains(rule.Origin, rule.ID) {
+			t.Errorf("%s: no move or source in the table", rule.ID)
+		}
+		for _, bad := range []struct{ field, value string }{
+			{"checks", "not_built"}, {"when", "stop"}, {"protects", " "}, {"owner", "other"},
+		} {
+			change := append([]GateRule(nil), rules...)
+			switch bad.field {
+			case "checks":
+				change[i].Predicate = bad.value
+			case "when":
+				change[i].When = bad.value
+			case "protects":
+				change[i].Protects = bad.value
+			case "owner":
+				change[i].Owner = bad.value
+			}
+			if SupportedPilot(change) {
+				t.Errorf("accepted broken %s on %s", bad.field, rule.ID)
+			}
 		}
 	}
 }
