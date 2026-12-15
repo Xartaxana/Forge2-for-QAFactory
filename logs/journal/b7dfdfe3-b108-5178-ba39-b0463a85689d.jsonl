@@ -374,3 +374,4 @@
 {"ts": "2026-12-15T12:17:44Z", "task": "t-10322PGG", "event": "dispatch", "by": "lead", "note": "role:builder handle:a7fc133da2ed226b0"}
 {"ts": "2026-12-15T12:17:44Z", "task": "t-10323PGG", "event": "dispatch", "by": "lead", "note": "role:builder handle:ae802a15311ad679a"}
 {"ts": "2026-12-15T12:17:48Z", "task": "t-10323PGG", "event": "escalated", "by": "lead", "note": "lead: two rejects on the builder tier (attempt 2 blocker N1); fix round 3 runs on the Lead model, handle ae802a15311ad679a"}
+{"ts": "2026-12-15T12:18:31Z", "task": "t-10322PGG", "event": "return", "by": "lead", "note": "fix round 3 hand-back: 08774cf2; aeb re-review N1 fixed, red-before shown"}
