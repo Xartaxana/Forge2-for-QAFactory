@@ -1,0 +1,20 @@
+{
+  "schema": "empty-outcomes/1",
+  "rows": [
+    {"section": "sources", "never": "the request itself is a source"},
+    {"kind": "no_understanding", "section": "understanding", "words": "no understanding recorded"},
+    {"section": "requirements", "never": "a story names at least one requirement; requirements are derived even with no acceptance criteria"},
+    {"kind": "no_questions", "section": "questions", "words": "no open questions"},
+    {"kind": "no_runs", "section": "runs", "words": "no runs recorded"},
+    {"kind": "no_evidence", "section": "evidence", "words": "no evidence recorded"},
+    {"kind": "no_expectations", "section": "expectations", "words": "no expectations recorded"},
+    {"kind": "no_checks", "section": "checks", "words": "no checks planned"},
+    {"kind": "no_diff_hunks", "section": "diff_hunks", "words": "no change hunks found"},
+    {"kind": "no_cases", "section": "cases", "words": "no check of this group needs a case (mode none only)"},
+    {"kind": "no_autotests_planned", "section": "tests", "words": "no automated tests planned"},
+    {"kind": "no_autotests_planned", "section": "links", "words": "no automated tests planned"},
+    {"kind": "no_results", "section": "results", "words": "no results recorded"},
+    {"kind": "no_reds", "section": "reds", "words": "no failures recorded"},
+    {"kind": "no_bugs", "section": "bugs", "words": "no bug drafts"}
+  ]
+}

@@ -333,6 +333,12 @@ func TestPrefixTable(t *testing.T) {
 			t.Fatal(got, err)
 		}
 	}
+	if err := errors.Join(os.Remove(table), os.Mkdir(table, 0700)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Prefix(s); err == nil || strings.Count(err.Error(), "data/knowledge-keys.yaml") != 1 {
+		t.Fatal("a table that is a directory names the file once (rereview5 F2b):", err)
+	}
 }
 
 func TestTextFromStdin(t *testing.T) {
