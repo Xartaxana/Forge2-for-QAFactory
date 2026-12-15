@@ -59,6 +59,13 @@ func TestFreeShippedData(t *testing.T) {
 			t.Errorf("record line lacks note kind %q", kind)
 		}
 	}
+	// F-h: the guidance lines print once, after the fence, from the key table and not from the free row.
+	end := strings.LastIndex(got, "\n```\n")
+	for _, line := range []string{"Project knowledge: verify observations against authorized sources.", "A fact of one area only: write it with --area <name>."} {
+		if strings.Count(got, line) != 1 || strings.Index(got, line) < end || strings.Index(got, line) > strings.Index(got, "knowledge_given:") {
+			t.Errorf("guidance not once after the fence: %q", line)
+		}
+	}
 	for _, want := range []string{index.Common.ReadWhenHead, "craft/test-design.md", "knowledge_given: []", "ticket: LOCAL-1 (assigned)"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q", want)

@@ -34,6 +34,8 @@ type keyTable struct {
 	Version int               `json:"version"`
 	Keys    []keyRule         `json:"keys"`
 	Pending map[string]string `json:"pending_readers"`
+	// Guidance is printed after the knowledge fence by every printer of it (F-h): data, never a code string.
+	Guidance []string `json:"guidance"`
 }
 
 type rules map[string]keyRule
@@ -78,7 +80,16 @@ func loadTable(s local.Store) (raw keyTable, result rules, err error) {
 			return raw, nil, keysDefect("pending reader " + reader + " needs a card")
 		}
 	}
-	return raw, result, nil
+	return raw, result, raw.checkGuidance()
+}
+
+func (t keyTable) checkGuidance() error {
+	for _, line := range t.Guidance {
+		if strings.TrimSpace(line) == "" || strings.ContainsAny(line, "\r\n") {
+			return keysDefect("a guidance line is blank or holds a line break")
+		}
+	}
+	return nil
 }
 
 // keysDefect: the table is digest-pinned package data, so a bad one is a bad release (F4);

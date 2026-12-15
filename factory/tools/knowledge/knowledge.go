@@ -436,7 +436,12 @@ func ContextWithIDs(s local.Store) (string, []string, error) {
 	if err != nil {
 		return "", nil, err
 	}
-	return fence + "text\n" + body + "\n" + fence + "\nknowledge_given: " + string(encoded) + "\n", ids, nil
+	table, _, err := loadTable(local.Store{Package: s.Package})
+	if err != nil {
+		return "", nil, err
+	}
+	guidance := strings.Join(append(table.Guidance, ""), "\n")
+	return fence + "text\n" + body + "\n" + fence + "\n" + guidance + "knowledge_given: " + string(encoded) + "\n", ids, nil
 }
 
 func areaLine(areas map[string]bool) string {

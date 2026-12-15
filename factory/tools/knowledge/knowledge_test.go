@@ -643,3 +643,44 @@ func TestRetiredSourceIsPackageDefect(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// F-h: the guidance lines come from the key table, print once after the fence, and a bad line is a bad release.
+func TestGuidanceFromTable(t *testing.T) {
+	s := store(t)
+	if _, err := add(s, Entry{Text: "x", Source: "found:x", By: "session", Applies: "all", Scope: "project", Area: "web"}); err != nil {
+		t.Fatal(err)
+	}
+	raw, _, err := loadTable(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, printed := range []func(local.Store) (string, error){Context, func(s local.Store) (string, error) { v, _, err := ContextWithIDs(s); return v, err }} {
+		text, err := printed(s)
+		fenceEnd := strings.LastIndex(text, "\n```\n")
+		if err != nil || len(raw.Guidance) != 2 || fenceEnd < 0 {
+			t.Fatalf("%v %q", err, text)
+		}
+		for _, line := range raw.Guidance {
+			if strings.Count(text, line) != 1 || strings.Index(text, line) < fenceEnd || strings.Index(text, line) > strings.Index(text, "knowledge_given:") {
+				t.Errorf("not once between fence and knowledge_given: %q", line)
+			}
+		}
+	}
+	data, err := os.ReadFile(filepath.Join(s.Package, "data", "knowledge-keys.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{" ", "a\\nb", "a\\rb"} {
+		pkg := t.TempDir()
+		if err := os.Mkdir(filepath.Join(pkg, "data"), 0700); err != nil {
+			t.Fatal(err)
+		}
+		mod := strings.Replace(string(data), `"guidance":[`, `"guidance":["`+bad+`",`, 1)
+		if err := os.WriteFile(filepath.Join(pkg, "data", "knowledge-keys.yaml"), []byte(mod), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := DefaultPrefix(local.Store{Package: pkg}); err == nil || !strings.Contains(err.Error(), "knowledge-keys.yaml") {
+			t.Errorf("guidance %q accepted: %v", bad, err)
+		}
+	}
+}
