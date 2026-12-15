@@ -4,7 +4,6 @@
 package secretrows
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -13,6 +12,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"factory/tools/local"
 )
 
 const marker = "<secret>"
@@ -23,30 +24,44 @@ const headerNames = `authorization|proxy-authorization|cookie|set-cookie|x-api-k
 type rule struct {
 	pattern *regexp.Regexp
 	group   int
+	// ref, when set, spares a value that is only a variable reference (F7):
+	// C4-5 K3's door names a needed value by its variable, and that form must pass.
+	ref *regexp.Regexp
 }
+
+// A reference names where a value lives and holds no value: $X, ${X}, %X%, os.environ[...], getenv(...).
+const varRef = `(?:\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*|%[A-Za-z_][A-Za-z0-9_]*%|(?:os\.)?environ\[[^\]\r\n]+\]|(?:os\.)?getenv\([^)\r\n]*\))`
+
+var (
+	refValue  = regexp.MustCompile(`^["']?` + varRef + `["']?[\t ;,)]*$`)
+	refHeader = regexp.MustCompile(`^(?:[A-Za-z][A-Za-z0-9._-]*[\t ]+)?["']?` + varRef + `["']?[\t ;,)]*$`)
+)
 
 // These cover the C4-10 extensions while the shipped table still serves the existing scanner.
 var extensions = []rule{
-	{regexp.MustCompile(`(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY[A-Z ]*-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY[A-Z ]*-----|\z)`), 0},
-	{regexp.MustCompile(`(?im)^[\t ]*(?:` + headerNames + `)[\t ]*[:=][^\r\n]+`), 0},
-	{regexp.MustCompile(`(?i)"[^"\\]*(?:` + secretNames + `|` + headerNames + `)"\s*:\s*"((?:\\.|[^"\\])*)"`), 1},
-	{regexp.MustCompile(`(?i)(?:` + secretNames + `)[\t ]*[:=][\t ]*(?:"(?:\\.|[^"\\\r\n])+"|'[^'\r\n]+'|[^\s"',;<>]{8,})`), 0},
-	{regexp.MustCompile(`(?i)\bbearer[\t ]+[A-Za-z0-9._~+/=-]{20,}`), 0},
-	{regexp.MustCompile(`(?i)\b[a-z][a-z0-9+.-]*://[^/\s@:]+:[^/\s@]+@`), 0},
-	{regexp.MustCompile(`eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*`), 0},
-	{regexp.MustCompile(`glpat-[A-Za-z0-9_-]{20,}|ASIA[0-9A-Z]{16}|\bsk-[A-Za-z0-9_-]{20,}|\bAIza[0-9A-Za-z_-]{35}`), 0},
+	{regexp.MustCompile(`(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY[A-Z ]*-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY[A-Z ]*-----|\z)`), 0, nil},
+	// A header value is shaped: one token, a scheme word and one token, or k=v pairs. Prose is not (F7).
+	{regexp.MustCompile(`(?im)^[\t ]*(?:` + headerNames + `)[\t ]*[:=][\t ]*(?:(?:[a-z][a-z0-9._-]*[\t ]+)?[^\s=][^\s]*[\t ]*\r?$|(?:[a-z][a-z0-9._-]*[\t ]+)?[^\s=;,]+=[^\r\n]*)`), 0, refHeader},
+	{regexp.MustCompile(`(?i)"[^"\\]*(?:` + secretNames + `|` + headerNames + `)"\s*:\s*"((?:\\.|[^"\\])*)"`), 1, refValue},
+	{regexp.MustCompile(`(?i)(?:` + secretNames + `)[\t ]*[:=][\t ]*(?:"(?:\\.|[^"\\\r\n])+"|'[^'\r\n]+'|[^\s"',;<>]{8,})`), 0, refValue},
+	{regexp.MustCompile(`(?i)\bbearer[\t ]+[A-Za-z0-9._~+/=-]{20,}`), 0, nil},
+	{regexp.MustCompile(`(?i)\b[a-z][a-z0-9+.-]*://[^/\s@:]+:[^/\s@]+@`), 0, nil},
+	{regexp.MustCompile(`eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*`), 0, nil},
+	{regexp.MustCompile(`glpat-[A-Za-z0-9_-]{20,}|ASIA[0-9A-Z]{16}|\bsk-[A-Za-z0-9_-]{20,}|\bAIza[0-9A-Za-z_-]{35}`), 0, nil},
 }
 
 type table struct {
-	Schema string
-	Rows   []tableRow
-	Decode *decodeLimits
+	Schema string        `json:"schema"`
+	Rows   []tableRow    `json:"rows"`
+	Decode *decodeLimits `json:"decode"`
 }
 
+// What is the row's note for a person; no reader uses it.
 type tableRow struct {
-	ID      string
-	Kind    string
-	Pattern string
+	ID      string `json:"id"`
+	Kind    string `json:"kind"`
+	Pattern string `json:"pattern"`
+	What    string `json:"what"`
 }
 
 type decodeLimits struct {
@@ -69,7 +84,7 @@ func LoadWithPatterns(pkg string, patterns []string) (func(string) string, error
 		return nil, errors.New("secret-patterns.yaml: cannot read the file; restore the installed package")
 	}
 	var value table
-	if err := json.Unmarshal(data, &value); err != nil || value.Schema != "secret-patterns/1" || len(value.Rows) == 0 {
+	if err := local.DecodeJSON(data, &value); err != nil || value.Schema != "secret-patterns/1" || len(value.Rows) == 0 {
 		return nil, errors.New("secret-patterns.yaml: invalid table; restore the installed package")
 	}
 	limits := decodeLimits{Percent: 3, Escapes: 8}
@@ -127,7 +142,7 @@ func textRule(pattern string) rule {
 	if err != nil || compiled.MatchString("") {
 		return rule{}
 	}
-	return rule{compiled, max(0, compiled.SubexpIndex("secret"))}
+	return rule{pattern: compiled, group: max(0, compiled.SubexpIndex("secret"))}
 }
 
 type span struct{ start, end int }
@@ -137,12 +152,33 @@ func matches(text string, rules []rule) []span {
 	for _, r := range rules {
 		for _, match := range r.pattern.FindAllStringSubmatchIndex(text, -1) {
 			start, end := match[2*r.group], match[2*r.group+1]
-			if start >= 0 && start < end && text[start:end] != marker {
+			if start >= 0 && start < end && text[start:end] != marker && !r.isRef(text, match[0], start, end) {
 				hits = append(hits, span{start, end})
 			}
 		}
 	}
 	return hits
+}
+
+// isRef reports that the value is only a variable reference. A name-and-value
+// match reads on to the line end: the value pattern stops at a quote inside os.environ["X"].
+func (r rule) isRef(text string, from, start, end int) bool {
+	if r.ref == nil {
+		return false
+	}
+	value := text[start:end]
+	if r.group == 0 {
+		sep := strings.IndexAny(text[from:end], ":=")
+		if sep < 0 {
+			return false
+		}
+		stop := len(text)
+		if i := strings.IndexByte(text[end:], '\n'); i >= 0 {
+			stop = end + i
+		}
+		value = text[from+sep+1 : stop]
+	}
+	return r.ref.MatchString(strings.TrimSpace(value))
 }
 
 func redact(text string, rules []rule, limits decodeLimits) string {

@@ -4,6 +4,7 @@ package secretrows
 
 import (
 	"encoding/json"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -101,7 +102,15 @@ func decode(text string, delimiter byte, next func(string) (string, int)) string
 	return out.String()
 }
 
+// %NAME% is a variable reference (F7), not an escape. A name is at least three characters: a letter or
+// underscore, then two or more word characters. Three is enough because a percent escape (%XY%) holds
+// exactly two characters between its percent signs, so no escape can match.
+var percentRef = regexp.MustCompile(`^%[A-Za-z_][A-Za-z0-9_]{2,}%`)
+
 func percentEscape(text string) (string, int) {
+	if ref := percentRef.FindString(text); ref != "" {
+		return ref, len(ref)
+	}
 	if len(text) >= 3 {
 		value, err := strconv.ParseUint(text[1:3], 16, 8)
 		if err == nil {

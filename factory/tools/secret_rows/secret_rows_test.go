@@ -64,6 +64,22 @@ func TestRedact(t *testing.T) {
 		{"byte preservation", "\xff " + token + " \xfe", "\xff <secret> \xfe"},
 		{"project", "safe " + project, "safe <secret>"},
 		{"marker", `<secret>`, marker},
+		// F7 witnesses: a variable reference and prose are not secrets.
+		{"ref braces", "pass" + "word: ${DB_PASSWORD}", "pass" + "word: ${DB_PASSWORD}"},
+		{"ref dollar", "pass" + "word=$DB_PASSWORD", "pass" + "word=$DB_PASSWORD"},
+		{"ref percent", "pass" + "word: %DB_PASSWORD%", "pass" + "word: %DB_PASSWORD%"},
+		{"ref percent, 3 characters", "pass" + "word: %ABC%", "pass" + "word: %ABC%"},
+		{"ref environ", `api_` + `key = os.environ["API_KEY"]`, `api_` + `key = os.environ["API_KEY"]`},
+		{"ref getenv", `api_` + `key = os.getenv("API_KEY")`, `api_` + `key = os.getenv("API_KEY")`},
+		{"ref JSON", `{"pass` + `word":"${DB_PASSWORD}"}`, `{"pass` + `word":"${DB_PASSWORD}"}`},
+		{"ref header", "Author" + "ization: Bearer ${TOKEN}", "Author" + "ization: Bearer ${TOKEN}"},
+		{"ref plus value", "pass" + "word: ${A}" + value, marker},
+		{"ref then more", "api_" + "key = $HOME" + value + " x", marker + " x"},
+		{"prose authorization", "Author" + "ization: only admins may delete users", "Author" + "ization: only admins may delete users"},
+		{"prose cookie", "Cookie" + ": consent banner shows twice", "Cookie" + ": consent banner shows twice"},
+		{"header one token", "Author" + "ization: " + value, marker},
+		{"header k=v pairs", "Cookie" + ": a=1; b=" + value, marker},
+		{"header scheme k=v", "Author" + `ization: Digest username="u", response="` + value + `"`, marker},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := redact(tc.input); got != tc.want {
@@ -93,6 +109,8 @@ func TestLoad(t *testing.T) {
 		{"invalid regex", strings.Replace(valid, "matchthis", "["+private, 1), "row 1"},
 		{"invalid glob", strings.Replace(strings.Replace(valid, "token_regex", "path_glob", 1), "matchthis", "[", 1), "row 1"},
 		{"missing id", strings.Replace(valid, `"key"`, `""`, 1), "row 1"},
+		{"duplicate key", strings.Replace(valid, `"id":"key"`, `"id":"key","id":"other"`, 1), "invalid table"},
+		{"unknown field", strings.Replace(valid, `"id":"key"`, `"id":"key","extra":1`, 1), "invalid table"},
 		{"decode bounds", valid[:len(valid)-1] + `,"decode":{"percent_rounds":4}}`, "decode limits"},
 		{"decode disabled", valid[:len(valid)-1] + `,"decode":{"percent_rounds":0,"unescape_rounds":0}}`, ""},
 	} {

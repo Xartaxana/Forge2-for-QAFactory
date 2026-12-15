@@ -27,6 +27,15 @@ func options(args []string) (map[string]string, error) {
 	return m, nil
 }
 
+// Each of these flags has one legal value: it is the default, and another value is refused by its check.
+func defaults(m map[string]string, pairs ...string) {
+	for i := 0; i < len(pairs); i += 2 {
+		if _, ok := m[pairs[i]]; !ok {
+			m[pairs[i]] = pairs[i+1]
+		}
+	}
+}
+
 func only(m map[string]string, allowed ...string) error {
 	valid := map[string]bool{}
 	for _, a := range allowed {
@@ -97,6 +106,7 @@ func runAdd(s local.Store, args []string, out io.Writer) error {
 	if err = only(m, "--text", "--source", "--by", "--applies", "--scope", "--link", "--area", "--supersedes"); err != nil {
 		return err
 	}
+	defaults(m, "--by", "session", "--applies", "all", "--scope", "project")
 	if m["--text"] == "-" {
 		b, err := io.ReadAll(os.Stdin)
 		if err != nil {
@@ -127,6 +137,7 @@ func runStale(s local.Store, args []string, out io.Writer) error {
 	if err = only(m, "--why", "--source", "--by", "--area"); err != nil {
 		return err
 	}
+	defaults(m, "--by", "session")
 	if m["--by"] != "session" {
 		return errors.New("free request writer must be session")
 	}
@@ -179,6 +190,7 @@ func runSet(s local.Store, args []string, out io.Writer) error {
 	if err = only(m, "--value", "--source", "--by", "--area"); err != nil {
 		return err
 	}
+	defaults(m, "--by", "session")
 	if err = valid(s, args[0], m["--value"], m["--source"], m["--by"]); err != nil {
 		return err
 	}
