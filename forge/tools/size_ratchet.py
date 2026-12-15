@@ -25,7 +25,7 @@ PRODUCT = tuple(d + "/**/*.py" for d in ("forge/tools", "forge/hooks", "factory/
 GO_ROOTS = ("factory/tools/", "factory/hooks/", "factory/cmd/", "forge/tools/")
 
 
-def valid_budget(key, row):
+def valid_budget(row):
     if not isinstance(row, dict) or row.get("unit") not in UNITS:
         return False
     if "floor" in row:  # F9: a floor row is told by its shape, any key
@@ -43,7 +43,7 @@ def check_rows(data):
             continue
         if key == "stage_start_load":  # F3: an unknown form is never a pass; L5 (C4-6) defines the object
             raise ratchets.Refuse("%s: stage_start_load object: C4-6 not built" % REL)
-        ok = valid_budget(key, row)
+        ok = valid_budget(row)
         paths = row.get("paths") if ok else None
         if not ok or (row["unit"] not in ("limit", "mechanisms") and not (isinstance(paths, list) and paths and all(isinstance(p, str) for p in paths))):
             raise ratchets.Refuse("%s row %s: check unit, paths and integer ceiling (a floor row needs unit limit, no ceiling, an integer floor 0..100)" % (REL, key))
