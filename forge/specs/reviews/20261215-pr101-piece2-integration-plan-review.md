@@ -1,6 +1,6 @@
 # t-10296PGG -- critic: plan review of the PR 101 piece 2 integration node (t-10294PGG)
 
-Plan: forge/specs/20261215-pr101-piece2-integration-node.md at 1e56a35a. Base tree /home/user/wt/review-p2 at b509064c, which is clean. PR head: origin/w/free-request-pilot = ebb916e1. Forks (a1) to (e1) are ruled, so I judge each ruling only against the rules and invariants.
+Plan: forge/archive/20261215-pr101-piece2-integration-node.md at 1e56a35a. Base tree /home/user/wt/review-p2 at b509064c, which is clean. PR head: origin/w/free-request-pilot = ebb916e1. Forks (a1) to (e1) are ruled, so I judge each ruling only against the rules and invariants.
 
 ## Verdict lines
 

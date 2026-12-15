@@ -1,6 +1,6 @@
 # t-10299PGG -- code review of PR 101 piece 2 integration node (P1 t-10297PGG, P2 t-10298PGG)
 
-Tree /home/user/wt/review-p2, `git diff b509064c 6edd3c1a`. Spec forge/specs/20261215-pr101-piece2-integration-node.md.
+Tree /home/user/wt/review-p2, `git diff b509064c 6edd3c1a`. Spec forge/archive/20261215-pr101-piece2-integration-node.md.
 
 ## Verdict lines
 
