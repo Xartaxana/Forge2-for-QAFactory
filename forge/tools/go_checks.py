@@ -10,12 +10,15 @@ import tempfile
 
 import ratchets
 
+# Third column: the folders the check judges. The forge's own Go tool is its own module and
+# escaped every gate but cognitive (g5 F5, rereview R2); dead stays factory only, its arg is ./cmd/factory.
+OWN = "forge/tools/go_metrics"
 ANALYZERS = {
-    "dead": ("golang.org/x/tools/cmd/deadcode@v0.54.0", ["-test", "./cmd/factory"]),
-    "staticcheck": ("honnef.co/go/tools/cmd/staticcheck@v0.8.2", ["./..."]),
-    "errcheck": ("github.com/kisielk/errcheck@v1.30.0", ["-blank", "./..."]),
-    "clone": ("github.com/mibk/dupl@v1.1.0", ["-plumbing", "-t", "100", "."]),
-    "cognitive": ("github.com/uudashr/gocognit/cmd/gocognit@v1.3.0", []),
+    "dead": ("golang.org/x/tools/cmd/deadcode@v0.54.0", ["-test", "./cmd/factory"], ("factory",)),
+    "staticcheck": ("honnef.co/go/tools/cmd/staticcheck@v0.8.2", ["./..."], ("factory", OWN)),
+    "errcheck": ("github.com/kisielk/errcheck@v1.30.0", ["-blank", "./..."], ("factory", OWN)),
+    "clone": ("github.com/mibk/dupl@v1.1.0", ["-plumbing", "-t", "100", "."], ("factory", OWN)),
+    "cognitive": ("github.com/uudashr/gocognit/cmd/gocognit@v1.3.0", [], ("factory", OWN)),
 }
 GO = {
     "vet": ["vet", "./..."],
@@ -36,8 +39,9 @@ def module_findings(root):
 
 
 def go_env(**extra):
-    # An inherited GOFLAGS such as -run=^NONE$ turns failing tests green (critic F1); one builder, no env=None.
-    return dict(os.environ, GOFLAGS="", GOWORK="off", **extra)
+    # An inherited GOFLAGS such as -run=^NONE$ turns failing tests green (critic F1); GOENV=off closes the
+    # same door through the go env file (rereview R1); one builder, no env=None.
+    return dict(os.environ, GOFLAGS="", GOENV="off", GOWORK="off", **extra)
 
 
 def execute(command, factory, **extra):
@@ -87,16 +91,13 @@ def control(check, command):
 
 
 def analyze(check, root, factory):
-    package, args = ANALYZERS[check]
+    package, args, names = ANALYZERS[check]
     if check == "cognitive":
         args = cognitive_args(root)
-    # The forge's own Go tool is its own module and is judged with the same budget (g5 F5).
-    folders = [("factory", factory)]
-    if check == "cognitive":
-        own = os.path.join(root, "forge", "tools", "go_metrics")
-        if not os.path.isdir(own):
-            raise ratchets.Refuse("forge/tools/go_metrics absent")
-        folders.append(("forge/tools/go_metrics", own))
+    folders = [(n, os.path.join(root, n)) for n in names]
+    for label, where in folders:
+        if not os.path.isdir(where):
+            raise ratchets.Refuse("%s absent" % label)
     out = []
     with tempfile.TemporaryDirectory() as folder:
         # Install outside the product module and retain the actual tool's exit status.
@@ -109,7 +110,7 @@ def analyze(check, root, factory):
             lines = (proc.stdout + proc.stderr).splitlines()
             if proc.returncode and not lines:
                 raise ratchets.Refuse("%s exited %d without a report in %s" % (name, proc.returncode, label))
-            out += ["%s: %s" % (label, x) for x in lines] if check == "cognitive" else lines
+            out += ["%s: %s" % (label, x) for x in lines] if len(folders) > 1 else lines
     # deadcode and dupl exit zero even for findings.
     return out, []
 
