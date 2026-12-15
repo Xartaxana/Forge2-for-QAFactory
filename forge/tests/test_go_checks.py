@@ -119,24 +119,30 @@ def read_fixture(name):
 # expected from: C1-9 go-crap4go edge: equal 0 findings, a differing score, a name in one list only, duplicate names as a multiset, no output exit 2
 @pytest.mark.parametrize("old,new,which,returncode,expected,has", [
     ("", "", "", 0, 0, "0 findings"),
-    ("(complexity 3, covered 0/7)", "(complexity 4, covered 0/7)", "gm", 0, 1, "main: crap4go [(3, 12.0)], go_metrics [(4, 12.0)]"),
+    ("2  100.0%      2.0", "2   99.0%      2.0", "c4", 0, 1, "1 findings"),
+    ("", "", "budget", 0, 2, "rows.crap_limit.ceiling"),
+    ("", "", "empty", 0, 2, "parsed 4 crap4go and 0 go_metrics"),
+    ("(complexity 3, covered 0/7)", "(complexity 4, covered 0/7)", "gm", 0, 1, "main: crap4go [(3, 12.0, 0.0)], go_metrics [(4, 12.0, 0.0)]"),
     ("crap 12 >", "crap 12.3 >", "gm", 0, 1, "main:"),
-    ("main                           main", "mainx                          main", "c4", 0, 2, ""),
+    ("main                           main", "mainx                          main", "c4", 0, 1, "2 findings"),
     ("render crap 2 >", "render crap 2.5 >", "gm", 0, 1, "render:"),
-    ("local                                  3   50.0%      4.1", "local                                  3   50.0%      4.1\nextra                          local                                  1  100.0%      1.0", "c4", 0, 1, "extra: crap4go [(1, 1.0)], go_metrics absent"),
+    ("local                                  3   50.0%      4.1", "local                                  3   50.0%      4.1\nextra                          local                                  1  100.0%      1.0", "c4", 0, 1, "extra: crap4go [(1, 1.0, 100.0)], go_metrics absent"),
     ("", "", "", 1, 2, "crap4go exited 1"),
 ])
 def test_crap4go(tmp_path, monkeypatch, old, new, which, returncode, expected, has):
     texts = {"c4": read_fixture("crap4go.txt"), "gm": read_fixture("go_metrics.txt")}
-    if which and old.startswith("main  "):
-        texts["c4"] = ""  # empty output: nothing parsed, cannot judge
-    elif which:
+    if which == "empty":
+        texts["gm"] = ""  # nothing parsed, cannot judge
+    elif which in ("c4", "gm"):
         assert old in texts[which], old
         texts[which] = texts[which].replace(old, new)
     (tmp_path / "factory").mkdir()
     (tmp_path / "factory/go.mod").write_text("module x", encoding="utf-8")
     (tmp_path / "forge").mkdir()
-    (tmp_path / "forge/budgets.json").write_text('{"rows":{"crap_limit":{"unit":"limit","ceiling":20},"go_cyclomatic":{"unit":"limit","ceiling":15}}}', encoding="utf-8")
+    rows = {"crap_limit": {"unit": "limit", "ceiling": 20}, "go_cyclomatic": {"unit": "limit", "ceiling": 15}}
+    if which == "budget":
+        del rows["crap_limit"]
+    (tmp_path / "forge/budgets.json").write_text(json.dumps({"rows": rows}), encoding="utf-8")
     monkeypatch.setattr(go_checks.shutil, "which", lambda _: "go")
     def command(a, **k):
         if a[0] == "go":

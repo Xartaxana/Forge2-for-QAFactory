@@ -92,6 +92,19 @@ def control(check, command):
         raise ratchets.Refuse("positive control of %s did not fire: %s" % (check, (proc.stdout + proc.stderr).strip()))
 
 
+def install(package, folder):
+    # One install form for analyze and crap4go: outside the product module, the .exe suffix on Windows.
+    require_success(["go", "install", package], folder, GOBIN=folder)
+    name = package.rsplit("/", 1)[1].split("@")[0]
+    return os.path.join(folder, name + (".exe" if os.name == "nt" else ""))
+
+
+def build_metrics(helper, folder):
+    binary = os.path.join(folder, "metrics.exe" if os.name == "nt" else "metrics")
+    require_success(["go", "build", "-o", binary, "."], helper)
+    return binary
+
+
 def analyze(check, root):
     package, args, names = ANALYZERS[check]
     if check == "cognitive":
@@ -102,10 +115,8 @@ def analyze(check, root):
             raise ratchets.Refuse("%s absent" % label)
     out = []
     with tempfile.TemporaryDirectory() as folder:
-        # Install outside the product module and retain the actual tool's exit status.
-        require_success(["go", "install", package], folder, GOBIN=folder)
-        name = package.rsplit("/", 1)[1].split("@")[0]
-        executable = os.path.join(folder, name + (".exe" if os.name == "nt" else ""))
+        executable = install(package, folder)
+        name = os.path.basename(executable)
         control(check, [executable] + args)
         for label, where in folders:
             proc = execute([executable] + args, where)
@@ -123,9 +134,8 @@ def metrics(root, factory):
     ratchets.read_json(budgets, "forge/budgets.json")
     with tempfile.TemporaryDirectory() as folder:
         profile = os.path.join(folder, "cover.out")
-        binary = os.path.join(folder, "metrics.exe" if os.name == "nt" else "metrics")
         require_success(["go", "test", "."], helper)
-        require_success(["go", "build", "-o", binary, "."], helper)
+        binary = build_metrics(helper, folder)
         require_success(["go", "test", "-coverprofile=" + profile, "./..."], factory)
         proc = execute([binary, "-profile", profile, "-budgets", budgets], factory)
     if proc.returncode not in (0, 1) or not proc.stdout.startswith("go-crap: "):
@@ -137,49 +147,72 @@ def metrics(root, factory):
 # W-566PGG, W-567PGG: crap4go is a standing cross-check of go_metrics; its own threshold is never the gate.
 CRAP4GO = "github.com/unclebob/crap4go/cmd/crap4go@v0.0.0-20260521190544-bee16dbdadb4"
 CRAP_TOLERANCE = 0.05  # crap4go prints one decimal; go_metrics prints twelve digits
-C4_ROW = re.compile(r"^(\S+)\s+\S+\s+(\d+)\s+[\d.]+%\s+([\d.]+)$")
-GM_ROW = re.compile(r"::(?:\d+:)?(\S+) crap ([\d.]+) > 0 \(complexity (\d+),")
+COVER_TOLERANCE = 0.05  # percentage points: crap4go prints Cov% with one decimal
+C4_ROW = re.compile(r"^(\S+)\s+\S+\s+(\d+)\s+([\d.]+)%\s+([\d.]+)$")
+GM_ROW = re.compile(r"::(?:\d+:)?(\S+) crap ([\d.]+) > 0 \(complexity (\d+), covered (\d+)/(\d+)\)")
 
 
 def scores(rows):
     # Joined by the bare name: go_metrics prints a method as LINE:name with no receiver (measured 15.12.2026),
-    # crap4go prints Recv.name; a name in several files or receivers is one multiset of (complexity, CRAP).
+    # crap4go prints Recv.name; a name in several files or receivers is one multiset of (complexity, CRAP, coverage %).
     table = collections.defaultdict(list)
-    for name, cc, crap in rows:
-        table[name.rsplit(".", 1)[-1]].append((cc, float(crap)))
+    for name, *triple in rows:
+        table[name.rsplit(".", 1)[-1]].append(tuple(triple))
     return {name: sorted(rows) for name, rows in table.items()}
 
 
+def gm_triple(m):
+    # No statements: go_metrics scores the function as fully covered (score(), total == 0).
+    covered, total = int(m[4]), int(m[5])
+    return m[1], int(m[3]), float(m[2]), 100.0 * covered / total if total else 100.0
+
+
+def differs(x, y):
+    return x[0] != y[0] or abs(x[1] - y[1]) > CRAP_TOLERANCE + 1e-9 or abs(x[2] - y[2]) > COVER_TOLERANCE + 1e-9
+
+
 def cross_findings(c4_text, gm_text):
-    c4 = scores((m[1], int(m[2]), m[3]) for m in map(C4_ROW.match, map(str.strip, c4_text.splitlines())) if m)
-    gm = scores((m[1], int(m[3]), m[2]) for m in map(GM_ROW.search, gm_text.splitlines()) if m)
+    c4 = scores((m[1], int(m[2]), float(m[4]), float(m[3])) for m in map(C4_ROW.match, map(str.strip, c4_text.splitlines())) if m)
+    gm = scores(map(gm_triple, filter(None, map(GM_ROW.search, gm_text.splitlines()))))
     if not c4 or not gm:
         raise ratchets.Refuse("crap4go cross-check parsed %d crap4go and %d go_metrics functions" % (len(c4), len(gm)))
     out = []
     for name in sorted(set(c4) | set(gm)):
         a, b = c4.get(name, []), gm.get(name, [])
         # Measured 15.12.2026 on factory/: crap4go lists every function (31 of 31), so a name in one list only is a finding either way.
-        if len(a) != len(b) or any(x[0] != y[0] or abs(x[1] - y[1]) > CRAP_TOLERANCE + 1e-9 for x, y in zip(a, b)):
-            out.append("%s: crap4go %s, go_metrics %s (complexity, CRAP)" % (name, a or "absent", b or "absent"))
+        if len(a) != len(b) or any(map(differs, a, b)):
+            out.append("%s: crap4go %s, go_metrics %s (complexity, CRAP, coverage %%)" % (name, a or "absent", b or "absent"))
     return out
+
+
+def zeroed_budgets(path):
+    # A budgets.json that cannot be read as the two rows is "cannot judge" with the key named, as cognitive_args does.
+    data = ratchets.read_json(path, "forge/budgets.json")
+    for key in ("crap_limit", "go_cyclomatic"):
+        try:
+            row = data["rows"][key]
+            ok = type(row["ceiling"]) is int
+        except (KeyError, TypeError):
+            ok = False
+        if not ok:
+            raise ratchets.Refuse("forge/budgets.json: rows.%s.ceiling must be an integer" % key)
+        row["ceiling"] = 0  # every function is listed as a finding with its scores
+    return data
 
 
 def crap4go_findings(root, factory):
     helper = os.path.join(root, OWN)
     budgets = os.path.join(root, "forge", "budgets.json")
-    rows = ratchets.read_json(budgets, "forge/budgets.json")
-    for key in ("crap_limit", "go_cyclomatic"):
-        rows["rows"][key]["ceiling"] = 0  # every function is listed as a finding with its scores
+    rows = zeroed_budgets(budgets)
     with tempfile.TemporaryDirectory() as folder:
         work = os.path.join(folder, "factory")  # crap4go writes target/coverage into its working folder
         shutil.copytree(factory, work)
         zero = os.path.join(folder, "budgets0.json")
         with open(zero, "w", encoding="utf-8") as handle:
             handle.write(json.dumps(rows))
-        require_success(["go", "install", CRAP4GO], folder, GOBIN=folder)
-        binary = os.path.join(folder, "metrics")
-        require_success(["go", "build", "-o", binary, "."], helper)
-        c4 = execute([os.path.join(folder, "crap4go")], work)
+        crap4go = install(CRAP4GO, folder)
+        binary = build_metrics(helper, folder)
+        c4 = execute([crap4go], work)
         if c4.returncode:
             raise ratchets.Refuse("crap4go exited %d: %s" % (c4.returncode, c4.stdout + c4.stderr))
         gm = execute([binary, "-profile", os.path.join(work, "target", "coverage", "coverage.out"), "-budgets", zero], work)
