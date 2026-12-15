@@ -36,7 +36,7 @@ func (s Store) Check(value string) error {
 	if !utf8.ValidString(value) || strings.ContainsRune(value, 0) {
 		return errors.New("expected UTF-8 text without NUL")
 	}
-	if s.Redact != nil && s.Redact(value) != value {
+	if s.RedactText(value) != value {
 		return errors.New("secret detected: mask the value before recording it")
 	}
 	return nil

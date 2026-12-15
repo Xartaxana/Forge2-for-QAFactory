@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -126,7 +127,7 @@ func TestFreeRejectsUnavailableInputs(t *testing.T) {
 
 func inputRoot(t *testing.T, assignments, index []byte) string {
 	t.Helper()
-	// stages.yaml is shipped as it is: without it every assignment row failed there, and the table proved nothing about the row.
+	// stages.yaml is shipped as it is: without it every row that passed the table check failed there, and the table proved nothing about the row.
 	stages, err := os.ReadFile("../../data/stages.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -349,6 +350,7 @@ func writeWork(t *testing.T, s local.Store, name, text string) {
 }
 
 func startBoth(t *testing.T, s *local.Store) {
+	t.Helper()
 	for _, name := range []string{longTicket, nearTicket} {
 		if _, err := journal.Start(*s, name); err != nil {
 			t.Fatal(err)
@@ -406,10 +408,9 @@ func TestProjectStateNeverWithholds(t *testing.T) {
 			if tc.want != nil && err != nil {
 				t.Fatal(err)
 			}
-			for _, want := range tc.want {
-				if !strings.Contains(out.String(), want) {
-					t.Errorf("missing %q in\n%s", want, out.String())
-				}
+			missing := slices.DeleteFunc(slices.Clone(tc.want), func(w string) bool { return strings.Contains(out.String(), w) })
+			if len(missing) != 0 {
+				t.Errorf("missing %q in\n%s", missing, out.String())
 			}
 		})
 	}
