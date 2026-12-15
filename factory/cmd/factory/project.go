@@ -126,6 +126,16 @@ func project(fn action, records bool) func(string, []string, io.Writer) int {
 	}
 }
 
+// New local write/inspection commands are operator-only. An empty launch field is still present.
+func operatorProject(fn action) func(string, []string, io.Writer) int {
+	return func(root string, args []string, out io.Writer) int {
+		if local.InLaunch() {
+			return report(errLaunched, nil)
+		}
+		return project(fn, false)(root, args, out)
+	}
+}
+
 func adapter(root string, args []string, out io.Writer) int {
 	if local.InLaunch() {
 		return report(errLaunched, nil)
