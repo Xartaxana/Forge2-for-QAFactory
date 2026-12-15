@@ -142,21 +142,9 @@ func readRoutes(r *os.Root) (map[string][]Stage, error) {
 	if err != nil {
 		return nil, err
 	}
-	routes := map[string][]Stage{}
-	onRoute := map[string]bool{}
-	for _, row := range rows {
-		if !identifier.MatchString(row.ID) || routes[row.ID] != nil || len(row.Stages) == 0 {
-			return nil, fmt.Errorf("routes.yaml (C3-2): invalid, repeated or empty route %q", row.ID)
-		}
-		seen := map[string]bool{}
-		for _, id := range row.Stages {
-			stage, ok := byID[id]
-			if !ok || seen[id] {
-				return nil, fmt.Errorf("routes.yaml (C3-2): undefined or repeated stage %q", id)
-			}
-			seen[id], onRoute[id] = true, true
-			routes[row.ID] = append(routes[row.ID], stage)
-		}
+	routes, onRoute, err := bindRoutes(rows, byID)
+	if err != nil {
+		return nil, err
 	}
 	for id := range byID {
 		if !onRoute[id] {
@@ -164,6 +152,25 @@ func readRoutes(r *os.Root) (map[string][]Stage, error) {
 		}
 	}
 	return routes, nil
+}
+
+func bindRoutes(rows []route, byID map[string]Stage) (routes map[string][]Stage, onRoute map[string]bool, err error) {
+	routes, onRoute = map[string][]Stage{}, map[string]bool{}
+	for _, row := range rows {
+		if !identifier.MatchString(row.ID) || routes[row.ID] != nil || len(row.Stages) == 0 {
+			return nil, nil, fmt.Errorf("routes.yaml (C3-2): invalid, repeated or empty route %q", row.ID)
+		}
+		seen := map[string]bool{}
+		for _, id := range row.Stages {
+			stage, ok := byID[id]
+			if !ok || seen[id] {
+				return nil, nil, fmt.Errorf("routes.yaml (C3-2): undefined or repeated stage %q", id)
+			}
+			seen[id], onRoute[id] = true, true
+			routes[row.ID] = append(routes[row.ID], stage)
+		}
+	}
+	return routes, onRoute, nil
 }
 
 func stageIndex(definitions []Stage) (map[string]Stage, error) {

@@ -172,19 +172,8 @@ func (s *Schema) emptyRows(rows []EmptyOutcome) (never map[string]bool, err erro
 		if _, ok := s.Sections[row.Section]; !ok {
 			return nil, fmt.Errorf("unknown section %q", row.Section)
 		}
-		switch {
-		case row.Never != "":
-			if strings.TrimSpace(row.Never) == "" || row.Kind != "" || row.Words != "" || never[row.Section] {
-				return nil, fmt.Errorf("invalid or repeated never row for %s", row.Section)
-			}
-			never[row.Section] = true
-		case strings.TrimSpace(row.Kind) == "" || row.Kind == "never" || strings.TrimSpace(row.Words) == "" || s.Empty[row.Section][row.Kind] != "":
-			return nil, fmt.Errorf("invalid or repeated section/kind %s/%s", row.Section, row.Kind)
-		default:
-			if s.Empty[row.Section] == nil {
-				s.Empty[row.Section] = map[string]string{}
-			}
-			s.Empty[row.Section][row.Kind] = row.Words
+		if err := s.addEmpty(row, never); err != nil {
+			return nil, err
 		}
 	}
 	for name := range never {
@@ -193,6 +182,24 @@ func (s *Schema) emptyRows(rows []EmptyOutcome) (never map[string]bool, err erro
 		}
 	}
 	return never, nil
+}
+
+func (s *Schema) addEmpty(row EmptyOutcome, never map[string]bool) error {
+	switch {
+	case row.Never != "":
+		if strings.TrimSpace(row.Never) == "" || row.Kind != "" || row.Words != "" || never[row.Section] {
+			return fmt.Errorf("invalid or repeated never row for %s", row.Section)
+		}
+		never[row.Section] = true
+	case strings.TrimSpace(row.Kind) == "" || row.Kind == "never" || strings.TrimSpace(row.Words) == "" || s.Empty[row.Section][row.Kind] != "":
+		return fmt.Errorf("invalid or repeated section/kind %s/%s", row.Section, row.Kind)
+	default:
+		if s.Empty[row.Section] == nil {
+			s.Empty[row.Section] = map[string]string{}
+		}
+		s.Empty[row.Section][row.Kind] = row.Words
+	}
+	return nil
 }
 
 func (s *Schema) checkHomes(stages []Stage, never map[string]bool) error {

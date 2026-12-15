@@ -33,7 +33,11 @@ func build(t *testing.T, root, names string) {
 		if err := os.WriteFile(filepath.Join(dir, tool+".go"), []byte("package "+tool+"\n"), 0600); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { _ = os.RemoveAll(dir) })
+		t.Cleanup(func() {
+			if err := os.RemoveAll(dir); err != nil {
+				t.Error(err)
+			}
+		})
 	}
 }
 
