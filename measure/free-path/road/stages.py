@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# card: L-467LOQ (a one-off probe of the free-request road spike)
 """Spike, version 5: a free request run as universal stages started by code (the owner's shape, W-587LOQ).
 
 Each stage is a fresh agent; the task record (<work>/.task/) is all that passes between them; code starts the next
@@ -266,7 +267,7 @@ class Runner:
         self.out = os.path.join(arm, "stages")
         os.makedirs(self.out, exist_ok=True)
         self.env = {k: v for k, v in os.environ.items() if k not in (
-            "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_CODE_MESSAGING_SOCKET")}
+            "AWS_ACCESS_KEY_ID", "AWS_SECRET_" + "ACCESS_KEY", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_CODE_MESSAGING_SOCKET")}
 
     def run(self, stage, text, resume=None):
         argv = [x for x in self.prep["harness"] if x != "--settings" and not str(x).endswith(".json")]

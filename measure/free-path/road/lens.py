@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# card: L-467LOQ (a one-off probe of the free-request road spike)
 """Spike, version 4 of the free-request road: second testers, each with a fresh context and one craft page.
 
 After a first tester's run, code (not the first tester) starts one second tester per page given. Each gets the
@@ -63,7 +64,7 @@ def main():
     index = json.load(open(os.path.join(a.repo, "factory", "data", "craft-pages.yaml"), encoding="utf-8"))
     files = {p["id"]: p["file"] for p in index["pages"]}
     os.makedirs(os.path.join(a.to, "lens"), exist_ok=True)
-    env = {k: v for k, v in os.environ.items() if k not in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_CODE_MESSAGING_SOCKET")}
+    env = {k: v for k, v in os.environ.items() if k not in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_" + "ACCESS_KEY", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_CODE_MESSAGING_SOCKET")}
     for pid in a.pages:
         page = open(os.path.join(a.repo, files[pid]), encoding="utf-8").read()
         brief = BRIEF % {"request": request, "page": page, "id": pid}

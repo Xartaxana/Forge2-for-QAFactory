@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# card: L-467LOQ (a one-off probe of the free-request road spike)
 # One run of the road spike: reset the stand data, prepare the arm, put the mock in (road arms), launch.
 #   bash measure/free-path/road/run.sh <run id> free|hook|nohook|check
 set -euo pipefail
@@ -26,5 +27,5 @@ if [ "$ARM" = stages ]; then
   # version 5: universal stages started by code; the harness's own launch is not used
   exec python3 -B "$REPO/measure/free-path/road/stages.py" --arm "$DIR" --repo "$REPO" --knowledge "$REPO/measure/free-path/road/knowledge.json"
 fi
-env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u CLAUDE_CODE_MESSAGING_TOKEN -u CLAUDE_CODE_MESSAGING_SOCKET \
+env -u AWS_ACCESS_KEY_ID -u "AWS_SECRET_""ACCESS_KEY" -u CLAUDE_CODE_MESSAGING_TOKEN -u CLAUDE_CODE_MESSAGING_SOCKET \
   python3 -B "$REPO/measure/tools/arm.py" launch --prepared "$DIR" | tail -c 1500

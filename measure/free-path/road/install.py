@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# card: L-467LOQ (a one-off probe of the free-request road spike)
 """Puts the road mock (road.py) into a prepared work clone of the experiment; spike code, see road.py.
 
 install.py --work <clone> --repo <forge repo root> --card <project card> [--settings-out <file>] [--no-fold]

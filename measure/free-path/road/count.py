@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# card: L-467LOQ (a one-off probe of the free-request road spike)
 """Counts of one run of the road spike, from the arm dir arm.py wrote and the mock's own state; spike code, see road.py.
 
 count.py <arm dir>...   one JSON row per arm dir: the run row's time, turns and cost, the result files, and for a road

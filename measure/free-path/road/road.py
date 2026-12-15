@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# card: L-467LOQ (a one-off probe of the free-request road spike)
 """Mock of the free-request road (spike of forge/specs/20261215-free-road-architect-answer.md, section 5).
 
 Throwaway experiment code, not factory code: it stands in for the commands the answer proposes, so that one

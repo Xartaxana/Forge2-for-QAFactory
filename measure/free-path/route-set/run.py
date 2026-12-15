@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# card: L-467LOQ (a one-off probe of the free-request road spike)
 """Runs stage 1 (the planner) alone over the labelled route set and compares its route with the label.
 
   run.py --base <a prepared arm dir with a clean clone> --out-root <dir for copies> --repo <forge repo> --result <json> [--jobs 4]
