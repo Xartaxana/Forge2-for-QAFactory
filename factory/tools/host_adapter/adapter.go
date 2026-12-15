@@ -140,14 +140,11 @@ func readHost(pkg, id string) (data []byte, err error) {
 	}
 	defer func() { err = errors.Join(err, root.Close()) }()
 	name := path.Join("data", "hosts", id+".yaml")
-	info, err := root.Lstat(name)
-	if err != nil {
-		return nil, err
+	data, found, err := local.PackageBytes(root, name)
+	if err == nil && !found {
+		err = fmt.Errorf("%s: %w", name, os.ErrNotExist)
 	}
-	if !info.Mode().IsRegular() {
-		return nil, errors.New("expected a regular file")
-	}
-	return root.ReadFile(name)
+	return data, err
 }
 
 var errNoReceipt = errors.New("no probe receipt")
