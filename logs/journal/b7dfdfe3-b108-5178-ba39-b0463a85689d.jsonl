@@ -637,3 +637,5 @@
 {"ts": "2026-12-15T17:56:11Z", "task": "t-10361PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:ab2b3884f43f3ccc7"}
 {"ts": "2026-12-15T17:56:11Z", "task": "t-10361PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:a24055f5c39a711c3"}
 {"ts": "2026-12-15T17:57:07Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-15T17:58:21Z", "task": "t-10361PGG", "event": "return", "by": "lead", "note": "critic: eight blind judgments; c1 factory narrow both orders; c2 free both; twin tie both; build original both"}
+{"ts": "2026-12-15T17:58:22Z", "task": "t-10361PGG", "event": "accept", "by": "lead", "note": "Lead read 8 winner lines, each file has a trail; lot opened after all eight; spot check: u3s1 free BUG-02 shows U-D4 with two screenshots, u3s2 free+factory has no U-D3 bug (ls bugs)"}
