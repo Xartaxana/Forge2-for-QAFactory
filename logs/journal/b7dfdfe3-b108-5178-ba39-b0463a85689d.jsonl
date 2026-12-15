@@ -81,3 +81,5 @@
 {"ts": "2026-12-15T00:10:24Z", "task": "t-10278PGG", "event": "dispatch", "by": "lead", "note": "role:builder handle:af67b3146996ee695"}
 {"ts": "2026-12-15T00:10:24Z", "task": "t-10277PGG", "event": "dispatch", "by": "lead", "note": "role:builder handle:a46c5ac9d1947962c"}
 {"ts": "2026-12-15T00:10:24Z", "task": "t-10283PGG", "event": "dispatch", "by": "lead", "note": "role:builder handle:abbb6066d03d4c7d2"}
+{"ts": "2026-12-15T00:18:53Z", "task": "t-10284PGG", "event": "prepare", "by": "lead", "note": "prepared: critic t-10284PGG", "issued": true, "role": "critic", "dod": "`verdict file with verdict lines (fit, fit_with_fixes or blocker), one line per R1-R7, findings with severity and smallest fix, and a trail of files read and runs made`"}
+{"ts": "2026-12-15T00:19:08Z", "task": "t-10284PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:a61a7cb09327c305e reviewed:cf8bde308e1a9150e0ea7f9739134f223e2b9999"}
