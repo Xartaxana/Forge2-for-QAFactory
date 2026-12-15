@@ -4,6 +4,7 @@ package local
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -181,5 +182,23 @@ func TestBusyNamesLockAndAct(t *testing.T) {
 		if err := s.Write(p, nil); err != nil {
 			t.Error(p, err)
 		}
+	}
+}
+
+// Expected from go-crap on ReadBounded: the limit is inclusive, one byte
+// over is ErrReadLimit and never a truncated record.
+func TestReadBounded(t *testing.T) {
+	s := Store{Work: t.TempDir()}
+	if err := s.Create("note", []byte("12345")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ReadBounded("absent", 5); !errors.Is(err, fs.ErrNotExist) {
+		t.Error("absent:", err)
+	}
+	if got, err := s.ReadBounded("note", 5); err != nil || string(got) != "12345" {
+		t.Error("exactly the limit:", string(got), err)
+	}
+	if got, err := s.ReadBounded("note", 4); !errors.Is(err, ErrReadLimit) || got != nil {
+		t.Error("limit+1:", string(got), err)
 	}
 }

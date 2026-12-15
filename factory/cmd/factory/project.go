@@ -126,6 +126,24 @@ func project(fn action, records bool) func(string, []string, io.Writer) int {
 	}
 }
 
+// freeTicket is the one reader of the FACTORY_STORY value in cmd/factory: the trimmed ticket and whether
+// the variable is set at all (an empty one is a marker, F-f).
+func freeTicket() (ticket string, set bool) {
+	raw, set := os.LookupEnv("FACTORY_STORY")
+	return strings.TrimSpace(raw), set
+}
+
+// New local write/inspection commands are operator-only. An empty launch field is still present.
+// A nonblank FACTORY_STORY is a free ticket, not a launch (F-f); an empty one is a marker.
+func operatorProject(fn action) func(string, []string, io.Writer) int {
+	return func(root string, args []string, out io.Writer) int {
+		if ticket, set := freeTicket(); local.LaunchField() != "" || set && ticket == "" {
+			return report(errLaunched, nil)
+		}
+		return project(fn, false)(root, args, out)
+	}
+}
+
 func adapter(root string, args []string, out io.Writer) int {
 	if local.InLaunch() {
 		return report(errLaunched, nil)

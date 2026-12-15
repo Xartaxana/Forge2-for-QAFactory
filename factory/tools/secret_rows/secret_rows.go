@@ -6,6 +6,7 @@ package secretrows
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -79,13 +80,9 @@ func LoadWithPatterns(pkg string, patterns []string) (func(string) string, error
 	if !filepath.IsAbs(pkg) {
 		return nil, errors.New("secret-patterns.yaml: an absolute package directory is required")
 	}
-	data, err := os.ReadFile(filepath.Join(pkg, "data", "secret-patterns.yaml"))
+	value, err := readTable(pkg)
 	if err != nil {
-		return nil, errors.New("secret-patterns.yaml: cannot read the file; restore the installed package")
-	}
-	var value table
-	if err := local.DecodeJSON(data, &value); err != nil || value.Schema != "secret-patterns/1" || len(value.Rows) == 0 {
-		return nil, errors.New("secret-patterns.yaml: invalid table; restore the installed package")
+		return nil, err
 	}
 	limits := decodeLimits{Percent: 3, Escapes: 8}
 	if value.Decode != nil {
@@ -106,6 +103,25 @@ func LoadWithPatterns(pkg string, patterns []string) (func(string) string, error
 		rules = append(rules, compiled)
 	}
 	return func(text string) string { return redact(text, rules, limits) }, nil
+}
+
+// readTable opens the package root and reads the schema-checked table; the root close error joins the result.
+func readTable(pkg string) (value table, err error) {
+	root, err := os.OpenRoot(pkg)
+	if err != nil {
+		return value, errors.New("secret-patterns.yaml: cannot read the file; restore the installed package")
+	}
+	defer func() { err = errors.Join(err, root.Close()) }()
+	found, err := local.PackageData(root, "data/secret-patterns.yaml", &value)
+	// PackageData returns a read failure as the *fs.PathError itself and bad JSON as plain text.
+	var pathErr *fs.PathError
+	if err == nil && !found || errors.As(err, &pathErr) {
+		return value, errors.New("secret-patterns.yaml: cannot read the file; restore the installed package")
+	}
+	if err != nil || value.Schema != "secret-patterns/1" || len(value.Rows) == 0 {
+		return value, errors.New("secret-patterns.yaml: invalid table; restore the installed package")
+	}
+	return value, nil
 }
 
 func compileRows(rows []tableRow) ([]rule, error) {

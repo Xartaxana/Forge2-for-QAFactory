@@ -35,10 +35,13 @@ func commands() []command {
 	return []command{
 		{"version", "version", version, checkVersion},
 		{"pages_check", pagesUsage, checkPages, checkPagesArgs},
+		{"rows", rowsUsage, checkRows, checkRowsArgs},
 		{"install", install.Usage, installPackage, install.CheckArgs},
 		{"host_adapter", hostadapter.Usage, adapter, hostadapter.CheckArgs},
 		{"knowledge", knowledge.Usage, project(knowledge.Run, false), knowledge.CheckArgs},
 		{"journal", journal.Usage, project(journal.Run, true), journal.CheckArgs},
+		{"record", recordSyntax, operatorProject(recordCommand), checkRecordArgs},
+		{"exit_check", exitSyntax, checkExit, checkExitArgs},
 	}
 }
 
