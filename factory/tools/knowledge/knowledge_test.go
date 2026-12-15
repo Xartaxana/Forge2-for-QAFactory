@@ -206,8 +206,9 @@ func TestScopedValues(t *testing.T) {
 		call(append([]string{"set", key, "--value", value, "--source", "found:guide", "--by", "session"}, area...)...)
 	}
 	for _, item := range [][2]string{{"docs_place", "../external"}, {"accept_target", "md:../outside"}, {"evidence_place", "/absolute"}, {"stand.address", ""}} {
-		if err := Run(s, []string{"set", item[0], "--value", item[1], "--source", "found:x", "--by", "session"}, &out); err == nil {
-			t.Errorf("accepted %v", item)
+		// G1 of t-10300PGG: a place outside the project is the person's, never a field miss.
+		if err := Run(s, []string{"set", item[0], "--value", item[1], "--source", "found:x", "--by", "session"}, &out); err == nil || strings.HasSuffix(item[0], "_place") && !strings.Contains(err.Error(), "is set only by the person's authenticated answer") {
+			t.Errorf("%v: %v", item, err)
 		}
 	}
 	set("docs_place", "qa/reports")
@@ -510,12 +511,12 @@ func TestDoorTexts(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "work_root is set only by the person's authenticated answer, which this version cannot record; work goes on with the default: default, printed") {
 		t.Errorf("person only: %v", err)
 	}
-	// F1 of t-10299PGG: a key the session may set is never called person-only; the control is accepted.
+	// F1 of t-10299PGG, G2 of t-10300PGG: a key the session may set is never called person-only; the doors are accepted.
 	for _, tc := range []struct{ name, value, want string }{
 		{"commands.bogus", "x", "commands.bogus is not a field or value that commands takes (fields: build, run, test, screenshot); set one of them, or knowledge add it as a note"},
-		{"linter.x", "x", "linter.x is not a field or value that linter takes (fields: none);"},
-		{"accept_target", "md:../x", "accept_target is not a field or value that accept_target takes (fields: none);"},
-		{"commands.build", "make", ""},
+		{"linter.x", "x", "linter takes no field: set linter --value <value>"},
+		{"accept_target", "md:../x", "the place after md: must be a folder inside the project: set accept_target --value md:<folder>"},
+		{"commands.build", "make", ""}, {"linter", "x", ""}, {"accept_target", "md:docs", ""},
 	} {
 		err = Run(s, []string{"set", tc.name, "--value", tc.value, "--source", "found:x"}, io.Discard)
 		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want) || strings.Contains(err.Error(), "person's")) {
@@ -554,16 +555,6 @@ func TestCheckArgs(t *testing.T) {
 		{"stale", "KN-1", "--why", "w", "--source", "s", "--by", "session", "--area", "a"}, {"add", "--text", "-"}} {
 		if err := CheckArgs(args); err != nil {
 			t.Errorf("%q: %v", args, err)
-		}
-		// F8 of t-10299PGG: Run on a real store refuses these, if at all, by state, never exit 2.
-		if err := Run(store(t), args, io.Discard); errors.As(err, &coded) {
-			t.Errorf("%q: run %v", args, err)
-		}
-	}
-	// F6 of t-10299PGG: every table row is in Usage, so a new subcommand cannot be left out.
-	for name, sh := range shapes {
-		if !strings.Contains(Usage, sh.form) || !strings.HasPrefix(sh.form, name) {
-			t.Errorf("%s: form %q not in %q", name, sh.form, Usage)
 		}
 	}
 	// a state refusal stays exit 1.

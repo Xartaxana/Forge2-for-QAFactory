@@ -216,8 +216,8 @@ func TestWriteValidationAndWarning(t *testing.T) {
 		t.Fatal(err)
 	}
 	out.Reset()
-	if Run(root, false, &out, &errs) != 0 || !strings.Contains(out.String(), "page one: missing section: Examples") {
-		t.Fatal(out.String())
+	if Run(root, false, &out, &errs) != 0 || !strings.Contains(errs.String(), "warning: page one: missing section: Examples") || out.String() != "pages check: ok\n" {
+		t.Fatalf("stdout %q stderr %q", out.String(), errs.String())
 	}
 }
 

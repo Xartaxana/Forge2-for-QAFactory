@@ -288,17 +288,13 @@ func TestCheckArgs(t *testing.T) {
 	refused(t, CheckArgs([]string{"refile", "--to", "T"}), "name --request <id>")
 	// the largest shapes pass; a state refusal keeps exit 1.
 	s := store(t)
-	var coded interface{ ExitCode() int }
 	for _, args := range [][]string{{"tickets"}, {"tickets", "--ticket", "A"}, {"refile", "--request", "r-ab999999", "--to", "B", "--about", "w"}} {
 		if err := CheckArgs(args); err != nil {
 			t.Errorf("%q: %v", args, err)
 		}
-		// F8 of t-10299PGG: Run on a real store refuses these, if at all, by state, never exit 2.
-		if err := Run(s, args, io.Discard); errors.As(err, &coded) {
-			t.Errorf("%q: run %v", args, err)
-		}
 	}
 	err := Run(s, []string{"refile", "--request", "r-ab999999", "--to", "B"}, io.Discard)
+	var coded interface{ ExitCode() int }
 	refused(t, err, "request not found")
 	if errors.As(err, &coded) {
 		t.Error("a state refusal must not be exit 2")

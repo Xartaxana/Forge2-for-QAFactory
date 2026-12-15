@@ -180,14 +180,21 @@ func receiptProfile(s local.Store, id string) (string, error) {
 	return hash, err
 }
 
+// envProfile is the one read of FACTORY_HOST_PROFILE, for Session and sameHost: empty
+// selects none, an invalid id is refused (G4 of t-10300PGG).
+func envProfile() (string, error) {
+	id := os.Getenv("FACTORY_HOST_PROFILE")
+	if id != "" && !validID.MatchString(id) {
+		return "", errBadSessionProfile
+	}
+	return id, nil
+}
+
 // Session uses only the profile selected by the trusted caller's environment.
 func Session(s local.Store) (string, error) {
-	id := os.Getenv("FACTORY_HOST_PROFILE")
-	if id == "" {
-		return "", nil
-	}
-	if !validID.MatchString(id) {
-		return "", errBadSessionProfile
+	id, err := envProfile()
+	if err != nil || id == "" {
+		return "", err
 	}
 	return SessionForProfile(s, id)
 }
@@ -257,16 +264,11 @@ func synthetic(s local.Store) (string, error) {
 
 // sameHost refuses a receipt for another profile than the one the environment selects.
 func sameHost(profile string) error {
-	id := os.Getenv("FACTORY_HOST_PROFILE")
-	switch {
-	case id == "":
-		return nil
-	case !validID.MatchString(id):
-		return errBadSessionProfile
-	case id != profile:
-		return withProbeDoor(errors.New("probe profile differs from the selected host"), "")
+	id, err := envProfile()
+	if err != nil || id == "" || id == profile {
+		return err
 	}
-	return nil
+	return withProbeDoor(errors.New("probe profile differs from the selected host"), "")
 }
 
 // Checked checks local receipt consistency, not host security or authenticity.
@@ -432,19 +434,24 @@ func list(s local.Store, out io.Writer) error {
 	return nil
 }
 
-// profileArg reads an already checked shape (CheckArgs).
+// profileArg reads an already checked shape (CheckArgs). An explicit --profile id
+// stays as given; a receipt's id this release lacks gets the probe door, as in
+// Checked (G3 of t-10300PGG).
 func profileArg(s local.Store, args []string) (string, error) {
-	if len(args) == 0 {
-		id, err := selected(s)
-		if err != nil {
-			return "", err
-		}
-		if id == "" {
-			return "", errors.New("no active profile; use --profile <id>")
-		}
-		return id, nil
+	if len(args) > 0 {
+		return args[1], nil
 	}
-	return args[1], nil
+	id, err := selected(s)
+	if err != nil {
+		return "", err
+	}
+	if id == "" {
+		return "", errors.New("no active profile; use --profile <id>")
+	}
+	if _, err = receiptProfile(s, id); err != nil {
+		return "", err
+	}
+	return id, nil
 }
 
 func register(s local.Store, args []string, out io.Writer) error {

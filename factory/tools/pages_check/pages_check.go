@@ -85,7 +85,8 @@ func PagePath(file string) (string, bool) {
 }
 
 // Run validates the complete index and all pages before changing any page. Every
-// error: line goes to errs, the answer and the warnings to out (S-a of t-10299PGG).
+// error: and warning: line goes to errs, only the answer to out (S-a of t-10299PGG;
+// G6 of t-10300PGG: a warning is a finding, so a failing run leaves stdout empty).
 func Run(root string, write bool, out, errs io.Writer) (status int) {
 	index, err := ReadIndex(root)
 	if err != nil {
@@ -126,7 +127,7 @@ func Run(root string, write bool, out, errs io.Writer) (status int) {
 		homes[id] = append(homes[id], home)
 	}
 	files := map[string]bool{}
-	checker := pageChecker{root: r, common: index.Common, out: out, write: write, fail: fail}
+	checker := pageChecker{root: r, common: index.Common, out: errs, write: write, fail: fail}
 	validatePages(index.Pages, actions, used, files, add, &checker)
 	validateCoverage(index, fail, homes, expected, add, used)
 	validateFiles(r, fail, files)
