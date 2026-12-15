@@ -47,6 +47,14 @@ jobs:
         run: |
           diff -qr build-ubuntu-latest build-windows-latest
           (cd build-ubuntu-latest && find . -type f -print0 | sort -z | xargs -0 sha256sum) > targets.sha256
+          # Positive control: one appended byte must break the check, or the check below proves nothing.
+          rm -rf control && cp -r build-windows-latest control
+          f=$(cd control && find . -type f | sort | head -n 1)
+          printf 'x' >> "control/$f"
+          if (cd control && sha256sum --check ../targets.sha256 >/dev/null 2>&1); then
+            echo "compare control passed on a changed byte: the check is blind" >&2
+            exit 1
+          fi
           (cd build-windows-latest && sha256sum --check ../targets.sha256)
           cat targets.sha256
       - uses: actions/upload-artifact@v4
