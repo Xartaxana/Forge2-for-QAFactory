@@ -15,7 +15,8 @@ worklist.py owner-set L-n [--priority P1|P2|P3|none] [--release yes|no] [--miles
 worklist.py list [--topic] [--kind] [--state] [--for] [--all] [--grep T] | view [--json] [--for W] [--release] | line
 worklist.py check [--base REF] | reseal --reason R | ids | unclosed (the cards to close or note)
 Common: --root D (default: this checkout), --session ID (else FORGE_SESSION). Exit: 0 done, 1 check red, 2 refused or cannot
-judge, 4 candidates shown. Test hook: WORKLIST_TODAY=YYYY-MM-DD fixes the date of view, line, set (check reads no clock).
+judge, 4 candidates shown. A refusal of add, set or owner-set names every form problem of the call at once (L-458WAS).
+Test hook: WORKLIST_TODAY=YYYY-MM-DD fixes the date of view, line, set (check reads no clock).
 Residuals, known: a worker running the tool itself is not detectable; the seal is a plain sha256, so a deliberate hand edit
 that recomputes it errs green (the commit diff is the trace); a path or script hiding `owner-set --by pane` passes the hook.
 """
@@ -61,12 +62,33 @@ WHENS, OPT_STR, OPT_MAX = ("now", "later", "decision"), ("pro", "con", "recommen
 Q_KEYS = ("text", "context", "when", "related", "options", "resolved")
 BY_DOOR = "the owner presses the control in the pane, or tells the Lead, who writes it with her W-id"
 SESSION_DOOR = "pass --session <id> (B2 prints it at start)"
+DONE_DOOR = ("done needs --commit <7-40 hex>: the sha of the commit that holds the work (git rev-parse --short <its branch>); "
+             "a ref name such as HEAD is not taken: in the main checkout it names that checkout's branch, not the work")
 
 
 class Refuse(Exception):
-    def __init__(self, msg, code=2):
+    def __init__(self, msg, code=2, problems=None):
         super().__init__(msg)
         self.code = code
+        self.problems = list(problems) if problems else [msg]  # L-458WAS: the form problems this refusal names
+
+
+def refuse_all(problems):
+    """One refusal naming every problem (words.refusal_text); nothing for []."""
+    probs = list(dict.fromkeys(problems))
+    if probs:
+        raise Refuse(words.refusal_text(probs), problems=probs)
+
+
+def attempt(bad, check, *args):
+    """check(*args); a code-2 refusal adds its problems to `bad`, gives None; another code propagates (L-458WAS)."""
+    try:
+        return check(*args)
+    except Refuse as e:
+        if e.code != 2:
+            raise
+        bad.extend(e.problems)
+        return None
 
 
 def today():
@@ -263,26 +285,33 @@ def need_session(a):
     return s
 
 
-def text_check(text, what="text", limit=TEXT_MAX):
+def text_problems(text, what="text", limit=TEXT_MAX):
+    """Every problem of one text, in text_check's order (L-458WAS); [] for a good one."""
     if not isinstance(text, str) or not text.strip():
-        raise Refuse("%s is empty" % what)
+        return ["%s is empty" % what]
     try:
         text.encode("utf-8")
     except UnicodeEncodeError:
-        raise Refuse("%s is not UTF-8" % what)
+        return ["%s is not UTF-8" % what]
+    out = []
     if len(text) > limit:
-        raise Refuse("%s is %d characters, over %d: write the detail in the source and cite it, it is never cut" % (what, len(text), limit))
+        out.append("%s is %d characters, over %d: write the detail in the source and cite it, it is never cut" % (what, len(text), limit))
     if any(ord(c) < 32 or ord(c) == 127 for c in text):
-        raise Refuse("%s holds a newline or a control character (%d characters)" % (what, len(text)))
+        out.append("%s holds a newline or a control character (%d characters)" % (what, len(text)))
     # L-54: a history note 'ratchets.py:358' made refs.py red and no push could carry the store; the one judge is refs, never copied.
     # Fail closed: a judge that cannot answer lets nothing through.
     try:
         import refs
         tokens = refs.line_ref_tokens(text)
     except Exception as e:
-        raise Refuse("%s: cannot judge line references: %s" % (what, e))
+        return out + ["%s: cannot judge line references: %s" % (what, e)]
     if tokens:
-        raise Refuse("%s cites a line reference %s: write path::symbol or a key, never a line number" % (what, tokens[0][1]))
+        out.append("%s cites a line reference %s: write path::symbol or a key, never a line number" % (what, tokens[0][1]))
+    return out
+
+
+def text_check(text, what="text", limit=TEXT_MAX):
+    refuse_all(text_problems(text, what, limit))
     return text
 
 
@@ -484,14 +513,20 @@ def give_number(data, rows, rec, ts, session, root):
     set_number(data, rec, n, renum, ts, session, False, root)
 
 
-def place(data, rows, rec, a, ts, src, owner, root):
-    """--before/--after, alone or after --milestones (applied first, so the group is the new one): one save, one source (W-477JGZ)."""
+def place_target(a, data, rec):
+    """(side, neighbour) of --before/--after: the form; place judges the queue."""
     if a.before and a.after:
         raise Refuse("pass --before or --after, not both")
     side, nid = ("before", a.before) if a.before else ("after", a.after)
     nb = find(data, nid)
     if nb["id"] == rec["id"]:
         raise Refuse("%s cannot be placed against itself" % nid)
+    return side, nb
+
+
+def place(data, rows, rec, a, ts, src, owner, root):
+    """--before/--after, alone or after --milestones (applied first, so the group is the new one): one save, one source (W-477JGZ)."""
+    side, nb = place_target(a, data, rec)
     if rec["state"] in words.CLOSED or nb["state"] in words.CLOSED:
         raise Refuse("a closed record has no place in the queue")
     order = milestone_order(data["records"])
@@ -594,29 +629,37 @@ def topic_candidates(data, topic):
 
 
 def check_kind_topic(rows, a):
+    bad = []
     for what, val, key in (("kind", a.kind, "kinds"), ("topic", a.topic, "topics")):
         known = [r for r in rows[key] if r["id"] == val and not r.get("retired")]
         if not known:
             door = "; add a row to forge/worklist-rows.yaml in the same commit" if what == "topic" else ""
-            raise Refuse("unknown %s %r; known: %s%s" % (what, val, ", ".join(r["id"] for r in rows[key] if not r.get("retired")), door))
+            bad.append("unknown %s %r; known: %s%s" % (what, val, ", ".join(r["id"] for r in rows[key] if not r.get("retired")), door))
+    refuse_all(bad)
 
 
-def add_checks(root, rows, a):
-    """The arguments of `add`, in the order they are refused; returns the checked text."""
-    check_kind_topic(rows, a)
-    text = text_check(a.text)
+def add_checks(root, rows, data, a):
+    """Every form problem of one add call at once (L-458WAS): (text, plain, origin, session), else one refusal."""
+    bad = []
+    attempt(bad, check_kind_topic, rows, a)
+    text = attempt(bad, text_check, a.text)
     if a.title_ru is None:
-        raise Refuse("title_ru is required: the plain Russian title the board shows")
+        bad.append("title_ru is required: the plain Russian title the board shows")
     if a.question is not None and a.kind != "question":
-        raise Refuse("--question is for --kind question")
-    bad = source_problem(root, rows, a.source, True)
-    if bad:
-        raise Refuse(bad)
+        bad.append("--question is for --kind question")
+    source = source_problem(root, rows, a.source, True)
+    if source:
+        bad.append(source)
     if a.goal and (a.kind != "idea" or not os.path.exists(os.path.join(root, a.goal))):
-        raise Refuse("--goal is for kind idea with an existing path")
-    if a.for_ and a.for_ not in FOR:
-        raise Refuse("--for takes %s" % "|".join(FOR))
-    return text
+        bad.append("--goal is for kind idea with an existing path")
+    if a.for_:
+        attempt(bad, for_value, a.for_)
+    plain, more = plain_values(a, rows, data, None, root, a.kind == "question")
+    bad += more + owner_field_problems(a, {"kind": a.kind}, data)  # no truthiness guard: `--priority ""` refused (S2, R1)
+    origin = attempt(bad, discovered_value, a, data)
+    session = attempt(bad, need_session, a)  # N1: the id carries the session's tag; no session, no id
+    refuse_all(bad)
+    return text, plain, origin, session
 
 
 def show_candidates(cands, topic):
@@ -627,22 +670,13 @@ def show_candidates(cands, topic):
     raise Refuse("candidates shown: rerun with --new, or worklist.py repeat L-<n> --source ...", 4)
 
 
-def judged(text, what, limit):
-    """The problem text_check names for `text`, or None: the non-raising form for a stored value."""
-    try:
-        text_check(text, what, limit)
-    except Refuse as e:
-        return str(e)
-    return None
-
-
 def question_problems(q, ids=None):
     """Problems of a question object (section 2 of the one-tracker draft); pure. `ids`: record ids `related` may name, None = not judged."""
     if not isinstance(q, dict) or not q:
         return ["question is not a non-empty object"]
     out = ["question key %r unknown" % k for k in q if k not in Q_KEYS]
     for k, limit in (("text", TEXT_MAX), ("context", NOTE_MAX), ("resolved", TEXT_MAX)):
-        out += [p] if k in q and (p := judged(q[k], "question " + k, limit)) else []
+        out += text_problems(q[k], "question " + k, limit) if k in q else []
     if "text" not in q and "resolved" not in q:
         out.append("question text is required unless resolved")
     if "when" in q and q["when"] not in WHENS:
@@ -700,8 +734,7 @@ def question_value(a, rec, data):
             raise Refuse("--resolve needs a record that holds a question")
         q = dict(rec["question"], resolved=text_check(a.resolve, "resolved"))
     bad = question_problems(q, {r["id"] for r in data["records"]}) if q is not None else []
-    if bad:
-        raise Refuse("; ".join(bad))
+    refuse_all(bad)
     return q
 
 
@@ -719,42 +752,50 @@ def owner_ids_value(root, raw):
     ids = list(dict.fromkeys(ids))
     if len(ids) > OWNER_IDS_MAX:
         raise Refuse("--owner-ids takes at most %d ids, got %d" % (OWNER_IDS_MAX, len(ids)))
-    for i in ids:
-        cause = words.id_cause(root, i, kinds=("word", "decision"))
-        if cause:
-            raise Refuse("cannot link %s: %s" % (i, cause))
+    refuse_all(["cannot link %s: %s" % (i, c) for i in ids for c in [words.id_cause(root, i, kinds=("word", "decision"))] if c])
     return ids
 
 
-def plain_values(a, rows, data, rec=None, root=None):
+def feature_value(feature, rows):
+    if feature not in feature_ids(rows):
+        raise Refuse("feature %r is not in the epics of %s" % (feature, ROWS))
+    return feature
+
+
+def doc_value(doc):
+    if doc == "none":  # drops the field, as --milestones none
+        return None
+    if doc_problem(doc):
+        raise Refuse(doc_problem(doc))
+    return doc
+
+
+def stage_value(stage):
+    if stage not in STAGES:
+        raise Refuse("--stage takes %s" % "|".join(STAGES))
+    return stage
+
+
+def plain_values(a, rows, data, rec=None, root=None, ask=True):
     """The checked values of the fields an agent writes freely (no source): title_ru, note_ru, feature, stage, key, owner_ids, doc, question, resolve.
-    owner_ids and doc None mean `none`: the caller drops the field."""
-    out = {}
-    if getattr(a, "owner_ids", None) is not None:
-        out["owner_ids"] = owner_ids_value(root, a.owner_ids)
-    if a.title_ru is not None:
-        out["title_ru"] = text_check(a.title_ru, "title_ru")
-    if a.note_ru is not None:
-        out["note_ru"] = text_check(a.note_ru, "note_ru", NOTE_MAX)
-    if a.feature is not None:
-        if a.feature not in feature_ids(rows):
-            raise Refuse("feature %r is not in the epics of %s" % (a.feature, ROWS))
-        out["feature"] = a.feature
-    if getattr(a, "doc", None) is not None:
-        if a.doc == "none":  # drops the field, as --milestones none
-            out["doc"] = None
-        elif doc_problem(a.doc):
-            raise Refuse(doc_problem(a.doc))
-        else:
-            out["doc"] = a.doc
-    if a.stage is not None:
-        if a.stage not in STAGES:
-            raise Refuse("--stage takes %s" % "|".join(STAGES))
-        out["stage"] = a.stage
-    if getattr(a, "key", None) is not None:
-        out["key"] = key_value(a.key, data)
-    q = question_value(a, rec, data)
-    return dict(out, question=q) if q is not None else out
+    owner_ids and doc None mean `none`: the caller drops the field. Returns (values, problems): a bad value is named, left out (L-458WAS); ask False: no stdin."""
+    out, bad = {}, []
+    for name, raw, check, args in (
+            ("owner_ids", getattr(a, "owner_ids", None), owner_ids_value, (root, getattr(a, "owner_ids", None))),
+            ("title_ru", a.title_ru, text_check, (a.title_ru, "title_ru")),
+            ("note_ru", a.note_ru, text_check, (a.note_ru, "note_ru", NOTE_MAX)),
+            ("feature", a.feature, feature_value, (a.feature, rows)),
+            ("doc", getattr(a, "doc", None), doc_value, (getattr(a, "doc", None),)),
+            ("stage", a.stage, stage_value, (a.stage,)),
+            ("key", getattr(a, "key", None), key_value, (getattr(a, "key", None), data))):
+        if raw is None:
+            continue
+        n = len(bad)
+        val = attempt(bad, check, *args)
+        if len(bad) == n:
+            out[name] = val
+    q = attempt(bad, question_value, a, rec, data) if ask else None
+    return (dict(out, question=q) if q is not None else out), bad
 
 
 def apply_plain(rec, plain):
@@ -781,17 +822,40 @@ def discovery_problem(rec, counts=None):
     return None
 
 
-def new_record(data, a, text, session):
+def for_value(for_):
+    """The one --for judge of add and set (I3)."""
+    if for_ not in FOR:
+        raise Refuse("--for takes %s" % "|".join(FOR))
+    return for_
+
+
+def owner_field_problems(a, rec, data):
+    """Problems of the owner fields given, for rec's kind (field_value judges)."""
+    bad = []
+    for f in OWNER_FIELDS:
+        if getattr(a, f, None) is not None:
+            attempt(bad, field_value, f, getattr(a, f), rec, data)
+    return bad
+
+
+def discovered_value(a, data):
+    """add's --discovered-from origin or None; refused twice or not one existing L- id."""
+    if a.discovered_from is None:
+        return None
+    if len(a.discovered_from) != 1:
+        raise Refuse("pass --discovered-from only once, with the original card id")
+    problem = discovery_problem({"id": None, "discovered_from": a.discovered_from[0]}, id_counts(data["records"]))
+    if problem:
+        raise Refuse(problem)
+    return a.discovered_from[0]
+
+
+def new_record(data, a, text, session, origin):
     rec = {"id": journal.next_id("L", [r["id"] for r in data["records"]], session), "kind": a.kind, "topic": a.topic, "text": text, "source": a.source, "created": now_ts(), "state": "open"}
     if a.goal:
         rec["goal"] = a.goal
-    if a.discovered_from is not None:
-        if len(a.discovered_from) != 1:
-            raise Refuse("pass --discovered-from only once, with the original card id")
-        rec["discovered_from"] = a.discovered_from[0]
-        problem = discovery_problem(rec, id_counts(data["records"]))
-        if problem:
-            raise Refuse(problem)
+    if origin is not None:
+        rec["discovered_from"] = origin
     rec["for"] = a.for_ or ("owner" if a.kind == "question" else "lead")
     rec["repeats"], rec["history"] = [], []
     return rec
@@ -800,13 +864,11 @@ def new_record(data, a, text, session):
 def cmd_add(root, a):
     def run():
         rows, data = writable(root)
-        text = add_checks(root, rows, a)
-        plain = plain_values(a, rows, data, None, root)
+        text, plain, origin, session = add_checks(root, rows, data, a)
         cands = topic_candidates(data, a.topic)
         if cands and not a.new:
             show_candidates(cands, a.topic)
-        session = need_session(a)  # N1: the id carries the session's tag; no session, no id
-        rec = new_record(data, a, text, session)
+        rec = new_record(data, a, text, session, origin)
         apply_plain(rec, plain)
         if any(getattr(a, f, None) for f in OWNER_FIELDS):
             agent_fields(rec, a, rec["created"], session, root, data)
@@ -864,7 +926,7 @@ def done_fields(rec, a, session, ts, root):
         rec["answer"] = a.answer
         return
     if not a.commit or not SHA_RE.fullmatch(a.commit):
-        raise Refuse("done needs --commit <7-40 hex>")
+        raise Refuse(DONE_DOOR)
     rec["commit"] = a.commit
 
 
@@ -889,9 +951,14 @@ def state_fields(rec, a, session, ts, root):
         STATE_RULES[a.state](rec, a, session, ts, root)
 
 
+def held_by_other(rec, session):
+    """The one test: rec is in_work and another session holds it (hold_refused, take_over, set_checks)."""
+    return rec["state"] == "in_work" and rec.get("by") != session
+
+
 def hold_refused(rec, a):
     """A record another session holds in_work is refused to every write that is no take-over."""
-    if rec["state"] == "in_work" and rec.get("by") != session_of(a) and not a.take_over:
+    if held_by_other(rec, session_of(a)) and not a.take_over:
         last = (rec.get("history") or [{}])[-1].get("note", "")
         raise Refuse("%s is held in_work by %s since %s%s; door: set %s --take-over --reason \"<why>\"" % (
             a.id, rec.get("by"), rec.get("since"), " (" + last + ")" if last.startswith("take-over") else "", a.id))
@@ -899,7 +966,7 @@ def hold_refused(rec, a):
 
 def take_over(rec, a, session, ts):
     """The record alone keeps a take-over (D-1): the history entry names both sessions and the reason."""
-    if rec["state"] != "in_work" or rec.get("by") == session:
+    if not held_by_other(rec, session):
         raise Refuse("--take-over is for a record another session holds in_work")
     took = (rec["by"], text_check(a.reason or "", "reason"))
     hist(rec, ts, rec["state"], rec["state"], "take-over: %s (%s -> %s)" % (took[1], took[0], session))
@@ -917,6 +984,36 @@ def set_state(rec, a, session, ts, root):
         hist(rec, ts, old, old, text_check(a.note))
 
 
+def set_session(a, owned):
+    """Required for a take-over, in_work, an owned field or a place; else optional."""
+    return need_session(a) if a.take_over or a.state == "in_work" or owned else session_of(a)
+
+
+def nothing_given(a, owned, plain):
+    return not (a.take_over or a.state or a.for_ or owned or a.note or plain)
+
+
+def set_checks(root, rows, data, rec, a, ts, owned):
+    """Every form problem of one set call before any write (L-458WAS): (plain, session); state rules on a copy."""
+    plain, bad = plain_values(a, rows, data, rec, root)
+    session = attempt(bad, set_session, a, owned)
+    if a.take_over and held_by_other(rec, session):  # R2: else take_over refuses first
+        attempt(bad, text_check, a.reason or "", "reason")
+    if a.state and not (a.state == "in_work" and rec["state"] == "in_work"):
+        attempt(bad, state_fields, dict(rec), a, session, ts, root)
+    if a.note:
+        attempt(bad, text_check, a.note)
+    if a.for_:
+        attempt(bad, for_value, a.for_)
+    bad += owner_field_problems(a, rec, data)
+    if a.before or a.after:
+        attempt(bad, place_target, a, data, rec)
+    if not bad and nothing_given(a, owned, plain):
+        bad.append("nothing to set")
+    refuse_all(bad)
+    return plain, session
+
+
 def cmd_set(root, a):
     def run():
         rows, data = writable(root)
@@ -924,22 +1021,16 @@ def cmd_set(root, a):
         moves = bool(a.before or a.after)
         owned = moves or any(getattr(a, f, None) for f in OWNER_FIELDS)  # a field her word owns, or a place: needs a session
         hold_refused(rec, a)
-        plain = plain_values(a, rows, data, rec, root)
-        session = session_of(a)
-        if a.take_over or a.state == "in_work" or owned:
-            session = need_session(a)
-        took = take_over(rec, a, session, ts) if a.take_over else None
+        plain, session = set_checks(root, rows, data, rec, a, ts, owned)
+        if a.take_over:
+            take_over(rec, a, session, ts)
         set_state(rec, a, session, ts, root)
         if a.for_:
-            if a.for_ not in FOR:
-                raise Refuse("--for takes %s" % "|".join(FOR))
             rec["for"] = a.for_
         agent_fields(rec, a, ts, session, root, data)
         if moves:
             place(data, rows, rec, a, ts, session, False, root)
         apply_plain(rec, plain)
-        if not (took or a.state or a.for_ or owned or a.note or plain):
-            raise Refuse("nothing to set")
         if a.note and not a.state:
             hist(rec, ts, rec["state"], rec["state"], text_check(a.note))
         save(root, data)
@@ -948,25 +1039,40 @@ def cmd_set(root, a):
     return locked(root, run)
 
 
+def owner_road(root, a, ts):
+    """The source an owner-set writes: `pane <ts>` for --by pane, the W-id for --word."""
+    if bool(a.word) == bool(a.by):
+        raise Refuse("owner-set needs exactly one road: --word W-<n> (the Lead after her words) or --by pane (the pane's control)")
+    if a.by:
+        if a.by != "pane":
+            raise Refuse("--by takes `pane` only")
+        return "pane " + ts
+    if not WID_RE.fullmatch(a.word):
+        raise Refuse("%s is not a word id: her field moves only under her own recorded words (W-<n>)" % a.word)
+    why = resolve_refusal(root, a.word)
+    if why:
+        raise Refuse(why)
+    return a.word
+
+
+def owner_checks(root, data, rec, a, ts):
+    """Every form problem of one owner-set call at once (L-458WAS): the source it writes."""
+    bad = []
+    if not any(getattr(a, f, None) is not None for f in OWNER_FIELDS + ("before", "after")):
+        bad.append("owner-set needs one of --priority, --release, --milestones, --before, --after")
+    src = attempt(bad, owner_road, root, a, ts)
+    bad += owner_field_problems(a, rec, data)
+    if a.before or a.after:
+        attempt(bad, place_target, a, data, rec)
+    refuse_all(bad)
+    return src
+
+
 def cmd_owner_set(root, a):
     def run():
         rows, data = writable(root)
         rec, ts = find(data, a.id), now_ts()
-        if not any(getattr(a, f, None) for f in OWNER_FIELDS + ("before", "after")):
-            raise Refuse("owner-set needs one of --priority, --release, --milestones, --before, --after")
-        if bool(a.word) == bool(a.by):
-            raise Refuse("owner-set needs exactly one road: --word W-<n> (the Lead after her words) or --by pane (the pane's control)")
-        if a.by:
-            if a.by != "pane":
-                raise Refuse("--by takes `pane` only")
-            src = "pane " + ts
-        else:
-            if not WID_RE.fullmatch(a.word):
-                raise Refuse("%s is not a word id: her field moves only under her own recorded words (W-<n>)" % a.word)
-            why = resolve_refusal(root, a.word)
-            if why:
-                raise Refuse(why)
-            src = a.word
+        src = owner_checks(root, data, rec, a, ts)
         for f in OWNER_FIELDS:
             raw = getattr(a, f, None)  # number has no flag yet (N2)
             if raw is None:
@@ -1227,7 +1333,7 @@ def xref_problems(rec, recs):
 
 
 def scalar_field_problems(rec, rows):
-    out = [p for f, limit in (("title_ru", TEXT_MAX), ("note_ru", NOTE_MAX)) if f in rec for p in [judged(rec[f], f, limit)] if p]
+    out = [p for f, limit in (("title_ru", TEXT_MAX), ("note_ru", NOTE_MAX)) if f in rec for p in text_problems(rec[f], f, limit)]
     if "feature" in rec and rec["feature"] not in feature_ids(rows):
         out.append("feature %r is not in the epics of %s" % (rec["feature"], ROWS))
     if "stage" in rec and rec["stage"] not in STAGES:
