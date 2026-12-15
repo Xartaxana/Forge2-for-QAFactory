@@ -106,6 +106,15 @@ def fail(text):
     sys.exit(2)
 
 
+def steps_mode():
+    """Version 3: the judging lines come per action, at its `step`, not all at the plan (file .road/mode holds 'steps')."""
+    try:
+        with open(os.path.join(HERE, "mode"), encoding="utf-8") as fh:
+            return "steps" in fh.read()
+    except OSError:
+        return False
+
+
 def pages_of(index, action):
     return [p["id"] for p in index["pages"] if action in p["read_when"]]
 
@@ -120,8 +129,13 @@ def start(_args):
     rec = record()
     index = data("index.json")
     out = ["You test by the QA road: four steps, each one command, and each command tells you the next.",
+           ("1. PLAN, before you act: `%s plan`. You name the goal as you understand it and the actions you chose, in order." % ME)
+           if steps_mode() else
            "1. PLAN, before you act: `%s plan`. You name the goal as you understand it and the actions you chose; "
            "you get, per action, the lines its result is judged by and the pages of tested craft for it." % ME,
+           ("2. STEP, before each action: `%s step <action id>` prints what that action's result is judged by; when the action is "
+            "finished, the same command takes its outcomes and names the next step. Inside a step you work as you see fit; "
+            "where no page fits, your own experience does, and that result is checked too." % ME) if steps_mode() else
            "2. STEP, before each action: `%s page <page id>` prints its craft page. Inside a step you work as you see fit; "
            "where no page fits, your own experience does, and that result is checked too." % ME,
            "3. ASK, when only a person can answer: `%s ask` puts the question in the right form and keeps her answer." % ME,
@@ -177,6 +191,11 @@ def plan(_args):
         out.append("No testing action planned. Hand over with `%s done` and {\"basis\": \"<what the answer rests on>\", \"limits\": \"<what it leaves unchecked>\"}." % ME)
         print("\n".join(out))
         return
+    if steps_mode():
+        out += ["Your actions, in order: " + ", ".join(a["id"] for a in actions),
+                "Next, before you begin the first action: `%s step %s`" % (ME, actions[0]["id"])]
+        print("\n".join(out))
+        return
     shown = []
     for a in actions:
         if a["id"] == "other":
@@ -197,6 +216,67 @@ def plan(_args):
             "Next: open the page of your first action with `%s page <page id>`, then work. A question for a person: `%s ask`. "
             "Before your final message: `%s done`." % (ME, ME, ME)]
     print("\n".join(out))
+
+
+# --- step (version 3) ---
+
+def step(args):
+    rec = record()
+    index, cards = data("index.json"), data("cards.json")
+    p = planned(rec)
+    if p is None:
+        fail("there is no plan yet: `%s plan` first." % ME)
+    order = [a["id"] for a in p["actions"]]
+    if not args or args[0] not in order:
+        fail("usage: `%s step <action id>`; your planned actions: %s" % (ME, ", ".join(order)))
+    act = args[0]
+    body = stdin_json()
+    note(CALLS, {"call": "step", "args": [act], "outcomes": body is not None})
+    pages = pages_of(index, act) if act != "other" else []
+    shown = rec.setdefault("shown", {})  # page -> the action whose step first showed its lines
+    if body is None:
+        out = ["## %s" % act]
+        mine = []
+        for pg in pages:
+            if shown.get(pg, act) != act:
+                out.append("(page %s: its lines were given at step %s and stay as answered there)" % (pg, shown[pg]))
+                continue
+            shown[pg] = act
+            out.append("Judged by, page %s (the whole page: `%s page %s`):" % (pg, ME, pg))
+            for n, t in enumerate(cards.get(pg, [])):
+                out.append("- [%s#%d] %s" % (pg, n + 1, t))
+                mine.append({"key": "%s#%d" % (pg, n + 1), "outcome": "done|not_applicable|unavailable|asked", "where": "", "why": ""})
+        save(rec)
+        if not pages:
+            out.append("No page covers it: use your own experience and check that result too.")
+        out += ["", "Each line in brackets is an action you perform on this step's result. Do the action now. When it is finished, record it "
+                "before the next step (done needs `where`: the file holding the evidence; not_applicable needs `why` and what you looked at; "
+                "unavailable needs `why` and `would_answer`; asked needs `question`, the id `%s ask` gave):" % ME,
+                "%s step %s <<'EOF'" % (ME, act), json.dumps({"state": "done|dropped", "why": "", "items": mine}), "EOF"]
+        print("\n".join(out))
+        return
+    state = {"id": act, "state": body.get("state"), "why": body.get("why", "")}
+    merge(rec, {"actions": [state], "items": body.get("items", [])})
+    save(rec)
+    problems = []
+    if state["state"] not in ("done", "dropped"):
+        problems.append("`state` must be done or dropped")
+    elif state["state"] == "dropped" and not str(state["why"]).strip():
+        problems.append("dropped needs `why`")
+    elif state["state"] == "done":
+        items = {i.get("key"): i for i in rec["done"].get("items", []) if isinstance(i, dict)}
+        for pg in pages:
+            if shown.get(pg) not in (None, act):
+                continue
+            for n, text in enumerate(cards.get(pg, [])):
+                key = "%s#%d" % (pg, n + 1)
+                why = item_debt(items.get(key), rec)
+                if why:
+                    problems.append("[%s] %s -- %s" % (key, text, why))
+    if problems:
+        fail("step %s is recorded with these still owed (send them with the same command):\n- " % act + "\n- ".join(problems))
+    nxt = order[order.index(act) + 1] if order.index(act) + 1 < len(order) else None
+    print("step %s recorded. Next: %s" % (act, ("`%s step %s`" % (ME, nxt)) if nxt else ("`%s done` before your final message" % ME)))
 
 
 # --- page ---
@@ -637,7 +717,7 @@ def independent_check(rec):
     return fails, row
 
 
-COMMANDS = {"start": start, "plan": plan, "page": page, "ask": ask, "answer": answer, "done": done, "prompt": prompt_hook}
+COMMANDS = {"start": start, "plan": plan, "step": step, "page": page, "ask": ask, "answer": answer, "done": done, "prompt": prompt_hook}
 
 
 def main(argv):

@@ -33,6 +33,7 @@ def main():
     ap.add_argument("--card", required=True)
     ap.add_argument("--settings-out")
     ap.add_argument("--no-fold", action="store_true")
+    ap.add_argument("--steps", action="store_true", help="version 3: the judging lines come per action, at its step")
     ap.add_argument("--check", action="store_true", help="version 2: the hook also runs the independent check and keeps the person's words")
     a = ap.parse_args()
     import yaml
@@ -56,6 +57,9 @@ def main():
     for p in index["pages"]:
         shutil.copyfile(os.path.join(a.repo, p["file"]), os.path.join(road, "pages", p["id"] + ".md"))
     shutil.copyfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "road.py"), os.path.join(road, "road"))
+    if a.steps:
+        with open(os.path.join(road, "mode"), "w", encoding="utf-8") as fh:
+            fh.write("steps\n")
     os.chmod(os.path.join(road, "road"), 0o755)
     for name, value in (("index.json", {"actions": index["actions"], "pages": pages}), ("cards.json", cards),
                         ("knowledge.json", card.get("knowledge") or [])):

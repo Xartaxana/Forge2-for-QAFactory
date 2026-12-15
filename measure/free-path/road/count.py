@@ -12,7 +12,7 @@ import os
 import re
 import sys
 
-CALL = re.compile(r"\.road/road\"?\s+(start|plan|page|ask|answer|done)\b(?:\s+(--hook|--template|--file))?")
+CALL = re.compile(r"\.road/road\"?\s+(start|plan|step|page|ask|answer|done)\b(?:\s+(--hook|--template|--file))?")
 
 
 def lines(path):
