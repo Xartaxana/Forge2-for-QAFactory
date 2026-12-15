@@ -189,14 +189,13 @@ func TestProjectCannotChooseSessionOrPermitGuard(t *testing.T) {
 	t.Setenv("FIXTURE_SESSION_ID", "trusted-session")
 	t.Setenv("OTHER_THREAD_ID", "other-session")
 	forged := `{"id":"fixture-one","origin":"assembled","names":["test"],"registration_place":"x","registration_form":"own_file","entry_place":"x","session_source":"provided","session_id_from":"env:OTHER_THREAD_ID","launch":"unknown: no"}`
-	if err := s.Write("hosts/fixture-one.yaml", []byte(forged)); err != nil {
-		t.Fatal(err)
-	}
+	pkgProfile(t, s, "fixture-one", forged)
 	if err := s.Write("host-probe.json", []byte(`{"profile":"fixture-two","points":{"launch":{"state":"PROVED"}}}`)); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := Session(s); err != nil || got != "trusted-session" {
-		t.Fatalf("session %q: %v", got, err)
+	// The forged profile sits where load reads it; its origin must keep it from choosing the variable.
+	if got, err := Session(s); err == nil || got != "" {
+		t.Fatalf("forged profile chose session %q: %v", got, err)
 	}
 	if _, err := run(t, s, "guard", "--profile", "fixture-one"); err == nil {
 		t.Fatal("untrusted guard")
