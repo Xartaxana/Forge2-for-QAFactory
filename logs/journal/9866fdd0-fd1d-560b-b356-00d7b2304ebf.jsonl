@@ -1,0 +1,1 @@
+{"ts": "2026-12-15T13:13:32Z", "task": "", "event": "dispatch_skipped", "by": "lead", "note": "builder: PR 102 variant by W-573WAS written by the Lead -- the kept code is a subset of the PR 102 diff the Lead had just reviewed whole (add --discovered-from, about 60 lines, its tests), the rest is rule text; the owner waits for the PR; a critic reviews the committed head"}
