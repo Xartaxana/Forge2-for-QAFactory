@@ -172,9 +172,14 @@ func appendEvent(s local.Store, e event) error {
 		b = append(b[:len(b)-1], []byte(",\"story\":null}")...)
 	}
 	if err = s.Append(journalPath, append(b, '\n')); err != nil {
-		return fmt.Errorf("%w: %v", ErrUnwritable, err)
+		return unwritable(err)
 	}
 	return nil
+}
+
+// unwritable keeps the sentinel for errors.Is and names the move (AR-9).
+func unwritable(cause error) error {
+	return fmt.Errorf("%w: %v; check that requests in the work root is a writable folder, then rerun", ErrUnwritable, cause)
 }
 
 func locked(s local.Store, fn func() error) error {
@@ -195,7 +200,7 @@ func locked(s local.Store, fn func() error) error {
 	if errors.As(err, &ce) || errors.Is(err, ErrUnwritable) {
 		return err
 	}
-	return fmt.Errorf("%w: %v", ErrUnwritable, err)
+	return unwritable(err)
 }
 
 type inputError struct{ message string }

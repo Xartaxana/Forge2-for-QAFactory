@@ -19,7 +19,9 @@ import (
 
 var errLaunched = errors.New("run this command from your terminal outside a factory launch")
 
-func report(out io.Writer, err error, redact func(string) string) int {
+// report writes the refusal to stderr and returns the exit code: 2 for a shape
+// refusal (ExitCode), 1 otherwise. A failed write keeps the code.
+func report(err error, redact func(string) string) int {
 	if err == nil {
 		return 0
 	}
@@ -27,7 +29,7 @@ func report(out io.Writer, err error, redact func(string) string) int {
 	if redact != nil {
 		message = redact(message)
 	}
-	if _, writeErr := fmt.Fprintln(out, message); writeErr != nil {
+	if _, writeErr := fmt.Fprintln(stderr, message); writeErr != nil {
 		fmt.Fprintln(os.Stderr, "Cannot report command error:", writeErr)
 	}
 	var usageError interface{ ExitCode() int }
@@ -39,9 +41,9 @@ func report(out io.Writer, err error, redact func(string) string) int {
 
 func installPackage(root string, args []string, out io.Writer) int {
 	if local.InLaunch() {
-		return report(out, errLaunched, nil)
+		return report(errLaunched, nil)
 	}
-	return report(out, install.Run(root, versionLine(), args, out), nil)
+	return report(install.Run(root, versionLine(), args, out), nil)
 }
 
 // The operator supplies both references in a clean session outside the project.
@@ -56,7 +58,9 @@ func approvedStore(pkg string) (local.Store, error) {
 		return s, err
 	}
 	approved := os.Getenv("FACTORY_SAFE_COPY")
-	if !filepath.IsAbs(approved) || filepath.Clean(approved) != root.Project {
+	// AR-4: the one path comparison; an error from it refuses, never reads as outside.
+	rel, in, relErr := paths.Rel(root.Project, approved)
+	if !filepath.IsAbs(approved) || relErr != nil || !in || rel != "." {
 		return s, errors.New("host protection UNPROVEN: in a clean session set FACTORY_SAFE_COPY to the physical path of an approved sanitized copy only")
 	}
 	s.Project, s.Work, s.Version = root.Project, root.Work, versionLine()
@@ -79,8 +83,9 @@ func approvedStore(pkg string) (local.Store, error) {
 // A project knowledge file that cannot be read stops no journal command: the
 // prefix is only context, and the knowledge command still refuses with its door.
 func prepare(s *local.Store, records bool, warn io.Writer) error {
+	// Checked names the probe door itself: one door, said once.
 	if err := hostadapter.Checked(*s); err != nil {
-		return fmt.Errorf("run factory host_adapter probe --profile <id> on the approved copy: %w", err)
+		return err
 	}
 	unread := install.CheckWork(s.Work)
 	if unread != nil && !records {
@@ -117,17 +122,17 @@ func project(fn action, records bool) func(string, []string, io.Writer) int {
 		if err == nil {
 			err = fn(s, args, out)
 		}
-		return report(out, err, s.Redact)
+		return report(err, s.Redact)
 	}
 }
 
 func adapter(root string, args []string, out io.Writer) int {
 	if local.InLaunch() {
-		return report(out, errLaunched, nil)
+		return report(errLaunched, nil)
 	}
 	s, err := approvedStore(root)
 	if err == nil {
 		err = hostadapter.Run(s, args, out)
 	}
-	return report(out, err, s.Redact)
+	return report(err, s.Redact)
 }
