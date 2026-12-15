@@ -534,3 +534,6 @@
 {"ts": "2026-12-15T15:21:36Z", "task": "t-10351PGG", "event": "return", "by": "lead", "note": "builder: round 3 67f73b0a, R1 R2 fixed, context tests green, named panic shown on a copy"}
 {"ts": "2026-12-15T15:21:36Z", "task": "t-10351PGG", "event": "prepare", "by": "lead", "note": "prepared: critic t-10351PGG", "role": "critic", "dod": "`one verdict file: R1 and R2 fixed or not with the quoted line; no logic beyond them; verdict fit, fit_with_fixes or blocker; narrow go test tail; a trail`"}
 {"ts": "2026-12-15T15:21:40Z", "task": "t-10351PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:aecb29a2257e3ac57 reviewed:67f73b0a"}
+{"ts": "2026-12-15T15:22:03Z", "task": "t-10350PGG", "event": "return", "by": "lead", "note": "builder: fix round 59600d89, F1-F13 fixed (F9 62 lines), 483 passed"}
+{"ts": "2026-12-15T15:22:03Z", "task": "t-10350PGG", "event": "prepare", "by": "lead", "note": "prepared: critic t-10350PGG", "role": "critic", "dod": "`one verdict file: each of F1-F13 fixed or not with the quoted line; Lead rulings on F1 and F2 applied; nothing beyond the verdict; verdict fit, fit_with_fixes or blocker; narrow pytest tail; a trail`"}
+{"ts": "2026-12-15T15:22:09Z", "task": "t-10350PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:a0d229070cc5bb925 reviewed:59600d89"}
