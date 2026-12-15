@@ -110,12 +110,12 @@ func refused(t *testing.T, err error, want string) {
 // Expected from g2 finding 8: the store's component rule refuses a name the
 // story folder could not be made for; finding 3 and 11 refusals at their edges.
 func TestTicketNamesAndRefileEdges(t *testing.T) {
-	for _, id := range []string{"PROJ-4.", "PROJ-4 ", "CON", "con.txt", "LPT1", "com9"} {
+	for _, id := range []string{"PROJ-4.", "PROJ-4 ", "CON", "con.txt", "CON .x", "LPT1", "com9", "COM\u00b9", "LPT\u00b3", "com\u00b2.txt"} {
 		if validTicket(id) == nil {
 			t.Errorf("%q accepted", id)
 		}
 	}
-	for _, id := range []string{"PROJ-4", "CONSOLE", "COM0", "a.b", strings.Repeat("n", 64)} {
+	for _, id := range []string{"PROJ-4", "CONSOLE", "COM0", "CON-1", "a.b", strings.Repeat("n", 64)} {
 		if err := validTicket(id); err != nil {
 			t.Errorf("%q refused: %v", id, err)
 		}
@@ -128,9 +128,13 @@ func TestTicketNamesAndRefileEdges(t *testing.T) {
 	s := store(t)
 	id := seed(t, s, "A")
 	_, err := refile(s, id, "PROJ-4.", "", true, false)
-	refused(t, err, "device name")
-	_, err = refile(s, id, "", "", false, true)
-	refused(t, err, "--about needs")
+	refused(t, err, "drop it")
+	_, err = refile(s, id, "CON", "", true, false)
+	refused(t, err, "rename it, for example CON-1")
+	for _, about := range []string{"", "   ", "\t"} {
+		_, err = refile(s, id, "", about, false, true)
+		refused(t, err, "--about needs")
+	}
 	before, err := s.Read(journalPath)
 	if err != nil {
 		t.Fatal(err)

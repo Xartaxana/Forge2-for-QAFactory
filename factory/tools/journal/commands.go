@@ -27,7 +27,7 @@ func refile(s local.Store, id, to, about string, hasTo, hasAbout bool) (Request,
 	if !hasTo && !hasAbout {
 		return result, missingDestination{}
 	}
-	if hasAbout && about == "" {
+	if hasAbout && strings.TrimSpace(about) == "" {
 		return result, invalid("refused: --about needs a few words; name them or leave --about out")
 	}
 	if hasAbout && (!utf8.ValidString(about) || len(about) > 200 || strings.IndexFunc(about, unicode.IsControl) >= 0) {
