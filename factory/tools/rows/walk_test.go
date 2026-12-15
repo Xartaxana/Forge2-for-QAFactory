@@ -33,7 +33,11 @@ func build(t *testing.T, root, names string) {
 		if err := os.WriteFile(filepath.Join(dir, tool+".go"), []byte("package "+tool+"\n"), 0600); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { _ = os.RemoveAll(dir) })
+		t.Cleanup(func() {
+			if err := os.RemoveAll(dir); err != nil {
+				t.Error(err)
+			}
+		})
 	}
 }
 
@@ -57,6 +61,80 @@ func sub(re, with string) func(string) string {
 	return func(s string) string { return regexp.MustCompile(re).ReplaceAllString(s, with) }
 }
 
+type walkCase struct {
+	name, file, old, replacement, want string
+	refused                            bool
+	do                                 func(*testing.T, string)
+}
+
+func dataFile(root, name string) string { return filepath.Join(root, "data", name+".yaml") }
+
+// renameReport turns the final stage "report" into "close" in every table naming it.
+func renameReport(t *testing.T, root string) {
+	for _, f := range []string{"stages", "launches"} {
+		mutate(t, dataFile(root, f), sub(`("(?:id|stage)":\s*)"report"`, `${1}"close"`))
+	}
+	mutate(t, dataFile(root, "assignments"), sub(`"report"`, `"close"`))
+	mutate(t, dataFile(root, "routes"), sub(`"report"\]`, `"close"]`))
+}
+
+// caseAtReds is a valid cases launch at a stage only a launch_at edit admits.
+const caseAtReds = `{"kind":"cases","stage":"reds","tokens":1,"wall_s":1,"turns":1,"tools":["read","write_work","exec"],"stand":"none","story_wall_s":1,"warn_at":0.5,"before":"performer"},`
+
+var walkCases = []walkCase{
+	{name: "X1 predicate swapped", file: "gate-rules", old: "row_or_empty", replacement: "knowledge_outcome", want: "gate-rules.yaml", refused: true},
+	{name: "all prefixes R", want: "record-schema.yaml", refused: true, do: func(t *testing.T, r string) {
+		mutate(t, dataFile(r, "record-schema"), sub(`"prefix": "[A-Z]+"`, `"prefix": "R"`))
+	}},
+	{name: "second route", file: "routes", old: `"report"]}`, replacement: `"report"]},{"id":"second","stages":["sources","report"]}`},
+	{name: "renamed final stage", do: renameReport},
+	{name: "pending and built", want: `reader "ask" is built; drop its pending mark`, do: func(t *testing.T, r string) { build(t, r, "ask") }},
+	{name: "built, not pending", do: func(t *testing.T, r string) {
+		build(t, r, "ask")
+		mutate(t, dataFile(r, "knowledge-keys"), sub(`"ask":"C4-3",`, ""))
+	}},
+	{name: "not pending, not built", file: "knowledge-keys", old: `"ask":"C4-3",`, replacement: "", want: `unknown reader "ask"`},
+	{name: "stale pending mark", file: "knowledge-keys", old: `"ask":"C4-3",`, replacement: `"ask":"C4-3","ghost":"C9-9",`, want: `pending reader "ghost" is named by no key or field`},
+	{name: "free launch at a stage", file: "launches", old: `"kind":"performer","stage":"sources"`, replacement: `"kind":"free","stage":"sources"`, want: "invalid launch pair free/sources"},
+	{name: "wrong case author", file: "launches", old: `"kind":"performer","stage":"sources"`, replacement: `"kind":"cases","stage":"sources"`, want: "invalid launch pair cases/sources"},
+	{name: "launch_at is data", do: func(t *testing.T, r string) {
+		mutate(t, dataFile(r, "assignments"), sub(`\["tests", "report"\]`, `["tests", "report", "reds"]`))
+		mutate(t, dataFile(r, "launches"), sub(`"rows": \[`, `"rows": [`+caseAtReds))
+	}},
+	{name: "fallback hook fails open", file: "hook-points", old: `"id":"outward_write","kind":"hook","need":"refuse","on_hook_failure":"closed"`, replacement: `"id":"outward_write","kind":"hook","need":"refuse","on_hook_failure":"open"`, want: "hook-points.yaml"},
+	{name: "blank pending card", file: "knowledge-keys", old: `"ask":"C4-3"`, replacement: `"ask":" "`, want: "knowledge-keys.yaml"},
+	{name: "unknown key reader", file: "knowledge-keys", old: `"readers":["journal"]`, replacement: `"readers":["future"]`, want: "unknown reader"},
+	{name: "bad knowledge", file: "knowledge-keys", old: `"version":1`, replacement: `"version":0`, want: "knowledge-keys.yaml"},
+	{name: "bad secret table", file: "secret-patterns", old: `"secret-patterns/1"`, replacement: `"secret-patterns/0"`, want: "secret-patterns.yaml"},
+	{name: "required table gone", file: "secret-patterns", old: "", want: "secret-patterns.yaml (C4-11): expected a regular table", refused: true},
+	{name: "no usable page", want: "report: due rule X1 has no usable craft page", do: func(t *testing.T, r string) {
+		edit(t, filepath.Join(r, "craft", "report.md"), "", "")
+	}},
+	{name: "no stop form", file: "stages", old: `"stop": "none"`, replacement: `"stop": "approve"`, want: "unresolved stop approve"},
+	{name: "prior input", file: "stages", old: `"reads": ["sources"`, replacement: `"reads": ["future"`, want: "earlier producers"},
+	{name: "invalid supplied", file: "stages", old: `"reads": []`, replacement: `"reads":[],"supplied":["extra"]`, want: "subset of reads"},
+	{name: "missing exit list", file: "stages", old: `"exit": [],`, want: "missing exit"},
+	{name: "missing brief", file: "assignments", old: `"kind": "performer"`, replacement: `"kind": "other"`, want: "missing performer for sources"},
+	{name: "free requires null", file: "assignments", old: `"kind": "free"`, replacement: `"kind": "unused"`, want: "missing free assignment"},
+	{name: "dangling exit", file: "stages", old: `"exit": []`, replacement: `"exit":["G7"]`, want: "unresolved exit G7"},
+	{name: "wrong critic", file: "stages", old: `"critic": "none"`, replacement: `"critic":"report"`, want: "outside craft"},
+	{name: "orphan", file: "gate-rules", old: `"implied": true`, replacement: `"implied": false`, want: "orphan rule X1"},
+	{name: "implied rule on a stage", file: "stages", old: `"exit": []`, replacement: `"exit":["X1"]`, want: "misplaced exit X1"},
+	{name: "reader omitted", file: "record-schema", old: `"readers": ["record"]`, replacement: `"readers": []`, want: "record-schema.yaml", refused: true},
+	{name: "missing source", file: "record-schema", old: `"readers": ["record"]`, replacement: `"readers": ["record", "absent"]`, want: `file for "absent"`},
+	{name: "unsafe reader", file: "record-schema", old: `"readers": ["record"]`, replacement: `"readers": ["../record"]`, want: "no production Go reader file"},
+	{name: "no production files", do: func(t *testing.T, r string) {
+		mutate(t, filepath.Join(r, "tools/record/record.go"), func(string) string { return "" })
+	}, want: "no production Go reader file"},
+	{name: "missing launch tools", file: "launches", old: `"tools":["read","write_work","exec","web"]`, replacement: `"tools":[]`, want: "missing tools"},
+	{name: "missing counter", file: "launches", old: `"turns":80`, replacement: `"turns":0`, want: "nonpositive cap"},
+	{name: "before on a performer", file: "launches", old: `"kind":"performer","stage":"sources"`, replacement: `"kind":"performer","stage":"sources","before":"performer"`, want: "invalid before for performer/sources"},
+	{name: "duplicate launch", file: "launches", old: `"stage":"product"`, replacement: `"stage":"sources"`, want: "duplicate launch"},
+	{name: "absent role", file: "launches", old: `"kind":"performer","stage":"product"`, replacement: `"kind":"extra","stage":"product"`, want: "missing assignment for extra/product"},
+	{name: "malformed empty outcome", file: "empty-outcomes", old: `"rows": [`, replacement: `"rows": [null,`, want: "empty-outcomes.yaml", refused: true},
+	{name: "bad contract is no unbuilt card", file: "record-schema", old: "{", replacement: "[", want: "record-schema.yaml", refused: true},
+}
+
 // Expected from: C3-2 K1, K2, K4, K16, A27 and frame 2b. Missing cards
 // are honest gaps; a malformed or unbound declaration is a failure.
 func TestWalkStory(t *testing.T) {
@@ -65,63 +143,12 @@ func TestWalkStory(t *testing.T) {
 	if err != nil || len(got.Findings) != 0 || !slices.Contains(got.NotBuilt, "knowledge-keys.yaml: ask (C4-3)") {
 		t.Fatalf("pending-not-built readers alone are NotBuilt: %+v %v", got, err)
 	}
-	data := func(name string) string { return filepath.Join(root, "data", name+".yaml") }
-	rename := func(t *testing.T, root string) {
-		for _, f := range []string{"stages", "launches", "assignments"} {
-			mutate(t, data(f), sub(`("(?:id|stage)":\s*)"report"`, `${1}"close"`))
-		}
-		mutate(t, data("routes"), sub(`"report"\]`, `"close"]`))
-	}
-	for _, tc := range []struct {
-		name, file, old, replacement, want string
-		refused                            bool
-		do                                 func(*testing.T, string)
-	}{
-		{name: "X1 predicate swapped", file: "gate-rules", old: "row_or_empty", replacement: "knowledge_outcome", want: "gate-rules.yaml", refused: true},
-		{name: "all prefixes R", want: "record-schema.yaml", refused: true, do: func(t *testing.T, r string) {
-			mutate(t, data("record-schema"), sub(`"prefix": "[A-Z]+"`, `"prefix": "R"`))
-		}},
-		{name: "second route", file: "routes", old: `"report"]}`, replacement: `"report"]},{"id":"second","stages":["sources","report"]}`},
-		{name: "renamed final stage", do: rename},
-		{name: "pending and built", want: `reader "ask" is built; drop its pending mark`, do: func(t *testing.T, r string) { build(t, r, "ask") }},
-		{name: "built, not pending", do: func(t *testing.T, r string) {
-			build(t, r, "ask")
-			mutate(t, data("knowledge-keys"), sub(`"ask":"C4-3",`, ""))
-		}},
-		{name: "not pending, not built", file: "knowledge-keys", old: `"ask":"C4-3",`, replacement: "", want: `unknown reader "ask"`},
-		{name: "free launch at a stage", file: "launches", old: `"kind":"performer","stage":"sources"`, replacement: `"kind":"free","stage":"sources"`, want: "invalid launch pair free/sources"},
-		{name: "fallback hook fails open", file: "hook-points", old: `"id":"outward_write","kind":"hook","need":"refuse","on_hook_failure":"closed"`, replacement: `"id":"outward_write","kind":"hook","need":"refuse","on_hook_failure":"open"`, want: "hook-points.yaml"},
-		{name: "blank pending card", file: "knowledge-keys", old: `"ask":"C4-3"`, replacement: `"ask":" "`, want: "knowledge-keys.yaml"},
-		{name: "unknown key reader", file: "knowledge-keys", old: `"readers":["journal"]`, replacement: `"readers":["future"]`, want: "unknown reader"},
-		{name: "bad knowledge", file: "knowledge-keys", old: `"version":1`, replacement: `"version":0`, want: "knowledge-keys.yaml"},
-		{name: "bad secret table", file: "secret-patterns", old: `"secret-patterns/1"`, replacement: `"secret-patterns/0"`, want: "secret-patterns.yaml"},
-		{name: "prior input", file: "stages", old: `"reads": ["sources"`, replacement: `"reads": ["future"`, want: "earlier producers"},
-		{name: "invalid supplied", file: "stages", old: `"reads": []`, replacement: `"reads":[],"supplied":["extra"]`, want: "subset of reads"},
-		{name: "missing exit list", file: "stages", old: `"exit": [],`, want: "missing exit"},
-		{name: "missing brief", file: "assignments", old: `"kind": "performer"`, replacement: `"kind": "other"`, want: "missing performer for sources"},
-		{name: "free requires null", file: "assignments", old: `"kind": "free"`, replacement: `"kind": "unused"`, want: "missing free assignment"},
-		{name: "dangling exit", file: "stages", old: `"exit": []`, replacement: `"exit":["G7"]`, want: "unresolved exit G7"},
-		{name: "wrong critic", file: "stages", old: `"critic": "none"`, replacement: `"critic":"report"`, want: "outside craft"},
-		{name: "orphan", file: "gate-rules", old: `"implied": true`, replacement: `"implied": false`, want: "orphan rule X1"},
-		{name: "implied rule on a stage", file: "stages", old: `"exit": []`, replacement: `"exit":["X1"]`, want: "misplaced exit X1"},
-		{name: "reader omitted", file: "record-schema", old: `"readers": ["record"]`, replacement: `"readers": []`, want: "record-schema.yaml", refused: true},
-		{name: "missing source", file: "record-schema", old: `"readers": ["record"]`, replacement: `"readers": ["record", "absent"]`, want: `file for "absent"`},
-		{name: "unsafe reader", file: "record-schema", old: `"readers": ["record"]`, replacement: `"readers": ["../record"]`, want: "no production Go reader file"},
-		{name: "no production files", do: func(t *testing.T, r string) {
-			mutate(t, filepath.Join(r, "tools/record/record.go"), func(string) string { return "" })
-		}, want: "no production Go reader file"},
-		{name: "missing launch tools", file: "launches", old: `"tools":["read","write_work","exec","web"]`, replacement: `"tools":[]`, want: "missing tools"},
-		{name: "missing counter", file: "launches", old: `"turns":80`, replacement: `"turns":0`, want: "nonpositive cap"},
-		{name: "duplicate launch", file: "launches", old: `"stage":"product"`, replacement: `"stage":"sources"`, want: "duplicate launch"},
-		{name: "absent role", file: "launches", old: `"kind":"performer","stage":"product"`, replacement: `"kind":"extra","stage":"product"`, want: "missing assignment for extra/product"},
-		{name: "malformed empty outcome", file: "empty-outcomes", old: `"rows": [`, replacement: `"rows": [null,`, want: "empty-outcomes.yaml", refused: true},
-		{name: "bad contract is no unbuilt card", file: "record-schema", old: "{", replacement: "[", want: "record-schema.yaml", refused: true},
-	} {
+	for _, tc := range walkCases {
 		t.Run(tc.name, func(t *testing.T) {
 			if tc.do != nil {
 				tc.do(t, root)
 			} else {
-				edit(t, data(tc.file), tc.old, tc.replacement)
+				edit(t, dataFile(root, tc.file), tc.old, tc.replacement)
 			}
 			result, err := Walk(root)
 			text := strings.Join(result.Findings, " ")

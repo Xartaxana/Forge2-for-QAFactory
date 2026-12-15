@@ -69,22 +69,29 @@ func load(root string, preview bool) (routes map[string][]Stage, err error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, id := range slices.Sorted(maps.Keys(routes)) {
-		earlier := map[string]bool{}
-		for i, stage := range routes[id] {
-			// The static walk can inspect later portions. This pilot cannot run them.
-			if !preview && (len(stage.Exit) != 0 || stage.Critic != "none" || stage.Stop != "none") {
-				return nil, fmt.Errorf("stages.yaml (C3-2): %s: expected no stage-specific gates, critic or stop", stage.ID)
-			}
-			if err := stage.check(i, len(routes[id]), earlier, files, preview); err != nil {
-				return nil, fmt.Errorf("stages.yaml (C3-2): %s: %w", stage.ID, err)
-			}
-		}
+	if err := checkRouteStages(routes, files, preview); err != nil {
+		return nil, err
 	}
 	if err := checkPlanData(r, root, allStages(routes), preview); err != nil {
 		return nil, fmt.Errorf("%w; restore the trusted package", err)
 	}
 	return routes, nil
+}
+
+func checkRouteStages(routes map[string][]Stage, files craftFiles, preview bool) error {
+	for _, id := range slices.Sorted(maps.Keys(routes)) {
+		earlier := map[string]bool{}
+		for i, stage := range routes[id] {
+			// The static walk can inspect later portions. This pilot cannot run them.
+			if !preview && (len(stage.Exit) != 0 || stage.Critic != "none" || stage.Stop != "none") {
+				return fmt.Errorf("stages.yaml (C3-2): %s: expected no stage-specific gates, critic or stop", stage.ID)
+			}
+			if err := stage.check(i, len(routes[id]), earlier, files, preview); err != nil {
+				return fmt.Errorf("stages.yaml (C3-2): %s: %w", stage.ID, err)
+			}
+		}
+	}
+	return nil
 }
 
 // allStages lists each stage once, in route-ID then route order.
@@ -131,28 +138,13 @@ func readRoutes(r *os.Root) (map[string][]Stage, error) {
 	if err != nil {
 		return nil, err
 	}
-	byID := map[string]Stage{}
-	for _, stage := range definitions {
-		if !identifier.MatchString(stage.ID) || byID[stage.ID].ID != "" {
-			return nil, fmt.Errorf("stages.yaml (C3-2): invalid or repeated stage %q", stage.ID)
-		}
-		byID[stage.ID] = stage
+	byID, err := stageIndex(definitions)
+	if err != nil {
+		return nil, err
 	}
-	routes := map[string][]Stage{}
-	onRoute := map[string]bool{}
-	for _, row := range rows {
-		if !identifier.MatchString(row.ID) || routes[row.ID] != nil || len(row.Stages) == 0 {
-			return nil, fmt.Errorf("routes.yaml (C3-2): invalid, repeated or empty route %q", row.ID)
-		}
-		seen := map[string]bool{}
-		for _, id := range row.Stages {
-			stage, ok := byID[id]
-			if !ok || seen[id] {
-				return nil, fmt.Errorf("routes.yaml (C3-2): undefined or repeated stage %q", id)
-			}
-			seen[id], onRoute[id] = true, true
-			routes[row.ID] = append(routes[row.ID], stage)
-		}
+	routes, onRoute, err := bindRoutes(rows, byID)
+	if err != nil {
+		return nil, err
 	}
 	for id := range byID {
 		if !onRoute[id] {
@@ -160,6 +152,36 @@ func readRoutes(r *os.Root) (map[string][]Stage, error) {
 		}
 	}
 	return routes, nil
+}
+
+func bindRoutes(rows []route, byID map[string]Stage) (routes map[string][]Stage, onRoute map[string]bool, err error) {
+	routes, onRoute = map[string][]Stage{}, map[string]bool{}
+	for _, row := range rows {
+		if !identifier.MatchString(row.ID) || routes[row.ID] != nil || len(row.Stages) == 0 {
+			return nil, nil, fmt.Errorf("routes.yaml (C3-2): invalid, repeated or empty route %q", row.ID)
+		}
+		seen := map[string]bool{}
+		for _, id := range row.Stages {
+			stage, ok := byID[id]
+			if !ok || seen[id] {
+				return nil, nil, fmt.Errorf("routes.yaml (C3-2): undefined or repeated stage %q", id)
+			}
+			seen[id], onRoute[id] = true, true
+			routes[row.ID] = append(routes[row.ID], stage)
+		}
+	}
+	return routes, onRoute, nil
+}
+
+func stageIndex(definitions []Stage) (map[string]Stage, error) {
+	byID := map[string]Stage{}
+	for _, stage := range definitions {
+		if !identifier.MatchString(stage.ID) || byID[stage.ID].ID != "" {
+			return nil, fmt.Errorf("stages.yaml (C3-2): invalid or repeated stage %q", stage.ID)
+		}
+		byID[stage.ID] = stage
+	}
+	return byID, nil
 }
 
 func table[T any](r *os.Root, name string) ([]T, error) {

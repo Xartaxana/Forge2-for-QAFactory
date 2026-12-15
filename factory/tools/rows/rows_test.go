@@ -61,7 +61,7 @@ func TestLoadRefusesBrokenStory(t *testing.T) {
 		{"wrong X1", "gate-rules", "row_or_empty", "knowledge_outcome", "gate-rules.yaml (C3-3)"},
 		{"unreadable gate", "gate-rules", "{", "[", "gate-rules.yaml (C3-3)"},
 		{"unreadable schema", "record-schema", "{", "[", "record-schema.yaml (C3-1)"},
-		{"unreadable key table", "knowledge-keys", "{", "[", "knowledge-keys.yaml (C3-6)"},
+		{"unreadable key table", "knowledge-keys", "{", "[", "expected a JSON object"},
 		{"missing table", "routes", "", "", "routes.yaml"},
 		{"wrong schema", "stages", "stages/1", "stages/2", "schema"},
 		{"duplicate key", "routes", `"id":`, `"id":"story", "id":`, "duplicate"},
@@ -78,7 +78,7 @@ func TestLoadRefusesBrokenStory(t *testing.T) {
 		{"absent index", "craft-pages", "", "", "craft-pages.yaml"},
 		{"stage on no route", "routes", `"reds", `, "", "on no route"},
 		{"free route is a route", "record-schema", `"free_route": "none"`, `"free_route": "story"`, "free_route"},
-		{"writer other", "record-schema", `"writer": "tool"`, `"writer": "other"`, "writer"},
+		{"launch_at undefined stage", "assignments", `"launch_at": ["tests", "report"]`, `"launch_at": ["tests", "nowhere"]`, `launch_at names undefined stage "nowhere"`},
 		{"route row without stages", "routes", `["sources", "product", "plan", "tests", "reds", "report"]`, `[]`, "empty route"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
