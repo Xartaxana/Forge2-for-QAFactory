@@ -5,11 +5,11 @@ set -euo pipefail
 RUN="$1"; ARM="$2"
 REPO="$(cd "$(dirname "$0")/../../.." && pwd)"
 case "$ARM" in
-  free)   CARD="$REPO/measure/free-path/U3/card.yaml" ;;
+  free|stages)   CARD="$REPO/measure/free-path/U3/card.yaml" ;;
   hook)   CARD="$REPO/measure/free-path/road/card-hook.yaml" ;;
   nohook) CARD="$REPO/measure/free-path/road/card-nohook.yaml" ;;
   check|steps)  CARD="$REPO/measure/free-path/road/card-check.yaml" ;;
-  *) echo "arm must be free|hook|nohook|check|steps" >&2; exit 2 ;;
+  *) echo "arm must be free|hook|nohook|check|steps|stages" >&2; exit 2 ;;
 esac
 DIR="/home/user/mybooks-runs/$RUN-$ARM/free"
 bash "$REPO/measure/mybooks/stand/stand.sh" seed free | tail -n 1
@@ -20,5 +20,9 @@ case "$ARM" in
   check)  python3 -B "$REPO/measure/free-path/road/install.py" --work "$DIR/test-automation-framework" --repo "$REPO" --card "$CARD" --check --settings-out /home/user/mybooks-runs/road-settings-check.json ;;
   steps)  python3 -B "$REPO/measure/free-path/road/install.py" --work "$DIR/test-automation-framework" --repo "$REPO" --card "$CARD" --check --steps --settings-out /home/user/mybooks-runs/road-settings-check.json ;;
 esac
+if [ "$ARM" = stages ]; then
+  # version 5: universal stages started by code; the harness's own launch is not used
+  exec python3 -B "$REPO/measure/free-path/road/stages.py" --arm "$DIR" --repo "$REPO" --knowledge "$REPO/measure/free-path/road/knowledge.json"
+fi
 env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u CLAUDE_CODE_MESSAGING_TOKEN -u CLAUDE_CODE_MESSAGING_SOCKET \
   python3 -B "$REPO/measure/tools/arm.py" launch --prepared "$DIR" | tail -c 1500
