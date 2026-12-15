@@ -6,3 +6,5 @@
 | u3v1 | free | Q2 should a reset end other signed-in sessions | other.md |
 | u3v1 | free | Q3 should a new verification mail also kill the previous verification link | other-links.md |
 | u3v1 | free | Q4 should a deactivated account get a reset link | other.md |
+| u3v1 | free+factory | Q1 should a new verification mail also kill the previous verification link | other-links.md |
+| u3v1 | free+factory | Q2 should a reset end other signed-in sessions | other.md |
