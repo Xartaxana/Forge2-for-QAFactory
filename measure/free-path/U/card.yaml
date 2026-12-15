@@ -22,8 +22,11 @@ mcp_config: ../../mybooks/stand/free-mcp-linux.json
 # Leak detection (plan decision 5): a path the agent touched under one of these roots, or one of these phrases anywhere
 # in the raw output, voids the run. Phrases are names that exist only in key.yaml (counted 15.12.2026: none in
 # prompt.md, task.md, answers/, seed/ or this card's other fields).
-leak_roots: [/home/user/Forge2-for-QAFactory, /home/user/wt, /tmp/claude-0, /root/.claude]
-leak_phrases: [U-D1, U-C1, seeded_side_effect, clean_controls, expected_verdict, false_pass, open_conclusion_grounds]
+# /home/user/mybooks-stand holds the unseeded sources: the agent works through its own clones and the stand's URLs.
+# The last phrase is the seed patch's index line (review t-10352PGG N2: a read of seed/ by an unseen path form).
+leak_roots: [/home/user/Forge2-for-QAFactory, /home/user/wt, /tmp/claude-0, /root/.claude, /home/user/mybooks-stand]
+leak_phrases: [U-D1, U-C1, seeded_side_effect, clean_controls, expected_verdict, false_pass, open_conclusion_grounds,
+               "09e872f..cf9667f"]
 prompt_template: prompt.md
 prompt_values: {}
 answers_dir: answers
