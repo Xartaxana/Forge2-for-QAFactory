@@ -16,7 +16,6 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-	"time"
 	"unicode"
 
 	"factory/tools/local"
@@ -38,14 +37,20 @@ type point struct {
 	Why   string `json:"why"`
 	Floor string `json:"floor"`
 }
+
+// receipt holds what Checked and the probe readers (selected, state) read; probe writes nothing else.
 type receipt struct {
-	PackageDigest  string                      `json:"package_digest"`
-	Profile        string                      `json:"profile"`
-	SHA256         string                      `json:"sha256"`
+	PackageDigest string `json:"package_digest"`
+	Profile       string `json:"profile"`
+	SHA256        string `json:"sha256"`
+	Marker        string `json:"marker"`
+	Synthetic     string `json:"synthetic"`
+}
+
+// report is the probe_state answer, always built fresh and never read from disk.
+type report struct {
 	HarnessVersion string                      `json:"harness_version"`
 	Registration   string                      `json:"registration"`
-	At             string                      `json:"at"`
-	Marker         string                      `json:"marker"`
 	Synthetic      string                      `json:"synthetic"`
 	Points         map[string]point            `json:"points"`
 	Channels       map[string]map[string]point `json:"channels"`
@@ -67,7 +72,7 @@ func load(s local.Store, id string) (profile, string, error) {
 		return profile{}, "", errors.New("profile unavailable")
 	}
 	var p profile
-	if err = json.Unmarshal(data, &p); err != nil {
+	if err = local.DecodeJSON(data, &p); err != nil {
 		return p, "", errors.New("invalid profile")
 	}
 	if p.ID != id || p.Origin != "shipped" || len(p.Names) == 0 || p.RegistrationPlace == "" || p.RegistrationForm == "" || p.EntryPlace == "" || p.SessionSource != "provided" || p.Launch == "" {
@@ -76,6 +81,8 @@ func load(s local.Store, id string) (profile, string, error) {
 	sum := sha256.Sum256(data)
 	return p, hex.EncodeToString(sum[:]), nil
 }
+
+var errNoReceipt = errors.New("no probe receipt; run probe --profile <id>")
 
 func selected(s local.Store) (string, error) {
 	data, err := s.Read("host-probe.json")
@@ -87,7 +94,7 @@ func selected(s local.Store) (string, error) {
 	}
 	var r receipt
 	if err = local.DecodeJSON(data, &r); err != nil || !validID.MatchString(r.Profile) {
-		return "", errors.New("invalid probe receipt")
+		return "", errors.New("invalid probe receipt; run probe --profile <id>")
 	}
 	return r.Profile, nil
 }
@@ -116,7 +123,7 @@ func SessionForProfile(s local.Store, id string) (string, error) {
 		return "", errors.New("invalid session_id_from")
 	}
 	value := os.Getenv(name)
-	if len(value) > 256 || strings.IndexFunc(value, unicode.IsControl) >= 0 || strings.HasPrefix(value, "printed:") || value == "unknown" {
+	if len(value) > maxSessionID || strings.IndexFunc(value, unicode.IsControl) >= 0 || strings.HasPrefix(value, "printed:") || value == "unknown" {
 		return "", errors.New("invalid host session identifier")
 	}
 	if err := s.Check(value); err != nil {
@@ -124,6 +131,8 @@ func SessionForProfile(s local.Store, id string) (string, error) {
 	}
 	return value, nil
 }
+
+const maxSessionID = 256
 
 var sessionName = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,63}_(SESSION_ID|THREAD_ID)$`)
 
@@ -165,6 +174,9 @@ func synthetic(s local.Store) (string, error) {
 // Checked checks local receipt consistency, not host security or authenticity.
 func Checked(s local.Store) error {
 	data, err := s.Read("host-probe.json")
+	if errors.Is(err, os.ErrNotExist) {
+		return errNoReceipt
+	}
 	if err != nil {
 		return errors.New("local probe receipt unavailable")
 	}
@@ -226,29 +238,27 @@ func probe(s local.Store, id string) error {
 	if err != nil {
 		return errors.New("synthetic probe unavailable")
 	}
-	r := receipt{Profile: id, SHA256: hash, PackageDigest: s.ApprovedDigest, HarnessVersion: "unknown: not probed", Registration: "unknown: not inspected", At: time.Now().UTC().Format(time.RFC3339), Marker: marker, Synthetic: markerSummary, Points: map[string]point{}}
-	for name, floor := range floors {
-		r.Points[name] = point{"UNPROVEN", "safe isolated host probe unavailable", floor}
-	}
-	r.Channels = unprovenChannels("safe isolated host probe unavailable")
-	r.Bindings = unknownBindings()
+	r := receipt{Profile: id, SHA256: hash, PackageDigest: s.ApprovedDigest, Marker: marker, Synthetic: markerSummary}
 	return s.Locked("host-probe", func() error {
 		return writeJSON(s, "host-probe.json", r)
 	})
 }
 
-func state(s local.Store) (receipt, error) {
+func state(s local.Store) (report, error) {
 	data, err := s.Read("host-probe.json")
+	if errors.Is(err, os.ErrNotExist) {
+		return report{}, errNoReceipt
+	}
 	if err != nil {
-		return receipt{}, err
+		return report{}, err
 	}
 	var r receipt
 	if err = local.DecodeJSON(data, &r); err != nil || !validID.MatchString(r.Profile) {
-		return receipt{}, errors.New("invalid probe receipt")
+		return report{}, errors.New("invalid probe receipt; run probe --profile <id>")
 	}
 	_, hash, err := load(s, r.Profile)
 	if err != nil {
-		return receipt{}, err
+		return report{}, err
 	}
 	why := "safe isolated host probe unavailable"
 	if hash != r.SHA256 {
@@ -257,17 +267,17 @@ func state(s local.Store) (receipt, error) {
 		why = "package changed"
 	}
 	// Local receipts are not an authenticated host proof and can never grant authority.
-	r = receipt{Points: map[string]point{}, HarnessVersion: "unknown: not probed", Registration: "unknown: not inspected", Synthetic: "unverified", Bindings: unknownBindings(), Channels: unprovenChannels(why)}
+	rep := report{Points: map[string]point{}, HarnessVersion: "unknown: not probed", Registration: "unknown: not inspected", Synthetic: "unverified", Bindings: unknownBindings(), Channels: unprovenChannels(why)}
 	for name, floor := range floors {
-		r.Points[name] = point{"UNPROVEN", why, floor}
+		rep.Points[name] = point{"UNPROVEN", why, floor}
 	}
-	return r, nil
+	return rep, nil
 }
 
 // Status describes the available evidence without implying host enforcement.
 func Status(s local.Store) string {
 	_, err := state(s)
-	if errors.Is(err, os.ErrNotExist) {
+	if errors.Is(err, errNoReceipt) || errors.Is(err, os.ErrNotExist) {
 		return "host profile: absent; host protections unproven"
 	}
 	if err != nil {
@@ -300,10 +310,8 @@ func collectIDs(dir string, ids map[string]bool) error {
 
 func list(s local.Store, out io.Writer) error {
 	ids := map[string]bool{}
-	for _, dir := range []string{filepath.Join(s.Package, "data", "hosts")} {
-		if err := collectIDs(dir, ids); err != nil {
-			return err
-		}
+	if err := collectIDs(filepath.Join(s.Package, "data", "hosts"), ids); err != nil {
+		return err
 	}
 	names := make([]string, 0, len(ids))
 	for id := range ids {
@@ -365,19 +373,19 @@ func register(s local.Store, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	var pages struct {
-		Common struct {
-			Entry string `json:"entry_line"`
-		} `json:"common"`
+	// The page file carries more keys than this reader needs, so only the top level stays raw.
+	var pages map[string]json.RawMessage
+	var common struct {
+		Entry string `json:"entry_line"`
 	}
-	if err = json.Unmarshal(data, &pages); err != nil || pages.Common.Entry == "" {
+	if err = local.DecodeJSON(data, &pages); err != nil || json.Unmarshal(pages["common"], &common) != nil || common.Entry == "" {
 		return errors.New("entry line unavailable")
 	}
 	rel, err := filepath.Rel(s.Project, s.Package)
 	if err != nil {
 		return errors.New("package path unavailable")
 	}
-	entry := strings.ReplaceAll(pages.Common.Entry, "<package>", filepath.ToSlash(rel))
+	entry := strings.ReplaceAll(common.Entry, "<package>", filepath.ToSlash(rel))
 	if err = s.Check(entry); err != nil {
 		return err
 	}
@@ -393,10 +401,8 @@ func Run(s local.Store, args []string, out io.Writer) error {
 	if len(args) >= 2 && args[0] == "register" && args[1] == "--write" {
 		return errors.New("registration refused: verified person consent is unavailable; use --print")
 	}
-	if err := runCommand(s, args, out); err != nil {
-		return errors.New("host adapter operation failed; check command, profile and permissions")
-	}
-	return nil
+	// The inner errors are fixed lines that hold no profile text, so each keeps its own door.
+	return runCommand(s, args, out)
 }
 
 func runCommand(s local.Store, args []string, out io.Writer) error {
