@@ -30,7 +30,11 @@ func TestPackageData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer r.Close()
+	t.Cleanup(func() {
+		if err := r.Close(); err != nil {
+			t.Error(err)
+		}
+	})
 	var v struct {
 		A int `json:"a"`
 	}

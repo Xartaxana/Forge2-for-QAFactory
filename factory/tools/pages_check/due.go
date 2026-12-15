@@ -31,6 +31,12 @@ type GateRule struct {
 	Implied   bool     `json:"implied"`
 }
 
+// The predicates other packages find a rule by, never by ID.
+const (
+	RowOrEmpty       = "row_or_empty"
+	KnowledgeOutcome = "knowledge_outcome"
+)
+
 const gateFile = "data/gate-rules.yaml"
 
 // ReadGateRules distinguishes the pre-C3-3 absence from an invalid table.
@@ -68,7 +74,7 @@ var gatePhases = []string{"exit", "after_critic", "critic", "stop", "ci"}
 // gatePairs is the closed list of (when, checks) the code executes. A rule
 // outside it would be shown and never checked (RULES Continuity), so it is
 // refused; X7's pair is declared and reads `unknown` until piece 6 (F-a).
-var gatePairs = [][2]string{{"exit", "row_or_empty"}, {"exit", "knowledge_outcome"}, {"ci", "rows_walk"}}
+var gatePairs = [][2]string{{"exit", RowOrEmpty}, {"exit", KnowledgeOutcome}, {"ci", "rows_walk"}}
 
 // checkGateRows is the one semantic validator of the table. It errs toward
 // refusal and returns every problem, each naming its rule. The floor is by
@@ -78,32 +84,14 @@ func checkGateRows(rules []GateRule) error {
 	seen := map[string]bool{}
 	byPair := map[[2]string][]string{}
 	for _, rule := range rules {
-		fail := func(why string) { problems = append(problems, fmt.Errorf("rule %q: %s", rule.ID, why)) }
-		if !gateID.MatchString(rule.ID) || seen[rule.ID] {
-			fail("invalid or duplicate id")
+		problems = append(problems, rule.problems()...)
+		if seen[rule.ID] {
+			problems = append(problems, fmt.Errorf("rule %q: invalid or duplicate id", rule.ID))
 		}
 		seen[rule.ID] = true
-		fields := append([]string{rule.Owner, rule.Class, rule.Protects, rule.Origin, rule.OnUnknown, rule.Predicate, rule.Debt, rule.Door}, rule.Over...)
-		for _, f := range fields {
-			if strings.TrimSpace(f) == "" || strings.ContainsAny(f, "\r\n") {
-				fail("incomplete declaration: every field needs one nonblank line")
-				break
-			}
-		}
-		if len(rule.Over) == 0 {
-			fail("incomplete declaration: over is empty")
-		}
-		if !slices.Contains(gatePhases, rule.When) {
-			fail("invalid phase " + rule.When)
-		}
 		pair := [2]string{rule.When, rule.Predicate}
 		if slices.Contains(gatePairs, pair) {
 			byPair[pair] = append(byPair[pair], rule.ID)
-		} else {
-			fail(fmt.Sprintf("no code checks %q at %q", rule.Predicate, rule.When))
-		}
-		if rule.Implied && rule.When != "exit" {
-			fail("implied rule must run at exit")
 		}
 	}
 	for _, pair := range gatePairs {
@@ -112,6 +100,36 @@ func checkGateRows(rules []GateRule) error {
 		}
 	}
 	return errors.Join(problems...)
+}
+
+// problems lists what is wrong with one rule alone; the table-wide checks
+// (duplicate id, one rule per pair) stay in checkGateRows.
+func (r GateRule) problems() []error {
+	var out []error
+	fail := func(why string) { out = append(out, fmt.Errorf("rule %q: %s", r.ID, why)) }
+	if !gateID.MatchString(r.ID) {
+		fail("invalid or duplicate id")
+	}
+	fields := append([]string{r.Owner, r.Class, r.Protects, r.Origin, r.OnUnknown, r.Predicate, r.Debt, r.Door}, r.Over...)
+	for _, f := range fields {
+		if strings.TrimSpace(f) == "" || strings.ContainsAny(f, "\r\n") {
+			fail("incomplete declaration: every field needs one nonblank line")
+			break
+		}
+	}
+	if len(r.Over) == 0 {
+		fail("incomplete declaration: over is empty")
+	}
+	if !slices.Contains(gatePhases, r.When) {
+		fail("invalid phase " + r.When)
+	}
+	if !slices.Contains(gatePairs, [2]string{r.When, r.Predicate}) {
+		fail(fmt.Sprintf("no code checks %q at %q", r.Predicate, r.When))
+	}
+	if r.Implied && r.When != "exit" {
+		fail("implied rule must run at exit")
+	}
+	return out
 }
 
 // RuleFor finds the rule that carries a predicate; the table is valid, so
@@ -160,7 +178,7 @@ func (r GateRule) dueLine(required []string) (string, error) {
 		return "", fmt.Errorf("gate-rules.yaml (C3-3): %s is not an exit rule", r.ID)
 	}
 	line := fmt.Sprintf("%s (exit; %s): %s -- doors: %s", r.ID, r.Predicate, r.Debt, r.Door)
-	if r.Predicate == "row_or_empty" {
+	if r.Predicate == RowOrEmpty {
 		line += "; required leaves: " + strings.Join(required, ", ")
 	}
 	return line, nil

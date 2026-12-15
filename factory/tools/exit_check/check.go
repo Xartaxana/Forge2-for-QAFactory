@@ -7,12 +7,6 @@ import (
 	"factory/tools/record"
 )
 
-// Predicates the gate table must carry; the rules are found by them, never by ID.
-const (
-	rowOrEmpty       = "row_or_empty"
-	knowledgeOutcome = "knowledge_outcome"
-)
-
 // Check takes a snapshot from record.Load. A free record has no stage exit.
 // The knowledge list is bound where a launch issues it (piece 6), so X7 is
 // always unknown here and an unknown never passes. This is ungrouped only.
@@ -42,7 +36,7 @@ func loadRules(root string) (leaves, knowledge pagescheck.GateRule, ok bool) {
 	if err != nil {
 		return leaves, knowledge, false
 	}
-	leaves, okLeaves := pagescheck.RuleFor(rules, rowOrEmpty)
-	knowledge, okKnowledge := pagescheck.RuleFor(rules, knowledgeOutcome)
+	leaves, okLeaves := pagescheck.RuleFor(rules, pagescheck.RowOrEmpty)
+	knowledge, okKnowledge := pagescheck.RuleFor(rules, pagescheck.KnowledgeOutcome)
 	return leaves, knowledge, okLeaves && okKnowledge
 }

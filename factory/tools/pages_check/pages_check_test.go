@@ -294,7 +294,9 @@ func TestGateRules(t *testing.T) {
 			list = append(list, r.(map[string]any))
 		}
 		table["rows"] = change(list)
-		raw, _ = json.Marshal(table)
+		if raw, err = json.Marshal(table); err != nil {
+			t.Fatal(err)
+		}
 		if err := os.WriteFile(filepath.Join(root, gateFile), raw, 0600); err != nil {
 			t.Fatal(err)
 		}
@@ -328,6 +330,7 @@ func TestGateRules(t *testing.T) {
 		"duplicate id":                    {set(1, "id", "X1"), "duplicate id"},
 		"unknown predicate":               {set(0, "checks", "mystery"), `"mystery"`},
 		"after_critic rule":               {extra("D1", "after_critic", "doc_seen"), `rule "D1"`},
+		"empty over":                      {set(0, "over", []string{}), "over is empty"},
 		"two-line debt":                   {set(0, "debt", "a\nb"), `"X1"`},
 	} {
 		if _, err := edit(t, c.change); err == nil || !strings.Contains(err.Error(), c.want) {
@@ -357,7 +360,8 @@ func TestDueRuleLines(t *testing.T) {
 		t.Error("knowledge_outcome line wrong:", lines[1])
 	}
 	rules[0].ID = "L1"
-	if lines, _ = DueRuleLines(rules, nil, []string{"checks"}); !strings.HasPrefix(lines[0], "L1 ") || !strings.Contains(lines[0], "required leaves: checks") {
+	lines, err = DueRuleLines(rules, nil, []string{"checks"})
+	if err != nil || !strings.HasPrefix(lines[0], "L1 ") || !strings.Contains(lines[0], "required leaves: checks") {
 		t.Error("renamed rule lost its leaves:", lines)
 	}
 }
