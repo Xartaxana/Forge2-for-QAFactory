@@ -76,12 +76,15 @@ func approvedStore(pkg string) (local.Store, error) {
 	return s, err
 }
 
-func prepare(s *local.Store, records bool) error {
+// A project knowledge file that cannot be read stops no journal command: the
+// prefix is only context, and the knowledge command still refuses with its door.
+func prepare(s *local.Store, records bool, warn io.Writer) error {
 	if err := hostadapter.Checked(*s); err != nil {
 		return fmt.Errorf("run factory host_adapter probe --profile <id> on the approved copy: %w", err)
 	}
-	if err := install.CheckWork(s.Work); err != nil {
-		return err
+	unread := install.CheckWork(s.Work)
+	if unread != nil && !records {
+		return unread
 	}
 	if !records {
 		return nil
@@ -91,8 +94,16 @@ func prepare(s *local.Store, records bool) error {
 		return err
 	}
 	s.Session = session
-	s.Prefix, err = knowledge.Prefix(*s)
-	return err
+	if unread == nil {
+		s.Prefix, unread = knowledge.Prefix(*s)
+	}
+	if unread != nil {
+		s.Prefix = ""
+		if _, err = fmt.Fprintln(warn, "project knowledge: unavailable --", s.Redact(unread.Error())); err != nil {
+			fmt.Fprintln(os.Stderr, "Cannot report knowledge state:", err)
+		}
+	}
+	return nil
 }
 
 type action func(local.Store, []string, io.Writer) error
@@ -101,7 +112,7 @@ func project(fn action, records bool) func(string, []string, io.Writer) int {
 	return func(root string, args []string, out io.Writer) int {
 		s, err := approvedStore(root)
 		if err == nil {
-			err = prepare(&s, records)
+			err = prepare(&s, records, stderr)
 		}
 		if err == nil {
 			err = fn(s, args, out)
