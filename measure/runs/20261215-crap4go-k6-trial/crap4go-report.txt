@@ -1,0 +1,38 @@
+ok  	factory/cmd/factory	0.083s	coverage: 76.7% of statements
+ok  	factory/tools/local	0.003s	coverage: 95.3% of statements
+ok  	factory/tools/pages_check	0.132s	coverage: 90.0% of statements
+CRAP Report
+===========
+Function                       Package                               CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+PagePath                       pagescheck                            14  100.0%     14.0
+main                           main                                   3    0.0%     12.0
+Run                            pagescheck                            11   90.2%     11.1
+pageChecker.checkFile          pagescheck                            10   89.3%     10.1
+generatedBlock                 pagescheck                            10   92.3%     10.0
+validateCoverage               pagescheck                            10   94.1%     10.0
+selfCheckEnd                   pagescheck                             9   89.5%      9.1
+validatePageMetadata           pagescheck                             8   84.6%      8.2
+validateIndex                  pagescheck                             7   83.3%      7.2
+jsonObject                     local                                  7   92.3%      7.0
+validateRenderInput            pagescheck                             7  100.0%      7.0
+ReadIndex                      pagescheck                             6   76.9%      6.4
+validateFiles                  pagescheck                             6   85.7%      6.1
+jsonValue                      local                                  6   92.3%      6.0
+statementIDs                   pagescheck                             6  100.0%      6.0
+validatePages                  pagescheck                             5   86.7%      5.1
+renderSection                  pagescheck                             5   90.9%      5.0
+renderPage                     pagescheck                             5   92.3%      5.0
+DecodeJSON                     local                                  5  100.0%      5.0
+validateActions                pagescheck                             4   80.0%      4.1
+run                            main                                   4  100.0%      4.0
+checkPages                     main                                   3  100.0%      3.0
+usage                          main                                   3  100.0%      3.0
+version                        main                                   3  100.0%      3.0
+jsonArray                      local                                  3  100.0%      3.0
+reportFailure                  pagescheck                             2   66.7%      2.1
+packageRoot                    main                                   2  100.0%      2.0
+sectionEnd                     pagescheck                             2  100.0%      2.0
+renderCriteria                 pagescheck                             2  100.0%      2.0
+commands                       main                                   1  100.0%      1.0
+versionLine                    main                                   1  100.0%      1.0
