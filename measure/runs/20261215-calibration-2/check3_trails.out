@@ -1,0 +1,16 @@
+t-9574 339087cb 2026-12-08 Db Rc Db Rc Db Eb Rc Db Rc Db Ea A
+t-9789JGZ 339087cb 2026-12-08 Dd D? Rc Dd D? Rc
+t-9790JGZ 339087cb 2026-12-08 Dd D? Rs Dd D? Rs
+t-9822JGZ 339087cb 2026-12-08 Dd Rc Dd Rs
+t-10109PKP a7f77d62 2026-12-11 Db Rs Db Rs Db A
+t-10139PKP a7f77d62 2026-12-12 Dd Rt Dd Rr Dd Rc
+t-10146PKP a7f77d62 2026-12-12 Dd Rs Dd Rc
+t-10147PKP a7f77d62 2026-12-12 Dd Rs Dd Rc
+t-10148PKP a7f77d62 2026-12-12 Dd Rs Dd Rc
+t-10149PKP a7f77d62 2026-12-12 Dd Rs Dd Rc
+t-10150PKP a7f77d62 2026-12-12 Dd Rs Dd Rc
+t-10151PKP a7f77d62 2026-12-12 Dd Rs Dd Rc
+t-10273PGG b7dfdfe3 2026-12-14 Db Rs Db Rs Db A
+t-10287PGG b7dfdfe3 2026-12-15 Db Rsc Db Rs
+t-10304PGG b7dfdfe3 2026-12-15 Db Rc Db Rc Db Eb Rcc Db A
+tasks with two or more counted rejects: 44 {'miss': 15, 'ok': 29}
