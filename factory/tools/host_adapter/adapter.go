@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -112,7 +113,7 @@ func load(s local.Store, id string) (profile, string, error) {
 	if !validID.MatchString(id) {
 		return profile{}, "", errors.New("invalid profile id")
 	}
-	data, err := os.ReadFile(filepath.Join(s.Package, "data", "hosts", id+".yaml"))
+	data, err := readHost(s.Package, id)
 	if errors.Is(err, os.ErrNotExist) {
 		return profile{}, "", notShipped{id}
 	}
@@ -128,6 +129,25 @@ func load(s local.Store, id string) (profile, string, error) {
 	}
 	sum := sha256.Sum256(data)
 	return p, hex.EncodeToString(sum[:]), nil
+}
+
+// readHost reads a profile through the package root: a link or a directory is refused (E4),
+// and the bytes are returned because the caller hashes them.
+func readHost(pkg, id string) (data []byte, err error) {
+	root, err := os.OpenRoot(pkg)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, root.Close()) }()
+	name := path.Join("data", "hosts", id+".yaml")
+	info, err := root.Lstat(name)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, errors.New("expected a regular file")
+	}
+	return root.ReadFile(name)
 }
 
 var errNoReceipt = errors.New("no probe receipt")
