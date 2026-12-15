@@ -636,3 +636,4 @@
 {"ts": "2026-12-15T17:56:11Z", "task": "t-10361PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:adc0db56f526d3a6e"}
 {"ts": "2026-12-15T17:56:11Z", "task": "t-10361PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:ab2b3884f43f3ccc7"}
 {"ts": "2026-12-15T17:56:11Z", "task": "t-10361PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:a24055f5c39a711c3"}
+{"ts": "2026-12-15T17:57:07Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
