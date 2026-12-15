@@ -13,6 +13,7 @@
   {"id": "go-mod", "command": "python -B forge/tools/go_checks.py mod", "card": "C1-9", "state": "built", "local": false},
   {"id": "go-dead", "command": "python -B forge/tools/go_checks.py dead", "card": "C1-9", "state": "built", "local": false},
   {"id": "go-crap", "command": "python -B forge/tools/go_checks.py crap", "card": "C1-9", "state": "built", "local": false},
+  {"id": "go-crap4go", "command": "python -B forge/tools/go_checks.py crap4go", "card": "C1-9", "state": "built", "local": false},
   {"id": "go-cognitive", "command": "python -B forge/tools/go_checks.py cognitive", "card": "C1-9", "state": "built", "local": false},
   {"id": "go-staticcheck", "command": "python -B forge/tools/go_checks.py staticcheck", "card": "C1-9", "state": "built", "local": false},
   {"id": "go-errcheck", "command": "python -B forge/tools/go_checks.py errcheck", "card": "C1-9", "state": "built", "local": false},

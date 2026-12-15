@@ -3,6 +3,7 @@
 import contextlib
 import importlib.util
 import io
+import json
 import os
 import subprocess
 import sys
@@ -105,3 +106,75 @@ def test_inherited_goflags_never_reach_go(monkeypatch):
     go_checks.execute(["go", "test"], ".")
     assert seen[0]["GOFLAGS"] == "" and seen[0]["GOWORK"] == "off" and seen[0]["GOENV"] == "off"
 
+
+
+FIX = os.path.join(os.path.dirname(__file__), "fixtures", "crap4go")
+
+
+def read_fixture(name):
+    with open(os.path.join(FIX, name), encoding="utf-8") as handle:
+        return handle.read()
+
+
+# expected from: C1-9 go-crap4go edge: equal 0 findings, a differing score, a name in one list only, duplicate names as a multiset, no output exit 2;
+# rereview R2 (the Lead's ruling: 0/0 on complexity only), R3 (the reviewer's two-a input, CRAP 2.032 and 2.004 both print 2.0), R4
+@pytest.mark.parametrize("old,new,which,returncode,expected,has", [
+    ("crap 12 > 0 (complexity 3, covered 0/7)", "crap 3 > 0 (complexity 3, covered 0/0)", "gm", 0, 0, "0 findings"),
+    ("crap 12 > 0 (complexity 3, covered 0/7)", "crap 4 > 0 (complexity 4, covered 0/0)", "gm", 0, 1, "1 findings"),
+    (("4.1", "4/4)"), ("4.1\nS.a  x  2   80.0%      2.0\nT.a  x  2   90.0%      2.0", "4/4)\nnew: x.go::3:a crap 2.032 > 0 (complexity 2, covered 8/10)\n"
+     "new: x.go::9:a crap 2.004 > 0 (complexity 2, covered 9/10)"), "both", 0, 0, "0 findings"),
+    # rereview R6: a 0/0 and a 3/3 String, killing `t[2]` (TypeError) and `t[2] or 100.0` (file order pairs 3/3 with 0.0%)
+    (("4.1", "4/4)"), ("4.1\nS.String  x  1  100.0%  1.0\nT.String  x  1  0.0%  2.0", "4/4)\nnew: x.go::3:String crap 1 > 0 (complexity 1, covered 3/3)\n"
+     "new: x.go::9:String crap 1 > 0 (complexity 1, covered 0/0)"), "both", 0, 0, "0 findings"),
+    # rereview R7: equal Cov% 50.0 at one decimal, CRAP 142.4 listed before 142.6; killing the dropped -t[1] tie-break
+    (("4.1", "4/4)"), ("4.1\nS.b  x  30  50.0%  142.4\nT.b  x  30  50.0%  142.6", "4/4)\nnew: x.go::5:b crap 142.6351 > 0 (complexity 30, covered 2499/5000)\n"
+     "new: x.go::9:b crap 142.3651 > 0 (complexity 30, covered 2501/5000)"), "both", 0, 0, "0 findings"),
+    # rereview R8: 36/40 against 37/41, coverage delta 0.2439 with CRAP inside 0.05; kills COVER_TOLERANCE 0.5
+    ("90.2%", "90.0%", "c4", 0, 1, "Run:"),
+    ("", "", "empty-c4", 0, 2, "parsed 0 crap4go and 4 go_metrics"),
+    ("", "", "", 0, 0, "0 findings"),
+    ("2  100.0%      2.0", "2   99.0%      2.0", "c4", 0, 1, "1 findings"),
+    ("", "", "budget", 0, 2, "rows.crap_limit.ceiling"),
+    ("", "", "empty-gm", 0, 2, "parsed 4 crap4go and 0 go_metrics"),
+    ("(complexity 3, covered 0/7)", "(complexity 4, covered 0/7)", "gm", 0, 1, "main: crap4go [(3, 12.0, 0.0)], go_metrics [(4, 12.0, 0.0)]"),
+    ("crap 12 >", "crap 12.3 >", "gm", 0, 1, "main:"),
+    ("main                           main", "mainx                          main", "c4", 0, 1, "2 findings"),
+    ("render crap 2 >", "render crap 2.5 >", "gm", 0, 1, "render:"),
+    ("local                                  3   50.0%      4.1", "local                                  3   50.0%      4.1\nextra                          local                                  1  100.0%      1.0", "c4", 0, 1, "extra: crap4go [(1, 1.0, 100.0)], go_metrics absent"),
+    ("", "", "", 1, 2, "crap4go exited 1"),
+])
+def test_crap4go(tmp_path, monkeypatch, old, new, which, returncode, expected, has):
+    texts = {"c4": read_fixture("crap4go.txt"), "gm": read_fixture("go_metrics.txt")}
+    if which.startswith("empty-"):
+        texts[which[6:]] = ""  # nothing parsed on that side, cannot judge
+    for side, o, n in zip(("c4", "gm"), old, new) if which == "both" else [(which, old, new)] if which in texts else []:
+        assert o in texts[side], o
+        texts[side] = texts[side].replace(o, n)
+    (tmp_path / "factory").mkdir()
+    (tmp_path / "factory/go.mod").write_text("module x", encoding="utf-8")
+    (tmp_path / "forge").mkdir()
+    rows = {"crap_limit": {"unit": "limit", "ceiling": 20}, "go_cyclomatic": {"unit": "limit", "ceiling": 15}}
+    if which == "budget":
+        del rows["crap_limit"]
+    (tmp_path / "forge/budgets.json").write_text(json.dumps({"rows": rows}), encoding="utf-8")
+    monkeypatch.setattr(go_checks.shutil, "which", lambda _: "go")
+    def command(a, **k):
+        if a[0] == "go":
+            assert a[1] != "install" or ("@v" in a[2] and k["env"]["GOBIN"] != str(tmp_path / "factory"))
+            return subprocess.CompletedProcess(a, 0, "", "")
+        if os.path.splitext(os.path.basename(a[0]))[0] == "crap4go":  # crap4go.exe on Windows (rereview R5)
+            assert k["cwd"] != str(tmp_path / "factory")  # crap4go leaves no target/ in the repo
+            return subprocess.CompletedProcess(a, returncode, texts["c4"], "")
+        assert json_ceilings(a[a.index("-budgets") + 1]) == (0, 0)
+        return subprocess.CompletedProcess(a, 1, texts["gm"], "")
+    monkeypatch.setattr(go_checks.subprocess, "run", command)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        result = go_checks.main(["crap4go", "--root", str(tmp_path)])
+    assert result == expected and has in buf.getvalue(), buf.getvalue()
+
+
+def json_ceilings(path):
+    with open(path, encoding="utf-8") as handle:
+        rows = json.load(handle)["rows"]
+    return rows["crap_limit"]["ceiling"], rows["go_cyclomatic"]["ceiling"]
