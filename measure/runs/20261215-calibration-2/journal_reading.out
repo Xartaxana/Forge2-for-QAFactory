@@ -1,0 +1,84 @@
+window from 2026-12-08T07:30:00Z | lines: 3433 of 5142 | sessions: 8 | tasks: 736
+check3: tasks with rejects: 166 | two rejects in a row without escalated (non-converging 2nd, or a 3rd): 33
+    ('t-9574', 4, 2)
+    ('t-9714', 2, 1)
+    ('t-9720', 2, 1)
+    ('t-9730', 3, 2)
+    ('t-9732', 2, 1)
+    ('t-9740', 3, 1)
+    ('t-9761JGZ', 2, 1)
+    ('t-9764JGZ', 3, 2)
+    ('t-9771JGZ', 3, 1)
+    ('t-9777JGZ', 3, 1)
+    ('t-9778JGZ', 2, 1)
+    ('t-9783JGZ', 2, 1)
+    ('t-9784JGZ', 2, 1)
+    ('t-9789JGZ', 2, 0)
+    ('t-9790JGZ', 2, 0)
+    ('t-9822JGZ', 2, 0)
+    ('t-9830JGZ', 3, 1)
+    ('t-9839JGZ', 3, 3)
+    ('t-9840JGZ', 2, 1)
+    ('t-10065PKP', 2, 1)
+    ('t-10066PKP', 3, 1)
+    ('t-10109PKP', 2, 0)
+    ('t-10139PKP', 3, 0)
+    ('t-10146PKP', 2, 0)
+    ('t-10147PKP', 2, 0)
+    ('t-10148PKP', 2, 0)
+    ('t-10149PKP', 2, 0)
+    ('t-10150PKP', 2, 0)
+    ('t-10151PKP', 2, 0)
+    ('t-10273PGG', 2, 0)
+    ('t-10287PGG', 2, 0)
+    ('t-10297PGG', 4, 1)
+    ('t-10304PGG', 3, 1)
+check3: escalated with no reject trail: 3 ['t-10041XPQ', 't-10226PKP', 't-10240PKP']
+check6: tasks whose last dispatch has no accept or reject: 0
+check6/18: accepts: 632 | on tasks with a builder dispatch: 105 | of them without a stored witness: 0 | with no critic dispatch on the task and no 'critic' in the note: 33
+    no critic: t-9619 2026-12-08 339087cb basis: DoD run by Lead after merge 64174e4, 77 passed; owns check 2 files; L-57 closes with W-376
+    no critic: t-9637 2026-12-08 339087cb witness 59 passed; owns 2 of 2 (33a4fc8..w/t-9637); red-before by Lead: new test 2 failed on old session_start
+    no critic: t-9638 2026-12-08 339087cb witness pytest -k journal; owns 2 of 2 (33a4fc8..w/t-9638), 12 lines added; red-before in builder report (afte
+    no critic: t-9651 2026-12-08 339087cb witness 110 passed; owns 2 of 2; 44+/13- lines; red-before by builder; live start print by Lead shows the four
+    no critic: t-9658 2026-12-08 339087cb witness: test_hooks 327 passed in the worktree; live start print 8564 B, 0 cut markers, where block 9 lines be
+    no critic: t-9662 2026-12-08 339087cb witness refs green in the task tree; owns check: one file, the task's own; Lead spot check of one ruling quote
+    no critic: t-9663 2026-12-08 339087cb witness refs green in the task tree; owns check: one file, the task's own; Lead spot check of one ruling quote
+    no critic: t-9664 2026-12-08 339087cb witness refs green in the task tree; owns check: one file, the task's own; Lead spot check of one ruling quote
+    no critic: t-9665 2026-12-08 339087cb witness refs green in the task tree; owns check: one file, the task's own; Lead spot check of one ruling quote
+    no critic: t-9697 2026-12-08 339087cb Lead diff check (43 lines): one reader, outputs kept on current rows; red before is the missing function; drop
+    no critic: t-9701 2026-12-08 339087cb Lead diff check (81 lines): one runner git_rc, one ancestor test, texts kept; dropped: timeout/no-git rows -- 
+    no critic: t-9702 2026-12-08 339087cb Lead diff check (3 lines): wording in one bullet kept its meaning; role text coded, not verified until a live 
+    no critic: t-9713 2026-12-08 339087cb Lead diff check (57 lines): data row only in budget, one refusal, one id form; no code writer of session_end; 
+    no critic: t-9740 2026-12-08 339087cb Lead checked by commands per Architect L-163JGZ: grep count 1 (control: DOOR name at 3 uses), dead call replac
+    no critic: t-9741 2026-12-08 339087cb Lead witness 282 passed + refs green; fix diff read: F7 comment moved, F8 rows in EDGES, F9 guard in TID and T
+    no critic: t-9757JGZ 2026-12-08 339087cb fixes checked by Lead: forge/specs/reviews/20261208-landing-n1-code-review.md, border 0; F2 fixed: merge3 by_i
+    no critic: t-9760JGZ 2026-12-08 339087cb fixes checked by Lead: findings 7, 8, 10 closed (compose row asserts the merge driver field, docstring item (3
+    no critic: t-9764JGZ 2026-12-08 339087cb fixes checked by Lead: 20261208-l162-doors-rereview.md, border 0 (L-167JGZ micro-round, 3 test lines); test_ho
+    no critic: t-9770JGZ 2026-12-08 339087cb Lead accept (tier above builder, diff 43 lines): doors true, the kind case takes NO_RECORD_DOOR (cite a standi
+    no critic: t-10000JGZ 2026-12-09 339087cb fixes checked by Lead: forge/specs/reviews/20261209-t-9998JGZ-n3-fix-rereview.md, border 0 (test file only, +3
+    no critic: t-10007JGZ 2026-12-09 339087cb fixes checked by Lead: forge/specs/reviews/20261209-t-10004JGZ-n4-fix-rereview.md, border 0 (one test line); m
+    no critic: t-10008JGZ 2026-12-09 339087cb fixes checked by Lead: reviews/20261209-t-10003JGZ-n6-code-review.md, border 0; fixed: F1 test_list_card_owner
+    no critic: t-10018JGZ 2026-12-09 339087cb fixes checked by Lead: reviews/20261209-t-10015JGZ-n5-fix2-rereview.md, border 0 (rows_bytes is load_rows' rea
+    no critic: t-10021JGZ 2026-12-09 339087cb N8 afb1045: do-koda rename 100%, remaining block byte-equal by script, README status line, pointer lines as dr
+    no critic: t-10020JGZ 2026-12-09 339087cb N7 a950e2b+15ddb9f: plan.json archived (sha256 equal, R100), import-board gone, --doc on add/set. fixes checke
+    no critic: t-10065PKP 2026-12-10 a7f77d62 round 3: the page line equals R1's prescribed sentence verbatim (script check True), witness PASS on d24dad0, 
+    no critic: t-10125PKP 2026-12-11 a7f77d62 Lead word-diff review of all 51 changed refs: page refs only, record section questions untouched; grep questio
+    no critic: t-10198PKP 2026-12-12 a7f77d62 item 12 landed: witness PASS; byte-equal to Lead build; cost 582/26754. Accept line written after merge (first
+    no critic: t-10199PKP 2026-12-12 a7f77d62 item 15 landed: comparison witness PASS, self-check PASS; part2b and part3b byte-equal to the Lead build of th
+    no critic: t-10222PKP 2026-12-12 a7f77d62 28 pairs landed, commit 8a318d73; owns check: only part3 and part3b; both cards byte-equal to the Lead build g
+    no critic: t-10275PGG 2026-12-15 b7dfdfe3 fixes checked by Lead: forge/specs/reviews/20261215-pr103-fix-round2-rereview.md, border 0 (S1 S5 fixed in go_
+    no critic: t-10277PGG 2026-12-15 b7dfdfe3 fixes checked by Lead: forge/specs/reviews/20261215-pr103-fix-round2-rereview.md, border 0 (S3 main.go::die on
+    no critic: t-10316WAS 2026-12-15 9866fdd0 fixes checked by Lead: forge/specs/reviews/20261215-retry-evidence-counter-rereview2.md, border 0 (54 lines de
+K11: scout-only accepts: 44 | note names no spot check: 1
+    t-9938JGZ 339087cb basis: Lead; scout table taken as written; byte counts measured by the Lead from its quoted boundaries
+K6: critic dispatch lines: 349 | without reviewed: 33
+K8: accepts with 'fixes checked by Lead': 79 [('t-10224PKP', 'a7f77d62'), ('t-10275PGG', 'b7dfdfe3'), ('t-10277PGG', 'b7dfdfe3'), ('t-10294PGG', 'b7dfdfe3'), ('t-10298PGG', 'b7dfdfe3'), ('t-10306PGG', 'b7dfdfe3'), ('t-10304PGG', 'b7dfdfe3'), ('t-10316WAS', '9866fdd0')]
+K5: cap lines by last dispatched role: {('cap_warning', 'designer'): 26, ('cap_warning', '?'): 17, ('cap_warning', 'critic'): 7}
+refuse lines by writer: {'foreign_write': 49}
+defect_found: 17
+reject causes: {'capability': 117, 'spec': 66, 'recon': 21, 'tooling': 16}
+builder rejects (cause capability|spec) / builder accepts: 82 / 105
+escalated by target: {'architect': 30, 'builder': 5, 'lead': 6}
+dispatch_skipped by agent: {'builder': 16, 'designer': 38, 'scout': 3}
+dispatches by role: {'builder': 187, 'critic': 349, 'scout': 51, 'designer': 258, '?': 132}
+session_end lines: [('8bd14f5e', '2026-12-08'), ('339087cb', '2026-12-10'), ('a7f77d62', '2026-12-11'), ('a7f77d62', '2026-12-11'), ('a7f77d62', '2026-12-11'), ('a7f77d62', '2026-12-11'), ('5c534ac3', '2026-12-13')]

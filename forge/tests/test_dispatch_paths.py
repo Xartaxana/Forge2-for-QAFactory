@@ -419,3 +419,64 @@ def test_new_given_twice_keeps_both(tmp_path, capsys):  # dispatch.py new: --giv
     assert dispatch.main(["--root", str(tmp_path)] + BASE + ["--given", "alpha", "--given", "beta", "--owns"]) in (0, 1)
     out = capsys.readouterr().out
     assert "alpha" in out and "beta" in out and out.index("alpha") < out.index("beta")
+
+
+# expected from: t-10313WAS (a re-prepare of a rejected task prints a `retry:` line and the page's repeated-failure section; tooling is no attempt)
+PAGE = os.path.join(dispatch.ROOT, dispatch.EVIDENCE)
+SECTION = "no third attempt of that kind"
+
+
+def retry_run(root, capsys, causes, page, *, owns="x/a.py"):
+    rows = [BARE] + [("t-2", "reject", {"cause": c}) for c in causes]
+    lines(root, rows)
+    put(root, "x/a.py", b"")
+    if page is not None:
+        put(root, dispatch.EVIDENCE, page.encode())
+    code = dispatch.main(["--root", str(root)] + list(BASE) + ["--task", "t-2", "--owns", owns])
+    return code, capsys.readouterr().out
+
+
+def section(n):
+    return "# T\n\n" + dispatch.RETRY_HEAD + "\n" + "".join("rule line %d\n\n" % i for i in range(n)) + "\n## NEXT section\nnext body\n"
+
+
+def own_page(*lines):
+    return "# T\n\n" + dispatch.RETRY_HEAD + "\n" + "".join(l + "\n" for l in lines) + "\n## NEXT section\nnext body\n"
+
+
+TEXT = own_page("first rule line", "", "second rule line")
+
+
+@pytest.mark.parametrize("causes,page,want,unwanted", [
+    ([], TEXT, [], ["retry:"]),
+    (["capability"], TEXT, ["retry: 1 earlier reject(s)", "  first rule line", "  second rule line"], ["next body", "## NEXT"]),
+    (["spec", "capability"], TEXT, ["retry: 2 earlier", "(causes: spec, capability)"], []),
+    (["tooling"], TEXT, [], ["retry:"]),
+    (["tooling", "spec"], TEXT, ["retry: 1 earlier", "(causes: spec)"], []),
+    ([None, 7], TEXT, ["retry: 2 earlier", "(causes: None, 7)"], []),  # a hand-edited journal line: a cause is any JSON value
+    (["spec"], None, ["retry: 1", "rule not printed: %s absent" % dispatch.EVIDENCE], []),  # the exit code stays 0 (asserted below)
+    (["spec"], "# T\n## Other\nx\n", ["rule not printed: no section"], []),
+    (["spec"], own_page("", "  "), ["retry: 1", "rule not printed: no section"], ["next body"]),  # a heading with a blank body
+    (["spec"], "# T\n" + dispatch.RETRY_HEAD + "\n## NEXT\nnext body\n", ["rule not printed: no section"], ["next body"]),
+    (["spec"], section(dispatch.RETRY_MAX), ["rule line %d" % (dispatch.RETRY_MAX - 1)], ["[cut:", "next body"]),
+    (["spec"], section(dispatch.RETRY_MAX + 1), ["rule line %d" % (dispatch.RETRY_MAX - 1), "[cut: 1 more lines"], ["rule line %d" % dispatch.RETRY_MAX, "next body"]),
+])
+def test_retry_lines_on_reprepare(tmp_path, capsys, causes, page, want, unwanted):
+    # a refused `new` shows no retry line: a freshly issued id has no rejects, so that edge cannot occur
+    code, out = retry_run(tmp_path, capsys, causes, page)
+    assert code == 0 and [w for w in want if w not in out] == [] and [u for u in unwanted if u in out] == []
+    if page and causes == ["spec"]:
+        assert len([l for l in out.splitlines() if l.startswith("  rule line")]) == min(dispatch.RETRY_MAX, page.count("rule line"))
+
+
+def test_retry_rule_of_the_real_page_is_printed():
+    assert [l for l in dispatch.retry_rule(dispatch.ROOT) if "rule not printed" in l] == []  # guards a rename of the heading
+
+
+def test_retry_lines_leave_the_header_check_alone(tmp_path, capsys):
+    code, out = retry_run(tmp_path, capsys, ["spec"], TEXT)
+    assert "retry:" in out
+    capsys.readouterr()
+    assert dispatch.check(out, str(tmp_path)) == 0
+    short = "\n".join(l for l in out.splitlines() if not l.startswith("owns:"))
+    assert dispatch.check(short, str(tmp_path)) != 0  # positive control: the check does see a missing header line

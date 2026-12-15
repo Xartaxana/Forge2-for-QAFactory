@@ -1,0 +1,6 @@
+transcripts: 1 main + 12 subagents of session 9866fdd0
+18(e) builder      messages with tools   69 | one call   64 (93 %) | models {'claude-sonnet-5-5': 120}
+18(e) coordinator  messages with tools  177 | one call  159 (90 %) | models {'claude-fable-5-2': 385}
+18(e) critic       messages with tools  115 | one call  110 (96 %) | models {'claude-opus-5-5': 208}
+18(e) scout        messages with tools    2 | one call    0 (0 %) | models {'claude-haiku-5-5': 13}
+34: dispatches with a header: 12 | prose lines after the header: median 11.5, max 33

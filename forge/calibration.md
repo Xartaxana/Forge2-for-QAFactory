@@ -76,18 +76,30 @@ One row per old weekly calibration check (PROCESS/WEEKLY_CALIBRATION_PROTOCOL.md
 | K14 | not kept: no rule today (old pi_run_guard.py: a foreign worker's launch with a trail check) | - | returns as a rule and a row when a foreign worker is launched |
 | K15 | walk t-9681 item 3, manual review pre-start check 1 | a builder claim is backed by a check that could refute it, and the critic judges that check | first catcher: the critic's Tests verdict line on a builder diff, then the Lead at acceptance (critic half); weekly: sample 5 accepted builder hand-backs and their critic verdicts in the window; a hand-back with no claimed effect, refuting check or what that check leaves unproven, or a verdict with no answer whether that check would show the effect failing, is counted; a count above 1 opens a node (tool: none yet) |
 | K16 | L-19 acceptance (t-10029XPQ): the CI runner has no old-forge source root, so the `carry` job never judges headings | the `carry` CI job stays green while a carry row cites an old heading that is not there | first catcher: none in CI (`headings not judged: no source root`); weekly, on the machine that holds the old forge: `python -B forge/tools/carry.py check --source-root C:/QAFactory/forge-repo`; a red line or a `source not judged` line for a ledger whose head `root:` names that path is a finding |
+| K17 | owner 15.12.2026 on W-573WAS: the rules for hard moments stand on a skill page nobody is made to open | the repeated-failure rule of `.claude/skills/evidence/SKILL.md` reaches the agent at its moment | first catcher: `dispatch.py new`, which prints that rule's section on each re-prepare of a task with a non-tooling reject (delivery by code, t-10313WAS); weekly: `retro.py sum --since <last reading>`, its `evidence page read` against `reject` and `retried tasks` of the same sum, read with its `not counted for <k> of <n> sessions` and `missing` lines (a session with no retro file, or whose file holds no such line, is not counted, never zero; `sum` takes the count from the retro file when the transcript is on another host, t-10314WAS, t-10316WAS); no read in two readings whose `retried tasks` is above 0 is a finding: the page's other sections do not reach their moments, and each moves to the code that sees its moment or leaves the page. What the number cannot show: an open of the page is no read of the section and no sign the rule was followed; it counts every agent of a session, subagents included, and never a `/evidence` typed by a person; with sessions not counted it covers fewer sessions than `reject` and `retried tasks` of the same sum; the retry line names the page, so an open after a re-prepare is partly the print's own effect; `reject` holds tooling rejects, which get no print; a Bash read of the page is not counted |
 
-Rows K1 to K14 (the owner's word W-285, L-96): what the old forge held by code and forge 2 keeps as words, class 3 of forge/specs/recon/code-held-decisions-20261201.md; K15 and K16 are new rows, not carry (walk t-9681 item 3; L-19); each names who catches non-compliance first, and the weekly reading is the detector behind that catcher.
+Rows K1 to K14 (the owner's word W-285, L-96): what the old forge held by code and forge 2 keeps as words, class 3 of forge/specs/recon/code-held-decisions-20261201.md; K15, K16 and K17 are new rows, not carry (walk t-9681 item 3; L-19; W-573WAS); each names who catches non-compliance first, and the weekly reading is the detector behind that catcher.
 
-B9 classes (read through 2026-12-08, reading 1: forge/specs/reports/20261208-calibration-1.md):
+B9 classes (read through 2026-12-15; reading 1: forge/specs/reports/20261208-calibration-1.md, reading 2: forge/specs/reports/20261215-calibration-2.md):
 - a skill names a thing by a name the spec does not use (1) -- fix: idea-goal says `variety walk` since reading 1
 - a store tool's refusal is not in the retro counts (1) -- already fixing: L-88
 - a superseded id reds `words.py check` wherever history cites it (1) -- already fixing: L-119, L-85
-- the sealed shared stores carry a live neighbour's records (1) -- fix: L-118, forge/COORDINATOR.md Parallel writers (4)
+- the sealed shared stores carry a live neighbour's records (2) -- fix: L-118, forge/COORDINATOR.md Parallel writers (4)
 - the dispatch hook prints `line NOT written` for a web-fetch agent (1) -- fixed: L-75
-- an ended session wrote no retro (4 of 6) -- not fixing: the session-handoff skill already asks for it; counted again at reading 2
-- the one-call share of turns does not fall (reading 1: coordinator 93 %, builder 82 %, critic 96 %, one session) -- not fixing: one session is no trend
+- an ended session wrote no retro (4 of 6; reading 2: 7 sessions with no file) -- not fixing: the session-handoff skill already asks for it; counted again at reading 2
+- the one-call share of turns does not fall (2; reading 1: coordinator 93 %, builder 82 %, critic 96 %; reading 2: 90 %, 93 %, 96 %; one session each) -- not fixing: the measure cannot tell a dependent step from an independent one
+- a form refusal of a store tool reports one error per call, and `done` wants `--commit` (3 files) -- fix: L-458WAS
+- forge/COORDINATOR.md is read whole after each compaction (4 files) -- fix: L-459WAS
+- spec and draft rework rounds; 66 of 220 rejects are of cause spec (3 files and the reader's session) -- fix: L-460WAS
+- a local gate run without the base judges less than CI (2 files) -- fix: L-461WAS
+- cross-repository and cloud reach is written nowhere a cloud session reads it (3 files) -- fix: L-462WAS
+- dispatch lines with no role (2 files; 132 of 977 lines) -- fix: L-463WAS
+- foreign_write and commit or checkout refusals (5 files) -- not fixing: every file calls them right
+- the main session's context cap before a compaction (4 files) -- not fixing: the warning is the mechanism working
+- journal.py refuses a note over 300 (3 files) -- not fixing: the cap is the typed-facts rule
+- id-shaped text read as a card id reds CI (2 files) -- not fixing: both fixed by renaming the heading
+- an accept recorded late, batched or ahead of the critic (2 files and the reader's session) -- not fixing: the rule exists; counted again at reading 3
 
-Readings: 1 on 2026-12-08 (window 2026-11-27 .. 2026-12-08): check 34 median 1 of 39 dispatches; K6 20 of 201. Read on a cloud host: the transcript rows (4, 5, 18(e), 34, K5) cover one session of seven, K2 and B1 are not read; the rest is owed on the owner's computer (L-148).
+Readings: 1 on 2026-12-08 (window 2026-11-27 .. 2026-12-08): check 34 median 1 of 39 dispatches; K6 20 of 201. Read on a cloud host: the transcript rows (4, 5, 18(e), 34, K5) cover one session of seven, K2 and B1 are not read; the rest is owed on the owner's computer (L-148). 2 on 2026-12-15 (window 2026-12-08 .. 2026-12-15, a cloud host again, transcript rows on one session of eight): check 34 median 11.5 of 12 dispatches; K6 33 of 349; row 8 23 of 83; K1 6 of 21; second rejects with no `escalated` next 15 of 44 tasks; K17 not counted for 5 of 5 sessions (the counter lands with PR 110).
 
 carry: FS-48, FS-204

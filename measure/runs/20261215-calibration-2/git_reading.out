@@ -1,0 +1,43 @@
+non-merge commits on origin/main since 2026-12-08T07:30:00Z: 444
+row 8: on mechanism paths: 83 | no axis line: 23 | no tier line: 24
+   540875c 2026-12-12 axis:- tier:- L-438PKP review blocker, attempt 1 rejected; TESTING layer-3 line for unclosed_c
+   2662489 2026-12-12 axis:- tier:- L-4: seven carried rows dropped by the owner's word W-551PKP; cost spec scheme a
+   64331c0 2026-12-12 axis:- tier:- Link free-agent PDCA to owner decisions and cards A47–A50
+   75ef18d 2026-12-12 axis:- tier:- Link phase 7a safety cards to the Forge worklist and factory guide
+   18ab124 2026-12-12 axis:- tier:- FACTORY: free requests bound to a ticket (W-541PKP..W-544PKP); critic dispatch l
+   fb231e3 2026-12-12 axis:- tier:- One term for the Lead role in Russian texts: replace the translation with the ow
+   11faa7b 2026-12-12 axis:- tier:- Three-modes hand assembly r3 on the story request; FACTORY section 2 path-line w
+   2b627c7 2026-12-12 axis:- tier:- FACTORY.md section 7: project areas and stale knowledge (knowledge-area spec Q7)
+   c200ed8 2026-12-12 axis:- tier:- FACTORY section 2: how a free request finds the factory (free-path N4, Lead); se
+   f1db163 2026-12-12 axis:- tier:- Merge branch 'w/t-10172PKP' into ccr-4f606c08-4bu8ql
+   2700080 2026-12-11 axis:- tier:- CI: BOOT start-condition line without owner ids (words), full L-412PKP ref in th
+   5aac059 2026-12-11 axis:- tier:- carry.py: advice-page note names that no code judges them; drop CRAFT index prob
+   9f26c01 2026-12-11 axis:- tier:- Rename craft page questions to questions-to-person (owner's word 11.12.2026)
+   09395d6 2026-12-11 axis:- tier:- mechanisms.json: craft-pages.yaml row names its detector (critic gate on page ed
+   e24ee3f 2026-12-11 axis:- tier:- Add the test-design craft page, its index row and the C2-1 map line
+   8f4d50c 2026-12-11 axis:- tier:- craft index: levels criterion follows the stable-interface rung (re-review R1)
+   b843cf6 2026-12-11 axis:- tier:- journal: dispatch lines for verification scouts
+   37e034c 2026-12-10 axis:- tier:- seeded: effort levels must be stripped, EXAMS effort text matches snapshot line 
+   3e61695 2026-12-10 axis:y tier:- Exam effort: validated levels, env and role-file effort dropped, effort in snaps
+   23c6262 2026-12-09 axis:- tier:- One tracker N5 fix round 2: milestones cap is len(known); rows bytes read once a
+   6b25d80 2026-12-09 axis:- tier:- One tracker N5 fix round: s7 composition moves to worklist.moved_keys, serve com
+   95f9ee0 2026-12-08 axis:- tier:- Merge branch 'ccr-8f3f01ea-yyf9dt' of https://github.com/Xartaxana/Forge2-for-QA
+   1613171 2026-12-08 axis:- tier:- Language probe: Go binary against Python on Windows and macOS CI machines, numbe
+   4f20b51 2026-12-08 axis:- tier:- Probe: a Go binary cross-built on Linux, run and timed on Windows and macOS CI m
+row 2: over 100 non-test code lines: 16 | message names a task, card, review or PR: 8
+   4848f80 2026-12-15 1049 lines named:y Piece 4 of the PR 101 split: the free request path -- context, collect, journal 
+   fc3f968 2026-12-15 4000 lines named:y Piece 3 of the PR 101 split: story kernel -- rows, record, exit_check, gate tabl
+   d536c9f 2026-12-15 4031 lines named:y Piece 2 of the PR 101 split: knowledge, journal, host adapter, install, local st
+   1192d1e 2026-12-15 2219 lines named:y Piece 1 of the PR 101 split: Go build, Go quality checks, craft-page checker, ba
+   091d578 2026-12-12 173 lines named:- Page self-check pairs A, B, y1 applied; craft-pages cost re-measured
+   1f1ac41 2026-12-12 17759 lines named:- factory: sections for regression (run on request), bug (report from outside, sta
+   f1db163 2026-12-12 17369 lines named:y Merge branch 'w/t-10172PKP' into ccr-4f606c08-4bu8ql
+   e24ee3f 2026-12-11 144 lines named:y Add the test-design craft page, its index row and the C2-1 map line
+   b843cf6 2026-12-11 16758 lines named:- journal: dispatch lines for verification scouts
+   a950e2b 2026-12-09 189 lines named:- One tracker N7: plan.json moved to forge/archive, import-board retired, worklist
+   9ceb2e8 2026-12-09 172 lines named:- worklist N3: import-board one shot, judged_texts walks nested texts
+   ddde455 2026-12-09 181 lines named:- worklist N2: one queue order (queue_key) replaces ordered; owner-set and set pla
+   de46f0c 2026-12-09 322 lines named:- worklist N1: record fields, writers, check and merge rules for the one-tracker s
+   df68720 2026-12-09 842 lines named:y Land the work of 08-09.12.2026 into main as one commit (spec walk, slimming pass
+   95f9ee0 2026-12-08 14426 lines named:- Merge branch 'ccr-8f3f01ea-yyf9dt' of https://github.com/Xartaxana/Forge2-for-QA
+   d4a6099 2026-12-08 14338 lines named:y Journal: critic t-9602 dispatched on fix round 5
