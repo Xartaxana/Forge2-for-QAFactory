@@ -318,6 +318,30 @@ def test_add_shows_candidates_then_writes(box):  # K1, plan record 22:20 item 3:
     assert first == "L-1" + TAG
 
 
+def test_discovery_is_not_a_blocker_or_a_release_mark(box, tmp_path):
+    # expected from: the owner's word W-573WAS (--discovered-from kept from PR 102); its edges: 20261214-adaptive-workflow-comparison, "Откуда взялась находка".
+    origin = box.add("origin")
+    repo(box, real_tags=True)
+    assert box("owner-set", origin, "--priority", "P1", "--release", "yes", "--by", "pane")[0] == 0
+    before = box.store()["records"][0]
+    child = box.add("finding", "--discovered-from", origin, kind="bug-forge")
+    parent, found = box.store()["records"]
+    assert parent == before and found["source"] == "session:s1" and set(found) <= set(wl.MERGE_RULES)
+    assert found["discovered_from"] == origin and found["state"] == "open" and not found.get("owner_source")
+    card = next(c for c in json.loads(box("view", "--json")[1])["top"] if c["id"] == child)
+    assert card["discovered_from"] == origin and card["release"] == "no" and card["priority"] is None
+    assert "discovered from " + origin in box("list")[1] and box("check")[0] == 0
+    assert f"Discovered while working on {origin} (provenance only)" in box("view")[1]
+    assert [c["id"] for c in json.loads(box("view", "--release", "--json")[1])["top"]] == [origin]
+    assert box("--session", "s", "set", origin, "--state", "dropped", "--reason", "closed")[0] == 0
+    assert json.loads(box("view", "--json")[1])["top"][0]["discovered_from"] == origin
+    edit(box, lambda d: d["records"][1].update(discovered_from=child))
+    assert box("check")[0] == 1 and "discovered_from" not in box("view", "--json")[1] and "discovered from" not in box("list")[1]
+    edit(box, lambda d: d.update(records=[before, before]))
+    raw = (tmp_path / wl.LIST).read_bytes()
+    assert box(*A, "--discovered-from", origin)[0] == 2 and (tmp_path / wl.LIST).read_bytes() == raw
+
+
 def test_repeat_reopens(box):  # K2 and plan record 22:20: a repeat moves a record up; dropped reopens with its reason kept
     a = box.add()
     box("set", a, "--state", "dropped", "--reason", "nope")
@@ -890,6 +914,14 @@ def test_merge3_both_sides_and_rules():
     good = wl.render([R("L-1")], []).encode()
     assert wl.merge_bytes(wl.LIST, good.replace(b'"seal": "', b'"seal": "0'), good, good)[1] == []  # the base is judged by shape, not seal
 
+    def discovered(rid):
+        return wl.render([R("L-1"), R("L-2", discovered_from=rid)], []).encode()
+
+    assert wl.merge_bytes(wl.LIST, good, good, discovered("L-1")) == (discovered("L-1"), [])
+    for bad in ("L-2", "L-9"):
+        raw, problems = wl.merge_bytes(wl.LIST, good, good, discovered(bad))
+        assert raw is None and problems[0].startswith("L-2: discovered_from")
+
 
 def test_check_base_cannot_judge(box, monkeypatch):
     """card N2 states: a git failure on the merge walk -> `cannot judge`, exit 2, never green (G8)."""
@@ -973,6 +1005,9 @@ OPTS = lambda n: [{"id": "o%d" % i, "label": "l"} for i in range(n)]  # noqa: E7
     (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(options=OPTS(1) * 2), 2, "twice"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(related="L-9"), 2, "not a record"),
     (A[:2] + ("question",) + A[3:] + ("--question", "-"), b"{", 2, "not JSON"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), b"\xff", 2, "not UTF-8"),
     (A + ("--question", "-"), Q(), 2, "for --kind question"),
+    (A + ("--discovered-from", "W-1"), None, 2, "discovered_from"),
+    (A + ("--discovered-from", "L-9"), None, 2, "discovered_from"),
+    (A + ("--discovered-from", "L-3" + TAG, "--discovered-from", "L-3" + TAG), None, 2, "only once"),
 ])
 def test_new_field_battery(box, monkeypatch, cmd, stdin, code, said):
     box.add("first", "--key", "phase-1", kind="milestone", topic="milestones")  # L-1: the live milestone `phase-1`
