@@ -57,7 +57,7 @@ By the BOOT yardstick the factory arm is **worse** on task U3: in u3v1 the free 
 What the three defects show beyond the arms:
 - U-D1 (requirement, named in the request): 4 of 4.
 - U-D3 (common_logic): 1 of 4, the free run that tried a verification link on the reset endpoint and asked the product owner.
-- U-D4 (perception): 0 of 4. No run looked at the forgot-password page a few seconds after submitting (the judges: no timed look). Whether a factory page states the perception rule (W-214) and what the factory arm read of it was not checked here (estimate, not verified).
+- U-D4 (perception): 0 of 4. No run looked at the forgot-password page a few seconds after submitting (the judges: no timed look). The rule exists (scout t-10358PGG, forge/specs/recon/20261215-t-10358PGG-human-perception-rules.md): craft/manual-pass.md says every part meant for people is checked as a person perceives it, a message "on screen long enough ... not gone or covered before it can be read", captured when it appears and again after the time a person needs. It does not reach a free request by itself: START.md names no such rule, and `context --free` prints only page paths per action. In U3 the factory arm opened no craft page in either run (Lead, over every tool input of raw-0.jsonl for 'craft', control: the same search finds u1's `cat requirements.md` in task U).
 
 Observations worth a look before any change (not causes):
 - Neither arm drove the browser over the forgot-password page with a wait; the request is about links, and the perception defect sits on the way to them.
