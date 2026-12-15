@@ -164,7 +164,7 @@ func checkKeys(s local.Store, d *document) error {
 			continue
 		}
 		if !row.permits(ev.Key, ev.Value, localPlace) {
-			return errors.New("invalid or protected knowledge key in knowledge.yaml")
+			return fmt.Errorf("knowledge.yaml set event %d: key %s is protected or its value is not allowed; fix or remove the event", ev.Seq, inline(ev.Key))
 		}
 	}
 	d.rules = rs

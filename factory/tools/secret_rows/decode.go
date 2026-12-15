@@ -102,8 +102,9 @@ func decode(text string, delimiter byte, next func(string) (string, int)) string
 	return out.String()
 }
 
-// %NAME% is a variable reference (F7), not an escape: a percent-encoded ASCII byte starts with a digit,
-// so a name that starts with a letter and has 3 more word characters is never an encoded ASCII run.
+// %NAME% is a variable reference (F7), not an escape. A name is at least three characters: a letter or
+// underscore, then two or more word characters. Three is enough because a percent escape (%XY%) holds
+// exactly two characters between its percent signs, so no escape can match.
 var percentRef = regexp.MustCompile(`^%[A-Za-z_][A-Za-z0-9_]{2,}%`)
 
 func percentEscape(text string) (string, int) {
