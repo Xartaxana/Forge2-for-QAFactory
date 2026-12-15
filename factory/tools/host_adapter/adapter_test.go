@@ -15,12 +15,13 @@ import (
 	"testing"
 
 	"factory/tools/local"
+	"factory/tools/testpkg"
 )
 
 func store(t *testing.T) local.Store {
 	t.Helper()
 	work := t.TempDir()
-	pkg := t.TempDir()
+	pkg := testpkg.Package(t)
 	if err := os.MkdirAll(filepath.Join(pkg, "data", "hosts"), 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -32,13 +33,6 @@ func store(t *testing.T) local.Store {
 		}
 	}
 	if err := os.WriteFile(filepath.Join(pkg, "data", "craft-pages.yaml"), []byte(`{"common":{"entry_line":"<package>/bin/test/factory context --free"}}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	shipped, err := os.ReadFile(filepath.Join("..", "..", "data", "hook-points.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = os.WriteFile(filepath.Join(pkg, "data", "hook-points.yaml"), shipped, 0600); err != nil {
 		t.Fatal(err)
 	}
 	return local.Store{Package: pkg, Work: work, Project: t.TempDir(), Prefix: ".light-factory/factory"}
@@ -449,6 +443,7 @@ func TestHookTable(t *testing.T) {
 		"duplicate id":          {mk("a", "refuse", "closed", "true") + "," + mk("a", "refuse", "closed", "true"), false},
 		"required refuse open":  {mk("a", "refuse", "open", "true"), false},
 		"required observe open": {mk("a", "observe", "open", "true"), false},
+		"optional refuse open":  {mk("a", "refuse", "open", "false"), false},
 		"no points":             {"", false},
 		"blank floor":           {strings.Replace(mk("a", "refuse", "closed", "true"), `"X"`, `""`, 1), false},
 		"required unset":        {strings.Replace(mk("a", "refuse", "closed", "true"), `"required":true,`, "", 1), false},
@@ -659,5 +654,22 @@ func TestCheckArgs(t *testing.T) {
 	err := Run(local.Store{}, []string{"register", "--write"}, io.Discard)
 	if err == nil || errors.As(err, &coded) || !strings.Contains(err.Error(), "registration refused") {
 		t.Errorf("consent: %v", err)
+	}
+}
+
+// A link or a directory at a profile path is refused, not followed (E4).
+func TestProfileNotRegular(t *testing.T) {
+	s := store(t)
+	hosts := filepath.Join(s.Package, "data", "hosts")
+	if err := os.Symlink("fixture-one.yaml", filepath.Join(hosts, "linked.yaml")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(hosts, "dir.yaml"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"linked", "dir"} {
+		if _, _, err := load(s, id); err == nil || !strings.Contains(err.Error(), "regular file") {
+			t.Errorf("%s: %v", id, err)
+		}
 	}
 }
