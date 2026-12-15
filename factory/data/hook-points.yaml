@@ -1,0 +1,11 @@
+{
+  "schema": "hook-points/1",
+  "points": [
+    {"id":"outward_write","kind":"hook","need":"refuse","on_hook_failure":"closed","required":true,"floor":"X5"},
+    {"id":"secrets","kind":"hook","need":"refuse","on_hook_failure":"closed","required":true,"floor":"X5"},
+    {"id":"observe","kind":"hook","need":"observe","on_hook_failure":"open","required":false,"floor":"X3"},
+    {"id":"launch","kind":"capability","need":"observe","on_hook_failure":"closed","required":true,"floor":"agent_path"},
+    {"id":"usage","kind":"capability","need":"observe","on_hook_failure":"open","required":false,"floor":"unmeasured"},
+    {"id":"restrict_tools","kind":"capability","need":"refuse","on_hook_failure":"closed","required":false,"floor":"independent_enforcement"}
+  ]
+}
