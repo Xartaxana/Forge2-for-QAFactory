@@ -8,12 +8,15 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strings"
 	"testing"
 
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/install"
+	"factory/tools/knowledge"
+	"factory/tools/rows"
 	"factory/tools/testpkg"
 )
 
@@ -130,7 +133,8 @@ func TestApprovedStoreAndPrepare(t *testing.T) {
 	if err = os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte("version: 1\nevents: []\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err = prepare(&s, true, &warn); err != nil || !strings.HasPrefix(warn.String(), "project knowledge: unavailable -- ") || s.Prefix != "" {
+	def, defErr := knowledge.DefaultPrefix(s)
+	if err = prepare(&s, true, &warn); err != nil || defErr != nil || def == "" || !strings.HasPrefix(warn.String(), "project knowledge: unavailable -- ") || s.Prefix != def {
 		t.Fatalf("broken knowledge: %v %q", err, warn.String())
 	}
 	if _, err = approvedStore(pkg); err != nil {
@@ -215,13 +219,39 @@ func cleanCaller(t *testing.T) {
 	}
 }
 
+// hostUnproven is the free row's host-control line, read from the package data (AR-1).
+func hostUnproven(t *testing.T) string {
+	t.Helper()
+	// the fixtures change directory, so the package path is taken from the test's own file
+	_, file, _, _ := runtime.Caller(0)
+	items, err := rows.ReadAssignments(filepath.Join(filepath.Dir(file), "..", ".."))
+	free, found := rows.FindAssignment(items, "free", "")
+	if err != nil || !found || free.HostUnproven == "" {
+		t.Fatalf("free row: %v %v", found, err)
+	}
+	return free.HostUnproven
+}
+
+// Expected from F-e: a project knowledge.yaml that cannot be read leaves the package row's prefix, so
+// the assigned ticket is LOCAL-1 and the context says the knowledge is unavailable.
+func TestPrefixFallsBackWhenKnowledgeFails(t *testing.T) {
+	root, _ := fixture(t)
+	if err := os.WriteFile(filepath.Join(".light-factory", "knowledge.yaml"), []byte("version: 1\nevents: []\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got := invoke(t, root, 0, "context", "--free")
+	if !strings.Contains(got, "LOCAL-1 (assigned)") || !strings.Contains(got, "project knowledge: unavailable") {
+		t.Fatalf("no fallback: %s", got)
+	}
+}
+
 // Expected from C3-2 K20: one start, then the current ticket on reread.
 func TestInstalledRequest(t *testing.T) {
 	root, digest := fixture(t)
 	invoke(t, root, 0, "knowledge", "add", "--text", "Use sample data", "--source", "found:README", "--by", "session", "--scope", "project", "--applies", "all")
 	first := invoke(t, root, 0, "context", "--free")
 	id := regexp.MustCompile("request (r-[a-f0-9]{8}) started").FindStringSubmatch(first)
-	if len(id) != 2 || !strings.Contains(first, "Use sample data") || !strings.Contains(first, "LOCAL-1 (assigned)") || !strings.Contains(first, "UNPROVEN") {
+	if len(id) != 2 || !strings.Contains(first, "Use sample data") || !strings.Contains(first, "LOCAL-1 (assigned)") || !strings.Contains(first, hostUnproven(t)) {
 		t.Fatalf("missing context: %s", first)
 	}
 	invoke(t, root, 0, "journal", "refile", "--request", id[1], "--to", "PROJ-7")
