@@ -66,7 +66,9 @@ def main():
     os.makedirs(os.path.join(a.to, "lens"), exist_ok=True)
     env = {k: v for k, v in os.environ.items() if k not in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_" + "ACCESS_KEY", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_CODE_MESSAGING_SOCKET")}
     for pid in a.pages:
-        page = open(os.path.join(a.repo, files[pid]), encoding="utf-8").read()
+        ids = pid.split("+")  # `a+b+c`: one second tester holding several pages (the page-count probe)
+        page = "\n\n".join(("### Page %s\n\n" % x if len(ids) > 1 else "") + open(os.path.join(a.repo, files[x]), encoding="utf-8").read() for x in ids)
+        pid = "_".join(ids)
         brief = BRIEF % {"request": request, "page": page, "id": pid}
         subprocess.run(["bash", reset], cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         # a road arm's --settings points at the removed mock's hooks (r2-check: every second tester was blocked by them)
