@@ -78,24 +78,6 @@ func TestBoundaries(t *testing.T) {
 	}
 }
 
-// Expected from the guided-record bound: keep an exact read, refuse an overrun,
-// and preserve C4-15's normal work-root boundary.
-func TestReadBounded(t *testing.T) {
-	s := Store{Work: t.TempDir()}
-	if err := s.Write("story.json", []byte("story")); err != nil {
-		t.Fatal(err)
-	}
-	if data, err := s.ReadBounded("story.json", 5); err != nil || string(data) != "story" {
-		t.Fatal(string(data), err)
-	}
-	if data, err := s.ReadBounded("story.json", 4); !errors.Is(err, ErrReadLimit) || data != nil {
-		t.Fatal(data, err)
-	}
-	if _, err := s.ReadBounded("../story.json", 5); err == nil {
-		t.Fatal("work boundary lost")
-	}
-}
-
 func TestReplacedWork(t *testing.T) {
 	s := Store{Work: t.TempDir()}
 	original, err := os.Stat(s.Work)

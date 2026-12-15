@@ -5,7 +5,6 @@ package journal
 import (
 	"errors"
 	"fmt"
-	"math/big"
 	"os"
 	"sort"
 	"strings"
@@ -136,51 +135,4 @@ func resolve(s local.Store, events []event, id string) (string, error) {
 		return matches[0], nil
 	}
 	return id, nil
-}
-
-// ResolveTicket applies the common ticket spelling and safety rule.
-func ResolveTicket(s local.Store, id string) (string, error) {
-	events, err := read(s)
-	if err != nil {
-		return "", err
-	}
-	return resolve(s, events, id)
-}
-
-func nextTicket(s local.Store, events []event) (string, error) {
-	prefix := s.Prefix
-	if prefix == "" {
-		prefix = "LOCAL"
-	}
-	if len(prefix) > 16 {
-		return "", invalid("refused: ticket prefix at most 16 bytes")
-	}
-	if err := validTicket(prefix); err != nil {
-		return "", err
-	}
-	names, err := held(s, events)
-	if err != nil {
-		return "", err
-	}
-	max := new(big.Int)
-	head := fold(prefix) + "-"
-	for _, name := range names {
-		n := fold(name)
-		if !strings.HasPrefix(n, head) {
-			continue
-		}
-		suffix := strings.TrimPrefix(n, head)
-		if suffix == "" || suffix[0] < '0' || suffix[0] > '9' {
-			continue
-		}
-		v, ok := new(big.Int).SetString(suffix, 10)
-		if ok && v.Cmp(max) > 0 {
-			max = v
-		}
-	}
-	next := prefix + "-" + max.Add(max, big.NewInt(1)).String()
-	if len(next) > 64 {
-		return "", invalid("refused: ticket number exhausted")
-	}
-	return next, nil
 }

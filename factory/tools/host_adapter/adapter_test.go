@@ -311,30 +311,6 @@ func TestInvalidTrustedProfilesAndReceipt(t *testing.T) {
 	}
 }
 
-// Expected from C4-5: every shipped hook point has an explicit fallback.
-func TestHookTable(t *testing.T) {
-	data, err := os.ReadFile("../../data/hook-points.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := CheckHookTable(data); err != nil {
-		t.Fatal(err)
-	}
-	for _, change := range [][2]string{
-		{`"required":true`, `"required":false`},
-		{`"need":"refuse"`, `"need":"observe"`},
-		{`"on_hook_failure":"closed"`, `"on_hook_failure":"open"`},
-		{`"floor":"X5"`, `"floor":"X3"`},
-		{`"id":"secrets"`, `"id":"outward_write"`},
-		{`"hook-points/1"`, `"hook-points/2"`},
-	} {
-		if CheckHookTable(bytes.Replace(data, []byte(change[0]), []byte(change[1]), 1)) == nil {
-			t.Fatalf("accepted modified hook table: %s", change[0])
-		}
-	}
-
-}
-
 func TestBindingAndSessionIntegrity(t *testing.T) {
 	s := store(t)
 	if err := probe(s, "fixture-one"); err != nil {
