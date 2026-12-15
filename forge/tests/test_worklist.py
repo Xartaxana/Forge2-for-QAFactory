@@ -1187,3 +1187,101 @@ def test_unclosed_command_prints_the_selection(tmp_path, capsys):  # expected fr
         {"ts": "2026-12-0%dT00:00:00Z" % n, "task": "t-1", "event": ev, "note": "node: L-1"}) + "\n" for n, ev in ((1, "dispatch"), (2, "accept"))))
     assert wl.main(["--root", str(tmp_path), "unclosed"]) == 0
     assert capsys.readouterr().out == "L-1 (last accept t-1 2026-12-02)\n"
+
+
+def refused(box, *args):
+    """(code, lines) of a call; the store bytes must equal before and after (I1)."""
+    path = os.path.join(box.root, wl.LIST)
+    before = open(path, "rb").read() if os.path.exists(path) else None
+    code, out = box(*args)
+    assert (open(path, "rb").read() if os.path.exists(path) else None) == before, out
+    return code, out.splitlines()
+
+
+def test_add_names_every_form_problem(box):  # expected from: L-458WAS draft B2 T1 (five problems, one counted refusal)
+    box.notitle = True
+    rows = wl.load_rows(box.root)
+
+    def live(key):
+        return ", ".join(r["id"] for r in rows[key] if not r.get("retired"))
+    code, lines = refused(box, "add", "--kind", "bug", "--topic", "nope", "--text", "x" * 501, "--source", "retro:logs/retro/absent.md")
+    assert code == 2 and lines == [
+        "refused: 5 problems in one call, each named below:", "  - unknown kind 'bug'; known: " + live("kinds"),
+        "  - unknown topic 'nope'; known: " + live("topics") + "; add a row to forge/worklist-rows.yaml in the same commit",
+        "  - text is 501 characters, over 500: write the detail in the source and cite it, it is never cut",
+        "  - title_ru is required: the plain Russian title the board shows", "  - source path logs/retro/absent.md does not exist"]
+    assert box.store() is None
+
+
+def test_set_names_every_form_problem(box):  # expected from: draft B3 T2, T11
+    a = box.add()
+    code, lines = refused(box, "--session", "s", "set", a, "--state", "done", "--note", "a\nb", "--for", "nobody", "--stage", "done", "--priority", "P9")
+    assert code == 2 and lines == [
+        "refused: 5 problems in one call, each named below:", "  - --stage takes idea|specified|in_work", "  - " + wl.DONE_DOOR,
+        "  - text holds a newline or a control character (3 characters)", "  - --for takes lead|architect|owner", "  - --priority takes P1|P2|P3|none"]
+    code, lines = refused(box, "--session", "s", "set", a, "--before", "L-99", "--stage", "x")
+    assert code == 2 and lines[1:] == ["  - --stage takes idea|specified|in_work", "  - no such record L-99"]
+    assert refused(box, "--session", "s", "set", a, "--take-over") == (2, ["refused: --take-over is for a record another session holds in_work"])  # expected from: draft R2
+
+
+def test_owner_set_names_every_form_problem(box):  # expected from: draft B3 T3, finding 2 of the re-review
+    a = box.add()
+    code, lines = refused(box, "owner-set", a, "--priority", "P9", "--release", "maybe", "--by", "robot")
+    assert code == 2 and lines[1:] == ["  - --by takes `pane` only", "  - --priority takes P1|P2|P3|none", "  - --release takes yes|no"]
+    assert refused(box, "owner-set", a, "--priority", "", "--by", "pane") == (2, ["refused: --priority takes P1|P2|P3|none"])
+
+
+@pytest.mark.parametrize("extra, frag", [((), "title_ru is required: the plain Russian title the board shows"), (("--state", "done"), wl.DONE_DOOR),
+                                          (("--state", "done", "--commit", "HEAD"), wl.DONE_DOOR)])
+def test_one_problem_text_unchanged(box, extra, frag):  # expected from: draft I5, B4 T4: one problem prints as before
+    a = box.add()
+    box.notitle = not extra
+    assert box(*(("set", a) + extra if extra else A)) == (2, "refused: " + frag + "\n")
+
+
+def test_form_before_candidates(box):  # expected from: draft B2 T5, T8 (F3: the gate stays after a clean form)
+    box.add("one")
+    args = ("add", "--kind", "task", "--topic", "gates", "--text", "two", "--source", "session:s1")
+    code, out = box(*args, "--stage", "x")
+    assert code == 2 and "--stage takes" in out and "candidates shown" not in out
+    assert box(*args)[0] == 4
+    code, out = box(*A, "--question", "-")
+    assert code == 2 and "--question is for --kind question" in out
+    box.nosess = True
+    code, out = box(*args)
+    assert code == 2 and out.startswith("refused: no session id")
+
+
+def test_bare_add_refuses_never_crashes(box):  # expected from: draft B2 T6 (direction b)
+    box.notitle = True
+    code, out = box("add")
+    assert code == 2 and out.startswith("refused: 5 problems in one call") and "source kind 'None' unknown" in out
+
+
+def test_text_problems_together():  # expected from: draft B2 T7
+    assert wl.text_problems("y" * 501 + "\n") == ["text is 502 characters, over 500: write the detail in the source and cite it, it is never cut",
+                                                   "text holds a newline or a control character (502 characters)"]
+    assert (wl.text_problems(""), wl.text_problems("\ud800"), wl.text_problems("y" * 500)) == (["text is empty"], ["text is not UTF-8"], [])
+
+
+@pytest.mark.parametrize("flag", ["--priority", "--release", "--milestones"])
+def test_add_empty_owner_flag_refused(box, flag):  # expected from: draft R1: an empty owner flag is refused as set refuses it
+    code, lines = refused(box, *A, flag, "")
+    assert code == 2 and flag + " takes" in lines[0]
+
+
+def test_attempt_and_refuse_all():  # expected from: draft B2 T9
+    bad = []
+    assert wl.attempt(bad, wl.text_check, "") is None and bad == ["text is empty"]
+    with pytest.raises(wl.Refuse):
+        wl.attempt(bad, lambda: (_ for _ in ()).throw(wl.Refuse("c", 4)))
+    assert bad == ["text is empty"] and wl.refuse_all([]) is None
+    with pytest.raises(wl.Refuse) as e:
+        wl.refuse_all(["a", "a"])
+    assert str(e.value) == "a" and e.value.problems == ["a"]
+
+
+def test_owner_ids_names_every_bad_id(box):  # expected from: draft B2 T10
+    code, lines = refused(box, *A, "--owner-ids", "W-9,W-2")
+    assert code == 2 and lines[1:] == ["  - cannot link W-9: not in forge/owner-words.yaml or the registry is unreadable",
+                                       "  - cannot link W-2: superseded by W-3"]

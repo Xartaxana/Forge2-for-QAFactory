@@ -1,14 +1,15 @@
 # card: C1-3
 """CRAP ratchet: cyclomatic complexity and CRAP of every function in the C1-3 roots, against forge/baselines/crap.json.
 
-crap_ratchet.py [--root D] [--base R] [--update [--record ID]] [--basis] [--list] [--coverage-json F --tests-exit N]
+crap_ratchet.py [--root D] [--base R] [--update [--record ID]] [--basis] [--list] [--local] [--coverage-json F --tests-exit N]
 Exit 0 green, 1 red, 2 cannot judge, 3 part not judged here (red on Actions, TESTING rule 7); precedence 2 > 1 > 3 > 0.
 Complexity (F243: 1 + each If, For, AsyncFor, While, ExceptHandler, IfExp, comprehension, Assert, match_case, + values - 1 per
 BoolOp; a nested def is a row of its own) is judged always, against the `crap_limit` row of forge/budgets.json. CRAP = c^2 x
 (1 - p)^3 + c, p = coverage of the function's own body, exact (Fraction): red when above the limit. Coverage is read only
 for a function whose worst case is above the limit (c <= limit < c^2 + c); it comes from --coverage-json (read and validated
 first, judged only when --tests-exit is 0), else from `coverage run` of the `tests` row of forge/ci-jobs.json (F254); no
-coverage module is exit 3 (F241), and so is a `tests` row that is local false under FORGE_CI_LOCAL=1. A file that cannot be
+coverage module is exit 3 (F241), and so is a `tests` row that is local false under --local
+or FORGE_CI_LOCAL=1 (what ci.py --local passes its jobs). A file that cannot be
 parsed is red in every tool and no row allows it. Everything a list tool shares (scope, readers, list, basis, stale and reason
 rules, --update, raise lines, the driver) is ratchets.py's (F246).
 """
@@ -163,7 +164,7 @@ def check_coverage():
         raise NotJudged("coverage not importable (%s)" % ratchets.INSTALL)
 
 
-def tests_command(root):
+def tests_command(root, local=False):
     """The arguments of the `tests` row of the one job list, which must be `python -B -m pytest <args>` (F254 (a))."""
     try:
         rows = ci.load(os.path.join(root, ci.LIST_REL))
@@ -171,7 +172,7 @@ def tests_command(root):
         raise ratchets.Refuse(str(exc))
     row = {r["id"]: r for r in rows}.get("tests", {"state": "", "command": ""})
     cmd = row["command"] if row["state"] == "built" else ""
-    if ci.skipped_here(row):
+    if ci.skipped_here(row, local):
         raise NotJudged("tests row is local: false; Actions runs it")
     if not cmd.startswith(PYTEST):
         raise NotJudged("no pytest tests row")
@@ -206,9 +207,9 @@ def run_coverage(root, rest, tmp):
     return os.path.join(tmp, "cov.json")
 
 
-def default_road(root):
+def default_road(root, local=False):
     check_coverage()
-    rest = tests_command(root)
+    rest = tests_command(root, local)
     tmp = tempfile.mkdtemp(prefix="crap-")
     try:
         return read_cov(run_coverage(root, rest, tmp), root)
@@ -219,13 +220,14 @@ def default_road(root):
 def coverage_files(a, root, given):
     """given: --coverage-json, already read and validated (F4: 2 beats 3), or None when none was named."""
     if a.coverage_json is None:
-        return default_road(root)
+        return default_road(root, a.local)
     if a.tests_exit != "0":
         raise NotJudged("tests exit %s" % (a.tests_exit if a.tests_exit is not None else "not given"))
     return given
 
 
 def add_options(ap):
+    ap.add_argument("--local", action="store_true")
     ap.add_argument("--coverage-json")
     ap.add_argument("--tests-exit")
 

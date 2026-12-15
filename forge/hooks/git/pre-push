@@ -283,11 +283,11 @@ def dirty_here(root):
 
 
 def push_base(root):
-    """The sha of origin/main in the pushing repository, or None when that ref does not resolve (no remote, fresh clone,
+    """The sha of origin/main (ci.DEFAULT_REF from this checkout's working tree, L-461WAS) in the pushing repository, or None when that ref does not resolve (no remote, fresh clone,
     offline): the CI road passes a base, so the push does too (L-68: PR 39 passed the push with 'not judged: no base' and was
     red on CI). Resolved by the caller BEFORE any temporary worktree is made, so the worktree's own refs never matter."""
     try:
-        return peel(root, "refs/remotes/origin/main")
+        return peel(root, HIO.tool_module("ci").DEFAULT_REF)
     except ss.Cannot:
         return None
 
@@ -345,8 +345,8 @@ def run_ci(tree, base=None):
     The full GIT_* scrub stays: ci.py must not inherit the pushing repository. ci.py's text is printed only on red: run_steps
     keeps a green step's whole text once it has a WARN line (step_ci's judged line), so a green transcript would flood every
     dirty-main push (t-2134 N3); run_steps captures the step anyway, so nothing live is lost.
-    base: a sha passed as --base, as the CI workflow does; None = no --base (ci.py then prints 'not judged: no base').
-    The child gets FORGE_CI_LOCAL=1: a local-false row runs on Actions only (the owner's word of 01.12.2026)."""
+    base: a sha passed as --base, as the CI workflow does; None = no --base (ci.py tries origin/main itself, else prints 'base: none -- ...').
+    The child gets FORGE_CI_LOCAL=1, not --local (an older pushed ci.py has no such flag): a local-false row runs on Actions only (the owner's word of 01.12.2026)."""
     ci = os.path.join(tree, "forge", "tools", "ci.py")
     if not os.path.isfile(ci):
         return "ci.py absent: %s" % ci, "ci"

@@ -83,6 +83,7 @@ def test_edge_table(tmp_path, desc, resp, extra, outcome):
         out = json.loads(r.stdout)["hookSpecificOutput"]
         assert out["hookEventName"] == "PostToolUse"
         assert "dispatch line NOT written" in out["additionalContext"] and want in out["additionalContext"]
+        assert 'note="role:<role> ...' in out["additionalContext"]  # expected from: draft L-463WAS N4 (ruling R4)
         assert want in r.stderr.decode()
     elif kind == "silent":
         assert r.stdout == r.stderr == b""
@@ -159,7 +160,7 @@ def test_unprepared_id_is_told_with_its_door(tmp_path):
     r = launch(tmp_path, json.dumps(pay("builder: t-2109 x", {"agentId": "ab12"})), prepared=False)
     ctx = json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
     assert r.returncode == 0 and "dispatch.py new" in ctx and not journal_lines(tmp_path)
-    assert "journal.py refused the line for t-2109: t-2109 is not prepared: prepare it first" in ctx  # L-50: its own cause, no guess
+    assert "journal.py refused the line for t-2109: t-2109 is not prepared: prepare it first" in ctx and 'note="role:builder handle:ab12"' in ctx  # L-50: its own cause, no guess; L-463WAS Q5 door
 
 
 def test_task_is_the_issuers_id_pattern():  # t-2133 N6, G1: a copy, not an import; pinned equal to journal.TID

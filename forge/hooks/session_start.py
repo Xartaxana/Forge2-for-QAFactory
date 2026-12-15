@@ -22,13 +22,15 @@ the `calibration: ...` line (item 2 of L-95) and the `session: <id>` line after 
 (one git call on the local refs, no network, or `unknown -- <why>`) and `cards to close or note: <n>[: <card> (last accept <task> <date>), ...]`
 (worklist.unclosed_cards); they only print, nothing is deleted or closed;
 (10) `work list: ...` (card B11, one line from forge/tools/worklist.py `line`,
-printed on every source, placed after the facts, absent when the tool is absent). Every call shares START_BUDGET_S; a call past it prints `not collected: start budget`.
+printed on every source, placed after the facts, absent when the tool is absent).
+(11) L-462WAS (ruling Q4(a)): after the where-to-look block, never cut, on every host: `old factory repos: <repo> (<note>); <repo> (<note>)`; on a cloud host (a CLOUD_HOSTS row's variable holds its value) each repo gains `: attached`, `: not attached` or `: unknown -- <why>` (beside the main checkout) and a two-line cloud block follows (how to attach another repository; the read road to another branch's stores and the own-branch road for records), cut LAST to one pointer line.
+Every call shares START_BUDGET_S; a call past it prints `not collected: start budget`.
 Any error, or no readable payload -> the line `session_start not checked: <why>; read forge/BOOT.md and forge/COORDINATOR.md by
 hand` (B17 (a), t-1973 F9; the facts still print as on startup). Limits come from forge/hooks/limits.json (missing -> defaults
 and the line `limits.json missing: defaults`). COORDINATOR is named, not printed (wl-21); on compact and clear the budget.py
 reminder mark is cleared.
-Cap 9500 emitted bytes (a margin under Claude Code's 10,000-character hook stdout cap, past it the model gets a file path and a 2,000-character preview: code.claude.com/docs/en/hooks.md, t-9658). A fixed `where to look` block (WHERE: at most 10 lines, 1000 B, never cut) stands after the facts, before the re-read line. Cut order: the merged-branches and cards lines first (counts kept), then the open list, then the work list line, then the checklist, then the process and worktree rows
-and the neighbours with the dirty hand files (`[cut: neighbours, dirty hand files]`), each with a `[cut: <what>]` marker; a valid UTF-8 BOOT never; a non-UTF-8 BOOT last, to the cap, then a marker line: `shown with
+Cap 9500 emitted bytes (a margin under Claude Code's 10,000-character hook stdout cap, past it the model gets a file path and a 2,000-character preview: code.claude.com/docs/en/hooks.md, t-9658). A fixed `where to look` block (WHERE: at most 10 lines, 1000 B, never cut) stands after the facts, before the re-read line. The old factory repos line and the cloud block (11) follow it. Cut order: the merged-branches and cards lines first (counts kept), then the open list, then the work list line, then the checklist, then the process and worktree rows
+and the neighbours with the dirty hand files (`[cut: neighbours, dirty hand files]`), then the cloud block to its pointer line (11), each with a `[cut: <what>]` marker; a valid UTF-8 BOOT never; a non-UTF-8 BOOT last, to the cap, then a marker line: `shown with
 replacement characters` or `cut after file byte <k> of <total>`.
 """
 import datetime
@@ -671,6 +673,51 @@ WHERE = "\n".join((
     "CI: gh api repos/<owner>/<repo>/actions/runs -- after each push when git hooks are off",
     "landing: git merge <ref>; on a stop: git merge --abort, remove the cause it names, merge again -- a neighbour's branch"))
 
+# L-462WAS: three retros of 08..15.12 found these roads by trial on a cloud host. One row per host signal (AR-1): the environment
+# variable, the value that marks the host (compared stripped and lower-case), the host's road to attach another repository.
+CLOUD_HOSTS = (("CLAUDE_CODE_REMOTE", "true", "the add_repo tool (it may be deferred: load it by name first)"),)
+OLD_REPOS = (("Xartaxana/QAFactory", "qa-factory/"),  # ruling Q4(a): printed on every host (one road), never cut
+             ("Xartaxana/Forge-for-QAFactory", "old forge, frozen 25.11.2026, ai-packages/qa-factory/"))
+CLOUD_ROADS = ("another branch's stores, read only: git fetch origin <branch>; git show origin/<branch>:<path>; own records: "
+               "commit on your branch, the holder lands it by git merge <ref> (forge/COORDINATOR.md, Parallel writers)")
+CLOUD_CUT = "[cut: roads; CLOUD_HOSTS, CLOUD_ROADS in forge/hooks/session_start.py]"  # render level 5, the LAST cut (review F1)
+
+
+def beside(root):
+    """(names, "") of the git repositories beside this main checkout, lower-case (a folder of root's parent holding `.git`, root
+    itself excluded), or (None, why): a linked worktree, a git failure, an unlistable parent (L-462WAS: never `not attached` on doubt)."""
+    kind, why = linked_kind(root)
+    if kind != "main":
+        return None, "linked worktree" if kind == "linked" else clip(why)
+    here = os.path.abspath(root)
+    parent = os.path.dirname(here)
+    try:
+        names = os.listdir(parent)
+    except OSError as exc:
+        return None, clip(exc)
+    return {n.lower() for n in names if os.path.join(parent, n) != here and os.path.exists(os.path.join(parent, n, ".git"))}, ""
+
+
+def repos_text(root, cloud):
+    """L-462WAS, ruling Q4(a): the old factory repositories on every host, never cut; on a cloud host each with its state beside
+    this checkout, by folder name, case-insensitive: `attached`, `not attached` or `unknown -- <why>`. Off the cloud no call."""
+    names, why = beside(root) if cloud else (None, "")
+    states = [("unknown -- " + why) if names is None else ("attached" if r.rsplit("/", 1)[-1].lower() in names else "not attached")
+              for r, _ in OLD_REPOS]
+    return "old factory repos: " + "; ".join("%s (%s)%s" % (r, note, ": " + s if cloud else "") for (r, note), s in zip(OLD_REPOS, states))
+
+
+def cloud_text(environ):
+    """L-462WAS: (full, cut) of the cloud block when a CLOUD_HOSTS row's variable holds its value (stripped, lower-case), else
+    ("", ""). No git call, no network; render cuts it LAST (level 5), to one pointer line."""
+    rows = [r for r in CLOUD_HOSTS if str(environ.get(r[0], "")).strip().lower() == r[1]]
+    if not rows:
+        return "", ""
+    var, value, attach = rows[0]
+    lead = "cloud host (%s=%s)" % (var, value)
+    full = "%s: attach another repo read only with %s; it lands beside this checkout\n%s" % (lead, attach, CLOUD_ROADS)
+    return full, lead + " " + CLOUD_CUT
+
 
 def cut_open(p):
     """t-9651: the marker says how many open tasks and RESULT PENDING went and the command that prints them (owner 08.12: was information lost)."""
@@ -692,8 +739,8 @@ def cut_checklist(text):
 
 def render(p, cut):
     """p: the parts dict; cut = how many cuttable pieces go, in order: -1 none, 0 the merged-branches and cards lines (L-438PKP, first: F9), 1 the open list, 2 the work list line, 3 the checklist, 4 the
-    process and worktree rows and the neighbours with the dirty hand files (the checklist goes before them). Never cut: the refusals
-    line, the calibration line (after the facts), the session line, the linked-worktree line. Stable lines first, volatile last (the module docstring says why)."""
+    process and worktree rows and the neighbours with the dirty hand files (the checklist goes before them), 5 the cloud block to its pointer line (L-462WAS, LAST). Never cut: the refusals
+    line, the calibration line (after the facts), the session line, the linked-worktree line, the old factory repos line (L-462WAS). Stable lines first, volatile last (the module docstring says why)."""
     check = (cut_checklist(p["check"]) if cut >= 3 else p["check"]) if p["check"] else ""
     work = (cut_work(p["work"]) if cut >= 2 else p["work"]) if p["work"] else ""
     facts = "now: %s | last: %s | snapshot: %s | open: %s" % (p["now"], p["last"], p["snap"],
@@ -701,8 +748,9 @@ def render(p, cut):
     old, wt = (p["old"][1], p["wt"][1]) if cut >= 4 else (p["old"][0], p["wt"][0])
     nb = p.get("nb", ("", ""))[cut >= 4]
     mb, cc = p.get("mb", ("", ""))[cut >= 0], p.get("cc", ("", ""))[cut >= 0]
+    cloud = p.get("cloud", ("", ""))[cut >= 5]
     return "\n".join(x for x in (p.get("warn"), p["boot"], p["hooks"], REFUSED, check, facts, p.get("cal"), p.get("sid"), work, p["git"], old, wt,
-                                 p.get("lw"), mb, cc, nb, WHERE, p["field"]) if x)
+                                 p.get("lw"), mb, cc, nb, WHERE, p.get("repos"), cloud, p["field"]) if x)
 
 
 def enc(text):
@@ -716,11 +764,11 @@ def emitted(text):
 
 
 def fit(p):
-    """The whole text, then with the two L-438PKP lines in their cut forms, then without the open list, then without the checklist too. A valid UTF-8 BOOT is never cut;
+    """The whole text, then with the two L-438PKP lines in their cut forms, then without the open list, then without the checklist too. Last, the cloud block to its pointer line (L-462WAS). A valid UTF-8 BOOT is never cut;
     a non-UTF-8 one (p["bad"]) is cut last, to the cap, with a marker line (t-2010 B2-6)."""
     if p.get("bad") is not None:
         p = dict(p, boot=bad_boot(p["bad"], CAP))
-    for cut in range(-1, 5):
+    for cut in range(-1, 6):
         text = render(p, cut)
         if emitted(text) <= CAP:
             return text
@@ -728,7 +776,7 @@ def fit(p):
         return text
     n = CAP
     while True:
-        text = render(dict(p, boot=bad_boot(p["bad"], n)), 4)
+        text = render(dict(p, boot=bad_boot(p["bad"], n)), 5)
         if emitted(text) <= CAP or n <= 0:
             return text
         n -= max(1, emitted(text) - CAP)
@@ -801,6 +849,7 @@ def compose(root, source, warn="", sid=None, env_note=""):
     now, now_s, wt = datetime.datetime.now().astimezone(), time.time(), worktree_blocks(root)
     sid = clip(sid) if isinstance(sid, str) and sid else None
     olines, (mb, cc) = journal.open_lines(loaded, tasks), mb_parts(root, loaded[0])
+    cloud = cloud_text(os.environ)
     return fit({"warn": warn, "boot": boot, "bad": badtext, "field": field, "hooks": hooks_text(root) + "; " + driver_text(root),
                 "check": checklist(root) if source == "compact" else "",
                 "now": now_text(now), "last": last_text(loaded[0], loaded[2]), "snap": newest_snapshot(root, now),
@@ -809,6 +858,7 @@ def compose(root, source, warn="", sid=None, env_note=""):
                 "work": work_text(root), "sid": "session: " + (sid or "unknown -- no session id in the hook input") + env_note,
                 "lw": linked_line(root), "mb": mb, "cc": cc,
                 "nb": nb_parts(root, loaded[0], tasks, sid, now, status, bad),
+                "repos": repos_text(root, bool(cloud[0])), "cloud": cloud,
                 "wt": worktrees_text(root, source, wt, view, reread)})  # LAST: the sweep removes things (B17 (e))
 
 

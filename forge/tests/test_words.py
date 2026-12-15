@@ -465,3 +465,33 @@ def test_judged_texts_walk_nested_values_not_history(tmp_path):
     got, out = run(world(tmp_path, [OLD, NEW], {words.WORKLIST: wl(nested)}), "check")
     assert got == 1 and out.count("forge/worklist.yaml:2: W-9 no such record") == 2, out
     assert "listed: forge/worklist.yaml:2: W-1 superseded by W-2" in out and "red: forge/worklist.yaml:2: W-1" not in out, out
+
+
+def test_add_names_every_problem_at_once(tmp_path, monkeypatch):  # expected from: L-458WAS draft B1 W1-W5
+    root = world(tmp_path, [rec(1)])
+    path = os.path.join(root, words.REG)
+    before = open(path, "rb").read()
+    code, out = added(root, rec_=rec(2, kind="note", date="2026-13-45", scope="both2"))
+    assert code == 2 and out.splitlines() == [
+        "refused: 4 problems in one call, each named below:", "  - omit id: words.py issues it", "  - kind 'note' is not one of word, decision",
+        "  - date '2026-13-45' is not YYYY-MM-DD, optionally ~HH:MM", "  - scope 'both2' is not one of factory, forge, both, unknown"]
+    assert added(root, rec_=issued(2, scope="both2")) == (2, "refused: scope 'both2' is not one of factory, forge, both, unknown\n")
+    assert "kind ['word'] is not one of word, decision" in added(root, rec_=issued(2, kind=["word"]))[1]
+    f = tmp_path / "enc.json"
+    f.write_bytes(json.dumps(issued(2, words="\ud800", scope="both2")).encode("ascii"))
+    code, out = run(root, "add", str(f))
+    assert code == 2 and out.startswith("refused: 2 problems") and "  - text is not encodable as UTF-8" in out.splitlines()
+    monkeypatch.delenv("FORGE_SESSION")
+    sess = "  - no session id: pass --session <id> (B2 prints it at start)"
+    assert added(root, rec_=issued(9, scope="both2"))[1].splitlines() == [
+        "refused: 2 problems in one call, each named below:", sess, "  - scope 'both2' is not one of factory, forge, both, unknown"]
+    lines = run(root, "add", "-", stdin=b"{")[1].splitlines()
+    assert lines[1] == sess and lines[2].startswith("  - input is not JSON (")
+    assert open(path, "rb").read() == before
+
+
+@pytest.mark.parametrize("probs, want", [(["a"], "a"), (["a", "a"], "a"), (["a", "b\nc"], "2 problems in one call, each named below:\n  - a\n  - b c")])
+def test_refusal_text(probs, want):  # expected from: draft B1 W6 (I5 one as is, I6 indented list)
+    assert words.refusal_text(probs) == want
+    with pytest.raises(ValueError):
+        words.refusal_text([])

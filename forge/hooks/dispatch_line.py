@@ -107,7 +107,10 @@ def plan(payload):
     return note, t.group(0)
 
 
-def tell(why, door="write it with journal.py"):
+HAND_DOOR = 'write it yourself: python -B forge/tools/journal.py --event dispatch --task <id> --note="role:<role> ..."'  # L-463WAS
+
+
+def tell(why, door=HAND_DOOR):
     """Say a missed line to the Lead: stderr is invisible to the model on exit 0, additionalContext is not (t-2109 F1, as budget.py)."""
     print(why, file=sys.stderr)
     msg = "dispatch line NOT written: %s; %s" % (why, door)
@@ -137,7 +140,7 @@ def body(payload, note, root):
     if why:
         # D-4: a launch names a prepared, not closed id; the refusal's own text is on stderr, which the Lead never sees (t-2133 F3)
         tell("dispatch_line: journal.py refused the line for %s: %s" % (task, why),
-             "prepare it: `dispatch.py new` (no --task) issues an id, `dispatch.py new --task %s` re-prepares one after a reject; then journal.py --event dispatch --task <id>" % task)
+             "prepare it: `dispatch.py new` (no --task) issues an id, `dispatch.py new --task %s` re-prepares one after a reject; then journal.py --event dispatch --task <id> --note=\"%s\"" % (task, text))
     return 0
 
 
