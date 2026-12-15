@@ -90,7 +90,8 @@ func validatedAssignment(row assignmentRow) (Assignment, bool) {
 		return a, true
 	}
 	err := json.Unmarshal(row.Stage, &a.Stage)
-	return a, err == nil && identifier.MatchString(a.Stage)
+	// launch_at belongs on the kind-wide row only: FindAssignment never reads it from a staged row (N1).
+	return a, err == nil && identifier.MatchString(a.Stage) && len(row.LaunchAt) == 0
 }
 
 // FindAssignment uses the exact stage before the kind-wide fallback.
