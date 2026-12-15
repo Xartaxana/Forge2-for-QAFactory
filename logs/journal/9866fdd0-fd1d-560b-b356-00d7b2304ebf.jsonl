@@ -93,3 +93,7 @@
 {"ts": "2026-12-15T17:35:20Z", "task": "t-10332WAS", "event": "prepare", "by": "lead", "note": "prepared: critic t-10332WAS", "issued": true, "role": "critic", "dod": "verdict file with verdict lines and a trail: `wc -c /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261215-cal2-L-457WAS-plan-review.md`"}
 {"ts": "2026-12-15T17:35:30Z", "task": "t-10332WAS", "event": "dispatch", "by": "lead", "note": "role:critic handle:adb739728cbb16290 node: L-457WAS reviewed:87e5248fe375a8b9d99121a8eec41766be5ad0b3"}
 {"ts": "2026-12-15T17:36:08Z", "task": "t-10331WAS", "event": "return", "by": "lead", "note": "designer: draft forge/specs/20261215-cal2-L-462WAS-draft.md, nodes N1 N2, forks Q1-Q5"}
+{"ts": "2026-12-15T17:36:10Z", "task": "t-10333WAS", "event": "prepare", "by": "lead", "note": "prepared: critic t-10333WAS", "issued": true, "role": "critic", "dod": "verdict file with verdict lines and a trail: `wc -c /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261215-cal2-L-462WAS-plan-review.md`"}
+{"ts": "2026-12-15T17:36:20Z", "task": "t-10333WAS", "event": "dispatch", "by": "lead", "note": "role:critic handle:a7d8bf2c1b0cbb32c node: L-462WAS reviewed:69ffc642e4ca119be8e6cc90d7409542e90a6bcb"}
+{"ts": "2026-12-15T17:36:40Z", "task": "t-10329WAS", "event": "return", "by": "lead", "note": "designer: draft forge/specs/20261215-cal2-L-461WAS-draft.md, nodes N1-N6, forks Q1-Q5"}
+{"ts": "2026-12-15T17:36:40Z", "task": "t-10330WAS", "event": "return", "by": "lead", "note": "designer: draft forge/specs/20261215-cal2-L-463WAS-draft.md, forks Q1-Q4"}
