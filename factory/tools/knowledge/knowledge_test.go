@@ -535,6 +535,7 @@ func TestDoorTexts(t *testing.T) {
 	for want, args := range map[string][]string{
 		"nothing to record: give --value <value>": {"set", "linter", "--source", "found:x"}, "nothing to record: give --source <source>": {"set", "linter", "--value", "x"},
 		"nothing to record: give --text <text>": {"add", "--source", "found:x"}, "nothing to record: give --why <why>": {"stale", "KN-1", "--source", "found:x"},
+		"nothing to record: give <key>": {"set", "", "--value", "x", "--source", "found:x"}, "nothing to record: give <id>": {"stale", "", "--why", "w", "--source", "found:x"},
 		"save the bytes as a file and give its path: knowledge add --link <path>": {"set", "linter", "--value", "\xff", "--source", "found:x"},
 		"": {"add", "--text", "bytes", "--source", "found:x", "--link", "afile"},
 	} {
