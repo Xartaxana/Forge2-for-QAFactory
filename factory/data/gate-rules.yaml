@@ -3,6 +3,7 @@
   "rows": [
     {
       "id": "X1",
+      "implied": true,
       "over": ["leaves"],
       "when": "exit",
       "checks": "row_or_empty",
@@ -16,6 +17,7 @@
     },
     {
       "id": "X7",
+      "implied": true,
       "over": ["findings"],
       "when": "exit",
       "checks": "knowledge_outcome",

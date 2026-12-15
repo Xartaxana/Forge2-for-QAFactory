@@ -5,6 +5,7 @@ package pagescheck
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"regexp"
 	"slices"
@@ -27,6 +28,7 @@ type GateRule struct {
 	Origin    string   `json:"origin"`
 	OnUnknown string   `json:"on_unknown"`
 	DefaultOf string   `json:"default_of,omitempty"`
+	Implied   bool     `json:"implied"`
 }
 
 const gateFile = "data/gate-rules.yaml"
@@ -39,22 +41,15 @@ func ReadGateRules(root string) (rules []GateRule, err error) {
 		return nil, errors.New("gate-rules.yaml (C3-3): cannot open package")
 	}
 	defer func() { err = errors.Join(err, r.Close()) }()
-	info, err := r.Lstat(gateFile)
-	if err != nil {
-		return nil, fmt.Errorf("gate-rules.yaml (C3-3): %w", err)
-	}
-	if !info.Mode().IsRegular() {
-		return nil, errors.New("gate-rules.yaml (C3-3): expected a regular file")
-	}
-	data, err := r.ReadFile(gateFile)
-	if err != nil {
-		return nil, errors.New("gate-rules.yaml (C3-3): cannot read table")
-	}
 	var table struct {
 		Schema string     `json:"schema"`
 		Rows   []GateRule `json:"rows"`
 	}
-	if err := local.DecodeJSON(data, &table); err != nil {
+	found, err := local.PackageData(r, gateFile, &table)
+	if err == nil && !found {
+		err = fs.ErrNotExist
+	}
+	if err != nil {
 		return nil, fmt.Errorf("gate-rules.yaml (C3-3): %w", err)
 	}
 	if table.Schema != "gate-rules/1" || len(table.Rows) == 0 {
@@ -68,58 +63,76 @@ func ReadGateRules(root string) (rules []GateRule, err error) {
 
 var gateID = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9._-]*$`)
 
+var gatePhases = []string{"exit", "after_critic", "critic", "stop", "ci"}
+
+// gatePairs is the closed list of (when, checks) the code executes. A rule
+// outside it would be shown and never checked (RULES Continuity), so it is
+// refused; X7's pair is declared and reads `unknown` until piece 6 (F-a).
+var gatePairs = [][2]string{{"exit", "row_or_empty"}, {"exit", "knowledge_outcome"}, {"ci", "rows_walk"}}
+
+// checkGateRows is the one semantic validator of the table. It errs toward
+// refusal and returns every problem, each naming its rule. The floor is by
+// predicate, so renamed IDs stay valid (g2-F7).
 func checkGateRows(rules []GateRule) error {
+	var problems []error
 	seen := map[string]bool{}
+	byPair := map[[2]string][]string{}
 	for _, rule := range rules {
+		fail := func(why string) { problems = append(problems, fmt.Errorf("rule %q: %s", rule.ID, why)) }
 		if !gateID.MatchString(rule.ID) || seen[rule.ID] {
-			return fmt.Errorf("invalid or duplicate rule %q", rule.ID)
+			fail("invalid or duplicate id")
 		}
 		seen[rule.ID] = true
-		if Implied(rule.ID) && rule.When != "exit" {
-			return fmt.Errorf("implied rule %s must run at exit", rule.ID)
-		}
-		switch rule.When {
-		case "exit", "after_critic", "critic", "stop", "ci":
-		default:
-			return fmt.Errorf("invalid phase for %s", rule.ID)
-		}
-		for _, field := range []string{rule.Predicate, rule.Debt, rule.Door} {
-			if strings.TrimSpace(field) == "" || strings.ContainsAny(field, "\r\n") {
-				return fmt.Errorf("expected one-line checks, debt and door for %s", rule.ID)
+		fields := append([]string{rule.Owner, rule.Class, rule.Protects, rule.Origin, rule.OnUnknown, rule.Predicate, rule.Debt, rule.Door}, rule.Over...)
+		for _, f := range fields {
+			if strings.TrimSpace(f) == "" || strings.ContainsAny(f, "\r\n") {
+				fail("incomplete declaration: every field needs one nonblank line")
+				break
 			}
 		}
+		if len(rule.Over) == 0 {
+			fail("incomplete declaration: over is empty")
+		}
+		if !slices.Contains(gatePhases, rule.When) {
+			fail("invalid phase " + rule.When)
+		}
+		pair := [2]string{rule.When, rule.Predicate}
+		if slices.Contains(gatePairs, pair) {
+			byPair[pair] = append(byPair[pair], rule.ID)
+		} else {
+			fail(fmt.Sprintf("no code checks %q at %q", rule.Predicate, rule.When))
+		}
+		if rule.Implied && rule.When != "exit" {
+			fail("implied rule must run at exit")
+		}
 	}
-	return nil
+	for _, pair := range gatePairs {
+		if ids := byPair[pair]; len(ids) != 1 {
+			problems = append(problems, fmt.Errorf("need exactly one %s rule at %s, found %d %v", pair[1], pair[0], len(ids), ids))
+		}
+	}
+	return errors.Join(problems...)
 }
 
-// Implied rules are due at every stage without being listed in stage.exit.
-func Implied(id string) bool {
-	return len(id) == 2 && id[0] == 'X' && id[1] >= '1' && id[1] <= '7'
+// RuleFor finds the rule that carries a predicate; the table is valid, so
+// there is one per predicate in the closed list.
+func RuleFor(rules []GateRule, predicate string) (GateRule, bool) {
+	for _, rule := range rules {
+		if rule.Predicate == predicate {
+			return rule, true
+		}
+	}
+	return GateRule{}, false
 }
 
-const dueHead = "A rule marked after the critic reads is checked once the critic has read, against what your return left in place: have in place what its doors name; a door naming factory critic is not your move. In mode: live every rule below except D1 also passes by the person's word: factory ask ask --form critical --cause <id> --tried ... naming the rule, its rows in the question's holds (factory_refusal when you judge the debt wrong)"
-
-// DueLines derives the stage's checks from the current table and stage row.
-// The caller passes nil only when the table is not built. Pages never change.
-func DueLines(rules []GateRule, exit, required []string) ([]string, error) {
-	if rules == nil && len(exit) == 0 {
-		return []string{"gate rows: none yet"}, nil
-	}
-	lines, err := DueRuleLines(rules, exit, required)
-	if err != nil {
-		return nil, err
-	}
-	return append([]string{dueHead}, lines...), nil
-}
-
-// DueRuleLines renders checks from a built table without the live approval
-// instructions. A local operator cannot authorize a gate by answering a note.
+// DueRuleLines renders checks from a built table. A local operator cannot
+// authorize a gate by answering a note, so no approval text is added.
 func DueRuleLines(rules []GateRule, exit, required []string) ([]string, error) {
 	byID := make(map[string]GateRule, len(rules))
 	due := append([]string(nil), exit...)
 	for _, rule := range rules {
 		byID[rule.ID] = rule
-		if Implied(rule.ID) {
+		if rule.Implied {
 			due = append(due, rule.ID)
 		}
 	}
@@ -143,45 +156,12 @@ func DueRuleLines(rules []GateRule, exit, required []string) ([]string, error) {
 }
 
 func (r GateRule) dueLine(required []string) (string, error) {
-	when := r.When
-	switch when {
-	case "exit":
-	case "after_critic":
-		when = "after the critic reads"
-	default:
+	if r.When != "exit" {
 		return "", fmt.Errorf("gate-rules.yaml (C3-3): %s is not an exit rule", r.ID)
 	}
-	line := fmt.Sprintf("%s (%s; %s): %s -- doors: %s", r.ID, when, r.Predicate, r.Debt, r.Door)
-	if r.ID == "X1" {
+	line := fmt.Sprintf("%s (exit; %s): %s -- doors: %s", r.ID, r.Predicate, r.Debt, r.Door)
+	if r.Predicate == "row_or_empty" {
 		line += "; required leaves: " + strings.Join(required, ", ")
 	}
 	return line, nil
-}
-
-// ReadGateRules checks unique IDs and one-line text. Restrict execution
-// to the A27 contract, independently of any later rules a preview can show.
-// W1 is resolved by rows walk at build time, never by a stage exit.
-func SupportedPilot(rules []GateRule) bool {
-	if len(rules) != 3 {
-		return false
-	}
-	for _, rule := range rules {
-		if rule.Owner != "data" || strings.TrimSpace(rule.Protects) == "" || strings.TrimSpace(rule.Origin) == "" || !knownRule(rule) {
-			return false
-		}
-	}
-	return true
-}
-
-func knownRule(rule GateRule) bool {
-	expected, ok := map[string]struct {
-		when, predicate, class, fallback string
-		over                             []string
-	}{
-		"X1": {"exit", "row_or_empty", "presence", "ask", []string{"leaves"}},
-		"X7": {"exit", "knowledge_outcome", "presence", "default: knowledge applicable at exit", []string{"findings"}},
-		"W1": {"ci", "rows_walk", "xref", "ask", []string{"stages", "record_schema"}},
-	}[rule.ID]
-	return ok && rule.When == expected.when && rule.Predicate == expected.predicate &&
-		rule.Class == expected.class && rule.OnUnknown == expected.fallback && slices.Equal(rule.Over, expected.over)
 }
