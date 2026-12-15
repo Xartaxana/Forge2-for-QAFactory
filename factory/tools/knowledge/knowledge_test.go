@@ -362,3 +362,63 @@ func TestTextFromStdin(t *testing.T) {
 		t.Fatal(d, err)
 	}
 }
+
+// G2 finding 5: --by, --applies and --scope default to their one legal value; another value is refused.
+func TestOneLegalValueFlagsDefault(t *testing.T) {
+	s := store(t)
+	run := func(args ...string) error { return Run(s, args, &bytes.Buffer{}) }
+	for _, args := range [][]string{
+		{"add", "--text", "one", "--source", "found:x"},
+		{"set", "custom", "--value", "v", "--source", "found:x"},
+		{"stale", "KN-1", "--why", "old", "--source", "found:x"},
+	} {
+		if err := run(args...); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+	}
+	for _, flag := range [][]string{{"--by", "agent"}, {"--applies", "stage"}, {"--scope", "story"}} {
+		if err := run(append([]string{"add", "--text", "two", "--source", "found:x"}, flag...)...); err == nil {
+			t.Fatalf("%v accepted", flag)
+		}
+	}
+	if err := run("set", "custom", "--value", "v", "--source", "found:x", "--by", "agent"); err == nil {
+		t.Fatal("set by agent accepted")
+	}
+}
+
+// G2 finding 5: the place rule of accept_target comes from the row's place_prefix.
+func TestPlacePrefixRow(t *testing.T) {
+	s := store(t)
+	for value, ok := range map[string]bool{"md:docs": true, "md:../out": false, "md:": false, "pdf:docs": true} {
+		err := Run(s, []string{"set", "accept_target", "--value", value, "--source", "found:x"}, &bytes.Buffer{})
+		if (err == nil) != ok {
+			t.Errorf("accept_target %q: ok=%v err=%v", value, ok, err)
+		}
+	}
+}
+
+// G2 finding 6: one set event with a key the table lacks is skipped and named; the rest stays usable.
+func TestUnknownKeyEventIsSkipped(t *testing.T) {
+	s := store(t)
+	doc := `{"version":1,"events":[` +
+		`{"kind":"set","key":"mystery.x","value":"v","by":"session","source":"found:x","seq":1},` +
+		`{"kind":"entry","seq":2,"entry":{"id":"KN-2","text":"keep me","source":"found:x","by":"session","applies":"all","scope":"project","seq":2}}]}`
+	if err := os.WriteFile(filepath.Join(s.Work, file), []byte(doc), 0600); err != nil {
+		t.Fatal(err)
+	}
+	text, ids, err := ContextWithIDs(s)
+	if err != nil || !strings.Contains(text, "keep me") || len(ids) != 1 || !strings.Contains(text, `skipped: set event 1 names key mystery.x`) {
+		t.Fatalf("%v %v\n%s", ids, err, text)
+	}
+	if _, err := add(s, Entry{Text: "later", Source: "found:x", By: "session", Applies: "all", Scope: "project"}); err != nil {
+		t.Fatal(err)
+	}
+	// A known key with a protected value still refuses the file.
+	bad := strings.Replace(doc, `"key":"mystery.x"`, `"key":"access_scope"`, 1)
+	if err := os.WriteFile(filepath.Join(s.Work, file), []byte(bad), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Context(s); err == nil {
+		t.Fatal("protected key accepted")
+	}
+}

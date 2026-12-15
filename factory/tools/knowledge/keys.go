@@ -24,6 +24,8 @@ type keyRule struct {
 	Since   int      `json:"since"`
 	Readers []string `json:"readers"`
 	Fields  []string `json:"observed_fields"`
+	// A value that starts with this prefix is a place and is checked as one (data, not a key-name branch).
+	PlacePrefix string `json:"place_prefix"`
 }
 
 type rules map[string]keyRule
@@ -121,8 +123,8 @@ func (r keyRule) permits(name, value string, placeOK func(string) bool) bool {
 	if r.Source == "person_outside_roots" {
 		return name == r.Key && placeOK(value)
 	}
-	if r.Key == "accept_target" && strings.HasPrefix(value, "md:") {
-		return name == r.Key && placeOK(strings.TrimPrefix(value, "md:"))
+	if r.PlacePrefix != "" && strings.HasPrefix(value, r.PlacePrefix) {
+		return name == r.Key && placeOK(strings.TrimPrefix(value, r.PlacePrefix))
 	}
 	if r.Source != "any" {
 		return false
@@ -153,6 +155,14 @@ func checkKeys(s local.Store, d *document) error {
 			}
 		}
 		row := rs.lookup(ev.Key)
+		if row.Key == "" {
+			// One stray key must not take the whole file down (G2 finding 6): skip the event, say so in the context.
+			if d.skipped == nil {
+				d.skipped = map[int]string{}
+			}
+			d.skipped[ev.Seq] = ev.Key
+			continue
+		}
 		if !row.permits(ev.Key, ev.Value, localPlace) {
 			return errors.New("invalid or protected knowledge key in knowledge.yaml")
 		}
