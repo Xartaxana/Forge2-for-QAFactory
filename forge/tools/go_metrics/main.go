@@ -4,6 +4,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -88,12 +89,13 @@ func parseBlock(line, module string) (string, block, error) {
 }
 
 func readProfile(path, module string) (map[string][]block, error) {
-	f, err := os.Open(path)
+	// Read whole: a read-only file has no close error worth keeping, and no
+	// handle is left to close (errcheck R2 of the PR 103 re-review).
+	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
-	s := bufio.NewScanner(f)
+	s := bufio.NewScanner(bytes.NewReader(data))
 	s.Buffer(make([]byte, 4096), 1024*1024)
 	if !s.Scan() || (s.Text() != "mode: set" && s.Text() != "mode: count" && s.Text() != "mode: atomic") {
 		return nil, errors.New("invalid coverage profile header")
@@ -351,11 +353,24 @@ func judge(root, profile, budget string, out io.Writer) (int, error) {
 	if covered*100 < total*lim.coverage {
 		findings = append(findings, fmt.Sprintf("coverage %d/%d (%.12g%%) < %d%%", covered, total, float64(covered)*100/float64(total), lim.coverage))
 	}
-	fmt.Fprintf(out, "go-crap: %d findings; coverage %d/%d (%.12g%%)\n", len(findings), covered, total, float64(covered)*100/float64(total))
+	var report strings.Builder
+	fmt.Fprintf(&report, "go-crap: %d findings; coverage %d/%d (%.12g%%)\n", len(findings), covered, total, float64(covered)*100/float64(total))
 	for _, finding := range findings {
-		fmt.Fprintln(out, "new:", finding)
+		fmt.Fprintln(&report, "new:", finding)
+	}
+	// A failed write must end the run: a lost report would read as a pass.
+	if _, err := io.WriteString(out, report.String()); err != nil {
+		return 0, err
 	}
 	return len(findings), nil
+}
+
+// die reports on stderr and exits 2; the exit code is 2 even when stderr is lost.
+func die(msg string) {
+	if _, err := io.WriteString(os.Stderr, msg+"\n"); err != nil {
+		os.Exit(2)
+	}
+	os.Exit(2)
 }
 
 func main() {
@@ -363,13 +378,11 @@ func main() {
 	budget := flag.String("budgets", "", "budgets.json")
 	flag.Parse()
 	if *profile == "" || *budget == "" || flag.NArg() != 0 {
-		fmt.Fprintln(os.Stderr, "profile and budgets are required")
-		os.Exit(2)
+		die("profile and budgets are required")
 	}
 	n, err := judge(".", *profile, *budget, os.Stdout)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "cannot judge:", err)
-		os.Exit(2)
+		die("cannot judge: " + err.Error())
 	}
 	if n > 0 {
 		os.Exit(1)
