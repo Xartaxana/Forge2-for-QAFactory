@@ -980,14 +980,23 @@ def under(path, root):
     return path == root or path.startswith(root + "/")
 
 
+def own_space(path, work):
+    """The harness's own project space for this work dir: /tmp/claude-*/<work with every char outside [A-Za-z0-9] as "-">/... (15.12.2026: it wrote
+    a background task output to /tmp/claude-0/-home-user-...-free-factory-test-automation-framework/<session>/tasks/x.output; the scan called it a leak)."""
+    slug = re.sub(r"[^A-Za-z0-9]", "-", work)
+    return re.match(r"/tmp/claude-[^/]*/%s(/|$)" % slug, path) is not None
+
+
 def leaks(raws, arm_dir, rec):
     """(protected paths, outside paths, phrases) of a transcript. A path is a leak under a protected root (the card's leak_roots, the
-    run's other arms) and outside this arm dir; any other path outside the arm dir is only listed (F1: `/dev/null`, `/login`)."""
+    run's other arms) and outside this arm dir, except this arm's own harness space (own_space: listed outside); any other path outside
+    the arm dir is only listed (F1: `/dev/null`, `/login`)."""
     arm = os.path.abspath(arm_dir)
     roots = [os.path.normpath(os.path.expanduser(r)) for r in rec["leak_roots"]] + [os.path.dirname(arm)]
     found = {resolved(m.group(0), rec["work"]) for raw in raws for text in tool_inputs(raw) for m in PATHISH.finditer(text)}
     outside = sorted(p for p in found if not under(p, arm))
-    return ([p for p in outside if any(under(p, r) for r in roots)], [p for p in outside if not any(under(p, r) for r in roots)],
+    return ([p for p in outside if any(under(p, r) for r in roots) and not own_space(p, rec["work"])],
+            [p for p in outside if not any(under(p, r) for r in roots) or own_space(p, rec["work"])],
             [x for x in rec["leak_phrases"] if any(x in raw for raw in raws)])
 
 
