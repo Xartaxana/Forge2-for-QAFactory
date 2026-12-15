@@ -84,15 +84,16 @@ func PagePath(file string) (string, bool) {
 	return p, true
 }
 
-// Run validates the complete index and all pages before changing any page.
-func Run(root string, write bool, out io.Writer) (status int) {
+// Run validates the complete index and all pages before changing any page. Every
+// error: line goes to errs, the answer and the warnings to out (S-a of t-10299PGG).
+func Run(root string, write bool, out, errs io.Writer) (status int) {
 	index, err := ReadIndex(root)
 	if err != nil {
-		return reportFailure(out, "error: %v\n", err)
+		return reportFailure(errs, "error: %v\n", err)
 	}
 	r, err := os.OpenRoot(root)
 	if err != nil {
-		return reportFailure(out, "error: %v\n", err)
+		return reportFailure(errs, "error: %v\n", err)
 	}
 	defer func() {
 		if r.Close() != nil {
@@ -102,7 +103,7 @@ func Run(root string, write bool, out io.Writer) (status int) {
 	bad := false
 	fail := func(format string, args ...any) {
 		bad = true
-		reportFailure(out, "error: "+format+"\n", args...)
+		reportFailure(errs, "error: "+format+"\n", args...)
 	}
 	checkText := func(where, s string) {
 		if strings.TrimSpace(s) == "" {
@@ -134,7 +135,7 @@ func Run(root string, write bool, out io.Writer) (status int) {
 	}
 	for _, c := range checker.changes {
 		if e := r.WriteFile(c.name, []byte(c.text), c.mode); e != nil {
-			return reportFailure(out, "error: writing %s: %v\n", c.name, e)
+			return reportFailure(errs, "error: writing %s: %v\n", c.name, e)
 		}
 	}
 	if _, err := fmt.Fprintln(out, "pages check: ok"); err != nil {

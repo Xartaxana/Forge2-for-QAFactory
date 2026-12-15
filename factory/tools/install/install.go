@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"factory/tools/local"
@@ -44,11 +45,31 @@ func parse(args []string) (options, error) {
 	var o options
 	flags := flag.NewFlagSet("install", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	flags.StringVar(&o.project, "project", "", "project folder")
-	flags.StringVar(&o.trust, "trust-sha256", "", "independently approved package digest")
-	flags.BoolVar(&o.digest, "digest", false, "show this copy's digest")
-	flags.BoolVar(&o.repair, "after-cut", false, "recover after confirming no installer is active")
-	if err := flags.Parse(args); err != nil {
+	// F5 of t-10299PGG: the flag package keeps the last of a repeated option, which hides a typo; refuse it.
+	repeated, seen := false, map[string]bool{}
+	text := func(name string, dst *string) {
+		flags.Func(name, "", func(v string) error {
+			repeated, seen[name] = repeated || seen[name], true
+			*dst = v
+			return nil
+		})
+	}
+	on := func(name string, dst *bool) {
+		flags.BoolFunc(name, "", func(v string) (err error) {
+			repeated, seen[name] = repeated || seen[name], true
+			*dst, err = strconv.ParseBool(v)
+			return err
+		})
+	}
+	text("project", &o.project)
+	text("trust-sha256", &o.trust)
+	on("digest", &o.digest)
+	on("after-cut", &o.repair)
+	err := flags.Parse(args)
+	if repeated {
+		return o, local.Usage("use each option once", Usage)
+	}
+	if err != nil {
 		return o, local.Usage(err.Error(), Usage)
 	}
 	if flags.NArg() != 0 || !o.valid() {

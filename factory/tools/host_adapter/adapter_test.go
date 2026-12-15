@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -476,7 +477,7 @@ func TestDoorsAndActs(t *testing.T) {
 	if err = os.WriteFile(s.Work, nil, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = run(t, s, "probe", "--profile", "fixture-one"); err == nil || !strings.Contains(err.Error(), "synthetic probe unavailable: ") || !strings.Contains(err.Error(), "check that the work root is writable, then rerun factory "+door) {
+	if _, err = run(t, s, "probe", "--profile", "fixture-one"); err == nil || !strings.Contains(err.Error(), "synthetic probe unavailable: ") || !strings.Contains(err.Error(), "check that the work root is writable and run factory "+door) || strings.Count(err.Error(), door) != 1 {
 		t.Errorf("synthetic: %v", err)
 	}
 	// the session id names the variable and the move.
@@ -496,17 +497,49 @@ func TestDoorsAndActs(t *testing.T) {
 		s.Project = filepath.Dir(s.Package)
 		_, e := run(t, s, "register", "--print", "--profile", "fixture-one")
 		return e
-	}(), "list": func() error {
-		if e := os.RemoveAll(filepath.Join(s.Package, "data", "hosts")); e != nil {
-			return e
-		}
-		if e := os.WriteFile(filepath.Join(s.Package, "data", "hosts"), nil, 0600); e != nil {
-			return e
-		}
-		_, e := run(t, s, "list")
-		return e
 	}()} {
 		if err == nil || !strings.Contains(err.Error(), "factory package defect: data/") || !strings.Contains(err.Error(), "install another approved release") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	t.Run("list", func(t *testing.T) {
+		// F9 of t-10299PGG: os.ReadDir of a file reports not-exist on Windows, so collectIDs sees an empty folder; no portable fault reaches it.
+		if runtime.GOOS == "windows" {
+			t.Skip("os.ReadDir of a file reports not-exist on Windows")
+		}
+		if e := os.RemoveAll(filepath.Join(s.Package, "data", "hosts")); e != nil {
+			t.Fatal(e)
+		}
+		if e := os.WriteFile(filepath.Join(s.Package, "data", "hosts"), nil, 0600); e != nil {
+			t.Fatal(e)
+		}
+		if _, e := run(t, s, "list"); e == nil || !strings.Contains(e.Error(), "factory package defect: data/") || !strings.Contains(e.Error(), "install another approved release") {
+			t.Errorf("list: %v", e)
+		}
+	})
+}
+
+// expected from: t-10299PGG F3, F4: a bad FACTORY_HOST_PROFILE gets the one session refusal before the comparison; a receipt naming an unshipped profile gets the probe door.
+func TestReceiptDoorsF3F4(t *testing.T) {
+	s := store(t)
+	if err := probe(s, "fixture-one"); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("FACTORY_HOST_PROFILE", "../x")
+	if err := Checked(s); !errors.Is(err, errBadSessionProfile) || strings.Contains(err.Error(), "differs") {
+		t.Errorf("checked: %v", err)
+	}
+	t.Setenv("FACTORY_HOST_PROFILE", "fixture-two")
+	if err := Checked(s); err == nil || !strings.Contains(err.Error(), "probe profile differs") {
+		t.Errorf("control, a valid id that differs: %v", err)
+	}
+	t.Setenv("FACTORY_HOST_PROFILE", "")
+	if err := os.Remove(filepath.Join(s.Package, "data", "hosts", "fixture-one.yaml")); err != nil {
+		t.Fatal(err)
+	}
+	_, stateErr := state(s)
+	for name, err := range map[string]error{"checked": Checked(s), "state": stateErr} {
+		if err == nil || !strings.Contains(err.Error(), "profile fixture-one is not shipped") || !strings.HasSuffix(err.Error(), "; run factory host_adapter probe --profile <id>") || !errors.Is(err, os.ErrNotExist) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
@@ -526,6 +559,10 @@ func TestCheckArgs(t *testing.T) {
 	for _, args := range [][]string{{"list"}, {"probe"}, {"probe", "--profile", "a"}, {"probe_state"}, {"register", "--print", "--profile", "a"}, {"register", "--write", "x"}} {
 		if err := CheckArgs(args); err != nil {
 			t.Errorf("%q: %v", args, err)
+		}
+		// F8 of t-10299PGG: Run on a real store refuses these, if at all, by state, never exit 2.
+		if err := Run(store(t), args, io.Discard); errors.As(err, &coded) {
+			t.Errorf("%q: run %v", args, err)
 		}
 	}
 	err := Run(local.Store{}, []string{"register", "--write"}, io.Discard)

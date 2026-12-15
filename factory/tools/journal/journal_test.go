@@ -165,21 +165,38 @@ func TestTicketNamesAndRefileEdges(t *testing.T) {
 	if r, err := refile(s, id, "a", "", true, false); err != nil || r.Ticket != "A" {
 		t.Fatal(r, err)
 	}
-	if err := os.MkdirAll(filepath.Join(s.Work, "stories", "Ab"), 0o700); err != nil {
+	// R1 of t-10299PGG: a case-folding file system holds one folder for Ab and aB, so the twins cannot exist there.
+	t.Run("ambiguous ticket", func(t *testing.T) {
+		if foldsCase(t) {
+			t.Skip("this file system folds case: Ab and aB are one folder")
+		}
+		if err := os.MkdirAll(filepath.Join(s.Work, "stories", "Ab"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Join(s.Work, "stories", "aB"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		_, err = refile(s, id, "AB", "", true, false)
+		refused(t, err, "ambiguous ticket: Ab, aB")
+		refused(t, err, "repeat with one of them, spelled exactly")
+		if r, err := refile(s, id, "ab ", "", true, false); err == nil {
+			t.Fatal(r)
+		}
+		if r, err := refile(s, id, "Ab", "", true, false); err != nil || r.Ticket != "Ab" {
+			t.Fatal(r, err)
+		}
+	})
+}
+
+// foldsCase reports whether a folder made as Ab is found as aB.
+func foldsCase(t *testing.T) bool {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "Ab"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(s.Work, "stories", "aB"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	_, err = refile(s, id, "AB", "", true, false)
-	refused(t, err, "ambiguous ticket: Ab, aB")
-	refused(t, err, "repeat with one of them, spelled exactly")
-	if r, err := refile(s, id, "ab ", "", true, false); err == nil {
-		t.Fatal(r)
-	}
-	if r, err := refile(s, id, "Ab", "", true, false); err != nil || r.Ticket != "Ab" {
-		t.Fatal(r, err)
-	}
+	_, err := os.Stat(filepath.Join(dir, "aB"))
+	return err == nil
 }
 
 // Expected from g2 finding 3: each launch field blocks filing; FACTORY_STORY names a free ticket and does not.
@@ -271,13 +288,17 @@ func TestCheckArgs(t *testing.T) {
 	refused(t, CheckArgs([]string{"refile", "--to", "T"}), "name --request <id>")
 	// the largest shapes pass; a state refusal keeps exit 1.
 	s := store(t)
+	var coded interface{ ExitCode() int }
 	for _, args := range [][]string{{"tickets"}, {"tickets", "--ticket", "A"}, {"refile", "--request", "r-ab999999", "--to", "B", "--about", "w"}} {
 		if err := CheckArgs(args); err != nil {
 			t.Errorf("%q: %v", args, err)
 		}
+		// F8 of t-10299PGG: Run on a real store refuses these, if at all, by state, never exit 2.
+		if err := Run(s, args, io.Discard); errors.As(err, &coded) {
+			t.Errorf("%q: run %v", args, err)
+		}
 	}
 	err := Run(s, []string{"refile", "--request", "r-ab999999", "--to", "B"}, io.Discard)
-	var coded interface{ ExitCode() int }
 	refused(t, err, "request not found")
 	if errors.As(err, &coded) {
 		t.Error("a state refusal must not be exit 2")

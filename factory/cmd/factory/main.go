@@ -50,7 +50,7 @@ func checkPagesArgs(args []string) error {
 }
 
 func checkPages(root string, args []string, out io.Writer) int {
-	return pagescheck.Run(root, len(args) == 1, out)
+	return pagescheck.Run(root, len(args) == 1, out, stderr)
 }
 
 // usage prints the table of commands: an empty or unknown first word.

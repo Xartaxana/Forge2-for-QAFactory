@@ -387,15 +387,15 @@ func TestVerifyRequiresIndependentApproval(t *testing.T) {
 func TestCheckArgs(t *testing.T) {
 	digest := strings.Repeat("a", 64)
 	for _, args := range [][]string{nil, {"--bogus"}, {"--digest", "extra"}, {"--project", "p"}, {"--project", "p", "--trust-sha256", "xx"},
-		{"--digest", "--project", "p"}, {"--project"}, {"--project", "p", "--project", "q", "--trust-sha256", "x"}, {"--project", "p", "--trust-sha256", digest, "extra"}} {
+		{"--digest", "--project", "p"}, {"--project"}, {"--project", "p", "--project", "q", "--trust-sha256", digest}, {"--digest", "--digest"}, {"--project", "p", "--trust-sha256", digest, "extra"}} {
 		check, run := CheckArgs(args), Run("", testVersion, args, io.Discard)
 		var coded interface{ ExitCode() int }
 		if check == nil || run == nil || check.Error() != run.Error() || !errors.As(run, &coded) || coded.ExitCode() != 2 || !strings.Contains(check.Error(), "use factory install") {
 			t.Errorf("%q: check %v run %v", args, check, run)
 		}
 	}
-	// the largest shapes pass the check; Run's refusal is no usage error.
-	for _, args := range [][]string{{"--digest"}, {"--project", "p", "--trust-sha256", digest, "--after-cut"}} {
+	// the largest shapes pass the check, one --project among them; Run's refusal is no usage error.
+	for _, args := range [][]string{{"--digest"}, {"--project", "p", "--trust-sha256", digest, "--after-cut"}, {"--project", "p", "--trust-sha256", digest}} {
 		var coded interface{ ExitCode() int }
 		if err := CheckArgs(args); err != nil {
 			t.Errorf("%q: %v", args, err)
