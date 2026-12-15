@@ -12,6 +12,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"factory/tools/paths"
 )
 
 const (
@@ -89,11 +91,11 @@ func Run(pkg, version string, args []string, out io.Writer) (err error) {
 }
 
 func runInstall(source *os.Root, version, digest string, o options, out io.Writer) (err error) {
-	project, err := canonical(o.project)
+	project, err := paths.Canon(o.project)
 	if err != nil {
 		return err
 	}
-	src, err := canonical(source.Name())
+	src, err := paths.Canon(source.Name())
 	if err != nil {
 		return err
 	}
@@ -114,20 +116,12 @@ func runInstall(source *os.Root, version, digest string, o options, out io.Write
 	return result.print(out, version, project)
 }
 
-func canonical(path string) (string, error) {
-	full, err := filepath.Abs(path)
-	if err != nil {
-		return "", err
-	}
-	return filepath.EvalSymlinks(full)
-}
-
 func within(root, path string) bool {
-	rel, err := filepath.Rel(root, path)
-	return err == nil && filepath.IsLocal(rel)
+	_, inside := paths.Rel(root, path)
+	return inside
 }
 
 func samePath(a, b string) bool {
-	rel, err := filepath.Rel(a, b)
-	return err == nil && rel == "."
+	rel, inside := paths.Rel(a, b)
+	return inside && rel == "."
 }

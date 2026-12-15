@@ -42,7 +42,7 @@ func checkStories(work *os.Root) error {
 		return err
 	}
 	if len(entries) != 0 {
-		return errors.New("replacement held: existing stories need the verified header and answer reader; keep the installed copy")
+		return fmt.Errorf("replacement held: existing stories need the verified header and answer reader; to install now, move %s/stories aside, install, then move it back", marker)
 	}
 	return nil
 }
