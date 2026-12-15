@@ -580,34 +580,3 @@ def test_retro_sum_old_git_only_file_is_taken_for_git_alone(tmp_path):
 def test_retro_sum_no_family_taken_prints_no_from_file_line(tmp_path):
     write_file(tmp_path, day=OLD)
     assert FROM not in sum_out(tmp_path, blind(tmp_path), "2026-11-01")
-
-
-# expected from: the t-10316WAS ruling, item B: the detail cut moves with the store lines, so a recount on a host with no
-# transcript is judged on the common detail lines only; a real difference inside them, and a cut marker with no host-local
-# difference, stay red
-def cut_file(tmp_path, tasks=30):
-    jl = "".join(json.dumps({"ts": DAY + "T10:00:%02dZ" % i, "task": "t-%d" % i, "event": ev, "by": "lead", "note": "n"}) + "\n"
-                 for i in range(1, tasks + 1) for ev in ("reject", "reject")) + "".join(
-                json.dumps({"ts": DAY + "T10:00:%02dZ" % i, "task": "t-0", "event": "accept", "by": "lead", "note": "n"}) + "\n" for i in (0, 59))
-    env = retro_store_fixture(tmp_path)
-    (tmp_path / "logs" / "journal" / "s1.jsonl").write_text(jl)
-    retro_run(tmp_path, env, "write", "s1")
-    return str(tmp_path / "logs" / "retro" / "s1.md")
-
-
-def test_retro_check_aligns_detail_lines_past_a_moved_cut(tmp_path):
-    path = cut_file(tmp_path)
-    text = open(path, encoding="utf-8").read()
-    assert "  [cut: " in text, text
-    code, out = retro_run(tmp_path, blind(tmp_path), "check", path)
-    assert code == 0 and "not judged here: refuse (store tools)" in out
-    assert "not judged here: detail lines past the cut (the cut moves with the absent lines)" in out
-    edit_file(tmp_path, "  task t-1: 2", "  task t-1: 3")
-    assert retro_run(tmp_path, blind(tmp_path), "check", path)[0] == 1
-
-
-def test_retro_check_keeps_a_hand_edited_cut_marker_red(tmp_path):
-    path = cut_file(tmp_path)
-    assert retro_run(tmp_path, {"CLAUDE_CONFIG_DIR": str(tmp_path / "cfg")}, "check", path)[0] == 0
-    edit_file(tmp_path, "  [cut: ", "  [cut: 1")  # a hand edit of the marker; no host-local difference on this host
-    assert retro_run(tmp_path, {"CLAUDE_CONFIG_DIR": str(tmp_path / "cfg")}, "check", path)[0] == 1

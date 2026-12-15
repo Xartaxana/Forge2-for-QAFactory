@@ -502,24 +502,6 @@ HOST_LOCAL = (("refuse (store tools)", tuple("refuse (%s)" % w for w in ("workli
               ("refuse (git hooks)", ("refuse (git hooks)",), "no git-hooks journal on this host", "refuse (git hooks): none journaled"))
 
 
-def detail_cut(actual, block):
-    """The two blocks with their detail lines (two leading spaces, no cut marker) aligned to the shorter side: the cut moves
-    with the host-local lines, so only the common part is compared (t-10316WAS). Non-detail lines stay as they are."""
-    part = lambda ls: [l for l in ls if l.startswith("  ") and not l.startswith("  [cut: ")]
-    n = min(len(part(actual)), len(part(block)))
-    def trim(ls):
-        seen = 0
-        out = []
-        for l in ls:
-            if l.startswith("  "):
-                seen += int(not l.startswith("  [cut: "))
-                if l.startswith("  [cut: ") or seen > n:
-                    continue
-            out.append(l)
-        return out
-    return trim(actual), trim(block)
-
-
 def judged_here(actual, block):
     """(actual, block, notes) without the lines this host cannot recount: when the recount carries a host-absent marker and the
     file's lines of that counter differ, both sides drop them and a `not judged here` note says so (t-9576 F6, exit stays 0)."""
@@ -529,11 +511,6 @@ def judged_here(actual, block):
         if marker in block and mine(actual) != mine(block):
             actual, block = [l for l in actual if l not in mine(actual)], [l for l in block if l not in mine(block)]
             notes.append("not judged here: %s (%s)" % (label, why))
-    if notes:
-        cut_a, cut_b = detail_cut(actual, block)
-        if (cut_a, cut_b) != (actual, block):
-            actual, block = cut_a, cut_b
-            notes.append("not judged here: detail lines past the cut (the cut moves with the absent lines)")
     return actual, block, notes
 
 
