@@ -113,8 +113,8 @@ func TestRunUsage(t *testing.T) {
 		t.Fatalf("usage refusal: %v", err)
 	}
 	for args, want := range map[string]bool{"path": true, "words": true, "path --story X": true, "path --story ": false, "path --story": false, "": false, "words x": false, "paths": false} {
-		if got := ValidArgs(strings.Fields(args)); got != want {
-			t.Errorf("ValidArgs(%q) = %v", args, got)
+		if got := CheckArgs(strings.Fields(args)) == nil; got != want {
+			t.Errorf("CheckArgs(%q) = %v", args, got)
 		}
 	}
 	s.Redact = nil

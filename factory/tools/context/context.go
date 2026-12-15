@@ -43,10 +43,12 @@ func parseArgs(args []string) (options, bool) {
 	return options{}, false
 }
 
-// ValidArgs reports whether args select a free context and at most one ticket option.
-func ValidArgs(args []string) bool {
-	_, ok := parseArgs(args)
-	return ok
+// CheckArgs refuses any shape but --free, alone or with one ticket option; it opens nothing.
+func CheckArgs(args []string) error {
+	if _, ok := parseArgs(args); !ok {
+		return local.Usage("name --free, alone or with --story <ticket> or --request <id>", Usage)
+	}
+	return nil
 }
 
 // The free row carries the host-control line and every instruction line (AR-1): closed text lives in data.
@@ -68,10 +70,10 @@ func readAssignment(root string) (rows.Assignment, error) {
 // Run renders a free context and records a new request unless rereading one. Only the caller's own
 // shape or ticket value refuses; project state (knowledge, journal, lock) is printed, never withheld.
 func Run(s local.Store, args []string, out io.Writer) error {
-	o, ok := parseArgs(args)
-	if !ok {
-		return local.Usage("name --free, alone or with --story <ticket> or --request <id>", Usage)
+	if err := CheckArgs(args); err != nil {
+		return err
 	}
+	o, _ := parseArgs(args)
 	if local.LaunchField() != "" {
 		return fmt.Errorf("free context is unavailable inside a launch: use the assignment the factory gave you")
 	}
@@ -126,7 +128,7 @@ func render(s local.Store) (*bytes.Buffer, error) {
 	}
 	// A knowledge file the role can repair is a printed state with its door, never a refusal (ruling 3).
 	if known, err := knowledge.Context(s); err != nil {
-		fmt.Fprintf(&b, "project knowledge: unavailable -- %s\n", redact(s, err.Error()))
+		fmt.Fprintf(&b, "project knowledge: unavailable -- %s\n", s.RedactText(err.Error()))
 	} else {
 		fmt.Fprint(&b, known)
 	}
@@ -134,14 +136,6 @@ func render(s local.Store) (*bytes.Buffer, error) {
 		return nil, err
 	}
 	return &b, nil
-}
-
-// redact is s.Redact, nil-safe: a reason the journal or knowledge gives may quote project text.
-func redact(s local.Store, text string) string {
-	if s.Redact != nil {
-		return s.Redact(text)
-	}
-	return text
 }
 
 func ticket(s local.Store, o options, story string, b *bytes.Buffer) error {
@@ -156,7 +150,7 @@ func ticket(s local.Store, o options, story string, b *bytes.Buffer) error {
 		}
 	} else if request, err = journal.Start(s, story); err != nil {
 		// One form for every journal state, with the journal's own door in the reason (lock, --story, stories).
-		fmt.Fprintf(b, "ticket: not recorded -- %s\n", redact(s, err.Error()))
+		fmt.Fprintf(b, "ticket: not recorded -- %s\n", s.RedactText(err.Error()))
 		return nil
 	}
 	fmt.Fprintf(b, "ticket: %s (%s); request %s %s; reread with --request %s\n", request.Ticket, request.TicketBy, request.ID, verb, request.ID)
@@ -202,7 +196,7 @@ func openTasks(s local.Store, current string, b *bytes.Buffer) error {
 }
 
 func safeTaskLine(s local.Store, line string) string {
-	line = redact(s, line)
+	line = s.RedactText(line)
 	line = strings.ReplaceAll(line, "`", "\\u0060")
 	if len(line) > 100 {
 		line = line[:97]

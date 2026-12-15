@@ -40,29 +40,13 @@ func commands() []command {
 		{"rows", rowsUsage, checkRows, checkRowsArgs},
 		{"install", install.Usage, installPackage, install.CheckArgs},
 		{"host_adapter", hostadapter.Usage, adapter, hostadapter.CheckArgs},
-		{"context", context.Usage, project(context.Run, true), checkContextArgs},
+		{"context", context.Usage, project(context.Run, true), context.CheckArgs},
 		{"knowledge", knowledge.Usage, project(knowledge.Run, false), knowledge.CheckArgs},
 		{"journal", journal.Usage, project(journal.Run, true), journal.CheckArgs},
 		{"record", recordSyntax, operatorProject(recordCommand), checkRecordArgs},
 		{"exit_check", exitSyntax, checkExit, checkExitArgs},
-		{"collect", collect.Usage, project(collect.Run, true), checkCollectArgs},
+		{"collect", collect.Usage, project(collect.Run, true), collect.CheckArgs},
 	}
-}
-
-// checkContextArgs runs context's own gate before any project opens.
-func checkContextArgs(args []string) error {
-	if !context.ValidArgs(args) {
-		return local.Usage("name --free, alone or with --story <ticket> or --request <id>", context.Usage)
-	}
-	return nil
-}
-
-// checkCollectArgs runs collect's own gate before any project opens (g4 finding 12): one parser, in collect.
-func checkCollectArgs(args []string) error {
-	if !collect.ValidArgs(args) {
-		return local.Usage("choose words or path, path alone or with --story <ticket>", collect.Usage)
-	}
-	return nil
 }
 
 // pagesArgs is the one parse of pages_check's arguments, shared by its gate and its run.

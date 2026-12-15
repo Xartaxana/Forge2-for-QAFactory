@@ -427,10 +427,7 @@ func ContextWithIDs(s local.Store) (string, []string, error) {
 	for _, seq := range slices.Sorted(maps.Keys(d.skipped)) {
 		lines = append(lines, fmt.Sprintf("skipped: set event %d names key %s, which knowledge-keys.yaml does not list", seq, inline(d.skipped[seq])))
 	}
-	body := strings.Join(lines, "\n")
-	if s.Redact != nil {
-		body = s.Redact(body)
-	}
+	body := s.RedactText(strings.Join(lines, "\n"))
 	fence := dataFence(body)
 	encoded, err := json.Marshal(ids)
 	if err != nil {

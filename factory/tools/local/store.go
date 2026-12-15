@@ -42,6 +42,14 @@ func (s Store) Check(value string) error {
 	return nil
 }
 
+// RedactText is Redact, nil-safe: a reason or a project text printed to the role may quote a secret.
+func (s Store) RedactText(text string) string {
+	if s.Redact != nil {
+		return s.Redact(text)
+	}
+	return text
+}
+
 // Validate each component without following links into another store or the package.
 func validate(r *os.Root, name string) error {
 	if !fs.ValidPath(name) || !filepath.IsLocal(name) || name == "." || strings.ContainsAny(name, "\\:") {

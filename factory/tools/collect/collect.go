@@ -51,18 +51,20 @@ func parseArgs(args []string) (action, story string, ok bool) {
 	return "", "", false
 }
 
-// ValidArgs reports whether args are one of the command's forms.
-func ValidArgs(args []string) bool {
-	_, _, ok := parseArgs(args)
-	return ok
+// CheckArgs refuses any shape but the command's forms; it opens nothing.
+func CheckArgs(args []string) error {
+	if _, _, ok := parseArgs(args); !ok {
+		return local.Usage("collect takes path [--story <ticket>] or words", Usage)
+	}
+	return nil
 }
 
 // Run reads one command's input from stdin and stores it under the work root.
 func Run(s local.Store, args []string, out io.Writer) error {
-	action, story, ok := parseArgs(args)
-	if !ok {
-		return local.Usage("collect takes path [--story <ticket>] or words", Usage)
+	if err := CheckArgs(args); err != nil {
+		return err
 	}
+	action, story, _ := parseArgs(args)
 	if s.Redact == nil {
 		return errors.New("secret redaction is unavailable")
 	}

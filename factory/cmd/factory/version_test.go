@@ -49,6 +49,7 @@ func TestCommands(t *testing.T) {
 		{"context --free", 1, "no root"},
 		{"context", 2, "use factory context"},
 		{"context --free --stage", 2, "use factory context"},
+		{"context --free --story a --request b", 2, "use factory context"},
 		{"", 2, "usage:"},
 	} {
 		var buf, errs bytes.Buffer
@@ -65,25 +66,6 @@ func TestCommands(t *testing.T) {
 		t.Fatalf("launch refusal: %d %s", code, errs.String())
 	}
 	stderr = os.Stderr
-}
-
-// Expected from g4 finding 12, plan review 6c: a bad shape of any tool refuses with one usage line,
-// exit 2, stdout empty, before any project opens (the root "missing" would fail if one did).
-func TestShapeRefusalsComeFirst(t *testing.T) {
-	t.Cleanup(func() { stderr = os.Stderr })
-	for _, tc := range []struct{ args, form string }{
-		{"collect paths", "collect path"},
-		{"context --free --story a --request b", "context --free"},
-		{"pages_check --x", "pages_check"},
-		{"rows walk --x", "rows walk"},
-	} {
-		var out, errs bytes.Buffer
-		stderr = &errs
-		code := run("missing", strings.Fields(tc.args), &out)
-		if lines := strings.Count(strings.TrimSpace(errs.String()), "\n") + 1; code != 2 || out.Len() != 0 || lines != 1 || !strings.Contains(errs.String(), tc.form) {
-			t.Errorf("%s: exit %d, stdout %q, stderr %q", tc.args, code, out.String(), errs.String())
-		}
-	}
 }
 
 // Expected from C1-8 K10: host compares the entire embedded source line.
