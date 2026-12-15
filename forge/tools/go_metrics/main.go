@@ -37,8 +37,13 @@ type function struct {
 	name       string
 	start, end position
 	complexity int
+	defaults   int
 	nonempty   bool
 }
+
+// showDefaults is the -defaults flag: crap4go counts a default clause as one more
+// complexity (measured 15.12.2026: CheckArgs 11 vs 10), so the cross-check needs the count.
+var showDefaults bool
 
 func readLimits(path string) (limits, error) {
 	var data struct {
@@ -149,6 +154,34 @@ func complexity(body *ast.BlockStmt) int {
 	return n
 }
 
+// defaultClauses counts the clauses complexity() skips: a switch or type switch
+// default (CaseClause with no list) and a select default (CommClause with no comm).
+func defaultClauses(body *ast.BlockStmt) int {
+	n := 0
+	ast.Inspect(body, func(node ast.Node) bool {
+		switch x := node.(type) {
+		case *ast.CaseClause:
+			if x.List == nil {
+				n++
+			}
+		case *ast.CommClause:
+			if x.Comm == nil {
+				n++
+			}
+		}
+		return true
+	})
+	return n
+}
+
+// defaultsSuffix is empty without -defaults, so every output byte stays as before.
+func defaultsSuffix(fn function) string {
+	if !showDefaults {
+		return ""
+	}
+	return fmt.Sprintf(" defaults %d", fn.defaults)
+}
+
 func functions(path string) ([]function, error) {
 	fs := token.NewFileSet()
 	tree, err := parser.ParseFile(fs, path, nil, 0)
@@ -180,7 +213,7 @@ func functions(path string) ([]function, error) {
 		if fn.Recv != nil {
 			name = fmt.Sprint(fs.Position(fn.Pos()).Line) + ":" + name
 		}
-		result = append(result, function{name, pos(fs, fn.Body.Lbrace), pos(fs, fn.Body.Rbrace), complexity(fn.Body), len(fn.Body.List) != 0})
+		result = append(result, function{name, pos(fs, fn.Body.Lbrace), pos(fs, fn.Body.Rbrace), complexity(fn.Body), defaultClauses(fn.Body), len(fn.Body.List) != 0})
 	}
 	return result, nil
 }
@@ -317,10 +350,10 @@ func judgeFile(root, file string, bs []block, exists bool, lim limits) (findings
 			return nil, 0, 0, fmt.Errorf("coverage missing for %s::%s", file, fn.name)
 		}
 		if fn.complexity > lim.cyclomatic {
-			findings = append(findings, fmt.Sprintf("%s::%s cyclomatic %d > %d", file, fn.name, fn.complexity, lim.cyclomatic))
+			findings = append(findings, fmt.Sprintf("%s::%s cyclomatic %d > %d%s", file, fn.name, fn.complexity, lim.cyclomatic, defaultsSuffix(fn)))
 		}
 		if exceedsCRAP(fn.complexity, hit, all, lim.crap) {
-			findings = append(findings, fmt.Sprintf("%s::%s crap %.12g > %d (complexity %d, covered %d/%d)", file, fn.name, score(fn.complexity, hit, all), lim.crap, fn.complexity, hit, all))
+			findings = append(findings, fmt.Sprintf("%s::%s crap %.12g > %d (complexity %d, covered %d/%d)%s", file, fn.name, score(fn.complexity, hit, all), lim.crap, fn.complexity, hit, all, defaultsSuffix(fn)))
 		}
 	}
 	return findings, total, covered, nil
@@ -374,6 +407,7 @@ func die(msg string) {
 func main() {
 	profile := flag.String("profile", "", "go test coverage profile")
 	budget := flag.String("budgets", "", "budgets.json")
+	flag.BoolVar(&showDefaults, "defaults", false, "append the default-clause count to each function's finding line")
 	flag.Parse()
 	if *profile == "" || *budget == "" || flag.NArg() != 0 {
 		die("profile and budgets are required")
