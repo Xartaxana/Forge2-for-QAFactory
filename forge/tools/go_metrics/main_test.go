@@ -74,6 +74,18 @@ func TestJudgeBoundaries(t *testing.T) {
 	if n, err := judge(root, profile, budget, &out); err != nil || n != 1 || !strings.Contains(out.String(), "risky crap 30") {
 		t.Fatalf("independent risk and weighted coverage: %d %v %s", n, err, &out)
 	}
+	// K3 of C1-9: crap_limit comes from the budgets file. Function: 4 ifs, so
+	// complexity 5; 20 statements, 3 covered, miss 17/20 = 0.85. By hand:
+	// 5 + 25*0.85^3 = 5 + 25*0.614125 = 20.353125, between 20 and 21.
+	write("main.go", "package main\nfunc f() { "+strings.Repeat("if true {} ;", 4)+" }\n")
+	write("cover.out", "mode: set\nexample.test/m/main.go:2.12,2.13 3 1\nexample.test/m/main.go:2.14,2.15 17 0\n")
+	for limit, want := range map[int]int{21: 0, 20: 1} {
+		b := write(fmt.Sprintf("b%d.json", limit), fmt.Sprintf(`{"rows":{"crap_limit":{"unit":"limit","ceiling":%d},"go_cyclomatic":{"unit":"limit","ceiling":15},"go_coverage":{"unit":"limit","floor":0}}}`, limit))
+		var k3 bytes.Buffer
+		if n, err := judge(root, profile, b, &k3); err != nil || n != want {
+			t.Fatalf("crap_limit %d: %d findings, want %d: %v %s", limit, n, want, err, &k3)
+		}
+	}
 	if _, err := run("println(1)", "mode: set\n"); err == nil {
 		t.Fatal("empty profile accepted")
 	}
@@ -145,32 +157,5 @@ func TestSourceFilesSkips(t *testing.T) {
 	got, err := sourceFiles(root)
 	if err != nil || strings.Join(got, ",") != "a.go,sub/b.go" {
 		t.Fatalf("sources: %v %v", got, err)
-	}
-}
-
-// K3 of C1-9: crap_limit comes from the budgets file. Function: 4 ifs, so
-// complexity 5; 20 statements, 3 covered, miss 17/20 = 0.85. By hand:
-// 5 + 25*0.85^3 = 5 + 25*0.614125 = 20.353125, between 20 and 21.
-func TestCrapLimitFromBudgets(t *testing.T) {
-	root := t.TempDir()
-	for name, data := range map[string]string{
-		"go.mod":    "module example.test/m\n\ngo 1.26\n",
-		"main.go":   "package main\nfunc f() { " + strings.Repeat("if true {} ;", 4) + " }\n",
-		"cover.out": "mode: set\nexample.test/m/main.go:2.12,2.13 3 1\nexample.test/m/main.go:2.14,2.15 17 0\n",
-	} {
-		if err := os.WriteFile(filepath.Join(root, name), []byte(data), 0600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for limit, want := range map[int]int{21: 0, 20: 1} {
-		budget := filepath.Join(root, fmt.Sprintf("b%d.json", limit))
-		body := fmt.Sprintf(`{"rows":{"crap_limit":{"unit":"limit","ceiling":%d},"go_cyclomatic":{"unit":"limit","ceiling":15},"go_coverage":{"unit":"limit","floor":0}}}`, limit)
-		if err := os.WriteFile(budget, []byte(body), 0600); err != nil {
-			t.Fatal(err)
-		}
-		var out bytes.Buffer
-		if n, err := judge(root, filepath.Join(root, "cover.out"), budget, &out); err != nil || n != want {
-			t.Fatalf("crap_limit %d: %d findings, want %d: %v %s", limit, n, want, err, &out)
-		}
 	}
 }

@@ -367,9 +367,7 @@ func judge(root, profile, budget string, out io.Writer) (int, error) {
 
 // die reports on stderr and exits 2; the exit code is 2 even when stderr is lost.
 func die(msg string) {
-	if _, err := io.WriteString(os.Stderr, msg+"\n"); err != nil {
-		os.Exit(2)
-	}
+	fmt.Fprintln(os.Stderr, msg)
 	os.Exit(2)
 }
 
