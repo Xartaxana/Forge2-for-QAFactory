@@ -295,15 +295,14 @@ def stored_tx(text, start):
 
 
 def tx_from_file(c, text, start):
-    """True when this host has no transcript (c["no_tx"]) and the file witnessed a family: the store counters clear no_tx,
-    the evidence count sets c["ev_counted"]; a family the file does not witness stays absent."""
+    """(store taken, evidence taken) when this host has no transcript (c["no_tx"]): the store counters clear no_tx, the
+    evidence count sets c["ev_counted"]; a family the file does not witness stays absent (t-10316WAS: per family)."""
     if not c["no_tx"]:
-        return False
+        return False, False
     got = stored_tx(text, start)
-    taken = bool(got["store"] or got["ev_counted"])
     c["no_tx"] = int(not got["store"])
     c.update({k: v for k, v in got.items() if k != "store"})
-    return taken
+    return bool(got["store"]), bool(got["ev_counted"])
 
 
 def git_from_file(c, text):
@@ -316,14 +315,15 @@ def git_from_file(c, text):
     return False
 
 
-def sum_tail(n_file, used, total_c):
-    """The labelled lines after the sum's block: sessions whose evidence count is unknown, sessions read from their file."""
+def sum_tail(filed, used, total_c):
+    """The labelled lines after the sum's block: sessions whose evidence count is unknown, then per family the sessions read
+    from their file (a session is in taken or absent of one family, never both)."""
     out = []
     if used and used > total_c["ev_counted"]:
         out.append("evidence page read: not counted for %d of %d sessions" % (used - total_c["ev_counted"], used))
-    if n_file:
-        out.append("transcript counters from the retro file: %d of %d sessions (no transcript on this host; a file is not recounted here)"
-                   % (n_file, used))
+    if any(filed.values()):
+        out.append("from the retro file: store tools %d, evidence %d, git hooks %d of %d sessions (no transcript or git-hooks journal "
+                   "on this host; a file is not recounted here)" % (filed["store"], filed["evidence"], filed["git"], used))
     return out
 
 
@@ -502,6 +502,24 @@ HOST_LOCAL = (("refuse (store tools)", tuple("refuse (%s)" % w for w in ("workli
               ("refuse (git hooks)", ("refuse (git hooks)",), "no git-hooks journal on this host", "refuse (git hooks): none journaled"))
 
 
+def detail_cut(actual, block):
+    """The two blocks with their detail lines (two leading spaces, no cut marker) aligned to the shorter side: the cut moves
+    with the host-local lines, so only the common part is compared (t-10316WAS). Non-detail lines stay as they are."""
+    part = lambda ls: [l for l in ls if l.startswith("  ") and not l.startswith("  [cut: ")]
+    n = min(len(part(actual)), len(part(block)))
+    def trim(ls):
+        seen = 0
+        out = []
+        for l in ls:
+            if l.startswith("  "):
+                seen += int(not l.startswith("  [cut: "))
+                if l.startswith("  [cut: ") or seen > n:
+                    continue
+            out.append(l)
+        return out
+    return trim(actual), trim(block)
+
+
 def judged_here(actual, block):
     """(actual, block, notes) without the lines this host cannot recount: when the recount carries a host-absent marker and the
     file's lines of that counter differ, both sides drop them and a `not judged here` note says so (t-9576 F6, exit stays 0)."""
@@ -511,6 +529,11 @@ def judged_here(actual, block):
         if marker in block and mine(actual) != mine(block):
             actual, block = [l for l in actual if l not in mine(actual)], [l for l in block if l not in mine(block)]
             notes.append("not judged here: %s (%s)" % (label, why))
+    if notes:
+        cut_a, cut_b = detail_cut(actual, block)
+        if (cut_a, cut_b) != (actual, block):
+            actual, block = cut_a, cut_b
+            notes.append("not judged here: detail lines past the cut (the cut moves with the absent lines)")
     return actual, block, notes
 
 
@@ -550,12 +573,13 @@ def named(session, items):
 
 
 def session_counts(loaded, s, text, win, git_none):
-    """(block ok, names, counter, taken from the file) of one session: the file's recorded window, as check does; the stored
+    """(block ok, names, counter, Counter of the families taken from the file) of one session: the file's recorded window, as check does; the stored
     lines fill only what this host cannot recount (a host with a git-hooks journal never reads the git line)."""
     block, names, _w, c = counts_block(loaded, s, win)
-    taken = tx_from_file(c, text, win[0][:10])
+    store, evidence = tx_from_file(c, text, win[0][:10])
+    taken = Counter(store=int(store), evidence=int(evidence))
     if git_none == "none journaled":
-        taken = git_from_file(c, text) or taken
+        taken["git"] = int(git_from_file(c, text))
     return block[0] == "counts: ok", names, c, taken
 
 
@@ -567,7 +591,7 @@ def cmd_sum(root, since):
     if not loaded[2]:
         print("counts: unknown -- no journal")
         return 0
-    total_c, used, bad_s, no_r, no_a, from_file = Counter(), [], [], [], [], []
+    total_c, used, bad_s, no_r, no_a, filed = Counter(), [], [], [], [], Counter()
     git_none = git_word(loaded)
     for s in sessions(loaded[0], loaded[1]):  # a session with no retro file is only on the missing line (t-2031 N6)
         text = read(retro_path(root, s)) if os.path.exists(retro_path(root, s)) else None
@@ -578,8 +602,7 @@ def cmd_sum(root, since):
             continue
         ok, names, c, taken = session_counts(loaded, s, text, win, git_none)
         used.append(s)
-        if taken:
-            from_file.append(s)
+        filed.update(taken)
         total_c.update(c)
         if not ok:
             bad_s.append(s)
@@ -592,7 +615,7 @@ def cmd_sum(root, since):
     for label, items in (("incomplete", bad_s), ("reasons missing", no_r), ("answers missing", no_a)):
         if items:
             print("%s: %s" % (label, ", ".join(items)))
-    for line in sum_tail(len(from_file), len(used), total_c):
+    for line in sum_tail(filed, len(used), total_c):
         print(line)
     print(missing_line(missing_list(root, loaded[0], loaded[1])))
     return 0

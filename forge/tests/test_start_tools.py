@@ -231,7 +231,7 @@ def test_retro_check_on_a_host_without_the_transcript_is_not_red(tmp_path):
     code, out = retro_run(tmp_path, {"CLAUDE_CONFIG_DIR": str(tmp_path / "empty")}, "check", path)
     assert code == 0 and "not judged here: refuse (store tools) (no transcript on this host)" in out and "a recount" not in out
     # t-10314WAS: this file was written with a transcript, so sum on the empty host reads its stored lines instead of the absence line
-    assert "transcript counters from the retro file: 1 of 1" in retro_run(tmp_path, {"CLAUDE_CONFIG_DIR": str(tmp_path / "empty")}, "sum", "--since", "2026-11-01")[1]
+    assert "from the retro file: store tools 1, evidence 1, git hooks 0 of 1 sessions" in retro_run(tmp_path, {"CLAUDE_CONFIG_DIR": str(tmp_path / "empty")}, "sum", "--since", "2026-11-01")[1]
     with open(path, encoding="utf-8") as fh:  # t-9578 tests note: a journal line still differs there, and the red names a recount
         text = fh.read().replace("accept: 2", "accept: 3")
     with open(path, "w", encoding="utf-8") as fh:
@@ -426,7 +426,11 @@ def edit_file(tmp_path, old, new, name="s1"):
     p.write_text(p.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
 
 
-FROM = "transcript counters from the retro file"
+FROM = "from the retro file: "
+
+
+def frm(store, evidence, git, of):
+    return "%sstore tools %d, evidence %d, git hooks %d of %d sessions" % (FROM, store, evidence, git, of)
 
 
 def test_retro_sum_takes_stored_counters_on_a_host_without_the_transcript(tmp_path):
@@ -438,7 +442,7 @@ def test_retro_sum_takes_stored_counters_on_a_host_without_the_transcript(tmp_pa
     assert "evidence page read: 2" in sum_out(tmp_path, env)  # the recount wins
     out = sum_out(tmp_path, blind(tmp_path))
     assert "refuse (worklist.py): 1" in out and "refuse (journal.py): 1" in out and "evidence page read: 7" in out
-    assert FROM + ": 1 of 1 sessions" in out and "no transcript" not in out.replace(FROM, "").replace("(no transcript on this host;", "")
+    assert frm(1, 1, 0, 1) in out and "no transcript" not in out.replace(FROM, "").replace("(no transcript or git-hooks journal on this host;", "")
     edit_file(tmp_path, "evidence page read: 7", "evidence page read: many")
     out = sum_out(tmp_path, blind(tmp_path))
     assert "evidence page read: not counted for 1 of 1" in out and "evidence page read: 7" not in out and "refuse (worklist.py): 1" in out
@@ -458,7 +462,7 @@ def test_retro_sum_mixes_stored_and_absent_sessions(tmp_path):
     retro_run(tmp_path, env, "write", "s1")
     retro_run(tmp_path, blind(tmp_path), "write", "s2")
     out = sum_out(tmp_path, blind(tmp_path))
-    assert "refuse (worklist.py): 1" in out and "no transcript for 1 of 2 sessions" in out and FROM + ": 1 of 2 sessions" in out
+    assert "refuse (worklist.py): 1" in out and "no transcript for 1 of 2 sessions" in out and frm(1, 1, 0, 2) in out
 
 
 B, E = "<!-- retro:counts:begin -->", "<!-- retro:counts:end -->"
@@ -506,7 +510,7 @@ def test_retro_new_file_stores_evidence_zero_included(tmp_path, uses, n):
     write_file(tmp_path, uses=uses)
     assert "evidence page read: %d" % n in (tmp_path / "logs" / "retro" / "s1.md").read_text()
     out = sum_out(tmp_path, blind(tmp_path))
-    assert "evidence page read: %d" % n in out and "not counted" not in out and FROM + ": 1 of 1 sessions" in out
+    assert "evidence page read: %d" % n in out and "not counted" not in out and frm(1, 1, 0, 1) in out
     code, chk = retro_run(tmp_path, blind(tmp_path), "check", str(tmp_path / "logs" / "retro" / "s1.md"))
     assert code == 0 and "not judged here" in chk  # the label is host-local: no transcript, no red
 
@@ -515,8 +519,8 @@ def test_retro_new_file_without_an_evidence_line_counts_store_only(tmp_path):
     write_file(tmp_path, uses=COUNTED)
     edit_file(tmp_path, "evidence page read: 2\n", "")  # the shape the code wrote before the evidence counter
     out = sum_out(tmp_path, blind(tmp_path))
-    assert "refuse (worklist.py): 1" in out and "no transcript" not in out.replace("(no transcript on this host;", "")
-    assert "evidence page read: not counted for 1 of 1 sessions" in out and FROM + ": 1 of 1" in out
+    assert "refuse (worklist.py): 1" in out and "no transcript" not in out.replace("(no transcript or git-hooks journal on this host;", "")
+    assert "evidence page read: not counted for 1 of 1 sessions" in out and frm(1, 0, 0, 1) in out
 
 
 def test_retro_sum_mixes_counted_and_uncounted_evidence(tmp_path):
@@ -528,7 +532,7 @@ def test_retro_sum_mixes_counted_and_uncounted_evidence(tmp_path):
     retro_run(tmp_path, {"CLAUDE_CONFIG_DIR": str(tmp_path / "cfg")}, "write", "s2")
     out = sum_out(tmp_path, blind(tmp_path))
     assert "evidence page read: 2\n" in out and "evidence page read: not counted for 1 of 2 sessions" in out
-    assert "no transcript for 1 of 2 sessions" in out and FROM + ": 1 of 2 sessions" in out
+    assert "no transcript for 1 of 2 sessions" in out and frm(1, 1, 0, 2) in out
 
 
 def test_retro_sum_with_no_session_counted_prints_no_evidence_zero(tmp_path):
@@ -546,7 +550,7 @@ def git_file(tmp_path, line):
 
 def test_retro_sum_reads_the_stored_git_hooks_line(tmp_path):
     out = git_file(tmp_path, "refuse (git hooks): pre-push=4 commit-msg=1")
-    assert "refuse (git hooks): commit-msg=1 pre-push=4" in out and FROM + ": 1 of 1" in out
+    assert "refuse (git hooks): commit-msg=1 pre-push=4" in out and frm(1, 1, 1, 1) in out
 
 
 @pytest.mark.parametrize("line", ["refuse (git hooks): none journaled", "refuse (git hooks): 0", "refuse (git hooks): unknown",
@@ -562,3 +566,48 @@ def test_retro_sum_with_a_git_hooks_journal_never_reads_the_stored_line(tmp_path
     (tmp_path / "logs" / "journal" / "git-hooks.jsonl").write_text(json.dumps(hook) + "\n")
     out = sum_out(tmp_path, blind(tmp_path))
     assert "pre-push" not in out and "refuse (git hooks): commit-msg=1" in out
+
+
+# expected from: the t-10316WAS ruling, per family: a session is taken from its file or absent, never both; no family taken, no line
+def test_retro_sum_old_git_only_file_is_taken_for_git_alone(tmp_path):
+    write_file(tmp_path, day=OLD)
+    edit_file(tmp_path, "refuse (git hooks): none journaled", "refuse (git hooks): pre-push=4")
+    out = sum_out(tmp_path, blind(tmp_path), "2026-11-01")
+    assert "refuse (git hooks): pre-push=4" in out and N in out and "evidence page read: not counted for 1 of 1 sessions" in out
+    assert frm(0, 0, 1, 1) + " (no transcript or git-hooks journal on this host; a file is not recounted here)" in out
+
+
+def test_retro_sum_no_family_taken_prints_no_from_file_line(tmp_path):
+    write_file(tmp_path, day=OLD)
+    assert FROM not in sum_out(tmp_path, blind(tmp_path), "2026-11-01")
+
+
+# expected from: the t-10316WAS ruling, item B: the detail cut moves with the store lines, so a recount on a host with no
+# transcript is judged on the common detail lines only; a real difference inside them, and a cut marker with no host-local
+# difference, stay red
+def cut_file(tmp_path, tasks=30):
+    jl = "".join(json.dumps({"ts": DAY + "T10:00:%02dZ" % i, "task": "t-%d" % i, "event": ev, "by": "lead", "note": "n"}) + "\n"
+                 for i in range(1, tasks + 1) for ev in ("reject", "reject")) + "".join(
+                json.dumps({"ts": DAY + "T10:00:%02dZ" % i, "task": "t-0", "event": "accept", "by": "lead", "note": "n"}) + "\n" for i in (0, 59))
+    env = retro_store_fixture(tmp_path)
+    (tmp_path / "logs" / "journal" / "s1.jsonl").write_text(jl)
+    retro_run(tmp_path, env, "write", "s1")
+    return str(tmp_path / "logs" / "retro" / "s1.md")
+
+
+def test_retro_check_aligns_detail_lines_past_a_moved_cut(tmp_path):
+    path = cut_file(tmp_path)
+    text = open(path, encoding="utf-8").read()
+    assert "  [cut: " in text, text
+    code, out = retro_run(tmp_path, blind(tmp_path), "check", path)
+    assert code == 0 and "not judged here: refuse (store tools)" in out
+    assert "not judged here: detail lines past the cut (the cut moves with the absent lines)" in out
+    edit_file(tmp_path, "  task t-1: 2", "  task t-1: 3")
+    assert retro_run(tmp_path, blind(tmp_path), "check", path)[0] == 1
+
+
+def test_retro_check_keeps_a_hand_edited_cut_marker_red(tmp_path):
+    path = cut_file(tmp_path)
+    assert retro_run(tmp_path, {"CLAUDE_CONFIG_DIR": str(tmp_path / "cfg")}, "check", path)[0] == 0
+    edit_file(tmp_path, "  [cut: ", "  [cut: 1")  # a hand edit of the marker; no host-local difference on this host
+    assert retro_run(tmp_path, {"CLAUDE_CONFIG_DIR": str(tmp_path / "cfg")}, "check", path)[0] == 1
