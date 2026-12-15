@@ -390,3 +390,4 @@
 {"ts": "2026-12-15T12:27:12Z", "task": "t-10322PGG", "event": "dispatch", "by": "lead", "note": "role:builder handle:a6732f65535b51e35"}
 {"ts": "2026-12-15T12:27:19Z", "task": "t-10322PGG", "event": "escalated", "by": "lead", "note": "lead: third reject on node B (R1 wording); fix round 4, the last allowed, runs on the Lead model, handle a6732f65535b51e35"}
 {"ts": "2026-12-15T12:27:19Z", "task": "t-10320PGG", "event": "ask_owner", "by": "lead", "note": "slug: piece3-size answered: W-573PGG, net code smaller, accept"}
+{"ts": "2026-12-15T12:28:05Z", "task": "t-10321PGG", "event": "return", "by": "lead", "note": "fix round 3 hand-back: 48507dcf; aeb N2 local.PackageBytes, symlink row kills the regular-file mutant; 8 sibling Lstat-ReadFile pairs listed"}
