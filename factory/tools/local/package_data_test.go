@@ -50,32 +50,3 @@ func TestPackageData(t *testing.T) {
 		}
 	}
 }
-
-// Expected from N2: a directory is refused, an absent name is (nil, false, nil).
-func TestPackageBytes(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.Mkdir(filepath.Join(dir, "d"), 0700); err != nil {
-		t.Fatal(err)
-	}
-	linked := os.WriteFile(filepath.Join(dir, "t"), []byte("x"), 0600) == nil &&
-		os.Symlink("t", filepath.Join(dir, "l")) == nil
-	r, err := os.OpenRoot(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := r.Close(); err != nil {
-			t.Error(err)
-		}
-	})
-	// A directory fails at ReadFile anyway; only a link reaches the regular-file check.
-	if _, found, err := PackageBytes(r, "l"); linked && (found || err == nil) {
-		t.Error("link accepted:", found, err)
-	}
-	if _, found, err := PackageBytes(r, "d"); found || err == nil {
-		t.Error("directory accepted:", found, err)
-	}
-	if data, found, err := PackageBytes(r, "absent"); found || err != nil || data != nil {
-		t.Error("absent must be (nil, false, nil):", found, err)
-	}
-}

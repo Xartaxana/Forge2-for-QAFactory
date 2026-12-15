@@ -118,7 +118,9 @@ func load(s local.Store, id string) (profile, string, error) {
 		return profile{}, "", notShipped{id}
 	}
 	if err != nil {
-		return profile{}, "", local.PackageDefect(hostFile(id) + ": cannot be read (" + err.Error() + ")")
+		// PackageBytes already prefixes the name; strip it so the file is named once (F2, rereview4).
+		cause := strings.TrimPrefix(err.Error(), hostFile(id)+": ")
+		return profile{}, "", local.PackageDefect(hostFile(id) + ": cannot be read (" + cause + ")")
 	}
 	var p profile
 	if err = local.DecodeJSON(data, &p); err != nil {

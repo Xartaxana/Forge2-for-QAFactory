@@ -657,7 +657,8 @@ func TestCheckArgs(t *testing.T) {
 	}
 }
 
-// A link or a directory at a profile path is refused, not followed (E4).
+// A link or a directory at a profile path is refused, not followed (E4); the
+// refusal names the profile file once (F2 of the piece 3 rereview4).
 func TestProfileNotRegular(t *testing.T) {
 	s := store(t)
 	hosts := filepath.Join(s.Package, "data", "hosts")
@@ -668,7 +669,7 @@ func TestProfileNotRegular(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, id := range []string{"linked", "dir"} {
-		if _, _, err := load(s, id); err == nil || !strings.Contains(err.Error(), "regular file") {
+		if _, _, err := load(s, id); err == nil || !strings.Contains(err.Error(), "regular file") || strings.Count(err.Error(), "data/hosts/"+id+".yaml") != 1 {
 			t.Errorf("%s: %v", id, err)
 		}
 	}
