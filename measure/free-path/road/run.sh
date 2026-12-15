@@ -21,6 +21,8 @@ case "$ARM" in
   steps)  python3 -B "$REPO/measure/free-path/road/install.py" --work "$DIR/test-automation-framework" --repo "$REPO" --card "$CARD" --check --steps --settings-out /home/user/mybooks-runs/road-settings-check.json ;;
 esac
 if [ "$ARM" = stages ]; then
+  # the harness's launch writes the stand reset script the request names; this arm does not launch through it (r1 stages ran without one)
+  printf '#!/usr/bin/env bash\nSTAND_ROOT=/home/user/mybooks-stand exec bash %s/measure/mybooks/stand/stand.sh seed free\n' "$REPO" > "$DIR/reset-stand.sh"
   # version 5: universal stages started by code; the harness's own launch is not used
   exec python3 -B "$REPO/measure/free-path/road/stages.py" --arm "$DIR" --repo "$REPO" --knowledge "$REPO/measure/free-path/road/knowledge.json"
 fi
