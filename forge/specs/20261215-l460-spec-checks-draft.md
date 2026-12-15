@@ -39,9 +39,9 @@ project differs / free agent: n/a -- not a factory node (factory/RULES.md, Unive
 | N4 mechanisms row answers | data (code: size_ratchet owed) | shape |
 
 ### 1.4 Direction of error (no function moves from advice to gate; written because two prints are new advice)
-- N2 errs toward printing: a job run in the DoD by another spelling (no `forge/tools/` path, a `cd` then a bare name) is listed as not named; cost: one id too many in a line nobody must act on. It errs silent in three named cases: the DoD mentions `ci.py` in prose (read as a run of all); a job named by its tool path but run without `--base` (counted as named; that gap is L-461WAS's); `ci.py --list <other file>` (read as the default list).
+- N2 errs toward printing: a job run in the DoD by another spelling (no `forge/tools/` path, a `cd` then a bare name) is listed as not named; cost: one id too many in a line nobody must act on. It errs silent in these named cases: a job named by its tool path but run without `--base` (counted as named; that gap is L-461WAS's); `ci.py --list <other file>` (read as the default list); an argparse abbreviation `--onl lint` or `--o lint` (ci.py accepts it, the reader takes `lint` as a positional and reads a run of all); a misspelt id `--only Lint` (names no row: the other rows stay listed, `Lint` is not); a job's tool path inside a backticked span that does not run it. A ci.py run or a path in prose outside backticks names nothing (only spans are read), so prose errs toward printing.
 - N3 errs silent on reject lines with no `cause` field (89 lines, all of 27.11-01.12.2026, estimate in section 8): their cause reads `?`, shown in the existing retry line, never counted as spec (fork Q2).
-- N1 keeps an unknown role apart: never folded into builder or designer, so the tracked number can only be too low by the `none`/`?` count, which is written beside it.
+- N1 keeps an unknown role apart: never folded into builder or designer, so the tracked number can only be too low by the builder tasks inside the third count (a builder task whose reject closed a critic dispatched under its own id, e.g. t-9940JGZ; or a role-less line), which is written beside it.
 
 ### 1.5 Adversarial inputs (outside input: the DoD text, the job list, journal causes)
 DoD: empty or absent; no backticks; Windows backslashes; `--only=lint`; `--only lint --only crap` (argparse keeps the last); `--only "lint"`; `ci.py check`/`ci.py matrix`; `ci.py` in prose. Job list: absent, not UTF-8, not JSON, `[]`, a `local: false` row, a `not_built` row, a built command that is all interpreter and `{token}`, 20 and 21 local rows. Causes: `None`, `7`, `"?"`, `"SPEC"`, `"tooling"` only, spec mixed with capability.
@@ -60,14 +60,14 @@ Behaviour, two cell edits and one measurement:
 1. Column "outcome protected": append, before the closing ` |`, the text
    `; builder tasks rejected because their statement was wrong (cause spec) not falling between readings (L-460WAS)`
 2. Column "how it runs now": replace the closing `(tool: none yet; `journal.py rejects` not built)` with
-   `; spec-class rejects (cause spec) are counted in two streams by the role `journal.py rejects <task>` prints for each reject (the role of the dispatch it closed, journal.py::scan): designer (a draft the plan critic returned, the designed draft-critic-fix cycle) and builder (a statement that was wrong); the builder count is the number L-460WAS tracks; a reject whose role prints another role, `none` or `?` is a third count written beside the two, never folded into either (L-463WAS); baseline, window 08..15.12.2026 by this count: <B> builder, <D> designer, <O> other, of <T> (tool: none yet for the weekly reading; `journal.py rejects <task>` prints one task's rejects with cause and role)`
+   `; spec-class rejects (cause spec) are counted in two streams by the role `journal.py rejects <task>` prints for each reject (the role of the dispatch it closed, journal.py::scan): designer (a draft the plan critic returned, the designed draft-critic-fix cycle) and builder (a statement that was wrong); the builder count is the number L-460WAS tracks; a reject whose role prints another role, `none` or `?` is a third count written beside the two, never folded into either (`critic`: the Lead's reject after a critic dispatched under the task's own id, mostly designer-cycle rejects; `none`/`?`: L-463WAS); baseline, window 08..15.12.2026 by this count: <B> builder, <D> designer, <O> other, of <T> (tool: none yet for the weekly reading; `journal.py rejects <task>` prints one task's rejects with cause and role)`
    The old text says `journal.py rejects` is not built; journal.py holds `rejects <task>` (journal.py::show_rejects, its docstring line `journal.py [--root D] rejects <task>`): the stale clause is fixed in this round (Fix the class: same artifact).
 3. `<B> <D> <O> <T>`: measured by the builder in the main checkout (read only) by this command, its output pasted into the hand-back:
    `python -B -c "import sys,collections as c;sys.path[:0]=['forge/tools'];import journal as j;e=j.load('.')[0];t={(x[1],x[2]):x[4].get('ts','')[:10] for x in e if x[4]};print(c.Counter(r[3] or 'none' for s in j.scan(e).values() for r in s['rej'] if r[2]=='spec' and '2026-12-08'<=t[r[0],r[1]]<='2026-12-15'))"`
-   O is the sum of every key other than `builder` and `designer`; T the sum of all. Reading 2's 26 of 66 was a regex reading of the first role-bearing line per task (measure/runs/20261215-calibration-2/spec_rejects_by_role.py), so it is not the baseline; the row names only the scan number.
+   O is the sum of every key other than `builder` and `designer`; T the sum of all. The builder writes the measuring time (UTC) beside the four numbers: the window's last day is still being written. Reading 2's 26 of 66 was a regex reading of the first role-bearing line per task (measure/runs/20261215-calibration-2/spec_rejects_by_role.py), so it is not the baseline; the row names only the scan number.
 4. The rule-cuts gate reads forge/calibration.md (forge/rule-cuts.json `files`): the replaced clause may count as a cut; when `python -B forge/tools/rule_cuts.py --base main` reports one, the commit carries the line it asks for, e.g. `rule-reworded: "journal.py rejects not built" -- "journal.py rejects <task> prints one task's rejects"`.
 
-Edges: a task with no role on any line -> its rejects print `?` (dispatch with no role note and no prepare) or `none` (no open dispatch) -> third count (invariant: the tracked builder number is never inflated by unknowns); a reject of critic or scout role -> third count.
+Edges: a task with no role on any line -> its rejects print `?` (dispatch with no role note and no prepare) or `none` (no open dispatch) -> third count (invariant: the tracked builder number is never inflated by unknowns); a reject of critic or scout role -> third count; in the window 13 of 16 such rejects are `critic` (12 designer tasks of 09.12, one builder task t-9940JGZ), the designer cycle, not role-less lines.
 
 Test rows (checks, no pytest):
 | # | check | expected |
@@ -84,20 +84,19 @@ New module constants (place them beside `EVIDENCE`/`RETRY_MAX`):
 CI_RUN = "FORGE_CI_LOCAL=1 python -B forge/tools/ci.py --base main --head HEAD"  # L-460WAS; --head fills {range} (ci.py::fill)
 CI_LINE = ("ci jobs: %d of %d built local jobs of forge/ci-jobs.json are not named in the DoD: %s -- CI runs every job on every "
            "change (ci.py has no path filter); all of them against main: `%s` (a fact, nothing is refused)")
-CI_SEG = re.compile(r"(?:^|[\s/`])ci\.py(?=[\s`;&|]|$)([^`;&|]*)")  # a ci.py run and its arguments, up to the span or command end
-CI_ONLY = re.compile(r"--only(?:=|\s+)[\"']?([a-z0-9_-]+)")  # ci.ID_RE's alphabet
+CI_TAKES = ("--base", "--head", "--base-fallback", "--only", "--list", "--github-output")  # ci.py options that take a value
 ```
 and in `SHOWN` add `"jobs": 20`.
 
 New functions (each a helper; none in `prepared`):
 - `dispatch.py::job_key(command)` -> str: the command's words with leading `python`, `python3`, `-B` dropped, then the words up to (not including) the first word holding `{`, joined by one space. `python -B forge/tools/worklist.py check --base {base}` -> `forge/tools/worklist.py check --base`; `go -C factory run ./cmd/factory pages_check` -> unchanged; `python -B {x}` -> `""`.
-- `dispatch.py::ci_named(norm)` -> `(every, ids)`: for each `CI_SEG` match in `norm`: its words holding `matrix` or `check` -> names nothing (those subcommands run no job); else the LAST `CI_ONLY` match names that id (argparse keeps the last `--only`); no `--only` -> `every = True`.
+- `dispatch.py::ci_named(spans)` -> `(every, ids)`: the shell split is the repo's one shell reader, `foreign_write().events(span)` (as dispatch.py::env_prefix uses it; quotes honoured). For each `("seg", words, _)` event: drop leading words matching `ENVWORD` (VAR=value) and the interpreter words `python`, `python3`, `-B`; the segment is a ci.py run when its first remaining word ends with `ci.py` (`/ci.py` or equal); `args` = the words after it. `foreign_write().positional(args, takes=CI_TAKES)` with `CI_TAKES = ("--base", "--head", "--base-fallback", "--only", "--list", "--github-output")`: a first positional `matrix` or `check` -> the run names nothing (those subcommands run no job); else the LAST value of `--only` (a 3-line loop over `args`, both `--only X` and `--only=X`; `long_opt` returns the first, so it is not used) names that id; no `--only` -> `every = True`.
 - `dispatch.py::ci_lines(root, dod, owns)` -> list of 0 or 1 lines:
   1. `owns` empty -> `[]`.
   2. `import ci` inside the function (late, as `size_ratchet` in `mechanism_paths`; a module-level import after `sys.path.insert` would need a `noqa`, I5). Then `ci.load(os.path.join(root, ci.LIST_REL))`; `except ci.Refuse as exc` -> `["ci jobs not printed: %s" % exc]`. No broad `except`, no `noqa`.
   3. `rows` = loaded rows with `state == "built"` and `r.get("local", True) is not False`.
-  4. `norm` = the DoD with `\` replaced by `/` and whitespace collapsed (`" ".join(text.split())`), backticks kept; `flat` = `norm` with backticks replaced by spaces, whitespace collapsed again.
-  5. `every, ids = ci_named(norm)`; `left` = `[]` if `every`, else the ids of `rows`, in file order, that are not in `ids` and whose `job_key` is non-empty and not a substring of `flat` (an empty key never names a job).
+  4. `spans` = the backticked spans of `(dod or "")` (dispatch.py::TICKS, as `wide` reads them), each with `\` replaced by `/`; `flat` = the spans joined by one space, whitespace collapsed (`" ".join(text.split())`). Prose outside backticks is not read (a path named in prose names no job). `prepared` wraps a DoD with no backticks, so a non-empty DoD always has a span; an absent DoD (`--dod` not given: `a.dod` is None) gives no span.
+  5. `every, ids = ci_named(spans)`; `left` = `[]` if `every`, else the ids of `rows`, in file order, that are not in `ids` and whose `job_key` is non-empty and not a substring of `flat` (an empty key never names a job).
   6. `left` empty -> `[]`; else `[CI_LINE % (len(left), len(rows), ", ".join(capped(left, "jobs", False, "and %d more")), CI_RUN)]`.
 - Call site, `dispatch.py::prepared`: the line `for line in list(ctx) + retry_lines(a.root, loaded[0], task):` becomes `for line in list(ctx) + retry_lines(a.root, loaded[0], task) + ci_lines(a.root, dod, a.owns):` -- no new branch (I3). `dod` is the already wrapped DoD of `prepared`.
 - Module docstring: after the line starting "`new` of a task with earlier non-tooling rejects", add: "`new` with owns prints one `ci jobs:` line naming the built local jobs of forge/ci-jobs.json its DoD does not name, with the one ci.py command that runs them against main (a fact, no refusal)."
@@ -108,7 +107,8 @@ Exact line, list = lint, worklist, pages local and built:
 Why a fact and not a verdict: it is the set difference between two texts, the rows of forge/ci-jobs.json and the DoD string, plus the code fact that ci.py::run_all runs every built row with no path filter; it does not say the DoD is insufficient, and nothing is refused.
 
 Edges decided (each with its invariant):
-- DoD with no backticked command: `prepared` wraps it; the whole DoD text is read -> I1 (no new refusal).
+- DoD with no backticked command: `prepared` wraps it into one span; that span is read -> I1 (no new refusal).
+- absent DoD (`--dod` not given, `a.dod` None): `(dod or "")` gives no span, every local job is listed beside the existing `missing: DoD` line; no crash (T15).
 - empty/absent DoD -> every local job is listed (errs toward printing).
 - job named by its tool path (`python -B forge/tools/lint_ratchet.py`) -> named; base not judged here (seam L-461WAS).
 - `ci.py --only <id>` -> that id named; `--only=a --only b` -> only `b`; `ci.py` with no `--only` -> all named, no line; `ci.py check|matrix` -> none named.
@@ -119,7 +119,7 @@ Edges decided (each with its invariant):
 - `[]` list or every job named -> no line.
 - cap: at most 20 ids (`SHOWN["jobs"]`), then `and <n> more`; the counts `N of M` are always whole. The list holds 14 local built jobs today.
 
-Test rows (forge/tests/test_dispatch_paths.py; in-process `dispatch.main(["--root", str(root)] + BASE-with-changes)` with capsys, as `retry_run`). Fixture `JOBS` written to `<tmp>/forge/ci-jobs.json`: `tests` (built, local false, `python -B -m pytest forge/tests -q`), `lint` (`python -B forge/tools/lint_ratchet.py`), `worklist` (`python -B forge/tools/worklist.py check --base {base}`), `pages` (`go -C factory run ./cmd/factory pages_check`), `w1` (not_built, `python -B factory/tools/rows.py walk`); every row has `card` `C`. Owns `x/a.py` (put empty).
+Test rows (forge/tests/test_dispatch_paths.py: T1-T9, T11-T15 in one parametrized `test_ci_jobs_line`, T10 in `test_ci_jobs_no_owns`, so the DoD's `-k ci_jobs` selects them; in-process `dispatch.main(["--root", str(root)] + BASE-with-changes)` with capsys, as `retry_run`). Fixture `JOBS` written to `<tmp>/forge/ci-jobs.json`: `tests` (built, local false, `python -B -m pytest forge/tests -q`), `lint` (`python -B forge/tools/lint_ratchet.py`), `worklist` (`python -B forge/tools/worklist.py check --base {base}`), `pages` (`go -C factory run ./cmd/factory pages_check`), `w1` (not_built, `python -B factory/tools/rows.py walk`); every row has `card` `C`. Owns `x/a.py` (put empty).
 | # | input | expected |
 |---|---|---|
 | T1 | builder, DoD `` `python -B -m pytest forge/tests/test_x.py -k a` `` | the exact line above appears once; exit 0 |
@@ -136,6 +136,9 @@ Test rows (forge/tests/test_dispatch_paths.py; in-process `dispatch.main(["--roo
 | T12 | 21 local jobs `j0..j20` | `21 of 21`, `j19, and 1 more --`, no `j20` |
 | T13 | list `{bad` | `ci jobs not printed: ` and `not valid JSON` |
 | T14 | one built row `python -B {x}` | its id listed |
+| T15 | builder, no `--dod` at all | `missing: DoD` and `3 of 3` in the output; exit 1; no `"event": "prepare"` line written (I1 on the absent-DoD edge, F1 of t-10322WAS) |
+| T16 | DoD `` `python -B "forge/tools/ci.py" --only lint` `` (a quoted path) | `2 of 3` and `: worklist, pages --` |
+When the budget binds, T13 is cut first (same `except ci.Refuse` branch as T2).
 (The backslash in T7 is written with Edit or Write, never a heredoc: CLAUDE.md Worker duties.)
 
 ### N3 -- `dispatch.py new`: the rule on an amended statement after a spec reject (file: forge/tools/dispatch.py)
@@ -150,7 +153,7 @@ SPEC_RULES = (("Delegation and roles", ("A spec that changes the meaning of a fi
                                              "not to another fix round")))  # quoted, never restated: N3 row R9 guards the pieces
 ```
 New function `dispatch.py::spec_line(causes)` -> list of 0 or 1 lines: `n = sum(1 for c in causes if c == "spec")`; `n == 0` -> `[]`; else `section, pieces = SPEC_RULES[0 if n == 1 else 1]` and `[SPEC_LINE % (n, section, " ... ".join(pieces))]`.
-`dispatch.py::retry_lines` body: its return becomes `[<the existing retry: line>] + spec_line(causes) + retry_rule(root)`; signature unchanged; the existing `causes` list already drops tooling.
+`dispatch.py::retry_lines` body: its return becomes `[<the existing retry: line>] + retry_rule(root) + spec_line(causes)` (after the rule block: the existing line says "read the rule below", which is the evidence page's rule, so the COORDINATOR quote must not stand directly under it); signature unchanged; the existing `causes` list already drops tooling.
 Module docstring: extend the sentence starting "`new` of a task with earlier non-tooling rejects" with ", and after a reject of cause spec one `retry:` line quoting forge/COORDINATOR.md by section".
 
 Exact lines:
@@ -167,7 +170,7 @@ Edges decided:
 - the quoted pieces leave their section -> R9 fails in CI, never a stale quote printed silently.
 - a refused `new` shows no retry line: unchanged (a freshly issued id has no rejects).
 
-Test rows (extend `retry_run` and `test_retry_lines_on_reprepare` style; `want` is substrings, `unwanted` must be absent):
+Test rows (`want` is substrings, `unwanted` must be absent). R3-R7 are NOT new rows: their inputs already stand in the existing table of `test_retry_lines_on_reprepare` (rows (spec, capability), (tooling, tooling), (capability), (tooling, spec), (None, 7)); the builder adds the R-column strings to those five rows. New rows only for R1, R2, R8, in the same table; R10 is an index assert added to R2's row; R9 is its own function `test_spec_quotes_stand_in_coordinator`. The DoD's `-k retry or spec_quotes` selects all of them:
 | # | causes | want | unwanted |
 |---|---|---|---|
 | R1 | spec, spec | `retry: 2 of cause spec -- forge/COORDINATOR.md, Escalation and delegation: "After two rejects` | `Delegation and roles:` |
@@ -179,7 +182,7 @@ Test rows (extend `retry_run` and `test_retry_lines_on_reprepare` style; `want` 
 | R7 | None, "?" | `retry: 2 earlier` | `of cause spec` |
 | R8 | spec x3 | `retry: 3 of cause spec`, `Escalation and delegation` | -- |
 | R9 | `test_spec_quotes_stand_in_coordinator`: for each `(section, pieces)` of `dispatch.SPEC_RULES`, the text of `os.path.join(dispatch.ROOT, "forge/COORDINATOR.md")` between the line `## <section>` and the next line starting `## ` holds every piece | all hold |
-| R10 | spec (R2) | the spec line's index is after the `retry: 1 earlier` line and before the first `  ` rule line | -- |
+| R10 | spec (R2) | the spec line's index is after the last line starting `  ` (the rule block) | -- |
 
 ### N4 -- forge/mechanisms.json, row `"id": "forge/tools/dispatch.py"`
 
@@ -198,7 +201,8 @@ Test rows:
 
 | edge | decision | invariant |
 |---|---|---|
-| DoD with no backticked command | whole DoD text read (prepared wraps it) | I1 |
+| DoD with no backticked command | wrapped by prepared into one span, read | I1 |
+| DoD absent (`--dod` not given) | no span: every local job listed beside `missing: DoD`, exit 1 unchanged | I1 (T15) |
 | job named by tool path, not `ci.py --only` | named; base not judged (L-461WAS) | errs silent only there, named in 1.4 |
 | not_built row | never listed, not counted | ci.py runs built rows only |
 | role other than builder | owns decides, any role | one road (designer.md, One road) |
@@ -234,7 +238,7 @@ forge/calibration.md, pattern `calibration\.md`, 11 files: .claude/skills/boot-d
 
 forge/mechanisms.json, pattern `mechanisms\.json`, 7 files: .claude/agents/builder.md, factory/RULES.md, forge/COORDINATOR.md (rule text) -- unchanged; forge/tools/size_ratchet.py (owed: completeness of the six answers) -- unchanged, M2 checks it; forge/tests/test_budgets.py (fixtures) -- unchanged; forge/worklist.yaml (record) -- unchanged.
 
-Read-only dependency added: forge/tools/ci.py gains a reader (dispatch.py reads `load`, `LIST_REL`, `Refuse`; crap_ratchet.py reads the same three) -- a rename there reds T1/T2.
+Read-only dependency added: forge/COORDINATOR.md gains a code reader (dispatch.py::SPEC_RULES quotes two bullets of Escalation and delegation and Delegation and roles; R9 guards them): a later rewording or cut of those bullets reds forge/tests until SPEC_RULES changes in the same commit. forge/tools/ci.py gains a reader (dispatch.py reads `load`, `LIST_REL`, `Refuse`; crap_ratchet.py reads the same three) -- a rename there reds T1/T2.
 
 Blind spots (critic.md, plan gate):
 - transitive readers: retro.py reads `new` output through transcripts (`^refus`, `Exit code 2`) -- I1, I4; the Lead and the worker read the output -- two new line forms, prefixes `ci jobs` and `retry:`.
@@ -258,6 +262,8 @@ Blind spots (critic.md, plan gate):
 - the quotes are constants guarded by R9 instead of a live read of COORDINATOR.md: the sentences are 300-700 characters, a live read would print whole bullets.
 - `local` read as `r.get("local", True) is not False` beside ci.py: ci.py has no "runs locally" predicate apart from `skipped_here`, which mixes in the env.
 - the spec line prefix is `retry:` so it groups with the existing retry line.
+- the DoD shell split reuses `foreign_write().events` and `positional` (F9 of t-10322WAS): a third regex reader of DoD commands is not added; `wide` stays a regex over spans, as before.
+- the local predicate `r.get("local", True) is not False` restates the first term of ci.py::skipped_here; one predicate for both readers goes with the ci.py flag of L-461WAS (seam, F10 of t-10322WAS).
 
 ## 7. Contradictions and analogs (reported, not widened)
 - Brief item 3 says the amended statement "is read by a critic as a plan"; forge/COORDINATOR.md (Delegation and roles) scopes that to a spec that changes a meaning of a field, condition or gate. The line quotes the scope and does not widen it.
@@ -292,7 +298,11 @@ Trail: brief; spec_rejects_by_role.out and .py; dispatch.py (header, prepared, r
 
 ## 9. Lead rulings on the forks (15.12.2026, decided by the Lead, technical)
 
-- Q1: A. The printed command keeps the env prefix, the form CRAP_CLAUSE and pre-push use; the print is advice, not a DoD line, and `envs` (L-101) already warns when a DoD carries the prefix. The flag on ci.py (B) and its sibling on crap_ratchet.py belong with L-461WAS (tool defaults of the local gates), named there as the seam.
+- Q1: A. The printed command keeps the env prefix, the form CRAP_CLAUSE prints (pre-push sets the same variable in the child env, not as a prefix); the print is advice, not a DoD line, and `envs` (L-101) already warns when a DoD carries the prefix. The flag on ci.py (B) and its sibling on crap_ratchet.py belong with L-461WAS (tool defaults of the local gates), named there as the seam.
 - Q2: A. One cause reader (journal.scan); old cause-less lines read `?`.
 - Q3: A. Every role, as the existing retry line; the quoted words carry their own scope.
 - Q4: as recommended: no node now; reading 3 reads the 7 owns-too-narrow rejects against their dispatch's `readers:` lines (an item for the calibration-3 brief, written in L-460WAS's note).
+
+## 10. Round r1 (15.12.2026): the plan review t-10322WAS applied by the Lead
+
+Blocking F1 (absent DoD) fixed in N2 steps 4-5, T15, edges; F2 (third count mostly `critic` rejects) in 1.4 and N1 step 2; F3 seam written on L-461WAS; F4 rows folded into the existing table; F5 silent cases named in 1.4; F6 spec line after the rule block; F7 COORDINATOR.md reader named; F8 test function names bound to the DoD -k; F9 the shell split reuses foreign_write events and positional (CI_SEG and CI_ONLY dropped), row T16; F10 named as the L-461WAS seam. Fix diff: `git diff b2d29174 -- forge/specs/20261215-l460-spec-checks-draft.md`.
