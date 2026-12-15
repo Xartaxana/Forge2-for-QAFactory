@@ -21,7 +21,8 @@ line when the file holds one (EVIDENCE_SINCE: an older file never counted it); e
 git-hooks journal takes the file's `refuse (git hooks): k=n` pairs. A page read by a Bash command (cat, grep) is not
 counted, and the rule lines dispatch.py prints on a re-prepare are a delivery by code, not a read. A counter the closed event list cannot carry is not counted.
 Output is at most 40 lines: the counts block holds BLOCK_MAX lines, detail lines (named bad lines, per-task lines) are
-cut first with a marker, the totals never. The slug of ask_owner is the Lead's: a repeated question under a new slug
+cut first with a marker (CUT_FMT), the totals never; where `check` drops a host-local row it cuts the recount's detail lines
+again to the file's room, so the file's cut and marker are judged whole (L-457WAS). The slug of ask_owner is the Lead's: a repeated question under a new slug
 is not counted (residual).
 """
 import argparse
@@ -46,6 +47,9 @@ WINDOW = re.compile("^" + WINDOW_FMT.replace(" .. ", r" \.\. ?").replace("%s", r
 BEGIN, END = "<!-- retro:counts:begin -->", "<!-- retro:counts:end -->"
 OUT_MAX = 40
 BLOCK_MAX = OUT_MAX - 2  # write prints the path line, the block, the missing line: all inside 40
+DETAIL = "  "  # a detail line's indent (render): bad lines, per-task lines and the cut marker; recut and judged_here split on it
+CUT_FMT = DETAIL + "[cut: %d of %d detail lines]"  # the one carrier of the detail cut marker: render writes it, recut reads it (L-457WAS)
+CUT_RE = re.compile(re.escape(CUT_FMT).replace("%d", r"(\d+)"))
 ROLE = re.compile(r"role:(\S*)")
 SLUG = re.compile(r"q:(\S+)")
 # label, counter key (a key with a colon is a "by" breakdown: dispatch:<role>, refuse:<hook id>)
@@ -333,10 +337,10 @@ def render(c, retried, bad, git_none, status, no_tx=None):
             out.append("%s: %s" % (label, " ".join("%s=%d" % kv for kv in by) if by else total(c, key)))
     if no_tx:  # absent, not zero: the transcripts are the host's, not the journal's (t-9576 F6)
         out.append(no_tx)
-    details = ["  " + b for b in bad] + ["  task %s: %d" % kv for kv in sorted(retried.items())]
+    details = [DETAIL + b for b in bad] + [DETAIL + "task %s: %d" % kv for kv in sorted(retried.items())]
     room = BLOCK_MAX - len(out)
     if len(details) > room:
-        details = details[:room - 1] + ["  [cut: %d of %d detail lines]" % (len(details) - room + 1, len(details))]
+        details = details[:room - 1] + [CUT_FMT % (len(details) - room + 1, len(details))]
     return out + details
 
 
@@ -496,15 +500,39 @@ HOST_LOCAL = (("refuse (store tools)", tuple("refuse (%s)" % w for w in ("workli
               ("refuse (git hooks)", ("refuse (git hooks)",), "no git-hooks journal on this host", "refuse (git hooks): none journaled"))
 
 
+def recut(block, room):
+    """(block, unknown): the recount's lines with its detail lines cut as render cuts them for `room` detail lines (the file's
+    room), the total read from the recount's marker. A detail line the file shows past the recount's own cut cannot be
+    rebuilt on this host: it is None, and unknown counts them (L-457WAS)."""
+    head = [l for l in block if not l.startswith(DETAIL)]
+    shown = [l for l in block if l.startswith(DETAIL) and not CUT_RE.fullmatch(l)]
+    mark = [m for m in (CUT_RE.fullmatch(l) for l in block) if m]
+    total = int(mark[0].group(2)) if mark else len(shown)
+    keep = total if total <= room else max(room - 1, 0)
+    unknown = max(keep - len(shown), 0)
+    details = shown[:keep] + [None] * unknown
+    if total > room:
+        details.append(CUT_FMT % (total - keep, total))
+    return head + details, unknown
+
+
 def judged_here(actual, block):
     """(actual, block, notes) without the lines this host cannot recount: when the recount carries a host-absent marker and the
-    file's lines of that counter differ, both sides drop them and a `not judged here` note says so (t-9576 F6, exit stays 0)."""
-    notes = []
+    file's lines of that counter differ, both sides drop them and a `not judged here` note says so (t-9576 F6, exit stays 0).
+    After a drop the recount's detail lines are cut again to the file's room, counted before the drop as render counts it, so
+    the file's cut is judged whole, marker included; a detail line past the recount's own cut takes the file's line, and a
+    note names how many (L-457WAS)."""
+    notes, room = [], BLOCK_MAX - len([l for l in actual if not l.startswith(DETAIL)])
     for label, labels, why, marker in HOST_LOCAL:
         mine = lambda ls: [l for l in ls if l == marker or l.split(":", 1)[0] in labels]  # noqa: E731
         if marker in block and mine(actual) != mine(block):
             actual, block = [l for l in actual if l not in mine(actual)], [l for l in block if l not in mine(block)]
             notes.append("not judged here: %s (%s)" % (label, why))
+    if notes:
+        block, unknown = recut(block, room)
+        block = [actual[i] if l is None and i < len(actual) else l for i, l in enumerate(block)]
+        if unknown:
+            notes.append("not judged here: %d detail lines past the recount's cut" % unknown)
     return actual, block, notes
 
 
