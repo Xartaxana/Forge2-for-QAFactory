@@ -1,4 +1,4 @@
-// card: C1-8
+// card: C1-8, C3-2, C4-14
 
 // Command factory runs the tools shipped with the QA factory.
 package main
@@ -10,34 +10,54 @@ import (
 	"path/filepath"
 	"slices"
 
+	hostadapter "factory/tools/host_adapter"
+	"factory/tools/install"
+	"factory/tools/journal"
+	"factory/tools/knowledge"
+	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
 )
+
+// stderr takes every refusal and usage line: stdout carries command output
+// only, because callers parse it (g4 finding 12, RULES Contracts).
+var stderr io.Writer = os.Stderr
 
 type command struct {
 	name  string
 	usage string
 	run   func(string, []string, io.Writer) int
+	check func([]string) error // the tool's own parser of the arguments; never nil, runs before any project opens
 }
+
+const pagesUsage = "pages_check [--write-how-checked]"
 
 func commands() []command {
 	return []command{
-		{"version", "version", version},
-		{"pages_check", "pages_check [--write-how-checked]", checkPages},
+		{"version", "version", version, checkVersion},
+		{"pages_check", pagesUsage, checkPages, checkPagesArgs},
+		{"install", install.Usage, installPackage, install.CheckArgs},
+		{"host_adapter", hostadapter.Usage, adapter, hostadapter.CheckArgs},
+		{"knowledge", knowledge.Usage, project(knowledge.Run, false), knowledge.CheckArgs},
+		{"journal", journal.Usage, project(journal.Run, true), journal.CheckArgs},
 	}
+}
+
+func checkPagesArgs(args []string) error {
+	if len(args) != 0 && !slices.Equal(args, []string{"--write-how-checked"}) {
+		return local.Usage("expected no arguments or --write-how-checked", pagesUsage)
+	}
+	return nil
 }
 
 func checkPages(root string, args []string, out io.Writer) int {
-	write := slices.Equal(args, []string{"--write-how-checked"})
-	if !write && len(args) != 0 {
-		return usage(out)
-	}
-	return pagescheck.Run(root, write, out)
+	return pagescheck.Run(root, len(args) == 1, out, stderr)
 }
 
-func usage(out io.Writer) int {
+// usage prints the table of commands: an empty or unknown first word.
+func usage() int {
 	for _, c := range commands() {
-		if _, err := fmt.Fprintln(out, "usage: factory", c.usage); err != nil {
-			return 2
+		if _, err := fmt.Fprintln(stderr, "usage: factory", c.usage); err != nil {
+			break
 		}
 	}
 	return 2
@@ -46,10 +66,13 @@ func usage(out io.Writer) int {
 func run(root string, args []string, out io.Writer) int {
 	for _, c := range commands() {
 		if len(args) > 0 && args[0] == c.name {
+			if err := c.check(args[1:]); err != nil {
+				return report(err, nil)
+			}
 			return c.run(root, args[1:], out)
 		}
 	}
-	return usage(out)
+	return usage()
 }
 
 // Installed tools read their own package even when called from another project.

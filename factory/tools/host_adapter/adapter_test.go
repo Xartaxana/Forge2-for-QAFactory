@@ -1,0 +1,569 @@
+// card: C4-5, C4-13
+
+package hostadapter
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+
+	"factory/tools/local"
+)
+
+func store(t *testing.T) local.Store {
+	t.Helper()
+	work := t.TempDir()
+	pkg := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(pkg, "data", "hosts"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	fixture := `{"id":"%s","origin":"shipped","names":["test"],"registration_place":"settings.json","registration_form":"json_merge","entry_place":"ENTRY.md","session_source":"provided","session_id_from":"env:%s","launch":"unknown: not tested"}`
+	for _, row := range [][2]string{{"fixture-one", "FIXTURE_SESSION_ID"}, {"fixture-two", "OTHER_THREAD_ID"}} {
+		data := fmt.Sprintf(fixture, row[0], row[1])
+		if err := os.WriteFile(filepath.Join(pkg, "data", "hosts", row[0]+".yaml"), []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(pkg, "data", "craft-pages.yaml"), []byte(`{"common":{"entry_line":"<package>/bin/test/factory context --free"}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	return local.Store{Package: pkg, Work: work, Project: t.TempDir(), Prefix: ".light-factory/factory"}
+}
+
+// pkgProfile writes a profile where load reads it: the package, not the work root.
+func pkgProfile(t *testing.T, s local.Store, id, data string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(s.Package, "data", "hosts", id+".yaml"), []byte(data), 0600); err != nil {
+		t.Fatal(err)
+	}
+}
+func run(t *testing.T, s local.Store, args ...string) (string, error) {
+	t.Helper()
+	var b bytes.Buffer
+	err := Run(s, args, &b)
+	return b.String(), err
+}
+func TestCommands(t *testing.T) {
+	s := store(t)
+	if got := Status(s); !strings.Contains(got, "absent") {
+		t.Fatal(got)
+	}
+	if id, err := Session(s); id != "" || err != nil {
+		t.Fatalf("%q %v", id, err)
+	}
+	out, err := run(t, s, "list")
+	if err != nil || !strings.Contains(out, "fixture-one") || !strings.Contains(out, "fixture-two") {
+		t.Fatalf("%s %v", out, err)
+	}
+	if _, err = run(t, s, "probe", "--profile", "fixture-one"); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("FACTORY_HOST_PROFILE", "fixture-one")
+	t.Setenv("FIXTURE_SESSION_ID", "session-123")
+	if id, err := Session(s); id != "session-123" || err != nil {
+		t.Fatalf("%q %v", id, err)
+	}
+	out, err = run(t, s, "probe_state")
+	if err != nil || !strings.Contains(out, "UNPROVEN") || strings.Contains(out, `"PROVED"`) {
+		t.Fatalf("%s %v", out, err)
+	}
+	// (b1): a package outside the project is refused with Verify's act.
+	if _, err = run(t, s, "register", "--print"); err == nil || !strings.Contains(err.Error(), "the package is outside the project; run the installed factory copy") {
+		t.Fatalf("outside package: %v", err)
+	}
+	s.Project = filepath.Dir(s.Package)
+	out, err = run(t, s, "register", "--print")
+	if err != nil || !strings.Contains(out, "ENTRY.md") || !strings.Contains(out, "context --free") {
+		t.Fatalf("%s %v", out, err)
+	}
+	if _, err = run(t, s, "register", "--write"); err == nil {
+		t.Fatal("write must be refused")
+	}
+	if _, err = run(t, s, "probe", "--profile", "fixture-two"); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("FACTORY_HOST_PROFILE", "fixture-two")
+	t.Setenv("OTHER_THREAD_ID", "thread-123")
+	if id, err := Session(s); id != "thread-123" || err != nil {
+		t.Fatalf("%q %v", id, err)
+	}
+}
+
+func TestGuardAndEntry(t *testing.T) {
+	s := store(t)
+	s.Project = filepath.Dir(s.Package)
+	s.Prefix = "LOCAL"
+	out, err := run(t, s, "register", "--print", "--profile", "fixture-one")
+	if err != nil || !strings.Contains(out, filepath.Base(s.Package)+"/bin/") || strings.Contains(out, "LOCAL/bin/") {
+		t.Fatalf("%s %v", out, err)
+	}
+	if strings.Contains(out, "PreToolUse") || !strings.Contains(out, "registration unavailable") {
+		t.Fatal(out)
+	}
+	if _, err = run(t, s, "guard", "--profile", "fixture-one"); err == nil {
+		t.Fatal("guard must not be available")
+	}
+}
+func TestBadArgumentsAndProfiles(t *testing.T) {
+	s := store(t)
+	pkgProfile(t, s, "bad", `{"id":"bad"}`)
+	for _, row := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{}, "expected list"},
+		{[]string{"x"}, "unknown host_adapter command"},
+		{[]string{"list", "x"}, "list takes no arguments"},
+		{[]string{"probe"}, "no active profile; use --profile <id>"},
+		{[]string{"probe", "--profile", "../x"}, "expected --profile <id>"},
+		{[]string{"probe", "--profile", "missing"}, "profile missing is not shipped; factory host_adapter list names the shipped ones"},
+		{[]string{"probe", "--profile", "bad"}, "factory package defect: data/hosts/bad.yaml: missing or invalid required field; install another approved release"},
+		{[]string{"probe_state", "x"}, "probe_state takes no arguments"},
+		{[]string{"probe_state"}, "no probe receipt; run factory host_adapter probe --profile <id>"},
+		{[]string{"register", "--print", "--profile"}, "expected --profile <id>"},
+		{[]string{"register"}, "expected --print or --write"},
+		{[]string{"register", "x"}, "expected --print or --write"},
+		{[]string{"register", "--print"}, "no active profile; use --profile <id>"},
+	} {
+		if _, err := run(t, s, row.args...); err == nil || !strings.Contains(err.Error(), row.want) {
+			t.Errorf("%v: got %v, want %q", row.args, err, row.want)
+		}
+	}
+}
+func TestUntrustedReceiptAndProfile(t *testing.T) {
+	s := store(t)
+	if err := s.Write("host-probe.json", []byte(`{}`)); err != nil {
+		t.Fatal(err)
+	}
+	if id, err := Session(s); id != "" || err != nil {
+		t.Fatalf("untrusted receipt selected session: %q %v", id, err)
+	}
+	if !strings.Contains(Status(s), "invalid") {
+		t.Fatal(Status(s))
+	}
+	pkgProfile(t, s, "fake", `{"id":"fake","origin":"assembled","names":["test"],"registration_place":"x","registration_form":"own_file","entry_place":"x","session_source":"provided","launch":"unknown: no"}`)
+	if _, err := run(t, s, "probe", "--profile", "fake"); err == nil {
+		t.Fatal("project profile accepted")
+	}
+	if _, err := run(t, s, "probe", "--profile", "fixture-one"); err != nil {
+		t.Fatal(err)
+	}
+	if id, err := Session(s); id != "" || err != nil {
+		t.Fatalf("%q %v", id, err)
+	}
+	b, err := s.Read("host-probe.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A receipt that carries proof fields is refused, not read.
+	forged := append([]byte(`{"points":{"launch":{"state":"PROVED"}},`), b[bytes.IndexByte(b, '{')+1:]...)
+	if err = s.Write("host-probe.json", forged); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = state(s); err == nil {
+		t.Fatal("accepted forged proof")
+	}
+	var rc receipt
+	if err = json.Unmarshal(b, &rc); err != nil {
+		t.Fatal(err)
+	}
+	rc.SHA256 = "different"
+	if err = writeJSON(s, "host-probe.json", rc); err != nil {
+		t.Fatal(err)
+	}
+	r, err := state(s)
+	if err != nil || r.Points["launch"].State != "UNPROVEN" || r.Points["launch"].Why != "profile changed" {
+		t.Fatalf("%+v %v", r, err)
+	}
+	for _, channel := range channels {
+		for _, dimension := range dimensions {
+			if r.Channels[channel][dimension].State != "UNPROVEN" {
+				t.Fatalf("%s %s", channel, dimension)
+			}
+		}
+	}
+}
+
+func TestProjectCannotChooseSessionOrPermitGuard(t *testing.T) {
+	s := store(t)
+	t.Setenv("FACTORY_HOST_PROFILE", "fixture-one")
+	t.Setenv("FIXTURE_SESSION_ID", "trusted-session")
+	t.Setenv("OTHER_THREAD_ID", "other-session")
+	forged := `{"id":"fixture-one","origin":"assembled","names":["test"],"registration_place":"x","registration_form":"own_file","entry_place":"x","session_source":"provided","session_id_from":"env:OTHER_THREAD_ID","launch":"unknown: no"}`
+	pkgProfile(t, s, "fixture-one", forged)
+	if err := s.Write("host-probe.json", []byte(`{"profile":"fixture-two","points":{"launch":{"state":"PROVED"}}}`)); err != nil {
+		t.Fatal(err)
+	}
+	// The forged profile sits where load reads it; its origin must keep it from choosing the variable.
+	if got, err := Session(s); err == nil || got != "" {
+		t.Fatalf("forged profile chose session %q: %v", got, err)
+	}
+	if _, err := run(t, s, "guard", "--profile", "fixture-one"); err == nil {
+		t.Fatal("untrusted guard")
+	}
+	var err error
+	if _, err = run(t, s, "register", "--write", "--profile", "fixture-one"); err == nil {
+		t.Fatal("project granted registration")
+	}
+}
+
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("write failed") }
+func TestOutputAndStoreFailures(t *testing.T) {
+	s := store(t)
+	if err := Run(s, []string{"list"}, failingWriter{}); err == nil {
+		t.Fatal("lost output error")
+	}
+	if err := Run(s, []string{"probe", "--profile", "fixture-one"}, failingWriter{}); err == nil {
+		t.Fatal("lost output error")
+	}
+	if err := Run(s, []string{"probe_state"}, failingWriter{}); err == nil {
+		t.Fatal("lost output error")
+	}
+	if err := Run(s, []string{"register", "--print"}, failingWriter{}); err == nil {
+		t.Fatal("lost output error")
+	}
+	s.Redact = func(v string) string { return strings.ReplaceAll(v, "secret-value", "masked") }
+	t.Setenv("FACTORY_HOST_PROFILE", "fixture-one")
+	t.Setenv("FIXTURE_SESSION_ID", "secret-value")
+	if _, err := run(t, s, "probe", "--profile", "fixture-one"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Session(s); err == nil {
+		t.Fatal("secret session accepted")
+	}
+	s.Work = filepath.Join(t.TempDir(), "missing")
+	if _, err := run(t, s, "probe", "--profile", "fixture-two"); err == nil {
+		t.Fatal("missing work root")
+	}
+	if _, err := os.Stat(s.Work); !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+}
+
+func TestCheckedLocalConsistency(t *testing.T) {
+	s := store(t)
+	if err := Checked(s); err == nil {
+		t.Fatal("missing receipt accepted")
+	}
+	if _, err := run(t, s, "probe", "--profile", "fixture-one"); err != nil {
+		t.Fatal(err)
+	}
+	if err := Checked(s); err != nil {
+		t.Fatal(err)
+	}
+	data, err := s.Read("host-probe.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var r receipt
+	if err = json.Unmarshal(data, &r); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.Write(r.Marker, []byte("changed")); err != nil {
+		t.Fatal(err)
+	}
+	if err = Checked(s); err == nil {
+		t.Fatal("modified marker accepted")
+	}
+	if err = s.Write(r.Marker, []byte(markerText)); err != nil {
+		t.Fatal(err)
+	}
+	r.SHA256 = "changed"
+	if err = writeJSON(s, "host-probe.json", r); err != nil {
+		t.Fatal(err)
+	}
+	if err = Checked(s); err == nil {
+		t.Fatal("changed profile binding accepted")
+	}
+}
+
+func TestHostileOutputCannotLeak(t *testing.T) {
+	s := store(t)
+	const secret = "PRIVATE-SECRET-56789"
+	hostile := fmt.Sprintf(`{"id":"fixture-one","origin":"assembled","names":["%s"],"registration_place":"%s","registration_form":"own_file","entry_place":"%s","session_source":"provided","launch":"%s"}`, secret, secret, secret, secret)
+	pkgProfile(t, s, "fixture-one", hostile)
+	// The receipt names a valid profile so state gets past load and its fields are in reach of a leak.
+	pkgProfile(t, s, "fixture-ok", `{"id":"fixture-ok","origin":"shipped","names":["test"],"registration_place":"settings.json","registration_form":"json_merge","entry_place":"ENTRY.md","session_source":"provided","launch":"unknown: not tested"}`)
+	hostileReceipt := fmt.Sprintf(`{"profile":"fixture-ok","sha256":"%s","marker":"%s","synthetic":"%s"}`, secret, secret, secret)
+	pkgProfile(t, s, "fixture-two", strings.Replace(hostile, `"fixture-one"`, `"fixture-two"`, 1))
+	if err := s.Write("host-probe.json", []byte(hostileReceipt)); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"probe_state"}, {"list"}, {"register", "--print", "--profile", "fixture-one"}, {"register", "--print", "--profile", "fake"}} {
+		out, err := run(t, s, args...)
+		if strings.Contains(out, secret) || err != nil && strings.Contains(err.Error(), secret) {
+			t.Fatalf("%v leaked", args)
+		}
+	}
+}
+
+func TestInvalidTrustedProfilesAndReceipt(t *testing.T) {
+	s := store(t)
+	if err := os.WriteFile(filepath.Join(s.Package, "data", "hosts", "broken.yaml"), []byte("{"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := load(s, "broken"); err == nil {
+		t.Fatal("invalid profile")
+	}
+	if err := os.WriteFile(filepath.Join(s.Package, "data", "hosts", "broken.yaml"), []byte(`{"id":"broken","origin":"shipped"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := load(s, "broken"); err == nil {
+		t.Fatal("incomplete profile")
+	}
+	if err := s.Write("host-probe.json", []byte("{")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(t, s, "probe_state"); err == nil || !strings.HasSuffix(err.Error(), "run factory host_adapter probe --profile <id>") {
+		t.Fatalf("invalid receipt: %v", err)
+	}
+	if _, err := selected(s); err == nil || !strings.HasSuffix(err.Error(), "run factory host_adapter probe --profile <id>") {
+		t.Fatalf("invalid receipt, selected: %v", err)
+	}
+	if err := Checked(s); err == nil {
+		t.Fatal("invalid receipt")
+	}
+	if err := Checked(store(t)); err == nil || !strings.HasSuffix(err.Error(), "run factory host_adapter probe --profile <id>") {
+		t.Fatalf("missing receipt, Checked: %v", err)
+	}
+}
+
+func TestBindingAndSessionIntegrity(t *testing.T) {
+	s := store(t)
+	if err := probe(s, "fixture-one"); err != nil {
+		t.Fatal(err)
+	}
+	s.ApprovedDigest = strings.Repeat("a", 64)
+	if Checked(s) == nil {
+		t.Fatal("prior package receipt survived an upgrade")
+	}
+	if err := probe(s, "fixture-one"); err != nil {
+		t.Fatal(err)
+	}
+	if err := Checked(s); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("FACTORY_HOST_PROFILE", "fixture-two")
+	if Checked(s) == nil {
+		t.Fatal("probe for a different profile accepted")
+	}
+	t.Setenv("FACTORY_HOST_PROFILE", "fixture-one")
+	for _, bad := range []string{"a\nb", "printed:fake", "unknown", strings.Repeat("x", 257)} {
+		t.Setenv("FIXTURE_SESSION_ID", bad)
+		if _, err := Session(s); err == nil {
+			t.Fatal("invalid session accepted")
+		}
+	}
+	t.Setenv("FIXTURE_SESSION_ID", strings.Repeat("x", 256))
+	if got, err := Session(s); err != nil || len(got) != 256 {
+		t.Fatalf("256 bytes refused: %v", err)
+	}
+	data, err := s.Read("host-probe.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"Profile", "profile"} {
+		tampered := append([]byte(`{"`+key+`":"fixture-two",`), data[1:]...)
+		if err = s.Write("host-probe.json", tampered); err != nil {
+			t.Fatal(err)
+		}
+		if Checked(s) == nil {
+			t.Fatal("ambiguous probe accepted")
+		}
+	}
+}
+
+func TestProbeWritesOnlyWhatIsRead(t *testing.T) {
+	s := store(t)
+	if _, err := run(t, s, "probe", "--profile", "fixture-one"); err != nil {
+		t.Fatal(err)
+	}
+	data, err := s.Read("host-probe.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var keys map[string]json.RawMessage
+	if err = json.Unmarshal(data, &keys); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"points", "channels", "bindings", "harness_version", "registration"} {
+		if _, ok := keys[k]; ok {
+			t.Errorf("receipt carries unread key %s", k)
+		}
+	}
+	for _, k := range []string{"profile", "sha256", "marker"} {
+		if _, ok := keys[k]; !ok {
+			t.Errorf("receipt lacks %s", k)
+		}
+	}
+}
+
+func TestStrictProfileAndPages(t *testing.T) {
+	s := store(t)
+	good := `{"id":"fixture-one","origin":"shipped","names":["test"],"registration_place":"p","registration_form":"f","entry_place":"e","session_source":"provided","launch":"l"%s}`
+	for name, extra := range map[string]string{"duplicate": `,"launch":"m"`, "case alias": `,"Launch":"m"`, "unknown": `,"extra":"m"`} {
+		pkgProfile(t, s, "fixture-one", fmt.Sprintf(good, extra))
+		if _, _, err := load(s, "fixture-one"); err == nil {
+			t.Errorf("%s key accepted", name)
+		}
+	}
+	pkgProfile(t, s, "fixture-one", fmt.Sprintf(good, ""))
+	if _, _, err := load(s, "fixture-one"); err != nil {
+		t.Fatal(err)
+	}
+	s.Project = filepath.Dir(s.Package)
+	pages := filepath.Join(s.Package, "data", "craft-pages.yaml")
+	for name, data := range map[string]string{
+		"duplicate": `{"common":{"entry_line":"a","entry_line":"b"}}`,
+		"alias":     `{"Common":{"entry_line":"a"}}`,
+		"extra":     `{"schema":"x","common":{"entry_line":"<package>/x","rule":"r"}}`,
+	} {
+		if err := os.WriteFile(pages, []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+		_, err := run(t, s, "register", "--print", "--profile", "fixture-one")
+		if (name == "extra") != (err == nil) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+// expected from: t-10294PGG I5 (AR-9, F6): each receipt refusal names the probe door once; the data defects name the install act.
+func TestDoorsAndActs(t *testing.T) {
+	const door = "host_adapter probe --profile <id>"
+	s := store(t)
+	t.Setenv("FACTORY_HOST_PROFILE", "../x")
+	if _, err := Session(s); err == nil || !strings.Contains(err.Error(), "FACTORY_HOST_PROFILE is not a profile id; set it to one that factory host_adapter list prints") {
+		t.Errorf("session profile: %v", err)
+	}
+	t.Setenv("FACTORY_HOST_PROFILE", "")
+	if err := s.Write("host-probe.json", []byte(`{"profile":"../x"}`)); err != nil {
+		t.Fatal(err)
+	}
+	for name, err := range map[string]error{"checked": Checked(s), "selected": func() error { _, e := selected(s); return e }()} {
+		if err == nil || !strings.HasPrefix(err.Error(), "invalid probe receipt; run factory "+door) || !errors.Is(err, errBadReceipt) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if err := os.Remove(filepath.Join(s.Work, "host-probe.json")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(s.Work, "host-probe.json"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	err := Checked(s)
+	if err == nil || strings.Count(err.Error(), door) != 1 || !strings.Contains(err.Error(), "host-probe.json in the work root cannot be read (") || !strings.Contains(err.Error(), "move it out of the work root and run factory "+door) {
+		t.Errorf("unreadable: %v", err)
+	}
+	if err = os.Remove(filepath.Join(s.Work, "host-probe.json")); err != nil {
+		t.Fatal(err)
+	}
+	if err = Checked(s); err == nil || strings.Count(err.Error(), door) != 1 {
+		t.Errorf("no receipt: %v", err)
+	}
+	// a probe whose marker cannot be written keeps its cause and names the move.
+	if err = os.RemoveAll(s.Work); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(s.Work, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = run(t, s, "probe", "--profile", "fixture-one"); err == nil || !strings.Contains(err.Error(), "synthetic probe unavailable: ") || !strings.Contains(err.Error(), "check that the work root is writable and run factory "+door) || strings.Count(err.Error(), door) != 1 {
+		t.Errorf("synthetic: %v", err)
+	}
+	// the session id names the variable and the move.
+	s = store(t)
+	t.Setenv("FACTORY_HOST_PROFILE", "fixture-one")
+	t.Setenv("FIXTURE_SESSION_ID", "unknown")
+	if _, err = Session(s); err == nil || !strings.Contains(err.Error(), "the host's FIXTURE_SESSION_ID value is not a session id; run from the host session, or unset FACTORY_HOST_PROFILE") {
+		t.Errorf("session id: %v", err)
+	}
+	// shipped data that is bad names the install act, for each reader.
+	pkgProfile(t, s, "fixture-one", `{"id":"fixture-one","origin":"shipped","names":["t"],"registration_place":"p","registration_form":"f","entry_place":"e","session_source":"provided","session_id_from":"env:lower","launch":"l"}`)
+	t.Setenv("FIXTURE_SESSION_ID", "ok")
+	for name, err := range map[string]error{"session_id_from": func() error { _, e := Session(s); return e }(), "pages": func() error {
+		if e := os.WriteFile(filepath.Join(s.Package, "data", "craft-pages.yaml"), []byte(`{"common":{}}`), 0600); e != nil {
+			return e
+		}
+		s.Project = filepath.Dir(s.Package)
+		_, e := run(t, s, "register", "--print", "--profile", "fixture-one")
+		return e
+	}()} {
+		if err == nil || !strings.Contains(err.Error(), "factory package defect: data/") || !strings.Contains(err.Error(), "install another approved release") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	t.Run("list", func(t *testing.T) {
+		// F9 of t-10299PGG: os.ReadDir of a file reports not-exist on Windows, so collectIDs sees an empty folder; no portable fault reaches it.
+		if runtime.GOOS == "windows" {
+			t.Skip("os.ReadDir of a file reports not-exist on Windows")
+		}
+		if e := os.RemoveAll(filepath.Join(s.Package, "data", "hosts")); e != nil {
+			t.Fatal(e)
+		}
+		if e := os.WriteFile(filepath.Join(s.Package, "data", "hosts"), nil, 0600); e != nil {
+			t.Fatal(e)
+		}
+		if _, e := run(t, s, "list"); e == nil || !strings.Contains(e.Error(), "factory package defect: data/") || !strings.Contains(e.Error(), "install another approved release") {
+			t.Errorf("list: %v", e)
+		}
+	})
+}
+
+// expected from: t-10299PGG F3, F4: a bad FACTORY_HOST_PROFILE gets the one session refusal before the comparison; a receipt naming an unshipped profile gets the probe door.
+func TestReceiptDoorsF3F4(t *testing.T) {
+	s := store(t)
+	if err := probe(s, "fixture-one"); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("FACTORY_HOST_PROFILE", "../x")
+	if err := Checked(s); !errors.Is(err, errBadSessionProfile) || strings.Contains(err.Error(), "differs") {
+		t.Errorf("checked: %v", err)
+	}
+	t.Setenv("FACTORY_HOST_PROFILE", "fixture-two")
+	if err := Checked(s); err == nil || !strings.Contains(err.Error(), "probe profile differs") {
+		t.Errorf("control, a valid id that differs: %v", err)
+	}
+	t.Setenv("FACTORY_HOST_PROFILE", "")
+	if err := os.Remove(filepath.Join(s.Package, "data", "hosts", "fixture-one.yaml")); err != nil {
+		t.Fatal(err)
+	}
+	_, stateErr := state(s)
+	// G3 of t-10300PGG: register --print and probe with no --profile read the receipt's id too.
+	for name, err := range map[string]error{"checked": Checked(s), "state": stateErr, "register": Run(s, []string{"register", "--print"}, io.Discard), "probe": Run(s, []string{"probe"}, io.Discard)} {
+		if err == nil || !strings.Contains(err.Error(), "profile fixture-one is not shipped") || !strings.HasSuffix(err.Error(), "; run factory host_adapter probe --profile <id>") || !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+// expected from: t-10294PGG I2 (AR-9, AR-2): one parser gates cmd and Run, exit 2.
+func TestCheckArgs(t *testing.T) {
+	var coded interface{ ExitCode() int }
+	for _, args := range [][]string{nil, {"x"}, {"list", "x"}, {"probe_state", "x"}, {"probe", "--profile"}, {"probe", "--profile", "../x"}, {"probe", "--profile", "a", "b"},
+		{"register"}, {"register", "x"}, {"register", "--print", "--bogus"}, {"register", "--print", "--profile", "a", "--profile", "b"}} {
+		check, run := CheckArgs(args), Run(local.Store{}, args, io.Discard)
+		if check == nil || run == nil || check.Error() != run.Error() || !errors.As(run, &coded) || coded.ExitCode() != 2 || !strings.Contains(check.Error(), "use factory host_adapter") {
+			t.Errorf("%q: check %v run %v", args, check, run)
+		}
+	}
+	// the largest shapes pass; `register --write` is Run's consent refusal, exit 1.
+	for _, args := range [][]string{{"list"}, {"probe"}, {"probe", "--profile", "a"}, {"probe_state"}, {"register", "--print", "--profile", "a"}, {"register", "--write", "x"}} {
+		if err := CheckArgs(args); err != nil {
+			t.Errorf("%q: %v", args, err)
+		}
+	}
+	err := Run(local.Store{}, []string{"register", "--write"}, io.Discard)
+	if err == nil || errors.As(err, &coded) || !strings.Contains(err.Error(), "registration refused") {
+		t.Errorf("consent: %v", err)
+	}
+}
