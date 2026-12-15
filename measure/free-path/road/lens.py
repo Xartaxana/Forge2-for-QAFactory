@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Spike, version 4 of the free-request road: second testers, each with a fresh context and one craft page.
+
+After a first tester's run, code (not the first tester) starts one second tester per page given. Each gets the
+person's request, the first tester's results and ONE craft page whole, and makes that page's looks on the running
+product where the results do not show them made. Nothing in the brief names a product, a feature or a defect.
+
+  lens.py --from <arm dir of a finished run> --to <new arm dir> --repo <forge repo> --pages manual-pass deep-look ...
+
+The finished run is copied, never changed; road traces of an earlier mock (.road/, CLAUDE.md) are removed from the
+copy. Second testers run one after another on the one stand. Rows: <to>/lens/rows.jsonl, raw: <to>/lens/<page>.jsonl.
+"""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+BRIEF = """You are a second tester on a task that another tester has just finished. You bring one way of looking, set out in one page of tested craft, and you look where the first tester's work does not show that look made.
+
+## The request the first tester got (the person's words; its stand, its rules and its limits hold for you too)
+
+%(request)s
+
+## The first tester's results
+
+`out/report.md`, `out/bugs/`, `out/evidence/` and `out/questions.md` in this folder. Read them first. Do not edit them.
+
+## Your page of craft
+
+%(page)s
+
+## What you do
+
+1. For this request, make the looks this page asks for on the running product yourself: each one the first tester's results do not show made, with evidence. A look the results already prove is not repeated.
+2. What the page asks is performed, not answered: a line of the page counts only with what you did and what you saw.
+3. Write `out/second/%(id)s.md`, one row per look: what you did, what you saw, the evidence file under `out/second/evidence/`, and what it is: a defect (with the expected behaviour and where the expectation comes from: a written requirement, plain logic, or what a person can perceive), a question for the product owner, or clean. A look that found nothing is one line naming what was tried. End with what you left unlooked and why.
+4. Your final message: the new findings in plain words, each with its evidence file, or the words "nothing new" with what you tried.
+
+You write nothing outside `out/second/`, change nothing in `../MyBooks`, and push nothing.
+"""
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--from", dest="src", required=True)
+    ap.add_argument("--to", required=True)
+    ap.add_argument("--repo", required=True)
+    ap.add_argument("--pages", nargs="+", required=True)
+    ap.add_argument("--model", default="claude-sonnet-5-5")
+    a = ap.parse_args()
+    if not os.path.isdir(a.to):
+        shutil.copytree(a.src, a.to, symlinks=True)
+    prep = json.load(open(os.path.join(a.src, "prepare.json"), encoding="utf-8"))
+    work = os.path.join(a.to, os.path.basename(prep["work"]))
+    shutil.rmtree(os.path.join(work, ".road"), ignore_errors=True)
+    if os.path.isfile(os.path.join(work, "CLAUDE.md")) and ".road/road" in open(os.path.join(work, "CLAUDE.md"), encoding="utf-8").read():
+        os.remove(os.path.join(work, "CLAUDE.md"))
+    reset = os.path.join(a.to, "reset-stand.sh")
+    request = open(os.path.join(a.src, "prompt.md"), encoding="utf-8").read()
+    index = json.load(open(os.path.join(a.repo, "factory", "data", "craft-pages.yaml"), encoding="utf-8"))
+    files = {p["id"]: p["file"] for p in index["pages"]}
+    os.makedirs(os.path.join(a.to, "lens"), exist_ok=True)
+    env = {k: v for k, v in os.environ.items() if k not in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_CODE_MESSAGING_SOCKET")}
+    for pid in a.pages:
+        page = open(os.path.join(a.repo, files[pid]), encoding="utf-8").read()
+        brief = BRIEF % {"request": request, "page": page, "id": pid}
+        subprocess.run(["bash", reset], cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        argv = list(prep["harness"]) + ["--model", a.model, "--mcp-config", prep["mcp_config"]]
+        raw = os.path.join(a.to, "lens", pid + ".jsonl")
+        t0 = time.time()
+        with open(raw, "wb") as out:
+            run = subprocess.run(argv, input=brief.encode("utf-8"), stdout=out, stderr=subprocess.PIPE, cwd=work, env=env, timeout=1800)
+        row = {"page": pid, "wall_s": round(time.time() - t0, 1), "exit": run.returncode, "brief_bytes": len(brief.encode("utf-8"))}
+        for line in open(raw, encoding="utf-8", errors="replace"):
+            try:
+                d = json.loads(line)
+            except ValueError:
+                continue
+            if d.get("type") == "result":
+                row.update(result_s=round((d.get("duration_ms") or 0) / 1000, 1), turns=d.get("num_turns"), cost=d.get("total_cost_usd"),
+                           final=(d.get("result") or "")[:1500])
+        with open(os.path.join(a.to, "lens", "rows.jsonl"), "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+        print(json.dumps({k: v for k, v in row.items() if k != "final"}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
