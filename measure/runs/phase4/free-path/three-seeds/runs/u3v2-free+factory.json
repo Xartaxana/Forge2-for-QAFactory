@@ -1,0 +1,75 @@
+{
+ "run": "u3v2",
+ "arm": "free+factory",
+ "mode": "comparison",
+ "fingerprint": {
+  "mode": "comparison",
+  "model": "claude-sonnet-5-5",
+  "prompt": "7336f38d6e0f6c402ff5b7376524f6e0a3a19465faf213937cd73420c178730b",
+  "answers": "dff6490b497def7071d8c243208036a0579e418c76cddc76bae469ccfbf673e4",
+  "truth_version": null,
+  "seed": "51708a9fa730017b990358d611abe99816a6cac0ef289f581d5a9f9bc952acff",
+  "source_commits": {
+   "MyBooks": "a25b0801669b97d76f96f5a981fdc9ad4525d63d",
+   "test-automation-framework": "d33d6194e0ad497e12a7a264f1d2e4933d78c712"
+  },
+  "skills": "kept",
+  "path": "free",
+  "package": "57430c9963e3bb343bc54f4cfaa1da81c2383509a89a4690a52146d9ea85d2e9",
+  "entry_line": "eb43006c7900cb73d2eacef42d17198a7b2b44dd1f36aa166c5c0b464f291e47",
+  "knowledge": "472ab81fd6348b3d0f573f7143d9505461ed53f541a15af87e7dc7e135422e2b"
+ },
+ "start": "2026-12-15T16:40:03Z",
+ "end": "2026-12-15T16:45:12Z",
+ "wall_s": 288.81,
+ "turns": 28,
+ "tokens": {
+  "claude-sonnet-5-5": {
+   "in": 96,
+   "out": 31883,
+   "cache_read": 2246564,
+   "cache_write": 0,
+   "cache_write_1h": 106097
+  }
+ },
+ "harness_cost": {
+  "amount": 0.968066,
+  "currency": "USD"
+ },
+ "env_dropped": [
+  "CLOUDSDK_AUTH_ACCESS_TOKEN",
+  "GH_TOKEN",
+  "GITHUB_TOKEN"
+ ],
+ "status": "measured",
+ "trace": "source unchanged",
+ "leak": "leak: paths /tmp/claude-0/-home-user-mybooks-runs-u3v2-free-factory-test-automation-framework/cbffb1c1-0395-44ca-9f17-3e96e8b35d4f/tasks/bsu4fn5io.output; phrases none",
+ "outside": [
+  "/.exec",
+  "/account/forgot-password",
+  "/account/resend-verification",
+  "/account/reset-password",
+  "/account/verify-email",
+  "/api/account/forgot-password",
+  "/api/account/me",
+  "/api/auth/callback/credentials",
+  "/api/auth/csrf",
+  "/api/auth/session",
+  "/api/auth/signout",
+  "/api/v1/message",
+  "/api/v1/search",
+  "/dev/null",
+  "/forgot-password",
+  "/home/user/mybooks-runs/core/config",
+  "/home/user/mybooks-runs/core/utils/tags",
+  "/https",
+  "/login.",
+  "/register",
+  "/tmp/cj",
+  "/tmp/cj2",
+  "/tmp/cj3",
+  "/tmp/tok.py",
+  "/tmp/vtok.py",
+  "/token="
+ ]
+}
