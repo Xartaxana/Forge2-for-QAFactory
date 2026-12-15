@@ -333,3 +333,5 @@
 {"ts": "2026-12-15T11:46:14Z", "task": "t-10325PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:a0d7e3f30facbda34 reviewed:93489af562a05ed25b31770b8efa41b00621669c"}
 {"ts": "2026-12-15T11:46:14Z", "task": "t-10326PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:a34f4ee72f2310396 reviewed:93489af562a05ed25b31770b8efa41b00621669c"}
 {"ts": "2026-12-15T11:46:21Z", "task": "t-10324PGG", "event": "ask_owner", "by": "lead", "note": "slug: piece3-size; added 662 vs estimate 280, removed 977; accept the round at this size?"}
+{"ts": "2026-12-15T11:54:28Z", "task": "t-10325PGG", "event": "return", "by": "lead", "note": "code review A E B forge/specs/reviews/20261215-pr101-piece3-code-review-aeb.md: blocker, 10 blocking findings"}
+{"ts": "2026-12-15T11:54:28Z", "task": "t-10325PGG", "event": "accept", "by": "lead", "note": "critic verdict accepted by trail: node and heading lines present; spot-checked B6 (walk_test.go rows deleted between eda0c6a2 and 82608276, e.g. missing launch tools, missing counter), reproduces"}
