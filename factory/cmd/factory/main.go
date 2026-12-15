@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"slices"
 
+	"factory/tools/journal"
+	"factory/tools/knowledge"
 	pagescheck "factory/tools/pages_check"
 )
 
@@ -23,6 +25,10 @@ func commands() []command {
 	return []command{
 		{"version", "version", version},
 		{"pages_check", "pages_check [--write-how-checked]", checkPages},
+		{"install", "install --digest | --project <folder> --trust-sha256 <approved digest> [--after-cut]", installPackage},
+		{"host_adapter", "host_adapter list | probe --profile <id> | probe_state | register --print", adapter},
+		{"knowledge", "knowledge add | get | set | stale | list | applicable", project(knowledge.Run, false)},
+		{"journal", "journal tickets | refile --request <id> --to <ticket>", project(journal.Run, true)},
 	}
 }
 
