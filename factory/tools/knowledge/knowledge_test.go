@@ -530,7 +530,7 @@ func TestDoorTexts(t *testing.T) {
 // expected from: t-10294PGG I2 (AR-9, AR-2): one parser gates cmd and Run, exit 2.
 func TestCheckArgs(t *testing.T) {
 	var coded interface{ ExitCode() int }
-	for _, args := range [][]string{nil, {"bogus"}, {"list", "x"}, {"applicable", "--all"}, {"list", "--all", "x"}, {"get"}, {"get", "k", "--area"}, {"get", "k", "--area", "a", "--area", "b"},
+	for _, args := range [][]string{nil, {"bogus"}, {"list", "x"}, {"applicable", "--all"}, {"list", "--all", "x"}, {"get"}, {"get", "k", "extra"}, {"get", "k", "--area"}, {"get", "k", "--area", "a", "--area", "b"},
 		{"get", "k", "--bogus", "x"}, {"set"}, {"stale"}, {"add", "--text"}, {"add", "--text", ""}, {"add", "--text", "a", "--text", "b"}, {"add", "x"}, {"add", "--bogus", "x"}} {
 		check, run := CheckArgs(args), Run(local.Store{}, args, io.Discard)
 		if check == nil || run == nil || check.Error() != run.Error() || !errors.As(run, &coded) || coded.ExitCode() != 2 || !strings.Contains(check.Error(), "use factory knowledge") {
