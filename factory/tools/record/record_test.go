@@ -527,4 +527,12 @@ func TestStageOffTheRoute(t *testing.T) {
 	if got := load(t, s).Required("plan"); got != nil {
 		t.Errorf("a stage off the route requires %v", got)
 	}
+	_, err = record.Add(s, "Fix_1", "sources", []record.Draft{data("findings", fields{"about": "plan", "text": "open"})})
+	unchanged(t, s, before, err)
+	reseal(t, s, func(d *record.Story) {
+		d.Stages["plan"] = record.StageState{State: "open", Since: "2026-01-01T00:00:00Z"}
+	})
+	if _, err := record.Load(s, "fix_1"); err == nil || !strings.Contains(err.Error(), "unknown stage") {
+		t.Errorf("a resealed off-route stage loads: %v", err)
+	}
 }

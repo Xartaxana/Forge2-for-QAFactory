@@ -118,7 +118,7 @@ func (d Story) Sections() []string {
 
 // Required reads the stage definition used to admit this very snapshot.
 func (d Story) Required(stage string) []string {
-	if d.rules == nil || !d.onRoute(stage) {
+	if !d.onRoute(stage) {
 		return nil
 	}
 	return slices.Clone(d.rules.stages[stage].Required)

@@ -14,7 +14,7 @@ func (d Story) checkStates(s local.Store) error {
 	stops := 0
 	for stage, item := range d.Stages {
 		if !d.onRoute(stage) {
-			return errors.New("unknown stage; use a stage of this record's route in routes.yaml")
+			return errOffRoute
 		}
 		if _, err := time.Parse(time.RFC3339Nano, item.Since); err != nil {
 			return errors.New("expected a stage timestamp")
@@ -52,13 +52,15 @@ func (d Story) enter(stage string) error {
 		return err
 	}
 	if !d.onRoute(stage) {
-		return errors.New("unknown stage; use a stage of this record's route in routes.yaml")
+		return errOffRoute
 	}
 	if d.Stages[stage].State == "" {
 		d.Stages[stage] = StageState{State: "open", Since: now()}
 	}
 	return nil
 }
+
+var errOffRoute = errors.New("unknown stage; use a stage of this record's route in routes.yaml")
 
 var errFreePause = errors.New("a free record has no stage to pause; leave a notes row with kind next_step; factory record load reads it the next day")
 
