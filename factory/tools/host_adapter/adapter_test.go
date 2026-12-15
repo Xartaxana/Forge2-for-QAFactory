@@ -119,7 +119,7 @@ func TestBadArgumentsAndProfiles(t *testing.T) {
 		{[]string{"probe", "--profile", "missing"}, "profile unavailable"},
 		{[]string{"probe", "--profile", "bad"}, "invalid profile"},
 		{[]string{"probe_state", "x"}, "probe_state takes no arguments"},
-		{[]string{"probe_state"}, "no such file"},
+		{[]string{"probe_state"}, "no probe receipt; run probe --profile <id>"},
 		{[]string{"register"}, "expected --print or --write"},
 		{[]string{"register", "x"}, "expected --print or --write"},
 		{[]string{"register", "--print"}, "no active profile; use --profile <id>"},
@@ -283,7 +283,9 @@ func TestHostileOutputCannotLeak(t *testing.T) {
 	const secret = "PRIVATE-SECRET-56789"
 	hostile := fmt.Sprintf(`{"id":"fixture-one","origin":"assembled","names":["%s"],"registration_place":"%s","registration_form":"own_file","entry_place":"%s","session_source":"provided","launch":"%s"}`, secret, secret, secret, secret)
 	pkgProfile(t, s, "fixture-one", hostile)
-	hostileReceipt := fmt.Sprintf(`{"profile":"fixture-one","sha256":"%s","at":"%s","marker":"%s","synthetic":"%s","harness_version":"%s","registration":"%s","points":{"launch":{"why":"%s"}}}`, secret, secret, secret, secret, secret, secret, secret)
+	// The receipt names a valid profile so state gets past load and its fields are in reach of a leak.
+	pkgProfile(t, s, "fixture-ok", `{"id":"fixture-ok","origin":"shipped","names":["test"],"registration_place":"settings.json","registration_form":"json_merge","entry_place":"ENTRY.md","session_source":"provided","launch":"unknown: not tested"}`)
+	hostileReceipt := fmt.Sprintf(`{"profile":"fixture-ok","sha256":"%s","marker":"%s","synthetic":"%s"}`, secret, secret, secret)
 	pkgProfile(t, s, "fixture-two", strings.Replace(hostile, `"fixture-one"`, `"fixture-two"`, 1))
 	if err := s.Write("host-probe.json", []byte(hostileReceipt)); err != nil {
 		t.Fatal(err)
@@ -313,11 +315,17 @@ func TestInvalidTrustedProfilesAndReceipt(t *testing.T) {
 	if err := s.Write("host-probe.json", []byte("{")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := run(t, s, "probe_state"); err == nil {
-		t.Fatal("invalid receipt")
+	if _, err := run(t, s, "probe_state"); err == nil || !strings.HasSuffix(err.Error(), "run probe --profile <id>") {
+		t.Fatalf("invalid receipt: %v", err)
+	}
+	if _, err := selected(s); err == nil || !strings.HasSuffix(err.Error(), "run probe --profile <id>") {
+		t.Fatalf("invalid receipt, selected: %v", err)
 	}
 	if err := Checked(s); err == nil {
 		t.Fatal("invalid receipt")
+	}
+	if err := Checked(store(t)); err == nil || !strings.HasSuffix(err.Error(), "run probe --profile <id>") {
+		t.Fatalf("missing receipt, Checked: %v", err)
 	}
 }
 
