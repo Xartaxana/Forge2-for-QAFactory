@@ -126,7 +126,7 @@ func project(fn action, records bool) func(string, []string, io.Writer) int {
 	}
 }
 
-// freeTicket is the one reader of FACTORY_STORY: the trimmed ticket and whether
+// freeTicket is the one reader of the FACTORY_STORY value in cmd/factory: the trimmed ticket and whether
 // the variable is set at all (an empty one is a marker, F-f).
 func freeTicket() (ticket string, set bool) {
 	raw, set := os.LookupEnv("FACTORY_STORY")

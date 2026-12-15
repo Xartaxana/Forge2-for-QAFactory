@@ -68,7 +68,7 @@ func (v validation) about(value string) bool {
 	if tagged {
 		return slices.Contains([]string{"knowledge", "plan", "onboard"}, prefix) && present(suffix)
 	}
-	return v.doc.rules.stages[value].ID != "" || v.seen.ref(value, "*", v.current)
+	return v.doc.onRoute(value) || v.seen.ref(value, "*", v.current)
 }
 
 func (v validation) obligation(value string) bool {
