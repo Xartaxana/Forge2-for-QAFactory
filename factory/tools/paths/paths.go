@@ -77,26 +77,34 @@ func Canon(path string) (string, error) {
 
 // Rel is the one comparison of two paths: the slash-separated path of target
 // below root ("." for the root itself) and whether it lies inside. Names
-// compare without case on Windows and macOS, whose file systems fold it.
-func Rel(root, target string) (string, bool) {
+// compare without case on Windows and macOS, whose file systems fold it. An
+// error from making a path absolute is returned, never read as "outside":
+// the caller refuses with it (C1 of the PR 101 fix round).
+func Rel(root, target string) (string, bool, error) {
 	return rel(root, target, runtime.GOOS == "windows" || runtime.GOOS == "darwin")
 }
 
-func rel(root, target string, fold bool) (string, bool) {
-	r, errR := segments(root)
-	t, errT := segments(target)
-	if errR != nil || errT != nil || len(t) < len(r) {
-		return "", false
+func rel(root, target string, fold bool) (string, bool, error) {
+	r, err := segments(root)
+	if err != nil {
+		return "", false, err
+	}
+	t, err := segments(target)
+	if err != nil {
+		return "", false, err
+	}
+	if len(t) < len(r) {
+		return "", false, nil
 	}
 	for i := range r {
 		if r[i] != t[i] && !(fold && strings.EqualFold(r[i], t[i])) {
-			return "", false
+			return "", false, nil
 		}
 	}
 	if len(t) == len(r) {
-		return ".", true
+		return ".", true, nil
 	}
-	return strings.Join(t[len(r):], "/"), true
+	return strings.Join(t[len(r):], "/"), true, nil
 }
 
 func segments(path string) ([]string, error) {
@@ -104,5 +112,7 @@ func segments(path string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	return strings.Split(filepath.ToSlash(full), "/"), nil
+	// A volume root ends in a separator, and its empty last segment would
+	// never match a child's first (C1).
+	return strings.Split(strings.TrimSuffix(filepath.ToSlash(full), "/"), "/"), nil
 }

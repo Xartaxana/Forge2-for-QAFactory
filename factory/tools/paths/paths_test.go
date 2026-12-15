@@ -68,11 +68,36 @@ func TestRel(t *testing.T) {
 		{filepath.Dir(root), true, "", false},
 		{filepath.Join(root, "..", "Other"), true, "", false},
 	} {
-		if got, inside := rel(root, c.target, c.fold); got != c.want || inside != c.inside {
+		if got, inside, err := rel(root, c.target, c.fold); got != c.want || inside != c.inside || err != nil {
 			t.Errorf("rel(%q, %q, %v) = %q, %v", root, c.target, c.fold, got, inside)
 		}
 	}
-	if _, inside := Rel(root, filepath.Join(root, "x")); !inside {
-		t.Fatal("Rel refused a child")
+	if _, inside, err := Rel(root, filepath.Join(root, "x")); !inside || err != nil {
+		t.Fatal("Rel refused a child", err)
+	}
+}
+
+// C1: a volume root has a trailing separator; its children are inside.
+func TestRelVolumeRoot(t *testing.T) {
+	vol := filepath.VolumeName(t.TempDir()) + string(filepath.Separator)
+	for target, want := range map[string]string{vol: ".", filepath.Join(vol, "a"): "a", filepath.Join(vol, "a", "b"): "a/b"} {
+		if got, inside, err := rel(vol, target, false); got != want || !inside || err != nil {
+			t.Errorf("rel(%q, %q) = %q, %v, %v", vol, target, got, inside, err)
+		}
+	}
+}
+
+// C1: an Abs error is returned, never folded into "outside".
+func TestRelAbsError(t *testing.T) {
+	gone := t.TempDir()
+	t.Chdir(gone)
+	if err := os.Remove(gone); err != nil {
+		t.Skip(err)
+	}
+	if _, err := filepath.Abs("x"); err == nil {
+		t.Skip("Abs works without a working directory here")
+	}
+	if _, inside, err := Rel("x", "y"); err == nil || inside {
+		t.Fatal("Abs error folded", inside, err)
 	}
 }

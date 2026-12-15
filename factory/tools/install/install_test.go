@@ -262,7 +262,7 @@ func TestNonPackagePaths(t *testing.T) {
 	}{
 		{marker, nil, "real project directory"},
 		{filepath.Join(marker, current), nil, "package directory"},
-		{filepath.Join(marker, previous, "foreign"), nil, "factory.previous is not a complete package; move .light-factory/factory.previous aside"},
+		{filepath.Join(marker, previous, "foreign"), nil, "factory.previous is not a complete package; move .light-factory/factory.previous aside and rerun the approved install"},
 		{filepath.Join(marker, incoming, "foreign"), []string{"--after-cut"}, "unrelated files"},
 		{filepath.Join(marker, receipt, "foreign"), nil, "regular file"},
 	} {
@@ -365,4 +365,9 @@ func TestVerifyRequiresIndependentApproval(t *testing.T) {
 	}
 	put(t, file, string(forged))
 	refused(t, Verify(dest, work, trust), "independently approved digest")
+
+	// C2: an unknown receipt field is refused, not skipped.
+	put(t, filepath.Join(dest, "START.md"), "release")
+	put(t, file, strings.Replace(string(forged), `"answers"`, `"extra":1,"answers"`, 1))
+	refused(t, Verify(dest, work, trust), "installation receipt")
 }
