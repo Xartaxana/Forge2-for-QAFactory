@@ -403,7 +403,7 @@ func die(msg string) {
 func main() {
 	profile := flag.String("profile", "", "go test coverage profile")
 	budget := flag.String("budgets", "", "budgets.json")
-	flag.BoolVar(&showDefaults, "defaults", false, "append the default-clause count to each function's finding line")
+	flag.BoolVar(&showDefaults, "defaults", false, "append the default-clause count, and crap4go's CRAP at c+n on crap lines, to each finding line")
 	flag.Parse()
 	if *profile == "" || *budget == "" || flag.NArg() != 0 {
 		die("profile and budgets are required")

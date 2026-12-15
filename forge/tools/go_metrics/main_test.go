@@ -178,12 +178,13 @@ func TestDefaultsFlag(t *testing.T) {
 	for _, c := range []struct {
 		body string
 		want int
+		crap string
 	}{
-		{"switch 1 { case 1: default: }", 1},
-		{"var v any; switch v.(type) { case int: default: }", 1},
-		{"c := make(chan int); select { case <-c: default: }", 1},
-		{"func() { switch 1 { default: } }()", 1},
-		{"switch 1 { case 1: }", 0},
+		{"switch 1 { case 1: default: }", 1, "3"},
+		{"var v any; switch v.(type) { case int: default: }", 1, "3"},
+		{"c := make(chan int); select { case <-c: default: }", 1, "3"},
+		{"func() { switch 1 { default: } }()", 1, "2"},
+		{"switch 1 { case 1: }", 0, "2"},
 	} {
 		src := "package main\nfunc f() { " + c.body + " }\n"
 		if err := os.WriteFile(filepath.Join(root, "main.go"), []byte(src), 0600); err != nil {
