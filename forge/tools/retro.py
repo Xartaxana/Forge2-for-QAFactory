@@ -62,8 +62,6 @@ EVIDENCE_SINCE = "2026-12-15"  # the day the evidence counter was first written:
 # file's bytes do not change on a recount
 TX_KEYS = STORE_KEYS + ("evidence",)  # counters read from transcripts, printed only when non-zero
 NO_TX = "refuse (store tools): no transcript on this host"
-PY_TAKES = ("-W", "-X")  # python's options that take the next word (t-9578 R3)
-PY_ENDS = ("-m", "-c")  # a module or code runs, no script: the search ends (t-9581 R3-residual)
 # for a result holding the refusals of several tools in one command: a text one tool alone prints books that tool; a text several
 # print books the compound key (t-9578 R1): worklist.py prints journal.py's session texts, dispatch.py prints journal.py's
 # session and linked-worktree texts, every single-writer tool has a linked-worktree door, and journal.py's doors name dispatch.py,
@@ -154,11 +152,7 @@ def store_tools(command):
     fw, keys = dispatch.foreign_write(), []
     for ev in fw.events(command):
         words = ev[1] if ev[0] == "seg" else []
-        heads = (fw.parse(words[n:], "", False) for n in range(len(words)))
-        cmd = next((c for c in heads if c and re.fullmatch(r"python\S*", c.head)), None)
-        args = cmd.args if cmd else []
-        e = next((i for i, a in enumerate(args) if a in PY_ENDS), len(args))
-        script = (fw.positional(args[:e], takes=PY_TAKES)[:1] or [None])[0]
+        script = (dispatch.python_run(fw, words) or (None,))[0]
         m = re.fullmatch(r"(worklist|journal|words|dispatch)\.py", posixpath.basename(script.replace("\\", "/"))) if script else None
         key = m and m.group(1) + (".py" if m.group(1) == "dispatch" else "")
         if key and key not in keys:
