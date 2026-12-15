@@ -1,6 +1,6 @@
 # t-10303PGG -- re-review of fix round 4 (t-10297PGG), PR 101 piece 2 integration
 
-Tree /home/user/wt/review-p2, diff `git diff 73a4bda4 f368cb33` (4 files, +64 -25). Spec: forge/specs/20261215-pr101-piece2-runset-doors.md (re-spec t-10302PGG) with its section 9 Lead rulings.
+Tree /home/user/wt/review-p2, diff `git diff 73a4bda4 f368cb33` (4 files, +64 -25). Spec: forge/archive/20261215-pr101-piece2-runset-doors.md (re-spec t-10302PGG) with its section 9 Lead rulings.
 
 ## Verdict lines
 

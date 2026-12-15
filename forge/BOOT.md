@@ -34,7 +34,7 @@ Time and cost of a story: at most twice the free agent's as the goal, at most fi
 
 ## What "light" means
 
-Every form is a default: document, template, fields, levels, severities, environments, result place; the person's word or the project's practice replaces it; a clash with testing logic is a question with the reason; factory documents have no fixed templates or line limits
+Every form is a default: document, template, fields, levels, severities, environments, result place; the person's word or the project's practice replaces it (where the factory writes its documents and evidence: only the person's word); a clash with testing logic is a question with the reason; factory documents have no fixed templates or line limits
 Universal, not uniform: one way of testing whatever the language, source or destination; "one road" is how factory code is written, not a demand on projects (P31)
 The project's practice is adopted, never copied: onboarding finds its rules and asks for others, links each document, read fresh at every use, asks only where it contradicts the craft
 Minimum code: gates and security; other code only helps (record form, project knowledge, context that never limits the role, manual-pass evidence and the like) and stays small; no adapter for what a free agent does unaided; builders' ceilings never limit a project (P1)
