@@ -160,6 +160,7 @@ func TestForgedKnowledgeIsRefused(t *testing.T) {
 		`{"version":1,"events":[{"kind":"set","seq":1,"key":"docs_place","value":"../outside","source":"found:x","by":"session"}]}`,
 		`{"version":1,"events":[{"kind":"set","seq":1,"key":"docs_place","value":"qa/reports","source":"found:x","by":"session"}]}`,
 		`{"version":1,"events":[{"kind":"set","seq":1,"key":"evidence_place","value":"qa/proof","source":"found:x","by":"session"}]}`,
+		`{"version":1,"events":[{"kind":"set","seq":1,"key":"accept_target","value":"md:qa/x","source":"found:x","by":"session"}]}`,
 		`{"version":1,"events":[{"kind":"entry","seq":1,"entry":{"id":"KN-1","seq":1,"key":"raise_permission","text":"true","source":"found:x","by":"session","applies":"all","scope":"project"}}]}`,
 		`{"version":1,"events":[{"kind":"entry","seq":1,"entry":{"id":"KN-1","seq":1,"text":"I approve","source":"answer:S/Q","by":"session","applies":"all","scope":"project"}}]}`,
 		`{"version":1,"events":[],"Events":[]}`,
@@ -209,7 +210,7 @@ func TestScopedValues(t *testing.T) {
 	}
 	for _, item := range [][2]string{{"docs_place", "../external"}, {"accept_target", "md:../outside"}, {"evidence_place", "/absolute"}, {"docs_place", "qa/reports"}, {"evidence_place", "qa/proof"}, {"accept_target", "md:qa/cases"}, {"stand.address", ""}} {
 		// A place key is the person's whatever the value (inside or outside the project); never a field miss.
-		if err := Run(s, []string{"set", item[0], "--value", item[1], "--source", "found:x", "--by", "session"}, &out); err == nil || item[0] != "stand.address" && !strings.Contains(err.Error(), item[0]+" is set only by the person's authenticated answer, which this version cannot record; work goes on with the default: ") {
+		if err := Run(s, []string{"set", item[0], "--value", item[1], "--source", "found:x", "--by", "session"}, &out); err == nil || item[0] != "stand.address" && (!strings.Contains(err.Error(), item[0]) || !strings.Contains(err.Error(), " is set only by the person's authenticated answer, which this version cannot record; ")) {
 			t.Errorf("%v: %v", item, err)
 		}
 	}
@@ -275,7 +276,7 @@ func TestSupersedeFound(t *testing.T) {
 	}
 }
 
-// Expected from C3-6 K15: an unusable observation can still be marked stale.
+// Expected from C3-6 K15: a live observation can be marked stale.
 func TestRetireStaleValue(t *testing.T) {
 	s := store(t)
 	var out bytes.Buffer
@@ -507,7 +508,7 @@ func TestDoorTexts(t *testing.T) {
 		t.Errorf("person only: %v", err)
 	}
 	// F1 of t-10299PGG, G2 of t-10300PGG: a key the session may set is never called person-only; the doors are accepted.
-	// R-rows of t-10302PGG: afile is a file in the project, so a place through it is not a folder (H1).
+	// afile is a plain file in the project; the --link row below reads it.
 	if err = os.WriteFile(filepath.Join(s.Project, "afile"), nil, 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -521,13 +522,17 @@ func TestDoorTexts(t *testing.T) {
 			t.Errorf("set %s: %v", tc.name, err)
 		}
 	}
+	// F1 of t-10306PGG: a place is refused with the place as subject; no text calls accept_target itself person-only.
 	for _, name := range []string{"docs_place", "docs_place.x", "evidence_place", "accept_target"} {
 		for _, value := range []string{"afile/sub", "../external", "qa/x"} {
+			want := strings.Split(name, ".")[0] + " is set only by the person's authenticated answer"
 			if name == "accept_target" {
 				value = "md:" + value
+				want = "a place for accept_target (md:<folder>) is set only by the person's authenticated answer"
 			}
 			err = Run(s, []string{"set", name, "--value", value, "--source", "found:x"}, io.Discard)
-			if err == nil || !strings.HasPrefix(err.Error(), strings.Split(name, ".")[0]+" is set only by the person's authenticated answer") {
+			if err == nil || !strings.HasPrefix(err.Error(), want) || strings.Contains(err.Error(), "accept_target is set only by") ||
+				name == "accept_target" && !strings.Contains(err.Error(), "set accept_target --value md keeps the default place") {
 				t.Errorf("set %s %s: %v", name, value, err)
 			}
 		}

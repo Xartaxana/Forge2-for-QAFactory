@@ -217,11 +217,10 @@ func fieldList(row keyRule) string {
 }
 
 // notTaken names the move that works for a key the session may set (G2 of t-10300PGG:
-// a key with no fields or a refused place got a door to fields that do not exist).
+// a key with no fields got a door to fields that do not exist).
 // The value is not echoed: it may be a secret, and get redacts it too.
-func notTaken(row keyRule, key, value string) error {
-	switch {
-	case key != row.Key && len(row.Fields) == 0:
+func notTaken(row keyRule, key string) error {
+	if key != row.Key && len(row.Fields) == 0 {
 		return fmt.Errorf("%s takes no field: set %s --value <value>", row.Key, row.Key)
 	}
 	return fmt.Errorf("%s is not a field or value that %s takes (fields: %s); set one of them, or knowledge add it as a note", inline(key), row.Key, fieldList(row))
@@ -245,11 +244,14 @@ func runSet(s local.Store, key string, m map[string]string, out io.Writer) error
 		e.Text = key + ": " + e.Text
 	} else if row.permits(key, e.Text) {
 		e.Key = key
-	} else if row.Source == "person" || row.placeValue(e.Text) {
+	} else if row.placeValue(e.Text) {
+		// F1 of t-10306PGG: the person-only subject is the place, not the key; the move that works is the default place.
+		return fmt.Errorf("%s; set %s --value %s keeps the default place; work goes on with the default: %s", personOnly("a place for "+row.Key+" ("+row.PlacePrefix+"<folder>)"), row.Key, row.Default, row.Absent)
+	} else if row.Source == "person" {
 		return fmt.Errorf("%s; work goes on with the default: %s", personOnly(row.Key), row.Absent)
 	} else {
 		// F1 of t-10299PGG: a key the session may set must not be called person-only.
-		return notTaken(row, key, e.Text)
+		return notTaken(row, key)
 	}
 	id, err := add(s, e)
 	if err != nil {
