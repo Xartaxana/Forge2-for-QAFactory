@@ -63,7 +63,5 @@ func readExit(s local.Store, story, stage string) exitcheck.Result {
 	if err != nil {
 		return exitcheck.Unreadable(story, stage)
 	}
-	// The operator's invocation is not a trusted launch handoff.
-	// An absent list of issued knowledge must not be interpreted as [].
-	return exitcheck.Check(s.Package, stage, d, nil)
+	return exitcheck.Check(s.Package, stage, d)
 }

@@ -7,51 +7,42 @@ import (
 	"factory/tools/record"
 )
 
-// Check takes a snapshot from record.Load and, only from the trusted caller,
-// the exact IDs given to this stage. nil means no verified launch binding;
-// an explicitly empty list means no knowledge was given. No journal, draft
-// or command-line list can stand in for the binding. This is ungrouped only.
-func Check(root, stage string, snapshot record.Story, issued []string) Result {
+// Predicates the gate table must carry; the rules are found by them, never by ID.
+const (
+	rowOrEmpty       = "row_or_empty"
+	knowledgeOutcome = "knowledge_outcome"
+)
+
+// Check takes a snapshot from record.Load. A free record has no stage exit.
+// The knowledge list is bound where a launch issues it (piece 6), so X7 is
+// always unknown here and an unknown never passes. This is ungrouped only.
+func Check(root, stage string, snapshot record.Story) Result {
 	r := result(snapshot.Story, stage)
 	if r.Story == "" || snapshot.Schema != "record/1" {
 		return Unreadable(snapshot.Story, stage)
 	}
-	gates, ok := loadRules(root)
+	leaves, knowledge, ok := loadRules(root)
 	if !ok {
 		return r.unknown("gate-rules", "Missing, invalid or unsupported local gate table. Restore the approved package.", "none")
 	}
 	// A new story has no entered stages. Its configured obligations still
 	// exist: an unentered stage has missing leaves, not an unknown schema.
 	required := snapshot.Required(stage)
-	if len(required) == 0 || !storyRoute(snapshot) {
+	if len(required) == 0 || !snapshot.Routed() {
 		return r.unknown("stages", "Cannot resolve the stage and its leaves in this story.", "none")
 	}
 	live := snapshot.Live("")
-	r.checkLeaves(gates["X1"], required, live, snapshot.EmptyAllowed)
+	r.checkLeaves(leaves, required, live, snapshot.EmptyAllowed)
 	r.checkTrace(live, snapshot)
-	knowledge := gates["X7"]
-	if !validIssued(issued) {
-		return r.unknown("X7", "No verified knowledge list for this stage. The applicable set is not established by this local check.", knowledge.OnUnknown)
-	}
-	r.checkKnowledge(knowledge, issued, live)
-	if len(r.Debts) == 0 {
-		r.Verdict = "met"
-	}
-	return r
+	return r.unknown(knowledge.ID, "No verified knowledge list for this stage. It is bound where a launch issues it, so this local check cannot establish it.", knowledge.OnUnknown)
 }
 
-func storyRoute(snapshot record.Story) bool {
-	return snapshot.Route == "story" || snapshot.Route == "none" && snapshot.Follows == "story"
-}
-
-func loadRules(root string) (map[string]pagescheck.GateRule, bool) {
+func loadRules(root string) (leaves, knowledge pagescheck.GateRule, ok bool) {
 	rules, err := pagescheck.ReadGateRules(root)
-	if err != nil || !pagescheck.SupportedPilot(rules) {
-		return nil, false
+	if err != nil {
+		return leaves, knowledge, false
 	}
-	result := map[string]pagescheck.GateRule{}
-	for _, rule := range rules {
-		result[rule.ID] = rule
-	}
-	return result, true
+	leaves, okLeaves := pagescheck.RuleFor(rules, rowOrEmpty)
+	knowledge, okKnowledge := pagescheck.RuleFor(rules, knowledgeOutcome)
+	return leaves, knowledge, okLeaves && okKnowledge
 }

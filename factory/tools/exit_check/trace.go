@@ -14,20 +14,18 @@ import (
 // need not still point to a live row after a revision outside its From chain.
 type traceIndex struct {
 	rows        map[string]record.Item
-	expected    map[string]bool
 	planned     map[string]bool
 	obligations map[string]bool
 	links       map[string]map[string]bool // test -> check IDs and exact obligation IDs
-	results     map[string]bool
+	results     map[string]int             // live results per obligation key
 }
 
 const repairRow = "Use factory record revise to correct the row or factory record stale to withdraw it."
 
 func (r *Result) checkTrace(live []record.Item, snapshot record.Story) {
 	x := traceIndex{
-		rows: map[string]record.Item{}, expected: map[string]bool{},
-		planned: map[string]bool{}, obligations: map[string]bool{},
-		links: map[string]map[string]bool{}, results: map[string]bool{},
+		rows: map[string]record.Item{}, planned: map[string]bool{}, obligations: map[string]bool{},
+		links: map[string]map[string]bool{}, results: map[string]int{},
 	}
 	// The writer only admits backward references. Index a link after its
 	// test and check, then check the reverse direction over the whole set.
@@ -36,7 +34,7 @@ func (r *Result) checkTrace(live []record.Item, snapshot record.Story) {
 			x.index(row)
 		}
 	}
-	if r.Stage == "report" {
+	if snapshot.IsFinal(r.Stage) {
 		r.priorResults(x, live)
 	}
 	for _, row := range live {
@@ -52,8 +50,8 @@ func (r *Result) checkTrace(live []record.Item, snapshot record.Story) {
 func (x traceIndex) index(row record.Item) {
 	x.rows[row.ID] = row
 	switch row.Section {
-	case "expectations":
-		x.expected[row.Text("requirement")] = row.Text("kind") != ""
+	case "results":
+		x.results[row.Text("obligation")]++
 	case "checks":
 		req := row.Text("requirement")
 		if x.rows[req].Section != "requirements" {
@@ -75,11 +73,12 @@ func (x traceIndex) index(row record.Item) {
 	}
 }
 
-// A report may complete missing outcomes, not override earlier live
-// results. Later rows never obstruct replay of the tests checkpoint.
+// The final stage may complete missing outcomes, not override earlier live
+// results: it replays the results of the stages before it (the owns loop
+// checks its own), so later rows never obstruct the earlier checkpoint.
 func (r *Result) priorResults(x traceIndex, live []record.Item) {
 	for _, row := range live {
-		if row.Stage != "tests" || row.Section != "results" || row.Empty != "" || row.Group != r.Group {
+		if row.Stage == r.Stage || row.Section != "results" || row.Empty != "" || row.Group != r.Group {
 			continue
 		}
 		if gap := x.executionGap(row); gap != "" {
@@ -140,10 +139,7 @@ func (x traceIndex) executionGap(row record.Item) string {
 			return "Align the obligation with its live test, check, requirement and any evidence."
 		}
 	case "results":
-		if gap := x.resultGap(row); gap != "" {
-			return gap
-		}
-		x.results[row.Text("obligation")] = true
+		return x.resultGap(row)
 	}
 	return ""
 }
@@ -155,7 +151,7 @@ func (x traceIndex) resultGap(row record.Item) string {
 	if !x.obligations[key] || row.Text("status") == "" || variant != "" && variant != row.Text("variant") {
 		return "Name a live obligation, its variant and a status."
 	}
-	if x.results[key] {
+	if x.results[key] > 1 {
 		return "Keep one live result for this obligation."
 	}
 	if run := row.Text("run"); run != "" && x.rows[run].Section != "runs" || x.missing(row.List("evidence")) {
@@ -179,39 +175,27 @@ func (r *Result) coverage(live []record.Item, x traceIndex, snapshot record.Stor
 		if row.Section == "requirements" {
 			r.requirePlan(row, x, snapshot)
 		}
-		if r.Stage == "report" && row.Section == "checks" {
+		if snapshot.IsFinal(r.Stage) && row.Section == "checks" {
 			r.requireResults(row, x.results)
 		}
 	}
 }
 
+// A stage whose required leaves include checks owes a check with obligations
+// for every live requirement; the stage is read from the record, no name.
 func (r *Result) requirePlan(row record.Item, x traceIndex, snapshot record.Story) {
-	late := snapshot.IsLocalLateRequirement(row)
-	if late && (r.Stage == "report" || r.owns(row)) {
-		why := "unconfirmed: a local checkpoint is not approval"
-		if row.Stage == "report" && !x.planned[row.ID] {
-			why += "; not proven: no check for a requirement discovered at report"
-		}
-		r.Provisional = append(r.Provisional, Provisional{Row: row.ID, Reason: why})
-	}
-	if r.Stage != "plan" || snapshot.DeferLocalPlan(row) {
+	if !slices.Contains(snapshot.Required(r.Stage), "checks") || x.planned[row.ID] {
 		return
 	}
-	if late && !x.expected[row.ID] {
-		r.note("local-plan", row.ID, "plan", "No live expectation with a kind for late requirement.",
-			"Use factory record add or factory record revise at plan to supply an expectation with requirement and kind.")
-	}
-	if !x.planned[row.ID] {
-		r.note("local-plan", row.ID, "plan", "No live check with obligations for requirement.",
-			"Use factory record add or factory record revise at plan to supply a check with requirement and then.")
-	}
+	r.note("local-plan", row.ID, r.Stage, "No live check with obligations for requirement.",
+		"Use factory record add or factory record revise at "+r.Stage+" to supply a check with requirement and then.")
 }
 
-func (r *Result) requireResults(row record.Item, results map[string]bool) {
+func (r *Result) requireResults(row record.Item, results map[string]int) {
 	for i := range row.List("then") {
 		key := record.ObligationID(row.ID, i)
-		if !results[key] {
-			r.note("local-trace", key, "report", "No live result for obligation.",
+		if results[key] == 0 {
+			r.note("local-trace", key, r.Stage, "No live result for obligation.",
 				"Use factory record add or factory record revise to supply the result with its status and any blocker.")
 		}
 	}
