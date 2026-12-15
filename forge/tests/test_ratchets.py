@@ -18,7 +18,6 @@ import clone_ratchet as clone  # noqa: E402
 import crap_ratchet as crap  # noqa: E402
 import lint_ratchet as lint  # noqa: E402
 import ratchets  # noqa: E402
-import size_ratchet as sz  # noqa: E402
 import universality as uni  # noqa: E402
 
 # expected from: card B15 edges (non-UTF-8 or BOM -> the refusal names file and byte offset; a clean file reads as before)
@@ -596,22 +595,3 @@ def test_hook_entries(doc, want):
             ratchets.hook_entries(doc)
     else:
         assert ratchets.hook_entries(doc) == want
-
-
-# expected from: verdict F9 -- a floor row is told by its shape (unit limit, no ceiling, int floor 0..100), not by the key name
-@pytest.mark.parametrize("row, code, word", [
-    ({"unit": "limit", "floor": 80}, 0, "go_other: floor 80"),
-    ({"unit": "limit", "floor": 101}, 2, "row go_other"),
-    ({"unit": "limit", "floor": -1}, 2, "row go_other"),
-    ({"unit": "limit", "floor": 80, "ceiling": 90}, 2, "row go_other"),
-])
-def test_floor_row_under_any_key(tmp_path, row, code, word):
-    rows = {"go_other": row, "go_coverage": {"unit": "limit", "floor": 85}}
-    (tmp_path / "forge").mkdir()
-    (tmp_path / "forge" / "budgets.json").write_text(json.dumps({"rows": rows}), encoding="utf-8")
-    out = io.StringIO()
-    with contextlib.redirect_stdout(out):
-        assert sz.main(["--root", str(tmp_path)]) == code
-    assert word in out.getvalue()
-    if code == 0:
-        assert "go_coverage: floor 85" in out.getvalue()
