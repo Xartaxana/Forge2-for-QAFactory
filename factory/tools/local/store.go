@@ -96,7 +96,8 @@ func ordinaryPath(r *os.Root, parts []string) error {
 	// exist yet, which would leave "new/CON" and "new/x." unchecked.
 	for _, part := range parts {
 		if err := Component(part); err != nil {
-			return err
+			// re-review t-10295PGG F2: the refusal names the part, not only the rule.
+			return fmt.Errorf("work path part %q: %w", part, err)
 		}
 	}
 	for i := range parts {

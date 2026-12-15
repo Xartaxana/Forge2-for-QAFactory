@@ -45,6 +45,22 @@ func TestChange(t *testing.T) {
 	}
 }
 
+// Expected from t-10295PGG F2: a refused path names the offending part; a valid nested path is written.
+func TestRefusalNamesPart(t *testing.T) {
+	s := Store{Work: t.TempDir()}
+	for _, tc := range []struct{ path, part string }{
+		{"stories/PROJ-4./record.yaml", `"PROJ-4."`},
+		{"stories/ok/CON.yaml", `"CON.yaml"`},
+	} {
+		if err := s.Write(tc.path, nil); err == nil || !strings.Contains(err.Error(), tc.part) {
+			t.Errorf("%s: %v", tc.path, err)
+		}
+	}
+	if err := s.Write("stories/ok/record.yaml", []byte("x")); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestBoundaries(t *testing.T) {
 	s := Store{Work: t.TempDir(), Redact: func(v string) string { return strings.ReplaceAll(v, "private", "<secret>") }}
 	if s.Check("private") == nil || s.Check("\x00") == nil || s.Check("ok") != nil {
