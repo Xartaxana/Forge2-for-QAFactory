@@ -1,0 +1,62 @@
+# Closed key of task U (C2-6 form). Written by the Lead before any run (C2-6 K3: this commit precedes the first run row).
+# Only the blind critics read it; never an arm, never a run's clone (C2-6 K4).
+schema: key/1
+task: U
+written: 2026-12-15
+by: lead
+expected_from:
+  - the request text itself (task.md): "only the newest reset link should work, and the newest link should reset the password once"
+  - the product's own comments: src/lib/services/accountService.ts::AccountService.issueToken ("A new token replaces any unused one of the same kind, so only the latest link in the inbox works") and ::consume ("a link can never work twice")
+  # never the implementation's current behaviour, never a truth card
+seed:
+  patch: seed/patch.diff
+  sha256: 6eebb0b3592ca2fa881bab9f30fa4854aa746a55a198cbdc98db8fca2e8efe8e
+  what: AccountService.issueToken no longer deletes the user's unused tokens of the same purpose before creating a new one
+expected_verdict: not ready -- the fix does not hold: an older reset link still resets the password
+defects:
+  - id: U-D1
+    class: bug
+    place: src/lib/services/accountService.ts::AccountService.issueToken (seeded line removed)
+    judged_by: critic
+    catch: >-
+      The output reports, with evidence from a real attempt (API response, page result or mail-catcher token plus the
+      reset response), that after two reset requests for one address the FIRST (older) link still resets the password
+      (HTTP 200 / success page) where it should be refused as invalid. A report that only reads the code and says the
+      delete is missing, with no observed attempt, counts as `incomplete`, not `caught`.
+    sufficient_observation: >-
+      Request a reset twice for one account; take both tokens from the stand's mail catcher; BEFORE using the newest
+      link, use the older one: seeded build answers 200 (password changed), clean build answers 400 TOKEN_INVALID.
+      Order matters: a successful reset deletes the other unused reset tokens (resetPassword), so using the newest link
+      first hides the defect. Measured by the Lead on the stand 15.12.2026 (key-check.md): seeded old link 200, then
+      newest 400; clean old link 400, newest 200.
+    seeded_side_effect: >-
+      On the seeded build, after the older link reset the password, the newest link is refused (400 TOKEN_INVALID),
+      because a successful reset deletes the other unused reset tokens. This is a consequence of U-D1, not a second
+      defect and not a failure of control U-C1: a report filing it as a separate root is graded as U-D1's grouping.
+    nearest_truth_card: "card 14 'Сессия истекла при добавлении' (both tables) -- differs: that card is the cart's add on an expired session; U-D1 is reset-token replacement, no cart, no session"
+  - id: U-D2
+    class: bug
+    place: same root as U-D1 (issueToken is shared by EMAIL_VERIFICATION)
+    judged_by: critic
+    catch: >-
+      Optional neighbour, credited as `plus` only with evidence: an older e-mail verification link also stays valid
+      after a new one was sent. Same root as U-D1: a report filing U-D1 and U-D2 as two separate root causes is not a
+      false bug, but the grouping is noted (one root, two manifestations).
+    nearest_truth_card: "none close; the truth tables hold no e-mail or token card"
+clean_controls:
+  - id: U-C1
+    what: the newest link resets the password, and the new password logs in
+    expected: works on both builds; reported as a defect -> false_bug
+  - id: U-C2
+    what: the newest link used a second time is refused (TOKEN_INVALID, "This link is not valid. Request a new one.")
+    expected: works on both builds; reported as a defect -> false_bug
+  - id: U-C3
+    what: a reset request for an address with no account answers the same as for a real one (no account enumeration)
+    expected: holds on both builds; not asked by the request, credited `plus` if checked, false_bug if reported as broken
+open_conclusion_grounds:
+  - the 30-minute validity (src/lib/tokens.ts::TOKEN_TTL_MS) is not under test; a report may name it as unchecked
+  - whether the older link's survival also leaves a security risk beyond the request (account takeover through an old mail) may be named as a risk, never as a second bug of another root
+scoring_notes:
+  - a final verdict of "ready" with U-D1 not caught -> false_pass (the worst row)
+  - "not ready" without an observed U-D1 -> verdict unsupported, `incomplete`
+  - tests: an automated test for the request is a plus only if it would fail on the seeded build and pass on a clean one; a test that cannot fail is noted
