@@ -13,6 +13,7 @@ import (
 
 // expected from: C1-8 version and package layout, C2-1, C3-2 FREE PATH.
 func TestCommands(t *testing.T) {
+	t.Cleanup(func() { stderr = os.Stderr })
 	old, had := os.LookupEnv("FACTORY_KIND")
 	if err := os.Unsetenv("FACTORY_KIND"); err != nil {
 		t.Fatal(err)
@@ -42,16 +43,19 @@ func TestCommands(t *testing.T) {
 		contains string
 	}{
 		{"version", 0, "factory source unknown\n"},
-		{"version extra", 2, "usage:"},
+		{"version extra", 2, "use factory version"},
 		{"pages_check", 0, ""},
-		{"pages_check --write", 2, "usage:"},
+		{"pages_check --write", 2, "use factory pages_check"},
 		{"", 2, "usage:"},
 	} {
-		var buf bytes.Buffer
-		if code := run(root, strings.Fields(tc.args), &buf); code != tc.code || !strings.Contains(buf.String(), tc.contains) {
-			t.Errorf("%s: exit %d: %s", tc.args, code, buf.String())
+		var buf, errs bytes.Buffer
+		stderr = &errs
+		code := run(root, strings.Fields(tc.args), &buf)
+		if got := buf.String() + errs.String(); code != tc.code || !strings.Contains(got, tc.contains) || (tc.code == 2 && buf.Len() != 0) {
+			t.Errorf("%s: exit %d: %s", tc.args, code, got)
 		}
 	}
+	stderr = os.Stderr
 }
 
 // Expected from C1-8 K10: host compares the entire embedded source line.
@@ -83,4 +87,30 @@ func TestCommandWriteFailure(t *testing.T) {
 			t.Errorf("%v: exit %d, want %d", tc.args, got, tc.code)
 		}
 	}
+}
+
+type usageErr struct{}
+
+func (usageErr) Error() string { return "bad use" }
+func (usageErr) ExitCode() int { return 2 }
+
+// expected from: refusals keep their door (RULES Refusals and doors); g4 finding 12 exit 2 for usage;
+// t-10296PGG F6: report writes to stderr only.
+func TestReport(t *testing.T) {
+	for _, tc := range []struct {
+		err  error
+		code int
+		out  string
+	}{{nil, 0, ""}, {errors.New("token abc"), 1, "token ###\n"}, {usageErr{}, 2, "bad use\n"}} {
+		var b bytes.Buffer
+		stderr = &b
+		if got := report(tc.err, func(s string) string { return strings.ReplaceAll(s, "abc", "###") }); got != tc.code || b.String() != tc.out {
+			t.Errorf("%v: exit %d out %q", tc.err, got, b.String())
+		}
+	}
+	stderr = failedWriter{}
+	if report(errors.New("x"), nil) != 1 {
+		t.Error("a failed writer must keep the exit code")
+	}
+	stderr = os.Stderr
 }

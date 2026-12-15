@@ -1,0 +1,13 @@
+{
+  "id": "claude-code",
+  "origin": "shipped",
+  "names": [
+    "Claude Code"
+  ],
+  "registration_place": ".claude/settings.json",
+  "registration_form": "json_merge",
+  "entry_place": "CLAUDE.md",
+  "session_source": "provided",
+  "launch": "unknown: safe isolated launch not configured",
+  "session_id_from": "env:CLAUDE_CODE_SESSION_ID"
+}

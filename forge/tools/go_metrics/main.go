@@ -37,8 +37,13 @@ type function struct {
 	name       string
 	start, end position
 	complexity int
+	defaults   int
 	nonempty   bool
 }
+
+// showDefaults is the -defaults flag: crap4go counts a default clause as one more
+// complexity (measured 15.12.2026: CheckArgs 11 vs 10), so the cross-check needs the count.
+var showDefaults bool
 
 func readLimits(path string) (limits, error) {
 	var data struct {
@@ -125,8 +130,11 @@ func pos(fs *token.FileSet, p token.Pos) position {
 
 // Match gocyclo's syntax rules: decisions in nested literals count in their
 // enclosing declaration, as do the coverage blocks inside those literals.
-func complexity(body *ast.BlockStmt) int {
-	n := 1
+// The second result counts the clauses the first skips: a switch or type switch
+// default (CaseClause with no list) and a select default (CommClause with no comm);
+// one walk, so the two cannot drift apart.
+func complexity(body *ast.BlockStmt) (n, defaults int) {
+	n = 1
 	ast.Inspect(body, func(node ast.Node) bool {
 		switch x := node.(type) {
 		case *ast.IfStmt, *ast.ForStmt, *ast.RangeStmt:
@@ -134,10 +142,14 @@ func complexity(body *ast.BlockStmt) int {
 		case *ast.CaseClause:
 			if x.List != nil {
 				n++
+			} else {
+				defaults++
 			}
 		case *ast.CommClause:
 			if x.Comm != nil {
 				n++
+			} else {
+				defaults++
 			}
 		case *ast.BinaryExpr:
 			if x.Op == token.LAND || x.Op == token.LOR {
@@ -146,7 +158,23 @@ func complexity(body *ast.BlockStmt) int {
 		}
 		return true
 	})
-	return n
+	return n, defaults
+}
+
+// defaultsSuffix is empty without -defaults, so every output byte stays as before.
+func defaultsSuffix(fn function) string {
+	if !showDefaults {
+		return ""
+	}
+	return fmt.Sprintf(" defaults %d", fn.defaults)
+}
+
+// crapSuffix adds crap4go's CRAP, score() at c+n, so go_checks holds no copy of the formula.
+func crapSuffix(fn function, hit, all int) string {
+	if !showDefaults {
+		return ""
+	}
+	return defaultsSuffix(fn) + fmt.Sprintf(" crap4go-crap %.12g", score(fn.complexity+fn.defaults, hit, all))
 }
 
 func functions(path string) ([]function, error) {
@@ -180,7 +208,8 @@ func functions(path string) ([]function, error) {
 		if fn.Recv != nil {
 			name = fmt.Sprint(fs.Position(fn.Pos()).Line) + ":" + name
 		}
-		result = append(result, function{name, pos(fs, fn.Body.Lbrace), pos(fs, fn.Body.Rbrace), complexity(fn.Body), len(fn.Body.List) != 0})
+		c, d := complexity(fn.Body)
+		result = append(result, function{name, pos(fs, fn.Body.Lbrace), pos(fs, fn.Body.Rbrace), c, d, len(fn.Body.List) != 0})
 	}
 	return result, nil
 }
@@ -317,10 +346,10 @@ func judgeFile(root, file string, bs []block, exists bool, lim limits) (findings
 			return nil, 0, 0, fmt.Errorf("coverage missing for %s::%s", file, fn.name)
 		}
 		if fn.complexity > lim.cyclomatic {
-			findings = append(findings, fmt.Sprintf("%s::%s cyclomatic %d > %d", file, fn.name, fn.complexity, lim.cyclomatic))
+			findings = append(findings, fmt.Sprintf("%s::%s cyclomatic %d > %d%s", file, fn.name, fn.complexity, lim.cyclomatic, defaultsSuffix(fn)))
 		}
 		if exceedsCRAP(fn.complexity, hit, all, lim.crap) {
-			findings = append(findings, fmt.Sprintf("%s::%s crap %.12g > %d (complexity %d, covered %d/%d)", file, fn.name, score(fn.complexity, hit, all), lim.crap, fn.complexity, hit, all))
+			findings = append(findings, fmt.Sprintf("%s::%s crap %.12g > %d (complexity %d, covered %d/%d)%s", file, fn.name, score(fn.complexity, hit, all), lim.crap, fn.complexity, hit, all, crapSuffix(fn, hit, all)))
 		}
 	}
 	return findings, total, covered, nil
@@ -374,6 +403,7 @@ func die(msg string) {
 func main() {
 	profile := flag.String("profile", "", "go test coverage profile")
 	budget := flag.String("budgets", "", "budgets.json")
+	flag.BoolVar(&showDefaults, "defaults", false, "append the default-clause count, and crap4go's CRAP at c+n on crap lines, to each finding line")
 	flag.Parse()
 	if *profile == "" || *budget == "" || flag.NArg() != 0 {
 		die("profile and budgets are required")

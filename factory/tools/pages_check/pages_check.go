@@ -84,15 +84,17 @@ func PagePath(file string) (string, bool) {
 	return p, true
 }
 
-// Run validates the complete index and all pages before changing any page.
-func Run(root string, write bool, out io.Writer) (status int) {
+// Run validates the complete index and all pages before changing any page. Every
+// error: and warning: line goes to errs, only the answer to out (S-a of t-10299PGG;
+// G6 of t-10300PGG: a warning is a finding, so a failing run leaves stdout empty).
+func Run(root string, write bool, out, errs io.Writer) (status int) {
 	index, err := ReadIndex(root)
 	if err != nil {
-		return reportFailure(out, "error: %v\n", err)
+		return reportFailure(errs, "error: %v\n", err)
 	}
 	r, err := os.OpenRoot(root)
 	if err != nil {
-		return reportFailure(out, "error: %v\n", err)
+		return reportFailure(errs, "error: %v\n", err)
 	}
 	defer func() {
 		if r.Close() != nil {
@@ -102,7 +104,7 @@ func Run(root string, write bool, out io.Writer) (status int) {
 	bad := false
 	fail := func(format string, args ...any) {
 		bad = true
-		reportFailure(out, "error: "+format+"\n", args...)
+		reportFailure(errs, "error: "+format+"\n", args...)
 	}
 	checkText := func(where, s string) {
 		if strings.TrimSpace(s) == "" {
@@ -125,7 +127,7 @@ func Run(root string, write bool, out io.Writer) (status int) {
 		homes[id] = append(homes[id], home)
 	}
 	files := map[string]bool{}
-	checker := pageChecker{root: r, common: index.Common, out: out, write: write, fail: fail}
+	checker := pageChecker{root: r, common: index.Common, warn: errs, write: write, fail: fail}
 	validatePages(index.Pages, actions, used, files, add, &checker)
 	validateCoverage(index, fail, homes, expected, add, used)
 	validateFiles(r, fail, files)
@@ -134,7 +136,7 @@ func Run(root string, write bool, out io.Writer) (status int) {
 	}
 	for _, c := range checker.changes {
 		if e := r.WriteFile(c.name, []byte(c.text), c.mode); e != nil {
-			return reportFailure(out, "error: writing %s: %v\n", c.name, e)
+			return reportFailure(errs, "error: writing %s: %v\n", c.name, e)
 		}
 	}
 	if _, err := fmt.Fprintln(out, "pages check: ok"); err != nil {
@@ -143,8 +145,8 @@ func Run(root string, write bool, out io.Writer) (status int) {
 	return 0
 }
 
-func reportFailure(out io.Writer, format string, args ...any) int {
-	if _, err := fmt.Fprintf(out, format, args...); err != nil {
+func reportFailure(errs io.Writer, format string, args ...any) int {
+	if _, err := fmt.Fprintf(errs, format, args...); err != nil {
 		fmt.Fprintln(os.Stderr, "Cannot report page error:", err)
 	}
 	return 1
@@ -216,7 +218,7 @@ func validateIndex(index Index, fail func(string, ...any), checkText func(string
 type pageChecker struct {
 	root    *os.Root
 	common  Common
-	out     io.Writer
+	warn    io.Writer
 	write   bool
 	fail    func(string, ...any)
 	changes []change
@@ -288,7 +290,7 @@ func (c *pageChecker) checkFile(p Page, name string) {
 	}
 	rendered, warnings, e := renderPage(string(b), c.common, p.CriticCriteria)
 	for _, w := range warnings {
-		if _, err := fmt.Fprintf(c.out, "warning: page %s: %s\n", p.ID, w); err != nil {
+		if _, err := fmt.Fprintf(c.warn, "warning: page %s: %s\n", p.ID, w); err != nil {
 			c.fail("writing warning: %v", err)
 		}
 	}
