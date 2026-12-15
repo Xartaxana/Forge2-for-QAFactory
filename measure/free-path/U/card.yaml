@@ -27,7 +27,7 @@ leak_phrases: [U-D1, U-C1, seeded_side_effect, clean_controls, expected_verdict,
 prompt_template: prompt.md
 prompt_values: {}
 answers_dir: answers
-factory: /home/user/wt/t-10351PGG/factory/bin/linux-amd64/factory   # the A47 build (t-10351PGG, accepted)
+factory: /home/user/wt/t-10353PGG/factory/bin/linux-amd64/factory   # the A47 build plus the START.md edit on W-576PGG (t-10351PGG, t-10353PGG, accepted)
 stand:
   script: ../../mybooks/stand/stand.sh
   root: /home/user/mybooks-stand
