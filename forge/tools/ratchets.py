@@ -18,6 +18,7 @@ import sys
 import tokenize
 import warnings
 
+import ci  # F245: ci.py is the one base resolver; base_of reads its local default (L-461WAS)
 import words  # the owner-words registry reader (B3); words imports ratchets back, but only inside rule_files and citation_findings (late imports), so the top-level graph has no cycle
 
 TOOL_VERSION = "1"
@@ -39,6 +40,14 @@ class Refuse(Exception):
 
 def python_minor():
     return "%d.%d" % sys.version_info[:2]
+
+
+def drift_line(drift, tool_file):
+    """L-461WAS: the drift line with the exact commands, bound to the basis interpreter (a bare `python -m pip` is not)."""
+    tool, pip = os.path.relpath(tool_file, ROOT).replace(os.sep, "/"), INSTALL.split(" ", 1)[1]
+    runs = ["%s %s, then %s -B %s (%s)" % (exe, pip, exe, tool, where)
+            for exe, where in (("py -" + drift, "Windows"), ("python" + drift, "elsewhere"))]
+    return "not judged here: python %s, basis %s -- to judge it here: %s; CI judges it on push" % (python_minor(), drift, "; ".join(runs))
 
 
 def encode(text):
@@ -131,10 +140,14 @@ def tree_names(root, rev):
 
 
 def base_of(root, arg):
-    """--base, else FORGE_BASE (ci.py's resolved base, F245), else None. A value that is no commit is exit 2."""
+    """--base, else FORGE_BASE (ci.py's base, F245), else ci.default_base, its note printed (L-461WAS). A value that is no
+    commit is exit 2; all zeros is no value."""
     value = arg or os.environ.get("FORGE_BASE") or ""
     if not value or set(value) == {"0"}:
-        return None
+        sha, note = ci.default_base(root)
+        if note:
+            print(note)
+        return sha
     result = git(root, "rev-parse", "--verify", "-q", value + "^{commit}")
     if result.returncode:
         raise Refuse("base %s: not a commit here" % value)
@@ -537,7 +550,7 @@ def judge(mod, a):
             print(err)
             return 1
     if drift:
-        print("not judged here: python %s, basis %s" % (python_minor(), drift))
+        print(drift_line(drift, mod.__file__))
         return 3
     return conclude(mod, a, (path, data, base), mod.scan(a.root, a, data))
 
