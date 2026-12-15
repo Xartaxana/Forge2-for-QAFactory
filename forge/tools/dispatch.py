@@ -8,6 +8,7 @@ dispatch.py [--root D] new --role R [--task T] --given P... --owns P... --non-go
 dispatch.py [--root D] check <file | ->                 one line `missing: <name>` per absent line; else ok
 dispatch.py [--root D] context [--all] --owns P...      print the context lines alone (facts, never a verdict; --all lifts the caps)
 `new` prints `context:` lines after the header when it has owns: mechanism paths, readers outside the owns, rule lines, sibling exits.
+`new` of a task with earlier non-tooling rejects prints a `retry:` line and the evidence page's repeated-failure section (facts, no refusal).
 
 owns: repo-relative, or absolute inside the root or inside a linked worktree of its repository; the line stores them repo-relative
 (held_by compares them across worktrees); --worktree-base D prints them in the header as D/<issued id>/<path> (t-2133 F1: the id
@@ -483,6 +484,33 @@ def read_text(root, rel):  # (text, None) or (None, reason): the one byte reader
         return None, "not text, not read"
 
 
+EVIDENCE = ".claude/skills/evidence/SKILL.md"
+RETRY_HEAD = "## After a second failure of the same kind"
+RETRY_MAX = 14
+
+
+def retry_rule(root):  # the page's repeated-failure section as indented lines, or one `rule not printed` line
+    text, why = read_text(root, EVIDENCE)
+    if text is None:
+        return ["  rule not printed: %s %s" % (EVIDENCE, why)]
+    rows = [l.rstrip() for l in text.splitlines()]
+    if RETRY_HEAD not in rows:
+        return ['  rule not printed: no section "%s" in %s' % (RETRY_HEAD, EVIDENCE)]
+    body = list(itertools.takewhile(lambda l: not l.startswith("## "), rows[rows.index(RETRY_HEAD) + 1:]))
+    kept = ["  " + l for l in body if l.strip()]
+    if not kept:
+        return ['  rule not printed: no section "%s" in %s' % (RETRY_HEAD, EVIDENCE)]
+    return kept[:RETRY_MAX] + (["  [cut: %d more lines, read %s]" % (len(kept) - RETRY_MAX, EVIDENCE)] if len(kept) > RETRY_MAX else [])
+
+
+def retry_lines(root, entries, task):  # t-10313WAS: facts on a re-prepare of a rejected task; tooling rejects are no attempt
+    causes = [r[2] for r in journal.scan(entries).get(task, {}).get("rej", []) if r[2] != "tooling"]
+    if not causes:
+        return []
+    return ["retry: %d earlier reject(s) of this task (causes: %s) -- before another attempt of the same kind read the rule below, from %s"
+            % (len(causes), ", ".join(causes), EVIDENCE)] + retry_rule(root)
+
+
 def hit(q, e, isdir):  # `.` matches every entry; a `/` entry is a prefix; a file a glob of equal depth, a directory an entry's literal head
     import size_ratchet; return q == "." or (e.endswith("/") and q.startswith(e)) or (e.split("*")[0].startswith(q + "/") if isdir else  # late, as in mechanism_paths (L-134)
                                                                  not e.endswith("/") and size_ratchet.glob(q, e))
@@ -610,7 +638,8 @@ def prepared(a, loaded, carry, bases, ctx):
     try:
         with contextlib.redirect_stdout(buf):
             print(head, end="")
-            print("\n".join(ctx)) if ctx else None
+            for line in list(ctx) + retry_lines(a.root, loaded[0], task):
+                print(line)
             for line in envs(dod):
                 print(line)
             if a.role == "builder":
