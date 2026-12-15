@@ -38,14 +38,22 @@ The craft index is `.task/index.md`: the actions a tester takes and, per action,
 1. Read the request and whatever it points to that you need in order to plan (this repository, the sources it names). Do not test anything and do not change anything.
 2. Write `.task/plan.json`:
 {"goal": "<what is asked, in your words>",
- "kind": "work or answer (answer: a plain question that needs no testing action)",
+ "route": "answer | work | work_checked",
+ "route_why": "<one sentence: what in the request decides the route>",
  "sources": [{"what": "<a source of what the product should do, or of how this project works>", "where": "<path or address>"}],
  "actions": [{"id": "<action id from the index, or other>", "what": "<what exactly, for this request>", "why": "<why the request needs it>", "pages": ["<page id>"]}],
  "risks": ["<where this could go wrong for the person who asked>"],
  "checks": [{"direction": "<what this checker looks at, in a few words>", "pages": ["<page id>"], "why": "<what this way of looking could find in the result that the executor may miss>"}],
  "questions": ["<what only the person can answer and you could not find; empty if none>"]}
-`checks` names the independent checkers of the finished result: at most %(max)d, each with the request, your plan, the result and the product in hand. Each checker has its own direction and at most %(pages)d craft pages that belong together by meaning; no page is given to both. Choose the ways of looking that matter most for this request. A request of kind answer has no actions and no checks.
+`checks` names the independent checkers of the finished result: at most %(max)d, each with the request, your plan, the result and the product in hand. Each checker has its own direction and at most %(pages)d craft pages that belong together by meaning; no page is given to both. Choose the ways of looking that matter most for this request.
 3. Your final message: the plan in five lines.
+
+## The route: which stages this request needs
+
+- `answer`: a question you can answer from what you read, with no action on the product, its stand or this repository. No other stage runs: you answer it yourself, in `.task/answer.md`, with what the answer rests on and what it leaves unchecked, and the plan holds only goal, route, route_why and sources.
+- `work`: an action whose result the person sees at once and can undo, and that carries no claim about the product for anyone to rely on (run this, show me that, rename, move, tag, reset, make data). One executor; no independent check. The plan holds actions and risks, and `checks` is empty.
+- `work_checked`: the result carries a claim someone will act on (ready or not, works or broken, a defect, the cause of a failure, what a requirement means, what to run) or an artifact that will live on and decide later results (a test, a case, a report). Executor, independent checkers, final stage.
+In doubt between two routes take the heavier: a check that was not needed costs time; a missing check lets a wrong "passed" through.
 """
 
 EXECUTE = """You are the executor of one request to a QA engineer. A planner has read the request and written a plan; you do the work. Independent checkers will then look at your result with the product in hand.
@@ -131,6 +139,7 @@ A decision about this request, a guess or a found defect is not project knowledg
 """
 
 
+ROUTES = ("answer", "work", "work_checked")
 MAX_PAGES = 3  # craft pages per checker (decided by the Lead for the spike)
 
 
@@ -143,15 +152,24 @@ def gate_plan(task, index, max_checks):
     problems = []
     if not str(plan.get("goal", "")).strip():
         problems.append("`goal` is empty")
-    if plan.get("kind") not in ("work", "answer"):
-        problems.append("`kind` must be work or answer")
-    if plan.get("kind") == "work":
+    route = plan.get("route")
+    if route not in ROUTES:
+        problems.append("`route` must be one of " + ", ".join(ROUTES))
+    if not str(plan.get("route_why", "")).strip():
+        problems.append("`route_why` is empty")
+    if route == "answer":
+        ans = os.path.join(task, "answer.md")
+        if not (os.path.isfile(ans) and os.path.getsize(ans)):
+            problems.append("route answer needs the answer itself in `.task/answer.md`")
+    if route in ("work", "work_checked"):
         if not plan.get("actions"):
-            problems.append("a request of kind work needs `actions`")
-        if not plan.get("checks"):
-            problems.append("a request of kind work needs `checks`: the pages independent checkers will look by")
+            problems.append("route %s needs `actions`" % route)
         if not plan.get("risks"):
             problems.append("`risks` is empty")
+    if route == "work" and plan.get("checks"):
+        problems.append("route work has no `checks`; a result that needs a checker is route work_checked")
+    if route == "work_checked" and not plan.get("checks"):
+        problems.append("route work_checked needs `checks`: the independent checkers of the result")
     for a in plan.get("actions") or []:
         for pg in a.get("pages") or []:
             if pg not in pages:
@@ -264,6 +282,8 @@ def main():
     ap.add_argument("--knowledge", required=True, help="a JSON list of the project's knowledge rows")
     ap.add_argument("--max-checks", type=int, default=2)
     ap.add_argument("--model", default="claude-sonnet-5-5")
+    ap.add_argument("--only-plan", action="store_true", help="run stage 1 alone (the route set)")
+    ap.add_argument("--request-file", help="the request text; default: the arm's prompt.md")
     a = ap.parse_args()
     prep = json.load(open(os.path.join(a.arm, "prepare.json"), encoding="utf-8"))
     r = Runner(a.arm, prep, a.model)
@@ -282,7 +302,7 @@ def main():
         fh.write("\n".join(lines) + "\n")
     with open(os.path.join(r.work, ".git", "info", "exclude"), "a", encoding="utf-8") as fh:
         fh.write(".task/\n")
-    request = open(os.path.join(a.arm, "prompt.md"), encoding="utf-8").read()
+    request = open(a.request_file or os.path.join(a.arm, "prompt.md"), encoding="utf-8").read()
     rows = json.load(open(a.knowledge, encoding="utf-8"))
     knowledge = "\n".join("- " + k for k in rows) or "- nothing yet"
     with open(os.path.join(task, "request.md"), "w", encoding="utf-8") as fh:
@@ -298,9 +318,15 @@ def main():
         print("stopped: the plan did not pass its gate")
         return 1
     plan = plan_box["plan"]
+    print(json.dumps({"route": plan["route"], "route_why": plan.get("route_why"), "actions": [x.get("id") for x in plan.get("actions") or []],
+                      "checks": [{"direction": c.get("direction"), "pages": c.get("pages")} for c in plan.get("checks") or []]}), flush=True)
+    if a.only_plan or plan["route"] == "answer":
+        return 0
     r.gated("execute", EXECUTE % {"request": request, "knowledge": knowledge}, lambda: gate_work(task, r.work))
     checks = []
-    for n, c in enumerate(plan.get("checks") or [] if plan.get("kind") == "work" else []):
+    if plan["route"] == "work":
+        return 0  # one executor, no independent check; what must be saved is taken from `.task/work.json` by code
+    for n, c in enumerate(plan.get("checks") or []):
         pid = str(n + 1)
         checks.append(pid)
         page = "\n\n".join("### Page %s\n\n%s" % (pg, open(os.path.join(a.repo, files[pg]), encoding="utf-8").read()) for pg in c["pages"])

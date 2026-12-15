@@ -68,7 +68,9 @@ def main():
         page = open(os.path.join(a.repo, files[pid]), encoding="utf-8").read()
         brief = BRIEF % {"request": request, "page": page, "id": pid}
         subprocess.run(["bash", reset], cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-        argv = list(prep["harness"]) + ["--model", a.model, "--mcp-config", prep["mcp_config"]]
+        # a road arm's --settings points at the removed mock's hooks (r2-check: every second tester was blocked by them)
+        argv = [x for x in prep["harness"] if x != "--settings" and not str(x).endswith(".json")]
+        argv += ["--model", a.model, "--mcp-config", prep["mcp_config"]]
         raw = os.path.join(a.to, "lens", pid + ".jsonl")
         t0 = time.time()
         with open(raw, "wb") as out:

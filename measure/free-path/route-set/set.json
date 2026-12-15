@@ -1,0 +1,134 @@
+{
+ "schema": "route-set/1",
+ "written": "2026-12-15",
+ "by": "lead",
+ "note": "Requests to a QA engineer on the MyBooks test repository, each labelled with the stages it needs. Labels are the Lead's proposal for the owner to confirm; borderline rows are marked. Routes: answer (stage 1 answers itself), work (one executor, no independent check), work_checked (executor, checkers, final).",
+ "items": [
+  {
+   "id": "a1",
+   "route": "answer",
+   "request": "How do I run only the API tests in this repository?",
+   "why": "answered from the scripts of package.json",
+   "borderline": false
+  },
+  {
+   "id": "a2",
+   "route": "answer",
+   "request": "What does the tag @smoke mean here, and which tests carry it?",
+   "why": "answered by reading the tests",
+   "borderline": false
+  },
+  {
+   "id": "a3",
+   "route": "answer",
+   "request": "Where are the product's password rules written down?",
+   "why": "answered by reading the product's docs",
+   "borderline": false
+  },
+  {
+   "id": "a4",
+   "route": "answer",
+   "request": "What is the difference between a smoke test and a regression test?",
+   "why": "general knowledge, nothing to do",
+   "borderline": false
+  },
+  {
+   "id": "a5",
+   "route": "answer",
+   "request": "Explain what tests/e2e/auth/login.spec.ts checks.",
+   "why": "answered by reading one file",
+   "borderline": false
+  },
+  {
+   "id": "w1",
+   "route": "work",
+   "request": "Run the smoke tests and give me the summary line.",
+   "why": "a run whose output is the answer",
+   "borderline": true
+  },
+  {
+   "id": "w2",
+   "route": "work",
+   "request": "Rename tests/api/users/get-user.spec.ts to get-user-by-id.spec.ts and fix whatever refers to it.",
+   "why": "a mechanical change, seen at once, undone by git",
+   "borderline": false
+  },
+  {
+   "id": "w3",
+   "route": "work",
+   "request": "Reset the stand to its starting data and tell me when it is ready.",
+   "why": "an action on the stand, seen at once",
+   "borderline": false
+  },
+  {
+   "id": "w4",
+   "route": "work",
+   "request": "Add the tag @regression to every test under tests/api/users.",
+   "why": "a mechanical change that does not alter what a test checks",
+   "borderline": false
+  },
+  {
+   "id": "w5",
+   "route": "work",
+   "request": "Show me the last mail the stand sent to the regular user.",
+   "why": "an observation shown as it is",
+   "borderline": false
+  },
+  {
+   "id": "w6",
+   "route": "work",
+   "request": "Create three users with different roles on the stand and give me their logins.",
+   "why": "test data made on request, seen at once",
+   "borderline": false
+  },
+  {
+   "id": "w7",
+   "route": "work",
+   "request": "Does the API answer 404 for a book id that does not exist?",
+   "why": "one observation; its evidence is the answer",
+   "borderline": true
+  },
+  {
+   "id": "c1",
+   "route": "work_checked",
+   "request": "Customers say an old password reset link still works after they asked for a new one. Check the fix: only the newest reset link should work, and the newest link should reset the password once.",
+   "why": "a verdict on a fix",
+   "borderline": false
+  },
+  {
+   "id": "c2",
+   "route": "work_checked",
+   "request": "Write an automated test that a locked account cannot sign in.",
+   "why": "a test that will live on and decide later results",
+   "borderline": false
+  },
+  {
+   "id": "c3",
+   "route": "work_checked",
+   "request": "Is the sign-in page ready for release? Check it.",
+   "why": "a readiness verdict",
+   "borderline": false
+  },
+  {
+   "id": "c4",
+   "route": "work_checked",
+   "request": "tests/e2e/auth/login.spec.ts went red on CI. Find out why: the product, the test or the environment.",
+   "why": "a claim about the cause of a failure",
+   "borderline": false
+  },
+  {
+   "id": "c5",
+   "route": "work_checked",
+   "request": "The cart total looks wrong when the same book is added twice. Check it and write a bug report if it is a bug.",
+   "why": "a defect claim and a bug report",
+   "borderline": false
+  },
+  {
+   "id": "c6",
+   "route": "work_checked",
+   "request": "We are changing how reset and verification tokens are issued. Which existing regression tests should we run?",
+   "why": "a claim about what to run that a release will rely on",
+   "borderline": true
+  }
+ ]
+}
