@@ -90,7 +90,7 @@ def control(check, command):
         raise ratchets.Refuse("positive control of %s did not fire: %s" % (check, (proc.stdout + proc.stderr).strip()))
 
 
-def analyze(check, root, factory):
+def analyze(check, root):
     package, args, names = ANALYZERS[check]
     if check == "cognitive":
         args = cognitive_args(root)
@@ -116,7 +116,7 @@ def analyze(check, root, factory):
 
 
 def metrics(root, factory):
-    helper = os.path.join(root, "forge", "tools", "go_metrics")
+    helper = os.path.join(root, OWN)
     budgets = os.path.join(root, "forge", "budgets.json")
     ratchets.read_json(budgets, "forge/budgets.json")
     with tempfile.TemporaryDirectory() as folder:
@@ -153,7 +153,7 @@ def findings_for(check, root, factory):
     if check == "fmt":
         return format_findings(root, factory), []
     if check in ANALYZERS:
-        return analyze(check, root, factory)
+        return analyze(check, root)
     return tool_result(check, factory)
 
 
