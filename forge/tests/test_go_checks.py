@@ -116,12 +116,18 @@ def read_fixture(name):
         return handle.read()
 
 
-# expected from: C1-9 go-crap4go edge: equal 0 findings, a differing score, a name in one list only, duplicate names as a multiset, no output exit 2
+# expected from: C1-9 go-crap4go edge: equal 0 findings, a differing score, a name in one list only, duplicate names as a multiset, no output exit 2;
+# rereview R2 (the Lead's ruling: 0/0 on complexity only), R3 (the reviewer's two-a input, CRAP 2.032 and 2.004 both print 2.0), R4
 @pytest.mark.parametrize("old,new,which,returncode,expected,has", [
+    ("crap 12 > 0 (complexity 3, covered 0/7)", "crap 3 > 0 (complexity 3, covered 0/0)", "gm", 0, 0, "0 findings"),
+    ("crap 12 > 0 (complexity 3, covered 0/7)", "crap 4 > 0 (complexity 4, covered 0/0)", "gm", 0, 1, "1 findings"),
+    (("4.1", "4/4)"), ("4.1\nS.a  x  2   80.0%      2.0\nT.a  x  2   90.0%      2.0", "4/4)\nnew: x.go::3:a crap 2.032 > 0 (complexity 2, covered 8/10)\n"
+     "new: x.go::9:a crap 2.004 > 0 (complexity 2, covered 9/10)"), "both", 0, 0, "0 findings"),
+    ("", "", "empty-c4", 0, 2, "parsed 0 crap4go and 4 go_metrics"),
     ("", "", "", 0, 0, "0 findings"),
     ("2  100.0%      2.0", "2   99.0%      2.0", "c4", 0, 1, "1 findings"),
     ("", "", "budget", 0, 2, "rows.crap_limit.ceiling"),
-    ("", "", "empty", 0, 2, "parsed 4 crap4go and 0 go_metrics"),
+    ("", "", "empty-gm", 0, 2, "parsed 4 crap4go and 0 go_metrics"),
     ("(complexity 3, covered 0/7)", "(complexity 4, covered 0/7)", "gm", 0, 1, "main: crap4go [(3, 12.0, 0.0)], go_metrics [(4, 12.0, 0.0)]"),
     ("crap 12 >", "crap 12.3 >", "gm", 0, 1, "main:"),
     ("main                           main", "mainx                          main", "c4", 0, 1, "2 findings"),
@@ -131,11 +137,11 @@ def read_fixture(name):
 ])
 def test_crap4go(tmp_path, monkeypatch, old, new, which, returncode, expected, has):
     texts = {"c4": read_fixture("crap4go.txt"), "gm": read_fixture("go_metrics.txt")}
-    if which == "empty":
-        texts["gm"] = ""  # nothing parsed, cannot judge
-    elif which in ("c4", "gm"):
-        assert old in texts[which], old
-        texts[which] = texts[which].replace(old, new)
+    if which.startswith("empty-"):
+        texts[which[6:]] = ""  # nothing parsed on that side, cannot judge
+    for side, o, n in zip(("c4", "gm"), old, new) if which == "both" else [(which, old, new)] if which in texts else []:
+        assert o in texts[side], o
+        texts[side] = texts[side].replace(o, n)
     (tmp_path / "factory").mkdir()
     (tmp_path / "factory/go.mod").write_text("module x", encoding="utf-8")
     (tmp_path / "forge").mkdir()
@@ -148,7 +154,7 @@ def test_crap4go(tmp_path, monkeypatch, old, new, which, returncode, expected, h
         if a[0] == "go":
             assert a[1] != "install" or ("@v" in a[2] and k["env"]["GOBIN"] != str(tmp_path / "factory"))
             return subprocess.CompletedProcess(a, 0, "", "")
-        if os.path.basename(a[0]) == "crap4go":
+        if os.path.splitext(os.path.basename(a[0]))[0] == "crap4go":  # crap4go.exe on Windows (rereview R5)
             assert k["cwd"] != str(tmp_path / "factory")  # crap4go leaves no target/ in the repo
             return subprocess.CompletedProcess(a, returncode, texts["c4"], "")
         assert json_ceilings(a[a.index("-budgets") + 1]) == (0, 0)

@@ -92,15 +92,19 @@ def control(check, command):
         raise ratchets.Refuse("positive control of %s did not fire: %s" % (check, (proc.stdout + proc.stderr).strip()))
 
 
+def exe(path):
+    # One place for the Windows suffix of install and build_metrics (rereview R1).
+    return path + (".exe" if os.name == "nt" else "")
+
+
 def install(package, folder):
-    # One install form for analyze and crap4go: outside the product module, the .exe suffix on Windows.
+    # One install form for analyze and crap4go: outside the product module.
     require_success(["go", "install", package], folder, GOBIN=folder)
-    name = package.rsplit("/", 1)[1].split("@")[0]
-    return os.path.join(folder, name + (".exe" if os.name == "nt" else ""))
+    return exe(os.path.join(folder, package.rsplit("/", 1)[1].split("@")[0]))
 
 
 def build_metrics(helper, folder):
-    binary = os.path.join(folder, "metrics.exe" if os.name == "nt" else "metrics")
+    binary = exe(os.path.join(folder, "metrics"))
     require_success(["go", "build", "-o", binary, "."], helper)
     return binary
 
@@ -158,17 +162,22 @@ def scores(rows):
     table = collections.defaultdict(list)
     for name, *triple in rows:
         table[name.rsplit(".", 1)[-1]].append(tuple(triple))
-    return {name: sorted(rows) for name, rows in table.items()}
+    # Rereview R3: crap4go rounds CRAP to one decimal, so a tie fell through to coverage in reverse order; at one
+    # complexity CRAP falls as coverage rises, so (complexity, coverage, -CRAP) orders both tools alike.
+    return {name: sorted(rows, key=lambda t: (t[0], t[2] or 0.0, -t[1])) for name, rows in table.items()}
 
 
 def gm_triple(m):
-    # No statements: go_metrics scores the function as fully covered (score(), total == 0).
+    # No statements (0/0): crap4go scores 0 % (coverage.go CoverageForRange), go_metrics 100 % (score()); by the
+    # Lead's ruling on rereview R2 such a function is compared on complexity only, so its coverage is None.
     covered, total = int(m[4]), int(m[5])
-    return m[1], int(m[3]), float(m[2]), 100.0 * covered / total if total else 100.0
+    return m[1], int(m[3]), float(m[2]), 100.0 * covered / total if total else None
 
 
 def differs(x, y):
-    return x[0] != y[0] or abs(x[1] - y[1]) > CRAP_TOLERANCE + 1e-9 or abs(x[2] - y[2]) > COVER_TOLERANCE + 1e-9
+    # y is go_metrics' record; a None coverage (0/0) is judged on complexity alone.
+    return x[0] != y[0] or y[2] is not None and (
+        abs(x[1] - y[1]) > CRAP_TOLERANCE + 1e-9 or abs(x[2] - y[2]) > COVER_TOLERANCE + 1e-9)
 
 
 def cross_findings(c4_text, gm_text):
