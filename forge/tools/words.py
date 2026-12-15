@@ -59,6 +59,17 @@ def id_door(prefix):
 # F10 (L-162JGZ): an id refusal names its door; the Lead, never a role, records the word or the newer record
 NO_RECORD_DOOR = "(door: cite an id that stands in forge/owner-words.yaml, or ask the Lead to record it)"
 SUPERSEDED_DOOR = "(door: cite the newer record named here)"
+FORM_HEAD = "%d problems in one call, each named below:"
+
+
+def refusal_text(problems):
+    """Every form problem of a call in one text (L-458WAS): one as is; several a count line and `  - ` lines (I6)."""
+    probs = list(dict.fromkeys(problems))
+    if not probs:
+        raise ValueError("refusal_text needs at least one problem")
+    if len(probs) == 1:
+        return probs[0]
+    return "\n".join([FORM_HEAD % len(probs)] + ["  - " + p.replace("\n", " ") for p in probs])
 
 
 # N1: an id-like token is judged by journal.id_form; a malformed one (a two-letter tag) is red, never skipped unseen
@@ -167,8 +178,11 @@ def executed_problems(rec):
 
 def common_problems(rec, known):
     out, rid, sup = [], rec.get("id"), rec.get("supersedes")
-    if not (isinstance(rid, str) and ID_RE[rec["kind"]].fullmatch(rid)):
-        out.append("id %r does not match %s" % (rid, ID_RE[rec["kind"]].pattern))
+    pattern = ID_RE[rec["kind"]] if rec.get("kind") in KINDS else None
+    if pattern is None:
+        pass  # problems() names an unknown kind
+    elif not (isinstance(rid, str) and pattern.fullmatch(rid)):
+        out.append("id %r does not match %s" % (rid, pattern.pattern))
     elif rid in known:
         out.append("id %s exists: a record is never changed; write a new record with `supersedes`" % rid)
     out += date_problems(rec.get("date"))
@@ -206,8 +220,10 @@ def decision_problems(rec, known):
 def problems(rec, known):
     """Every bad field of one record, named; known maps the ids of the records before it."""
     kind = rec.get("kind")
-    if kind not in KINDS:
-        return ["kind %r is not one of %s" % (kind, ", ".join(KINDS))]
+    if kind not in KINDS:  # L-458WAS: the common fields are judged too
+        either = FIELDS["word"] + FIELDS["decision"]
+        return (["kind %r is not one of %s" % (kind, ", ".join(KINDS))] + ["unknown field %r" % k for k in rec if k not in either]
+                + common_problems(rec, known))
     out = ["unknown field %r for kind %s" % (k, kind) for k in rec if k not in FIELDS[kind]]
     out += common_problems(rec, known)
     return out + (word_problems(rec) if kind == "word" else decision_problems(rec, known))
@@ -625,28 +641,40 @@ def parse_record(raw):
     return (rec, None) if isinstance(rec, dict) else (None, "input is not one JSON object")
 
 
-def append(root, rec, session):
+STAND_IN = "words-judge-only"  # judges a record with no session; never written (I2)
+
+
+def judged_record(rec, records, session):
+    """(problems, rec as judged under the id it would get, STAND_IN-tagged with no session); a given id is named (W-390)."""
+    bad = ["omit id: words.py issues it"] if "id" in rec else []
+    judged = {k: v for k, v in rec.items() if k != "id"}
+    if rec.get("kind") in KINDS:
+        prefix = "W" if rec["kind"] == "word" else "D"
+        judged["id"] = journal.next_id(prefix, [r.get("id") for r in records], session or STAND_IN)
+    return bad, judged
+
+
+def append(root, rec, session, pre=()):
+    """Write rec, or name every problem in one refusal (L-458WAS); `pre`: add's own (the session)."""
     path = os.path.join(root, REG)
     raw, err = read_raw(root)
     # CRLF is how git checks the file out under autocrlf: judged as LF, and the write below is LF (git converts back)
     records, err = (None, err) if err else parse_bytes(raw, REG, True)
-    if not err and "id" in rec:  # N1 item 3 (W-390): one issuer; a caller-given id is how two writers clashed
-        err = "omit id: words.py issues it"
-    elif not err and rec.get("kind") in KINDS:
-        rec["id"] = journal.next_id("W" if rec["kind"] == "word" else "D", [r.get("id") for r in records], session)
-    probs = [err] if err else problems(rec, by_id(records)) + line_ref_problems(root, rec)
+    probs, blob, judged = list(pre) + ([err] if err else []), None, None
+    if not err:
+        bad, judged = judged_record(rec, records, session)
+        probs += bad + problems(judged, by_id(records)) + line_ref_problems(root, judged)
+        try:
+            blob = render(records + [{k: judged[k] for k in ORDER if k in judged}]).encode("utf-8")
+        except UnicodeEncodeError:
+            probs.append("text is not encodable as UTF-8")
     if probs:
-        print("\n".join("refused: " + p for p in probs))
-        return 2
-    try:
-        blob = render(records + [{k: rec[k] for k in ORDER if k in rec}]).encode("utf-8")
-    except UnicodeEncodeError:
-        print("refused: text is not encodable as UTF-8")
+        print("refused: " + refusal_text(probs))
         return 2
     with open(path + ".tmp", "wb") as fh:
         fh.write(blob)
     os.replace(path + ".tmp", path)
-    print("added %s" % rec["id"])
+    print("added %s" % judged["id"])
     return 0
 
 
@@ -658,14 +686,14 @@ def add(root, raw, session=None):
     if block:
         print("refused: " + block)
         return 2
+    pre = []
     try:
         session = journal.session_id(session)
     except journal.Refused as e:
-        print("refused: %s" % e)
-        return 2
+        pre, session = [str(e)], None  # named with the record's problems; never written (I2)
     rec, err = parse_record(raw)
     if err:
-        print("refused: " + err)
+        print("refused: " + refusal_text(pre + [err]))
         return 2
     os.makedirs(journal.jdir(root), exist_ok=True)
     lock = os.path.join(journal.jdir(root), ".lock")
@@ -674,7 +702,7 @@ def add(root, raw, session=None):
         print("registry busy: %s held for over %d s, nothing written" % (lock, journal.LOCK_WAIT_S))
         return 1
     try:
-        return append(root, rec, session)
+        return append(root, rec, session, pre)
     finally:
         journal.release_lock(fd)
 
