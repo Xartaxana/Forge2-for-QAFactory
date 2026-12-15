@@ -2,11 +2,12 @@
 """Spike, version 5: a free request run as universal stages started by code (the owner's shape, W-587LOQ).
 
 Each stage is a fresh agent; the task record (<work>/.task/) is all that passes between them; code starts the next
-stage and gates the record between stages. Stages: plan -> execute -> check (one checker per page the plan names, each
-with the product in hand) -> final (confirm the findings, final form, what must be saved). No brief names a product,
+stage and gates the record between stages. Stages: plan -> execute -> check (at most two checkers, each with the
+product in hand, a direction and a small set of craft pages that belong together, all named by the plan; the owner's
+word that followed the first design: no agent per page) -> final (confirm the findings, final form, what must be saved). No brief names a product,
 a feature or a defect: the request, the record and craft pages only.
 
-  stages.py --arm <prepared arm dir> --repo <forge repo> --card <project card> [--max-checks 4] [--model ...]
+  stages.py --arm <prepared arm dir> --repo <forge repo> --card <project card> [--max-checks 2] [--model ...]
 
 Rows: <arm>/stages/rows.jsonl; raw: <arm>/stages/<stage>.jsonl; the record: <work>/.task/.
 """
@@ -41,9 +42,9 @@ The craft index is `.task/index.md`: the actions a tester takes and, per action,
  "sources": [{"what": "<a source of what the product should do, or of how this project works>", "where": "<path or address>"}],
  "actions": [{"id": "<action id from the index, or other>", "what": "<what exactly, for this request>", "why": "<why the request needs it>", "pages": ["<page id>"]}],
  "risks": ["<where this could go wrong for the person who asked>"],
- "checks": [{"page": "<page id>", "why": "<what this way of looking could find in the result that the executor may miss>"}],
+ "checks": [{"direction": "<what this checker looks at, in a few words>", "pages": ["<page id>"], "why": "<what this way of looking could find in the result that the executor may miss>"}],
  "questions": ["<what only the person can answer and you could not find; empty if none>"]}
-`checks` names the pages by which independent checkers will each look at the finished result: one checker per page, each with the request, your plan, the result and the product in hand. Choose at most %(max)d pages: the ways of looking that matter most for this request. A request of kind answer has no actions and no checks.
+`checks` names the independent checkers of the finished result: at most %(max)d, each with the request, your plan, the result and the product in hand. Each checker has its own direction and at most %(pages)d craft pages that belong together by meaning; no page is given to both. Choose the ways of looking that matter most for this request. A request of kind answer has no actions and no checks.
 3. Your final message: the plan in five lines.
 """
 
@@ -84,14 +85,18 @@ CHECK = """You are an independent checker of one finished request to a QA engine
 
 The plan is `.task/plan.json`. The result is what the request asks for, where the request says its results go, and the executor's own account `.task/work.json`. Read them first. You change nothing in the result's files.
 
-## Your minimal acceptance rules: one page of tested craft
+## Your direction
+
+%(direction)s
+
+## Your minimal acceptance rules: tested craft for this direction
 
 %(page)s
 
 ## What you do
 
-1. Check the result by this page. What the page asks is performed, not answered: where the result does not show a look this page asks for made, with evidence, make that look yourself on the product. A look the result already proves is not repeated; a claim of the result you doubt is repeated.
-2. Do not stop at this page: whatever in the request, the plan or the result is unclear to you or you do not like, look into it too.
+1. Check the result by these pages. What a page asks is performed, not answered: where the result does not show a look a page asks for made, with evidence, make that look yourself on the product. A look the result already proves is not repeated; a claim of the result you doubt is repeated.
+2. Do not stop at these pages: whatever in the request, the plan or the result is unclear to you or you do not like, look into it too.
 3. Write `.task/checks/%(id)s.md`, one row per look: what you did, what you saw, the evidence file under `.task/checks/evidence/`, and what it is: a defect of the product (with the expected behaviour and where the expectation comes from: a written requirement, plain logic, or what a person can perceive), a wrong or unproven claim of the result, a question for the person, or clean. A look that found nothing is one line naming what was tried. End with what you left unlooked and why.
 4. Your final message: what you found that the result lacks, in plain words, each with its evidence file, or the words "nothing new" with what you tried.
 
@@ -107,7 +112,7 @@ FINAL = """You are the last stage of one request to a QA engineer. The work is d
 ## What you have
 
 - The plan `.task/plan.json`, the result where the request says its results go, the executor's account `.task/work.json`.
-- The checkers' findings, one file per page: %(checks)s (evidence under `.task/checks/evidence/`).
+- The checkers' findings, one file per checker: %(checks)s (evidence under `.task/checks/evidence/`).
 - What this project already knows:
 %(knowledge)s
 
@@ -117,13 +122,16 @@ FINAL = """You are the last stage of one request to a QA engineer. The work is d
 2. Bring the result into its final form, the way the request says its answer is given: a confirmed defect is reported the way the request asks for defects, its evidence copied to where the request keeps evidence; a finding you could not confirm is said to be unconfirmed; a wrong claim of the result is corrected; the questions for the person stand in the place the request names. One root cause stays one defect. A verdict, where the request asks for one, is given once, on everything known now.
 3. Write `.task/save.json`:
 {"answer": "<the file that is the answer for the person, or the words: final message>",
- "defects": [{"title": "<...>", "file": "<...>", "found_by": "executor or check:<page id>", "confirmed": "repeated | evidence read | not confirmed"}],
+ "defects": [{"title": "<...>", "file": "<...>", "found_by": "executor or check:<checker number>", "confirmed": "repeated | evidence read | not confirmed"}],
  "questions_open": ["<...>"],
  "knowledge": [{"text": "<a lasting, verified fact about working with this project that the list above lacks>", "source": "<where it was seen>"}],
  "path": [{"action": "<action id>", "pages": ["<page ids given for it>"], "gap": "none|no_page|partial|not_found|file_missing|fact_missing|permission_missing|tool", "note": "<what the page lacked and what was used instead>"}]}
 A decision about this request, a guess or a found defect is not project knowledge. `path` names only action ids and page ids, never task text, addresses, accounts or product details.
 4. Your final message: the answer for the person, as the request asks for it.
 """
+
+
+MAX_PAGES = 3  # craft pages per checker (decided by the Lead for the spike)
 
 
 def gate_plan(task, index, max_checks):
@@ -150,10 +158,21 @@ def gate_plan(task, index, max_checks):
                 problems.append("action %s names page %r, which is not in the index" % (a.get("id"), pg))
     checks = plan.get("checks") or []
     if len(checks) > max_checks:
-        problems.append("`checks` holds %d pages, at most %d" % (len(checks), max_checks))
-    for c in checks:
-        if c.get("page") not in pages:
-            problems.append("check page %r is not in the index" % c.get("page"))
+        problems.append("`checks` holds %d checkers, at most %d" % (len(checks), max_checks))
+    seen = []
+    for n, c in enumerate(checks):
+        own = c.get("pages") if isinstance(c, dict) else None
+        if not isinstance(own, list) or not 1 <= len(own) <= MAX_PAGES:
+            problems.append("checker %d needs `pages`: 1 to %d page ids" % (n + 1, MAX_PAGES))
+            continue
+        if not str(c.get("direction", "")).strip():
+            problems.append("checker %d needs `direction`" % (n + 1))
+        for pg in own:
+            if pg not in pages:
+                problems.append("checker %d: page %r is not in the index" % (n + 1, pg))
+            elif pg in seen:
+                problems.append("page %r is given to two checkers" % pg)
+            seen.append(pg)
     return plan, problems
 
 
@@ -243,7 +262,7 @@ def main():
     ap.add_argument("--arm", required=True)
     ap.add_argument("--repo", required=True)
     ap.add_argument("--knowledge", required=True, help="a JSON list of the project's knowledge rows")
-    ap.add_argument("--max-checks", type=int, default=4)
+    ap.add_argument("--max-checks", type=int, default=2)
     ap.add_argument("--model", default="claude-sonnet-5-5")
     a = ap.parse_args()
     prep = json.load(open(os.path.join(a.arm, "prepare.json"), encoding="utf-8"))
@@ -275,15 +294,17 @@ def main():
         plan_box["plan"], problems = gate_plan(task, index, a.max_checks)
         return problems
 
-    if r.gated("plan", PLAN % {"request": request, "knowledge": knowledge, "max": a.max_checks}, plan_gate):
+    if r.gated("plan", PLAN % {"request": request, "knowledge": knowledge, "max": a.max_checks, "pages": MAX_PAGES}, plan_gate):
         print("stopped: the plan did not pass its gate")
         return 1
     plan = plan_box["plan"]
     r.gated("execute", EXECUTE % {"request": request, "knowledge": knowledge}, lambda: gate_work(task, r.work))
-    checks = [c["page"] for c in plan.get("checks") or []] if plan.get("kind") == "work" else []
-    for pid in checks:
-        page = open(os.path.join(a.repo, files[pid]), encoding="utf-8").read()
-        r.gated("check-" + pid, CHECK % {"request": request, "page": page, "id": pid},
+    checks = []
+    for n, c in enumerate(plan.get("checks") or [] if plan.get("kind") == "work" else []):
+        pid = str(n + 1)
+        checks.append(pid)
+        page = "\n\n".join("### Page %s\n\n%s" % (pg, open(os.path.join(a.repo, files[pg]), encoding="utf-8").read()) for pg in c["pages"])
+        r.gated("check-" + pid, CHECK % {"request": request, "page": page, "id": pid, "direction": c["direction"]},
                 lambda pid=pid: [] if os.path.isfile(os.path.join(task, "checks", pid + ".md")) else ["`.task/checks/%s.md` is missing" % pid])
     r.gated("final", FINAL % {"request": request, "knowledge": knowledge,
                               "checks": ", ".join("`.task/checks/%s.md`" % p for p in checks) or "none"}, lambda: gate_final(task, r.work))
