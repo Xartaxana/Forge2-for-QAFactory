@@ -53,11 +53,38 @@ func validate(r *os.Root, name string) error {
 	return ordinaryPath(r, parts)
 }
 
+// Component is the one rule for a single name inside the work directory: no
+// trailing dot or space and no Windows device name, because Windows reads those
+// as another file or refuses them (g2 finding 8: a journal ticket was recorded
+// that the story folder rule then refused). Callers outside the store reuse it.
+func Component(part string) error {
+	if strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ") || device(part) {
+		return errors.New("ambiguous work path")
+	}
+	return nil
+}
+
+func device(part string) bool {
+	stem := strings.ToUpper(part)
+	if i := strings.IndexByte(stem, '.'); i >= 0 {
+		stem = stem[:i]
+	}
+	switch stem {
+	case "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$":
+		return true
+	}
+	return len(stem) == 4 && (strings.HasPrefix(stem, "COM") || strings.HasPrefix(stem, "LPT")) && stem[3] >= '1' && stem[3] <= '9'
+}
+
 func ordinaryPath(r *os.Root, parts []string) error {
-	for i, part := range parts {
-		if strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ") {
-			return errors.New("ambiguous work path")
+	// Every component first: the walk below stops at the first name that does not
+	// exist yet, which would leave "new/CON" and "new/x." unchecked.
+	for _, part := range parts {
+		if err := Component(part); err != nil {
+			return err
 		}
+	}
+	for i := range parts {
 		info, err := r.Lstat(filepath.FromSlash(strings.Join(parts[:i+1], "/")))
 		if errors.Is(err, fs.ErrNotExist) {
 			return nil
@@ -166,7 +193,10 @@ func (s Store) Locked(name string, change func() error) error {
 				break
 			}
 			if time.Now().After(until) {
-				return ErrBusy
+				// g1 F6, g3 seam: a crashed holder leaves the file; the Lead decided no
+				// breaking by age or pid, so the error names the lock and the act.
+				lock := filepath.Join(s.Work, p)
+				return fmt.Errorf("%w: lock %s is held; no factory command running? delete %s", ErrBusy, lock, lock)
 			}
 			time.Sleep(200 * time.Millisecond)
 		}

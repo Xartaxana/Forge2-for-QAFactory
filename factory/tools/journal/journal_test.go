@@ -90,3 +90,159 @@ func TestMalformedLineNumbers(t *testing.T) {
 		t.Fatalf("events=%v lines=%v", events, bad)
 	}
 }
+
+func seed(t *testing.T, s local.Store, ticket string) string {
+	t.Helper()
+	const id = "r-ab123456"
+	if err := appendEvent(s, event{Kind: "free_start", At: now(), Session: s.Session, Request: id, Ticket: ticket, TicketBy: "named"}); err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+func refused(t *testing.T, err error, want string) {
+	t.Helper()
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("want refusal %q, got %v", want, err)
+	}
+}
+
+// Expected from g2 finding 8: the store's component rule refuses a name the
+// story folder could not be made for; finding 3 and 11 refusals at their edges.
+func TestTicketNamesAndRefileEdges(t *testing.T) {
+	for _, id := range []string{"PROJ-4.", "PROJ-4 ", "CON", "con.txt", "LPT1", "com9"} {
+		if validTicket(id) == nil {
+			t.Errorf("%q accepted", id)
+		}
+	}
+	for _, id := range []string{"PROJ-4", "CONSOLE", "COM0", "a.b", strings.Repeat("n", 64)} {
+		if err := validTicket(id); err != nil {
+			t.Errorf("%q refused: %v", id, err)
+		}
+	}
+	for _, id := range []string{"", strings.Repeat("n", 65), "..", "a/b", "a\xffb", "a\x01"} {
+		if validTicket(id) == nil {
+			t.Errorf("%q accepted", id)
+		}
+	}
+	s := store(t)
+	id := seed(t, s, "A")
+	_, err := refile(s, id, "PROJ-4.", "", true, false)
+	refused(t, err, "device name")
+	_, err = refile(s, id, "", "", false, true)
+	refused(t, err, "--about needs")
+	before, err := s.Read(journalPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = refile(s, id, "", "", false, false)
+	refused(t, err, "name --to")
+	_, err = refile(s, "r-ab999999", "B", "", true, false)
+	refused(t, err, "request not found")
+	for _, about := range []string{"x", strings.Repeat("x", 200)} {
+		if _, err = refile(s, id, "", about, false, true); err != nil {
+			t.Errorf("%d bytes refused: %v", len(about), err)
+		}
+	}
+	_, err = refile(s, id, "", strings.Repeat("x", 201), false, true)
+	refused(t, err, "at most 200")
+	after, err := s.Read(journalPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(string(after), string(before)) || strings.Count(string(after), "\n") != strings.Count(string(before), "\n")+2 {
+		t.Fatal("refused refiles wrote events")
+	}
+	// Same ticket without words is a no-op; a case twin resolves to the held name.
+	if r, err := refile(s, id, "a", "", true, false); err != nil || r.Ticket != "A" {
+		t.Fatal(r, err)
+	}
+	if err := os.MkdirAll(filepath.Join(s.Work, "stories", "Ab"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(s.Work, "stories", "aB"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	_, err = refile(s, id, "AB", "", true, false)
+	refused(t, err, "ambiguous ticket: Ab, aB")
+	if r, err := refile(s, id, "ab ", "", true, false); err == nil {
+		t.Fatal(r)
+	}
+	if r, err := refile(s, id, "Ab", "", true, false); err != nil || r.Ticket != "Ab" {
+		t.Fatal(r, err)
+	}
+}
+
+// Expected from g2 finding 3: each launch field blocks filing; FACTORY_STORY names a free ticket and does not.
+func TestRefileLaunchFields(t *testing.T) {
+	s := store(t)
+	id := seed(t, s, "A")
+	for _, key := range []string{"FACTORY_KIND", "FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_AGENT", "FACTORY_ATTEMPT"} {
+		t.Run(key, func(t *testing.T) {
+			t.Setenv(key, "x")
+			_, err := refile(s, id, "B", "", true, false)
+			refused(t, err, "outside the launch")
+		})
+	}
+	t.Setenv("FACTORY_STORY", "A")
+	if _, err := refile(s, id, "B", "", true, false); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Expected from C4-6: open tickets list filed requests and story folders; a story
+// without a journal or goal shows unknown; a checked reader may hide or name it.
+func TestOpenTicketsStories(t *testing.T) {
+	s := store(t)
+	seed(t, s, "A")
+	for _, n := range []string{"A", "S1", "S2", "S3"} {
+		if err := os.MkdirAll(filepath.Join(s.Work, "stories", n), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(s.Work, "stories", "file"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	list := func() string {
+		got, err := OpenTickets(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var b strings.Builder
+		for _, x := range got {
+			b.WriteString(x.ID + "=" + x.About + ";")
+		}
+		return b.String()
+	}
+	if got := list(); !strings.Contains(got, "S1=unknown;") || !strings.Contains(got, "A=;") {
+		t.Fatal(got)
+	}
+	s.TicketDetails = func(_ local.Store, n string) (string, string, error) {
+		switch n {
+		case "S1":
+			return "goal one", "x", nil
+		case "S2":
+			return "", "none", nil
+		case "S3":
+			return "", "", os.ErrNotExist
+		}
+		return "filed goal", "x", nil
+	}
+	got := list()
+	if !strings.Contains(got, "S1=goal one;") || !strings.Contains(got, "A=filed goal;") || strings.Contains(got, "S2") || strings.Contains(got, "S3") {
+		t.Fatal(got)
+	}
+	s.TicketDetails = func(local.Store, string) (string, string, error) { return "", "x", os.ErrNotExist }
+	if got := list(); !strings.Contains(got, "A=;") {
+		t.Fatal(got)
+	}
+}
+
+func TestStoriesNotADirectory(t *testing.T) {
+	s := store(t)
+	if err := os.WriteFile(filepath.Join(s.Work, "stories"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := OpenTickets(s)
+	refused(t, err, "stories must be an ordinary directory")
+}

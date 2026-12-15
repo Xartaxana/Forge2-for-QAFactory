@@ -40,7 +40,9 @@ type event struct {
 	PathFile string    `json:"path_file,omitempty"`
 }
 
-func launch() bool { _, ok := os.LookupEnv("FACTORY_KIND"); return ok }
+// Any of the five launch fields, as context does (g2 finding 3: FACTORY_KIND alone let
+// a launched session file and start while context refused it).
+func launch() bool { return local.LaunchField() != "" }
 func session(s local.Store, id string) string {
 	if s.Session != "" {
 		return s.Session
