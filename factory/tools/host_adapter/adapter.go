@@ -404,6 +404,29 @@ func Status(s local.Store) string {
 	return "host profile: loaded; host protections unproven"
 }
 
+// Proven is the typed host condition of the free context (AR-5): true only when a readable
+// receipt leaves no point and no channel UNPROVEN. state writes UNPROVEN everywhere in this
+// build, so true is unreachable by design; no caller reads a phrase of Status instead.
+func Proven(s local.Store) bool {
+	rep, err := state(s)
+	if err != nil || len(rep.Points) == 0 {
+		return false
+	}
+	for _, p := range rep.Points {
+		if p.State == "UNPROVEN" {
+			return false
+		}
+	}
+	for _, dims := range rep.Channels {
+		for _, p := range dims {
+			if p.State == "UNPROVEN" {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 func output(out io.Writer, text string) error { _, err := io.WriteString(out, text); return err }
 
 func collectIDs(dir string, ids map[string]bool) error {

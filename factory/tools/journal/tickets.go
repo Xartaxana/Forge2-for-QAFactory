@@ -5,6 +5,7 @@ package journal
 import (
 	"errors"
 	"fmt"
+	"math/big"
 	"os"
 	"sort"
 	"strings"
@@ -14,7 +15,8 @@ import (
 	"factory/tools/local"
 )
 
-func validTicket(id string) error {
+// ValidTicket is the one rule for a ticket name: context, collect and the journal all call it.
+func ValidTicket(id string) error {
 	if id == "" {
 		return invalid("refused: name a number")
 	}
@@ -121,7 +123,7 @@ func fold(value string) string {
 }
 
 func resolve(s local.Store, events []event, id string) (string, error) {
-	if err := validTicket(id); err != nil {
+	if err := ValidTicket(id); err != nil {
 		return "", err
 	}
 	names, err := held(s, events)
@@ -155,4 +157,51 @@ func ResolveTicket(s local.Store, id string) (string, error) {
 		return "", err
 	}
 	return resolve(s, events, id)
+}
+
+func nextTicket(s local.Store, events []event) (string, error) {
+	prefix := s.Prefix
+	if prefix == "" {
+		return "", invalid("refused: no ticket prefix; name a ticket with --story")
+	}
+	if len(prefix) > 16 {
+		return "", invalid("refused: ticket prefix at most 16 bytes")
+	}
+	if err := ValidTicket(prefix); err != nil {
+		return "", err
+	}
+	names, err := held(s, events)
+	if err != nil {
+		return "", err
+	}
+	max, taken := highestFitting(fold(prefix)+"-", names)
+	for {
+		max.Add(max, big.NewInt(1))
+		next := prefix + "-" + max.String()
+		if len(next) > 64 {
+			return "", invalid("refused: ticket number exhausted; name a ticket with --story")
+		}
+		if !taken[fold(next)] {
+			return next, nil
+		}
+	}
+}
+
+// highestFitting is the largest held number under head whose successor still fits 64 bytes, and the
+// folded held names. A name past that edge cannot seed the next number (g2-F2): skipped, not a lockout.
+func highestFitting(head string, names []string) (*big.Int, map[string]bool) {
+	max, taken := new(big.Int), map[string]bool{}
+	for _, name := range names {
+		n := fold(name)
+		taken[n] = true
+		suffix := strings.TrimPrefix(n, head)
+		if suffix == n || suffix == "" || suffix[0] < '0' || suffix[0] > '9' {
+			continue
+		}
+		v, ok := new(big.Int).SetString(suffix, 10)
+		if ok && v.Cmp(max) > 0 && len(head)+len(new(big.Int).Add(v, big.NewInt(1)).String()) <= 64 {
+			max = v
+		}
+	}
+	return max, taken
 }

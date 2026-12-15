@@ -202,3 +202,14 @@ func TestReadBounded(t *testing.T) {
 		t.Error("limit+1:", string(got), err)
 	}
 }
+
+// F8: one nil-safe redaction for every printer; a store with no redactor prints the text as it is.
+func TestRedactText(t *testing.T) {
+	if got := (Store{}).RedactText("a secret"); got != "a secret" {
+		t.Fatalf("nil redactor: %q", got)
+	}
+	s := Store{Redact: func(string) string { return "masked" }}
+	if got := s.RedactText("a secret"); got != "masked" {
+		t.Fatalf("redactor: %q", got)
+	}
+}
