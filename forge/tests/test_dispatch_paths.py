@@ -361,6 +361,7 @@ def test_raise_in_check_keeps_buffer(tmp_path, capsys, monkeypatch):
     ("FORGE_CI_LOCAL=1 python -B forge/tools/ci.py", "(ci.py --local, crap_ratchet.py --local)"),
     ("FORGE_BASE=x python -B forge/tools/lint_ratchet.py", "(--base)"),
     ("VAR=1 python -B x.py", "when it has one"),
+    ("VAR=1 python -B x.py --opt FORGE_BASE=1", "when it has one"),
 ])
 def test_env_prefix_door(run_, door):
     assert door in dispatch.envs("dod: `%s`" % run_)[0]

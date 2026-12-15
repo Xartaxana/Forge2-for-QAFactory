@@ -75,7 +75,7 @@ def update_with_record(mod, argv):
         if drift:
             print(ratchets.drift_line(drift, mod.__file__))
             return 3
-    if args.base or os.environ.get("FORGE_BASE"):  # R7: validate a given base only; --update judges nothing against one
+    if (args.base or os.environ.get("FORGE_BASE") or "").strip("0"):  # R7: validate a given base only; --update judges nothing against one
         ratchets.base_of(args.root, args.base)
     result = mod.scan(args.root, args, data)
     if result.broken:

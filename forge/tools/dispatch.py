@@ -458,9 +458,9 @@ def env_prefix(run):
 ENV_DOORS = (("FORGE_BASE", "--base"), ("FORGE_CI_LOCAL", "ci.py --local, crap_ratchet.py --local"))  # L-101, L-461WAS: by variable
 
 
-def env_door(run):
-    """The flag replacing an env prefix in run, by variable (F13: no tool-name special case)."""
-    return next((flag for var, flag in ENV_DOORS if var + "=" in run), None)
+def env_door(names):
+    """The flags replacing the env prefix words in names, by variable (F13: no tool-name special case)."""
+    return ", ".join(flag for var, flag in ENV_DOORS if var in names) or None
 
 
 def envs(text):
@@ -469,7 +469,9 @@ def envs(text):
     out = []
     run = journal.dod_command(text) if "`" in (text or "") else ""
     if run and env_prefix(run):
-        flag = env_door(run)
+        # F2: only a segment's leading VAR= words count, never the same text as an argument or inside a longer name
+        flag = env_door({w.split("=", 1)[0] for ev in foreign_write().events(run) if ev[0] == "seg"
+                         for w in itertools.takewhile(ENVWORD.match, ev[1])})
         door = " use the tool's own flag (%s)" % flag if flag else " use the tool's own flag when it has one"
         out.append("warning: environment prefix VAR=value in `%s` fails under cmd.exe on Windows;%s -- nothing is refused" % (run, door))
     return out

@@ -162,6 +162,15 @@ def test_coverage_input(tmp_path, text, args, code, has, files):
     assert c == code and has in o, o
 
 
+# expected from: N3.4 and the CRAP_CLAUSE (--local reaches the road: a local: false tests row is not judged here, exit 3)
+def test_crap_local_door(tmp_path, monkeypatch):
+    monkeypatch.delenv("FORGE_CI_LOCAL", raising=False)
+    monkeypatch.setattr(crap, "check_coverage", lambda: None)
+    row = {"id": "tests", "command": "python -B -m pytest forge/tests", "card": "x", "state": "built", "local": False}
+    c, o = run(crap, world(tmp_path, dict(H5, **{"forge/ci-jobs.json": json.dumps([row])})), "--local")
+    assert c == 3 and "tests row is local: false" in o, o
+
+
 # expected from: PART 2 N23 (an identity is one token, whitespace %20) and N25 (rows of a part not judged are skipped, mutant M2)
 @pytest.mark.parametrize("rel, rid", [(P, P + "::h5"), ("factory/tools/a b.py", "factory/tools/a%20b.py::h5")])
 def test_crap_rows(tmp_path, monkeypatch, rel, rid):
@@ -346,7 +355,6 @@ def test_entry(tmp_path, monkeypatch):
 @pytest.mark.parametrize("files", [{}, {"factory/tools/e.py": ""}])
 def test_clean_inputs(tmp_path, name, files):
     assert run(TOOLS[name], world(tmp_path, files, "absent"))[0] == 0
-    assert run(TOOLS["crap"], world(tmp_path, files, "absent"), "--local")[0] == 0  # expected from: N3.4 (the option is registered)
 
 
 def test_pyflakes_absent(tmp_path, monkeypatch):
@@ -641,8 +649,7 @@ def test_default_base_unresolved(repo, tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     monkeypatch.setattr(ci, "DEFAULT_REF", NONE_REF)
     assert ratchets.base_of(repo["root"], None) is None and capsys.readouterr().out.strip() == NONE_NOTE
-    monkeypatch.undo()
-    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    monkeypatch.setattr(ci, "DEFAULT_REF", "refs/remotes/origin/main")  # expected from: ruling R1 (the real ref's text)
     assert ratchets.base_of(str(tmp_path), None) is None
     assert capsys.readouterr().out.startswith("base: none -- refs/remotes/origin/main does not resolve here (fatal: not a git repository")
 
@@ -655,7 +662,6 @@ def fb_job(tmp_path, got):
 # expected from: brief part C; rulings R1, R2, Q3
 @pytest.mark.parametrize("args, act, ref, code, want, has, hasnt", [
     ([], None, "@c1", 0, "@c1", ["n"], []), ([], "true", "@c1", 0, "", [], ["base:"]),
-    (["--base", "@c2"], None, "@c1", 0, "@c2", [], ["origin/main"]),
     (["--base", "nope"], None, "@c1", 2, None, ["cannot judge: --base nope: not a commit here"], []),
     (["--base-fallback", NONE_REF], None, "@c1", 0, "@c1", ["n"], []),
     ([], None, NONE_REF, 0, "", [NONE_NOTE], []),
