@@ -32,15 +32,18 @@ environment only to climb the ladder. The level is a label its author gives; nob
 ## At an unresolved fork
 
 1. A product preference, a priority, a release or access decision, or a step that cannot be undone, is the owner's: ask
-   about the named dependency only; work that does not depend on the answer goes on.
+   about the named dependency only (a worker: a question in its hand-back; the Lead: forge/COORDINATOR.md, Owner's words
+   and questions); work that does not depend on the answer goes on.
 2. Technical and reversible, and neither answer would change the choice: state the assumption and take the reversible
    step within the permission you already have.
 3. Technical and reversible, and the answer would change the choice: one probe pays when it is a read, a test or a
    simulation inside your scope, fits about 15 minutes, and its two outcomes are named beforehand and lead to different
-   options. Both outcomes lead to the same option: no probe.
+   options. Both outcomes lead to the same option, or the probe is out of scope or over the budget: no probe; keep
+   the choice open and go on with work that does not depend on it.
 4. An answer or an observation someone reported is not proof: read its source and limits before comparing options.
 
-A statement nobody made (is it reversible? would it change the choice?) is unknown, never "no".
+A statement nobody made (is it reversible? would it change the choice?) is unknown, never "no": keep the choice open
+and go on with work that does not depend on it.
 
 ## After a second failure of the same kind
 
@@ -120,12 +123,12 @@ overlaps.
 
 Three separate facts. "Fix it now" does not put a card into the release; a release mark proves neither readiness nor
 publication; a milestone named `release` is not a mark. To show the owner a what-if, list the current marks
-(`python -B forge/tools/worklist.py view --release`) beside the proposed additions and removals. Only her word changes a
-mark (`worklist.py owner-set`).
+(`python -B forge/tools/worklist.py view --release`) beside the proposed additions and removals. A mark the owner set changes
+only by her word (`worklist.py owner-set`); an agent's mark shows `release_by: agent` and is a proposal.
 
 ## Choosing the next card
 
-The queue rank is the owner's order. An `open` row is not evidence that work can start: readiness, dependencies, DoD and
+The queue rank is the list's one order (her values over an agent's). An `open` row is not evidence that work can start: readiness, dependencies, DoD and
 verifier are unknown until read. `held`: read the hold; `in_work`: check the holder; a card with a question: compare the
 question with the recorded answers; an idea: clarify the intended outcome first (`.claude/skills/idea-goal/SKILL.md`).
 

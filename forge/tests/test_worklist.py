@@ -319,7 +319,7 @@ def test_add_shows_candidates_then_writes(box):  # K1, plan record 22:20 item 3:
 
 
 def test_discovery_is_not_a_blocker_or_a_release_mark(box, tmp_path):
-    # expected from: 20261214-adaptive-workflow-comparison, "Откуда взялась находка": provenance links a finding, not its decisions.
+    # expected from: the owner's word W-573WAS (--discovered-from kept from PR 102); its edges: 20261214-adaptive-workflow-comparison, "Откуда взялась находка".
     origin = box.add("origin")
     repo(box, real_tags=True)
     assert box("owner-set", origin, "--priority", "P1", "--release", "yes", "--by", "pane")[0] == 0
@@ -336,7 +336,7 @@ def test_discovery_is_not_a_blocker_or_a_release_mark(box, tmp_path):
     assert box("--session", "s", "set", origin, "--state", "dropped", "--reason", "closed")[0] == 0
     assert json.loads(box("view", "--json")[1])["top"][0]["discovered_from"] == origin
     edit(box, lambda d: d["records"][1].update(discovered_from=child))
-    assert box("check")[0] == 1 and "discovered_from" not in box("view", "--json")[1]
+    assert box("check")[0] == 1 and "discovered_from" not in box("view", "--json")[1] and "discovered from" not in box("list")[1]
     edit(box, lambda d: d.update(records=[before, before]))
     raw = (tmp_path / wl.LIST).read_bytes()
     assert box(*A, "--discovered-from", origin)[0] == 2 and (tmp_path / wl.LIST).read_bytes() == raw
@@ -913,7 +913,10 @@ def test_merge3_both_sides_and_rules():
     assert wl.merge3(D(R("L-1")), ms(["a"], ("agent_source", "sa")), ms(["b"], ("agent_source", "sb")))[1] == ["L-1 milestones: changed on both sides"]
     good = wl.render([R("L-1")], []).encode()
     assert wl.merge_bytes(wl.LIST, good.replace(b'"seal": "', b'"seal": "0'), good, good)[1] == []  # the base is judged by shape, not seal
-    discovered = lambda rid: wl.render([R("L-1"), R("L-2", discovered_from=rid)], []).encode()  # noqa: E731
+
+    def discovered(rid):
+        return wl.render([R("L-1"), R("L-2", discovered_from=rid)], []).encode()
+
     assert wl.merge_bytes(wl.LIST, good, good, discovered("L-1")) == (discovered("L-1"), [])
     for bad in ("L-2", "L-9"):
         raw, problems = wl.merge_bytes(wl.LIST, good, good, discovered(bad))
