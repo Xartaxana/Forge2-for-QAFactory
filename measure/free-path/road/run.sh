@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# One run of the road spike: reset the stand data, prepare the arm, put the mock in (road arms), launch.
+#   bash measure/free-path/road/run.sh <run id> free|hook|nohook
+set -euo pipefail
+RUN="$1"; ARM="$2"
+REPO="$(cd "$(dirname "$0")/../../.." && pwd)"
+case "$ARM" in
+  free)   CARD="$REPO/measure/free-path/U3/card.yaml" ;;
+  hook)   CARD="$REPO/measure/free-path/road/card-hook.yaml" ;;
+  nohook) CARD="$REPO/measure/free-path/road/card-nohook.yaml" ;;
+  *) echo "arm must be free|hook|nohook" >&2; exit 2 ;;
+esac
+DIR="/home/user/mybooks-runs/$RUN-$ARM/free"
+bash "$REPO/measure/mybooks/stand/stand.sh" seed free | tail -n 1
+python3 -B "$REPO/measure/tools/arm.py" prepare --project "$CARD" --arm free --run "$RUN-$ARM" --seed "$REPO/measure/free-path/U3/seed" | cut -c1-200
+case "$ARM" in
+  hook)   python3 -B "$REPO/measure/free-path/road/install.py" --work "$DIR/test-automation-framework" --repo "$REPO" --card "$CARD" --settings-out /home/user/mybooks-runs/road-settings.json ;;
+  nohook) python3 -B "$REPO/measure/free-path/road/install.py" --work "$DIR/test-automation-framework" --repo "$REPO" --card "$CARD" ;;
+esac
+env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u CLAUDE_CODE_MESSAGING_TOKEN -u CLAUDE_CODE_MESSAGING_SOCKET \
+  python3 -B "$REPO/measure/tools/arm.py" launch --prepared "$DIR" | tail -c 1500
