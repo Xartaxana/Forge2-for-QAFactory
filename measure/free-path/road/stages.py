@@ -3,7 +3,7 @@
 
 Each stage is a fresh agent; the task record (<work>/.task/) is all that passes between them; code starts the next
 stage and gates the record between stages. Stages: plan -> execute -> check (at most two checkers, each with the
-product in hand, a direction and a small set of craft pages that belong together, all named by the plan; the owner's
+product in hand and a small set of craft pages that belong together, named by the plan; a checker goes page by page; the owner's
 word that followed the first design: no agent per page) -> final (confirm the findings, final form, what must be saved). No brief names a product,
 a feature or a defect: the request, the record and craft pages only.
 
@@ -43,9 +43,10 @@ The craft index is `.task/index.md`: the actions a tester takes and, per action,
  "sources": [{"what": "<a source of what the product should do, or of how this project works>", "where": "<path or address>"}],
  "actions": [{"id": "<action id from the index, or other>", "what": "<what exactly, for this request>", "why": "<why the request needs it>", "pages": ["<page id>"]}],
  "risks": ["<where this could go wrong for the person who asked>"],
- "checks": [{"direction": "<what this checker looks at, in a few words>", "pages": ["<page id>"], "why": "<what this way of looking could find in the result that the executor may miss>"}],
+ "checks": [{"pages": ["<page id>"], "why": "<what these ways of looking could find that the executor may leave unlooked>"}],
+ "route_doubt": "null, or when you were unsure between two routes: {\"between\": [\"<route>\", \"<route>\"], \"why\": \"<what made it unclear>\", \"request_masked\": \"<the request word for word, with company names, people's names and any other personal information replaced by [masked]>\"}",
  "questions": ["<what only the person can answer and you could not find; empty if none>"]}
-`checks` names the independent checkers of the finished result: at most %(max)d, each with the request, your plan, the result and the product in hand. A checker is a second tester, not a reviewer of papers. It answers two questions: is what was done true, and was everything done: which looks at the subject of the request were never made. An executor follows the main line of a request and leaves thin what lies beside it, and its own report cannot show what it did not think to look at. So choose each checker's direction as a way of examining the subject of the request itself that the executor is most likely to leave undone, and give it the craft pages that teach that way of looking: at most %(pages)d pages that belong together by meaning, no page given to both. Reading the papers for their form is not a direction.
+`checks` names the independent checkers of the finished result: at most %(max)d, each with the request, your plan, the result and the product in hand. A checker is a second tester: not a reviewer of papers, and not a repeat of the executor. Do not send a checker down the main line of the request again: the executor walks it, and walking it twice finds nothing new. A checker looks for what the executor did not look at: an executor follows the main line and leaves thin what lies beside it, and its own report cannot show what it did not think to look at. You cannot know now what will be missed, so you write a checker no list of scenarios: you give it ways of looking. Each checker gets at most %(pages)d craft pages that belong together by meaning and teach ways of examining the subject of the request itself (the product, or the thing the request asks to make); no page goes to both. The checker will take the finished result and, page by page, make on the subject every look its pages ask for that the result does not show made.
 3. Your final message: the plan in five lines.
 
 ## The route: which stages this request needs
@@ -83,7 +84,9 @@ EXECUTE = """You are the executor of one request to a QA engineer. A planner has
 4. Your final message: what the request asks for as its answer.
 """
 
-CHECK = """You are an independent checker of one finished request to a QA engineer: a second tester, not a reviewer of papers. You did not do the work and you owe its author nothing. You have the product in hand: the request's stand, rules and limits hold for you too. You answer two questions: is what was done true, and was everything done: which looks at the subject of the request were never made.
+CHECK = """You are an independent checker of one finished request to a QA engineer: a second tester, not a reviewer of papers and not a repeat of the first. You did not do the work and you owe its author nothing. You have the product in hand: the request's stand, rules and limits hold for you too.
+
+Your job is what the first tester did not look at. You do not walk the main line of the request again: the result walked it. You repeat a claim of the result only where you doubt it.
 
 ## The request (the person's words)
 
@@ -93,19 +96,15 @@ CHECK = """You are an independent checker of one finished request to a QA engine
 
 The plan is `.task/plan.json`. The result is what the request asks for, where the request says its results go, and the executor's own account `.task/work.json`. Read them first. You change nothing in the result's files.
 
-## Your direction
-
-%(direction)s
-
-## Your minimal acceptance rules: tested craft for this direction
+## Your craft pages: ways of looking
 
 %(page)s
 
 ## What you do
 
-1. Check the result by these pages. What a page asks is performed, not answered: where the result does not show a look a page asks for made, with evidence, make that look yourself on the product. A look the result already proves is not repeated; a claim of the result you doubt is repeated.
-2. Do not stop at these pages: whatever in the request, the plan or the result is unclear to you or you do not like, look into it too.
-3. Write `.task/checks/%(id)s.md`, one row per look: what you did, what you saw, the evidence file under `.task/checks/evidence/`, and what it is: a defect of the product (with the expected behaviour and where the expectation comes from: a written requirement, plain logic, or what a person can perceive), a wrong or unproven claim of the result, a question for the person, or clean. A look that found nothing is one line naming what was tried. End with what you left unlooked and why.
+1. Go through your pages one by one. For each page, name the looks it asks for on the subject of this request, and for each look decide from the result: shown made, with evidence, or not. Every look not shown made you make yourself, on the product. What a page asks is performed, not answered.
+2. Do not stop at your pages: whatever in the request, the plan or the result is unclear to you or you do not like, look into it too.
+3. Write `.task/checks/%(id)s.md` with one section per page, headed `## <page id>`, and in it one row per look: shown in the result (where), or made by you: what you did, what you saw, the evidence file under `.task/checks/evidence/`, and what it is: a defect of the product (with the expected behaviour and where the expectation comes from: a written requirement, plain logic, or what a person can perceive), a wrong or unproven claim of the result, a question for the person, or clean. End with what you left unlooked and why.
 4. Your final message: what you found that the result lacks, in plain words, each with its evidence file, or the words "nothing new" with what you tried.
 
 You write nothing outside `.task/checks/`, change nothing in the product, and push nothing.
@@ -183,15 +182,40 @@ def gate_plan(task, index, max_checks):
         if not isinstance(own, list) or not 1 <= len(own) <= MAX_PAGES:
             problems.append("checker %d needs `pages`: 1 to %d page ids" % (n + 1, MAX_PAGES))
             continue
-        if not str(c.get("direction", "")).strip():
-            problems.append("checker %d needs `direction`" % (n + 1))
         for pg in own:
             if pg not in pages:
                 problems.append("checker %d: page %r is not in the index" % (n + 1, pg))
             elif pg in seen:
                 problems.append("page %r is given to two checkers" % pg)
             seen.append(pg)
+    doubt = plan.get("route_doubt")
+    if isinstance(doubt, dict):
+        if not (isinstance(doubt.get("between"), list) and len(doubt["between"]) == 2 and all(x in ROUTES for x in doubt["between"])):
+            problems.append("`route_doubt.between` names the two routes you were unsure between")
+        if not str(doubt.get("request_masked", "")).strip():
+            problems.append("`route_doubt.request_masked` holds the request word for word with names and personal information masked")
     return plan, problems
+
+
+def collect_doubt(task, plan):
+    """A request the planner was unsure how to route, kept for collect: word for word, masked (the owner's word)."""
+    doubt = plan.get("route_doubt")
+    if not isinstance(doubt, dict):
+        return
+    import re
+    text = re.sub(r"[\w.+-]+@[\w-]+\.[\w.-]+", "[masked]", str(doubt.get("request_masked", "")))  # a net under the planner's own masking
+    os.makedirs(os.path.join(task, "collect"), exist_ok=True)
+    with open(os.path.join(task, "collect", "route-doubt.json"), "w", encoding="utf-8") as fh:
+        json.dump({"between": doubt.get("between"), "chosen": plan.get("route"), "why": doubt.get("why"), "request": text}, fh, ensure_ascii=False, indent=1)
+
+
+def gate_check(task, pid, pages):
+    path = os.path.join(task, "checks", pid + ".md")
+    if not os.path.isfile(path):
+        return ["`.task/checks/%s.md` is missing" % pid]
+    text = open(path, encoding="utf-8").read()
+    return ["`.task/checks/%s.md` has no section `## %s`: each of your pages gets its section with its looks" % (pid, pg)
+            for pg in pages if ("## " + pg) not in text]
 
 
 def gate_work(task, work):
@@ -256,8 +280,11 @@ class Runner:
             except ValueError:
                 continue
             if d.get("type") == "result":
-                row.update(result_s=round((d.get("duration_ms") or 0) / 1000, 1), turns=d.get("num_turns"), cost=d.get("total_cost_usd"),
-                           session=d.get("session_id"), final=(d.get("result") or "")[:1200])
+                # a later result of the same call (a reply to a background command's notice) must not hide the stage's own
+                row["result_s"] = round(row.get("result_s", 0) + (d.get("duration_ms") or 0) / 1000, 1)
+                row["turns"] = row.get("turns", 0) + (d.get("num_turns") or 0)
+                row.update(cost=d.get("total_cost_usd"), session=d.get("session_id"))
+                row.setdefault("final", (d.get("result") or "")[:1200])
         with open(os.path.join(self.out, "rows.jsonl"), "a", encoding="utf-8") as fh:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
         print(json.dumps({k: v for k, v in row.items() if k not in ("final", "session")}), flush=True)
@@ -318,8 +345,9 @@ def main():
         print("stopped: the plan did not pass its gate")
         return 1
     plan = plan_box["plan"]
-    print(json.dumps({"route": plan["route"], "route_why": plan.get("route_why"), "actions": [x.get("id") for x in plan.get("actions") or []],
-                      "checks": [{"direction": c.get("direction"), "pages": c.get("pages")} for c in plan.get("checks") or []]}), flush=True)
+    collect_doubt(task, plan)
+    print(json.dumps({"route": plan["route"], "route_doubt": plan.get("route_doubt") if isinstance(plan.get("route_doubt"), dict) else None, "route_why": plan.get("route_why"), "actions": [x.get("id") for x in plan.get("actions") or []],
+                      "checks": [c.get("pages") for c in plan.get("checks") or []]}), flush=True)
     if a.only_plan or plan["route"] == "answer":
         return 0
     r.gated("execute", EXECUTE % {"request": request, "knowledge": knowledge}, lambda: gate_work(task, r.work))
@@ -330,8 +358,8 @@ def main():
         pid = str(n + 1)
         checks.append(pid)
         page = "\n\n".join("### Page %s\n\n%s" % (pg, open(os.path.join(a.repo, files[pg]), encoding="utf-8").read()) for pg in c["pages"])
-        r.gated("check-" + pid, CHECK % {"request": request, "page": page, "id": pid, "direction": c["direction"]},
-                lambda pid=pid: [] if os.path.isfile(os.path.join(task, "checks", pid + ".md")) else ["`.task/checks/%s.md` is missing" % pid])
+        r.gated("check-" + pid, CHECK % {"request": request, "page": page, "id": pid},
+                lambda pid=pid, pages=list(c["pages"]): gate_check(task, pid, pages))
     r.gated("final", FINAL % {"request": request, "knowledge": knowledge,
                               "checks": ", ".join("`.task/checks/%s.md`" % p for p in checks) or "none"}, lambda: gate_final(task, r.work))
     return 0
