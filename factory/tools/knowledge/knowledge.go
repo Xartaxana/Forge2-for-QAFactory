@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"maps"
 	"os"
-	"path/filepath"
 	"slices"
 	"sort"
 	"strconv"
@@ -15,6 +14,7 @@ import (
 	"unicode/utf8"
 
 	"factory/tools/local"
+	"factory/tools/paths"
 )
 
 const file = "knowledge.yaml"
@@ -56,15 +56,16 @@ type document struct {
 }
 
 func read(s local.Store) (document, error) {
-	if filepath.Clean(s.Work) != filepath.Join(filepath.Clean(s.Project), ".light-factory") {
-		return document{}, errors.New("unsupported work_root: use the project .light-factory")
+	// E3 of t-10292PGG: the one path resolver, failing closed on its error.
+	if rel, in, err := paths.Rel(s.Project, s.Work); err != nil || !in || rel != paths.Marker {
+		return document{}, errors.New("unsupported work_root: use the project " + paths.Marker)
 	}
 	b, err := s.Read(file)
 	if errors.Is(err, os.ErrNotExist) {
 		return document{Version: 1}, nil
 	}
 	if err != nil {
-		return document{}, fmt.Errorf("read %s: %w; fix or remove it", file, err)
+		return document{}, unreadable(err)
 	}
 	d, err := parse(b)
 	if err != nil {
@@ -81,23 +82,45 @@ func CheckWork(root *os.Root) error {
 		return nil
 	}
 	if err != nil {
-		return err
+		return unreadable(err)
 	}
 	if !info.Mode().IsRegular() {
-		return errors.New("knowledge.yaml must be an ordinary file")
+		return wholeFile("must be an ordinary file")
 	}
 	b, err := root.ReadFile(file)
 	if err != nil {
-		return err
+		return unreadable(err)
 	}
 	_, err = parse(b)
 	return err
 }
 
+// startOver is the one door out of a knowledge file that cannot be read: every
+// event can be re-recorded, none can be deleted alone (KN-<seq> references, F8 of t-10294PGG).
+const startOver = "move knowledge.yaml aside to start it empty, then record what you need again with factory knowledge add|set"
+
+// fileDoor is the refusal for one bad event of the history.
+func fileDoor(n int, problem string) error {
+	return fmt.Errorf("knowledge.yaml event %d: %s; %s", n, problem, startOver)
+}
+
+func wholeFile(problem string) error {
+	return fmt.Errorf("knowledge.yaml in the work root %s; %s", problem, startOver)
+}
+
+func unreadable(cause error) error {
+	return fmt.Errorf("knowledge.yaml in the work root cannot be read (%w); %s", cause, startOver)
+}
+
+// personOnly names why a key has no writer in this version (c1 of t-10294PGG, L-450PGG).
+func personOnly(subject string) string {
+	return subject + " is set only by the person's authenticated answer, which this version cannot record"
+}
+
 func parse(b []byte) (document, error) {
 	var d document
 	if err := local.DecodeJSON(b, &d); err != nil || d.Version != 1 {
-		return document{}, fmt.Errorf("invalid %s; fix or remove it", file)
+		return document{}, wholeFile("is not a version 1 document")
 	}
 	if err := validateHistory(d.Events); err != nil {
 		return document{}, err
@@ -119,15 +142,15 @@ func validateHistory(events []event) error {
 	values := map[[2]string]string{}
 	for i, e := range events {
 		if e.Seq != i+1 {
-			return fmt.Errorf("invalid history in %s", file)
+			return fileDoor(i+1, fmt.Sprintf("seq %d, expected %d", e.Seq, i+1))
 		}
 		if err := e.validate(); err != nil {
-			return err
+			return fileDoor(i+1, err.Error())
 		}
 		if e.Kind == "stale" {
 			prior, ok := active[e.Target]
 			if !ok {
-				return errors.New("invalid stale target")
+				return fileDoor(i+1, "stale target is not a live entry")
 			}
 			delete(active, e.Target)
 			delete(values, [2]string{prior.Key, prior.Area})
@@ -135,7 +158,7 @@ func validateHistory(events []event) error {
 		}
 		v := e.observation()
 		if err := validateEntry(*v, active, values); err != nil {
-			return err
+			return fileDoor(i+1, err.Error())
 		}
 	}
 	return nil
@@ -143,7 +166,7 @@ func validateHistory(events []event) error {
 
 func (e event) validate() error {
 	if e.Key == "work_root" || e.Key == "secret_patterns" || strings.HasPrefix(e.Key, "secret_patterns.") {
-		return errors.New("work_root and secret_patterns require authenticated policy; ask the person")
+		return errors.New(personOnly(e.Key))
 	}
 	if e.Kind == "set" {
 		return e.validateValue()
@@ -169,7 +192,7 @@ func (e event) validateValue() error {
 
 func (e event) validateNote() error {
 	if e.Kind != "entry" || e.Entry == nil || e.Entry.ID != fmt.Sprintf("KN-%d", e.Seq) || e.Entry.Seq != e.Seq {
-		return fmt.Errorf("invalid entry in %s", file)
+		return errors.New("invalid entry")
 	}
 	if e.Target != "" || e.Why != "" || e.Source != "" || e.By != "" {
 		return errors.New("unexpected fields in entry")
@@ -220,19 +243,30 @@ func save(s local.Store, change func(*document) error) error {
 	})
 }
 
-func valid(s local.Store, values ...string) error {
-	for _, value := range values {
-		if value == "" {
-			return errors.New("nothing to record")
+// valid refuses an empty, non-UTF-8 or secret value. Each value follows the form
+// that gives it (`--value`, `<key>`), so an empty one names that form (Q4 of t-10302PGG).
+func valid(s local.Store, named ...string) error {
+	for i := 0; i+1 < len(named); i += 2 {
+		if named[i+1] == "" {
+			return errors.New(nothing(named[i]))
 		}
-		if !utf8.ValidString(value) {
-			return errors.New("save the bytes as a file and give its path as the entry's link")
+		if !utf8.ValidString(named[i+1]) {
+			// Q4 of t-10302PGG: set and stale take no --link, so the move is add's own.
+			return errors.New("save the bytes as a file and give its path: knowledge add --link <path>")
 		}
-		if err := s.Check(value); err != nil {
+		if err := s.Check(named[i+1]); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// nothing is the empty-value refusal of pairs and valid, built once: it names the form to give.
+func nothing(form string) string {
+	if strings.HasPrefix(form, "--") {
+		form += " <" + form[2:] + ">"
+	}
+	return "nothing to record: give " + form
 }
 
 func live(d document) []Entry {
@@ -259,8 +293,10 @@ func live(d document) []Entry {
 	return entries
 }
 
+var errAnswer = errors.New("answer cannot be authenticated; name a verified source")
+
 func validateNew(s local.Store, e Entry) error {
-	if err := valid(s, e.Text, e.Source, e.By, e.Applies, e.Scope); err != nil {
+	if err := valid(s, "--text", e.Text, "--source", e.Source, "--by", e.By, "--applies", e.Applies, "--scope", e.Scope); err != nil {
 		return err
 	}
 	if e.Scope != "project" {
@@ -270,11 +306,11 @@ func validateNew(s local.Store, e Entry) error {
 		return errors.New("stage vocabulary unavailable; use all")
 	}
 	if !sessionObservation(e.Source, e.By) {
-		return errors.New("answer cannot be authenticated; name a verified source")
+		return errAnswer
 	}
 	for _, value := range []string{e.Link, e.Area, e.Key, e.Supersedes} {
 		if value != "" {
-			if err := valid(s, value); err != nil {
+			if err := valid(s, "", value); err != nil {
 				return err
 			}
 		}
@@ -315,15 +351,15 @@ func canSupersede(d document, next Entry) error {
 			return nil
 		}
 	}
-	return errors.New("no supersedable live entry; ask the person")
+	return fmt.Errorf("no live entry %s with this key and area to supersede; factory knowledge list names the live entries, or add without --supersedes", id)
 }
 
 func stale(s local.Store, id, why, source, by, area string) error {
-	if err := valid(s, id, why, source, by); err != nil {
+	if err := valid(s, "<id>", id, "--why", why, "--source", source, "--by", by); err != nil {
 		return err
 	}
 	if strings.HasPrefix(source, "answer:") {
-		return errors.New("answer cannot be authenticated")
+		return errAnswer
 	}
 	return save(s, func(d *document) error {
 		e, err := staleTarget(*d, id, area)

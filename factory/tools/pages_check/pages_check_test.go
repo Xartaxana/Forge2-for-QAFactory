@@ -106,15 +106,21 @@ func TestRun(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(root, "craft/one.md"), []byte(page), 0644); err != nil {
 				t.Fatal(err)
 			}
-			var out bytes.Buffer
-			code := Run(root, false, &out)
-			if (tc.want == "" && code != 0) || (tc.want != "" && (code != 1 || !strings.Contains(out.String(), tc.want))) {
-				t.Fatalf("code %d output %s", code, out.String())
+			var out, errs bytes.Buffer
+			code := Run(root, false, &out, &errs)
+			if (tc.want == "" && code != 0) || (tc.want != "" && (code != 1 || !strings.Contains(errs.String(), tc.want) || out.Len() != 0)) {
+				t.Fatalf("code %d stdout %q stderr %s", code, out.String(), errs.String())
 			}
 		})
 	}
 	t.Run("output failure", checkOutputFailure)
 	t.Run("two pages", checkDuplicateHomes)
+	t.Run("unreadable index", func(t *testing.T) {
+		var out, errs bytes.Buffer
+		if code := Run(t.TempDir(), false, &out, &errs); code != 1 || out.Len() != 0 || !strings.HasPrefix(errs.String(), "error: ") {
+			t.Fatalf("code %d stdout %q stderr %q", code, out.String(), errs.String())
+		}
+	})
 }
 
 // Expected from C2-1 K2: identify both conflicting pages.
@@ -127,9 +133,9 @@ func checkDuplicateHomes(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "craft/two.md"), []byte(page), 0644); err != nil {
 		t.Fatal(err)
 	}
-	var out bytes.Buffer
-	if Run(root, false, &out) != 1 || !strings.Contains(out.String(), "refs:A1 has multiple homes: page one, page two") {
-		t.Fatal("duplicate not attributed to both pages", out.String())
+	var out, errs bytes.Buffer
+	if Run(root, false, &out, &errs) != 1 || !strings.Contains(errs.String(), "refs:A1 has multiple homes: page one, page two") {
+		t.Fatal("duplicate not attributed to both pages", errs.String())
 	}
 }
 
@@ -143,7 +149,8 @@ func checkOutputFailure(t *testing.T) {
 	if err := out.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if code := Run(root, false, out); code != 1 {
+	var errs bytes.Buffer
+	if code := Run(root, false, out, &errs); code != 1 {
 		t.Fatalf("output failure returned %d", code)
 	}
 }
@@ -172,14 +179,14 @@ func TestWriteValidationAndWarning(t *testing.T) {
 	root, idx, page := fixture(t)
 	idx.Pages[0].CriticCriteria = []string{"changed"}
 	save(t, root, idx)
-	var out bytes.Buffer
-	if Run(root, false, &out) != 1 || !strings.Contains(out.String(), "stale") {
-		t.Fatal(out.String())
+	var out, errs bytes.Buffer
+	if Run(root, false, &out, &errs) != 1 || !strings.Contains(errs.String(), "stale") {
+		t.Fatal(errs.String())
 	}
 	idx.Pages[0].ReadWhen = nil
 	save(t, root, idx)
 	out.Reset()
-	if Run(root, true, &out) != 1 {
+	if Run(root, true, &out, &errs) != 1 {
 		t.Fatal(out.String())
 	}
 	b, err := os.ReadFile(filepath.Join(root, "craft/one.md"))
@@ -189,7 +196,7 @@ func TestWriteValidationAndWarning(t *testing.T) {
 	idx.Pages[0].ReadWhen = []string{"work"}
 	save(t, root, idx)
 	out.Reset()
-	if Run(root, true, &out) != 0 {
+	if Run(root, true, &out, &errs) != 0 {
 		t.Fatal(out.String())
 	}
 	b, err = os.ReadFile(filepath.Join(root, "craft/one.md"))
@@ -201,7 +208,7 @@ func TestWriteValidationAndWarning(t *testing.T) {
 		t.Fatalf("wrong regeneration: %s", b)
 	}
 	out.Reset()
-	if Run(root, false, &out) != 0 {
+	if Run(root, false, &out, &errs) != 0 {
 		t.Fatal(out.String())
 	}
 	page = strings.Replace(string(b), "## Examples", "## Other", 1)
@@ -209,8 +216,8 @@ func TestWriteValidationAndWarning(t *testing.T) {
 		t.Fatal(err)
 	}
 	out.Reset()
-	if Run(root, false, &out) != 0 || !strings.Contains(out.String(), "page one: missing section: Examples") {
-		t.Fatal(out.String())
+	if Run(root, false, &out, &errs) != 0 || !strings.Contains(errs.String(), "warning: page one: missing section: Examples") || out.String() != "pages check: ok\n" {
+		t.Fatalf("stdout %q stderr %q", out.String(), errs.String())
 	}
 }
 
@@ -227,8 +234,8 @@ func TestOutsideSymlink(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(root, "craft/one.md")); err != nil {
 		t.Skip(err)
 	}
-	var out bytes.Buffer
-	if Run(root, true, &out) != 1 {
+	var out, errs bytes.Buffer
+	if Run(root, true, &out, &errs) != 1 {
 		t.Fatal(out.String())
 	}
 	b, err := os.ReadFile(outside)
@@ -238,8 +245,8 @@ func TestOutsideSymlink(t *testing.T) {
 }
 
 func TestShippedIndex(t *testing.T) {
-	var out bytes.Buffer
-	if Run("../..", false, &out) != 0 {
+	var out, errs bytes.Buffer
+	if Run("../..", false, &out, &errs) != 0 {
 		t.Fatal(out.String())
 	}
 }
@@ -255,9 +262,9 @@ func TestCannotEraseCriteria(t *testing.T) {
 	} {
 		idx.Common.CriticCriteria, idx.Pages[0].CriticCriteria = tc.common, tc.page
 		save(t, root, idx)
-		var out bytes.Buffer
-		if Run(root, true, &out) != 1 || !strings.Contains(out.String(), "page one:") {
-			t.Fatal("invalid criteria accepted", out.String())
+		var out, errs bytes.Buffer
+		if Run(root, true, &out, &errs) != 1 || !strings.Contains(errs.String(), "page one:") {
+			t.Fatal("invalid criteria accepted", errs.String())
 		}
 		got, err := os.ReadFile(filepath.Join(root, "craft/one.md"))
 		if err != nil || string(got) != page {

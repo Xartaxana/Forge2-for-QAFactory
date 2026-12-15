@@ -5,6 +5,7 @@ package journal
 import (
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -14,18 +15,10 @@ import (
 	"factory/tools/local"
 )
 
-type missingDestination struct{}
-
-func (missingDestination) Error() string { return "refused: name --to <ticket> or --about <words>" }
-func (missingDestination) ExitCode() int { return 2 }
-
 func refile(s local.Store, id, to, about string, hasTo, hasAbout bool) (Request, error) {
 	var result Request
 	if launch() {
 		return result, invalid("refused: the session that leads the request files it outside the launch")
-	}
-	if !hasTo && !hasAbout {
-		return result, missingDestination{}
 	}
 	if hasAbout && strings.TrimSpace(about) == "" {
 		return result, invalid("refused: --about needs a few words; name them or leave --about out")
@@ -57,7 +50,7 @@ func refileLocked(s local.Store, id, to, about string, hasTo, hasAbout bool) (Re
 	}
 	r, ok := current(events, id)
 	if !ok {
-		return r, invalid("refused: request not found; use the id printed by factory context --free; factory journal tickets --ticket <t> lists requests")
+		return r, invalid("refused: request not found; factory journal tickets lists the tickets, and factory journal tickets --ticket <t> lists their requests")
 	}
 	old := r.Ticket
 	if hasTo {
@@ -231,42 +224,61 @@ func (t Ticket) String() string {
 	return line + "..."
 }
 
-func options(args []string, allowed map[string]bool) (map[string]string, error) {
-	result := map[string]string{}
-	for i := 0; i < len(args); i++ {
-		key := args[i]
-		if !allowed[key] || i+1 >= len(args) {
-			return nil, invalid("refused: use the named options with values")
-		}
-		if _, ok := result[key]; ok {
-			return nil, invalid("refused: use each option once")
-		}
-		i++
-		result[key] = args[i]
+// Usage is the command's form, read by cmd's table and every shape refusal.
+const Usage = "journal tickets [--ticket <t>] | refile --request <id> (--to <ticket> | --about <words>)"
+
+// allowed lists each subcommand's options: the one shape table of this tool.
+var allowed = map[string][]string{"tickets": {"--ticket"}, "refile": {"--request", "--to", "--about"}}
+
+// parseArgs is the one parser of the arguments, read by CheckArgs and Run. A
+// shape error is the call's fault (exit 2); inputError stays for state and data.
+func parseArgs(args []string) (sub string, opts map[string]string, err error) {
+	if len(args) == 0 || allowed[args[0]] == nil {
+		return "", nil, local.Usage("choose tickets or refile", Usage)
 	}
-	return result, nil
+	sub, opts = args[0], map[string]string{}
+	for i := 1; i < len(args); i += 2 {
+		if !slices.Contains(allowed[sub], args[i]) || i+1 >= len(args) {
+			return "", nil, local.Usage("use the named options with values", Usage)
+		}
+		if _, dup := opts[args[i]]; dup {
+			return "", nil, local.Usage("use each option once", Usage)
+		}
+		opts[args[i]] = args[i+1]
+	}
+	if sub != "refile" {
+		return sub, opts, nil
+	}
+	_, hasTo := opts["--to"]
+	_, hasAbout := opts["--about"]
+	switch {
+	case opts["--request"] == "":
+		return "", nil, local.Usage("name --request <id>", Usage)
+	case !hasTo && !hasAbout:
+		return "", nil, local.Usage("name --to <ticket> or --about <words>", Usage)
+	}
+	return sub, opts, nil
+}
+
+// CheckArgs refuses a mistyped argument list with no store, stdin or file.
+func CheckArgs(args []string) error {
+	_, _, err := parseArgs(args)
+	return err
 }
 
 // Run handles journal tickets and refile.
 func Run(s local.Store, args []string, out io.Writer) error {
-	if len(args) == 0 {
-		return invalid("refused: choose tickets or refile")
-	}
-	switch args[0] {
-	case "refile":
-		return runRefile(s, args[1:], out)
-	case "tickets":
-		return runTickets(s, args[1:], out)
-	default:
-		return invalid("refused: choose tickets or refile")
-	}
-}
-
-func runRefile(s local.Store, args []string, out io.Writer) error {
-	opts, err := options(args, map[string]bool{"--request": true, "--to": true, "--about": true})
+	sub, opts, err := parseArgs(args)
 	if err != nil {
 		return err
 	}
+	if sub == "refile" {
+		return runRefile(s, opts, out)
+	}
+	return runTickets(s, opts, out)
+}
+
+func runRefile(s local.Store, opts map[string]string, out io.Writer) error {
 	to, hasTo := opts["--to"]
 	about, hasAbout := opts["--about"]
 	r, err := refile(s, opts["--request"], to, about, hasTo, hasAbout)
@@ -277,11 +289,7 @@ func runRefile(s local.Store, args []string, out io.Writer) error {
 	return err
 }
 
-func runTickets(s local.Store, args []string, out io.Writer) error {
-	opts, err := options(args, map[string]bool{"--ticket": true})
-	if err != nil {
-		return err
-	}
+func runTickets(s local.Store, opts map[string]string, out io.Writer) error {
 	if ticket, ok := opts["--ticket"]; ok {
 		return printRequests(s, ticket, out)
 	}

@@ -19,7 +19,57 @@ import (
 	"unicode"
 
 	"factory/tools/local"
+	"factory/tools/paths"
 )
+
+// Usage is the command's form, read by cmd's table and every shape refusal.
+const Usage = "host_adapter list | probe [--profile <id>] | probe_state | register --print [--profile <id>]"
+
+// CheckArgs refuses a mistyped argument list with no store, stdin or file. It
+// is the one parser of the shape: Run calls it first (t-10294PGG I2). The
+// no-profile form of probe and register reads the receipt, which stays in Run.
+func CheckArgs(args []string) error {
+	bad := func(problem string) error { return local.Usage(problem, Usage) }
+	if len(args) == 0 {
+		return bad("expected list, probe, probe_state or register")
+	}
+	switch args[0] {
+	case "list", "probe_state":
+		if len(args) != 1 {
+			return bad(args[0] + " takes no arguments")
+		}
+	case "probe":
+		return checkProfile(args[1:])
+	case "register":
+		if len(args) == 1 || (args[1] != "--print" && args[1] != "--write") {
+			return bad("expected --print or --write")
+		}
+		if args[1] == "--print" {
+			return checkProfile(args[2:])
+		}
+	default:
+		return bad("unknown host_adapter command")
+	}
+	return nil
+}
+
+func checkProfile(args []string) error {
+	if len(args) == 0 || len(args) == 2 && args[0] == "--profile" && validID.MatchString(args[1]) {
+		return nil
+	}
+	return local.Usage("expected --profile <id>", Usage)
+}
+
+// notShipped is a profile id with no shipped file; it still reads as os.ErrNotExist.
+type notShipped struct{ id string }
+
+func (e notShipped) Error() string {
+	return "profile " + e.id + " is not shipped; factory host_adapter list names the shipped ones"
+}
+func (notShipped) Is(target error) bool { return target == os.ErrNotExist }
+
+// The shipped data is digest-pinned: a bad file here is a bad release or a dev build (F4).
+func hostFile(id string) string { return "data/hosts/" + id + ".yaml" }
 
 type profile struct {
 	ID                string   `json:"id"`
@@ -66,23 +116,39 @@ func load(s local.Store, id string) (profile, string, error) {
 	}
 	data, err := os.ReadFile(filepath.Join(s.Package, "data", "hosts", id+".yaml"))
 	if errors.Is(err, os.ErrNotExist) {
-		return profile{}, "", fmt.Errorf("profile unavailable: %w", os.ErrNotExist)
+		return profile{}, "", notShipped{id}
 	}
 	if err != nil {
-		return profile{}, "", errors.New("profile unavailable")
+		return profile{}, "", local.PackageDefect(hostFile(id) + ": cannot be read (" + err.Error() + ")")
 	}
 	var p profile
 	if err = local.DecodeJSON(data, &p); err != nil {
-		return p, "", errors.New("invalid profile")
+		return p, "", local.PackageDefect(hostFile(id) + ": not a profile")
 	}
 	if p.ID != id || p.Origin != "shipped" || len(p.Names) == 0 || p.RegistrationPlace == "" || p.RegistrationForm == "" || p.EntryPlace == "" || p.SessionSource != "provided" || p.Launch == "" {
-		return p, "", errors.New("invalid profile: missing or invalid required field")
+		return p, "", local.PackageDefect(hostFile(id) + ": missing or invalid required field")
 	}
 	sum := sha256.Sum256(data)
 	return p, hex.EncodeToString(sum[:]), nil
 }
 
-var errNoReceipt = errors.New("no probe receipt; run probe --profile <id>")
+var errNoReceipt = errors.New("no probe receipt")
+var errBadReceipt = errors.New("invalid probe receipt")
+
+// withProbeDoor is the one door of a receipt refusal: the command that makes a
+// receipt. move, when not empty, is what the person does first (t-10294PGG I5, F6).
+func withProbeDoor(err error, move string) error {
+	door := "run factory host_adapter probe --profile <id>"
+	if move != "" {
+		door = move + " and " + door
+	}
+	return fmt.Errorf("%w; %s", err, door)
+}
+
+// unreadableReceipt: host-probe.json exists but cannot be read.
+func unreadableReceipt(cause error) error {
+	return withProbeDoor(fmt.Errorf("host-probe.json in the work root cannot be read (%w)", cause), "move it out of the work root")
+}
 
 func selected(s local.Store) (string, error) {
 	data, err := s.Read("host-probe.json")
@@ -90,20 +156,45 @@ func selected(s local.Store) (string, error) {
 		return "", nil
 	}
 	if err != nil {
-		return "", err
+		return "", unreadableReceipt(err)
 	}
 	var r receipt
 	if err = local.DecodeJSON(data, &r); err != nil || !validID.MatchString(r.Profile) {
-		return "", errors.New("invalid probe receipt; run probe --profile <id>")
+		return "", withProbeDoor(errBadReceipt, "")
 	}
 	return r.Profile, nil
 }
 
+// errBadSessionProfile is the one refusal of an invalid FACTORY_HOST_PROFILE, read by
+// Session and Checked: no probe door works for it (F3 of t-10299PGG).
+var errBadSessionProfile = errors.New("FACTORY_HOST_PROFILE is not a profile id; set it to one that factory host_adapter list prints")
+
+// receiptProfile is load for a receipt's profile: a profile this release lacks has a
+// door too, the probe that makes a receipt for a shipped one (F4 of t-10299PGG).
+func receiptProfile(s local.Store, id string) (string, error) {
+	_, hash, err := load(s, id)
+	var gone notShipped
+	if errors.As(err, &gone) {
+		return "", withProbeDoor(err, "")
+	}
+	return hash, err
+}
+
+// envProfile is the one read of FACTORY_HOST_PROFILE, for Session and sameHost: empty
+// selects none, an invalid id is refused (G4 of t-10300PGG).
+func envProfile() (string, error) {
+	id := os.Getenv("FACTORY_HOST_PROFILE")
+	if id != "" && !validID.MatchString(id) {
+		return "", errBadSessionProfile
+	}
+	return id, nil
+}
+
 // Session uses only the profile selected by the trusted caller's environment.
 func Session(s local.Store) (string, error) {
-	id := os.Getenv("FACTORY_HOST_PROFILE")
-	if id == "" {
-		return "", nil
+	id, err := envProfile()
+	if err != nil || id == "" {
+		return "", err
 	}
 	return SessionForProfile(s, id)
 }
@@ -120,11 +211,11 @@ func SessionForProfile(s local.Store, id string) (string, error) {
 	}
 	name := strings.TrimPrefix(p.SessionIDFrom, "env:")
 	if !sessionName.MatchString(name) {
-		return "", errors.New("invalid session_id_from")
+		return "", local.PackageDefect(hostFile(id) + ": invalid session_id_from")
 	}
 	value := os.Getenv(name)
 	if len(value) > maxSessionID || strings.IndexFunc(value, unicode.IsControl) >= 0 || strings.HasPrefix(value, "printed:") || value == "unknown" {
-		return "", errors.New("invalid host session identifier")
+		return "", fmt.Errorf("the host's %s value is not a session id; run from the host session, or unset FACTORY_HOST_PROFILE", name)
 	}
 	if err := s.Check(value); err != nil {
 		return "", err
@@ -171,38 +262,47 @@ func synthetic(s local.Store) (string, error) {
 	return name, nil
 }
 
+// sameHost refuses a receipt for another profile than the one the environment selects.
+func sameHost(profile string) error {
+	id, err := envProfile()
+	if err != nil || id == "" || id == profile {
+		return err
+	}
+	return withProbeDoor(errors.New("probe profile differs from the selected host"), "")
+}
+
 // Checked checks local receipt consistency, not host security or authenticity.
 func Checked(s local.Store) error {
 	data, err := s.Read("host-probe.json")
 	if errors.Is(err, os.ErrNotExist) {
-		return errNoReceipt
+		return withProbeDoor(errNoReceipt, "")
 	}
 	if err != nil {
-		return errors.New("local probe receipt unavailable")
+		return unreadableReceipt(err)
 	}
 	var r receipt
-	if err = local.DecodeJSON(data, &r); err != nil {
-		return errors.New("invalid local probe receipt")
+	if err = local.DecodeJSON(data, &r); err != nil || !validID.MatchString(r.Profile) {
+		return withProbeDoor(errBadReceipt, "")
 	}
-	if id := os.Getenv("FACTORY_HOST_PROFILE"); id != "" && id != r.Profile {
-		return errors.New("probe profile differs from the selected host")
+	if err = sameHost(r.Profile); err != nil {
+		return err
 	}
 	if !markerName.MatchString(r.Marker) || r.Synthetic != markerSummary {
-		return errors.New("local probe marker not recorded")
+		return withProbeDoor(errors.New("local probe marker not recorded"), "")
 	}
-	_, hash, err := load(s, r.Profile)
+	hash, err := receiptProfile(s, r.Profile)
 	if err != nil {
 		return err
 	}
 	if hash != r.SHA256 || r.PackageDigest != s.ApprovedDigest {
-		return errors.New("local probe profile or package changed")
+		return withProbeDoor(errors.New("local probe profile or package changed"), "")
 	}
 	data, err = s.Read(r.Marker)
 	if err != nil {
-		return errors.New("local probe marker unavailable")
+		return withProbeDoor(errors.New("local probe marker unavailable"), "")
 	}
 	if string(data) != markerText {
-		return errors.New("local probe marker mismatch")
+		return withProbeDoor(errors.New("local probe marker mismatch"), "")
 	}
 	return nil
 }
@@ -236,7 +336,7 @@ func probe(s local.Store, id string) error {
 	}
 	marker, err := synthetic(s)
 	if err != nil {
-		return errors.New("synthetic probe unavailable")
+		return withProbeDoor(fmt.Errorf("synthetic probe unavailable: %w", err), "check that the work root is writable")
 	}
 	r := receipt{Profile: id, SHA256: hash, PackageDigest: s.ApprovedDigest, Marker: marker, Synthetic: markerSummary}
 	return s.Locked("host-probe", func() error {
@@ -247,16 +347,16 @@ func probe(s local.Store, id string) error {
 func state(s local.Store) (report, error) {
 	data, err := s.Read("host-probe.json")
 	if errors.Is(err, os.ErrNotExist) {
-		return report{}, errNoReceipt
+		return report{}, withProbeDoor(errNoReceipt, "")
 	}
 	if err != nil {
-		return report{}, err
+		return report{}, unreadableReceipt(err)
 	}
 	var r receipt
 	if err = local.DecodeJSON(data, &r); err != nil || !validID.MatchString(r.Profile) {
-		return report{}, errors.New("invalid probe receipt; run probe --profile <id>")
+		return report{}, withProbeDoor(errBadReceipt, "")
 	}
-	_, hash, err := load(s, r.Profile)
+	hash, err := receiptProfile(s, r.Profile)
 	if err != nil {
 		return report{}, err
 	}
@@ -294,7 +394,7 @@ func collectIDs(dir string, ids map[string]bool) error {
 		return nil
 	}
 	if err != nil {
-		return errors.New("profile list unavailable")
+		return local.PackageDefect("data/hosts: cannot be listed (" + err.Error() + ")")
 	}
 	for _, e := range entries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".yaml") {
@@ -334,32 +434,29 @@ func list(s local.Store, out io.Writer) error {
 	return nil
 }
 
+// profileArg reads an already checked shape (CheckArgs). An explicit --profile id
+// stays as given; a receipt's id this release lacks gets the probe door, as in
+// Checked (G3 of t-10300PGG).
 func profileArg(s local.Store, args []string) (string, error) {
-	if len(args) == 0 {
-		id, err := selected(s)
-		if err != nil {
-			return "", err
-		}
-		if id == "" {
-			return "", errors.New("no active profile; use --profile <id>")
-		}
-		return id, nil
-	}
-	if len(args) == 2 && args[0] == "--profile" && validID.MatchString(args[1]) {
+	if len(args) > 0 {
 		return args[1], nil
 	}
-	return "", errors.New("expected --profile <id>")
+	id, err := selected(s)
+	if err != nil {
+		return "", err
+	}
+	if id == "" {
+		return "", errors.New("no active profile; use --profile <id>")
+	}
+	if _, err = receiptProfile(s, id); err != nil {
+		return "", err
+	}
+	return id, nil
 }
 
 func register(s local.Store, args []string, out io.Writer) error {
-	if len(args) == 0 {
-		return errors.New("expected --print or --write")
-	}
 	if args[0] == "--write" {
 		return errors.New("registration refused: verified person consent is unavailable; use --print")
-	}
-	if args[0] != "--print" {
-		return errors.New("expected --print or --write")
 	}
 	id, err := profileArg(s, args[1:])
 	if err != nil {
@@ -379,13 +476,14 @@ func register(s local.Store, args []string, out io.Writer) error {
 		Entry string `json:"entry_line"`
 	}
 	if err = local.DecodeJSON(data, &pages); err != nil || json.Unmarshal(pages["common"], &common) != nil || common.Entry == "" {
-		return errors.New("entry line unavailable")
+		return local.PackageDefect("data/craft-pages.yaml: no entry line")
 	}
-	rel, err := filepath.Rel(s.Project, s.Package)
-	if err != nil {
-		return errors.New("package path unavailable")
+	// (b1) of t-10294PGG: Verify already refuses a package outside the project (state.go), same act.
+	rel, in, err := paths.Rel(s.Project, s.Package)
+	if err != nil || !in {
+		return errors.New("the package is outside the project; run the installed factory copy")
 	}
-	entry := strings.ReplaceAll(common.Entry, "<package>", filepath.ToSlash(rel))
+	entry := strings.ReplaceAll(common.Entry, "<package>", rel)
 	if err = s.Check(entry); err != nil {
 		return err
 	}
@@ -398,22 +496,16 @@ func register(s local.Store, args []string, out io.Writer) error {
 
 // Run handles the free-path profile commands without launching project code.
 func Run(s local.Store, args []string, out io.Writer) error {
-	if len(args) >= 2 && args[0] == "register" && args[1] == "--write" {
-		return errors.New("registration refused: verified person consent is unavailable; use --print")
+	if err := CheckArgs(args); err != nil {
+		return err
 	}
 	// The inner errors are fixed lines that hold no profile text, so each keeps its own door.
 	return runCommand(s, args, out)
 }
 
 func runCommand(s local.Store, args []string, out io.Writer) error {
-	if len(args) == 0 {
-		return errors.New("expected list, probe, probe_state or register")
-	}
 	switch args[0] {
 	case "list":
-		if len(args) != 1 {
-			return errors.New("list takes no arguments")
-		}
 		return list(s, out)
 	case "probe":
 		id, err := profileArg(s, args[1:])
@@ -425,9 +517,6 @@ func runCommand(s local.Store, args []string, out io.Writer) error {
 		}
 		return output(out, Status(s)+"\n")
 	case "probe_state":
-		if len(args) != 1 {
-			return errors.New("probe_state takes no arguments")
-		}
 		r, err := state(s)
 		if err != nil {
 			return err
@@ -437,9 +526,7 @@ func runCommand(s local.Store, args []string, out io.Writer) error {
 			return err
 		}
 		return output(out, string(data)+"\n")
-	case "register":
+	default: // register: CheckArgs has refused every other word
 		return register(s, args[1:], out)
-	default:
-		return errors.New("unknown host_adapter command")
 	}
 }

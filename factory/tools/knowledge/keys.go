@@ -36,26 +36,31 @@ func loadRules(s local.Store) (rules, error) {
 	}
 	data, err := os.ReadFile(filepath.Join(s.Package, "data", "knowledge-keys.yaml"))
 	if err != nil {
-		return nil, err
+		return nil, keysDefect(err.Error())
 	}
 	var raw struct {
 		Version int       `json:"version"`
 		Keys    []keyRule `json:"keys"`
 	}
 	if local.DecodeJSON(data, &raw) != nil || raw.Version != 1 {
-		return nil, errors.New("invalid knowledge-keys.yaml")
+		return nil, keysDefect("not a version 1 key table")
 	}
 	result := rules{}
 	for _, row := range raw.Keys {
 		if !row.valid() || result[row.Key].Key != "" {
-			return nil, errors.New("invalid or duplicate knowledge key")
+			return nil, keysDefect("invalid or duplicate key row")
 		}
 		result[row.Key] = row
 	}
 	if p := result["ticket_prefix"]; p.Source != "person" || len(p.Default) > 16 {
-		return nil, errors.New("invalid ticket prefix policy")
+		return nil, keysDefect("invalid ticket_prefix row")
 	}
 	return result, nil
+}
+
+// keysDefect: the table is digest-pinned package data, so a bad one is a bad release (F4).
+func keysDefect(problem string) error {
+	return local.PackageDefect("data/knowledge-keys.yaml: " + problem)
 }
 
 func (r keyRule) valid() bool {
@@ -90,8 +95,9 @@ func localPlace(place string) bool {
 	if !filepath.IsLocal(place) || strings.ContainsAny(place, `\:`) || strings.IndexFunc(place, unicode.IsControl) >= 0 {
 		return false
 	}
+	// E2 of t-10292PGG: the store's own component rule (dots, spaces, device names).
 	for _, part := range strings.Split(place, "/") {
-		if part != "." && (strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ")) {
+		if part != "" && part != "." && local.Component(part) != nil {
 			return false
 		}
 	}
@@ -164,7 +170,7 @@ func checkKeys(s local.Store, d *document) error {
 			continue
 		}
 		if !row.permits(ev.Key, ev.Value, localPlace) {
-			return fmt.Errorf("knowledge.yaml set event %d: key %s is protected or its value is not allowed; fix or remove the event", ev.Seq, inline(ev.Key))
+			return fileDoor(ev.Seq, fmt.Sprintf("key %s is protected or its value is not allowed", inline(ev.Key)))
 		}
 	}
 	d.rules = rs

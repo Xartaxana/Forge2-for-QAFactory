@@ -11,10 +11,21 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
+	"factory/tools/local"
 	"factory/tools/paths"
 )
+
+// Usage is the command's form, read by cmd's table and every shape refusal.
+const Usage = "install --digest | --project <folder> --trust-sha256 <approved digest> [--after-cut]"
+
+// CheckArgs refuses a mistyped argument list with no store, stdin or file.
+func CheckArgs(args []string) error {
+	_, err := parse(args)
+	return err
+}
 
 const (
 	marker   = paths.Marker
@@ -34,15 +45,35 @@ func parse(args []string) (options, error) {
 	var o options
 	flags := flag.NewFlagSet("install", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	flags.StringVar(&o.project, "project", "", "project folder")
-	flags.StringVar(&o.trust, "trust-sha256", "", "independently approved package digest")
-	flags.BoolVar(&o.digest, "digest", false, "show this copy's digest")
-	flags.BoolVar(&o.repair, "after-cut", false, "recover after confirming no installer is active")
-	if err := flags.Parse(args); err != nil {
-		return o, err
+	// F5 of t-10299PGG: the flag package keeps the last of a repeated option, which hides a typo; refuse it.
+	repeated, seen := false, map[string]bool{}
+	text := func(name string, dst *string) {
+		flags.Func(name, "", func(v string) error {
+			repeated, seen[name] = repeated || seen[name], true
+			*dst = v
+			return nil
+		})
+	}
+	on := func(name string, dst *bool) {
+		flags.BoolFunc(name, "", func(v string) (err error) {
+			repeated, seen[name] = repeated || seen[name], true
+			*dst, err = strconv.ParseBool(v)
+			return err
+		})
+	}
+	text("project", &o.project)
+	text("trust-sha256", &o.trust)
+	on("digest", &o.digest)
+	on("after-cut", &o.repair)
+	err := flags.Parse(args)
+	if repeated {
+		return o, local.Usage("use each option once", Usage)
+	}
+	if err != nil {
+		return o, local.Usage(err.Error(), Usage)
 	}
 	if flags.NArg() != 0 || !o.valid() {
-		return o, errors.New("use factory install --project <folder> --trust-sha256 <approved digest> [--after-cut], or factory install --digest")
+		return o, local.Usage("name --digest, or --project and --trust-sha256 with a 64-digit hex digest", Usage)
 	}
 	return o, nil
 }
@@ -67,12 +98,12 @@ func Run(pkg, version string, args []string, out io.Writer) (err error) {
 	}
 	source, err := os.OpenRoot(pkg)
 	if err != nil {
-		return err
+		return local.PackageDefect("package unreadable: " + err.Error())
 	}
 	defer func() { err = errors.Join(err, source.Close()) }()
 	digest, err := tree(source, nil)
 	if err != nil {
-		return err
+		return local.PackageDefect("package unreadable: " + err.Error())
 	}
 	if o.digest {
 		_, err = fmt.Fprintln(out, digest)
@@ -85,7 +116,7 @@ func Run(pkg, version string, args []string, out io.Writer) (err error) {
 		return errors.New("install outside a launch, from a terminal")
 	}
 	if version == "" || strings.ContainsAny(version, "\r\n") {
-		return errors.New("install requires the executable's version line")
+		return local.PackageDefect("the executable has no version line")
 	}
 	return runInstall(source, version, digest, o, out)
 }

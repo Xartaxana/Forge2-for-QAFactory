@@ -4,8 +4,12 @@ package knowledge
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -202,8 +206,9 @@ func TestScopedValues(t *testing.T) {
 		call(append([]string{"set", key, "--value", value, "--source", "found:guide", "--by", "session"}, area...)...)
 	}
 	for _, item := range [][2]string{{"docs_place", "../external"}, {"accept_target", "md:../outside"}, {"evidence_place", "/absolute"}, {"stand.address", ""}} {
-		if err := Run(s, []string{"set", item[0], "--value", item[1], "--source", "found:x", "--by", "session"}, &out); err == nil {
-			t.Errorf("accepted %v", item)
+		// G1 of t-10300PGG: a place outside the project is the person's, never a field miss.
+		if err := Run(s, []string{"set", item[0], "--value", item[1], "--source", "found:x", "--by", "session"}, &out); err == nil || strings.HasSuffix(item[0], "_place") && !strings.Contains(err.Error(), "is set only by the person's authenticated answer") {
+			t.Errorf("%v: %v", item, err)
 		}
 	}
 	set("docs_place", "qa/reports")
@@ -418,7 +423,163 @@ func TestUnknownKeyEventIsSkipped(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(s.Work, file), []byte(bad), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Context(s); err == nil || !strings.Contains(err.Error(), "set event 1: key access_scope is protected or its value is not allowed; fix or remove the event") {
+	if _, err := Context(s); err == nil || !strings.Contains(err.Error(), "event 1: key access_scope is protected or its value is not allowed; move knowledge.yaml aside") {
 		t.Fatalf("protected key: %v", err)
+	}
+}
+
+func entryRow(seq int, extra string) string {
+	return fmt.Sprintf(`{"kind":"entry","seq":%d,"entry":{"id":"KN-%d","seq":%d,"text":"x","source":"found:x","by":"session","applies":"all","scope":"project"%s}}`, seq, seq, seq, extra)
+}
+
+func history(rows ...string) string {
+	return `{"version":1,"events":[` + strings.Join(rows, ",") + `]}`
+}
+
+// expected from: t-10294PGG I4, F8 (AR-9): each bad event names its number and the one door that works.
+func TestFileDoors(t *testing.T) {
+	const act = "move knowledge.yaml aside to start it empty, then record what you need again with factory knowledge add|set"
+	for _, tc := range []struct{ name, data, want string }{
+		{"seq", history(entryRow(2, "")), "event 1: seq 2, expected 1"},
+		{"stale target", history(`{"kind":"stale","seq":1,"target":"KN-9","why":"x","source":"found:x","by":"session"}`), "event 1: stale target"},
+		{"stale row", history(entryRow(1, ""), `{"kind":"stale","seq":2,"target":"KN-1","source":"found:x","by":"session"}`), "event 2: invalid stale row"},
+		{"entry", history(`{"kind":"entry","seq":1}`), "event 1: invalid entry"},
+		{"knowledge entry", history(strings.Replace(entryRow(1, ""), `"by":"session"`, `"by":"person"`, 1)), "event 1: invalid knowledge entry"},
+		{"supersession", history(entryRow(1, `,"supersedes":"KN-7"`)), "event 1: invalid supersession"},
+		{"person only", history(`{"kind":"set","seq":1,"key":"work_root","value":"x","source":"found:x","by":"session"}`), "event 1: work_root is set only by the person's authenticated answer"},
+		{"device place", history(`{"kind":"set","seq":1,"key":"docs_place","value":"CON/x","source":"found:x","by":"session"}`), "event 1: key docs_place is protected"},
+		{"not a document", "not a document", "knowledge.yaml in the work root is not a version 1 document"},
+	} {
+		s := store(t)
+		if err := os.WriteFile(filepath.Join(s.Work, file), []byte(tc.data), 0600); err != nil {
+			t.Fatal(err)
+		}
+		_, err := Context(s)
+		if err == nil || !strings.Contains(err.Error(), tc.want) || !strings.HasSuffix(err.Error(), act) {
+			t.Errorf("%s: %v", tc.name, err)
+		}
+	}
+	// a directory in the file's place: both readers refuse it with the door.
+	s := store(t)
+	if err := os.Mkdir(filepath.Join(s.Work, file), 0700); err != nil {
+		t.Fatal(err)
+	}
+	root, err := os.OpenRoot(s.Work)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := root.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	if err = CheckWork(root); err == nil || !strings.Contains(err.Error(), "must be an ordinary file; "+act) {
+		t.Errorf("check: %v", err)
+	}
+	if _, err = Context(s); err == nil || !strings.Contains(err.Error(), "cannot be read") || !strings.HasSuffix(err.Error(), act) {
+		t.Errorf("read: %v", err)
+	}
+}
+
+// expected from: t-10294PGG I4 :91, no portable fault reaches :84 (the same builder).
+func TestCheckWorkUnreadable(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("a mode-000 file is still readable on Windows and for root")
+	}
+	s := store(t)
+	if err := os.WriteFile(filepath.Join(s.Work, file), []byte("x"), 0); err != nil {
+		t.Fatal(err)
+	}
+	root, err := os.OpenRoot(s.Work)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := root.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	if err = CheckWork(root); err == nil || !strings.Contains(err.Error(), "knowledge.yaml in the work root cannot be read (") {
+		t.Errorf("%v", err)
+	}
+}
+
+// expected from: t-10294PGG I4 (c1, AR-3, AR-9): the person-only refusal names the default taken.
+func TestDoorTexts(t *testing.T) {
+	s := store(t)
+	err := Run(s, []string{"set", "work_root", "--value", "x", "--source", "found:x"}, io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "work_root is set only by the person's authenticated answer, which this version cannot record; work goes on with the default: default, printed") {
+		t.Errorf("person only: %v", err)
+	}
+	// F1 of t-10299PGG, G2 of t-10300PGG: a key the session may set is never called person-only; the doors are accepted.
+	// R-rows of t-10302PGG: afile is a file in the project, so a place through it is not a folder (H1).
+	if err = os.WriteFile(filepath.Join(s.Project, "afile"), nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	pors := "docs_place must be a folder inside the project: set docs_place --value <folder>"
+	for _, tc := range []struct{ name, value, want string }{
+		{"commands.bogus", "x", "commands.bogus is not a field or value that commands takes (fields: build, run, test, screenshot); set one of them, or knowledge add it as a note"},
+		{"linter.x", "x", "linter takes no field: set linter --value <value>"},
+		{"accept_target", "md:../x", "the place after md: must be a folder inside the project: set accept_target --value md:<folder>"},
+		{"commands.build", "make", ""}, {"linter", "x", ""}, {"docs_place", "afile/sub", pors}, {"docs_place", "afile", pors},
+		{"docs_place", "../external", pors}, {"docs_place", "a /b", "no name ending in a dot or space"}, {"docs_place.x", "qa/x", pors},
+		{"accept_target.x", "md:docs", "accept_target takes no field"}, {"accept_target", "md:afile", "the place after md: must be a folder inside the project"},
+		{"accept_target", "md:a /b", "no name ending in a dot or space"}, {"closed_points", "x", "(fields: <name>)"}, {"closed_points.p1", "x", ""},
+	} {
+		err = Run(s, []string{"set", tc.name, "--value", tc.value, "--source", "found:x"}, io.Discard)
+		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want) || strings.HasPrefix(err.Error(), strings.Split(tc.name, ".")[0]+" is set only by")) {
+			t.Errorf("set %s: %v", tc.name, err)
+		}
+	}
+	// Q4 of t-10302PGG: an empty or non-UTF-8 value names the form to give; set linter above and the --link row open them.
+	for want, args := range map[string][]string{
+		"nothing to record: give --value <value>": {"set", "linter", "--source", "found:x"}, "nothing to record: give --source <source>": {"set", "linter", "--value", "x", "--source", ""},
+		"nothing to record: give --text <text>": {"add", "--source", "found:x"}, "nothing to record: give --why <why>": {"stale", "KN-1", "--source", "found:x"},
+		"nothing to record: give <key>": {"set", "", "--value", "x", "--source", "found:x"}, "nothing to record: give <id>": {"stale", "", "--why", "w", "--source", "found:x"},
+		"save the bytes as a file and give its path: knowledge add --link <path>": {"set", "linter", "--value", "\xff", "--source", "found:x"},
+		"": {"add", "--text", "bytes", "--source", "found:x", "--link", "afile"},
+	} {
+		if err = Run(s, args, io.Discard); want == "" && err != nil || want != "" && (err == nil || err.Error() != want && !strings.HasPrefix(err.Error(), want+"; use factory knowledge ")) {
+			t.Errorf("%q: %v", args, err)
+		}
+	}
+	err = Run(s, []string{"add", "--text", "x", "--source", "found:x", "--supersedes", "KN-9"}, io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "no live entry KN-9") || !strings.Contains(err.Error(), "factory knowledge list") {
+		t.Errorf("supersede: %v", err)
+	}
+	for _, args := range [][]string{{"add", "--text", "x", "--source", "answer:S/Q"}, {"stale", "KN-1", "--why", "x", "--source", "answer:S/Q"}} {
+		if err = Run(s, args, io.Discard); !errors.Is(err, errAnswer) || err.Error() != "answer cannot be authenticated; name a verified source" {
+			t.Errorf("%v: %v", args, err)
+		}
+	}
+	// E2: the store's component rule governs places.
+	for place, ok := range map[string]bool{"CON/x": false, "a./b": false, "a /b": false, "./docs": true, "docs/x": true} {
+		if localPlace(place) != ok {
+			t.Errorf("localPlace(%q) = %v", place, !ok)
+		}
+	}
+}
+
+// expected from: t-10294PGG I2 (AR-9, AR-2): one parser gates cmd and Run, exit 2.
+func TestCheckArgs(t *testing.T) {
+	var coded interface{ ExitCode() int }
+	for _, args := range [][]string{nil, {"bogus"}, {"list", "x"}, {"applicable", "--all"}, {"list", "--all", "x"}, {"get"}, {"get", "k", "extra"}, {"get", "k", "--area"}, {"get", "k", "--area", "a", "--area", "b"},
+		{"get", "k", "--bogus", "x"}, {"set"}, {"stale"}, {"add", "--text"}, {"add", "--text", ""}, {"add", "--text", "a", "--text", "b"}, {"add", "x"}, {"add", "--bogus", "x"}} {
+		check, run := CheckArgs(args), Run(local.Store{}, args, io.Discard)
+		if check == nil || run == nil || check.Error() != run.Error() || !errors.As(run, &coded) || coded.ExitCode() != 2 || !strings.Contains(check.Error(), "use factory knowledge") {
+			t.Errorf("%q: check %v run %v", args, check, run)
+		}
+	}
+	// the largest shapes pass the check; `--text -` reads no stdin there.
+	for _, args := range [][]string{{"list", "--all"}, {"applicable"}, {"get", "k", "--area", "a"}, {"set", "k", "--value", "v", "--source", "s", "--by", "session", "--area", "a"},
+		{"stale", "KN-1", "--why", "w", "--source", "s", "--by", "session", "--area", "a"}, {"add", "--text", "-"}} {
+		if err := CheckArgs(args); err != nil {
+			t.Errorf("%q: %v", args, err)
+		}
+	}
+	// a state refusal stays exit 1.
+	err := Run(store(t), []string{"add", "--text", "x", "--source", "found:x", "--by", "person"}, io.Discard)
+	if err == nil || errors.As(err, &coded) || !strings.Contains(err.Error(), "writer must be session") {
+		t.Errorf("state: %v", err)
 	}
 }

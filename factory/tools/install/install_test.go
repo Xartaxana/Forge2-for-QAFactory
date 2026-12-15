@@ -227,6 +227,9 @@ func TestInstallRefusals(t *testing.T) {
 	put(t, filepath.Join(work, "knowledge.yaml"), "invalid")
 	_, err = execute(t, source, project)
 	refused(t, err, "knowledge")
+	// expected from: t-10294PGG ruling 2 (AR-9): the refusal names the move that works.
+	refused(t, err, "move knowledge.yaml aside")
+	absent(t, filepath.Join(work, current))
 }
 
 func TestInstallProhibitsLinks(t *testing.T) {
@@ -279,6 +282,7 @@ func TestNonPackagePaths(t *testing.T) {
 		t.Fatal("hashed a non-package")
 	}
 	refused(t, Run(source, "", []string{"--project", t.TempDir(), "--trust-sha256", approved(t, source)}, io.Discard), "version line")
+	refused(t, Run(source, "", []string{"--project", t.TempDir(), "--trust-sha256", approved(t, source)}, io.Discard), "install another approved release")
 	_, err := execute(t, source, filepath.Join(t.TempDir(), "missing"))
 	if !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("expected nonexistent project: %v", err)
@@ -355,6 +359,7 @@ func TestVerifyRequiresIndependentApproval(t *testing.T) {
 	put(t, filepath.Join(dest, "START.md"), "substituted")
 	var local witness
 	file := filepath.Join(work, receipt)
+	orig := read(t, file)
 	if err := json.Unmarshal([]byte(read(t, file)), &local); err != nil {
 		t.Fatal(err)
 	}
@@ -367,7 +372,36 @@ func TestVerifyRequiresIndependentApproval(t *testing.T) {
 	refused(t, Verify(dest, work, trust), "independently approved digest")
 
 	// C2: an unknown receipt field is refused, not skipped.
+	// expected from: t-10295PGG F1: the control receipt is the original, so the
+	// refusal below can only come from the extra field.
 	put(t, filepath.Join(dest, "START.md"), "release")
-	put(t, file, strings.Replace(string(forged), `"answers"`, `"extra":1,"answers"`, 1))
+	put(t, file, orig)
+	if err = Verify(dest, work, trust); err != nil {
+		t.Fatal(err)
+	}
+	put(t, file, strings.Replace(orig, `"answers"`, `"extra":1,"answers"`, 1))
 	refused(t, Verify(dest, work, trust), "installation receipt")
+}
+
+// expected from: t-10294PGG I2 (AR-9): one parser gates cmd and Run, exit 2.
+func TestCheckArgs(t *testing.T) {
+	digest := strings.Repeat("a", 64)
+	for _, args := range [][]string{nil, {"--bogus"}, {"--digest", "extra"}, {"--project", "p"}, {"--project", "p", "--trust-sha256", "xx"},
+		{"--digest", "--project", "p"}, {"--project"}, {"--project", "p", "--project", "q", "--trust-sha256", digest}, {"--digest", "--digest"}, {"--project", "p", "--trust-sha256", digest, "extra"}} {
+		check, run := CheckArgs(args), Run("", testVersion, args, io.Discard)
+		var coded interface{ ExitCode() int }
+		if check == nil || run == nil || check.Error() != run.Error() || !errors.As(run, &coded) || coded.ExitCode() != 2 || !strings.Contains(check.Error(), "use factory install") {
+			t.Errorf("%q: check %v run %v", args, check, run)
+		}
+	}
+	// the largest shapes pass the check, one --project among them; Run's refusal is no usage error.
+	for _, args := range [][]string{{"--digest"}, {"--project", "p", "--trust-sha256", digest, "--after-cut"}, {"--project", "p", "--trust-sha256", digest}} {
+		var coded interface{ ExitCode() int }
+		if err := CheckArgs(args); err != nil {
+			t.Errorf("%q: %v", args, err)
+		}
+		if err := Run("", testVersion, args, io.Discard); errors.As(err, &coded) {
+			t.Errorf("%q: usage after a good check: %v", args, err)
+		}
+	}
 }

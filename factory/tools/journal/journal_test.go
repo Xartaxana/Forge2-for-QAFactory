@@ -4,6 +4,8 @@ package journal
 
 import (
 	"bytes"
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -139,10 +141,12 @@ func TestTicketNamesAndRefileEdges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = refile(s, id, "", "", false, false)
-	refused(t, err, "name --to")
 	_, err = refile(s, "r-ab999999", "B", "", true, false)
 	refused(t, err, "request not found")
+	refused(t, err, "factory journal tickets lists the tickets")
+	if strings.Contains(err.Error(), "context --free") {
+		t.Error("a door the person cannot use: " + err.Error())
+	}
 	for _, about := range []string{"x", strings.Repeat("x", 200)} {
 		if _, err = refile(s, id, "", about, false, true); err != nil {
 			t.Errorf("%d bytes refused: %v", len(about), err)
@@ -161,20 +165,38 @@ func TestTicketNamesAndRefileEdges(t *testing.T) {
 	if r, err := refile(s, id, "a", "", true, false); err != nil || r.Ticket != "A" {
 		t.Fatal(r, err)
 	}
-	if err := os.MkdirAll(filepath.Join(s.Work, "stories", "Ab"), 0o700); err != nil {
+	// R1 of t-10299PGG: a case-folding file system holds one folder for Ab and aB, so the twins cannot exist there.
+	t.Run("ambiguous ticket", func(t *testing.T) {
+		if foldsCase(t) {
+			t.Skip("this file system folds case: Ab and aB are one folder")
+		}
+		if err := os.MkdirAll(filepath.Join(s.Work, "stories", "Ab"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Join(s.Work, "stories", "aB"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		_, err = refile(s, id, "AB", "", true, false)
+		refused(t, err, "ambiguous ticket: Ab, aB")
+		refused(t, err, "repeat with one of them, spelled exactly")
+		if r, err := refile(s, id, "ab ", "", true, false); err == nil {
+			t.Fatal(r)
+		}
+		if r, err := refile(s, id, "Ab", "", true, false); err != nil || r.Ticket != "Ab" {
+			t.Fatal(r, err)
+		}
+	})
+}
+
+// foldsCase reports whether a folder made as Ab is found as aB.
+func foldsCase(t *testing.T) bool {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "Ab"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(s.Work, "stories", "aB"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	_, err = refile(s, id, "AB", "", true, false)
-	refused(t, err, "ambiguous ticket: Ab, aB")
-	if r, err := refile(s, id, "ab ", "", true, false); err == nil {
-		t.Fatal(r)
-	}
-	if r, err := refile(s, id, "Ab", "", true, false); err != nil || r.Ticket != "Ab" {
-		t.Fatal(r, err)
-	}
+	_, err := os.Stat(filepath.Join(dir, "aB"))
+	return err == nil
 }
 
 // Expected from g2 finding 3: each launch field blocks filing; FACTORY_STORY names a free ticket and does not.
@@ -249,4 +271,50 @@ func TestStoriesNotADirectory(t *testing.T) {
 	}
 	_, err := OpenTickets(s)
 	refused(t, err, "stories must be an ordinary directory")
+	refused(t, err, "move the stories entry out of the work root")
+}
+
+// expected from: t-10294PGG I2 (AR-9, AR-2): one parser gates cmd and Run.
+func TestCheckArgs(t *testing.T) {
+	for _, args := range [][]string{nil, {"bogus"}, {"tickets", "--ticket"}, {"tickets", "x"}, {"tickets", "--ticket", "a", "--ticket", "b"},
+		{"tickets", "--ticket", "a", "--to", "b"}, {"refile"}, {"refile", "--request", "r"}, {"refile", "--to", "T"}, {"refile", "--request", "r", "--to", "T", "--to", "U"},
+		{"refile", "--request", "r", "--to", "T", "--about"}} {
+		check, run := CheckArgs(args), Run(local.Store{}, args, nil)
+		var coded interface{ ExitCode() int }
+		if check == nil || run == nil || check.Error() != run.Error() || !errors.As(run, &coded) || coded.ExitCode() != 2 || !strings.Contains(check.Error(), "use factory journal") {
+			t.Errorf("%q: check %v run %v", args, check, run)
+		}
+	}
+	refused(t, CheckArgs([]string{"refile", "--to", "T"}), "name --request <id>")
+	// the largest shapes pass; a state refusal keeps exit 1.
+	s := store(t)
+	for _, args := range [][]string{{"tickets"}, {"tickets", "--ticket", "A"}, {"refile", "--request", "r-ab999999", "--to", "B", "--about", "w"}} {
+		if err := CheckArgs(args); err != nil {
+			t.Errorf("%q: %v", args, err)
+		}
+	}
+	err := Run(s, []string{"refile", "--request", "r-ab999999", "--to", "B"}, io.Discard)
+	var coded interface{ ExitCode() int }
+	refused(t, err, "request not found")
+	if errors.As(err, &coded) {
+		t.Error("a state refusal must not be exit 2")
+	}
+}
+
+// expected from: t-10294PGG I8 (AR-9): the unwritable refusal keeps its sentinel and names the move.
+func TestUnwritableNamesMove(t *testing.T) {
+	s := store(t)
+	id := seed(t, s, "A")
+	if err := os.RemoveAll(filepath.Join(s.Work, "requests")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(s.Work, "requests"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := refile(s, id, "B", "", true, false)
+	refused(t, err, "request journal unwritable")
+	refused(t, err, "check that requests in the work root is a writable folder")
+	if !errors.Is(err, ErrUnwritable) {
+		t.Error("the sentinel is lost")
+	}
 }
