@@ -2,7 +2,7 @@
  "schema": "route-set/1",
  "written": "2026-12-15",
  "by": "lead",
- "note": "Requests to a QA engineer on the MyBooks test repository, each labelled with the stages it needs. Labels are the Lead's proposal for the owner to confirm; borderline rows are marked. Routes: answer (stage 1 answers itself), work (one executor, no independent check), work_checked (executor, checkers, final).",
+ "note": "Requests to a QA engineer on the MyBooks test repository, each labelled with the stages it needs. Labels proposed by the Lead and confirmed by the owner (W-590LOQ): running the fixed autotests tagged smoke and giving their result is work; a smoke check of a feature is the full cycle. Routes: answer (stage 1 answers itself), work (one executor, no independent check), work_checked (executor, checkers, final).",
  "items": [
   {
    "id": "a1",
@@ -44,7 +44,7 @@
    "route": "work",
    "request": "Run the smoke tests and give me the summary line.",
    "why": "a run whose output is the answer",
-   "borderline": true
+   "borderline": false
   },
   {
    "id": "w2",
@@ -86,7 +86,7 @@
    "route": "work",
    "request": "Does the API answer 404 for a book id that does not exist?",
    "why": "one observation; its evidence is the answer",
-   "borderline": true
+   "borderline": false
   },
   {
    "id": "c1",
@@ -128,7 +128,8 @@
    "route": "work_checked",
    "request": "We are changing how reset and verification tokens are issued. Which existing regression tests should we run?",
    "why": "a claim about what to run that a release will rely on",
-   "borderline": true
+   "borderline": false
   }
- ]
+ ],
+ "labels_by": "owner W-590LOQ"
 }

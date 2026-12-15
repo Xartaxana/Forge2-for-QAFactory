@@ -51,8 +51,8 @@ The craft index is `.task/index.md`: the actions a tester takes and, per action,
 ## The route: which stages this request needs
 
 - `answer`: a question you can answer from what you read, with no action on the product, its stand or this repository. No other stage runs: you answer it yourself, in `.task/answer.md`, with what the answer rests on and what it leaves unchecked, and the plan holds only goal, route, route_why and sources.
-- `work`: an action whose result the person sees at once and can undo, and that carries no claim about the product for anyone to rely on (run this, show me that, rename, move, tag, reset, make data). One executor; no independent check. The plan holds actions and risks, and `checks` is empty.
-- `work_checked`: the result carries a claim someone will act on (ready or not, works or broken, a defect, the cause of a failure, what a requirement means, what to run) or an artifact that will live on and decide later results (a test, a case, a report). Executor, independent checkers, final stage.
+- `work`: an action whose result the person sees at once and can undo, and that carries no judgement of the product for anyone to rely on (run this, show me that, rename, move, tag, reset, make data). Running checks that already exist and quoting their result is work; so is one observation asked for as such, whose evidence is itself the answer (one call, one screen). One executor; no independent check. The plan holds actions and risks, and `checks` is empty.
+- `work_checked`: the result carries a judgement someone will act on (ready or not, works or broken, a defect, the cause of a failure, what a requirement means, what to run) or an artifact that will live on and decide later results (a test, a case, a report). Deciding what to check and judging the product by it is work_checked however small the check is called (a quick look, a smoke check of a feature). Executor, independent checkers, final stage.
 In doubt between two routes take the heavier: a check that was not needed costs time; a missing check lets a wrong "passed" through.
 """
 
