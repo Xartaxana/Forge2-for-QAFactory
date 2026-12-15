@@ -112,20 +112,21 @@ func treeEntry(root, stage *os.Root, name string) (string, error) {
 		}
 		return "", nil
 	}
-	executable := info.Mode().Perm()&0111 != 0
-	digest, err := copyDigest(root, stage, name, executable)
+	// The row carries no exec bit: Windows never reports one, so one release copy
+	// would have two digests (F1 of the PR 101 review). bin/ files are made executable on copy.
+	digest, err := copyDigest(root, stage, name)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", name, err)
 	}
-	return fmt.Sprintf("%s %t %s\n", name, executable, digest), nil
+	return fmt.Sprintf("%s %s\n", name, digest), nil
 }
 
-func copyDigest(root, stage *os.Root, name string, executable bool) (digest string, err error) {
+func copyDigest(root, stage *os.Root, name string) (digest string, err error) {
 	if stage == nil {
 		return fileDigest(root, name, nil)
 	}
 	mode := fs.FileMode(0644)
-	if executable {
+	if strings.HasPrefix(name, "bin/") {
 		mode = 0755
 	}
 	out, err := stage.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
