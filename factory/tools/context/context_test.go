@@ -4,6 +4,7 @@ package context
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -61,7 +62,15 @@ func TestFreeShippedData(t *testing.T) {
 	}
 	// F-h: the guidance lines print once, after the fence, from the key table and not from the free row.
 	end := strings.LastIndex(got, "\n```\n")
-	for _, line := range []string{"Project knowledge: verify observations against authorized sources.", "A fact of one area only: write it with --area <name>."} {
+	keys, err := os.ReadFile("../../data/knowledge-keys.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var table struct{ Guidance []string }
+	if err := json.Unmarshal(keys, &table); err != nil || len(table.Guidance) == 0 {
+		t.Fatalf("guidance lines: %v", err)
+	}
+	for _, line := range table.Guidance {
 		if strings.Count(got, line) != 1 || strings.Index(got, line) < end || strings.Index(got, line) > strings.Index(got, "knowledge_given:") {
 			t.Errorf("guidance not once after the fence: %q", line)
 		}
@@ -94,7 +103,7 @@ func TestFreeRejectsUnavailableInputs(t *testing.T) {
 		{"missing stage", []byte(`{"schema":"assignments/1","rows":[{"kind":"free","text":"x"}]}`), index},
 		{"duplicate free row", []byte(`{"schema":"assignments/1","rows":[{"kind":"free","stage":null,"text":"x"},{"kind":"free","stage":null,"text":"y"}]}`), index},
 		{"free row without host_unproven", []byte(`{"schema":"assignments/1","rows":[{"kind":"free","stage":null,"text":"x","lines":["a"]}]}`), index},
-		{"blank line in lines", []byte(`{"schema":"assignments/1","rows":[{"kind":"free","stage":null,"text":"x","host_unproven":"h","lines":["a"," "]}]}`), index},
+		{"free row with host_unproven and no lines", []byte(`{"schema":"assignments/1","rows":[{"kind":"free","stage":null,"text":"x","host_unproven":"h"}]}`), index},
 		{"missing index", original, nil},
 		{"broken index", original, []byte("{")},
 		{"empty index", original, []byte(`{}`)},
@@ -117,11 +126,16 @@ func TestFreeRejectsUnavailableInputs(t *testing.T) {
 
 func inputRoot(t *testing.T, assignments, index []byte) string {
 	t.Helper()
+	// stages.yaml is shipped as it is: without it every assignment row failed there, and the table proved nothing about the row.
+	stages, err := os.ReadFile("../../data/stages.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
 	root := t.TempDir()
 	if err := os.Mkdir(filepath.Join(root, "data"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	for name, data := range map[string][]byte{"assignments.yaml": assignments, "craft-pages.yaml": index} {
+	for name, data := range map[string][]byte{"assignments.yaml": assignments, "craft-pages.yaml": index, "stages.yaml": stages} {
 		if data != nil {
 			if err := os.WriteFile(filepath.Join(root, "data", name), data, 0600); err != nil {
 				t.Fatal(err)
@@ -319,47 +333,59 @@ func TestPointerPaths(t *testing.T) {
 	}
 }
 
-// Project state the role can act on is printed, never withheld; only the caller's own value refuses (g4-F1, g3-F1).
-func TestProjectStateNeverWithholds(t *testing.T) {
-	long := "LOCAL-" + strings.Repeat("9", 58)
-	near := "LOCAL-" + strings.Repeat("9", 57) + "8"
-	write := func(t *testing.T, s local.Store, name, text string) {
-		t.Helper()
-		if err := os.MkdirAll(filepath.Dir(filepath.Join(s.Work, name)), 0700); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(s.Work, name), []byte(text), 0600); err != nil {
+var (
+	longTicket = "LOCAL-" + strings.Repeat("9", 58)
+	nearTicket = "LOCAL-" + strings.Repeat("9", 57) + "8"
+)
+
+func writeWork(t *testing.T, s local.Store, name, text string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(filepath.Join(s.Work, name)), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(s.Work, name), []byte(text), 0600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func startBoth(t *testing.T, s *local.Store) {
+	for _, name := range []string{longTicket, nearTicket} {
+		if _, err := journal.Start(*s, name); err != nil {
 			t.Fatal(err)
 		}
 	}
-	for _, tc := range []struct {
-		name  string
-		args  []string
-		env   *string
-		setup func(*testing.T, *local.Store)
-		want  []string // printed with a nil error; none: refused with an empty output
-	}{
-		{"knowledge.yaml as YAML", []string{"--free"}, nil, func(t *testing.T, s *local.Store) { write(t, *s, "knowledge.yaml", "version: 1\nevents: []\n") },
-			[]string{"project knowledge: unavailable -- ", "You are carrying", "ticket: LOCAL-1 (assigned)", "before you"}},
-		{"stories a file, plain", []string{"--free"}, nil, func(t *testing.T, s *local.Store) { write(t, *s, "stories", "x") },
-			[]string{"ticket: not recorded --", "You are carrying"}},
-		{"stories a file, named", []string{"--free", "--story", "PROJ-1"}, nil, func(t *testing.T, s *local.Store) { write(t, *s, "stories", "x") },
-			[]string{"ticket: not recorded --", "You are carrying"}},
-		{"held lock", []string{"--free"}, nil, func(t *testing.T, s *local.Store) {
-			write(t, *s, "requests/journal.lock", "")
-			s.Wait = time.Nanosecond
-		}, []string{"ticket: not recorded --", "delete ", "journal.lock"}},
-		{"numbers exhausted", []string{"--free"}, nil, func(t *testing.T, s *local.Store) {
-			for _, name := range []string{long, near} {
-				if _, err := journal.Start(*s, name); err != nil {
-					t.Fatal(err)
-				}
-			}
-		}, []string{"ticket: not recorded --", "--story"}},
-		{"named value fails the ticket rule", []string{"--free", "--story", "a/b"}, nil, nil, nil},
-		{"session ticket differs", []string{"--free", "--story", "QA-2"}, ptr("QA-1"), nil, nil},
-		{"empty marker with --request", []string{"--free", "--request", "r-00000000"}, ptr(""), nil, nil},
-	} {
+}
+
+// want: printed with a nil error; none: refused with an empty output.
+var stateCases = []struct {
+	name  string
+	args  []string
+	env   *string
+	setup func(*testing.T, *local.Store)
+	want  []string
+}{
+	{"knowledge.yaml as YAML", []string{"--free"}, nil, func(t *testing.T, s *local.Store) { writeWork(t, *s, "knowledge.yaml", "version: 1\nevents: []\n") },
+		[]string{"project knowledge: unavailable -- ", "You are carrying", "ticket: LOCAL-1 (assigned)", "before you"}},
+	{"stories a file, plain", []string{"--free"}, nil, func(t *testing.T, s *local.Store) { writeWork(t, *s, "stories", "x") },
+		[]string{"ticket: not recorded --", "You are carrying"}},
+	{"stories a file, named", []string{"--free", "--story", "PROJ-1"}, nil, func(t *testing.T, s *local.Store) { writeWork(t, *s, "stories", "x") },
+		[]string{"ticket: not recorded --", "You are carrying"}},
+	{"held lock", []string{"--free"}, nil, func(t *testing.T, s *local.Store) {
+		writeWork(t, *s, "requests/journal.lock", "")
+		s.Wait = time.Nanosecond
+	}, []string{"ticket: not recorded --", "delete ", "journal.lock"}},
+	{"numbers exhausted", []string{"--free"}, nil, startBoth, []string{"ticket: not recorded --", "--story"}},
+	{"named value fails the ticket rule", []string{"--free", "--story", "a/b"}, nil, nil, nil},
+	{"session ticket differs", []string{"--free", "--story", "QA-2"}, ptr("QA-1"), nil, nil},
+	{"empty marker with --request", []string{"--free", "--request", "r-00000000"}, ptr(""), nil, nil},
+	// L-459PGG: the session ticket reaches the start, so a plain --free records QA-1, not an assigned number.
+	{"session ticket reaches the start", []string{"--free"}, ptr("QA-1"), nil, []string{"ticket: QA-1 (named)"}},
+	{"--request with no session ticket", []string{"--free", "--request", "r-00000000"}, nil, nil, nil},
+}
+
+// Project state the role can act on is printed, never withheld; only the caller's own value refuses (g4-F1, g3-F1).
+func TestProjectStateNeverWithholds(t *testing.T) {
+	for _, tc := range stateCases {
 		t.Run(tc.name, func(t *testing.T) {
 			unsetKind(t)
 			t.Setenv("FACTORY_STORY", "")

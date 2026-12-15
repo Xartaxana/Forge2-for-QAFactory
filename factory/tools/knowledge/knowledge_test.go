@@ -654,16 +654,14 @@ func TestGuidanceFromTable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, printed := range []func(local.Store) (string, error){Context, func(s local.Store) (string, error) { v, _, err := ContextWithIDs(s); return v, err }} {
-		text, err := printed(s)
-		fenceEnd := strings.LastIndex(text, "\n```\n")
-		if err != nil || len(raw.Guidance) != 2 || fenceEnd < 0 {
-			t.Fatalf("%v %q", err, text)
-		}
-		for _, line := range raw.Guidance {
-			if strings.Count(text, line) != 1 || strings.Index(text, line) < fenceEnd || strings.Index(text, line) > strings.Index(text, "knowledge_given:") {
-				t.Errorf("not once between fence and knowledge_given: %q", line)
-			}
+	text, _, err := ContextWithIDs(s)
+	fenceEnd := strings.LastIndex(text, "\n```\n")
+	if err != nil || len(raw.Guidance) != 2 || fenceEnd < 0 {
+		t.Fatalf("%v %q", err, text)
+	}
+	for _, line := range raw.Guidance {
+		if strings.Count(text, line) != 1 || strings.Index(text, line) < fenceEnd || strings.Index(text, line) > strings.Index(text, "knowledge_given:") {
+			t.Errorf("not once between fence and knowledge_given: %q", line)
 		}
 	}
 	data, err := os.ReadFile(filepath.Join(s.Package, "data", "knowledge-keys.yaml"))

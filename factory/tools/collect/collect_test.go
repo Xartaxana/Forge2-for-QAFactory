@@ -145,15 +145,19 @@ func TestRunPathAndWords(t *testing.T) {
 }
 
 func TestPageResolution(t *testing.T) {
-	tests := []struct{ name, value, cwd string }{
-		{"id", "test-code", ""}, {"file", "factory/craft/test-code.md", ""},
-		{"project-relative from root", "package/craft/test-code.md", ""},
-		{"project-relative from a subfolder", "package/craft/test-code.md", "package/craft"},
-		{"absolute", "", ""},
-		{"dot segments", "package/craft/../craft/test-code.md", ""},
-		{"old cwd-relative form", "test-code.md", "package/craft"},
-		{"other package file", "package/data/assignments.yaml", ""},
-		{"package data from root", "data/craft-pages.yaml", "package"},
+	tests := []struct {
+		name, value, cwd string
+		refused          bool
+	}{
+		{"id", "test-code", "", false}, {"file", "factory/craft/test-code.md", "", false},
+		{"project-relative from root", "package/craft/test-code.md", "", false},
+		{"project-relative from a subfolder", "package/craft/test-code.md", "package/craft", false},
+		{"absolute", "", "", false},
+		{"dot segments", "package/craft/../craft/test-code.md", "", false},
+		{"old cwd-relative form", "test-code.md", "package/craft", true},
+		{"other package file", "package/data/assignments.yaml", "", true},
+		{"package data from root", "data/craft-pages.yaml", "package", true},
+		{"below a page", "package/craft/test-code.md/x", "", true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -165,17 +169,27 @@ func TestPageResolution(t *testing.T) {
 			}
 			input := `{"steps":[{"action":"write-test","read":[` + string(mustJSON(t, value)) + `]}]}`
 			err := path(s, "", strings.NewReader(input), &bytes.Buffer{})
-			refused := strings.HasPrefix(tc.name, "old") || strings.HasPrefix(tc.name, "other") || strings.HasPrefix(tc.name, "package")
-			if (err != nil) != refused {
-				t.Fatalf("refused=%v, error %v", refused, err)
+			if (err != nil) != tc.refused {
+				t.Fatalf("refused=%v, error %v", tc.refused, err)
 			}
-			if _, statErr := os.Stat(filepath.Join(s.Work, "collect")); refused && !errors.Is(statErr, os.ErrNotExist) {
+			if _, statErr := os.Stat(filepath.Join(s.Work, "collect")); tc.refused && !errors.Is(statErr, os.ErrNotExist) {
 				t.Fatal("a refusal wrote files", statErr)
 			}
 		})
 	}
 	if err := checkStep(fixture(t), step{Read: []string{"sensitive-value"}}); err == nil {
 		t.Fatal("accepted sensitive page")
+	}
+}
+
+// F-b: a work root outside the project fails closed after the file is made, and prints nothing.
+func TestWorkRootOutsideProject(t *testing.T) {
+	s := fixture(t)
+	s.Work = t.TempDir()
+	var out bytes.Buffer
+	err := path(s, "", strings.NewReader(`{"steps":[{"action":"write-test"}]}`), &out)
+	if err == nil || !strings.Contains(err.Error(), "work root lies outside the project") || out.Len() != 0 {
+		t.Fatalf("%v %q", err, out.String())
 	}
 }
 

@@ -75,6 +75,7 @@ func TestAssignmentValueValidation(t *testing.T) {
 		{Kind: valid.Kind, Stage: valid.Stage, Text: valid.Text, Lines: []string{"x"}},
 		{Kind: "free", Stage: json.RawMessage(`null`), Text: valid.Text, Lines: []string{"x", " "}},
 		{Kind: "free", Stage: json.RawMessage(`null`), Text: valid.Text, Lines: []string{"x\ny"}},
+		{Kind: "free", Stage: json.RawMessage(`null`), Text: valid.Text, HostUnproven: "a\nb"},
 	} {
 		if _, ok := validatedAssignment(bad); ok {
 			t.Fatal("accepted invalid assignment")
