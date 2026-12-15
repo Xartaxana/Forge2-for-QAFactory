@@ -994,7 +994,7 @@ def leaks(raws, arm_dir, rec):
     the arm dir is only listed (F1: `/dev/null`, `/login`)."""
     arm = os.path.abspath(arm_dir)
     roots = [os.path.normpath(os.path.expanduser(r)) for r in rec["leak_roots"]] + [os.path.dirname(arm)]
-    found, globs = set(), []
+    found, globs, plain = set(), [], set()
     for raw in raws:
         for text in tool_inputs(raw):
             for m in PATHISH.finditer(text):
@@ -1003,9 +1003,12 @@ def leaks(raws, arm_dir, rec):
                 full = m.group(0) + re.match(r"[^\s'\"`;|&<>()]*", text[m.end():]).group(0)
                 if re.search(r"[*?\[]", full):
                     globs.append((resolved(m.group(0), rec["work"]), resolved(full, rec["work"])))
+                else:
+                    plain.add(resolved(m.group(0), rec["work"]))
     # a glob whose last segment is plain and that matches an own-space path of this transcript is that path, listed outside; otherwise its prefix stays as before
-    rescued = {pre for pre, g in globs if not re.search(r"[*?\[]", g.rsplit("/", 1)[-1])
-               and any(own_space(p, rec["work"]) and fnmatch.fnmatchcase(p, g) for p in found)}
+    # a prefix is rescued only when EVERY glob of it qualifies and it is never met plain (a second glob or a plain `ls` of it must stay a leak)
+    ok = lambda g: not re.search(r"[*?\[]", g.rsplit("/", 1)[-1]) and any(own_space(p, rec["work"]) and fnmatch.fnmatchcase(p, g) for p in found)
+    rescued = {pre for pre, _ in globs if pre not in plain and all(ok(g) for q, g in globs if q == pre)}
     outside = sorted(p for p in found if not under(p, arm))
     return ([p for p in outside if any(under(p, r) for r in roots) and not own_space(p, rec["work"]) and p not in rescued],
             [p for p in outside if not any(under(p, r) for r in roots) or own_space(p, rec["work"]) or p in rescued],

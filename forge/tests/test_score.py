@@ -754,6 +754,9 @@ def test_leak_glob_onto_own_space_path_is_outside(tmp_path):
     assert leak == [] and "/tmp/claude-0" in outside and own in outside
     for g in ("/tmp/claude-0/*/*/tasks/*.output", "/tmp/claude-0/*/*/tasks/y.output"):
         assert run("cat " + g, "cat " + own)[0] == ["/tmp/claude-0"]
+    # a prefix is rescued only when every glob of it qualifies and it is never met plain (Lead verdict, fix round 2)
+    for other in ("cat /tmp/claude-0/*", "ls /tmp/claude-0"):
+        assert run("cat /tmp/claude-0/*/*/tasks/x.output", "cat " + own, other)[0] == ["/tmp/claude-0"]
 
 
 def test_launch_env_cwd_command_row_and_reset(armrun, tmp_path):
