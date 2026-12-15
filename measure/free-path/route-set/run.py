@@ -21,7 +21,7 @@ def one(a, item):
     req = os.path.join(arm, "request.md")
     with open(req, "w", encoding="utf-8") as fh:
         fh.write(item["request"] + "\n")
-    stages = os.path.join(a.repo, "measure", "free-path", "road", "stages.py")
+    stages = a.stages or os.path.join(a.repo, "measure", "free-path", "road", "stages.py")
     run = subprocess.run([sys.executable, "-B", stages, "--arm", arm, "--repo", a.repo, "--only-plan", "--request-file", req,
                           "--knowledge", os.path.join(a.repo, "measure", "free-path", "road", "knowledge.json")],
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=1500)
@@ -31,7 +31,7 @@ def one(a, item):
     try:
         plan = json.load(open(os.path.join(task, "plan.json"), encoding="utf-8"))
         row.update(got=plan.get("route"), route_why=plan.get("route_why"), actions=[x.get("id") for x in plan.get("actions") or []],
-                   checks=[c.get("pages") for c in plan.get("checks") or []])
+                   checks=[c.get("group") or c.get("pages") for c in plan.get("checks") or []])
     except (OSError, ValueError) as exc:
         row["error"] = str(exc)[:200]
     ans = os.path.join(task, "answer.md")
@@ -54,6 +54,7 @@ def main():
     for flag in ("--base", "--out-root", "--repo", "--result"):
         ap.add_argument(flag, required=True)
     ap.add_argument("--set", default=None)
+    ap.add_argument("--stages", default=None, help="another copy of the stage mock (a brief under trial)")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--only", nargs="*")
     a = ap.parse_args()
