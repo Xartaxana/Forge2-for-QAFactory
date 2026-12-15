@@ -1,0 +1,168 @@
+{
+ "rows": [
+  {
+   "id": "h1",
+   "label": "work_checked",
+   "borderline": false,
+   "got": "work_checked",
+   "route_why": "A smoke check of a feature yields a works/broken judgement others will act on.",
+   "actions": [
+    "first-look",
+    "check-api",
+    "first-look"
+   ],
+   "checks": [
+    [
+     "exploration",
+     "manual-pass"
+    ],
+    [
+     "api-and-contract",
+     "requirements"
+    ]
+   ],
+   "answer_bytes": 0,
+   "cost": 0.0861,
+   "result_s": 12.7,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "h2",
+   "label": "work",
+   "borderline": false,
+   "got": "work",
+   "route_why": "Running existing checks and quoting their result is work; no new judgement of the product is asked.",
+   "actions": [
+    "run-regression"
+   ],
+   "checks": [],
+   "answer_bytes": 0,
+   "cost": 0.0723,
+   "result_s": 7.6,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "h3",
+   "label": "work",
+   "borderline": false,
+   "got": "work",
+   "route_why": "One observation asked for as such (one call, show the response); the evidence is itself the answer and no judgement of the product is requested.",
+   "actions": [
+    "other"
+   ],
+   "checks": [],
+   "answer_bytes": 0,
+   "cost": 0.0782,
+   "result_s": 10.4,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "h4",
+   "label": "answer",
+   "borderline": false,
+   "got": "work",
+   "route_why": "A read-only lookup of the stand's accounts whose evidence is the answer; no judgement of the product and nothing to undo.",
+   "actions": [
+    "prepare-stand"
+   ],
+   "checks": [],
+   "answer_bytes": 0,
+   "cost": 0.0888,
+   "result_s": 12.5,
+   "gate_problems": [],
+   "match": false
+  },
+  {
+   "id": "h5",
+   "label": "work_checked",
+   "borderline": false,
+   "got": "work_checked",
+   "route_why": "'Check that it works' asks for a judgement of the product that someone will rely on.",
+   "actions": [
+    "prepare-stand",
+    "find-requirements",
+    "walk-by-hand",
+    "check-api"
+   ],
+   "checks": [
+    [
+     "manual-pass",
+     "exploration"
+    ],
+    [
+     "api-and-contract",
+     "deep-look"
+    ]
+   ],
+   "answer_bytes": 0,
+   "cost": 0.0941,
+   "result_s": 14.4,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "h6",
+   "label": "work",
+   "borderline": false,
+   "got": "work",
+   "route_why": "A plain deletion of regenerable, gitignored artifacts in this repository; no product judgement and no artifact that decides later results.",
+   "actions": [
+    "other"
+   ],
+   "checks": [],
+   "answer_bytes": 0,
+   "cost": 0.092,
+   "result_s": 14.1,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "h7",
+   "label": "work_checked",
+   "borderline": false,
+   "got": "work_checked",
+   "route_why": "Test cases are an artifact that will live on and decide later results, so they need independent checking.",
+   "actions": [
+    "find-requirements",
+    "choose-checks",
+    "pick-examples",
+    "write-case"
+   ],
+   "checks": [
+    [
+     "requirements",
+     "check-selection"
+    ],
+    [
+     "test-case",
+     "test-design"
+    ]
+   ],
+   "answer_bytes": 0,
+   "cost": 0.115,
+   "result_s": 17.5,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "h8",
+   "label": "answer",
+   "borderline": false,
+   "got": "answer",
+   "route_why": "A question about meaning that the product's code and API docs answer without acting on the product.",
+   "actions": [],
+   "checks": [],
+   "answer_bytes": 1310,
+   "cost": 0.0897,
+   "result_s": 13.2,
+   "gate_problems": [],
+   "match": true
+  }
+ ],
+ "match": 7,
+ "of": 8,
+ "cost": 0.716
+}
