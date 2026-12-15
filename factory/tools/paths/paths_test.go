@@ -1,0 +1,103 @@
+// card: C4-15
+
+package paths
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// Expected from C4-15: nearest physical directory wins, files and Git roots do not.
+func TestMarkerWalk(t *testing.T) {
+	outer, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	inner := filepath.Join(outer, "sub")
+	start := filepath.Join(inner, ".git")
+	if err := os.MkdirAll(start, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Find(start); err == nil || !strings.Contains(err.Error(), "no root: walked") {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(start, Marker), nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range []string{outer, inner} {
+		if err := os.Mkdir(filepath.Join(dir, Marker), 0700); err != nil {
+			t.Fatal(err)
+		}
+		r, err := Find(start)
+		if err != nil || r.Project != dir || r.Work != filepath.Join(dir, Marker) {
+			t.Fatalf("%+v %v", r, err)
+		}
+	}
+	alias := filepath.Join(outer, "link")
+	if err := os.Symlink(start, alias); err != nil {
+		t.Skip(err)
+	}
+	if r, err := Find(alias); err != nil || r.Project != inner {
+		t.Fatal(r, err)
+	}
+	if err := os.Symlink(outer, filepath.Join(inner, Marker, Marker)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Find(filepath.Join(inner, Marker)); err == nil {
+		t.Fatal("linked marker accepted")
+	}
+}
+
+// C4-15 Rel: separators, case and outside (F12 of the PR 101 review).
+func TestRel(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "Proj")
+	for _, c := range []struct {
+		target string
+		fold   bool
+		want   string
+		inside bool
+	}{
+		{filepath.Join(root, "a", "b"), false, "a/b", true},
+		{root + string(filepath.Separator) + "a" + string(filepath.Separator) + ".." + string(filepath.Separator) + "c", false, "c", true},
+		{root, false, ".", true},
+		{filepath.Join(filepath.Dir(root), "proj", "x"), false, "", false},
+		{filepath.Join(filepath.Dir(root), "proj", "x"), true, "x", true},
+		{root + "2", true, "", false},
+		{filepath.Dir(root), true, "", false},
+		{filepath.Join(root, "..", "Other"), true, "", false},
+	} {
+		if got, inside, err := rel(root, c.target, c.fold); got != c.want || inside != c.inside || err != nil {
+			t.Errorf("rel(%q, %q, %v) = %q, %v", root, c.target, c.fold, got, inside)
+		}
+	}
+	if _, inside, err := Rel(root, filepath.Join(root, "x")); !inside || err != nil {
+		t.Fatal("Rel refused a child", err)
+	}
+}
+
+// C1: a volume root has a trailing separator; its children are inside.
+func TestRelVolumeRoot(t *testing.T) {
+	vol := filepath.VolumeName(t.TempDir()) + string(filepath.Separator)
+	for target, want := range map[string]string{vol: ".", filepath.Join(vol, "a"): "a", filepath.Join(vol, "a", "b"): "a/b"} {
+		if got, inside, err := rel(vol, target, false); got != want || !inside || err != nil {
+			t.Errorf("rel(%q, %q) = %q, %v, %v", vol, target, got, inside, err)
+		}
+	}
+}
+
+// C1: an Abs error is returned, never folded into "outside".
+func TestRelAbsError(t *testing.T) {
+	gone := t.TempDir()
+	t.Chdir(gone)
+	if err := os.Remove(gone); err != nil {
+		t.Skip(err)
+	}
+	if _, err := filepath.Abs("x"); err == nil {
+		t.Skip("Abs works without a working directory here")
+	}
+	if _, inside, err := Rel("x", "y"); err == nil || inside {
+		t.Fatal("Abs error folded", inside, err)
+	}
+}

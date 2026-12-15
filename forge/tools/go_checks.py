@@ -153,7 +153,7 @@ CRAP4GO = "github.com/unclebob/crap4go/cmd/crap4go@v0.0.0-20260521190544-bee16db
 CRAP_TOLERANCE = 0.05  # crap4go prints one decimal; go_metrics prints twelve digits
 COVER_TOLERANCE = 0.05  # percentage points: crap4go prints Cov% with one decimal
 C4_ROW = re.compile(r"^(\S+)\s+\S+\s+(\d+)\s+([\d.]+)%\s+([\d.]+)$")
-GM_ROW = re.compile(r"::(?:\d+:)?(\S+) crap ([\d.]+) > 0 \(complexity (\d+), covered (\d+)/(\d+)\)")
+GM_ROW = re.compile(r"::(?:\d+:)?(\S+) crap ([\d.]+) > 0 \(complexity (\d+), covered (\d+)/(\d+)\)(?: defaults (\d+))?(?: crap4go-crap ([\d.]+))?")
 
 
 def scores(rows):
@@ -171,7 +171,13 @@ def gm_triple(m):
     # No statements (0/0): crap4go scores 0 % (coverage.go CoverageForRange), go_metrics 100 % (score()); by the
     # Lead's ruling on rereview R2 such a function is compared on complexity only, so its coverage is None.
     covered, total = int(m[4]), int(m[5])
-    return m[1], int(m[3]), float(m[2]), 100.0 * covered / total if total else None
+    if m[6] is None or m[7] is None:
+        # AR-28: a line from a run without -defaults would need a guess (n=0), so it cannot be judged.
+        raise ratchets.Refuse("go_metrics line lacks 'defaults' or 'crap4go-crap': %s" % m[0])
+    # crap4go counts a default clause (switch, type switch, select) as one more complexity, go_metrics does not
+    # (measured 15.12.2026 on piece 2: CheckArgs 11 vs 10, compileRow 5 vs 4, runCommand 9 vs 8); go_metrics prints
+    # its own score() at c+n, so the formula lives in one place.
+    return m[1], int(m[3]) + int(m[6]), float(m[7]), 100.0 * covered / total if total else None
 
 
 def differs(x, y):
@@ -224,7 +230,7 @@ def crap4go_findings(root, factory):
         c4 = execute([crap4go], work)
         if c4.returncode:
             raise ratchets.Refuse("crap4go exited %d: %s" % (c4.returncode, c4.stdout + c4.stderr))
-        gm = execute([binary, "-profile", os.path.join(work, "target", "coverage", "coverage.out"), "-budgets", zero], work)
+        gm = execute([binary, "-profile", os.path.join(work, "target", "coverage", "coverage.out"), "-budgets", zero, "-defaults"], work)
     if gm.returncode not in (0, 1):
         raise ratchets.Refuse("go_metrics exited %d: %s" % (gm.returncode, gm.stdout + gm.stderr))
     return cross_findings(c4.stdout, gm.stdout)

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -157,5 +158,83 @@ func TestSourceFilesSkips(t *testing.T) {
 	got, err := sourceFiles(root)
 	if err != nil || strings.Join(got, ",") != "a.go,sub/b.go" {
 		t.Fatalf("sources: %v %v", got, err)
+	}
+}
+
+// expected from crap4go's CyclomaticComplexity (counts every case and comm clause, default
+// included) against the gocyclo rule here: the flag reports exactly the default clauses.
+func TestDefaultsFlag(t *testing.T) {
+	root := t.TempDir()
+	for name, data := range map[string]string{
+		"go.mod":       "module example.test/m\n\ngo 1.26\n",
+		"budgets.json": `{"rows":{"crap_limit":{"unit":"limit","ceiling":0},"go_cyclomatic":{"unit":"limit","ceiling":0},"go_coverage":{"unit":"limit","floor":0}}}`,
+		"cover.out":    "mode: set\nexample.test/m/main.go:2.12,2.13 1 1\n",
+	} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	defer func() { showDefaults = false }()
+	for _, c := range []struct {
+		body string
+		want int
+		crap string
+	}{
+		{"switch 1 { case 1: default: }", 1, "3"},
+		{"var v any; switch v.(type) { case int: default: }", 1, "3"},
+		{"c := make(chan int); select { case <-c: default: }", 1, "3"},
+		{"func() { switch 1 { default: } }()", 1, "2"},
+		{"switch 1 { case 1: }", 0, "2"},
+	} {
+		src := "package main\nfunc f() { " + c.body + " }\n"
+		if err := os.WriteFile(filepath.Join(root, "main.go"), []byte(src), 0600); err != nil {
+			t.Fatal(err)
+		}
+		var off, on bytes.Buffer
+		showDefaults = false
+		_, errOff := judge(root, filepath.Join(root, "cover.out"), filepath.Join(root, "budgets.json"), &off)
+		showDefaults = true
+		_, errOn := judge(root, filepath.Join(root, "cover.out"), filepath.Join(root, "budgets.json"), &on)
+		if errOff != nil || errOn != nil || strings.Contains(off.String(), "defaults") {
+			t.Fatalf("%s: off %q (%v) on %v", c.body, off.String(), errOff, errOn)
+		}
+		// Flag off: bytes as before; on: the same text with the suffix on each finding line.
+		for _, kind := range []string{"cyclomatic", "crap"} {
+			if !strings.Contains(on.String(), kind) || !strings.Contains(off.String(), kind) {
+				t.Fatalf("%s: no %s line: %s", c.body, kind, on.String())
+			}
+		}
+		suffix := fmt.Sprintf(" defaults %d\n", c.want)
+		on2 := crapToken.ReplaceAllString(on.String(), "")
+		if strings.Count(on2, suffix) != 2 || strings.ReplaceAll(on2, suffix, "\n") != off.String() {
+			t.Fatalf("%s: want suffix %q on both lines:\n%s\nvs off:\n%s", c.body, suffix, on.String(), off.String())
+		}
+		// F5 of the t-10316PGG re-review: the stripping above hides a judgeFile that drops the token,
+		// so the crap line's tail is read whole; at 1/1 coverage crap4go's score is c+n itself.
+		crapWant, crapLine := fmt.Sprintf(" defaults %d crap4go-crap %s\n", c.want, c.crap), ""
+		for _, l := range strings.SplitAfter(on.String(), "\n") {
+			if strings.Contains(l, " crap ") {
+				crapLine = l
+			}
+		}
+		if !strings.HasSuffix(crapLine, crapWant) {
+			t.Fatalf("%s: crap line %q, want tail %q", c.body, crapLine, crapWant)
+		}
+	}
+}
+
+var crapToken = regexp.MustCompile(` crap4go-crap [\d.]+`)
+
+// expected from crap4go: complexity 2 plus one default is 3, and score(3, 2, 4) = 9*(2/4)^3 + 3 = 4.125.
+func TestCrapSuffixAtDefault(t *testing.T) {
+	defer func() { showDefaults = false }()
+	fn := function{complexity: 2, defaults: 1}
+	showDefaults = true
+	if got := crapSuffix(fn, 2, 4); got != " defaults 1 crap4go-crap 4.125" {
+		t.Fatalf("on: %q", got)
+	}
+	showDefaults = false
+	if got := crapSuffix(fn, 2, 4); got != "" {
+		t.Fatalf("off: %q", got)
 	}
 }

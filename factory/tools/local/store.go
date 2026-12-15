@@ -1,0 +1,236 @@
+// card: C3-1, C4-15
+// Package local confines the free-request writers to the chosen work directory.
+package local
+
+import (
+	"crypto/rand"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path"
+	"path/filepath"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+type Store struct {
+	// Optional checked story reader for the open ticket list. The record
+	// loader uses the journal's spelling resolver and cannot be imported by it.
+	TicketDetails                                    func(Store, string) (goal, route string, err error)
+	ApprovedDigest                                   string
+	WorkInfo                                         os.FileInfo
+	Package, Project, Work, Version, Session, Prefix string
+	Redact                                           func(string) string
+	Wait                                             time.Duration
+}
+
+var ErrBusy = errors.New("record busy: retry the operation")
+
+// ErrReadLimit means a confined file exceeded the caller's read bound.
+var ErrReadLimit = errors.New("work file exceeds read limit")
+
+func (s Store) Check(value string) error {
+	if !utf8.ValidString(value) || strings.ContainsRune(value, 0) {
+		return errors.New("expected UTF-8 text without NUL")
+	}
+	if s.Redact != nil && s.Redact(value) != value {
+		return errors.New("secret detected: mask the value before recording it")
+	}
+	return nil
+}
+
+// Validate each component without following links into another store or the package.
+func validate(r *os.Root, name string) error {
+	if !fs.ValidPath(name) || !filepath.IsLocal(name) || name == "." || strings.ContainsAny(name, "\\:") {
+		return errors.New("expected a relative work file")
+	}
+	parts := strings.Split(name, "/")
+	if strings.EqualFold(parts[0], "factory") || strings.HasPrefix(strings.ToLower(parts[0]), "factory.") {
+		return errors.New("the installed package is read-only")
+	}
+	return ordinaryPath(r, parts)
+}
+
+// Component is the one rule for a single name inside the work directory: no
+// trailing dot or space and no Windows device name, because Windows reads those
+// as another file or refuses them (g2 finding 8: a journal ticket was recorded
+// that the story folder rule then refused). Callers outside the store reuse it.
+func Component(part string) error {
+	if strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ") {
+		return errors.New("the name ends in . or space; drop it")
+	}
+	if device(part) {
+		return errors.New("the name is a Windows device name; rename it, for example CON-1")
+	}
+	return nil
+}
+
+// device follows Go's internal filepathlite isReservedName: the stem is the part
+// before the first dot, with trailing spaces trimmed (so "CON .x" is CON), and
+// COM and LPT take a digit 1-9 or a superscript one, two or three.
+func device(part string) bool {
+	stem := strings.ToUpper(part)
+	if i := strings.IndexByte(stem, '.'); i >= 0 {
+		stem = stem[:i]
+	}
+	stem = strings.TrimRight(stem, " ")
+	switch stem {
+	case "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$":
+		return true
+	}
+	for _, prefix := range []string{"COM", "LPT"} {
+		if rest, ok := strings.CutPrefix(stem, prefix); ok {
+			switch rest {
+			case "1", "2", "3", "4", "5", "6", "7", "8", "9", "\u00b9", "\u00b2", "\u00b3":
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func ordinaryPath(r *os.Root, parts []string) error {
+	// Every component first: the walk below stops at the first name that does not
+	// exist yet, which would leave "new/CON" and "new/x." unchecked.
+	for _, part := range parts {
+		if err := Component(part); err != nil {
+			// re-review t-10295PGG F2: the refusal names the part, not only the rule.
+			return fmt.Errorf("work path part %q: %w", part, err)
+		}
+	}
+	for i := range parts {
+		info, err := r.Lstat(filepath.FromSlash(strings.Join(parts[:i+1], "/")))
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if i < len(parts)-1 && !info.IsDir() || i == len(parts)-1 && !info.Mode().IsRegular() {
+			return errors.New("work path requires ordinary directories and a regular file")
+		}
+	}
+	return nil
+}
+
+func (s Store) access(name string, write bool, fn func(*os.Root, string) error) (err error) {
+	info, err := os.Lstat(s.Work)
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() || s.WorkInfo != nil && !os.SameFile(info, s.WorkInfo) {
+		return errors.New("work root is not an ordinary directory")
+	}
+	r, err := os.OpenRoot(s.Work)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, r.Close()) }()
+	opened, err := r.Stat(".")
+	if err != nil || !os.SameFile(info, opened) {
+		return errors.New("work root changed while opening")
+	}
+	if err = validate(r, name); err != nil {
+		return err
+	}
+	if write {
+		if err = r.MkdirAll(filepath.FromSlash(path.Dir(name)), 0700); err != nil {
+			return err
+		}
+	}
+	return fn(r, filepath.FromSlash(name))
+}
+
+func (s Store) Read(name string) ([]byte, error) {
+	var data []byte
+	err := s.access(name, false, func(r *os.Root, p string) error {
+		var err error
+		data, err = r.ReadFile(p)
+		return err
+	})
+	return data, err
+}
+
+func fresh(r *os.Root, p string, data []byte) error {
+	f, err := r.OpenFile(p, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if err != nil {
+		return err
+	}
+	_, writeErr := f.Write(data)
+	if err = errors.Join(writeErr, f.Close()); err != nil {
+		return errors.Join(err, r.Remove(p))
+	}
+	return nil
+}
+
+func (s Store) Create(name string, data []byte) error {
+	return s.access(name, true, func(r *os.Root, p string) error { return fresh(r, p, data) })
+}
+
+func (s Store) Write(name string, data []byte) error {
+	return s.access(name, true, func(r *os.Root, p string) error {
+		tmp := p + "." + rand.Text() + ".tmp"
+		if err := fresh(r, tmp, data); err != nil {
+			return err
+		}
+		if err := r.Rename(tmp, p); err != nil {
+			return errors.Join(err, r.Remove(tmp))
+		}
+		return nil
+	})
+}
+
+// Caller holds the record lock. Replacing the complete log preserves the old
+// bytes on failure and avoids writing through an existing hard link.
+func (s Store) Append(name string, data []byte) error {
+	prior, err := s.Read(name)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if len(prior) > 0 && prior[len(prior)-1] != '\n' {
+		prior = append(prior, '\n')
+	}
+	return s.Write(name, append(prior, data...))
+}
+
+func (s Store) Locked(name string, change func() error) error {
+	wait := s.Wait
+	if wait == 0 {
+		wait = 10 * time.Second
+	}
+	until := time.Now().Add(wait)
+	return s.access(name+".lock", true, func(r *os.Root, p string) (err error) {
+		owner := fmt.Appendf(nil, "%d %s\n", os.Getpid(), time.Now().UTC().Format(time.RFC3339Nano))
+		for {
+			err = fresh(r, p, owner)
+			if !errors.Is(err, fs.ErrExist) {
+				break
+			}
+			if time.Now().After(until) {
+				// g1 F6, g3 seam: a crashed holder leaves the file; the Lead decided no
+				// breaking by age or pid, so the error names the lock and the act.
+				lock := filepath.Join(s.Work, p)
+				return fmt.Errorf("%w: lock %s is held; no factory command running? delete %s", ErrBusy, lock, lock)
+			}
+			time.Sleep(200 * time.Millisecond)
+		}
+		if err != nil {
+			return err
+		}
+		defer func() { err = errors.Join(err, releaseLock(r, p)) }()
+		return change()
+	})
+}
+
+// Unpublish the shared name before deletion. On Windows a deleted name
+// can remain unavailable to exclusive creates while other handles close.
+// Only remove this owner's retired file, never a successor's live lock.
+func releaseLock(r *os.Root, name string) error {
+	retired := name + "." + rand.Text() + ".retired"
+	if err := r.Rename(name, retired); err != nil {
+		return err
+	}
+	return r.Remove(retired)
+}
