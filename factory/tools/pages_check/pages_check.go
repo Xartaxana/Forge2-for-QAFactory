@@ -127,7 +127,7 @@ func Run(root string, write bool, out, errs io.Writer) (status int) {
 		homes[id] = append(homes[id], home)
 	}
 	files := map[string]bool{}
-	checker := pageChecker{root: r, common: index.Common, out: errs, write: write, fail: fail}
+	checker := pageChecker{root: r, common: index.Common, warn: errs, write: write, fail: fail}
 	validatePages(index.Pages, actions, used, files, add, &checker)
 	validateCoverage(index, fail, homes, expected, add, used)
 	validateFiles(r, fail, files)
@@ -145,8 +145,8 @@ func Run(root string, write bool, out, errs io.Writer) (status int) {
 	return 0
 }
 
-func reportFailure(out io.Writer, format string, args ...any) int {
-	if _, err := fmt.Fprintf(out, format, args...); err != nil {
+func reportFailure(errs io.Writer, format string, args ...any) int {
+	if _, err := fmt.Fprintf(errs, format, args...); err != nil {
 		fmt.Fprintln(os.Stderr, "Cannot report page error:", err)
 	}
 	return 1
@@ -218,7 +218,7 @@ func validateIndex(index Index, fail func(string, ...any), checkText func(string
 type pageChecker struct {
 	root    *os.Root
 	common  Common
-	out     io.Writer
+	warn    io.Writer
 	write   bool
 	fail    func(string, ...any)
 	changes []change
@@ -290,7 +290,7 @@ func (c *pageChecker) checkFile(p Page, name string) {
 	}
 	rendered, warnings, e := renderPage(string(b), c.common, p.CriticCriteria)
 	for _, w := range warnings {
-		if _, err := fmt.Fprintf(c.out, "warning: page %s: %s\n", p.ID, w); err != nil {
+		if _, err := fmt.Fprintf(c.warn, "warning: page %s: %s\n", p.ID, w); err != nil {
 			c.fail("writing warning: %v", err)
 		}
 	}

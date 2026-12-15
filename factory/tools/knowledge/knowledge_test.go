@@ -512,15 +512,35 @@ func TestDoorTexts(t *testing.T) {
 		t.Errorf("person only: %v", err)
 	}
 	// F1 of t-10299PGG, G2 of t-10300PGG: a key the session may set is never called person-only; the doors are accepted.
+	// R-rows of t-10302PGG: afile is a file in the project, so a place through it is not a folder (H1).
+	if err = os.WriteFile(filepath.Join(s.Project, "afile"), nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	pors := "docs_place must be a folder inside the project: set docs_place --value <folder>"
 	for _, tc := range []struct{ name, value, want string }{
 		{"commands.bogus", "x", "commands.bogus is not a field or value that commands takes (fields: build, run, test, screenshot); set one of them, or knowledge add it as a note"},
 		{"linter.x", "x", "linter takes no field: set linter --value <value>"},
 		{"accept_target", "md:../x", "the place after md: must be a folder inside the project: set accept_target --value md:<folder>"},
-		{"commands.build", "make", ""}, {"linter", "x", ""}, {"accept_target", "md:docs", ""},
+		{"commands.build", "make", ""}, {"linter", "x", ""}, {"docs_place", "afile/sub", pors}, {"docs_place", "afile", pors},
+		{"docs_place", "../external", pors}, {"docs_place", "a /b", "no name ending in a dot or space"}, {"docs_place.x", "qa/x", pors},
+		{"accept_target.x", "md:docs", "accept_target takes no field"}, {"accept_target", "md:afile", "the place after md: must be a folder inside the project"},
+		{"accept_target", "md:a /b", "no name ending in a dot or space"}, {"closed_points", "x", "(fields: <name>)"}, {"closed_points.p1", "x", ""},
 	} {
 		err = Run(s, []string{"set", tc.name, "--value", tc.value, "--source", "found:x"}, io.Discard)
-		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want) || strings.Contains(err.Error(), "person's")) {
+		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want) || strings.HasPrefix(err.Error(), strings.Split(tc.name, ".")[0]+" is set only by")) {
 			t.Errorf("set %s: %v", tc.name, err)
+		}
+	}
+	// Q4 of t-10302PGG: an empty or non-UTF-8 value names the form to give; set linter above and the --link row open them.
+	for want, args := range map[string][]string{
+		"nothing to record: give --value <value>": {"set", "linter", "--source", "found:x"}, "nothing to record: give --source <source>": {"set", "linter", "--value", "x"},
+		"nothing to record: give --text <text>": {"add", "--source", "found:x"}, "nothing to record: give --why <why>": {"stale", "KN-1", "--source", "found:x"},
+		"nothing to record: give <key>": {"set", "", "--value", "x", "--source", "found:x"}, "nothing to record: give <id>": {"stale", "", "--why", "w", "--source", "found:x"},
+		"save the bytes as a file and give its path: knowledge add --link <path>": {"set", "linter", "--value", "\xff", "--source", "found:x"},
+		"": {"add", "--text", "bytes", "--source", "found:x", "--link", "afile"},
+	} {
+		if err = Run(s, args, io.Discard); want == "" && err != nil || want != "" && (err == nil || err.Error() != want) {
+			t.Errorf("%q: %v", args, err)
 		}
 	}
 	err = Run(s, []string{"add", "--text", "x", "--source", "found:x", "--supersedes", "KN-9"}, io.Discard)
