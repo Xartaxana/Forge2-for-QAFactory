@@ -1221,6 +1221,7 @@ def test_set_names_every_form_problem(box):  # expected from: draft B3 T2, T11
         "  - text holds a newline or a control character (3 characters)", "  - --for takes lead|architect|owner", "  - --priority takes P1|P2|P3|none"]
     code, lines = refused(box, "--session", "s", "set", a, "--before", "L-99", "--stage", "x")
     assert code == 2 and lines[1:] == ["  - --stage takes idea|specified|in_work", "  - no such record L-99"]
+    assert refused(box, "--session", "s", "set", a, "--take-over") == (2, ["refused: --take-over is for a record another session holds in_work"])  # expected from: draft R2
 
 
 def test_owner_set_names_every_form_problem(box):  # expected from: draft B3 T3, finding 2 of the re-review
@@ -1244,7 +1245,8 @@ def test_form_before_candidates(box):  # expected from: draft B2 T5, T8 (F3: the
     code, out = box(*args, "--stage", "x")
     assert code == 2 and "--stage takes" in out and "candidates shown" not in out
     assert box(*args)[0] == 4
-    assert box(*A, "--question", "-")[0] == 2 and "--question is for --kind question" in box(*A, "--question", "-")[1]
+    code, out = box(*A, "--question", "-")
+    assert code == 2 and "--question is for --kind question" in out
     box.nosess = True
     code, out = box(*args)
     assert code == 2 and out.startswith("refused: no session id")
