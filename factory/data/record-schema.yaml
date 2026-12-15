@@ -1,6 +1,7 @@
 {
   "schema": "record/1",
-  "header": {"story": "text", "schema": "record/1", "route": "story|none", "follows": "story", "mode": "live|comparison|night", "stages": "stage states", "seq": "integer", "approved_plan_seq": "integer|null", "local_checkpoints": "optional integer", "package_sha256": "sha256", "content_sha256": "sha256"},
+  "header": {"story": "text", "schema": "record/1", "route": "a routes.yaml id or free_route", "follows": "story", "mode": "live|comparison|night", "stages": "stage states", "seq": "integer", "approved_plan_seq": "integer|null", "local_checkpoints": "optional integer", "package_sha256": "sha256", "content_sha256": "sha256"},
+  "free_route": "none",
   "levels": ["unit", "api", "integration", "e2e_ui", "manual", "exploratory"], "default_of": "entry:project-test-levels",
   "sections": {
     "sources": {
@@ -33,6 +34,7 @@
     },
     "questions": {
       "prefix": "Q",
+      "writer": "tool",
       "fields": {
         "form": {"type": "text", "readers": ["docs_build"], "from_stage": "sources"},
         "text": {"type": "text", "readers": ["docs_build"], "from_stage": "sources"},
@@ -70,6 +72,7 @@
     },
     "exits": {
       "prefix": "EXT",
+      "writer": "tool",
       "fields": {
         "text": {"type": "text", "readers": ["record"], "from_stage": "sources"}
       }
@@ -87,6 +90,7 @@
     },
     "runs": {
       "prefix": "RUN",
+      "writer": "tool",
       "fields": {
         "path": {"type": "path", "readers": ["docs_build", "record"], "from_stage": "product"},
         "status": {"type": "text", "readers": ["docs_build"], "from_stage": "product"},
@@ -95,6 +99,7 @@
     },
     "evidence": {
       "prefix": "EVD",
+      "writer": "tool",
       "fields": {
         "path": {"type": "path", "readers": ["docs_build", "record"], "from_stage": "product"},
         "run": {"type": "ref:runs", "readers": ["docs_build", "record"], "from_stage": "product"},
@@ -103,6 +108,7 @@
     },
     "knowledge_writes": {
       "prefix": "KW",
+      "writer": "tool",
       "fields": {
         "text": {"type": "text", "readers": ["record"], "from_stage": "product"}
       }
@@ -185,6 +191,14 @@
         "run": {"type": "ref:runs", "readers": ["docs_build", "record"], "from_stage": "tests"},
         "bug": {"type": "ref:bugs", "readers": ["docs_build", "exit_check", "record"], "from_stage": "tests"},
         "text": {"type": "text", "readers": ["docs_build"], "from_stage": "tests"}
+      }
+    },
+    "notes": {
+      "prefix": "NOTE",
+      "fields": {
+        "kind": {"type": "text", "enum": ["plan", "evidence", "change", "question", "next_step"], "readers": ["record"], "from_stage": "none"},
+        "text": {"type": "text", "readers": ["record"], "from_stage": "none"},
+        "path": {"type": "path", "readers": ["record"], "from_stage": "none"}
       }
     },
     "bugs": {

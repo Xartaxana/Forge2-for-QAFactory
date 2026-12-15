@@ -3,7 +3,6 @@
 package rows
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -15,82 +14,17 @@ import (
 	"factory/tools/local"
 )
 
-// Missing cards are different from configured but unreadable contracts.
-// Never follow a dangling link and misreport the table as not built.
-func optional(r *os.Root, name string, into any) (bool, error) {
-	file := "data/" + name + ".yaml"
-	info, err := r.Lstat(file)
-	if errors.Is(err, os.ErrNotExist) {
-		return false, nil
-	}
-	if err != nil || !info.Mode().IsRegular() {
-		return false, fmt.Errorf("%s: expected a regular file", file)
-	}
-	data, err := r.ReadFile(file)
-	if err == nil {
-		err = local.DecodeJSON(data, into)
-	}
-	if err != nil {
-		return false, fmt.Errorf("%s: %w", file, err)
-	}
-	return true, nil
-}
-
-// W1 follows the schema's field-to-tool links. Field values and their
-// interpretation belong to the record writer, not to this build check.
-type recordField struct {
-	Type      json.RawMessage `json:"type"`
-	Enum      json.RawMessage `json:"enum"`
-	EnumFrom  string          `json:"enum_from"`
-	FromStage json.RawMessage `json:"from_stage"`
-	Readers   []string        `json:"readers"`
-	DefaultOf string          `json:"default_of,omitempty"`
-}
-
-type recordSection struct {
-	Prefix    string                 `json:"prefix"`
-	Fields    map[string]recordField `json:"fields"`
-	DefaultOf string                 `json:"default_of,omitempty"`
-}
-
-type recordSchema struct {
-	Schema    string                   `json:"schema"`
-	Header    json.RawMessage          `json:"header"`
-	Sections  map[string]recordSection `json:"sections"`
-	DefaultOf string                   `json:"default_of,omitempty"`
-	Levels    []string                 `json:"levels"`
-}
-
-func readSchema(r *os.Root) (recordSchema, error) {
-	var schema recordSchema
-	built, err := optional(r, "record-schema", &schema)
-	if err != nil {
-		return schema, fmt.Errorf("record-schema.yaml (C3-1): %w", err)
-	}
-	if !built || schema.Schema != "record/1" || len(schema.Sections) == 0 {
-		return schema, errors.New("record-schema.yaml (C3-1): expected record/1 with sections")
-	}
-	return schema, nil
-}
-
-func (w *WalkResult) walkSchema(r *os.Root, stages []Stage) error {
-	schema, err := readSchema(r)
-	if err != nil {
-		return err
-	}
-	read := w.fieldReaders(r, schema.Sections)
+// walkSchema links each leave of one route to a later reader. ReadSchema
+// already refused an unknown section, field type or stage link.
+func (w *WalkResult) walkSchema(stages []Stage, schema *Schema, read map[string]bool) {
 	later := map[string]bool{}
 	for i := len(stages) - 1; i >= 0; i-- {
 		w.checkLinks(stages[i], schema, read, later)
 	}
-	return nil
 }
 
-func (w *WalkResult) checkLinks(stage Stage, schema recordSchema, read, later map[string]bool) {
+func (w *WalkResult) checkLinks(stage Stage, schema *Schema, read, later map[string]bool) {
 	for _, section := range slices.Concat(stage.Required, stage.Optional) {
-		if _, ok := schema.Sections[section]; !ok {
-			w.miss("record-schema.yaml: %s leaves unknown section %s", stage.ID, section)
-		}
 		if !later["*"] && !later[section] && !read[section] {
 			w.miss("%s: no later stage or reader tool for leave %s", stage.ID, section)
 		}
@@ -103,22 +37,30 @@ func (w *WalkResult) checkLinks(stage Stage, schema recordSchema, read, later ma
 	}
 }
 
-func (w *WalkResult) fieldReaders(r *os.Root, sections map[string]recordSection) map[string]bool {
-	read := map[string]bool{}
-	for section, def := range sections {
-		if len(def.Fields) == 0 {
-			w.miss("record-schema.yaml: %s has no documented fields", section)
+// walkReaders joins reader names with the build. A reader marked pending in
+// knowledge-keys.yaml is NotBuilt while it has no file and a finding once it
+// has one; an unmarked reader without a file is a finding (A27).
+func (w *WalkResult) walkReaders(r *os.Root, pending map[string]string, schema *Schema) map[string]bool {
+	for name, card := range pending {
+		built := readerFile(r, name)
+		switch {
+		case built && card != "":
+			w.miss("knowledge-keys.yaml (C3-6): reader %q is built; drop its pending mark", name)
+		case !built && card != "":
+			w.NotBuilt = append(w.NotBuilt, fmt.Sprintf("knowledge-keys.yaml: %s (%s)", name, card))
+		case !built:
+			w.miss("knowledge-keys.yaml (C3-6): unknown reader %q", name)
 		}
+	}
+	read := map[string]bool{}
+	for section, def := range schema.Sections {
 		for field, contract := range def.Fields {
-			if len(contract.Readers) == 0 {
-				w.miss("record-schema.yaml: %s.%s has no reader", section, field)
-			}
 			for _, name := range contract.Readers {
-				if !readerFile(r, name) {
+				if readerFile(r, name) || pending[name] != "" {
+					read[section] = true
+				} else {
 					w.miss("record-schema.yaml: %s.%s has no production Go reader file for %q", section, field, name)
-					continue
 				}
-				read[section] = true
 			}
 		}
 	}
@@ -173,7 +115,7 @@ func (w *WalkResult) walkLaunches(r *os.Root, stages []Stage, briefs []Assignmen
 		Schema string   `json:"schema"`
 		Rows   []launch `json:"rows"`
 	}
-	built, err := optional(r, "launches", &table)
+	built, err := local.PackageData(r, "data/launches.yaml", &table)
 	if err != nil {
 		return fmt.Errorf("launches.yaml (A1): %w", err)
 	}

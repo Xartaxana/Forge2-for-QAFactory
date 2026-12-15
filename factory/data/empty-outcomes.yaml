@@ -1,9 +1,9 @@
 {
   "schema": "empty-outcomes/1",
   "rows": [
-    {"kind": "no_sources", "section": "sources", "words": "no sources supplied"},
+    {"section": "sources", "never": "the request itself is a source"},
     {"kind": "no_understanding", "section": "understanding", "words": "no understanding recorded"},
-    {"kind": "no_requirements", "section": "requirements", "words": "no requirements identified"},
+    {"section": "requirements", "never": "a story names at least one requirement; requirements are derived even with no acceptance criteria"},
     {"kind": "no_questions", "section": "questions", "words": "no open questions"},
     {"kind": "no_runs", "section": "runs", "words": "no runs recorded"},
     {"kind": "no_evidence", "section": "evidence", "words": "no evidence recorded"},

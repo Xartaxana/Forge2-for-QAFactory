@@ -4,8 +4,8 @@ package knowledge
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 	"unicode"
@@ -28,34 +28,50 @@ type keyRule struct {
 	PlacePrefix string `json:"place_prefix"`
 }
 
+// keyTable is the file; Pending maps a reader absent from this tree to the
+// card that brings it (the walk reports it NotBuilt, never as a finding).
+type keyTable struct {
+	Version int               `json:"version"`
+	Keys    []keyRule         `json:"keys"`
+	Pending map[string]string `json:"pending_readers"`
+}
+
 type rules map[string]keyRule
 
 func loadRules(s local.Store) (rules, error) {
+	_, result, err := loadTable(s)
+	return result, err
+}
+
+func loadTable(s local.Store) (raw keyTable, result rules, err error) {
 	if s.Package == "" {
-		return nil, errors.New("missing package for knowledge defaults")
+		return raw, nil, errors.New("missing package for knowledge defaults")
 	}
-	data, err := os.ReadFile(filepath.Join(s.Package, "data", "knowledge-keys.yaml"))
+	root, err := os.OpenRoot(s.Package)
 	if err != nil {
-		return nil, keysDefect(err.Error())
+		return raw, nil, keysDefect(err.Error())
 	}
-	var raw struct {
-		Version int       `json:"version"`
-		Keys    []keyRule `json:"keys"`
+	defer func() { err = errors.Join(err, root.Close()) }()
+	found, err := local.PackageData(root, "data/knowledge-keys.yaml", &raw)
+	if err != nil || !found || raw.Version != 1 {
+		return raw, nil, keysDefect("not a version 1 key table")
 	}
-	if local.DecodeJSON(data, &raw) != nil || raw.Version != 1 {
-		return nil, keysDefect("not a version 1 key table")
-	}
-	result := rules{}
+	result = rules{}
 	for _, row := range raw.Keys {
 		if !row.valid() || result[row.Key].Key != "" {
-			return nil, keysDefect("invalid or duplicate key row")
+			return raw, nil, keysDefect("invalid or duplicate key row")
 		}
 		result[row.Key] = row
 	}
 	if p := result["ticket_prefix"]; p.Source != "person" || len(p.Default) > 16 {
-		return nil, keysDefect("invalid ticket_prefix row")
+		return raw, nil, keysDefect("invalid ticket_prefix row")
 	}
-	return result, nil
+	for reader, card := range raw.Pending {
+		if strings.TrimSpace(card) == "" || strings.TrimSpace(reader) == "" {
+			return raw, nil, keysDefect("pending reader " + reader + " needs a card")
+		}
+	}
+	return raw, result, nil
 }
 
 // keysDefect: the table is digest-pinned package data, so a bad one is a bad release (F4).
@@ -213,18 +229,22 @@ func staleTarget(d document, id, area string) (Entry, error) {
 	return Entry{}, fmt.Errorf("no live entry for %q", id)
 }
 
-// PackageReaders returns only the static reader names. It does not open a
-// project, read a knowledge value or grant any right.
-func PackageReaders(pkg string) (map[string]bool, error) {
-	defs, err := loadRules(local.Store{Package: pkg})
+// PackageReaders returns each reader a key names or a pending mark lists,
+// with the card that will bring it ("" when it is not pending). A schema
+// field may name a reader no key does (grounding), so the table lists it in
+// pending_readers. It does not open a project, read a
+// knowledge value or grant any right.
+func PackageReaders(pkg string) (map[string]string, error) {
+	table, defs, err := loadTable(local.Store{Package: pkg})
 	if err != nil {
 		return nil, err
 	}
-	readers := map[string]bool{}
+	readers := map[string]string{}
 	for _, entry := range defs {
 		for _, reader := range entry.Readers {
-			readers[reader] = true
+			readers[reader] = table.Pending[reader]
 		}
 	}
+	maps.Copy(readers, table.Pending)
 	return readers, nil
 }

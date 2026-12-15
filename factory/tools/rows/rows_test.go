@@ -8,14 +8,17 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"factory/tools/testpkg"
 )
 
 // Expected from: C3-2 stage table with A27's thin leaves. Delivery is a
 // separate reach check, not an X1 obligation. Only tests can group checks.
 func TestLoadShippedStory(t *testing.T) {
-	stages, err := Load("../..")
-	if err != nil {
-		t.Fatal(err)
+	routes, err := Routes("../..")
+	stages, ok := routes["story"]
+	if err != nil || !ok {
+		t.Fatal(err, ok)
 	}
 	want := map[string]string{
 		"sources": "sources understanding requirements questions",
@@ -45,11 +48,8 @@ func TestLoadShippedStory(t *testing.T) {
 // Expected from: C3-2 K1, K2, K4 and A27. Broken package data cannot
 // silently select a different plan or return a runnable prefix.
 func TestLoadRefusesBrokenStory(t *testing.T) {
-	root := t.TempDir()
+	root := testpkg.Package(t, "craft")
 	dir := filepath.Join(root, "data")
-	if err := os.CopyFS(dir, os.DirFS("../../data")); err != nil {
-		t.Fatal(err)
-	}
 	for _, tc := range []struct{ name, file, old, replacement, reason string }{
 		{"missing launch table", "launches", "", "", "launches.yaml (A1)"},
 		{"missing brief table", "assignments", "", "", "assignments.yaml"},
@@ -58,7 +58,6 @@ func TestLoadRefusesBrokenStory(t *testing.T) {
 		{"bad lease", "launches", `"stand":"none"`, `"stand":"skip"`, "stand"},
 		{"unknown scope", "launches", `"read","write_work"`, `"read","all"`, "tools"},
 		{"repeated scope", "launches", `"read","write_work"`, `"read","read"`, "tools"},
-		{"missing X7", "gate-rules", `"id": "X7"`, `"id": "X2"`, "gate-rules.yaml (C3-3)"},
 		{"wrong X1", "gate-rules", "row_or_empty", "knowledge_outcome", "gate-rules.yaml (C3-3)"},
 		{"unreadable gate", "gate-rules", "{", "[", "gate-rules.yaml (C3-3)"},
 		{"unreadable schema", "record-schema", "{", "[", "record-schema.yaml (C3-1)"},
@@ -67,7 +66,6 @@ func TestLoadRefusesBrokenStory(t *testing.T) {
 		{"wrong schema", "stages", "stages/1", "stages/2", "schema"},
 		{"duplicate key", "routes", `"id":`, `"id":"story", "id":`, "duplicate"},
 		{"undeclared field", "stages", `"id":`, `"command":"x", "id":`, "unknown field"},
-		{"different route", "routes", `"story"`, `"onboarding"`, "story route"},
 		{"dangling stage", "routes", `"plan"`, `"other"`, "other"},
 		{"repeated step", "routes", `"product"`, `"sources"`, "repeated"},
 		{"ambiguous definition", "stages", `"id": "reds"`, `"id": "tests"`, "tests"},
@@ -75,14 +73,17 @@ func TestLoadRefusesBrokenStory(t *testing.T) {
 		{"conflicting leaf", "stages", `"exits"`, `"questions"`, "repeated"},
 		{"future read", "stages", `"reads": ["sources"`, `"reads": ["tests"`, "earlier"},
 		{"partial report", "stages", `["*"]`, `["results"]`, "all live"},
-		{"unreachable report", "stages", `"delivery", "exits"`, `"exits"`, "allow delivery"},
 		{"missing craft", "stages", `"test-design"`, `"unnamed"`, "unnamed"},
 		{"premature stop", "stages", `"stop": "none"`, `"stop": "approve"`, "stop"},
 		{"absent index", "craft-pages", "", "", "craft-pages.yaml"},
+		{"stage on no route", "routes", `"reds", `, "", "on no route"},
+		{"free route is a route", "record-schema", `"free_route": "none"`, `"free_route": "story"`, "free_route"},
+		{"writer other", "record-schema", `"writer": "tool"`, `"writer": "other"`, "writer"},
+		{"route row without stages", "routes", `["sources", "product", "plan", "tests", "reds", "report"]`, `[]`, "empty route"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			edit(t, filepath.Join(dir, tc.file+".yaml"), tc.old, tc.replacement)
-			got, err := Load(root)
+			got, err := Routes(root)
 			if got != nil || err == nil || !strings.Contains(err.Error(), tc.reason) {
 				t.Fatalf("got %d stages, error %v; want %q", len(got), err, tc.reason)
 			}

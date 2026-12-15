@@ -11,6 +11,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"factory/tools/local"
 )
 
 type route struct {
@@ -41,12 +43,14 @@ type Stage struct {
 	DefaultOf   string   `json:"default_of,omitempty"`
 }
 
-// Load uses the package root supplied by the caller, never a project override.
-func Load(root string) ([]Stage, error) {
+// Routes uses the package root supplied by the caller, never a project
+// override. Every route is validated; a caller looks its route up with a
+// comma-ok and refuses a miss naming routes.yaml.
+func Routes(root string) (map[string][]Stage, error) {
 	return load(root, false)
 }
 
-func load(root string, preview bool) (plan []Stage, err error) {
+func load(root string, preview bool) (routes map[string][]Stage, err error) {
 	r, err := os.OpenRoot(root)
 	if err != nil {
 		return nil, err
@@ -57,7 +61,7 @@ func load(root string, preview bool) (plan []Stage, err error) {
 			return nil, err
 		}
 	}
-	plan, err = readStory(r)
+	routes, err = readRoutes(r)
 	if err != nil {
 		return nil, err
 	}
@@ -65,20 +69,37 @@ func load(root string, preview bool) (plan []Stage, err error) {
 	if err != nil {
 		return nil, err
 	}
-	earlier := map[string]bool{}
-	for i, stage := range plan {
-		// The static walk can inspect later portions. This pilot cannot run them.
-		if !preview && (len(stage.Exit) != 0 || stage.Critic != "none" || stage.Stop != "none") {
-			return nil, fmt.Errorf("stages.yaml (C3-2): %s: expected no stage-specific gates, critic or stop", stage.ID)
-		}
-		if err := stage.check(i, len(plan), earlier, files, preview); err != nil {
-			return nil, fmt.Errorf("stages.yaml (C3-2): %s: %w", stage.ID, err)
+	for _, id := range slices.Sorted(maps.Keys(routes)) {
+		earlier := map[string]bool{}
+		for i, stage := range routes[id] {
+			// The static walk can inspect later portions. This pilot cannot run them.
+			if !preview && (len(stage.Exit) != 0 || stage.Critic != "none" || stage.Stop != "none") {
+				return nil, fmt.Errorf("stages.yaml (C3-2): %s: expected no stage-specific gates, critic or stop", stage.ID)
+			}
+			if err := stage.check(i, len(routes[id]), earlier, files, preview); err != nil {
+				return nil, fmt.Errorf("stages.yaml (C3-2): %s: %w", stage.ID, err)
+			}
 		}
 	}
-	if err := checkPlanData(r, root, plan, preview); err != nil {
+	if err := checkPlanData(r, root, allStages(routes), preview); err != nil {
 		return nil, fmt.Errorf("%w; restore the trusted package", err)
 	}
-	return plan, nil
+	return routes, nil
+}
+
+// allStages lists each stage once, in route-ID then route order.
+func allStages(routes map[string][]Stage) []Stage {
+	var all []Stage
+	seen := map[string]bool{}
+	for _, id := range slices.Sorted(maps.Keys(routes)) {
+		for _, stage := range routes[id] {
+			if !seen[stage.ID] {
+				seen[stage.ID] = true
+				all = append(all, stage)
+			}
+		}
+	}
+	return all
 }
 
 func checkPlanData(r *os.Root, root string, plan []Stage, preview bool) error {
@@ -99,19 +120,46 @@ func checkPlanData(r *os.Root, root string, plan []Stage, preview bool) error {
 	return nil
 }
 
-func readStory(r *os.Root) ([]Stage, error) {
-	routes, err := table[route](r, "routes")
+// readRoutes validates every routes.yaml row and every stage definition: no
+// route count, no route literal, no stage count (AR-1: the variety is rows).
+func readRoutes(r *os.Root) (map[string][]Stage, error) {
+	rows, err := table[route](r, "routes")
 	if err != nil {
 		return nil, err
-	}
-	if len(routes) != 1 || routes[0].ID != "story" || len(routes[0].Stages) != 6 {
-		return nil, errors.New("routes.yaml (C3-2): expected the six-stage story route")
 	}
 	definitions, err := table[Stage](r, "stages")
 	if err != nil {
 		return nil, err
 	}
-	return resolve(routes[0].Stages, definitions)
+	byID := map[string]Stage{}
+	for _, stage := range definitions {
+		if !identifier.MatchString(stage.ID) || byID[stage.ID].ID != "" {
+			return nil, fmt.Errorf("stages.yaml (C3-2): invalid or repeated stage %q", stage.ID)
+		}
+		byID[stage.ID] = stage
+	}
+	routes := map[string][]Stage{}
+	onRoute := map[string]bool{}
+	for _, row := range rows {
+		if !identifier.MatchString(row.ID) || routes[row.ID] != nil || len(row.Stages) == 0 {
+			return nil, fmt.Errorf("routes.yaml (C3-2): invalid, repeated or empty route %q", row.ID)
+		}
+		seen := map[string]bool{}
+		for _, id := range row.Stages {
+			stage, ok := byID[id]
+			if !ok || seen[id] {
+				return nil, fmt.Errorf("routes.yaml (C3-2): undefined or repeated stage %q", id)
+			}
+			seen[id], onRoute[id] = true, true
+			routes[row.ID] = append(routes[row.ID], stage)
+		}
+	}
+	for id := range byID {
+		if !onRoute[id] {
+			return nil, fmt.Errorf("stages.yaml (C3-2): stage %q is on no route", id)
+		}
+	}
+	return routes, nil
 }
 
 func table[T any](r *os.Root, name string) ([]T, error) {
@@ -119,7 +167,7 @@ func table[T any](r *os.Root, name string) ([]T, error) {
 		Schema string `json:"schema"`
 		Rows   []T    `json:"rows"`
 	}
-	found, err := optional(r, name, &t)
+	found, err := local.PackageData(r, "data/"+name+".yaml", &t)
 	if err != nil {
 		return nil, fmt.Errorf("%s.yaml (C3-2): %w", name, err)
 	}
@@ -133,29 +181,6 @@ func table[T any](r *os.Root, name string) ([]T, error) {
 }
 
 var identifier = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
-
-func resolve(order []string, definitions []Stage) ([]Stage, error) {
-	byID := map[string]Stage{}
-	for _, stage := range definitions {
-		if !identifier.MatchString(stage.ID) || byID[stage.ID].ID != "" {
-			return nil, fmt.Errorf("stages.yaml (C3-2): invalid or repeated stage %q", stage.ID)
-		}
-		byID[stage.ID] = stage
-	}
-	var plan []Stage
-	for _, id := range order {
-		stage, ok := byID[id]
-		if !ok {
-			return nil, fmt.Errorf("routes.yaml (C3-2): undefined or repeated stage %q", id)
-		}
-		delete(byID, id)
-		plan = append(plan, stage)
-	}
-	if len(byID) != 0 {
-		return nil, errors.New("stages.yaml (C3-2): stage outside the story route")
-	}
-	return plan, nil
-}
 
 func (s Stage) checkDefinition() error {
 	if strings.TrimSpace(s.Name) == "" || strings.TrimSpace(s.Outcome) == "" || len(s.Craft) == 0 {
@@ -214,12 +239,8 @@ func (s Stage) checkHandoff(i, count int, earlier map[string]bool) error {
 		return errors.New("reads must be empty only for the first stage")
 	}
 	if i == count-1 {
-		if s.ID != "report" || !slices.Equal(s.Reads, []string{"*"}) {
-			return errors.New("story must end with a report reading all live sections")
-		}
-		// Delivery must be possible without turning the reach check into X1.
-		if !slices.Contains(s.Optional, "delivery") {
-			return errors.New("report must allow delivery as an optional leave")
+		if !slices.Equal(s.Reads, []string{"*"}) {
+			return errors.New("a route must end with a stage reading all live sections")
 		}
 		return nil
 	}

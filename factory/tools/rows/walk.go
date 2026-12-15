@@ -5,10 +5,11 @@ package rows
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"slices"
-	"strings"
 
+	"factory/tools/knowledge"
 	pagescheck "factory/tools/pages_check"
 )
 
@@ -25,16 +26,10 @@ func (w *WalkResult) miss(format string, args ...any) {
 
 // Walk is a read-only build check on a factory source tree, not a check of
 // the installed project's state. It never grants permission to run a stage.
-func Walk(root string) (WalkResult, error) {
-	// Integration status belongs to the build. Neither a source stub nor
-	// deleting a knowledge key can promote a deferred reader to built.
-	return walk(root, map[string]string{
-		"ask": "C4-3", "case_ids": "C4-8", "evidence": "C4-4", "outward_write": "C4-5",
-		"run_tests": "C4-4", "stand": "A9", "world": "C3-4",
-	})
-}
-
-func walk(root string, deferred map[string]string) (result WalkResult, err error) {
+// Integration status belongs to the data: a reader marked pending in
+// knowledge-keys.yaml is NotBuilt, and neither a source stub nor deleting a
+// key promotes it to built.
+func Walk(root string) (result WalkResult, err error) {
 	r, err := os.OpenRoot(root)
 	if err != nil {
 		return result, err
@@ -43,7 +38,7 @@ func walk(root string, deferred map[string]string) (result WalkResult, err error
 	if err := packageFiles(r); err != nil {
 		return result, err
 	}
-	plan, err := readStory(r)
+	routes, err := readRoutes(r)
 	if err != nil {
 		return result, err
 	}
@@ -59,22 +54,33 @@ func walk(root string, deferred map[string]string) (result WalkResult, err error
 	if err != nil {
 		return result, err
 	}
-	if err := result.walkPackage(r, root, deferred); err != nil {
+	schema, err := ReadSchema(root)
+	if err != nil {
 		return result, err
 	}
+	if err := result.walkPackage(r, root); err != nil {
+		return result, err
+	}
+	pending, err := knowledge.PackageReaders(root)
+	if err != nil {
+		result.miss("knowledge-keys.yaml (C3-6): invalid knowledge table")
+	}
+	read := result.walkReaders(r, pending, schema)
 	if _, ok := FindAssignment(briefs, "free", ""); !ok {
 		result.miss("assignments.yaml: missing free assignment with null stage")
 	}
-	result.walkStages(r, plan, pages, briefs, rules)
-	result.walkRules(plan, rules)
-	if err := result.walkSchema(r, plan); err != nil {
-		return result, err
+	for _, id := range slices.Sorted(maps.Keys(routes)) {
+		result.walkStages(r, routes[id], pages, briefs, rules)
+		result.walkSchema(routes[id], schema, read)
 	}
-	if err := result.walkLaunches(r, plan, briefs); err != nil {
+	stages := allStages(routes)
+	result.walkRules(stages, rules)
+	if err := result.walkLaunches(r, stages, briefs); err != nil {
 		return result, err
 	}
 	slices.Sort(result.Findings)
 	slices.Sort(result.NotBuilt)
+	result.Findings = slices.Compact(result.Findings)
 	return result, nil
 }
 
@@ -88,7 +94,7 @@ func (w *WalkResult) walkStages(r *os.Root, plan []Stage, pages craftFiles, brie
 			w.miss("assignments.yaml: missing performer for %s", stage.ID)
 		}
 		due := DueExit(plan[:i+1])
-		if _, err := pagescheck.DueLines(rules, due, stage.Required); err != nil {
+		if _, err := pagescheck.DueRuleLines(rules, due, stage.Required); err != nil {
 			w.miss("%s: %v", stage.ID, err)
 		}
 		w.walkCraft(r, stage, pages, due, rules)
@@ -108,7 +114,7 @@ func (w *WalkResult) walkCraft(r *os.Root, s Stage, pages craftFiles, due []stri
 		return
 	}
 	for _, rule := range rules {
-		if pagescheck.Implied(rule.ID) {
+		if rule.Implied {
 			due = append(due, rule.ID)
 		}
 	}
@@ -117,60 +123,31 @@ func (w *WalkResult) walkCraft(r *os.Root, s Stage, pages craftFiles, due []stri
 	}
 }
 
+// walkRules is the cross-reference only; ReadGateRules validated each row.
 func (w *WalkResult) walkRules(plan []Stage, rules []pagescheck.GateRule) {
 	byID := map[string]pagescheck.GateRule{}
 	for _, rule := range rules {
 		byID[rule.ID] = rule
-		w.checkRule(rule)
 	}
 	bound := map[string]bool{}
 	for _, stage := range plan {
 		w.bindRules(stage, byID, bound)
 	}
 	for _, rule := range rules {
-		if rule.When != "ci" && !pagescheck.Implied(rule.ID) && !bound[rule.ID] {
+		if rule.When != "ci" && !rule.Implied && !bound[rule.ID] {
 			w.miss("gate-rules.yaml: orphan rule %s has no stage", rule.ID)
 		}
-	}
-	if rules != nil {
-		w.checkFloor(byID)
-	}
-}
-
-func (w *WalkResult) checkRule(rule pagescheck.GateRule) {
-	if len(rule.Over) == 0 || strings.TrimSpace(rule.Owner) == "" || strings.TrimSpace(rule.Class) == "" ||
-		strings.TrimSpace(rule.Protects) == "" || strings.TrimSpace(rule.Origin) == "" || strings.TrimSpace(rule.OnUnknown) == "" {
-		w.miss("gate-rules.yaml: incomplete declaration for %s", rule.ID)
-	}
-	if rule.When == "ci" && rule.ID == "W1" {
-		if rule.Predicate != "rows_walk" {
-			w.miss("gate-rules.yaml: W1 needs rows_walk at ci")
-		}
-		return
-	}
-	if rule.When == "ci" || rule.Predicate != "row_or_empty" && rule.Predicate != "knowledge_outcome" {
-		w.miss("gate-rules.yaml: unsupported predicate %q for %s", rule.Predicate, rule.ID)
-	}
-}
-
-// A27's minimum is a contract, not a fallback when a table is missing.
-func (w *WalkResult) checkFloor(byID map[string]pagescheck.GateRule) {
-	if byID["X1"].When != "exit" || byID["X1"].Predicate != "row_or_empty" {
-		w.miss("gate-rules.yaml: X1 needs row_or_empty at exit")
-	}
-	if byID["X7"].When != "exit" || byID["X7"].Predicate != "knowledge_outcome" {
-		w.miss("gate-rules.yaml: X7 needs knowledge_outcome at exit")
-	}
-	if byID["W1"].When != "ci" {
-		w.miss("gate-rules.yaml: W1 must resolve at ci")
 	}
 }
 
 func (w *WalkResult) bindRules(stage Stage, byID map[string]pagescheck.GateRule, bound map[string]bool) {
 	for _, id := range stage.Exit {
 		rule, ok := byID[id]
-		if !ok || rule.When != "exit" && rule.When != "after_critic" {
+		if !ok || rule.When != "exit" {
 			w.miss("%s: unresolved exit %s", stage.ID, id)
+		}
+		if rule.Implied {
+			w.miss("%s: misplaced exit %s", stage.ID, id)
 		}
 		bound[id] = true
 	}

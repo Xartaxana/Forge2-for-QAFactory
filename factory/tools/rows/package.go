@@ -22,12 +22,12 @@ import (
 var bindings = []struct{ file, card, reader string }{
 	{"assignments.yaml", "C3-2", "rows"},
 	{"craft-pages.yaml", "C2-1", "pages_check"},
-	{"empty-outcomes.yaml", "C3-1", "record"},
+	{"empty-outcomes.yaml", "C3-1", "rows"},
 	{"gate-rules.yaml", "C3-3", "pages_check"},
 	{"hook-points.yaml", "C4-5", "host_adapter"},
 	{"knowledge-keys.yaml", "C3-6", "knowledge"},
 	{"launches.yaml", "A1", "rows"},
-	{"record-schema.yaml", "C3-1", "record"},
+	{"record-schema.yaml", "C3-1", "rows"},
 	{"routes.yaml", "C3-2", "rows"},
 	{"secret-patterns.yaml", "C4-11", "secret_rows"},
 	{"stages.yaml", "C3-2", "rows"},
@@ -49,7 +49,7 @@ func packageFiles(r *os.Root) error {
 	return errors.Join(broken...)
 }
 
-func (w *WalkResult) walkPackage(r *os.Root, root string, deferred map[string]string) error {
+func (w *WalkResult) walkPackage(r *os.Root, root string) error {
 	abs, err := filepath.Abs(root)
 	if err != nil {
 		return err
@@ -70,7 +70,6 @@ func (w *WalkResult) walkPackage(r *os.Root, root string, deferred map[string]st
 			w.miss("%s: no registered package reader", file)
 		}
 	}
-	w.walkKnowledge(r, abs, deferred)
 	w.walkProfiles(r, abs)
 	w.walkOtherTables(r, abs)
 	return nil
@@ -80,33 +79,9 @@ func (w *WalkResult) walkOtherTables(r *os.Root, root string) {
 	if _, err := secretrows.Load(root); err != nil {
 		w.miss("secret-patterns.yaml (C4-11): invalid secret table")
 	}
-	hooks, err := r.ReadFile("data/hook-points.yaml")
-	if err != nil || hostadapter.CheckHookTable(hooks) != nil {
+	if _, err := hostadapter.HookTable(root); err != nil {
 		w.miss("hook-points.yaml (C4-5): invalid hook table")
 	}
-	// The record writer owns the semantics of each section/kind pair.
-	defs, err := table[EmptyOutcome](r, "empty-outcomes")
-	if err != nil {
-		w.miss("empty-outcomes.yaml (C3-1): unreadable or empty table")
-	}
-	for i, def := range defs {
-		if !def.declared() {
-			w.miss("empty-outcomes.yaml (C3-1): missing declaration at row %d", i+1)
-		}
-	}
-}
-
-// EmptyOutcome is shared with the record writer. A null element decodes
-// to a zero struct, so strict field decoding alone is not sufficient.
-type EmptyOutcome struct {
-	Kind      string `json:"kind"`
-	Section   string `json:"section"`
-	Words     string `json:"words"`
-	DefaultOf string `json:"default_of,omitempty"`
-}
-
-func (def EmptyOutcome) declared() bool {
-	return strings.TrimSpace(def.Kind) != "" && strings.TrimSpace(def.Section) != "" && strings.TrimSpace(def.Words) != ""
 }
 
 func (w *WalkResult) walkProfiles(r *os.Root, root string) {
@@ -123,40 +98,19 @@ func (w *WalkResult) walkProfiles(r *os.Root, root string) {
 	}
 }
 
-// A27: do not infer missing built files from deliberately deferred readers.
-func (w *WalkResult) walkKnowledge(r *os.Root, root string, deferred map[string]string) {
-	for name, card := range deferred {
-		w.NotBuilt = append(w.NotBuilt, fmt.Sprintf("knowledge-keys.yaml: %s (%s)", name, card))
-	}
-	readers, err := knowledge.PackageReaders(root)
-	if err != nil {
-		w.miss("knowledge-keys.yaml (C3-6): invalid knowledge table")
-		return
-	}
-	for name := range readers {
-		if deferred[name] == "" && !readerFile(r, name) {
-			w.miss("knowledge-keys.yaml (C3-6): unknown reader %q", name)
-		}
-	}
-}
-
 // The installed story loader checks data, never the CI-only source joins.
 func (w *WalkResult) loadOtherData(r *os.Root, root string) error {
 	abs, err := filepath.Abs(root)
 	if err != nil {
 		return err
 	}
-	rules, err := pagescheck.ReadGateRules(abs)
-	if err != nil {
+	if _, err := pagescheck.ReadGateRules(abs); err != nil {
 		return err
-	}
-	if !pagescheck.SupportedPilot(rules) {
-		return errors.New("gate-rules.yaml (C3-3): restore the supported X1, X7 and W1 rules")
 	}
 	if _, err := knowledge.PackageReaders(abs); err != nil {
 		return fmt.Errorf("knowledge-keys.yaml (C3-6): %w", err)
 	}
-	if _, err := readSchema(r); err != nil {
+	if _, err := ReadSchema(abs); err != nil {
 		return err
 	}
 	w.walkProfiles(r, abs)
