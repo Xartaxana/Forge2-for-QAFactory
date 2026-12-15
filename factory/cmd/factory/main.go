@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"slices"
 
+	"factory/tools/collect"
+	"factory/tools/context"
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/install"
 	"factory/tools/journal"
@@ -29,6 +31,11 @@ type command struct {
 	check func([]string) error // the tool's own parser of the arguments; never nil, runs before any project opens
 }
 
+const (
+	contextUsage = "context --free [--story <ticket> | --request <id>]"
+	collectUsage = "collect path | words"
+)
+
 const pagesUsage = "pages_check [--write-how-checked]"
 
 func commands() []command {
@@ -38,11 +45,33 @@ func commands() []command {
 		{"rows", rowsUsage, checkRows, checkRowsArgs},
 		{"install", install.Usage, installPackage, install.CheckArgs},
 		{"host_adapter", hostadapter.Usage, adapter, hostadapter.CheckArgs},
+		{"context", contextUsage, project(context.Run, true), checkContextArgs},
 		{"knowledge", knowledge.Usage, project(knowledge.Run, false), knowledge.CheckArgs},
 		{"journal", journal.Usage, project(journal.Run, true), journal.CheckArgs},
 		{"record", recordSyntax, operatorProject(recordCommand), checkRecordArgs},
 		{"exit_check", exitSyntax, checkExit, checkExitArgs},
+		{"collect", collectUsage, project(collect.Run, true), checkCollectArgs},
 	}
+}
+
+// checkContextArgs runs context's own gate before any project opens.
+func checkContextArgs(args []string) error {
+	if !context.ValidArgs(args) {
+		return local.Usage("name --free, alone or with --story <ticket> or --request <id>", contextUsage)
+	}
+	return nil
+}
+
+// checkCollectArgs mirrors the shapes collect.Run accepts, so a bad shape is refused with the
+// form before any project opens (g4 finding 12). Run keeps its own refusal; one parser in
+// collect itself waits for the fix round.
+func checkCollectArgs(args []string) error {
+	words := len(args) == 1 && args[0] == "words"
+	path := len(args) == 1 && args[0] == "path" || len(args) == 3 && args[0] == "path" && args[1] == "--story" && args[2] != ""
+	if !words && !path {
+		return local.Usage("choose words or path, path alone or with --story <id>", collectUsage)
+	}
+	return nil
 }
 
 func checkPagesArgs(args []string) error {

@@ -4,6 +4,8 @@
 package journal
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -38,6 +40,20 @@ type event struct {
 	End      string    `json:"end,omitempty"`
 	Story    *string   `json:"story,omitempty"`
 	PathFile string    `json:"path_file,omitempty"`
+}
+
+func randomID(prefix string, events []event) (string, error) {
+	var b [4]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", err
+	}
+	id := prefix + hex.EncodeToString(b[:])
+	for _, prior := range events {
+		if prior.ID() == id {
+			return "", invalid("refused: id already in use, run the command again")
+		}
+	}
+	return id, nil
 }
 
 // Any of the five launch fields, as context does (g2 finding 3: FACTORY_KIND alone let
@@ -214,9 +230,114 @@ func check(s local.Store, value string) error {
 	return nil
 }
 
+// Start records a free request, allocating its ticket under the journal lock.
+func Start(s local.Store, named string) (Request, error) {
+	var result Request
+	if launch() {
+		return result, invalid("refused: start outside the launch")
+	}
+	err := locked(s, func() error {
+		events, err := read(s)
+		if err != nil {
+			return err
+		}
+		id, err := randomID("r-", events)
+		if err != nil {
+			return err
+		}
+		ticket, by := named, "named"
+		if ticket == "" {
+			ticket, err = nextTicket(s, events)
+			by = "assigned"
+		} else {
+			ticket, err = resolve(s, events, ticket)
+		}
+		if err != nil {
+			return err
+		}
+		if err = check(s, ticket); err != nil {
+			return err
+		}
+		e := event{Kind: "free_start", At: now(), Session: session(s, id), Request: id, Ticket: ticket, TicketBy: by}
+		if err = appendEvent(s, e); err != nil {
+			return err
+		}
+		result = Request{id, ticket, by}
+		return nil
+	})
+	return result, err
+}
+
+// ReadRequest reads a request without adding an event.
+func ReadRequest(s local.Store, id string) (Request, error) {
+	events, err := read(s)
+	if err != nil {
+		return Request{}, err
+	}
+	request, ok := current(events, id)
+	if !ok {
+		return Request{}, invalid("refused: request not found; use the id printed by factory context --free")
+	}
+	return request, nil
+}
+
 func current(events []event, id string) (Request, bool) {
 	if r := projectRequests(events).requests[id]; r != nil {
 		return r.Request, true
 	}
 	return Request{}, false
+}
+
+// PathEnd records a path end and returns its printed id. A launch writes nothing.
+func PathEnd(s local.Store, story, pathFile string) (string, error) {
+	if launch() {
+		return "", nil
+	}
+	var id string
+	err := locked(s, func() error {
+		events, err := read(s)
+		if err != nil {
+			return err
+		}
+		id, err = randomID("e-", events)
+		if err != nil {
+			return err
+		}
+		sess := session(s, id)
+		e := event{Kind: "path_end", At: now(), Session: sess, End: id, Request: openRequest(events, sess), PathFile: pathFile}
+		value, err := pathStory(s, events, story)
+		if err != nil {
+			return err
+		}
+		e.Story = value
+		return appendEvent(s, e)
+	})
+	if err != nil {
+		return "", err
+	}
+	return id, nil
+}
+
+func pathStory(s local.Store, events []event, story string) (*string, error) {
+	if story == "" {
+		return nil, nil
+	}
+	value, err := resolve(s, events, story)
+	if err != nil {
+		value = "refused: " + err.Error()
+	}
+	if err = check(s, value); err != nil {
+		return nil, err
+	}
+	return &value, nil
+}
+
+func openRequest(events []event, sess string) string {
+	if strings.HasPrefix(sess, "printed:") {
+		return "unknown: no session id"
+	}
+	if id := projectRequests(events).open[sess]; id != "" {
+		return id
+	}
+	return "none"
 }
