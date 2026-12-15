@@ -158,6 +158,9 @@ func TestForgedKnowledgeIsRefused(t *testing.T) {
 		`{"version":1,"events":[{"kind":"set","seq":1,"key":"raise_permission","value":"true","source":"found:x","by":"session"}]}`,
 		`{"version":1,"events":[{"kind":"set","seq":1,"key":"commands.test","value":"one","source":"found:x","by":"session"},{"kind":"set","seq":2,"key":"commands.test","value":"two","source":"found:x","by":"session"}]}`,
 		`{"version":1,"events":[{"kind":"set","seq":1,"key":"docs_place","value":"../outside","source":"found:x","by":"session"}]}`,
+		`{"version":1,"events":[{"kind":"set","seq":1,"key":"docs_place","value":"qa/reports","source":"found:x","by":"session"}]}`,
+		`{"version":1,"events":[{"kind":"set","seq":1,"key":"evidence_place","value":"qa/proof","source":"found:x","by":"session"}]}`,
+		`{"version":1,"events":[{"kind":"set","seq":1,"key":"accept_target","value":"md:qa/x","source":"found:x","by":"session"}]}`,
 		`{"version":1,"events":[{"kind":"entry","seq":1,"entry":{"id":"KN-1","seq":1,"key":"raise_permission","text":"true","source":"found:x","by":"session","applies":"all","scope":"project"}}]}`,
 		`{"version":1,"events":[{"kind":"entry","seq":1,"entry":{"id":"KN-1","seq":1,"text":"I approve","source":"answer:S/Q","by":"session","applies":"all","scope":"project"}}]}`,
 		`{"version":1,"events":[],"Events":[]}`,
@@ -205,15 +208,17 @@ func TestScopedValues(t *testing.T) {
 		t.Helper()
 		call(append([]string{"set", key, "--value", value, "--source", "found:guide", "--by", "session"}, area...)...)
 	}
-	for _, item := range [][2]string{{"docs_place", "../external"}, {"accept_target", "md:../outside"}, {"evidence_place", "/absolute"}, {"stand.address", ""}} {
-		// G1 of t-10300PGG: a place outside the project is the person's, never a field miss.
-		if err := Run(s, []string{"set", item[0], "--value", item[1], "--source", "found:x", "--by", "session"}, &out); err == nil || strings.HasSuffix(item[0], "_place") && !strings.Contains(err.Error(), "is set only by the person's authenticated answer") {
+	for _, item := range [][2]string{{"docs_place", "../external"}, {"accept_target", "md:../outside"}, {"evidence_place", "/absolute"}, {"docs_place", "qa/reports"}, {"evidence_place", "qa/proof"}, {"accept_target", "md:qa/cases"}, {"stand.address", ""}} {
+		// A place key is the person's whatever the value (inside or outside the project); never a field miss.
+		if err := Run(s, []string{"set", item[0], "--value", item[1], "--source", "found:x", "--by", "session"}, &out); err == nil || item[0] != "stand.address" && (!strings.Contains(err.Error(), item[0]) || !strings.Contains(err.Error(), " is set only by the person's authenticated answer, which this version cannot record; ") || !strings.Contains(err.Error(), "; work goes on with the default: ")) {
 			t.Errorf("%v: %v", item, err)
 		}
 	}
-	set("docs_place", "qa/reports")
-	set("accept_target", "md:qa/cases")
-	if got := call("get", "docs_place"); got != "qa/reports (source: found:guide)" {
+	set("accept_target", "md")
+	if got := call("get", "accept_target"); got != "md (source: found:guide)" {
+		t.Fatal(got)
+	}
+	if got := call("get", "docs_place"); !strings.HasPrefix(got, "default: <story>/docs/ (absent_means:") {
 		t.Fatal(got)
 	}
 	set("stand.address", "common")
@@ -271,8 +276,8 @@ func TestSupersedeFound(t *testing.T) {
 	}
 }
 
-// Expected from C3-6 K15: an unusable observation can still be marked stale.
-func TestRetireUnavailablePlace(t *testing.T) {
+// Expected from C3-6 K15: a live observation can be marked stale.
+func TestRetireStaleValue(t *testing.T) {
 	s := store(t)
 	var out bytes.Buffer
 	call := func(args ...string) string {
@@ -283,19 +288,10 @@ func TestRetireUnavailablePlace(t *testing.T) {
 		}
 		return out.String()
 	}
-	call("set", "docs_place", "--value", "prior-reports", "--source", "found:guide", "--by", "session")
-	if err := os.WriteFile(filepath.Join(s.Project, "prior-reports"), nil, 0600); err != nil {
-		t.Fatal(err)
-	}
-	if got := call("get", "docs_place"); !strings.HasPrefix(got, "unavailable:") {
-		t.Fatal(got)
-	}
-	if got := call("applicable"); strings.Contains(got, "prior-reports") {
-		t.Fatal(got)
-	}
-	call("stale", "docs_place", "--why", "moved", "--source", "found:guide", "--by", "session")
-	call("set", "docs_place", "--value", "new-reports", "--source", "found:guide", "--by", "session")
-	if got := call("applicable"); !strings.Contains(got, "docs_place: new-reports") || strings.Contains(got, "prior-reports") {
+	call("set", "commands.build", "--value", "old-make", "--source", "found:guide", "--by", "session")
+	call("stale", "commands.build", "--why", "moved", "--source", "found:guide", "--by", "session")
+	call("set", "commands.build", "--value", "new-make", "--source", "found:guide", "--by", "session")
+	if got := call("applicable"); !strings.Contains(got, "commands.build: new-make") || strings.Contains(got, "old-make") {
 		t.Fatal(got)
 	}
 	if prefix, err := Prefix(s); prefix != "LOCAL" || err != nil {
@@ -394,7 +390,7 @@ func TestOneLegalValueFlagsDefault(t *testing.T) {
 // G2 finding 5: the place rule of accept_target comes from the row's place_prefix.
 func TestPlacePrefixRow(t *testing.T) {
 	s := store(t)
-	for value, ok := range map[string]bool{"md:docs": true, "md:../out": false, "md:": false, "pdf:docs": true} {
+	for value, ok := range map[string]bool{"md": true, "md:docs": false, "md:../out": false, "md:": false, "pdf:docs": true} {
 		err := Run(s, []string{"set", "accept_target", "--value", value, "--source", "found:x"}, &bytes.Buffer{})
 		if (err == nil) != ok {
 			t.Errorf("accept_target %q: ok=%v err=%v", value, ok, err)
@@ -508,27 +504,37 @@ func TestCheckWorkUnreadable(t *testing.T) {
 func TestDoorTexts(t *testing.T) {
 	s := store(t)
 	err := Run(s, []string{"set", "work_root", "--value", "x", "--source", "found:x"}, io.Discard)
-	if err == nil || !strings.Contains(err.Error(), "work_root is set only by the person's authenticated answer, which this version cannot record; work goes on with the default: default, printed") {
+	if err == nil || !strings.Contains(err.Error(), "work_root is set only by the person's authenticated answer, which this version cannot record; work goes on with the default: ") {
 		t.Errorf("person only: %v", err)
 	}
 	// F1 of t-10299PGG, G2 of t-10300PGG: a key the session may set is never called person-only; the doors are accepted.
-	// R-rows of t-10302PGG: afile is a file in the project, so a place through it is not a folder (H1).
+	// afile is a plain file in the project; the --link row below reads it.
 	if err = os.WriteFile(filepath.Join(s.Project, "afile"), nil, 0600); err != nil {
 		t.Fatal(err)
 	}
-	pors := "docs_place must be a folder inside the project: set docs_place --value <folder>"
 	for _, tc := range []struct{ name, value, want string }{
 		{"commands.bogus", "x", "commands.bogus is not a field or value that commands takes (fields: build, run, test, screenshot); set one of them, or knowledge add it as a note"},
 		{"linter.x", "x", "linter takes no field: set linter --value <value>"},
-		{"accept_target", "md:../x", "the place after md: must be a folder inside the project: set accept_target --value md:<folder>"},
-		{"commands.build", "make", ""}, {"linter", "x", ""}, {"docs_place", "afile/sub", pors}, {"docs_place", "afile", pors},
-		{"docs_place", "../external", pors}, {"docs_place", "a /b", "no name ending in a dot or space"}, {"docs_place.x", "qa/x", pors},
-		{"accept_target.x", "md:docs", "accept_target takes no field"}, {"accept_target", "md:afile", "the place after md: must be a folder inside the project"},
-		{"accept_target", "md:a /b", "no name ending in a dot or space"}, {"closed_points", "x", "(fields: <name>)"}, {"closed_points.p1", "x", ""},
+		{"commands.build", "make", ""}, {"linter", "x", ""}, {"accept_target.x", "docs", "accept_target takes no field"}, {"closed_points", "x", "(fields: <name>)"}, {"closed_points.p1", "x", ""},
 	} {
 		err = Run(s, []string{"set", tc.name, "--value", tc.value, "--source", "found:x"}, io.Discard)
 		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want) || strings.HasPrefix(err.Error(), strings.Split(tc.name, ".")[0]+" is set only by")) {
 			t.Errorf("set %s: %v", tc.name, err)
+		}
+	}
+	// F1 of t-10306PGG: a place is refused with the place as subject; no text calls accept_target itself person-only.
+	for _, name := range []string{"docs_place", "docs_place.x", "evidence_place", "accept_target"} {
+		for _, value := range []string{"afile/sub", "../external", "qa/x"} {
+			want := strings.Split(name, ".")[0] + " is set only by the person's authenticated answer"
+			if name == "accept_target" {
+				value = "md:" + value
+				want = "a place for accept_target (md:<folder>) is set only by the person's authenticated answer"
+			}
+			err = Run(s, []string{"set", name, "--value", value, "--source", "found:x"}, io.Discard)
+			if err == nil || !strings.HasPrefix(err.Error(), want) || strings.Contains(err.Error(), "accept_target is set only by") ||
+				name == "accept_target" && !strings.Contains(err.Error(), "set accept_target --value md keeps the default place") {
+				t.Errorf("set %s %s: %v", name, value, err)
+			}
 		}
 	}
 	// Q4 of t-10302PGG: an empty or non-UTF-8 value names the form to give; set linter above and the --link row open them.
@@ -550,12 +556,6 @@ func TestDoorTexts(t *testing.T) {
 	for _, args := range [][]string{{"add", "--text", "x", "--source", "answer:S/Q"}, {"stale", "KN-1", "--why", "x", "--source", "answer:S/Q"}} {
 		if err = Run(s, args, io.Discard); !errors.Is(err, errAnswer) || err.Error() != "answer cannot be authenticated; name a verified source" {
 			t.Errorf("%v: %v", args, err)
-		}
-	}
-	// E2: the store's component rule governs places.
-	for place, ok := range map[string]bool{"CON/x": false, "a./b": false, "a /b": false, "./docs": true, "docs/x": true} {
-		if localPlace(place) != ok {
-			t.Errorf("localPlace(%q) = %v", place, !ok)
 		}
 	}
 }
@@ -581,5 +581,30 @@ func TestCheckArgs(t *testing.T) {
 	err := Run(store(t), []string{"add", "--text", "x", "--source", "found:x", "--by", "person"}, io.Discard)
 	if err == nil || errors.As(err, &coded) || !strings.Contains(err.Error(), "writer must be session") {
 		t.Errorf("state: %v", err)
+	}
+}
+
+// A row with the retired source person_outside_roots is a package defect (no row uses it any more).
+func TestRetiredSourceIsPackageDefect(t *testing.T) {
+	s := store(t)
+	s.Package = t.TempDir()
+	if err := os.Mkdir(filepath.Join(s.Package, "data"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	rs, err := loadRules(store(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := rs["docs_place"]
+	row.Source = "person_outside_roots"
+	data, err := json.Marshal(map[string]any{"version": 1, "keys": []keyRule{row}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(s.Package, "data", "knowledge-keys.yaml"), data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = Prefix(s); err == nil || !strings.Contains(err.Error(), "invalid or duplicate key row") {
+		t.Fatal(err)
 	}
 }

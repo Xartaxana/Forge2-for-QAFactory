@@ -67,7 +67,7 @@ func (r keyRule) valid() bool {
 	if r.Key == "" || r.Default == "" || r.Absent == "" || r.Asked == "" || r.Since != 1 || len(r.Readers) == 0 {
 		return false
 	}
-	return r.Source == "person" || r.Source == "any" || r.Source == "person_outside_roots"
+	return r.Source == "person" || r.Source == "any"
 }
 
 func (rs rules) lookup(name string) keyRule {
@@ -89,48 +89,14 @@ func matchesField(pattern, field string) bool {
 	return ok && value != "" && !strings.Contains(value, ".") && strings.IndexFunc(value, unicode.IsControl) < 0
 }
 
-// This check only validates a suggested place. No directory is created
-// and no observer receives permission to write there.
-func localPlace(place string) bool {
-	if !filepath.IsLocal(place) || strings.ContainsAny(place, `\:`) || strings.IndexFunc(place, unicode.IsControl) >= 0 {
-		return false
-	}
-	// E2 of t-10292PGG: the store's own component rule (dots, spaces, device names).
-	for _, part := range strings.Split(place, "/") {
-		if part != "" && part != "." && local.Component(part) != nil {
-			return false
-		}
-	}
-	return true
+// placeValue: a value in the row's place form is a document place, which only the person changes.
+func (r keyRule) placeValue(value string) bool {
+	return r.PlacePrefix != "" && strings.HasPrefix(value, r.PlacePrefix)
 }
 
-func projectPlace(s local.Store, place string) bool {
-	if !localPlace(place) {
+func (r keyRule) permits(name, value string) bool {
+	if r.placeValue(value) {
 		return false
-	}
-	dir := s.Project
-	for _, part := range strings.Split(place, "/") {
-		if part == "" || part == "." {
-			continue
-		}
-		dir = filepath.Join(dir, part)
-		info, err := os.Lstat(dir)
-		if errors.Is(err, os.ErrNotExist) {
-			continue
-		}
-		if err != nil || !info.IsDir() {
-			return false
-		}
-	}
-	return true
-}
-
-func (r keyRule) permits(name, value string, placeOK func(string) bool) bool {
-	if r.Source == "person_outside_roots" {
-		return name == r.Key && placeOK(value)
-	}
-	if r.PlacePrefix != "" && strings.HasPrefix(value, r.PlacePrefix) {
-		return name == r.Key && placeOK(strings.TrimPrefix(value, r.PlacePrefix))
 	}
 	if r.Source != "any" {
 		return false
@@ -169,7 +135,7 @@ func checkKeys(s local.Store, d *document) error {
 			d.skipped[ev.Seq] = ev.Key
 			continue
 		}
-		if !row.permits(ev.Key, ev.Value, localPlace) {
+		if !row.permits(ev.Key, ev.Value) {
 			return fileDoor(ev.Seq, fmt.Sprintf("key %s is protected or its value is not allowed", inline(ev.Key)))
 		}
 	}
@@ -207,24 +173,17 @@ func inline(s string) string {
 	return s
 }
 
-func valueClause(s local.Store, row keyRule, entry Entry) string {
-	if !row.permits(entry.Key, entry.Text, func(place string) bool { return projectPlace(s, place) }) {
-		return "unavailable: project path no longer resolves to ordinary directories; review or mark stale"
-	}
-	return entry.clause()
-}
-
-func renderValue(s local.Store, d document, row keyRule, key, area string) string {
+func renderValue(d document, row keyRule, key, area string) string {
 	values := selectValues(d, key, area)
 	if len(values) == 0 {
 		return fmt.Sprintf("default: %s (absent_means: %s)", row.Default, row.Absent)
 	}
 	if entry, ok := values[key]; ok {
-		return valueClause(s, row, entry)
+		return entry.clause()
 	}
 	var clauses []string
 	for k, e := range values {
-		clauses = append(clauses, inline(strings.TrimPrefix(k, key+"."))+": "+valueClause(s, row, e))
+		clauses = append(clauses, inline(strings.TrimPrefix(k, key+"."))+": "+e.clause())
 	}
 	sort.Strings(clauses)
 	return strings.Join(clauses, "; ")
