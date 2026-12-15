@@ -19,7 +19,7 @@ import (
 func walkRoot(t *testing.T) string {
 	t.Helper()
 	root := testpkg.Package(t, "craft")
-	build(t, root, "record rows knowledge pages_check host_adapter secret_rows exit_check journal paths")
+	build(t, root, "record rows knowledge pages_check host_adapter secret_rows exit_check journal paths context")
 	return root
 }
 

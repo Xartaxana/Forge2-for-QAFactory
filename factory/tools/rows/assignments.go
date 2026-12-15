@@ -14,9 +14,12 @@ import (
 // Assignment is the package's brief. A blank Stage means the row explicitly
 // declared a null stage, and can be used as the kind's fallback. LaunchAt
 // lists the stages a null-stage row also admits as launches ("*": every one).
+// HostUnproven and Lines are the free row's printed instructions (A47): closed text lives in data.
 type Assignment struct {
 	Kind, Stage, Text string
 	LaunchAt          []string
+	HostUnproven      string
+	Lines             []string
 }
 
 type assignmentRow struct {
@@ -25,6 +28,9 @@ type assignmentRow struct {
 	Text      string          `json:"text"`
 	LaunchAt  []string        `json:"launch_at,omitempty"`
 	DefaultOf string          `json:"default_of,omitempty"`
+
+	HostUnproven string   `json:"host_unproven,omitempty"`
+	Lines        []string `json:"lines,omitempty"`
 }
 
 // ReadAssignments is shared by the entry context and the build-time walk.
@@ -73,7 +79,7 @@ func compileAssignments(entries []assignmentRow) ([]Assignment, error) {
 		a, ok := validatedAssignment(row)
 		key := [2]string{a.Kind, a.Stage}
 		if !ok || used[key] {
-			return nil, fmt.Errorf("assignments.yaml (C3-2): row %d has a bad kind, stage or text, launch_at on a staged row, or repeats kind/stage", i+1)
+			return nil, fmt.Errorf("assignments.yaml (C3-2): row %d has a bad kind, stage or text, launch_at on a staged row, a staged host_unproven or lines, a blank or multi-line instruction, or repeats kind/stage", i+1)
 		}
 		used[key] = true
 		result = append(result, a)
@@ -82,16 +88,19 @@ func compileAssignments(entries []assignmentRow) ([]Assignment, error) {
 }
 
 func validatedAssignment(row assignmentRow) (Assignment, bool) {
-	a := Assignment{Kind: row.Kind, Text: row.Text, LaunchAt: row.LaunchAt}
-	if !identifier.MatchString(a.Kind) || strings.TrimSpace(a.Text) == "" {
+	a := Assignment{Kind: row.Kind, Text: row.Text, LaunchAt: row.LaunchAt, HostUnproven: row.HostUnproven, Lines: row.Lines}
+	if !identifier.MatchString(a.Kind) || strings.TrimSpace(a.Text) == "" || strings.ContainsAny(a.HostUnproven, "\r\n") {
+		return a, false
+	}
+	if slices.ContainsFunc(a.Lines, func(l string) bool { return strings.TrimSpace(l) == "" || strings.ContainsAny(l, "\r\n") }) {
 		return a, false
 	}
 	if string(row.Stage) == "null" {
 		return a, true
 	}
 	err := json.Unmarshal(row.Stage, &a.Stage)
-	// launch_at belongs on the kind-wide row only: FindAssignment never reads it from a staged row (N1).
-	return a, err == nil && identifier.MatchString(a.Stage) && len(row.LaunchAt) == 0
+	// launch_at, host_unproven and lines belong on a kind-wide row only: FindAssignment never reads them from a staged row (N1).
+	return a, err == nil && identifier.MatchString(a.Stage) && len(row.LaunchAt) == 0 && a.HostUnproven == "" && len(a.Lines) == 0
 }
 
 // FindAssignment uses the exact stage before the kind-wide fallback.
