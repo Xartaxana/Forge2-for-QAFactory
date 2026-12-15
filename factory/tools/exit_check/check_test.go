@@ -135,17 +135,23 @@ func TestLocalCoverage(t *testing.T) {
 		f("understanding", m{"checking": []string{"REQ-1"}}), {Section: "questions", Empty: "no_questions"}}
 	plan := []record.Draft{f("checks", m{"requirement": "REQ-1", "then": []string{"zero", "no charge"}}), {Section: "diff_hunks", Empty: "no_diff_hunks"}}
 	tested := []record.Draft{f("tests", m{"checks": []string{"CHK-1"}, "requirement": "REQ-1"}), f("results", m{"obligation": "CHK-1.1", "status": "failed"}, "TST-1")}
+	bugs := []record.Draft{f("bugs", m{"text": "charge"}), f("bugs", m{"linked": []string{"BUG-1"}}), f("reds", m{"bug": "BUG-1", "cause": "product_bug"})}
 	for _, tc := range []struct {
-		name, final string
-		plan, tests []record.Draft
-		stage       string
-		want        []string
+		name, final      string
+		plan, tests, red []record.Draft
+		stale            []string
+		stage            string
+		want             []string
 	}{
-		{"unplanned requirement", "report", nil, nil, "plan", []string{"REQ-1"}},
-		{"planned", "report", plan, nil, "plan", nil},
-		{"unlinked tests result seen at the final stage", "report", plan, tested, "report", []string{"RES-1", "CHK-1.2"}},
-		{"renamed final stage gives the same notes", "finish", plan, tested, "finish", []string{"RES-1", "CHK-1.2"}},
-		{"two live results for one key", "report", plan, append(slices.Clone(tested), f("results", m{"obligation": "CHK-1.1", "status": "passed"})), "tests", []string{"TST-1", "RES-1", "RES-2"}},
+		{"unplanned requirement", "report", nil, nil, nil, nil, "plan", []string{"REQ-1"}},
+		{"planned", "report", plan, nil, nil, nil, "plan", nil},
+		{"unlinked tests result seen at the final stage", "report", plan, tested, nil, nil, "report", []string{"RES-1", "CHK-1.2"}},
+		{"renamed final stage gives the same notes", "finish", plan, tested, nil, nil, "finish", []string{"RES-1", "CHK-1.2"}},
+		{"two live results for one key", "report", plan, append(slices.Clone(tested), f("results", m{"obligation": "CHK-1.1", "status": "passed"})), nil, nil, "tests", []string{"TST-1", "RES-1", "RES-2"}},
+		{"stale source", "report", nil, nil, nil, []string{"SRC-1"}, "sources", []string{"REQ-1"}},
+		{"stale requirement", "report", nil, nil, nil, []string{"REQ-1"}, "sources", []string{"UND-1"}},
+		{"stale requirement of a check", "report", plan, nil, nil, []string{"REQ-1"}, "plan", []string{"CHK-1"}},
+		{"stale bug", "report", nil, nil, bugs, []string{"BUG-1"}, "reds", []string{"BUG-2", "RED-1"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			pkg := testpkg.Package(t)
@@ -160,10 +166,13 @@ func TestLocalCoverage(t *testing.T) {
 				}
 			}
 			s := storeAt(t, pkg)
-			for i, rows := range [][]record.Draft{base, tc.plan, tc.tests} {
-				if _, err := record.Add(s, "QA-1", []string{"sources", "plan", "tests"}[i], rows); err != nil && rows != nil {
+			for i, rows := range [][]record.Draft{base, tc.plan, tc.tests, tc.red} {
+				if _, err := record.Add(s, "QA-1", []string{"sources", "plan", "tests", "reds"}[i], rows); err != nil && rows != nil {
 					t.Fatal(i, err)
 				}
+			}
+			if err := record.Stale(s, "QA-1", tc.stale, "withdrawn"); tc.stale != nil && err != nil {
+				t.Fatal(err)
 			}
 			r := Check(pkg, tc.stage, readStory(t, s))
 			var got []string
