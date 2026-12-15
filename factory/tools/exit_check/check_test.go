@@ -155,7 +155,7 @@ func TestLocalCoverage(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			pkg := testpkg.Package(t)
-			for file, old := range map[string]string{"routes.yaml": `"report"`, "stages.yaml": `"id": "report"`, "launches.yaml": `"stage":"report"`, "assignments.yaml": `"stage": "report"`} {
+			for file, old := range map[string]string{"routes.yaml": `"report"`, "stages.yaml": `"id": "report"`, "launches.yaml": `"stage":"report"`, "assignments.yaml": `"report"`} {
 				p := filepath.Join(pkg, "data", file)
 				b, err := os.ReadFile(p)
 				if err == nil {
