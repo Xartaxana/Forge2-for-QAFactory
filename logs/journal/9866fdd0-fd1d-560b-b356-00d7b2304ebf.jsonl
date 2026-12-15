@@ -1,1 +1,3 @@
 {"ts": "2026-12-15T13:13:32Z", "task": "", "event": "dispatch_skipped", "by": "lead", "note": "builder: PR 102 variant by W-573WAS written by the Lead -- the kept code is a subset of the PR 102 diff the Lead had just reviewed whole (add --discovered-from, about 60 lines, its tests), the rest is rule text; the owner waits for the PR; a critic reviews the committed head"}
+{"ts": "2026-12-15T13:13:58Z", "task": "t-10311WAS", "event": "prepare", "by": "lead", "note": "prepared: critic t-10311WAS", "issued": true, "role": "critic", "dod": "`python -B -m pytest forge/tests/test_worklist.py -q -p no:cacheprovider`"}
+{"ts": "2026-12-15T13:14:14Z", "task": "t-10311WAS", "event": "dispatch", "by": "lead", "note": "role:critic handle:ae2e8a165f68d6e68 reviewed:71c2cf9"}
