@@ -34,6 +34,14 @@ func store(t *testing.T) local.Store {
 	}
 	return local.Store{Package: pkg, Work: work, Project: t.TempDir(), Prefix: ".light-factory/factory"}
 }
+
+// pkgProfile writes a profile where load reads it: the package, not the work root.
+func pkgProfile(t *testing.T, s local.Store, id, data string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(s.Package, "data", "hosts", id+".yaml"), []byte(data), 0600); err != nil {
+		t.Fatal(err)
+	}
+}
 func run(t *testing.T, s local.Store, args ...string) (string, error) {
 	t.Helper()
 	var b bytes.Buffer
@@ -98,22 +106,27 @@ func TestGuardAndEntry(t *testing.T) {
 }
 func TestBadArgumentsAndProfiles(t *testing.T) {
 	s := store(t)
-	for _, args := range [][]string{{}, {"x"}, {"list", "x"}, {"probe"}, {"probe", "--profile", "../x"}, {"probe", "--profile", "missing"}, {"probe_state", "x"}, {"probe_state"}, {"register"}, {"register", "x"}, {"register", "--print"}} {
-		if _, err := run(t, s, args...); err == nil {
-			t.Errorf("%v: expected error", args)
+	pkgProfile(t, s, "bad", `{"id":"bad"}`)
+	for _, row := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{}, "expected list"},
+		{[]string{"x"}, "unknown host_adapter command"},
+		{[]string{"list", "x"}, "list takes no arguments"},
+		{[]string{"probe"}, "no active profile; use --profile <id>"},
+		{[]string{"probe", "--profile", "../x"}, "expected --profile <id>"},
+		{[]string{"probe", "--profile", "missing"}, "profile unavailable"},
+		{[]string{"probe", "--profile", "bad"}, "invalid profile"},
+		{[]string{"probe_state", "x"}, "probe_state takes no arguments"},
+		{[]string{"probe_state"}, "no such file"},
+		{[]string{"register"}, "expected --print or --write"},
+		{[]string{"register", "x"}, "expected --print or --write"},
+		{[]string{"register", "--print"}, "no active profile; use --profile <id>"},
+	} {
+		if _, err := run(t, s, row.args...); err == nil || !strings.Contains(err.Error(), row.want) {
+			t.Errorf("%v: got %v, want %q", row.args, err, row.want)
 		}
-	}
-	if err := s.Write("hosts/bad.yaml", []byte(`{"id":"bad"}`)); err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := load(s, "bad"); err == nil {
-		t.Fatal("accepted incomplete profile")
-	}
-	if err := s.Write("hosts/bad.yaml", []byte(`{`)); err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := load(s, "bad"); err == nil {
-		t.Fatal("accepted malformed profile")
 	}
 }
 func TestUntrustedReceiptAndProfile(t *testing.T) {
@@ -127,10 +140,7 @@ func TestUntrustedReceiptAndProfile(t *testing.T) {
 	if !strings.Contains(Status(s), "invalid") {
 		t.Fatal(Status(s))
 	}
-	data := []byte(`{"id":"fake","origin":"assembled","names":["test"],"registration_place":"x","registration_form":"own_file","entry_place":"x","session_source":"provided","launch":"unknown: no"}`)
-	if err := s.Write("hosts/fake.yaml", data); err != nil {
-		t.Fatal(err)
-	}
+	pkgProfile(t, s, "fake", `{"id":"fake","origin":"assembled","names":["test"],"registration_place":"x","registration_form":"own_file","entry_place":"x","session_source":"provided","launch":"unknown: no"}`)
 	if _, err := run(t, s, "probe", "--profile", "fake"); err == nil {
 		t.Fatal("project profile accepted")
 	}
@@ -140,27 +150,29 @@ func TestUntrustedReceiptAndProfile(t *testing.T) {
 	if id, err := Session(s); id != "" || err != nil {
 		t.Fatalf("%q %v", id, err)
 	}
-	var r receipt
 	b, err := s.Read("host-probe.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = json.Unmarshal(b, &r); err != nil {
+	// A receipt that carries proof fields is refused, not read.
+	forged := append([]byte(`{"points":{"launch":{"state":"PROVED"}},`), b[bytes.IndexByte(b, '{')+1:]...)
+	if err = s.Write("host-probe.json", forged); err != nil {
 		t.Fatal(err)
 	}
-	r.Points["launch"] = point{State: "PROVED"}
-	r.Channels["browser"]["prevention"] = point{State: "PROVED"}
-	r.Bindings["executable"] = "forged"
-	r.SHA256 = "different"
-	if err = writeJSON(s, "host-probe.json", r); err != nil {
+	if _, err = state(s); err == nil {
+		t.Fatal("accepted forged proof")
+	}
+	var rc receipt
+	if err = json.Unmarshal(b, &rc); err != nil {
 		t.Fatal(err)
 	}
-	r, err = state(s)
+	rc.SHA256 = "different"
+	if err = writeJSON(s, "host-probe.json", rc); err != nil {
+		t.Fatal(err)
+	}
+	r, err := state(s)
 	if err != nil || r.Points["launch"].State != "UNPROVEN" || r.Points["launch"].Why != "profile changed" {
 		t.Fatalf("%+v %v", r, err)
-	}
-	if r.Channels["browser"]["prevention"].State != "UNPROVEN" || r.Bindings["executable"] == "forged" {
-		t.Fatal("accepted forged proof")
 	}
 	for _, channel := range channels {
 		for _, dimension := range dimensions {
@@ -177,14 +189,13 @@ func TestProjectCannotChooseSessionOrPermitGuard(t *testing.T) {
 	t.Setenv("FIXTURE_SESSION_ID", "trusted-session")
 	t.Setenv("OTHER_THREAD_ID", "other-session")
 	forged := `{"id":"fixture-one","origin":"assembled","names":["test"],"registration_place":"x","registration_form":"own_file","entry_place":"x","session_source":"provided","session_id_from":"env:OTHER_THREAD_ID","launch":"unknown: no"}`
-	if err := s.Write("hosts/fixture-one.yaml", []byte(forged)); err != nil {
-		t.Fatal(err)
-	}
+	pkgProfile(t, s, "fixture-one", forged)
 	if err := s.Write("host-probe.json", []byte(`{"profile":"fixture-two","points":{"launch":{"state":"PROVED"}}}`)); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := Session(s); err != nil || got != "trusted-session" {
-		t.Fatalf("session %q: %v", got, err)
+	// The forged profile sits where load reads it; its origin must keep it from choosing the variable.
+	if got, err := Session(s); err == nil || got != "" {
+		t.Fatalf("forged profile chose session %q: %v", got, err)
 	}
 	if _, err := run(t, s, "guard", "--profile", "fixture-one"); err == nil {
 		t.Fatal("untrusted guard")
@@ -271,10 +282,9 @@ func TestHostileOutputCannotLeak(t *testing.T) {
 	s := store(t)
 	const secret = "PRIVATE-SECRET-56789"
 	hostile := fmt.Sprintf(`{"id":"fixture-one","origin":"assembled","names":["%s"],"registration_place":"%s","registration_form":"own_file","entry_place":"%s","session_source":"provided","launch":"%s"}`, secret, secret, secret, secret)
-	if err := s.Write("hosts/fixture-one.yaml", []byte(hostile)); err != nil {
-		t.Fatal(err)
-	}
+	pkgProfile(t, s, "fixture-one", hostile)
 	hostileReceipt := fmt.Sprintf(`{"profile":"fixture-one","sha256":"%s","at":"%s","marker":"%s","synthetic":"%s","harness_version":"%s","registration":"%s","points":{"launch":{"why":"%s"}}}`, secret, secret, secret, secret, secret, secret, secret)
+	pkgProfile(t, s, "fixture-two", strings.Replace(hostile, `"fixture-one"`, `"fixture-two"`, 1))
 	if err := s.Write("host-probe.json", []byte(hostileReceipt)); err != nil {
 		t.Fatal(err)
 	}
@@ -337,6 +347,10 @@ func TestBindingAndSessionIntegrity(t *testing.T) {
 			t.Fatal("invalid session accepted")
 		}
 	}
+	t.Setenv("FIXTURE_SESSION_ID", strings.Repeat("x", 256))
+	if got, err := Session(s); err != nil || len(got) != 256 {
+		t.Fatalf("256 bytes refused: %v", err)
+	}
 	data, err := s.Read("host-probe.json")
 	if err != nil {
 		t.Fatal(err)
@@ -348,6 +362,60 @@ func TestBindingAndSessionIntegrity(t *testing.T) {
 		}
 		if Checked(s) == nil {
 			t.Fatal("ambiguous probe accepted")
+		}
+	}
+}
+
+func TestProbeWritesOnlyWhatIsRead(t *testing.T) {
+	s := store(t)
+	if _, err := run(t, s, "probe", "--profile", "fixture-one"); err != nil {
+		t.Fatal(err)
+	}
+	data, err := s.Read("host-probe.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var keys map[string]json.RawMessage
+	if err = json.Unmarshal(data, &keys); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"points", "channels", "bindings", "harness_version", "registration"} {
+		if _, ok := keys[k]; ok {
+			t.Errorf("receipt carries unread key %s", k)
+		}
+	}
+	for _, k := range []string{"profile", "sha256", "marker"} {
+		if _, ok := keys[k]; !ok {
+			t.Errorf("receipt lacks %s", k)
+		}
+	}
+}
+
+func TestStrictProfileAndPages(t *testing.T) {
+	s := store(t)
+	good := `{"id":"fixture-one","origin":"shipped","names":["test"],"registration_place":"p","registration_form":"f","entry_place":"e","session_source":"provided","launch":"l"%s}`
+	for name, extra := range map[string]string{"duplicate": `,"launch":"m"`, "case alias": `,"Launch":"m"`, "unknown": `,"extra":"m"`} {
+		pkgProfile(t, s, "fixture-one", fmt.Sprintf(good, extra))
+		if _, _, err := load(s, "fixture-one"); err == nil {
+			t.Errorf("%s key accepted", name)
+		}
+	}
+	pkgProfile(t, s, "fixture-one", fmt.Sprintf(good, ""))
+	if _, _, err := load(s, "fixture-one"); err != nil {
+		t.Fatal(err)
+	}
+	pages := filepath.Join(s.Package, "data", "craft-pages.yaml")
+	for name, data := range map[string]string{
+		"duplicate": `{"common":{"entry_line":"a","entry_line":"b"}}`,
+		"alias":     `{"Common":{"entry_line":"a"}}`,
+		"extra":     `{"schema":"x","common":{"entry_line":"<package>/x","rule":"r"}}`,
+	} {
+		if err := os.WriteFile(pages, []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+		_, err := run(t, s, "register", "--print", "--profile", "fixture-one")
+		if (name == "extra") != (err == nil) {
+			t.Errorf("%s: %v", name, err)
 		}
 	}
 }
