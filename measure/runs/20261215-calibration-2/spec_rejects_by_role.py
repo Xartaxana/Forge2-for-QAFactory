@@ -1,3 +1,4 @@
+# card: C1-7 (calibration 2, L-460WAS: spec rejects split by role, 15.12.2026; kept as run, not as a tool)
 """Calibration 2, L-460WAS: the window's spec-class rejects split by the role of the rejected task.
 Run from the repo root: python -B measure/runs/20261215-calibration-2/spec_rejects_by_role.py
 The kind counts are a keyword reading of the reject notes: an estimate, kinds overlap."""
