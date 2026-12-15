@@ -16,7 +16,6 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-	"time"
 	"unicode"
 
 	"factory/tools/local"
@@ -39,12 +38,11 @@ type point struct {
 	Floor string `json:"floor"`
 }
 
-// receipt is what probe writes and Checked reads: nothing a reader ignores.
+// receipt holds what Checked and the probe readers (selected, state) read; probe writes nothing else.
 type receipt struct {
 	PackageDigest string `json:"package_digest"`
 	Profile       string `json:"profile"`
 	SHA256        string `json:"sha256"`
-	At            string `json:"at"`
 	Marker        string `json:"marker"`
 	Synthetic     string `json:"synthetic"`
 }
@@ -84,6 +82,8 @@ func load(s local.Store, id string) (profile, string, error) {
 	return p, hex.EncodeToString(sum[:]), nil
 }
 
+var errNoReceipt = errors.New("no probe receipt; run probe --profile <id>")
+
 func selected(s local.Store) (string, error) {
 	data, err := s.Read("host-probe.json")
 	if errors.Is(err, os.ErrNotExist) {
@@ -94,7 +94,7 @@ func selected(s local.Store) (string, error) {
 	}
 	var r receipt
 	if err = local.DecodeJSON(data, &r); err != nil || !validID.MatchString(r.Profile) {
-		return "", errors.New("invalid probe receipt")
+		return "", errors.New("invalid probe receipt; run probe --profile <id>")
 	}
 	return r.Profile, nil
 }
@@ -174,6 +174,9 @@ func synthetic(s local.Store) (string, error) {
 // Checked checks local receipt consistency, not host security or authenticity.
 func Checked(s local.Store) error {
 	data, err := s.Read("host-probe.json")
+	if errors.Is(err, os.ErrNotExist) {
+		return errNoReceipt
+	}
 	if err != nil {
 		return errors.New("local probe receipt unavailable")
 	}
@@ -235,7 +238,7 @@ func probe(s local.Store, id string) error {
 	if err != nil {
 		return errors.New("synthetic probe unavailable")
 	}
-	r := receipt{Profile: id, SHA256: hash, PackageDigest: s.ApprovedDigest, At: time.Now().UTC().Format(time.RFC3339), Marker: marker, Synthetic: markerSummary}
+	r := receipt{Profile: id, SHA256: hash, PackageDigest: s.ApprovedDigest, Marker: marker, Synthetic: markerSummary}
 	return s.Locked("host-probe", func() error {
 		return writeJSON(s, "host-probe.json", r)
 	})
@@ -243,12 +246,15 @@ func probe(s local.Store, id string) error {
 
 func state(s local.Store) (report, error) {
 	data, err := s.Read("host-probe.json")
+	if errors.Is(err, os.ErrNotExist) {
+		return report{}, errNoReceipt
+	}
 	if err != nil {
 		return report{}, err
 	}
 	var r receipt
 	if err = local.DecodeJSON(data, &r); err != nil || !validID.MatchString(r.Profile) {
-		return report{}, errors.New("invalid probe receipt")
+		return report{}, errors.New("invalid probe receipt; run probe --profile <id>")
 	}
 	_, hash, err := load(s, r.Profile)
 	if err != nil {
@@ -271,7 +277,7 @@ func state(s local.Store) (report, error) {
 // Status describes the available evidence without implying host enforcement.
 func Status(s local.Store) string {
 	_, err := state(s)
-	if errors.Is(err, os.ErrNotExist) {
+	if errors.Is(err, errNoReceipt) || errors.Is(err, os.ErrNotExist) {
 		return "host profile: absent; host protections unproven"
 	}
 	if err != nil {
