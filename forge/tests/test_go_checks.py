@@ -123,6 +123,14 @@ def read_fixture(name):
     ("crap 12 > 0 (complexity 3, covered 0/7)", "crap 4 > 0 (complexity 4, covered 0/0)", "gm", 0, 1, "1 findings"),
     (("4.1", "4/4)"), ("4.1\nS.a  x  2   80.0%      2.0\nT.a  x  2   90.0%      2.0", "4/4)\nnew: x.go::3:a crap 2.032 > 0 (complexity 2, covered 8/10)\n"
      "new: x.go::9:a crap 2.004 > 0 (complexity 2, covered 9/10)"), "both", 0, 0, "0 findings"),
+    # rereview R6: a 0/0 and a 3/3 String, killing `t[2]` (TypeError) and `t[2] or 100.0` (file order pairs 3/3 with 0.0%)
+    (("4.1", "4/4)"), ("4.1\nS.String  x  1  100.0%  1.0\nT.String  x  1  0.0%  2.0", "4/4)\nnew: x.go::3:String crap 1 > 0 (complexity 1, covered 3/3)\n"
+     "new: x.go::9:String crap 1 > 0 (complexity 1, covered 0/0)"), "both", 0, 0, "0 findings"),
+    # rereview R7: equal Cov% 50.0 at one decimal, CRAP 142.4 listed before 142.6; killing the dropped -t[1] tie-break
+    (("4.1", "4/4)"), ("4.1\nS.b  x  30  50.0%  142.4\nT.b  x  30  50.0%  142.6", "4/4)\nnew: x.go::5:b crap 142.6351 > 0 (complexity 30, covered 2499/5000)\n"
+     "new: x.go::9:b crap 142.3651 > 0 (complexity 30, covered 2501/5000)"), "both", 0, 0, "0 findings"),
+    # rereview R8: 36/40 against 37/41, coverage delta 0.2439 with CRAP inside 0.05; kills COVER_TOLERANCE 0.5
+    ("90.2%", "90.0%", "c4", 0, 1, "Run:"),
     ("", "", "empty-c4", 0, 2, "parsed 0 crap4go and 4 go_metrics"),
     ("", "", "", 0, 0, "0 findings"),
     ("2  100.0%      2.0", "2   99.0%      2.0", "c4", 0, 1, "1 findings"),
