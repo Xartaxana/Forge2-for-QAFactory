@@ -18,6 +18,11 @@ arm.py collect --spec <launch.json> --out <dir>
   cache_write_1h} or `unmeasured: <why>`; the usage shape is the spec's `shape`, from arms.yaml, never a table here), harness_cost ({amount, currency} or unmeasured; a check, never the price), price (or
   from/to), currency, rate_rows, agree, label, finding (price.compute, at the run's start date), trace. Every unknown is
   `unmeasured: <why>`, never 0. Exit 2: run.json or the spec unreadable or of another run, nothing written. Draft t-9121 N1.
+arm.py launch --prepared <arm dir> [--dry-run]; arm.py answer --prepared <arm dir> --answer-file <file>
+  C0-4 launch from prepare.json (thin pass, t-10352PGG): the harness (`claude`, or the ARM_HARNESS command line) runs in the work clone
+  with the prompt on stdin, env = arm_env of the parent env (+ FACTORY_SAFE_COPY, FACTORY_TRUST_SHA256 for free+factory); reset-stand.sh is
+  written in the arm dir; raw stdout kept in <arm dir>/harness/; one run row (turns, tokens, harness_cost, env_dropped, trace, leak) in run.json.
+  --dry-run prints command, cwd and env names only. A second launch of the arm dir is refused; answer resumes the session with the file.
 arm.py prepare --project <project.yaml> --arm free|free+factory --run <id> [--seed <folder with patch.diff>] [--dry-run]
   C0-4 prepare, thin pass (plan 20261215 decision 6): clones every card source into <copies_root>/<run>/<arm>/<name>, writes
   prepare.json beside them; --dry-run prints the plan and makes nothing. Exit 0, or 2 refused (no clone left). The other five arms: refused.
@@ -29,6 +34,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -684,6 +690,9 @@ def install_factory(card, work, arm_dir, rec):
     if len(bins) != 1:
         raise Refuse("installed package holds %d factory executables, one expected" % len(bins))
     env = {**base_env, "FACTORY_SAFE_COPY": work, "FACTORY_TRUST_SHA256": digest}
+    # measured 15.12.2026: register --print says "no active profile" until START.md's probe has run
+    if sh([bins[0], "host_adapter", "probe", "--profile", card.get("profile") or "claude-code"], work, env)[0]:
+        raise Refuse("factory host_adapter probe refused")
     code, out = sh([bins[0], "host_adapter", "register", "--print"], work, env)
     place, line = parse_register(out if code == 0 else "")
     target = os.path.join(work, place)
@@ -746,6 +755,12 @@ def record_tail(card, clones, before, rec):
         raise Refuse("source changed during prepare")
 
 
+def stand_paths(card, base):
+    """What launch's reset-stand.sh needs from the card: the stand script (absolute) and root."""
+    script = card["stand"].get("script")
+    return {"stand_script": None if script in (None, "none") else os.path.abspath(os.path.join(base, script)), "stand_root": card["stand"].get("root")}
+
+
 def prepare(a):
     arm = a.arm
     if arm not in ARMS:
@@ -793,7 +808,7 @@ def prepare(a):
                           "cells": cells, "fingerprint": fp, "stand": "precheck skipped in a dry run", "made": "nothing"}, indent=1))
         return 0
     rec = {"run": a.run, "project": card.get("name"), "arm": arm, "mode": MODE, "stand": stand_row(card, base, stand_as), "stand_as": stand_as,
-           "skills_removed": [], "env_dropped": [], "sources": {s["name"]: {"path": s["path"], **before[s["name"]]} for s in card["sources"]}}
+           "skills_removed": [], "env_dropped": [], **stand_paths(card, base), "sources": {s["name"]: {"path": s["path"], **before[s["name"]]} for s in card["sources"]}}
     try:
         os.makedirs(arm_dir)
         clones = clone_sources(card, arm_dir, patch, rec)
@@ -831,6 +846,175 @@ def prepared_fields(spec):
             "stand_as": rec.get("stand_as"), "skills_removed": rec.get("skills_removed")}
 
 
+# --- launch --prepared / answer (C0-4 launch from a prepare record; thin pass, plan 20261215 decisions 1-5) ---
+HARNESS_ENV = "ARM_HARNESS"  # a command line (shlex) that stands for `claude`; the tests' fake harness, never set in a real run
+MCP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mybooks", "stand", "free-mcp-linux.json")
+ABS_PATH = re.compile(r"(?<![\w.:~/-])/(?:[\w.@+=-]+/?)+")
+HDIR = "harness"
+
+
+def prepared_record(arm_dir):
+    path = os.path.join(arm_dir, "prepare.json")
+    if not os.path.isfile(path):
+        raise Refuse("prepare.json %s: absent (launch takes a prepared arm dir)" % path)
+    rec = load_json(path, "prepare record")
+    for k in ("work", "fingerprint", "env_set", "stand_as"):
+        if k not in rec:
+            raise Refuse("prepare.json %s: no `%s` (prepared by an older arm.py)" % (path, k))
+    return rec
+
+
+def harness_argv(rec, resume=None):
+    head = shlex.split(os.environ.get(HARNESS_ENV, "")) or ["claude"]
+    tail = ["-p", "--model", rec["fingerprint"]["model"], "--output-format", "stream-json", "--verbose", "--mcp-config",
+            os.path.abspath(MCP), "--strict-mcp-config"]
+    return head + tail + (["--resume", resume] if resume else [])
+
+
+def harness_env(rec):
+    """arm_env of the parent env (it keeps the login variables), plus the two factory names for free+factory only."""
+    env, dropped = arm_env(os.environ)
+    if rec["env_set"]:
+        env.update(FACTORY_SAFE_COPY=rec["work"], FACTORY_TRUST_SHA256=rec.get("install_digest", ""))
+    return env, dropped
+
+
+def write_reset(arm_dir, rec):
+    """The script the prompt calls as `bash ../reset-stand.sh`; absent stand -> a script that says so and fails."""
+    if rec.get("stand_script") and rec.get("stand_root"):
+        body = "STAND_ROOT=%s exec bash %s seed %s\n" % (shlex.quote(rec["stand_root"]), shlex.quote(rec["stand_script"]), shlex.quote(rec["stand_as"]))
+    else:
+        body = "echo 'no stand in this arm' >&2; exit 1\n"
+    write(arm_dir, "reset-stand.sh", "#!/usr/bin/env bash\n" + body)
+
+
+def leaves(v):
+    if isinstance(v, str):
+        yield v
+    for x in (v.values() if isinstance(v, dict) else v if isinstance(v, list) else ()):
+        yield from leaves(x)
+
+
+def tool_inputs(raw):
+    """Every string of every tool_use input of a stream-json transcript."""
+    for line in raw.splitlines():
+        try:
+            doc = json.loads(line)
+        except ValueError:
+            continue
+        content = doc.get("message", {}).get("content") if isinstance(doc, dict) and isinstance(doc.get("message"), dict) else None
+        for block in content if isinstance(content, list) else []:
+            if isinstance(block, dict) and block.get("type") == "tool_use":
+                yield from leaves(block.get("input"))
+
+
+def leaks(raws, arm_dir):
+    """Absolute paths of the tool inputs lying outside the arm dir (the reset script call is relative, inside by name)."""
+    root = os.path.abspath(arm_dir)
+    found = {m.rstrip("/") for raw in raws for text in tool_inputs(raw) for m in ABS_PATH.findall(text)}
+    return sorted(p for p in found if p != root and not p.startswith(root + "/"))
+
+
+def result_of(raw):
+    """The last `result` line of a transcript, {} when there is none."""
+    out = {}
+    for line in raw.splitlines():
+        try:
+            doc = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(doc, dict) and doc.get("type") == "result":
+            out = doc
+    return out
+
+
+def usage_row(u):
+    names = (("in", "inputTokens"), ("out", "outputTokens"), ("cache_read", "cacheReadInputTokens"), ("cache_write", "cacheCreationInputTokens"))
+    return {k: u.get(v, 0) for k, v in names if isinstance(u, dict)}
+
+
+def add_models(total, models):
+    for m, u in (models if isinstance(models, dict) else {}).items():
+        row = total.setdefault(m, {})
+        for k, v in usage_row(u).items():
+            row[k] = row.get(k, 0) + v
+
+
+def run_row(arm_dir, rec, dropped):
+    """The one row of every segment run so far, rebuilt from the kept raw files and segments.json."""
+    segs = load_json(os.path.join(arm_dir, HDIR, "segments.json"), "segments")["segments"]
+    raws = [open(os.path.join(arm_dir, HDIR, s["raw"]), encoding="utf-8", errors="replace").read() for s in segs]
+    tokens, turns, cost = {}, 0, 0.0
+    for raw in raws:
+        res = result_of(raw)
+        add_models(tokens, res.get("modelUsage"))
+        turns += res.get("num_turns") if type(res.get("num_turns")) is int else 0
+        cost += res.get("total_cost_usd") if isinstance(res.get("total_cost_usd"), (int, float)) else 0.0
+    bad = [s for s in segs if s["code"] != 0]
+    row = {"run": rec["run"], "arm": rec["arm"], "mode": MODE, "fingerprint": rec["fingerprint"], "start": segs[0]["start"], "end": segs[-1]["end"],
+           "wall_s": round(sum(s["wall_s"] for s in segs), 3), "turns": turns, "tokens": drop_money(tokens),
+           "harness_cost": {"amount": round(cost, 6), "currency": "USD"}, "env_dropped": dropped,
+           "status": "measured" if not bad else "unmeasured: harness exit %s" % bad[0]["code"],
+           "trace": prepared_fields({"prepare": os.path.join(arm_dir, "prepare.json")})["trace"]}
+    found = leaks(raws, arm_dir)
+    row["leak"] = "leak: " + (", ".join(found) if found else "none")
+    return row
+
+
+def segment(arm_dir, rec, stdin_text, resume=None):
+    """Run the harness once (stdin = the text), keep its stdout raw as harness/raw-<n>.jsonl, append to segments.json."""
+    env, dropped = harness_env(rec)
+    seg_file = os.path.join(arm_dir, HDIR, "segments.json")
+    segs = load_json(seg_file, "segments")["segments"] if os.path.isfile(seg_file) else []
+    name = "raw-%d.jsonl" % len(segs)
+    start, t0 = now(), time.monotonic()
+    try:
+        done = subprocess.run(harness_argv(rec, resume), cwd=rec["work"], env=env, input=stdin_text.encode("utf-8"), stdout=subprocess.PIPE)
+        code, out = done.returncode, done.stdout.decode("utf-8", "replace")
+    except OSError as exc:
+        code, out = 127, ""
+        print("harness cannot start (%s)" % (exc.strerror or type(exc).__name__), file=sys.stderr)
+    write(os.path.join(arm_dir, HDIR), name, out)
+    segs.append({"raw": name, "code": code, "start": start, "end": now(), "wall_s": round(time.monotonic() - t0, 3), "session": result_of(out).get("session_id")})
+    write(os.path.join(arm_dir, HDIR), "segments.json", json.dumps({"segments": segs}, indent=1) + "\n")
+    row = run_row(arm_dir, rec, dropped)
+    write(arm_dir, "run.json", json.dumps(row, indent=1) + "\n")
+    print(json.dumps(row))
+    return 0
+
+
+def launch_prepared(a):
+    rec = prepared_record(a.prepared)
+    env, dropped = harness_env(rec)
+    if a.dry_run:
+        print(json.dumps({"command": harness_argv(rec), "cwd": rec["work"], "stdin": os.path.join(a.prepared, "prompt.md"),
+                          "env_names": sorted(env), "env_set": sorted(set(env) & set(ENV_KEEP)), "env_dropped": dropped}, indent=1))
+        return 0
+    try:
+        os.makedirs(os.path.join(a.prepared, HDIR))
+    except FileExistsError:
+        raise Refuse("arm dir %s was launched already: no second launch" % a.prepared)
+    write_reset(a.prepared, rec)
+    with open(os.path.join(a.prepared, "prompt.md"), encoding="utf-8") as fh:
+        return segment(a.prepared, rec, fh.read())
+
+
+def answer(a):
+    rec = prepared_record(a.prepared)
+    seg_file = os.path.join(a.prepared, HDIR, "segments.json")
+    if not os.path.isfile(seg_file):
+        raise Refuse("arm dir %s: not launched, nothing to answer" % a.prepared)
+    session_id = next((s["session"] for s in reversed(load_json(seg_file, "segments")["segments"]) if s["session"]), None)
+    if not session_id:
+        raise Refuse("arm dir %s: the transcript names no session to resume" % a.prepared)
+    try:
+        with open(a.answer_file, encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        raise Refuse("answer file %s: unreadable" % a.answer_file)
+    return segment(a.prepared, rec, text, resume=session_id)
+
+
 def compare_cli(a):
     prints = [fingerprint_of(p) for p in (a.a, a.b)]
     arms = [load_json(p, "run row").get("arm") for p in (a.a, a.b)]
@@ -850,9 +1034,12 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     la = sub.add_parser("launch")
-    for flag in ("--task", "--spec", "--out"):
-        la.add_argument(flag, required=True)
+    for flag in ("--task", "--spec", "--out", "--prepared"):
+        la.add_argument(flag)
     la.add_argument("--dry-run", action="store_true")
+    an = sub.add_parser("answer")
+    an.add_argument("--prepared", required=True)
+    an.add_argument("--answer-file", required=True)
     co = sub.add_parser("compare")
     co.add_argument("a")
     co.add_argument("b")
@@ -867,7 +1054,9 @@ def main(argv):
         cl.add_argument(flag, required=True)
     a = ap.parse_args(argv)
     try:
-        return {"launch": launch, "compare": compare_cli, "collect": collect, "prepare": prepare}[a.cmd](a)
+        if a.cmd == "launch" and not a.prepared and not (a.task and a.spec and a.out):
+            raise Refuse("launch takes --prepared <arm dir>, or --task, --spec and --out")
+        return {"launch": launch_prepared if a.cmd == "launch" and a.prepared else launch, "answer": answer, "compare": compare_cli, "collect": collect, "prepare": prepare}[a.cmd](a)
     except Refuse as exc:
         print("refused: %s" % exc)
         return 2

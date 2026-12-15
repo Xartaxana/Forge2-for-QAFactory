@@ -458,7 +458,8 @@ echo "$* GH_TOKEN=${GH_TOKEN-unset}" >> "$FAKE_LOG"
 case "$1 $2" in
   "install --digest") echo noise; echo DIGEST1 ;;
   "install --project") d="$3/.light-factory/factory/bin/linux-amd64"; mkdir -p "$d"; cp "$0" "$d/factory"; echo "follow .light-factory/factory/START.md" ;;
-  "host_adapter register") [ "$FACTORY_SAFE_COPY" = "$PWD" ] && [ -n "$FACTORY_TRUST_SHA256" ] && cat "$FAKE_REGISTER" ;;
+  "host_adapter probe") [ -n "$FAKE_FAIL_PROBE" ] && exit 1; echo "$4" > "$FAKE_LOG.probed" ;;
+  "host_adapter register") [ -f "$FAKE_LOG.probed" ] && [ "$FACTORY_SAFE_COPY" = "$PWD" ] && [ -n "$FACTORY_TRUST_SHA256" ] && cat "$FAKE_REGISTER" ;;
   "context --free") cat "$FAKE_CONTEXT" ;;
 esac
 """
@@ -668,3 +669,84 @@ def test_tree_sha_no_collision_and_knowledge_kept(world, tmp_path, monkeypatch):
     monkeypatch.setenv("FAKE_FAIL", "context")
     code, out = world(run="r2")
     assert code == 2 and "context --free failed" in out and not (world.tmp / "copies" / "r2" / "free+factory").exists()
+
+
+# --- arm.py launch --prepared / answer (t-10352PGG; plan 20261215 decisions 1-5). A fake harness script stands for claude; no stand, network or real harness.
+HARNESS = """import json, os, sys
+open(os.environ["FAKE_HLOG"], "a").write(json.dumps({"argv": sys.argv[1:], "cwd": os.getcwd(), "stdin": sys.stdin.read(),
+    "env": {k: os.environ.get(k) for k in ("GH_TOKEN", "FACTORY_SAFE_COPY", "FACTORY_TRUST_SHA256", "KEEP_ME")}}) + "\\n")
+print(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": c}} for c in json.loads(os.environ["FAKE_TOOLS"])]}}))
+print(json.dumps({"type": "result", "session_id": "S1", "num_turns": 3, "total_cost_usd": 0.5,
+    "modelUsage": {"m": {"inputTokens": 10, "outputTokens": 5, "cacheReadInputTokens": 1, "cacheCreationInputTokens": 2, "costUSD": 9}}}))
+"""
+
+
+@pytest.fixture
+def armrun(world, tmp_path, monkeypatch, capsys):
+    script = tmp_path / "fakeh.py"
+    script.write_text(HARNESS)
+    monkeypatch.setenv("ARM_HARNESS", "%s -B %s" % (sys.executable, script))
+    monkeypatch.setenv("FAKE_HLOG", str(tmp_path / "hlog"))
+    monkeypatch.setenv("FAKE_TOOLS", "[]")
+    monkeypatch.setenv("GH_TOKEN", "secret")
+    monkeypatch.setenv("KEEP_ME", "yes")
+
+    def go(arm_="free+factory", *flags):
+        assert world(arm_)[0] == 0
+        d = tmp_path / "copies" / "r1" / arm_
+        capsys.readouterr()
+        code = arm.main(["launch", "--prepared", str(d)] + list(flags))
+        out = capsys.readouterr().out
+        return d, code, out
+    go.log = lambda: [json.loads(l) for l in (tmp_path / "hlog").read_text().splitlines()]
+    return go
+
+
+def test_leak_line_names_every_outside_path_and_not_the_arm_dir(armrun, monkeypatch):
+    # expected from: plan decision 5 (outside paths listed, else `leak: none`) and the Lead's edge (the reset call excepted)
+    monkeypatch.setenv("FAKE_TOOLS", json.dumps(["cat /etc/passwd && bash ../reset-stand.sh", "curl http://localhost:3001/api/x"]))
+    d, code, out = armrun("free")
+    assert code == 0 and json.loads(out)["leak"] == "leak: /etc/passwd"
+    assert arm.leaks(['{"message":{"content":[{"type":"tool_use","input":{"command":"ls %s/tests"}}]}}' % d], str(d)) == []
+
+
+def test_launch_env_cwd_command_row_and_reset(armrun, monkeypatch):
+    # expected from: the dispatch edges (cwd = work clone, arm_env + the two FACTORY_ vars for free+factory only, raw kept, row fields, reset script)
+    d, code, out = armrun()
+    row, call = json.loads(out), armrun.log()[0]
+    rec = json.loads((d / "prepare.json").read_text())
+    assert call["cwd"] == rec["work"] and call["stdin"] == (d / "prompt.md").read_text() and "--strict-mcp-config" in call["argv"]
+    assert call["argv"][call["argv"].index("--model") + 1] == "m" and call["argv"][call["argv"].index("--mcp-config") + 1].endswith("free-mcp-linux.json")
+    assert call["env"] == {"GH_TOKEN": None, "FACTORY_SAFE_COPY": rec["work"], "FACTORY_TRUST_SHA256": "DIGEST1", "KEEP_ME": "yes"}
+    assert (row["turns"], "GH_TOKEN" in row["env_dropped"], row["trace"], row["status"], row["leak"]) == (3, True, "source unchanged", "measured", "leak: none")
+    assert row["tokens"] == {"m": {"in": 10, "out": 5, "cache_read": 1, "cache_write": 2}} and row["harness_cost"] == {"amount": 0.5, "currency": "USD"} and row["wall_s"] >= 0
+    assert (d / "harness" / "raw-0.jsonl").read_text().count("\n") == 2 and (d / "run.json").is_file()
+    assert "seed free" in (d / "reset-stand.sh").read_text() and "stand.sh" in (d / "reset-stand.sh").read_text()
+    free, _, _ = armrun("free")
+    assert armrun.log()[1]["env"]["FACTORY_SAFE_COPY"] is None
+
+
+def test_launch_refusals_dry_run_and_answer(armrun, world, capsys, tmp_path):
+    # expected from: dispatch edges (missing prepare.json and a second launch refused; answer resumes the session; --dry-run prints command, cwd, env names)
+    assert world("free")[0] == 0
+    d = tmp_path / "copies" / "r1" / "free"
+    assert arm.main(["launch", "--prepared", str(d), "--dry-run"]) == 0
+    dry = json.loads(capsys.readouterr().out)
+    assert dry["cwd"].endswith("/free/tests") and "KEEP_ME" in dry["env_names"] and "GH_TOKEN" not in dry["env_names"] and dry["command"][-1] != "x"
+    assert not (d / "reset-stand.sh").exists() and not (d / "harness").exists()
+    assert arm.main(["launch", "--prepared", str(d)]) == 0 and arm.main(["launch", "--prepared", str(d)]) == 2
+    assert "no second launch" in capsys.readouterr().out.splitlines()[-1]
+    (tmp_path / "ans.md").write_text("the answer")
+    assert arm.main(["answer", "--prepared", str(d), "--answer-file", str(tmp_path / "ans.md")]) == 0
+    call = armrun.log()[-1]
+    assert call["argv"][-2:] == ["--resume", "S1"] and call["stdin"] == "the answer" and (d / "harness" / "raw-1.jsonl").is_file()
+    (d / "prepare.json").unlink()
+    assert arm.main(["launch", "--prepared", str(d)]) == 2 and "absent" in capsys.readouterr().out
+
+
+def test_probe_runs_before_register_and_a_failing_probe_refuses(world, monkeypatch):
+    # expected from: the Lead's measurement 15.12.2026 (register --print has no profile until `host_adapter probe --profile <id>` ran)
+    assert world()[0] == 0 and (world.tmp / "log.probed").read_text().strip() == "claude-code"
+    monkeypatch.setenv("FAKE_FAIL_PROBE", "1")
+    code, out = world(run="r2")
+    assert code == 2 and "host_adapter probe refused" in out and not (world.tmp / "copies" / "r2" / "free+factory").exists()
