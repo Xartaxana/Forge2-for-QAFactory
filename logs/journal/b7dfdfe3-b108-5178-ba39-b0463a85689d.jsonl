@@ -375,3 +375,6 @@
 {"ts": "2026-12-15T12:17:44Z", "task": "t-10323PGG", "event": "dispatch", "by": "lead", "note": "role:builder handle:ae802a15311ad679a"}
 {"ts": "2026-12-15T12:17:48Z", "task": "t-10323PGG", "event": "escalated", "by": "lead", "note": "lead: two rejects on the builder tier (attempt 2 blocker N1); fix round 3 runs on the Lead model, handle ae802a15311ad679a"}
 {"ts": "2026-12-15T12:18:31Z", "task": "t-10322PGG", "event": "return", "by": "lead", "note": "fix round 3 hand-back: 08774cf2; aeb re-review N1 fixed, red-before shown"}
+{"ts": "2026-12-15T12:20:54Z", "task": "t-10323PGG", "event": "return", "by": "lead", "note": "fix round 3 hand-back (Lead model): 508518d7; cd re-review N1-N5 fixed, N1 and N4 mutants killed"}
+{"ts": "2026-12-15T12:23:39Z", "task": "t-10329PGG", "event": "prepare", "by": "lead", "note": "prepared: critic t-10329PGG", "issued": true, "role": "critic", "dod": "`verdict file: overall fit, fit_with_fixes or blocker; one line per named finding; new findings with severity, file::symbol and smallest fix; a trail; about 800 words`"}
+{"ts": "2026-12-15T12:23:48Z", "task": "t-10329PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:a15f0da2e2e76f383 reviewed:020dca16188bacd214bd46b37434490e52867d0a"}
