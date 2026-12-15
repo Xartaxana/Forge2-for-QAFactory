@@ -161,7 +161,18 @@ Ask these of your own result before you pass it on, whatever asked for the work;
 
 A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
 
-Not generated yet: the rules your work is checked against will be listed here.
+Where your work has a critic, it also reads your work against these:
+
+- an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
+- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- answer each How checked criterion, weighed or rejected, in the critic's note
+- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- a file that will not open is never guessed and never approved
+- quote, do not paraphrase: a return that cannot quote the line has not located the defect
+- each technique a plan uses names its occasion in the story, and a case or test that adds a technique its check did not name names its own; a technique with no occasion, or a list of techniques covered for its own sake, is a finding
+- a boundary check stands on an ordered range only, with the values just below, at and just above each edge it takes; an edge copied from the text with no look for the product's own limits is a note
+- each invalid value is tried on its own, every other input valid; two invalid values in one attempt is a finding
+- the decision-table columns the plan left out are named
 
 ## Examples
 

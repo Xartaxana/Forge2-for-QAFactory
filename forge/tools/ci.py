@@ -30,6 +30,15 @@ class Refuse(Exception):
     """The list cannot be judged: exit 2 with the message."""
 
 
+def check_fields(r, i, where):
+    if not isinstance(r, dict) or set(r) - {"local", "runner"} != FIELDS:
+        raise Refuse("%s: row %d must hold exactly %s (and optionally local, runner)" % (where, i, ", ".join(sorted(FIELDS))))
+    if not isinstance(r.get("local", True), bool):
+        raise Refuse("%s: row %s local must be a JSON boolean" % (where, r["id"]))
+    if r.get("runner", "ubuntu-latest") not in ("ubuntu-latest", "windows-latest"):
+        raise Refuse("%s: row %s has an unsupported runner" % (where, r["id"]))
+
+
 def parse_rows(text, where):
     try:
         rows = json.loads(text)
@@ -39,11 +48,8 @@ def parse_rows(text, where):
         raise Refuse("%s: must be one JSON array of rows" % where)
     seen = set()
     for i, r in enumerate(rows):
-        if not isinstance(r, dict) or set(r) - {"local"} != FIELDS:
-            raise Refuse("%s: row %d must hold exactly %s (and optionally local)" % (where, i, ", ".join(sorted(FIELDS))))
+        check_fields(r, i, where)
         name = r["id"]
-        if not isinstance(r.get("local", True), bool):
-            raise Refuse("%s: row %s local must be a JSON boolean" % (where, name))
         if not isinstance(name, str) or not name:
             raise Refuse("%s: row %d has no id" % (where, i))
         if not ID_RE.fullmatch(name):
@@ -165,8 +171,8 @@ def run_all(rows, base, head, only=None):
 
 
 def matrix(rows, base, head, gh_path=None):
-    """Ids only: tokens are filled and exit 3 is judged in run_all, on Actions as locally."""
-    include = [{"id": r["id"]} for r in rows if r["state"] == "built"]
+    """Only the id and optional hosted runner reach the workflow, never a command."""
+    include = [{k: r[k] for k in ("id", "runner") if k in r} for r in rows if r["state"] == "built"]
     line, ids = not_built_line(rows)
     print(json.dumps({"count": len(include), "include": include, "not_built": ids}))
     if gh_path:

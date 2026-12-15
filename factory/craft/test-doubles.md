@@ -72,7 +72,18 @@ Ask these of your own result before you pass it on, whatever asked for the work;
 
 A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
 
-Not generated yet: the rules your work is checked against will be listed here.
+Where your work has a critic, it also reads your work against these:
+
+- an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
+- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- answer each How checked criterion, weighed or rejected, in the critic's note
+- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- a file that will not open is never guessed and never approved
+- quote, do not paraphrase: a return that cannot quote the line has not located the defect
+- each substituted side gives the reason the real side could not serve and the kind of double; a side the work leans on keeps a check without the double or is said unchecked
+- a double that answers an unknown request with success, stands in for the product or the unit under test, mocks a library's own types, or whose changed answer leaves its check green is a finding
+- every answer a double gives names its source; a recording carries its date and no secret or personal data
+- each result says which side was real, substituted or absent; a result seen only on a double and reported as the real side's is a finding
 
 ## Examples
 

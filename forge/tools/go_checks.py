@@ -1,0 +1,291 @@
+# card: C1-9
+"""C1-9 Go quality gates. Exit 0 green, 1 finding, 2 cannot judge."""
+import argparse
+import collections
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+import ratchets
+
+# Third column: the folders the check judges. The forge's own Go tool is its own module and
+# escaped every gate but cognitive (g5 F5, rereview R2); dead stays factory only, its arg is ./cmd/factory.
+OWN = "forge/tools/go_metrics"
+ANALYZERS = {
+    "dead": ("golang.org/x/tools/cmd/deadcode@v0.54.0", ["-test", "./cmd/factory"], ("factory",)),
+    "staticcheck": ("honnef.co/go/tools/cmd/staticcheck@v0.8.2", ["./..."], ("factory", OWN)),
+    "errcheck": ("github.com/kisielk/errcheck@v1.30.0", ["-blank", "./..."], ("factory", OWN)),
+    "clone": ("github.com/mibk/dupl@v1.1.0", ["-plumbing", "-t", "100", "."], ("factory", OWN)),
+    "cognitive": ("github.com/uudashr/gocognit/cmd/gocognit@v1.3.0", [], ("factory", OWN)),
+}
+GO = {
+    "vet": ["vet", "./..."],
+    "test": ["test", "-cover", "./..."],
+    "windows": ["test", "./..."],
+    "race": ["test", "-race", "./..."],
+    "fuzz": ["test", "-run", "^$", "-fuzz", "^FuzzRenderPage$", "-fuzztime", "10s", "./tools/pages_check"],
+}
+
+
+def module_findings(root):
+    mod = ratchets.text_file(root, "factory/go.mod")
+    findings = ["factory/go.mod: forbidden directive " + line.strip() for line in mod.splitlines()
+                if re.match(r"^\s*(require|replace|exclude)(?:\s|\()", line)]
+    if os.path.exists(os.path.join(root, "factory", "go.sum")):
+        findings.append("factory/go.sum: remove third-party dependencies")
+    return findings
+
+
+def go_env(**extra):
+    # An inherited GOFLAGS such as -run=^NONE$ turns failing tests green (critic F1); GOENV=off closes the
+    # same door through the go env file (rereview R1); one builder, no env=None.
+    return dict(os.environ, GOFLAGS="", GOENV="off", GOWORK="off", **extra)
+
+
+def execute(command, factory, **extra):
+    try:
+        return subprocess.run(command, cwd=factory, capture_output=True, text=True, errors="replace", env=go_env(**extra))
+    except OSError as exc:
+        raise ratchets.Refuse("cannot run %s: %s" % (command[0], exc))
+
+
+def format_findings(root, factory):
+    files = [os.path.relpath(os.path.join(root, f), factory) for f in ratchets.files_of(root, ("factory/**/*.go",))]
+    if not files:
+        return []
+    proc = execute(["gofmt", "-l"] + files, factory)
+    lines = (proc.stdout + proc.stderr).splitlines()
+    if proc.returncode:
+        raise ratchets.Refuse("gofmt failed: " + " ".join(lines))
+    return ["factory/%s: run gofmt -w factory/%s" % (line, line) for line in lines]
+
+
+def require_success(command, folder, **extra):
+    proc = execute(command, folder, **extra)
+    if proc.returncode:
+        raise ratchets.Refuse("%s failed: %s" % (" ".join(command), proc.stdout + proc.stderr))
+    return proc.stdout
+
+
+def cognitive_args(root):
+    rel = "forge/budgets.json"
+    data = ratchets.read_json(os.path.join(root, rel), rel)
+    try:
+        row = data["rows"]["go_cognitive"]
+        limit = row["ceiling"]
+        if row["unit"] == "limit" and type(limit) is int and limit >= 0:
+            return ["-test=false", "-exact-recursion", "-over", str(limit), "."]
+    except (KeyError, TypeError):
+        pass
+    raise ratchets.Refuse("go_cognitive requires an integer limit >= 0")
+
+
+def control(check, command):
+    # Critic F10: the same executable and args must go red on a seeded defect, or "0 findings" proves nothing.
+    seeded = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "fixtures", "go_control")
+    proc = execute(command, seeded)
+    if check + ".go" not in proc.stdout + proc.stderr:
+        raise ratchets.Refuse("positive control of %s did not fire: %s" % (check, (proc.stdout + proc.stderr).strip()))
+
+
+def exe(path):
+    # One place for the Windows suffix of install and build_metrics (rereview R1).
+    return path + (".exe" if os.name == "nt" else "")
+
+
+def install(package, folder):
+    # One install form for analyze and crap4go: outside the product module.
+    require_success(["go", "install", package], folder, GOBIN=folder)
+    return exe(os.path.join(folder, package.rsplit("/", 1)[1].split("@")[0]))
+
+
+def build_metrics(helper, folder):
+    binary = exe(os.path.join(folder, "metrics"))
+    require_success(["go", "build", "-o", binary, "."], helper)
+    return binary
+
+
+def analyze(check, root):
+    package, args, names = ANALYZERS[check]
+    if check == "cognitive":
+        args = cognitive_args(root)
+    folders = [(n, os.path.join(root, n)) for n in names]
+    for label, where in folders:
+        if not os.path.isdir(where):
+            raise ratchets.Refuse("%s absent" % label)
+    out = []
+    with tempfile.TemporaryDirectory() as folder:
+        executable = install(package, folder)
+        name = os.path.basename(executable)
+        control(check, [executable] + args)
+        for label, where in folders:
+            proc = execute([executable] + args, where)
+            lines = (proc.stdout + proc.stderr).splitlines()
+            if proc.returncode and not lines:
+                raise ratchets.Refuse("%s exited %d without a report in %s" % (name, proc.returncode, label))
+            out += ["%s: %s" % (label, x) for x in lines] if len(folders) > 1 else lines
+    # deadcode and dupl exit zero even for findings.
+    return out, []
+
+
+def metrics(root, factory):
+    helper = os.path.join(root, OWN)
+    budgets = os.path.join(root, "forge", "budgets.json")
+    ratchets.read_json(budgets, "forge/budgets.json")
+    with tempfile.TemporaryDirectory() as folder:
+        profile = os.path.join(folder, "cover.out")
+        require_success(["go", "test", "."], helper)
+        binary = build_metrics(helper, folder)
+        require_success(["go", "test", "-coverprofile=" + profile, "./..."], factory)
+        proc = execute([binary, "-profile", profile, "-budgets", budgets], factory)
+    if proc.returncode not in (0, 1) or not proc.stdout.startswith("go-crap: "):
+        raise ratchets.Refuse("invalid metrics result: " + proc.stdout + proc.stderr)
+    print(proc.stdout, end="")
+    return proc.returncode
+
+
+# W-566PGG, W-567PGG: crap4go is a standing cross-check of go_metrics; its own threshold is never the gate.
+CRAP4GO = "github.com/unclebob/crap4go/cmd/crap4go@v0.0.0-20260521190544-bee16dbdadb4"
+CRAP_TOLERANCE = 0.05  # crap4go prints one decimal; go_metrics prints twelve digits
+COVER_TOLERANCE = 0.05  # percentage points: crap4go prints Cov% with one decimal
+C4_ROW = re.compile(r"^(\S+)\s+\S+\s+(\d+)\s+([\d.]+)%\s+([\d.]+)$")
+GM_ROW = re.compile(r"::(?:\d+:)?(\S+) crap ([\d.]+) > 0 \(complexity (\d+), covered (\d+)/(\d+)\)")
+
+
+def scores(rows):
+    # Joined by the bare name: go_metrics prints a method as LINE:name with no receiver (measured 15.12.2026),
+    # crap4go prints Recv.name; a name in several files or receivers is one multiset of (complexity, CRAP, coverage %).
+    table = collections.defaultdict(list)
+    for name, *triple in rows:
+        table[name.rsplit(".", 1)[-1]].append(tuple(triple))
+    # Rereview R3: crap4go rounds CRAP to one decimal, so a tie fell through to coverage in reverse order; at one
+    # complexity CRAP falls as coverage rises, so (complexity, coverage, -CRAP) orders both tools alike.
+    return {name: sorted(rows, key=lambda t: (t[0], t[2] or 0.0, -t[1])) for name, rows in table.items()}
+
+
+def gm_triple(m):
+    # No statements (0/0): crap4go scores 0 % (coverage.go CoverageForRange), go_metrics 100 % (score()); by the
+    # Lead's ruling on rereview R2 such a function is compared on complexity only, so its coverage is None.
+    covered, total = int(m[4]), int(m[5])
+    return m[1], int(m[3]), float(m[2]), 100.0 * covered / total if total else None
+
+
+def differs(x, y):
+    # y is go_metrics' record; a None coverage (0/0) is judged on complexity alone.
+    return x[0] != y[0] or y[2] is not None and (
+        abs(x[1] - y[1]) > CRAP_TOLERANCE + 1e-9 or abs(x[2] - y[2]) > COVER_TOLERANCE + 1e-9)
+
+
+def cross_findings(c4_text, gm_text):
+    c4 = scores((m[1], int(m[2]), float(m[4]), float(m[3])) for m in map(C4_ROW.match, map(str.strip, c4_text.splitlines())) if m)
+    gm = scores(map(gm_triple, filter(None, map(GM_ROW.search, gm_text.splitlines()))))
+    if not c4 or not gm:
+        raise ratchets.Refuse("crap4go cross-check parsed %d crap4go and %d go_metrics functions" % (len(c4), len(gm)))
+    out = []
+    for name in sorted(set(c4) | set(gm)):
+        a, b = c4.get(name, []), gm.get(name, [])
+        # Measured 15.12.2026 on factory/: crap4go lists every function (31 of 31), so a name in one list only is a finding either way.
+        if len(a) != len(b) or any(map(differs, a, b)):
+            out.append("%s: crap4go %s, go_metrics %s (complexity, CRAP, coverage %%)" % (name, a or "absent", b or "absent"))
+    return out
+
+
+def zeroed_budgets(path):
+    # A budgets.json that cannot be read as the two rows is "cannot judge" with the key named, as cognitive_args does.
+    data = ratchets.read_json(path, "forge/budgets.json")
+    for key in ("crap_limit", "go_cyclomatic"):
+        try:
+            row = data["rows"][key]
+            ok = type(row["ceiling"]) is int
+        except (KeyError, TypeError):
+            ok = False
+        if not ok:
+            raise ratchets.Refuse("forge/budgets.json: rows.%s.ceiling must be an integer" % key)
+        row["ceiling"] = 0  # every function is listed as a finding with its scores
+    return data
+
+
+def crap4go_findings(root, factory):
+    helper = os.path.join(root, OWN)
+    budgets = os.path.join(root, "forge", "budgets.json")
+    rows = zeroed_budgets(budgets)
+    with tempfile.TemporaryDirectory() as folder:
+        work = os.path.join(folder, "factory")  # crap4go writes target/coverage into its working folder
+        shutil.copytree(factory, work)
+        zero = os.path.join(folder, "budgets0.json")
+        with open(zero, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(rows))
+        crap4go = install(CRAP4GO, folder)
+        binary = build_metrics(helper, folder)
+        c4 = execute([crap4go], work)
+        if c4.returncode:
+            raise ratchets.Refuse("crap4go exited %d: %s" % (c4.returncode, c4.stdout + c4.stderr))
+        gm = execute([binary, "-profile", os.path.join(work, "target", "coverage", "coverage.out"), "-budgets", zero], work)
+    if gm.returncode not in (0, 1):
+        raise ratchets.Refuse("go_metrics exited %d: %s" % (gm.returncode, gm.stdout + gm.stderr))
+    return cross_findings(c4.stdout, gm.stdout)
+
+
+def tool_result(check, factory):
+    if check == "windows" and sys.platform != "win32":
+        raise ratchets.Refuse("native Windows required")
+    if check == "fuzz":
+        names = require_success(["go", "test", "-list", "^FuzzRenderPage$", "./tools/pages_check"], factory)
+        if "FuzzRenderPage" not in names.splitlines():
+            raise ratchets.Refuse("FuzzRenderPage missing")
+    command = ["go"] + GO[check]
+    proc = execute(command, factory)
+    lines = (proc.stdout + proc.stderr).splitlines()
+    if proc.returncode:
+        return lines or ["%s failed (exit %d)" % (" ".join(command), proc.returncode)], []
+    return [], lines
+
+
+def findings_for(check, root, factory):
+    if check == "mod":
+        return module_findings(root), []
+    if check == "fmt":
+        return format_findings(root, factory), []
+    if check in ANALYZERS:
+        return analyze(check, root)
+    return tool_result(check, factory)
+
+
+def report(check, findings, coverage):
+    print("%s: %d findings" % (check, len(findings)))
+    for line in coverage:
+        print(line)
+    for index, finding in enumerate(findings, 1):
+        print(ratchets.finding("go-%s::%d" % (check, index), finding))
+    return bool(findings)
+
+
+def run(argv):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("check", choices=("fmt", "mod", "crap", "crap4go", *GO, *ANALYZERS))
+    ap.add_argument("--root", default=ratchets.ROOT)
+    a = ap.parse_args(argv)
+    root = os.path.abspath(a.root)
+    factory = os.path.join(root, "factory")
+    if not os.path.isfile(os.path.join(factory, "go.mod")):
+        raise ratchets.Refuse("factory/go.mod absent")
+    if not shutil.which("go"):
+        raise ratchets.Refuse("go absent; install the Go toolchain")
+    if a.check == "crap":
+        return metrics(root, factory)
+    if a.check == "crap4go":
+        return report("crap4go", crap4go_findings(root, factory), [])
+    findings, coverage = findings_for(a.check, root, factory)
+    return report(a.check, findings, coverage)
+
+
+def main(argv):
+    return ratchets.guarded(run, argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
