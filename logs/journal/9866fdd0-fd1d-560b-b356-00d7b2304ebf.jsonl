@@ -89,3 +89,4 @@
 {"ts": "2026-12-15T17:25:01Z", "task": "t-10328WAS", "event": "dispatch", "by": "lead", "note": "role:designer handle:a2973909a7b5ea71a node: L-458WAS"}
 {"ts": "2026-12-15T17:25:01Z", "task": "t-10331WAS", "event": "dispatch", "by": "lead", "note": "role:designer handle:a012f5801bda89d22 node: L-462WAS"}
 {"ts": "2026-12-15T17:25:01Z", "task": "t-10330WAS", "event": "dispatch", "by": "lead", "note": "role:designer handle:a4a2d73a81d5aba7b node: L-463WAS"}
+{"ts": "2026-12-15T17:35:13Z", "task": "t-10327WAS", "event": "return", "by": "lead", "note": "designer: draft forge/specs/20261215-cal2-L-457WAS-draft.md, node A1, forks F1 F2, gate choice C1"}
