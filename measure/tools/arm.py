@@ -18,6 +18,10 @@ arm.py collect --spec <launch.json> --out <dir>
   cache_write_1h} or `unmeasured: <why>`; the usage shape is the spec's `shape`, from arms.yaml, never a table here), harness_cost ({amount, currency} or unmeasured; a check, never the price), price (or
   from/to), currency, rate_rows, agree, label, finding (price.compute, at the run's start date), trace. Every unknown is
   `unmeasured: <why>`, never 0. Exit 2: run.json or the spec unreadable or of another run, nothing written. Draft t-9121 N1.
+arm.py prepare --project <project.yaml> --arm free|free+factory --run <id> [--seed <folder with patch.diff>] [--dry-run]
+  C0-4 prepare, thin pass (plan 20261215 decision 6): clones every card source into <copies_root>/<run>/<arm>/<name>, writes
+  prepare.json beside them; --dry-run prints the plan and makes nothing. Exit 0, or 2 refused (no clone left). The other five arms: refused.
+  A spec holding `prepare` (the record path) makes collect re-read the sources and name `trace: source changed`.
 """
 import argparse
 import datetime
@@ -25,6 +29,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -40,6 +45,18 @@ MAX_MODELS = 8
 RUN_KEYS = ("run", "arm", "mode", "fingerprint", "start", "end", "wall_s", "status")
 START = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", re.ASCII)
 SPEEDS = ("standard", "fast")
+NOT_BUILT = "not built (thin pass)"
+ENTRY_MARK = "(light-factory entry)"  # the end of the entry line register --print prints (measured 15.12.2026)
+PKG = ".light-factory"
+# plan decision 4 names these three; a wider regex dropped GIT_CONFIG_KEY_n and broke git (t-10350PGG review F1)
+SECRETISH = ("GH_TOKEN", "GITHUB_TOKEN", "CLOUDSDK_AUTH_ACCESS_TOKEN")
+ENV_KEEP = ("FACTORY_SAFE_COPY", "FACTORY_TRUST_SHA256")
+FENCE, COMMON = "```text", "Project knowledge: verify observations"  # the cut of `context --free` (spec F4)
+CELLS = ("prompt", "package", "entry_line", "skills", "knowledge", "path")
+# spec 20261212-c04-new-arms-spec section 2; the two rows of the thin pass, the rest wait (plan decision 6)
+# stand_as is a column of the table but no fingerprint cell: both thin-pass arms run on the stand row `free` (AR-1 default)
+ARMS = {"free": {**dict(zip(CELLS, ("free", "none", "none", "n/a", "none", "free"))), "stand_as": "free"},
+        "free+factory": {**dict(zip(CELLS, ("free", "installed", "placed", "kept", "given", "free"))), "stand_as": "free"}}
 TRACE = "unchecked: no prepare record (C0-4 prepare owes the source re-read, after C0-2/C0-3)"
 ABSENT = object()
 # the harness usage shape is DATA (measure/seeded/arms.yaml `shapes`, copied into the spec by seeded.py, D-20 Q3 (b));
@@ -490,7 +507,7 @@ def collect_row(spec, out_dir, rates=None):
         row.update(dict.fromkeys(("tokens", "harness_cost", "price"), why))
     else:
         row.update(measured_fields(spec, run, doc, rates or price.RATES))
-    return {**row, "trace": TRACE}
+    return {**row, "trace": TRACE, **prepared_fields(spec)}
 
 
 def collect(a):
@@ -517,9 +534,314 @@ def collect(a):
     return 0
 
 
+# --- prepare (C0-4, thin pass: arms `free` and `free+factory`) ---
+def git(args, cwd, env=None):
+    done = subprocess.run(["git", "-c", "user.name=prepare", "-c", "user.email=prepare@local"] + args, cwd=cwd,
+                          capture_output=True, stdin=subprocess.DEVNULL, env=env)
+    return done.returncode, done.stdout.decode("utf-8", "replace")
+
+
+def sh(argv, cwd, env=None):
+    """(code, stdout) of a tool run; a tool that cannot start is a refusal naming it, never a traceback."""
+    try:
+        done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=env)
+    except OSError as exc:
+        raise Refuse("%s: cannot start (%s)" % (argv[0], exc.strerror or type(exc).__name__))
+    return done.returncode, done.stdout.decode("utf-8", "replace")
+
+
+def tree_sha(path):
+    """sha256 of a folder or file by sorted relative names and bytes (a link by its target), the one tree hash."""
+    if os.path.isfile(path):
+        with open(path, "rb") as fh:
+            return sha(fh.read())
+    h = hashlib.sha256()
+    for root, dirs, files in os.walk(path):
+        dirs.sort()
+        for f in sorted(files + [d for d in dirs if os.path.islink(os.path.join(root, d))]):
+            full = os.path.join(root, f)
+            if os.path.islink(full):
+                data = os.readlink(full).encode()
+            else:
+                with open(full, "rb") as fh:
+                    data = fh.read()
+            # name, NUL, digest of the bytes: the form of seeded.py::digest; raw bytes after a name let two trees collide (review F6)
+            h.update(os.path.relpath(full, path).encode() + b"\0" + hashlib.sha256(data).digest())
+    return h.hexdigest()
+
+
+def arm_env(environ):
+    """(env, dropped names): exactly the names of SECRETISH are dropped (plan decision 4), every other variable passes."""
+    keep = {k: v for k, v in environ.items() if k not in SECRETISH}
+    return keep, sorted(set(environ) - set(keep))
+
+
+def load_card(path):
+    import yaml
+    try:
+        with open(path, encoding="utf-8") as fh:
+            card = yaml.safe_load(fh)
+    except (OSError, ValueError, yaml.YAMLError):
+        raise Refuse("project card %s: absent or not YAML" % path)
+    if not isinstance(card, dict):
+        raise Refuse("project card %s: not a map" % path)
+    for f in ("sources", "work", "copies_root", "model", "prompt_template", "answers_dir", "stand"):
+        if card.get(f) in (None, "unknown", "", []):
+            raise Refuse("project card %s: field `%s` absent or unknown" % (path, f))
+    if card["stand"] == "none":  # the card's legal value for no stand
+        card["stand"] = {"script": "none"}
+    if not isinstance(card["stand"], dict):
+        raise Refuse("project card %s: `stand` must be a map or `none`" % path)
+    srcs = card["sources"]
+    if not (isinstance(srcs, list) and all(isinstance(s, dict) and s.get("name") and s.get("path") for s in srcs)):
+        raise Refuse("project card %s: `sources` must be a list of {name, path}" % path)
+    names = [s["name"] for s in srcs]
+    for f in ("work", "seed_target"):
+        if card.get(f, card["work"]) not in names:
+            raise Refuse("project card %s: `%s` names no source" % (path, f))
+    return card
+
+
+def source_state(path):
+    code, head = git(["rev-parse", "HEAD"], path)
+    if code:
+        raise Refuse("source %s: not a git repository" % path)
+    return {"head": head.strip(), "status": git(["status", "--porcelain"], path)[1]}
+
+
+def holds_entry(path):
+    return git(["grep", "-F", "-l", "--", ENTRY_MARK], path)[0] == 0
+
+
+def cut_block(text, rows):
+    """The knowledge block of `context --free`: from the fence line up to, not including, the common line (spec F4)."""
+    lines = text.splitlines()
+    fences = [i for i, l in enumerate(lines) if l == FENCE]
+    if not fences and not rows:
+        return b""
+    if len(fences) != 1:
+        raise Refuse("context --free print has %d fence lines `%s`, one expected" % (len(fences), FENCE))
+    ends = [i for i, l in enumerate(lines) if i > fences[0] and l.startswith(COMMON)]
+    if not ends:
+        raise Refuse("context --free print has no common knowledge line after the fence")
+    return ("\n".join(lines[fences[0]:ends[0]]) + "\n").encode("utf-8")
+
+
+def parse_register(text):
+    place = [l.split(":", 1)[1].strip() for l in text.splitlines() if l.startswith("entry place:")]
+    lines = [l for l in text.splitlines() if l.rstrip().endswith(ENTRY_MARK)]
+    if len(place) != 1 or len(lines) != 1 or place[0] in ("", "unknown") or os.path.isabs(place[0]) or ".." in place[0].split("/"):
+        raise Refuse("register --print gave no usable entry line or place: run the profile step of START.md in the source project, then `prepare` again")
+    return place[0], lines[0].strip()
+
+
+def fold(clone):
+    """The prepare's additions go into the clone's HEAD commit (no extra commit, clean status), as the seed does."""
+    if git(["status", "--porcelain"], clone)[1].strip():
+        git(["add", "-A"], clone)
+        if git(["commit", "--amend", "--no-edit", "-q"], clone)[0]:
+            raise Refuse("clone %s: cannot fold" % clone)
+
+
+def stand_row(card, base, stand_as):
+    script = card["stand"].get("script")
+    if script in (None, "none"):
+        return "none"
+    code, out = sh(["bash", os.path.join(base, script), "status"], base)
+    row = [l for l in out.splitlines() if l.startswith("arm %s " % stand_as) and '"status":"ok"' in l]
+    if code or not row:
+        raise Refuse("stand precheck: no healthy `arm %s` row from %s status" % (stand_as, script))
+    return row[0]
+
+
+def fill_prompt(card, base):
+    try:
+        with open(os.path.join(base, card["prompt_template"]), encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        raise Refuse("prompt template %s: unreadable" % card["prompt_template"])
+    parts = text.split("=====")
+    text = parts[1] if len(parts) >= 3 else text  # the text between the two ===== lines goes to the agent verbatim
+    for k, v in (card.get("prompt_values") or {}).items():
+        text = text.replace(k, str(v))
+    return text
+
+
+def install_factory(card, work, arm_dir, rec):
+    """free+factory: install, the entry line into the entry place, knowledge rows by `add`; returns the cells.
+    Every factory run here gets the filtered env (plan decision 4); `env_dropped` names what that env really lost."""
+    exe = card["factory"]
+    base_env, rec["env_dropped"] = arm_env(os.environ)
+    code, out = sh([exe, "install", "--digest"], work, base_env)
+    digest = out.strip().splitlines()[-1].strip() if code == 0 and out.strip() else ""
+    if not digest:
+        raise Refuse("factory install --digest gave no digest")
+    if sh([exe, "install", "--project", work, "--trust-sha256", digest], work, base_env)[0]:
+        raise Refuse("factory install refused")
+    cells = {"package": tree_sha(os.path.join(work, PKG))}
+    bindir = os.path.join(work, PKG, "factory", "bin")
+    bins = [os.path.join(bindir, d, "factory") for d in sorted(os.listdir(bindir))] if os.path.isdir(bindir) else []
+    if len(bins) != 1:
+        raise Refuse("installed package holds %d factory executables, one expected" % len(bins))
+    env = {**base_env, "FACTORY_SAFE_COPY": work, "FACTORY_TRUST_SHA256": digest}
+    code, out = sh([bins[0], "host_adapter", "register", "--print"], work, env)
+    place, line = parse_register(out if code == 0 else "")
+    target = os.path.join(work, place)
+    old = open(target, encoding="utf-8").read() if os.path.isfile(target) else ""
+    with open(target, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(old + ("" if not old or old.endswith("\n") else "\n") + line + "\n")
+    cells["entry_line"] = sha(line.encode("utf-8"))
+    for row in card["knowledge"]:
+        if sh([bins[0], "knowledge", "add", "--text", row, "--source", "found:project.yaml", "--by", "session", "--applies", "all",
+               "--scope", "project"], work, env)[0]:
+            raise Refuse("factory knowledge add refused a row")
+    code, out = sh([bins[0], "context", "--free"], work, env)
+    if code:  # a failed print must not pass as the empty block (review F3)
+        raise Refuse("factory context --free failed")
+    block = cut_block(out, card["knowledge"])
+    with open(os.path.join(arm_dir, "knowledge.md"), "wb") as fh:  # kept beside prompt.md for the knowledge arms (card KNOWLEDGE WRITE)
+        fh.write(block)
+    cells["knowledge"] = sha(block)
+    rec.update(entry_place=place, install_digest=digest)
+    return cells
+
+
+def check_knowledge(card):
+    if "knowledge" not in card:
+        raise Refuse("project card: no `knowledge` key: write `knowledge:` in project.yaml (the measuring card's rows, or `[]`)")
+    rows = card["knowledge"]
+    if not isinstance(rows, list):
+        raise Refuse("project card: `knowledge` is not a list: write `knowledge:` as a list of strings, `[]` for none")
+    bad = [i for i, r in enumerate(rows) if type(r) is not str or r == "-"]
+    if bad:  # `-` is C3-6's stdin mark, refused as a map row is
+        raise Refuse("project card: `knowledge` row %d is not a string (and not `-`): quote the row as one string" % bad[0])
+
+
+def clone_sources(card, arm_dir, patch, rec):
+    """The clone of every source, then the seed folded into the target's HEAD; returns {name: clone path}."""
+    clones = {}
+    for s in card["sources"]:
+        dst = clones[s["name"]] = os.path.join(arm_dir, s["name"])
+        if git(["clone", "-q", "--no-hardlinks", s["path"], dst], arm_dir)[0] or git(["remote", "remove", "origin"], dst)[0]:
+            raise Refuse("git clone of %s failed" % s["name"])
+        if os.path.exists(os.path.join(dst, PKG)) or holds_entry(dst):
+            raise Refuse("clone %s holds the package folder or the entry line" % s["name"])
+    if patch:
+        tgt = clones[card.get("seed_target", card["work"])]
+        if git(["apply", "--check", patch], tgt)[0] or git(["apply", patch], tgt)[0]:
+            raise Refuse("seed patch does not apply to %s" % card.get("seed_target", card["work"]))
+        fold(tgt)
+        rec["seeded_head"] = git(["rev-parse", "HEAD"], tgt)[1].strip()
+    return clones
+
+
+def record_tail(card, clones, before, rec):
+    """Clean-clone check, the source re-read, the clones' heads into the record."""
+    rec["clones"] = {}
+    for n, clone in clones.items():
+        if git(["status", "--porcelain"], clone)[1].strip():
+            raise Refuse("clone %s is not clean after prepare" % n)
+        rec["clones"][n] = {"path": clone, "head": git(["rev-parse", "HEAD"], clone)[1].strip()}
+    if {s["name"]: source_state(s["path"]) for s in card["sources"]} != before:
+        raise Refuse("source changed during prepare")
+
+
+def prepare(a):
+    arm = a.arm
+    if arm not in ARMS:
+        raise Refuse("arm %s: %s" % (arm, NOT_BUILT))
+    base = os.path.dirname(os.path.abspath(a.project))
+    card = load_card(a.project)
+    if arm == "free+factory":
+        check_knowledge(card)
+        if not (isinstance(card.get("factory"), str) and os.access(card["factory"], os.X_OK)):
+            raise Refuse("project card: `factory` is not an executable")
+    patch = seed = None
+    if a.seed:
+        patch = os.path.abspath(os.path.join(a.seed, "patch.diff"))
+        if not os.path.isfile(patch):
+            raise Refuse("seed %s: no patch.diff" % a.seed)
+        with open(patch, "rb") as fh:
+            seed = fh.read()
+    before = {}
+    for s in card["sources"]:
+        if not os.path.isdir(s["path"]):
+            raise Refuse("source %s: absent" % s["path"])
+        before[s["name"]] = source_state(s["path"])
+        if before[s["name"]]["status"].strip():
+            raise Refuse("source %s is dirty: commit or move the changes, then `prepare` again" % s["name"])
+        if holds_entry(s["path"]):
+            raise Refuse("source %s holds the factory entry line: contamination toward the arm, remove it from the source" % s["name"])
+    arm_dir = os.path.join(card["copies_root"], a.run, arm)
+    if os.path.exists(arm_dir):
+        raise Refuse("clone folder %s exists: no reuse" % arm_dir)
+    answers = os.path.join(base, card["answers_dir"])
+    if not os.path.exists(answers):  # a typo would hash as an empty tree and two arms would compare equal (review F5)
+        raise Refuse("answers_dir %s: absent" % answers)
+    stand_as = ARMS[arm]["stand_as"]
+    env_src = os.path.join(card["stand"].get("root") or "", "arm-%s" % stand_as, card["work"], ".env")
+    if card["stand"].get("root") and not os.path.isfile(env_src):
+        raise Refuse("stand .env %s: absent (the arm's .env is copied into the work clone)" % env_src)
+    prompt = fill_prompt(card, base).encode("utf-8")
+    cells = {c: ARMS[arm][c] for c in CELLS}
+    fp = {"mode": MODE, "model": card["model"], "prompt": sha(prompt), "answers": tree_sha(answers),
+          "truth_version": card.get("truth_version"), "seed": sha(seed) if seed is not None else "none",
+          "source_commits": {n: v["head"] for n, v in before.items()}, "skills": cells["skills"], "path": cells["path"],
+          "package": "none", "entry_line": "none", "knowledge": "none"}
+    if a.dry_run:
+        print(json.dumps({"plan": "prepare", "arm": arm, "run": a.run, "clones": {s["name"]: os.path.join(arm_dir, s["name"]) for s in card["sources"]},
+                          "cells": cells, "fingerprint": fp, "stand": "precheck skipped in a dry run", "made": "nothing"}, indent=1))
+        return 0
+    rec = {"run": a.run, "project": card.get("name"), "arm": arm, "mode": MODE, "stand": stand_row(card, base, stand_as), "stand_as": stand_as,
+           "skills_removed": [], "env_dropped": [], "sources": {s["name"]: {"path": s["path"], **before[s["name"]]} for s in card["sources"]}}
+    try:
+        os.makedirs(arm_dir)
+        clones = clone_sources(card, arm_dir, patch, rec)
+        work = clones[card["work"]]
+        if card["stand"].get("root"):  # untracked by design; listed, its bytes never recorded
+            if git(["check-ignore", "-q", ".env"], work)[0]:
+                raise Refuse("clone %s does not ignore .env: copying it would dirty the clone" % card["work"])
+            shutil.copyfile(env_src, os.path.join(work, ".env"))
+            rec["env_file"] = {"from": env_src, "to": os.path.join(work, ".env")}
+        if arm == "free+factory":
+            cells.update(install_factory(card, work, arm_dir, rec))
+            fold(work)
+        fp.update({k: v for k, v in cells.items() if k in ("package", "entry_line", "knowledge")})
+        record_tail(card, clones, before, rec)
+        rec.update(fingerprint=fp, env_set=list(ENV_KEEP) if arm == "free+factory" else [], work=work)
+        with open(os.path.join(arm_dir, "prompt.md"), "wb") as fh:
+            fh.write(prompt)
+        write(arm_dir, "prepare.json", json.dumps(rec, indent=1) + "\n")
+    except BaseException:
+        shutil.rmtree(arm_dir, ignore_errors=True)  # a refused prepare leaves no clone
+        raise
+    print(json.dumps({"prepared": os.path.join(arm_dir, "prepare.json"), "fingerprint": fp}))
+    return 0
+
+
+def prepared_fields(spec):
+    """collect's re-read of the sources a prepare recorded; a spec with no `prepare` key keeps the old unchecked trace.
+    `env_dropped` stays in prepare.json: launch does not apply the filter yet, so the run row must not claim it (review F2)."""
+    path = spec.get("prepare")
+    if not path:
+        return {}
+    rec = load_json(path, "prepare record")
+    moved = [n for n, s in rec["sources"].items() if source_state(s["path"]) != {"head": s["head"], "status": s["status"]}]
+    return {"trace": "source changed: %s" % moved[0] if moved else "source unchanged",
+            "stand_as": rec.get("stand_as"), "skills_removed": rec.get("skills_removed")}
+
+
 def compare_cli(a):
     prints = [fingerprint_of(p) for p in (a.a, a.b)]
-    field = compare(prints[0], prints[1], tuple(a.allow))
+    arms = [load_json(p, "run row").get("arm") for p in (a.a, a.b)]
+    allow = tuple(a.allow)
+    if arms[0] in ARMS and arms[1] in ARMS:  # two ARMS rows: exactly the differing cells may differ, no --allow widens it
+        allow = tuple(c for c in CELLS if ARMS[arms[0]][c] != ARMS[arms[1]][c])
+        wide = [f for f in a.allow if f not in allow]
+        if wide:
+            print("refused: --allow %s is not a differing cell of %s vs %s" % (wide[0], arms[0], arms[1]))
+            return 1
+    field = compare(prints[0], prints[1], allow)
     print("comparable" if field is None else "refused: fingerprints differ in %s" % field)
     return 0 if field is None else 1
 
@@ -535,12 +857,17 @@ def main(argv):
     co.add_argument("a")
     co.add_argument("b")
     co.add_argument("--allow", action="append", default=[])
+    pr = sub.add_parser("prepare")
+    for flag in ("--project", "--arm", "--run"):
+        pr.add_argument(flag, required=True)
+    pr.add_argument("--seed")
+    pr.add_argument("--dry-run", action="store_true")
     cl = sub.add_parser("collect")
     for flag in ("--spec", "--out"):
         cl.add_argument(flag, required=True)
     a = ap.parse_args(argv)
     try:
-        return {"launch": launch, "compare": compare_cli, "collect": collect}[a.cmd](a)
+        return {"launch": launch, "compare": compare_cli, "collect": collect, "prepare": prepare}[a.cmd](a)
     except Refuse as exc:
         print("refused: %s" % exc)
         return 2
