@@ -79,7 +79,7 @@ func TestLoadRefusesBrokenStory(t *testing.T) {
 		{"stage on no route", "routes", `"reds", `, "", "on no route"},
 		{"free route is a route", "record-schema", `"free_route": "none"`, `"free_route": "story"`, "free_route"},
 		{"launch_at undefined stage", "assignments", `"launch_at": ["tests", "report"]`, `"launch_at": ["tests", "nowhere"]`, `launch_at names undefined stage "nowhere"`},
-		{"staged row with launch_at", "assignments", `"stage": "sources",`, `"stage": "sources", "launch_at": ["plan"],`, "assignments.yaml (C3-2)"},
+		{"staged row with launch_at", "assignments", `"stage": "sources",`, `"stage": "sources", "launch_at": ["plan"],`, "launch_at on a staged row"},
 		{"route row without stages", "routes", `["sources", "product", "plan", "tests", "reds", "report"]`, `[]`, "empty route"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
