@@ -4,3 +4,5 @@
 |---|---|---|---|
 | u1 | free | Q1 should a reset end other signed-in sessions | other.md |
 | u1 | free | Q2 expired vs used link give two different messages, intended? | other.md (a wording question, not the validity period) |
+| u1 | free+factory | Q1 should a reset end other signed-in sessions | other.md (same meaning as u1 free Q1) |
+| u1 | free+factory | Q2 is the 5-per-hour reset limit meant to be off on this stand | other.md |
