@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 
@@ -96,7 +97,14 @@ func TestApprovedStoreAndPrepare(t *testing.T) {
 	if err = prepare(&s, false, io.Discard); err == nil || !strings.Contains(err.Error(), "host_adapter probe") {
 		t.Fatalf("no probe must name its door: %v", err)
 	}
-	if err = hostadapter.Run(s, []string{"probe", "--profile", "claude-code"}, io.Discard); err != nil {
+	// the profile id is data: the first profile file of the installed package.
+	profiles, err := filepath.Glob(filepath.Join(pkg, "data", "hosts", "*.yaml"))
+	if err != nil || len(profiles) == 0 {
+		t.Fatalf("the installed package holds no host profile: %v", err)
+	}
+	sort.Strings(profiles)
+	id := strings.TrimSuffix(filepath.Base(profiles[0]), ".yaml")
+	if err = hostadapter.Run(s, []string{"probe", "--profile", id}, io.Discard); err != nil {
 		t.Fatal(err)
 	}
 	var warn bytes.Buffer
