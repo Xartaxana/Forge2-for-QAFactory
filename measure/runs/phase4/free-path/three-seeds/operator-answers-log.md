@@ -14,3 +14,7 @@
 | u3v2 | free | Q1 should a reset end other signed-in sessions | other.md |
 | u3v2 | free | Q2 should a deactivated account get and use a reset link | other.md (as u3v1 free Q4) |
 | u3v2 | free | Q3 should "replaced by a newer link" hold for verification links | other-links.md |
+| u3s1 | free | Q1 should a reset sign out sessions already open | other.md |
+| u3s1 | free | Q2 should a deactivated account get a reset email | other.md (as u3v1 free Q4) |
+| u3s1 | free | Q3 the "Check your inbox" message vanishes after about 2 s, intended? | success-message.md |
+| u3s1 | free | Q4 once fixed, is it fine that any new request cancels the user's earlier link | older-link.md |
