@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"factory/tools/knowledge"
+	"factory/tools/local"
+	"factory/tools/paths"
 	"fmt"
 	"io"
 	"os"
@@ -95,7 +97,12 @@ func digestAt(root *os.Root, name string) (digest string, err error) {
 		return "", err
 	}
 	defer func() { err = errors.Join(err, copyRoot.Close()) }()
-	return tree(copyRoot, nil)
+	digest, err = tree(copyRoot, nil)
+	if err != nil {
+		// A cut inside RemoveAll(previous) leaves a partial copy (F3 of the PR 101 review).
+		return "", fmt.Errorf("%s is not a complete package; move %s/%s aside and rerun the approved install: %w", name, marker, name, err)
+	}
+	return digest, nil
 }
 
 func readWitness(root *os.Root) (w witness, err error) {
@@ -103,7 +110,7 @@ func readWitness(root *os.Root) (w witness, err error) {
 	if err != nil || b == nil {
 		return w, err
 	}
-	err = json.Unmarshal(b, &w)
+	err = local.DecodeJSON(b, &w)
 	return w, err
 }
 
@@ -135,15 +142,19 @@ func Verify(pkg, work, approved string) (err error) {
 	if !validDigest(approved) {
 		return errors.New("an independently approved package SHA-256 digest is required")
 	}
-	work, err = canonical(work)
+	work, err = paths.Canon(work)
 	if err != nil {
 		return err
 	}
-	parent, err := canonical(filepath.Dir(pkg))
+	parent, err := paths.Canon(filepath.Dir(pkg))
 	if err != nil {
 		return err
 	}
-	if !samePath(filepath.Join(parent, filepath.Base(pkg)), filepath.Join(work, current)) {
+	same, err := samePath(filepath.Join(parent, filepath.Base(pkg)), filepath.Join(work, current))
+	if err != nil {
+		return err
+	}
+	if !same {
 		return errors.New("run the installed factory copy")
 	}
 	root, err := os.OpenRoot(work)

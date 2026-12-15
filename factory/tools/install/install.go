@@ -12,10 +12,12 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"factory/tools/paths"
 )
 
 const (
-	marker   = ".light-factory"
+	marker   = paths.Marker
 	current  = "factory"
 	previous = "factory.previous"
 	incoming = "factory.incoming"
@@ -89,17 +91,29 @@ func Run(pkg, version string, args []string, out io.Writer) (err error) {
 }
 
 func runInstall(source *os.Root, version, digest string, o options, out io.Writer) (err error) {
-	project, err := canonical(o.project)
+	project, err := paths.Canon(o.project)
 	if err != nil {
 		return err
 	}
-	src, err := canonical(source.Name())
+	src, err := paths.Canon(source.Name())
 	if err != nil {
 		return err
 	}
 	workPath := filepath.Join(project, marker)
 	dest := filepath.Join(workPath, current)
-	if within(src, workPath) || (within(workPath, src) && !samePath(src, dest)) {
+	srcIn, err := within(src, workPath)
+	if err != nil {
+		return err
+	}
+	workIn, err := within(workPath, src)
+	if err != nil {
+		return err
+	}
+	same, err := samePath(src, dest)
+	if err != nil {
+		return err
+	}
+	if srcIn || (workIn && !same) {
 		return errors.New("use a release copy outside the project's work root, or its installed copy")
 	}
 	work, err := openWork(project)
@@ -107,27 +121,19 @@ func runInstall(source *os.Root, version, digest string, o options, out io.Write
 		return err
 	}
 	defer func() { err = errors.Join(err, work.Close()) }()
-	result, err := install(work, source, version, digest, o, project, samePath(src, dest))
+	result, err := install(work, source, version, digest, o, project, same)
 	if err != nil {
 		return err
 	}
 	return result.print(out, version, project)
 }
 
-func canonical(path string) (string, error) {
-	full, err := filepath.Abs(path)
-	if err != nil {
-		return "", err
-	}
-	return filepath.EvalSymlinks(full)
+func within(root, path string) (bool, error) {
+	_, inside, err := paths.Rel(root, path)
+	return inside, err
 }
 
-func within(root, path string) bool {
-	rel, err := filepath.Rel(root, path)
-	return err == nil && filepath.IsLocal(rel)
-}
-
-func samePath(a, b string) bool {
-	rel, err := filepath.Rel(a, b)
-	return err == nil && rel == "."
+func samePath(a, b string) (bool, error) {
+	rel, inside, err := paths.Rel(a, b)
+	return inside && rel == ".", err
 }

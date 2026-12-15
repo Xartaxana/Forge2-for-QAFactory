@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -128,9 +129,45 @@ func updateLifecycle(t *testing.T, project, work, dest, old, trusted string) {
 	absent(t, filepath.Join(work, ".gitignore"))
 	put(t, filepath.Join(work, "stories", "case", "record.yaml"), "unreadable header")
 	_, err = execute(t, next, project)
-	refused(t, err, "replacement held")
+	refused(t, err, "move .light-factory/stories aside")
 	if got := read(t, filepath.Join(dest, "START.md")); got != "third" {
 		t.Fatal(got)
+	}
+	// The named door: stories aside, install, stories back.
+	aside := filepath.Join(project, "stories.aside")
+	if err := os.Rename(filepath.Join(work, "stories"), aside); err != nil {
+		t.Fatal(err)
+	}
+	succeed(t, next, project, "replaced")
+	if err := os.Rename(aside, filepath.Join(work, "stories")); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// F1: the exec bit is outside the digest, and an installed bin file has it.
+func TestExecBitOutsideDigest(t *testing.T) {
+	source, project := release(t, "release"), t.TempDir()
+	bin := filepath.Join(source, "bin", "test-system", "factory")
+	plain := approved(t, source)
+	if err := os.Chmod(bin, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(filepath.Join(source, "START.md"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if got := approved(t, source); got != plain {
+		t.Fatalf("exec bits changed the digest: %s vs %s", got, plain)
+	}
+	succeed(t, source, project, "new")
+	dest := filepath.Join(project, marker, current)
+	for name, want := range map[string]bool{"bin/test-system/factory": true, "START.md": false} {
+		info, err := os.Stat(filepath.Join(dest, filepath.FromSlash(name)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if runtime.GOOS != "windows" && (info.Mode().Perm()&0111 != 0) != want {
+			t.Fatalf("%s mode %v, executable want %v", name, info.Mode(), want)
+		}
 	}
 }
 
@@ -225,7 +262,7 @@ func TestNonPackagePaths(t *testing.T) {
 	}{
 		{marker, nil, "real project directory"},
 		{filepath.Join(marker, current), nil, "package directory"},
-		{filepath.Join(marker, previous, "foreign"), nil, "START.md and bin"},
+		{filepath.Join(marker, previous, "foreign"), nil, "factory.previous is not a complete package; move .light-factory/factory.previous aside and rerun the approved install"},
 		{filepath.Join(marker, incoming, "foreign"), []string{"--after-cut"}, "unrelated files"},
 		{filepath.Join(marker, receipt, "foreign"), nil, "regular file"},
 	} {
@@ -328,4 +365,9 @@ func TestVerifyRequiresIndependentApproval(t *testing.T) {
 	}
 	put(t, file, string(forged))
 	refused(t, Verify(dest, work, trust), "independently approved digest")
+
+	// C2: an unknown receipt field is refused, not skipped.
+	put(t, filepath.Join(dest, "START.md"), "release")
+	put(t, file, strings.Replace(string(forged), `"answers"`, `"extra":1,"answers"`, 1))
+	refused(t, Verify(dest, work, trust), "installation receipt")
 }

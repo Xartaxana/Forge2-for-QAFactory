@@ -49,3 +49,55 @@ func TestMarkerWalk(t *testing.T) {
 		t.Fatal("linked marker accepted")
 	}
 }
+
+// C4-15 Rel: separators, case and outside (F12 of the PR 101 review).
+func TestRel(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "Proj")
+	for _, c := range []struct {
+		target string
+		fold   bool
+		want   string
+		inside bool
+	}{
+		{filepath.Join(root, "a", "b"), false, "a/b", true},
+		{root + string(filepath.Separator) + "a" + string(filepath.Separator) + ".." + string(filepath.Separator) + "c", false, "c", true},
+		{root, false, ".", true},
+		{filepath.Join(filepath.Dir(root), "proj", "x"), false, "", false},
+		{filepath.Join(filepath.Dir(root), "proj", "x"), true, "x", true},
+		{root + "2", true, "", false},
+		{filepath.Dir(root), true, "", false},
+		{filepath.Join(root, "..", "Other"), true, "", false},
+	} {
+		if got, inside, err := rel(root, c.target, c.fold); got != c.want || inside != c.inside || err != nil {
+			t.Errorf("rel(%q, %q, %v) = %q, %v", root, c.target, c.fold, got, inside)
+		}
+	}
+	if _, inside, err := Rel(root, filepath.Join(root, "x")); !inside || err != nil {
+		t.Fatal("Rel refused a child", err)
+	}
+}
+
+// C1: a volume root has a trailing separator; its children are inside.
+func TestRelVolumeRoot(t *testing.T) {
+	vol := filepath.VolumeName(t.TempDir()) + string(filepath.Separator)
+	for target, want := range map[string]string{vol: ".", filepath.Join(vol, "a"): "a", filepath.Join(vol, "a", "b"): "a/b"} {
+		if got, inside, err := rel(vol, target, false); got != want || !inside || err != nil {
+			t.Errorf("rel(%q, %q) = %q, %v, %v", vol, target, got, inside, err)
+		}
+	}
+}
+
+// C1: an Abs error is returned, never folded into "outside".
+func TestRelAbsError(t *testing.T) {
+	gone := t.TempDir()
+	t.Chdir(gone)
+	if err := os.Remove(gone); err != nil {
+		t.Skip(err)
+	}
+	if _, err := filepath.Abs("x"); err == nil {
+		t.Skip("Abs works without a working directory here")
+	}
+	if _, inside, err := Rel("x", "y"); err == nil || inside {
+		t.Fatal("Abs error folded", inside, err)
+	}
+}
