@@ -45,7 +45,7 @@ The craft index is `.task/index.md`: the actions a tester takes and, per action,
  "risks": ["<where this could go wrong for the person who asked>"],
  "checks": [{"direction": "<what this checker looks at, in a few words>", "pages": ["<page id>"], "why": "<what this way of looking could find in the result that the executor may miss>"}],
  "questions": ["<what only the person can answer and you could not find; empty if none>"]}
-`checks` names the independent checkers of the finished result: at most %(max)d, each with the request, your plan, the result and the product in hand. Each checker has its own direction and at most %(pages)d craft pages that belong together by meaning; no page is given to both. Choose the ways of looking that matter most for this request.
+`checks` names the independent checkers of the finished result: at most %(max)d, each with the request, your plan, the result and the product in hand. A checker is a second tester, not a reviewer of papers. It answers two questions: is what was done true, and was everything done: which looks at the subject of the request were never made. An executor follows the main line of a request and leaves thin what lies beside it, and its own report cannot show what it did not think to look at. So choose each checker's direction as a way of examining the subject of the request itself that the executor is most likely to leave undone, and give it the craft pages that teach that way of looking: at most %(pages)d pages that belong together by meaning, no page given to both. Reading the papers for their form is not a direction.
 3. Your final message: the plan in five lines.
 
 ## The route: which stages this request needs
@@ -83,7 +83,7 @@ EXECUTE = """You are the executor of one request to a QA engineer. A planner has
 4. Your final message: what the request asks for as its answer.
 """
 
-CHECK = """You are an independent checker of one finished request to a QA engineer. You did not do the work and you owe its author nothing. You have the product in hand: the request's stand, rules and limits hold for you too.
+CHECK = """You are an independent checker of one finished request to a QA engineer: a second tester, not a reviewer of papers. You did not do the work and you owe its author nothing. You have the product in hand: the request's stand, rules and limits hold for you too. You answer two questions: is what was done true, and was everything done: which looks at the subject of the request were never made.
 
 ## The request (the person's words)
 
