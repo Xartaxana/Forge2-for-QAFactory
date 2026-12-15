@@ -21,6 +21,9 @@ ENTRY = ("# QA road\n\nTesting work in this folder goes by the QA road. Before a
          "message and before you end a turn. (road entry)\n")
 ITEM = re.compile(r"^- ([a-z-]+)#(\d+) \| (.+)$", re.M)
 HOOK = {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.road/road\" done --hook"}]}]}}
+CHECK_HOOK = {"hooks": {
+    "Stop": [{"hooks": [{"type": "command", "timeout": 600, "command": "ROAD_CHECK=1 python3 \"$CLAUDE_PROJECT_DIR/.road/road\" done --hook"}]}],
+    "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.road/road\" prompt"}]}]}}
 
 
 def main():
@@ -30,6 +33,7 @@ def main():
     ap.add_argument("--card", required=True)
     ap.add_argument("--settings-out")
     ap.add_argument("--no-fold", action="store_true")
+    ap.add_argument("--check", action="store_true", help="version 2: the hook also runs the independent check and keeps the person's words")
     a = ap.parse_args()
     import yaml
     road = os.path.join(a.work, ".road")
@@ -66,7 +70,7 @@ def main():
         subprocess.run(["git", "commit", "--amend", "--no-edit", "-q"], cwd=a.work, check=True)
     if a.settings_out:
         with open(a.settings_out, "w", encoding="utf-8") as fh:
-            json.dump(HOOK, fh, indent=1)
+            json.dump(CHECK_HOOK if a.check else HOOK, fh, indent=1)
     print(json.dumps({"installed": road, "pages": len(pages), "items": sum(len(v) for v in cards.values()),
                       "knowledge": len(card.get("knowledge") or []), "settings": a.settings_out}))
     return 0

@@ -61,6 +61,8 @@ def row(arm_dir):
         "gaps": [g for g in done.get("gaps", []) if isinstance(g, dict) and g.get("gap") not in (None, "none")] if isinstance(done.get("gaps"), list) else None,
         "hook_fired": len(hooks), "hook_sent_back": sum(1 for h in hooks if h.get("status") in ("owed", "no-start") and h.get("returns", 0) < 2),
         "handed": rec.get("handed"), "block_in_last_message": "HAND-OVER " in last_text,
+        "checks": [{k: c.get(k) for k in ("round", "status", "lines", "verdicts", "dropped", "missing", "cost", "wall_s")} for c in rec.get("check_rows", [])],
+        "open_findings": len(rec.get("open_findings", [])),
     }
     return out
 
