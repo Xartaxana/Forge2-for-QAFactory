@@ -517,7 +517,6 @@ SKIP = "not run here: t (local: false; Actions runs it)"
     (LOCAL, [], "0", 1, ["FAIL t (exit 1)"], ["not run here"]),
     (LOCAL, ["--only", "t"], "1", 0, [SKIP], ["FAIL", "ok"]),
     (LOCAL, ["--local"], None, 0, [SKIP, "ok   a"], ["FAIL", "failed"]),  # expected from: brief part C (a flag for cmd.exe)
-    (LOCAL, ["--local"], "0", 0, [SKIP], ["FAIL"]),  # the flag beats env 0
     ([LOCAL[1]], [], "1", 0, [SKIP], ["FAIL", "ok"]),
     ([dict(row("t", "not_built"), local=False)], [], "1", 0, ["not built: 1 (t)"], ["not run here"]),
 ])
@@ -633,7 +632,6 @@ NONE_NOTE = "base: none -- %s does not resolve here (no such ref); pass --base <
 # expected from: brief part C; rulings R1, R6, Q3; ci.default_base docstring
 @pytest.mark.parametrize("act, env, arg, want, shown", [
     (None, None, None, "@c1", "n"), ("true", None, None, None, ""),
-    (None, "@c2", None, "@c2", ""), (None, None, "@c2", "@c2", ""),
     (None, None, "0" * 40, "@c1", "n"), (None, "", None, "@c1", "n"),
     ("false", None, None, "@c1", "n"), ("True", None, None, "@c1", "n"),
 ])

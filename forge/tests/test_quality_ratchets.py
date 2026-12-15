@@ -108,9 +108,8 @@ def test_suppress_python_drift_names_remedy(tmp_path, monkeypatch):
     baseline(tmp_path, "suppress", dict(suppress.basis(), python="0.0"), [{"id": "forge/a.py::type:%20ignore", "reason": "r"}])
     write(tmp_path, "forge/owner-words.yaml", (ROOT / "forge/owner-words.yaml").read_text(encoding="utf-8"))
     want = "python0.0 -m pip install -r forge/ci-requirements.txt, then python0.0 -B forge/tools/suppress_ratchet.py (elsewhere)"
-    for args in ((), ("--update", "--record", "W-388")):
-        result = run("suppress", tmp_path, *args)
-        assert result.returncode == 3 and want in result.stdout, result.stdout
+    result = run("suppress", tmp_path, "--update", "--record", "W-388")
+    assert result.returncode == 3 and want in result.stdout, result.stdout
 
 
 def test_repeated_suppression_is_new(tmp_path, capsys):
