@@ -599,3 +599,5 @@
 {"ts": "2026-12-15T16:49:24Z", "task": "t-10357PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:a786332944675df29"}
 {"ts": "2026-12-15T16:49:24Z", "task": "t-10357PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:a29905832054fcb05"}
 {"ts": "2026-12-15T16:49:24Z", "task": "t-10357PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:ada2cd9d2089ab051"}
+{"ts": "2026-12-15T16:51:33Z", "task": "t-10357PGG", "event": "return", "by": "lead", "note": "critic: eight blind judgments; c1 free wins both orders (U-D3); c2 free narrow in a, tie in b; twin tie both; build original both"}
+{"ts": "2026-12-15T16:51:33Z", "task": "t-10357PGG", "event": "accept", "by": "lead", "note": "Lead read the eight verdict lines and tables, each file has a trail; lot opened after all eight; spot check: u3v1 free BUG-2 shows U-D3 observed both ways; U-D4 absent in all four reports (grep, control on key.yaml)"}
