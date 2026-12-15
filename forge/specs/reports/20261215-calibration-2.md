@@ -73,3 +73,4 @@ No number yet: `evidence page read: not counted for 5 of 5 sessions` (the counte
 
 ## Numbers for the next reading
 check 34 median 11.5 (one session); K6 33 of 349; dispatch lines with no role 132 of 977; 18(e) coordinator 90 %, builder 93 %, critic 96 %; row 8: 23 of 83; K1 6 of 21; rejects by cause: capability 117, spec 66, recon 21, tooling 16; builder-task rejects of cause capability or spec per accept on builder tasks: 82 to 105; second rejects with no `escalated` next: 15 of 44 tasks.
+- reading 3, L-460WAS (built in f25c6dd): row 3 builder spec-class rejects against the baseline 25 of 67 (08..15.12.2026); and the 7 owns-too-narrow builder rejects of reading 2 read against their dispatch's `readers:` lines -- printed and missed, or never printed (draft forge/specs/20261215-l460-spec-checks-draft.md, Q4); a print follows only from that result.
