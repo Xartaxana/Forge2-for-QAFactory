@@ -152,11 +152,7 @@ def store_tools(command):
     fw, keys = dispatch.foreign_write(), []
     for ev in fw.events(command):
         words = ev[1] if ev[0] == "seg" else []
-        heads = (fw.parse(words[n:], "", False) for n in range(len(words)))
-        cmd = next((c for c in heads if c and re.fullmatch(r"python\S*", c.head)), None)
-        args = cmd.args if cmd else []
-        e = next((i for i, a in enumerate(args) if a in dispatch.PY_ENDS), len(args))
-        script = (fw.positional(args[:e], takes=dispatch.PY_TAKES)[:1] or [None])[0]
+        script = (dispatch.python_run(fw, words) or (None,))[0]
         m = re.fullmatch(r"(worklist|journal|words|dispatch)\.py", posixpath.basename(script.replace("\\", "/"))) if script else None
         key = m and m.group(1) + (".py" if m.group(1) == "dispatch" else "")
         if key and key not in keys:

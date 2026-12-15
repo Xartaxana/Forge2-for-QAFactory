@@ -539,15 +539,23 @@ def job_key(command):  # the words of a job command that name it in a DoD: no py
     return " ".join(itertools.takewhile(lambda w: "{" not in w, words))
 
 
-def ci_args(span):  # per ci.py run of one DoD span, the words after the script; the python-run road of retro.py::store_tools
+def python_run(fw, words):  # (script or None, words after it) of the first python run in a segment's words, or None; one road for retro.py::store_tools and ci_args (L-460WAS F3)
+    # python at ANY word, as fw.parse reads a head there, so a `timeout 600`/`env`/`nohup` wrapper hides no run (t-9581 B2)
+    cmd = next((c for c in (fw.parse(words[n:], "", False) for n in range(len(words))) if c and re.fullmatch(r"python\S*", c.head)), None)
+    if not cmd:
+        return None
+    args = cmd.args
+    e = next((i for i, w in enumerate(args) if w in PY_ENDS), len(args))
+    script = (fw.positional(args[:e], takes=PY_TAKES)[:1] or [None])[0]
+    return script, (args[args.index(script) + 1:] if script else [])
+
+
+def ci_args(span):  # per ci.py run of one DoD span, the words after the script
     fw = foreign_write()
     for ev in fw.events(span):
-        c = fw.parse(ev[1], "", False) if ev[0] == "seg" else None
-        args = c.args if c and re.fullmatch(r"python\S*", c.head) else []
-        e = next((i for i, w in enumerate(args) if w in PY_ENDS), len(args))
-        script = fw.positional(args[:e], takes=PY_TAKES)[:1]
-        if script and script[0].replace("\\", "/").rsplit("/", 1)[-1] == "ci.py":
-            yield args[args.index(script[0]) + 1:]
+        run = python_run(fw, ev[1]) if ev[0] == "seg" else None
+        if run and run[0] and run[0].replace("\\", "/").rsplit("/", 1)[-1] == "ci.py":
+            yield run[1]
 
 
 def ci_named(spans):  # (every, ids): a ci.py run with no --only names every job, `check` and `matrix` run none, else the LAST --only

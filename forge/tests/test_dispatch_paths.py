@@ -472,7 +472,7 @@ def test_retry_lines_on_reprepare(tmp_path, capsys, causes, page, want, unwanted
         assert len([l for l in out.splitlines() if l.startswith("  rule line")]) == min(dispatch.RETRY_MAX, page.count("rule line"))
 
 
-def test_spec_line_stands_after_the_rule_block(tmp_path, capsys):
+def test_retry_spec_line_after_the_rule_block(tmp_path, capsys):
     out = retry_run(tmp_path, capsys, ["spec"], TEXT)[1].splitlines()
     assert max(i for i, l in enumerate(out) if l.startswith("  ")) < next(i for i, l in enumerate(out) if "of cause spec" in l)
 
@@ -538,6 +538,7 @@ def ci_run(root, capsys, dod, jobs=JOBS, role="builder"):
     ("`python -B forge\\tools\\lint_ratchet.py`; `python -B forge/tools/worklist.py check --base main`", JOBS, ["1 of 3", ": pages --"], [], 0),
     ("`python -B forge/tools/worklist.py list`", JOBS, ["3 of 3"], [], 0),
     ("`python -B \"forge/tools/ci.py\" --only lint`", JOBS, ["2 of 3", ": worklist, pages --"], [], 0),
+    ("`timeout 600 python -B forge/tools/ci.py --only lint`", JOBS, ["2 of 3", ": worklist, pages --"], [], 0),  # a wrapper word hides no run (F3)
     (PYT, MANY(20), ["j19 --"], ["more"], 0),
     (PYT, MANY(21), ["21 of 21", "j19, and 1 more --"], ["j20"], 0),
     (PYT, "{bad", ["ci jobs not printed: ", "not valid JSON"], [], 0),
@@ -548,6 +549,7 @@ def test_ci_jobs_line(tmp_path, capsys, dod, jobs, want, unwanted, code):
     got, out = ci_run(tmp_path, capsys, dod, jobs)
     wrote = any('"event": "prepare"' in open(os.path.join(d, f), encoding="utf-8").read()
                 for d, _, fs in os.walk(tmp_path / "logs") for f in fs)
+    assert want != [LINE] or out.count(LINE) == 1  # F2: the line is printed once
     assert got == code and [w for w in want if w not in out] == [] and [u for u in unwanted if u in out] == [] and wrote == (code == 0)
 
 
