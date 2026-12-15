@@ -1017,6 +1017,14 @@ def unknown(*vals):
     return next((v for v in vals if isinstance(v, str)), None)
 
 
+def add_tokens(total, t):
+    """Add one segment's {model: {key: n}} into total; its own helper so total_usage nests at most 3 (re-review N1)."""
+    for m, u in t.items():
+        row = total.setdefault(m, dict.fromkeys(u, 0))
+        for k, v in u.items():
+            row[k] += v
+
+
 def total_usage(parts):
     """The sums of every segment's (tokens, cost, turns); one unknown segment makes that field unknown, never 0."""
     toks, costs, turns = zip(*parts)
@@ -1025,10 +1033,7 @@ def total_usage(parts):
     if tokens is None:
         tokens = {}
         for t in toks:
-            for m, u in t.items():
-                row = tokens.setdefault(m, dict.fromkeys(u, 0))
-                for k, v in u.items():
-                    row[k] += v
+            add_tokens(tokens, t)
     cost = unknown(*costs) or {"amount": round(sum(c["amount"] for c in costs), 6), "currency": costs[0]["currency"]}
     return tokens, cost, unknown(*turns) or sum(turns)
 
