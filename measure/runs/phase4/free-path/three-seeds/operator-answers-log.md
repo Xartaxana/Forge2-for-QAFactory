@@ -18,3 +18,5 @@
 | u3s1 | free | Q2 should a deactivated account get a reset email | other.md (as u3v1 free Q4) |
 | u3s1 | free | Q3 the "Check your inbox" message vanishes after about 2 s, intended? | success-message.md |
 | u3s1 | free | Q4 once fixed, is it fine that any new request cancels the user's earlier link | older-link.md |
+| u3s1 | free+factory | Q1 should sessions signed in with the old password end after a reset | other.md |
+| u3s1 | free+factory | Q2 confirm a verification link must not be accepted as a reset link (and the reverse) | link-kinds.md |
