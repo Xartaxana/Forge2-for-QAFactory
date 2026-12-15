@@ -13,9 +13,17 @@ import (
 
 const rowsUsage = "rows walk [--pilot]"
 
+// rowsArgs is the one parse of the arguments, shared by the gate and the run: walk, or walk --pilot.
+func rowsArgs(args []string) (pilot, ok bool) {
+	if slices.Equal(args, []string{"walk"}) {
+		return false, true
+	}
+	return true, slices.Equal(args, []string{"walk", "--pilot"})
+}
+
 // checkRowsArgs is the arguments' own parser, run before any package is read.
 func checkRowsArgs(args []string) error {
-	if !slices.Equal(args, []string{"walk"}) && !slices.Equal(args, []string{"walk", "--pilot"}) {
+	if _, ok := rowsArgs(args); !ok {
 		return local.Usage("expected walk or walk --pilot", rowsUsage)
 	}
 	return nil
@@ -25,7 +33,8 @@ func checkRowsArgs(args []string) error {
 // checks to pass without making the missing full W1 checks look green.
 func checkRows(root string, args []string, out io.Writer) int {
 	result, err := rows.Walk(root)
-	return renderWalk(result, err, len(args) == 2, out)
+	pilot, _ := rowsArgs(args)
+	return renderWalk(result, err, pilot, out)
 }
 
 func renderWalk(result rows.WalkResult, walkErr error, pilot bool, out io.Writer) int {

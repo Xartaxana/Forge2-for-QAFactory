@@ -36,10 +36,18 @@ func (s Store) Check(value string) error {
 	if !utf8.ValidString(value) || strings.ContainsRune(value, 0) {
 		return errors.New("expected UTF-8 text without NUL")
 	}
-	if s.Redact != nil && s.Redact(value) != value {
+	if s.RedactText(value) != value {
 		return errors.New("secret detected: mask the value before recording it")
 	}
 	return nil
+}
+
+// RedactText is Redact, nil-safe: a reason or a project text printed to the role may quote a secret.
+func (s Store) RedactText(text string) string {
+	if s.Redact != nil {
+		return s.Redact(text)
+	}
+	return text
 }
 
 // Validate each component without following links into another store or the package.

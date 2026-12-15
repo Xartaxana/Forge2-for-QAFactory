@@ -53,9 +53,7 @@ queue as a finding, not into this file.
    verifies at least one observation against its source before the plan leans on it (the two-pass rule for outside
    material).
 4. Ask the mismatch questions, where the idea contradicts the current code, an invariant of the frame in
-   `forge/specs/` or a principle, before writing the phases. One list. Before the phases also ask the spike question of
-   `.claude/skills/evidence/SKILL.md` (Running a spike): which probes could run first, and for each its question, how
-   the answer changes the decision, its budget. None would change a decision: one line saying so. It asks for no trial.
+   `forge/specs/` or a principle, before writing the phases. One list.
 5. Write the document by the template, run the self-check, show it to the owner with the open questions last.
 6. After her yes: write her dated answers; the Lead dispatches the designer with this file.
 

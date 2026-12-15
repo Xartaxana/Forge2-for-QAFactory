@@ -48,8 +48,6 @@ def print_view(view):
         for r in g["records"]:
             print("%s %s %s%s%s %s" % (r["id"], r["state"], r["priority"] or "-", " re-decide" if r["due"] else "",
                                        " release passed: %s" % r["release_passed"] if r["release_passed"] else "", r["text"]))
-            if r.get("discovered_from"):
-                print("  Discovered while working on %s (provenance only)" % r["discovered_from"])
             print_answers(r)
     print(view["empty"] or "held: %d" % view["counts"]["held"])
     if view["release_error"]:  # the card's edge: unknown in the release view, never shown as none passed (finding 8)
