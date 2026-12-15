@@ -45,7 +45,13 @@ SPEC.loader.exec_module(go_checks)
     ("staticcheck", "module x", "", 1, "unused (U1000)", 1, "U1000"),
     ("errcheck", "module x", "", 1, "ignored error", 1, "ignored error"),
     ("errcheck", "module x", "", 1, "", 2, "without a report"),
-    ("cognitive", "module x", "", 1, "16 main over", 1, "16 main over"),
+    ("staticcheck", "module x", "", 1, "unused (U1000)", 1, "factory: unused (U1000)"),
+    ("staticcheck", "module x", "", 1, "unused (U1000)", 1, "forge/tools/go_metrics: unused (U1000)"),
+    ("errcheck", "module x", "", 1, "ignored error", 1, "forge/tools/go_metrics: ignored error"),
+    ("clone", "module x", "", 0, "a.go:1: duplicate of b.go:2", 1, "forge/tools/go_metrics: a.go:1"),
+    ("staticcheck", "module x", "nometrics", 0, "", 2, "go_metrics absent"),
+    ("errcheck", "module x", "nometrics", 0, "", 2, "go_metrics absent"),
+    ("clone", "module x", "nometrics", 0, "", 2, "go_metrics absent"),
     ("cognitive", "module x", "", 0, "", 0, "0 findings"),
     ("cognitive", "module x", "", 1, "16 main over", 1, "factory: 16 main over"),
     ("cognitive", "module x", "", 1, "16 main over", 1, "forge/tools/go_metrics: 16 main over"),
@@ -69,7 +75,7 @@ def test_checks(tmp_path, monkeypatch, check, mod, extra, returncode, output, ex
         (factory / "go.sum").write_text("x", encoding="utf-8")
     if check == "windows":
         monkeypatch.setattr(sys, "platform", "linux" if extra == "linux" else "win32")
-    if check in ("cognitive", "crap"):
+    if check in ("cognitive", "crap", "staticcheck", "errcheck", "clone"):
         (tmp_path / "forge").mkdir()
         if extra != "nometrics":
             (tmp_path / "forge/tools/go_metrics").mkdir(parents=True)
@@ -103,4 +109,10 @@ def test_inherited_goflags_never_reach_go(monkeypatch):
     monkeypatch.setenv("GOFLAGS", "-run=^NONE$")
     monkeypatch.setattr(go_checks.subprocess, "run", lambda a, **k: seen.append(k["env"]) or subprocess.CompletedProcess(a, 0, "", ""))
     go_checks.execute(["go", "test"], ".")
-    assert seen[0]["GOFLAGS"] == "" and seen[0]["GOWORK"] == "off"
+    assert seen[0]["GOFLAGS"] == "" and seen[0]["GOWORK"] == "off" and seen[0]["GOENV"] == "off"
+
+
+def test_dead_judges_factory_only(tmp_path, monkeypatch):
+    # dead's arg is ./cmd/factory, which go_metrics does not have: its folders column is factory alone.
+    assert go_checks.ANALYZERS["dead"][2] == ("factory",)
+    assert all(go_checks.ANALYZERS[c][2] == ("factory", go_checks.OWN) for c in ("staticcheck", "errcheck", "clone", "cognitive"))

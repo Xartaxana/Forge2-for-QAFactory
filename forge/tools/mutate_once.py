@@ -21,7 +21,7 @@ def go_test(package, test, phase):
     result = subprocess.run(
         ["go", "test", "-json", "-count=1", "-timeout=30s", "-run", selector, "."],
         cwd=package,
-        env=dict(os.environ, GOWORK="off", GOFLAGS=""),
+        env=dict(os.environ, GOWORK="off", GOFLAGS="", GOENV="off"),
         capture_output=True,
         text=True,
         errors="replace",
