@@ -577,3 +577,6 @@
 {"ts": "2026-12-15T16:05:21Z", "task": "t-10354PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:ae606e315c54b09e7"}
 {"ts": "2026-12-15T16:05:21Z", "task": "t-10354PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:aa4202dd351fef5d8"}
 {"ts": "2026-12-15T16:05:21Z", "task": "t-10354PGG", "event": "dispatch", "by": "lead", "note": "role:critic handle:ac237b6b42ea7e112"}
+{"ts": "2026-12-15T16:08:14Z", "task": "t-10354PGG", "event": "return", "by": "lead", "note": "critic: eight blind judgments; c1 c2 free wins in both orders; twin tie both; build original both"}
+{"ts": "2026-12-15T16:08:15Z", "task": "t-10354PGG", "event": "accept", "by": "lead", "note": "Lead read the eight verdict lines and the four comparison tables, each file has a trail; lot opened after all eight; result in measure/runs/phase4/free-path/unfamiliar/result.md"}
+{"ts": "2026-12-15T16:08:21Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
