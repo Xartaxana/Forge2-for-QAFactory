@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -13,24 +14,34 @@ import (
 	"factory/tools/local"
 )
 
-// Usage is the command's form, read by cmd's table and every shape refusal.
-const Usage = "knowledge add | get <key> | set <key> | stale <id> | list [--all] | applicable, each with its --option value pairs"
-
-// shape is one subcommand's argument form: the problem when its one positional
-// is missing ("" for none) and its allowed options. The one table behind parseArgs.
+// shape is one subcommand's argument form: its form in Usage, the problem when
+// its one positional is missing ("" for none), its allowed options and a lone
+// flag it takes instead of them. The one table behind parseArgs and Usage.
 type shape struct {
+	form    string
 	missing string
 	options []string
+	only    string
 }
 
 var shapes = map[string]shape{
-	"add":        {"", []string{"--text", "--source", "--by", "--applies", "--scope", "--link", "--area", "--supersedes"}},
-	"stale":      {"stale requires an id", []string{"--why", "--source", "--by", "--area"}},
-	"get":        {"get requires a key", []string{"--area"}},
-	"set":        {"set requires a key", []string{"--value", "--source", "--by", "--area"}},
-	"list":       {},
-	"applicable": {},
+	"add":        {"add", "", []string{"--text", "--source", "--by", "--applies", "--scope", "--link", "--area", "--supersedes"}, ""},
+	"stale":      {"stale <id>", "stale requires an id", []string{"--why", "--source", "--by", "--area"}, ""},
+	"get":        {"get <key>", "get requires a key", []string{"--area"}, ""},
+	"set":        {"set <key>", "set requires a key", []string{"--value", "--source", "--by", "--area"}, ""},
+	"list":       {"list [--all]", "", nil, "--all"},
+	"applicable": {"applicable", "", nil, ""},
 }
+
+// Usage is the command's form, read by cmd's table and every shape refusal; built
+// from the table in sorted order so a new subcommand cannot be left out (F6 of t-10299PGG).
+var Usage = func() string {
+	var forms []string
+	for _, name := range slices.Sorted(maps.Keys(shapes)) {
+		forms = append(forms, shapes[name].form)
+	}
+	return "knowledge " + strings.Join(forms, " | ") + ", each with its --option value pairs"
+}()
 
 // parseArgs is the one parser of the arguments, read by CheckArgs and Run. It
 // reads no stdin: `--text -` passes here and only Run reads the stream.
@@ -45,8 +56,8 @@ func parseArgs(args []string) (sub, positional string, m map[string]string, err 
 		return "", "", nil, bad("unknown knowledge command")
 	}
 	rest := args[1:]
-	if sub == "list" && len(rest) == 1 && rest[0] == "--all" {
-		return sub, "", map[string]string{"--all": ""}, nil
+	if sh.only != "" && len(rest) == 1 && rest[0] == sh.only {
+		return sub, "", map[string]string{sh.only: ""}, nil
 	}
 	if sh.missing == "" && len(rest) != 0 && len(sh.options) == 0 {
 		return "", "", nil, bad("free request listing takes no options")
@@ -195,6 +206,13 @@ func runGet(s local.Store, key string, m map[string]string, out io.Writer) error
 	return err
 }
 
+func fieldList(row keyRule) string {
+	if len(row.Fields) == 0 {
+		return "none"
+	}
+	return strings.Join(row.Fields, ", ")
+}
+
 func runSet(s local.Store, key string, m map[string]string, out io.Writer) error {
 	defaults(m, "--by", "session")
 	if err := valid(s, key, m["--value"], m["--source"], m["--by"]); err != nil {
@@ -213,8 +231,11 @@ func runSet(s local.Store, key string, m map[string]string, out io.Writer) error
 		e.Text = key + ": " + e.Text
 	} else if row.permits(key, e.Text, func(place string) bool { return projectPlace(s, place) }) {
 		e.Key = key
-	} else {
+	} else if row.Source == "person" || row.Source == "person_outside_roots" && !localPlace(e.Text) {
 		return fmt.Errorf("%s; work goes on with the default: %s", personOnly(row.Key), row.Absent)
+	} else {
+		// F1 of t-10299PGG: a key the session may set must not be called person-only.
+		return fmt.Errorf("%s is not a field or value that %s takes (fields: %s); set one of them, or knowledge add it as a note", inline(key), row.Key, fieldList(row))
 	}
 	id, err := add(s, e)
 	if err != nil {

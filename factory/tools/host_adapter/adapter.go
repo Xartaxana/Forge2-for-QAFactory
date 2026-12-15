@@ -136,11 +136,11 @@ var errNoReceipt = errors.New("no probe receipt")
 var errBadReceipt = errors.New("invalid probe receipt")
 
 // withProbeDoor is the one door of a receipt refusal: the command that makes a
-// receipt. move, when set, is what the person does first (t-10294PGG I5, F6).
-func withProbeDoor(err error, move ...string) error {
+// receipt. move, when not empty, is what the person does first (t-10294PGG I5, F6).
+func withProbeDoor(err error, move string) error {
 	door := "run factory host_adapter probe --profile <id>"
-	if len(move) > 0 {
-		door = move[0] + " and " + door
+	if move != "" {
+		door = move + " and " + door
 	}
 	return fmt.Errorf("%w; %s", err, door)
 }
@@ -160,9 +160,24 @@ func selected(s local.Store) (string, error) {
 	}
 	var r receipt
 	if err = local.DecodeJSON(data, &r); err != nil || !validID.MatchString(r.Profile) {
-		return "", withProbeDoor(errBadReceipt)
+		return "", withProbeDoor(errBadReceipt, "")
 	}
 	return r.Profile, nil
+}
+
+// errBadSessionProfile is the one refusal of an invalid FACTORY_HOST_PROFILE, read by
+// Session and Checked: no probe door works for it (F3 of t-10299PGG).
+var errBadSessionProfile = errors.New("FACTORY_HOST_PROFILE is not a profile id; set it to one that factory host_adapter list prints")
+
+// receiptProfile is load for a receipt's profile: a profile this release lacks has a
+// door too, the probe that makes a receipt for a shipped one (F4 of t-10299PGG).
+func receiptProfile(s local.Store, id string) (string, error) {
+	_, hash, err := load(s, id)
+	var gone notShipped
+	if errors.As(err, &gone) {
+		return "", withProbeDoor(err, "")
+	}
+	return hash, err
 }
 
 // Session uses only the profile selected by the trusted caller's environment.
@@ -172,7 +187,7 @@ func Session(s local.Store) (string, error) {
 		return "", nil
 	}
 	if !validID.MatchString(id) {
-		return "", errors.New("FACTORY_HOST_PROFILE is not a profile id; set it to one that factory host_adapter list prints")
+		return "", errBadSessionProfile
 	}
 	return SessionForProfile(s, id)
 }
@@ -244,34 +259,38 @@ func synthetic(s local.Store) (string, error) {
 func Checked(s local.Store) error {
 	data, err := s.Read("host-probe.json")
 	if errors.Is(err, os.ErrNotExist) {
-		return withProbeDoor(errNoReceipt)
+		return withProbeDoor(errNoReceipt, "")
 	}
 	if err != nil {
 		return unreadableReceipt(err)
 	}
 	var r receipt
 	if err = local.DecodeJSON(data, &r); err != nil || !validID.MatchString(r.Profile) {
-		return withProbeDoor(errBadReceipt)
+		return withProbeDoor(errBadReceipt, "")
 	}
-	if id := os.Getenv("FACTORY_HOST_PROFILE"); id != "" && id != r.Profile {
-		return withProbeDoor(errors.New("probe profile differs from the selected host"))
+	id := os.Getenv("FACTORY_HOST_PROFILE")
+	if id != "" && !validID.MatchString(id) {
+		return errBadSessionProfile
+	}
+	if id != "" && id != r.Profile {
+		return withProbeDoor(errors.New("probe profile differs from the selected host"), "")
 	}
 	if !markerName.MatchString(r.Marker) || r.Synthetic != markerSummary {
-		return withProbeDoor(errors.New("local probe marker not recorded"))
+		return withProbeDoor(errors.New("local probe marker not recorded"), "")
 	}
-	_, hash, err := load(s, r.Profile)
+	hash, err := receiptProfile(s, r.Profile)
 	if err != nil {
 		return err
 	}
 	if hash != r.SHA256 || r.PackageDigest != s.ApprovedDigest {
-		return withProbeDoor(errors.New("local probe profile or package changed"))
+		return withProbeDoor(errors.New("local probe profile or package changed"), "")
 	}
 	data, err = s.Read(r.Marker)
 	if err != nil {
-		return withProbeDoor(errors.New("local probe marker unavailable"))
+		return withProbeDoor(errors.New("local probe marker unavailable"), "")
 	}
 	if string(data) != markerText {
-		return withProbeDoor(errors.New("local probe marker mismatch"))
+		return withProbeDoor(errors.New("local probe marker mismatch"), "")
 	}
 	return nil
 }
@@ -305,7 +324,7 @@ func probe(s local.Store, id string) error {
 	}
 	marker, err := synthetic(s)
 	if err != nil {
-		return fmt.Errorf("synthetic probe unavailable: %w; check that the work root is writable, then rerun factory host_adapter probe --profile <id>", err)
+		return withProbeDoor(fmt.Errorf("synthetic probe unavailable: %w", err), "check that the work root is writable")
 	}
 	r := receipt{Profile: id, SHA256: hash, PackageDigest: s.ApprovedDigest, Marker: marker, Synthetic: markerSummary}
 	return s.Locked("host-probe", func() error {
@@ -316,16 +335,16 @@ func probe(s local.Store, id string) error {
 func state(s local.Store) (report, error) {
 	data, err := s.Read("host-probe.json")
 	if errors.Is(err, os.ErrNotExist) {
-		return report{}, withProbeDoor(errNoReceipt)
+		return report{}, withProbeDoor(errNoReceipt, "")
 	}
 	if err != nil {
 		return report{}, unreadableReceipt(err)
 	}
 	var r receipt
 	if err = local.DecodeJSON(data, &r); err != nil || !validID.MatchString(r.Profile) {
-		return report{}, withProbeDoor(errBadReceipt)
+		return report{}, withProbeDoor(errBadReceipt, "")
 	}
-	_, hash, err := load(s, r.Profile)
+	hash, err := receiptProfile(s, r.Profile)
 	if err != nil {
 		return report{}, err
 	}
