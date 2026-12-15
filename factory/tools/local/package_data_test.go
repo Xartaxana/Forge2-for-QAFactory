@@ -5,6 +5,7 @@ package local
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -48,5 +49,8 @@ func TestPackageData(t *testing.T) {
 		if found, err := PackageData(r, name, &v); found || err == nil {
 			t.Errorf("%s accepted: %v %v", name, found, err)
 		}
+	}
+	if _, err := PackageData(r, "ok.json/x", &v); err == nil || strings.Count(err.Error(), "ok.json/x") != 1 {
+		t.Error("an Lstat failure names the file once (rereview5 F2b):", err)
 	}
 }

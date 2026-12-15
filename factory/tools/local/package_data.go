@@ -12,7 +12,8 @@ import (
 // PackageData is the one reader of a package data file (g2-F7: four copies
 // of this read existed). Absent is (false, nil) and the caller owning a
 // required file turns it into its own missing-file error; a link, a
-// directory or bad JSON is an error. A read failure wraps the *fs.PathError.
+// directory or bad JSON is an error. A read failure is the *fs.PathError as
+// is: it already names the file (rereview5 F2b).
 func PackageData(r *os.Root, name string, into any) (found bool, err error) {
 	data, found, err := PackageBytes(r, name)
 	if !found || err != nil {
@@ -33,14 +34,14 @@ func PackageBytes(r *os.Root, name string) (data []byte, found bool, err error) 
 		return nil, false, nil
 	}
 	if err != nil {
-		return nil, false, fmt.Errorf("%s: %w", name, err)
+		return nil, false, err
 	}
 	if !info.Mode().IsRegular() {
 		return nil, false, fmt.Errorf("%s: expected a regular file", name)
 	}
 	data, err = r.ReadFile(name)
 	if err != nil {
-		return nil, false, fmt.Errorf("%s: %w", name, err)
+		return nil, false, err
 	}
 	return data, true, nil
 }

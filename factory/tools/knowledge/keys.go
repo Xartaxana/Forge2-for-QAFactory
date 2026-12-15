@@ -54,7 +54,8 @@ func loadTable(s local.Store) (raw keyTable, result rules, err error) {
 	defer func() { err = errors.Join(err, root.Close()) }()
 	found, err := local.PackageData(root, "data/knowledge-keys.yaml", &raw)
 	if err != nil {
-		return raw, nil, keysDefect(err.Error())
+		// A PackageData error already names the file (rereview5 F2b).
+		return raw, nil, local.PackageDefect(err.Error())
 	}
 	if !found {
 		return raw, nil, keysDefect("missing")
@@ -80,7 +81,8 @@ func loadTable(s local.Store) (raw keyTable, result rules, err error) {
 	return raw, result, nil
 }
 
-// keysDefect: the table is digest-pinned package data, so a bad one is a bad release (F4).
+// keysDefect: the table is digest-pinned package data, so a bad one is a bad release (F4);
+// it names the file, so it takes only a text that does not.
 func keysDefect(problem string) error {
 	return local.PackageDefect("data/knowledge-keys.yaml: " + problem)
 }

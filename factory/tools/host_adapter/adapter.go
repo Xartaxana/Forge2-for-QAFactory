@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -118,9 +117,8 @@ func load(s local.Store, id string) (profile, string, error) {
 		return profile{}, "", notShipped{id}
 	}
 	if err != nil {
-		// PackageBytes already prefixes the name; strip it so the file is named once (F2, rereview4).
-		cause := strings.TrimPrefix(err.Error(), hostFile(id)+": ")
-		return profile{}, "", local.PackageDefect(hostFile(id) + ": cannot be read (" + cause + ")")
+		// The error already names the file or the package folder; adding the name again doubles it (rereview5 F2a).
+		return profile{}, "", local.PackageDefect(err.Error())
 	}
 	var p profile
 	if err = local.DecodeJSON(data, &p); err != nil {
@@ -141,7 +139,7 @@ func readHost(pkg, id string) (data []byte, err error) {
 		return nil, err
 	}
 	defer func() { err = errors.Join(err, root.Close()) }()
-	name := path.Join("data", "hosts", id+".yaml")
+	name := hostFile(id)
 	data, found, err := local.PackageBytes(root, name)
 	if err == nil && !found {
 		err = fmt.Errorf("%s: %w", name, os.ErrNotExist)

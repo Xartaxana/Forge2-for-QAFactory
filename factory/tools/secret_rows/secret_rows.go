@@ -113,7 +113,7 @@ func readTable(pkg string) (value table, err error) {
 	}
 	defer func() { err = errors.Join(err, root.Close()) }()
 	found, err := local.PackageData(root, "data/secret-patterns.yaml", &value)
-	// PackageData wraps a read failure as an *fs.PathError and bad JSON as plain text.
+	// PackageData returns a read failure as the *fs.PathError itself and bad JSON as plain text.
 	var pathErr *fs.PathError
 	if err == nil && !found || errors.As(err, &pathErr) {
 		return value, errors.New("secret-patterns.yaml: cannot read the file; restore the installed package")
