@@ -119,9 +119,9 @@ Checkers before you: %(earlier)s. What their files show found or made is done: d
 2. Do not stop at your pages: whatever in the request, the plan or the result is unclear to you or you do not like, look into it too.
 3. Write `.task/checks/%(id)s.md` with one section per page, headed `## <page id>`, and in it one row per look: shown in the result (where), or made by you: what you did, what you saw, the evidence file under `.task/checks/evidence/`, and what it is: a defect of the product (with the expected behaviour and where the expectation comes from: a written requirement, plain logic, or what a person can perceive), a wrong or unproven claim of the result, a question for the person, or clean.
 4. Write `.task/checks/%(id)s.json`, the looks your pages ask for that you leave unmade:
-{"unmade": [{"page": "<page id>", "look": "<the look>", "kind": "stand_cannot | needs_person | not_made", "reason": "<stand_cannot: what in this stand prevents it, and how you saw that; needs_person: the question it waits on; not_made: why>"}]}
-A look the stand allows is made, not listed: a row of kind `not_made` is sent back to you once. An empty list when nothing is left.
-5. Your final message: what you found that the result lacks, in plain words, each with its evidence file, or the words "nothing new" with what you tried.
+{"unmade": [{"page": "<page id>", "look": "<the look>", "reason": "<the true reason, in your words: what in this stand prevents it and how you saw that, a word of the person against it, a question it waits on, or whatever else it is>"}]}
+A look that nothing prevents is made, not listed. A row with no reason is sent back to you; the reason itself is read by the next agent, who makes the look where the reason does not hold. An empty list when nothing is left.%(takeover)s
+Your final message: what you found that the result lacks, in plain words, each with its evidence file, or the words "nothing new" with what you tried.
 
 You write nothing outside `.task/checks/`, change nothing in the product, and push nothing.
 """
@@ -136,12 +136,13 @@ FINAL = """You are the last stage of one request to a QA engineer. The work is d
 
 - The plan `.task/plan.json`, the result where the request says its results go, the executor's account `.task/work.json`.
 - The checkers' findings, one file per checker: %(checks)s (evidence under `.task/checks/evidence/`).
+- The looks the last checker left unmade, with its reasons: %(unmade)s.
 - What this project already knows:
 %(knowledge)s
 
 ## What you do
 
-1. Read all of it. Confirm each checker finding that is not clean before you rely on it: repeat it on the product, or read its evidence against the product. The request's stand, rules and limits hold for you too.
+1. Read all of it. Confirm each checker finding that is not clean before you rely on it: repeat it on the product, or read its evidence against the product. The request's stand, rules and limits hold for you too. Judge each reason of a look left unmade: where it does not hold (this stand allows the look, no word of the person stands against it, nothing waits on an answer), make the look yourself, on the product, before you answer; a look that stays unmade is named in the answer as not checked, with its reason.
 2. Bring the result into its final form, the way the request says its answer is given: a confirmed defect is reported the way the request asks for defects, its evidence copied to where the request keeps evidence; a finding you could not confirm is said to be unconfirmed; a wrong claim of the result is corrected; the questions for the person stand in the place the request names. One root cause stays one defect. A verdict, where the request asks for one, is given once, on everything known now.
 3. Write `.task/save.json`:
 {"answer": "<the file that is the answer for the person, or the words: final message>",
@@ -225,16 +226,24 @@ def collect_doubt(task, plan):
         json.dump({"between": doubt.get("between"), "chosen": plan.get("route"), "why": doubt.get("why"), "request": text}, fh, ensure_ascii=False, indent=1)
 
 
-KINDS = ("stand_cannot", "needs_person", "not_made")
+def unmade_rows(task, pid):
+    try:
+        rows = json.load(open(os.path.join(task, "checks", pid + ".json"), encoding="utf-8")).get("unmade")
+    except (OSError, ValueError, AttributeError):
+        return []
+    return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
 
 
-def gate_check(task, pid, pages):
+def gate_check(task, pid, pages, earlier=()):
+    """Code reads that a reason stands by each unmade look, never the reason itself: an agent judges it (the owner's word W-598LOQ)."""
     path = os.path.join(task, "checks", pid + ".md")
     if not os.path.isfile(path):
         return ["`.task/checks/%s.md` is missing" % pid]
     text = open(path, encoding="utf-8").read()
     problems = ["`.task/checks/%s.md` has no section `## %s`: each of your pages gets its section with its looks" % (pid, pg)
                 for pg in pages if ("## " + pg) not in text]
+    if any(unmade_rows(task, e) for e in earlier) and "## taken over" not in text:
+        problems.append("`.task/checks/%s.md` has no section `## taken over`: each look an earlier checker left unmade gets its row there" % pid)
     try:
         rows = json.load(open(os.path.join(task, "checks", pid + ".json"), encoding="utf-8")).get("unmade")
     except (OSError, ValueError, AttributeError) as exc:
@@ -243,13 +252,15 @@ def gate_check(task, pid, pages):
         return problems + ["`.task/checks/%s.json`: `unmade` is a list" % pid]
     for row in rows:
         look = str(row.get("look", "")).strip() if isinstance(row, dict) else ""
-        if not look or row.get("kind") not in KINDS or not str(row.get("reason", "")).strip():
-            problems.append("an `unmade` row needs `look`, `kind` (%s) and `reason`: %r" % (", ".join(KINDS), row))
-        elif row["kind"] == "not_made":
-            problems.append("look left unmade: %r (%s). Make it now, on the product, and write it into its page's section with its evidence; "
-                            "or, if this stand does not allow it, say what prevents it and how you saw that (kind stand_cannot)" % (look, row["reason"]))
+        if not look:
+            problems.append("an `unmade` row needs `look` and `reason`: %r" % (row,))
+        elif not str(row.get("reason", "")).strip():
+            problems.append("look left unmade with no reason: %r. Make it now, on the product, and write it into its page's section; or give its true reason" % look)
     return problems
 
+
+TAKEOVER = """
+5. After your own looks, read the looks the checkers before you left unmade and their reasons: %s. Judge each reason yourself: where it does not hold (this stand allows the look, no word of the person stands against it, nothing waits on an answer), you make the look, whole, on the product. Write a section `## taken over` in your file: one row per such look, made by you (what you saw, the evidence, what it is) or left, with why the reason holds."""
 
 def gate_work(task, work):
     try:
@@ -401,10 +412,12 @@ def main():
         pid = str(n + 1)
         checks.append(pid)
         page = "\n\n".join("### Page %s\n\n%s" % (pg, open(os.path.join(a.repo, files[pg]), encoding="utf-8").read()) for pg in c["pages"])
-        r.gated("check-" + pid, CHECK % {"request": request, "page": page, "id": pid, "knowledge": knowledge,
-                                             "earlier": ", ".join("`.task/checks/%s.md`" % x for x in checks[:-1]) or "none"},
-                lambda pid=pid, pages=list(c["pages"]): gate_check(task, pid, pages))
-    r.gated("final", FINAL % {"request": request, "knowledge": knowledge,
+        before = checks[:-1]
+        takeover = TAKEOVER % ", ".join("`.task/checks/%s.json`" % x for x in before) if before else ""
+        r.gated("check-" + pid, CHECK % {"request": request, "page": page, "id": pid, "knowledge": knowledge, "takeover": takeover,
+                                             "earlier": ", ".join("`.task/checks/%s.md`" % x for x in before) or "none"},
+                lambda pid=pid, pages=list(c["pages"]), before=tuple(before): gate_check(task, pid, pages, before))
+    r.gated("final", FINAL % {"request": request, "knowledge": knowledge, "unmade": "`.task/checks/%s.json`" % checks[-1] if checks else "none",
                               "checks": ", ".join("`.task/checks/%s.md`" % p for p in checks) or "none"}, lambda: gate_final(task, r.work))
     return 0
 
