@@ -1,14 +1,17 @@
 # card: C1-6
 """Run the one job list (forge/ci-jobs.json) locally; the workflow reads the same list through `matrix`.
 
-ci.py [--list P] [--base R] [--head R] [--base-fallback REF] [--only ID]   run built rows, one line per job
+ci.py [--list P] [--base R] [--head R] [--base-fallback REF] [--only ID] [--local]   run built rows, one line per job
 ci.py matrix [--base R] [--head R] [--base-fallback REF] [--github-output F]   one JSON object: count, include (ids), not_built
 ci.py check [--base R] [--head R] [--base-fallback REF]   not_built only shrinks; a built row is not deleted
-A row with "local": false is not run when FORGE_CI_LOCAL is exactly 1 (pre-push sets it): one "not run here: <id>" line, no verdict; matrix and check ignore both.
+A row with "local": false is not run under --local, or when FORGE_CI_LOCAL is exactly 1 (pre-push sets it; --local passes it
+to every job): one "not run here: <id>" line, no verdict; matrix and check ignore both.
+Off Actions, run and check with no resolved base take origin/main and print its "base: <sha>" line, or "base: none -- ..."
+when it does not resolve; matrix never does.
 
 Tokens {base}, {head}, {range} are filled in the run path only; a token with no value is exit 3 (not judged here,
 red on Actions). Exit: 0 green, 1 a job failed (or the list rules broke), 2 cannot judge (the list absent or
-malformed, --only not a built id, --head or check's base not a commit).
+malformed, --only not a built id, --head, or a given --base outside matrix, not a commit).
 The job ids and commands live in the list only; this file names none of them.
 """
 import argparse
@@ -24,6 +27,7 @@ FIELDS = {"id", "command", "card", "state"}
 STATES = ("built", "not_built")
 ID_RE = re.compile(r"[a-z0-9_-]+")  # an id reaches $GITHUB_OUTPUT: no newline, no key injection
 RETIRE_RE = re.compile(r"^retire-job: (\S+) -- (\S.*)$", re.M)
+DEFAULT_REF = "refs/remotes/origin/main"  # L-461WAS: the base of a local run given none; pre-push's push_base reads it too
 
 
 class Refuse(Exception):
@@ -79,17 +83,17 @@ def load(path):
     return parse_rows(text, path)
 
 
-def git(*args):
-    return subprocess.run(["git", "-C", ROOT] + list(args), capture_output=True)
+def git(*args, root=None):
+    return subprocess.run(["git", "-C", root or ROOT] + list(args), capture_output=True)
 
 
 def out_of(r):
     return r.stdout.decode("utf-8", "replace").strip() if r.returncode == 0 else ""
 
 
-def commit_of(ref):
+def commit_of(ref, root=None):
     """The commit sha of ref, or ''."""
-    return out_of(git("rev-parse", "--verify", "-q", ref + "^{commit}"))
+    return out_of(git("rev-parse", "--verify", "-q", ref + "^{commit}", root=root))
 
 
 def resolve_base(base, head, fallback):
@@ -111,6 +115,37 @@ def resolve_base(base, head, fallback):
     return None, None, given
 
 
+def on_actions():
+    """True on a GitHub Actions runner: the runner sets GITHUB_ACTIONS=true in every step; no other value counts."""
+    return os.environ.get("GITHUB_ACTIONS") == "true"
+
+
+def default_base(root=None):
+    """L-461WAS: (sha, note) of DEFAULT_REF for a run given no base; unresolved, (None, a note saying why). On Actions
+    (None, None): the workflow passes its own base. The ONE default: ci.py's run and check and ratchets.base_of read it."""
+    if on_actions():
+        return None, None
+    found = git("rev-parse", "--verify", "-q", DEFAULT_REF + "^{commit}", root=root)
+    sha = out_of(found)
+    if sha:
+        return sha, "base: %s (origin/main as last fetched; no --base given)" % sha
+    why = (found.stderr.decode("utf-8", "replace").strip().splitlines() or ["no such ref"])[0]
+    return None, "base: none -- %s does not resolve here (%s); pass --base <ref> or git fetch origin" % (DEFAULT_REF, why)
+
+
+def base_for(a):
+    """(base, note): resolve_base, then default_base whenever no base resolved, fallback or not (one run, one base: the jobs
+    would take it anyway). A given --base that is no commit is exit 2. matrix keeps today's rule: it feeds the workflow."""
+    base, note, invalid = resolve_base(a.base, a.head, a.fallback)
+    if a.cmd == "matrix":
+        return base, note
+    if invalid:
+        raise Refuse("--base %s: not a commit here" % a.base)
+    if base is None:
+        base, note = default_base()
+    return base, note
+
+
 def fill(cmd, base, head):
     """Fill {range}, {base}, {head}; None when a token present in cmd has no value."""
     rng = ("%s..%s" % (base, head) if base else head) if head else None
@@ -127,38 +162,50 @@ def not_built_line(rows):
     return "not built: %d%s" % (len(ids), " (%s)" % ", ".join(ids) if ids else ""), ids
 
 
-def job_env(base):
-    """The env of every job: FORGE_BASE is the base this run resolved, else absent -- never a value inherited from the shell,
-    so ci.py stays the one resolver (F245)."""
+def job_env(base, local=False):
+    """The env of every job: FORGE_BASE is the base this run resolved, else absent, never inherited (F245); FORGE_CI_LOCAL=1
+    when the run is local, so a job's own skipped_here agrees."""
     env = {k: v for k, v in os.environ.items() if k != "FORGE_BASE"}
     if base:
         env["FORGE_BASE"] = base
+    if local:
+        env["FORGE_CI_LOCAL"] = "1"
     return env
 
 
-def skipped_here(r):
-    return r.get("local", True) is False and os.environ.get("FORGE_CI_LOCAL") == "1"
+def runs_locally(r):
+    """L-461WAS: the ONE runs-locally predicate of a job row (here and dispatch.py::ci_lines): no `local` key, or true."""
+    return r.get("local", True) is not False
 
 
-def run_all(rows, base, head, only=None):
-    on_actions = os.environ.get("GITHUB_ACTIONS") == "true"
+def local_run(flag=False):
+    """--local, else FORGE_CI_LOCAL exactly 1 (job_env's and pre-push's carrier)."""
+    return bool(flag) or os.environ.get("FORGE_CI_LOCAL") == "1"
+
+
+def skipped_here(r, local=False):
+    return not runs_locally(r) and local_run(local)
+
+
+def run_all(rows, base, head, only=None, local=False):
+    actions, here = on_actions(), local_run(local)
     if only is not None and only not in [r["id"] for r in rows if r["state"] == "built"]:
         raise Refuse("--only %s: not a built row of the list" % only)
     failed = []
     for r in rows:
         if r["state"] != "built" or (only is not None and r["id"] != only):
             continue
-        if skipped_here(r):  # owner 01.12.2026: the whole set runs on Actions only
+        if skipped_here(r, here):  # owner 01.12.2026: the whole set runs on Actions only
             print("not run here: %s (local: false; Actions runs it)" % r["id"])
             continue
         cmd = fill(r["command"], base, head)
         if cmd is None:
             code = 3  # a token with no value: part not judged
         else:
-            code = subprocess.run(cmd, shell=True, cwd=ROOT, env=job_env(base)).returncode
+            code = subprocess.run(cmd, shell=True, cwd=ROOT, env=job_env(base, here)).returncode
         if code == 0:
             print("ok   %s" % r["id"])
-        elif code == 3 and not on_actions:
+        elif code == 3 and not actions:
             print("not judged here: %s" % r["id"])
         else:
             print("FAIL %s (exit %d)" % (r["id"], code))
@@ -229,6 +276,7 @@ def main(argv):
     ap.add_argument("--base-fallback", dest="fallback")
     ap.add_argument("--only")
     ap.add_argument("--github-output", dest="gh_path")
+    ap.add_argument("--local", action="store_true")
     a = ap.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):  # outside text (a commit message, an id) never crashes a print
         fix = getattr(stream, "reconfigure", None)  # a replaced or absent stream has none (review t-1947, N6)
@@ -238,16 +286,14 @@ def main(argv):
         rows = load(a.list_path)
         if a.head and not commit_of(a.head):
             raise Refuse("--head %r: not a commit here" % a.head)
-        base, note, invalid = resolve_base(a.base, a.head, a.fallback)
-        if invalid and a.cmd == "check":
-            raise Refuse("--base %s: not a commit here" % a.base)
+        base, note = base_for(a)
         if note:
             print(note, file=sys.stderr if a.cmd == "matrix" else sys.stdout)
         if a.cmd == "matrix":
             return matrix(rows, base, a.head, a.gh_path)
         if a.cmd == "check":
             return check(rows, base, a.head)
-        return run_all(rows, base, a.head, a.only)
+        return run_all(rows, base, a.head, a.only, a.local)
     except Refuse as exc:
         print("cannot judge: %s" % exc)
         return 2

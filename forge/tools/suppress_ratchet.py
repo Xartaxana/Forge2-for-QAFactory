@@ -73,9 +73,10 @@ def update_with_record(mod, argv):
     if data["basis"] is not None:
         drift = ratchets.check_basis(data["basis"], mod.basis(), ratchets.door(mod.SPEC.rel))
         if drift:
-            print("not judged here: python %s, basis %s" % (ratchets.python_minor(), drift))
+            print(ratchets.drift_line(drift, mod.__file__))
             return 3
-    ratchets.base_of(args.root, args.base)
+    if args.base or os.environ.get("FORGE_BASE"):  # R7: validate a given base only; --update judges nothing against one
+        ratchets.base_of(args.root, args.base)
     result = mod.scan(args.root, args, data)
     if result.broken:
         print("refused: --update while a file cannot be parsed")

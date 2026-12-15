@@ -54,7 +54,7 @@ NEW = re.compile(r"\s+\(new\)$")  # an owns path that does not exist yet is mark
 DUTIES = ("one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or "
           "reject -- your verdict goes in your handoff")
 # L-100: journal.py::beyond reached complexity 24 over crap_limit 20 unseen until the pre-push crap job (02.12.2026)
-CRAP_CLAUSE = ("; report the complexity of every function you touched from FORGE_CI_LOCAL=1 python -B forge/tools/crap_ratchet.py --list, "
+CRAP_CLAUSE = ("; report the complexity of every function you touched from python -B forge/tools/crap_ratchet.py --local --list, "
                "none above crap_limit")
 # calibration 1 finding 1: 37 of 94 mechanism-path commits carried no axis line, 12 of them builders'
 MECH_CLAUSE = ("; a commit on a mechanism path carries `axis 1: covered | queued | n/a <why>` or "
@@ -455,13 +455,22 @@ def env_prefix(run):
     return any(ev[0] == "seg" and ev[1] and ENVWORD.match(ev[1][0]) for ev in foreign_write().events(run))
 
 
+ENV_DOORS = (("FORGE_BASE", "--base"), ("FORGE_CI_LOCAL", "ci.py --local, crap_ratchet.py --local"))  # L-101, L-461WAS: by variable
+
+
+def env_door(run):
+    """The flag replacing an env prefix in run, by variable (F13: no tool-name special case)."""
+    return next((flag for var, flag in ENV_DOORS if var + "=" in run), None)
+
+
 def envs(text):
     """L-101: one warning for the FIRST backticked DoD command (journal.dod_command) that starts a segment with VAR=value: cmd.exe on
     Windows exits 1 on it (t-9188). No DoD or no backtick: no warning."""
     out = []
     run = journal.dod_command(text) if "`" in (text or "") else ""
     if run and env_prefix(run):
-        door = " use the tool's own flag (size_ratchet.py --base)" if "size_ratchet" in run else " use the tool's own flag when it has one"
+        flag = env_door(run)
+        door = " use the tool's own flag (%s)" % flag if flag else " use the tool's own flag when it has one"
         out.append("warning: environment prefix VAR=value in `%s` fails under cmd.exe on Windows;%s -- nothing is refused" % (run, door))
     return out
 
@@ -496,9 +505,9 @@ SPEC_RULES = (("Delegation and roles", ("A spec that changes the meaning of a fi
               ("Escalation and delegation", ("After two rejects with `failure_class: spec` in the reject note on one task the spec was "
                                              "wrong, not the work: the card goes back to the designer for a re-spec under its own task id",
                                              "not to another fix round")))  # quoted, never restated: test_spec_quotes_stand_in_coordinator guards the pieces
-CI_RUN = "FORGE_CI_LOCAL=1 python -B forge/tools/ci.py --base main --head HEAD"  # L-460WAS; --head fills {range} (ci.py::fill)
+CI_RUN = "python -B forge/tools/ci.py --local --head HEAD"  # L-461WAS: no env prefix (L-101); base: ci.py's default
 CI_LINE = ("ci jobs: %d of %d built local jobs of forge/ci-jobs.json are not named in the DoD: %s -- CI runs every job on every "
-           "change (ci.py has no path filter); all of them against main: `%s` (a fact, nothing is refused)")
+           "change (ci.py has no path filter); all of them against origin/main: `%s` (a fact, nothing is refused)")
 CI_TAKES = ("--base", "--head", "--base-fallback", "--only", "--list", "--github-output")  # ci.py options that take a value
 PY_TAKES = ("-W", "-X")  # python's options that take the next word (t-9578 R3)
 PY_ENDS = ("-m", "-c")  # a module or code runs, no script: the search ends (t-9581 R3-residual)
@@ -581,7 +590,7 @@ def ci_lines(root, dod, owns):  # L-460WAS: the built local jobs the DoD does no
         rows = ci.load(os.path.join(root, ci.LIST_REL))
     except ci.Refuse as exc:
         return ["ci jobs not printed: %s" % exc]
-    rows = [r for r in rows if r["state"] == "built" and r.get("local", True) is not False]
+    rows = [r for r in rows if r["state"] == "built" and ci.runs_locally(r)]
     spans = [t.strip("`").replace("\\", "/") for t in TICKS.findall(dod or "")]
     every, ids = ci_named(spans)
     flat = " ".join(" ".join(spans).split())

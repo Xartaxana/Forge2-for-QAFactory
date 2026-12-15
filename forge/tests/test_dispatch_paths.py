@@ -356,6 +356,16 @@ def test_raise_in_check_keeps_buffer(tmp_path, capsys, monkeypatch):
     assert "task: (not issued: refused)" in out and "task: t-" not in out and "duties:" in out
 
 
+# expected from: work-list L-101; ruling R8 (doors keyed by variable only, F13)
+@pytest.mark.parametrize("run_, door", [
+    ("FORGE_CI_LOCAL=1 python -B forge/tools/ci.py", "(ci.py --local, crap_ratchet.py --local)"),
+    ("FORGE_BASE=x python -B forge/tools/lint_ratchet.py", "(--base)"),
+    ("VAR=1 python -B x.py", "when it has one"),
+])
+def test_env_prefix_door(run_, door):
+    assert door in dispatch.envs("dod: `%s`" % run_)[0]
+
+
 # expected from: work-list L-101 (an env-prefix DoD fails under cmd.exe; warn, never refuse; `=` inside arguments is no prefix)
 @pytest.mark.parametrize("dod,warns", [
     ("`VAR=1 python -B x.py`", True),
@@ -387,7 +397,7 @@ def test_crap_clause(tmp_path, role, path, want):
     args = list(BASE[:-2]) + ["--test", "none -- t", "--owns", str(tmp_path).replace("\\", "/") + "/" + path]
     args[2] = role
     got, out = run("dispatch.py", args, tmp_path)
-    assert got == 0 and ("crap_ratchet.py --list, none above crap_limit" in out) == want
+    assert got == 0 and ("crap_ratchet.py --local --list, none above crap_limit" in out) == want
 
 
 # expected from: dispatch t-9586 edges (a builder owning a mechanism path gets the commit-line clause, after the crap clause; others none)
@@ -506,7 +516,7 @@ JOBS = [job("tests", "python -B -m pytest forge/tests -q", local=False), job("li
         job("worklist", "python -B forge/tools/worklist.py check --base {base}"), job("pages", "go -C factory run ./cmd/factory pages_check"),
         dict(job("w1", "python -B factory/tools/rows.py walk"), state="not_built")]
 LINE = ("ci jobs: 3 of 3 built local jobs of forge/ci-jobs.json are not named in the DoD: lint, worklist, pages -- CI runs every job on every "
-        "change (ci.py has no path filter); all of them against main: `FORGE_CI_LOCAL=1 python -B forge/tools/ci.py --base main --head HEAD` "
+        "change (ci.py has no path filter); all of them against origin/main: `python -B forge/tools/ci.py --local --head HEAD` "
         "(a fact, nothing is refused)")
 def MANY(n):
     return [job("j%d" % i, "python -B forge/tools/j%d.py" % i) for i in range(n)]

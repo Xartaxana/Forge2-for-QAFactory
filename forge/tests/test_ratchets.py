@@ -221,7 +221,7 @@ IDS = ["factory/tools/x.py::UnusedImport:os", "factory/tools/x.py::UnusedImport:
     ("\n" * 10 + SRC, "ok", {}, [], 0, "", 2),
     (SRC, "bare", {}, [], 1, "row has no reason", 2),
     (SRC, "bare", {}, ["--update"], 1, "row has no reason", 2),  # t-1997 mutant M2: a reasonless row keeps --update red
-    (SRC, "ok", {"python": "3.0"}, [], 3, "not judged here", 2),
+    (SRC, "ok", {"python": "3.0"}, [], 3, "py -3.0 -m pip install -r forge/ci-requirements.txt, then py -3.0 -B forge/tools/lint_ratchet.py (Windows)", 2),  # expected from: ruling R3
     (SRC, "ok", {"tool": "pyflakes 0.0"}, [], 2, "0.0", 2),
     (SRC, "ok", {"roots": ["factory", "forge/tools", "forge/hooks", "measure/tools"]}, [], 2, "roots", 2),
     ("import os\n", "ok", {}, [], 1, "stale: " + IDS[1], 2),
@@ -346,6 +346,7 @@ def test_entry(tmp_path, monkeypatch):
 @pytest.mark.parametrize("files", [{}, {"factory/tools/e.py": ""}])
 def test_clean_inputs(tmp_path, name, files):
     assert run(TOOLS[name], world(tmp_path, files, "absent"))[0] == 0
+    assert run(TOOLS["crap"], world(tmp_path, files, "absent"), "--local")[0] == 0  # expected from: N3.4 (the option is registered)
 
 
 def test_pyflakes_absent(tmp_path, monkeypatch):
@@ -382,6 +383,8 @@ def test_ci_base(tmp_path, monkeypatch, given, want_base):
     put(str(tmp_path), {"jobs.json": json.dumps([{"id": "fb", "card": "x", "state": "built", "command": '"%s" -B "%s" "%s"' % (
         sys.executable, os.path.join(str(tmp_path), "job.py"), got)}])})
     monkeypatch.setenv("FORGE_BASE", "deadbeef")
+    if not given:
+        monkeypatch.setenv("GITHUB_ACTIONS", "true")  # on a dev clone origin/main resolves and would be the default
     with contextlib.redirect_stdout(io.StringIO()):
         assert ci.main(["--list", os.path.join(str(tmp_path), "jobs.json")] + (["--base", head] if given else [])) == 0
     assert head and open(got).read() == (head if want_base else "")
@@ -505,6 +508,8 @@ SKIP = "not run here: t (local: false; Actions runs it)"
     (LOCAL, [], None, 1, ["FAIL t (exit 1)"], ["not run here"]),
     (LOCAL, [], "0", 1, ["FAIL t (exit 1)"], ["not run here"]),
     (LOCAL, ["--only", "t"], "1", 0, [SKIP], ["FAIL", "ok"]),
+    (LOCAL, ["--local"], None, 0, [SKIP, "ok   a"], ["FAIL", "failed"]),  # expected from: brief part C (a flag for cmd.exe)
+    (LOCAL, ["--local"], "0", 0, [SKIP], ["FAIL"]),  # the flag beats env 0
     ([LOCAL[1]], [], "1", 0, [SKIP], ["FAIL", "ok"]),
     ([dict(row("t", "not_built"), local=False)], [], "1", 0, ["not built: 1 (t)"], ["not run here"]),
 ])
@@ -513,6 +518,15 @@ def test_ci_local_false(tmp_path, ci_repo, monkeypatch, rows, args, env, code, h
     monkeypatch.delenv("FORGE_CI_LOCAL", raising=False) if env is None else monkeypatch.setenv("FORGE_CI_LOCAL", env)
     c, o = go(tmp_path, rows, args, ci_repo)
     assert c == code and all(h in o for h in has) and not any(h in o for h in hasnt), o
+
+
+# expected from: brief part C; N1.4 (--local reaches the jobs as FORGE_CI_LOCAL=1)
+@pytest.mark.parametrize("args, want", [(["--local"], "ok   p"), ([], "FAIL p (exit 1)")])
+def test_ci_local_reaches_jobs(tmp_path, ci_repo, monkeypatch, args, want):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    monkeypatch.delenv("FORGE_CI_LOCAL", raising=False)
+    cmd = '"%s" -c "import os, sys; sys.exit(os.environ.get(\'FORGE_CI_LOCAL\') != \'1\')"' % sys.executable
+    assert want in go(tmp_path, [row("p", cmd=cmd)], args, ci_repo)[1]
 
 
 def test_ci_matrix_ignores_local(tmp_path, ci_repo, monkeypatch):
@@ -595,3 +609,73 @@ def test_hook_entries(doc, want):
             ratchets.hook_entries(doc)
     else:
         assert ratchets.hook_entries(doc) == want
+
+
+def at(shas, v):
+    return shas[v[1:]] if v and v.startswith("@") else v
+
+
+def note(sha):
+    return "base: %s (origin/main as last fetched; no --base given)" % sha
+
+NONE_REF = "refs/remotes/none/main"
+NONE_NOTE = "base: none -- %s does not resolve here (no such ref); pass --base <ref> or git fetch origin" % NONE_REF
+
+
+# expected from: brief part C; rulings R1, R6, Q3; ci.default_base docstring
+@pytest.mark.parametrize("act, env, arg, want, shown", [
+    (None, None, None, "@c1", "n"), ("true", None, None, None, ""),
+    (None, "@c2", None, "@c2", ""), (None, None, "@c2", "@c2", ""),
+    (None, None, "0" * 40, "@c1", "n"), (None, "", None, "@c1", "n"),
+    ("false", None, None, "@c1", "n"), ("True", None, None, "@c1", "n"),
+])
+def test_default_base(repo, monkeypatch, capsys, act, env, arg, want, shown):
+    monkeypatch.setattr(ci, "DEFAULT_REF", repo["c1"])
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False) if act is None else monkeypatch.setenv("GITHUB_ACTIONS", act)
+    monkeypatch.delenv("FORGE_BASE", raising=False) if env is None else monkeypatch.setenv("FORGE_BASE", at(repo, env))
+    assert ratchets.base_of(repo["root"], at(repo, arg)) == at(repo, want)
+    assert capsys.readouterr().out.strip() == (note(repo["c1"]) if shown else "")
+
+
+def test_default_base_unresolved(repo, tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    monkeypatch.setattr(ci, "DEFAULT_REF", NONE_REF)
+    assert ratchets.base_of(repo["root"], None) is None and capsys.readouterr().out.strip() == NONE_NOTE
+    monkeypatch.undo()
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    assert ratchets.base_of(str(tmp_path), None) is None
+    assert capsys.readouterr().out.startswith("base: none -- refs/remotes/origin/main does not resolve here (fatal: not a git repository")
+
+
+def fb_job(tmp_path, got):
+    put(str(tmp_path), {"job.py": "import os, sys\nopen(sys.argv[1], 'w').write(os.environ.get('FORGE_BASE', ''))\n"})
+    return [row("fb", cmd='"%s" -B "%s" "%s"' % (sys.executable, os.path.join(str(tmp_path), "job.py"), got))]
+
+
+# expected from: brief part C; rulings R1, R2, Q3
+@pytest.mark.parametrize("args, act, ref, code, want, has, hasnt", [
+    ([], None, "@c1", 0, "@c1", ["n"], []), ([], "true", "@c1", 0, "", [], ["base:"]),
+    (["--base", "@c2"], None, "@c1", 0, "@c2", [], ["origin/main"]),
+    (["--base", "nope"], None, "@c1", 2, None, ["cannot judge: --base nope: not a commit here"], []),
+    (["--base-fallback", NONE_REF], None, "@c1", 0, "@c1", ["n"], []),
+    ([], None, NONE_REF, 0, "", [NONE_NOTE], []),
+])
+def test_ci_default_base(tmp_path, ci_repo, monkeypatch, args, act, ref, code, want, has, hasnt):
+    monkeypatch.setattr(ci, "DEFAULT_REF", at(ci_repo, ref))
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False) if act is None else monkeypatch.setenv("GITHUB_ACTIONS", act)
+    got = os.path.join(str(tmp_path), "got.txt")
+    c, o = go(tmp_path, fb_job(tmp_path, got), args, ci_repo)
+    has = [note(at(ci_repo, ref)) if h == "n" else h for h in has]
+    assert c == code and all(h in o for h in has) and not any(h in o for h in hasnt), o
+    assert (open(got).read() if os.path.exists(got) else None) == (at(ci_repo, want) if want is not None else None)
+    assert o.count(NONE_NOTE) == (1 if NONE_NOTE in has else 0)
+
+
+# expected from: rulings R2 (check takes the default; matrix keeps its rule)
+def test_ci_check_and_matrix_default(tmp_path, ci_repo, monkeypatch):
+    monkeypatch.setattr(ci, "DEFAULT_REF", ci_repo["c1"])
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    assert go(tmp_path, OLD, ["check"], ci_repo) == (0, note(ci_repo["c1"]) + "\nok   not_built did not grow and no built row is gone against " + ci_repo["c1"] + "\n")
+    gh = os.path.join(str(tmp_path), "gh.txt")
+    c, o = go(tmp_path, OLD, ["matrix", "--github-output", gh], ci_repo)
+    assert c == 0 and "base:" not in o and "\nbase=\n" in open(gh).read()
