@@ -5,9 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -51,6 +52,7 @@ type document struct {
 	Version int     `json:"version"`
 	Events  []event `json:"events"`
 	rules   rules
+	skipped map[int]string // seq -> key of a set event the key table does not know
 }
 
 func read(s local.Store) (document, error) {
@@ -237,6 +239,9 @@ func live(d document) []Entry {
 	var entries []Entry
 	dead := map[string]bool{}
 	for _, e := range d.Events {
+		if _, skip := d.skipped[e.Seq]; skip {
+			continue
+		}
 		if v := e.observation(); v != nil {
 			dead[v.Supersedes] = true
 		} else {
@@ -244,6 +249,9 @@ func live(d document) []Entry {
 		}
 	}
 	for _, e := range d.Events {
+		if _, skip := d.skipped[e.Seq]; skip {
+			continue
+		}
 		if v := e.observation(); v != nil && !dead[v.ID] {
 			entries = append(entries, *v)
 		}
@@ -373,6 +381,9 @@ func ContextWithIDs(s local.Store) (string, []string, error) {
 	}
 	if len(areas) != 0 {
 		lines = append([]string{areaLine(areas)}, lines...)
+	}
+	for _, seq := range slices.Sorted(maps.Keys(d.skipped)) {
+		lines = append(lines, fmt.Sprintf("skipped: set event %d names key %s, which knowledge-keys.yaml does not list", seq, inline(d.skipped[seq])))
 	}
 	lines = append(lines, "Project knowledge: verify observations against authorized sources. Record reusable discoveries with their source and scope. Ask the person before changing protected settings.")
 	body := strings.Join(lines, "\n")

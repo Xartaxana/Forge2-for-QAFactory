@@ -17,7 +17,7 @@
 {"key":"raise_permission","default":"false","absent_means":"not allowed","asked_when":"first need to raise","source_must_be":"person","since":1,"readers":["context","run_stage"]},
 {"key":"who_answers","default":"session person","absent_means":"default","asked_when":"a different answerer named","source_must_be":"person","since":1,"readers":["ask"]},
 {"key":"stops_waived","default":"none","absent_means":"every stop is asked","asked_when":"never","source_must_be":"person","since":1,"readers":["run_stage"]},
-{"key":"accept_target","default":"md","absent_means":"markdown and preview","asked_when":"per result kind","source_must_be":"any","since":1,"readers":["context","docs_build"]},
+{"key":"accept_target","default":"md","absent_means":"markdown and preview","asked_when":"per result kind","source_must_be":"any","since":1,"readers":["context","docs_build"],"place_prefix":"md:"},
 {"key":"doc_language","default":"en","absent_means":"English, printed","asked_when":"never","source_must_be":"person","since":1,"readers":["context","ask"]},
 {"key":"marathon_minutes","default":"20","absent_means":"default","asked_when":"never","source_must_be":"any","since":1,"readers":["dashboard"]},
 {"key":"publish_commands","default":"none","absent_means":"factory rows alone","asked_when":"never","source_must_be":"any","since":1,"readers":["outward_write"]},
