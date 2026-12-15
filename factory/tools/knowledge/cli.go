@@ -85,10 +85,10 @@ func pairs(args, allowed []string) (map[string]string, error) {
 		switch {
 		case i+1 >= len(args) || !strings.HasPrefix(args[i], "--") || seen:
 			return nil, local.Usage("expected unique --option value pairs", Usage)
-		case args[i+1] == "":
-			return nil, local.Usage("nothing to record", Usage)
 		case !slices.Contains(allowed, args[i]):
 			return nil, local.Usage("unknown option "+args[i], Usage)
+		case args[i+1] == "":
+			return nil, local.Usage(nothing(args[i]), Usage)
 		}
 		m[args[i]] = args[i+1]
 	}
@@ -208,11 +208,16 @@ func runGet(s local.Store, key string, m map[string]string, out io.Writer) error
 	return err
 }
 
+// placeRule is why a local name is not a folder inside the project: localPlace's
+// and projectPlace's refusals, said once for both place texts (Q2 of t-10302PGG).
+const placeRule = ` (no file or link on the way, no \ or :, no name ending in a dot or space, no device name)`
+
 func fieldList(row keyRule) string {
 	if len(row.Fields) == 0 {
 		return "none"
 	}
-	return strings.Join(row.Fields, ", ")
+	// Q3 of t-10302PGG: `*` copied literally would store a variant named `*`.
+	return strings.ReplaceAll(strings.Join(row.Fields, ", "), "*", "<name>")
 }
 
 // notTaken names the move that works for a key the session may set (G2 of t-10300PGG:
@@ -220,17 +225,20 @@ func fieldList(row keyRule) string {
 // The value is not echoed: it may be a secret, and get redacts it too.
 func notTaken(row keyRule, key, value string) error {
 	switch {
+	case row.Source == "person_outside_roots":
+		// H1, Q1 of t-10302PGG: every refused set of such a key gets the in-project move and the person's road.
+		return fmt.Errorf("%s must be a folder inside the project: set %s --value <folder>%s; %s; work goes on with the default: %s", row.Key, row.Key, placeRule, personOnly("a place outside the project"), row.Absent)
 	case key != row.Key && len(row.Fields) == 0:
 		return fmt.Errorf("%s takes no field: set %s --value <value>", row.Key, row.Key)
 	case row.PlacePrefix != "" && strings.HasPrefix(value, row.PlacePrefix):
-		return fmt.Errorf("the place after %s must be a folder inside the project: set %s --value %s<folder>", row.PlacePrefix, row.Key, row.PlacePrefix)
+		return fmt.Errorf("the place after %s must be a folder inside the project: set %s --value %s<folder>%s", row.PlacePrefix, row.Key, row.PlacePrefix, placeRule)
 	}
 	return fmt.Errorf("%s is not a field or value that %s takes (fields: %s); set one of them, or knowledge add it as a note", inline(key), row.Key, fieldList(row))
 }
 
 func runSet(s local.Store, key string, m map[string]string, out io.Writer) error {
 	defaults(m, "--by", "session")
-	if err := valid(s, key, m["--value"], m["--source"], m["--by"]); err != nil {
+	if err := valid(s, "<key>", key, "--value", m["--value"], "--source", m["--source"], "--by", m["--by"]); err != nil {
 		return err
 	}
 	if m["--by"] != "session" {
@@ -246,7 +254,7 @@ func runSet(s local.Store, key string, m map[string]string, out io.Writer) error
 		e.Text = key + ": " + e.Text
 	} else if row.permits(key, e.Text, func(place string) bool { return projectPlace(s, place) }) {
 		e.Key = key
-	} else if row.Source == "person" || row.Source == "person_outside_roots" && !localPlace(e.Text) {
+	} else if row.Source == "person" {
 		return fmt.Errorf("%s; work goes on with the default: %s", personOnly(row.Key), row.Absent)
 	} else {
 		// F1 of t-10299PGG: a key the session may set must not be called person-only.

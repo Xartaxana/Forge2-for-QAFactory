@@ -113,8 +113,8 @@ func unreadable(cause error) error {
 }
 
 // personOnly names why a key has no writer in this version (c1 of t-10294PGG, L-450PGG).
-func personOnly(key string) string {
-	return key + " is set only by the person's authenticated answer, which this version cannot record"
+func personOnly(subject string) string {
+	return subject + " is set only by the person's authenticated answer, which this version cannot record"
 }
 
 func parse(b []byte) (document, error) {
@@ -243,19 +243,30 @@ func save(s local.Store, change func(*document) error) error {
 	})
 }
 
-func valid(s local.Store, values ...string) error {
-	for _, value := range values {
-		if value == "" {
-			return errors.New("nothing to record")
+// valid refuses an empty, non-UTF-8 or secret value. Each value follows the form
+// that gives it (`--value`, `<key>`), so an empty one names that form (Q4 of t-10302PGG).
+func valid(s local.Store, named ...string) error {
+	for i := 0; i+1 < len(named); i += 2 {
+		if named[i+1] == "" {
+			return errors.New(nothing(named[i]))
 		}
-		if !utf8.ValidString(value) {
-			return errors.New("save the bytes as a file and give its path as the entry's link")
+		if !utf8.ValidString(named[i+1]) {
+			// Q4 of t-10302PGG: set and stale take no --link, so the move is add's own.
+			return errors.New("save the bytes as a file and give its path: knowledge add --link <path>")
 		}
-		if err := s.Check(value); err != nil {
+		if err := s.Check(named[i+1]); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// nothing is the empty-value refusal of pairs and valid, built once: it names the form to give.
+func nothing(form string) string {
+	if strings.HasPrefix(form, "--") {
+		form += " <" + form[2:] + ">"
+	}
+	return "nothing to record: give " + form
 }
 
 func live(d document) []Entry {
@@ -285,7 +296,7 @@ func live(d document) []Entry {
 var errAnswer = errors.New("answer cannot be authenticated; name a verified source")
 
 func validateNew(s local.Store, e Entry) error {
-	if err := valid(s, e.Text, e.Source, e.By, e.Applies, e.Scope); err != nil {
+	if err := valid(s, "--text", e.Text, "--source", e.Source, "--by", e.By, "--applies", e.Applies, "--scope", e.Scope); err != nil {
 		return err
 	}
 	if e.Scope != "project" {
@@ -299,7 +310,7 @@ func validateNew(s local.Store, e Entry) error {
 	}
 	for _, value := range []string{e.Link, e.Area, e.Key, e.Supersedes} {
 		if value != "" {
-			if err := valid(s, value); err != nil {
+			if err := valid(s, "", value); err != nil {
 				return err
 			}
 		}
@@ -344,7 +355,7 @@ func canSupersede(d document, next Entry) error {
 }
 
 func stale(s local.Store, id, why, source, by, area string) error {
-	if err := valid(s, id, why, source, by); err != nil {
+	if err := valid(s, "<id>", id, "--why", why, "--source", source, "--by", by); err != nil {
 		return err
 	}
 	if strings.HasPrefix(source, "answer:") {
