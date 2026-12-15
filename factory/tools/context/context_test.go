@@ -14,39 +14,55 @@ import (
 	"factory/tools/journal"
 	"factory/tools/knowledge"
 	"factory/tools/local"
+	pagescheck "factory/tools/pages_check"
+	"factory/tools/rows"
 )
 
-// Expected from: C3-2 FREE PATH, A47 R1, C2-1 and D-69CZK.
+// Expected from: C3-2 FREE PATH, A47 R1, C2-1 and D-69CZK. The text comes from the data row, so the
+// test reads the row and the index and demands each line once, in order, before the knowledge block.
 func TestFreeShippedData(t *testing.T) {
 	unsetKind(t)
+	items, err := rows.ReadAssignments("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, _ := rows.FindAssignment(items, "free", "")
+	index, err := pagescheck.ReadIndex("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema, err := rows.ReadSchema("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
 	var out bytes.Buffer
 	if err := Run(testStore(t, "../.."), []string{"--free"}, &out); err != nil {
 		t.Fatal(err)
 	}
 	got := out.String()
-	for _, want := range []string{
-		"You are carrying a request that follows no fixed flow.",
-		"A page states its forms",
-		"Craft pages: read a page when its action comes",
-		"craft/test-design.md",
-		"When your work ends, record your path:",
-		"host protections unproven",
-		"knowledge_given:",
-		"ticket:",
-	} {
+	fence := strings.Index(got, "```text")
+	at := -1
+	for _, want := range append([]string{a.Text, index.Common.Rule, a.HostUnproven}, a.Lines...) {
+		if strings.Count(got, want) != 1 || strings.Index(got, want) <= at || strings.Index(got, want) > fence {
+			t.Errorf("not once, in order, before the knowledge fence: %q", want)
+		}
+		at = strings.Index(got, want)
+	}
+	record := ""
+	for _, line := range a.Lines {
+		if strings.Contains(line, "factory record start") {
+			record = line
+		}
+	}
+	for _, kind := range schema.Sections["notes"].Fields["kind"].Enum {
+		if !strings.Contains(record, kind) {
+			t.Errorf("record line lacks note kind %q", kind)
+		}
+	}
+	for _, want := range []string{index.Common.ReadWhenHead, "craft/test-design.md", "knowledge_given: []", "ticket: LOCAL-1 (assigned)"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q", want)
 		}
-	}
-	if !strings.Contains(got, "knowledge_given: []") {
-		t.Error("missing empty knowledge list")
-	}
-	if !strings.Contains(got, "Write it once with the collect tool") {
-		t.Error("missing collect instruction")
-	}
-	verify := strings.Index(got, "before you verify")
-	if verify < 0 {
-		t.Error("missing verify action")
 	}
 }
 
@@ -70,6 +86,8 @@ func TestFreeRejectsUnavailableInputs(t *testing.T) {
 		{"missing free row", []byte(`{"schema":"assignments/1","rows":[]}`), index},
 		{"missing stage", []byte(`{"schema":"assignments/1","rows":[{"kind":"free","text":"x"}]}`), index},
 		{"duplicate free row", []byte(`{"schema":"assignments/1","rows":[{"kind":"free","stage":null,"text":"x"},{"kind":"free","stage":null,"text":"y"}]}`), index},
+		{"free row without host_unproven", []byte(`{"schema":"assignments/1","rows":[{"kind":"free","stage":null,"text":"x","lines":["a"]}]}`), index},
+		{"blank line in lines", []byte(`{"schema":"assignments/1","rows":[{"kind":"free","stage":null,"text":"x","host_unproven":"h","lines":["a"," "]}]}`), index},
 		{"missing index", original, nil},
 		{"broken index", original, []byte("{")},
 		{"empty index", original, []byte(`{}`)},
@@ -181,85 +199,18 @@ func TestInstalledPointerOnReread(t *testing.T) {
 	}
 }
 
-func TestPathsFromOtherWorkingDirectory(t *testing.T) {
-	unsetKind(t)
-	root, err := filepath.Abs("../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	working := t.TempDir()
-	t.Chdir(working)
-	var out bytes.Buffer
-	if err := Run(testStore(t, root), []string{"--free"}, &out); err != nil {
-		t.Fatal(err)
-	}
-	working, err = filepath.EvalSymlinks(working)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := filepath.Join(root, "craft", "test-design.md")
-	if relative, err := filepath.Rel(working, want); err == nil {
-		want = relative
-	}
-	if !strings.Contains(out.String(), filepath.ToSlash(want)) {
-		t.Fatalf("missing usable path %q", want)
-	}
-}
-
-func TestPathsFromPackageParent(t *testing.T) {
-	unsetKind(t)
-	root, err := filepath.Abs("../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Chdir(filepath.Dir(root))
-	var out bytes.Buffer
-	if err := Run(testStore(t, root), []string{"--free"}, &out); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(out.String(), "factory/craft/test-design.md") {
-		t.Fatal("path is not anchored to the package parent")
-	}
-}
-
-func TestLogicalWorkingDirectory(t *testing.T) {
-	unsetKind(t)
-	root, err := filepath.Abs("../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	dir := t.TempDir()
-	target := filepath.Join(dir, "nested", "project")
-	if err := os.MkdirAll(target, 0700); err != nil {
-		t.Fatal(err)
-	}
-	alias := filepath.Join(dir, "alias")
-	if err := os.Symlink(target, alias); err != nil {
-		t.Skip(err)
-	}
-	t.Chdir(alias)
-	t.Setenv("PWD", alias)
-	var out bytes.Buffer
-	if err := Run(testStore(t, root), []string{"--free"}, &out); err != nil {
-		t.Fatal(err)
-	}
-	for _, line := range strings.Split(out.String(), "\n") {
-		if _, paths, ok := strings.Cut(line, ", read: "); ok {
-			for _, name := range strings.Split(paths, ", ") {
-				if _, err := os.Stat(name); err != nil {
-					t.Fatal(err)
-				}
-			}
-		}
-	}
-}
-
 func testStore(t *testing.T, root string) local.Store {
 	t.Helper()
 	project := t.TempDir()
 	work := filepath.Join(project, ".light-factory")
 	if err := os.Mkdir(work, 0700); err != nil {
 		t.Fatal(err)
+	}
+	if root != "" {
+		var err error // approvedStore hands the context an absolute package (finding 13)
+		if root, err = filepath.Abs(root); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return local.Store{Package: root, Project: project, Work: work, Prefix: "LOCAL", Redact: func(s string) string { return s }}
 }
@@ -305,37 +256,6 @@ func TestTicketIntegration(t *testing.T) {
 	}
 }
 
-func TestTicketOptionsAndBusy(t *testing.T) {
-	unsetKind(t)
-	s := testStore(t, "../..")
-	for _, args := range [][]string{{}, {"--free", "--story"}, {"--free", "--story", "A", "--request", "B"}} {
-		if ValidArgs(args) || Run(s, args, &bytes.Buffer{}) == nil {
-			t.Errorf("accepted %v", args)
-		}
-	}
-	for _, args := range [][]string{{"--free", "--story", "a/b"}, {"--free", "--request", "r-00000000"}} {
-		if Run(s, args, &bytes.Buffer{}) == nil {
-			t.Errorf("accepted %v", args)
-		}
-	}
-	t.Setenv("FACTORY_STORY", "TASK-7")
-	var out bytes.Buffer
-	if err := Run(s, []string{"--free"}, &out); err != nil || !strings.Contains(out.String(), "ticket: TASK-7 (named)") {
-		t.Fatalf("%s %v", out.String(), err)
-	}
-	if err := os.MkdirAll(filepath.Join(s.Work, "requests"), 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(s.Work, "requests", "journal.lock"), nil, 0600); err != nil {
-		t.Fatal(err)
-	}
-	s.Wait = time.Nanosecond
-	out.Reset()
-	if err := Run(s, []string{"--free"}, &out); err != nil || !strings.Contains(out.String(), "ticket: not recorded: busy") {
-		t.Fatalf("%s %v", out.String(), err)
-	}
-}
-
 func TestUnwritableAndTaskLimits(t *testing.T) {
 	unsetKind(t)
 	s := testStore(t, "../..")
@@ -343,7 +263,7 @@ func TestUnwritableAndTaskLimits(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out bytes.Buffer
-	if err := Run(s, []string{"--free"}, &out); err != nil || !strings.Contains(out.String(), "ticket: not recorded: unwritable") {
+	if err := Run(s, []string{"--free"}, &out); err != nil || !strings.Contains(out.String(), "ticket: not recorded --") {
 		t.Fatalf("%s %v", out.String(), err)
 	}
 	line := safeTaskLine(s, strings.Repeat("é", 100))
@@ -354,3 +274,112 @@ func TestUnwritableAndTaskLimits(t *testing.T) {
 		t.Fatal("missing trust boundary")
 	}
 }
+
+// F-f: a package outside the project prints absolute pages, the same from any folder, and each one exists.
+func TestPointerPaths(t *testing.T) {
+	unsetKind(t)
+	pkg, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := testStore(t, pkg)
+	first := ""
+	for _, dir := range []string{t.TempDir(), filepath.Dir(pkg)} {
+		t.Chdir(dir)
+		var out bytes.Buffer
+		if err := Run(s, []string{"--free"}, &out); err != nil {
+			t.Fatal(err)
+		}
+		var pages []string
+		for _, line := range strings.Split(out.String(), "\n") {
+			if _, list, ok := strings.Cut(line, ", read: "); ok {
+				pages = append(pages, strings.Split(list, ", ")...)
+			}
+		}
+		if len(pages) == 0 {
+			t.Fatal("no page paths")
+		}
+		for _, name := range pages {
+			if _, err := os.Stat(name); err != nil || !filepath.IsAbs(name) {
+				t.Fatalf("%q: %v", name, err)
+			}
+		}
+		if got := strings.Join(pages, "\n"); first == "" {
+			first = got
+		} else if got != first {
+			t.Fatal("the paths changed with the working directory")
+		}
+	}
+}
+
+// Project state the role can act on is printed, never withheld; only the caller's own value refuses (g4-F1, g3-F1).
+func TestProjectStateNeverWithholds(t *testing.T) {
+	long := "LOCAL-" + strings.Repeat("9", 58)
+	near := "LOCAL-" + strings.Repeat("9", 57) + "8"
+	write := func(t *testing.T, s local.Store, name, text string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(s.Work, name)), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(s.Work, name), []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tc := range []struct {
+		name  string
+		args  []string
+		env   *string
+		setup func(*testing.T, *local.Store)
+		want  []string // printed with a nil error; none: refused with an empty output
+	}{
+		{"knowledge.yaml as YAML", []string{"--free"}, nil, func(t *testing.T, s *local.Store) { write(t, *s, "knowledge.yaml", "version: 1\nevents: []\n") },
+			[]string{"project knowledge: unavailable -- ", "You are carrying", "ticket: LOCAL-1 (assigned)", "before you"}},
+		{"stories a file, plain", []string{"--free"}, nil, func(t *testing.T, s *local.Store) { write(t, *s, "stories", "x") },
+			[]string{"ticket: not recorded --", "You are carrying"}},
+		{"stories a file, named", []string{"--free", "--story", "PROJ-1"}, nil, func(t *testing.T, s *local.Store) { write(t, *s, "stories", "x") },
+			[]string{"ticket: not recorded --", "You are carrying"}},
+		{"held lock", []string{"--free"}, nil, func(t *testing.T, s *local.Store) {
+			write(t, *s, "requests/journal.lock", "")
+			s.Wait = time.Nanosecond
+		}, []string{"ticket: not recorded --", "delete ", "journal.lock"}},
+		{"numbers exhausted", []string{"--free"}, nil, func(t *testing.T, s *local.Store) {
+			for _, name := range []string{long, near} {
+				if _, err := journal.Start(*s, name); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}, []string{"ticket: not recorded --", "--story"}},
+		{"named value fails the ticket rule", []string{"--free", "--story", "a/b"}, nil, nil, nil},
+		{"session ticket differs", []string{"--free", "--story", "QA-2"}, ptr("QA-1"), nil, nil},
+		{"empty marker with --request", []string{"--free", "--request", "r-00000000"}, ptr(""), nil, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			unsetKind(t)
+			t.Setenv("FACTORY_STORY", "")
+			if tc.env != nil {
+				t.Setenv("FACTORY_STORY", *tc.env)
+			} else if err := os.Unsetenv("FACTORY_STORY"); err != nil {
+				t.Fatal(err)
+			}
+			s := testStore(t, "../..")
+			if tc.setup != nil {
+				tc.setup(t, &s)
+			}
+			var out bytes.Buffer
+			err := Run(s, tc.args, &out)
+			if tc.want == nil && (err == nil || out.Len() != 0) {
+				t.Fatalf("expected a refusal with no output: %v", err)
+			}
+			if tc.want != nil && err != nil {
+				t.Fatal(err)
+			}
+			for _, want := range tc.want {
+				if !strings.Contains(out.String(), want) {
+					t.Errorf("missing %q in\n%s", want, out.String())
+				}
+			}
+		})
+	}
+}
+
+func ptr(s string) *string { return &s }

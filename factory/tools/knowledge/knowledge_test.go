@@ -64,6 +64,35 @@ func TestFreeRequest(t *testing.T) {
 	}
 }
 
+// F-e and F-g(a): the package default never reads the project's file, and no instruction stands inside the fence.
+func TestDefaultPrefix(t *testing.T) {
+	s := store(t)
+	if err := os.WriteFile(filepath.Join(s.Work, file), []byte("version: 1\nevents: []\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	rs, err := loadRules(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Prefix(s); err == nil {
+		t.Fatal("a knowledge.yaml in another shape was read")
+	}
+	if p, err := DefaultPrefix(s); err != nil || p != rs["ticket_prefix"].Default {
+		t.Fatalf("%q %v", p, err)
+	}
+	if err := os.Remove(filepath.Join(s.Work, file)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := add(s, Entry{Text: "x", Source: "found:x", By: "session", Applies: "all", Scope: "project", Area: "web"}); err != nil {
+		t.Fatal(err)
+	}
+	text, _, err := ContextWithIDs(s)
+	body, _, _ := strings.Cut(strings.TrimPrefix(text, "```text\n"), "\n```")
+	if err != nil || !strings.Contains(body, `areas: ["web"]; story area: no story`) || strings.Contains(body, "--area <name>") || strings.Contains(body, "verify observations") {
+		t.Fatalf("%v\n%s", err, text)
+	}
+}
+
 func TestUnreadableAndFence(t *testing.T) {
 	s := store(t)
 	if err := os.MkdirAll(s.Work, 0700); err != nil {

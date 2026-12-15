@@ -674,3 +674,18 @@ func TestProfileNotRegular(t *testing.T) {
 		}
 	}
 }
+
+// Proven is the typed host condition of the free context: no receipt and a probed
+// profile both read as not proven (this build writes UNPROVEN everywhere).
+func TestProven(t *testing.T) {
+	s := store(t)
+	if Proven(s) {
+		t.Fatal("no receipt read as proven")
+	}
+	if _, err := run(t, s, "probe", "--profile", "fixture-one"); err != nil {
+		t.Fatal(err)
+	}
+	if Proven(s) {
+		t.Fatal("a probed profile read as proven")
+	}
+}

@@ -27,4 +27,4 @@
 {"key":"mock_base","default":"none","absent_means":"no base","asked_when":"when needed","source_must_be":"person","since":1,"readers":["context"]},
 {"key":"change_ref","default":"none","absent_means":"no known change reference","asked_when":"when needed","source_must_be":"any","since":1,"readers":["world"]}
 ],
-"pending_readers":{"ask":"C4-3","case_ids":"C4-8","context":"C3-2","dashboard":"C4-6","docs_build":"C3-5","evidence":"C4-4","grounding":"A8","outward_write":"C4-5","run_stage":"C4-1","run_tests":"C4-4","stand":"A9","world":"C3-4"}}
+"pending_readers":{"ask":"C4-3","case_ids":"C4-8","dashboard":"C4-6","docs_build":"C3-5","evidence":"C4-4","grounding":"A8","outward_write":"C4-5","run_stage":"C4-1","run_tests":"C4-4","stand":"A9","world":"C3-4"}}

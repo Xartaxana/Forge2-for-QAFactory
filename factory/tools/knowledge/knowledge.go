@@ -376,6 +376,12 @@ func Prefix(s local.Store) (string, error) {
 	if _, err := read(s); err != nil {
 		return "", err
 	}
+	return DefaultPrefix(s)
+}
+
+// DefaultPrefix is the package row's prefix alone and reads no knowledge.yaml: the one home of the
+// default, for a caller whose project file cannot be read (F-e).
+func DefaultPrefix(s local.Store) (string, error) {
 	rs, err := loadRules(s)
 	if err != nil {
 		return "", err
@@ -421,7 +427,6 @@ func ContextWithIDs(s local.Store) (string, []string, error) {
 	for _, seq := range slices.Sorted(maps.Keys(d.skipped)) {
 		lines = append(lines, fmt.Sprintf("skipped: set event %d names key %s, which knowledge-keys.yaml does not list", seq, inline(d.skipped[seq])))
 	}
-	lines = append(lines, "Project knowledge: verify observations against authorized sources. Record reusable discoveries with their source and scope. Ask the person before changing protected settings.")
 	body := strings.Join(lines, "\n")
 	if s.Redact != nil {
 		body = s.Redact(body)
@@ -444,7 +449,7 @@ func areaLine(areas map[string]bool) string {
 	for _, name := range names {
 		quoted = append(quoted, strconv.Quote(name))
 	}
-	return "areas: [" + strings.Join(quoted, ", ") + "]; story area: no story; a fact of one area only: write it with --area <name>"
+	return "areas: [" + strings.Join(quoted, ", ") + "]; story area: no story"
 }
 
 // Scan once even when the observation itself contains a long run of backticks.
