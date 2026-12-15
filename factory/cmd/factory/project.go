@@ -105,7 +105,13 @@ func prepare(s *local.Store, records bool, warn io.Writer) error {
 		s.Prefix, unread = knowledge.Prefix(*s)
 	}
 	if unread != nil {
-		s.Prefix = ""
+		// F-e: a broken project file leaves the package row's default; a failing default leaves "" and
+		// the journal refuses an assigned start naming --story.
+		var defErr error
+		if s.Prefix, defErr = knowledge.DefaultPrefix(*s); defErr != nil {
+			s.Prefix = ""
+			unread = errors.Join(unread, defErr)
+		}
 		if _, err = fmt.Fprintln(warn, "project knowledge: unavailable --", s.Redact(unread.Error())); err != nil {
 			fmt.Fprintln(os.Stderr, "Cannot report knowledge state:", err)
 		}
@@ -128,18 +134,11 @@ func project(fn action, records bool) func(string, []string, io.Writer) int {
 	}
 }
 
-// freeTicket is the one reader of the FACTORY_STORY value in cmd/factory: the trimmed ticket and whether
-// the variable is set at all (an empty one is a marker, F-f).
-func freeTicket() (ticket string, set bool) {
-	raw, set := os.LookupEnv("FACTORY_STORY")
-	return strings.TrimSpace(raw), set
-}
-
 // New local write/inspection commands are operator-only. An empty launch field is still present.
 // A nonblank FACTORY_STORY is a free ticket, not a launch (F-f); an empty one is a marker.
 func operatorProject(fn action) func(string, []string, io.Writer) int {
 	return func(root string, args []string, out io.Writer) int {
-		if ticket, set := freeTicket(); local.LaunchField() != "" || set && ticket == "" {
+		if ticket, set := local.FreeTicket(); local.LaunchField() != "" || set && ticket == "" {
 			return report(errLaunched, nil)
 		}
 		return project(fn, false)(root, args, out)

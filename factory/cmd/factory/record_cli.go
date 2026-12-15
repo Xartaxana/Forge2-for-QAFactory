@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"strings"
 
 	"factory/tools/local"
 	"factory/tools/record"
@@ -91,8 +90,8 @@ func recordCommand(s local.Store, args []string, out io.Writer) error {
 		return err
 	}
 	// F-f: a session holding a free ticket keeps the record of that ticket only.
-	if ticket, _ := freeTicket(); ticket != "" && !strings.EqualFold(ticket, a.story) {
-		return fmt.Errorf("this session holds ticket %s; use --story %s", ticket, ticket)
+	if _, err := local.SessionTicket(a.story); err != nil {
+		return err
 	}
 	return runRecord(s, a, os.Stdin, out)
 }
