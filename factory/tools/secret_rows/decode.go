@@ -104,8 +104,8 @@ func decode(text string, delimiter byte, next func(string) (string, int)) string
 
 // %NAME% is a variable reference (F7), not an escape: a percent sign, a name of three or more word
 // characters starting with a letter or underscore, then a percent sign. A reference wins over an escape.
-// An ASCII escape (%00-%7F) never matches, its two characters are hex digits that cannot be a three-character
-// name. A non-ASCII escape (%80-%FF) followed by a word character and a later percent sign reads as a
+// An ASCII escape (%00-%7F) never matches: its first character is a digit (0-7) and a name must start
+// with a letter or underscore (TestRedact, first digit 7). A non-ASCII escape (%80-%FF) followed by a word character and a later percent sign reads as a
 // reference and stays encoded (%A9s%40): the gap is known and pinned in TestRedact (t-10295PGG F4, e1).
 var percentRef = regexp.MustCompile(`^%[A-Za-z_][A-Za-z0-9_]{2,}%`)
 
