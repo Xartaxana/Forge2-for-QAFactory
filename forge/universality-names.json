@@ -9,7 +9,7 @@
       "paired": ["level", "severity"],
       "marker": "default_of: key:<knowledge key> or entry:<project topic>, factory/data only, one per line"
     },
-    "roots": ["factory/tools", "factory/hooks", "factory/data", "factory"]
+    "roots": ["factory/tools", "factory/hooks", "factory/cmd", "factory/data", "factory"]
   },
   "names": {
     "language": ["python", "java", "javascript", "typescript", "kotlin", "csharp", "golang", "ruby", "php", "swift"],
@@ -24,6 +24,8 @@
     "doc_heading": ["left to you", "looked at beyond the requirements", "added after plan approval", "readiness per requirement", "where tests go", "not critiqued", "replays to keep as regression", "product bugs", "look first", "sources read", "steps to reproduce", "actual result"]
   },
   "allow": [
+    {"file": "factory/tools/pages_check/selfcheck.go", "token": "claude", "reason": "C2-1 rejects references to the repository worker rules file CLAUDE.md in shipped pages, independent of the project harness."},
+    {"file": "factory/tools/pages_check/pages_check_test.go", "token": "claude", "reason": "C2-1 negative fixture for a reference to the worker rules file."},
     {"file": "factory/data/craft-pages.yaml", "token": "smoke", "reason": "craft index prose: a smoke check as an action example; advice, no list code branches on"},
     {"file": "factory/data/craft-pages.yaml", "token": "unit", "reason": "craft index prose: 'unit, API or interface' as level examples, 'the unit under test'; advice"},
     {"file": "factory/data/craft-pages.yaml", "token": "where tests go", "reason": "craft index prose: the automate page's title, not A2 F71's test plan section"}

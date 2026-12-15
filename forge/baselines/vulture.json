@@ -1,0 +1,73 @@
+{
+  "basis": {
+    "tool": "vulture 2.14",
+    "python": "3.12",
+    "roots": [
+      "forge/tools",
+      "forge/hooks",
+      "forge/board",
+      "measure/tools"
+    ],
+    "constants": {
+      "min_confidence": 60
+    }
+  },
+  "rows": [
+    {
+      "id": "forge/board/serve.py::method::do_POST",
+      "reason": "http.server protocol callback: BaseHTTPRequestHandler dispatches do_<VERB> by name"
+    },
+    {
+      "id": "forge/tools/lint_ratchet.py::method::flake",
+      "reason": "pyflakes reporter protocol: the checker calls Reporter.flake by name, no caller in this repo"
+    },
+    {
+      "id": "forge/tools/lint_ratchet.py::method::syntaxError",
+      "reason": "pyflakes reporter protocol: the checker calls Reporter.syntaxError by name"
+    },
+    {
+      "id": "forge/tools/lint_ratchet.py::method::unexpectedError",
+      "reason": "pyflakes reporter protocol: the checker calls Reporter.unexpectedError by name"
+    },
+    {
+      "id": "forge/tools/lint_ratchet.py::variable::offset",
+      "reason": "parameter of the pyflakes Reporter.syntaxError signature, fixed by the flake reporter protocol"
+    },
+    {
+      "id": "forge/tools/worklist.py::variable::BY_DOOR",
+      "reason": "test-only: forge/tests/test_worklist.py asserts it equals the board's PANE_DOOR text; no tool reads it"
+    },
+    {
+      "id": "measure/tools/chat_gateway.py::method::do_HEAD",
+      "reason": "http.server protocol callback: BaseHTTPRequestHandler dispatches do_<VERB> by name"
+    },
+    {
+      "id": "measure/tools/chat_gateway.py::method::do_POST",
+      "reason": "http.server protocol callback: BaseHTTPRequestHandler dispatches do_<VERB> by name"
+    },
+    {
+      "id": "measure/tools/chat_gateway.py::method::handle_error",
+      "reason": "http.server protocol callback: socketserver calls handle_error on a failed request"
+    },
+    {
+      "id": "measure/tools/chat_gateway.py::method::log_message",
+      "reason": "http.server protocol callback: the handler base class calls log_message for each request"
+    },
+    {
+      "id": "measure/tools/chat_gateway.py::method::redirect_request",
+      "reason": "urllib protocol callback: HTTPRedirectHandler calls redirect_request on a 3xx answer"
+    },
+    {
+      "id": "measure/tools/chat_gateway.py::variable::client_address",
+      "reason": "parameter of the socketserver handle_error signature, fixed by the protocol"
+    },
+    {
+      "id": "measure/tools/chat_gateway.py::variable::daemon_threads",
+      "reason": "socketserver class attribute read by ThreadingMixIn, not by this repo"
+    },
+    {
+      "id": "measure/tools/price.py::attribute::prec",
+      "reason": "decimal.Context field set to widen precision; the decimal module reads it"
+    }
+  ]
+}

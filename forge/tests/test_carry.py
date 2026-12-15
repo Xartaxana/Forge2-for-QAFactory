@@ -202,7 +202,7 @@ def test_bytes_limit(tmp_path, extra, word):
     assert (word in "\n".join(red)) if word else not red
 
 
-NOTE = "advice pages not judged: no code judges them yet (pages_check.py, card C2-1, not built)"
+NOTE = "advice content needs review: pages_check verifies index coverage and page structure only"
 
 
 @pytest.mark.parametrize("index,proof,shown", [(0, "advice -- p1", 1), (1, "advice -- p1", 1), (0, "ok", 0)])

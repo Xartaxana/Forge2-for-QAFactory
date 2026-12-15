@@ -93,19 +93,9 @@
    "reason": "record L-158's text quotes the tagged example of the new id form (W-390), well-formed and unlisted; a record's text has no tool road to change"
   },
   {
-   "file": "forge/COORDINATOR.md",
-   "token": "forge/tools/factory_build.py",
-   "reason": "a path card C1-8 creates (Go follow-ups apply 08.12.2026, D-44); the row goes when C1-8 lands"
-  },
-  {
    "file": "forge/TESTING.md",
    "token": "factory/hooks/",
    "reason": "a factory code root with no file yet (G31, D-44); the row goes when the root holds a tracked file"
-  },
-  {
-   "file": "forge/TESTING.md",
-   "token": "factory/cmd/",
-   "reason": "a factory code root card C1-8 creates (G31, D-44); the row goes when C1-8 lands"
   },
   {
    "file": ".claude/agents/builder.md",
@@ -131,11 +121,6 @@
    "file": "forge/COORDINATOR.md",
    "token": ".md",
    "reason": "a suffix named in prose"
-  },
-  {
-   "file": "forge/TESTING.md",
-   "token": "factory/tools/",
-   "reason": "directory of phase 2, holds no tracked file yet"
   },
   {
    "file": "measure/tools/arm.py",

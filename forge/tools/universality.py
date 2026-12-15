@@ -2,7 +2,7 @@
 """Universality scanner: the one scanner of C1-2, three scans.
 
 universality.py [--root D] [--base R] [--update [--record ID]] [--basis]    exit 0 green, 1 red, 2 cannot judge, 3 not judged here
-Names: every name of forge/universality-names.json in factory/tools and factory/hooks, case-insensitive, bounded by any
+Names: every name of forge/universality-names.json in factory/tools, factory/cmd and factory/hooks, case-insensitive, bounded by any
 non-letter or a camelCase step: lower to upper, or an acronym's end, a capital before a capital and a lower letter
 (JIRAClient = JIRA + Client). So jira_url, run_pytest, python3, PytestRunner and getJiraIssue are flagged (t-1992 N5); a
 common word that is a name errs red, its door an allow row; a name joined to a word with no case step or non-letter errs
@@ -24,6 +24,7 @@ An allow row is {file, token, reason}, no line. A row that suppresses nothing is
 The list, basis, stale and reason rules, the --update road, the file-set and text readers are ratchets.py's (F246); this
 file keeps no copy.
 """
+import os
 import re
 import sys
 
@@ -36,7 +37,7 @@ KINDS = ("language", "runner", "framework", "tracker", "case_manager", "harness"
 DATA_ROOT = "factory/data"
 MARKER = "default_of: key:<knowledge key> or entry:<project topic>, factory/data only, one per line"
 MARK = re.compile(r'"default_of"\s*:\s*"((?:key|entry)\s*:\s*[A-Za-z0-9_.-]+)"')
-NAME_ROOTS = ("factory/tools", "factory/hooks")
+NAME_ROOTS = ("factory/tools", "factory/hooks", "factory/cmd")
 TEXT_ROOT = "factory"
 SCOPE = [TEXT_ROOT + "/**"]  # one glob for the scan and the --update warning (t-1994 F2)
 CYRILLIC = re.compile("[\u0400-\u04FF]")
@@ -112,15 +113,26 @@ def file_scan(rxs, kinds, rel, text):
     return sites, red, ["default: %s %s -> %s" % (at, t, door) for k, t, at, door, _ in hits if door]
 
 
+def source_files(root):
+    files = ratchets.files_of(root, SCOPE)
+    config = "forge/factory-build.json"
+    if os.path.isfile(os.path.join(root, config)):
+        build = ratchets.read_json(os.path.join(root, config), config)
+        if not isinstance(build, dict) or build.get("out") != "factory/bin":
+            raise ratchets.Refuse("%s: expected factory/bin as the binary directory" % config)
+        files = [f for f in files if not f.startswith(build["out"] + "/")]
+    skipped = [f for f in files if ratchets.is_binary(f)]  # L-423PKP: by suffix only; a NUL file with a text suffix stays red
+    return [f for f in files if f not in skipped], skipped
+
+
 def scan(root, a, data):
     """The sites, the red findings and the `default:` lines, as one Scan. ratchets.parse_all reads and counts the files
     (t-1998 F2): a file that is not UTF-8 or cannot be read is a red `cannot parse` finding (exit 1), the others kept."""
     names = check_names(data.get("names"))
     kinds = {w.strip().lower(): k for k, ws in names.items() for w in ws}
     forms = [w for k in FORMS for w in names.get(k, ())]
-    rxs, files = (pattern(w for ws in names.values() for w in ws), pattern(forms) if forms else None), ratchets.files_of(root, SCOPE)
-    skipped = [f for f in files if ratchets.is_binary(f)]  # L-423PKP: by suffix only; a NUL file with a text suffix stays red
-    files = [f for f in files if f not in skipped]
+    rxs = pattern(w for ws in names.values() for w in ws), pattern(forms) if forms else None
+    files, skipped = source_files(root)
     found, broken, read = ratchets.parse_all(root, files, lambda rel, text: file_scan(rxs, kinds, rel, text), ratchets.utf8_of)
     return ratchets.Scan([h for hs, _, _ in found for h in hs], broken, len(files), read, lines=[],
                          red=[c for _, cs, _ in found for c in cs],

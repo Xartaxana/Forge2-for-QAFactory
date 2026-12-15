@@ -27,7 +27,7 @@ import ratchets
 import trim
 
 REL = "forge/rule-cuts.json"
-CODE = ("forge/tools/", "forge/hooks/", "factory/tools/", "factory/hooks/")
+CODE = ("forge/tools/", "forge/hooks/", "factory/tools/", "factory/hooks/", "factory/cmd/")
 FENCE_RE = re.compile(r"\s*(```|~~~)")
 HEADING_RE = re.compile(r" {0,3}#{1,6}(\s|$)")
 IDS_RE = re.compile(r"(?:carry|rows):(.*)")
