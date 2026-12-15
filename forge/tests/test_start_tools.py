@@ -164,7 +164,7 @@ def test_calibration_no_journal_and_render_compose(tmp_path, monkeypatch):
     assert "\ncalibration: x\n" in sst.render(p, 4)
 
 
-def retro_store_fixture(tmp_path, extra=()):
+def retro_store_fixture(tmp_path, extra=(), uses=()):
     """Session s1 (journal window 10:00:00..10:00:19) and its transcript with Bash results of the store tools."""
     jl = "".join(json.dumps({"ts": "2026-11-20T10:00:%02dZ" % i, "task": "t-1", "event": "accept", "by": "lead", "note": "n"}) + "\n"
                  for i in (0, 19))
@@ -183,6 +183,8 @@ def retro_store_fixture(tmp_path, extra=()):
             {"type": "tool_use", "id": i, "name": "Bash", "input": {"command": cmd}}]}})
         rows.append({"type": "user", "timestamp": stamp, "message": {"content": [
             {"type": "tool_result", "tool_use_id": i, "content": out}]}})
+    for name, inp, t in uses:  # (tool name, input, time of day): a tool_use row with no result
+        rows.append({"type": "assistant", "timestamp": "2026-11-20T" + t, "message": {"content": [{"type": "tool_use", "id": "u", "name": name, "input": inp}]}})
     cfg = tmp_path / "cfg" / "projects" / "p"
     cfg.mkdir(parents=True)
     (cfg / "s1.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
@@ -373,3 +375,32 @@ def test_cards_line_and_cap(tmp_path, monkeypatch):  # expected from: card L-438
     assert sst.emitted(sst.render(p, -1)) == sst.CAP + 200
     got = sst.fit(p)  # F9: the two lines go BEFORE the open list (cut 1), so the open list is whole here
     assert "[cut: merged]" in got and "[cut: cards]" in got and "MMMM" not in got and "OPENFULL" in got
+
+
+# expected from: t-10313WAS (the block counts Read of the evidence page and Skill `evidence` inside the window; zero prints no line)
+PAGE = ".claude/skills/evidence/SKILL.md"
+IN = "10:00:05.000Z"
+COUNTED = [("Read", {"file_path": "/abs/x/" + PAGE}, IN), ("Skill", {"skill": "evidence"}, IN)]
+NOT_COUNTED = [("Read", {"file_path": "C:\\x\\.claude\\skills\\idea-goal\\SKILL.md"}, IN), ("Read", {"file_path": "x/evidence/SKILL.md.bak"}, IN),
+               ("Skill", {"skill": "idea-goal"}, IN), ("Bash", {"command": "cat " + PAGE}, IN), ("Read", {"file_path": "/abs/" + PAGE}, "10:00:30.000Z"),
+               ("Read", "not a dict", IN)]
+
+
+@pytest.mark.parametrize("uses,n", [
+    (COUNTED, 2), ([("Read", {"file_path": "C:\\x\\.claude\\skills\\evidence\\SKILL.md"}, IN), ("Skill", {"skill": "pl:evidence"}, IN)], 2),
+    (NOT_COUNTED, 0), ([], 0),
+])
+def test_retro_counts_evidence_reads(tmp_path, uses, n):
+    env = retro_store_fixture(tmp_path, uses=uses)
+    code, out = retro_run(tmp_path, env, "write", "s1")
+    assert code == 0 and (("evidence page read: %d" % n) in out if n else "evidence page read" not in out)
+    assert retro_run(tmp_path, env, "check", str(tmp_path / "logs" / "retro" / "s1.md"))[0] == 0
+    assert (("evidence page read: %d" % n) in retro_run(tmp_path, env, "sum", "--since", "2026-11-01")[1]) == bool(n)
+
+
+def test_retro_evidence_line_is_not_judged_without_the_transcript(tmp_path):
+    env = retro_store_fixture(tmp_path, uses=COUNTED)
+    retro_run(tmp_path, env, "write", "s1")
+    (tmp_path / "empty").mkdir()
+    code, out = retro_run(tmp_path, {"CLAUDE_CONFIG_DIR": str(tmp_path / "empty")}, "check", str(tmp_path / "logs" / "retro" / "s1.md"))
+    assert code == 0 and "not judged here" in out

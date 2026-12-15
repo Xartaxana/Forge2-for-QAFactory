@@ -419,3 +419,61 @@ def test_new_given_twice_keeps_both(tmp_path, capsys):  # dispatch.py new: --giv
     assert dispatch.main(["--root", str(tmp_path)] + BASE + ["--given", "alpha", "--given", "beta", "--owns"]) in (0, 1)
     out = capsys.readouterr().out
     assert "alpha" in out and "beta" in out and out.index("alpha") < out.index("beta")
+
+
+# expected from: t-10313WAS (a re-prepare of a rejected task prints a `retry:` line and the page's repeated-failure section; tooling is no attempt)
+PAGE = os.path.join(dispatch.ROOT, dispatch.EVIDENCE)
+SECTION = "no third attempt of that kind"
+
+
+def retry_run(root, capsys, causes, page, *, owns="x/a.py"):
+    rows = [BARE] + [("t-2", "reject", {"cause": c}) for c in causes]
+    lines(root, rows)
+    put(root, "x/a.py", b"")
+    if page is not None:
+        put(root, dispatch.EVIDENCE, page.encode())
+    code = dispatch.main(["--root", str(root)] + list(BASE) + ["--task", "t-2", "--owns", owns])
+    return code, capsys.readouterr().out
+
+
+def section(n):
+    return "# T\n\n" + dispatch.RETRY_HEAD + "\n" + "".join("rule line %d\n\n" % i for i in range(n)) + "\n## NEXT section\nnext body\n"
+
+
+REAL = open(PAGE, encoding="utf-8").read() if os.path.exists(PAGE) else ""
+
+
+@pytest.mark.parametrize("causes,page,want,unwanted", [
+    ([], REAL, [], ["retry:"]),
+    (["capability"], REAL, ["retry: 1 earlier reject(s)", "  " + "Two failures in a row", SECTION], ["## Running a spike", "Name a spike only"]),
+    (["spec", "capability"], REAL, ["retry: 2 earlier", "(causes: spec, capability)"], []),
+    (["tooling"], REAL, [], ["retry:"]),
+    (["tooling", "spec"], REAL, ["retry: 1 earlier", "(causes: spec)"], []),
+    (["spec"], None, ["retry: 1", "rule not printed: %s absent" % dispatch.EVIDENCE], []),
+    (["spec"], "# T\n## Other\nx\n", ["rule not printed: no section"], []),
+    (["spec"], section(dispatch.RETRY_MAX), ["rule line %d" % (dispatch.RETRY_MAX - 1)], ["[cut:", "next body"]),
+    (["spec"], section(dispatch.RETRY_MAX + 1), ["rule line %d" % (dispatch.RETRY_MAX - 1), "[cut: 1 more lines"], ["rule line %d" % dispatch.RETRY_MAX, "next body"]),
+])
+def test_retry_lines_on_reprepare(tmp_path, capsys, causes, page, want, unwanted):
+    code, out = retry_run(tmp_path, capsys, causes, page)
+    assert code == 0 and [w for w in want if w not in out] == [] and [u for u in unwanted if u in out] == []
+    if page and causes == ["spec"]:
+        assert len([l for l in out.splitlines() if l.startswith("  rule line")]) == min(dispatch.RETRY_MAX, page.count("rule line"))
+
+
+def test_retry_page_absent_keeps_exit_code(tmp_path, capsys):
+    absent = retry_run(tmp_path / "a", capsys, ["spec"], None) if (tmp_path / "a").mkdir() is None else None
+    present = retry_run(tmp_path / "b", capsys, ["spec"], REAL) if (tmp_path / "b").mkdir() is None else None
+    assert absent[0] == present[0] == 0 and "rule not printed:" in absent[1] and "rule not printed:" not in present[1]
+
+
+def test_retry_refused_new_shows_no_id(tmp_path, capsys):
+    code, out = retry_run(tmp_path, capsys, ["spec"], REAL, owns="/elsewhere/q.py")
+    assert code == 1 and "task: (not issued: refused)" in out and "task: t-2" not in out
+
+
+def test_retry_lines_leave_the_header_check_alone(tmp_path, capsys):
+    code, out = retry_run(tmp_path, capsys, ["spec"], REAL)
+    assert "retry:" in out
+    bare = out.replace("retry:", "retr:")  # same text, the line no longer a retry line
+    assert dispatch.check(out, str(tmp_path)) == dispatch.check(bare, str(tmp_path))

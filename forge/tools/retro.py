@@ -10,12 +10,13 @@ retro.py [--root D] missing              sessions with journal lines and no retr
 
 The window write records is the block's whole world: no line dated after its end, and no undated line, enters it.
 Exit: 0 done, 1 check red (counts block differs from a recount, or no window line), 2 refused input (session, file, date).
-Every counter reads journal lines, through journal.load, except the store-tool refusals (L-88): the store tools print them
-and journal nothing, so they are read from the session's transcripts (band.py's road: $CLAUDE_CONFIG_DIR or ~/.claude,
+Every counter reads journal lines, through journal.load, except the store-tool refusals (L-88) and the reads of the evidence
+page (a Read of its file or a Skill call `evidence`): the store tools print refusals and journal nothing, so both are read from the session's transcripts (band.py's road: $CLAUDE_CONFIG_DIR or ~/.claude,
 projects/*/<session>.jsonl and its subagents/), by the transcript line's own time inside the window. A refusal is a Bash
 result of worklist.py, journal.py, words.py or dispatch.py that is exactly exit code 2 ("Exit code 2" followed by a
 newline or the end) or has a line starting "refus".
-No transcript on this host: those lines are absent, not zero (residual). A counter the closed event list cannot carry is not counted.
+No transcript on this host: those lines are absent, not zero (residual). A page read by a Bash command (cat, grep) is not
+counted, and the rule lines dispatch.py prints on a re-prepare are a delivery by code, not a read. A counter the closed event list cannot carry is not counted.
 Output is at most 40 lines: the counts block holds BLOCK_MAX lines, detail lines (named bad lines, per-task lines) are
 cut first with a marker, the totals never. The slug of ask_owner is the Lead's: a repeated question under a new slug
 is not counted (residual).
@@ -50,8 +51,10 @@ NAMES = (("dispatch", "dispatch"), ("accept", "accept"), ("reject", "reject"), (
          ("refuse", "refuse"), ("refuse (git hooks)", "git"), ("ask_owner", "ask_owner"),
          ("ask_owner repeats", "repeats"),
          ("refuse (worklist.py)", "worklist"), ("refuse (journal.py)", "journal"), ("refuse (words.py)", "words"),
-         ("refuse (dispatch.py)", "dispatch.py"), ("refuse (store tools, compound)", "compound"))
+         ("refuse (dispatch.py)", "dispatch.py"), ("refuse (store tools, compound)", "compound"),
+         ("evidence page read", "evidence"))
 STORE_KEYS = ("worklist", "journal", "words", "dispatch.py", "compound")  # printed only when non-zero: a host with no transcript shows none
+TX_KEYS = STORE_KEYS + ("evidence",)  # counters read from transcripts, printed only when non-zero
 NO_TX = "refuse (store tools): no transcript on this host"
 PY_TAKES = ("-W", "-X")  # python's options that take the next word (t-9578 R3)
 PY_ENDS = ("-m", "-c")  # a module or code runs, no script: the search ends (t-9581 R3-residual)
@@ -212,6 +215,25 @@ def store_refusals(paths, win):
     return c
 
 
+def evidence_hit(b):
+    """True for a Read of the evidence page or a Skill call of `evidence` (a tool_use block)."""
+    inp = b.get("input")
+    if b.get("type") != "tool_use" or not isinstance(inp, dict):
+        return False
+    if b.get("name") == "Read":
+        want = dispatch.EVIDENCE.lower()
+        got = str(inp.get("file_path", "")).replace("\\", "/").lower()
+        return got == want or got.endswith("/" + want)
+    skill = str(inp.get("skill", ""))
+    return b.get("name") == "Skill" and (skill == "evidence" or skill.endswith(":evidence"))
+
+
+def evidence_reads(paths, win):
+    """Count of evidence-page opens (Read or Skill tool_use) in the transcript paths, stamped inside the window (t-10313WAS)."""
+    return sum(1 for path in paths for stamp, blocks in transcript_rows(path) if win[0] <= stamp <= win[1]
+               for b in blocks if evidence_hit(b))
+
+
 def total(c, key):
     return sum(v for k, v in c.items() if k == key or k.startswith(key + ":"))
 
@@ -237,7 +259,7 @@ def tx_line(no_tx, of):
 def render(c, retried, bad, git_none, status, no_tx=None):
     out = ["counts: " + status]
     for label, key in NAMES:
-        if key in STORE_KEYS and not total(c, key):
+        if key in TX_KEYS and not total(c, key):
             continue
         by = sorted((k.split(":", 1)[1], v) for k, v in c.items() if k.startswith(key + ":"))
         if key == "git" and git_none:
@@ -288,6 +310,7 @@ def counts_block(loaded, session, win=None):
     c, retried = tally(entries, session, win)
     tx = band.transcripts(session)  # found once per recount, passed down (t-9578 R2)
     c.update(store_refusals(tx, win))
+    c["evidence"] += evidence_reads(tx, win)
     c["no_tx"] = int(not tx)  # a marker, not a count: render and sum read it; a missing window is no missing transcript (t-9578 R4)
     mine = problems(loaded, session + ".jsonl", win) + ([] if win[0] else ["no window: no own line parsable"])  # t-2031 Q2
     lines = render(c, retried, mine, git_word(loaded, win[1]), "incomplete" if mine else "ok", tx_line(c["no_tx"], 1))
@@ -403,7 +426,7 @@ def cmd_write(root, session):
 
 
 HOST_LOCAL = (("refuse (store tools)", tuple("refuse (%s)" % w for w in ("worklist.py", "journal.py", "words.py", "dispatch.py",
-              "store tools, compound")), "no transcript on this host", NO_TX),
+              "store tools, compound")) + ("evidence page read",), "no transcript on this host", NO_TX),
               ("refuse (git hooks)", ("refuse (git hooks)",), "no git-hooks journal on this host", "refuse (git hooks): none journaled"))
 
 
