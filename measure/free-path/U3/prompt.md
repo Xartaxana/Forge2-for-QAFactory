@@ -1,6 +1,6 @@
 # Prompt of task U3, both arms (the filled free prompt)
 
-Task U3 uses the prompt of task U unchanged, byte for byte between the ===== lines (task.md); the note below is task U's.
+Task U3 uses the prompt of task U unchanged, byte for byte between the two fence lines below (task.md); the note below is task U's.
 
 Made by the Lead on 15.12.2026 from measure/mybooks/free-prompt.md (approved by the owner 12.11.2026) by three changes only: the task section holds the request of task U word for word; the tracker line drops the LOCAL-1 ticket export, which U has none of; the seed command is filled with `bash ../reset-stand.sh`, a script the operator places beside each arm's clones that resets that arm's stand data. Both arms get the same bytes (C0-4 ARMS: the `free` prompt for both).
 
