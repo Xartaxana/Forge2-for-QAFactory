@@ -449,11 +449,14 @@ TEXT = own_page("first rule line", "", "second rule line")
 
 @pytest.mark.parametrize("causes,page,want,unwanted", [
     ([], TEXT, [], ["retry:"]),
-    (["capability"], TEXT, ["retry: 1 earlier reject(s)", "  first rule line", "  second rule line"], ["next body", "## NEXT"]),
-    (["spec", "capability"], TEXT, ["retry: 2 earlier", "(causes: spec, capability)"], []),
+    (["capability"], TEXT, ["retry: 1 earlier reject(s)", "  first rule line", "  second rule line"], ["next body", "## NEXT", "of cause spec"]),
+    (["spec", "capability"], TEXT, ["retry: 2 earlier", "(causes: spec, capability)", "retry: 1 of cause spec"], ["retry: 2 of cause spec"]),
+    (["spec", "spec"], TEXT, ['retry: 2 of cause spec -- forge/COORDINATOR.md, Escalation and delegation: "After two rejects'], ["Delegation and roles:"]),
+    (["spec"], section(2), ['retry: 1 of cause spec -- forge/COORDINATOR.md, Delegation and roles: "A spec that changes'], ["Escalation and delegation"]),
+    (["spec"] * 3, TEXT, ["retry: 3 of cause spec", "Escalation and delegation"], []),
     (["tooling"], TEXT, [], ["retry:"]),
-    (["tooling", "spec"], TEXT, ["retry: 1 earlier", "(causes: spec)"], []),
-    ([None, 7], TEXT, ["retry: 2 earlier", "(causes: None, 7)"], []),  # a hand-edited journal line: a cause is any JSON value
+    (["tooling", "spec"], TEXT, ["retry: 1 earlier", "(causes: spec)", "retry: 1 of cause spec"], []),
+    ([None, 7], TEXT, ["retry: 2 earlier", "(causes: None, 7)"], ["of cause spec"]),  # a hand-edited journal line: a cause is any JSON value
     (["spec"], None, ["retry: 1", "rule not printed: %s absent" % dispatch.EVIDENCE], []),  # the exit code stays 0 (asserted below)
     (["spec"], "# T\n## Other\nx\n", ["rule not printed: no section"], []),
     (["spec"], own_page("", "  "), ["retry: 1", "rule not printed: no section"], ["next body"]),  # a heading with a blank body
@@ -469,6 +472,18 @@ def test_retry_lines_on_reprepare(tmp_path, capsys, causes, page, want, unwanted
         assert len([l for l in out.splitlines() if l.startswith("  rule line")]) == min(dispatch.RETRY_MAX, page.count("rule line"))
 
 
+def test_spec_line_stands_after_the_rule_block(tmp_path, capsys):
+    out = retry_run(tmp_path, capsys, ["spec"], TEXT)[1].splitlines()
+    assert max(i for i, l in enumerate(out) if l.startswith("  ")) < next(i for i, l in enumerate(out) if "of cause spec" in l)
+
+
+def test_spec_quotes_stand_in_coordinator():
+    text = open(os.path.join(dispatch.ROOT, "forge/COORDINATOR.md"), encoding="utf-8").read()
+    for section, pieces in dispatch.SPEC_RULES:
+        body = text.split("\n## %s\n" % section)[1].split("\n## ")[0]
+        assert [p for p in pieces if p not in body] == []
+
+
 def test_retry_rule_of_the_real_page_is_printed():
     assert [l for l in dispatch.retry_rule(dispatch.ROOT) if "rule not printed" in l] == []  # guards a rename of the heading
 
@@ -480,3 +495,62 @@ def test_retry_lines_leave_the_header_check_alone(tmp_path, capsys):
     assert dispatch.check(out, str(tmp_path)) == 0
     short = "\n".join(l for l in out.splitlines() if not l.startswith("owns:"))
     assert dispatch.check(short, str(tmp_path)) != 0  # positive control: the check does see a missing header line
+
+
+# expected from: L-460WAS N2 (the local CI jobs a DoD does not name; a fact, exit codes unchanged)
+def job(i, cmd, **kw):
+    return dict(id=i, command=cmd, card="C", state="built", **kw)
+
+
+JOBS = [job("tests", "python -B -m pytest forge/tests -q", local=False), job("lint", "python -B forge/tools/lint_ratchet.py"),
+        job("worklist", "python -B forge/tools/worklist.py check --base {base}"), job("pages", "go -C factory run ./cmd/factory pages_check"),
+        dict(job("w1", "python -B factory/tools/rows.py walk"), state="not_built")]
+LINE = ("ci jobs: 3 of 3 built local jobs of forge/ci-jobs.json are not named in the DoD: lint, worklist, pages -- CI runs every job on every "
+        "change (ci.py has no path filter); all of them against main: `FORGE_CI_LOCAL=1 python -B forge/tools/ci.py --base main --head HEAD` "
+        "(a fact, nothing is refused)")
+def MANY(n):
+    return [job("j%d" % i, "python -B forge/tools/j%d.py" % i) for i in range(n)]
+
+
+PYT = "`python -B -m pytest forge/tests/test_x.py -k a`"
+
+
+def ci_run(root, capsys, dod, jobs=JOBS, role="builder"):
+    lines(root, [])
+    put(root, "x/a.py", b"")
+    if jobs is not None:
+        put(root, "forge/ci-jobs.json", (jobs if isinstance(jobs, str) else json.dumps(jobs)).encode())
+    args = list(BASE)
+    i = args.index("--dod")
+    args[i:i + 2] = ["--dod", dod] if dod else []
+    args[args.index("--role") + 1] = role
+    code = dispatch.main(["--root", str(root)] + args + ["--owns", "x/a.py"])
+    return code, capsys.readouterr().out
+
+
+@pytest.mark.parametrize("dod,jobs,want,unwanted,code", [
+    (PYT, JOBS, [LINE], [], 0),
+    (PYT, None, ["ci jobs not printed: "], ["refus", "ci jobs: "], 0),
+    ("`python -B forge/tools/ci.py --only lint --base main`", JOBS, ["2 of 3", ": worklist, pages --"], [], 0),
+    ("`python -B forge/tools/ci.py --only=lint --only worklist`", JOBS, [": lint, pages --"], [], 0),
+    (dispatch.CI_RUN.join("``"), JOBS, [], ["ci jobs"], 0),
+    ("`python -B forge/tools/ci.py check --base main`", JOBS, ["3 of 3"], [], 0),
+    ("`python -B forge\\tools\\lint_ratchet.py`; `python -B forge/tools/worklist.py check --base main`", JOBS, ["1 of 3", ": pages --"], [], 0),
+    ("`python -B forge/tools/worklist.py list`", JOBS, ["3 of 3"], [], 0),
+    ("`python -B \"forge/tools/ci.py\" --only lint`", JOBS, ["2 of 3", ": worklist, pages --"], [], 0),
+    (PYT, MANY(20), ["j19 --"], ["more"], 0),
+    (PYT, MANY(21), ["21 of 21", "j19, and 1 more --"], ["j20"], 0),
+    (PYT, "{bad", ["ci jobs not printed: ", "not valid JSON"], [], 0),
+    (PYT, [job("x", "python -B {x}")], ["1 of 1", ": x --"], [], 0),
+    (None, JOBS, ["missing: DoD", "3 of 3"], ['"event": "prepare"'], 1),
+])
+def test_ci_jobs_line(tmp_path, capsys, dod, jobs, want, unwanted, code):
+    got, out = ci_run(tmp_path, capsys, dod, jobs)
+    wrote = any('"event": "prepare"' in open(os.path.join(d, f), encoding="utf-8").read()
+                for d, _, fs in os.walk(tmp_path / "logs") for f in fs)
+    assert got == code and [w for w in want if w not in out] == [] and [u for u in unwanted if u in out] == [] and wrote == (code == 0)
+
+
+def test_ci_jobs_critic_with_owns_and_no_owns(tmp_path, capsys):
+    assert LINE in ci_run(tmp_path, capsys, PYT, role="critic")[1]
+    assert dispatch.ci_lines(str(tmp_path), "x", []) == []
