@@ -27,3 +27,4 @@
 {"ts": "2026-12-15T14:32:44Z", "task": "t-10316WAS", "event": "dispatch", "by": "lead", "note": "role:builder handle:a4594598c8b7eff68"}
 {"ts": "2026-12-15T14:35:54Z", "task": "t-10316WAS", "event": "return", "by": "lead", "note": "builder hand-back: commit fe0c9ec, fixes 1-5 and 7 done, DoD 69 passed"}
 {"ts": "2026-12-15T14:36:44Z", "task": "t-10317WAS", "event": "prepare", "by": "lead", "note": "prepared: critic t-10317WAS", "issued": true, "role": "critic", "dod": "`one verdict file: a line per fix of the first verdict (fixed | not fixed | fixed otherwise: fit or not), new findings with severity, a trail`"}
+{"ts": "2026-12-15T14:37:09Z", "task": "t-10317WAS", "event": "dispatch", "by": "lead", "note": "role:critic handle:a767d9403c83db034 reviewed:fe0c9ec"}
