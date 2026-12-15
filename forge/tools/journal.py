@@ -14,6 +14,7 @@ The closed event list lives here and nowhere else; hooks of later cards import l
 B14: no --session and no FORGE_SESSION -> refused; a root that is a linked worktree -> refused (D-1: no take-over event);
 `prepare` (D-4) holds an id and its owns (repo-relative) before the launch and is written only by dispatch.py new;
 `dispatch --task` names a prepared or dispatched id that is not closed; an accepted id is never reopened. Residual, known: a note that starts with a hyphen is given as --note=<text>.
+L-463WAS: a dispatch note begins role:<role> or <role>: (role one of ROLES; the second is stored as role:<role>), else it is refused; old lines are never rewritten.
 """
 import argparse
 import json
@@ -387,6 +388,27 @@ def issue(root, seed_from, loaded, session):
 
 CAUSES = ("spec", "capability", "recon", "tooling")  # B18 FH-2110: the four causes of a reject
 ROLE_NOTE = re.compile(r"role:([a-z][a-z0-9-]*)(\s|$)")  # B2's dispatch note form
+ROLES = ("scout", "builder", "critic", "designer")  # L-463WAS: dispatch.py::ROLES's tuple, pinned equal by test_journal_dispatch.py
+ROLE_DOOR = ("the dispatch note names no role a reader can count (got %r): begin it `role:<role> ` or `<role>: `, role one of %s "
+             "(`<role>: ` is stored as `role:<role> `), e.g. --note=\"role:builder handle:<agent id> node: <id>\"; nothing written")
+
+
+def dispatch_note(note):
+    """The note a dispatch line stores, or Refused (L-463WAS): a leading `role:<r>` of ROLES as given; a leading `<r>: ` of ROLES
+    as `role:<r>` and the rest. The readers match the note's START (scan's ROLE_NOTE, retro.ROLE), so a role elsewhere is refused."""
+    m = ROLE_NOTE.match(note)
+    if m and m.group(1) in ROLES:
+        return note
+    m = AGENT_NOTE_RE.match(note)
+    role = m.group(0)[:-2] if m else None
+    if role not in ROLES:
+        raise Refused(ROLE_DOOR % (note[:30], "|".join(ROLES)))
+    rest = note[m.end():]
+    new = "role:" + role + (" " + rest if rest else "")
+    if len(new) > NOTE_MAX:
+        raise Refused("the note is %d characters once `%s: ` is stored as `role:%s`, over %d; shorten it, it is never cut" % (
+            len(new), role, role, NOTE_MAX))
+    return new
 
 
 def prep_line(s, prep, o):
@@ -599,7 +621,7 @@ def judge(a, loaded, held, issued):
         vet_launch(a, entries, st)
     if a.event in CLOSING and close:  # t-1966 F5: a late close is written and shown, never refused
         return a.task, {}, "already closed by %s:%d: %s" % (close[1], close[2], close[4].get("note") or "(no note)")
-    return a.task or "", {}, ""
+    return a.task or "", ({"note": dispatch_note(a.note or "")} if a.event == "dispatch" else {}), ""  # L-463WAS, after vet_launch (I6)
 
 
 def extra_fields(a, proof):
