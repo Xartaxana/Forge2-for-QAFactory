@@ -740,6 +740,22 @@ def test_leak_own_harness_space_is_outside_not_leak(armrun, world, capsys, monke
     assert row["leak"] == "leak: paths %s; phrases none" % ", ".join(sorted(bad)) and own in row["outside"] and not set(bad) & set(row["outside"])
 
 
+def test_leak_glob_onto_own_space_path_is_outside(tmp_path):
+    # expected from: the dispatch DoD (15.12.2026 u3s1 measurement): `cat /tmp/claude-0/*/*/tasks/x.output` beside the own-space path it matches is listed outside;
+    # a glob whose last segment has a glob character, and a glob matching no own-space path, stay leaks (reported by their prefix, as before)
+    work = "/home/user/runs/free"
+    own = "/tmp/claude-0/%s/sess/tasks/x.output" % re.sub(r"[^A-Za-z0-9]", "-", work)
+    rec = {"work": work, "leak_roots": ["/tmp"], "leak_phrases": []}
+
+    def run(*cmds):
+        raws = ["\n".join(json.dumps({"message": {"content": [{"type": "tool_use", "input": {"command": c}}]}}) for c in cmds)]
+        return arm.leaks(raws, str(tmp_path / "arm"), rec)[:2]
+    leak, outside = run("cat /tmp/claude-0/*/*/tasks/x.output", "cat " + own)
+    assert leak == [] and "/tmp/claude-0" in outside and own in outside
+    for g in ("/tmp/claude-0/*/*/tasks/*.output", "/tmp/claude-0/*/*/tasks/y.output"):
+        assert run("cat " + g, "cat " + own)[0] == ["/tmp/claude-0"]
+
+
 def test_launch_env_cwd_command_row_and_reset(armrun, tmp_path):
     # expected from: the dispatch edges (cwd = work clone, command = the card's list + --model + --mcp-config, arm_env + the two FACTORY_ vars for free+factory only
     # even when the parent has them, raw kept as bytes, row fields, reset script)
