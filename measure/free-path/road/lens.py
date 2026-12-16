@@ -51,6 +51,8 @@ def main():
     ap.add_argument("--repo", required=True)
     ap.add_argument("--pages", nargs="+", required=True)
     ap.add_argument("--model", default="claude-sonnet-5-5")
+    ap.add_argument("--brief", choices=["second", "stage"], default="second",
+                    help="stage: the stage mock's checker brief (stages.py CHECK) as its first checker, on the same finished work")
     a = ap.parse_args()
     if not os.path.isdir(a.to):
         shutil.copytree(a.src, a.to, symlinks=True)
@@ -65,11 +67,21 @@ def main():
     files = {p["id"]: p["file"] for p in index["pages"]}
     os.makedirs(os.path.join(a.to, "lens"), exist_ok=True)
     env = {k: v for k, v in os.environ.items() if k not in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_" + "ACCESS_KEY", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_CODE_MESSAGING_SOCKET")}
+    if a.brief == "stage":
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import stages
+        rows = json.load(open(os.path.join(a.repo, "measure", "free-path", "road", "knowledge.json"), encoding="utf-8"))
+        knowledge = "\n".join("- " + k for k in rows) or "- nothing yet"
+        shutil.rmtree(os.path.join(work, ".task", "checks"), ignore_errors=True)  # the position of the first checker
+        os.makedirs(os.path.join(work, ".task", "checks"))
     for pid in a.pages:
         ids = pid.split("+")  # `a+b+c`: one second tester holding several pages (the page-count probe)
         page = "\n\n".join(("### Page %s\n\n" % x if len(ids) > 1 else "") + open(os.path.join(a.repo, files[x]), encoding="utf-8").read() for x in ids)
         pid = "_".join(ids)
         brief = BRIEF % {"request": request, "page": page, "id": pid}
+        if a.brief == "stage":
+            brief = stages.CHECK % {"request": request, "page": page, "id": "1", "knowledge": knowledge, "takeover": "",
+                                    "minutes": stages.STAGE_MINUTES, "earlier": "none"}
         subprocess.run(["bash", reset], cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         # a road arm's --settings points at the removed mock's hooks (r2-check: every second tester was blocked by them)
         argv = [x for x in prep["harness"] if x != "--settings" and not str(x).endswith(".json")]
@@ -78,7 +90,7 @@ def main():
         t0 = time.time()
         with open(raw, "wb") as out:
             run = subprocess.run(argv, input=brief.encode("utf-8"), stdout=out, stderr=subprocess.PIPE, cwd=work, env=env, timeout=1800)
-        row = {"page": pid, "wall_s": round(time.time() - t0, 1), "exit": run.returncode, "brief_bytes": len(brief.encode("utf-8"))}
+        row = {"page": pid, "brief": a.brief, "wall_s": round(time.time() - t0, 1), "exit": run.returncode, "brief_bytes": len(brief.encode("utf-8"))}
         for line in open(raw, encoding="utf-8", errors="replace"):
             try:
                 d = json.loads(line)
