@@ -416,7 +416,7 @@ class Runner:
         self.arm, self.prep, self.model = arm, prep, model
         self.work = os.path.join(arm, os.path.basename(prep["work"]))
         self.out = os.path.join(arm, "stages")
-        self.spent, self.used_s = {}, 0
+        self.spent, self.used_s, self.replies = {}, 0, {}
         os.makedirs(self.out, exist_ok=True)
         self.env = {k: v for k, v in os.environ.items() if k not in (
             "AWS_ACCESS_KEY_ID", "AWS_SECRET_" + "ACCESS_KEY", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_CODE_MESSAGING_SOCKET")}
@@ -442,6 +442,7 @@ class Runner:
                 row["turns"] = row.get("turns", 0) + (d.get("num_turns") or 0)
                 row.update(cost=d.get("total_cost_usd"), session=d.get("session_id"))
                 row.setdefault("final", (d.get("result") or "")[:1200])
+                self.replies.setdefault(stage, {}).setdefault(tag, d.get("result") or "")
         with open(os.path.join(self.out, "rows.jsonl"), "a", encoding="utf-8") as fh:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
         print(json.dumps({k: v for k, v in row.items() if k not in ("final", "session")}), flush=True)
@@ -566,7 +567,7 @@ def main():
         else:
             own = "The craft pages the plan names for its actions are `.task/pages/<page id>.md`; read a page when its action comes."
         r.gated("execute", EXECUTE % {"request": request, "knowledge": knowledge, "page": own, "minutes": STAGE_MINUTES}, lambda: gate_work(task, r.work))
-    checks = []
+    checks, found = [], []
     if plan["route"] == "work":
         return 0  # one executor, no independent check; what must be saved is taken from `.task/work.json` by code
     for n, c in enumerate(plan.get("checks") or []):
@@ -581,6 +582,12 @@ def main():
                               "page": PAGE_FIRST % {"of": len(texts), "pg": texts[0][0], "text": texts[0][1]}}
             steps = [""] + [PAGE_NEXT % {"n": i + 2, "of": len(texts), "pg": pg, "text": text, "id": pid} for i, (pg, text) in enumerate(texts[1:])]
             r.led(lead, steps, None, lambda pid=pid: gate_second(task, pid), stage="check-" + pid)
+            # code carries each page's reply to the last stage: a finding must not depend on how the next agent reads a long file
+            said = r.replies.get("check-" + pid, {})
+            found.append("\n\n".join("### Checker %s after page %s\n\n%s" % (pid, pg, said.get("a%02d" % (i + 1)) or "(no reply)")
+                                     for i, (pg, _) in enumerate(texts)))
+            with open(os.path.join(task, "checks", pid + ".said.md"), "w", encoding="utf-8") as fh:
+                fh.write(found[-1] + "\n")
             continue
         if a.checker == "second":
             results = results_of(r.work) + "".join(" and the findings of the second tester before you, `.task/checks/%s.md`," % x for x in before)
@@ -603,6 +610,9 @@ def main():
     else:
         unmade = ("The looks the last checker left unmade, with its reasons: %s (the list also says how long the checker worked, `used_s`, of the time it had, `limit_s`)."
                   % ("`.task/checks/%s.json`" % checks[-1] if checks else "none"))
+    if found:
+        unmade += ("\n- What each checker said after each of its pages, word for word (the rows and the evidence behind it are in its file):\n\n"
+                   + "\n\n".join(found) + "\n")
     r.gated("final", FINAL % {"request": request, "knowledge": knowledge, "minutes": STAGE_MINUTES, "unmade": unmade,
                               "checks": ", ".join("`.task/checks/%s.md`" % p for p in checks) or "none"}, lambda: gate_final(task, r.work))
     return 0
