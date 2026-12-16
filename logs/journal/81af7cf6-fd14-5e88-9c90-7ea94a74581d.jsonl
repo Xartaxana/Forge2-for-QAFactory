@@ -21,3 +21,4 @@
 {"ts": "2026-12-16T12:10:54Z", "task": "t-10367LOQ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a8f61f54f7a91daf1"}
 {"ts": "2026-12-16T12:11:23Z", "task": "t-10368LOQ", "event": "prepare", "by": "lead", "note": "prepared: scout t-10368LOQ", "issued": true, "role": "scout", "dod": "every numbered question of the dispatch answered with file path and symbol per fact, or 'not found' with its trail; a trail of files read and searches run; `none: read-only`"}
 {"ts": "2026-12-16T12:11:36Z", "task": "t-10368LOQ", "event": "dispatch", "by": "lead", "note": "role:scout handle:ace38877e49a85d94"}
+{"ts": "2026-12-16T12:15:28Z", "task": "t-10368LOQ", "event": "accept", "by": "lead", "note": "scout digest accepted by trail: ten questions covered; spot check: src/lib/orderStatus.ts RETURN_WINDOW_DAYS and cancel route read by the Lead (below); the digest showed customer cancel already exists, so the measured ticket is a partial return instead"}

@@ -1,0 +1,103 @@
+=== issue | closed | Order e-mails: confirmed, shipped, cancelled
+*Migrated from the team's old tracker. Author: Dana (product owner).*
+
+The customer gets an e-mail when their order is confirmed, shipped or cancelled.
+
+**Acceptance criteria**
+
+1. Order confirmed: a mail with the order number, the books and the total.
+2. Order shipped: a mail with the shipping method. First release: express orders only; standard orders come later, when the carrier gives us tracking.
+3. Order cancelled: a mail saying that the payment is refunded.
+4. Mails about a return are not part of this ticket.
+--- comment
+*Author: Lena (support).*
+
+Customers from Spain and Germany write to us that they get English mails only. Can we send the mail in the customer's language?
+--- comment
+*Author: Dana (product owner).*
+
+Yes. A rule from now on, for this ticket and for every later one: any mail to a customer exists in English, Spanish and German and is sent in the language of the customer's profile. No new mail is released in English only.
+--- comment
+*Author: Marek (developer).*
+
+Done: templates in en, es and de. Customers who allowed browser notifications get the same message as a push notification.
+=== issue | closed | Returns: a customer returns a delivered order
+*Migrated from the team's old tracker. Author: Dana (product owner).*
+
+A customer can send a delivered order back and get the money back.
+
+**Acceptance criteria**
+
+1. Only the customer who placed the order can return it, and only a delivered order.
+2. A return is possible within 30 days. After that the customer sees "return window closed".
+3. The whole order only. Returning a part of an order comes later, as a separate ticket.
+4. The customer may state a reason: free text, up to 500 characters, optional.
+5. There is no approval step: the full amount paid goes back to the customer at once, the books go back to stock and the order gets the status RETURNED.
+--- comment
+*Author: Marek (developer).*
+
+30 days from what: from the order date or from delivery?
+--- comment
+*Author: Dana (product owner).*
+
+From the day the order was marked delivered.
+=== issue | closed | Promo codes at checkout
+*Migrated from the team's old tracker. Author: Dana (product owner).*
+
+A customer can enter a promo code at checkout.
+
+**Acceptance criteria**
+
+1. A code gives a percent discount or a fixed amount. It can have an expiry date and a maximum number of uses.
+2. One code per order. An invalid, expired or used-up code gets its own message.
+3. The discount applies to the books, not to shipping.
+4. Tax is charged on the amount after the discount.
+5. Standard shipping is free when the books cost 50.00 or more after the discount. Express shipping is never free.
+--- comment
+*Author: Lena (support).*
+
+What happens with the discount when a customer sends books back?
+--- comment
+*Author: Dana (product owner).*
+
+Today a return is always the whole order, so the whole payment goes back and there is nothing to decide. The decision for the day we refund a part of an order: the discount belongs to the order, not to one book. It is spread over the books in proportion to their prices, and the refund for a book is what the customer actually paid for it after the discount, never its list price. A used promo code is not given back to the customer after a return.
+=== issue | closed | Invoice PDF for an order
+*Migrated from the team's old tracker. Author: Dana (product owner).*
+
+The customer downloads an invoice (PDF) from the order page: the books, the discount, shipping, tax and the total. The invoice of a refunded order stays available and is marked Refunded.
+=== issue | open | Partial return: a customer returns some of the books of an order
+*Migrated from the team's old tracker. Author: Dana (product owner).*
+
+Today a customer can only send back a whole order (#2). Customers ask to return one book and keep the rest.
+
+**Acceptance criteria**
+
+1. On the page of a delivered order the customer chooses which books to return and how many copies of each, and states the reason.
+2. The return window is the same as for a whole-order return: 14 days (#2).
+3. The customer gets the money for the returned books back automatically, with no approval step, as in #2. The refund is the price of the returned books.
+4. The returned books go back to stock.
+5. The order gets the new status PARTIALLY_RETURNED. When all books of the order have been returned, the status becomes RETURNED.
+6. A customer can make several partial returns from one order while the return window is open.
+7. The customer gets an e-mail about the partial return, as for other order changes (#1).
+
+Out of scope: exchanging a book for another one (#6).
+--- comment
+*Author: Marek (developer).*
+
+Two things before I estimate. Is the reason free text and optional, like in #2? And for the amounts, mind the decision under #3.
+--- comment
+*Author: Dana (product owner).*
+
+The reason is required here, the warehouse needs it. The customer picks one of: Damaged, Wrong book, Changed my mind, Other. Other needs a text.
+--- comment
+*Author: Lena (support).*
+
+Several returns from one order will be hard for us to follow in the first release: every return is a separate case in our desk.
+--- comment
+*Author: Dana (product owner).*
+
+Agreed with Lena. First release: one partial return per order. After it the order cannot be returned again, in part or whole. We come back to this after the release.
+=== issue | open | Exchange a book for another one
+*Migrated from the team's old tracker. Author: Lena (support).*
+
+Customers ask to swap a book for another one instead of getting a refund. Not planned yet.
