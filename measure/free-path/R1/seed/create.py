@@ -1,7 +1,8 @@
 """card: L-467LOQ (task R1 of the free-request spike, W-604LOQ, W-605LOQ)
 Create the tickets of task R1 in the tracker repository from tickets.txt, in file order, so that the issue numbers
-are 1..n in an empty repository. Refuses a repository that already has issues: the texts mention each other by number.
-    python3 -B create.py <owner/repo> [--dry-run]
+follow each other from --start (default 1). Refuses when the newest issue is not --start minus 1: the texts mention each other by number.
+    python3 -B create.py <owner/repo> [--start <first number>] [--dry-run]
+The texts are tickets.txt beside this file (task R2 keeps its own copy of the script's folder layout).
 """
 import json
 import os
@@ -42,9 +43,11 @@ def main():
         for n, x in enumerate(issues, 1):
             print("#%d %s | %s | body %d bytes | %d comments" % (n, x["state"], x["title"], len(x["body"].encode()), len(x["comments"])))
         return
-    if gh("repos/%s/issues?state=all&per_page=1" % repo):
-        sys.exit("the repository already has issues: the numbers would not match the texts")
-    for n, x in enumerate(issues, 1):
+    start = int(sys.argv[sys.argv.index("--start") + 1]) if "--start" in sys.argv else 1
+    last = gh("repos/%s/issues?state=all&per_page=1" % repo)
+    if (last[0]["number"] if last else 0) != start - 1:
+        sys.exit("the newest issue is not #%d: the numbers would not match the texts" % (start - 1))
+    for n, x in enumerate(issues, start):
         made = gh("repos/%s/issues" % repo, "-f", "title=" + x["title"], "-f", "body=" + x["body"])
         if made["number"] != n:
             sys.exit("issue %r got number %d, expected %d" % (x["title"], made["number"], n))
