@@ -230,3 +230,4 @@
 {"ts": "2026-12-16T21:51:18Z", "task": "t-10382LOQ", "event": "dispatch", "by": "lead", "note": "role:builder handle:a5d4060e7e4d67250 node: N4a"}
 {"ts": "2026-12-16T21:55:48Z", "task": "t-10382LOQ", "event": "return", "by": "lead", "note": "N4a escalated round at 482592fe: F9 rest (Open calls place), F11 (grant-changed only by the grant), N8, two lower F10 rows; red before shown; N9 outside owns; next: tier re-review"}
 {"ts": "2026-12-16T21:55:57Z", "task": "t-10382LOQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a63c1e7bd180296f6 node: N4a reviewed:482592fe"}
+{"ts": "2026-12-16T22:00:50Z", "task": "t-10382LOQ", "event": "reject", "by": "lead", "note": "[converging] failure_class: capability; attempt: 3; tier re-review 2 fit_with_fixes, 0 blocking: R1, R2, N9, N10, three lower F10 rows; first reject at the Lead's tier; R3: part C stays", "cause": "capability"}
