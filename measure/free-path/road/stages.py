@@ -47,7 +47,7 @@ The craft index is `.task/index.md`: the actions a tester takes and, per action,
  "checks": [{"pages": ["<page id>"], "why": "<what these ways of looking could find that the executor may leave unlooked>"}],
  "route_doubt": "null, or when you were unsure between two routes: {\"between\": [\"<route>\", \"<route>\"], \"why\": \"<what made it unclear>\", \"request_masked\": \"<the request word for word, with company names, people's names and any other personal information replaced by [masked]>\"}",
  "questions": ["<what only the person can answer and you could not find; empty if none>"]}
-`checks` names the independent checkers of the finished result: at most %(max)d, each with the request, your plan, the result and the product in hand. A checker is a second tester: not a reviewer of papers, and not a repeat of the executor. Do not send a checker down the main line of the request again: the executor walks it, and walking it twice finds nothing new. A checker looks for what the executor did not look at: an executor follows the main line and leaves thin what lies beside it, and its own report cannot show what it did not think to look at. You cannot know now what will be missed, so you write a checker no list of scenarios: you give it ways of looking. The checkers judge by the same pages the work is done by. A page asks for many looks; an executor makes the ones on its main line and may not open the page at all, so a page you gave to an action is not thereby covered: only a tester holding the page finds its looks left unmade. So you draw each checker's pages first from the pages of your own actions, those that examine the subject of the request itself (the product, or the thing the request asks to make), the ones the request leans on most first. You compose each checker's group yourself, by meaning: the pages of one group examine the subject from one side, so that one tester holds them all in one pass; the index says what each page gives, and you open a page when that is not enough to place it. About %(pages)d pages a checker: more only when the group's meaning needs it, and a page that fits neither group by meaning is left out, never packed in to fill a place; no page goes to both. The checker will take the finished result and, page by page, make on the subject every look its pages ask for that the result does not show made.
+`checks` names the independent checkers of the finished result: at most %(max)d, each with the request, your plan, the result and the product in hand. A checker is a second tester: not a reviewer of papers, and not a repeat of the executor. Do not send a checker down the main line of the request again: the executor walks it, and walking it twice finds nothing new. A checker looks for what the executor did not look at: an executor follows the main line and leaves thin what lies beside it, and its own report cannot show what it did not think to look at. You cannot know now what will be missed, so you write a checker no list of scenarios: you give it ways of looking. The checkers judge by the same pages the work is done by. A page asks for many looks; an executor makes the ones on its main line and may not open the page at all, so a page you gave to an action is not thereby covered: only a tester holding the page finds its looks left unmade. So you draw each checker's pages first from the pages of your own actions, those that examine the subject of the request itself (the product, or the thing the request asks to make), the ones the request leans on most first. You compose each checker's group yourself, by meaning: the pages of one group examine the subject from one side, so that one tester holds them all in one pass; the index says what each page gives, and you open a page when that is not enough to place it. About %(pages)d pages a checker: more only when the group's meaning needs it, and a page that fits neither group by meaning is left out, never packed in to fill a place; no page goes to both. A request that asks to test or check a product always has the page `deep-look` among its checkers' pages, whatever else you choose: one checker holds it. The checker will take the finished result and, page by page, make on the subject every look its pages ask for that the result does not show made.
 3. Your final message: the plan in five lines.
 
 ## The route: which stages this request needs
@@ -190,6 +190,10 @@ CHECK_K = """You are a second tester on a request to a QA engineer that another 
 ## The first tester's results
 
 %(results)s in this folder. Read them first. Do not edit them.
+
+## What this project already knows
+
+%(knowledge)s
 
 ## Your pages of craft
 
@@ -578,7 +582,7 @@ def main():
         if a.checker == "second-led":
             results = results_of(r.work) + "".join(" and the findings of the second tester before you, `.task/checks/%s.md`," % x for x in before)
             texts = [(pg, open(os.path.join(a.repo, files[pg]), encoding="utf-8").read()) for pg in c["pages"]]
-            lead = CHECK_K % {"request": request, "id": pid, "results": results.rstrip(","),
+            lead = CHECK_K % {"request": request, "id": pid, "results": results.rstrip(","), "knowledge": knowledge,
                               "page": PAGE_FIRST % {"of": len(texts), "pg": texts[0][0], "text": texts[0][1]}}
             steps = [""] + [PAGE_NEXT % {"n": i + 2, "of": len(texts), "pg": pg, "text": text, "id": pid} for i, (pg, text) in enumerate(texts[1:])]
             r.led(lead, steps, None, lambda pid=pid: gate_second(task, pid), stage="check-" + pid)
@@ -591,7 +595,7 @@ def main():
             continue
         if a.checker == "second":
             results = results_of(r.work) + "".join(" and the findings of the second tester before you, `.task/checks/%s.md`," % x for x in before)
-            r.gated("check-" + pid, CHECK_K % {"request": request, "page": page, "id": pid, "results": results.rstrip(",")}, lambda pid=pid: gate_second(task, pid))
+            r.gated("check-" + pid, CHECK_K % {"request": request, "page": page, "id": pid, "results": results.rstrip(","), "knowledge": knowledge}, lambda pid=pid: gate_second(task, pid))
             continue
         takeover = TAKEOVER % ", ".join("`.task/checks/%s.json`" % x for x in before) if before else ""
         r.gated("check-" + pid, CHECK % {"request": request, "page": page, "id": pid, "knowledge": knowledge, "takeover": takeover, "minutes": STAGE_MINUTES,
