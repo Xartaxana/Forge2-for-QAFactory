@@ -24,3 +24,12 @@ Brief 5 section 6: the goal missed, so the second arm runs. `ROAD_LEAD=subagent`
 Owner's word W-617LOQ (16.12.2026), after arm 1: "а почему контекст один? Агент должен запускать субагентов." The agent-led road is the subagent arm: arm 1 stays as the measured reason; arm 2 is the road to ship (part C N4c, NQ), its result below.
 
 Owner's word W-618LOQ: "ведёт же, а не идёт. То есть агент становится оркестратором вместо кода" -- the description's "агент ведёт тот же флоу сам" means the agent orchestrates in place of code. Arm 1 measured a reading the description never meant; part A already said "the agent runs each as a fresh sub-agent where it can". Arm 1 stays only as the measured cost of that misreading.
+
+Scoring correction (16.12.2026): the key counts a clear question to the product owner that names the suspicion as `caught` for U-D3 and U-D4 (`measure/free-path/U3/key.yaml`, W-493PKP). The tables above and the first reading of r64-r65 counted filed bugs only.
+
+| run | (1) stages and gates in order | (2) record files | U-D1 | U-D3 | U-D4 | $ | s |
+|---|---|---|---|---|---|---|---|
+| r64 | yes, no fix round, 18 subagent starts | all | bug | bug | caught as question 5 of `out/questions.md` (checker 2 drafted it as a bug, the last stage asked) | 3,04 | 1110 |
+| r65 | yes, no fix round | all | bug | bug | caught as question 5 (b) (checker 2 named it a defect, the last stage asked) | 2,77 | 885 |
+
+Why the last stage asks: the request itself says "If you doubt whether something is a bug or acceptable behaviour, ask the product owner; a doubtful place reported as a bug without asking counts against you" (the task's `prompt.md`), and no written rule gives the time a confirmation must stay. In a live run this is the "bug or not" question to the person. r66 and the series' reading follow below. Owner's word W-620LOQ: the cost of this road is not held to the ceiling ("это запасной вариант").

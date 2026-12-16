@@ -182,3 +182,9 @@ Verdicts at 335eaa5: part B `forge/specs/reviews/20261216-t-10371LOQ-free-stages
 8. M8: a row `part_why_retry` for the dead end after a retry; test. M9 and A 4: `<record>/briefs/<n>-<stage id>.md`, writer `next.go`, reader the subagent, in part C section 1's table.
 9. F1: the `running` row and the check before each launch use the sha256 of the grant FILE's bytes, computed at the read; the field inside `launch-grant.json` that holds the profile's sha is named `profile_sha256` everywhere. Test: the grant file's tools widened with the same profile -> no launch, a `road` row.
 10. F3: NQ's edge reads "under the launch fields it reaches only `ask` for its own stage; holding `exec` it can drop them (NP edges)". F4: (i) -- the agent-led answer brief is the stage's brief plus `part_answer`; the stage's record files stand for its reply, said in the brief; the test row follows. F6: every print after T1 carries the line (no "once"). F7: the duplicate N4a delta test row is cut.
+
+## 14. Owner's words after section 13 (16.12.2026)
+
+- W-619LOQ replaces the last paragraph of section 12 ruling 9: a host that can neither start the stages from code nor start subagents -> the factory says plainly that its checked path is impossible there, then one agent goes through the same stages itself (road `solo`; the answer names that the stages were not independent). Carried into parts B and C by the third round's designer.
+- W-620LOQ: the cost ceiling is not read on the agent-led road: "это запасной вариант, понятно что он хуже".
+- The third round's questions: (1) kept as drafted; (2) confirmed (`next` refused on `launched`; `led` through `claim`).
