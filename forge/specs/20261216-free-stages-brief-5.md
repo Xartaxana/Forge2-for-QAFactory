@@ -126,3 +126,11 @@ Seams (both designers follow them; the other part is read as if already fixed):
 - Part C QC8: (a) -- the pointer is `%(task)s/knowledge.md` and the index line keeps eb9446b's form, as measured by r51-r53 (the NK pre-check passed: all three defects in 2 of 3; `measure/runs/phase4/free-path/road/notes.md`); brief 5 section 3 items 1-2 read accordingly.
 - Part C QC9: (a) -- C-1 is built on the factory's existing launch fields (`local.LaunchField`), not on a new environment variable; the re-review checks that it closes C-1 (a launched stage cannot grant or answer its own question) as fully as the verdict's form.
 - Since eb9446b, `measure/free-path/road/stages.py` changed only by the N7e driver (commit 4a176d8); the `KNOW_*` texts are unchanged (`git diff eb9446b HEAD -- measure/free-path/road/stages.py`, no `KNOW_` line).
+
+## 11. Second rejects: escalated to the Architect (Lead, 16.12.2026)
+
+Re-reviews at 1ea26be: part B `forge/specs/reviews/20261216-t-10371LOQ-free-stages-part-b-rereview.md` (17 of 17 fixed; new blockers N1 dead-end sites with no question or mode branch, N2 the store lock taken twice by `appendRow` under `said`, N3 the runner-alive beat before the first beat and after a quick answer), part C `forge/specs/reviews/20261216-t-10372LOQ-free-stages-part-c-rereview.md` (13 of 15 fixed; N1 a launched stage can write its own answer or the grant snapshot under the project root, N2 `said` against the runner's beat loses the answer; C-5 carried questions after `resume --choice without` not fixed). Two failed attempts at the Lead's tier on each task: the work goes one tier up (COORDINATOR, Escalation and delegation).
+
+What the Lead sees: the new blockers sit on one mechanism, the blocking question with an asynchronous runner that `said` respawns (NQ, N4b's state and beats, the store lock) and the rights of a launched stage over its own record. The question for the Architect, judged as a task first: is that shape right, or should the question and answer road be simpler (for example `said` never spawns a runner; the answer is picked up by the entry agent's next `wait` or `run`; the answer and grant files live outside what a launched stage may write)?
+
+Waits: acceptance of parts B and C and every builder of the plan. Does not wait: the N7e series (r61-r63) and its notes; the NK pre-check result (passed, notes 16.12 r51-r53).

@@ -71,3 +71,7 @@
 {"ts": "2026-12-16T17:52:31Z", "task": "t-10371LOQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:acab2a8d1e870db64 reviewed:1ea26be"}
 {"ts": "2026-12-16T17:52:31Z", "task": "t-10372LOQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a1df23ee711e415d7 reviewed:1ea26be"}
 {"ts": "2026-12-16T17:58:51Z", "task": "t-10371LOQ", "event": "reject", "by": "lead", "note": "failure_class: spec; attempt: 2; re-review blocker 20261216-t-10371LOQ-free-stages-part-b-rereview.md: 17 of 17 fixed, new N1 dead-end sites, N2 lock taken twice, N3 runner-alive beat", "cause": "spec"}
+{"ts": "2026-12-16T17:59:06Z", "task": "t-10372LOQ", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 2; re-review blocker 20261216-t-10372LOQ-free-stages-part-c-rereview.md: 13 of 15 fixed; N1 stage writes its answer/grant files, N2 said vs runner beat loses the answer", "cause": "capability"}
+{"ts": "2026-12-16T17:59:20Z", "task": "t-10371LOQ", "event": "escalated", "by": "lead", "note": "architect: second reject at the Lead's tier; L-475LOQ, brief 5 section 11"}
+{"ts": "2026-12-16T17:59:20Z", "task": "t-10372LOQ", "event": "escalated", "by": "lead", "note": "architect: second reject at the Lead's tier; L-475LOQ, brief 5 section 11"}
+{"ts": "2026-12-16T17:59:20Z", "task": "L-475LOQ", "event": "ask_owner", "by": "lead", "note": "slug: free-stages-plan-architect; switch to the Architect for L-475LOQ"}
