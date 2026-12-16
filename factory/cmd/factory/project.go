@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"factory/tools/context"
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/install"
 	"factory/tools/knowledge"
@@ -99,11 +100,18 @@ func prepare(s *local.Store, records bool, warn io.Writer) error {
 		return err
 	}
 	s.Session = session
+	s.TicketDetails = context.TicketDetails
 	if unread == nil {
 		s.Prefix, unread = knowledge.Prefix(*s)
 	}
 	if unread != nil {
-		s.Prefix = ""
+		// F-e: a broken project file leaves the package row's default; a failing default leaves "" and
+		// the journal refuses an assigned start naming --story.
+		var defErr error
+		if s.Prefix, defErr = knowledge.DefaultPrefix(*s); defErr != nil {
+			s.Prefix = ""
+			unread = errors.Join(unread, defErr)
+		}
 		if _, err = fmt.Fprintln(warn, "project knowledge: unavailable --", s.Redact(unread.Error())); err != nil {
 			fmt.Fprintln(os.Stderr, "Cannot report knowledge state:", err)
 		}
@@ -123,6 +131,17 @@ func project(fn action, records bool) func(string, []string, io.Writer) int {
 			err = fn(s, args, out)
 		}
 		return report(err, s.Redact)
+	}
+}
+
+// New local write/inspection commands are operator-only. An empty launch field is still present.
+// A nonblank FACTORY_STORY is a free ticket, not a launch (F-f); an empty one is a marker.
+func operatorProject(fn action) func(string, []string, io.Writer) int {
+	return func(root string, args []string, out io.Writer) int {
+		if ticket, set := local.FreeTicket(); local.LaunchField() != "" || set && ticket == "" {
+			return report(errLaunched, nil)
+		}
+		return project(fn, false)(root, args, out)
 	}
 }
 

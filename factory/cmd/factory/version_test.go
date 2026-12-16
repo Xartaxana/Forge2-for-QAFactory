@@ -46,6 +46,10 @@ func TestCommands(t *testing.T) {
 		{"version extra", 2, "use factory version"},
 		{"pages_check", 0, ""},
 		{"pages_check --write", 2, "use factory pages_check"},
+		{"context --free", 1, "no root"},
+		{"context", 2, "use factory context"},
+		{"context --free --stage", 2, "use factory context"},
+		{"context --free --story a --request b", 2, "use factory context"},
 		{"", 2, "usage:"},
 	} {
 		var buf, errs bytes.Buffer
@@ -54,6 +58,12 @@ func TestCommands(t *testing.T) {
 		if got := buf.String() + errs.String(); code != tc.code || !strings.Contains(got, tc.contains) || (tc.code == 2 && buf.Len() != 0) {
 			t.Errorf("%s: exit %d: %s", tc.args, code, got)
 		}
+	}
+	t.Setenv("FACTORY_KIND", "worker")
+	var out, errs bytes.Buffer
+	stderr = &errs
+	if code := run(root, []string{"context", "--free"}, &out); code != 1 || !strings.Contains(errs.String(), "FACTORY_KIND") {
+		t.Fatalf("launch refusal: %d %s", code, errs.String())
 	}
 	stderr = os.Stderr
 }
@@ -81,6 +91,7 @@ func TestCommandWriteFailure(t *testing.T) {
 		code int
 	}{
 		{[]string{"version"}, 1},
+		{[]string{"context", "--free"}, 1},
 		{[]string{"unknown"}, 2},
 	} {
 		if got := run("../..", tc.args, failedWriter{}); got != tc.code {

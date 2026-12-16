@@ -250,10 +250,12 @@ func TestInstallProhibitsLinks(t *testing.T) {
 
 func TestInstallRespectsLaunch(t *testing.T) {
 	source, project := release(t, "release"), t.TempDir()
-	t.Setenv("FACTORY_STORY", "case")
-	_, err := execute(t, source, project)
-	refused(t, err, "outside a launch")
-	absent(t, filepath.Join(project, marker))
+	for _, value := range []string{"case", ""} {
+		t.Setenv("FACTORY_STORY", value)
+		_, err := execute(t, source, project)
+		refused(t, err, "outside a launch")
+		absent(t, filepath.Join(project, marker))
+	}
 }
 
 func TestNonPackagePaths(t *testing.T) {

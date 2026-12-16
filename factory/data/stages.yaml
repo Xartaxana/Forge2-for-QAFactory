@@ -1,0 +1,83 @@
+{
+  "schema": "stages/1",
+  "rows": [
+    {
+      "id": "sources",
+      "name": "sources and requirements",
+      "outcome": "Establish the user's goal, constraints and open questions so the team checks the intended change.",
+      "reads": [],
+      "leaves": {
+        "required": ["sources", "understanding", "requirements", "questions"],
+        "optional": ["exits", "delivery", "findings", "assumptions", "unknowns"]
+      },
+      "craft": ["requirements", "questions-to-person", "test-design"],
+      "exit": [], "critic": "none", "stop": "none",
+      "grouped": false, "parallel_max": 1
+    },
+    {
+      "id": "product",
+      "name": "product look",
+      "outcome": "Establish what was implemented, on which build and where it can be observed, so conclusions apply to the right product.",
+      "reads": ["sources", "understanding", "requirements", "questions"],
+      "leaves": {
+        "required": ["runs", "evidence"],
+        "optional": ["knowledge_writes", "exits", "findings", "assumptions", "unknowns", "questions", "requirements", "sources"]
+      },
+      "craft": ["stand", "test-data", "exploration", "questions-to-person"],
+      "exit": [], "critic": "none", "stop": "none",
+      "grouped": false, "parallel_max": 1
+    },
+    {
+      "id": "plan",
+      "name": "test plan",
+      "outcome": "Choose checks and evidence that distinguish consequential failures from expected behavior within the available budget.",
+      "reads": ["sources", "understanding", "requirements", "questions", "runs", "evidence", "findings"],
+      "leaves": {
+        "required": ["expectations", "checks", "diff_hunks"],
+        "optional": ["exits", "delivery", "requirements", "questions", "findings", "assumptions", "sources"]
+      },
+      "craft": ["requirements", "impact-analysis", "check-selection", "test-design", "levels", "api-and-contract", "automate", "test-doubles", "regression", "questions-to-person", "stand", "test-data"],
+      "exit": [], "critic": "none", "stop": "none",
+      "grouped": false, "parallel_max": 1
+    },
+    {
+      "id": "tests",
+      "name": "tests",
+      "outcome": "Deliver the requested tests and observations for the assigned scope, so results and gaps can be checked independently.",
+      "reads": ["requirements", "expectations", "checks", "questions", "runs", "evidence", "assumptions"],
+      "leaves": {
+        "required": ["cases", "tests", "links", "runs", "results", "evidence"],
+        "optional": ["exits", "delivery", "reds", "findings", "assumptions", "questions", "requirements", "sources"]
+      },
+      "craft": ["test-case", "test-design", "test-code", "api-and-contract", "manual-pass", "exploration", "red-analysis", "automate", "test-doubles", "questions-to-person", "stand", "test-data"],
+      "exit": [], "critic": "none", "stop": "none",
+      "grouped": true, "parallel_max": 2
+    },
+    {
+      "id": "reds",
+      "name": "failure analysis",
+      "outcome": "Find the root cause of each failure and unresolved suspicion, with the evidence that tells the readings apart, and draft one bug per root cause with every manifestation, so the team knows what to fix or clarify.",
+      "reads": ["requirements", "checks", "cases", "tests", "runs", "results", "evidence"],
+      "leaves": {
+        "required": ["reds", "bugs"],
+        "optional": ["exits", "delivery", "runs", "findings", "cases", "requirements", "questions", "sources"]
+      },
+      "craft": ["red-analysis", "bug", "test-design", "test-case", "questions-to-person", "stand", "test-data", "manual-pass"],
+      "exit": [], "critic": "none", "stop": "none",
+      "grouped": false, "parallel_max": 1
+    },
+    {
+      "id": "report",
+      "name": "test report",
+      "outcome": "Show what the evidence says about the user's goal, what remains open and what was delivered, so the person can decide next steps.",
+      "reads": ["*"],
+      "leaves": {
+        "required": ["results"],
+        "optional": ["delivery", "exits", "findings", "requirements", "questions", "sources"]
+      },
+      "craft": ["report"],
+      "exit": [], "critic": "none", "stop": "none",
+      "grouped": false, "parallel_max": 1
+    }
+  ]
+}

@@ -4,8 +4,8 @@ package knowledge
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 	"unicode"
@@ -28,37 +28,72 @@ type keyRule struct {
 	PlacePrefix string `json:"place_prefix"`
 }
 
+// keyTable is the file; Pending maps a reader absent from this tree to the
+// card that brings it (the walk reports it NotBuilt, never as a finding).
+type keyTable struct {
+	Version int               `json:"version"`
+	Keys    []keyRule         `json:"keys"`
+	Pending map[string]string `json:"pending_readers"`
+	// Guidance is printed after the knowledge fence by every printer of it (F-h): data, never a code string.
+	Guidance []string `json:"guidance"`
+}
+
 type rules map[string]keyRule
 
 func loadRules(s local.Store) (rules, error) {
+	_, result, err := loadTable(s)
+	return result, err
+}
+
+func loadTable(s local.Store) (raw keyTable, result rules, err error) {
 	if s.Package == "" {
-		return nil, errors.New("missing package for knowledge defaults")
+		return raw, nil, errors.New("missing package for knowledge defaults")
 	}
-	data, err := os.ReadFile(filepath.Join(s.Package, "data", "knowledge-keys.yaml"))
+	root, err := os.OpenRoot(s.Package)
 	if err != nil {
-		return nil, keysDefect(err.Error())
+		return raw, nil, keysDefect(err.Error())
 	}
-	var raw struct {
-		Version int       `json:"version"`
-		Keys    []keyRule `json:"keys"`
+	defer func() { err = errors.Join(err, root.Close()) }()
+	found, err := local.PackageData(root, "data/knowledge-keys.yaml", &raw)
+	if err != nil {
+		// A PackageData error already names the file (rereview5 F2b).
+		return raw, nil, local.PackageDefect(err.Error())
 	}
-	if local.DecodeJSON(data, &raw) != nil || raw.Version != 1 {
-		return nil, keysDefect("not a version 1 key table")
+	if !found {
+		return raw, nil, keysDefect("missing")
 	}
-	result := rules{}
+	if raw.Version != 1 {
+		return raw, nil, keysDefect("not a version 1 key table")
+	}
+	result = rules{}
 	for _, row := range raw.Keys {
 		if !row.valid() || result[row.Key].Key != "" {
-			return nil, keysDefect("invalid or duplicate key row")
+			return raw, nil, keysDefect("invalid or duplicate key row")
 		}
 		result[row.Key] = row
 	}
 	if p := result["ticket_prefix"]; p.Source != "person" || len(p.Default) > 16 {
-		return nil, keysDefect("invalid ticket_prefix row")
+		return raw, nil, keysDefect("invalid ticket_prefix row")
 	}
-	return result, nil
+	for reader, card := range raw.Pending {
+		if strings.TrimSpace(card) == "" || strings.TrimSpace(reader) == "" {
+			return raw, nil, keysDefect("pending reader " + reader + " needs a card")
+		}
+	}
+	return raw, result, raw.checkGuidance()
 }
 
-// keysDefect: the table is digest-pinned package data, so a bad one is a bad release (F4).
+func (t keyTable) checkGuidance() error {
+	for _, line := range t.Guidance {
+		if strings.TrimSpace(line) == "" || strings.ContainsAny(line, "\r\n") {
+			return keysDefect("a guidance line is blank or holds a line break")
+		}
+	}
+	return nil
+}
+
+// keysDefect: the table is digest-pinned package data, so a bad one is a bad release (F4);
+// it names the file, so it takes only a text that does not.
 func keysDefect(problem string) error {
 	return local.PackageDefect("data/knowledge-keys.yaml: " + problem)
 }
@@ -211,4 +246,25 @@ func staleTarget(d document, id, area string) (Entry, error) {
 		return Entry{}, fmt.Errorf("no live value in this area, available levels: %s", strings.Join(levels, ", "))
 	}
 	return Entry{}, fmt.Errorf("no live entry for %q", id)
+}
+
+// PackageReaders returns each reader a key names or a pending mark lists,
+// with the card that will bring it ("" when it is not pending), and the set
+// of readers a key names. A schema field may name a reader no key does
+// (grounding), so the table lists it in pending_readers; the named set lets
+// the walk refuse a mark that no key and no field names any more. It does not
+// open a project, read a knowledge value or grant any right.
+func PackageReaders(pkg string) (readers map[string]string, named map[string]bool, err error) {
+	table, defs, err := loadTable(local.Store{Package: pkg})
+	if err != nil {
+		return nil, nil, err
+	}
+	readers, named = map[string]string{}, map[string]bool{}
+	for _, entry := range defs {
+		for _, reader := range entry.Readers {
+			readers[reader], named[reader] = table.Pending[reader], true
+		}
+	}
+	maps.Copy(readers, table.Pending)
+	return readers, named, nil
 }

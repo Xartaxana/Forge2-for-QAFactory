@@ -4,6 +4,7 @@ package local
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -181,5 +182,34 @@ func TestBusyNamesLockAndAct(t *testing.T) {
 		if err := s.Write(p, nil); err != nil {
 			t.Error(p, err)
 		}
+	}
+}
+
+// Expected from go-crap on ReadBounded: the limit is inclusive, one byte
+// over is ErrReadLimit and never a truncated record.
+func TestReadBounded(t *testing.T) {
+	s := Store{Work: t.TempDir()}
+	if err := s.Create("note", []byte("12345")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ReadBounded("absent", 5); !errors.Is(err, fs.ErrNotExist) {
+		t.Error("absent:", err)
+	}
+	if got, err := s.ReadBounded("note", 5); err != nil || string(got) != "12345" {
+		t.Error("exactly the limit:", string(got), err)
+	}
+	if got, err := s.ReadBounded("note", 4); !errors.Is(err, ErrReadLimit) || got != nil {
+		t.Error("limit+1:", string(got), err)
+	}
+}
+
+// F8: one nil-safe redaction for every printer; a store with no redactor prints the text as it is.
+func TestRedactText(t *testing.T) {
+	if got := (Store{}).RedactText("a secret"); got != "a secret" {
+		t.Fatalf("nil redactor: %q", got)
+	}
+	s := Store{Redact: func(string) string { return "masked" }}
+	if got := s.RedactText("a secret"); got != "masked" {
+		t.Fatalf("redactor: %q", got)
 	}
 }

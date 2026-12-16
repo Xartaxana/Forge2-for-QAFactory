@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path"
@@ -35,10 +36,18 @@ func (s Store) Check(value string) error {
 	if !utf8.ValidString(value) || strings.ContainsRune(value, 0) {
 		return errors.New("expected UTF-8 text without NUL")
 	}
-	if s.Redact != nil && s.Redact(value) != value {
+	if s.RedactText(value) != value {
 		return errors.New("secret detected: mask the value before recording it")
 	}
 	return nil
+}
+
+// RedactText is Redact, nil-safe: a reason or a project text printed to the role may quote a secret.
+func (s Store) RedactText(text string) string {
+	if s.Redact != nil {
+		return s.Redact(text)
+	}
+	return text
 }
 
 // Validate each component without following links into another store or the package.
@@ -151,6 +160,30 @@ func (s Store) Read(name string) ([]byte, error) {
 		return err
 	})
 	return data, err
+}
+
+// ReadBounded uses the same confined read door and never returns a truncated
+// record. It reads at most limit+1 bytes from the file.
+func (s Store) ReadBounded(name string, limit int64) (data []byte, err error) {
+	if limit < 1 || limit == 1<<63-1 {
+		return nil, errors.New("invalid work file read limit")
+	}
+	err = s.access(name, false, func(r *os.Root, p string) (closeErr error) {
+		f, err := r.Open(p)
+		if err != nil {
+			return err
+		}
+		defer func() { closeErr = errors.Join(closeErr, f.Close()) }()
+		data, err = io.ReadAll(io.LimitReader(f, limit+1))
+		if err == nil && int64(len(data)) > limit {
+			return ErrReadLimit
+		}
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return data, nil
 }
 
 func fresh(r *os.Root, p string, data []byte) error {
