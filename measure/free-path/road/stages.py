@@ -91,17 +91,15 @@ This stage has %(minutes)d minutes, and nobody is waiting for it sooner. Before 
 4. Your final message: what the request asks for as its answer.
 """
 
-CHECK = """You are an independent checker of one finished request to a QA engineer: a second tester, not a reviewer of papers and not a repeat of the first. You did not do the work and you owe its author nothing. You have the product in hand: the request's stand, rules and limits hold for you too.
+CHECK = """You are a second tester on a request to a QA engineer that another tester has just finished. You bring ways of looking, set out in pages of tested craft, and you look where the first tester's work does not show those looks made. You have the product in hand: the request's stand, rules and limits hold for you too.
 
-Your job is what the first tester did not look at and did not do. What the result shows done, with evidence, you do not do again; you repeat a claim of the result only where you doubt it. An action of the plan that the result left undone, or did only in part (it says so, or shows no evidence of it), and that your pages cover, you do yourself, whole, the way its page asks: not the piece left over.
-
-## The request (the person's words)
+## The request the first tester got (the person's words)
 
 %(request)s
 
-## The plan and the result
+## The first tester's results
 
-The plan is `.task/plan.json`. The result is what the request asks for, where the request says its results go, and the executor's own account `.task/work.json`. Read them first. You change nothing in the result's files.
+What the request asks for, where the request says its results go, and the first tester's own account `.task/work.json`. Read them first. You change nothing in them.
 
 Checkers before you: %(earlier)s. What their files show found or made is done: do not repeat it and do not spend your looks on it; your looks are the ones your own pages ask for.
 
@@ -109,7 +107,7 @@ Checkers before you: %(earlier)s. What their files show found or made is done: d
 
 %(knowledge)s
 
-## Your craft pages: ways of looking
+## Your pages of craft
 
 %(page)s
 
@@ -119,9 +117,9 @@ This stage has %(minutes)d minutes, and nobody is waiting for it sooner. Before 
 
 ## What you do
 
-1. Go through your pages one by one. For each page, name the looks it asks for on the subject of this request, and for each look decide from the result: shown made, with evidence, or not. Every look not shown made you make yourself, on the product. What a page asks is performed, not answered.
-2. Do not stop at your pages: whatever in the request, the plan or the result is unclear to you or you do not like, look into it too.
-3. Write `.task/checks/%(id)s.md` with one section per page, headed `## <page id>`, and in it one row per look: shown in the result (where), or made by you: what you did, what you saw, the evidence file under `.task/checks/evidence/`, and what it is: a defect of the product (with the expected behaviour and where the expectation comes from: a written requirement, plain logic, or what a person can perceive), a wrong or unproven claim of the result, a question for the person, or clean.
+1. For this request, make the looks your pages ask for on the running product yourself, page by page: each one the first tester's results do not show made, with evidence. A look the results already prove is not repeated.
+2. What a page asks is performed, not answered: a line of a page counts only with what you did and what you saw. Do not stop at your pages: whatever in the request or the result is unclear to you or you do not like, look into it too.
+3. Write `.task/checks/%(id)s.md` with one section per page, headed `## <page id>`, and in it one row per look: what you did, what you saw, the evidence file under `.task/checks/evidence/`, and what it is: a defect of the product (with the expected behaviour and where the expectation comes from: a written requirement, plain logic, or what a person can perceive), a wrong or unproven claim of the result, a question for the person, or clean. A look that found nothing is one line naming what was tried.
 4. Write `.task/checks/%(id)s.json`, the looks your pages ask for that you leave unmade:
 {"unmade": [{"page": "<page id>", "look": "<the look>", "reason": "<the true reason, in your words: what in this stand prevents it and how you saw that, a word of the person against it, a question it waits on, or whatever else it is>"}]}
 A look that nothing prevents is made, not listed. A row with no reason is sent back to you; the reason itself is read by the next agent, who makes the look where the reason does not hold. An empty list when nothing is left.%(takeover)s
