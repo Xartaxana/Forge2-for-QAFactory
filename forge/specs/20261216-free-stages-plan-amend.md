@@ -27,19 +27,18 @@ Direction of error: selection now decides what a stage reads first; it errs towa
 
 - A 0 C2 -> both profiles keep status `unknown: ...`; a launch is confirmed only by the probe's receipt on the user's machine (one hello launch; bound to profile sha, package digest, harness version) plus the person's grant (NP); Claude Code carries the measured argv, Codex none.
 - A 0 C8, A 6 requirements cost, Fork G -> decided by W-614LOQ: a requirements request gets ONE checker, never none, not two (planner's brief); cost above 5x accepted by that word; one checker on requirements is `new, unmeasured` (R1, R2 ran two), no series owed, named in N7's notes.
-- A 1 table `free_plan` given "knowledge" -> rights rows whole and the knowledge index (NK); writes -> `plan.json` also `knowledge` (ids the executor and checkers need; may be empty).
-- A 1 table `free_execute`, `free_check` "knowledge" -> rights rows and chosen rows whole by the one reader, plus the pointer line; `free_final` -> the same plus the index (NS delta).
-- A 1 variety walk axes 8, 9, 12, 13 -> part C section 0. Invariants "state exits -- running, done, dead_end" -> also `waiting`.
-- A 2 per stage (1) "the tool-config argument from `launch_tool_config` (E7)" -> the row's `tools` mapped by the profile; tool config path from the grant (QC2).
-- A 2 `gate_plan` -> adds (18) `checkKnowledge` (NG delta): an id not live; shares T1's one return; its leftover drops the id, named, never a dead end.
-- A 2 "Questions" ("in this build a question never stops ... NQ, built only after its own measured task") -> NQ: a question something rests on goes through `factory free ask`, reaches the person when written, holds only the next stage; one nothing rests on stays in the stage's file, carried to the last stage, shown at the end; unattended modes never stop (W-611LOQ; no measurement owed).
-- A 2 "Entry" ("until `done` or `dead_end`") -> also returns at once with `question` and the questions verbatim; at the cap `running` or `waiting`.
-- A 2 "No confirmed launch (C2)" -> "`Confirmed` false (no receipt launch point, no grant, changed profile, package or harness version)": agent-led as written; `start` prints the grant question once (NP).
-- A 3 E6 -> `launch` also holds `tools_flag`, `tool_argv`, `deny_argv`, `tool_config_argv`, `tool_config_servers`, `version_argv`, `hello`, `hello_wall_s` (NP). E7 -> no `launch_tool_config` key; the path lives in `launch-grant.json` (QC2).
-- A 4 table -> `questions/<n>.json` (writer `ask`), `questions/<n>.answer.md` (writer `said`); readers `wait`, `status`, runner, `next`, the last brief's said slot; `stages.jsonl` also `stage_start`, `waiting`, `shown`, `carried`, `unattended`, `road`, `knowledge_dropped`.
-- A 5 item 1 -> planner: index and `show`; later stages: chosen rows and the pointer. Item 6 -> NQ. Item 7 -> a save row may name an existing area; duplicates (NS delta).
-- A 8 project differs "Knowledge -- every stage; none -> nothing yet" -> "Knowledge -- chosen rows and rights rows to every later stage, all rows by the pointer; empty store as measured"; "A host -- its `launch` (axis 8)" -> "... confirmed by the probe there and granted by the person; else agent-led". `free agent:` "on R1, R2 ... above 5x in cost, no gain claimed" -> "... above 5x in cost, accepted by W-614LOQ with one checker, no gain claimed".
-- A 10 -> part C section 6. A nodes owe "N4a; N4b; N4c; NQ later" -> NQ is a build node; "Ruling 6" -> the grant's tool config (QC2).
+- A 1 table `free_plan` "knowledge" -> rights rows and the index (NK); writes -> `plan.json` also `knowledge` (ids; may be empty). `free_execute`, `free_check` -> rights and chosen rows whole, the pointer line; `free_final` -> the same plus the index (NS).
+- A 1 variety walk axes 8, 9, 12, 13 -> section 0. Invariants "state exits" -> also `waiting`.
+- A 2 per stage (1) "the tool-config argument from `launch_tool_config` (E7)" -> row `tools` mapped by the profile; config path from the grant (QC2).
+- A 2 `gate_plan` -> adds (18) `checkKnowledge` (NG): an id not live; T1's one return; leftover dropped, named, never a dead end.
+- A 2 "Questions" ("in this build a question never stops ... its own measured task") -> NQ: a question something rests on goes through `factory free ask`, reaches the person when written, holds only the next stage; one nothing rests on stays in the stage's file, carried, shown at the end; unattended never stops (W-611LOQ; no measurement owed).
+- A 2 "Entry" ("until `done` or `dead_end`") -> also returns at once with `question`; at the cap `running` or `waiting`.
+- A 2 "No confirmed launch (C2)" -> "`Confirmed` false": agent-led as written; `start` prints the grant question once (NP).
+- A 3 E6 -> `launch` gains NP's fields. E7 -> no key; the path in `launch-grant.json` (QC2).
+- A 4 table -> `questions/<n>.json` (`ask`), `questions/<n>.answer.md` (`said`), read by `wait`, `status`, runner, `next`, said slot; `stages.jsonl` rows `stage_start`, `waiting`, `shown`, `carried`, `unattended`, `road`, `knowledge_dropped`.
+- A 5 item 1 -> index, `show`, chosen rows, pointer. Item 6 -> NQ. Item 7 -> save area, duplicates (NS).
+- A 8 project differs "Knowledge -- every stage; none -> nothing yet" -> "chosen and rights rows to later stages, all by the pointer; empty store as measured"; "A host -- its `launch` (axis 8)" -> "... confirmed by the probe there, granted by the person (W-616LOQ); else agent-led". `free agent:` "Without launch (all hosts today)" -> "Without a confirmed launch"; "above 5x in cost, no gain claimed" -> "... accepted by W-614LOQ with one checker".
+- A 10 -> section 6. A nodes owe "NQ later" -> NQ a build node; "Ruling 6" -> the grant (QC2).
 
 ## 2. Changed cards of part B (deltas only)
 
