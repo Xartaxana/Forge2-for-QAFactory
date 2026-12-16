@@ -101,3 +101,21 @@ Part C: `forge/specs/20261216-free-stages-plan-amend.md` (designer t-10372LOQ, c
 - QC5: on a measuring arm the operator grants and the notes say so (COORDINATOR, Measuring runs).
 - QC6: `web` servers are read from the granted config.
 - QC7: each question is returned at once, once; later waits print `waiting` with the open numbers; `status` shows the texts again.
+
+## 9. Fix round of parts B and C: seams and rulings (Lead, 16.12.2026)
+
+Verdicts: part B `forge/specs/reviews/20261216-t-10371LOQ-free-stages-part-b-review.md` (blocker, 17 fixes, "B-n" below), part C `forge/specs/reviews/20261216-t-10372LOQ-free-stages-part-c-review.md` (blocker, 15 fixes, "C-n"). Two fresh designers in parallel, one writer per file: designer B (task t-10371LOQ) writes only part B, designer C (task t-10372LOQ) writes only part C. Neither edits part A, this brief or the reviews. Both re-read by a critic afterwards (blocker), carrying only the fix diff and the verdict.
+
+Who applies what:
+- Part B file: B-1, B-2, B-5, B-7, B-10, B-11, B-12 (as it stands in B), B-13, B-14, B-15, B-16 (NC, NS, NB items); the B-side halves of B-3 (NB names the empty-store text literally), B-4 (R1 names the six fragment kinds), B-6 (fragment slots built by the mock's code at fd35e9c), B-8 (N4a `project differs:`), B-9 (NL drops `Get`), B-17 (NL builds `host_adapter/launch.go::Launch.Call(stdin, resume, cap) (Result, error)`; `free/run.go` calls it).
+- Part C file: C-1 to C-15; the C-side halves of B-3 (C's NB test: byte-identical to B NB's slot render, the empty-store text as B NB names it, pinned by sha256), B-4 (R1 delta pins its rows by an id list, never a count; NP appends `part_grant` and owns the list), B-6 (`part_knowledge`, `part_checkers` get their own section after the knowledge heading), B-8 (section 1, A 8 clause), B-9 and B-12 (C's own text, if it names `Get` or the 1 MiB row), B-17 (NP uses `Launch.Call`; section 7 names the node that owes `tokens`/`turns` enforcement before the story reuses the launcher, together with C-12's three gaps).
+
+Seams (both designers follow them; the other part is read as if already fixed):
+1. Mode: one flag `start --mode live|comparison|night`, made and stored by N4a (C-4); an unknown word is refused naming the words. N4b's dead end (B-1) and NQ read it; with a mode other than `live` a dead end stops with its debts named and asks nothing.
+2. Writers: `state.go::appendRow` is the only writer of `stages.jsonl`, `feed.go::writeSaid` the only writer of `said.md`, both created by N4a (B-5); `state.go` moves from N4b to N4a; N4c owns `run.go` after N4b. NQ's `said` (C-3) calls `writeSaid` under the store lock `s.Locked("free-<task>")`, together with the runner's last reply check and its `waiting` write.
+3. Stub: `free/testdata/stub/` is the Go test binary re-run in a helper mode (B-10), created by N4a with all modes; NS, N4b, N4c, NQ add modes only through the shared-file list of part C section 4 (C-14 lists it).
+4. Knowledge texts (B-6 (c), decided by the Lead): the shipped `part_knowledge` and `part_pointer` texts are the texts the pre-check measured, eb9446b's `KNOW_INDEX`, `KNOW_FIELD`, `KNOW_ALL` of `measure/free-path/road/stages.py`, with ids `k<n>` written `KN-<seq>`; the golden of those rows is taken against eb9446b's chosen mode. No rerun of the pre-check.
+5. `groups_max` (B-13, decided by the Lead): part A 3a stands, 0 is refused, absent = ungrouped.
+6. N7 time (B-14): at most 5 times the free agent, 760 s on the baseline model; N7e reads the same bound.
+7. Lead's own items, not the designers': list `RenderBrief` and `checkKnowledge` under `forge/TESTING.md` rule 2 when the cards are accepted (B-16).
+8. The hand-back names every fix applied with its place (`B-n: <card>` or `C-n: <card>`), and any fix not applied with its reason; a fix that needs the other file is named for the other designer, never written there.
