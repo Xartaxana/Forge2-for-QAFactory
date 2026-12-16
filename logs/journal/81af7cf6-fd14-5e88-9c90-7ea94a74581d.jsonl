@@ -189,3 +189,5 @@
 {"ts": "2026-12-16T20:07:32Z", "task": "t-10380LOQ", "event": "dispatch", "by": "lead", "note": "role:builder handle:adebc86fa6ac52ff0 node: NB"}
 {"ts": "2026-12-16T20:10:47Z", "task": "t-10380LOQ", "event": "return", "by": "lead", "note": "NB fix round 1 at e1347a8f: F1, F2, F4-F8 fixed, F3 count stays regexp by ruling (residual P-NB1 to NS); owns clean; next: critic re-review (blocker)"}
 {"ts": "2026-12-16T20:10:55Z", "task": "t-10380LOQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a52312155e953a67d node: NB reviewed:e1347a8f"}
+{"ts": "2026-12-16T20:16:25Z", "task": "t-10380LOQ", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 2; re-review blocker F10 (project differs lacks the 1 MiB request limit), fixes F9, F11, T7-T9", "cause": "capability"}
+{"ts": "2026-12-16T20:16:25Z", "task": "t-10380LOQ", "event": "escalated", "by": "lead", "note": "lead: two builder rejects on NB (blocker, blocker); the next round runs on the Lead's model and goes to a tier re-review"}
