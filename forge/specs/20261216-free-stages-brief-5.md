@@ -74,3 +74,18 @@ Sections: what changes in part A (by key, one line each: old sentence's key -> n
 - the probe exists | `grep -n "const Usage" factory/tools/host_adapter/adapter.go` | 27:const Usage = "host_adapter list | probe [--profile <id>] | probe_state | register --print [--profile <id>]"
 - the measured command line | key `harness` of `/home/user/mybooks-runs/p4-stages/free/prepare.json` | ['claude', '-p', '--output-format', 'stream-json', '--verbose', '--strict-mcp-config', '--permission-mode', 'acceptEdits', '--allowedTools', 'Bash', 'Edit', 'Write', 'mcp__playwright', '--disallowedTools', 'Bash(git push:*)']
 - what the mock adds per launch | `measure/free-path/road/stages.py::Runner` | `--model`, `--mcp-config`, and `--resume <session>` on a later turn; drops `--settings` and any `.json` argument
+
+## 6. Launch decided and the agent-led experiment (W-616LOQ)
+
+The owner's word: "Включи запуск кодом и проверь экспериментом будет ли агент вести этапы правильно если кодом нельзя". Section 4's card NP no longer waits. The experiment (work-list record L-473LOQ, node N7e of part C), designed by the Architect:
+
+- a mock `next` over the briefs and gates of `measure/free-path/road/stages.py`; one agent leads the stages itself, no code starts them, no hook;
+- task U3, a series of three; read: (1) every stage and gate passed in order to the end; (2) each stage's record files exist; (3) the three defects against W-586LOQ; (4) cost and time against the code-started chain;
+- if the goal is missed, a second arm: the leading agent hands each stage's brief to a subagent of the host;
+- it runs before card N4c is built; an agent that does not keep the stages goes back to the owner before N4c.
+
+## 7. State for the Lead (16.12.2026 evening)
+
+- Part A accepted (t-10369LOQ). Part B drafted, not reviewed. Part C is being drafted by designer t-10372LOQ from this brief.
+- Next, in order: accept part C against this brief (form, edges, forks returned); one critic over parts B and C (a plan with a schema change); the fix round; builders by part B's build order as part C changes it; N7e; the measuring nodes.
+- Running when this was written: the U3 series r51-r53 with `ROAD_KNOWLEDGE_MODE=chosen` (the pre-check of section 3 ruling 5); score as the earlier series and write it into `measure/runs/phase4/free-path/road/notes.md`; check the transcripts for reads of the product copy's git history (L-472LOQ).
