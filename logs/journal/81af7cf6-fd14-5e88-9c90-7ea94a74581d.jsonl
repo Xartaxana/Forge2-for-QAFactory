@@ -219,3 +219,4 @@
 {"ts": "2026-12-16T21:31:56Z", "task": "t-10382LOQ", "event": "return", "by": "lead", "note": "N4a rest at e4bdbd49: all test groups written, one launches reader for free, start texts as data, cwd-relative record path defect fixed; next: critic"}
 {"ts": "2026-12-16T21:31:56Z", "task": "t-10382LOQ", "event": "prepare", "by": "lead", "note": "prepared: critic t-10382LOQ", "role": "critic", "owns": ["forge/specs/reviews/20261216-t-10382LOQ-free-n4a-review.md (new)"], "dod": "`verdict`"}
 {"ts": "2026-12-16T21:32:07Z", "task": "t-10382LOQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a176445c4e538625c node: N4a reviewed:e4bdbd49"}
+{"ts": "2026-12-16T21:40:28Z", "task": "t-10382LOQ", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 1; critic blocker F1-F10 (forge/specs/reviews/20261216-t-10382LOQ-free-n4a-review.md)", "cause": "capability"}
