@@ -89,3 +89,15 @@ The owner's word: "Включи запуск кодом и проверь экс
 - Part A accepted (t-10369LOQ). Part B drafted, not reviewed. Part C is being drafted by designer t-10372LOQ from this brief.
 - Next, in order: accept part C against this brief (form, edges, forks returned); one critic over parts B and C (a plan with a schema change); the fix round; builders by part B's build order as part C changes it; N7e; the measuring nodes.
 - Running when this was written: the U3 series r51-r53 with `ROAD_KNOWLEDGE_MODE=chosen` (the pre-check of section 3 ruling 5); score as the earlier series and write it into `measure/runs/phase4/free-path/road/notes.md`; check the transcripts for reads of the product copy's git history (L-472LOQ).
+
+## 8. Rulings on part C's questions (Architect, 16.12.2026)
+
+Part C: `forge/specs/20261216-free-stages-plan-amend.md` (designer t-10372LOQ, cut at its token cap with the file whole; the Architect cut the two hand-back lines `similar:` and `friction:` from its end to bring it under the cap: 39,908 bytes by `wc -c`; no other edit). Every recommendation is taken, so part C's text stands as written:
+
+- QC1: no other always-on class; the pre-check and N7 read whether a stage missed a row.
+- QC2: (a) -- `host_adapter grant` writes `launch-grant.json`; no E7 key; the tool config path is part of the grant. Known limit, named: the grant is the person's word relayed by the entry agent, the same trust as `said`.
+- QC3: the grant's "narrow access" is a later node.
+- QC4: N7d on a package copy with `resume_argv` emptied, probed on that copy, named in the notes.
+- QC5: on a measuring arm the operator grants and the notes say so (COORDINATOR, Measuring runs).
+- QC6: `web` servers are read from the granted config.
+- QC7: each question is returned at once, once; later waits print `waiting` with the open numbers; `status` shows the texts again.
