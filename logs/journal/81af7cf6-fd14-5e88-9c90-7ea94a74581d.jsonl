@@ -70,3 +70,4 @@
 {"ts": "2026-12-16T17:52:15Z", "task": "t-10372LOQ", "event": "prepare", "by": "lead", "note": "prepared: critic t-10372LOQ", "role": "critic", "dod": "verdict lines on top (verdict, one line per fix of the verdict), a trail of what was checked; `git diff a9603e7 1ea26be -- forge/specs/20261216-free-stages-plan-amend.md` read whole"}
 {"ts": "2026-12-16T17:52:31Z", "task": "t-10371LOQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:acab2a8d1e870db64 reviewed:1ea26be"}
 {"ts": "2026-12-16T17:52:31Z", "task": "t-10372LOQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a1df23ee711e415d7 reviewed:1ea26be"}
+{"ts": "2026-12-16T17:58:51Z", "task": "t-10371LOQ", "event": "reject", "by": "lead", "note": "failure_class: spec; attempt: 2; re-review blocker 20261216-t-10371LOQ-free-stages-part-b-rereview.md: 17 of 17 fixed, new N1 dead-end sites, N2 lock taken twice, N3 runner-alive beat", "cause": "spec"}
