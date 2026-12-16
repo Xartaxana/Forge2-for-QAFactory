@@ -20,3 +20,5 @@ Run: `STAND_ROOT=/home/user/mybooks-stand ROAD_DRIVER=agent bash measure/free-pa
 ## Arm 2: the leading agent hands each brief to a subagent (r64-r66)
 
 Brief 5 section 6: the goal missed, so the second arm runs. `ROAD_LEAD=subagent` adds the Agent tool and an entry that gives each brief file to a fresh subagent.
+
+Owner's word W-617LOQ (16.12.2026), after arm 1: "а почему контекст один? Агент должен запускать субагентов." The agent-led road is the subagent arm: arm 1 stays as the measured reason; arm 2 is the road to ship (part C N4c, NQ), its result below.
