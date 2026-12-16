@@ -500,6 +500,7 @@ def main():
                     help="led: code gives the plan's actions one at a time with their pages (runs r17-r20); free: one brief, pages by name (runs r1-r6, r11-r16, from r21); "
                          "pages: one brief with every page whole (runs r7-r10)")
     ap.add_argument("--model", default="claude-sonnet-5-5")
+    ap.add_argument("--pages-from", default=os.environ.get("ROAD_PAGES_FROM"), help="a folder, relative to the repo, whose <page id>.md replaces the factory's page")
     ap.add_argument("--only-plan", action="store_true", help="run stage 1 alone (the route set)")
     ap.add_argument("--request-file", help="the request text; default: the arm's prompt.md")
     a = ap.parse_args()
@@ -510,6 +511,11 @@ def main():
     os.makedirs(os.path.join(task, "checks", "evidence"), exist_ok=True)
     index = json.load(open(os.path.join(a.repo, "factory", "data", "craft-pages.yaml"), encoding="utf-8"))
     files = {p["id"]: p["file"] for p in index["pages"]}
+    if a.pages_from:  # a page under trial replaces the factory's page of the same id, for this run only
+        for pg in files:
+            trial = os.path.join(a.pages_from, pg + ".md")
+            if os.path.exists(os.path.join(a.repo, trial)):
+                files[pg] = trial
     for pid, f in files.items():
         shutil.copyfile(os.path.join(a.repo, f), os.path.join(task, "pages", pid + ".md"))
     lines = ["# Actions a tester takes, and the craft pages for each", ""]
