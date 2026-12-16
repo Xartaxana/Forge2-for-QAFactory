@@ -43,6 +43,38 @@ BRIEF = """You are a second tester on a task that another tester has just finish
 You write nothing outside `out/second/`, change nothing in `../MyBooks`, and push nothing.
 """
 
+# variant k: BRIEF with nothing of one task in it; code names the results from the executor's work record
+BRIEF_K = """You are a second tester on a request to a QA engineer that another tester has just finished. You bring a way of looking, set out in pages of tested craft, and you look where the first tester's work does not show that look made.
+
+## The request the first tester got (the person's words; its stand, its rules and its limits hold for you too)
+
+%(request)s
+
+## The first tester's results
+
+%(results)s in this folder. Read them first. Do not edit them.
+
+## Your pages of craft
+
+%(page)s
+
+## What you do
+
+1. For this request, make the looks these pages ask for on the running product yourself: each one the first tester's results do not show made, with evidence. A look the results already prove is not repeated.
+2. What a page asks is performed, not answered: a line of a page counts only with what you did and what you saw.
+3. Write `.task/checks/%(id)s.md`, one row per look: what you did, what you saw, the evidence file under `.task/checks/evidence/`, and what it is: a defect (with the expected behaviour and where the expectation comes from: a written requirement, plain logic, or what a person can perceive), a question for the person, or clean. A look that found nothing is one line naming what was tried. End with what you left unlooked and why.
+4. Your final message: the new findings in plain words, each with its evidence file, or the words "nothing new" with what you tried.
+
+You write nothing outside `.task/checks/`, change nothing in the product, and push nothing.
+"""
+
+
+def results_of(work):
+    """The folders the executor's work record names its evidence in: the results, named by code."""
+    doc = json.load(open(os.path.join(work, ".task", "work.json"), encoding="utf-8"))
+    tops = sorted({str(e).replace(os.sep, "/").split("/")[0] + "/" for d in doc.get("done") or [] for e in d.get("evidence") or [] if "/" in str(e)})
+    return ", ".join("`%s`" % t for t in tops if not t.startswith((".", "/"))) or "what the request asks for, where the request says its results go"
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -51,10 +83,11 @@ def main():
     ap.add_argument("--repo", required=True)
     ap.add_argument("--pages", nargs="+", required=True)
     ap.add_argument("--model", default="claude-sonnet-5-5")
-    ap.add_argument("--brief", choices=["second", "stage", "stage-nolist", "stage-bare"], default="second",
+    ap.add_argument("--brief", choices=["second", "stage", "stage-nolist", "stage-bare", "k"], default="second",
                     help="stage: the stage mock's checker brief (stages.py CHECK) as its first checker, on the same finished work; "
                          "stage-nolist: the same without the list of unmade looks (its item 4); "
-                         "stage-bare: the same without the task record pointer, earlier checkers, knowledge and time, the list kept")
+                         "stage-bare: the same without the task record pointer, earlier checkers, knowledge and time, the list kept; "
+                         "k: the second tester's own brief made universal (results named by code from the work record, output in the task record)")
     a = ap.parse_args()
     if not os.path.isdir(a.to):
         shutil.copytree(a.src, a.to, symlinks=True)
@@ -94,7 +127,9 @@ def main():
                                ("## Time", "## What you do")):
                     h, r0 = check.split(a0, 1)
                     check = h + ("\n" if a0.startswith("\n") else "") + a1 + r0.split(a1, 1)[1]
-            brief = check % {"request": request, "page": page, "id": "1", "knowledge": knowledge, "takeover": "",
+            if a.brief == "k":
+                check = BRIEF_K
+            brief = check % {"results": results_of(work),"request": request, "page": page, "id": "1", "knowledge": knowledge, "takeover": "",
                                     "minutes": stages.STAGE_MINUTES, "earlier": "none"}
         subprocess.run(["bash", reset], cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         # a road arm's --settings points at the removed mock's hooks (r2-check: every second tester was blocked by them)
