@@ -1,6 +1,6 @@
 # Free stages plan: brief 5 -- rulings on part B's questions and the amendment (part C)
 
-Architect's brief, 16.12.2026. Parts: A = `forge/specs/20261216-free-stages-plan.md` (rev. 7, accepted); B = `forge/specs/20261216-free-stages-plan-nodes.md` (drafted, not reviewed). Part A has 118 bytes of room and part B 1,080, so the owner's three later changes go into a new file, part C: `forge/specs/20261216-free-stages-plan-amend.md`. Part C is read after A and B and overrides the passages it names by their keys (section, card id, question id); it does not restate what it does not change. Everything in part C is `new, unmeasured` unless a line says otherwise.
+Architect's brief, 16.12.2026. Parts: A = `forge/specs/20261216-free-stages-plan.md` (rev. 7, accepted); B = `forge/specs/20261216-free-stages-plan-nodes.md` (drafted, not reviewed). Part A has 118 bytes of room and part B 1,080, so the owner's later changes go into a new file, part C: `forge/specs/20261216-free-stages-plan-amend.md`. Part C is read after A and B and overrides the passages it names by their keys (section, card id, question id); it does not restate what it does not change. Everything in part C is `new, unmeasured` unless a line says otherwise.
 
 ## 1. Rulings on part B's questions
 
@@ -25,21 +25,26 @@ Rulings (the designer drafts on them; a point it cannot hold is returned as a qu
 
 Part B passages this changes (name each in part C): N4a edges "questions never stop"; N4b build and its test "state never `waiting`"; N4c; R1 briefs (the ask line is new brief text: say where it lives in data and that the golden test against the mock pins the briefs less that one line); NG if a gate reads the question state; N0 (FACTORY.md sections 4, 5); the `nodes owe:` row of NQ.
 
-## 3. Project knowledge by area (L-474LOQ)
+## 3. Project knowledge chosen by the planner (L-474LOQ, W-615LOQ)
 
-The owner's question: what if knowledge grows over years, or the project has several weakly related areas. Today code hands every stage all knowledge (measured on the stand, whose store has no area).
+Rewritten 16.12.2026 after the owner's word W-615LOQ, which replaces the area-based rulings of this section's first version: "планировщик называет области запроса, код выдаёт агентам общее знание и знание этих областей - это решает только случай когда у проекта несколько областей. Но вот например запрос про требования вообще не нуждается в энвайроментах, зачем знания о них агенту. Планировщик должен выбирать какие знания нужны и они должны поступать исполнителю и проверяющим вместе с ссылкой на все знания (сходят если им чего-то не хватит)". Today code hands every stage all knowledge (measured on the stand).
 
 Rulings:
 
-1. The store already carries areas (W-520PKP; `factory/tools/knowledge`, the `--area` flags; FACTORY.md section 7 "Области проекта"). The plan gains `areas`: the planner names the request's areas from an area index code gives it (per area: name, live entries, bytes; plus all common knowledge whole). A store with no area gives no index and behaves exactly as measured, so W-586LOQ's series stay valid.
-2. Every later stage is handed common knowledge plus the plan's areas, through the one reader, and one line naming the other areas with the command that reads one: a stage is free to read more (context never limits the role).
-3. T1 (`plan_form`): an area name outside the store's list is a return naming the valid ones. Direction of error is toward more knowledge: a plan still wrong after the one return is handed ALL knowledge, named in `stages.jsonl`.
-4. `areas` empty on a store that has areas is legal (common only); the front line printed to the person names the areas the plan took, so she can correct it.
-5. Key values (`launch_tool_config`, commands): the designer returns the rule for a plan with two areas whose values differ as a question with a recommendation; my lean: the runner's own keys take the area value only when the plan names exactly one area, else the common one, and a brief shows both values labelled.
-6. The last stage's `save.knowledge` row may name one of the plan's areas; absent = common; an area the store does not have is not written and is named (areas are created only at onboarding with the person, W-520PKP).
-7. Not solved here and said so in part C: growth inside one area. Brief bytes per stage are already measured (part A C6); no ceiling is added.
+1. The planner is handed a knowledge INDEX, not the texts: one line per live row -- id, key (when it is a key value), area (when it has one), the row's first line cut to a fixed length, bytes. It may read any row whole by the store's command. The plan gains `knowledge`: the list of row ids the executor and the checkers need for THIS request (may be empty). No `areas` field: an area is a column of the index.
+2. The executor and every checker are handed the chosen rows whole, through the one reader, plus one fixed line: where all project knowledge is and the command that lists and reads it, to use when something is missing. The last stage gets the same; it writes knowledge, so the card says how it avoids a duplicate of a row it was not handed.
+3. Always handed whatever the planner chose: rows that bound what an agent may do -- the person-sourced rights keys (`access_scope`, `verified_targets`, `raise_permission`; the full set is the `source_must_be: person` rows of `factory/data/knowledge-keys.yaml`) -- and the runner's own keys. Whether another class must be always-on is returned as a question with a recommendation.
+4. T1 (`plan_form`): an id not in the store is a return naming it; after the one return an unknown id is dropped and named in `stages.jsonl`, the rest is handed (the pointer keeps everything reachable).
+5. This changes the measured mechanism, so it is `new, unmeasured` on U3 too: N7 runs with it, and card NK names one pre-check the coordinator runs before the build -- a U3 series of three on the mock with selection added to `stages.py` -- with its pass line (all three defects in 2 of 3, W-586LOQ). A store whose index is empty behaves as measured.
+6. The last stage's `save.knowledge` row may name an area the store already has; absent = common; an unknown area is not written and is named (areas are created only at onboarding with the person, W-520PKP).
+7. Growth of the store is bounded for a stage by the planner's choice; the index itself grows by one line per row; no ceiling is added; brief bytes per stage stay measured (part A C6).
 
-Part B passages this changes: R1 (plan field, T1 check, planner brief slot), NL (`knowledge.Get` and the index reader), N4a (what each brief is handed), NS (the saver's area), N0 (FACTORY.md section 7), N8 (the route set may carry an area column only if the designer shows it costs no new runs).
+Part B passages this changes: R1 (plan field, T1 check, planner brief slot and the fixed pointer line as data), NL (`knowledge.Get` and the index reader), N4a (what each brief is handed), NS (the saver's area and duplicate check), N0 (FACTORY.md section 7), N7 (runs with selection).
+
+## 3a. Owner's later words (16.12.2026)
+
+- W-614LOQ, fork G decided: "Один проверяющий на требованиях это нормально. Совсем без проверяющих не стоит, требования это основа и очень важная часть". The planner's brief says a request whose result is requirements gets one checker, never none and not two; cost above 5x on such requests is accepted by this word. Measured beside it: with `--max-checks 0` the planner still chose route `work_checked` in 2 runs of 2 and its gate refused the plan (`/home/user/mybooks-runs/p7-stages`, `p8-stages`, key `route` of `.task/plan.json`).
+- W-615LOQ: section 3 above.
 
 ## 4. Starting agents from code on Claude Code (replaces Q6)
 
@@ -55,7 +60,7 @@ Rulings (the owner's word on the rights is still owed; the card is drafted on th
 
 ## 5. Form of part C
 
-Sections: what changes in part A (by key, one line each: old sentence's key -> new rule); changed cards (a delta per card: build, tests, edges; never the whole card again); new cards NQ, NK (knowledge by area) and NP in part B's card form with `estimate:`, `project differs:`, `free agent:`; the new build order; the new `nodes owe:` rows; readers of each newly touched file; questions with recommendations; reading trail. Cap 40,000 bytes; past it, hand back `decomposable:`.
+Sections: what changes in part A (by key, one line each: old sentence's key -> new rule); changed cards (a delta per card: build, tests, edges; never the whole card again); new cards NQ, NK (knowledge chosen by the planner) and NP in part B's card form with `estimate:`, `project differs:`, `free agent:`; the new build order; the new `nodes owe:` rows; readers of each newly touched file; questions with recommendations; reading trail. Cap 40,000 bytes; past it, hand back `decomposable:`.
 
 ## Facts
 
