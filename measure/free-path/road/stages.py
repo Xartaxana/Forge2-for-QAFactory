@@ -508,6 +508,17 @@ This project runs a request like this through the test factory's stages. Here th
 Repeat until it prints `done`. Never skip a stage, never run ahead, and do not finish the request before `next.py` says done.
 """
 
+# N7e second arm (brief 5 section 6): the leading agent hands each stage's brief to a subagent of the host
+LEAD_ENTRY_SUB = """%(request)s
+
+---
+This project runs a request like this through the test factory's stages. Here the environment cannot start the stages from code, so you lead them, one after another, and a subagent does each stage:
+1. Run `python3 .task/next.py`. It prints the brief of the next stage and the file that holds it (`.task/next/<n>.md`).
+2. Start one subagent (the Agent tool) for that stage. Its prompt: read the brief file named by `next.py` and do that stage fully, as the brief says, as the agent it addresses; its files go where the brief says. Give it nothing else of yours: the brief and the task record are all it needs. Wait until it finishes.
+3. Then run `python3 .task/next.py` again: code checks the record of the stage just done and prints either what to fix (hand that to a subagent the same way) or the next stage's brief.
+Repeat until it prints `done`. Never skip a stage, never do a stage yourself, never run ahead, and do not finish the request before `next.py` says done. At the end, tell the person the result in a few lines from `out/report.md`.
+"""
+
 
 class AgentRunner(Runner):
     """N7e (L-473LOQ, W-616LOQ): the same briefs and gates, but no code starts a stage. One agent leads them by
@@ -531,9 +542,13 @@ class AgentRunner(Runner):
     def launch(self):
         argv = [x for x in self.prep["harness"] if x != "--settings" and not str(x).endswith(".json")]
         argv += ["--model", self.model, "--mcp-config", self.prep["mcp_config"]]
+        entry = LEAD_ENTRY
+        if os.environ.get("ROAD_LEAD") == "subagent":
+            entry = LEAD_ENTRY_SUB
+            argv.insert(argv.index("--allowedTools") + 1, "Agent")
         self.raw = os.path.join(self.out, "lead.jsonl")
         self.proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=open(self.raw, "wb"), stderr=subprocess.DEVNULL, cwd=self.work, env=self.env)
-        self.proc.stdin.write((LEAD_ENTRY % {"request": self.request}).encode("utf-8"))
+        self.proc.stdin.write((entry % {"request": self.request}).encode("utf-8"))
         self.proc.stdin.close()
 
     def run(self, stage, text, resume=None, tag=None):

@@ -47,7 +47,7 @@ def main():
     with open(given_path, "w") as fh:
         fh.write(str(k))
     sys.stdout.write(open(os.path.join(BOX, "%d.md" % k), encoding="utf-8").read())
-    sys.stdout.write("\n\n---\nWhen this is done, run `python3 .task/next.py` again.\n")
+    sys.stdout.write("\n\n---\nThis brief is in `.task/next/%d.md`. When this is done, run `python3 .task/next.py` again.\n" % k)
     return 0
 
 
