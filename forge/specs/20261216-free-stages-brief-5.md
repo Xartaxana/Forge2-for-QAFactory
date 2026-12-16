@@ -119,3 +119,10 @@ Seams (both designers follow them; the other part is read as if already fixed):
 6. N7 time (B-14): at most 5 times the free agent, 760 s on the baseline model; N7e reads the same bound.
 7. Lead's own items, not the designers': list `RenderBrief` and `checkKnowledge` under `forge/TESTING.md` rule 2 when the cards are accepted (B-16).
 8. The hand-back names every fix applied with its place (`B-n: <card>` or `C-n: <card>`), and any fix not applied with its reason; a fix that needs the other file is named for the other designer, never written there.
+
+## 10. Rulings on the fix round's questions (Lead, 16.12.2026)
+
+- Part B: `Launch.Call(stdin, resume, cap)` takes the tool list and tool config as per-call fields of `Launch` (kept); the new texts `part_dead_end`, `part_without` stand as drafted and are read by the re-review.
+- Part C QC8: (a) -- the pointer is `%(task)s/knowledge.md` and the index line keeps eb9446b's form, as measured by r51-r53 (the NK pre-check passed: all three defects in 2 of 3; `measure/runs/phase4/free-path/road/notes.md`); brief 5 section 3 items 1-2 read accordingly.
+- Part C QC9: (a) -- C-1 is built on the factory's existing launch fields (`local.LaunchField`), not on a new environment variable; the re-review checks that it closes C-1 (a launched stage cannot grant or answer its own question) as fully as the verdict's form.
+- Since eb9446b, `measure/free-path/road/stages.py` changed only by the N7e driver (commit 4a176d8); the `KNOW_*` texts are unchanged (`git diff eb9446b HEAD -- measure/free-path/road/stages.py`, no `KNOW_` line).
