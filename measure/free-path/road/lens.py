@@ -51,8 +51,10 @@ def main():
     ap.add_argument("--repo", required=True)
     ap.add_argument("--pages", nargs="+", required=True)
     ap.add_argument("--model", default="claude-sonnet-5-5")
-    ap.add_argument("--brief", choices=["second", "stage"], default="second",
-                    help="stage: the stage mock's checker brief (stages.py CHECK) as its first checker, on the same finished work")
+    ap.add_argument("--brief", choices=["second", "stage", "stage-nolist", "stage-bare"], default="second",
+                    help="stage: the stage mock's checker brief (stages.py CHECK) as its first checker, on the same finished work; "
+                         "stage-nolist: the same without the list of unmade looks (its item 4); "
+                         "stage-bare: the same without the task record pointer, earlier checkers, knowledge and time, the list kept")
     a = ap.parse_args()
     if not os.path.isdir(a.to):
         shutil.copytree(a.src, a.to, symlinks=True)
@@ -67,7 +69,7 @@ def main():
     files = {p["id"]: p["file"] for p in index["pages"]}
     os.makedirs(os.path.join(a.to, "lens"), exist_ok=True)
     env = {k: v for k, v in os.environ.items() if k not in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_" + "ACCESS_KEY", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_CODE_MESSAGING_SOCKET")}
-    if a.brief == "stage":
+    if a.brief != "second":
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import stages
         rows = json.load(open(os.path.join(a.repo, "measure", "free-path", "road", "knowledge.json"), encoding="utf-8"))
@@ -79,8 +81,20 @@ def main():
         page = "\n\n".join(("### Page %s\n\n" % x if len(ids) > 1 else "") + open(os.path.join(a.repo, files[x]), encoding="utf-8").read() for x in ids)
         pid = "_".join(ids)
         brief = BRIEF % {"request": request, "page": page, "id": pid}
-        if a.brief == "stage":
-            brief = stages.CHECK % {"request": request, "page": page, "id": "1", "knowledge": knowledge, "takeover": "",
+        if a.brief != "second":
+            check = stages.CHECK
+            if a.brief == "stage-nolist":
+                head, rest = check.split("\n4. Write `.task/checks/%(id)s.json`", 1)
+                check = head + "%(takeover)s\nYour final message:" + rest.split("%(takeover)s\nYour final message:", 1)[1]
+            if a.brief == "stage-bare":
+                for cut in (", and the first tester's own account `.task/work.json`", ):
+                    assert cut in check
+                    check = check.replace(cut, "")
+                for a0, a1 in (("\nCheckers before you:", "\n## What this project already knows"), ("## What this project already knows", "## Your pages of craft"),
+                               ("## Time", "## What you do")):
+                    h, r0 = check.split(a0, 1)
+                    check = h + ("\n" if a0.startswith("\n") else "") + a1 + r0.split(a1, 1)[1]
+            brief = check % {"request": request, "page": page, "id": "1", "knowledge": knowledge, "takeover": "",
                                     "minutes": stages.STAGE_MINUTES, "earlier": "none"}
         subprocess.run(["bash", reset], cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         # a road arm's --settings points at the removed mock's hooks (r2-check: every second tester was blocked by them)
