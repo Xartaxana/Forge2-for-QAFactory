@@ -195,3 +195,4 @@
 {"ts": "2026-12-16T20:16:47Z", "task": "t-10380LOQ", "event": "dispatch", "by": "lead", "note": "role:builder handle:a0121ea53dcfacb32 node: NB"}
 {"ts": "2026-12-16T20:20:27Z", "task": "t-10380LOQ", "event": "return", "by": "lead", "note": "NB escalated round at 6ff3c039: F9-F11, T7-T9 fixed, red before shown; F11 text as code constant (data was a non-goal); next: tier re-review"}
 {"ts": "2026-12-16T20:20:36Z", "task": "t-10380LOQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:af7118602838ad81f node: NB reviewed:6ff3c039"}
+{"ts": "2026-12-16T20:25:38Z", "task": "t-10380LOQ", "event": "reject", "by": "lead", "note": "failure_class: spec; attempt: 3; tier re-review 2 blocker F13 (noCopy in code: the Lead's dispatch barred data/) and T10 (test pins shipped counts); first reject at the Lead's tier; fix round 3 of 4", "cause": "spec"}
