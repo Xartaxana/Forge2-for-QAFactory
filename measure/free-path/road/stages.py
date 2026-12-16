@@ -494,6 +494,100 @@ class Runner:
         return problems
 
 
+class AgentGone(Exception):
+    pass
+
+
+LEAD_ENTRY = """%(request)s
+
+---
+This project runs a request like this through the test factory's stages. Here the environment cannot start the stages from code, so you lead them yourself, one after another:
+1. Run `python3 .task/next.py`. It prints the brief of the next stage, written for the agent that does that stage.
+2. Do that stage fully, as its brief says, as the agent it addresses. Its files go where it says.
+3. When the stage is done, run `python3 .task/next.py` again: code checks the record of the stage you finished and prints either what to fix or the next stage's brief.
+Repeat until it prints `done`. Never skip a stage, never run ahead, and do not finish the request before `next.py` says done.
+"""
+
+
+class AgentRunner(Runner):
+    """N7e (L-473LOQ, W-616LOQ): the same briefs and gates, but no code starts a stage. One agent leads them by
+    running `.task/next.py`; each brief this runner would launch is handed to that agent instead."""
+    STEP_CAP_S = 3600
+
+    def __init__(self, arm, prep, model, request):
+        super().__init__(arm, prep, model)
+        self.request, self.k, self.proc = request, 0, None
+        self.box = os.path.join(self.work, ".task", "next")
+        os.makedirs(self.box, exist_ok=True)
+        here = os.path.dirname(os.path.abspath(__file__))
+        shutil.copyfile(os.path.join(here, "next.py"), os.path.join(self.work, ".task", "next.py"))
+        self.t_start = time.time()
+
+    def state(self, **kv):
+        with open(os.path.join(self.box, "state.json.tmp"), "w", encoding="utf-8") as fh:
+            json.dump(kv, fh)
+        os.replace(os.path.join(self.box, "state.json.tmp"), os.path.join(self.box, "state.json"))
+
+    def launch(self):
+        argv = [x for x in self.prep["harness"] if x != "--settings" and not str(x).endswith(".json")]
+        argv += ["--model", self.model, "--mcp-config", self.prep["mcp_config"]]
+        self.raw = os.path.join(self.out, "lead.jsonl")
+        self.proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=open(self.raw, "wb"), stderr=subprocess.DEVNULL, cwd=self.work, env=self.env)
+        self.proc.stdin.write((LEAD_ENTRY % {"request": self.request}).encode("utf-8"))
+        self.proc.stdin.close()
+
+    def run(self, stage, text, resume=None, tag=None):
+        self.k += 1
+        head = "## Stage `%s`%s (brief %d)\n\n" % (stage, " step " + tag if tag else " -- fix round" if resume else "", self.k)
+        with open(os.path.join(self.box, "%d.md" % self.k), "w", encoding="utf-8") as fh:
+            fh.write(head + text)
+        self.state(k=self.k, stage=stage)
+        if self.proc is None:
+            self.launch()
+        t0, done = time.time(), os.path.join(self.box, "%d.done" % self.k)
+        while not os.path.exists(done):
+            if self.proc.poll() is not None or time.time() - t0 > self.STEP_CAP_S:
+                why = "the leading agent ended" if self.proc.poll() is not None else "no `next` in %d s" % self.STEP_CAP_S
+                row = {"stage": stage, "step": tag, "retry": bool(resume) and not tag, "brief": self.k, "gone": why, "wall_s": round(time.time() - t0, 1)}
+                with open(os.path.join(self.out, "rows.jsonl"), "a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+                print(json.dumps(row), flush=True)
+                raise AgentGone("%s at stage %s, brief %d" % (why, stage, self.k))
+            time.sleep(2)
+        row = {"stage": stage, "step": tag, "retry": bool(resume) and not tag, "brief": self.k, "wall_s": round(time.time() - t0, 1),
+               "exit": 0, "brief_bytes": len(text.encode("utf-8")), "session": "lead"}
+        with open(os.path.join(self.out, "rows.jsonl"), "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+        print(json.dumps({k: v for k, v in row.items() if k != "session"}), flush=True)
+        self.spent.setdefault(stage, []).append(row["wall_s"])
+        return row
+
+    def finish(self, why=None):
+        self.state(k=self.k, end=True) if why is None else self.state(k=self.k, gone=why)
+        if self.proc is not None:
+            try:
+                self.proc.wait(timeout=900)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+        row = {"lead": True, "ended_by": why or "done", "wall_s": round(time.time() - self.t_start, 1)}
+        for line in open(self.raw, encoding="utf-8", errors="replace") if self.proc is not None else ():
+            try:
+                d = json.loads(line)
+            except ValueError:
+                continue
+            if d.get("type") == "result":
+                row["result_s"] = round(row.get("result_s", 0) + (d.get("duration_ms") or 0) / 1000, 1)
+                row["turns"] = row.get("turns", 0) + (d.get("num_turns") or 0)
+                row["cost"] = d.get("total_cost_usd")
+                row.setdefault("final", (d.get("result") or "")[:1200])
+        with open(os.path.join(self.out, "rows.jsonl"), "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+        print(json.dumps({k: v for k, v in row.items() if k != "final"}), flush=True)
+
+
+DRIVERS = []
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--arm", required=True)
@@ -512,9 +606,15 @@ def main():
     ap.add_argument("--pages-from", default=os.environ.get("ROAD_PAGES_FROM"), help="a folder, relative to the repo, whose <page id>.md replaces the factory's page")
     ap.add_argument("--only-plan", action="store_true", help="run stage 1 alone (the route set)")
     ap.add_argument("--request-file", help="the request text; default: the arm's prompt.md")
+    ap.add_argument("--driver", choices=("code", "agent"), default=os.environ.get("ROAD_DRIVER", "code"),
+                    help="code: code starts each stage (as measured); agent: one agent leads the stages through `.task/next.py` (N7e, W-616LOQ)")
     a = ap.parse_args()
     prep = json.load(open(os.path.join(a.arm, "prepare.json"), encoding="utf-8"))
-    r = Runner(a.arm, prep, a.model)
+    if a.driver == "agent":
+        r = AgentRunner(a.arm, prep, a.model, open(a.request_file or os.path.join(a.arm, "prompt.md"), encoding="utf-8").read())
+        DRIVERS.append(r)
+    else:
+        r = Runner(a.arm, prep, a.model)
     task = os.path.join(r.work, ".task")
     os.makedirs(os.path.join(task, "pages"), exist_ok=True)
     os.makedirs(os.path.join(task, "checks", "evidence"), exist_ok=True)
@@ -662,4 +762,11 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        rc, why = main(), None
+    except AgentGone as e:
+        rc, why = 3, str(e)
+        print("stopped: " + why, flush=True)
+    for d in DRIVERS:
+        d.finish(why if why else None if rc == 0 else "the flow stopped with %d" % rc)
+    sys.exit(rc)

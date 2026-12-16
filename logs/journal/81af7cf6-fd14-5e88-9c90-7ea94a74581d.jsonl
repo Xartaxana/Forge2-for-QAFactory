@@ -63,3 +63,4 @@
 {"ts": "2026-12-16T17:39:10Z", "task": "t-10372LOQ", "event": "prepare", "by": "lead", "note": "prepared: designer t-10372LOQ", "role": "designer", "owns": ["forge/specs/20261216-free-stages-plan-amend.md"], "dod": "every C-n and B-n half assigned to part C in brief 5 section 9 is listed in the hand-back with its card; `wc -c forge/specs/20261216-free-stages-plan-amend.md` output in the hand-back"}
 {"ts": "2026-12-16T17:39:31Z", "task": "t-10371LOQ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a830945b543351159"}
 {"ts": "2026-12-16T17:39:31Z", "task": "t-10372LOQ", "event": "dispatch", "by": "lead", "note": "role:designer handle:aa1bc3ea7b965c24e"}
+{"ts": "2026-12-16T17:41:39Z", "task": "L-473LOQ", "event": "dispatch_skipped", "by": "lead", "note": "builder: N7e card (part C) gives the mock next to the coordinator; a measuring harness over the coordinator's own spike files, smoke-tested with a fake agent"}
