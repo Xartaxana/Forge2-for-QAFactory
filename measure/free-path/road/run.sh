@@ -15,7 +15,7 @@ case "$ARM" in
 esac
 DIR="/home/user/mybooks-runs/$RUN-$ARM/free"
 SEED="$REPO/measure/free-path/$TASK/seed"
-if [ -d "$SEED" ]; then
+if [ -f "$SEED/patch.diff" ]; then   # a seed patch means a stand task: reset its data and fold the patch in
   bash "$REPO/measure/mybooks/stand/stand.sh" seed free | tail -n 1
   python3 -B "$REPO/measure/tools/arm.py" prepare --project "$CARD" --arm free --run "$RUN-$ARM" --seed "$SEED" | cut -c1-200
 else
