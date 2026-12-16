@@ -168,3 +168,4 @@
 {"ts": "2026-12-16T19:50:41Z", "task": "t-10378LOQ", "event": "return", "by": "lead", "note": "NG fix round 2 (Lead's model) at 6a4ff038: N1-N4 fixed, red-before for N1-N3; re-review: tier"}
 {"ts": "2026-12-16T19:50:41Z", "task": "t-10378LOQ", "event": "prepare", "by": "lead", "note": "prepared: critic t-10378LOQ", "role": "critic", "dod": "one verdict file, verdict line fit | fit_with_fixes | blocker, trail; mechanical re-run `cd /home/user/wt/t-10378LOQ/factory && GOTOOLCHAIN=go1.26.12 go test -count=1 ./tools/free/` in the verdict"}
 {"ts": "2026-12-16T19:50:47Z", "task": "t-10378LOQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:ab59b821fd7a08f03 node: NG reviewed:6a4ff038"}
+{"ts": "2026-12-16T19:50:52Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (b): the main checkout stays on main; work in your linked worktree: git worktree add <dir> -b w/<task>"}
