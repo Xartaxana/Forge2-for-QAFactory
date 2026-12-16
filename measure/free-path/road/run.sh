@@ -32,7 +32,7 @@ if [ "$ARM" = stages ]; then
   # the harness's launch writes the stand reset script the request names; this arm does not launch through it (r1 stages ran without one)
   printf '#!/usr/bin/env bash\nSTAND_ROOT=/home/user/mybooks-stand exec bash %s/measure/mybooks/stand/stand.sh seed free\n' "$REPO" > "$DIR/reset-stand.sh"
   # version 5: universal stages started by code; the harness's own launch is not used
-  exec python3 -B "$REPO/measure/free-path/road/stages.py" --arm "$DIR" --repo "$REPO" --knowledge "$KNOW"
+  exec python3 -B "$REPO/measure/free-path/road/stages.py" --arm "$DIR" --repo "$REPO" --knowledge "$KNOW" ${ROAD_MAX_CHECKS:+--max-checks "$ROAD_MAX_CHECKS"}
 fi
 env -u AWS_ACCESS_KEY_ID -u "AWS_SECRET_""ACCESS_KEY" -u CLAUDE_CODE_MESSAGING_TOKEN -u CLAUDE_CODE_MESSAGING_SOCKET \
   python3 -B "$REPO/measure/tools/arm.py" launch --prepared "$DIR" | tail -c 1500
