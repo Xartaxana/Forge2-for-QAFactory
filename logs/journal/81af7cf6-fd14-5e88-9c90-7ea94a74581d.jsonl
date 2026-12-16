@@ -64,3 +64,4 @@
 {"ts": "2026-12-16T17:39:31Z", "task": "t-10371LOQ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a830945b543351159"}
 {"ts": "2026-12-16T17:39:31Z", "task": "t-10372LOQ", "event": "dispatch", "by": "lead", "note": "role:designer handle:aa1bc3ea7b965c24e"}
 {"ts": "2026-12-16T17:41:39Z", "task": "L-473LOQ", "event": "dispatch_skipped", "by": "lead", "note": "builder: N7e card (part C) gives the mock next to the coordinator; a measuring harness over the coordinator's own spike files, smoke-tested with a fake agent"}
+{"ts": "2026-12-16T17:49:59Z", "task": "t-10371LOQ", "event": "return", "by": "lead", "note": "designer B fix round: 17 of 17 B-n applied (Revision r1 block); 2 small questions (ToolConfig field, dead-end texts); size by wc -c above"}
