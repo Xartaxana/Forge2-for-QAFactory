@@ -180,6 +180,50 @@ Your final message: what you found that the result lacks, in plain words, each w
 You write nothing outside `.task/checks/`, change nothing in the product, and push nothing.
 """
 
+# variant k: the checker is the second tester of version 4 word for word, with nothing of one task in it; code names the results
+CHECK_K = """You are a second tester on a request to a QA engineer that another tester has just finished. You bring a way of looking, set out in pages of tested craft, and you look where the first tester's work does not show that look made.
+
+## The request the first tester got (the person's words; its stand, its rules and its limits hold for you too)
+
+%(request)s
+
+## The first tester's results
+
+%(results)s in this folder. Read them first. Do not edit them.
+
+## Your pages of craft
+
+%(page)s
+
+## What you do
+
+1. For this request, make the looks these pages ask for on the running product yourself: each one the first tester's results do not show made, with evidence. A look the results already prove is not repeated.
+2. What a page asks is performed, not answered: a line of a page counts only with what you did and what you saw.
+3. Write `.task/checks/%(id)s.md`, one row per look: what you did, what you saw, the evidence file under `.task/checks/evidence/`, and what it is: a defect (with the expected behaviour and where the expectation comes from: a written requirement, plain logic, or what a person can perceive), a question for the person, or clean. A look that found nothing is one line naming what was tried. End with what you left unlooked and why.
+4. Your final message: the new findings in plain words, each with its evidence file, or the words "nothing new" with what you tried.
+
+You write nothing outside `.task/checks/`, change nothing in the product, and push nothing.
+"""
+
+
+def results_of(work):
+    """The folders the executor's work record names its evidence in: the results, named by code."""
+    try:
+        doc = json.load(open(os.path.join(work, ".task", "work.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        doc = {}
+    tops = sorted({str(e).replace(os.sep, "/").split("/")[0] + "/" for d in doc.get("done") or [] if isinstance(d, dict)
+                   for e in d.get("evidence") or [] if "/" in str(e)})
+    return ", ".join("`%s`" % t for t in tops if not t.startswith((".", "/"))) or "What the request asks for, where the request says its results go,"
+
+
+def gate_second(task, pid):
+    path = os.path.join(task, "checks", pid + ".md")
+    if not (os.path.isfile(path) and open(path, encoding="utf-8").read().strip()):
+        return ["`.task/checks/%s.md` is missing or empty" % pid]
+    return []
+
+
 FINAL = """You are the last stage of one request to a QA engineer. The work is done and independent checkers have looked at it; you bring it into its final form for the person and save what must outlive the request.
 
 ## The request (the person's words; where its results go and what they hold is as it says)
@@ -190,7 +234,7 @@ FINAL = """You are the last stage of one request to a QA engineer. The work is d
 
 - The plan `.task/plan.json`, the result where the request says its results go, the executor's account `.task/work.json`.
 - The checkers' findings, one file per checker: %(checks)s (evidence under `.task/checks/evidence/`).
-- The looks the last checker left unmade, with its reasons: %(unmade)s (the list also says how long the checker worked, `used_s`, of the time it had, `limit_s`).
+- %(unmade)s
 - What this project already knows:
 %(knowledge)s
 
@@ -435,8 +479,10 @@ def main():
     ap.add_argument("--repo", required=True)
     ap.add_argument("--knowledge", required=True, help="a JSON list of the project's knowledge rows")
     ap.add_argument("--max-checks", type=int, default=2)
-    ap.add_argument("--executor", choices=("led", "free", "pages"), default="led",
-                    help="led: code gives the plan's actions one at a time with their pages; free: one brief, pages by name (runs r1-r6, r11-r16); "
+    ap.add_argument("--checker", choices=("second", "listed"), default="second",
+                    help="second: the second tester's brief, results named by code (variant k); listed: pages by section, a list of unmade looks and takeover (runs r7-r20)")
+    ap.add_argument("--executor", choices=("led", "free", "pages"), default="free",
+                    help="led: code gives the plan's actions one at a time with their pages (runs r17-r20); free: one brief, pages by name (runs r1-r6, r11-r16, from r21); "
                          "pages: one brief with every page whole (runs r7-r10)")
     ap.add_argument("--model", default="claude-sonnet-5-5")
     ap.add_argument("--only-plan", action="store_true", help="run stage 1 alone (the route set)")
@@ -518,6 +564,10 @@ def main():
         checks.append(pid)
         page = "\n\n".join("### Page %s\n\n%s" % (pg, open(os.path.join(a.repo, files[pg]), encoding="utf-8").read()) for pg in c["pages"])
         before = checks[:-1]
+        if a.checker == "second":
+            results = results_of(r.work) + "".join(" and the findings of the second tester before you, `.task/checks/%s.md`," % x for x in before)
+            r.gated("check-" + pid, CHECK_K % {"request": request, "page": page, "id": pid, "results": results.rstrip(",")}, lambda pid=pid: gate_second(task, pid))
+            continue
         takeover = TAKEOVER % ", ".join("`.task/checks/%s.json`" % x for x in before) if before else ""
         r.gated("check-" + pid, CHECK % {"request": request, "page": page, "id": pid, "knowledge": knowledge, "takeover": takeover, "minutes": STAGE_MINUTES,
                                              "earlier": ", ".join("`.task/checks/%s.md`" % x for x in before) or "none"},
@@ -530,7 +580,12 @@ def main():
                 json.dump(doc, fh, ensure_ascii=False, indent=1)
         except (OSError, ValueError, AttributeError):
             pass
-    r.gated("final", FINAL % {"request": request, "knowledge": knowledge, "minutes": STAGE_MINUTES, "unmade": "`.task/checks/%s.json`" % checks[-1] if checks else "none",
+    if a.checker == "second":
+        unmade = "The looks the checkers left unmade, with their reasons: the end of each checker's file."
+    else:
+        unmade = ("The looks the last checker left unmade, with its reasons: %s (the list also says how long the checker worked, `used_s`, of the time it had, `limit_s`)."
+                  % ("`.task/checks/%s.json`" % checks[-1] if checks else "none"))
+    r.gated("final", FINAL % {"request": request, "knowledge": knowledge, "minutes": STAGE_MINUTES, "unmade": unmade,
                               "checks": ", ".join("`.task/checks/%s.md`" % p for p in checks) or "none"}, lambda: gate_final(task, r.work))
     return 0
 
