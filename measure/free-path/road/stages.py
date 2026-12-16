@@ -276,6 +276,12 @@ STAGE_MINUTES = 30  # told to every working stage (the owner's word W-599LOQ); t
 MAX_PAGES = 3  # craft pages per checker: a recommendation in the brief, no gate (the owner's word W-594LOQ)
 
 
+KNOW_INDEX = "This is an index: one line per row, cut short. Every row whole is in `.task/knowledge.md`.\n"
+KNOW_AT = ' "risks": ['
+KNOW_FIELD = ' "knowledge": ["<id of a row of the knowledge index that the executor and the checkers need for THIS request: code hands them those rows whole, with a pointer to the whole list; name what the work will rest on, leave out what this request does not touch; empty when none>"],\n'
+KNOW_ALL = "\n\nThese are the rows the planner named for this request. All project knowledge (%d rows) is in `.task/knowledge.md`: read it when something you need is missing here."
+
+
 def gate_plan(task, index, max_checks):
     try:
         plan = json.load(open(os.path.join(task, "plan.json"), encoding="utf-8"))
@@ -494,6 +500,8 @@ def main():
     ap.add_argument("--repo", required=True)
     ap.add_argument("--knowledge", required=True, help="a JSON list of the project's knowledge rows")
     ap.add_argument("--max-checks", type=int, default=2)
+    ap.add_argument("--knowledge-mode", choices=("all", "chosen"), default=os.environ.get("ROAD_KNOWLEDGE_MODE", "all"),
+                    help="all: every stage gets every row (as measured); chosen: the planner gets an index and names the rows the later stages get (W-615LOQ)")
     ap.add_argument("--checker", choices=("second-led", "second", "listed"), default="second-led",
                     help="second-led: the second tester's brief, its pages given one at a time in one context (variant n, from r27); "
                          "second: the same with all its pages at once (variant k, r21-r26); listed: pages by section, a list of unmade looks and takeover (runs r7-r20)")
@@ -536,17 +544,37 @@ def main():
     knowledge = "\n".join("- " + k for k in rows) or "- nothing yet"
     with open(os.path.join(task, "request.md"), "w", encoding="utf-8") as fh:
         fh.write(request)
+    plan_text = PLAN
+    ids = ["k%d" % (n + 1) for n in range(len(rows))]
+    if a.knowledge_mode == "chosen" and rows:
+        # W-615LOQ: the planner sees an index and names the rows the later stages need.
+        with open(os.path.join(task, "knowledge.md"), "w", encoding="utf-8") as fh:
+            fh.write("\n".join("- %s: %s" % (i, k) for i, k in zip(ids, rows)) + "\n")
+        knowledge = KNOW_INDEX + "\n".join("- %s: %s (%d bytes)" % (i, k if len(k) <= 110 else k[:110] + "...", len(k.encode("utf-8")))
+                                           for i, k in zip(ids, rows))
+        assert plan_text.count(KNOW_AT) == 1
+        plan_text = plan_text.replace(KNOW_AT, KNOW_FIELD + KNOW_AT)
 
     plan_box = {}
 
     def plan_gate():
         plan_box["plan"], problems = gate_plan(task, index, a.max_checks)
+        if a.knowledge_mode == "chosen" and rows and plan_box["plan"] is not None:
+            chosen = plan_box["plan"].get("knowledge")
+            if not isinstance(chosen, list):
+                problems.append("`knowledge` must be a list of row ids of the knowledge index (it may be empty)")
+            else:
+                problems += ["`knowledge` names %r, which is not a row of the knowledge index" % (c,) for c in chosen if c not in ids]
         return problems
 
-    if r.gated("plan", PLAN % {"request": request, "knowledge": knowledge, "max": a.max_checks, "pages": MAX_PAGES}, plan_gate):
+    if r.gated("plan", plan_text % {"request": request, "knowledge": knowledge, "max": a.max_checks, "pages": MAX_PAGES}, plan_gate):
         print("stopped: the plan did not pass its gate")
         return 1
     plan = plan_box["plan"]
+    if a.knowledge_mode == "chosen" and rows:
+        chosen = [c for c in plan.get("knowledge") or [] if c in ids]
+        print(json.dumps({"knowledge_chosen": chosen, "of": len(ids)}), flush=True)
+        knowledge = ("\n".join("- " + rows[ids.index(c)] for c in chosen) or "- the planner named no row for this request") + KNOW_ALL % len(rows)
     collect_doubt(task, plan)
     print(json.dumps({"route": plan["route"], "route_doubt": plan.get("route_doubt") if isinstance(plan.get("route_doubt"), dict) else None, "route_why": plan.get("route_why"), "actions": [x.get("id") for x in plan.get("actions") or []],
                       "checks": [c.get("pages") for c in plan.get("checks") or []]}), flush=True)
