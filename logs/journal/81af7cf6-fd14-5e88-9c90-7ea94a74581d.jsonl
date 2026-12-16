@@ -79,3 +79,4 @@
 {"ts": "2026-12-16T18:30:45Z", "task": "t-10372LOQ", "event": "prepare", "by": "lead", "note": "prepared: designer t-10372LOQ", "role": "designer", "owns": ["forge/specs/20261216-free-stages-plan-amend.md"], "dod": "the hand-back maps each ruling (1-12) and each re-review finding to its card; `wc -c forge/specs/20261216-free-stages-plan-amend.md` cannot be run by this role: the size is estimated and the Lead runs it"}
 {"ts": "2026-12-16T18:31:07Z", "task": "t-10371LOQ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a707cbc1934f5ed8d"}
 {"ts": "2026-12-16T18:31:07Z", "task": "t-10372LOQ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a49cc4b3a04b2fc21"}
+{"ts": "2026-12-16T18:38:39Z", "task": "t-10371LOQ", "event": "return", "by": "architect", "note": "designer B re-spec: rulings 1-12 and N1-N10 mapped to cards (Revision r2); Q11, Q12 taken as recommended; size by wc -c in the commit"}
