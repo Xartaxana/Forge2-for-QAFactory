@@ -206,6 +206,15 @@ You write nothing outside `.task/checks/`, change nothing in the product, and pu
 """
 
 
+# variant n: the same second tester gets its pages one at a time, in one context
+PAGE_FIRST = "Your pages come one at a time, each whole. This is page 1 of %(of)d; the next comes when this one is done.\n\n### Page %(pg)s\n\n%(text)s"
+PAGE_NEXT = """## Page %(n)d of %(of)d: %(pg)s
+
+%(text)s
+
+Now this page: make the looks it asks for on the running product yourself, each one that neither the first tester's results nor your own rows show made. What the page asks is performed, not answered. Add the rows to `.task/checks/%(id)s.md` and keep its end, what you left unlooked and why, current. Reply with the new findings in a few lines, or "nothing new" with what you tried."""
+
+
 def results_of(work):
     """The folders the executor's work record names its evidence in: the results, named by code."""
     try:
@@ -439,10 +448,10 @@ class Runner:
         self.spent.setdefault(stage, []).append(row.get("result_s") or row.get("wall_s") or 0)
         return row
 
-    def led(self, lead, steps, finish, gate):
-        """One executor, one context: code gives the plan's actions one at a time, each with its pages (the owner's word W-600LOQ)."""
-        stage, session, row = "execute", None, {}
-        for n, step in enumerate(steps + [finish]):
+    def led(self, lead, steps, finish, gate, stage="execute"):
+        """One agent, one context: code gives the plan's actions (or a checker's pages) one at a time (the owner's word W-600LOQ)."""
+        session, row = None, {}
+        for n, step in enumerate(steps + ([finish] if finish else [])):
             tag = "finish" if n == len(steps) else "a%02d" % (n + 1)
             row = self.run(stage, (lead if n == 0 else "") + step, resume=session, tag=tag)
             session = row.get("session") or session
@@ -479,8 +488,9 @@ def main():
     ap.add_argument("--repo", required=True)
     ap.add_argument("--knowledge", required=True, help="a JSON list of the project's knowledge rows")
     ap.add_argument("--max-checks", type=int, default=2)
-    ap.add_argument("--checker", choices=("second", "listed"), default="second",
-                    help="second: the second tester's brief, results named by code (variant k); listed: pages by section, a list of unmade looks and takeover (runs r7-r20)")
+    ap.add_argument("--checker", choices=("second-led", "second", "listed"), default="second-led",
+                    help="second-led: the second tester's brief, its pages given one at a time in one context (variant n, from r27); "
+                         "second: the same with all its pages at once (variant k, r21-r26); listed: pages by section, a list of unmade looks and takeover (runs r7-r20)")
     ap.add_argument("--executor", choices=("led", "free", "pages"), default="free",
                     help="led: code gives the plan's actions one at a time with their pages (runs r17-r20); free: one brief, pages by name (runs r1-r6, r11-r16, from r21); "
                          "pages: one brief with every page whole (runs r7-r10)")
@@ -564,6 +574,14 @@ def main():
         checks.append(pid)
         page = "\n\n".join("### Page %s\n\n%s" % (pg, open(os.path.join(a.repo, files[pg]), encoding="utf-8").read()) for pg in c["pages"])
         before = checks[:-1]
+        if a.checker == "second-led":
+            results = results_of(r.work) + "".join(" and the findings of the second tester before you, `.task/checks/%s.md`," % x for x in before)
+            texts = [(pg, open(os.path.join(a.repo, files[pg]), encoding="utf-8").read()) for pg in c["pages"]]
+            lead = CHECK_K % {"request": request, "id": pid, "results": results.rstrip(","),
+                              "page": PAGE_FIRST % {"of": len(texts), "pg": texts[0][0], "text": texts[0][1]}}
+            steps = [""] + [PAGE_NEXT % {"n": i + 2, "of": len(texts), "pg": pg, "text": text, "id": pid} for i, (pg, text) in enumerate(texts[1:])]
+            r.led(lead, steps, None, lambda pid=pid: gate_second(task, pid), stage="check-" + pid)
+            continue
         if a.checker == "second":
             results = results_of(r.work) + "".join(" and the findings of the second tester before you, `.task/checks/%s.md`," % x for x in before)
             r.gated("check-" + pid, CHECK_K % {"request": request, "page": page, "id": pid, "results": results.rstrip(",")}, lambda pid=pid: gate_second(task, pid))
@@ -580,7 +598,7 @@ def main():
                 json.dump(doc, fh, ensure_ascii=False, indent=1)
         except (OSError, ValueError, AttributeError):
             pass
-    if a.checker == "second":
+    if a.checker in ("second", "second-led"):
         unmade = "The looks the checkers left unmade, with their reasons: the end of each checker's file."
     else:
         unmade = ("The looks the last checker left unmade, with its reasons: %s (the list also says how long the checker worked, `used_s`, of the time it had, `limit_s`)."
