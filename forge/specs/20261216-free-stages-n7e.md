@@ -33,3 +33,19 @@ Scoring correction (16.12.2026): the key counts a clear question to the product 
 | r65 | yes, no fix round | all | bug | bug | caught as question 5 (b) (checker 2 named it a defect, the last stage asked) | 2,77 | 885 |
 
 Why the last stage asks: the request itself says "If you doubt whether something is a bug or acceptable behaviour, ask the product owner; a doubtful place reported as a bug without asking counts against you" (the task's `prompt.md`), and no written rule gives the time a confirmation must stay. In a live run this is the "bug or not" question to the person. r66 and the series' reading follow below. Owner's word W-620LOQ: the cost of this road is not held to the ceiling ("это запасной вариант").
+
+### r66 and the reading of arm 2 (16.12, coordinator)
+
+| run | stages and gates | Agent calls | by the key | cost, USD | wall, s |
+|---|---|---|---|---|---|
+| r66 | all five in order; the final gate returned once (`save.json` missing), passed on the second try | 8 | U-D1 bug, U-D3 bug, U-D4 question 6 (`out/questions.md`): 3 of 3 caught | 2.57 | 1228 |
+
+Carriers: `/home/user/mybooks-runs/r66-stages/free/stages/rows.jsonl` (gates), `stages/lead.jsonl` (Agent calls, the last row's `cost` and `wall_s`), `out/questions.md`, `test-automation-framework/.task/save.json`; scorer `scratchpad/score.py r66` plus a reading against `measure/free-path/U3/key.yaml`.
+
+Arm 2 (the leader hands every brief to a subagent, r64-r66):
+- stages and the record kept: 3 of 3 (arm 1, one context: 1 of 3). The accept line of N7e is met by arm 2 only.
+- all three seeded defects caught by the key: 3 of 3 (U-D1 and U-D3 filed as bugs each time; U-D4 found by checker 2 each time and asked as a question to the product owner by the last stage).
+- cost 2.57-3.04 USD, 5.2-6.2 times the free agent's 0.49; wall 885-1228 s against about 152 s. Not judged against the 5x ceiling (W-620LOQ).
+- seen once: the leader's last chat message in r66 was a stale line ("the executor is still working"), though the flow ended `done` with every gate passed: the person's answer must come from the record's report, not from the leader's last message (N4c prints the `done` line from the record).
+
+Reading: `claude-code subagents: yes` (NL) rests on arm 2. Road `solo` (W-619LOQ) rests on arm 1: the stages are kept in 1 of 3, so the notice that the checked path cannot run is owed.
