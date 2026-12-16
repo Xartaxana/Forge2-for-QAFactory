@@ -50,11 +50,12 @@ def main():
     ap.add_argument("--repo", required=True)
     ap.add_argument("--pages", nargs="+", required=True)
     ap.add_argument("--model", default="claude-sonnet-5-5")
-    ap.add_argument("--brief", choices=["second", "stage", "stage-nolist", "stage-bare", "k"], default="second",
+    ap.add_argument("--brief", choices=["second", "stage", "stage-nolist", "stage-bare", "k", "k-second"], default="second",
                     help="stage: the stage mock's checker brief (stages.py CHECK) as its first checker, on the same finished work; "
                          "stage-nolist: the same without the list of unmade looks (its item 4); "
                          "stage-bare: the same without the task record pointer, earlier checkers, knowledge and time, the list kept; "
-                         "k: the second tester's own brief made universal (results named by code from the work record, output in the task record)")
+                         "k: the second tester's own brief made universal (results named by code from the work record, output in the task record); "
+                         "k-second: k in the place of the second checker, the first checker's file kept and named as in the chain")
     a = ap.parse_args()
     if not os.path.isdir(a.to):
         shutil.copytree(a.src, a.to, symlinks=True)
@@ -74,8 +75,13 @@ def main():
         import stages
         rows = json.load(open(os.path.join(a.repo, "measure", "free-path", "road", "knowledge.json"), encoding="utf-8"))
         knowledge = "\n".join("- " + k for k in rows) or "- nothing yet"
-        shutil.rmtree(os.path.join(work, ".task", "checks"), ignore_errors=True)  # the position of the first checker
-        os.makedirs(os.path.join(work, ".task", "checks"))
+        if a.brief == "k-second":  # the first checker's file stays, the second checker's own is removed
+            for name in ("2.md", "2.json"):
+                if os.path.isfile(os.path.join(work, ".task", "checks", name)):
+                    os.remove(os.path.join(work, ".task", "checks", name))
+        else:
+            shutil.rmtree(os.path.join(work, ".task", "checks"), ignore_errors=True)  # the position of the first checker
+            os.makedirs(os.path.join(work, ".task", "checks"))
     for pid in a.pages:
         ids = pid.split("+")  # `a+b+c`: one second tester holding several pages (the page-count probe)
         page = "\n\n".join(("### Page %s\n\n" % x if len(ids) > 1 else "") + open(os.path.join(a.repo, files[x]), encoding="utf-8").read() for x in ids)
@@ -94,9 +100,12 @@ def main():
                                ("## Time", "## What you do")):
                     h, r0 = check.split(a0, 1)
                     check = h + ("\n" if a0.startswith("\n") else "") + a1 + r0.split(a1, 1)[1]
-            if a.brief == "k":
+            if a.brief in ("k", "k-second"):
                 check = stages.CHECK_K
-            brief = check % {"results": stages.results_of(work),"request": request, "page": page, "id": "1", "knowledge": knowledge, "takeover": "",
+            results = stages.results_of(work)
+            if a.brief == "k-second":
+                results += " and the findings of the second tester before you, `.task/checks/1.md`"
+            brief = check % {"results": results, "request": request, "page": page, "id": "2" if a.brief == "k-second" else "1", "knowledge": knowledge, "takeover": "",
                                     "minutes": stages.STAGE_MINUTES, "earlier": "none"}
         subprocess.run(["bash", reset], cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         # a road arm's --settings points at the removed mock's hooks (r2-check: every second tester was blocked by them)
