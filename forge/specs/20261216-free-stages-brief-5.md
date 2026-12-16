@@ -135,3 +135,4 @@ What the Lead sees: the new blockers sit on one mechanism, the blocking question
 
 Waits: acceptance of parts B and C and every builder of the plan. Does not wait: the N7e series (r61-r63) and its notes; the NK pre-check result (passed, notes 16.12 r51-r53).
 - W-617LOQ (owner, after N7e arm 1): on the agent-led road the leading agent starts a subagent with a fresh context for each stage's brief; it never does the stages itself in its own context. For the Architect with L-475LOQ: cards N4c and NQ take this (the brief printed by `next` is handed to a subagent; a host with no subagents is an open case).
+- W-618LOQ (owner): "агент ведёт тот же флоу сам" means the agent is the orchestrator in place of code, never the performer of the stages. Part A's "else a pass" (no sub-agent) contradicts it: for the Architect with L-475LOQ, together with the case of a host that cannot start sub-agents.
