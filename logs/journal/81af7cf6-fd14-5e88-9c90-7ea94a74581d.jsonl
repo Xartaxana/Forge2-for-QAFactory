@@ -200,3 +200,5 @@
 {"ts": "2026-12-16T20:25:54Z", "task": "t-10380LOQ", "event": "dispatch", "by": "lead", "note": "role:builder handle:ada8f3aa2e88bb871 node: NB"}
 {"ts": "2026-12-16T20:29:01Z", "task": "t-10380LOQ", "event": "return", "by": "lead", "note": "NB round 3 at f6377db9: F13 row part_knowledge_nocopy, T10 counts from ReadIndex, F14, T11 rows, F12 commit clause; red before shown; next: tier re-review 3"}
 {"ts": "2026-12-16T20:29:09Z", "task": "t-10380LOQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a9f59bc51e027edd2 node: NB reviewed:f6377db9"}
+{"ts": "2026-12-16T20:33:39Z", "task": "t-10380LOQ", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 4; tier re-review 3 blocker F17 (knowledge() 67 lines over ~60), F15, F16 minor; second reject at the Lead's tier", "cause": "capability"}
+{"ts": "2026-12-16T20:33:47Z", "task": "t-10380LOQ", "event": "escalated", "by": "lead", "note": "architect: second reject at the Lead's tier on NB, blocker F17 (function length); record L-480LOQ"}
