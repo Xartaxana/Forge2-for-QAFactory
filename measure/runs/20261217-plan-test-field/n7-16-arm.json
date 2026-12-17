@@ -1,0 +1,51 @@
+{
+ "run": "n7-16",
+ "arm": "free+factory",
+ "mode": "comparison",
+ "fingerprint": {
+  "mode": "comparison",
+  "model": "claude-sonnet-5-5",
+  "prompt": "7336f38d6e0f6c402ff5b7376524f6e0a3a19465faf213937cd73420c178730b",
+  "answers": "dff6490b497def7071d8c243208036a0579e418c76cddc76bae469ccfbf673e4",
+  "truth_version": null,
+  "seed": "51708a9fa730017b990358d611abe99816a6cac0ef289f581d5a9f9bc952acff",
+  "source_commits": {
+   "MyBooks": "a25b0801669b97d76f96f5a981fdc9ad4525d63d",
+   "test-automation-framework": "d33d6194e0ad497e12a7a264f1d2e4933d78c712"
+  },
+  "skills": "kept",
+  "path": "free",
+  "package": "946673d3add41f2b1c12864a5e48e40f4899730a1cd6ed678e434155bfd5dbd3",
+  "entry_line": "941a47622ee9c2562b3c28fe65e78787ebffbc1233ebd2da05d9c3f7c702a159",
+  "command": "4e6a62387988b648aaaad7f60bc06b4059f3927b5f9a622c40a47696bff6a3a5",
+  "knowledge": "ad201b9e7bc9542ec531af4206dc19a7ddd74ce653d64a652b37a2af4bd103b5"
+ },
+ "start": "2026-12-17T18:16:26Z",
+ "end": "2026-12-17T18:26:50Z",
+ "wall_s": 623.918,
+ "turns": 6,
+ "tokens": {
+  "claude-sonnet-5-5": {
+   "in": 10,
+   "out": 2724,
+   "cache_read": 135653,
+   "cache_write": 0,
+   "cache_write_1h": 19465
+  }
+ },
+ "harness_cost": {
+  "amount": 0.118685,
+  "currency": "USD"
+ },
+ "env_dropped": [
+  "CLOUDSDK_AUTH_ACCESS_TOKEN",
+  "GH_TOKEN",
+  "GITHUB_TOKEN"
+ ],
+ "status": "measured",
+ "trace": "source unchanged",
+ "leak": "leak: paths none; phrases none",
+ "outside": [
+  "/tmp/claude-0/-home-user-mybooks-runs-n7-16-free-factory-test-automation-framework/fb0790b2-1b14-49cc-8294-ea070a827218/tasks/b698ov589.output"
+ ]
+}
