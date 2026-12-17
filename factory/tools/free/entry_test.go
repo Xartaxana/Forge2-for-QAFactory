@@ -81,8 +81,11 @@ func TestOtherRequestsNeverBlockBeyondTheTable(t *testing.T) {
 		s := fixture(t, "")
 		first, _ := staged(t, s, "comparison", c.road, c.old, c.more...)
 		out, err := try(t, s, odd)
-		want := "request " + first.ID + " is still open (" + c.line + "): factory free status --task " + first.ID
-		if err != nil || strings.Contains(out, want) != (c.line != "") || strings.Count(out, "is still open") > 1 {
+		want, lines := "request "+first.ID+" is still open ("+c.line+"): factory free status --task "+first.ID, 0
+		if c.line != "" {
+			lines = 1 // done and stopped say no line at all: `> 1` let an open line for them pass
+		}
+		if err != nil || strings.Contains(out, want) != (c.line != "") || strings.Count(out, "is still open") != lines {
 			t.Errorf("%s: %v\n%s", name, err, out)
 		}
 		id := regexp.MustCompile(`request (r-\S+) started`).FindStringSubmatch(out)
@@ -90,14 +93,21 @@ func TestOtherRequestsNeverBlockBeyondTheTable(t *testing.T) {
 			t.Errorf("%s: the request words changed: %q", name, got)
 		}
 	}
-	for name, rows := range map[string][]Row{"start_road_no_claim": {{"kind": "start", "mode": "comparison"}, {"kind": "road", "road": "launched"}}, "start_only": {{"kind": "start", "mode": "comparison"}}} {
+	for name, c := range map[string]struct {
+		rows []Row
+		line string
+	}{
+		"start_road_no_claim": {[]Row{{"kind": "start", "mode": "comparison"}, {"kind": "road", "road": "launched"}}, "launched"},
+		"start_only":          {[]Row{{"kind": "start", "mode": "comparison"}}, "no state row"},
+	} {
 		s := fixture(t, "")
 		req := testpkg.Ok(journal.Start(s, "QA-1"))(t)
 		rec := testpkg.Ok(Open(s, Request{ID: req.ID, Text: "x"}))(t)
-		for _, r := range rows {
+		for _, r := range c.rows {
 			testpkg.Must(t, appendRow(s, rec, r, ""))
 		}
-		if out, err := try(t, s, "x"); err != nil || strings.Count(out, "is still open") != 1 {
+		want := "request " + rec.ID + " is still open (" + c.line + "): factory free status --task " + rec.ID
+		if out, err := try(t, s, "x"); err != nil || strings.Count(out, "is still open") != 1 || !strings.Contains(out, want) {
 			t.Errorf("%s: %v\n%s", name, err, out)
 		}
 	}
@@ -110,11 +120,14 @@ func TestOtherRequestsNeverBlockBeyondTheTable(t *testing.T) {
 		t.Errorf("rows missing or truncated: %v\n%s", err, out)
 	}
 	s = fixture(t, "")
+	want := "2 more open requests: `factory journal tickets`\n" // spec N3: at most 3 open lines, newest first
 	for i := 0; i < 5; i++ {
-		staged(t, s, "comparison", "launched", time.Hour)
+		if rec, _ := staged(t, s, "comparison", "launched", time.Hour); i >= 2 {
+			want = "request " + rec.ID + " is still open (running): factory free status --task " + rec.ID + "\n" + want
+		}
 	}
 	out, err := try(t, s, "x")
-	if err != nil || strings.Count(out, "is still open") != 3 || !strings.Contains(out, "2 more open requests") {
+	if err != nil || strings.Count(out, "is still open") != 3 || !strings.Contains(out, want) {
 		t.Errorf("five open: %v\n%s", err, out)
 	}
 }

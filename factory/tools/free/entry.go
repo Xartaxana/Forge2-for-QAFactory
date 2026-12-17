@@ -65,8 +65,8 @@ func otherState(s local.Store, m *maker, id string) (refuse error, line string) 
 		return fmt.Errorf("free: request %s is running on this stand; wait for it: `factory free wait --task %s --cap 600`; to stop it, answer stop at its next question", id, id), ""
 	case state == "waiting":
 		door := "factory free " + continueDoor(rs, "run") + " --task " + id // answers in: the door `ask` prints
-		if open, err := waitingOpen(s, rec, rs); err == nil && len(open) > 0 {
-			door = "factory free said --task " + id + " --question " + strconv.Itoa(open[0])
+		if nums, err := waitingOpen(s, rec, rs); err == nil && len(nums) > 0 {
+			door = "factory free said --task " + id + " --question " + strconv.Itoa(nums[0])
 		}
 		return fmt.Errorf("free: request %s waits for the person's answer: `%s`, or end it: `factory free resume --task %s --choice stop`", id, door, id), ""
 	}
