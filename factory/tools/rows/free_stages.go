@@ -42,15 +42,25 @@ func freeRowProblem(row freeRow, seen map[string]bool, allowed []string, first b
 		return "exit must be one gate id"
 	case row.GroupsMax != nil && *row.GroupsMax < 1:
 		return "groups_max must be an integer >= 1"
-	case first && (row.TestPage == nil || strings.TrimSpace(*row.TestPage) == "" || strings.ContainsAny(*row.TestPage, " \t\r\n")):
-		return "the first row needs test_page: the craft page a plan holds when the request tests a product"
-	case !first && row.TestPage != nil:
-		return "test_page belongs to the first row only"
+	}
+	if why := testPageRowProblem(row, first); why != "" {
+		return why
 	}
 	for _, word := range row.RunsOn {
 		if !identifier.MatchString(word) || !slices.Contains(allowed, word) {
 			return fmt.Sprintf("route word %q is outside the first row's list", word)
 		}
+	}
+	return ""
+}
+
+// testPageRowProblem holds the two test_page cases of freeRowProblem (first row needs it, later rows must not); split out for go-crap.
+func testPageRowProblem(row freeRow, first bool) string {
+	switch {
+	case first && (row.TestPage == nil || strings.TrimSpace(*row.TestPage) == "" || strings.ContainsAny(*row.TestPage, " \t\r\n")):
+		return "the first row needs test_page: the craft page a plan holds when the request tests a product"
+	case !first && row.TestPage != nil:
+		return "test_page belongs to the first row only"
 	}
 	return ""
 }
