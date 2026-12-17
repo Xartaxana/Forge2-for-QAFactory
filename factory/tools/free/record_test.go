@@ -91,7 +91,7 @@ func TestShippedIndex(t *testing.T) {
 	if err != nil || ixErr != nil {
 		t.Fatal(err, ixErr)
 	}
-	b, _ := os.ReadFile(filepath.Join(rec.Dir, "index.md"))
+	b := okv(os.ReadFile(filepath.Join(rec.Dir, "index.md")))
 	actions, pages, _ := strings.Cut(string(b), "\n# Pages")
 	gives := 0
 	for _, a := range ix.Actions {
@@ -101,7 +101,7 @@ func TestShippedIndex(t *testing.T) {
 	}
 	for _, p := range ix.Pages {
 		name, _ := pagescheck.PagePath(p.File)
-		if src, _ := os.ReadFile(filepath.Join(pkgRoot, name)); pagescheck.OutcomeParagraph(string(src)) != "" {
+		if src := okv(os.ReadFile(filepath.Join(pkgRoot, name))); pagescheck.OutcomeParagraph(string(src)) != "" {
 			gives++
 		}
 		if !strings.Contains(pages, "\n- "+p.ID+": ") {
@@ -122,7 +122,7 @@ func TestOpenRefusesWorkOutsideProject(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 	for _, dir := range []string{s.Work, filepath.Join(s.Project, ".light-factory")} {
-		if entries, _ := os.ReadDir(dir); len(entries) != 0 {
+		if entries := okv(os.ReadDir(dir)); len(entries) != 0 {
 			t.Errorf("%s written: %v", dir, entries)
 		}
 	}
@@ -141,7 +141,7 @@ func TestOpenRefusesBadRequests(t *testing.T) {
 	if _, err := Open(s, Request{ID: "big", Text: strings.Repeat("x", maxRecord+1)}); err == nil || !strings.Contains(err.Error(), "shorten") {
 		t.Errorf("oversize: %v", err)
 	}
-	if entries, _ := os.ReadDir(s.Work); len(entries) != 0 {
+	if entries := okv(os.ReadDir(s.Work)); len(entries) != 0 {
 		t.Errorf("written: %v", entries)
 	}
 	if _, err := Open(s, Request{ID: "edge", Text: strings.Repeat("x", maxRecord)}); err != nil {
