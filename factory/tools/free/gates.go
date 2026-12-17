@@ -47,6 +47,8 @@ type Plan struct {
 	ExecutorPages         []string
 	Knowledge             []string
 	KnowledgeOK           bool
+	// TestsProduct is the planner's answer whether the request tests a product; OK is false when the field is absent, null or not a boolean.
+	TestsProduct, TestsProductOK bool
 }
 
 type Action struct {
@@ -167,6 +169,7 @@ func readPlan(root, record string) (Plan, string) {
 	mustList(hasExec, m["executor_pages"], "`executor_pages`")
 	pl.ExecutorPages, _ = strs(m["executor_pages"])
 	pl.Knowledge, pl.KnowledgeOK = strs(m["knowledge"])
+	pl.TestsProduct, pl.TestsProductOK = m["tests_product"].(bool)
 	return pl, ""
 }
 
@@ -225,7 +228,29 @@ func doubtProblems(d *Doubt, routes []string) (out []string) {
 	return out
 }
 
-// checkPlan is T1, checks (1)-(17) of A 2 after the plan was read; (1) is
+// testingProblems are (19)-(21): the planner's answer whether the request tests a product, and on true and a route with checkers
+// the table's test page with the executor and in a checker group (W-630LOQ); the answer's meaning is the planner's (W-598LOQ).
+// Two groups are (14).
+func testingProblems(p Plan, page string, grouped bool) []string {
+	switch {
+	case !grouped:
+		return nil
+	case !p.TestsProductOK:
+		return []string{"`tests_product` must be true or false: does the request ask to test or check a product"}
+	case !p.TestsProduct:
+		return nil
+	}
+	var out []string
+	if !slices.Contains(p.ExecutorPages, page) {
+		out = append(out, fmt.Sprintf("`tests_product` is true: page %s goes in `executor_pages`", pyq(page)))
+	}
+	if !slices.ContainsFunc(p.Checks, func(c Check) bool { return slices.Contains(c.Pages, page) }) {
+		out = append(out, fmt.Sprintf("`tests_product` is true: page %s goes among the pages of one checker in `checks`", pyq(page)))
+	}
+	return out
+}
+
+// checkPlan is T1, checks (1)-(17) and (19)-(21) of A 2 after the plan was read; (1) is
 // readPlan's. answerBig is readRecord's problem when answer.md was over the
 // bound, else "": it is named only where (5) applies, so a stray big file on
 // another route is no dead end. Expected texts are stages.py's at fd35e9c.
@@ -242,6 +267,7 @@ func checkPlan(p Plan, answer []byte, answerBig string, index []string, table []
 	out = append(out, pageProblems(p, index)...)
 	out = append(out, checkerProblems(p, index, max)...)
 	out = append(out, doubtProblems(p.Doubt, routes)...)
+	out = append(out, testingProblems(p, table[0].TestPage, known && grouped[p.Route])...)
 	for _, pg := range p.ExecutorPages {
 		if !slices.Contains(index, pg) {
 			out = append(out, fmt.Sprintf("`executor_pages` names page %s, which is not in the index", pyq(pg)))

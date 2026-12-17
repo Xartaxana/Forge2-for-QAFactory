@@ -78,6 +78,9 @@ func newRunner(s local.Store, rec Record, claimID string) (*runner, error) {
 	for _, p := range ix.Pages {
 		r.index = append(r.index, p.ID)
 	}
+	if why := rows.TestPageProblem(r.table, r.index); why != "" {
+		return nil, local.PackageDefect(why)
+	}
 	return r, nil
 }
 

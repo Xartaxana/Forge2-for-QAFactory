@@ -14,11 +14,12 @@ import (
 )
 
 // Expected from: A 3a (columns, absent forms), seam 5 and B-13 (groups_max >= 1: 0 and -1 refused), ruling 3(d) (a row with groups_max).
+// Expected from: the test_page column: W-630LOQ, spec 20261217-plan-test-field r2 (E1, E2, F6).
 func TestFreeStages(t *testing.T) {
 	row := func(id, extra string) string {
 		return `{"id":"` + id + `","label":"x","runs_on":["a","b"],"exit":"T1"` + extra + `}`
 	}
-	grouped, plain := row("one", `,"groups_max":2`), row("two", "")
+	grouped, plain := row("one", `,"groups_max":2,"test_page":"p"`), row("two", "")
 	for _, tc := range []struct{ name, body, want string }{
 		{"missing file", "", "free-stages.yaml"},
 		{"not JSON", "nope", "free-stages.yaml"},
@@ -26,7 +27,9 @@ func TestFreeStages(t *testing.T) {
 		{"empty label", `{"schema":"free-stages/1","rows":[` + strings.Replace(grouped, `"x"`, `""`, 1) + `]}`, "empty label"},
 		{"groups_max 0", `{"schema":"free-stages/1","rows":[` + strings.Replace(grouped, `2`, `0`, 1) + `]}`, "groups_max"},
 		{"groups_max -1", `{"schema":"free-stages/1","rows":[` + strings.Replace(grouped, `2`, `-1`, 1) + `]}`, "groups_max"},
-		{"no groups_max row", `{"schema":"free-stages/1","rows":[` + plain + `]}`, "no row has groups_max"},
+		{"no groups_max row", `{"schema":"free-stages/1","rows":[` + strings.Replace(plain, `"exit"`, `"test_page":"p","exit"`, 1) + `]}`, "no row has groups_max"},
+		{"test_page absent on the first row", `{"schema":"free-stages/1","rows":[` + strings.Replace(grouped, `,"test_page":"p"`, "", 1) + `]}`, "the first row needs test_page"},
+		{"test_page on a later row", `{"schema":"free-stages/1","rows":[` + grouped + `,` + row("two", `,"test_page":"p"`) + `]}`, "belongs to the first row only"},
 		{"word outside the first row", `{"schema":"free-stages/1","rows":[` + grouped + `,` + strings.Replace(plain, `"b"`, `"c"`, 1) + `]}`, "outside the first row"},
 		{"absent groups_max is ungrouped", `{"schema":"free-stages/1","rows":[` + grouped + `,` + plain + `]}`, ""},
 	} {
@@ -45,7 +48,7 @@ func TestFreeStages(t *testing.T) {
 		}
 		got, err := FreeStages(r)
 		testpkg.Must(t, r.Close())
-		if tc.want == "" && (err != nil || len(got) != 2 || got[0].GroupsMax != 2 || got[1].GroupsMax != 0) ||
+		if tc.want == "" && (err != nil || len(got) != 2 || got[0].GroupsMax != 2 || got[0].TestPage != "p" || got[1].GroupsMax != 0) ||
 			tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
 			t.Errorf("%s: %+v %v", tc.name, got, err)
 		}

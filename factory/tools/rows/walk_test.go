@@ -140,6 +140,8 @@ var walkCases = []walkCase{
 	{name: "cases launch on a free stage", file: "launches", old: `"kind":"performer","stage":"free_check"`, replacement: `"kind":"cases","stage":"free_check"`, want: "takes only a performer launch"},
 	{name: "feed_first alone", file: "assignments", old: `"kind": "feed_next"`, replacement: `"kind": "feed_other"`, want: "feed_first and feed_next together"},
 	{name: "route word outside the first row", file: "free-stages", old: `"runs_on":["work_checked"],"exit":"T3"`, replacement: `"runs_on":["other"],"exit":"T3"`, want: "outside the first row", refused: true},
+	{name: "test page outside the index", file: "free-stages", old: `"test_page":"deep-look"`, replacement: `"test_page":"nope"`, want: "test_page nope is not a page"},
+	{name: "test page absent", file: "free-stages", old: `,"test_page":"deep-look"`, want: "needs test_page", refused: true},
 	{name: "no groups_max row", file: "free-stages", old: `,"groups_max":2`, want: "no row has groups_max", refused: true},
 	{name: "plan_form on a story stage", file: "stages", old: `"exit": []`, replacement: `"exit":["T1"]`, want: "free-form rule T1 is bound on a story stage"},
 	{name: "T2 in both tables", file: "stages", old: `"exit": []`, replacement: `"exit":["T2"]`, want: "exit T2 is bound in both tables"},
