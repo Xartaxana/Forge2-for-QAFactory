@@ -829,3 +829,29 @@ def test_probe_runs_before_register_and_a_failing_probe_refuses(world, monkeypat
     monkeypatch.setenv("FAKE_FAIL_PROBE", "1")
     code, out = world(run="r2")
     assert code == 2 and "host_adapter probe refused" in out and not (world.tmp / "copies" / "r2" / "free+factory").exists()
+
+
+# --- arm.py load_card refusals (CI crap repair W-626LOQ): each malformed project card is refused with its own text; tmp paths only.
+CARD = {"sources": [{"name": "app", "path": "/x"}], "work": "app", "copies_root": "c", "model": "m", "prompt_template": "p", "answers_dir": "a",
+        "stand": "none", "harness": ["h"], "leak_roots": ["/r"], "leak_phrases": ["ph"], "mcp_config": "m.json"}
+
+
+@pytest.mark.parametrize("edit, text", [
+    (lambda c: "- a\n- b\n", "not a map"), (lambda c: "a: [unclosed\n", "absent or not YAML"),
+    (lambda c: c | {"stand": 5}, "`stand` must be a map or `none`"),
+    (lambda c: c | {"sources": [{"name": "app"}]}, "`sources` must be a list of {name, path}"),
+    (lambda c: c | {"work": "nope"}, "`work` names no source"),
+    (lambda c: c | {"seed_target": "nope"}, "`seed_target` names no source"),
+    (lambda c: c | {"model": "unknown"}, "field `model` absent or unknown"),
+])
+def test_load_card_refusals(tmp_path, edit, text):
+    import yaml
+    body = edit(dict(CARD))
+    p = tmp_path / "project.yaml"
+    p.write_text(body if isinstance(body, str) else yaml.safe_dump(body))
+    with pytest.raises(arm.Refuse, match=re.escape(text)):
+        arm.load_card(str(p))
+    with pytest.raises(arm.Refuse, match="absent or not YAML"):
+        arm.load_card(str(tmp_path / "none.yaml"))
+    p.write_text(yaml.safe_dump(CARD))
+    assert arm.load_card(str(p))["stand"] == {"script": "none"}
