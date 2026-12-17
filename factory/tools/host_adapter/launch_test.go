@@ -353,7 +353,11 @@ func TestProbeConfirmsOnlyWithTheGrant(t *testing.T) {
 	if _, ok, why := Confirmed(s); ok || !strings.Contains(why, "no launch") {
 		t.Errorf("none confirmed: %s", why)
 	}
-	if _, err = run(t, s, "grant", "--answer", "grant"); err != nil {
+	// N7: the person's `none` stands; the one test row of the refusal, then the door she uses
+	if _, err = run(t, s, "grant", "--answer", "grant"); err == nil || !strings.Contains(err.Error(), "--replace") || !strings.Contains(err.Error(), "the person") {
+		t.Fatalf("a standing none was replaced without --replace: %v", err)
+	}
+	if _, err = run(t, s, "grant", "--answer", "grant", "--replace"); err != nil {
 		t.Fatal(err)
 	}
 	out, err = run(t, s, "probe")
@@ -368,7 +372,7 @@ func TestProbeConfirmsOnlyWithTheGrant(t *testing.T) {
 	// F11: a tool config stored absolute is not passed to the hello launch, which runs no tools
 	cfg := filepath.Join(t.TempDir(), "mcp.json")
 	testpkg.Must(t, os.WriteFile(cfg, []byte(`{"mcpServers":{"srv-a":{}}}`), 0o600))
-	if _, err = run(t, s, "grant", "--answer", "grant", "--tool-config", cfg); err != nil {
+	if _, err = run(t, s, "grant", "--answer", "grant", "--tool-config", cfg, "--replace"); err != nil {
 		t.Fatal(err)
 	}
 	before := testpkg.Ok(os.ReadFile(calls))(t)
@@ -545,19 +549,19 @@ func TestGrantFile(t *testing.T) {
 	// a person's config: servers read from it, a name that is not a word refused
 	cfg := filepath.Join(t.TempDir(), "c.json")
 	testpkg.Must(t, os.WriteFile(cfg, []byte(`{"mcpServers":{"srv-a":{}}}`), 0o600))
-	if _, err := run(t, s, "grant", "--answer", "grant", "--tool-config", cfg); err != nil {
+	if _, err := run(t, s, "grant", "--answer", "grant", "--tool-config", cfg, "--replace"); err != nil {
 		t.Fatal(err)
 	}
 	if g, _ := Grant(s); !slices.Equal(g.Servers, []string{"srv-a"}) || g.ToolConfig != cfg || len(g.ConfigSHA256) != 64 {
 		t.Errorf("config grant: %+v", g)
 	}
 	testpkg.Must(t, os.WriteFile(cfg, []byte(`{"mcpServers":{"a b":{}}}`), 0o600))
-	if _, err := run(t, s, "grant", "--answer", "grant", "--tool-config", cfg); err == nil {
-		t.Error("server name with a space")
+	if _, err := run(t, s, "grant", "--answer", "grant", "--tool-config", cfg, "--replace"); err == nil || strings.Contains(err.Error(), "a launch answer stands") {
+		t.Errorf("server name with a space: %v", err)
 	}
 	// F4: a recorded answer, `none` included, is asked no more (C-10)
 	for _, answer := range []string{"grant", "none"} {
-		if _, err := run(t, s, "grant", "--answer", answer); err != nil {
+		if _, err := run(t, s, "grant", "--answer", answer, "--replace"); err != nil {
 			t.Fatal(err)
 		}
 		if ask, err := GrantAsk(s); ask != "" || err != nil {

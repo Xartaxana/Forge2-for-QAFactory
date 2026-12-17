@@ -10,17 +10,30 @@ import (
 
 // Common holds the text shared by the craft index's consumers.
 type Common struct {
-	HowCheckedHead    string   `json:"how_checked_head"`
-	SelfCheckOpen     string   `json:"self_check_open"`
-	SelfCheckClose    string   `json:"self_check_close"`
-	CriticCriteria    []string `json:"critic_criteria"`
-	ReadWhenHead      string   `json:"read_when_head"`
-	CriticReadWhen    string   `json:"critic_read_when"`
-	Rule              string   `json:"rule"`
-	ManifestoGoal     string   `json:"manifesto_goal"`
-	PathLine          string   `json:"path_line"`
-	PathCollectSuffix string   `json:"path_collect_suffix"`
-	EntryLine         string   `json:"entry_line"`
+	HowCheckedHead    string      `json:"how_checked_head"`
+	SelfCheckOpen     string      `json:"self_check_open"`
+	SelfCheckClose    string      `json:"self_check_close"`
+	CriticCriteria    []string    `json:"critic_criteria"`
+	ReadWhenHead      string      `json:"read_when_head"`
+	CriticReadWhen    string      `json:"critic_read_when"`
+	Rule              string      `json:"rule"`
+	ManifestoGoal     string      `json:"manifesto_goal"`
+	PathLine          string      `json:"path_line"`
+	PathCollectSuffix string      `json:"path_collect_suffix"`
+	EntryLine         string      `json:"entry_line"`
+	CommandName       string      `json:"command_name"`
+	CommandAbout      string      `json:"command_about"`
+	CommandText       []string    `json:"command_text"`
+	CommandDefault    CommandForm `json:"command_default"`
+}
+
+// CommandForm is how a host shows the factory's command: the file's place, its head lines, the call the person
+// types. A host row and `command_default` share it, so one shape has one reader (entry command spec N1, N2).
+type CommandForm struct {
+	Place  string   `json:"place"`
+	Head   []string `json:"head"`
+	Call   string   `json:"call"`
+	Status string   `json:"status,omitempty"`
 }
 
 var pageHeading = regexp.MustCompile(`(?m)^## [^\r\n]+\r?$`)
