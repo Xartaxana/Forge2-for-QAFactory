@@ -19,3 +19,12 @@ All three defects: 3 of 3. Before this change on the same set-up: 2 of 3 (n7-11.
 - The main target's share is below "about half": executor 0.30-0.33 of its looks, checkers 0.00-0.17. The checkers follow the text's "start where the rows before you are thinnest": the main target was already the executor's largest. In n7-17 checker 2 gave the main target 0 looks with a reason (already shown by two testers).
 - No gate return and no debt in three runs: the form cost nothing extra in turns. Cost and time stay under the n7 marks (2.45 USD, 760 s), about 0.15 USD above n7-14..n7-16.
 - Three runs are a small sample: they show the list reaches every target and the accounts are honest enough to read; they do not prove a catch rate, and they say nothing about non-web scopes (route-set check not run, F7).
+
+## Planner alone on two autotest requests (owner's question 17.12.2026: what does the list hold for "write an autotest for this bug")
+
+Command: `planonly.py`'s `one()` (measure/runs/20261217-plan-test-field/planonly.py) on two requests, build 339b639c, stand reseeded. Cost 0.162 + 0.158 USD.
+
+- bugtest1 "Write an automated test for this bug: an older password reset link still resets the password after a newer link was requested. ...": route work_checked, tests_product true, executor deep-look, groups [deep-look, api-and-contract, test-design], [test-code, test-data]; targets: (main) forgot-password requested twice for one account; (ordinary) reset-password with the older token must be refused; the newer token works once, login new/old password as control; the test emails endpoint for reading both links.
+- c2b "Write an automated test that a locked account cannot sign in.": route work_checked, tests_product true, executor deep-look; targets: (main) sign-in of a locked account refused, no session; (ordinary) the lock trigger (5 wrong passwords); control: an unlocked account signs in; the private page stays closed after the refusal.
+
+Reading (Lead): for an autotest request the list becomes the parts of the scenario the test must cover (precondition, the check, a control, a support endpoint), not product areas. In bugtest1 the main target is the precondition, not the check the bug is about. The test's own qualities (fails on today's build, place in the suite, stability) are not targets: they stay with the test-code page and the checkers. Both plans answer tests_product true, so the executor writing a test also holds the deep-look page (variant 2's rule).
