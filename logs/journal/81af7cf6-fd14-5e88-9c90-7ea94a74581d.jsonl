@@ -409,3 +409,10 @@
 {"ts": "2026-12-17T03:05:09Z", "task": "t-10393LOQ", "event": "dispatch", "by": "lead", "note": "role:builder handle:ab95519cf7213554e node: L-489LOQ"}
 {"ts": "2026-12-17T03:05:09Z", "task": "t-10396LOQ", "event": "dispatch", "by": "lead", "note": "role:builder handle:ae7ac4a11e9dc25a4 node: L-489LOQ"}
 {"ts": "2026-12-17T03:05:09Z", "task": "t-10394LOQ", "event": "dispatch", "by": "lead", "note": "role:builder handle:a1b6123bc01334795 node: L-489LOQ"}
+{"ts": "2026-12-17T03:07:02Z", "task": "t-10396LOQ", "event": "return", "by": "lead", "note": "back at 64dced11: errcheck/cognitive/crap 0 for knowledge test, journal, rows; witness green, owns ok, cyr 0; batch critic after the other three"}
+{"ts": "2026-12-17T03:10:13Z", "task": "t-10394LOQ", "event": "return", "by": "lead", "note": "back at df6e92ed: free tests errcheck 0, staticcheck 0, universality 0; must/okv panic helpers; witness green, cyr 0; batch critic"}
+{"ts": "2026-12-17T03:15:14Z", "task": "t-10395LOQ", "event": "return", "by": "lead", "note": "back at 0de8cd69: host_adapter secrets/universality/errcheck/cognitive/crap 0 in owns; env_drop stem form; witness green, scan clean, cyr 0; batch critic"}
+{"ts": "2026-12-17T03:17:22Z", "task": "t-10393LOQ", "event": "return", "by": "lead", "note": "back at d551ae5c: free code crap/cognitive/dead/errcheck 0 in owns; windows cause found in stub_test.go (FREE_DATA backslashes in JSON), not in owns; CRLF golden noted; batch critic"}
+{"ts": "2026-12-17T03:19:15Z", "task": "t-10393LOQ", "event": "dispatch_skipped", "by": "lead", "note": "builder: two Windows fixes outside every repair owns (stub_test.go FREE_DATA ToSlash; .gitattributes LF for testdata md/json/txt), blocking CI green; on w/ci-int 508486f8"}
+{"ts": "2026-12-17T03:19:15Z", "task": "t-10393LOQ", "event": "prepare", "by": "lead", "note": "prepared: critic t-10393LOQ", "role": "critic", "dod": "`verdict per builder task; run go test and go_checks in a clone`"}
+{"ts": "2026-12-17T03:19:30Z", "task": "t-10393LOQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:ac1c93ac8f4585f5d node: L-489LOQ reviewed:508486f8"}
