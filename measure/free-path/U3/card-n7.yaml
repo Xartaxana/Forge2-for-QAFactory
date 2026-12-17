@@ -43,3 +43,4 @@ knowledge:
   - "The application's API is described in ../MyBooks/docs/openapi.json and its sign-in, account and token rules in ../MyBooks/docs/AUTH.md (source: MyBooks docs folder)."
   - "Test-support endpoints under /api/test/ answer only with the header x-test-secret equal to TEST_SECRET from .env; anything else gets a plain 404 (source: MyBooks src/lib/testSupport/guard.ts)."
   - "The stand's mail catcher is at MAILPIT_URL from .env; mails the application sends to test accounts land there (source: the stand's .env keys)."
+  - "playwright.config.ts sets the html reporter with no `open` option, so outside CI a run with a failure serves the report and waits until it is stopped; for command-line runs add `--reporter=line` or set CI=1 (source: test-automation-framework playwright.config.ts `reporter`, Playwright html reporter default open: on-failure)."
