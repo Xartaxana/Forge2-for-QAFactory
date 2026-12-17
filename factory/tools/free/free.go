@@ -78,12 +78,12 @@ func Run(s local.Store, args []string, out io.Writer) error {
 }
 
 // readRequestFile is the person's request: missing, empty and over the record read bound are refused.
-func readRequestFile(path string) (string, error) {
+func readRequestFile(path string) (text string, err error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return "", fmt.Errorf("free: the request file %s cannot be read: %v", path, err)
 	}
-	defer f.Close()
+	defer func() { err = errors.Join(err, f.Close()) }()
 	b, err := io.ReadAll(io.LimitReader(f, maxRecord+1))
 	switch {
 	case err != nil:
@@ -135,21 +135,28 @@ func start(s local.Store, a map[string]string, out io.Writer) error {
 		return err
 	}
 	if _, confirmed, _ := hostadapter.Confirmed(s); !confirmed {
-		road, word := agentRoad(s) // W-619LOQ: on `solo` the one agent does each brief itself, told plainly
-		why := "no confirmed launch"
-		if road == "solo" {
-			why = map[bool]string{true: "no", false: "unknown"}[word == "no"]
-		}
-		if err = appendRow(s, rec, Row{"kind": "road", "road": road, "why": why}, ""); err != nil {
-			return err
-		}
-		if road == "solo" {
-			fmt.Fprint(out, m.part("part_solo", "", map[string]string{"why": m.part("part_solo_"+why, "", nil)}))
-		}
-		fmt.Fprint(out, m.part("part_led_continue", "", map[string]string{"task_id": rec.ID}))
-		return m.err
+		return agentStart(s, out, m, rec)
 	}
 	return launched(s, out, m, rec)
+}
+
+// agentStart is start on a host with no confirmed launch: the road row `led` or `solo`, then the agent's way on; a helper
+// so start stays under the function bound (t-10393LOQ).
+func agentStart(s local.Store, out io.Writer, m *maker, rec Record) error {
+	road, word := agentRoad(s) // W-619LOQ: on `solo` the one agent does each brief itself, told plainly
+	why := "no confirmed launch"
+	if road == "solo" {
+		why = map[bool]string{true: "no", false: "unknown"}[word == "no"]
+	}
+	if err := appendRow(s, rec, Row{"kind": "road", "road": road, "why": why}, ""); err != nil {
+		return err
+	}
+	p := &printer{w: out}
+	if road == "solo" {
+		p.printf("%s", m.part("part_solo", "", map[string]string{"why": m.part("part_solo_"+why, "", nil)}))
+	}
+	p.printf("%s", m.part("part_led_continue", "", map[string]string{"task_id": rec.ID}))
+	return cmp.Or(p.err, m.err)
 }
 
 // freeRow is the one reader of the free row's printed instructions, checked once for the three lines every print uses.
@@ -168,19 +175,20 @@ func sayFront(s local.Store, out io.Writer, m *maker, rec Record, req journal.Re
 	if err != nil {
 		return err
 	}
+	p := &printer{w: out}
 	if !proven(s) {
-		fmt.Fprintln(out, front.HostUnproven)
+		p.printf("%s\n", front.HostUnproven)
 	}
-	fmt.Fprintln(out, front.Lines[rows.FreeLineNoFlow])
-	fmt.Fprintln(out, front.Lines[rows.FreeLineRefile])
-	fmt.Fprintln(out, front.Text)
-	fmt.Fprint(out, m.part("part_ticket", "", map[string]string{"ticket": req.Ticket, "by": req.TicketBy, "id": req.ID, "rec": rec.Rel}))
+	p.printf("%s\n", front.Lines[rows.FreeLineNoFlow])
+	p.printf("%s\n", front.Lines[rows.FreeLineRefile])
+	p.printf("%s\n", front.Text)
+	p.printf("%s", m.part("part_ticket", "", map[string]string{"ticket": req.Ticket, "by": req.TicketBy, "id": req.ID, "rec": rec.Rel}))
 	if ask, err := hostadapter.GrantAsk(s); err != nil {
-		fmt.Fprint(out, m.part("part_host_profile", "", map[string]string{"error": s.RedactText(err.Error())}))
+		p.printf("%s", m.part("part_host_profile", "", map[string]string{"error": s.RedactText(err.Error())}))
 	} else {
-		fmt.Fprint(out, ask)
+		p.printf("%s", ask)
 	}
-	return m.err
+	return cmp.Or(p.err, m.err)
 }
 
 // launched is the road `launched`: its row, the claim, then the one spawn. The claim is written before the
@@ -201,13 +209,15 @@ func launched(s local.Store, out io.Writer, m *maker, rec Record) error {
 	if err = spawn(s, rec, id); err != nil {
 		return err
 	}
-	fmt.Fprint(out, m.part("part_runner_started", "", map[string]string{"rec": rec.Rel}))
+	if _, err = fmt.Fprint(out, m.part("part_runner_started", "", map[string]string{"rec": rec.Rel})); err != nil {
+		return err
+	}
 	return m.err
 }
 
 // spawn is the one spawn of the runner (start, and N4b's run and resume): this executable's `free run`, cwd the
 // project root, output to <record>/runner.log, released at once. The spawned runner carries --claim.
-func spawn(s local.Store, rec Record, claimID string) error {
+func spawn(s local.Store, rec Record, claimID string) (err error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
@@ -216,7 +226,7 @@ func spawn(s local.Store, rec Record, claimID string) error {
 	if err != nil {
 		return err
 	}
-	defer log.Close()
+	defer func() { err = errors.Join(err, log.Close()) }()
 	cmd := exec.Command(exe, "free", "run", "--task", rec.ID, "--claim", claimID)
 	cmd.Dir, cmd.Stdout, cmd.Stderr = s.Project, log, log
 	if err = cmd.Start(); err != nil {
@@ -241,7 +251,9 @@ func run(s local.Store, a map[string]string, out io.Writer) error {
 	}
 	can := func(rs []Row) error { return runnable(rs, rec.ID, time.Now(), s, rec) }
 	if g, ok := hostadapter.Grant(s); ok && can(rs) == nil && g.FileSHA256 != str(rs[lastKind(rs, "running")]["grant_sha256"]) {
-		fmt.Fprintf(out, "the grant changed since the last run: tools %s\n", strings.Join(g.Tools, ", "))
+		if _, err = fmt.Fprintf(out, "the grant changed since the last run: tools %s\n", strings.Join(g.Tools, ", ")); err != nil {
+			return err
+		}
 	}
 	id, err := claim(s, rec, "running", can, Row{})
 	if err != nil {
@@ -260,17 +272,18 @@ func launch(s local.Store, rec Record, id string, out io.Writer) error {
 		return err
 	}
 	m := &maker{items: items}
-	fmt.Fprint(out, m.part("part_runner_started", "", map[string]string{"rec": rec.Rel}), "watch it: factory free wait --task "+rec.ID+" --cap 600\n")
+	if _, err = fmt.Fprint(out, m.part("part_runner_started", "", map[string]string{"rec": rec.Rel}), "watch it: factory free wait --task "+rec.ID+" --cap 600\n"); err != nil {
+		return err
+	}
 	return m.err
 }
 
 // wait polls the rows, never writing (ruling 2), until an end, a door or the cap, then prints what status prints. A blocking
 // question beyond --seen returns at once, also mid-stage (NQ branch (a)); `waiting` returns at once through view.
 func wait(s local.Store, a map[string]string, out io.Writer) error {
-	n, err := strconv.Atoi(a["cap"])
-	seen, err2 := strconv.Atoi(cmp.Or(a["seen"], "0"))
-	if err != nil || n < 1 || n > 3600 || err2 != nil || seen < 0 {
-		return local.Usage("--cap is a number of seconds, 1 to 3600; --seen a question number", Usage)
+	n, seen, err := waitArgs(a)
+	if err != nil {
+		return err
 	}
 	rec, err := lookup(s, a["task"])
 	if err != nil {
@@ -289,6 +302,16 @@ func wait(s local.Store, a map[string]string, out io.Writer) error {
 	}
 }
 
+// waitArgs are wait's --cap and --seen as numbers; a helper so wait stays under the function bound (t-10393LOQ).
+func waitArgs(a map[string]string) (n, seen int, err error) {
+	n, err = strconv.Atoi(a["cap"])
+	seen, err2 := strconv.Atoi(cmp.Or(a["seen"], "0"))
+	if err != nil || n < 1 || n > 3600 || err2 != nil || seen < 0 {
+		return 0, 0, local.Usage("--cap is a number of seconds, 1 to 3600; --seen a question number", Usage)
+	}
+	return n, seen, nil
+}
+
 func status(s local.Store, a map[string]string, out io.Writer) error {
 	rec, err := lookup(s, a["task"])
 	if err != nil {
@@ -305,7 +328,9 @@ func ledContinue(s local.Store, rec Record, out io.Writer) error {
 		return err
 	}
 	m := &maker{items: items}
-	fmt.Fprint(out, m.part("part_led_continue", "", map[string]string{"task_id": rec.ID}))
+	if _, err = fmt.Fprint(out, m.part("part_led_continue", "", map[string]string{"task_id": rec.ID})); err != nil {
+		return err
+	}
 	return m.err
 }
 
@@ -339,7 +364,7 @@ func resume(s local.Store, a map[string]string, out io.Writer) error {
 	if i < 0 || kindOf(rs[i]) != "dead_end" && kindOf(rs[i]) != "waiting" {
 		return fmt.Errorf("free: the request is not at a dead end or waiting for an answer; see factory free status --task %s", rec.ID)
 	}
-	choice, stage, waiting := a["choice"], str(rs[i]["stage"]), kindOf(rs[i]) == "waiting"
+	choice := a["choice"]
 	offered, err := offeredAt(rs[i], choice, rec.ID)
 	if err != nil {
 		return err
@@ -347,12 +372,25 @@ func resume(s local.Store, a map[string]string, out io.Writer) error {
 	if !slices.Contains(offered, choice) {
 		return fmt.Errorf("free: --choice %q is not offered here; the offered ones are: %s", choice, strings.Join(offered, ", "))
 	}
+	return answerAt(s, rec, rs, i, choice, out)
+}
+
+// unattendedFirst is the `unattended` row a `without` on a waiting request writes first (ruling 8: from here nobody is asked);
+// it goes in the claim's own locked step, so a refused resume leaves none (F6).
+func unattendedFirst(waiting bool, choice, road, stage string) []Row {
+	if waiting && choice == "without" && knownRoad(road) {
+		return []Row{{"kind": "unattended", "stage": stage}}
+	}
+	return nil
+}
+
+// answerAt carries out the choice the state row i offered: resume's second half, a helper so resume stays under the
+// function bound (t-10393LOQ).
+func answerAt(s local.Store, rec Record, rs []Row, i int, choice string, out io.Writer) (err error) {
+	stage, waiting := str(rs[i]["stage"]), kindOf(rs[i]) == "waiting"
 	again := stillAt(i, rec.ID)
 	fields, road := Row{"choice": choice, "stage": stage}, lastRoad(rs)
-	var before []Row // ruling 8: from here nobody is asked; it goes in the claim's own locked step, so a refused resume leaves none (F6)
-	if waiting && choice == "without" && knownRoad(road) {
-		before = []Row{{"kind": "unattended", "stage": stage}}
-	}
+	before := unattendedFirst(waiting, choice, road, stage)
 	switch {
 	case road == "led" || road == "solo":
 		if choice == "stop" {

@@ -136,6 +136,26 @@ func beats(ctx context.Context, s local.Store, rec Record, claimID string) {
 type pos struct{ idx, group int }
 
 func (r *runner) stages(from pos) error {
+	if err := r.planBefore(from); err != nil {
+		return err
+	}
+	for i, st := range r.table {
+		if i < from.idx || i > 0 && !slices.Contains(st.RunsOn, r.plan.Route) {
+			continue
+		}
+		if err := r.stageGroups(i, st, from); err != nil {
+			return err
+		}
+	}
+	if err := r.saveOnce(); err != nil {
+		return err
+	}
+	return appendRow(r.s, r.rec, Row{"kind": "done", "debts": len(r.debts())}, r.claim)
+}
+
+// planBefore is the plan and the doubt saver for a runner that starts past T1; the helpers below keep stages under the
+// function bound (t-10393LOQ).
+func (r *runner) planBefore(from pos) error {
 	if from.idx > 0 && r.plan == nil {
 		if err := r.readPlan(); err != nil {
 			return err
@@ -146,39 +166,39 @@ func (r *runner) stages(from pos) error {
 			return err
 		}
 	}
-	for i, st := range r.table {
-		if i < from.idx || i > 0 && !slices.Contains(st.RunsOn, r.plan.Route) {
-			continue
-		}
-		var err error
-		if st.GroupsMax == 0 {
-			err = r.stage(st, 0)
-		}
-		for k := max(1, from.group*btoi(i == from.idx)); st.GroupsMax > 0 && k <= len(r.plan.Checks) && err == nil; k++ {
-			err = r.stage(st, k) // group k+1 only after group k's gate row
-		}
-		if err == nil && i == 0 {
-			if err = r.readPlan(); err == nil {
-				err = r.doubtOnce()
-			}
-		}
-		if err != nil {
-			return err
+	return nil
+}
+
+// stageGroups runs table row i: its one stage, or its groups from where the runner starts; after T1 the plan is read and
+// the doubt saver runs.
+func (r *runner) stageGroups(i int, st rows.FreeStage, from pos) error {
+	var err error
+	if st.GroupsMax == 0 {
+		err = r.stage(st, 0)
+	}
+	for k := max(1, from.group*btoi(i == from.idx)); st.GroupsMax > 0 && k <= len(r.plan.Checks) && err == nil; k++ {
+		err = r.stage(st, k) // group k+1 only after group k's gate row
+	}
+	if err == nil && i == 0 {
+		if err = r.readPlan(); err == nil {
+			err = r.doubtOnce()
 		}
 	}
-	// P-NS5: a `saved` row records that the savers ran, so a takeover between them and `done` does not write a second
-	// collect path line (the knowledge tool refuses a duplicate row, collect does not refuse a second line)
-	if rs, err := readRows(r.s, r.rec); err != nil {
+	return err
+}
+
+// saveOnce runs the savers unless a `saved` row says they ran. P-NS5: a `saved` row records that the savers ran, so a
+// takeover between them and `done` does not write a second collect path line (the knowledge tool refuses a duplicate
+// row, collect does not refuse a second line).
+func (r *runner) saveOnce() error {
+	rs, err := readRows(r.s, r.rec)
+	if err != nil || lastKind(rs, "saved") >= 0 {
 		return err
-	} else if lastKind(rs, "saved") < 0 {
-		if err = r.save(); err == nil {
-			err = appendRow(r.s, r.rec, Row{"kind": "saved"}, r.claim)
-		}
-		if err != nil {
-			return err
-		}
 	}
-	return appendRow(r.s, r.rec, Row{"kind": "done", "debts": len(r.debts())}, r.claim)
+	if err = r.save(); err == nil {
+		err = appendRow(r.s, r.rec, Row{"kind": "saved"}, r.claim)
+	}
+	return err
 }
 
 // doubtOnce runs the doubt saver once per T1 pass: a `doubted` row after T1's last gate row says it ran, so a takeover
@@ -290,20 +310,9 @@ func (r *runner) takeover(rs []Row) (pos, error) {
 // only <record>/runner.log (spawn), so the person's question said only "stopped" (re-review 3 D2). Only the last 4096 bytes are read,
 // the last nonblank line is cut at 300 characters, and it passes through the store's redaction like other record text.
 func (r *runner) runnerWords() (string, error) {
-	file, line := r.rec.Rel+"/runner.log", ""
-	if f, err := os.Open(filepath.Join(r.rec.Dir, "runner.log")); err == nil {
-		defer f.Close()
-		if st, err := f.Stat(); err == nil {
-			buf := make([]byte, min(st.Size(), 4096))
-			n, _ := f.ReadAt(buf, st.Size()-int64(len(buf)))
-			for _, l := range slices.Backward(strings.Split(string(buf[:n]), "\n")) {
-				if line = strings.TrimSpace(l); line != "" {
-					break
-				}
-			}
-		}
-	}
-	if line == "" {
+	file := r.rec.Rel + "/runner.log"
+	line, err := logTail(filepath.Join(r.rec.Dir, "runner.log"))
+	if err != nil || line == "" { // a log that cannot be read says as much as none
 		return r.render("part_why_lost_nolog", "", map[string]string{"file": file})
 	}
 	line = r.s.RedactText(line) // before the cut: a secret straddling character 300 would reach the cutter half-redacted
@@ -311,6 +320,29 @@ func (r *runner) runnerWords() (string, error) {
 		line = string(rs[:300]) + "..."
 	}
 	return r.render("part_why_lost_log", "", map[string]string{"file": file, "line": line})
+}
+
+// logTail is the last nonblank line of the log's last 4096 bytes ("" for none).
+func logTail(path string) (line string, err error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer func() { err = errors.Join(err, f.Close()) }()
+	st, err := f.Stat()
+	if err != nil {
+		return "", err
+	}
+	buf := make([]byte, min(st.Size(), 4096))
+	if _, err = f.ReadAt(buf, st.Size()-int64(len(buf))); err != nil {
+		return "", err
+	}
+	for _, l := range slices.Backward(strings.Split(string(buf), "\n")) {
+		if line = strings.TrimSpace(l); line != "" {
+			break
+		}
+	}
+	return line, nil
 }
 
 // afterGate is the position after the last gate row: the next group of a checker stage, else the next stage.
@@ -356,21 +388,27 @@ func (r *runner) afterDeadEnd(rs []Row, de, mine Row) (pos, error) {
 		r.once = "part_why_retry"
 		return pos{i, k}, r.fresh(k)
 	case "without":
-		if err = errors.Join(r.fresh(k), r.readPlan()); err != nil || k < 1 {
-			return pos{}, errors.Join(err, errors.New("free: only a checker is gone without"))
-		}
-		unchecked, err := r.render("part_unchecked", r.table[len(r.table)-1].ID, nil)
-		if err != nil {
-			return pos{}, err
-		}
-		for p := range r.plan.Checks[k-1].Pages {
-			if err = writeSaid(r.s, r.rec, r.table, r.plan, k, p+1, unchecked); err != nil {
-				return pos{}, err
-			}
-		}
-		return pos{i, k + 1}, nil
+		return r.goneWithout(i, k)
 	}
 	return pos{}, errors.New("free: the claim over a dead end names no choice; nothing was launched")
+}
+
+// goneWithout names dead checker k's pages unchecked in its said file and goes on with the next group; a helper so
+// afterDeadEnd stays under the function bound (t-10393LOQ).
+func (r *runner) goneWithout(i, k int) (pos, error) {
+	if err := errors.Join(r.fresh(k), r.readPlan()); err != nil || k < 1 {
+		return pos{}, errors.Join(err, errors.New("free: only a checker is gone without"))
+	}
+	unchecked, err := r.render("part_unchecked", r.table[len(r.table)-1].ID, nil)
+	if err != nil {
+		return pos{}, err
+	}
+	for p := range r.plan.Checks[k-1].Pages {
+		if err = writeSaid(r.s, r.rec, r.table, r.plan, k, p+1, unchecked); err != nil {
+			return pos{}, err
+		}
+	}
+	return pos{i, k + 1}, nil
 }
 
 func (r *runner) readPlan() error {
@@ -383,7 +421,10 @@ func (r *runner) readPlan() error {
 }
 
 func (r *runner) debts() []Row {
-	rs, _ := readRows(r.s, r.rec)
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return nil // an unreadable rows file counts no debt, as it did before (t-10393LOQ)
+	}
 	return kindRows(rs, "debt")
 }
 
@@ -419,22 +460,7 @@ func (r *runner) stage(st rows.FreeStage, k int) error {
 		return r.handOut(st, k, text)
 	}
 	for {
-		var err error
-		if r.back { // the runner follows a `waiting` row: the stage's turns are done, its answer is next
-			r.back = false
-		} else {
-			r.returned = false
-			var res hostadapter.Result
-			if res, err = r.call(st, k, text, ""); err == nil && k > 0 {
-				err = r.feed(st, k, text, res)
-			}
-		}
-		if err == nil {
-			err = r.asked(st, k)
-		}
-		if err == nil {
-			err = r.gate(st, k) // a dead gate return counts like any launch; the retry's why stays part_why_retry until the gate row
-		}
+		err := r.pass(st, k, text)
 		d := new(dead)
 		if !errors.As(err, &d) {
 			if err == nil {
@@ -453,6 +479,28 @@ func (r *runner) stage(st rows.FreeStage, k int) error {
 			return err
 		}
 	}
+}
+
+// pass is one pass of a stage: its launch (none right after a `waiting` row), its answer turns, then its gate; a helper
+// so stage stays under the function bound (t-10393LOQ).
+func (r *runner) pass(st rows.FreeStage, k int, text string) error {
+	var err error
+	if r.back { // the runner follows a `waiting` row: the stage's turns are done, its answer is next
+		r.back = false
+	} else {
+		r.returned = false
+		var res hostadapter.Result
+		if res, err = r.call(st, k, text, ""); err == nil && k > 0 {
+			err = r.feed(st, k, text, res)
+		}
+	}
+	if err == nil {
+		err = r.asked(st, k)
+	}
+	if err == nil {
+		err = r.gate(st, k) // a dead gate return counts like any launch; the retry's why stays part_why_retry until the gate row
+	}
+	return err
 }
 
 func (r *runner) deadEnd(st rows.FreeStage, d *dead) error {
@@ -566,7 +614,21 @@ func (r *runner) gate(st rows.FreeStage, k int) error {
 	if err := appendRow(r.s, r.rec, Row{"kind": "gate", "stage": st.ID, "group": k, "problems": texts(form, know)}, r.claim); err != nil {
 		return err
 	}
-	if pred == pagescheck.PlanForm && len(form) > 0 {
+	if pred == pagescheck.PlanForm {
+		return r.planLeft(st, pred, form, know)
+	}
+	for _, p := range form {
+		if err := appendRow(r.s, r.rec, Row{"kind": "debt", "stage": st.ID, "group": k, "problem": p, "line": st.Label + ": " + p}, r.claim); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// planLeft is T1's leftovers after its gate row: form problems -> a dead end, else the plan read again and one
+// `knowledge_dropped` row per dropped id; a helper so gate stays under the function bound (t-10393LOQ).
+func (r *runner) planLeft(st rows.FreeStage, pred string, form []string, know []leftover) error {
+	if len(form) > 0 {
 		kind, slots := "part_why_form", map[string]string{"problems": strings.Join(form, "; ")}
 		if r.once != "" {
 			kind, slots = r.once, nil // the one launch a retry gave failed the form again (13.8)
@@ -577,19 +639,11 @@ func (r *runner) gate(st rows.FreeStage, k int) error {
 		}
 		return deadEnd(r.s, r.rec, r.claim, st, why, choicesFor(r.items, pred, st))
 	}
-	if pred == pagescheck.PlanForm {
-		if err := r.readPlan(); err != nil {
-			return err
-		}
-		for _, l := range know {
-			if err := appendRow(r.s, r.rec, Row{"kind": "knowledge_dropped", "what": l.what, "problem": l.problem}, r.claim); err != nil {
-				return err
-			}
-		}
-		return nil
+	if err := r.readPlan(); err != nil {
+		return err
 	}
-	for _, p := range form {
-		if err := appendRow(r.s, r.rec, Row{"kind": "debt", "stage": st.ID, "group": k, "problem": p, "line": st.Label + ": " + p}, r.claim); err != nil {
+	for _, l := range know {
+		if err := appendRow(r.s, r.rec, Row{"kind": "knowledge_dropped", "what": l.what, "problem": l.problem}, r.claim); err != nil {
 			return err
 		}
 	}
@@ -643,37 +697,7 @@ func (r *runner) led(st rows.FreeStage, why string) error {
 // call is one launch: the grant is read again, then stage_start, Call, the session row and the journal event.
 func (r *runner) call(st rows.FreeStage, k int, stdin, resume string) (hostadapter.Result, error) {
 	var res hostadapter.Result
-	launches, err := rows.ReadLaunches(r.s.Package)
-	if err != nil {
-		return res, err
-	}
-	lrow, ok := rows.FindLaunch(launches, "performer", st.ID)
-	if !ok {
-		return res, fmt.Errorf("launches.yaml: no performer row for %s", st.ID)
-	}
-	wall, tools := lrow.Wall, lrow.Tools
-	l, ok, why := hostadapter.Confirmed(r.s)
-	g, granted := hostadapter.Grant(r.s)
-	rs, err := readRows(r.s, r.rec)
-	if err != nil {
-		return res, err
-	}
-	// "changed" is decided by the grant file alone (F11): gone, other bytes, or present where none stood at the claim;
-	// any other failure of Confirmed (a harness upgrade, a new probe receipt) is named by Confirmed's own reason
-	stood := str(rs[lastKind(rs, "running")]["grant_sha256"])
-	switch {
-	case granted && g.FileSHA256 != stood || !granted && stood != "":
-		return res, r.led(st, "the grant changed after this run started")
-	case !ok:
-		return res, r.led(st, why)
-	}
-	n := attempt(rs, st, k)
-	l.Dir = r.s.Project
-	l, err = l.Granted(g, tools, []string{"FACTORY_KIND=performer", "FACTORY_STAGE=" + st.ID, "FACTORY_ATTEMPT=" + attemptEnv(st.ID, k, n)})
-	if errors.Is(err, hostadapter.ErrNotGranted) {
-		// the first row tool the grant lacks, the one Granted refused
-		return res, r.led(st, "tool "+tools[slices.IndexFunc(tools, func(t string) bool { return !slices.Contains(g.Tools, t) })]+" not granted")
-	}
+	l, n, wall, err := r.granted(st, k)
 	if err != nil {
 		return res, err
 	}
@@ -697,6 +721,44 @@ func (r *runner) call(st rows.FreeStage, k int, stdin, resume string) (hostadapt
 	}
 	r.lastSession, r.lastReply = res.Session, res.Reply
 	return res, appendRow(r.s, r.rec, Row{"kind": "stage_session", "stage": st.ID, "group": k, "session": res.Session, "cost": res.Cost, "duration_s": res.DurationS}, r.claim)
+}
+
+// granted is the stage's launch as the grant allows it, with the attempt number and the wall; a grant changed since the
+// claim, an unconfirmed launch or a tool not granted switches the road (led); a helper so call stays under the function
+// bound (t-10393LOQ).
+func (r *runner) granted(st rows.FreeStage, k int) (l hostadapter.Launch, n, wall int, err error) {
+	launches, err := rows.ReadLaunches(r.s.Package)
+	if err != nil {
+		return l, 0, 0, err
+	}
+	lrow, ok := rows.FindLaunch(launches, "performer", st.ID)
+	if !ok {
+		return l, 0, 0, fmt.Errorf("launches.yaml: no performer row for %s", st.ID)
+	}
+	wall, tools := lrow.Wall, lrow.Tools
+	l, ok, why := hostadapter.Confirmed(r.s)
+	g, granted := hostadapter.Grant(r.s)
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return l, 0, 0, err
+	}
+	// "changed" is decided by the grant file alone (F11): gone, other bytes, or present where none stood at the claim;
+	// any other failure of Confirmed (a harness upgrade, a new probe receipt) is named by Confirmed's own reason
+	stood := str(rs[lastKind(rs, "running")]["grant_sha256"])
+	switch {
+	case granted && g.FileSHA256 != stood || !granted && stood != "":
+		return l, 0, 0, r.led(st, "the grant changed after this run started")
+	case !ok:
+		return l, 0, 0, r.led(st, why)
+	}
+	n = attempt(rs, st, k)
+	l.Dir = r.s.Project
+	l, err = l.Granted(g, tools, []string{"FACTORY_KIND=performer", "FACTORY_STAGE=" + st.ID, "FACTORY_ATTEMPT=" + attemptEnv(st.ID, k, n)})
+	if errors.Is(err, hostadapter.ErrNotGranted) {
+		// the first row tool the grant lacks, the one Granted refused
+		return l, 0, 0, r.led(st, "tool "+tools[slices.IndexFunc(tools, func(t string) bool { return !slices.Contains(g.Tools, t) })]+" not granted")
+	}
+	return l, n, wall, err
 }
 
 // died records a launch counted dead and returns it as the *dead the stage loop reads.

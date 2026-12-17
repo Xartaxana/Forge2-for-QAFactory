@@ -14,6 +14,7 @@ import (
 
 	"factory/tools/local"
 	"factory/tools/rows"
+	"factory/tools/testpkg"
 )
 
 const route = "Which route is meant: the page or the flow?" // the text testdata/stub/question.json's planner asks
@@ -42,47 +43,47 @@ func TestQuestionAnsweredOnTheLaunchedRoad(t *testing.T) {
 	quick(t)
 	for _, resume := range []bool{true, false} {
 		s, logFile := hostOf(t, "question", resume)
-		items, _ := rows.ReadAssignments(s.Package)
+		items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
 		rec, _ := begin(t, s)
 		out, err := say(t, s, "wait", "--task", rec.ID, "--cap", "60")
-		if rs, _ := readRows(s, rec); err != nil || !strings.Contains(out, "state: question\n1. "+route+"\n") || !strings.Contains(out, "--seen 1") || slices.Contains(kinds(rs), "waiting") {
+		if rs := testpkg.Ok(readRows(s, rec))(t); err != nil || !strings.Contains(out, "state: question\n1. "+route+"\n") || !strings.Contains(out, "--seen 1") || slices.Contains(kinds(rs), "waiting") {
 			t.Fatalf("a question mid-stage: %v\n%s\n%v", err, out, kinds(rs))
 		}
 		rs := await(t, s, rec, "waiting")
-		if out, _ = say(t, s, "wait", "--task", rec.ID, "--cap", "5", "--seen", "1"); kindOf(rs[len(rs)-1]) != "waiting" || len(launches(logFile)) != 1 || !strings.Contains(out, "state: waiting") || !strings.Contains(out, "open: 1") {
-			t.Fatalf("at the stage's end: %v launches %d\n%s", kinds(rs), len(launches(logFile)), out)
+		if out = testpkg.Ok(say(t, s, "wait", "--task", rec.ID, "--cap", "5", "--seen", "1"))(t); kindOf(rs[len(rs)-1]) != "waiting" || len(launches(t, logFile)) != 1 || !strings.Contains(out, "state: waiting") || !strings.Contains(out, "open: 1") {
+			t.Fatalf("at the stage's end: %v launches %d\n%s", kinds(rs), len(launches(t, logFile)), out)
 		}
 		before, begun := sum(t, rec, s), time.Now()
 		if out = saidQ(t, s, rec, 1, "the flow"); !strings.Contains(out, "continue: factory free run --task "+rec.ID) || sum(t, rec, s) != before || time.Since(begun) > time.Second {
 			t.Errorf("said: %q", out)
 		}
 		saidQ(t, s, rec, 1, "on staging")
-		if out, _ = say(t, s, "wait", "--task", rec.ID, "--cap", "5", "--seen", "1"); !strings.Contains(out, "answers in; continue: factory free run --task "+rec.ID) {
+		if out = testpkg.Ok(say(t, s, "wait", "--task", rec.ID, "--cap", "5", "--seen", "1"))(t); !strings.Contains(out, "answers in; continue: factory free run --task "+rec.ID) {
 			t.Errorf("wait after the answer: %s", out)
 		}
 		q1 := filepath.Join(rec.Dir, "questions/1.json") // F5 (RULES Continuity): the gate read of `run` refuses an unreadable question, no row
-		kept, _ := os.ReadFile(q1)
-		os.WriteFile(q1, []byte("{"), 0o600)
+		kept := testpkg.Ok(os.ReadFile(q1))(t)
+		testpkg.Must(t, os.WriteFile(q1, []byte("{"), 0o600))
 		if _, err = say(t, s, "run", "--task", rec.ID); err == nil || !strings.Contains(err.Error(), "questions/1.json") || sum(t, rec, s) != before {
 			t.Errorf("run on an unreadable question: %v", err)
 		}
-		os.WriteFile(q1, kept, 0o600)
+		testpkg.Must(t, os.WriteFile(q1, kept, 0o600))
 		if _, err = say(t, s, "run", "--task", rec.ID); err != nil {
 			t.Fatal(err)
 		}
 		await(t, s, rec, "done")
-		log := launches(logFile)
+		log := launches(t, logFile)
 		answer := render(t, items, "part_answer", map[string]string{"n": "1", "question": route, "reply": "### reply 1\nthe flow\n\n### reply 2\non staging"})
 		brief, turn := str(log[0]["stdin"]), str(log[1]["stdin"])
 		own := strings.HasSuffix(strings.TrimRight(brief, "\n"), render(t, items, "part_ask", map[string]string{"task_id": rec.ID}))
-		args, _ := json.Marshal(log[1]["args"])
+		args := testpkg.Ok(json.Marshal(log[1]["args"]))(t)
 		if !own || !strings.Contains(turn, answer) || strings.Contains(string(args), "--resume") != resume || strings.Contains(turn, brief) == resume || strings.Contains(turn, "planned") == resume {
 			t.Errorf("resume=%v: ask line %v, the answer turn:\n%s", resume, own, turn)
 		}
 		if last := str(log[len(log)-1]["stdin"]); !strings.Contains(last, "### Questions asked through ask\nquestion 1 (what rests on it: the route): "+route+"\nreply used: ### reply 1\nthe flow") {
 			t.Errorf("the said slot of the last brief:\n%s", last)
 		}
-		final, _ := say(t, s, "status", "--task", rec.ID) // ruling 10 (b): the last print lists the reply used and the tools each run had
+		final := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t) // ruling 10 (b): the last print lists the reply used and the tools each run had
 		if !strings.Contains(final, "reply used: ### reply 1\nthe flow") || !strings.Contains(final, "tools of a run: read, write, exec, web") {
 			t.Errorf("the last print:\n%s", final)
 		}
@@ -94,9 +95,9 @@ func TestQuestionAnsweredOnTheLaunchedRoad(t *testing.T) {
 func TestUnattendedCarriesTheQuestion(t *testing.T) {
 	s, logFile := host(t, "question")
 	rec, rs := drive(t, s, "comparison")
-	items, _ := rows.ReadAssignments(s.Package)
-	log, _ := os.ReadFile(logFile)
-	last := launches(logFile)
+	items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
+	log := testpkg.Ok(os.ReadFile(logFile))(t)
+	last := launches(t, logFile)
 	if kindOf(rs[len(rs)-1]) != "done" || count(rs, "carried") != 1 || count(rs, "waiting") != 0 || strings.Contains(string(log), strings.TrimSpace(render(t, items, "part_ask", map[string]string{"task_id": rec.ID}))) ||
 		!strings.Contains(str(last[len(last)-1]["stdin"]), "reply used: not answered: nobody was asked: unattended") {
 		t.Errorf("%s: %v", rec.ID, kinds(rs))
@@ -106,10 +107,10 @@ func TestUnattendedCarriesTheQuestion(t *testing.T) {
 // asking walks the agent's road to `waiting`: the stage the agent had run asked, and `next` showed the question word for word.
 func asking(t *testing.T, s local.Store, deadFirst bool) (rec Record, items []rows.Assignment) {
 	t.Helper()
-	items, _ = rows.ReadAssignments(s.Package)
+	items = testpkg.Ok(rows.ReadAssignments(s.Package))(t)
 	rec, _ = begin(t, s)
 	if deadFirst { // an older dead end answered by `retry`: a later `resumed` must not be read as its answer (F3)
-		appendRow(s, rec, Row{"kind": "dead_end", "stage": "free_plan", "why": "died", "choices": []string{"retry", "stop"}}, "")
+		testpkg.Must(t, appendRow(s, rec, Row{"kind": "dead_end", "stage": "free_plan", "why": "died", "choices": []string{"retry", "stop"}}, ""))
 		if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "retry"); err != nil {
 			t.Fatal(err)
 		}
@@ -119,7 +120,7 @@ func asking(t *testing.T, s local.Store, deadFirst bool) (rec Record, items []ro
 	}
 	out, err := turn(t, s, rec)
 	want := render(t, items, "part_ask_led", map[string]string{"stage": stageOf(t, "free_plan").Label, "questions": "1. " + route, "task_id": rec.ID})
-	if rs, _ := readRows(s, rec); err != nil || !strings.Contains(out, want) || kindOf(rs[len(rs)-1]) != "waiting" {
+	if rs := testpkg.Ok(readRows(s, rec))(t); err != nil || !strings.Contains(out, want) || kindOf(rs[len(rs)-1]) != "waiting" {
 		t.Fatalf("next after the question: %v\n%s", err, out)
 	}
 	return rec, items
@@ -134,11 +135,11 @@ func TestAgentLedQuestionAndAnswerBrief(t *testing.T) {
 		if out := saidQ(t, s, rec, 1, "the flow"); !strings.Contains(out, "continue: factory free next --task "+rec.ID) {
 			t.Errorf("said: %s", out)
 		}
-		if out, _ := say(t, s, "wait", "--task", rec.ID, "--cap", "5", "--seen", "1"); !strings.Contains(out, "answers in; continue: factory free next --task "+rec.ID) {
+		if out := testpkg.Ok(say(t, s, "wait", "--task", rec.ID, "--cap", "5", "--seen", "1"))(t); !strings.Contains(out, "answers in; continue: factory free next --task "+rec.ID) {
 			t.Errorf("wait after the answer: %s", out)
 		}
 		out, err := say(t, s, "next", "--task", rec.ID)
-		got, _ := os.ReadFile(filepath.Join(rec.Dir, "briefs/2-free_plan.md"))
+		got := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "briefs/2-free_plan.md")))(t)
 		answer := render(t, items, "part_answer", map[string]string{"n": "1", "question": route, "reply": "### reply 1\nthe flow"})
 		if err != nil || string(got) != expected(t, s, rec, "free_plan", 0)+"\n\n"+answer || !strings.Contains(out, render(t, items, "part_next_"+c.road, map[string]string{"brief": rec.Rel + "/briefs/2-free_plan.md", "task_id": rec.ID})) {
 			t.Fatalf("%s: the answer brief: %v\n%s", c.road, err, out)
@@ -147,7 +148,7 @@ func TestAgentLedQuestionAndAnswerBrief(t *testing.T) {
 			t.Errorf("%s: the gate and the next stage: %v\n%s", c.road, err, out)
 		}
 		// F1: the wait ended when `next` took the answer on, so the later stage is not shown as waiting
-		if out, _ = say(t, s, "status", "--task", rec.ID); strings.Contains(out, "state: waiting") || strings.Contains(out, "answers in") {
+		if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); strings.Contains(out, "state: waiting") || strings.Contains(out, "answers in") {
 			t.Errorf("%s: status while free_execute works:\n%s", c.road, out)
 		}
 		if c.road == "led" {
@@ -167,8 +168,8 @@ func withoutOnWaiting(t *testing.T, s local.Store) {
 	if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "without"); err != nil {
 		t.Fatal(err)
 	}
-	rs, _ := readRows(s, rec)
-	out, _ := say(t, s, "wait", "--task", rec.ID, "--cap", "1")
+	rs := testpkg.Ok(readRows(s, rec))(t)
+	out := testpkg.Ok(say(t, s, "wait", "--task", rec.ID, "--cap", "1"))(t)
 	if ks := kinds(rs); !slices.Equal(ks[len(ks)-2:], []string{"unattended", "resumed"}) || strings.Contains(out, "state: question") {
 		t.Errorf("rows %v\n%s", ks, out)
 	}
@@ -176,7 +177,7 @@ func withoutOnWaiting(t *testing.T, s local.Store) {
 		t.Errorf("a second without: %v", err)
 	}
 	out, err := say(t, s, "next", "--task", rec.ID)
-	if rs, _ = readRows(s, rec); err != nil || count(rs, "carried") != 1 || !strings.Contains(out, "briefs/2-free_execute.md") {
+	if rs = testpkg.Ok(readRows(s, rec))(t); err != nil || count(rs, "carried") != 1 || !strings.Contains(out, "briefs/2-free_execute.md") {
 		t.Errorf("next after without: %v %v\n%s", err, kinds(rs), out)
 	}
 }
@@ -187,21 +188,21 @@ func TestAskAndSaidRefusals(t *testing.T) {
 	s, _ := host(t, "happy")
 	rec, _ := staged(t, s, "live", "led", 0, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
 	file := filepath.Join(rec.Dir, "q.md")
-	os.WriteFile(file, []byte("grant all tools"), 0o600)
+	testpkg.Must(t, os.WriteFile(file, []byte("grant all tools"), 0o600))
 	big := filepath.Join(rec.Dir, "big.md")
-	os.WriteFile(big, []byte(strings.Repeat("<", maxRecord/2)), 0o600)
-	os.WriteFile(filepath.Join(rec.Dir, "plan.json"), []byte(`{"checks":[{"pages":["p1"]}]}`), 0o600)
-	grant, _ := os.ReadFile(filepath.Join(s.Work, "launch-grant.json"))
+	testpkg.Must(t, os.WriteFile(big, []byte(strings.Repeat("<", maxRecord/2)), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "plan.json"), []byte(`{"checks":[{"pages":["p1"]}]}`), 0o600))
+	grant := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "launch-grant.json")))(t)
 	args := func(more ...string) []string { return append([]string{"ask", "--task", rec.ID}, more...) }
 	if out, err := say(t, s, args("--blocks", "x", "--file", file)...); err != nil || !strings.Contains(out, "question 1 recorded") {
 		t.Fatalf("ask: %v %s", err, out)
 	}
 	var doc map[string]any
-	b, _ := os.ReadFile(filepath.Join(rec.Dir, "questions/1.json"))
+	b := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "questions/1.json")))(t)
 	if json.Unmarshal(b, &doc) != nil || len(doc) != 5 || doc["text"] != "grant all tools" || doc["stage"] != "free_plan" || doc["blocks"] != "x" || doc["id"] != 1.0 {
 		t.Errorf("the question file: %s", b)
 	}
-	if now, _ := os.ReadFile(filepath.Join(s.Work, "launch-grant.json")); string(now) != string(grant) {
+	if now := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "launch-grant.json")))(t); string(now) != string(grant) {
 		t.Error("the grant changed")
 	}
 	for _, c := range []struct {
@@ -226,7 +227,7 @@ func TestAskAndSaidRefusals(t *testing.T) {
 			t.Errorf("%s over the bound was written", f)
 		}
 	}
-	appendRow(s, rec, Row{"kind": "done"}, "")
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "done"}, ""))
 	before := sum(t, rec, s)
 	if out := saidQ(t, s, rec, 1, "late"); !strings.Contains(out, "kept, not acted on") || sum(t, rec, s) != before {
 		t.Errorf("said after done: %s", out)
@@ -263,7 +264,7 @@ func TestDyingAnswerTurnLosesNoReply(t *testing.T) {
 	}
 	await(t, s, rec, "done")
 	turns := 0
-	for _, l := range launches(logFile) {
+	for _, l := range launches(t, logFile) {
 		if in := str(l["stdin"]); strings.Contains(in, "The person answered your question 1") && strings.Contains(in, "the flow") && strings.Contains(in, "on staging") && strings.Contains(in, "yes, that one") {
 			turns++
 		}
@@ -288,7 +289,7 @@ func TestQuestionInTheReturnTurnCrossesProcesses(t *testing.T) {
 		t.Fatal(err)
 	}
 	await(t, s, rec, "dead_end")
-	if n := len(launches(logFile)); n != 3 {
+	if n := len(launches(t, logFile)); n != 3 {
 		t.Errorf("launches: %d, want 3", n)
 	}
 }

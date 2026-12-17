@@ -233,10 +233,28 @@ func checkPlan(p Plan, answer []byte, answerBig string, index []string, table []
 	if len(table) == 0 {
 		return []string{"the free-stages table has no rows"}
 	}
-	var out []string
-	add := func(f string, a ...any) { out = append(out, fmt.Sprintf(f, a...)) }
 	routes := table[0].RunsOn
 	later, grouped, groupedWords, max := routeSets(table)
+	known := slices.Contains(routes, p.Route)
+	out := routeProblems(p, answer, answerBig, routes, known && later[p.Route])
+	out = append(out, p.Malformed...)
+	out = append(out, checksProblems(p, known, grouped[p.Route], groupedWords)...)
+	out = append(out, pageProblems(p, index)...)
+	out = append(out, checkerProblems(p, index, max)...)
+	out = append(out, doubtProblems(p.Doubt, routes)...)
+	for _, pg := range p.ExecutorPages {
+		if !slices.Contains(index, pg) {
+			out = append(out, fmt.Sprintf("`executor_pages` names page %s, which is not in the index", pyq(pg)))
+		}
+	}
+	return out
+}
+
+// routeProblems are (2)-(7): the plan's goal, route and route_why, the answer a plan-only route needs, the actions and
+// risks a later route needs; a helper so checkPlan stays under the function bound (t-10393LOQ).
+func routeProblems(p Plan, answer []byte, answerBig string, routes []string, onLater bool) []string {
+	var out []string
+	add := func(f string, a ...any) { out = append(out, fmt.Sprintf(f, a...)) }
 	known, r := slices.Contains(routes, p.Route), p.Route
 	if strings.TrimSpace(p.Goal) == "" {
 		add("`goal` is empty")
@@ -248,38 +266,38 @@ func checkPlan(p Plan, answer []byte, answerBig string, index []string, table []
 		add("`route_why` is empty")
 	}
 	switch {
-	case known && !later[r] && answerBig != "":
+	case known && !onLater && answerBig != "":
 		out = append(out, answerBig) // names the file from the project root, as every gate text does (N3)
-	case known && !later[r] && len(answer) == 0:
+	case known && !onLater && len(answer) == 0:
 		add("route %s needs the answer itself in `answer.md`", r)
 	}
-	if known && later[r] {
-		if len(p.Actions) == 0 {
-			add("route %s needs `actions`", r)
-		}
-		if !p.Risks {
-			add("`risks` is empty")
-		}
+	if onLater && len(p.Actions) == 0 {
+		add("route %s needs `actions`", r)
 	}
-	out = append(out, p.Malformed...)
-	if known && !grouped[r] && len(p.Checks) > 0 {
-		add("route %s has no `checks`; a result that needs a checker is route %s", r, strings.Join(groupedWords, " or "))
+	if onLater && !p.Risks {
+		add("`risks` is empty")
 	}
-	if known && grouped[r] && len(p.Checks) == 0 {
-		add("route %s needs `checks`: the independent checkers of the result", r)
+	return out
+}
+
+// checksProblems are (8)-(9): checks on a route that has no checker, none on a route that needs them.
+func checksProblems(p Plan, known, grouped bool, groupedWords []string) []string {
+	switch {
+	case known && !grouped && len(p.Checks) > 0:
+		return []string{fmt.Sprintf("route %s has no `checks`; a result that needs a checker is route %s", p.Route, strings.Join(groupedWords, " or "))}
+	case known && grouped && len(p.Checks) == 0:
+		return []string{fmt.Sprintf("route %s needs `checks`: the independent checkers of the result", p.Route)}
 	}
+	return nil
+}
+
+// pageProblems is (10): each action page the index does not hold.
+func pageProblems(p Plan, index []string) (out []string) {
 	for _, a := range p.Actions {
 		for _, pg := range a.Pages {
 			if !slices.Contains(index, pg) {
-				add("action %s names page %s, which is not in the index", a.ID, pyq(pg))
+				out = append(out, fmt.Sprintf("action %s names page %s, which is not in the index", a.ID, pyq(pg)))
 			}
-		}
-	}
-	out = append(out, checkerProblems(p, index, max)...)
-	out = append(out, doubtProblems(p.Doubt, routes)...)
-	for _, pg := range p.ExecutorPages {
-		if !slices.Contains(index, pg) {
-			add("`executor_pages` names page %s, which is not in the index", pyq(pg))
 		}
 	}
 	return out
@@ -290,7 +308,7 @@ func checkPlan(p Plan, answer []byte, answerBig string, index []string, table []
 type leftover struct{ what, problem string }
 
 // droppedKnowledge is T1's (18) one computation of the plan's knowledge ids the store's live rows do not hold; the runner
-// and `next` drop them, checkKnowledge renders their sentences. Joined to T1's problems by the runner; not a plan_form check.
+// and `next` drop them, texts renders their sentences. Joined to T1's problems by the runner; not a plan_form check.
 func droppedKnowledge(p Plan, live []string, indexEmpty bool) (out []leftover) {
 	if indexEmpty {
 		return nil
@@ -302,13 +320,6 @@ func droppedKnowledge(p Plan, live []string, indexEmpty bool) (out []leftover) {
 		if !slices.Contains(live, id) {
 			out = append(out, leftover{id, fmt.Sprintf("`knowledge` names %s, which is not a row of the knowledge index", pyq(id))})
 		}
-	}
-	return out
-}
-
-func checkKnowledge(p Plan, live []string, indexEmpty bool) (out []string) {
-	for _, l := range droppedKnowledge(p, live, indexEmpty) {
-		out = append(out, l.problem)
 	}
 	return out
 }
@@ -416,6 +427,18 @@ func gateSave(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 			add("defect file %s of `%s` is not a file here", pyq(f), name)
 		}
 	}
+	out = append(out, knowledgeRowProblems(doc, name)...)
+	if _, ok := doc["path"].([]any); !ok {
+		add("`path` of `%s` must be a list", name)
+	}
+	return out
+}
+
+// knowledgeRowProblems are T4's checks of each knowledge row: text and source, and an area, when present, not empty; a
+// helper so gateSave stays under the function bound (t-10393LOQ).
+func knowledgeRowProblems(doc map[string]any, name string) []string {
+	var out []string
+	add := func(f string, a ...any) { out = append(out, fmt.Sprintf(f, a...)) }
 	for _, k := range list(doc["knowledge"]) {
 		row := obj(k)
 		if strings.TrimSpace(str(row["text"])) == "" || strings.TrimSpace(str(row["source"])) == "" {
@@ -424,9 +447,6 @@ func gateSave(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 		if a, has := row["area"]; has && strings.TrimSpace(str(a)) == "" {
 			add("a knowledge row's `area` in `%s`, when present, is a non-empty string", name)
 		}
-	}
-	if _, ok := doc["path"].([]any); !ok {
-		add("`path` of `%s` must be a list", name)
 	}
 	return out
 }

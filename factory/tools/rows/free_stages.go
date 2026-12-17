@@ -26,6 +26,28 @@ type freeRow struct {
 	GroupsMax *int     `json:"groups_max"`
 }
 
+// freeRowProblem names what is wrong with one row, or "" (the first row's route words are the allowed list).
+func freeRowProblem(row freeRow, seen map[string]bool, allowed []string) string {
+	switch {
+	case !identifier.MatchString(row.ID) || seen[row.ID]:
+		return "invalid or repeated id"
+	case strings.TrimSpace(row.Label) == "":
+		return "empty label"
+	case len(row.RunsOn) == 0:
+		return "empty runs_on"
+	case strings.TrimSpace(row.Exit) == "" || strings.ContainsAny(row.Exit, " ,\t\r\n"):
+		return "exit must be one gate id"
+	case row.GroupsMax != nil && *row.GroupsMax < 1:
+		return "groups_max must be an integer >= 1"
+	}
+	for _, word := range row.RunsOn {
+		if !identifier.MatchString(word) || !slices.Contains(allowed, word) {
+			return fmt.Sprintf("route word %q is outside the first row's list", word)
+		}
+	}
+	return ""
+}
+
 // FreeStages is the one reader of free-stages.yaml; the runner and the walk
 // call it. A shipped package table: no size bound (B-12).
 func FreeStages(r *os.Root) ([]FreeStage, error) {
@@ -36,25 +58,8 @@ func FreeStages(r *os.Root) ([]FreeStage, error) {
 	var out []FreeStage
 	grouped, seen := false, map[string]bool{}
 	for i, row := range raw {
-		bad := func(why string) error {
-			return fmt.Errorf("free-stages.yaml (W-608LOQ): row %d (%s): %s", i+1, row.ID, why)
-		}
-		switch {
-		case !identifier.MatchString(row.ID) || seen[row.ID]:
-			return nil, bad("invalid or repeated id")
-		case strings.TrimSpace(row.Label) == "":
-			return nil, bad("empty label")
-		case len(row.RunsOn) == 0:
-			return nil, bad("empty runs_on")
-		case strings.TrimSpace(row.Exit) == "" || strings.ContainsAny(row.Exit, " ,\t\r\n"):
-			return nil, bad("exit must be one gate id")
-		case row.GroupsMax != nil && *row.GroupsMax < 1:
-			return nil, bad("groups_max must be an integer >= 1")
-		}
-		for _, word := range row.RunsOn {
-			if !identifier.MatchString(word) || !slices.Contains(raw[0].RunsOn, word) {
-				return nil, bad(fmt.Sprintf("route word %q is outside the first row's list", word))
-			}
+		if why := freeRowProblem(row, seen, raw[0].RunsOn); why != "" {
+			return nil, fmt.Errorf("free-stages.yaml (W-608LOQ): row %d (%s): %s", i+1, row.ID, why)
 		}
 		stage := FreeStage{ID: row.ID, Label: row.Label, RunsOn: row.RunsOn, Exit: row.Exit}
 		if row.GroupsMax != nil {

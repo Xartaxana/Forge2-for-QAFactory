@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"factory/tools/testpkg"
 )
 
 // Expected from: A 3a (columns, absent forms), seam 5 and B-13 (groups_max >= 1: 0 and -1 refused), ruling 3(d) (a row with groups_max).
@@ -42,7 +44,7 @@ func TestFreeStages(t *testing.T) {
 			t.Fatal(err)
 		}
 		got, err := FreeStages(r)
-		r.Close()
+		testpkg.Must(t, r.Close())
 		if tc.want == "" && (err != nil || len(got) != 2 || got[0].GroupsMax != 2 || got[1].GroupsMax != 0) ||
 			tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
 			t.Errorf("%s: %+v %v", tc.name, got, err)
@@ -56,7 +58,7 @@ func TestShippedFreeStages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer r.Close()
+	defer func() { testpkg.Must(t, r.Close()) }()
 	got, err := FreeStages(r)
 	if err != nil || len(got) != 4 || got[2].GroupsMax != 2 {
 		t.Fatal(got, err)

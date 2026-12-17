@@ -10,6 +10,7 @@ import (
 
 	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
+	"factory/tools/testpkg"
 )
 
 // fixture makes a project (in a subfolder app/ of its repo, B-11) with its work root; pkg "" is the shipped package.
@@ -91,7 +92,7 @@ func TestShippedIndex(t *testing.T) {
 	if err != nil || ixErr != nil {
 		t.Fatal(err, ixErr)
 	}
-	b, _ := os.ReadFile(filepath.Join(rec.Dir, "index.md"))
+	b := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "index.md")))(t)
 	actions, pages, _ := strings.Cut(string(b), "\n# Pages")
 	gives := 0
 	for _, a := range ix.Actions {
@@ -101,7 +102,7 @@ func TestShippedIndex(t *testing.T) {
 	}
 	for _, p := range ix.Pages {
 		name, _ := pagescheck.PagePath(p.File)
-		if src, _ := os.ReadFile(filepath.Join(pkgRoot, name)); pagescheck.OutcomeParagraph(string(src)) != "" {
+		if src := testpkg.Ok(os.ReadFile(filepath.Join(pkgRoot, name)))(t); pagescheck.OutcomeParagraph(string(src)) != "" {
 			gives++
 		}
 		if !strings.Contains(pages, "\n- "+p.ID+": ") {
@@ -122,7 +123,7 @@ func TestOpenRefusesWorkOutsideProject(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 	for _, dir := range []string{s.Work, filepath.Join(s.Project, ".light-factory")} {
-		if entries, _ := os.ReadDir(dir); len(entries) != 0 {
+		if entries := testpkg.Ok(os.ReadDir(dir))(t); len(entries) != 0 {
 			t.Errorf("%s written: %v", dir, entries)
 		}
 	}
@@ -141,7 +142,7 @@ func TestOpenRefusesBadRequests(t *testing.T) {
 	if _, err := Open(s, Request{ID: "big", Text: strings.Repeat("x", maxRecord+1)}); err == nil || !strings.Contains(err.Error(), "shorten") {
 		t.Errorf("oversize: %v", err)
 	}
-	if entries, _ := os.ReadDir(s.Work); len(entries) != 0 {
+	if entries := testpkg.Ok(os.ReadDir(s.Work))(t); len(entries) != 0 {
 		t.Errorf("written: %v", entries)
 	}
 	if _, err := Open(s, Request{ID: "edge", Text: strings.Repeat("x", maxRecord)}); err != nil {

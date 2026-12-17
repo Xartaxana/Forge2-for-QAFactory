@@ -201,13 +201,17 @@ func (w *WalkResult) walkFree(free []FreeStage, plan []Stage, rules []pagescheck
 		case storyExit[f.Exit]:
 			w.miss("%s: exit %s is bound in both tables", f.ID, f.Exit)
 		}
-		if _, found := FindAssignment(briefs, "performer", f.ID); !found {
-			w.miss("assignments.yaml: missing performer for %s", f.ID)
-		}
-		_, first := FindAssignment(briefs, "feed_first", f.ID)
-		_, next := FindAssignment(briefs, "feed_next", f.ID)
-		if first != next || first && f.GroupsMax == 0 {
-			w.miss("assignments.yaml: %s needs feed_first and feed_next together, on a stage with groups_max", f.ID)
-		}
+		w.walkFreeBriefs(f, briefs)
+	}
+}
+
+func (w *WalkResult) walkFreeBriefs(f FreeStage, briefs []Assignment) {
+	if _, found := FindAssignment(briefs, "performer", f.ID); !found {
+		w.miss("assignments.yaml: missing performer for %s", f.ID)
+	}
+	_, first := FindAssignment(briefs, "feed_first", f.ID)
+	_, next := FindAssignment(briefs, "feed_next", f.ID)
+	if first != next || first && f.GroupsMax == 0 {
+		w.miss("assignments.yaml: %s needs feed_first and feed_next together, on a stage with groups_max", f.ID)
 	}
 }

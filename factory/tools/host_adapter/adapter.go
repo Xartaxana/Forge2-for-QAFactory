@@ -32,35 +32,46 @@ const Usage = "host_adapter list | probe [--profile <id>] | probe_state | regist
 // is the one parser of the shape: Run calls it first (t-10294PGG I2). The
 // no-profile form of probe and register reads the receipt, which stays in Run.
 func CheckArgs(args []string) error {
-	bad := func(problem string) error { return local.Usage(problem, Usage) }
 	if len(args) == 0 {
-		return bad("expected list, probe, probe_state, register or grant")
+		return usage("expected list, probe, probe_state, register or grant")
 	}
 	switch args[0] {
 	case "list", "probe_state":
 		if len(args) != 1 {
-			return bad(args[0] + " takes no arguments")
+			return usage(args[0] + " takes no arguments")
 		}
 	case "probe":
 		return checkProfile(args[1:])
 	case "grant":
-		// Offered tokens only: a free word never passes (P13); a tool config goes with `grant` alone.
-		if len(args) < 3 || args[1] != "--answer" || args[2] != "grant" && args[2] != "none" {
-			return bad("--answer takes grant or none")
-		}
-		if len(args) == 3 || args[2] == "grant" && len(args) == 5 && args[3] == "--tool-config" && args[4] != "" {
-			return nil
-		}
-		return bad("expected --answer grant|none [--tool-config <path>] (a tool config goes with grant)")
+		return checkGrant(args)
 	case "register":
-		if len(args) == 1 || (args[1] != "--print" && args[1] != "--write") {
-			return bad("expected --print or --write")
-		}
-		if args[1] == "--print" {
-			return checkProfile(args[2:])
-		}
+		return checkRegister(args)
 	default:
-		return bad("unknown host_adapter command")
+		return usage("unknown host_adapter command")
+	}
+	return nil
+}
+
+// usage is every shape refusal of CheckArgs: the problem, then the command's form.
+func usage(problem string) error { return local.Usage(problem, Usage) }
+
+// checkGrant: offered tokens only, a free word never passes (P13); a tool config goes with `grant` alone.
+func checkGrant(args []string) error {
+	if len(args) < 3 || args[1] != "--answer" || args[2] != "grant" && args[2] != "none" {
+		return usage("--answer takes grant or none")
+	}
+	if len(args) == 3 || args[2] == "grant" && len(args) == 5 && args[3] == "--tool-config" && args[4] != "" {
+		return nil
+	}
+	return usage("expected --answer grant|none [--tool-config <path>] (a tool config goes with grant)")
+}
+
+func checkRegister(args []string) error {
+	if len(args) == 1 || (args[1] != "--print" && args[1] != "--write") {
+		return usage("expected --print or --write")
+	}
+	if args[1] == "--print" {
+		return checkProfile(args[2:])
 	}
 	return nil
 }
@@ -69,7 +80,7 @@ func checkProfile(args []string) error {
 	if len(args) == 0 || len(args) == 2 && args[0] == "--profile" && validID.MatchString(args[1]) {
 		return nil
 	}
-	return local.Usage("expected --profile <id>", Usage)
+	return usage("expected --profile <id>")
 }
 
 // notShipped is a profile id with no shipped file; it still reads as os.ErrNotExist.
@@ -151,19 +162,28 @@ func load(s local.Store, id string) (profile, string, error) {
 		}
 		return p, "", local.PackageDefect(hostFile(id) + ": not a profile")
 	}
-	if p.ID != id || p.Origin != "shipped" || len(p.Names) == 0 || p.RegistrationPlace == "" || p.RegistrationForm == "" || p.EntryPlace == "" || p.SessionSource != "provided" {
-		return p, "", local.PackageDefect(hostFile(id) + ": missing or invalid required field")
-	}
-	if err = p.Launch.valid(); err != nil {
-		return p, "", local.PackageDefect(hostFile(id) + ": " + err.Error())
-	}
-	if p.Subagents == "" {
-		p.Subagents = "unknown" // the default (AR-1): a host that says nothing has not confirmed it
-	} else if !slices.Contains(subagentWords, p.Subagents) {
-		return p, "", local.PackageDefect(hostFile(id) + ": subagents must be one of yes|no|unknown")
+	if err = p.check(id); err != nil {
+		return p, "", err
 	}
 	sum := sha256.Sum256(data)
 	return p, hex.EncodeToString(sum[:]), nil
+}
+
+// check is a decoded profile's shape, its first defect named with its file; an absent subagents word
+// becomes the default `unknown` (AR-1): a host that says nothing has not confirmed it.
+func (p *profile) check(id string) error {
+	if p.ID != id || p.Origin != "shipped" || len(p.Names) == 0 || p.RegistrationPlace == "" || p.RegistrationForm == "" || p.EntryPlace == "" || p.SessionSource != "provided" {
+		return local.PackageDefect(hostFile(id) + ": missing or invalid required field")
+	}
+	if err := p.Launch.valid(); err != nil {
+		return local.PackageDefect(hostFile(id) + ": " + err.Error())
+	}
+	if p.Subagents == "" {
+		p.Subagents = "unknown"
+	} else if !slices.Contains(subagentWords, p.Subagents) {
+		return local.PackageDefect(hostFile(id) + ": subagents must be one of yes|no|unknown")
+	}
+	return nil
 }
 
 // readHost reads a profile through the package root: a link or a directory is refused (E4),
@@ -422,8 +442,8 @@ func probeLaunch(s local.Store, p profile, hash string) (*launchReceipt, string,
 		if err != nil {
 			return nil, "", err
 		}
-		r, shown, _ := no("no grant from the person")
-		return r, ask + shown, nil
+		r, shown, err := no("no grant from the person")
+		return r, ask + shown, err
 	}
 	if g.Answer != "grant" {
 		return no("the person chose no launch")

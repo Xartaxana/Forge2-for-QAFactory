@@ -188,7 +188,7 @@ func freeToolWords(pkg string) (tools []string, err error) {
 	if err != nil {
 		return nil, err
 	}
-	defer root.Close()
+	defer func() { err = errors.Join(err, root.Close()) }()
 	stages, err := rows.FreeStages(root)
 	if err != nil {
 		return nil, local.PackageDefect(err.Error())

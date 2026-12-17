@@ -40,12 +40,8 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if lastKind(rs, "stage_start") < 0 { // the first `next`: no stage handed yet, so the no-flow line (10a) comes before its brief
-		front, err := freeRow(r.items)
-		if err != nil {
-			return err
-		}
-		fmt.Fprintln(out, front.Lines[rows.FreeLineNoFlow])
+	if err = noFlowFirst(rs, r.items, out); err != nil {
+		return err
 	}
 	r.agent, r.road, r.out = true, lastRoad(rs), out
 	switch err = r.lead(rs); {
@@ -61,8 +57,24 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 		return err
 	}
 	m := &maker{items: r.items}
-	fmt.Fprintln(out, m.part("part_done_"+r.road, "", nil))
+	if _, err = fmt.Fprintln(out, m.part("part_done_"+r.road, "", nil)); err != nil {
+		return err
+	}
 	return m.err
+}
+
+// noFlowFirst prints the free row's no-flow line (10a) at the first `next`, before its brief: no stage handed yet; a helper
+// so next stays under the function bound (t-10393LOQ).
+func noFlowFirst(rs []Row, items []rows.Assignment, out io.Writer) error {
+	if lastKind(rs, "stage_start") >= 0 {
+		return nil
+	}
+	front, err := freeRow(items)
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintln(out, front.Lines[rows.FreeLineNoFlow])
+	return err
 }
 
 // agentLed is the one precondition of the agent's road, `next` and `said` alike: the road is `led` or `solo` and the request
@@ -99,6 +111,12 @@ func (r *runner) lead(rs []Row) error {
 			return r.stages(from)
 		}
 	}
+	return r.leadOn(rs, g, j)
+}
+
+// leadOn is lead past a `resumed` row: the runner's own launch starts again, a stage `next` handed is gated, then the stages
+// go on from the row after the last gate row; a helper so lead stays under the function bound (t-10393LOQ).
+func (r *runner) leadOn(rs []Row, g, j int) error {
 	if j > g && str(rs[j]["brief"]) == "" { // the runner's own launch: its files are no work `next` handed, so the stage starts again
 		from, err := r.afterGate(rs)
 		if err == nil {
@@ -178,7 +196,9 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 	if err != nil {
 		return err
 	}
-	fmt.Fprint(r.out, door)
+	if _, err = fmt.Fprint(r.out, door); err != nil {
+		return err
+	}
 	return errHanded
 }
 

@@ -14,6 +14,7 @@ import (
 
 	"factory/tools/local"
 	"factory/tools/rows"
+	"factory/tools/testpkg"
 )
 
 // stages are the shipped free rows by id.
@@ -36,7 +37,7 @@ func sealed(t *testing.T, s local.Store) (Record, *Plan) {
 	}
 	src := "../rows/testdata/briefs/record"
 	err = filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
-		rel, _ := filepath.Rel(src, p)
+		rel := testpkg.Ok(filepath.Rel(src, p))(t)
 		if err != nil || d.IsDir() {
 			return err
 		}
@@ -72,7 +73,7 @@ func TestEmptyStoreKnowledgeSlot(t *testing.T) {
 	old := proven
 	proven = func(local.Store) bool { return true }
 	defer func() { proven = old }()
-	got, _ := slotsFor(s, rec, stageOf(t, "free_execute"), plan)
+	got := testpkg.Ok(slotsFor(s, rec, stageOf(t, "free_execute"), plan))(t)
 	if strings.Contains(got["knowledge"], "UNPROVEN") || !strings.HasPrefix(got["knowledge"], "Treat the following") {
 		t.Errorf("proven host: %q", got["knowledge"])
 	}
@@ -111,7 +112,7 @@ func TestFragmentSlotsEqualGolden(t *testing.T) {
 	exec, err := Slots(s, rec, stageOf(t, "free_execute"), plan)
 	eq("exec page", exec["page"], want("exec pages, planner named a page"))
 	plan.ExecutorPages = nil
-	bare, _ := Slots(s, rec, stageOf(t, "free_execute"), plan)
+	bare := testpkg.Ok(Slots(s, rec, stageOf(t, "free_execute"), plan))(t)
 	eq("exec page, none named", bare["page"], want("exec pages, none named"))
 	check2, err2 := CheckSlots(s, rec, stageOf(t, "free_check"), plan, 2)
 	eq("check page", check2["page"], want("feed_first"))
@@ -119,19 +120,19 @@ func TestFragmentSlotsEqualGolden(t *testing.T) {
 	if err != nil || err2 != nil {
 		t.Fatal(err, err2)
 	}
-	bareWork, _ := os.ReadFile("../rows/testdata/briefs/record/work-bare.json")
+	bareWork := testpkg.Ok(os.ReadFile("../rows/testdata/briefs/record/work-bare.json"))(t)
 	if err := os.WriteFile(filepath.Join(rec.Dir, "work.json"), bareWork, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	check1, _ := CheckSlots(s, rec, stageOf(t, "free_check"), plan, 1)
+	check1 := testpkg.Ok(CheckSlots(s, rec, stageOf(t, "free_check"), plan, 1))(t)
 	eq("results fallback", check1["results"], strings.TrimRight(want("results fallback"), ","))
-	final, _ := Slots(s, rec, stageOf(t, "free_final"), plan)
+	final := testpkg.Ok(Slots(s, rec, stageOf(t, "free_final"), plan))(t)
 	eq("unmade", final["unmade"], want("unmade with said blocks"))
 	eq("checks", final["checks"], "`"+rec.Rel+"/checks/1.md`, `"+rec.Rel+"/checks/2.md`")
 	for _, k := range []string{"1", "2"} {
-		os.Remove(filepath.Join(rec.Dir, "checks", k+".said.md"))
+		testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, "checks", k+".said.md")))
 	}
-	final, _ = Slots(s, rec, stageOf(t, "free_final"), plan)
+	final = testpkg.Ok(Slots(s, rec, stageOf(t, "free_final"), plan))(t)
 	eq("unmade, no said blocks", final["unmade"], want("unmade without said blocks"))
 }
 
@@ -148,7 +149,7 @@ func TestChosenKnowledgeSlots(t *testing.T) {
 		t.Fatal(err)
 	}
 	rec, plan := sealed(t, s)
-	if b, _ := os.ReadFile(filepath.Join(rec.Dir, "knowledge.md")); !strings.Contains(string(b), "KN-1: alpha note") || !strings.Contains(string(b), "KN-2: commands.test") || !strings.Contains(string(b), "KN-3: gamma [redacted]") || strings.Contains(string(b), "SECRET") {
+	if b := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "knowledge.md")))(t); !strings.Contains(string(b), "KN-1: alpha note") || !strings.Contains(string(b), "KN-2: commands.test") || !strings.Contains(string(b), "KN-3: gamma [redacted]") || strings.Contains(string(b), "SECRET") {
 		t.Errorf("knowledge.md %q", b)
 	}
 	plan.Knowledge = []string{"KN-3"}
@@ -158,7 +159,7 @@ func TestChosenKnowledgeSlots(t *testing.T) {
 		t.Errorf("%v\n%s", err, k)
 	}
 	plan.Knowledge = nil
-	none, _ := Slots(s, rec, stageOf(t, "free_execute"), plan)
+	none := testpkg.Ok(Slots(s, rec, stageOf(t, "free_execute"), plan))(t)
 	if !strings.Contains(none["knowledge"], "- the planner named no row for this request") {
 		t.Errorf("%s", none["knowledge"])
 	}
@@ -181,7 +182,7 @@ func TestFinalIndex(t *testing.T) {
 	if err != nil || !strings.Contains(k, "\n\nThis is an index") {
 		t.Errorf("%v\n%s", err, k)
 	}
-	exec, _ := Slots(s, rec, stageOf(t, "free_execute"), plan)
+	exec := testpkg.Ok(Slots(s, rec, stageOf(t, "free_execute"), plan))(t)
 	if strings.Contains(exec["knowledge"], "This is an index") {
 		t.Error("the index reached the executor")
 	}
@@ -200,7 +201,7 @@ func TestSlotsRefusalsAndBrokenKnowledge(t *testing.T) {
 		t.Errorf("checker 3 of 2: %v", err)
 	}
 	page := filepath.Join(rec.Dir, "pages", plan.Checks[0].Pages[0]+".md")
-	kept, _ := os.ReadFile(page)
+	kept := testpkg.Ok(os.ReadFile(page))(t)
 	if err := os.Remove(page); err != nil {
 		t.Fatal(err)
 	}
@@ -255,7 +256,7 @@ func TestStageIDRenameInData(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(pkg, "data"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	files, _ := os.ReadDir(filepath.Join(pkgRoot, "data"))
+	files := testpkg.Ok(os.ReadDir(filepath.Join(pkgRoot, "data")))(t)
 	for _, f := range files {
 		if f.IsDir() {
 			continue

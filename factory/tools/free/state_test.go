@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"factory/tools/local"
+	"factory/tools/testpkg"
 )
 
 // Expected from: part B N4a tests (M3, N3, rulings 5 and 6): a takeover claim makes the old claim's appendRow
@@ -26,7 +27,7 @@ func TestClaimsAndRows(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rs, _ := readRows(s, rec); Stale(rs, time.Now()) || !Stale(rs, time.Now().Add(4*Heartbeat)) {
+	if rs := testpkg.Ok(readRows(s, rec))(t); Stale(rs, time.Now()) || !Stale(rs, time.Now().Add(4*Heartbeat)) {
 		t.Error("the claim row is the first beat: fresh now, stale after 3 beats")
 	}
 	b, err := claim(s, rec, "running", nil, Row{})
@@ -39,8 +40,8 @@ func TestClaimsAndRows(t *testing.T) {
 	if err = appendRow(s, rec, Row{"kind": "gate"}, ""); err != nil {
 		t.Errorf("claim \"\" is never checked: %v", err)
 	}
-	writeRow(s, rec, Row{"kind": "beat", "claim": a}) // a late beat of the lost runner
-	rs, _ := readRows(s, rec)
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "beat", "claim": a})) // a late beat of the lost runner
+	rs := testpkg.Ok(readRows(s, rec))(t)
 	if len(rs) != 4 || Stale(rs, time.Now()) || !Stale(rs, time.Now().Add(4*Heartbeat)) {
 		t.Errorf("the lost claim's beat kept the new claim fresh: %d rows", len(rs))
 	}
@@ -100,8 +101,8 @@ func TestWriteSaid(t *testing.T) {
 		t.Fatal(err)
 	}
 	table := shipped(t)
-	os.Remove(rec.Dir + "/checks/1.said.md")
-	os.Remove(rec.Dir + "/checks/2.said.md")
+	testpkg.Must(t, os.Remove(rec.Dir+"/checks/1.said.md"))
+	testpkg.Must(t, os.Remove(rec.Dir+"/checks/2.said.md"))
 	for _, c := range []struct {
 		page  int
 		reply string
@@ -110,13 +111,13 @@ func TestWriteSaid(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if got, _ := os.ReadFile(rec.Dir + "/checks/1.said.md"); string(got) != string(want) {
+	if got := testpkg.Ok(os.ReadFile(rec.Dir + "/checks/1.said.md"))(t); string(got) != string(want) {
 		t.Errorf("said file:\n%s", got)
 	}
 	if err := writeSaid(s, rec, table, plan, 2, 2, " "); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := os.ReadFile(rec.Dir + "/checks/2.said.md"); string(got) != "### Checker 2 after page errors\n\n(no reply)\n" {
+	if got := testpkg.Ok(os.ReadFile(rec.Dir + "/checks/2.said.md"))(t); string(got) != "### Checker 2 after page errors\n\n(no reply)\n" {
 		t.Errorf("no reply: %q", got)
 	}
 }
@@ -127,12 +128,16 @@ func TestWritersAroundClaim(t *testing.T) {
 	s := fixture(t, "")
 	s.Wait = time.Minute
 	rec, plan := sealed(t, s)
-	in, release := make(chan struct{}), make(chan struct{})
-	go claim(s, rec, "running", func([]Row) error { close(in); <-release; return nil }, Row{})
+	in, release, claimed := make(chan struct{}), make(chan struct{}), make(chan error, 1)
+	go func() {
+		_, err := claim(s, rec, "running", func([]Row) error { close(in); <-release; return nil }, Row{})
+		claimed <- err
+	}()
+	table := shipped(t) // read here: its t.Fatal must not run on a goroutine the test does not own
 	<-in
 	appended, said := make(chan error, 1), make(chan error, 1)
 	go func() { appended <- appendRow(s, rec, Row{"kind": "gate"}, "") }()
-	go func() { said <- writeSaid(s, rec, shipped(t), plan, 1, 1, "x") }()
+	go func() { said <- writeSaid(s, rec, table, plan, 1, 1, "x") }()
 	select {
 	case err := <-said:
 		if err != nil {
@@ -142,14 +147,15 @@ func TestWritersAroundClaim(t *testing.T) {
 		t.Error("writeSaid waited for claim")
 	}
 	select {
-	case <-appended:
-		t.Error("appendRow ran while claim was inside")
+	case err := <-appended:
+		t.Errorf("appendRow ran while claim was inside: %v", err)
 	case <-time.After(200 * time.Millisecond):
 	}
 	close(release)
+	testpkg.Must(t, <-claimed)
 	select {
 	case err := <-appended:
-		if rs, _ := readRows(s, rec); err != nil || !slices.Equal(kinds(rs), []string{"running", "gate"}) {
+		if rs := testpkg.Ok(readRows(s, rec))(t); err != nil || !slices.Equal(kinds(rs), []string{"running", "gate"}) {
 			t.Errorf("rows after claim: %v %v", kinds(rs), err)
 		}
 	case <-time.After(time.Second):
@@ -165,15 +171,15 @@ func TestBeatsSurviveABusyLock(t *testing.T) {
 	defer func(h time.Duration) { Heartbeat = h }(Heartbeat)
 	Heartbeat = 30 * time.Millisecond
 	rec := Record{ID: "t1", name: "free/t1"}
-	id, _ := claim(s, rec, "running", nil, Row{})
+	id := testpkg.Ok(claim(s, rec, "running", nil, Row{}))(t)
 	ctx, stop := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { beats(ctx, s, rec, id); close(done) }()
-	s.Locked(rec.lock(), func() error { time.Sleep(400 * time.Millisecond); return nil }) // every tick meanwhile is ErrBusy
+	testpkg.Must(t, s.Locked(rec.lock(), func() error { time.Sleep(400 * time.Millisecond); return nil })) // every tick meanwhile is ErrBusy
 	time.Sleep(300 * time.Millisecond)
 	stop()
 	<-done
-	if rs, _ := readRows(s, rec); count(rs, "beat") == 0 {
+	if rs := testpkg.Ok(readRows(s, rec))(t); count(rs, "beat") == 0 {
 		t.Errorf("no beat after the lock was free: %v", kinds(rs))
 	}
 }
@@ -183,18 +189,18 @@ func TestBeatsSurviveABusyLock(t *testing.T) {
 func TestSaidBlocksFollowTheHeaderRow(t *testing.T) {
 	s, _ := host(t, "happy")
 	file := s.Package + "/data/assignments.yaml"
-	b, _ := os.ReadFile(file)
+	b := testpkg.Ok(os.ReadFile(file))(t)
 	if !strings.Contains(string(b), "### Checker %(id)s after page") {
 		t.Fatal("the header row moved")
 	}
-	os.WriteFile(file, []byte(strings.Replace(string(b), "### Checker %(id)s after page", "### Checker %(id)s, after page", 1)), 0o600)
+	testpkg.Must(t, os.WriteFile(file, []byte(strings.Replace(string(b), "### Checker %(id)s after page", "### Checker %(id)s, after page", 1)), 0o600))
 	rec, plan := sealed(t, s)
 	for page, reply := range []string{"first", "second"} {
 		if err := writeSaid(s, rec, shipped(t), plan, 1, page+1, reply); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if got, _ := os.ReadFile(rec.Dir + "/checks/1.said.md"); strings.Count(string(got), ", after page") != 2 || !strings.Contains(string(got), "first") || !strings.Contains(string(got), "second") {
+	if got := testpkg.Ok(os.ReadFile(rec.Dir + "/checks/1.said.md"))(t); strings.Count(string(got), ", after page") != 2 || !strings.Contains(string(got), "first") || !strings.Contains(string(got), "second") {
 		t.Errorf("said file:\n%s", got)
 	}
 }
@@ -203,8 +209,8 @@ func TestSaidBlocksFollowTheHeaderRow(t *testing.T) {
 // another folder, and a work root outside the project, are refused by `run` in the words `start` uses.
 func TestLookupRefusesLikeOpen(t *testing.T) {
 	s := fixture(t, "")
-	os.MkdirAll(s.Work+"/free/x/y", 0o755)
-	os.WriteFile(s.Work+"/free/x/y/stages.jsonl", []byte("{\"kind\":\"start\"}\n"), 0o600)
+	testpkg.Must(t, os.MkdirAll(s.Work+"/free/x/y", 0o755))
+	testpkg.Must(t, os.WriteFile(s.Work+"/free/x/y/stages.jsonl", []byte("{\"kind\":\"start\"}\n"), 0o600))
 	out := s
 	out.Work = t.TempDir()
 	for _, c := range []struct {
@@ -219,12 +225,12 @@ func TestLookupRefusesLikeOpen(t *testing.T) {
 	}
 	// part B Common (every new read states broken): a stages.jsonl line that is not a JSON object is refused by its
 	// line number, never skipped (a skip would make a later stage read fewer rows)
-	os.WriteFile(s.Work+"/free/x/stages.jsonl", []byte("{\"kind\":\"start\"}\n{\"kind\":\n"), 0o600)
+	testpkg.Must(t, os.WriteFile(s.Work+"/free/x/stages.jsonl", []byte("{\"kind\":\"start\"}\n{\"kind\":\n"), 0o600))
 	if rs, err := readRows(s, Record{ID: "x", name: "free/x"}); err == nil || !strings.Contains(err.Error(), "line 2") {
 		t.Errorf("broken line: %v %v", rs, err)
 	}
 	// part B Common (every new read states oversized): whole rows past the 1 MiB record bound are refused, not cut
-	os.WriteFile(s.Work+"/free/x/stages.jsonl", []byte(strings.Repeat("{\"kind\":\"beat\"}\n", maxRecord/16+1)), 0o600)
+	testpkg.Must(t, os.WriteFile(s.Work+"/free/x/stages.jsonl", []byte(strings.Repeat("{\"kind\":\"beat\"}\n", maxRecord/16+1)), 0o600))
 	if rs, err := readRows(s, Record{ID: "x", name: "free/x"}); err == nil {
 		t.Errorf("oversized rows file: %d rows read", len(rs))
 	}

@@ -55,26 +55,13 @@ func (r *runner) save() error {
 		if problem != "" {
 			return r.note("save", "save.json cannot be read after its gate, so nothing of it was saved: "+problem)
 		}
-		for _, k := range list(doc["knowledge"]) {
-			row := obj(k)
-			facts = append(facts, fact{str(row["text"]), strings.TrimSpace(str(row["source"])), strings.TrimSpace(str(row["area"]))})
-		}
+		facts = saveFacts(doc)
 		if steps, err = r.saveSteps(doc); err != nil {
 			return err
 		}
 	case worked:
-		// The work route has no save.json: its path is the plan's own actions (A 5 item 8).
-		for _, a := range r.plan.Actions {
-			steps = append(steps, collect.Step{Action: a.ID, Read: a.Pages})
-		}
-		doc, problem := readObject(r.s.Project, r.rec.Dir, "work.json")
-		if problem != "" {
-			if err = r.note("save", "work.json cannot be read after its gate, so its learned rows were not saved: "+problem); err != nil {
-				return err
-			}
-		}
-		for _, l := range list(doc["learned"]) {
-			facts = append(facts, fact{str(l), "executor report, task " + r.rec.ID, ""})
+		if facts, steps, err = r.workFacts(); err != nil {
+			return err
 		}
 	}
 	if err = r.knowledge(facts); err != nil {
@@ -86,9 +73,40 @@ func (r *runner) save() error {
 	return r.pathLine(steps)
 }
 
+// saveFacts are save.json's knowledge rows.
+func saveFacts(doc map[string]any) (facts []fact) {
+	for _, k := range list(doc["knowledge"]) {
+		row := obj(k)
+		facts = append(facts, fact{str(row["text"]), strings.TrimSpace(str(row["source"])), strings.TrimSpace(str(row["area"]))})
+	}
+	return facts
+}
+
+// workFacts are the work route's path and work.json's learned rows; a helper so save stays under the function bound
+// (t-10393LOQ).
+func (r *runner) workFacts() (facts []fact, steps []collect.Step, err error) {
+	// The work route has no save.json: its path is the plan's own actions (A 5 item 8).
+	for _, a := range r.plan.Actions {
+		steps = append(steps, collect.Step{Action: a.ID, Read: a.Pages})
+	}
+	doc, problem := readObject(r.s.Project, r.rec.Dir, "work.json")
+	if problem != "" {
+		if err = r.note("save", "work.json cannot be read after its gate, so its learned rows were not saved: "+problem); err != nil {
+			return nil, nil, err
+		}
+	}
+	for _, l := range list(doc["learned"]) {
+		facts = append(facts, fact{str(l), "executor report, task " + r.rec.ID, ""})
+	}
+	return facts, steps, nil
+}
+
 // story is the ticket of the request's `start` row, which the journal calls the story.
 func (r *runner) story() string {
-	rs, _ := readRows(r.s, r.rec)
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return "" // an unreadable rows file names no story, as it did before (t-10393LOQ)
+	}
 	if i := lastKind(rs, "start"); i >= 0 {
 		return str(rs[i]["ticket"])
 	}
@@ -144,40 +162,45 @@ func (r *runner) knowledge(facts []fact) error {
 		return r.reject(-1, "the knowledge store cannot be read: "+err.Error())
 	}
 	for i, f := range facts {
-		reason := ""
-		switch {
-		case strings.TrimSpace(f.text) == "":
-			reason = "no text"
-		case f.source == "":
-			reason = "no source"
-		case len(f.text) > maxKnowledge:
-			reason = fmt.Sprintf("text over %d bytes", maxKnowledge)
-		case r.s.Check(f.text) != nil || r.s.Check(f.source) != nil || r.s.Check(f.area) != nil:
-			reason = "a secret or text that is not valid"
-		case f.area != "" && !slices.Contains(areas, f.area):
-			reason = f.area + " is not an area of this project; areas are made at onboarding with the person"
-		case slices.Contains(liveText, f.text):
-			reason = "the same text is a live row of the knowledge store"
-		}
-		if reason != "" {
-			if err = r.reject(i, reason); err != nil {
-				return err
-			}
-			continue
-		}
-		id, err := knowledge.Add(r.s, knowledge.Entry{Text: f.text, Source: "found:" + f.source, By: "session", Applies: "all", Scope: "project", Area: f.area})
-		if err != nil {
-			if err = r.reject(i, "the knowledge store refused it: "+err.Error()); err != nil {
-				return err
-			}
-			continue
-		}
-		liveText = append(liveText, f.text)
-		if err = appendRow(r.s, r.rec, Row{"kind": "knowledge_written", "id": id}, r.claim); err != nil {
+		if liveText, err = r.writeFact(i, f, areas, liveText); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// writeFact writes fact i, or its `knowledge_not_written` row; the live texts come back with it once written. A helper so
+// knowledge stays under the function bound (t-10393LOQ).
+func (r *runner) writeFact(i int, f fact, areas, liveText []string) ([]string, error) {
+	if reason := r.factReason(f, areas, liveText); reason != "" {
+		return liveText, r.reject(i, reason)
+	}
+	id, err := knowledge.Add(r.s, knowledge.Entry{Text: f.text, Source: "found:" + f.source, By: "session", Applies: "all", Scope: "project", Area: f.area})
+	if err != nil {
+		return liveText, r.reject(i, "the knowledge store refused it: "+err.Error())
+	}
+	liveText = append(liveText, f.text)
+	return liveText, appendRow(r.s, r.rec, Row{"kind": "knowledge_written", "id": id}, r.claim)
+}
+
+// factReason is why a fact is not written ("" when it may be); a helper so knowledge stays under the function bound
+// (t-10393LOQ).
+func (r *runner) factReason(f fact, areas, liveText []string) string {
+	switch {
+	case strings.TrimSpace(f.text) == "":
+		return "no text"
+	case f.source == "":
+		return "no source"
+	case len(f.text) > maxKnowledge:
+		return fmt.Sprintf("text over %d bytes", maxKnowledge)
+	case r.s.Check(f.text) != nil || r.s.Check(f.source) != nil || r.s.Check(f.area) != nil:
+		return "a secret or text that is not valid"
+	case f.area != "" && !slices.Contains(areas, f.area):
+		return f.area + " is not an area of this project; areas are made at onboarding with the person"
+	case slices.Contains(liveText, f.text):
+		return "the same text is a live row of the knowledge store"
+	}
+	return ""
 }
 
 func (r *runner) reject(row int, reason string) error {
@@ -191,7 +214,7 @@ func (r *runner) reject(row int, reason string) error {
 // session has no row naming the request, so a rerun there writes a second line (droppable, re-review 2 gap (a)).
 // An unreadable journal is not skipped here, so PathEnd's note below names it.
 func (r *runner) pathLine(raw []collect.Step) error {
-	if done, _ := journal.Ended(r.s, r.rec.ID); done {
+	if done, err := journal.Ended(r.s, r.rec.ID); err == nil && done {
 		return nil
 	}
 	ix, err := pagescheck.ReadIndex(r.s.Package)
@@ -202,6 +225,25 @@ func (r *runner) pathLine(raw []collect.Step) error {
 	for _, c := range r.plan.Checks {
 		handed = append(handed, c.Pages...)
 	}
+	steps := pathSteps(raw, ix, handed)
+	if len(steps) == 0 {
+		return nil
+	}
+	story := r.story()
+	file, err := collect.Path(r.s, story, steps)
+	if err != nil {
+		return r.note("path", "collect refused the line: "+err.Error())
+	}
+	// collect's own CLI closes the request with path_end; the runner is the only writer of this line now (F6).
+	if _, err = journal.PathEnd(r.s, story, file, r.rec.ID); err != nil {
+		return r.note("path", "path end not recorded: "+err.Error())
+	}
+	return nil
+}
+
+// pathSteps are the raw steps as the path line takes them (pathLine's rule above), then the handed pages no step named as
+// one step more; a helper so pathLine stays under the function bound (t-10393LOQ).
+func pathSteps(raw []collect.Step, ix pagescheck.Index, handed []string) []collect.Step {
 	named := map[string]bool{}
 	var steps []collect.Step
 	for _, st := range raw {
@@ -226,19 +268,7 @@ func (r *runner) pathLine(raw []collect.Step) error {
 	if len(rest) > 0 {
 		steps = append(steps, collect.Step{Action: "other: across the request", Read: rest})
 	}
-	if len(steps) == 0 {
-		return nil
-	}
-	story := r.story()
-	file, err := collect.Path(r.s, story, steps)
-	if err != nil {
-		return r.note("path", "collect refused the line: "+err.Error())
-	}
-	// collect's own CLI closes the request with path_end; the runner is the only writer of this line now (F6).
-	if _, err = journal.PathEnd(r.s, story, file, r.rec.ID); err != nil {
-		return r.note("path", "path end not recorded: "+err.Error())
-	}
-	return nil
+	return steps
 }
 
 // doubt keeps the planner's unsure route for the builders through collect's writer, which masks and redacts

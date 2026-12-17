@@ -209,7 +209,10 @@ func claim(s local.Store, rec Record, kind string, pre func([]Row) error, fields
 }
 
 func at(r Row) time.Time {
-	t, _ := time.Parse(time.RFC3339Nano, str(r["at"]))
+	t, err := time.Parse(time.RFC3339Nano, str(r["at"]))
+	if err != nil {
+		return time.Time{} // a row with no time reads as the zero time, as Parse leaves it
+	}
 	return t
 }
 
@@ -334,6 +337,19 @@ func ended(s local.Store, stage string) bool {
 	return err == nil && pred == pagescheck.SaveForm
 }
 
+// printer writes a print line by line and keeps the first write error, so one check covers every line (errcheck -blank,
+// t-10393LOQ); after an error it writes nothing more.
+type printer struct {
+	w   io.Writer
+	err error
+}
+
+func (p *printer) printf(format string, a ...any) {
+	if p.err == nil {
+		_, p.err = fmt.Fprintf(p.w, format, a...)
+	}
+}
+
 // view is the one print of `wait` and `status`, read-only: the state, its door, the knowledge line once T1 passed, and at an end the
 // answer place, open questions, debts, what NS saved or refused and why, and the spend (B-16, P-NS1).
 func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
@@ -342,74 +358,75 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 		return err
 	}
 	word, door := where(rs, time.Now())
-	fmt.Fprintf(out, "state: %s\n", word)
+	p := &printer{w: out}
+	p.printf("state: %s\n", word)
 	m := &maker{items: items}
 	if door != "" {
-		fmt.Fprint(out, m.part(door, "", map[string]string{"task_id": rec.ID}))
+		p.printf("%s", m.part(door, "", map[string]string{"task_id": rec.ID}))
 	}
 	if road := lastRoad(rs); !knownRoad(road) {
-		fmt.Fprintf(out, "road %q is not known; see the record %s\n", road, rec.Rel)
+		p.printf("road %q is not known; see the record %s\n", road, rec.Rel)
 	}
-	fmt.Fprint(out, handed(s, rec, rs))
-	if err = questionsView(s, rec, rs, word, out); err != nil {
+	p.printf("%s", handed(s, rec, rs))
+	if err = questionsView(s, rec, rs, word, p); err != nil {
 		return err
 	}
 	if word != "done" && word != "dead_end" && word != "stopped" {
-		return m.err
+		return cmp.Or(p.err, m.err)
 	}
 	last := rs[lastKind(rs, stateKinds...)]
 	if q := str(last["question"]); q != "" {
-		fmt.Fprintln(out, q)
+		p.printf("%s\n", q)
 	} else if why := str(last["why"]); why != "" {
-		fmt.Fprintf(out, "why it stopped: %s\n", why)
+		p.printf("why it stopped: %s\n", why)
 	}
 	doc, _ := readObject(s.Project, rec.Dir, "save.json")
 	if a := str(doc["answer"]); a != "" {
-		fmt.Fprintf(out, "answer: %s\n", a)
+		p.printf("answer: %s\n", a)
 	}
 	for _, q := range list(doc["questions_open"]) {
-		fmt.Fprintf(out, "question open: %v\n", q)
+		p.printf("question open: %v\n", q)
 	}
-	fmt.Fprintf(out, "record: %s\n", rec.Rel)
-	endNotes(rs, out)
-	fmt.Fprint(out, timing(rs))
+	p.printf("record: %s\n", rec.Rel)
+	endNotes(rs, p)
+	p.printf("%s", timing(rs))
 	for _, r := range kindRows(rs, "running") { // ruling 10 (b): the tools each run had, so a widened grant is seen
 		t, _ := strs(r["grant_tools"])
-		fmt.Fprintf(out, "tools of a run: %s\n", cmp.Or(strings.Join(t, ", "), "none recorded"))
+		p.printf("tools of a run: %s\n", cmp.Or(strings.Join(t, ", "), "none recorded"))
 	}
 	if spend, err := journal.Spend(s, rec.ID); err == nil {
-		fmt.Fprintf(out, "spend: %s\n", spend)
+		p.printf("spend: %s\n", spend)
 	}
-	return m.err
+	return cmp.Or(p.err, m.err)
 }
 
 // endNotes are the end print's lines from the rows: debts, what the saver wrote or did not, and what was not saved.
-func endNotes(rs []Row, out io.Writer) {
+func endNotes(rs []Row, p *printer) {
 	var ids []string
 	for _, r := range rs {
 		switch kindOf(r) {
 		case "debt":
-			fmt.Fprintf(out, "debt: %s\n", str(r["line"]))
+			p.printf("debt: %s\n", str(r["line"]))
 		case "knowledge_written":
 			ids = append(ids, str(r["id"]))
 		case "knowledge_not_written":
-			fmt.Fprintf(out, "knowledge not written: %s\n", str(r["reason"]))
+			p.printf("knowledge not written: %s\n", str(r["reason"]))
 		case "save_note":
-			fmt.Fprintf(out, "not saved (%s): %s\n", str(r["what"]), str(r["reason"]))
+			p.printf("not saved (%s): %s\n", str(r["what"]), str(r["reason"]))
 		}
 	}
 	if len(ids) > 0 {
-		fmt.Fprintf(out, "knowledge written: %s (written by the factory, judge each: factory knowledge applicable)\n", strings.Join(ids, ", "))
+		p.printf("knowledge written: %s (written by the factory, judge each: factory knowledge applicable)\n", strings.Join(ids, ", "))
 	}
 }
 
 // questionsView prints every question with its reply, and for a `waiting` request the open ones or the way on (one source: waitingOpen).
-func questionsView(s local.Store, rec Record, rs []Row, word string, out io.Writer) error {
+func questionsView(s local.Store, rec Record, rs []Row, word string, p *printer) error {
 	qs, err := questionsOf(s, rec, rs)
 	if err != nil {
 		return err
 	}
-	fmt.Fprint(out, askedText(qs))
+	p.printf("%s", askedText(qs))
 	if word != "waiting" {
 		return nil
 	}
@@ -417,9 +434,9 @@ func questionsView(s local.Store, rec Record, rs []Row, word string, out io.Writ
 	switch {
 	case err != nil:
 	case len(open) > 0:
-		fmt.Fprintf(out, "open: %s; answer: factory free said --task %s --question <n>, or go on without: factory free resume --task %s --choice without\n", numList(open), rec.ID, rec.ID)
+		p.printf("open: %s; answer: factory free said --task %s --question <n>, or go on without: factory free resume --task %s --choice without\n", numList(open), rec.ID, rec.ID)
 	default:
-		fmt.Fprintf(out, "answers in; continue: factory free %s --task %s\n", continueDoor(rs, "run"), rec.ID)
+		p.printf("answers in; continue: factory free %s --task %s\n", continueDoor(rs, "run"), rec.ID)
 	}
 	return err
 }
