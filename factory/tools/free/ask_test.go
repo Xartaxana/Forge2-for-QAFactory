@@ -309,3 +309,15 @@ func TestWithoutOnAWaitingLaunchedRequest(t *testing.T) {
 		t.Errorf("rows %v", ks)
 	}
 }
+
+// Expected from: spec N3 test (5), E9: her reply on stdin lands byte for byte, whatever a shell would have made of it.
+func TestReplyLandsByteIdentical(t *testing.T) {
+	quick(t)
+	s, _ := bare(t, "question", "yes")
+	rec, _ := asking(t, s, false)
+	odd := "a \"q\" $(x) `y` \\ <<< command file\r\nstory PROJ-1"
+	saidQ(t, s, rec, 1, odd)
+	if got := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "questions/1.answer.md")))(t); string(got) != "### reply 1\n"+odd+"\n" {
+		t.Errorf("the reply changed: %q", got)
+	}
+}

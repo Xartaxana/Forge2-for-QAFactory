@@ -115,6 +115,22 @@ func start(s local.Store, a map[string]string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	items, err := rows.ReadAssignments(s.Package)
+	if err != nil {
+		return err
+	}
+	m := &maker{items: items}
+	// N3: one lock from the guard through the road row or claim, so two starts never both see a stand free
+	return s.Locked("free-start", func() error { return startLocked(s, out, m, text, mode, ticket) })
+}
+
+// startLocked is start under the lock: the guard on other requests, then the record, the front print and the road; a helper so
+// start stays under the function bound (t-10393LOQ).
+func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket string) error {
+	others, err := openOthers(s, m)
+	if err != nil {
+		return err
+	}
 	req, err := journal.Start(s, ticket)
 	if err != nil {
 		return err
@@ -126,12 +142,10 @@ func start(s local.Store, a map[string]string, out io.Writer) error {
 	if err = appendRow(s, rec, Row{"kind": "start", "mode": mode, "ticket": req.Ticket}, ""); err != nil {
 		return err
 	}
-	items, err := rows.ReadAssignments(s.Package)
-	if err != nil {
+	if err = sayFront(s, out, m, rec, req); err != nil {
 		return err
 	}
-	m := &maker{items: items}
-	if err = sayFront(s, out, m, rec, req); err != nil {
+	if _, err = io.WriteString(out, others); err != nil {
 		return err
 	}
 	if _, confirmed, _ := hostadapter.Confirmed(s); !confirmed {

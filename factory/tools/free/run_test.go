@@ -279,6 +279,9 @@ func TestStartRefusalsLedAndStubSteps(t *testing.T) {
 	if err := Run(s, []string{"start", "--request-file", none}, &strings.Builder{}); err == nil || !strings.Contains(err.Error(), none) {
 		t.Errorf("missing request file: %v", err)
 	}
+	if folders(t, s) != 0 { // N3: a refused request leaves no folder
+		t.Errorf("a refused request left %d folders", folders(t, s))
+	}
 	rec, out := begin(t, s)
 	rs := testpkg.Ok(readRows(s, rec))(t)
 	if !slices.Equal(kinds(rs), []string{"start", "road"}) || rs[1]["road"] != "led" || !strings.Contains(out, "factory free next --task "+rec.ID) {

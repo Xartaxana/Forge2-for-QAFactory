@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -918,5 +919,15 @@ func TestStageSessionSpend(t *testing.T) {
 	}
 	if got, err := Spend(s, req); err != nil || got != "0.5" {
 		t.Fatal(got, err)
+	}
+}
+
+// Expected from: spec N3 test (6): Requests lists the filed requests, newest activity first.
+func TestRequestsNewestFirst(t *testing.T) {
+	s := store(t)
+	a, b, c := mustStart(t, s, ""), mustStart(t, s, ""), mustStart(t, s, "")
+	got, err := Requests(s)
+	if want := []string{c.ID, b.ID, a.ID}; err != nil || !slices.Equal(got, want) {
+		t.Errorf("got %v, %v; want %v", got, err, want)
 	}
 }
