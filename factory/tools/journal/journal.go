@@ -165,11 +165,15 @@ func safeEvent(s local.Store, e event) bool {
 	case "path_end":
 		return safeEnd(s, e)
 	case "stage_session":
-		return validID(e.Request, "r-") && e.Stage != "" && safeText(s, e.Stage, 64) && validCost(e.Cost) &&
-			e.Duration >= 0 && !math.IsInf(e.Duration, 0) && !math.IsNaN(e.Duration) &&
-			e.Ticket == "" && e.TicketBy == "" && e.About == "" && e.End == "" && e.Story == nil && e.PathFile == ""
+		return safeStageSession(s, e)
 	}
 	return false
+}
+
+func safeStageSession(s local.Store, e event) bool {
+	return validID(e.Request, "r-") && e.Stage != "" && safeText(s, e.Stage, 64) && validCost(e.Cost) &&
+		e.Duration >= 0 && !math.IsInf(e.Duration, 0) && !math.IsNaN(e.Duration) &&
+		e.Ticket == "" && e.TicketBy == "" && e.About == "" && e.End == "" && e.Story == nil && e.PathFile == ""
 }
 
 // validCost: `unknown` or digits with one optional fraction; big.Rat alone would also take "1/2" and "1e3".
@@ -197,18 +201,7 @@ func Spend(s local.Store, request string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	best := map[string]*big.Rat{}
-	for _, e := range events {
-		if e.Kind != "stage_session" || e.Request != request {
-			continue
-		}
-		if _, ok := best[e.Session]; !ok {
-			best[e.Session] = nil
-		}
-		if r, ok := new(big.Rat).SetString(e.Cost); ok && (best[e.Session] == nil || r.Cmp(best[e.Session]) > 0) {
-			best[e.Session] = r
-		}
-	}
+	best := bestCosts(events, request)
 	total, known := new(big.Rat), 0
 	for _, r := range best {
 		if r != nil {
@@ -223,6 +216,23 @@ func Spend(s local.Store, request string) (string, error) {
 		return fmt.Sprintf("unknown (%d of %d known)", known, len(best)), nil
 	}
 	return strings.TrimSuffix(strings.TrimRight(total.FloatString(6), "0"), "."), nil
+}
+
+// bestCosts: per session of the request the largest known cost, nil while a session has none.
+func bestCosts(events []event, request string) map[string]*big.Rat {
+	best := map[string]*big.Rat{}
+	for _, e := range events {
+		if e.Kind != "stage_session" || e.Request != request {
+			continue
+		}
+		if _, ok := best[e.Session]; !ok {
+			best[e.Session] = nil
+		}
+		if r, ok := new(big.Rat).SetString(e.Cost); ok && (best[e.Session] == nil || r.Cmp(best[e.Session]) > 0) {
+			best[e.Session] = r
+		}
+	}
+	return best
 }
 
 func safeFiling(s local.Store, e event) bool {

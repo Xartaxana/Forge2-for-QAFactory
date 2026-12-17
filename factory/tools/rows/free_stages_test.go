@@ -42,7 +42,9 @@ func TestFreeStages(t *testing.T) {
 			t.Fatal(err)
 		}
 		got, err := FreeStages(r)
-		r.Close()
+		if cerr := r.Close(); cerr != nil {
+			t.Fatal(cerr)
+		}
 		if tc.want == "" && (err != nil || len(got) != 2 || got[0].GroupsMax != 2 || got[1].GroupsMax != 0) ||
 			tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
 			t.Errorf("%s: %+v %v", tc.name, got, err)
@@ -56,7 +58,11 @@ func TestShippedFreeStages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer r.Close()
+	defer func() {
+		if cerr := r.Close(); cerr != nil {
+			t.Error(cerr)
+		}
+	}()
 	got, err := FreeStages(r)
 	if err != nil || len(got) != 4 || got[2].GroupsMax != 2 {
 		t.Fatal(got, err)

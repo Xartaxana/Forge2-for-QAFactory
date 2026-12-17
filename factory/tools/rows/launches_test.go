@@ -24,8 +24,12 @@ func TestReadLaunches(t *testing.T) {
 		t.Error("an absent stage was found")
 	}
 	dir := t.TempDir()
-	os.MkdirAll(filepath.Join(dir, "data"), 0o755)
-	os.WriteFile(filepath.Join(dir, "data/launches.yaml"), []byte(`{"schema":"launches/1","rows":[{"kind":"performer","stage":"x","wall_s":5,"surprise":1}]}`), 0o644)
+	if err := os.MkdirAll(filepath.Join(dir, "data"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "data/launches.yaml"), []byte(`{"schema":"launches/1","rows":[{"kind":"performer","stage":"x","wall_s":5,"surprise":1}]}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := ReadLaunches(dir); err == nil {
 		t.Error("an unknown field was accepted")
 	}

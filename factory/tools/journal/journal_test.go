@@ -568,9 +568,12 @@ func TestSessionAndValidation(t *testing.T) {
 	}
 	// Re-review t-10387LOQ F11: a printed session ignores the caller's request id; the file form above writes the
 	// printed row, and the closing form writes nothing and returns nil.
-	before, _ := s.Read(journalPath)
+	before, rerr := s.Read(journalPath)
+	if rerr != nil {
+		t.Fatal(rerr)
+	}
 	end, err := PathEnd(s, "", "", r.ID)
-	if after, _ := s.Read(journalPath); err != nil || end != "" || !bytes.Equal(before, after) {
+	if after, rerr := s.Read(journalPath); rerr != nil || err != nil || end != "" || !bytes.Equal(before, after) {
 		t.Fatal("printed closing form:", end, err)
 	}
 	var b bytes.Buffer
@@ -915,7 +918,7 @@ func TestStageSessionSpend(t *testing.T) {
 	if err := s.Append(journalPath, []byte("not json\n")); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := Spend(s, req); got != "0.5" {
-		t.Fatal(got)
+	if got, err := Spend(s, req); err != nil || got != "0.5" {
+		t.Fatal(got, err)
 	}
 }
