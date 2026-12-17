@@ -30,3 +30,4 @@ part_runner_started
 part_host_profile
 part_done_led
 part_done_solo
+part_open_request
