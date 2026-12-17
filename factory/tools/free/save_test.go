@@ -89,12 +89,12 @@ func TestKnowledgeSavedOrRefused(t *testing.T) {
 	if got := rowsOf(t, r, "knowledge_written"); len(got) != 2 {
 		t.Errorf("written rows %v", got)
 	}
-	b, _ := os.ReadFile(filepath.Join(r.rec.Dir, "stages.jsonl"))
-	rows, _ := knowledge.Rows(s)
+	b := okv(os.ReadFile(filepath.Join(r.rec.Dir, "stages.jsonl")))
+	rows := okv(knowledge.Rows(s))
 	if strings.Contains(string(b), "sk-live") || strings.Contains(rows, "sk-live") || !strings.Contains(rows, "(area web) web needs a token") || !strings.Contains(rows, "decision: use staging") {
 		t.Errorf("rows file %q store %q", b, rows)
 	}
-	if st, _ := os.ReadFile(filepath.Join(s.Work, "knowledge.yaml")); !strings.Contains(string(st), `"found:ticket QA-1"`) {
+	if st := okv(os.ReadFile(filepath.Join(s.Work, "knowledge.yaml"))); !strings.Contains(string(st), `"found:ticket QA-1"`) {
 		t.Errorf("stored source: %s", st)
 	}
 }
@@ -106,22 +106,22 @@ func TestWorkLearnedAndAnswerRoute(t *testing.T) {
 	if err := r.save(); err != nil {
 		t.Fatal(err)
 	}
-	rows, _ := knowledge.Rows(s)
+	rows := okv(knowledge.Rows(s))
 	if len(rowsOf(t, r, "knowledge_written")) != 1 || len(rowsOf(t, r, "knowledge_not_written")) != 1 || !strings.Contains(rows, "KN-1: the stand is slow") {
 		t.Errorf("learned: %q", rows)
 	}
-	if b, _ := os.ReadFile(filepath.Join(s.Work, "knowledge.yaml")); !strings.Contains(string(b), "found:executor report, task "+r.rec.ID) {
+	if b := okv(os.ReadFile(filepath.Join(s.Work, "knowledge.yaml"))); !strings.Contains(string(b), "found:executor report, task "+r.rec.ID) {
 		t.Errorf("source: %s", b)
 	}
 	// Expected from: part B NS "work: one path line from the plan's actions": one file, the handed page on "across".
-	files, _ := filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*.json"))
-	if b, _ := os.ReadFile(strings.Join(files, "")); len(files) != 1 || !strings.Contains(string(b), `{"action":"other: across the request","read":["report"]}`) {
+	files := okv(filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*.json")))
+	if b := okv(os.ReadFile(strings.Join(files, ""))); len(files) != 1 || !strings.Contains(string(b), `{"action":"other: across the request","read":["report"]}`) {
 		t.Errorf("work route path files %v %s", files, b)
 	}
 	// Expected from: re-review t-10387LOQ S4: a takeover rerun of the work route writes no second path file or path_end.
 	err := r.save()
-	again, _ := filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*.json"))
-	if j, _ := os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")); err != nil || len(again) != 1 || strings.Count(string(j), `"path_end"`) != 1 {
+	again := okv(filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*.json")))
+	if j := okv(os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl"))); err != nil || len(again) != 1 || strings.Count(string(j), `"path_end"`) != 1 {
 		t.Errorf("work route rerun: %v, path files %v\n%s", err, again, j)
 	}
 	r, s = saver(t, `{"goal":"g","route":"answer","route_why":"w"}`, map[string]string{"save.json": `{"answer":"x","knowledge":[{"text":"a fact","source":"s"}],"path":[{"action":"a"}]}`})
@@ -137,7 +137,7 @@ func TestWorkLearnedAndAnswerRoute(t *testing.T) {
 	// Expected from: review t-10383LOQ F6 and P-NS2: the answer route closes its request with one path_end, no file; a
 	// save run again (a takeover after save) writes no second one.
 	journalOf := func() string {
-		j, _ := os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl"))
+		j := okv(os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")))
 		return string(j)
 	}
 	first, notes := journalOf(), len(rowsOf(t, r, "save_note"))
@@ -160,7 +160,7 @@ func TestAnswerSaveClosesItsOwnRequest(t *testing.T) {
 	if err = r.save(); err != nil {
 		t.Fatal(err)
 	}
-	j, _ := os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl"))
+	j := okv(os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")))
 	closes := 0
 	for _, line := range strings.Split(string(j), "\n") {
 		if strings.Contains(line, `"path_end"`) && strings.Contains(line, `"request":"`+r.rec.ID+`"`) {
@@ -179,7 +179,7 @@ func TestAnswerSaveClosesItsOwnRequest(t *testing.T) {
 // Expected from: part B NS tests ruling 1 and `read`/gap rows: a task word, an address, a secret or an id outside the
 // index as an action -> `other: not in the index`; read only pages code handed; gap "none" -> empty, unknown -> empty and named.
 func TestPathLine(t *testing.T) {
-	ix, _ := pagescheck.ReadIndex(pkgRoot)
+	ix := okv(pagescheck.ReadIndex(pkgRoot))
 	id := ix.Actions[0].ID
 	save := `{"answer":"x","knowledge":[],"path":[
 	 {"action":"token ` + secret + `","pages":["levels","not-handed"]},
@@ -190,11 +190,11 @@ func TestPathLine(t *testing.T) {
 	if err := r.save(); err != nil {
 		t.Fatal(err)
 	}
-	files, _ := filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*.json"))
+	files := okv(filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*.json")))
 	if len(files) != 1 {
 		t.Fatalf("path files %v", files)
 	}
-	b, _ := os.ReadFile(files[0])
+	b := okv(os.ReadFile(files[0]))
 	want := `"steps":[{"action":"other: not in the index","read":["levels"]},{"action":"other: not in the index","read":[]},{"action":"other: not in the index","read":[]},{"action":"` + id + `","read":["report"],"gap":"partial"},{"action":"other: across the request","read":["deep-look"]}]`
 	if !strings.Contains(string(b), want) || regexp.MustCompile(`sk-live|anna|acme|note`).Match(b) {
 		t.Errorf("line %s\nwant %s", b, want)
@@ -202,7 +202,7 @@ func TestPathLine(t *testing.T) {
 	if n := rowsOf(t, r, "save_note"); len(n) != 1 || !strings.Contains(str(n[0]["reason"]), "step 2") {
 		t.Errorf("unknown gap not named: %v", n)
 	}
-	if j, _ := os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")); !strings.Contains(string(j), `"path_end"`) || !strings.Contains(string(j), "collect/paths/") {
+	if j := okv(os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl"))); !strings.Contains(string(j), `"path_end"`) || !strings.Contains(string(j), "collect/paths/") {
 		t.Errorf("the written line did not close the request: %s", j)
 	}
 }
@@ -229,7 +229,7 @@ func TestSaverNamesWhatItCouldNotDo(t *testing.T) {
 	if n := rowsOf(t, r, "knowledge_not_written"); len(n) != 1 || !strings.Contains(str(n[0]["reason"]), "move knowledge.yaml aside") {
 		t.Errorf("store door: %v", n)
 	}
-	files, _ := filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*.json"))
+	files := okv(filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*.json")))
 	if len(files) != 1 {
 		t.Errorf("path files %v", files)
 	}
@@ -245,7 +245,7 @@ func TestSaverNamesWhatItCouldNotDo(t *testing.T) {
 	if err := r.save(); err != nil {
 		t.Fatal(err)
 	}
-	files, _ = filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*.json"))
+	files = okv(filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*.json")))
 	if n := rowsOf(t, r, "save_note"); len(n) != 1 || !strings.Contains(str(n[0]["reason"]), "work.json") || len(files) != 1 {
 		t.Errorf("unreadable work.json: %v, path files %v", n, files)
 	}
@@ -258,11 +258,11 @@ func TestDoubtMaskedAgain(t *testing.T) {
 	if err := r.doubt(); err != nil {
 		t.Fatal(err)
 	}
-	files, _ := filepath.Glob(filepath.Join(s.Work, "collect", "doubt", "*.json"))
+	files := okv(filepath.Glob(filepath.Join(s.Work, "collect", "doubt", "*.json")))
 	if len(files) != 1 {
 		t.Fatalf("doubt files %v", files)
 	}
-	if b, _ := os.ReadFile(files[0]); strings.Contains(string(b), "anna") || !strings.Contains(string(b), `"between":"work / answer"`) {
+	if b := okv(os.ReadFile(files[0])); strings.Contains(string(b), "anna") || !strings.Contains(string(b), `"between":"work / answer"`) {
 		t.Errorf("%s", b)
 	}
 }

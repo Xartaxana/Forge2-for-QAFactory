@@ -47,12 +47,12 @@ func begin(t *testing.T, s local.Store, args ...string) (rec Record, out string)
 func await(t *testing.T, s local.Store, rec Record, kinds ...string) []Row {
 	t.Helper()
 	for end := time.Now().Add(60 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
-		if rs, _ := readRows(s, rec); lastKind(rs, kinds...) >= 0 {
+		if rs := okv(readRows(s, rec)); lastKind(rs, kinds...) >= 0 {
 			return rs
 		}
 	}
-	log, _ := os.ReadFile(filepath.Join(rec.Dir, "runner.log"))
-	rs, _ := readRows(s, rec)
+	log := okv(os.ReadFile(filepath.Join(rec.Dir, "runner.log")))
+	rs := okv(readRows(s, rec))
 	t.Fatalf("no %v row in 60 s; rows %v; runner.log: %s", kinds, rs, log)
 	return nil
 }
@@ -70,7 +70,7 @@ func kinds(rs []Row) (out []string) {
 func TestStartRunsStages(t *testing.T) {
 	s, logFile := host(t, "happy")
 	rec, out := begin(t, s)
-	if rs, _ := readRows(s, rec); slices.Contains(kinds(rs), "done") || !strings.Contains(out, "runner works in the background") {
+	if rs := okv(readRows(s, rec)); slices.Contains(kinds(rs), "done") || !strings.Contains(out, "runner works in the background") {
 		t.Fatalf("start did not return at once: %v", kinds(rs))
 	}
 	rs := await(t, s, rec, "done")
@@ -87,10 +87,10 @@ func TestStartRunsStages(t *testing.T) {
 	if n := slices.Index(kinds(rs), "knowledge_not_written"); n < 0 || n > slices.Index(kinds(rs), "done") || strings.Count(strings.Join(kinds(rs), " "), "knowledge_not_written") != 1 {
 		t.Errorf("save did not run before done: %v", kinds(rs))
 	}
-	if files, _ := filepath.Glob(filepath.Join(s.Work, "collect", "doubt", "*.json")); len(files) != 1 {
+	if files := okv(filepath.Glob(filepath.Join(s.Work, "collect", "doubt", "*.json"))); len(files) != 1 {
 		t.Errorf("doubt files %v", files)
 	}
-	grant, _ := os.ReadFile(filepath.Join(s.Work, "launch-grant.json"))
+	grant := okv(os.ReadFile(filepath.Join(s.Work, "launch-grant.json")))
 	if sum := sha256.Sum256(grant); rs[2]["grant_sha256"] != hex.EncodeToString(sum[:]) || len(rs[2]["grant_tools"].([]any)) != 4 {
 		t.Errorf("running row: %v", rs[2])
 	}
@@ -100,7 +100,7 @@ func TestStartRunsStages(t *testing.T) {
 	if spend, err := journal.Spend(s, rec.ID); err != nil || spend != "1.3" {
 		t.Errorf("spend %q %v", spend, err)
 	}
-	log, _ := os.ReadFile(logFile)
+	log := okv(os.ReadFile(logFile))
 	if !strings.Contains(string(log), `"attempt":"free_check/2/1"`) || !strings.Contains(string(log), rec.Rel+"/checks/1.md") {
 		t.Errorf("launch fields or the second checker's brief:\n%s", log)
 	}
@@ -126,7 +126,7 @@ func TestRenamedReorderedTablesSameRuns(t *testing.T) {
 			var tab map[string]any
 			if b = bytes.ReplaceAll(b, []byte(`"free_`), []byte(`"own_`)); name == "data/launches.yaml" && json.Unmarshal(b, &tab) == nil {
 				slices.Reverse(tab["rows"].([]any))
-				b, _ = json.Marshal(tab)
+				b = okv(json.Marshal(tab))
 			}
 			if err != nil || os.WriteFile(file, b, 0o600) != nil {
 				t.Fatal(file, err)
@@ -180,24 +180,24 @@ func TestGrantChangeLeadsTheRequest(t *testing.T) {
 		{"grant appeared after the claim", "", `["read","write","exec"]`, "the grant changed after this run started"},
 	} {
 		s, logFile := host(t, "happy")
-		profile, _ := os.ReadFile(filepath.Join(s.Package, "data/hosts/stub.yaml"))
+		profile := okv(os.ReadFile(filepath.Join(s.Package, "data/hosts/stub.yaml")))
 		sum := sha256.Sum256(profile)
-		os.WriteFile(filepath.Join(s.Work, "launch-grant.json"), grantFile(hex.EncodeToString(sum[:]), c.before), 0o600)
+		must(os.WriteFile(filepath.Join(s.Work, "launch-grant.json"), grantFile(hex.EncodeToString(sum[:]), c.before), 0o600))
 		if c.before == "" {
-			os.Remove(filepath.Join(s.Work, "launch-grant.json"))
+			must(os.Remove(filepath.Join(s.Work, "launch-grant.json")))
 		}
 		rec, id := setup(t, s, "live")
 		if c.after != "" {
-			os.WriteFile(filepath.Join(s.Work, "launch-grant.json"), grantFile(hex.EncodeToString(sum[:]), c.after), 0o600)
+			must(os.WriteFile(filepath.Join(s.Work, "launch-grant.json"), grantFile(hex.EncodeToString(sum[:]), c.after), 0o600))
 		}
 		if c.name == "harness upgraded" {
-			receipt, _ := os.ReadFile(filepath.Join(s.Work, "host-probe.json"))
-			os.WriteFile(filepath.Join(s.Work, "host-probe.json"), bytes.Replace(receipt, []byte(`"v1"`), []byte(`"v2"`), 1), 0o600)
+			receipt := okv(os.ReadFile(filepath.Join(s.Work, "host-probe.json")))
+			must(os.WriteFile(filepath.Join(s.Work, "host-probe.json"), bytes.Replace(receipt, []byte(`"v1"`), []byte(`"v2"`), 1), 0o600))
 		}
 		if err := runStages(s, rec.ID, id); err != nil {
 			t.Fatalf("%s: %v", c.name, err)
 		}
-		rs, _ := readRows(s, rec)
+		rs := okv(readRows(s, rec))
 		last := rs[len(rs)-1]
 		if _, err := os.Stat(logFile); err == nil || last["road"] != "led" || last["claim"] != id || !strings.HasSuffix(str(last["why"]), c.why) || lastKind(rs[:len(rs)-1], "road") != 1 {
 			t.Errorf("%s: %v", c.name, rs)
@@ -215,9 +215,9 @@ func TestDeadEndsAndEntry(t *testing.T) {
 		if err := runStages(s, rec.ID, id); err != nil {
 			t.Fatal(err)
 		}
-		rs, _ := readRows(s, rec)
+		rs := okv(readRows(s, rec))
 		last := rs[len(rs)-1]
-		log, _ := os.ReadFile(logFile)
+		log := okv(os.ReadFile(logFile))
 		if strings.Count(string(log), `"stage":"free_plan"`) != 2 || strings.Contains(string(log), "free_check") {
 			t.Errorf("%s: one launch and one return expected:\n%s", mode, log)
 		}
@@ -227,7 +227,7 @@ func TestDeadEndsAndEntry(t *testing.T) {
 			}
 			continue
 		}
-		items, _ := rows.ReadAssignments(s.Package)
+		items := okv(rows.ReadAssignments(s.Package))
 		want := render(t, items, "part_dead_end", map[string]string{"step": "planning", "why": str(last["why"]), "without": "", "task": rec.Rel, "task_id": rec.ID, "choices": "retry, stop"})
 		if kindOf(last) != "dead_end" || last["question"] != want || !strings.HasPrefix(str(last["why"]), "its plan still failed the form check after one return: ") {
 			t.Errorf("live: %v\nwant %q", last, want)
@@ -235,8 +235,8 @@ func TestDeadEndsAndEntry(t *testing.T) {
 	}
 	s, logFile := host(t, "happy")
 	rec, _ := setup(t, s, "live")
-	appendRow(s, rec, Row{"kind": "stopped"}, "")
-	id, _ := claim(s, rec, "running", nil, Row{})
+	must(appendRow(s, rec, Row{"kind": "stopped"}, ""))
+	id := okv(claim(s, rec, "running", nil, Row{}))
 	if err := runStages(s, rec.ID, id); err == nil || !strings.Contains(err.Error(), `"stopped"`) {
 		t.Errorf("entry after a state with no move: %v", err)
 	}
@@ -245,13 +245,13 @@ func TestDeadEndsAndEntry(t *testing.T) {
 	}
 	s, _ = host(t, "sleep")
 	launches := filepath.Join(s.Package, "data/launches.yaml")
-	b, _ := os.ReadFile(launches)
-	os.WriteFile(launches, []byte(strings.Replace(string(b), `"stage":"free_plan","tokens":300000,"wall_s":2400`, `"stage":"free_plan","tokens":300000,"wall_s":1`, 1)), 0o600)
+	b := okv(os.ReadFile(launches))
+	must(os.WriteFile(launches, []byte(strings.Replace(string(b), `"stage":"free_plan","tokens":300000,"wall_s":2400`, `"stage":"free_plan","tokens":300000,"wall_s":1`, 1)), 0o600))
 	rec, id = setup(t, s, "live")
 	if err := runStages(s, rec.ID, id); err != nil {
 		t.Fatal(err)
 	}
-	if rs, _ := readRows(s, rec); !slices.Contains(kinds(rs), "dead") || kindOf(rs[len(rs)-1]) != "dead_end" {
+	if rs := okv(readRows(s, rec)); !slices.Contains(kinds(rs), "dead") || kindOf(rs[len(rs)-1]) != "dead_end" {
 		t.Errorf("past wall_s: %v", kinds(rs))
 	}
 }
@@ -260,11 +260,11 @@ func TestDeadEndsAndEntry(t *testing.T) {
 // row, the next door) and the stub steps row (N4, 13.2: only factory free ask runs, another free verb such as status
 // fails naming it and free.Run is not called; env drops env_drop).
 func TestStartRefusalsLedAndStubSteps(t *testing.T) {
-	t.Setenv("FACTORY_HOST_PROFILE", "claude-code") // N4c: a store with no confirmed launch leads by `led` on the shipped profile (subagents yes)
+	t.Setenv("FACTORY_HOST_PROFILE", subagentProfile()) // N4c: a store with no confirmed launch leads by `led` on the shipped profile (subagents yes)
 	s := fixture(t, "")
 	for name, text := range map[string]string{"empty": " \n", "over 1 MiB": strings.Repeat("x", maxRecord+1)} {
 		file := filepath.Join(t.TempDir(), "r.txt")
-		os.WriteFile(file, []byte(text), 0o600)
+		must(os.WriteFile(file, []byte(text), 0o600))
 		if err := Run(s, []string{"start", "--request-file", file}, &strings.Builder{}); err == nil {
 			t.Errorf("%s request accepted", name)
 		}
@@ -275,7 +275,7 @@ func TestStartRefusalsLedAndStubSteps(t *testing.T) {
 		t.Errorf("missing request file: %v", err)
 	}
 	rec, out := begin(t, s)
-	rs, _ := readRows(s, rec)
+	rs := okv(readRows(s, rec))
 	if !slices.Equal(kinds(rs), []string{"start", "road"}) || rs[1]["road"] != "led" || !strings.Contains(out, "factory free next --task "+rec.ID) {
 		t.Errorf("no confirmed launch: %v\n%s", kinds(rs), out)
 	}
@@ -288,8 +288,8 @@ func TestStartRefusalsLedAndStubSteps(t *testing.T) {
 	if err := runStages(s, rec.ID, id); err != nil {
 		t.Fatal(err)
 	}
-	log, _ := os.ReadFile(logFile)
-	env, _ := os.ReadFile(filepath.Join(s.Project, "env.txt"))
+	log := okv(os.ReadFile(logFile))
+	env := okv(os.ReadFile(filepath.Join(s.Project, "env.txt")))
 	if !strings.Contains(string(log), "run [factory free ask --task x] -> ") || strings.Contains(string(log), "ask --task x] -> <nil>") || !strings.Contains(string(log), "run [git status] -> only factory free ask") ||
 		!strings.Contains(string(log), "run [factory free status --task x] -> only factory free ask") || strings.Contains(string(env), "FREE_DROP") || !strings.Contains(string(env), "FACTORY_KIND=performer") {
 		t.Errorf("stub steps:\n%s\nenv:\n%s", log, env)
@@ -313,13 +313,13 @@ func drive(t *testing.T, s local.Store, mode string) (Record, []Row) {
 	if err := runStages(s, rec.ID, id); err != nil {
 		t.Fatal(err)
 	}
-	rs, _ := readRows(s, rec)
+	rs := okv(readRows(s, rec))
 	return rec, rs
 }
 
 // launches is the stub's log, one map per launch (the `run` lines are not JSON).
 func launches(logFile string) (out []map[string]any) {
-	b, _ := os.ReadFile(logFile)
+	b := okv(os.ReadFile(logFile))
 	for _, l := range strings.Split(string(b), "\n") {
 		var m map[string]any
 		if json.Unmarshal([]byte(l), &m) == nil {
@@ -332,7 +332,7 @@ func launches(logFile string) (out []map[string]any) {
 // patched points the stub at a copy of testdata/stub/<mode>.json with its first `old` replaced.
 func patched(t *testing.T, mode string, pairs ...string) {
 	t.Helper()
-	b, _ := os.ReadFile("testdata/stub/" + mode + ".json")
+	b := okv(os.ReadFile("testdata/stub/" + mode + ".json"))
 	for i := 0; i < len(pairs); i += 2 {
 		if !strings.Contains(string(b), pairs[i]) {
 			t.Fatalf("%s.json has no %q", mode, pairs[i])
@@ -340,7 +340,7 @@ func patched(t *testing.T, mode string, pairs ...string) {
 		b = []byte(strings.Replace(string(b), pairs[i], pairs[i+1], 1))
 	}
 	f := filepath.Join(t.TempDir(), mode+".json")
-	os.WriteFile(f, b, 0o600)
+	must(os.WriteFile(f, b, 0o600))
 	t.Setenv("FREE_STUB", f)
 }
 
@@ -379,7 +379,7 @@ func TestCostsAndResultLines(t *testing.T) {
 func TestNoReplyAndDeadLaunch(t *testing.T) {
 	s, _ := host(t, "noreply")
 	rec, rs := drive(t, s, "live")
-	said, _ := os.ReadFile(filepath.Join(rec.Dir, "checks/1.said.md"))
+	said := okv(os.ReadFile(filepath.Join(rec.Dir, "checks/1.said.md")))
 	if !strings.Contains(string(said), "(no reply)") || kindOf(rs[len(rs)-1]) != "done" {
 		t.Errorf("said %q, last %v", said, rs[len(rs)-1])
 	}
@@ -426,7 +426,7 @@ func TestLeftoversAreDebtsAndDroppedRows(t *testing.T) {
 // brief names an existing checks/1.md), "minutes slot -> 30; one-page group -> page 1 of 1" and "project in a subfolder
 // app/ of its repo -> stage cwd app/, %(task)s = .light-factory/free/<id>, T2 passes on evidence the stub wrote there".
 func TestGroupsMinutesAndSubfolder(t *testing.T) {
-	s, logFile := host(t, "happy")
+	s, _ := host(t, "happy")
 	if err := knowledge.Run(s, []string{"set", "parallel_max", "--value", "2", "--source", "person"}, &strings.Builder{}); err != nil {
 		t.Fatal(err)
 	}
@@ -437,8 +437,8 @@ func TestGroupsMinutesAndSubfolder(t *testing.T) {
 	if gate < 0 || second < gate || statErr != nil {
 		t.Errorf("checker 2 before checker 1's gate row, or no checks/1.md: gate %d, start %d, %v", gate, second, statErr)
 	}
-	s, logFile = host(t, "onepage")
-	os.MkdirAll(filepath.Join(filepath.Dir(s.Project), ".git"), 0o755) // app/ is a subfolder of its repository
+	s, logFile := host(t, "onepage")
+	must(os.MkdirAll(filepath.Join(filepath.Dir(s.Project), ".git"), 0o755)) // app/ is a subfolder of its repository
 	rec, rs = drive(t, s, "live")
 	briefs := map[string]string{}
 	for _, l := range launches(logFile) {
@@ -495,7 +495,7 @@ func TestLostClaimStopsTheRunner(t *testing.T) {
 	if err = <-done; err != nil {
 		t.Fatalf("the old runner: %v", err)
 	}
-	rs, _ := readRows(s, rec)
+	rs := okv(readRows(s, rec))
 	if last := rs[len(rs)-1]; last["claim"] != b || len(launches(logFile)) != 1 {
 		t.Errorf("after the takeover: %v, launches %d", rs[len(rs)-1], len(launches(logFile)))
 	}
@@ -503,7 +503,7 @@ func TestLostClaimStopsTheRunner(t *testing.T) {
 	if err = runStages(s, rec.ID, a); err != nil {
 		t.Fatalf("a runner with a lost claim: %v", err)
 	}
-	if rs, _ = readRows(s, rec); len(rs) != n || len(launches(logFile)) != 1 {
+	if rs = okv(readRows(s, rec)); len(rs) != n || len(launches(logFile)) != 1 {
 		t.Errorf("a runner with a lost claim wrote or launched: %d rows, %d launches", len(rs), len(launches(logFile)))
 	}
 }
@@ -520,7 +520,7 @@ func say(t *testing.T, s local.Store, args ...string) (string, error) {
 func settled(t *testing.T, s local.Store, rec Record) []Row {
 	t.Helper()
 	for end := time.Now().Add(20 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) { // under mutate_once's 30 s (re-review 2 snag)
-		if rs, _ := readRows(s, rec); lastKind(rs, stateKinds...) >= 0 && kindOf(rs[lastKind(rs, stateKinds...)]) != "running" {
+		if rs := okv(readRows(s, rec)); lastKind(rs, stateKinds...) >= 0 && kindOf(rs[lastKind(rs, stateKinds...)]) != "running" {
 			return rs
 		}
 	}
@@ -549,7 +549,7 @@ func TestRetryOnceThenDeadEnd(t *testing.T) {
 			deadScript(t, c.stage, 2)
 			rec, rs := drive(t, s, mode)
 			out, err := say(t, s, "wait", "--task", rec.ID, "--cap", "5")
-			items, _ := rows.ReadAssignments(s.Package)
+			items := okv(rows.ReadAssignments(s.Package))
 			without := ""
 			if c.without {
 				without = (&maker{items: items}).part("part_without", c.stage, nil)
@@ -581,7 +581,7 @@ func TestRetryOnceThenDeadEnd(t *testing.T) {
 func TestResumeRetryAndRefusals(t *testing.T) {
 	s, logFile := host(t, "die")
 	patched(t, "die", `"times":1`, `"times":3`)
-	rec, rs := drive(t, s, "live")
+	rec, _ := drive(t, s, "live")
 	for _, c := range []struct{ args, refused string }{{"--choice maybe", "retry, stop"}, {"--choice without", "retry, stop"}} {
 		if _, err := say(t, s, "resume", "--task", rec.ID, c.args[:8], c.args[9:]); err == nil || !strings.Contains(err.Error(), c.refused) {
 			t.Errorf("%s: %v", c.args, err)
@@ -590,8 +590,8 @@ func TestResumeRetryAndRefusals(t *testing.T) {
 	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "retry"); err != nil || !strings.Contains(out, "factory free wait") {
 		t.Fatalf("retry: %v %s", err, out)
 	}
-	rs = settled(t, s, rec)
-	items, _ := rows.ReadAssignments(s.Package)
+	rs := settled(t, s, rec)
+	items := okv(rows.ReadAssignments(s.Package))
 	last := rs[len(rs)-1]
 	if kindOf(last) != "dead_end" || count(rs, "running") != 2 || last["why"] != render(t, items, "part_why_retry", nil) || len(launches(logFile)) != 3 {
 		t.Errorf("retry that dies: %v %v launches %d", kinds(rs), last["why"], len(launches(logFile)))
@@ -613,14 +613,14 @@ func TestResumeRetryAndRefusals(t *testing.T) {
 		t.Fatal(err)
 	}
 	rs = settled(t, s, rec)
-	said, _ := os.ReadFile(filepath.Join(rec.Dir, "checks/1.said.md"))
+	said := okv(os.ReadFile(filepath.Join(rec.Dir, "checks/1.said.md")))
 	if kindOf(rs[len(rs)-1]) != "done" || !strings.Contains(string(said), "unchecked") {
 		t.Errorf("without: %v said %q", kinds(rs), said)
 	}
 	s, _ = host(t, "die")
 	deadScript(t, "free_execute", 2)
 	rec, _ = drive(t, s, "live")
-	appendRow(s, rec, Row{"kind": "debt", "line": "checking: a gap"}, "")
+	must(appendRow(s, rec, Row{"kind": "debt", "line": "checking: a gap"}, ""))
 	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || !strings.Contains(out, "state: stopped") || !strings.Contains(out, "record: "+rec.Rel) || !strings.Contains(out, "debt: checking: a gap") {
 		t.Errorf("stop: %v\n%s", err, out)
 	}
@@ -637,7 +637,7 @@ func TestResumeRetryAndRefusals(t *testing.T) {
 		t.Fatal(err)
 	}
 	err = <-done
-	if rs, _ = readRows(s, rec); err == nil || !strings.Contains(err.Error(), "factory free status --task "+rec.ID) || kindOf(rs[lastKind(rs, stateKinds...)]) != "running" {
+	if rs = okv(readRows(s, rec)); err == nil || !strings.Contains(err.Error(), "factory free status --task "+rec.ID) || kindOf(rs[lastKind(rs, stateKinds...)]) != "running" {
 		t.Errorf("stop over a newer running row: %v %v", err, kinds(rs))
 	}
 }
@@ -645,7 +645,7 @@ func TestResumeRetryAndRefusals(t *testing.T) {
 // staged puts a request's rows by hand, as the fixture rows of part B N4b's tests: the claim row is `old` ago.
 func staged(t *testing.T, s local.Store, mode, road string, old time.Duration, more ...Row) (Record, string) {
 	t.Helper()
-	req, _ := journal.Start(s, "QA-1")
+	req := okv(journal.Start(s, "QA-1"))
 	rec, err := Open(s, Request{ID: req.ID, Text: "check the login page"})
 	if err != nil {
 		t.Fatal(err)
@@ -678,7 +678,7 @@ func sum(t *testing.T, rec Record, s local.Store) [32]byte {
 // 3 x HEARTBEAT_S -> `waiting`, no door (c), no row", and `--cap` 1..3600.
 func TestWaitStatusRunAreReadOnly(t *testing.T) {
 	s := fixture(t, "")
-	items, _ := rows.ReadAssignments(s.Package)
+	items := okv(rows.ReadAssignments(s.Package))
 	stale, _ := staged(t, s, "live", "launched", time.Hour, Row{"kind": "beat"})
 	fresh, _ := staged(t, s, "live", "launched", 0)
 	led, _ := staged(t, s, "live", "launched", time.Hour, Row{"kind": "road", "road": "led"})
@@ -686,8 +686,8 @@ func TestWaitStatusRunAreReadOnly(t *testing.T) {
 	done, _ := staged(t, s, "live", "launched", 0, Row{"kind": "done"})
 	// a `waiting` request older than 3 x HEARTBEAT_S with q1 open: wait and status show it, no door (c), no row; run names said
 	waiting, _ := staged(t, s, "live", "launched", time.Hour, Row{"kind": "waiting", "stage": "free_plan", "at": time.Now().Add(-time.Hour).UTC().Format(time.RFC3339Nano)})
-	os.MkdirAll(filepath.Join(waiting.Dir, "questions"), 0o755)
-	os.WriteFile(filepath.Join(waiting.Dir, "questions/1.json"), []byte(`{"id":1,"stage":"free_plan","blocks":"the route","text":"Which route?"}`), 0o600)
+	must(os.MkdirAll(filepath.Join(waiting.Dir, "questions"), 0o755))
+	must(os.WriteFile(filepath.Join(waiting.Dir, "questions/1.json"), []byte(`{"id":1,"stage":"free_plan","blocks":"the route","text":"Which route?"}`), 0o600))
 	solo, _ := staged(t, s, "live", "solo", time.Hour)
 	odd, _ := staged(t, s, "live", "weird", time.Hour) // finding 10: an unknown road is not read as launched
 	for _, c := range []struct {
@@ -754,14 +754,14 @@ func TestTakeoverRelaunchesTheStageInFlight(t *testing.T) {
 	for mode, end := range map[string]string{"live": "dead_end", "comparison": "stopped"} {
 		s, logFile = host(t, "happy")
 		rec, _ = staged(t, s, mode, "launched", time.Hour, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1}, Row{"kind": "dead", "stage": "free_plan", "group": 0}, Row{"kind": "claim"}, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 2})
-		os.MkdirAll(filepath.Join(rec.Dir, "questions"), 0o755) // N1: an unreadable questions/ still ends in the dead end, the way out
+		must(os.MkdirAll(filepath.Join(rec.Dir, "questions"), 0o755)) // N1: an unreadable questions/ still ends in the dead end, the way out
 		file := map[string]string{"live": "questions/1.json", "comparison": "questions/1.answer.md"}[mode]
-		os.WriteFile(filepath.Join(rec.Dir, "questions/1.json"), []byte(`{"stage":"free_plan","text":"q"}`), 0o600)
-		os.WriteFile(filepath.Join(rec.Dir, file), []byte(big), 0o600)
+		must(os.WriteFile(filepath.Join(rec.Dir, "questions/1.json"), []byte(`{"stage":"free_plan","text":"q"}`), 0o600))
+		must(os.WriteFile(filepath.Join(rec.Dir, file), []byte(big), 0o600))
 		if _, err := say(t, s, "run", "--task", rec.ID); err != nil {
 			t.Fatal(err)
 		}
-		items, _ := rows.ReadAssignments(s.Package)
+		items := okv(rows.ReadAssignments(s.Package))
 		rs = settled(t, s, rec)
 		why := render(t, items, "part_why_lost", nil) + "; open questions: cannot be read (free: " + rec.Rel + "/" + file + " is larger than 1 MiB)"
 		if _, err := os.Stat(logFile); kindOf(rs[len(rs)-1]) != end || !strings.HasPrefix(str(rs[len(rs)-1]["why"]), why) || err == nil || count(rs, "dead_end") != btoi(end == "dead_end") {
@@ -771,7 +771,7 @@ func TestTakeoverRelaunchesTheStageInFlight(t *testing.T) {
 	// re-review 3 F1: a stages.jsonl over the bound is a read error named by file, never "no request here"
 	s, _ = host(t, "happy")
 	rec, _ = staged(t, s, "live", "launched", time.Hour)
-	os.WriteFile(filepath.Join(rec.Dir, "stages.jsonl"), []byte(big), 0o600)
+	must(os.WriteFile(filepath.Join(rec.Dir, "stages.jsonl"), []byte(big), 0o600))
 	if _, err := say(t, s, "run", "--task", rec.ID); err == nil || strings.Contains(err.Error(), "no request") || !strings.Contains(err.Error(), rec.Rel+"/stages.jsonl") {
 		t.Errorf("a stages.jsonl over the bound: %v", err)
 	}
@@ -789,12 +789,12 @@ func TestLostRunnerDeadEndNamesItsLastWords(t *testing.T) {
 		s, _ := host(t, "happy")
 		rec, _ := staged(t, s, "live", "launched", time.Hour, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1}, Row{"kind": "dead", "stage": "free_plan", "group": 0}, Row{"kind": "claim"}, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 2})
 		if c.log != "" {
-			os.WriteFile(filepath.Join(rec.Dir, "runner.log"), []byte(c.log), 0o600)
+			must(os.WriteFile(filepath.Join(rec.Dir, "runner.log"), []byte(c.log), 0o600))
 		}
 		if _, err := say(t, s, "run", "--task", rec.ID); err != nil {
 			t.Fatal(err)
 		}
-		items, _ := rows.ReadAssignments(s.Package)
+		items := okv(rows.ReadAssignments(s.Package))
 		rs := settled(t, s, rec)
 		want := render(t, items, "part_why_lost_nolog", map[string]string{"file": rec.Rel + "/runner.log"})
 		if c.want != "" {
@@ -811,8 +811,8 @@ func TestLostRunnerDeadEndNamesItsLastWords(t *testing.T) {
 func TestRunnerWordsRedactBeforeTheCut(t *testing.T) {
 	s, _ := host(t, "happy")
 	rec, _ := staged(t, s, "live", "launched", time.Hour)
-	os.WriteFile(filepath.Join(rec.Dir, "runner.log"), []byte(strings.Repeat("z", 295)+"sk-SECRET1"+strings.Repeat("z", 100)+"\n"), 0o600)
-	items, _ := rows.ReadAssignments(s.Package)
+	must(os.WriteFile(filepath.Join(rec.Dir, "runner.log"), []byte(strings.Repeat("z", 295)+"sk-SECRET1"+strings.Repeat("z", 100)+"\n"), 0o600))
+	items := okv(rows.ReadAssignments(s.Package))
 	got, err := (&runner{s: s, rec: rec, items: items}).runnerWords()
 	if err != nil || strings.Contains(got, "sk-SEC") || !strings.HasSuffix(got, strings.Repeat("z", 295)+"[reda...") {
 		t.Errorf("%v: %q", err, got)
@@ -826,7 +826,7 @@ func TestCheckerRestartAndLedResume(t *testing.T) {
 	s, logFile := host(t, "pages3")
 	rec, rs := drive(t, s, "live")
 	head := func(file string) int {
-		b, _ := os.ReadFile(filepath.Join(rec.Dir, file))
+		b := okv(os.ReadFile(filepath.Join(rec.Dir, file)))
 		return strings.Count(string(b), "page ")
 	}
 	if kindOf(rs[len(rs)-1]) != "done" || head("checks/1.dead.said.md") != 2 || head("checks/1.said.md") != 3 || len(launches(logFile)) != 9 {
@@ -835,13 +835,13 @@ func TestCheckerRestartAndLedResume(t *testing.T) {
 	s, _ = host(t, "die")
 	deadScript(t, "free_check", 2)
 	rec, _ = drive(t, s, "live")
-	appendRow(s, rec, Row{"kind": "road", "road": "led"}, "")
+	must(appendRow(s, rec, Row{"kind": "road", "road": "led"}, ""))
 	if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "retry"); err != nil {
 		t.Fatal(err)
 	}
-	rs, _ = readRows(s, rec)
-	out, _ := say(t, s, "wait", "--task", rec.ID, "--cap", "1")
-	again, _ := say(t, s, "status", "--task", rec.ID)
+	rs = okv(readRows(s, rec))
+	out := okv(say(t, s, "wait", "--task", rec.ID, "--cap", "1"))
+	again := okv(say(t, s, "status", "--task", rec.ID))
 	second, err := say(t, s, "resume", "--task", rec.ID, "--choice", "retry")
 	if kindOf(rs[len(rs)-1]) != "resumed" || count(rs, "running") != 1 || strings.Contains(out+again, "Answer:") || !strings.Contains(out, "factory free next") || err == nil || !strings.Contains(err.Error(), "factory free status") || second != "" {
 		t.Errorf("led resume: %v %q %q %v %q", kinds(rs), out, again, err, second)
@@ -853,25 +853,25 @@ func TestCheckerRestartAndLedResume(t *testing.T) {
 // savers ran and before `done` writes no second collect path line.
 func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	s, _ := host(t, "happy")
-	rec, rs := drive(t, s, "live")
+	rec, _ := drive(t, s, "live")
 	// R3: the store was empty at the briefs and this request wrote its one row -> no handed line (part C: none for an empty store)
 	added(t, s, "written by this request")
-	appendRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-1"}, "")
-	appendRow(s, rec, Row{"kind": "save_note", "what": "path", "reason": "a gap was unknown"}, "")
-	os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"answer":"out/answer.md","questions_open":["is the account allowed?"]}`), 0o600)
-	out, _ := say(t, s, "status", "--task", rec.ID)
+	must(appendRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-1"}, ""))
+	must(appendRow(s, rec, Row{"kind": "save_note", "what": "path", "reason": "a gap was unknown"}, ""))
+	must(os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"answer":"out/answer.md","questions_open":["is the account allowed?"]}`), 0o600))
+	out := okv(say(t, s, "status", "--task", rec.ID))
 	if !strings.Contains(out, "question open: is the account allowed?") || !strings.Contains(out, "knowledge not written: ") || !strings.Contains(out, "knowledge written: KN-1") || !strings.Contains(out, "not saved (path): a gap was unknown") || !strings.Contains(out, "answer: ") || strings.Contains(out, "knowledge handed") || !strings.Contains(out, "spend: 1.3") {
 		t.Errorf("end print:\n%s", out)
 	}
-	paths := func() int { f, _ := filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*")); return len(f) }
+	paths := func() int { f := okv(filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*"))); return len(f) }
 	lines := paths()
 	rows := strings.Split(strings.TrimSpace(readText(t, rec)), "\n") // a takeover claim over the request, the `done` row gone
-	os.WriteFile(filepath.Join(rec.Dir, "stages.jsonl"), []byte(strings.Join(slices.DeleteFunc(rows, func(l string) bool { return strings.Contains(l, `"kind":"done"`) }), "\n")+"\n"), 0o600)
-	id, _ := claim(s, rec, "running", nil, Row{})
+	must(os.WriteFile(filepath.Join(rec.Dir, "stages.jsonl"), []byte(strings.Join(slices.DeleteFunc(rows, func(l string) bool { return strings.Contains(l, `"kind":"done"`) }), "\n")+"\n"), 0o600))
+	id := okv(claim(s, rec, "running", nil, Row{}))
 	if err := runStages(s, rec.ID, id); err != nil {
 		t.Fatal(err)
 	}
-	if rs, _ = readRows(s, rec); kindOf(rs[len(rs)-1]) != "done" || lines == 0 || paths() != lines || count(rs, "saved") != 1 {
+	if rs := okv(readRows(s, rec)); kindOf(rs[len(rs)-1]) != "done" || lines == 0 || paths() != lines || count(rs, "saved") != 1 {
 		t.Errorf("takeover after the savers: %v, path lines %d then %d", kinds(rs), lines, paths())
 	}
 	s, _ = host(t, "happy")
@@ -879,8 +879,8 @@ func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	patched(t, "happy", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"risks\":`)
 	rec, _ = drive(t, s, "live")
 	added(t, s, "written by this request")
-	appendRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-2"}, "") // finding 3: its own saved row was not handed
-	if out, _ = say(t, s, "status", "--task", rec.ID); !strings.Contains(out, "knowledge handed: 0 of 1 rows; dropped: KN-999\n") {
+	must(appendRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-2"}, "")) // finding 3: its own saved row was not handed
+	if out = okv(say(t, s, "status", "--task", rec.ID)); !strings.Contains(out, "knowledge handed: 0 of 1 rows; dropped: KN-999\n") {
 		t.Errorf("handed line:\n%s", out)
 	}
 }
@@ -908,11 +908,11 @@ func TestGateReturnDeathAndDoubt(t *testing.T) {
 	bad := func(times int) {
 		script := `{"stages":{"free_plan":[{"op":"read"},{"op":"die","after":1,"times":` + fmt.Sprint(times) + `},{"op":"write","to":"%TASK%/plan.json","text":"{\"goal\":\"g\",\"route\":\"work_checked\",\"route_why\":\"w\",\"actions\":[{\"id\":\"a\",\"pages\":[\"levels\"]}],\"risks\":[\"r\"],\"checks\":[{\"pages\":[\"levels\"]},{\"pages\":[\"levels\"]},{\"pages\":[\"levels\"]}],\"executor_pages\":[\"report\"]}"},{"op":"result","reply":"p","session":"s-plan","cost":0.1,"ms":5}]}}`
 		f := filepath.Join(t.TempDir(), "bad.json")
-		os.WriteFile(f, []byte(script), 0o600)
+		must(os.WriteFile(f, []byte(script), 0o600))
 		t.Setenv("FREE_STUB", f)
 	}
 	s, logFile := host(t, "happy")
-	items, _ := rows.ReadAssignments(s.Package)
+	items := okv(rows.ReadAssignments(s.Package))
 	died, retry := render(t, items, "part_why_died", nil), render(t, items, "part_why_retry", nil)
 	bad(1)
 	_, rs := drive(t, s, "live")
@@ -936,17 +936,29 @@ func TestGateReturnDeathAndDoubt(t *testing.T) {
 	s, _ = host(t, "happy")
 	rec, rs = drive(t, s, "live")
 	keep := strings.Split(strings.TrimSpace(readText(t, rec)), "\n")[:slices.IndexFunc(rs, func(r Row) bool { return kindOf(r) == "gate" })+1]
-	os.WriteFile(filepath.Join(rec.Dir, "stages.jsonl"), []byte(strings.Join(keep, "\n")+"\n"), 0o600)
-	files, _ := filepath.Glob(filepath.Join(s.Work, "collect", "doubt", "*.json"))
+	must(os.WriteFile(filepath.Join(rec.Dir, "stages.jsonl"), []byte(strings.Join(keep, "\n")+"\n"), 0o600))
+	files := okv(filepath.Glob(filepath.Join(s.Work, "collect", "doubt", "*.json")))
 	for _, f := range files {
-		os.Remove(f)
+		must(os.Remove(f))
 	}
-	id, _ := claim(s, rec, "running", nil, Row{})
+	id := okv(claim(s, rec, "running", nil, Row{}))
 	if err := runStages(s, rec.ID, id); err != nil {
 		t.Fatal(err)
 	}
-	rs, _ = readRows(s, rec)
-	if again, _ := filepath.Glob(filepath.Join(s.Work, "collect", "doubt", "*.json")); len(again) != 1 || count(rs, "doubted") != 1 {
+	rs = okv(readRows(s, rec))
+	if again := okv(filepath.Glob(filepath.Join(s.Work, "collect", "doubt", "*.json"))); len(again) != 1 || count(rs, "doubted") != 1 {
 		t.Errorf("doubt after a takeover: %d files, %v", len(again), kinds(rs))
 	}
+}
+
+// subagentProfile is the id of the shipped host profile whose subagents row is yes, read from the data row so no
+// harness name stands in the test (N4c).
+func subagentProfile() string {
+	files := okv(filepath.Glob(filepath.Join(pkgRoot, "data/hosts/*.yaml")))
+	for _, f := range files {
+		if strings.Contains(string(okv(os.ReadFile(f))), `"subagents": "yes"`) {
+			return strings.TrimSuffix(filepath.Base(f), ".yaml")
+		}
+	}
+	panic("no shipped host profile has subagents yes")
 }

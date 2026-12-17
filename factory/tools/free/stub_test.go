@@ -45,6 +45,19 @@ func TestMain(m *testing.M) {
 	os.Exit(harness(script))
 }
 
+// must and okv stop a test (or the stub process) on an error a test helper step returns: errcheck -blank
+// refused the `_` that let a failed fixture write pass as a green test. A panic fails the running test with the error.
+func must(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+
+func okv[T any](v T, err error) T {
+	must(err)
+	return v
+}
+
 func exit(err error) int {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -54,7 +67,7 @@ func exit(err error) int {
 }
 
 func storeFromEnv() (s local.Store) {
-	_ = json.Unmarshal([]byte(os.Getenv("FREE_AS_RUNNER")), &s)
+	must(json.Unmarshal([]byte(os.Getenv("FREE_AS_RUNNER")), &s))
 	return s
 }
 
@@ -69,16 +82,20 @@ type step struct {
 // counter is a counter file beside the log: each call returns its old value and adds one (die N times, cost sequence).
 func counter(name string) int {
 	file := os.Getenv("FREE_STUB_LOG") + "." + name
-	b, _ := os.ReadFile(file)
-	n, _ := strconv.Atoi(string(b))
-	os.WriteFile(file, []byte(strconv.Itoa(n+1)), 0o644)
+	n := 0
+	if b, err := os.ReadFile(file); err == nil { // an absent file is the first call
+		n = okv(strconv.Atoi(string(b)))
+	} else if !os.IsNotExist(err) {
+		must(err)
+	}
+	must(os.WriteFile(file, []byte(strconv.Itoa(n+1)), 0o644))
 	return n
 }
 
-func mustWd() string { d, _ := os.Getwd(); return d }
+func mustWd() string { return okv(os.Getwd()) }
 
 func harness(path string) int {
-	raw, _ := os.ReadFile(path)
+	raw := okv(os.ReadFile(path))
 	stage, attempt := os.Getenv("FACTORY_STAGE"), os.Getenv("FACTORY_ATTEMPT")
 	group := strings.Split(attempt, "/")[min(1, len(strings.Split(attempt, "/"))-1)]
 	text := strings.NewReplacer("%GROUP%", group, "%DATA%", os.Getenv("FREE_DATA")).Replace(string(raw))
@@ -108,10 +125,10 @@ func harness(path string) int {
 		case "write", "copy":
 			b := []byte(st.Text)
 			if st.Op == "copy" {
-				b, _ = os.ReadFile(st.From)
+				b = okv(os.ReadFile(st.From))
 			}
-			os.MkdirAll(filepath.Dir(st.To), 0o755)
-			os.WriteFile(st.To, b, 0o644)
+			must(os.MkdirAll(filepath.Dir(st.To), 0o755))
+			must(os.WriteFile(st.To, b, 0o644))
 		case "result":
 			if len(st.Seq) > 0 {
 				st.Cost = st.Seq[min(counter("seq"), len(st.Seq)-1)]
@@ -120,7 +137,7 @@ func harness(path string) int {
 		case "env":
 			env := os.Environ()
 			slices.Sort(env)
-			os.WriteFile(st.To, []byte(strings.Join(env, "\n")), 0o644)
+			must(os.WriteFile(st.To, []byte(strings.Join(env, "\n")), 0o644))
 		case "run": // N4, M2: only `factory free ask ...`, through this binary's own Run; its answer is logged
 			var err error
 			if len(st.Argv) > 2 && slices.Equal(st.Argv[:2], []string{"factory", "free"}) && st.Argv[2] == "ask" {
@@ -148,21 +165,21 @@ func launchMode(in []byte) string {
 
 // readBrief is the `read` step: the launch's stdin, the record folder it names, and one line of the launch log.
 func readBrief(stage, attempt string) (in []byte, task string) {
-	in, _ = io.ReadAll(os.Stdin)
+	in = okv(io.ReadAll(os.Stdin))
 	task = regexp.MustCompile(`\.light-factory/free/[A-Za-z0-9_-]+`).FindString(string(in)) // the brief names the record
-	if dirs, _ := filepath.Glob(".light-factory/free/*"); task == "" && len(dirs) == 1 {    // a return turn's text does not name it
+	if dirs := okv(filepath.Glob(".light-factory/free/*")); task == "" && len(dirs) == 1 {  // a return turn's text does not name it
 		task = dirs[0]
 	}
-	line, _ := json.Marshal(map[string]any{"stage": stage, "attempt": attempt, "args": os.Args[1:], "cwd": mustWd(), "stdin": string(in)})
+	line := okv(json.Marshal(map[string]any{"stage": stage, "attempt": attempt, "args": os.Args[1:], "cwd": mustWd(), "stdin": string(in)}))
 	logLine(string(line))
 	return in, task
 }
 
 // logLine appends one line to the launch log (FREE_STUB_LOG), the one writer of the `read` and `run` steps' lines.
 func logLine(line string) {
-	f, _ := os.OpenFile(os.Getenv("FREE_STUB_LOG"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
-	fmt.Fprintln(f, line)
-	f.Close()
+	f := okv(os.OpenFile(os.Getenv("FREE_STUB_LOG"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600))
+	okv(fmt.Fprintln(f, line))
+	must(f.Close())
 }
 
 // launchBinary, when set by a test, is the profile's launch binary in place of the stub.
@@ -179,13 +196,13 @@ func hostOf(t *testing.T, mode string, resume bool) (s local.Store, logFile stri
 	s = fixture(t, t.TempDir())
 	for _, dir := range []string{"data", "craft"} {
 		err := filepath.WalkDir(filepath.Join(pkgRoot, dir), func(p string, d os.DirEntry, err error) error {
-			rel, _ := filepath.Rel(pkgRoot, p)
+			rel := okv(filepath.Rel(pkgRoot, p))
 			if err != nil || d.IsDir() {
 				return err
 			}
 			b, err := os.ReadFile(p)
 			if err == nil {
-				os.MkdirAll(filepath.Dir(filepath.Join(s.Package, rel)), 0o755)
+				must(os.MkdirAll(filepath.Dir(filepath.Join(s.Package, rel)), 0o755))
 				err = os.WriteFile(filepath.Join(s.Package, rel), b, 0o644)
 			}
 			return err
@@ -206,9 +223,9 @@ func hostOf(t *testing.T, mode string, resume bool) (s local.Store, logFile stri
 	if !resume {
 		delete(prof["launch"].(map[string]any), "resume_argv")
 	}
-	profile, _ := json.Marshal(prof)
+	profile := okv(json.Marshal(prof))
 	put := func(root, name string, data []byte) {
-		os.MkdirAll(filepath.Dir(filepath.Join(root, name)), 0o755)
+		must(os.MkdirAll(filepath.Dir(filepath.Join(root, name)), 0o755))
 		if err := os.WriteFile(filepath.Join(root, name), data, 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -218,13 +235,13 @@ func hostOf(t *testing.T, mode string, resume bool) (s local.Store, logFile stri
 	hash := hex.EncodeToString(sum[:])
 	s.ApprovedDigest = "d1"
 	marker := "probe/synthetic-" + strings.Repeat("0", 32) + ".txt"
-	receipt, _ := json.Marshal(map[string]any{"package_digest": s.ApprovedDigest, "profile": "stub", "sha256": hash, "marker": marker, "launch": map[string]string{"state": "confirmed", "harness_version": "v1"}})
+	receipt := okv(json.Marshal(map[string]any{"package_digest": s.ApprovedDigest, "profile": "stub", "sha256": hash, "marker": marker, "launch": map[string]string{"state": "confirmed", "harness_version": "v1"}}))
 	put(s.Work, "host-probe.json", receipt)
 	put(s.Work, marker, []byte("factory synthetic probe\n"))
 	put(s.Work, "launch-grant.json", grantFile(hash, `["read","write","exec","web"]`))
-	data, _ := filepath.Abs("testdata")
+	data := okv(filepath.Abs("testdata"))
 	logFile = filepath.Join(t.TempDir(), "launches.log")
-	env, _ := json.Marshal(map[string]any{"Package": s.Package, "Project": s.Project, "Work": s.Work, "ApprovedDigest": s.ApprovedDigest})
+	env := okv(json.Marshal(map[string]any{"Package": s.Package, "Project": s.Project, "Work": s.Work, "ApprovedDigest": s.ApprovedDigest}))
 	for k, v := range map[string]string{"FACTORY_HOST_PROFILE": "stub", "FREE_STUB": filepath.Join(data, "stub", mode+".json"), "FREE_STUB_LOG": logFile, "FREE_DATA": data, "FREE_AS_RUNNER": string(env), "FACTORY_MODE": ""} {
 		t.Setenv(k, v)
 	}
