@@ -47,8 +47,9 @@ func TestSecondStartRefusedWithItsDoor(t *testing.T) {
 		t.Fatalf("waiting: %v", err)
 	}
 	saidQ(t, s, rec, 1, "the flow") // the said door records her reply and the request still waits for `next`
-	if _, err = try(t, s, "third"); err == nil {
-		t.Errorf("an answered, unfinished request let a second start through")
+	// the answers are in: the door is the one `ask` prints for this led road (continueDoor: next), never a literal `<n>`
+	if _, err = try(t, s, "third"); err == nil || !strings.Contains(err.Error(), "`factory free next --task "+rec.ID+"`") || strings.Contains(err.Error(), "<n>") {
+		t.Errorf("an answered, unfinished request: %v", err)
 	}
 	if _, err = say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil {
 		t.Fatal(err)
@@ -89,6 +90,17 @@ func TestOtherRequestsNeverBlockBeyondTheTable(t *testing.T) {
 			t.Errorf("%s: the request words changed: %q", name, got)
 		}
 	}
+	for name, rows := range map[string][]Row{"start_road_no_claim": {{"kind": "start", "mode": "comparison"}, {"kind": "road", "road": "launched"}}, "start_only": {{"kind": "start", "mode": "comparison"}}} {
+		s := fixture(t, "")
+		req := testpkg.Ok(journal.Start(s, "QA-1"))(t)
+		rec := testpkg.Ok(Open(s, Request{ID: req.ID, Text: "x"}))(t)
+		for _, r := range rows {
+			testpkg.Must(t, appendRow(s, rec, r, ""))
+		}
+		if out, err := try(t, s, "x"); err != nil || strings.Count(out, "is still open") != 1 {
+			t.Errorf("%s: %v\n%s", name, err, out)
+		}
+	}
 	s := fixture(t, "")
 	testpkg.Ok(journal.Start(s, "QA-1"))(t) // a cut before Open: no rows file
 	broken := testpkg.Ok(journal.Start(s, "QA-1"))(t)
@@ -104,5 +116,17 @@ func TestOtherRequestsNeverBlockBeyondTheTable(t *testing.T) {
 	out, err := try(t, s, "x")
 	if err != nil || strings.Count(out, "is still open") != 3 || !strings.Contains(out, "2 more open requests") {
 		t.Errorf("five open: %v\n%s", err, out)
+	}
+}
+
+// Expected from: spec N3 (the check and the record under one `free-start` lock, W-627LOQ): while another holder has the lock,
+// start does not pass it and leaves no folder; without the lock in start this start succeeds and the test fails.
+func TestStartTakesTheFreeStartLock(t *testing.T) {
+	s := fixture(t, "")
+	s.Wait = 50 * time.Millisecond
+	var inner error
+	testpkg.Must(t, s.Locked("free-start", func() error { _, inner = try(t, s, "x"); return nil }))
+	if inner == nil || folders(t, s) != 0 {
+		t.Errorf("start ran while free-start was held: %v, folders %d", inner, folders(t, s))
 	}
 }

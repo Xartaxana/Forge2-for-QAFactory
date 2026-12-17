@@ -202,9 +202,6 @@ func Requests(s local.Store) ([]string, error) {
 		all = append(all, v)
 	}
 	sort.Slice(all, func(i, j int) bool {
-		if all[i].last == all[j].last {
-			return all[i].ID < all[j].ID
-		}
 		return all[i].last.newer(all[j].last)
 	})
 	ids := make([]string, len(all))
