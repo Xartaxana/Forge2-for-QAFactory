@@ -4,6 +4,7 @@ package free
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -25,7 +26,10 @@ func try(t *testing.T, s local.Store, text string) (string, error) {
 }
 
 func folders(t *testing.T, s local.Store) int {
-	entries, _ := os.ReadDir(filepath.Join(s.Work, "free"))
+	entries, err := os.ReadDir(filepath.Join(s.Work, "free"))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		t.Fatal(err)
+	}
 	return len(entries)
 }
 
