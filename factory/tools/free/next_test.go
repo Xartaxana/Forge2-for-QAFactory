@@ -272,7 +272,10 @@ func TestNextReturnsOnceThenDebtsAnOmittedTarget(t *testing.T) {
 		debts[str(r["stage"])] += btoi(strings.Contains(str(r["line"]), "'the sign-up page'"))
 	}
 	back := slices.IndexFunc(kindRows(rs, "stage_start"), func(r Row) bool {
-		b, _ := os.ReadFile(filepath.Join(rec.Dir, str(r["brief"])))
+		b, err := os.ReadFile(filepath.Join(rec.Dir, str(r["brief"])))
+		if err != nil {
+			t.Error(err)
+		}
 		return r["returned"] == true && strings.Contains(string(b), "'the sign-up page'")
 	})
 	if debts["free_execute"] < 1 || debts["free_check"] < 1 || back < 0 || count(rs, "dead_end") != 0 {
