@@ -919,3 +919,9 @@ def test_command_place_holding_another_file_refuses_and_command_mark_contaminate
     gitrun(world.tmp / "src" / "tests", "commit", "-qam", "mark")
     code, out = world(run="r2")
     assert code == 2 and "holds the factory entry line" in out
+
+
+def test_compare_reads_a_missing_command_cell_as_none():
+    # expected from: entry command spec section 5: runs made before the `command` cell read it as `none`
+    old = {"package": "none", "prompt": "p"}
+    assert arm.compare(old, {**old, "command": "none"}) is None and arm.compare(old, {**old, "command": "abc"}) == "command"
