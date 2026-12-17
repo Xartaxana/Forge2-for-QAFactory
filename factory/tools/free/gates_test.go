@@ -70,9 +70,10 @@ func TestDroppedKnowledge(t *testing.T) {
 // `git show fd35e9c:measure/free-path/road/stages.py` (gate_plan); A 3a shipped rows
 // (route words by place); NG tests row 1 (one row per check; one-page and four-page group pass).
 // Expected from: (19)-(21) and the test_page column: W-630LOQ, spec 20261217-plan-test-field r2 (E1, E2, F6).
+// Expected from: (22)-(26): W-631LOQ and W-632LOQ, spec 20261217-whole-scope-look r2 (1.5, F5, F10).
 func TestCheckPlan(t *testing.T) {
 	base := func() Plan {
-		return Plan{Goal: "g", Route: "work_checked", RouteWhy: "w", Risks: true, TestsProductOK: true, ExecutorPages: []string{"deep-look"},
+		return Plan{Goal: "g", Route: "work_checked", RouteWhy: "w", Risks: true, TestsProductOK: true, Targets: []Target{{"t", "main"}}, TargetsSet: true, ExecutorPages: []string{"deep-look"},
 			Actions: []Action{{ID: "a1", Pages: []string{"deep-look"}}}, Checks: []Check{{Pages: []string{"deep-look"}}, {Pages: []string{"forms"}}}}
 	}
 	tbl := shipped(t)
@@ -111,6 +112,14 @@ func TestCheckPlan(t *testing.T) {
 		{"true valid", func(p *Plan) { p.TestsProduct = true }, "", ""},
 		{"20 true, page not with the executor", func(p *Plan) { p.TestsProduct, p.ExecutorPages = true, []string{"forms"} }, "", "page 'deep-look' goes in `executor_pages`"},
 		{"21 true, page in no group", func(p *Plan) { p.TestsProduct, p.Checks = true, []Check{{Pages: []string{"forms"}}} }, "", "goes among the pages of one checker"},
+		{"22 empty, work_checked", func(p *Plan) { p.Targets = nil }, "", "route work_checked needs `targets`"},
+		{"22 empty, work", func(p *Plan) { p.Route, p.Checks, p.Targets = "work", nil, nil }, "", "route work needs `targets`"},
+		{"22 not read on answer", func(p *Plan) { p.Route, p.Checks, p.Targets = "answer", nil, nil }, "text", ""},
+		{"23 blank name", func(p *Plan) { p.Targets = []Target{{"", "main"}} }, "", "target 1 needs `name`"},
+		{"24 MAIN", func(p *Plan) { p.Targets = []Target{{"t", "MAIN"}} }, "", "`weight` is main or ordinary"},
+		{"25 twice", func(p *Plan) { p.Targets = []Target{{"t", "main"}, {"T", "ordinary"}} }, "", "is named twice"},
+		{"26 none main", func(p *Plan) { p.Targets = []Target{{"t", "ordinary"}} }, "", "has 0 main"},
+		{"26 two main", func(p *Plan) { p.Targets = []Target{{"t", "main"}, {"u", "main"}} }, "", "has 2 main"},
 		{"true on work, no page", func(p *Plan) { p.Route, p.Checks, p.ExecutorPages, p.TestsProduct = "work", nil, nil, true }, "", ""},
 	} {
 		p := base()
@@ -171,9 +180,18 @@ func project(t *testing.T, edits map[string]string) string {
 	return root
 }
 
-// Expected from: NG tests rows 2-3 (T2, T3, T4 cases; each gate on missing, not JSON, empty object, empty,
+// Expected from: verdict t-10428LOQ (T2 list of blank names), NG tests rows 2-3 (T2, T3, T4 cases; each gate on missing, not JSON, empty object, empty,
 // > 1 MiB input -> a problem, never a pass; B-11 project in `app/`, cwd the repo root); A 2 gate_work, gate_check, gate_final.
+// Expected from: T2-b, T3-b and the T1 list rows: W-631LOQ and W-632LOQ, spec 20261217-whole-scope-look r2 (1.6, F6, F10); a reason passes whatever it says (W-598LOQ).
 // Expected from: the T1 tests_product rows: W-630LOQ, spec 20261217-plan-test-field r2 (E1, E2, F6); the null-lists row carries E7's readPlan half.
+func planWith(targets string) string {
+	return `{"goal":"g","route":"work_checked","route_why":"w","tests_product":true,"targets":` + targets + `,"actions":[{"id":"open","pages":["deep-look"]}],"risks":["r"],"checks":[{"pages":["deep-look"]},{"pages":["forms"]}],"executor_pages":["deep-look"]}`
+}
+
+func workWith(targets string) string {
+	return `{"done":[{"action":"open","evidence":["out/a.png#x"]}],"not_done":[],"targets":` + targets + `}`
+}
+
 func TestGates(t *testing.T) {
 	big := strings.Repeat(" ", 1<<20+1)
 	del := "\x00"
@@ -197,9 +215,11 @@ func TestGates(t *testing.T) {
 		{"T1 action pages not a list", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work","route_why":"w","risks":["r"],"actions":[{"id":"a1","pages":"zz"}]}`}, "action a1 `pages` must be a list"},
 		{"T1 executor_pages not a list", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work","route_why":"w","risks":["r"],"actions":[{"id":"a1"}],"executor_pages":"nope"}`}, "`executor_pages` must be a list"},
 		{"T1 checks not a list on an ungrouped route", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work","route_why":"w","risks":["r"],"actions":[{"id":"a1"}],"checks":"x"}`}, "`checks` must be a list"},
-		{"T1 null lists read as absent (the mock's 'or []')", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work","route_why":"w","risks":["r"],"actions":[{"id":"a1","pages":null}],"checks":null,"executor_pages":null}`}, ""},
+		{"T1 null lists read as absent (the mock's 'or []')", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work","route_why":"w","risks":["r"],"actions":[{"id":"a1","pages":null}],"checks":null,"executor_pages":null,"targets":[{"name":"t","weight":"main"}]}`}, ""},
 		{"T1 tests_product a string", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work_checked","route_why":"w","risks":["r"],"actions":[{"id":"a1"}],"checks":[{"pages":["deep-look"]}],"executor_pages":["deep-look"],"tests_product":"true"}`}, "`tests_product` must be true or false"},
 		{"T1 tests_product null", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work_checked","route_why":"w","risks":["r"],"actions":[{"id":"a1"}],"checks":[{"pages":["deep-look"]}],"executor_pages":["deep-look"],"tests_product":null}`}, "`tests_product` must be true or false"},
+		{"T1 targets a string", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": planWith(`"x"`)}, "`targets` must be a list"},
+		{"T1 targets null on work", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work","route_why":"w","risks":["r"],"actions":[{"id":"a1"}],"targets":null}`}, "needs `targets`"},
 		{"T3 plan names no checker", pagescheck.CheckForm, map[string]string{"app/rec/plan.json": "{}"}, "names no checker"},
 		{"T2 missing", pagescheck.WorkForm, map[string]string{"app/rec/work.json": del}, "is missing"},
 		{"T2 not JSON", pagescheck.WorkForm, map[string]string{"app/rec/work.json": "{x"}, "is not JSON"},
@@ -210,7 +230,21 @@ func TestGates(t *testing.T) {
 		{"T2 evidence missing", pagescheck.WorkForm, map[string]string{"app/out/a.png": del}, "evidence 'out/a.png#x' of action open"},
 		{"T2 evidence only under the repo root", pagescheck.WorkForm, map[string]string{"app/out/a.png": del, "out/a.png": "x"}, "is not a file here"},
 		{"T2 evidence outside the project", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"done":[{"action":"a","evidence":["../out/a.png"]}]}`, "out/a.png": "x"}, "not a path inside the project"},
-		{"T2 not_done only", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"not_done":[{"action":"a","why":"w"}]}`}, ""},
+		{"T2 not_done only", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"not_done":[{"action":"a","why":"w"}],"targets":[{"target":"the login page","looks":1}]}`}, ""},
+		{"T2 target missing", pagescheck.WorkForm, map[string]string{"app/rec/plan.json": planWith(`[{"name":"the login page","weight":"main"},{"name":"the sign-up page","weight":"ordinary"}]`)}, "target 'the sign-up page' of the plan has no entry in"},
+		{"T2 case and spaces", pagescheck.WorkForm, map[string]string{"app/rec/work.json": workWith(`[{"target":" The Login Page ","looks":1}]`)}, ""},
+		{"T2 any reason passes", pagescheck.WorkForm, map[string]string{"app/rec/work.json": workWith(`[{"target":"the login page","looks":0,"not_looked":"x"}]`)}, ""},
+		{"T2 looks 0, no reason", pagescheck.WorkForm, map[string]string{"app/rec/work.json": workWith(`[{"target":"the login page","looks":0,"not_looked":" "}]`)}, "has no entry in"},
+		{"T2 looks a string", pagescheck.WorkForm, map[string]string{"app/rec/work.json": workWith(`[{"target":"the login page","looks":"1"}]`)}, "has no entry in"},
+		{"T2 added target only", pagescheck.WorkForm, map[string]string{"app/rec/work.json": workWith(`[{"target":"other","looks":3}]`)}, "target 'the login page' of the plan has no entry in"},
+		{"T2 no account", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"done":[],"not_done":[{"what":"w"}]}`}, "has no `targets` list"},
+		{"T2 plan before the update", pagescheck.WorkForm, map[string]string{"app/rec/plan.json": planWith(`null`), "app/rec/work.json": `{"done":[],"not_done":[{"what":"w"}]}`}, ""},
+		{"T2 plan list not a list", pagescheck.WorkForm, map[string]string{"app/rec/plan.json": planWith(`"x"`)}, "no list of targets"},
+		{"T2 plan list of blank names", pagescheck.WorkForm, map[string]string{"app/rec/plan.json": planWith(`[{"name":" ","weight":"main"}]`)}, "no list of targets"},
+		{"T3 no block", pagescheck.CheckForm, map[string]string{"app/rec/checks/1.md": "findings\n"}, "no closing"},
+		{"T3 unclosed block", pagescheck.CheckForm, map[string]string{"app/rec/checks/1.md": "findings\n```targets\n[]\n"}, "no closing"},
+		{"T3 last block counts", pagescheck.CheckForm, map[string]string{"app/rec/checks/1.md": "f\n```targets\n[]\n```\n```targets\n[{\"target\":\"the login page\",\"looks\":2}]\n```\n"}, ""},
+		{"T3 plan before the update", pagescheck.CheckForm, map[string]string{"app/rec/plan.json": planWith(`null`), "app/rec/checks/1.md": "findings\n"}, ""},
 		{"T3 missing", pagescheck.CheckForm, map[string]string{"app/rec/checks/2.md": del}, "checks/2.md` is missing"},
 		{"T3 empty", pagescheck.CheckForm, map[string]string{"app/rec/checks/1.md": ""}, "checks/1.md` is empty"},
 		{"T3 blank", pagescheck.CheckForm, map[string]string{"app/rec/checks/1.md": " \n"}, "is empty"},
@@ -255,7 +289,7 @@ func TestGateNumberAbsoluteWhy(t *testing.T) {
 		}
 	}
 	abs := filepath.Join(root, "out", "a.png")
-	write("work.json", `{"done":[{"action":"a","evidence":["`+filepath.ToSlash(abs)+`"]}]}`)
+	write("work.json", `{"done":[{"action":"a","evidence":["`+filepath.ToSlash(abs)+`"]}],"targets":[{"target":"the login page","looks":1}]}`)
 	write("save.json", `{"answer":"`+filepath.ToSlash(filepath.Join(root, "out", "answer.md"))+`","path":[]}`)
 	for _, pred := range []string{pagescheck.WorkForm, pagescheck.SaveForm} {
 		if got := Gates[pred](root, rec, 0, index, tbl); len(got) != 0 {

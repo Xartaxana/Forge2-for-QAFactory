@@ -87,6 +87,7 @@ func slotsFor(s local.Store, rec Record, st rows.FreeStage, plan *Plan) (map[str
 }
 
 // Expected from: R1's golden.json (the mock's fragments, `.task` the task slot): each fragment slot byte-equal.
+// Expected from: golden.json cases `scope, executor` and `scope, checker` (spec 20261217-whole-scope-look r2, step 6); no list, no scope (E5).
 func TestFragmentSlotsEqualGolden(t *testing.T) {
 	var cases []struct{ Name, Want string }
 	raw, err := os.ReadFile("../rows/testdata/briefs/golden.json")
@@ -111,6 +112,7 @@ func TestFragmentSlotsEqualGolden(t *testing.T) {
 	}
 	exec, err := Slots(s, rec, stageOf(t, "free_execute"), plan)
 	eq("exec page", exec["page"], want("exec pages, planner named a page"))
+	eq("exec scope", exec["scope"], want("scope, executor"))
 	plan.ExecutorPages = nil
 	bare := testpkg.Ok(Slots(s, rec, stageOf(t, "free_execute"), plan))(t)
 	eq("exec page, none named", bare["page"], want("exec pages, none named"))
@@ -126,6 +128,11 @@ func TestFragmentSlotsEqualGolden(t *testing.T) {
 	}
 	check1 := testpkg.Ok(CheckSlots(s, rec, stageOf(t, "free_check"), plan, 1))(t)
 	eq("results fallback", check1["results"], strings.TrimRight(want("results fallback"), ","))
+	eq("check scope", check1["scope"], want("scope, checker"))
+	plan.TargetsSet = false // a plan before the list: both briefs as they were
+	old := testpkg.Ok(Slots(s, rec, stageOf(t, "free_execute"), plan))(t)
+	eq("exec scope, old plan", old["scope"], "")
+	eq("check scope, old plan", testpkg.Ok(CheckSlots(s, rec, stageOf(t, "free_check"), plan, 1))(t)["scope"], "")
 	final := testpkg.Ok(Slots(s, rec, stageOf(t, "free_final"), plan))(t)
 	eq("unmade", final["unmade"], want("unmade with said blocks"))
 	eq("checks", final["checks"], "`"+rec.Rel+"/checks/1.md`, `"+rec.Rel+"/checks/2.md`")

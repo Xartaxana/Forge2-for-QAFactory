@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -233,5 +234,26 @@ func TestLookupRefusesLikeOpen(t *testing.T) {
 	testpkg.Must(t, os.WriteFile(s.Work+"/free/x/stages.jsonl", []byte(strings.Repeat("{\"kind\":\"beat\"}\n", maxRecord/16+1)), 0o600))
 	if rs, err := readRows(s, Record{ID: "x", name: "free/x"}); err == nil {
 		t.Errorf("oversized rows file: %d rows read", len(rs))
+	}
+}
+
+// Expected from: verdict t-10428LOQ (checker half) and W-632LOQ and spec 20261217-whole-scope-look r2 (F5, test 6): with no save.json to answer, the end print says what the
+// executor did not do and the targets it did not look at, as it wrote them; with save.json the final stage judged, so neither is printed.
+func TestEndPrintLeftOnlyWithoutSave(t *testing.T) {
+	s, _ := host(t, "happy")
+	rec, _ := drive(t, s, "live")
+	save := filepath.Join(rec.Dir, "save.json")
+	if err := os.Remove(save); err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "work.json"), []byte(`{"not_done":[{"what":"w","why":"y"}],"targets":[{"target":"t","looks":0,"not_looked":"r"}]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "checks", "1.md"), []byte("f\n```targets\n[{\"target\":\"t\",\"looks\":0,\"not_looked\":\"q\"}]\n```\n"), 0o600))
+	out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t)
+	if !strings.Contains(out, "not done: w -- y\n") || !strings.Contains(out, "not looked by the executor: t -- r\n") || !strings.Contains(out, "not looked by checker 1: t -- q\n") {
+		t.Errorf("no save.json:\n%s", out)
+	}
+	testpkg.Must(t, os.WriteFile(save, []byte(`{"answer":"final message","path":[]}`), 0o600))
+	if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); strings.Contains(out, "not done:") || strings.Contains(out, "not looked by") {
+		t.Errorf("save.json present:\n%s", out)
 	}
 }

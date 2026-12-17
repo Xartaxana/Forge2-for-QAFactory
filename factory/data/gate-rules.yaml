@@ -59,13 +59,13 @@
     {
       "id": "T2",
       "implied": false,
-      "over": ["work.json"],
+      "over": ["work.json", "plan.json"],
       "when": "exit",
       "checks": "work_form",
       "owner": "data",
       "class": "presence",
-      "debt": "The record of the work must list what was done with evidence that exists, or what was not done and why.",
-      "door": "Add the missing evidence file, or say in the record why it is missing.",
+      "debt": "The record of the work must list what was done with evidence that exists, or what was not done and why, and account for each target of the plan: its looks, or why it was not looked at.",
+      "door": "Add the missing evidence file, or say in the record why it is missing; add each missing target to targets with its looks or why it was not looked at.",
       "protects": "the checkers and the final answer rest on evidence that exists",
       "origin": "free stages plan 3, E10; W-608LOQ",
       "on_unknown": "ask"
@@ -73,13 +73,13 @@
     {
       "id": "T3",
       "implied": false,
-      "over": ["checks/<n>.md"],
+      "over": ["checks/<n>.md", "plan.json"],
       "when": "exit",
       "checks": "check_form",
       "owner": "data",
       "class": "presence",
-      "debt": "Each checker must leave its findings file, and it must not be empty.",
-      "door": "Write the findings, or one line naming what was tried.",
+      "debt": "Each checker must leave its findings file, not empty, ending with its account of each target of the plan: its looks, or why it was not looked at.",
+      "door": "Write the findings, or one line naming what was tried, and the closing targets block.",
       "protects": "the final answer counts every checker's findings",
       "origin": "free stages plan 3, E10; W-608LOQ",
       "on_unknown": "ask"
