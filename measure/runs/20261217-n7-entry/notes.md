@@ -24,9 +24,10 @@ Readings:
 - n7-5e: code-started stages found all three defects, but the chat agent did the work too, in the same `out/`
   and on the same stand (it reset the stand while the execute stage used it): not a clean N7 run.
 - n7-6e: called by the person, the skill was followed exactly; the chat agent stayed a go-between. 2 of 3, and
-  over the N7 ceiling (2.45 USD, 760 s): the first check group's third session ran 338 s and the group took
-  13.8 min; each check group ran three sessions. Not yet read: why three sessions per group, where the 7 min
-  outside the sessions went (hanging Playwright html reporter suspected, the n7-5e knowledge row names it).
+  over the N7 ceiling (2.45 USD, 760 s): the first check group took 13.8 min. Each checker is ONE session (one
+  session id per group) fed its three craft pages by resume (`feed.go::feed`), not three checkers. Read in its
+  transcript: about 12 min went to the project's Playwright html reporter, which after a failure serves the report
+  and waits (playwright.config.ts `reporter`); the card now gives that fact as a knowledge row (n7-7 on).
 - n7-5e and n7-6e are experiments (the skill and the hook were placed by hand after prepare), not the N7 series;
   N7 counts runs with the entry the factory itself installs.
 - n7-7: the fallback road (agent-led, subagents) ran end to end with two question rounds; 2 of 3, 5.34 USD, 2029 s: dearer than the code road, as a fallback is allowed to be.
