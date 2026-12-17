@@ -16,6 +16,7 @@ each run's `run.json` (chat agent) and the request's `.light-factory/free/<id>/s
 | n7-4e | project skill `qa-factory` (model-chosen), Skill tool allowed | no (skill loaded, not called) | 112 s, 0.33 USD | none | yes | yes | no |
 | n7-5e | UserPromptSubmit hook runs free start on every message | yes, by code | 183 s, 0.54 USD, tested on its own in parallel on the same stand and folder | 780 s, 2.26 USD, all gates passed | yes | yes | yes (check:1) |
 | n7-6e | the person calls the skill: prompt starts `/qa-factory ` (W-627LOQ) | yes, by the chat agent | 1256 s, 0.12 USD, only start and `free wait` x4 | 1239 s, 3.76 USD, all gates passed | yes | yes | no |
+| n7-7 | as n7-6e, card knowledge row on the Playwright html reporter | yes, but the chat agent first ran `grant --answer none` itself (L-491LOQ): road `led` | led the stages by subagents; two answer turns (operator answers by meaning from `answers/`); 2029 s, 5.34 USD in all (three segments) | stages inside the chat agent's spend | yes | yes (check:1) | no |
 
 Readings:
 - Four entry forms the model chooses (n7-1..n7-4e): the agent read START.md (and in n7-4e had the skill) and worked
@@ -28,3 +29,4 @@ Readings:
   outside the sessions went (hanging Playwright html reporter suspected, the n7-5e knowledge row names it).
 - n7-5e and n7-6e are experiments (the skill and the hook were placed by hand after prepare), not the N7 series;
   N7 counts runs with the entry the factory itself installs.
+- n7-7: the fallback road (agent-led, subagents) ran end to end with two question rounds; 2 of 3, 5.34 USD, 2029 s: dearer than the code road, as a fallback is allowed to be.
