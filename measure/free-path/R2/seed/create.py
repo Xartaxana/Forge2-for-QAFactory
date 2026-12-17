@@ -1,3 +1,4 @@
+# card: L-467LOQ
 """card: L-467LOQ (task R1 of the free-request spike, W-604LOQ, W-605LOQ)
 Create the tickets of task R1 in the tracker repository from tickets.txt, in file order, so that the issue numbers
 follow each other from --start (default 1). Refuses when the newest issue is not --start minus 1: the texts mention each other by number.
