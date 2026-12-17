@@ -267,7 +267,7 @@ func TestNextTakesOverARunnersRequest(t *testing.T) {
 		t.Error("said wrote on road launched")
 	}
 	// the stub's executor withdraws the grant: the runner's next launch is a switch to `led`
-	patched(t, "happy", `"to": "out/a.png"`, `"to": "out/a.png"},{"op":"write","to":"`+filepath.Join(s.Work, "launch-grant.json")+`","text":"{}"`)
+	patched(t, "happy", `"to": "out/a.png"`, `"to": "out/a.png"},{"op":"write","to":"`+filepath.ToSlash(filepath.Join(s.Work, "launch-grant.json"))+`","text":"{}"`)
 	if err := runStages(s, rec.ID, id); err != nil {
 		t.Fatal(err)
 	}
