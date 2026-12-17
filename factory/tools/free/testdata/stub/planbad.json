@@ -7,7 +7,7 @@
    {
     "op": "write",
     "to": "%TASK%/plan.json",
-    "text": "{\"goal\": \"check the login page\", \"route\": \"work_checked\", \"route_why\": \"a result needs a checker\", \"tests_product\": false, \"actions\": [{\"id\": \"first-look\", \"pages\": [\"levels\"]}], \"risks\": [\"no test account\"], \"checks\": [{\"pages\": [\"levels\"]}, {\"pages\": [\"levels\"]}, {\"pages\": [\"levels\"]}], \"executor_pages\": [\"report\"]}"
+    "text": "{\"goal\": \"check the login page\", \"route\": \"work_checked\", \"route_why\": \"a result needs a checker\", \"tests_product\": false, \"targets\": [{\"name\": \"the login page\", \"weight\": \"main\"}], \"actions\": [{\"id\": \"first-look\", \"pages\": [\"levels\"]}], \"risks\": [\"no test account\"], \"checks\": [{\"pages\": [\"levels\"]}, {\"pages\": [\"levels\"]}, {\"pages\": [\"levels\"]}], \"executor_pages\": [\"report\"]}"
    },
    {
     "op": "result",

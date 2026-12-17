@@ -49,7 +49,19 @@ type Plan struct {
 	KnowledgeOK           bool
 	// TestsProduct is the planner's answer whether the request tests a product; OK is false when the field is absent, null or not a boolean.
 	TestsProduct, TestsProductOK bool
+	// Targets is the request's scope in this product (W-631LOQ); TargetsSet is false when the field is absent or null: a
+	// plan written before the list existed.
+	Targets    []Target
+	TargetsSet bool
 }
+
+// Target is one part of the request's scope; Weight is the plan form's own word, main or ordinary (as `final message` in gateSave).
+type Target struct{ Name, Weight string }
+
+const (
+	weightMain     = "main"
+	weightOrdinary = "ordinary"
+)
 
 type Action struct {
 	ID    string
@@ -170,7 +182,23 @@ func readPlan(root, record string) (Plan, string) {
 	pl.ExecutorPages, _ = strs(m["executor_pages"])
 	pl.Knowledge, pl.KnowledgeOK = strs(m["knowledge"])
 	pl.TestsProduct, pl.TestsProductOK = m["tests_product"].(bool)
+	_, hasTargets := m["targets"]
+	mustList(hasTargets, m["targets"], "`targets`")
+	pl.Targets, pl.TargetsSet = readTargets(m["targets"])
 	return pl, ""
+}
+
+// readTargets reads the plan's list; a non-object element is a target with a blank name, which (23) names.
+func readTargets(v any) (out []Target, set bool) {
+	for _, e := range list(v) {
+		out = append(out, Target{strings.TrimSpace(str(obj(e)["name"])), str(obj(e)["weight"])})
+	}
+	return out, v != nil
+}
+
+// sameTarget is the one name match of T1, T2, T3 and the end print: trimmed and case-folded, never a paraphrase.
+func sameTarget(a, b string) bool {
+	return strings.EqualFold(strings.TrimSpace(a), strings.TrimSpace(b))
 }
 
 // routeSets tells the route words by their place in the table: the first row
@@ -250,7 +278,36 @@ func testingProblems(p Plan, page string, grouped bool) []string {
 	return out
 }
 
-// checkPlan is T1, checks (1)-(17) and (19)-(21) of A 2 after the plan was read; (1) is
+// targetProblems is (22)-(26): the plan's list of the request's scope, one main (W-631LOQ); what the targets are is the
+// planner's (W-598LOQ). Spec 20261217-whole-scope-look r2 (F5): a list that is no list is readPlan's, on every route.
+func targetProblems(p Plan, onLater bool) (out []string) {
+	if !onLater {
+		return nil
+	}
+	if len(p.Targets) == 0 {
+		return []string{fmt.Sprintf("route %s needs `targets`: the parts of the request's scope in this product, one of them main", p.Route)}
+	}
+	mains := 0
+	for i, t := range p.Targets {
+		name := pyq(t.Name)
+		if t.Name == "" {
+			name = fmt.Sprintf("#%d", i+1)
+			out = append(out, fmt.Sprintf("target %d needs `name`: the part of the request's scope it is", i+1))
+		} else if slices.ContainsFunc(p.Targets[:i], func(o Target) bool { return sameTarget(o.Name, t.Name) }) {
+			out = append(out, fmt.Sprintf("target %s is named twice", name))
+		}
+		if t.Weight != weightMain && t.Weight != weightOrdinary {
+			out = append(out, fmt.Sprintf("target %s: `weight` is main or ordinary", name))
+		}
+		mains += btoi(t.Weight == weightMain)
+	}
+	if mains != 1 {
+		out = append(out, fmt.Sprintf("`targets` has %d main targets: exactly one is main", mains))
+	}
+	return out
+}
+
+// checkPlan is T1, checks (1)-(17) and (19)-(26) of A 2 after the plan was read; (1) is
 // readPlan's. answerBig is readRecord's problem when answer.md was over the
 // bound, else "": it is named only where (5) applies, so a stray big file on
 // another route is no dead end. Expected texts are stages.py's at fd35e9c.
@@ -268,6 +325,7 @@ func checkPlan(p Plan, answer []byte, answerBig string, index []string, table []
 	out = append(out, checkerProblems(p, index, max)...)
 	out = append(out, doubtProblems(p.Doubt, routes)...)
 	out = append(out, testingProblems(p, table[0].TestPage, known && grouped[p.Route])...)
+	out = append(out, targetProblems(p, known && later[p.Route])...)
 	for _, pg := range p.ExecutorPages {
 		if !slices.Contains(index, pg) {
 			out = append(out, fmt.Sprintf("`executor_pages` names page %s, which is not in the index", pyq(pg)))
@@ -402,7 +460,11 @@ func gateWork(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 	if len(list(doc["done"])) == 0 && len(list(doc["not_done"])) == 0 {
 		out = append(out, fmt.Sprintf("`done` and `not_done` of `%s` are both empty", name))
 	}
-	return out
+	pl, p := readPlan(root, record)
+	if p != "" {
+		return append(out, p)
+	}
+	return append(out, accountProblems(pl, shown(root, filepath.Join(record, "plan.json")), doc["targets"], name, "no `targets` list")...)
 }
 
 // gateCheck is T3: n > 0 gates checks/<n>.md (the runner, group by group), n 0
@@ -422,9 +484,79 @@ func gateCheck(root, record string, n int, _ []string, _ []rows.FreeStage) []str
 	var out []string
 	for k := range pl.Checks {
 		if n == 0 || n == k+1 {
-			if _, p, _ := readRecord(root, record, fmt.Sprintf("checks/%d.md", k+1)); p != "" {
+			file := fmt.Sprintf("checks/%d.md", k+1)
+			b, p, _ := readRecord(root, record, file)
+			if p != "" {
 				out = append(out, p)
+				continue
 			}
+			out = append(out, accountProblems(pl, shown(root, filepath.Join(record, "plan.json")), blockAccount(b), shown(root, filepath.Join(record, file)), "no closing ```targets block holding a JSON list")...)
+		}
+	}
+	return out
+}
+
+// accountEntries reads an account: ok when it is a list, a non-object element skipped; the one reader of T2, T3 and the end print.
+func accountEntries(v any) (out []map[string]any, ok bool) {
+	l, ok := v.([]any)
+	for _, e := range l {
+		if m := obj(e); m != nil {
+			out = append(out, m)
+		}
+	}
+	return out, ok
+}
+
+// looked is an entry whose `looks` is a JSON number of 1 or more; a string, 0.5 or null is no look (the tester states the count, W-632LOQ).
+func looked(e map[string]any) bool { n, ok := e["looks"].(float64); return ok && n >= 1 }
+
+// accounted is an entry for the target with looks or a non-blank reason; the reason is never read for meaning (W-598LOQ).
+func accounted(es []map[string]any, name string) bool {
+	return slices.ContainsFunc(es, func(e map[string]any) bool {
+		return sameTarget(str(e["target"]), name) && (looked(e) || strings.TrimSpace(str(e["not_looked"])) != "")
+	})
+}
+
+// blockAccount is the checker's account: the JSON between the LAST line "```targets" and the next "```" line; none, unclosed
+// or invalid reads nil (an unknown, never a pass).
+func blockAccount(md []byte) any {
+	lines := strings.Split(string(md), "\n")
+	start := -1
+	for i, l := range lines {
+		if strings.TrimSpace(l) == "```targets" {
+			start = i
+		}
+	}
+	if start < 0 {
+		return nil
+	}
+	end := slices.IndexFunc(lines[start+1:], func(l string) bool { return strings.TrimSpace(l) == "```" })
+	if end < 0 {
+		return nil
+	}
+	var v any
+	if json.Unmarshal([]byte(strings.Join(lines[start+1:start+1+end], "\n")), &v) != nil {
+		return nil
+	}
+	return v
+}
+
+// accountProblems is T2-b/T3-b: each plan target has looks or a not_looked reason in the stage's account (W-632LOQ); the
+// reason is never judged (W-598LOQ); a target only in the account is never read; a plan before the list has no check.
+func accountProblems(p Plan, planName string, account any, file, missing string) (out []string) {
+	if !p.TargetsSet {
+		return nil
+	}
+	if len(p.Targets) == 0 {
+		return []string{fmt.Sprintf("`%s` holds `targets` that are no list of targets, so no account can be read against it", planName)}
+	}
+	es, ok := accountEntries(account)
+	if !ok {
+		return []string{fmt.Sprintf("`%s` has %s: the account of each target of the plan, with its looks or why it was not looked at", file, missing)}
+	}
+	for _, t := range p.Targets {
+		if t.Name != "" && !accounted(es, t.Name) {
+			out = append(out, fmt.Sprintf("target %s of the plan has no entry in `%s` with `target` %s and `looks` a number of 1 or more, or a `not_looked` reason: look at it, or write why not", pyq(t.Name), file, pyq(t.Name)))
 		}
 	}
 	return out

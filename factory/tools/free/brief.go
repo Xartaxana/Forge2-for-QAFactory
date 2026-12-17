@@ -203,6 +203,7 @@ func (f *fill) executor() error {
 		parts = append(parts, "### Page "+pg+"\n\n"+t)
 	}
 	f.out["minutes"] = strconv.Itoa(rows.STAGE_MINUTES)
+	f.out["scope"] = f.scope(map[string]string{"task": f.rec.Rel})
 	f.out["page"] = f.part("part_exec_pages", f.id, map[string]string{"task": f.rec.Rel, "pages": strings.Join(parts, "\n\n")})
 	if len(parts) == 0 {
 		f.out["page"] = first(f.out["page"])
@@ -228,7 +229,21 @@ func (f *fill) checker(n int) error {
 		pg = f.part("feed_first", f.id, map[string]string{"of": strconv.Itoa(len(group)), "pg": group[0], "text": t})
 	}
 	f.out["id"], f.out["results"], f.out["page"] = strconv.Itoa(n), strings.TrimRight(results, ","), pg
+	f.out["scope"] = f.scope(map[string]string{"task": f.rec.Rel, "id": strconv.Itoa(n)})
 	return nil
+}
+
+// scope is the one home of the whole-scope rule (W-631LOQ, W-632LOQ); "" for a plan with no list. acct fills the stage's
+// part_account (a checker's has its number).
+func (f *fill) scope(acct map[string]string) string {
+	if !f.plan.TargetsSet || len(f.plan.Targets) == 0 {
+		return ""
+	}
+	var lines []string
+	for _, t := range f.plan.Targets {
+		lines = append(lines, "- "+t.Name+": "+t.Weight)
+	}
+	return f.part("part_scope", "", map[string]string{"targets": strings.Join(lines, "\n"), "task": f.rec.Rel, "account": f.part("part_account", f.id, acct)})
 }
 
 func (f *fill) final() error {

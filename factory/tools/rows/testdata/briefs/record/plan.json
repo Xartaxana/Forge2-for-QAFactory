@@ -3,6 +3,16 @@
  "route": "work_checked",
  "route_why": "a judgement is asked",
  "sources": [],
+ "targets": [
+  {
+   "name": "sign-in",
+   "weight": "main"
+  },
+  {
+   "name": "sign-out",
+   "weight": "ordinary"
+  }
+ ],
  "actions": [],
  "executor_pages": [
   "deep-look"

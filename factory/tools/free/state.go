@@ -389,6 +389,9 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	}
 	p.printf("record: %s\n", rec.Rel)
 	endNotes(rs, p)
+	if doc == nil {
+		leftNotes(s, rec, p)
+	}
 	p.printf("%s", timing(rs))
 	for _, r := range kindRows(rs, "running") { // ruling 10 (b): the tools each run had, so a widened grant is seen
 		t, _ := strs(r["grant_tools"])
@@ -417,6 +420,33 @@ func endNotes(rs []Row, p *printer) {
 	}
 	if len(ids) > 0 {
 		p.printf("knowledge written: %s (written by the factory, judge each: factory knowledge applicable)\n", strings.Join(ids, ", "))
+	}
+}
+
+// leftNotes are the end print's lines where no save.json answers (the `work` route; a person who went on without the final):
+// what the executor did not do and the plan's targets nobody looked at, from the one readers; nothing is judged and an
+// unreadable file prints nothing (its debt stands). Spec 20261217-whole-scope-look F5.
+func leftNotes(s local.Store, rec Record, p *printer) {
+	work, _ := readObject(s.Project, rec.Dir, "work.json")
+	for _, d := range list(work["not_done"]) {
+		p.printf("not done: %s -- %s\n", str(obj(d)["what"]), str(obj(d)["why"]))
+	}
+	if pl, problem := readPlan(s.Project, rec.Dir); problem == "" && pl.TargetsSet {
+		notLooked(p, "the executor", work["targets"])
+		for k := range pl.Checks {
+			if b, prob, _ := readRecord(s.Project, rec.Dir, fmt.Sprintf("checks/%d.md", k+1)); prob == "" {
+				notLooked(p, fmt.Sprintf("checker %d", k+1), blockAccount(b))
+			}
+		}
+	}
+}
+
+func notLooked(p *printer, who string, account any) {
+	es, _ := accountEntries(account)
+	for _, e := range es {
+		if !looked(e) {
+			p.printf("not looked by %s: %s -- %s\n", who, str(e["target"]), str(e["not_looked"]))
+		}
 	}
 }
 
