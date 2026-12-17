@@ -26,7 +26,7 @@ func openOthers(s local.Store, m *maker) (said string, err error) {
 	}
 	var lines []string
 	for _, id := range ids {
-		refuse, line := otherState(s, m, id)
+		line, refuse := otherState(s, m, id)
 		if refuse != nil {
 			return "", refuse
 		}
@@ -45,30 +45,30 @@ func openOthers(s local.Store, m *maker) (said string, err error) {
 }
 
 // otherState is the one decision for another request: a refusal (its door named), a line saying it is still open, or neither.
-func otherState(s local.Store, m *maker, id string) (refuse error, line string) {
+func otherState(s local.Store, m *maker, id string) (line string, refuse error) {
 	open := func(why string) string {
 		return m.part("part_open_request", "", map[string]string{"id": id, "state": why})
 	}
 	rec, err := place(s, id)
 	if err != nil {
-		return nil, open("could not be read")
+		return open("could not be read"), nil
 	}
 	rs, err := readRows(s, rec)
 	if err != nil {
-		return nil, open("could not be read")
+		return open("could not be read"), nil
 	}
 	state, road := lastState(rs), lastRoad(rs)
 	switch {
 	case len(rs) == 0, state == "done", state == "stopped": // a cut before Open, or an ended request
-		return nil, ""
+		return "", nil
 	case state == "running" && road == "launched" && !Stale(rs, time.Now()):
-		return fmt.Errorf("free: request %s is running on this stand; wait for it: `factory free wait --task %s --cap 600`; to stop it, answer stop at its next question", id, id), ""
+		return "", fmt.Errorf("free: request %s is running on this stand; wait for it: `factory free wait --task %s --cap 600`; to stop it, answer stop at its next question", id, id)
 	case state == "waiting":
 		door := "factory free " + continueDoor(rs, "run") + " --task " + id // answers in: the door `ask` prints
 		if nums, err := waitingOpen(s, rec, rs); err == nil && len(nums) > 0 {
 			door = "factory free said --task " + id + " --question " + strconv.Itoa(nums[0])
 		}
-		return fmt.Errorf("free: request %s waits for the person's answer: `%s`, or end it: `factory free resume --task %s --choice stop`", id, door, id), ""
+		return "", fmt.Errorf("free: request %s waits for the person's answer: `%s`, or end it: `factory free resume --task %s --choice stop`", id, door, id)
 	}
-	return nil, open(cmp.Or(state, road, "no state row"))
+	return open(cmp.Or(state, road, "no state row")), nil
 }
