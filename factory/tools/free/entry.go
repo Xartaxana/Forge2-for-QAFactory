@@ -1,4 +1,4 @@
-// card: t-10404LOQ (N3, the entry command spec)
+// card: L-490LOQ (node N3 of the entry command spec)
 
 package free
 
