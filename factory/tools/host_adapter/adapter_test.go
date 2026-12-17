@@ -793,6 +793,11 @@ func TestRegisterName(t *testing.T) {
 	if err != nil || strings.Contains(out, "qa-factory") || strings.Count(out, "qa-x") < 5 {
 		t.Errorf("--name qa-x: %v %q", err, out)
 	}
+	// re-review A finding 5: a head that holds no mark until filled still may not print one
+	s = commandStore(t, `,"command":{"place":"p.md","head":["(light-factory %(name)s)"],"call":"c <request>"}`)
+	if _, err := run(t, s, "register", "--print", "--profile", "fixture-one", "--name", "entry"); err == nil || !strings.Contains(err.Error(), "head lines must hold no block mark") {
+		t.Errorf("filled head mark: %v", err)
+	}
 	for _, args := range [][]string{{"--name", "QA"}, {"--name", "../x"}, {"--name", "a", "--name", "b"}, {"--profile", "fixture-one", "--profile", "fixture-one"}, {"--name"}} {
 		args = append([]string{"register", "--print"}, args...)
 		if check := CheckArgs(args); check == nil || !strings.Contains(check.Error(), "--name <name>") {
@@ -806,14 +811,15 @@ func TestRegisterName(t *testing.T) {
 func TestCommandRowShape(t *testing.T) {
 	s := commandStore(t, "")
 	for name, row := range map[string]string{
-		"newline":     `"head":["a\nb"],"place":"p","call":"c <request>"`,
-		"unknown":     `"head":["%(x)s"],"place":"p","call":"c <request>"`,
-		"no slot":     `"head":[],"place":"p","call":"c"`,
-		"dotdot":      `"head":[],"place":"../p","call":"c <request>"`,
-		"absolute":    `"head":[],"place":"/p","call":"c <request>"`,
-		"backslash":   `"head":[],"place":"a\\p","call":"c <request>"`,
-		"entry place": `"head":[],"place":"E.md","call":"c <request>"`,
-		"head mark":   `"head":[">>> command file"],"place":"p","call":"c <request>"`,
+		"newline":            `"head":["a\nb"],"place":"p","call":"c <request>"`,
+		"unknown":            `"head":["%(x)s"],"place":"p","call":"c <request>"`,
+		"no slot":            `"head":[],"place":"p","call":"c"`,
+		"dotdot":             `"head":[],"place":"../p","call":"c <request>"`,
+		"absolute":           `"head":[],"place":"/p","call":"c <request>"`,
+		"backslash":          `"head":[],"place":"a\\p","call":"c <request>"`,
+		"entry place":        `"head":[],"place":"E.md","call":"c <request>"`,
+		"entry place dotted": `"head":[],"place":"./E.md","call":"c <request>"`,
+		"head mark":          `"head":[">>> command file"],"place":"p","call":"c <request>"`,
 	} {
 		pkgProfile(t, s, "fixture-one", strings.Replace(claudeLikeProfile, "ROW", row, 1))
 		if _, _, err := load(s, "fixture-one"); err == nil || !strings.Contains(err.Error(), "data/hosts/fixture-one.yaml: command") {

@@ -180,7 +180,7 @@ func TestRegisterOnInstalledPackage(t *testing.T) {
 	}
 }
 
-// checkRegisterGolden compares the shipped claude-code print with the golden measure/tools/arm.py's test reads
+// checkRegisterGolden compares the shipped claude-code print with the golden kept for N5's test_score.py REG to read
 // (review B finding 4); UPDATE_GOLDEN=1 rewrites it. The platform segment is the one machine-bound part of the
 // stdout: it is written as linux-amd64 (the package sits at .light-factory in an installed project, so no other part moves).
 func checkRegisterGolden(t *testing.T, out string) {

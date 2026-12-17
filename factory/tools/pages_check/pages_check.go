@@ -222,6 +222,17 @@ func validateIndex(index Index, fail func(string, ...any), checkText func(string
 // would let arm.py read the block's edge inside the text (entry command spec 1.5).
 var CommandMarks = []string{">>> command file", "<<< command file", "(light-factory command)", "(light-factory entry)"}
 
+// HeldMark is the first of CommandMarks that s holds, "" when none: the one mark check the index and the host
+// adapter both call (re-review A finding 2: three pasted loops).
+func HeldMark(s string) string {
+	for _, mark := range CommandMarks {
+		if strings.Contains(s, mark) {
+			return mark
+		}
+	}
+	return ""
+}
+
 // validateCommand is the shape of the command keys: the name and the about fill any host's head, so one line and no
 // colon (a colon breaks a front-matter value); the text holds no mark; the entry line names the call and the place.
 func validateCommand(c Common, fail func(string, ...any)) {
@@ -230,10 +241,8 @@ func validateCommand(c Common, fail func(string, ...any)) {
 			fail("common %s must be one line with no colon", field.name)
 		}
 		// The head lines land in the printed block too: a mark in them breaks the arm's block parse.
-		for _, mark := range CommandMarks {
-			if strings.Contains(field.value, mark) {
-				fail("common %s holds the mark %q", field.name, mark)
-			}
+		if mark := HeldMark(field.value); mark != "" {
+			fail("common %s holds the mark %q", field.name, mark)
 		}
 	}
 	if len(c.CommandText) == 0 {
@@ -243,10 +252,8 @@ func validateCommand(c Common, fail func(string, ...any)) {
 		if strings.TrimSpace(line) == "" || strings.ContainsAny(line, "\r\n") {
 			fail("common command_text step %d must be one non-empty line", n+1)
 		}
-		for _, mark := range CommandMarks {
-			if strings.Contains(line, mark) {
-				fail("common command_text step %d holds the mark %q", n+1, mark)
-			}
+		if mark := HeldMark(line); mark != "" {
+			fail("common command_text step %d holds the mark %q", n+1, mark)
 		}
 	}
 	for _, slot := range []string{"<call>", "<command place>"} {

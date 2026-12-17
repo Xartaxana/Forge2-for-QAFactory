@@ -256,15 +256,14 @@ func commandFormProblem(f pagescheck.CommandForm, entryPlace string) string {
 	if f.Place == "" || !oneLine(f.Place) || strings.ContainsAny(place, "\\:") || strings.HasPrefix(place, "/") || slices.Contains(strings.Split(place, "/"), "..") {
 		return "place must be a relative slash path with no .."
 	}
-	// The entry place holds the entry line, the command place holds the command text: one file cannot be both (E10).
-	if f.Place == entryPlace {
+	// The entry place holds the entry line, the command place holds the command text: one file cannot be both (E10);
+	// cleaned, so ./E.md is E.md (re-review A finding 5).
+	if path.Clean(f.Place) == path.Clean(entryPlace) {
 		return "place must differ from the entry place"
 	}
 	for _, line := range f.Head {
-		for _, mark := range pagescheck.CommandMarks {
-			if strings.Contains(line, mark) {
-				return "head lines must hold no block mark"
-			}
+		if pagescheck.HeldMark(line) != "" {
+			return "head lines must hold no block mark"
 		}
 		if !oneLine(line) || strings.Contains(strings.ReplaceAll(strings.ReplaceAll(line, nameSlot, ""), aboutSlot, ""), "%(") {
 			return "head lines must be one line holding no slot but " + nameSlot + " and " + aboutSlot
@@ -800,7 +799,12 @@ func commandBlock(s local.Store, c pagescheck.Common, p profile, name, pkgRel st
 	}
 	var block strings.Builder
 	for _, line := range form.Head {
-		block.WriteString(fill(line) + "\n")
+		// a slot can fill a mark the unfilled line does not hold: (light-factory %(about)s) (re-review A finding 5)
+		line = fill(line)
+		if pagescheck.HeldMark(line) != "" {
+			return commandPrint{}, local.PackageDefect("data/craft-pages.yaml: command_default head lines must hold no block mark")
+		}
+		block.WriteString(line + "\n")
 	}
 	for _, line := range c.CommandText {
 		line = expand(line, "<factory>", factory)[0]
