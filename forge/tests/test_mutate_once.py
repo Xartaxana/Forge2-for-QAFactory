@@ -55,7 +55,7 @@ def test_review_probe(tree, monkeypatch, capsys, test, replacement, outcome, pha
         if args[0] != "go":
             return run(args, **kwargs)
         child = test.split("/")[1].replace("-", r"\-")
-        assert args[1:] == ["test", "-json", "-count=1", "-timeout=30s", "-run", f"^TestAllowed$/^{child}$", "."]
+        assert args[1:] == ["test", "-json", "-count=1", "-timeout=90s", "-run", f"^TestAllowed$/^{child}$", "."]
         assert kwargs["cwd"] == tree / "factory" / "flag"
         # R1: the go env file must not reach the probe, or a failing mutant test reads green.
         assert kwargs["env"]["GOENV"] == "off" and kwargs["env"]["GOFLAGS"] == "" and kwargs["env"]["GOWORK"] == "off"
