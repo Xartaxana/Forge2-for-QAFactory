@@ -64,11 +64,11 @@ func otherState(s local.Store, m *maker, id string) (refuse error, line string) 
 	case state == "running" && road == "launched" && !Stale(rs, time.Now()):
 		return fmt.Errorf("free: request %s is running on this stand; wait for it: `factory free wait --task %s --cap 600`; to stop it, answer stop at its next question", id, id), ""
 	case state == "waiting":
-		n := "<n>"
-		if open, err := waitingOpen(s, rec, rs); err == nil && len(open) > 0 {
-			n = strconv.Itoa(open[0])
+		door := "factory free " + continueDoor(rs, "run") + " --task " + id // answers in: the door `ask` prints
+		if nums, err := waitingOpen(s, rec, rs); err == nil && len(nums) > 0 {
+			door = "factory free said --task " + id + " --question " + strconv.Itoa(nums[0])
 		}
-		return fmt.Errorf("free: request %s waits for the person's answer: `factory free said --task %s --question %s`, or end it: `factory free resume --task %s --choice stop`", id, id, n, id), ""
+		return fmt.Errorf("free: request %s waits for the person's answer: `%s`, or end it: `factory free resume --task %s --choice stop`", id, door, id), ""
 	}
 	return nil, open(cmp.Or(state, road, "no state row"))
 }
