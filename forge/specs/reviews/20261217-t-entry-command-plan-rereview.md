@@ -1,0 +1,66 @@
+# Plan re-review: entry command spec r2 (t-10400LOQ, critic, plan gate)
+
+Reviewed: `forge/specs/20261217-entry-command-spec.md` r2 at head 36121bb9, against my r1 verdict (`20261217-t-entry-command-plan-review.md`, findings 1-16), `factory/RULES.md`, and the code each r2 answer names.
+
+## Verdict lines
+
+- plan (whole): fit_with_fixes -- 16 of 16 r1 findings fixed; 0 blocking; 4 new findings, none blocking (R1-R4), each a spec-text fix before the build
+- finding 1 (N3 keyed on `where`'s default): fixed -- N3 table, E2, 1.6; checked against `state.go::lastState`, `lastRoad`, `Stale`, `free.go::launched` (writes the road row, then the claim) and `answerAt` (`resumed` only on `led`/`solo`; `retry` on `launched` claims `running`), so `running`+`launched`+fresh and `waiting` are exactly the two "worker or owed answer" states; `start`+`road launched` with no claim, no state row and an unknown road now start with the open line; N3 test (2) has a row for each
+- finding 2 (no request list): fixed -- N3 change 1 and owns; `journal/commands.go::projectRequests` holds every `free_start` with its `last` activity, so `journal.Requests(s)` newest first is one reader over it; `journal_test.go` row (6)
+- finding 3 (`launch_test.go` outside owns): fixed -- N7 owns and test (5); walked: `TestProbeConfirmsOnlyWithTheGrant` re-grants at `grant` after `none` and `grant --tool-config` after `grant`; `TestGrantFile`'s `--tool-config` grant follows a file over 1 MiB (no standing record: passes without `--replace`, N7 test (3)), its F4 loop `grant`, `none` over a standing config grant needs `--replace` on both (N7 test (4), same answer refused); `test_score.py`'s fake and `arm.py` grant once on a fresh clone: unchanged
+- finding 4 (`<factory>` from `os.Executable`): fixed -- N2; `main.go::packageRoot` resolves `s.Package`, `paths.Rel` folds and slashes, factory/bin holds `linux-amd64` (the `<goos>-<goarch>` shape); the formula no longer depends on the test binary
+- finding 5 (grant ask with no carrier): fixed -- N1 step 3, E8, DoD (c); `sayFront` prints the ask, then `agentStart` prints `part_led_continue`, so "go on with what the print says" reaches `free next`; class sibling R3 below
+- finding 6 (reply through a shell): fixed -- N1 step 4, E9, N3 test (5), DoD (f); `said` reads stdin through `next.go::readReply` (bound, empty refusal, no trimming), so `< <reply file>` keeps bytes; no existing `ask_test.go` row covers this (grep `\$(`, CRLF: none); Windows branch R4 below
+- finding 7 (entry place read by stages): fixed -- N1 `entry_line` keeps "only in the approved sanitized copy" and "Keep an existing assignment even without launch variables" (compared with today's `craft-pages.yaml` `entry_line`), names `<command place>`; the default form puts the text at `<work>/<name>.md`, never the entry place; N2 tests (1), (2), DoD (b)
+- finding 8 (install print to the chat): fixed -- N4 (d) owns `install/state.go::status.print` and `install_test.go`'s row; the suffix `follow <P>/START.md` (asserted at `install_test.go` by `HasSuffix`) stays; the reworded clause's only other carrier is part3b C4-14 item 9, owned by N6
+- finding 9a (closed set in code): fixed -- head lines with `%(name)s`/`%(about)s` slots in the host row, absent -> common `command_default`, said by `command form: default: ...`; no form name in Go; slot filler not named: R1
+- finding 9b (fixed name): fixed -- `register --print --name <name>`, `validID` (`^[a-z0-9][a-z0-9-]{0,63}$`) refuses `QA` and `../x`, substituted in place, head, call and entry line; arm passes none; 1.4 answers it
+- finding 10 (doors not opened): fixed -- N3 test (1) runs `wait --cap 1` (inside `waitArgs`' 1..3600), `said`, `resume --choice stop` then a new start; the running refusal now says "answer stop at its next question" (true: `resume` takes `waiting`); N7 test (2) runs each door; E2 shows refusals as information
+- finding 11 (grant argv): fixed -- one `grantArgs` for `checkGrant` and `grantCmd` (today both read `args[2]`, `args[4]` by position), literal doors, `--replace` last only, the recorded `--tool-config` kept in the door
+- finding 12 (story signal): fixed -- `record.ErrAbsent` from `storyFile.read` (the text "story absent" has no other reader: grep over factory, forge/tests, measure/tools hits only `storage.go`; positive control: the same grep finds that producer line); other errors said; route by `Story.Routed()`; door text of one error kind: R2
+- finding 13 (role-text pin): fixed -- N1 test (3) is now `TestNamedVerbsAreShipped` on a `free nosuch` verb, a door row, not a wording pin
+- finding 14 (duplicate rows): fixed -- `run_test.go::TestStartRefusalsLedAndStubSteps` ("empty", "over 1 MiB") and `record_test.go` ("big", "edge") exist and are extended; the round-trip row is new
+- finding 15 (buildability): fixed -- `command_text` a JSON list; N7 after N3 and N2; guard and start under `free-start` (`local.Store.Locked` is a create-exclusive file per name, so nesting `requests/journal` and `free-<id>-rows` inside it is safe; nothing inside takes `free-start`); at most 3 open lines plus "<n> more"
+- finding 16 (owed measurements): fixed -- DoD (a)-(g), each with its carrier; `verbs_test.go` in N1's owns (today's `verbPattern` misses `<factory> free`)
+- E2: fit -- as finding 1; the lock closes the road-then-claim window between two starts
+- E8: fit -- as finding 5; R3 widens the sentence to the class
+- E9: fit_with_fixes -- R4 (Windows host shell, `estimate, not verified`)
+- E10: fit -- the entry place holds only the entry line on every form; note on the skill form below
+- one road (Q12): fit -- head form, default form and name are data or her word through the operator; no host, project or language reaches register, `free start` or `grant` by a branch
+- factory node (`project differs:` / `free agent:`): fit -- 1.4 answers both; the name has a road (`--name`); the default form is declared and said
+- VARIETY (Q10): fit -- an unknown road, no state row, unreadable rows and an unreadable story record all start the request with a line; nothing blocks without a door
+- tests (Q5): fit -- one row per behaviour; duplicates resolved (14); no role-text pin left (13); N3 test (5) guards the E9 door claim on unchanged code, accepted as the edge's row
+- DUPLICATION AND CONSISTENCY: fit_with_fixes -- R1 (slot filler); request list (`projectRequests`), executable path (`s.Package`), rows reader (`readRows`) and grant parser (`grantArgs`) each reuse one reader
+- CODE QUALITY: fit -- no shape in the plan over 60 lines or 3 levels; `start` keeps a helper (`free/entry.go`)
+- class completeness: "texts that send the chat agent into setup" re-walked: entry line, START.md, install print, `part_grant`, command text, plus `part_host_profile` (missed in r1: R3); "her words through a shell": request (E6), reply (E9), grant (N7); "door text read in another context": the story line (R2)
+- premises: two re-run, both reproduce: `free.go::launched` writes `road` before the claim (read); `install/state.go::print` and `install_test.go`'s suffix row (read, Grep)
+- probe: none -- plan gate, no new behaviour in a tree
+
+## Findings (new in r2, none blocking)
+
+R1. **Slot filler not named** (fix before merge; N2 change, 1.2 "One action, one way"). The package's `%(x)s` renderer is `rows/brief.go::RenderBrief` (used by `free/brief.go::maker.part`); it refuses unused slots, so it cannot fill a head line such as `---` or `name: %(name)s` with both slots one by one; `grant.go` (`toolsSlot`) and `launch.go` (`sessionSlot` ...) fill by `ReplaceAll`. N2 says only "adapter.go substitutes the slots". Input: a builder writes a third filler -> a second form of one act. Fix: name the filler in N2 (RenderBrief over the joined head with `name` and `about` both offered, or the `ReplaceAll` form of `grant.go`), and add it to 1.2's reader list.
+
+R2. **The story line carries a door for another context** (fix before merge; N3 change 2). `storyFile.validate` refuses a record with no route with "... names no route of routes.yaml ...; door: keep the folder and start the request again with factory free start" (`record/storage.go`, Q7). N3 prints any non-absent error inside its "could not be read: <error>" line during a `free start` that is already running. Input: ticket T holds an earlier-build free record -> the print tells the go-between to start the request again -> step 2 ("do what it prints") can run a second `free start`; on `led` the N3 table lets it through (open line), two requests on one stand. Fix: the story line says "this request goes on" and drops the error's door, or treats the no-route error as nothing (a free record is not a story); a test row in N3 (3).
+
+R3. **Setup print sibling: `part_host_profile`** (fix before merge; N1 step 3, class of findings 5 and 8). `sayFront` prints `host profile: <error>` when `GrantAsk` fails: "no active profile" with no receipt, or `withProbeDoor`'s "...; run factory host_adapter probe --profile <id>" on a bad receipt. Step 3 bans `probe` but says how to show only the grant ask, so the person is not told setup is missing (the n7-7 pattern: the agent reads setup text as its own). Fix: step 3 "When a print asks for the launch grant or names a `host_adapter` command, show it to her once as the operator's setup ..."; DoD (c) Greps that no `host_adapter probe` runs either.
+
+R4. **E9 on a Windows host shell: no branch if DoD (e) fails** (fix before merge; E9, DoD (e)). `estimate, not verified`: PowerShell refuses `<` ("reserved for future use"), and its pipe to a native program re-encodes text (non-ASCII can become `?` under Windows PowerShell 5.1). Claude Code on Windows runs Bash through Git Bash (estimate), but a default-form host on PowerShell has no byte-safe road for her reply, and the improvised `Get-Content | ...` breaks E9's invariant. Fix: state the fork now with its measured trigger: if DoD (e) fails, `said` reads `--reply-file <path>` through the one file reader `readRequestFile` (stdin kept only where measured), ruled by the Lead before the N5 run.
+
+## Seam and class notes
+
+- Skill form and E10: a Claude Code project skill's description is loaded in every session in the project, and the model may invoke it on its own; n7-4e (notes.md row) measured "skill loaded, not called" once. Backstops: the entry line forbids a start on her behalf, `journal.Start` refuses inside a launch. A head line that turns off model invocation would make this a host guarantee (field name `estimate, not verified`); the N5 run can measure it. Not a finding.
+- N2 and N7 both own `adapter_test.go` and `adapter.go::Usage`; the order (N7 after N2) serializes them.
+- The new `free-start` lock follows the existing `Locked` rule: a crashed holder leaves the file and the refusal names it (no age breaking, Lead's decision g1 F6).
+
+## Spot-checks
+
+- `where` with no state row returns `running`, `Stale` false: read, so r1's defect was real and r2's keys avoid it.
+- `readRows` returns nil for a missing rows file and for an empty one: both fall under "nothing" in the table, consistent.
+- `free.go::wait` returns on any `where` word but `running`: `--cap 1` in N3 test (1) terminates.
+- Negative "no other reader of `say in your harness's chat`": Grep over the repo less logs, archive and recon: `install/state.go`, part3b C4-14 item 9 (N6), the INS-1 draft (history), the r1 review. Positive control: the same Grep finds the producer.
+
+## Trail
+
+Read: spec r2 whole; r1 review whole; RULES headings, Refusals and doors, Universality (default and closed-variety lines); `free/state.go` (place, lookup, readRows, lastState, claim, Stale, lastRoad, where, runnable, refusal); `free/free.go` (start, agentStart, sayFront, launched, spawn, run, wait, waitArgs, Usage, resume, answerAt); `free/ask.go::endWaiting`; `free/next.go::readReply`; `free/brief.go::maker.part`; `rows/brief.go::RenderBrief`; `journal/commands.go` (history, projectRequests, apply, printRequests); `journal/journal.go::Start`; `local/store.go::Locked`; `record/storage.go` (checkAccess, openFile, validate, read, Load); `record/story.go::Routed`; `host_adapter/adapter.go` (Usage, CheckArgs, checkGrant, checkRegister, validID, withProbeDoor, register); `host_adapter/grant.go` (GrantAsk, grantCmd head); `host_adapter/launch.go::active`; `cmd/factory/main.go::packageRoot`; `install/state.go::print`; `install/tree.go::packageShape`; `factory/START.md` head; `craft-pages.yaml` `entry_line`; `assignments.yaml` `part_grant`, `part_led_continue`, `part_ask_led`, `part_host_profile`; `measure/runs/20261217-n7-entry/notes.md` rows n7-4e, n7-6e, n7-7.
+Tests read: `launch_test.go` (TestProbeConfirmsOnlyWithTheGrant, TestGrantFile), `run_test.go` (TestStartRefusalsLedAndStubSteps head), `record_test.go` ("big", "edge"), `ask_test.go` (stdin rows), `verbs_test.go` (verbPattern).
+Commands: `git log` (head 36121bb9; tree clean but for a session journal); Grep `"grant", "--answer"` over Go tests (launch_test 7 calls, adapter_test 1, free_launch_test 1); Grep grant in `test_score.py`/`arm.py` (fake `$4 = grant`, one grant call); Grep `story absent` (1 hit, the producer); Grep `harness's chat` (4 files, listed above); Grep `default_of` (record-schema only); Grep `%(` in Go (launch.go, grant.go slots).
