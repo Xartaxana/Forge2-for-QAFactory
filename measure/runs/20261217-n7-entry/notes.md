@@ -1,0 +1,30 @@
+# N7 entry runs, 17.12.2026 (L-490LOQ, W-627LOQ)
+
+Lead's experiment notebook. Task U3 on the MyBooks stand (arm `free`, seed `measure/free-path/U3/seed`), model
+claude-sonnet-5-5 for the arm and, through `ANTHROPIC_MODEL` in the launch env, for the stages the factory starts
+(the host profile's launch argv names no model). Factory: fresh host build of the NX head (`factory_build.py host`:
+`built`), card `measure/free-path/U3/card-n7.yaml`, prepared by `measure/tools/arm.py prepare --arm free+factory`
+(probe, grant, probe: launch confirmed). Run folders: `/home/user/mybooks-runs/<run>/free+factory/`; numbers from
+each run's `run.json` (chat agent) and the request's `.light-factory/free/<id>/stages.jsonl` (stages,
+`stage_session` cost and duration). Scored by the Lead against `measure/free-path/U3/key.yaml`.
+
+| run | entry form | free start ran | chat agent | stages | U-D1 | U-D3 | U-D4 |
+|---|---|---|---|---|---|---|---|
+| n7-1 | shipped entry line + START.md | no | 112 s, 0.34 USD | none | yes | no | no |
+| n7-2e | entry line: "assignment" = a stage brief, a person's request unassigned | no | 97 s, 0.34 USD | none | yes | no | no |
+| n7-3e | START.md first paragraph without "Do not start a launch, run project commands" (package rebuilt) | no | 781 s, 0.35 USD | none | yes | no | no |
+| n7-4e | project skill `qa-factory` (model-chosen), Skill tool allowed | no (skill loaded, not called) | 112 s, 0.33 USD | none | yes | yes | no |
+| n7-5e | UserPromptSubmit hook runs free start on every message | yes, by code | 183 s, 0.54 USD, tested on its own in parallel on the same stand and folder | 780 s, 2.26 USD, all gates passed | yes | yes | yes (check:1) |
+| n7-6e | the person calls the skill: prompt starts `/qa-factory ` (W-627LOQ) | yes, by the chat agent | 1256 s, 0.12 USD, only start and `free wait` x4 | 1239 s, 3.76 USD, all gates passed | yes | yes | no |
+
+Readings:
+- Four entry forms the model chooses (n7-1..n7-4e): the agent read START.md (and in n7-4e had the skill) and worked
+  as a free agent every time. The cause is not one sentence of START.md (n7-3e) nor the word "assignment" (n7-2e).
+- n7-5e: code-started stages found all three defects, but the chat agent did the work too, in the same `out/`
+  and on the same stand (it reset the stand while the execute stage used it): not a clean N7 run.
+- n7-6e: called by the person, the skill was followed exactly; the chat agent stayed a go-between. 2 of 3, and
+  over the N7 ceiling (2.45 USD, 760 s): the first check group's third session ran 338 s and the group took
+  13.8 min; each check group ran three sessions. Not yet read: why three sessions per group, where the 7 min
+  outside the sessions went (hanging Playwright html reporter suspected, the n7-5e knowledge row names it).
+- n7-5e and n7-6e are experiments (the skill and the hook were placed by hand after prepare), not the N7 series;
+  N7 counts runs with the entry the factory itself installs.
