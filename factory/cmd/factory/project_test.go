@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -33,7 +34,7 @@ func installed(t *testing.T) (string, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	src := testpkg.Package(t)
+	src := testpkg.Package(t, "craft") // `free start` copies the craft pages into its record
 	if err = os.MkdirAll(filepath.Join(src, "bin", "t"), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -232,48 +233,65 @@ func hostUnproven(t *testing.T) string {
 	return free.HostUnproven
 }
 
+// freeStart runs `free start` over a request file and returns what it printed (NE: the one entry of a free request).
+func freeStart(t *testing.T, root string, want int, extra ...string) string {
+	t.Helper()
+	file := filepath.Join(t.TempDir(), "request.txt")
+	if err := os.WriteFile(file, []byte("check the login page"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return invoke(t, root, want, append([]string{"free", "start", "--request-file", file}, extra...)...)
+}
+
 // Expected from F-e: a project knowledge.yaml that cannot be read leaves the package row's prefix, so
-// the assigned ticket is LOCAL-1 and the context says the knowledge is unavailable.
+// the assigned ticket is LOCAL-1 and the knowledge slot says it is unavailable.
 func TestPrefixFallsBackWhenKnowledgeFails(t *testing.T) {
 	root, _ := fixture(t)
 	if err := os.WriteFile(filepath.Join(".light-factory", "knowledge.yaml"), []byte("version: 1\nevents: []\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	got := invoke(t, root, 0, "context", "--free")
+	got := freeStart(t, root, 0)
 	if !strings.Contains(got, "LOCAL-1 (assigned)") || !strings.Contains(got, "project knowledge: unavailable") {
 		t.Fatalf("no fallback: %s", got)
 	}
 }
 
-// Expected from C3-2 K20: one start, then the current ticket on reread.
+// Expected from C3-2 K20 and NE: one start through `free start`, the unproven host line in it, the request's
+// ticket kept on reread; a wrong digest or a launch field refuses.
 func TestInstalledRequest(t *testing.T) {
 	root, digest := fixture(t)
-	invoke(t, root, 0, "knowledge", "add", "--text", "Use sample data", "--source", "found:README", "--by", "session", "--scope", "project", "--applies", "all")
-	first := invoke(t, root, 0, "context", "--free")
+	first := freeStart(t, root, 0)
 	id := regexp.MustCompile("request (r-[a-f0-9]{8}) started").FindStringSubmatch(first)
-	if len(id) != 2 || !strings.Contains(first, "Use sample data") || !strings.Contains(first, "LOCAL-1 (assigned)") || !strings.Contains(first, hostUnproven(t)) {
-		t.Fatalf("missing context: %s", first)
+	if len(id) != 2 || !strings.Contains(first, "LOCAL-1 (assigned)") || !strings.Contains(first, hostUnproven(t)) {
+		t.Fatalf("missing start: %s", first)
 	}
 	invoke(t, root, 0, "journal", "refile", "--request", id[1], "--to", "PROJ-7")
-	again := invoke(t, root, 0, "context", "--free", "--request", id[1])
-	if !strings.Contains(again, "PROJ-7") || !strings.Contains(again, id[1]+" reprinted") {
+	if again := invoke(t, root, 0, "journal", "tickets"); !strings.Contains(again, "PROJ-7") {
 		t.Fatal(again)
 	}
 	checkStarts(t, 1)
 	t.Setenv("FACTORY_TRUST_SHA256", strings.Repeat("0", 64))
-	invoke(t, root, 1, "context", "--free")
+	freeStart(t, root, 1)
 	t.Setenv("FACTORY_TRUST_SHA256", digest)
 	invoke(t, root, 2, "journal", "refile", "--request", id[1])
 	for _, key := range []string{"FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_STORY"} {
 		t.Setenv(key, "")
-		invoke(t, root, 1, "context", "--free")
+		freeStart(t, root, 1)
 		if err := os.Unsetenv(key); err != nil {
 			t.Fatal(err)
 		}
 	}
+	// F1: a differing session ticket refuses naming the flag `free start` takes; nothing is started.
+	t.Setenv("FACTORY_STORY", "QA-1")
+	if got := freeStart(t, root, 1, "--ticket", "QA-2"); !strings.Contains(got, "--ticket QA-1") || strings.Contains(got, "--story") {
+		t.Errorf("differing ticket: %s", got)
+	}
+	if err := os.Unsetenv("FACTORY_STORY"); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("FACTORY_KIND", "")
 	invoke(t, root, 1, "install", "--digest")
-	invoke(t, root, 1, "context", "--free")
+	freeStart(t, root, 1)
 	checkStarts(t, 1)
 }
 
@@ -299,12 +317,24 @@ func TestOperatorRejectsPartialLaunchBeforeLookup(t *testing.T) {
 					}
 				}
 				if key != "FACTORY_STORY" {
-					got := invoke(t, "missing", 1, "context", "--free")
+					got := freeStart(t, "missing", 1)
 					if !strings.Contains(got, "launch") {
 						t.Fatal(got)
 					}
 				}
 			})
 		}
+	}
+}
+
+// Expected from L-478LOQ: the readers the executable sets give the shipped tables' words: the free stages' tool words
+// (launches.yaml rows of the four free ids) and the part_grant row's text with its slot.
+func TestGrantReadersOverShippedTables(t *testing.T) {
+	tools, err := hostadapter.FreeTools("../..")
+	if err != nil || !slices.Equal(tools, []string{"read", "write", "exec", "web"}) {
+		t.Errorf("free tools: %v %v", tools, err)
+	}
+	if text, err := hostadapter.GrantText("../.."); err != nil || !strings.Contains(text, "%(tools)s") {
+		t.Errorf("grant text: %q %v", text, err)
 	}
 }

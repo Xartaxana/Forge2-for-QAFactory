@@ -41,6 +41,62 @@
       "protects": "every read has a producer and every leave a reader",
       "origin": "frame 3 W1; t-1965 F12",
       "on_unknown": "ask"
+    },
+    {
+      "id": "T1",
+      "implied": false,
+      "over": ["plan.json", "answer.md"],
+      "when": "exit",
+      "checks": "plan_form",
+      "owner": "data",
+      "class": "presence, xref",
+      "debt": "The plan must name its route, sources, actions and checkers in the form the next step reads, and an answer route must leave its answer.",
+      "door": "Fix the plan file the refusal names, then finish again.",
+      "protects": "the next step reads a plan that is whole and names only pages that exist",
+      "origin": "free stages plan 3, E10; W-608LOQ",
+      "on_unknown": "ask"
+    },
+    {
+      "id": "T2",
+      "implied": false,
+      "over": ["work.json"],
+      "when": "exit",
+      "checks": "work_form",
+      "owner": "data",
+      "class": "presence",
+      "debt": "The record of the work must list what was done with evidence that exists, or what was not done and why.",
+      "door": "Add the missing evidence file, or say in the record why it is missing.",
+      "protects": "the checkers and the final answer rest on evidence that exists",
+      "origin": "free stages plan 3, E10; W-608LOQ",
+      "on_unknown": "ask"
+    },
+    {
+      "id": "T3",
+      "implied": false,
+      "over": ["checks/<n>.md"],
+      "when": "exit",
+      "checks": "check_form",
+      "owner": "data",
+      "class": "presence",
+      "debt": "Each checker must leave its findings file, and it must not be empty.",
+      "door": "Write the findings, or one line naming what was tried.",
+      "protects": "the final answer counts every checker's findings",
+      "origin": "free stages plan 3, E10; W-608LOQ",
+      "on_unknown": "ask"
+    },
+    {
+      "id": "T4",
+      "implied": false,
+      "over": ["save.json"],
+      "when": "exit",
+      "checks": "save_form",
+      "owner": "data",
+      "class": "presence",
+      "debt": "The final record must name the answer, each defect's file, each lesson with its source, and the path.",
+      "door": "Complete the final record the refusal names, then finish again.",
+      "protects": "what the person receives and what is kept for later is complete",
+      "origin": "free stages plan 3, E10; W-608LOQ",
+      "on_unknown": "ask"
     }
   ]
 }

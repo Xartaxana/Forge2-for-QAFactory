@@ -682,3 +682,166 @@ func TestGuidanceFromTable(t *testing.T) {
 		}
 	}
 }
+
+// card: NK. Fixture for the chosen-knowledge rows. expected from: part C section 3 card NK tests.
+// A person-sourced key cannot be recorded in a store today (checkKeys refuses it), so the rights rows are
+// tested on a parsed document, which is the same one `live` and `selected` read.
+func nkDoc(t *testing.T, s local.Store) document {
+	t.Helper()
+	d, err := parse([]byte(history(
+		`{"kind":"entry","seq":1,"entry":{"id":"KN-1","seq":1,"text":"staging hangs on report X","source":"found:x","by":"session","applies":"all","scope":"project"}}`,
+		`{"kind":"set","seq":2,"key":"access_scope","value":"staging only","source":"found:x","by":"session"}`,
+		`{"kind":"set","seq":3,"key":"commands","value":"make test","source":"found:x","by":"session"}`,
+		`{"kind":"entry","seq":4,"entry":{"id":"KN-4","seq":4,"text":"web needs a token sk-SECRET1","source":"found:x","by":"session","applies":"all","scope":"project","area":"web"}}`,
+	)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.rules, err = loadRules(s); err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+func TestChosenKnowledge(t *testing.T) {
+	s := store(t)
+	// empty store: every reader is empty and Selected is Context byte for byte (B NB's pinned text).
+	want, _ := Context(s)
+	if i, _ := Index(s); i != "" {
+		t.Error(i)
+	}
+	if r, _ := Rows(s); r != "" {
+		t.Error(r)
+	}
+	if got, _, _, err := Selected(s, nil); err != nil || got != want {
+		t.Errorf("%q %v", got, err)
+	}
+	// the mock's index line for a 25-byte note: "- KN-1: staging hangs on report X (25 bytes)".
+	add(s, Entry{Text: "staging hangs on report X", Source: "found:x", By: "session", Applies: "all", Scope: "project"})
+	add(s, Entry{Text: strings.Repeat("é", 5000), Source: "found:x", By: "session", Applies: "all", Scope: "project", Area: "web"})
+	i, err := Index(s)
+	lines := strings.Split(i, "\n")
+	if err != nil || len(lines) != 2 || lines[0] != "- KN-1: staging hangs on report X (25 bytes)" {
+		t.Fatalf("%q %v", i, err)
+	}
+	if lines[1] != "- KN-2: (area web) "+strings.Repeat("é", 99)+"... (10011 bytes)" {
+		t.Error("area row line")
+	}
+	if a, _ := Areas(s); len(a) != 1 || a[0] != "web" {
+		t.Error(a)
+	}
+	// secret redacted, stale row neither indexed nor in Rows nor selectable.
+	if _, err := add(s, Entry{Text: "token sk-SECRET1", Source: "found:x", By: "session", Applies: "all", Scope: "project"}); err != nil {
+		t.Fatal(err)
+	}
+	s.Redact = func(x string) string { return strings.ReplaceAll(x, "sk-SECRET1", "[redacted]") }
+	if err := stale(s, "KN-1", "old", "found:x", "session", ""); err != nil {
+		t.Fatal(err)
+	}
+	i, _ = Index(s)
+	r, _ := Rows(s)
+	if strings.Contains(i+r, "sk-SECRET1") || !strings.Contains(r, "- KN-3: token [redacted]") || strings.Contains(i+r, "KN-1") {
+		t.Errorf("redaction or stale: %.60q %.60q", i, r)
+	}
+	if _, _, unknown, _ := Selected(s, []string{"KN-1"}); len(unknown) != 1 {
+		t.Error("stale row selectable")
+	}
+	// broken and empty store files are the existing errors for every reader.
+	for _, body := range []string{"not a document", ""} {
+		os.WriteFile(filepath.Join(s.Work, file), []byte(body), 0600)
+		_, e1 := Index(s)
+		_, e2 := Rows(s)
+		_, _, _, e3 := Selected(s, nil)
+		_, e4 := Areas(s)
+		if e1 == nil || e2 == nil || e3 == nil || e4 == nil {
+			t.Errorf("%q accepted", body)
+		}
+	}
+}
+
+// TestIndexSecretAcrossCut: a secret straddling the 110-char cut leaves no piece of itself (verdict finding 5).
+func TestIndexSecretAcrossCut(t *testing.T) {
+	s := store(t)
+	if _, err := add(s, Entry{Text: strings.Repeat("a", 105) + "sk-SECRET1 tail", Source: "found:x", By: "session", Applies: "all", Scope: "project"}); err != nil {
+		t.Fatal(err)
+	}
+	s.Redact = func(x string) string { return strings.ReplaceAll(x, "sk-SECRET1", "[redacted]") }
+	i, err := Index(s)
+	if err != nil || strings.Contains(i, "sk-") || strings.Contains(i, "SECRET") {
+		t.Errorf("secret piece shows: %q %v", i, err)
+	}
+}
+
+// Expected from: L-476LOQ (the store read has a bound) and the record read bound of part B Common (1 MiB): a file of
+// exactly 1 MiB is read, one byte more is refused with the door out of a store that cannot be read.
+func TestStoreReadBound(t *testing.T) {
+	const head = `{"version":1,"events":[]}`
+	for n, want := range map[int]bool{1 << 20: true, 1<<20 + 1: false} {
+		s := store(t)
+		os.WriteFile(filepath.Join(s.Work, file), []byte(head+strings.Repeat(" ", n-len(head))), 0600)
+		_, err := Index(s)
+		if (err == nil) != want || !want && !strings.Contains(err.Error(), startOver) {
+			t.Errorf("%d bytes: %v", n, err)
+		}
+	}
+}
+
+// Expected from: review F3 of t-10383LOQ: a write that would pass the read bound is refused with the door, nothing
+// written, and the store stays readable (before: the write passed and every later read refused it).
+func TestWriteRefusedPastReadBound(t *testing.T) {
+	e := func(n int) Entry {
+		return Entry{Text: strings.Repeat("x", n), Source: "found:x", By: "session", Applies: "all", Scope: "project"}
+	}
+	probe := store(t)
+	add(probe, e(1000))
+	b, _ := os.ReadFile(filepath.Join(probe.Work, file))
+	s := store(t)
+	add(s, e(1000+maxStore-100-len(b))) // the file now stands 100 bytes under the bound
+	before, _ := os.ReadFile(filepath.Join(s.Work, file))
+	if len(before) != maxStore-100 {
+		t.Fatalf("fixture is %d bytes", len(before))
+	}
+	if _, err := Add(s, e(400)); err == nil || !strings.Contains(err.Error(), startOver) {
+		t.Errorf("crossing row: %v", err)
+	}
+	if after, _ := os.ReadFile(filepath.Join(s.Work, file)); !bytes.Equal(after, before) {
+		t.Error("a refused write changed the store")
+	}
+	if _, err := Index(s); err != nil {
+		t.Errorf("store unreadable after the refusal: %v", err)
+	}
+}
+
+// Expected from: P-NB1 (queued for NS): a note with line breaks is one index line, so the row count is right.
+func TestIndexFoldsLineBreaks(t *testing.T) {
+	s := store(t)
+	add(s, Entry{Text: "first\nsecond\r\nthird", Source: "found:x", By: "session", Applies: "all", Scope: "project"})
+	add(s, Entry{Text: "- KN-9: fake row", Source: "found:x", By: "session", Applies: "all", Scope: "project"})
+	if i, _ := Index(s); strings.Count(i, "\n") != 1 || !strings.HasPrefix(i, "- KN-1: first second third (") {
+		t.Errorf("%q", i)
+	}
+}
+
+func TestSelectedRights(t *testing.T) {
+	s := store(t)
+	s.Redact = func(x string) string { return strings.ReplaceAll(x, "sk-SECRET1", "[redacted]") }
+	d := nkDoc(t, s)
+	text, shown, unknown, err := selected(s, d, []string{"KN-4"})
+	if err != nil || strings.Join(shown, ",") != "KN-2,KN-4" || unknown != nil {
+		t.Fatalf("%v %v %v", shown, unknown, err)
+	}
+	if !strings.Contains(text, "- KN-2: access_scope: staging only") || !strings.Contains(text, "- KN-4: (area web) web needs a token [redacted]") || strings.Contains(text, "KN-1") || strings.Contains(text, "KN-3") || !strings.Contains(text, `knowledge_given: ["KN-2","KN-4"]`) {
+		t.Error(text)
+	}
+	if _, shown, unknown, _ = selected(s, d, []string{"KN-999"}); strings.Join(shown, ",") != "KN-2" || len(unknown) != 1 || unknown[0] != "KN-999" {
+		t.Errorf("%v %v", shown, unknown)
+	}
+	// no rights row and nothing chosen: nothing shown.
+	d.Events = append(d.Events[:1:1], d.Events[2:3]...)
+	if text, shown, _, _ = selected(s, d, nil); text != "" || len(shown) != 0 {
+		t.Errorf("%q %v", text, shown)
+	}
+	if lines := strings.Split(index(s, nkDoc(t, s)), "\n"); len(lines) != 4 || !strings.HasPrefix(lines[1], "- KN-2: access_scope: staging only") || !strings.HasPrefix(lines[3], "- KN-4: (area web) ") {
+		t.Error(lines)
+	}
+}

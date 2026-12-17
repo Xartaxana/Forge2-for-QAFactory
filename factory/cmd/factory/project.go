@@ -7,14 +7,17 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
-	"factory/tools/context"
+	"factory/tools/free"
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/install"
 	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/paths"
+	"factory/tools/record"
+	"factory/tools/rows"
 	secretrows "factory/tools/secret_rows"
 )
 
@@ -49,9 +52,13 @@ func installPackage(root string, args []string, out io.Writer) int {
 
 // The operator supplies both references in a clean session outside the project.
 // A local receipt alone cannot establish trust or prove host protection.
-func approvedStore(pkg string) (local.Store, error) {
+func approvedStore(pkg string) (local.Store, error) { return openStore(pkg, false) }
+
+// openStore is the one opener of the approved store; `launched` skips only the launch-field refusal, for the one command a
+// launched stage may run (launchedFree), and nothing else: every other check stands.
+func openStore(pkg string, launched bool) (local.Store, error) {
 	var s local.Store
-	if key := local.LaunchField(); key != "" {
+	if key := local.LaunchField(); key != "" && !launched {
 		return s, fmt.Errorf("%s is present: use the assignment from the launch", key)
 	}
 	root, err := paths.Find(".")
@@ -100,7 +107,7 @@ func prepare(s *local.Store, records bool, warn io.Writer) error {
 		return err
 	}
 	s.Session = session
-	s.TicketDetails = context.TicketDetails
+	s.TicketDetails = record.TicketDetails
 	if unread == nil {
 		s.Prefix, unread = knowledge.Prefix(*s)
 	}
@@ -112,7 +119,7 @@ func prepare(s *local.Store, records bool, warn io.Writer) error {
 			s.Prefix = ""
 			unread = errors.Join(unread, defErr)
 		}
-		if _, err = fmt.Fprintln(warn, "project knowledge: unavailable --", s.Redact(unread.Error())); err != nil {
+		if _, err = fmt.Fprint(warn, free.Unavailable(s.Redact(unread.Error()))); err != nil {
 			fmt.Fprintln(os.Stderr, "Cannot report knowledge state:", err)
 		}
 	}
@@ -122,8 +129,13 @@ func prepare(s *local.Store, records bool, warn io.Writer) error {
 type action func(local.Store, []string, io.Writer) error
 
 func project(fn action, records bool) func(string, []string, io.Writer) int {
+	return storeAction(fn, records, false)
+}
+
+// storeAction is the one body of a command over the approved store; `launched` is the store opener's skip of the launch-field refusal.
+func storeAction(fn action, records, launched bool) func(string, []string, io.Writer) int {
 	return func(root string, args []string, out io.Writer) int {
-		s, err := approvedStore(root)
+		s, err := openStore(root, launched)
 		if err == nil {
 			err = prepare(&s, records, stderr)
 		}
@@ -131,6 +143,14 @@ func project(fn action, records bool) func(string, []string, io.Writer) int {
 			err = fn(s, args, out)
 		}
 		return report(err, s.Redact)
+	}
+}
+
+// launchedFree is `project` for `free`, with the one door through the launch boundary (QC9, ruling 10): a launched stage reaches
+// the subcommand `ask` and no other; free.Ask itself holds it to its own stage. Every other free command keeps the launch refusal.
+func launchedFree(fn action) func(string, []string, io.Writer) int {
+	return func(root string, args []string, out io.Writer) int {
+		return storeAction(fn, true, len(args) > 0 && args[0] == "ask")(root, args, out)
 	}
 }
 
@@ -154,4 +174,51 @@ func adapter(root string, args []string, out io.Writer) int {
 		err = hostadapter.Run(s, args, out)
 	}
 	return report(err, s.Redact)
+}
+
+// host_adapter cannot call the rows package (rows imports it), so the grant's two table reads are set here, each on the
+// rows package's one reader of its table (L-478LOQ); an unset one is a package defect in host_adapter.
+func init() {
+	hostadapter.FreeTools, hostadapter.GrantText = freeToolWords, grantText
+}
+
+// freeToolWords is the tool words of the launches.yaml rows of the free stages, in the order they first appear.
+func freeToolWords(pkg string) (tools []string, err error) {
+	root, err := os.OpenRoot(pkg)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	stages, err := rows.FreeStages(root)
+	if err != nil {
+		return nil, local.PackageDefect(err.Error())
+	}
+	launches, err := rows.ReadLaunches(pkg)
+	if err != nil {
+		return nil, local.PackageDefect(err.Error())
+	}
+	for _, l := range launches {
+		if !slices.ContainsFunc(stages, func(f rows.FreeStage) bool { return f.ID == l.Stage }) {
+			continue
+		}
+		for _, t := range l.Tools {
+			if !slices.Contains(tools, t) {
+				tools = append(tools, t)
+			}
+		}
+	}
+	return tools, nil
+}
+
+// grantText is the text of the part_grant row.
+func grantText(pkg string) (string, error) {
+	items, err := rows.ReadAssignments(pkg)
+	if err != nil {
+		return "", local.PackageDefect(err.Error())
+	}
+	row, found := rows.FindAssignment(items, "part_grant", "")
+	if !found {
+		return "", local.PackageDefect("data/assignments.yaml: no part_grant row")
+	}
+	return row.Text, nil
 }

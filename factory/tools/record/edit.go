@@ -29,7 +29,7 @@ func Add(s local.Store, story, stage string, batch []Draft) ([]string, error) {
 
 func (d *Story) appendBatch(s local.Store, stage string, batch []Draft) ([]string, error) {
 	ids := []string{}
-	if err := d.stageFor(stage); err != nil {
+	if err := d.enter(stage); err != nil {
 		return nil, err
 	}
 	v := validation{s, d, index(d.Rows), true}
@@ -47,17 +47,6 @@ func (d *Story) appendBatch(s local.Store, stage string, batch []Draft) ([]strin
 		}
 	}
 	return ids, errors.Join(problems...)
-}
-
-// stageFor admits the stage of a write: a free record names none.
-func (d *Story) stageFor(stage string) error {
-	if !d.Free() {
-		return d.enter(stage)
-	}
-	if stage != "" {
-		return errors.New("a free record names no stage; use --stage only on a routed record")
-	}
-	return d.editable()
 }
 
 func (v validation) append(stage string, draft Draft, prior string, current liveSet) (string, error) {
@@ -86,7 +75,7 @@ func Revise(s local.Store, story, stage, id string, draft Draft) (string, error)
 		if err := seen.revision(id, stage, draft); err != nil {
 			return err
 		}
-		if err := d.stageFor(stage); err != nil {
+		if err := d.enter(stage); err != nil {
 			return err
 		}
 		d.cascade(map[string]bool{id: true}, false, "source revised: "+id)

@@ -84,6 +84,22 @@ func Rel(root, target string) (string, bool, error) {
 	return rel(root, target, runtime.GOOS == "windows" || runtime.GOOS == "darwin")
 }
 
+// WorkRel is the one printed name of a file under the work root: name (slash
+// form, relative to work) as Rel names it below project. A work root outside
+// the project fails closed, never an empty or absolute name (F-b, C1; R2 of
+// the t-10388LOQ re-review lifted it from collect so record shares it).
+func WorkRel(project, work, name string) (string, error) {
+	file, inside, err := Rel(project, filepath.Join(work, filepath.FromSlash(name)))
+	if err != nil {
+		return "", err
+	}
+	if !inside {
+		// Unreachable through approvedStore, whose Work is Find's Project/.light-factory.
+		return "", errors.New("the work root lies outside the project; reinstall with factory install")
+	}
+	return file, nil
+}
+
 func rel(root, target string, fold bool) (string, bool, error) {
 	r, err := segments(root)
 	if err != nil {

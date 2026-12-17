@@ -6,6 +6,10 @@
     {"kind":"performer","stage":"plan","tokens":300000,"wall_s":1200,"turns":80,"tools":["read","write_work","exec"],"stand":"none","story_wall_s":7200,"warn_at":0.8},
     {"kind":"performer","stage":"tests","tokens":300000,"wall_s":1200,"turns":80,"tools":["read","write","exec"],"stand":"run","story_wall_s":7200,"warn_at":0.8},
     {"kind":"performer","stage":"reds","tokens":300000,"wall_s":1200,"turns":80,"tools":["read","write","exec"],"stand":"run","story_wall_s":7200,"warn_at":0.8},
-    {"kind":"performer","stage":"report","tokens":300000,"wall_s":1200,"turns":80,"tools":["read","write_work","exec"],"stand":"none","story_wall_s":7200,"warn_at":0.8}
+    {"kind":"performer","stage":"report","tokens":300000,"wall_s":1200,"turns":80,"tools":["read","write_work","exec"],"stand":"none","story_wall_s":7200,"warn_at":0.8},
+    {"kind":"performer","stage":"free_plan","tokens":300000,"wall_s":2400,"turns":80,"tools":["read","write","exec","web"],"stand":"run","story_wall_s":7200,"warn_at":0.8},
+    {"kind":"performer","stage":"free_execute","tokens":300000,"wall_s":2400,"turns":80,"tools":["read","write","exec","web"],"stand":"run","story_wall_s":7200,"warn_at":0.8},
+    {"kind":"performer","stage":"free_check","tokens":300000,"wall_s":2400,"turns":80,"tools":["read","write","exec","web"],"stand":"run","story_wall_s":7200,"warn_at":0.8},
+    {"kind":"performer","stage":"free_final","tokens":300000,"wall_s":2400,"turns":80,"tools":["read","write","exec","web"],"stand":"run","story_wall_s":7200,"warn_at":0.8}
   ]
 }

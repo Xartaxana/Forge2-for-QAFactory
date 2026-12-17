@@ -1,0 +1,237 @@
+// card: C3-2, A27
+
+package free
+
+import (
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	pagescheck "factory/tools/pages_check"
+	"factory/tools/rows"
+)
+
+var index = []string{"deep-look", "forms", "p3", "p4"}
+
+// pkgRoot is absolute: project() changes the cwd.
+var pkgRoot, _ = filepath.Abs("../..")
+
+func shipped(t *testing.T) []rows.FreeStage {
+	r, err := os.OpenRoot(pkgRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	tbl, err := rows.FreeStages(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return tbl
+}
+
+func has(problems []string, want string) bool {
+	for _, p := range problems {
+		if strings.Contains(p, want) {
+			return true
+		}
+	}
+	return false
+}
+
+// Expected from: A 2 `gate_plan` checks (2)-(17) and their texts in
+// `git show fd35e9c:measure/free-path/road/stages.py` (gate_plan); A 3a shipped rows
+// (route words by place); NG tests row 1 (one row per check; one-page and four-page group pass).
+func TestCheckPlan(t *testing.T) {
+	base := func() Plan {
+		return Plan{Goal: "g", Route: "work_checked", RouteWhy: "w", Risks: true,
+			Actions: []Action{{ID: "a1", Pages: []string{"deep-look"}}}, Checks: []Check{{Pages: []string{"deep-look"}}, {Pages: []string{"forms"}}}}
+	}
+	tbl := shipped(t)
+	for _, c := range []struct {
+		name   string
+		edit   func(*Plan)
+		answer string
+		want   string
+	}{
+		{"valid", func(*Plan) {}, "", ""},
+		{"one-page group", func(p *Plan) { p.Checks = []Check{{Pages: []string{"forms"}}} }, "", ""},
+		{"four-page group is advice only", func(p *Plan) { p.Checks = []Check{{Pages: index}} }, "", ""},
+		{"2 goal", func(p *Plan) { p.Goal = " " }, "", "`goal` is empty"},
+		{"3 route", func(p *Plan) { p.Route = "x" }, "", "`route` must be one of answer, work, work_checked"},
+		{"4 route_why", func(p *Plan) { p.RouteWhy = "" }, "", "`route_why` is empty"},
+		{"5 plan-only route, no answer", func(p *Plan) { p.Route = "answer" }, "", "route answer needs the answer itself in `answer.md`"},
+		{"5 plan-only route, answer", func(p *Plan) { p.Route, p.Checks = "answer", nil }, "text", ""},
+		{"6 actions", func(p *Plan) { p.Actions = nil }, "", "route work_checked needs `actions`"},
+		{"7 risks", func(p *Plan) { p.Risks = false }, "", "`risks` is empty"},
+		{"8 checks on an ungrouped route", func(p *Plan) { p.Route = "work" }, "", "route work has no `checks`; a result that needs a checker is route work_checked"},
+		{"9 no checks on a grouped route", func(p *Plan) { p.Checks = nil }, "", "route work_checked needs `checks`"},
+		{"10 action page", func(p *Plan) { p.Actions[0].Pages = []string{"zz"} }, "", "action a1 names page 'zz', which is not in the index"},
+		{"11 groups_max", func(p *Plan) { p.Checks = append(p.Checks, Check{Pages: []string{"p3"}}) }, "", "`checks` holds 3 checkers, at most 2"},
+		{"12 group without pages", func(p *Plan) { p.Checks[1].Pages = nil }, "", "checker 2 needs `pages`"},
+		{"13 group of unknown pages", func(p *Plan) { p.Checks[0].Pages = []string{"x", "y"} }, "", "checker 1: page 'y' is not in the index"},
+		{"14 page in two groups", func(p *Plan) { p.Checks[1].Pages = []string{"deep-look"} }, "", "page 'deep-look' is given to two checkers"},
+		{"15 between", func(p *Plan) { p.Doubt = &Doubt{Between: []string{"work", "x"}, BetweenOK: true, RequestMasked: "r"} }, "", "`route_doubt.between`"},
+		{"16 request_masked", func(p *Plan) { p.Doubt = &Doubt{Between: []string{"work", "answer"}, BetweenOK: true} }, "", "`route_doubt.request_masked`"},
+		{"15-16 doubt whole", func(p *Plan) {
+			p.Doubt = &Doubt{Between: []string{"work", "answer"}, BetweenOK: true, RequestMasked: "r"}
+		}, "", ""},
+		{"17 executor_pages", func(p *Plan) { p.ExecutorPages = []string{"nope"} }, "", "`executor_pages` names page 'nope'"},
+	} {
+		p := base()
+		c.edit(&p)
+		got := checkPlan(p, []byte(c.answer), "", index, tbl)
+		if (c.want == "") != (len(got) == 0) || (c.want != "" && !has(got, c.want)) {
+			t.Errorf("%s: want %q, got %q", c.name, c.want, got)
+		}
+	}
+}
+
+// Expected from: part C NG (checkKnowledge) tests [KN-1] live, [KN-999], stale id, absent with a non-empty / empty index; eb9446b's texts.
+func TestCheckKnowledge(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		p     Plan
+		empty bool
+		want  string
+	}{
+		{"live", Plan{Knowledge: []string{"KN-1"}, KnowledgeOK: true}, false, ""},
+		{"unknown id", Plan{Knowledge: []string{"KN-999"}, KnowledgeOK: true}, false, "names 'KN-999', which is not a row"},
+		{"absent, index not empty", Plan{}, false, "must be a list"},
+		{"absent, index empty", Plan{}, true, ""},
+	} {
+		if got := checkKnowledge(c.p, []string{"KN-1"}, c.empty); (c.want == "") != (len(got) == 0) || (c.want != "" && !has(got, c.want)) {
+			t.Errorf("%s: want %q, got %q", c.name, c.want, got)
+		}
+	}
+}
+
+// project copies testdata/gates/ok into <repo>/app (a project in a subfolder of
+// its repo), applies edits ("\x00" deletes) and makes the repo root the cwd.
+func project(t *testing.T, edits map[string]string) string {
+	repo, fixture := t.TempDir(), filepath.Join(pkgRoot, "tools/free/testdata/gates/ok")
+	root := filepath.Join(repo, "app")
+	err := filepath.WalkDir(fixture, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := os.ReadFile(p) // N4's class: an unread fixture file would be written empty
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(fixture, p)
+		os.MkdirAll(filepath.Dir(filepath.Join(root, rel)), 0o755)
+		return os.WriteFile(filepath.Join(root, rel), b, 0o644)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for f, v := range edits {
+		p := filepath.Join(repo, f)
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		if v == "\x00" {
+			if err := os.Remove(p); err != nil {
+				t.Fatal(err) // a delete that misses its file tests nothing
+			}
+		} else if err := os.WriteFile(p, []byte(v), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Chdir(repo)
+	return root
+}
+
+// Expected from: NG tests rows 2-3 (T2, T3, T4 cases; each gate on missing, not JSON, empty object, empty,
+// > 1 MiB input -> a problem, never a pass; B-11 project in `app/`, cwd the repo root); A 2 gate_work, gate_check, gate_final.
+func TestGates(t *testing.T) {
+	big := strings.Repeat(" ", 1<<20+1)
+	del := "\x00"
+	for _, c := range []struct {
+		name, pred string
+		edits      map[string]string
+		want       string
+	}{
+		{"T1 valid", pagescheck.PlanForm, nil, ""},
+		{"T2 valid, evidence with #x cut", pagescheck.WorkForm, nil, ""},
+		{"T3 valid", pagescheck.CheckForm, nil, ""},
+		{"T4 valid", pagescheck.SaveForm, nil, ""},
+		{"T1 missing", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": del}, "is missing"},
+		{"T1 not JSON", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": "{x"}, "is not JSON"},
+		{"T1 empty", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": ""}, "is empty"},
+		{"T1 empty object", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": "{}"}, "`goal` is empty"},
+		{"T1 oversized", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": big}, "larger than 1 MiB"},
+		{"T1 answer route, oversized answer", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"answer","route_why":"w"}`, "app/rec/answer.md": big}, "`rec/answer.md` is larger"},
+		{"T1 answer route, answer present", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"answer","route_why":"w"}`, "app/rec/answer.md": "the answer"}, ""},
+		{"T1 stray oversized answer.md on a work route", pagescheck.PlanForm, map[string]string{"app/rec/answer.md": big}, ""},
+		{"T1 action pages not a list", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work","route_why":"w","risks":["r"],"actions":[{"id":"a1","pages":"zz"}]}`}, "action a1 `pages` must be a list"},
+		{"T1 executor_pages not a list", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work","route_why":"w","risks":["r"],"actions":[{"id":"a1"}],"executor_pages":"nope"}`}, "`executor_pages` must be a list"},
+		{"T1 checks not a list on an ungrouped route", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work","route_why":"w","risks":["r"],"actions":[{"id":"a1"}],"checks":"x"}`}, "`checks` must be a list"},
+		{"T1 null lists read as absent (the mock's 'or []')", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work","route_why":"w","risks":["r"],"actions":[{"id":"a1","pages":null}],"checks":null,"executor_pages":null}`}, ""},
+		{"T3 plan names no checker", pagescheck.CheckForm, map[string]string{"app/rec/plan.json": "{}"}, "names no checker"},
+		{"T2 missing", pagescheck.WorkForm, map[string]string{"app/rec/work.json": del}, "is missing"},
+		{"T2 not JSON", pagescheck.WorkForm, map[string]string{"app/rec/work.json": "{x"}, "is not JSON"},
+		{"T2 empty", pagescheck.WorkForm, map[string]string{"app/rec/work.json": " \n"}, "is empty"},
+		{"T2 empty object", pagescheck.WorkForm, map[string]string{"app/rec/work.json": "{}"}, "both empty"},
+		{"T2 oversized", pagescheck.WorkForm, map[string]string{"app/rec/work.json": big}, "larger than 1 MiB"},
+		{"T2 both lists empty", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"done":[],"not_done":[]}`}, "both empty"},
+		{"T2 evidence missing", pagescheck.WorkForm, map[string]string{"app/out/a.png": del}, "evidence 'out/a.png#x' of action open"},
+		{"T2 evidence only under the repo root", pagescheck.WorkForm, map[string]string{"app/out/a.png": del, "out/a.png": "x"}, "is not a file here"},
+		{"T2 evidence outside the project", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"done":[{"action":"a","evidence":["../out/a.png"]}]}`, "out/a.png": "x"}, "not a path inside the project"},
+		{"T2 not_done only", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"not_done":[{"action":"a","why":"w"}]}`}, ""},
+		{"T3 missing", pagescheck.CheckForm, map[string]string{"app/rec/checks/2.md": del}, "checks/2.md` is missing"},
+		{"T3 empty", pagescheck.CheckForm, map[string]string{"app/rec/checks/1.md": ""}, "checks/1.md` is empty"},
+		{"T3 blank", pagescheck.CheckForm, map[string]string{"app/rec/checks/1.md": " \n"}, "is empty"},
+		{"T3 oversized", pagescheck.CheckForm, map[string]string{"app/rec/checks/1.md": big}, "larger than 1 MiB"},
+		{"T3 no plan", pagescheck.CheckForm, map[string]string{"app/rec/plan.json": del}, "plan.json` is missing"},
+		{"T4 missing", pagescheck.SaveForm, map[string]string{"app/rec/save.json": del}, "is missing"},
+		{"T4 not JSON", pagescheck.SaveForm, map[string]string{"app/rec/save.json": "{x"}, "is not JSON"},
+		{"T4 empty", pagescheck.SaveForm, map[string]string{"app/rec/save.json": ""}, "is empty"},
+		{"T4 empty object", pagescheck.SaveForm, map[string]string{"app/rec/save.json": "{}"}, "`answer` of"},
+		{"T4 oversized", pagescheck.SaveForm, map[string]string{"app/rec/save.json": big}, "larger than 1 MiB"},
+		{"T4 final message", pagescheck.SaveForm, map[string]string{"app/rec/save.json": `{"answer":"final message","path":[]}`}, ""},
+		{"T4 answer not a file", pagescheck.SaveForm, map[string]string{"app/out/answer.md": del}, "`answer` 'out/answer.md'"},
+		{"T4 defect file missing", pagescheck.SaveForm, map[string]string{"app/out/a.png": del}, "defect file 'out/a.png'"},
+		{"T4 path a string", pagescheck.SaveForm, map[string]string{"app/rec/save.json": `{"answer":"final message","path":"x"}`}, "`path` of"},
+		{"T4 knowledge without source", pagescheck.SaveForm, map[string]string{"app/rec/save.json": `{"answer":"final message","path":[],"knowledge":[{"text":"t"}]}`}, "needs `text` and `source`"},
+		{"T4 area 5", pagescheck.SaveForm, map[string]string{"app/rec/save.json": `{"answer":"final message","path":[],"knowledge":[{"text":"t","source":"s","area":5}]}`}, "`area`"},
+	} {
+		root := project(t, c.edits)
+		got := Gates[c.pred](root, filepath.Join(root, "rec"), 0, index, shipped(t))
+		if (c.want == "") != (len(got) == 0) || (c.want != "" && !has(got, c.want)) {
+			t.Errorf("%s: want %q, got %q", c.name, c.want, got)
+		}
+		if has(got, filepath.Dir(root)) {
+			t.Errorf("%s: a problem names an absolute path: %q", c.name, got) // B-11
+		}
+	}
+}
+
+// Expected from: F1 of the review (a record path may be absolute); F3 (Why is read); F5/F10a (T3 takes n:
+// 0 = every checker, k = checks/k.md); re-review N1 (n < 0 or above the count is a problem naming n).
+func TestGateNumberAbsoluteWhy(t *testing.T) {
+	root := project(t, map[string]string{"app/rec/checks/2.md": "\x00"})
+	rec, tbl := filepath.Join(root, "rec"), shipped(t)
+	for n, want := range map[int]string{-1: "names 2 checkers, not -1", 0: "checks/2.md` is missing", 1: "", 2: "checks/2.md` is missing", 3: "names 2 checkers, not 3"} {
+		if got := Gates[pagescheck.CheckForm](root, rec, n, index, tbl); (want == "") != (len(got) == 0) || (want != "" && !has(got, want)) {
+			t.Errorf("n=%d with 2.md missing: want %q, got %q", n, want, got)
+		}
+	}
+	write := func(name, body string) {
+		if err := os.WriteFile(filepath.Join(rec, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err) // N4: a failed write would leave the relative fixture and test nothing
+		}
+	}
+	abs := filepath.Join(root, "out", "a.png")
+	write("work.json", `{"done":[{"action":"a","evidence":["`+filepath.ToSlash(abs)+`"]}]}`)
+	write("save.json", `{"answer":"`+filepath.ToSlash(filepath.Join(root, "out", "answer.md"))+`","path":[]}`)
+	for _, pred := range []string{pagescheck.WorkForm, pagescheck.SaveForm} {
+		if got := Gates[pred](root, rec, 0, index, tbl); len(got) != 0 {
+			t.Errorf("%s with absolute paths: %q", pred, got)
+		}
+	}
+	write("plan.json", `{"route_doubt":{"why":"two readings"}}`)
+	if pl, p := readPlan(root, rec); p != "" || pl.Doubt == nil || pl.Doubt.Why != "two readings" {
+		t.Errorf("doubt why: %+v %q", pl.Doubt, p)
+	}
+}

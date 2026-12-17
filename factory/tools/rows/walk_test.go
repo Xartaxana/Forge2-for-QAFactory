@@ -19,7 +19,7 @@ import (
 func walkRoot(t *testing.T) string {
 	t.Helper()
 	root := testpkg.Package(t, "craft")
-	build(t, root, "record rows knowledge pages_check host_adapter secret_rows exit_check journal paths context")
+	build(t, root, "record rows knowledge pages_check host_adapter secret_rows exit_check journal paths free")
 	return root
 }
 
@@ -132,6 +132,17 @@ var walkCases = []walkCase{
 	{name: "duplicate launch", file: "launches", old: `"stage":"product"`, replacement: `"stage":"sources"`, want: "duplicate launch"},
 	{name: "absent role", file: "launches", old: `"kind":"performer","stage":"product"`, replacement: `"kind":"extra","stage":"product"`, want: "missing assignment for extra/product"},
 	{name: "malformed empty outcome", file: "empty-outcomes", old: `"rows": [`, replacement: `"rows": [null,`, want: "empty-outcomes.yaml", refused: true},
+	// R1, A 3a and ruling 7: the free table joins the others by id and by rule, never by a shared name.
+	{name: "free id is a story id", file: "free-stages", old: `"id":"free_plan"`, replacement: `"id":"plan"`, want: "is also a stages.yaml id"},
+	{name: "free exit implied", file: "free-stages", old: `"exit":"T1"`, replacement: `"exit":"X1"`, want: "misplaced exit X1"},
+	{name: "T1 bound nowhere", file: "free-stages", old: `"exit":"T1"`, replacement: `"exit":"T2"`, want: "orphan rule T1"},
+	{name: "free stage without launch", file: "launches", old: `"stage":"free_execute"`, replacement: `"stage":"sources"`, want: "missing performer for free_execute"},
+	{name: "cases launch on a free stage", file: "launches", old: `"kind":"performer","stage":"free_check"`, replacement: `"kind":"cases","stage":"free_check"`, want: "takes only a performer launch"},
+	{name: "feed_first alone", file: "assignments", old: `"kind": "feed_next"`, replacement: `"kind": "feed_other"`, want: "feed_first and feed_next together"},
+	{name: "route word outside the first row", file: "free-stages", old: `"runs_on":["work_checked"],"exit":"T3"`, replacement: `"runs_on":["other"],"exit":"T3"`, want: "outside the first row", refused: true},
+	{name: "no groups_max row", file: "free-stages", old: `,"groups_max":2`, want: "no row has groups_max", refused: true},
+	{name: "plan_form on a story stage", file: "stages", old: `"exit": []`, replacement: `"exit":["T1"]`, want: "free-form rule T1 is bound on a story stage"},
+	{name: "T2 in both tables", file: "stages", old: `"exit": []`, replacement: `"exit":["T2"]`, want: "exit T2 is bound in both tables"},
 	{name: "bad contract is no unbuilt card", file: "record-schema", old: "{", replacement: "[", want: "record-schema.yaml", refused: true},
 }
 

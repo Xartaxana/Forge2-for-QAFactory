@@ -1,0 +1,92 @@
+// card: C3-2, A27
+
+package rows
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// Expected from: A 3a (columns, absent forms), seam 5 and B-13 (groups_max >= 1: 0 and -1 refused), ruling 3(d) (a row with groups_max).
+func TestFreeStages(t *testing.T) {
+	row := func(id, extra string) string {
+		return `{"id":"` + id + `","label":"x","runs_on":["a","b"],"exit":"T1"` + extra + `}`
+	}
+	grouped, plain := row("one", `,"groups_max":2`), row("two", "")
+	for _, tc := range []struct{ name, body, want string }{
+		{"missing file", "", "free-stages.yaml"},
+		{"not JSON", "nope", "free-stages.yaml"},
+		{"no rows", `{"schema":"free-stages/1","rows":[]}`, "missing rows"},
+		{"empty label", `{"schema":"free-stages/1","rows":[` + strings.Replace(grouped, `"x"`, `""`, 1) + `]}`, "empty label"},
+		{"groups_max 0", `{"schema":"free-stages/1","rows":[` + strings.Replace(grouped, `2`, `0`, 1) + `]}`, "groups_max"},
+		{"groups_max -1", `{"schema":"free-stages/1","rows":[` + strings.Replace(grouped, `2`, `-1`, 1) + `]}`, "groups_max"},
+		{"no groups_max row", `{"schema":"free-stages/1","rows":[` + plain + `]}`, "no row has groups_max"},
+		{"word outside the first row", `{"schema":"free-stages/1","rows":[` + grouped + `,` + strings.Replace(plain, `"b"`, `"c"`, 1) + `]}`, "outside the first row"},
+		{"absent groups_max is ungrouped", `{"schema":"free-stages/1","rows":[` + grouped + `,` + plain + `]}`, ""},
+	} {
+		root := t.TempDir()
+		if tc.body != "" {
+			if err := os.Mkdir(filepath.Join(root, "data"), 0700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(root, "data", "free-stages.yaml"), []byte(tc.body), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		r, err := os.OpenRoot(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := FreeStages(r)
+		r.Close()
+		if tc.want == "" && (err != nil || len(got) != 2 || got[0].GroupsMax != 2 || got[1].GroupsMax != 0) ||
+			tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
+			t.Errorf("%s: %+v %v", tc.name, got, err)
+		}
+	}
+}
+
+// Expected from: A 3a shipped rows; B-7 (the checkPlanData path); R1 edges (stages.yaml, routes.yaml unchanged: sha256 of 842021b's files).
+func TestShippedFreeStages(t *testing.T) {
+	r, err := os.OpenRoot("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	got, err := FreeStages(r)
+	if err != nil || len(got) != 4 || got[2].GroupsMax != 2 {
+		t.Fatal(got, err)
+	}
+	if _, err := Routes("../.."); err != nil {
+		t.Fatal(err)
+	}
+	for file, want := range map[string]string{"stages": "7f3c38d76dd7e77bda4824c337bc406d2858810dc8501399f2d564920eaef40e", "routes": "6ba6e20c6369da2e972482639343d13409e925db94a3e9f795e7a0bcc4ef75c8"} {
+		b, err := os.ReadFile("../../data/" + file + ".yaml")
+		if sum := sha256.Sum256(b); err != nil || hex.EncodeToString(sum[:]) != want {
+			t.Errorf("%s.yaml changed", file)
+		}
+	}
+}
+
+// Expected from: finding 2 of the R1 review: refusal order follows the table (stages, then free stages), run after run.
+func TestCheckLaunchesOrder(t *testing.T) {
+	stages := []Stage{{ID: "s_b"}, {ID: "s_a"}}
+	free := []FreeStage{{ID: "f_z"}, {ID: "f_c"}}
+	for range 20 {
+		w := &WalkResult{}
+		w.checkLaunches(stages, free, nil, nil)
+		want := []string{"s_b", "s_a", "f_z", "f_c"}
+		if len(w.Findings) != 4 {
+			t.Fatal(w.Findings)
+		}
+		for i, id := range want {
+			if !strings.HasSuffix(w.Findings[i], " "+id) {
+				t.Fatalf("order: %v", w.Findings)
+			}
+		}
+	}
+}

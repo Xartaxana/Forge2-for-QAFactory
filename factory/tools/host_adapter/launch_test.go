@@ -1,0 +1,517 @@
+// card: L-467LOQ (node NL, NP)
+
+package hostadapter
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"factory/tools/local"
+)
+
+// TestMain turns this test binary into the stub host when LAUNCH_STUB names a mode.
+func TestMain(m *testing.M) {
+	mode := os.Getenv("LAUNCH_STUB")
+	line := func(cost float64, ms int, reply string) {
+		fmt.Printf("{\"type\":\"result\",\"result\":%q,\"session_id\":\"s1\",\"total_cost_usd\":%v,\"duration_ms\":%d}\n", reply, cost, ms)
+	}
+	switch mode {
+	case "":
+		os.Exit(m.Run())
+	case "two":
+		fmt.Println(`{"type":"assistant"}`)
+		line(0.3, 1000, "first")
+		line(0.2, 500, "second")
+	case "costs":
+		line(0.3, 1, "a")
+		line(0.9, 1, "b")
+		line(0.6, 1, "c")
+	case "sleep":
+		time.Sleep(time.Minute)
+	case "none":
+		fmt.Println(`{"type":"assistant"}`)
+	case "host": // the harness of NP's rows: --version, or one hello launch that echoes its marker
+		if slices.Contains(os.Args, "--version") {
+			fmt.Println(os.Getenv("LAUNCH_VERSION"))
+			os.Exit(0)
+		}
+		in, _ := io.ReadAll(os.Stdin)
+		cwd, _ := os.Getwd()
+		entries, _ := os.ReadDir(".")
+		f, _ := os.OpenFile(os.Getenv("LAUNCH_CALLS"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+		fmt.Fprintf(f, "%s|%d|%v\n", filepath.ToSlash(cwd), len(entries), os.Args[1:])
+		marker := strings.TrimSuffix(strings.TrimPrefix(string(in), "Reply with the single word "), ".")
+		switch os.Getenv("LAUNCH_BAD") {
+		case "marker":
+			marker = "nope"
+		case "session":
+			fmt.Printf("{\"type\":\"result\",\"result\":%q}\n", marker)
+			os.Exit(0)
+		}
+		line(0.04, 10, marker)
+	case "info":
+		cwd, _ := os.Getwd()
+		info, _ := json.Marshal([]any{os.Args[1:], cwd, os.Getenv("AWS_SECRET_ACCESS_KEY")})
+		line(0, 1, string(info))
+	}
+	os.Exit(0)
+}
+
+// stub is a launch whose host is this test binary in mode (fields named as the stub prints them).
+func stub(t *testing.T, mode string) Launch {
+	t.Helper()
+	t.Setenv("LAUNCH_STUB", mode)
+	return granted(Launch{Status: "confirmed", Argv: []string{os.Args[0]}, ResumeArgv: []string{"--resume", "%(session)s"}, Dir: t.TempDir(),
+		Result: ResultFields{Type: "result", Reply: "result", Session: "session_id", Cost: "total_cost_usd", DurationMS: "duration_ms"}})
+}
+
+// granted is l built the only way a launch runs: through Granted with the person's grant.
+func granted(l Launch) Launch {
+	l, _ = l.Granted(Record{Answer: "grant", read: true}, nil, nil)
+	return l
+}
+
+// expected from: B card NL tests (Call row, env_drop row, cost row, resume row).
+func TestCall(t *testing.T) {
+	for _, c := range []struct {
+		mode, reply, cost string
+		secs              float64
+	}{{"two", "first", "0.3", 1.5}, {"costs", "a", "0.9", 0.003}, {"none", "", "unknown", 0}} {
+		res, err := stub(t, c.mode).Call(nil, "", 5*time.Second)
+		if err != nil || res.Reply != c.reply || res.Cost != c.cost || res.DurationS != c.secs {
+			t.Errorf("%s: %+v %v", c.mode, res, err)
+		}
+	}
+	// N2: the marker is the profile's value, not a code word
+	odd := stub(t, "two")
+	odd.Result.Type = "assistant"
+	if res, err := odd.Call(nil, "", 5*time.Second); err != nil || res.Reply != "" || res.Session != "" || res.Cost != "unknown" {
+		t.Errorf("type value from data: %+v %v", res, err)
+	}
+	l := stub(t, "sleep")
+	start := time.Now()
+	if _, err := l.Call(nil, "", 300*time.Millisecond); !errors.Is(err, ErrCap) || time.Since(start) > 5300*time.Millisecond {
+		t.Errorf("cap: %v after %v", err, time.Since(start))
+	}
+	l = stub(t, "info")
+	l.EnvDrop, l.extra = []string{"AWS_SECRET_ACCESS_KEY"}, []string{"--tools=x"}
+	t.Setenv("AWS_SECRET_ACCESS_KEY", "x")
+	res, err := l.Call(nil, "s0", 5*time.Second)
+	if err != nil || strings.Contains(res.Reply, `"x"`) || !strings.Contains(res.Reply, `["--resume","s0","--tools=x"]`) || !strings.Contains(res.Reply, strings.ReplaceAll(l.Dir, `\`, `\\`)) {
+		t.Errorf("env, argv, cwd: %q %v", res.Reply, err)
+	}
+	if res, _ = stub(t, "info").Call(nil, "", time.Minute); !strings.HasPrefix(res.Reply, `[[],`) {
+		t.Errorf("no tool config, no resume: argv holds nothing: %q", res.Reply)
+	}
+	l.Dir = ""
+	// F5: every variable dropped -> an empty environment, not the whole one
+	t.Setenv("LAUNCH_STUB", "")
+	var names []string
+	for _, kv := range os.Environ() {
+		n, _, _ := strings.Cut(kv, "=")
+		names = append(names, n)
+	}
+	if cmd, _ := granted(Launch{Argv: []string{"x"}, EnvDrop: names}).Command(nil, ""); cmd.Env == nil || len(cmd.Env) != 0 {
+		t.Errorf("env after dropping all: %v", cmd.Env)
+	}
+	if _, err = l.Call(nil, "", time.Minute); err == nil {
+		t.Error("empty Dir started a process")
+	}
+	if _, err = granted(Launch{Argv: []string{"x"}}).Command(nil, "s"); err == nil || !strings.Contains(err.Error(), "no resume") {
+		t.Errorf("resume without resume_argv: %v", err)
+	}
+	// F5: a launch Granted did not build carries no deny_argv and no launch fields, so it never starts
+	if _, err = (Launch{Argv: []string{"x"}, Dir: t.TempDir()}).Call(nil, "", time.Second); err == nil || !strings.Contains(err.Error(), "no grant") {
+		t.Errorf("launch without a grant started: %v", err)
+	}
+}
+
+func TestCost(t *testing.T) {
+	l := Launch{Result: ResultFields{Cost: "c"}}
+	if got := l.Cost(map[string]any{"c": 0.3}); got != "0.3" {
+		t.Errorf("cost: %s", got)
+	}
+	if got := (Launch{}).Cost(map[string]any{"c": 0.3}); got != "unknown" {
+		t.Errorf("no cost field: %s", got)
+	}
+	for _, bad := range []any{"Infinity", "NaN", "1e3", "0x1p-2", "-0.3", -0.3, math.Inf(1)} {
+		if got := l.Cost(map[string]any{"c": bad}); got != "unknown" {
+			t.Errorf("cost %v: %s", bad, got)
+		}
+	}
+	// N3: what NJ's validCost refuses: a signed zero, text over 32 characters
+	for _, bad := range []any{1e-40, 1e40, strings.Repeat("1", 40)} {
+		if got := l.Cost(map[string]any{"c": bad}); got != "unknown" {
+			t.Errorf("long cost %v: %s", bad, got)
+		}
+	}
+	if got := l.Cost(map[string]any{"c": math.Copysign(0, -1)}); got != "0" {
+		t.Errorf("negative zero: %s", got)
+	}
+	if got := l.Cost(map[string]any{"c": "0.25"}); got != "0.25" {
+		t.Errorf("decimal string: %s", got)
+	}
+	if got := l.Cost(map[string]any{}); got != "unknown" {
+		t.Errorf("line lacks it: %s", got)
+	}
+}
+
+func TestShippedAndFixtureProfiles(t *testing.T) {
+	shipped := local.Store{Package: "../.."}
+	for id, want := range map[string]string{"claude-code": "yes", "codex": "unknown"} {
+		t.Setenv("FACTORY_HOST_PROFILE", id)
+		_, ok, why := Confirmed(shipped)
+		if id == "codex" && why != "profile has no launch" {
+			t.Errorf("codex: %q", why)
+		}
+		if ok || why == "" || Subagents(shipped) != want {
+			t.Errorf("%s: confirmed or subagents %q", id, Subagents(shipped))
+		}
+	}
+	s := store(t)
+	t.Setenv("FACTORY_HOST_PROFILE", "fixture-one")
+	row := func(launch, extra string) string {
+		return `{"id":"fixture-one","origin":"shipped","names":["t"],"registration_place":"p","registration_form":"f","entry_place":"e","session_source":"provided","launch":` + launch + extra + `}`
+	}
+	good := `{"status":"unknown: x"}`
+	for launch, extra := range map[string]string{good: `,"subagents":"maybe"`, `"unknown: old"`: "", `{}`: "", `{"status":"confirmed"}`: "", `{"status":"confirmed","argv":["h"]}`: "",
+		`{"status":"confirmed","argv":["h"],"resume_argv":["--resume"]}`: ""} {
+		pkgProfile(t, s, "fixture-one", row(launch, extra))
+		err := CheckProfile(s.Package, "fixture-one")
+		want := "launch" // F4: the refusal names the field
+		if strings.Contains(launch, "resume_argv") {
+			want = "resume_argv" // N1
+		}
+		if extra != "" {
+			want = "yes|no|unknown"
+		}
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("accepted or unnamed %s %s: %v", launch, extra, err)
+		}
+	}
+	pkgProfile(t, s, "fixture-one", row(good, ""))
+	if _, ok, _ := Confirmed(s); ok || Subagents(s) != "unknown" || !strings.Contains(Status(s), "absent") {
+		t.Error("unlike host: not unknown or halted")
+	}
+	pkgProfile(t, s, "fixture-one", row(good, `,"subagents":"no"`))
+	if Subagents(s) != "no" {
+		t.Error("subagents word not read")
+	}
+}
+
+// launchStore is a store whose host fixture-one is the shipped claude-code launch row with the
+// harness replaced by this test binary in mode "host" (its calls land in the returned file).
+func launchStore(t *testing.T) (local.Store, string) {
+	t.Helper()
+	s := store(t)
+	hostProfile(t, s, func(map[string]any) {})
+	calls := filepath.Join(t.TempDir(), "calls")
+	t.Setenv("FACTORY_HOST_PROFILE", "fixture-one")
+	t.Setenv("LAUNCH_STUB", "host")
+	t.Setenv("LAUNCH_VERSION", "9.1")
+	t.Setenv("LAUNCH_CALLS", calls)
+	return s, calls
+}
+
+// hostProfile writes fixture-one as the shipped claude-code row with the harness replaced by
+// this test binary; edit changes its launch object first.
+func hostProfile(t *testing.T, s local.Store, edit func(launch map[string]any)) {
+	t.Helper()
+	raw, err := os.ReadFile("../../data/hosts/claude-code.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var p map[string]any
+	if err = json.Unmarshal(raw, &p); err != nil {
+		t.Fatal(err)
+	}
+	p["id"], p["session_id_from"] = "fixture-one", "env:FIXTURE_SESSION_ID"
+	launch := p["launch"].(map[string]any)
+	launch["argv"], launch["version_argv"] = []string{os.Args[0]}, []string{os.Args[0], "--version"}
+	edit(launch)
+	raw, _ = json.Marshal(p)
+	pkgProfile(t, s, "fixture-one", string(raw))
+}
+
+func callCount(calls string) int {
+	data, _ := os.ReadFile(calls)
+	return strings.Count(string(data), "\n")
+}
+
+// expected from: card NP tests rows 1 and 2 (receipt, grant, version, profile bytes, package digest; no grant, none).
+func TestProbeConfirmsOnlyWithTheGrant(t *testing.T) {
+	s, calls := launchStore(t)
+	out, err := run(t, s, "probe", "--profile", "fixture-one")
+	if err != nil || !strings.Contains(out, "host_adapter grant --answer") || !strings.Contains(out, "launch: not confirmed: no grant") || callCount(calls) != 0 {
+		t.Fatalf("no grant: %q %v calls %d", out, err, callCount(calls))
+	}
+	if _, err = run(t, s, "grant", "--answer", "none"); err != nil {
+		t.Fatal(err)
+	}
+	out, _ = run(t, s, "probe")
+	if strings.Contains(out, "host_adapter grant --answer") || callCount(calls) != 0 {
+		t.Errorf("none asks no more and launches nothing: %q calls %d", out, callCount(calls))
+	}
+	if _, ok, why := Confirmed(s); ok || !strings.Contains(why, "no launch") {
+		t.Errorf("none confirmed: %s", why)
+	}
+	if _, err = run(t, s, "grant", "--answer", "grant"); err != nil {
+		t.Fatal(err)
+	}
+	out, _ = run(t, s, "probe")
+	data, _ := os.ReadFile(calls)
+	if !strings.Contains(out, "launch: confirmed; harness 9.1; test launch cost 0.04") || !strings.Contains(string(data), "/probe/") || !strings.Contains(string(data), "|0|[") || !strings.Contains(string(data), "Bash(git push:*)") || strings.Contains(string(data), "--allowedTools") {
+		t.Errorf("hello launch: %q calls %q (a new empty folder under probe/, deny_argv, no tools flag)", out, data)
+	}
+	if _, ok, why := Confirmed(s); !ok {
+		t.Fatalf("grant and receipt: %s", why)
+	}
+	// F11: a tool config stored absolute is not passed to the hello launch, which runs no tools
+	cfg := filepath.Join(t.TempDir(), "mcp.json")
+	_ = os.WriteFile(cfg, []byte(`{"mcpServers":{"playwright":{}}}`), 0o600)
+	if _, err = run(t, s, "grant", "--answer", "grant", "--tool-config", cfg); err != nil {
+		t.Fatal(err)
+	}
+	before, _ := os.ReadFile(calls)
+	_, _ = run(t, s, "probe")
+	after, _ := os.ReadFile(calls)
+	if len(after) <= len(before) || strings.Contains(string(after[len(before):]), "--mcp-config") {
+		t.Errorf("hello launch with a tool config: %q", after[len(before):])
+	}
+	for _, bad := range []string{"marker", "session"} { // a reply without the marker, or with no session id, confirms nothing
+		t.Setenv("LAUNCH_BAD", bad)
+		if out, _ = run(t, s, "probe"); !strings.Contains(out, "launch: not confirmed") {
+			t.Errorf("%s: %q", bad, out)
+		}
+	}
+	t.Setenv("LAUNCH_BAD", "")
+	_, _ = run(t, s, "probe")
+	t.Setenv("LAUNCH_VERSION", "9.2")
+	if _, ok, why := Confirmed(s); ok || !strings.Contains(why, "harness version changed") {
+		t.Errorf("version: %v %s", ok, why)
+	}
+	t.Setenv("LAUNCH_VERSION", "9.1")
+	digest := s.ApprovedDigest
+	s.ApprovedDigest = "ab"
+	if _, ok, _ := Confirmed(s); ok {
+		t.Error("package digest changed")
+	}
+	s.ApprovedDigest = digest
+	// adversarial: a receipt edited to confirmed with another profile sha is not a receipt
+	rec, _ := os.ReadFile(filepath.Join(s.Work, "host-probe.json"))
+	bad := strings.Replace(string(rec), `"sha256": "`, `"sha256": "00`, 1)
+	if err = s.Write("host-probe.json", []byte(bad)); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, _ := Confirmed(s); ok {
+		t.Error("edited receipt confirmed")
+	}
+	// F3: a valid profile with other bytes, after a confirmed probe: no grant stands, the person is asked again
+	if err = s.Write("host-probe.json", rec); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, why := Confirmed(s); !ok {
+		t.Fatalf("restored receipt: %s", why)
+	}
+	hostProfile(t, s, func(launch map[string]any) { launch["hello"] = "Say the single word %(marker)s." })
+	if g, ok := Grant(s); ok || !strings.Contains(g.Why, "this profile") {
+		t.Errorf("grant stood for changed profile bytes: %+v", g)
+	}
+	if ask, err := GrantAsk(s); err != nil || ask == "" {
+		t.Errorf("changed profile asks again: %q %v", ask, err)
+	}
+}
+
+// expected from: card NP tests rows 3 to 5 (brief 5 Facts argv; C-2, C-8) on the shipped profile.
+func TestGrantedArgv(t *testing.T) {
+	shipped := local.Store{Package: "../.."}
+	t.Setenv("FACTORY_HOST_PROFILE", "claude-code")
+	p, _, err := active(shipped)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l, dir := p.Launch, t.TempDir()
+	l.Dir = dir
+	cfg := filepath.Join(dir, "mcp.json")
+	body := []byte(`{"mcpServers":{"playwright":{}}}`)
+	sum := sha256.Sum256(body)
+	if err = os.WriteFile(cfg, body, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	g := Record{Answer: "grant", read: true, Tools: []string{"read", "write", "exec", "web", "web2"}, ToolConfig: cfg, ConfigSHA256: hex.EncodeToString(sum[:]), Servers: []string{"playwright", "b"}}
+	// F10: a Record literal that never came off the person's file is no grant
+	if _, err = l.Granted(Record{Answer: "grant", Tools: g.Tools}, g.Tools, nil); err == nil || !strings.Contains(err.Error(), "no grant") {
+		t.Errorf("literal record: %v", err)
+	}
+	argsOf := func(tools ...string) []string {
+		got, err := l.Granted(g, tools, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd, _ := got.Command(nil, "")
+		return cmd.Args
+	}
+	// F2: the launch fields reach the process through Granted's env alone
+	withEnv, _ := l.Granted(g, []string{"read"}, []string{"NP_FIELD=1"})
+	if cmd, _ := withEnv.Command(nil, ""); len(cmd.Env) == 0 || cmd.Env[len(cmd.Env)-1] != "NP_FIELD=1" {
+		t.Errorf("launch field not in the process env")
+	}
+	args := argsOf("read", "write", "exec", "web")
+	i := slices.Index(args, "--allowedTools")
+	harness := []string{"claude", "-p", "--output-format", "stream-json", "--verbose", "--strict-mcp-config", "--permission-mode", "acceptEdits"}
+	if i != len(harness) || !slices.Equal(args[:i], harness) {
+		t.Fatalf("argv up to --allowedTools: %v", args)
+	}
+	group := args[i+1 : i+1+slices.IndexFunc(args[i+1:], func(a string) bool { return strings.HasPrefix(a, "--") })]
+	slices.Sort(group)
+	if !slices.Equal(group, []string{"Bash", "Edit", "Write", "mcp__b", "mcp__playwright"}) {
+		t.Errorf("tool group %v", group)
+	}
+	for _, want := range []string{"Bash(git push:*)", "Bash(factory host_adapter grant:*)", "Bash(factory free said:*)", "Bash(factory free run:*)", "Bash(factory free resume:*)", "Bash(factory free start:*)", cfg} {
+		if !slices.Contains(args, want) {
+			t.Errorf("missing %s", want)
+		}
+	}
+	if slices.Index(args, "--mcp-config")+1 != slices.Index(args, cfg) || slices.Contains(args, "--settings") || slices.Contains(args, "--model") || slices.IndexFunc(args, func(a string) bool { return strings.HasSuffix(a, ".json") && a != cfg }) >= 0 {
+		t.Errorf("config argument or a word the measured launch lacks: %v", args)
+	}
+	for _, none := range [][]string{nil, {"read"}} {
+		if slices.Contains(argsOf(none...), "--allowedTools") {
+			t.Errorf("%v: tools flag without a tool argv", none)
+		}
+	}
+	l.ToolArgv = map[string]ToolRow{"web": {Argv: []string{"Fetch"}}, "web2": {Argv: []string{"mcp__%(server)s"}}, "read": {}, "write": {Argv: []string{"Edit", "Write"}}}
+	if args = argsOf("web", "web2"); !slices.Contains(args, "Fetch") || !slices.Contains(args, "mcp__b") || !slices.Contains(args, "mcp__playwright") {
+		t.Errorf("slot expanded per server only where the entry holds it: %v", args)
+	}
+	// the grant holds read and write: exec is not granted; write_work has no argv
+	narrow := g
+	narrow.Tools = []string{"read", "write", "write_work"}
+	if _, err = l.Granted(narrow, []string{"read", "write", "exec"}, nil); !errors.Is(err, ErrNotGranted) || !strings.Contains(err.Error(), "exec") {
+		t.Errorf("exec: %v", err)
+	}
+	if _, err = l.Granted(narrow, []string{"write_work"}, nil); err == nil || !strings.Contains(err.Error(), "write_work") {
+		t.Errorf("write_work: %v", err)
+	}
+	// C-2: a server added to the config after the grant -> no server tool, no config, named
+	if err = os.WriteFile(cfg, []byte(`{"mcpServers":{"playwright":{},"x":{}}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := l.Granted(g, []string{"web2"}, nil)
+	if cmd, _ := got.Command(nil, ""); slices.ContainsFunc(cmd.Args, func(a string) bool { return strings.HasPrefix(a, "mcp__") || a == "--mcp-config" }) || len(got.Dropped) != 2 {
+		t.Errorf("changed config: %v dropped %v", cmd.Args, got.Dropped)
+	}
+	if _, err = granted(Launch{Argv: []string{filepath.Join(dir, "none")}, Dir: dir}).Call(nil, "", time.Second); !errors.Is(err, ErrHostLaunch) {
+		t.Errorf("missing binary: %v", err)
+	}
+}
+
+// expected from: card NP tests rows "13.9", "launch-grant.json missing, not JSON, {}, over 1 MiB", adversarial rows, `says` in the question.
+func TestGrantFile(t *testing.T) {
+	s, _ := launchStore(t)
+	if _, err := run(t, s, "grant", "--answer", "grant"); err != nil {
+		t.Fatal(err)
+	}
+	g, ok := Grant(s)
+	raw, _ := s.Read("launch-grant.json")
+	sum := sha256.Sum256(raw)
+	if !ok || g.FileSHA256 != hex.EncodeToString(sum[:]) || !slices.Equal(g.Tools, []string{"read", "write", "exec", "web"}) {
+		t.Fatalf("grant %+v ok %v", g, ok)
+	}
+	wide := strings.Replace(string(raw), `"tools": [`, `"tools": [ "web", `, 1)
+	_ = s.Write("launch-grant.json", []byte(wide))
+	if g2, ok := Grant(s); !ok || g2.FileSHA256 == g.FileSHA256 || g2.ProfileSHA256 != g.ProfileSHA256 {
+		t.Errorf("widened: %+v", g2)
+	}
+	for _, c := range []struct{ name, content, why string }{{"missing", "", "no grant recorded"}, {"empty", "", "empty"}, {"not JSON", "yes", "not a grant"},
+		{"{}", "{}", "this profile"}, {"all", strings.Replace(string(raw), `"grant"`, `"all"`, 1), "this profile"}, {"another profile", strings.Replace(string(raw), `fixture-one`, `codex`, 1), "this profile"},
+		{"another profile sha", regexp.MustCompile(`"profile_sha256": "[0-9a-f]{64}"`).ReplaceAllString(string(raw), `"profile_sha256": "`+strings.Repeat("0", 64)+`"`), "this profile"},
+		{"over 1 MiB", strings.Repeat(" ", 1<<20+1), "1 MiB"}} {
+		if c.name != "missing" {
+			_ = s.Write("launch-grant.json", []byte(c.content))
+		} else {
+			_ = os.Remove(filepath.Join(s.Work, "launch-grant.json"))
+		}
+		if g, ok := Grant(s); ok || !strings.Contains(g.Why, c.why) {
+			t.Errorf("%s: %+v %v", c.name, g, ok)
+		}
+	}
+	if _, err := run(t, s, "grant", "--answer", "yes please"); err == nil || !strings.Contains(err.Error(), "grant") || !strings.Contains(err.Error(), "none") {
+		t.Errorf("free word: %v", err)
+	}
+	// a person's config: servers read from it, a name that is not a word refused
+	cfg := filepath.Join(t.TempDir(), "c.json")
+	_ = os.WriteFile(cfg, []byte(`{"mcpServers":{"playwright":{}}}`), 0o600)
+	if _, err := run(t, s, "grant", "--answer", "grant", "--tool-config", cfg); err != nil {
+		t.Fatal(err)
+	}
+	if g, _ := Grant(s); !slices.Equal(g.Servers, []string{"playwright"}) || g.ToolConfig != cfg || len(g.ConfigSHA256) != 64 {
+		t.Errorf("config grant: %+v", g)
+	}
+	_ = os.WriteFile(cfg, []byte(`{"mcpServers":{"a b":{}}}`), 0o600)
+	if _, err := run(t, s, "grant", "--answer", "grant", "--tool-config", cfg); err == nil {
+		t.Error("server name with a space")
+	}
+	// F4: a recorded answer, `none` included, is asked no more (C-10)
+	for _, answer := range []string{"grant", "none"} {
+		if _, err := run(t, s, "grant", "--answer", answer); err != nil {
+			t.Fatal(err)
+		}
+		if ask, err := GrantAsk(s); ask != "" || err != nil {
+			t.Errorf("asked after %s: %q %v", answer, ask, err)
+		}
+	}
+	// F12: a tool_argv row with no says is a profile defect, named at load
+	hostProfile(t, s, func(launch map[string]any) {
+		delete(launch["tool_argv"].(map[string]any)["web"].(map[string]any), "says")
+	})
+	if err := CheckProfile(s.Package, "fixture-one"); err == nil || !strings.Contains(err.Error(), "tool_argv.web") {
+		t.Errorf("row with no says: %v", err)
+	}
+	// F1: the consent text is the profile's words for the tools recorded, not text copied into the row
+	if err := os.Remove(filepath.Join(s.Work, "launch-grant.json")); err != nil {
+		t.Fatal(err)
+	}
+	hostProfile(t, s, func(launch map[string]any) {
+		launch["tool_argv"].(map[string]any)["web"].(map[string]any)["says"] = "browse with WEBWORD"
+	})
+	if ask, err := GrantAsk(s); err != nil || !strings.Contains(ask, "run commands; browse with WEBWORD.") || strings.Contains(ask, "browser tools") {
+		t.Errorf("question not from the profile: %q %v", ask, err)
+	}
+	// data joint: the question shows each tool's `says`
+	tools := shippedLaunch(t).ToolArgv
+	ask, err := GrantAsk(local.Store{Package: "../.."})
+	if ask == "" || err != nil {
+		t.Fatalf("no question: %v", err)
+	}
+	for _, row := range tools {
+		if !strings.Contains(ask, row.Says) {
+			t.Errorf("part_grant lacks %q", row.Says)
+		}
+	}
+	if strings.Contains(ask, "%(") {
+		t.Errorf("slot left in the question: %q", ask)
+	}
+}
+
+func shippedLaunch(t *testing.T) Launch {
+	t.Helper()
+	t.Setenv("FACTORY_HOST_PROFILE", "claude-code")
+	p, _, err := active(local.Store{Package: "../.."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p.Launch
+}

@@ -196,8 +196,8 @@ func mergeStory(s local.Store, name string, latest map[string]ticketState) {
 		state.Ticket = Ticket{ID: name, Date: "unknown", About: "unknown"}
 	}
 	if s.TicketDetails != nil {
-		goal, route, err := s.TicketDetails(s, name)
-		if !filed && (err != nil || route == "none") {
+		goal, err := s.TicketDetails(s, name)
+		if !filed && err != nil {
 			return
 		}
 		if err == nil && (goal != "" || !filed) {

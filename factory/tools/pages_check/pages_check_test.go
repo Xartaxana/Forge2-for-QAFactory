@@ -311,7 +311,7 @@ func TestGateRules(t *testing.T) {
 				"class": "presence", "debt": "d", "door": "d", "protects": "p", "origin": "o", "on_unknown": "ask"})
 		}
 	}
-	if rules, err := edit(t, func(r rows) rows { return r }); err != nil || len(rules) != 3 || !rules[0].Implied || rules[2].Implied {
+	if rules, err := edit(t, func(r rows) rows { return r }); err != nil || len(rules) != 7 || !rules[0].Implied || rules[2].Implied {
 		t.Fatal("shipped table refused or implied wrong", rules, err)
 	}
 	renamed := func(r rows) rows { r[0]["id"], r[1]["id"] = "L1", "L7"; return r }
@@ -323,6 +323,8 @@ func TestGateRules(t *testing.T) {
 		want   string
 	}{
 		"X1 swapped to knowledge_outcome": {set(0, "checks", "knowledge_outcome"), "row_or_empty"},
+		"a second plan_form rule":         {extra("T9", "exit", "plan_form"), "found 2"},
+		"a free form at ci":               {set(2, "checks", "plan_form"), `no code checks "plan_form" at "ci"`},
 		"two row_or_empty exit rules":     {extra("X9", "exit", "row_or_empty"), "found 2"},
 		"rows_walk at exit":               {set(2, "when", "exit"), `"W1"`},
 		"implied on a ci rule":            {set(2, "implied", true), "implied rule must run at exit"},

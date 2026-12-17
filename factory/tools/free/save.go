@@ -1,0 +1,255 @@
+// card: L-467LOQ (node NS)
+
+package free
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"factory/tools/collect"
+	"factory/tools/journal"
+	"factory/tools/knowledge"
+	pagescheck "factory/tools/pages_check"
+)
+
+// maxKnowledge is the longest text a saved row holds (Q4: a longer one is a paste, not a fact).
+const maxKnowledge = 2000
+
+// ran tells which exit forms the plan's route runs, by the table's rows and their gate rules (E10), never by name.
+func (r *runner) ran() (save, work bool, err error) {
+	for i, st := range r.table {
+		if i == 0 || !slices.Contains(st.RunsOn, r.plan.Route) {
+			continue
+		}
+		p, err := r.predicate(st)
+		if err != nil {
+			return false, false, err
+		}
+		save, work = save || p == pagescheck.SaveForm, work || p == pagescheck.WorkForm
+	}
+	return save, work, nil
+}
+
+// note is one `save_note` row: a saver that kept nothing says what and why, never the text it refused.
+func (r *runner) note(what, reason string) error {
+	return appendRow(r.s, r.rec, Row{"kind": "save_note", "what": what, "reason": r.s.RedactText(reason)}, r.claim)
+}
+
+type fact struct {
+	text, source, area string
+}
+
+// save is the runner's savers after the last gate: what outlives the request is written by code from the stages'
+// files, not left to the agent (W-574LOQ duty 7 and 8).
+func (r *runner) save() error {
+	saved, worked, err := r.ran()
+	if err != nil {
+		return err
+	}
+	var facts []fact
+	var steps []collect.Step
+	switch {
+	case saved:
+		doc, problem := readObject(r.s.Project, r.rec.Dir, "save.json")
+		if problem != "" {
+			return r.note("save", "save.json cannot be read after its gate, so nothing of it was saved: "+problem)
+		}
+		for _, k := range list(doc["knowledge"]) {
+			row := obj(k)
+			facts = append(facts, fact{str(row["text"]), strings.TrimSpace(str(row["source"])), strings.TrimSpace(str(row["area"]))})
+		}
+		if steps, err = r.saveSteps(doc); err != nil {
+			return err
+		}
+	case worked:
+		// The work route has no save.json: its path is the plan's own actions (A 5 item 8).
+		for _, a := range r.plan.Actions {
+			steps = append(steps, collect.Step{Action: a.ID, Read: a.Pages})
+		}
+		doc, problem := readObject(r.s.Project, r.rec.Dir, "work.json")
+		if problem != "" {
+			if err = r.note("save", "work.json cannot be read after its gate, so its learned rows were not saved: "+problem); err != nil {
+				return err
+			}
+		}
+		for _, l := range list(doc["learned"]) {
+			facts = append(facts, fact{str(l), "executor report, task " + r.rec.ID, ""})
+		}
+	}
+	if err = r.knowledge(facts); err != nil {
+		return err
+	}
+	if !saved && !worked {
+		return r.closeAnswer()
+	}
+	return r.pathLine(steps)
+}
+
+// story is the ticket of the request's `start` row, which the journal calls the story.
+func (r *runner) story() string {
+	rs, _ := readRows(r.s, r.rec)
+	if i := lastKind(rs, "start"); i >= 0 {
+		return str(rs[i]["ticket"])
+	}
+	return ""
+}
+
+// closeAnswer closes the answer route's request under its own id: it writes no path line (declared empty, A 5 item 8)
+// but a path_end with no file, so the requests listing no longer reads it `open` (P-NS2, F6). A rerun after a takeover
+// finds the request ended and writes nothing: journal.PathEnd writes no second end. The other routes close it when their
+// path line is written; a request whose save fails before that (a collect refusal, an unreadable save.json, a knowledge
+// error) stays open, with its save_note. A path line with no steps closes nothing and notes nothing (F13).
+func (r *runner) closeAnswer() error {
+	if _, err := journal.PathEnd(r.s, r.story(), "", r.rec.ID); err != nil {
+		return r.note("path", "path end not recorded: "+err.Error())
+	}
+	return nil
+}
+
+// saveSteps are save.json's path rows with their raw action and pages; an unknown gap is left empty and named.
+// "none" is the form's own word for no gap, so only the closed set collect owns decides the rest.
+func (r *runner) saveSteps(doc map[string]any) (steps []collect.Step, err error) {
+	for i, e := range list(doc["path"]) {
+		row := obj(e)
+		step := collect.Step{Action: str(row["action"])}
+		step.Read, _ = strs(row["pages"])
+		switch gap := str(row["gap"]); {
+		case gap == "" || gap == "none":
+		case collect.ValidGap(gap):
+			step.Gap = gap
+		default:
+			if err = r.note("path", fmt.Sprintf("step %d: an unknown gap, left empty", i)); err != nil {
+				return nil, err
+			}
+		}
+		steps = append(steps, step)
+	}
+	return steps, nil
+}
+
+// knowledge writes each fact through the knowledge tool, by: session, source found: (Q4: code cannot tell the judged
+// kinds, so every row written is listed for the person). A refused fact is a `knowledge_not_written` row with
+// its reason and index, never its text.
+func (r *runner) knowledge(facts []fact) error {
+	if len(facts) == 0 {
+		return nil
+	}
+	areas, err := knowledge.Areas(r.s)
+	if err != nil {
+		return r.reject(-1, "the knowledge store cannot be read: "+err.Error())
+	}
+	liveText, err := knowledge.Texts(r.s)
+	if err != nil {
+		return r.reject(-1, "the knowledge store cannot be read: "+err.Error())
+	}
+	for i, f := range facts {
+		reason := ""
+		switch {
+		case strings.TrimSpace(f.text) == "":
+			reason = "no text"
+		case f.source == "":
+			reason = "no source"
+		case len(f.text) > maxKnowledge:
+			reason = fmt.Sprintf("text over %d bytes", maxKnowledge)
+		case r.s.Check(f.text) != nil || r.s.Check(f.source) != nil || r.s.Check(f.area) != nil:
+			reason = "a secret or text that is not valid"
+		case f.area != "" && !slices.Contains(areas, f.area):
+			reason = f.area + " is not an area of this project; areas are made at onboarding with the person"
+		case slices.Contains(liveText, f.text):
+			reason = "the same text is a live row of the knowledge store"
+		}
+		if reason != "" {
+			if err = r.reject(i, reason); err != nil {
+				return err
+			}
+			continue
+		}
+		id, err := knowledge.Add(r.s, knowledge.Entry{Text: f.text, Source: "found:" + f.source, By: "session", Applies: "all", Scope: "project", Area: f.area})
+		if err != nil {
+			if err = r.reject(i, "the knowledge store refused it: "+err.Error()); err != nil {
+				return err
+			}
+			continue
+		}
+		liveText = append(liveText, f.text)
+		if err = appendRow(r.s, r.rec, Row{"kind": "knowledge_written", "id": id}, r.claim); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (r *runner) reject(row int, reason string) error {
+	return appendRow(r.s, r.rec, Row{"kind": "knowledge_not_written", "reason": r.s.RedactText(reason), "row": row}, r.claim)
+}
+
+// pathLine is the request's one `collect path` call, from the raw steps of either route. Only an index action id
+// leaves as itself: any other text (task words, an address, a secret) becomes the fixed "other: not in the index"
+// (W-593LOQ). A page is read only when code handed it (group pages, executor_pages), whatever a step claims (F9).
+// Under a real session a takeover rerun finds the request ended and writes no second line or end (S4); a printed
+// session has no row naming the request, so a rerun there writes a second line (droppable, re-review 2 gap (a)).
+// An unreadable journal is not skipped here, so PathEnd's note below names it.
+func (r *runner) pathLine(raw []collect.Step) error {
+	if done, _ := journal.Ended(r.s, r.rec.ID); done {
+		return nil
+	}
+	ix, err := pagescheck.ReadIndex(r.s.Package)
+	if err != nil {
+		return r.note("path", "the craft index cannot be read")
+	}
+	handed := slices.Clone(r.plan.ExecutorPages)
+	for _, c := range r.plan.Checks {
+		handed = append(handed, c.Pages...)
+	}
+	named := map[string]bool{}
+	var steps []collect.Step
+	for _, st := range raw {
+		step := collect.Step{Action: "other: not in the index", Read: []string{}, Gap: st.Gap}
+		if slices.ContainsFunc(ix.Actions, func(a pagescheck.Action) bool { return a.ID == st.Action }) {
+			step.Action = st.Action
+		}
+		for _, pg := range st.Read {
+			if slices.Contains(handed, pg) && !slices.Contains(step.Read, pg) {
+				step.Read = append(step.Read, pg)
+				named[pg] = true
+			}
+		}
+		steps = append(steps, step)
+	}
+	rest := []string{}
+	for _, pg := range handed {
+		if !named[pg] && !slices.Contains(rest, pg) {
+			rest = append(rest, pg)
+		}
+	}
+	if len(rest) > 0 {
+		steps = append(steps, collect.Step{Action: "other: across the request", Read: rest})
+	}
+	if len(steps) == 0 {
+		return nil
+	}
+	story := r.story()
+	file, err := collect.Path(r.s, story, steps)
+	if err != nil {
+		return r.note("path", "collect refused the line: "+err.Error())
+	}
+	// collect's own CLI closes the request with path_end; the runner is the only writer of this line now (F6).
+	if _, err = journal.PathEnd(r.s, story, file, r.rec.ID); err != nil {
+		return r.note("path", "path end not recorded: "+err.Error())
+	}
+	return nil
+}
+
+// doubt keeps the planner's unsure route for the builders through collect's writer, which masks and redacts
+// again (E9).
+func (r *runner) doubt() error {
+	d := r.plan.Doubt
+	if d == nil {
+		return nil
+	}
+	if _, err := collect.Doubt(r.s, strings.Join(d.Between, " / "), d.Why, d.RequestMasked); err != nil {
+		return r.note("doubt", "collect refused the entry: "+err.Error())
+	}
+	return nil
+}

@@ -1,0 +1,432 @@
+// card: C3-2, A27
+
+// Package free runs the free request's stages; this file is the four exit
+// gates (T1-T4): the form of the record files, every check blocking.
+package free
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"factory/tools/local"
+	pagescheck "factory/tools/pages_check"
+	"factory/tools/paths"
+	"factory/tools/rows"
+)
+
+// maxRecord is the bound of every record file read (collect.readInput's 1 MiB).
+const maxRecord = 1 << 20
+
+// Gate checks one stage's record files: project root, record dir, the checker
+// number n (T3 only: 0 = every checker the plan names, k = checks/k.md, below 0
+// or above the count a problem; T1, T2 and T4 ignore it), the craft index's page ids, the free-stages table. It
+// returns the problems, never a verdict on meaning (RULES gate boundary). One
+// road to T3: the runner gates group by group through Gates[row.Exit] with n.
+type Gate func(root, record string, n int, index []string, table []rows.FreeStage) []string
+
+// Gates is keyed by the exit predicate (E10), never by a stage id.
+var Gates = map[string]Gate{
+	pagescheck.PlanForm: gatePlan, pagescheck.WorkForm: gateWork,
+	pagescheck.CheckForm: gateCheck, pagescheck.SaveForm: gateSave,
+}
+
+// Plan is the one parsed form of plan.json (NB's slots and the runner read it
+// through readPlan). A field of the wrong type reads as absent, so checkPlan
+// names it instead of the parse failing.
+type Plan struct {
+	Goal, Route, RouteWhy string
+	Malformed             []string // present fields that must be lists and are not
+	Actions               []Action
+	Risks                 bool
+	Checks                []Check
+	Doubt                 *Doubt
+	ExecutorPages         []string
+	Knowledge             []string
+	KnowledgeOK           bool
+}
+
+type Action struct {
+	ID    string
+	Pages []string
+}
+type Check struct{ Pages []string }
+type Doubt struct {
+	Between       []string
+	BetweenOK     bool
+	Why           string // NS sends it to collect with between and request_masked
+	RequestMasked string
+}
+
+func str(v any) string { s, _ := v.(string); return s }
+
+// strs reads a list of strings; ok is false for a non-list or a non-string
+// element, which then reads as a text no index holds.
+func strs(v any) (out []string, ok bool) {
+	l, isList := v.([]any)
+	ok = isList
+	for _, e := range l {
+		s, isStr := e.(string)
+		if !isStr {
+			s, ok = fmt.Sprintf("%v (not a string)", e), false
+		}
+		out = append(out, s)
+	}
+	return out, ok
+}
+
+func obj(v any) map[string]any { m, _ := v.(map[string]any); return m }
+func list(v any) []any         { l, _ := v.([]any); return l }
+func pyq(s string) string      { return "'" + s + "'" }
+
+// shown is the path a problem names: relative to the project root (B-11).
+func shown(root, p string) string {
+	if r, in, err := paths.Rel(root, p); err == nil && in {
+		return r
+	}
+	return filepath.ToSlash(p)
+}
+
+// readRecord reads <record>/<name> through local.Store.ReadBounded (confined,
+// bounded, never truncated); the problem names the file relative to the project
+// root for missing, unreadable, empty (blank) and oversized input, and never the
+// OS error's absolute path (B-11). big marks the oversized case.
+func readRecord(root, record, name string) (b []byte, problem string, big bool) {
+	shownName := shown(root, filepath.Join(record, name))
+	b, err := local.Store{Work: record}.ReadBounded(filepath.ToSlash(name), maxRecord)
+	if err != nil {
+		words, big := fault(err)
+		return nil, fmt.Sprintf("`%s` %s", shownName, words), big
+	}
+	if strings.TrimSpace(string(b)) == "" {
+		return nil, fmt.Sprintf("`%s` is empty", shownName), false
+	}
+	return b, "", false
+}
+
+func readObject(root, record, file string) (map[string]any, string) {
+	name := shown(root, filepath.Join(record, file))
+	b, p, _ := readRecord(root, record, file)
+	if p != "" {
+		return nil, p
+	}
+	var v any
+	if err := json.Unmarshal(b, &v); err != nil {
+		return nil, fmt.Sprintf("`%s` is not JSON (%v)", name, err)
+	}
+	m := obj(v)
+	if m == nil {
+		return nil, fmt.Sprintf("`%s` is not a JSON object", name)
+	}
+	return m, ""
+}
+
+// readPlan is the one reader of plan.json.
+func readPlan(root, record string) (Plan, string) {
+	m, p := readObject(root, record, "plan.json")
+	if p != "" {
+		return Plan{}, p
+	}
+	pl := Plan{Goal: str(m["goal"]), Route: str(m["route"]), RouteWhy: str(m["route_why"])}
+	mustList := func(has bool, v any, field string) {
+		// JSON null reads as absent, as the mock's `plan.get(...) or []` does (N2).
+		if _, isList := v.([]any); has && v != nil && !isList {
+			pl.Malformed = append(pl.Malformed, field+" must be a list")
+		}
+	}
+	_, hasActions := m["actions"]
+	mustList(hasActions, m["actions"], "`actions`")
+	for _, a := range list(m["actions"]) {
+		ac := Action{ID: fmt.Sprint(obj(a)["id"])}
+		pg, hasPages := obj(a)["pages"]
+		mustList(hasPages, pg, fmt.Sprintf("action %s `pages`", ac.ID))
+		ac.Pages, _ = strs(pg)
+		pl.Actions = append(pl.Actions, ac)
+	}
+	switch r := m["risks"].(type) {
+	case []any:
+		pl.Risks = len(r) > 0
+	case string:
+		pl.Risks = strings.TrimSpace(r) != ""
+	}
+	_, hasChecks := m["checks"]
+	mustList(hasChecks, m["checks"], "`checks`")
+	for _, c := range list(m["checks"]) {
+		ch := Check{}
+		ch.Pages, _ = strs(obj(c)["pages"])
+		pl.Checks = append(pl.Checks, ch)
+	}
+	if d := obj(m["route_doubt"]); d != nil {
+		pl.Doubt = &Doubt{Why: str(d["why"]), RequestMasked: str(d["request_masked"])}
+		pl.Doubt.Between, pl.Doubt.BetweenOK = strs(d["between"])
+	}
+	_, hasExec := m["executor_pages"]
+	mustList(hasExec, m["executor_pages"], "`executor_pages`")
+	pl.ExecutorPages, _ = strs(m["executor_pages"])
+	pl.Knowledge, pl.KnowledgeOK = strs(m["knowledge"])
+	return pl, ""
+}
+
+// routeSets tells the route words by their place in the table: the first row
+// holds the planner's set, a word in no later row is plan-only, a word of the
+// row with groups_max is grouped (max is that row's bound).
+func routeSets(table []rows.FreeStage) (later, grouped map[string]bool, groupedWords []string, max int) {
+	later, grouped = map[string]bool{}, map[string]bool{}
+	for _, st := range table[1:] {
+		for _, w := range st.RunsOn {
+			later[w] = true
+			if st.GroupsMax > 0 {
+				grouped[w], max = true, st.GroupsMax
+				groupedWords = append(groupedWords, w)
+			}
+		}
+	}
+	return
+}
+
+// checkerProblems are (11)-(14): the checker count and each checker's pages.
+func checkerProblems(p Plan, index []string, max int) []string {
+	var out []string
+	if max > 0 && len(p.Checks) > max {
+		out = append(out, fmt.Sprintf("`checks` holds %d checkers, at most %d", len(p.Checks), max))
+	}
+	var seen []string
+	for n, c := range p.Checks {
+		if len(c.Pages) == 0 {
+			out = append(out, fmt.Sprintf("checker %d needs `pages`: the page ids of its group", n+1))
+			continue
+		}
+		for _, pg := range c.Pages {
+			if !slices.Contains(index, pg) {
+				out = append(out, fmt.Sprintf("checker %d: page %s is not in the index", n+1, pyq(pg)))
+			} else if slices.Contains(seen, pg) {
+				out = append(out, fmt.Sprintf("page %s is given to two checkers", pyq(pg)))
+			}
+			seen = append(seen, pg)
+		}
+	}
+	return out
+}
+
+// doubtProblems are (15)-(16) of the plan's route_doubt, when it has one.
+func doubtProblems(d *Doubt, routes []string) (out []string) {
+	if d == nil {
+		return nil
+	}
+	if !(d.BetweenOK && len(d.Between) == 2 && slices.Contains(routes, d.Between[0]) && slices.Contains(routes, d.Between[1])) {
+		out = append(out, "`route_doubt.between` names the two routes you were unsure between")
+	}
+	if strings.TrimSpace(d.RequestMasked) == "" {
+		out = append(out, "`route_doubt.request_masked` holds the request word for word with names and personal information masked")
+	}
+	return out
+}
+
+// checkPlan is T1, checks (1)-(17) of A 2 after the plan was read; (1) is
+// readPlan's. answerBig is readRecord's problem when answer.md was over the
+// bound, else "": it is named only where (5) applies, so a stray big file on
+// another route is no dead end. Expected texts are stages.py's at fd35e9c.
+func checkPlan(p Plan, answer []byte, answerBig string, index []string, table []rows.FreeStage) []string {
+	if len(table) == 0 {
+		return []string{"the free-stages table has no rows"}
+	}
+	var out []string
+	add := func(f string, a ...any) { out = append(out, fmt.Sprintf(f, a...)) }
+	routes := table[0].RunsOn
+	later, grouped, groupedWords, max := routeSets(table)
+	known, r := slices.Contains(routes, p.Route), p.Route
+	if strings.TrimSpace(p.Goal) == "" {
+		add("`goal` is empty")
+	}
+	if !known {
+		add("`route` must be one of %s", strings.Join(routes, ", "))
+	}
+	if strings.TrimSpace(p.RouteWhy) == "" {
+		add("`route_why` is empty")
+	}
+	switch {
+	case known && !later[r] && answerBig != "":
+		out = append(out, answerBig) // names the file from the project root, as every gate text does (N3)
+	case known && !later[r] && len(answer) == 0:
+		add("route %s needs the answer itself in `answer.md`", r)
+	}
+	if known && later[r] {
+		if len(p.Actions) == 0 {
+			add("route %s needs `actions`", r)
+		}
+		if !p.Risks {
+			add("`risks` is empty")
+		}
+	}
+	out = append(out, p.Malformed...)
+	if known && !grouped[r] && len(p.Checks) > 0 {
+		add("route %s has no `checks`; a result that needs a checker is route %s", r, strings.Join(groupedWords, " or "))
+	}
+	if known && grouped[r] && len(p.Checks) == 0 {
+		add("route %s needs `checks`: the independent checkers of the result", r)
+	}
+	for _, a := range p.Actions {
+		for _, pg := range a.Pages {
+			if !slices.Contains(index, pg) {
+				add("action %s names page %s, which is not in the index", a.ID, pyq(pg))
+			}
+		}
+	}
+	out = append(out, checkerProblems(p, index, max)...)
+	out = append(out, doubtProblems(p.Doubt, routes)...)
+	for _, pg := range p.ExecutorPages {
+		if !slices.Contains(index, pg) {
+			add("`executor_pages` names page %s, which is not in the index", pyq(pg))
+		}
+	}
+	return out
+}
+
+// leftover is a plan knowledge id the store does not hold (what is the id, or "field" when the field's form is wrong)
+// with the gate's own sentence for it.
+type leftover struct{ what, problem string }
+
+// droppedKnowledge is T1's (18) one computation of the plan's knowledge ids the store's live rows do not hold; the runner
+// and `next` drop them, checkKnowledge renders their sentences. Joined to T1's problems by the runner; not a plan_form check.
+func droppedKnowledge(p Plan, live []string, indexEmpty bool) (out []leftover) {
+	if indexEmpty {
+		return nil
+	}
+	if !p.KnowledgeOK {
+		return []leftover{{"field", "`knowledge` must be a list of row ids of the knowledge index (it may be empty)"}}
+	}
+	for _, id := range p.Knowledge {
+		if !slices.Contains(live, id) {
+			out = append(out, leftover{id, fmt.Sprintf("`knowledge` names %s, which is not a row of the knowledge index", pyq(id))})
+		}
+	}
+	return out
+}
+
+func checkKnowledge(p Plan, live []string, indexEmpty bool) (out []string) {
+	for _, l := range droppedKnowledge(p, live, indexEmpty) {
+		out = append(out, l.problem)
+	}
+	return out
+}
+
+func gatePlan(root, record string, _ int, index []string, table []rows.FreeStage) []string {
+	pl, p := readPlan(root, record)
+	if p != "" {
+		return []string{p}
+	}
+	// missing or blank answer.md: checkPlan says so when the route needs it.
+	answer, problem, big := readRecord(root, record, "answer.md")
+	if !big {
+		problem = ""
+	}
+	return checkPlan(pl, answer, problem, index, table)
+}
+
+// under resolves a record-named path from the project root, never the cwd
+// (B-11); outside the root it is no path.
+func under(root, rel string) (string, bool) {
+	// An absolute path is taken as it is: Join would glue it under the root.
+	p := filepath.FromSlash(strings.TrimSpace(rel))
+	if !filepath.IsAbs(p) {
+		p = filepath.Join(root, p)
+	}
+	_, in, err := paths.Rel(root, p)
+	return p, in && err == nil && strings.TrimSpace(rel) != ""
+}
+
+func isFile(root, rel string) bool {
+	p, ok := under(root, rel)
+	fi, err := os.Stat(p)
+	return ok && err == nil && !fi.IsDir()
+}
+
+func gateWork(root, record string, _ int, _ []string, _ []rows.FreeStage) []string {
+	name := shown(root, filepath.Join(record, "work.json"))
+	doc, p := readObject(root, record, "work.json")
+	if p != "" {
+		return []string{p}
+	}
+	var out []string
+	for _, d := range list(doc["done"]) {
+		row := obj(d)
+		for _, ev := range list(row["evidence"]) {
+			rel := strings.TrimSpace(strings.SplitN(strings.SplitN(str(ev), "#", 2)[0], "::", 2)[0])
+			if q, ok := under(root, rel); !ok {
+				out = append(out, fmt.Sprintf("evidence %s of action %v in `%s` is not a path inside the project", pyq(str(ev)), row["action"], name))
+			} else if _, err := os.Stat(q); err != nil {
+				out = append(out, fmt.Sprintf("evidence %s of action %v in `%s` is not a file here", pyq(str(ev)), row["action"], name))
+			}
+		}
+	}
+	if len(list(doc["done"])) == 0 && len(list(doc["not_done"])) == 0 {
+		out = append(out, fmt.Sprintf("`done` and `not_done` of `%s` are both empty", name))
+	}
+	return out
+}
+
+// gateCheck is T3: n > 0 gates checks/<n>.md (the runner, group by group), n 0
+// every checker the plan names. A plan naming none, and an n below 0 or above
+// the plan's count, is a problem naming n, never a pass with nothing read (N1).
+func gateCheck(root, record string, n int, _ []string, _ []rows.FreeStage) []string {
+	pl, p := readPlan(root, record)
+	if p != "" {
+		return []string{p}
+	}
+	if len(pl.Checks) == 0 {
+		return []string{fmt.Sprintf("`%s` names no checker in `checks`", shown(root, filepath.Join(record, "plan.json")))}
+	}
+	if n < 0 || n > len(pl.Checks) {
+		return []string{fmt.Sprintf("`%s` names %d checkers, not %d", shown(root, filepath.Join(record, "plan.json")), len(pl.Checks), n)}
+	}
+	var out []string
+	for k := range pl.Checks {
+		if n == 0 || n == k+1 {
+			if _, p, _ := readRecord(root, record, fmt.Sprintf("checks/%d.md", k+1)); p != "" {
+				out = append(out, p)
+			}
+		}
+	}
+	return out
+}
+
+func gateSave(root, record string, _ int, _ []string, _ []rows.FreeStage) []string {
+	name := shown(root, filepath.Join(record, "save.json"))
+	doc, p := readObject(root, record, "save.json")
+	if p != "" {
+		return []string{p}
+	}
+	var out []string
+	add := func(f string, a ...any) { out = append(out, fmt.Sprintf(f, a...)) }
+	if ans := strings.TrimSpace(str(doc["answer"])); ans == "" {
+		add("`answer` of `%s` is empty", name)
+	} else if ans != "final message" && !isFile(root, ans) {
+		add("`answer` %s of `%s` is not a file here", pyq(ans), name)
+	}
+	for _, key := range []string{"defects", "knowledge"} {
+		if v, has := doc[key]; has && list(v) == nil && v != nil {
+			add("`%s` of `%s` must be a list", key, name)
+		}
+	}
+	for _, d := range list(doc["defects"]) {
+		if f := str(obj(d)["file"]); f != "" && !isFile(root, f) {
+			add("defect file %s of `%s` is not a file here", pyq(f), name)
+		}
+	}
+	for _, k := range list(doc["knowledge"]) {
+		row := obj(k)
+		if strings.TrimSpace(str(row["text"])) == "" || strings.TrimSpace(str(row["source"])) == "" {
+			add("each knowledge row of `%s` needs `text` and `source`", name)
+		}
+		if a, has := row["area"]; has && strings.TrimSpace(str(a)) == "" {
+			add("a knowledge row's `area` in `%s`, when present, is a non-empty string", name)
+		}
+	}
+	if _, ok := doc["path"].([]any); !ok {
+		add("`path` of `%s` must be a list", name)
+	}
+	return out
+}

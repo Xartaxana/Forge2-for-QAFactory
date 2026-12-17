@@ -77,6 +77,19 @@ func TestRel(t *testing.T) {
 	}
 }
 
+// R2: a name under the work root prints relative to the project root with `/`
+// (RULES Delivery and reporting); a work root outside it refuses with no name (F-b).
+func TestWorkRel(t *testing.T) {
+	project := filepath.Join(t.TempDir(), "Proj")
+	if got, err := WorkRel(project, filepath.Join(project, Marker), "stories/QA-1"); got != ".light-factory/stories/QA-1" || err != nil {
+		t.Fatalf("inside: %q, %v", got, err)
+	}
+	got, err := WorkRel(project, filepath.Join(filepath.Dir(project), "Other"), "stories/QA-1")
+	if got != "" || err == nil || !strings.Contains(err.Error(), "work root lies outside the project") {
+		t.Fatalf("outside: %q, %v", got, err)
+	}
+}
+
 // C1: a volume root has a trailing separator; its children are inside.
 func TestRelVolumeRoot(t *testing.T) {
 	vol := filepath.VolumeName(t.TempDir()) + string(filepath.Separator)

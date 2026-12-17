@@ -59,7 +59,7 @@ PKG = ".light-factory"
 # plan decision 4 names these three; a wider regex dropped GIT_CONFIG_KEY_n and broke git (t-10350PGG review F1)
 SECRETISH = ("GH_TOKEN", "GITHUB_TOKEN", "CLOUDSDK_AUTH_ACCESS_TOKEN")
 ENV_KEEP = ("FACTORY_SAFE_COPY", "FACTORY_TRUST_SHA256")
-FENCE, COMMON = "```text", "Project knowledge: verify observations"  # the cut of `context --free` (spec F4)
+FENCE, COMMON = "```text", "Project knowledge: verify observations"  # the cut of `knowledge applicable` (spec F4)
 CELLS = ("prompt", "package", "entry_line", "skills", "knowledge", "path")
 # spec 20261212-c04-new-arms-spec section 2; the two rows of the thin pass, the rest wait (plan decision 6)
 # stand_as is a column of the table but no fingerprint cell: both thin-pass arms run on the stand row `free` (AR-1 default)
@@ -631,16 +631,16 @@ def holds_entry(path):
 
 
 def cut_block(text, rows):
-    """The knowledge block of `context --free`: from the fence line up to, not including, the common line (spec F4)."""
+    """The knowledge block of `knowledge applicable`: from the fence line up to, not including, the common line (spec F4)."""
     lines = text.splitlines()
     fences = [i for i, l in enumerate(lines) if l == FENCE]
     if not fences and not rows:
         return b""
     if len(fences) != 1:
-        raise Refuse("context --free print has %d fence lines `%s`, one expected" % (len(fences), FENCE))
+        raise Refuse("knowledge applicable print has %d fence lines `%s`, one expected" % (len(fences), FENCE))
     ends = [i for i, l in enumerate(lines) if i > fences[0] and l.startswith(COMMON)]
     if not ends:
-        raise Refuse("context --free print has no common knowledge line after the fence")
+        raise Refuse("knowledge applicable print has no common knowledge line after the fence")
     return ("\n".join(lines[fences[0]:ends[0]]) + "\n").encode("utf-8")
 
 
@@ -701,6 +701,9 @@ def install_factory(card, work, arm_dir, rec):
     if len(bins) != 1:
         raise Refuse("installed package holds %d factory executables, one expected" % len(bins))
     env = {**base_env, "FACTORY_SAFE_COPY": work, "FACTORY_TRUST_SHA256": digest}
+    # QC5: the operator's word (the Lead running the owner's measurement) grants the launch, before the probe
+    if sh([bins[0], "host_adapter", "grant", "--answer", "grant", "--tool-config", rec["mcp_config"]], work, env)[0]:
+        raise Refuse("factory host_adapter grant refused")
     # measured 15.12.2026: register --print says "no active profile" until START.md's probe has run
     if sh([bins[0], "host_adapter", "probe", "--profile", card["profile"]], work, env)[0]:
         raise Refuse("factory host_adapter probe refused")
@@ -715,9 +718,9 @@ def install_factory(card, work, arm_dir, rec):
         if sh([bins[0], "knowledge", "add", "--text", row, "--source", "found:project.yaml", "--by", "session", "--applies", "all",
                "--scope", "project"], work, env)[0]:
             raise Refuse("factory knowledge add refused a row")
-    code, out = sh([bins[0], "context", "--free"], work, env)
+    code, out = sh([bins[0], "knowledge", "applicable"], work, env)  # prints knowledge.go::Context, the block the old `context` gave
     if code:  # a failed print must not pass as the empty block (review F3)
-        raise Refuse("factory context --free failed")
+        raise Refuse("factory knowledge applicable failed")
     block = cut_block(out, card["knowledge"])
     with open(os.path.join(arm_dir, "knowledge.md"), "wb") as fh:  # kept beside prompt.md for the knowledge arms (card KNOWLEDGE WRITE)
         fh.write(block)
@@ -934,7 +937,9 @@ def harness_env(rec):
     for k in ENV_KEEP:
         env.pop(k, None)
     if rec["env_set"]:
-        env.update(FACTORY_SAFE_COPY=rec["work"], FACTORY_TRUST_SHA256=rec.get("install_digest", ""))
+        env.update(FACTORY_SAFE_COPY=rec["work"], FACTORY_TRUST_SHA256=rec.get("install_digest", ""), FACTORY_MODE=MODE)  # the carrier `start` reads (N7)
+    else:
+        env.pop("FACTORY_MODE", None)
     return env, dropped
 
 

@@ -9,7 +9,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
+	"math/big"
 	"os"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -40,6 +43,9 @@ type event struct {
 	End      string    `json:"end,omitempty"`
 	Story    *string   `json:"story,omitempty"`
 	PathFile string    `json:"path_file,omitempty"`
+	Stage    string    `json:"stage,omitempty"`
+	Cost     string    `json:"cost,omitempty"`
+	Duration float64   `json:"duration_s,omitempty"`
 }
 
 func randomID(prefix string, events []event) (string, error) {
@@ -56,8 +62,7 @@ func randomID(prefix string, events []event) (string, error) {
 	return id, nil
 }
 
-// Any of the five launch fields, as context does (g2 finding 3: FACTORY_KIND alone let
-// a launched session file and start while context refused it).
+// Any of the five launch fields (g2 finding 3: FACTORY_KIND alone let a launched session file and start).
 func launch() bool { return local.LaunchField() != "" }
 func session(s local.Store, id string) string {
 	if s.Session != "" {
@@ -82,6 +87,9 @@ func read(s local.Store) ([]event, error) {
 		}
 		if e.Kind == "free_refile" {
 			return seen[e.Request]
+		}
+		if e.Kind == "stage_session" { // many per request, so the one-id-one-event rule does not apply
+			return true
 		}
 		id := e.ID()
 		if seen[id] {
@@ -156,16 +164,78 @@ func safeEvent(s local.Store, e event) bool {
 		return safeFiling(s, e) && e.TicketBy == "" && safeText(s, e.About, 200)
 	case "path_end":
 		return safeEnd(s, e)
+	case "stage_session":
+		return validID(e.Request, "r-") && e.Stage != "" && safeText(s, e.Stage, 64) && validCost(e.Cost) &&
+			e.Duration >= 0 && !math.IsInf(e.Duration, 0) && !math.IsNaN(e.Duration) &&
+			e.Ticket == "" && e.TicketBy == "" && e.About == "" && e.End == "" && e.Story == nil && e.PathFile == ""
 	}
 	return false
+}
+
+// validCost: `unknown` or digits with one optional fraction; big.Rat alone would also take "1/2" and "1e3".
+func validCost(c string) bool {
+	if c == "unknown" {
+		return true
+	}
+	whole, frac, dot := strings.Cut(c, ".")
+	digits := func(v string) bool { return v != "" && strings.Trim(v, "0123456789") == "" }
+	return len(c) <= 32 && digits(whole) && (!dot || digits(frac))
+}
+
+// StageSession records one stage session of a request; cost is a decimal string or `unknown`.
+func StageSession(s local.Store, request, stage, session, cost string, durationS float64) error {
+	return locked(s, func() error {
+		return appendEvent(s, event{Kind: "stage_session", At: now(), Session: session, Request: request, Stage: stage, Cost: cost, Duration: durationS})
+	})
+}
+
+// Spend is the request's cost read only from its stage_session events: per session the largest
+// cost (a resumed session reports a running total), summed. A session with no known cost makes the
+// answer `unknown (k of n known)`; no sessions at all is `unknown` (no evidence is never a number).
+func Spend(s local.Store, request string) (string, error) {
+	events, err := read(s)
+	if err != nil {
+		return "", err
+	}
+	best := map[string]*big.Rat{}
+	for _, e := range events {
+		if e.Kind != "stage_session" || e.Request != request {
+			continue
+		}
+		if _, ok := best[e.Session]; !ok {
+			best[e.Session] = nil
+		}
+		if r, ok := new(big.Rat).SetString(e.Cost); ok && (best[e.Session] == nil || r.Cmp(best[e.Session]) > 0) {
+			best[e.Session] = r
+		}
+	}
+	total, known := new(big.Rat), 0
+	for _, r := range best {
+		if r != nil {
+			total.Add(total, r)
+			known++
+		}
+	}
+	if len(best) == 0 {
+		return "unknown", nil
+	}
+	if known < len(best) {
+		return fmt.Sprintf("unknown (%d of %d known)", known, len(best)), nil
+	}
+	return strings.TrimSuffix(strings.TrimRight(total.FloatString(6), "0"), "."), nil
 }
 
 func safeFiling(s local.Store, e event) bool {
 	return validID(e.Request, "r-") && safeTicket(s, e.Ticket) && e.End == "" && e.Story == nil && e.PathFile == ""
 }
 
+// safeEnd: a path_end names its path file, except the answer route's, which has no path line and only closes its open
+// request (P-NS2, F6): an empty file is accepted in that form alone, with a real request id.
 func safeEnd(s local.Store, e event) bool {
-	if !validID(e.End, "e-") || e.Ticket != "" || e.TicketBy != "" || e.About != "" || e.PathFile == "" || !safeText(s, e.PathFile, 4096) {
+	if !validID(e.End, "e-") || e.Ticket != "" || e.TicketBy != "" || e.About != "" || !safeText(s, e.PathFile, 4096) {
+		return false
+	}
+	if e.PathFile == "" && (!validID(e.Request, "r-") || strings.HasPrefix(e.Session, "printed:")) {
 		return false
 	}
 	if strings.HasPrefix(e.Session, "printed:") {
@@ -268,19 +338,6 @@ func Start(s local.Store, named string) (Request, error) {
 	return result, err
 }
 
-// ReadRequest reads a request without adding an event.
-func ReadRequest(s local.Store, id string) (Request, error) {
-	events, err := read(s)
-	if err != nil {
-		return Request{}, err
-	}
-	request, ok := current(events, id)
-	if !ok {
-		return Request{}, invalid("refused: request not found; use the id printed by factory context --free")
-	}
-	return request, nil
-}
-
 func current(events []event, id string) (Request, bool) {
 	if r := projectRequests(events).requests[id]; r != nil {
 		return r.Request, true
@@ -288,8 +345,11 @@ func current(events []event, id string) (Request, bool) {
 	return Request{}, false
 }
 
-// PathEnd records a path end and returns its printed id. A launch writes nothing.
-func PathEnd(s local.Store, story, pathFile string) (string, error) {
+// PathEnd records a path end and returns its printed id. A launch writes nothing. request is the request the caller
+// ends when it holds the id (free save, F4: another request may be open in the same session by then); empty, the
+// session's open request is ended (collect's CLI). A printed session ignores the id: its row can only say
+// "unknown: no session id" (safeEnd), so a file is still recorded and a closing form writes nothing (F11).
+func PathEnd(s local.Store, story, pathFile, request string) (string, error) {
 	if launch() {
 		return "", nil
 	}
@@ -304,7 +364,15 @@ func PathEnd(s local.Store, story, pathFile string) (string, error) {
 			return err
 		}
 		sess := session(s, id)
-		e := event{Kind: "path_end", At: now(), Session: sess, End: id, Request: openRequest(events, sess), PathFile: pathFile}
+		target := request
+		if target == "" || strings.HasPrefix(sess, "printed:") {
+			target = openRequest(events, sess)
+		}
+		e := event{Kind: "path_end", At: now(), Session: sess, End: id, Request: target, PathFile: pathFile}
+		if pathFile == "" && (!validID(e.Request, "r-") || ended(events, e.Request)) {
+			id = "" // the closing form with no file: no request, or it was closed already; never a second row
+			return nil
+		}
 		value, err := pathStory(s, events, story)
 		if err != nil {
 			return err
@@ -316,6 +384,17 @@ func PathEnd(s local.Store, story, pathFile string) (string, error) {
 		return "", err
 	}
 	return id, nil
+}
+
+// Ended tells whether request already has its path_end, so a takeover rerun of free save writes no second path file
+// or end (S4). Under a printed session no row names the request, so it reads false there.
+func Ended(s local.Store, request string) (bool, error) {
+	events, err := read(s)
+	return err == nil && ended(events, request), err
+}
+
+func ended(events []event, request string) bool {
+	return slices.ContainsFunc(events, func(e event) bool { return e.Kind == "path_end" && e.Request == request })
 }
 
 func pathStory(s local.Store, events []event, story string) (*string, error) {

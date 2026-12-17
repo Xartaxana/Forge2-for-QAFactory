@@ -18,6 +18,37 @@ import (
 	"factory/tools/testpkg"
 )
 
+// The executable sets the grant's two table readers (rows imports this package, so a test here cannot use rows);
+// these doubles stand for them, and cmd/factory's tests run the real ones over the shipped tables (L-478LOQ).
+func init() {
+	FreeTools = func(string) ([]string, error) { return []string{"read", "write", "exec", "web"}, nil }
+	GrantText = func(string) (string, error) {
+		return "(a) grant: the stages run with these tools: %(tools)s.\nTo answer: factory host_adapter grant --answer grant|none\n", nil
+	}
+}
+
+// Expected from L-478LOQ: a reader left unset is a package defect naming it, for the question and for the grant.
+func TestGrantNeedsItsReaders(t *testing.T) {
+	s, _ := launchStore(t)
+	tools, text := FreeTools, GrantText
+	defer func() { FreeTools, GrantText = tools, text }()
+	for _, name := range []string{"FreeTools", "GrantText"} {
+		FreeTools, GrantText = tools, text
+		if name == "FreeTools" {
+			FreeTools = nil
+		} else {
+			GrantText = nil
+		}
+		if _, err := GrantAsk(s); err == nil || !strings.Contains(err.Error(), "host_adapter."+name) {
+			t.Errorf("%s unset, question: %v", name, err)
+		}
+	}
+	FreeTools = nil
+	if _, err := run(t, s, "grant", "--answer", "grant"); err == nil || !strings.Contains(err.Error(), "host_adapter.FreeTools") {
+		t.Errorf("FreeTools unset, grant: %v", err)
+	}
+}
+
 func store(t *testing.T) local.Store {
 	t.Helper()
 	work := t.TempDir()
@@ -25,14 +56,14 @@ func store(t *testing.T) local.Store {
 	if err := os.MkdirAll(filepath.Join(pkg, "data", "hosts"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	fixture := `{"id":"%s","origin":"shipped","names":["test"],"registration_place":"settings.json","registration_form":"json_merge","entry_place":"ENTRY.md","session_source":"provided","session_id_from":"env:%s","launch":"unknown: not tested"}`
+	fixture := `{"id":"%s","origin":"shipped","names":["test"],"registration_place":"settings.json","registration_form":"json_merge","entry_place":"ENTRY.md","session_source":"provided","session_id_from":"env:%s","launch":{"status":"unknown: not tested"}}`
 	for _, row := range [][2]string{{"fixture-one", "FIXTURE_SESSION_ID"}, {"fixture-two", "OTHER_THREAD_ID"}} {
 		data := fmt.Sprintf(fixture, row[0], row[1])
 		if err := os.WriteFile(filepath.Join(pkg, "data", "hosts", row[0]+".yaml"), []byte(data), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(pkg, "data", "craft-pages.yaml"), []byte(`{"common":{"entry_line":"<package>/bin/test/factory context --free"}}`), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(pkg, "data", "craft-pages.yaml"), []byte(`{"common":{"entry_line":"<package>/bin/test/factory free start"}}`), 0600); err != nil {
 		t.Fatal(err)
 	}
 	return local.Store{Package: pkg, Work: work, Project: t.TempDir(), Prefix: ".light-factory/factory"}
@@ -81,7 +112,7 @@ func TestCommands(t *testing.T) {
 	}
 	s.Project = filepath.Dir(s.Package)
 	out, err = run(t, s, "register", "--print")
-	if err != nil || !strings.Contains(out, "ENTRY.md") || !strings.Contains(out, "context --free") {
+	if err != nil || !strings.Contains(out, "ENTRY.md") || !strings.Contains(out, "free start") {
 		t.Fatalf("%s %v", out, err)
 	}
 	if _, err = run(t, s, "register", "--write"); err == nil {
@@ -149,7 +180,7 @@ func TestUntrustedReceiptAndProfile(t *testing.T) {
 	if !strings.Contains(Status(s), "invalid") {
 		t.Fatal(Status(s))
 	}
-	pkgProfile(t, s, "fake", `{"id":"fake","origin":"assembled","names":["test"],"registration_place":"x","registration_form":"own_file","entry_place":"x","session_source":"provided","launch":"unknown: no"}`)
+	pkgProfile(t, s, "fake", `{"id":"fake","origin":"assembled","names":["test"],"registration_place":"x","registration_form":"own_file","entry_place":"x","session_source":"provided","launch":{"status":"unknown: no"}}`)
 	if _, err := run(t, s, "probe", "--profile", "fake"); err == nil {
 		t.Fatal("project profile accepted")
 	}
@@ -197,7 +228,7 @@ func TestProjectCannotChooseSessionOrPermitGuard(t *testing.T) {
 	t.Setenv("FACTORY_HOST_PROFILE", "fixture-one")
 	t.Setenv("FIXTURE_SESSION_ID", "trusted-session")
 	t.Setenv("OTHER_THREAD_ID", "other-session")
-	forged := `{"id":"fixture-one","origin":"assembled","names":["test"],"registration_place":"x","registration_form":"own_file","entry_place":"x","session_source":"provided","session_id_from":"env:OTHER_THREAD_ID","launch":"unknown: no"}`
+	forged := `{"id":"fixture-one","origin":"assembled","names":["test"],"registration_place":"x","registration_form":"own_file","entry_place":"x","session_source":"provided","session_id_from":"env:OTHER_THREAD_ID","launch":{"status":"unknown: no"}}`
 	pkgProfile(t, s, "fixture-one", forged)
 	if err := s.Write("host-probe.json", []byte(`{"profile":"fixture-two","points":{"launch":{"state":"PROVED"}}}`)); err != nil {
 		t.Fatal(err)
@@ -290,10 +321,10 @@ func TestCheckedLocalConsistency(t *testing.T) {
 func TestHostileOutputCannotLeak(t *testing.T) {
 	s := store(t)
 	const secret = "PRIVATE-SECRET-56789"
-	hostile := fmt.Sprintf(`{"id":"fixture-one","origin":"assembled","names":["%s"],"registration_place":"%s","registration_form":"own_file","entry_place":"%s","session_source":"provided","launch":"%s"}`, secret, secret, secret, secret)
+	hostile := fmt.Sprintf(`{"id":"fixture-one","origin":"assembled","names":["%s"],"registration_place":"%s","registration_form":"own_file","entry_place":"%s","session_source":"provided","launch":{"status":"%s"}}`, secret, secret, secret, secret)
 	pkgProfile(t, s, "fixture-one", hostile)
 	// The receipt names a valid profile so state gets past load and its fields are in reach of a leak.
-	pkgProfile(t, s, "fixture-ok", `{"id":"fixture-ok","origin":"shipped","names":["test"],"registration_place":"settings.json","registration_form":"json_merge","entry_place":"ENTRY.md","session_source":"provided","launch":"unknown: not tested"}`)
+	pkgProfile(t, s, "fixture-ok", `{"id":"fixture-ok","origin":"shipped","names":["test"],"registration_place":"settings.json","registration_form":"json_merge","entry_place":"ENTRY.md","session_source":"provided","launch":{"status":"unknown: not tested"}}`)
 	hostileReceipt := fmt.Sprintf(`{"profile":"fixture-ok","sha256":"%s","marker":"%s"}`, secret, secret)
 	pkgProfile(t, s, "fixture-two", strings.Replace(hostile, `"fixture-one"`, `"fixture-two"`, 1))
 	if err := s.Write("host-probe.json", []byte(hostileReceipt)); err != nil {
@@ -340,14 +371,14 @@ func TestInvalidTrustedProfilesAndReceipt(t *testing.T) {
 
 func TestBindingAndSessionIntegrity(t *testing.T) {
 	s := store(t)
-	if err := probe(s, "fixture-one"); err != nil {
+	if _, err := probe(s, "fixture-one"); err != nil {
 		t.Fatal(err)
 	}
 	s.ApprovedDigest = strings.Repeat("a", 64)
 	if Checked(s) == nil {
 		t.Fatal("prior package receipt survived an upgrade")
 	}
-	if err := probe(s, "fixture-one"); err != nil {
+	if _, err := probe(s, "fixture-one"); err != nil {
 		t.Fatal(err)
 	}
 	if err := Checked(s); err != nil {
@@ -497,8 +528,8 @@ func TestProbeStateReadsTable(t *testing.T) {
 
 func TestStrictProfileAndPages(t *testing.T) {
 	s := store(t)
-	good := `{"id":"fixture-one","origin":"shipped","names":["test"],"registration_place":"p","registration_form":"f","entry_place":"e","session_source":"provided","launch":"l"%s}`
-	for name, extra := range map[string]string{"duplicate": `,"launch":"m"`, "case alias": `,"Launch":"m"`, "unknown": `,"extra":"m"`} {
+	good := `{"id":"fixture-one","origin":"shipped","names":["test"],"registration_place":"p","registration_form":"f","entry_place":"e","session_source":"provided","launch":{"status":"unknown: l"}%s}`
+	for name, extra := range map[string]string{"duplicate": `,"launch":{"status":"unknown: m"}`, "case alias": `,"Launch":{"status":"unknown: m"}`, "unknown": `,"extra":"m"`} {
 		pkgProfile(t, s, "fixture-one", fmt.Sprintf(good, extra))
 		if _, _, err := load(s, "fixture-one"); err == nil {
 			t.Errorf("%s key accepted", name)
@@ -577,7 +608,7 @@ func TestDoorsAndActs(t *testing.T) {
 		t.Errorf("session id: %v", err)
 	}
 	// shipped data that is bad names the install act, for each reader.
-	pkgProfile(t, s, "fixture-one", `{"id":"fixture-one","origin":"shipped","names":["t"],"registration_place":"p","registration_form":"f","entry_place":"e","session_source":"provided","session_id_from":"env:lower","launch":"l"}`)
+	pkgProfile(t, s, "fixture-one", `{"id":"fixture-one","origin":"shipped","names":["t"],"registration_place":"p","registration_form":"f","entry_place":"e","session_source":"provided","session_id_from":"env:lower","launch":{"status":"unknown: l"}}`)
 	t.Setenv("FIXTURE_SESSION_ID", "ok")
 	for name, err := range map[string]error{"session_id_from": func() error { _, e := Session(s); return e }(), "pages": func() error {
 		if e := os.WriteFile(filepath.Join(s.Package, "data", "craft-pages.yaml"), []byte(`{"common":{}}`), 0600); e != nil {
@@ -611,7 +642,7 @@ func TestDoorsAndActs(t *testing.T) {
 // expected from: t-10299PGG F3, F4: a bad FACTORY_HOST_PROFILE gets the one session refusal before the comparison; a receipt naming an unshipped profile gets the probe door.
 func TestReceiptDoorsF3F4(t *testing.T) {
 	s := store(t)
-	if err := probe(s, "fixture-one"); err != nil {
+	if _, err := probe(s, "fixture-one"); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("FACTORY_HOST_PROFILE", "../x")

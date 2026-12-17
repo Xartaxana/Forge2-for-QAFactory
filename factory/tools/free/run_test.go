@@ -1,0 +1,952 @@
+// card: L-467LOQ (node N4a)
+
+package free
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"factory/tools/journal"
+	"factory/tools/knowledge"
+	"factory/tools/local"
+	"factory/tools/rows"
+)
+
+func begin(t *testing.T, s local.Store, args ...string) (rec Record, out string) {
+	t.Helper()
+	file := filepath.Join(t.TempDir(), "request.txt")
+	if err := os.WriteFile(file, []byte("check the login page"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var b strings.Builder
+	if err := Run(s, append([]string{"start", "--request-file", file, "--ticket", "QA-1"}, args...), &b); err != nil {
+		t.Fatal(err)
+	}
+	id := regexp.MustCompile(`request (r-\S+) started`).FindStringSubmatch(b.String())
+	if id == nil {
+		t.Fatalf("no request id in %q", b.String())
+	}
+	rec, err := lookup(s, id[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rec, b.String()
+}
+
+// await polls for a row of one of the kinds, 60 s at most (a stage launch is a process start).
+func await(t *testing.T, s local.Store, rec Record, kinds ...string) []Row {
+	t.Helper()
+	for end := time.Now().Add(60 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
+		if rs, _ := readRows(s, rec); lastKind(rs, kinds...) >= 0 {
+			return rs
+		}
+	}
+	log, _ := os.ReadFile(filepath.Join(rec.Dir, "runner.log"))
+	rs, _ := readRows(s, rec)
+	t.Fatalf("no %v row in 60 s; rows %v; runner.log: %s", kinds, rs, log)
+	return nil
+}
+
+func kinds(rs []Row) (out []string) {
+	for _, r := range rs {
+		out = append(out, kindOf(r))
+	}
+	return out
+}
+
+// Expected from: part B N4a tests (start row 2, ruling 4, resumed-session spend, B-10, B-11) and part C's N4a delta
+// (launch fields, grant_sha256): start returns before the first stage ends; stages.jsonl begins start, road launched,
+// running; every later row carries that claim; checker 2's brief names checks/1.md; the stage env holds the three fields.
+func TestStartRunsStages(t *testing.T) {
+	s, logFile := host(t, "happy")
+	rec, out := begin(t, s)
+	if rs, _ := readRows(s, rec); slices.Contains(kinds(rs), "done") || !strings.Contains(out, "runner works in the background") {
+		t.Fatalf("start did not return at once: %v", kinds(rs))
+	}
+	rs := await(t, s, rec, "done")
+	if got := kinds(rs)[:3]; !slices.Equal(got, []string{"start", "road", "running"}) || rs[1]["road"] != "launched" {
+		t.Fatalf("rows begin %v", kinds(rs))
+	}
+	claimID := str(rs[2]["claim"])
+	for _, r := range rs[3:] {
+		if r["claim"] != claimID {
+			t.Errorf("row without the claim: %v", r)
+		}
+	}
+	// The saver and the doubt entry run at their points (F4): the fixture's area `login` is not in the empty store.
+	if n := slices.Index(kinds(rs), "knowledge_not_written"); n < 0 || n > slices.Index(kinds(rs), "done") || strings.Count(strings.Join(kinds(rs), " "), "knowledge_not_written") != 1 {
+		t.Errorf("save did not run before done: %v", kinds(rs))
+	}
+	if files, _ := filepath.Glob(filepath.Join(s.Work, "collect", "doubt", "*.json")); len(files) != 1 {
+		t.Errorf("doubt files %v", files)
+	}
+	grant, _ := os.ReadFile(filepath.Join(s.Work, "launch-grant.json"))
+	if sum := sha256.Sum256(grant); rs[2]["grant_sha256"] != hex.EncodeToString(sum[:]) || len(rs[2]["grant_tools"].([]any)) != 4 {
+		t.Errorf("running row: %v", rs[2])
+	}
+	if n := len(strings.Split(strings.Join(kinds(rs), " "), "stage_start")) - 1; n != 5 {
+		t.Errorf("stage_start rows: %d in %v", n, kinds(rs))
+	}
+	if spend, err := journal.Spend(s, rec.ID); err != nil || spend != "1.3" {
+		t.Errorf("spend %q %v", spend, err)
+	}
+	log, _ := os.ReadFile(logFile)
+	if !strings.Contains(string(log), `"attempt":"free_check/2/1"`) || !strings.Contains(string(log), rec.Rel+"/checks/1.md") {
+		t.Errorf("launch fields or the second checker's brief:\n%s", log)
+	}
+}
+
+// Expected from: part B N4a tests "rows reordered and renamed in a fixture table -> same runs (no id literal)": free
+// stage ids renamed in every table naming them, and launches.yaml's keyed rows reversed, launch what the shipped
+// tables launch. free-stages.yaml keeps its order: there row order is stage order (plan, free-stages.yaml).
+func TestRenamedReorderedTablesSameRuns(t *testing.T) {
+	var runs [2][]string
+	for i := range runs {
+		s, logFile := host(t, "happy")
+		for _, name := range []string{"data/free-stages.yaml", "data/launches.yaml", "data/assignments.yaml", "happy.json"} {
+			if i == 0 {
+				break
+			}
+			file := filepath.Join(s.Package, name)
+			b, err := os.ReadFile(file)
+			if name == "happy.json" { // the stub's script keys its steps by stage id: renamed with the tables
+				b, err = os.ReadFile("testdata/stub/happy.json")
+				t.Setenv("FREE_STUB", file)
+			}
+			var tab map[string]any
+			if b = bytes.ReplaceAll(b, []byte(`"free_`), []byte(`"own_`)); name == "data/launches.yaml" && json.Unmarshal(b, &tab) == nil {
+				slices.Reverse(tab["rows"].([]any))
+				b, _ = json.Marshal(tab)
+			}
+			if err != nil || os.WriteFile(file, b, 0o600) != nil {
+				t.Fatal(file, err)
+			}
+		}
+		if _, rs := drive(t, s, "live"); kindOf(rs[len(rs)-1]) != "done" {
+			t.Fatalf("run %d: %v", i, kinds(rs))
+		}
+		for _, l := range launches(logFile) {
+			runs[i] = append(runs[i], strings.ReplaceAll(str(l["attempt"]), "own_", "free_"))
+		}
+	}
+	if len(runs[0]) != 5 || !slices.Equal(runs[0], runs[1]) {
+		t.Errorf("shipped %v, renamed and reordered %v", runs[0], runs[1])
+	}
+}
+
+// setup is what `start` does before its spawn, for a runner driven in this process.
+func setup(t *testing.T, s local.Store, mode string) (Record, string) {
+	t.Helper()
+	req, err := journal.Start(s, "QA-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec, err := Open(s, Request{ID: req.ID, Text: "check the login page"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range []Row{{"kind": "start", "mode": mode}, {"kind": "road", "road": "launched"}} {
+		if err = appendRow(s, rec, r, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	id, err := claim(s, rec, "running", nil, Row{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rec, id
+}
+
+// Expected from: part C N4a delta, 13.1 and 13.9: a grant file changed after the claim, or a row tool the grant lacks,
+// gives exactly one `road` row (led, naming the cause) with the runner's claim, no launch, exit nil.
+func TestGrantChangeLeadsTheRequest(t *testing.T) {
+	// F11: a harness upgrade after the claim, grant unchanged, is named by Confirmed's own reason (launch.go Confirmed).
+	for _, c := range []struct{ name, before, after, why string }{
+		{"changed after the claim", `["read","write","exec"]`, `["read","write","exec","web"]`, "the grant changed after this run started"},
+		{"no grant at the claim", "", "", "no grant recorded"},
+		{"row tool not granted", `["read","write"]`, `["read","write"]`, "tool exec not granted"},
+		{"harness upgraded", `["read","write","exec"]`, "", "harness version changed"},
+		// R1, 13.9: the claim recorded no grant, so one that appears later is a change, never a silent launch
+		{"grant appeared after the claim", "", `["read","write","exec"]`, "the grant changed after this run started"},
+	} {
+		s, logFile := host(t, "happy")
+		profile, _ := os.ReadFile(filepath.Join(s.Package, "data/hosts/stub.yaml"))
+		sum := sha256.Sum256(profile)
+		os.WriteFile(filepath.Join(s.Work, "launch-grant.json"), grantFile(hex.EncodeToString(sum[:]), c.before), 0o600)
+		if c.before == "" {
+			os.Remove(filepath.Join(s.Work, "launch-grant.json"))
+		}
+		rec, id := setup(t, s, "live")
+		if c.after != "" {
+			os.WriteFile(filepath.Join(s.Work, "launch-grant.json"), grantFile(hex.EncodeToString(sum[:]), c.after), 0o600)
+		}
+		if c.name == "harness upgraded" {
+			receipt, _ := os.ReadFile(filepath.Join(s.Work, "host-probe.json"))
+			os.WriteFile(filepath.Join(s.Work, "host-probe.json"), bytes.Replace(receipt, []byte(`"v1"`), []byte(`"v2"`), 1), 0o600)
+		}
+		if err := runStages(s, rec.ID, id); err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		rs, _ := readRows(s, rec)
+		last := rs[len(rs)-1]
+		if _, err := os.Stat(logFile); err == nil || last["road"] != "led" || last["claim"] != id || !strings.HasSuffix(str(last["why"]), c.why) || lastKind(rs[:len(rs)-1], "road") != 1 {
+			t.Errorf("%s: %v", c.name, rs)
+		}
+	}
+}
+
+// Expected from: part B N4a tests (N1, T1 site; M4 entry; wall_s): three checkers -> one return, then a live
+// dead_end whose question is part_dead_end byte for byte (step "planning", choices "retry, stop"), comparison -> stopped;
+// a state row before the claim (waiting) -> an error naming it, no launch; a stage past its wall_s is counted dead.
+func TestDeadEndsAndEntry(t *testing.T) {
+	for _, mode := range []string{"live", "comparison", "night"} {
+		s, logFile := host(t, "planbad")
+		rec, id := setup(t, s, mode)
+		if err := runStages(s, rec.ID, id); err != nil {
+			t.Fatal(err)
+		}
+		rs, _ := readRows(s, rec)
+		last := rs[len(rs)-1]
+		log, _ := os.ReadFile(logFile)
+		if strings.Count(string(log), `"stage":"free_plan"`) != 2 || strings.Contains(string(log), "free_check") {
+			t.Errorf("%s: one launch and one return expected:\n%s", mode, log)
+		}
+		if mode != "live" {
+			if kindOf(last) != "stopped" || last["question"] != nil {
+				t.Errorf("%s: %v", mode, last)
+			}
+			continue
+		}
+		items, _ := rows.ReadAssignments(s.Package)
+		want := render(t, items, "part_dead_end", map[string]string{"step": "planning", "why": str(last["why"]), "without": "", "task": rec.Rel, "task_id": rec.ID, "choices": "retry, stop"})
+		if kindOf(last) != "dead_end" || last["question"] != want || !strings.HasPrefix(str(last["why"]), "its plan still failed the form check after one return: ") {
+			t.Errorf("live: %v\nwant %q", last, want)
+		}
+	}
+	s, logFile := host(t, "happy")
+	rec, _ := setup(t, s, "live")
+	appendRow(s, rec, Row{"kind": "stopped"}, "")
+	id, _ := claim(s, rec, "running", nil, Row{})
+	if err := runStages(s, rec.ID, id); err == nil || !strings.Contains(err.Error(), `"stopped"`) {
+		t.Errorf("entry after a state with no move: %v", err)
+	}
+	if _, err := os.Stat(logFile); err == nil {
+		t.Error("a launch happened")
+	}
+	s, _ = host(t, "sleep")
+	launches := filepath.Join(s.Package, "data/launches.yaml")
+	b, _ := os.ReadFile(launches)
+	os.WriteFile(launches, []byte(strings.Replace(string(b), `"stage":"free_plan","tokens":300000,"wall_s":2400`, `"stage":"free_plan","tokens":300000,"wall_s":1`, 1)), 0o600)
+	rec, id = setup(t, s, "live")
+	if err := runStages(s, rec.ID, id); err != nil {
+		t.Fatal(err)
+	}
+	if rs, _ := readRows(s, rec); !slices.Contains(kinds(rs), "dead") || kindOf(rs[len(rs)-1]) != "dead_end" {
+		t.Errorf("past wall_s: %v", kinds(rs))
+	}
+}
+
+// Expected from: part B N4a tests (empty and > 1 MiB request refused; no confirmed launch -> road led, no running
+// row, the next door) and the stub steps row (N4, 13.2: only factory free ask runs, another free verb such as status
+// fails naming it and free.Run is not called; env drops env_drop).
+func TestStartRefusalsLedAndStubSteps(t *testing.T) {
+	t.Setenv("FACTORY_HOST_PROFILE", "claude-code") // N4c: a store with no confirmed launch leads by `led` on the shipped profile (subagents yes)
+	s := fixture(t, "")
+	for name, text := range map[string]string{"empty": " \n", "over 1 MiB": strings.Repeat("x", maxRecord+1)} {
+		file := filepath.Join(t.TempDir(), "r.txt")
+		os.WriteFile(file, []byte(text), 0o600)
+		if err := Run(s, []string{"start", "--request-file", file}, &strings.Builder{}); err == nil {
+			t.Errorf("%s request accepted", name)
+		}
+	}
+	// part B Common (every new read states missing): a request file that is not there is refused, naming it
+	none := filepath.Join(t.TempDir(), "none.txt")
+	if err := Run(s, []string{"start", "--request-file", none}, &strings.Builder{}); err == nil || !strings.Contains(err.Error(), none) {
+		t.Errorf("missing request file: %v", err)
+	}
+	rec, out := begin(t, s)
+	rs, _ := readRows(s, rec)
+	if !slices.Equal(kinds(rs), []string{"start", "road"}) || rs[1]["road"] != "led" || !strings.Contains(out, "factory free next --task "+rec.ID) {
+		t.Errorf("no confirmed launch: %v\n%s", kinds(rs), out)
+	}
+	if _, err := say(t, s, "run", "--task", rec.ID); err == nil || !strings.Contains(err.Error(), "factory free next --task "+rec.ID) {
+		t.Errorf("run on a request led by start: %v", err)
+	}
+	s, logFile := host(t, "ask")
+	t.Setenv("FREE_DROP", "x")
+	rec, id := setup(t, s, "comparison")
+	if err := runStages(s, rec.ID, id); err != nil {
+		t.Fatal(err)
+	}
+	log, _ := os.ReadFile(logFile)
+	env, _ := os.ReadFile(filepath.Join(s.Project, "env.txt"))
+	if !strings.Contains(string(log), "run [factory free ask --task x] -> ") || strings.Contains(string(log), "ask --task x] -> <nil>") || !strings.Contains(string(log), "run [git status] -> only factory free ask") ||
+		!strings.Contains(string(log), "run [factory free status --task x] -> only factory free ask") || strings.Contains(string(env), "FREE_DROP") || !strings.Contains(string(env), "FACTORY_KIND=performer") {
+		t.Errorf("stub steps:\n%s\nenv:\n%s", log, env)
+	}
+}
+
+func render(t *testing.T, items []rows.Assignment, kind string, slots map[string]string) string {
+	t.Helper()
+	m := &maker{items: items}
+	out := m.part(kind, "", slots)
+	if m.err != nil {
+		t.Fatal(m.err)
+	}
+	return out
+}
+
+// drive runs the runner in this process over a request `setup` made.
+func drive(t *testing.T, s local.Store, mode string) (Record, []Row) {
+	t.Helper()
+	rec, id := setup(t, s, mode)
+	if err := runStages(s, rec.ID, id); err != nil {
+		t.Fatal(err)
+	}
+	rs, _ := readRows(s, rec)
+	return rec, rs
+}
+
+// launches is the stub's log, one map per launch (the `run` lines are not JSON).
+func launches(logFile string) (out []map[string]any) {
+	b, _ := os.ReadFile(logFile)
+	for _, l := range strings.Split(string(b), "\n") {
+		var m map[string]any
+		if json.Unmarshal([]byte(l), &m) == nil {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// patched points the stub at a copy of testdata/stub/<mode>.json with its first `old` replaced.
+func patched(t *testing.T, mode string, pairs ...string) {
+	t.Helper()
+	b, _ := os.ReadFile("testdata/stub/" + mode + ".json")
+	for i := 0; i < len(pairs); i += 2 {
+		if !strings.Contains(string(b), pairs[i]) {
+			t.Fatalf("%s.json has no %q", mode, pairs[i])
+		}
+		b = []byte(strings.Replace(string(b), pairs[i], pairs[i+1], 1))
+	}
+	f := filepath.Join(t.TempDir(), mode+".json")
+	os.WriteFile(f, b, 0o600)
+	t.Setenv("FREE_STUB", f)
+}
+
+func count(rs []Row, kind string) (n int) {
+	for _, r := range rs {
+		if kindOf(r) == kind {
+			n++
+		}
+	}
+	return n
+}
+
+// Expected from: part B N4a tests "resumed session costs 0.3, 0.6, 0.9 over three Calls -> Spend 0.9; one
+// stage_session per Result", and the two-result-lines mode (B-17: reply and session of the FIRST result line, cost the largest).
+func TestCostsAndResultLines(t *testing.T) {
+	s, _ := host(t, "cost")
+	rec, rs := drive(t, s, "live")
+	var costs []string
+	for _, r := range rs {
+		if kindOf(r) == "stage_session" && r["stage"] == "free_check" {
+			costs = append(costs, str(r["cost"]))
+		}
+	}
+	if spend, err := journal.Spend(s, rec.ID); err != nil || spend != "0.9" || !slices.Equal(costs, []string{"0.3", "0.6", "0.9"}) || count(rs, "stage_session") != 6 {
+		t.Errorf("spend %q %v, checker costs %v, sessions %d", spend, err, costs, count(rs, "stage_session"))
+	}
+	s, _ = host(t, "two_results")
+	_, rs = drive(t, s, "live")
+	if first := slices.IndexFunc(rs, func(r Row) bool { return kindOf(r) == "stage_session" }); first < 0 || rs[first]["session"] != "s-plan" || rs[first]["cost"] != "0.7" {
+		t.Errorf("session and the largest cost of two result lines: %v", rs)
+	}
+}
+
+// Expected from: part B N4a tests "no reply" (B-5: part_no_reply for none, the run goes on) and the die mode: a launch
+// that returns no result line is counted dead and relaunched once (N4b): dying once -> done, two launches of the planner.
+func TestNoReplyAndDeadLaunch(t *testing.T) {
+	s, _ := host(t, "noreply")
+	rec, rs := drive(t, s, "live")
+	said, _ := os.ReadFile(filepath.Join(rec.Dir, "checks/1.said.md"))
+	if !strings.Contains(string(said), "(no reply)") || kindOf(rs[len(rs)-1]) != "done" {
+		t.Errorf("said %q, last %v", said, rs[len(rs)-1])
+	}
+	s, logFile := host(t, "die")
+	rec, rs = drive(t, s, "live")
+	if kindOf(rs[len(rs)-1]) != "done" || count(rs, "dead") != 1 || len(launches(logFile)) != 6 {
+		t.Errorf("die once: %v, launches %d", kinds(rs), len(launches(logFile)))
+	}
+}
+
+// Expected from: part B N4a tests "work_form leftover -> a debt row and a line under the answer" (one resume with
+// gate_return first), and part C N4a delta: [KN-999] -> one knowledge_dropped row, `knowledge` "all" -> one row,
+// [] -> none, the run going on to `done` in each.
+func TestLeftoversAreDebtsAndDroppedRows(t *testing.T) {
+	s, logFile := host(t, "nowork")
+	_, rs := drive(t, s, "live")
+	i := slices.IndexFunc(rs, func(r Row) bool { return kindOf(r) == "debt" })
+	var exec []any
+	for _, l := range launches(logFile) {
+		if l["stage"] == "free_execute" {
+			exec = append(exec, l["attempt"])
+		}
+	}
+	// F2: the attempt counts the launches of the same stage and group, so the return is the second, not the n-th of the request
+	if i < 0 || rs[i]["stage"] != "free_execute" || !strings.HasPrefix(str(rs[i]["line"]), shipped(t)[1].Label+": ") || !slices.Equal(exec, []any{"free_execute/0/1", "free_execute/0/2"}) || kindOf(rs[len(rs)-1]) != "done" {
+		t.Errorf("debt: %v, executor launches %d", kinds(rs), exec)
+	}
+	for _, c := range []struct {
+		word string
+		rows int
+		with string
+	}{{`[\"KN-999\"]`, 1, "KN-999"}, {`\"all\"`, 1, "field"}, {`[]`, 0, ""}} {
+		s, _ := host(t, "happy")
+		added(t, s, "the login page is slow")
+		patched(t, "happy", `\"risks\":`, `\"knowledge\": `+c.word+`, \"risks\":`)
+		_, rs := drive(t, s, "live")
+		if n := count(rs, "knowledge_dropped"); n != c.rows || kindOf(rs[len(rs)-1]) != "done" || c.rows > 0 && rs[lastKind(rs, "knowledge_dropped")]["what"] != c.with {
+			t.Errorf("%s: %d dropped rows, kinds %v", c.word, n, kinds(rs))
+		}
+	}
+}
+
+// Expected from: part B N4a tests "ruling 4" (parallel_max: 2, two groups -> checker 2 after checker 1's gate row, its
+// brief names an existing checks/1.md), "minutes slot -> 30; one-page group -> page 1 of 1" and "project in a subfolder
+// app/ of its repo -> stage cwd app/, %(task)s = .light-factory/free/<id>, T2 passes on evidence the stub wrote there".
+func TestGroupsMinutesAndSubfolder(t *testing.T) {
+	s, logFile := host(t, "happy")
+	if err := knowledge.Run(s, []string{"set", "parallel_max", "--value", "2", "--source", "person"}, &strings.Builder{}); err != nil {
+		t.Fatal(err)
+	}
+	rec, rs := drive(t, s, "live")
+	gate := slices.IndexFunc(rs, func(r Row) bool { return kindOf(r) == "gate" && r["stage"] == "free_check" && r["group"] == 1.0 })
+	second := slices.IndexFunc(rs, func(r Row) bool { return kindOf(r) == "stage_start" && r["stage"] == "free_check" && r["group"] == 2.0 })
+	_, statErr := os.Stat(filepath.Join(s.Project, rec.Rel, "checks/1.md"))
+	if gate < 0 || second < gate || statErr != nil {
+		t.Errorf("checker 2 before checker 1's gate row, or no checks/1.md: gate %d, start %d, %v", gate, second, statErr)
+	}
+	s, logFile = host(t, "onepage")
+	os.MkdirAll(filepath.Join(filepath.Dir(s.Project), ".git"), 0o755) // app/ is a subfolder of its repository
+	rec, rs = drive(t, s, "live")
+	briefs := map[string]string{}
+	for _, l := range launches(logFile) {
+		briefs[str(l["stage"])] = str(l["stdin"])
+		if l["cwd"] != s.Project {
+			t.Errorf("stage cwd %v, want %s", l["cwd"], s.Project)
+		}
+	}
+	if rec.Rel != ".light-factory/free/"+rec.ID || !strings.Contains(briefs["free_execute"], "30 minutes") || !strings.Contains(briefs["free_check"], "page 1 of 1") || kindOf(rs[len(rs)-1]) != "done" || count(rs, "debt") != 0 {
+		t.Errorf("rel %s, kinds %v", rec.Rel, kinds(rs))
+	}
+}
+
+// Expected from: part B N4a (T2 leaves a debt row and the run goes on) and the feed's own rule (no resume_argv: no resume):
+// a profile with no resume_argv and a missing evidence path gives no return, one executor launch, a debt row, `done` (F1).
+func TestNoResumeLeavesDebts(t *testing.T) {
+	s, logFile := hostOf(t, "nowork", false)
+	_, rs := drive(t, s, "live")
+	exec := 0
+	for _, l := range launches(logFile) {
+		if l["stage"] == "free_execute" {
+			exec++
+		}
+	}
+	if exec != 1 || count(rs, "debt") != 1 || count(rs, "dead_end") != 0 || kindOf(rs[len(rs)-1]) != "done" {
+		t.Errorf("executor launches %d, kinds %v", exec, kinds(rs))
+	}
+}
+
+// Expected from: part C N4a delta ("joins checkKnowledge to T1's problems for the one return"): a plan that fails a form
+// rule and names [KN-999] gets one return listing both (F4).
+func TestOneReturnHoldsBothKinds(t *testing.T) {
+	s, logFile := host(t, "planbad")
+	added(t, s, "the login page is slow")
+	patched(t, "planbad", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"risks\":`)
+	drive(t, s, "live")
+	if ls := launches(logFile); len(ls) != 2 || !strings.Contains(str(ls[1]["stdin"]), "KN-999") || !strings.Contains(str(ls[1]["stdin"]), "checks") {
+		t.Errorf("the one return:\n%v", ls)
+	}
+}
+
+// Expected from: part B N4a tests M3 and ruling 5: a takeover while stage 1 runs -> A's next row is refused, the runner
+// exits nil, nothing more is launched; a runner spawned with a claim that is no longer the last `running` row exits nil, no row, no launch (F10).
+func TestLostClaimStopsTheRunner(t *testing.T) {
+	s, logFile := host(t, "nowork")
+	rec, a := setup(t, s, "live")
+	done := make(chan error, 1)
+	go func() { done <- runStages(s, rec.ID, a) }()
+	await(t, s, rec, "stage_start")
+	b, err := claim(s, rec, "running", nil, Row{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = <-done; err != nil {
+		t.Fatalf("the old runner: %v", err)
+	}
+	rs, _ := readRows(s, rec)
+	if last := rs[len(rs)-1]; last["claim"] != b || len(launches(logFile)) != 1 {
+		t.Errorf("after the takeover: %v, launches %d", rs[len(rs)-1], len(launches(logFile)))
+	}
+	n := len(rs)
+	if err = runStages(s, rec.ID, a); err != nil {
+		t.Fatalf("a runner with a lost claim: %v", err)
+	}
+	if rs, _ = readRows(s, rec); len(rs) != n || len(launches(logFile)) != 1 {
+		t.Errorf("a runner with a lost claim wrote or launched: %d rows, %d launches", len(rs), len(launches(logFile)))
+	}
+}
+
+// say runs one free subcommand in this process.
+func say(t *testing.T, s local.Store, args ...string) (string, error) {
+	t.Helper()
+	var b strings.Builder
+	err := Run(s, args, &b)
+	return b.String(), err
+}
+
+// settled polls until the last state row is not `running`: a spawned runner has ended, at a dead end or the end.
+func settled(t *testing.T, s local.Store, rec Record) []Row {
+	t.Helper()
+	for end := time.Now().Add(20 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) { // under mutate_once's 30 s (re-review 2 snag)
+		if rs, _ := readRows(s, rec); lastKind(rs, stateKinds...) >= 0 && kindOf(rs[lastKind(rs, stateKinds...)]) != "running" {
+			return rs
+		}
+	}
+	t.Fatal("the runner did not settle")
+	return nil
+}
+
+// deadScript points the stub at die.json with its planner's death moved to `stage` for `times` launches.
+func deadScript(t *testing.T, stage string, times int) {
+	t.Helper()
+	patched(t, "die", `{"op":"die","times":1},`, "", `"`+stage+`": [{"op":"read"},`, fmt.Sprintf(`"%s": [{"op":"read"},{"op":"die","times":%d},`, stage, times))
+}
+
+// Expected from: part B N4b tests "N1, retries site" (a stage dying twice, live -> dead_end whose question is part_dead_end
+// byte for byte with the stage's step and choices), "N1, mode class" (comparison, night -> stopped, no question) and
+// "N1, launch site" (a launch that cannot start -> relaunched once, then why = part_why_launch). Dying once is
+// TestNoReplyAndDeadLaunch's; the planner's dead end is TestDeadEndsAndEntry's (test audit of the N4b re-review).
+func TestRetryOnceThenDeadEnd(t *testing.T) {
+	for _, c := range []struct {
+		stage, step, choices string
+		without              bool
+		modes                []string
+	}{{"free_execute", "doing the work", "retry, stop", false, []string{"live", "comparison", "night"}}, {"free_check", "checking", "retry, without, stop", true, []string{"live"}}} {
+		for _, mode := range c.modes {
+			s, _ := host(t, "die")
+			deadScript(t, c.stage, 2)
+			rec, rs := drive(t, s, mode)
+			out, err := say(t, s, "wait", "--task", rec.ID, "--cap", "5")
+			items, _ := rows.ReadAssignments(s.Package)
+			without := ""
+			if c.without {
+				without = (&maker{items: items}).part("part_without", c.stage, nil)
+			}
+			want := render(t, items, "part_dead_end", map[string]string{"step": c.step, "why": render(t, items, "part_why_died", nil), "without": without, "task": rec.Rel, "task_id": rec.ID, "choices": c.choices})
+			switch {
+			case mode == "live" && (err != nil || !strings.Contains(out, "state: dead_end\n"+want+"\n") || count(rs, "dead") != 2):
+				t.Errorf("%s live: %v\n%s\nwant %q", c.stage, err, out, want)
+			case mode != "live" && (kindOf(rs[len(rs)-1]) != "stopped" || !strings.Contains(out, "state: stopped") || strings.Contains(out, "free resume")):
+				t.Errorf("%s %s: %v\n%s", c.stage, mode, kinds(rs), out)
+			}
+		}
+	}
+	launchBinary = filepath.Join(t.TempDir(), "no-such-binary")
+	defer func() { launchBinary = "" }()
+	for mode, end := range map[string]string{"live": "dead_end", "comparison": "stopped"} {
+		s, _ := host(t, "happy")
+		_, rs := drive(t, s, mode)
+		last := rs[len(rs)-1]
+		if kindOf(last) != end || count(rs, "dead") != 2 || count(rs, "dead_end") != btoi(end == "dead_end") || !strings.HasPrefix(str(last["why"]), "it failed twice and the host could not start it the second time: ") || !strings.Contains(str(last["why"]), "no-such-binary") {
+			t.Errorf("launch site %s: %v %v", mode, kinds(rs), last["why"])
+		}
+	}
+}
+
+// Expected from: part B N4b tests "resume" and M8 (13.8): `retry` on a dead end -> one `running` row, the dead stage
+// launched once, done; `retry` whose launch dies -> dead_end again with part_why_retry, not part_why_died; refused: a state that is
+// not a dead end, a choice not offered (naming the offered ones), `without` on the executor (naming retry, stop).
+func TestResumeRetryAndRefusals(t *testing.T) {
+	s, logFile := host(t, "die")
+	patched(t, "die", `"times":1`, `"times":3`)
+	rec, rs := drive(t, s, "live")
+	for _, c := range []struct{ args, refused string }{{"--choice maybe", "retry, stop"}, {"--choice without", "retry, stop"}} {
+		if _, err := say(t, s, "resume", "--task", rec.ID, c.args[:8], c.args[9:]); err == nil || !strings.Contains(err.Error(), c.refused) {
+			t.Errorf("%s: %v", c.args, err)
+		}
+	}
+	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "retry"); err != nil || !strings.Contains(out, "factory free wait") {
+		t.Fatalf("retry: %v %s", err, out)
+	}
+	rs = settled(t, s, rec)
+	items, _ := rows.ReadAssignments(s.Package)
+	last := rs[len(rs)-1]
+	if kindOf(last) != "dead_end" || count(rs, "running") != 2 || last["why"] != render(t, items, "part_why_retry", nil) || len(launches(logFile)) != 3 {
+		t.Errorf("retry that dies: %v %v launches %d", kinds(rs), last["why"], len(launches(logFile)))
+	}
+	if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "retry"); err != nil {
+		t.Fatal(err)
+	}
+	if rs = settled(t, s, rec); kindOf(rs[len(rs)-1]) != "done" || count(rs, "running") != 3 {
+		t.Errorf("retry that lives: %v", kinds(rs))
+	}
+	if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err == nil || !strings.Contains(err.Error(), "factory free status --task "+rec.ID) {
+		t.Errorf("resume on done: %v", err)
+	}
+	// stop ends the request with its record paths and debts printed; without on a checker goes on, its pages named unchecked
+	s, _ = host(t, "die")
+	deadScript(t, "free_check", 2)
+	rec, _ = drive(t, s, "live")
+	if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "without"); err != nil {
+		t.Fatal(err)
+	}
+	rs = settled(t, s, rec)
+	said, _ := os.ReadFile(filepath.Join(rec.Dir, "checks/1.said.md"))
+	if kindOf(rs[len(rs)-1]) != "done" || !strings.Contains(string(said), "unchecked") {
+		t.Errorf("without: %v said %q", kinds(rs), said)
+	}
+	s, _ = host(t, "die")
+	deadScript(t, "free_execute", 2)
+	rec, _ = drive(t, s, "live")
+	appendRow(s, rec, Row{"kind": "debt", "line": "checking: a gap"}, "")
+	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || !strings.Contains(out, "state: stopped") || !strings.Contains(out, "record: "+rec.Rel) || !strings.Contains(out, "debt: checking: a gap") {
+		t.Errorf("stop: %v\n%s", err, out)
+	}
+	// finding 2: a `running` row written while `stop` waits for the rows lock -> stop refused, `running` stays the last state
+	s = fixture(t, "")
+	rec, _ = staged(t, s, "live", "launched", 0, Row{"kind": "dead_end", "choices": []string{"retry", "stop"}})
+	done := make(chan error, 1)
+	err := s.Locked(rec.lock(), func() error { // re-review R8: a lock not taken fails here, not at go test's 10-minute timeout
+		go func() { _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); done <- err }()
+		time.Sleep(300 * time.Millisecond)
+		return writeRow(s, rec, Row{"kind": "running", "claim": "x"})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = <-done
+	if rs, _ = readRows(s, rec); err == nil || !strings.Contains(err.Error(), "factory free status --task "+rec.ID) || kindOf(rs[lastKind(rs, stateKinds...)]) != "running" {
+		t.Errorf("stop over a newer running row: %v %v", err, kinds(rs))
+	}
+}
+
+// staged puts a request's rows by hand, as the fixture rows of part B N4b's tests: the claim row is `old` ago.
+func staged(t *testing.T, s local.Store, mode, road string, old time.Duration, more ...Row) (Record, string) {
+	t.Helper()
+	req, _ := journal.Start(s, "QA-1")
+	rec, err := Open(s, Request{ID: req.ID, Text: "check the login page"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := "", error(nil)
+	for _, r := range append([]Row{{"kind": "start", "mode": mode}, {"kind": "road", "road": road}, {"kind": "claim"}}, more...) {
+		if kindOf(r) == "claim" {
+			id, err = claim(s, rec, "running", nil, Row{"at": time.Now().Add(-old).UTC().Format(time.RFC3339Nano)})
+		} else {
+			err = appendRow(s, rec, r, "")
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	return rec, id
+}
+
+func sum(t *testing.T, rec Record, s local.Store) [32]byte {
+	b, err := os.ReadFile(filepath.Join(s.Project, rec.Rel, "stages.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return sha256.Sum256(b)
+}
+
+// Expected from: part B N4b tests "ruling 2" (a runner that stopped beating -> `wait` returns at once with part_runner_stopped;
+// stages.jsonl unchanged by wait and status on running, stale, dead_end and done), "13.1, M1" (road led after the runner's last beat ->
+// part_led_continue, `run` refused naming `next`, no row, status names next), the `run` row, part C's "waiting request older than
+// 3 x HEARTBEAT_S -> `waiting`, no door (c), no row", and `--cap` 1..3600.
+func TestWaitStatusRunAreReadOnly(t *testing.T) {
+	s := fixture(t, "")
+	items, _ := rows.ReadAssignments(s.Package)
+	stale, _ := staged(t, s, "live", "launched", time.Hour, Row{"kind": "beat"})
+	fresh, _ := staged(t, s, "live", "launched", 0)
+	led, _ := staged(t, s, "live", "launched", time.Hour, Row{"kind": "road", "road": "led"})
+	dead, _ := staged(t, s, "live", "launched", 0, Row{"kind": "dead_end", "stage": "free_plan", "question": "Q?", "choices": []string{"retry", "stop"}})
+	done, _ := staged(t, s, "live", "launched", 0, Row{"kind": "done"})
+	// a `waiting` request older than 3 x HEARTBEAT_S with q1 open: wait and status show it, no door (c), no row; run names said
+	waiting, _ := staged(t, s, "live", "launched", time.Hour, Row{"kind": "waiting", "stage": "free_plan", "at": time.Now().Add(-time.Hour).UTC().Format(time.RFC3339Nano)})
+	os.MkdirAll(filepath.Join(waiting.Dir, "questions"), 0o755)
+	os.WriteFile(filepath.Join(waiting.Dir, "questions/1.json"), []byte(`{"id":1,"stage":"free_plan","blocks":"the route","text":"Which route?"}`), 0o600)
+	solo, _ := staged(t, s, "live", "solo", time.Hour)
+	odd, _ := staged(t, s, "live", "weird", time.Hour) // finding 10: an unknown road is not read as launched
+	for _, c := range []struct {
+		rec              Record
+		want, no, refuse string
+	}{
+		{stale, render(t, items, "part_runner_stopped", map[string]string{"task_id": stale.ID}), "", ""},
+		{fresh, "state: running", "factory free", "already running"},
+		{led, render(t, items, "part_led_continue", map[string]string{"task_id": led.ID}), "free run", "factory free next --task " + led.ID},
+		{dead, "Q?", "", "factory free resume --task " + dead.ID},
+		{done, "state: done", "", "factory free start"},
+		{waiting, "Which route?", "answers in", "question 1 is open: factory free said --task " + waiting.ID + " --question 1"},
+		{solo, render(t, items, "part_led_continue", map[string]string{"task_id": solo.ID}), "free run", "factory free next --task " + solo.ID},
+		{odd, `road "weird" is not known`, "free run", "factory free status --task " + odd.ID},
+	} {
+		before := sum(t, c.rec, s)
+		for _, verb := range [][]string{{"status", "--task", c.rec.ID}, {"wait", "--task", c.rec.ID, "--cap", "1"}} {
+			if out, err := say(t, s, verb...); err != nil || !strings.Contains(out, c.want) || c.no != "" && strings.Contains(out, c.no) {
+				t.Errorf("%v: %v\n%s\nwant %q", verb, err, out, c.want)
+			}
+		}
+		if c.refuse != "" {
+			if _, err := say(t, s, "run", "--task", c.rec.ID); err == nil || !strings.Contains(err.Error(), c.refuse) {
+				t.Errorf("run on %s: %v", c.want, err)
+			}
+		}
+		if sum(t, c.rec, s) != before {
+			t.Errorf("stages.jsonl changed for %q", c.want)
+		}
+	}
+	// resume on running, and on a dead end of an unknown road (re-review R2: it claimed and spawned as if launched)
+	oddEnd, _ := staged(t, s, "live", "weird", 0, Row{"kind": "debt", "line": "checking: a gap"}, Row{"kind": "dead_end", "choices": []string{"retry", "without", "stop"}})
+	for i, rec := range []Record{fresh, oddEnd, oddEnd} {
+		before, choice := sum(t, rec, s), []string{"retry", "retry", "without"}[i]
+		if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", choice); err == nil || !strings.Contains(err.Error(), "factory free status --task "+rec.ID) || sum(t, rec, s) != before {
+			t.Errorf("resume --choice %s on %s: %v", choice, rec.ID, err)
+		}
+	}
+	// re-review R7: stop reads no road, so it stays the way out of a dead end on an unknown road (part B N4b edges: every state has a way out)
+	if out, err := say(t, s, "resume", "--task", oddEnd.ID, "--choice", "stop"); err != nil || !strings.Contains(out, "state: stopped") || !strings.Contains(out, "debt: checking: a gap") {
+		t.Errorf("stop on an unknown road: %v\n%s", err, out)
+	}
+	for _, cap := range []string{"0", "3601", "x"} {
+		if _, err := say(t, s, "wait", "--task", fresh.ID, "--cap", cap); err == nil {
+			t.Errorf("--cap %s accepted", cap)
+		}
+	}
+}
+
+// Expected from: part B N4b tests "N1, lost-session site and N3 (b)" and "13.4, M4": `run` over a stale runner whose last stage_start has
+// no gate row -> one `running` row, that stage relaunched fresh (one death counted), done; the runner stopped again inside that relaunch
+// -> a dead end with part_why_lost, no launch; an unreadable questions/1.json is named in its why, never a refusal (re-review N1).
+func TestTakeoverRelaunchesTheStageInFlight(t *testing.T) {
+	s, logFile := host(t, "happy")
+	rec, _ := staged(t, s, "live", "launched", time.Hour, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
+	if out, err := say(t, s, "run", "--task", rec.ID); err != nil || !strings.Contains(out, "factory free wait") {
+		t.Fatalf("run: %v %s", err, out)
+	}
+	rs := settled(t, s, rec)
+	if kindOf(rs[len(rs)-1]) != "done" || count(rs, "running") != 2 || count(rs, "dead") != 1 || launches(logFile)[0]["attempt"] != "free_plan/0/2" {
+		t.Errorf("takeover: %v", kinds(rs))
+	}
+	big := strings.Repeat("x", maxRecord+1) // re-review 2 R1: a file over the bound is named, the way the JSON error names it
+	for mode, end := range map[string]string{"live": "dead_end", "comparison": "stopped"} {
+		s, logFile = host(t, "happy")
+		rec, _ = staged(t, s, mode, "launched", time.Hour, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1}, Row{"kind": "dead", "stage": "free_plan", "group": 0}, Row{"kind": "claim"}, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 2})
+		os.MkdirAll(filepath.Join(rec.Dir, "questions"), 0o755) // N1: an unreadable questions/ still ends in the dead end, the way out
+		file := map[string]string{"live": "questions/1.json", "comparison": "questions/1.answer.md"}[mode]
+		os.WriteFile(filepath.Join(rec.Dir, "questions/1.json"), []byte(`{"stage":"free_plan","text":"q"}`), 0o600)
+		os.WriteFile(filepath.Join(rec.Dir, file), []byte(big), 0o600)
+		if _, err := say(t, s, "run", "--task", rec.ID); err != nil {
+			t.Fatal(err)
+		}
+		items, _ := rows.ReadAssignments(s.Package)
+		rs = settled(t, s, rec)
+		why := render(t, items, "part_why_lost", nil) + "; open questions: cannot be read (free: " + rec.Rel + "/" + file + " is larger than 1 MiB)"
+		if _, err := os.Stat(logFile); kindOf(rs[len(rs)-1]) != end || !strings.HasPrefix(str(rs[len(rs)-1]["why"]), why) || err == nil || count(rs, "dead_end") != btoi(end == "dead_end") {
+			t.Errorf("lost again, %s: %v", mode, kinds(rs))
+		}
+	}
+	// re-review 3 F1: a stages.jsonl over the bound is a read error named by file, never "no request here"
+	s, _ = host(t, "happy")
+	rec, _ = staged(t, s, "live", "launched", time.Hour)
+	os.WriteFile(filepath.Join(rec.Dir, "stages.jsonl"), []byte(big), 0o600)
+	if _, err := say(t, s, "run", "--task", rec.ID); err == nil || strings.Contains(err.Error(), "no request") || !strings.Contains(err.Error(), rec.Rel+"/stages.jsonl") {
+		t.Errorf("a stages.jsonl over the bound: %v", err)
+	}
+}
+
+// Expected from: work-list L-486LOQ and re-review 3 D2: the dead end of a lost runner names <record>/runner.log and its last nonblank line
+// (a said refusal, S1 in feed.go writeSaid), read from the last 4096 bytes and cut at 300 characters; no log -> the no-log form.
+func TestLostRunnerDeadEndNamesItsLastWords(t *testing.T) {
+	refusal := fmt.Sprintf("free: checks/1.said.md would pass %d bytes in all; write the reply in fewer words", maxRecord)
+	for _, c := range []struct{ log, want string }{
+		{strings.Repeat("old\n", 2000) + refusal + "\n\n", refusal},
+		{"first\n" + strings.Repeat("y", 400) + "\n", strings.Repeat("y", 300) + "..."},
+		{"", ""},
+	} {
+		s, _ := host(t, "happy")
+		rec, _ := staged(t, s, "live", "launched", time.Hour, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1}, Row{"kind": "dead", "stage": "free_plan", "group": 0}, Row{"kind": "claim"}, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 2})
+		if c.log != "" {
+			os.WriteFile(filepath.Join(rec.Dir, "runner.log"), []byte(c.log), 0o600)
+		}
+		if _, err := say(t, s, "run", "--task", rec.ID); err != nil {
+			t.Fatal(err)
+		}
+		items, _ := rows.ReadAssignments(s.Package)
+		rs := settled(t, s, rec)
+		want := render(t, items, "part_why_lost_nolog", map[string]string{"file": rec.Rel + "/runner.log"})
+		if c.want != "" {
+			want = render(t, items, "part_why_lost_log", map[string]string{"file": rec.Rel + "/runner.log", "line": c.want})
+		}
+		if why := str(rs[len(rs)-1]["why"]); kindOf(rs[len(rs)-1]) != "dead_end" || !strings.Contains(why, want) {
+			t.Errorf("log %.20q: why %q, want it to hold %q", c.log, why, want)
+		}
+	}
+}
+
+// Lead review of e1592d5c: the line is redacted whole before the cut. Called directly: the spawned runner builds its own store, so the
+// fixture's redaction (sk-SECRET1) cannot reach it through `run`.
+func TestRunnerWordsRedactBeforeTheCut(t *testing.T) {
+	s, _ := host(t, "happy")
+	rec, _ := staged(t, s, "live", "launched", time.Hour)
+	os.WriteFile(filepath.Join(rec.Dir, "runner.log"), []byte(strings.Repeat("z", 295)+"sk-SECRET1"+strings.Repeat("z", 100)+"\n"), 0o600)
+	items, _ := rows.ReadAssignments(s.Package)
+	got, err := (&runner{s: s, rec: rec, items: items}).runnerWords()
+	if err != nil || strings.Contains(got, "sk-SEC") || !strings.HasSuffix(got, strings.Repeat("z", 295)+"[reda...") {
+		t.Errorf("%v: %q", err, got)
+	}
+}
+
+// Expected from: part B N4b tests "checker dying after page 2 of 3 -> fresh from page 1, the two dead replies in .dead.said.md, FINAL
+// carries the live attempt's only", and "13.5, M5": road led, a dead end -> `resume --choice retry` appends one `resumed` row and no
+// `running` row, wait prints part_led_continue and no question, a second resume is refused naming status.
+func TestCheckerRestartAndLedResume(t *testing.T) {
+	s, logFile := host(t, "pages3")
+	rec, rs := drive(t, s, "live")
+	head := func(file string) int {
+		b, _ := os.ReadFile(filepath.Join(rec.Dir, file))
+		return strings.Count(string(b), "page ")
+	}
+	if kindOf(rs[len(rs)-1]) != "done" || head("checks/1.dead.said.md") != 2 || head("checks/1.said.md") != 3 || len(launches(logFile)) != 9 {
+		t.Errorf("restart: %v dead %d live %d launches %d", kinds(rs), head("checks/1.dead.said.md"), head("checks/1.said.md"), len(launches(logFile)))
+	}
+	s, _ = host(t, "die")
+	deadScript(t, "free_check", 2)
+	rec, _ = drive(t, s, "live")
+	appendRow(s, rec, Row{"kind": "road", "road": "led"}, "")
+	if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "retry"); err != nil {
+		t.Fatal(err)
+	}
+	rs, _ = readRows(s, rec)
+	out, _ := say(t, s, "wait", "--task", rec.ID, "--cap", "1")
+	again, _ := say(t, s, "status", "--task", rec.ID)
+	second, err := say(t, s, "resume", "--task", rec.ID, "--choice", "retry")
+	if kindOf(rs[len(rs)-1]) != "resumed" || count(rs, "running") != 1 || strings.Contains(out+again, "Answer:") || !strings.Contains(out, "factory free next") || err == nil || !strings.Contains(err.Error(), "factory free status") || second != "" {
+		t.Errorf("led resume: %v %q %q %v %q", kinds(rs), out, again, err, second)
+	}
+}
+
+// Expected from: part B N4b test "NS's rows ... both in wait's end print, no row text of the refused one", P-NS1 (save_note rows with their
+// reason), part C's "knowledge handed: <n> of <m> rows" with the dropped ids and no line for an empty store, and P-NS5: a takeover after the
+// savers ran and before `done` writes no second collect path line.
+func TestEndPrintAndSaversRunOnce(t *testing.T) {
+	s, _ := host(t, "happy")
+	rec, rs := drive(t, s, "live")
+	// R3: the store was empty at the briefs and this request wrote its one row -> no handed line (part C: none for an empty store)
+	added(t, s, "written by this request")
+	appendRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-1"}, "")
+	appendRow(s, rec, Row{"kind": "save_note", "what": "path", "reason": "a gap was unknown"}, "")
+	os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"answer":"out/answer.md","questions_open":["is the account allowed?"]}`), 0o600)
+	out, _ := say(t, s, "status", "--task", rec.ID)
+	if !strings.Contains(out, "question open: is the account allowed?") || !strings.Contains(out, "knowledge not written: ") || !strings.Contains(out, "knowledge written: KN-1") || !strings.Contains(out, "not saved (path): a gap was unknown") || !strings.Contains(out, "answer: ") || strings.Contains(out, "knowledge handed") || !strings.Contains(out, "spend: 1.3") {
+		t.Errorf("end print:\n%s", out)
+	}
+	paths := func() int { f, _ := filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*")); return len(f) }
+	lines := paths()
+	rows := strings.Split(strings.TrimSpace(readText(t, rec)), "\n") // a takeover claim over the request, the `done` row gone
+	os.WriteFile(filepath.Join(rec.Dir, "stages.jsonl"), []byte(strings.Join(slices.DeleteFunc(rows, func(l string) bool { return strings.Contains(l, `"kind":"done"`) }), "\n")+"\n"), 0o600)
+	id, _ := claim(s, rec, "running", nil, Row{})
+	if err := runStages(s, rec.ID, id); err != nil {
+		t.Fatal(err)
+	}
+	if rs, _ = readRows(s, rec); kindOf(rs[len(rs)-1]) != "done" || lines == 0 || paths() != lines || count(rs, "saved") != 1 {
+		t.Errorf("takeover after the savers: %v, path lines %d then %d", kinds(rs), lines, paths())
+	}
+	s, _ = host(t, "happy")
+	added(t, s, "the login page is slow")
+	patched(t, "happy", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"risks\":`)
+	rec, _ = drive(t, s, "live")
+	added(t, s, "written by this request")
+	appendRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-2"}, "") // finding 3: its own saved row was not handed
+	if out, _ = say(t, s, "status", "--task", rec.ID); !strings.Contains(out, "knowledge handed: 0 of 1 rows; dropped: KN-999\n") {
+		t.Errorf("handed line:\n%s", out)
+	}
+}
+
+// added puts one person row into the knowledge store; a refused add fails here (re-review R8: an empty store passed the handed rows).
+func added(t *testing.T, s local.Store, text string) {
+	t.Helper()
+	if err := knowledge.Run(s, []string{"add", "--text", text, "--source", "person"}, &strings.Builder{}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func readText(t *testing.T, rec Record) string {
+	b, err := os.ReadFile(filepath.Join(rec.Dir, "stages.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// Expected from: part B N4b "N1, gate-return site" and M8 (13.8): a gate return that dies is one death (relaunched, then a dead
+// end that names the form problem, never part_why_died after one death); two deaths -> part_why_died; a `retry` whose
+// return dies -> part_why_retry. // Finding 11: a takeover after T1's gate row and before the doubt saver runs the saver once.
+func TestGateReturnDeathAndDoubt(t *testing.T) {
+	bad := func(times int) {
+		script := `{"stages":{"free_plan":[{"op":"read"},{"op":"die","after":1,"times":` + fmt.Sprint(times) + `},{"op":"write","to":"%TASK%/plan.json","text":"{\"goal\":\"g\",\"route\":\"work_checked\",\"route_why\":\"w\",\"actions\":[{\"id\":\"a\",\"pages\":[\"levels\"]}],\"risks\":[\"r\"],\"checks\":[{\"pages\":[\"levels\"]},{\"pages\":[\"levels\"]},{\"pages\":[\"levels\"]}],\"executor_pages\":[\"report\"]}"},{"op":"result","reply":"p","session":"s-plan","cost":0.1,"ms":5}]}}`
+		f := filepath.Join(t.TempDir(), "bad.json")
+		os.WriteFile(f, []byte(script), 0o600)
+		t.Setenv("FREE_STUB", f)
+	}
+	s, logFile := host(t, "happy")
+	items, _ := rows.ReadAssignments(s.Package)
+	died, retry := render(t, items, "part_why_died", nil), render(t, items, "part_why_retry", nil)
+	bad(1)
+	_, rs := drive(t, s, "live")
+	if last := rs[len(rs)-1]; kindOf(last) != "dead_end" || count(rs, "dead") != 1 || !strings.HasPrefix(str(last["why"]), "its plan still failed the form check after one return: ") || len(launches(logFile)) != 4 {
+		t.Errorf("one return death: %v %v launches %d", kinds(rs), last["why"], len(launches(logFile)))
+	}
+	s, _ = host(t, "happy")
+	bad(2)
+	if _, rs = drive(t, s, "live"); count(rs, "dead") != 2 || rs[len(rs)-1]["why"] != died {
+		t.Errorf("two return deaths: %v %v", kinds(rs), rs[len(rs)-1]["why"])
+	}
+	s, _ = host(t, "happy")
+	bad(1)
+	rec, _ := staged(t, s, "live", "launched", 0, Row{"kind": "dead_end", "stage": "free_plan", "question": "Q?", "choices": []string{"retry", "stop"}})
+	if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "retry"); err != nil {
+		t.Fatal(err)
+	}
+	if rs = settled(t, s, rec); rs[len(rs)-1]["why"] != retry || count(rs, "dead") != 1 {
+		t.Errorf("retry whose return dies: %v %v", kinds(rs), rs[len(rs)-1]["why"])
+	}
+	s, _ = host(t, "happy")
+	rec, rs = drive(t, s, "live")
+	keep := strings.Split(strings.TrimSpace(readText(t, rec)), "\n")[:slices.IndexFunc(rs, func(r Row) bool { return kindOf(r) == "gate" })+1]
+	os.WriteFile(filepath.Join(rec.Dir, "stages.jsonl"), []byte(strings.Join(keep, "\n")+"\n"), 0o600)
+	files, _ := filepath.Glob(filepath.Join(s.Work, "collect", "doubt", "*.json"))
+	for _, f := range files {
+		os.Remove(f)
+	}
+	id, _ := claim(s, rec, "running", nil, Row{})
+	if err := runStages(s, rec.ID, id); err != nil {
+		t.Fatal(err)
+	}
+	rs, _ = readRows(s, rec)
+	if again, _ := filepath.Glob(filepath.Join(s.Work, "collect", "doubt", "*.json")); len(again) != 1 || count(rs, "doubted") != 1 {
+		t.Errorf("doubt after a takeover: %d files, %v", len(again), kinds(rs))
+	}
+}

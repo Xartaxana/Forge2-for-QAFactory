@@ -224,7 +224,7 @@ func TestRefileLaunchFields(t *testing.T) {
 func TestOpenTicketsStories(t *testing.T) {
 	s := store(t)
 	seed(t, s, "A")
-	for _, n := range []string{"A", "S1", "S2", "S3"} {
+	for _, n := range []string{"A", "S1", "S3"} {
 		if err := os.MkdirAll(filepath.Join(s.Work, "stories", n), 0o700); err != nil {
 			t.Fatal(err)
 		}
@@ -246,22 +246,20 @@ func TestOpenTicketsStories(t *testing.T) {
 	if got := list(); !strings.Contains(got, "S1=unknown;") || !strings.Contains(got, "A=;") {
 		t.Fatal(got)
 	}
-	s.TicketDetails = func(_ local.Store, n string) (string, string, error) {
+	s.TicketDetails = func(_ local.Store, n string) (string, error) {
 		switch n {
 		case "S1":
-			return "goal one", "x", nil
-		case "S2":
-			return "", "none", nil
+			return "goal one", nil
 		case "S3":
-			return "", "", os.ErrNotExist
+			return "", os.ErrNotExist
 		}
-		return "filed goal", "x", nil
+		return "filed goal", nil
 	}
 	got := list()
-	if !strings.Contains(got, "S1=goal one;") || !strings.Contains(got, "A=filed goal;") || strings.Contains(got, "S2") || strings.Contains(got, "S3") {
+	if !strings.Contains(got, "S1=goal one;") || !strings.Contains(got, "A=filed goal;") || strings.Contains(got, "S3") {
 		t.Fatal(got)
 	}
-	s.TicketDetails = func(local.Store, string) (string, string, error) { return "", "x", os.ErrNotExist }
+	s.TicketDetails = func(local.Store, string) (string, error) { return "", os.ErrNotExist }
 	if got := list(); !strings.Contains(got, "A=;") {
 		t.Fatal(got)
 	}
@@ -331,6 +329,45 @@ func mustStart(t *testing.T, s local.Store, ticket string) Request {
 	return r
 }
 
+// reqOf reads a request as the listing does: the journal's valid events, folded.
+func reqOf(t *testing.T, s local.Store, id string) (Request, bool) {
+	t.Helper()
+	events, err := read(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return current(events, id)
+}
+
+// Expected from: review t-10387LOQ F5 and P-NS2: the closing form with no path file is the answer route's alone, so a
+// forged path_end with an empty file and the request "none" is refused on read, while the real one is kept.
+func TestForgedEmptyPathEndRefused(t *testing.T) {
+	s := store(t)
+	r := mustStart(t, s, "")
+	for i, request := range []string{"none", r.ID} {
+		b, err := json.Marshal(event{Kind: "path_end", At: now(), Session: "s", End: fmt.Sprintf("e-0000000%d", i), Request: request})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = s.Append(journalPath, append(b, '\n')); err != nil {
+			t.Fatal(err)
+		}
+	}
+	events, err := read(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ends []string
+	for _, e := range events {
+		if e.Kind == "path_end" {
+			ends = append(ends, e.Request)
+		}
+	}
+	if len(ends) != 1 || ends[0] != r.ID {
+		t.Errorf("path_end rows read: %v (want only %s)", ends, r.ID)
+	}
+}
+
 func TestStartRefileAndPath(t *testing.T) {
 	s := store(t)
 	r := mustStart(t, s, "")
@@ -338,9 +375,8 @@ func TestStartRefileAndPath(t *testing.T) {
 		t.Fatal(r)
 	}
 	command(t, s, "refile", "--request", r.ID, "--to", "PROJ-4", "--about", "login")
-	got, err := ReadRequest(s, r.ID)
-	if err != nil || got.Ticket != "PROJ-4" {
-		t.Fatalf("%+v %v", got, err)
+	if got, ok := reqOf(t, s, r.ID); !ok || got.Ticket != "PROJ-4" {
+		t.Fatalf("%+v %v", got, ok)
 	}
 	before, err := s.Read(journalPath)
 	if err != nil {
@@ -351,7 +387,7 @@ func TestStartRefileAndPath(t *testing.T) {
 	if err != nil || !bytes.Equal(before, after) {
 		t.Fatalf("no-op changed journal: %v", err)
 	}
-	end, err := PathEnd(s, "proj-4", "collect/paths/x.json")
+	end, err := PathEnd(s, "proj-4", "collect/paths/x.json", "")
 	if err != nil || !strings.HasPrefix(end, "e-") {
 		t.Fatalf("%s %v", end, err)
 	}
@@ -362,7 +398,7 @@ func TestStartRefileAndPath(t *testing.T) {
 	if events[len(events)-1].Request != r.ID {
 		t.Fatal(events)
 	}
-	_, err = PathEnd(s, "", "p")
+	_, err = PathEnd(s, "", "p", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -371,7 +407,7 @@ func TestStartRefileAndPath(t *testing.T) {
 		t.Fatalf("%v %v", events, err)
 	}
 	command(t, s, "refile", "--request", r.ID, "--to", "LOCAL-12")
-	if got = mustStart(t, s, ""); got.Ticket != "LOCAL-13" {
+	if got := mustStart(t, s, ""); got.Ticket != "LOCAL-13" {
 		t.Fatal(got)
 	}
 	tickets, err := OpenTickets(s)
@@ -429,9 +465,9 @@ func TestConcurrentNumbersAndReservation(t *testing.T) {
 			last = e.Ticket
 		}
 	}
-	current, err := ReadRequest(s, r.ID)
-	if err != nil || len(seen) != count+1 || current.Ticket != last {
-		t.Fatal(current, last, err)
+	now, ok := reqOf(t, s, r.ID)
+	if !ok || len(seen) != count+1 || now.Ticket != last {
+		t.Fatal(now, last, ok)
 	}
 	mustStart(t, s, "local-00018446744073709551616")
 	if next := mustStart(t, s, ""); next.Ticket != "LOCAL-18446744073709551617" {
@@ -512,7 +548,7 @@ func TestSessionAndValidation(t *testing.T) {
 	if first.ID == second.ID {
 		t.Fatal("duplicate")
 	}
-	_, err := PathEnd(s, "", "x")
+	_, err := PathEnd(s, "", "x", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -522,13 +558,20 @@ func TestSessionAndValidation(t *testing.T) {
 	}
 	s.Session = ""
 	r := mustStart(t, s, "")
-	_, err = PathEnd(s, "", "x")
+	_, err = PathEnd(s, "", "x", r.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	events, err = read(s)
 	if err != nil || events[len(events)-1].Request != "unknown: no session id" {
 		t.Fatal(events, err)
+	}
+	// Re-review t-10387LOQ F11: a printed session ignores the caller's request id; the file form above writes the
+	// printed row, and the closing form writes nothing and returns nil.
+	before, _ := s.Read(journalPath)
+	end, err := PathEnd(s, "", "", r.ID)
+	if after, _ := s.Read(journalPath); err != nil || end != "" || !bytes.Equal(before, after) {
+		t.Fatal("printed closing form:", end, err)
 	}
 	var b bytes.Buffer
 	if err = Run(s, []string{"tickets", "--ticket", r.Ticket}, &b); err != nil || !strings.Contains(b.String(), "unknown") {
@@ -538,9 +581,6 @@ func TestSessionAndValidation(t *testing.T) {
 		if _, err = Start(s, id); err == nil {
 			t.Fatalf("accepted %q", id)
 		}
-	}
-	if _, err = ReadRequest(s, "missing"); err == nil {
-		t.Fatal("missing request accepted")
 	}
 	var usage interface{ ExitCode() int }
 	if err = Run(s, []string{"refile", "--request", r.ID}, &b); !errors.As(err, &usage) || usage.ExitCode() != 2 {
@@ -553,7 +593,7 @@ func TestSessionAndValidation(t *testing.T) {
 	if _, err = Start(s, ""); err == nil {
 		t.Fatal("launch accepted")
 	}
-	if _, err = PathEnd(s, "", "x"); err != nil {
+	if _, err = PathEnd(s, "", "x", ""); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -621,7 +661,7 @@ func TestCommandsAndSafety(t *testing.T) {
 			t.Fatalf("accepted %v", args)
 		}
 	}
-	if _, err := PathEnd(s, "../x", "p"); err != nil {
+	if _, err := PathEnd(s, "../x", "p", ""); err != nil {
 		t.Fatal(err)
 	}
 	ev, err := read(s)
@@ -635,7 +675,7 @@ func TestCommandsAndSafety(t *testing.T) {
 	if err = Run(s, []string{"refile", "--request", r.ID, "--about", "secret"}, &out); err == nil {
 		t.Fatal("secret about accepted")
 	}
-	if _, err = PathEnd(s, "", "secret"); err == nil {
+	if _, err = PathEnd(s, "", "secret", ""); err == nil {
 		t.Fatal("secret path accepted")
 	}
 }
@@ -682,7 +722,7 @@ func TestInvalidWriterIdentity(t *testing.T) {
 		if _, err := Start(s, ""); err == nil {
 			t.Errorf("accepted session %q", bad)
 		}
-		if _, err := PathEnd(s, "", "path"); err == nil {
+		if _, err := PathEnd(s, "", "path", ""); err == nil {
 			t.Error("accepted invalid end session")
 		}
 		if _, err := refile(s, valid.ID, "X", "", true, false); err == nil {
@@ -690,7 +730,7 @@ func TestInvalidWriterIdentity(t *testing.T) {
 		}
 	}
 	s.Session = "s"
-	if _, err := PathEnd(s, "", "path\n"); err == nil {
+	if _, err := PathEnd(s, "", "path\n", ""); err == nil {
 		t.Error("accepted control in path")
 	}
 	data, err := s.Read(journalPath)
@@ -720,11 +760,11 @@ func TestUntrustedJournalCannotLeak(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	r, err := ReadRequest(s, valid.ID)
-	if err != nil || r.Ticket != "SAFE-1" {
-		t.Fatal(r, err)
+	var err error
+	if r, ok := reqOf(t, s, valid.ID); !ok || r.Ticket != "SAFE-1" {
+		t.Fatal(r, ok)
 	}
-	if _, err = ReadRequest(s, "fake\ninjected"); err == nil {
+	if _, ok := reqOf(t, s, "fake\ninjected"); ok {
 		t.Fatal("forged request accepted")
 	}
 	for _, args := range [][]string{{"tickets"}, {"tickets", "--ticket", "SAFE-1"}, {"refile", "--request", valid.ID, "--about", "safe"}} {
@@ -763,7 +803,7 @@ func TestPathEndReservesStory(t *testing.T) {
 	s := store(t)
 	s.Session = ""
 	for _, story := range []string{"LOCAL-1", "local-007", "", "LOCAL-99/bad"} {
-		if _, err := PathEnd(s, story, "collect/paths/check.json"); err != nil {
+		if _, err := PathEnd(s, story, "collect/paths/check.json", ""); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -790,9 +830,9 @@ func TestRefileProvenance(t *testing.T) {
 	req := mustStart(t, s, "")
 	readBack := func(ticket, by string) {
 		t.Helper()
-		got, err := ReadRequest(s, req.ID)
-		if err != nil || got.Ticket != ticket || got.TicketBy != by {
-			t.Errorf("expected %s (%s), got %+v %v", ticket, by, got, err)
+		got, ok := reqOf(t, s, req.ID)
+		if !ok || got.Ticket != ticket || got.TicketBy != by {
+			t.Errorf("expected %s (%s), got %+v %v", ticket, by, got, ok)
 		}
 	}
 	command(t, s, "refile", "--request", req.ID, "--about", "login")
@@ -807,25 +847,75 @@ func TestRefileProvenance(t *testing.T) {
 // establish a task. A request still owns its ticket when the story is lost.
 func TestTicketDetailsFallback(t *testing.T) {
 	s := store(t)
-	for _, id := range []string{"MISSING", "PROJ-4", "DETACHED", "PROJ-3"} {
+	for _, id := range []string{"MISSING", "PROJ-4", "PROJ-3"} {
 		if err := os.MkdirAll(filepath.Join(s.Work, "stories", id), 0700); err != nil {
 			t.Fatal(err)
 		}
 	}
 	r := mustStart(t, s, "PROJ-4")
 	command(t, s, "refile", "--request", r.ID, "--about", "safe words")
-	s.TicketDetails = func(_ local.Store, id string) (string, string, error) {
+	s.TicketDetails = func(_ local.Store, id string) (string, error) {
 		switch id {
 		case "PROJ-3":
-			return "recorded goal", "story", nil
-		case "DETACHED":
-			return "not filed", "none", nil
+			return "recorded goal", nil
 		default:
-			return "corrupted", "", errors.New("bad record")
+			return "corrupted", errors.New("bad record")
 		}
 	}
 	got, err := OpenTickets(s)
 	if err != nil || len(got) != 2 || got[0].ID != "PROJ-4" || got[0].About != "safe words" || got[1] != (Ticket{ID: "PROJ-3", Date: "unknown", About: "recorded goal"}) {
 		t.Fatal(got, err)
+	}
+}
+
+// Expected from card NJ tests: a resumed session reports a running total (largest wins),
+// separate sessions add, an unknown session says so with the known count, a secret in stage is refused.
+func TestStageSessionSpend(t *testing.T) {
+	const req = "r-ab123456"
+	add := func(s local.Store, sess, cost string) {
+		t.Helper()
+		if err := StageSession(s, req, "plan", sess, cost, 1.5); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, c := range []struct {
+		name, want string
+		costs      [][2]string
+	}{
+		{"resumed", "0.9", [][2]string{{"a", "0.3"}, {"a", "0.6"}, {"a", "0.9"}}},
+		{"two", "1.3", [][2]string{{"a", "0.9"}, {"b", "0.4"}}},
+		{"unknown", "unknown (1 of 2 known)", [][2]string{{"a", "0.9"}, {"b", "unknown"}}},
+		{"none", "unknown", nil},
+	} {
+		s := store(t)
+		for _, x := range c.costs {
+			add(s, x[0], x[1])
+		}
+		if got, err := Spend(s, req); err != nil || got != c.want {
+			t.Fatalf("%s: %q %v", c.name, got, err)
+		}
+	}
+	s := store(t)
+	s.Redact = func(v string) string { return strings.ReplaceAll(v, "secret-token", "<secret>") }
+	if err := StageSession(s, req, "secret-token", "a", "0.1", 1); err == nil {
+		t.Fatal("secret in stage accepted")
+	}
+	for _, bad := range []string{"1/2", "1e3", "-1", ""} {
+		if err := StageSession(s, req, "plan", "a", bad, 1); err == nil {
+			t.Fatalf("cost %q accepted", bad)
+		}
+	}
+	// old kinds read back byte-identical: no new key appears in their lines
+	mustStart(t, s, "X")
+	if text := journalText(t, s); strings.Contains(text, "stage") || strings.Contains(text, "cost") {
+		t.Fatal(text)
+	}
+	// a broken line is skipped, the rest still adds up
+	add(s, "a", "0.5")
+	if err := s.Append(journalPath, []byte("not json\n")); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := Spend(s, req); got != "0.5" {
+		t.Fatal(got)
 	}
 }

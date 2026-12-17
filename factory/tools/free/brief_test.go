@@ -1,0 +1,275 @@
+// card: C3-2, A27
+
+package free
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"factory/tools/local"
+	"factory/tools/rows"
+)
+
+// stages are the shipped free rows by id.
+func stageOf(t *testing.T, id string) rows.FreeStage {
+	for _, st := range shipped(t) {
+		if st.ID == id {
+			return st
+		}
+	}
+	t.Fatal(id)
+	return rows.FreeStage{}
+}
+
+// sealed copies rows/testdata/briefs/record over a fresh record and reads the plan there.
+func sealed(t *testing.T, s local.Store) (Record, *Plan) {
+	t.Helper()
+	rec, err := Open(s, Request{ID: "t1", Text: "x"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := "../rows/testdata/briefs/record"
+	err = filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
+		rel, _ := filepath.Rel(src, p)
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := os.ReadFile(p)
+		if err == nil {
+			err = os.WriteFile(filepath.Join(rec.Dir, rel), b, 0o600)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, problem := readPlan(s.Project, rec.Dir)
+	if problem != "" {
+		t.Fatal(problem)
+	}
+	return rec, &plan
+}
+
+// Expected from: NB spec (the empty-store text of B-3: host_unproven, the untrusted line, ContextWithIDs of a9603e7 for an empty
+// store) -- the sha256 is of that text over the shipped data, built by hand from assignments.yaml and knowledge-keys.yaml.
+func TestEmptyStoreKnowledgeSlot(t *testing.T) {
+	const pin = "7857b2ad2023fe3eebc88405a10a5d283f54cf0c9aa5c63e086c7e6f57e3a408"
+	s := fixture(t, "")
+	rec, plan := sealed(t, s)
+	for _, id := range []string{"free_plan", "free_execute", "free_check", "free_final"} {
+		got, err := slotsFor(s, rec, stageOf(t, id), plan)
+		sum := sha256.Sum256([]byte(got["knowledge"]))
+		if err != nil || hex.EncodeToString(sum[:]) != pin {
+			t.Errorf("%s: %v\n%q", id, err, got["knowledge"])
+		}
+	}
+	old := proven
+	proven = func(local.Store) bool { return true }
+	defer func() { proven = old }()
+	got, _ := slotsFor(s, rec, stageOf(t, "free_execute"), plan)
+	if strings.Contains(got["knowledge"], "UNPROVEN") || !strings.HasPrefix(got["knowledge"], "Treat the following") {
+		t.Errorf("proven host: %q", got["knowledge"])
+	}
+}
+
+func slotsFor(s local.Store, rec Record, st rows.FreeStage, plan *Plan) (map[string]string, error) {
+	if st.ID == "free_check" {
+		return CheckSlots(s, rec, st, plan, 1)
+	}
+	return Slots(s, rec, st, plan)
+}
+
+// Expected from: R1's golden.json (the mock's fragments, `.task` the task slot): each fragment slot byte-equal.
+func TestFragmentSlotsEqualGolden(t *testing.T) {
+	var cases []struct{ Name, Want string }
+	raw, err := os.ReadFile("../rows/testdata/briefs/golden.json")
+	if err != nil || json.Unmarshal(raw, &cases) != nil {
+		t.Fatal(err)
+	}
+	s := fixture(t, "")
+	rec, plan := sealed(t, s)
+	want := func(name string) string {
+		for _, c := range cases {
+			if c.Name == name {
+				return strings.ReplaceAll(c.Want, ".task", rec.Rel)
+			}
+		}
+		t.Fatal(name)
+		return ""
+	}
+	eq := func(what, got, exp string) {
+		if got != exp {
+			t.Errorf("%s:\n got %q\nwant %q", what, got, exp)
+		}
+	}
+	exec, err := Slots(s, rec, stageOf(t, "free_execute"), plan)
+	eq("exec page", exec["page"], want("exec pages, planner named a page"))
+	plan.ExecutorPages = nil
+	bare, _ := Slots(s, rec, stageOf(t, "free_execute"), plan)
+	eq("exec page, none named", bare["page"], want("exec pages, none named"))
+	check2, err2 := CheckSlots(s, rec, stageOf(t, "free_check"), plan, 2)
+	eq("check page", check2["page"], want("feed_first"))
+	eq("results, earlier checker", check2["results"], "`out/`"+strings.TrimRight(want("earlier checker"), ","))
+	if err != nil || err2 != nil {
+		t.Fatal(err, err2)
+	}
+	bareWork, _ := os.ReadFile("../rows/testdata/briefs/record/work-bare.json")
+	if err := os.WriteFile(filepath.Join(rec.Dir, "work.json"), bareWork, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	check1, _ := CheckSlots(s, rec, stageOf(t, "free_check"), plan, 1)
+	eq("results fallback", check1["results"], strings.TrimRight(want("results fallback"), ","))
+	final, _ := Slots(s, rec, stageOf(t, "free_final"), plan)
+	eq("unmade", final["unmade"], want("unmade with said blocks"))
+	eq("checks", final["checks"], "`"+rec.Rel+"/checks/1.md`, `"+rec.Rel+"/checks/2.md`")
+	for _, k := range []string{"1", "2"} {
+		os.Remove(filepath.Join(rec.Dir, "checks", k+".said.md"))
+	}
+	final, _ = Slots(s, rec, stageOf(t, "free_final"), plan)
+	eq("unmade, no said blocks", final["unmade"], want("unmade without said blocks"))
+}
+
+// Expected from: part C NB tests (store [KN-1 note, KN-2 a key, KN-3 note], plan [KN-3] -> executor holds KN-3 whole, not KN-1,
+// the pointer with 3 -- a rights row cannot be stood in a file in this build: a person key is refused there, so NK's tests hold it; plan [] and no rights row -> part_knowledge_none; knowledge.md holds the three
+// with a secret redacted; the planner brief has part_checkers after the knowledge section and before "## Tested craft").
+func TestChosenKnowledgeSlots(t *testing.T) {
+	s := fixture(t, "")
+	history := `{"version":1,"events":[` +
+		`{"kind":"entry","seq":1,"entry":{"id":"KN-1","seq":1,"text":"alpha note","source":"found:x","by":"session","applies":"all","scope":"project"}},` +
+		`{"kind":"set","seq":2,"key":"commands.test","value":"make test","source":"found:x","by":"session"},` +
+		`{"kind":"entry","seq":3,"entry":{"id":"KN-3","seq":3,"text":"gamma sk-SECRET1","source":"found:x","by":"session","applies":"all","scope":"project"}}]}`
+	if err := os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte(history), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	rec, plan := sealed(t, s)
+	if b, _ := os.ReadFile(filepath.Join(rec.Dir, "knowledge.md")); !strings.Contains(string(b), "KN-1: alpha note") || !strings.Contains(string(b), "KN-2: commands.test") || !strings.Contains(string(b), "KN-3: gamma [redacted]") || strings.Contains(string(b), "SECRET") {
+		t.Errorf("knowledge.md %q", b)
+	}
+	plan.Knowledge = []string{"KN-3"}
+	exec, err := Slots(s, rec, stageOf(t, "free_execute"), plan)
+	k := exec["knowledge"]
+	if err != nil || !strings.Contains(k, "KN-3: gamma [redacted]") || strings.Contains(k, "alpha") || strings.Contains(k, "make test") || !strings.Contains(k, "(3 rows)") {
+		t.Errorf("%v\n%s", err, k)
+	}
+	plan.Knowledge = nil
+	none, _ := Slots(s, rec, stageOf(t, "free_execute"), plan)
+	if !strings.Contains(none["knowledge"], "- the planner named no row for this request") {
+		t.Errorf("%s", none["knowledge"])
+	}
+	planner, err := Slots(s, rec, stageOf(t, "free_plan"), nil)
+	if err != nil || !strings.Contains(planner["knowledge"], "- KN-1: alpha note (10 bytes)") || planner["knowledge_field"] == "" || !strings.Contains(planner["rules"], "Checkers on requirements") {
+		t.Errorf("%v %v", err, planner)
+	}
+}
+
+// Expected from: part C NB (the final brief holds the pointer, then "\n\n", then the index).
+func TestFinalIndex(t *testing.T) {
+	s := fixture(t, "")
+	history := `{"version":1,"events":[{"kind":"entry","seq":1,"entry":{"id":"KN-1","seq":1,"text":"alpha note","source":"found:x","by":"session","applies":"all","scope":"project"}}]}`
+	if err := os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte(history), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	rec, plan := sealed(t, s)
+	final, err := Slots(s, rec, stageOf(t, "free_final"), plan)
+	k := final["knowledge"]
+	if err != nil || !strings.Contains(k, "\n\nThis is an index") {
+		t.Errorf("%v\n%s", err, k)
+	}
+	exec, _ := Slots(s, rec, stageOf(t, "free_execute"), plan)
+	if strings.Contains(exec["knowledge"], "This is an index") {
+		t.Error("the index reached the executor")
+	}
+}
+
+// Expected from: F1 (a missing page refuses, as the executor's does), the dispatch edge (n outside the plan), ruling 1
+// (a checker's brief without its number), F8 (a broken knowledge.yaml prints "unavailable" and the work goes on).
+func TestSlotsRefusalsAndBrokenKnowledge(t *testing.T) {
+	s := fixture(t, "")
+	rec, plan := sealed(t, s)
+	check := stageOf(t, "free_check")
+	if _, err := Slots(s, rec, check, plan); err == nil || !strings.Contains(err.Error(), "needs its checker's number") {
+		t.Errorf("Slots made a checker's brief without a number: %v", err)
+	}
+	if _, err := CheckSlots(s, rec, check, plan, 3); err == nil || !strings.Contains(err.Error(), "the plan names 2") {
+		t.Errorf("checker 3 of 2: %v", err)
+	}
+	page := filepath.Join(rec.Dir, "pages", plan.Checks[0].Pages[0]+".md")
+	kept, _ := os.ReadFile(page)
+	if err := os.Remove(page); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := CheckSlots(s, rec, check, plan, 1); err == nil || !strings.Contains(err.Error(), "is missing") {
+		t.Errorf("a missing page: %v", err)
+	}
+	if err := os.WriteFile(page, kept, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte("{broken"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	rec2, err := Open(s, Request{ID: "t2", Text: "x"})
+	if err != nil {
+		t.Errorf("Open with a broken knowledge.yaml: %v", err)
+	}
+	exec, err := Slots(s, rec, stageOf(t, "free_execute"), plan)
+	if err != nil || !strings.Contains(exec["knowledge"], "project knowledge: unavailable -- ") {
+		t.Errorf("%v %q", err, exec["knowledge"])
+	}
+	// F11: repaired after Open, the store is read live but t2 holds no copy, so no brief names one.
+	history := `{"version":1,"events":[{"kind":"entry","seq":1,"entry":{"id":"KN-1","seq":1,"text":"alpha note","source":"found:x","by":"session","applies":"all","scope":"project"}}]}`
+	if err := os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte(history), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	plan.Knowledge = []string{"KN-1"}
+	for _, id := range []string{"free_plan", "free_execute", "free_final"} {
+		got, err := Slots(s, rec2, stageOf(t, id), plan)
+		if k := got["knowledge"]; err != nil || strings.Contains(k, "knowledge.md") || !strings.Contains(k, "no copy") || !strings.Contains(k, "KN-1") {
+			t.Errorf("%s: %v %q", id, err, k)
+		}
+	}
+	// F14: a copy that is no regular file is no copy, named; T11: a copy over the bound keeps the pointer.
+	rec3, err := Open(s, Request{ID: "t3", Text: "x"})
+	if err != nil || os.Mkdir(filepath.Join(rec2.Dir, "knowledge.md"), 0o700) != nil || os.WriteFile(filepath.Join(rec3.Dir, "knowledge.md"), make([]byte, maxRecord+1), 0o600) != nil {
+		t.Fatal(err)
+	}
+	if got, err := Slots(s, rec2, stageOf(t, "free_execute"), plan); err != nil || !strings.Contains(got["knowledge"], "KN-1") || !strings.Contains(got["knowledge"], rec2.Rel+"/knowledge.md") {
+		t.Errorf("a folder in place of the copy: %v %q", err, got["knowledge"])
+	}
+	if got, err := Slots(s, rec3, stageOf(t, "free_execute"), plan); err != nil || !strings.Contains(got["knowledge"], "(1 rows)") {
+		t.Errorf("a copy over the bound: %v %q", err, got["knowledge"])
+	}
+}
+
+// Expected from: R1 AR-1 (a stage id is data: a data-only rename of free_final in free-stages and assignments leaves
+// its brief makeable).
+func TestStageIDRenameInData(t *testing.T) {
+	s := fixture(t, "")
+	rec, plan := sealed(t, s)
+	pkg := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(pkg, "data"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	files, _ := os.ReadDir(filepath.Join(pkgRoot, "data"))
+	for _, f := range files {
+		if f.IsDir() {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(pkgRoot, "data", f.Name()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(pkg, "data", f.Name()), []byte(strings.ReplaceAll(string(b), "free_final", "free_end")), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.Package = pkg
+	if got, err := Slots(s, rec, rows.FreeStage{ID: "free_end"}, plan); err != nil || got["checks"] == "" {
+		t.Errorf("%v %v", err, got)
+	}
+}

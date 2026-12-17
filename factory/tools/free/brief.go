@@ -1,0 +1,378 @@
+// card: C3-2, A27
+
+package free
+
+import (
+	"cmp"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"maps"
+	"os"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+
+	hostadapter "factory/tools/host_adapter"
+	"factory/tools/knowledge"
+	"factory/tools/local"
+	"factory/tools/rows"
+)
+
+// proven is hostadapter.Proven under a name a test can replace: no receipt in
+// this build proves a host (AR-5), so the proven branch has no other way in.
+var proven = hostadapter.Proven
+
+// rowLine counts the index's live rows. remains: knowledge exports no reader of the live count (ContextWithIDs omits
+// key rows, Selected takes ids), so the text is counted; knowledge.go's index folds a row's line breaks (NS, P-NB1), so
+// a row is one line and a row text holding "\n- KN-9: x" is not counted twice.
+var rowLine = regexp.MustCompile(`(?m)^- \S+: `)
+
+// maker renders the part_ rows; the first failure is kept and read once.
+type maker struct {
+	items []rows.Assignment
+	err   error
+}
+
+func (m *maker) part(kind, stage string, slots map[string]string) string {
+	a, ok := rows.FindAssignment(m.items, kind, stage)
+	if !ok {
+		m.err = errors.Join(m.err, fmt.Errorf("brief: no %s row", kind))
+		return ""
+	}
+	out, err := rows.RenderBrief(a.Text, slots)
+	m.err = errors.Join(m.err, err)
+	return out
+}
+
+// first is a fragment's bare form: its first line (R1's convention).
+func first(text string) string { line, _, _ := strings.Cut(text, "\n"); return line }
+
+// role is a free stage's part, told by its place in the free table (data), never by its id:
+// the first row plans, a row with groups_max checks, the last answers, the rest do the work
+// (the same reading as NG's routeSets). A stage the table does not hold has no brief.
+type role int
+
+const (
+	rolePlanner role = iota
+	roleExecutor
+	roleChecker
+	roleFinal
+)
+
+// noNumber is Slots' n: a checker's brief is made through CheckSlots only.
+const noNumber = -1
+
+func roleOf(table []rows.FreeStage, id string) (role, bool) {
+	for i, st := range table {
+		switch {
+		case st.ID != id:
+		case i == 0:
+			return rolePlanner, true
+		case st.GroupsMax > 0:
+			return roleChecker, true
+		case i == len(table)-1:
+			return roleFinal, true
+		default:
+			return roleExecutor, true
+		}
+	}
+	return 0, false
+}
+
+// Slots fills every slot of a stage's brief row (B-16); plan is nil before T1.
+// A checker's brief is for one checker: use CheckSlots (the checker's number is
+// not in this signature).
+func Slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan) (map[string]string, error) {
+	return slots(s, rec, stage, plan, noNumber)
+}
+
+// CheckSlots is Slots for checker n (1-based) of the plan.
+func CheckSlots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (map[string]string, error) {
+	return slots(s, rec, stage, plan, n)
+}
+
+// fill is one brief in the making: the per-role fillers write into out.
+type fill struct {
+	*maker
+	s       local.Store
+	rec     Record
+	id      string
+	plan    *Plan
+	out     map[string]string
+	indexed bool
+}
+
+func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (map[string]string, error) {
+	items, err := rows.ReadAssignments(s.Package)
+	if err != nil {
+		return nil, err
+	}
+	table, err := freeTable(s)
+	if err != nil {
+		return nil, err
+	}
+	r, ok := roleOf(table, stage.ID)
+	switch {
+	case !ok:
+		return nil, fmt.Errorf("brief: %q is no free stage", stage.ID)
+	case r == roleChecker && n == noNumber:
+		return nil, errors.New("brief: a checker's brief needs its checker's number: CheckSlots")
+	case plan == nil && r != rolePlanner:
+		return nil, fmt.Errorf("brief: %s needs the plan", stage.ID)
+	}
+	request, found, err := rec.read(s, "request.md")
+	if err != nil || !found {
+		return nil, fmt.Errorf("brief: request.md of %s: %v", rec.Rel, cmpErr(err, "is missing"))
+	}
+	f := &fill{maker: &maker{items: items}, s: s, rec: rec, id: stage.ID, plan: plan}
+	know, indexed, err := f.knowledge(r)
+	if err != nil {
+		return nil, err
+	}
+	f.indexed = indexed
+	f.out = map[string]string{"request": request, "task": rec.Rel, "knowledge": know}
+	switch r {
+	case rolePlanner:
+		err = f.planner(table)
+	case roleExecutor:
+		err = f.executor()
+	case roleChecker:
+		err = f.checker(n)
+	case roleFinal:
+		err = f.final()
+	}
+	if err != nil {
+		return nil, err
+	}
+	if f.err != nil {
+		return nil, f.err
+	}
+	// every slot of the row filled and none left over, or the brief is wrong before an agent sees it.
+	row, found := rows.FindAssignment(items, "performer", stage.ID)
+	if !found {
+		return nil, fmt.Errorf("brief: no performer row for %s", stage.ID)
+	}
+	_, err = rows.RenderBrief(row.Text, f.out)
+	return f.out, err
+}
+
+// page is a craft page of the record; a missing one refuses (a brief never hands out an empty page).
+func (f *fill) page(pg string) (string, error) {
+	t, found, err := f.rec.read(f.s, "pages/"+pg+".md")
+	if err != nil || !found {
+		return "", fmt.Errorf("brief: page %s of %s: %v", pg, f.rec.Rel, cmpErr(err, "is missing"))
+	}
+	return t, nil
+}
+
+func (f *fill) planner(table []rows.FreeStage) error {
+	_, _, _, max := routeSets(table)
+	f.out["max"], f.out["pages"] = strconv.Itoa(max), strconv.Itoa(rows.MAX_PAGES)
+	f.out["rules"], f.out["knowledge_field"] = f.part("part_checkers", f.id, nil), ""
+	if f.indexed {
+		f.out["knowledge_field"] = f.part("part_knowledge_field", f.id, nil)
+	}
+	return nil
+}
+
+func (f *fill) executor() error {
+	var parts []string // the pages whole, each under its heading
+	for _, pg := range f.plan.ExecutorPages {
+		t, err := f.page(pg)
+		if err != nil {
+			return err
+		}
+		parts = append(parts, "### Page "+pg+"\n\n"+t)
+	}
+	f.out["minutes"] = strconv.Itoa(rows.STAGE_MINUTES)
+	f.out["page"] = f.part("part_exec_pages", f.id, map[string]string{"task": f.rec.Rel, "pages": strings.Join(parts, "\n\n")})
+	if len(parts) == 0 {
+		f.out["page"] = first(f.out["page"])
+	}
+	return nil
+}
+
+func (f *fill) checker(n int) error {
+	if n < 1 || n > len(f.plan.Checks) {
+		return fmt.Errorf("brief: checker %d, the plan names %d", n, len(f.plan.Checks))
+	}
+	group := f.plan.Checks[n-1].Pages
+	results := f.results()
+	for k := 1; k < n; k++ {
+		results += f.part("part_earlier", f.id, map[string]string{"task": f.rec.Rel, "id": strconv.Itoa(k)})
+	}
+	pg := ""
+	if len(group) > 0 {
+		t, err := f.page(group[0])
+		if err != nil {
+			return err
+		}
+		pg = f.part("feed_first", f.id, map[string]string{"of": strconv.Itoa(len(group)), "pg": group[0], "text": t})
+	}
+	f.out["id"], f.out["results"], f.out["page"] = strconv.Itoa(n), strings.TrimRight(results, ","), pg
+	return nil
+}
+
+func (f *fill) final() error {
+	var said, checks []string
+	for k := range f.plan.Checks {
+		checks = append(checks, fmt.Sprintf("`%s/checks/%d.md`", f.rec.Rel, k+1))
+		t, found, err := f.rec.read(f.s, fmt.Sprintf("checks/%d.said.md", k+1))
+		if err != nil {
+			return named(f.rec, fmt.Sprintf("checks/%d.said.md", k+1), err)
+		}
+		if found { // optional by design: a checker may say nothing
+			said = append(said, strings.TrimRight(t, "\n"))
+		}
+	}
+	rs, err := readRows(f.s, f.rec)
+	if err != nil {
+		return err
+	}
+	qs, err := questionsOf(f.s, f.rec, rs)
+	if err != nil {
+		return err
+	}
+	if len(qs) > 0 { // the questions the stages asked through `ask`, each with her words or why it was not answered
+		said = append(said, "### Questions asked through ask\n"+askedText(qs))
+	}
+	f.out["unmade"] = f.part("part_unmade", f.id, map[string]string{"said": strings.Join(said, "\n\n")})
+	if len(said) == 0 {
+		f.out["unmade"] = first(f.out["unmade"])
+	}
+	f.out["minutes"], f.out["checks"] = strconv.Itoa(rows.STAGE_MINUTES), strings.Join(checks, ", ")
+	if len(checks) == 0 {
+		f.out["checks"] = "none"
+	}
+	return nil
+}
+
+func cmpErr(err error, or string) any {
+	if err != nil {
+		return err
+	}
+	return or
+}
+
+func freeTable(s local.Store) ([]rows.FreeStage, error) {
+	r, err := os.OpenRoot(s.Package)
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	return rows.FreeStages(r)
+}
+
+// results is the mock's results_of: the top folders the executor's work.json
+// names its evidence in; none (or an unreadable file) -> part_results_fallback.
+func (f *fill) results() string {
+	var named []string
+	if b, err := f.s.ReadBounded(f.rec.name+"/work.json", maxRecord); err == nil {
+		var v any
+		_ = json.Unmarshal(b, &v)
+		for _, t := range evidenceTops(v) {
+			named = append(named, "`"+t+"`")
+		}
+	}
+	if len(named) == 0 {
+		return f.part("part_results_fallback", f.id, nil)
+	}
+	return strings.Join(named, ", ")
+}
+
+// evidenceTops are the sorted top folders ("out/") of the done items' evidence paths.
+func evidenceTops(v any) []string {
+	tops := map[string]bool{}
+	for _, d := range list(obj(v)["done"]) {
+		for _, e := range list(obj(d)["evidence"]) {
+			if top, _, ok := strings.Cut(strings.ReplaceAll(fmt.Sprint(e), "\\", "/"), "/"); ok && !strings.HasPrefix(top, ".") && top != "" {
+				tops[top+"/"] = true
+			}
+		}
+	}
+	return slices.Sorted(maps.Keys(tops))
+}
+
+// Unavailable is the one line that says the project knowledge cannot be read, with the reason (already redacted) and its
+// door in it: the knowledge slot and the executable's start warning print it, so one producer holds the words (P-NB2).
+func Unavailable(reason string) string { return "project knowledge: unavailable -- " + reason + "\n" }
+
+// knowledge is the knowledge slot: the free row's host_unproven while the host is
+// unproven, the untrusted line, then what the stage gets of the store (C NB). A store
+// that cannot be read is printed "unavailable" with its door and the work goes on, as
+// the free entry did (acting is never hindered, F8).
+func (f *fill) knowledge(r role) (text string, indexed bool, err error) {
+	row, err := freeRow(f.items)
+	if err != nil {
+		return "", false, err
+	}
+	prefix := row.Lines[rows.FreeLineUntrusted] + "\n"
+	if !proven(f.s) {
+		prefix = row.HostUnproven + "\n" + prefix
+	}
+	unavailable := func(err error) (string, bool, error) {
+		return prefix + Unavailable(f.s.RedactText(err.Error())), false, nil
+	}
+	idx, err := knowledge.Index(f.s)
+	if err != nil {
+		return unavailable(err)
+	}
+	if idx == "" {
+		ctx, err := knowledge.Context(f.s)
+		if err != nil {
+			return unavailable(err)
+		}
+		return prefix + ctx, false, nil
+	}
+	copied, noCopy, held := f.copyState()
+	head := noCopy + "\n"
+	if copied {
+		head = f.part("part_knowledge", "", map[string]string{"task": f.rec.Rel})
+	}
+	index := head + idx
+	var ids []string
+	if r != rolePlanner {
+		ids = f.plan.Knowledge
+	}
+	body, shown, _, err := knowledge.Selected(f.s, ids)
+	if err != nil {
+		return unavailable(err)
+	}
+	if r == rolePlanner {
+		return prefix + body + index, true, nil
+	}
+	if len(shown) == 0 {
+		body = f.part("part_knowledge_none", "", nil)
+	}
+	switch {
+	case copied:
+		body += f.part("part_pointer", "", map[string]string{"task": f.rec.Rel, "rows": strconv.Itoa(cmp.Or(len(rowLine.FindAllString(held, -1)), len(rowLine.FindAllString(idx, -1))))})
+	case r != roleFinal: // the final's index below already says it
+		body += "\n\n" + noCopy
+	}
+	if r == roleFinal {
+		body += "\n\n" + index
+	}
+	return prefix + body, true, nil
+}
+
+// copyState says whether the record holds a copy of the store's rows the agent can open, and
+// the no-copy head that stands for the pointer rows when it does not; a helper so knowledge
+// stays under the function bound (F17).
+func (f *fill) copyState() (copied bool, noCopy, held string) {
+	// Open copies the rows only from a readable, non-empty store; a store repaired or filled since then
+	// is read live here, and a pointer to the absent copy would send the agent to a missing file (F11).
+	// part_knowledge_nocopy stands for the pointer rows when the record holds no copy (F11, F13).
+	held, copied, err := f.rec.read(f.s, "knowledge.md")
+	noCopy = f.part("part_knowledge_nocopy", "", nil)
+	if err != nil {
+		words, big := fault(err) // the one classifier gates.go's readRecord uses
+		// a copy over the bound is still one the agent opens itself; F14: the store reads, the copy does not -> no copy, the file named
+		if copied = big; !big {
+			noCopy += "\n`" + f.rec.Rel + "/knowledge.md` " + f.s.RedactText(words)
+		}
+	}
+	return copied, noCopy, held
+}

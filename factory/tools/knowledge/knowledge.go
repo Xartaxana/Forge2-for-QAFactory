@@ -19,6 +19,9 @@ import (
 
 const file = "knowledge.yaml"
 
+// maxStore bounds the store read, the same 1 MiB as every record and collect read (L-476LOQ: it had none).
+const maxStore = 1 << 20
+
 // Entry is a piece of project knowledge and its provenance.
 type Entry struct {
 	Key        string `json:"-"`
@@ -60,9 +63,12 @@ func read(s local.Store) (document, error) {
 	if rel, in, err := paths.Rel(s.Project, s.Work); err != nil || !in || rel != paths.Marker {
 		return document{}, errors.New("unsupported work_root: use the project " + paths.Marker)
 	}
-	b, err := s.Read(file)
+	b, err := s.ReadBounded(file, maxStore)
 	if errors.Is(err, os.ErrNotExist) {
 		return document{Version: 1}, nil
+	}
+	if errors.Is(err, local.ErrReadLimit) {
+		return document{}, wholeFile("is larger than 1 MiB")
 	}
 	if err != nil {
 		return document{}, unreadable(err)
@@ -239,6 +245,10 @@ func save(s local.Store, change func(*document) error) error {
 		if err != nil {
 			return err
 		}
+		// A write past the read bound would brick the store: every later read refuses it (L-476LOQ, F3 of t-10383LOQ).
+		if len(b) > maxStore {
+			return errors.New("knowledge.yaml would pass 1 MiB with this record, so nothing was written; " + startOver)
+		}
 		return s.Write(file, b)
 	})
 }
@@ -341,6 +351,22 @@ func add(s local.Store, e Entry) (string, error) {
 	return e.ID, err
 }
 
+// Add is the exported door of add for a caller that is not the command line (the free runner's saver, NS).
+func Add(s local.Store, e Entry) (string, error) { return add(s, e) }
+
+// Texts is the text of every live row, for a saver that refuses a duplicate.
+func Texts(s local.Store) ([]string, error) {
+	d, err := read(s)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, e := range live(d) {
+		out = append(out, e.Text)
+	}
+	return out, nil
+}
+
 func canSupersede(d document, next Entry) error {
 	id := next.Supersedes
 	if id == "" {
@@ -427,18 +453,139 @@ func ContextWithIDs(s local.Store) (string, []string, error) {
 	for _, seq := range slices.Sorted(maps.Keys(d.skipped)) {
 		lines = append(lines, fmt.Sprintf("skipped: set event %d names key %s, which knowledge-keys.yaml does not list", seq, inline(d.skipped[seq])))
 	}
-	body := s.RedactText(strings.Join(lines, "\n"))
+	text, err := fenced(s, strings.Join(lines, "\n"), ids)
+	return text, ids, err
+}
+
+// fenced is the one printer of the data fence, its guidance and the knowledge_given line.
+func fenced(s local.Store, body string, ids []string) (string, error) {
+	body = s.RedactText(body)
 	fence := dataFence(body)
 	encoded, err := json.Marshal(ids)
 	if err != nil {
-		return "", nil, err
+		return "", err
 	}
 	table, _, err := loadTable(local.Store{Package: s.Package})
 	if err != nil {
-		return "", nil, err
+		return "", err
 	}
 	guidance := strings.Join(append(table.Guidance, ""), "\n")
-	return fence + "text\n" + body + "\n" + fence + "\n" + guidance + "knowledge_given: " + string(encoded) + "\n", ids, nil
+	return fence + "text\n" + body + "\n" + fence + "\n" + guidance + "knowledge_given: " + string(encoded) + "\n", nil
+}
+
+// INDEX_LINE_CHARS is the index line's row-text cut, as measured in the U3 series r51-r53 (W-615LOQ).
+const INDEX_LINE_CHARS = 110
+
+// rowText is a key row "<key>: <value>" or a note's text, prefixed "(area <a>) " when it has an area.
+func rowText(e Entry) string {
+	text := e.Text
+	if e.Key != "" {
+		text = e.Key + ": " + text
+	}
+	if e.Area != "" {
+		text = "(area " + e.Area + ") " + text
+	}
+	return text
+}
+
+// Index is one line per live row in store order, the planner's table of contents (NK, K11); "" for an empty store.
+func Index(s local.Store) (string, error) {
+	d, err := read(s)
+	if err != nil {
+		return "", err
+	}
+	return index(s, d), nil
+}
+
+var lineBreaks = strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ")
+
+func index(s local.Store, d document) string {
+	var lines []string
+	for _, e := range live(d) {
+		// redact the whole row before cutting: a cut inside a secret leaves a prefix no pattern matches (verdict finding 5).
+		t := s.RedactText(rowText(e))
+		cut := t
+		if r := []rune(t); len(r) > INDEX_LINE_CHARS {
+			cut = string(r[:INDEX_LINE_CHARS]) + "..."
+		}
+		// one line per row: a note with a line break would give two lines and a wrong count (P-NB1).
+		cut = lineBreaks.Replace(cut)
+		lines = append(lines, fmt.Sprintf("- %s: %s (%d bytes)", e.ID, cut, len(t)))
+	}
+	return s.RedactText(strings.Join(lines, "\n"))
+}
+
+// Rows is the text of the record's knowledge.md: every live row whole, same order as Index; "" for an empty store.
+func Rows(s local.Store) (string, error) {
+	d, err := read(s)
+	if err != nil {
+		return "", err
+	}
+	return s.RedactText(wholeRows(live(d))), nil
+}
+
+func wholeRows(entries []Entry) string {
+	var lines []string
+	for _, e := range entries {
+		lines = append(lines, "- "+e.ID+": "+rowText(e))
+	}
+	return strings.Join(lines, "\n")
+}
+
+// Selected is the rights rows (a live key whose key-table row says source_must_be: person) and the live rows named
+// in ids, whole, in the data fence; an id that is not live is reported in unknown, not refused.
+func Selected(s local.Store, ids []string) (text string, shown, unknown []string, err error) {
+	d, err := read(s)
+	if err != nil {
+		return "", nil, nil, err
+	}
+	if len(live(d)) == 0 {
+		text, shown, err = ContextWithIDs(s)
+		return text, shown, ids, err
+	}
+	return selected(s, d, ids)
+}
+
+func selected(s local.Store, d document, ids []string) (string, []string, []string, error) {
+	all := live(d)
+	known := map[string]bool{}
+	for _, e := range all {
+		known[e.ID] = true
+	}
+	var unknown []string
+	for _, id := range ids {
+		if !known[id] {
+			unknown = append(unknown, id)
+		}
+	}
+	shown := []string{}
+	var chosen []Entry
+	for _, e := range all {
+		if e.Key != "" && d.rules.lookup(e.Key).Source == "person" || slices.Contains(ids, e.ID) {
+			chosen = append(chosen, e)
+			shown = append(shown, e.ID)
+		}
+	}
+	if len(chosen) == 0 {
+		return "", shown, unknown, nil
+	}
+	text, err := fenced(s, wholeRows(chosen), shown)
+	return text, shown, unknown, err
+}
+
+// Areas names the areas of live rows, sorted (the saver's check).
+func Areas(s local.Store) ([]string, error) {
+	d, err := read(s)
+	if err != nil {
+		return nil, err
+	}
+	set := map[string]bool{}
+	for _, e := range live(d) {
+		if e.Area != "" {
+			set[e.Area] = true
+		}
+	}
+	return slices.Sorted(maps.Keys(set)), nil
 }
 
 func areaLine(areas map[string]bool) string {

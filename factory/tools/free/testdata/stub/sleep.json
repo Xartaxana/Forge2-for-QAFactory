@@ -1,0 +1,1 @@
+{"stages": {"free_plan": [{"op":"read"},{"op":"sleep","ms":60000}]}}

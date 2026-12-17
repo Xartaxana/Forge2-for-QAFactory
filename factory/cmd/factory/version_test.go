@@ -46,23 +46,24 @@ func TestCommands(t *testing.T) {
 		{"version extra", 2, "use factory version"},
 		{"pages_check", 0, ""},
 		{"pages_check --write", 2, "use factory pages_check"},
-		{"context --free", 1, "no root"},
-		{"context", 2, "use factory context"},
-		{"context --free --stage", 2, "use factory context"},
-		{"context --free --story a --request b", 2, "use factory context"},
+		{"free start --request-file x", 1, "no root"},
+		{"free", 2, "use factory free"},
+		// NE: the command is gone, so a stale call gets the usage table, with its names (unknown command)
+		{"context --free", 2, "usage: factory version"},
+		{"context", 2, "usage: factory version"},
 		{"", 2, "usage:"},
 	} {
 		var buf, errs bytes.Buffer
 		stderr = &errs
 		code := run(root, strings.Fields(tc.args), &buf)
-		if got := buf.String() + errs.String(); code != tc.code || !strings.Contains(got, tc.contains) || (tc.code == 2 && buf.Len() != 0) {
+		if got := buf.String() + errs.String(); code != tc.code || !strings.Contains(got, tc.contains) || strings.Contains(got, "factory context") || (tc.code == 2 && buf.Len() != 0) {
 			t.Errorf("%s: exit %d: %s", tc.args, code, got)
 		}
 	}
 	t.Setenv("FACTORY_KIND", "worker")
 	var out, errs bytes.Buffer
 	stderr = &errs
-	if code := run(root, []string{"context", "--free"}, &out); code != 1 || !strings.Contains(errs.String(), "FACTORY_KIND") {
+	if code := run(root, []string{"free", "start", "--request-file", "x"}, &out); code != 1 || !strings.Contains(errs.String(), "FACTORY_KIND") {
 		t.Fatalf("launch refusal: %d %s", code, errs.String())
 	}
 	stderr = os.Stderr
@@ -91,7 +92,7 @@ func TestCommandWriteFailure(t *testing.T) {
 		code int
 	}{
 		{[]string{"version"}, 1},
-		{[]string{"context", "--free"}, 1},
+		{[]string{"free", "start", "--request-file", "x"}, 1},
 		{[]string{"unknown"}, 2},
 	} {
 		if got := run("../..", tc.args, failedWriter{}); got != tc.code {
