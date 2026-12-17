@@ -50,6 +50,9 @@ const (
 // decimalCost is NJ's form of a cost: digits, one optional fraction, no sign or exponent.
 var decimalCost = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
 
+// envDropRow is one env_drop row: a variable name, or a name stem ending in one *.
+var envDropRow = regexp.MustCompile(`^[A-Za-z0-9_]+\*?$`)
+
 var subagentWords = []string{"yes", "no", "unknown"}
 
 // ResultFields describes a host's result line, all of it data: Type is the value
@@ -122,8 +125,9 @@ func (l Launch) valid() error {
 	}
 	// env_drop is a secret filter, so a row drops cannot read is refused, never kept: `A_*_KEY` would match no name
 	// and pass the secret, `*` would drop PATH too (review L-489LOQ F1); a `*` is one trailing character after a stem.
+	// A space or `=` from a hand edit matches no name either (review N2), so a row is letters, digits and _ only.
 	for _, row := range l.EnvDrop {
-		if stem, _ := strings.CutSuffix(row, "*"); stem == "" || strings.Contains(stem, "*") {
+		if !envDropRow.MatchString(row) {
 			return fmt.Errorf("launch.env_drop row %q must be a variable name or a name stem ending in one *", row)
 		}
 	}
@@ -214,7 +218,9 @@ func (l Launch) env() []string {
 func (l Launch) drops(name string) bool {
 	return slices.ContainsFunc(l.EnvDrop, func(row string) bool {
 		stem, isStem := strings.CutSuffix(row, "*")
-		return name == row || isStem && strings.HasPrefix(name, stem)
+		// case-folded on every OS: Windows env names are case-insensitive, and dropping more is the safe direction
+		// (review L-489LOQ Windows note); a row is ASCII (envDropRow), so a byte prefix of name is compared
+		return strings.EqualFold(name, row) || isStem && len(name) >= len(stem) && strings.EqualFold(name[:len(stem)], stem)
 	})
 }
 

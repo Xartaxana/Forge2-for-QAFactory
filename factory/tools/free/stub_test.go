@@ -152,7 +152,7 @@ func launchMode(in []byte) string {
 // readBrief is the `read` step: the launch's stdin, the record folder it names, and one line of the launch log.
 func readBrief(stage, attempt string) (in []byte, task string) {
 	in = testpkg.Ok(io.ReadAll(os.Stdin))(testpkg.Panics)
-	task = regexp.MustCompile(`\.light-factory/free/[A-Za-z0-9_-]+`).FindString(string(in))              // the brief names the record
+	task = regexp.MustCompile(`\.light-factory/free/[A-Za-z0-9_-]+`).FindString(string(in))                       // the brief names the record
 	if dirs := testpkg.Ok(filepath.Glob(".light-factory/free/*"))(testpkg.Panics); task == "" && len(dirs) == 1 { // a return turn's text does not name it
 		task = dirs[0]
 	}

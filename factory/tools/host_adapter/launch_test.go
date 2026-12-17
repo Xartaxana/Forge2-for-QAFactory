@@ -144,6 +144,16 @@ func TestCall(t *testing.T) {
 	if cmd := testpkg.Ok(granted(t, Launch{Argv: []string{"x"}, EnvDrop: names}).Command(nil, ""))(t); cmd.Env == nil || len(cmd.Env) != 0 {
 		t.Errorf("env after dropping all: %v", cmd.Env)
 	}
+	// review note (Windows): env names are case-insensitive there, so a row drops every case of its name; dropping more is safe
+	t.Setenv("np_gone", "x")
+	t.Setenv("np_secret_key", "x")
+	cmd := testpkg.Ok(granted(t, Launch{Argv: []string{"x"}, EnvDrop: []string{"NP_GONE", "NP_SECRET_*"}}).Command(nil, ""))(t)
+	kept := slices.DeleteFunc(slices.Clone(cmd.Env), func(kv string) bool { // only the NP_ names: the rest of the env holds tokens
+		return !strings.HasPrefix(strings.ToLower(kv), "np_")
+	})
+	if !slices.Equal(kept, []string{"NP_KEPT=kept"}) {
+		t.Errorf("a case variant of a dropped name or stem kept: %v", kept)
+	}
 	if _, err = l.Call(nil, "", time.Minute); err == nil {
 		t.Error("empty Dir started a process")
 	}
@@ -222,7 +232,9 @@ func TestShippedAndFixtureProfiles(t *testing.T) {
 	}
 	// review L-489LOQ F1: env_drop is a secret filter, so a row it cannot read (empty, a lone *, a * before the end) is
 	// refused at load, naming the row; a trailing-star stem and an exact name load
-	for r, refused := range map[string]bool{`""`: true, `"*"`: true, `"NP_*_KEY"`: true, `"NP_SECRET_*"`: false, `"NP_KEPT"`: false} {
+	// review N2: whitespace or `=` in a row (a hand edit) matches no name and passes the secret, so it is refused too
+	for r, refused := range map[string]bool{`""`: true, `"*"`: true, `"NP_*_KEY"`: true, `"NP_SECRET_KEY "`: true, `"NP_SECRET KEY"`: true,
+		`"NP_SECRET_KEY=x"`: true, `"NP_SECRET_*"`: false, `"NP_KEPT"`: false} {
 		pkgProfile(t, s, "fixture-one", row(`{"status":"unknown: x","env_drop":[`+r+`]}`, ""))
 		if err := CheckProfile(s.Package, "fixture-one"); refused != (err != nil) || refused && !strings.Contains(err.Error(), "launch.env_drop row "+r) {
 			t.Errorf("env_drop %s: %v", r, err)
