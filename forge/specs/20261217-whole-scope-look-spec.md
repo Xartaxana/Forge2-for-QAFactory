@@ -257,3 +257,22 @@ The brief; the relay; `factory/RULES.md` whole; `forge/specs/20261217-plan-test-
 ## 11. Lead fork rulings (17.12.2026)
 
 F1 (A), F2 (A), F3 (A), F4 (A), F5 (A: the same class as E2, fixed in the round), F6 (A: the Lead adds the calibration row in the commit that lands N1), F7 (A: the three runs she approved; no extra spend without her word). `wc -c` of r1: 39858 (Lead, `wc -c forge/specs/20261217-whole-scope-look-spec.md`).
+
+## 12. Revision r2 (Lead, after plan review t-10426LOQ: forge/specs/reviews/20261217-t-whole-scope-look-plan-review.md)
+
+Where r2 and r1 differ, r2 holds. No architecture change, so no re-review (COORDINATOR, Critic gate).
+
+- F1 (blocking): `part_scope` gains, after "Each look you write down names its target.", the sentence `A mission you write before your looks covers the whole list, never one target.` E7 restated: the deep-look page's mission line is read by a checker as its whole pass's mission (n7-14, n7-15 `checks/1.md`); part_scope's sentence binds that mission to the list; deep-look.md stays unchanged (non-goal).
+- F2 (blocking): the `part_account` row of `free_check` gains, before its block, `The accounts before yours are `targets` in `%(task)s/work.json` and the closing blocks of the earlier files in `%(task)s/checks/`; a target they added is on your list too.` (its `task` slot already exists). E4 restated: earlier accounts and added targets reach a checker by these paths (text, not code).
+- F3: the same row says `Keep the block current after each page.`
+- F4: 1.1 reads "A plan without the field gets today's executor and checker briefs and gates byte for byte; the free_final brief gains the part_unmade clause (a no-op on an old record)."
+- F5: a `targets` that is not a list is refused on every route, as `actions` and `checks` are (readPlan's Malformed); (22)-(26) still run on later routes only. 1.6 and E3 read so.
+- F6: the per-target problem text is ``target %s of the plan has no entry in `%s` with `target` %s and `looks` a number of 1 or more, or a `not_looked` reason: look at it, or write why not`` (plan name twice via `pyq`, the file between). Test rows of N1 test 1 match on `has no entry in`.
+- F7: the calibration row (F6 A) counts, over the window's free records on later routes, (i) account entries with `looks` >= 1 whose target no row of that tester names (`work.json` `done` result or evidence, `checks/<n>.md` rows), and (ii) the calibrating agent's judgment of each plan list against `request.md` (parts of the asked scope missing from the list), as K18 does. The mechanism rows `gate:T1`-`gate:T3` name it in `detector`.
+- F8: N2's executor unit: a `done` entry, or an evidence file, whose `result` or path names the target (the Lead reads and attributes); an entry naming two targets counts for each; an entry naming none is reported as unattributed, never spread. A checker's unit: a row of `checks/<n>.md` naming the target.
+- F9: step 8 also sets T2 `over` to `["work.json", "plan.json"]` and T3 `over` to `["checks/<n>.md", "plan.json"]` (in the file's own form); both keep `class: presence` (T2-b/T3-b are cross-references of presence; the 1.5 label "xref" is descriptive only).
+- F10: cut N1 test 5 (run_test debt rows: `TestLeftoversAreDebtsAndDroppedRows` covers the road), the TestCheckPlan row "one target, main" and the TestGates row "T2 every target"; TestCheckPlan's source comment gains this spec for (22)-(26); step 9's "T2 not_done only" fixture gains the account in its work.json, not a plan field.
+- F11: the commit names AR-1 (one reader per fact; `main`/`ordinary` are Go consts as the plan form's own words, precedent `final message` in `gateSave`), AR-2 (the role judges the targets; a leftover is a debt with its door at stage exit) and AR-23 (`targets` never empty on later routes, `not_looked` as each target's empty outcome), beside the RULES headings of 1.2.
+- F12: `part_scope` names the page by path: `narrowed down as `%(task)s/pages/red-analysis.md` says` (a `task` slot on part_scope, filled by brief.go like the others).
+- F13: step 3 `leftNotes` reads work.json through `readObject` and checks through `readRecord` + `blockAccount`; no new parser.
+- Seam: L-498LOQ (`afterGate` past a failing gate row) must keep E5: a T1 gate row is never re-run for an old plan.
