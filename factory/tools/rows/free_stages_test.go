@@ -14,6 +14,7 @@ import (
 )
 
 // Expected from: A 3a (columns, absent forms), seam 5 and B-13 (groups_max >= 1: 0 and -1 refused), ruling 3(d) (a row with groups_max).
+// Expected from: the test_page column: W-630LOQ, spec 20261217-plan-test-field r2 (E1, E2, F6).
 func TestFreeStages(t *testing.T) {
 	row := func(id, extra string) string {
 		return `{"id":"` + id + `","label":"x","runs_on":["a","b"],"exit":"T1"` + extra + `}`

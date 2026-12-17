@@ -172,8 +172,6 @@ func setup(t *testing.T, s local.Store, mode string) (Record, string) {
 	return rec, id
 }
 
-// Expected from: part C N4a delta, 13.1 and 13.9: a grant file changed after the claim, or a row tool the grant lacks,
-// gives exactly one `road` row (led, naming the cause) with the runner's claim, no launch, exit nil.
 // Expected from: spec 20261217-plan-test-field E4 (a test_page the index lacks is a package defect at start, never a planner problem).
 func TestStartRefusesATestPageOutsideTheIndex(t *testing.T) {
 	s, _ := host(t, "happy")
@@ -186,6 +184,8 @@ func TestStartRefusesATestPageOutsideTheIndex(t *testing.T) {
 	}
 }
 
+// Expected from: part C N4a delta, 13.1 and 13.9: a grant file changed after the claim, or a row tool the grant lacks,
+// gives exactly one `road` row (led, naming the cause) with the runner's claim, no launch, exit nil.
 func TestGrantChangeLeadsTheRequest(t *testing.T) {
 	// F11: a harness upgrade after the claim, grant unchanged, is named by Confirmed's own reason (launch.go Confirmed).
 	for _, c := range []struct{ name, before, after, why string }{

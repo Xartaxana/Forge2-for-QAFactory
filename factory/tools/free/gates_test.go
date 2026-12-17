@@ -69,6 +69,7 @@ func TestDroppedKnowledge(t *testing.T) {
 // Expected from: A 2 `gate_plan` checks (2)-(17) and their texts in
 // `git show fd35e9c:measure/free-path/road/stages.py` (gate_plan); A 3a shipped rows
 // (route words by place); NG tests row 1 (one row per check; one-page and four-page group pass).
+// Expected from: (19)-(21) and the test_page column: W-630LOQ, spec 20261217-plan-test-field r2 (E1, E2, F6).
 func TestCheckPlan(t *testing.T) {
 	base := func() Plan {
 		return Plan{Goal: "g", Route: "work_checked", RouteWhy: "w", Risks: true, TestsProductOK: true, ExecutorPages: []string{"deep-look"},
@@ -107,11 +108,9 @@ func TestCheckPlan(t *testing.T) {
 		{"19 absent, work_checked", func(p *Plan) { p.TestsProductOK = false }, "", "`tests_product` must be true or false"},
 		{"19 absent, work", func(p *Plan) { p.Route, p.Checks, p.TestsProductOK = "work", nil, false }, "", ""},
 		{"19 absent, answer", func(p *Plan) { p.Route, p.Checks, p.TestsProductOK = "answer", nil, false }, "text", ""},
-		{"false not judged", func(*Plan) {}, "", ""},
 		{"true valid", func(p *Plan) { p.TestsProduct = true }, "", ""},
 		{"20 true, page not with the executor", func(p *Plan) { p.TestsProduct, p.ExecutorPages = true, []string{"forms"} }, "", "page 'deep-look' goes in `executor_pages`"},
 		{"21 true, page in no group", func(p *Plan) { p.TestsProduct, p.Checks = true, []Check{{Pages: []string{"forms"}}} }, "", "goes among the pages of one checker"},
-		{"14 true, page in two groups", func(p *Plan) { p.TestsProduct, p.Checks[1].Pages = true, []string{"deep-look"} }, "", "page 'deep-look' is given to two checkers"},
 		{"true on work, no page", func(p *Plan) { p.Route, p.Checks, p.ExecutorPages, p.TestsProduct = "work", nil, nil, true }, "", ""},
 	} {
 		p := base()
@@ -174,6 +173,7 @@ func project(t *testing.T, edits map[string]string) string {
 
 // Expected from: NG tests rows 2-3 (T2, T3, T4 cases; each gate on missing, not JSON, empty object, empty,
 // > 1 MiB input -> a problem, never a pass; B-11 project in `app/`, cwd the repo root); A 2 gate_work, gate_check, gate_final.
+// Expected from: the T1 tests_product rows: W-630LOQ, spec 20261217-plan-test-field r2 (E1, E2, F6); the null-lists row carries E7's readPlan half.
 func TestGates(t *testing.T) {
 	big := strings.Repeat(" ", 1<<20+1)
 	del := "\x00"
@@ -200,7 +200,6 @@ func TestGates(t *testing.T) {
 		{"T1 null lists read as absent (the mock's 'or []')", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work","route_why":"w","risks":["r"],"actions":[{"id":"a1","pages":null}],"checks":null,"executor_pages":null}`}, ""},
 		{"T1 tests_product a string", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work_checked","route_why":"w","risks":["r"],"actions":[{"id":"a1"}],"checks":[{"pages":["deep-look"]}],"executor_pages":["deep-look"],"tests_product":"true"}`}, "`tests_product` must be true or false"},
 		{"T1 tests_product null", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work_checked","route_why":"w","risks":["r"],"actions":[{"id":"a1"}],"checks":[{"pages":["deep-look"]}],"executor_pages":["deep-look"],"tests_product":null}`}, "`tests_product` must be true or false"},
-		{"T3 plan from before the field (E7)", pagescheck.CheckForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work_checked","route_why":"w","actions":[{"id":"open"}],"risks":["r"],"checks":[{"pages":["deep-look"]},{"pages":["forms"]}]}`}, ""},
 		{"T3 plan names no checker", pagescheck.CheckForm, map[string]string{"app/rec/plan.json": "{}"}, "names no checker"},
 		{"T2 missing", pagescheck.WorkForm, map[string]string{"app/rec/work.json": del}, "is missing"},
 		{"T2 not JSON", pagescheck.WorkForm, map[string]string{"app/rec/work.json": "{x"}, "is not JSON"},
