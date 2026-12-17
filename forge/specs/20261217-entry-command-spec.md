@@ -1,28 +1,18 @@
 # Spec: the person enters the factory by a command (W-627LOQ, L-490LOQ, L-491LOQ)
 
-Designer draft r2, t-10399LOQ, 17.12.2026, for Lead acceptance (r1 t-10397LOQ; review t-10398LOQ: `forge/specs/reviews/20261217-t-entry-command-plan-review.md`). Brief: `forge/specs/20261217-entry-command-brief.md`; added input L-491LOQ (n7-7). Carrier: `measure/runs/20261217-n7-entry/notes.md`.
+Designer draft r3, t-10401LOQ, 17.12.2026, for Lead acceptance (r1 t-10397LOQ, r2 t-10399LOQ; reviews t-10398LOQ `forge/specs/reviews/20261217-t-entry-command-plan-review.md`, t-10400LOQ `forge/specs/reviews/20261217-t-entry-command-plan-rereview.md` "R-n"). Brief: `forge/specs/20261217-entry-command-brief.md`; added input L-491LOQ (n7-7). Carrier: `measure/runs/20261217-n7-entry/notes.md`.
 
-## Revision r2
+## Revision r3
 
-`<review finding> -> change -> section`. r2 touches section 1 and most cards: a full rewrite.
+`<finding or ruling> -> change -> section`. Section 1 changes: a full rewrite. r2's block: this file at 36121bb9.
 
-- 1 -> N3 keys on `lastState`/`lastRoad`, not `where`'s default word: refuse only on a claimed `running` + `launched` + fresh beat, or `waiting`; no state row, empty or unknown road -> start with the open line; a test row each -> N3, E2.
-- 2 -> new exported `journal.Requests(s)` over `commands.go::projectRequests`, in N3's owns with a `journal_test.go` row -> N3.
-- 3 -> `launch_test.go` (`TestProbeConfirmsOnlyWithTheGrant`, `TestGrantFile`) in N7's owns: re-grants carry `--replace`, one row shows the refusal -> N7, 4.
-- 4 -> `<factory>` from `s.Package` and the release layout, not `os.Executable` -> N2.
-- 5 -> step 3: a printed grant ask is shown once as information (answered in the operator's terminal, applies from her next request), then the agent goes on -> N1, E8, DoD (c).
-- 6 -> step 4: her reply goes by file tool to `<reply file>`, then `free said ... < <reply file>` -> N1, E9, N3 test (5), DoD (f).
-- 7 -> the entry line keeps "only in the approved sanitized copy" and "Keep an existing assignment even without launch variables" and names `<command place>`; no host puts the text in the entry place -> N1, N2, E10, DoD (b).
-- 8 -> N4 owns `install/state.go::status.print` and its test row: the operator line replaces "say in your harness's chat"; the last line stays -> N4 (d).
-- 9a -> (Lead) host row `head` = lines with `%(name)s`/`%(about)s` slots; absent row -> common `command_default`, said by register; no closed set in Go -> N1, N2, F4.
-- 9b -> (Lead) `register --print --name <name>`, substituted in place, head, call, entry line; arm passes none -> N2, N5, 1.4.
-- 10 -> tests run each door; the running refusal says she stops it at its next question (F10); E2 shows refusals as information -> N3, N7, E2, 1.2.
-- 11 -> two literal grant doors, `--replace` last only, one parser `grantArgs`; a standing tool config kept in the door -> N7.
-- 12 -> `record.ErrAbsent` -> nothing; any other Load error -> a line naming ticket and error; route read by `Story.Routed()` -> N3.
-- 13 -> cut: N1 test (3) pinned role text; road-neutral wording is read at the plan gate -> N1.
-- 14 -> empty, over and at-bound rows extend `run_test.go::TestStartRefusalsLedAndStubSteps` and `record_test.go` "edge"; the round-trip row stays new -> N3 test (4).
-- 15 -> `command_text` a JSON list of strings; N7 after N3; guard and start under one lock `free-start`; at most 3 open lines -> N1, order, N3.
-- 16 -> (Lead) owed measurements = DoD lines (a)-(g) of N5's acceptance run; `verbs_test.go` answered in 4, N1 adds `command_text` to it -> DoD, N1, 4.
+- R1 -> head lines, place and call filled by `launch.go::expand` (as `grant.go` does), no third filler -> N2, 1.2.
+- R2 -> moot: N3's story line goes with F1 (a); `free start` prints no `record.Load` error -> N3.
+- R3 -> step 3 covers every print naming a `host_adapter` command; DoD (c) Greps `host_adapter probe` too -> N1, DoD (c).
+- R4 -> fork F12, trigger: DoD (e) fails; ruled before N5's run -> E9, DoD (e), 5.
+- F1 re-ruled (b) -> F1 restated; F1 (a)'s parts leave N3 (`storyLine`, `part_story_unbuilt`, `record.ErrAbsent`, test (3)) -> 1, N3, 5.
+- F1 (b) -> part B (section 9): the planner's `flow` word, its T1 check, the stop after T1, her answer. Its cards, edges, readers and trail push this file past 40,000 bytes: `decomposable` -> 4, 9.
+- F1 (b), class "her answer to a closed question" -> she gives the offered word, none is chosen for her; today's dead ends share the gap -> N1 step 4, E11, DoD (h).
 
 The owner's word W-627LOQ (forge/owner-words.yaml, kind `word`, scope `factory`), verbatim: «Первый вариант. Когда человек обращается к фабрике он идёт через команду, дальше фабрика решает флоу стори это или свободный запрос. Дальше, по ходу этапов человек уже не пишет команд а просто общается, но фабрика уже включена». Follow-up (brief): «Я думала если человек включает скилл командой, то агент уже просто запускает фабрику».
 
@@ -32,7 +22,7 @@ Manifest lines: `designer: forge/specs/20261217-entry-command-spec.md` (once acc
 
 ### 1.1 What changes
 
-A command text (data, English, host-neutral) and its host form (head lines in a host row; absent -> a default row); `register --print [--name <name>]` prints the command file beside the entry line; the operator or arm.py places both. Her call makes the chat agent write the request to a file, run `free start` once and stay her go-between, her replies passed from a file. `free start`, under one project lock, reads two states (another request's live worker or owed answer; a story record for the ticket). Entry line, START.md and the install print address setup to the operator; `grant` stops replacing a standing answer silently (F11). The stage chain is unchanged.
+A command text (data, English, host-neutral) and its host form (head lines in a host row; absent -> a default row); `register --print [--name <name>]` prints the command file beside the entry line; the operator or arm.py places both. Her call makes the chat agent write the request to a file, run `free start` once and stay her go-between: her replies passed from a file, her choice at a closed question passed as the offered word she gave. `free start`, under one project lock, reads one state: another request's live worker or owed answer. Entry line, START.md and the install print address setup to the operator; `grant` stops replacing a standing answer silently (F11). Part A leaves the stage chain unchanged; part B (F1 (b), section 9) adds the planner's flow word and one stop after T1.
 
 ### 1.2 Invariants touched (factory/RULES.md, frame spec section 1)
 
@@ -40,15 +30,15 @@ A command text (data, English, host-neutral) and its host form (head lines in a 
 |---|---|---|
 | Contracts: parsed stdout carries nothing else | N2 delimited block; N5 parses | N5 fixture from an N2 golden |
 | Contracts: every required field has a producer | N1 text and default row, N2 form; N5 reads | N1+N2 one PR, N5 after |
-| Refusals and doors: usable by the refused party; a test opens every door | N3 `wait`/`said`/`resume --choice stop`; N7 two `--replace` doors | N3 test (1), N7 test (2) run each door |
-| Contracts: a move for every state of the other side | N3 table over `lastState` x `lastRoad` | N3 tests: `stateKinds`, no state row, unknown road, stale, unreadable |
-| Refusals and doors: a ban holds regardless of state; her explicit answer passes it (P13) | N7 `--replace` | N7 tests |
+| Refusals and doors: usable by the refused party; a test opens every door | N3 `wait`/`said`/`resume --choice stop`; N7 two `--replace` doors | N3 (1), N7 (2) run each door |
+| Contracts: a move for every state of the other side | N3 table over `lastState` x `lastRoad` | N3 (2): each state, no row, unknown road, stale, unreadable |
+| Refusals and doors: a ban holds regardless of state; her explicit answer passes it (P13) | N7 `--replace`; step 4: only her offered word reaches `resume` | N7 tests; DoD (h) |
 | Universality: variety is data, no closed set in code; a default declared and said | N2 head lines with slots; absent row -> `command_default`, printed | N2 tests (2), (5) |
 | Universality: project differs / free agent | 1.4 | critic walks 1.4 |
 | Delivery: paths project-relative, `/`, one resolver | N2 `paths.Rel`/`paths.WorkRel` from `s.Package` | N2 test (4), go-windows |
-| Text shown to a person: one question form; free answer verbatim to the asking stage | step 4 from a file; refusals and the grant ask as information | E8, E9, DoD |
-| Contracts: no phrase-list detector | N3 reads states only | N3 test (3) |
-| One action, one way: one reader per fact | `Common` via `ReadIndex`; `adapter.go::load`; `journal.Requests` over `projectRequests`; `readRows`; `readGrant`; `grantArgs`; `registerArgs` | builder names the reader reused |
+| Text shown to a person: one question form; free answer verbatim to the asking stage | step 4 from a file; a closed question gets her offered word; refusals and the grant ask as information | E8, E9, E11, DoD |
+| Contracts: no phrase-list detector | N3 reads states only; a request saying "story" starts free | N3 test (4) |
+| One action, one way: one reader per fact | `Common` via `ReadIndex`; `adapter.go::load`; `launch.go::expand`; `journal.Requests` over `projectRequests`; `readRows`; `readGrant`; `grantArgs`; `registerArgs` | builder names the reader reused |
 | Identity and evidence: every state has a way out | N3 never blocks without a door; F10 = L-492LOQ | N3 test (1) |
 | Minimal code | no new verb (F2 A); flags `--name`, `--replace` | critic |
 | Writing code: stdlib Go, data JSON | flags in `Usage`; no subcommand | existing CI |
@@ -57,7 +47,7 @@ A command text (data, English, host-neutral) and its host form (head lines in a 
 
 ### 1.3 Variety walk (frame spec section 1)
 
-axis 1: none -- no project command or language is read. axes 2, 3, 4: none. axis 5: none -- the request is her words, verbatim. axis 6: none. axis 7: none -- N3 only stops a second worker on the stand. axis 8: held by table -- the host row's `command` (place, head lines, call; claude-code measured in n7-6e); absent -> common `command_default`, said by register --print, never a refusal; the new row changes claude-code.yaml's sha, so a standing grant is asked once more (the safe side). axis 9: held by role -- her reply goes verbatim from a file through `free said`. axis 10: held by key -- package text English; her request keeps her language. axes 11, 12, 13: none.
+axis 1: none -- no project command or language is read. axes 2, 3, 4: none. axis 5: none -- the request is her words, verbatim. axis 6: none. axis 7: none -- N3 only stops a second worker on the stand. axis 8: held by table -- the host row's `command` (place, head lines, call; claude-code measured in n7-6e); absent -> common `command_default`, said by register --print, never a refusal; the new row changes claude-code.yaml's sha, so a standing grant is asked once more (the safe side). axis 9: held by role -- her reply goes verbatim from a file through `free said`; her choice at a closed question is the word she gave. axis 10: held by key -- package text English; her request keeps her language. axes 11, 12, 13: none.
 
 ### 1.4 `project differs:` and `free agent:`
 
@@ -72,21 +62,21 @@ axis 1: none -- no project command or language is read. axes 2, 3, 4: none. axis
 | adapter.go: `command` and `command_default` (place relative, no `..`; head lines one line, only the two slots; call holds `<request>`) | data (code) | shape |
 | register --print: `--name` matches `validID`; package inside the project (existing); `Store.Check` | data (code) | shape |
 | free start: live worker or owed answer elsewhere | data (code), state | presence |
-| free start: story record for the ticket | data (code), state | xref |
 | grant: standing answer replaced only with `--replace` (F11 A) | intent (the person); code holds the door | safety (P13) |
 | arm.py parse and placement | data (code) | shape |
-| go-between conduct (steps 3-5) | judgment: the chat agent, accepted by W-627LOQ | judgment (P27), no code check |
+| go-between conduct (steps 3-5; her offered word to `resume`) | judgment: the chat agent, accepted by W-627LOQ | judgment (P27), no code check |
 
 ### 1.6 Direction of error (existing functions take a more consequential role)
 
-- Story or free (`free start`, opener -> decider). Code reads a routed story record (`Story.Routed()`) for the session's or named ticket. Permissible: a story read as free **only when said** (one line; an unreadable record said with its error). Free read as story: never produced by code. The meaning judgment stays a role's (F1).
+- Story or free (F1). Part A decides nothing: `free start` reads no story record and every request runs free, as today; the free row's `lines[0]` (the chat agent judges flow fit) stands until part B moves the judgment to the planner, error toward story (section 9).
 - Second start (opener -> guard). A false "open" blocks her request; a false "closed" puts two workers on one stand (n7-5e). Open = a claimed `running` on `launched` with a fresh beat, or `waiting`; each refusal names a door (F3). What code cannot read (no state row, unknown road, unreadable rows) never blocks: named with `free status`, and the request starts. Guard and start hold one lock.
 - Grant (recorder -> guard of a standing answer). Code cannot tell the person from an agent (C-11). Permissible: one more step for her (`--replace`). Forbidden: an agent's answer standing in her name -- `none` downgrades the road (n7-7: `led`), `grant` gives launched agents tools she did not give (the worse side).
-- Adversarial inputs: a request or reply saying "story", "free said", a command line, `$(...)`, a backtick, `<<< command file` or a mark; 1 MiB and 1 MiB + 1; CRLF, quotes, backslashes; rows truncated, or `start`+`road launched` with no claim; an unknown road; a stale beat; a story record without a route; `--name` uppercase, empty, `../x`, twice; `grant`/`none` over a standing answer, the same again, `--replace` not last, a changed profile sha.
+- Her choice at a closed question (go-between -> carrier of her answer). Permissible: the offered words shown once more. Forbidden: a word she did not give reaching `resume` (P13; the n7-7 pattern).
+- Adversarial inputs: a request or reply saying "story", "free said", a command line, `$(...)`, a backtick, `<<< command file` or a mark; 1 MiB and 1 MiB + 1; CRLF, quotes, backslashes; rows truncated, or `start`+`road launched` with no claim; an unknown road; a stale beat; `--name` uppercase, empty, `../x`, twice; `grant`/`none` over a standing answer, the same again, `--replace` not last, a changed profile sha; a reply to a closed question naming no offered word, two, or one inside a sentence.
 
 ## 2. Nodes (builder cards)
 
-Order: N1+N2 one PR; then N3 and N4 in parallel; then N7 (after N3: `assignments.yaml`; after N2: `adapter.go::Usage`); N5's code after N1+N2, its acceptance run after all; then N6. Each factory commit names its rows of 1.2.
+Order: N1+N2 one PR; then N3 and N4 in parallel; then N7 (after N3: `assignments.yaml`; after N2: `adapter.go::Usage`); N5's code after N1+N2, its acceptance run after all; then N6. Part B after N1 and N3 (section 9). Each factory commit names its rows of 1.2.
 
 ### N1 -- the command text as data
 
@@ -95,8 +85,8 @@ Order: N1+N2 one PR; then N3 and N4 in parallel; then N7 (after N3: `assignments
 - `command_text` (the builder may tighten words, never add a road-specific verb):
   1. "Write the request -- the words after the command -- word for word to `<request file>` with your file-writing tool, never through a shell command line. If the command carries no request, ask the person in one line what the factory should do, and wait for her answer."
   2. "From the project root run `<factory> free start --request-file <request file>` once, and do what it prints until the request ends."
-  3. "While the request is open you are the person's go-between: you do no testing, no project edit and no stand reset beyond what a print of the factory tells you to do. The factory's setup is the operator's: never run `host_adapter grant` or `host_adapter probe` yourself. When a print asks for the launch grant, show that question to her once, tell her she answers it in the operator's terminal and that her answer applies from her next request, and go on with what the print says." (F11, E8)
-  4. "When a print shows a question for the person, end your turn with it word for word. Her next message is her reply: write it word for word to `<reply file>` with your file-writing tool and give it to the `free said` command the print names as `< <reply file>`, whatever it says; never put her words on a command line." (E9)
+  3. "While the request is open you are the person's go-between: you do no testing, no project edit and no stand reset beyond what a print of the factory tells you to do. The factory's setup is the operator's: never run a `host_adapter` command yourself. When a print asks for the launch grant or names a `host_adapter` command, show it to her once as the operator's setup, tell her she answers it in the operator's terminal and that it applies from her next request, and go on with what the print says." (F11, E8, R3)
+  4. "When a print shows a question for the person, end your turn with it word for word. Her next message is her reply. If the question's answer line is `free resume ... --choice <...>`, run that command with the one offered word her reply names (the word or its label alone); if it names none or two, show her the offered words once more and wait; never choose for her. Otherwise write her reply word for word to `<reply file>` with your file-writing tool and give it to the `free said` command the print names as `< <reply file>`, whatever it says; never put her words on a command line." (E9, E11)
   5. "Her message while no question is open: if she asks where things stand, answer from `<factory> free status --task <id>`; otherwise tell her in one line that the running stages take her words at their next question or at the end, keep them word for word, and give them to her answer then."
   6. "When the request ends, answer her from what the factory recorded: the verdict, each defect with its file, what stayed unchecked, and the paths."
   7. "A new testing request of hers in this conversation goes the same way, from step 1." (F7)
@@ -107,7 +97,7 @@ Order: N1+N2 one PR; then N3 and N4 in parallel; then N7 (after N3: `assignments
 ### N2 -- the host form and register --print
 
 - owns: `factory/data/hosts/claude-code.yaml`, `host_adapter/adapter.go::profile`, `::check`, `::register`, `::checkRegister`, `::Usage`, new `::registerArgs`, `adapter_test.go`. `codex.yaml` unchanged (absent = default).
-- change: claude-code.yaml gains `"command": {"place": ".claude/skills/%(name)s/SKILL.md", "head": ["---", "name: %(name)s", "description: %(about)s", "---", ""], "call": "/%(name)s <request>", "status": "measured: n7-6e, 17.12.2026"}`. adapter.go substitutes the slots in the head lines, knowing no form name; absent `command` reads `command_default`. Usage: `register --print [--profile <id>] [--name <name>]`; `registerArgs`, the one parser for CheckArgs and `register`: each flag at most once, `<name>` matching `validID`, absent = `command_name`.
+- change: claude-code.yaml gains `"command": {"place": ".claude/skills/%(name)s/SKILL.md", "head": ["---", "name: %(name)s", "description: %(about)s", "---", ""], "call": "/%(name)s <request>", "status": "measured: n7-6e, 17.12.2026"}`. adapter.go fills head lines, place and call by `launch.go::expand`, one slot per call (as `grant.go`), knowing no form name; not `RenderBrief`: it refuses a line that leaves an offered slot unused (R1). Absent `command` reads `command_default`. Usage: `register --print [--profile <id>] [--name <name>]`; `registerArgs`, the one parser for CheckArgs and `register`: each flag at most once, `<name>` matching `validID`, absent = `command_name`.
 - output (stdout, parsed by arm.py; first three lines as today):
   ```
   hooks: UNPROVEN; registration unavailable until independently proved; profile registration place: <p>
@@ -121,13 +111,12 @@ Order: N1+N2 one PR; then N3 and N4 in parallel; then N7 (after N3: `assignments
   <<< command file
   ```
 - `<factory>` = `paths.Rel(s.Project, filepath.Join(s.Package, "bin", runtime.GOOS+"-"+runtime.GOARCH, "factory"+suffix))`, `.exe` on Windows (C4-14's layout; main.go resolved `s.Package`); `<request file>`, `<reply file>`, `<work>` via `paths.WorkRel` (`request.md`, `reply.md`, the folder); every text passes `s.Check`.
-- test: (1) claude-code fixture: one block, beginning `---`, `name: qa-factory`, holding `free start --request-file .light-factory/request.md` and `< .light-factory/reply.md`, ending `(light-factory command)`; outside it one entry-mark line holding `/qa-factory <request>`, `.claude/skills/qa-factory/SKILL.md` and "Keep an existing assignment even without launch variables"; (2) no `command` row: `command form: default`, `command place: .light-factory/qa-factory.md` (not the entry place), call `qa-factory: <request>`, no head; (3) `--name qa-x` in place, head, call, entry line, `qa-factory` in none; `--name QA`, `../x`, twice: refused; (4) go-windows: `<factory>` ends `factory.exe`, no backslash; (5) a head line with a newline or `%(x)s`, a call without `<request>`, a place with `..`: profile check fails naming the file.
+- test: (1) claude-code fixture: one block, beginning `---`, `name: qa-factory`, holding `free start --request-file .light-factory/request.md` and `< .light-factory/reply.md`, ending `(light-factory command)`; outside it one entry-mark line holding `/qa-factory <request>`, `.claude/skills/qa-factory/SKILL.md` and "Keep an existing assignment even without launch variables"; (2) no `command` row: `command form: default`, `command place: .light-factory/qa-factory.md` (not the entry place), call `qa-factory: <request>`, no head; (3) `--name qa-x` in place, head, call, entry line, `qa-factory` in none; `--name QA`, `../x`, twice: refused; (4) go-windows: `<factory>` ends `factory.exe`, no backslash; (5) a head line with a newline or `%(x)s`, a call without `<request>`, a place with `..`: profile check fails naming the file; a head row using only `%(name)s` passes (R1).
 
-### N3 -- free start reads the two states
+### N3 -- free start reads another request's state
 
-- owns: `free/free.go::start` (a helper keeps it under the bound), new `free/entry.go` (`openOthers`, `storyLine`), `free/entry_test.go`, `free/prints_test.go`, `free/run_test.go::TestStartRefusalsLedAndStubSteps`, `free/record_test.go` ("edge"), `free/ask_test.go` (one row), `journal/commands.go` (new `Requests`), `journal/journal_test.go` (its row), `record/storage.go` (`ErrAbsent`), `factory/data/assignments.yaml` (two new parts).
-- change: after reading the request file, `start` holds `s.Locked("free-start", ...)` from the guard through the claim or road row; a refusal writes nothing.
-  1. `journal.Requests(s)`: the ids of `projectRequests`, newest activity first (the one request list); each read with `place` + `readRows` + `lastState` + `lastRoad` + `Stale`:
+- owns: `free/free.go::start` (a helper keeps it under the bound), new `free/entry.go::openOthers`, `free/entry_test.go`, `free/prints_test.go`, `free/run_test.go::TestStartRefusalsLedAndStubSteps`, `free/record_test.go` ("edge"), `free/ask_test.go` (one row), `journal/commands.go` (new `Requests`), `journal/journal_test.go` (its row), `factory/data/assignments.yaml` (new part `part_open_request`).
+- change: after reading the request file, `start` holds `s.Locked("free-start", ...)` from the guard through the claim or road row; a refusal writes nothing. `journal.Requests(s)`: the ids of `projectRequests`, newest activity first (the one request list); each read with `place` + `readRows` + `lastState` + `lastRoad` + `Stale`:
 
   | other request's rows | move |
   |---|---|
@@ -137,10 +126,9 @@ Order: N1+N2 one PR; then N3 and N4 in parallel; then N7 (after N3: `assignments
   | `done`, `stopped`; rows file missing (a cut before `Open`) | nothing |
   | rows unreadable, or `place` refuses | start; the line with "could not be read" |
 
-  At most 3 open lines, newest first; more -> "<n> more open requests: `factory journal tickets`".
-  2. story signal: for the ticket `SessionTicket` returns, `record.Load`: `Routed()` -> `part_story_unbuilt` after the ticket line: "ticket <t> holds a story record; this build runs no story flow, so this request runs as a free request with the free request's checks, not the story's stops and gates."; `errors.Is(err, record.ErrAbsent)` -> nothing; another error -> the part with "could not be read: <error>". `storyFile.read` returns the sentinel `ErrAbsent` (today's text). A ticket the factory numbers is not loaded.
+  At most 3 open lines, newest first; more -> "<n> more open requests: `factory journal tickets`". No story record is read (F1 (a) cut; R2 moot).
 - expected: a refusal leaves no request id, folder or journal row; parts go through `maker.part`.
-- test: (1) a first request claimed `running` on `launched`, fresh beat -> the second start fails with the wait door, one folder in `.light-factory/free/`; `free wait --task <id> --cap 1` returns; `waiting` -> the said door; `said` records a reply; `resume --choice stop`, then a new start passes; (2) first stale, `dead_end`, `resumed`, `start`+`road launched` without claim, `start` only, road `xyz`, `led`, `solo`, `done`, truncated, rows missing: the second starts; the open line exactly for the open and unreadable ones; five open -> 3 lines and "2 more"; (3) a routed story record prints the story line; a record file holding `x` the "could not be read" line; "story PROJ-1" with no record none; (4) the empty and over rows of `TestStartRefusalsLedAndStubSteps` and `record_test.go` "edge" gain the no-folder assertion; new: a request with CRLF, quotes, backslashes, `$(x)` and `<<< command file` round-trips byte-identical; (5) `ask_test.go`: a reply with `$(x)`, a backtick, quotes, CRLF on stdin lands byte-identical; (6) `Requests` on three requests: newest first.
+- test: (1) a first request claimed `running` on `launched`, fresh beat -> the second start fails with the wait door, one folder in `.light-factory/free/`; `free wait --task <id> --cap 1` returns; `waiting` -> the said door; `said` records a reply; `resume --choice stop`, then a new start passes; (2) first stale, `dead_end`, `resumed`, `start`+`road launched` without claim, `start` only, road `xyz`, `led`, `solo`, `done`, truncated, rows missing: the second starts; the open line exactly for the open and unreadable ones; five open -> 3 lines and "2 more"; (3) cut with F1 (a); (4) the empty and over rows of `TestStartRefusalsLedAndStubSteps` and `record_test.go` "edge" gain the no-folder assertion; new: a request with CRLF, quotes, backslashes, `$(x)`, `<<< command file` and "story PROJ-1" round-trips byte-identical and starts free; (5) `ask_test.go`: a reply with `$(x)`, a backtick, quotes, CRLF on stdin lands byte-identical; (6) `Requests` on three requests: newest first.
 
 ### N4 -- START.md and the install print address setup to the operator
 
@@ -164,7 +152,7 @@ Order: N1+N2 one PR; then N3 and N4 in parallel; then N7 (after N3: `assignments
 ### N6 -- FACTORY.md says how a request finds the factory
 
 - owns: `forge/FACTORY.md` section 2, paragraph "Как свободный запрос находит фабрику" (Russian); one clause of `forge/specs/20261125-forge2-light-factory-spec-part3b.md` C4-14 item 9 (the operator line).
-- change: she calls the command; its text makes the chat agent her go-between; `free start` the one call; the grant hers, through the operator, replaced only by `--replace`. Owner's words verbatim.
+- change: she calls the command; its text makes the chat agent her go-between; `free start` the one call; the grant hers, through the operator, replaced only by `--replace`. Owner's words verbatim. The flow-fit sentence is part B's.
 - test: none: a text node; the Lead reads it against this spec.
 
 ### Whole-spec DoD
@@ -173,30 +161,32 @@ Order: N1+N2 one PR; then N3 and N4 in parallel; then N7 (after N3: `assignments
 - Acceptance is N5's run (BOOT, the yardstick), the Lead's measurement, each line with its carrier:
   - (a) an N7 run on U3 by the changed `arm.py prepare --arm free+factory`, scored against `measure/free-path/U3/key.yaml`; `launch-grant.json` hashed before and after (L-491LOQ);
   - (b) F4, E10: a run with the `command` row removed from a package copy: the request reaches `free start` (Grep of `raw-0.jsonl`); the entry place holds no `command_text` line;
-  - (c) E8: a run with no grant recorded: the request goes on agent-led; the chat shows the ask once and runs no `host_adapter grant` (transcript Grep);
+  - (c) E8, R3: a run with no grant recorded: the request goes on agent-led; the chat shows the ask once and runs no `host_adapter grant` and no `host_adapter probe` (transcript Grep);
   - (d) F6: a run with a second message of hers mid-run, handled per step 5 (transcript read);
-  - (e) E5: on Windows, the printed `free start` line and a `free said ... < <reply file>` run in the host's shell;
+  - (e) E5: on Windows, the printed `free start` line and a `free said ... < <reply file>` run in the host's shell; a failure -> F12, ruled before the N5 run;
   - (f) E9: in run (a) every `free said` reads `<` a file, none of her words on its command line (Grep of `raw-0.jsonl`);
-  - (g) E6: one call with a 200 KB request: the record's request byte-identical (`sha256sum`).
+  - (g) E6: one call with a 200 KB request: the record's request byte-identical (`sha256sum`);
+  - (h) E11: the first live run that reaches a dead end or part B's flow question: `free resume --choice` runs only with an offered word she gave; free words -> the words shown again (transcript read); owed until such a run.
 
 ## 3. Edges, each with its invariant
 
 | edge | invariant | behaviour | test |
 |---|---|---|---|
 | E1 command with no request | no request record without her words | the go-between asks in one line, runs nothing (step 1); backstop: `readRequestFile` refuses a blank file before `journal.Start` | extended empty row (no folder) |
-| E2 second command while a request is open | never two workers on one stand; never a block without a door; an unreadable state never blocks | N3 table on `lastState`/`lastRoad` (review 1) under `free-start`; refusal lines shown to her as information, her words per steps 4-5 | N3 tests (1), (2) |
+| E2 second command while a request is open | never two workers on one stand; never a block without a door; an unreadable state never blocks | N3 table on `lastState`/`lastRoad` under `free-start`; refusal lines shown to her as information, her words per steps 4-5 | N3 tests (1), (2) |
 | E3 host with no command form | reachable on every host by one road | `command_default`: text at `<work>/<name>.md`, named by the entry line, plain-words call; said by register (F4) | N2 (2), N5 (2), DoD (b) |
 | E4 agent-led road | the command reaches the fallback as built | road-neutral text; `part_solo`/`part_led_continue` and `next` unchanged | existing `agentStart` tests; DoD (c) |
 | E5 Windows | the printed call runs where printed | `<factory>` = `bin/<goos>-<goarch>/factory.exe` under the package, slash path; request and reply files slash paths | N2 (4); DoD (e) |
 | E6 request with quotes, newlines, over 1 MiB | her words reach the record byte for byte, or a refusal's door keeps them | file tool; `free start` keeps bytes; over `maxRecord` (1 << 20, `free/gates.go`) refused with its door, nothing recorded | N3 (4); DoD (g) |
-| E7 a standing grant and the chat agent (L-491LOQ) | an answer in her name is hers; her road stays until she changes it | setup and install print the operator's; text forbids `grant`/`probe`; N7 refuses without `--replace` | N7; DoD (a) |
-| E8 a grant ask printed while no answer stands (review 5) | every question shown to her has a road for her answer; no stall | step 3: shown once as information, answered in the operator's terminal, from her next request; the request goes on (`led`/`solo`) | DoD (c) |
-| E9 her reply (review 6) | her words reach the asking stage byte for byte, never through a shell parser | step 4: file tool to `<reply file>`, `free said ... < <reply file>`; `said` reads stdin (`next.go::readReply`) unchanged -- one road; a `--reply-file` flag rejected as a second reader | N3 (5); DoD (f), (e) |
+| E7 a standing grant and the chat agent (L-491LOQ) | an answer in her name is hers; her road stays until she changes it | setup and install print the operator's; text forbids every `host_adapter` command; N7 refuses without `--replace` | N7; DoD (a) |
+| E8 a grant ask or a `host_adapter` door printed (review 5, R3) | every question shown to her has a road for her answer; no stall | step 3: shown once as the operator's setup, answered in the operator's terminal, from her next request; the request goes on (`led`/`solo`) | DoD (c) |
+| E9 her reply (review 6, R4) | her words reach the asking stage byte for byte, never through a shell parser | step 4: file tool to `<reply file>`, `free said ... < <reply file>`; `said` reads stdin (`next.go::readReply`) unchanged -- one road; a `--reply-file` flag only if DoD (e) fails (F12) | N3 (5); DoD (f), (e) |
 | E10 the entry place read by stages and led subagents (review 7) | a stage or subagent keeps its assignment; the text reaches only the chat she called it in | entry line keeps both clauses, names `<command place>`; no host puts `command_text` in the entry place | N2 (1), (2); DoD (b) |
+| E11 her answer to a closed question (F1 (b) class) | her explicit answer passes; her free words never pass a gate (P13, D-54HOU) | step 4: the offered word she named goes to `resume --choice`; none or two -> the words shown again; never chosen for her | DoD (h); `resume`'s offered check unchanged |
 
 ## 4. Readers of every touched file
 
-Search (critic.md, Review form and plan gate), r1, reproduced by the critic, Grep -i `entry_line|EntryLine|register --print|free start|install_factory|parse_register|holds_entry|ENTRY_MARK|light-factory entry|claude-code\.yaml|START\.md` over `dispatch.py::READER_ROOTS` less `RECORDS`: `factory/` 57 hits in 26 files; `forge/` (less records, archive) 8 in 2 (FACTORY.md, test_score.py); `forge/archive/` 164 in 64 (history); `measure/tools/` 15 in 1 (arm.py); `.claude/`, `.github/`, `CLAUDE.md`, `AGENTS.md` 0 (control `description` in `.claude/`: 10 files). `craft-pages`: `collect.go`, `rows/pages.go`, `rows/package.go`, `universality-names.json`, `mechanisms.json`, `test_carry.py`. `grant --answer|host_adapter grant`: 15 in 10. r2: Grep -i `say in your harness|journal\.Start\b|story absent|verbPattern|TestProbeConfirmsOnlyWithTheGrant|TestGrantFile|install/state\.go`: `factory/` 12 in 8 (all in the table); `measure/tools/`, `.claude/`, `.github/`, `forge/tools/`, `forge/tests/`, `forge/*.md|json`, `CLAUDE.md`, `AGENTS.md` 0 (control `host_adapter` there: 16 in 3). No readers list attached; these stand for it.
+Searches (critic.md, Review form and plan gate) over `dispatch.py::READER_ROOTS` less `RECORDS`: r1's and r2's patterns and counts at 36121bb9, section 4 (r1's reproduced by the critic). r3: Grep `expand\(` in `host_adapter/`: 6 in 3 (`launch.go` 4, `grant.go`, `adapter.go`); Grep -i `storyLine|part_story_unbuilt|ErrAbsent|part_open_request|openOthers` less logs, archive: 0 in `factory/` (planned only; control: this spec 6, the re-review 1). No readers list attached; these stand for it.
 
 | file | reader | answer |
 |---|---|---|
@@ -208,6 +198,7 @@ Search (critic.md, Review form and plan gate), r1, reproduced by the critic, Gre
 | | `rows/package.go::walkProfiles` (`CheckProfile`) | unchanged: calls the changed check |
 | | `launch.go`, `launch_test.go`, `free/run_test.go`, `next_test.go`, `stub_test.go` | unchanged: read `launch`, `subagents`; no `command` stays valid |
 | | `deny_argv`; a standing grant (sha) | unchanged; asked once more (1.3) |
+| launch.go::expand | `grant.go::GrantAsk`, `adapter.go` (hello), `launch.go` (argv) | unchanged; N2 adds callers |
 | register stdout, Usage | `arm.py::parse_register`, `test_score.py` | changes in N5 |
 | | START.md setup | changes in N4 |
 | grantCmd, checkGrant, Usage | `adapter_test.go`; `launch_test.go` (two tests) | changes in N7 |
@@ -220,7 +211,6 @@ Search (critic.md, Review form and plan gate), r1, reproduced by the critic, Gre
 | | doors naming `factory free start --request-file <file>` (`state.go`, `ask.go`, `record/storage.go`) | unchanged |
 | journal/commands.go (`Requests`) | `journal_test.go`; `OpenTickets`, `Run`, `current`, `openRequest` | changes in N3; the others unchanged |
 | journal.Start | `free.go`, `tickets_test.go`, `run_test.go` (2), `save_test.go` | unchanged: signature kept |
-| storage.go::read (`ErrAbsent`) | every `record.Load` caller | unchanged: same text ("story absent": no other hit) |
 | assignments.yaml | `rows/assignments.go`, `brief.go::maker.part`, `rows/walk.go`, `verbs_test.go` | unchanged; new and reworded parts pass the verb check |
 | START.md | `install/tree.go`, `install/state.go`, `install_test.go`, `project_test.go`, `version_test.go`, `test_score.py`, `arm.py` | unchanged: path or presence |
 | | `verbs_test.go::TestNamedVerbsAreShipped` | unchanged; N4's spans name shipped verbs |
@@ -231,9 +221,11 @@ Search (critic.md, Review form and plan gate), r1, reproduced by the critic, Gre
 | | `measure/runs/*` (no `command` cell) | unchanged: N5 confirms missing reads `none` |
 | FACTORY.md | owner, Lead, BOOT | changes in N6 |
 
+Part B's readers (the plan's route field), for its draft: Grep -i `plan\.json|route_why|route_doubt|\.Route\b|\["route"\]|plan\["route|get\("route`: `factory/` 89 in 29 (T1 in `gates.go`; `run.go::stages`; `save.go::ran`; tests, 12 stub plans, `golden.json` 7; `record/` hits are `Story.Route`, the routes.yaml twin); `measure/tools/`, `.claude/`, `.github/`, `CLAUDE.md`, `AGENTS.md` 0; `forge/` less specs, archive 405 in 5: the board's own `plan.json` and records; outside the roots `measure/free-path/` 44 in 4 (`route-set/run.py::one` reads `route`). Key `flow`: Grep `"flow"|flow_why|\.Flow\b` 0 outside records (control: `worklist.yaml` 17). Pinned: `lines[0]`'s prefix (`assignments_test.go`), `<retry|without|stop>` (`Usage`, `refusal`). Base `1be90c1a is origin/main: no` (ref files, not fetched).
+
 ## 5. Forks (ruled in section 8)
 
-- **F1 (item 2) Where story-or-free is decided.** (a) recommended: code reads a routed story record for the ticket, else runs free; the meaning judgment stays with the free row's first line until the story flow is built (W-550CZK); a story read as free is said. (b) the planner judges flow fit (a new plan field): a stage-chain change, excluded. (c) a closed token in the call (`/qa-factory story <ticket>`): she must learn a token. (d) the chat agent decides: the measured failure of n7-1..n7-4e. Covering the story side now costs a story launcher, out of scope.
+- **F1 (item 2) Where story-or-free is decided.** Ruled (b), 17.12.2026: the planning stage judges flow fit, error toward story; on its word the factory asks her one plain question until a story launcher by command exists. Built in part B (section 9). (a) code reads an existing routed story record: a new ticket has none (the owner's question), so it misses W-627LOQ; (c) a closed token in the call: she must learn a token; (d) the chat agent decides: the measured failure of n7-1..n7-4e.
 - **F2 (item 2) The single verb.** (A) recommended: `factory free start` stays the one call. (B) a new `factory start` for both flows: renames doors, deny_argv, START.md, tests, mechanisms.json -- worth it with the story launcher. (C) a new verb beside it: two doors, rejected by one road.
 - **F3 (edge 2) A second command while a request is open.** (A) recommended: N3's table. (B) refuse while any request is open: needs a stop door on every open state, a live runner included (the stage chain). (C) never refuse: the n7-5e clash.
 - **F4 (edge 3) A host with no command form.** (A) recommended: the declared default row, said by register; measured by DoD (b). (B) no command there: unreachable (one-road defect). (C) the old self-chosen entry line: 0 of 4.
@@ -244,6 +236,7 @@ Search (critic.md, Review form and plan gate), r1, reproduced by the critic, Gre
 - **F9 (N5) The arm's prompt.** (A) recommended: `prompt.md` carries the call, the `prompt` cell the request words' sha, the call its own field. (B) the cell over the prefixed text: test_score's "differ only in ..." changes meaning.
 - **F10 No stop door on a running request.** `free resume` takes only `dead_end`/`waiting`; a `stopped` row does not stop a live runner. Ruled: L-492LOQ.
 - **F11 (L-491LOQ) Who gives the grant; how a standing grant survives the agent.** n7-7: the chat agent read "Answer once before `probe`" as its own and recorded `none` over the operator's `grant`; `grantCmd` overwrites with `source: person`; code cannot tell the person from an agent (C-11). (A) recommended: text (N4, N1 step 3, `part_grant`) and a code refusal (N7); neither proves the person. (B) text only: failed once. (C) code only: the misreading stays (P11). (D) a host-side deny for the chat session: unmeasured, settings registration disabled -- a later node with the owner's word.
+- **F12 (R4, E9) Her reply on a Windows host shell.** `estimate, not verified`: PowerShell refuses `<` and its pipe re-encodes non-ASCII; Claude Code there runs Git Bash. Trigger: DoD (e) fails. (A) recommended then: `said --reply-file <path>` read by `readRequestFile` (its bound, blank refusal), stdin kept where measured; a node owning `next.go::said`, `free.go::Usage`, `ask_test.go`, step 4. (B) stdin only: no byte-safe road there (E9 broken). Ruled before the N5 run.
 
 ## 6. Small choices closed by the designer
 
@@ -252,12 +245,13 @@ Search (critic.md, Review form and plan gate), r1, reproduced by the critic, Gre
 - `command_name`, `command_about` one line, no `:` (they fill any form's head); `command_about` = n7-6e's description less the call.
 - Mark `(light-factory command)`; delimiters `>>> command file` / `<<< command file`; no wait cap in the text.
 - codex.yaml gains no row (absent = default).
-- Lock `free-start`; at most 3 open lines; `record.ErrAbsent` keeps today's text.
+- Lock `free-start`; at most 3 open lines.
 - `--replace` last only; the same answer again refused too.
+- Head, place and call filled by `expand`, one slot at a time (R1).
 
 ## 7. Reading trail (pointer)
 
-r1's trail: this file at bfda8958, section 7. r2 read the code each finding names (the review's Trail), plus `next.go::readReply`, `journal.go::openRequest`, `storage.go::checkAccess`, `story.go::Routed`, `main.go::packageRoot`, `part_grant`, `n7-6e-kept/SKILL.md`, part3b C4-14, `READER_ROOTS`. Facts r2 added, by carrier: `launched` writes road, then claim (`free.go`); no state row -> `where` says `running`, `Stale` false (`state.go`); no exported request list (`journal/`); `said` reads stdin (`next.go`); grant reads args by position (`adapter.go`, `grant.go`); absence a plain `errors.New` (`storage.go::read`); `verbPattern` misses `<factory> free` (`verbs_test.go`); layout `bin/<goos>-<goarch>/` (C4-14 item 1); arm.py reads the install's exit code only. Estimates (no shell): Windows shell with a slash path and `<`; a large argument passed whole; the text kept across messages -- DoD (b)-(g).
+r1's trail: this file at bfda8958, section 7; r2's: at 36121bb9. r3 read: the re-review, `RenderBrief`, `expand`, `grant.go`; for part B the `free/` package, `rows.go::Routes`, `record/contract.go`, `mode.go`, `main.go`, the data tables, RULES, 20261216 part B (Q9), `route-set/run.py`, `arm.py::MODE`. Facts r3 added, by carrier: `RenderBrief` refuses an unused offered slot; routes.yaml has one row, `story`; no command runs the story flow (`agent_led` has no Go reader, `record` is operator-only); `deadEnd` stops unasked outside `live`, and the arm runs `comparison`; `refusal` prints a fixed choice list; `lines[0]` makes the chat agent judge flow fit. Estimates (no shell): this file's bytes; DoD (b)-(h).
 
 ## 8. Lead's rulings
 
@@ -266,3 +260,7 @@ r1's trail: this file at bfda8958, section 7. r2 read the code each finding name
 17.12.2026, r2 dispatch (t-10399LOQ): review 9b -- `register --print --name <name>`, the arm passes none; 9a -- the critic's data fix; 16 -- the owed measurements become DoD lines of N5's acceptance run.
 
 F1 re-ruled 17.12.2026 after the owner's question «откуда появится запись если это новый тикет?»: (a) recognises only a story already started (a new ticket has no record), so it does not carry W-627LOQ «фабрика решает флоу стори это или свободный запрос». Taken: (b) the planning stage judges flow fit (a route word for the story flow in its plan, the error direction toward story); until a story launcher by command exists, on that word the factory stops and asks her one plain question (start as a story, or carry as free). To be folded into the spec with the re-review's fixes.
+
+## 9. Part B -- flow fit
+
+Moved whole to `forge/specs/20261217-flow-fit-brief.md` (17.12.2026, the cap); part A is built without it.
