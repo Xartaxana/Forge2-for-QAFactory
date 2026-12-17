@@ -286,7 +286,12 @@
     {
       "kind": "part_grant",
       "stage": null,
-      "text": "The factory can start each stage as a separate agent, and it needs your answer first (decided by the factory; why it asks: a launched agent cannot ask you for a permission, so you give it once, here).\n(a) grant: the stages run as separate agents with these tools: %(tools)s. The factory: one more pass by the factory, a short test launch. You: this answer. The story: unchanged.\n(b) none: one agent leads the same stages. The factory: nothing more. You: nothing more. The story: unchanged.\nTo answer: factory host_adapter grant --answer grant [--tool-config <path of your browser config>] or factory host_adapter grant --answer none\n"
+      "text": "The factory can start each stage as a separate agent, and it needs your answer first (decided by the factory; why it asks: a launched agent cannot ask you for a permission, so you give it once, here).\n(a) grant: the stages run as separate agents with these tools: %(tools)s. The factory: one more pass by the factory, a short test launch. You: this answer. The story: unchanged.\n(b) none: one agent leads the same stages. The factory: nothing more. You: nothing more. The story: unchanged.\nThe person answers, in the operator's terminal (not in this chat; it applies from her next request): factory host_adapter grant --answer grant [--tool-config <path of your browser config>] or factory host_adapter grant --answer none\n"
+    },
+    {
+      "kind": "part_open_request",
+      "stage": null,
+      "text": "request %(id)s is still open (%(state)s): factory free status --task %(id)s\n"
     },
     {
       "kind": "part_ticket",
