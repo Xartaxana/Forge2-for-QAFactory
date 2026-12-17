@@ -60,11 +60,13 @@ PKG = ".light-factory"
 SECRETISH = ("GH_TOKEN", "GITHUB_TOKEN", "CLOUDSDK_AUTH_ACCESS_TOKEN")
 ENV_KEEP = ("FACTORY_SAFE_COPY", "FACTORY_TRUST_SHA256")
 FENCE, COMMON = "```text", "Project knowledge: verify observations"  # the cut of `knowledge applicable` (spec F4)
-CELLS = ("prompt", "package", "entry_line", "skills", "knowledge", "path")
+COMMAND_MARK = "(light-factory command)"  # the last line of the command block register --print prints (entry command spec N2)
+BLOCK_OPEN, BLOCK_CLOSE = ">>> command file", "<<< command file"
+CELLS = ("prompt", "package", "entry_line", "command", "skills", "knowledge", "path")
 # spec 20261212-c04-new-arms-spec section 2; the two rows of the thin pass, the rest wait (plan decision 6)
 # stand_as is a column of the table but no fingerprint cell: both thin-pass arms run on the stand row `free` (AR-1 default)
-ARMS = {"free": {**dict(zip(CELLS, ("free", "none", "none", "n/a", "none", "free"))), "stand_as": "free"},
-        "free+factory": {**dict(zip(CELLS, ("free", "installed", "placed", "kept", "given", "free"))), "stand_as": "free"}}
+ARMS = {"free": {**dict(zip(CELLS, ("free", "none", "none", "none", "n/a", "none", "free"))), "stand_as": "free"},
+        "free+factory": {**dict(zip(CELLS, ("free", "installed", "placed", "placed", "kept", "given", "free"))), "stand_as": "free"}}
 TRACE = "unchecked: no prepare record (C0-4 prepare owes the source re-read, after C0-2/C0-3)"
 ABSENT = object()
 # the harness usage shape is DATA (measure/seeded/arms.yaml `shapes`, copied into the spec by seeded.py, D-20 Q3 (b));
@@ -627,7 +629,8 @@ def source_state(path):
 
 
 def holds_entry(path):
-    return git(["grep", "-F", "-l", "--", ENTRY_MARK], path)[0] == 0
+    # either mark: a source holding the command block's end is as contaminated as one holding the entry line (entry command spec N5)
+    return any(git(["grep", "-F", "-l", "--", m], path)[0] == 0 for m in (ENTRY_MARK, COMMAND_MARK))
 
 
 def cut_block(text, rows):
@@ -644,12 +647,43 @@ def cut_block(text, rows):
     return ("\n".join(lines[fences[0]:ends[0]]) + "\n").encode("utf-8")
 
 
+def usable_place(p):
+    return p not in ("", "unknown") and not os.path.isabs(p) and ".." not in p.split("/")
+
+
+def split_block(text):
+    """(lines outside the one command block, the block's lines); no block, two, or a close before the open -> (None, None)."""
+    lines = text.splitlines()
+    opens = [i for i, l in enumerate(lines) if l.rstrip() == BLOCK_OPEN]
+    closes = [i for i, l in enumerate(lines) if l.rstrip() == BLOCK_CLOSE]
+    if len(opens) != 1 or len(closes) != 1 or closes[0] < opens[0]:
+        return None, None
+    return lines[:opens[0]] + lines[closes[0] + 1:], lines[opens[0] + 1:closes[0]]
+
+
 def parse_register(text):
-    place = [l.split(":", 1)[1].strip() for l in text.splitlines() if l.startswith("entry place:")]
-    lines = [l for l in text.splitlines() if l.rstrip().endswith(ENTRY_MARK)]
-    if len(place) != 1 or len(lines) != 1 or place[0] in ("", "unknown") or os.path.isabs(place[0]) or ".." in place[0].split("/"):
-        raise Refuse("register --print gave no usable entry line or place: run the profile step of START.md in the source project, then `prepare` again")
-    return place[0], lines[0].strip()
+    """(entry place, entry line, command place, command call, command block text) of `register --print`: each outside the one block
+    exactly once (the block's own lines are never read as a field), the places relative with no `..`, the call holding `<request>`."""
+    outside, block = split_block(text)
+    if outside is None:
+        raise Refuse("register --print gave no single command block (%s ... %s): run the profile step of START.md in the source project, then `prepare` again" % (BLOCK_OPEN, BLOCK_CLOSE))
+    field = lambda key: [l.split(":", 1)[1].strip() for l in outside if l.startswith(key)]
+    place, cplace, call = field("entry place:"), field("command place:"), field("command call:")
+    marks = [l for l in text.splitlines() if l.rstrip().endswith(ENTRY_MARK)]
+    if (len(place) != 1 or len(marks) != 1 or marks[0] not in outside or len(cplace) != 1 or len(call) != 1 or not usable_place(place[0])
+            or not usable_place(cplace[0]) or cplace[0] == place[0] or "<request>" not in call[0] or not block or not block[-1].rstrip().endswith(COMMAND_MARK)):
+        raise Refuse("register --print gave no usable entry line, command place, call or block: run the profile step of START.md in the source project, then `prepare` again")
+    return place[0], marks[0].strip(), cplace[0], call[0], "\n".join(block) + "\n"
+
+
+def place_command(work, place, block):
+    """The command block into its place (folders made); a differing file there is the project's own and is refused."""
+    target = os.path.join(work, place)
+    if os.path.isfile(target) and open(target, encoding="utf-8", newline="").read() != block:
+        raise Refuse("the project holds another command at %s: rename it or choose another command name, then `prepare` again" % place)
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    with open(target, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(block)
 
 
 def fold(clone):
@@ -712,12 +746,14 @@ def install_factory(card, work, arm_dir, rec):
     if code or "launch: confirmed" not in out:
         raise Refuse("factory host_adapter probe after the grant did not confirm the launch")
     code, out = sh([bins[0], "host_adapter", "register", "--print"], work, env)
-    place, line = parse_register(out if code == 0 else "")
+    place, line, cplace, call, block = parse_register(out if code == 0 else "")
+    place_command(work, cplace, block)
     target = os.path.join(work, place)
     old = open(target, encoding="utf-8").read() if os.path.isfile(target) else ""
     with open(target, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(old + ("" if not old or old.endswith("\n") else "\n") + line + "\n")
     cells["entry_line"] = sha(line.encode("utf-8"))
+    cells["command"] = sha(block.encode("utf-8"))
     for row in card["knowledge"]:
         if sh([bins[0], "knowledge", "add", "--text", row, "--source", "found:project.yaml", "--by", "session", "--applies", "all",
                "--scope", "project"], work, env)[0]:
@@ -729,7 +765,7 @@ def install_factory(card, work, arm_dir, rec):
     with open(os.path.join(arm_dir, "knowledge.md"), "wb") as fh:  # kept beside prompt.md for the knowledge arms (card KNOWLEDGE WRITE)
         fh.write(block)
     cells["knowledge"] = sha(block)
-    rec.update(entry_place=place, install_digest=digest)
+    rec.update(entry_place=place, command_place=cplace, call=call, install_digest=digest)
     return cells
 
 
@@ -833,7 +869,7 @@ def draft_print(card, arm, prompt, answers, seed, before):
     fp = {"mode": MODE, "model": card["model"], "prompt": sha(prompt), "answers": tree_sha(answers),
           "truth_version": card.get("truth_version"), "seed": sha(seed) if seed is not None else "none",
           "source_commits": {n: v["head"] for n, v in before.items()}, "skills": cells["skills"], "path": cells["path"],
-          "package": "none", "entry_line": "none", "knowledge": "none"}
+          "package": "none", "entry_line": "none", "command": "none", "knowledge": "none"}
     return cells, fp
 
 
@@ -882,11 +918,12 @@ def prepare(a):
         if arm == "free+factory":
             cells.update(install_factory(card, work, arm_dir, rec))
             fold(work)
-        fp.update({k: v for k, v in cells.items() if k in ("package", "entry_line", "knowledge")})
+        fp.update({k: v for k, v in cells.items() if k in ("package", "entry_line", "command", "knowledge")})
         record_tail(card, clones, before, rec)
         rec.update(fingerprint=fp, env_set=list(ENV_KEEP) if arm == "free+factory" else [], work=work)
         with open(os.path.join(arm_dir, "prompt.md"), "wb") as fh:
-            fh.write(prompt)
+            # the arm calls the factory's command with her request (F9 A): prompt.md is the call, the `prompt` cell stays the request words' sha
+            fh.write(rec["call"].replace("<request>", prompt.decode("utf-8")).encode("utf-8") if "call" in rec else prompt)
         write(arm_dir, "prepare.json", json.dumps(rec, indent=1) + "\n")
     except BaseException:
         shutil.rmtree(arm_dir, ignore_errors=True)  # a refused prepare leaves no clone
