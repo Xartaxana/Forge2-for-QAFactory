@@ -142,6 +142,10 @@ func freeTools(s local.Store) ([]string, error) {
 
 // grantCmd records the person's answer; args (with the word grant first) were shaped by CheckArgs.
 func grantCmd(s local.Store, args []string, out io.Writer) error {
+	o, err := grantArgs(args)
+	if err != nil {
+		return err
+	}
 	p, hash, err := active(s)
 	if err != nil {
 		return withProbeDoor(err, "")
@@ -149,23 +153,37 @@ func grantCmd(s local.Store, args []string, out io.Writer) error {
 	if len(p.Launch.Argv) == 0 {
 		return errors.New("profile has no launch: nothing to grant")
 	}
-	g := Record{Answer: args[2], Tools: []string{}, Servers: []string{}, Profile: p.ID, ProfileSHA256: hash, Source: "person", At: time.Now().UTC().Format(time.RFC3339)}
+	g := Record{Answer: o.answer, Tools: []string{}, Servers: []string{}, Profile: p.ID, ProfileSHA256: hash, Source: "person", At: time.Now().UTC().Format(time.RFC3339)}
 	if g.Answer == "grant" {
 		if g.Tools, err = freeTools(s); err != nil {
 			return err
 		}
 	}
-	if len(args) == 5 {
-		if g.ToolConfig, g.ConfigSHA256, g.Servers, err = readToolConfig(s, p.Launch, args[4]); err != nil {
+	if o.toolConfig != "" {
+		if g.ToolConfig, g.ConfigSHA256, g.Servers, err = readToolConfig(s, p.Launch, o.toolConfig); err != nil {
 			return err
 		}
 	}
 	return s.Locked("launch-grant", func() error {
+		// n7-7: a chat agent read "answer once" as its own and recorded `none` over the person's `grant`; code cannot
+		// tell the two, so a standing answer is replaced only with --replace, a step the person takes (F11 A, P13).
+		if standing, ok := readGrant(s, p, hash); ok && !o.replace {
+			return standingRefusal(standing)
+		}
 		if err := writeJSON(s, grantFile, g); err != nil {
 			return err
 		}
 		return output(out, "launch grant recorded: "+g.Answer+"\n")
 	})
+}
+
+// standingRefusal names the answer that stands and the two doors, both the operator's (E7, E8).
+func standingRefusal(g Record) error {
+	grantDoor := "factory host_adapter grant --answer grant"
+	if g.ToolConfig != "" {
+		grantDoor += " --tool-config " + g.ToolConfig
+	}
+	return fmt.Errorf("a launch answer stands: %s, recorded %s; only the person changes it, in the operator's terminal: `%s --replace` or `factory host_adapter grant --answer none --replace`", g.Answer, g.At, grantDoor)
 }
 
 // readToolConfig reads the person's browser config: its stored path (relative to the project

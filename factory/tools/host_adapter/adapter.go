@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"sort"
 	"strings"
@@ -26,7 +27,7 @@ import (
 )
 
 // Usage is the command's form, read by cmd's table and every shape refusal.
-const Usage = "host_adapter list | probe [--profile <id>] | probe_state | register --print [--profile <id>] | grant --answer grant|none [--tool-config <path>]"
+const Usage = "host_adapter list | probe [--profile <id>] | probe_state | register --print [--profile <id>] [--name <name>] | grant --answer grant|none [--tool-config <path>] [--replace]"
 
 // CheckArgs refuses a mistyped argument list with no store, stdin or file. It
 // is the one parser of the shape: Run calls it first (t-10294PGG I2). The
@@ -57,23 +58,71 @@ func usage(problem string) error { return local.Usage(problem, Usage) }
 
 // checkGrant: offered tokens only, a free word never passes (P13); a tool config goes with `grant` alone.
 func checkGrant(args []string) error {
+	_, err := grantArgs(args)
+	return err
+}
+
+// grantOpts is a checked `grant` command line.
+type grantOpts struct {
+	answer, toolConfig string
+	replace            bool
+}
+
+// grantArgs is the one parser of `grant --answer <grant|none> [--tool-config <path>] [--replace]`, for checkGrant and
+// grantCmd: no positional reads; `--tool-config` with `grant` only; `--replace` last only (F11 A, entry command spec N7).
+func grantArgs(args []string) (o grantOpts, err error) {
 	if len(args) < 3 || args[1] != "--answer" || args[2] != "grant" && args[2] != "none" {
-		return usage("--answer takes grant or none")
+		return o, usage("--answer takes grant or none")
 	}
-	if len(args) == 3 || args[2] == "grant" && len(args) == 5 && args[3] == "--tool-config" && args[4] != "" {
-		return nil
+	o.answer = args[2]
+	rest := args[3:]
+	if len(rest) >= 2 && rest[0] == "--tool-config" && rest[1] != "" && o.answer == "grant" {
+		o.toolConfig, rest = rest[1], rest[2:]
 	}
-	return usage("expected --answer grant|none [--tool-config <path>] (a tool config goes with grant)")
+	if len(rest) == 1 && rest[0] == "--replace" {
+		o.replace, rest = true, nil
+	}
+	if len(rest) != 0 {
+		return o, usage("expected --answer grant|none [--tool-config <path>] [--replace] (a tool config goes with grant; --replace last)")
+	}
+	return o, nil
 }
 
 func checkRegister(args []string) error {
-	if len(args) == 1 || (args[1] != "--print" && args[1] != "--write") {
-		return usage("expected --print or --write")
+	_, err := registerArgs(args[1:])
+	return err
+}
+
+// registerOpts is what `register` was asked for: --write (refused later), or --print with its optional flags.
+type registerOpts struct {
+	write         bool
+	profile, name string
+}
+
+// registerArgs is the one parser of `register`'s flags, for CheckArgs and register: each flag at most once, a name
+// matching validID, an absent name = the command_name of the index (entry command spec N2).
+func registerArgs(args []string) (o registerOpts, err error) {
+	if len(args) == 0 || args[0] != "--print" && args[0] != "--write" {
+		return o, usage("expected --print or --write")
 	}
-	if args[1] == "--print" {
-		return checkProfile(args[2:])
+	if args[0] == "--write" {
+		o.write = true
+		return o, nil
 	}
-	return nil
+	for rest := args[1:]; len(rest) > 0; rest = rest[2:] {
+		if len(rest) < 2 {
+			return o, usage("expected --profile <id> [--name <name>]")
+		}
+		switch {
+		case rest[0] == "--profile" && o.profile == "" && validID.MatchString(rest[1]):
+			o.profile = rest[1]
+		case rest[0] == "--name" && o.name == "" && validID.MatchString(rest[1]):
+			o.name = rest[1]
+		default:
+			return o, usage("expected --profile <id> [--name <name>], each once, an id of lowercase letters, digits and -")
+		}
+	}
+	return o, nil
 }
 
 func checkProfile(args []string) error {
@@ -105,6 +154,8 @@ type profile struct {
 	SessionIDFrom     string   `json:"session_id_from"`
 	Launch            Launch   `json:"launch"`
 	Subagents         string   `json:"subagents"`
+	// Command is how this host shows the factory's command; absent -> the index's command_default (axis 8).
+	Command *pagescheck.CommandForm `json:"command"`
 }
 type point struct {
 	State string `json:"state"`
@@ -178,12 +229,41 @@ func (p *profile) check(id string) error {
 	if err := p.Launch.valid(); err != nil {
 		return local.PackageDefect(hostFile(id) + ": " + err.Error())
 	}
+	if p.Command != nil {
+		if why := commandFormProblem(*p.Command); why != "" {
+			return local.PackageDefect(hostFile(id) + ": command " + why)
+		}
+	}
 	if p.Subagents == "" {
 		p.Subagents = "unknown"
 	} else if !slices.Contains(subagentWords, p.Subagents) {
 		return local.PackageDefect(hostFile(id) + ": subagents must be one of yes|no|unknown")
 	}
 	return nil
+}
+
+// Slots of a command form, each filled by expand one at a time (launch.go), so a slot nothing names stays a refusal.
+const (
+	nameSlot, aboutSlot, workSlot, requestSlot = "%(name)s", "%(about)s", "<work>", "<request>"
+)
+
+// commandFormProblem is the first shape defect of a command form, "" when none: the place relative with no `..`,
+// head lines one line holding only the two slots, a call holding `<request>` (entry command spec 1.5).
+func commandFormProblem(f pagescheck.CommandForm) string {
+	oneLine := func(v string) bool { return !strings.ContainsAny(v, "\r\n") }
+	place := strings.ReplaceAll(f.Place, workSlot, "w")
+	if f.Place == "" || !oneLine(f.Place) || strings.ContainsAny(place, "\\:") || strings.HasPrefix(place, "/") || slices.Contains(strings.Split(place, "/"), "..") {
+		return "place must be a relative slash path with no .."
+	}
+	for _, line := range f.Head {
+		if !oneLine(line) || strings.Contains(strings.ReplaceAll(strings.ReplaceAll(line, nameSlot, ""), aboutSlot, ""), "%(") {
+			return "head lines must be one line holding no slot but " + nameSlot + " and " + aboutSlot
+		}
+	}
+	if !oneLine(f.Call) || !strings.Contains(f.Call, requestSlot) {
+		return "call must be one line holding " + requestSlot
+	}
+	return ""
 }
 
 // readHost reads a profile through the package root: a link or a directory is refused (E4),
@@ -619,10 +699,18 @@ func profileArg(s local.Store, args []string) (string, error) {
 }
 
 func register(s local.Store, args []string, out io.Writer) error {
-	if args[0] == "--write" {
+	o, err := registerArgs(args)
+	if err != nil {
+		return err
+	}
+	if o.write {
 		return errors.New("registration refused: verified person consent is unavailable; use --print")
 	}
-	id, err := profileArg(s, args[1:])
+	var profileArgs []string
+	if o.profile != "" {
+		profileArgs = []string{"--profile", o.profile}
+	}
+	id, err := profileArg(s, profileArgs)
 	if err != nil {
 		return err
 	}
@@ -639,15 +727,81 @@ func register(s local.Store, args []string, out io.Writer) error {
 	if err != nil || !in {
 		return errors.New("the package is outside the project; run the installed factory copy")
 	}
-	entry := strings.ReplaceAll(index.Common.EntryLine, "<package>", rel)
+	text, err := commandBlock(s, index.Common, p, o.name)
+	if err != nil {
+		return err
+	}
+	entry := expand(expand(expand(index.Common.EntryLine, "<package>", rel)[0], "<call>", text.call)[0], "<command place>", text.place)[0]
 	if err = s.Check(entry); err != nil {
 		return err
 	}
 	line := fmt.Sprintf("hooks: UNPROVEN; registration unavailable until independently proved; profile registration place: %s\nentry place: %s\n%s\n", p.RegistrationPlace, p.EntryPlace, entry)
+	form := "host row"
+	if p.Command == nil {
+		form = "default: this host has no measured command form; the text goes to " + text.place + " and the call is plain words"
+	}
+	line += "command place: " + text.place + "\ncommand call: " + text.call + "\ncommand form: " + form + "\n>>> command file\n" + text.block + "<<< command file\n"
 	if err = s.Check(line); err != nil {
 		return err
 	}
 	return output(out, line)
+}
+
+type commandPrint struct{ place, call, block string }
+
+// commandBlock fills the host's command form (or the index's default) and the command text: head lines, place and
+// call by expand, one slot per call as grant.go does, no form name known here; the text's slots are the project's
+// own paths through paths.Rel and paths.WorkRel, the one resolver (entry command spec N2, R1).
+func commandBlock(s local.Store, c pagescheck.Common, p profile, name string) (commandPrint, error) {
+	form := c.CommandDefault
+	if p.Command != nil {
+		form = *p.Command
+	}
+	if name == "" {
+		name = c.CommandName
+	}
+	if !validID.MatchString(name) || len(c.CommandText) == 0 {
+		return commandPrint{}, local.PackageDefect("data/craft-pages.yaml: no command name or text")
+	}
+	if why := commandFormProblem(form); why != "" {
+		return commandPrint{}, local.PackageDefect("data/craft-pages.yaml: command_default " + why)
+	}
+	work, err := paths.WorkRel(s.Project, s.Work, "")
+	if err != nil {
+		return commandPrint{}, err
+	}
+	request, err := paths.WorkRel(s.Project, s.Work, "request.md")
+	if err != nil {
+		return commandPrint{}, err
+	}
+	reply, err := paths.WorkRel(s.Project, s.Work, "reply.md")
+	if err != nil {
+		return commandPrint{}, err
+	}
+	suffix := ""
+	if runtime.GOOS == "windows" {
+		suffix = ".exe"
+	}
+	factory, in, err := paths.Rel(s.Project, filepath.Join(s.Package, "bin", runtime.GOOS+"-"+runtime.GOARCH, "factory"+suffix))
+	if err != nil || !in {
+		return commandPrint{}, errors.New("the package is outside the project; run the installed factory copy")
+	}
+	fill := func(v string) string {
+		v = expand(v, workSlot, work)[0]
+		v = expand(v, nameSlot, name)[0]
+		return expand(v, aboutSlot, c.CommandAbout)[0]
+	}
+	var block strings.Builder
+	for _, line := range form.Head {
+		block.WriteString(fill(line) + "\n")
+	}
+	for _, line := range c.CommandText {
+		line = expand(line, "<factory>", factory)[0]
+		line = expand(line, "<request file>", request)[0]
+		block.WriteString(expand(line, "<reply file>", reply)[0] + "\n")
+	}
+	block.WriteString("(light-factory command)\n")
+	return commandPrint{place: fill(form.Place), call: fill(form.Call), block: block.String()}, nil
 }
 
 // Run handles the free-path profile commands without launching project code.

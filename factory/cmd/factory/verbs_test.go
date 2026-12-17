@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	pagescheck "factory/tools/pages_check"
 	"factory/tools/rows"
 )
 
@@ -26,9 +27,23 @@ func TestNamedVerbsAreShipped(t *testing.T) {
 		t.Fatal(err)
 	}
 	spans := regexp.MustCompile(`\x60[^\x60]+\x60`).FindAllString(string(start), -1)
-	for _, problem := range append(rowVerbProblems(items), unshippedVerbs(spans, true)...) {
+	index, err := pagescheck.ReadIndex("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, problem := range append(append(rowVerbProblems(items), unshippedVerbs(spans, true)...), commandVerbProblems(index.Common.CommandText)...) {
 		t.Error(problem)
 	}
+}
+
+// commandVerbProblems: the command text is prose with printed commands in it; `<factory>` stands for the executable
+// (entry command spec N1), so a command it names must exist.
+func commandVerbProblems(text []string) []string {
+	var read []string
+	for _, line := range text {
+		read = append(read, strings.ReplaceAll(line, "<factory>", "factory"))
+	}
+	return unshippedVerbs(read, false)
 }
 
 // Expected from: B-15, the check can fail: a row naming a verb of no command or a word outside a usage is reported.
@@ -39,6 +54,10 @@ func TestUnshippedVerbIsNamed(t *testing.T) {
 	}
 	if prose := unshippedVerbs([]string{"the factory has a row: run factory free nosuch"}, false); len(prose) != 1 || !strings.Contains(prose[0], "free nosuch") {
 		t.Errorf("prose: %q", prose)
+	}
+	// entry command spec N1 test (3): the command text names no unshipped verb.
+	if got := commandVerbProblems([]string{"run `<factory> free nosuch`"}); len(got) != 1 || !strings.Contains(got[0], "free nosuch") {
+		t.Errorf("command text: %q", got)
 	}
 	// F2: a printed line of a row naming the removed `factory context --free` is no prose.
 	if got := rowVerbProblems([]rows.Assignment{{Lines: []string{"run factory context --free"}}}); len(got) != 1 {

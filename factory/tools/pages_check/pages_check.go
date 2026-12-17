@@ -208,9 +208,44 @@ func validateIndex(index Index, fail func(string, ...any), checkText func(string
 		{"rule", index.Common.Rule}, {"manifesto_goal", index.Common.ManifestoGoal},
 		{"critic_read_when", index.Common.CriticReadWhen}, {"path_line", index.Common.PathLine},
 		{"entry_line", index.Common.EntryLine}, {"path_collect_suffix", index.Common.PathCollectSuffix},
+		{"command_name", index.Common.CommandName}, {"command_about", index.Common.CommandAbout},
+		{"command_default place", index.Common.CommandDefault.Place}, {"command_default call", index.Common.CommandDefault.Call},
 	} {
 		if strings.TrimSpace(field.value) == "" {
 			fail("common %s is empty", field.name)
+		}
+	}
+	validateCommand(index.Common, fail)
+}
+
+// commandMarks are the lines register --print gives its block and the entry line; a command text line holding one
+// would let arm.py read the block's edge inside the text (entry command spec 1.5).
+var commandMarks = []string{">>> command file", "<<< command file", "(light-factory command)", "(light-factory entry)"}
+
+// validateCommand is the shape of the command keys: the name and the about fill any host's head, so one line and no
+// colon (a colon breaks a front-matter value); the text holds no mark; the entry line names the call and the place.
+func validateCommand(c Common, fail func(string, ...any)) {
+	for _, field := range []struct{ name, value string }{{"command_name", c.CommandName}, {"command_about", c.CommandAbout}} {
+		if strings.ContainsAny(field.value, "\r\n:") {
+			fail("common %s must be one line with no colon", field.name)
+		}
+	}
+	if len(c.CommandText) == 0 {
+		fail("common command_text is empty")
+	}
+	for n, line := range c.CommandText {
+		if strings.TrimSpace(line) == "" || strings.ContainsAny(line, "\r\n") {
+			fail("common command_text step %d must be one non-empty line", n+1)
+		}
+		for _, mark := range commandMarks {
+			if strings.Contains(line, mark) {
+				fail("common command_text step %d holds the mark %q", n+1, mark)
+			}
+		}
+	}
+	for _, slot := range []string{"<call>", "<command place>"} {
+		if !strings.Contains(c.EntryLine, slot) {
+			fail("common entry_line holds no %s", slot)
 		}
 	}
 }

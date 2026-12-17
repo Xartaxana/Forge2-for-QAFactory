@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -49,6 +50,9 @@ func TestGrantNeedsItsReaders(t *testing.T) {
 	}
 }
 
+// commandKeys are the index's command keys as register reads them (entry command spec N1).
+const commandKeys = `"command_name":"qa-factory","command_about":"About it.","command_text":["go <factory> free start --request-file <request file>","say < <reply file>"],"command_default":{"place":"<work>/%(name)s.md","head":[],"call":"%(name)s: <request>"}`
+
 func store(t *testing.T) local.Store {
 	t.Helper()
 	work := t.TempDir()
@@ -63,7 +67,7 @@ func store(t *testing.T) local.Store {
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(pkg, "data", "craft-pages.yaml"), []byte(`{"common":{"entry_line":"<package>/bin/test/factory free start"}}`), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(pkg, "data", "craft-pages.yaml"), []byte(`{"common":{"entry_line":"<package>/bin/test/factory free start <call> <command place>",`+commandKeys+`}}`), 0600); err != nil {
 		t.Fatal(err)
 	}
 	return local.Store{Package: pkg, Work: work, Project: t.TempDir(), Prefix: ".light-factory/factory"}
@@ -545,7 +549,7 @@ func TestStrictProfileAndPages(t *testing.T) {
 		"duplicate": `{"common":{"entry_line":"a","entry_line":"b"}}`,
 		"alias":     `{"Common":{"entry_line":"a"}}`,
 		"folded":    `{"common":{"Entry_Line":"<package>/x"}}`,
-		"extra":     `{"schema":"x","common":{"entry_line":"<package>/x","rule":"r"}}`,
+		"extra":     `{"schema":"x","common":{"entry_line":"<package>/x","rule":"r",` + commandKeys + `}}`,
 	} {
 		if err := os.WriteFile(pages, []byte(data), 0600); err != nil {
 			t.Fatal(err)
@@ -718,5 +722,156 @@ func TestProven(t *testing.T) {
 	}
 	if Proven(s) {
 		t.Fatal("a probed profile read as proven")
+	}
+}
+
+// commandStore is a store whose project holds the package and whose work root is the project's .light-factory;
+// withCommand adds a host `command` row to fixture-one.
+func commandStore(t *testing.T, withCommand string) local.Store {
+	t.Helper()
+	s := store(t)
+	s.Project = filepath.Dir(s.Package)
+	s.Work = filepath.Join(s.Project, ".light-factory")
+	testpkg.Must(t, os.MkdirAll(s.Work, 0700))
+	pkgProfile(t, s, "fixture-one", `{"id":"fixture-one","origin":"shipped","names":["test"],"registration_place":"settings.json","registration_form":"json_merge","entry_place":"ENTRY.md","session_source":"provided","session_id_from":"env:X_SESSION_ID","launch":{"status":"unknown: not tested"}`+withCommand+`}`)
+	return s
+}
+
+const claudeLike = `,"command":{"place":".claude/skills/%(name)s/SKILL.md","head":["---","name: %(name)s","description: %(about)s","---",""],"call":"/%(name)s <request>"}`
+
+// Expected from entry command spec N2 tests (1), (4): a host row gives one delimited block (head, text with the
+// project's paths, the mark) and one entry line naming the call and the place; the factory path is a slash path.
+func TestRegisterPrintsTheCommandBlock(t *testing.T) {
+	s := commandStore(t, claudeLike)
+	out, err := run(t, s, "register", "--print", "--profile", "fixture-one")
+	if err != nil {
+		t.Fatal(err)
+	}
+	block := out[strings.Index(out, ">>> command file\n")+len(">>> command file\n") : strings.Index(out, "<<< command file\n")]
+	for _, want := range []string{"---\nname: qa-factory\ndescription: About it.\n---\n\n", "free start --request-file .light-factory/request.md", "say < .light-factory/reply.md"} {
+		if !strings.HasPrefix(block, "---\n") || !strings.Contains(block, want) {
+			t.Errorf("block lacks %q: %q", want, block)
+		}
+	}
+	if !strings.HasSuffix(block, "\n(light-factory command)\n") || strings.Count(out, "(light-factory command)") != 1 {
+		t.Errorf("mark: %q", out)
+	}
+	rest := strings.Replace(out, block, "", 1)
+	for _, want := range []string{"command form: host row\n", "command place: .claude/skills/qa-factory/SKILL.md\n", "command call: /qa-factory <request>\n", "entry place: ENTRY.md\n"} {
+		if !strings.Contains(rest, want) {
+			t.Errorf("outside the block: no %q in %q", want, rest)
+		}
+	}
+	// the fixture's entry line carries both slots filled on one line
+	if strings.Count(rest, "free start /qa-factory <request> .claude/skills/qa-factory/SKILL.md\n") != 1 {
+		t.Errorf("entry line: %q", rest)
+	}
+	if strings.Contains(block, "<factory>") || strings.Contains(block, `\`) || runtime.GOOS == "windows" != strings.Contains(block, "factory.exe") {
+		t.Errorf("factory path: %q", block)
+	}
+}
+
+// Expected from N2 test (2): no `command` row reads the index's default, said as such; the text sits in the work
+// root, not at the entry place; no head; the call is plain words.
+func TestRegisterWithNoCommandRowSaysDefault(t *testing.T) {
+	s := commandStore(t, "")
+	out, err := run(t, s, "register", "--print", "--profile", "fixture-one")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"command form: default: this host has no measured command form", "command place: .light-factory/qa-factory.md\n", "command call: qa-factory: <request>\n", ">>> command file\ngo "} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in %q", want, out)
+		}
+	}
+}
+
+// Expected from N2 test (3): --name fills place, head, call and entry line; a name that is no id, or a flag twice, is refused.
+func TestRegisterName(t *testing.T) {
+	s := commandStore(t, claudeLike)
+	out, err := run(t, s, "register", "--print", "--profile", "fixture-one", "--name", "qa-x")
+	if err != nil || strings.Contains(out, "qa-factory") || strings.Count(out, "qa-x") < 5 {
+		t.Errorf("--name qa-x: %v %q", err, out)
+	}
+	for _, args := range [][]string{{"--name", "QA"}, {"--name", "../x"}, {"--name", ""}, {"--name", "a", "--name", "b"}, {"--profile", "fixture-one", "--profile", "fixture-one"}, {"--name"}} {
+		args = append([]string{"register", "--print"}, args...)
+		if check := CheckArgs(args); check == nil || !strings.Contains(check.Error(), "--name <name>") {
+			t.Errorf("%q passed: %v", args, check)
+		}
+	}
+}
+
+// Expected from N2 test (5): a malformed command row is a package defect naming the file; a head row with only
+// %(name)s passes (R1: no form is required to use both slots).
+func TestCommandRowShape(t *testing.T) {
+	s := commandStore(t, "")
+	for name, row := range map[string]string{
+		"newline":  `"head":["a\nb"],"place":"p","call":"c <request>"`,
+		"unknown":  `"head":["%(x)s"],"place":"p","call":"c <request>"`,
+		"no slot":  `"head":[],"place":"p","call":"c"`,
+		"dotdot":   `"head":[],"place":"../p","call":"c <request>"`,
+		"absolute": `"head":[],"place":"/p","call":"c <request>"`,
+	} {
+		pkgProfile(t, s, "fixture-one", strings.Replace(claudeLikeProfile, "ROW", row, 1))
+		if _, _, err := load(s, "fixture-one"); err == nil || !strings.Contains(err.Error(), "data/hosts/fixture-one.yaml: command") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	pkgProfile(t, s, "fixture-one", strings.Replace(claudeLikeProfile, "ROW", `"head":["name: %(name)s"],"place":".c/%(name)s.md","call":"/%(name)s <request>"`, 1))
+	if _, _, err := load(s, "fixture-one"); err != nil {
+		t.Errorf("a head row using only %%(name)s: %v", err)
+	}
+}
+
+const claudeLikeProfile = `{"id":"fixture-one","origin":"shipped","names":["test"],"registration_place":"s","registration_form":"json_merge","entry_place":"E.md","session_source":"provided","session_id_from":"env:X_SESSION_ID","launch":{"status":"unknown: not tested"},"command":{ROW}}`
+
+// Expected from entry command spec N7 tests (1), (4) (F11 A, n7-7 replayed): after `grant`, `--answer none` and the
+// same answer again are refused naming the person and --replace, and launch-grant.json is byte-identical.
+func TestStandingGrantSurvivesTheAgent(t *testing.T) {
+	s, _ := launchStore(t)
+	testpkg.Must(t, func() error { _, err := run(t, s, "grant", "--answer", "grant"); return err }())
+	before := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "launch-grant.json")))(t)
+	for _, answer := range []string{"none", "grant"} {
+		_, err := run(t, s, "grant", "--answer", answer)
+		if err == nil || !strings.Contains(err.Error(), "only the person changes it") || !strings.Contains(err.Error(), "grant --answer none --replace") {
+			t.Errorf("%s over a standing grant: %v", answer, err)
+		}
+		if after := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "launch-grant.json")))(t); !bytes.Equal(before, after) {
+			t.Fatalf("%s changed the standing answer", answer)
+		}
+	}
+}
+
+// Expected from N7 tests (2), (3): each door shape passes CheckArgs and, run, records; --replace before --tool-config
+// is refused; no file, an unreadable file and another profile's sha record without --replace.
+func TestGrantDoors(t *testing.T) {
+	s, _ := launchStore(t)
+	cfg := filepath.Join(t.TempDir(), "c.json")
+	testpkg.Must(t, os.WriteFile(cfg, []byte(`{"mcpServers":{"srv-a":{}}}`), 0o600))
+	file := filepath.Join(s.Work, "launch-grant.json")
+	for _, content := range []string{"", "not json", `{"answer":"grant","profile":"fixture-two","source":"person"}`} {
+		if content != "" {
+			testpkg.Must(t, os.WriteFile(file, []byte(content), 0o600))
+		}
+		if _, err := run(t, s, "grant", "--answer", "none"); err != nil {
+			t.Errorf("record over %q refused: %v", content, err)
+		}
+		testpkg.Must(t, os.Remove(file))
+	}
+	for _, args := range [][]string{{"grant", "--answer", "grant", "--replace"}, {"grant", "--answer", "grant", "--tool-config", cfg, "--replace"}, {"grant", "--answer", "none", "--replace"}} {
+		if err := CheckArgs(args); err != nil {
+			t.Errorf("%q: %v", args, err)
+		}
+		if _, err := run(t, s, args...); err != nil {
+			t.Errorf("%q: %v", args, err)
+		}
+		if g, ok := Grant(s); !ok || g.Answer != args[2] || args[2] == "grant" && len(args) == 6 && !slices.Equal(g.Servers, []string{"srv-a"}) {
+			t.Errorf("%q recorded %+v", args, g)
+		}
+	}
+	for _, args := range [][]string{{"grant", "--answer", "grant", "--replace", "--tool-config", cfg}, {"grant", "--answer", "none", "--tool-config", cfg}, {"grant", "--answer", "grant", "--replace", "--replace"}} {
+		if err := CheckArgs(args); err == nil {
+			t.Errorf("%q passed", args)
+		}
 	}
 }
