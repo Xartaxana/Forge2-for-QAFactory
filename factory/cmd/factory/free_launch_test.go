@@ -4,6 +4,7 @@ package main
 
 import (
 	"crypto/sha256"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,23 +16,31 @@ import (
 // `run`, `resume`, `start` and `host_adapter grant` are refused and change nothing; `free ask` is allowed for that stage alone.
 func TestLaunchedStageReachesOnlyItsOwnAsk(t *testing.T) {
 	pkg, _ := fixture(t)
-	project, _ := os.Getwd()
+	project, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
 	id, record := "r-launch1", filepath.Join(project, ".light-factory", "free", "r-launch1")
-	os.MkdirAll(record, 0o700)
 	// the rows `start` and `next` leave when the planner's brief is out: its stage_start row is the open one
 	rows := `{"kind":"start","mode":"live"}` + "\n" + `{"kind":"road","road":"led"}` + "\n" + `{"kind":"stage_start","stage":"free_plan","group":0,"attempt":1,"brief":"b.md"}` + "\n"
-	os.WriteFile(filepath.Join(record, "stages.jsonl"), []byte(rows), 0o600)
-	os.WriteFile(filepath.Join(record, "q.md"), []byte("Which route?"), 0o600)
+	// errors.Join takes its arguments in order: the folder is made before the files are written into it
+	if err = errors.Join(os.MkdirAll(record, 0o700), os.WriteFile(filepath.Join(record, "stages.jsonl"), []byte(rows), 0o600),
+		os.WriteFile(filepath.Join(record, "q.md"), []byte("Which route?"), 0o600)); err != nil {
+		t.Fatal(err)
+	}
 	request := filepath.Join(project, "request.txt")
 	for k, v := range map[string]string{"FACTORY_KIND": "performer", "FACTORY_STAGE": "free_plan", "FACTORY_ATTEMPT": "free_plan/0/1"} {
 		t.Setenv(k, v)
 	}
 	state := func() [32]byte { // the bytes of the rows, the question files and the grant, not their names
-		files, _ := filepath.Glob(filepath.Join(record, "questions", "*"))
-		grant, _ := filepath.Glob(filepath.Join(project, ".light-factory", "*", "launch-grant.json"))
+		files, errFiles := filepath.Glob(filepath.Join(record, "questions", "*"))
+		grant, errGrant := filepath.Glob(filepath.Join(project, ".light-factory", "*", "launch-grant.json"))
 		h := sha256.New()
 		for _, f := range slices.Concat([]string{filepath.Join(record, "stages.jsonl")}, files, grant) {
-			b, _ := os.ReadFile(f)
+			b, err := os.ReadFile(f)
+			if err = errors.Join(errFiles, errGrant, err); err != nil {
+				t.Fatal(err)
+			}
 			h.Write(append([]byte(f+"\n"), b...))
 		}
 		return [32]byte(h.Sum(nil))
