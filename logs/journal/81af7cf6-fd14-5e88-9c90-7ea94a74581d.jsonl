@@ -494,3 +494,4 @@
 {"ts": "2026-12-17T10:54:16Z", "task": "t-10404LOQ", "event": "dispatch", "by": "lead", "note": "role:builder handle:a60a0b74df603d15b node: N3"}
 {"ts": "2026-12-17T10:54:16Z", "task": "t-10405LOQ", "event": "dispatch", "by": "lead", "note": "role:builder handle:a2b5f1422431cc108 node: N1"}
 {"ts": "2026-12-17T10:54:16Z", "task": "t-10409LOQ", "event": "dispatch", "by": "lead", "note": "role:builder handle:a2be82954565fa21f node: N6"}
+{"ts": "2026-12-17T10:54:51Z", "task": "t-10409LOQ", "event": "return", "by": "lead", "note": "node: N6 fix round at 1b2d4175 (163aefb9 line 37, sibling line 55); line 384 not applicable (factory output to the person); refs green; waits the re-review"}
