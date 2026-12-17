@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -114,7 +115,7 @@ func registerArgs(args []string) (o registerOpts, err error) {
 			return o, usage("expected --profile <id> [--name <name>]")
 		}
 		switch {
-		case rest[0] == "--profile" && o.profile == "" && validID.MatchString(rest[1]):
+		case rest[0] == "--profile" && o.profile == "" && checkProfile(rest[:2]) == nil:
 			o.profile = rest[1]
 		case rest[0] == "--name" && o.name == "" && validID.MatchString(rest[1]):
 			o.name = rest[1]
@@ -230,7 +231,7 @@ func (p *profile) check(id string) error {
 		return local.PackageDefect(hostFile(id) + ": " + err.Error())
 	}
 	if p.Command != nil {
-		if why := commandFormProblem(*p.Command); why != "" {
+		if why := commandFormProblem(*p.Command, p.EntryPlace); why != "" {
 			return local.PackageDefect(hostFile(id) + ": command " + why)
 		}
 	}
@@ -249,13 +250,22 @@ const (
 
 // commandFormProblem is the first shape defect of a command form, "" when none: the place relative with no `..`,
 // head lines one line holding only the two slots, a call holding `<request>` (entry command spec 1.5).
-func commandFormProblem(f pagescheck.CommandForm) string {
+func commandFormProblem(f pagescheck.CommandForm, entryPlace string) string {
 	oneLine := func(v string) bool { return !strings.ContainsAny(v, "\r\n") }
 	place := strings.ReplaceAll(f.Place, workSlot, "w")
 	if f.Place == "" || !oneLine(f.Place) || strings.ContainsAny(place, "\\:") || strings.HasPrefix(place, "/") || slices.Contains(strings.Split(place, "/"), "..") {
 		return "place must be a relative slash path with no .."
 	}
+	// The entry place holds the entry line, the command place holds the command text: one file cannot be both (E10);
+	// cleaned, so ./E.md is E.md (re-review A finding 5); case-folded, since e.md is E.md on a case-insensitive file
+	// system (re-review A2 finding 2).
+	if strings.EqualFold(path.Clean(f.Place), path.Clean(entryPlace)) {
+		return "place must differ from the entry place"
+	}
 	for _, line := range f.Head {
+		if pagescheck.HeldMark(line) != "" {
+			return "head lines must hold no block mark"
+		}
 		if !oneLine(line) || strings.Contains(strings.ReplaceAll(strings.ReplaceAll(line, nameSlot, ""), aboutSlot, ""), "%(") {
 			return "head lines must be one line holding no slot but " + nameSlot + " and " + aboutSlot
 		}
@@ -727,7 +737,7 @@ func register(s local.Store, args []string, out io.Writer) error {
 	if err != nil || !in {
 		return errors.New("the package is outside the project; run the installed factory copy")
 	}
-	text, err := commandBlock(s, index.Common, p, o.name)
+	text, err := commandBlock(s, index.Common, p, o.name, rel)
 	if err != nil {
 		return err
 	}
@@ -752,10 +762,12 @@ type commandPrint struct{ place, call, block string }
 // commandBlock fills the host's command form (or the index's default) and the command text: head lines, place and
 // call by expand, one slot per call as grant.go does, no form name known here; the text's slots are the project's
 // own paths through paths.Rel and paths.WorkRel, the one resolver (entry command spec N2, R1).
-func commandBlock(s local.Store, c pagescheck.Common, p profile, name string) (commandPrint, error) {
-	form := c.CommandDefault
+func commandBlock(s local.Store, c pagescheck.Common, p profile, name, pkgRel string) (commandPrint, error) {
+	// A refusal of the form names the file the form came from, so the owner edits that file (re-review A2 finding 1:
+	// a host's head was refused as craft-pages.yaml's command_default).
+	form, carrier := c.CommandDefault, "data/craft-pages.yaml: command_default "
 	if p.Command != nil {
-		form = *p.Command
+		form, carrier = *p.Command, hostFile(p.ID)+": command "
 	}
 	if name == "" {
 		name = c.CommandName
@@ -763,8 +775,8 @@ func commandBlock(s local.Store, c pagescheck.Common, p profile, name string) (c
 	if !validID.MatchString(name) || len(c.CommandText) == 0 {
 		return commandPrint{}, local.PackageDefect("data/craft-pages.yaml: no command name or text")
 	}
-	if why := commandFormProblem(form); why != "" {
-		return commandPrint{}, local.PackageDefect("data/craft-pages.yaml: command_default " + why)
+	if why := commandFormProblem(form, p.EntryPlace); why != "" {
+		return commandPrint{}, local.PackageDefect(carrier + why)
 	}
 	work, err := paths.WorkRel(s.Project, s.Work, "")
 	if err != nil {
@@ -782,10 +794,7 @@ func commandBlock(s local.Store, c pagescheck.Common, p profile, name string) (c
 	if runtime.GOOS == "windows" {
 		suffix = ".exe"
 	}
-	factory, in, err := paths.Rel(s.Project, filepath.Join(s.Package, "bin", runtime.GOOS+"-"+runtime.GOARCH, "factory"+suffix))
-	if err != nil || !in {
-		return commandPrint{}, errors.New("the package is outside the project; run the installed factory copy")
-	}
+	factory := path.Join(pkgRel, "bin", runtime.GOOS+"-"+runtime.GOARCH, "factory"+suffix)
 	fill := func(v string) string {
 		v = expand(v, workSlot, work)[0]
 		v = expand(v, nameSlot, name)[0]
@@ -793,7 +802,12 @@ func commandBlock(s local.Store, c pagescheck.Common, p profile, name string) (c
 	}
 	var block strings.Builder
 	for _, line := range form.Head {
-		block.WriteString(fill(line) + "\n")
+		// a slot can fill a mark the unfilled line does not hold: (light-factory %(about)s) (re-review A finding 5)
+		line = fill(line)
+		if pagescheck.HeldMark(line) != "" {
+			return commandPrint{}, local.PackageDefect(carrier + "head lines must hold no block mark")
+		}
+		block.WriteString(line + "\n")
 	}
 	for _, line := range c.CommandText {
 		line = expand(line, "<factory>", factory)[0]

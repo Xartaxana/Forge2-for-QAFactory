@@ -81,6 +81,7 @@ func TestRun(t *testing.T) {
 		{"command mark", "command_text step 1 holds", func(i *Index, p *string) { i.Common.CommandText = []string{"<<< command file"} }},
 		{"command name empty", "common command_name is empty", func(i *Index, p *string) { i.Common.CommandName = "" }},
 		{"command about colon", "command_about must be one line with no colon", func(i *Index, p *string) { i.Common.CommandAbout = "About: it." }},
+		{"command about mark", "command_about holds the mark", func(i *Index, p *string) { i.Common.CommandAbout = "Runs it (light-factory entry)" }},
 		{"entry names no place", "entry_line holds no <command place>", func(i *Index, p *string) { i.Common.EntryLine = "call <call>" }},
 		{"empty actions", "index has no actions", func(i *Index, p *string) { i.Actions = nil }},
 		{"invalid UTF-8 page", "not UTF-8", func(i *Index, p *string) { *p += string([]byte{0xff}) }},
