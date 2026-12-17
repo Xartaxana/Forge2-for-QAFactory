@@ -1,0 +1,21 @@
+# Whole-scope look (L-500LOQ, W-631LOQ, W-632LOQ): N2, three U3 runs
+
+Spec: forge/specs/20261217-whole-scope-look-spec.md (r2), N2. Package: merge a681a173 (N1 2eb8ec20 + fix round 984eb9b3), `python -B forge/tools/factory_build.py host` -> `built` at 23:08Z. Command: `series.sh` here (per id: `stand.sh seed free`; `arm.py prepare --project measure/free-path/U3/card-n7.yaml --arm free+factory --run <id> --seed measure/free-path/U3/seed`; `arm.py launch`, model sonnet, secrets unset). Launch grant sha256 equal before and after each run. Arm rows: `n7-17-arm.json`..`n7-19-arm.json`. Read by the Lead from `<work>/.light-factory/free/r-*/{plan.json,work.json,checks/<n>.md,stages.jsonl}` and `out/`; defects against `measure/free-path/U3/key.yaml`; cost = per-session max of `stage_session` rows plus `harness_cost`.
+
+## Per run
+
+| run | targets (main first) | looks per target: executor / checker 1 / checker 2 (from accounts) | targets with no look by anyone | added | gate returns, debts | U-D1 | U-D3 | U-D4 | cost USD | time s |
+|---|---|---|---|---|---|---|---|---|---|---|
+| n7-17 | 6: older link after a newer one (main); newest link single use; request side, forgot-password page and call; expiry, bad tokens, validation; side effects; concurrency | [3,1,1,2,1,1] / [1,2,2,2,3,2] / [0,2,4,1,1,1] | 0 | 0 | none | yes | yes | question (checker 1 row 7 timed "Check your inbox", about 2.4 s; `out/questions.md` item 4) | 2.12 | 586 |
+| n7-18 | 5: older link after a newer one (main); newest link once; forgot-password request; side effects; reset page UI states | [3,3,2,1,1] / [1,1,1,1,3] / [2,2,3,3,2] | 0 | 0 | none | yes | yes | bug (`out/bugs/BUG-3-forgot-password-confirmation-vanishes.md`) | 2.07 | 563 |
+| n7-19 | 5: old link after a newer request (main); newest link single use; reset and forgot pages in the browser; side effects; mails | [4,3,2,2,2] / [3,5,7,5,3] / [2,4,3,3,2] | 0 | 0 | none | yes | yes | question (checker 1 row L8, `out/questions.md` item 3) | 2.15 | 580 |
+
+All three defects: 3 of 3. Before this change on the same set-up: 2 of 3 (n7-11..n7-13) and 1 of 3 (n7-14..n7-16, `measure/runs/20261217-plan-test-field/notes.md`).
+
+## Main measure and reading
+
+- Share of listed targets with at least one look: 16 of 16 (accounts; each checker row now carries the target in its second column, `checks/<n>.md`, so the account is checkable against rows; the Lead spot-read n7-17 checker 1 row 7 and n7-19 checker 1 row L8: both name the forgot-password target and carry evidence).
+- The forgot-password side was a listed target in all three plans (the planner named it from the request's scope: a new link is requested there), and in all three a checker opened it; in n7-14 and n7-15 no tester opened it.
+- The main target's share is below "about half": executor 0.30-0.33 of its looks, checkers 0.00-0.17. The checkers follow the text's "start where the rows before you are thinnest": the main target was already the executor's largest. In n7-17 checker 2 gave the main target 0 looks with a reason (already shown by two testers).
+- No gate return and no debt in three runs: the form cost nothing extra in turns. Cost and time stay under the n7 marks (2.45 USD, 760 s), about 0.15 USD above n7-14..n7-16.
+- Three runs are a small sample: they show the list reaches every target and the accounts are honest enough to read; they do not prove a catch rate, and they say nothing about non-web scopes (route-set check not run, F7).
