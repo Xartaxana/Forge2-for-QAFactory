@@ -84,6 +84,18 @@
     "hello": "Reply with the single word %(marker)s.",
     "hello_wall_s": 120
   },
+  "command": {
+    "place": ".claude/skills/%(name)s/SKILL.md",
+    "head": [
+      "---",
+      "name: %(name)s",
+      "description: %(about)s",
+      "---",
+      ""
+    ],
+    "call": "/%(name)s <request>",
+    "status": "measured: n7-6e, 17.12.2026"
+  },
   "subagents": "yes",
   "session_id_from": "env:CLAUDE_CODE_SESSION_ID"
 }

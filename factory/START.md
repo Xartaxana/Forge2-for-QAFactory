@@ -1,7 +1,7 @@
 <!-- card: C4-14, A45 -->
 # Free requests in a clean session
 
-Use a disposable, approved copy with sanitized test material only. This build cannot prove host isolation or enforce a task budget. Keep credentials, live applications, project extensions, automatic uploads, network access and unrelated files out of the session. Do not start a launch, run project commands, change the product or publish results. If the boundary is unavailable, stop at the trusted craft pages and report what remains unchecked.
+Use a disposable, approved copy with sanitized test material only. This build cannot prove host isolation or enforce a task budget. Keep credentials, live applications, project extensions, automatic uploads, network access and unrelated files out of the session. Outside a request the person started with the factory's command, do not start a launch, run project commands, change the product or publish results. If the boundary is unavailable, stop at the trusted craft pages and report what remains unchecked.
 
 ## Recover the assignment
 
@@ -16,7 +16,7 @@ Keep the assignment you already received, even when there are no launch variable
 
 ## Check the local setup before reading knowledge
 
-Run `factory host_adapter list`, `factory host_adapter probe --profile <id>` and `factory host_adapter probe_state`. The probe writes and reads a synthetic marker. Host controls remain UNPROVEN. Run the probe again after changing the package or profile, or if the marker is missing. If you set `FACTORY_HOST_PROFILE`, it must match the probed profile. The probe also tries the launch point: one hello launch of the host, made only with your grant. Answer once before `probe`: `factory host_adapter grant --answer grant --tool-config <mcp config>` (leave the config out when the host takes none), or `--answer none` and one agent leads the stages. To inspect the proposed entry separately, use `factory host_adapter register --print`. Automatic registration is disabled.
+This section is the operator's, in the clean operator terminal; an agent in the project's chat never runs it. Run `factory host_adapter list`, `factory host_adapter probe --profile <id>` and `factory host_adapter probe_state`. The probe writes and reads a synthetic marker. Host controls remain UNPROVEN. Run the probe again after changing the package or profile, or if the marker is missing. If you set `FACTORY_HOST_PROFILE`, it must match the probed profile. The probe also tries the launch point: one hello launch of the host, made only with your grant. The person answers once, through the operator, before `probe`: `factory host_adapter grant --answer grant --tool-config <mcp config>` (leave the config out when the host takes none), or `--answer none` and one agent leads the stages. To inspect the proposed entry separately, use `factory host_adapter register --print`. It also prints the factory's command: place the file where it says and tell the person the call; `--name <name>` gives it another name. Automatic registration is disabled.
 
 If the operator supplies a non-sensitive session identifier through a shipped profile, set `FACTORY_HOST_PROFILE` to that profile in the trusted terminal. Without a session identifier, the journal cannot automatically associate a path with a request.
 
@@ -24,7 +24,7 @@ Use a clean operator terminal for setup commands. Even an empty launch field cou
 
 ## Work on one request
 
-- Write the request's words to a file and run `factory free start --request-file <file>` once; add `--ticket <n>` only to name a ticket. Follow what it prints: the factory splits the request into stages, each with a brief. Plan the check, act within the approved copy, try to disprove the result, correct and check again. Record evidence and name unresolved risks.
+- The person starts a request with the factory's command and her request. Its text leads you: write her words to the request file, run `factory free start --request-file <file>` once, and do what it prints; `--ticket <n>` only to name a ticket. Never start a request or answer the grant on your own. The factory splits the request into stages, each with a brief. Plan the check, act within the approved copy, try to disprove the result, correct and check again. Record evidence and name unresolved risks.
 - On the agent-led road every brief goes to a subagent with a fresh context, and the person sees a blocking question when its stage returns; pass her answer on with `factory free said`, then run `factory free next`. On a host with no subagents the factory says so first; then do each brief yourself, one at a time, and say in your answer that the stages were not independent and the result was not independently checked.
 - Read installed craft paths from the project root even if you change directories. Keep the task record where `free start` names it, and recheck earlier claims before reuse. If you cannot save the work, include the handoff and its limits in your answer.
 - Reread with `factory free status --task <id>`. Use `factory journal tickets` to find previous work and `factory journal refile --request <id> --to <ticket>` to continue it. For new work, use `--about "brief description"` instead of `--to`.

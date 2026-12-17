@@ -67,6 +67,11 @@ func succeed(t *testing.T, source, project, state string, extra ...string) {
 		!strings.HasSuffix(got, "follow .light-factory/factory/START.md\n") {
 		t.Fatalf("%s: %q, %v", state, got, err)
 	}
+	// N4: setup is the operator's; the line before the last no longer sends the chat.
+	lines := strings.Split(strings.TrimSuffix(got, "\n"), "\n")
+	if !strings.HasPrefix(lines[len(lines)-2], "operator, in this clean terminal") {
+		t.Fatalf("%s: line before last: %q", state, got)
+	}
 }
 
 func refused(t *testing.T, err error, contains string) {

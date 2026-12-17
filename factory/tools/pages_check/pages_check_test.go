@@ -24,7 +24,7 @@ func fixture(t *testing.T) (string, Index, string) {
 			t.Fatal(err)
 		}
 	}
-	idx := Index{Schema: "craft-pages/1", Common: Common{HowCheckedHead: "Check these:", SelfCheckOpen: "Ask yourself:", SelfCheckClose: "Say what remains open.", CriticCriteria: []string{"common criterion"}, ReadWhenHead: "Read:", CriticReadWhen: "review", Rule: "rule", ManifestoGoal: "goal", PathLine: "path", EntryLine: "entry", PathCollectSuffix: "collect"}, Actions: []Action{{ID: "work", Text: "do work"}}, Pages: []Page{{ID: "one", File: "factory/craft/one.md", Title: "One", ReadWhen: []string{"work"}, Statements: []string{"refs:A1"}, CriticCriteria: []string{"page criterion"}}}}
+	idx := Index{Schema: "craft-pages/1", Common: Common{HowCheckedHead: "Check these:", SelfCheckOpen: "Ask yourself:", SelfCheckClose: "Say what remains open.", CriticCriteria: []string{"common criterion"}, ReadWhenHead: "Read:", CriticReadWhen: "review", Rule: "rule", ManifestoGoal: "goal", PathLine: "path", EntryLine: "call <call> at <command place>", PathCollectSuffix: "collect", CommandName: "qa-x", CommandAbout: "About it.", CommandText: []string{"step one"}, CommandDefault: CommandForm{Place: "<work>/%(name)s.md", Call: "%(name)s: <request>"}}, Actions: []Action{{ID: "work", Text: "do work"}}, Pages: []Page{{ID: "one", File: "factory/craft/one.md", Title: "One", ReadWhen: []string{"work"}, Statements: []string{"refs:A1"}, CriticCriteria: []string{"page criterion"}}}}
 	for _, g := range []struct {
 		prefix string
 		max    int
@@ -78,6 +78,11 @@ func TestRun(t *testing.T) {
 		{"bad schema", "invalid index schema", func(i *Index, p *string) { i.Schema = "wrong" }},
 		{"empty header", "common read_when_head is empty", func(i *Index, p *string) { i.Common.ReadWhenHead = "" }},
 		{"empty collect suffix", "common path_collect_suffix is empty", func(i *Index, p *string) { i.Common.PathCollectSuffix = "" }},
+		{"command mark", "command_text step 1 holds", func(i *Index, p *string) { i.Common.CommandText = []string{"<<< command file"} }},
+		{"command name empty", "common command_name is empty", func(i *Index, p *string) { i.Common.CommandName = "" }},
+		{"command about colon", "command_about must be one line with no colon", func(i *Index, p *string) { i.Common.CommandAbout = "About: it." }},
+		{"command about mark", "command_about holds the mark", func(i *Index, p *string) { i.Common.CommandAbout = "Runs it (light-factory entry)" }},
+		{"entry names no place", "entry_line holds no <command place>", func(i *Index, p *string) { i.Common.EntryLine = "call <call>" }},
 		{"empty actions", "index has no actions", func(i *Index, p *string) { i.Actions = nil }},
 		{"invalid UTF-8 page", "not UTF-8", func(i *Index, p *string) { *p += string([]byte{0xff}) }},
 		{"duplicate", "refs:A1 has multiple homes", func(i *Index, p *string) {
