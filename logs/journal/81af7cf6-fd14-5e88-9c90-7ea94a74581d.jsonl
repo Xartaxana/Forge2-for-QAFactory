@@ -495,3 +495,9 @@
 {"ts": "2026-12-17T10:54:16Z", "task": "t-10405LOQ", "event": "dispatch", "by": "lead", "note": "role:builder handle:a2b5f1422431cc108 node: N1"}
 {"ts": "2026-12-17T10:54:16Z", "task": "t-10409LOQ", "event": "dispatch", "by": "lead", "note": "role:builder handle:a2be82954565fa21f node: N6"}
 {"ts": "2026-12-17T10:54:51Z", "task": "t-10409LOQ", "event": "return", "by": "lead", "note": "node: N6 fix round at 1b2d4175 (163aefb9 line 37, sibling line 55); line 384 not applicable (factory output to the person); refs green; waits the re-review"}
+{"ts": "2026-12-17T10:56:12Z", "task": "t-10404LOQ", "event": "return", "by": "lead", "note": "node: N3 fix round at 4080879d; Lead re-ran the DoD green; builder worked from the dispatch text (review B absent in its tree, committed after the cut); waits the re-review"}
+{"ts": "2026-12-17T10:56:34Z", "task": "t-10405LOQ", "event": "return", "by": "lead", "note": "node: N1 N2 N7 fix round at 79fe1015 (efc8e5ee + golden from the shipped package, Lead's send-back); DoD green by the builder; waits the re-review"}
+{"ts": "2026-12-17T10:56:41Z", "task": "t-10407LOQ", "event": "prepare", "by": "lead", "note": "prepared: builder t-10407LOQ", "role": "builder", "owns": ["measure/tools/arm.py", "forge/tests/test_score.py"], "dod": "`python -B -m pytest -q forge/tests/test_score.py`"}
+{"ts": "2026-12-17T10:56:50Z", "task": "t-10407LOQ", "event": "dispatch", "by": "lead", "note": "role:builder handle:a09bf880521d3a1d5 node: N5"}
+{"ts": "2026-12-17T10:56:56Z", "task": "t-10412LOQ", "event": "prepare", "by": "lead", "note": "prepared: critic t-10412LOQ", "issued": true, "role": "critic", "dod": "`cd /home/user/wt/t-10405LOQ/factory && go test ./tools/pages_check/... ./tools/host_adapter/... ./cmd/factory/...`"}
+{"ts": "2026-12-17T10:57:04Z", "task": "t-10412LOQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a92fad7cd82dd5847 node: N1 reviewed:79fe1015"}
