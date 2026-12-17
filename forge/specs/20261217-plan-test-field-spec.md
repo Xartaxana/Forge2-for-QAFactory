@@ -227,7 +227,7 @@ The brief; `factory/RULES.md` whole; `factory/tools/free/gates.go` whole; `free/
 - ok plan fixture readers: Grep `ok/rec/plan\.json` over `factory/` -> 0; control `ok/rec/work\.json` -> 9 files.
 - Plan fixtures with a route: Grep `\\?"route\\?":` over `factory/` -> 33 hits in 21 files (gates_test 6, run_test 1, save_test 6, 13 stubs, ok plan, rows briefs record plan and golden 3, assignments 1, record-schema 1 (the story record, not the free plan)).
 - Schema literal `free-stages/1`: free-stages.yaml 1, free_stages.go 1, free_stages_test.go 7.
-- Both roads build through `newRunner`: Grep `newRunner\(` (non-test) -> next.go:39, run.go:100.
+- Both roads build through `newRunner`: Grep `newRunner\(` (non-test) -> `next.go::next` and `run.go::runStages` (one call each).
 - Page ids are not `identifier`s: `rows.go` `identifier` is `^[a-z][a-z0-9_]*$`; `deep-look` holds a hyphen, so `test_page` is checked for non-blank and no whitespace, and against the index by the walk.
 - `wc -c` of this file: not measured (no shell) -- estimate under 40,000 bytes; the Lead runs `wc -c forge/specs/20261217-plan-test-field-spec.md`.
 
