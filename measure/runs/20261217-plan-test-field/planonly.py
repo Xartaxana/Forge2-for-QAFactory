@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# card: L-497LOQ (N2.1 of spec 20261217-plan-test-field)
 """N2.1 of spec 20261217-plan-test-field: the factory planner alone on route-set requests.
 
 planonly.py <out.json> <id> [<id> ...]
