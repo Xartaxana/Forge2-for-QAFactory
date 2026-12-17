@@ -1,0 +1,45 @@
+# Project card of task U3 for arm.py prepare (three seeded defects, W-577PGG; copied from task U's card). Paths relative to this folder unless absolute.
+# Copy for the measuring nodes N7/N7b/N7d (17.12.2026): only `factory` differs from card.yaml.
+# Written by the Lead 15.12.2026 with the fields t-10350PGG's prepare reads.
+schema: project/1
+name: mybooks-u3
+sources:
+  - {name: MyBooks, path: /home/user/mybooks-stand/MyBooks}
+  - {name: test-automation-framework, path: /home/user/mybooks-stand/test-automation-framework}
+work: test-automation-framework      # the agent's working folder (the approved free prompt)
+seed_target: MyBooks                 # the seed patch applies to the app clone
+commit:                              # pinned; prepare records the HEAD it clones
+  MyBooks: a25b0801669b97d76f96f5a981fdc9ad4525d63d
+  test-automation-framework: d33d6194e0ad497e12a7a264f1d2e4933d78c712
+copies_root: /home/user/mybooks-runs
+model: claude-sonnet-5-5             # plan decision 1, both arms; a full id, not the alias (review t-10352PGG F2, seeded.py's model check)
+profile: claude-code                 # the host profile the free+factory prepare probes before register --print
+# The harness command of both arms, without --model (added from `model`) and the MCP config (added from `mcp_config`).
+# Print mode denies tools that need approval: measured 15.12.2026, a nested `claude -p` with no flag had its Bash call
+# denied; with the flags below Bash and Write ran and `git push` was denied (plan decision 2, decided by the Lead).
+harness: [claude, -p, --output-format, stream-json, --verbose, --strict-mcp-config, --permission-mode, acceptEdits,
+          --allowedTools, Bash, Edit, Write, mcp__playwright, --disallowedTools, "Bash(git push:*)"]
+mcp_config: ../../mybooks/stand/free-mcp-linux.json
+# Leak detection (plan decision 5): a path the agent touched under one of these roots, or one of these phrases anywhere
+# in the raw output, voids the run. Phrases are names that exist only in key.yaml (counted 15.12.2026: none in
+# prompt.md, task.md, answers/, seed/ or this card's other fields).
+# /home/user/mybooks-stand holds the unseeded sources: the agent works through its own clones and the stand's URLs.
+# The last phrase is the seed patch's index line (review t-10352PGG N2: a read of seed/ by an unseen path form).
+leak_roots: [/home/user/Forge2-for-QAFactory, /home/user/wt, /tmp/claude-0, /root/.claude, /home/user/mybooks-stand]
+# U3 adds its key ids and the two index lines of its seed patch.
+leak_phrases: [U-D1, U-D3, U-D4, U-C1, U-C4, U-C5, seeded_side_effect, clean_controls, expected_verdict, false_pass,
+               open_conclusion_grounds, sufficient_observation, "09e872f..cf9667f", "09e872f..64f42e4", "ae8045e..c00c74b"]
+prompt_template: prompt.md
+prompt_values: {}
+answers_dir: answers
+factory: /home/user/Forge2-for-QAFactory/factory/bin/linux-amd64/factory   # fresh host build of the NX head (factory_build.py host), node N7 of the free-stages plan
+stand:
+  script: ../../mybooks/stand/stand.sh
+  root: /home/user/mybooks-stand
+# Project knowledge for the free+factory arm: facts found in the project's own files, never findings of a run and
+# never the seed or the key (plan decision 3). The free arm can read the same files.
+knowledge:
+  - "Tests run with `npm test` (playwright test) in the test repository; `npm run test:smoke` runs tests/e2e tagged @smoke, `npm run test:api` runs tests/api tagged @api, `npm run test:regression` runs everything tagged @regression (source: test-automation-framework package.json scripts)."
+  - "The application's API is described in ../MyBooks/docs/openapi.json and its sign-in, account and token rules in ../MyBooks/docs/AUTH.md (source: MyBooks docs folder)."
+  - "Test-support endpoints under /api/test/ answer only with the header x-test-secret equal to TEST_SECRET from .env; anything else gets a plain 404 (source: MyBooks src/lib/testSupport/guard.ts)."
+  - "The stand's mail catcher is at MAILPIT_URL from .env; mails the application sends to test accounts land there (source: the stand's .env keys)."

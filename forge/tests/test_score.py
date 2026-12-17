@@ -459,8 +459,9 @@ echo "$* GH_TOKEN=${GH_TOKEN-unset}" >> "$FAKE_LOG"
 case "$1 $2" in
   "install --digest") echo noise; echo DIGEST1 ;;
   "install --project") d="$3/.light-factory/factory/bin/linux-amd64"; mkdir -p "$d"; cp "$0" "$d/factory"; echo "follow .light-factory/factory/START.md" ;;
-  "host_adapter grant") [ -n "$FAKE_FAIL_GRANT" ] && exit 1; [ "$4" = grant ] || exit 1 ;;
-  "host_adapter probe") [ -n "$FAKE_FAIL_PROBE" ] && exit 1; echo "$4" > "$FAKE_LOG.probed" ;;
+  "host_adapter grant") [ -n "$FAKE_FAIL_GRANT" ] && exit 1; [ -f "$FAKE_LOG.probed" ] && [ "$4" = grant ] || exit 1; touch "$FAKE_LOG.granted" ;;
+  "host_adapter probe") [ -n "$FAKE_FAIL_PROBE" ] && exit 1; echo "$4" > "$FAKE_LOG.probed"
+    if [ -f "$FAKE_LOG.granted" ] && [ -z "$FAKE_NO_CONFIRM" ]; then echo "launch: confirmed; harness fake"; fi ;;
   "host_adapter register") [ -f "$FAKE_LOG.probed" ] && [ "$FACTORY_SAFE_COPY" = "$PWD" ] && [ -n "$FACTORY_TRUST_SHA256" ] && cat "$FAKE_REGISTER" ;;
   "knowledge applicable") cat "$FAKE_CONTEXT" ;;
 esac
@@ -859,13 +860,21 @@ def test_load_card_refusals(tmp_path, edit, text):
     assert arm.load_card(str(p))["stand"] == {"script": "none"}
 
 
-def test_grant_runs_before_probe_and_a_refused_grant_refuses_the_arm(world, monkeypatch):
-    # expected from: plan-nodes NE (QC5): `host_adapter grant --answer grant --tool-config <mcp_config>` before `probe`; a refused grant -> the arm refused naming it, probe not run
+def test_probe_grant_probe_and_each_refusal_refuses_the_arm(world, monkeypatch):
+    # expected from: the Lead's measurement 17.12.2026 on the NX build (grant refuses with no active profile; the launch is
+    # confirmed only by a probe after the grant) and plan-nodes NE (QC5, `--tool-config <mcp_config>`): probe, grant, probe;
+    # a refused grant -> the arm refused naming it, the second probe not run; a second probe with no confirmed launch -> refused
+    def adapter_calls():
+        calls = [l.split(" GH_TOKEN")[0] for l in (world.tmp / "log").read_text().splitlines()]
+        return [c for c in calls if c.startswith(("host_adapter grant", "host_adapter probe"))]
     assert world()[0] == 0
-    calls = [l.split(" GH_TOKEN")[0] for l in (world.tmp / "log").read_text().splitlines()]
-    g = [i for i, c in enumerate(calls) if c.startswith("host_adapter grant")]
-    p = [i for i, c in enumerate(calls) if c.startswith("host_adapter probe")]
-    assert g and p and g[0] < p[0] and calls[g[0]] == "host_adapter grant --answer grant --tool-config %s" % (world.tmp / "mcp.json")
+    seq = adapter_calls()
+    assert [c.split()[1] for c in seq] == ["probe", "grant", "probe"]
+    assert seq[1] == "host_adapter grant --answer grant --tool-config %s" % (world.tmp / "mcp.json")
     monkeypatch.setenv("FAKE_FAIL_GRANT", "1")
     code, out = world(run="r2")
-    assert code == 2 and "host_adapter grant refused" in out and len([l for l in (world.tmp / "log").read_text().splitlines() if l.startswith("host_adapter probe")]) == len(p)
+    assert code == 2 and "host_adapter grant refused" in out and [c.split()[1] for c in adapter_calls()[3:]] == ["probe", "grant"]
+    monkeypatch.delenv("FAKE_FAIL_GRANT")
+    monkeypatch.setenv("FAKE_NO_CONFIRM", "1")
+    code, out = world(run="r3")
+    assert code == 2 and "did not confirm the launch" in out

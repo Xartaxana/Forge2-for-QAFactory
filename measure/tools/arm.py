@@ -701,12 +701,16 @@ def install_factory(card, work, arm_dir, rec):
     if len(bins) != 1:
         raise Refuse("installed package holds %d factory executables, one expected" % len(bins))
     env = {**base_env, "FACTORY_SAFE_COPY": work, "FACTORY_TRUST_SHA256": digest}
-    # QC5: the operator's word (the Lead running the owner's measurement) grants the launch, before the probe
-    if sh([bins[0], "host_adapter", "grant", "--answer", "grant", "--tool-config", rec["mcp_config"]], work, env)[0]:
-        raise Refuse("factory host_adapter grant refused")
-    # measured 15.12.2026: register --print says "no active profile" until START.md's probe has run
+    # measured 17.12.2026 on the NX build: grant says "no active profile" until a probe has run, and the launch is
+    # confirmed only by a probe after the grant (its test launch); so probe, grant (QC5: the operator's word, the Lead
+    # running the owner's measurement), probe again
     if sh([bins[0], "host_adapter", "probe", "--profile", card["profile"]], work, env)[0]:
         raise Refuse("factory host_adapter probe refused")
+    if sh([bins[0], "host_adapter", "grant", "--answer", "grant", "--tool-config", rec["mcp_config"]], work, env)[0]:
+        raise Refuse("factory host_adapter grant refused")
+    code, out = sh([bins[0], "host_adapter", "probe", "--profile", card["profile"]], work, env)
+    if code or "launch: confirmed" not in out:
+        raise Refuse("factory host_adapter probe after the grant did not confirm the launch")
     code, out = sh([bins[0], "host_adapter", "register", "--print"], work, env)
     place, line = parse_register(out if code == 0 else "")
     target = os.path.join(work, place)
