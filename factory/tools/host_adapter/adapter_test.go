@@ -771,28 +771,6 @@ func TestRegisterPrintsTheCommandBlock(t *testing.T) {
 	}
 }
 
-// Review B finding 4: the claude-code form's real stdout is a golden file; measure/tools/arm.py's test reads the same
-// file, so a rename on either side fails a suite. UPDATE_GOLDEN=1 rewrites it.
-func TestRegisterGolden(t *testing.T) {
-	s := commandStore(t, claudeLike)
-	out, err := run(t, s, "register", "--print", "--profile", "fixture-one")
-	if err != nil {
-		t.Fatal(err)
-	}
-	// The test package's directory name and the build platform are the two machine-bound parts of the stdout: they
-	// are written as the installed name and linux-amd64, the rest of the golden is the exact stdout.
-	out = strings.ReplaceAll(out, filepath.Base(s.Package)+"/bin/", ".light-factory/bin/")
-	out = strings.ReplaceAll(strings.ReplaceAll(out, runtime.GOOS+"-"+runtime.GOARCH+"/factory.exe", "linux-amd64/factory"), runtime.GOOS+"-"+runtime.GOARCH+"/factory", "linux-amd64/factory")
-	golden := filepath.Join("testdata", "register-claude-code.golden")
-	if os.Getenv("UPDATE_GOLDEN") != "" {
-		testpkg.Must(t, os.MkdirAll("testdata", 0o755))
-		testpkg.Must(t, os.WriteFile(golden, []byte(out), 0o644))
-	}
-	if want := testpkg.Ok(os.ReadFile(golden))(t); string(want) != out {
-		t.Errorf("register --print differs from %s (UPDATE_GOLDEN=1 rewrites):\n%s", golden, out)
-	}
-}
-
 // Expected from N2 test (2): no `command` row reads the index's default, said as such; the text sits in the work
 // root, not at the entry place; no head; the call is plain words.
 func TestRegisterWithNoCommandRowSaysDefault(t *testing.T) {

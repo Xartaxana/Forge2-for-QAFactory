@@ -174,6 +174,26 @@ func TestRegisterOnInstalledPackage(t *testing.T) {
 		if code := run(pkg, []string{"host_adapter", "register", "--print", "--profile", id}, &out); code != 0 || errs.Len() != 0 || !strings.Contains(out.String(), ".light-factory/factory") {
 			t.Fatalf("%s: exit %d out %q err %q", id, code, out.String(), errs.String())
 		}
+		if id == "claude-code" {
+			checkRegisterGolden(t, out.String())
+		}
+	}
+}
+
+// checkRegisterGolden compares the shipped claude-code print with the golden measure/tools/arm.py's test reads
+// (review B finding 4); UPDATE_GOLDEN=1 rewrites it. The platform segment is the one machine-bound part of the
+// stdout: it is written as linux-amd64 (the package sits at .light-factory in an installed project, so no other part moves).
+func checkRegisterGolden(t *testing.T, out string) {
+	t.Helper()
+	platform := runtime.GOOS + "-" + runtime.GOARCH
+	out = strings.ReplaceAll(strings.ReplaceAll(out, platform+"/factory.exe", "linux-amd64/factory"), platform+"/factory", "linux-amd64/factory")
+	_, here, _, _ := runtime.Caller(0) // the test has changed directory by now
+	golden := filepath.Join(filepath.Dir(here), "..", "..", "tools", "host_adapter", "testdata", "register-claude-code.golden")
+	if os.Getenv("UPDATE_GOLDEN") != "" {
+		testpkg.Must(t, os.WriteFile(golden, []byte(out), 0o644))
+	}
+	if want := testpkg.Ok(os.ReadFile(golden))(t); string(want) != out {
+		t.Errorf("register --print differs from %s (UPDATE_GOLDEN=1 rewrites):\n%s", golden, out)
 	}
 }
 
