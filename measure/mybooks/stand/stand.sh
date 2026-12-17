@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# card: L-467LOQ
 # The MyBooks stand on Linux, a bash twin of stand.ps1: one PostgreSQL 16 server and, per arm of the comparison
 # run, its own database, mail catcher, application copy and test repository copy. Nothing is shared between the
 # arms but the PostgreSQL server process.
