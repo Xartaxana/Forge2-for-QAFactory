@@ -475,11 +475,12 @@ func gateCheck(root, record string, n int, _ []string, _ []rows.FreeStage) []str
 	if p != "" {
 		return []string{p}
 	}
+	planName := shown(root, filepath.Join(record, "plan.json"))
 	if len(pl.Checks) == 0 {
-		return []string{fmt.Sprintf("`%s` names no checker in `checks`", shown(root, filepath.Join(record, "plan.json")))}
+		return []string{fmt.Sprintf("`%s` names no checker in `checks`", planName)}
 	}
 	if n < 0 || n > len(pl.Checks) {
-		return []string{fmt.Sprintf("`%s` names %d checkers, not %d", shown(root, filepath.Join(record, "plan.json")), len(pl.Checks), n)}
+		return []string{fmt.Sprintf("`%s` names %d checkers, not %d", planName, len(pl.Checks), n)}
 	}
 	var out []string
 	for k := range pl.Checks {
@@ -490,7 +491,7 @@ func gateCheck(root, record string, n int, _ []string, _ []rows.FreeStage) []str
 				out = append(out, p)
 				continue
 			}
-			out = append(out, accountProblems(pl, shown(root, filepath.Join(record, "plan.json")), blockAccount(b), shown(root, filepath.Join(record, file)), "no closing ```targets block holding a JSON list")...)
+			out = append(out, accountProblems(pl, planName, blockAccount(b), shown(root, filepath.Join(record, file)), "no closing ```targets block holding a JSON list")...)
 		}
 	}
 	return out
@@ -547,8 +548,8 @@ func accountProblems(p Plan, planName string, account any, file, missing string)
 	if !p.TargetsSet {
 		return nil
 	}
-	if len(p.Targets) == 0 {
-		return []string{fmt.Sprintf("`%s` holds `targets` that are no list of targets, so no account can be read against it", planName)}
+	if !slices.ContainsFunc(p.Targets, func(t Target) bool { return t.Name != "" }) {
+		return []string{fmt.Sprintf("`%s` holds no list of targets with a name, so no account can be read against it", planName)}
 	}
 	es, ok := accountEntries(account)
 	if !ok {

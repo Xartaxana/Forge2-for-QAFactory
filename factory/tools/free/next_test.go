@@ -250,8 +250,8 @@ func TestNextReturnsOnceThenDeadEndsDebtsAndDrops(t *testing.T) {
 }
 
 // Expected from: W-632LOQ (the plan is the minimum: each listed target has an account) and the T2/T3 leftover rule of spec
-// 20261217-whole-scope-look r2 (E6, test 4): a plan that lists a target the account omits is returned once, then a debt each
-// for T2 and T3 naming it, never a dead end; the led road runs the same gate as the runner.
+// 20261217-whole-scope-look r2 (E6, test 4): a plan that lists a target the account omits is returned once, then a debt each (verdict t-10428LOQ: per stage, T2 and T3 each)
+// naming it, never a dead end; the led road runs the same gate as the runner.
 func TestNextReturnsOnceThenDebtsAnOmittedTarget(t *testing.T) {
 	s, _ := bare(t, "happy", "yes")
 	patched(t, "happy", `\"weight\": \"main\"}`, `\"weight\": \"main\"}, {\"name\": \"the sign-up page\", \"weight\": \"ordinary\"}`)
@@ -267,16 +267,16 @@ func TestNextReturnsOnceThenDebtsAnOmittedTarget(t *testing.T) {
 		}
 		rs = testpkg.Ok(readRows(s, rec))(t)
 	}
-	debts := 0
+	debts := map[string]int{}
 	for _, r := range kindRows(rs, "debt") {
-		debts += btoi(strings.Contains(str(r["line"]), "'the sign-up page'"))
+		debts[str(r["stage"])] += btoi(strings.Contains(str(r["line"]), "'the sign-up page'"))
 	}
 	back := slices.IndexFunc(kindRows(rs, "stage_start"), func(r Row) bool {
 		b, _ := os.ReadFile(filepath.Join(rec.Dir, str(r["brief"])))
 		return r["returned"] == true && strings.Contains(string(b), "'the sign-up page'")
 	})
-	if debts < 2 || back < 0 || count(rs, "dead_end") != 0 {
-		t.Errorf("debts naming the target %d, a return naming it at %d, dead ends %d: %v", debts, back, count(rs, "dead_end"), kinds(rs))
+	if debts["free_execute"] < 1 || debts["free_check"] < 1 || back < 0 || count(rs, "dead_end") != 0 {
+		t.Errorf("debts naming the target %v, a return naming it at %d, dead ends %d: %v", debts, back, count(rs, "dead_end"), kinds(rs))
 	}
 }
 

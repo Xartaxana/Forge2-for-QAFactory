@@ -180,7 +180,7 @@ func project(t *testing.T, edits map[string]string) string {
 	return root
 }
 
-// Expected from: NG tests rows 2-3 (T2, T3, T4 cases; each gate on missing, not JSON, empty object, empty,
+// Expected from: verdict t-10428LOQ (T2 list of blank names), NG tests rows 2-3 (T2, T3, T4 cases; each gate on missing, not JSON, empty object, empty,
 // > 1 MiB input -> a problem, never a pass; B-11 project in `app/`, cwd the repo root); A 2 gate_work, gate_check, gate_final.
 // Expected from: T2-b, T3-b and the T1 list rows: W-631LOQ and W-632LOQ, spec 20261217-whole-scope-look r2 (1.6, F6, F10); a reason passes whatever it says (W-598LOQ).
 // Expected from: the T1 tests_product rows: W-630LOQ, spec 20261217-plan-test-field r2 (E1, E2, F6); the null-lists row carries E7's readPlan half.
@@ -240,6 +240,7 @@ func TestGates(t *testing.T) {
 		{"T2 no account", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"done":[],"not_done":[{"what":"w"}]}`}, "has no `targets` list"},
 		{"T2 plan before the update", pagescheck.WorkForm, map[string]string{"app/rec/plan.json": planWith(`null`), "app/rec/work.json": `{"done":[],"not_done":[{"what":"w"}]}`}, ""},
 		{"T2 plan list not a list", pagescheck.WorkForm, map[string]string{"app/rec/plan.json": planWith(`"x"`)}, "no list of targets"},
+		{"T2 plan list of blank names", pagescheck.WorkForm, map[string]string{"app/rec/plan.json": planWith(`[{"name":" ","weight":"main"}]`)}, "no list of targets"},
 		{"T3 no block", pagescheck.CheckForm, map[string]string{"app/rec/checks/1.md": "findings\n"}, "no closing"},
 		{"T3 unclosed block", pagescheck.CheckForm, map[string]string{"app/rec/checks/1.md": "findings\n```targets\n[]\n"}, "no closing"},
 		{"T3 last block counts", pagescheck.CheckForm, map[string]string{"app/rec/checks/1.md": "f\n```targets\n[]\n```\n```targets\n[{\"target\":\"the login page\",\"looks\":2}]\n```\n"}, ""},
