@@ -795,7 +795,7 @@ func TestRegisterName(t *testing.T) {
 	}
 	// re-review A finding 5: a head that holds no mark until filled still may not print one
 	s = commandStore(t, `,"command":{"place":"p.md","head":["(light-factory %(name)s)"],"call":"c <request>"}`)
-	if _, err := run(t, s, "register", "--print", "--profile", "fixture-one", "--name", "entry"); err == nil || !strings.Contains(err.Error(), "head lines must hold no block mark") {
+	if _, err := run(t, s, "register", "--print", "--profile", "fixture-one", "--name", "entry"); err == nil || !strings.Contains(err.Error(), "data/hosts/fixture-one.yaml: command head lines must hold no block mark") {
 		t.Errorf("filled head mark: %v", err)
 	}
 	for _, args := range [][]string{{"--name", "QA"}, {"--name", "../x"}, {"--name", "a", "--name", "b"}, {"--profile", "fixture-one", "--profile", "fixture-one"}, {"--name"}} {
@@ -819,6 +819,7 @@ func TestCommandRowShape(t *testing.T) {
 		"backslash":          `"head":[],"place":"a\\p","call":"c <request>"`,
 		"entry place":        `"head":[],"place":"E.md","call":"c <request>"`,
 		"entry place dotted": `"head":[],"place":"./E.md","call":"c <request>"`,
+		"entry place case":   `"head":[],"place":"e.md","call":"c <request>"`,
 		"head mark":          `"head":[">>> command file"],"place":"p","call":"c <request>"`,
 	} {
 		pkgProfile(t, s, "fixture-one", strings.Replace(claudeLikeProfile, "ROW", row, 1))
