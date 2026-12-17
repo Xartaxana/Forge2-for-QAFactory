@@ -54,7 +54,11 @@ func (r *runner) pageText(st rows.FreeStage, k int, brief string, p int) (string
 	if err != nil || brief == "" {
 		return next, err
 	}
-	said, _, _ := r.rec.read(r.s, fmt.Sprintf("checks/%d.said.md", k))
+	name := fmt.Sprintf("checks/%d.said.md", k)
+	said, _, err := r.rec.read(r.s, name)
+	if err != nil {
+		return "", named(r.rec, name, err) // the replies so far are part of the page's text: an unreadable file is named, as the final's brief names it
+	}
 	return brief + "\n\n" + said + "\n" + next, nil
 }
 

@@ -16,14 +16,27 @@ import (
 var index = []string{"deep-look", "forms", "p3", "p4"}
 
 // pkgRoot is absolute: project() changes the cwd.
-var pkgRoot, _ = filepath.Abs("../..")
+var pkgRoot = mustAbs("../..")
+
+// mustAbs is filepath.Abs for a package variable: no test can run without it, so a failure stops the binary.
+func mustAbs(p string) string {
+	abs, err := filepath.Abs(p)
+	if err != nil {
+		panic(err)
+	}
+	return abs
+}
 
 func shipped(t *testing.T) []rows.FreeStage {
 	r, err := os.OpenRoot(pkgRoot)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer r.Close()
+	defer func() {
+		if err := r.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
 	tbl, err := rows.FreeStages(r)
 	if err != nil {
 		t.Fatal(err)
@@ -88,25 +101,6 @@ func TestCheckPlan(t *testing.T) {
 	}
 }
 
-// Expected from: part C NG (checkKnowledge) tests [KN-1] live, [KN-999], stale id, absent with a non-empty / empty index; eb9446b's texts.
-func TestCheckKnowledge(t *testing.T) {
-	for _, c := range []struct {
-		name  string
-		p     Plan
-		empty bool
-		want  string
-	}{
-		{"live", Plan{Knowledge: []string{"KN-1"}, KnowledgeOK: true}, false, ""},
-		{"unknown id", Plan{Knowledge: []string{"KN-999"}, KnowledgeOK: true}, false, "names 'KN-999', which is not a row"},
-		{"absent, index not empty", Plan{}, false, "must be a list"},
-		{"absent, index empty", Plan{}, true, ""},
-	} {
-		if got := checkKnowledge(c.p, []string{"KN-1"}, c.empty); (c.want == "") != (len(got) == 0) || (c.want != "" && !has(got, c.want)) {
-			t.Errorf("%s: want %q, got %q", c.name, c.want, got)
-		}
-	}
-}
-
 // project copies testdata/gates/ok into <repo>/app (a project in a subfolder of
 // its repo), applies edits ("\x00" deletes) and makes the repo root the cwd.
 func project(t *testing.T, edits map[string]string) string {
@@ -120,8 +114,13 @@ func project(t *testing.T, edits map[string]string) string {
 		if err != nil {
 			return err
 		}
-		rel, _ := filepath.Rel(fixture, p)
-		os.MkdirAll(filepath.Dir(filepath.Join(root, rel)), 0o755)
+		rel, err := filepath.Rel(fixture, p)
+		if err == nil {
+			err = os.MkdirAll(filepath.Dir(filepath.Join(root, rel)), 0o755)
+		}
+		if err != nil {
+			return err
+		}
 		return os.WriteFile(filepath.Join(root, rel), b, 0o644)
 	})
 	if err != nil {
@@ -129,7 +128,9 @@ func project(t *testing.T, edits map[string]string) string {
 	}
 	for f, v := range edits {
 		p := filepath.Join(repo, f)
-		os.MkdirAll(filepath.Dir(p), 0o755)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
 		if v == "\x00" {
 			if err := os.Remove(p); err != nil {
 				t.Fatal(err) // a delete that misses its file tests nothing

@@ -113,14 +113,9 @@ func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (
 	if err != nil {
 		return nil, err
 	}
-	r, ok := roleOf(table, stage.ID)
-	switch {
-	case !ok:
-		return nil, fmt.Errorf("brief: %q is no free stage", stage.ID)
-	case r == roleChecker && n == noNumber:
-		return nil, errors.New("brief: a checker's brief needs its checker's number: CheckSlots")
-	case plan == nil && r != rolePlanner:
-		return nil, fmt.Errorf("brief: %s needs the plan", stage.ID)
+	r, err := briefRole(table, stage.ID, plan, n)
+	if err != nil {
+		return nil, err
 	}
 	request, found, err := rec.read(s, "request.md")
 	if err != nil || !found {
@@ -133,17 +128,7 @@ func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (
 	}
 	f.indexed = indexed
 	f.out = map[string]string{"request": request, "task": rec.Rel, "knowledge": know}
-	switch r {
-	case rolePlanner:
-		err = f.planner(table)
-	case roleExecutor:
-		err = f.executor()
-	case roleChecker:
-		err = f.checker(n)
-	case roleFinal:
-		err = f.final()
-	}
-	if err != nil {
+	if err = f.byRole(r, table, n); err != nil {
 		return nil, err
 	}
 	if f.err != nil {
@@ -156,6 +141,36 @@ func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (
 	}
 	_, err = rows.RenderBrief(row.Text, f.out)
 	return f.out, err
+}
+
+// briefRole is the stage's role, refused when the table does not hold the stage, a checker has no number, or a stage past
+// the planner has no plan; a helper so slots stays under the function bound (t-10393LOQ).
+func briefRole(table []rows.FreeStage, id string, plan *Plan, n int) (role, error) {
+	r, ok := roleOf(table, id)
+	switch {
+	case !ok:
+		return r, fmt.Errorf("brief: %q is no free stage", id)
+	case r == roleChecker && n == noNumber:
+		return r, errors.New("brief: a checker's brief needs its checker's number: CheckSlots")
+	case plan == nil && r != rolePlanner:
+		return r, fmt.Errorf("brief: %s needs the plan", id)
+	}
+	return r, nil
+}
+
+// byRole fills the role's own slots.
+func (f *fill) byRole(r role, table []rows.FreeStage, n int) error {
+	switch r {
+	case rolePlanner:
+		return f.planner(table)
+	case roleExecutor:
+		return f.executor()
+	case roleChecker:
+		return f.checker(n)
+	case roleFinal:
+		return f.final()
+	}
+	return nil
 }
 
 // page is a craft page of the record; a missing one refuses (a brief never hands out an empty page).
@@ -256,12 +271,12 @@ func cmpErr(err error, or string) any {
 	return or
 }
 
-func freeTable(s local.Store) ([]rows.FreeStage, error) {
+func freeTable(s local.Store) (table []rows.FreeStage, err error) {
 	r, err := os.OpenRoot(s.Package)
 	if err != nil {
 		return nil, err
 	}
-	defer r.Close()
+	defer func() { err = errors.Join(err, r.Close()) }()
 	return rows.FreeStages(r)
 }
 
@@ -271,9 +286,10 @@ func (f *fill) results() string {
 	var named []string
 	if b, err := f.s.ReadBounded(f.rec.name+"/work.json", maxRecord); err == nil {
 		var v any
-		_ = json.Unmarshal(b, &v)
-		for _, t := range evidenceTops(v) {
-			named = append(named, "`"+t+"`")
+		if err = json.Unmarshal(b, &v); err == nil { // a file that is not JSON names nothing (the fallback below)
+			for _, t := range evidenceTops(v) {
+				named = append(named, "`"+t+"`")
+			}
 		}
 	}
 	if len(named) == 0 {

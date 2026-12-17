@@ -59,7 +59,7 @@ func Open(s local.Store, req Request) (Record, error) {
 }
 
 // craftFiles are the record's copies of the craft pages and the index of actions and pages over them.
-func craftFiles(s local.Store, rec Record) ([][2]string, error) {
+func craftFiles(s local.Store, rec Record) (files [][2]string, err error) {
 	ix, err := pagescheck.ReadIndex(s.Package)
 	if err != nil {
 		return nil, err
@@ -68,18 +68,8 @@ func craftFiles(s local.Store, rec Record) ([][2]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer pkg.Close()
-	var files [][2]string
-	lines := []string{"# Actions a tester takes, and the craft pages for each", ""}
-	for _, a := range ix.Actions {
-		var ids []string
-		for _, p := range ix.Pages {
-			if slices.Contains(p.ReadWhen, a.ID) {
-				ids = append(ids, p.ID)
-			}
-		}
-		lines = append(lines, fmt.Sprintf("- %s: %s. Pages: %s", a.ID, a.Text, cmp.Or(strings.Join(ids, ", "), "none")))
-	}
+	defer func() { err = errors.Join(err, pkg.Close()) }()
+	lines := append([]string{"# Actions a tester takes, and the craft pages for each", ""}, actionLines(ix)...)
 	lines = append(lines, "", fmt.Sprintf("# Pages (`%s/pages/<id>.md`): what each gives", rec.Rel), "")
 	for _, p := range ix.Pages {
 		name, ok := pagescheck.PagePath(p.File)
@@ -134,4 +124,19 @@ func (r Record) read(s local.Store, name string) (text string, found bool, err e
 		return "", false, nil
 	}
 	return string(b), err == nil, err
+}
+
+// actionLines are the index's lines of each action with the pages read for it; a helper so craftFiles stays under the
+// function bound (t-10393LOQ).
+func actionLines(ix pagescheck.Index) (lines []string) {
+	for _, a := range ix.Actions {
+		var ids []string
+		for _, p := range ix.Pages {
+			if slices.Contains(p.ReadWhen, a.ID) {
+				ids = append(ids, p.ID)
+			}
+		}
+		lines = append(lines, fmt.Sprintf("- %s: %s. Pages: %s", a.ID, a.Text, cmp.Or(strings.Join(ids, ", "), "none")))
+	}
+	return lines
 }

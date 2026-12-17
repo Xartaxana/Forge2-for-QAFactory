@@ -166,22 +166,35 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	n, err := writeQuestion(s, rec, st, a["blocks"], text)
+	if err != nil {
+		return err
+	}
+	if unattended(rs) {
+		_, err = fmt.Fprintln(out, "recorded; unattended: mark what rests on it not done, this question the reason")
+	} else {
+		_, err = fmt.Fprintf(out, "question %d recorded; go on with what does not rest on it, mark what does, then end\n", n)
+	}
+	return err
+}
+
+// writeQuestion creates questions/<n>.json under the lowest free n and returns n; a helper so ask stays under the
+// function bound (t-10393LOQ).
+func writeQuestion(s local.Store, rec Record, st Row, blocks, text string) (int, error) {
 	for n := 1; ; n++ {
-		doc, _ := json.Marshal(map[string]any{"id": n, "stage": st["stage"], "blocks": a["blocks"], "text": text, "at": time.Now().UTC().Format(time.RFC3339)})
+		doc, err := json.Marshal(map[string]any{"id": n, "stage": st["stage"], "blocks": blocks, "text": text, "at": time.Now().UTC().Format(time.RFC3339)})
+		if err != nil {
+			return 0, err
+		}
 		if len(doc)+1 > maxRecord { // N4: JSON escapes <, >, & and control bytes six-fold and --blocks is free, so a text within the bound can pass it
-			return fmt.Errorf("free: the question is %d bytes as a record, over the %d every reader of questions/ takes; write the question in fewer words", len(doc)+1, maxRecord)
+			return 0, fmt.Errorf("free: the question is %d bytes as a record, over the %d every reader of questions/ takes; write the question in fewer words", len(doc)+1, maxRecord)
 		}
 		if err = s.Create(fmt.Sprintf("%s/questions/%d.json", rec.name, n), append(doc, '\n')); errors.Is(err, fs.ErrExist) {
 			continue
 		} else if err != nil {
-			return err
+			return 0, err
 		}
-		if unattended(rs) {
-			_, err = fmt.Fprintln(out, "recorded; unattended: mark what rests on it not done, this question the reason")
-		} else {
-			_, err = fmt.Fprintf(out, "question %d recorded; go on with what does not rest on it, mark what does, then end\n", n)
-		}
-		return err
+		return n, nil
 	}
 }
 
@@ -340,7 +353,11 @@ func (r *runner) park(rs []Row, st rows.FreeStage, k int, open []Q) error {
 		nums, list = append(nums, q.N), append(list, fmt.Sprintf("%d. %s", q.N, q.Text))
 	}
 	row := Row{"kind": "waiting", "stage": st.ID, "group": k, "open": nums, "session": r.lastSession, "resume": r.canResume, "returned": r.returned}
-	if line, _ := json.Marshal(r.lastReply); !r.canResume && len(line)+rowSlack <= r.rec.room(r.s) {
+	line, err := json.Marshal(r.lastReply)
+	if err != nil {
+		return err
+	}
+	if !r.canResume && len(line)+rowSlack <= r.rec.room(r.s) {
 		row["reply"] = r.lastReply // F8: kept out when it would push stages.jsonl over its bound
 	}
 	if !r.agent {
@@ -356,8 +373,8 @@ func (r *runner) park(rs []Row, st rows.FreeStage, k int, open []Q) error {
 		}
 	}
 	text, err := r.render("part_ask_led", "", map[string]string{"stage": st.Label, "questions": strings.Join(list, "\n"), "task_id": r.rec.ID})
-	fmt.Fprintln(r.out, text)
-	return errors.Join(err, errHanded)
+	_, werr := fmt.Fprintln(r.out, text)
+	return errors.Join(err, werr, errHanded)
 }
 
 // answerTurn gives the stage her words: its last session resumed with part_answer per question; a profile that cannot resume gets a
