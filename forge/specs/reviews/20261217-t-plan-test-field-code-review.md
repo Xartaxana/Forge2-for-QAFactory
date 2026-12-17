@@ -60,3 +60,14 @@ Commands (output verbatim, trimmed):
 - probe 3: gates.go `known && grouped[p.Route]` -> `known && later[p.Route]` in the testingProblems call, TestCheckPlan. Control PASS; mutant fails `19 absent, work` and `true on work, no page`, `outcome: killed`.
 - Traced, not probed: dropping the executor check -> row "20" fails; dropping the group check -> row "21" fails; readPlan always OK -> TestGates "T1 tests_product a string" fails; `TestPageProblem` always "" -> walkCases "test page outside the index" and run_test fail; brief slot dropped -> TestChosenKnowledgeSlots clause and RenderBrief's unused/unfilled refusal; `stage.TestPage` copy dropped -> TestFreeStages valid case `got[0].TestPage != "p"`; later-row case dropped -> "test_page on a later row".
 - stub word-diff: `12 +\"tests_product\": false,\"actions\":` / `12 -\"actions\":`.
+
+## Lead check of the fix round (076240f0 on reviewed d5e3d185)
+
+Border: 0 (15 files, +17/-17; test files and stub fixtures only; `git diff d5e3d185 076240f0 -- factory ':!*_test.go' ':!*testdata*'` empty; no new function, branch, state or write path). Builder model below the Lead: the Lead checks.
+- fixed: 1 run_test.go, TestStartRefusesATestPageOutsideTheIndex above the grant test's comment, its own Expected-from kept.
+- fixed: 2 gates_test.go, row "T3 plan from before the field (E7)" cut; TestGates comment names the null-lists row as E7's readPlan half.
+- fixed: 3 Expected-from lines naming W-630LOQ and spec r2 in TestCheckPlan, TestGates, TestFreeStages.
+- fixed: 4 12 stubs read `false, \"actions\"` (happy.json diff read).
+- fixed: 5 commit message carries the four lines, axes and tier.
+- fixed: 6 rows "false not judged" and "14 true, page in two groups" cut.
+Questions: spec fit, edges, error direction -- unchanged (no product code); tests -- the three probes ran on kept rows (rows 20, 21, 19 absent work); duplication -- two duplicate rows removed, none added; code quality -- n/a (no code); seams, ratchets, universality, architecture, CRLF -- no file of those kinds touched; class completeness -- the stub class closed (12 of 12).
