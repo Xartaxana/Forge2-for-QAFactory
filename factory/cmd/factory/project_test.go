@@ -163,12 +163,17 @@ func TestRegisterOnInstalledPackage(t *testing.T) {
 	if err != nil || len(profiles) == 0 {
 		t.Fatalf("no profile: %v", err)
 	}
-	var out, errs bytes.Buffer
+	var errs bytes.Buffer
 	stderr = &errs
 	t.Cleanup(func() { stderr = os.Stderr })
-	id := strings.TrimSuffix(filepath.Base(profiles[0]), ".yaml")
-	if code := run(pkg, []string{"host_adapter", "register", "--print", "--profile", id}, &out); code != 0 || errs.Len() != 0 || !strings.Contains(out.String(), ".light-factory/factory") {
-		t.Fatalf("exit %d out %q err %q", code, out.String(), errs.String())
+	// Every shipped profile: one with no `command` row renders the shipped default (review A finding 2).
+	for _, file := range profiles {
+		id := strings.TrimSuffix(filepath.Base(file), ".yaml")
+		var out bytes.Buffer
+		errs.Reset()
+		if code := run(pkg, []string{"host_adapter", "register", "--print", "--profile", id}, &out); code != 0 || errs.Len() != 0 || !strings.Contains(out.String(), ".light-factory/factory") {
+			t.Fatalf("%s: exit %d out %q err %q", id, code, out.String(), errs.String())
+		}
 	}
 }
 

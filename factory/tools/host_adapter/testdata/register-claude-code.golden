@@ -1,0 +1,16 @@
+hooks: UNPROVEN; registration unavailable until independently proved; profile registration place: settings.json
+entry place: ENTRY.md
+.light-factory/bin/test/factory free start /qa-factory <request> .claude/skills/qa-factory/SKILL.md
+command place: .claude/skills/qa-factory/SKILL.md
+command call: /qa-factory <request>
+command form: host row
+>>> command file
+---
+name: qa-factory
+description: About it.
+---
+
+go .light-factory/bin/linux-amd64/factory free start --request-file .light-factory/request.md
+say < .light-factory/reply.md
+(light-factory command)
+<<< command file
