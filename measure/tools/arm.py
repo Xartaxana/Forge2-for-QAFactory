@@ -271,7 +271,7 @@ def fingerprint(spec, harness):
 def compare(a, b, allow=()):
     """None when the two fingerprints are equal in every field outside allow, else the first differing field (sorted)."""
     for field in sorted(set(a) | set(b)):
-        # an old row has no `command` cell: it reads `none`, as arm free's does (entry command spec N5, section 5)
+        # an old row has no `command` cell: it reads `none`, as arm free's does (entry command spec N5, section 4)
         miss = "none" if field == "command" else None
         if field not in allow and a.get(field, miss) != b.get(field, miss):
             return field

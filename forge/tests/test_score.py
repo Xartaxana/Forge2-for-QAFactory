@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 import os
+import pathlib
 import re
 import subprocess
 import sys
@@ -466,11 +467,12 @@ case "$1 $2" in
   "knowledge applicable") cat "$FAKE_CONTEXT" ;;
 esac
 """
-LINE = "Read .light-factory/factory/START.md first. (light-factory entry)"
-CMD = "---\nname: qa-factory\n---\nRun `free start --request-file .light-factory/request.md`\n(light-factory command)"
-CMDTAIL = "command place: .claude/skills/qa-factory/SKILL.md\ncommand call: /qa-factory <request>\ncommand form: host row\n>>> command file\n" + CMD + "\n<<< command file\n"
-# the shape of spec 20261217-entry-command-spec node N2's `register --print` output
-REG = "hooks: UNPROVEN\nentry place: CLAUDE.md\n" + LINE + "\n" + CMDTAIL
+# the fake `register --print` stdout is the golden: the real stdout of the shipped package for claude-code (spec section 4);
+# the variants below are small edits of it, never a retyped copy
+REG = (pathlib.Path(__file__).resolve().parents[2] / "factory/tools/host_adapter/testdata/register-claude-code.golden").read_text()
+LINE = REG.split("\n")[2]
+CMDTAIL = REG[REG.index("command place:"):]
+CMD = CMDTAIL.split(">>> command file\n")[1].split("\n<<< command file")[0]
 CTX = "intro\n```text\n- row one\n```\nProject knowledge: verify observations against authorized sources.\nknowledge_given: []\n"
 BLOCK = b"```text\n- row one\n```\n"  # expected from spec F4: the fence line up to, not including, the common line
 PATCH = "--- a/app.txt\n+++ b/app.txt\n@@ -1 +1 @@\n-one\n+two\n"
@@ -900,10 +902,13 @@ def test_command_placed_default_form_and_prompt_call(world):
     fp, fr = recs["free+factory"]["fingerprint"], recs["free"]["fingerprint"]
     assert fp["prompt"] == fr["prompt"] and fp["command"] == hashlib.sha256((CMD + "\n").encode()).hexdigest() and fr["command"] == "none"
     assert recs["free+factory"]["call"] == "/qa-factory <request>"
-    (world.tmp / "reg").write_text(REG.replace(".claude/skills/qa-factory/SKILL.md", ".light-factory/qa-factory.md").replace("/qa-factory <request>", "qa-factory: <request>"))
+    # the default form: the same edit on the whole golden, so the entry line names the new place and call too
+    def dflt(t):
+        return t.replace(".claude/skills/qa-factory/SKILL.md", ".light-factory/qa-factory.md").replace("/qa-factory <request>", "qa-factory: <request>")
+    (world.tmp / "reg").write_text(dflt(REG))
     assert world(run="r2")[0] == 0
     w2 = world.tmp / "copies" / "r2" / "free+factory"
-    assert (w2 / "tests" / ".light-factory" / "qa-factory.md").read_text() == CMD + "\n" and (w2 / "tests" / "CLAUDE.md").read_text() == LINE + "\n"
+    assert (w2 / "tests" / ".light-factory" / "qa-factory.md").read_text() == CMD + "\n" and (w2 / "tests" / "CLAUDE.md").read_text() == dflt(LINE) + "\n"
     assert (w2 / "prompt.md").read_text().startswith("qa-factory: \n")
 
 
@@ -922,6 +927,6 @@ def test_command_place_holding_another_file_refuses_and_command_mark_contaminate
 
 
 def test_compare_reads_a_missing_command_cell_as_none():
-    # expected from: entry command spec section 5: runs made before the `command` cell read it as `none`
+    # expected from: entry command spec section 4: runs made before the `command` cell read it as `none`
     old = {"package": "none", "prompt": "p"}
     assert arm.compare(old, {**old, "command": "none"}) is None and arm.compare(old, {**old, "command": "abc"}) == "command"
