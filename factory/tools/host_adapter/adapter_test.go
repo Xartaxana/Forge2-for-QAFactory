@@ -737,12 +737,12 @@ func commandStore(t *testing.T, withCommand string) local.Store {
 	return s
 }
 
-const claudeLike = `,"command":{"place":".claude/skills/%(name)s/SKILL.md","head":["---","name: %(name)s","description: %(about)s","---",""],"call":"/%(name)s <request>"}`
+const toyHost = `,"command":{"place":".host/skills/%(name)s/SKILL.md","head":["---","name: %(name)s","description: %(about)s","---",""],"call":"/%(name)s <request>"}`
 
 // Expected from entry command spec N2 tests (1), (4): a host row gives one delimited block (head, text with the
 // project's paths, the mark) and one entry line naming the call and the place; the factory path is a slash path.
 func TestRegisterPrintsTheCommandBlock(t *testing.T) {
-	s := commandStore(t, claudeLike)
+	s := commandStore(t, toyHost)
 	out, err := run(t, s, "register", "--print", "--profile", "fixture-one")
 	if err != nil {
 		t.Fatal(err)
@@ -757,13 +757,13 @@ func TestRegisterPrintsTheCommandBlock(t *testing.T) {
 		t.Errorf("mark: %q", out)
 	}
 	rest := strings.Replace(out, block, "", 1)
-	for _, want := range []string{"command form: host row\n", "command place: .claude/skills/qa-factory/SKILL.md\n", "command call: /qa-factory <request>\n", "entry place: ENTRY.md\n"} {
+	for _, want := range []string{"command form: host row\n", "command place: .host/skills/qa-factory/SKILL.md\n", "command call: /qa-factory <request>\n", "entry place: ENTRY.md\n"} {
 		if !strings.Contains(rest, want) {
 			t.Errorf("outside the block: no %q in %q", want, rest)
 		}
 	}
 	// the fixture's entry line carries both slots filled on one line
-	if strings.Count(rest, "free start /qa-factory <request> .claude/skills/qa-factory/SKILL.md\n") != 1 {
+	if strings.Count(rest, "free start /qa-factory <request> .host/skills/qa-factory/SKILL.md\n") != 1 {
 		t.Errorf("entry line: %q", rest)
 	}
 	if strings.Contains(block, "<factory>") || strings.Contains(block, `\`) || runtime.GOOS == "windows" != strings.Contains(block, "factory.exe") {
@@ -788,7 +788,7 @@ func TestRegisterWithNoCommandRowSaysDefault(t *testing.T) {
 
 // Expected from N2 test (3): --name fills place, head, call and entry line; a name that is no id, or a flag twice, is refused.
 func TestRegisterName(t *testing.T) {
-	s := commandStore(t, claudeLike)
+	s := commandStore(t, toyHost)
 	out, err := run(t, s, "register", "--print", "--profile", "fixture-one", "--name", "qa-x")
 	if err != nil || strings.Contains(out, "qa-factory") || strings.Count(out, "qa-x") < 5 {
 		t.Errorf("--name qa-x: %v %q", err, out)
@@ -822,18 +822,18 @@ func TestCommandRowShape(t *testing.T) {
 		"entry place case":   `"head":[],"place":"e.md","call":"c <request>"`,
 		"head mark":          `"head":[">>> command file"],"place":"p","call":"c <request>"`,
 	} {
-		pkgProfile(t, s, "fixture-one", strings.Replace(claudeLikeProfile, "ROW", row, 1))
+		pkgProfile(t, s, "fixture-one", strings.Replace(toyHostProfile, "ROW", row, 1))
 		if _, _, err := load(s, "fixture-one"); err == nil || !strings.Contains(err.Error(), "data/hosts/fixture-one.yaml: command") {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	pkgProfile(t, s, "fixture-one", strings.Replace(claudeLikeProfile, "ROW", `"head":["name: %(name)s"],"place":".c/%(name)s.md","call":"/%(name)s <request>"`, 1))
+	pkgProfile(t, s, "fixture-one", strings.Replace(toyHostProfile, "ROW", `"head":["name: %(name)s"],"place":".c/%(name)s.md","call":"/%(name)s <request>"`, 1))
 	if _, _, err := load(s, "fixture-one"); err != nil {
 		t.Errorf("a head row using only %%(name)s: %v", err)
 	}
 }
 
-const claudeLikeProfile = `{"id":"fixture-one","origin":"shipped","names":["test"],"registration_place":"s","registration_form":"json_merge","entry_place":"E.md","session_source":"provided","session_id_from":"env:X_SESSION_ID","launch":{"status":"unknown: not tested"},"command":{ROW}}`
+const toyHostProfile = `{"id":"fixture-one","origin":"shipped","names":["test"],"registration_place":"s","registration_form":"json_merge","entry_place":"E.md","session_source":"provided","session_id_from":"env:X_SESSION_ID","launch":{"status":"unknown: not tested"},"command":{ROW}}`
 
 // Expected from entry command spec N7 tests (1), (4) (F11 A, n7-7 replayed): after `grant`, `--answer none` and the
 // same answer again are refused naming the person and --replace, and launch-grant.json is byte-identical.
