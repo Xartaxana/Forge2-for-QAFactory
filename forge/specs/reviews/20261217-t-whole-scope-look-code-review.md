@@ -67,3 +67,13 @@ Critic, diff gate. Spec: forge/specs/20261217-whole-scope-look-spec.md, r2 (sect
 - One-off decode of assignments.yaml rows base vs head: keys 64 -> 67, added part_scope/null, part_account/free_execute, part_account/free_check; changed free_plan, free_execute (+`%(scope)s`), free_check (+`%(scope)s`), part_unmade; banned pattern in new rows: [].
 - Golden base vs head: 5 wants changed as step 6, 5 unchanged with the `scope` slot, 2 new scope cases.
 - Cyrillic in the factory diff 0, commit text 0 (control: one Cyrillic letter -> 1).
+
+## Lead check of the fix round (984eb9b3 on reviewed 2eb8ec20)
+
+Border: 0 counted kinds (5 files, +19/-16; gates.go: one local variable, one existing branch's condition and text as finding 2 prescribes; no new function, branch, state or write path). Builder model below the Lead: the Lead checks.
+- fixed: 1 mechanisms.json gate:T2, gate:T3 detector names TestNextReturnsOnceThenDebtsAnOmittedTarget and calibration row K19.
+- fixed: 2 gates.go::accountProblems, `slices.ContainsFunc` on a non-blank name, new text; TestGates row "T2 plan list of blank names".
+- fixed: 3 next_test.go per-stage debts, free_execute and free_check each >= 1.
+- fixed: 4 state_test.go checker-block row `not looked by checker 1: t -- q`.
+- fixed: 5 gates.go::gateCheck one planName.
+Questions: spec fit and edges unchanged except finding 2's direction (an empty or blank list after T1 is now a problem, as 1.6 asks); duplication reduced (planName); code quality: no new function; tests: findings 3, 4 close the surviving mutants the critic traced; class completeness: T2/T3 share accountProblems, one fix covers both.
