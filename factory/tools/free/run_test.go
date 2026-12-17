@@ -174,6 +174,18 @@ func setup(t *testing.T, s local.Store, mode string) (Record, string) {
 
 // Expected from: part C N4a delta, 13.1 and 13.9: a grant file changed after the claim, or a row tool the grant lacks,
 // gives exactly one `road` row (led, naming the cause) with the runner's claim, no launch, exit nil.
+// Expected from: spec 20261217-plan-test-field E4 (a test_page the index lacks is a package defect at start, never a planner problem).
+func TestStartRefusesATestPageOutsideTheIndex(t *testing.T) {
+	s, _ := host(t, "happy")
+	rec, id := setup(t, s, "live")
+	file := filepath.Join(s.Package, "data/free-stages.yaml")
+	b := testpkg.Ok(os.ReadFile(file))(t)
+	testpkg.Must(t, os.WriteFile(file, bytes.ReplaceAll(b, []byte(`"test_page":"deep-look"`), []byte(`"test_page":"nope"`)), 0o600))
+	if err := runStages(s, rec.ID, id); err == nil || !strings.Contains(err.Error(), "factory package defect") || !strings.Contains(err.Error(), "test_page nope") {
+		t.Errorf("test_page outside the index: %v", err)
+	}
+}
+
 func TestGrantChangeLeadsTheRequest(t *testing.T) {
 	// F11: a harness upgrade after the claim, grant unchanged, is named by Confirmed's own reason (launch.go Confirmed).
 	for _, c := range []struct{ name, before, after, why string }{

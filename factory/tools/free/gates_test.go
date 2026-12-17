@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -70,7 +71,7 @@ func TestDroppedKnowledge(t *testing.T) {
 // (route words by place); NG tests row 1 (one row per check; one-page and four-page group pass).
 func TestCheckPlan(t *testing.T) {
 	base := func() Plan {
-		return Plan{Goal: "g", Route: "work_checked", RouteWhy: "w", Risks: true,
+		return Plan{Goal: "g", Route: "work_checked", RouteWhy: "w", Risks: true, TestsProductOK: true, ExecutorPages: []string{"deep-look"},
 			Actions: []Action{{ID: "a1", Pages: []string{"deep-look"}}}, Checks: []Check{{Pages: []string{"deep-look"}}, {Pages: []string{"forms"}}}}
 	}
 	tbl := shipped(t)
@@ -103,6 +104,15 @@ func TestCheckPlan(t *testing.T) {
 			p.Doubt = &Doubt{Between: []string{"work", "answer"}, BetweenOK: true, RequestMasked: "r"}
 		}, "", ""},
 		{"17 executor_pages", func(p *Plan) { p.ExecutorPages = []string{"nope"} }, "", "`executor_pages` names page 'nope'"},
+		{"19 absent, work_checked", func(p *Plan) { p.TestsProductOK = false }, "", "`tests_product` must be true or false"},
+		{"19 absent, work", func(p *Plan) { p.Route, p.Checks, p.TestsProductOK = "work", nil, false }, "", ""},
+		{"19 absent, answer", func(p *Plan) { p.Route, p.Checks, p.TestsProductOK = "answer", nil, false }, "text", ""},
+		{"false not judged", func(*Plan) {}, "", ""},
+		{"true valid", func(p *Plan) { p.TestsProduct = true }, "", ""},
+		{"20 true, page not with the executor", func(p *Plan) { p.TestsProduct, p.ExecutorPages = true, []string{"forms"} }, "", "page 'deep-look' goes in `executor_pages`"},
+		{"21 true, page in no group", func(p *Plan) { p.TestsProduct, p.Checks = true, []Check{{Pages: []string{"forms"}}} }, "", "goes among the pages of one checker"},
+		{"14 true, page in two groups", func(p *Plan) { p.TestsProduct, p.Checks[1].Pages = true, []string{"deep-look"} }, "", "page 'deep-look' is given to two checkers"},
+		{"true on work, no page", func(p *Plan) { p.Route, p.Checks, p.ExecutorPages, p.TestsProduct = "work", nil, nil, true }, "", ""},
 	} {
 		p := base()
 		c.edit(&p)
@@ -110,6 +120,13 @@ func TestCheckPlan(t *testing.T) {
 		if (c.want == "") != (len(got) == 0) || (c.want != "" && !has(got, c.want)) {
 			t.Errorf("%s: want %q, got %q", c.name, c.want, got)
 		}
+	}
+	alt := slices.Clone(tbl) // the page is the table's, not a literal
+	alt[0].TestPage = "forms"
+	p := base()
+	p.TestsProduct = true
+	if got := checkPlan(p, nil, "", index, alt); !has(got, "page 'forms' goes in `executor_pages`") || has(got, "deep-look") {
+		t.Errorf("page from data: %q", got)
 	}
 }
 
@@ -181,6 +198,9 @@ func TestGates(t *testing.T) {
 		{"T1 executor_pages not a list", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work","route_why":"w","risks":["r"],"actions":[{"id":"a1"}],"executor_pages":"nope"}`}, "`executor_pages` must be a list"},
 		{"T1 checks not a list on an ungrouped route", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work","route_why":"w","risks":["r"],"actions":[{"id":"a1"}],"checks":"x"}`}, "`checks` must be a list"},
 		{"T1 null lists read as absent (the mock's 'or []')", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work","route_why":"w","risks":["r"],"actions":[{"id":"a1","pages":null}],"checks":null,"executor_pages":null}`}, ""},
+		{"T1 tests_product a string", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work_checked","route_why":"w","risks":["r"],"actions":[{"id":"a1"}],"checks":[{"pages":["deep-look"]}],"executor_pages":["deep-look"],"tests_product":"true"}`}, "`tests_product` must be true or false"},
+		{"T1 tests_product null", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work_checked","route_why":"w","risks":["r"],"actions":[{"id":"a1"}],"checks":[{"pages":["deep-look"]}],"executor_pages":["deep-look"],"tests_product":null}`}, "`tests_product` must be true or false"},
+		{"T3 plan from before the field (E7)", pagescheck.CheckForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work_checked","route_why":"w","actions":[{"id":"open"}],"risks":["r"],"checks":[{"pages":["deep-look"]},{"pages":["forms"]}]}`}, ""},
 		{"T3 plan names no checker", pagescheck.CheckForm, map[string]string{"app/rec/plan.json": "{}"}, "names no checker"},
 		{"T2 missing", pagescheck.WorkForm, map[string]string{"app/rec/work.json": del}, "is missing"},
 		{"T2 not JSON", pagescheck.WorkForm, map[string]string{"app/rec/work.json": "{x"}, "is not JSON"},
