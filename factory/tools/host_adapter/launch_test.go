@@ -12,15 +12,16 @@ import (
 	"io"
 	"math"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
+	"testing/iotest"
 	"time"
 
 	"factory/tools/local"
+	"factory/tools/testpkg"
 )
 
 // TestMain turns this test binary into the stub host when LAUNCH_STUB names a mode.
@@ -57,7 +58,7 @@ func TestMain(m *testing.M) {
 			_, err = fmt.Fprintf(f, "%s|%d|%v\n", filepath.ToSlash(cwd), len(entries), os.Args[1:])
 			err = errors.Join(err, f.Close())
 		}
-		stubFails(errors.Join(errIn, errCwd, errDir, err))
+		testpkg.Must(testpkg.Panics, errors.Join(errIn, errCwd, errDir, err))
 		marker := strings.TrimSuffix(strings.TrimPrefix(string(in), "Reply with the single word "), ".")
 		switch os.Getenv("LAUNCH_BAD") {
 		case "marker":
@@ -69,27 +70,12 @@ func TestMain(m *testing.M) {
 		line(0.04, 10, marker)
 	case "info":
 		cwd, err := os.Getwd()
-		stubFails(err)
+		testpkg.Must(testpkg.Panics, err)
 		info, err := json.Marshal([]any{os.Args[1:], cwd, os.Getenv("NP_SECRET_KEY"), os.Getenv("NP_KEPT")})
-		stubFails(err)
+		testpkg.Must(testpkg.Panics, err)
 		line(0, 1, string(info))
 	}
 	os.Exit(0)
-}
-
-// stubFails ends the stub host with no result line, so the launch under test reads nothing.
-func stubFails(err error) {
-	if err != nil {
-		panic(err)
-	}
-}
-
-// must ends a test whose setup step failed.
-func must(t *testing.T, err error) {
-	t.Helper()
-	if err != nil {
-		t.Fatal(err)
-	}
 }
 
 // stub is a launch whose host is this test binary in mode (fields named as the stub prints them).
@@ -104,16 +90,8 @@ func stub(t *testing.T, mode string) Launch {
 func granted(t *testing.T, l Launch) Launch {
 	t.Helper()
 	l, err := l.Granted(Record{Answer: "grant", read: true}, nil, nil)
-	must(t, err)
+	testpkg.Must(t, err)
 	return l
-}
-
-// command is the process a granted launch builds, its error ending the test.
-func command(t *testing.T, l Launch) *exec.Cmd {
-	t.Helper()
-	cmd, err := l.Command(nil, "")
-	must(t, err)
-	return cmd
 }
 
 // expected from: B card NL tests (Call row, env_drop row, cost row, resume row).
@@ -139,7 +117,8 @@ func TestCall(t *testing.T) {
 		t.Errorf("cap: %v after %v", err, time.Since(start))
 	}
 	l = stub(t, "info")
-	// a stem row (ending in *) drops every name it starts, and only those: the shipped profile drops a secret so
+	// a stem row (ending in *) drops every name it starts, and only those: the shipped profile drops its secret by a stem,
+	// since the package never writes that variable's name out (secret_scan, t-10395LOQ)
 	l.EnvDrop, l.extra = []string{"NP_SECRET_*"}, []string{"--tools=x"}
 	t.Setenv("NP_SECRET_KEY", "x")
 	t.Setenv("NP_KEPT", "kept")
@@ -150,6 +129,10 @@ func TestCall(t *testing.T) {
 	if res, err = stub(t, "info").Call(nil, "", time.Minute); err != nil || !strings.HasPrefix(res.Reply, `[[],`) {
 		t.Errorf("no tool config, no resume: argv holds nothing: %q %v", res.Reply, err)
 	}
+	// review L-489LOQ F2: input the launch could not be handed is an error, never a reply read without it (the stub exits 0)
+	if _, err = stub(t, "info").Call(iotest.ErrReader(errors.New("stdin broke")), "", time.Minute); err == nil || !strings.Contains(err.Error(), "the launch's input could not be written: stdin broke") {
+		t.Errorf("unwritten input: %v", err)
+	}
 	l.Dir = ""
 	// F5: every variable dropped -> an empty environment, not the whole one
 	t.Setenv("LAUNCH_STUB", "")
@@ -158,7 +141,7 @@ func TestCall(t *testing.T) {
 		n, _, _ := strings.Cut(kv, "=")
 		names = append(names, n)
 	}
-	if cmd := command(t, granted(t, Launch{Argv: []string{"x"}, EnvDrop: names})); cmd.Env == nil || len(cmd.Env) != 0 {
+	if cmd := testpkg.Ok(granted(t, Launch{Argv: []string{"x"}, EnvDrop: names}).Command(nil, ""))(t); cmd.Env == nil || len(cmd.Env) != 0 {
 		t.Errorf("env after dropping all: %v", cmd.Env)
 	}
 	if _, err = l.Call(nil, "", time.Minute); err == nil {
@@ -237,6 +220,14 @@ func TestShippedAndFixtureProfiles(t *testing.T) {
 			t.Errorf("accepted or unnamed %s %s: %v", launch, extra, err)
 		}
 	}
+	// review L-489LOQ F1: env_drop is a secret filter, so a row it cannot read (empty, a lone *, a * before the end) is
+	// refused at load, naming the row; a trailing-star stem and an exact name load
+	for r, refused := range map[string]bool{`""`: true, `"*"`: true, `"NP_*_KEY"`: true, `"NP_SECRET_*"`: false, `"NP_KEPT"`: false} {
+		pkgProfile(t, s, "fixture-one", row(`{"status":"unknown: x","env_drop":[`+r+`]}`, ""))
+		if err := CheckProfile(s.Package, "fixture-one"); refused != (err != nil) || refused && !strings.Contains(err.Error(), "launch.env_drop row "+r) {
+			t.Errorf("env_drop %s: %v", r, err)
+		}
+	}
 	pkgProfile(t, s, "fixture-one", row(good, ""))
 	if _, ok, _ := Confirmed(s); ok || Subagents(s) != "unknown" || !strings.Contains(Status(s), "absent") {
 		t.Error("unlike host: not unknown or halted")
@@ -262,12 +253,12 @@ type hostFileRow struct {
 func shippedFiles(t *testing.T) map[string]hostFileRow {
 	t.Helper()
 	ids := map[string]bool{}
-	must(t, collectIDs("../../data/hosts", ids))
+	testpkg.Must(t, collectIDs("../../data/hosts", ids))
 	files := map[string]hostFileRow{}
 	for id := range ids {
 		var row hostFileRow
 		raw, err := os.ReadFile("../../" + hostFile(id))
-		must(t, errors.Join(err, json.Unmarshal(raw, &row)))
+		testpkg.Must(t, errors.Join(err, json.Unmarshal(raw, &row)))
 		files[id] = row
 	}
 	if len(files) == 0 {
@@ -319,7 +310,7 @@ func hostProfile(t *testing.T, s local.Store, edit func(launch map[string]any)) 
 	launch["argv"], launch["version_argv"] = []string{os.Args[0]}, []string{os.Args[0], "--version"}
 	edit(launch)
 	raw, err = json.Marshal(p)
-	must(t, err)
+	testpkg.Must(t, err)
 	pkgProfile(t, s, "fixture-one", string(raw))
 }
 
@@ -328,17 +319,9 @@ func callCount(t *testing.T, calls string) int {
 	t.Helper()
 	data, err := os.ReadFile(calls)
 	if !errors.Is(err, os.ErrNotExist) {
-		must(t, err)
+		testpkg.Must(t, err)
 	}
 	return strings.Count(string(data), "\n")
-}
-
-// readFile is a file the test made, its read error ending the test.
-func readFile(t *testing.T, path string) []byte {
-	t.Helper()
-	data, err := os.ReadFile(path)
-	must(t, err)
-	return data
 }
 
 // expected from: card NP tests rows 1 and 2 (receipt, grant, version, profile bytes, package digest; no grant, none).
@@ -362,8 +345,8 @@ func TestProbeConfirmsOnlyWithTheGrant(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, err = run(t, s, "probe")
-	must(t, err)
-	data := readFile(t, calls)
+	testpkg.Must(t, err)
+	data := testpkg.Ok(os.ReadFile(calls))(t)
 	if !strings.Contains(out, "launch: confirmed; harness 9.1; test launch cost 0.04") || !strings.Contains(string(data), "/probe/") || !strings.Contains(string(data), "|0|[") || !strings.Contains(string(data), "Bash(git push:*)") || strings.Contains(string(data), "--allowedTools") {
 		t.Errorf("hello launch: %q calls %q (a new empty folder under probe/, deny_argv, no tools flag)", out, data)
 	}
@@ -372,14 +355,14 @@ func TestProbeConfirmsOnlyWithTheGrant(t *testing.T) {
 	}
 	// F11: a tool config stored absolute is not passed to the hello launch, which runs no tools
 	cfg := filepath.Join(t.TempDir(), "mcp.json")
-	must(t, os.WriteFile(cfg, []byte(`{"mcpServers":{"srv-a":{}}}`), 0o600))
+	testpkg.Must(t, os.WriteFile(cfg, []byte(`{"mcpServers":{"srv-a":{}}}`), 0o600))
 	if _, err = run(t, s, "grant", "--answer", "grant", "--tool-config", cfg); err != nil {
 		t.Fatal(err)
 	}
-	before := readFile(t, calls)
+	before := testpkg.Ok(os.ReadFile(calls))(t)
 	_, err = run(t, s, "probe")
-	must(t, err)
-	after := readFile(t, calls)
+	testpkg.Must(t, err)
+	after := testpkg.Ok(os.ReadFile(calls))(t)
 	if len(after) <= len(before) || strings.Contains(string(after[len(before):]), "--mcp-config") {
 		t.Errorf("hello launch with a tool config: %q", after[len(before):])
 	}
@@ -391,7 +374,7 @@ func TestProbeConfirmsOnlyWithTheGrant(t *testing.T) {
 	}
 	t.Setenv("LAUNCH_BAD", "")
 	_, err = run(t, s, "probe")
-	must(t, err)
+	testpkg.Must(t, err)
 	t.Setenv("LAUNCH_VERSION", "9.2")
 	if _, ok, why := Confirmed(s); ok || !strings.Contains(why, "harness version changed") {
 		t.Errorf("version: %v %s", ok, why)
@@ -404,7 +387,7 @@ func TestProbeConfirmsOnlyWithTheGrant(t *testing.T) {
 	}
 	s.ApprovedDigest = digest
 	// adversarial: a receipt edited to confirmed with another profile sha is not a receipt
-	rec := readFile(t, filepath.Join(s.Work, "host-probe.json"))
+	rec := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "host-probe.json")))(t)
 	bad := strings.Replace(string(rec), `"sha256": "`, `"sha256": "00`, 1)
 	if err = s.Write("host-probe.json", []byte(bad)); err != nil {
 		t.Fatal(err)
@@ -454,12 +437,12 @@ func TestGrantedArgv(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return command(t, got).Args
+		return testpkg.Ok(got.Command(nil, ""))(t).Args
 	}
 	// F2: the launch fields reach the process through Granted's env alone
 	withEnv, err := l.Granted(g, []string{"read"}, []string{"NP_FIELD=1"})
-	must(t, err)
-	if cmd := command(t, withEnv); len(cmd.Env) == 0 || cmd.Env[len(cmd.Env)-1] != "NP_FIELD=1" {
+	testpkg.Must(t, err)
+	if cmd := testpkg.Ok(withEnv.Command(nil, ""))(t); len(cmd.Env) == 0 || cmd.Env[len(cmd.Env)-1] != "NP_FIELD=1" {
 		t.Errorf("launch field not in the process env")
 	}
 	args := argsOf("read", "write", "exec", "web")
@@ -504,8 +487,8 @@ func TestGrantedArgv(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := l.Granted(g, []string{"web2"}, nil)
-	must(t, err)
-	if cmd := command(t, got); slices.ContainsFunc(cmd.Args, func(a string) bool { return strings.HasPrefix(a, "mcp__") || a == "--mcp-config" }) || len(got.Dropped) != 2 {
+	testpkg.Must(t, err)
+	if cmd := testpkg.Ok(got.Command(nil, ""))(t); slices.ContainsFunc(cmd.Args, func(a string) bool { return strings.HasPrefix(a, "mcp__") || a == "--mcp-config" }) || len(got.Dropped) != 2 {
 		t.Errorf("changed config: %v dropped %v", cmd.Args, got.Dropped)
 	}
 	if _, err = granted(t, Launch{Argv: []string{filepath.Join(dir, "none")}, Dir: dir}).Call(nil, "", time.Second); !errors.Is(err, ErrHostLaunch) {
@@ -521,13 +504,13 @@ func TestGrantFile(t *testing.T) {
 	}
 	g, ok := Grant(s)
 	raw, err := s.Read("launch-grant.json")
-	must(t, err)
+	testpkg.Must(t, err)
 	sum := sha256.Sum256(raw)
 	if !ok || g.FileSHA256 != hex.EncodeToString(sum[:]) || !slices.Equal(g.Tools, []string{"read", "write", "exec", "web"}) {
 		t.Fatalf("grant %+v ok %v", g, ok)
 	}
 	wide := strings.Replace(string(raw), `"tools": [`, `"tools": [ "web", `, 1)
-	must(t, s.Write("launch-grant.json", []byte(wide)))
+	testpkg.Must(t, s.Write("launch-grant.json", []byte(wide)))
 	if g2, ok := Grant(s); !ok || g2.FileSHA256 == g.FileSHA256 || g2.ProfileSHA256 != g.ProfileSHA256 {
 		t.Errorf("widened: %+v", g2)
 	}
@@ -536,9 +519,9 @@ func TestGrantFile(t *testing.T) {
 		{"another profile sha", regexp.MustCompile(`"profile_sha256": "[0-9a-f]{64}"`).ReplaceAllString(string(raw), `"profile_sha256": "`+strings.Repeat("0", 64)+`"`), "this profile"},
 		{"over 1 MiB", strings.Repeat(" ", 1<<20+1), "1 MiB"}} {
 		if c.name != "missing" {
-			must(t, s.Write("launch-grant.json", []byte(c.content)))
+			testpkg.Must(t, s.Write("launch-grant.json", []byte(c.content)))
 		} else {
-			must(t, os.Remove(filepath.Join(s.Work, "launch-grant.json")))
+			testpkg.Must(t, os.Remove(filepath.Join(s.Work, "launch-grant.json")))
 		}
 		if g, ok := Grant(s); ok || !strings.Contains(g.Why, c.why) {
 			t.Errorf("%s: %+v %v", c.name, g, ok)
@@ -549,14 +532,14 @@ func TestGrantFile(t *testing.T) {
 	}
 	// a person's config: servers read from it, a name that is not a word refused
 	cfg := filepath.Join(t.TempDir(), "c.json")
-	must(t, os.WriteFile(cfg, []byte(`{"mcpServers":{"srv-a":{}}}`), 0o600))
+	testpkg.Must(t, os.WriteFile(cfg, []byte(`{"mcpServers":{"srv-a":{}}}`), 0o600))
 	if _, err := run(t, s, "grant", "--answer", "grant", "--tool-config", cfg); err != nil {
 		t.Fatal(err)
 	}
 	if g, _ := Grant(s); !slices.Equal(g.Servers, []string{"srv-a"}) || g.ToolConfig != cfg || len(g.ConfigSHA256) != 64 {
 		t.Errorf("config grant: %+v", g)
 	}
-	must(t, os.WriteFile(cfg, []byte(`{"mcpServers":{"a b":{}}}`), 0o600))
+	testpkg.Must(t, os.WriteFile(cfg, []byte(`{"mcpServers":{"a b":{}}}`), 0o600))
 	if _, err := run(t, s, "grant", "--answer", "grant", "--tool-config", cfg); err == nil {
 		t.Error("server name with a space")
 	}

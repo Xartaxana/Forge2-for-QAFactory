@@ -120,6 +120,13 @@ func (l Launch) valid() error {
 			return errors.New("launch.tool_argv." + tool + " must have a says")
 		}
 	}
+	// env_drop is a secret filter, so a row drops cannot read is refused, never kept: `A_*_KEY` would match no name
+	// and pass the secret, `*` would drop PATH too (review L-489LOQ F1); a `*` is one trailing character after a stem.
+	for _, row := range l.EnvDrop {
+		if stem, _ := strings.CutSuffix(row, "*"); stem == "" || strings.Contains(stem, "*") {
+			return fmt.Errorf("launch.env_drop row %q must be a variable name or a name stem ending in one *", row)
+		}
+	}
 	// A resume_argv with no slot would drop the session id without a word (N1).
 	if len(l.ResumeArgv) > 0 && !slices.ContainsFunc(l.ResumeArgv, func(a string) bool { return strings.Contains(a, sessionSlot) }) {
 		return errors.New("launch.resume_argv must hold a " + sessionSlot + " slot")

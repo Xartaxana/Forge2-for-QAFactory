@@ -11,21 +11,13 @@ import (
 
 	pagescheck "factory/tools/pages_check"
 	"factory/tools/rows"
+	"factory/tools/testpkg"
 )
 
 var index = []string{"deep-look", "forms", "p3", "p4"}
 
 // pkgRoot is absolute: project() changes the cwd.
-var pkgRoot = mustAbs("../..")
-
-// mustAbs is filepath.Abs for a package variable: no test can run without it, so a failure stops the binary.
-func mustAbs(p string) string {
-	abs, err := filepath.Abs(p)
-	if err != nil {
-		panic(err)
-	}
-	return abs
-}
+var pkgRoot = testpkg.Ok(filepath.Abs("../.."))(testpkg.Panics)
 
 func shipped(t *testing.T) []rows.FreeStage {
 	r, err := os.OpenRoot(pkgRoot)
@@ -51,6 +43,26 @@ func has(problems []string, want string) bool {
 		}
 	}
 	return false
+}
+
+// Expected from: T1 (18), the plan's knowledge ids against the store's live rows; the table of the removed TestCheckKnowledge,
+// kept on droppedKnowledge (review L-489LOQ F2): its row 4, an empty index, leaves nothing, is checked nowhere else.
+func TestDroppedKnowledge(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		p     Plan
+		empty bool
+		want  string
+	}{
+		{"live", Plan{Knowledge: []string{"KN-1"}, KnowledgeOK: true}, false, ""},
+		{"unknown id", Plan{Knowledge: []string{"KN-999"}, KnowledgeOK: true}, false, "names 'KN-999', which is not a row"},
+		{"absent, index not empty", Plan{}, false, "must be a list"},
+		{"absent, index empty", Plan{}, true, ""},
+	} {
+		if got := texts(nil, droppedKnowledge(c.p, []string{"KN-1"}, c.empty)); (c.want == "") != (len(got) == 0) || (c.want != "" && !has(got, c.want)) {
+			t.Errorf("%s: want %q, got %q", c.name, c.want, got)
+		}
+	}
 }
 
 // Expected from: A 2 `gate_plan` checks (2)-(17) and their texts in

@@ -17,6 +17,7 @@ import (
 	"unicode/utf8"
 
 	"factory/tools/local"
+	"factory/tools/testpkg"
 )
 
 func store(t *testing.T) local.Store {
@@ -568,10 +569,7 @@ func TestSessionAndValidation(t *testing.T) {
 	}
 	// Re-review t-10387LOQ F11: a printed session ignores the caller's request id; the file form above writes the
 	// printed row, and the closing form writes nothing and returns nil.
-	before, rerr := s.Read(journalPath)
-	if rerr != nil {
-		t.Fatal(rerr)
-	}
+	before := testpkg.Ok(s.Read(journalPath))(t)
 	end, err := PathEnd(s, "", "", r.ID)
 	if after, rerr := s.Read(journalPath); rerr != nil || err != nil || end != "" || !bytes.Equal(before, after) {
 		t.Fatal("printed closing form:", end, err)
