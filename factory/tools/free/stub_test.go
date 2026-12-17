@@ -242,7 +242,7 @@ func hostOf(t *testing.T, mode string, resume bool) (s local.Store, logFile stri
 	data := okv(filepath.Abs("testdata"))
 	logFile = filepath.Join(t.TempDir(), "launches.log")
 	env := okv(json.Marshal(map[string]any{"Package": s.Package, "Project": s.Project, "Work": s.Work, "ApprovedDigest": s.ApprovedDigest}))
-	for k, v := range map[string]string{"FACTORY_HOST_PROFILE": "stub", "FREE_STUB": filepath.Join(data, "stub", mode+".json"), "FREE_STUB_LOG": logFile, "FREE_DATA": data, "FREE_AS_RUNNER": string(env), "FACTORY_MODE": ""} {
+	for k, v := range map[string]string{"FACTORY_HOST_PROFILE": "stub", "FREE_STUB": filepath.Join(data, "stub", mode+".json"), "FREE_STUB_LOG": logFile, "FREE_DATA": filepath.ToSlash(data), "FREE_AS_RUNNER": string(env), "FACTORY_MODE": ""} {
 		t.Setenv(k, v)
 	}
 	if _, ok, why := hostadapter.Confirmed(s); !ok {
