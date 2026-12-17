@@ -3,6 +3,7 @@
 package free
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -139,7 +140,7 @@ func TestStartTakesTheFreeStartLock(t *testing.T) {
 	s.Wait = 50 * time.Millisecond
 	var inner error
 	testpkg.Must(t, s.Locked("free-start", func() error { _, inner = try(t, s, "x"); return nil }))
-	if inner == nil || folders(t, s) != 0 {
+	if !errors.Is(inner, local.ErrBusy) || folders(t, s) != 0 { // any other error (a fixture failure) is not the lock
 		t.Errorf("start ran while free-start was held: %v, folders %d", inner, folders(t, s))
 	}
 }
