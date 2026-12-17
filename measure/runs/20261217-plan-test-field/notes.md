@@ -23,7 +23,7 @@ Reading (Lead): every `true` (5 of 10: w7, c1, c2, c3, c5) has the page with the
 
 ## N2.2 three full U3 runs on the factory road (n7-14..n7-16)
 
-Command: `/tmp/.../series3.sh` = for each id: `stand.sh seed free`; `arm.py prepare --project measure/free-path/U3/card-n7.yaml --arm free+factory --run <id> --seed measure/free-path/U3/seed`; `arm.py launch --prepared ...` (model sonnet, secrets unset). Launch grant sha256 equal before and after each run. Arm rows: `n7-14-arm.json`..`n7-16-arm.json` here. Plan and stage rows read from `<work>/.light-factory/free/r-*/{plan.json,stages.jsonl}`; cost = per-session max of `stage_session` rows plus `harness_cost`. Defects scored by the Lead against `measure/free-path/U3/key.yaml`.
+Command: `series.sh` here = for each id: `stand.sh seed free`; `arm.py prepare --project measure/free-path/U3/card-n7.yaml --arm free+factory --run <id> --seed measure/free-path/U3/seed`; `arm.py launch --prepared ...` (model sonnet, secrets unset). Launch grant sha256 equal before and after each run. Arm rows: `n7-14-arm.json`..`n7-16-arm.json` here. Plan and stage rows read from `<work>/.light-factory/free/r-*/{plan.json,stages.jsonl}`; cost = per-session max of `stage_session` rows plus `harness_cost`. Defects scored by the Lead against `measure/free-path/U3/key.yaml`.
 
 | run | tests_product | executor_pages | checker groups | T1 return | U-D1 | U-D3 | U-D4 | cost USD | time s |
 |---|---|---|---|---|---|---|---|---|---|
