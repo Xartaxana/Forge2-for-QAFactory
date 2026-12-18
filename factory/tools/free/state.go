@@ -151,9 +151,10 @@ func holds(rows []Row, claim string) bool {
 // requestEnded is the one predicate of an ended request: its state word is `done` or `stopped`.
 func requestEnded(word string) bool { return word == "done" || word == "stopped" }
 
-// mayWrite is the one write check: a non-empty claim must hold (ErrClaimLost, ruling 6, M3), and no writer, claimed or not,
-// writes after `stopped` or `done` (the request has ended). appendRow, saveOnce and doubtOnce call it, so the led and solo
-// roads (claim "") are covered too: a stop landing in a `next` in flight left a knowledge row before appendRow refused (F2).
+// stopsHere is the one predicate of a request no runner continues: ended, or at a dead end waiting for the person.
+func stopsHere(word string) bool { return requestEnded(word) || word == "dead_end" }
+
+// mayWrite is the one write check: a non-empty claim must hold (ErrClaimLost), and no writer writes after the request ended.
 func mayWrite(rows []Row, claim, id string) error {
 	if i := lastKind(rows, stateKinds...); claim != "" && !holds(rows, claim) {
 		return ErrClaimLost
@@ -392,7 +393,7 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	if err = questionsView(s, rec, rs, word, p); err != nil {
 		return err
 	}
-	if word != "done" && word != "dead_end" && word != "stopped" {
+	if !stopsHere(word) {
 		return cmp.Or(p.err, m.err)
 	}
 	last := rs[lastKind(rs, stateKinds...)]

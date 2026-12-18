@@ -200,7 +200,7 @@ func writeQuestion(s local.Store, rec Record, st Row, blocks, text string) (int,
 
 // askingStage is the stage that may ask: the open `stage_start` row, never at an end or a dead end.
 func askingStage(rs []Row, id string) (Row, error) {
-	if state := lastState(rs); slices.Contains([]string{"done", "dead_end", "stopped"}, state) {
+	if state := lastState(rs); stopsHere(state) {
 		return nil, fmt.Errorf("free: the request is %s, so no question can be recorded; a new request: factory free start --request-file <file>", state)
 	}
 	if j := lastKind(rs, "stage_start"); j >= 0 && j > lastKind(rs, "gate") {

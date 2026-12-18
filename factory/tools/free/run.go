@@ -272,8 +272,7 @@ func (r *runner) entry(rs []Row, mine Row) (pos, error) {
 	return pos{}, fmt.Errorf("free: the entry after a %q row has no move; nothing was launched", kindOf(rs[prev]))
 }
 
-// carrier is the index of the claim that carries a person's choice: the last `running` row, or the one before it when the runners
-// after it wrote nothing but their claim (a chain of runners dying before launch, F3 (c)); -1 for none.
+// carrier is the claim carrying a person's choice, over a chain of runners that wrote only their claim (F3 (c)); -1 for none.
 func carrier(rs []Row, prev int) int {
 	for j := prev; j >= 0 && kindOf(rs[j]) == "running"; j = lastKind(rs[:j], stateKinds...) {
 		if str(rs[j]["choice"]) != "" {
@@ -283,9 +282,7 @@ func carrier(rs []Row, prev int) int {
 	return -1
 }
 
-// afterClaim is the entry over a dead runner's claim (F3). A claim carrying a choice that nothing has started since is kept, never
-// lost and never launched twice: over a dead end (`retry`, `without`) and over `waiting` (a `without` answered; the answer turn
-// follows). A retry whose own T1 gate row failed goes on to the gate's leftovers with its why (13.8); any other claim is a takeover.
+// afterClaim is the entry over a dead runner's claim (F3): a choice nothing has started since is kept, else a takeover.
 func (r *runner) afterClaim(rs []Row, prev int) (pos, error) {
 	c := carrier(rs, prev)
 	if c < 0 {
@@ -293,10 +290,8 @@ func (r *runner) afterClaim(rs []Row, prev int) (pos, error) {
 	}
 	st, g, before := lastKind(rs, "stage_start"), lastKind(rs, "gate"), lastKind(rs[:c], stateKinds...)
 	switch {
-	case st < c && before >= 0 && kindOf(rs[before]) == "dead_end":
-		return r.afterDeadEnd(rs, rs[before], rs[c])
-	case st < c && before >= 0 && kindOf(rs[before]) == "waiting":
-		return r.afterWaiting(rs[before])
+	case st < c && before >= 0 && (kindOf(rs[before]) == "dead_end" || kindOf(rs[before]) == "waiting"):
+		return r.entry(rs[:c], rs[c])
 	case str(rs[c]["choice"]) == "retry" && st < g && g > c && rs[g]["stage"] == rs[c]["stage"]:
 		r.once = "part_why_retry" // only the gate's dead end reads it; a pass of a later stage must keep its relaunch
 		p, err := r.takeover(rs)

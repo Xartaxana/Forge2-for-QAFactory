@@ -530,12 +530,14 @@ func TestLostClaimStopsTheRunner(t *testing.T) {
 	if rs = testpkg.Ok(readRows(s, rec))(t); len(rs) != n || len(launches(t, logFile)) != 1 {
 		t.Errorf("a runner with a lost claim wrote or launched: %d rows, %d launches", len(rs), len(launches(t, logFile)))
 	}
-	// spec test 5: its own claim, then `stopped`: nothing is written or launched
-	own := testpkg.Ok(claim(s, rec, "running", nil, Row{}))(t)
+	// spec test 5: its own retry claim over a checker's dead end, then `stopped`: nothing written, launched or set aside (re-review B)
+	rec, _ = staged(t, s, "live", "launched", 0, Row{"kind": "stage_start", "stage": "free_check", "group": 1, "attempt": 1}, Row{"kind": "dead_end", "stage": "free_check", "choices": []string{"retry", "stop"}})
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "checks/1.said.md"), []byte("a checker's reply"), 0o600))
+	own := testpkg.Ok(claim(s, rec, "running", nil, Row{"choice": "retry", "stage": "free_check"}))(t)
 	testpkg.Ok(claim(s, rec, "stopped", nil, Row{}))(t)
-	n = len(testpkg.Ok(readRows(s, rec))(t))
-	if err = runStages(s, rec.ID, own); err != nil || len(testpkg.Ok(readRows(s, rec))(t)) != n || len(launches(t, logFile)) != 1 {
-		t.Errorf("a runner whose request was stopped: %v, %d rows, %d launches", err, len(testpkg.Ok(readRows(s, rec))(t)), len(launches(t, logFile)))
+	text, err := readText(t, rec), runStages(s, rec.ID, own) // calls run left to right: the rows are read before the runner
+	if _, gone := os.Stat(filepath.Join(rec.Dir, "checks/1.dead.said.md")); err != nil || readText(t, rec) != text || len(launches(t, logFile)) != 1 || gone == nil {
+		t.Errorf("a runner whose request was stopped: %v, rows changed %t, %d launches, dead replies set aside %t", err, readText(t, rec) != text, len(launches(t, logFile)), gone == nil)
 	}
 }
 
@@ -896,16 +898,15 @@ func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	if !strings.Contains(out, "question open: is the account allowed?") || !strings.Contains(out, "knowledge not written: ") || !strings.Contains(out, "knowledge written: KN-1") || !strings.Contains(out, "not saved (path): a gap was unknown") || !strings.Contains(out, "answer: ") || strings.Contains(out, "knowledge handed") || !strings.Contains(out, "spend: 1.3") {
 		t.Errorf("end print:\n%s", out)
 	}
-	paths := func() int { return pathLines(t, s) }
-	lines := paths()
+	lines := pathLines(t, s)
 	rows := strings.Split(strings.TrimSpace(readText(t, rec)), "\n") // a takeover claim over the request, the `done` row gone
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "stages.jsonl"), []byte(strings.Join(slices.DeleteFunc(rows, func(l string) bool { return strings.Contains(l, `"kind":"done"`) }), "\n")+"\n"), 0o600))
 	id := testpkg.Ok(claim(s, rec, "running", nil, Row{}))(t)
 	if err := runStages(s, rec.ID, id); err != nil {
 		t.Fatal(err)
 	}
-	if rs := testpkg.Ok(readRows(s, rec))(t); kindOf(rs[len(rs)-1]) != "done" || lines == 0 || paths() != lines || count(rs, "saved") != 1 {
-		t.Errorf("takeover after the savers: %v, path lines %d then %d", kinds(rs), lines, paths())
+	if rs := testpkg.Ok(readRows(s, rec))(t); kindOf(rs[len(rs)-1]) != "done" || lines == 0 || pathLines(t, s) != lines || count(rs, "saved") != 1 {
+		t.Errorf("takeover after the savers: %v, path lines %d then %d", kinds(rs), lines, pathLines(t, s))
 	}
 	s, _ = host(t, "happy")
 	added(t, s, "the login page is slow")
@@ -923,7 +924,8 @@ func pathLines(t *testing.T, s local.Store) int {
 	return len(testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*")))(t))
 }
 
-// F2 (verdict t-10441LOQ 2): after `stopped` the savers write nothing, on a claimed runner and on the led and solo roads (claim "").
+// F2 (verdict t-10441LOQ 2): after `stopped` the savers write nothing, on a claimed runner and on the led and solo roads (claim "");
+// a new knowledge row in save.json and the fixture's doubt make each saver's write observable (re-review t-10442LOQ A).
 func TestSaversRefuseAfterTheEnd(t *testing.T) {
 	s, _ := host(t, "happy")
 	rec, rs := drive(t, s, "live")
@@ -933,14 +935,21 @@ func TestSaversRefuseAfterTheEnd(t *testing.T) {
 	})
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "stages.jsonl"), []byte(strings.Join(keep, "\n")+"\n"), 0o600))
 	testpkg.Ok(claim(s, rec, "stopped", nil, Row{}))(t)
-	lines, text := pathLines(t, s), readText(t, rec)
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"knowledge":[{"text":"a fact only this run would write","source":"x"}]}`), 0o600))
+	facts, doubts, text := len(testpkg.Ok(knowledge.Texts(s))(t)), doubtFiles(t, s), readText(t, rec)
 	for _, c := range []string{own, ""} {
 		r := testpkg.Ok(newRunner(s, rec, c))(t)
 		testpkg.Must(t, r.readPlan())
-		if e1, e2 := r.saveOnce(), r.doubtOnce(); e1 == nil || e2 == nil || pathLines(t, s) != lines || readText(t, rec) != text {
-			t.Errorf("claim %q: saver %v, doubt saver %v, path lines %d then %d", c, e1, e2, lines, pathLines(t, s))
+		e1, e2 := r.saveOnce(), r.doubtOnce()
+		if now := len(testpkg.Ok(knowledge.Texts(s))(t)); e1 == nil || e2 == nil || now != facts || doubtFiles(t, s) != doubts || readText(t, rec) != text {
+			t.Errorf("claim %q: saver %v, doubt saver %v, knowledge rows %d then %d, doubt files %d then %d", c, e1, e2, facts, now, doubts, doubtFiles(t, s))
 		}
 	}
+}
+
+// doubtFiles counts collect's doubt files: a doubt saver that ran wrote one.
+func doubtFiles(t *testing.T, s local.Store) int {
+	return len(testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "doubt", "*.json")))(t))
 }
 
 // added puts one person row into the knowledge store; a refused add fails here (re-review R8: an empty store passed the handed rows).
