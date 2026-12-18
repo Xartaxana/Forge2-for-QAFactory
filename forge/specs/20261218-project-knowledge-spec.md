@@ -12,6 +12,11 @@
 - K0 result -> N2 head line
 - Part B carries F2, F4, F6, F7, F10, F13, F14, F15 (rest) and section 8 (every finding to its place).
 
+## Revision r3 (N1 code review `forge/specs/reviews/20261218-t-10462LOQ-n1-code-review.md`, Lead 18.12.2026)
+- F4: an unresolved person row is left out; an earlier value of the slot, else the default, holds (N1 3 and its edge).
+- Size cut: `AnsweredQuestion` keeps `Replies` only (no `Reply` beside it); readers drop the fallback (N1 3, 7; N2 4).
+- F2: N1 owns `factory/tools/free/brief_test.go::TestEmptyStoreKnowledgeSlot` (the pin of the guidance text).
+
 ## Revision r2 (plan re-review `forge/specs/reviews/20261218-t-project-knowledge-plan-rereview.md`, applied by the Lead 18.12.2026; these lines override the items they name)
 - R1 (N1 items 3-5, 6): the slot head is one rule. `add` and `SetAnswer` take `Supersedes` from the history's slot head (the last `set` event of the slot, the same rule `validateHistory` checks), resolved or not. Precedence checks read the resolved live value. `live()` lets an unresolved person row pass its supersession through: a row that supersedes it also ends what it superseded. Test row (`knowledge_test.go::TestForgedRowThenAnswer`): a hand-written person row over KN-2, then `SetAnswer` -> the store reads, `get` shows her new value, the slot has one live value.
 - R2 (N1 item 3, N2 item 4): `AnsweredQuestion` carries `Replies []string`, the answer file split by `feed.go::replyHead` (bodies trimmed, in order); `AnswerOf` fills it. A person row resolves when its value equals the LAST reply that is one of the question's options (a later free-words reply leaves it resolved). The unresolved print covers only rows that would otherwise be live (a superseded earlier answer prints nothing). Test rows (`ask_test.go`): reply "true" then "maybe" -> `get` shows true, no unresolved line; reply "true" then "false" -> false, no unresolved line.
@@ -107,7 +112,7 @@ edges (invariant protected):
 - unknown stand/area -> refused naming known ones and the door (Refusals and doors).
 - person key from `found:` / any non-answer source / CLI `set` -> refused with the ask door (P13).
 - hand-written person row (no such question, other key, other value) -> skipped on read, printed with the ask door, store still reads (P13).
-- person row whose request record was removed -> skipped, the key's default holds, printed with the ask door.
+- person row whose request record was removed -> skipped (an earlier value of the slot, else the default, holds), printed with the ask door.
 - `Answers == nil` -> person rows skipped and printed; `add --source answer:` refused.
 - reply not an offered option -> `SetAnswer` refuses; nothing written (code reads only offered tokens).
 - `areas` answered `none` -> one area, no `area:` scope known.
