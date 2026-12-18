@@ -187,14 +187,42 @@ func checkRegisterGolden(t *testing.T, out string) {
 	t.Helper()
 	platform := runtime.GOOS + "-" + runtime.GOARCH
 	out = strings.ReplaceAll(strings.ReplaceAll(out, platform+"/factory.exe", "linux-amd64/factory"), platform+"/factory", "linux-amd64/factory")
+	checkGolden(t, "register-claude-code.golden", out)
+}
+
+// checkGolden is the one compare-or-rewrite of a golden under tools/host_adapter/testdata (L-494LOQ).
+func checkGolden(t *testing.T, name, out string) {
+	t.Helper()
 	_, here, _, _ := runtime.Caller(0) // the test has changed directory by now
-	golden := filepath.Join(filepath.Dir(here), "..", "..", "tools", "host_adapter", "testdata", "register-claude-code.golden")
+	golden := filepath.Join(filepath.Dir(here), "..", "..", "tools", "host_adapter", "testdata", name)
 	if os.Getenv("UPDATE_GOLDEN") != "" {
 		testpkg.Must(t, os.WriteFile(golden, []byte(out), 0o644))
 	}
 	if want := testpkg.Ok(os.ReadFile(golden))(t); string(want) != out {
-		t.Errorf("register --print differs from %s (UPDATE_GOLDEN=1 rewrites):\n%s", golden, out)
+		t.Errorf("%s differs from %s (UPDATE_GOLDEN=1 rewrites):\n%s", name, golden, out)
 	}
+}
+
+// L-494LOQ: the real `knowledge applicable` stdout, kept for test_score.py CTX to read (arm.py FENCE and COMMON cut it).
+func TestKnowledgeApplicableGolden(t *testing.T) {
+	project, pkg := installed(t)
+	t.Setenv("FACTORY_SAFE_COPY", project)
+	s, err := approvedStore(pkg)
+	testpkg.Must(t, err)
+	if err = hostadapter.Run(s, []string{"probe", "--profile", "claude-code"}, io.Discard); err != nil { // knowledge refuses before a receipt
+		t.Fatal(err)
+	}
+	var out, errs bytes.Buffer
+	stderr = &errs
+	t.Cleanup(func() { stderr = os.Stderr })
+	if code := run(pkg, []string{"knowledge", "add", "--text", "row one", "--source", "found:README", "--by", "session", "--applies", "all", "--scope", "project"}, &out); code != 0 {
+		t.Fatalf("add: exit %d err %q", code, errs.String())
+	}
+	out.Reset()
+	if code := run(pkg, []string{"knowledge", "applicable"}, &out); code != 0 {
+		t.Fatalf("applicable: exit %d err %q", code, errs.String())
+	}
+	checkGolden(t, "knowledge-applicable.golden", out.String())
 }
 
 // expected from: t-10294PGG I3 (AR-9, g4 finding 12): a mistyped argument gets the command's form, exit 2,

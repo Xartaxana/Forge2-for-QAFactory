@@ -462,7 +462,7 @@ case "$1 $2" in
   "install --project") d="$3/.light-factory/factory/bin/linux-amd64"; mkdir -p "$d"; cp "$0" "$d/factory"; echo "follow .light-factory/factory/START.md" ;;
   "host_adapter grant") [ -n "$FAKE_FAIL_GRANT" ] && exit 1; [ -f "$FAKE_LOG.probed" ] && [ "$4" = grant ] || exit 1; touch "$FAKE_LOG.granted" ;;
   "host_adapter probe") [ -n "$FAKE_FAIL_PROBE" ] && exit 1; echo "$4" > "$FAKE_LOG.probed"
-    if [ -f "$FAKE_LOG.granted" ] && [ -z "$FAKE_NO_CONFIRM" ]; then echo "launch: confirmed; harness fake"; fi ;;
+    if [ -f "$FAKE_LOG.granted" ] && [ -z "$FAKE_NO_CONFIRM" ]; then cat "$FAKE_LAUNCH"; fi ;;
   "host_adapter register") [ -f "$FAKE_LOG.probed" ] && [ "$FACTORY_SAFE_COPY" = "$PWD" ] && [ -n "$FACTORY_TRUST_SHA256" ] && cat "$FAKE_REGISTER" ;;
   "knowledge applicable") cat "$FAKE_CONTEXT" ;;
 esac
@@ -473,8 +473,11 @@ REG = (pathlib.Path(__file__).resolve().parents[2] / "factory/tools/host_adapter
 LINE = REG.split("\n")[2]
 CMDTAIL = REG[REG.index("command place:"):]
 CMD = CMDTAIL.split(">>> command file\n")[1].split("\n<<< command file")[0]
-CTX = "intro\n```text\n- row one\n```\nProject knowledge: verify observations against authorized sources.\nknowledge_given: []\n"
-BLOCK = b"```text\n- row one\n```\n"  # expected from spec F4: the fence line up to, not including, the common line
+# the fake `knowledge applicable` stdout and the confirmed launch line are goldens too (L-494LOQ), written by factory tests
+CTX = (pathlib.Path(__file__).resolve().parents[2] / "factory/tools/host_adapter/testdata/knowledge-applicable.golden").read_text()
+LAUNCH = (pathlib.Path(__file__).resolve().parents[2] / "factory/tools/host_adapter/testdata/launch-confirmed.golden").read_text().replace("harness 9.1", "harness fake")  # the one documented substitution: the harness name
+ROW = CTX.split("\n")[1]
+BLOCK = CTX[:CTX.index("Project knowledge:")].encode()  # expected from spec F4: the fence line up to, not including, the common line
 PATCH = "--- a/app.txt\n+++ b/app.txt\n@@ -1 +1 @@\n-one\n+two\n"
 G = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
 
@@ -503,10 +506,11 @@ def world(tmp_path, monkeypatch, capsys):
     seed.mkdir()
     (seed / "patch.diff").write_text(PATCH)
     (seed / "key.yaml").write_text("secret: 1\n")
-    for k, v in (("FAKE_LOG", tmp_path / "log"), ("FAKE_REGISTER", tmp_path / "reg"), ("FAKE_CONTEXT", tmp_path / "ctx")):
+    for k, v in (("FAKE_LOG", tmp_path / "log"), ("FAKE_REGISTER", tmp_path / "reg"), ("FAKE_CONTEXT", tmp_path / "ctx"), ("FAKE_LAUNCH", tmp_path / "launch")):
         monkeypatch.setenv(k, str(v))
     (tmp_path / "reg").write_text(REG)
     (tmp_path / "ctx").write_text(CTX)
+    (tmp_path / "launch").write_text(LAUNCH)
     stand = tmp_path / "stand"
     (stand / "arm-free" / "tests").mkdir(parents=True)
     (stand / "arm-free" / "tests" / ".env").write_text("SECRET=1\n")
@@ -613,8 +617,8 @@ def test_free_factory_positive_path(world):
                                             (REG.replace("command place: .claude/skills/qa-factory/SKILL.md", "command place: unknown"), CTX, "no usable"),
                                             (REG + CMDTAIL, CTX, "no single command block"), (REG.split("command place")[0], CTX, "no single command block"),
                                             (REG + LINE + "\n", CTX, "no usable"), (REG.replace("<request>", "x"), CTX, "no usable"),
-                                            (REG, "no fence\nProject knowledge: v\n", "0 fence lines"), (REG, CTX.replace("- row one\n", "- row one\n```text\n"), "2 fence lines"),
-                                            (REG, "```text\n- row one\n", "no common knowledge line")])
+                                            (REG, "no fence\nProject knowledge: v\n", "0 fence lines"), (REG, CTX.replace(ROW + "\n", ROW + "\n```text\n"), "2 fence lines"),
+                                            (REG, CTX[:CTX.index("Project knowledge:")], "no common knowledge line")])
 def test_free_factory_refuses_bad_prints(world, reg, ctx, frag):
     # expected from: spec a7 edges (register --print with no line or no place -> refused with its door; the cut: no fence, two fences, no common line -> refused)
     (world.tmp / "reg").write_text(reg)
