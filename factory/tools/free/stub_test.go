@@ -34,7 +34,7 @@ func init() {
 // TestStartRunsStages 13.9 s -> under 1 s). Children read GORACE from the environment set here; races are still reported.
 func init() {
 	if !strings.Contains(os.Getenv("GORACE"), "atexit_sleep_ms") {
-		os.Setenv("GORACE", strings.TrimSpace(os.Getenv("GORACE")+" atexit_sleep_ms=0"))
+		testpkg.Must(testpkg.Panics, os.Setenv("GORACE", strings.TrimSpace(os.Getenv("GORACE")+" atexit_sleep_ms=0")))
 	}
 }
 
