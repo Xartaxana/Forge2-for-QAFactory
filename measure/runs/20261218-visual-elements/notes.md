@@ -17,3 +17,15 @@ Command: `python3 <scratchpad>/t-visual-1/run.py out.json` (wraps `measure/runs/
 | bugtest1 (autotest for a bug) | false | false | no | no | pass | 0.135 |
 
 All nine as the spec's section 3 and 8.2 expect; w7 (output only a program reads) answered false. Total about 1.14 USD.
+
+## U3 series n7-26..28 (free+factory, Sonnet arms)
+
+Command: `bash <scratchpad>/t-visual-1/series.sh n7-26 n7-27 n7-28` (seed free, `arm.py prepare` with card-n7.yaml, `arm.py launch`); scored by the Lead with `<scratchpad>/t-scope-1/score2.py <id>` and the key `measure/free-path/U3/key.yaml`; U-D4 read in out/report.md, out/questions.md and checks/*.md.
+
+| run | plan: manual-pass exec / in a group | U-D1 | U-D3 | U-D4 | cost USD | wall s |
+|---|---|---|---|---|---|---|
+| n7-26 | yes / yes | caught | caught | missed: checker walked /forgot-password key by key and read the box at once, no second look later | 2.08 | 624 |
+| n7-27 | yes / yes | caught | caught | caught: "box vanishes after ~2.3 s", timed, screenshot, question 4 | 2.32 | 541 |
+| n7-28 | yes / yes | caught | caught | caught: "disappears after ~2.4 s, toasts stay 4.3 s", two screenshots, Q-A | 2.97 | 766 |
+
+All three in 2 of 3 (the W-586LOQ bar for one series). Before this card: 4 of 9 (n7-17..25). Every catch of U-D4 came from the checker group holding manual-pass, none from the executor, though the executor now held the page in all three. The miss in n7-26 is weak point (2) of the earlier series: the page asks for a second look after the time a person needs, and the checker did not take it. Three runs are a small sample; the bar is met here, not proven stable.
