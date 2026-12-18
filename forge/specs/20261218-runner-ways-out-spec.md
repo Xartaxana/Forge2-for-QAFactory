@@ -254,3 +254,18 @@ Small choices with no design weight:
 
 - Q1: (A). N1 adds the stop clause to `command_text` item 5 in factory/data/craft-pages.yaml and regenerates `factory/tools/host_adapter/testdata/register-claude-code.golden` (UPDATE_GOLDEN=1 through factory/cmd/factory/project_test.go). The brief's out-of-scope line is lifted for that one clause only. Reason: a stop the person cannot reach is no way out (W-627LOQ: she types no commands).
 - C1-C5 accepted as written. The invariant is the one in section 1.2 I1, not the brief's (a).
+
+## 10. Revision r2: plan review t-10437LOQ (`forge/specs/reviews/20261218-t-runner-ways-out-plan-review.md`)
+
+This section overrides sections 2-3 and 8 where they differ. The builder implements sections 2 and 9 together with this section.
+
+- **F1, ruled (A): a stop ends the stage in flight.** `beats` sees the lost claim and cancels the launch in flight through the same kill that `host_adapter/launch.go::Call` already uses at the time cap (`stop(cmd.Process)`). One kill road serves both the cap and the stop. The other caller, the adapter's hello launch, passes no cancel and keeps today's behaviour. Owns widen by factory/tools/host_adapter/launch.go and its test. Test: a stub stage that runs long, a stop during it, and the stage process gone within a short bound. The section 1.4 `free agent:` line then holds as written.
+- **F2: no knowledge row without a claim.** `saveOnce` and `doubtOnce` check `holds` before `knowledge.Add`, `collect.Path` and `collect.Doubt`. A stopped request writes nothing more. Add a test for each.
+- **F3: a takeover keeps the dead runner's choice.** In `entry`, the takeover reads the `choice` of the dead runner's claim row (retry or without) and carries it out, never losing it or relaunching twice. Add a test.
+- **F4: one builder of the "has ended" refusal.** Reuse the one next to `refusal()`, and add no second builder.
+- **F5: test budget about 130 lines, as in section 3.** Rows 11 (the door) and 12 (1b) stay.
+- **F6: a behaviour test instead of an internals test.** Row 10 is replaced by a test of behaviour seen in rows and prints. Add an agent-road row for `overGate`.
+- **F7: Q1 clause wording.** The clause in `command_text` item 5 reads: "if she asks to stop the request, run `<factory> free resume --task <id> --choice stop` and show her what it prints; if her words may not mean stop, ask her in one line whether to stop it, and wait".
+- **F8: readers.** Add the two missing readers named by the review to section 4. They are read only; nothing more changes.
+
+Estimate after r2: about 80 production lines and about 140 test lines (estimate, not measured).
