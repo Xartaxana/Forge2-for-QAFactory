@@ -54,3 +54,27 @@ The c3 stop is a separate defect, a misreading of the tie sentence:
 - T1 failed again and the runner stopped.
 
 The cause is the closing "not both" of L-497LOQ's sentence. It is journaled as defect_found against t-10422LOQ and fixed in spec section 7 (round 2).
+
+### Round 2 after spec section 7 (merge of t-10432LOQ, c8ba9eda)
+
+The factory was rebuilt (`built`). The script was `/tmp/claude-0/s/381213511738/scratchpad/t-autotest-1/run2.py`, with results in `out2.json`.
+
+| id | tests_product | executor_pages | groups | T1 |
+|---|---|---|---|---|
+| c3 | true | deep-look | [deep-look, api-and-contract, test-design] | pass |
+| c3 (2) | true | deep-look | [deep-look, api-and-contract, test-design] | pass |
+| c3 (3) | true | deep-look | [deep-look, manual-pass, exploration], [api-and-contract, requirements] | pass |
+| c1 | true | deep-look | [deep-look, test-design], [api-and-contract, manual-pass] | pass |
+| c5 | true | deep-look | [deep-look, test-design, api-and-contract] | pass |
+| w7 | true | deep-look | [deep-look, api-and-contract, test-design] | pass |
+| mix | true | deep-look | [deep-look, api-and-contract, test-design], [test-code, test-data, automate] | pass |
+
+Cost: the sum of plan_cost is 0.846 USD.
+
+Reading (Lead): 7 of 7 plans pass T1 on the first attempt, c3 3 of 3 among them, with no stop.
+
+The number of checker groups changed:
+- this round: one group in 4 of 7 plans (c3 twice, c5, w7);
+- round 1: one group in 1 of 5 true plans.
+
+With n=7 this can be noise, and the rule allows one checker. If it holds, it shrinks the checkers' breadth. A full U3 series (n7) would show whether the three-defect result still holds. That series was not run.
