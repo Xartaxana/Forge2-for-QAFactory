@@ -811,7 +811,15 @@ func (r *runner) call(st rows.FreeStage, k int, stdin, resume string) (hostadapt
 	if err = appendRow(r.s, r.rec, start, r.claim); err != nil {
 		return res, err
 	}
+	t0 := time.Now()
 	res, err = l.CallCancel(strings.NewReader(stdin), resume, time.Duration(wall)*time.Second, r.cancel)
+	if errors.Is(err, hostadapter.ErrCap) || errors.Is(err, hostadapter.ErrCancelled) {
+		// a killed launch spent something the factory cannot read: its own session, never the resumed one's id (whose known
+		// cost would hide it), so Spend says `unknown (k of n known)` (t-10444LOQ)
+		if werr := journal.StageSession(r.s, r.rec.ID, st.ID, "killed:"+attemptEnv(st.ID, k, n), "unknown", time.Since(t0).Seconds()); werr != nil {
+			return res, werr
+		}
+	}
 	if err != nil || res.Session == "" && res.Reply == "" {
 		return res, r.died(st, k, err)
 	}

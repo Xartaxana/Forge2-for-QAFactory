@@ -1119,9 +1119,45 @@ func TestStopARunningRunner(t *testing.T) {
 		if err != nil || kindOf(rs[len(rs)-1]) != "stopped" || len(launches(t, logFile)) != 1 {
 			t.Errorf("the runner after a stop: %v %v", err, kinds(rs))
 		}
+		killedSpend(t, s, rec, 1)
 	case <-time.After(10 * time.Second): // the stub sleeps 60 s: only the kill ends it sooner
 		t.Fatal("the stage process outlived the stop")
 	}
+}
+
+// killedSpend is t-10444LOQ's check: the one stage_session event of a killed launch is `killed:<stage>/<group>/<attempt>` with cost
+// unknown (never the resumed session's id, whose known cost would hide it), and Spend then says `unknown (k of n known)`.
+func killedSpend(t *testing.T, s local.Store, rec Record, launches int) {
+	t.Helper()
+	b := testpkg.Ok(s.Read("requests/journal.jsonl"))(t)
+	var ev []string
+	for _, l := range strings.Split(string(b), "\n") {
+		if strings.Contains(l, `"stage_session"`) {
+			ev = append(ev, l)
+		}
+	}
+	if len(ev) != launches {
+		t.Fatalf("stage_session events: %q", ev)
+	}
+	for i, e := range ev {
+		if !strings.Contains(e, fmt.Sprintf(`"session":"killed:free_plan/0/%d"`, i+1)) || !strings.Contains(e, `"cost":"unknown"`) {
+			t.Errorf("a killed launch's journal event: %q", e)
+		}
+	}
+	if got := testpkg.Ok(journal.Spend(s, rec.ID))(t); got != fmt.Sprintf("unknown (0 of %d known)", launches) {
+		t.Errorf("Spend after a kill: %q", got)
+	}
+}
+
+// Expected from: t-10444LOQ: a launch killed at its cap leaves an unknown stage_session, so the spend line is not a number it never measured.
+func TestKilledAtCapLeavesUnknownSpend(t *testing.T) {
+	s, _ := host(t, "sleep")
+	launches := filepath.Join(s.Package, "data/launches.yaml")
+	b := testpkg.Ok(os.ReadFile(launches))(t)
+	testpkg.Must(t, os.WriteFile(launches, []byte(strings.Replace(string(b), `"stage":"free_plan","tokens":300000,"wall_s":2400`, `"stage":"free_plan","tokens":300000,"wall_s":1`, 1)), 0o600))
+	rec, id := setup(t, s, "live")
+	testpkg.Must(t, runStages(s, rec.ID, id))
+	killedSpend(t, s, rec, 2) // the runner relaunches once after a dead launch
 }
 
 // Expected from: spec 20261218 test 6 (L-492LOQ, RULES: every state has a way out): stop ends the request at every state that has not ended, once.
