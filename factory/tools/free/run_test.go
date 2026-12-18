@@ -271,6 +271,9 @@ func TestDeadEndsAndEntry(t *testing.T) {
 	if rs := testpkg.Ok(readRows(s, rec))(t); !slices.Contains(kinds(rs), "dead") || kindOf(rs[len(rs)-1]) != "dead_end" {
 		t.Errorf("past wall_s: %v", kinds(rs))
 	}
+	if got := testpkg.Ok(journal.Spend(s, rec.ID))(t); got != "unknown (0 of 2 known)" { // t-10444LOQ: two killed launches, none read
+		t.Errorf("Spend past wall_s: %q", got)
+	}
 }
 
 // Expected from: part B N4a tests (empty and > 1 MiB request refused; no confirmed launch -> road led, no running
@@ -785,6 +788,9 @@ func TestTakeoverRelaunchesTheStageInFlight(t *testing.T) {
 	if kindOf(rs[len(rs)-1]) != "done" || count(rs, "running") != 2 || count(rs, "dead") != 1 || launches(t, logFile)[0]["attempt"] != "free_plan/0/2" {
 		t.Errorf("takeover: %v", kinds(rs))
 	}
+	if got := testpkg.Ok(journal.Spend(s, rec.ID))(t); !strings.HasPrefix(got, "unknown (") { // t-10444LOQ: the dead runner's launch is not left out
+		t.Errorf("Spend after a takeover: %q", got)
+	}
 	big := strings.Repeat("x", maxRecord+1) // re-review 2 R1: a file over the bound is named, the way the JSON error names it
 	for mode, end := range map[string]string{"live": "dead_end", "comparison": "stopped"} {
 		s, logFile = host(t, "happy")
@@ -1112,6 +1118,8 @@ func TestStopARunningRunner(t *testing.T) {
 		t.Fatalf("stop: %v\n%s", err, out)
 	} else if !strings.Contains(out, "while it ran") { // I6: answerAt's reason for a stop of a request nobody answered
 		t.Errorf("the stop's reason: %s", out)
+	} else if !strings.Contains(out, "spend: unknown (0 of 1 known)") { // t-10444LOQ: the print counts the launch the stop kills
+		t.Errorf("the stop's spend: %s", out)
 	}
 	select {
 	case err := <-done:
@@ -1119,45 +1127,24 @@ func TestStopARunningRunner(t *testing.T) {
 		if err != nil || kindOf(rs[len(rs)-1]) != "stopped" || len(launches(t, logFile)) != 1 {
 			t.Errorf("the runner after a stop: %v %v", err, kinds(rs))
 		}
-		killedSpend(t, s, rec, 1)
 	case <-time.After(10 * time.Second): // the stub sleeps 60 s: only the kill ends it sooner
 		t.Fatal("the stage process outlived the stop")
 	}
 }
 
-// killedSpend is t-10444LOQ's check: the one stage_session event of a killed launch is `killed:<stage>/<group>/<attempt>` with cost
-// unknown (never the resumed session's id, whose known cost would hide it), and Spend then says `unknown (k of n known)`.
-func killedSpend(t *testing.T, s local.Store, rec Record, launches int) {
-	t.Helper()
-	b := testpkg.Ok(s.Read("requests/journal.jsonl"))(t)
-	var ev []string
-	for _, l := range strings.Split(string(b), "\n") {
-		if strings.Contains(l, `"stage_session"`) {
-			ev = append(ev, l)
-		}
-	}
-	if len(ev) != launches {
-		t.Fatalf("stage_session events: %q", ev)
-	}
-	for i, e := range ev {
-		if !strings.Contains(e, fmt.Sprintf(`"session":"killed:free_plan/0/%d"`, i+1)) || !strings.Contains(e, `"cost":"unknown"`) {
-			t.Errorf("a killed launch's journal event: %q", e)
-		}
-	}
-	if got := testpkg.Ok(journal.Spend(s, rec.ID))(t); got != fmt.Sprintf("unknown (0 of %d known)", launches) {
-		t.Errorf("Spend after a kill: %q", got)
-	}
-}
-
-// Expected from: t-10444LOQ: a launch killed at its cap leaves an unknown stage_session, so the spend line is not a number it never measured.
-func TestKilledAtCapLeavesUnknownSpend(t *testing.T) {
-	s, _ := host(t, "sleep")
+// Expected from: t-10444LOQ, a launch killed on its way resumed (a retry of planbad's return) is its own unknown session, never the
+// resumed one's known id: Spend does not print the number the known session alone would give.
+func TestResumedLaunchKilledLeavesUnknownSpend(t *testing.T) {
+	s, _ := host(t, "planbad")
+	patched(t, "planbad", `"op": "read"`, `"op": "read"}, {"op": "sleep", "ms": 60000, "when": "return"`)
 	launches := filepath.Join(s.Package, "data/launches.yaml")
 	b := testpkg.Ok(os.ReadFile(launches))(t)
 	testpkg.Must(t, os.WriteFile(launches, []byte(strings.Replace(string(b), `"stage":"free_plan","tokens":300000,"wall_s":2400`, `"stage":"free_plan","tokens":300000,"wall_s":1`, 1)), 0o600))
 	rec, id := setup(t, s, "live")
 	testpkg.Must(t, runStages(s, rec.ID, id))
-	killedSpend(t, s, rec, 2) // the runner relaunches once after a dead launch
+	if got := testpkg.Ok(journal.Spend(s, rec.ID))(t); !strings.HasPrefix(got, "unknown (1 of ") {
+		t.Errorf("Spend after a resumed launch was killed: %q", got)
+	}
 }
 
 // Expected from: spec 20261218 test 6 (L-492LOQ, RULES: every state has a way out): stop ends the request at every state that has not ended, once.

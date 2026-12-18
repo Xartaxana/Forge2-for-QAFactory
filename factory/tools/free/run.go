@@ -338,6 +338,9 @@ func (r *runner) takeover(rs []Row) (pos, error) {
 	if err = appendRow(r.s, r.rec, Row{"kind": "dead", "stage": id, "group": k, "error": "the runner stopped while it ran"}, r.claim); err != nil {
 		return pos{}, err
 	}
+	if err = killedLaunch(r.s, r.rec, rs[j], 0); err != nil { // the dead runner never wrote it; its launch may have run on
+		return pos{}, err
+	}
 	if deaths(rs, id, k) >= 1 {
 		if r.words, err = r.runnerWords(); err != nil {
 			return pos{}, err
@@ -816,7 +819,7 @@ func (r *runner) call(st rows.FreeStage, k int, stdin, resume string) (hostadapt
 	if errors.Is(err, hostadapter.ErrCap) || errors.Is(err, hostadapter.ErrCancelled) {
 		// a killed launch spent something the factory cannot read: its own session, never the resumed one's id (whose known
 		// cost would hide it), so Spend says `unknown (k of n known)` (t-10444LOQ)
-		if werr := journal.StageSession(r.s, r.rec.ID, st.ID, "killed:"+attemptEnv(st.ID, k, n), "unknown", time.Since(t0).Seconds()); werr != nil {
+		if werr := killedLaunch(r.s, r.rec, start, time.Since(t0).Seconds()); werr != nil {
 			return res, werr
 		}
 	}
@@ -828,6 +831,20 @@ func (r *runner) call(st rows.FreeStage, k int, stdin, resume string) (hostadapt
 	}
 	r.lastSession, r.lastReply = res.Session, res.Reply
 	return res, appendRow(r.s, r.rec, Row{"kind": "stage_session", "stage": st.ID, "group": k, "session": res.Session, "cost": res.Cost, "duration_s": res.DurationS}, r.claim)
+}
+
+// killedLaunch is the one journal event of a launch killed or lost: the id is its own (`killed:<stage>/<group>/<attempt>` of its
+// stage_start row, never a resumed session's), the cost unknown, so Spend says `unknown (k of n known)`; the same id written twice
+// merges in the journal (t-10444LOQ). Callers: call (measured seconds), takeover and a stop (0: the duration is unknown, Spend reads none).
+func killedLaunch(s local.Store, rec Record, start Row, seconds float64) error {
+	at := func(key string) int { // call's row still holds ints, a row read back holds float64s (num reads only those)
+		if n, ok := start[key].(int); ok {
+			return n
+		}
+		return num(start, key)
+	}
+	stage := str(start["stage"])
+	return journal.StageSession(s, rec.ID, stage, "killed:"+attemptEnv(stage, at("group"), at("attempt")), "unknown", seconds)
 }
 
 // granted is the stage's launch as the grant allows it, with the attempt number and the wall; a grant changed since the
