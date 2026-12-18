@@ -249,3 +249,8 @@ Small choices with no design weight:
   - One golden file: Glob `register-*.golden`.
 - Searches with their positive controls are in sections 4 and 5.
 - No shell: the base-is-main check is marked as an estimate (section 4), and nothing was run.
+
+## 9. Lead rulings (18.12.2026)
+
+- Q1: (A). N1 adds the stop clause to `command_text` item 5 in factory/data/craft-pages.yaml and regenerates `factory/tools/host_adapter/testdata/register-claude-code.golden` (UPDATE_GOLDEN=1 through factory/cmd/factory/project_test.go). The brief's out-of-scope line is lifted for that one clause only. Reason: a stop the person cannot reach is no way out (W-627LOQ: she types no commands).
+- C1-C5 accepted as written. The invariant is the one in section 1.2 I1, not the brief's (a).
