@@ -16,7 +16,7 @@ type FreeStage struct {
 	RunsOn    []string
 	Exit      string
 	GroupsMax int
-	// TestPage is the first row only: the craft page a plan holds when the request tests a product (W-630LOQ).
+	// TestPage is the first row only: the craft page a plan holds when the plan answers `tests_product` true (W-630LOQ).
 	TestPage string
 }
 
@@ -58,7 +58,7 @@ func freeRowProblem(row freeRow, seen map[string]bool, allowed []string, first b
 func testPageRowProblem(row freeRow, first bool) string {
 	switch {
 	case first && (row.TestPage == nil || strings.TrimSpace(*row.TestPage) == "" || strings.ContainsAny(*row.TestPage, " \t\r\n")):
-		return "the first row needs test_page: the craft page a plan holds when the request tests a product"
+		return "the first row needs test_page: the craft page a plan holds when the plan answers `tests_product` true"
 	case !first && row.TestPage != nil:
 		return "test_page belongs to the first row only"
 	}
