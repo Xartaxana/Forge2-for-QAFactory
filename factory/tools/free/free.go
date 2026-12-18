@@ -448,26 +448,18 @@ func answerAt(s local.Store, rec Record, rs []Row, i int, row Row, choice string
 	}
 	// stop, or without on the last stage: the request ends here, record paths and debts printed
 	end, kind := endRow(rs, row, choice)
-	// the one check-and-append: a retry answered at the same instant claimed `running`, and this ending then refuses (finding 2)
-	if _, err = claim(s, rec, kind, again, end); err != nil {
-		return err
+	// the one check-and-append: a retry answered at the same instant claimed `running`, and this ending then refuses (finding 2); the
+	// launch the ending leaves gets its journal event in the same locked step, on rows no runner can append to any more and before
+	// the ending row: the print below counts it, and a refused write refuses the ending whole, to be retried (t-10444LOQ)
+	ending := func(rows []Row) error {
+		if err := again(rows); err != nil {
+			return err
+		}
+		return writeOwed(s, rec, rows)
 	}
-	if err = killInFlight(s, rec, rs); err != nil {
+	if _, err = claim(s, rec, kind, ending, end); err != nil {
 		return err
 	}
 	rs, err = readRows(s, rec)
 	return view(s, rec, rs, out, err)
-}
-
-// killInFlight is the ending's journal event for a launch still in flight: the stop is not the runner's next beat (30 s), so the
-// print that follows would omit it. The last stage_start with no later stage_session or dead row of its stage and group is written
-// unknown now; the runner's later write of the same id merges (t-10444LOQ).
-func killInFlight(s local.Store, rec Record, rs []Row) error {
-	j := lastKind(rs, "stage_start")
-	if j < 0 || slices.ContainsFunc(rs[j+1:], func(r Row) bool {
-		return (kindOf(r) == "stage_session" || kindOf(r) == "dead") && r["stage"] == rs[j]["stage"] && num(r, "group") == num(rs[j], "group")
-	}) {
-		return nil
-	}
-	return killedLaunch(s, rec, rs[j], 0)
 }

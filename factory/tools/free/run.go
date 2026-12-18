@@ -335,10 +335,11 @@ func (r *runner) takeover(rs []Row) (pos, error) {
 	if err != nil {
 		return pos{}, err
 	}
-	if err = appendRow(r.s, r.rec, Row{"kind": "dead", "stage": id, "group": k, "error": "the runner stopped while it ran"}, r.claim); err != nil {
+	// before the dead row, which settles the launch for owed: a refused write leaves it in flight for the next takeover (t-10444LOQ)
+	if err = writeOwed(r.s, r.rec, rs); err != nil {
 		return pos{}, err
 	}
-	if err = killedLaunch(r.s, r.rec, rs[j], 0); err != nil { // the dead runner never wrote it; its launch may have run on
+	if err = appendRow(r.s, r.rec, Row{"kind": "dead", "stage": id, "group": k, "error": "the runner stopped while it ran"}, r.claim); err != nil {
 		return pos{}, err
 	}
 	if deaths(rs, id, k) >= 1 {
@@ -816,9 +817,9 @@ func (r *runner) call(st rows.FreeStage, k int, stdin, resume string) (hostadapt
 	}
 	t0 := time.Now()
 	res, err = l.CallCancel(strings.NewReader(stdin), resume, time.Duration(wall)*time.Second, r.cancel)
-	if errors.Is(err, hostadapter.ErrCap) || errors.Is(err, hostadapter.ErrCancelled) {
-		// a killed launch spent something the factory cannot read: its own session, never the resumed one's id (whose known
-		// cost would hide it), so Spend says `unknown (k of n known)` (t-10444LOQ)
+	if errors.Is(err, hostadapter.ErrCap) || errors.Is(err, hostadapter.ErrCancelled) || err == nil && res.Session == "" {
+		// a launch that ran and left no session spent what the factory cannot read: its own id, never the resumed one's (whose
+		// known cost would hide it), so Spend says `unknown (k of n known)` (t-10444LOQ)
 		if werr := killedLaunch(r.s, r.rec, start, time.Since(t0).Seconds()); werr != nil {
 			return res, werr
 		}
@@ -826,16 +827,19 @@ func (r *runner) call(st rows.FreeStage, k int, stdin, resume string) (hostadapt
 	if err != nil || res.Session == "" && res.Reply == "" {
 		return res, r.died(st, k, err)
 	}
-	if err = journal.StageSession(r.s, r.rec.ID, st.ID, res.Session, res.Cost, res.DurationS); err != nil {
+	r.lastSession, r.lastReply = res.Session, res.Reply
+	// the row before its journal event: a reader of the rows (owed) then writes the event from the row, so no window shows a
+	// measured launch as unread (t-10444LOQ, re-review seam note)
+	sr := Row{"kind": "stage_session", "stage": st.ID, "group": k, "session": res.Session, "cost": res.Cost, "duration_s": res.DurationS}
+	if err = appendRow(r.s, r.rec, sr, r.claim); err != nil || res.Session == "" { // no session: the killed event above counts it (P2)
 		return res, err
 	}
-	r.lastSession, r.lastReply = res.Session, res.Reply
-	return res, appendRow(r.s, r.rec, Row{"kind": "stage_session", "stage": st.ID, "group": k, "session": res.Session, "cost": res.Cost, "duration_s": res.DurationS}, r.claim)
+	return res, sessionEvent(r.s, r.rec, sr)
 }
 
 // killedLaunch is the one journal event of a launch killed or lost: the id is its own (`killed:<stage>/<group>/<attempt>` of its
 // stage_start row, never a resumed session's), the cost unknown, so Spend says `unknown (k of n known)`; the same id written twice
-// merges in the journal (t-10444LOQ). Callers: call (measured seconds), takeover and a stop (0: the duration is unknown, Spend reads none).
+// merges in the journal (t-10444LOQ). Callers: call (measured seconds) and writeOwed (0: the duration is unknown, Spend reads none).
 func killedLaunch(s local.Store, rec Record, start Row, seconds float64) error {
 	at := func(key string) int { // call's row still holds ints, a row read back holds float64s (num reads only those)
 		if n, ok := start[key].(int); ok {
@@ -845,6 +849,52 @@ func killedLaunch(s local.Store, rec Record, start Row, seconds float64) error {
 	}
 	stage := str(start["stage"])
 	return journal.StageSession(s, rec.ID, stage, "killed:"+attemptEnv(stage, at("group"), at("attempt")), "unknown", seconds)
+}
+
+// owed is the one in-flight predicate (t-10444LOQ): which launch of rs may still lack its journal event, and from which row it is
+// written. rs are rows no runner can append to any more: the takeover's, read after its own claim, and the ending's, read inside its
+// claim's locked step. j is the last stage_start row; one with `brief` is a stage the agent ran (next.go hand), not a factory launch:
+// none. The last row after j with j's stage and group and kind stage_session, dead or gate decides: none -> (j, -1), in flight or
+// lost, its event is the killed one; stage_session -> (j, c), measured, its event is written again from row c (call appends the row
+// before the event); dead or gate -> (-1, -1), settled: that row's writer wrote the event first, or none was owed. ask.go consumed
+// is the twin question with other axes (first closing row, brief counts as delivered): kept apart.
+func owed(rs []Row) (j, c int) {
+	if j = lastKind(rs, "stage_start"); j < 0 || str(rs[j]["brief"]) != "" {
+		return -1, -1
+	}
+	c = -1
+	for i := j + 1; i < len(rs); i++ {
+		if k := kindOf(rs[i]); (k == "stage_session" || k == "dead" || k == "gate") && rs[i]["stage"] == rs[j]["stage"] && num(rs[i], "group") == num(rs[j], "group") {
+			c = i
+		}
+	}
+	if c >= 0 && kindOf(rs[c]) != "stage_session" {
+		return -1, -1
+	}
+	return j, c
+}
+
+// writeOwed writes the journal event owed(rs) names through the launch event writers: the stage_session row's own event again (the
+// same id merges in Spend) or killedLaunch. An event the journal refuses as input (neither ErrBusy nor ErrUnwritable) never reached
+// it from call either: the launch is then written killed, so no ending and no takeover is blocked for good.
+func writeOwed(s local.Store, rec Record, rs []Row) error {
+	j, c := owed(rs)
+	if j < 0 {
+		return nil
+	}
+	if c >= 0 {
+		err := sessionEvent(s, rec, rs[c])
+		if err == nil || errors.Is(err, local.ErrBusy) || errors.Is(err, journal.ErrUnwritable) {
+			return err
+		}
+	}
+	return killedLaunch(s, rec, rs[j], 0)
+}
+
+// sessionEvent is the journal event of a measured launch, from its stage_session row (call's own, or one read back).
+func sessionEvent(s local.Store, rec Record, row Row) error {
+	d, _ := row["duration_s"].(float64)
+	return journal.StageSession(s, rec.ID, str(row["stage"]), str(row["session"]), str(row["cost"]), d)
 }
 
 // granted is the stage's launch as the grant allows it, with the attempt number and the wall; a grant changed since the
