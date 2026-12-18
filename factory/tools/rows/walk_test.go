@@ -141,6 +141,8 @@ var walkCases = []walkCase{
 	{name: "feed_first alone", file: "assignments", old: `"kind": "feed_next"`, replacement: `"kind": "feed_other"`, want: "feed_first and feed_next together"},
 	{name: "route word outside the first row", file: "free-stages", old: `"runs_on":["work_checked"],"exit":"T3"`, replacement: `"runs_on":["other"],"exit":"T3"`, want: "outside the first row", refused: true},
 	{name: "test page outside the index", file: "free-stages", old: `"test_page":"deep-look"`, replacement: `"test_page":"nope"`, want: "test_page nope is not a page"},
+	{name: "view page outside the index", file: "free-stages", old: `"view_page":"manual-pass"`, replacement: `"view_page":"nope"`, want: "view_page nope is not a page"},
+	{name: "view page absent", file: "free-stages", old: `,"view_page":"manual-pass"`, want: "needs view_page", refused: true},
 	{name: "test page absent", file: "free-stages", old: `,"test_page":"deep-look"`, want: "needs test_page", refused: true},
 	{name: "no groups_max row", file: "free-stages", old: `,"groups_max":2`, want: "no row has groups_max", refused: true},
 	{name: "plan_form on a story stage", file: "stages", old: `"exit": []`, replacement: `"exit":["T1"]`, want: "free-form rule T1 is bound on a story stage"},

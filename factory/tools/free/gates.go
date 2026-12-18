@@ -49,6 +49,8 @@ type Plan struct {
 	KnowledgeOK           bool
 	// TestsProduct is the planner's `tests_product` answer (meaning in free_plan); OK is false when the field is absent, null or not a boolean.
 	TestsProduct, TestsProductOK bool
+	// PersonSees is the planner's `person_sees` answer (meaning in free_plan); OK is false when the field is absent, null or not a boolean (W-637LOQ).
+	PersonSees, PersonSeesOK bool
 	// Targets is the request's scope in this product (W-631LOQ); TargetsSet is false when the field is absent or null: a
 	// plan written before the list existed.
 	Targets    []Target
@@ -182,6 +184,7 @@ func readPlan(root, record string) (Plan, string) {
 	pl.ExecutorPages, _ = strs(m["executor_pages"])
 	pl.Knowledge, pl.KnowledgeOK = strs(m["knowledge"])
 	pl.TestsProduct, pl.TestsProductOK = m["tests_product"].(bool)
+	pl.PersonSees, pl.PersonSeesOK = m["person_sees"].(bool)
 	_, hasTargets := m["targets"]
 	mustList(hasTargets, m["targets"], "`targets`")
 	pl.Targets, pl.TargetsSet = readTargets(m["targets"])
@@ -256,10 +259,11 @@ func doubtProblems(d *Doubt, routes []string) (out []string) {
 	return out
 }
 
-// testingProblems are (19)-(21): the planner's `tests_product` answer (meaning in free_plan), and on true and a route with checkers
-// the table's test page with the executor and in a checker group (W-630LOQ); the answer's meaning is the planner's (W-598LOQ).
-// Two groups are (14).
-func testingProblems(p Plan, page string, grouped bool) []string {
+// testingProblems are (19)-(21), (27) and (28): the planner's `tests_product` answer (meaning in free_plan), and on true and a route
+// with checkers the table's test page with the executor and in a checker group (W-630LOQ); then (27) the `person_sees` answer, read
+// only when `tests_product` is true (an autotest request is not asked it), and (28) on true the table's view page held the same two
+// ways (W-637LOQ). What the answers mean is the planner's (W-598LOQ). Two groups are (14).
+func testingProblems(p Plan, test, view string, grouped bool) []string {
 	switch {
 	case !grouped:
 		return nil
@@ -268,12 +272,23 @@ func testingProblems(p Plan, page string, grouped bool) []string {
 	case !p.TestsProduct:
 		return nil
 	}
-	var out []string
+	out := heldProblems(p, test, "`tests_product` is true")
+	switch {
+	case !p.PersonSeesOK:
+		out = append(out, "`person_sees` must be true or false when `tests_product` is true: true when what the request asks to test includes something shown to a person who uses the product (a screen, a page, a message, an email, a document); output only a program reads is false")
+	case p.PersonSees:
+		out = append(out, heldProblems(p, view, "`tests_product` and `person_sees` are true")...)
+	}
+	return out
+}
+
+// heldProblems is the rule of a tied page: it goes in `executor_pages` and also in one checker group; lead says which answers tie it.
+func heldProblems(p Plan, page, lead string) (out []string) {
 	if !slices.Contains(p.ExecutorPages, page) {
-		out = append(out, fmt.Sprintf("`tests_product` is true: page %s goes in `executor_pages`, and it also stays among the pages of one checker in `checks`", pyq(page)))
+		out = append(out, fmt.Sprintf("%s: page %s goes in `executor_pages`, and it also stays among the pages of one checker in `checks`", lead, pyq(page)))
 	}
 	if !slices.ContainsFunc(p.Checks, func(c Check) bool { return slices.Contains(c.Pages, page) }) {
-		out = append(out, fmt.Sprintf("`tests_product` is true: page %s goes among the pages of one checker in `checks`, and it also stays in `executor_pages`", pyq(page)))
+		out = append(out, fmt.Sprintf("%s: page %s goes among the pages of one checker in `checks`, and it also stays in `executor_pages`", lead, pyq(page)))
 	}
 	return out
 }
@@ -307,7 +322,7 @@ func targetProblems(p Plan, onLater bool) (out []string) {
 	return out
 }
 
-// checkPlan is T1, checks (1)-(17) and (19)-(26) of A 2 after the plan was read; (1) is
+// checkPlan is T1, checks (1)-(17) and (19)-(28) of A 2 after the plan was read; (1) is
 // readPlan's. answerBig is readRecord's problem when answer.md was over the
 // bound, else "": it is named only where (5) applies, so a stray big file on
 // another route is no dead end. Expected texts are stages.py's at fd35e9c.
@@ -324,7 +339,7 @@ func checkPlan(p Plan, answer []byte, answerBig string, index []string, table []
 	out = append(out, pageProblems(p, index)...)
 	out = append(out, checkerProblems(p, index, max)...)
 	out = append(out, doubtProblems(p.Doubt, routes)...)
-	out = append(out, testingProblems(p, table[0].TestPage, known && grouped[p.Route])...)
+	out = append(out, testingProblems(p, table[0].TestPage, table[0].ViewPage, known && grouped[p.Route])...)
 	out = append(out, targetProblems(p, known && later[p.Route])...)
 	for _, pg := range p.ExecutorPages {
 		if !slices.Contains(index, pg) {

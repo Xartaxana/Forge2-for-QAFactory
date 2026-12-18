@@ -185,7 +185,7 @@ func (f *fill) page(pg string) (string, error) {
 func (f *fill) planner(table []rows.FreeStage) error {
 	_, _, _, max := routeSets(table)
 	f.out["max"], f.out["pages"] = strconv.Itoa(max), strconv.Itoa(rows.MAX_PAGES)
-	f.out["test_page"] = table[0].TestPage
+	f.out["test_page"], f.out["view_page"] = table[0].TestPage, table[0].ViewPage
 	f.out["rules"], f.out["knowledge_field"] = f.part("part_checkers", f.id, nil), ""
 	if f.indexed {
 		f.out["knowledge_field"] = f.part("part_knowledge_field", f.id, nil)

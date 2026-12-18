@@ -70,10 +70,11 @@ func TestDroppedKnowledge(t *testing.T) {
 // `git show fd35e9c:measure/free-path/road/stages.py` (gate_plan); A 3a shipped rows
 // (route words by place); NG tests row 1 (one row per check; one-page and four-page group pass).
 // Expected from: (19)-(21) and the test_page column: W-630LOQ, spec 20261217-plan-test-field r2 (E1, E2, F6).
+// Expected from: (27)-(28): W-637LOQ, spec 20261218-visual-elements r2 (8.5, 8.6).
 // Expected from: (22)-(26): W-631LOQ and W-632LOQ, spec 20261217-whole-scope-look r2 (1.5, F5, F10).
 func TestCheckPlan(t *testing.T) {
 	base := func() Plan {
-		return Plan{Goal: "g", Route: "work_checked", RouteWhy: "w", Risks: true, TestsProductOK: true, Targets: []Target{{"t", "main"}}, TargetsSet: true, ExecutorPages: []string{"deep-look"},
+		return Plan{Goal: "g", Route: "work_checked", RouteWhy: "w", Risks: true, TestsProductOK: true, PersonSeesOK: true, Targets: []Target{{"t", "main"}}, TargetsSet: true, ExecutorPages: []string{"deep-look"},
 			Actions: []Action{{ID: "a1", Pages: []string{"deep-look"}}}, Checks: []Check{{Pages: []string{"deep-look"}}, {Pages: []string{"forms"}}}}
 	}
 	tbl := shipped(t)
@@ -112,6 +113,8 @@ func TestCheckPlan(t *testing.T) {
 		{"true valid", func(p *Plan) { p.TestsProduct = true }, "", ""},
 		{"20 true, page not with the executor", func(p *Plan) { p.TestsProduct, p.ExecutorPages = true, []string{"forms"} }, "", "page 'deep-look' goes in `executor_pages`"},
 		{"21 true, page in no group", func(p *Plan) { p.TestsProduct, p.Checks = true, []Check{{Pages: []string{"forms"}}} }, "", "goes among the pages of one checker"},
+		{"27 true, person_sees absent", func(p *Plan) { p.TestsProduct, p.PersonSeesOK = true, false }, "", "`person_sees` must be true or false when `tests_product` is true"},
+		{"27 false, person_sees absent", func(p *Plan) { p.PersonSeesOK = false }, "", ""},
 		{"22 empty, work_checked", func(p *Plan) { p.Targets = nil }, "", "route work_checked needs `targets`"},
 		{"22 empty, work", func(p *Plan) { p.Route, p.Checks, p.Targets = "work", nil, nil }, "", "route work needs `targets`"},
 		{"22 not read on answer", func(p *Plan) { p.Route, p.Checks, p.Targets = "answer", nil, nil }, "text", ""},
@@ -133,8 +136,30 @@ func TestCheckPlan(t *testing.T) {
 	alt[0].TestPage = "forms"
 	p := base()
 	p.TestsProduct = true
-	if got := checkPlan(p, nil, "", index, alt); !has(got, "page 'forms' goes in `executor_pages`") || has(got, "deep-look") {
+	if got := checkPlan(p, nil, "", index, alt); !has(got, "page 'forms' goes in `executor_pages`") {
 		t.Errorf("page from data: %q", got)
+	}
+	alt[0].TestPage, alt[0].ViewPage = "deep-look", "p3" // the view page is the table's too; the index holds p3
+	for _, c := range []struct {
+		name string
+		edit func(*Plan)
+		want string
+	}{
+		{"28 no view page with the executor", func(p *Plan) { p.Checks = []Check{{Pages: []string{"deep-look"}}, {Pages: []string{"p3"}}} }, "page 'p3' goes in `executor_pages`"},
+		{"28 no view page in a group", func(p *Plan) { p.ExecutorPages = append(p.ExecutorPages, "p3") }, "page 'p3' goes among the pages of one checker"},
+		{"28 held in both", func(p *Plan) {
+			p.ExecutorPages, p.Checks = append(p.ExecutorPages, "p3"), []Check{{Pages: []string{"deep-look"}}, {Pages: []string{"p3"}}}
+		}, ""},
+		{"28 person_sees false", func(p *Plan) { p.PersonSees = false }, ""},
+		{"28 ungrouped route", func(p *Plan) { p.Route, p.Checks = "work", nil }, ""},
+	} {
+		p := base()
+		p.TestsProduct, p.PersonSees = true, true
+		c.edit(&p)
+		got := checkPlan(p, nil, "", index, alt)
+		if (c.want == "") != (len(got) == 0) || (c.want != "" && !has(got, c.want)) {
+			t.Errorf("%s: want %q, got %q", c.name, c.want, got)
+		}
 	}
 }
 
@@ -185,7 +210,7 @@ func project(t *testing.T, edits map[string]string) string {
 // Expected from: T2-b, T3-b and the T1 list rows: W-631LOQ and W-632LOQ, spec 20261217-whole-scope-look r2 (1.6, F6, F10); a reason passes whatever it says (W-598LOQ).
 // Expected from: the T1 tests_product rows: W-630LOQ, spec 20261217-plan-test-field r2 (E1, E2, F6); the null-lists row carries E7's readPlan half.
 func planWith(targets string) string {
-	return `{"goal":"g","route":"work_checked","route_why":"w","tests_product":true,"targets":` + targets + `,"actions":[{"id":"open","pages":["deep-look"]}],"risks":["r"],"checks":[{"pages":["deep-look"]},{"pages":["forms"]}],"executor_pages":["deep-look"]}`
+	return `{"goal":"g","route":"work_checked","route_why":"w","tests_product":true,"person_sees":false,"targets":` + targets + `,"actions":[{"id":"open","pages":["deep-look"]}],"risks":["r"],"checks":[{"pages":["deep-look"]},{"pages":["forms"]}],"executor_pages":["deep-look"]}`
 }
 
 func workWith(targets string) string {
@@ -217,6 +242,7 @@ func TestGates(t *testing.T) {
 		{"T1 checks not a list on an ungrouped route", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work","route_why":"w","risks":["r"],"actions":[{"id":"a1"}],"checks":"x"}`}, "`checks` must be a list"},
 		{"T1 null lists read as absent (the mock's 'or []')", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work","route_why":"w","risks":["r"],"actions":[{"id":"a1","pages":null}],"checks":null,"executor_pages":null,"targets":[{"name":"t","weight":"main"}]}`}, ""},
 		{"T1 tests_product a string", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work_checked","route_why":"w","risks":["r"],"actions":[{"id":"a1"}],"checks":[{"pages":["deep-look"]}],"executor_pages":["deep-look"],"tests_product":"true"}`}, "`tests_product` must be true or false"},
+		{"T1 person_sees a string", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work_checked","route_why":"w","risks":["r"],"actions":[{"id":"a1"}],"checks":[{"pages":["deep-look"]}],"executor_pages":["deep-look"],"tests_product":true,"person_sees":"false"}`}, "`person_sees` must be true or false"},
 		{"T1 tests_product null", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work_checked","route_why":"w","risks":["r"],"actions":[{"id":"a1"}],"checks":[{"pages":["deep-look"]}],"executor_pages":["deep-look"],"tests_product":null}`}, "`tests_product` must be true or false"},
 		{"T1 targets a string", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": planWith(`"x"`)}, "`targets` must be a list"},
 		{"T1 targets null on work", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": `{"goal":"g","route":"work","route_why":"w","risks":["r"],"actions":[{"id":"a1"}],"targets":null}`}, "needs `targets`"},
