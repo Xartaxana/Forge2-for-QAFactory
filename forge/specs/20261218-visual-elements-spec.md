@@ -144,3 +144,60 @@ Not tuned to the measured project: the text names no product, screen or defect; 
   - golden.json: 2 (free/brief_test.go, rows/brief_test.go);
   - mechanisms.json: 53, calibration.md: 59 (rule files, tools that read the table form, archive); the edits keep the row form.
 - Changed names, `grep -ril` over factory, forge, .claude less archive, specs and logs: test_page 13 files, tests_product 23, TestPageProblem 4, testingProblems 2 (the positive control); view_page 0, person_sees 0 (new names, no collision).
+
+## 8. Revision r2 (plan review t-10452LOQ, `forge/specs/reviews/20261218-t-visual-elements-plan-review.md`)
+
+This section overrides sections 1-6 where they differ.
+
+### 8.1 F1: project differs, free agent
+
+- `project differs:` n/a -- package-internal. `person_sees`, `view_page` and the new T1 messages live in the free record's plan form and the package's own table; no project format is read or imposed. Which page is tied is data (`view_page`), and whether a request's subject is shown to a person is the planner's judgment (W-598LOQ), never a list a project must fit.
+- `free agent:` not worse. Cost: when both answers are true the executor brief takes manual-pass.md whole (12,798 bytes by `wc -c`, beside deep-look.md 9,651), and one checker group holds one more page. What it gives: a product a person sees is walked as its person walks it, by the executor and by one checker (the 0 of 9 executor premise of section 1). An agent-led free request reads the same planner text and passes the same T1, so it gets the same tie.
+
+### 8.2 Meaning text (F7)
+
+The one meaning, used in the brief's field line, in message (4) and in the section 3 table:
+"true when what the request asks to test includes something shown to a person who uses the product (a screen, a page, a message, an email, a document); output only a program reads is false"
+
+- Field line (2.4 edit 1): `"person_sees": <true or false, needed when tests_product is true: true when what the request asks to test includes something shown to a person who uses the product (a screen, a page, a message, an email, a document); output only a program reads is false>,`
+- Message (4): "`person_sees` must be true or false when `tests_product` is true: true when what the request asks to test includes something shown to a person who uses the product (a screen, a page, a message, an email, a document); output only a program reads is false"
+- Section 3 row "check the REST API of orders": false (its output is read by a program); "check the PDF report export": true.
+
+### 8.3 Planner and executor texts (F6, F2)
+
+Third and fourth substring edits in assignments.yaml; with the two of 2.4 these are all the edits:
+3. free_plan `executor_pages` line: "one page as a rule, empty when none is needed" -> "one page as a rule beyond the pages the rule below requires, empty when none is needed".
+4. part_exec_pages: "## Your page for the whole request, handed whole\n\nIts way of looking holds across every action" -> "## Your pages for the whole request, each handed whole\n\nEach page's way of looking holds across every action" (the `\n` as escaped in the YAML).
+
+golden.json:
+- each of the three free_plan cases gains the slot `"view_page":[{"text":"manual-pass"}]` beside `test_page` (RenderBrief refuses an unfilled slot);
+- their `want` strings take edits 1-3, with `manual-pass` where the template has `%(view_page)s`;
+- every case whose want holds the part_exec_pages text (4 hits) takes edit 4.
+- The DoD python check: the old text with exactly these edits equals the new, for free_plan, part_exec_pages and each touched want (wants compared with the slot filled).
+
+### 8.4 Rows code (F9)
+
+- `TestPageProblem` is renamed `TiedPagesProblem`; its doc names both pages; it checks `test_page` then `view_page`. walk.go and run.go change only the call name (owns gain both).
+- The shared first-row helper takes the key name, the pointer and the meaning tail, so both `test_page` messages stay byte-equal and the `view_page` message reads "the first row needs view_page: the craft page a plan holds when the plan answers `tests_product` and `person_sees` true".
+
+### 8.5 Edges added (F8, F10)
+
+- `view_page` equal to `test_page` and the page missing: the plan gets both message pairs for the one page; accepted (a data choice nobody ships; the messages are still true).
+- A plan written before the field (an old record resumed under the new code) with `tests_product` true reaches message (4): one return turn, the safe way.
+- Invariants touched and holding (frame spec): AR-9 (each new refusal names its door), AR-10 (the tie is in the planner's brief before work), AR-19 (the check stays inside T1 of gate-rules.yaml), AR-27 (an absent `person_sees` never passes). The commit names them.
+
+### 8.6 Tests (F3, F4, F5), replacing section 5
+
+- gates_test.go: `base()` gains `PersonSeesOK: true` (PersonSees false), so "true valid" stays green; `planWith` unchanged.
+- (27) in TestCheckPlan: `tests_product` true, `person_sees` absent (PersonSeesOK false) -> message (4); `tests_product` false with `person_sees` absent -> none. The "a string" case is one TestGates JSON row at the readPlan door, like the existing "T1 tests_product a string" row.
+- (28) in TestCheckPlan, on `alt` with `alt[0].ViewPage = "p3"` (the index stays `{"deep-look","forms","p3","p4"}`; this is also the page-from-data control): both true, p3 missing from `executor_pages` -> the first view message naming 'p3'; missing from every group -> the second; present in both -> none; `person_sees` false with p3 nowhere -> none; an ungrouped route with both true and p3 nowhere -> none. No want names 'manual-pass'.
+- free_stages_test.go: rows for `view_page` absent on the first row and on a later row; the row builder gives the first row `"view_page":"q"`; the copy assertion also checks `got[0].ViewPage == "q"`. No "empty"/"with a space" rows (the shared helper's branch is held by the test_page rows).
+- walk_test.go: "view page outside the index" and "view page absent", as in section 5.
+- brief_test.go (free): the planner fill holds `view_page` equal to the table's.
+- No run_test.go row (cut by F5: the call is proven by the test_page row and the walk row).
+
+### 8.7 Owns (r2)
+
+factory/data/free-stages.yaml, factory/data/assignments.yaml, factory/tools/rows/free_stages.go, factory/tools/rows/free_stages_test.go, factory/tools/rows/walk.go, factory/tools/rows/walk_test.go, factory/tools/rows/testdata/briefs/golden.json, factory/tools/rows/brief_test.go, factory/tools/free/gates.go, factory/tools/free/gates_test.go, factory/tools/free/testdata/gates/ok/rec/plan.json, factory/tools/free/brief.go, factory/tools/free/brief_test.go, factory/tools/free/run.go, forge/mechanisms.json, forge/calibration.md.
+
+Not taken now (the critic's fork): a table of tied pages `{page, when: [fields]}`; with two tied pages it is not yet a class.
