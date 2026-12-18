@@ -386,7 +386,7 @@ func resume(s local.Store, a map[string]string, out io.Writer) error {
 	if i >= 0 {
 		row = rs[i]
 	}
-	if word := kindOf(row); word == "done" || word == "stopped" {
+	if word := kindOf(row); requestEnded(word) {
 		return refusal(word, rec.ID)
 	}
 	choice := a["choice"]
@@ -397,7 +397,7 @@ func resume(s local.Store, a map[string]string, out io.Writer) error {
 	if !slices.Contains(offered, choice) {
 		return fmt.Errorf("free: --choice %q is not offered here; the offered ones are: %s", choice, strings.Join(offered, ", "))
 	}
-	return answerAt(s, rec, rs, i, choice, out)
+	return answerAt(s, rec, rs, i, row, choice, out)
 }
 
 // unattendedFirst is the `unattended` row a `without` on a waiting request writes first (ruling 8: from here nobody is asked);
@@ -409,13 +409,21 @@ func unattendedFirst(waiting bool, choice, road, stage string) []Row {
 	return nil
 }
 
+// endRow is the row that ends the request: `done` for a `without` on the last stage, `stopped` for a stop, which at a state nobody
+// answered (it ran) says so.
+func endRow(rs []Row, row Row, choice string) (end Row, kind string) {
+	if choice != "stop" {
+		return Row{"debts": len(kindRows(rs, "debt"))}, "done"
+	}
+	if kindOf(row) != "dead_end" && kindOf(row) != "waiting" {
+		return Row{"why": "the person stopped it while it ran; the stage in flight is stopped and nothing after it is gated or written"}, "stopped"
+	}
+	return Row{"stage": str(row["stage"]), "why": "the person chose to stop"}, "stopped"
+}
+
 // answerAt carries out the choice the state row i offered: resume's second half, a helper so resume stays under the
 // function bound (t-10393LOQ).
-func answerAt(s local.Store, rec Record, rs []Row, i int, choice string, out io.Writer) (err error) {
-	row := Row{}
-	if i >= 0 {
-		row = rs[i]
-	}
+func answerAt(s local.Store, rec Record, rs []Row, i int, row Row, choice string, out io.Writer) (err error) {
 	stage, waiting := str(row["stage"]), kindOf(row) == "waiting"
 	again := stillAt(i, rec.ID)
 	fields, road := Row{"choice": choice, "stage": stage}, lastRoad(rs)
@@ -439,13 +447,7 @@ func answerAt(s local.Store, rec Record, rs []Row, i int, choice string, out io.
 		return launch(s, rec, id, out)
 	}
 	// stop, or without on the last stage: the request ends here, record paths and debts printed
-	end, kind := Row{"debts": len(kindRows(rs, "debt"))}, "done"
-	if choice == "stop" {
-		end, kind = Row{"stage": stage, "why": "the person chose to stop"}, "stopped"
-		if kindOf(row) != "dead_end" && !waiting {
-			end = Row{"why": "the person stopped it while it ran; the stage in flight is stopped and nothing after it is gated or written"}
-		}
-	}
+	end, kind := endRow(rs, row, choice)
 	// the one check-and-append: a retry answered at the same instant claimed `running`, and this ending then refuses (finding 2)
 	if _, err = claim(s, rec, kind, again, end); err != nil {
 		return err

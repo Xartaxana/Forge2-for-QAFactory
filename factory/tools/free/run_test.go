@@ -530,6 +530,13 @@ func TestLostClaimStopsTheRunner(t *testing.T) {
 	if rs = testpkg.Ok(readRows(s, rec))(t); len(rs) != n || len(launches(t, logFile)) != 1 {
 		t.Errorf("a runner with a lost claim wrote or launched: %d rows, %d launches", len(rs), len(launches(t, logFile)))
 	}
+	// spec test 5: its own claim, then `stopped`: nothing is written or launched
+	own := testpkg.Ok(claim(s, rec, "running", nil, Row{}))(t)
+	testpkg.Ok(claim(s, rec, "stopped", nil, Row{}))(t)
+	n = len(testpkg.Ok(readRows(s, rec))(t))
+	if err = runStages(s, rec.ID, own); err != nil || len(testpkg.Ok(readRows(s, rec))(t)) != n || len(launches(t, logFile)) != 1 {
+		t.Errorf("a runner whose request was stopped: %v, %d rows, %d launches", err, len(testpkg.Ok(readRows(s, rec))(t)), len(launches(t, logFile)))
+	}
 }
 
 // say runs one free subcommand in this process.
@@ -889,10 +896,7 @@ func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	if !strings.Contains(out, "question open: is the account allowed?") || !strings.Contains(out, "knowledge not written: ") || !strings.Contains(out, "knowledge written: KN-1") || !strings.Contains(out, "not saved (path): a gap was unknown") || !strings.Contains(out, "answer: ") || strings.Contains(out, "knowledge handed") || !strings.Contains(out, "spend: 1.3") {
 		t.Errorf("end print:\n%s", out)
 	}
-	paths := func() int {
-		f := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*")))(t)
-		return len(f)
-	}
+	paths := func() int { return pathLines(t, s) }
 	lines := paths()
 	rows := strings.Split(strings.TrimSpace(readText(t, rec)), "\n") // a takeover claim over the request, the `done` row gone
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "stages.jsonl"), []byte(strings.Join(slices.DeleteFunc(rows, func(l string) bool { return strings.Contains(l, `"kind":"done"`) }), "\n")+"\n"), 0o600))
@@ -911,6 +915,31 @@ func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-2"})) // finding 3: its own saved row was not handed
 	if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "knowledge handed: 0 of 1 rows; dropped: KN-999\n") {
 		t.Errorf("handed line:\n%s", out)
+	}
+}
+
+// pathLines counts the collect path files: a saver that ran wrote one.
+func pathLines(t *testing.T, s local.Store) int {
+	return len(testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*")))(t))
+}
+
+// F2 (verdict t-10441LOQ 2): after `stopped` the savers write nothing, on a claimed runner and on the led and solo roads (claim "").
+func TestSaversRefuseAfterTheEnd(t *testing.T) {
+	s, _ := host(t, "happy")
+	rec, rs := drive(t, s, "live")
+	own := str(rs[lastKind(rs, "running")]["claim"])
+	keep := slices.DeleteFunc(strings.Split(strings.TrimSpace(readText(t, rec)), "\n"), func(l string) bool {
+		return strings.Contains(l, `"kind":"done"`) || strings.Contains(l, `"kind":"saved"`) || strings.Contains(l, `"kind":"doubted"`)
+	})
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "stages.jsonl"), []byte(strings.Join(keep, "\n")+"\n"), 0o600))
+	testpkg.Ok(claim(s, rec, "stopped", nil, Row{}))(t)
+	lines, text := pathLines(t, s), readText(t, rec)
+	for _, c := range []string{own, ""} {
+		r := testpkg.Ok(newRunner(s, rec, c))(t)
+		testpkg.Must(t, r.readPlan())
+		if e1, e2 := r.saveOnce(), r.doubtOnce(); e1 == nil || e2 == nil || pathLines(t, s) != lines || readText(t, rec) != text {
+			t.Errorf("claim %q: saver %v, doubt saver %v, path lines %d then %d", c, e1, e2, lines, pathLines(t, s))
+		}
 	}
 }
 
@@ -998,11 +1027,14 @@ func subagentProfile(t *testing.T) string {
 
 // takenOver drives mode to its end, cuts the rows after the first gate row that `edit` rewrites (and, with debt, one debt row
 // more), and lets a fresh runner take over (L-498LOQ: the rows a dead runner left at a gate row). It returns the rows after.
-func takenOver(t *testing.T, mode string, debt bool, edit func(Row)) (rows []Row, launched int) {
+func takenOver(t *testing.T, mode string, debt bool, edit func(Row), prep ...func(local.Store)) (rows []Row, launched int) {
 	t.Helper()
 	s, logFile := host(t, mode)
+	for _, f := range prep {
+		f(s)
+	}
 	rec, rs := drive(t, s, "live")
-	g := slices.IndexFunc(rs, func(r Row) bool { return kindOf(r) == "debt" || kindOf(r) == "dead_end" }) - 1 // the gate row before the first leftover row
+	g := slices.IndexFunc(rs, func(r Row) bool { return slices.Contains([]string{"debt", "dead_end", "knowledge_dropped"}, kindOf(r)) }) - 1 // the gate row before the first leftover row
 	lines := strings.Split(strings.TrimSpace(readText(t, rec)), "\n")
 	if edit != nil {
 		edit(rs[g])
@@ -1043,6 +1075,20 @@ func TestTakeoverAtAFailingGate(t *testing.T) {
 	}
 }
 
+// F6 (L-498LOQ): T1's recorded problems that are knowledge only are dropped again like the gate's own step does, not a dead end.
+func TestTakeoverAtAKnowledgeOnlyGate(t *testing.T) {
+	know := func(s local.Store) {
+		added(t, s, "the login page is slow")
+		patched(t, "happy", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"risks\":`)
+	}
+	for _, kept := range []bool{false, true} { // the dropped row already written: no second one
+		after, n := takenOver(t, "happy", kept, nil, know)
+		if count(after, "knowledge_dropped") != btoi(!kept) || count(after, "dead_end") != 0 || n == 0 {
+			t.Errorf("kept %v: %v launches %d", kept, kinds(after), n)
+		}
+	}
+}
+
 // Expected from: spec 20261218 test 3 and F1 (L-492LOQ): a stop during a launch kills the stage process through Call's kill road; the
 // runner exits with no row after `stopped`.
 func TestStopARunningRunner(t *testing.T) {
@@ -1055,6 +1101,8 @@ func TestStopARunningRunner(t *testing.T) {
 	await(t, s, rec, "stage_start")
 	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || !strings.Contains(out, "state: stopped") {
 		t.Fatalf("stop: %v\n%s", err, out)
+	} else if !strings.Contains(out, "while it ran") { // I6: answerAt's reason for a stop of a request nobody answered
+		t.Errorf("the stop's reason: %s", out)
 	}
 	select {
 	case err := <-done:
@@ -1100,16 +1148,43 @@ func TestStopAtEveryState(t *testing.T) {
 }
 
 // Expected from: spec 20261218 F3: a takeover over a dead runner's retry claim keeps the choice: the one launch a retry gives, its next failure is part_why_retry.
+// Rows (b) and (c) are verdict t-10441LOQ finding 3: a retry whose own T1 gate failed, and a chain of two runners dying before launch.
 func TestTakeoverKeepsTheDeadRunnersRetry(t *testing.T) {
-	s, _ := host(t, "planbad")
-	rec, _ := staged(t, s, "live", "launched", 0, Row{"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "stop"}})
-	testpkg.Ok(claim(s, rec, "running", nil, Row{"choice": "retry", "stage": "free_plan"}))(t)
+	for name, c := range map[string]struct {
+		mid   []Row // the retry runner's own rows
+		extra int   // runners that died after writing only their claim
+	}{
+		"claim only":  {nil, 0},
+		"gate failed": {[]Row{{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 2}, {"kind": "gate", "stage": "free_plan", "group": 0, "problems": []string{"p"}}}, 0},
+		"chain":       {nil, 1},
+	} {
+		s, _ := host(t, "planbad")
+		rec, _ := staged(t, s, "live", "launched", 0, Row{"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "stop"}})
+		b := testpkg.Ok(claim(s, rec, "running", nil, Row{"choice": "retry", "stage": "free_plan"}))(t)
+		for _, r := range c.mid {
+			testpkg.Must(t, appendRow(s, rec, r, b))
+		}
+		for range c.extra {
+			testpkg.Ok(claim(s, rec, "running", nil, Row{}))(t)
+		}
+		id := testpkg.Ok(claim(s, rec, "running", nil, Row{}))(t)
+		if err := runStages(s, rec.ID, id); err != nil {
+			t.Fatal(err)
+		}
+		rs := testpkg.Ok(readRows(s, rec))(t)
+		if why := rs[len(rs)-1]["why"]; why != render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_why_retry", nil) {
+			t.Errorf("%s: a takeover lost the retry: %v", name, why)
+		}
+	}
+	// (d) a `without` answered at `waiting` whose runner died before its answer turn: kept, the asking stage not marked dead
+	s, _ := host(t, "happy")
+	rec, _ := staged(t, s, "live", "launched", 0, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1}, Row{"kind": "waiting", "stage": "free_plan"}, Row{"kind": "unattended", "stage": "free_plan"})
+	testpkg.Ok(claim(s, rec, "running", nil, Row{"choice": "without", "stage": "free_plan"}))(t)
 	id := testpkg.Ok(claim(s, rec, "running", nil, Row{}))(t)
 	if err := runStages(s, rec.ID, id); err != nil {
 		t.Fatal(err)
 	}
-	rs := testpkg.Ok(readRows(s, rec))(t)
-	if why := rs[len(rs)-1]["why"]; why != render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_why_retry", nil) {
-		t.Errorf("a takeover lost the retry: %v", why)
+	if rs := testpkg.Ok(readRows(s, rec))(t); count(rs, "dead") != 0 || count(rs, "stage_start") != 1 {
+		t.Errorf("a takeover lost the without: %v", kinds(rs))
 	}
 }

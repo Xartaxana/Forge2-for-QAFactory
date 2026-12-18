@@ -256,7 +256,7 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, out io.Writer) err
 	}
 	switch {
 	case err != nil:
-	case state == "done" || state == "stopped":
+	case requestEnded(state):
 		_, err = fmt.Fprintln(out, "your words are kept, not acted on; a new request: factory free start --request-file <file>")
 	case state == "dead_end":
 		_, err = fmt.Fprintf(out, "recorded; factory free resume --task %s --choice retry hands it to the relaunched stage\n", rec.ID)

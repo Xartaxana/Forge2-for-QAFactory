@@ -43,17 +43,17 @@ type runner struct {
 	plan        *Plan
 	canResume   bool // the last launch's profile has a resume_argv
 	lastSession string
-	lastReply   string        // the last launch's reply: a profile with no resume_argv hands it back in the answer turn
-	live        bool          // the request's mode is live and nobody said `without`: every brief ends with part_ask
-	cancel      chan struct{} // closed by beats when the claim is lost: the launch in flight is killed (F1)
-	back        bool          // the entry came from `waiting`: the first stage skips its launch and goes to the answer turn
-	answers     []int         // the questions the coming launch or brief delivers (the `answer` field of its stage_start row)
-	words       string        // takeover: the runner's last words, appended to the dead end's why
-	once        string        // the why of a stage that has one launch left (a `retry`, 13.8): its failure is a dead end at once
-	agent       bool          // N4c: `next` drives these same steps, handing each brief to the agent instead of launching it
-	returned    bool          // agent: the stage's one return was already handed back (its pending stage_start row says so)
-	road        string        // agent: `led` or `solo`, the last road row
+	lastReply   string // the last launch's reply: a profile with no resume_argv hands it back in the answer turn
+	live        bool   // the request's mode is live and nobody said `without`: every brief ends with part_ask
+	back        bool   // the entry came from `waiting`: the first stage skips its launch and goes to the answer turn
+	answers     []int  // the questions the coming launch or brief delivers (the `answer` field of its stage_start row)
+	words       string // takeover: the runner's last words, appended to the dead end's why
+	once        string // the why of a stage that has one launch left (a `retry`, 13.8): its failure is a dead end at once
+	agent       bool   // N4c: `next` drives these same steps, handing each brief to the agent instead of launching it
+	returned    bool   // agent: the stage's one return was already handed back (its pending stage_start row says so)
+	road        string // agent: `led` or `solo`, the last road row
 	out         io.Writer
+	cancel      chan struct{} // closed by beats when the claim is lost: the launch in flight is killed (F1)
 }
 
 // errHanded ends a `next` step that wrote a brief for the agent; the runner never meets it.
@@ -201,8 +201,8 @@ func (r *runner) saveOnce() error {
 	if err != nil || lastKind(rs, "saved") >= 0 {
 		return err
 	}
-	if r.claim != "" && !holds(rs, r.claim) { // a stopped request writes no knowledge row, no collect line (F2)
-		return ErrClaimLost
+	if err = mayWrite(rs, r.claim, r.rec.ID); err != nil { // a stopped request writes no knowledge row, no collect line (F2)
+		return err
 	}
 	if err = r.save(); err == nil {
 		err = appendRow(r.s, r.rec, Row{"kind": "saved"}, r.claim)
@@ -226,8 +226,8 @@ func (r *runner) doubtOnce() error {
 	if g >= 0 && lastKind(rs, "doubted") > g {
 		return nil
 	}
-	if r.claim != "" && !holds(rs, r.claim) { // as saveOnce: no collect line after a stop (F2)
-		return ErrClaimLost
+	if err = mayWrite(rs, r.claim, r.rec.ID); err != nil { // as saveOnce: no collect line after a stop (F2)
+		return err
 	}
 	if r.plan == nil {
 		err = r.readPlan()
@@ -263,17 +263,47 @@ func (r *runner) entry(rs []Row, mine Row) (pos, error) {
 	case prev < 0:
 		return pos{}, nil
 	case kindOf(rs[prev]) == "running":
-		// F3: a dead runner's claim over a dead end carried a choice nothing has started yet: keep it, never lose it or launch twice
-		if de := lastKind(rs[:prev], stateKinds...); str(rs[prev]["choice"]) != "" && de >= 0 && kindOf(rs[de]) == "dead_end" && lastKind(rs, "stage_start") < prev {
-			return r.afterDeadEnd(rs, rs[de], rs[prev])
-		}
-		return r.takeover(rs)
+		return r.afterClaim(rs, prev)
 	case kindOf(rs[prev]) == "dead_end":
 		return r.afterDeadEnd(rs, rs[prev], mine)
 	case kindOf(rs[prev]) == "waiting":
 		return r.afterWaiting(rs[prev])
 	}
 	return pos{}, fmt.Errorf("free: the entry after a %q row has no move; nothing was launched", kindOf(rs[prev]))
+}
+
+// carrier is the index of the claim that carries a person's choice: the last `running` row, or the one before it when the runners
+// after it wrote nothing but their claim (a chain of runners dying before launch, F3 (c)); -1 for none.
+func carrier(rs []Row, prev int) int {
+	for j := prev; j >= 0 && kindOf(rs[j]) == "running"; j = lastKind(rs[:j], stateKinds...) {
+		if str(rs[j]["choice"]) != "" {
+			return j
+		}
+	}
+	return -1
+}
+
+// afterClaim is the entry over a dead runner's claim (F3). A claim carrying a choice that nothing has started since is kept, never
+// lost and never launched twice: over a dead end (`retry`, `without`) and over `waiting` (a `without` answered; the answer turn
+// follows). A retry whose own T1 gate row failed goes on to the gate's leftovers with its why (13.8); any other claim is a takeover.
+func (r *runner) afterClaim(rs []Row, prev int) (pos, error) {
+	c := carrier(rs, prev)
+	if c < 0 {
+		return r.takeover(rs)
+	}
+	st, g, before := lastKind(rs, "stage_start"), lastKind(rs, "gate"), lastKind(rs[:c], stateKinds...)
+	switch {
+	case st < c && before >= 0 && kindOf(rs[before]) == "dead_end":
+		return r.afterDeadEnd(rs, rs[before], rs[c])
+	case st < c && before >= 0 && kindOf(rs[before]) == "waiting":
+		return r.afterWaiting(rs[before])
+	case str(rs[c]["choice"]) == "retry" && st < g && g > c && rs[g]["stage"] == rs[c]["stage"]:
+		r.once = "part_why_retry" // only the gate's dead end reads it; a pass of a later stage must keep its relaunch
+		p, err := r.takeover(rs)
+		r.once = ""
+		return p, err
+	}
+	return r.takeover(rs)
 }
 
 // afterWaiting is the `waiting` branch of the entry (13.4, M4): the asking stage's answer turn, never a relaunch and never a death;

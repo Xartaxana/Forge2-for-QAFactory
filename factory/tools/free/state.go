@@ -148,19 +148,30 @@ func holds(rows []Row, claim string) bool {
 	return i >= 0 && kindOf(rows[i]) == "running" && str(rows[i]["claim"]) == claim
 }
 
-// appendRow is the only writer of stages.jsonl besides claim: a non-empty claim must hold (ErrClaimLost, ruling 6, M3), and no
-// writer, claimed or not, appends after `stopped` or `done` (the request has ended); nothing is written on a refusal.
+// requestEnded is the one predicate of an ended request: its state word is `done` or `stopped`.
+func requestEnded(word string) bool { return word == "done" || word == "stopped" }
+
+// mayWrite is the one write check: a non-empty claim must hold (ErrClaimLost, ruling 6, M3), and no writer, claimed or not,
+// writes after `stopped` or `done` (the request has ended). appendRow, saveOnce and doubtOnce call it, so the led and solo
+// roads (claim "") are covered too: a stop landing in a `next` in flight left a knowledge row before appendRow refused (F2).
+func mayWrite(rows []Row, claim, id string) error {
+	if i := lastKind(rows, stateKinds...); claim != "" && !holds(rows, claim) {
+		return ErrClaimLost
+	} else if i >= 0 && requestEnded(kindOf(rows[i])) {
+		return refusal(kindOf(rows[i]), id)
+	}
+	return nil
+}
+
+// appendRow is the only writer of stages.jsonl besides claim; nothing is written on a refusal of mayWrite.
 func appendRow(s local.Store, rec Record, row Row, claim string) error {
 	return s.Locked(rec.lock(), func() error {
 		rows, err := readRows(s, rec)
 		if err != nil {
 			return err
 		}
-		switch i := lastKind(rows, stateKinds...); {
-		case claim != "" && !holds(rows, claim):
-			return ErrClaimLost
-		case claim == "" && i >= 0 && slices.Contains([]string{"stopped", "done"}, kindOf(rows[i])):
-			return refusal(kindOf(rows[i]), rec.ID)
+		if err = mayWrite(rows, claim, rec.ID); err != nil {
+			return err
 		}
 		if claim != "" {
 			row["claim"] = claim
