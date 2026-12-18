@@ -261,15 +261,33 @@ func TestDeadEndsAndEntry(t *testing.T) {
 		t.Error("a launch happened")
 	}
 	s, _ = host(t, "sleep")
-	launches := filepath.Join(s.Package, "data/launches.yaml")
-	b := testpkg.Ok(os.ReadFile(launches))(t)
-	testpkg.Must(t, os.WriteFile(launches, []byte(strings.Replace(string(b), `"stage":"free_plan","tokens":300000,"wall_s":2400`, `"stage":"free_plan","tokens":300000,"wall_s":1`, 1)), 0o600))
+	capped(t, s)
 	rec, id = setup(t, s, "live")
 	if err := runStages(s, rec.ID, id); err != nil {
 		t.Fatal(err)
 	}
 	if rs := testpkg.Ok(readRows(s, rec))(t); !slices.Contains(kinds(rs), "dead") || kindOf(rs[len(rs)-1]) != "dead_end" {
 		t.Errorf("past wall_s: %v", kinds(rs))
+	}
+	if got := testpkg.Ok(journal.Spend(s, rec.ID))(t); got != "unknown (0 of 2 known)" { // t-10444LOQ: two killed launches, none read
+		t.Errorf("Spend past wall_s: %q", got)
+	}
+	// T8 (Q1 a): a launch that ran and returned no result line is written killed, once per launch (stub `die`: two launches)
+	s, _ = host(t, "die")
+	deadScript(t, "free_plan", 2)
+	rec, id = setup(t, s, "live")
+	testpkg.Must(t, runStages(s, rec.ID, id))
+	if got := testpkg.Ok(journal.Spend(s, rec.ID))(t); got != "unknown (0 of 2 known)" {
+		t.Errorf("Spend after two launches with no result: %q", got)
+	}
+	// review 3 F2, spec P2: a reply with no session is counted by its killed event and does not end the runner;
+	// happy's five sessions (T6) with free_plan's now killed:free_plan/0/1, unknown
+	s, _ = host(t, "happy")
+	patched(t, "happy", `"session": "s-plan"`, `"session": ""`)
+	rec, id = setup(t, s, "live")
+	testpkg.Must(t, runStages(s, rec.ID, id))
+	if got := testpkg.Ok(journal.Spend(s, rec.ID))(t); got != "unknown (4 of 5 known)" {
+		t.Errorf("Spend after a reply with no session: %q", got)
 	}
 }
 
@@ -366,6 +384,17 @@ func patched(t *testing.T, mode string, pairs ...string) {
 	f := filepath.Join(t.TempDir(), mode+".json")
 	testpkg.Must(t, os.WriteFile(f, b, 0o600))
 	t.Setenv("FREE_STUB", f)
+}
+
+// capped sets free_plan's wall_s to 1 s in the package's launches.yaml, so a launch that sleeps is killed at its cap.
+func capped(t *testing.T, s local.Store) {
+	t.Helper()
+	f, from := filepath.Join(s.Package, "data/launches.yaml"), `"stage":"free_plan","tokens":300000,"wall_s":2400`
+	b := testpkg.Ok(os.ReadFile(f))(t)
+	if !strings.Contains(string(b), from) {
+		t.Fatalf("launches.yaml has no %s", from)
+	}
+	testpkg.Must(t, os.WriteFile(f, []byte(strings.Replace(string(b), from, `"stage":"free_plan","tokens":300000,"wall_s":1`, 1)), 0o600))
 }
 
 func count(rs []Row, kind string) (n int) {
@@ -785,6 +814,27 @@ func TestTakeoverRelaunchesTheStageInFlight(t *testing.T) {
 	if kindOf(rs[len(rs)-1]) != "done" || count(rs, "running") != 2 || count(rs, "dead") != 1 || launches(t, logFile)[0]["attempt"] != "free_plan/0/2" {
 		t.Errorf("takeover: %v", kinds(rs))
 	}
+	if got := testpkg.Ok(journal.Spend(s, rec.ID))(t); got != "unknown (5 of 6 known)" { // T6, re-review E3: the dead runner's launch is not left out
+		t.Errorf("Spend after a takeover: %q", got)
+	}
+	// T4, re-review E2: the dead runner's launch had its row and no event: its 0.5 is written from the row, not killed (0.5 + happy's 1.3)
+	s, _ = host(t, "happy")
+	rec, _ = staged(t, s, "live", "launched", time.Hour, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1}, Row{"kind": "stage_session", "stage": "free_plan", "group": 0, "session": "s-lost", "cost": "0.5", "duration_s": 2})
+	testpkg.Ok(say(t, s, "run", "--task", rec.ID))(t)
+	settled(t, s, rec)
+	if got := testpkg.Ok(journal.Spend(s, rec.ID))(t); got != "1.8" {
+		t.Errorf("Spend after a takeover over a measured launch: %q", got)
+	}
+	// T5: a refused journal write leaves the launch in flight: no dead row, no launch
+	s, logFile = host(t, "happy")
+	rec, _ = staged(t, s, "live", "launched", time.Hour, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
+	id := testpkg.Ok(claim(s, rec, "running", nil, Row{}))(t)
+	s.Wait = 300 * time.Millisecond
+	var inner error
+	testpkg.Must(t, s.Locked("requests/journal", func() error { inner = runStages(s, rec.ID, id); return nil }))
+	if _, gone := os.Stat(logFile); !errors.Is(inner, local.ErrBusy) || count(testpkg.Ok(readRows(s, rec))(t), "dead") != 0 || gone == nil {
+		t.Errorf("takeover with the journal held: %v", inner)
+	}
 	big := strings.Repeat("x", maxRecord+1) // re-review 2 R1: a file over the bound is named, the way the JSON error names it
 	for mode, end := range map[string]string{"live": "dead_end", "comparison": "stopped"} {
 		s, logFile = host(t, "happy")
@@ -1124,22 +1174,44 @@ func TestStopARunningRunner(t *testing.T) {
 	}
 }
 
+// Expected from: t-10444LOQ, a launch killed on its way resumed (a retry of planbad's return) is its own unknown session, never the
+// resumed one's known id: Spend does not print the number the known session alone would give.
+func TestResumedLaunchKilledLeavesUnknownSpend(t *testing.T) {
+	s, _ := host(t, "planbad")
+	patched(t, "planbad", `"op": "read"`, `"op": "read"}, {"op": "sleep", "ms": 60000, "when": "return"`)
+	capped(t, s)
+	rec, id := setup(t, s, "live")
+	testpkg.Must(t, runStages(s, rec.ID, id))
+	if got := testpkg.Ok(journal.Spend(s, rec.ID))(t); got != "unknown (1 of 3 known)" { // 3: s-plan known, killed:free_plan/0/2, killed:free_plan/0/4 (re-review E4)
+		t.Errorf("Spend after a resumed launch was killed: %q", got)
+	}
+}
+
 // Expected from: spec 20261218 test 6 (L-492LOQ, RULES: every state has a way out): stop ends the request at every state that has not ended, once.
 func TestStopAtEveryState(t *testing.T) {
+	start := Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1}
+	session := func(id, cost string) Row {
+		return Row{"kind": "stage_session", "stage": "free_plan", "group": 0, "session": id, "cost": cost, "duration_s": 2}
+	}
 	for name, c := range map[string]struct {
 		road string
 		old  time.Duration
 		more []Row
+		// the spend line the stop prints (t-10444LOQ): the launch it leaves is counted in the print
+		spend string
 	}{
-		"fresh running": {"launched", 0, nil},
-		"stale running": {"launched", time.Hour, nil},
-		"resumed":       {"led", 0, []Row{{"kind": "resumed", "choice": "retry", "stage": "free_plan"}}},
-		"waiting":       {"launched", 0, []Row{{"kind": "waiting", "stage": "free_plan"}}},
-		"dead end":      {"launched", 0, []Row{{"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "stop"}}}},
+		"fresh running": {"launched", 0, nil, "unknown"},
+		"stale running": {"launched", time.Hour, []Row{start}, "unknown (0 of 1 known)"},
+		"measured":      {"launched", 0, []Row{start, session("s-w", "0.5")}, "0.5"},
+		"refused row":   {"launched", 0, []Row{start, session("unknown", "0.5")}, "unknown (0 of 1 known)"}, // the journal refuses the id: written killed (M14)
+		"gated":         {"launched", 0, []Row{start, session("s-w", "0.5"), {"kind": "gate", "stage": "free_plan", "group": 0}}, "unknown"},
+		"resumed":       {"led", 0, []Row{{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1, "brief": "briefs/1-free_plan.md"}, {"kind": "resumed", "choice": "retry", "stage": "free_plan"}}, "unknown"},
+		"waiting":       {"launched", 0, []Row{{"kind": "waiting", "stage": "free_plan"}}, "unknown"},
+		"dead end":      {"launched", 0, []Row{start, {"kind": "dead", "stage": "free_plan", "group": 0}, {"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "stop"}}}, "unknown"},
 	} {
 		s, _ := host(t, "happy")
 		rec, _ := staged(t, s, "live", c.road, c.old, c.more...)
-		if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || !strings.Contains(out, "state: stopped") {
+		if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || !strings.Contains(out, "state: stopped") || !strings.Contains(out, "spend: "+c.spend+"\n") {
 			t.Errorf("%s: %v\n%s", name, err, out)
 		}
 		before := sum(t, rec, s)
@@ -1153,6 +1225,38 @@ func TestStopAtEveryState(t *testing.T) {
 	testpkg.Must(t, appendRow(s, rec, Row{"kind": "road", "road": "launched"}, ""))
 	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || !strings.Contains(out, "state: stopped") {
 		t.Errorf("no state row: %v\n%s", err, out)
+	}
+	// T2: the journal write is part of the ending: while the journal is held the stop is refused and writes nothing, and the next stop counts the launch
+	s, _ = host(t, "happy")
+	rec, _ = staged(t, s, "live", "launched", time.Hour, start)
+	s.Wait = 300 * time.Millisecond
+	before := sum(t, rec, s)
+	var inner error
+	testpkg.Must(t, s.Locked("requests/journal", func() error {
+		_, inner = say(t, s, "resume", "--task", rec.ID, "--choice", "stop")
+		return nil
+	}))
+	if mid := sum(t, rec, s); !errors.Is(inner, local.ErrBusy) || mid != before { // read before the second stop appends (review 3 F1)
+		t.Fatalf("a stop with the journal held: %v, stages.jsonl changed: %v", inner, mid != before)
+	}
+	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || !strings.Contains(out, "spend: unknown (0 of 1 known)\n") {
+		t.Errorf("the stop after the journal is free: %v\n%s", err, out)
+	}
+}
+
+// Expected from: t-10444LOQ T3 and re-review seam note: call appends its stage_session row before the journal event, so a refused
+// event leaves a row the ending writes the event from: happy's free_plan costs 0.1, the stop prints it, never unknown.
+func TestMeasuredRowBeforeItsEvent(t *testing.T) {
+	s, _ := host(t, "happy")
+	rec, id := setup(t, s, "live")
+	s.Wait = 300 * time.Millisecond
+	var inner error
+	testpkg.Must(t, s.Locked("requests/journal", func() error { inner = runStages(s, rec.ID, id); return nil }))
+	if n := count(testpkg.Ok(readRows(s, rec))(t), "stage_session"); !errors.Is(inner, local.ErrBusy) || n != 1 {
+		t.Fatalf("a launch with the journal held: %v, %d session rows", inner, n)
+	}
+	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || !strings.Contains(out, "spend: 0.1\n") {
+		t.Errorf("the stop after a refused event: %v\n%s", err, out)
 	}
 }
 
