@@ -92,8 +92,8 @@ func TestStartRunsStages(t *testing.T) {
 	if n := slices.Index(kinds(rs), "knowledge_not_written"); n < 0 || n > slices.Index(kinds(rs), "done") || strings.Count(strings.Join(kinds(rs), " "), "knowledge_not_written") != 1 {
 		t.Errorf("save did not run before done: %v", kinds(rs))
 	}
-	if files := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "doubt", "*.json")))(t); len(files) != 1 {
-		t.Errorf("doubt files %v", files)
+	if n := doubtFiles(t, s); n != 1 {
+		t.Errorf("doubt files %d", n)
 	}
 	grant := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "launch-grant.json")))(t)
 	if sum := sha256.Sum256(grant); rs[2]["grant_sha256"] != hex.EncodeToString(sum[:]) || len(rs[2]["grant_tools"].([]any)) != 4 {
@@ -1013,8 +1013,8 @@ func TestGateReturnDeathAndDoubt(t *testing.T) {
 		t.Fatal(err)
 	}
 	rs = testpkg.Ok(readRows(s, rec))(t)
-	if again := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "doubt", "*.json")))(t); len(again) != 1 || count(rs, "doubted") != 1 {
-		t.Errorf("doubt after a takeover: %d files, %v", len(again), kinds(rs))
+	if again := doubtFiles(t, s); again != 1 || count(rs, "doubted") != 1 {
+		t.Errorf("doubt after a takeover: %d files, %v", again, kinds(rs))
 	}
 }
 

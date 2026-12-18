@@ -339,10 +339,10 @@ func runnable(rs []Row, id string, now time.Time, s local.Store, rec Record) err
 
 // refusal is the door of a state nobody continues from: `run` and `next` name the same one.
 func refusal(word, id string) error {
-	switch word {
-	case "dead_end":
+	switch {
+	case word == "dead_end":
 		return fmt.Errorf("free: the request waits for your choice at a dead end; answer it: factory free resume --task %s --choice <retry|without|stop>", id)
-	case "done", "stopped":
+	case requestEnded(word):
 		return fmt.Errorf("free: the request has ended (%s); see factory free status --task %s; a new one: factory free start --request-file <file>", word, id)
 	}
 	return fmt.Errorf("free: the request is %s and cannot be continued here; see factory free status --task %s", word, id)
