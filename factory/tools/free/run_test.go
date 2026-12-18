@@ -280,6 +280,15 @@ func TestDeadEndsAndEntry(t *testing.T) {
 	if got := testpkg.Ok(journal.Spend(s, rec.ID))(t); got != "unknown (0 of 2 known)" {
 		t.Errorf("Spend after two launches with no result: %q", got)
 	}
+	// review 3 F2, spec P2: a reply with no session is counted by its killed event and does not end the runner;
+	// happy's five sessions (T6) with free_plan's now killed:free_plan/0/1, unknown
+	s, _ = host(t, "happy")
+	patched(t, "happy", `"session": "s-plan"`, `"session": ""`)
+	rec, id = setup(t, s, "live")
+	testpkg.Must(t, runStages(s, rec.ID, id))
+	if got := testpkg.Ok(journal.Spend(s, rec.ID))(t); got != "unknown (4 of 5 known)" {
+		t.Errorf("Spend after a reply with no session: %q", got)
+	}
 }
 
 // Expected from: part B N4a tests (empty and > 1 MiB request refused; no confirmed launch -> road led, no running
@@ -1227,8 +1236,11 @@ func TestStopAtEveryState(t *testing.T) {
 		_, inner = say(t, s, "resume", "--task", rec.ID, "--choice", "stop")
 		return nil
 	}))
-	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); !errors.Is(inner, local.ErrBusy) || sum(t, rec, s) == before || err != nil || !strings.Contains(out, "spend: unknown (0 of 1 known)\n") {
-		t.Errorf("a stop with the journal held: %v, then %v\n%s", inner, err, out)
+	if mid := sum(t, rec, s); !errors.Is(inner, local.ErrBusy) || mid != before { // read before the second stop appends (review 3 F1)
+		t.Fatalf("a stop with the journal held: %v, stages.jsonl changed: %v", inner, mid != before)
+	}
+	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || !strings.Contains(out, "spend: unknown (0 of 1 known)\n") {
+		t.Errorf("the stop after the journal is free: %v\n%s", err, out)
 	}
 }
 
