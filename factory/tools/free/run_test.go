@@ -882,8 +882,8 @@ func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	rec, _ := drive(t, s, "live")
 	// R3: the store was empty at the briefs and this request wrote its one row -> no handed line (part C: none for an empty store)
 	added(t, s, "written by this request")
-	testpkg.Must(t, appendRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-1"}, ""))
-	testpkg.Must(t, appendRow(s, rec, Row{"kind": "save_note", "what": "path", "reason": "a gap was unknown"}, ""))
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-1"})) // writeRow: appendRow refuses a row after `done`
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "save_note", "what": "path", "reason": "a gap was unknown"}))
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"answer":"out/answer.md","questions_open":["is the account allowed?"]}`), 0o600))
 	out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t)
 	if !strings.Contains(out, "question open: is the account allowed?") || !strings.Contains(out, "knowledge not written: ") || !strings.Contains(out, "knowledge written: KN-1") || !strings.Contains(out, "not saved (path): a gap was unknown") || !strings.Contains(out, "answer: ") || strings.Contains(out, "knowledge handed") || !strings.Contains(out, "spend: 1.3") {
@@ -908,7 +908,7 @@ func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	patched(t, "happy", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"risks\":`)
 	rec, _ = drive(t, s, "live")
 	added(t, s, "written by this request")
-	testpkg.Must(t, appendRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-2"}, "")) // finding 3: its own saved row was not handed
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-2"})) // finding 3: its own saved row was not handed
 	if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "knowledge handed: 0 of 1 rows; dropped: KN-999\n") {
 		t.Errorf("handed line:\n%s", out)
 	}
@@ -994,4 +994,122 @@ func subagentProfile(t *testing.T) string {
 	}
 	t.Fatal("no shipped host profile has subagents yes")
 	return ""
+}
+
+// takenOver drives mode to its end, cuts the rows after the first gate row that `edit` rewrites (and, with debt, one debt row
+// more), and lets a fresh runner take over (L-498LOQ: the rows a dead runner left at a gate row). It returns the rows after.
+func takenOver(t *testing.T, mode string, debt bool, edit func(Row)) (rows []Row, launched int) {
+	t.Helper()
+	s, logFile := host(t, mode)
+	rec, rs := drive(t, s, "live")
+	g := slices.IndexFunc(rs, func(r Row) bool { return kindOf(r) == "debt" || kindOf(r) == "dead_end" }) - 1 // the gate row before the first leftover row
+	lines := strings.Split(strings.TrimSpace(readText(t, rec)), "\n")
+	if edit != nil {
+		edit(rs[g])
+		lines[g] = string(testpkg.Ok(json.Marshal(rs[g]))(t))
+	}
+	keep := lines[:g+1+btoi(debt)]
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "stages.jsonl"), []byte(strings.Join(keep, "\n")+"\n"), 0o600))
+	before := len(launches(t, logFile))
+	id := testpkg.Ok(claim(s, rec, "running", nil, Row{}))(t)
+	if err := runStages(s, rec.ID, id); err != nil {
+		t.Fatal(err)
+	}
+	return testpkg.Ok(readRows(s, rec))(t)[len(keep):], len(launches(t, logFile)) - before
+}
+
+// A takeover at a gate row does what the gate's own step does: T1 form problems lead to the dead end, no later stage starts;
+// T2-T4 debts are written once, none twice, an unreadable `problems` runs the gate again (L-498LOQ; spec 20261218 tests 1, 2, 9).
+func TestTakeoverAtAFailingGate(t *testing.T) {
+	after, n := takenOver(t, "planbad", false, nil)
+	if last := after[len(after)-1]; kindOf(last) != "dead_end" || last["stage"] != "free_plan" || n != 0 || count(after, "stage_start") != 0 {
+		t.Errorf("T1 takeover: %v launches %d", kinds(after), n)
+	}
+	for name, c := range map[string]struct {
+		debt bool
+		edit func(Row)
+		want int
+	}{
+		"written once":  {false, nil, 1},
+		"not twice":     {true, nil, 0},
+		"problems x":    {false, func(r Row) { r["problems"] = "x" }, 1},
+		"problems gone": {false, func(r Row) { delete(r, "problems") }, 1},
+		"problems []":   {false, func(r Row) { r["problems"] = []string{} }, 0},
+	} {
+		after, _ = takenOver(t, "nowork", c.debt, c.edit)
+		if last := after[len(after)-1]; count(after, "debt") != c.want || kindOf(last) != "done" {
+			t.Errorf("%s: debts %d, rows %v", name, count(after, "debt"), kinds(after))
+		}
+	}
+}
+
+// Expected from: spec 20261218 test 3 and F1 (L-492LOQ): a stop during a launch kills the stage process through Call's kill road; the
+// runner exits with no row after `stopped`.
+func TestStopARunningRunner(t *testing.T) {
+	defer func(h time.Duration) { Heartbeat = h }(Heartbeat)
+	Heartbeat = 50 * time.Millisecond
+	s, logFile := host(t, "sleep")
+	rec, id := setup(t, s, "live")
+	done := make(chan error, 1)
+	go func() { done <- runStages(s, rec.ID, id) }()
+	await(t, s, rec, "stage_start")
+	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || !strings.Contains(out, "state: stopped") {
+		t.Fatalf("stop: %v\n%s", err, out)
+	}
+	select {
+	case err := <-done:
+		rs := testpkg.Ok(readRows(s, rec))(t)
+		if err != nil || kindOf(rs[len(rs)-1]) != "stopped" || len(launches(t, logFile)) != 1 {
+			t.Errorf("the runner after a stop: %v %v", err, kinds(rs))
+		}
+	case <-time.After(10 * time.Second): // the stub sleeps 60 s: only the kill ends it sooner
+		t.Fatal("the stage process outlived the stop")
+	}
+}
+
+// Expected from: spec 20261218 test 6 (L-492LOQ, RULES: every state has a way out): stop ends the request at every state that has not ended, once.
+func TestStopAtEveryState(t *testing.T) {
+	for name, c := range map[string]struct {
+		road string
+		old  time.Duration
+		more []Row
+	}{
+		"fresh running": {"launched", 0, nil},
+		"stale running": {"launched", time.Hour, nil},
+		"resumed":       {"led", 0, []Row{{"kind": "resumed", "choice": "retry", "stage": "free_plan"}}},
+		"waiting":       {"launched", 0, []Row{{"kind": "waiting", "stage": "free_plan"}}},
+		"dead end":      {"launched", 0, []Row{{"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "stop"}}}},
+	} {
+		s, _ := host(t, "happy")
+		rec, _ := staged(t, s, "live", c.road, c.old, c.more...)
+		if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || !strings.Contains(out, "state: stopped") {
+			t.Errorf("%s: %v\n%s", name, err, out)
+		}
+		before := sum(t, rec, s)
+		if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err == nil || !strings.Contains(err.Error(), "has ended (stopped)") || sum(t, rec, s) != before {
+			t.Errorf("%s: a second stop: %v", name, err)
+		}
+	}
+	s, _ := host(t, "happy") // no state row at all: a launched start that died before its claim
+	rec := testpkg.Ok(Open(s, Request{ID: testpkg.Ok(journal.Start(s, "QA-1"))(t).ID, Text: "x"}))(t)
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "start", "mode": "live"}, ""))
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "road", "road": "launched"}, ""))
+	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || !strings.Contains(out, "state: stopped") {
+		t.Errorf("no state row: %v\n%s", err, out)
+	}
+}
+
+// Expected from: spec 20261218 F3: a takeover over a dead runner's retry claim keeps the choice: the one launch a retry gives, its next failure is part_why_retry.
+func TestTakeoverKeepsTheDeadRunnersRetry(t *testing.T) {
+	s, _ := host(t, "planbad")
+	rec, _ := staged(t, s, "live", "launched", 0, Row{"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "stop"}})
+	testpkg.Ok(claim(s, rec, "running", nil, Row{"choice": "retry", "stage": "free_plan"}))(t)
+	id := testpkg.Ok(claim(s, rec, "running", nil, Row{}))(t)
+	if err := runStages(s, rec.ID, id); err != nil {
+		t.Fatal(err)
+	}
+	rs := testpkg.Ok(readRows(s, rec))(t)
+	if why := rs[len(rs)-1]["why"]; why != render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_why_retry", nil) {
+		t.Errorf("a takeover lost the retry: %v", why)
+	}
 }

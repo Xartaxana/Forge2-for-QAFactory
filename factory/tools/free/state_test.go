@@ -175,7 +175,7 @@ func TestBeatsSurviveABusyLock(t *testing.T) {
 	id := testpkg.Ok(claim(s, rec, "running", nil, Row{}))(t)
 	ctx, stop := context.WithCancel(context.Background())
 	done := make(chan struct{})
-	go func() { beats(ctx, s, rec, id); close(done) }()
+	go func() { beats(ctx, s, rec, id, make(chan struct{})); close(done) }()
 	testpkg.Must(t, s.Locked(rec.lock(), func() error { time.Sleep(400 * time.Millisecond); return nil })) // every tick meanwhile is ErrBusy
 	time.Sleep(300 * time.Millisecond)
 	stop()
@@ -255,5 +255,27 @@ func TestEndPrintLeftOnlyWithoutSave(t *testing.T) {
 	testpkg.Must(t, os.WriteFile(save, []byte(`{"answer":"final message","path":[]}`), 0o600))
 	if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); strings.Contains(out, "not done:") || strings.Contains(out, "not looked by") {
 		t.Errorf("save.json present:\n%s", out)
+	}
+}
+
+// Expected from: spec 20261218 tests 4 and 5 (L-492LOQ): a claim holds only while its own `running` row is the last state row;
+// no writer appends after `stopped` or `done`, every other state still takes an unclaimed row.
+func TestClaimEndsAtAnyStateRow(t *testing.T) {
+	s := fixture(t, "")
+	for i, c := range []struct {
+		kind  string
+		after bool // an unclaimed row passes after it
+	}{{"stopped", false}, {"done", false}, {"dead_end", true}, {"waiting", true}, {"resumed", true}} {
+		rec := Record{ID: "t" + string(rune('a'+i)), name: "free/t" + string(rune('a'+i))}
+		a := testpkg.Ok(claim(s, rec, "running", nil, Row{}))(t)
+		testpkg.Must(t, appendRow(s, rec, Row{"kind": "gate"}, a)) // a gate row after the claim leaves it held
+		testpkg.Must(t, writeRow(s, rec, Row{"kind": c.kind, "claim": a}))
+		if err := appendRow(s, rec, Row{"kind": "gate"}, a); !errors.Is(err, ErrClaimLost) {
+			t.Errorf("%s: its own claim after it: %v", c.kind, err)
+		}
+		err := appendRow(s, rec, Row{"kind": "stage_start"}, "")
+		if c.after != (err == nil) || !c.after && !strings.Contains(err.Error(), "has ended") {
+			t.Errorf("%s: an unclaimed row: %v", c.kind, err)
+		}
 	}
 }

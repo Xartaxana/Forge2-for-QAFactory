@@ -45,6 +45,16 @@ func TestSecondStartRefusedWithItsDoor(t *testing.T) {
 	if out, err := say(t, s, "wait", "--task", first.ID, "--cap", "1"); err != nil || !strings.Contains(out, "state: running") {
 		t.Errorf("the wait door: %v\n%s", err, out)
 	}
+	door := "factory free resume --task " + first.ID + " --choice stop" // L-492LOQ: the running refusal names the stop, and it works
+	if _, err := try(t, s, "second"); err == nil || !strings.Contains(err.Error(), door) {
+		t.Errorf("the stop door: %v", err)
+	}
+	if _, err := say(t, s, "resume", "--task", first.ID, "--choice", "stop"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := try(t, s, "second"); err != nil {
+		t.Errorf("after the stop door: %v", err)
+	}
 	s, _ = bare(t, "question", "yes")
 	rec, _ := asking(t, s, false)
 	_, err := try(t, s, "second")

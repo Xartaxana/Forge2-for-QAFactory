@@ -24,6 +24,14 @@ import (
 	"factory/tools/testpkg"
 )
 
+// Every stub launch is this binary again, and a race build sleeps atexit_sleep_ms (1 s by default) before it exits: ~1 s idle per
+// process. Children read GORACE from the environment set here; races are still reported (L-501LOQ, as free's stub_test.go).
+func init() {
+	if !strings.Contains(os.Getenv("GORACE"), "atexit_sleep_ms") {
+		os.Setenv("GORACE", strings.TrimSpace(os.Getenv("GORACE")+" atexit_sleep_ms=0"))
+	}
+}
+
 // TestMain turns this test binary into the stub host when LAUNCH_STUB names a mode.
 func TestMain(m *testing.M) {
 	mode := os.Getenv("LAUNCH_STUB")
@@ -623,4 +631,14 @@ func shippedLaunch(t *testing.T) Launch {
 		t.Fatal(err)
 	}
 	return p.Launch
+}
+
+// A closed cancel channel kills the launch through the cap's own kill road (L-492LOQ F1): the stage process is gone at once.
+func TestCallCancelKillsTheLaunch(t *testing.T) {
+	cancel := make(chan struct{})
+	time.AfterFunc(200*time.Millisecond, func() { close(cancel) })
+	start := time.Now()
+	if _, err := stub(t, "sleep").CallCancel(nil, "", time.Minute, cancel); !errors.Is(err, ErrCancelled) || time.Since(start) > 5*time.Second {
+		t.Errorf("cancel: %v after %v", err, time.Since(start))
+	}
 }

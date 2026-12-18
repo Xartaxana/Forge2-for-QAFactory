@@ -24,7 +24,7 @@ import (
 	"factory/tools/rows"
 )
 
-// ErrClaimLost: the row's claim is no longer the last `running` row's; the runner stops and writes nothing more (M3).
+// ErrClaimLost: the row's claim is no longer the last state row's (a takeover, an answer or a stop wrote one after it); the runner stops and writes nothing more (M3).
 var ErrClaimLost = errors.New("free: the claim was taken over; this runner stops")
 
 // Heartbeat is HEARTBEAT_S; a claim is stale after three of them without a beat. Tests lower it.
@@ -141,18 +141,28 @@ func writeRow(s local.Store, rec Record, row Row) error {
 	return s.Append(rec.name+"/"+rowsFile, append(line, '\n'))
 }
 
-// appendRow is the only writer of stages.jsonl besides claim: a non-empty claim must be the last
-// `running` row's, else ErrClaimLost and nothing is written (ruling 6, M3).
+// holds is the one claim check: the last state row is the claim's own `running` row, so any state row written after it ends the claim
+// (L-492LOQ: a stop, an answer or a takeover; a `dead_end` of its own carries the claim too, so the kind is read as well).
+func holds(rows []Row, claim string) bool {
+	i := lastKind(rows, stateKinds...)
+	return i >= 0 && kindOf(rows[i]) == "running" && str(rows[i]["claim"]) == claim
+}
+
+// appendRow is the only writer of stages.jsonl besides claim: a non-empty claim must hold (ErrClaimLost, ruling 6, M3), and no
+// writer, claimed or not, appends after `stopped` or `done` (the request has ended); nothing is written on a refusal.
 func appendRow(s local.Store, rec Record, row Row, claim string) error {
 	return s.Locked(rec.lock(), func() error {
+		rows, err := readRows(s, rec)
+		if err != nil {
+			return err
+		}
+		switch i := lastKind(rows, stateKinds...); {
+		case claim != "" && !holds(rows, claim):
+			return ErrClaimLost
+		case claim == "" && i >= 0 && slices.Contains([]string{"stopped", "done"}, kindOf(rows[i])):
+			return refusal(kindOf(rows[i]), rec.ID)
+		}
 		if claim != "" {
-			rows, err := readRows(s, rec)
-			if err != nil {
-				return err
-			}
-			if i := lastKind(rows, "running"); i < 0 || str(rows[i]["claim"]) != claim {
-				return ErrClaimLost
-			}
 			row["claim"] = claim
 		}
 		return writeRow(s, rec, row)
@@ -163,7 +173,7 @@ func appendRow(s local.Store, rec Record, row Row, claim string) error {
 func stillAt(i int, id string) func([]Row) error {
 	return func(rs []Row) error {
 		if lastKind(rs, stateKinds...) != i {
-			return fmt.Errorf("free: the dead end or the wait was answered already; see factory free status --task %s", id)
+			return fmt.Errorf("free: the request changed since it was read; see factory free status --task %s", id)
 		}
 		return nil
 	}
@@ -321,7 +331,7 @@ func refusal(word, id string) error {
 	case "dead_end":
 		return fmt.Errorf("free: the request waits for your choice at a dead end; answer it: factory free resume --task %s --choice <retry|without|stop>", id)
 	case "done", "stopped":
-		return fmt.Errorf("free: the request has ended (%s); a new one: factory free start --request-file <file>", word)
+		return fmt.Errorf("free: the request has ended (%s); see factory free status --task %s; a new one: factory free start --request-file <file>", word, id)
 	}
 	return fmt.Errorf("free: the request is %s and cannot be continued here; see factory free status --task %s", word, id)
 }

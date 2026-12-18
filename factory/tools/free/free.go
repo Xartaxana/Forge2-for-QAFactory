@@ -351,9 +351,16 @@ func ledContinue(s local.Store, rec Record, out io.Writer) error {
 // offeredAt are the choices the row the request stands at offers: a dead end's own, a waiting request's `without` and `stop`
 // (A 2: her answer goes through `said`, so `retry` is refused naming it).
 func offeredAt(row Row, choice, id string) ([]string, error) {
-	if kindOf(row) != "waiting" {
+	switch kindOf(row) {
+	case "dead_end":
 		offered, _ := strs(row["choices"])
 		return offered, nil
+	case "waiting":
+	default: // none, running, resumed: only the stop is a way out of a request nobody has asked a question
+		if choice != "stop" {
+			return nil, fmt.Errorf("free: the request is not at a dead end or waiting for an answer; only --choice stop ends it now; see factory free status --task %s", id)
+		}
+		return []string{"stop"}, nil
 	}
 	if choice == "retry" {
 		return nil, fmt.Errorf("free: a waiting request is answered, not retried: factory free said --task %s --question <n>", id)
@@ -361,7 +368,8 @@ func offeredAt(row Row, choice, id string) ([]string, error) {
 	return []string{"without", "stop"}, nil
 }
 
-// resume answers a dead end or a waiting request (Q10, B-1, 13.5; `waiting`: without | stop): the choice must be one the row offered. `stop` ends the request; on road
+// resume answers a dead end or a waiting request (Q10, B-1, 13.5; `waiting`: without | stop): the choice must be one the row offered. `stop` ends the request at
+// any state that has not ended (L-492LOQ: also while it runs); on road
 // `launched` `retry` and `without` claim and spawn (`without` on a save_form stage ends it); on `led` or `solo` they append
 // `resumed` in the one check-and-append, and `next` goes on; on a road nobody leads `retry` and `without` are refused naming
 // status, and `stop`, which reads no road, still ends the request (re-review R7: every state has a way out).
@@ -374,12 +382,15 @@ func resume(s local.Store, a map[string]string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	i := lastKind(rs, stateKinds...)
-	if i < 0 || kindOf(rs[i]) != "dead_end" && kindOf(rs[i]) != "waiting" {
-		return fmt.Errorf("free: the request is not at a dead end or waiting for an answer; see factory free status --task %s", rec.ID)
+	i, row := lastKind(rs, stateKinds...), Row{}
+	if i >= 0 {
+		row = rs[i]
+	}
+	if word := kindOf(row); word == "done" || word == "stopped" {
+		return refusal(word, rec.ID)
 	}
 	choice := a["choice"]
-	offered, err := offeredAt(rs[i], choice, rec.ID)
+	offered, err := offeredAt(row, choice, rec.ID)
 	if err != nil {
 		return err
 	}
@@ -401,7 +412,11 @@ func unattendedFirst(waiting bool, choice, road, stage string) []Row {
 // answerAt carries out the choice the state row i offered: resume's second half, a helper so resume stays under the
 // function bound (t-10393LOQ).
 func answerAt(s local.Store, rec Record, rs []Row, i int, choice string, out io.Writer) (err error) {
-	stage, waiting := str(rs[i]["stage"]), kindOf(rs[i]) == "waiting"
+	row := Row{}
+	if i >= 0 {
+		row = rs[i]
+	}
+	stage, waiting := str(row["stage"]), kindOf(row) == "waiting"
 	again := stillAt(i, rec.ID)
 	fields, road := Row{"choice": choice, "stage": stage}, lastRoad(rs)
 	before := unattendedFirst(waiting, choice, road, stage)
@@ -427,6 +442,9 @@ func answerAt(s local.Store, rec Record, rs []Row, i int, choice string, out io.
 	end, kind := Row{"debts": len(kindRows(rs, "debt"))}, "done"
 	if choice == "stop" {
 		end, kind = Row{"stage": stage, "why": "the person chose to stop"}, "stopped"
+		if kindOf(row) != "dead_end" && !waiting {
+			end = Row{"why": "the person stopped it while it ran; the stage in flight is stopped and nothing after it is gated or written"}
+		}
 	}
 	// the one check-and-append: a retry answered at the same instant claimed `running`, and this ending then refuses (finding 2)
 	if _, err = claim(s, rec, kind, again, end); err != nil {
