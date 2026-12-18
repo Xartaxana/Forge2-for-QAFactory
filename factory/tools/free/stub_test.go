@@ -29,6 +29,15 @@ func init() {
 	hostadapter.GrantText = func(string) (string, error) { return "(a) grant: the stages run with these tools: %(tools)s.\n", nil }
 }
 
+// Every stub launch and every spawned runner is this binary again, and a race build sleeps atexit_sleep_ms (1 s by default)
+// before it exits so that late reports can print: ~1 s idle per process, 595 s of the package's race run (L-501LOQ, measured:
+// TestStartRunsStages 13.9 s -> under 1 s). Children read GORACE from the environment set here; races are still reported.
+func init() {
+	if !strings.Contains(os.Getenv("GORACE"), "atexit_sleep_ms") {
+		os.Setenv("GORACE", strings.TrimSpace(os.Getenv("GORACE")+" atexit_sleep_ms=0"))
+	}
+}
+
 // TestMain turns this test binary into the runner (FREE_AS_RUNNER, `free run ...`) or the stub host
 // (FREE_STUB=<script>, any other call): a script is {"stages": {<stage id>: [steps]}} of read, sleep, write,
 // copy, result, run (only factory free ask), env and exit steps; each launch is logged to FREE_STUB_LOG.
