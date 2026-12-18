@@ -659,3 +659,9 @@
 {"ts": "2026-12-18T12:57:09Z", "task": "t-10440LOQ", "event": "dispatch", "by": "lead", "note": "role:builder handle:a1e4a946da837159f node: L-498LOQ"}
 {"ts": "2026-12-18T13:05:52Z", "task": "t-10434LOQ", "event": "defect_found", "by": "lead", "note": "ci: go-errcheck red, stub_test.go init os.Setenv error unchecked; fixed by the Lead with Must"}
 {"ts": "2026-12-18T13:05:52Z", "task": "t-10434LOQ", "event": "dispatch_skipped", "by": "lead", "note": "builder: one-line errcheck fix blocking CI red on the branch; first such self-executed move this session"}
+{"ts": "2026-12-18T13:06:03Z", "task": "t-10440LOQ", "event": "return", "by": "lead", "note": "builder a8506037: items done; tests owed: rows 7, 8, F2, F6 rows, end-rule row; production +149 vs 80; launch_test init likely errcheck red"}
+{"ts": "2026-12-18T13:06:04Z", "task": "t-10441LOQ", "event": "prepare", "by": "lead", "note": "prepared: critic t-10441LOQ", "issued": true, "role": "critic", "owns": ["forge/specs/reviews/20261218-t-runner-ways-out-code-review.md (new)"], "dod": "`one review file with verdict lines and a trail of files, traced scenarios and runs`"}
+{"ts": "2026-12-18T13:06:16Z", "task": "t-10441LOQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a500c12c90a652959 node: code reviewed:a8506037"}
+{"ts": "2026-12-18T13:13:32Z", "task": "t-10441LOQ", "event": "return", "by": "lead", "note": "code review blocker: 6 fixes (errcheck init, savers on led/solo, entry F3 b-d, F6 rows, duplication, gofmt churn); 3 non-blocking"}
+{"ts": "2026-12-18T13:13:32Z", "task": "t-10441LOQ", "event": "accept", "by": "lead", "note": "basis: lead; review read whole, trail with probes P1-P3 and runs"}
+{"ts": "2026-12-18T13:13:32Z", "task": "t-10440LOQ", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 1; code review t-10441LOQ blocker, fixes 1-8 to a fresh worker on the same branch", "cause": "capability"}
