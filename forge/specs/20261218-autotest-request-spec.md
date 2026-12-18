@@ -73,3 +73,42 @@ Not tuned to the measured project: the text names no product, screen or defect. 
   - c1, c3, c5 and w7 expect true;
   - one mixed request ("test feature X and cover it with autotests") expects true.
   - Cost is about 1 USD. Results go to the notes of `measure/runs/20261218-whole-scope/`.
+
+## 6. Revision r2 (plan review t-10430LOQ, `forge/specs/reviews/20261218-t-autotest-request-plan-review.md`)
+
+This section overrides sections 2, 4 and 5 where they differ.
+
+- **F3, total meaning.** The free_plan field line becomes:
+  `"tests_product": <true or false: true when the request asks to test or check how a product behaves, otherwise false; a request only to write or fix automated tests is false, even though those tests run the product>,`
+- **F1, tie sentence.** In free_plan, the words "A request that asks to test or check a product (`tests_product` true) always has the page" become "A plan that answers `tests_product` true always has the page". The rest of that sentence is byte-equal.
+- **F6, T1 message.** The message in gates.go reads the same as the field's meaning:
+  "`tests_product` must be true or false: true when the request asks to test or check how a product behaves, otherwise false; a request only to write or fix automated tests is false"
+  gates_test.go pins only the prefix "`tests_product` must be true or false", and that prefix stays.
+- **F4, siblings that change.**
+  - The comments in gates.go that say "the request tests a product" become "the planner's `tests_product` answer (meaning in free_plan)".
+  - factory/tools/rows/free_stages.go: its comment and its returned message say "when the request tests a product". Both become "when the plan answers `tests_product` true". Any test that pins that message follows the same change.
+  - forge/mechanisms.json, row factory/data/free-stages.yaml: the phrase "when the request tests a product" becomes "when the plan answers tests_product true".
+  - forge/mechanisms.json, row gate:T1: its closing clause is narrowed so that it reads as covering product-test requests only, not autotest requests. This is a short edit.
+  - forge/calibration.md K18:
+    - Column 3 narrows "testing request" to "a request to test or check how a product behaves".
+    - The detector counts `false` plans whose request asks to test or check how a product behaves. A request only to write or fix automated tests is rightly false (card L-502LOQ).
+  - These are not siblings and need no edit, as checked by the critic: craft-pages.yaml, register-claude-code.golden, gate-rules.yaml T1, the stub plans, and history specs and reviews.
+- **F5, golden.json has no regeneration road.** The builder edits the three free_plan `want` strings by the same two substring replacements as the YAML. The new texts hold no quote, backslash or `%`. The comment in factory/tools/rows/brief_test.go that names the source of the expected value gains "and L-502LOQ's edit (spec 20261218-autotest-request)".
+- **F2, byte check in place of the diff check.** A short python check, run by the builder and quoted in the hand-back, must show both of these:
+  - the old free_plan text, with exactly the two substring replacements above (field meaning and tie sentence), equals the new free_plan text;
+  - the same holds for each of the three golden `want` strings.
+- **Owns (r2):**
+  - factory/data/assignments.yaml
+  - factory/tools/free/gates.go
+  - factory/tools/rows/free_stages.go
+  - factory/tools/rows/free_stages_test.go, only if it pins the message
+  - factory/tools/rows/testdata/briefs/golden.json
+  - factory/tools/rows/brief_test.go
+  - forge/mechanisms.json
+  - forge/calibration.md
+- **F7, check set.**
+  - bugtest1's full text: "Write an automated test for this bug: an older password reset link still resets the password after a newer link was requested. The test goes into this repository with the other tests." Expected false.
+  - c2 (set.json; the earlier note called it c2b): expected false.
+  - c6 (set.json, choosing which regression tests to run): expected false by the total meaning.
+  - c1, c3, c5 and w7: expected true.
+  - The mixed request "Test the book search and cover what you find with automated tests in this repository.": expected true.
