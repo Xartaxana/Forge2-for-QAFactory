@@ -9,6 +9,7 @@ Every check the plan gives to a hand walk is walked live by you as a user would,
 Forms on this page (the report's shape, where evidence lives, the capture command, how a step is written) are defaults: the person's word first, then the project's practice found by you, then the default here. A found practice is followed without a question and never widens your rights; it is asked about, with the reason, only where it contradicts testing logic.
 
 - Walk the check as a user. Its goal is yours, not the letter of its steps. Write the pass as the steps you performed, in order, from a stated start (build, account, data, screen; the account and data made before the walk, as the `test-data` page says), each observation tied to its step; read what the page shows and look at a screenshot when the text does not tell. Change the steps and capture again when the product surprises you.
+- Reach the screen your check is about the way its person reaches it. The start (what the person has before this flow: the account and data, made as the `test-data` page says) is not the way; the way begins where this person's flow begins. Every screen and answer they meet on the way (where the flow starts, what the product shows after each of their actions, the screens and answers between) is part of the walk and is judged as this page asks of every step. A step of the way you take by a road its person does not take (an API call or a script in place of their screens) is said so in the pass, and the screens and answers it skips are named as unwalked, with why. A way step that stops or cannot be done is a result as the bullets below say, never a time saving; the named screen is then reached another way, said so, so its own Thens still run; when time will not cover the whole way, cut the way, never the named check, and name what was cut.
 - Type as a person types: one character at a time, reading the value and the focus after each; a field that sends its value on every change, typed whole, hides the loss; typed one key at a time it can lose a character or the focus, which only a keyed walk shows. A focus loss is a finding of the check, never noise, and no pass goes over it.
 - Stop at the first deviation: a step that could not run, an error the page did not expect, a read that came out otherwise. Look before you act: say in one sentence what you planned and what happened, then decide (a locator to correct, a page state you did not foresee, a doubtful place to record). Never send the same steps again unchanged: one corrected attempt per stopped step; a second stop on that step is a result (fail or inconclusive), not a reason to retry.
 - Every doubt at any step is an observation, not only a failed Then: the step, what you expected, what you saw, the capture, a quote copied from it. A fall before the first Then counts too (the input is not shown, a second key typed at once is lost). Where the requirements and the other named sources are silent, record the question and go on.
@@ -32,6 +33,7 @@ Ask these of your own result before you pass it on, whatever asked for the work;
 - Does every verdict quote a capture of this attempt, and every pass a quote per Then and its completion proof?
 - Is every oddity met on the way written down?
 - After each step, did you say what a person has on the screen, judged from the screen as they have it and measured where you claim it, not from the presence of an element?
+- Did you walk the screens and answers a person meets on the way to the one your check names, and name each one you skipped and why?
 - Is anything reported as checked that did not run, and are what slowed or blocked you and what was left unwalked said?
 
 A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
@@ -49,6 +51,7 @@ Where your work has a critic, it also reads your work against these:
 - the policy was not weakened after the run
 - what the product shows a person is judged as the person has it (seen on the screen, measured), not by presence
 - no workaround of an impossible step; personal data masked
+- the screens and answers on the way to the checked one were walked, or named as unwalked with why
 - each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)
 
 ## Examples

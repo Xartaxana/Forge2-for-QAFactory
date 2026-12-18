@@ -19,7 +19,7 @@ Forms named here (the parts of a case, their order and names, the title, the fil
 
 ### The start and the preconditions
 
-- The start is a state, never a step: the build, the account, the data and the screen, as the `manual-pass` page states the start of a walk. Why: "sign in as a member" as step 1 hides what must hold before anything is done, and setup reads as the behaviour under check.
+- The start is a state, never a step: the build, the account, the data and the screen, the screen where its person's way to the checked screen begins, as the `manual-pass` page states the start of a walk. Why: "sign in as a member" as step 1 hides what must hold before anything is done, and setup reads as the behaviour under check.
 - Each precondition names its giver, as the `check-selection` page says; what the case needs of the stand and its data, and who provides each, as the `stand` page says. Why: a precondition nobody gives is a case nobody can start.
 - Each case runs alone from its own start, in any order: what another case would leave behind becomes this case's start, built by this case; an order that cannot be avoided is named in both cases. Why: a case that needs another first cannot be rerun alone, and its failure is blamed on the wrong case.
 
