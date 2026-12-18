@@ -31,7 +31,11 @@ func init() {
 
 // Every stub launch and every spawned runner is this binary again: 595 s of the package's race run were their exit sleeps
 // (L-501LOQ, measured: TestStartRunsStages 13.9 s -> under 1 s).
-func init() { testpkg.QuietRaceExit() }
+func init() {
+	if !strings.Contains(os.Getenv("GORACE"), "atexit_sleep_ms") {
+		testpkg.Must(testpkg.Panics, os.Setenv("GORACE", strings.TrimSpace(os.Getenv("GORACE")+" atexit_sleep_ms=0")))
+	}
+}
 
 // TestMain turns this test binary into the runner (FREE_AS_RUNNER, `free run ...`) or the stub host
 // (FREE_STUB=<script>, any other call): a script is {"stages": {<stage id>: [steps]}} of read, sleep, write,

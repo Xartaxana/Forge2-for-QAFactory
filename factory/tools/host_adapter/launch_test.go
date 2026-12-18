@@ -25,7 +25,11 @@ import (
 )
 
 // Every stub launch is this binary again (L-501LOQ, as free's stub_test.go).
-func init() { testpkg.QuietRaceExit() }
+func init() {
+	if !strings.Contains(os.Getenv("GORACE"), "atexit_sleep_ms") {
+		testpkg.Must(testpkg.Panics, os.Setenv("GORACE", strings.TrimSpace(os.Getenv("GORACE")+" atexit_sleep_ms=0")))
+	}
+}
 
 // TestMain turns this test binary into the stub host when LAUNCH_STUB names a mode.
 func TestMain(m *testing.M) {

@@ -4,18 +4,8 @@ package testpkg
 
 import (
 	"fmt"
-	"os"
-	"strings"
 	"testing"
 )
-
-// QuietRaceExit is the init of a test binary that spawns itself: a race build sleeps atexit_sleep_ms (1 s by default) before each process
-// exits, ~1 s idle per stub launch (L-501LOQ). Children read GORACE from the environment set here; races are still reported.
-func QuietRaceExit() {
-	if !strings.Contains(os.Getenv("GORACE"), "atexit_sleep_ms") {
-		Must(Panics, os.Setenv("GORACE", strings.TrimSpace(os.Getenv("GORACE")+" atexit_sleep_ms=0")))
-	}
-}
 
 // Must ends the test on an error a fixture step returned: errcheck -blank refused the `_` that let a failed
 // fixture write pass as a green test (L-489LOQ), and one helper family serves every package (review F4).
