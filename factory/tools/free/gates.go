@@ -47,7 +47,7 @@ type Plan struct {
 	ExecutorPages         []string
 	Knowledge             []string
 	KnowledgeOK           bool
-	// TestsProduct is the planner's answer whether the request tests a product; OK is false when the field is absent, null or not a boolean.
+	// TestsProduct is the planner's `tests_product` answer (meaning in free_plan); OK is false when the field is absent, null or not a boolean.
 	TestsProduct, TestsProductOK bool
 	// Targets is the request's scope in this product (W-631LOQ); TargetsSet is false when the field is absent or null: a
 	// plan written before the list existed.
@@ -256,7 +256,7 @@ func doubtProblems(d *Doubt, routes []string) (out []string) {
 	return out
 }
 
-// testingProblems are (19)-(21): the planner's answer whether the request tests a product, and on true and a route with checkers
+// testingProblems are (19)-(21): the planner's `tests_product` answer (meaning in free_plan), and on true and a route with checkers
 // the table's test page with the executor and in a checker group (W-630LOQ); the answer's meaning is the planner's (W-598LOQ).
 // Two groups are (14).
 func testingProblems(p Plan, page string, grouped bool) []string {
@@ -264,7 +264,7 @@ func testingProblems(p Plan, page string, grouped bool) []string {
 	case !grouped:
 		return nil
 	case !p.TestsProductOK:
-		return []string{"`tests_product` must be true or false: does the request ask to test or check a product"}
+		return []string{"`tests_product` must be true or false: true when the request asks to test or check how a product behaves, otherwise false; a request only to write or fix automated tests is false"}
 	case !p.TestsProduct:
 		return nil
 	}
