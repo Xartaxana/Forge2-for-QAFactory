@@ -359,3 +359,14 @@ Grep over dispatch.py::READER_ROOTS (`forge/ factory/ .claude/ measure/tools/ .g
 - Q4: (a). leadOn unchanged (E21).
 - The estimate of about 71 nonblank production lines is accepted for the plan critic to judge; the brief's 30 was the Lead's guess before the windows were known.
 - The ending's journal write inside the claim's pre is a gate change (an existing function in a more consequential role): it goes to a critic as a plan before any code.
+
+## 15. Plan review t-10449LOQ (fit_with_fixes, 0 blocking): the Lead's fixes, binding on the code round
+
+Review: forge/specs/reviews/20261218-t-killed-spend-plan-review.md.
+
+- P1: add the T1 case `refused row`: stage_start free_plan/0/1 + stage_session {free_plan, 0, session "unknown", cost "0.5", duration_s 2} -> `spend: unknown (0 of 1 known)` (Expected from: journal safeSession refuses "unknown"; the fallback writes `killed:free_plan/0/1`). M14 (`return err` for any non-nil sessionEvent error) joins the hand-back probes.
+- P2: call skips `sessionEvent` when `res.Session == ""` (one line; the killed event of Q1 (a) already counts that launch), so a reply with no session no longer ends the runner on an input error. E24 (new): the stage_session row now precedes the journal's input checks; its cost is already bounded by launch.go (decimal or `unknown`), its session is the host's own id, the same value the runner keeps for resume; a value the journal refuses still reaches Spend as unknown through writeOwed's fallback (E13). Accepted.
+- P3: E9 gains its cost and door: while the journal lock is held (a crashed holder's lock is never broken), every stop is refused with ErrBusy, whose text names the lock file and its deletion; the launch meanwhile runs at most to its wall cap, one launch of unplanned spend, the direction RULES Refusals and doors allows over a false number. E22 covers every runner row write, not only beats: a row write that expires at s.Wait while the ending holds the rows lock returns ErrBusy, the runner exits, the stale claim goes to a takeover, and owed writes `killed:` (unknown-safe).
+- P4: the frame spec is forge/specs/20261125-forge2-light-factory-spec.md, section 1. Section 1 above and the commit name AR-25 (every stage state has a move), AR-27 and AR-28 (an unknown never passes).
+- P5: section 12 lines: `base b510ad24 is behind origin/main: no overlap in free, journal or local`; `ask.go::consumed -- unchanged: the stage_session row still means the launch returned`; numeric Spend pins run_test.go (happy and cost worlds) -- unchanged, no Q1 path reaches them.
+- P6: T1 `gated` is built as stage_start + stage_session {s-w, 0.5} + gate (a shape factory writers produce). The gate settles the launch, nothing is written, and the staged world has no journal event, so the stop prints `spend: unknown`. Under M5 (gate dropped from the closing kinds) the session row becomes the close, its event is written, and the print reads `spend: 0.5`: red.

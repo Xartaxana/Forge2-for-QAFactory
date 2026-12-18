@@ -708,3 +708,7 @@
 {"ts": "2026-12-18T14:08:04Z", "task": "t-10448LOQ", "event": "dispatch", "by": "lead", "note": "role:designer handle:a38f276696d47b3ee node: L-503LOQ"}
 {"ts": "2026-12-18T14:24:38Z", "task": "t-10448LOQ", "event": "return", "by": "lead", "note": "designer spec forge/specs/20261218-killed-spend-spec.md: owed predicate, row-first in call, ending event in the claim's pre; forks Q1-Q4 ruled (a) by the Lead; estimate 71"}
 {"ts": "2026-12-18T14:24:38Z", "task": "t-10449LOQ", "event": "prepare", "by": "lead", "note": "prepared: critic t-10449LOQ", "issued": true, "role": "critic", "dod": "`verdict file with verdict lines per spec section and a Trail`"}
+{"ts": "2026-12-18T14:24:50Z", "task": "t-10449LOQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a9777720afe68ec6a node: L-503LOQ reviewed:567a5eac"}
+{"ts": "2026-12-18T14:35:21Z", "task": "t-10449LOQ", "event": "return", "by": "lead", "note": "plan critic reviewed:567a5eac verdict fit_with_fixes, 0 blocking, P1-P6"}
+{"ts": "2026-12-18T14:35:21Z", "task": "t-10449LOQ", "event": "accept", "by": "lead", "note": "basis: lead; verdict lines per spec section, Trail with mutant traces M1-M12; P1-P6 applied by the Lead in spec section 15"}
+{"ts": "2026-12-18T14:35:21Z", "task": "t-10448LOQ", "event": "accept", "by": "lead", "note": "basis: critic; plan review t-10449LOQ fit_with_fixes, fixes P1-P6 applied in spec section 15; forks Q1-Q4 ruled (a)"}
