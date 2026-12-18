@@ -23,8 +23,8 @@ Manifest lines: `designer: forge/specs/20261218-runner-ways-out-spec.md` (once a
 
 | id | invariant | where kept | change check (DoD) |
 |---|---|---|---|
-| I1 | (L-498) After a gate row, no stage starts before that gate's leftovers are handled by its exit kind. T1 form problems lead to a dead end, which is the person's choice. Any other leftover becomes a recorded row. The takeover never gives a second return. | `run.go::overGate`, `left`; `next.go::leadOn` | tests 1, 2, 9, 10 |
-| I2 | (L-492) A claimed writer writes only while the last state row is its own `running` row. No writer appends after `stopped` or `done`. | `state.go::holds`, `appendRow`; `run.go::runStages` | tests 4, 5, 7 |
+| I1 | (L-498LOQ) After a gate row, no stage starts before that gate's leftovers are handled by its exit kind. T1 form problems lead to a dead end, which is the person's choice. Any other leftover becomes a recorded row. The takeover never gives a second return. | `run.go::overGate`, `left`; `next.go::leadOn` | tests 1, 2, 9, 10 |
+| I2 | (L-492LOQ) A claimed writer writes only while the last state row is its own `running` row. No writer appends after `stopped` or `done`. | `state.go::holds`, `appendRow`; `run.go::runStages` | tests 4, 5, 7 |
 | I3 | RULES Identity and evidence: every state has a sanctioned way out. Today `running` and "no state row" have none: `run` takes over only a stale launched runner, and a launched start that died before its claim stays stuck. After the change, `resume --choice stop` exits from every state that has not ended. | `free.go::resume`, `offeredAt`, `answerAt` | test 6 (every state) |
 | I4 | RULES Refusals and doors: a refusal names a door the refused party can use, and a test opens every door. | entry.go refusal; resume refusals | tests 3, 6, 11 |
 | I5 | RULES Continuity: a gate never passes on an unknown. An unreadable `problems` field runs the gate again. | `overGate` | test 9 |
@@ -55,8 +55,8 @@ axis 1: none -- no project language or command is read. axes 2, 3, 4, 5, 6, 7: n
 
 ### 1.6 Direction of error
 
-- L-498 (`afterGate` was advice on where to go next; `overGate` now gates). Permissible errors: an extra dead end, where the person is asked again, and a gate run a second time on files that did not change. Forbidden: a stage after a failing T1 gate starting with no person's choice, and a debt lost or written twice. A T1 sentence that the recomputed knowledge leftovers no longer explain (for example, the store changed after the gate row) counts as a form problem and leads to a dead end.
-- L-492 (the claim check becomes stricter, so the runner stops more often). Permissible: a runner stopped that could have gone on. `run` takes over again once it is stale, if the state allows. Forbidden: a runner or a `next` writing after a stop, or a `done`/`waiting`/`dead_end` appearing after `stopped`.
+- L-498LOQ (`afterGate` was advice on where to go next; `overGate` now gates). Permissible errors: an extra dead end, where the person is asked again, and a gate run a second time on files that did not change. Forbidden: a stage after a failing T1 gate starting with no person's choice, and a debt lost or written twice. A T1 sentence that the recomputed knowledge leftovers no longer explain (for example, the store changed after the gate row) counts as a form problem and leads to a dead end.
+- L-492LOQ (the claim check becomes stricter, so the runner stops more often). Permissible: a runner stopped that could have gone on. `run` takes over again once it is stale, if the state allows. Forbidden: a runner or a `next` writing after a stop, or a `done`/`waiting`/`dead_end` appearing after `stopped`.
 - The stop races a state change. Permissible: the stop is refused (`stillAt`) with the status door, and the person stops again from the new state. Forbidden: a `stopped` row written over a state the person did not see.
 - Adversarial inputs: a state row that carries the runner's own claim (its own `dead_end`; `appendRow` stamps `claim` on every claimed row, so `holds` must check the kind as well as the claim); a `running` row of another claim; a state row with no claim; a beat after `done`; `problems` absent, `null`, `"x"`, `[1]` or `[]`; duplicate problem texts; more `debt` rows after the gate than problems; a gate row whose stage is not in the table; `--choice retry` on `running`; a stop twice; a stop with no state row; a rows file over its bound.
 
@@ -130,7 +130,7 @@ Reused parts: `claim` with `stillAt` (the one check-and-append), `view` (the one
 
 ### Test rows (strongest first; the builder writes top-down until the test lines reach the code lines)
 
-1. **Reproduction, L-498, first, red on 9133a519.** `TestTakeoverAtAFailingGate` (run_test.go). `host(t, "planbad")`, `drive(t, s, "live")`: the rows end `gate` (free_plan, problems non-empty), `dead_end`. Keep the lines up to and including the last `gate` row (the `keep` pattern of TestGateReturnDeathAndDoubt), take the launch count, `claim(running)`, `runStages`. Want: nil error; last row `dead_end` with stage `free_plan`; no `stage_start` of `free_execute`; launch count unchanged. Today: a T2 launch or a plan-read error.
+1. **Reproduction, L-498LOQ, first, red on 9133a519.** `TestTakeoverAtAFailingGate` (run_test.go). `host(t, "planbad")`, `drive(t, s, "live")`: the rows end `gate` (free_plan, problems non-empty), `dead_end`. Keep the lines up to and including the last `gate` row (the `keep` pattern of TestGateReturnDeathAndDoubt), take the launch count, `claim(running)`, `runStages`. Want: nil error; last row `dead_end` with stage `free_plan`; no `stage_start` of `free_execute`; launch count unchanged. Today: a T2 launch or a plan-read error.
 2. Same test, T2. `hostOf(t, "nowork", false)`, drive -> `done` with 1 debt; note its `problem`. (a) Keep the rows through the `free_execute` gate row and drop the debt row, then take over. Want: exactly 1 `debt` with the same `problem`, last row `done`. Today: 0 debts. (b) Keep the debt row too. Want: still exactly 1.
 3. `TestStopARunningRunner` (run_test.go). `host(t, "sleep")` with free_plan's `wall_s` patched to 2 (the TestDeadEndsAndEntry pattern); `setup`; `runStages` in a goroutine; `await` `stage_start`; `say resume --task <id> --choice stop`. Want: nil error, output has `state: stopped` and the why's "ends by itself"; the runner returns nil; the last row is `stopped`, with no row after it; 1 launch.
 4. `TestClaimsAndRows` (state_test.go), new rows. After claim `a`, `writeRow` each of `stopped`, `done`, `dead_end` carrying `"claim": a`, `waiting`, `resumed` (one record each). Want: `appendRow(gate, a)` -> `ErrClaimLost`. After claim `a` plus `gate`, `debt`, `beat` rows: `appendRow(gate, a)` passes. `appendRow(stage_start, "")` after `stopped` and after `done` -> error containing "has ended", rows unchanged. After `dead_end` and after `waiting` -> passes.
@@ -184,8 +184,8 @@ Writers found by Grep `appendRow\(|claim\(|writeRow\(` over factory/tools/free (
 | 11 | run.go `doubtOnce` (doubted) | runner's | claim rule |
 | 12 | run.go `takeover` (dead) | runner's | claim rule; unchanged path |
 | 13 | run.go `gate` (gate) | runner's or "" | claim rule; tail moved to `left` |
-| 14 | run.go `left` (debt; formerly in `gate`) | runner's or "" | L-498: written also by `overGate`, never twice |
-| 15 | run.go `planLeft` (knowledge_dropped) | runner's or "" | L-498: skips those written |
+| 14 | run.go `left` (debt; formerly in `gate`) | runner's or "" | L-498LOQ: written also by `overGate`, never twice |
+| 15 | run.go `planLeft` (knowledge_dropped) | runner's or "" | L-498LOQ: skips those written |
 | 16 | run.go `led` (road) | runner's | claim rule |
 | 17 | run.go `call` (stage_start) | runner's | claim rule: no launch after a stop |
 | 18 | run.go `call` (stage_session) | runner's | claim rule; the journal spend before it is kept (true spend) |
@@ -199,7 +199,7 @@ Writers found by Grep `appendRow\(|claim\(|writeRow\(` over factory/tools/free (
 | 26 | free.go `run` -> `claim(running)` | pre: `runnable` | unchanged; `runnable` refuses `stopped` |
 | 27 | free.go `answerAt` -> `claim(resumed)` | `stillAt` | unchanged |
 | 28 | free.go `answerAt` -> `claim(running)` | `stillAt` | unchanged |
-| 29 | free.go `answerAt` -> `claim(stopped/done)` | `stillAt` | L-492: now also from no state, `running` and `resumed` (stop only) |
+| 29 | free.go `answerAt` -> `claim(stopped/done)` | `stillAt` | L-492LOQ: now also from no state, `running` and `resumed` (stop only) |
 | 30 | ask.go `endWaiting` -> `claim(resumed)` | `stillAt` | message text only |
 | 31 | state.go `appendRow` -> `writeRow` | -- | carries both rules |
 | 32 | state.go `claim` -> `writeRow` | -- | unchanged: `pre` decides; writes no claimed row after an end because every `pre` refuses there (`runnable`, `stillAt`, "already has a state") |
