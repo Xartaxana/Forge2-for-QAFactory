@@ -12,7 +12,15 @@
 - K0 result -> N2 head line
 - Part B carries F2, F4, F6, F7, F10, F13, F14, F15 (rest) and section 8 (every finding to its place).
 
-Intent brief: `forge/specs/20261218-project-knowledge-plan.md` v2 (owner answers W-640LOQ, W-641LOQ, W-642LOQ binding; W-643LOQ: the onboarding topic list is extended by the Lead after a recon of the old factory's onboarding, so this spec leaves it as it is). Node order: N1 -> K0 (Lead probe, done) -> N2 -> N4 -> N3; phase 5 (MyBooks measurement) is the Lead's. Nodes are numbered by plan phase (N4 = phase 4, N3 = phase 3); the order is serial because N2, N3 and N4 all write `factory/data/assignments.yaml` and `factory/tools/free/` (small choice S1).
+## Revision r2 (plan re-review `forge/specs/reviews/20261218-t-project-knowledge-plan-rereview.md`, applied by the Lead 18.12.2026; these lines override the items they name)
+- R1 (N1 items 3-5, 6): the slot head is one rule. `add` and `SetAnswer` take `Supersedes` from the history's slot head (the last `set` event of the slot, the same rule `validateHistory` checks), resolved or not. Precedence checks read the resolved live value. `live()` lets an unresolved person row pass its supersession through: a row that supersedes it also ends what it superseded. Test row (`knowledge_test.go::TestForgedRowThenAnswer`): a hand-written person row over KN-2, then `SetAnswer` -> the store reads, `get` shows her new value, the slot has one live value.
+- R2 (N1 item 3, N2 item 4): `AnsweredQuestion` carries `Replies []string`, the answer file split by `feed.go::replyHead` (bodies trimmed, in order); `AnswerOf` fills it. A person row resolves when its value equals the LAST reply that is one of the question's options (a later free-words reply leaves it resolved). The unresolved print covers only rows that would otherwise be live (a superseded earlier answer prints nothing). Test rows (`ask_test.go`): reply "true" then "maybe" -> `get` shows true, no unresolved line; reply "true" then "false" -> false, no unresolved line.
+- R4 (part B N3 item 5): on a request whose start row has `onboard: true`, the cap counts every question of the record (planner included), not only the stage's. Test row: the planner asks 1 -> the onboarding stage's 10th ask is refused.
+- R5 (part B N4 item 4): `factReason`'s empty check is "empty text" for a fact row and "empty key or empty value" for a key row; the secret check stays (every value passes `s.Check` through `validateNew`).
+- R6 (part B N3 owns and test): `factory/tools/free/free_test.go` is new: `(new)`.
+- R3: the stale topic-list lines in both parts now say N3 item 9 carries the plan's table.
+
+Intent brief: `forge/specs/20261218-project-knowledge-plan.md` v2 (owner answers W-640LOQ, W-641LOQ, W-642LOQ binding; W-643LOQ, W-644LOQ: N3 item 9 carries the plan's topic table). Node order: N1 -> K0 (Lead probe, done) -> N2 -> N4 -> N3; phase 5 (MyBooks measurement) is the Lead's. Nodes are numbered by plan phase (N4 = phase 4, N3 = phase 3); the order is serial because N2, N3 and N4 all write `factory/data/assignments.yaml` and `factory/tools/free/` (small choice S1).
 manifest: designer: this file. manifest-skip: carry -- the goal plan is the brief (dispatch). test: per node `go test` of the named packages from `factory/` plus the rows walk (`go run ./cmd/factory rows`).
 
 ## 1. Frame
