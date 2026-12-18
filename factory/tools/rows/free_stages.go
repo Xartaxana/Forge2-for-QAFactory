@@ -18,6 +18,8 @@ type FreeStage struct {
 	GroupsMax int
 	// TestPage is the first row only: the craft page a plan holds when the plan answers `tests_product` true (W-630LOQ).
 	TestPage string
+	// ViewPage is the first row only: the craft page a plan holds when the plan answers `tests_product` and `person_sees` true (W-637LOQ).
+	ViewPage string
 }
 
 type freeRow struct {
@@ -27,6 +29,7 @@ type freeRow struct {
 	Exit      string   `json:"exit"`
 	GroupsMax *int     `json:"groups_max"`
 	TestPage  *string  `json:"test_page"`
+	ViewPage  *string  `json:"view_page"`
 }
 
 // freeRowProblem names what is wrong with one row, or "" (the first row's route words are the allowed list).
@@ -54,13 +57,21 @@ func freeRowProblem(row freeRow, seen map[string]bool, allowed []string, first b
 	return ""
 }
 
-// testPageRowProblem holds the two test_page cases of freeRowProblem (first row needs it, later rows must not); split out for go-crap.
+// testPageRowProblem holds the tied-page cases of freeRowProblem (first row needs each key, later rows must carry none); split out for go-crap.
 func testPageRowProblem(row freeRow, first bool) string {
+	if why := pageKeyProblem("test_page", row.TestPage, first, "the craft page a plan holds when the plan answers `tests_product` true"); why != "" {
+		return why
+	}
+	return pageKeyProblem("view_page", row.ViewPage, first, "the craft page a plan holds when the plan answers `tests_product` and `person_sees` true")
+}
+
+// pageKeyProblem is the one rule for a first-row page key (W-630LOQ, W-637LOQ): the first row needs it, one word; a later row must not carry it.
+func pageKeyProblem(key string, v *string, first bool, meaning string) string {
 	switch {
-	case first && (row.TestPage == nil || strings.TrimSpace(*row.TestPage) == "" || strings.ContainsAny(*row.TestPage, " \t\r\n")):
-		return "the first row needs test_page: the craft page a plan holds when the plan answers `tests_product` true"
-	case !first && row.TestPage != nil:
-		return "test_page belongs to the first row only"
+	case first && (v == nil || strings.TrimSpace(*v) == "" || strings.ContainsAny(*v, " \t\r\n")):
+		return "the first row needs " + key + ": " + meaning
+	case !first && v != nil:
+		return key + " belongs to the first row only"
 	}
 	return ""
 }
@@ -85,6 +96,9 @@ func FreeStages(r *os.Root) ([]FreeStage, error) {
 		if row.TestPage != nil {
 			stage.TestPage = *row.TestPage
 		}
+		if row.ViewPage != nil {
+			stage.ViewPage = *row.ViewPage
+		}
 		seen[row.ID] = true
 		out = append(out, stage)
 	}
@@ -94,11 +108,17 @@ func FreeStages(r *os.Root) ([]FreeStage, error) {
 	return out, nil
 }
 
-// TestPageProblem is the one check that the first row's test_page is a craft page: the walk calls it with the
-// craft-pages ids, the runner's start with the index's; "" when it is (W-630LOQ).
-func TestPageProblem(free []FreeStage, ids []string) string {
-	if len(free) > 0 && !slices.Contains(ids, free[0].TestPage) {
+// TiedPagesProblem is the one check that the first row's test_page and view_page are craft pages: the walk calls it
+// with the craft-pages ids, the runner's start with the index's; "" when both are, test_page named first (W-630LOQ, W-637LOQ).
+func TiedPagesProblem(free []FreeStage, ids []string) string {
+	if len(free) == 0 {
+		return ""
+	}
+	if !slices.Contains(ids, free[0].TestPage) {
 		return fmt.Sprintf("free-stages.yaml: test_page %s is not a page of craft-pages.yaml", free[0].TestPage)
+	}
+	if !slices.Contains(ids, free[0].ViewPage) {
+		return fmt.Sprintf("free-stages.yaml: view_page %s is not a page of craft-pages.yaml", free[0].ViewPage)
 	}
 	return ""
 }

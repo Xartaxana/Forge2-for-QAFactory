@@ -80,7 +80,7 @@ func Walk(root string) (result WalkResult, err error) {
 	stages := allStages(routes)
 	result.walkRules(stages, free, rules)
 	result.walkFree(free, stages, rules, briefs)
-	if why := TestPageProblem(free, slices.Collect(maps.Keys(pages))); why != "" {
+	if why := TiedPagesProblem(free, slices.Collect(maps.Keys(pages))); why != "" {
 		result.miss("%s", why)
 	}
 	if err := result.walkLaunches(r, stages, briefs); err != nil {

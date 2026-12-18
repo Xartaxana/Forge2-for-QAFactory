@@ -171,7 +171,7 @@ func TestChosenKnowledgeSlots(t *testing.T) {
 		t.Errorf("%s", none["knowledge"])
 	}
 	planner, err := Slots(s, rec, stageOf(t, "free_plan"), nil)
-	if err != nil || !strings.Contains(planner["knowledge"], "- KN-1: alpha note (10 bytes)") || planner["knowledge_field"] == "" || !strings.Contains(planner["rules"], "Checkers on requirements") || planner["test_page"] != shipped(t)[0].TestPage {
+	if err != nil || !strings.Contains(planner["knowledge"], "- KN-1: alpha note (10 bytes)") || planner["knowledge_field"] == "" || !strings.Contains(planner["rules"], "Checkers on requirements") || planner["test_page"] != shipped(t)[0].TestPage || planner["view_page"] != shipped(t)[0].ViewPage {
 		t.Errorf("%v %v", err, planner)
 	}
 }
