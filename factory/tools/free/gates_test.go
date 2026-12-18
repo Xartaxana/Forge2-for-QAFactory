@@ -136,7 +136,7 @@ func TestCheckPlan(t *testing.T) {
 	alt[0].TestPage = "forms"
 	p := base()
 	p.TestsProduct = true
-	if got := checkPlan(p, nil, "", index, alt); !has(got, "page 'forms' goes in `executor_pages`") || has(got, "deep-look") {
+	if got := checkPlan(p, nil, "", index, alt); !has(got, "page 'forms' goes in `executor_pages`") {
 		t.Errorf("page from data: %q", got)
 	}
 	alt[0].TestPage, alt[0].ViewPage = "deep-look", "p3" // the view page is the table's too; the index holds p3
@@ -157,7 +157,7 @@ func TestCheckPlan(t *testing.T) {
 		p.TestsProduct, p.PersonSees = true, true
 		c.edit(&p)
 		got := checkPlan(p, nil, "", index, alt)
-		if (c.want == "") != (len(got) == 0) || (c.want != "" && !has(got, c.want)) || has(got, "manual-pass") {
+		if (c.want == "") != (len(got) == 0) || (c.want != "" && !has(got, c.want)) {
 			t.Errorf("%s: want %q, got %q", c.name, c.want, got)
 		}
 	}

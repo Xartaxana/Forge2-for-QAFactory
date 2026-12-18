@@ -46,7 +46,7 @@ func freeRowProblem(row freeRow, seen map[string]bool, allowed []string, first b
 	case row.GroupsMax != nil && *row.GroupsMax < 1:
 		return "groups_max must be an integer >= 1"
 	}
-	if why := testPageRowProblem(row, first); why != "" {
+	if why := tiedPageRowProblem(row, first); why != "" {
 		return why
 	}
 	for _, word := range row.RunsOn {
@@ -57,8 +57,8 @@ func freeRowProblem(row freeRow, seen map[string]bool, allowed []string, first b
 	return ""
 }
 
-// testPageRowProblem holds the tied-page cases of freeRowProblem (first row needs each key, later rows must carry none); split out for go-crap.
-func testPageRowProblem(row freeRow, first bool) string {
+// tiedPageRowProblem holds the tied-page cases of freeRowProblem for both keys, test_page and view_page (first row needs each key, later rows must carry none); split out for go-crap.
+func tiedPageRowProblem(row freeRow, first bool) string {
 	if why := pageKeyProblem("test_page", row.TestPage, first, "the craft page a plan holds when the plan answers `tests_product` true"); why != "" {
 		return why
 	}
