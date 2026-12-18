@@ -152,11 +152,10 @@ func (r keyRule) permits(name, value string, byPerson bool) bool {
 // person row is then skipped, F3). Knowledge cannot import free.
 var Answers func(s local.Store, task string, n int) (AnsweredQuestion, error)
 
-// AnsweredQuestion is a question with its key, its offered options and her replies in order (Reply is the one-reply form).
+// AnsweredQuestion is a question with its key, its offered options and her replies in order.
 type AnsweredQuestion struct {
 	Key, Scope string
 	Options    []string
-	Reply      string
 	Replies    []string
 }
 
@@ -182,12 +181,9 @@ func personProblem(s local.Store, row keyRule, ev event, cache map[string]Answer
 	if q.Scope == "" {
 		q.Scope = ScopeProject
 	}
-	replies := q.Replies
-	if len(replies) == 0 && strings.TrimSpace(q.Reply) != "" {
-		replies = []string{strings.TrimSpace(q.Reply)}
-	}
 	last := ""
-	for _, r := range replies {
+	for _, r := range q.Replies {
+		r = strings.TrimSpace(r)
 		if slices.Contains(q.Options, r) {
 			last = r
 		}

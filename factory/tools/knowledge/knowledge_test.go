@@ -292,6 +292,9 @@ func TestScopedValues(t *testing.T) {
 	if got := call("get", "commands.test"); got != long+" (source: found:guide)" {
 		t.Fatal("long command truncated")
 	}
+	if err := Run(s, []string{"set", "commands.test", "--value", long + "x", "--source", "found:guide", "--by", "session"}, &out); err == nil || !strings.Contains(err.Error(), "text is over") {
+		t.Errorf("MaxText+1 on set: %v", err)
+	}
 	set("custom", "unrecognized", "--scope", "stand:qa")
 	if got := call("applicable"); !strings.Contains(got, "custom: unrecognized") || !strings.Contains(got, "commands.test") || strings.Contains(got, "second") {
 		t.Fatal("bad context")
@@ -726,7 +729,7 @@ func TestChosenKnowledge(t *testing.T) {
 	// the mock's index line for a 25-byte note: "- KN-1: staging hangs on report X (25 bytes)".
 	// written by hand: a long row of the old form (area field) reads although add refuses text over MaxText.
 	row := func(n int, text, extra string) string {
-		return fmt.Sprintf(`{"kind":"entry","seq":%d,"entry":{"id":"KN-%d","seq":%d,"text":%q,"source":"found:x","by":"session","applies":"all","scope":"project"%s}}`, n, n, n, text, extra)
+		return strings.Replace(entryRow(n, extra), `"text":"x"`, fmt.Sprintf(`"text":%q`, text), 1)
 	}
 	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(history(row(1, "staging hangs on report X", ""), row(2, strings.Repeat("é", 5000), `,"area":"web"`))), 0600))
 	i, err := Index(s)
@@ -867,7 +870,7 @@ func runOut(t *testing.T, s local.Store, args ...string) (string, error) {
 
 func TestPersonAnswerSetsKey(t *testing.T) {
 	s, opts := store(t), []string{"true", "false"}
-	fake(t, map[string]AnsweredQuestion{"T1/2": {Key: "raise_permission", Options: opts, Reply: " true\n"}})
+	fake(t, map[string]AnsweredQuestion{"T1/2": {Key: "raise_permission", Options: opts, Replies: []string{" true\n"}}})
 	testpkg.Ok(SetAnswer(s, Answer{Key: "raise_permission", Task: "T1", N: 2, Options: opts, Reply: " true\n"}))(t)
 	if got, _ := runOut(t, s, "get", "raise_permission"); got != "true (source: answer:T1/2)" {
 		t.Fatal(got)
@@ -887,8 +890,8 @@ func TestPersonAnswerSetsKey(t *testing.T) {
 func TestForgedPersonRowSkipped(t *testing.T) {
 	s, opts := store(t), []string{"true", "false"}
 	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(history(`{"kind":"set","seq":1,"key":"raise_permission","value":"true","by":"person","source":"answer:T9/1"}`)), 0600))
-	for name, q := range map[string]*AnsweredQuestion{"no question": nil, "other value": {Key: "raise_permission", Options: opts, Reply: "false"},
-		"other key": {Key: "doc_language", Options: opts, Reply: "true"}, "free words last": {Key: "raise_permission", Options: opts, Replies: []string{"false", "true", "false"}}} {
+	for name, q := range map[string]*AnsweredQuestion{"no question": nil, "other value": {Key: "raise_permission", Options: opts, Replies: []string{"false"}},
+		"other key": {Key: "doc_language", Options: opts, Replies: []string{"true"}}, "free words last": {Key: "raise_permission", Options: opts, Replies: []string{"false", "true", "false"}}} {
 		fake(t, map[string]AnsweredQuestion{})
 		if q != nil {
 			fake(t, map[string]AnsweredQuestion{"T9/1": *q})
@@ -923,13 +926,13 @@ func TestScopeFormAndMembership(t *testing.T) {
 	if err := scoped("area:web"); err == nil || !strings.Contains(err.Error(), "factory free ask --task <id> --key areas") {
 		t.Errorf("area before areas: %v", err)
 	}
-	fake(t, map[string]AnsweredQuestion{"T1/1": {Key: "areas", Options: []string{"web, admin", "none"}, Reply: "web, admin"}})
+	fake(t, map[string]AnsweredQuestion{"T1/1": {Key: "areas", Options: []string{"web, admin", "none"}, Replies: []string{"web, admin"}}})
 	testpkg.Ok(SetAnswer(s, Answer{Key: "areas", Task: "T1", N: 1, Options: []string{"web, admin", "none"}, Reply: "web, admin"}))(t)
 	if got := testpkg.Ok(Scopes(s))(t); scoped("area:web") != nil || strings.Join(got, " ") != "area:admin area:web stand:local" {
 		t.Errorf("scopes %v", got)
 	}
 	none := store(t)
-	fake(t, map[string]AnsweredQuestion{"T1/1": {Key: "areas", Options: []string{"web, admin", "none"}, Reply: "none"}})
+	fake(t, map[string]AnsweredQuestion{"T1/1": {Key: "areas", Options: []string{"web, admin", "none"}, Replies: []string{"none"}}})
 	testpkg.Ok(SetAnswer(none, Answer{Key: "areas", Task: "T1", N: 1, Options: []string{"web, admin", "none"}, Reply: "none"}))(t)
 	if got := testpkg.Ok(Scopes(none))(t); len(got) != 0 {
 		t.Errorf("areas none knows %v", got)
@@ -953,11 +956,30 @@ func TestOldRowsRead(t *testing.T) {
 	if _, err := runOut(t, s, "stale", "KN-3", "--why", "w", "--source", "found:x", "--scope", "area:web"); err != nil {
 		t.Error(err)
 	}
+	// an old area word with a colon read at base: it still reads (F3), as area:<a>.
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(history(entryRow(1, `,"area":"a:b"`))), 0600))
+	if a := testpkg.Ok(Scopes(s))(t); len(a) != 1 || a[0] != "area:a:b" {
+		t.Errorf("old area with a colon: %v", a)
+	}
+}
+
+// F1: a legal stale of a value that a hand-written person row superseded must leave the store readable.
+func TestStaleUnderForgedRow(t *testing.T) {
+	s := store(t)
+	testpkg.Ok(runOut(t, s, "set", "stand.name", "--value", "local", "--source", "found:x"))(t)
+	var d document
+	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, file)))(t), &d))
+	d.Events = append(d.Events, event{Kind: "set", Seq: 2, Key: "stand.name", Value: "other", By: "person", Source: "answer:T9/1", Supersedes: "KN-1"})
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), testpkg.Ok(json.Marshal(d))(t), 0600))
+	testpkg.Ok(runOut(t, s, "stale", "KN-1", "--why", "w", "--source", "found:x"))(t)
+	if got, err := runOut(t, s, "get", "stand.name"); err != nil || !strings.HasPrefix(got, "default:") {
+		t.Errorf("%q %v", got, err)
+	}
 }
 
 func TestPrecedence(t *testing.T) {
 	s, opts := store(t), []string{"make test", "go test"}
-	fake(t, map[string]AnsweredQuestion{"T1/1": {Key: "commands.test", Options: opts, Reply: "make test"}, "T1/2": {Key: "commands.test", Options: opts, Reply: "go test"}})
+	fake(t, map[string]AnsweredQuestion{"T1/1": {Key: "commands.test", Options: opts, Replies: []string{"make test"}}, "T1/2": {Key: "commands.test", Options: opts, Replies: []string{"go test"}}})
 	testpkg.Ok(SetAnswer(s, Answer{Key: "commands.test", Task: "T1", N: 1, Options: opts, Reply: "make test"}))(t)
 	row := func(w string) Entry {
 		return Entry{Key: "commands.test", Text: "found", Source: "found:x", By: "session", Applies: "all", Scope: w}
@@ -971,6 +993,10 @@ func TestPrecedence(t *testing.T) {
 	testpkg.Ok(runOut(t, s, "set", "stand.name", "--value", "local", "--source", "found:x"))(t)
 	if _, err := add(s, row("stand:local")); err != nil {
 		t.Errorf("exact slot is another slot: %v", err)
+	}
+	// F6: a session row on a person-only key is refused before it is saved (it would brick the store).
+	if _, err := add(s, Entry{Key: "raise_permission", Text: "true", Source: "found:x", By: "session", Applies: "all", Scope: "project"}); err == nil || !strings.Contains(err.Error(), "is set only by her answer") {
+		t.Errorf("session add on a person key: %v", err)
 	}
 	testpkg.Ok(SetAnswer(s, Answer{Key: "commands.test", Task: "T1", N: 2, Options: opts, Reply: "go test"}))(t)
 	if got, _ := runOut(t, s, "get", "commands.test"); got != "go test (source: answer:T1/2)" {
@@ -1014,7 +1040,7 @@ func TestAnswerSource(t *testing.T) {
 	if err := cite(); err == nil || !strings.Contains(err.Error(), "cite it after her answer") {
 		t.Errorf("no reply: %v", err)
 	}
-	fake(t, map[string]AnsweredQuestion{"T1/1": {Reply: "yes"}})
+	fake(t, map[string]AnsweredQuestion{"T1/1": {Replies: []string{"yes"}}})
 	if err := cite(); err != nil {
 		t.Error(err)
 	}
@@ -1023,7 +1049,7 @@ func TestAnswerSource(t *testing.T) {
 // r2 R1: a hand-written person row is the slot head; her next answer supersedes it and still ends her older one.
 func TestForgedRowThenAnswer(t *testing.T) {
 	s, opts := store(t), []string{"ru", "en"}
-	fake(t, map[string]AnsweredQuestion{"T1/1": {Key: "doc_language", Options: opts, Reply: "ru"}, "T1/2": {Key: "doc_language", Options: opts, Reply: "en"}})
+	fake(t, map[string]AnsweredQuestion{"T1/1": {Key: "doc_language", Options: opts, Replies: []string{"ru"}}, "T1/2": {Key: "doc_language", Options: opts, Replies: []string{"en"}}})
 	testpkg.Ok(SetAnswer(s, Answer{Key: "doc_language", Task: "T1", N: 1, Options: opts, Reply: "ru"}))(t)
 	var d document
 	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, file)))(t), &d))

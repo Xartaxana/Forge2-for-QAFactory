@@ -61,6 +61,7 @@ type document struct {
 	skipped map[int]string // seq -> key of a set event the key table does not know
 	// unresolved: seq -> why a person row is not her recorded answer; the row is left out of live() and printed (F3).
 	unresolved map[int]string
+	heads      map[[2]string]string // (key, where) -> id of the slot's last set row not since staled
 }
 
 const (
@@ -163,7 +164,12 @@ func unreadable(cause error) error {
 // personOnly names why a key has no session writer and the one door: her answer to a question asked with its key
 // (c1 of t-10294PGG, L-450PGG; P13).
 func personOnly(subject, key string) string {
-	return subject + " is set only by her answer to a question asked with its key: factory free ask --task <id> --key " + key + " --options <JSON list> --blocks ... --file ..."
+	return subject + " is set only by her answer to a question asked with its key: " + askDoor(key)
+}
+
+// askDoor is the one door of a question that names a key (free.go requires --blocks and --file).
+func askDoor(key string) string {
+	return "factory free ask --task <id> --key " + inline(key) + " --options <JSON list> --blocks ... --file ..."
 }
 
 const errWorkRoot = "work_root cannot be set: the store lives in it; only .light-factory is supported"
@@ -176,7 +182,8 @@ func parse(b []byte) (document, error) {
 	if err := local.DecodeJSON(b, &d); err != nil || d.Version != 1 {
 		return document{}, wholeFile("is not a version 1 document")
 	}
-	if err := validateHistory(d.Events); err != nil {
+	var err error
+	if d.heads, err = validateHistory(d.Events); err != nil {
 		return document{}, err
 	}
 	return d, nil
@@ -191,20 +198,20 @@ func (e event) observation() *Entry {
 	return &Entry{ID: fmt.Sprintf("KN-%d", e.Seq), Key: e.Key, Text: e.Value, Area: e.Area, Source: e.Source, By: e.By, Seq: e.Seq, Supersedes: e.Supersedes, Applies: "all", Scope: e.Scope}
 }
 
-func validateHistory(events []event) error {
+func validateHistory(events []event) (map[[2]string]string, error) {
 	active := map[string]Entry{}
 	values := map[[2]string]string{}
 	for i, e := range events {
 		if e.Seq != i+1 {
-			return fileDoor(i+1, fmt.Sprintf("seq %d, expected %d", e.Seq, i+1))
+			return nil, fileDoor(i+1, fmt.Sprintf("seq %d, expected %d", e.Seq, i+1))
 		}
 		if err := e.validate(); err != nil {
-			return fileDoor(i+1, err.Error())
+			return nil, fileDoor(i+1, err.Error())
 		}
 		if e.Kind == "stale" {
 			prior, ok := active[e.Target]
 			if !ok {
-				return fileDoor(i+1, "stale target is not a live entry")
+				return nil, fileDoor(i+1, "stale target is not a live entry")
 			}
 			delete(active, e.Target)
 			delete(values, [2]string{prior.Key, where(prior)})
@@ -215,10 +222,10 @@ func validateHistory(events []event) error {
 		}
 		v := e.observation()
 		if err := validateEntry(*v, active, values); err != nil {
-			return fileDoor(i+1, err.Error())
+			return nil, fileDoor(i+1, err.Error())
 		}
 	}
-	return nil
+	return values, nil
 }
 
 func (e event) validate() error {
@@ -278,7 +285,7 @@ func personRow(v Entry) bool {
 
 func validateEntry(v Entry, active map[string]Entry, values map[[2]string]string) error {
 	w := where(v)
-	if v.Text == "" || !(sessionObservation(v.Source, v.By) || personRow(v)) || v.Applies != "all" || ScopeForm(w) != nil {
+	if v.Text == "" || !(sessionObservation(v.Source, v.By) || personRow(v)) || v.Applies != "all" || v.Area == "" && ScopeForm(w) != nil {
 		return errors.New("invalid knowledge entry")
 	}
 	if v.Key != "" {
@@ -365,11 +372,11 @@ func ended(d document) map[string]bool {
 			continue
 		}
 		v := e.observation()
-		if v == nil {
-			dead[e.Target] = true
-			continue
+		target := e.Target
+		if v != nil {
+			target = v.Supersedes
 		}
-		for id := v.Supersedes; id != ""; id = pass[id] {
+		for id := target; id != ""; id = pass[id] {
 			dead[id] = true
 		}
 	}
@@ -399,7 +406,7 @@ func unresolvedLines(d document, key string) []string {
 		if dead[fmt.Sprintf("KN-%d", seq)] || key != "" && k != key && !strings.HasPrefix(k, key+".") {
 			continue
 		}
-		out = append(out, fmt.Sprintf("KN-%d %s is not her recorded answer (%s), so the default holds; ask her: factory free ask --task <id> --key %s --options <JSON list> ...", seq, inline(k), d.unresolved[seq], inline(k)))
+		out = append(out, fmt.Sprintf("KN-%d %s is not her recorded answer (%s), so it is left out (an earlier value of the slot, else the default, holds); ask her: %s", seq, inline(k), d.unresolved[seq], askDoor(k)))
 	}
 	return out
 }
@@ -416,7 +423,7 @@ func answerCited(s local.Store, source string) error {
 	}
 	n, _ := strconv.Atoi(m[2])
 	q, err := Answers(s, m[1], n)
-	if err == nil && q.Reply == "" && len(q.Replies) == 0 {
+	if err == nil && len(q.Replies) == 0 {
 		err = errors.New("not answered yet")
 	}
 	if err != nil {
@@ -457,27 +464,6 @@ func validateNew(s local.Store, e Entry) error {
 	return nil
 }
 
-// slotHead is the last set event of the slot (key, where) not since staled: the id the next row of the slot takes as
-// Supersedes, resolved or not (the rule validateHistory checks; r2 R1).
-func slotHead(events []event, key, w string) string {
-	head, slots := "", map[string][2]string{}
-	for _, ev := range events {
-		id := fmt.Sprintf("KN-%d", ev.Seq)
-		switch ev.Kind {
-		case "set":
-			slots[id] = [2]string{ev.Key, where(*ev.observation())}
-			if slots[id] == [2]string{key, w} {
-				head = id
-			}
-		case "stale":
-			if slots[ev.Target] == [2]string{key, w} {
-				head = ""
-			}
-		}
-	}
-	return head
-}
-
 // exact is the live value of the exact slot, never the project fallback selectValues gives (F9).
 func exact(d document, key, w string) (Entry, bool) {
 	for _, e := range live(d) {
@@ -493,13 +479,13 @@ func herAnswer(old Entry) error {
 	if old.By != "person" {
 		return nil
 	}
-	return fmt.Errorf("%s (%s) is her answer %s; found practice does not replace it; ask her again: factory free ask --task <id> --key %s ...", inline(old.Key), where(old), old.ID, inline(old.Key))
+	return fmt.Errorf("%s (%s) is her answer %s; found practice does not replace it; ask her again: %s", inline(old.Key), where(old), old.ID, askDoor(old.Key))
 }
 
 // answerRule: an entry with an answer source is superseded only by another answer entry.
 func answerRule(old Entry, source string) error {
 	if strings.HasPrefix(old.Source, "answer:") && !strings.HasPrefix(source, "answer:") {
-		return fmt.Errorf("%s cites her answer (%s); only a row that cites an answer replaces it", old.ID, inline(old.Source))
+		return fmt.Errorf("%s cites her answer (%s); only a row that cites an answer replaces it; ask her: %s", old.ID, inline(old.Source), askDoor(old.Key))
 	}
 	return nil
 }
@@ -507,6 +493,15 @@ func answerRule(old Entry, source string) error {
 func add(s local.Store, e Entry) (string, error) {
 	if err := validateNew(s, e); err != nil {
 		return "", err
+	}
+	if e.Key != "" {
+		rs, err := loadRules(s)
+		if err != nil {
+			return "", err
+		}
+		if row := rs.lookup(e.Key); row.Key != "" && !row.permits(e.Key, e.Text, false) {
+			return "", errors.New(personOnly(e.Key, e.Key))
+		}
 	}
 	err := save(s, func(d *document) error {
 		if err := knownScope(*d, e.Scope); err != nil {
@@ -521,7 +516,7 @@ func add(s local.Store, e Entry) (string, error) {
 					return err
 				}
 			}
-			e.Supersedes = slotHead(d.Events, e.Key, e.Scope)
+			e.Supersedes = d.heads[[2]string{e.Key, e.Scope}]
 			row = event{Kind: "set", Key: e.Key, Value: e.Text, By: e.By, Source: e.Source, Scope: e.Scope, Seq: e.Seq, Supersedes: e.Supersedes}
 		} else if err := canSupersede(*d, e); err != nil {
 			return err
@@ -573,7 +568,11 @@ func stale(s local.Store, id, why, source, by, scope string) error {
 		if err = herAnswer(e); err != nil {
 			return err
 		}
-		d.Events = append(d.Events, event{Kind: "stale", Target: e.ID, Why: why, Source: source, By: by, Seq: len(d.Events) + 1})
+		target := e.ID
+		if e.Key != "" {
+			target = d.heads[[2]string{e.Key, where(e)}] // the slot head, which may be a row of hers left out of live (F1)
+		}
+		d.Events = append(d.Events, event{Kind: "stale", Target: target, Why: why, Source: source, By: by, Seq: len(d.Events) + 1})
 		return nil
 	})
 }
@@ -610,6 +609,7 @@ func SetAnswer(s local.Store, a Answer) (string, error) {
 	}
 	ev := event{Kind: "set", Key: a.Key, Value: v, By: "person", Source: fmt.Sprintf("answer:%s/%d", a.Task, a.N), Scope: w}
 	rs, err := loadRules(s)
+	row := rs.lookup(a.Key)
 	switch {
 	case err != nil:
 		return "", err
@@ -617,7 +617,7 @@ func SetAnswer(s local.Store, a Answer) (string, error) {
 		return "", errors.New("her words name no offered option")
 	case !answerRe.MatchString(ev.Source):
 		return "", errors.New("an answer source is answer:<task>/<n>")
-	case rs.lookup(a.Key).Key == "" || !rs.lookup(a.Key).permits(a.Key, v, true):
+	case row.Key == "" || !row.permits(a.Key, v, true):
 		return "", fmt.Errorf("%s is not a key or value her answer can set", inline(a.Key))
 	}
 	if err = errors.Join(CheckOptions(a.Options), ScopeForm(w), valid(s, "--key", a.Key, "--value", v), ev.validate()); err != nil {
@@ -629,7 +629,7 @@ func SetAnswer(s local.Store, a Answer) (string, error) {
 			return err
 		}
 		ev.Seq = len(d.Events) + 1
-		ev.Supersedes = slotHead(d.Events, a.Key, w)
+		ev.Supersedes = d.heads[[2]string{a.Key, w}]
 		d.Events = append(d.Events, ev)
 		id = fmt.Sprintf("KN-%d", ev.Seq)
 		return nil
@@ -699,7 +699,7 @@ func knownScope(d document, w string) error {
 	case scopeStand:
 		names, door = stands(d), "write the stand's name first: a key row {key: stand.name, value: "+n+", source, scope: project} in your closing file (operator CLI: factory knowledge set stand.name --value "+n+" --source <source>)"
 	case scopeArea:
-		names, door = areas(d), "ask her: factory free ask --task <id> --key areas --options <JSON list>"
+		names, door = areas(d), "ask her: "+askDoor("areas")
 	default:
 		return nil
 	}
@@ -720,13 +720,12 @@ func Scopes(s local.Store) ([]string, error) {
 		return nil, err
 	}
 	var out []string
+	for _, n := range areas(d) { // "area:" sorts before "stand:", so the two sorted lists need no third sort
+		out = append(out, scopeArea+n)
+	}
 	for _, n := range stands(d) {
 		out = append(out, scopeStand+n)
 	}
-	for _, n := range areas(d) {
-		out = append(out, scopeArea+n)
-	}
-	sort.Strings(out)
 	return out, nil
 }
 
