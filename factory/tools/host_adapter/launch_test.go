@@ -363,6 +363,20 @@ func TestProbeConfirmsOnlyWithTheGrant(t *testing.T) {
 	out, err = run(t, s, "probe")
 	testpkg.Must(t, err)
 	data := testpkg.Ok(os.ReadFile(calls))(t)
+	// L-494LOQ: the line measure/tools/arm.py install_factory reads, kept for test_score.py FAKE
+	line := ""
+	for _, l := range strings.Split(out, "\n") {
+		if strings.HasPrefix(l, "launch: ") {
+			line = l + "\n"
+		}
+	}
+	golden := filepath.Join("testdata", "launch-confirmed.golden")
+	if os.Getenv("UPDATE_GOLDEN") != "" {
+		testpkg.Must(t, os.WriteFile(golden, []byte(line), 0o644))
+	}
+	if want := testpkg.Ok(os.ReadFile(golden))(t); string(want) != line {
+		t.Errorf("launch line differs from %s (UPDATE_GOLDEN=1 rewrites): %q", golden, line)
+	}
 	if !strings.Contains(out, "launch: confirmed; harness 9.1; test launch cost 0.04") || !strings.Contains(string(data), "/probe/") || !strings.Contains(string(data), "|0|[") || !strings.Contains(string(data), "Bash(git push:*)") || strings.Contains(string(data), "--allowedTools") {
 		t.Errorf("hello launch: %q calls %q (a new empty folder under probe/, deny_argv, no tools flag)", out, data)
 	}
