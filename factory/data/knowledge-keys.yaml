@@ -25,7 +25,8 @@
 {"key":"secret_patterns","default":"none","absent_means":"shipped patterns only","asked_when":"never","source_must_be":"person","since":1,"readers":["secret_rows"]},
 {"key":"caps","default":"none","absent_means":"no proved budget","asked_when":"task start","source_must_be":"person","since":1,"readers":["free"]},
 {"key":"mock_base","default":"none","absent_means":"no base","asked_when":"when needed","source_must_be":"person","since":1,"readers":["free"]},
-{"key":"change_ref","default":"none","absent_means":"no known change reference","asked_when":"when needed","source_must_be":"any","since":1,"readers":["world"]}
+{"key":"change_ref","default":"none","absent_means":"no known change reference","asked_when":"when needed","source_must_be":"any","since":1,"readers":["world"]},
+{"key":"areas","default":"none","absent_means":"one area: every row is common","asked_when":"two or more parts found at onboarding; the single-area option is none","source_must_be":"person","since":1,"readers":["knowledge"]}
 ],
-"guidance":["Project knowledge: verify observations against authorized sources. Record reusable discoveries with their source and scope. Ask the person before changing protected settings.","A fact of one area only: write it with --area <name>."],
+"guidance":["Project knowledge: verify observations against authorized sources. Record reusable discoveries with their source and scope. Ask the person before changing protected settings.","A fact of one stand or area only: give it the scope stand:<name> or area:<name>; a fact for this request only is not stored."],
 "pending_readers":{"ask":"C4-3","case_ids":"C4-8","dashboard":"C4-6","docs_build":"C3-5","evidence":"C4-4","grounding":"A8","outward_write":"C4-5","run_stage":"C4-1","run_tests":"C4-4","stand":"A9","world":"C3-4"}}

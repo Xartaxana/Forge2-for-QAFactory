@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -129,11 +131,9 @@ func (r keyRule) placeValue(value string) bool {
 	return r.PlacePrefix != "" && strings.HasPrefix(value, r.PlacePrefix)
 }
 
-func (r keyRule) permits(name, value string) bool {
-	if r.placeValue(value) {
-		return false
-	}
-	if r.Source != "any" {
+// permits: byPerson waives only the person-source refusal and the place refusal, never the field and value rules (F11).
+func (r keyRule) permits(name, value string, byPerson bool) bool {
+	if !byPerson && (r.placeValue(value) || r.Source != "any") {
 		return false
 	}
 	if len(r.Fields) == 0 {
@@ -148,9 +148,65 @@ func (r keyRule) permits(name, value string) bool {
 	return false
 }
 
+// Answers reads the request record's question and her reply; free sets it (a binary without free leaves nil, and every
+// person row is then skipped, F3). Knowledge cannot import free.
+var Answers func(s local.Store, task string, n int) (AnsweredQuestion, error)
+
+// AnsweredQuestion is a question with its key, its offered options and her replies in order (Reply is the one-reply form).
+type AnsweredQuestion struct {
+	Key, Scope string
+	Options    []string
+	Reply      string
+	Replies    []string
+}
+
+// personProblem is why a person row is not her recorded answer ("" when it is): the request and its question exist,
+// the key and scope are the question's, and its value is her last reply that is an offered option (r2 R2).
+func personProblem(s local.Store, row keyRule, ev event, cache map[string]AnsweredQuestion) string {
+	m := answerRe.FindStringSubmatch(ev.Source)
+	n, _ := strconv.Atoi(m[2])
+	if !row.permits(ev.Key, ev.Value, true) {
+		return "its value is not allowed for this key"
+	}
+	if Answers == nil {
+		return "answers cannot be checked in this build"
+	}
+	q, ok := cache[ev.Source]
+	if !ok {
+		var err error
+		if q, err = Answers(s, m[1], n); err != nil {
+			return err.Error()
+		}
+		cache[ev.Source] = q
+	}
+	if q.Scope == "" {
+		q.Scope = ScopeProject
+	}
+	replies := q.Replies
+	if len(replies) == 0 && strings.TrimSpace(q.Reply) != "" {
+		replies = []string{strings.TrimSpace(q.Reply)}
+	}
+	last := ""
+	for _, r := range replies {
+		if slices.Contains(q.Options, r) {
+			last = r
+		}
+	}
+	switch {
+	case q.Key != ev.Key:
+		return "the question names another key"
+	case q.Scope != where(*ev.observation()):
+		return "the question names another scope"
+	case last != ev.Value:
+		return "her reply to the question is not this value"
+	}
+	return ""
+}
+
 func checkKeys(s local.Store, d *document) error {
 	var rs rules
 	var err error
+	cache := map[string]AnsweredQuestion{}
 	for _, ev := range d.Events {
 		if ev.Kind != "set" {
 			continue
@@ -170,7 +226,17 @@ func checkKeys(s local.Store, d *document) error {
 			d.skipped[ev.Seq] = ev.Key
 			continue
 		}
-		if !row.permits(ev.Key, ev.Value) {
+		if ev.By == "person" {
+			// A forged person row never bricks the store: it is skipped and printed (P13, F3).
+			if why := personProblem(s, row, ev, cache); why != "" {
+				if d.unresolved == nil {
+					d.unresolved = map[int]string{}
+				}
+				d.unresolved[ev.Seq] = why
+			}
+			continue
+		}
+		if !row.permits(ev.Key, ev.Value, false) {
 			return fileDoor(ev.Seq, fmt.Sprintf("key %s is protected or its value is not allowed", inline(ev.Key)))
 		}
 	}
@@ -178,15 +244,15 @@ func checkKeys(s local.Store, d *document) error {
 	return nil
 }
 
-// No story selects a project's common rows. An explicitly requested area
-// overrides the common observation separately for each field.
-func selectValues(d document, key, area string) map[string]Entry {
+// No story selects a project's common rows. A requested scope overrides the project's observation separately for
+// each field.
+func selectValues(d document, key, w string) map[string]Entry {
 	result := map[string]Entry{}
 	for _, e := range live(d) {
 		if e.Key != key && !strings.HasPrefix(e.Key, key+".") {
 			continue
 		}
-		if e.Area == area || e.Area == "" && result[e.Key].Area == "" {
+		if where(e) == w || where(e) == ScopeProject && where(result[e.Key]) == ScopeProject {
 			result[e.Key] = e
 		}
 	}
@@ -195,8 +261,8 @@ func selectValues(d document, key, area string) map[string]Entry {
 
 func (e Entry) clause() string {
 	origin := "source: " + inline(e.Source)
-	if e.Area != "" {
-		origin += ", area: " + inline(e.Area)
+	if w := where(e); w != ScopeProject {
+		origin += ", scope: " + inline(w)
 	}
 	return inline(e.Text) + " (" + origin + ")"
 }
@@ -208,8 +274,8 @@ func inline(s string) string {
 	return s
 }
 
-func renderValue(d document, row keyRule, key, area string) string {
-	values := selectValues(d, key, area)
+func renderValue(d document, row keyRule, key, w string) string {
+	values := selectValues(d, key, w)
 	if len(values) == 0 {
 		return fmt.Sprintf("default: %s (absent_means: %s)", row.Default, row.Absent)
 	}
@@ -224,26 +290,26 @@ func renderValue(d document, row keyRule, key, area string) string {
 	return strings.Join(clauses, "; ")
 }
 
-func staleTarget(d document, id, area string) (Entry, error) {
+func staleTarget(d document, id, scope string) (Entry, error) {
+	w := scope
+	if w == "" {
+		w = ScopeProject
+	}
 	var levels []string
 	for _, e := range live(d) {
-		if e.ID == id && (area == "" || e.Area == area) {
+		if e.ID == id && (scope == "" || where(e) == scope) {
 			return e, nil
 		}
 		if e.Key != id {
 			continue
 		}
-		if e.Area == area {
+		if where(e) == w {
 			return e, nil
 		}
-		if e.Area == "" {
-			levels = append(levels, "common")
-		} else {
-			levels = append(levels, fmt.Sprintf("%q", e.Area))
-		}
+		levels = append(levels, fmt.Sprintf("%q", where(e)))
 	}
 	if len(levels) != 0 {
-		return Entry{}, fmt.Errorf("no live value in this area, available levels: %s", strings.Join(levels, ", "))
+		return Entry{}, fmt.Errorf("no live value in this scope, available levels: %s", strings.Join(levels, ", "))
 	}
 	return Entry{}, fmt.Errorf("no live entry for %q", id)
 }

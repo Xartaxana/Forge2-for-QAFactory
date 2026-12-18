@@ -7,10 +7,12 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"regexp"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"factory/tools/local"
@@ -39,6 +41,7 @@ type Entry struct {
 
 type event struct {
 	Area       string `json:"area,omitempty"`
+	Scope      string `json:"scope,omitempty"`
 	Supersedes string `json:"supersedes,omitempty"`
 	Kind       string `json:"kind"`
 	Entry      *Entry `json:"entry,omitempty"`
@@ -56,6 +59,45 @@ type document struct {
 	Events  []event `json:"events"`
 	rules   rules
 	skipped map[int]string // seq -> key of a set event the key table does not know
+	// unresolved: seq -> why a person row is not her recorded answer; the row is left out of live() and printed (F3).
+	unresolved map[int]string
+}
+
+const (
+	ScopeProject = "project"
+	scopeStand   = "stand:"
+	scopeArea    = "area:"
+	// MaxText is the longest text a stored row holds on every write road (Q4: a longer one is a paste, not a fact).
+	MaxText = 2000
+)
+
+var errRequestOnly = errors.New("a fact for this request only is not stored: it stays in the request's record with her question and answer")
+
+// ScopeForm accepts project, stand:<n> and area:<n>; a fact of this request alone is never stored (W-641LOQ).
+func ScopeForm(w string) error {
+	if r := strings.ToLower(strings.TrimSpace(w)); r == "request" || r == "this request" {
+		return errRequestOnly
+	}
+	for _, prefix := range []string{scopeStand, scopeArea} {
+		if n, ok := strings.CutPrefix(w, prefix); ok && n != "" && utf8.ValidString(n) && !strings.Contains(n, ":") && strings.IndexFunc(n, unicode.IsControl) < 0 {
+			return nil
+		}
+	}
+	if w == ScopeProject {
+		return nil
+	}
+	return errors.New("scope is project, stand:<name> or area:<name>")
+}
+
+// where is the one place a row acts: the old area field reads as area:<a>, an absent scope as project.
+func where(e Entry) string {
+	switch {
+	case e.Area != "":
+		return scopeArea + e.Area
+	case e.Scope == "":
+		return ScopeProject
+	}
+	return e.Scope
 }
 
 func read(s local.Store) (document, error) {
@@ -118,10 +160,16 @@ func unreadable(cause error) error {
 	return fmt.Errorf("knowledge.yaml in the work root cannot be read (%w); %s", cause, startOver)
 }
 
-// personOnly names why a key has no writer in this version (c1 of t-10294PGG, L-450PGG).
-func personOnly(subject string) string {
-	return subject + " is set only by the person's authenticated answer, which this version cannot record"
+// personOnly names why a key has no session writer and the one door: her answer to a question asked with its key
+// (c1 of t-10294PGG, L-450PGG; P13).
+func personOnly(subject, key string) string {
+	return subject + " is set only by her answer to a question asked with its key: factory free ask --task <id> --key " + key + " --options <JSON list> --blocks ... --file ..."
 }
+
+const errWorkRoot = "work_root cannot be set: the store lives in it; only .light-factory is supported"
+
+// answerRe is the one form of an answer source (spec N1 3).
+var answerRe = regexp.MustCompile(`^answer:([^/\s]+)/([1-9][0-9]*)$`)
 
 func parse(b []byte) (document, error) {
 	var d document
@@ -140,7 +188,7 @@ func (e event) observation() *Entry {
 	if e.Kind != "set" {
 		return e.Entry
 	}
-	return &Entry{ID: fmt.Sprintf("KN-%d", e.Seq), Key: e.Key, Text: e.Value, Area: e.Area, Source: e.Source, By: e.By, Seq: e.Seq, Supersedes: e.Supersedes, Applies: "all", Scope: "project"}
+	return &Entry{ID: fmt.Sprintf("KN-%d", e.Seq), Key: e.Key, Text: e.Value, Area: e.Area, Source: e.Source, By: e.By, Seq: e.Seq, Supersedes: e.Supersedes, Applies: "all", Scope: e.Scope}
 }
 
 func validateHistory(events []event) error {
@@ -159,8 +207,11 @@ func validateHistory(events []event) error {
 				return fileDoor(i+1, "stale target is not a live entry")
 			}
 			delete(active, e.Target)
-			delete(values, [2]string{prior.Key, prior.Area})
+			delete(values, [2]string{prior.Key, where(prior)})
 			continue
+		}
+		if e.Kind == "onboarded" {
+			continue // the marker holds no entry, so no entry check reads it (F9)
 		}
 		v := e.observation()
 		if err := validateEntry(*v, active, values); err != nil {
@@ -171,13 +222,23 @@ func validateHistory(events []event) error {
 }
 
 func (e event) validate() error {
-	if e.Key == "work_root" || e.Key == "secret_patterns" || strings.HasPrefix(e.Key, "secret_patterns.") {
-		return errors.New(personOnly(e.Key))
+	if e.Kind == "onboarded" {
+		if e.Source == "" || e.By != "factory" || e.Entry != nil || e.Key != "" || e.Value != "" || e.Area != "" || e.Scope != "" || e.Supersedes != "" || e.Target != "" || e.Why != "" {
+			return errors.New("invalid onboarded row")
+		}
+		return nil
+	}
+	if e.Key == "work_root" {
+		return errors.New(errWorkRoot)
+	}
+	// her answer may set secret_patterns; a session never (fork F2).
+	if (e.Key == "secret_patterns" || strings.HasPrefix(e.Key, "secret_patterns.")) && e.By != "person" {
+		return errors.New(personOnly(e.Key, e.Key))
 	}
 	if e.Kind == "set" {
 		return e.validateValue()
 	}
-	if e.Key != "" || e.Value != "" || e.Area != "" || e.Supersedes != "" {
+	if e.Key != "" || e.Value != "" || e.Area != "" || e.Scope != "" || e.Supersedes != "" {
 		return errors.New("unexpected key fields")
 	}
 	if e.Kind == "stale" {
@@ -207,15 +268,21 @@ func (e event) validateNote() error {
 }
 
 func sessionObservation(source, by string) bool {
-	return by == "session" && source != "" && !strings.HasPrefix(source, "answer:")
+	return by == "session" && source != ""
+}
+
+// personRow is a key row of her answer: only a `set` (a note has no key) with an answer source.
+func personRow(v Entry) bool {
+	return v.By == "person" && v.Key != "" && answerRe.MatchString(v.Source)
 }
 
 func validateEntry(v Entry, active map[string]Entry, values map[[2]string]string) error {
-	if v.Text == "" || !sessionObservation(v.Source, v.By) || v.Applies != "all" || v.Scope != "project" {
+	w := where(v)
+	if v.Text == "" || !(sessionObservation(v.Source, v.By) || personRow(v)) || v.Applies != "all" || ScopeForm(w) != nil {
 		return errors.New("invalid knowledge entry")
 	}
 	if v.Key != "" {
-		slot := [2]string{v.Key, v.Area}
+		slot := [2]string{v.Key, w}
 		if values[slot] != v.Supersedes {
 			return errors.New("ambiguous value history")
 		}
@@ -223,7 +290,7 @@ func validateEntry(v Entry, active map[string]Entry, values map[[2]string]string
 	}
 	if v.Supersedes != "" {
 		prior, ok := active[v.Supersedes]
-		if !ok || prior.Key != v.Key || prior.Area != v.Area {
+		if !ok || prior.Key != v.Key || where(prior) != w {
 			return errors.New("invalid supersession")
 		}
 		delete(active, v.Supersedes)
@@ -279,46 +346,108 @@ func nothing(form string) string {
 	return "nothing to record: give " + form
 }
 
-func live(d document) []Entry {
-	var entries []Entry
-	dead := map[string]bool{}
+// ended is the ids a later row ends. An unresolved person row ends nothing itself (her earlier answer stays), but a
+// row that supersedes it also ends what it superseded: the slot head is that row, so her new answer takes it as
+// Supersedes and must still end her old one (r2 R1).
+func ended(d document) map[string]bool {
+	pass := map[string]string{}
 	for _, e := range d.Events {
-		if _, skip := d.skipped[e.Seq]; skip {
-			continue
-		}
-		if v := e.observation(); v != nil {
-			dead[v.Supersedes] = true
-		} else {
-			dead[e.Target] = true
+		if _, bad := d.unresolved[e.Seq]; bad {
+			v := e.observation()
+			pass[v.ID] = v.Supersedes
 		}
 	}
+	dead := map[string]bool{}
 	for _, e := range d.Events {
-		if _, skip := d.skipped[e.Seq]; skip {
+		_, skip := d.skipped[e.Seq]
+		_, bad := d.unresolved[e.Seq]
+		if skip || bad {
 			continue
 		}
-		if v := e.observation(); v != nil && !dead[v.ID] {
+		v := e.observation()
+		if v == nil {
+			dead[e.Target] = true
+			continue
+		}
+		for id := v.Supersedes; id != ""; id = pass[id] {
+			dead[id] = true
+		}
+	}
+	return dead
+}
+
+func live(d document) []Entry {
+	var entries []Entry
+	dead := ended(d)
+	for _, e := range d.Events {
+		_, skip := d.skipped[e.Seq]
+		_, bad := d.unresolved[e.Seq]
+		if v := e.observation(); v != nil && !skip && !bad && !dead[v.ID] {
 			entries = append(entries, *v)
 		}
 	}
 	return entries
 }
 
-var errAnswer = errors.New("answer cannot be authenticated; name a verified source")
+// unresolvedLines is one line per person row that would otherwise be live (a superseded one prints nothing, r2 R2);
+// key "" is every key, else the key and its fields.
+func unresolvedLines(d document, key string) []string {
+	dead := ended(d)
+	var out []string
+	for _, seq := range slices.Sorted(maps.Keys(d.unresolved)) {
+		k := d.Events[seq-1].Key
+		if dead[fmt.Sprintf("KN-%d", seq)] || key != "" && k != key && !strings.HasPrefix(k, key+".") {
+			continue
+		}
+		out = append(out, fmt.Sprintf("KN-%d %s is not her recorded answer (%s), so the default holds; ask her: factory free ask --task <id> --key %s --options <JSON list> ...", seq, inline(k), d.unresolved[seq], inline(k)))
+	}
+	return out
+}
+
+// answerCited is the one check of an answer source, for the CLI and the runner's saver alike: the question exists
+// and has her reply (S12).
+func answerCited(s local.Store, source string) error {
+	m := answerRe.FindStringSubmatch(source)
+	if m == nil {
+		return errors.New("an answer source is answer:<task>/<n>")
+	}
+	if Answers == nil {
+		return errors.New("answers cannot be checked in this build")
+	}
+	n, _ := strconv.Atoi(m[2])
+	q, err := Answers(s, m[1], n)
+	if err == nil && q.Reply == "" && len(q.Replies) == 0 {
+		err = errors.New("not answered yet")
+	}
+	if err != nil {
+		return fmt.Errorf("question %d of request %s has no answer to cite (%v); cite it after her answer", n, m[1], err)
+	}
+	return nil
+}
 
 func validateNew(s local.Store, e Entry) error {
 	if err := valid(s, "--text", e.Text, "--source", e.Source, "--by", e.By, "--applies", e.Applies, "--scope", e.Scope); err != nil {
 		return err
 	}
-	if e.Scope != "project" {
-		return errors.New("free requests require project scope")
+	if err := ScopeForm(e.Scope); err != nil {
+		return err
 	}
-	if e.Applies != "all" {
+	switch {
+	case e.Area != "":
+		return errors.New("area is read for old rows only: write scope area:<name>")
+	case len(e.Text) > MaxText:
+		return fmt.Errorf("text is over %d bytes: a longer text is a paste, not a fact", MaxText)
+	case e.Applies != "all":
 		return errors.New("stage vocabulary unavailable; use all")
+	case !sessionObservation(e.Source, e.By):
+		return errors.New("a row is written by the session with a source; her answers come only through factory free said")
 	}
-	if !sessionObservation(e.Source, e.By) {
-		return errAnswer
+	if strings.HasPrefix(e.Source, "answer:") {
+		if err := answerCited(s, e.Source); err != nil {
+			return err
+		}
 	}
-	for _, value := range []string{e.Link, e.Area, e.Key, e.Supersedes} {
+	for _, value := range []string{e.Link, e.Key, e.Supersedes} {
 		if value != "" {
 			if err := valid(s, "", value); err != nil {
 				return err
@@ -328,20 +457,72 @@ func validateNew(s local.Store, e Entry) error {
 	return nil
 }
 
+// slotHead is the last set event of the slot (key, where) not since staled: the id the next row of the slot takes as
+// Supersedes, resolved or not (the rule validateHistory checks; r2 R1).
+func slotHead(events []event, key, w string) string {
+	head, slots := "", map[string][2]string{}
+	for _, ev := range events {
+		id := fmt.Sprintf("KN-%d", ev.Seq)
+		switch ev.Kind {
+		case "set":
+			slots[id] = [2]string{ev.Key, where(*ev.observation())}
+			if slots[id] == [2]string{key, w} {
+				head = id
+			}
+		case "stale":
+			if slots[ev.Target] == [2]string{key, w} {
+				head = ""
+			}
+		}
+	}
+	return head
+}
+
+// exact is the live value of the exact slot, never the project fallback selectValues gives (F9).
+func exact(d document, key, w string) (Entry, bool) {
+	for _, e := range live(d) {
+		if e.Key == key && where(e) == w {
+			return e, true
+		}
+	}
+	return Entry{}, false
+}
+
+// herAnswer refuses a session write over her answer (FACTORY 7: her answer > found practice).
+func herAnswer(old Entry) error {
+	if old.By != "person" {
+		return nil
+	}
+	return fmt.Errorf("%s (%s) is her answer %s; found practice does not replace it; ask her again: factory free ask --task <id> --key %s ...", inline(old.Key), where(old), old.ID, inline(old.Key))
+}
+
+// answerRule: an entry with an answer source is superseded only by another answer entry.
+func answerRule(old Entry, source string) error {
+	if strings.HasPrefix(old.Source, "answer:") && !strings.HasPrefix(source, "answer:") {
+		return fmt.Errorf("%s cites her answer (%s); only a row that cites an answer replaces it", old.ID, inline(old.Source))
+	}
+	return nil
+}
+
 func add(s local.Store, e Entry) (string, error) {
 	if err := validateNew(s, e); err != nil {
 		return "", err
 	}
 	err := save(s, func(d *document) error {
+		if err := knownScope(*d, e.Scope); err != nil {
+			return err
+		}
 		e.Seq = len(d.Events) + 1
 		e.ID = fmt.Sprintf("KN-%d", e.Seq)
 		row := event{Kind: "entry", Entry: &e, Seq: e.Seq}
 		if e.Key != "" {
-			old := selectValues(*d, e.Key, e.Area)[e.Key]
-			if old.Area == e.Area {
-				e.Supersedes = old.ID
+			if old, ok := exact(*d, e.Key, e.Scope); ok {
+				if err := errors.Join(herAnswer(old), answerRule(old, e.Source)); err != nil {
+					return err
+				}
 			}
-			row = event{Kind: "set", Key: e.Key, Value: e.Text, By: e.By, Source: e.Source, Area: e.Area, Seq: e.Seq, Supersedes: e.Supersedes}
+			e.Supersedes = slotHead(d.Events, e.Key, e.Scope)
+			row = event{Kind: "set", Key: e.Key, Value: e.Text, By: e.By, Source: e.Source, Scope: e.Scope, Seq: e.Seq, Supersedes: e.Supersedes}
 		} else if err := canSupersede(*d, e); err != nil {
 			return err
 		}
@@ -373,28 +554,180 @@ func canSupersede(d document, next Entry) error {
 		return nil
 	}
 	for _, prior := range live(d) {
-		if prior.ID == id && prior.Key == next.Key && prior.Area == next.Area {
-			return nil
+		if prior.ID == id && prior.Key == next.Key && where(prior) == where(next) {
+			return answerRule(prior, next.Source)
 		}
 	}
-	return fmt.Errorf("no live entry %s with this key and area to supersede; factory knowledge list names the live entries, or add without --supersedes", id)
+	return fmt.Errorf("no live entry %s with this key and scope to supersede; factory knowledge list names the live entries, or add without --supersedes", id)
 }
 
-func stale(s local.Store, id, why, source, by, area string) error {
+func stale(s local.Store, id, why, source, by, scope string) error {
 	if err := valid(s, "<id>", id, "--why", why, "--source", source, "--by", by); err != nil {
 		return err
 	}
-	if strings.HasPrefix(source, "answer:") {
-		return errAnswer
-	}
 	return save(s, func(d *document) error {
-		e, err := staleTarget(*d, id, area)
+		e, err := staleTarget(*d, id, scope)
 		if err != nil {
+			return err
+		}
+		if err = herAnswer(e); err != nil {
 			return err
 		}
 		d.Events = append(d.Events, event{Kind: "stale", Target: e.ID, Why: why, Source: source, By: by, Seq: len(d.Events) + 1})
 		return nil
 	})
+}
+
+// Answer is her recorded reply to a question asked with a key (spec N1 6).
+type Answer struct {
+	Key, Scope, Task string
+	N                int
+	Options          []string
+	Reply            string
+}
+
+// CheckOptions is the one rule of an option list: 1..10 unique strings of 1..200 bytes.
+func CheckOptions(options []string) error {
+	seen := map[string]bool{}
+	for _, o := range options {
+		if len(o) < 1 || len(o) > 200 || seen[o] {
+			return errors.New("options are unique strings of 1 to 200 bytes")
+		}
+		seen[o] = true
+	}
+	if len(options) < 1 || len(options) > 10 {
+		return errors.New("options are 1 to 10 strings")
+	}
+	return nil
+}
+
+// SetAnswer is the one writer of a person key (P31): her reply must be one of the offered options, exactly, so free
+// words never set a key (Contracts: code reads back only the offered tokens).
+func SetAnswer(s local.Store, a Answer) (string, error) {
+	v, w := strings.TrimSpace(a.Reply), a.Scope
+	if w == "" {
+		w = ScopeProject
+	}
+	ev := event{Kind: "set", Key: a.Key, Value: v, By: "person", Source: fmt.Sprintf("answer:%s/%d", a.Task, a.N), Scope: w}
+	rs, err := loadRules(s)
+	switch {
+	case err != nil:
+		return "", err
+	case !slices.Contains(a.Options, v):
+		return "", errors.New("her words name no offered option")
+	case !answerRe.MatchString(ev.Source):
+		return "", errors.New("an answer source is answer:<task>/<n>")
+	case rs.lookup(a.Key).Key == "" || !rs.lookup(a.Key).permits(a.Key, v, true):
+		return "", fmt.Errorf("%s is not a key or value her answer can set", inline(a.Key))
+	}
+	if err = errors.Join(CheckOptions(a.Options), ScopeForm(w), valid(s, "--key", a.Key, "--value", v), ev.validate()); err != nil {
+		return "", err
+	}
+	id := ""
+	err = save(s, func(d *document) error {
+		if err := knownScope(*d, w); err != nil {
+			return err
+		}
+		ev.Seq = len(d.Events) + 1
+		ev.Supersedes = slotHead(d.Events, a.Key, w)
+		d.Events = append(d.Events, ev)
+		id = fmt.Sprintf("KN-%d", ev.Seq)
+		return nil
+	})
+	return id, err
+}
+
+// MarkOnboarded appends the onboarding marker, an event of the store so a copy of the store carries it (S11).
+func MarkOnboarded(s local.Store, task string) error {
+	if err := valid(s, "<task>", task); err != nil {
+		return err
+	}
+	return save(s, func(d *document) error {
+		d.Events = append(d.Events, event{Kind: "onboarded", Source: "request " + task, By: "factory", Seq: len(d.Events) + 1})
+		return nil
+	})
+}
+
+// Onboarded is the request id of the last marker, "" when none.
+func Onboarded(s local.Store) (task string, err error) {
+	d, err := read(s)
+	for _, e := range d.Events {
+		if e.Kind == "onboarded" {
+			task = strings.TrimPrefix(e.Source, "request ")
+		}
+	}
+	return task, err
+}
+
+// stands are the live names of key stand.name and the <v> of every live stand.variants.<v>.<field>.
+func stands(d document) []string {
+	set := map[string]bool{}
+	for _, e := range live(d) {
+		if e.Key == "stand.name" {
+			set[e.Text] = true
+		}
+		if rest, ok := strings.CutPrefix(e.Key, "stand.variants."); ok {
+			set[strings.SplitN(rest, ".", 2)[0]] = true
+		}
+	}
+	delete(set, "")
+	return slices.Sorted(maps.Keys(set))
+}
+
+// areas are her answer to key areas (the single-area answer none is ignored) and the areas of old live rows.
+func areas(d document) []string {
+	set := map[string]bool{}
+	for _, e := range live(d) {
+		if e.Key == "areas" {
+			for _, a := range strings.Split(e.Text, ",") {
+				set[strings.TrimSpace(a)] = true
+			}
+		}
+		set[e.Area] = true
+	}
+	delete(set, "")
+	delete(set, "none")
+	return slices.Sorted(maps.Keys(set))
+}
+
+// knownScope is the membership check of a write: an unknown stand or area is refused naming the known ones and the door.
+func knownScope(d document, w string) error {
+	kind, n, _ := strings.Cut(w, ":")
+	var names []string
+	var door string
+	switch kind + ":" {
+	case scopeStand:
+		names, door = stands(d), "write the stand's name first: a key row {key: stand.name, value: "+n+", source, scope: project} in your closing file (operator CLI: factory knowledge set stand.name --value "+n+" --source <source>)"
+	case scopeArea:
+		names, door = areas(d), "ask her: factory free ask --task <id> --key areas --options <JSON list>"
+	default:
+		return nil
+	}
+	if slices.Contains(names, n) {
+		return nil
+	}
+	known := "none"
+	if len(names) > 0 {
+		known = strings.Join(names, ", ")
+	}
+	return fmt.Errorf("%s is not known (known: %s); %s", inline(w), known, door)
+}
+
+// Scopes names the stands and areas of this project, sorted (the saver's check).
+func Scopes(s local.Store) ([]string, error) {
+	d, err := read(s)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, n := range stands(d) {
+		out = append(out, scopeStand+n)
+	}
+	for _, n := range areas(d) {
+		out = append(out, scopeArea+n)
+	}
+	sort.Strings(out)
+	return out, nil
 }
 
 // Prefix comes from the approved package. A project file cannot authenticate a person.
@@ -430,10 +763,10 @@ func ContextWithIDs(s local.Store) (string, []string, error) {
 	}
 	var lines []string
 	ids := []string{}
-	areas := map[string]bool{}
+	scopes := map[string]bool{}
 	for _, e := range live(d) {
-		if e.Area != "" {
-			areas[e.Area] = true
+		if w := where(e); w != ScopeProject {
+			scopes[w] = true
 		}
 		if e.Key != "" {
 			lines = append(lines, inline(e.Key)+": "+e.clause())
@@ -447,12 +780,13 @@ func ContextWithIDs(s local.Store) (string, []string, error) {
 		ids = append(ids, e.ID)
 
 	}
-	if len(areas) != 0 {
-		lines = append([]string{areaLine(areas)}, lines...)
+	if len(scopes) != 0 {
+		lines = append([]string{areaLine(scopes)}, lines...)
 	}
 	for _, seq := range slices.Sorted(maps.Keys(d.skipped)) {
 		lines = append(lines, fmt.Sprintf("skipped: set event %d names key %s, which knowledge-keys.yaml does not list", seq, inline(d.skipped[seq])))
 	}
+	lines = append(lines, unresolvedLines(d, "")...)
 	text, err := fenced(s, strings.Join(lines, "\n"), ids)
 	return text, ids, err
 }
@@ -476,14 +810,14 @@ func fenced(s local.Store, body string, ids []string) (string, error) {
 // INDEX_LINE_CHARS is the index line's row-text cut, as measured in the U3 series r51-r53 (W-615LOQ).
 const INDEX_LINE_CHARS = 110
 
-// rowText is a key row "<key>: <value>" or a note's text, prefixed "(area <a>) " when it has an area.
+// rowText is a key row "<key>: <value>" or a note's text, prefixed "(<scope>) " when it is not the project's.
 func rowText(e Entry) string {
 	text := e.Text
 	if e.Key != "" {
 		text = e.Key + ": " + text
 	}
-	if e.Area != "" {
-		text = "(area " + e.Area + ") " + text
+	if w := where(e); w != ScopeProject {
+		text = "(" + w + ") " + text
 	}
 	return text
 }
@@ -512,7 +846,7 @@ func index(s local.Store, d document) string {
 		cut = lineBreaks.Replace(cut)
 		lines = append(lines, fmt.Sprintf("- %s: %s (%d bytes)", e.ID, cut, len(t)))
 	}
-	return s.RedactText(strings.Join(lines, "\n"))
+	return s.RedactText(strings.Join(append(lines, unresolvedLines(d, "")...), "\n"))
 }
 
 // Rows is the text of the record's knowledge.md: every live row whole, same order as Index; "" for an empty store.
@@ -571,21 +905,6 @@ func selected(s local.Store, d document, ids []string) (string, []string, []stri
 	}
 	text, err := fenced(s, wholeRows(chosen), shown)
 	return text, shown, unknown, err
-}
-
-// Areas names the areas of live rows, sorted (the saver's check).
-func Areas(s local.Store) ([]string, error) {
-	d, err := read(s)
-	if err != nil {
-		return nil, err
-	}
-	set := map[string]bool{}
-	for _, e := range live(d) {
-		if e.Area != "" {
-			set[e.Area] = true
-		}
-	}
-	return slices.Sorted(maps.Keys(set)), nil
 }
 
 func areaLine(areas map[string]bool) string {
