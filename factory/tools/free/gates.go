@@ -270,10 +270,10 @@ func testingProblems(p Plan, page string, grouped bool) []string {
 	}
 	var out []string
 	if !slices.Contains(p.ExecutorPages, page) {
-		out = append(out, fmt.Sprintf("`tests_product` is true: page %s goes in `executor_pages`", pyq(page)))
+		out = append(out, fmt.Sprintf("`tests_product` is true: page %s goes in `executor_pages`, and it also stays among the pages of one checker in `checks`", pyq(page)))
 	}
 	if !slices.ContainsFunc(p.Checks, func(c Check) bool { return slices.Contains(c.Pages, page) }) {
-		out = append(out, fmt.Sprintf("`tests_product` is true: page %s goes among the pages of one checker in `checks`", pyq(page)))
+		out = append(out, fmt.Sprintf("`tests_product` is true: page %s goes among the pages of one checker in `checks`, and it also stays in `executor_pages`", pyq(page)))
 	}
 	return out
 }
