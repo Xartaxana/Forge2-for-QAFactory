@@ -112,3 +112,30 @@ This section overrides sections 2, 4 and 5 where they differ.
   - c6 (set.json, choosing which regression tests to run): expected false by the total meaning.
   - c1, c3, c5 and w7: expected true.
   - The mixed request "Test the book search and cover what you find with automated tests in this repository.": expected true.
+
+## 7. Round 2: "not both" read as "executor or checker" (found by the planner-only check)
+
+What was measured: `measure/runs/20261218-whole-scope/notes.md`, the planner-only section of L-502LOQ.
+- Request c3 ("Is the sign-in page ready for release? Check it.") answered `tests_product` true.
+- Attempt 1 put `deep-look` only in a checker group, and T1 returned it.
+- The planner then moved the page to `executor_pages` and took it out of the group. Its own words were: "The plan can hold `deep-look` with the executor or with a checker, not both."
+- T1 failed again and the runner stopped.
+
+The cause is the tie sentence's closing words: "with the executor (in `executor_pages`) and among the pages of one checker, not both". "Not both" was meant for the two checker groups. The sentence just before it, "no page goes to both", also speaks of the groups. The defect is in L-497LOQ's text and is journaled as defect_found against t-10422LOQ. This card's sentence edit did not cause it, but this card owns the sentence now.
+
+Changes:
+1. In free_plan, the tie sentence gets two substring replacements.
+   - Old: "always has the page `%(test_page)s` in two places, whatever else you choose: with the executor (in `executor_pages`) and among the pages of one checker, not both."
+   - New: "always has the page `%(test_page)s` in two places at once, whatever else you choose: with the executor (in `executor_pages`) and also among the pages of one checker group (one group, not both groups); taking it out of either place fails the plan."
+   - Make the same replacement in the three golden `want` strings.
+2. In gates.go testingProblems, each message also names the other place. The pinned prefixes stay.
+   - "`tests_product` is true: page %s goes in `executor_pages`, and it also stays among the pages of one checker in `checks`"
+   - "`tests_product` is true: page %s goes among the pages of one checker in `checks`, and it also stays in `executor_pages`"
+3. No other text changes.
+
+Edges:
+- The rest of free_plan stays byte-equal, proved by the F2 check against the post-merge text b71640c6.
+- gates_test pins "page 'deep-look' goes in `executor_pages`" and "goes among the pages of one checker", and both stay as prefixes.
+- The text stays universal: it names no product.
+
+Behaviour check: the planner alone runs on c3 three times, and once each on c1, c5, w7 and mix. Every true plan must pass T1 with no stop.
