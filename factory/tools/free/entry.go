@@ -59,10 +59,10 @@ func otherState(s local.Store, m *maker, id string) (line string, refuse error) 
 	}
 	state, road := lastState(rs), lastRoad(rs)
 	switch {
-	case len(rs) == 0, state == "done", state == "stopped": // a cut before Open, or an ended request
+	case len(rs) == 0, requestEnded(state): // a cut before Open, or an ended request
 		return "", nil
 	case state == "running" && road == "launched" && !Stale(rs, time.Now()):
-		return "", fmt.Errorf("free: request %s is running on this stand; wait for it: `factory free wait --task %s --cap 600`; to stop it, answer stop at its next question", id, id)
+		return "", fmt.Errorf("free: request %s is running on this stand; wait for it: `factory free wait --task %s --cap 600`; or stop it: `factory free resume --task %s --choice stop`", id, id, id)
 	case state == "waiting":
 		door := "factory free " + continueDoor(rs, "run") + " --task " + id // answers in: the door `ask` prints
 		if nums, err := waitingOpen(s, rec, rs); err == nil && len(nums) > 0 {

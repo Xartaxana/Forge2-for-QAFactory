@@ -374,12 +374,20 @@ func (l Launch) Cost(line map[string]any) string {
 	return unknownCost
 }
 
+// ErrCancelled is Call's answer to a process killed because its caller's cancel channel closed (the person stopped the request).
+var ErrCancelled = errors.New("the launch was stopped by its caller")
+
 // Call starts one launch with cwd l.Dir and kills it at cap (ErrCap). Reply is
 // the first result line's, durations of all result lines are summed, cost is the
 // largest (resumes report cumulative cost). No result line is an empty Result,
 // not an error: the caller counts it as returned nothing. Only cap is enforced
 // here; the rows' tokens and turns are not (B-17).
 func (l Launch) Call(stdin io.Reader, resume string, cap time.Duration) (Result, error) {
+	return l.CallCancel(stdin, resume, cap, nil)
+}
+
+// CallCancel is Call that also ends at a closed cancel channel (the free runner's stop); the hello caller uses Call and keeps its behaviour.
+func (l Launch) CallCancel(stdin io.Reader, resume string, cap time.Duration, cancel <-chan struct{}) (Result, error) {
 	if l.Dir == "" {
 		return Result{}, errors.New("the launch has no working folder")
 	}
@@ -395,20 +403,33 @@ func (l Launch) Call(stdin io.Reader, resume string, cap time.Duration) (Result,
 	if err = cmd.Start(); err != nil {
 		return Result{}, fmt.Errorf("%w: %v", ErrHostLaunch, err)
 	}
-	var capped atomic.Bool
-	stopped := make(chan error, 1) // filled once, by the cap alone, after capped is set
-	timer := time.AfterFunc(cap, func() {
-		capped.Store(true)
-		stopped <- stop(cmd.Process, out)
-	})
+	var killed atomic.Bool
+	var why error                  // the reason the kill road took, set before killed
+	stopped := make(chan error, 1) // filled once, by whichever of the cap and the cancel killed first
+	kill := func(reason error) {
+		if killed.CompareAndSwap(false, true) {
+			why = reason
+			stopped <- stop(cmd.Process, out)
+		}
+	}
+	timer := time.AfterFunc(cap, func() { kill(ErrCap) })
 	defer timer.Stop()
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		select {
+		case <-cancel:
+			kill(ErrCancelled)
+		case <-done:
+		}
+	}()
 	res := l.results(bufio.NewReaderSize(out, 64<<10))
 	waited := cmd.Wait()
-	if capped.Load() {
+	if killed.Load() {
 		if err = <-stopped; err != nil {
-			return Result{}, fmt.Errorf("%w; stopping it: %v", ErrCap, err)
+			return Result{}, fmt.Errorf("%w; stopping it: %v", why, err)
 		}
-		return Result{}, ErrCap
+		return Result{}, why
 	}
 	// the exit status says nothing the result lines do not; any other Wait error is the input not delivered
 	var exit *exec.ExitError

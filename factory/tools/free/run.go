@@ -53,6 +53,7 @@ type runner struct {
 	returned    bool   // agent: the stage's one return was already handed back (its pending stage_start row says so)
 	road        string // agent: `led` or `solo`, the last road row
 	out         io.Writer
+	cancel      chan struct{} // closed by beats when the claim is lost: the launch in flight is killed (F1)
 }
 
 // errHanded ends a `next` step that wrote a brief for the agent; the runner never meets it.
@@ -96,17 +97,18 @@ func runStages(s local.Store, id, claimID string) error {
 	if err != nil {
 		return err
 	}
-	i := lastKind(rs, "running")
-	if i < 0 || str(rs[i]["claim"]) != claimID {
+	if !holds(rs, claimID) {
 		return nil
 	}
+	i := lastKind(rs, "running")
 	r, err := newRunner(s, rec, claimID)
 	if err != nil {
 		return err
 	}
 	ctx, stop := context.WithCancel(context.Background())
 	var wg sync.WaitGroup
-	wg.Go(func() { beats(ctx, s, rec, claimID) })
+	r.cancel = make(chan struct{})
+	wg.Go(func() { beats(ctx, s, rec, claimID, r.cancel) })
 	from, err := r.entry(rs[:i], rs[i])
 	if err == nil {
 		err = r.stages(from)
@@ -122,13 +124,14 @@ func runStages(s local.Store, id, claimID string) error {
 // beats writes the claim's beat every Heartbeat until ctx ends (the claim row is the first beat). Only a lost
 // claim ends them: a transient error (a lock rename, ErrBusy) that stopped them would let the request read Stale
 // while a stage still runs, and a takeover would relaunch that stage beside it.
-func beats(ctx context.Context, s local.Store, rec Record, claimID string) {
+func beats(ctx context.Context, s local.Store, rec Record, claimID string, lost chan<- struct{}) {
 	for t := time.NewTicker(Heartbeat); ; {
 		select {
 		case <-ctx.Done():
 			return
 		case <-t.C:
 			if errors.Is(appendRow(s, rec, Row{"kind": "beat"}, claimID), ErrClaimLost) {
+				close(lost) // the stage in flight dies with the claim: a stop kills it through Call's kill road
 				return
 			}
 		}
@@ -198,6 +201,9 @@ func (r *runner) saveOnce() error {
 	if err != nil || lastKind(rs, "saved") >= 0 {
 		return err
 	}
+	if err = mayWrite(rs, r.claim, r.rec.ID); err != nil { // a stopped request writes no knowledge row, no collect line (F2)
+		return err
+	}
 	if err = r.save(); err == nil {
 		err = appendRow(r.s, r.rec, Row{"kind": "saved"}, r.claim)
 	}
@@ -219,6 +225,9 @@ func (r *runner) doubtOnce() error {
 	}
 	if g >= 0 && lastKind(rs, "doubted") > g {
 		return nil
+	}
+	if err = mayWrite(rs, r.claim, r.rec.ID); err != nil { // as saveOnce: no collect line after a stop (F2)
+		return err
 	}
 	if r.plan == nil {
 		err = r.readPlan()
@@ -254,13 +263,42 @@ func (r *runner) entry(rs []Row, mine Row) (pos, error) {
 	case prev < 0:
 		return pos{}, nil
 	case kindOf(rs[prev]) == "running":
-		return r.takeover(rs)
+		return r.afterClaim(rs, prev)
 	case kindOf(rs[prev]) == "dead_end":
 		return r.afterDeadEnd(rs, rs[prev], mine)
 	case kindOf(rs[prev]) == "waiting":
 		return r.afterWaiting(rs[prev])
 	}
 	return pos{}, fmt.Errorf("free: the entry after a %q row has no move; nothing was launched", kindOf(rs[prev]))
+}
+
+// carrier is the claim carrying a person's choice, over a chain of runners that wrote only their claim (F3 (c)); -1 for none.
+func carrier(rs []Row, prev int) int {
+	for j := prev; j >= 0 && kindOf(rs[j]) == "running"; j = lastKind(rs[:j], stateKinds...) {
+		if str(rs[j]["choice"]) != "" {
+			return j
+		}
+	}
+	return -1
+}
+
+// afterClaim is the entry over a dead runner's claim (F3): a choice nothing has started since is kept, else a takeover.
+func (r *runner) afterClaim(rs []Row, prev int) (pos, error) {
+	c := carrier(rs, prev)
+	if c < 0 {
+		return r.takeover(rs)
+	}
+	st, g, before := lastKind(rs, "stage_start"), lastKind(rs, "gate"), lastKind(rs[:c], stateKinds...)
+	switch {
+	case st < c && before >= 0 && (kindOf(rs[before]) == "dead_end" || kindOf(rs[before]) == "waiting"):
+		return r.entry(rs[:c], rs[c])
+	case str(rs[c]["choice"]) == "retry" && st < g && g > c && rs[g]["stage"] == rs[c]["stage"]:
+		r.once = "part_why_retry" // only the gate's dead end reads it; a pass of a later stage must keep its relaunch
+		p, err := r.takeover(rs)
+		r.once = ""
+		return p, err
+	}
+	return r.takeover(rs)
 }
 
 // afterWaiting is the `waiting` branch of the entry (13.4, M4): the asking stage's answer turn, never a relaunch and never a death;
@@ -290,7 +328,7 @@ func deaths(rs []Row, stage string, k int) (n int) {
 func (r *runner) takeover(rs []Row) (pos, error) {
 	g, j := lastKind(rs, "gate"), lastKind(rs, "stage_start")
 	if j < 0 || j < g {
-		return r.afterGate(rs)
+		return r.overGate(rs) // L-498LOQ: the leftovers of the gate row the dead runner wrote, not only the stage after it
 	}
 	id, k := str(rs[j]["stage"]), num(rs[j], "group")
 	i, err := r.at(id)
@@ -346,6 +384,58 @@ func logTail(path string) (line string, err error) {
 		}
 	}
 	return line, nil
+}
+
+// overGate is a takeover at a gate row no stage_start followed: the gate's leftovers step runs again for what the dead runner did not
+// write (T1 form problems -> its dead end, dropped ids, debts, each counted from the rows after the gate row), then the stage after
+// the gate starts. A `problems` field that cannot be read runs the gate again (a gate never passes on an unknown).
+func (r *runner) overGate(rs []Row) (pos, error) {
+	g := lastKind(rs, "gate")
+	if g < 0 {
+		return pos{}, nil
+	}
+	i, err := r.at(str(rs[g]["stage"]))
+	if err != nil {
+		return pos{}, err
+	}
+	st, k := r.table[i], num(rs[g], "group")
+	pred, err := r.predicate(st)
+	if err != nil {
+		return pos{}, err
+	}
+	raw, has := rs[g]["problems"]
+	form, read := strs(raw) // null and [] are a passed gate; absent, a string or a non-string element are unread
+	var know []leftover
+	if unread := !read && (!has || raw != nil); unread || pred == pagescheck.PlanForm && len(form) > 0 {
+		again, kn, err := r.problems(st, k)
+		if err != nil {
+			return pos{}, err
+		}
+		if unread {
+			form, know = again, kn
+		} else {
+			form, know = split(form, kn)
+		}
+	}
+	if err = r.left(st, k, pred, form, know, rs[g+1:]); err != nil {
+		return pos{}, err
+	}
+	return r.afterGate(rs)
+}
+
+// split is T1's recorded problems told apart again: the texts of the recomputed knowledge leftovers are knowledge, the rest form.
+func split(was []string, know []leftover) (form []string, kept []leftover) {
+	for _, l := range know {
+		if slices.Contains(was, l.problem) {
+			kept = append(kept, l)
+		}
+	}
+	for _, p := range was {
+		if !slices.ContainsFunc(kept, func(l leftover) bool { return l.problem == p }) {
+			form = append(form, p)
+		}
+	}
+	return form, kept
 }
 
 // afterGate is the position after the last gate row: the next group of a checker stage, else the next stage.
@@ -617,10 +707,16 @@ func (r *runner) gate(st rows.FreeStage, k int) error {
 	if err := appendRow(r.s, r.rec, Row{"kind": "gate", "stage": st.ID, "group": k, "problems": texts(form, know)}, r.claim); err != nil {
 		return err
 	}
+	return r.left(st, k, pred, form, know, nil)
+}
+
+// left handles a gate's leftovers by the exit's kind, skipping those the rows after the gate row (after) already hold: rows are
+// written in order, so a count tells how many were written (a takeover finishes what a dead runner began, none twice).
+func (r *runner) left(st rows.FreeStage, k int, pred string, form []string, know []leftover, after []Row) error {
 	if pred == pagescheck.PlanForm {
-		return r.planLeft(st, pred, form, know)
+		return r.planLeft(st, pred, form, know[min(len(know), len(kindRows(after, "knowledge_dropped"))):])
 	}
-	for _, p := range form {
+	for _, p := range form[min(len(form), len(kindRows(after, "debt"))):] {
 		if err := appendRow(r.s, r.rec, Row{"kind": "debt", "stage": st.ID, "group": k, "problem": p, "line": st.Label + ": " + p}, r.claim); err != nil {
 			return err
 		}
@@ -715,7 +811,7 @@ func (r *runner) call(st rows.FreeStage, k int, stdin, resume string) (hostadapt
 	if err = appendRow(r.s, r.rec, start, r.claim); err != nil {
 		return res, err
 	}
-	res, err = l.Call(strings.NewReader(stdin), resume, time.Duration(wall)*time.Second)
+	res, err = l.CallCancel(strings.NewReader(stdin), resume, time.Duration(wall)*time.Second, r.cancel)
 	if err != nil || res.Session == "" && res.Reply == "" {
 		return res, r.died(st, k, err)
 	}

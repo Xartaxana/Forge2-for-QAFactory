@@ -327,3 +327,33 @@ func TestNextTakesOverARunnersRequest(t *testing.T) {
 		t.Errorf("the dead reply was not set aside: live %q, dead %q", live, dead)
 	}
 }
+
+// Expected from: RULES Universality (a shared safety mechanism works on the agent road) and spec F6: `next` over a T1 gate row with form problems
+// ends in T1's dead end and hands no later stage.
+func TestAgentRoadOverAFailingGate(t *testing.T) {
+	s, _ := bare(t, "planbad", "yes")
+	rec, _ := staged(t, s, "live", "launched", 0, Row{"kind": "gate", "stage": "free_plan", "group": 0, "problems": []string{"p"}}, Row{"kind": "road", "road": "led"})
+	if _, err := turn(t, s, rec); err != nil {
+		t.Fatal(err)
+	}
+	rs := testpkg.Ok(readRows(s, rec))(t)
+	if last := rs[len(rs)-1]; kindOf(last) != "dead_end" || last["stage"] != "free_plan" || count(rs, "stage_start") != 0 {
+		t.Errorf("over the gate: %v", kinds(rs))
+	}
+}
+
+// Expected from: spec 20261218 test 12 (L-498LOQ 1b): on the agent road after the runner's own T1 retry launch, `next` hands T1 again, not the stage after the failing gate.
+func TestAgentRoadAfterARetryOfAFailingGate(t *testing.T) {
+	s, _ := bare(t, "happy", "yes")
+	rec, _ := staged(t, s, "live", "launched", 0, Row{"kind": "gate", "stage": "free_plan", "group": 0, "problems": []string{"p"}}, Row{"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "stop"}})
+	testpkg.Ok(claim(s, rec, "running", nil, Row{"choice": "retry", "stage": "free_plan"}))(t)
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 2}, ""))
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "road", "road": "led"}, ""))
+	if _, err := turn(t, s, rec); err != nil {
+		t.Fatal(err)
+	}
+	rs := testpkg.Ok(readRows(s, rec))(t)
+	if last := rs[lastKind(rs, "stage_start")]; last["stage"] != "free_plan" || str(last["brief"]) == "" {
+		t.Errorf("handed: %v", last)
+	}
+}

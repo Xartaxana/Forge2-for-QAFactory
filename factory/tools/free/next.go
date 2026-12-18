@@ -118,9 +118,10 @@ func (r *runner) lead(rs []Row) error {
 // go on from the row after the last gate row; a helper so lead stays under the function bound (t-10393LOQ).
 func (r *runner) leadOn(rs []Row, g, j int) error {
 	if j > g && str(rs[j]["brief"]) == "" { // the runner's own launch: its files are no work `next` handed, so the stage starts again
-		from, err := r.afterGate(rs)
+		i, err := r.at(str(rs[j]["stage"])) // its own stage, not the one after the last gate row: a T1 retry after a failing gate relaunches T1 (L-498LOQ)
+		from := pos{i, num(rs[j], "group")}
 		if err == nil {
-			err = r.fresh(num(rs[j], "group"))
+			err = r.fresh(from.group)
 		}
 		if err != nil {
 			return err
