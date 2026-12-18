@@ -56,3 +56,64 @@ Other craft pages that tell an agent to walk a product by hand: `exploration`, `
   - three full U3 runs n7-23..25 with the same card, seed, model and series script shape as n7-20..22;
   - scored by the Lead against the key;
   - accepted if all three defects are found in at least 2 of 3 runs, with no false bug and with time and cost within the ceiling.
+
+## 6. Revision r2: plan review t-10438LOQ (`forge/specs/reviews/20261218-t-walk-the-way-plan-review.md`)
+
+This section overrides sections 2, 4 and 5 where they differ. All of F1-F9 are taken.
+
+**manual-pass.md, new Craft bullet** (F2, F3, F5, F6). It goes after "Walk the check as a user. ...":
+
+> - Reach the screen your check is about the way its person reaches it. The start (what the person has before this flow: the account and data, made as the `test-data` page says) is not the way; the way begins where this person's flow begins. Every screen and answer they meet on the way (where the flow starts, what the product shows after each of their actions, the screens and answers between) is part of the walk and is judged as this page asks of every step. A step of the way you take by a road its person does not take (an API call or a script in place of their screens) is said so in the pass, and the screens and answers it skips are named as unwalked, with why. A way step that stops or cannot be done is a result as the bullets below say, never a time saving; the named screen is then reached another way, said so, so its own Thens still run; when time will not cover the whole way, cut the way, never the named check, and name what was cut.
+
+**manual-pass.md, "How checked" line** (F6):
+
+> - Did you walk the screens and answers a person meets on the way to the one your check names, and name each one you skipped and why?
+
+**Critic criterion** (F1, F6). It is added to `critic_criteria` of the manual-pass row in factory/data/craft-pages.yaml, never typed into the page:
+
+> the screens and answers on the way to the checked one were walked, or named as unwalked with why
+
+Then the page's generated list is regenerated with `go -C factory run ./cmd/factory pages_check --write-how-checked`.
+
+**Sibling pointers** (F2, F7). Each is a pointer to the one home, not a copy, and each page stays byte-equal outside its insertion:
+- test-data, "Making the data", first bullet: "the state the check starts from" becomes "the state the check starts from (where its person's way begins, the `manual-pass` page)".
+- test-case, "The start and the preconditions", first bullet: after "the screen", add ", the screen where its person's way to the checked screen begins".
+- deep-look, "Go a step at a time": add the sentence "Go a step at a time on the way to the place you break too, as the `manual-pass` page says of the way."
+- check-selection "Take the walked path" is the plan-side twin and is already consistent, so it gets no edit.
+- exploration, stand, regression and bug get no edit.
+
+**Node answers** (F4, F9):
+- project differs: a project form whose case starts at the checked screen is followed; the way is then named as unwalked. The performer finds it; the person's word is in the registry.
+- free agent: a free agent walks the way when it judges it needed; the factory gives the same move with a named door.
+- RULES headings touched: Universality across projects; Writing factory code ("added tersely"); Contracts between code and roles (the critic criteria row).
+
+**Owns:**
+- factory/craft/manual-pass.md
+- factory/craft/test-data.md
+- factory/craft/test-case.md
+- factory/craft/deep-look.md
+- factory/data/craft-pages.yaml
+
+**DoD (F1).**
+- The texts are in place.
+- `git diff` shows only the named insertions plus the regenerated How-checked list.
+- `go -C factory run ./cmd/factory pages_check` prints ok.
+- `cd factory && go test ./tools/pages_check/...` passes.
+- `ci.py --only pages` and `--only universality` pass.
+- No Cyrillic.
+
+**Behaviour check (F8).** Three runs, n7-23..25. Besides the three-defect count, the Lead records per run:
+- which pages each checker held;
+- for each check walked by hand, whether the screens and answers on the way were walked or named unwalked;
+- named checks left unreached or inconclusive;
+- wall time.
+
+These are compared with n7-20..22, read from their checks files.
+
+Acceptance:
+- all three defects in at least 2 of 3;
+- no false bug;
+- time and cost within the ceiling;
+- way coverage not lower than in n7-20..22.
+
+A run on a project unlike U3 is not part of this card.

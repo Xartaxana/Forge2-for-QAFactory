@@ -646,3 +646,5 @@
 {"ts": "2026-12-18T12:45:05Z", "task": "t-10438LOQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a17d5c9dbc4871e3c node: plan reviewed:05da5bd4"}
 {"ts": "2026-12-18T12:45:34Z", "task": "t-10437LOQ", "event": "return", "by": "lead", "note": "plan review unfit: F1 stop leaves the stage running up to 2400 s, F2 savers write without claim; F3-F8 fixes; spec r2 section 10"}
 {"ts": "2026-12-18T12:45:34Z", "task": "t-10437LOQ", "event": "accept", "by": "lead", "note": "basis: lead; review read; F1 ruled A (kill through launch.go stop), F2-F8 taken into spec section 10"}
+{"ts": "2026-12-18T12:50:00Z", "task": "t-10438LOQ", "event": "return", "by": "lead", "note": "plan review unfit: F1 critic list is generated, F2 conflict with test-data start, F3 direct link, F4 node answers; F5-F9 fixes; spec r2 section 6"}
+{"ts": "2026-12-18T12:50:01Z", "task": "t-10438LOQ", "event": "accept", "by": "lead", "note": "basis: lead; review read; F1-F9 taken into spec section 6"}
