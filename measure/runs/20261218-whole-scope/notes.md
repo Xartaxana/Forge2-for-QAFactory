@@ -28,3 +28,29 @@ Command: `planonly.py`'s `one()` (measure/runs/20261217-plan-test-field/planonly
 - c2b "Write an automated test that a locked account cannot sign in.": route work_checked, tests_product true, executor deep-look; targets: (main) sign-in of a locked account refused, no session; (ordinary) the lock trigger (5 wrong passwords); control: an unlocked account signs in; the private page stays closed after the refusal.
 
 Reading (Lead): for an autotest request the list becomes the parts of the scenario the test must cover (precondition, the check, a control, a support endpoint), not product areas. In bugtest1 the main target is the precondition, not the check the bug is about. The test's own qualities (fails on today's build, place in the suite, stability) are not targets: they stay with the test-code page and the checkers. Both plans answer tests_product true, so the executor writing a test also holds the deep-look page (variant 2's rule).
+
+## L-502LOQ: planner alone after "autotest request is not a product test" (18.12.2026)
+
+Change measured: merge b71640c6 (spec `forge/specs/20261218-autotest-request-spec.md` r2). Factory built with `python -B forge/tools/factory_build.py host`, which printed `built`. The script was `/tmp/claude-0/s/381213511738/scratchpad/t-autotest-1/run.py`, a wrapper over planonly.py `one()`, with arms `rs-a-<id>` and the U3 seed. Results are in `out.json` beside it.
+
+| id | request (short) | expected | tests_product | executor_pages | groups | T1 |
+|---|---|---|---|---|---|---|
+| c1 | old reset link, check the fix | true | true | deep-look | [deep-look, test-design], [api-and-contract, test-data] | pass |
+| c3 | sign-in page ready for release? | true | true | deep-look | [test-design, manual-pass], [api-and-contract, requirements] | return, then stop |
+| c5 | cart total twice | true | true | deep-look | [api-and-contract, test-design, deep-look, red-analysis] | pass |
+| w7 | API 404 for missing book | true | true | deep-look | [deep-look, test-design], [api-and-contract, stand] | pass |
+| mix | test search, cover with autotests | true | true | deep-look | [deep-look, api-and-contract, test-design], [test-code, test-data] | pass |
+| c2 | write autotest: locked account | false | false | test-code | [test-code, test-data, test-doubles], [test-design, api-and-contract] | pass |
+| c6 | which regression tests to run | false | false | - | [impact-analysis, regression, check-selection] | pass |
+| bugtest1 | write autotest for the old-link bug | false | false | - | [test-code, test-data, levels], [api-and-contract, red-analysis, stand] | pass |
+
+Cost: the sum of plan_cost is 1.067 USD.
+
+Reading (Lead): the field's meaning holds in 8 of 8 plans.
+
+The c3 stop is a separate defect, a misreading of the tie sentence:
+- Attempt 1 put deep-look only in a checker group, and T1 returned it.
+- On the return the planner moved the page to the executor and took it out of the group. Its words were "the plan can hold deep-look with the executor or with a checker, not both".
+- T1 failed again and the runner stopped.
+
+The cause is the closing "not both" of L-497LOQ's sentence. It is journaled as defect_found against t-10422LOQ and fixed in spec section 7 (round 2).
