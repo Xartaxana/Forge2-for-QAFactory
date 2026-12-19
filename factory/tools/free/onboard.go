@@ -176,7 +176,7 @@ func reonboardRefusal(s local.Store, file string) (int, error) {
 }
 
 // asked is what the onboarding's earlier asks hold: n questions counted, here (this request has asked), and unread, the other
-// requests whose rows or questions could not be read, each named as an onboarding that did not happen.
+// one sentence (unreadLine) per other request whose rows or questions could not be read.
 type asked struct {
 	n      int
 	here   bool
@@ -198,8 +198,8 @@ func onboardingAsked(s local.Store, rec Record, version int) (asked, error) {
 		if err != nil {
 			return out, err
 		}
-		if unread {
-			out.unread = append(out.unread, id)
+		if unread != "" {
+			out.unread = append(out.unread, unread)
 		}
 		out.n, out.here = out.n+n, out.here || here
 	}
@@ -208,24 +208,37 @@ func onboardingAsked(s local.Store, rec Record, version int) (asked, error) {
 
 // requestAsked is one request's part of onboardingAsked: its question count when it is an onboarding of this version, unread when its
 // record is damaged (another request only: the current request's damage is an error); split out for go-cognitive (a pure split).
-func requestAsked(s local.Store, id, cur string, version int) (unread bool, n int, here bool, err error) {
+func requestAsked(s local.Store, id, cur string, version int) (unread string, n int, here bool, err error) {
 	r, perr := place(s, id)
 	rs, rerr := readRows(s, r)
 	if err = errors.Join(perr, rerr); err != nil {
-		return id != cur, 0, false, ifCur(id == cur, err)
+		return unreadLine(id, cur, false), 0, false, ifCur(id == cur, err)
 	}
 	if !isOnboarding(rs) || startVersion(rs) != version {
-		return false, 0, false, nil
+		return "", 0, false, nil
 	}
 	qs, err := questionsOf(s, r, rs)
 	if err != nil {
-		return id != cur, 0, false, ifCur(id == cur, err)
+		return unreadLine(id, cur, true), 0, false, ifCur(id == cur, err)
 	}
 	for _, q := range qs {
 		k, _ := numbersIn(q.Text)
 		n += max(k, 1)
 	}
-	return false, n, id == cur && len(qs) > 0, nil
+	return "", n, id == cur && len(qs) > 0, nil
+}
+
+// unreadLine is the one sentence for another request's damaged record, "" for the current request (its damage is an error). A
+// request whose rows cannot be read has an unknown kind (it may never have been an onboarding), so it only counts 0; one whose
+// questions cannot be read is a same-version onboarding that did not happen (the owner's word, t-10484LOQ).
+func unreadLine(id, cur string, onboarding bool) string {
+	switch {
+	case id == cur:
+		return ""
+	case onboarding:
+		return "request " + id + " could not be read: counted as an onboarding that did not happen"
+	}
+	return "request " + id + " could not be read (whether it was an onboarding is unknown): counts 0"
 }
 
 // ifCur is err when cur, else nil: the current request's damage refuses, another's is only named.

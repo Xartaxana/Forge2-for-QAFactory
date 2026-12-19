@@ -477,3 +477,15 @@ func TestOnboardingDamagedRecordCountsNoneAndIsNamed(t *testing.T) {
 		t.Errorf("12 lines of 1.: %v", err)
 	}
 }
+
+// Expected from: the owner's word W-654LOQ (an unreadable record counts 0 and the ask's output names it) and re-review R2: a request
+// whose rows cannot be read has an unknown kind, so the output says so and does not call it an onboarding that did not happen.
+func TestOnboardingUnreadableRowsPassAndAreNamed(t *testing.T) {
+	s, _ := host(t, "happy")
+	torn := newReq(t, s, true, 0, "free_plan")
+	testpkg.Must(t, os.WriteFile(filepath.Join(torn.rec.Dir, "stages.jsonl"), []byte("{torn\n"), 0o600))
+	out, err := newReq(t, s, true, 0, "free_onboard").askOut(10)
+	if err != nil || !strings.Contains(out, torn.rec.ID+" could not be read (whether it was an onboarding is unknown): counts 0") || strings.Contains(out, "did not happen") {
+		t.Errorf("an unreadable stages.jsonl: %q %v", out, err)
+	}
+}

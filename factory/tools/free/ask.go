@@ -194,8 +194,8 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 	} else {
 		_, err = fmt.Fprintf(out, "question %d recorded; go on with what does not rest on it, mark what does, then end\n", n)
 	}
-	for _, id := range unread { // a default taken is said (RULES Universality)
-		_, werr := fmt.Fprintf(out, "request %s could not be read: counted as an onboarding that did not happen\n", id)
+	for _, line := range unread { // a default taken is said (RULES Universality)
+		_, werr := fmt.Fprintln(out, line)
 		err = errors.Join(err, werr)
 	}
 	return err
@@ -255,7 +255,7 @@ func unreadNote(ids []string) string {
 	if len(ids) == 0 {
 		return ""
 	}
-	return "; could not be read: counted as an onboarding that did not happen: " + strings.Join(ids, ", ")
+	return "; " + strings.Join(ids, "; ")
 }
 
 // writeQuestion creates questions/<n>.json under the lowest free n and returns n; a helper so ask stays under the
