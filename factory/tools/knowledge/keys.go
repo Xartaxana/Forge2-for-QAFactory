@@ -385,11 +385,10 @@ func (rs rules) settable(s local.Store) []string {
 }
 
 // KeyState is what `free ask --key` and the answer turn need of a key in one slot: whether only her answer sets it, the live row
-// of hers there (id, source and value; "" when none) and Problem, a reason her answer could not set it here ("" when none).
+// of hers there (id, source and value; "" when none). Whether her answer could set it is AnswerProblem's alone (spec r5 item 4).
 type KeyState struct {
 	Person                  bool
 	Answered, Source, Value string
-	Problem                 string
 }
 
 // StoreError is KeyInfo's unreadable store: Why is the store's text up to its first "; ", since the door after it (move it
@@ -406,7 +405,7 @@ func storeError(err error) StoreError {
 
 // KeyInfo reads a key for a slot. A name the key table does not know is an error listing the table's keys (a launched stage
 // cannot take the operator door). An unreadable store is a StoreError with Person still filled: the question is still asked
-// (F4). An unknown stand or area is a Problem, a reason of the row (F3).
+// (F4).
 func KeyInfo(s local.Store, key, scope string) (KeyState, error) {
 	rs, err := loadRules(s)
 	if err != nil {
@@ -421,10 +420,7 @@ func KeyInfo(s local.Store, key, scope string) (KeyState, error) {
 	st := KeyState{Person: rs.lookup(key).Source == "person"}
 	d, err := read(s)
 	if err != nil {
-		return st, storeError(err) // the Lead's N1(b) ruling: an error, never a Problem
-	}
-	if err = knownScope(d, scope); err != nil {
-		st.Problem = fmt.Sprintf("%s is not known yet; her answer sets %s only once it is (%v)", scope, key, err)
+		return st, storeError(err) // the Lead's N1(b) ruling: an error, never a reason of the key
 	}
 	for _, e := range live(d) {
 		if e.Key == key && e.By == "person" && where(e) == scope {

@@ -3,6 +3,7 @@
 package free
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -171,6 +172,15 @@ func retireSaid(s local.Store, rec Record, n int) error {
 }
 
 var replyHead = regexp.MustCompile(`(?m)^### reply \d+$`)
+
+// replyProblem is said's guard on her words, in one place so ask holds it on each offered option (spec r5 item 2, re-review 4
+// F2: an option said back verbatim was refused): the N2 review F1, a head line in her words would forge reply boundaries.
+func replyProblem(body string) error {
+	if replyHead.MatchString(body) {
+		return errors.New("free: a line of your words reads `### reply <n>`, the answer file's separator; reword that line and say it again")
+	}
+	return nil
+}
 
 // writeReply is the one writer of questions/<n>.answer.md: every reply in order as "### reply k" and her words, the whole
 // file by temporary file and rename, no lock and no state row (ruling 3). Two replies in one instant: the later rename wins,

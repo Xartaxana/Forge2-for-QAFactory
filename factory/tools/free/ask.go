@@ -189,7 +189,7 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	keyed, notes, err := keyedFields(s, a)
+	keyed, notes, err := keyedFields(s, rec, a)
 	if err != nil {
 		return err
 	}
@@ -214,7 +214,7 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 // its door; the option rule is knowledge.CheckOptions, the one home of it. A keyed question is recorded only when every offered
 // option would be stored (spec r4, knowledge.AnswerProblem). notes are what the question still goes ahead with: the slot already
 // holds her answer, the store is unreadable (F4).
-func keyedFields(s local.Store, a map[string]string) (extra map[string]any, notes []string, err error) {
+func keyedFields(s local.Store, rec Record, a map[string]string) (extra map[string]any, notes []string, err error) {
 	key, scope := a["key"], cmp.Or(a["scope"], knowledge.ScopeProject)
 	if key == "" {
 		if a["options"] != "" || a["scope"] != "" {
@@ -238,7 +238,9 @@ func keyedFields(s local.Store, a map[string]string) (extra map[string]any, note
 		return nil, nil, err
 	}
 	// an unreadable store is AnswerProblem's StoreError as it was KeyInfo's, so its verdict alone decides
-	known = storedOrRefused(knowledge.AnswerProblem(s, key, scope, options), scope)
+	// spec r5 item 1: the answer as the write will see it, the real task id and the number writeQuestion takes now
+	a1 := knowledge.Answer{Key: key, Scope: scope, Task: rec.ID, N: nextQuestion(s, rec), Options: options}
+	known = storedOrRefused(knowledge.AnswerProblem(s, a1), scope)
 	if store := (knowledge.StoreError{}); errors.As(known, &store) { // F4: an unreadable store is a note, the question goes ahead
 		notes = append(notes, fmt.Sprintf("note: project knowledge unavailable (%s); her answer may not set %s", store.Why, key))
 	} else if known != nil {
@@ -269,12 +271,27 @@ func optionsOf(s local.Store, raw string) (options []string, err error) {
 		err = errors.New("--options is a JSON list of strings, for example '[\"true\",\"false\"]'")
 	}
 	for _, o := range options {
-		err = errors.Join(err, s.Check(o))
+		if e := s.Check(o); e != nil {
+			err = errors.Join(err, e)
+		} else if replyProblem(o) != nil { // spec r5 item 2: said takes an option verbatim only past its own guard
+			err = errors.Join(err, fmt.Errorf("option %s reads as the answer file's separator; word it otherwise", o))
+		}
 	}
 	if err = errors.Join(err, knowledge.CheckOptions(options)); err != nil {
 		return nil, fmt.Errorf("free: %w", err)
 	}
 	return options, nil
+}
+
+// nextQuestion is the n writeQuestion takes now, its lowest free one: her answer's source names it, and at the store's bound a
+// digit counts (spec r5 item 1). A read error stops the walk there (a folder it cannot read would never end it); the write that
+// follows meets the same error or takes a later n, at worst one digit longer than checked.
+func nextQuestion(s local.Store, rec Record) int {
+	for n := 1; ; n++ {
+		if _, found, err := rec.read(s, fmt.Sprintf("questions/%d.json", n)); err != nil || !found {
+			return n
+		}
+	}
 }
 
 // writeQuestion creates questions/<n>.json under the lowest free n and returns n; a helper so ask stays under the
@@ -372,8 +389,8 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, out io.Writer) err
 // saidQuestion for go-cyclo (CI: 17 over 15), a pure split.
 func saidWrite(s local.Store, rec Record, q Q, n int, out io.Writer) error {
 	body, err := readReply()
-	if err == nil && replyHead.MatchString(body) { // F1: a head line in her words would forge reply boundaries in the answer file
-		err = errors.New("free: a line of your words reads `### reply <n>`, the answer file's separator; reword that line and say it again")
+	if err == nil {
+		err = replyProblem(body)
 	}
 	if err == nil {
 		err = writeReply(s, rec, n, body)
@@ -395,10 +412,17 @@ func answerKey(s local.Store, rec Record, q Q, body string) string {
 		return fmt.Sprintf("her words are none of the answers that set %s (%s), so it stays as it was; to set it, answer again with one of them: factory free said --task %s --question %d", q.Key, strings.Join(q.Options, " | "), rec.ID, q.N)
 	}
 	id, err := knowledge.SetAnswer(s, knowledge.Answer{Key: q.Key, Scope: scope, Task: rec.ID, N: q.N, Options: q.Options, Reply: body})
-	if err != nil {
-		return fmt.Sprintf("her answer could not set %s at %s, so it stays as it was; the asking stage gets her words", q.Key, scope)
+	if err != nil { // spec r5 item 3 (re-review 4 F4): the reason, as the answer turn gives it
+		return fmt.Sprintf("her answer could not set %s at %s (%s), so it stays as it was; the asking stage gets her words", q.Key, scope, writeReason(s, err))
 	}
 	return fmt.Sprintf("her answer sets %s = %s (%s) as %s", q.Key, value, scope, id)
+}
+
+// writeReason is a refused write's reason for `said` and the answer turn alike: up to its first "; ", since the door after it is
+// the operator's or the closing file's, and redacted, since a reason may quote a value (spec r5 items 3, 4).
+func writeReason(s local.Store, err error) string {
+	why, _, _ := strings.Cut(err.Error(), "; ")
+	return s.RedactText(why)
 }
 
 // keyOutcome is answerKey's outcome as one line for the stage's part_answer, read back from the store: "" when the question names no
@@ -417,10 +441,16 @@ func (r *runner) keyOutcome(q Q) string {
 		return fmt.Sprintf("Whether her answer set %s is not known (%v).\n", q.Key, err)
 	case info.Source == fmt.Sprintf("answer:%s/%d", r.rec.ID, q.N):
 		return fmt.Sprintf("Her answer set %s = %s (%s).\n", q.Key, info.Value, scope)
-	case info.Problem != "":
-		return fmt.Sprintf("Her answer could not set %s (%s).\n", q.Key, info.Problem)
 	case info.Source != "":
 		return fmt.Sprintf("%s now holds %s from %s.\n", q.Key, info.Value, info.Source)
+	}
+	// spec r5 item 4: the re-ask door only when a re-asked question would be stored now, judged by the write's own dry run
+	err = knowledge.AnswerProblem(r.s, knowledge.Answer{Key: q.Key, Scope: scope, Task: r.rec.ID, N: q.N, Options: q.Options})
+	switch {
+	case errors.As(err, new(knowledge.StoreError)):
+		return fmt.Sprintf("Whether her answer set %s is not known (%v).\n", q.Key, err)
+	case err != nil:
+		return fmt.Sprintf("Her answer could not set %s (%s).\n", q.Key, writeReason(r.s, err))
 	}
 	return fmt.Sprintf("Her words did not set %s (it stays as it was); to set it, ask again with the options [%s] written out for her, or leave it.\n", q.Key, strings.Join(q.Options, " | "))
 }

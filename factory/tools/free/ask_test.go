@@ -372,6 +372,9 @@ func TestAskKeyRefusals(t *testing.T) {
 		{"1 to 10", []string{"--key", "raise_permission", "--options", eleven}},
 		{"not stored", []string{"--key", "raise_permission", "--options", two, "--scope", "request"}},
 		{"stand:<name>", []string{"--key", "raise_permission", "--options", two, "--scope", "world"}},
+		// spec r5 item 2 (re-review 4 F2, F3): an option said back verbatim must pass said's guard, and is one line with no padding
+		{"option ### reply 1 reads as the answer file's separator; word it otherwise", []string{"--key", "raise_permission", "--options", `["### reply 1","false"]`}},
+		{"an option is one line of her exact words, with no space before or after it", []string{"--key", "raise_permission", "--options", `["true"," x"]`}},
 	} {
 		args := append([]string{"ask", "--task", rec.ID, "--blocks", "x", "--file", file}, c.more...)
 		if _, err := say(t, s, args...); err == nil || !strings.Contains(err.Error(), c.want) {
@@ -450,12 +453,15 @@ func TestKeyOutcomeLines(t *testing.T) {
 	for n, q := range []string{`"key":"raise_permission","options":["true","false"],"scope":"stand:nosuch"`, `"key":"accept_target"`, `"key":"no_such_key","options":["a"]`} {
 		testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, fmt.Sprintf("questions/%d.json", n+4)), []byte(`{"stage":"free_plan",`+q+`}`), 0o600))
 	}
+	why := "stand:nosuch is not known (known: none)" // spec r5 items 3, 4: said and the answer turn give the write's one reason
 	for n, words := range []string{"true", "c", "false", "true", "md", "a"} {
-		saidQ(t, s, rec, n+1, words)
+		if out := saidQ(t, s, rec, n+1, words); n == 3 && !strings.Contains(out, "could not set raise_permission at stand:nosuch ("+why+"), so it stays as it was") {
+			t.Errorf("said, refused write: %s", out)
+		}
 	}
 	r := &runner{s: s, rec: rec, items: testpkg.Ok(rows.ReadAssignments(s.Package))(t)}
 	for i, want := range []string{"raise_permission now holds false from answer:" + rec.ID + "/3.", "to set it, ask again with the options [a | b]",
-		"Her answer set raise_permission = false (project).", "Her answer could not set raise_permission (stand:nosuch is not known yet",
+		"Her answer set raise_permission = false (project).", "Her answer could not set raise_permission (" + why + ").\n",
 		"accept_target offered no options, so her words set nothing.", "Whether her answer set no_such_key is not known (no_such_key is not a key"} {
 		if text := testpkg.Ok(r.partAnswer(testpkg.Ok(questionsOf(s, rec, nil))(t)[i]))(t); !strings.Contains(text, want) {
 			t.Errorf("question %d: %s", i+1, text)

@@ -328,16 +328,26 @@ func save(s local.Store, change func(*document) error) error {
 		if err = change(&d); err != nil {
 			return err
 		}
-		b, err := json.MarshalIndent(d, "", "  ")
+		b, err := fits(d)
 		if err != nil {
 			return err
 		}
-		// A write past the read bound would brick the store: every later read refuses it (L-476LOQ, F3 of t-10383LOQ).
-		if len(b) > maxStore {
-			return errors.New("knowledge.yaml would pass 1 MiB with this record, so nothing was written; " + startOver)
-		}
 		return s.Write(file, b)
 	})
+}
+
+// fits is d as the bytes save writes, refused past the read bound; AnswerProblem runs it too, so ask holds the bound the write
+// holds (spec r5 item 1, re-review 4 F1).
+func fits(d document) ([]byte, error) {
+	b, err := json.MarshalIndent(d, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	// A write past the read bound would brick the store: every later read refuses it (L-476LOQ, F3 of t-10383LOQ).
+	if len(b) > maxStore {
+		return nil, errors.New("knowledge.yaml would pass 1 MiB with this record, so nothing was written; " + startOver)
+	}
+	return b, nil
 }
 
 // valid refuses an empty, non-UTF-8 or secret value. Each value follows the form
@@ -651,12 +661,16 @@ type Answer struct {
 	Reply            string
 }
 
-// CheckOptions is the one rule of an option list: 1..10 unique strings of 1..200 bytes.
+// CheckOptions is the one rule of an option list: 1..10 unique strings of 1..200 bytes, each one line with no padding, since
+// her reply is matched trimmed and said back as one line (spec r5 item 2, re-review 4 F2, F3).
 func CheckOptions(options []string) error {
 	seen := map[string]bool{}
 	for _, o := range options {
 		if len(o) < 1 || len(o) > 200 || seen[o] {
 			return errors.New("options are unique strings of 1 to 200 bytes")
+		}
+		if strings.ContainsAny(o, "\r\n") || strings.TrimSpace(o) != o {
+			return errors.New("an option is one line of her exact words, with no space before or after it")
 		}
 		seen[o] = true
 	}
@@ -668,21 +682,26 @@ func CheckOptions(options []string) error {
 
 // SetAnswer is the one writer of a person key (P31): her reply must be one of the offered options, exactly, so free
 // words never set a key (Contracts: code reads back only the offered tokens).
-// It holds no check of its own: every check is herSet's, which AnswerProblem runs at ask (spec r4 item 1).
+// It holds no check of its own: every check is herAppend's and save's fits, which AnswerProblem runs at ask (spec r5 item 1).
 func SetAnswer(s local.Store, a Answer) (string, error) {
 	id := ""
-	err := save(s, func(d *document) error {
-		ev, err := herSet(s, a, *d)
-		if err != nil {
-			return err
-		}
-		ev.Seq = len(d.Events) + 1
-		ev.Supersedes = d.heads[[2]string{ev.Key, ev.Scope}]
-		d.Events = append(d.Events, ev)
-		id = fmt.Sprintf("KN-%d", ev.Seq)
-		return nil
+	err := save(s, func(d *document) (err error) {
+		id, err = herAppend(s, a, d)
+		return err
 	})
 	return id, err
+}
+
+// herAppend is herSet with the row placed in d: its seq, the slot head it supersedes, the append (spec r5 item 1).
+func herAppend(s local.Store, a Answer, d *document) (string, error) {
+	ev, err := herSet(s, a, *d)
+	if err != nil {
+		return "", err
+	}
+	ev.Seq = len(d.Events) + 1
+	ev.Supersedes = d.heads[[2]string{ev.Key, ev.Scope}]
+	d.Events = append(d.Events, ev)
+	return fmt.Sprintf("KN-%d", ev.Seq), nil
 }
 
 // herSet builds her set event from a and checks it against d with every check of the write, in its order and with its texts. It
@@ -709,21 +728,26 @@ func herSet(s local.Store, a Answer, d document) (event, error) {
 	return ev, knownScope(d, w)
 }
 
-// AnswerProblem is why a question asked with key, scope and options could leave her answer unstored (nil when every offered option
-// would be stored, spec r4 item 2): herSet runs once per option as her reply, and the first error is worded as the write words it.
-// The task and number are stand-ins of the answer source form, which a real record id always meets. An unreadable store is the
-// StoreError of KeyInfo: the question still goes ahead, since her words serve this request.
-func AnswerProblem(s local.Store, key, scope string, options []string) error {
+// AnswerProblem is why a question asked as a (its key, scope, options, task and number) could leave her answer unstored (nil when
+// every offered option would be stored): the write itself, dry, once per option as her reply -- herAppend on a copy of the store,
+// then fits -- so no check of the write lives outside them (spec r5 item 1: a list of checks missed the bound, re-review 4 F1).
+// The first error is the write's own. An unreadable store is the StoreError of KeyInfo: her words still serve this request.
+func AnswerProblem(s local.Store, a Answer) error {
 	d, err := read(s)
 	if err != nil {
 		return storeError(err)
 	}
-	replies := options
+	replies := a.Options
 	if len(replies) == 0 {
 		replies = []string{""} // nothing offered: her reply sets nothing, said as the write says it
 	}
-	for _, o := range replies {
-		if _, err = herSet(s, Answer{Key: key, Scope: scope, Task: "ask", N: 1, Options: options, Reply: o}, d); err != nil {
+	for _, a.Reply = range replies {
+		dry := d
+		dry.Events = slices.Clone(d.Events) // herAppend appends; heads it only reads
+		if _, err = herAppend(s, a, &dry); err == nil {
+			_, err = fits(dry)
+		}
+		if err != nil {
 			return err
 		}
 	}
