@@ -1,11 +1,8 @@
 # card: C1-8
-import sys
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-import install_smoke as s  # noqa: E402
+from forge.tools import install_smoke as s
 
 DIGEST = "ab" * 32
 V = "factory source x"

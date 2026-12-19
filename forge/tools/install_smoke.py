@@ -16,8 +16,10 @@ import subprocess
 import sys
 import tempfile
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import factory_build as fb  # noqa: E402
+try:  # two roads: pytest imports this as forge.tools.install_smoke; the script run has forge/tools as sys.path[0]
+    from forge.tools import factory_build as fb
+except ImportError:
+    import factory_build as fb
 
 PACKAGE_PARTS = ("START.md", "craft", "data")
 
