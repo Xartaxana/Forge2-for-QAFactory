@@ -2,6 +2,16 @@
 
 Part A (revision r1, frame, N1, K0, N2) and the node order: `forge/specs/20261218-project-knowledge-spec.md`. Same task, split by the Lead at the designer's seam.
 
+## Revision r4 (Lead, 19.12.2026: N4 code review `forge/specs/reviews/20261219-t-10477LOQ-n4-code-review.md`, blocker; rulings on its findings, applied in one fix round on the base 93d98d89)
+- F1 (spec) -> item 4: `save.go::save` reads work.json `learned` whenever the route ran T2 (`worked`), then save.json `knowledge` when it ran T4 (`saved`), one fact list in that order, the duplicate check across both; the answer route (neither) writes nothing as today. Item 6: `part_answer` names where the row goes: "in work.json `learned` if you are the executor, in save.json `knowledge` if you are the final stage; any other stage names the answer and its meaning in its reply, and the final stage writes the row". `free_final` gains: "Each question in the questions asked through ask whose reply settles something lasting and has no row yet becomes a row citing answer:<task>/<n>." (its brief must give the request id: check the slot, add it if absent). The spec test row `TestAnsweredFactSaved` holds as written: work.json learned on the `checked` route -> `knowledge_written`.
+- F2 (spec) -> item 6 texts: a key row only for `stand.name`, `commands.<name>`, or a key a knowledge row of the brief already carries; anything else, a permission included, is a text row (W-647LOQ: knowledge for the agent, never a ban's door). The words "a key the index lists" and "marks as hers only" go.
+- F3 -> `writeFact` keeps no `note` field nothing reads; `endNotes` prints for an unknown key row "kept as text: no factory tool reads <key>" from a field it reads, one row in `TestKeyRowsFirst`.
+- F4 -> `PlaceProblem` tests the marker segment with the case fold `paths.Rel` uses (one helper in `paths`), and a trailing dot or space of a segment is trimmed before the test; rows in `TestPlaceProblem`.
+- F5 -> for a key row the duplicate check and the appended live text are `key + ": " + value`.
+- F6 -> (a) `TestScopeRowsByStand` cut; (b) the T4 own-report row asserts "factory's records"; (c) the renamed-stand edge tested at the runner's T1 return, `TestUnknownScopes` of the unexported function cut.
+- F7 -> craft/questions-to-person.md: the new line gains "a permission kept this way informs later stages; it never passes a ban: a ban opens only by her option at the ban".
+- F8 -> item 4: at the write, a `found:` source whose place is inside the root is stored relative to the root as `paths.Rel` gives it (forward slashes); a sibling-repository place stays as written.
+
 ## Revision r3 (Architect, 19.12.2026: owner's words W-645LOQ, W-646LOQ; part A revision r7)
 - W-646LOQ -> a closing-file key row naming a rights key is stored when its source is her answer, refused with any other source; the texts say so -> N4 4, 6, edges, `TestKeyRowsFirst`
 - W-646LOQ -> the request's last print names each row stored from her answer -> N4 8 (new), owns `state.go::endNotes`, test

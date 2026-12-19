@@ -864,3 +864,6 @@
 {"ts": "2026-12-19T10:40:20Z", "task": "t-10477LOQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a177bce43ae22ad04 node: N4 reviewed:93d98d89"}
 {"ts": "2026-12-19T10:44:16Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
 {"ts": "2026-12-19T10:44:18Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-19T10:49:30Z", "task": "t-10477LOQ", "event": "reject", "by": "lead", "note": "failure_class: spec; attempt: 2; critic blocker: F1 the saver drops the executor's learned rows on work_checked, F2 texts name a key list no brief shows; F3-F8 rulings in part B r4", "cause": "spec"}
+{"ts": "2026-12-19T10:49:30Z", "task": "t-10477LOQ", "event": "dispatch_skipped", "by": "lead", "note": "designer: re-spec after two spec rejects is part B r4, eight rulings on a reviewed diff written by the Lead; a designer would restate the review"}
+{"ts": "2026-12-19T10:49:31Z", "task": "t-10477LOQ", "event": "escalated", "by": "lead", "note": "builder: two rejects on the builder tier; the fix round on r4 runs on the critic's model, then a critic re-review"}
