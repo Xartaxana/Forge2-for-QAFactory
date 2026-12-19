@@ -437,7 +437,7 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	}
 	existingNotes(s, rec, doc, p)
 	p.printf("record: %s\n", rec.Rel)
-	endNotes(rs, p)
+	endNotes(s, rs, p)
 	if doc == nil {
 		leftNotes(s, rec, p)
 	}
@@ -467,7 +467,7 @@ func doorLines(p *printer, m *maker, rec Record, rs []Row, word, door string) {
 }
 
 // endNotes are the end print's lines from the rows: debts, what the saver wrote or did not, and what was not saved.
-func endNotes(rs []Row, p *printer) {
+func endNotes(s local.Store, rs []Row, p *printer) {
 	var ids []string
 	for _, r := range rs {
 		switch kindOf(r) {
@@ -475,7 +475,7 @@ func endNotes(rs []Row, p *printer) {
 			p.printf("debt: %s\n", str(r["line"]))
 		case "knowledge_written":
 			ids = append(ids, str(r["id"]))
-			writtenNotes(r, p)
+			writtenNotes(s, r, p)
 		case "knowledge_not_written":
 			p.printf("knowledge not written: %s\n", str(r["reason"]))
 		case "save_note":
@@ -489,9 +489,10 @@ func endNotes(rs []Row, p *printer) {
 
 // writtenNotes are a `knowledge_written` row's own lines: what her answer was taken to mean, so she can say it is wrong
 // (W-646LOQ), and a key kept as text because no factory tool reads it (r4 F3 of the N4 code review t-10477LOQ).
-func writtenNotes(r Row, p *printer) {
+func writtenNotes(s local.Store, r Row, p *printer) {
 	if a := str(r["answer"]); a != "" {
-		p.printf("kept from your answer %s: %s -- say so in any request if this is not what you meant\n", a[strings.LastIndex(a, "/")+1:], str(r["line"]))
+		// the row line is outside text (her answer, kept as a row): printed as data through the one door (W4, R3)
+		p.printf("kept from your answer %s -- say so in any request if this is not what you meant:\n%s", a[strings.LastIndex(a, "/")+1:], knowledge.Outside(s, knowledge.DataLabel("a knowledge row"), str(r["line"])))
 	}
 	if k := str(r["as_text"]); k != "" {
 		p.printf("kept as text: no factory tool reads %s\n", k)
@@ -578,7 +579,7 @@ func questionsView(s local.Store, rec Record, rs []Row, word string, p *printer)
 	if err != nil {
 		return err
 	}
-	p.printf("%s", askedText(qs))
+	p.printf("%s", askedText(s, qs))
 	if word != "waiting" {
 		return nil
 	}

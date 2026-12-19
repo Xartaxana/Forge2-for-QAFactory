@@ -331,7 +331,7 @@ func wait(s local.Store, a map[string]string, out io.Writer) error {
 	for end := time.Now().Add(time.Duration(n) * time.Second); ; time.Sleep(pollEvery) {
 		rs, err := readRows(s, rec)
 		qs, qerr := questionsOf(s, rec, rs)
-		if text := news(qs, seen, rec.ID); text != "" && err == nil && qerr == nil && !unattended(rs) {
+		if text := news(s, qs, seen, rec.ID); text != "" && err == nil && qerr == nil && !unattended(rs) {
 			_, err = io.WriteString(out, text)
 			return err
 		}

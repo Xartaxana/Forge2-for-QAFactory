@@ -157,7 +157,7 @@ func TestKeyRowsFirst(t *testing.T) {
 		t.Errorf("key row first, live key text refused: %v %v", w, bad)
 	}
 	var end strings.Builder // r4 F3: the unknown key is named as kept as text
-	endNotes(testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &end})
+	endNotes(s, testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &end})
 	if !strings.Contains(end.String(), "kept as text: no factory tool reads deploy.env\n") || strings.Contains(end.String(), "reads stand.name") {
 		t.Errorf("end print: %q", end.String())
 	}
@@ -182,8 +182,8 @@ func TestKeyRowsFirst(t *testing.T) {
 		t.Fatalf("answered rights key: %v", w)
 	}
 	var out strings.Builder
-	endNotes(testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &out})
-	if !strings.Contains(out.String(), "kept from your answer 1: raise_permission: allowed for reading logs -- say so in any request if this is not what you meant") {
+	endNotes(s, testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &out})
+	if !strings.Contains(out.String(), "kept from your answer 1 -- say so in any request if this is not what you meant:\n```text\n"+knowledge.DataLabel("a knowledge row")+"\nraise_permission: allowed for reading logs\n```\n") {
 		t.Errorf("end print: %q", out.String())
 	}
 }

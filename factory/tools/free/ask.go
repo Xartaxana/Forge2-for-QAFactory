@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/paths"
 	"factory/tools/rows"
@@ -128,24 +129,31 @@ func unattended(rs []Row) bool {
 // numList is question numbers as the prints say them: "1 2".
 func numList(ns []int) string { return strings.Trim(fmt.Sprint(ns), "[]") }
 
-// askedText is every question with the reply used word for word, or why it was not answered (the said slot and the last print).
-func askedText(qs []Q) string {
+// stageWords are words a stage wrote for question n, through the one door of outside text: data, redacted (W1, R2, R7).
+func stageWords(s local.Store, n int, text string) string {
+	return knowledge.Outside(s, knowledge.DataLabel(fmt.Sprintf("the stage, question %d", n)), text)
+}
+
+// askedText is every question with the reply used, or why it was not answered (the said slot and the last print). Her reply
+// is her words verbatim but for the secret table read on the view: a secret never reaches a stage that did not ask (the Lead's
+// word, round 3; a key split by U+200E included, S2).
+func askedText(s local.Store, qs []Q) string {
 	var b strings.Builder
 	for _, q := range qs {
-		fmt.Fprintf(&b, "question %d (what rests on it: %s): %s\n", q.N, q.Blocks, q.Text)
-		fmt.Fprintf(&b, "reply used: %s\n", cmp.Or(q.Reply, "not answered: "+cmp.Or(q.Carried, "no reply yet")))
+		fmt.Fprintf(&b, "question %d:\n%s", q.N, stageWords(s, q.N, "what rests on it: "+q.Blocks+"\n"+q.Text))
+		fmt.Fprintf(&b, "reply used: %s\n", cmp.Or(knowledge.Redacted(s, q.Reply), "not answered: "+cmp.Or(q.Carried, "no reply yet")))
 	}
 	return b.String()
 }
 
 // news is `wait`'s branch (a): the open questions beyond --seen as one list, verbatim, with the door that answers and the
 // next command, which carries the highest number shown (QC10: the caller holds it, no row).
-func news(qs []Q, seen int, id string) string {
+func news(s local.Store, qs []Q, seen int, id string) string {
 	var b strings.Builder
 	high := seen
 	for _, q := range qs {
 		if q.open() && q.N > seen {
-			fmt.Fprintf(&b, "%d. %s\n", q.N, q.Text)
+			fmt.Fprintf(&b, "%d.\n%s", q.N, stageWords(s, q.N, q.Text))
 			high = q.N
 		}
 	}
