@@ -319,7 +319,7 @@ flowchart LR
 | Предупреждение о лимите | на 80 % | `launches.yaml`, `warn_at` |
 | Параллельных групп на стадии тестов | 2 | `stages.yaml`, `parallel_max` |
 | Групп проверки в свободном запросе, не больше | 2 (проверяющие идут по очереди, не параллельно) | `free-stages.yaml`, `groups_max` на стадии проверки |
-| Вопросов в онбординге | не больше 10 | `factory/data/free-stages.yaml`, строка `free_onboard`, поле `questions_max` |
+| Вопросов в онбординге | не больше 10 за всё знакомство с проектом (W-651LOQ); повторное знакомство только когда новая версия фабрики поднимает `onboarding_version` (W-652LOQ) | `factory/data/free-stages.yaml`, строка `free_onboard`, поля `questions_max` и `onboarding_version` |
 | Ожидание стенда до вопроса | 1800 с | `stand_wait_s`, строка данных каркаса спеки |
 | Потолок числа правил ворот | 50 | `forge/budgets.json`, строка `gate_rules` |
 
