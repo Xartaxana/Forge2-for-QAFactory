@@ -23,6 +23,7 @@ var bindings = []struct{ file, card, reader string }{
 	{"assignments.yaml", "C3-2", "rows"},
 	{"craft-pages.yaml", "C2-1", "pages_check"},
 	{"empty-outcomes.yaml", "C3-1", "rows"},
+	{"free-stages.yaml", "W-608LOQ", "rows"},
 	{"gate-rules.yaml", "C3-3", "pages_check"},
 	{"hook-points.yaml", "C4-5", "host_adapter"},
 	{"knowledge-keys.yaml", "C3-6", "knowledge"},

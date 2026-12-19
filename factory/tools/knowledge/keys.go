@@ -129,11 +129,10 @@ func (r keyRule) placeValue(value string) bool {
 	return r.PlacePrefix != "" && strings.HasPrefix(value, r.PlacePrefix)
 }
 
-func (r keyRule) permits(name, value string) bool {
-	if r.placeValue(value) {
-		return false
-	}
-	if r.Source != "any" {
+// permits: a row that cites her answer (fromAnswer) waives only the person-source refusal and the place refusal, never the
+// field and value rules (F11); it is the one rule of a rights key, for the write and the read alike.
+func (r keyRule) permits(name, value string, cited bool) bool {
+	if !cited && (r.placeValue(value) || r.Source != "any") {
 		return false
 	}
 	if len(r.Fields) == 0 {
@@ -148,45 +147,66 @@ func (r keyRule) permits(name, value string) bool {
 	return false
 }
 
+// Answers reads the request record's question and her reply; free sets it (a binary without free leaves nil, and a cited answer
+// is then refused at the write). Knowledge cannot import free.
+var Answers func(s local.Store, task string, n int) (AnsweredQuestion, error)
+
+// AnsweredQuestion is a question's replies in order; the key and options of an old question file are not read (r7 item 1).
+type AnsweredQuestion struct {
+	Replies []string
+}
+
 func checkKeys(s local.Store, d *document) error {
 	var rs rules
-	var err error
 	for _, ev := range d.Events {
 		if ev.Kind != "set" {
 			continue
 		}
 		if rs == nil {
-			rs, err = loadRules(s)
-			if err != nil {
+			var err error
+			if rs, err = loadRules(s); err != nil {
 				return err
 			}
 		}
-		row := rs.lookup(ev.Key)
-		if row.Key == "" {
-			// One stray key must not take the whole file down (G2 finding 6): skip the event, say so in the context.
-			if d.skipped == nil {
-				d.skipped = map[int]string{}
-			}
-			d.skipped[ev.Seq] = ev.Key
-			continue
-		}
-		if !row.permits(ev.Key, ev.Value) {
-			return fileDoor(ev.Seq, fmt.Sprintf("key %s is protected or its value is not allowed", inline(ev.Key)))
+		if err := checkSet(d, rs.lookup(ev.Key), ev); err != nil {
+			return err
 		}
 	}
 	d.rules = rs
 	return nil
 }
 
-// No story selects a project's common rows. An explicitly requested area
-// overrides the common observation separately for each field.
-func selectValues(d document, key, area string) map[string]Entry {
+// checkSet is checkKeys for one set event, split out for go-cognitive: a stray key is noted on d, a row its key does not permit
+// refuses the file, whoever wrote it: the same permits as the write, with her answer told by its source (r7 item 3).
+func checkSet(d *document, row keyRule, ev event) error {
+	switch {
+	case row.Key == "":
+		// One stray key must not take the whole file down (G2 finding 6): skip the event, say so in the context.
+		d.skipped = noted(d.skipped, ev.Seq, ev.Key)
+	case !row.permits(ev.Key, ev.Value, fromAnswer(ev.Source)):
+		return fileDoor(ev.Seq, fmt.Sprintf("key %s is protected or its value is not allowed", inline(ev.Key)))
+	}
+	return nil
+}
+
+// noted is m with seq -> text, made on first use.
+func noted(m map[int]string, seq int, text string) map[int]string {
+	if m == nil {
+		m = map[int]string{}
+	}
+	m[seq] = text
+	return m
+}
+
+// No story selects a project's common rows. A requested scope overrides the project's observation separately for
+// each field.
+func selectValues(d document, key, w string) map[string]Entry {
 	result := map[string]Entry{}
 	for _, e := range live(d) {
 		if e.Key != key && !strings.HasPrefix(e.Key, key+".") {
 			continue
 		}
-		if e.Area == area || e.Area == "" && result[e.Key].Area == "" {
+		if where(e) == w || where(e) == ScopeProject && where(result[e.Key]) == ScopeProject {
 			result[e.Key] = e
 		}
 	}
@@ -195,8 +215,8 @@ func selectValues(d document, key, area string) map[string]Entry {
 
 func (e Entry) clause() string {
 	origin := "source: " + inline(e.Source)
-	if e.Area != "" {
-		origin += ", area: " + inline(e.Area)
+	if w := where(e); w != ScopeProject {
+		origin += ", scope: " + inline(w)
 	}
 	return inline(e.Text) + " (" + origin + ")"
 }
@@ -208,8 +228,8 @@ func inline(s string) string {
 	return s
 }
 
-func renderValue(d document, row keyRule, key, area string) string {
-	values := selectValues(d, key, area)
+func renderValue(d document, row keyRule, key, w string) string {
+	values := selectValues(d, key, w)
 	if len(values) == 0 {
 		return fmt.Sprintf("default: %s (absent_means: %s)", row.Default, row.Absent)
 	}
@@ -224,26 +244,26 @@ func renderValue(d document, row keyRule, key, area string) string {
 	return strings.Join(clauses, "; ")
 }
 
-func staleTarget(d document, id, area string) (Entry, error) {
+func staleTarget(d document, id, scope string) (Entry, error) {
+	w := scope
+	if w == "" {
+		w = ScopeProject
+	}
 	var levels []string
 	for _, e := range live(d) {
-		if e.ID == id && (area == "" || e.Area == area) {
+		if e.ID == id && (scope == "" || where(e) == scope) {
 			return e, nil
 		}
 		if e.Key != id {
 			continue
 		}
-		if e.Area == area {
+		if where(e) == w {
 			return e, nil
 		}
-		if e.Area == "" {
-			levels = append(levels, "common")
-		} else {
-			levels = append(levels, fmt.Sprintf("%q", e.Area))
-		}
+		levels = append(levels, fmt.Sprintf("%q", where(e)))
 	}
 	if len(levels) != 0 {
-		return Entry{}, fmt.Errorf("no live value in this area, available levels: %s", strings.Join(levels, ", "))
+		return Entry{}, fmt.Errorf("no live value in this scope, available levels: %s", strings.Join(levels, ", "))
 	}
 	return Entry{}, fmt.Errorf("no live entry for %q", id)
 }

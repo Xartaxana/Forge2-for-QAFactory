@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -22,16 +23,17 @@ import (
 )
 
 // Usage is the command's form, printed with every refusal of a mistyped call.
-const Usage = "collect path [--story <ticket>] | words"
+const Usage = "collect path [--story <ticket>] | words | doubt"
 
-type step struct {
+// Step is one path step; the runner builds Steps and calls Path, as `collect path` does (NC).
+type Step struct {
 	Action string   `json:"action"`
 	Read   []string `json:"read"`
 	Gap    string   `json:"gap,omitempty"`
 }
 
 type pathLine struct {
-	Steps   []step  `json:"steps"`
+	Steps   []Step  `json:"steps"`
 	Version string  `json:"factory_version"`
 	At      string  `json:"at"`
 	Story   *string `json:"story"`
@@ -42,7 +44,7 @@ type pathLine struct {
 
 // parseArgs is the one reading of the command line, shared by Run and cmd's check (g4-F12).
 func parseArgs(args []string) (action, story string, ok bool) {
-	if len(args) == 1 && (args[0] == "words" || args[0] == "path") {
+	if len(args) == 1 && (args[0] == "words" || args[0] == "path" || args[0] == "doubt") {
 		return args[0], "", true
 	}
 	if len(args) == 3 && args[0] == "path" && args[1] == "--story" && args[2] != "" {
@@ -54,7 +56,7 @@ func parseArgs(args []string) (action, story string, ok bool) {
 // CheckArgs refuses any shape but the command's forms; it opens nothing.
 func CheckArgs(args []string) error {
 	if _, _, ok := parseArgs(args); !ok {
-		return local.Usage("collect takes path [--story <ticket>] or words", Usage)
+		return local.Usage("collect takes path [--story <ticket>], words or doubt", Usage)
 	}
 	return nil
 }
@@ -70,6 +72,9 @@ func Run(s local.Store, args []string, out io.Writer) error {
 	}
 	if action == "words" {
 		return words(s, os.Stdin, out)
+	}
+	if action == "doubt" {
+		return doubt(s, os.Stdin, out)
 	}
 	return path(s, story, os.Stdin, out)
 }
@@ -116,16 +121,12 @@ func words(s local.Store, in io.Reader, out io.Writer) error {
 
 func path(s local.Store, story string, in io.Reader, out io.Writer) error {
 	// The session's ticket is chosen before stdin is read: a conflict refuses with nothing read (g1-F11).
-	story, err := local.SessionTicket(story)
-	if err != nil {
-		return err
-	}
-	index, err := pagescheck.ReadIndex(s.Package)
+	story, err := local.SessionTicket("--story", story)
 	if err != nil {
 		return err
 	}
 	var input struct {
-		Steps []step `json:"steps"`
+		Steps []Step `json:"steps"`
 	}
 	raw, err := readInput(in)
 	if err != nil {
@@ -134,35 +135,97 @@ func path(s local.Store, story string, in io.Reader, out io.Writer) error {
 	if err = local.DecodeJSON(raw, &input); err != nil {
 		return errors.New("invalid path: expected a single JSON object with steps")
 	}
-	if err = normalize(s, index, input.Steps); err != nil {
+	pathFile, err := Path(s, story, input.Steps)
+	if err != nil {
 		return err
+	}
+	return finish(s, story, pathFile, out)
+}
+
+// Path normalizes the steps and writes the one path file; it returns the file's project-relative
+// slash path. `collect path` and the free runner both call it: one writer per collect file.
+func Path(s local.Store, story string, steps []Step) (string, error) {
+	index, err := pagescheck.ReadIndex(s.Package)
+	if err != nil {
+		return "", err
+	}
+	if err = normalize(s, index, steps); err != nil {
+		return "", err
 	}
 	now := time.Now().UTC()
 	if err = checkMetadata(s, story); err != nil {
-		return err
+		return "", err
 	}
 	resolved, err := storyForFile(s, story)
 	if err != nil {
-		return err
+		return "", err
 	}
-	line := pathLine{Steps: input.Steps, Version: s.Version, At: now.Format(time.RFC3339Nano), Story: optional(resolved)}
+	line := pathLine{Steps: steps, Version: s.Version, At: now.Format(time.RFC3339Nano), Story: optional(resolved)}
 	b, err := json.Marshal(line)
 	if err != nil {
-		return err
+		return "", err
 	}
 	name, err := create(s, "paths", "json", append(b, '\n'))
 	if err != nil {
-		return err
+		return "", err
 	}
-	pathFile, inside, err := paths.Rel(s.Project, filepath.Join(s.Work, filepath.FromSlash(name)))
+	return paths.WorkRel(s.Project, s.Work, name)
+}
+
+// emailRe is a backstop only: masking names and other personal data is the planner's work, said in
+// its brief (W-593LOQ); a mail address the planner left in must not reach the collector.
+var emailRe = regexp.MustCompile(`[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)+`)
+
+// \p{L} so an address with Cyrillic or other non-Latin letters is masked too (F6).
+
+// doubtRow is the doubt's one shape: the CLI's input and the doubt file alike (review t-10383LOQ N1).
+type doubtRow struct {
+	Between       string `json:"between"`
+	Why           string `json:"why"`
+	RequestMasked string `json:"request_masked"`
+}
+
+// doubt keeps one unsure route for the builders: masked, redacted, one file (E9).
+func doubt(s local.Store, in io.Reader, out io.Writer) error {
+	raw, err := readInput(in)
 	if err != nil {
 		return err
 	}
-	if !inside {
-		// Unreachable through approvedStore; fails closed (F-b, C1).
-		return errors.New("the work root lies outside the project; reinstall with factory install")
+	var row doubtRow
+	if err = local.DecodeJSON(raw, &row); err != nil {
+		return errors.New("invalid doubt: expected one JSON object with between, why and request_masked")
 	}
-	return finish(s, story, pathFile, out)
+	file, err := Doubt(s, row.Between, row.Why, row.RequestMasked)
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintln(out, file)
+	return err
+}
+
+// Doubt masks and redacts the three texts again and writes the one doubt file; it returns the file's
+// project-relative path. `collect doubt` and the free runner both call it: one writer per collect file,
+// so the writer holds the required field itself and refuses what its CLI refuses (review t-10383LOQ N1).
+func Doubt(s local.Store, between, why, requestMasked string) (string, error) {
+	if strings.TrimSpace(requestMasked) == "" {
+		return "", errors.New("doubt needs request_masked: the request with names and personal data masked")
+	}
+	row := doubtRow{between, why, requestMasked}
+	for _, v := range []*string{&row.Between, &row.Why, &row.RequestMasked} {
+		*v = s.RedactText(emailRe.ReplaceAllString(*v, "[masked]"))
+		if err := s.Check(*v); err != nil {
+			return "", err
+		}
+	}
+	b, err := json.Marshal(row)
+	if err != nil {
+		return "", err
+	}
+	name, err := create(s, "doubt", "json", append(b, '\n'))
+	if err != nil {
+		return "", err
+	}
+	return paths.WorkRel(s.Project, s.Work, name)
 }
 
 // A free path is evidence even if its ticket cannot be read or resolved.
@@ -188,7 +251,7 @@ func checkMetadata(s local.Store, story string) error {
 }
 
 func finish(s local.Store, story, pathFile string, out io.Writer) error {
-	end, err := journal.PathEnd(s, story, pathFile)
+	end, err := journal.PathEnd(s, story, pathFile, "")
 	if err != nil {
 		// The reason is the journal's own text with its door; the path stays evidence (F-d, W-564PGG).
 		if _, writeErr := fmt.Fprintf(os.Stderr, "path end not recorded -- %s; the path is kept: name %s in your last message\n", s.Redact(err.Error()), pathFile); writeErr != nil {
@@ -225,7 +288,7 @@ func create(s local.Store, dir, suffix string, b []byte) (string, error) {
 	}
 }
 
-func normalize(s local.Store, index pagescheck.Index, steps []step) error {
+func normalize(s local.Store, index pagescheck.Index, steps []Step) error {
 	if len(steps) == 0 {
 		return errors.New("name at least one step")
 	}
@@ -238,7 +301,7 @@ func normalize(s local.Store, index pagescheck.Index, steps []step) error {
 			return err
 		}
 		steps[i].Action = action
-		if !validGap(steps[i].Gap) {
+		if !ValidGap(steps[i].Gap) {
 			return fmt.Errorf("invalid gap %q; use no_page, partial, not_found, file_missing, fact_missing, permission_missing or tool", steps[i].Gap)
 		}
 		if steps[i].Read == nil {
@@ -255,7 +318,7 @@ func normalize(s local.Store, index pagescheck.Index, steps []step) error {
 	return nil
 }
 
-func checkStep(s local.Store, item step) error {
+func checkStep(s local.Store, item Step) error {
 	values := append([]string{item.Action, item.Gap}, item.Read...)
 	for _, value := range values {
 		if err := s.Check(value); err != nil {
@@ -265,7 +328,8 @@ func checkStep(s local.Store, item step) error {
 	return nil
 }
 
-func validGap(gap string) bool {
+// ValidGap is the one closed gap set: "" and the seven gap words.
+func ValidGap(gap string) bool {
 	switch gap {
 	case "", "no_page", "partial", "not_found", "file_missing", "fact_missing", "permission_missing", "tool":
 		return true

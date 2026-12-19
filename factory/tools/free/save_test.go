@@ -1,0 +1,397 @@
+// card: L-467LOQ (node NS)
+
+package free
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+
+	"factory/tools/journal"
+	"factory/tools/knowledge"
+	"factory/tools/local"
+	pagescheck "factory/tools/pages_check"
+	"factory/tools/testpkg"
+)
+
+const secret = "sk-live-0123456789abcdef0123456789abcdef01234567"
+
+// saver is a runner standing after the last gate: the record holds the given plan.json, save.json, work.json.
+func saver(t *testing.T, plan string, files map[string]string) (*runner, local.Store) {
+	t.Helper()
+	s, _ := host(t, "happy")
+	re := regexp.MustCompile(`sk-live-[0-9a-f]{40}`)
+	s.Redact = func(x string) string { return re.ReplaceAllString(x, "[redacted]") }
+	s.Session = "saver-session" // a real session: a request closes only under one (a printed one cannot record its end)
+	rec, id := setup(t, s, "live")
+	readme(t, s)
+	files["plan.json"] = plan
+	if _, given := files["work.json"]; !given {
+		files["work.json"] = `{"done":[]}` // T2 passed before the saver on every route that ran the executor
+	}
+	for name, text := range files {
+		if err := os.WriteFile(filepath.Join(rec.Dir, name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pl, problem := readPlan(s.Project, rec.Dir)
+	if problem != "" {
+		t.Fatal(problem)
+	}
+	r := &runner{s: s, rec: rec, claim: id, table: shipped(t), plan: &pl}
+	return r, s
+}
+
+const checked = `{"goal":"g","route":"work_checked","route_why":"w","actions":[{"id":"a"}],"risks":["r"],"checks":[{"pages":["levels"]},{"pages":["report"]}],"executor_pages":["deep-look"]}`
+
+func rowsOf(t *testing.T, r *runner, kind string) (out []Row) {
+	t.Helper()
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range rs {
+		if kindOf(row) == kind {
+			out = append(out, row)
+		}
+	}
+	return out
+}
+
+// Expected from: part B NS tests (adversarial rows) and part C NS: credential, 10 KB paste, no source, a live row's text, a
+// scope the project lacks -> not written, a `knowledge_not_written` row each (reason and row index), no secret in stages.jsonl;
+// a decision with a source that is a place, a scope that exists, project -> written, a `knowledge_written` row each (N4: the
+// row carries its own scope and source, the saver adds neither).
+func TestKnowledgeSavedOrRefused(t *testing.T) {
+	save := `{"answer":"final message","path":[],"knowledge":[
+	 {"text":"token ` + secret + `","source":"found:README.md","scope":"project"},
+	 {"text":"` + strings.Repeat("p", 10000) + `","source":"found:README.md","scope":"project"},
+	 {"text":"no source here","source":"","scope":"project"},
+	 {"text":"staging is slow","source":"found:README.md","scope":"project"},
+	 {"text":"shop needs a cart","source":"found:README.md","scope":"area:shop"},
+	 {"text":"web needs a token","source":"found:README.md","scope":"area:web"},
+	 {"text":"decision: use staging","source":"found:README.md","scope":"project"}]}`
+	r, s := saver(t, checked, map[string]string{"save.json": save})
+	// two rows of the old form by hand: the area field is read for old rows only, so it is the way an area is known here.
+	old := func(n int, text, extra string) string {
+		return fmt.Sprintf(`{"kind":"entry","seq":%d,"entry":{"id":"KN-%d","seq":%d,"text":%q,"source":"found:x","by":"session","applies":"all","scope":"project"%s}}`, n, n, n, text, extra)
+	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte(`{"version":1,"events":[`+old(1, "staging is slow", "")+","+old(2, "web has a login", `,"area":"web"`)+`]}`), 0600))
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	bad := map[int]string{}
+	for _, row := range rowsOf(t, r, "knowledge_not_written") {
+		bad[int(row["row"].(float64))] = str(row["reason"])
+	}
+	for i, want := range map[int]string{0: "a secret", 1: "text is over 2000", 2: "no source", 3: "the same text", 4: "area:shop is not known"} {
+		if !strings.Contains(bad[i], want) {
+			t.Errorf("row %d: reason %q, want %q", i, bad[i], want)
+		}
+	}
+	if got := rowsOf(t, r, "knowledge_written"); len(bad) != 5 || len(got) != 2 {
+		t.Errorf("not written %v, written rows %v", bad, got)
+	}
+	b := testpkg.Ok(os.ReadFile(filepath.Join(r.rec.Dir, "stages.jsonl")))(t)
+	rows := testpkg.Ok(knowledge.Rows(s))(t)
+	if strings.Contains(string(b), "sk-live") || strings.Contains(rows, "sk-live") || !strings.Contains(rows, "decision: use staging") {
+		t.Errorf("rows file %q store %q", b, rows)
+	}
+	if st := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "knowledge.yaml")))(t); !strings.Contains(string(st), `"source": "found:README.md"`) || strings.Contains(string(st), "found:found:") {
+		t.Errorf("stored source: %s", st)
+	}
+}
+
+// answered makes question 1 of the saver's request with her reply: the answer a closing-file row cites as answer:<id>/1.
+func answered(t *testing.T, s local.Store, r *runner, reply string) {
+	t.Helper()
+	testpkg.Must(t, appendRow(s, r.rec, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1}, ""))
+	file := filepath.Join(r.rec.Dir, "q.md")
+	testpkg.Must(t, os.WriteFile(file, []byte("May the tests read the logs?"), 0o600))
+	if _, err := say(t, s, "ask", "--task", r.rec.ID, "--blocks", "x", "--file", file); err != nil {
+		t.Fatal(err)
+	}
+	saidQ(t, s, r.rec, 1, reply)
+}
+
+// Expected from: part B N4 test TestAnsweredFactSaved as written (r4 F1): on the checked route, work.json learned citing
+// answer 1 -> knowledge_written; answer 9 -> knowledge_not_written "no question 9"; r4 F1 "the duplicate check across both":
+// save.json repeating the executor's row -> refused as a live row.
+func TestAnsweredFactSaved(t *testing.T) {
+	r, s := saver(t, checked, map[string]string{})
+	answered(t, s, r, "yes, on the local stand")
+	row := func(n int) string {
+		return fmt.Sprintf(`{"text":"the local stand may be reset %d","source":"answer:%s/%d","scope":"project"}`, n, r.rec.ID, n)
+	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(`{"done":[],"learned":[`+row(1)+`,`+row(9)+`]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(`{"answer":"final message","path":[],"knowledge":[`+row(1)+`]}`), 0o600))
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	bad := rowsOf(t, r, "knowledge_not_written")
+	if len(rowsOf(t, r, "knowledge_written")) != 1 || len(bad) != 2 || !strings.Contains(str(bad[0]["reason"]), "no question 9") || !strings.Contains(str(bad[1]["reason"]), "the same text") {
+		t.Errorf("written %v, refused %v", rowsOf(t, r, "knowledge_written"), bad)
+	}
+}
+
+// Expected from: part B N4 test TestKeyRowsFirst and edges: a stand named in the same file is known to the rows scoped to it
+// (key first); a rights key with her answer as its source is stored and named in the last print; the same with a found
+// source is refused with the ask door and the store stays as it was; item 8's print line.
+func TestKeyRowsFirst(t *testing.T) {
+	key := func(k, v string) string {
+		return `{"key":"` + k + `","value":"` + v + `","source":"found:README.md","scope":"project"}`
+	}
+	both := `{"answer":"final message","path":[],"knowledge":[{"text":"local resets nightly","source":"found:README.md","scope":"stand:local"},` + key("stand.name", "local") + `,` + key("deploy.cmd", "make deploy") + `,` + key("deploy.env", "staging") + `]}`
+	r, s := saver(t, checked, map[string]string{"save.json": both})
+	// r4 F5: the store holds the unknown key's row as Set stores it, "deploy.cmd: make deploy"
+	testpkg.Must(t, knowledge.Run(s, []string{"set", "deploy.cmd", "--value", "make deploy", "--source", "found:README.md"}, &strings.Builder{}))
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	w, bad := rowsOf(t, r, "knowledge_written"), rowsOf(t, r, "knowledge_not_written")
+	if len(w) != 3 || str(w[0]["id"]) != "KN-2" || len(bad) != 1 || bad[0]["row"] != 2.0 || !strings.Contains(str(bad[0]["reason"]), "the same text") {
+		t.Errorf("key row first, live key text refused: %v %v", w, bad)
+	}
+	var end strings.Builder // r4 F3: the unknown key is named as kept as text
+	endNotes(testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &end})
+	if !strings.Contains(end.String(), "kept as text: no factory tool reads deploy.env\n") || strings.Contains(end.String(), "reads stand.name") {
+		t.Errorf("end print: %q", end.String())
+	}
+	r, s = saver(t, checked, map[string]string{})
+	answered(t, s, r, "yes")
+	rights := func(source string) string {
+		return `{"answer":"final message","path":[],"knowledge":[{"key":"raise_permission","value":"allowed for reading logs","source":"` + source + `","scope":"project"}]}`
+	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(rights("found:README.md")), 0o600))
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	if bad := rowsOf(t, r, "knowledge_not_written"); len(bad) != 1 || !strings.Contains(str(bad[0]["reason"]), "factory free ask") || len(testpkg.Ok(knowledge.Texts(s))(t)) != 0 {
+		t.Errorf("found source for a rights key: %v", bad)
+	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(rights("answer:"+r.rec.ID+"/1")), 0o600))
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	w = rowsOf(t, r, "knowledge_written")
+	if len(w) != 1 || str(w[0]["answer"]) != "answer:"+r.rec.ID+"/1" || !strings.Contains(str(w[0]["line"]), "allowed for reading logs") {
+		t.Fatalf("answered rights key: %v", w)
+	}
+	var out strings.Builder
+	endNotes(testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &out})
+	if !strings.Contains(out.String(), "kept from your answer 1: raise_permission: allowed for reading logs -- say so in any request if this is not what you meant") {
+		t.Errorf("end print: %q", out.String())
+	}
+}
+
+// Expected from: part B N4 test TestOwnReportRefused: the agent's own report is no source, on either closing file; a place of the project is.
+func TestOwnReportRefused(t *testing.T) {
+	r, s := saver(t, `{"goal":"g","route":"work","route_why":"w","actions":[{"id":"a"}],"risks":["r"],"executor_pages":["report"]}`, map[string]string{})
+	own := "found:" + filepath.ToSlash(filepath.Join(r.rec.Rel, "work.json"))
+	learned := func(source string) string {
+		return `{"done":[],"learned":[{"text":"a way","source":"` + source + `","scope":"project"}]}`
+	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(learned(own)), 0o600))
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(s.Work, "knowledge.yaml")); err == nil || len(rowsOf(t, r, "knowledge_not_written")) != 1 {
+		t.Errorf("own report stored: %v", rowsOf(t, r, "knowledge_not_written"))
+	}
+	r, s = saver(t, checked, map[string]string{"save.json": `{"answer":"final message","path":[],"knowledge":[{"text":"a way","source":"found:.light-factory/x","scope":"project"},{"text":"another way","source":"found:README.md","scope":"project"}]}`})
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	if len(rowsOf(t, r, "knowledge_not_written")) != 1 || len(rowsOf(t, r, "knowledge_written")) != 1 || strings.Contains(testpkg.Ok(knowledge.Rows(s))(t), "a way\n") {
+		t.Errorf("save.json: refused %v", rowsOf(t, r, "knowledge_not_written"))
+	}
+}
+
+// Expected from: part B r4 F8: an absolute found: place inside the root is stored relative, its suffix kept; a sibling
+// repository's place stays as written.
+func TestAbsoluteSourceStoredRelative(t *testing.T) {
+	r, s := saver(t, checked, map[string]string{"save.json": `{"answer":"final message","path":[]}`})
+	sibling := filepath.ToSlash(filepath.Join(filepath.Dir(s.Project), "MyBooks", "README.md"))
+	testpkg.Must(t, os.MkdirAll(filepath.Dir(sibling), 0o700))
+	testpkg.Must(t, os.WriteFile(sibling, []byte("x"), 0o600))
+	inside := filepath.ToSlash(filepath.Join(s.Project, "README.md")) + "#top"
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(`{"done":[],"learned":[{"text":"in","source":"found:`+inside+`","scope":"project"},{"text":"out","source":"found:`+sibling+`","scope":"project"}]}`), 0o600))
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	if b := string(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "knowledge.yaml")))(t)); !strings.Contains(b, `"source": "found:README.md#top"`) || !strings.Contains(b, `"source": "found:`+sibling+`"`) {
+		t.Errorf("stored sources: %s", b)
+	}
+}
+
+// Expected from: part B NS tests "route work -> work.learned saved, source found:executor report, task <id>; answer -> no
+// knowledge, no path line".
+func TestWorkLearnedAndAnswerRoute(t *testing.T) {
+	r, s := saver(t, `{"goal":"g","route":"work","route_why":"w","actions":[{"id":"a"}],"risks":["r"],"executor_pages":["report"]}`, map[string]string{"work.json": `{"done":[],"learned":[{"text":"the stand is slow","source":"found:README.md","scope":"project"},{"text":"token ` + secret + `","source":"found:README.md","scope":"project"}]}`})
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	rows := testpkg.Ok(knowledge.Rows(s))(t)
+	if len(rowsOf(t, r, "knowledge_written")) != 1 || len(rowsOf(t, r, "knowledge_not_written")) != 1 || !strings.Contains(rows, "KN-1: the stand is slow") {
+		t.Errorf("learned: %q", rows)
+	}
+	if b := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "knowledge.yaml")))(t); !strings.Contains(string(b), `"source": "found:README.md"`) {
+		t.Errorf("source: %s", b)
+	}
+	// Expected from: part B NS "work: one path line from the plan's actions": one file, the handed page on "across".
+	files := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*.json")))(t)
+	if b := testpkg.Ok(os.ReadFile(strings.Join(files, "")))(t); len(files) != 1 || !strings.Contains(string(b), `{"action":"other: across the request","read":["report"]}`) {
+		t.Errorf("work route path files %v %s", files, b)
+	}
+	// Expected from: re-review t-10387LOQ S4: a takeover rerun of the work route writes no second path file or path_end.
+	err := r.save()
+	again := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*.json")))(t)
+	if j := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")))(t); err != nil || len(again) != 1 || strings.Count(string(j), `"path_end"`) != 1 {
+		t.Errorf("work route rerun: %v, path files %v\n%s", err, again, j)
+	}
+	r, s = saver(t, `{"goal":"g","route":"answer","route_why":"w"}`, map[string]string{"save.json": `{"answer":"x","knowledge":[{"text":"a fact","source":"s"}],"path":[{"action":"a"}]}`})
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(s.Work, "knowledge.yaml")); err == nil || len(rowsOf(t, r, "knowledge_written")) != 0 {
+		t.Error("answer route saved knowledge")
+	}
+	if _, err := os.Stat(filepath.Join(s.Work, "collect")); err == nil {
+		t.Error("answer route wrote a path line")
+	}
+	// Expected from: review t-10383LOQ F6 and P-NS2: the answer route closes its request with one path_end, no file; a
+	// save run again (a takeover after save) writes no second one.
+	journalOf := func() string {
+		j := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")))(t)
+		return string(j)
+	}
+	first, notes := journalOf(), len(rowsOf(t, r, "save_note"))
+	if err := r.save(); err != nil || strings.Count(first, `"path_end"`) != 1 || strings.Contains(first, "path_file") || journalOf() != first {
+		t.Errorf("answer route end: %v\n%s\n%s", err, first, journalOf())
+	}
+	if n := len(rowsOf(t, r, "save_note")); n != notes {
+		t.Errorf("the rerun wrote %d save_note rows more (F5)", n-notes)
+	}
+}
+
+// Expected from: review t-10387LOQ F4 and P-NS2: a request ends under its own id; a second request started in the same
+// session while the first one's save runs is not the one it closes.
+func TestAnswerSaveClosesItsOwnRequest(t *testing.T) {
+	r, s := saver(t, `{"goal":"g","route":"answer","route_why":"w"}`, map[string]string{"save.json": `{"answer":"x","knowledge":[],"path":[]}`})
+	other, err := journal.Start(s, "QA-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = r.save(); err != nil {
+		t.Fatal(err)
+	}
+	j := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")))(t)
+	closes := 0
+	for _, line := range strings.Split(string(j), "\n") {
+		if strings.Contains(line, `"path_end"`) && strings.Contains(line, `"request":"`+r.rec.ID+`"`) {
+			closes++
+		}
+	}
+	if closes != 1 || strings.Count(string(j), `"path_end"`) != 1 {
+		t.Errorf("want one end, naming %s:\n%s", r.rec.ID, j)
+	}
+	var out bytes.Buffer
+	if err = journal.Run(s, []string{"tickets", "--ticket", "QA-1"}, &out); err != nil || !strings.Contains(out.String(), other.ID+" ") || !strings.Contains(out.String(), " open") {
+		t.Errorf("the second request is not open: %v\n%s", err, out.String())
+	}
+}
+
+// Expected from: part B NS tests ruling 1 and `read`/gap rows: a task word, an address, a secret or an id outside the
+// index as an action -> `other: not in the index`; read only pages code handed; gap "none" -> empty, unknown -> empty and named.
+func TestPathLine(t *testing.T) {
+	ix := testpkg.Ok(pagescheck.ReadIndex(pkgRoot))(t)
+	id := ix.Actions[0].ID
+	save := `{"answer":"x","knowledge":[],"path":[
+	 {"action":"token ` + secret + `","pages":["levels","not-handed"]},
+	 {"action":"log in as anna@acme.io on staging.acme.io","gap":"none","note":"anna@acme.io"},
+	 {"action":"ghost","gap":"weird"},
+	 {"action":"` + id + `","pages":["report"],"gap":"partial"}]}`
+	r, s := saver(t, checked, map[string]string{"save.json": save})
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	files := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*.json")))(t)
+	if len(files) != 1 {
+		t.Fatalf("path files %v", files)
+	}
+	b := testpkg.Ok(os.ReadFile(files[0]))(t)
+	want := `"steps":[{"action":"other: not in the index","read":["levels"]},{"action":"other: not in the index","read":[]},{"action":"other: not in the index","read":[]},{"action":"` + id + `","read":["report"],"gap":"partial"},{"action":"other: across the request","read":["deep-look"]}]`
+	if !strings.Contains(string(b), want) || regexp.MustCompile(`sk-live|anna|acme|note`).Match(b) {
+		t.Errorf("line %s\nwant %s", b, want)
+	}
+	if n := rowsOf(t, r, "save_note"); len(n) != 1 || !strings.Contains(str(n[0]["reason"]), "step 2") {
+		t.Errorf("unknown gap not named: %v", n)
+	}
+	if j := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")))(t); !strings.Contains(string(j), `"path_end"`) || !strings.Contains(string(j), "collect/paths/") {
+		t.Errorf("the written line did not close the request: %s", j)
+	}
+}
+
+// Expected from: review t-10383LOQ F6, F8, F5: a journal that cannot be read -> the line stays, one `save_note` "path end
+// not recorded", no error; a store that cannot be read -> the reason carries the store's door; a save.json that cannot
+// be read after its gate -> one `save_note` naming it.
+func TestSaverNamesWhatItCouldNotDo(t *testing.T) {
+	save := `{"answer":"x","knowledge":[{"text":"a fact","source":"s"}],"path":[]}`
+	r, s := saver(t, checked, map[string]string{"save.json": save})
+	if err := os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte("garbage"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	j := filepath.Join(s.Work, "requests", "journal.jsonl")
+	if err := os.Remove(j); err != nil || os.Mkdir(j, 0o700) != nil {
+		t.Fatal("journal fixture", err)
+	}
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	if n := rowsOf(t, r, "save_note"); len(n) != 1 || !strings.Contains(str(n[0]["reason"]), "path end not recorded") {
+		t.Errorf("path end: %v", n)
+	}
+	if n := rowsOf(t, r, "knowledge_not_written"); len(n) != 1 || !strings.Contains(str(n[0]["reason"]), "move knowledge.yaml aside") {
+		t.Errorf("store door: %v", n)
+	}
+	files := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*.json")))(t)
+	if len(files) != 1 {
+		t.Errorf("path files %v", files)
+	}
+	r, _ = saver(t, checked, map[string]string{"save.json": "not json"})
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	if n := rowsOf(t, r, "save_note"); len(n) != 1 || !strings.Contains(str(n[0]["reason"]), "save.json") {
+		t.Errorf("unreadable save.json: %v", n)
+	}
+	// Expected from review t-10383LOQ N2 (F5): an unreadable work.json -> one `save_note` naming it, the line still written.
+	r, s = saver(t, `{"goal":"g","route":"work","route_why":"w","actions":[{"id":"a"}],"risks":["r"],"executor_pages":["report"]}`, map[string]string{"work.json": "not json"})
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	files = testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*.json")))(t)
+	if n := rowsOf(t, r, "save_note"); len(n) != 1 || !strings.Contains(str(n[0]["reason"]), "work.json") || len(files) != 1 {
+		t.Errorf("unreadable work.json: %v, path files %v", n, files)
+	}
+}
+
+// Expected from: part B NS (Doubt) and E9: the plan's route_doubt reaches collect's doubt entry, masked again by code.
+func TestDoubtMaskedAgain(t *testing.T) {
+	plan := `{"goal":"g","route":"work","route_why":"w","route_doubt":{"between":["work","answer"],"why":"unsure","request_masked":"mail anna@acme.io"}}`
+	r, s := saver(t, plan, map[string]string{})
+	if err := r.doubt(); err != nil {
+		t.Fatal(err)
+	}
+	files := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "doubt", "*.json")))(t)
+	if len(files) != 1 {
+		t.Fatalf("doubt files %v", files)
+	}
+	if b := testpkg.Ok(os.ReadFile(files[0]))(t); strings.Contains(string(b), "anna") || !strings.Contains(string(b), `"between":"work / answer"`) {
+		t.Errorf("%s", b)
+	}
+}

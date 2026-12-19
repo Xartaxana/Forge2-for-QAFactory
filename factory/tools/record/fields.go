@@ -153,11 +153,7 @@ func (v validation) body(row Item) error {
 	if err := v.doc.rules.writerDoor(row); err != nil {
 		return err
 	}
-	if v.doc.Free() {
-		if v.doc.rules.Sections[row.Section].Prefix == "" {
-			return errors.New("unknown section; use record-schema.yaml")
-		}
-	} else if stage := v.doc.rules.stages[row.Stage]; !slices.Contains(stage.Required, row.Section) && !slices.Contains(stage.Optional, row.Section) {
+	if stage := v.doc.rules.stages[row.Stage]; !slices.Contains(stage.Required, row.Section) && !slices.Contains(stage.Optional, row.Section) {
 		return errors.New("use a section this stage leaves in stages.yaml")
 	}
 	if row.Empty != "" {

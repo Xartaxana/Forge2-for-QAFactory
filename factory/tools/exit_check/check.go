@@ -7,7 +7,7 @@ import (
 	"factory/tools/record"
 )
 
-// Check takes a snapshot from record.Load. A free record has no stage exit.
+// Check takes a snapshot from record.Load; every record is routed.
 // The knowledge list is bound where a launch issues it (piece 6), so X7 is
 // always unknown here and an unknown never passes. This is ungrouped only.
 func Check(root, stage string, snapshot record.Story) Result {
@@ -22,7 +22,7 @@ func Check(root, stage string, snapshot record.Story) Result {
 	// A new story has no entered stages. Its configured obligations still
 	// exist: an unentered stage has missing leaves, not an unknown schema.
 	required := snapshot.Required(stage)
-	if len(required) == 0 || !snapshot.Routed() {
+	if len(required) == 0 {
 		return r.unknown("stages", "Cannot resolve the stage and its leaves in this story.", "none")
 	}
 	live := snapshot.Live("")

@@ -12,10 +12,9 @@ import (
 
 	"factory/tools/local"
 	"factory/tools/record"
-	"factory/tools/rows"
 )
 
-const recordSyntax = "record start|add|revise|stale|empty|load|check|pause|resume --story <id>"
+const recordSyntax = "record start|add|revise|stale|empty|load|check|pause|resume --story <id> [--route <routes.yaml id>, required with start]"
 const recordUsage = "factory " + recordSyntax
 
 // checkRecordArgs is the arguments' own parser, run before any project opens.
@@ -45,7 +44,7 @@ func parseRecord(args []string) (recordArgs, error) {
 	if err := flags.Parse(args[1:]); err != nil {
 		return a, err
 	}
-	if flags.NArg() != 0 || a.story == "" {
+	if flags.NArg() != 0 || a.story == "" || a.action == "start" && a.route == "" {
 		return a, errors.New("usage: " + recordUsage)
 	}
 	return a, nil
@@ -90,7 +89,7 @@ func recordCommand(s local.Store, args []string, out io.Writer) error {
 		return err
 	}
 	// F-f: a session holding a free ticket keeps the record of that ticket only.
-	if _, err := local.SessionTicket(a.story); err != nil {
+	if _, err := local.SessionTicket("--story", a.story); err != nil {
 		return err
 	}
 	return runRecord(s, a, os.Stdin, out)
@@ -119,17 +118,9 @@ func runRecord(s local.Store, a recordArgs, in io.Reader, out io.Writer) error {
 	}
 }
 
-// startRecord opens the stage-free record of a free request (W-564PGG); a
-// routed record has no command in this tree yet.
+// startRecord opens a routed record; the route is a routes.yaml id and the record refuses any other.
 func startRecord(s local.Store, a recordArgs) error {
-	schema, err := rows.ReadSchema(s.Package)
-	if err != nil {
-		return err
-	}
-	if a.route != "" && a.route != schema.FreeRoute {
-		return errors.New("a routed record opens in a later build; for a free record run factory record start --story <id> --mode <m>")
-	}
-	return record.Init(s, a.story, schema.FreeRoute, "", a.mode)
+	return record.Init(s, a.story, a.route, "", a.mode)
 }
 
 func inspectRecord(s local.Store, a recordArgs, out io.Writer) error {

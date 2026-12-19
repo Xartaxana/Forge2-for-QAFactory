@@ -25,10 +25,10 @@ type shape struct {
 }
 
 var shapes = map[string]shape{
-	"add":        {"add", "", []string{"--text", "--source", "--by", "--applies", "--scope", "--link", "--area", "--supersedes"}, ""},
-	"stale":      {"stale <id>", "stale requires an id", []string{"--why", "--source", "--by", "--area"}, ""},
-	"get":        {"get <key>", "get requires a key", []string{"--area"}, ""},
-	"set":        {"set <key>", "set requires a key", []string{"--value", "--source", "--by", "--area"}, ""},
+	"add":        {"add", "", []string{"--text", "--source", "--by", "--applies", "--scope", "--link", "--supersedes"}, ""},
+	"stale":      {"stale <id>", "stale requires an id", []string{"--why", "--source", "--by", "--scope"}, ""},
+	"get":        {"get <key>", "get requires a key", []string{"--scope"}, ""},
+	"set":        {"set <key>", "set requires a key", []string{"--value", "--source", "--by", "--scope"}, ""},
 	"list":       {"list [--all]", "", nil, "--all"},
 	"applicable": {"applicable", "", nil, ""},
 }
@@ -160,7 +160,7 @@ func runAdd(s local.Store, m map[string]string, out io.Writer) error {
 		}
 		m["--text"] = string(b)
 	}
-	e := Entry{Text: m["--text"], Source: m["--source"], By: m["--by"], Applies: m["--applies"], Scope: m["--scope"], Link: m["--link"], Area: m["--area"], Supersedes: m["--supersedes"]}
+	e := Entry{Text: m["--text"], Source: m["--source"], By: m["--by"], Applies: m["--applies"], Scope: m["--scope"], Link: m["--link"], Supersedes: m["--supersedes"]}
 	if e.By != "session" {
 		return errors.New("free request writer must be session")
 	}
@@ -177,7 +177,7 @@ func runStale(s local.Store, id string, m map[string]string, out io.Writer) erro
 	if m["--by"] != "session" {
 		return errors.New("free request writer must be session")
 	}
-	if err := stale(s, id, m["--why"], m["--source"], m["--by"], m["--area"]); err != nil {
+	if err := stale(s, id, m["--why"], m["--source"], m["--by"], m["--scope"]); err != nil {
 		return err
 	}
 	_, err := fmt.Fprintln(out, "ok", id)
@@ -197,7 +197,7 @@ func runGet(s local.Store, key string, m map[string]string, out io.Writer) error
 	if err != nil {
 		return err
 	}
-	value := renderValue(d, row, key, m["--area"])
+	value := renderValue(d, row, key, m["--scope"])
 	_, err = fmt.Fprintln(out, s.RedactText(value))
 	return err
 }
@@ -206,7 +206,7 @@ func fieldList(row keyRule) string {
 	if len(row.Fields) == 0 {
 		return "none"
 	}
-	// Q3 of t-10302PGG: `*` copied literally would store a variant named `*`.
+	// `*` is read as <name>: copied literally it would store a variant named `*` (Q3 of t-10302PGG).
 	return strings.ReplaceAll(strings.Join(row.Fields, ", "), "*", "<name>")
 }
 
@@ -215,46 +215,35 @@ func fieldList(row keyRule) string {
 // The value is not echoed: it may be a secret, and get redacts it too.
 func notTaken(row keyRule, key string) error {
 	if key != row.Key && len(row.Fields) == 0 {
-		return fmt.Errorf("%s takes no field: set %s --value <value>", row.Key, row.Key)
+		return notTakenErr{fmt.Sprintf("%s takes no field: set %s --value <value>", row.Key, row.Key)}
 	}
-	return fmt.Errorf("%s is not a field or value that %s takes (fields: %s); set one of them, or knowledge add it as a note", inline(key), row.Key, fieldList(row))
+	return notTakenErr{fmt.Sprintf("%s is not a field or value that %s takes (fields: %s); set one of them, or knowledge add it as a note", inline(key), row.Key, fieldList(row))}
 }
 
+// errNotTaken marks the refusal "this key does not take that field": Set keeps such a row as text (t-10481LOQ), the CLI refuses it.
+var errNotTaken = errors.New("field not taken")
+
+type notTakenErr struct{ msg string }
+
+func (e notTakenErr) Error() string        { return e.msg }
+func (e notTakenErr) Is(target error) bool { return target == errNotTaken }
+
 func runSet(s local.Store, key string, m map[string]string, out io.Writer) error {
-	defaults(m, "--by", "session")
+	defaults(m, "--by", "session", "--scope", ScopeProject)
 	if err := valid(s, "<key>", key, "--value", m["--value"], "--source", m["--source"], "--by", m["--by"]); err != nil {
 		return err
 	}
 	if m["--by"] != "session" {
 		return errors.New("free request writer must be session")
 	}
-	rs, err := loadRules(s)
+	id, keyed, err := set(s, key, m["--value"], m["--source"], m["--scope"], true)
 	if err != nil {
 		return err
 	}
-	row := rs.lookup(key)
-	e := Entry{Text: m["--value"], Source: m["--source"], By: m["--by"], Applies: "all", Scope: "project", Area: m["--area"]}
-	if row.Key == "" {
-		e.Text = key + ": " + e.Text
-	} else if row.permits(key, e.Text) {
-		e.Key = key
-	} else if row.placeValue(e.Text) {
-		// F1 of t-10306PGG: the person-only subject is the place, not the key; the move that works is the default place.
-		return fmt.Errorf("%s; set %s --value %s keeps the default place; work goes on with the default: %s", personOnly("a place for "+row.Key+" ("+row.PlacePrefix+"<folder>)"), row.Key, row.Default, row.Absent)
-	} else if row.Source == "person" {
-		return fmt.Errorf("%s; work goes on with the default: %s", personOnly(row.Key), row.Absent)
-	} else {
-		// F1 of t-10299PGG: a key the session may set must not be called person-only.
-		return notTaken(row, key)
-	}
-	id, err := add(s, e)
-	if err != nil {
-		return err
-	}
-	if e.Key == "" {
-		_, err = fmt.Fprintf(out, "stored as entry %s: no factory tool reads %s\n", id, inline(key))
-	} else {
+	if keyed {
 		_, err = fmt.Fprintln(out, "ok", id)
+	} else {
+		_, err = fmt.Fprintf(out, "stored as entry %s: no factory tool reads %s\n", id, inline(key))
 	}
 	return err
 }

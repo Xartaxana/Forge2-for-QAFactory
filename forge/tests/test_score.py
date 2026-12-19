@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 import os
+import pathlib
 import re
 import subprocess
 import sys
@@ -449,3 +450,504 @@ def test_spec_refusals_from_collect_and_launch(cx, tmp_path, capsys, spec, why):
     assert (code, row, out.strip()) == (2, False, want)
     assert arm.main(["launch", "--task", str(tmp_path), "--spec", str(d / "launch.json"), "--out", str(d), "--dry-run"]) == 2
     assert capsys.readouterr().out.strip() == want
+
+
+# --- arm.py prepare, thin pass (card C0-4; spec 20261212-c04-new-arms-spec sections 2, 4; plan 20261215 decisions 3, 4, 6). Fixture factory, no harness, stand or network.
+FAKE = """#!/bin/bash
+echo "$* GH_TOKEN=${GH_TOKEN-unset}" >> "$FAKE_LOG"
+[ "$FAKE_FAIL" = "$1" ] && exit 1
+[ -n "$FAKE_FAIL" ] && [ "$FAKE_FAIL" = "$1 $2" ] && exit 1
+case "$1 $2" in
+  "install --digest") echo noise; echo DIGEST1 ;;
+  "install --project") d="$3/.light-factory/factory/bin/linux-amd64"; mkdir -p "$d"; cp "$0" "$d/factory"; echo "follow .light-factory/factory/START.md" ;;
+  "host_adapter grant") [ -n "$FAKE_FAIL_GRANT" ] && exit 1; [ -f "$FAKE_LOG.probed" ] && [ "$4" = grant ] || exit 1; touch "$FAKE_LOG.granted" ;;
+  "host_adapter probe") [ -n "$FAKE_FAIL_PROBE" ] && exit 1; echo "$4" > "$FAKE_LOG.probed"
+    if [ -f "$FAKE_LOG.granted" ] && [ -z "$FAKE_NO_CONFIRM" ]; then cat "$FAKE_LAUNCH"; fi ;;
+  "host_adapter register") [ -f "$FAKE_LOG.probed" ] && [ "$FACTORY_SAFE_COPY" = "$PWD" ] && [ -n "$FACTORY_TRUST_SHA256" ] && cat "$FAKE_REGISTER" ;;
+  "knowledge applicable") cat "$FAKE_CONTEXT" ;;
+esac
+"""
+# the fake `register --print` stdout is the golden: the real stdout of the shipped package for claude-code (spec section 4);
+# the variants below are small edits of it, never a retyped copy
+REG = (pathlib.Path(__file__).resolve().parents[2] / "factory/tools/host_adapter/testdata/register-claude-code.golden").read_text()
+LINE = REG.split("\n")[2]
+CMDTAIL = REG[REG.index("command place:"):]
+CMD = CMDTAIL.split(">>> command file\n")[1].split("\n<<< command file")[0]
+# the fake `knowledge applicable` stdout and the confirmed launch line are goldens too (L-494LOQ), written by factory tests
+CTX = (pathlib.Path(__file__).resolve().parents[2] / "factory/tools/host_adapter/testdata/knowledge-applicable.golden").read_text()
+LAUNCH = (pathlib.Path(__file__).resolve().parents[2] / "factory/tools/host_adapter/testdata/launch-confirmed.golden").read_text().replace("harness 9.1", "harness fake")  # the one documented substitution: the harness name
+ROW = CTX.split("\n")[1]
+BLOCK = CTX[:CTX.index("Project knowledge:")].encode()  # expected from spec F4: the fence line up to, not including, the common line
+STORE = b"rows:\n- text: row one\r\n  by: onboarding\n"  # an arbitrary non-text-clean store: copied byte for byte
+PATCH = "--- a/app.txt\n+++ b/app.txt\n@@ -1 +1 @@\n-one\n+two\n"
+G = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
+
+
+def gitrun(cwd, *a):
+    return subprocess.run(G + list(a), cwd=cwd, capture_output=True, text=True, check=True).stdout
+
+
+@pytest.fixture
+def world(tmp_path, monkeypatch, capsys):
+    for n, files in (("MyBooks", {"app.txt": "one\n"}), ("tests", {"t.txt": "t\n", ".gitignore": ".env\n"})):
+        d = tmp_path / "src" / n
+        d.mkdir(parents=True)
+        for f, t in files.items():
+            (d / f).write_text(t)
+        gitrun(d, "init", "-q")
+        gitrun(d, "add", "-A")
+        gitrun(d, "commit", "-qm", "c")
+    (tmp_path / "answers").mkdir()
+    (tmp_path / "answers" / "a.md").write_text("a")
+    (tmp_path / "tmpl.md").write_text("x\n=====\nStand <stand> go\n=====\n")
+    exe = tmp_path / "factory"
+    exe.write_text(FAKE)
+    exe.chmod(0o755)
+    seed = tmp_path / "seed"
+    seed.mkdir()
+    (seed / "patch.diff").write_text(PATCH)
+    (seed / "key.yaml").write_text("secret: 1\n")
+    for k, v in (("FAKE_LOG", tmp_path / "log"), ("FAKE_REGISTER", tmp_path / "reg"), ("FAKE_CONTEXT", tmp_path / "ctx"), ("FAKE_LAUNCH", tmp_path / "launch")):
+        monkeypatch.setenv(k, str(v))
+    (tmp_path / "reg").write_text(REG)
+    (tmp_path / "ctx").write_text(CTX)
+    (tmp_path / "launch").write_text(LAUNCH)
+    (tmp_path / "store.yaml").write_bytes(STORE)
+    stand =tmp_path / "stand"
+    (stand / "arm-free" / "tests").mkdir(parents=True)
+    (stand / "arm-free" / "tests" / ".env").write_text("SECRET=1\n")
+    (stand / "stand.sh").write_text('echo \'arm free  app :3001 {"status":"ok","db":"up"} | db x\'\n')
+    card = {"name": "p", "sources": [{"name": "MyBooks", "path": str(tmp_path / "src" / "MyBooks")}, {"name": "tests", "path": str(tmp_path / "src" / "tests")}],
+            "work": "tests", "seed_target": "MyBooks", "copies_root": str(tmp_path / "copies"), "model": "m", "prompt_template": "tmpl.md",
+            "prompt_values": {"<stand>": "S"}, "answers_dir": "answers", "factory": str(exe), "knowledge_store": "store.yaml",
+            "stand": {"script": "stand/stand.sh", "root": str(stand)}, "profile": "claude-code", "mcp_config": "mcp.json",
+            "harness": ["claude", "-p", "--output-format", "stream-json", "--verbose", "--strict-mcp-config"],
+            "leak_roots": [str(tmp_path / "secret"), str(tmp_path / "home" / "forge")], "leak_phrases": ["KEYPHRASE"]}
+
+    def go(arm="free+factory", run="r1", seed_dir=None, dry=False, **edit):
+        import yaml
+        c = {k: v for k, v in {**card, **edit}.items() if v is not DEL}
+        (tmp_path / "project.yaml").write_text(yaml.safe_dump(c))
+        argv = ["prepare", "--project", str(tmp_path / "project.yaml"), "--arm", arm, "--run", run] + (["--seed", seed_dir] if seed_dir else []) + ["--dry-run"] * dry
+        capsys.readouterr()
+        code = arm_main(argv)
+        return code, capsys.readouterr().out
+    go.tmp, go.seed = tmp_path, str(seed)
+    return go
+
+
+arm_main = arm.main
+
+
+def state(tmp):
+    return [(gitrun(tmp / "src" / n, "rev-parse", "HEAD"), gitrun(tmp / "src" / n, "status", "--porcelain")) for n in ("MyBooks", "tests")]
+
+
+def entry_source(tmp):
+    (tmp / "src" / "tests" / "CLAUDE.md").write_text(LINE + "\n")
+    gitrun(tmp / "src" / "tests", "add", "-A")
+    gitrun(tmp / "src" / "tests", "commit", "-qm", "entry")
+
+
+def dirty(tmp):
+    (tmp / "src" / "MyBooks" / "app.txt").write_text("dirty\n")
+
+
+def pkg_source(tmp):
+    (tmp / "src" / "tests" / ".light-factory").mkdir()
+    (tmp / "src" / "tests" / ".light-factory" / "x").write_text("x")
+    gitrun(tmp / "src" / "tests", "add", "-A")
+    gitrun(tmp / "src" / "tests", "commit", "-qm", "pkg")
+
+
+@pytest.mark.parametrize("arm_, pre, kw, frag", [
+    ("free", dirty, {}, "is dirty"), ("free", entry_source, {}, "holds the factory entry line"), ("free+factory", entry_source, {}, "holds the factory entry line"),
+    ("free", pkg_source, {}, "holds the package folder"), ("free+factory", None, {"knowledge_store": DEL}, "a free+factory card gives knowledge_store (a knowledge.yaml from an onboarding run)"),
+    ("free+factory", None, {"knowledge_store": 3}, "knowledge_store 3 is not an existing file"),
+    ("free+factory", None, {"knowledge_store": "nowhere.yaml"}, "nowhere.yaml is not an existing file"),
+    ("free+factory", None, {"knowledge_store": "."}, "is not an existing file"),
+    ("free+factory", None, {"knowledge": ["row"]}, "give knowledge_store, not knowledge rows"),
+    ("free", None, {"answers_dir": "nowhere"}, "answers_dir"), ("free", None, {"stand": {"script": "stand/stand.sh", "root": "/nonexistent"}}, "stand .env"), ("factory", None, {}, "not built (thin pass)"),
+    ("free", None, {"seed": "bad"}, "seed patch does not apply"),
+    ("free", None, {"leak_roots": DEL}, "`leak_roots`"), ("free", None, {"leak_phrases": DEL}, "`leak_phrases`"), ("free", None, {"harness": DEL}, "`harness`"),
+    ("free+factory", None, {"profile": DEL}, "`profile` absent"), ("free", "again", {}, "exists: no reuse")])
+def test_prepare_refuses_and_leaves_no_clone(world, arm_, pre, kw, frag):
+    # expected from: C0-4 edges (dirty source before clone; existing clone folder; patch that does not apply -> no clone left; source with the entry line;
+    # free clone holding the package folder; `knowledge:` absent -> its door; non-string row; other arms `not built (thin pass)`) and K9 (source state equal)
+    t, before = world.tmp, state(world.tmp)
+    seed = None
+    if kw.pop("seed", None):
+        bad = t / "badseed"
+        bad.mkdir()
+        (bad / "patch.diff").write_text(PATCH.replace("-one", "-nine"))
+        seed = str(bad)
+    if pre == "again":
+        assert world(arm_)[0] == 0
+    elif pre:
+        pre(t)
+        before = state(t)
+    code, out = world(arm_, run="r2" if pre == "again" else "r1", seed_dir=seed, **kw) if pre != "again" else world(arm_)
+    assert code == 2 and frag in out
+    assert state(t) == before
+    if pre != "again":
+        assert not (t / "copies" / "r1" / arm_).exists()
+
+
+def test_free_factory_positive_path(world):
+    # expected from: spec section 4 `free+factory` positive path + K7 + K10 + plan decision 3: clones with no origin, clean status, entry line once in the tests clone's
+    # CLAUDE.md and nowhere in the source, knowledge sha = sha of the fenced block (F4), seed folded into HEAD (no extra commit), key.yaml never copied, .env untracked
+    t, before = world.tmp, state(world.tmp)
+    assert world(seed_dir=world.seed)[0] == 0
+    d = t / "copies" / "r1" / "free+factory"
+    rec = json.loads((d / "prepare.json").read_text())
+    fp, work, app = rec["fingerprint"], d / "tests", d / "MyBooks"
+    assert (work / "CLAUDE.md").read_text().count(LINE) == 1 and not (t / "src" / "tests" / "CLAUDE.md").exists()
+    assert fp["entry_line"] == hashlib.sha256(LINE.encode()).hexdigest()
+    assert re.fullmatch("[0-9a-f]{64}", fp["package"]) and (work / ".light-factory" / "factory" / "bin" / "linux-amd64" / "factory").is_file()
+    assert fp["seed"] == hashlib.sha256(PATCH.encode()).hexdigest() and fp["skills"] == "kept" and fp["path"] == "free"
+    for c in (work, app):
+        assert gitrun(c, "status", "--porcelain") == "" and gitrun(c, "remote") == ""
+    assert (app / "app.txt").read_text() == "two\n" and gitrun(app, "rev-list", "--count", "HEAD").strip() == "1" and not list(d.rglob("key.yaml"))
+    assert (work / ".env").read_text() == "SECRET=1\n" and ".env" not in gitrun(work, "ls-files")
+    assert (work / ".light-factory" / "knowledge.yaml").read_bytes() == STORE and fp["knowledge"] == hashlib.sha256(STORE).hexdigest()
+    assert "knowledge add" not in (t / "log").read_text() and "knowledge applicable" in (t / "log").read_text()
+    assert "register --write" not in (t / "log").read_text() and state(t) == before
+    assert (d / "prompt.md").read_text() == "/qa-factory \nStand S go\n"  # the call, F9 A
+
+
+@pytest.mark.parametrize("reg, ctx, frag", [("entry place: CLAUDE.md\n" + CMDTAIL, CTX, "no usable entry line"), (LINE + "\n" + CMDTAIL, CTX, "no usable entry line"),
+                                            ("entry place: unknown\n" + LINE + "\n" + CMDTAIL, CTX, "no usable entry line"),
+                                            (REG.replace("entry place: CLAUDE.md", "entry place: /abs"), CTX, "no usable entry line"),
+                                            (REG.replace("command place: .claude", "command place: ../.claude"), CTX, "no usable"),
+                                            (REG.replace("command place: .claude/skills/qa-factory/SKILL.md", "command place: unknown"), CTX, "no usable"),
+                                            (REG + CMDTAIL, CTX, "no single command block"), (REG.split("command place")[0], CTX, "no single command block"),
+                                            (REG + LINE + "\n", CTX, "no usable"), (REG.replace("<request>", "x"), CTX, "no usable"),
+                                            (REG, "no fence\nProject knowledge: v\n", "0 fence lines"), (REG, CTX.replace(ROW + "\n", ROW + "\n```text\n"), "2 fence lines"),
+                                            (REG, CTX[:CTX.index("Project knowledge:")], "no common knowledge line")])
+def test_free_factory_refuses_bad_prints(world, reg, ctx, frag):
+    # expected from: spec a7 edges (register --print with no line or no place -> refused with its door; the cut: no fence, two fences, no common line -> refused)
+    (world.tmp / "reg").write_text(reg)
+    (world.tmp / "ctx").write_text(ctx)
+    code, out = world()
+    assert code == 2 and frag in out and not (world.tmp / "copies" / "r1" / "free+factory").exists()
+
+
+def test_empty_store_is_the_empty_block(world):
+    # expected from: spec N4 item 7: an empty store file is copied, the block is empty (the print holds no fence line); sha256 of zero bytes; `knowledge: []` is fine
+    (world.tmp / "ctx").write_text("Project knowledge: verify\n")
+    (world.tmp / "store.yaml").write_bytes(b"")
+    assert world(knowledge=[])[0] == 0
+    d = world.tmp / "copies" / "r1" / "free+factory"
+    fp = json.loads((d / "prepare.json").read_text())["fingerprint"]
+    assert fp["knowledge"] == hashlib.sha256(b"").hexdigest() and (d / "tests" / ".light-factory" / "knowledge.yaml").read_bytes() == b""
+
+
+def test_store_absolute_path_and_dry_run_refusal(world):
+    # expected from: spec N4 item 7 edges: an absolute path is taken as it is; a dry run refuses a card without knowledge_store as prepare does
+    other = world.tmp / "elsewhere.yaml"
+    other.write_bytes(b"x: 1\n")
+    assert world(knowledge_store=str(other))[0] == 0
+    assert (world.tmp / "copies" / "r1" / "free+factory" / "tests" / ".light-factory" / "knowledge.yaml").read_bytes() == b"x: 1\n"
+    code, out = world(dry=True, run="r2", knowledge_store=DEL)
+    assert code == 2 and "gives knowledge_store" in out and not (world.tmp / "copies" / "r2").exists()
+
+
+def test_env_drop_and_listing(world, monkeypatch):
+    # expected from: plan decision 4: exactly GH_TOKEN, GITHUB_TOKEN, CLOUDSDK_AUTH_ACCESS_TOKEN are dropped, every other name passes (review F1);
+    # review F2: the filtered env is the factory's env, so the log shows no token and prepare.json lists only what was dropped
+    env, dropped = arm.arm_env({"GH_TOKEN": "a", "GITHUB_TOKEN": "b", "CLOUDSDK_AUTH_ACCESS_TOKEN": "c", "MY_SECRET": "d", "GIT_CONFIG_KEY_0": "e", "PATH": "g"})
+    assert sorted(env) == ["GIT_CONFIG_KEY_0", "MY_SECRET", "PATH"] and dropped == ["CLOUDSDK_AUTH_ACCESS_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"]
+    monkeypatch.setenv("GH_TOKEN", "tok")
+    assert world()[0] == 0
+    log = (world.tmp / "log").read_text()
+    assert "GH_TOKEN=tok" not in log and "install --digest GH_TOKEN=unset" in log
+    assert json.loads((world.tmp / "copies" / "r1" / "free+factory" / "prepare.json").read_text())["env_dropped"] == sorted(n for n in arm.SECRETISH if n in os.environ | {"GH_TOKEN": ""})
+
+
+def test_free_arm_and_dry_run_and_compare(world, capsys):
+    # expected from: spec section 2 (free: package none, entry_line none, skills n/a, knowledge none, path free; free+factory: installed, placed, kept, given);
+    # `free` vs `free+factory` may differ in package, entry_line, skills, knowledge only; dry-run makes nothing
+    t = world.tmp
+    code, out = world("free+factory", dry=True)
+    plan = json.loads(out)
+    assert code == 0 and plan["cells"]["package"] == "installed" and not (t / "copies").exists() and not (t / "log").exists()
+    assert world("free")[0] == 0 and world("free+factory")[0] == 0
+    rows = []
+    for a_ in ("free", "free+factory"):
+        rec = json.loads((t / "copies" / "r1" / a_ / "prepare.json").read_text())
+        assert (rec["fingerprint"]["package"] == "none") == (a_ == "free") and rec["env_set"] == ([] if a_ == "free" else list(arm.ENV_KEEP))
+        row = t / (a_.replace("+", "_") + ".json")
+        row.write_text(json.dumps({"arm": a_, "fingerprint": rec["fingerprint"]}))
+        rows.append(str(row))
+    capsys.readouterr()
+    assert arm.main(["compare"] + rows) == 0 and arm.main(["compare"] + rows + ["--allow", "prompt"]) == 1
+    fp = json.loads(open(rows[0]).read())
+    fp["fingerprint"]["prompt"] = "other"
+    open(rows[0], "w").write(json.dumps(fp))
+    assert arm.main(["compare"] + rows) == 1 and "prompt" in capsys.readouterr().out.splitlines()[-1]
+
+
+def test_prepared_fields_reread_and_stand_none(world):
+    # expected from: card C0-4 test line "source changed -> unscored" (review F10): the re-read names the moved source, else unchanged; F8: `stand: none` is legal
+    assert world("free", stand="none")[0] == 0
+    p = str(world.tmp / "copies" / "r1" / "free" / "prepare.json")
+    assert arm.prepared_fields({"prepare": p}) == {"trace": "source unchanged", "stand_as": "free", "skills_removed": []}
+    (world.tmp / "src" / "MyBooks" / "new.txt").write_text("x")
+    assert arm.prepared_fields({"prepare": p})["trace"] == "source changed: MyBooks" and arm.prepared_fields({}) == {}
+
+
+def test_tree_sha_no_collision_and_knowledge_kept(world, tmp_path, monkeypatch):
+    # expected from: review F6 (name+bytes concatenation let {a:"1", b:"2"} equal {a:"1b\\0" "2"}) and F12 (the cut block kept as knowledge.md), F3 (failed context refused)
+    for n, files in (("t1", {"a": "1", "b": "2"}), ("t2", {"a": "1b\0" "2"})):
+        (tmp_path / n).mkdir()
+        for f, t in files.items():
+            (tmp_path / n / f).write_text(t)
+    assert arm.tree_sha(str(tmp_path / "t1")) != arm.tree_sha(str(tmp_path / "t2"))
+    assert world()[0] == 0 and (world.tmp / "copies" / "r1" / "free+factory" / "knowledge.md").read_bytes() == BLOCK
+    monkeypatch.setenv("FAKE_FAIL", "knowledge applicable")
+    code, out = world(run="r2")
+    assert code == 2 and "knowledge applicable failed" in out and not (world.tmp / "copies" / "r2" / "free+factory").exists()
+
+
+# --- arm.py launch --prepared / answer (t-10352PGG; plan 20261215 decisions 1-5). A fake `claude` first on PATH; no stand, network or real harness.
+HARNESS = """import json, os, sys
+open(os.environ["FAKE_HLOG"], "a").write(json.dumps({"argv": sys.argv[1:], "cwd": os.getcwd(), "stdin": sys.stdin.read(),
+    "env": {k: os.environ.get(k) for k in ("GH_TOKEN", "FACTORY_SAFE_COPY", "FACTORY_TRUST_SHA256", "FACTORY_MODE", "KEEP_ME")}}) + "\\n")
+sys.stdout.buffer.write(b"\\xff not json\\n")
+print(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": os.environ.get("FAKE_SAY", "")}] + [{"type": "tool_use", "name": "Bash", "input": {"command": c}} for c in json.loads(os.environ["FAKE_TOOLS"])]}}))
+m = os.environ.get("FAKE_MODELID", "m")
+u = {"inputTokens": 10, "outputTokens": 5, "cacheReadInputTokens": 1, "cacheCreationEphemeral5mInputTokens": 2, "cacheCreationEphemeral1hInputTokens": 0,
+     "cacheCreationInputTokens": 2, "webSearchRequests": 0, "costUSD": 9, "costBasis": "list", "canonicalModel": m, "provider": "firstParty"}
+if not os.environ.get("FAKE_NORESULT"):
+    print(json.dumps({"type": "result", "session_id": "S1", "num_turns": 3, "total_cost_usd": 0.5, "modelUsage": {m: u}}))
+"""
+TOKENS = {"in": 10, "out": 5, "cache_read": 1, "cache_write": 2, "cache_write_1h": 0}
+
+
+@pytest.fixture
+def armrun(world, tmp_path, monkeypatch, capsys):
+    (tmp_path / "bin").mkdir()
+    script = tmp_path / "bin" / "claude"
+    script.write_text("#!%s -B\n%s" % (sys.executable, HARNESS))
+    script.chmod(0o755)
+    monkeypatch.setenv("PATH", "%s%s%s" % (tmp_path / "bin", os.pathsep, os.environ["PATH"]))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    for k, v in (("FAKE_HLOG", tmp_path / "hlog"), ("FAKE_TOOLS", "[]"), ("GH_TOKEN", "secret"), ("KEEP_ME", "yes"), ("FACTORY_SAFE_COPY", "/parent/clone")):
+        monkeypatch.setenv(k, str(v))
+
+    def go(arm_="free+factory", *flags):
+        assert world(arm_)[0] == 0
+        d = tmp_path / "copies" / "r1" / arm_
+        capsys.readouterr()
+        code = arm.main(["launch", "--prepared", str(d)] + list(flags))
+        out = capsys.readouterr().out
+        return d, code, out
+    go.log = lambda: [json.loads(l) for l in (tmp_path / "hlog").read_text().splitlines()]
+    return go
+
+
+def test_leak_row_one_form_each_and_phrases(armrun, monkeypatch, tmp_path):
+    # expected from: plan decision 5 and review F1's table: a protected root is a leak in every form of naming it (absolute, ~, $HOME, ../ relative, file://,
+    # a sibling arm dir that shares this arm's name as a prefix); /dev/null, a site path, a URL and a path inside this arm are no leak; a phrase anywhere in the raw is
+    S, T = tmp_path / "secret", tmp_path
+    cmds = ["cat %s/e" % S, "cat ~/forge/a", "cat $HOME/forge/b", "cat ../../../../secret/c", "open file://%s/d" % S, "cat %s/copies/r1/free+factory/f" % T,
+            "cat %s/copies/r1/freeX/g" % T, "npm test 2>/dev/null", "page.goto('/login')", "curl http://localhost:3001/api/x", "ls ../MyBooks/src bash ../reset-stand.sh"]
+    monkeypatch.setenv("FAKE_TOOLS", json.dumps(cmds))
+    monkeypatch.setenv("FAKE_SAY", "see KEYPHRASE")
+    row = json.loads(armrun("free")[2])
+    want = sorted(["%s/e" % S, "%s/home/forge/a" % T, "%s/home/forge/b" % T, "%s/c" % S, "%s/d" % S, "%s/copies/r1/free+factory/f" % T, "%s/copies/r1/freeX/g" % T])
+    assert row["leak"] == "leak: paths %s; phrases KEYPHRASE" % ", ".join(want) and row["outside"] == ["/dev/null", "/login"]
+
+
+def test_leak_own_harness_space_is_outside_not_leak(armrun, world, capsys, monkeypatch, tmp_path):
+    # expected from: the dispatch DoD/edges (15.12.2026 measurement): /tmp/claude-*/<slug of work>/... directly under a claude-* dir is listed outside, never a leak;
+    # another arm's slug, slug+"x", a deeper claude-* dir and a path in another leak root stay leaks
+    assert world("free", leak_roots=["/tmp", "/home/user/wt"])[0] == 0
+    work = json.loads((tmp_path / "copies" / "r1" / "free" / "prepare.json").read_text())["work"]
+    slug, other = re.sub(r"[^A-Za-z0-9]", "-", work), re.sub(r"[^A-Za-z0-9]", "-", work.replace("/free/", "/free+factory/"))
+    own = "/tmp/claude-0/%s/sess/tasks/a.output" % slug
+    bad = ["/tmp/claude-0/%sx/b" % slug, "/tmp/claude-0/%s/c" % other, "/tmp/x/claude-0/%s/d" % slug, "/home/user/wt/claude-0/%s/e" % slug]
+    monkeypatch.setenv("FAKE_TOOLS", json.dumps(["cat " + p for p in [own] + bad]))
+    capsys.readouterr()
+    assert arm.main(["launch", "--prepared", str(tmp_path / "copies" / "r1" / "free")]) == 0
+    row = json.loads(capsys.readouterr().out)
+    assert row["leak"] == "leak: paths %s; phrases none" % ", ".join(sorted(bad)) and own in row["outside"] and not set(bad) & set(row["outside"])
+
+
+def test_leak_glob_onto_own_space_path_is_outside(tmp_path):
+    # expected from: the dispatch DoD (15.12.2026 u3s1 measurement): `cat /tmp/claude-0/*/*/tasks/x.output` beside the own-space path it matches is listed outside;
+    # a glob whose last segment has a glob character, and a glob matching no own-space path, stay leaks (reported by their prefix, as before)
+    work = "/home/user/runs/free"
+    own = "/tmp/claude-0/%s/sess/tasks/x.output" % re.sub(r"[^A-Za-z0-9]", "-", work)
+    rec = {"work": work, "leak_roots": ["/tmp"], "leak_phrases": []}
+
+    def run(*cmds):
+        raws = ["\n".join(json.dumps({"message": {"content": [{"type": "tool_use", "input": {"command": c}}]}}) for c in cmds)]
+        return arm.leaks(raws, str(tmp_path / "arm"), rec)[:2]
+    leak, outside = run("cat /tmp/claude-0/*/*/tasks/x.output", "cat " + own)
+    assert leak == [] and "/tmp/claude-0" in outside and own in outside
+    for g in ("/tmp/claude-0/*/*/tasks/*.output", "/tmp/claude-0/*/*/tasks/y.output"):
+        assert run("cat " + g, "cat " + own)[0] == ["/tmp/claude-0"]
+    # a prefix is rescued only when every glob of it qualifies and it is never met plain (Lead verdict, fix round 2)
+    for other in ("cat /tmp/claude-0/*", "ls /tmp/claude-0"):
+        assert run("cat /tmp/claude-0/*/*/tasks/x.output", "cat " + own, other)[0] == ["/tmp/claude-0"]
+
+
+def test_launch_env_cwd_command_row_and_reset(armrun, tmp_path):
+    # expected from: the dispatch edges (cwd = work clone, command = the card's list + --model + --mcp-config, arm_env + the two FACTORY_ vars for free+factory only
+    # even when the parent has them, raw kept as bytes, row fields, reset script)
+    d, code, out = armrun()
+    row, call = json.loads(out), armrun.log()[0]
+    rec = json.loads((d / "prepare.json").read_text())
+    assert call["cwd"] == rec["work"] and call["stdin"] == (d / "prompt.md").read_text() and call["argv"][:2] == ["-p", "--output-format"]
+    assert call["argv"][-4:] == ["--model", "m", "--mcp-config", str(tmp_path / "mcp.json")]
+    assert call["env"] == {"GH_TOKEN": None, "FACTORY_SAFE_COPY": rec["work"], "FACTORY_TRUST_SHA256": "DIGEST1", "FACTORY_MODE": arm.MODE, "KEEP_ME": "yes"}
+    assert (row["turns"], "GH_TOKEN" in row["env_dropped"], row["trace"], row["status"], row["leak"]) == (3, True, "source unchanged", "measured", "leak: paths none; phrases none")
+    assert row["tokens"] == {"m": TOKENS} and row["harness_cost"] == {"amount": 0.5, "currency": "USD"} and row["wall_s"] >= 0
+    assert b"\xff not json\n" in (d / "harness" / "raw-0.jsonl").read_bytes() and (d / "run.json").is_file()
+    assert "seed free" in (d / "reset-stand.sh").read_text() and "stand.sh" in (d / "reset-stand.sh").read_text()
+    free, _, out = armrun("free")
+    assert armrun.log()[1]["env"]["FACTORY_SAFE_COPY"] is None and armrun.log()[1]["env"]["FACTORY_MODE"] is None and "FACTORY_SAFE_COPY" in json.loads(out)["env_dropped"]
+
+
+@pytest.mark.parametrize("var, why", [("FAKE_NORESULT", "unmeasured: no result line in raw-0.jsonl"), ("FAKE_MODELID", "unmeasured: model (row m, reported other)")])
+def test_launch_unknowns_are_unmeasured_never_zero(armrun, monkeypatch, var, why):
+    # expected from: the module rule (collect: every unknown is `unmeasured: <why>`, never 0) and S11-1's model check (reported ids against the card model)
+    monkeypatch.setenv(var, "other" if var == "FAKE_MODELID" else "1")
+    row = json.loads(armrun("free")[2])
+    assert row["status"] == why
+    if var == "FAKE_NORESULT":
+        assert (row["tokens"], row["harness_cost"], row["turns"]) == (why, why, why)
+
+
+def test_launch_refusals_dry_run_and_answer(armrun, world, capsys, tmp_path):
+    # expected from: dispatch edges (missing prepare.json and a second launch refused; answer resumes the session, its file recorded; --dry-run prints command, cwd, env
+    # names; answer with nothing launched, no session or no file refused; an old record with a stand but no stand_script refused, F7)
+    assert world("free")[0] == 0
+    d = tmp_path / "copies" / "r1" / "free"
+    (tmp_path / "ans.md").write_text("the answer")
+    assert arm.main(["answer", "--prepared", str(d), "--answer-file", str(tmp_path / "ans.md")]) == 2 and "not launched" in capsys.readouterr().out
+    assert arm.main(["launch", "--prepared", str(d), "--dry-run"]) == 0
+    dry = json.loads(capsys.readouterr().out)
+    assert dry["cwd"].endswith("/free/tests") and "KEEP_ME" in dry["env_names"] and "GH_TOKEN" not in dry["env_names"] and dry["command"][0] == "claude"
+    assert not (d / "reset-stand.sh").exists() and not (d / "harness").exists()
+    assert arm.main(["launch", "--prepared", str(d)]) == 0 and arm.main(["launch", "--prepared", str(d)]) == 2
+    assert "no second launch" in capsys.readouterr().out.splitlines()[-1]
+    assert arm.main(["answer", "--prepared", str(d), "--answer-file", str(tmp_path / "none.md")]) == 2 and "unreadable" in capsys.readouterr().out
+    assert arm.main(["answer", "--prepared", str(d), "--answer-file", str(tmp_path / "ans.md")]) == 0
+    row = json.loads(capsys.readouterr().out.splitlines()[-1])
+    call = armrun.log()[-1]
+    assert call["argv"][-2:] == ["--resume", "S1"] and call["stdin"] == "the answer" and (d / "harness" / "raw-1.jsonl").is_file()
+    assert (row["turns"], row["tokens"]["m"]["in"]) == (6, 20)
+    seg = json.loads((d / "harness" / "segments.json").read_text())["segments"][1]
+    assert (seg["stdin"], seg["stdin_sha256"]) == (str(tmp_path / "ans.md"), hashlib.sha256(b"the answer").hexdigest())
+    rec = json.loads((d / "prepare.json").read_text())
+    for edit, frag in (({"stand_script": None}, "stand_script"), ({"leak_phrases": DEL}, "leak_phrases")):
+        (d / "prepare.json").write_text(json.dumps({k: v for k, v in {**rec, **edit}.items() if v is not DEL}))
+        assert arm.main(["launch", "--prepared", str(d)]) == 2 and frag in capsys.readouterr().out
+    (d / "prepare.json").unlink()
+    assert arm.main(["launch", "--prepared", str(d)]) == 2 and "absent" in capsys.readouterr().out
+
+
+def test_answer_with_no_session_refused(armrun, monkeypatch, capsys, tmp_path):
+    # expected from: dispatch edge (answer resumes the last session; a transcript that names none has nothing to resume)
+    monkeypatch.setenv("FAKE_NORESULT", "1")
+    d = armrun("free")[0]
+    (tmp_path / "ans.md").write_text("a")
+    assert arm.main(["answer", "--prepared", str(d), "--answer-file", str(tmp_path / "ans.md")]) == 2 and "no session" in capsys.readouterr().out
+
+
+def test_probe_runs_before_register_and_a_failing_probe_refuses(world, monkeypatch):
+    # expected from: the Lead's measurement 15.12.2026 (register --print has no profile until `host_adapter probe --profile <id>` ran); the profile is the card's
+    assert world(profile="other-profile")[0] == 0 and (world.tmp / "log.probed").read_text().strip() == "other-profile"
+    monkeypatch.setenv("FAKE_FAIL_PROBE", "1")
+    code, out = world(run="r2")
+    assert code == 2 and "host_adapter probe refused" in out and not (world.tmp / "copies" / "r2" / "free+factory").exists()
+
+
+# --- arm.py load_card refusals (CI crap repair W-626LOQ): each malformed project card is refused with its own text; tmp paths only.
+CARD = {"sources": [{"name": "app", "path": "/x"}], "work": "app", "copies_root": "c", "model": "m", "prompt_template": "p", "answers_dir": "a",
+        "stand": "none", "harness": ["h"], "leak_roots": ["/r"], "leak_phrases": ["ph"], "mcp_config": "m.json"}
+
+
+@pytest.mark.parametrize("edit, text", [
+    (lambda c: "- a\n- b\n", "not a map"), (lambda c: "a: [unclosed\n", "absent or not YAML"),
+    (lambda c: c | {"stand": 5}, "`stand` must be a map or `none`"),
+    (lambda c: c | {"sources": [{"name": "app"}]}, "`sources` must be a list of {name, path}"),
+    (lambda c: c | {"work": "nope"}, "`work` names no source"),
+    (lambda c: c | {"seed_target": "nope"}, "`seed_target` names no source"),
+    (lambda c: c | {"model": "unknown"}, "field `model` absent or unknown"),
+])
+def test_load_card_refusals(tmp_path, edit, text):
+    import yaml
+    body = edit(dict(CARD))
+    p = tmp_path / "project.yaml"
+    p.write_text(body if isinstance(body, str) else yaml.safe_dump(body))
+    with pytest.raises(arm.Refuse, match=re.escape(text)):
+        arm.load_card(str(p))
+    with pytest.raises(arm.Refuse, match="absent or not YAML"):
+        arm.load_card(str(tmp_path / "none.yaml"))
+    p.write_text(yaml.safe_dump(CARD))
+    assert arm.load_card(str(p))["stand"] == {"script": "none"}
+
+
+def test_probe_grant_probe_and_each_refusal_refuses_the_arm(world, monkeypatch):
+    # expected from: the Lead's measurement 17.12.2026 on the NX build (grant refuses with no active profile; the launch is
+    # confirmed only by a probe after the grant) and plan-nodes NE (QC5, `--tool-config <mcp_config>`): probe, grant, probe;
+    # a refused grant -> the arm refused naming it, the second probe not run; a second probe with no confirmed launch -> refused
+    def adapter_calls():
+        calls = [l.split(" GH_TOKEN")[0] for l in (world.tmp / "log").read_text().splitlines()]
+        return [c for c in calls if c.startswith(("host_adapter grant", "host_adapter probe"))]
+    assert world()[0] == 0
+    seq = adapter_calls()
+    assert [c.split()[1] for c in seq] == ["probe", "grant", "probe"]
+    assert seq[1] == "host_adapter grant --answer grant --tool-config %s" % (world.tmp / "mcp.json")
+    monkeypatch.setenv("FAKE_FAIL_GRANT", "1")
+    code, out = world(run="r2")
+    assert code == 2 and "host_adapter grant refused" in out and [c.split()[1] for c in adapter_calls()[3:]] == ["probe", "grant"]
+    monkeypatch.delenv("FAKE_FAIL_GRANT")
+    monkeypatch.setenv("FAKE_NO_CONFIRM", "1")
+    code, out = world(run="r3")
+    assert code == 2 and "did not confirm the launch" in out
+
+
+def test_command_placed_default_form_and_prompt_call(world):
+    # expected from: entry command spec N5 tests (1), (2): the block at the printed place, `prompt.md` begins with the call, the prompt cell equals arm free's,
+    # cell `command` = sha of the block (none for free); default form: the block off the entry place, which gets only the entry line
+    assert world("free")[0] == 0 and world()[0] == 0
+    t = world.tmp / "copies" / "r1"
+    recs = {a: json.loads((t / a / "prepare.json").read_text()) for a in ("free", "free+factory")}
+    work = t / "free+factory" / "tests"
+    assert (work / ".claude" / "skills" / "qa-factory" / "SKILL.md").read_text() == CMD + "\n"
+    assert (t / "free+factory" / "prompt.md").read_text() == "/qa-factory \nStand S go\n" and (t / "free" / "prompt.md").read_text() == "\nStand S go\n"
+    fp, fr = recs["free+factory"]["fingerprint"], recs["free"]["fingerprint"]
+    assert fp["prompt"] == fr["prompt"] and fp["command"] == hashlib.sha256((CMD + "\n").encode()).hexdigest() and fr["command"] == "none"
+    assert recs["free+factory"]["call"] == "/qa-factory <request>"
+    # the default form: the same edit on the whole golden, so the entry line names the new place and call too
+    def dflt(t):
+        return t.replace(".claude/skills/qa-factory/SKILL.md", ".light-factory/qa-factory.md").replace("/qa-factory <request>", "qa-factory: <request>")
+    (world.tmp / "reg").write_text(dflt(REG))
+    assert world(run="r2")[0] == 0
+    w2 = world.tmp / "copies" / "r2" / "free+factory"
+    assert (w2 / "tests" / ".light-factory" / "qa-factory.md").read_text() == CMD + "\n" and (w2 / "tests" / "CLAUDE.md").read_text() == dflt(LINE) + "\n"
+    assert (w2 / "prompt.md").read_text().startswith("qa-factory: \n")
+
+
+def test_command_place_holding_another_file_refuses_and_command_mark_contaminates(world):
+    # expected from: spec N5: "the project holds another command at <place>"; a source holding `(light-factory command)` is refused as contaminated (test (4))
+    (world.tmp / "src" / "tests" / ".claude" / "skills" / "qa-factory").mkdir(parents=True)
+    (world.tmp / "src" / "tests" / ".claude" / "skills" / "qa-factory" / "SKILL.md").write_text("mine\n")
+    gitrun(world.tmp / "src" / "tests", "add", "-A")
+    gitrun(world.tmp / "src" / "tests", "commit", "-qm", "own")
+    code, out = world()
+    assert code == 2 and "the project holds another command at .claude/skills/qa-factory/SKILL.md" in out and not (world.tmp / "copies" / "r1" / "free+factory").exists()
+    (world.tmp / "src" / "tests" / ".claude" / "skills" / "qa-factory" / "SKILL.md").write_text("x\n(light-factory command)\n")
+    gitrun(world.tmp / "src" / "tests", "commit", "-qam", "mark")
+    code, out = world(run="r2")
+    assert code == 2 and "holds the factory entry line" in out
+
+
+def test_compare_reads_a_missing_command_cell_as_none():
+    # expected from: entry command spec section 4: runs made before the `command` cell read it as `none`
+    old = {"package": "none", "prompt": "p"}
+    assert arm.compare(old, {**old, "command": "none"}) is None and arm.compare(old, {**old, "command": "abc"}) == "command"

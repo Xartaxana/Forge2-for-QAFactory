@@ -26,6 +26,8 @@ GO = {
     "vet": ["vet", "./..."],
     "test": ["test", "-cover", "./..."],
     "windows": ["test", "./..."],
+    # the free package's race run was 595.5 s on 17.12.2026 (L-501LOQ: each race-built child process sleeps 1 s at exit; its tests now set
+    # GORACE=atexit_sleep_ms=0, 66 s), so Go's default 10-minute limit stands again
     "race": ["test", "-race", "./..."],
     "fuzz": ["test", "-run", "^$", "-fuzz", "^FuzzRenderPage$", "-fuzztime", "10s", "./tools/pages_check"],
 }

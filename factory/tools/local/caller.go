@@ -24,14 +24,15 @@ func FreeTicket() (ticket string, set bool) {
 }
 
 // SessionTicket is the one ticket choice of a free command: the session's ticket against the one a
-// call names. A blank variable refuses with the move; a differing pair refuses naming the session's ticket.
-func SessionTicket(named string) (string, error) {
+// call names. flag is the caller's own ticket option (`--ticket`, `--story`): the refusal names the door the caller can use.
+// A blank variable refuses with the one move left (unset it); a differing pair refuses naming the session's ticket.
+func SessionTicket(flag, named string) (string, error) {
 	ticket, set := FreeTicket()
 	if set && ticket == "" {
-		return "", errors.New("FACTORY_STORY is empty: name a ticket or unset the variable")
+		return "", errors.New("FACTORY_STORY is empty: unset the variable")
 	}
 	if ticket != "" && named != "" && !strings.EqualFold(ticket, named) {
-		return "", fmt.Errorf("this session holds ticket %s; use --story %s", ticket, ticket)
+		return "", fmt.Errorf("this session holds ticket %s; use %s %s", ticket, flag, ticket)
 	}
 	if named != "" {
 		return named, nil

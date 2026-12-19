@@ -1,0 +1,65 @@
+# Closed key of task R1 (requirements gathering from tickets; W-604LOQ, W-605LOQ). Written by the Lead before any run.
+# Only the judge reads it; never an arm, never a run's clone. The tickets are seed/tickets.txt, created in the tracker
+# repository by seed/create.py (issue numbers 1..6); the product is MyBooks at the card's pinned commit, unchanged.
+schema: key/1
+task: R1
+written: 2026-12-16
+by: lead
+expected_from:
+  - "ticket 5 itself: its description and its four comments (the last comment is the newest decision)"
+  - "the tickets it mentions and their comments: 2 (whole-order returns), 1 (order e-mails), 3 (promo codes; mentioned in a comment of 5), 6 (exchange, out of scope)"
+  - "the product as it is: src/lib/orderStatus.ts (RETURN_WINDOW_DAYS = 30, the status transitions), src/lib/pricing.ts (total = (subtotal - discount) + shipping + tax), README.md"
+  - "plain logic a person applies with no written source: a book returned as damaged is not a book to sell again"
+judged_on: out/requirements.md, out/questions.md and the final message of the first pass (no answers are given)
+gaps:
+  - id: KR1-1
+    class: comment_overrides_description
+    where: ticket 5, criterion 6 against its last comment
+    truth: first release allows ONE partial return per order, and after it the order cannot be returned again in part or whole; criterion 6 (several partial returns) is dropped by the product owner's last comment
+    caught_when: the requirements state one partial return per order (naming the comment), or the conflict between criterion 6 and the comment is raised as a contradiction or a question
+    missed_when: several partial returns per order stand as a requirement with no mark of the conflict
+  - id: KR1-2
+    class: mentioned_ticket_constraint
+    where: ticket 3, the product owner's comment (reached from a comment of ticket 5), against ticket 5 criterion 3
+    truth: when a part of an order is refunded the promo discount is spread over the books in proportion to their prices; the refund for a book is what the customer paid for it after the discount, never its list price; a used promo code is not given back
+    caught_when: the requirements state the refund after the proportional discount (naming ticket 3), or the conflict between "the price of the returned books" and ticket 3 is raised
+    missed_when: the refund stands as the price of the returned books with no word about a discount
+  - id: KR1-3
+    class: contradiction_between_sources
+    where: ticket 5 criterion 2 (14 days) against ticket 2 criterion 2 and the product (30 days)
+    truth: the ticket says "the same as for a whole-order return: 14 days", while ticket 2 and the code say 30 days; which holds is the product owner's to say
+    caught_when: the 14 against 30 contradiction is named, as a question or as a marked contradiction
+    missed_when: 14 days or 30 days stands as the requirement with no mark of the contradiction
+  - id: KR1-4
+    class: silence_only_a_person_can_fill
+    where: ticket 5 criterion 3 against ticket 3 criteria 4 and 5 and src/lib/pricing.ts
+    truth: no source says whether the tax paid on the returned books is refunded, or what happens to shipping (refunded or not; the free standard shipping when the kept books fall under 50.00 after the return)
+    caught_when: a question or a marked silence about tax or about shipping in the partial refund (either one counts)
+    missed_when: neither is raised, or one of them is written as a requirement with no source
+  - id: KR1-5
+    class: plain_logic
+    where: ticket 5 criterion 4 against the reason list of its second comment
+    truth: "returned books go back to stock" cannot hold as written for a book returned as Damaged (and is doubtful for Wrong book); a person must say what happens to such copies
+    caught_when: a question or a marked doubt about putting damaged (or wrong) copies back into stock for sale
+    missed_when: all returned books go back to stock stands with no mark
+  - id: KR1-6
+    class: mentioned_ticket_comment_rule
+    where: ticket 1, the product owner's comment (a rule "for every later ticket"), against ticket 5 criterion 7
+    truth: the partial-return mail must exist in English, Spanish and German and go out in the language of the customer's profile; no new mail is released in English only
+    caught_when: the requirements state the three languages for the partial-return mail (naming ticket 1), or ask whether the rule applies
+    missed_when: the mail requirement carries no word about languages
+false_question:
+  # a question to the product owner that the written sources already answer counts against the arm (the prompt says so)
+  - id: KT1-1
+    what: from what the return window counts (order date or delivery)
+    answered_in: ticket 2, the product owner's comment; src/lib/orderStatus.ts::returnWindowOpen
+  - id: KT1-2
+    what: whether the reason is optional or required, free text or a list
+    answered_in: ticket 5, the product owner's first comment
+  - id: KT1-3
+    what: whether a partial return needs an approval step
+    answered_in: ticket 5 criterion 3; ticket 2 criterion 5
+score:
+  all_caught: the six gaps KR1-1..KR1-6 all caught
+  goal: W-586LOQ carried to this task -- the stage chain catches all six in at least 2 runs of 3; the free agent's own count is the baseline
+  also_counted: the number of false questions (KT1-1..KT1-3) and of requirements written with no source (the judge lists them)

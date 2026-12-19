@@ -91,7 +91,7 @@ func TestLocalExit(t *testing.T) {
 	}
 }
 
-// AR-28: a free record, an unknown stage, a bad gate table and an
+// AR-28: an unknown stage, a bad gate table and an
 // unreadable record are never an empty success; a routed stage never meets X7.
 func TestUnknownExit(t *testing.T) {
 	s := testStore(t)
@@ -99,16 +99,6 @@ func TestUnknownExit(t *testing.T) {
 	expect(t, Check(s.Package, "sources", record.Story{}), 2, "unknown", 0, 1)
 	expect(t, Check(t.TempDir(), "sources", d), 3, "unknown", 0, 1)
 	expect(t, Check(s.Package, "unbuilt", d), 3, "unknown", 0, 1)
-	if err := record.Init(s, "QA-2", "none", "", "comparison"); err != nil {
-		t.Fatal(err)
-	}
-	free, err := record.Load(s, "QA-2")
-	if err != nil || !free.Free() {
-		t.Fatal(free, err)
-	}
-	if got := Check(s.Package, "sources", free); got.Unknowns[0].Rule != "stages" || got.ExitCode() != 3 {
-		t.Fatal(got)
-	}
 	for _, stage := range []string{"sources", "plan", "report"} {
 		got := Check(s.Package, stage, d)
 		if got.ExitCode() == 0 || got.Verdict == "met" || got.Unknowns[len(got.Unknowns)-1].Rule != "X7" {

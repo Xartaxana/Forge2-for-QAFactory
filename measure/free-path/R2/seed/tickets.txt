@@ -1,0 +1,81 @@
+=== issue | closed | Price changes: what the customer pays
+*Migrated from the team's old tracker. Author: Dana (product owner).*
+
+Admins change book prices. A cart shows the new price the next time it is opened. An order keeps the price of the moment of checkout.
+
+Rule: after checkout the customer never pays more for an order, whatever happens to the price later.
+--- comment
+*Author: Lena (support).*
+
+And when the price drops after the order? Customers will ask for the difference.
+--- comment
+*Author: Dana (product owner).*
+
+No. The order's price is the order's price, in both directions: nothing more is charged and no difference is paid back.
+=== issue | closed | Express shipping: the delivery promise
+*Migrated from the team's old tracker. Author: Dana (product owner).*
+
+Express shipping costs 14.99 and is never free. We promise delivery within 2 working days after the order is placed. The promise is shown at checkout and in the order confirmation mail.
+=== issue | closed | Warehouse: books arriving from the publisher
+*Migrated from the team's old tracker. Author: Dana (product owner).*
+
+When a shipment from the publisher arrives, an admin sets the new stock of each book, by hand on the book's page or with the CSV import. Every stock change is written to the audit log with the old and the new number.
+--- comment
+*Author: Marek (developer).*
+
+Done. A note for the day we take orders for books that have not arrived yet: the fairness rule under #10 will apply to them too.
+=== issue | closed | Limited editions: who gets a copy
+*Migrated from the team's old tracker. Author: Lena (support).*
+
+The signed edition sold out in an hour and two customers were told "in stock" at the same minute. Who gets the copy?
+--- comment
+*Author: Dana (product owner).*
+
+A rule for this and for any later case where we have fewer copies than customers who ordered them, a waiting list or orders taken in advance included: copies go to customers in the order in which their orders were placed. Nobody jumps the line, an express order included.
+=== issue | open | Pre-order: a customer orders a book before its release date
+*Migrated from the team's old tracker. Author: Dana (product owner).*
+
+Publishers announce books months ahead and customers want to order them at once.
+
+**Acceptance criteria**
+
+1. An admin marks a book as coming soon and gives it a release date. Such a book has no stock yet and can still be put into the cart and ordered. The book page shows "Pre-order" and the release date.
+2. The customer's card is charged when the book ships.
+3. Until the release the order has the new status PREORDERED. On the release day, when the stock has arrived (#9), it becomes CONFIRMED and goes on the usual way.
+4. The customer pays the price that is valid on the release date: if the price has changed since the order, the difference is charged or paid back.
+5. A pre-ordered book and books that are in stock can be in one order. The order ships when all its books are available. All shipping methods are offered (#8).
+6. The customer can cancel a pre-order until it ships, like any other order.
+7. The customer gets a mail when the pre-order is placed and a mail when it ships.
+8. An admin can move the release date. Customers who pre-ordered the book are told by mail.
+--- comment
+*Author: Marek (developer).*
+
+About criterion 2: charging months later means keeping cards and asking the bank again. Our payment integration cannot do that today.
+--- comment
+*Author: Dana (product owner).*
+
+Then we take the money at the time of the order, like for a normal order.
+--- comment
+*Author: Irina (finance).*
+
+If we hold customers' money for months, we need a rule for a release that slips.
+--- comment
+*Author: Marek (developer).*
+
+A proposal: at most 3 copies of a pre-order book per customer, so that resellers do not take the whole first print. OK?
+--- comment
+*Author: Lena (support).*
+
+Customers will ask what happens to their pre-order when the date moves.
+--- comment
+*Author: Dana (product owner).*
+
+Decided with Irina: the money is taken at the time of the order, criterion 2 is replaced. If the release date is moved by more than 30 days from the date the customer saw when ordering, the pre-order is cancelled and the money goes back automatically, and the customer is told by mail. A smaller move only sends the mail of criterion 8.
+--- comment
+*Author: Marek (developer).*
+
+Clear. For the warehouse side see #9.
+=== issue | open | Wishlist: tell me when a book is back in stock
+*Migrated from the team's old tracker. Author: Lena (support).*
+
+Customers ask for a mail when a sold-out book from their wishlist is available again. Not planned yet.

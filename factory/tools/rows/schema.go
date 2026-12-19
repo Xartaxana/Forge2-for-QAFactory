@@ -38,7 +38,6 @@ type Section struct {
 type Schema struct {
 	Schema    string                       `json:"schema"`
 	Header    map[string]string            `json:"header"`
-	FreeRoute string                       `json:"free_route"`
 	Levels    []string                     `json:"levels"`
 	DefaultOf string                       `json:"default_of,omitempty"`
 	Sections  map[string]Section           `json:"sections"`
@@ -102,10 +101,7 @@ func (s *Schema) check(routes map[string][]Stage) error {
 	if s.Schema != "record/1" || len(s.Levels) == 0 || s.Header["mode"] == "" || len(s.Sections) == 0 {
 		return errors.New("expected record/1 with levels, a mode and sections")
 	}
-	if !identifier.MatchString(s.FreeRoute) || routes[s.FreeRoute] != nil {
-		return errors.New("free_route must be an identifier that is no routes.yaml id")
-	}
-	stages := map[string]bool{s.FreeRoute: true}
+	stages := map[string]bool{}
 	for _, stage := range allStages(routes) {
 		stages[stage.ID] = true
 	}
@@ -118,8 +114,6 @@ func (s *Schema) check(routes map[string][]Stage) error {
 	return nil
 }
 
-// checkSection also refuses a tool-written section whose fields all start on
-// the free route: no tool writes there, so its caller rows would all be refused.
 func (s *Schema) checkSection(name string, seen, stages map[string]bool) error {
 	section := s.Sections[name]
 	if !identifier.MatchString(name) || !rowPrefix.MatchString(section.Prefix) || seen[section.Prefix] ||
@@ -127,16 +121,11 @@ func (s *Schema) checkSection(name string, seen, stages map[string]bool) error {
 		return fmt.Errorf("invalid name, prefix, writer or fields for %s", name)
 	}
 	seen[section.Prefix] = true
-	freeOnly := true
 	for _, field := range slices.Sorted(maps.Keys(section.Fields)) {
 		def := section.Fields[field]
 		if !s.validField(def, stages) {
 			return fmt.Errorf("invalid field %s.%s", name, field)
 		}
-		freeOnly = freeOnly && def.FromStage == s.FreeRoute
-	}
-	if section.Writer == "tool" && freeOnly {
-		return fmt.Errorf("writer tool on %s, which only the free route fills", name)
 	}
 	return nil
 }

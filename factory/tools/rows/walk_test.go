@@ -19,7 +19,7 @@ import (
 func walkRoot(t *testing.T) string {
 	t.Helper()
 	root := testpkg.Package(t, "craft")
-	build(t, root, "record rows knowledge pages_check host_adapter secret_rows exit_check journal paths context")
+	build(t, root, "record rows knowledge pages_check host_adapter secret_rows exit_check journal paths free")
 	return root
 }
 
@@ -132,6 +132,24 @@ var walkCases = []walkCase{
 	{name: "duplicate launch", file: "launches", old: `"stage":"product"`, replacement: `"stage":"sources"`, want: "duplicate launch"},
 	{name: "absent role", file: "launches", old: `"kind":"performer","stage":"product"`, replacement: `"kind":"extra","stage":"product"`, want: "missing assignment for extra/product"},
 	{name: "malformed empty outcome", file: "empty-outcomes", old: `"rows": [`, replacement: `"rows": [null,`, want: "empty-outcomes.yaml", refused: true},
+	// R1, A 3a and ruling 7: the free table joins the others by id and by rule, never by a shared name.
+	{name: "free id is a story id", file: "free-stages", old: `"id":"free_plan"`, replacement: `"id":"plan"`, want: "is also a stages.yaml id"},
+	{name: "free exit implied", file: "free-stages", old: `"exit":"T1"`, replacement: `"exit":"X1"`, want: "misplaced exit X1"},
+	{name: "T1 bound nowhere", file: "free-stages", old: `"exit":"T1"`, replacement: `"exit":"T2"`, want: "orphan rule T1"},
+	{name: "free stage without launch", file: "launches", old: `"stage":"free_execute"`, replacement: `"stage":"sources"`, want: "missing performer for free_execute"},
+	{name: "cases launch on a free stage", file: "launches", old: `"kind":"performer","stage":"free_check"`, replacement: `"kind":"cases","stage":"free_check"`, want: "takes only a performer launch"},
+	{name: "feed_first alone", file: "assignments", old: `"kind": "feed_next"`, replacement: `"kind": "feed_other"`, want: "feed_first and feed_next together"},
+	{name: "route word outside the first row", file: "free-stages", old: `"runs_on":["work_checked"],"exit":"T3"`, replacement: `"runs_on":["other"],"exit":"T3"`, want: "outside the first row", refused: true},
+	{name: "test page outside the index", file: "free-stages", old: `"test_page":"deep-look"`, replacement: `"test_page":"nope"`, want: "test_page nope is not a page"},
+	{name: "view page outside the index", file: "free-stages", old: `"view_page":"manual-pass"`, replacement: `"view_page":"nope"`, want: "view_page nope is not a page"},
+	{name: "view page absent", file: "free-stages", old: `,"view_page":"manual-pass"`, want: "needs view_page", refused: true},
+	{name: "test page absent", file: "free-stages", old: `,"test_page":"deep-look"`, want: "needs test_page", refused: true},
+	{name: "no groups_max row", file: "free-stages", old: `,"groups_max":2`, want: "no row has groups_max", refused: true},
+	{name: "plan_form on a story stage", file: "stages", old: `"exit": []`, replacement: `"exit":["T1"]`, want: "free-form rule T1 is bound on a story stage"},
+	{name: "T2 in both tables", file: "stages", old: `"exit": []`, replacement: `"exit":["T2"]`, want: "exit T2 is bound in both tables"},
+	// N3 of the project-knowledge spec: the onboarding row's page is a craft page, and the row is never grouped.
+	{name: "onboarding page outside the index", file: "free-stages", old: `"page":"onboarding"`, replacement: `"page":"nope"`, want: "page nope of free_onboard is not a page"},
+	{name: "onboarding row grouped", file: "free-stages", old: `"onboarding":true`, replacement: `"onboarding":true,"groups_max":1`, want: "an onboarding row is neither", refused: true},
 	{name: "bad contract is no unbuilt card", file: "record-schema", old: "{", replacement: "[", want: "record-schema.yaml", refused: true},
 }
 
