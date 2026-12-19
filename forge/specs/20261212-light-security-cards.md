@@ -1,5 +1,7 @@
 # Light start and safe testing · L-120 · phase 7a
 
+**Changed 19.12.2026 (W-649LOQ, W-648LOQ):** card A44 holds no `change_test` decision and no separate question on deleting or weakening a test (W-342 superseded): an edit, merge or deletion of an existing test or test case passes; at the end of the work the factory tells the person in chat what was really done to existing test cases and autotests. Tests in the product repository are the orange zone (W-648LOQ). Where a line below says otherwise, this line holds.
+
 ## 1. Scope and change checks
 
 One access choice covers repeat checks by any safe method.

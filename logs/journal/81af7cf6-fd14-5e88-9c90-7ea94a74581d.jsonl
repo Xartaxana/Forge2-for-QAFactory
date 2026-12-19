@@ -862,3 +862,5 @@
 {"ts": "2026-12-19T10:37:46Z", "task": "t-10477LOQ", "event": "dispatch", "by": "lead", "note": "role:builder handle:aee72992c4ddf91d7 node: N4"}
 {"ts": "2026-12-19T10:40:07Z", "task": "t-10477LOQ", "event": "prepare", "by": "lead", "note": "prepared: critic t-10477LOQ", "role": "critic", "dod": "one verdict file, verdict: fit | fit_with_fixes | blocker, findings with place and fix, a trail; your run: `cd /home/user/wt/t-10477LOQ/factory && go test ./tools/paths/ ./tools/knowledge/ ./tools/free/ ./tools/rows/ ./cmd/factory/`"}
 {"ts": "2026-12-19T10:40:20Z", "task": "t-10477LOQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a177bce43ae22ad04 node: N4 reviewed:93d98d89"}
+{"ts": "2026-12-19T10:44:16Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-19T10:44:18Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
