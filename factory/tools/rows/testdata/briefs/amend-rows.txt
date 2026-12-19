@@ -15,6 +15,7 @@ part_solo
 part_solo_no
 part_solo_unknown
 part_ask
+part_onboard_request
 part_ask_led
 part_answer
 part_reply_dropped
