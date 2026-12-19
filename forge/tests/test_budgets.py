@@ -86,6 +86,7 @@ def world(tmp_path_factory, steps):
         if set(files or ()) - tracked:  # a new path is added once; later commits use -a (fewer processes)
             sh("add", "-A")
             tracked |= set(files)
+        tracked -= {f for f, c in (files or {}).items() if c is None}  # a deleted path is untracked: a later re-creation needs `add` again
         sh("commit", "-q", "-a", "--allow-empty", "--no-verify", "-m", msg)
     shas = sh("rev-list", "--reverse", "HEAD").split()
     return g, shas, lambda i: sh("checkout", "-q", shas[i])
@@ -435,7 +436,8 @@ def mech(tmp_path_factory):
              ("views", {".claude/settings.json": SET("Stop", h), "factory/data/dashboard.yaml": '{"rows": []}'}),
              ("gate id not a string", {"factory/data/dashboard.yaml": None, "factory/data/gate-rules.yaml": '{"rows": [{"id": 5}]}'}),
              ("a, y2 answered", dict(RJ([S, A, Y2]), **{"factory/data/gate-rules.yaml": '{"rows": []}'})), ("y2 partial", RJ([S, A, Y2], {Y2: {"detector": "none -- no check", "origin": "none -- prediction"}})), ("y2 loses protects", RJ([S, A, Y2], {Y2: {"detector": "", "protects": ""}})),
-             ("repeated id", RJ([S, A, A])), ("rows a dict", {S: '{"rows": {"a": 1}}'}), ("file null", {S: "null"}), ("file deleted", {S: None})]
+             ("repeated id", RJ([S, A, A])), ("rows a dict", {S: '{"rows": {"a": 1}}'}), ("file null", {S: "null"}), ("file deleted", {S: None}),
+             ("nine view rows", dict(RJ([S, A, Y2]), **{"factory/data/dashboard.yaml": json.dumps({"rows": [{"id": "V%d" % n} for n in range(1, 10)]})}))]
     return world(tmp_path_factory, steps)
 
 
@@ -448,7 +450,7 @@ def mech(tmp_path_factory):
                                              (15, 1, "mechanism::forge/tools/"),
                                              (16, 0, "not counted: Stop hook entry without a command (type prompt)"),
                                              (17, 1, "mechanism::gate:X1"), (18, 2, "forge/ci-jobs.json: each row needs"),
-                                             (19, 2, "hooks must be"), (20, 2, "dashboard.yaml: view rows not counted"),
+                                             (19, 2, "hooks must be"),
                                              (21, 2, "gate-rules.yaml: each row needs")])
 def test_mechanism_lines(mech, head, code, has):
     g, shas, checkout = mech
@@ -462,7 +464,7 @@ def test_mechanism_lines(mech, head, code, has):
 # expected from: 2.4 of the spec 20261202-code-held-build.md and W-285: gaps only shrink against the base named, a null or deleted file is judged as such
 @pytest.mark.parametrize("head, base, code, has", [(23, 22, 1, "y2.py no complete row in forge/mechanisms.json: lacks detector\n"),
                                              (24, 23, 1, "y2.py no complete row in forge/mechanisms.json: lacks protects\n"), (25, 22, 2, "a repeated id"),
-                                             (26, 22, 2, 'must be {"rows"'), (27, 22, 2, 'must be {"rows"'), (28, 22, 1, "mechanism::forge/mechanisms.json deleted"), (0, 0, 0, "mechanism rows: 0 of")])
+                                             (26, 22, 2, 'must be {"rows"'), (27, 22, 2, 'must be {"rows"'), (28, 22, 1, "mechanism::forge/mechanisms.json deleted"), (29, 22, 1, "mechanism::view:V9"), (0, 0, 0, "mechanism rows: 0 of")])
 def test_mechanism_rows(mech, head, base, code, has):
     g, shas, checkout = mech
     checkout(head)
