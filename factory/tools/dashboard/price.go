@@ -184,6 +184,9 @@ func Load(listPath, correctionPath string) Loaded {
 }
 
 func withCorrection(list []Rate, path string) Loaded {
+	if path == "" { // no correction file at all: not the folder "." (a caller with none passes "")
+		return Loaded{Rates: list}
+	}
 	data, found, err := readRegular(path)
 	if err == nil && !found {
 		return Loaded{Rates: list}

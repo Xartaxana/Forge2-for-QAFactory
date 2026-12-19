@@ -135,7 +135,7 @@ func TestLoadEdges(t *testing.T) {
 	if l := Load(trail, ""); !strings.HasPrefix(l.Why, "no rate list") {
 		t.Errorf("repeated key in the list: %+v", l)
 	}
-	if l := Load(list, ""); l.Why != "" && !strings.Contains(l.Why, "no rate list") {
+	if l := Load(list, ""); l.Why != "" || len(l.Notes) != 0 || len(l.Rates) != 1 {
 		t.Errorf("list alone: %+v", l)
 	}
 }
