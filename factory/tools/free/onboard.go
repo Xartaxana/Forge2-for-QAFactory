@@ -97,24 +97,33 @@ func doneProblems(t map[string]any, rowsInFile int) (out []string) {
 	return out
 }
 
-// startRequest is the request text of `free start`: her file, or with --onboard the factory's own onboarding request. Exactly
-// one of the two is given. Without --onboard a store with no marker refuses before anything is recorded; a store that cannot
+// startRequest is the request text of `free start`: her file, or with --onboard the factory's own onboarding request followed
+// by her words when a file comes with it (L-507LOQ). Without --onboard a store with no marker refuses before anything is recorded; a store that cannot
 // be read does not: `prepare` of the executable already said so once, and acting is never hindered (F15).
 func startRequest(s local.Store, a map[string]string) (text string, onboard bool, err error) {
-	if (a["request-file"] == "") == (a["onboard"] == "") {
-		return "", false, local.Usage("give exactly one of --request-file <file> and --onboard", Usage)
+	if a["request-file"] == "" && a["onboard"] == "" {
+		return "", false, local.Usage("give --request-file <file>, or --onboard (with --request-file <file> when she has said where to look)", Usage)
 	}
 	if a["onboard"] != "" {
+		var words string
+		if a["request-file"] != "" { // her words lead the onboarding; an empty or unreadable file refuses as for any request
+			if words, err = readRequestFile(a["request-file"]); err != nil {
+				return "", false, err
+			}
+		}
 		items, err := rows.ReadAssignments(s.Package)
 		if err != nil {
 			return "", false, err
 		}
 		m := &maker{items: items}
 		text = m.part("part_onboard_request", "", nil)
+		if words != "" {
+			text += m.part("part_onboard_words", "", map[string]string{"words": words})
+		}
 		return text, true, m.err
 	}
 	if task, err := knowledge.Onboarded(s); err == nil && task == "" {
-		return "", false, fmt.Errorf("free: the factory gets to know a project once before its first request, and this project has not had it; run factory free start --onboard and do what it prints, then start this request again with the same request file")
+		return "", false, fmt.Errorf("free: the factory gets to know a project once before its first request, and this project has not had it; run factory free start --onboard --request-file %s and do what it prints, then start this request again with the same request file", a["request-file"])
 	}
 	text, err = readRequestFile(a["request-file"])
 	return text, false, err
