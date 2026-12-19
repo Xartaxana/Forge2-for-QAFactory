@@ -1,0 +1,24 @@
+{
+ "segments": [
+  {
+   "raw": "raw-0.jsonl",
+   "code": 0,
+   "start": "2026-12-15T17:51:24Z",
+   "end": "2026-12-15T17:54:07Z",
+   "wall_s": 162.763,
+   "session": "f160074c-6922-44ab-bc37-5cae54479459",
+   "stdin": "/home/user/mybooks-runs/u3s2/free/prompt.md",
+   "stdin_sha256": "7336f38d6e0f6c402ff5b7376524f6e0a3a19465faf213937cd73420c178730b"
+  },
+  {
+   "raw": "raw-1.jsonl",
+   "code": 0,
+   "start": "2026-12-15T17:54:16Z",
+   "end": "2026-12-15T17:54:53Z",
+   "wall_s": 36.97,
+   "session": "f160074c-6922-44ab-bc37-5cae54479459",
+   "stdin": "/home/user/mybooks-runs/u3s2/free/answer-1.md",
+   "stdin_sha256": "1c27c0cf8d180ec8fe18e891a77f19199a71600c45577b2ed3e58d2e74d839f8"
+  }
+ ]
+}

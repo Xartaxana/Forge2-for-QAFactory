@@ -38,7 +38,7 @@ func (s status) print(out io.Writer, version, project string) error {
 	if s.receiptError != nil {
 		fmtText += fmt.Sprintf("receipt: not written: %v\n", s.receiptError)
 	}
-	_, err := fmt.Fprintf(out, "%signore: %s\nsay in your harness's chat, opened in %s:\nfollow %s/%s/START.md\n",
+	_, err := fmt.Fprintf(out, "%signore: %s\noperator, in this clean terminal, for %s (setup is not the chat's):\nfollow %s/%s/START.md\n",
 		fmtText, s.ignore, project, marker, current)
 	return err
 }

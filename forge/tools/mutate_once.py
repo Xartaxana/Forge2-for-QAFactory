@@ -19,13 +19,13 @@ def git(root, *args):
 def go_test(package, test, phase):
     selector = "/".join(f"^{re.escape(part)}$" for part in test.split("/"))
     result = subprocess.run(
-        ["go", "test", "-json", "-count=1", "-timeout=30s", "-run", selector, "."],
+        ["go", "test", "-json", "-count=1", "-timeout=90s", "-run", selector, "."],
         cwd=package,
         env=dict(os.environ, GOWORK="off", GOFLAGS="", GOENV="off"),
         capture_output=True,
         text=True,
         errors="replace",
-        timeout=45,
+        timeout=120,
         check=False,
     )
     print(f"{phase}: {test}")

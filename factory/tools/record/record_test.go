@@ -26,32 +26,24 @@ type fields = map[string]any
 
 func work(t *testing.T) local.Store {
 	t.Helper()
-	return local.Store{Package: "../..", Work: t.TempDir(), ApprovedDigest: strings.Repeat("a", 64), Redact: func(raw string) string {
+	project := t.TempDir()
+	if err := os.Mkdir(filepath.Join(project, ".light-factory"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	return local.Store{Package: "../..", Project: project, Work: filepath.Join(project, ".light-factory"), ApprovedDigest: strings.Repeat("a", 64), Redact: func(raw string) string {
 		return strings.ReplaceAll(raw, "private-value", "masked")
 	}}
 }
 
-// open starts a record through Init on a route read from the shipped routes.yaml
-// or the free route of record-schema.yaml: no hand-built header.
-func start(t *testing.T, mode string) local.Store { return open(t, mode, false) }
-
-func startFree(t *testing.T, mode string) local.Store { return open(t, mode, true) }
-
-func open(t *testing.T, mode string, free bool) local.Store {
+// start opens a record through Init on a route read from the shipped routes.yaml: no hand-built header.
+func start(t *testing.T, mode string) local.Store {
 	t.Helper()
 	s := work(t)
-	schema, err := rows.ReadSchema(s.Package)
+	routes, err := rows.Routes(s.Package)
 	if err != nil {
 		t.Fatal(err)
 	}
-	route := schema.FreeRoute
-	if !free {
-		routes, err := rows.Routes(s.Package)
-		if err != nil {
-			t.Fatal(err)
-		}
-		route = slices.Sorted(maps.Keys(routes))[0]
-	}
+	route := slices.Sorted(maps.Keys(routes))[0]
 	if err := record.Init(s, "Fix_1", route, "", mode); err != nil {
 		t.Fatal(err)
 	}
@@ -402,41 +394,10 @@ func TestEmptyOutcomeDefault(t *testing.T) {
 	}
 }
 
-// Expected from W-564PGG: a free request keeps its evidence and resumes the
-// next day; from the owner's line, a free record names no stage.
-func TestFreeRecord(t *testing.T) {
-	s := startFree(t, "live")
-	note := func(kind string) record.Draft { return data("notes", fields{"kind": kind, "text": "t"}) }
-	evidence := data("notes", fields{"kind": "evidence", "text": "seen", "path": "stories/Fix_1/evidence/run.txt"})
-	ids := write(t, s, "", note("plan"), evidence, note("change"), note("question"), note("next_step"))
-	if !slices.Equal(ids, []string{"NOTE-1", "NOTE-2", "NOTE-3", "NOTE-4", "NOTE-5"}) {
-		t.Fatal(ids)
-	}
-	before := snapshot(t, s)
-	_, err := record.Add(s, "Fix_1", "sources", []record.Draft{note("plan")})
-	unchanged(t, s, before, err)
-	if !strings.Contains(err.Error(), "names no stage") {
-		t.Fatal("the stage door is missing:", err)
-	}
-	if err := record.Pause(s, "Fix_1", "", "wait"); err == nil || !strings.Contains(err.Error(), "kind next_step") {
-		t.Fatal("pause must name the door:", err)
-	}
-	unchanged(t, s, before, record.Resume(s, "Fix_1", ""))
-	if id, err := record.Revise(s, "Fix_1", "", "NOTE-1", note("plan")); err != nil || id != "NOTE-6" {
-		t.Fatal(id, err)
-	}
-	next := work(t)
-	next.Work = s.Work
-	d, err := record.Load(next, "Fix_1")
-	if err != nil || !d.Free() || d.Routed() || len(d.Live("notes")) != 5 || len(d.Stages) != 0 {
-		t.Fatal("next-day load lost the rows:", err)
-	}
-}
-
 // Expected from the schema's writer column: a tool-only section takes an empty
 // outcome from a caller, never a row (P13).
 func TestWriterColumn(t *testing.T) {
-	s := startFree(t, "live")
+	s := start(t, "live")
 	schema, err := rows.ReadSchema(s.Package)
 	if err != nil {
 		t.Fatal(err)
@@ -447,10 +408,14 @@ func TestWriterColumn(t *testing.T) {
 			continue
 		}
 		before := snapshot(t, s)
-		_, err := record.Add(s, "Fix_1", "", []record.Draft{data(name, fields{slices.Sorted(maps.Keys(section.Fields))[0]: "x"})})
+		field := section.Fields[slices.Sorted(maps.Keys(section.Fields))[0]]
+		_, err := record.Add(s, "Fix_1", field.FromStage, []record.Draft{data(name, fields{slices.Sorted(maps.Keys(section.Fields))[0]: "x"})})
 		unchanged(t, s, before, err)
+		if err == nil || !strings.Contains(err.Error(), "a tool writer is required") {
+			t.Fatal("the writer door is not named:", err)
+		}
 		for kind := range schema.Empty[name] {
-			write(t, s, "", record.Draft{Section: name, Empty: kind})
+			write(t, s, field.FromStage, record.Draft{Section: name, Empty: kind})
 			accepted++
 		}
 	}
@@ -465,30 +430,24 @@ func TestRecordValidators(t *testing.T) {
 	one := 1
 	for _, tc := range []struct {
 		name, want string
-		free       bool
 		edit       func(*record.Story)
 	}{
-		{"control", "", false, func(*record.Story) {}},
-		{"approval", "no approval", false, func(d *record.Story) { d.ApprovedPlanSeq = &one }},
-		{"by", "unverified writer", false, func(d *record.Story) { d.Rows[0].By = "person" }},
-		{"obtained_by", "unverified writer", false, func(d *record.Story) { d.Rows[0].ObtainedBy = "person_confirmed" }},
-		{"state done", "only local open", false, func(d *record.Story) {
+		{"control", "", func(*record.Story) {}},
+		{"approval", "no approval", func(d *record.Story) { d.ApprovedPlanSeq = &one }},
+		{"by", "unverified writer", func(d *record.Story) { d.Rows[0].By = "person" }},
+		{"obtained_by", "unverified writer", func(d *record.Story) { d.Rows[0].ObtainedBy = "person_confirmed" }},
+		{"state done", "only local open", func(d *record.Story) {
 			d.Stages["sources"] = record.StageState{State: "done", Since: d.Stages["sources"].Since}
 		}},
-		{"free row names a stage", "unknown row stage", true, func(d *record.Story) { d.Rows[0].Stage = "sources" }},
-		{"routed row without a stage", "unknown row stage", false, func(d *record.Story) { d.Rows[0].Stage = "" }},
-		{"follows", "follows and local", true, func(d *record.Story) { d.Follows = "story" }},
-		{"local checkpoints", "follows and local", false, func(d *record.Story) { d.LocalCheckpoints = &one }},
-		{"free stage map", "no stage states", true, func(d *record.Story) {
-			d.Stages["sources"] = record.StageState{State: "open", Since: "2026-01-01T00:00:00Z"}
-		}},
+		{"routed row without a stage", "unknown row stage", func(d *record.Story) { d.Rows[0].Stage = "" }},
+		{"follows", "follows and local", func(d *record.Story) { d.Follows = "story" }},
+		{"local checkpoints", "follows and local", func(d *record.Story) { d.LocalCheckpoints = &one }},
+		// Q7: a free record of an earlier build is refused naming its folder, with a door; no migration.
+		{"route none", ".light-factory/stories/Fix_1 names no route", func(d *record.Story) { d.Route = "none" }},
+		{"route none door", "start the request again with factory free start", func(d *record.Story) { d.Route = "none" }},
 	} {
-		s := open(t, "live", tc.free)
-		if tc.free {
-			write(t, s, "", data("notes", fields{"kind": "plan", "text": "t"}))
-		} else {
-			write(t, s, "sources", data("sources", fields{"text": "a"}))
-		}
+		s := start(t, "live")
+		write(t, s, "sources", data("sources", fields{"text": "a"}))
 		reseal(t, s, tc.edit)
 		_, err := record.Load(s, "Fix_1")
 		if (tc.want == "") != (err == nil) || err != nil && !strings.Contains(err.Error(), tc.want) {

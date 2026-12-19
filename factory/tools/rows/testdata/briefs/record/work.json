@@ -1,0 +1,18 @@
+{
+ "done": [
+  {
+   "action": "other",
+   "result": "r",
+   "evidence": [
+    "out/a.txt",
+    ".hidden/b.txt",
+    "plain.txt",
+    "out/sub/c.txt"
+   ]
+  }
+ ],
+ "not_done": [],
+ "changed_in_plan": [],
+ "questions": [],
+ "learned": []
+}

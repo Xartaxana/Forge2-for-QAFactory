@@ -8,6 +8,19 @@
   "registration_form": "unknown: no verified hook registration",
   "entry_place": "AGENTS.md",
   "session_source": "provided",
-  "launch": "unknown: safe isolated launch not configured",
+  "launch": {
+    "status": "unknown: no measured launch",
+    "argv": [],
+    "resume_argv": [],
+    "result": {
+      "type": "",
+      "reply": "",
+      "session": "",
+      "cost": "",
+      "duration_ms": ""
+    },
+    "env_drop": []
+  },
+  "subagents": "unknown",
   "session_id_from": "env:CODEX_THREAD_ID"
 }

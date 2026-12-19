@@ -190,14 +190,35 @@ func OpenTickets(s local.Store) ([]Ticket, error) {
 	return result, nil
 }
 
+// Requests are the ids of the requests filed in the journal, newest activity first: the one request list for readers
+// that need every request of the project (free start's guard, N3).
+func Requests(s local.Store) ([]string, error) {
+	events, err := read(s)
+	if err != nil {
+		return nil, err
+	}
+	var all []*requestState
+	for _, v := range projectRequests(events).requests {
+		all = append(all, v)
+	}
+	sort.Slice(all, func(i, j int) bool {
+		return all[i].last.newer(all[j].last)
+	})
+	ids := make([]string, len(all))
+	for i, v := range all {
+		ids[i] = v.ID
+	}
+	return ids, nil
+}
+
 func mergeStory(s local.Store, name string, latest map[string]ticketState) {
 	state, filed := latest[name]
 	if !filed {
 		state.Ticket = Ticket{ID: name, Date: "unknown", About: "unknown"}
 	}
 	if s.TicketDetails != nil {
-		goal, route, err := s.TicketDetails(s, name)
-		if !filed && (err != nil || route == "none") {
+		goal, err := s.TicketDetails(s, name)
+		if !filed && err != nil {
 			return
 		}
 		if err == nil && (goal != "" || !filed) {

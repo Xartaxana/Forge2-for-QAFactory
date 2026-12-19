@@ -11,7 +11,7 @@ import (
 	"slices"
 
 	"factory/tools/collect"
-	"factory/tools/context"
+	"factory/tools/free"
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/install"
 	"factory/tools/journal"
@@ -40,12 +40,12 @@ func commands() []command {
 		{"rows", rowsUsage, checkRows, checkRowsArgs},
 		{"install", install.Usage, installPackage, install.CheckArgs},
 		{"host_adapter", hostadapter.Usage, adapter, hostadapter.CheckArgs},
-		{"context", context.Usage, project(context.Run, true), context.CheckArgs},
 		{"knowledge", knowledge.Usage, project(knowledge.Run, false), knowledge.CheckArgs},
 		{"journal", journal.Usage, project(journal.Run, true), journal.CheckArgs},
 		{"record", recordSyntax, operatorProject(recordCommand), checkRecordArgs},
 		{"exit_check", exitSyntax, checkExit, checkExitArgs},
 		{"collect", collect.Usage, project(collect.Run, true), collect.CheckArgs},
+		{"free", free.Usage, launchedFree(free.Run), free.CheckArgs},
 	}
 }
 

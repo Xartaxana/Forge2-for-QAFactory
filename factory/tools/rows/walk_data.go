@@ -3,15 +3,12 @@
 package rows
 
 import (
-	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path"
 	"slices"
 	"strings"
-
-	"factory/tools/local"
 )
 
 // walkSchema links each leave of one route to a later reader. ReadSchema
@@ -119,28 +116,29 @@ type launch struct {
 }
 
 func (w *WalkResult) walkLaunches(r *os.Root, stages []Stage, briefs []Assignment) error {
-	var table struct {
-		Schema string   `json:"schema"`
-		Rows   []launch `json:"rows"`
-	}
-	built, err := local.PackageData(r, "data/launches.yaml", &table)
+	launches, err := launchesOf(r)
 	if err != nil {
-		return fmt.Errorf("launches.yaml (A1): %w", err)
+		return err
 	}
-	if !built {
-		return errors.New("launches.yaml (A1): required package table is missing")
+	free, err := FreeStages(r)
+	if err != nil {
+		return err
 	}
-	if table.Schema != "launches/1" || len(table.Rows) == 0 {
-		return errors.New("launches.yaml (A1): expected launches/1 with rows")
-	}
-	w.checkLaunches(stages, briefs, table.Rows)
+	w.checkLaunches(stages, free, briefs, launches)
 	return nil
 }
 
-func (w *WalkResult) checkLaunches(stages []Stage, briefs []Assignment, launches []launch) {
-	known := map[string]bool{}
+func (w *WalkResult) checkLaunches(stages []Stage, free []FreeStage, briefs []Assignment, launches []launch) {
+	known, isFree := map[string]bool{}, map[string]bool{}
+	var order []string
 	for _, stage := range stages {
 		known[stage.ID] = true
+		order = append(order, stage.ID)
+	}
+	// A free stage has one launch kind, performer (ruling 7); its ids join `known` on both paths.
+	for _, f := range free {
+		known[f.ID], isFree[f.ID] = true, true
+		order = append(order, f.ID)
 	}
 	seen := map[[2]string]bool{}
 	for _, row := range launches {
@@ -149,6 +147,9 @@ func (w *WalkResult) checkLaunches(stages []Stage, briefs []Assignment, launches
 			w.miss("launches.yaml: unknown stage or duplicate launch %s/%s", row.Kind, row.Stage)
 		}
 		seen[key] = true
+		if isFree[row.Stage] && row.Kind != "performer" {
+			w.miss("launches.yaml: %s is a free stage and takes only a performer launch, not %s", row.Stage, row.Kind)
+		}
 		w.checkDeclaration(row)
 		// A fallback row is no launchable role: free and agent-led requests create no stage launch (A1).
 		if _, ok := FindAssignment(briefs, row.Kind, row.Stage); !ok {
@@ -157,9 +158,10 @@ func (w *WalkResult) checkLaunches(stages []Stage, briefs []Assignment, launches
 			w.miss("launches.yaml: invalid launch pair %s/%s", row.Kind, row.Stage)
 		}
 	}
-	for _, s := range stages {
-		if !seen[[2]string{"performer", s.ID}] {
-			w.miss("launches.yaml: missing performer for %s", s.ID)
+	// Stable refusal order: stages, then free stages, in table order (a map iterates randomly).
+	for _, id := range order {
+		if !seen[[2]string{"performer", id}] {
+			w.miss("launches.yaml: missing performer for %s", id)
 		}
 	}
 }

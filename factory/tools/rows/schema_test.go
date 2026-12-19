@@ -15,8 +15,8 @@ func TestReadSchemaShipped(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.FreeRoute != "none" || s.Sections["questions"].Writer != "tool" || s.Sections["notes"].Prefix != "NOTE" {
-		t.Errorf("free route, writer column and notes section must come from data: %+v", s.FreeRoute)
+	if s.Sections["questions"].Writer != "tool" {
+		t.Errorf("writer column must come from data: %+v", s.Sections["questions"])
 	}
 	if len(s.Empty["requirements"]) != 0 || s.Empty["runs"]["no_runs"] == "" {
 		t.Errorf("a never row stays out of Empty and a kind row stays in: %v", s.Empty)
@@ -31,10 +31,7 @@ func TestReadSchema(t *testing.T) {
 		{"all prefixes R", "record-schema", `"prefix": "[A-Z]+"`, `"prefix": "R"`, "invalid name, prefix"},
 		{"unknown ref target", "record-schema", `"refs:requirements"`, `"ref:nosuch"`, "invalid field"},
 		{"unknown from_stage", "record-schema", `"from_stage": "sources"`, `"from_stage": "nowhere"`, "invalid field"},
-		{"free route is a route", "record-schema", `"free_route": "none"`, `"free_route": "story"`, "free_route"},
-		{"no free route", "record-schema", `"free_route": "none",`, ``, "free_route"},
 		{"writer other", "record-schema", `"writer": "tool"`, `"writer": "other"`, "writer"},
-		{"writer tool on the free route", "record-schema", `"prefix": "NOTE",`, `"prefix": "NOTE", "writer": "tool",`, "writer tool on notes"},
 		{"wrong outcomes schema", "empty-outcomes", `empty-outcomes/1`, `empty-outcomes/2`, "expected empty-outcomes/1"},
 		{"repeated never row", "empty-outcomes", `"rows": \[`, `"rows": [` + never + `,`, "invalid or repeated never row"},
 		{"required section not in the schema", "stages", `"understanding"`, `"nosuch"`, "missing section nosuch"},

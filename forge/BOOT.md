@@ -49,5 +49,5 @@ The factory stops for the person only at: a critical question; the sources list 
 
 decided by the owner: forge/owner-words.yaml
 For factory work, read [the factory description and acceptance](FACTORY.md) before applying a card
-Check the safety scenarios in FACTORY.md section 16 and the first comparison in forge/specs/20261213-free-first.md
+Factory code start conditions are closed: every scenario passed a manual spec review and the common architecture is agreed (FACTORY.md section 16)
 state: order, milestones and priority of work -- forge/worklist.yaml

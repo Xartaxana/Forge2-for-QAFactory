@@ -1,0 +1,3 @@
+{"stages": {
+ "free_plan": [{"op":"read"},{"op":"write","to":"%TASK%/plan.json","text":"{\"goal\": \"say what the login page is\", \"route\": \"answer\", \"route_why\": \"a plain question\"}"},{"op":"write","to":"%TASK%/answer.md","text":"the login page is where one signs in"},{"op":"result","reply":"planned","session":"s-plan","cost":0.1,"ms":5}]
+}}

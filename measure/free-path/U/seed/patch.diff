@@ -1,0 +1,12 @@
+diff --git a/src/lib/services/accountService.ts b/src/lib/services/accountService.ts
+index 09e872f..cf9667f 100644
+--- a/src/lib/services/accountService.ts
++++ b/src/lib/services/accountService.ts
+@@ -13,7 +13,6 @@ export class AccountService {
+   private static async issueToken(userId: number, purpose: TokenPurpose): Promise<string> {
+     const { raw, hash } = generateToken()
+     await prisma.$transaction([
+-      prisma.authToken.deleteMany({ where: { userId, purpose, usedAt: null } }),
+       prisma.authToken.create({
+         data: { userId, purpose, tokenHash: hash, expiresAt: new Date(Date.now() + TOKEN_TTL_MS[purpose]) },
+       }),

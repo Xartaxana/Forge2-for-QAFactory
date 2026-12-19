@@ -9,7 +9,7 @@ import (
 )
 
 // The one ticket choice of a free command: session value against the named one, FACTORY_STORY unset,
-// blank and padded; the refusals carry their move (--story or unset).
+// blank and padded; the refusals carry the caller's own flag, or unset.
 func TestSessionTicket(t *testing.T) {
 	for _, c := range []struct {
 		env   *string
@@ -19,11 +19,11 @@ func TestSessionTicket(t *testing.T) {
 	}{
 		{nil, "", "", ""},
 		{nil, "qa-1", "qa-1", ""},
-		{ptr(""), "", "", "FACTORY_STORY is empty: name a ticket or unset"},
+		{ptr(""), "", "", "FACTORY_STORY is empty: unset the variable"},
 		{ptr(""), "qa-1", "", "FACTORY_STORY is empty"},
 		{ptr(" QA-1 "), "", "QA-1", ""},
 		{ptr("QA-1"), "qa-1", "qa-1", ""},
-		{ptr("QA-1"), "QA-2", "", "this session holds ticket QA-1; use --story QA-1"},
+		{ptr("QA-1"), "QA-2", "", "this session holds ticket QA-1; use --ticket QA-1"},
 	} {
 		t.Setenv("FACTORY_STORY", "") // registers the restore; the unset follows
 		if c.env != nil {
@@ -31,7 +31,7 @@ func TestSessionTicket(t *testing.T) {
 		} else if err := os.Unsetenv("FACTORY_STORY"); err != nil {
 			t.Fatal(err)
 		}
-		got, err := SessionTicket(c.named)
+		got, err := SessionTicket("--ticket", c.named)
 		if c.fail == "" && (err != nil || got != c.want) || c.fail != "" && (err == nil || !strings.Contains(err.Error(), c.fail)) {
 			t.Errorf("%v %q: %q %v", c.env, c.named, got, err)
 		}
