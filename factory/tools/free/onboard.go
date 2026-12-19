@@ -97,8 +97,8 @@ func doneProblems(t map[string]any, rowsInFile int) (out []string) {
 	return out
 }
 
-// startRequest is the request text of `free start`: her file, or with --onboard the factory's own onboarding request. Exactly
-// one of the two is given. Without --onboard a store with no marker refuses before anything is recorded; a store that cannot
+// startRequest is the request text of `free start`: her file, or with --onboard the factory's own onboarding request followed
+// by her words when a file comes with it (L-507LOQ). Without --onboard a store with no marker refuses before anything is recorded; a store that cannot
 // be read does not: `prepare` of the executable already said so once, and acting is never hindered (F15).
 func startRequest(s local.Store, a map[string]string) (text string, onboard bool, err error) {
 	if a["request-file"] == "" && a["onboard"] == "" {

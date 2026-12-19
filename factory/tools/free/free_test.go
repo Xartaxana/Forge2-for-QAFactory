@@ -41,8 +41,8 @@ func TestStartNeedsOnboarding(t *testing.T) {
 	}
 	items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
 	plan, _ := rows.FindAssignment(items, "part_onboard_request", "")
-	got, _, _ := rec.read(s, "request.md")
-	if !strings.HasPrefix(got, plan.Text) || !strings.Contains(got[len(plan.Text):], "check the login page") {
+	got, found, err := rec.read(s, "request.md")
+	if err != nil || !found || !strings.HasPrefix(got, plan.Text) || !strings.Contains(got[len(plan.Text):], "check the login page") {
 		t.Errorf("request.md with her words: %q", got)
 	}
 	s = fixture(t, "")
