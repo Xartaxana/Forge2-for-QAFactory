@@ -340,16 +340,40 @@ func PackageReaders(pkg string) (readers map[string]string, named map[string]boo
 	return readers, named, nil
 }
 
-// settable is every name a question may set, sorted: a row with fields is named by its fields alone, since the bare row
-// name is refused (re-review N2); `*` reads `<name>`, as fieldList prints it (Q3 of t-10302PGG).
+// errNotAnswerKey is answerSets' verdict on a name the table has no row for or its row does not permit; its callers put the
+// name in front.
+var errNotAnswerKey = errors.New("is not a key or value her answer can set")
+
+// answerSets is the one statement of "her answer can set ev.Key" (re-review 2 R1: a second statement listed work_root and
+// offered a re-ask that could never work): the row exists, permits the name from her, and her set event passes validate.
+func (rs rules) answerSets(ev event) error {
+	if row := rs.lookup(ev.Key); row.Key == "" || !row.permits(ev.Key, ev.Value, true) {
+		return errNotAnswerKey
+	}
+	return ev.validate()
+}
+
+// answerSet is her set event of name before she answers: the value is a stand-in, since validate reads only that it is not
+// empty and an offered option never is (CheckOptions), and permits reads no value of hers.
+func answerSet(name string) event {
+	return event{Kind: "set", Key: name, Value: "<option>", By: "person"}
+}
+
+// nameForm is a field pattern as a person reads it: `*` copied literally would store a variant named `*` (Q3 of t-10302PGG).
+func nameForm(field string) string { return strings.ReplaceAll(field, "*", "<name>") }
+
+// settable is every name her answer can set, sorted: each row's name and its fields in nameForm, kept when answerSets
+// passes (a bare row name with fields is refused, re-review N2; work_root, re-review 2 R1).
 func (rs rules) settable() []string {
 	var out []string
 	for _, r := range rs {
-		if len(r.Fields) == 0 {
-			out = append(out, r.Key)
-		}
-		for _, f := range r.Fields {
-			out = append(out, r.Key+"."+strings.ReplaceAll(f, "*", "<name>"))
+		for i, name := range append([]string{r.Key}, r.Fields...) {
+			if i > 0 {
+				name = r.Key + "." + nameForm(name)
+			}
+			if rs.answerSets(answerSet(name)) == nil {
+				out = append(out, name)
+			}
 		}
 	}
 	slices.Sort(out)
@@ -378,11 +402,13 @@ func KeyInfo(s local.Store, key, scope string) (KeyState, error) {
 	if err != nil {
 		return KeyState{}, err
 	}
-	row := rs.lookup(key)
-	if row.Key == "" || !row.permits(key, "", true) {
+	// a refusal lists the keys her answer can set, the move left to the stage (RULES: Refusals and doors)
+	if err = rs.answerSets(answerSet(key)); errors.Is(err, errNotAnswerKey) {
 		return KeyState{}, fmt.Errorf("%s is not a key the factory knows; the keys are: %s", inline(key), strings.Join(rs.settable(), ", "))
+	} else if err != nil {
+		return KeyState{}, fmt.Errorf("%w; the keys are: %s", err, strings.Join(rs.settable(), ", "))
 	}
-	st := KeyState{Person: row.Source == "person"}
+	st := KeyState{Person: rs.lookup(key).Source == "person"}
 	d, err := read(s)
 	if err != nil {
 		why, _, _ := strings.Cut(err.Error(), "; ")

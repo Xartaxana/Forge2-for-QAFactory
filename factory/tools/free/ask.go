@@ -334,16 +334,7 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, out io.Writer) err
 		}
 		return fmt.Errorf("free: no question %d was asked (asked: %s); see factory free status --task %s", n, asked, rec.ID)
 	}
-	body, err := readReply()
-	if err == nil && replyHead.MatchString(body) { // F1: a head line in her words would forge reply boundaries in the answer file
-		err = errors.New("free: a line of your words reads `### reply <n>`, the answer file's separator; reword that line and say it again")
-	}
-	if err == nil {
-		err = writeReply(s, rec, n, body)
-	}
-	if err == nil && qs[n-1].Key != "" {
-		_, err = fmt.Fprintln(out, answerKey(s, rec, qs[n-1], body))
-	}
+	err = saidWrite(s, rec, qs[n-1], n, out)
 	var open []int
 	state := lastState(rs)
 	if state == "waiting" && err == nil { // the `waiting` row's stage, not the replied question's (F7)
@@ -361,6 +352,22 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, out io.Writer) err
 		_, err = fmt.Fprintf(out, "recorded; still open: %s\n", numList(open))
 	default:
 		_, err = fmt.Fprintf(out, "recorded; continue: factory free %s --task %s\n", continueDoor(rs, "run"), rec.ID)
+	}
+	return err
+}
+
+// saidWrite is her words read, checked and appended to question n's answer file, then the line of its key; split out of
+// saidQuestion for go-cyclo (CI: 17 over 15), a pure split.
+func saidWrite(s local.Store, rec Record, q Q, n int, out io.Writer) error {
+	body, err := readReply()
+	if err == nil && replyHead.MatchString(body) { // F1: a head line in her words would forge reply boundaries in the answer file
+		err = errors.New("free: a line of your words reads `### reply <n>`, the answer file's separator; reword that line and say it again")
+	}
+	if err == nil {
+		err = writeReply(s, rec, n, body)
+	}
+	if err == nil && q.Key != "" {
+		_, err = fmt.Fprintln(out, answerKey(s, rec, q, body))
 	}
 	return err
 }

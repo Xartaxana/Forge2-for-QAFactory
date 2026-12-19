@@ -206,8 +206,7 @@ func fieldList(row keyRule) string {
 	if len(row.Fields) == 0 {
 		return "none"
 	}
-	// Q3 of t-10302PGG: `*` copied literally would store a variant named `*`.
-	return strings.ReplaceAll(strings.Join(row.Fields, ", "), "*", "<name>")
+	return nameForm(strings.Join(row.Fields, ", "))
 }
 
 // notTaken names the move that works for a key the session may set (G2 of t-10300PGG:

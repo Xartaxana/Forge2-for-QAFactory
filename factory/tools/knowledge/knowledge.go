@@ -674,7 +674,7 @@ func SetAnswer(s local.Store, a Answer) (string, error) {
 	}
 	ev := event{Kind: "set", Key: a.Key, Value: v, By: "person", Source: fmt.Sprintf("answer:%s/%d", a.Task, a.N), Scope: w}
 	rs, err := loadRules(s)
-	row := rs.lookup(a.Key)
+	can := rs.answerSets(ev) // the one statement of what her answer can set, as KeyInfo and settable read it (re-review 2 R1)
 	switch {
 	case err != nil:
 		return "", err
@@ -682,10 +682,10 @@ func SetAnswer(s local.Store, a Answer) (string, error) {
 		return "", errors.New("her words name no offered option")
 	case !answerRe.MatchString(ev.Source):
 		return "", errors.New("an answer source is answer:<task>/<n>")
-	case row.Key == "" || !row.permits(a.Key, v, true):
-		return "", fmt.Errorf("%s is not a key or value her answer can set", inline(a.Key))
+	case errors.Is(can, errNotAnswerKey):
+		return "", fmt.Errorf("%s %w", inline(a.Key), can)
 	}
-	if err = errors.Join(CheckOptions(a.Options), ScopeForm(w), valid(s, "--key", a.Key, "--value", v), ev.validate()); err != nil {
+	if err = errors.Join(CheckOptions(a.Options), ScopeForm(w), valid(s, "--key", a.Key, "--value", v), can); err != nil {
 		return "", err
 	}
 	id := ""

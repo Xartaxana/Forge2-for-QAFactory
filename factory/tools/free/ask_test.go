@@ -468,4 +468,9 @@ func TestKeyOutcomeLines(t *testing.T) {
 	if _, list, _ := strings.Cut(fmt.Sprint(err), "the keys are: "); !slices.Contains(strings.Split(list, ", "), "stand.name") || slices.Contains(strings.Split(list, ", "), "stand") {
 		t.Errorf("--key stand: %v", err)
 	}
+	// re-review 2 R1: her answer can never set work_root, so the key is refused with that reason and is not listed
+	_, err = say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key", "work_root", "--options", `[".light-factory","other"]`)
+	if _, list, _ := strings.Cut(fmt.Sprint(err), "the keys are: "); !strings.Contains(fmt.Sprint(err), "work_root cannot be set: the store lives in it") || slices.Contains(strings.Split(list, ", "), "work_root") {
+		t.Errorf("--key work_root: %v", err)
+	}
 }
