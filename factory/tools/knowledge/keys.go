@@ -330,3 +330,23 @@ func PackageReaders(pkg string) (readers map[string]string, named map[string]boo
 	maps.Copy(readers, table.Pending)
 	return readers, named, nil
 }
+
+// KeyInfo is what `free ask --key` needs of a key: whether only her answer sets it, and the id of the live row of hers (""
+// when none). A name the key table does not know, field included, is an error with its door.
+func KeyInfo(s local.Store, key string) (person bool, answered string, err error) {
+	rs, err := loadRules(s)
+	if err != nil {
+		return false, "", err
+	}
+	row := rs.lookup(key)
+	if row.Key == "" || !row.permits(key, "", true) {
+		return false, "", fmt.Errorf("%s is not a key the factory knows; factory knowledge get <key> shows a key", inline(key))
+	}
+	d, err := read(s)
+	for _, e := range live(d) {
+		if e.Key == key && e.By == "person" {
+			answered = e.ID
+		}
+	}
+	return row.Source == "person", answered, err
+}

@@ -50,6 +50,12 @@ Craft page for every stage that has to ask a person, or has to decide whether to
 - Write each assumption with its reason as it is made. It is shown at the first planned stop after it is written; no stop is added. Her approval confirms every shown assumption at once, a partial answer strikes those she names, a correction "N: it should be <value>" is read as a fix. Until confirmed, an expectation resting on it has no automated test and is shown as unconfirmed; an expectation never rests on common logic under any name.
 - A check you think is needed for a rule nobody stated is a question with its reason, and no automated test is written before the answer. A common-logic expectation is a reason to look and ask, never an automated test. A mismatch or anything suspicious: ask "should it be so" with the options: it is a bug / it should be so / it is intended / decide later. Her answer "it should be so" becomes a requirement; "it is a bug" a bug draft and a test pinning it; "intended" closes it with her words; "decide later" leaves it open with no requirement and no test.
 
+### Where her answer acts
+
+- Decide where a lasting fact of her answer acts: this request only (not stored), `stand:<name>`, `area:<name>`, or the whole project. When her words do not say it, the question offers these as answers.
+- A project setting only she can give is asked with its key: `--key <key> --options '<JSON list>'` and, when it acts on one stand or area, `--scope`. Her reply sets the key only when it equals an offered option; free words never do.
+- A lasting fact from her answer goes in your closing file as `{"text", "source": "answer:<task>/<n>", "scope"}`; the runner stores it after your stage passes its gate. Never run `factory knowledge add` or `factory knowledge set`.
+
 ### Her words after a question
 
 - At every stop she may disagree and give new instructions. An answer that is not one of the offered options is classed by the performer of the asking stage that receives it, by one table: OPTION, she chooses an offered option; FIXES, she changes only what this question showed; REOPEN, she changes the work of an earlier stage (named); STOP, she says stop; REMARK, a note that changes no work and reaches its executor verbatim. A doubt between two classes: one follow-up naming both. The class is recorded once. On FIXES the performer that received the words revises in the same launch; every other move is the launcher's. Her free words never become a permission, an acceptance, a pass or a waiver.

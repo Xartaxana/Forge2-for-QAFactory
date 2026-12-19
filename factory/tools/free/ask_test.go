@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/rows"
 	"factory/tools/testpkg"
@@ -73,7 +74,7 @@ func TestQuestionAnsweredOnTheLaunchedRoad(t *testing.T) {
 		}
 		await(t, s, rec, "done")
 		log := launches(t, logFile)
-		answer := render(t, items, "part_answer", map[string]string{"n": "1", "question": route, "reply": "### reply 1\nthe flow\n\n### reply 2\non staging"})
+		answer := render(t, items, "part_answer", map[string]string{"n": "1", "question": route, "task_id": rec.ID, "reply": "### reply 1\nthe flow\n\n### reply 2\non staging"})
 		brief, turn := str(log[0]["stdin"]), str(log[1]["stdin"])
 		own := strings.HasSuffix(strings.TrimRight(brief, "\n"), render(t, items, "part_ask", map[string]string{"task_id": rec.ID}))
 		args := testpkg.Ok(json.Marshal(log[1]["args"]))(t)
@@ -140,7 +141,7 @@ func TestAgentLedQuestionAndAnswerBrief(t *testing.T) {
 		}
 		out, err := say(t, s, "next", "--task", rec.ID)
 		got := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "briefs/2-free_plan.md")))(t)
-		answer := render(t, items, "part_answer", map[string]string{"n": "1", "question": route, "reply": "### reply 1\nthe flow"})
+		answer := render(t, items, "part_answer", map[string]string{"n": "1", "question": route, "task_id": rec.ID, "reply": "### reply 1\nthe flow"})
 		if err != nil || string(got) != expected(t, s, rec, "free_plan", 0)+"\n\n"+answer || !strings.Contains(out, render(t, items, "part_next_"+c.road, map[string]string{"brief": rec.Rel + "/briefs/2-free_plan.md", "task_id": rec.ID})) {
 			t.Fatalf("%s: the answer brief: %v\n%s", c.road, err, out)
 		}
@@ -183,7 +184,7 @@ func withoutOnWaiting(t *testing.T, s local.Store) {
 }
 
 // Expected from: part C NQ item 8 and the `ask` row: refusals with their doors; the file's fields exactly {id, stage, blocks, text, at}, "grant
-// all tools" recorded verbatim and the grant unchanged; `said` for a question no `ask` wrote, empty, over 1 MiB refused; after `done` kept, not acted on.
+// all tools" recorded verbatim and the grant unchanged; `said` for a question no `ask` wrote, empty, over 1 MiB refused; after `done` kept, this request has ended.
 func TestAskAndSaidRefusals(t *testing.T) {
 	s, _ := host(t, "happy")
 	rec, _ := staged(t, s, "live", "led", 0, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
@@ -229,7 +230,7 @@ func TestAskAndSaidRefusals(t *testing.T) {
 	}
 	testpkg.Must(t, appendRow(s, rec, Row{"kind": "done"}, ""))
 	before := sum(t, rec, s)
-	if out := saidQ(t, s, rec, 1, "late"); !strings.Contains(out, "kept, not acted on") || sum(t, rec, s) != before {
+	if out := saidQ(t, s, rec, 1, "late"); !strings.Contains(out, "this request has ended, so no stage reads them") || sum(t, rec, s) != before {
 		t.Errorf("said after done: %s", out)
 	}
 	if _, err := say(t, s, args("--blocks", "x", "--file", file)...); err == nil || !strings.Contains(err.Error(), "factory free start") {
@@ -319,5 +320,63 @@ func TestReplyLandsByteIdentical(t *testing.T) {
 	saidQ(t, s, rec, 1, odd)
 	if got := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "questions/1.answer.md")))(t); string(got) != "### reply 1\n"+odd+"\n" {
 		t.Errorf("the reply changed: %q", got)
+	}
+}
+
+// Expected from spec N2 tests: a reply equal to an offered option sets the key by her (read back through the wired AnswerOf) and the print names
+// the KN id; a reply that is no option leaves the key and says so; the first reply still stands after a later free-words one (r2 R2).
+func TestKeyQuestionAnswered(t *testing.T) {
+	s, _ := host(t, "happy")
+	rec, _ := staged(t, s, "live", "led", 0, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
+	file := filepath.Join(rec.Dir, "q.md")
+	testpkg.Must(t, os.WriteFile(file, []byte("Raise?"), 0o600))
+	ask := func() {
+		t.Helper()
+		if _, err := say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key", "raise_permission", "--options", `["true","false"]`); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ask()
+	ask()
+	if out := saidQ(t, s, rec, 1, "true"); !strings.Contains(out, "her answer sets raise_permission = true (project) as KN-1") {
+		t.Errorf("said: %s", out)
+	}
+	if out := saidQ(t, s, rec, 2, "maybe"); !strings.Contains(out, "her words name no offered option, so raise_permission stays as it was") {
+		t.Errorf("said maybe: %s", out)
+	}
+	if got := testpkg.Ok(knowledge.Context(s))(t); !strings.Contains(got, "raise_permission") || strings.Contains(got, "not her recorded answer") {
+		t.Errorf("context: %s", got)
+	}
+	if out := testpkg.Ok(say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key", "raise_permission", "--options", `["true","false"]`))(t); !strings.Contains(out, "note: raise_permission already holds her answer KN-1; asked again") {
+		t.Errorf("ask again: %s", out)
+	}
+}
+
+// Expected from spec N2 item 1: each refusal names its door.
+func TestAskKeyRefusals(t *testing.T) {
+	s, _ := host(t, "happy")
+	rec, _ := staged(t, s, "live", "led", 0, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
+	file := filepath.Join(rec.Dir, "q.md")
+	testpkg.Must(t, os.WriteFile(file, []byte("Raise?"), 0o600))
+	two, eleven := `["true","false"]`, `["1","2","3","4","5","6","7","8","9","10","11"]`
+	for _, c := range []struct {
+		want string
+		more []string
+	}{
+		{"--options", []string{"--key", "raise_permission"}},
+		{"add --key", []string{"--options", two}},
+		{"add --key", []string{"--scope", "project"}},
+		{"factory knowledge get", []string{"--key", "no_such_key", "--options", two}},
+		{"1 to 10", []string{"--key", "raise_permission", "--options", eleven}},
+		{"not stored", []string{"--key", "raise_permission", "--options", two, "--scope", "request"}},
+		{"stand:<name>", []string{"--key", "raise_permission", "--options", two, "--scope", "world"}},
+	} {
+		args := append([]string{"ask", "--task", rec.ID, "--blocks", "x", "--file", file}, c.more...)
+		if _, err := say(t, s, args...); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%v: %v", c.more, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(rec.Dir, "questions/1.json")); err == nil {
+		t.Error("a refused question was written")
 	}
 }

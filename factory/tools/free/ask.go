@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/paths"
 	"factory/tools/rows"
@@ -27,6 +29,10 @@ type Q struct {
 	N                   int
 	Stage, Blocks, Text string
 	Reply, Carried      string
+	// Key, Scope, Options: the knowledge key the question asks and the answers it offers (spec N2); Replies are her replies in order.
+	Key, Scope string
+	Options    []string
+	Replies    []string
 }
 
 // open: nobody has answered it and nothing carried it (ruling 8).
@@ -54,6 +60,14 @@ func questionsOf(s local.Store, rec Record, rs []Row) (out []Q, err error) {
 		q := Q{N: n, Stage: str(doc["stage"]), Blocks: str(doc["blocks"]), Text: str(doc["text"])}
 		if strings.TrimSpace(reply) != "" {
 			q.Reply = strings.TrimRight(reply, "\n")
+		}
+		q.Key, q.Scope = str(doc["key"]), str(doc["scope"])
+		opts, _ := doc["options"].([]any)
+		for _, o := range opts {
+			q.Options = append(q.Options, str(o))
+		}
+		for _, part := range replyHead.Split(reply, -1)[1:] { // the text before the first head is no reply
+			q.Replies = append(q.Replies, strings.TrimSpace(part))
 		}
 		for _, c := range kindRows(rs, "carried") {
 			if num(c, "n") == n {
@@ -166,7 +180,11 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	n, err := writeQuestion(s, rec, st, a["blocks"], text)
+	keyed, note, err := keyedFields(s, a)
+	if err != nil {
+		return err
+	}
+	n, err := writeQuestion(s, rec, st, a["blocks"], text, keyed)
 	if err != nil {
 		return err
 	}
@@ -175,14 +193,60 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 	} else {
 		_, err = fmt.Fprintf(out, "question %d recorded; go on with what does not rest on it, mark what does, then end\n", n)
 	}
+	if note != "" && err == nil {
+		_, err = fmt.Fprintln(out, note)
+	}
 	return err
+}
+
+// keyedFields checks --key, --options and --scope and returns what the question file adds (omitted when no key). Each refusal names
+// its door; the option rule is knowledge.CheckOptions, the one home of it. note is set when the key already holds her answer.
+func keyedFields(s local.Store, a map[string]string) (extra map[string]any, note string, err error) {
+	key, scope := a["key"], cmp.Or(a["scope"], knowledge.ScopeProject)
+	if key == "" {
+		if a["options"] != "" || a["scope"] != "" {
+			return nil, "", errors.New("free: --options and --scope belong to a question that names a knowledge key: add --key <key>; --scope names where her keyed answer acts, and for a fact offer the scopes as options in the question text")
+		}
+		return nil, "", nil
+	}
+	person, answered, err := knowledge.KeyInfo(s, key)
+	if err != nil {
+		return nil, "", fmt.Errorf("free: --key %v", err)
+	}
+	var options []string
+	if a["options"] == "" && person {
+		return nil, "", fmt.Errorf("free: %s is set only by her answer, so offer her answers: --options '<JSON list of 1 to 10 strings>'", key)
+	} else if a["options"] != "" {
+		if err = json.Unmarshal([]byte(a["options"]), &options); err != nil {
+			err = errors.New("--options is a JSON list of strings, for example '[\"true\",\"false\"]'")
+		}
+		for _, o := range options {
+			err = errors.Join(err, s.Check(o))
+		}
+		if err = errors.Join(err, knowledge.CheckOptions(options)); err != nil {
+			return nil, "", fmt.Errorf("free: %w", err)
+		}
+	}
+	if err = knowledge.ScopeForm(scope); err != nil {
+		return nil, "", fmt.Errorf("free: --scope: %w; --scope takes project, stand:<name> or area:<name>, or leave it off for project", err)
+	}
+	extra = map[string]any{"key": key, "scope": scope}
+	if options != nil {
+		extra["options"] = options
+	}
+	if answered != "" {
+		note = fmt.Sprintf("note: %s already holds her answer %s; asked again", key, answered)
+	}
+	return extra, note, nil
 }
 
 // writeQuestion creates questions/<n>.json under the lowest free n and returns n; a helper so ask stays under the
 // function bound (t-10393LOQ).
-func writeQuestion(s local.Store, rec Record, st Row, blocks, text string) (int, error) {
+func writeQuestion(s local.Store, rec Record, st Row, blocks, text string, extra map[string]any) (int, error) {
 	for n := 1; ; n++ {
-		doc, err := json.Marshal(map[string]any{"id": n, "stage": st["stage"], "blocks": blocks, "text": text, "at": time.Now().UTC().Format(time.RFC3339)})
+		fields := map[string]any{"id": n, "stage": st["stage"], "blocks": blocks, "text": text, "at": time.Now().UTC().Format(time.RFC3339)}
+		maps.Copy(fields, extra) // key, options, scope: only on a question that names a key
+		doc, err := json.Marshal(fields)
 		if err != nil {
 			return 0, err
 		}
@@ -249,6 +313,9 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, out io.Writer) err
 	if err == nil {
 		err = writeReply(s, rec, n, body)
 	}
+	if err == nil && qs[n-1].Key != "" {
+		_, err = fmt.Fprintln(out, answerKey(s, rec, qs[n-1], body))
+	}
 	var open []int
 	state := lastState(rs)
 	if state == "waiting" && err == nil { // the `waiting` row's stage, not the replied question's (F7)
@@ -257,7 +324,7 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, out io.Writer) err
 	switch {
 	case err != nil:
 	case requestEnded(state):
-		_, err = fmt.Fprintln(out, "your words are kept, not acted on; a new request: factory free start --request-file <file>")
+		_, err = fmt.Fprintln(out, "your words are kept; this request has ended, so no stage reads them (a key they set is above); a new request: factory free start --request-file <file>")
 	case state == "dead_end":
 		_, err = fmt.Fprintf(out, "recorded; factory free resume --task %s --choice retry hands it to the relaunched stage\n", rec.ID)
 	case state != "waiting":
@@ -268,6 +335,20 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, out io.Writer) err
 		_, err = fmt.Fprintf(out, "recorded; continue: factory free %s --task %s\n", continueDoor(rs, "run"), rec.ID)
 	}
 	return err
+}
+
+// answerKey sets the question's key from her reply when it is one of the offered options (the one writer, knowledge.SetAnswer) and
+// says what happened; it never fails, her words are already recorded (spec N2 3). The store judges the rest, so any other refusal is its reason.
+func answerKey(s local.Store, rec Record, q Q, body string) string {
+	scope, value := cmp.Or(q.Scope, knowledge.ScopeProject), strings.TrimSpace(body)
+	if !slices.Contains(q.Options, value) {
+		return fmt.Sprintf("her words name no offered option, so %s stays as it was; the asking stage gets her words", q.Key)
+	}
+	id, err := knowledge.SetAnswer(s, knowledge.Answer{Key: q.Key, Scope: scope, Task: rec.ID, N: q.N, Options: q.Options, Reply: body})
+	if err != nil {
+		return fmt.Sprintf("her answer could not set %s (%v), so it stays as it was; the asking stage gets her words", q.Key, err)
+	}
+	return fmt.Sprintf("her answer sets %s = %s (%s) as %s", q.Key, value, scope, id)
 }
 
 // asked is the stage's end, read once under no lock (ruling 4; the runner's and `next`'s one step): a question nobody has
@@ -384,7 +465,7 @@ func (r *runner) answerTurn(st rows.FreeStage, k int, pend []Q) error {
 	var parts []string
 	r.answers = nil
 	for _, q := range pend {
-		text, err := r.render("part_answer", "", map[string]string{"n": strconv.Itoa(q.N), "question": q.Text, "reply": q.Reply})
+		text, err := r.render("part_answer", "", map[string]string{"n": strconv.Itoa(q.N), "question": q.Text, "reply": q.Reply, "task_id": r.rec.ID})
 		if err != nil {
 			return err
 		}
