@@ -702,7 +702,7 @@ def changes_lines(a, rels, bases):
             plan.append((t, None))
     try:
         texts = changes_texts(a, rels, bases) if seen else {}
-    except Exception as exc:  # noqa: BLE001 -- said, the rest of the dispatch still prints
+    except (ratchets.Refuse, OSError, ValueError) as exc:  # an unreadable tree or file is said, the rest of the dispatch still prints
         return ["changes not searched: %s" % exc]
     out = []
     for t, line in plan:

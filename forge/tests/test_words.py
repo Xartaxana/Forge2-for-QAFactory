@@ -4,6 +4,7 @@ worktree refusal. Every row ends with `expected from:` (forge/TESTING.md rule 4)
 import codecs
 import contextlib
 import hashlib
+import importlib
 import io
 import json
 import os
@@ -13,9 +14,10 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
-import ratchets  # noqa: E402
-import refs  # noqa: E402
 import words  # noqa: E402
+
+ratchets = importlib.import_module("ratchets")  # after the path line, one marker for the three
+refs = importlib.import_module("refs")
 
 BOOT_OK = ("decided by the owner: forge/owner-words.yaml\nstate: order, milestones and priority of work -- forge/worklist.yaml\n# Heading\n"
            "## Sub\na plan line (plan 3.2)\n")

@@ -8,7 +8,7 @@ import subprocess
 import pytest
 
 from test_token_tools import BASE, put, seeded
-import dispatch  # noqa: E402 -- on sys.path through test_token_tools
+import dispatch  # on sys.path through test_token_tools
 
 FORGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CRAP = "python -B forge/tools/go_checks.py crap"
