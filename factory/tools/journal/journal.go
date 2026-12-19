@@ -46,6 +46,35 @@ type event struct {
 	Stage    string    `json:"stage,omitempty"`
 	Cost     string    `json:"cost,omitempty"`
 	Duration float64   `json:"duration_s,omitempty"`
+	Tokens   *Tokens   `json:"tokens,omitempty"`
+}
+
+// Tokens is a launch's counts from its result line; a kind the host did not report is nil (absent), never 0.
+type Tokens struct {
+	In           *int64 `json:"in,omitempty"`
+	Out          *int64 `json:"out,omitempty"`
+	CacheRead    *int64 `json:"cache_read,omitempty"`
+	CacheWrite   *int64 `json:"cache_write,omitempty"`
+	CacheWrite1h *int64 `json:"cache_write_1h,omitempty"`
+}
+
+// MaxTokens bounds a stored count (10^12): a larger one is no count, so the line holding it is skipped; host_adapter reads
+// its transcript counts by the same bound.
+const MaxTokens = 1_000_000_000_000
+
+func (t *Tokens) valid() bool {
+	if t == nil {
+		return true
+	}
+	if *t == (Tokens{}) { // `tokens:{}` says nothing; a launch with no counts carries no `tokens` (F6)
+		return false
+	}
+	for _, n := range []*int64{t.In, t.Out, t.CacheRead, t.CacheWrite, t.CacheWrite1h} {
+		if n != nil && (*n < 0 || *n > MaxTokens) {
+			return false
+		}
+	}
+	return true
 }
 
 func randomID(prefix string, events []event) (string, error) {
@@ -172,7 +201,7 @@ func safeEvent(s local.Store, e event) bool {
 
 func safeStageSession(s local.Store, e event) bool {
 	return validID(e.Request, "r-") && e.Stage != "" && safeText(s, e.Stage, 64) && validCost(e.Cost) &&
-		e.Duration >= 0 && !math.IsInf(e.Duration, 0) && !math.IsNaN(e.Duration) &&
+		e.Tokens.valid() && e.Duration >= 0 && !math.IsInf(e.Duration, 0) && !math.IsNaN(e.Duration) &&
 		e.Ticket == "" && e.TicketBy == "" && e.About == "" && e.End == "" && e.Story == nil && e.PathFile == ""
 }
 
@@ -186,10 +215,11 @@ func validCost(c string) bool {
 	return len(c) <= 32 && digits(whole) && (!dot || digits(frac))
 }
 
-// StageSession records one stage session of a request; cost is a decimal string or `unknown`.
-func StageSession(s local.Store, request, stage, session, cost string, durationS float64) error {
+// StageSession records one stage session of a request; cost is a decimal string or `unknown`; tokens is nil when the
+// launch's result line gave none (a killed launch, a profile with no usage row).
+func StageSession(s local.Store, request, stage, session, cost string, durationS float64, tokens *Tokens) error {
 	return locked(s, func() error {
-		return appendEvent(s, event{Kind: "stage_session", At: now(), Session: session, Request: request, Stage: stage, Cost: cost, Duration: durationS})
+		return appendEvent(s, event{Kind: "stage_session", At: now(), Session: session, Request: request, Stage: stage, Cost: cost, Duration: durationS, Tokens: tokens})
 	})
 }
 

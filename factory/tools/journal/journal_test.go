@@ -876,7 +876,7 @@ func TestStageSessionSpend(t *testing.T) {
 	const req = "r-ab123456"
 	add := func(s local.Store, sess, cost string) {
 		t.Helper()
-		if err := StageSession(s, req, "plan", sess, cost, 1.5); err != nil {
+		if err := StageSession(s, req, "plan", sess, cost, 1.5, nil); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -899,11 +899,11 @@ func TestStageSessionSpend(t *testing.T) {
 	}
 	s := store(t)
 	s.Redact = func(v string) string { return strings.ReplaceAll(v, "secret-token", "<secret>") }
-	if err := StageSession(s, req, "secret-token", "a", "0.1", 1); err == nil {
+	if err := StageSession(s, req, "secret-token", "a", "0.1", 1, nil); err == nil {
 		t.Fatal("secret in stage accepted")
 	}
 	for _, bad := range []string{"1/2", "1e3", "-1", ""} {
-		if err := StageSession(s, req, "plan", "a", bad, 1); err == nil {
+		if err := StageSession(s, req, "plan", "a", bad, 1, nil); err == nil {
 			t.Fatalf("cost %q accepted", bad)
 		}
 	}
@@ -973,5 +973,32 @@ func TestEndedWithFile(t *testing.T) {
 		if got, err := EndedWithFile(s, id); err != nil || got != c.want {
 			t.Errorf("%s: %v, %v; want %v", c.name, got, err, c.want)
 		}
+	}
+}
+
+// Expected from: N2b test and red-before (draft-b section 4): a stage_session line holding `tokens` reads back per kind (on base it is
+// skipped as an unknown field), a kind not given stays absent, a count past 10^12 skips the line, and Spend is unchanged.
+func TestStageSessionTokens(t *testing.T) {
+	const req = "r-ab123456"
+	s := store(t)
+	in, big := int64(5), int64(1_000_000_000_001)
+	if err := StageSession(s, req, "plan", "a", "0.4", 1, &Tokens{In: &in}); err != nil {
+		t.Fatal(err)
+	}
+	if err := StageSession(s, req, "plan", "b", "0.9", 1, &Tokens{Out: &big}); err == nil {
+		t.Fatal("a count past 10^12 accepted")
+	}
+	if err := s.Append(journalPath, []byte(`{"kind":"stage_session","at":"2026-12-19T10:00:00Z","session":"session-1","request":"`+req+`","stage":"plan","cost":"0.5","tokens":{"out":-1}}`+"\n")); err != nil {
+		t.Fatal(err)
+	}
+	if err := StageSession(s, req, "plan", "c", "0.2", 1, &Tokens{}); err == nil { // F6: `tokens:{}` says nothing
+		t.Fatal("an empty tokens object accepted")
+	}
+	events, err := read(s)
+	if err != nil || len(events) != 1 || events[0].Tokens == nil || *events[0].Tokens.In != 5 || events[0].Tokens.Out != nil || events[0].Tokens.CacheRead != nil {
+		t.Fatalf("%+v %v", events, err)
+	}
+	if got, err := Spend(s, req); err != nil || got != "0.4" {
+		t.Fatal(got, err)
 	}
 }
