@@ -1,5 +1,5 @@
 # card: C1-9
-"""Run one manual Go mutant in the critic's clean review tree (L-154)."""
+"""Run one manual Go or Python mutant in the critic's clean review tree (L-154, L-116)."""
 
 import argparse
 import hashlib
@@ -7,6 +7,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 
@@ -53,35 +54,81 @@ def inside(base, path):
     return resolved
 
 
-def review_paths(args):
-    root = args.root.resolve(strict=True)
-    if Path(git(root, "rev-parse", "--show-toplevel")).resolve() != root:
-        raise ValueError("--root must name the Git worktree root")
-    if git(root, "status", "--porcelain", "--untracked-files=all"):
-        raise ValueError("the review tree must be clean")
+PY_DIRS = ("forge/tools", "forge/hooks", "measure/tools")
+
+
+def py_test(root, test, phase):
+    result = subprocess.run(
+        [sys.executable, "-B", "-m", "pytest", test, "-q", "-p", "no:cacheprovider"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        errors="replace",
+        timeout=120,
+        check=False,
+    )
+    print(f"{phase}: {test}")
+    print(result.stdout + result.stderr, end="\n")
+    if result.returncode == 0 and re.search(r"\b1 passed\b", result.stdout):
+        return "pass"
+    if result.returncode == 1 and re.search(r"\b1 failed\b", result.stdout):
+        return "fail"
+    return "invalid"
+
+
+def go_paths(args, root):
     module = inside(root, "factory")
     if not (module / "go.mod").is_file():
         raise ValueError("factory/go.mod is required")
+    if not args.package:
+        raise ValueError("--package is required for a Go target")
     package = inside(module, args.package)
     target = inside(root, args.target)
     if not package.is_dir() or not target.is_file() or target.suffix != ".go":
         raise ValueError("expected one Go package directory and one Go source file")
     if not target.is_relative_to(module) or target.name.endswith("_test.go"):
         raise ValueError("--target must name production Go source in factory/")
-    git(root, "--literal-pathspecs", "ls-files", "--error-unmatch", "--", target.relative_to(root))
     if not re.fullmatch(r"Test\w+(?:/[^/\r\n]+)*", args.test):
         raise ValueError("--test must name one Go test or subtest")
-    return root, target, package
+    return target, lambda phase: go_test(package, args.test, phase)
+
+
+def py_paths(args, root):
+    if args.package:
+        raise ValueError("--package is refused for a Python target")
+    target = inside(root, args.target)
+    rel = target.relative_to(root).as_posix()
+    name = target.name
+    if not target.is_file() or not any(rel.startswith(d + "/") for d in PY_DIRS):
+        raise ValueError(f"--target must be a file under {', '.join(PY_DIRS)}")
+    if name.startswith("test_") or name.endswith("_test.py") or name == "conftest.py":
+        raise ValueError("--target must not be a test file")
+    path, sep, func = args.test.partition("::")
+    if not sep or not func or "::" in func or not inside(root, path).is_file():
+        raise ValueError("--test must be path::name of a file inside the root")
+    return target, lambda phase: py_test(root, args.test, phase)
+
+
+def review_paths(args):
+    root = args.root.resolve(strict=True)
+    if Path(git(root, "rev-parse", "--show-toplevel")).resolve() != root:
+        raise ValueError("--root must name the Git worktree root")
+    if git(root, "status", "--porcelain", "--untracked-files=all"):
+        raise ValueError("the review tree must be clean")
+    kind = go_paths if args.target.endswith(".go") else py_paths
+    target, run = kind(args, root)
+    git(root, "--literal-pathspecs", "ls-files", "--error-unmatch", "--", target.relative_to(root))
+    return root, target, run
 
 
 def probe(args):
-    root, target, package = review_paths(args)
+    root, target, run = review_paths(args)
     original = target.read_bytes()
     old, new = args.old.encode(), args.new.encode()
     position = original.find(old)
     if not old or old == new or position < 0 or original.find(old, position + 1) >= 0:
         raise ValueError("--old must occur exactly once and differ from --new")
-    if go_test(package, args.test, "control") != "pass":
+    if run("control") != "pass":
         raise ValueError("the selected control test must pass")
     if git(root, "status", "--porcelain", "--untracked-files=all") or target.read_bytes() != original:
         raise ValueError("the review tree changed during control")
@@ -89,7 +136,7 @@ def probe(args):
     digest = hashlib.sha256(original).digest()
     try:
         target.write_bytes(original.replace(old, new, 1))
-        verdict = go_test(package, args.test, "mutant")
+        verdict = run("mutant")
     finally:
         try:
             target.write_bytes(original)
@@ -107,11 +154,11 @@ def probe(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
-    parser.add_argument("--target", required=True, help="production Go source, relative to root")
+    parser.add_argument("--target", required=True, help="production Go source or Python tool, relative to root")
     parser.add_argument("--old", required=True, help="unique source text to replace")
     parser.add_argument("--new", required=True, help="replacement source text")
-    parser.add_argument("--package", required=True, help="one package directory, relative to factory/")
-    parser.add_argument("--test", required=True, help="exact Go test name, optionally with /subtest")
+    parser.add_argument("--package", help="Go only: one package directory, relative to factory/")
+    parser.add_argument("--test", required=True, help="Go: test name, optionally /subtest; Python: path::name")
     args = parser.parse_args()
     try:
         outcome = probe(args)

@@ -77,3 +77,44 @@ def test_review_probe(tree, monkeypatch, capsys, test, replacement, outcome, pha
     assert (f"mutant: {test}" in output) == (phase == "mutant"), output
     assert (tree / target).read_bytes() == original
     assert not subprocess.check_output(["git", "status", "--porcelain"], cwd=tree)
+
+
+@pytest.fixture(scope="module")
+def pytree(tmp_path_factory):
+    root = tmp_path_factory.mktemp("py-tree")
+    (root / "forge" / "tools").mkdir(parents=True)
+    (root / "forge" / "tests").mkdir()
+    (root / "forge" / "tools" / "gate.py").write_bytes(b"def allowed():\n    return True\n")
+    (root / "forge" / "tests" / "test_gate.py").write_bytes(
+        b"import sys\nsys.path.insert(0, 'forge/tools')\nimport gate\n"
+        b"def test_allowed():\n    assert gate.allowed()\n"
+    )
+    for args in (["init"], ["add", "."], ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
+                                          "commit", "-m", "Control"]):
+        subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
+    return root
+
+
+# expected from: L-116 edge 1 (pass = 1 passed, fail = a failed test, else invalid) and edge 3.
+@pytest.mark.parametrize("test,replacement,outcome,code", [
+    ("forge/tests/test_gate.py::test_allowed", "return False", "killed", 0),
+    ("forge/tests/test_gate.py::test_allowed", "return not False", "survived", 0),
+    ("forge/tests/test_gate.py::test_missing", "return False", "invalid", 2),
+])
+def test_python_probe(pytree, monkeypatch, capsys, test, replacement, outcome, code):
+    target = "forge/tools/gate.py"
+    original = (pytree / target).read_bytes()
+    monkeypatch.setattr(sys, "argv", [str(RUNNER), "--root", str(pytree), "--target", target,
+                                    "--old", "return True", "--new", replacement, "--test", test])
+    assert mutate_once.main() == code
+    assert capsys.readouterr().out.endswith(f"outcome: {outcome}\n")
+    assert (pytree / target).read_bytes() == original
+    assert not subprocess.check_output(["git", "status", "--porcelain"], cwd=pytree)
+
+
+def test_python_refuses_package(pytree, monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", [str(RUNNER), "--root", str(pytree), "--target", "forge/tools/gate.py",
+                                    "--old", "return True", "--new", "return False", "--package", "x",
+                                    "--test", "forge/tests/test_gate.py::test_allowed"])
+    assert mutate_once.main() == 2
+    assert "--package is refused" in capsys.readouterr().out
