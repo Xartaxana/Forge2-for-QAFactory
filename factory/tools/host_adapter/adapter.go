@@ -155,6 +155,8 @@ type profile struct {
 	SessionIDFrom     string   `json:"session_id_from"`
 	Launch            Launch   `json:"launch"`
 	Subagents         string   `json:"subagents"`
+	// Transcript is where the host keeps session transcripts and how a record reads (transcript.go); absent -> unknown.
+	Transcript Transcript `json:"transcript"`
 	// Command is how this host shows the factory's command; absent -> the index's command_default (axis 8).
 	Command *pagescheck.CommandForm `json:"command"`
 }

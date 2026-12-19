@@ -97,5 +97,44 @@
     "status": "measured: n7-6e, 17.12.2026"
   },
   "subagents": "yes",
-  "session_id_from": "env:CLAUDE_CODE_SESSION_ID"
+  "session_id_from": "env:CLAUDE_CODE_SESSION_ID",
+  "transcript": {
+    "place": "~/.claude/projects/*/{session}.jsonl",
+    "children": "{stem}/subagents/*.jsonl",
+    "form": {
+      "request_key": ["requestId", "uuid"],
+      "at": "timestamp",
+      "type": "type",
+      "human": "user",
+      "content": "message.content",
+      "model": "message.model",
+      "speed": "message.usage.speed",
+      "usage": "message.usage",
+      "kinds": {
+        "in": "message.usage.input_tokens",
+        "out": "message.usage.output_tokens",
+        "cache_read": "message.usage.cache_read_input_tokens",
+        "cache_write": "message.usage.cache_creation.ephemeral_5m_input_tokens",
+        "cache_write_1h": "message.usage.cache_creation.ephemeral_1h_input_tokens",
+        "cache_write_total": "message.usage.cache_creation_input_tokens"
+      },
+      "server_tools": "message.usage.server_tool_use",
+      "price_neutral": [
+        {"path": "message.usage.service_tier", "equals": "standard"},
+        {"path": "message.usage.inference_geo", "equals": "global"},
+        {"path": "message.usage.iterations", "item_type": "message"}
+      ],
+      "skip_models": ["<synthetic>"],
+      "tool": {
+        "type": "tool_use",
+        "id": "id",
+        "name": "name",
+        "command": "input.command",
+        "result_type": "tool_result",
+        "result_id": "tool_use_id",
+        "result_text": "content"
+      },
+      "line_cap_bytes": 16777216
+    }
+  }
 }
