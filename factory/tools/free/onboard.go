@@ -1,4 +1,4 @@
-// card: N3 (project-knowledge spec 20261218, phase 3)
+// card: L-360JGZ (node N3 of the project-knowledge spec 20261218)
 
 package free
 
