@@ -125,6 +125,26 @@ def test_python_probe(pytree, monkeypatch, capsys, test, replacement, outcome, c
     assert not subprocess.check_output(["git", "status", "--porcelain"], cwd=pytree)
 
 
+# expected from: the Lead's rule (re-review fix A): only the last non-empty stdout line counts.
+def test_python_nested_failed_prose_is_not_a_kill(pytree, monkeypatch, capsys):
+    target = "forge/tools/gate.py"
+    run = subprocess.run
+
+    def command(args, **kwargs):
+        if args[0] != sys.executable:
+            return run(args, **kwargs)
+        if b"return False" in (pytree / target).read_bytes():
+            out = "nested run said: 1 failed in 0.01s\n\n1 error in 0.02s\n"
+            return subprocess.CompletedProcess(args, 1, out, "")
+        return subprocess.CompletedProcess(args, 0, "1 passed in 0.01s\n", "")
+
+    monkeypatch.setattr(mutate_once.subprocess, "run", command)
+    monkeypatch.setattr(sys, "argv", [str(RUNNER), "--root", str(pytree), "--target", target, "--old", "return True",
+                                    "--new", "return False", "--test", "forge/tests/test_gate.py::test_allowed"])
+    assert mutate_once.main() == 2
+    assert capsys.readouterr().out.endswith("outcome: invalid\n")
+
+
 # expected from: L-116 edges 1-2 (a .py file under the three roots, not a test file, tracked, inside root).
 @pytest.mark.parametrize("target,test,package,message", [
     ("forge/tools/gate.py", "forge/tests/test_gate.py::test_allowed", "x", "--package is refused"),
