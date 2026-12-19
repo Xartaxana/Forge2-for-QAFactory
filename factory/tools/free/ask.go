@@ -129,13 +129,18 @@ func unattended(rs []Row) bool {
 // numList is question numbers as the prints say them: "1 2".
 func numList(ns []int) string { return strings.Trim(fmt.Sprint(ns), "[]") }
 
-// askedText is every question with the reply used word for word, or why it was not answered (the said slot and the last print).
-func askedText(qs []Q) string {
+// stageWords are words a stage wrote for question n, through the one door of outside text: data, redacted (W1, R2, R7).
+func stageWords(s local.Store, n int, text string) string {
+	return knowledge.Outside(s, knowledge.DataLabel(fmt.Sprintf("the stage, question %d", n)), text)
+}
+
+// askedText is every question with the reply used, or why it was not answered (the said slot and the last print). Her reply
+// is her words verbatim but for the secret table: a secret never reaches a stage that did not ask (the Lead's word, round 3).
+func askedText(s local.Store, qs []Q) string {
 	var b strings.Builder
 	for _, q := range qs {
-		// the stage wrote the question: it goes in as data, only her reply is her words (W1)
-		fmt.Fprintf(&b, "question %d:\n%s", q.N, knowledge.Fence(knowledge.DataLabel(fmt.Sprintf("the stage, question %d", q.N)), "what rests on it: "+q.Blocks+"\n"+q.Text))
-		fmt.Fprintf(&b, "reply used: %s\n", cmp.Or(q.Reply, "not answered: "+cmp.Or(q.Carried, "no reply yet")))
+		fmt.Fprintf(&b, "question %d:\n%s", q.N, stageWords(s, q.N, "what rests on it: "+q.Blocks+"\n"+q.Text))
+		fmt.Fprintf(&b, "reply used: %s\n", cmp.Or(s.RedactText(q.Reply), "not answered: "+cmp.Or(q.Carried, "no reply yet")))
 	}
 	return b.String()
 }
@@ -147,7 +152,9 @@ func news(qs []Q, seen int, id string) string {
 	high := seen
 	for _, q := range qs {
 		if q.open() && q.N > seen {
-			fmt.Fprintf(&b, "%d.\n%s", q.N, knowledge.Fence(knowledge.DataLabel(fmt.Sprintf("the stage, question %d", q.N)), q.Text))
+			// remains: no store reaches news, so no secret table here; its caller wait (free.go, outside this change's owns)
+			// passes the store once the signature takes it (R2, named in the hand-back)
+			fmt.Fprintf(&b, "%d.\n%s", q.N, stageWords(local.Store{}, q.N, q.Text))
 			high = q.N
 		}
 	}

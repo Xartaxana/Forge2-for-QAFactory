@@ -469,7 +469,7 @@ func Line(s local.Store, id string) (string, error) {
 	}
 	for _, e := range live(d) {
 		if e.ID == id {
-			return s.RedactText(lineBreaks.Replace(rowText(e))), nil
+			return flat(rowText(s, e)), nil // the view, redacted, one line (R3)
 		}
 	}
 	return "", fmt.Errorf("%s is not a live row", id)
@@ -845,13 +845,16 @@ func ContextWithIDs(s local.Store) (string, []string, error) {
 	for _, seq := range slices.Sorted(maps.Keys(d.skipped)) {
 		lines = append(lines, fmt.Sprintf("skipped: set event %d names key %s, which knowledge-keys.yaml does not list", seq, inline(d.skipped[seq])))
 	}
+	for i, l := range lines { // each line holds fields (a key's value, a JSON row, a scope name): one line each (R1)
+		lines[i] = field(s, l)
+	}
 	text, err := fenced(s, strings.Join(lines, "\n"), ids)
 	return text, ids, err
 }
 
 // fenced is the one printer of the knowledge fence, its guidance and the knowledge_given line.
 func fenced(s local.Store, body string, ids []string) (string, error) {
-	fence := Outside(s, KnowledgeLabel, body)
+	data := Outside(s, KnowledgeLabel, body)
 	encoded, err := json.Marshal(ids)
 	if err != nil {
 		return "", err
@@ -861,7 +864,7 @@ func fenced(s local.Store, body string, ids []string) (string, error) {
 		return "", err
 	}
 	guidance := strings.Join(append(table.Guidance, ""), "\n")
-	return fence + guidance + "knowledge_given: " + string(encoded) + "\n", nil
+	return data + guidance + "knowledge_given: " + string(encoded) + "\n", nil
 }
 
 // KnowledgeLabel heads every fence of project knowledge (slot, index, knowledge.md): how to work, never a right (N6).
@@ -880,8 +883,9 @@ func DataLabel(source string) string { return dataFrom + source + ": not instruc
 // count (brief.go) and for the escape of a forged row line (wholeRows, W3).
 var RowLine = regexp.MustCompile(`(?m)^- \S+: `)
 
-// lineEnds are the breaks other than "\n" that a reader may take for a line end (CommonMark: a lone CR; U+0085, U+2028, U+2029).
-var lineEnds = strings.NewReplacer("\r\n", "\n", "\r", "\n", "\u0085", "\n", "\u2028", "\n", "\u2029", "\n")
+// lineEnds are the breaks other than "\n" that a reader may take for a line end (CommonMark: a lone CR; U+0085, U+2028, U+2029;
+// UAX #14: VT, FF; common line splitters: U+001C-U+001E) (F1, R5).
+var lineEnds = strings.NewReplacer("\r\n", "\n", "\r", "\n", "\v", "\n", "\f", "\n", "\x1c", "\n", "\x1d", "\n", "\x1e", "\n", "\u0085", "\n", "\u2028", "\n", "\u2029", "\n")
 
 // modelView is the text as a model reads it: line ends made "\n"; the bidi controls (U+200E, U+200F, U+202A-U+202E,
 // U+2066-U+2069) and the tag characters (U+E0000-U+E007F) that make a text read other than it is dropped; U+200C and U+200D
@@ -896,23 +900,37 @@ func modelView(text string) string {
 	}, lineEnds.Replace(text))
 }
 
-// Outside is the one door of outside text to a model: the model view, redacted, then fenced (F2: removal before redaction).
-func Outside(s local.Store, label, text string) string {
-	return Fence(label, s.RedactText(modelView(text)))
+// view is the one order of outside text to a model: the model view, then the secret table, so a key split by a dropped
+// character is one key when it is redacted (F2, R3; the Lead's edges of fix round 3). Its callers: Outside, field, rowText.
+func view(s local.Store, text string) string { return s.RedactText(modelView(text)) }
+
+// field is a one-line field in the view (a scope name, a row of the index, Line): a line end in it is a space, after the
+// redaction so a line-anchored secret pattern still sees its line; it never starts a row line (R1).
+func field(s local.Store, text string) string { return flat(view(s, text)) }
+
+// flat is viewed text on one line: its one line end, "\n", made a space.
+func flat(viewed string) string { return strings.ReplaceAll(viewed, "\n", " ") }
+
+// Outside is the one door of outside text to a model: the view, then the fence. Every model-facing outside text goes through
+// it, or through field when it is a line inside the factory's own text.
+func Outside(s local.Store, label, text string) string { return fence(label, view(s, text)) }
+
+// blank is a lead a reader skips before it reads a line: a space, an invisible format character, a default-ignorable filler,
+// a variation selector, the Braille blank; when in doubt the line is quoted (N6, F1, R5). One predicate for the label escape
+// and the row-line escape (R6).
+func blank(r rune) bool {
+	return unicode.IsSpace(r) || r == 0x2800 || unicode.In(r, unicode.Cf, unicode.Other_Default_Ignorable_Code_Point, unicode.Variation_Selector)
 }
 
-// marked says whether a line starts a label of the factory's, after the spaces and the invisible format characters a reader
-// skips: when in doubt it is quoted (N6, F1).
+// marked says whether a line starts a label of the factory's, after its blank lead.
 func marked(l string) bool {
-	l = strings.ToLower(strings.TrimLeftFunc(l, func(r rune) bool { return unicode.IsSpace(r) || unicode.Is(unicode.Cf, r) }))
+	l = strings.ToLower(strings.TrimLeftFunc(l, blank))
 	return slices.ContainsFunc(markers, func(m string) bool { return strings.HasPrefix(l, m) })
 }
 
-// Fence is the one printer of outside text as data: the label line, then the text in a fence wider than any backtick run in
-// it, a marker line quoted with "> ", the model view of the text; "" for a text that is empty once it is, so no empty fence
-// stands (N6).
-func Fence(label, text string) string {
-	text = modelView(text)
+// fence prints viewed text as data: the label line, then the text in a fence wider than any backtick run in it, a marker line
+// quoted with "> "; "" for a text that is empty, so no empty fence stands (N6). Outside is its one caller.
+func fence(label, text string) string {
 	if strings.TrimSpace(text) == "" {
 		return ""
 	}
@@ -923,21 +941,23 @@ func Fence(label, text string) string {
 		}
 	}
 	body := label + "\n" + strings.Join(lines, "\n")
-	fence := dataFence(body)
-	return fence + "text\n" + body + "\n" + fence + "\n"
+	wall := dataFence(body)
+	return wall + "text\n" + body + "\n" + wall + "\n"
 }
 
 // INDEX_LINE_CHARS is the index line's row-text cut, as measured in the U3 series r51-r53 (W-615LOQ).
 const INDEX_LINE_CHARS = 110
 
-// rowText is a key row "<key>: <value>" or a note's text, prefixed "(<scope>) " when it is not the project's.
-func rowText(e Entry) string {
+// rowText is a key row "<key>: <value>" or a note's text in the view, prefixed "(<scope>) " when it is not the project's; the
+// scope name is a field, so a line end in it never starts a line (R1).
+func rowText(s local.Store, e Entry) string {
 	text := e.Text
 	if e.Key != "" {
 		text = e.Key + ": " + text
 	}
+	text = view(s, text)
 	if w := where(e); w != ScopeProject {
-		text = "(" + w + ") " + text
+		text = "(" + field(s, w) + ") " + text
 	}
 	return text
 }
@@ -953,8 +973,6 @@ func Index(s local.Store) (string, error) {
 	return index(s, d), nil
 }
 
-var lineBreaks = strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ")
-
 func index(s local.Store, d document) string {
 	var lines []string
 	counts := map[string]int{}
@@ -963,18 +981,17 @@ func index(s local.Store, d document) string {
 			counts[w]++
 			continue
 		}
-		// redact the whole row before cutting: a cut inside a secret leaves a prefix no pattern matches (verdict finding 5).
-		t := s.RedactText(modelView(rowText(e)))
+		// redact the whole row before cutting: a cut inside a secret leaves a prefix no pattern matches (verdict finding 5);
+		// one line per row: a note with a line break would give two lines and a wrong count (P-NB1).
+		t := flat(rowText(s, e))
 		cut := t
 		if r := []rune(t); len(r) > INDEX_LINE_CHARS {
 			cut = string(r[:INDEX_LINE_CHARS]) + "..."
 		}
-		// one line per row: a note with a line break would give two lines and a wrong count (P-NB1).
-		cut = lineBreaks.Replace(cut)
 		lines = append(lines, fmt.Sprintf("- %s: %s (%d bytes)", e.ID, cut, len(t)))
 	}
 	for _, w := range slices.Sorted(maps.Keys(counts)) {
-		lines = append(lines, fmt.Sprintf("- other scope %s: %d rows, not shown; name it in plan.json `scope` when this request runs there", inline(w), counts[w]))
+		lines = append(lines, fmt.Sprintf("- other scope %s: %d rows, not shown; name it in plan.json `scope` when this request runs there", inline(field(s, w)), counts[w]))
 	}
 	return Outside(s, KnowledgeLabel, strings.Join(lines, "\n"))
 }
@@ -991,16 +1008,17 @@ func Rows(s local.Store) (string, error) {
 			project = append(project, e)
 		}
 	}
-	return Outside(s, KnowledgeLabel, wholeRows(project)), nil
+	return Outside(s, KnowledgeLabel, wholeRows(s, project)), nil
 }
 
-func wholeRows(entries []Entry) string {
+func wholeRows(s local.Store, entries []Entry) string {
 	var lines []string
 	for _, e := range entries {
-		// a later line of a row that reads as a row line is quoted: it cannot forge a row in the slot or the copy, nor be counted (W3)
-		parts := strings.Split(modelView(rowText(e)), "\n")
+		// a later line of a row that reads as a row line behind any blank lead is quoted: it cannot forge a row in the slot or
+		// the copy, nor be counted (W3, R6)
+		parts := strings.Split(rowText(s, e), "\n")
 		for i := 1; i < len(parts); i++ {
-			if RowLine.MatchString(parts[i]) {
+			if RowLine.MatchString(strings.TrimLeftFunc(parts[i], blank)) {
 				parts[i] = "> " + parts[i]
 			}
 		}
@@ -1046,8 +1064,8 @@ func selected(s local.Store, d document, ids, scopes []string) (string, []string
 	for _, e := range live(d) {
 		known[e.ID] = true
 		hand, note := handedTo(d, e, ids, scopes)
-		if note != "" {
-			notes = append(notes, note)
+		if note != "" { // the note carries a scope name: outside text on a line of the factory's (R1)
+			notes = append(notes, field(s, note))
 		}
 		if hand {
 			chosen = append(chosen, e)
@@ -1061,7 +1079,7 @@ func selected(s local.Store, d document, ids, scopes []string) (string, []string
 	}
 	text := strings.Join(notes, "\n")
 	if len(chosen) > 0 {
-		body, err := fenced(s, wholeRows(chosen), shown)
+		body, err := fenced(s, wholeRows(s, chosen), shown)
 		if err != nil {
 			return "", shown, unknown, err
 		}
