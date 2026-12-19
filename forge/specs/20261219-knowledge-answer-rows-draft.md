@@ -1,6 +1,6 @@
 # Spec draft: a rule from one answer is stored once (L-509LOQ, t-10509LOQ, r3, 19.12.2026)
 
-NH (Lead, 19.12.2026): every NH line in sections 1, 3 and 4 below is superseded by `forge/specs/20261219-knowledge-nh-draft.md` (t-10594LOQ); a builder reads NH only there.
+NH (Lead, 19.12.2026): every NH line in sections 1, 3 and 4 below, and section 5's S12 and S13, is superseded by `forge/specs/20261219-knowledge-nh-draft.md` (t-10594LOQ, r2 t-10601LOQ); section 5 S14 stays (NH cites it); a builder reads NH only there.
 
 designer: this file (draft r3, fix round t-10584LOQ, for Lead acceptance; no dispatch uses it before).
 manifest-skip: test -- brief d509 `test: n/a -- a draft`; each node carries its own test lines.
