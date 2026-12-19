@@ -78,6 +78,9 @@ func TestRedact(t *testing.T) {
 		{"ref placeholder brace", "Author" + "ization: Bearer {token}", "Author" + "ization: Bearer {token}"},
 		{"ref placeholder cookie", "Cookie" + ": session=<value>", "Cookie" + ": session=<value>"},
 		{"placeholder then value", "Author" + "ization: Bearer <token>" + value, marker},
+		// expected from: the F8 verdict, a placeholder is a word without a digit; a token in brackets is masked.
+		{"token in angles", "Author" + "ization: Bearer <" + strings.Repeat("a1b2", 6) + ">", marker},
+		{"token in braces", "Author" + "ization: Bearer {" + strings.Repeat("a1b2", 6) + "}", marker},
 		{"ref plus value", "pass" + "word: ${A}" + value, marker},
 		{"ref then more", "api_" + "key = $HOME" + value + " x", marker + " x"},
 		{"prose authorization", "Author" + "ization: only admins may delete users", "Author" + "ization: only admins may delete users"},
@@ -107,7 +110,7 @@ func TestLoad(t *testing.T) {
 	}
 	file := filepath.Join(data, "secret-patterns.yaml")
 	private := "private-" + strings.Repeat("z", 24)
-	valid := `{"schema":"secret-patterns/2","rows":[{"id":"key","kind":"token_regex","pattern":"matchthis"}]}`
+	valid := `{"schema":"secret-patterns/2","rows":[{"id":"key","kind":"token_regex","pattern":"matchthis","what":"w"}]}`
 	for _, tc := range []struct{ name, content, errword string }{
 		{"missing", "", "cannot read"},
 		{"valid", valid, ""},
@@ -118,6 +121,12 @@ func TestLoad(t *testing.T) {
 		{"ref on a path glob", strings.Replace(strings.Replace(valid, "token_regex", "path_glob", 1), `"id":"key"`, `"id":"key","ref":"x"`, 1), "row 1"},
 		{"empty ref", strings.Replace(valid, `"id":"key"`, `"id":"key","ref":""`, 1), "row 1"},
 		{"ref beside a secret group", strings.Replace(strings.Replace(valid, "matchthis", "(?P<secret>matchthis)", 1), `"id":"key"`, `"id":"key","ref":"x"`, 1), "row 1"},
+		// expected from: secret_scan.py check_row and load_table refuse these too (t-10490LOQ F2, F9, F12): one answer.
+		{"null ref", strings.Replace(valid, `"id":"key"`, `"id":"key","ref":null`, 1), "row 1"},
+		{"ref on a block regex", strings.Replace(strings.Replace(valid, "token_regex", "block_regex", 1), `"id":"key"`, `"id":"key","ref":"x"`, 1), "row 1"},
+		{"block regex", strings.Replace(valid, "token_regex", "block_regex", 1), "row 1"},
+		{"null what", strings.Replace(valid, `"w"`, `null`, 1), "row 1"},
+		{"top-level extra key", valid[:len(valid)-1] + `,"extra":1}`, "invalid table"},
 		{"empty", `{"schema":"secret-patterns/2","rows":[]}`, "invalid table"},
 		{"unknown kind", strings.Replace(valid, "token_regex", private, 1), "row 1"},
 		{"empty match", strings.Replace(valid, "matchthis", "z*", 1), "row 1"},
@@ -164,16 +173,12 @@ func TestLoad(t *testing.T) {
 
 // The code rules' varRef and the table's auth-header ref are two copies of one form list (AR-15); they must not drift.
 func TestRefFormsInTable(t *testing.T) {
-	raw, err := os.ReadFile("../../data/secret-patterns.yaml")
+	value, err := readTable("../..")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var doc table
-	if err := json.Unmarshal(raw, &doc); err != nil {
-		t.Fatal(err)
-	}
-	for _, row := range doc.Rows {
-		if row.ID == "auth-header" && row.Ref != nil && strings.Contains(*row.Ref, varRef) {
+	for _, row := range value.Rows {
+		if ref, err := row.ref(); row.ID == "auth-header" && err == nil && strings.Contains(ref, varRef) {
 			return
 		}
 	}

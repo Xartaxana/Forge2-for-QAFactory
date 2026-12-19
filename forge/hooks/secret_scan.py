@@ -21,7 +21,10 @@ TABLE = "factory/data/secret-patterns.yaml"
 DOOR = "restore secret-patterns.yaml (C1-5)"
 KEYS = {"id", "kind", "pattern", "what"}
 SCHEMA = "secret-patterns/2"  # /2 adds the optional row field `ref` (L-449PGG); the /1 reader refused any extra key
-KINDS = ("path_glob", "token_regex")
+KINDS = ("path_glob", "token_regex")  # block_regex (part3b OB-2) joins both readers at once; the Go reader refuses it too
+LIMITS = {"percent_rounds": 3, "unescape_rounds": 8}  # the Go reader's decode bounds (secret_rows.go LoadWithPatterns)
+# What Go's strings.TrimSpace trims: Python's str.strip() less \x1c-\x1f, measured over every code point (t-10490LOQ F13)
+GO_SPACE = "".join(chr(c) for c in range(0x3001) if chr(c).isspace() and not 0x1c <= c <= 0x1f)
 KEEP = ("GIT_INDEX_FILE", "GIT_DIR", "GIT_WORK_TREE")  # the repository git is committing (t-1983 F1); no other GIT_*
 RAW = ("--raw", "-z", "--no-renames", "--no-abbrev", "--diff-filter=ACMRT")
 
@@ -59,13 +62,30 @@ def check_row(r, seen):
     if "ref" in r and r["kind"] != "token_regex":
         bad("ref belongs to a token_regex row", r["id"])
     if r["kind"] == "token_regex":
-        try:  # re.ASCII: \s and \b mean what they mean in the Go reader's RE2 (t-10490LOQ F3); (?i) stays as it was
+        # re.ASCII: \b is RE2's ASCII \b, and the table writes RE2's \s as [\t\n\f\r ] (Python's ASCII \s adds \v) (t-10490LOQ
+        # F3, F10). Residual, narrower in Python: RE2's (?i) folds U+212A to k and U+017F to s, re.ASCII does not.
+        try:
             r["rx"] = re.compile(r["pattern"], re.ASCII)
             r["rf"] = re.compile(r["ref"], re.ASCII) if "ref" in r else None
         except re.error as exc:
             bad("pattern or ref does not compile: %s" % exc, r["id"])
-        if r["rf"] is not None and "secret" in r["rx"].groupindex:  # the Go reader refuses it too: one meaning of the value
-            bad("ref beside a `secret` group", r["id"])
+        if r["rx"].search("") or r["rf"] is not None and "secret" in r["rx"].groupindex:  # the Go reader refuses both
+            bad("pattern matches the empty string, or ref beside a `secret` group", r["id"])
+
+
+def no_repeat(pairs):
+    """A repeated key is refused, as the Go reader's local.DecodeJSON refuses it (t-10490LOQ F12): one answer."""
+    if len(dict(pairs)) != len(pairs):
+        raise ValueError("a repeated key")
+    return dict(pairs)
+
+
+def check_decode(lim):
+    """`decode` as the Go reader takes it (secret_rows.go LoadWithPatterns): absent or null is its defaults, a field absent
+    or null is 0, each an integer within its limit (t-10490LOQ F12); the forge scanner itself decodes nothing."""
+    if lim is not None and not (isinstance(lim, dict) and all(
+            k in LIMITS and (v is None or type(v) is int and 0 <= v <= LIMITS[k]) for k, v in lim.items())):
+        bad("decode is not {%s} within %s" % (", ".join(LIMITS), LIMITS))
 
 
 def load_table(root):
@@ -75,12 +95,14 @@ def load_table(root):
         bad("absent")
     try:
         with open(p, encoding="utf-8") as fh:
-            doc = json.loads(fh.read())
+            doc = json.loads(fh.read(), object_pairs_hook=no_repeat)
     except (OSError, ValueError) as exc:
         bad("unreadable or not JSON syntax (a block-style edit is refused, write JSON): %s" % exc)
     rows = doc.get("rows") if isinstance(doc, dict) else None
-    if not isinstance(doc, dict) or doc.get("schema") != SCHEMA or not isinstance(rows, list) or not rows:
-        bad('not {"schema": "%s", "rows": [non-empty list]}' % SCHEMA)
+    if not isinstance(doc, dict) or set(doc) - {"schema", "rows", "decode"} or doc.get("schema") != SCHEMA or \
+            not isinstance(rows, list) or not rows:
+        bad('not {"schema": "%s", "rows": [non-empty list], optional "decode"}' % SCHEMA)
+    check_decode(doc.get("decode"))
     seen = set()
     for r in rows:
         check_row(r, seen)
@@ -122,7 +144,7 @@ def is_ref(r, line):
     if not m or r["rf"] is None:
         return False
     cut = re.search("[:=]", m.group(0))
-    return bool(cut) and bool(r["rf"].match(line[m.start() + cut.end():].strip()))
+    return bool(cut) and bool(r["rf"].match(line[m.start() + cut.end():].strip(GO_SPACE)))
 
 
 def scan(root, rows, ents):

@@ -4,6 +4,7 @@
 package secretrows
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -54,14 +55,22 @@ type table struct {
 	Decode *decodeLimits `json:"decode"`
 }
 
-// What is the row's note for a person; no reader uses it.
+// What is the row's note for a person: no redaction reads it, but an empty one is refused as the Python reader refuses it.
 type tableRow struct {
 	ID      string `json:"id"`
 	Kind    string `json:"kind"`
 	Pattern string `json:"pattern"`
 	What    string `json:"what"`
-	// Ref, when present, spares a match whose value is only a reference or a placeholder (secret-patterns/2).
-	Ref *string `json:"ref"`
+	// Ref, when present, spares a match whose value is only a reference or a placeholder (secret-patterns/2). It stays
+	// raw so that `"ref": null` is present, not absent: a *string read null as no ref, Python refuses it (t-10490LOQ F2).
+	Ref json.RawMessage `json:"ref"`
+}
+
+// ref is the row's ref text; JSON null decodes to "" and is refused as the empty ref is.
+func (row tableRow) ref() (string, error) {
+	var text string
+	err := json.Unmarshal(row.Ref, &text)
+	return text, err
 }
 
 type decodeLimits struct {
@@ -128,7 +137,7 @@ func compileRows(rows []tableRow) ([]rule, error) {
 	seen := make(map[string]bool)
 	for i, row := range rows {
 		compiled, valid := compileRow(row)
-		if !valid || row.ID == "" || seen[row.ID] {
+		if !valid || row.ID == "" || row.What == "" || seen[row.ID] {
 			return nil, fmt.Errorf("secret-patterns.yaml: invalid row %d; restore the installed package", i+1)
 		}
 		seen[row.ID] = true
@@ -144,15 +153,18 @@ func compileRow(row tableRow) (rule, bool) {
 	case "path_glob":
 		_, err := path.Match(row.Pattern, "")
 		return rule{}, row.Pattern != "" && err == nil && row.Ref == nil
-	case "token_regex", "block_regex":
+	// block_regex (part3b OB-2) is refused until the Python reader scans it too: one answer (t-10490LOQ F12).
+	case "token_regex":
 		compiled := textRule(row.Pattern)
 		if row.Ref == nil {
 			return compiled, compiled.pattern != nil
 		}
 		// Python refuses an empty ref and a ref beside a `secret` group (its meaning of the value differs): one answer.
-		var err error
-		compiled.ref, err = regexp.Compile(*row.Ref)
-		return compiled, compiled.pattern != nil && err == nil && *row.Ref != "" && compiled.group == 0
+		ref, err := row.ref()
+		if err == nil {
+			compiled.ref, err = regexp.Compile(ref)
+		}
+		return compiled, compiled.pattern != nil && err == nil && ref != "" && compiled.group == 0
 	default:
 		return rule{}, false
 	}
