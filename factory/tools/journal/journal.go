@@ -102,15 +102,21 @@ func session(s local.Store, id string) string {
 func now() time.Time { return time.Now().UTC() }
 
 func read(s local.Store) ([]event, error) {
+	events, _, err := readReport(s, reportBroken)
+	return events, err
+}
+
+// readReport is the one reading of the journal: report gets each invalid line's number; absent says the file is not there.
+func readReport(s local.Store, report func(int)) (events []event, absent bool, err error) {
 	b, err := s.Read(journalPath)
 	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
+		return nil, true, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	seen := map[string]bool{}
-	return parseLines(b, reportBroken, func(e event) bool {
+	return parseLines(b, report, func(e event) bool {
 		if !safeEvent(s, e) {
 			return false
 		}
@@ -126,7 +132,7 @@ func read(s local.Store) ([]event, error) {
 		}
 		seen[id] = true
 		return true
-	}), nil
+	}), false, nil
 }
 
 func reportBroken(line int) {
@@ -252,17 +258,21 @@ func Spend(s local.Store, request string) (string, error) {
 func bestCosts(events []event, request string) map[string]*big.Rat {
 	best := map[string]*big.Rat{}
 	for _, e := range events {
-		if e.Kind != "stage_session" || e.Request != request {
-			continue
-		}
-		if _, ok := best[e.Session]; !ok {
-			best[e.Session] = nil
-		}
-		if r, ok := new(big.Rat).SetString(e.Cost); ok && (best[e.Session] == nil || r.Cmp(best[e.Session]) > 0) {
-			best[e.Session] = r
+		if e.Kind == "stage_session" && e.Request == request {
+			keepBest(best, e)
 		}
 	}
 	return best
+}
+
+// keepBest is the one max rule: a session's largest known cost (a resumed session reports a running total), nil while none.
+func keepBest(best map[string]*big.Rat, e event) {
+	if _, ok := best[e.Session]; !ok {
+		best[e.Session] = nil
+	}
+	if r, ok := new(big.Rat).SetString(e.Cost); ok && (best[e.Session] == nil || r.Cmp(best[e.Session]) > 0) {
+		best[e.Session] = r
+	}
 }
 
 func safeFiling(s local.Store, e event) bool {
@@ -468,4 +478,62 @@ func openRequest(events []event, sess string) string {
 		return id
 	}
 	return "none"
+}
+
+// Mark is a free_start or a path_end of the journal, in line order.
+type Mark struct {
+	Kind, Session, Request, End, PathFile string
+	At                                    time.Time
+}
+
+// Stage is one stage_session event: its session, stage, end time (`At`), harness cost and the launch's own token counts.
+type Stage struct {
+	Request, Stage, Session, Cost string
+	At                            time.Time
+	DurationS                     float64
+	Tokens                        *Tokens
+}
+
+// Account is the journal read once for the dashboard (L-440AMX): per request its current ticket (last wins, as `current`
+// reads it), the start and end marks, the stage sessions with each session's best cost (`keepBest`), the path_ends that
+// name no request, and the invalid lines. Only this reader hands the journal to another package.
+type Account struct {
+	Absent    bool                           // no journal file
+	Requests  []Request                      // by first start
+	Marks     []Mark                         // free_start and path_end events
+	Stages    []Stage                        // stage_session events
+	Best      map[string]map[string]*big.Rat // request -> session -> best cost; nil value: no known cost
+	Unmatched []Mark                         // path_end naming no started request (`none`, `unknown: no session id`)
+	Invalid   []int                          // line numbers skipped
+}
+
+// Accounting reads the journal once on its own projection; an invalid line is named by number, never printed.
+func Accounting(s local.Store) (Account, error) {
+	a := Account{Best: map[string]map[string]*big.Rat{}}
+	events, absent, err := readReport(s, func(n int) { a.Invalid = append(a.Invalid, n) })
+	if err != nil {
+		return Account{}, err
+	}
+	a.Absent = absent
+	h := projectRequests(events)
+	for _, e := range events {
+		m := Mark{e.Kind, e.Session, e.Request, e.End, e.PathFile, e.At}
+		switch e.Kind {
+		case "free_start":
+			a.Requests = append(a.Requests, h.requests[e.Request].Request)
+			a.Marks = append(a.Marks, m)
+		case "path_end":
+			a.Marks = append(a.Marks, m)
+			if h.requests[e.Request] == nil {
+				a.Unmatched = append(a.Unmatched, m)
+			}
+		case "stage_session":
+			a.Stages = append(a.Stages, Stage{e.Request, e.Stage, e.Session, e.Cost, e.At, e.Duration, e.Tokens})
+			if a.Best[e.Request] == nil {
+				a.Best[e.Request] = map[string]*big.Rat{}
+			}
+			keepBest(a.Best[e.Request], e)
+		}
+	}
+	return a, nil
 }

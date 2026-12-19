@@ -1,0 +1,235 @@
+// card: t-10619LOQ (node N2 CAPTURE; the ONE world table)
+
+package dashboard
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"factory/tools/local"
+)
+
+// stamp is a time of the test day; every fixture time is spelled by its clock part.
+func stamp(hms string) string { return "2026-12-19T" + hms + "Z" }
+
+// model is one assistant record with usage in 1, out 2, cache_read 3, 5m write 4, 1h write 5 (so a row's tokens and price are
+// hand counts); tool, when set, is a tool call the record makes.
+func model(key, hms, tool string) string {
+	content := []any{}
+	if tool != "" {
+		content = append(content, map[string]any{"type": "tool_use", "id": tool, "name": "Task", "input": map[string]any{}})
+	}
+	return line(map[string]any{"type": "assistant", "requestId": key, "timestamp": stamp(hms), "message": map[string]any{
+		"model": "m1", "content": content, "usage": map[string]any{"input_tokens": 1, "output_tokens": 2, "cache_read_input_tokens": 3,
+			"cache_creation_input_tokens": 9, "cache_creation": map[string]any{"ephemeral_5m_input_tokens": 4, "ephemeral_1h_input_tokens": 5},
+			"service_tier": "standard", "inference_geo": "global", "iterations": []any{map[string]any{"type": "message"}}, "speed": "standard"}}})
+}
+
+func line(v any) string {
+	b, err := json.Marshal(v)
+	if err != nil {
+		panic(err)
+	}
+	return string(b)
+}
+
+func human(hms string) string {
+	return line(map[string]any{"type": "user", "timestamp": stamp(hms), "message": map[string]any{"role": "user", "content": "x"}})
+}
+
+// call and answer are a command and its tool result, the records a printed id is searched in.
+func call(id, cmd string) string {
+	return line(map[string]any{"type": "assistant", "timestamp": stamp("00:00:00"), "message": map[string]any{"content": []any{
+		map[string]any{"type": "tool_use", "id": id, "name": "Bash", "input": map[string]any{"command": cmd}}}}})
+}
+func answer(id, text string) string {
+	return line(map[string]any{"type": "user", "message": map[string]any{"content": []any{
+		map[string]any{"type": "tool_result", "tool_use_id": id, "content": text}}}})
+}
+
+// ev is one journal event; the three shapes the world needs.
+func start(hms, session, id, ticket, by string) string {
+	return line(map[string]any{"kind": "free_start", "at": stamp(hms), "session": session, "request": id, "ticket": ticket, "ticket_by": by})
+}
+func refile(hms, session, id, ticket string) string {
+	return line(map[string]any{"kind": "free_refile", "at": stamp(hms), "session": session, "request": id, "ticket": ticket})
+}
+func end(hms, session, id, endID string) string {
+	return line(map[string]any{"kind": "path_end", "at": stamp(hms), "session": session, "request": id, "end": endID, "path_file": "p.md", "story": nil})
+}
+func stage(hms, session, id, name string, tokens map[string]int) string {
+	e := map[string]any{"kind": "stage_session", "at": stamp(hms), "session": session, "request": id, "stage": name, "cost": "0.5", "duration_s": 12}
+	if tokens != nil {
+		e["tokens"] = tokens
+	}
+	return line(e)
+}
+
+// world makes a work root with the journal and a home holding the transcripts (path under .claude/projects/p -> lines).
+func world(t *testing.T, journal []string, files map[string][]string) local.Store {
+	t.Helper()
+	home, work := t.TempDir(), t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("FACTORY_HOST_PROFILE", "claude-code")
+	put := func(p string, lines []string) {
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(strings.Join(lines, "\n")+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put(filepath.Join(work, "requests", "journal.jsonl"), journal)
+	for name, lines := range files {
+		put(filepath.Join(home, ".claude", "projects", "p", name), lines)
+	}
+	return local.Store{Work: work, Package: "../..", Prefix: "LOCAL"}
+}
+
+func rates(t *testing.T) []Rate {
+	t.Helper()
+	r, err := ParseRates([]byte(`- {"model": "m1", "in": 1, "out": 2, "cache_read": 3, "cache_write": 4, "cache_write_1h": 5, "currency": "USD", "tariff_date": "2026-12-01", "source": "s", "basis": "list_price"}` + "\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+// bulk is n requests with keys prefix+i at a second each from 10:00:13 (P's, repeated by a resumed copy).
+func bulk(prefix string, n int) []string {
+	var out []string
+	for i := range n {
+		out = append(out, model(fmt.Sprintf("%s%02d", prefix, i), fmt.Sprintf("10:00:%02d", 13+i), ""))
+	}
+	return out
+}
+
+// TestCaptureWorld is the one table (draft-b N2): one world, rows read hand counts off one build. Expected figures are the hand
+// counts of the fixtures above (each request out 2, price 0.000055), never the capture's own sums.
+func TestCaptureWorld(t *testing.T) {
+	start1 := []string{call("c1", "factory free start x"), answer("c1", "request r-0000a5a5 started")}
+	j := []string{
+		start("10:00:03", "C", "r-00000001", "QA-1", "named"), start("10:00:06", "P", "r-00000004", "QA-2", "named"),
+		stage("10:00:08", "L1x", "r-00000001", "plan", map[string]int{"in": 1}), stage("10:00:15", "L1x", "r-00000001", "build", nil),
+		stage("10:00:19", "killed:build/g1/1", "r-00000001", "build", nil),
+		end("10:00:20", "C", "r-00000001", "e-00000001"), end("10:00:30", "P", "r-00000004", "e-00000004"),
+		start("10:01:02", "C", "r-00000002", "QA-1", "named"), end("10:01:20", "C", "r-00000002", "e-00000002"),
+		start("10:01:25", "C", "r-00000003", "LOCAL-1", "assigned"), end("10:01:30", "C", "r-00000003", "e-00000003"),
+		refile("10:01:40", "C", "r-00000003", "QA-1"),
+		start("10:02:01", "printed:r-0000a5a5", "r-0000a5a5", "QA-3", "assigned"),
+		start("10:03:01", "C2", "r-00000006", "QA-2", "named"),
+	}
+	caller := []string{human("10:00:00"), model("c1", "10:00:01", ""), model("c2", "10:00:04", ""), human("10:00:10"), model("c3", "10:00:11", ""),
+		model("c4", "10:00:21", ""), human("10:01:00"), model("c5", "10:01:01", ""), model("c6", "10:01:03", "tuA"), model("c7", "10:01:10", ""),
+		model("c8", "10:01:21", ""), model("c9", "10:01:26", "")}
+	files := map[string][]string{
+		"C.jsonl": caller, "C/subagents/agent-a.jsonl": {model("a1", "10:01:05", "tuB")}, "C/subagents/agent-b.jsonl": {model("b1", "10:01:07", "")},
+		"C/subagents/agent-a.meta.json": {`{"toolUseId":"tuA","spawnDepth":1}`}, "C/subagents/agent-b.meta.json": {`{"toolUseId":"tuB","spawnDepth":2}`},
+		"L1x.jsonl":  {model("l1", "10:00:05", ""), model("l2", "10:00:07", ""), model("l3", "10:00:12", ""), model("l4", "10:00:16", "")},
+		"P.jsonl":    append([]string{human("10:00:00"), model("p1", "10:00:05", ""), model("p2", "10:00:12", "")}, bulk("pk", 20)...),
+		"pr.jsonl":   append(append([]string{human("10:02:00")}, start1...), model("pr1", "10:02:02", "")),
+		"echo.jsonl": {call("x", "cat notes"), answer("x", "request r-0000a5a5 started")},
+		"C2.jsonl":   append(append([]string{human("10:03:00")}, bulk("pk", 20)...), model("n1", "10:03:02", "")),
+	}
+	s := world(t, j, files)
+	got := Capture(s, rates(t), "")
+	spans := map[string]*Span{}
+	for _, sp := range got.Spans {
+		spans[sp.Journal.ID] = sp
+	}
+	count := func(id string) (all, tail int) {
+		for _, r := range spans[id].Rows {
+			all++
+			if r.Tail {
+				tail++
+			}
+		}
+		return
+	}
+	byTicket := func(ticket string) (ids []string) {
+		for _, sp := range got.Spans {
+			if sp.Journal.Ticket == ticket {
+				ids = append(ids, sp.Journal.ID[9:])
+			}
+		}
+		return
+	}
+	rows := []struct {
+		name, want string
+		got        func() string
+	}{
+		{"QA-1 holds R1 R2 R3; refile moved R3, nothing copied", "[1 2 3] [] 0", func() string {
+			return fmt.Sprint(byTicket("QA-1"), byTicket("LOCAL-1"), len(got.NoTicket))
+		}},
+		{"R1: caller c1-c4, L1 and L2 whole (4 rows), final reply is its tail", "8 1", func() string { a, t := count("r-00000001"); return fmt.Sprint(a, t) }},
+		{"R2: c5-c8, child and nested child under it; c8 is its tail ended by R3's start", "6 1", func() string { a, t := count("r-00000002"); return fmt.Sprint(a, t) }},
+		{"R3: c9 only, its price is the hand count", "1 0 0.000055", func() string {
+			a, t := count("r-00000003")
+			return fmt.Sprint(a, " ", t, " ", Money(spans["r-00000003"].Rows).Money["USD"][0].FloatString(6))
+		}},
+		{"P only on QA-2 (22 rows); R6's file repeats 20 keys: named, label unmoved", "22 [4 6] true", func() string {
+			a, _ := count("r-00000004")
+			return fmt.Sprint(a, " ", byTicket("QA-2"), " ", strings.Contains(strings.Join(got.Warnings, "|"), "C2: copied history: 20"))
+		}},
+		{"stages of the resumed session by next event", "plan plan build stage open, until 2026-12-19T10:00:15Z", func() string {
+			var st []string
+			for _, r := range spans["r-00000001"].Rows {
+				if r.Agent == "launch" {
+					st = append(st, r.Stage)
+				}
+			}
+			return strings.Join(st, " ")
+		}},
+		{"killed launch is unmeasured with its duration", "launch killed, session not named (12 s)", func() string {
+			for _, u := range got.Unmeasured {
+				if strings.HasPrefix(u.Session, "killed:") {
+					return u.Why
+				}
+			}
+			return "absent"
+		}},
+		{"printed session found once, end unknown", "1 end unknown: no session id", func() string { a, _ := count("r-0000a5a5"); return fmt.Sprint(a, " ", spans["r-0000a5a5"].End) }},
+		{"ended and open spans", "ended 2026-12-19T10:00:20Z open, until 2026-12-19T10:03:02Z", func() string { return spans["r-00000001"].End + " " + spans["r-00000006"].End }},
+		{"(a) request rows + no ticket = by agent = by session = hand count 39", "39 39 39", func() string {
+			n := len(got.Rows())
+			sum := func(m map[string][]Row) (n int) {
+				for _, v := range m {
+					n += len(v)
+				}
+				return
+			}
+			return fmt.Sprint(n, sum(got.By(true)), sum(got.By(false)))
+		}},
+		{"one request recounted by hand: R2 out tokens", "12 []", func() string {
+			sum, unknown := SumTokens(spans["r-00000002"].Rows)
+			return fmt.Sprint(sum["out"], unknown)
+		}},
+	}
+	for _, r := range rows {
+		if g := r.got(); g != r.want {
+			t.Errorf("%s: got %q want %q", r.name, g, r.want)
+		}
+	}
+	// A file grown between two builds: the second build holds each request to its last completed one, the open one `until` later.
+	f := filepath.Join(os.Getenv("HOME"), ".claude", "projects", "p", "C2.jsonl")
+	fh, err := os.OpenFile(f, os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = fh.WriteString(model("n2", "10:03:10", "") + "\n" + `{"type":"assist`); err != nil { // the last line is still being written
+		t.Fatal(err)
+	}
+	if err = fh.Close(); err != nil {
+		t.Fatal(err)
+	}
+	again := Capture(s, rates(t), "")
+	last := again.Spans[len(again.Spans)-1]
+	if len(last.Rows) != 2 || last.End != "open, until 2026-12-19T10:03:10Z" {
+		t.Errorf("grown file: %d rows, %q", len(last.Rows), last.End)
+	}
+}
