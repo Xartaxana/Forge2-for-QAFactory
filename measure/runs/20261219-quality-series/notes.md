@@ -60,3 +60,10 @@ Questions to the person: before 6, 5, 5; after 7, 9, 9; free 3, 3.
 - Not worse than free: holds (free 0/2).
 - Ceiling: holds, after 4.88x free on cost (narrow), 2.25x on wall.
 - The Lead's call (decided by the Lead, until the Architect's word): no revert now. Reason: a one-run difference at n = 3 is inside the noise of this task (estimate, not verified: the earlier control series n7-20..22 was not re-read for its spread); the reads that moved, (d) and (g), moved with their nodes; Q3-Q5, the texts most likely to touch defect finding, are not on the branch. The reading of "not worse than before" at n = 3 goes to the Architect with L-433ROH.
+
+## The Architect's reading (19.12.2026, `forge/specs/reviews/20261219-architect-queue-2.md`, record L-433ROH)
+
+- Q3, Q4, Q5 are dropped, not reworked: w/t-10555LOQ is not merged. Not accepted by their own reads; the one run where (a) and (b) held, sq-8, missed a defect and cost the most (n = 1: estimate, not verified).
+- "Not worse than before" on a k-of-3 count: one run of difference between two arms of three is no verdict of worse; worse is a count below the owner's target (W-586LOQ, 2 of 3) or two runs lower. On that reading the series holds; no revert.
+- The merged state (Q1, Q2, Q6, Q7 without Q3-Q5) was not an arm of its own: it is the `before` arm of the next quality series.
+- "Questions to the person" in the table above are the open questions listed in the final answer: no run asked through `ask` (0 question files in each of the six factory records; `ls <run>/free+factory/test-automation-framework/.light-factory/free/r-*/questions` is absent).
