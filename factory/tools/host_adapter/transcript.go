@@ -181,10 +181,10 @@ func isTotal(kind string) bool { return kind == "cache_write_total" }
 type Request struct {
 	Key, At, Model, Speed string
 	Tokens                map[string]Count // by kindNames
-	Server                map[string]Count // server-tool counts by tool; nil when the record has no such field: unknown, never 0
+	Server                map[string]Count // server-tool counts by tool, or the profile's path with a not-OK count when the field is null or not an object (never 0); nil when the record has no such field: unknown, never 0
 	Tools                 []string         // tool names called in the request's records
 	Incomplete            string           // `incomplete: <field>=<value>` or ""
-	Gaps                  []string         // price gaps the profile or the record leaves: a profile row it does not name, a server_tool_use of another shape (N2b)
+	Gaps                  []string         // price gaps the profile or the record leaves: a profile row it does not name (N2b)
 }
 
 // Read is one file: its requests, the person's message times, each tool call's time, and what it could not read.

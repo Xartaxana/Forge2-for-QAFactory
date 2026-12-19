@@ -363,7 +363,7 @@ func TestProfileRowAbsent(t *testing.T) {
 		{"not_person, person_origin (3)", h, "[] [{ C  person split: not measured: profile names no not_person}]", map[string]any{"not_person": nil, "person_origin": nil}},
 		{"price_neutral [] is the profile's word: no gap (F3)", m, "[] []", map[string]any{"price_neutral": []any{}}},
 		{"not_person gone, person_origin kept: split by that one (F3)", h, "[] []", map[string]any{"not_person": nil}},
-		{"human gone: the split is not known (F2)", h, "[] [{ C  person split: not measured: profile names no human}]", map[string]any{"human": nil}},
+		{"human, content, type, tool gone: all four are named (F2)", h, "[] [{ C  person split: not measured: profile names no type, profile names no human, profile names no content, profile names no tool.result_type}]", map[string]any{"human": nil, "content": nil, "type": nil, "tool": nil}},
 		{"server_tool_use null is present, not absent (F1)", strings.Replace(m, `"usage":{`, `"usage":{"server_tool_use":null,`, 1), "[server tool uses unknown: message.usage.server_tool_use] []", nil},
 		{"server_tool_use a string (5)", strings.Replace(m, `"usage":{`, `"usage":{"server_tool_use":"x",`, 1), "[server tool uses unknown: message.usage.server_tool_use] []", nil},
 	} {
