@@ -229,6 +229,10 @@ func TestTranscript(t *testing.T) {
 		{"task-notification mid-turn is no person", "[t0] 2", reads("", nil, humans, user("t0", ""), rec("a", nil), user("t2", `"origin":{"kind":"task-notification"},`), rec("b", nil))},
 		{"unknown origin kind is no person", "[t0] 0", reads("", nil, humans, user("t0", ""), user("t1", `"origin":{"kind":"later-kind"},`))},
 		{"no origin and origin human are persons", "[t0 t1] 0", reads("", nil, humans, user("t0", ""), user("t1", `"origin":{"kind":"human"},`))},
+		// N2 F3: a call of the profile's spawn tool is listed, so a spawn with no child file can be named.
+		{"spawn tool call is listed", "[tuA]", reads("", nil, func(r Read) string { return fmt.Sprint(r.Spawns) }, rec("a", func(m, msg, u map[string]any) {
+			msg["content"] = []any{map[string]any{"type": "tool_use", "id": "tuA", "name": "Task"}, map[string]any{"type": "tool_use", "id": "tuB", "name": "Read"}}
+		}))},
 		// R3: a null usage is a request whose sums are incomplete, never no request.
 		{"usage null", "1 unknown [incomplete: usage=null]", reads("", nil, func(r Read) string {
 			if len(r.Requests) == 0 {

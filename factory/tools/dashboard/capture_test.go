@@ -121,18 +121,18 @@ func TestCaptureWorld(t *testing.T) {
 		start("10:01:02", "C", "r-00000002", "QA-1", "named"), end("10:01:20", "C", "r-00000002", "e-00000002"),
 		start("10:01:25", "C", "r-00000003", "LOCAL-1", "assigned"), end("10:01:30", "C", "r-00000003", "e-00000003"),
 		refile("10:01:40", "C", "r-00000003", "QA-1"),
-		start("10:02:01", "printed:r-0000a5a5", "r-0000a5a5", "QA-3", "assigned"),
+		start("10:02:01", "printed:r-0000a5a5", "r-0000a5a5", "QA-3", "assigned"), start("10:02:30", "printed:r-0000b6b6", "r-0000b6b6", "QA-3", "assigned"),
 		start("10:03:01", "C2", "r-00000006", "QA-2", "named"),
 	}
 	caller := []string{human("10:00:00"), model("c1", "10:00:01", ""), model("c2", "10:00:04", ""), human("10:00:10"), model("c3", "10:00:11", ""),
 		model("c4", "10:00:21", ""), human("10:01:00"), model("c5", "10:01:01", ""), model("c6", "10:01:03", "tuA"), model("c7", "10:01:10", ""),
-		model("c8", "10:01:21", ""), model("c9", "10:01:26", "")}
+		model("c8", "10:01:21", ""), model("c9", "10:01:26", "tuZ")}
 	files := map[string][]string{
 		"C.jsonl": caller, "C/subagents/agent-a.jsonl": {model("a1", "10:01:05", "tuB")}, "C/subagents/agent-b.jsonl": {model("b1", "10:01:07", "")},
 		"C/subagents/agent-a.meta.json": {`{"toolUseId":"tuA","spawnDepth":1}`}, "C/subagents/agent-b.meta.json": {`{"toolUseId":"tuB","spawnDepth":2}`},
 		"L1x.jsonl":  {model("l1", "10:00:05", ""), model("l2", "10:00:07", ""), model("l3", "10:00:12", ""), model("l4", "10:00:16", "")},
-		"P.jsonl":    append([]string{human("10:00:00"), model("p1", "10:00:05", ""), model("p2", "10:00:12", "")}, bulk("pk", 20)...),
-		"pr.jsonl":   append(append([]string{human("10:02:00")}, start1...), model("pr1", "10:02:02", "")),
+		"P.jsonl":    append([]string{model("p0", "09:59:50", ""), human("10:00:00"), model("p1", "10:00:05", ""), model("p2", "10:00:12", "")}, bulk("pk", 20)...),
+		"pr.jsonl":   append(append(append([]string{human("10:02:00")}, start1...), model("pr1", "10:02:02", "")), call("c2", "factory free start y"), answer("c2", "request r-0000b6b6 started"), model("pr2", "10:02:40", "")),
 		"echo.jsonl": {call("x", "cat notes"), answer("x", "request r-0000a5a5 started")},
 		"C2.jsonl":   append(append([]string{human("10:03:00")}, bulk("pk", 20)...), model("n1", "10:03:02", "")),
 	}
@@ -163,7 +163,7 @@ func TestCaptureWorld(t *testing.T) {
 		name, want string
 		got        func() string
 	}{
-		{"QA-1 holds R1 R2 R3; refile moved R3, nothing copied", "[1 2 3] [] 0", func() string {
+		{"QA-1 holds R1 R2 R3; refile moved R3; P's record before its person is the one no ticket", "[1 2 3] [] 1", func() string {
 			return fmt.Sprint(byTicket("QA-1"), byTicket("LOCAL-1"), len(got.NoTicket))
 		}},
 		{"R1: caller c1-c4, L1 and L2 whole (4 rows), final reply is its tail", "8 1", func() string { a, t := count("r-00000001"); return fmt.Sprint(a, t) }},
@@ -193,9 +193,22 @@ func TestCaptureWorld(t *testing.T) {
 			}
 			return "absent"
 		}},
-		{"printed session found once, end unknown", "1 end unknown: no session id", func() string { a, _ := count("r-0000a5a5"); return fmt.Sprint(a, " ", spans["r-0000a5a5"].End) }},
+		{"two printed starts of one file: one row each, end unknown", "1 1 end unknown: no session id", func() string {
+			a, _ := count("r-0000a5a5")
+			b, _ := count("r-0000b6b6")
+			return fmt.Sprint(a, " ", b, " ", spans["r-0000a5a5"].End)
+		}},
+		{"a spawn with no child file is named", "child: unmeasured: file absent", func() string {
+			for _, u := range got.Unmeasured {
+				if u.Session == "C" {
+					return u.Why
+				}
+			}
+			return "absent"
+		}},
+		{"Best of a stage session rides on Captured", "0.5", func() string { return got.Best["r-00000001"]["L1x"].FloatString(1) }},
 		{"ended and open spans", "ended 2026-12-19T10:00:20Z open, until 2026-12-19T10:03:02Z", func() string { return spans["r-00000001"].End + " " + spans["r-00000006"].End }},
-		{"(a) request rows + no ticket = by agent = by session = hand count 39", "39 39 39", func() string {
+		{"(a) request rows + no ticket = by agent = by session = hand count 41", "41 41 41", func() string {
 			n := len(got.Rows())
 			sum := func(m map[string][]Row) (n int) {
 				for _, v := range m {
@@ -231,5 +244,39 @@ func TestCaptureWorld(t *testing.T) {
 	last := again.Spans[len(again.Spans)-1]
 	if len(last.Rows) != 2 || last.End != "open, until 2026-12-19T10:03:10Z" {
 		t.Errorf("grown file: %d rows, %q", len(last.Rows), last.End)
+	}
+}
+
+// TestCaptureEdges: each row is one input from outside (a journal, a launch, a record) and the one named word the capture gives.
+func TestCaptureEdges(t *testing.T) {
+	noDate := line(map[string]any{"type": "assistant", "requestId": "nd", "message": map[string]any{"model": "m1", "usage": map[string]any{"input_tokens": 1}}})
+	two := []string{stage("10:00:01", "S", "r-00000001", "plan", nil), stage("10:00:02", "S", "r-00000002", "plan", nil)}
+	rows := []struct {
+		name, want string
+		got        func() string
+	}{
+		{"a session of two requests is named", "ambiguous: 2 requests", func() string {
+			return Capture(world(t, two, nil), rates(t), "").Unmeasured[0].Why
+		}},
+		{"a launch with no transcript file", "session not found", func() string {
+			return Capture(world(t, two[:1], nil), rates(t), "").Unmeasured[0].Why
+		}},
+		{"a broken journal line is named by number", "invalid journal lines [2] skipped: their figures are unmeasured", func() string {
+			return Capture(world(t, []string{two[0], "{broken"}, nil), rates(t), "").Warnings[0]
+		}},
+		{"no request journal", "no request journal", func() string {
+			world(t, nil, nil)
+			return Capture(local.Store{Work: t.TempDir(), Package: "../..", Prefix: "LOCAL"}, rates(t), "").Warnings[0]
+		}},
+		{"a request with no date is unmeasured, not the newest tariff", "[unmeasured: no date]", func() string {
+			j := []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}
+			c := Capture(world(t, j, map[string][]string{"C.jsonl": {noDate}}), rates(t), "")
+			return fmt.Sprint(Money(c.Rows()).Why)
+		}},
+	}
+	for _, r := range rows {
+		if g := r.got(); g != r.want {
+			t.Errorf("%s: got %q want %q", r.name, g, r.want)
+		}
 	}
 }

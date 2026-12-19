@@ -504,12 +504,13 @@ type Account struct {
 	Stages    []Stage                        // stage_session events
 	Best      map[string]map[string]*big.Rat // request -> session -> best cost; nil value: no known cost
 	Unmatched []Mark                         // path_end naming no started request (`none`, `unknown: no session id`)
+	Ends      map[string]time.Time           // request -> the time of its first path_end, as `ended` reads one
 	Invalid   []int                          // line numbers skipped
 }
 
 // Accounting reads the journal once on its own projection; an invalid line is named by number, never printed.
 func Accounting(s local.Store) (Account, error) {
-	a := Account{Best: map[string]map[string]*big.Rat{}}
+	a := Account{Best: map[string]map[string]*big.Rat{}, Ends: map[string]time.Time{}}
 	events, absent, err := readReport(s, func(n int) { a.Invalid = append(a.Invalid, n) })
 	if err != nil {
 		return Account{}, err
@@ -526,6 +527,8 @@ func Accounting(s local.Store) (Account, error) {
 			a.Marks = append(a.Marks, m)
 			if h.requests[e.Request] == nil {
 				a.Unmatched = append(a.Unmatched, m)
+			} else if _, ok := a.Ends[e.Request]; !ok {
+				a.Ends[e.Request] = e.At
 			}
 		case "stage_session":
 			a.Stages = append(a.Stages, Stage{e.Request, e.Stage, e.Session, e.Cost, e.At, e.Duration, e.Tokens})
