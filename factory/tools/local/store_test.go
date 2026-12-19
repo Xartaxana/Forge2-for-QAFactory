@@ -218,16 +218,19 @@ func TestRedactText(t *testing.T) {
 // expected from: re-review t-10608LOQ Seam notes (N1c): the secret table judges the model view, not the raw bytes.
 func TestCheckJudgesModelView(t *testing.T) {
 	s := Store{Redact: func(v string) string {
-		return regexp.MustCompile(`(?m)^Authorization: Bearer \S+|AKIA[0-9A-Z]{16}`).ReplaceAllString(v, "<secret>")
+		return regexp.MustCompile(`(?m)^Authorization: Bearer \S+|AKIA[0-9A-Z]{16}|(?i)\bbearer[\t ]+\S{20,}`).ReplaceAllString(v, "<secret>")
 	}}
 	key := "AKIA" + strings.Repeat("Q", 8) + "\u200e" + strings.Repeat("Q", 8)
-	for name, v := range map[string]string{"split key": key, "LF": "x\nAuthorization: Bearer abcdef0123456789XYZ", "CR": "x\rAuthorization: Bearer abcdef0123456789XYZ",
+	for name, v := range map[string]string{"split key": key, "LRM before bearer": "x\u200ebearer abcdefghijklmnopqrstuvwxyz0123", "RLI before bearer": "x\u2066bearer abcdefghijklmnopqrstuvwxyz0123",
+		"ZWSP key": "AKIAQQQQQQQQ\u200bQQQQQQQQ", "WJ key": "AKIAQQQQQQQQ\u2060QQQQQQQQ", "BOM key": "AKIAQQQQQQQQ\ufeffQQQQQQQQ", "SHY key": "AKIAQQQQQQQQ\u00adQQQQQQQQ", "CR": "x\rAuthorization: Bearer abcdef0123456789XYZ",
 		"LS": "x\u2028Authorization: Bearer abcdef0123456789XYZ", "VT": "x\vAuthorization: Bearer abcdef0123456789XYZ"} {
 		if s.Check(v) == nil {
 			t.Errorf("%s accepted", name)
 		}
 	}
-	if err := s.Check("left\u200eright and \u2067text"); err != nil {
-		t.Errorf("an innocent LRM refused: %v", err)
+	for _, ok := range []string{"left\u200eright and \u2067text", "\u0e2a\u0e27\u0e31\u0e2a\u0e14\u0e35\u200b\u0e04\u0e23\u0e31\u0e1a"} {
+		if err := s.Check(ok); err != nil {
+			t.Errorf("an innocent text refused: %q: %v", ok, err)
+		}
 	}
 }

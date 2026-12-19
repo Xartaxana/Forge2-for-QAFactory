@@ -47,7 +47,14 @@ func installPackage(root string, args []string, out io.Writer) int {
 	if local.InLaunch() {
 		return report(errLaunched, nil)
 	}
-	return report(install.Run(root, versionLine(), args, out), nil)
+	// The report may echo a stored key (CheckWork's refusal): redact it with the package table when one can be read (N6e).
+	var redact func(string) string
+	if abs, err := filepath.Abs(root); err == nil {
+		if load, err := secretrows.Load(abs); err == nil {
+			redact = load
+		}
+	}
+	return report(install.Run(root, versionLine(), args, out), redact)
 }
 
 // The operator supplies both references in a clean session outside the project.

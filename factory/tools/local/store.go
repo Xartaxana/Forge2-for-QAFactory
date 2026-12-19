@@ -36,13 +36,27 @@ func (s Store) Check(value string) error {
 	if !utf8.ValidString(value) || strings.ContainsRune(value, 0) {
 		return errors.New("expected UTF-8 text without NUL")
 	}
-	// The table runs on the model view: a key split by U+200E, or an Authorization line after CR, LS or VT, is a
-	// secret to the model that reads the stored text (re-review t-10608LOQ, N1c). Compared with the view itself,
-	// so an innocent U+200E, which the view drops, is not refused.
-	if v := ModelView(value); s.RedactText(v) != v {
-		return errors.New("secret detected: mask the value before recording it")
+	// The table runs on the raw text AND on the model view: a key split by U+200E is one key to the model, yet dropping
+	// that character can also remove a match the raw text had (`\bbearer` after it), so neither form alone is enough
+	// (review t-10622LOQ, finding 1). The third form also drops the zero-width splitters, for this judgment only (N1d).
+	// An innocent U+200E is in no match on any form, so it is not refused.
+	v := ModelView(value)
+	for _, form := range [...]string{value, v, strings.Map(dropZeroWidth, v)} {
+		if s.RedactText(form) != form {
+			return errors.New("secret detected: mask the value before recording it")
+		}
 	}
 	return nil
+}
+
+// dropZeroWidth drops the characters a model reads through as nothing: U+00AD, U+200B, U+2060, U+FEFF. Used by Check
+// only; shown text keeps them (Thai and Khmer word breaks use U+200B).
+func dropZeroWidth(r rune) rune {
+	switch r {
+	case 0xAD, 0x200B, 0x2060, 0xFEFF:
+		return -1
+	}
+	return r
 }
 
 // lineEnds are the breaks other than "\n" that a reader may take for a line end (CommonMark: a lone CR; U+0085, U+2028,

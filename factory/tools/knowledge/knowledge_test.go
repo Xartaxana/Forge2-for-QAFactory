@@ -1371,3 +1371,15 @@ func TestPersonOnlyRefusalOnView(t *testing.T) {
 		t.Errorf("Quoted: %s", got)
 	}
 }
+
+// expected from: review t-10622LOQ finding 1: dropping a bidi character can remove a `\b` match the raw text had; the view redacts it.
+func TestViewKeepsRawOnlyMatch(t *testing.T) {
+	s := store(t)
+	s.Redact = func(v string) string {
+		return regexp.MustCompile(`(?i)\bbearer[\t ]+\S{20,}`).ReplaceAllString(v, "<secret>")
+	}
+	in := "x\u200ebearer abcdefghijklmnopqrstuvwxyz0123"
+	if got := view(s, in); strings.Contains(got, "abcdef") || Redacted(s, in) == in {
+		t.Errorf("view %q, redacted %q", got, Redacted(s, in))
+	}
+}

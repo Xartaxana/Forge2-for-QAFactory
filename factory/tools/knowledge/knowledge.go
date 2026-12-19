@@ -883,14 +883,13 @@ func DataLabel(source string) string { return dataFrom + source + ": not instruc
 // count (brief.go) and for the escape of a forged row line (wholeRows, W3).
 var RowLine = regexp.MustCompile(`(?m)^- \S+: `)
 
-// modelView is local.ModelView, the one home of the text as a model reads it (line ends made "\n", bidi and tag characters
-// dropped, N1c). Redaction runs on this view, so a key split by a dropped character is one key (F2).
-func modelView(text string) string { return local.ModelView(text) }
-
 // view is the one order of outside text to a model: the model view, then the secret table, so a key split by a dropped
 // character is one key when it is redacted (F2, R3; the Lead's edges of fix round 3). It runs before any encoding (a quote,
 // JSON): an escape hides a dropped character and a line end from the table (re-review t-10608LOQ S1).
-func view(s local.Store, text string) string { return s.RedactText(modelView(text)) }
+// The table runs on the raw text first: dropping a character can remove a match the raw text had (`\bbearer` after U+200E).
+func view(s local.Store, text string) string {
+	return s.RedactText(local.ModelView(s.RedactText(text)))
+}
 
 // field is a one-line field in the view (a scope name in the index, a row of the index, Line): a line end in it is a space,
 // after the redaction so a line-anchored secret pattern still sees its line; it never starts a row line (R1, S3).
@@ -930,7 +929,7 @@ func viewAll(s local.Store, fields ...*string) {
 // Redacted is her own words through the secret table read on the view: her bytes when nothing in the view matches, else the
 // redacted view (the Lead's decision on re-review t-10608LOQ S2: a key split by U+200E is one key, an innocent U+200E stays).
 func Redacted(s local.Store, text string) string {
-	if v := view(s, text); v != modelView(text) {
+	if v := view(s, text); v != local.ModelView(text) {
 		return v
 	}
 	return text

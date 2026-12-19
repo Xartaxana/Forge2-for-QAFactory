@@ -433,3 +433,20 @@ func TestHerAnswerReadsThroughTheBinary(t *testing.T) {
 		t.Fatalf("no answer file: %s", got)
 	}
 }
+
+// expected from: review t-10622LOQ N6e: the install report prints a stored key through the package table, never whole.
+func TestInstallReportRedactsStoredKey(t *testing.T) {
+	project, pkg := installed(t)
+	key := "secret_patterns.AKIA" + strings.Repeat("Q", 8) + "\u200e" + strings.Repeat("Q", 8)
+	row := `{"kind":"set","seq":1,"key":"` + key + `","value":"x","source":"found:x","by":"session"}`
+	testpkg.Must(t, os.WriteFile(filepath.Join(project, ".light-factory", "knowledge.yaml"), []byte(`{"version":1,"events":[`+row+`]}`), 0o600))
+	var b bytes.Buffer
+	stderr = &b
+	t.Cleanup(func() { stderr = os.Stderr })
+	if code := run(pkg, []string{"install", "--project", project, "--trust-sha256", os.Getenv("FACTORY_TRUST_SHA256")}, io.Discard); code != 1 {
+		t.Fatalf("exit %d: %s", code, b.String())
+	}
+	if got := b.String(); !strings.Contains(got, "knowledge") || strings.Contains(got, "AKIAQQQQ") {
+		t.Errorf("report: %s", got)
+	}
+}
