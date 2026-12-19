@@ -516,7 +516,7 @@ def prepared_owns(task, entries):
 
 def cut_point(root, task):
     """(sha, why) L-445PGG: the commit w/<task> was cut from, read from the branch's own reflog: its oldest entry only when that is
-    the creation (`branch: Created from <ref>`, <ref> not the branch's own tip on a remote) and the branch still contains it; else
+    the creation (`branch: Created from <ref>`, <ref> neither naming nor sitting on the branch's own remote tip) and the branch still contains it; else
     (None, why) in one line. The spec's first form took the HEAD of the issuing checkout, which is not where a fix round is cut from
     (critic t-10493LOQ F1); taking the oldest line whatever it said turned a pruned creation entry, one git skips for a missing
     object, or a branch made from origin/w/<task> into a silent `no changed path` (re-review t-10501LOQ N1)."""
@@ -527,8 +527,14 @@ def cut_point(root, task):
     sha, _, subject = (out.splitlines() or [""])[-1].partition("\t")
     if not subject.startswith("branch: Created from "):
         return None, "no creation entry in the reflog of w/%s" % task
-    if subject.endswith("/w/" + task):
-        return None, "w/%s was created from its own tip %s, not cut" % (task, subject[len("branch: Created from "):])
+    # Re-review t-10512LOQ F1: `Created from HEAD` or `<sha>` on the own tip names no ref, so the sha is compared with the tip too;
+    # equality only, no ancestry: a round 1 cut from the same piece would be sent to origin/main. A missing remote ref matches nothing.
+    own = subject[len("branch: Created from "):]
+    if not own.endswith("/w/" + task):
+        tip = "refs/remotes/origin/w/" + task
+        own = tip if sha == (git_rc(root, ["rev-parse", "--verify", "-q", tip], ok=(0, 1))[1] or "").strip() else None
+    if own:
+        return None, "w/%s was created from its own tip %s, not cut" % (task, own)
     rc, _, why = git_rc(root, ["merge-base", "--is-ancestor", sha, ref], ok=(0, 1))
     if rc is None:
         return None, "cannot say: %s" % ((why.splitlines() or ["git failed"])[0])

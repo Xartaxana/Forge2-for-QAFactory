@@ -55,7 +55,7 @@ def test_fix_round_cut_from_a_piece_branch_lists_none_of_the_piece(tmp_path):
     assert "piece.py" not in journal.mechanism_line(root, "t-1")
 
 
-NOT_CUT = "no creation entry in the reflog of w/t-1"
+NOT_CUT, OWN_TIP = "no creation entry in the reflog of w/t-1", "w/t-1 was created from its own tip refs/remotes/origin/w/t-1, not cut"
 
 
 # expected from: brief t-10486LOQ r3 edge N1 (the cut point only from a `branch: Created from` entry, else origin/main naming why)
@@ -63,14 +63,16 @@ NOT_CUT = "no creation entry in the reflog of w/t-1"
     ("expired", NOT_CUT),  # the whole reflog is gone
     ("pruned", NOT_CUT),  # W7: the creation line is gone, `commit: fix.py` stays
     ("skipped", NOT_CUT),  # W8: the creation line names a missing object; git skips it with exit 0
-    ("own tip", "w/t-1 was created from its own tip refs/remotes/origin/w/t-1, not cut")])  # W5: a fetched task branch
+    ("own tip", OWN_TIP),  # W5: a fetched task branch
+    ("own tip via HEAD", OWN_TIP)])  # re-review t-10512LOQ F1: `Created from HEAD`, the detached HEAD on the own tip; brief r4 edge F1
 def test_no_cut_in_the_reflog_falls_back_to_origin_main_in_one_line(tmp_path, shape, why):
     import journal
     root, _, git = cut_repo(tmp_path)
     log = os.path.join(root, ".git", "logs", "refs", "heads", "w", "t-1")
     first, *rest = open(log).read().splitlines(True)
-    if shape == "own tip":
-        for args in (("update-ref", "refs/remotes/origin/w/t-1", "w/t-1"), ("checkout", "-q", "--detach"), ("branch", "-D", "w/t-1"), ("branch", "w/t-1", "refs/remotes/origin/w/t-1")):
+    if shape.startswith("own tip"):
+        for args in (("update-ref", "refs/remotes/origin/w/t-1", "w/t-1"), ("checkout", "-q", "--detach"), ("branch", "-D", "w/t-1"),
+                     ("checkout", "-q", "-b", "w/t-1") if "HEAD" in shape else ("branch", "w/t-1", "refs/remotes/origin/w/t-1")):
             git(*args)
     else:
         open(log, "w").write({"expired": "", "pruned": "", "skipped": first.replace(first.split()[1], "1" * 40)}[shape] + "".join(rest) * (shape != "expired"))
