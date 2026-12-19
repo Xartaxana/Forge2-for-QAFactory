@@ -32,6 +32,11 @@ def flat(exc):
     return " ".join(detail(exc).split())
 
 
+def shown(path):
+    # A typed path with a newline split the one-line refusal (t-10600LOQ rereview G1); escaped, never flattened, so it still names the path.
+    return "".join(c if c.isprintable() else repr(c)[1:-1] for c in str(path))
+
+
 def source_hash():
     paths = [ROOT / "factory/go.mod", CONFIG]
     paths += [p for p in (ROOT / "factory").rglob("*.go") if not p.name.endswith("_test.go")]
@@ -67,13 +72,18 @@ def parse_digest(text):
     return lines[0].strip()
 
 
+def host_name(part):
+    # Win32 folds case and drops a trailing dot or space: 'Bin', 'bin.' name factory/bin there; '.' and '..' fold to '' (rereview F4, G3).
+    return part.lower().rstrip(". ")
+
+
 def package_parts(cfg):
     parts, why = cfg.get("package"), None
     if not isinstance(parts, list) or not parts:
         why = "is missing, not a list or empty"
-    elif any(not isinstance(p, str) or p.lower() in ("", ".", "..", ".git", "bin") or "/" in p or chr(92) in p for p in parts):
+    elif any(not isinstance(p, str) or host_name(p) in ("", ".git", "bin") or "/" in p or chr(92) in p for p in parts):
         why = "holds a bad entry (a part is one name under factory/, never bin)"
-    elif len(set(parts)) != len(parts):
+    elif len({host_name(p) for p in parts}) != len(parts):
         why = "holds a duplicate"
     if why:
         raise PackageRefused(2, "forge/factory-build.json package " + why + "; door: fix key package in forge/factory-build.json")
@@ -235,14 +245,14 @@ def copy_parts(parts, stage):
     for part in parts:
         src = ROOT / "factory" / part
         if not os.path.lexists(src):
-            raise PackageRefused(1, "factory/" + part + " is missing; door: restore it or drop its row from forge/factory-build.json package")
+            raise PackageRefused(1, "factory/" + shown(part) + " is missing; door: restore it or drop its row from forge/factory-build.json package")
         try:
             if src.is_dir() and not src.is_symlink():
                 shutil.copytree(src, stage / part, symlinks=True)
             else:
                 shutil.copy2(src, stage / part, follow_symlinks=False)
         except OSError as exc:  # shutil.Error (a FIFO, an unreadable file) is an OSError
-            raise PackageRefused(1, "cannot copy factory/" + part + ": " + str(exc)[:300] + "; door: remove or repair the path named") from exc
+            raise PackageRefused(1, "cannot copy factory/" + shown(part) + ": " + str(exc)[:300] + "; door: remove or repair the path named") from exc
 
 
 def package(cfg, out):
@@ -251,12 +261,12 @@ def package(cfg, out):
     out = Path(os.path.abspath(out))
     root = ROOT.resolve()
     if os.path.lexists(out):
-        raise PackageRefused(1, str(out) + " exists; door: name a folder that does not exist")
+        raise PackageRefused(1, shown(out) + " exists; door: name a folder that does not exist")
     if not out.parent.is_dir():
-        raise PackageRefused(1, str(out.parent) + " is not a folder; door: create " + str(out.parent))
+        raise PackageRefused(1, shown(out.parent) + " is not a folder; door: create " + shown(out.parent))
     here = Path(os.path.realpath(out.parent))
     if here == root or root in here.parents:
-        raise PackageRefused(1, str(out) + " is inside " + str(root) + "; door: name a folder outside " + str(root))
+        raise PackageRefused(1, shown(out) + " is inside " + shown(root) + "; door: name a folder outside " + shown(root))
     try:
         toolchain()
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
@@ -267,7 +277,7 @@ def package(cfg, out):
     try:
         stage = Path(tempfile.mkdtemp(prefix="." + out.name + ".incoming-", dir=out.parent))
     except OSError as exc:
-        raise PackageRefused(1, "cannot create a folder in " + str(out.parent) + ": " + str(exc) + "; door: name a writable folder") from exc
+        raise PackageRefused(1, "cannot create a folder in " + shown(out.parent) + ": " + str(exc) + "; door: name a writable folder") from exc
     try:
         copy_parts(parts, stage)
         if build_all("build", cfg, source_hash(), {}, bins=stage / "bin", say=lambda line: print(line, file=sys.stderr, flush=True)):
@@ -275,13 +285,15 @@ def package(cfg, out):
         try:
             digest = parse_digest(run([str(stage / "bin" / filename(row)), "install", "--digest"], cwd=stage, env=factory_env()).stdout.decode())
         except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+            # Two Go texts matched here (rereview G6): the door cut is factory/tools/local/refusal.go PackageDefect, the link test
+            # factory/tools/install/tree.go node; a rewording there drops to the generic door, still one door and exit 1.
             text = flat(exc).split("; install another approved release")[0][:300]  # install's own door is a person's, not the assembler user's
             door = "replace the link in factory/<part> by a file" if "symbolic links and special files are refused" in text else "fix what install names, then rerun"
             raise PackageRefused(1, text + "; door: " + door) from exc
         try:
             os.rename(stage, out)
         except OSError as exc:
-            raise PackageRefused(1, "cannot move the package to " + str(out) + ": " + str(exc) + "; door: name a folder that does not exist") from exc
+            raise PackageRefused(1, "cannot move the package to " + shown(out) + ": " + str(exc) + "; door: name a folder that does not exist") from exc
         return digest
     finally:
         shutil.rmtree(stage, ignore_errors=True)

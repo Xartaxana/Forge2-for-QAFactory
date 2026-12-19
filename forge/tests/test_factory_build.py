@@ -40,7 +40,7 @@ elif args[0] == "build":
     ok = '[ -f START.md ] && [ -z "$FACTORY_STORY$FIXTURE_DIGEST_FAIL" ] && [ -z "$(find . -type l)" ]'
     link = "package unreadable: craft/link: symbolic links and special files are refused; install another approved release (x)"
     binary.write_text('#!/bin/sh\nif [ "$1" = install ]; then\n  [ -z "$FIXTURE_DIGEST_JUNK" ] || { echo not-a-digest; exit 0; }\n'
-                      '  [ -z "$(find . -type l)" ] || { echo "' + link + '" >&2; exit 1; }\n  ' + ok + ' && echo ' + "a" * 64 + ' && exit 0\n  exit 3\nfi\n'
+                      '  [ -z "$(find . -type l)" ] || { echo install: >&2; echo "' + link + '" >&2; exit 1; }\n  ' + ok + ' && echo ' + "a" * 64 + ' && exit 0\n  exit 3\nfi\n'
                       "echo factory source " + digest + "\n")
     binary.chmod(0o755)
 else:
@@ -230,7 +230,8 @@ class BuildStory(unittest.TestCase):
         self.assertEqual(self.files(out), [".gitattributes", "START.md", "bin/linux-amd64/factory", "craft/a.md", "craft/b.md", "data/x.yaml"])
         self.assertFalse((self.root / "factory/bin").exists())
         (self.root / "factory/craft/a.md").unlink()
-        self.assertEqual((self.call(["package", os.path.relpath(second / "pkg2")]).returncode, (second / "pkg2/craft/a.md").exists()), (0, False))
+        relative = self.call(["package", os.path.relpath(second / "pkg2")]).returncode
+        self.assertEqual((relative, (second / "pkg2/craft/a.md").exists(), (second / "pkg2/START.md").is_file()), (0, False, True))
         again = self.call(["package", str(out)])
         self.assertEqual((again.returncode, "exists" in again.err), (1, True))
         self.assertEqual((out / "START.md").read_text(), "START.md")
@@ -239,7 +240,7 @@ class BuildStory(unittest.TestCase):
         # Expected from the draft section 3: every refusal leaves no folder and names its door; exit 2 uses the `cannot build here` form.
         second = self.second()
         (second / "file").write_text("")
-        bad = [None, [], ["bin"], ["."], [".."], [".git"], ["../x"], ["a/b"], ["a\\b"], ["data", "data"], "data", ["Bin"], [".GIT"]]
+        bad = [None, [], ["bin"], ["."], [".."], [".git"], ["../x"], ["a/b"], ["a\\b"], ["data", "data"], "data", ["Bin"], [".GIT"], ["bin."], ["bin "]]
         fifo = [({}, lambda: os.mkfifo(self.root / "factory/data/f"), {}, 1, "data/f")] if hasattr(os, "mkfifo") else []
         rows = [({}, lambda: shutil.rmtree(self.root / "factory/data"), {}, 1, "factory/data"),
                 ({}, lambda: os.symlink("a.md", self.root / "factory/craft/link"), {}, 1, "replace the link in factory/<part> by a file"),
@@ -248,10 +249,11 @@ class BuildStory(unittest.TestCase):
                 ({}, None, {"FIXTURE_DIGEST_JUNK": "1"}, 1, "expected one 64-digit hex digest"),
                 ({}, None, {"FIXTURE_GO_FAIL": "1"}, 2, "go: a go: b"),
                 ({"targets": [WIN]}, None, {}, 2, "no row"),
-                ({}, None, {"FIXTURE_GO_VERSION": "go1.27.0"}, 2, "toolchain of factory/go.mod")] + fifo
+                ({}, None, {"FIXTURE_GO_VERSION": "go1.27.0"}, 2, "toolchain of factory/go.mod"),
+                ({"package": ["data", "Data"]}, None, {}, 2, "holds a duplicate")] + fifo
         rows += [({"package": value}, None, {}, 2, "fix key package") for value in bad]
-        outs = ["{s}/pkg"] * len(rows) + ["{r}/inside", "{s}/none/pkg", "{s}/file/pkg"]
-        rows += [({}, None, {}, 1, "name a folder outside"), ({}, None, {}, 1, "create"), ({}, None, {}, 1, "create")]
+        outs = ["{s}/pkg"] * len(rows) + ["{r}/inside", "{s}/none/pkg", "{s}/file/pkg", "{s}/n\nl/pkg"]
+        rows += [({}, None, {}, 1, "name a folder outside"), ({}, None, {}, 1, "create"), ({}, None, {}, 1, "create"), ({}, None, {}, 1, "n\\nl is not a folder")]
         for (keys, prepare, env, code, text), out in zip(rows, outs):
             with self.subTest(text=text, keys=keys, out=out):
                 self.tearDown()
@@ -262,7 +264,8 @@ class BuildStory(unittest.TestCase):
                 result = self.call(["package", str(out)], dict(self.env, **env))
                 self.assertEqual(result.returncode, code, result.err)
                 self.assertTrue(result.err.splitlines()[-1].startswith("refused: " if code == 1 else "cannot build here: "), result.err)
-                self.assertTrue(text in result.err and "door: " in result.err and result.err.count("door: ") == 1, result.err)
+                # install's own door is cut at the install-failure site (rereview G2): never a second door.
+                self.assertTrue(text in result.err and result.err.count("door: ") == 1 and "another approved release" not in result.err, result.err)
                 self.assertFalse(out.exists())
                 self.assertEqual(list(out.parent.glob(".*.incoming-*")), [])
         with mock.patch("tempfile.mkdtemp", side_effect=PermissionError("denied")):
