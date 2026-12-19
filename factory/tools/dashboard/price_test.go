@@ -7,16 +7,17 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
 
 type priceCase struct {
-	Kind, Name, Model, Speed string
-	Tokens                   Tokens
-	Requests                 []Request
-	List, Project            []json.RawMessage
-	Expect                   struct {
+	Kind, Name, Model, Speed, At string
+	Tokens                       Tokens
+	Requests                     []Request
+	Extra, Project               []json.RawMessage
+	Expect                       struct {
 		Bucket, Currency, Date, Unmeasured string
 		Price                              float64
 		Money                              map[string][2]float64
@@ -49,10 +50,7 @@ func TestPriceCases(t *testing.T) {
 		t.Fatal("cases unreadable", err)
 	}
 	for _, c := range doc.Cases {
-		list := doc.List
-		if c.List != nil {
-			list = c.List
-		}
+		list := append(slices.Clone(doc.List), c.Extra...)
 		corr := filepath.Join(t.TempDir(), "none")
 		if c.Project != nil {
 			corr = write(t, "rates.yaml", c.Project)
@@ -72,7 +70,7 @@ func TestPriceCases(t *testing.T) {
 func checkBucket(t *testing.T, c priceCase, rates []Rate) {
 	prompt := c.Tokens["in"] + c.Tokens["cache_read"] + c.Tokens["cache_write"] + c.Tokens["cache_write_1h"]
 	key := Bucket(rates, c.Model, c.Speed, prompt)
-	res := Compute(rates, key, c.Tokens, "")
+	res := Compute(rates, key, c.Tokens, c.At)
 	var price float64
 	if res.Price != nil {
 		price, _ = res.Price.Float64()
@@ -101,23 +99,43 @@ func checkSum(t *testing.T, c priceCase, rates []Rate) {
 	}
 }
 
-// Edges: no list -> unmeasured with the reason (tokens stay shown by the caller); an unreadable correction is named and the list stays alone.
+// Edges: no list -> unmeasured with the reason, never a path (N4 shows it to a person); an unreadable correction is named and the list stays alone;
+// the reader is the factory's strict one (a repeated key, trailing text, a null prompt_over refused as measure/tools/price.py does).
 func TestLoadEdges(t *testing.T) {
 	dir := t.TempDir()
-	if l := Load(filepath.Join(dir, "absent.yaml"), ""); !strings.HasPrefix(l.Why, "no rate list") || l.Rates != nil {
+	if l := Load(filepath.Join(dir, "absent.yaml"), ""); !strings.HasPrefix(l.Why, "no rate list") || strings.Contains(l.Why, dir) || l.Rates != nil {
 		t.Errorf("absent list: %+v", l)
 	}
-	list := filepath.Join(dir, "list.json")
 	row := `{"model":"m","in":1,"out":2,"cache_read":0,"cache_write":1,"currency":"USD","tariff_date":"2026-12-01"}`
-	for name, body := range map[string]string{"list.json": `{"rows":[` + row + `]}`, "bad.yaml": "- {not json}\n", "date.yaml": "- " + strings.Replace(row, "2026-12-01", "2026-6-1", 1) + "\n"} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+	list := filepath.Join(dir, "list.json")
+	files := map[string]string{
+		list:                           `{"rows":[` + row + `]}`,
+		filepath.Join(dir, "bad"):      "- {not json}\n",
+		filepath.Join(dir, "date"):     "- " + strings.Replace(row, "2026-12-01", "2026-6-1", 1) + "\n",
+		filepath.Join(dir, "dup"):      "- " + strings.Replace(row, `"in":1`, `"in":1,"in":100`, 1) + "\n",
+		filepath.Join(dir, "null"):     "- " + strings.Replace(row, `"in":1`, `"prompt_over":null`, 1) + "\n",
+		filepath.Join(dir, "zero"):     "- " + strings.Replace(row, `"in":1`, `"prompt_over":0`, 1) + "\n",
+		filepath.Join(dir, "trailing"): "- " + row + " garbage\n",
+	}
+	for name, body := range files {
+		if err := os.WriteFile(name, []byte(body), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
-	for _, bad := range []string{"bad.yaml", "date.yaml"} {
+	for _, bad := range []string{"bad", "date", "dup", "null", "zero", "trailing"} {
 		l := Load(list, filepath.Join(dir, bad))
 		if len(l.Rates) != 1 || len(l.Notes) != 1 || !strings.Contains(l.Notes[0], "the list alone") {
 			t.Errorf("%s: %+v", bad, l)
 		}
+	}
+	trail := filepath.Join(dir, "dup.json")
+	if err := os.WriteFile(trail, []byte(strings.Replace(files[list], `"in":1`, `"in":1,"in":100`, 1)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if l := Load(trail, ""); !strings.HasPrefix(l.Why, "no rate list") {
+		t.Errorf("repeated key in the list: %+v", l)
+	}
+	if l := Load(list, ""); l.Why != "" && !strings.Contains(l.Why, "no rate list") {
+		t.Errorf("list alone: %+v", l)
 	}
 }

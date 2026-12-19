@@ -8,13 +8,16 @@ import (
 	"cmp"
 	"encoding/json"
 	"errors"
+	"factory/tools/local"
 	"fmt"
 	"io/fs"
 	"maps"
 	"math/big"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -63,45 +66,43 @@ func rowID(model, speed string, over int64) string {
 
 func (r Rate) key() string { return rowID(r.Model, r.Speed, r.PromptOver) }
 
-// rowJSON is one rate row as written (measure/rates.yaml form); numbers stay raw text so a rate is exact.
+// rowJSON is one rate row as written (measure/rates.yaml form); Raw keeps every value as text so a rate is exact.
 type rowJSON struct {
-	Model      string                     `json:"model"`
-	Currency   string                     `json:"currency"`
-	TariffDate string                     `json:"tariff_date"`
-	Speed      string                     `json:"speed"`
-	PromptOver *int64                     `json:"prompt_over"`
-	Rates      map[string]json.RawMessage `json:"-"`
+	Model, Currency, Speed string
+	TariffDate             string                     `json:"tariff_date"`
+	Raw                    map[string]json.RawMessage `json:"-"`
 }
 
 func (j *rowJSON) UnmarshalJSON(b []byte) error {
 	type plain rowJSON
-	if err := decode(b, (*plain)(j)); err != nil {
+	if err := json.Unmarshal(b, (*plain)(j)); err != nil {
 		return err
 	}
-	return decode(b, &j.Rates)
+	return json.Unmarshal(b, &j.Raw)
 }
 
 // rate checks every field a reader uses (price.py row_why) and returns the row.
 func (j rowJSON) rate() (Rate, error) {
 	r := Rate{Model: j.Model, Currency: j.Currency, TariffDate: j.TariffDate, Speed: cmp.Or(j.Speed, "standard"), Per: map[string]*big.Rat{}}
-	switch {
-	case j.Model == "" || j.Currency == "":
+	if j.Model == "" || j.Currency == "" {
 		return r, errors.New("rate row lacks model or currency")
-	case !validDay(j.TariffDate):
-		return r, fmt.Errorf("tariff_date %q is not a date YYYY-MM-DD", j.TariffDate)
-	case j.PromptOver != nil && *j.PromptOver <= 0:
-		return r, fmt.Errorf("prompt_over %d is not a positive integer", *j.PromptOver)
 	}
-	if j.PromptOver != nil {
-		r.PromptOver = *j.PromptOver
+	if !validDay(j.TariffDate) {
+		return r, fmt.Errorf("tariff_date %q is not a date YYYY-MM-DD", j.TariffDate)
+	}
+	if raw, ok := j.Raw["prompt_over"]; ok { // present and null is refused too (price.py positive)
+		n, err := strconv.ParseInt(string(raw), 10, 64)
+		if err != nil || n <= 0 {
+			return r, fmt.Errorf("prompt_over %s is not a positive integer", raw)
+		}
+		r.PromptOver = n
 	}
 	for _, k := range kinds {
-		if n, ok := j.Rates[k]; ok {
-			rat, good := new(big.Rat).SetString(string(n))
-			if !good || !numberMask.MatchString(string(n)) {
+		if n, ok := j.Raw[k]; ok {
+			if !numberMask.Match(n) {
 				return r, fmt.Errorf("rate %s %s is not digits with optional .digits, at most 12 each side", k, n)
 			}
-			r.Per[k] = rat
+			r.Per[k], _ = new(big.Rat).SetString(string(n))
 		}
 	}
 	return r, nil
@@ -113,7 +114,7 @@ func ParseRates(data []byte) ([]Rate, error) {
 	var err error
 	if t := bytes.TrimSpace(data); bytes.HasPrefix(t, []byte("{")) {
 		var doc struct{ Rows []rowJSON }
-		err = decode(t, &doc)
+		err = local.DecodeJSON(t, &doc)
 		rows = doc.Rows
 	} else {
 		rows, err = lineRows(data)
@@ -135,18 +136,12 @@ func lineRows(data []byte) ([]rowJSON, error) {
 			continue
 		}
 		var j rowJSON
-		if err := decode([]byte(strings.TrimPrefix(line, "-")), &j); err != nil {
+		if err := local.DecodeJSON([]byte(strings.TrimPrefix(line, "-")), &j); err != nil {
 			return nil, fmt.Errorf("line %d: not a rate row (%w)", n+1, err)
 		}
 		rows = append(rows, j)
 	}
 	return rows, nil
-}
-
-func decode(b []byte, into any) error {
-	d := json.NewDecoder(bytes.NewReader(b))
-	d.UseNumber()
-	return d.Decode(into)
 }
 
 // Loaded is the rate rows a page prices with: Why set means no list (`unmeasured: no rate list`, tokens still shown); Notes name a correction that could not be read.
@@ -156,21 +151,41 @@ type Loaded struct {
 	Notes []string
 }
 
+// readRegular reads one file through the factory's confined reader; absent is (nil, false, nil). An error loses its path: a page shows it to a person (RULES Delivery and reporting).
+func readRegular(path string) (data []byte, found bool, err error) {
+	root, err := os.OpenRoot(filepath.Dir(path))
+	if err == nil {
+		defer root.Close()
+		data, found, err = local.RegularFile(root, filepath.Base(path), 0)
+	}
+	var pe *fs.PathError
+	if errors.As(err, &pe) {
+		err = pe.Err
+	}
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, false, nil
+	}
+	return data, found, err
+}
+
 // Load reads the package list and the person's correction file. A correction replaces every list row of its model, whatever the dates (bucket and pick then run over its rows alone).
 func Load(listPath, correctionPath string) Loaded {
-	data, err := os.ReadFile(listPath)
-	if err == nil {
+	data, found, err := readRegular(listPath)
+	if err == nil && found {
 		var list []Rate
 		if list, err = ParseRates(data); err == nil {
 			return withCorrection(list, correctionPath)
 		}
 	}
+	if err == nil {
+		err = errors.New("absent")
+	}
 	return Loaded{Why: "no rate list: " + err.Error()}
 }
 
 func withCorrection(list []Rate, path string) Loaded {
-	data, err := os.ReadFile(path)
-	if errors.Is(err, fs.ErrNotExist) {
+	data, found, err := readRegular(path)
+	if err == nil && !found {
 		return Loaded{Rates: list}
 	}
 	var corr []Rate
@@ -180,17 +195,12 @@ func withCorrection(list []Rate, path string) Loaded {
 	if err != nil {
 		return Loaded{Rates: list, Notes: []string{"correction unreadable, the list alone: " + err.Error()}}
 	}
-	own := map[string]bool{}
-	for _, c := range corr {
-		own[c.Model] = true
-	}
-	out := slices.Clone(corr)
 	for _, r := range list {
-		if !own[r.Model] {
-			out = append(out, r)
+		if !slices.ContainsFunc(corr, func(c Rate) bool { return c.Model == r.Model }) {
+			corr = append(corr, r)
 		}
 	}
-	return Loaded{Rates: out}
+	return Loaded{Rates: corr}
 }
 
 // Bucket is the id of the rate bucket one usage belongs to: exact model, the tier by the model's own prompt_over whatever the speed (price.py F4).
@@ -281,16 +291,7 @@ type Part struct {
 
 // Price prices one request by Bucket, pick and Compute; a gap is named in Why, the known part stays, nothing is 0 or exact.
 func Price(rates []Rate, r Request, at string) Part {
-	tok, why := Tokens{}, []string{}
-	for k, v := range r.Tokens {
-		tok[k] = v
-	}
-	for _, k := range []string{"in", "out", "cache_read"} {
-		if _, ok := tok[k]; !ok {
-			why, tok[k] = append(why, k+" unknown"), 0
-		}
-	}
-	hi := cacheSplit(tok, r.CacheWriteTotal, &why)
+	tok, why, hi, open := fill(maps.Clone(r.Tokens), r.CacheWriteTotal)
 	if r.ServerTools > 0 {
 		why = append(why, fmt.Sprintf("%d server tool uses with no rate", r.ServerTools))
 	}
@@ -298,6 +299,9 @@ func Price(rates []Rate, r Request, at string) Part {
 		why = append(why, r.Incomplete)
 	}
 	prompt := tok["in"] + tok["cache_read"] + tok["cache_write"] + tok["cache_write_1h"]
+	if open && slices.ContainsFunc(rates, func(x Rate) bool { return x.Model == r.Model && x.PromptOver >= prompt && x.PromptOver > 0 }) {
+		return Part{Why: append(why, "prompt tier unknown")} // an unknown prompt kind may sit over a tier: no rate is guessed
+	}
 	key := Bucket(rates, r.Model, r.Speed, prompt)
 	lo := Compute(rates, key, tok, at)
 	up := lo
@@ -310,21 +314,52 @@ func Price(rates []Rate, r Request, at string) Part {
 	return Part{Currency: lo.Currency, Date: lo.Date, From: lo.Price, To: up.Price, Why: why}
 }
 
-// cacheSplit settles the writes: a split stands; no split with a total is a range (all 5m .. all 1h, hi returned); neither is cache_write unknown.
+// fill names every unknown kind: in, out, cache_read and the writes are never 0 when absent (AR-27, AR-28). open: a kind of the prompt is unknown, so its tier is.
+func fill(tok Tokens, total *int64) (Tokens, []string, Tokens, bool) {
+	if tok == nil {
+		tok = Tokens{}
+	}
+	var why []string
+	open := false
+	for _, k := range kinds[:3] {
+		if _, ok := tok[k]; !ok {
+			why, tok[k], open = append(why, k+" unknown"), 0, open || k != "out"
+		}
+	}
+	n := len(why)
+	hi := cacheSplit(tok, total, &why)
+	return tok, why, hi, open || len(why) > n
+}
+
+// cacheSplit settles the writes. A total is 5m + 1h writes: with one kind absent it is that kind's rest (exact); with both absent a range (hi: all 1h, tok: all 5m). Else each absent kind is named.
 func cacheSplit(tok Tokens, total *int64, why *[]string) Tokens {
-	if _, split := tok["cache_write"]; split {
+	var gap []string
+	for _, k := range kinds[3:] {
+		if _, ok := tok[k]; !ok {
+			gap = append(gap, k)
+		}
+	}
+	if len(gap) == 0 {
 		return nil
 	}
-	if total == nil {
-		*why, tok["cache_write"] = append(*why, "cache_write unknown"), 0
-		return nil
+	rest := int64(-1)
+	if total != nil {
+		rest = *total - tok["cache_write"] - tok["cache_write_1h"]
 	}
-	hi := Tokens{}
-	for k, v := range tok {
-		hi[k] = v
+	for _, k := range gap {
+		tok[k] = 0
 	}
-	tok["cache_write"], hi["cache_write"], hi["cache_write_1h"] = *total, 0, *total
-	return hi
+	switch {
+	case rest < 0:
+		*why = append(*why, gap[0]+" unknown")
+	case len(gap) == 1:
+		tok[gap[0]] = rest
+	default:
+		hi := maps.Clone(tok)
+		tok["cache_write"], hi["cache_write_1h"] = rest, rest
+		return hi
+	}
+	return nil
 }
 
 // Total is a sum of requests: money per currency (never added across currencies), the tariff dates behind it, and every gap named.
