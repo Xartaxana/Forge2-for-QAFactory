@@ -152,7 +152,6 @@ export const register: Register = on => {
             {['P1', 'P2', 'P3'].map(p => (
               <Button key={`${r.id}-${p}`} plain onPress={() => void ownerSet($, r.id, '--priority', p)}>{PRIO_LABEL[p]}{' '}</Button>
             ))}
-            <Button key={`${r.id}-none`} plain onPress={() => void ownerSet($, r.id, '--priority', 'none')}>—{' '}</Button>
             <Button key={`${r.id}-yes`} plain onPress={() => void ownerSet($, r.id, '--release', 'yes')}>в релиз{' '}</Button>
             <Button key={`${r.id}-no`} plain onPress={() => void ownerSet($, r.id, '--release', 'no')}>не в релиз</Button>
           </Box>
