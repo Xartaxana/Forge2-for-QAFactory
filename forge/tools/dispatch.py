@@ -406,8 +406,9 @@ def catalogue(root):
 
 def battery_problems(a):
     """The refusal of a kind the catalogue does not know, naming the known kinds; an unreadable catalogue refuses nothing."""
-    data, _ = catalogue(a.root) if getattr(a, "input", None) else (None, None)
-    return ["--input %r is no known kind; known kinds: %s" % (k, ", ".join(data)) for k in dict.fromkeys(a.input) if data is not None and k not in data]
+    kinds = list(dict.fromkeys(getattr(a, "input", None) or []))  # test_dispatch_line builds a namespace with no input (F1)
+    data, _ = catalogue(a.root) if kinds else (None, None)
+    return ["--input %r is no known kind; known kinds: %s" % (k, ", ".join(data)) for k in kinds if data is not None and k not in data]
 
 
 def battery_lines(a):
@@ -417,8 +418,13 @@ def battery_lines(a):
     data, why = catalogue(a.root)
     if data is None:
         return ["battery: catalogue unreadable: %s" % why]
-    rows = {k: (data[k].get("rows") if isinstance(data[k], dict) else None) for k in kinds if k in data}
-    out = [l for k in kinds for l in (["battery: %s: %s" % (k, r) for r in rows.get(k) or [] if isinstance(r, str)] or ["battery: %s: no rows" % k])]
+    out = []
+    for k in kinds:
+        rows = data[k].get("rows") if isinstance(data.get(k), dict) else None
+        if isinstance(rows, list) and all(isinstance(r, str) for r in rows):
+            out += ["battery: %s: %s" % (k, r) for r in rows] or ["battery: %s: no rows" % k]
+        else:  # F2: a hand-grown catalogue row of the wrong type is said, never iterated (a string would print per character)
+            out.append("battery: catalogue unreadable: %s: rows not a list of texts" % k)
     return out + [BATTERY_TAIL]
 
 
@@ -716,16 +722,22 @@ def ci_only_lines(a, dod, rels):  # L-105: a factory builder's DoD names the loc
         rows = {r["id"]: r for r in ci.load(os.path.join(a.root, ci.LIST_REL))}
     except ci.Refuse as exc:
         return ["ci-only not printed: %s" % exc]
-    flat = " ".join(" ".join(t.strip("`").replace("\\", "/") for t in TICKS.findall(dod or "")).split())
+    spans = [t.strip("`").replace("\\", "/") for t in TICKS.findall(dod or "")]
+    flat, ids = " ".join(" ".join(spans).split()), ci_named(spans)[1]  # S2: `ci.py --only <id>` names a job, as in ci_lines
     keys = {i: job_key(rows[i]["command"]) if i in rows else None for i in CI_ONLY}
     # a key is a prefix of its sibling (`crap` of `crap4go`): the word must end there
-    named = {i: bool(k) and re.search(re.escape(k) + r"(?![\w-])", flat) for i, k in keys.items()}
+    named = {i: i in ids or bool(k) and re.search(re.escape(k) + r"(?![\w-])", flat) for i, k in keys.items()}
     return ["ci-only: %s absent from forge/ci-jobs.json" % i if i not in rows else
             "ci-only: %s `%s` runs on CI only (local false): name it in the DoD" % (i, rows[i]["command"]) for i in CI_ONLY if not named[i] or i not in rows]
 
 
+def unknowns_lines(a):  # S1: an entry that is neither `<property> | <how>` nor `none -- <why>` passes, named as a fact
+    return ["unknowns: %s: no `| <how to measure>`" % u for u in (x.strip() for x in getattr(a, "unknowns", None) or [])
+            if u and not re.search(r"\S\s*\|\s*\S", u) and not re.match(r"none -- \S", u, re.I)] if a.role == "designer" else []
+
+
 def fact_lines(a, dod, rels, bases):
-    return changes_lines(a, rels, bases) + none_named(a, rels) + battery_lines(a) + ci_only_lines(a, dod, rels)
+    return changes_lines(a, rels, bases) + none_named(a, rels) + battery_lines(a) + unknowns_lines(a) + ci_only_lines(a, dod, rels)
 
 
 def hit(q, e, isdir):  # `.` matches every entry; a `/` entry is a prefix; a file a glob of equal depth, a directory an entry's literal head

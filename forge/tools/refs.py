@@ -103,10 +103,9 @@ def norm(p):
 
 def tracked(root):
     """B20 wants TRACKED files (git ls-files), which ratchets.files_of (a disk glob) is not; the walk is the no-git fallback."""
-    if os.path.exists(os.path.join(root, ".git")):
-        r = ratchets.git(root, "ls-files", "-z")
-        if r.returncode == 0:
-            return sorted(x for x in ratchets.text_of(r).split("\0") if x and os.path.isfile(os.path.join(root, x)))
+    got = ratchets.tracked(root)
+    if got is not None:
+        return [x for x in got if os.path.isfile(os.path.join(root, x))]
     out = []
     for d, dirs, names in os.walk(root):
         dirs[:] = [x for x in dirs if x not in SKIP_DIRS]

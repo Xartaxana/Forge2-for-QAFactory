@@ -130,6 +130,18 @@ def text_of(result):
     return result.stdout.decode("utf-8", "replace")  # a non-UTF-8 message is read with replacement
 
 
+def tracked(root, tops=()):
+    """The files `git ls-files` lists under tops (all when empty), repo-relative with forward slashes, or None when git cannot say
+    (no .git, git absent, an exit other than 0): the caller says what it does then (F3: words.py and refs.py had one lister each)."""
+    if not os.path.exists(os.path.join(root, ".git")):
+        return None
+    try:
+        r = git(root, "ls-files", "-z", "--", *tops)
+    except OSError:
+        return None
+    return None if r.returncode else sorted(x for x in text_of(r).split("\0") if x)
+
+
 def tree_names(root, rev):
     """The paths of rev's tree. `-z`: git quotes a non-ASCII path otherwise, and no glob matches it (t-2128 F6, G9: one
     lister for size_ratchet and rule_cuts); an unreadable tree is exit 2, never an empty set (AR-27)."""

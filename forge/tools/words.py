@@ -259,13 +259,6 @@ def text_lines(root, rel):
 WALK_TOPS = (".claude/agents", "forge", "factory")
 
 
-def tracked_files(root, tops):
-    """The files `git ls-files` lists under tops (repo-relative, forward slashes), or None when git cannot say (L-517LOQ: an ignored
-    local build such as factory/bin/linux-amd64/factory was read as a rule file and turned the check red)."""
-    out, _ = journal.git_text(root, ["ls-files", "-z", "--"] + list(tops))
-    return None if out is None else sorted(x for x in out.split("\0") if x)
-
-
 def walked_files(root, tops):  # the old walk, kept for a root git cannot list (not a repository, git absent)
     found = []
     for top in tops:
@@ -284,7 +277,7 @@ def rule_files(root):
     """(text files to judge, files skipped by a binary suffix): one pass, the predicate is ratchets.is_binary (L-423PKP).
     Only tracked files are judged (L-517LOQ); with git unavailable the tree is walked and one line says so."""
     import ratchets  # late: ratchets imports words at its top
-    got = tracked_files(root, WALK_TOPS)
+    got = ratchets.tracked(root, WALK_TOPS)  # L-517LOQ: an ignored local build (factory/bin/...) was read as a rule file; None: git cannot say
     if got is None:
         print("words: git ls-files unavailable, walked the tree")
         got = walked_files(root, WALK_TOPS)
