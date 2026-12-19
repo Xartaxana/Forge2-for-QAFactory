@@ -5,6 +5,7 @@ package free
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -879,6 +880,7 @@ func (r *runner) call(st rows.FreeStage, k int, stdin, resume string) (hostadapt
 	// the row before its journal event: a reader of the rows (owed) then writes the event from the row, so no window shows a
 	// measured launch as unread (t-10444LOQ, re-review seam note)
 	sr := Row{"kind": "stage_session", "stage": st.ID, "group": k, "session": res.Session, "cost": res.Cost, "duration_s": res.DurationS}
+	putTokens(sr, res.Tokens)
 	if err = appendRow(r.s, r.rec, sr, r.claim); err != nil || res.Session == "" { // no session: the killed event above counts it (P2)
 		return res, err
 	}
@@ -896,7 +898,7 @@ func killedLaunch(s local.Store, rec Record, start Row, seconds float64) error {
 		return num(start, key)
 	}
 	stage := str(start["stage"])
-	return journal.StageSession(s, rec.ID, stage, "killed:"+attemptEnv(stage, at("group"), at("attempt")), "unknown", seconds)
+	return journal.StageSession(s, rec.ID, stage, "killed:"+attemptEnv(stage, at("group"), at("attempt")), "unknown", seconds, nil)
 }
 
 // owed is the one in-flight predicate (t-10444LOQ): which launch of rs may still lack its journal event, and from which row it is
@@ -942,7 +944,29 @@ func writeOwed(s local.Store, rec Record, rs []Row) error {
 // sessionEvent is the journal event of a measured launch, from its stage_session row (call's own, or one read back).
 func sessionEvent(s local.Store, rec Record, row Row) error {
 	d, _ := row["duration_s"].(float64)
-	return journal.StageSession(s, rec.ID, str(row["stage"]), str(row["session"]), str(row["cost"]), d)
+	return journal.StageSession(s, rec.ID, str(row["stage"]), str(row["session"]), str(row["cost"]), d, rowTokens(row))
+}
+
+// putTokens adds the row's `tokens`; absent, not empty, when the result line gave none, so a row read back tells the two apart.
+func putTokens(row Row, tokens map[string]int64) {
+	if tokens != nil {
+		row["tokens"] = tokens
+	}
+}
+
+// rowTokens is the row's `tokens` as the journal holds them: the row of call holds a map of int64s, one read back a map of
+// float64s, so both go through JSON; nil when the row has none or it does not read (the event is then written without them).
+func rowTokens(row Row) *journal.Tokens {
+	raw, ok := row["tokens"]
+	if !ok {
+		return nil
+	}
+	b, err := json.Marshal(raw)
+	var t journal.Tokens
+	if err != nil || json.Unmarshal(b, &t) != nil {
+		return nil
+	}
+	return &t
 }
 
 // granted is the stage's launch as the grant allows it, with the attempt number and the wall; a grant changed since the

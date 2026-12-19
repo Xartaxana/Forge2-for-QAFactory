@@ -253,7 +253,7 @@ func scan(path string, lineCap int64, fn func(map[string]any)) (unread int, err 
 	if err != nil {
 		return 0, err
 	}
-	defer f.Close()
+	defer func() { err = errors.Join(err, f.Close()) }()
 	r := bufio.NewReaderSize(f, 1<<20)
 	for {
 		line, over, err := readCappedLine(r, lineCap)
@@ -608,7 +608,10 @@ func (t Transcript) found(main, base string) Found {
 		return out
 	}
 	stem := strings.TrimSuffix(main, ".jsonl")
-	kids, _ := filepath.Glob(strings.ReplaceAll(t.Children, "{stem}", stem))
+	kids, err := filepath.Glob(strings.ReplaceAll(t.Children, "{stem}", stem))
+	if err != nil {
+		out.Why = "unknown: children pattern: " + err.Error()
+	}
 	for _, k := range kids {
 		c := Child{Path: k}
 		if !inside(base, k) {
@@ -623,16 +626,15 @@ func (t Transcript) found(main, base string) Found {
 
 // readMeta reads a child's spawn link; a missing or unreadable meta is a named unknown, never depth 0.
 func readMeta(path string) (toolUseID string, depth int, why string) {
-	f, err := os.Open(path)
+	data, err := readCapped(path)
 	if err != nil {
 		return "", 0, "unknown: no meta"
 	}
-	defer f.Close()
 	var m struct {
 		ToolUseID  string `json:"toolUseId"`
 		SpawnDepth int    `json:"spawnDepth"`
 	}
-	if json.NewDecoder(io.LimitReader(f, 1<<20)).Decode(&m) != nil || m.ToolUseID == "" || m.SpawnDepth < 1 {
+	if json.Unmarshal(data, &m) != nil || m.ToolUseID == "" || m.SpawnDepth < 1 {
 		return "", 0, "unknown: meta has no spawn"
 	}
 	return m.ToolUseID, m.SpawnDepth, ""

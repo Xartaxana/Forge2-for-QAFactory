@@ -3,6 +3,7 @@
 package hostadapter
 
 import (
+	"bufio"
 	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
@@ -10,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
@@ -48,6 +50,8 @@ func TestMain(m *testing.M) {
 		line(0.3, 1, "a")
 		line(0.9, 1, "b")
 		line(0.6, 1, "c")
+	case "usage": // cache_read is missing and cache_write is past 10^12: both must come back absent, never 0
+		fmt.Println(`{"type":"result","result":"r","session_id":"s1","usage":{"input_tokens":5,"output_tokens":7,"cache_creation_input_tokens":2,"cache_creation":{"ephemeral_5m_input_tokens":10000000000000,"ephemeral_1h_input_tokens":3}}}`)
 	case "sleep":
 		time.Sleep(time.Minute)
 	case "none":
@@ -639,5 +643,37 @@ func TestCallCancelKillsTheLaunch(t *testing.T) {
 	start := time.Now()
 	if _, err := stub(t, "sleep").CallCancel(nil, "", time.Minute, cancel); !errors.Is(err, ErrCancelled) || time.Since(start) > 5*time.Second {
 		t.Errorf("cancel: %v after %v", err, time.Since(start))
+	}
+}
+
+// Expected from: N2b test (draft-b section 4): a result line with usage -> tokens per kind, a kind missing or past 10^12 absent,
+// a profile whose usage is `unknown: <tried>` -> no tokens; the profile row refuses a kind that is no token kind.
+func TestCallTokens(t *testing.T) {
+	l := stub(t, "usage")
+	l.Result.Usage = ResultUsage{Kinds: map[string]string{"in": "usage.input_tokens", "out": "usage.output_tokens", "cache_read": "usage.cache_read_input_tokens",
+		"cache_write": "usage.cache_creation.ephemeral_5m_input_tokens", "cache_write_1h": "usage.cache_creation.ephemeral_1h_input_tokens"}}
+	res, err := l.Call(nil, "", 5*time.Second)
+	if want := (map[string]int64{"in": 5, "out": 7, "cache_write_1h": 3}); err != nil || !maps.Equal(res.Tokens, want) {
+		t.Errorf("tokens %v %v, want %v", res.Tokens, err, want)
+	}
+	l.Result.Usage = ResultUsage{Unknown: "unknown: no result usage read (N8)"}
+	if res, err = l.Call(nil, "", 5*time.Second); err != nil || res.Tokens != nil {
+		t.Errorf("unknown usage: %v %v", res.Tokens, err)
+	}
+	if l.Result.Usage.Kinds = map[string]string{"total": "x"}; l.valid() == nil {
+		t.Error("a usage kind that is no token kind was accepted")
+	}
+}
+
+// Expected from: review t-10575LOQ F2: one capped line reader for the result lines and the transcript files; an over-cap line
+// is skipped whole, a last line with no newline is taken.
+func TestReadLineCap(t *testing.T) {
+	r := bufio.NewReaderSize(strings.NewReader(strings.Repeat("x", maxResultLen+10)+"\nok\nlast"), 4096)
+	var got []string
+	for line := readLine(r); line != nil; line = readLine(r) {
+		got = append(got, string(line))
+	}
+	if !slices.Equal(got, []string{"", "ok", "last"}) {
+		t.Errorf("%q", got)
 	}
 }

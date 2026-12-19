@@ -4,6 +4,7 @@ package hostadapter
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -58,11 +59,42 @@ var subagentWords = []string{"yes", "no", "unknown"}
 // ResultFields describes a host's result line, all of it data: Type is the value
 // a result line carries under the one key "type"; the other four are field names.
 type ResultFields struct {
-	Type       string `json:"type"`
-	Reply      string `json:"reply"`
-	Session    string `json:"session"`
-	Cost       string `json:"cost"`
-	DurationMS string `json:"duration_ms"`
+	Type       string      `json:"type"`
+	Reply      string      `json:"reply"`
+	Session    string      `json:"session"`
+	Cost       string      `json:"cost"`
+	DurationMS string      `json:"duration_ms"`
+	Usage      ResultUsage `json:"usage"`
+}
+
+// tokenKinds are the token counts a launch's result line may carry; the journal's `tokens` holds the same names.
+var tokenKinds = []string{"in", "out", "cache_read", "cache_write", "cache_write_1h"}
+
+// ResultUsage is where the result line keeps each token kind (a dotted path per kind), or one `unknown: <tried>` string, as the
+// transcript row is written; a profile with no usage row carries no tokens, which is the same as unknown.
+type ResultUsage struct {
+	Unknown string
+	Kinds   map[string]string
+}
+
+// check: a string row is `unknown: <tried>` with something tried, a kinds key is a token kind.
+func (u ResultUsage) check() error {
+	if u.Unknown != "" && (!strings.HasPrefix(u.Unknown, "unknown: ") || u.Unknown == "unknown: ") {
+		return errors.New("launch.result.usage: a string row must be `unknown: <tried>`")
+	}
+	for kind := range u.Kinds {
+		if !slices.Contains(tokenKinds, kind) {
+			return fmt.Errorf("launch.result.usage: %q is not a token kind", kind)
+		}
+	}
+	return nil
+}
+
+func (u *ResultUsage) UnmarshalJSON(data []byte) error {
+	if t := bytes.TrimSpace(data); len(t) > 0 && t[0] == '"' {
+		return json.Unmarshal(t, &u.Unknown)
+	}
+	return json.Unmarshal(data, &u.Kinds)
 }
 
 // ToolRow is one tool word's host argv and the sentence the grant question shows for it.
@@ -114,6 +146,7 @@ func expand(arg, slot string, values ...string) []string {
 type Result struct {
 	Reply, Session, Cost string
 	DurationS            float64
+	Tokens               map[string]int64 // by tokenKinds, from the result line; a kind the line lacks or holds out of range is absent, never 0
 }
 
 func (l Launch) valid() error {
@@ -130,6 +163,9 @@ func (l Launch) valid() error {
 		if !envDropRow.MatchString(row) {
 			return fmt.Errorf("launch.env_drop row %q must be a variable name or a name stem ending in one *", row)
 		}
+	}
+	if err := l.Result.Usage.check(); err != nil {
+		return err
 	}
 	// A resume_argv with no slot would drop the session id without a word (N1).
 	if len(l.ResumeArgv) > 0 && !slices.ContainsFunc(l.ResumeArgv, func(a string) bool { return strings.Contains(a, sessionSlot) }) {
@@ -462,6 +498,9 @@ func (l Launch) results(r *bufio.Reader) Result {
 		if json.Unmarshal(line, &m) != nil || m[typeKey] != l.Result.Type {
 			continue
 		}
+		if tokens := l.tokens(line); tokens != nil {
+			res.Tokens = tokens // a resumed session's line holds its own running count, so the last one stands
+		}
 		if first {
 			res.Reply, _ = m[l.Result.Reply].(string)
 			res.Session, _ = m[l.Result.Session].(string)
@@ -481,25 +520,33 @@ func (l Launch) results(r *bufio.Reader) Result {
 	return res
 }
 
-// readLine returns the next line, skipping any over maxResultLen; nil at the end.
-func readLine(r *bufio.Reader) []byte {
-	var line []byte
-	over := false
-	for {
-		part, more, err := r.ReadLine()
-		if err != nil {
-			return nil
-		}
-		if len(line)+len(part) > maxResultLen {
-			over = true
-		} else if !over {
-			line = append(line, part...)
-		}
-		if !more {
-			if over {
-				return []byte{}
+// tokens reads the profile's usage paths from one result line; nil when the profile names none or the line holds none in range.
+func (l Launch) tokens(line []byte) map[string]int64 {
+	rec, ok := decodeRecord(line)
+	if !ok {
+		return nil
+	}
+	var out map[string]int64
+	for kind, path := range l.Result.Usage.Kinds {
+		if c := count(get(rec, path)); c.OK {
+			if out == nil {
+				out = map[string]int64{}
 			}
-			return append([]byte{}, line...)
+			out[kind] = c.N
 		}
 	}
+	return out
+}
+
+// readLine returns the next result line on the one capped reader (readCappedLine): an over-cap line is an empty one, skipped
+// by the caller, and a last line with no newline is taken (a host that exits after its result line); nil at the end.
+func readLine(r *bufio.Reader) []byte {
+	line, over, err := readCappedLine(r, maxResultLen)
+	if err != nil && (err != io.EOF || len(line) == 0 && !over) {
+		return nil
+	}
+	if over {
+		return []byte{}
+	}
+	return line
 }

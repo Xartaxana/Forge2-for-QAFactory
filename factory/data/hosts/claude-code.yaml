@@ -29,7 +29,14 @@
       "reply": "result",
       "session": "session_id",
       "cost": "total_cost_usd",
-      "duration_ms": "duration_ms"
+      "duration_ms": "duration_ms",
+      "usage": {
+        "in": "usage.input_tokens",
+        "out": "usage.output_tokens",
+        "cache_read": "usage.cache_read_input_tokens",
+        "cache_write": "usage.cache_creation.ephemeral_5m_input_tokens",
+        "cache_write_1h": "usage.cache_creation.ephemeral_1h_input_tokens"
+      }
     },
     "env_drop": [
       "AWS_ACCESS_KEY_ID",

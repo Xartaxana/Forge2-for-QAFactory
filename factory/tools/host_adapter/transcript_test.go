@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"factory/tools/local"
+	"factory/tools/testpkg"
 )
 
 // shipped loads the real claude-code row: the table reads the shipped form, so a wrong key in the data fails here.
@@ -34,7 +35,8 @@ func rec(key string, mut func(m, msg, u map[string]any)) string {
 	if mut != nil {
 		mut(m, msg, u)
 	}
-	b, _ := json.Marshal(m)
+	b, err := json.Marshal(m)
+	testpkg.Must(testpkg.Panics, err)
 	return string(b)
 }
 
@@ -80,7 +82,7 @@ func add(t *testing.T, name string, lines ...string) {
 	if err := os.WriteFile(p, []byte(strings.Join(lines, "\n")+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { os.Remove(p) })
+	t.Cleanup(func() { testpkg.Must(t, os.Remove(p)) })
 }
 
 // user is a user record; extra is raw JSON members added to it.
@@ -91,13 +93,13 @@ func user(at, extra string) string {
 // pkgWith is a package copy whose claude-code row is edited by mut (CheckProfile reads the row, so the row is the input).
 func pkgWith(t *testing.T, mut func(tr map[string]any)) string {
 	pkg := t.TempDir()
-	data, _ := os.ReadFile("../../data/hosts/claude-code.yaml")
+	data := testpkg.Ok(os.ReadFile("../../data/hosts/claude-code.yaml"))(t)
 	var m map[string]any
 	if json.Unmarshal(data, &m) != nil {
 		t.Fatal("shipped profile is not JSON")
 	}
 	mut(m)
-	b, _ := json.Marshal(m)
+	b := testpkg.Ok(json.Marshal(m))(t)
 	if err := os.MkdirAll(filepath.Join(pkg, "data", "hosts"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +159,7 @@ func TestTranscript(t *testing.T) {
 			if err := os.Symlink(out, link); err != nil {
 				t.Skip("no symlinks here:", err)
 			}
-			t.Cleanup(func() { os.Remove(link) })
+			t.Cleanup(func() { testpkg.Must(t, os.Remove(link)) })
 			return finds(session)(t)
 		}
 	}
@@ -262,7 +264,7 @@ func TestTranscript(t *testing.T) {
 		{"link out of the place", "refused: link.jsonl resolves outside the place", withLink("link")},
 		{"child at depth 2", "s1.jsonl", func(t *testing.T) string {
 			f := Transcripts(local.Store{Package: "../.."}, "s1")
-			r, _ := ReadTranscript(f.Main, f.Form)
+			r := testpkg.Ok(ReadTranscript(f.Main, f.Form))(t)
 			if len(f.Children) != 1 || f.Children[0].Depth != 2 || f.Children[0].ToolUseID != "tu7" || r.ToolAt["tu7"] != "T1" {
 				t.Fatalf("child: %+v %v", f.Children, r.ToolAt)
 			}

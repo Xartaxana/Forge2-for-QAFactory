@@ -17,7 +17,8 @@
       "reply": "",
       "session": "",
       "cost": "",
-      "duration_ms": ""
+      "duration_ms": "",
+      "usage": "unknown: no result usage read (N8)"
     },
     "env_drop": []
   },
