@@ -152,12 +152,16 @@ func (r *runner) onboardRefs() (out []string) {
 		return nil // the gate named the file; a readable store is what Line answers about
 	}
 	for i, t := range list(doc["topics"]) {
+		if str(obj(t)["outcome"]) != "done" {
+			continue
+		}
 		refs, _ := strs(obj(t)["rows"])
 		for _, ref := range refs {
-			if m := onboardRef.FindStringSubmatch(ref); m != nil && m[2] == "" && str(obj(t)["outcome"]) == "done" {
-				if _, err := knowledge.Line(r.s, ref); err != nil {
-					out = append(out, fmt.Sprintf("topic %d of `onboard.json`: row %s is no live row of the store: %s", i+1, pyq(ref), onboardDoor))
-				}
+			if m := onboardRef.FindStringSubmatch(ref); m == nil || m[2] != "" {
+				continue
+			}
+			if _, err := knowledge.Line(r.s, ref); err != nil {
+				out = append(out, fmt.Sprintf("topic %d of `onboard.json`: row %s is no live row of the store: %s", i+1, pyq(ref), onboardDoor))
 			}
 		}
 	}
