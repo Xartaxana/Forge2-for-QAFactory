@@ -98,7 +98,7 @@ func (r *runner) save() error {
 		stamp(more, save)
 		facts = append(facts, more...)
 		if has || !worked {
-			last = save // save.json read with its `knowledge` is the last list; else work.json's rows stay the last (existingNotes's rule)
+			last = save // save.json whose `knowledge` is a list (null reads as absent, Lead F5b) is the last list; else work.json's rows stay the last
 		}
 	}
 	if err = r.owners(facts, last.ID); err == nil {
@@ -161,24 +161,9 @@ func (r *runner) owners(facts []fact, last string) error {
 	}
 	owner := map[int]rows.FreeStage{}
 	if cites { // no row of this request's answers: the questions are not read, so an unreadable one cannot stop a route that has none
-		rs, err := readRows(r.s, r.rec)
-		if err != nil {
+		var err error
+		if owner, err = r.answerOwners(facts, mine); err != nil {
 			return err
-		}
-		qs, err := questionsOf(r.s, r.rec, rs)
-		if err != nil {
-			return err
-		}
-		asked := map[int]string{}
-		for _, q := range qs {
-			asked[q.N] = q.Stage
-		}
-		for _, byAsker := range []bool{true, false} {
-			for i, f := range facts {
-				if _, got := owner[mine[i]]; mine[i] > 0 && !got && (!byAsker || f.st.ID == asked[mine[i]]) {
-					owner[mine[i]] = f.st
-				}
-			}
 		}
 	}
 	for i, f := range facts {
@@ -195,6 +180,32 @@ func (r *runner) owners(facts []fact, last string) error {
 		}
 	}
 	return nil
+}
+
+// answerOwners reads the questions and makes the two passes of owners: the stage that asked an answer first, then any list holding a row
+// that cites it. A helper so owners stays within the nesting bound (review t-10657LOQ R3).
+func (r *runner) answerOwners(facts []fact, mine []int) (map[int]rows.FreeStage, error) {
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return nil, err
+	}
+	qs, err := questionsOf(r.s, r.rec, rs)
+	if err != nil {
+		return nil, err
+	}
+	asked := map[int]string{}
+	for _, q := range qs {
+		asked[q.N] = q.Stage
+	}
+	owner := map[int]rows.FreeStage{}
+	for _, byAsker := range []bool{true, false} {
+		for i, f := range facts {
+			if _, got := owner[mine[i]]; mine[i] > 0 && !got && (!byAsker || f.st.ID == asked[mine[i]]) {
+				owner[mine[i]] = f.st
+			}
+		}
+	}
+	return owner, nil
 }
 
 // closingFacts are the knowledge rows of a closing file (save.json or onboard.json).
