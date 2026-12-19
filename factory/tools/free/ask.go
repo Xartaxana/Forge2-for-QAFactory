@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/paths"
 	"factory/tools/rows"
@@ -132,7 +133,8 @@ func numList(ns []int) string { return strings.Trim(fmt.Sprint(ns), "[]") }
 func askedText(qs []Q) string {
 	var b strings.Builder
 	for _, q := range qs {
-		fmt.Fprintf(&b, "question %d (what rests on it: %s): %s\n", q.N, q.Blocks, q.Text)
+		// the stage wrote the question: it goes in as data, only her reply is her words (W1)
+		fmt.Fprintf(&b, "question %d:\n%s", q.N, knowledge.Fence(knowledge.DataLabel(fmt.Sprintf("the stage, question %d", q.N)), "what rests on it: "+q.Blocks+"\n"+q.Text))
 		fmt.Fprintf(&b, "reply used: %s\n", cmp.Or(q.Reply, "not answered: "+cmp.Or(q.Carried, "no reply yet")))
 	}
 	return b.String()
@@ -145,7 +147,7 @@ func news(qs []Q, seen int, id string) string {
 	high := seen
 	for _, q := range qs {
 		if q.open() && q.N > seen {
-			fmt.Fprintf(&b, "%d. %s\n", q.N, q.Text)
+			fmt.Fprintf(&b, "%d.\n%s", q.N, knowledge.Fence(knowledge.DataLabel(fmt.Sprintf("the stage, question %d", q.N)), q.Text))
 			high = q.N
 		}
 	}
