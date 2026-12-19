@@ -55,14 +55,14 @@ type table struct {
 	Decode *decodeLimits `json:"decode"`
 }
 
-// What is the row's note for a person: no redaction reads it, but an empty one is refused as the Python reader refuses it.
+// What is the row's note for a person: no redaction reads it, but an empty one is refused as the hook's reader (forge/hooks/secret_scan.py) refuses it.
 type tableRow struct {
 	ID      string `json:"id"`
 	Kind    string `json:"kind"`
 	Pattern string `json:"pattern"`
 	What    string `json:"what"`
 	// Ref, when present, spares a match whose value is only a reference or a placeholder (secret-patterns/2). It stays
-	// raw so that `"ref": null` is present, not absent: a *string read null as no ref, Python refuses it (t-10490LOQ F2).
+	// raw so that `"ref": null` is present, not absent: a *string read null as no ref, the hook refuses it (t-10490LOQ F2).
 	Ref json.RawMessage `json:"ref"`
 }
 
@@ -153,7 +153,7 @@ func compileRow(row tableRow) (rule, bool) {
 	case "path_glob":
 		_, err := path.Match(row.Pattern, "")
 		return rule{}, row.Pattern != "" && err == nil && row.Ref == nil
-	// block_regex is card C4-11's kind (part3b OB-2 delivers it) and is accepted here; the Python hook still refuses it
+	// block_regex is card C4-11's kind (part3b OB-2 delivers it) and is accepted here; the hook still refuses it
 	// until the OB-2 switch moves it to this parser (t-10490LOQ F14). A ref on it stays refused, as in the hook.
 	case "token_regex", "block_regex":
 		compiled := textRule(row.Pattern)
@@ -163,7 +163,7 @@ func compileRow(row tableRow) (rule, bool) {
 		if row.Kind == "block_regex" {
 			return rule{}, false
 		}
-		// Python refuses an empty ref and a ref beside a `secret` group (its meaning of the value differs): one answer.
+		// The hook refuses an empty ref and a ref beside a `secret` group (its meaning of the value differs): one answer.
 		ref, err := row.ref()
 		if err == nil {
 			compiled.ref, err = regexp.Compile(ref)
