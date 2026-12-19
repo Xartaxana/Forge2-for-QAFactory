@@ -109,12 +109,20 @@ def off_release(files, out):
     return 0
 
 
-def host(cfg, digest):
+def host_target():
     values = go(["env", "GOHOSTOS", "GOHOSTARCH"]).stdout.decode().split()
-    target = {"goos": values[0], "goarch": values[1]}
+    return {"goos": values[0], "goarch": values[1]}
+
+
+def version_line(digest):
+    return "factory source " + digest
+
+
+def host(cfg, digest):
+    target = host_target()
     dest = ROOT / cfg["out"] / filename(target)
     try:
-        if run([str(dest), "version"]).stdout.decode().strip() == "factory source " + digest:
+        if run([str(dest), "version"]).stdout.decode().strip() == version_line(digest):
             print("fresh")
             return 0
     except (OSError, subprocess.CalledProcessError, UnicodeError):

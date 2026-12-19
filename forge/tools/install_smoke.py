@@ -3,7 +3,9 @@
 """Install smoke: build the host factory into a temp dir, then install it into a scratch project the START.md way.
 
 Gap c of t-10521LOQ: nothing ran `factory install --digest` then `--project`. Steps print one line each; the first
-failure is named and the exit is 1 (2: cannot judge, no Go). Never writes factory/bin or the user's home.
+failure is named and the exit is 1 (2: cannot judge, no Go). The factory steps run with HOME inside the temp tree
+and write neither factory/bin nor ~/.light-factory; the Go build itself uses the host's Go build cache (GOCACHE, under
+the real home), which is not redirected.
 """
 import json
 import os
@@ -34,6 +36,14 @@ def parse_digest(text):
     return lines[0].strip()
 
 
+def parse_install(text, version):
+    """Line 1 of `install --project`: `install: <state> <version> at <marker>/factory` (C4-14 Delivers 9) -> that path."""
+    found = re.match(r"install: (\w+) (.+) at (\S+)$", text.split("\n", 1)[0].strip())
+    if not found or found.group(1) != "new" or found.group(2) != version:
+        raise ValueError("expected `install: new " + version + " at <path>`, got " + repr(text[:120]))
+    return found.group(3)
+
+
 def clean_env(safe_copy, digest=None):
     # START.md step 2: a clean terminal; no FACTORY_* from this session leaks in, HOME stays inside the temp tree.
     env = {k: v for k, v in os.environ.items() if not k.startswith("FACTORY_")}
@@ -52,7 +62,10 @@ def exec_(args, env, cwd):
 def smoke(binary, version, package, project, say, runner=exec_):
     """Run the install steps on a staged package; `runner(args, env, cwd)` -> (code, out, err)."""
     def step(name, args, env, cwd):
-        code, out, err = runner(args, env, cwd)
+        try:
+            code, out, err = runner(args, env, cwd)
+        except OSError as exc:
+            raise Failed(name, str(exc)) from exc
         if code != 0:
             raise Failed(name, "exit " + str(code) + " " + (err.strip() or out.strip())[:300])
         return out
@@ -69,9 +82,13 @@ def smoke(binary, version, package, project, say, runner=exec_):
         raise Failed("digest", str(exc)) from exc
     say("ok digest: " + digest)
     env = clean_env(project, digest)
-    step("install", [binary, "install", "--project", project, "--trust-sha256", digest], env, package)
+    text = step("install", [binary, "install", "--project", project, "--trust-sha256", digest], env, package)
+    try:
+        where = parse_install(text, version)
+    except ValueError as exc:
+        raise Failed("install", str(exc)) from exc
     say("ok install: " + project)
-    installed = Path(project, ".light-factory", "factory", "bin", Path(binary).parent.name, Path(binary).name)
+    installed = Path(project, where, Path(binary).relative_to(package))
     if not installed.is_file():
         raise Failed("installed-binary", "missing " + str(installed))
     again = step("installed-version", [str(installed), "version"], env, project).strip()
@@ -83,11 +100,10 @@ def smoke(binary, version, package, project, say, runner=exec_):
 def main():
     cfg = json.loads(fb.CONFIG.read_text(encoding="utf-8"))
     try:
-        values = fb.go(["env", "GOHOSTOS", "GOHOSTARCH"]).stdout.decode().split()
+        target = fb.host_target()
     except (OSError, subprocess.CalledProcessError) as exc:
         print("cannot judge: no Go: " + fb.detail(exc), file=sys.stderr)
         return 2
-    target = {"goos": values[0], "goarch": values[1]}
     digest = fb.source_hash()
     with tempfile.TemporaryDirectory(prefix="install-smoke-") as tmp:
         # Physical paths: FACTORY_SAFE_COPY must equal the project root as the program resolves it.
@@ -101,7 +117,7 @@ def main():
             else:
                 package.mkdir(exist_ok=True)
                 shutil.copy2(src, package / part)
-        binary = package / "bin" / (target["goos"] + "-" + target["goarch"]) / Path(fb.filename(target)).name
+        binary = package / "bin" / fb.filename(target)
         try:
             fb.build(target, binary, cfg, digest)
         except (OSError, subprocess.CalledProcessError) as exc:
@@ -109,7 +125,7 @@ def main():
             return 1
         print("ok build: " + target["goos"] + "-" + target["goarch"])
         try:
-            smoke(str(binary), "factory source " + digest, str(package), str(project), print)
+            smoke(str(binary), fb.version_line(digest), str(package), str(project), print)
         except Failed as exc:
             print("FAIL " + str(exc))
             return 1
