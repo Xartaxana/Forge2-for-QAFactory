@@ -27,12 +27,18 @@ const maxTokens = 1_000_000_000_000
 // defaultLineCap is the line cap when the profile names none (the spec value, 16 MiB); both readers use cap().
 const defaultLineCap = 1 << 24
 
-// Neutral is one price-neutral field of a usage record: the value (or, for a list, the one item type) that lets a
-// request be priced as listed; any other value makes that request `incomplete: <field>=<value>`.
+// Neutral is one {path, equals} pair of a record: in price_neutral the value (or, for a list, the one item type) that
+// lets a request be priced as listed, any other value making it `incomplete: <field>=<value>`; in not_person and
+// person_origin a value that tells a harness-written user record from a person's.
 type Neutral struct {
 	Path     string `json:"path"`
 	Equals   string `json:"equals,omitempty"`
 	ItemType string `json:"item_type,omitempty"`
+}
+
+// holds is true when v is present and reads as the pair's value (`true` for a boolean, the text for a string).
+func (n Neutral) holds(v any) bool {
+	return v != nil && fmt.Sprint(v) == n.Equals
 }
 
 // ToolForm names the content blocks a tool call leaves: the call (id, tool name, command text) and its result.
@@ -53,7 +59,8 @@ type Form struct {
 	At          string            `json:"at"`
 	Type        string            `json:"type"`
 	Human       string            `json:"human"`
-	NotHuman    []string          `json:"not_human_keys"` // record keys that, set to true, make a human-type record harness-injected
+	NotPerson   []Neutral         `json:"not_person"`    // a pair that matches makes a human-type record the harness's
+	Origin      Neutral           `json:"person_origin"` // its path present with another value: the harness's
 	Content     string            `json:"content"`
 	Model       string            `json:"model"`
 	Speed       string            `json:"speed"`
@@ -105,11 +112,11 @@ func (f Form) cap() int64 {
 // check is the row's shape beyond its keys (CheckProfile names the row): a string row is `unknown: <why>`, a place
 // holds `{session}`, a kinds key is a usage kind. A typo in any of them would read as `unknown` in every request.
 func (t Transcript) check() error {
-	if t.Unknown != "" || t.Form.Unknown != "" {
-		if !strings.HasPrefix(t.Unknown+t.Form.Unknown, "unknown:") {
-			return errors.New("transcript: a string row must start with `unknown:`")
-		}
-		return nil
+	if t.Unknown+t.Form.Unknown != "" && !strings.HasPrefix(t.Unknown+t.Form.Unknown, "unknown:") {
+		return errors.New("transcript: a string row must start with `unknown:`")
+	}
+	if t.Unknown != "" {
+		return nil // only a string row has no place; a string form still has one (R5)
 	}
 	if t.Place != "" && !strings.Contains(t.Place, "{session}") {
 		return errors.New("transcript: place has no {session}")
@@ -173,16 +180,24 @@ func (r Read) Incomplete() string {
 	return fmt.Sprintf("incomplete: %d unread lines", r.Unread)
 }
 
-// get walks a dotted path through decoded JSON objects.
+// get walks a dotted path through decoded JSON objects; absent and null both read nil.
 func get(v any, path string) any {
+	v, _ = lookup(v, path)
+	return v
+}
+
+// lookup is get that also says whether the path is present: a null value is present (R3: null usage is no absence).
+func lookup(v any, path string) (any, bool) {
 	for _, part := range strings.Split(path, ".") {
 		m, ok := v.(map[string]any)
 		if !ok || path == "" {
-			return nil
+			return nil, false
 		}
-		v = m[part]
+		if v, ok = m[part]; !ok {
+			return nil, false
+		}
 	}
-	return v
+	return v, true
 }
 
 func str(v any) string {
@@ -299,8 +314,11 @@ func (st *reading) add(rec map[string]any) {
 	if str(get(rec, f.Type)) == f.Human && !answered && !f.marked(rec) {
 		st.read.Humans = append(st.read.Humans, at)
 	}
-	switch get(rec, f.Usage).(type) {
+	switch u, present := lookup(rec, f.Usage); u.(type) {
 	case nil:
+		if present {
+			st.request(rec, at, tools) // a null usage is a request whose sums are incomplete, never no request
+		}
 	case map[string]any:
 		st.request(rec, at, tools)
 	default:
@@ -323,14 +341,19 @@ func (st *reading) tools(content any, at string) (names []string, answered bool)
 	return names, answered
 }
 
-// marked is true when the record sets one of the form's not-human keys to true: the harness wrote it, not a person.
+// marked is true when the harness wrote the user record, not a person: a not_person pair matches, or person_origin's
+// path is present with another value (an unknown future kind reads as the harness's). A person's record often has no
+// origin (ruling L-430PKP, measured), so no positive rule exists and a record with none is judged by not_person alone.
+// The error goes both ways: a harness record read as a person's splits a turn and moves a request to `no ticket`; a
+// person's record read as the harness's joins two turns under the earlier label; the sums are unchanged either way.
 func (f Form) marked(rec map[string]any) bool {
-	for _, k := range f.NotHuman {
-		if get(rec, k) == true {
+	for _, n := range f.NotPerson {
+		if n.holds(get(rec, n.Path)) {
 			return true
 		}
 	}
-	return false
+	v, present := lookup(rec, f.Origin.Path)
+	return present && fmt.Sprint(v) != f.Origin.Equals
 }
 
 func (st *reading) request(rec map[string]any, at string, tools []string) {
@@ -361,6 +384,9 @@ func (st *reading) request(rec map[string]any, at string, tools []string) {
 		}
 	}
 	q.Incomplete = incomplete(rec, f.Neutral)
+	if get(rec, f.Usage) == nil {
+		q.Incomplete = "incomplete: " + f.Usage[strings.LastIndex(f.Usage, ".")+1:] + "=null"
+	}
 	st.keep(q)
 }
 
@@ -369,7 +395,7 @@ func incomplete(rec map[string]any, fields []Neutral) string {
 	for _, n := range fields {
 		v := get(rec, n.Path)
 		got := fmt.Sprint(v)
-		ok := v != nil && got == n.Equals
+		ok := n.holds(v)
 		if n.ItemType != "" {
 			var types []string
 			for _, b := range blocks(v) {
@@ -561,10 +587,12 @@ func holdsPrinted(file string, f Form, id string) (hit bool, unread int, err err
 	return hit, unread, err
 }
 
-// runs is true when a word of the command line is the factory command (its base name, `.exe` or not) followed by words.
+// runs is true when a word of the command line is the factory command (its base name, `.exe` or not) followed by words;
+// quotes go before the base name (R4: a Windows path with a space is quoted).
 func runs(command string, words []string) bool {
 	args := strings.Fields(command)
 	for i, a := range args {
+		a = strings.Trim(a, `"'`)
 		name := strings.TrimSuffix(strings.ToLower(a[strings.LastIndexAny(a, `/\`)+1:]), ".exe")
 		if name == "factory" && slices.Equal(args[i+1:min(len(args), i+1+len(words))], words) {
 			return true

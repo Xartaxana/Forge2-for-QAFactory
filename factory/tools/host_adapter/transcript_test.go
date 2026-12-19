@@ -176,6 +176,8 @@ func TestTranscript(t *testing.T) {
 		"s5.jsonl": {call("c3", `C:/f/bin/windows-amd64/factory.exe free start x`), answer("c3", "request r-0000cccc started")},
 		"s6.jsonl": {call("c4", "factory free start x"), answer("c4", "request r-1111aaaa2 started")},
 		"s7.jsonl": {call("c5", "myfactory free start x"), answer("c5", "request r-2222bbbb started")},
+		"s8.jsonl": {call("c6", `"C:/Program Files/f/factory.exe" free start x`), answer("c6", "request r-3333dddd started")},
+		"s9.jsonl": {call("c7", `C:\f\factory.exe free start x`), answer("c7", "request r-5555ffff started")},
 	})
 	rows := []struct {
 		name, exp string
@@ -216,10 +218,22 @@ func TestTranscript(t *testing.T) {
 			}
 			return fmt.Sprint(len(r.Requests), r.Requests[0].Tokens["out"].N, r.Requests[0].Tools, len(r.Humans), []string{r.ToolAt["tu2"]})
 		}},
-		// B2: a person's message is a user record that is no tool result and carries neither isMeta nor isCompactSummary true.
+		// R1 (ruling L-430PKP): a person's message is a user record, no tool result, matching no not_person pair, and
+		// with origin.kind either absent or human; any other kind, an unknown one included, is the harness's.
 		{"isMeta is no person", "[t0] 2", reads("", nil, humans, user("t0", ""), rec("a", nil), user("t2", `"isMeta":true,`), rec("b", nil))},
 		{"isCompactSummary is no person", "[t0] 1", reads("", nil, humans, user("t0", ""), user("t1", `"isCompactSummary":true,`), rec("a", nil))},
+		{"isSidechain is no person", "[t0] 1", reads("", nil, humans, user("t0", ""), user("t1", `"isSidechain":true,`), rec("a", nil))},
 		{"isMeta false is a person", "[t0 t1] 0", reads("", nil, humans, user("t0", ""), user("t1", `"isMeta":false,`))},
+		{"task-notification mid-turn is no person", "[t0] 2", reads("", nil, humans, user("t0", ""), rec("a", nil), user("t2", `"origin":{"kind":"task-notification"},`), rec("b", nil))},
+		{"unknown origin kind is no person", "[t0] 0", reads("", nil, humans, user("t0", ""), user("t1", `"origin":{"kind":"later-kind"},`))},
+		{"no origin and origin human are persons", "[t0 t1] 0", reads("", nil, humans, user("t0", ""), user("t1", `"origin":{"kind":"human"},`))},
+		// R3: a null usage is a request whose sums are incomplete, never no request.
+		{"usage null", "1 unknown [incomplete: usage=null]", reads("", nil, func(r Read) string {
+			if len(r.Requests) == 0 {
+				return "0 requests"
+			}
+			return fmt.Sprint(len(r.Requests), r.Requests[0].Tokens["out"], []string{r.Requests[0].Incomplete})
+		}, rec("a", func(m, msg, u map[string]any) { msg["usage"] = nil }))},
 		// B3: a missing server_tool_use is unknown (nil), an empty one is a fact; usage of another shape is an unread line.
 		{"server tools missing is nil", "true", reads("", nil, func(r Read) string { return fmt.Sprint(r.Requests[0].Server == nil) }, rec("a", func(m, msg, u map[string]any) { delete(u, "server_tool_use") }))},
 		{"server tools empty is a fact", "false", reads("", nil, func(r Read) string { return fmt.Sprint(r.Requests[0].Server == nil) }, rec("a", setU("server_tool_use", map[string]any{})))},
@@ -237,6 +251,8 @@ func TestTranscript(t *testing.T) {
 		{"F1 prefix of an id is no id", "refused: session id", finds("printed:r-ab")},
 		{"F1 id inside a longer token", "session not found", finds("printed:r-1111aaaa")},
 		{"F1 other command name", "session not found", finds("printed:r-2222bbbb")},
+		{"R4 quoted path with a space", "s8.jsonl", finds("printed:r-3333dddd")},
+		{"R4 backslash path", "s9.jsonl", finds("printed:r-5555ffff")},
 		// B1: a file not read whole may hold the id: unknown, never one guessed match.
 		{"B1 one hit and a file not read", "unknown: 1 transcripts not read whole: bad.jsonl", poisoned("printed:e-0f9a1b2c", call("c1", "ls"))},
 		{"B1 no hit and a file not read", "unknown: 1 transcripts not read whole: bad.jsonl", poisoned("printed:r-ffff0000")},
@@ -268,6 +284,12 @@ func TestTranscript(t *testing.T) {
 		}},
 		{"F4 place without {session}", "transcript: place has no {session}", func(t *testing.T) string {
 			return CheckProfile(pkgWith(t, func(m map[string]any) { m["transcript"].(map[string]any)["place"] = "~/x/*.jsonl" }), "claude-code").Error()
+		}},
+		{"R5 string form does not skip the place", "transcript: place has no {session}", func(t *testing.T) string {
+			return fmt.Sprint(CheckProfile(pkgWith(t, func(m map[string]any) {
+				m["transcript"].(map[string]any)["place"] = "~/x/*.jsonl"
+				m["transcript"].(map[string]any)["form"] = "unknown: x"
+			}), "claude-code"))
 		}},
 		{"F4 string row not unknown", "transcript: a string row must start with `unknown:`", func(t *testing.T) string {
 			return CheckProfile(pkgWith(t, func(m map[string]any) { m["transcript"] = "none" }), "claude-code").Error()

@@ -106,7 +106,12 @@
       "at": "timestamp",
       "type": "type",
       "human": "user",
-      "not_human_keys": ["isMeta", "isCompactSummary"],
+      "not_person": [
+        {"path": "isMeta", "equals": "true"},
+        {"path": "isCompactSummary", "equals": "true"},
+        {"path": "isSidechain", "equals": "true"}
+      ],
+      "person_origin": {"path": "origin.kind", "equals": "human"},
       "content": "message.content",
       "model": "message.model",
       "speed": "message.usage.speed",
