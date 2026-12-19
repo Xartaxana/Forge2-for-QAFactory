@@ -13,9 +13,6 @@ import (
 	pagescheck "factory/tools/pages_check"
 )
 
-// maxKnowledge is the longest text a saved row holds (Q4: a longer one is a paste, not a fact).
-const maxKnowledge = 2000
-
 // ran tells which exit forms the plan's route runs, by the table's rows and their gate rules (E10), never by name.
 func (r *runner) ran() (save, work bool, err error) {
 	for i, st := range r.table {
@@ -153,7 +150,7 @@ func (r *runner) knowledge(facts []fact) error {
 	if len(facts) == 0 {
 		return nil
 	}
-	areas, err := knowledge.Areas(r.s)
+	areas, err := knowledge.Scopes(r.s)
 	if err != nil {
 		return r.reject(-1, "the knowledge store cannot be read: "+err.Error())
 	}
@@ -175,7 +172,7 @@ func (r *runner) writeFact(i int, f fact, areas, liveText []string) ([]string, e
 	if reason := r.factReason(f, areas, liveText); reason != "" {
 		return liveText, r.reject(i, reason)
 	}
-	id, err := knowledge.Add(r.s, knowledge.Entry{Text: f.text, Source: "found:" + f.source, By: "session", Applies: "all", Scope: "project", Area: f.area})
+	id, err := knowledge.Add(r.s, knowledge.Entry{Text: f.text, Source: "found:" + f.source, By: "session", Applies: "all", Scope: scopeOf(f.area)})
 	if err != nil {
 		return liveText, r.reject(i, "the knowledge store refused it: "+err.Error())
 	}
@@ -191,16 +188,24 @@ func (r *runner) factReason(f fact, areas, liveText []string) string {
 		return "no text"
 	case f.source == "":
 		return "no source"
-	case len(f.text) > maxKnowledge:
-		return fmt.Sprintf("text over %d bytes", maxKnowledge)
+	case len(f.text) > knowledge.MaxText:
+		return fmt.Sprintf("text over %d bytes", knowledge.MaxText)
 	case r.s.Check(f.text) != nil || r.s.Check(f.source) != nil || r.s.Check(f.area) != nil:
 		return "a secret or text that is not valid"
-	case f.area != "" && !slices.Contains(areas, f.area):
+	case f.area != "" && !slices.Contains(areas, scopeOf(f.area)):
 		return f.area + " is not an area of this project; areas are made at onboarding with the person"
 	case slices.Contains(liveText, f.text):
 		return "the same text is a live row of the knowledge store"
 	}
 	return ""
+}
+
+// scopeOf is the knowledge scope of a closing-file row's area word (the row's own field changes in a later node).
+func scopeOf(area string) string {
+	if area == "" {
+		return knowledge.ScopeProject
+	}
+	return "area:" + area
 }
 
 func (r *runner) reject(row int, reason string) error {

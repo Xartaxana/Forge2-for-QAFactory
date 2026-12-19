@@ -4,6 +4,7 @@ package free
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -71,12 +72,11 @@ func TestKnowledgeSavedOrRefused(t *testing.T) {
 	 {"text":"web needs a token","source":"run 4","area":"web"},
 	 {"text":"decision: use staging","source":"ticket QA-1"}]}`
 	r, s := saver(t, checked, map[string]string{"save.json": save})
-	for _, e := range []knowledge.Entry{{Text: "staging is slow", Area: ""}, {Text: "web has a login", Area: "web"}} {
-		e.Source, e.By, e.Applies, e.Scope = "found:x", "session", "all", "project"
-		if _, err := knowledge.Add(s, e); err != nil {
-			t.Fatal(err)
-		}
+	// two rows of the old form by hand: the area field is read for old rows only, so it is the way an area is known here.
+	old := func(n int, text, extra string) string {
+		return fmt.Sprintf(`{"kind":"entry","seq":%d,"entry":{"id":"KN-%d","seq":%d,"text":%q,"source":"found:x","by":"session","applies":"all","scope":"project"%s}}`, n, n, n, text, extra)
 	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte(`{"version":1,"events":[`+old(1, "staging is slow", "")+","+old(2, "web has a login", `,"area":"web"`)+`]}`), 0600))
 	if err := r.save(); err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestKnowledgeSavedOrRefused(t *testing.T) {
 	}
 	b := testpkg.Ok(os.ReadFile(filepath.Join(r.rec.Dir, "stages.jsonl")))(t)
 	rows := testpkg.Ok(knowledge.Rows(s))(t)
-	if strings.Contains(string(b), "sk-live") || strings.Contains(rows, "sk-live") || !strings.Contains(rows, "(area web) web needs a token") || !strings.Contains(rows, "decision: use staging") {
+	if strings.Contains(string(b), "sk-live") || strings.Contains(rows, "sk-live") || !strings.Contains(rows, "(area:web) web needs a token") || !strings.Contains(rows, "decision: use staging") {
 		t.Errorf("rows file %q store %q", b, rows)
 	}
 	if st := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "knowledge.yaml")))(t); !strings.Contains(string(st), `"found:ticket QA-1"`) {
