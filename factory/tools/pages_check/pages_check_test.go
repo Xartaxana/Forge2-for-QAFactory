@@ -244,8 +244,8 @@ func TestOutsideSymlink(t *testing.T) {
 		t.Skip(err)
 	}
 	var out, errs bytes.Buffer
-	if Run(root, true, &out, &errs) != 1 {
-		t.Fatal(out.String())
+	if Run(root, true, &out, &errs) != 1 || !strings.Contains(out.String()+errs.String(), "is not regular") {
+		t.Fatal(out.String(), errs.String())
 	}
 	b, err := os.ReadFile(outside)
 	if err != nil || string(b) != "outside" {

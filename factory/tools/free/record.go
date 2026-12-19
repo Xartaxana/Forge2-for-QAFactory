@@ -76,7 +76,7 @@ func craftFiles(s local.Store, rec Record) (files [][2]string, err error) {
 		if !ok {
 			return nil, fmt.Errorf("free: craft page %s names a file outside the package: %s", p.ID, p.File)
 		}
-		b, found, err := local.PackageBytes(pkg, name)
+		b, found, err := local.RegularFile(pkg, name, 0)
 		if err != nil || !found {
 			return nil, fmt.Errorf("free: craft page %s is unreadable; restore the trusted package (%v)", p.ID, err)
 		}

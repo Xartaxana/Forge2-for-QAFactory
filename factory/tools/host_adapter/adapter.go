@@ -285,7 +285,7 @@ func readHost(pkg, id string) (data []byte, err error) {
 	}
 	defer func() { err = errors.Join(err, root.Close()) }()
 	name := hostFile(id)
-	data, found, err := local.PackageBytes(root, name)
+	data, found, err := local.RegularFile(root, name, 0)
 	if err == nil && !found {
 		err = fmt.Errorf("%s: %w", name, os.ErrNotExist)
 	}

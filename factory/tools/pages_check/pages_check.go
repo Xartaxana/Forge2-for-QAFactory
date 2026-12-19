@@ -4,6 +4,7 @@
 package pagescheck
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -318,16 +319,14 @@ func validatePageMetadata(p Page, ids, actions, used map[string]bool, add func(s
 
 func (c *pageChecker) checkFile(p Page, name string) {
 	r, fail := c.root, c.fail
-	info, e := r.Lstat(name)
-	if e != nil {
-		fail("page %s file %s: %v", p.ID, p.File, e)
-		return
-	}
-	if !info.Mode().IsRegular() {
+	b, found, e := local.RegularFile(r, name, 0)
+	if errors.Is(e, local.ErrNotRegular) {
 		fail("page %s file %s is not regular", p.ID, p.File)
 		return
 	}
-	b, e := r.ReadFile(name)
+	if e == nil && !found {
+		e = fs.ErrNotExist
+	}
 	if e != nil {
 		fail("page %s file %s: %v", p.ID, p.File, e)
 		return
@@ -351,6 +350,11 @@ func (c *pageChecker) checkFile(p Page, name string) {
 	}
 	if !c.write {
 		fail("page %s generated How checked is stale; run factory pages_check --write-how-checked", p.ID)
+		return
+	}
+	info, e := r.Lstat(name) // the mode a rewrite keeps; the read above already proved a regular file
+	if e != nil {
+		fail("page %s file %s: %v", p.ID, p.File, e)
 		return
 	}
 	c.changes = append(c.changes, change{name, rendered, info.Mode().Perm()})

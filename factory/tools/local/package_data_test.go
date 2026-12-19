@@ -3,6 +3,7 @@
 package local
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -53,5 +54,37 @@ func TestPackageData(t *testing.T) {
 	// A name escaping the root fails Lstat on every platform; "ok.json/x" reads as absent on Windows.
 	if _, err := PackageData(r, "../x.json", &v); err == nil || strings.Count(err.Error(), "../x.json") != 1 {
 		t.Error("an Lstat failure names the file once (rereview5 F2b):", err)
+	}
+}
+
+// RegularFile keeps absent as (nil, false, nil), tells a link and a directory by ErrNotRegular, and bounds a read.
+func TestRegularFile(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "f"), []byte("12345"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "d"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	r, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := r.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	if b, found, err := RegularFile(r, "f", 5); string(b) != "12345" || !found || err != nil {
+		t.Error("at the limit:", b, found, err)
+	}
+	if _, _, err := RegularFile(r, "f", 4); !errors.Is(err, ErrReadLimit) {
+		t.Error("over the limit:", err)
+	}
+	if b, found, err := RegularFile(r, "none", 0); b != nil || found || err != nil {
+		t.Error("absent:", b, found, err)
+	}
+	if _, _, err := RegularFile(r, "d", 0); !errors.Is(err, ErrNotRegular) {
+		t.Error("directory:", err)
 	}
 }

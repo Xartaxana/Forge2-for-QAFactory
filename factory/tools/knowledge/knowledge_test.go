@@ -542,6 +542,27 @@ func TestFileDoors(t *testing.T) {
 	}
 }
 
+// L-476LOQ part 2: CheckWork refuses a file over 1 MiB like the store read, and an absent file passes.
+func TestCheckWorkBound(t *testing.T) {
+	s := store(t)
+	root, err := os.OpenRoot(s.Work)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := root.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	if err := CheckWork(root); err != nil {
+		t.Errorf("absent: %v", err)
+	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), make([]byte, maxStore+1), 0600))
+	if err := CheckWork(root); err == nil || !strings.Contains(err.Error(), "is larger than 1 MiB; "+startOver) {
+		t.Errorf("large: %v", err)
+	}
+}
+
 // expected from: t-10294PGG I4 :91, no portable fault reaches :84 (the same builder).
 func TestCheckWorkUnreadable(t *testing.T) {
 	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
