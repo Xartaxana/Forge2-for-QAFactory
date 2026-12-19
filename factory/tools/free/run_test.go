@@ -1405,27 +1405,23 @@ func TestOnboardingRunsOnlyTheExecutor(t *testing.T) {
 	}
 }
 
-// Expected from: review t-10503LOQ F4 and RULES Universality (a default is declared in data): an onboarding row naming two routes
-// is a package defect, never a silent first pick.
-func TestOnboardingRowWithTwoRoutesRefuses(t *testing.T) {
-	s, _ := host(t, "happy")
-	file := filepath.Join(s.Package, "data/free-stages.yaml")
-	b := testpkg.Ok(os.ReadFile(file))(t)
-	testpkg.Must(t, os.WriteFile(file, bytes.Replace(b, []byte(`"runs_on":["onboard"]`), []byte(`"runs_on":["onboard","work"]`), 1), 0o600))
-	rec, id := onboarding(t, s, "launched")
-	if err := runStages(s, rec.ID, id); err == nil || !strings.Contains(err.Error(), "factory package defect") || !strings.Contains(err.Error(), "exactly one route") {
-		t.Errorf("two routes: %v", err)
-	}
-}
-
-// Expected from: re-review F5 (same path as F4): an onboarding row with no page would end nothing in the journal, so it is a package defect naming the row.
-func TestOnboardingRowWithNoPageRefuses(t *testing.T) {
-	s, _ := host(t, "happy")
-	file := filepath.Join(s.Package, "data/free-stages.yaml")
-	b := testpkg.Ok(os.ReadFile(file))(t)
-	testpkg.Must(t, os.WriteFile(file, bytes.Replace(b, []byte(`"exit":"T5","page":"onboarding",`), []byte(`"exit":"T5",`), 1), 0o600))
-	rec, id := onboarding(t, s, "launched")
-	if err := runStages(s, rec.ID, id); err == nil || !strings.Contains(err.Error(), "factory package defect") || !strings.Contains(err.Error(), "free_onboard") {
-		t.Errorf("no page: %v", err)
+func TestOnboardingRowDefectRefuses(t *testing.T) {
+	for _, c := range []struct{ name, old, new, want string }{
+		// Expected from: review t-10503LOQ F4 and RULES Universality (a default is declared in data): an onboarding row naming two routes
+		// is a package defect, never a silent first pick.
+		{"two routes", `"runs_on":["onboard"]`, `"runs_on":["onboard","work"]`, "exactly one route"},
+		// Expected from: re-review F5 (same path as F4): an onboarding row with no page would end nothing in the journal, so it is a package defect naming the row.
+		{"no page", `"exit":"T5","page":"onboarding",`, `"exit":"T5",`, "free_onboard"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			s, _ := host(t, "happy")
+			file := filepath.Join(s.Package, "data/free-stages.yaml")
+			b := testpkg.Ok(os.ReadFile(file))(t)
+			testpkg.Must(t, os.WriteFile(file, bytes.Replace(b, []byte(c.old), []byte(c.new), 1), 0o600))
+			rec, id := onboarding(t, s, "launched")
+			if err := runStages(s, rec.ID, id); err == nil || !strings.Contains(err.Error(), "factory package defect") || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("%s: %v", c.name, err)
+			}
+		})
 	}
 }
