@@ -4,5 +4,5 @@
 "record-file": {"rows": ["absent file", "empty file", "a key absent", "a key null", "a value of the wrong type", "a very large file", "a duplicate key", "an unknown extra key", "a value out of range"], "cases": "L-485LOQ, L-449PGG F12"},
 "transcript": {"rows": ["a person's record with no origin", "an unknown origin kind", "harness markers isMeta, isCompactSummary, isSidechain", "a null usage", "a quoted path with spaces", "a string where an object is expected", "two journal sessions resolving to one transcript file"], "cases": "L-430PKP N1, t-10571LOQ, t-10625LOQ F2"},
 "money": {"rows": ["an absent token kind is unknown, never zero", "a known value EQUAL to a tier edge", "an empty correction path", "a missing rate", "a sum with one part unknown", "a comparison of two sums where one side has an unknown part: not measured, never agree"], "cases": "L-430PKP N3, t-10572LOQ, t-10625LOQ F1"},
-"cli-args": {"rows": ["quotes", "spaces", "non-ASCII", "an empty argument", "a flag given twice"], "cases": "t-9753JGZ"}
+"cli-args": {"rows": ["quotes", "spaces", "non-ASCII", "an empty argument", "a flag given twice", "an argument that is itself a config document or a command (braces, quotes, `$`, `|`)"], "cases": "t-9753JGZ, t-10627LOQ N1"}
 }
