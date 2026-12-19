@@ -132,6 +132,17 @@ func TestRun(t *testing.T) {
 	})
 }
 
+// An absent page file keeps the OS tail it had before L-461PGG (t-10498LOQ F2, review 20261219).
+func TestMissingPageTail(t *testing.T) {
+	root, idx, _ := fixture(t)
+	idx.Pages[0].File = "factory/craft/missing.md"
+	save(t, root, idx)
+	var out, errs bytes.Buffer
+	if code := Run(root, false, &out, &errs); code != 1 || !strings.Contains(errs.String(), "no such file or directory") {
+		t.Fatalf("code %d stderr %s", code, errs.String())
+	}
+}
+
 // Expected from C2-1 K2: identify both conflicting pages.
 func checkDuplicateHomes(t *testing.T) {
 	root, idx, page := fixture(t)

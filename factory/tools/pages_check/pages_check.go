@@ -325,7 +325,11 @@ func (c *pageChecker) checkFile(p Page, name string) {
 		return
 	}
 	if e == nil && !found {
-		e = fs.ErrNotExist
+		// The OS tail stays as before L-461PGG (t-10498LOQ F2): the stat error is the one RegularFile met.
+		_, e = r.Lstat(name)
+		if e == nil {
+			e = fs.ErrNotExist
+		}
 	}
 	if e != nil {
 		fail("page %s file %s: %v", p.ID, p.File, e)

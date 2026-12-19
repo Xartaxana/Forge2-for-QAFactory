@@ -86,6 +86,10 @@ func TestRegularFile(t *testing.T) {
 	if b, found, err := RegularFile(r, "f", math.MaxInt64); len(b) != 0 || found || err == nil {
 		t.Error("MaxInt64 limit:", b, found, err)
 	}
+	// expected from: t-10498LOQ R1: only 0 is no bound; a negative limit refuses like ReadBounded.
+	if b, found, err := RegularFile(r, "f", -1); len(b) != 0 || found || err == nil {
+		t.Error("negative limit:", b, found, err)
+	}
 	if b, found, err := RegularFile(r, "none", 0); b != nil || found || err != nil {
 		t.Error("absent:", b, found, err)
 	}
