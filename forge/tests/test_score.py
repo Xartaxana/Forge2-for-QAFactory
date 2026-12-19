@@ -478,6 +478,7 @@ CTX = (pathlib.Path(__file__).resolve().parents[2] / "factory/tools/host_adapter
 LAUNCH = (pathlib.Path(__file__).resolve().parents[2] / "factory/tools/host_adapter/testdata/launch-confirmed.golden").read_text().replace("harness 9.1", "harness fake")  # the one documented substitution: the harness name
 ROW = CTX.split("\n")[1]
 BLOCK = CTX[:CTX.index("Project knowledge:")].encode()  # expected from spec F4: the fence line up to, not including, the common line
+STORE = b"rows:\n- text: row one\r\n  by: onboarding\n"  # an arbitrary non-text-clean store: copied byte for byte
 PATCH = "--- a/app.txt\n+++ b/app.txt\n@@ -1 +1 @@\n-one\n+two\n"
 G = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
 
@@ -511,13 +512,14 @@ def world(tmp_path, monkeypatch, capsys):
     (tmp_path / "reg").write_text(REG)
     (tmp_path / "ctx").write_text(CTX)
     (tmp_path / "launch").write_text(LAUNCH)
-    stand = tmp_path / "stand"
+    (tmp_path / "store.yaml").write_bytes(STORE)
+    stand =tmp_path / "stand"
     (stand / "arm-free" / "tests").mkdir(parents=True)
     (stand / "arm-free" / "tests" / ".env").write_text("SECRET=1\n")
     (stand / "stand.sh").write_text('echo \'arm free  app :3001 {"status":"ok","db":"up"} | db x\'\n')
     card = {"name": "p", "sources": [{"name": "MyBooks", "path": str(tmp_path / "src" / "MyBooks")}, {"name": "tests", "path": str(tmp_path / "src" / "tests")}],
             "work": "tests", "seed_target": "MyBooks", "copies_root": str(tmp_path / "copies"), "model": "m", "prompt_template": "tmpl.md",
-            "prompt_values": {"<stand>": "S"}, "answers_dir": "answers", "factory": str(exe), "knowledge": ["row one"],
+            "prompt_values": {"<stand>": "S"}, "answers_dir": "answers", "factory": str(exe), "knowledge_store": "store.yaml",
             "stand": {"script": "stand/stand.sh", "root": str(stand)}, "profile": "claude-code", "mcp_config": "mcp.json",
             "harness": ["claude", "-p", "--output-format", "stream-json", "--verbose", "--strict-mcp-config"],
             "leak_roots": [str(tmp_path / "secret"), str(tmp_path / "home" / "forge")], "leak_phrases": ["KEYPHRASE"]}
@@ -560,9 +562,11 @@ def pkg_source(tmp):
 
 @pytest.mark.parametrize("arm_, pre, kw, frag", [
     ("free", dirty, {}, "is dirty"), ("free", entry_source, {}, "holds the factory entry line"), ("free+factory", entry_source, {}, "holds the factory entry line"),
-    ("free", pkg_source, {}, "holds the package folder"), ("free+factory", None, {"knowledge": DEL}, "write `knowledge:` in project.yaml"),
-    ("free+factory", None, {"knowledge": ["a", 3]}, "row 1 is not a string"),
-    ("free+factory", None, {"knowledge": ["-"]}, "quote the row as one string"), ("free+factory", None, {"knowledge": None}, "`knowledge` is not a list"),
+    ("free", pkg_source, {}, "holds the package folder"), ("free+factory", None, {"knowledge_store": DEL}, "a free+factory card gives knowledge_store (a knowledge.yaml from an onboarding run)"),
+    ("free+factory", None, {"knowledge_store": 3}, "knowledge_store 3 is not an existing file"),
+    ("free+factory", None, {"knowledge_store": "nowhere.yaml"}, "nowhere.yaml is not an existing file"),
+    ("free+factory", None, {"knowledge_store": "."}, "is not an existing file"),
+    ("free+factory", None, {"knowledge": ["row"]}, "give knowledge_store, not knowledge rows"),
     ("free", None, {"answers_dir": "nowhere"}, "answers_dir"), ("free", None, {"stand": {"script": "stand/stand.sh", "root": "/nonexistent"}}, "stand .env"), ("factory", None, {}, "not built (thin pass)"),
     ("free", None, {"seed": "bad"}, "seed patch does not apply"),
     ("free", None, {"leak_roots": DEL}, "`leak_roots`"), ("free", None, {"leak_phrases": DEL}, "`leak_phrases`"), ("free", None, {"harness": DEL}, "`harness`"),
@@ -598,14 +602,15 @@ def test_free_factory_positive_path(world):
     rec = json.loads((d / "prepare.json").read_text())
     fp, work, app = rec["fingerprint"], d / "tests", d / "MyBooks"
     assert (work / "CLAUDE.md").read_text().count(LINE) == 1 and not (t / "src" / "tests" / "CLAUDE.md").exists()
-    assert fp["entry_line"] == hashlib.sha256(LINE.encode()).hexdigest() and fp["knowledge"] == hashlib.sha256(BLOCK).hexdigest()
+    assert fp["entry_line"] == hashlib.sha256(LINE.encode()).hexdigest()
     assert re.fullmatch("[0-9a-f]{64}", fp["package"]) and (work / ".light-factory" / "factory" / "bin" / "linux-amd64" / "factory").is_file()
     assert fp["seed"] == hashlib.sha256(PATCH.encode()).hexdigest() and fp["skills"] == "kept" and fp["path"] == "free"
     for c in (work, app):
         assert gitrun(c, "status", "--porcelain") == "" and gitrun(c, "remote") == ""
     assert (app / "app.txt").read_text() == "two\n" and gitrun(app, "rev-list", "--count", "HEAD").strip() == "1" and not list(d.rglob("key.yaml"))
     assert (work / ".env").read_text() == "SECRET=1\n" and ".env" not in gitrun(work, "ls-files")
-    assert "knowledge add --text row one --source found:project.yaml --by session --applies all --scope project" in (t / "log").read_text()
+    assert (work / ".light-factory" / "knowledge.yaml").read_bytes() == STORE and fp["knowledge"] == hashlib.sha256(STORE).hexdigest()
+    assert "knowledge add" not in (t / "log").read_text() and "knowledge applicable" in (t / "log").read_text()
     assert "register --write" not in (t / "log").read_text() and state(t) == before
     assert (d / "prompt.md").read_text() == "/qa-factory \nStand S go\n"  # the call, F9 A
 
@@ -627,12 +632,24 @@ def test_free_factory_refuses_bad_prints(world, reg, ctx, frag):
     assert code == 2 and frag in out and not (world.tmp / "copies" / "r1" / "free+factory").exists()
 
 
-def test_empty_knowledge_is_the_empty_block(world):
-    # expected from: spec a7 `[]`: nothing written, the block empty when the print holds no fence line; sha256 of zero bytes
+def test_empty_store_is_the_empty_block(world):
+    # expected from: spec N4 item 7: an empty store file is copied, the block is empty (the print holds no fence line); sha256 of zero bytes; `knowledge: []` is fine
     (world.tmp / "ctx").write_text("Project knowledge: verify\n")
+    (world.tmp / "store.yaml").write_bytes(b"")
     assert world(knowledge=[])[0] == 0
-    fp = json.loads((world.tmp / "copies" / "r1" / "free+factory" / "prepare.json").read_text())["fingerprint"]
-    assert fp["knowledge"] == hashlib.sha256(b"").hexdigest() and "knowledge add" not in (world.tmp / "log").read_text()
+    d = world.tmp / "copies" / "r1" / "free+factory"
+    fp = json.loads((d / "prepare.json").read_text())["fingerprint"]
+    assert fp["knowledge"] == hashlib.sha256(b"").hexdigest() and (d / "tests" / ".light-factory" / "knowledge.yaml").read_bytes() == b""
+
+
+def test_store_absolute_path_and_dry_run_refusal(world):
+    # expected from: spec N4 item 7 edges: an absolute path is taken as it is; a dry run refuses a card without knowledge_store as prepare does
+    other = world.tmp / "elsewhere.yaml"
+    other.write_bytes(b"x: 1\n")
+    assert world(knowledge_store=str(other))[0] == 0
+    assert (world.tmp / "copies" / "r1" / "free+factory" / "tests" / ".light-factory" / "knowledge.yaml").read_bytes() == b"x: 1\n"
+    code, out = world(dry=True, run="r2", knowledge_store=DEL)
+    assert code == 2 and "gives knowledge_store" in out and not (world.tmp / "copies" / "r2").exists()
 
 
 def test_env_drop_and_listing(world, monkeypatch):

@@ -27,6 +27,8 @@ arm.py launch --prepared <arm dir> [--dry-run]; arm.py answer --prepared <arm di
 arm.py prepare --project <project.yaml> --arm free|free+factory --run <id> [--seed <folder with patch.diff>] [--dry-run]
   C0-4 prepare, thin pass (plan 20261215 decision 6): clones every card source into <copies_root>/<run>/<arm>/<name>, writes
   prepare.json beside them; --dry-run prints the plan and makes nothing. Exit 0, or 2 refused (no clone left). The other five arms: refused.
+  A free+factory card gives `knowledge_store` (a knowledge.yaml file, relative to the card's folder): copied whole to <work>/.light-factory/knowledge.yaml;
+  `knowledge` rows are refused (absent or [] is fine).
   A spec holding `prepare` (the record path) makes collect re-read the sources and name `trace: source changed`.
 """
 import argparse
@@ -720,8 +722,8 @@ def fill_prompt(card, base):
     return text
 
 
-def install_factory(card, work, arm_dir, rec):
-    """free+factory: install, the entry line into the entry place, knowledge rows by `add`; returns the cells.
+def install_factory(card, work, arm_dir, rec, base):
+    """free+factory: install, the entry line into the entry place, the card's knowledge store copied in; returns the cells.
     Every factory run here gets the filtered env (plan decision 4); `env_dropped` names what that env really lost."""
     exe = card["factory"]
     base_env, rec["env_dropped"] = arm_env(os.environ)
@@ -756,30 +758,36 @@ def install_factory(card, work, arm_dir, rec):
         fh.write(old + ("" if not old or old.endswith("\n") else "\n") + line + "\n")
     cells["entry_line"] = sha(line.encode("utf-8"))
     cells["command"] = sha(block.encode("utf-8"))
-    for row in card["knowledge"]:
-        if sh([bins[0], "knowledge", "add", "--text", row, "--source", "found:project.yaml", "--by", "session", "--applies", "all",
-               "--scope", "project"], work, env)[0]:
-            raise Refuse("factory knowledge add refused a row")
+    # the knowledge an onboarding run made, copied whole (spec project-knowledge part 2 N4 item 7): the factory takes no `add` source for rows
+    with open(store_path(card, base), "rb") as fh:
+        store = fh.read()
+    os.makedirs(os.path.join(work, PKG), exist_ok=True)
+    with open(os.path.join(work, PKG, "knowledge.yaml"), "wb") as fh:
+        fh.write(store)
     code, out = sh([bins[0], "knowledge", "applicable"], work, env)  # prints knowledge.go::Context, the block the old `context` gave
     if code:  # a failed print must not pass as the empty block (review F3)
         raise Refuse("factory knowledge applicable failed")
-    block = cut_block(out, card["knowledge"])
+    block = cut_block(out, bool(store))  # an empty store: no fence expected, the block is empty
     with open(os.path.join(arm_dir, "knowledge.md"), "wb") as fh:  # kept beside prompt.md for the knowledge arms (card KNOWLEDGE WRITE)
         fh.write(block)
-    cells["knowledge"] = sha(block)
+    cells["knowledge"] = sha(store)
     rec.update(entry_place=place, command_place=cplace, call=call, install_digest=digest)
     return cells
 
 
-def check_knowledge(card):
-    if "knowledge" not in card:
-        raise Refuse("project card: no `knowledge` key: write `knowledge:` in project.yaml (the measuring card's rows, or `[]`)")
-    rows = card["knowledge"]
-    if not isinstance(rows, list):
-        raise Refuse("project card: `knowledge` is not a list: write `knowledge:` as a list of strings, `[]` for none")
-    bad = [i for i, r in enumerate(rows) if type(r) is not str or r == "-"]
-    if bad:  # `-` is C3-6's stdin mark, refused as a map row is
-        raise Refuse("project card: `knowledge` row %d is not a string (and not `-`): quote the row as one string" % bad[0])
+def store_path(card, base):
+    """The card's knowledge_store, resolved like stand.script: relative to the card's folder, an absolute path as it is."""
+    return os.path.join(base, card["knowledge_store"])
+
+
+def check_knowledge(card, base):
+    if card.get("knowledge"):  # absent or [] is fine; rows are no longer given
+        raise Refuse("project card: give knowledge_store, not knowledge rows")
+    store = card.get("knowledge_store")
+    if store is None:
+        raise Refuse("project card: a free+factory card gives knowledge_store (a knowledge.yaml from an onboarding run)")
+    if not isinstance(store, str) or not os.path.isfile(store_path(card, base)):
+        raise Refuse("project card: knowledge_store %s is not an existing file" % (store_path(card, base) if isinstance(store, str) else repr(store)))
 
 
 def clone_sources(card, arm_dir, patch, rec):
@@ -817,9 +825,9 @@ def stand_paths(card, base):
     return {"stand_script": None if script in (None, "none") else os.path.abspath(os.path.join(base, script)), "stand_root": card["stand"].get("root")}
 
 
-def check_factory(card):
-    """free+factory only: the knowledge rows and the executable (and the profile its probe takes, F8: a card field, no default)."""
-    check_knowledge(card)
+def check_factory(card, base):
+    """free+factory only: the knowledge store and the executable (and the profile its probe takes, F8: a card field, no default)."""
+    check_knowledge(card, base)
     if not (isinstance(card.get("factory"), str) and os.access(card["factory"], os.X_OK)):
         raise Refuse("project card: `factory` is not an executable")
     if not (isinstance(card.get("profile"), str) and card["profile"]):
@@ -898,7 +906,7 @@ def prepare(a):
     base = os.path.dirname(os.path.abspath(a.project))
     card = load_card(a.project)
     if arm == "free+factory":
-        check_factory(card)
+        check_factory(card, base)
     patch, seed = seed_patch(a)
     before = sources_before(card)
     arm_dir, answers, env_src = arm_places(card, a, base)
@@ -918,7 +926,7 @@ def prepare(a):
         work = clones[card["work"]]
         copy_env(card, work, env_src, rec)
         if arm == "free+factory":
-            cells.update(install_factory(card, work, arm_dir, rec))
+            cells.update(install_factory(card, work, arm_dir, rec, base))
             fold(work)
         fp.update({k: v for k, v in cells.items() if k in ("package", "entry_line", "command", "knowledge")})
         record_tail(card, clones, before, rec)
