@@ -1,69 +1,86 @@
 # card: L-469LOQ
-"""landing.py on temp repos: the ccr-31bbe3ed-ng613n shape (a merge of main with -s ours drops main's files)."""
+"""landing.py on one temp git world: the ccr-31bbe3ed-ng613n shape (a merge of main with -s ours drops main's files)."""
 import os
 import subprocess
 import sys
+
+import pytest
 
 TOOL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools", "landing.py")
 
 
 def g(d, *a):
-    subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"] + list(a),
-                   check=True, capture_output=True)
+    r = subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"] + list(a),
+                       check=True, capture_output=True, text=True)
+    return r.stdout.strip()
 
 
-def put(d, name, text="x"):
+def put(d, name):
     p = os.path.join(d, name)
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, "w") as fh:
-        fh.write(text + name * 20)  # long body so a rename is detected as one
+        fh.write(name * 20)  # long body so a rename is detected as one
     g(d, "add", "-A")
     g(d, "commit", "-qm", "c " + name)
 
 
-def run(d, base="main", head="HEAD"):
-    r = subprocess.run([sys.executable, "-B", TOOL, "--root", d, "--base", base, "--head", head], capture_output=True, text=True)
+def run(d, head, base="main", env=None):
+    cmd = [sys.executable, "-B", TOOL, "--root", d, "--head", head] + (["--base", base] if base else [])
+    r = subprocess.run(cmd, capture_output=True, text=True, env=dict(os.environ, **(env or {})))
     return r.returncode, r.stdout
 
 
-def repo(tmp_path):
-    d = str(tmp_path)
+@pytest.fixture(scope="module")
+def w(tmp_path_factory):
+    d = str(tmp_path_factory.mktemp("w"))
     g(d, "init", "-q", "-b", "main")
     put(d, "a.txt")
-    g(d, "checkout", "-qb", "side")
-    return d
-
-
-def test_ours_merge_loses_main_files(tmp_path):
-    d = repo(tmp_path)
-    g(d, "checkout", "-q", "main")
+    g(d, "branch", "plain")
+    g(d, "branch", "own")
+    g(d, "branch", "ours")
     put(d, "f/new1.txt")
-    put(d, "f/new2.txt")
-    g(d, "checkout", "-q", "side")
-    put(d, "own.txt")
-    g(d, "merge", "-q", "-s", "ours", "main", "-m", "merge main ours")
-    code, out = run(d, base="main")
-    assert code == 1 and "f/new1.txt" in out and "f/new2.txt" in out and "merge " in out
-    assert "not found" not in out
-
-
-def test_own_delete_and_rename_and_plain_are_green(tmp_path):
-    d = repo(tmp_path)
-    assert run(d)[0] == 0
-    put(d, "b.txt")
+    g(d, "checkout", "-q", "own")
     g(d, "rm", "-q", "a.txt")
     g(d, "commit", "-qm", "del a")
+    put(d, "b.txt")
     g(d, "mv", "b.txt", "c.txt")
     g(d, "commit", "-qm", "rename b")
-    assert run(d)[0] == 0
+    g(d, "checkout", "-q", "ours")
+    put(d, "own.txt")
+    g(d, "merge", "-q", "main", "-m", "merge main normally")
+    first = g(d, "rev-parse", "HEAD")
     g(d, "checkout", "-q", "main")
-    g(d, "checkout", "-qb", "side2")
-    g(d, "mv", "a.txt", "z.txt")
-    g(d, "commit", "-qm", "rename a")
-    assert run(d)[0] == 0
+    put(d, "f/new2.txt")
+    g(d, "checkout", "-q", "ours")
+    g(d, "merge", "-q", "-s", "ours", "main", "-m", "merge main ours")
+    bad = g(d, "rev-parse", "HEAD")
+    g(d, "checkout", "-qb", "hop2", first)
+    put(d, "h.txt")
+    g(d, "merge", "-q", "ours", "-m", "take ours")
+    g(d, "checkout", "-qb", "door", "ours")
+    g(d, "checkout", "main", "--", "f/new2.txt")
+    g(d, "commit", "-qm", "restore")
+    g(d, "rm", "-q", "f/new2.txt")
+    g(d, "commit", "-qm", "delete on purpose")
+    return d, first[:8], bad[:8]
 
 
-def test_missing_base_cannot_judge(tmp_path):
-    d = repo(tmp_path)
-    code, out = run(d, base="nope")
-    assert code == 2 and "cannot judge" in out
+@pytest.mark.parametrize("head", ["ours", "hop2"])
+def test_ours_merge_named_in_both_hops(w, head):
+    d, first, bad = w
+    code, out = run(d, head)
+    assert code == 1 and "f/new2.txt" in out and "f/new1.txt" not in out
+    assert "merge " + bad in out and first not in out and "door:" in out
+
+
+@pytest.mark.parametrize("head", ["plain", "own", "main", "door"])
+def test_own_delete_rename_plain_and_the_door_are_green(w, head):
+    assert run(w[0], head)[0] == 0
+
+
+def test_bad_refs_are_named_and_forge_base_is_honoured(w):
+    d = w[0]
+    assert "nope" in run(d, "ours", base="nope")[1] and run(d, "ours", base="nope")[0] == 2
+    code, out = run(d, "nope")
+    assert code == 2 and "nope" in out
+    assert run(d, "ours", base=None, env={"FORGE_BASE": "main"})[0] == 1
