@@ -2,6 +2,7 @@
 package knowledge
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -667,39 +668,66 @@ func CheckOptions(options []string) error {
 
 // SetAnswer is the one writer of a person key (P31): her reply must be one of the offered options, exactly, so free
 // words never set a key (Contracts: code reads back only the offered tokens).
+// It holds no check of its own: every check is herSet's, which AnswerProblem runs at ask (spec r4 item 1).
 func SetAnswer(s local.Store, a Answer) (string, error) {
-	v, w := strings.TrimSpace(a.Reply), a.Scope
-	if w == "" {
-		w = ScopeProject
-	}
-	ev := event{Kind: "set", Key: a.Key, Value: v, By: "person", Source: fmt.Sprintf("answer:%s/%d", a.Task, a.N), Scope: w}
-	rs, err := loadRules(s)
-	can := rs.answerSets(ev) // the one statement of what her answer can set, as KeyInfo and settable read it (re-review 2 R1)
-	switch {
-	case err != nil:
-		return "", err
-	case !slices.Contains(a.Options, v):
-		return "", errors.New("her words name no offered option")
-	case !answerRe.MatchString(ev.Source):
-		return "", errors.New("an answer source is answer:<task>/<n>")
-	case errors.Is(can, errNotAnswerKey):
-		return "", fmt.Errorf("%s %w", inline(a.Key), can)
-	}
-	if err = errors.Join(CheckOptions(a.Options), ScopeForm(w), valid(s, "--key", a.Key, "--value", v), can); err != nil {
-		return "", err
-	}
 	id := ""
-	err = save(s, func(d *document) error {
-		if err := knownScope(*d, w); err != nil {
+	err := save(s, func(d *document) error {
+		ev, err := herSet(s, a, *d)
+		if err != nil {
 			return err
 		}
 		ev.Seq = len(d.Events) + 1
-		ev.Supersedes = d.heads[[2]string{a.Key, w}]
+		ev.Supersedes = d.heads[[2]string{ev.Key, ev.Scope}]
 		d.Events = append(d.Events, ev)
 		id = fmt.Sprintf("KN-%d", ev.Seq)
 		return nil
 	})
 	return id, err
+}
+
+// herSet builds her set event from a and checks it against d with every check of the write, in its order and with its texts. It
+// is the one place that decides whether her answer is stored, for the write and for the question alike (spec r4: each review found
+// one more refusal of the write that the gate at ask did not hold; the owner's question of 19.12.2026).
+func herSet(s local.Store, a Answer, d document) (event, error) {
+	v, w := strings.TrimSpace(a.Reply), cmp.Or(a.Scope, ScopeProject)
+	ev := event{Kind: "set", Key: a.Key, Value: v, By: "person", Source: fmt.Sprintf("answer:%s/%d", a.Task, a.N), Scope: w}
+	rs, err := loadRules(s)
+	can := rs.answerSets(s, ev) // the one statement of what her answer can set, as KeyInfo and settable read it (re-review 2 R1)
+	switch {
+	case err != nil:
+		return ev, err
+	case !slices.Contains(a.Options, v):
+		return ev, errors.New("her words name no offered option")
+	case !answerRe.MatchString(ev.Source):
+		return ev, errors.New("an answer source is answer:<task>/<n>")
+	case errors.Is(can, errNotAnswerKey):
+		return ev, fmt.Errorf("%s %w", inline(a.Key), can)
+	}
+	if err = errors.Join(CheckOptions(a.Options), ScopeForm(w), valid(s, "--value", v), can); err != nil {
+		return ev, err
+	}
+	return ev, knownScope(d, w)
+}
+
+// AnswerProblem is why a question asked with key, scope and options could leave her answer unstored (nil when every offered option
+// would be stored, spec r4 item 2): herSet runs once per option as her reply, and the first error is worded as the write words it.
+// The task and number are stand-ins of the answer source form, which a real record id always meets. An unreadable store is the
+// StoreError of KeyInfo: the question still goes ahead, since her words serve this request.
+func AnswerProblem(s local.Store, key, scope string, options []string) error {
+	d, err := read(s)
+	if err != nil {
+		return storeError(err)
+	}
+	replies := options
+	if len(replies) == 0 {
+		replies = []string{""} // nothing offered: her reply sets nothing, said as the write says it
+	}
+	for _, o := range replies {
+		if _, err = herSet(s, Answer{Key: key, Scope: scope, Task: "ask", N: 1, Options: options, Reply: o}, d); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // stands are the live names of key stand.name and the <v> of every live stand.variants.<v>.<field>.
@@ -753,8 +781,13 @@ func knownScope(d document, w string) error {
 	if len(names) > 0 {
 		known = strings.Join(names, ", ")
 	}
-	return fmt.Errorf("%s is not known (known: %s); %s", inline(w), known, door)
+	return ScopeUnknown{fmt.Sprintf("%s is not known (known: %s); %s", inline(w), known, door)}
 }
+
+// ScopeUnknown is knownScope's refusal, typed so `free ask` can add its own door after knownScope's (spec r4 item 3).
+type ScopeUnknown struct{ Text string }
+
+func (e ScopeUnknown) Error() string { return e.Text }
 
 // Scopes names the stands and areas of this project, sorted (the saver's check).
 func Scopes(s local.Store) ([]string, error) {

@@ -211,8 +211,9 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 }
 
 // keyedFields checks --key, --options and --scope and returns what the question file adds (omitted when no key). Each refusal names
-// its door; the option rule is knowledge.CheckOptions, the one home of it. notes are what the question still goes ahead with: the slot
-// already holds her answer, the scope name is not known yet, the store is unreadable (F3, F4).
+// its door; the option rule is knowledge.CheckOptions, the one home of it. A keyed question is recorded only when every offered
+// option would be stored (spec r4, knowledge.AnswerProblem). notes are what the question still goes ahead with: the slot already
+// holds her answer, the store is unreadable (F4).
 func keyedFields(s local.Store, a map[string]string) (extra map[string]any, notes []string, err error) {
 	key, scope := a["key"], cmp.Or(a["scope"], knowledge.ScopeProject)
 	if key == "" {
@@ -224,31 +225,42 @@ func keyedFields(s local.Store, a map[string]string) (extra map[string]any, note
 	if err = knowledge.ScopeForm(scope); err != nil {
 		return nil, nil, fmt.Errorf("free: --scope: %w; --scope takes project, stand:<name> or area:<name>, or leave it off for project", err)
 	}
-	info, err := knowledge.KeyInfo(s, key, scope)
-	if store := (knowledge.StoreError{}); errors.As(err, &store) { // F4: an unreadable store is a note, the question goes ahead
+	info, known := knowledge.KeyInfo(s, key, scope)
+	if known != nil && !errors.As(known, new(knowledge.StoreError)) {
+		return nil, nil, fmt.Errorf("free: --key %v", known)
+	}
+	// spec r4 item 3: a key is set only by a reply equal to an offered option, so a question that offers none could never set it
+	if a["options"] == "" {
+		return nil, nil, errors.New("free: a question that names a key offers her the answers: --options '<JSON list of 1 to 10 strings>'")
+	}
+	options, err := optionsOf(s, a["options"])
+	if err != nil {
+		return nil, nil, err
+	}
+	// an unreadable store is AnswerProblem's StoreError as it was KeyInfo's, so its verdict alone decides
+	known = storedOrRefused(knowledge.AnswerProblem(s, key, scope, options))
+	if store := (knowledge.StoreError{}); errors.As(known, &store) { // F4: an unreadable store is a note, the question goes ahead
 		notes = append(notes, fmt.Sprintf("note: project knowledge unavailable (%s); her answer may not set %s", store.Why, key))
-	} else if err != nil {
-		return nil, nil, fmt.Errorf("free: --key %v", err)
+	} else if known != nil {
+		return nil, nil, known
 	}
-	var options []string
-	if a["options"] == "" && info.Person {
-		return nil, nil, fmt.Errorf("free: %s is set only by her answer, so offer her answers: --options '<JSON list of 1 to 10 strings>'", key)
-	} else if a["options"] != "" {
-		if options, err = optionsOf(s, a["options"]); err != nil {
-			return nil, nil, err
-		}
-	}
-	extra = map[string]any{"key": key, "scope": scope}
-	if options != nil {
-		extra["options"] = options
-	}
-	if info.Problem != "" {
-		notes = append(notes, "note: "+info.Problem)
-	}
+	extra = map[string]any{"key": key, "scope": scope, "options": options}
 	if info.Answered != "" {
 		notes = append(notes, fmt.Sprintf("note: %s already holds her answer %s at %s; asked again", key, info.Answered, scope))
 	}
 	return extra, notes, nil
+}
+
+// storedOrRefused is AnswerProblem's verdict as ask's refusal: an unknown stand or area keeps knownScope's door and adds the one
+// that needs no stored key (spec r4 item 3); an unreadable store passes through, a note of keyedFields.
+func storedOrRefused(err error) error {
+	switch {
+	case err == nil || errors.As(err, new(knowledge.StoreError)):
+		return err
+	case errors.As(err, new(knowledge.ScopeUnknown)):
+		return fmt.Errorf("free: --scope: %w; or ask it without --key and put her answer in your closing file as a row {text, source: answer:<task>/<n>, scope}", err)
+	}
+	return fmt.Errorf("free: %w", err)
 }
 
 // optionsOf is --options read and checked, every problem at once; split out of keyedFields for go-cognitive (a pure split).

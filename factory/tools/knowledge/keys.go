@@ -345,10 +345,14 @@ func PackageReaders(pkg string) (readers map[string]string, named map[string]boo
 var errNotAnswerKey = errors.New("is not a key or value her answer can set")
 
 // answerSets is the one statement of "her answer can set ev.Key" (re-review 2 R1: a second statement listed work_root and
-// offered a re-ask that could never work): the row exists, permits the name from her, and her set event passes validate.
-func (rs rules) answerSets(ev event) error {
+// offered a re-ask that could never work): the row exists, permits the name from her, the store takes the name (re-review 3 F1:
+// a masked or non-UTF-8 name passed the gate and failed the write) and her set event passes validate.
+func (rs rules) answerSets(s local.Store, ev event) error {
 	if row := rs.lookup(ev.Key); row.Key == "" || !row.permits(ev.Key, ev.Value, true) {
 		return errNotAnswerKey
+	}
+	if err := valid(s, "--key", ev.Key); err != nil {
+		return err
 	}
 	return ev.validate()
 }
@@ -364,14 +368,14 @@ func nameForm(field string) string { return strings.ReplaceAll(field, "*", "<nam
 
 // settable is every name her answer can set, sorted: each row's name and its fields in nameForm, kept when answerSets
 // passes (a bare row name with fields is refused, re-review N2; work_root, re-review 2 R1).
-func (rs rules) settable() []string {
+func (rs rules) settable(s local.Store) []string {
 	var out []string
 	for _, r := range rs {
 		for i, name := range append([]string{r.Key}, r.Fields...) {
 			if i > 0 {
 				name = r.Key + "." + nameForm(name)
 			}
-			if rs.answerSets(answerSet(name)) == nil {
+			if rs.answerSets(s, answerSet(name)) == nil {
 				out = append(out, name)
 			}
 		}
@@ -394,6 +398,12 @@ type StoreError struct{ Why string }
 
 func (e StoreError) Error() string { return e.Why }
 
+// storeError is a read failure of the store as a StoreError, for KeyInfo and AnswerProblem alike.
+func storeError(err error) StoreError {
+	why, _, _ := strings.Cut(err.Error(), "; ")
+	return StoreError{Why: why}
+}
+
 // KeyInfo reads a key for a slot. A name the key table does not know is an error listing the table's keys (a launched stage
 // cannot take the operator door). An unreadable store is a StoreError with Person still filled: the question is still asked
 // (F4). An unknown stand or area is a Problem, a reason of the row (F3).
@@ -403,16 +413,15 @@ func KeyInfo(s local.Store, key, scope string) (KeyState, error) {
 		return KeyState{}, err
 	}
 	// a refusal lists the keys her answer can set, the move left to the stage (RULES: Refusals and doors)
-	if err = rs.answerSets(answerSet(key)); errors.Is(err, errNotAnswerKey) {
-		return KeyState{}, fmt.Errorf("%s is not a key the factory knows; the keys are: %s", inline(key), strings.Join(rs.settable(), ", "))
+	if err = rs.answerSets(s, answerSet(key)); errors.Is(err, errNotAnswerKey) {
+		return KeyState{}, fmt.Errorf("%s is not a key the factory knows; the keys are: %s", inline(key), strings.Join(rs.settable(s), ", "))
 	} else if err != nil {
-		return KeyState{}, fmt.Errorf("%w; the keys are: %s", err, strings.Join(rs.settable(), ", "))
+		return KeyState{}, fmt.Errorf("%w; the keys are: %s", err, strings.Join(rs.settable(s), ", "))
 	}
 	st := KeyState{Person: rs.lookup(key).Source == "person"}
 	d, err := read(s)
 	if err != nil {
-		why, _, _ := strings.Cut(err.Error(), "; ")
-		return st, StoreError{Why: why} // the Lead's N1(b) ruling: an error, never a Problem
+		return st, storeError(err) // the Lead's N1(b) ruling: an error, never a Problem
 	}
 	if err = knownScope(d, scope); err != nil {
 		st.Problem = fmt.Sprintf("%s is not known yet; her answer sets %s only once it is (%v)", scope, key, err)

@@ -352,7 +352,7 @@ func TestKeyQuestionAnswered(t *testing.T) {
 	}
 }
 
-// Expected from spec N2 item 1: each refusal names its door.
+// Expected from spec N2 item 1: each refusal names its door; spec r4 item 5: a key without --options and an unknown stand.
 func TestAskKeyRefusals(t *testing.T) {
 	s, _ := host(t, "happy")
 	rec, _ := staged(t, s, "live", "led", 0, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
@@ -363,7 +363,9 @@ func TestAskKeyRefusals(t *testing.T) {
 		want string
 		more []string
 	}{
-		{"--options", []string{"--key", "raise_permission"}},
+		{"offers her the answers: --options", []string{"--key", "commands.test"}},
+		{"write the stand's name first", []string{"--key", "raise_permission", "--options", two, "--scope", "stand:x"}},
+		{"or ask it without --key", []string{"--key", "raise_permission", "--options", two, "--scope", "stand:x"}},
 		{"add --key", []string{"--options", two}},
 		{"add --key", []string{"--scope", "project"}},
 		{"the keys are: ", []string{"--key", "no_such_key", "--options", two}},
@@ -416,22 +418,20 @@ func TestKeyQuestionFalseThenMaybe(t *testing.T) {
 	}
 }
 
-// Expected from the N2 review F3, F4, F6a: an unknown scope name, an unreadable store and a key with no options are notes or true prints, not refusals.
+// Expected from the N2 review F4, F6a and spec r4 edges: an unreadable store is a note, and a question file written before r4 with a key and
+// no options still reads.
 func TestAskKeyNotes(t *testing.T) {
 	s, _ := host(t, "happy")
 	rec, _ := staged(t, s, "live", "led", 0, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
 	file := filepath.Join(rec.Dir, "q.md")
 	testpkg.Must(t, os.WriteFile(file, []byte("Raise?"), 0o600))
-	out := testpkg.Ok(say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key", "raise_permission", "--options", `["true","false"]`, "--scope", "stand:nosuch"))(t)
-	if !strings.Contains(out, "note: stand:nosuch is not known yet; her answer sets raise_permission only once it is") {
-		t.Errorf("scope note: %s", out)
-	}
-	testpkg.Ok(say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key", "accept_target"))(t)
-	if out := saidQ(t, s, rec, 2, "md"); !strings.Contains(out, "none was offered") || strings.Contains(out, "no offered option") {
+	testpkg.Must(t, os.MkdirAll(filepath.Join(rec.Dir, "questions"), 0o700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "questions/1.json"), []byte(`{"stage":"free_plan","key":"accept_target"}`), 0o600))
+	if out := saidQ(t, s, rec, 1, "md"); !strings.Contains(out, "none was offered") || strings.Contains(out, "no offered option") {
 		t.Errorf("no options: %s", out)
 	}
 	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte("not: [a version 1 document"), 0o600))
-	out = testpkg.Ok(say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key", "raise_permission", "--options", `["true","false"]`))(t)
+	out := testpkg.Ok(say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key", "raise_permission", "--options", `["true","false"]`))(t)
 	if !strings.Contains(out, "note: project knowledge unavailable") || strings.Contains(out, "aside") { // re-review N4: not the door that empties the store
 		t.Errorf("store note: %s", out)
 	}
@@ -443,11 +443,13 @@ func TestKeyOutcomeLines(t *testing.T) {
 	rec, _ := staged(t, s, "live", "led", 0, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
 	file, tf := filepath.Join(rec.Dir, "q.md"), `["true","false"]`
 	testpkg.Must(t, os.WriteFile(file, []byte("Raise?"), 0o600))
-	for _, more := range [][]string{{"raise_permission", "--options", tf}, {"who_answers", "--options", `["a","b"]`}, {"raise_permission", "--options", tf},
-		{"raise_permission", "--options", tf, "--scope", "stand:nosuch"}, {"accept_target"}} {
+	for _, more := range [][]string{{"raise_permission", "--options", tf}, {"who_answers", "--options", `["a","b"]`}, {"raise_permission", "--options", tf}} {
 		testpkg.Ok(say(t, s, append([]string{"ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key"}, more...)...))(t)
 	}
-	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "questions/6.json"), []byte(`{"stage":"free_plan","key":"no_such_key","options":["a"]}`), 0o600))
+	// written by hand: ask refuses these now (spec r4), but a stand staled after ask and a file from before r4 still read
+	for n, q := range []string{`"key":"raise_permission","options":["true","false"],"scope":"stand:nosuch"`, `"key":"accept_target"`, `"key":"no_such_key","options":["a"]`} {
+		testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, fmt.Sprintf("questions/%d.json", n+4)), []byte(`{"stage":"free_plan",`+q+`}`), 0o600))
+	}
 	for n, words := range []string{"true", "c", "false", "true", "md", "a"} {
 		saidQ(t, s, rec, n+1, words)
 	}
