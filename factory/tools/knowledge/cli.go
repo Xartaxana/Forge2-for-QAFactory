@@ -198,7 +198,7 @@ func runGet(s local.Store, key string, m map[string]string, out io.Writer) error
 		return err
 	}
 	value := renderValue(d, row, key, m["--scope"])
-	_, err = fmt.Fprintln(out, s.RedactText(strings.Join(append([]string{value}, unresolvedLines(d, key)...), "\n")))
+	_, err = fmt.Fprintln(out, s.RedactText(value))
 	return err
 }
 
@@ -206,7 +206,8 @@ func fieldList(row keyRule) string {
 	if len(row.Fields) == 0 {
 		return "none"
 	}
-	return nameForm(strings.Join(row.Fields, ", "))
+	// `*` is read as <name>: copied literally it would store a variant named `*` (Q3 of t-10302PGG).
+	return strings.ReplaceAll(strings.Join(row.Fields, ", "), "*", "<name>")
 }
 
 // notTaken names the move that works for a key the session may set (G2 of t-10300PGG:
@@ -235,7 +236,7 @@ func runSet(s local.Store, key string, m map[string]string, out io.Writer) error
 	e := Entry{Text: m["--value"], Source: m["--source"], By: m["--by"], Applies: "all", Scope: m["--scope"]}
 	if row.Key == "" {
 		e.Text = key + ": " + e.Text
-	} else if err := keyRefusal(row, key, e.Text); err != nil {
+	} else if err := keyRefusal(row, key, e.Text, e.Source); err != nil {
 		return err
 	} else {
 		e.Key = key

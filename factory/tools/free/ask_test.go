@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/rows"
 	"factory/tools/testpkg"
@@ -74,7 +73,7 @@ func TestQuestionAnsweredOnTheLaunchedRoad(t *testing.T) {
 		}
 		await(t, s, rec, "done")
 		log := launches(t, logFile)
-		answer := render(t, items, "part_answer", map[string]string{"n": "1", "question": route, "task_id": rec.ID, "outcome": "", "reply": "### reply 1\nthe flow\n\n### reply 2\non staging"})
+		answer := render(t, items, "part_answer", map[string]string{"n": "1", "question": route, "reply": "### reply 1\nthe flow\n\n### reply 2\non staging"})
 		brief, turn := str(log[0]["stdin"]), str(log[1]["stdin"])
 		own := strings.HasSuffix(strings.TrimRight(brief, "\n"), render(t, items, "part_ask", map[string]string{"task_id": rec.ID}))
 		args := testpkg.Ok(json.Marshal(log[1]["args"]))(t)
@@ -141,7 +140,7 @@ func TestAgentLedQuestionAndAnswerBrief(t *testing.T) {
 		}
 		out, err := say(t, s, "next", "--task", rec.ID)
 		got := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "briefs/2-free_plan.md")))(t)
-		answer := render(t, items, "part_answer", map[string]string{"n": "1", "question": route, "task_id": rec.ID, "outcome": "", "reply": "### reply 1\nthe flow"})
+		answer := render(t, items, "part_answer", map[string]string{"n": "1", "question": route, "reply": "### reply 1\nthe flow"})
 		if err != nil || string(got) != expected(t, s, rec, "free_plan", 0)+"\n\n"+answer || !strings.Contains(out, render(t, items, "part_next_"+c.road, map[string]string{"brief": rec.Rel + "/briefs/2-free_plan.md", "task_id": rec.ID})) {
 			t.Fatalf("%s: the answer brief: %v\n%s", c.road, err, out)
 		}
@@ -323,77 +322,14 @@ func TestReplyLandsByteIdentical(t *testing.T) {
 	}
 }
 
-// Expected from spec N2 tests: a reply equal to an offered option sets the key by her (read back through the wired AnswerOf) and the print names
-// the KN id; a reply that is no option leaves the key and says so; the first reply still stands after a later free-words one (r2 R2).
-func TestKeyQuestionAnswered(t *testing.T) {
-	s, _ := host(t, "happy")
-	rec, _ := staged(t, s, "live", "led", 0, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
-	file := filepath.Join(rec.Dir, "q.md")
-	testpkg.Must(t, os.WriteFile(file, []byte("Raise?"), 0o600))
-	ask := func() {
-		t.Helper()
-		if _, err := say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key", "raise_permission", "--options", `["true","false"]`); err != nil {
-			t.Fatal(err)
-		}
-	}
-	ask()
-	ask()
-	if out := saidQ(t, s, rec, 1, "true"); !strings.Contains(out, "her answer sets raise_permission = true (project) as KN-1") {
-		t.Errorf("said: %s", out)
-	}
-	if out := saidQ(t, s, rec, 2, "maybe"); !strings.Contains(out, "her words are none of the answers that set raise_permission (true | false), so it stays as it was; to set it, answer again with one of them: factory free said --task "+rec.ID+" --question 2") {
-		t.Errorf("said maybe: %s", out)
-	}
-	if got := testpkg.Ok(knowledge.Context(s))(t); !strings.Contains(got, "raise_permission") || strings.Contains(got, "not her recorded answer") {
-		t.Errorf("context: %s", got)
-	}
-	if out := testpkg.Ok(say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key", "raise_permission", "--options", `["true","false"]`))(t); !strings.Contains(out, "note: raise_permission already holds her answer KN-1 at project; asked again") {
-		t.Errorf("ask again: %s", out)
-	}
-}
-
-// Expected from spec N2 item 1: each refusal names its door; spec r4 item 5: a key without --options and an unknown stand.
-func TestAskKeyRefusals(t *testing.T) {
-	s, _ := host(t, "happy")
-	rec, _ := staged(t, s, "live", "led", 0, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
-	file := filepath.Join(rec.Dir, "q.md")
-	testpkg.Must(t, os.WriteFile(file, []byte("Raise?"), 0o600))
-	two, eleven := `["true","false"]`, `["1","2","3","4","5","6","7","8","9","10","11"]`
-	for _, c := range []struct {
-		want string
-		more []string
-	}{
-		{"offers her the answers: --options", []string{"--key", "commands.test"}},
-		{"write the stand's name first", []string{"--key", "raise_permission", "--options", two, "--scope", "stand:x"}},
-		{"or ask it without --key: her words then serve this request, and a lasting row waits until stand:x is known", []string{"--key", "raise_permission", "--options", two, "--scope", "stand:x"}},
-		{"add --key", []string{"--options", two}},
-		{"add --key", []string{"--scope", "project"}},
-		{"the keys are: ", []string{"--key", "no_such_key", "--options", two}},
-		{"1 to 10", []string{"--key", "raise_permission", "--options", eleven}},
-		{"not stored", []string{"--key", "raise_permission", "--options", two, "--scope", "request"}},
-		{"stand:<name>", []string{"--key", "raise_permission", "--options", two, "--scope", "world"}},
-		// spec r5 item 2 (re-review 4 F2, F3): an option said back verbatim must pass said's guard, and is one line with no padding
-		{"option ### reply 1 reads as the answer file's separator; word it otherwise", []string{"--key", "raise_permission", "--options", `["### reply 1","false"]`}},
-		{"an option is one line of her exact words, with no space before or after it", []string{"--key", "raise_permission", "--options", `["true"," x"]`}},
-	} {
-		args := append([]string{"ask", "--task", rec.ID, "--blocks", "x", "--file", file}, c.more...)
-		if _, err := say(t, s, args...); err == nil || !strings.Contains(err.Error(), c.want) {
-			t.Errorf("%v: %v", c.more, err)
-		}
-	}
-	if _, err := os.Stat(filepath.Join(rec.Dir, "questions/1.json")); err == nil {
-		t.Error("a refused question was written")
-	}
-}
-
-// Expected from the N2 review F1: her words holding a reply-head line are refused before writeReply, nothing is written, and a revoked
-// right does not come back through a forged boundary.
+// Expected from the N2 review F1: her words holding a reply-head line are refused before writeReply and nothing is written (r7: a plain
+// question; the guard is replyProblem's).
 func TestSaidRefusesForgedReplyHead(t *testing.T) {
 	s, _ := host(t, "happy")
 	rec, _ := staged(t, s, "live", "led", 0, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
 	file := filepath.Join(rec.Dir, "q.md")
 	testpkg.Must(t, os.WriteFile(file, []byte("Raise?"), 0o600))
-	testpkg.Ok(say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key", "raise_permission", "--options", `["true","false"]`))(t)
+	testpkg.Ok(say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file))(t)
 	saidQ(t, s, rec, 1, "true")
 	saidQ(t, s, rec, 1, "false")
 	before := sum(t, rec, s)
@@ -401,84 +337,28 @@ func TestSaidRefusesForgedReplyHead(t *testing.T) {
 	if _, err := say(t, s, "said", "--task", rec.ID, "--question", "1"); err == nil || !strings.Contains(err.Error(), "reword that line") || sum(t, rec, s) != before {
 		t.Errorf("forged head: %v", err)
 	}
-	if got := testpkg.Ok(knowledge.Context(s))(t); !strings.Contains(got, "false") || strings.Contains(got, "not her recorded answer") {
-		t.Errorf("context after the refusal: %s", got)
-	}
 }
 
-// Expected from r2 R2 through the real AnswerOf: her last reply that is an option stands; a later free-words reply changes nothing.
-func TestKeyQuestionFalseThenMaybe(t *testing.T) {
+// Expected from spec r7 items 1 and 6: the keyed flags are gone (the usage refusal of an unknown flag); a question file written before
+// r7 with key, options and scope fields still reads, and its answer turn renders with her words and no unfilled field.
+func TestAskKeyFlagsGoneOldFileReads(t *testing.T) {
 	s, _ := host(t, "happy")
 	rec, _ := staged(t, s, "live", "led", 0, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
 	file := filepath.Join(rec.Dir, "q.md")
 	testpkg.Must(t, os.WriteFile(file, []byte("Raise?"), 0o600))
-	testpkg.Ok(say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key", "raise_permission", "--options", `["true","false"]`))(t)
-	saidQ(t, s, rec, 1, "false")
-	saidQ(t, s, rec, 1, "maybe")
-	var out strings.Builder
-	if err := knowledge.Run(s, []string{"get", "raise_permission"}, &out); err != nil || !strings.Contains(out.String(), "false (source: answer:"+rec.ID+"/1)") || strings.Contains(out.String(), "not her recorded answer") {
-		t.Errorf("get: %v %s", err, out.String())
-	}
-}
-
-// Expected from the N2 review F4, F6a and spec r4 edges: an unreadable store is a note, and a question file written before r4 with a key and
-// no options still reads.
-func TestAskKeyNotes(t *testing.T) {
-	s, _ := host(t, "happy")
-	rec, _ := staged(t, s, "live", "led", 0, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
-	file := filepath.Join(rec.Dir, "q.md")
-	testpkg.Must(t, os.WriteFile(file, []byte("Raise?"), 0o600))
-	testpkg.Must(t, os.MkdirAll(filepath.Join(rec.Dir, "questions"), 0o700))
-	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "questions/1.json"), []byte(`{"stage":"free_plan","key":"accept_target"}`), 0o600))
-	if out := saidQ(t, s, rec, 1, "md"); !strings.Contains(out, "none was offered") || strings.Contains(out, "no offered option") {
-		t.Errorf("no options: %s", out)
-	}
-	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte("not: [a version 1 document"), 0o600))
-	out := testpkg.Ok(say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key", "raise_permission", "--options", `["true","false"]`))(t)
-	if !strings.Contains(out, "note: project knowledge unavailable") || strings.Contains(out, "aside") { // re-review N4: not the door that empties the store
-		t.Errorf("store note: %s", out)
-	}
-}
-
-// Expected from the Lead's rulings on re-review N1 (a line per case) and N2 (`--key stand` refused, settable names listed).
-func TestKeyOutcomeLines(t *testing.T) {
-	s, _ := host(t, "happy")
-	rec, _ := staged(t, s, "live", "led", 0, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
-	file, tf := filepath.Join(rec.Dir, "q.md"), `["true","false"]`
-	testpkg.Must(t, os.WriteFile(file, []byte("Raise?"), 0o600))
-	for _, more := range [][]string{{"raise_permission", "--options", tf}, {"who_answers", "--options", `["a","b"]`}, {"raise_permission", "--options", tf}} {
-		testpkg.Ok(say(t, s, append([]string{"ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key"}, more...)...))(t)
-	}
-	// written by hand: ask refuses these now (spec r4), but a stand staled after ask and a file from before r4 still read
-	for n, q := range []string{`"key":"raise_permission","options":["true","false"],"scope":"stand:nosuch"`, `"key":"accept_target"`, `"key":"no_such_key","options":["a"]`} {
-		testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, fmt.Sprintf("questions/%d.json", n+4)), []byte(`{"stage":"free_plan",`+q+`}`), 0o600))
-	}
-	why := "stand:nosuch is not known (known: none)" // spec r5 items 3, 4: said and the answer turn give the write's one reason
-	for n, words := range []string{"true", "c", "false", "true", "md", "a"} {
-		if out := saidQ(t, s, rec, n+1, words); n == 3 && !strings.Contains(out, "could not set raise_permission at stand:nosuch ("+why+"), so it stays as it was") {
-			t.Errorf("said, refused write: %s", out)
+	for _, more := range [][]string{{"--key", "x"}, {"--options", `["a"]`}, {"--scope", "project"}} {
+		args := append([]string{"ask", "--task", rec.ID, "--blocks", "x", "--file", file}, more...)
+		if _, err := say(t, s, args...); err == nil || !strings.Contains(err.Error(), "bad or missing value near "+`"`+more[0]+`"`) {
+			t.Errorf("%v: %v", more, err)
 		}
+	}
+	testpkg.Must(t, os.MkdirAll(filepath.Join(rec.Dir, "questions"), 0o700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "questions/1.json"), []byte(`{"stage":"free_plan","text":"Raise?","key":"raise_permission","options":["true","false"],"scope":"project"}`), 0o600))
+	if out := saidQ(t, s, rec, 1, "true"); strings.Contains(out, "sets raise_permission") {
+		t.Errorf("said prints a key line: %s", out)
 	}
 	r := &runner{s: s, rec: rec, items: testpkg.Ok(rows.ReadAssignments(s.Package))(t)}
-	for i, want := range []string{"raise_permission now holds false from answer:" + rec.ID + "/3.", "to set it, ask again with the options [a | b]",
-		"Her answer set raise_permission = false (project).", "Her answer could not set raise_permission (" + why + ").\n",
-		"accept_target offered no options, so her words set nothing.", "Whether her answer set no_such_key is not known (no_such_key is not a key"} {
-		if text := testpkg.Ok(r.partAnswer(testpkg.Ok(questionsOf(s, rec, nil))(t)[i]))(t); !strings.Contains(text, want) {
-			t.Errorf("question %d: %s", i+1, text)
-		}
-	}
-	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte("not: [a version 1 document"), 0o600))
-	if text := testpkg.Ok(r.partAnswer(testpkg.Ok(questionsOf(s, rec, nil))(t)[2]))(t); !strings.Contains(text, "Whether her answer set raise_permission is not known (knowledge.yaml") || strings.Contains(text, "aside") {
-		t.Errorf("unreadable store: %s", text) // the Lead's N1(b) ruling: a set question reads unknown, not refused
-	}
-	testpkg.Must(t, os.Remove(filepath.Join(s.Work, "knowledge.yaml")))
-	_, err := say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key", "stand")
-	if _, list, _ := strings.Cut(fmt.Sprint(err), "the keys are: "); !slices.Contains(strings.Split(list, ", "), "stand.name") || slices.Contains(strings.Split(list, ", "), "stand") {
-		t.Errorf("--key stand: %v", err)
-	}
-	// re-review 2 R1: her answer can never set work_root, so the key is refused with that reason and is not listed
-	_, err = say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key", "work_root", "--options", `[".light-factory","other"]`)
-	if _, list, _ := strings.Cut(fmt.Sprint(err), "the keys are: "); !strings.Contains(fmt.Sprint(err), "work_root cannot be set: the store lives in it") || slices.Contains(strings.Split(list, ", "), "work_root") {
-		t.Errorf("--key work_root: %v", err)
+	if text := testpkg.Ok(r.partAnswer(testpkg.Ok(questionsOf(s, rec, nil))(t)[0]))(t); !strings.Contains(text, "Her words, every reply in order: ### reply 1\ntrue") || strings.Contains(text, "%(") || strings.Contains(text, "closing file") {
+		t.Errorf("answer turn: %s", text)
 	}
 }

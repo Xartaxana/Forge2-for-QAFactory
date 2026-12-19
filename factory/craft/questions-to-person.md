@@ -53,8 +53,6 @@ Craft page for every stage that has to ask a person, or has to decide whether to
 ### Where her answer acts
 
 - Decide where a lasting fact of her answer acts: this request only (not stored), `stand:<name>`, `area:<name>`, or the whole project. When her words do not say it, the question offers these as answers.
-- A project setting only she can give is asked with its key: `--key <key> --options '<JSON list>'` and, when it acts on one stand or area, `--scope`. Her reply sets the key only when it equals an offered option; free words never do. Write these exact options in the question's how-to-answer block, so she can type one; a reply that is not one leaves the key as it was.
-- A lasting fact from her answer goes in your closing file as `{"text", "source": "answer:<task>/<n>", "scope"}`; the runner stores it after your stage passes its gate.
 
 ### Her words after a question
 

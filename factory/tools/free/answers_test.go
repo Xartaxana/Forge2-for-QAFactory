@@ -13,13 +13,13 @@ import (
 	"factory/tools/testpkg"
 )
 
-// Expected from spec N2 item 4 (R2 of r2): the three errors and the question with its replies in order, trimmed.
+// Expected from spec r7 item 1: the three errors and the question's replies in order, trimmed; no key fields.
 func TestAnswerOf(t *testing.T) {
 	s, _ := host(t, "happy")
 	rec, _ := staged(t, s, "live", "led", 0, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
 	file := filepath.Join(rec.Dir, "q.md")
 	testpkg.Must(t, os.WriteFile(file, []byte("Raise?"), 0o600))
-	if _, err := say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key", "raise_permission", "--options", `["true","false"]`); err != nil {
+	if _, err := say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file); err != nil {
 		t.Fatal(err)
 	}
 	if knowledge.Answers == nil {
@@ -37,7 +37,7 @@ func TestAnswerOf(t *testing.T) {
 	saidQ(t, s, rec, 1, "true\n")
 	saidQ(t, s, rec, 1, "  maybe ")
 	q, err := AnswerOf(s, rec.ID, 1)
-	if err != nil || q.Key != "raise_permission" || q.Scope != "project" || !slices.Equal(q.Options, []string{"true", "false"}) || !slices.Equal(q.Replies, []string{"true", "maybe"}) {
+	if err != nil || !slices.Equal(q.Replies, []string{"true", "maybe"}) {
 		t.Errorf("answered: %+v %v", q, err)
 	}
 }

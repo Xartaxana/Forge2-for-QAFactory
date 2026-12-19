@@ -24,7 +24,7 @@ import (
 )
 
 // Usage is the table of subcommands; a verb outside it is refused with this text.
-const Usage = "free start --request-file <file> [--ticket <n>] [--mode <mode>] | free wait --task <id> --cap <1..3600> [--seen <n>] | free status --task <id> | free run --task <id> | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> | free said --task <id> --checker <n> --page <p> (her words, or the reply, on stdin) | free ask --task <id> --blocks <what rests on it> --file <question file> [--key <key> --options <JSON list> [--scope <scope>]]"
+const Usage = "free start --request-file <file> [--ticket <n>] [--mode <mode>] | free wait --task <id> --cap <1..3600> [--seen <n>] | free status --task <id> | free run --task <id> | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> | free said --task <id> --checker <n> --page <p> (her words, or the reply, on stdin) | free ask --task <id> --blocks <what rests on it> --file <question file>"
 
 // subcommands is the one table: the verb, its flags (name -> takes a value), and its action.
 var subcommands = map[string]struct {
@@ -39,7 +39,7 @@ var subcommands = map[string]struct {
 	"resume": {map[string]bool{"task": true, "choice": true}, []string{"task", "choice"}, resume},
 	"next":   {map[string]bool{"task": true}, []string{"task"}, next},
 	"said":   {map[string]bool{"task": true, "checker": true, "page": true, "question": true}, []string{"task"}, said},
-	"ask":    {map[string]bool{"task": true, "blocks": true, "file": true, "key": true, "options": true, "scope": true}, []string{"task", "blocks", "file"}, ask},
+	"ask":    {map[string]bool{"task": true, "blocks": true, "file": true}, []string{"task", "blocks", "file"}, ask},
 }
 
 // parse reads `<verb> --flag value ...`; unknown verbs and flags, repeats and missing values are shape refusals.

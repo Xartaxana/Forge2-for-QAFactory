@@ -6,9 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
-	"slices"
 	"sort"
-	"strconv"
 	"strings"
 	"unicode"
 
@@ -131,9 +129,10 @@ func (r keyRule) placeValue(value string) bool {
 	return r.PlacePrefix != "" && strings.HasPrefix(value, r.PlacePrefix)
 }
 
-// permits: byPerson waives only the person-source refusal and the place refusal, never the field and value rules (F11).
-func (r keyRule) permits(name, value string, byPerson bool) bool {
-	if !byPerson && (r.placeValue(value) || r.Source != "any") {
+// permits: a row that cites her answer (fromAnswer) waives only the person-source refusal and the place refusal, never the
+// field and value rules (F11); it is the one rule of a rights key, for the write and the read alike.
+func (r keyRule) permits(name, value string, cited bool) bool {
+	if !cited && (r.placeValue(value) || r.Source != "any") {
 		return false
 	}
 	if len(r.Fields) == 0 {
@@ -148,62 +147,17 @@ func (r keyRule) permits(name, value string, byPerson bool) bool {
 	return false
 }
 
-// Answers reads the request record's question and her reply; free sets it (a binary without free leaves nil, and every
-// person row is then skipped, F3). Knowledge cannot import free.
+// Answers reads the request record's question and her reply; free sets it (a binary without free leaves nil, and a cited answer
+// is then refused at the write). Knowledge cannot import free.
 var Answers func(s local.Store, task string, n int) (AnsweredQuestion, error)
 
-// AnsweredQuestion is a question with its key, its offered options and her replies in order.
+// AnsweredQuestion is a question's replies in order; the key and options of an old question file are not read (r7 item 1).
 type AnsweredQuestion struct {
-	Key, Scope string
-	Options    []string
-	Replies    []string
-}
-
-// personProblem is why a person row is not her recorded answer ("" when it is): the request and its question exist,
-// the key and scope are the question's, and its value is her last reply that is an offered option (r2 R2).
-func personProblem(s local.Store, row keyRule, ev event, cache map[string]AnsweredQuestion) string {
-	m := answerRe.FindStringSubmatch(ev.Source)
-	n, err := strconv.Atoi(m[2])
-	if err != nil { // go-errcheck: a number past int names no question, so the row is not her recorded answer
-		return fmt.Sprintf("its question number %s cannot be read (%v)", m[2], err)
-	}
-	if !row.permits(ev.Key, ev.Value, true) {
-		return "its value is not allowed for this key"
-	}
-	if Answers == nil {
-		return "answers cannot be checked in this build"
-	}
-	q, ok := cache[ev.Source]
-	if !ok {
-		if q, err = Answers(s, m[1], n); err != nil {
-			return err.Error()
-		}
-		cache[ev.Source] = q
-	}
-	if q.Scope == "" {
-		q.Scope = ScopeProject
-	}
-	last := ""
-	for _, r := range q.Replies {
-		r = strings.TrimSpace(r)
-		if slices.Contains(q.Options, r) {
-			last = r
-		}
-	}
-	switch {
-	case q.Key != ev.Key:
-		return "the question names another key"
-	case q.Scope != where(*ev.observation()):
-		return "the question names another scope"
-	case last != ev.Value:
-		return "her reply to the question is not this value"
-	}
-	return ""
+	Replies []string
 }
 
 func checkKeys(s local.Store, d *document) error {
 	var rs rules
-	cache := map[string]AnsweredQuestion{}
 	for _, ev := range d.Events {
 		if ev.Kind != "set" {
 			continue
@@ -214,7 +168,7 @@ func checkKeys(s local.Store, d *document) error {
 				return err
 			}
 		}
-		if err := checkSet(s, d, rs.lookup(ev.Key), ev, cache); err != nil {
+		if err := checkSet(d, rs.lookup(ev.Key), ev); err != nil {
 			return err
 		}
 	}
@@ -222,19 +176,14 @@ func checkKeys(s local.Store, d *document) error {
 	return nil
 }
 
-// checkSet is checkKeys for one set event, split out for go-cognitive: a stray key and a person row that is not her answer
-// are noted on d, a session row its key does not permit refuses the file.
-func checkSet(s local.Store, d *document, row keyRule, ev event, cache map[string]AnsweredQuestion) error {
+// checkSet is checkKeys for one set event, split out for go-cognitive: a stray key is noted on d, a row its key does not permit
+// refuses the file, whoever wrote it: the same permits as the write, with her answer told by its source (r7 item 3).
+func checkSet(d *document, row keyRule, ev event) error {
 	switch {
 	case row.Key == "":
 		// One stray key must not take the whole file down (G2 finding 6): skip the event, say so in the context.
 		d.skipped = noted(d.skipped, ev.Seq, ev.Key)
-	case ev.By == "person":
-		// A forged person row never bricks the store: it is skipped and printed (P13, F3).
-		if why := personProblem(s, row, ev, cache); why != "" {
-			d.unresolved = noted(d.unresolved, ev.Seq, why)
-		}
-	case !row.permits(ev.Key, ev.Value, false):
+	case !row.permits(ev.Key, ev.Value, fromAnswer(ev.Source)):
 		return fileDoor(ev.Seq, fmt.Sprintf("key %s is protected or its value is not allowed", inline(ev.Key)))
 	}
 	return nil
@@ -338,94 +287,4 @@ func PackageReaders(pkg string) (readers map[string]string, named map[string]boo
 	}
 	maps.Copy(readers, table.Pending)
 	return readers, named, nil
-}
-
-// errNotAnswerKey is answerSets' verdict on a name the table has no row for or its row does not permit; its callers put the
-// name in front.
-var errNotAnswerKey = errors.New("is not a key or value her answer can set")
-
-// answerSets is the one statement of "her answer can set ev.Key" (re-review 2 R1: a second statement listed work_root and
-// offered a re-ask that could never work): the row exists, permits the name from her, the store takes the name (re-review 3 F1:
-// a masked or non-UTF-8 name passed the gate and failed the write) and her set event passes validate.
-func (rs rules) answerSets(s local.Store, ev event) error {
-	if row := rs.lookup(ev.Key); row.Key == "" || !row.permits(ev.Key, ev.Value, true) {
-		return errNotAnswerKey
-	}
-	if err := valid(s, "--key", ev.Key); err != nil {
-		return err
-	}
-	return ev.validate()
-}
-
-// answerSet is her set event of name before she answers: the value is a stand-in, since validate reads only that it is not
-// empty and an offered option never is (CheckOptions), and permits reads no value of hers.
-func answerSet(name string) event {
-	return event{Kind: "set", Key: name, Value: "<option>", By: "person"}
-}
-
-// nameForm is a field pattern as a person reads it: `*` copied literally would store a variant named `*` (Q3 of t-10302PGG).
-func nameForm(field string) string { return strings.ReplaceAll(field, "*", "<name>") }
-
-// settable is every name her answer can set, sorted: each row's name and its fields in nameForm, kept when answerSets
-// passes (a bare row name with fields is refused, re-review N2; work_root, re-review 2 R1).
-func (rs rules) settable(s local.Store) []string {
-	var out []string
-	for _, r := range rs {
-		for i, name := range append([]string{r.Key}, r.Fields...) {
-			if i > 0 {
-				name = r.Key + "." + nameForm(name)
-			}
-			if rs.answerSets(s, answerSet(name)) == nil {
-				out = append(out, name)
-			}
-		}
-	}
-	slices.Sort(out)
-	return out
-}
-
-// KeyState is what `free ask --key` and the answer turn need of a key in one slot: whether only her answer sets it, the live row
-// of hers there (id, source and value; "" when none). Whether her answer could set it is AnswerProblem's alone (spec r5 item 4).
-type KeyState struct {
-	Person                  bool
-	Answered, Source, Value string
-}
-
-// StoreError is KeyInfo's unreadable store: Why is the store's text up to its first "; ", since the door after it (move it
-// aside) is the operator's, not a stage's (re-review N4). It is no problem of the key, so whether a key was set is unknown.
-type StoreError struct{ Why string }
-
-func (e StoreError) Error() string { return e.Why }
-
-// storeError is a read failure of the store as a StoreError, for KeyInfo and AnswerProblem alike.
-func storeError(err error) StoreError {
-	why, _, _ := strings.Cut(err.Error(), "; ")
-	return StoreError{Why: why}
-}
-
-// KeyInfo reads a key for a slot. A name the key table does not know is an error listing the table's keys (a launched stage
-// cannot take the operator door). An unreadable store is a StoreError with Person still filled: the question is still asked
-// (F4).
-func KeyInfo(s local.Store, key, scope string) (KeyState, error) {
-	rs, err := loadRules(s)
-	if err != nil {
-		return KeyState{}, err
-	}
-	// a refusal lists the keys her answer can set, the move left to the stage (RULES: Refusals and doors)
-	if err = rs.answerSets(s, answerSet(key)); errors.Is(err, errNotAnswerKey) {
-		return KeyState{}, fmt.Errorf("%s is not a key the factory knows; the keys are: %s", inline(key), strings.Join(rs.settable(s), ", "))
-	} else if err != nil {
-		return KeyState{}, fmt.Errorf("%w; the keys are: %s", err, strings.Join(rs.settable(s), ", "))
-	}
-	st := KeyState{Person: rs.lookup(key).Source == "person"}
-	d, err := read(s)
-	if err != nil {
-		return st, storeError(err) // the Lead's N1(b) ruling: an error, never a reason of the key
-	}
-	for _, e := range live(d) {
-		if e.Key == key && e.By == "person" && where(e) == scope {
-			st.Answered, st.Source, st.Value = e.ID, e.Source, e.Text
-		}
-	}
-	return st, nil
 }
