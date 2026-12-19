@@ -155,6 +155,8 @@ type profile struct {
 	SessionIDFrom     string   `json:"session_id_from"`
 	Launch            Launch   `json:"launch"`
 	Subagents         string   `json:"subagents"`
+	// Transcript is where the host keeps session transcripts and how a record reads (transcript.go); absent -> unknown.
+	Transcript Transcript `json:"transcript"`
 	// Command is how this host shows the factory's command; absent -> the index's command_default (axis 8).
 	Command *pagescheck.CommandForm `json:"command"`
 }
@@ -865,8 +867,11 @@ func runCommand(s local.Store, args []string, out io.Writer) error {
 // CheckProfile validates the package description only. It never consults a
 // receipt or attempts to start the host.
 func CheckProfile(pkg, id string) error {
-	_, _, err := load(local.Store{Package: pkg}, id)
-	return err
+	p, _, err := load(local.Store{Package: pkg}, id)
+	if err != nil {
+		return err
+	}
+	return p.Transcript.check()
 }
 
 // HookPoint is one row of data/hook-points.yaml, the one source of a harness's points (axis 8).

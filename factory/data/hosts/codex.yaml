@@ -22,5 +22,6 @@
     "env_drop": []
   },
   "subagents": "unknown",
-  "session_id_from": "env:CODEX_THREAD_ID"
+  "session_id_from": "env:CODEX_THREAD_ID",
+  "transcript": "unknown: no rollout read (N8)"
 }
