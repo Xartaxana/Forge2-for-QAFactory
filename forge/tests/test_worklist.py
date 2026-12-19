@@ -1303,16 +1303,23 @@ def rule(door):
 @pytest.mark.parametrize("setup,args,code,said,stored", [  # expected from: spec section 2 (E1-E10), W-574MQX; rows T1, T2, T4, T5, T7, T9 of its B2 table
     ("none", ADD, 2, rule(FLAG), "-"),  # T1
     ("bare", "check", 1, "red: {id}: " + rule("worklist.py set {id} " + FLAG), None),  # T2
+    ("done+ms", "check", 0, "", None),  # T3: a closed card and a milestone, neither in the rule (I6)
     ("live", "set {id} --priority none", 2, rule(FLAG), "P1"),  # T4
     ("live", "owner-set {id} --priority none --by pane", 2, rule(FLAG), "P1"),  # T5
     ("done", "set {id} --state open", 2, rule(FLAG), None),  # T7
     ("done", "repeat {id} --source session:s2", 2, rule("worklist.py set {id} " + FLAG + ", then the repeat"), None),  # T9
+    ("held", "check", 1, "red: {id}: " + rule("worklist.py set {id} " + FLAG), None),  # T10b: a live state beyond `open` (F3)
+    ("none", ADD + " --priority none", 2, rule(FLAG), "-"),  # T11 (E2)
+    ("bare", "set {id} --note x", 0, "set {id}", None),  # T17: no creation, no refusal (I4)
 ])
 def test_priority_required(box, setup, args, code, said, stored):
     box.noprio = True
     i = box.add("x", "--priority", "P1") if setup != "none" else "-"
-    if setup in ("bare", "done"):  # a hand edit: the priority and its source gone; `done` also closed
-        edit(box, lambda d: (d["records"][0].pop("priority"), d["records"][0]["agent_source"].pop("priority"), d["records"][0].update(state="done", commit="abc1234") if setup == "done" else 0))
+    if setup == "done+ms":
+        box.add("m", "--key", "m1", kind="milestone", topic="milestones")
+    if setup in ("bare", "done", "done+ms", "held"):  # a hand edit: the priority and its source gone; `done` also closed, `held` held by a dead session
+        shut = {"commit": "abc1234", "state": "done"} if setup.startswith("done") else {"state": "in_work", "by": "dead-1", "since": "2026-11-26T00:00:00Z"} if setup == "held" else {}
+        edit(box, lambda d: (d["records"][0].pop("priority"), d["records"][0]["agent_source"].pop("priority"), d["records"][0].update(shut)))
     before = open(os.path.join(box.root, wl.LIST), "rb").read() if setup != "none" else b""
     got, out = box(*(["--session", "s"] if setup != "none" else []), *args.format(id=i).split())
     assert (got, said.format(id=i) in out, out.count("red:")) == (code, True, int(code == 1)), out
