@@ -1,7 +1,7 @@
 # card: C1-4
 """The journal: one JSON line per event in logs/journal/<session>.jsonl (cards C1-4, B2, B7, B9).
 
-journal.py [--root D] --event E --note T [--task ID] [--by WHO] [--session S]   append one line (--by required on accept)
+journal.py [--root D] --event E --note T (T at most 300 characters) [--task ID] [--by WHO] [--session S]   append one line (--by required on accept)
 journal.py [--root D] read [--session S] [--last N]                              print the lines, ts order
 journal.py [--root D] open                                                        <task>@<session> open, prepared; collisions; <task> rejects:<n>
 journal.py [--root D] rejects <task>                                              every reject of the task: cause, role of the closed dispatch
@@ -744,7 +744,8 @@ def show_read(a):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for f in ("root", "event", "note", "task", "by", "session", "cause", "run"):  # --by: lead when absent, except on accept (write refuses it)
-        p.add_argument("--" + f, **({"default": ROOT} if f == "root" else {}))
+        p.add_argument("--" + f, **({"default": ROOT} if f == "root" else
+                                    {"help": "at most %d characters, refused over it, never cut" % NOTE_MAX} if f == "note" else {}))  # retro aff20e1d: -h hid the limit
     p.set_defaults(role=None, owns=None, dod=None)  # prepare's fields come only from dispatch.py new (F5)
     sub = p.add_subparsers(dest="cmd")
     r = sub.add_parser("read")
