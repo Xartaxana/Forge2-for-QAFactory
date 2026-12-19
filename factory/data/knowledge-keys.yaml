@@ -19,7 +19,7 @@
 {"key":"stops_waived","default":"none","absent_means":"every stop is asked","asked_when":"never","source_must_be":"person","since":1,"readers":["run_stage"]},
 {"key":"accept_target","default":"md","absent_means":"markdown and preview","asked_when":"per result kind","source_must_be":"any","since":1,"readers":["free","docs_build"],"place_prefix":"md:"},
 {"key":"doc_language","default":"en","absent_means":"English, printed","asked_when":"never","source_must_be":"person","since":1,"readers":["free","ask"]},
-{"key":"marathon_minutes","default":"20","absent_means":"default","asked_when":"never","source_must_be":"any","since":1,"readers":["dashboard"]},
+{"key":"marathon_minutes","default":"20","absent_means":"default","asked_when":"never","source_must_be":"any","since":1,"readers":["factory_tab"]},
 {"key":"publish_commands","default":"none","absent_means":"factory rows alone","asked_when":"never","source_must_be":"any","since":1,"readers":["outward_write"]},
 {"key":"case_id_form","default":"none","absent_means":"no case id written into tests","asked_when":"never","source_must_be":"any","since":1,"readers":["case_ids"]},
 {"key":"secret_patterns","default":"none","absent_means":"shipped patterns only","asked_when":"never","source_must_be":"person","since":1,"readers":["secret_rows"]},
@@ -29,4 +29,4 @@
 {"key":"areas","default":"none","absent_means":"one area: every row is common","asked_when":"two or more parts found at onboarding; the single-area option is none","source_must_be":"person","since":1,"readers":["knowledge"]}
 ],
 "guidance":["Project knowledge: verify observations against authorized sources. Record reusable discoveries with their source and scope. Ask the person before changing protected settings.","A fact of one stand or area only: give it the scope stand:<name> or area:<name>; a fact for this request only is not stored."],
-"pending_readers":{"ask":"C4-3","case_ids":"C4-8","dashboard":"C4-6","docs_build":"C3-5","evidence":"C4-4","grounding":"A8","outward_write":"C4-5","run_stage":"C4-1","run_tests":"C4-4","stand":"A9","world":"C3-4"}}
+"pending_readers":{"ask":"C4-3","case_ids":"C4-8","docs_build":"C3-5","evidence":"C4-4","factory_tab":"L-440AMX phase 3","grounding":"A8","outward_write":"C4-5","run_stage":"C4-1","run_tests":"C4-4","stand":"A9","world":"C3-4"}}

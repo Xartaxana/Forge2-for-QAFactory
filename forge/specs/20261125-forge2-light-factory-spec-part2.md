@@ -10,7 +10,7 @@ Frame spec part 2: card bodies of phases 0-2, forge 2 and the light QA factory. 
 
 **Rules before the skeleton** (part 1 section 6 row 1): phase 0 cards, and phase 1-2 cards accepted before C1-1/C1-6 land, follow `C:/QAFactory/forge-repo/CLAUDE.md` and its `docs/TESTING.md`; tests run from the forge2 root, `python -m pytest <file> -q`. After C1-1/C1-6 commit, forge 2's own files rule.
 
-**Common:** a measuring copy is never the owner's folder; nothing loads archiveofourown.org (ao3 `stand/stand.ps1`); no money figure in a factory file (F7); forge measurement files carry price per B4 (D-59HOU; spend is a metric there, W-432JGZ); `experiments/**/runs/` is not read or quoted here; hooks are content until the Lead places them (C1-5).
+**Common:** a measuring copy is never the owner's folder; nothing loads archiveofourown.org (ao3 `stand/stand.ps1`); no money figure in a factory file outside `<work_root>/dashboard/` and the package's rate list (F7, spec 1b); forge measurement files carry price per B4 (D-59HOU; spend is a metric there, W-432JGZ); `experiments/**/runs/` is not read or quoted here; hooks are content until the Lead places them (C1-5).
 
 ## 2. Cards
 
