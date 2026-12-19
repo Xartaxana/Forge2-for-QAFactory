@@ -256,16 +256,41 @@ def text_lines(root, rel):
         return None
 
 
-def rule_files(root):
-    """(text files to judge, files skipped by a binary suffix): one pass, the predicate is ratchets.is_binary (L-423PKP)."""
-    import ratchets  # late: ratchets imports words at its top
-    found = ["CLAUDE.md"]
-    for top in (".claude/agents", "forge", "factory"):
+WALK_TOPS = (".claude/agents", "forge", "factory")
+
+
+def tracked_files(root, tops):
+    """The files `git ls-files` lists under tops (repo-relative, forward slashes), or None when git cannot say (L-517LOQ: an ignored
+    local build such as factory/bin/linux-amd64/factory was read as a rule file and turned the check red)."""
+    out, _ = journal.git_text(root, ["ls-files", "-z", "--"] + list(tops))
+    return None if out is None else sorted(x for x in out.split("\0") if x)
+
+
+def walked_files(root, tops):  # the old walk, kept for a root git cannot list (not a repository, git absent)
+    found = []
+    for top in tops:
         for d, dirs, names in os.walk(os.path.join(root, top)):
             rel = os.path.relpath(d, root).replace(os.sep, "/")
             dirs[:] = sorted(x for x in dirs if x != "__pycache__" and rel + "/" + x not in EXEMPT_DIRS)
             found += [rel + "/" + n for n in sorted(names)]
-    keep = [p for p in found if p not in (REG, FACTORY_DESIGN) and os.path.isfile(os.path.join(root, p))]
+    return found
+
+
+def exempt_path(p):
+    return "__pycache__" in p.split("/") or any(p.startswith(e + "/") for e in EXEMPT_DIRS)
+
+
+def rule_files(root):
+    """(text files to judge, files skipped by a binary suffix): one pass, the predicate is ratchets.is_binary (L-423PKP).
+    Only tracked files are judged (L-517LOQ); with git unavailable the tree is walked and one line says so."""
+    import ratchets  # late: ratchets imports words at its top
+    got = tracked_files(root, WALK_TOPS)
+    if got is None:
+        print("words: git ls-files unavailable, walked the tree")
+        got = walked_files(root, WALK_TOPS)
+    else:
+        got = [p for p in got if not exempt_path(p)]
+    keep = [p for p in ["CLAUDE.md"] + got if p not in (REG, FACTORY_DESIGN) and os.path.isfile(os.path.join(root, p))]
     skipped = [p for p in keep if ratchets.is_binary(p)]
     return [p for p in keep if p not in skipped], skipped
 
