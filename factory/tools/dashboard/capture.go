@@ -255,8 +255,11 @@ func (c *capture) callerUnit(u *unit, f hostadapter.Found) {
 		}
 	}
 	sort.SliceStable(bounds, func(i, j int) bool { return bounds[i].at.Before(bounds[j].at) })
-	if f.Form.NotPerson == nil && f.Form.Origin.Path == "" { // neither row: the person-or-harness split is not known (N2b 3)
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{"", u.session, "", "person split: not measured: " + noNotPerson})
+	if rows := f.Form.AbsentPerson(); len(rows) > 0 { // a row the split rests on is absent: the split is not known (N2b 3, F2)
+		for i, r := range rows {
+			rows[i] = hostadapter.Absent(r)
+		}
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{"", u.session, "", "person split: not measured: " + strings.Join(rows, ", ")})
 	}
 	var humans []time.Time
 	for _, h := range reads[f.Main].Humans {
@@ -283,11 +286,7 @@ type labelled struct {
 
 // noSpawnTools is the word of a profile with no spawn_tools row: a spawn with no child file cannot be told apart, so the
 // children's cost is not known whole; `[]` is the profile's own word that the harness spawns nothing (re-review t-10638LOQ N1).
-const noSpawnTools = "profile names no spawn tools"
-
-// noNotPerson is the word of a profile with neither a not_person nor a person_origin row: every human-type record would
-// read as a person's, and that is a guess, not a measurement (N2b).
-const noNotPerson = "profile names no not_person"
+var noSpawnTools = hostadapter.Absent("spawn_tools")
 
 // children reads the subagent files by depth: a child takes the label of its parent's tool call time on the main timeline;
 // a nested child takes its parent child's label (1b), so a bound written inside a subagent never moves the parent's. Every

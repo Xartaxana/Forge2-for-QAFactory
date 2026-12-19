@@ -300,12 +300,12 @@ func TestCaptureEdges(t *testing.T) {
 			}
 			return fmt.Sprint(ids)
 		}},
-		{"main file not read (a string form): never agree (N4)", "second sum: not measured: main file not read, profile names no spawn tools", func() string {
+		{"main file not read (a string form): never agree (N4)", "second sum: not measured: main file not read, profile names no spawn_tools", func() string {
 			s := world(t, []string{stage("10:00:02", "S", "r-00000001", "plan", map[string]int{"in": 1})}, map[string][]string{"S.jsonl": {model("a", "10:00:01", "")}})
 			s.Package = testpkg.Profile(t, "claude-code", func(m map[string]any) { m["transcript"].(map[string]any)["form"] = "unknown: x" })
 			return Capture(s, rates(t), "").Recon[0].Verdict
 		}},
-		{"no spawn_tools row: the child cost is named on every launch read; [] is the profile's word (N1)", "2 second sum: not measured: profile names no spawn tools | 0 second sum: agree", func() string {
+		{"no spawn_tools row: the child cost is named on every launch read; [] is the profile's word (N1)", "2 second sum: not measured: profile names no spawn_tools | 0 second sum: agree", func() string {
 			all := map[string]int{"in": 1, "out": 2, "cache_read": 3, "cache_write": 4, "cache_write_1h": 5}
 			j := []string{start("10:00:00", "C", "r-00000001", "QA-1", "named"), stage("10:00:02", "S", "r-00000001", "plan", all)}
 			s := world(t, j, map[string][]string{"C.jsonl": {model("c", "10:00:01", "tuZ")}, "S.jsonl": {model("a", "10:00:01", "")}})
@@ -322,7 +322,7 @@ func TestCaptureEdges(t *testing.T) {
 				for _, u := range c.Unmeasured {
 					whys[u.Why]++
 				}
-				out = append(out, fmt.Sprint(whys["child cost: not measured: profile names no spawn tools"], " ", c.Recon[0].Verdict))
+				out = append(out, fmt.Sprint(whys["child cost: not measured: profile names no spawn_tools"], " ", c.Recon[0].Verdict))
 			}
 			return strings.Join(out, " | ")
 		}},
@@ -361,6 +361,10 @@ func TestProfileRowAbsent(t *testing.T) {
 		{"server_tools (1)", m, "[profile names no server_tools] []", map[string]any{"server_tools": nil}},
 		{"price_neutral (2)", m, "[profile names no price_neutral] []", map[string]any{"price_neutral": nil}},
 		{"not_person, person_origin (3)", h, "[] [{ C  person split: not measured: profile names no not_person}]", map[string]any{"not_person": nil, "person_origin": nil}},
+		{"price_neutral [] is the profile's word: no gap (F3)", m, "[] []", map[string]any{"price_neutral": []any{}}},
+		{"not_person gone, person_origin kept: split by that one (F3)", h, "[] []", map[string]any{"not_person": nil}},
+		{"human gone: the split is not known (F2)", h, "[] [{ C  person split: not measured: profile names no human}]", map[string]any{"human": nil}},
+		{"server_tool_use null is present, not absent (F1)", strings.Replace(m, `"usage":{`, `"usage":{"server_tool_use":null,`, 1), "[server tool uses unknown: message.usage.server_tool_use] []", nil},
 		{"server_tool_use a string (5)", strings.Replace(m, `"usage":{`, `"usage":{"server_tool_use":"x",`, 1), "[server tool uses unknown: message.usage.server_tool_use] []", nil},
 	} {
 		s := world(t, []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}, map[string][]string{"C.jsonl": {r.rec}})
