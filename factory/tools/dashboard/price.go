@@ -8,6 +8,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"errors"
+	"factory/tools/journal"
 	"factory/tools/local"
 	"fmt"
 	"io/fs"
@@ -26,7 +27,7 @@ import (
 var kinds = []string{"in", "out", "cache_read", "cache_write", "cache_write_1h"}
 
 // maxTokens: a count above it is unmeasured, so 10^12 x 12 digits stays exact (price.py N2).
-const maxTokens = 1_000_000_000_000
+const maxTokens = journal.MaxTokens // the one constant (journal.go)
 
 // numberMask is the one mask of a rate: digits, optional .digits, at most 12 each side (price.py NUMBER).
 var numberMask = regexp.MustCompile(`^[0-9]{1,12}(\.[0-9]{1,12})?$`)

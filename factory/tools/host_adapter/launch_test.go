@@ -709,9 +709,15 @@ func TestUsageRowRefused(t *testing.T) {
 	for in, want := range map[string]string{`{}`: "an empty row", `null`: "an empty row", `""`: "an empty row", `{"in":""}`: "empty path", `"none"`: "must start with", `{"in":"a.b"}`: ""} {
 		var u ResultUsage
 		testpkg.Must(t, json.Unmarshal([]byte(in), &u))
-		if err := u.check(); (err == nil) != (want == "") || err != nil && !strings.Contains(err.Error(), "launch.result.usage: ") && !strings.Contains(err.Error(), want) {
+		if err := u.check(false); (err == nil) != (want == "") || err != nil && !strings.Contains(err.Error(), "launch.result.usage: ") && !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v", in, err)
 		}
+	}
+	if err := (ResultUsage{}).check(true); err == nil || !strings.Contains(err.Error(), "launch.result.usage") { // a launch with no usage row
+		t.Errorf("missing row: %v", err)
+	}
+	if err := (ResultUsage{}).check(false); err != nil { // a status-only profile
+		t.Errorf("status-only: %v", err)
 	}
 	one := int64(1)
 	b := testpkg.Ok(json.Marshal(journal.Tokens{In: &one, Out: &one, CacheRead: &one, CacheWrite: &one, CacheWrite1h: &one}))(t)

@@ -74,13 +74,13 @@ type ResultUsage struct {
 	Set     bool // the profile has a usage row (UnmarshalJSON ran)
 }
 
-// check: a string row is `unknown: <tried>`, a row present is not empty, a kinds key is a token kind with a path.
-func (u ResultUsage) check() error {
+// check: launches is a profile that reads result lines; a string row is `unknown: <tried>`, a row present is not empty, a kinds key is a token kind with a path.
+func (u ResultUsage) check(launches bool) error {
 	const row = "launch.result.usage"
 	if err := checkUnknown(row, u.Unknown); err != nil || u.Unknown != "" {
 		return err
 	}
-	if u.Set && len(u.Kinds) == 0 {
+	if (u.Set || launches) && len(u.Kinds) == 0 { // a launch (result.type set) with no usage row is refused; a status-only profile has no result
 		return errors.New(row + ": an empty row; name a path per token kind or write `unknown: <tried>`")
 	}
 	for kind, path := range u.Kinds {
@@ -166,7 +166,7 @@ func (l Launch) valid() error {
 			return fmt.Errorf("launch.env_drop row %q must be a variable name or a name stem ending in one *", row)
 		}
 	}
-	if err := l.Result.Usage.check(); err != nil {
+	if err := l.Result.Usage.check(l.Result.Type != ""); err != nil {
 		return err
 	}
 	// A resume_argv with no slot would drop the session id without a word (N1).
@@ -509,7 +509,7 @@ func (l Launch) results(r *bufio.Reader) Result {
 			res.DurationS += ms / 1000
 		}
 		if c, err := strconv.ParseFloat(l.Cost(m), 64); err == nil && (!have || c > best) {
-			// the counts are the kept cost's own line: a line with no usage leaves no counts, never another line's (AR-28).
+			// tokens ride the cost line: a line with usage but no parsable cost gives none (absent, never guessed); the counts are the kept cost's own line: a line with no usage leaves no counts, never another line's (AR-28).
 			// Whether a resumed session's line is cumulative in tokens too is F8: estimate, not verified (N8).
 			best, have, res.Tokens = c, true, l.tokens(line)
 		}
