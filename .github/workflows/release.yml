@@ -5,8 +5,8 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - 'factory/**/*.go'
-      - 'factory/go.mod'
+      - 'factory/**'
+      - '.gitattributes'
       - 'forge/factory-build.json'
       - 'forge/tools/factory_build.py'
       - '.github/workflows/release.yml'
@@ -28,13 +28,19 @@ jobs:
         with:
           go-version-file: factory/go.mod
           cache: false
-      - run: python -B forge/tools/factory_build.py build
+      - name: Assemble the package and its install digest
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/release"
+          python -B forge/tools/factory_build.py package "$RUNNER_TEMP/release/package" > "$RUNNER_TEMP/release/digest.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: build-${{ matrix.os }}
-          path: factory/bin/
+          path: ${{ runner.temp }}/release/
           retention-days: 1
           if-no-files-found: error
+          # The package part .gitattributes is a dotfile; uploads drop those by default.
+          include-hidden-files: true
 
   compare:
     needs: build
@@ -45,6 +51,7 @@ jobs:
           pattern: build-*
       - name: Verify identical release bytes across builders
         run: |
+          test -s build-ubuntu-latest/digest.txt
           diff -qr build-ubuntu-latest build-windows-latest
           (cd build-ubuntu-latest && find . -type f -print0 | sort -z | xargs -0 sha256sum) > targets.sha256
           # Positive control: one appended byte must break the check, or the check below proves nothing.
@@ -57,9 +64,16 @@ jobs:
           fi
           (cd build-windows-latest && sha256sum --check ../targets.sha256)
           cat targets.sha256
+          # Re-digest the downloaded tree: one carrier for any part an upload drops. Artifacts drop modes, the digest holds none.
+          x=build-ubuntu-latest/package/bin/linux-amd64/factory
+          chmod +x "$x"
+          "$x" install --digest > redigest.txt
+          cmp redigest.txt build-ubuntu-latest/digest.txt
+          cat build-ubuntu-latest/digest.txt
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch'
         with:
-          name: factory-bin
+          name: factory-package
           path: build-ubuntu-latest/
           if-no-files-found: error
+          include-hidden-files: true
