@@ -238,3 +238,45 @@ func TestCrapSuffixAtDefault(t *testing.T) {
 		t.Fatalf("off: %q", got)
 	}
 }
+
+// expected from the pre-change main(): exit 2 for missing flags, unreadable inputs and a bad flag,
+// 1 when findings are reported, 0 when none; the report goes to stdout, the reason to stderr.
+func TestRunExitCodes(t *testing.T) {
+	root := t.TempDir()
+	t.Chdir(root)
+	defer func() { showDefaults = false }()
+	write := func(name, data string) {
+		t.Helper()
+		if err := os.WriteFile(name, []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("go.mod", "module example.test/m\n\ngo 1.26\n")
+	write("main.go", "package main\nfunc f() { println(1) }\n")
+	write("good.json", `{"rows":{"crap_limit":{"unit":"limit","ceiling":20},"go_cyclomatic":{"unit":"limit","ceiling":15},"go_coverage":{"unit":"limit","floor":85}}}`)
+	write("bad.json", `{}`)
+	write("clean.out", "mode: set\nexample.test/m/main.go:2.12,2.13 10 1\n")
+	write("low.out", "mode: set\nexample.test/m/main.go:2.12,2.13 10 0\n")
+	write("junk.out", "nonsense\n")
+	for _, c := range []struct {
+		name string
+		args []string
+		code int
+		out  string
+		err  string
+	}{
+		{"no flags", nil, 2, "", "required"},
+		{"no budgets", []string{"-profile", "clean.out"}, 2, "", "required"},
+		{"extra arg", []string{"-profile", "clean.out", "-budgets", "good.json", "x"}, 2, "", "required"},
+		{"unknown flag", []string{"-nope"}, 2, "", "flag provided but not defined"},
+		{"bad profile", []string{"-profile", "junk.out", "-budgets", "good.json"}, 2, "", "cannot judge"},
+		{"bad budgets", []string{"-profile", "clean.out", "-budgets", "bad.json"}, 2, "", "cannot judge"},
+		{"clean run", []string{"-profile", "clean.out", "-budgets", "good.json"}, 0, "go-crap: 0 findings", ""},
+		{"finding run", []string{"-profile", "low.out", "-budgets", "good.json", "-defaults"}, 1, "new: coverage 0/10", ""},
+	} {
+		var out, errb bytes.Buffer
+		if code := run(c.args, &out, &errb); code != c.code || !strings.Contains(out.String(), c.out) || !strings.Contains(errb.String(), c.err) {
+			t.Errorf("%s: code %d out %q err %q", c.name, code, out.String(), errb.String())
+		}
+	}
+}
