@@ -44,6 +44,7 @@ import shutil
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 MODE = "comparison"
 SPEC_FIELDS = ("command", "version_command", "text_key", "models_key", "model", "role", "run", "arm", "tree", "task",
@@ -748,34 +749,79 @@ def fill_prompt(card, base):
     return text
 
 
+_FB = []
+
+
+def factory_build():
+    """forge/tools/factory_build.py loaded once by file path, never through sys.path (C9: a like-named module); an unloadable one stops the run."""
+    if not _FB:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "forge", "tools", "factory_build.py")
+        try:
+            import importlib.util
+            spec = importlib.util.spec_from_file_location("factory_build_by_path", path)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+        except Exception as e:  # any load failure is the same refusal (AR-27: an unknown never passes)
+            raise Refuse("cannot load forge/tools/factory_build.py: %s; door: restore forge/tools/factory_build.py" % e)
+        _FB.append(mod)
+    return _FB[0]
+
+
+def package_exe(exe):
+    """The card's executable must lie in an assembled package, <pkg>/bin/<os>-<arch>/<name>; a source tree measures what no person gets (L-393JGZ).
+    The path is resolved as the Go binary resolves its own (EvalSymlinks): a bin or a parent linked into a source tree is that tree (review F1)."""
+    p = Path(os.path.realpath(exe))
+    if p.parent.parent.name != "bin":
+        raise Refuse("card factory: %s is not <package>/bin/<os>-<arch>/<name>; door: build a package with factory_build.py package and name its bin/<os>-<arch>/factory" % exe)
+    fb = factory_build()
+    try:
+        parts = fb.package_parts(json.loads(fb.CONFIG.read_text(encoding="utf-8")))
+    except fb.PackageRefused as e:
+        raise Refuse(e.text)
+    extra = sorted(set(os.listdir(p.parents[2])) - set(parts) - {"bin"})
+    if extra:
+        raise Refuse("card factory: %s is not an assembled package (holds %s); door: python -B forge/tools/factory_build.py package <copies_root>/packages/<label>, name its bin/<os>-<arch>/factory"
+                     % (p.parents[2], ", ".join(extra[:3])))
+
+
+def installed_exe(exe, work):
+    """The card's target inside the installed package."""
+    p = Path(os.path.realpath(exe))
+    t = Path(work, PKG, "factory", "bin", p.parent.name, p.name)
+    if not t.is_file():
+        raise Refuse("installed package lacks bin/%s/%s; door: rebuild <copies_root>/packages/<label> with factory_build.py package" % (p.parent.name, p.name))
+    return str(t)
+
+
 def install_factory(card, work, arm_dir, rec, base):
     """free+factory: install, the entry line into the entry place, the card's knowledge store copied in; returns the cells.
     Every factory run here gets the filtered env (plan decision 4); `env_dropped` names what that env really lost."""
-    exe = card["factory"]
+    exe = factory_path(card, base)  # one resolved path for every run below, as the gate saw it (review F1)
     base_env, rec["env_dropped"] = arm_env(os.environ)
     code, out = sh([exe, "install", "--digest"], work, base_env)
-    digest = out.strip().splitlines()[-1].strip() if code == 0 and out.strip() else ""
-    if not digest:
-        raise Refuse("factory install --digest gave no digest")
+    fb = factory_build()
+    try:
+        if code:
+            raise ValueError("exit %d" % code)
+        digest = fb.parse_digest(out)
+    except ValueError as e:
+        raise Refuse("factory install --digest gave no digest: %s; door: rebuild <copies_root>/packages/<label> with factory_build.py package" % e)
     if sh([exe, "install", "--project", work, "--trust-sha256", digest], work, base_env)[0]:
         raise Refuse("factory install refused")
     cells = {"package": tree_sha(os.path.join(work, PKG))}
-    bindir = os.path.join(work, PKG, "factory", "bin")
-    bins = [os.path.join(bindir, d, "factory") for d in sorted(os.listdir(bindir))] if os.path.isdir(bindir) else []
-    if len(bins) != 1:
-        raise Refuse("installed package holds %d factory executables, one expected" % len(bins))
+    inst = installed_exe(exe, work)
     env = {**base_env, "FACTORY_SAFE_COPY": work, "FACTORY_TRUST_SHA256": digest}
     # measured 17.12.2026 on the NX build: grant says "no active profile" until a probe has run, and the launch is
     # confirmed only by a probe after the grant (its test launch); so probe, grant (QC5: the operator's word, the Lead
     # running the owner's measurement), probe again
-    if sh([bins[0], "host_adapter", "probe", "--profile", card["profile"]], work, env)[0]:
+    if sh([inst, "host_adapter", "probe", "--profile", card["profile"]], work, env)[0]:
         raise Refuse("factory host_adapter probe refused")
-    if sh([bins[0], "host_adapter", "grant", "--answer", "grant", "--tool-config", rec["mcp_config"]], work, env)[0]:
+    if sh([inst, "host_adapter", "grant", "--answer", "grant", "--tool-config", rec["mcp_config"]], work, env)[0]:
         raise Refuse("factory host_adapter grant refused")
-    code, out = sh([bins[0], "host_adapter", "probe", "--profile", card["profile"]], work, env)
+    code, out = sh([inst, "host_adapter", "probe", "--profile", card["profile"]], work, env)
     if code or "launch: confirmed" not in out:
         raise Refuse("factory host_adapter probe after the grant did not confirm the launch")
-    code, out = sh([bins[0], "host_adapter", "register", "--print"], work, env)
+    code, out = sh([inst, "host_adapter", "register", "--print"], work, env)
     place, line, cplace, call, block = parse_register(out if code == 0 else "")
     place_command(work, cplace, block)
     target = os.path.join(work, place)
@@ -790,7 +836,7 @@ def install_factory(card, work, arm_dir, rec, base):
     os.makedirs(os.path.join(work, PKG), exist_ok=True)
     with open(os.path.join(work, PKG, "knowledge.yaml"), "wb") as fh:
         fh.write(store)
-    code, out = sh([bins[0], "knowledge", "applicable"], work, env)  # prints knowledge.go::Context, the block the old `context` gave
+    code, out = sh([inst, "knowledge", "applicable"], work, env)  # prints knowledge.go::Context, the block the old `context` gave
     if code:  # a failed print must not pass as the empty block (review F3)
         raise Refuse("factory knowledge applicable failed")
     block = cut_block(out, bool(store))  # an empty store: no fence expected, the block is empty
@@ -799,6 +845,11 @@ def install_factory(card, work, arm_dir, rec, base):
     cells["knowledge"] = sha(store)
     rec.update(entry_place=place, command_place=cplace, call=call, install_digest=digest)
     return cells
+
+
+def factory_path(card, base):
+    """The card's factory, relative to the card's folder like knowledge_store (re-review t-10631LOQ A), links resolved as Go does (review F1)."""
+    return os.path.realpath(os.path.join(base, card["factory"]))
 
 
 def store_path(card, base):
@@ -853,8 +904,9 @@ def stand_paths(card, base):
 def check_factory(card, base):
     """free+factory only: the knowledge store and the executable (and the profile its probe takes, F8: a card field, no default)."""
     check_knowledge(card, base)
-    if not (isinstance(card.get("factory"), str) and os.access(card["factory"], os.X_OK)):
-        raise Refuse("project card: `factory` is not an executable")
+    if not (isinstance(card.get("factory"), str) and card["factory"] and os.access(factory_path(card, base), os.X_OK)):  # "" would join to the card folder
+        raise Refuse("project card: `factory` is not an executable; door: python -B forge/tools/factory_build.py package <copies_root>/packages/<label>")
+    package_exe(factory_path(card, base))
     if not (isinstance(card.get("profile"), str) and card["profile"]):
         raise Refuse("project card: field `profile` absent (the host profile the factory probe takes)")
 
