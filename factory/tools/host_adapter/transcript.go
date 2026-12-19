@@ -93,10 +93,11 @@ func strictObject(data []byte, unknown *string, into any) error {
 	return dec.Decode(into)
 }
 
-// checkUnknown is the one rule of a string row (transcript, launch.result.usage): empty, or `unknown:` and what was tried.
+// checkUnknown is the one rule of a string row (transcript, launch.result.usage, launch.status): empty, or `unknown: ` and
+// non-blank text naming what was tried; a bare `unknown:` would reach N2 as `not measured: ` with nothing tried (re-review t-10606LOQ R1).
 func checkUnknown(row, s string) error {
-	if s != "" && !strings.HasPrefix(s, "unknown:") {
-		return fmt.Errorf("%s: a string row must start with `unknown:`", row)
+	if tried, ok := strings.CutPrefix(s, "unknown: "); s != "" && (!ok || strings.TrimSpace(tried) == "") {
+		return fmt.Errorf("%s: a string row must be `unknown: <tried>` with something tried", row)
 	}
 	return nil
 }

@@ -173,8 +173,9 @@ func (l Launch) valid() error {
 	if len(l.ResumeArgv) > 0 && !slices.ContainsFunc(l.ResumeArgv, func(a string) bool { return strings.Contains(a, sessionSlot) }) {
 		return errors.New("launch.resume_argv must hold a " + sessionSlot + " slot")
 	}
-	// A shipped profile never says `confirmed`: only the probe receipt on this machine does (W-616LOQ).
-	if strings.HasPrefix(l.Status, "unknown: ") && len(l.Status) > len("unknown: ") {
+	// A shipped profile never says `confirmed`: only the probe receipt on this machine does (W-616LOQ). The string-row rule
+	// is checkUnknown's (re-review t-10606LOQ R1); status alone is never empty.
+	if l.Status != "" && checkUnknown("launch.status", l.Status) == nil {
 		return nil
 	}
 	return errors.New("launch.status must be `unknown: <why>`; a launch is confirmed by the probe receipt alone")

@@ -15,6 +15,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -704,13 +705,20 @@ func TestReadCappedLineCap(t *testing.T) {
 }
 
 // Expected from: review t-10597LOQ F5/F2: a usage row present and empty, or with an empty path, is refused naming the row; the journal's
-// `tokens` names every kind the launch can read.
+// `tokens` names every kind the launch can read. Re-review t-10606LOQ R1: one string-row rule, `unknown: <tried>` with something tried,
+// for the usage row and launch.status alike; R2: the refusal is read for both the row and its reason.
 func TestUsageRowRefused(t *testing.T) {
-	for in, want := range map[string]string{`{}`: "an empty row", `null`: "an empty row", `""`: "an empty row", `{"in":""}`: "empty path", `"none"`: "must start with", `{"in":"a.b"}`: ""} {
+	for in, want := range map[string]string{`{}`: "an empty row", `null`: "an empty row", `""`: "an empty row", `{"in":""}`: "empty path", `"none"`: "must be `unknown: <tried>`",
+		`"unknown:"`: "must be `unknown: <tried>`", `"unknown: "`: "must be `unknown: <tried>`", `"unknown: x"`: "", `{"in":"a.b"}`: ""} {
 		var u ResultUsage
 		testpkg.Must(t, json.Unmarshal([]byte(in), &u))
-		if err := u.check(false); (err == nil) != (want == "") || err != nil && !strings.Contains(err.Error(), "launch.result.usage: ") && !strings.Contains(err.Error(), want) {
+		if err := u.check(false); (err == nil) != (want == "") || err != nil && (!strings.Contains(err.Error(), "launch.result.usage: ") || !strings.Contains(err.Error(), want)) {
 			t.Errorf("%s: %v", in, err)
+		}
+	}
+	for _, status := range []string{"", "unknown:", "unknown: ", "unknown:x"} {
+		if err := (Launch{Status: status}).valid(); err == nil || !strings.HasPrefix(err.Error(), "launch.status ") {
+			t.Errorf("status %q: %v", status, err)
 		}
 	}
 	if err := (ResultUsage{}).check(true); err == nil || !strings.Contains(err.Error(), "launch.result.usage") { // a launch with no usage row
@@ -719,11 +727,11 @@ func TestUsageRowRefused(t *testing.T) {
 	if err := (ResultUsage{}).check(false); err != nil { // a status-only profile
 		t.Errorf("status-only: %v", err)
 	}
-	one := int64(1)
-	b := testpkg.Ok(json.Marshal(journal.Tokens{In: &one, Out: &one, CacheRead: &one, CacheWrite: &one, CacheWrite1h: &one}))(t)
-	var m map[string]int64
-	testpkg.Must(t, json.Unmarshal(b, &m))
-	if got := slices.Sorted(maps.Keys(m)); !slices.Equal(got, slices.Sorted(slices.Values(tokenKinds))) {
+	var got []string // from the tags, so a kind added to journal.Tokens alone goes red too (a marshalled value omits a field it never set)
+	for f := range reflect.TypeFor[journal.Tokens]().Fields() {
+		got = append(got, strings.Split(f.Tag.Get("json"), ",")[0])
+	}
+	if !slices.Equal(slices.Sorted(slices.Values(got)), slices.Sorted(slices.Values(tokenKinds))) {
 		t.Errorf("journal tokens %v, launch kinds %v", got, tokenKinds)
 	}
 }
