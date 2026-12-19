@@ -147,6 +147,7 @@
         "result_id": "tool_use_id",
         "result_text": "content"
       },
+      "spawn_tools": ["Task", "Agent"],
       "line_cap_bytes": 16777216
     }
   }

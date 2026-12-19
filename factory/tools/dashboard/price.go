@@ -284,7 +284,7 @@ type Request struct {
 	Tokens          Tokens `json:"tokens"`
 	CacheWriteTotal *int64 `json:"cache_write_total"` // writes with no 5m/1h split
 	ServerTools     int64  `json:"server_tools"`      // server-tool uses, which no rate prices
-	Incomplete      string `json:"incomplete"`        // `<field>=<value>` of a field that is not price-neutral
+	Incomplete      string `json:"incomplete"`        // a price gap of the request: `<field>=<value>` of a field that is not price-neutral, or `server tool uses unknown: <name>`
 }
 
 // Part is one request's money: From..To (equal unless the cache write has no split) in Currency, the known part when Why names a gap.

@@ -72,6 +72,7 @@ type Form struct {
 	Neutral     []Neutral         `json:"price_neutral"`
 	SkipModels  []string          `json:"skip_models"`
 	Tool        ToolForm          `json:"tool"`
+	SpawnTools  []string          `json:"spawn_tools"` // tool names whose call starts a subagent: a call with no child file is a named gap (N2 F3); nil (no row) is not checked, [] spawns nothing
 	LineCap     int64             `json:"line_cap_bytes"`
 }
 
@@ -190,6 +191,7 @@ type Read struct {
 	Requests   []Request
 	Humans     []string
 	ToolAt     map[string]string // tool call id -> its record's time (a child's spawn time, N2)
+	Spawns     []string          // ids of the calls of a spawn tool, each owed a child file
 	Unread     int
 	Unmeasured string
 }
@@ -361,7 +363,11 @@ func (st *reading) tools(content any, at string) (names []string, answered bool)
 			answered = true
 		case f.Tool.Type:
 			names = append(names, str(b[f.Tool.Name]))
-			st.read.ToolAt[str(b[f.Tool.ID])] = at
+			id := str(b[f.Tool.ID])
+			st.read.ToolAt[id] = at
+			if slices.Contains(f.SpawnTools, str(b[f.Tool.Name])) && !slices.Contains(st.read.Spawns, id) {
+				st.read.Spawns = append(st.read.Spawns, id)
+			}
 		}
 	}
 	return names, answered

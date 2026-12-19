@@ -90,25 +90,6 @@ func user(at, extra string) string {
 	return fmt.Sprintf(`{"type":"user","timestamp":%q,%s"message":{"role":"user","content":"x"}}`, at, extra)
 }
 
-// pkgWith is a package copy whose claude-code row is edited by mut (CheckProfile reads the row, so the row is the input).
-func pkgWith(t *testing.T, mut func(tr map[string]any)) string {
-	pkg := t.TempDir()
-	data := testpkg.Ok(os.ReadFile("../../data/hosts/claude-code.yaml"))(t)
-	var m map[string]any
-	if json.Unmarshal(data, &m) != nil {
-		t.Fatal("shipped profile is not JSON")
-	}
-	mut(m)
-	b := testpkg.Ok(json.Marshal(m))(t)
-	if err := os.MkdirAll(filepath.Join(pkg, "data", "hosts"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(pkg, "data", "hosts", "claude-code.yaml"), b, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	return pkg
-}
-
 // TestTranscript is the one table: each row is an input from outside (a transcript file, a session id, a profile row)
 // and the one answer the reader gives; the world of sessions is built once and a row adds its own file to it.
 // tests not written: "torn last line then taken after its newline" is the ordinary complete-line path (F6).
@@ -229,6 +210,10 @@ func TestTranscript(t *testing.T) {
 		{"task-notification mid-turn is no person", "[t0] 2", reads("", nil, humans, user("t0", ""), rec("a", nil), user("t2", `"origin":{"kind":"task-notification"},`), rec("b", nil))},
 		{"unknown origin kind is no person", "[t0] 0", reads("", nil, humans, user("t0", ""), user("t1", `"origin":{"kind":"later-kind"},`))},
 		{"no origin and origin human are persons", "[t0 t1] 0", reads("", nil, humans, user("t0", ""), user("t1", `"origin":{"kind":"human"},`))},
+		// N2 F3: a call of the profile's spawn tool is listed, so a spawn with no child file can be named.
+		{"spawn tool call is listed", "[tuA]", reads("", nil, func(r Read) string { return fmt.Sprint(r.Spawns) }, rec("a", func(m, msg, u map[string]any) {
+			msg["content"] = []any{map[string]any{"type": "tool_use", "id": "tuA", "name": "Task"}, map[string]any{"type": "tool_use", "id": "tuB", "name": "Read"}}
+		}))},
 		// R3: a null usage is a request whose sums are incomplete, never no request.
 		{"usage null", "1 unknown [incomplete: usage=null]", reads("", nil, func(r Read) string {
 			if len(r.Requests) == 0 {
@@ -271,7 +256,7 @@ func TestTranscript(t *testing.T) {
 			return filepath.Base(f.Main)
 		}},
 		{"row absent", "unknown: not in profile", func(t *testing.T) string {
-			return Transcripts(local.Store{Package: pkgWith(t, func(m map[string]any) { delete(m, "transcript") })}, "s1").Why
+			return Transcripts(local.Store{Package: testpkg.Profile(t, "claude-code", func(m map[string]any) { delete(m, "transcript") })}, "s1").Why
 		}},
 		{"codex", "unknown: no rollout read (N8)", func(t *testing.T) string {
 			t.Setenv("FACTORY_HOST_PROFILE", "codex")
@@ -280,27 +265,27 @@ func TestTranscript(t *testing.T) {
 		// F4: CheckProfile names a row that would read as unknown in every request.
 		{"F4 shipped row", "<nil>", func(t *testing.T) string { return fmt.Sprint(CheckProfile("../..", "claude-code")) }},
 		{"F4 kinds typo", `transcript: kinds key "inn" is not a usage kind`, func(t *testing.T) string {
-			return CheckProfile(pkgWith(t, func(m map[string]any) {
+			return CheckProfile(testpkg.Profile(t, "claude-code", func(m map[string]any) {
 				m["transcript"].(map[string]any)["form"].(map[string]any)["kinds"].(map[string]any)["inn"] = "x"
 			}), "claude-code").Error()
 		}},
 		{"F4 place without {session}", "transcript: place has no {session}", func(t *testing.T) string {
-			return CheckProfile(pkgWith(t, func(m map[string]any) { m["transcript"].(map[string]any)["place"] = "~/x/*.jsonl" }), "claude-code").Error()
+			return CheckProfile(testpkg.Profile(t, "claude-code", func(m map[string]any) { m["transcript"].(map[string]any)["place"] = "~/x/*.jsonl" }), "claude-code").Error()
 		}},
 		{"R5 string form does not skip the place", "transcript: place has no {session}", func(t *testing.T) string {
-			return fmt.Sprint(CheckProfile(pkgWith(t, func(m map[string]any) {
+			return fmt.Sprint(CheckProfile(testpkg.Profile(t, "claude-code", func(m map[string]any) {
 				m["transcript"].(map[string]any)["place"] = "~/x/*.jsonl"
 				m["transcript"].(map[string]any)["form"] = "unknown: x"
 			}), "claude-code"))
 		}},
 		{"F4 children pattern", `transcript: children pattern: syntax error in pattern`, func(t *testing.T) string {
-			return CheckProfile(pkgWith(t, func(m map[string]any) { m["transcript"].(map[string]any)["children"] = "{stem}/[x" }), "claude-code").Error()
+			return CheckProfile(testpkg.Profile(t, "claude-code", func(m map[string]any) { m["transcript"].(map[string]any)["children"] = "{stem}/[x" }), "claude-code").Error()
 		}},
 		{"F4 string row not unknown", "transcript: a string row must be `unknown: <tried>` with something tried", func(t *testing.T) string {
-			return CheckProfile(pkgWith(t, func(m map[string]any) { m["transcript"] = "none" }), "claude-code").Error()
+			return CheckProfile(testpkg.Profile(t, "claude-code", func(m map[string]any) { m["transcript"] = "none" }), "claude-code").Error()
 		}},
 		{"R1 nothing tried", "transcript: a string row must be `unknown: <tried>` with something tried", func(t *testing.T) string {
-			return fmt.Sprint(CheckProfile(pkgWith(t, func(m map[string]any) { m["transcript"] = "unknown: " }), "claude-code"))
+			return fmt.Sprint(CheckProfile(testpkg.Profile(t, "claude-code", func(m map[string]any) { m["transcript"] = "unknown: " }), "claude-code"))
 		}},
 	}
 	for _, row := range rows {
