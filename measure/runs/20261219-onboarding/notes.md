@@ -87,5 +87,11 @@ R2 (pk-r2-1, ticket #11 pre-order), first pass (the task is judged on its first 
 - Store after R2: 91 events, the same as R1's result (no event added: a json compare of the two events lists).
 - Cost: factory 1.63 USD (free_plan 0.36, free_execute 1.26), agent 0.12 USD; wall 276 s.
 
+Cost against the free agent on the same tasks (first pass, `measure/runs/phase4/free-path/road/notes.md`, R1 table:
+free q1..q3 0.16-0.22 USD, 45-53 s): R2's first pass costs 1.75 USD and 276 s, 8-11 prices and 5-6 times of the free agent,
+over the ceiling of 5. R1 through all four answer rounds: 19.4 USD; each answer round resumes free_execute and the checkers
+in a fresh session (stages.jsonl of pk-r1-1: execute 1.08, 1.67, 1.99, 2.06; check 1.42, 1.98, 3.13, 3.41; plan 0.43;
+final 1.08). Not a cost of the knowledge store: the store's brief rows are a small part. Card L-510LOQ.
+
 Success 3, stand part: not measurable on MyBooks, which has one stand (`local`); it stays with the code test of the scope
 filter (N2) until a project with two stands is measured.
