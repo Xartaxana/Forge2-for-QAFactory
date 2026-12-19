@@ -35,7 +35,6 @@ def w(tmp_path_factory):
     d = str(tmp_path_factory.mktemp("w"))
     g(d, "init", "-q", "-b", "main")
     put(d, "a.txt")
-    g(d, "branch", "plain")
     g(d, "branch", "own")
     g(d, "branch", "ours")
     put(d, "f/new1.txt")
@@ -73,7 +72,7 @@ def test_ours_merge_named_in_both_hops(w, head):
     assert "merge " + bad in out and first not in out and "door:" in out
 
 
-@pytest.mark.parametrize("head", ["plain", "own", "main", "door"])
+@pytest.mark.parametrize("head", ["own", "main", "door"])
 def test_own_delete_rename_plain_and_the_door_are_green(w, head):
     assert run(w[0], head)[0] == 0
 

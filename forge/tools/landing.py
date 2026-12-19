@@ -17,6 +17,7 @@ import argparse
 import os
 import sys
 
+import ci
 import ratchets
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -57,7 +58,7 @@ def judge(root, base, head):
     base = ratchets.base_of(root, base)
     if not base:
         raise Refuse("no base to judge against")
-    if ratchets.git(root, "rev-parse", "--verify", "-q", head + "^{commit}").returncode:
+    if not ci.commit_of(head, root):
         raise Refuse("head %s: not a commit here" % head)
     mb = git(root, "merge-base", base, head).strip()
     if not mb:
