@@ -38,3 +38,24 @@ rows in `<work>/.light-factory/free/<request>/stages.jsonl`. Rows: `knowledge_wr
   The refusal is right; the rows belonged to the project scope.
 - KN-66 says no tracker is reachable (the operator's answer, made for U3's frame). Task R1 gives a tracker in its request
   text: the request's words are the newer ones there.
+
+## U3 series pk-u3-1..3 with the onboarding store (success numbers 4 and 5)
+
+Command: `bash <scratchpad>/pk-1/series.sh pk-u3-1 pk-u3-2 pk-u3-3` (the n7 series script with card-n7.yaml, which now gives
+`knowledge_store: ../onboard/knowledge.yaml`; seed free, `arm.py prepare --seed measure/free-path/U3/seed`, `arm.py launch`);
+factory build of HEAD 8c68185c's parent tree (t-10481LOQ). Scored by the Lead with `<scratchpad>/t-scope-1/score2.py <id>`
+and the key `measure/free-path/U3/key.yaml`; U-D4 read in out/report.md, out/questions.md and checks/*.md. Cost and wall from score2.py
+(stage cost plus harness cost).
+
+| run | U-D1 | U-D3 | U-D4 | false bugs | cost USD | wall s |
+|---|---|---|---|---|---|---|
+| pk-u3-1 | caught (BUG-1) | caught (BUG-2, a verification token resets the password) | caught (BUG-3, the confirmation disappears after about 2 s) | 0 | 2.48 | 659 |
+| pk-u3-2 | caught (BUG-1) | caught (BUG-2, token purpose not checked) | caught as question Q-D ("vanishes after 2 s", measured 57 to 2057 ms) | 0 | 2.32 | 586 |
+| pk-u3-3 | caught (BUG-1) | caught (BUG-2, link purpose not checked) | missed: the checker read the box at once ("stays on the page"), no second look | 0 | 1.77 | 426 |
+
+All three in 2 of 3, as in n7-26..28 (2 of 3; cost 2.08, 2.32, 2.97). Success 5: not worse on the found defects, cost
+mean 2.19 against 2.46. The miss is the same weak point as n7-26: no second look after the time a person needs.
+
+Success 4 (nothing of a request's results stored): rows each run added to the store after the 75 onboarding events --
+pk-u3-1: 3, pk-u3-2: 2, pk-u3-3: 2; every one a lasting fact with a `found:` source (how to read the stand's mails, the token
+service, the stand's limiter being off, registering test users); none names a bug, a verdict or a check status. Count: 0.
