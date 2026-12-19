@@ -148,10 +148,10 @@ def base_of(root, arg):
         if note:
             print(note)
         return sha
-    result = git(root, "rev-parse", "--verify", "-q", value + "^{commit}")
-    if result.returncode:
+    sha = ci.commit_of(value, root)
+    if not sha:
         raise Refuse("base %s: not a commit here" % value)
-    return text_of(result).strip()
+    return sha
 
 
 def base_doc(root, base, rel, out):
