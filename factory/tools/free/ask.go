@@ -225,7 +225,9 @@ func keyedFields(s local.Store, a map[string]string) (extra map[string]any, note
 		return nil, nil, fmt.Errorf("free: --scope: %w; --scope takes project, stand:<name> or area:<name>, or leave it off for project", err)
 	}
 	info, err := knowledge.KeyInfo(s, key, scope)
-	if err != nil {
+	if store := (knowledge.StoreError{}); errors.As(err, &store) { // F4: an unreadable store is a note, the question goes ahead
+		notes = append(notes, fmt.Sprintf("note: project knowledge unavailable (%s); her answer may not set %s", store.Why, key))
+	} else if err != nil {
 		return nil, nil, fmt.Errorf("free: --key %v", err)
 	}
 	var options []string

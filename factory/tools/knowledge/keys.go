@@ -364,9 +364,15 @@ type KeyState struct {
 	Problem                 string
 }
 
+// StoreError is KeyInfo's unreadable store: Why is the store's text up to its first "; ", since the door after it (move it
+// aside) is the operator's, not a stage's (re-review N4). It is no problem of the key, so whether a key was set is unknown.
+type StoreError struct{ Why string }
+
+func (e StoreError) Error() string { return e.Why }
+
 // KeyInfo reads a key for a slot. A name the key table does not know is an error listing the table's keys (a launched stage
-// cannot take the operator door). An unreadable store or an unknown stand or area is a Problem, not an error: the question
-// is still asked (F3, F4).
+// cannot take the operator door). An unreadable store is a StoreError with Person still filled: the question is still asked
+// (F4). An unknown stand or area is a Problem, a reason of the row (F3).
 func KeyInfo(s local.Store, key, scope string) (KeyState, error) {
 	rs, err := loadRules(s)
 	if err != nil {
@@ -379,9 +385,8 @@ func KeyInfo(s local.Store, key, scope string) (KeyState, error) {
 	st := KeyState{Person: row.Source == "person"}
 	d, err := read(s)
 	if err != nil {
-		why, _, _ := strings.Cut(err.Error(), "; ") // re-review N4: the store's own door (move it aside) is the operator's, not a stage's
-		st.Problem = fmt.Sprintf("project knowledge unavailable (%s); her answer may not set %s", why, key)
-		return st, nil
+		why, _, _ := strings.Cut(err.Error(), "; ")
+		return st, StoreError{Why: why} // the Lead's N1(b) ruling: an error, never a Problem
 	}
 	if err = knownScope(d, scope); err != nil {
 		st.Problem = fmt.Sprintf("%s is not known yet; her answer sets %s only once it is (%v)", scope, key, err)

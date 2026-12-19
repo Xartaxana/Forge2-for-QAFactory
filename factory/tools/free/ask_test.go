@@ -459,6 +459,11 @@ func TestKeyOutcomeLines(t *testing.T) {
 			t.Errorf("question %d: %s", i+1, text)
 		}
 	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte("not: [a version 1 document"), 0o600))
+	if text := testpkg.Ok(r.partAnswer(testpkg.Ok(questionsOf(s, rec, nil))(t)[2]))(t); !strings.Contains(text, "Whether her answer set raise_permission is not known (knowledge.yaml") || strings.Contains(text, "aside") {
+		t.Errorf("unreadable store: %s", text) // the Lead's N1(b) ruling: a set question reads unknown, not refused
+	}
+	testpkg.Must(t, os.Remove(filepath.Join(s.Work, "knowledge.yaml")))
 	_, err := say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key", "stand")
 	if _, list, _ := strings.Cut(fmt.Sprint(err), "the keys are: "); !slices.Contains(strings.Split(list, ", "), "stand.name") || slices.Contains(strings.Split(list, ", "), "stand") {
 		t.Errorf("--key stand: %v", err)
