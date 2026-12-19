@@ -84,6 +84,12 @@ def parse_row(text):
     return row
 
 
+def row_line(line):
+    """The one rule for 'this line is a rate row': not blank, not a comment, indented or not. read_rows and check both call it
+    (review t-10652LOQ F5: check kept a comment indented at base as a removed row, read_rows skipped it)."""
+    return bool(line.strip()) and not line.lstrip().startswith("#")
+
+
 def read_rows(path):
     """Rows with each rate as Decimal of its raw text and `_d`, the digits written after the point (the tolerance is computed from them)."""
     if not os.path.isfile(path):
@@ -92,7 +98,7 @@ def read_rows(path):
     with open(path, encoding="utf-8") as f:
         lines = f.read().splitlines()
     for n, line in enumerate(lines, 1):
-        if not line.strip() or line.lstrip().startswith("#"):
+        if not row_line(line):
             continue
         try:
             row = parse_row(line.strip()[1:])  # `- {JSON object}`: JSON syntax, valid YAML, no PyYAML
@@ -286,9 +292,9 @@ def check(base, path=RATES, out=print):
         return []
     head = []  # rates.yaml deleted at head: every base row is named as removed, red (F12)
     if os.path.isfile(path):
-        with open(path, "rb") as f:
+        with open(path, encoding="utf-8") as f:
             head = f.read().splitlines()
-    return [x.decode() for x in shown.stdout.splitlines() if x.strip() and not x.startswith(b"#") and x not in head]
+    return [x for x in shown.stdout.decode("utf-8").splitlines() if row_line(x) and x not in head]
 
 
 def add_event(groups, e):
