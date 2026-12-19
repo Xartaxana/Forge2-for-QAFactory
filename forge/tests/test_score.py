@@ -572,6 +572,7 @@ def pkg_source(tmp):
     ("free", None, {"answers_dir": "nowhere"}, "answers_dir"), ("free", None, {"stand": {"script": "stand/stand.sh", "root": "/nonexistent"}}, "stand .env"), ("factory", None, {}, "not built (thin pass)"),
     ("free", None, {"seed": "bad"}, "seed patch does not apply"),
     ("free", None, {"leak_roots": DEL}, "`leak_roots`"), ("free", None, {"leak_phrases": DEL}, "`leak_phrases`"), ("free", None, {"harness": DEL}, "`harness`"),
+    ("free+factory", None, {"factory": ""}, "`factory` is not an executable; door: python -B forge/tools/factory_build.py package"),  # "" would join to the card folder (AR-28)
     ("free+factory", None, {"profile": DEL}, "`profile` absent"), ("free", "again", {}, "exists: no reuse")])
 def test_prepare_refuses_and_leaves_no_clone(world, arm_, pre, kw, frag):
     # expected from: C0-4 edges (dirty source before clone; existing clone folder; patch that does not apply -> no clone left; source with the entry line;
