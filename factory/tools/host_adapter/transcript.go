@@ -70,7 +70,7 @@ type Form struct {
 	Kinds       map[string]string `json:"kinds"`
 	ServerTools string            `json:"server_tools"`
 	Neutral     []Neutral         `json:"price_neutral"`
-	SkipModels  []string          `json:"skip_models"`
+	SkipModels  []string          `json:"skip_models"` // absent reads as []: skipping nothing only leaves a row with no rate, which is already unmeasured (N2b 4)
 	Tool        ToolForm          `json:"tool"`
 	SpawnTools  []string          `json:"spawn_tools"` // tool names whose call starts a subagent: a call with no child file is a named gap (N2 F3); nil (no row) is not checked, [] spawns nothing
 	LineCap     int64             `json:"line_cap_bytes"`
@@ -181,9 +181,10 @@ func isTotal(kind string) bool { return kind == "cache_write_total" }
 type Request struct {
 	Key, At, Model, Speed string
 	Tokens                map[string]Count // by kindNames
-	Server                map[string]Count // server-tool counts by tool; nil when the record has no such field: unknown, never 0
+	Server                map[string]Count // server-tool counts by tool, or the profile's path with a not-OK count when the field is null or not an object (never 0); nil when the record has no such field: unknown, never 0
 	Tools                 []string         // tool names called in the request's records
 	Incomplete            string           // `incomplete: <field>=<value>` or ""
+	Gaps                  []string         // price gaps the profile or the record leaves: a profile row it does not name (N2b)
 }
 
 // Read is one file: its requests, the person's message times, each tool call's time, and what it could not read.
@@ -202,6 +203,27 @@ func (r Read) Incomplete() string {
 		return ""
 	}
 	return fmt.Sprintf("incomplete: %d unread lines", r.Unread)
+}
+
+// Absent is the one word of a profile row the profile does not name (N2b, S2 of review t-10654LOQ): a price or a split
+// that rests on the row is not measured, never a silent default (AR-27, AR-28: an unknown is never 0 and never passes).
+func Absent(row string) string { return "profile names no " + row }
+
+// AbsentPerson lists the rows the person-or-harness split rests on that the profile does not name: type, human, content
+// and tool.result_type decide who spoke, not_person and person_origin who wrote it. Without one the split is a guess (F2).
+func (f Form) AbsentPerson() (rows []string) {
+	for _, r := range []struct {
+		name string
+		gone bool
+	}{
+		{"type", f.Type == ""}, {"human", f.Human == ""}, {"content", f.Content == ""},
+		{"tool.result_type", f.Tool.Result == ""}, {"not_person", f.NotPerson == nil && f.Origin.Path == ""},
+	} {
+		if r.gone {
+			rows = append(rows, r.name)
+		}
+	}
+	return rows
 }
 
 // get walks a dotted path through decoded JSON objects; absent and null both read nil.
@@ -409,11 +431,25 @@ func (st *reading) request(rec map[string]any, at string, tools []string) {
 	for _, kind := range kindNames {
 		q.Tokens[kind] = count(get(rec, f.Kinds[kind]))
 	}
-	if m, ok := get(rec, f.ServerTools).(map[string]any); ok {
+	// An absent profile row means the profile does not say: the price carries the gap (N2b); a present [] declares none.
+	if f.ServerTools == "" {
+		q.Gaps = append(q.Gaps, Absent("server_tools"))
+	}
+	if f.Neutral == nil {
+		q.Gaps = append(q.Gaps, Absent("price_neutral"))
+	}
+	switch m, present := lookup(rec, f.ServerTools); m.(type) {
+	case nil:
+		if present { // a null is present (R3), not an absent key: never 0 uses (N2b 5, review t-10654LOQ F1)
+			q.Server = map[string]Count{f.ServerTools: {}} // not a number: serverUses is the one writer of the word (F4)
+		}
+	case map[string]any:
 		q.Server = map[string]Count{}
-		for name, v := range m {
+		for name, v := range m.(map[string]any) {
 			q.Server[name] = count(v)
 		}
+	default: // a string, number or list where the counts belong: never 0 uses (N2b 5)
+		q.Server = map[string]Count{f.ServerTools: {}}
 	}
 	q.Incomplete = incomplete(rec, f.Neutral)
 	if get(rec, f.Usage) == nil {

@@ -119,6 +119,11 @@ def test_writer_and_ratchet(tmp_path):
     assert price.check("HEAD", p) == [A.rstrip()]
     os.remove(p)
     assert price.check("HEAD", p) == [A.rstrip()]
+    # review t-10652LOQ F5: an indented comment, a line of spaces and CRLF at base, removed at head with every row kept: no changed row
+    open(p, "w", newline="").write("  # note\r\n   \r\n" + A.replace("\n", "\r\n"))
+    git("add", "-A"), git("commit", "-q", "--no-verify", "-m", "y")
+    open(p, "w").write(A)
+    assert price.check("HEAD", p) == []
 
 
 @pytest.mark.parametrize("field, bad", [("in", v) for v in (".5", "3.", "+3", "1_000", "NaN", "-3", "1.5E-1", "", "٣", "３")] + [
