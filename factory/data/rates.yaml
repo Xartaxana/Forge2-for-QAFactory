@@ -1,0 +1,4 @@
+{"rows": [
+{"model": "m-a", "in": 3.0, "out": 15.0, "cache_read": 0.30, "cache_write": 3.75, "currency": "USD", "tariff_date": "2026-01-01", "source": "s", "basis": "list_price"},
+{"model": "m-new", "in": 1, "out": 1, "cache_read": 1, "cache_write": 1, "currency": "USD", "tariff_date": "2027-01-01", "source": "s", "basis": "list_price"}
+]}

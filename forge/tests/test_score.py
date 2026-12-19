@@ -951,3 +951,32 @@ def test_compare_reads_a_missing_command_cell_as_none():
     # expected from: entry command spec section 4: runs made before the `command` cell read it as `none`
     old = {"package": "none", "prompt": "p"}
     assert arm.compare(old, {**old, "command": "none"}) is None and arm.compare(old, {**old, "command": "abc"}) == "command"
+
+
+def test_ship(tmp_path):
+    # expected from: draft-b N7b: --check red when one rate differs, green after ship; add-rate then --check green; top-level key `rows` only
+    p, out = rates(tmp_path, A, B), str(tmp_path / "data" / "rates.yaml")
+    assert price.ship(p, out, True) and price.ship(p, out) == [] and price.ship(p, out, True) == []
+    assert list(json.load(open(out))) == ["rows"] and len(json.load(open(out))["rows"]) == 2 and '"in": 3.0' in open(out).read()
+    open(out, "a").write(" ")
+    assert price.ship(p, out, True)  # one byte differs
+    price.ship(p, out)
+    price.add_rate(args_of(model="m-c"), p, out)
+    assert price.ship(p, out, True) == [] and len(json.load(open(out))["rows"]) == 3
+    with pytest.raises(price.ratchets.Refuse, match="no rates file"):
+        price.ship(str(tmp_path / "none"), out)
+
+
+def test_cases_priced_by_compute(tmp_path):
+    # expected from: factory/tools/dashboard/testdata/price_cases.json `expect` (N3's figures), `extra` rows and per-case `at` applied here
+    d = json.load(open(os.path.join(price.ROOT, "factory", "tools", "dashboard", "testdata", "price_cases.json")))
+    for c in (c for c in d["cases"] if c["kind"] == "bucket"):
+        p = rates(tmp_path, *("- " + json.dumps(r) + "\n" for r in d["list"] + c.get("extra", [])))
+        t = c["tokens"]
+        key = price.bucket(c["model"], c.get("speed"), sum(t.get(k, 0) for k in ("in", "cache_read", "cache_write", "cache_write_1h")), p)
+        r, e = price.compute({key: t}, at=c.get("at"), path=p), c["expect"]
+        assert key == e["bucket"], c["name"]
+        if "unmeasured" in e:
+            assert r["price"] == "unmeasured: " + e["unmeasured"], c["name"]
+        else:
+            assert math.isclose(r["price"], e["price"], rel_tol=1e-9) and r["rate_rows"][key] == e["date"], c["name"]
