@@ -124,7 +124,7 @@ build:
 - `launch.go::Launch.Call(stdin io.Reader, resume string, cap time.Duration) (Result, error)` (B-17): starts `Command(stdin, resume, l.ToolConfig)` (`ToolConfig` a per-call field the caller sets on its copy, never read from the profile file), cwd = `l.Dir`, a per-call field set the same way (the runner: the project root; part C NP's hello launch: its probe folder; empty -> refused, never the process cwd; ruling 12); kills the process at `cap` -> `ErrCap`; reads stdout line by line: `Result{Reply, Session, Cost string, DurationS float64}` with reply = the FIRST `result`-type line's reply field, durations of all `result` lines summed, cost = the largest of the lines (`Cost`), session from the result line; no `result` line -> empty `Reply`, no error (the caller counts it as "returned nothing"). The free runner calls it (N4a); the story's launches reuse it later (BOOT provision 9), no second copy.
 - No `knowledge.Get` (B-9): after QC2 no reader is left (the tool config comes from the person's grant, part C), so none is exported.
 tests:
-- a stub process run by `Command` -> its environment holds none of the `env_drop` variables (fixture `AWS_SECRET_ACCESS_KEY=x`); argv has no model unless the profile row has it (shipped rows: none).
+- a stub process run by `Command` -> its environment holds none of the `env_drop` variables (fixture `<the AWS secret key variable>=x`); argv has no model unless the profile row has it (shipped rows: none).
 - a profile with no cost field -> `unknown`; a line with cost 0.3 -> `0.3`.
 - `resume` set and `resume_argv` empty -> error "no resume".
 - an unlike fixture host (unknown status, empty argv) -> `Confirmed` false, `Status` still reports, nothing halts.

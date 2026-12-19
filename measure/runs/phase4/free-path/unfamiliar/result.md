@@ -64,6 +64,6 @@ Observed differences worth a look before any change (observations, not causes):
 
 - Blindness: one sentence of the u2 factory report named the package and was replaced by a `[redacted: ...]` marker; the marker itself can hint at the arm. Paths were replaced by `<workdir>`.
 - Two runs per arm, one task, one project, one model.
-- The arms' environment also lost AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, CLAUDE_CODE_MESSAGING_TOKEN and CLAUDE_CODE_MESSAGING_SOCKET at launch (`env -u`, both arms; not in the rows' `env_dropped`).
+- The arms' environment also lost AWS_ACCESS_KEY_ID, the AWS secret key variable, CLAUDE_CODE_MESSAGING_TOKEN and CLAUDE_CODE_MESSAGING_SOCKET at launch (`env -u`, both arms; not in the rows' `env_dropped`).
 - Browsers for the project's Playwright 1.56 were installed into /opt/pw-browsers before the runs (both arms).
 - wall_s is the harness time of the segments; the operator's answer time is not in it.
