@@ -261,7 +261,7 @@
     {
       "kind": "part_ask",
       "stage": null,
-      "text": "If part of your work cannot go on without the person's answer, write the question for her (questions-to-person form) to a file in the task folder, run factory free ask --task %(task_id)s --blocks \"<what rests on it>\" --file <file>, and go on with what does not rest on it, marking what does; then end. A question nothing rests on stays in your file. When the answer sets one of the project's keys, add --key <key> --options '<JSON list of the answers you offer>' [--scope project|stand:<name>|area:<name>]; her reply sets the key only when it equals one option."
+      "text": "If part of your work cannot go on without the person's answer, write the question for her (questions-to-person form) to a file in the task folder, run factory free ask --task %(task_id)s --blocks \"<what rests on it>\" --file <file>, and go on with what does not rest on it, marking what does; then end. A question nothing rests on stays in your file. When the answer sets one of the project's keys, add --key <key> --options '<JSON list of the answers you offer>' [--scope project|stand:<name>|area:<name>]; her reply sets the key only when it equals one option, so write these exact options in the question's how-to-answer text for her to type."
     },
     {
       "kind": "part_ask_led",
@@ -271,7 +271,7 @@
     {
       "kind": "part_answer",
       "stage": null,
-      "text": "The person answered your question %(n)d.\nQuestion: %(question)s\nHer words, every reply in order: %(reply)s\nWhat you did before her answer is in the record files your brief names; if you start fresh, read them first.\nA lasting fact in her words: put it in your closing file as {text, source: answer:%(task_id)s/%(n)s, scope}; words for this request only stay here.\nFinish what rests on it, then end."
+      "text": "The person answered your question %(n)d.\nQuestion: %(question)s\nHer words, every reply in order: %(reply)s\nWhat you did before her answer is in the record files your brief names; if you start fresh, read them first.\n%(outcome)sA lasting fact in her words: put it in your closing file as {text, source: answer:%(task_id)s/%(n)s, scope}; words for this request only stay here.\nFinish what rests on it, then end."
     },
     {
       "kind": "part_reply_dropped",

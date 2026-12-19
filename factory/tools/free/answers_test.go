@@ -30,7 +30,7 @@ func TestAnswerOf(t *testing.T) {
 		n    int
 		want string
 	}{{"r-00000000", 1, "no request"}, {rec.ID, 9, "no question 9"}, {rec.ID, 1, "not answered yet"}} {
-		if _, err := AnswerOf(s, c.task, c.n); err == nil || !strings.Contains(err.Error(), c.want) {
+		if _, err := AnswerOf(s, c.task, c.n); err == nil || !strings.Contains(err.Error(), c.want) || strings.Contains(err.Error(), "free start") { // F8: no stage door inside knowledge's line
 			t.Errorf("%v: %v", c, err)
 		}
 	}

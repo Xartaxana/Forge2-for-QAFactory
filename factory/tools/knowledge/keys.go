@@ -331,22 +331,39 @@ func PackageReaders(pkg string) (readers map[string]string, named map[string]boo
 	return readers, named, nil
 }
 
-// KeyInfo is what `free ask --key` needs of a key: whether only her answer sets it, and the id of the live row of hers (""
-// when none). A name the key table does not know, field included, is an error with its door.
-func KeyInfo(s local.Store, key string) (person bool, answered string, err error) {
+// KeyState is what `free ask --key` and the answer turn need of a key in one slot: whether only her answer sets it, the live row
+// of hers there (id, source and value; "" when none) and Problem, a reason her answer could not set it here ("" when none).
+type KeyState struct {
+	Person                  bool
+	Answered, Source, Value string
+	Problem                 string
+}
+
+// KeyInfo reads a key for a slot. A name the key table does not know is an error listing the table's keys (a launched stage
+// cannot take the operator door). An unreadable store or an unknown stand or area is a Problem, not an error: the question
+// is still asked (F3, F4).
+func KeyInfo(s local.Store, key, scope string) (KeyState, error) {
 	rs, err := loadRules(s)
 	if err != nil {
-		return false, "", err
+		return KeyState{}, err
 	}
 	row := rs.lookup(key)
 	if row.Key == "" || !row.permits(key, "", true) {
-		return false, "", fmt.Errorf("%s is not a key the factory knows; factory knowledge get <key> shows a key", inline(key))
+		return KeyState{}, fmt.Errorf("%s is not a key the factory knows; the keys are: %s", inline(key), strings.Join(slices.Sorted(maps.Keys(rs)), ", "))
 	}
+	st := KeyState{Person: row.Source == "person"}
 	d, err := read(s)
+	if err != nil {
+		st.Problem = fmt.Sprintf("project knowledge unavailable (%v); her answer may not set %s", err, key)
+		return st, nil
+	}
+	if err = knownScope(d, scope); err != nil {
+		st.Problem = fmt.Sprintf("%s is not known yet; her answer sets %s only once it is (%v)", scope, key, err)
+	}
 	for _, e := range live(d) {
-		if e.Key == key && e.By == "person" {
-			answered = e.ID
+		if e.Key == key && e.By == "person" && where(e) == scope {
+			st.Answered, st.Source, st.Value = e.ID, e.Source, e.Text
 		}
 	}
-	return row.Source == "person", answered, err
+	return st, nil
 }
