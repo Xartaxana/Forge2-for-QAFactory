@@ -44,6 +44,10 @@ Three drafts at r6: part A, part B, and a new part C, because part A has 225 byt
 - **F-C6 (b).** A word holding `://` is refused on every surface. The person's move is the harness's own config.
 - **F-C7 (b).** The residual is named in the `part_grant` text, beside the argv that part A prints. PF1c owns that clause.
 
+## Rulings on the r6 forks of part B (designer t-10635LOQ), decided by the Lead until the owner's word
+- **F-B5 (a).** When ancestry is `absent`, the launch part is UNPROVEN, with its reason given. The agent leads and says so. `probe` still pays for its launches. This keeps one road for every caller, and B1 bounds the cost.
+- **F-B6 (a).** After an automatic run at a road command, the factory stops with the run's state and says "run `factory free <command>` again" (S36). No row is written. There is no second road into `prepareRoad`.
+
 ## Rulings on the addresses r3 forks (designer t-10628LOQ), decided by the Lead until the owner's word
 - **F3b (c).** Spared places are a `spare.places` list, as every list here spares and never widens judging. This replaces the r2 ruling (b).
 - **F15 (b).** Tabs are removed everywhere. CR and LF are removed only inside a quote opened on that line. The price is named: a break outside quotes that a stripping reader joins is not judged, and the next line's host-like value is judged on its own.
