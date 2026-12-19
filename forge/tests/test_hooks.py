@@ -63,7 +63,7 @@ def tok():
     return "ZQX" + "K" + "123456789012"
 
 
-def table(rows, schema="secret-patterns/1"):
+def table(rows, schema="secret-patterns/2"):
     return json.dumps({"schema": schema, "rows": rows})
 
 
@@ -222,16 +222,30 @@ def _row(**kw):
 
 
 @pytest.mark.parametrize("text,rid", [
-    (None, ""), ("{not json", ""), ("schema: secret-patterns/1\nrows:\n- id: a\n", ""), ("[]", ""),
-    (table([]), ""), (table(FIX, "other/1"), ""), (table(FIX + [_row(kind="word", id="k")]), "k"),
+    (None, ""), ("{not json", ""), ("schema: secret-patterns/2\nrows:\n- id: a\n", ""), ("[]", ""),
+    (table([]), ""), (table(FIX, "other/1"), ""), (table(FIX, "secret-patterns/1"), ""), (table(FIX + [_row(id="r", ref="(")]), "r"),
+    (table(FIX + [{"id": "g", "kind": "path_glob", "pattern": "a", "what": "w", "ref": "x"}]), "g"),
+    (table(FIX + [_row(id="e", ref="")]), "e"), (table(FIX + [_row(id="s", pattern="(?P<secret>a)", ref="x")]), "s"),(table(FIX + [_row(kind="word", id="k")]), "k"),
     (table(FIX + [dict(_row(id="x"), extra="1")]), "x"), (table(FIX + [{"id": "m", "kind": "path_glob"}]), "m"),
-    (table(FIX + [_row(id="b", pattern="(")]), "b"), (table(FIX + [_row()]), "fixture-key")])
+    (table(FIX + [_row(id="b", pattern="(")]), "b"), (table(FIX + [_row()]), "fixture-key"),
+    # expected from: secret_rows_test.go TestLoad, whose Go reader refuses each of these (t-10490LOQ F2, F9, F12): one answer
+    (table(FIX + [_row(id="n", ref=None)]), "n"), (table(FIX + [_row(id="w", what="")]), "w"), (table(FIX + [_row(id="z", pattern="z*")]), "z"),
+    # expected from: KINDS; the Go reader accepts block_regex (C4-11), the hook refuses it until the OB-2 switch (C4-10)
+    (table(FIX + [_row(id="bk", kind="block_regex")]), "bk"),
+    (table(FIX)[:-1] + ', "extra": 1}', ""), (table(FIX)[:-1] + ', "decode": {"percent_rounds": 4}}', ""),
+    (table(FIX + [_row(id="d")]).replace('"id": "d"', '"id": "d", "id": "o"'), "")])
 def test_table_refused(tmp_path, text, rid):
     if text is not None:
         put(str(tmp_path) + "/" + ss.TABLE, text)
     with pytest.raises(ss.Cannot) as e:
         ss.load_table(str(tmp_path))
     assert ss.TABLE in str(e.value) and "restore secret-patterns.yaml (C1-5)" in str(e.value) and rid in str(e.value)
+
+
+# expected from: secret_rows_test.go TestLoad "decode disabled", a table the Go reader loads (t-10490LOQ F12): one answer
+def test_table_decode_as_go(tmp_path):
+    put(str(tmp_path) + "/" + ss.TABLE, table(FIX)[:-1] + ', "decode": {"percent_rounds": 0, "unescape_rounds": 0}}')
+    assert [r["id"] for r in ss.load_table(str(tmp_path))] == ["env-file", "fixture-key"]
 
 
 def test_table_real_seed_rows():
@@ -252,6 +266,25 @@ def test_table_real_seed_rows():
         assert {p: len(ss.scan(ROOT, rows, [("x", p, "s" + p)])) for p in paths} == paths
     finally:
         ss.git = old
+
+
+# expected from: L-449PGG (the header, bearer and JWT rules moved from secret_rows.go to the table; the Go side proves the same
+# samples in secret_rows_test.go TestRedact, rows "authorization", "bearer", "JWT overlap", "ref header")
+def test_secret_moved_rules_python():
+    rows, v = ss.load_table(ROOT), "z" * 20
+    head = "Author" + "ization"
+    hit = ["%s: Basic %s" % (head, v), "Cookie" + ": a=1; b=" + v, "saw Bear" + "er " + v, "ey" + "J" + "a" * 12 + ".ey" + "J" + "b" * 12 + "." + v]
+    # F5: doc placeholders the old scanner passed; F3: \s and \b are ASCII as in RE2 (a no-break space does not split a header value)
+    hit += ["%s: Basic %s\u00a0%s" % (head, "z" * 10, "z" * 10), "\u00e9bearer " + v, "%s: Bearer <token>%s" % (head, v)]
+    # F8: a token in brackets is no placeholder word; F10: \v does not split a value, as in RE2; F13: Go's TrimSpace keeps \x1f
+    hit += ["%s: Bearer <%s>" % (head, "a1b2" * 6), "%s: Bearer {%s}" % (head, "a1b2" * 6), "%s: Basic %s\x0b%s" % (head, "z" * 10, "z" * 10), "%s: $TOKEN\x1f" % head]
+    spared = ["%s: Bearer <token>" % head, "%s: Bearer {token}" % head, "Cookie" + ": session=<value>", "%s: Bearer ${TOKEN}" % head, "%s: $TOKEN" % head, "%s: only admins may delete users" % head, "Cookie" + ": consent banner shows twice"]
+    for text, n in [(t, 1) for t in hit] + [(t, 0) for t in spared]:
+        ss.git, old = (lambda *a, t=text: t.encode()), ss.git
+        try:
+            assert len(ss.scan(ROOT, rows, [("x", "f.txt", "sha" + text)])) == n, text
+        finally:
+            ss.git = old
 
 
 # expected from: the brief's section 3 Pre-push steps and Owner-word edges (fixed order, first refusal stops, ci.py exit

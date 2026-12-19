@@ -20,7 +20,11 @@ from hio import io as HIO  # noqa: E402
 TABLE = "factory/data/secret-patterns.yaml"
 DOOR = "restore secret-patterns.yaml (C1-5)"
 KEYS = {"id", "kind", "pattern", "what"}
-KINDS = ("path_glob", "token_regex")
+SCHEMA = "secret-patterns/2"  # /2 adds the optional row field `ref` (L-449PGG); the /1 reader refused any extra key
+KINDS = ("path_glob", "token_regex")  # block_regex: the Go reader accepts it (C4-11); this hook refuses it until the OB-2 switch moves the hook to the one parser
+LIMITS = {"percent_rounds": 3, "unescape_rounds": 8}  # the Go reader's decode bounds (secret_rows.go LoadWithPatterns)
+# What Go's strings.TrimSpace trims: Python's str.strip() less \x1c-\x1f, measured over every code point (t-10490LOQ F13)
+GO_SPACE = "".join(chr(c) for c in range(0x3001) if chr(c).isspace() and not 0x1c <= c <= 0x1f)
 KEEP = ("GIT_INDEX_FILE", "GIT_DIR", "GIT_WORK_TREE")  # the repository git is committing (t-1983 F1); no other GIT_*
 RAW = ("--raw", "-z", "--no-renames", "--no-abbrev", "--diff-filter=ACMRT")
 
@@ -50,16 +54,38 @@ def bad(why, row=None):
 def check_row(r, seen):
     """One table row: its shape, a unique id, a known kind, a compiling pattern (r gets `rx`); else Cannot."""
     rid = r.get("id") if isinstance(r, dict) else None
-    if not isinstance(r, dict) or set(r) != KEYS or not all(isinstance(r[k], str) and r[k] for k in KEYS):
-        bad("a row needs exactly the non-empty text fields id, kind, pattern, what", rid if isinstance(rid, str) else None)
+    if not isinstance(r, dict) or set(r) not in (KEYS, KEYS | {"ref"}) or not all(isinstance(r[k], str) and r[k] for k in r):
+        bad("a row needs the non-empty text fields id, kind, pattern, what (and optionally ref)", rid if isinstance(rid, str) else None)
     if r["id"] in seen or r["kind"] not in KINDS:
         bad("duplicate id or kind outside path_glob|token_regex", r["id"])
     seen.add(r["id"])
+    if "ref" in r and r["kind"] != "token_regex":
+        bad("ref belongs to a token_regex row", r["id"])
     if r["kind"] == "token_regex":
+        # re.ASCII: \b is RE2's ASCII \b, and the table writes RE2's \s as [\t\n\f\r ] (Python's ASCII \s adds \v) (t-10490LOQ
+        # F3, F10). Residual, narrower in Python: RE2's (?i) folds U+212A to k and U+017F to s, re.ASCII does not.
         try:
-            r["rx"] = re.compile(r["pattern"])
+            r["rx"] = re.compile(r["pattern"], re.ASCII)
+            r["rf"] = re.compile(r["ref"], re.ASCII) if "ref" in r else None
         except re.error as exc:
-            bad("pattern does not compile: %s" % exc, r["id"])
+            bad("pattern or ref does not compile: %s" % exc, r["id"])
+        if r["rx"].search("") or r["rf"] is not None and "secret" in r["rx"].groupindex:  # the Go reader refuses both
+            bad("pattern matches the empty string, or ref beside a `secret` group", r["id"])
+
+
+def no_repeat(pairs):
+    """A repeated key is refused, as the Go reader's local.DecodeJSON refuses it (t-10490LOQ F12): one answer."""
+    if len(dict(pairs)) != len(pairs):
+        raise ValueError("a repeated key")
+    return dict(pairs)
+
+
+def check_decode(lim):
+    """`decode` as the Go reader takes it (secret_rows.go LoadWithPatterns): absent or null is its defaults, a field absent
+    or null is 0, each an integer within its limit (t-10490LOQ F12); the forge scanner itself decodes nothing."""
+    if lim is not None and not (isinstance(lim, dict) and all(
+            k in LIMITS and (v is None or type(v) is int and 0 <= v <= LIMITS[k]) for k, v in lim.items())):
+        bad("decode is not {%s} within %s" % (", ".join(LIMITS), LIMITS))
 
 
 def load_table(root):
@@ -69,12 +95,14 @@ def load_table(root):
         bad("absent")
     try:
         with open(p, encoding="utf-8") as fh:
-            doc = json.loads(fh.read())
+            doc = json.loads(fh.read(), object_pairs_hook=no_repeat)
     except (OSError, ValueError) as exc:
         bad("unreadable or not JSON syntax (a block-style edit is refused, write JSON): %s" % exc)
     rows = doc.get("rows") if isinstance(doc, dict) else None
-    if not isinstance(doc, dict) or doc.get("schema") != "secret-patterns/1" or not isinstance(rows, list) or not rows:
-        bad('not {"schema": "secret-patterns/1", "rows": [non-empty list]}')
+    if not isinstance(doc, dict) or set(doc) - {"schema", "rows", "decode"} or doc.get("schema") != SCHEMA or \
+            not isinstance(rows, list) or not rows:
+        bad('not {"schema": "%s", "rows": [non-empty list], optional "decode"}' % SCHEMA)
+    check_decode(doc.get("decode"))
     seen = set()
     for r in rows:
         check_row(r, seen)
@@ -110,6 +138,15 @@ def walk(root, revs):
     return commits, ents
 
 
+def is_ref(r, line):
+    """A row with `ref` spares a match whose value (the text after the first : or =, to the line end) is only a variable reference."""
+    m = r["rx"].search(line)
+    if not m or r["rf"] is None:
+        return False
+    cut = re.search("[:=]", m.group(0))
+    return bool(cut) and bool(r["rf"].match(line[m.start() + cut.end():].strip(GO_SPACE)))
+
+
 def scan(root, rows, ents):
     """ents: (label, path, sha). Return finding lines; one per row and file, the value is never in them."""
     out, seen = [], set()
@@ -121,7 +158,7 @@ def scan(root, rows, ents):
             todo = [r for r in rows if r["kind"] == "token_regex"]
             text = git(root, "cat-file", "blob", sha).decode("utf-8", "replace")
             for n, line in enumerate(text.split("\n"), 1):
-                for r in [r for r in todo if r["rx"].search(line)]:
+                for r in [r for r in todo if r["rx"].search(line) and not is_ref(r, line)]:
                     todo.remove(r)
                     hits.append((r, n))
                 if not todo:
