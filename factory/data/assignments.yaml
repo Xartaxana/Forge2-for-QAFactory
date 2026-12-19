@@ -271,7 +271,7 @@
     {
       "kind": "part_answer",
       "stage": null,
-      "text": "The person answered your question %(n)d.\nQuestion: %(question)s\nHer words, every reply in order: %(reply)s\nWhat you did before her answer is in the record files your brief names; if you start fresh, read them first.\nFinish what rests on it, then end."
+      "text": "The person answered your question %(n)d.\nQuestion: %(question)s\nHer words, every reply in order: %(reply)s\nWhat you did before her answer is in the record files your brief names; if you start fresh, read them first.\nThis answer is answer:%(task_id)s/%(n)d. When it settles something that lasts beyond this request (a stand and what may be done on it, a rule, a permission, a setting), write what it means in a sentence of your own, not her words, in your closing file: {text, source: answer:%(task_id)s/%(n)d, scope}, or {key, value, source, scope} for a key the knowledge index lists. scope is project, stand:<name> or area:<name>; when her words do not say where it holds, ask her with those as the options. What holds for this request only stays here.\nFinish what rests on it, then end."
     },
     {
       "kind": "part_reply_dropped",

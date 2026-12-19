@@ -403,7 +403,7 @@ func (r *runner) park(rs []Row, st rows.FreeStage, k int, open []Q) error {
 
 // partAnswer is question q with her words, as the answer turn hands it to the stage (a row renders it).
 func (r *runner) partAnswer(q Q) (string, error) {
-	return r.render("part_answer", "", map[string]string{"n": strconv.Itoa(q.N), "question": q.Text, "reply": q.Reply})
+	return r.render("part_answer", "", map[string]string{"task_id": r.rec.ID, "n": strconv.Itoa(q.N), "question": q.Text, "reply": q.Reply})
 }
 
 // answerTurn gives the stage her words: its last session resumed with part_answer per question; a profile that cannot resume gets a

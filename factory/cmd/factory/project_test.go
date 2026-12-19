@@ -215,6 +215,7 @@ func TestKnowledgeApplicableGolden(t *testing.T) {
 	var out, errs bytes.Buffer
 	stderr = &errs
 	t.Cleanup(func() { stderr = os.Stderr })
+	testpkg.Must(t, os.WriteFile(filepath.Join(project, "README"), []byte("x"), 0o600))
 	if code := run(pkg, []string{"knowledge", "add", "--text", "row one", "--source", "found:README", "--by", "session", "--applies", "all", "--scope", "project"}, &out); code != 0 {
 		t.Fatalf("add: exit %d err %q", code, errs.String())
 	}

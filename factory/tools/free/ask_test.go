@@ -73,7 +73,7 @@ func TestQuestionAnsweredOnTheLaunchedRoad(t *testing.T) {
 		}
 		await(t, s, rec, "done")
 		log := launches(t, logFile)
-		answer := render(t, items, "part_answer", map[string]string{"n": "1", "question": route, "reply": "### reply 1\nthe flow\n\n### reply 2\non staging"})
+		answer := render(t, items, "part_answer", map[string]string{"task_id": rec.ID, "n": "1", "question": route, "reply": "### reply 1\nthe flow\n\n### reply 2\non staging"})
 		brief, turn := str(log[0]["stdin"]), str(log[1]["stdin"])
 		own := strings.HasSuffix(strings.TrimRight(brief, "\n"), render(t, items, "part_ask", map[string]string{"task_id": rec.ID}))
 		args := testpkg.Ok(json.Marshal(log[1]["args"]))(t)
@@ -140,7 +140,7 @@ func TestAgentLedQuestionAndAnswerBrief(t *testing.T) {
 		}
 		out, err := say(t, s, "next", "--task", rec.ID)
 		got := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "briefs/2-free_plan.md")))(t)
-		answer := render(t, items, "part_answer", map[string]string{"n": "1", "question": route, "reply": "### reply 1\nthe flow"})
+		answer := render(t, items, "part_answer", map[string]string{"task_id": rec.ID, "n": "1", "question": route, "reply": "### reply 1\nthe flow"})
 		if err != nil || string(got) != expected(t, s, rec, "free_plan", 0)+"\n\n"+answer || !strings.Contains(out, render(t, items, "part_next_"+c.road, map[string]string{"brief": rec.Rel + "/briefs/2-free_plan.md", "task_id": rec.ID})) {
 			t.Fatalf("%s: the answer brief: %v\n%s", c.road, err, out)
 		}
@@ -358,7 +358,7 @@ func TestAskKeyFlagsGoneOldFileReads(t *testing.T) {
 		t.Errorf("said prints a key line: %s", out)
 	}
 	r := &runner{s: s, rec: rec, items: testpkg.Ok(rows.ReadAssignments(s.Package))(t)}
-	if text := testpkg.Ok(r.partAnswer(testpkg.Ok(questionsOf(s, rec, nil))(t)[0]))(t); !strings.Contains(text, "Her words, every reply in order: ### reply 1\ntrue") || strings.Contains(text, "%(") || strings.Contains(text, "closing file") {
+	if text := testpkg.Ok(r.partAnswer(testpkg.Ok(questionsOf(s, rec, nil))(t)[0]))(t); !strings.Contains(text, "Her words, every reply in order: ### reply 1\ntrue") || strings.Contains(text, "%(") || !strings.Contains(text, "answer:"+rec.ID+"/1") || !strings.Contains(text, "what it means") {
 		t.Errorf("answer turn: %s", text)
 	}
 }
