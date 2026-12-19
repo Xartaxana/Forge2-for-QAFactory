@@ -22,6 +22,7 @@ import (
 	"testing/iotest"
 	"time"
 
+	"factory/tools/journal"
 	"factory/tools/local"
 	"factory/tools/testpkg"
 )
@@ -51,7 +52,10 @@ func TestMain(m *testing.M) {
 		line(0.9, 1, "b")
 		line(0.6, 1, "c")
 	case "usage": // cache_read is missing and cache_write is past 10^12: both must come back absent, never 0
-		fmt.Println(`{"type":"result","result":"r","session_id":"s1","usage":{"input_tokens":5,"output_tokens":7,"cache_creation_input_tokens":2,"cache_creation":{"ephemeral_5m_input_tokens":10000000000000,"ephemeral_1h_input_tokens":3}}}`)
+		fmt.Println(`{"type":"result","result":"r","session_id":"s1","total_cost_usd":0.5,"usage":{"input_tokens":5,"output_tokens":7,"cache_creation_input_tokens":2,"cache_creation":{"ephemeral_5m_input_tokens":10000000000000,"ephemeral_1h_input_tokens":3}}}`)
+	case "usage-last", "usage-first": // two result lines, the larger cost 0.9 with its usage (last) or without it (first)
+		u := `,"usage":{"input_tokens":4}`
+		fmt.Printf("{\"type\":\"result\",\"total_cost_usd\":0.5%s}\n{\"type\":\"result\",\"total_cost_usd\":0.9%s}\n", map[bool]string{true: u}[mode == "usage-first"], map[bool]string{true: u}[mode == "usage-last"])
 	case "sleep":
 		time.Sleep(time.Minute)
 	case "none":
@@ -675,5 +679,45 @@ func TestReadLineCap(t *testing.T) {
 	}
 	if !slices.Equal(got, []string{"", "ok", "last"}) {
 		t.Errorf("%q", got)
+	}
+}
+
+// Expected from: review t-10597LOQ F1 (the Lead's rule): tokens are the kept cost's own line's, a line with no usage gives none.
+func TestCallTokensSameLine(t *testing.T) {
+	for mode, want := range map[string]map[string]int64{"usage-first": nil, "usage-last": {"in": 4}} {
+		l := stub(t, mode)
+		l.Result.Usage = ResultUsage{Kinds: map[string]string{"in": "usage.input_tokens"}}
+		if res, err := l.Call(nil, "", 5*time.Second); err != nil || res.Cost != "0.9" || !maps.Equal(res.Tokens, want) {
+			t.Errorf("%s: %+v %v", mode, res, err)
+		}
+	}
+}
+
+// Expected from: review t-10597LOQ F3: a line is over the cap when its content is, whatever its line end.
+func TestReadCappedLineCap(t *testing.T) {
+	for _, c := range []struct{ in, want string }{{"123456789\n", "123456789"}, {"1234567890\n", "1234567890"}, {"12345678901\n", ""}, {"1234567890\r\n", "1234567890"}, {"12345678901", ""}, {"123456789", "123456789"}} {
+		line, over, err := readCappedLine(bufio.NewReaderSize(strings.NewReader(c.in), 16), 10)
+		if err != nil && err != io.EOF || string(line) != c.want || over != (c.want == "") {
+			t.Errorf("%q: %q over %v", c.in, line, over)
+		}
+	}
+}
+
+// Expected from: review t-10597LOQ F5/F2: a usage row present and empty, or with an empty path, is refused naming the row; the journal's
+// `tokens` names every kind the launch can read.
+func TestUsageRowRefused(t *testing.T) {
+	for in, want := range map[string]string{`{}`: "an empty row", `null`: "an empty row", `""`: "an empty row", `{"in":""}`: "empty path", `"none"`: "must start with", `{"in":"a.b"}`: ""} {
+		var u ResultUsage
+		testpkg.Must(t, json.Unmarshal([]byte(in), &u))
+		if err := u.check(); (err == nil) != (want == "") || err != nil && !strings.Contains(err.Error(), "launch.result.usage: ") && !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v", in, err)
+		}
+	}
+	one := int64(1)
+	b := testpkg.Ok(json.Marshal(journal.Tokens{In: &one, Out: &one, CacheRead: &one, CacheWrite: &one, CacheWrite1h: &one}))(t)
+	var m map[string]int64
+	testpkg.Must(t, json.Unmarshal(b, &m))
+	if got := slices.Sorted(maps.Keys(m)); !slices.Equal(got, slices.Sorted(slices.Values(tokenKinds))) {
+		t.Errorf("journal tokens %v, launch kinds %v", got, tokenKinds)
 	}
 }

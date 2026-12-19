@@ -17,12 +17,14 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"factory/tools/journal"
 	"factory/tools/local"
 	"factory/tools/paths"
 )
 
-// maxTokens is the largest count read as a fact (price.py MAX_TOKENS); a bigger one is `unknown`, never clipped (AR-28).
-const maxTokens = 1_000_000_000_000
+// maxTokens is the largest count read as a fact (journal.MaxTokens, the one copy here; price.py MAX_TOKENS); a bigger one is
+// `unknown`, never clipped (AR-28).
+const maxTokens = journal.MaxTokens
 
 // defaultLineCap is the line cap when the profile names none (the spec value, 16 MiB); both readers use cap().
 const defaultLineCap = 1 << 24
@@ -91,6 +93,14 @@ func strictObject(data []byte, unknown *string, into any) error {
 	return dec.Decode(into)
 }
 
+// checkUnknown is the one rule of a string row (transcript, launch.result.usage): empty, or `unknown:` and what was tried.
+func checkUnknown(row, s string) error {
+	if s != "" && !strings.HasPrefix(s, "unknown:") {
+		return fmt.Errorf("%s: a string row must start with `unknown:`", row)
+	}
+	return nil
+}
+
 func (f *Form) UnmarshalJSON(data []byte) error {
 	type plain Form
 	return strictObject(data, &f.Unknown, (*plain)(f))
@@ -112,8 +122,8 @@ func (f Form) cap() int64 {
 // check is the row's shape beyond its keys (CheckProfile names the row): a string row is `unknown: <why>`, a place
 // holds `{session}`, a kinds key is a usage kind. A typo in any of them would read as `unknown` in every request.
 func (t Transcript) check() error {
-	if t.Unknown+t.Form.Unknown != "" && !strings.HasPrefix(t.Unknown+t.Form.Unknown, "unknown:") {
-		return errors.New("transcript: a string row must start with `unknown:`")
+	if err := checkUnknown("transcript", t.Unknown+t.Form.Unknown); err != nil {
+		return err
 	}
 	if t.Unknown != "" {
 		return nil // only a string row has no place; a string form still has one (R5)
@@ -124,6 +134,11 @@ func (t Transcript) check() error {
 	for k := range t.Form.Kinds {
 		if !slices.Contains(kindNames, k) {
 			return fmt.Errorf("transcript: kinds key %q is not a usage kind", k)
+		}
+	}
+	if t.Children != "" { // found reads the pattern with Glob, which reports a bad one only as an error nobody could name per request
+		if _, err := filepath.Match(t.Children, ""); err != nil {
+			return fmt.Errorf("transcript: children pattern: %w", err)
 		}
 	}
 	return nil
@@ -153,6 +168,12 @@ func count(v any) Count {
 
 // kindNames are the usage kinds a request carries; a kind the form does not name is `unknown` for every request.
 var kindNames = []string{"in", "out", "cache_read", "cache_write", "cache_write_1h", "cache_write_total"}
+
+// tokenKinds are the kinds a launch's result line may carry (the journal's `tokens` holds the same names, a test joins them):
+// the request's kinds less the total, which a result line does not give.
+var tokenKinds = slices.DeleteFunc(slices.Clone(kindNames), isTotal)
+
+func isTotal(kind string) bool { return kind == "cache_write_total" }
 
 // Request is one model request after dedupe by key.
 type Request struct {
@@ -228,20 +249,24 @@ func textOf(v any) string {
 	return strings.Join(parts, "\n")
 }
 
-// readCappedLine returns one line without its newline; over is true for a line past the cap (its bytes dropped as they
-// pass, so a 17 MB line costs no memory). A last line with no newline is being written: it is never taken (EOF).
+// readCappedLine returns one line without its line end; over is true for a line whose content is past lineCap bytes (its bytes
+// dropped as they pass, so a 17 MB line costs no memory). A last line with no newline comes with io.EOF and the caller decides:
+// scan leaves it (it is being written), readLine takes it (a host that exits after its result line).
 func readCappedLine(r *bufio.Reader, lineCap int64) (line []byte, over bool, err error) {
 	for {
 		chunk, err := r.ReadSlice('\n')
 		if !over {
-			if int64(len(line)+len(chunk)) > lineCap+1 {
+			if int64(len(line)+len(chunk)) > lineCap+2 { // content past the cap even with a CRLF line end
 				over, line = true, nil
 			} else {
 				line = append(line, chunk...)
 			}
 		}
 		if err != bufio.ErrBufferFull {
-			return bytes.TrimRight(line, "\r\n"), over, err
+			if line = bytes.TrimRight(line, "\r\n"); int64(len(line)) > lineCap {
+				over, line = true, nil
+			}
+			return line, over, err
 		}
 	}
 }
@@ -609,8 +634,8 @@ func (t Transcript) found(main, base string) Found {
 	}
 	stem := strings.TrimSuffix(main, ".jsonl")
 	kids, err := filepath.Glob(strings.ReplaceAll(t.Children, "{stem}", stem))
-	if err != nil {
-		out.Why = "unknown: children pattern: " + err.Error()
+	if err != nil { // check refuses a bad pattern at load; with no main file named, the word is Found's own (never the main dropped beside it)
+		return Found{Why: "unknown: children pattern: " + err.Error()}
 	}
 	for _, k := range kids {
 		c := Child{Path: k}

@@ -991,6 +991,9 @@ func TestStageSessionTokens(t *testing.T) {
 	if err := s.Append(journalPath, []byte(`{"kind":"stage_session","at":"2026-12-19T10:00:00Z","session":"session-1","request":"`+req+`","stage":"plan","cost":"0.5","tokens":{"out":-1}}`+"\n")); err != nil {
 		t.Fatal(err)
 	}
+	if err := StageSession(s, req, "plan", "c", "0.2", 1, &Tokens{}); err == nil { // F6: `tokens:{}` says nothing
+		t.Fatal("an empty tokens object accepted")
+	}
 	events, err := read(s)
 	if err != nil || len(events) != 1 || events[0].Tokens == nil || *events[0].Tokens.In != 5 || events[0].Tokens.Out != nil || events[0].Tokens.CacheRead != nil {
 		t.Fatalf("%+v %v", events, err)

@@ -1523,11 +1523,12 @@ func TestSessionEventTokens(t *testing.T) {
 	row := func(cost string, tokens any) Row {
 		return Row{"kind": "stage_session", "stage": "free_plan", "session": "s1", "cost": cost, "duration_s": 1.5, "tokens": tokens}
 	}
-	testpkg.Must(t, sessionEvent(s, rec, row("0.3", map[string]int64{"in": 5})))         // call's own row: int64s
-	testpkg.Must(t, sessionEvent(s, rec, row("0.6", map[string]any{"out": float64(7)}))) // a row read back: float64s
+	testpkg.Must(t, sessionEvent(s, rec, row("0.3", map[string]int64{"in": 5})))             // call's own row: int64s
+	testpkg.Must(t, sessionEvent(s, rec, row("0.6", map[string]any{"out": float64(7)})))     // a row read back: float64s
+	testpkg.Must(t, sessionEvent(s, rec, row("0.1", map[string]any{"unnamed": float64(7)}))) // F6: no kind of ours -> no `tokens`
 	testpkg.Must(t, killedLaunch(s, rec, Row{"stage": "free_plan", "group": 0, "attempt": 1}, 2))
 	text := string(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")))(t))
-	if !strings.Contains(text, `"cost":"0.3","duration_s":1.5,"tokens":{"in":5}}`) || !strings.Contains(text, `"cost":"0.6","duration_s":1.5,"tokens":{"out":7}}`) || strings.Count(text, `"tokens"`) != 2 {
+	if !strings.Contains(text, `"cost":"0.3","duration_s":1.5,"tokens":{"in":5}}`) || !strings.Contains(text, `"cost":"0.6","duration_s":1.5,"tokens":{"out":7}}`) || strings.Count(text, `"tokens"`) != 2 || !strings.Contains(text, `"cost":"0.1","duration_s":1.5}`) {
 		t.Errorf("events: %s", text)
 	}
 	if spend := testpkg.Ok(journal.Spend(s, rec.ID))(t); spend != "unknown (1 of 2 known)" {

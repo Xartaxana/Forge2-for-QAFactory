@@ -4,7 +4,6 @@ package hostadapter
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -67,34 +66,37 @@ type ResultFields struct {
 	Usage      ResultUsage `json:"usage"`
 }
 
-// tokenKinds are the token counts a launch's result line may carry; the journal's `tokens` holds the same names.
-var tokenKinds = []string{"in", "out", "cache_read", "cache_write", "cache_write_1h"}
-
 // ResultUsage is where the result line keeps each token kind (a dotted path per kind), or one `unknown: <tried>` string, as the
-// transcript row is written; a profile with no usage row carries no tokens, which is the same as unknown.
+// transcript row is written; a row present holds paths or the string, never nothing (a profile that cannot read usage says so).
 type ResultUsage struct {
 	Unknown string
 	Kinds   map[string]string
+	Set     bool // the profile has a usage row (UnmarshalJSON ran)
 }
 
-// check: a string row is `unknown: <tried>` with something tried, a kinds key is a token kind.
+// check: a string row is `unknown: <tried>`, a row present is not empty, a kinds key is a token kind with a path.
 func (u ResultUsage) check() error {
-	if u.Unknown != "" && (!strings.HasPrefix(u.Unknown, "unknown: ") || u.Unknown == "unknown: ") {
-		return errors.New("launch.result.usage: a string row must be `unknown: <tried>`")
+	const row = "launch.result.usage"
+	if err := checkUnknown(row, u.Unknown); err != nil || u.Unknown != "" {
+		return err
 	}
-	for kind := range u.Kinds {
+	if u.Set && len(u.Kinds) == 0 {
+		return errors.New(row + ": an empty row; name a path per token kind or write `unknown: <tried>`")
+	}
+	for kind, path := range u.Kinds {
 		if !slices.Contains(tokenKinds, kind) {
-			return fmt.Errorf("launch.result.usage: %q is not a token kind", kind)
+			return fmt.Errorf("%s: %q is not a token kind", row, kind)
+		}
+		if path == "" {
+			return fmt.Errorf("%s: %q has an empty path", row, kind)
 		}
 	}
 	return nil
 }
 
 func (u *ResultUsage) UnmarshalJSON(data []byte) error {
-	if t := bytes.TrimSpace(data); len(t) > 0 && t[0] == '"' {
-		return json.Unmarshal(t, &u.Unknown)
-	}
-	return json.Unmarshal(data, &u.Kinds)
+	u.Set = true
+	return strictObject(data, &u.Unknown, &u.Kinds)
 }
 
 // ToolRow is one tool word's host argv and the sentence the grant question shows for it.
@@ -146,7 +148,7 @@ func expand(arg, slot string, values ...string) []string {
 type Result struct {
 	Reply, Session, Cost string
 	DurationS            float64
-	Tokens               map[string]int64 // by tokenKinds, from the result line; a kind the line lacks or holds out of range is absent, never 0
+	Tokens               map[string]int64 // by tokenKinds, from the result line whose cost is kept; a kind the line lacks or holds out of range is absent, never 0
 }
 
 func (l Launch) valid() error {
@@ -489,7 +491,7 @@ func stop(p *os.Process, out io.Closer) error {
 }
 
 // results reads the result lines: Reply and Session are the first one's, durations are summed,
-// cost is the largest (resumes report cumulative cost), `unknown` when no line carries one.
+// cost is the largest (resumes report cumulative cost) with that same line's token counts, `unknown` when no line carries one.
 func (l Launch) results(r *bufio.Reader) Result {
 	var res Result
 	best, have, first := 0.0, false, true
@@ -497,9 +499,6 @@ func (l Launch) results(r *bufio.Reader) Result {
 		var m map[string]any
 		if json.Unmarshal(line, &m) != nil || m[typeKey] != l.Result.Type {
 			continue
-		}
-		if tokens := l.tokens(line); tokens != nil {
-			res.Tokens = tokens // a resumed session's line holds its own running count, so the last one stands
 		}
 		if first {
 			res.Reply, _ = m[l.Result.Reply].(string)
@@ -510,7 +509,9 @@ func (l Launch) results(r *bufio.Reader) Result {
 			res.DurationS += ms / 1000
 		}
 		if c, err := strconv.ParseFloat(l.Cost(m), 64); err == nil && (!have || c > best) {
-			best, have = c, true
+			// the counts are the kept cost's own line: a line with no usage leaves no counts, never another line's (AR-28).
+			// Whether a resumed session's line is cumulative in tokens too is F8: estimate, not verified (N8).
+			best, have, res.Tokens = c, true, l.tokens(line)
 		}
 	}
 	res.Cost = unknownCost

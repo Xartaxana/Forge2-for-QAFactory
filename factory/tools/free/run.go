@@ -955,7 +955,7 @@ func putTokens(row Row, tokens map[string]int64) {
 }
 
 // rowTokens is the row's `tokens` as the journal holds them: the row of call holds a map of int64s, one read back a map of
-// float64s, so both go through JSON; nil when the row has none or it does not read (the event is then written without them).
+// float64s, so both go through JSON; nil when the row has none, none of them a kind, or it does not read (the event is then written without them).
 func rowTokens(row Row) *journal.Tokens {
 	raw, ok := row["tokens"]
 	if !ok {
@@ -963,7 +963,7 @@ func rowTokens(row Row) *journal.Tokens {
 	}
 	b, err := json.Marshal(raw)
 	var t journal.Tokens
-	if err != nil || json.Unmarshal(b, &t) != nil {
+	if err != nil || json.Unmarshal(b, &t) != nil || t == (journal.Tokens{}) { // no named kind: no tokens, not `{}` (F6)
 		return nil
 	}
 	return &t

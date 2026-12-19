@@ -58,15 +58,19 @@ type Tokens struct {
 	CacheWrite1h *int64 `json:"cache_write_1h,omitempty"`
 }
 
-// maxTokens bounds a stored count (10^12): a larger one is no count, so the line holding it is skipped.
-const maxTokens = 1_000_000_000_000
+// MaxTokens bounds a stored count (10^12): a larger one is no count, so the line holding it is skipped; host_adapter reads
+// its transcript counts by the same bound.
+const MaxTokens = 1_000_000_000_000
 
 func (t *Tokens) valid() bool {
 	if t == nil {
 		return true
 	}
+	if *t == (Tokens{}) { // `tokens:{}` says nothing; a launch with no counts carries no `tokens` (F6)
+		return false
+	}
 	for _, n := range []*int64{t.In, t.Out, t.CacheRead, t.CacheWrite, t.CacheWrite1h} {
-		if n != nil && (*n < 0 || *n > maxTokens) {
+		if n != nil && (*n < 0 || *n > MaxTokens) {
 			return false
 		}
 	}

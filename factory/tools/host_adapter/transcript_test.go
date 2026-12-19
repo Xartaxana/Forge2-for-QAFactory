@@ -293,6 +293,9 @@ func TestTranscript(t *testing.T) {
 				m["transcript"].(map[string]any)["form"] = "unknown: x"
 			}), "claude-code"))
 		}},
+		{"F4 children pattern", `transcript: children pattern: syntax error in pattern`, func(t *testing.T) string {
+			return CheckProfile(pkgWith(t, func(m map[string]any) { m["transcript"].(map[string]any)["children"] = "{stem}/[x" }), "claude-code").Error()
+		}},
 		{"F4 string row not unknown", "transcript: a string row must start with `unknown:`", func(t *testing.T) string {
 			return CheckProfile(pkgWith(t, func(m map[string]any) { m["transcript"] = "none" }), "claude-code").Error()
 		}},
