@@ -33,6 +33,17 @@ Three drafts at r6: part A, part B, and a new part C, because part A has 225 byt
 - **N12 (part A).** Part A follows F-P8 as reworded above.
 - **Battery.** cli-args gains "an argument that is itself a config document or a command (braces, quotes, `$`, `|`)".
 
+## Rulings on the r6 forks of parts A and C (designers t-10634LOQ, t-10636LOQ), decided by the Lead until the owner's word
+- **F-P9 (b).** A `deny_floor` refusal made by the hook, not by the harness, proves the Real road only. A launch on the copy road stays UNPROVEN until the harness itself refuses the floor command.
+- **Q2 (a).** PF1c in part C writes the `launch_deny` table, beside its rule. Parts A and B read it.
+- **F-C1 (b).** The character rule applies to the full set of drafted words: `tools_flag`, deny_argv[0], `deny_form`, tool words and deny_argv[1:] too.
+- **F-C2 (b).** Seams N3's "a launch that is not `unknown:`" means a launch whose argv is not empty, because `valid` makes every status begin with `unknown:`. Codex (argv `[]`) passes with its launch unproved; claude-code is bound.
+- **F-C3 (b), not the designer's (a).** An assignment-shaped word (`NAME=value`, a name of letters, digits and `_` that does not start with `-`) in argv[1:] or version_argv[1:] is refused. This is a shape rule that gives the same answer on every machine. (a) looks the word up on PATH, so a flag value that matches an installed program name would be refused on one machine and pass on another.
+- **F-C4 (b).** A bare tool or deny word is looked up relative to the project root only when it holds a separator or a `.`; an absolute path or one starting with `~` is always looked up.
+- **F-C5 (b).** If `exec.LookPath` does not find argv[0], the draft passes. The launch part is unproved and the factory says so. A program that is found is checked against the roots.
+- **F-C6 (b).** A word holding `://` is refused on every surface. The person's move is the harness's own config.
+- **F-C7 (b).** The residual is named in the `part_grant` text, beside the argv that part A prints. PF1c owns that clause.
+
 ## Rulings on the addresses r3 forks (designer t-10628LOQ), decided by the Lead until the owner's word
 - **F3b (c).** Spared places are a `spare.places` list, as every list here spares and never widens judging. This replaces the r2 ruling (b).
 - **F15 (b).** Tabs are removed everywhere. CR and LF are removed only inside a quote opened on that line. The price is named: a break outside quotes that a stripping reader joins is not judged, and the next line's host-like value is judged on its own.
