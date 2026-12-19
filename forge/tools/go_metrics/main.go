@@ -406,12 +406,17 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if *profile == "" || *budget == "" || fl.NArg() != 0 {
-		fmt.Fprintln(stderr, "profile and budgets are required")
+		// Exit 2 either way: a dead stderr cannot make the run pass.
+		if _, werr := fmt.Fprintln(stderr, "profile and budgets are required"); werr != nil {
+			return 2
+		}
 		return 2
 	}
 	n, err := judge(".", *profile, *budget, stdout)
 	if err != nil {
-		fmt.Fprintln(stderr, "cannot judge: "+err.Error())
+		if _, werr := fmt.Fprintln(stderr, "cannot judge: "+err.Error()); werr != nil {
+			return 2
+		}
 		return 2
 	}
 	if n > 0 {
