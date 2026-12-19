@@ -35,7 +35,7 @@ that does less than a free agent is working wrong.
 Находку, встреченную по ходу другой работы, можно связать с исходной карточкой:
 
 ```sh
-python -B forge/tools/worklist.py add --kind bug-forge --topic T --text X --source S --title-ru T --discovered-from L-10
+python -B forge/tools/worklist.py add --kind bug-forge --topic T --text X --source S --title-ru T --priority P2 --discovered-from L-10
 ```
 
 Связь указывает происхождение, а не блокировку, приоритет или включение в релиз.

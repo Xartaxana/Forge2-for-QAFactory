@@ -1,11 +1,11 @@
 # card: B11
 """The one work list: forge/worklist.yaml (schema worklist/1, JSON syntax like owner-words.yaml; no PyYAML), written only
-here, whole-file, under an OS lock. Card B11 (amended by B12, B14, B15, B21). The kinds, topics and source kinds come from
+here, whole-file, under an OS lock. Card B11 (amended by B12, B14, B15, B21, W-574MQX). The kinds, topics and source kinds come from
 forge/worklist-rows.yaml (the Lead edits it by hand).
 
 worklist.py add --kind K --topic T --text X --source S --title-ru T [--note-ru N] [--feature F] [--milestones K[,K]] [--doc PATH]
     [--stage idea|specified|in_work] [--key K] [--question - (JSON on stdin, kind question)] [--goal P] [--for F]
-    [--priority P] [--release R] [--discovered-from L-n] [--new]
+    --priority P1|P2|P3 (required for a queue kind) [--release R] [--discovered-from L-n] [--new]
     shows the topic's open/in_work/held/dropped records first; with any shown and no --new: writes nothing, exit 4
 worklist.py repeat L-n --source S
 worklist.py set L-n [--state S] [--probe-action A --probe-who W | --redecide D] [--commit C] [--answer W-n] [--reason R]
@@ -60,6 +60,11 @@ KEY_TEXT = "key %r: 1-60 characters, no space, comma or control character"
 CARRIED_RE = re.compile(r"forge/board/plan\.json@[0-9a-f]{7,40}")
 WHENS, OPT_STR, OPT_MAX = ("now", "later", "decision"), ("pro", "con", "recommendation", "commentPrompt"), 10
 Q_KEYS = ("text", "context", "when", "related", "options", "resolved")
+PRIORITY_RULE = ("a live %s card needs a priority (W-574MQX); door: %s, by importance, never urgency or a milestone (W-575MQX): "
+                 "P1 -- without it the goal is not reached; P2 -- noticeably better, the factory works without it; P3 -- desirable "
+                 "(W-576MQX); cannot judge: give your best and tell the Lead, who asks the owner")
+PRIORITY_FLAG = "--priority P1|P2|P3"
+HER_PRIORITY = "her value stands (%s): the Lead asks her, then worklist.py owner-set %s --priority P1|P2|P3 --word W-<n>"
 BY_DOOR = "the owner presses the control in the pane, or tells the Lead, who writes it with her W-id"
 SESSION_DOOR = "pass --session <id> (B2 prints it at start)"
 DONE_DOOR = ("done needs --commit <7-40 hex>: the sha of the commit that holds the work (git rev-parse --short <its branch>); "
@@ -434,6 +439,15 @@ def is_queued(rec, rows):
     return rec["kind"] not in off
 
 
+def priority_gap(rec, rows, prio, door, owner=False):
+    """The one priority rule (W-574MQX): its line when rec is in the rule (is_queued, state not closed) and prio is None.
+    An agent's door becomes her road when her source holds the field (E11); owner=True keeps the door."""
+    if prio is not None or not is_queued(rec, rows) or rec["state"] in words.CLOSED:
+        return None
+    hers = rec.get("owner_source", {}).get("priority")
+    return PRIORITY_RULE % (rec["kind"], HER_PRIORITY % (hers, rec["id"]) if hers and not owner else door)
+
+
 def queue_rank(records, rows):
     """{id: 1-based rank} over the non-closed queue-kind records: one global rank (W-478JGZ)."""
     order = milestone_order(records)
@@ -656,6 +670,8 @@ def add_checks(root, rows, data, a):
         attempt(bad, for_value, a.for_)
     plain, more = plain_values(a, rows, data, None, root, a.kind == "question")
     bad += more + owner_field_problems(a, {"kind": a.kind}, data)  # no truthiness guard: `--priority ""` refused (S2, R1)
+    prio = None if a.priority in (None, "none") else a.priority
+    bad += [g for g in [priority_gap({"id": None, "kind": a.kind, "state": "open"}, rows, prio, PRIORITY_FLAG)] if g]
     origin = attempt(bad, discovered_value, a, data)
     session = attempt(bad, need_session, a)  # N1: the id carries the session's tag; no session, no id
     refuse_all(bad)
@@ -884,9 +900,11 @@ def cmd_repeat(root, a):
     def run():
         rows, data = writable(root)
         rec = find(data, a.id)
-        bad = source_problem(root, rows, a.source, True)
-        if bad:
-            raise Refuse(bad)
+        bad = [p for p in [source_problem(root, rows, a.source, True)] if p]
+        if rec["state"] in words.CLOSED:  # reopening creates a live card: it needs a priority first (I2: before the write)
+            door = "worklist.py set %s %s, then the repeat" % (rec["id"], PRIORITY_FLAG)
+            bad += [g for g in [priority_gap(dict(rec, state="open"), rows, rec.get("priority"), door)] if g]
+        refuse_all(bad)
         ts = now_ts()
         rec.setdefault("repeats", []).append({"date": ts, "source": a.source})
         if rec["state"] in words.CLOSED:
@@ -993,6 +1011,17 @@ def nothing_given(a, owned, plain):
     return not (a.take_over or a.state or a.for_ or owned or a.note or plain)
 
 
+def set_gap(rows, rec, a):
+    """The priority rule for a set call (E6, E9): only a write that removes a priority or reopens a closed card (I4)."""
+    if a.state not in (None,) + STATES:  # an illegal state is state_fields' problem alone
+        return []
+    after = dict(rec, state=a.state or rec["state"])
+    prio = rec.get("priority") if a.priority is None else (None if a.priority == "none" else a.priority)
+    if a.priority == "none" or (rec["state"] in words.CLOSED and after["state"] not in words.CLOSED):
+        return [g for g in [priority_gap(after, rows, prio, PRIORITY_FLAG)] if g]
+    return []
+
+
 def set_checks(root, rows, data, rec, a, ts, owned):
     """Every form problem of one set call before any write (L-458WAS): (plain, session); state rules on a copy."""
     plain, bad = plain_values(a, rows, data, rec, root)
@@ -1006,6 +1035,7 @@ def set_checks(root, rows, data, rec, a, ts, owned):
     if a.for_:
         attempt(bad, for_value, a.for_)
     bad += owner_field_problems(a, rec, data)
+    bad += set_gap(rows, rec, a)
     if a.before or a.after:
         attempt(bad, place_target, a, data, rec)
     if not bad and nothing_given(a, owned, plain):
@@ -1055,13 +1085,15 @@ def owner_road(root, a, ts):
     return a.word
 
 
-def owner_checks(root, data, rec, a, ts):
+def owner_checks(root, rows, data, rec, a, ts):
     """Every form problem of one owner-set call at once (L-458WAS): the source it writes."""
     bad = []
     if not any(getattr(a, f, None) is not None for f in OWNER_FIELDS + ("before", "after")):
         bad.append("owner-set needs one of --priority, --release, --milestones, --before, --after")
     src = attempt(bad, owner_road, root, a, ts)
     bad += owner_field_problems(a, rec, data)
+    if a.priority == "none":
+        bad += [g for g in [priority_gap(rec, rows, None, PRIORITY_FLAG, owner=True)] if g]
     if a.before or a.after:
         attempt(bad, place_target, a, data, rec)
     refuse_all(bad)
@@ -1072,7 +1104,7 @@ def cmd_owner_set(root, a):
     def run():
         rows, data = writable(root)
         rec, ts = find(data, a.id), now_ts()
-        src = owner_checks(root, data, rec, a, ts)
+        src = owner_checks(root, rows, data, rec, a, ts)
         for f in OWNER_FIELDS:
             raw = getattr(a, f, None)  # number has no flag yet (N2)
             if raw is None:
@@ -1463,6 +1495,8 @@ def cmd_check(root, a):
             red.append("duplicate id %s at lines %d and %d" % (r["id"], seen[r["id"]], i + 2))
         seen[r["id"]] = i + 2
         red += ["%s: %s" % (r["id"], p) for p in record_problems(r, rows, root, data["records"], counts)]
+        gap = priority_gap(r, rows, r.get("priority"), "worklist.py set %s %s" % (r["id"], PRIORITY_FLAG))
+        red += ["%s: %s" % (r["id"], gap)] if gap else []
         why = git(root, "cat-file", "-e", r["commit"] + "^{commit}")[1] if r["state"] == "done" and SHA_RE.fullmatch(str(r.get("commit"))) else None
         if why:  # cannot judge, named; the git words stay beside it, so an unreadable git is not read as a missing commit
             info.append("%s: commit not found locally (%s)" % (r["id"], why.splitlines()[0][:120]))
