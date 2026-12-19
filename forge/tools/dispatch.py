@@ -34,6 +34,7 @@ import functools
 import importlib.util
 import io
 import itertools
+import json
 import os
 import re
 import subprocess
@@ -46,13 +47,16 @@ import ratchets  # noqa: E402 -- the crap scope (ROOTS, is_test)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ROLES = ("scout", "builder", "critic", "designer")
-NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "test", "carry", "duties")
+NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "test", "carry", "duties", "unknowns")
 PATHS = ("given", "owns")
 CAP = 200  # card B18 (d): path entries judged per dispatch; more is a refusal with a door, never a false ok
 NEW = re.compile(r"\s+\(new\)$")  # an owns path that does not exist yet is marked so
 # card B18 (f), H35/H40: told at every dispatch, never hooked or counted
 DUTIES = ("one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or "
           "reject -- your verdict goes in your handoff")
+# L-518LOQ: 19.12.2026, a designer drafted a node on an unmeasured property and the escalation came a round later
+DUTY_UNKNOWNS = ("; a node that rests on an `unknowns:` property is drafted as its measuring step and stops there until the "
+                 "measurement's file is in given")
 # L-100: journal.py::beyond reached complexity 24 over crap_limit 20 unseen until the pre-push crap job (02.12.2026)
 CRAP_CLAUSE = ("; report the complexity of every function you touched from python -B forge/tools/crap_ratchet.py --local --list, "
                "none above crap_limit")
@@ -195,7 +199,7 @@ def problems(n, h, role, bases, root):
     """The problem lines of header name n (empty when it is fine); bases: worktrees(root), read once by the caller (t-2133 N4);
     root: the ledgers the `carry:` row ids are judged against (card B15)."""
     if n not in h:
-        return ["missing: " + n] if n not in ("test", "carry") or role == "builder" else []
+        return ["missing: " + n] if role == {"test": "builder", "carry": "builder", "unknowns": "designer"}.get(n, role) else []
     v, paths = h[n]
     if n == "carry":
         return carry_problems(v, root)
@@ -268,17 +272,15 @@ def judge(n, raw, root, bases):
 def check(text, root, bases=None):
     h, rep = parse(text)
     role = h.get("role", ("", []))[0]
-    if role and role not in ROLES:
-        print("unknown role %r; roles: %s" % (role, ", ".join(ROLES)))
-        return 2
     bases = worktrees(root) if bases is None else bases
-    bad = ["repeated: " + n for n in rep]
+    unknown = bool(role) and role not in ROLES  # L-464WAS: named with the missing parts, exit 2 still beats 1
+    bad = ["unknown role %r; roles: %s" % (role, ", ".join(ROLES))] * unknown + ["repeated: " + n for n in rep]
     for n in NAMES:
         bad += problems(n, h, role, bases, root)
     notes, gone = reach(h, root, bases)
     bad += gone
     print("\n".join(notes + bad + ([] if bad else ["ok"])))
-    return 1 if bad else 0
+    return 2 if unknown else 1 if bad else 0
 
 
 def carry_line(a):
@@ -365,21 +367,86 @@ def held_by(entries, task, owns, root):
     return judge_held((("open", live), ("closed", closed)), owns, root)
 
 
-def refusal(a):
-    """The text refusing the flags of `new` before the journal is touched (exit 2), else None."""
-    if a.role not in ROLES:
-        return "unknown role %r; roles: %s" % (a.role, ", ".join(ROLES))
+def form_problems(a):
+    """The problems (a list) of the flags of `new`, every one of the call (L-464WAS, the model of worklist.py's L-458WAS)."""
+    bad = [] if a.role in ROLES else ["unknown role %r; roles: %s" % (a.role, ", ".join(ROLES))]
     flags = {"task": a.task, "non-goals": a.non_goals, "handoff": a.handoff, "edges": a.edges, "dod": a.dod,
              "siblings": a.siblings, "test": a.test, "worktree-base": a.worktree_base}
-    for f, v in list(flags.items()) + [("given", " ".join(a.given)), ("owns", " ".join(a.owns))]:
-        if v and re.search(r"[\r\n]", v):
-            return "--%s holds a newline; a one-line value takes none" % f
+    bad += ["--%s holds a newline; a one-line value takes none" % f
+            for f, v in list(flags.items()) + [("given", " ".join(a.given)), ("owns", " ".join(a.owns))] if v and re.search(r"[\r\n]", v)]
+    bad += unknowns_problems(a) + battery_problems(a)
+    for step in (lambda: journal.session_id(a.session), lambda: journal.main_root(a.root)):
+        try:
+            step()
+        except journal.Refused as exc:  # the root is judged though the session refused
+            bad.append(str(exc))
+    return bad
+
+
+def unknowns_problems(a):
+    """L-518LOQ item 3: a designer dispatch names the unmeasured properties its nodes rest on, or `none -- <why>`."""
+    if a.role != "designer":
+        return []
+    got = [u.strip() for u in getattr(a, "unknowns", None) or [] if u.strip()]
+    if not got:
+        return ["missing: unknowns -- name each unmeasured property as `<property> | <how to measure>`, or `none -- <why>`"]
+    none = bool(re.match(r"none\b", got[0], re.I)) and not any("|" in u for u in got)
+    return ["--unknowns `none` needs a reason: `none -- <why>`"] if none and not re.fullmatch(r"none -- \S.*", got[0], re.I) else []
+
+
+def catalogue(root):
+    """(kinds, None) of forge/batteries.json, or (None, why): item 2 reads it for `new` and prints a line when it cannot."""
+    text, why = read_text(root, BATTERIES)
     try:
-        journal.session_id(a.session)
-        journal.main_root(a.root)
-    except journal.Refused as exc:
-        return str(exc)
-    return None
+        data = json.loads(text) if text is not None else None
+    except ValueError as exc:
+        return None, "not JSON: %s" % exc
+    return (data, None) if isinstance(data, dict) else (None, why or "not an object of kinds")
+
+
+def input_kinds(a):  # test_dispatch_line builds a namespace with no input (F1); a repeat counts once
+    return list(dict.fromkeys(getattr(a, "input", None) or []))
+
+
+def battery_problems(a):
+    """The refusal of a kind the catalogue does not know, naming the known kinds; an unreadable catalogue refuses nothing."""
+    kinds = input_kinds(a)
+    data, _ = catalogue(a.root) if kinds else (None, None)
+    return ["--input %r is no known kind; known kinds: %s" % (k, ", ".join(data)) for k in kinds if data is not None and k not in data]
+
+
+def battery_lines(a):
+    kinds = input_kinds(a)
+    if not kinds:
+        return []
+    data, why = catalogue(a.root)
+    if data is None:
+        return ["battery: catalogue unreadable: %s" % why]
+    out = []
+    for k in kinds:
+        rows = data[k].get("rows") if isinstance(data.get(k), dict) else None
+        if isinstance(rows, list) and all(isinstance(r, str) for r in rows):
+            out += ["battery: %s: %s" % (k, r) for r in rows] or ["battery: %s: no rows" % k]
+        else:  # F2: a hand-grown catalogue row of the wrong type is said, never iterated (a string would print per character)
+            out.append("battery: catalogue unreadable: %s: rows not a list of texts" % k)
+    return out + [BATTERY_TAIL]
+
+
+def refusal_text(items):
+    from words import refusal_text as text  # late, as journal.py does: the one all-problems-at-once text (L-458WAS)
+    return text(items)
+
+
+def refusal(a):
+    """The text refusing the flags of `new` before the journal is touched (exit 2), else None."""
+    bad = form_problems(a)
+    return refusal_text(bad) if bad else None
+
+
+def duties(a, owns, rels):
+    return ("duties: " + DUTIES + (CRAP_CLAUSE if a.role == "builder" and any(code_owns(q) for q in owns) else "")
+            + (MECH_CLAUSE if a.role == "builder" and on_mechanism(rels or owns, a.root) else "")
+            + (DUTY_UNKNOWNS if a.role == "designer" else ""))
 
 
 def header(a, task, owns, dod, carry, rels=None):  # rels: the repo-relative owns when `owns` is printed under a worktree base
@@ -392,8 +459,9 @@ def header(a, task, owns, dod, carry, rels=None):  # rels: the repo-relative own
         rows.append("test: %s" % (a.test or ""))
     if carry:
         rows.append(carry)
-    rows.append("duties: " + DUTIES + (CRAP_CLAUSE if a.role == "builder" and any(code_owns(q) for q in owns) else "")
-                + (MECH_CLAUSE if a.role == "builder" and on_mechanism(rels or owns, a.root) else ""))
+    if getattr(a, "unknowns", None):
+        rows.append("unknowns: " + "; ".join(u.strip() for u in a.unknowns))
+    rows.append(duties(a, owns, rels))
     return "\n".join(rows) + "\n"
 
 
@@ -510,6 +578,11 @@ SPEC_RULES = (("Delegation and roles", ("A spec that changes the meaning of a fi
 CI_RUN = "python -B forge/tools/ci.py --local --head HEAD"  # L-461WAS: no env prefix (L-101); base: ci.py's default
 CI_LINE = ("ci jobs: %d of %d built local jobs of forge/ci-jobs.json are not named in the DoD: %s -- CI runs every job on every "
            "change (ci.py has no path filter); all of them against origin/main: `%s` (a fact, nothing is refused)")
+CI_ONLY = ("go-crap", "go-cognitive", "go-errcheck", "go-dead")  # L-105 + spec item 4: the factory builder's Go jobs that run on CI only
+BATTERIES = "forge/batteries.json"
+BATTERY_TAIL = ("battery: each row above is a table row of the test, or named not applicable with why; a review that finds a missed edge "
+                "of this kind names the row to add to forge/batteries.json")
+CHANGE_PATHS = ("factory/", "forge/tools/")
 CI_TAKES = ("--base", "--head", "--base-fallback", "--only", "--list", "--github-output")  # ci.py options that take a value
 PY_TAKES = ("-W", "-X")  # python's options that take the next word (t-9578 R3)
 PY_ENDS = ("-m", "-c")  # a module or code runs, no script: the search ends (t-9581 R3-residual)
@@ -599,6 +672,76 @@ def ci_lines(root, dod, owns):  # L-460WAS: the built local jobs the DoD does no
     keys = {r["id"]: job_key(r["command"]) for r in rows}  # an empty key never names a job
     left = [] if every else [i for i, k in keys.items() if i not in ids and not (k and k in flat)]
     return [CI_LINE % (len(left), len(rows), ", ".join(capped(left, "jobs", False, "and %d more")), CI_RUN)] if left else []
+
+
+def changes_given(a, rels, bases):  # the repo-relative paths whose files count 0: the owns and every given that is a path
+    out = [NEW.sub("", r) for r in rels]
+    for raw in a.given:
+        w = candidate(entry(raw)[0])[1]
+        r = rel_owns(bases, w) if w and ("/" in w or os.path.isabs(w)) else None
+        out += [r] if r else []
+    return out
+
+
+def changes_texts(a, rels, bases):  # {path: casefolded text} of the files that may name a changed value (not owns, not given, no records)
+    skip = changes_given(a, rels, bases)
+    cands = [n for n in ratchets.tree_names(a.root, "HEAD") if n.startswith(READER_ROOTS) and not n.startswith(RECORDS + ("forge/archive/",))
+             and not any(related(n, s) for s in skip)]
+    return {n: (read_text(a.root, n)[0] or "").casefold() for n in cands}
+
+
+def changes_lines(a, rels, bases):
+    """L-518LOQ item 1: per changed text, the files outside owns and given that name it (literal, casefold); facts, nothing refused."""
+    plan, seen = [], set()
+    for raw in a.changes:
+        t = raw.strip()
+        if not t or len(t) < 3:
+            plan.append((None, "changes: empty text, skipped" if not t else "changes: %s: too short to search, name a longer text" % t))
+        elif t.casefold() not in seen:
+            seen.add(t.casefold())
+            plan.append((t, None))
+    try:
+        texts = changes_texts(a, rels, bases) if seen else {}
+    except (ratchets.Refuse, OSError, ValueError) as exc:  # an unreadable tree or file is said, the rest of the dispatch still prints
+        return ["changes not searched: %s" % exc]
+    out = []
+    for t, line in plan:
+        got = [] if t is None else sorted(n for n, x in texts.items() if t.casefold() in x)
+        names = ": " + ", ".join(capped(got, "readers", False, "and %d more")) if got else ""
+        out.append(line or "changes: %s: %d outside owns and given%s" % (t, len(got), names))
+    return out
+
+
+def none_named(a, rels):  # a builder owning factory/ or forge/tools/ paths names no changed value: one line, nothing refused
+    own = any(NEW.sub("", r).startswith(CHANGE_PATHS) for r in rels)
+    return ["changes: none named -- name each changed value, name or text with --changes (COORDINATOR Dispatch form, checklist (3))"] \
+        if a.role == "builder" and own and not a.changes else []
+
+
+def ci_only_lines(a, dod, rels):  # L-105: a factory builder's DoD names the local-false Go jobs of the Dispatch form, or one line each
+    if a.role != "builder" or not any(NEW.sub("", r).startswith("factory/") for r in rels):
+        return []
+    import ci  # late, as in ci_lines
+    try:
+        rows = {r["id"]: r for r in ci.load(os.path.join(a.root, ci.LIST_REL))}
+    except ci.Refuse as exc:
+        return ["ci-only not printed: %s" % exc]
+    spans = [t.strip("`").replace("\\", "/") for t in TICKS.findall(dod or "")]
+    flat, ids = " ".join(" ".join(spans).split()), ci_named([x for x in spans if "--local" not in x])[1]  # S2: `ci.py --only <id>` names a job; N2: not under --local, ci.py skips a local-false row there
+    keys = {i: job_key(rows[i]["command"]) if i in rows else None for i in CI_ONLY}
+    # a key is a prefix of its sibling (`crap` of `crap4go`): the word must end there
+    named = {i: i in ids or bool(k) and re.search(re.escape(k) + r"(?![\w-])", flat) for i, k in keys.items()}
+    return ["ci-only: %s absent from forge/ci-jobs.json" % i if i not in rows else
+            "ci-only: %s `%s` runs on CI only (local false): name it in the DoD" % (i, rows[i]["command"]) for i in CI_ONLY if not named[i] or i not in rows]
+
+
+def unknowns_lines(a):  # S1: an entry that is neither `<property> | <how>` nor `none -- <why>` passes, named as a fact
+    return ["unknowns: %s: no `| <how to measure>`" % u for u in (x.strip() for x in getattr(a, "unknowns", None) or [])
+            if u and not re.search(r"\S\s*\|\s*\S", u) and not re.match(r"none -- \S", u, re.I)] if a.role == "designer" else []
+
+
+def fact_lines(a, dod, rels, bases):
+    return changes_lines(a, rels, bases) + none_named(a, rels) + battery_lines(a) + unknowns_lines(a) + ci_only_lines(a, dod, rels)
 
 
 def hit(q, e, isdir):  # `.` matches every entry; a `/` entry is a prefix; a file a glob of equal depth, a directory an entry's literal head
@@ -728,7 +871,7 @@ def prepared(a, loaded, carry, bases, ctx):
     try:
         with contextlib.redirect_stdout(buf):
             print(head, end="")
-            for line in list(ctx) + retry_lines(a.root, loaded[0], task) + ci_lines(a.root, dod, a.owns):
+            for line in list(ctx) + retry_lines(a.root, loaded[0], task) + ci_lines(a.root, dod, a.owns) + fact_lines(a, dod, rels, bases):
                 print(line)
             for line in envs(dod):
                 print(line)
@@ -752,21 +895,16 @@ def prepared(a, loaded, carry, bases, ctx):
 
 
 def new(a):
-    why = refusal(a)
-    if why:
-        print(why)
-        return 2
-    if any(not o.strip() for o in a.owns):  # L-138: an empty owns entry would be stored as '.', the whole repo
-        print("--owns holds an empty entry; give a path or leave --owns out")
-        return 1
+    bad = form_problems(a)  # L-464WAS: the flags, the owns and the card are judged together; exit 2 beats exit 1
     carry = carry_line(a)  # card B15: produced, or refused, before the journal is touched (D-4: a refusal writes nothing)
-    if carry and not carry.startswith("carry:"):
-        print(carry)
-        return 1
+    soft = [carry] if carry and not carry.startswith("carry:") else []
     bases = worktrees(a.root)  # one git worktree list per new (t-2133 N4); the context is built before the lock is taken
-    if any(r == "." for r in owns_forms(a, "", bases)[0]):  # F3 (AR-9): ./, x/.. and the root itself store '.', the whole repo: never legal
-        print("--owns holds an empty entry; give a path or leave --owns out")
-        return 1
+    # L-138, F3 (AR-9): an empty entry, ./, x/.. and the root itself store '.', the whole repo: never legal
+    if any(not o.strip() for o in a.owns) or any(r == "." for r in owns_forms(a, "", bases)[0]):
+        soft.append("--owns holds an empty entry; give a path or leave --owns out")
+    if bad or soft:
+        print(refusal_text(bad + soft))
+        return 2 if bad else 1
     ctx = context_of(a, bases)
     lock = os.path.join(journal.jdir(a.root), ".lock")
     os.makedirs(os.path.dirname(lock), exist_ok=True)
@@ -793,6 +931,8 @@ def main(argv=None):
     n.add_argument("--worktree-base")
     n.add_argument("--card")
     n.add_argument("--carry-skip")
+    for f in ("changes", "input", "unknowns"):
+        n.add_argument("--" + f, nargs="*", default=[], action="extend")
     for f in PATHS:
         n.add_argument("--" + f, nargs="*", default=[], action="extend")  # a flag given twice keeps both (t-9753JGZ: the last one used to win)
     c = sub.add_parser("check")

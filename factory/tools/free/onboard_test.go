@@ -13,7 +13,8 @@ import (
 	"factory/tools/testpkg"
 )
 
-const onboardPlan = `{"goal":"g","route":"onboard","route_why":"w","actions":[{"id":"learn-project"}],"targets":[{"name":"about","weight":"main"}]}`
+// onboardPlan is the plan the runner itself gives an onboarding (run.go onboardPlan): a route and the row's page, no planner's actions.
+const onboardPlan = `{"route":"onboard","executor_pages":["onboarding"]}`
 
 // Expected from: spec N3 test list (TestOnboardRouteSaves) and edges: key row first, a fact from her answer, a found fact ->
 // three rows written, the marker holds the request id; an unknown stand is the store's refusal, the marker still written.
@@ -61,35 +62,6 @@ func TestRepeatOnboardingSeesAll(t *testing.T) {
 	}
 }
 
-// Expected from: spec N3 item 5 (the 10 is the owner's limit, W-641LOQ): the 11th question of the onboarding stage is refused
-// with its door; a stage with no questions_max (free_execute) asks 11.
-func TestOnboardCap(t *testing.T) {
-	s, _ := host(t, "happy")
-	rec, _ := setup(t, s, "live")
-	file := filepath.Join(rec.Dir, "q.md")
-	testpkg.Must(t, os.WriteFile(file, []byte("May the tests read the logs?"), 0o600))
-	ask := func() error {
-		_, err := say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file)
-		return err
-	}
-	// one world: the questions of a stage with no cap count for nothing against the onboarding's own 10
-	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "free_execute", "group": 0, "attempt": 1}, ""))
-	for n := 1; n <= 11; n++ {
-		if err := ask(); err != nil {
-			t.Fatalf("free_execute: question %d refused: %v", n, err)
-		}
-	}
-	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "free_onboard", "group": 0, "attempt": 1}, ""))
-	for n := 1; n <= 10; n++ {
-		if err := ask(); err != nil {
-			t.Fatalf("free_onboard: question %d refused: %v", n, err)
-		}
-	}
-	if err := ask(); err == nil || !strings.Contains(err.Error(), "asks at most 10 questions") || !strings.Contains(err.Error(), "not_applicable") {
-		t.Errorf("the 11th onboarding question: %v", err)
-	}
-}
-
 // Expected from: spec N3 item 6 and r5 F4 (each outcome's own rule, #k within `knowledge`, empty topics, a row without scope, a key
 // row; a `KN-<n>` that is no live row of the store and a `question` n with no questions/<n>.json are each refused with the door;
 // `valid` cites a live KN-1 of the store the test writes and the question 2 it wrote).
@@ -125,5 +97,47 @@ func TestGateOnboard(t *testing.T) {
 		if err != nil || (c.want == "") != (len(got) == 0) || c.want != "" && !has(got, c.want) {
 			t.Errorf("%s: %v %v, want %q", c.name, got, err, c.want)
 		}
+	}
+}
+
+// Expected from: owner word W-652LOQ and edges 2-3 of t-10484LOQ: --onboard on a marked store refuses at version 1 with the door; the
+// table at version 2 starts it, the start row records version 2 and the cap counts only version-2 asks; a marker whose request record
+// is gone reads version 1 and opens nothing.
+func TestReonboardingOnlyOnANewVersion(t *testing.T) {
+	s, _ := host(t, "happy")
+	old := newReq(t, s, true, 0, "free_plan") // a version-1 onboarding that asked 9
+	testpkg.Must(t, old.ask(9))
+	testpkg.Must(t, knowledge.MarkOnboarded(s, old.rec.ID))
+	file := filepath.Join(t.TempDir(), "r.md")
+	testpkg.Must(t, os.WriteFile(file, []byte("again"), 0o600))
+	before := folders(t, s)
+	if _, err := say(t, s, "start", "--onboard", "--request-file", file, "--ticket", "QA-1"); err == nil || !strings.Contains(err.Error(), "only when a new factory version asks for it") || !strings.Contains(err.Error(), "factory free start --request-file "+file) || folders(t, s) != before {
+		t.Fatalf("version 1: %v, folders %d -> %d", err, before, folders(t, s))
+	}
+	f := filepath.Join(s.Package, "data/free-stages.yaml")
+	b := testpkg.Ok(os.ReadFile(f))(t)
+	testpkg.Must(t, os.WriteFile(f, []byte(strings.Replace(string(b), `"onboarding_version":1`, `"onboarding_version":2`, 1)), 0o600))
+	out, err := say(t, s, "start", "--onboard", "--request-file", file, "--ticket", "QA-1")
+	if err != nil {
+		t.Fatalf("version 2: %v", err)
+	}
+	rec := testpkg.Ok(lookup(s, strings.Fields(out[strings.Index(out, "request r-"):])[1]))(t)
+	rs := testpkg.Ok(readRows(s, rec))(t)
+	if rs[0]["onboard_version"] != float64(2) {
+		t.Errorf("start row %v", rs[0])
+	}
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "free_onboard", "group": 0, "attempt": 1}, ""))
+	o := onboardingAsk{t, s, rec}
+	if err := o.ask(10); err != nil {
+		t.Errorf("10 under version 2 beside 9 under version 1: %v", err)
+	}
+	// a marker whose request is gone reads version 1, so version 1 of the table refuses and nothing opens by itself
+	if markerVersion(s, "r-gone") != 1 {
+		t.Errorf("a missing marker request does not read 1")
+	}
+	testpkg.Must(t, os.WriteFile(f, b, 0o600))
+	testpkg.Must(t, knowledge.MarkOnboarded(s, "r-gone"))
+	if _, err := say(t, s, "start", "--onboard", "--request-file", file, "--ticket", "QA-1"); err == nil || !strings.Contains(err.Error(), "onboarding version 1") {
+		t.Errorf("marker with no record: %v", err)
 	}
 }

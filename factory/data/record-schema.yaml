@@ -2,6 +2,7 @@
   "schema": "record/1",
   "header": {"story": "text", "schema": "record/1", "route": "a routes.yaml id", "follows": "story", "mode": "live|comparison|night", "stages": "stage states", "seq": "integer", "approved_plan_seq": "integer|null", "local_checkpoints": "optional integer", "package_sha256": "sha256", "content_sha256": "sha256"},
   "levels": ["unit", "api", "integration", "e2e_ui", "manual", "exploratory"], "default_of": "entry:project-test-levels",
+  "about_tags": ["knowledge", "plan", "onboard"],
   "sections": {
     "sources": {
       "prefix": "SRC",

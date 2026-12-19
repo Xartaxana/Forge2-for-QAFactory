@@ -11,11 +11,13 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/paths"
 	"factory/tools/rows"
@@ -127,24 +129,31 @@ func unattended(rs []Row) bool {
 // numList is question numbers as the prints say them: "1 2".
 func numList(ns []int) string { return strings.Trim(fmt.Sprint(ns), "[]") }
 
-// askedText is every question with the reply used word for word, or why it was not answered (the said slot and the last print).
-func askedText(qs []Q) string {
+// stageWords are words a stage wrote for question n, through the one door of outside text: data, redacted (W1, R2, R7).
+func stageWords(s local.Store, n int, text string) string {
+	return knowledge.Outside(s, knowledge.DataLabel(fmt.Sprintf("the stage, question %d", n)), text)
+}
+
+// askedText is every question with the reply used, or why it was not answered (the said slot and the last print). Her reply
+// is her words verbatim but for the secret table read on the view: a secret never reaches a stage that did not ask (the Lead's
+// word, round 3; a key split by U+200E included, S2).
+func askedText(s local.Store, qs []Q) string {
 	var b strings.Builder
 	for _, q := range qs {
-		fmt.Fprintf(&b, "question %d (what rests on it: %s): %s\n", q.N, q.Blocks, q.Text)
-		fmt.Fprintf(&b, "reply used: %s\n", cmp.Or(q.Reply, "not answered: "+cmp.Or(q.Carried, "no reply yet")))
+		fmt.Fprintf(&b, "question %d:\n%s", q.N, stageWords(s, q.N, "what rests on it: "+q.Blocks+"\n"+q.Text))
+		fmt.Fprintf(&b, "reply used: %s\n", cmp.Or(knowledge.Redacted(s, q.Reply), "not answered: "+cmp.Or(q.Carried, "no reply yet")))
 	}
 	return b.String()
 }
 
 // news is `wait`'s branch (a): the open questions beyond --seen as one list, verbatim, with the door that answers and the
 // next command, which carries the highest number shown (QC10: the caller holds it, no row).
-func news(qs []Q, seen int, id string) string {
+func news(s local.Store, qs []Q, seen int, id string) string {
 	var b strings.Builder
 	high := seen
 	for _, q := range qs {
 		if q.open() && q.N > seen {
-			fmt.Fprintf(&b, "%d. %s\n", q.N, q.Text)
+			fmt.Fprintf(&b, "%d.\n%s", q.N, stageWords(s, q.N, q.Text))
 			high = q.N
 		}
 	}
@@ -176,10 +185,11 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 	if strings.TrimSpace(a["blocks"]) == "" {
 		return errors.New("free: --blocks names what rests on the answer; say it in a few words")
 	}
-	if err = questionCap(s, rec, rs, str(st["stage"])); err != nil {
+	text, err := questionFile(s, rec, a["file"])
+	if err != nil {
 		return err
 	}
-	text, err := questionFile(s, rec, a["file"])
+	unread, err := questionCap(s, rec, rs, text)
 	if err != nil {
 		return err
 	}
@@ -192,29 +202,68 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 	} else {
 		_, err = fmt.Fprintf(out, "question %d recorded; go on with what does not rest on it, mark what does, then end\n", n)
 	}
+	for _, line := range unread { // a default taken is said (RULES Universality)
+		_, werr := fmt.Fprintln(out, line)
+		err = errors.Join(err, werr)
+	}
 	return err
 }
 
-// questionCap refuses the question a stage with a `questions_max` has used up (the onboarding's 10); a stage with none has
-// no cap. The door is the topic's outcome: what is left is left to first need.
-func questionCap(s local.Store, rec Record, rs []Row, stage string) error {
+// numberedQ finds a question's number at a line start: `1.`, `**1.`, `### 1.` or `Q1.`.
+var numberedQ = regexp.MustCompile(`(?m)^[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?Q?(\d+)\.`)
+
+// numbersIn is the count of distinct question numbers at line starts in a question text (an old file with none counts 0), and
+// whether a number repeats (Markdown's `1.` on every line collapses to one and would pass the cap, F5).
+func numbersIn(text string) (distinct int, repeats bool) {
+	seen := map[string]bool{}
+	ms := numberedQ.FindAllStringSubmatch(text, -1)
+	for _, m := range ms {
+		seen[m[1]] = true
+	}
+	return len(seen), len(seen) < len(ms)
+}
+
+// questionCap holds an onboarding request (its start row says so, whatever stage asks, free_plan included) to one ask that carries
+// numbered questions, and the whole onboarding of the project to the onboarding row's `questions_max` over every request of the same
+// version (W-651LOQ: run onboard-20261219-4 put 10 questions in one file and a file-count cap let it through; free_plan asked
+// uncapped and a new `--onboard` request got 10 more). An ordinary request has no cap. The door is the topic's outcome. It returns
+// one sentence per request it could not read (onboardingAsked's `unread`), already worded: print them as they are, never as ids.
+func questionCap(s local.Store, rec Record, rs []Row, text string) (unread []string, err error) {
+	if !isOnboarding(rs) {
+		return nil, nil
+	}
 	table, err := freeTable(s)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	i := slices.IndexFunc(table, func(st rows.FreeStage) bool { return st.ID == stage })
-	if i < 0 || table[i].QuestionsMax == 0 {
-		return nil
+	row := onboardRow(table)
+	if row.QuestionsMax == 0 {
+		return nil, nil
 	}
-	qs, err := questionsOf(s, rec, rs)
+	had, err := onboardingAsked(s, rec, startVersion(rs))
 	if err != nil {
-		return err
+		return nil, err
 	}
-	asked := len(slices.DeleteFunc(qs, func(q Q) bool { return q.Stage != stage }))
-	if max := table[i].QuestionsMax; asked >= max {
-		return fmt.Errorf("free: %s asks at most %d questions and has asked %d; leave the rest to first need: give that topic the outcome not_applicable with why first need", table[i].Label, max, asked)
+	door := "leave the rest to first need: give that topic the outcome not_applicable with why first need"
+	switch n, repeats := numbersIn(text); {
+	case had.here:
+		return nil, fmt.Errorf("free: the onboarding asks once, all its questions in one ask, and has asked; %s", door)
+	case n == 0:
+		return nil, errors.New("free: the question file has no numbered question; start each question's line with its number (1. 2. ...), all in this one ask")
+	case repeats:
+		return nil, errors.New("free: a question number repeats in the question file; number each question with its own number (1. 2. 3. ...) and its options with letters (a. b. c.)")
+	case had.n+n > row.QuestionsMax:
+		return nil, fmt.Errorf("free: the onboarding asks at most %d questions in all, over every request and every stage; %d are asked so far and this ask holds %d; keep what any task of the project needs and %s%s", row.QuestionsMax, had.n, n, door, unreadNote(had.unread))
 	}
-	return nil
+	return had.unread, nil
+}
+
+// unreadNote is the cap's unread sentences (unreadLine's) joined for a refusal's end.
+func unreadNote(lines []string) string {
+	if len(lines) == 0 {
+		return ""
+	}
+	return "; " + strings.Join(lines, "; ")
 }
 
 // writeQuestion creates questions/<n>.json under the lowest free n and returns n; a helper so ask stays under the

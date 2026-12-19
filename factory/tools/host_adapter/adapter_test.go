@@ -624,6 +624,8 @@ func TestDoorsAndActs(t *testing.T) {
 	}()} {
 		if err == nil || !strings.Contains(err.Error(), "factory package defect: data/") || !strings.Contains(err.Error(), "install another approved release") {
 			t.Errorf("%s: %v", name, err)
+		} else if name == "pages" && !strings.Contains(err.Error(), "no entry line") { // F6: the empty entry line keeps its own text
+			t.Errorf("pages: %v", err)
 		}
 	}
 	t.Run("list", func(t *testing.T) {
@@ -639,6 +641,28 @@ func TestDoorsAndActs(t *testing.T) {
 		}
 		if _, e := run(t, s, "list"); e == nil || !strings.Contains(e.Error(), "factory package defect: data/") || !strings.Contains(e.Error(), "install another approved release") {
 			t.Errorf("list: %v", e)
+		} else if strings.Count(e.Error(), "data/hosts") != 1 {
+			t.Errorf("W1: the folder is named once: %v", e)
+		}
+	})
+	// W2 of rereview6: a read failure keeps its cause; only an empty entry line says "no entry line".
+	t.Run("pages read error", func(t *testing.T) {
+		if e := os.RemoveAll(filepath.Join(s.Package, "data", "hosts")); e != nil { // F1: whatever ran before, a folder or an empty file goes
+			t.Fatal(e)
+		}
+		if e := os.Mkdir(filepath.Join(s.Package, "data", "hosts"), 0700); e != nil {
+			t.Fatal(e)
+		}
+		pkgProfile(t, s, "fixture-one", `{"id":"fixture-one","origin":"shipped","names":["t"],"registration_place":"p","registration_form":"f","entry_place":"e","session_source":"provided","session_id_from":"env:lower","launch":{"status":"unknown: l"}}`)
+		pages := filepath.Join(s.Package, "data", "craft-pages.yaml")
+		if e := os.Remove(pages); e != nil {
+			t.Fatal(e)
+		}
+		if e := os.Mkdir(pages, 0700); e != nil {
+			t.Fatal(e)
+		}
+		if _, e := run(t, s, "register", "--print", "--profile", "fixture-one"); e == nil || !strings.Contains(e.Error(), "factory package defect: data/craft-pages.yaml: ") || strings.Contains(e.Error(), "no entry line") || strings.Count(e.Error(), "data/craft-pages.yaml") != 1 || !strings.Contains(e.Error(), "expected a regular file") {
+			t.Errorf("pages read error: %v", e)
 		}
 	})
 }

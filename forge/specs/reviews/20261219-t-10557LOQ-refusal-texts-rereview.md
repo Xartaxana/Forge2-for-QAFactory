@@ -1,0 +1,61 @@
+# Re-review of t-10557LOQ fix round (F1-F7), critic t-10564LOQ, 19.12.2026
+
+Scope: fix diff `git diff 20ac7ab0 a9f4478c` on w/t-10557LOQ (worktree /home/user/wt/t-10557LOQ, HEAD a9f4478c), 7 files, +44/-18. Judged against F1-F7 of `forge/specs/reviews/20261219-t-10557LOQ-refusal-texts-review.md`, the builder hand-back `scratchpad/pk-1/b63.handback.md`, and the dispatch c67 edges.
+
+verdict: blocker
+failure_class: capability -- N1: the F4 row expects the Linux words "no such file", which Windows does not print, so go-windows turns red. That is the class F1 removed.
+
+- F1 pages read error row (adapter_test.go:650): fixed -- `os.RemoveAll`. The subtest run alone passes (trail).
+- F2 ReadIndex refusal (adapter.go:734): fixed -- `local.PackageDefect(err.Error())`. The empty entry line keeps "no entry line" (:737). The row at adapter_test.go:664 checks that the file is named once (`strings.Count == 1`), that the text has `expected a regular file`, and that "no entry line" is absent. These are the checks the review asked for.
+- F3 one PathError unwrap (local/refusal.go:30-37): fixed -- `local.Cause` is now the only `.Err` unwrap in factory production code (grep in trail). Its callers are adapter.go:652, secret_rows.go:112 and :119, and free/record.go:102. The old `fault` and the new one match step by step: ErrNotExist first, then ErrReadLimit, then the unwrap, and `%v` equals `fmt.Sprint`. Old adapter.go:653-657 and record.go:96,102-103 are gone.
+- F3 edge, `fmt.Sprint` for a nil error: fit. free calls `fault(nil)` in two switch headers, ask.go:303 and run.go:655. There `words` is computed for a nil error but read only under `case err != nil`. `.Error()` on a nil interface panics, which is the builder's TestAnswerOf red. `%v` printed `<nil>` before as well, so Sprint keeps the old behaviour. The doc comment at refusal.go:37 says why. No caller prints `Cause(nil)`.
+- F4 secret_rows readTable (secret_rows.go:111-123): fixed in code, blocker in tests -- both sites now keep the cause without its path. The OpenRoot site loses an absolute path it never printed, and the absent-file text stays cause-free because there is no cause. Tests: N1 (blocks) and N2.
+- F5 node lines: fixed -- the a9f4478c message has `project differs: n/a -- package-internal paths` and `free agent: no -- a cause in a refusal only helps an agent`.
+- F6 empty entry line text (adapter_test.go:627-628): fixed -- `name == "pages"` now also needs `no entry line`. The builder's red-before for this row is at :628.
+- F7 hand-back and AR naming: fixed -- b63 carries the DoD tails, red-before lines, `similar:`, `friction:` and a RULES pass by heading. The commit names AR-9, AR-4, AR-27/AR-28 and AR-15, which are the touched set the review found. The fix adds no new AR surface: free's `fault` keeps AR-4 behaviour (see F3).
+- tests (Q5): blocker -- N1 (Windows red) and N2 (P1 survived: the second F4 site has no row). TestCause is a single table with 2 rows; its expected values are written into the row (a constructed PathError); it duplicates no row. No test was rewritten or deleted beyond the strengthened conditions.
+- red before the fix: fit -- b63 lists a red for F1, F2, F3, F4 (OpenRoot site) and F6, each against the restored code. None of them is red at import.
+- no new logic beyond the fixes: fit -- the only restructuring is the split of secret_rows.go's combined condition into the PathError branch and the absent branch (needed by F4), with the order of branches unchanged. The `io/fs` import is dropped from adapter.go.
+- one road: fit -- no language, project or host name is added; only package-internal refusal texts and one shared helper.
+- factory node: fit -- both lines are present (F5).
+- VARIETY: fit -- no new block and no default. An unknown read error still gets a refusal that names its door, now with its cause.
+- architecture: fit -- AR-9, AR-4, AR-27/28 and AR-15 are named (F7). Producer and reader: every `Cause` caller puts the words after a relative file name. F2's text relies on every ReadIndex error beginning with `data/craft-pages.yaml` (pages_check.go:57-62). The two exceptions, OpenRoot (:48-50) and Close (:53-54), are reached only by a race, as the review's seam note said.
+- DUPLICATION AND CONSISTENCY: fit -- I grepped `fs\.PathError|os\.PathError` over factory/*.go outside tests: 4 lines in 3 files. secret_rows.go:117 only detects the error and does not unwrap, package_data.go:15 is a comment, and refusal.go:33 is the helper. Grepping `\.Err\b` gave one hit, refusal.go:35, which is also the positive control. The refusal-text builder `PackageDefect` is reused. No tokenizer or path-resolver code is touched.
+- CODE QUALITY: fit -- `Cause` is 7 lines with 1 nesting level. There is no dead branch, and every result is read. The double `errors.As` at secret_rows.go:117-118 (detect, then Cause unwraps) is small and true.
+- hygiene: fit -- the diff has 0 CR. The diff and the commit message have 0 Cyrillic (python `[\u0400-\u04ff]`, control 1). gofmt over the 4 packages prints nothing. `go vet` over the 4 packages is clean.
+- ratchets / CI: no run to read -- the branch is not pushed (b63), so no CI run exists. N1 predicts go-windows will be red.
+- class completeness: I walked the defect surface (a test that expects OS error words) over every row this diff adds or changes. TestCause builds its PathError itself (platform-free). The F2 row expects the package's own ErrNotRegular text (platform-free). The W1 "list" row checks OS words but skips Windows (adapter_test.go:633). Only secret_rows_test.go:159 (N1) is left. For the cause surface, all 4 `Cause` sites were walked: N2 is the one without a row, and N3 is the moved `fault` wiring.
+- probe: 3 runs. P1 survived (N2), P2 survived (N3), and P3 was invalid because the runner takes one test name. Each valid run had a green control. The tree was clean before and after, and the sha256 of record.go equals HEAD's.
+
+## Findings
+
+N1 (blocks merge; capability). secret_rows_test.go:159 expects `no such file` in the "gone" refusal. go-windows runs `go test ./...` on windows-latest (forge/ci-jobs.json row go-windows; go_checks.py GO["windows"]), and secret_rows_test.go has no Windows skip. On Windows, `os.OpenRoot` of a missing folder returns `&PathError{Op: "open", Err: <syscall.Open error>}` (GOROOT src/os/root_windows.go:91-93). That error is ERROR_FILE_NOT_FOUND or ERROR_PATH_NOT_FOUND, and `Errno.Error` turns it into FormatMessage text (src/syscall/syscall_windows.go:142-175): "The system cannot find the file specified." So the input `Load(<tmp>/gone)` on Windows gives `secret-patterns.yaml: cannot read the file (The system cannot find the file specified.); ...`, the check `!strings.Contains(..., "no such file")` is true, and t.Fatalf fires. This is traced through Go's source, estimate, not verified on Windows. Fix: take the expected words from the OS rather than from a Linux string. For example, `_, se := os.Stat(missing)`, unwrap the PathError, and check that the refusal holds `pe.Err.Error()`. Or check only `cannot read the file (` together with the absence of `gone`.
+
+N2 (fix before merge; does not block alone; capability). secret_rows.go:118-119 (the PackageData PathError branch) keeps its cause, but no row reaches it. Mutant P1, which removes the cause from that line alone, survived TestLoad and TestLoadNotRegular. A cheap Linux input reaches it: a package whose `data` is a regular file. The witness `os.OpenRoot(pkg).Lstat("data/secret-patterns.yaml")` gives `statat data/secret-patterns.yaml: not a directory`, which is a PathError and not ErrNotExist. Fix: add one row to TestLoad's world. The row writes `data` as a file and expects `cannot read the file (not a directory)` with no `data/` path. It skips Windows as the W1 row does, because there the same Lstat is not-exist.
+
+N3 (does not block; capability). free/record.go:102: the move of `fault` onto `Cause` has no row that checks the unwrap. Mutant P2 (`local.Cause(err)` -> `fmt.Sprint(err)`) survived TestGates, whose B-11 check is at gates_test.go:315-317. My whole-package run was invalid because the runner takes one test name, so the full free set was not probed: estimate, not verified. The closest row is brief_test.go:272-276 ("a folder in place of the copy"). It checks that the relative name is present but not that the OS path is absent. The gap is older than this diff, since the old `fault` had the same unwrap, but the fix round moved that code. Fix in this round: make the row at brief_test.go:276 also refuse the record folder's absolute path, and show it red under P2's mutant. If the folder-read error carries no absolute path there, say so in the hand-back instead.
+
+## Seam and class notes
+
+- The seam with w/t-10490LOQ is unchanged: b63 says secret_rows.go still conflicts, and it is held by the Architect. The fix edits lines 112-121, next to the schema line at :125, so the merge rule from the review still holds: ErrNotRegular branch first, then the /2 schema line.
+- The siblings of F4 in secret_rows.go are all walked (review's list plus the split branch). Nothing outside the pile.
+
+## Spot-checks
+
+- b63 `similar:` (3 hits): reproduced, 4 lines in 3 files, the same set. The positive control is refusal.go.
+- b63 "With `.Error()` the free package panicked in TestAnswerOf": consistent by trace with the nil call sites ask.go:303 and run.go:655. I did not re-run it.
+- b63 "F4 red at secret_rows_test.go:160": the check is at :159 and its Fatalf is at :160, so the claim is consistent.
+- Negative "no other `.Err` unwrap": the grep's own hit, refusal.go:35, is the positive control.
+
+## Trail
+
+- Read: c67 brief; b63 hand-back; the review (all of it); `git diff 20ac7ab0 a9f4478c` (all of it); the commit message; secret_rows.go 100-135; local/package_data.go 1-60; pages_check.go 46-64; free call sites ask.go 78-90 and 296-310, run.go 648-662, gates.go 112-124, brief.go 420-430; gates_test.go 300-318; brief_test.go 262-300 (grep); GOROOT src/syscall/syscall_windows.go 142-175, src/os/root_windows.go 86-94; forge/ci-jobs.json row go-windows; go_checks.py:28.
+- `git status --porcelain`: empty before and after the probes; HEAD a9f4478c52fc.
+- Control (dispatch test): `go -C factory test ./tools/host_adapter ./tools/secret_rows ./tools/local -count=1` -> `ok factory/tools/host_adapter 0.737s`, `ok factory/tools/secret_rows 2.128s`, `ok factory/tools/local 0.013s`.
+- F1 alone: `go -C factory test ./tools/host_adapter -run 'TestDoorsAndActs/pages_read_error' -count=1 -v` -> `--- PASS: TestDoorsAndActs/pages_read_error (0.00s)`, `ok factory/tools/host_adapter 0.017s`.
+- P1 `mutate_once.py --root /home/user/wt/t-10557LOQ --target factory/tools/secret_rows/secret_rows.go --old 'if errors.As(err, &pathErr) {<NL><TAB><TAB>return value, errors.New("secret-patterns.yaml: cannot read the file (" + local.Cause(err) + "); restore' --new '...cannot read the file; restore' --package tools/secret_rows --test TestLoad`: control PASS; mutant `ok factory/tools/secret_rows 0.012s`; `outcome: survived`.
+- P2 `--target factory/tools/free/record.go --old 'return "cannot be read (" + local.Cause(err) + ")", false' --new 'return "cannot be read (" + fmt.Sprint(err) + ")", false' --package tools/free --test TestGates`: control `ok 0.128s`; mutant `ok 0.154s`; `outcome: survived`.
+- P3 the same mutant with `--test Test`: `probe: --test must name one Go test or subtest`, `outcome: invalid`. Afterwards the sha256 of record.go is beb313f9... in the worktree and the same at `git show HEAD:`.
+- Witness (N2): a scratch program at `scratchpad/t-10564LOQ-1/w`, with a package whose `data` is a file -> `statat data/secret-patterns.yaml: not a directory false true` (err, Is ErrNotExist, As PathError).
+- Greps: `grep -rnE "fs\.PathError|os\.PathError" --include=*.go . | grep -v _test` -> 4 lines; `\.Err\b` -> refusal.go:35 only; `no such file` in tests -> secret_rows_test.go:159 only; `Skip|TestMain` in secret_rows tests -> none (the same `Skip` grep on adapter_test.go gives 1, the control).
+- Hygiene: CR count in the diff is 0. Cyrillic count is 0 in both msg.txt and diff.txt (control 1). `gofmt -l` prints nothing. `go vet ./tools/local ./tools/host_adapter ./tools/secret_rows ./tools/free` -> vetok.

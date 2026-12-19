@@ -4,6 +4,7 @@ worktree refusal. Every row ends with `expected from:` (forge/TESTING.md rule 4)
 import codecs
 import contextlib
 import hashlib
+import importlib
 import io
 import json
 import os
@@ -14,6 +15,9 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import words  # noqa: E402
+
+ratchets = importlib.import_module("ratchets")  # after the path line, one marker for the three
+refs = importlib.import_module("refs")
 
 BOOT_OK = ("decided by the owner: forge/owner-words.yaml\nstate: order, milestones and priority of work -- forge/worklist.yaml\n# Heading\n"
            "## Sub\na plan line (plan 3.2)\n")
@@ -495,3 +499,45 @@ def test_refusal_text(probs, want):  # expected from: draft B1 W6 (I5 one as is,
     assert words.refusal_text(probs) == want
     with pytest.raises(ValueError):
         words.refusal_text([])
+
+
+def _tracked_world(tmp_path, tracked, untracked):  # a repository holding `tracked`; `untracked` written after `git add`; factory/bin/ ignored
+    root = world(tmp_path, [FORGE], {".gitignore": "factory/bin/\n", **tracked})
+    _git(root, "init", "-q")
+    _git(root, "add", "-A")
+    for rel, data in untracked.items():
+        os.makedirs(os.path.dirname(os.path.join(root, rel)), exist_ok=True)
+        open(os.path.join(root, rel), "wb").write(data)
+    return root
+
+
+# expected from: L-518LOQ item 5 (words.py check judges git ls-files only) and its edge rows
+def test_tracked_ignored_and_untracked_files_are_not_read(tmp_path):
+    bad = b"\xff W-9 rule"  # non-UTF-8 with a missing id: red when read (row t-2010 B3-3)
+    root = _tracked_world(tmp_path, {}, {"factory/bin/linux-amd64/factory": bad, "factory/new.md": bad})
+    code, out = run(root, "check")
+    assert code == 0 and "walked the tree" not in out, out
+
+
+def test_tracked_file_is_still_judged(tmp_path):  # L-518LOQ item 5 row 2
+    code, out = run(_tracked_world(tmp_path, {"factory/t.md": "W-9 rule"}, {}), "check")
+    assert code == 1 and "factory/t.md:1: W-9 no such record" in out, out
+
+
+def test_walk_fallback_names_itself_without_git(tmp_path):  # L-518LOQ item 5 edge: not a repository
+    code, out = run(world(tmp_path, [FORGE], {"factory/t.md": "W-9 rule"}), "check")
+    assert code == 1 and "words: git ls-files unavailable, walked the tree" in out and "factory/t.md:1: W-9" in out, out
+
+
+def test_tracked_ignores_an_inherited_git_dir(tmp_path, monkeypatch):  # N1: a git hook's GIT_DIR answered for another tree (t-2134); expected: the root's own files
+    other = _tracked_world(tmp_path / "other", {"factory/other.md": "x"}, {})
+    own = _tracked_world(tmp_path / "own", {"factory/own.md": "x"}, {})
+    monkeypatch.setenv("GIT_DIR", os.path.join(other, ".git"))
+    assert "factory/own.md" in ratchets.tracked(own) and "factory/other.md" not in ratchets.tracked(own)
+
+
+def test_refs_tracked_says_it_walked_when_git_is_absent(tmp_path, monkeypatch, capsys):  # N5: git absent raised, then walked silently; expected: one stderr line, the walk's list
+    root = _tracked_world(tmp_path, {"factory/t.md": "x"}, {"factory/u.md": b"y"})
+    monkeypatch.setenv("PATH", str(tmp_path / "nowhere"))
+    got = refs.tracked(root)
+    assert "factory/u.md" in got and capsys.readouterr().err == "refs: git ls-files unavailable, walked the tree\n"

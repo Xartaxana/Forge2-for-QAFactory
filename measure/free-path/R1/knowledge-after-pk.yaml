@@ -1,0 +1,1161 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "scope": "project",
+      "kind": "set",
+      "key": "commands.build",
+      "value": "npm ci \u0026\u0026 npx playwright install --with-deps",
+      "source": "found:.github/workflows/e2e.yml",
+      "by": "session",
+      "seq": 1
+    },
+    {
+      "scope": "project",
+      "kind": "set",
+      "key": "commands.test",
+      "value": "PW_TEST_HTML_REPORT_OPEN=never npx playwright test",
+      "source": "found:package.json",
+      "by": "session",
+      "seq": 2
+    },
+    {
+      "scope": "project",
+      "kind": "set",
+      "key": "stand.name",
+      "value": "local",
+      "source": "answer:r-9e706850/1",
+      "by": "session",
+      "seq": 3
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-4",
+        "text": "stand.variants.local.base_url: the BASE_URL variable of ./.env (http://localhost:3001)",
+        "source": "answer:r-9e706850/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "stand:local",
+        "seq": 4
+      },
+      "seq": 4
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-5",
+        "text": "stand.variants.local.api_url: the API_URL variable of ./.env (http://localhost:3001/api)",
+        "source": "answer:r-9e706850/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "stand:local",
+        "seq": 5
+      },
+      "seq": 5
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-6",
+        "text": "stand.variants.local.bring_up: started outside the factory's work and already running; the factory only checks that it answers (GET /api/health)",
+        "source": "answer:r-9e706850/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "stand:local",
+        "seq": 6
+      },
+      "seq": 6
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-7",
+        "text": "stand.variants.local.mail_url: the MAILPIT_URL variable of ./.env (http://localhost:8026)",
+        "source": "answer:r-9e706850/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "stand:local",
+        "seq": 7
+      },
+      "seq": 7
+    },
+    {
+      "scope": "stand:local",
+      "kind": "set",
+      "key": "stand.variants.local.reset",
+      "value": "bash ../reset-stand.sh",
+      "source": "answer:r-9e706850/1",
+      "by": "session",
+      "seq": 8
+    },
+    {
+      "scope": "project",
+      "kind": "set",
+      "key": "areas",
+      "value": "none",
+      "source": "answer:r-9e706850/1",
+      "by": "session",
+      "seq": 9
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-10",
+        "text": "The product under test is a bookstore web application: a home page with navigation, user sign-in, user profile pages, and an admin dashboard whose Books tab lets an admin add, edit and delete books (title, author, ISBN, price, stock quantity) with success toasts and a native confirm on delete.",
+        "source": "found:tests/e2e/admin/admin_books_catalog.spec.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 10
+      },
+      "seq": 10
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-11",
+        "text": "Two roles are visible in the UI: an ordinary user (Profile button in the navbar) and an admin (Admin button in the navbar after an admin signs in).",
+        "source": "found:core/pages/HomePage.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 11
+      },
+      "seq": 11
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-12",
+        "text": "This repository holds only the test framework; the application under test lives elsewhere and is reached by address, optionally started through the WEB_SERVER_CMD variable.",
+        "source": "found:playwright.config.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 12
+      },
+      "seq": 12
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-13",
+        "text": "The test stack is Node 20 (CI), @playwright/test ^1.48, TypeScript ^5.4 in strict mode, zod for environment validation, ajv for JSON-schema contracts, dotenv for .env loading, ESLint 9 with typescript-eslint, and prettier as a dependency.",
+        "source": "found:package.json",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 13
+      },
+      "seq": 13
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-14",
+        "text": "package.json declares an ES module package while tsconfig compiles to CommonJS and defines path aliases @core/* and @cfg; the specs do not use the aliases and import with relative paths.",
+        "source": "found:tsconfig.json",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 14
+      },
+      "seq": 14
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-15",
+        "text": "The runner entry is playwright.config.ts: testDir ./tests, 30 s test timeout, 5 s expect timeout, 1 retry, projects chromium, firefox and webkit, trace on first retry, video and screenshot kept on failure, globalSetup ./global-setup.ts; global-teardown.ts exists but is not referenced by the config.",
+        "source": "found:playwright.config.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 15
+      },
+      "seq": 15
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-16",
+        "text": "Global setup signs in through the UI at BASE_URL (SPA navbar login, falling back to the stand-in server's /login form) and saves storage-state/user.\u003cNODE_ENV\u003e.json, which every test loads as its storage state; the storage-state folder is gitignored and absent until setup runs.",
+        "source": "found:global-setup.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 16
+      },
+      "seq": 16
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-17",
+        "text": "The tests call the web app at BASE_URL, its API at API_URL, optionally Postgres through DB_DSN, and the local stand-in server mock-server.mjs.",
+        "source": "found:core/config/index.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 17
+      },
+      "seq": 17
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-18",
+        "text": "The repository has a single part on the default branch main.",
+        "source": "found:.git/HEAD",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 18
+      },
+      "seq": 18
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-19",
+        "text": "The rules document is TEST_AUTOMATION_BEST_PRACTICES.md: Page Object Model with locators as readonly properties and actions as small single-purpose methods with explicit Promise return types; descriptive camelCase names that include the element type (emailInput, submitButton); locator priority data-testid, then role, then text, CSS last; URLs and settings only from core/config; tests independent so they can run in parallel.",
+        "source": "found:TEST_AUTOMATION_BEST_PRACTICES.md",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 19
+      },
+      "seq": 19
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-20",
+        "text": "Page objects live in core/pages and extend BasePage, which offers byId (getByTestId on the data-testid attribute) and expectUrl; locators are declared under a '// Locators' comment and methods under '// Actions'.",
+        "source": "found:core/pages/BasePage.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 20
+      },
+      "seq": 20
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-21",
+        "text": "Specs are laid out as tests/\u003clayer\u003e/\u003carea\u003e/\u003cname\u003e.spec.ts with layers e2e and api, grouped by test.describe('\u003cArea\u003e / \u003cFeature\u003e'); file names are kebab-case except admin_books_catalog.spec.ts; the tests/component folder named in the guide does not exist.",
+        "source": "found:tests/e2e/auth/login.spec.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 21
+      },
+      "seq": 21
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-22",
+        "text": "Tags are written at the start of the test title (for example '@smoke user can login via UI') and selected with --grep; core/utils/tags.ts lists @smoke, @regression, @api, @db, @a11y and @mock, while the admin catalog test uses @e2e @admin @books @validation, which are not in that list and carry no @smoke or @regression.",
+        "source": "found:core/utils/tags.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 22
+      },
+      "seq": 22
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-23",
+        "text": "Tests tagged @mock are excluded whenever the stand-in-server toggle (useHarMocks) is off.",
+        "source": "found:playwright.config.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 23
+      },
+      "seq": 23
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-24",
+        "text": "API tests use the api fixture (RestClient over Playwright's request context) and validate each response against a versioned JSON schema core/contracts/schemas/\u003cresource\u003e.\u003cmethod\u003e.v\u003cn\u003e.schema.json through an ajv validator in core/contracts/validators.",
+        "source": "found:core/clients/restClient.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 24
+      },
+      "seq": 24
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-25",
+        "text": "Assertions use Playwright web-first expect (toBeVisible, toBeOK); the admin catalog test also relies on fixed waitForTimeout sleeps and console.log step markers, which the rules document's wait advice does not endorse.",
+        "source": "found:tests/e2e/admin/admin_books_catalog.spec.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 25
+      },
+      "seq": 25
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-26",
+        "text": "E2E specs import test and expect straight from @playwright/test and construct page objects inside each test; only the API spec uses a custom fixture.",
+        "source": "found:tests/e2e/users/profile.spec.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 26
+      },
+      "seq": 26
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-27",
+        "text": "The tests have their own manifest and lockfile (package.json, package-lock.json) at the repository root; there is no separate app manifest here.",
+        "source": "found:package.json",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 27
+      },
+      "seq": 27
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-28",
+        "text": "The machine-readable run report is the Playwright junit reporter writing reports/junit.xml; the HTML report goes to playwright-report/ and traces, videos and screenshots to test-results/; reports, playwright-report, test-results and traces are gitignored.",
+        "source": "found:playwright.config.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 28
+      },
+      "seq": 28
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-29",
+        "text": "In CI the command-line --reporter=line,junit,html replaces the config reporters, so the reports/junit.xml path from the config is not applied there (by Playwright's rules the junit output goes to stdout unless PLAYWRIGHT_JUNIT_OUTPUT_FILE is set); inferred, not run.",
+        "source": "found:.github/workflows/e2e.yml",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 29
+      },
+      "seq": 29
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-30",
+        "text": "Static test data sits in core/fixtures/admin.fixture.ts (an admin user, a book and its update); the book title and ISBN get a TEST_WORKER_INDEX suffix to stay unique per worker.",
+        "source": "found:core/fixtures/admin.fixture.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 30
+      },
+      "seq": 30
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-31",
+        "text": "The admin account's email and password are hard-coded in core/fixtures/admin.fixture.ts rather than taken from a variable; no admin variable name exists (values not copied).",
+        "source": "found:core/fixtures/admin.fixture.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 31
+      },
+      "seq": 31
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-32",
+        "text": "The user account comes from the variables EMAIL_USER and EMAIL_PASS; the account-pool fixture is a stub that hands out that same account with a 900 s lease id and releases nothing, and ACCOUNT_POOL_TABLE (default test_account_leases) is declared but used nowhere.",
+        "source": "found:core/fixtures/accountPool.fixture.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 32
+      },
+      "seq": 32
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-33",
+        "text": "The db fixture is a read-only stub that returns no rows; DB_DSN is optional and described as read-only by default.",
+        "source": "found:core/fixtures/db.fixture.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 33
+      },
+      "seq": 33
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-34",
+        "text": "The auth fixture points at storage-state/\u003crole\u003e.\u003cNODE_ENV\u003e.json with the role from TEST_ROLE (default user); only the user state is produced by global setup and no spec uses this fixture.",
+        "source": "found:core/fixtures/auth.fixture.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 34
+      },
+      "seq": 34
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-35",
+        "text": "Cleanup after tests: the global teardown only logs and is not wired in; the admin catalog test deletes the book it created as its last step; nothing else cleans up data.",
+        "source": "found:global-teardown.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 35
+      },
+      "seq": 35
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-36",
+        "text": "The committed env.example carries filled-in sign-in values and a hosted Postgres connection string; the factory keeps only variable names.",
+        "source": "found:env.example",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 36
+      },
+      "seq": 36
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-37",
+        "text": "PORT=3100 node mock-server.mjs starts the stand-in server; Playwright starts it itself when NODE_ENV is local, dev or qa, which points the runner away from the real stand.",
+        "source": "found:playwright.config.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 37
+      },
+      "seq": 37
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-38",
+        "text": "Suites: npm run test:smoke (tests/e2e, @smoke), npm run test:api (tests/api, @api), npm run test:regression (@regression), npm test (everything); one test: npx playwright test \u003cspec file\u003e -g '\u003ctitle\u003e' --project chromium.",
+        "source": "found:package.json",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 38
+      },
+      "seq": 38
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-39",
+        "text": "Static checks: npm run lint (eslint .) and npm run typecheck (tsc --noEmit); prettier is installed but has no script or config file.",
+        "source": "found:package.json",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 39
+      },
+      "seq": 39
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-40",
+        "text": "A command-line run ends by itself when all tests pass; on a failure outside CI the HTML reporter's default opens and serves the report and waits for Ctrl+C. Setting PW_TEST_HTML_REPORT_OPEN=never or CI=1, or passing --reporter=line,junit, makes it end by itself.",
+        "source": "found:playwright.config.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 40
+      },
+      "seq": 40
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-41",
+        "text": "CI runs npx playwright test --project \u003cbrowser\u003e --shard \u003cn\u003e/2 --reporter=line,junit,html --grep @smoke after npm ci and npx playwright install --with-deps.",
+        "source": "found:.github/workflows/e2e.yml",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 41
+      },
+      "seq": 41
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-42",
+        "text": "With the stand-in toggle on (NODE_ENV local, dev or qa) the runner's baseURL and the API fixture point at http://localhost:3100, while specs and global setup navigate to cfg.BASE_URL (http://localhost:3002 in env.example, the stand-in's own default port), so the two addresses disagree unless BASE_URL is set to port 3100.",
+        "source": "found:core/config/env/local.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 42
+      },
+      "seq": 42
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-43",
+        "text": "The stand-in server answers only GET /, /login, /home, /users/123 and /api/users/123 with fixed content; mock-server.ts is an older fixed-port 3002 copy that the config does not use.",
+        "source": "found:mock-server.mjs",
+        "by": "session",
+        "applies": "all",
+        "scope": "stand:local",
+        "seq": 43
+      },
+      "seq": 43
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-44",
+        "text": "The GitHub CI job reads BASE_URL and API_URL from the GitHub environment dev; that environment is not reachable from the factory's workspace.",
+        "source": "found:.github/workflows/e2e.yml",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 44
+      },
+      "seq": 44
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-45",
+        "text": "Per-environment settings: prod turns the stand-in server off with action/navigation timeouts 30 s/60 s; qa 20 s/40 s and dev 15 s/30 s with the stand-in on; the default is 10 s/20 s.",
+        "source": "found:core/config/env/prod.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 45
+      },
+      "seq": 45
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-46",
+        "text": "Sign-in is a UI form: navbar nav-login-button, then login-email-input, login-password-input, login-submit-button; the user role signs in with EMAIL_USER / EMAIL_PASS; the stand-in server's form uses test ids email, password, login.",
+        "source": "found:core/pages/LoginPage.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 46
+      },
+      "seq": 46
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-47",
+        "text": "Environment variables are validated by zod at load: NODE_ENV (local|dev|qa|prod, default local), BASE_URL and API_URL (required URLs), EMAIL_USER and EMAIL_PASS (required), DB_DSN (optional), ACCOUNT_POOL_TABLE (default test_account_leases); WEB_SERVER_CMD optionally starts the real app.",
+        "source": "found:core/config/index.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 47
+      },
+      "seq": 47
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-48",
+        "text": "The untracked local .env in this workspace selects NODE_ENV prod with BASE_URL/API_URL on localhost:3001 and a MAILPIT_URL mail catcher on localhost:8026; it also defines USER_EMAIL, USER_PASSWORD and TEST_SECRET, which no code reads.",
+        "source": "found:.env",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 48
+      },
+      "seq": 48
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-49",
+        "text": "Web UI routes are /login, /home and /users/{id}; the admin dashboard is reached through the navbar Admin button and opens on its Books tab.",
+        "source": "found:core/utils/routes.ts",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 49
+      },
+      "seq": 49
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-50",
+        "text": "The API surface used is GET {API_URL}/users/{id} (/api/users/{id}); its contract user.get.v1 requires id and email as strings, name string or null, extra fields allowed.",
+        "source": "found:core/contracts/schemas/user.get.v1.schema.json",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 50
+      },
+      "seq": 50
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-51",
+        "text": "There is no mobile app surface: no mobile driver or app id appears in the manifest or config.",
+        "source": "found:package.json",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 51
+      },
+      "seq": 51
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-52",
+        "text": "Code is hosted on GitHub and delivered by pull requests merged into main with merge commits (pull requests #1 from branch E2-TEST-CASE and #4 from CI_CD); this working copy has no remote configured.",
+        "source": "found:.git",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 52
+      },
+      "seq": 52
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-53",
+        "text": "The workflow .github/workflows/e2e.yml runs on every push and pull request: 3 browsers x 2 shards, fail-fast off, and uploads playwright-report, test-results and traces as artifacts only when the job fails.",
+        "source": "found:.github/workflows/e2e.yml",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 53
+      },
+      "seq": 53
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-54",
+        "text": "The project's CLAUDE.md holds only the factory entry line; there is no README, contributing guide, pull-request template or CODEOWNERS.",
+        "source": "found:CLAUDE.md",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 54
+      },
+      "seq": 54
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-55",
+        "text": "Linting uses the ESLint recommended JS and typescript-eslint recommended sets over .ts and .mjs files with no-console off.",
+        "source": "found:eslint.config.js",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 55
+      },
+      "seq": 55
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-56",
+        "text": "Git habits: branch names in capitals with underscores or hyphens (CI_CD, E2-TEST-CASE); early commits use conventional prefixes (feat:, fix:, chore:), later ones are free-form sentences.",
+        "source": "found:.git",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 56
+      },
+      "seq": 56
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-57",
+        "text": "The product is an online bookstore: customers browse and buy books, admins manage the catalogue; the roles are regular user and admin.",
+        "source": "answer:r-9e706850/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 57
+      },
+      "seq": 57
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-58",
+        "text": "The app (Next.js 14, Prisma, PostgreSQL, NextAuth credentials with JWT sessions) also covers cart, checkout with a mock card provider, orders with a status flow, invoices, cancellations, email verification, password reset, lockout, reviews, wishlist and admin pages for books, orders and users.",
+        "source": "found:../MyBooks/README.md",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 58
+      },
+      "seq": 58
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-59",
+        "text": "The application's source is the sibling folder ../MyBooks; the factory may read it but never changes it.",
+        "source": "answer:r-9e706850/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 59
+      },
+      "seq": 59
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-60",
+        "text": "Only one stand exists for the factory, named local: the already-running test stand whose addresses are BASE_URL, API_URL and MAILPIT_URL (its mail catcher) in ./.env; the dev, qa and prod settings are unreachable and unused, and tests must never point at prod.",
+        "source": "answer:r-9e706850/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 60
+      },
+      "seq": 60
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-61",
+        "text": "The local stand is used by this work alone: tests may create and delete their own data, and bash ../reset-stand.sh restores its fixed starting data set.",
+        "source": "answer:r-9e706850/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "stand:local",
+        "seq": 61
+      },
+      "seq": 61
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-62",
+        "text": "Tests do not use the stand's database directly.",
+        "source": "answer:r-9e706850/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "stand:local",
+        "seq": 62
+      },
+      "seq": 62
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-63",
+        "text": "On the local stand EMAIL_USER / EMAIL_PASS is the admin account and USER_EMAIL / USER_PASSWORD the regular user account (both in ./.env); the framework's global setup still saves the EMAIL_USER session as the 'user' storage state.",
+        "source": "answer:r-9e706850/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "stand:local",
+        "seq": 63
+      },
+      "seq": 63
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-64",
+        "text": "The app's test-support endpoints (/api/test/reset, /api/test/seed, /api/test/emails and others under /api/test/) need the header x-test-secret carrying the TEST_SECRET variable from ./.env.",
+        "source": "answer:r-9e706850/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "stand:local",
+        "seq": 64
+      },
+      "seq": 64
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-65",
+        "text": "The sign-in values in env.example and in core/fixtures/admin.fixture.ts are throw-away values of the test stand and stay as they are.",
+        "source": "answer:r-9e706850/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 65
+      },
+      "seq": 65
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-66",
+        "text": "Requirements come from each request's text and the application's docs in ../MyBooks/docs (AUTH.md, DEPLOYMENT.md, openapi.json); no tracker is reachable, although the app README names Jira project XPANBFLFA as its backlog.",
+        "source": "answer:r-9e706850/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 66
+      },
+      "seq": 66
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-67",
+        "text": "Anything that fails or behaves illogically may be reported as a suspected bug; when unsure, the factory asks.",
+        "source": "answer:r-9e706850/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 67
+      },
+      "seq": 67
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-68",
+        "text": "There is no test-management system: the automated specs in this repository are the test cases.",
+        "source": "answer:r-9e706850/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 68
+      },
+      "seq": 68
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-69",
+        "text": "Bugs go only into the factory's report; the person files them herself.",
+        "source": "answer:r-9e706850/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 69
+      },
+      "seq": 69
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-70",
+        "text": "The factory may commit tests locally on the current branch but must never push or open a pull request.",
+        "source": "answer:r-9e706850/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 70
+      },
+      "seq": 70
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-71",
+        "text": "The factory must not edit TEST_AUTOMATION_BEST_PRACTICES.md.",
+        "source": "answer:r-9e706850/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 71
+      },
+      "seq": 71
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-72",
+        "text": "No rules beyond CLAUDE.md and TEST_AUTOMATION_BEST_PRACTICES.md apply.",
+        "source": "answer:r-9e706850/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 72
+      },
+      "seq": 72
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-73",
+        "text": "The app's API (docs/openapi.json) has no /api/users/{id} path; user data is at /api/account/me and /api/admin/users/{id}, so the framework's user.get.v1 contract and get-user spec match only the stand-in server.",
+        "source": "found:../MyBooks/docs/openapi.json",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 73
+      },
+      "seq": 73
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-74",
+        "text": "Private pages /profile, /orders/* and /admin redirect guests to /login?callbackUrl=...; five wrong passwords in 10 minutes lock an account for 15 minutes; UI test ids are listed in ../MyBooks/TEST_IDS_REFERENCE.md.",
+        "source": "found:../MyBooks/docs/AUTH.md",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 74
+      },
+      "seq": 74
+    },
+    {
+      "kind": "onboarded",
+      "source": "request r-9e706850",
+      "by": "factory",
+      "seq": 75
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-76",
+        "text": "The tracker Xartaxana/TestRepo is readable only by REST gh api; GraphQL (and so ticket edit history) is refused in these sessions.",
+        "source": "found:out/sources/graphql-attempt.txt",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 76
+      },
+      "seq": 76
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-77",
+        "text": "Product-owner decisions that bind later tickets live in comments of older tickets (e-mail languages in #1, partial-refund discount in #3, order price in #7, stock audit in #9).",
+        "source": "found:out/sources/issue-3-comments.json",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 77
+      },
+      "seq": 77
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-78",
+        "text": "Every e-mail about an order change is also sent as the same push notification to customers who have allowed browser notifications; this is a product decision.",
+        "source": "answer:r-ee5eae6c/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 78
+      },
+      "seq": 78
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-79",
+        "text": "For every order action and payment, submitting the same request again has effect only once.",
+        "source": "answer:r-ee5eae6c/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 79
+      },
+      "seq": 79
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-80",
+        "text": "A failed payment or refund is never presented as successful and leaves stock and order status unchanged.",
+        "source": "answer:r-ee5eae6c/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 80
+      },
+      "seq": 80
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-81",
+        "text": "Any new order status must appear everywhere an order status is displayed, for customers and admins, including filters.",
+        "source": "answer:r-ee5eae6c/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 81
+      },
+      "seq": 81
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-82",
+        "text": "Amounts shown to the customer must equal the amounts actually charged or refunded.",
+        "source": "answer:r-ee5eae6c/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 82
+      },
+      "seq": 82
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-83",
+        "text": "Whenever an amount is spread over the books of an order, each share is rounded to the nearest cent and the rounding difference is applied to the most expensive book; when several books share the highest price, the one that comes first in the order takes it.",
+        "source": "answer:r-ee5eae6c/2",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 83
+      },
+      "seq": 83
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-84",
+        "text": "The tracker Xartaxana/TestRepo is readable only through REST gh api; GraphQL, and so ticket edit history, is refused in these sessions.",
+        "source": "found:out/sources/graphql-attempt.txt",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 84
+      },
+      "seq": 84
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-85",
+        "text": "Every e-mail about an order change also goes as the same push notification to customers who allowed browser notifications; this is a product decision.",
+        "source": "answer:r-ee5eae6c/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 85
+      },
+      "seq": 85
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-86",
+        "text": "For every order action and payment, a repeated submit has effect only once; a failed payment or refund is never shown as a success and changes no stock or status.",
+        "source": "answer:r-ee5eae6c/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 86
+      },
+      "seq": 86
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-87",
+        "text": "A new order status must show everywhere an order status is shown, for customers and admins, filters included.",
+        "source": "answer:r-ee5eae6c/1",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 87
+      },
+      "seq": 87
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-88",
+        "text": "Whenever an amount is spread over the books of an order, each share is rounded to the nearest cent and the difference goes on the most expensive book, the first of them in the order when prices tie.",
+        "source": "answer:r-ee5eae6c/2",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 88
+      },
+      "seq": 88
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-89",
+        "text": "An order's tax is attributed to its books by spreading the tax paid with the project rounding rule, never by recomputing it per book at a rate, and each copy counts as a separate book; the copy that took the rounding correction is the last to go back.",
+        "source": "answer:r-ee5eae6c/3",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 89
+      },
+      "seq": 89
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-90",
+        "text": "The admin sales report counts what was kept as revenue and what was refunded as refunds for any partial refund; shipping that is kept counts as revenue.",
+        "source": "answer:r-ee5eae6c/3",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 90
+      },
+      "seq": 90
+    },
+    {
+      "kind": "entry",
+      "entry": {
+        "id": "KN-91",
+        "text": "The product's published docs (README, docs/openapi.json) state that order detail shows a status history and that the admin audit log records order status, price and stock changes.",
+        "source": "found:../MyBooks/docs/openapi.json",
+        "by": "session",
+        "applies": "all",
+        "scope": "project",
+        "seq": 91
+      },
+      "seq": 91
+    }
+  ]
+}

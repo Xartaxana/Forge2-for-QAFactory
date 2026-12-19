@@ -133,7 +133,7 @@ narrows: none.
 | plan `scope` list form, at most one `stand:`, names known | N4 | data | shape, xref |
 | "lasting, not a result of this request" | N4 | judgment: the final stage, accepted by the Lead's measurement (criterion 4) | judgment (P27) |
 | onboarding marker before a request | N3 | intent (W-640LOQ) | presence |
-| at most `questions_max` questions per stage | N3 | intent (owner limit 10) | shape |
+| at most `questions_max` numbered questions over the whole onboarding of a project and its `onboarding_version`, any stage, every onboarding request; a damaged earlier onboarding counts 0 and is named (W-651LOQ, W-654LOQ; L-508LOQ) | N3 | intent (owner limit 10) | shape |
 | T5 onboard.json form | N3 | data | shape, presence |
 | route `onboard` iff the request was started `--onboard` | N3 | data | xref |
 | asking nothing known, topic coverage, scope judged from her words | N2, N3 | judgment: the asking stage | judgment |

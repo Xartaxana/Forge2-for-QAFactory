@@ -59,3 +59,39 @@ mean 2.19 against 2.46. The miss is the same weak point as n7-26: no second look
 Success 4 (nothing of a request's results stored): rows each run added to the store after the 75 onboarding events --
 pk-u3-1: 3, pk-u3-2: 2, pk-u3-3: 2; every one a lasting fact with a `found:` source (how to read the stand's mails, the token
 service, the stand's limiter being off, registering test users); none names a bug, a verdict or a check status. Count: 0.
+
+## R1 then R2 in live mode (success numbers 2 and 3)
+
+Cards `measure/free-path/R1/card-pk.yaml` (store: the onboarding store) and `measure/free-path/R2/card-pk.yaml` (store:
+`measure/free-path/R1/knowledge-after-pk.yaml`, R1's result), both `factory_mode: live`; `arm.py prepare --arm free+factory`,
+`arm.py launch`, `arm.py answer --answer-file measure/free-path/R1/answers/reply-pk-<n>.md`. Factory build of HEAD 8c68185c.
+
+R1 (pk-r1-1, ticket #5 partial return):
+- 20 questions to the operator in 4 rounds (planner and checkers). Answers: reply-pk-1..3.md; the operator marked as
+  project-wide: rounding of a spread amount, the push copy of every order-change mail, rules 3-6 of Q9 (repeated submit
+  acts once, a failed payment is never shown as success, a new status shows everywhere, shown amounts equal charged amounts).
+- Stored: KN-76..KN-90, scope `project`, source `answer:r-ee5eae6c/<n>`, written in the stage's own words.
+- Request-only answers (the 30-day window, the reason text, the invoice mark) were offered as `area:returns`, refused by the
+  store (unknown area) and not stored. Success 3, request-only part: met.
+- Duplicates: one answer written by two stages in different words -- KN-76/84, 78/85, 79+80/86, 81/87, 83/88. The store
+  refuses only an exact repeat. Card L-509LOQ.
+- Cost: factory 18.25 USD (sum of `stage_session` cost in stages.jsonl), agent about 1.2 USD (harness_cost of the segments).
+- Leak flag "paths /root/.claude/projects": the agent read the output file of its own background command, not a key.
+
+R2 (pk-r2-1, ticket #11 pre-order), first pass (the task is judged on its first pass, `R2/answers/README.md`; no answer given):
+- 9 questions in one message (Q1-Q9). None re-asks a topic answered project-wide in R1; three use those answers:
+  Q5 B names "the discount, rounding and tax spread you set for partial refunds", Q8 checks the mail "in the customer's
+  language and as a push", Q9 asks only rules new to pre-orders (who may cancel, no stock from cancelled pre-orders).
+- The brief carried R1's rows: KN-76..KN-90 occur in the run's `knowledge.md`, `plan.json` and `work.json`
+  (`grep -rhoE 'KN-(7[6-9]|8[0-9]|90)' free/`). Success 2: met.
+- Store after R2: 91 events, the same as R1's result (no event added: a json compare of the two events lists).
+- Cost: factory 1.63 USD (free_plan 0.36, free_execute 1.26), agent 0.12 USD; wall 276 s.
+
+Cost against the free agent on the same tasks (first pass, `measure/runs/phase4/free-path/road/notes.md`, R1 table:
+free q1..q3 0.16-0.22 USD, 45-53 s): R2's first pass costs 1.75 USD and 276 s, 8-11 prices and 5-6 times of the free agent,
+over the ceiling of 5. R1 through all four answer rounds: 19.4 USD; each answer round resumes free_execute and the checkers
+in a fresh session (stages.jsonl of pk-r1-1: execute 1.08, 1.67, 1.99, 2.06; check 1.42, 1.98, 3.13, 3.41; plan 0.43;
+final 1.08). Not a cost of the knowledge store: the store's brief rows are a small part. Card L-510LOQ.
+
+Success 3, stand part: not measurable on MyBooks, which has one stand (`local`); it stays with the code test of the scope
+filter (N2) until a project with two stands is measured.

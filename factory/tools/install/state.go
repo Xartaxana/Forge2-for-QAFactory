@@ -74,14 +74,15 @@ func openWork(project string) (work *os.Root, err error) {
 }
 
 func regular(root *os.Root, name string) ([]byte, error) {
-	info, err := node(root, name)
-	if err != nil || info == nil {
-		return nil, err
-	}
-	if !info.Mode().IsRegular() {
+	b, _, err := local.RegularFile(root, name, 0)
+	if errors.Is(err, local.ErrNotRegular) {
+		// node keeps its own refusal for a link or a special file.
+		if _, nerr := node(root, name); nerr != nil {
+			return nil, nerr
+		}
 		return nil, fmt.Errorf("%s must be a regular file", name)
 	}
-	return root.ReadFile(name)
+	return b, err
 }
 
 func digestAt(root *os.Root, name string) (digest string, err error) {

@@ -96,7 +96,8 @@ func TestRun(t *testing.T) {
 		{"unknown action", "unknown action", func(i *Index, p *string) { i.Pages[0].ReadWhen = []string{"absent"} }},
 		{"unused action", "not named by any page", func(i *Index, p *string) { i.Actions = append(i.Actions, Action{ID: "idle", Text: "idle"}) }},
 		{"bad page path", "invalid file", func(i *Index, p *string) { i.Pages[0].File = "factory/craft/../data/one.md" }},
-		{"missing page", "file factory/craft/missing.md", func(i *Index, p *string) { i.Pages[0].File = "factory/craft/missing.md" }},
+		// Op and path only: the OS tail differs on go-windows (t-10498LOQ T1).
+		{"missing page", "file factory/craft/missing.md: statat craft/missing.md: ", func(i *Index, p *string) { i.Pages[0].File = "factory/craft/missing.md" }},
 		{"missing self check", "self-check", func(i *Index, p *string) { *p = strings.Replace(*p, "Ask yourself:", "", 1) }},
 		{"internal criterion", "invalid criterion", func(i *Index, p *string) { i.Pages[0].CriticCriteria = []string{"refs:A1"} }},
 		{"internal action", "internal reference", func(i *Index, p *string) { i.Actions[0].Text = "see forge/rules" }},
@@ -244,8 +245,8 @@ func TestOutsideSymlink(t *testing.T) {
 		t.Skip(err)
 	}
 	var out, errs bytes.Buffer
-	if Run(root, true, &out, &errs) != 1 {
-		t.Fatal(out.String())
+	if Run(root, true, &out, &errs) != 1 || !strings.Contains(out.String()+errs.String(), "is not regular") {
+		t.Fatal(out.String(), errs.String())
 	}
 	b, err := os.ReadFile(outside)
 	if err != nil || string(b) != "outside" {

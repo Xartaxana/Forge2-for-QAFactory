@@ -194,10 +194,20 @@ func stillAt(i int, id string) func([]Row) error {
 	}
 }
 
-// claim appends a `running` row (a new claim id, the grant's sha256 and tools as the grant file reads now)
-// or a `resumed`, `stopped` or `done` row (no id: the person's answer, 13.5) when pre holds on the rows read under the same lock; pre's refusal appends nothing.
-// `before` rows go in the same locked step, ahead of the claim row.
+// claim is claimRows with a precondition that adds no rows.
 func claim(s local.Store, rec Record, kind string, pre func([]Row) error, fields Row, before ...Row) (string, error) {
+	var more func([]Row) ([]Row, error)
+	if pre != nil {
+		more = func(rs []Row) ([]Row, error) { return nil, pre(rs) }
+	}
+	return claimRows(s, rec, kind, more, fields, before...)
+}
+
+// claimRows appends a `running` row (a new claim id, the grant's sha256 and tools as the grant file reads now)
+// or a `resumed`, `stopped` or `done` row (no id: the person's answer, 13.5) when pre holds on the rows read under the same lock; pre's refusal appends nothing.
+// `before` rows go in the same locked step, ahead of the claim row; the rows pre returns follow them, so an ending's note is written by
+// the one writer of stages.jsonl and never before the claim is known to hold (Q7).
+func claimRows(s local.Store, rec Record, kind string, pre func([]Row) ([]Row, error), fields Row, before ...Row) (string, error) {
 	if !slices.Contains([]string{"running", "resumed", "stopped", "done"}, kind) {
 		return "", fmt.Errorf("free: %q is not a claim kind", kind)
 	}
@@ -214,13 +224,14 @@ func claim(s local.Store, rec Record, kind string, pre func([]Row) error, fields
 	}
 	err := s.Locked(rec.lock(), func() error {
 		rows, err := readRows(s, rec)
+		var extra []Row
 		if err == nil && pre != nil {
-			err = pre(rows)
+			extra, err = pre(rows)
 		}
 		if err != nil {
 			return err
 		}
-		for _, b := range append(before, row) { // `before` rows only after pre held: a refused claim leaves none (F6)
+		for _, b := range append(append(before, extra...), row) { // `before` rows only after pre held: a refused claim leaves none (F6)
 			if err = writeRow(s, rec, b); err != nil {
 				return err
 			}
@@ -310,6 +321,22 @@ func where(rs []Row, now time.Time) (word, door string) {
 	return word, ""
 }
 
+// watchDoor is the one render of the row that names how to watch a runner (A47 K1), over the caller's maker: `view`, `launch` and
+// `otherState` print or carry it. The text lives in the data row, never in code; a render error stays in m.err.
+func watchDoor(m *maker, id string) string {
+	return m.part("part_runner_watch", "", map[string]string{"task_id": id})
+}
+
+// watchRefusal is watchDoor as the tail of a refusal for a caller with no maker: one read, the row without its newline.
+func watchRefusal(s local.Store, id string) (string, error) {
+	items, err := rows.ReadAssignments(s.Package)
+	if err != nil {
+		return "", err
+	}
+	m := &maker{items: items}
+	return strings.TrimSuffix(watchDoor(m, id), "\n"), m.err
+}
+
 func knownRoad(road string) bool { return road == "launched" || road == "led" || road == "solo" }
 
 // unknownRoad is the one refusal of `run` and `resume` on a road nobody leads (finding 10, re-review R2): it changes nothing.
@@ -329,7 +356,8 @@ func runnable(rs []Row, id string, now time.Time, s local.Store, rec Record) err
 	case door == "part_runner_stopped":
 		return nil
 	case word == "running":
-		return fmt.Errorf("free: the request is already running; see factory free wait --task %s", id)
+		door, err := watchRefusal(s, id)
+		return cmp.Or(err, fmt.Errorf("free: the request is already running; %s", door))
 	case word == "waiting": // NQ: `run` goes on once the asking stage's questions are all replied (or carried)
 		open, err := waitingOpen(s, rec, rs)
 		if err == nil && len(open) > 0 {
@@ -386,12 +414,7 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	p := &printer{w: out}
 	p.printf("state: %s\n", word)
 	m := &maker{items: items}
-	if door != "" {
-		p.printf("%s", m.part(door, "", map[string]string{"task_id": rec.ID}))
-	}
-	if road := lastRoad(rs); !knownRoad(road) {
-		p.printf("road %q is not known; see the record %s\n", road, rec.Rel)
-	}
+	doorLines(p, m, rec, rs, word, door)
 	p.printf("%s", handed(s, rec, rs))
 	if err = questionsView(s, rec, rs, word, p); err != nil {
 		return err
@@ -414,7 +437,7 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	}
 	existingNotes(s, rec, doc, p)
 	p.printf("record: %s\n", rec.Rel)
-	endNotes(rs, p)
+	endNotes(s, rs, p)
 	if doc == nil {
 		leftNotes(s, rec, p)
 	}
@@ -429,8 +452,22 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	return cmp.Or(p.err, m.err)
 }
 
+// doorLines are view's opening lines after the state: the watch door of a launched runner (A47 K1), the door of a stopped
+// state, and a road nobody knows; a helper so view stays under the cyclomatic bound (CI go-crap, Q1).
+func doorLines(p *printer, m *maker, rec Record, rs []Row, word, door string) {
+	if word == "running" && door == "" && lastRoad(rs) == "launched" { // the road whose runner is watched (A47 K1)
+		p.printf("%s", watchDoor(m, rec.ID))
+	}
+	if door != "" {
+		p.printf("%s", m.part(door, "", map[string]string{"task_id": rec.ID}))
+	}
+	if road := lastRoad(rs); !knownRoad(road) {
+		p.printf("road %q is not known; see the record %s\n", road, rec.Rel)
+	}
+}
+
 // endNotes are the end print's lines from the rows: debts, what the saver wrote or did not, and what was not saved.
-func endNotes(rs []Row, p *printer) {
+func endNotes(s local.Store, rs []Row, p *printer) {
 	var ids []string
 	for _, r := range rs {
 		switch kindOf(r) {
@@ -438,7 +475,7 @@ func endNotes(rs []Row, p *printer) {
 			p.printf("debt: %s\n", str(r["line"]))
 		case "knowledge_written":
 			ids = append(ids, str(r["id"]))
-			writtenNotes(r, p)
+			writtenNotes(s, r, p)
 		case "knowledge_not_written":
 			p.printf("knowledge not written: %s\n", str(r["reason"]))
 		case "save_note":
@@ -452,9 +489,10 @@ func endNotes(rs []Row, p *printer) {
 
 // writtenNotes are a `knowledge_written` row's own lines: what her answer was taken to mean, so she can say it is wrong
 // (W-646LOQ), and a key kept as text because no factory tool reads it (r4 F3 of the N4 code review t-10477LOQ).
-func writtenNotes(r Row, p *printer) {
+func writtenNotes(s local.Store, r Row, p *printer) {
 	if a := str(r["answer"]); a != "" {
-		p.printf("kept from your answer %s: %s -- say so in any request if this is not what you meant\n", a[strings.LastIndex(a, "/")+1:], str(r["line"]))
+		// the row line is outside text (her answer, kept as a row): printed as data through the one door (W4, R3)
+		p.printf("kept from your answer %s -- say so in any request if this is not what you meant:\n%s", a[strings.LastIndex(a, "/")+1:], knowledge.Outside(s, knowledge.DataLabel("a knowledge row"), str(r["line"])))
 	}
 	if k := str(r["as_text"]); k != "" {
 		p.printf("kept as text: no factory tool reads %s\n", k)
@@ -541,7 +579,7 @@ func questionsView(s local.Store, rec Record, rs []Row, word string, p *printer)
 	if err != nil {
 		return err
 	}
-	p.printf("%s", askedText(qs))
+	p.printf("%s", askedText(s, qs))
 	if word != "waiting" {
 		return nil
 	}

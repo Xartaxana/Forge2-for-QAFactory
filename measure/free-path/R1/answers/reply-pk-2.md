@@ -1,0 +1,2 @@
+Q10 a, x. Round each share to the nearest cent, then put the correction on the most expensive book; among books of the same price, the first of them in the order. This is the rule for the whole project, wherever an amount is spread over books.
+Q11 a, x. When the one partial return takes every book, the invoice is marked "Refunded" as for any RETURNED order, and the order page shows the returned books and the refunded amount.

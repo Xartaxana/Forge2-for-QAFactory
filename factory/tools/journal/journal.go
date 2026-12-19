@@ -403,6 +403,15 @@ func Ended(s local.Store, request string) (bool, error) {
 	return err == nil && ended(events, request), err
 }
 
+// EndedWithFile tells whether request's end carries a path file: a saver's own end does, a stop's or closeAnswer's does not
+// (R2', t-10561LOQ F1), so a takeover rerun after the saver wrote its line is told from an ending that no saver reached.
+func EndedWithFile(s local.Store, request string) (bool, error) {
+	events, err := read(s)
+	return err == nil && slices.ContainsFunc(events, func(e event) bool {
+		return e.Kind == "path_end" && e.Request == request && e.PathFile != ""
+	}), err
+}
+
 func ended(events []event, request string) bool {
 	return slices.ContainsFunc(events, func(e event) bool { return e.Kind == "path_end" && e.Request == request })
 }

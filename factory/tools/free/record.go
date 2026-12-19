@@ -76,7 +76,7 @@ func craftFiles(s local.Store, rec Record) (files [][2]string, err error) {
 		if !ok {
 			return nil, fmt.Errorf("free: craft page %s names a file outside the package: %s", p.ID, p.File)
 		}
-		b, found, err := local.PackageBytes(pkg, name)
+		b, found, err := local.RegularFile(pkg, name, 0)
 		if err != nil || !found {
 			return nil, fmt.Errorf("free: craft page %s is unreadable; restore the trusted package (%v)", p.ID, err)
 		}
@@ -93,16 +93,13 @@ func craftFiles(s local.Store, rec Record) (files [][2]string, err error) {
 // the words a problem line or a brief says after the file's name, never the OS error's absolute path (B-11), and whether
 // the file was only over the bound.
 func fault(err error) (words string, big bool) {
-	var pe *fs.PathError
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return "is missing", false
 	case errors.Is(err, local.ErrReadLimit):
 		return "is larger than 1 MiB", true
-	case errors.As(err, &pe):
-		err = pe.Err
 	}
-	return fmt.Sprintf("cannot be read (%v)", err), false
+	return "cannot be read (" + local.Cause(err) + ")", false
 }
 
 // rowSlack is what a row of stages.jsonl may take beyond its reply; room is what the file may still take before its bounded read refuses it (F8).

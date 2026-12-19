@@ -157,7 +157,7 @@ func TestKeyRowsFirst(t *testing.T) {
 		t.Errorf("key row first, live key text refused: %v %v", w, bad)
 	}
 	var end strings.Builder // r4 F3: the unknown key is named as kept as text
-	endNotes(testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &end})
+	endNotes(s, testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &end})
 	if !strings.Contains(end.String(), "kept as text: no factory tool reads deploy.env\n") || strings.Contains(end.String(), "reads stand.name") {
 		t.Errorf("end print: %q", end.String())
 	}
@@ -182,8 +182,8 @@ func TestKeyRowsFirst(t *testing.T) {
 		t.Fatalf("answered rights key: %v", w)
 	}
 	var out strings.Builder
-	endNotes(testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &out})
-	if !strings.Contains(out.String(), "kept from your answer 1: raise_permission: allowed for reading logs -- say so in any request if this is not what you meant") {
+	endNotes(s, testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &out})
+	if !strings.Contains(out.String(), "kept from your answer 1 -- say so in any request if this is not what you meant:\n```text\n"+knowledge.DataLabel("a knowledge row")+"\nraise_permission: allowed for reading logs\n```\n") {
 		t.Errorf("end print: %q", out.String())
 	}
 }
@@ -248,8 +248,12 @@ func TestWorkLearnedAndAnswerRoute(t *testing.T) {
 		t.Errorf("work route path files %v %s", files, b)
 	}
 	// Expected from: re-review t-10387LOQ S4: a takeover rerun of the work route writes no second path file or path_end.
+	notes := len(rowsOf(t, r, "save_note"))
 	err := r.save()
 	again := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*.json")))(t)
+	if n := len(rowsOf(t, r, "save_note")); n != notes { // Expected from R2' (Q7, F1): the saver's own file-bearing end is no ending before the savers
+		t.Errorf("the work route rerun wrote %d save_note rows more", n-notes)
+	}
 	if j := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")))(t); err != nil || len(again) != 1 || strings.Count(string(j), `"path_end"`) != 1 {
 		t.Errorf("work route rerun: %v, path files %v\n%s", err, again, j)
 	}
@@ -377,6 +381,29 @@ func TestSaverNamesWhatItCouldNotDo(t *testing.T) {
 	files = testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*.json")))(t)
 	if n := rowsOf(t, r, "save_note"); len(n) != 1 || !strings.Contains(str(n[0]["reason"]), "work.json") || len(files) != 1 {
 		t.Errorf("unreadable work.json: %v, path files %v", n, files)
+	}
+	// Expected from A50 K2 (draft Q8): collect refuses the line -> one `save_note` path "collect refused the line", no
+	// path_end, the knowledge rows written before it kept. A regular file where the paths place should be is unwritable
+	// even for root (chmod is ignored by root), so no permission bits are used.
+	save = `{"answer":"x","knowledge":[{"text":"staging is slow","source":"found:README.md","scope":"project"}],"path":[]}`
+	r, s = saver(t, checked, map[string]string{"save.json": save})
+	if err := os.MkdirAll(filepath.Join(s.Work, "collect"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(s.Work, "collect", "paths"), []byte("not a place"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	if n := rowsOf(t, r, "save_note"); len(n) != 1 || !strings.Contains(str(n[0]["reason"]), "collect refused the line") {
+		t.Errorf("collect refusal: %v", n)
+	}
+	if k := rowsOf(t, r, "knowledge_written"); len(k) != 1 {
+		t.Errorf("knowledge written before the refusal: %v", k)
+	}
+	if jr, err := os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")); err == nil && strings.Contains(string(jr), `"path_end"`) {
+		t.Errorf("a refused line closed the request: %s", jr)
 	}
 }
 

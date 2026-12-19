@@ -39,6 +39,7 @@ type Schema struct {
 	Schema    string                       `json:"schema"`
 	Header    map[string]string            `json:"header"`
 	Levels    []string                     `json:"levels"`
+	AboutTags []string                     `json:"about_tags"`
 	DefaultOf string                       `json:"default_of,omitempty"`
 	Sections  map[string]Section           `json:"sections"`
 	Empty     map[string]map[string]string `json:"-"`
@@ -98,6 +99,9 @@ func ReadSchema(root string) (schema *Schema, err error) {
 }
 
 func (s *Schema) check(routes map[string][]Stage) error {
+	if err := s.checkTags(); err != nil {
+		return err
+	}
 	if s.Schema != "record/1" || len(s.Levels) == 0 || s.Header["mode"] == "" || len(s.Sections) == 0 {
 		return errors.New("expected record/1 with levels, a mode and sections")
 	}
@@ -110,6 +114,22 @@ func (s *Schema) check(routes map[string][]Stage) error {
 		if err := s.checkSection(name, seen, stages); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// checkTags: the tags a tagged about may carry are factory vocabulary, one
+// row of the schema, so no tool keeps its own literal list (L-460PGG).
+func (s *Schema) checkTags() error {
+	if len(s.AboutTags) == 0 {
+		return errors.New("about_tags is absent or empty")
+	}
+	seen := map[string]bool{}
+	for _, tag := range s.AboutTags {
+		if strings.TrimSpace(tag) == "" || seen[tag] {
+			return fmt.Errorf("about_tags has a blank or repeated tag %q", tag)
+		}
+		seen[tag] = true
 	}
 	return nil
 }
