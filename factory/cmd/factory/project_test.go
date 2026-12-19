@@ -434,19 +434,31 @@ func TestHerAnswerReadsThroughTheBinary(t *testing.T) {
 	}
 }
 
-// expected from: review t-10622LOQ N6e: the install report prints a stored key through the package table, never whole.
+// expected from: review t-10622LOQ N6e: the install report prints a stored key through the package table, never whole;
+// re-review t-10632LOQ N1e: a key split by U+200B too; R1: with no table to read, the message is withheld (fail-closed).
 func TestInstallReportRedactsStoredKey(t *testing.T) {
 	project, pkg := installed(t)
-	key := "secret_patterns.AKIA" + strings.Repeat("Q", 8) + "\u200e" + strings.Repeat("Q", 8)
-	row := `{"kind":"set","seq":1,"key":"` + key + `","value":"x","source":"found:x","by":"session"}`
-	testpkg.Must(t, os.WriteFile(filepath.Join(project, ".light-factory", "knowledge.yaml"), []byte(`{"version":1,"events":[`+row+`]}`), 0o600))
+	sum := os.Getenv("FACTORY_TRUST_SHA256")
 	var b bytes.Buffer
 	stderr = &b
 	t.Cleanup(func() { stderr = os.Stderr })
-	if code := run(pkg, []string{"install", "--project", project, "--trust-sha256", os.Getenv("FACTORY_TRUST_SHA256")}, io.Discard); code != 1 {
-		t.Fatalf("exit %d: %s", code, b.String())
-	}
-	if got := b.String(); !strings.Contains(got, "knowledge") || strings.Contains(got, "AKIAQQQQ") {
-		t.Errorf("report: %s", got)
+	for i, split := range []string{"\u200e", "\u200b", "\u200b"} {
+		key := "secret_patterns.AKIA" + strings.Repeat("Q", 8) + split + strings.Repeat("Q", 8)
+		row := `{"kind":"set","seq":1,"key":"` + key + `","value":"x","source":"found:x","by":"session"}`
+		testpkg.Must(t, os.WriteFile(filepath.Join(project, ".light-factory", "knowledge.yaml"), []byte(`{"version":1,"events":[`+row+`]}`), 0o600))
+		want := "knowledge"
+		if i == 2 { // the table removed: the package of the review's scenario, approved by its own digest
+			testpkg.Must(t, os.Remove(filepath.Join(pkg, "data", "secret-patterns.yaml")))
+			var digest bytes.Buffer
+			testpkg.Must(t, install.Run(pkg, versionLine(), []string{"--digest"}, &digest))
+			sum, want = strings.TrimSpace(digest.String()), "reason withheld: secret-patterns.yaml"
+		}
+		b.Reset()
+		if code := run(pkg, []string{"install", "--project", project, "--trust-sha256", sum}, io.Discard); code != 1 {
+			t.Fatalf("%d: exit %d: %s", i, code, b.String())
+		}
+		if got := b.String(); !strings.Contains(got, want) || strings.Contains(got, "QQQQ") {
+			t.Errorf("%d: report: %s", i, got)
+		}
 	}
 }

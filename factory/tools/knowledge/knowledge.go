@@ -887,8 +887,15 @@ var RowLine = regexp.MustCompile(`(?m)^- \S+: `)
 // character is one key when it is redacted (F2, R3; the Lead's edges of fix round 3). It runs before any encoding (a quote,
 // JSON): an escape hides a dropped character and a line end from the table (re-review t-10608LOQ S1).
 // The table runs on the raw text first: dropping a character can remove a match the raw text had (`\bbearer` after U+200E).
+// A form equal to the one already judged is not judged again, so plain text costs one table run (re-review t-10632LOQ R2);
+// last, a key split by a zero-width character is redacted on the joined form and mapped back to the view (N1e).
 func view(s local.Store, text string) string {
-	return s.RedactText(local.ModelView(s.RedactText(text)))
+	raw := s.RedactText(text)
+	v := local.ModelView(raw)
+	if v != raw {
+		v = s.RedactText(v)
+	}
+	return s.RedactJoined(v)
 }
 
 // field is a one-line field in the view (a scope name in the index, a row of the index, Line): a line end in it is a space,

@@ -39,9 +39,13 @@ func (s Store) Check(value string) error {
 	// The table runs on the raw text AND on the model view: a key split by U+200E is one key to the model, yet dropping
 	// that character can also remove a match the raw text had (`\bbearer` after it), so neither form alone is enough
 	// (review t-10622LOQ, finding 1). The third form also drops the zero-width splitters, for this judgment only (N1d).
-	// An innocent U+200E is in no match on any form, so it is not refused.
+	// An innocent U+200E is in no match on any form, so it is not refused. A form equal to the one before it is not judged
+	// again: plain text costs one table run, as before the three forms (re-review t-10632LOQ R2, 2.5x on 1 MiB).
 	v := ModelView(value)
-	for _, form := range [...]string{value, v, strings.Map(dropZeroWidth, v)} {
+	for i, form := range [...]string{value, v, joined(v)} {
+		if i == 1 && form == value || i == 2 && form == v {
+			continue
+		}
 		if s.RedactText(form) != form {
 			return errors.New("secret detected: mask the value before recording it")
 		}
@@ -49,15 +53,73 @@ func (s Store) Check(value string) error {
 	return nil
 }
 
-// dropZeroWidth drops the characters a model reads through as nothing: U+00AD, U+200B, U+2060, U+FEFF. Used by Check
-// only; shown text keeps them (Thai and Khmer word breaks use U+200B).
-func dropZeroWidth(r rune) rune {
-	switch r {
-	case 0xAD, 0x200B, 0x2060, 0xFEFF:
-		return -1
+// RedactJoined is the table on shown text with its zero-width characters dropped, each hit mapped back to the shown text, so
+// a key split by U+200B is redacted and an innocent U+200B outside every hit stays shown (Thai text unchanged; N1e). The hits
+// are the one changed run between the common head and tail of the joined text and its redaction (the table is a function, its
+// spans are not given): a zero-width character between two hits goes with them. The doors that print stored text call it
+// after their own redaction: the knowledge view and the install report.
+func (s Store) RedactJoined(shown string) string {
+	j := joined(shown)
+	if s.Redact == nil || j == shown {
+		return shown
 	}
-	return r
+	out := s.Redact(j)
+	if out == j {
+		return shown
+	}
+	head, tail := 0, 0
+	for head < len(j) && head < len(out) && j[head] == out[head] {
+		head++
+	}
+	for tail < len(j)-head && tail < len(out)-head && j[len(j)-1-tail] == out[len(out)-1-tail] {
+		tail++
+	}
+	from, to := shownAt(shown, head, len(j)-tail)
+	return shown[:from] + out[head:len(out)-tail] + shown[to:]
 }
+
+// shownAt maps the joined run [from, to) back to shown: from lands after the zero-width characters before its first byte, to
+// right after its last byte, so the zero-width characters around the run stay shown; an empty run is an empty run at from.
+func shownAt(shown string, from, to int) (f, t int) {
+	f, n := len(shown), 0
+	for i := 0; i < len(shown); {
+		r, w := utf8.DecodeRuneInString(shown[i:])
+		if !zeroWidth(r) {
+			if from >= n && from < n+w && f == len(shown) {
+				f = i + from - n
+			}
+			if to > n && to <= n+w {
+				t = i + to - n
+			}
+			n += w
+		}
+		i += w
+	}
+	if to <= from {
+		t = f
+	}
+	return f, t
+}
+
+// joined is text without the characters a model reads through as nothing, every other byte kept as it is (an invalid one too,
+// so shownAt maps it back byte for byte). Check judges this form; shown text keeps them outside a hit (RedactJoined).
+func joined(text string) string {
+	if strings.IndexFunc(text, zeroWidth) < 0 {
+		return text
+	}
+	var b strings.Builder
+	for i := 0; i < len(text); {
+		r, w := utf8.DecodeRuneInString(text[i:])
+		if !zeroWidth(r) {
+			b.WriteString(text[i : i+w])
+		}
+		i += w
+	}
+	return b.String()
+}
+
+// zeroWidth is U+00AD, U+200B, U+2060 or U+FEFF: a splitter of a key to a model, and a word break in Thai and Khmer (U+200B).
+func zeroWidth(r rune) bool { return r == 0xAD || r == 0x200B || r == 0x2060 || r == 0xFEFF }
 
 // lineEnds are the breaks other than "\n" that a reader may take for a line end (CommonMark: a lone CR; U+0085, U+2028,
 // U+2029; UAX #14: VT, FF; common line splitters: U+001C-U+001E).

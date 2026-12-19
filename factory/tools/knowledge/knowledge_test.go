@@ -1383,3 +1383,20 @@ func TestViewKeepsRawOnlyMatch(t *testing.T) {
 		t.Errorf("view %q, redacted %q", got, Redacted(s, in))
 	}
 }
+
+// expected from: re-review t-10632LOQ N1e and the Lead's edge: a key split by a zero-width character is redacted at the doors;
+// an innocent zero-width character stays shown, Thai text with U+200B unchanged.
+func TestViewJoinsZeroWidthKey(t *testing.T) {
+	s := store(t)
+	s.Redact = func(v string) string { return regexp.MustCompile(`AKIA[0-9A-Z]{16}`).ReplaceAllString(v, "<secret>") }
+	thai := "\u0e2a\u0e27\u0e31\u0e2a\u0e14\u0e35\u200b\u0e04\u0e23\u0e31\u0e1a"
+	for _, zw := range []string{"\u200b", "\u2060", "\ufeff", "\u00ad"} {
+		in := thai + " " + "AKIA" + strings.Repeat("Q", 8) + zw + strings.Repeat("Q", 8) + " a" + zw + "b"
+		if got := Quoted(s, in); got != thai+" <secret> a"+zw+"b" {
+			t.Errorf("%U: %q", []rune(zw)[0], got)
+		}
+	}
+	if got := Quoted(s, thai); got != thai || Redacted(s, thai) != thai {
+		t.Errorf("Thai: %q", got)
+	}
+}
