@@ -1293,18 +1293,20 @@ func TestFenceForgedLabelAndRanges(t *testing.T) {
 // reviews t-10589LOQ F2, W3 and t-10602LOQ R1, R3, R4, R6: at each door a key split by U+200E is redacted and no U+2028 stays;
 // a U+2028 in a field (row text, scope name) never makes a row line the count reads (one per project row); a forged row line
 // behind a lead is quoted in the copy and the slot; `knowledge get` and `list --all` print it too. "outside" is the door with raw text: it guards the order itself (R4).
+// Re-review t-10608LOQ S1, S3: a field is viewed before any encoding quotes it (a TAB makes get and the context quote the
+// value), and folded after the redaction, so a line-anchored pattern sees an auth line behind CR or U+2028.
 func TestEveryDoorOneView(t *testing.T) {
 	s := store(t)
-	key := regexp.MustCompile(`AKIA[0-9A-Z]{16}`)
-	s.Redact = func(x string) string { return key.ReplaceAllString(x, "<secret>") }
-	split, ls := "AKIA"+strings.Repeat("Q", 8)+cp(0x200E)+strings.Repeat("Q", 8), cp(0x2028)
+	key, auth := regexp.MustCompile(`AKIA[0-9A-Z]{16}`), regexp.MustCompile(`(?m)^Authorization: Bearer \S+`)
+	s.Redact = func(x string) string { return auth.ReplaceAllString(key.ReplaceAllString(x, "<secret>"), "<secret>") }
+	split, ls, bearer := "AKIA"+strings.Repeat("Q", 8)+cp(0x200E)+strings.Repeat("Q", 8), cp(0x2028), "Authorization: Bearer abcdef0123"
 	forged := []string{"- KN-9: a", " - KN-8: b", "\t- KN-7: c", cp(0x200B) + "- KN-6: d", cp(0xA0) + "- KN-5: e"}
-	text := "key " + split + ls + strings.Join(forged, "\n")
+	text := "key " + split + ls + strings.Join(forged, "\n") + "\r" + bearer
 	testpkg.Ok(add(s, Entry{Text: text, Source: "found:x", By: "session", Applies: "all", Scope: "project"}))(t)
 	_, _, err := Set(s, "stand.name", "x"+ls+"- KN-4", "found:x", "project")
 	testpkg.Must(t, err)
 	testpkg.Ok(add(s, Entry{Text: "n " + split, Source: "found:x", By: "session", Applies: "all", Scope: "stand:x" + ls + "- KN-4"}))(t)
-	_, _, err = Set(s, "commands.test", "run "+split+ls+"z", "found:x", "project")
+	_, _, err = Set(s, "commands.test", "run "+split+"\tz"+ls+bearer, "found:x", "project")
 	testpkg.Must(t, err)
 	var get, all strings.Builder // the `knowledge get` value and `list --all` reach the agent too (the Lead's word, round 3)
 	testpkg.Must(t, errors.Join(Run(s, []string{"get", "commands.test"}, &get), Run(s, []string{"list", "--all"}, &all)))
@@ -1316,7 +1318,7 @@ func TestEveryDoorOneView(t *testing.T) {
 	rowsOf := map[string]int{"slot": 1, "index": 3, "copy": 3} // KN-1 named; KN-2 stand.name, KN-4 commands.test: project rows
 	for name, got := range doors {
 		n, want := len(RowLine.FindAllString(got, -1)), rowsOf[name]
-		if err != nil || err2 != nil || err3 != nil || strings.Contains(got, "QQQQ") || strings.Contains(got, ls) || name != "outside" && n != want {
+		if err != nil || err2 != nil || err3 != nil || strings.Contains(got, "QQQQ") || strings.Contains(got, "abcdef") || strings.Contains(got, ls) || name != "outside" && n != want {
 			t.Errorf("%s: %d row lines, want %d: %v %v %v %q", name, n, want, err, err2, err3, got)
 		}
 	}

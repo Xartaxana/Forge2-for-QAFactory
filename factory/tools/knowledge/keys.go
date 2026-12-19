@@ -213,12 +213,13 @@ func selectValues(d document, key, w string) map[string]Entry {
 	return result
 }
 
-func (e Entry) clause() string {
-	origin := "source: " + inline(e.Source)
+// clause is a value with its source and scope, each quoted on the view: the table reads the text, not its escape (S1).
+func (e Entry) clause(s local.Store) string {
+	origin := "source: " + quoted(s, e.Source)
 	if w := where(e); w != ScopeProject {
-		origin += ", scope: " + inline(w)
+		origin += ", scope: " + quoted(s, w)
 	}
-	return inline(e.Text) + " (" + origin + ")"
+	return quoted(s, e.Text) + " (" + origin + ")"
 }
 
 func inline(s string) string {
@@ -228,17 +229,17 @@ func inline(s string) string {
 	return s
 }
 
-func renderValue(d document, row keyRule, key, w string) string {
+func renderValue(s local.Store, d document, row keyRule, key, w string) string {
 	values := selectValues(d, key, w)
 	if len(values) == 0 {
 		return fmt.Sprintf("default: %s (absent_means: %s)", row.Default, row.Absent)
 	}
 	if entry, ok := values[key]; ok {
-		return entry.clause()
+		return entry.clause(s)
 	}
 	var clauses []string
 	for k, e := range values {
-		clauses = append(clauses, inline(strings.TrimPrefix(k, key+"."))+": "+e.clause())
+		clauses = append(clauses, quoted(s, strings.TrimPrefix(k, key+"."))+": "+e.clause(s))
 	}
 	sort.Strings(clauses)
 	return strings.Join(clauses, "; ")

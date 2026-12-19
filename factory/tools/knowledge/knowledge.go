@@ -828,10 +828,10 @@ func ContextWithIDs(s local.Store) (string, []string, error) {
 			scopes[w] = true
 		}
 		if e.Key != "" {
-			lines = append(lines, e.ID+" "+inline(e.Key)+": "+e.clause()) // the id lets a repeat onboarding re-cite the row (N3 review F6)
+			lines = append(lines, quoted(s, e.ID)+" "+quoted(s, e.Key)+": "+e.clause(s)) // the id lets a repeat onboarding re-cite the row (N3 review F6)
 			continue
 		}
-		b, err := json.Marshal(e)
+		b, err := json.Marshal(e.viewed(s))
 		if err != nil {
 			return "", nil, err
 		}
@@ -840,13 +840,10 @@ func ContextWithIDs(s local.Store) (string, []string, error) {
 
 	}
 	if len(scopes) != 0 {
-		lines = append([]string{areaLine(scopes)}, lines...)
+		lines = append([]string{areaLine(s, scopes)}, lines...)
 	}
 	for _, seq := range slices.Sorted(maps.Keys(d.skipped)) {
-		lines = append(lines, fmt.Sprintf("skipped: set event %d names key %s, which knowledge-keys.yaml does not list", seq, inline(d.skipped[seq])))
-	}
-	for i, l := range lines { // each line holds fields (a key's value, a JSON row, a scope name): one line each (R1)
-		lines[i] = field(s, l)
+		lines = append(lines, fmt.Sprintf("skipped: set event %d names key %s, which knowledge-keys.yaml does not list", seq, quoted(s, d.skipped[seq])))
 	}
 	text, err := fenced(s, strings.Join(lines, "\n"), ids)
 	return text, ids, err
@@ -901,18 +898,54 @@ func modelView(text string) string {
 }
 
 // view is the one order of outside text to a model: the model view, then the secret table, so a key split by a dropped
-// character is one key when it is redacted (F2, R3; the Lead's edges of fix round 3). Its callers: Outside, field, rowText.
+// character is one key when it is redacted (F2, R3; the Lead's edges of fix round 3). It runs before any encoding (a quote,
+// JSON): an escape hides a dropped character and a line end from the table (re-review t-10608LOQ S1).
 func view(s local.Store, text string) string { return s.RedactText(modelView(text)) }
 
-// field is a one-line field in the view (a scope name, a row of the index, Line, the `knowledge get` print): a line end in it is a space, after the
-// redaction so a line-anchored secret pattern still sees its line; it never starts a row line (R1).
+// field is a one-line field in the view (a scope name, a row of the index, Line): a line end in it is a space, after the
+// redaction so a line-anchored secret pattern still sees its line; it never starts a row line (R1, S3).
 func field(s local.Store, text string) string { return flat(view(s, text)) }
+
+// quoted is a field on a line of the factory's own text (a key's value, its source and scope, a key name, an id): the field,
+// then the quote when a control character is left in it (S1).
+func quoted(s local.Store, text string) string { return inline(field(s, text)) }
+
+// viewed is the row with each of its fields in the view, so JSON encodes what a model reads, never the other way round (S1).
+func (e Entry) viewed(s local.Store) Entry {
+	viewAll(s, &e.Key, &e.ID, &e.Text, &e.Source, &e.By, &e.Applies, &e.Scope, &e.Link, &e.Area, &e.Supersedes)
+	return e
+}
+
+// viewed is the history event in the view, its row included: `list --all` prints it as JSON (S1).
+func (v event) viewed(s local.Store) event {
+	viewAll(s, &v.Area, &v.Scope, &v.Supersedes, &v.Kind, &v.Key, &v.Value, &v.Target, &v.Why, &v.Source, &v.By)
+	if v.Entry != nil {
+		e := v.Entry.viewed(s)
+		v.Entry = &e
+	}
+	return v
+}
+
+func viewAll(s local.Store, fields ...*string) {
+	for _, f := range fields {
+		*f = view(s, *f)
+	}
+}
+
+// Redacted is her own words through the secret table read on the view: her bytes when nothing in the view matches, else the
+// redacted view (the Lead's decision on re-review t-10608LOQ S2: a key split by U+200E is one key, an innocent U+200E stays).
+func Redacted(s local.Store, text string) string {
+	if v := view(s, text); v != modelView(text) {
+		return v
+	}
+	return text
+}
 
 // flat is viewed text on one line: its one line end, "\n", made a space.
 func flat(viewed string) string { return strings.ReplaceAll(viewed, "\n", " ") }
 
-// Outside is the one door of outside text to a model: the view, then the fence. Every model-facing outside text goes through
-// it, or through field when it is a line inside the factory's own text.
+// Outside is the door of outside text fenced as data: the view, then the fence. A field on a line of the factory's own text
+// takes field or quoted, a row printed as JSON takes viewed, and her reply takes Redacted.
 func Outside(s local.Store, label, text string) string { return fence(label, view(s, text)) }
 
 // blank is a lead a reader skips before it reads a line: a space, an invisible format character, a default-ignorable filler,
@@ -991,7 +1024,7 @@ func index(s local.Store, d document) string {
 		lines = append(lines, fmt.Sprintf("- %s: %s (%d bytes)", e.ID, cut, len(t)))
 	}
 	for _, w := range slices.Sorted(maps.Keys(counts)) {
-		lines = append(lines, fmt.Sprintf("- other scope %s: %d rows, not shown; name it in plan.json `scope` when this request runs there", inline(field(s, w)), counts[w]))
+		lines = append(lines, fmt.Sprintf("- other scope %s: %d rows, not shown; name it in plan.json `scope` when this request runs there", quoted(s, w), counts[w]))
 	}
 	return Outside(s, KnowledgeLabel, strings.Join(lines, "\n"))
 }
@@ -1045,11 +1078,11 @@ func Selected(s local.Store, ids, scopes []string) (text string, shown, unknown 
 
 // handedTo says whether row e goes to a request running in scopes that names ids: every row of a listed scope, a named row
 // of the project or a listed scope, a rights row of the project; a named row of another scope comes back as a note.
-func handedTo(d document, e Entry, ids, scopes []string) (hand bool, note string) {
+func handedTo(s local.Store, d document, e Entry, ids, scopes []string) (hand bool, note string) {
 	w, named := where(e), slices.Contains(ids, e.ID)
 	switch here := w == ScopeProject || slices.Contains(scopes, w); {
 	case named && !here:
-		return false, fmt.Sprintf("%s not handed: its scope %s is not this request's", e.ID, inline(w))
+		return false, fmt.Sprintf("%s not handed: its scope %s is not this request's", e.ID, quoted(s, w))
 	case !here:
 		return false, ""
 	}
@@ -1063,9 +1096,9 @@ func selected(s local.Store, d document, ids, scopes []string) (string, []string
 	var chosen []Entry
 	for _, e := range live(d) {
 		known[e.ID] = true
-		hand, note := handedTo(d, e, ids, scopes)
-		if note != "" { // the note carries a scope name: outside text on a line of the factory's (R1)
-			notes = append(notes, field(s, note))
+		hand, note := handedTo(s, d, e, ids, scopes)
+		if note != "" { // the note carries a scope name, quoted on the view (R1, S1)
+			notes = append(notes, note)
 		}
 		if hand {
 			chosen = append(chosen, e)
@@ -1088,17 +1121,17 @@ func selected(s local.Store, d document, ids, scopes []string) (string, []string
 	return text, shown, unknown, nil
 }
 
-func areaLine(areas map[string]bool) string {
+func areaLine(s local.Store, areas map[string]bool) string {
 	names := make([]string, 0, len(areas))
 	for name := range areas {
 		names = append(names, name)
 	}
 	sort.Strings(names)
-	quoted := make([]string, 0, len(names))
-	for _, name := range names {
-		quoted = append(quoted, strconv.Quote(name))
+	shown := make([]string, 0, len(names))
+	for _, name := range names { // the name viewed and folded before the quote (S1)
+		shown = append(shown, strconv.Quote(field(s, name)))
 	}
-	return "areas: [" + strings.Join(quoted, ", ") + "]; story area: no story"
+	return "areas: [" + strings.Join(shown, ", ") + "]; story area: no story"
 }
 
 // Scan once even when the observation itself contains a long run of backticks.

@@ -135,12 +135,13 @@ func stageWords(s local.Store, n int, text string) string {
 }
 
 // askedText is every question with the reply used, or why it was not answered (the said slot and the last print). Her reply
-// is her words verbatim but for the secret table: a secret never reaches a stage that did not ask (the Lead's word, round 3).
+// is her words verbatim but for the secret table read on the view: a secret never reaches a stage that did not ask (the Lead's
+// word, round 3; a key split by U+200E included, S2).
 func askedText(s local.Store, qs []Q) string {
 	var b strings.Builder
 	for _, q := range qs {
 		fmt.Fprintf(&b, "question %d:\n%s", q.N, stageWords(s, q.N, "what rests on it: "+q.Blocks+"\n"+q.Text))
-		fmt.Fprintf(&b, "reply used: %s\n", cmp.Or(s.RedactText(q.Reply), "not answered: "+cmp.Or(q.Carried, "no reply yet")))
+		fmt.Fprintf(&b, "reply used: %s\n", cmp.Or(knowledge.Redacted(s, q.Reply), "not answered: "+cmp.Or(q.Carried, "no reply yet")))
 	}
 	return b.String()
 }
