@@ -491,7 +491,8 @@ func endNotes(rs []Row, p *printer) {
 // (W-646LOQ), and a key kept as text because no factory tool reads it (r4 F3 of the N4 code review t-10477LOQ).
 func writtenNotes(r Row, p *printer) {
 	if a := str(r["answer"]); a != "" {
-		p.printf("kept from your answer %s: %s -- say so in any request if this is not what you meant\n", a[strings.LastIndex(a, "/")+1:], str(r["line"]))
+		// the row line is outside text (her answer, kept as a row): printed as data (W4)
+		p.printf("kept from your answer %s -- say so in any request if this is not what you meant:\n%s", a[strings.LastIndex(a, "/")+1:], knowledge.Fence(knowledge.DataLabel("a knowledge row"), str(r["line"])))
 	}
 	if k := str(r["as_text"]); k != "" {
 		p.printf("kept as text: no factory tool reads %s\n", k)

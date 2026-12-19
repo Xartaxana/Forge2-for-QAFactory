@@ -183,7 +183,7 @@ func TestKeyRowsFirst(t *testing.T) {
 	}
 	var out strings.Builder
 	endNotes(testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &out})
-	if !strings.Contains(out.String(), "kept from your answer 1: raise_permission: allowed for reading logs -- say so in any request if this is not what you meant") {
+	if !strings.Contains(out.String(), "kept from your answer 1 -- say so in any request if this is not what you meant:\n```text\n"+knowledge.DataLabel("a knowledge row")+"\nraise_permission: allowed for reading logs\n```\n") {
 		t.Errorf("end print: %q", out.String())
 	}
 }
