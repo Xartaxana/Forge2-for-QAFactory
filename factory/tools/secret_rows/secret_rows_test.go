@@ -94,6 +94,21 @@ func TestRedact(t *testing.T) {
 	}
 }
 
+// W3 of rereview6: a link or a folder at the table path is not an invalid table.
+func TestLoadNotRegular(t *testing.T) {
+	pkg := t.TempDir()
+	if err := os.Mkdir(filepath.Join(pkg, "data"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(pkg, "data", "secret-patterns.yaml")
+	if err := os.Symlink("elsewhere", file); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(pkg); err == nil || !strings.Contains(err.Error(), "ordinary file") || !strings.Contains(err.Error(), "restore the installed package") {
+		t.Fatalf("link: %v", err)
+	}
+}
+
 func TestLoad(t *testing.T) {
 	pkg := t.TempDir()
 	data := filepath.Join(pkg, "data")

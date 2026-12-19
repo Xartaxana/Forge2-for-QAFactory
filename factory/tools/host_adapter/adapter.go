@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -648,7 +649,13 @@ func collectIDs(dir string, ids map[string]bool) error {
 		return nil
 	}
 	if err != nil {
-		return local.PackageDefect("data/hosts: cannot be listed (" + err.Error() + ")")
+		// ReadDir's error already holds the absolute folder; the refusal keeps the relative name once (W1 of rereview6).
+		cause := err
+		var pathErr *fs.PathError
+		if errors.As(err, &pathErr) {
+			cause = pathErr.Err
+		}
+		return local.PackageDefect("data/hosts: cannot be listed (" + cause.Error() + ")")
 	}
 	for _, e := range entries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".yaml") {
@@ -729,7 +736,10 @@ func register(s local.Store, args []string, out io.Writer) error {
 		return err
 	}
 	index, err := pagescheck.ReadIndex(s.Package)
-	if err != nil || index.Common.EntryLine == "" {
+	if err != nil {
+		return local.PackageDefect("data/craft-pages.yaml: cannot be read (" + err.Error() + ")")
+	}
+	if index.Common.EntryLine == "" {
 		return local.PackageDefect("data/craft-pages.yaml: no entry line")
 	}
 	// (b1) of t-10294PGG: Verify already refuses a package outside the project (state.go), same act.

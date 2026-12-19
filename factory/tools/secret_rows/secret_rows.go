@@ -118,6 +118,9 @@ func readTable(pkg string) (value table, err error) {
 	if err == nil && !found || errors.As(err, &pathErr) {
 		return value, errors.New("secret-patterns.yaml: cannot read the file; restore the installed package")
 	}
+	if errors.Is(err, local.ErrNotRegular) {
+		return value, errors.New("secret-patterns.yaml: must be an ordinary file, not a link or a folder; restore the installed package")
+	}
 	if err != nil || value.Schema != "secret-patterns/1" || len(value.Rows) == 0 {
 		return value, errors.New("secret-patterns.yaml: invalid table; restore the installed package")
 	}
