@@ -583,8 +583,8 @@ SECRET_DOOR = "a secret in the task branch leaves its history before the accept"
 
 
 def secret_gate(root, task):
-    """L-526LOQ: the accept-time scan of the branch's own commits by the one scanner (secret_scan.py --range <base>..w/<task>, the
-    base of changed()). Raises Refused on found (the scanner's file:line and row lines, never the value) and on cannot judge
+    """L-526LOQ: the accept-time scan of the branch's own commits by the one scanner (secret_scan.py --range <base>..w/<task> --unpushed: a rebased
+    branch's range re-lists pushed commits that pre-push judged; the base of changed()). Raises Refused on found (the scanner's file:line and row lines, never the value) and on cannot judge
     (fail-closed); no branch w/<task> is no scan. Reject needs none: it merges nothing."""
     base, _, problem = pick_base(root, task)
     if base is None and not problem:
@@ -593,7 +593,7 @@ def secret_gate(root, task):
         raise Refused("secret scan not judged: %s; nothing written" % problem)
     scanner = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "secret_scan.py")
     try:
-        r = subprocess.run([sys.executable, "-B", scanner, "--root", root, "--range", "%s..refs/heads/w/%s" % (base, task)],
+        r = subprocess.run([sys.executable, "-B", scanner, "--root", root, "--range", "%s..refs/heads/w/%s" % (base, task), "--unpushed"],
                            capture_output=True, text=True, timeout=120)
     except (OSError, subprocess.SubprocessError) as exc:
         raise Refused("secret scan not judged: %s; nothing written" % exc)
