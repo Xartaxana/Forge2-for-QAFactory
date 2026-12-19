@@ -216,14 +216,14 @@ func TestAnswerRouteIgnoresQuestions(t *testing.T) {
 	}
 }
 
-// Expected from: review t-10651LOQ F5b (battery "a key null"): save.json with `knowledge: null` carries the key, so it is the last
-// list and work.json's found row is dropped. The reading of null is the Lead's decision, not the spec's; this pins what the code does.
-func TestNullKnowledgeIsCarried(t *testing.T) {
+// Expected from: review t-10651LOQ F5b (battery "a key null") and the Lead's ruling: save.json with `knowledge: null` is read as
+// without the key, so work.json stays the last list and its found row is written, not dropped silently.
+func TestNullKnowledgeReadAsAbsent(t *testing.T) {
 	r, s := saver(t, checked, map[string]string{"work.json": `{"done":[],"learned":[{"text":"W kept","source":"found:README.md","scope":"project"}]}`, "save.json": `{"answer":"x","path":[],"knowledge":null}`})
 	if err := r.save(); err != nil {
 		t.Fatal(err)
 	}
-	if stored := testpkg.Ok(knowledge.Rows(s))(t); strings.Contains(stored, "W kept") {
+	if stored := testpkg.Ok(knowledge.Rows(s))(t); !strings.Contains(stored, "W kept") {
 		t.Errorf("store %s", stored)
 	}
 }

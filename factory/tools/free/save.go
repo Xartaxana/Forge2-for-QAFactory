@@ -136,7 +136,7 @@ func (r *runner) saveFile() (facts []fact, steps []collect.Step, read, has bool,
 	if problem != "" {
 		return nil, nil, false, false, r.note("save", "save.json cannot be read after its gate, so nothing of it was saved: "+problem)
 	}
-	_, has = doc["knowledge"]
+	_, has = doc["knowledge"].([]any) // a null `knowledge` is no list: work.json stays the last list (Lead, review t-10651LOQ F5b)
 	steps, err = r.saveSteps(doc)
 	return closingFacts(doc), steps, true, has, err
 }
