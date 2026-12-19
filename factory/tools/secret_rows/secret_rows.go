@@ -4,6 +4,7 @@
 package secretrows
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -31,23 +32,20 @@ type rule struct {
 }
 
 // A reference names where a value lives and holds no value: $X, ${X}, %X%, os.environ[...], getenv(...).
+// The table's auth-header `ref` holds this same text as its core (AR-15, L-449PGG): TestRefFormsInTable fails
+// when the two copies drift.
 const varRef = `(?:\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*|%[A-Za-z_][A-Za-z0-9_]*%|(?:os\.)?environ\[[^\]\r\n]+\]|(?:os\.)?getenv\([^)\r\n]*\))`
 
-var (
-	refValue  = regexp.MustCompile(`^["']?` + varRef + `["']?[\t ;,)]*$`)
-	refHeader = regexp.MustCompile(`^(?:[A-Za-z][A-Za-z0-9._-]*[\t ]+)?["']?` + varRef + `["']?[\t ;,)]*$`)
-)
+var refValue = regexp.MustCompile(`^["']?` + varRef + `["']?[\t ;,)]*$`)
 
-// These cover the C4-10 extensions while the shipped table still serves the existing scanner.
+// These cover the C4-10 extensions the table does not hold. The header, bearer and JWT rules moved to the
+// table (L-449PGG); these five stay in code because, as table rows, the forge scanner would red prose and
+// fixtures of the repository history that mention them (t-10490LOQ measured it over git log -p --all).
 var extensions = []rule{
 	{regexp.MustCompile(`(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY[A-Z ]*-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY[A-Z ]*-----|\z)`), 0, nil},
-	// A header value is shaped: one token, a scheme word and one token, or k=v pairs. Prose is not (F7).
-	{regexp.MustCompile(`(?im)^[\t ]*(?:` + headerNames + `)[\t ]*[:=][\t ]*(?:(?:[a-z][a-z0-9._-]*[\t ]+)?[^\s=][^\s]*[\t ]*\r?$|(?:[a-z][a-z0-9._-]*[\t ]+)?[^\s=;,]+=[^\r\n]*)`), 0, refHeader},
 	{regexp.MustCompile(`(?i)"[^"\\]*(?:` + secretNames + `|` + headerNames + `)"\s*:\s*"((?:\\.|[^"\\])*)"`), 1, refValue},
 	{regexp.MustCompile(`(?i)(?:` + secretNames + `)[\t ]*[:=][\t ]*(?:"(?:\\.|[^"\\\r\n])+"|'[^'\r\n]+'|[^\s"',;<>]{8,})`), 0, refValue},
-	{regexp.MustCompile(`(?i)\bbearer[\t ]+[A-Za-z0-9._~+/=-]{20,}`), 0, nil},
 	{regexp.MustCompile(`(?i)\b[a-z][a-z0-9+.-]*://[^/\s@:]+:[^/\s@]+@`), 0, nil},
-	{regexp.MustCompile(`eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*`), 0, nil},
 	{regexp.MustCompile(`glpat-[A-Za-z0-9_-]{20,}|ASIA[0-9A-Z]{16}|\bsk-[A-Za-z0-9_-]{20,}|\bAIza[0-9A-Za-z_-]{35}`), 0, nil},
 }
 
@@ -57,12 +55,22 @@ type table struct {
 	Decode *decodeLimits `json:"decode"`
 }
 
-// What is the row's note for a person; no reader uses it.
+// What is the row's note for a person: no redaction reads it, but an empty one is refused as the Python reader refuses it.
 type tableRow struct {
 	ID      string `json:"id"`
 	Kind    string `json:"kind"`
 	Pattern string `json:"pattern"`
 	What    string `json:"what"`
+	// Ref, when present, spares a match whose value is only a reference or a placeholder (secret-patterns/2). It stays
+	// raw so that `"ref": null` is present, not absent: a *string read null as no ref, Python refuses it (t-10490LOQ F2).
+	Ref json.RawMessage `json:"ref"`
+}
+
+// ref is the row's ref text; JSON null decodes to "" and is refused as the empty ref is.
+func (row tableRow) ref() (string, error) {
+	var text string
+	err := json.Unmarshal(row.Ref, &text)
+	return text, err
 }
 
 type decodeLimits struct {
@@ -118,7 +126,7 @@ func readTable(pkg string) (value table, err error) {
 	if err == nil && !found || errors.As(err, &pathErr) {
 		return value, errors.New("secret-patterns.yaml: cannot read the file; restore the installed package")
 	}
-	if err != nil || value.Schema != "secret-patterns/1" || len(value.Rows) == 0 {
+	if err != nil || value.Schema != "secret-patterns/2" || len(value.Rows) == 0 {
 		return value, errors.New("secret-patterns.yaml: invalid table; restore the installed package")
 	}
 	return value, nil
@@ -129,7 +137,7 @@ func compileRows(rows []tableRow) ([]rule, error) {
 	seen := make(map[string]bool)
 	for i, row := range rows {
 		compiled, valid := compileRow(row)
-		if !valid || row.ID == "" || seen[row.ID] {
+		if !valid || row.ID == "" || row.What == "" || seen[row.ID] {
 			return nil, fmt.Errorf("secret-patterns.yaml: invalid row %d; restore the installed package", i+1)
 		}
 		seen[row.ID] = true
@@ -144,10 +152,23 @@ func compileRow(row tableRow) (rule, bool) {
 	switch row.Kind {
 	case "path_glob":
 		_, err := path.Match(row.Pattern, "")
-		return rule{}, row.Pattern != "" && err == nil
+		return rule{}, row.Pattern != "" && err == nil && row.Ref == nil
+	// block_regex is card C4-11's kind (part3b OB-2 delivers it) and is accepted here; the Python hook still refuses it
+	// until the OB-2 switch moves it to this parser (t-10490LOQ F14). A ref on it stays refused, as in the hook.
 	case "token_regex", "block_regex":
 		compiled := textRule(row.Pattern)
-		return compiled, compiled.pattern != nil
+		if row.Ref == nil {
+			return compiled, compiled.pattern != nil
+		}
+		if row.Kind == "block_regex" {
+			return rule{}, false
+		}
+		// Python refuses an empty ref and a ref beside a `secret` group (its meaning of the value differs): one answer.
+		ref, err := row.ref()
+		if err == nil {
+			compiled.ref, err = regexp.Compile(ref)
+		}
+		return compiled, compiled.pattern != nil && err == nil && ref != "" && compiled.group == 0
 	default:
 		return rule{}, false
 	}

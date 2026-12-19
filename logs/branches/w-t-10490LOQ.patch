@@ -1,0 +1,796 @@
+From 48dd400e80d43dbbc57eeb2155bf22ac380b0535 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 14:10:44 +0000
+Subject: [PATCH 1/4] secret table: move the header, bearer and JWT rules out
+ of secret_rows.go (L-449PGG)
+
+secret-patterns/2 adds the optional row field `ref` (a regex for a value that is only a variable
+reference); both readers (secret_rows.go, forge/hooks/secret_scan.py) read it. The jwt row takes
+the Go form (third part in the match). Five rules stay in code: they hit history (measured over
+git log -p --all: private-key block 1, JSON pair 55, name=value 176, URL credentials 52, vendor
+tokens 12 commit-files); the three moved rules measured 0 through the scanner's reader.
+
+axis 1: covered (one table, both readers read it; the Go and Python tests prove the same samples)
+tier: builder
+project differs: n/a -- the table is the factory's own guard; a project's own patterns come through the person writer (L-450PGG)
+free agent: not worse -- the free agent has no secret guard at all
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RoMLu29mPKpzHLLD4zgJD9
+---
+ factory/data/secret-patterns.yaml             |  8 ++++---
+ factory/tools/secret_rows/secret_rows.go      | 21 ++++++++++-------
+ factory/tools/secret_rows/secret_rows_test.go |  7 +++---
+ forge/hooks/secret_scan.py                    | 23 +++++++++++++++----
+ forge/tests/test_hooks.py                     | 22 +++++++++++++++---
+ 5 files changed, 59 insertions(+), 22 deletions(-)
+
+diff --git a/factory/data/secret-patterns.yaml b/factory/data/secret-patterns.yaml
+index 8ad1f57d..89afbc9e 100644
+--- a/factory/data/secret-patterns.yaml
++++ b/factory/data/secret-patterns.yaml
+@@ -1,4 +1,4 @@
+-{"schema": "secret-patterns/1", "rows": [
++{"schema": "secret-patterns/2", "rows": [
+   {"id": "env-file", "kind": "path_glob", "pattern": ".env*", "what": "frozen package guard_secrets.py default: env files (.env, .env.*)"},
+   {"id": "credentials-file", "kind": "path_glob", "pattern": "credentials", "what": "frozen package guard_secrets.py default: credentials file"},
+   {"id": "credentials-ext", "kind": "path_glob", "pattern": "credentials.[jyitc]*", "what": "frozen package guard_secrets.py default: credentials file with an extension (json yaml yml txt ini conf); narrower than the frozen substring regex on names (a basename prefix glob: my-credentials.json is not matched), wider on extensions (credentials.ts, .cs, .java match: a safe false red)"},
+@@ -9,10 +9,12 @@
+   {"id": "private-key-header", "kind": "token_regex", "pattern": "-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----", "what": "frozen package guard_secrets.py default: private key header"},
+   {"id": "key-assignment", "kind": "token_regex", "pattern": "(?i)(api[_-]?key|secret[_-]?key|access[_-]?token|password)\\s*[=:]\\s*['\"][A-Za-z0-9+/_\\-]{16,}['\"]", "what": "frozen package guard_secrets.py default: key or token assignment of a long literal"},
+   {"id": "aws-secret-name", "kind": "token_regex", "pattern": "(?i)aws_secret_access_ke[y]", "what": "frozen package guard_secrets.py default: AWS secret key variable name"},
+-  {"id": "jwt", "kind": "token_regex", "pattern": "eyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.", "what": "frozen package guard_secrets.py default: JSON web token"},
++  {"id": "jwt", "kind": "token_regex", "pattern": "eyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]*", "what": "frozen package guard_secrets.py default: JSON web token (the third part is part of the match, so the mask covers the signature)"},
+   {"id": "aws-key-id", "kind": "token_regex", "pattern": "AKIA[0-9A-Z]{16}", "what": "AWS access key id prefix"},
+   {"id": "github-token", "kind": "token_regex", "pattern": "gh[pousr]_[A-Za-z0-9]{30,}", "what": "GitHub token prefix (ghp_, gho_, ghu_, ghs_, ghr_)"},
+   {"id": "github-pat", "kind": "token_regex", "pattern": "github_pat_[A-Za-z0-9_]{22,}", "what": "GitHub fine-grained token prefix"},
+   {"id": "anthropic-key", "kind": "token_regex", "pattern": "sk-ant-[A-Za-z0-9_-]{20,}", "what": "Anthropic API key prefix"},
+-  {"id": "slack-token", "kind": "token_regex", "pattern": "xox[abprs]-[A-Za-z0-9-]{10,}", "what": "Slack token prefix"}
++  {"id": "slack-token", "kind": "token_regex", "pattern": "xox[abprs]-[A-Za-z0-9-]{10,}", "what": "Slack token prefix"},
++  {"id": "bearer-token", "kind": "token_regex", "pattern": "(?i)\\bbearer[\\t ]+[A-Za-z0-9._~+/=-]{20,}", "what": "a Bearer scheme word and a 20+ char token (moved from secret_rows.go, L-449PGG)"},
++  {"id": "auth-header", "kind": "token_regex", "pattern": "(?im)^[\\t ]*(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token)[\\t ]*[:=][\\t ]*(?:(?:[a-z][a-z0-9._-]*[\\t ]+)?[^\\s=][^\\s]*[\\t ]*\\r?$|(?:[a-z][a-z0-9._-]*[\\t ]+)?[^\\s=;,]+=[^\\r\\n]*)", "ref": "^(?:[A-Za-z][A-Za-z0-9._-]*[\\t ]+)?[\\\"']?(?:\\$\\{[A-Za-z_][A-Za-z0-9_]*\\}|\\$[A-Za-z_][A-Za-z0-9_]*|%[A-Za-z_][A-Za-z0-9_]*%|(?:os\\.)?environ\\[[^\\]\\r\\n]+\\]|(?:os\\.)?getenv\\([^)\\r\\n]*\\))[\\\"']?[\\t ;,)]*$", "what": "a credential header line (authorization, cookie, x-api-key...) with a shaped value; a value that is only a variable reference is spared by `ref` (moved from secret_rows.go, L-449PGG)"}
+ ]}
+diff --git a/factory/tools/secret_rows/secret_rows.go b/factory/tools/secret_rows/secret_rows.go
+index aaeb87c1..02ef02a9 100644
+--- a/factory/tools/secret_rows/secret_rows.go
++++ b/factory/tools/secret_rows/secret_rows.go
+@@ -38,16 +38,15 @@ var (
+ 	refHeader = regexp.MustCompile(`^(?:[A-Za-z][A-Za-z0-9._-]*[\t ]+)?["']?` + varRef + `["']?[\t ;,)]*$`)
+ )
+ 
+-// These cover the C4-10 extensions while the shipped table still serves the existing scanner.
++// These cover the C4-10 extensions the table does not hold. The header, bearer and JWT rules moved to the
++// table (L-449PGG); these five stay in code because each hit history in t-10490LOQ's measurement over
++// git log -p --all (private-key block 1, JSON pair 55, name=value 176, URL credentials 52, vendor tokens 12
++// commit-file hits, in prose and fixtures): as table rows the forge scanner would red that history.
+ var extensions = []rule{
+ 	{regexp.MustCompile(`(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY[A-Z ]*-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY[A-Z ]*-----|\z)`), 0, nil},
+-	// A header value is shaped: one token, a scheme word and one token, or k=v pairs. Prose is not (F7).
+-	{regexp.MustCompile(`(?im)^[\t ]*(?:` + headerNames + `)[\t ]*[:=][\t ]*(?:(?:[a-z][a-z0-9._-]*[\t ]+)?[^\s=][^\s]*[\t ]*\r?$|(?:[a-z][a-z0-9._-]*[\t ]+)?[^\s=;,]+=[^\r\n]*)`), 0, refHeader},
+ 	{regexp.MustCompile(`(?i)"[^"\\]*(?:` + secretNames + `|` + headerNames + `)"\s*:\s*"((?:\\.|[^"\\])*)"`), 1, refValue},
+ 	{regexp.MustCompile(`(?i)(?:` + secretNames + `)[\t ]*[:=][\t ]*(?:"(?:\\.|[^"\\\r\n])+"|'[^'\r\n]+'|[^\s"',;<>]{8,})`), 0, refValue},
+-	{regexp.MustCompile(`(?i)\bbearer[\t ]+[A-Za-z0-9._~+/=-]{20,}`), 0, nil},
+ 	{regexp.MustCompile(`(?i)\b[a-z][a-z0-9+.-]*://[^/\s@:]+:[^/\s@]+@`), 0, nil},
+-	{regexp.MustCompile(`eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*`), 0, nil},
+ 	{regexp.MustCompile(`glpat-[A-Za-z0-9_-]{20,}|ASIA[0-9A-Z]{16}|\bsk-[A-Za-z0-9_-]{20,}|\bAIza[0-9A-Za-z_-]{35}`), 0, nil},
+ }
+ 
+@@ -63,6 +62,8 @@ type tableRow struct {
+ 	Kind    string `json:"kind"`
+ 	Pattern string `json:"pattern"`
+ 	What    string `json:"what"`
++	// Ref, when set, spares a match whose value is only a variable reference (secret-patterns/2).
++	Ref string `json:"ref"`
+ }
+ 
+ type decodeLimits struct {
+@@ -118,7 +119,7 @@ func readTable(pkg string) (value table, err error) {
+ 	if err == nil && !found || errors.As(err, &pathErr) {
+ 		return value, errors.New("secret-patterns.yaml: cannot read the file; restore the installed package")
+ 	}
+-	if err != nil || value.Schema != "secret-patterns/1" || len(value.Rows) == 0 {
++	if err != nil || value.Schema != "secret-patterns/2" || len(value.Rows) == 0 {
+ 		return value, errors.New("secret-patterns.yaml: invalid table; restore the installed package")
+ 	}
+ 	return value, nil
+@@ -141,13 +142,17 @@ func compileRows(rows []tableRow) ([]rule, error) {
+ }
+ 
+ func compileRow(row tableRow) (rule, bool) {
++	var err error
+ 	switch row.Kind {
+ 	case "path_glob":
+-		_, err := path.Match(row.Pattern, "")
++		_, err = path.Match(row.Pattern, "")
+ 		return rule{}, row.Pattern != "" && err == nil
+ 	case "token_regex", "block_regex":
+ 		compiled := textRule(row.Pattern)
+-		return compiled, compiled.pattern != nil
++		if row.Ref != "" {
++			compiled.ref, err = regexp.Compile(row.Ref)
++		}
++		return compiled, compiled.pattern != nil && err == nil
+ 	default:
+ 		return rule{}, false
+ 	}
+diff --git a/factory/tools/secret_rows/secret_rows_test.go b/factory/tools/secret_rows/secret_rows_test.go
+index b8f5ce04..8eec1ecf 100644
+--- a/factory/tools/secret_rows/secret_rows_test.go
++++ b/factory/tools/secret_rows/secret_rows_test.go
+@@ -102,13 +102,14 @@ func TestLoad(t *testing.T) {
+ 	}
+ 	file := filepath.Join(data, "secret-patterns.yaml")
+ 	private := "private-" + strings.Repeat("z", 24)
+-	valid := `{"schema":"secret-patterns/1","rows":[{"id":"key","kind":"token_regex","pattern":"matchthis"}]}`
++	valid := `{"schema":"secret-patterns/2","rows":[{"id":"key","kind":"token_regex","pattern":"matchthis"}]}`
+ 	for _, tc := range []struct{ name, content, errword string }{
+ 		{"missing", "", "cannot read"},
+ 		{"valid", valid, ""},
+ 		{"malformed", private, "invalid table"},
+-		{"unsupported schema", strings.Replace(valid, "/1", "/2", 1), "invalid table"},
+-		{"empty", `{"schema":"secret-patterns/1","rows":[]}`, "invalid table"},
++		{"unsupported schema", strings.Replace(valid, "/2", "/1", 1), "invalid table"},
++		{"invalid ref", strings.Replace(valid, `"id":"key"`, `"id":"key","ref":"["`, 1), "row 1"},
++		{"empty", `{"schema":"secret-patterns/2","rows":[]}`, "invalid table"},
+ 		{"unknown kind", strings.Replace(valid, "token_regex", private, 1), "row 1"},
+ 		{"empty match", strings.Replace(valid, "matchthis", "z*", 1), "row 1"},
+ 		{"invalid regex", strings.Replace(valid, "matchthis", "["+private, 1), "row 1"},
+diff --git a/forge/hooks/secret_scan.py b/forge/hooks/secret_scan.py
+index 09488282..2d4b75a7 100644
+--- a/forge/hooks/secret_scan.py
++++ b/forge/hooks/secret_scan.py
+@@ -20,6 +20,7 @@ from hio import io as HIO  # noqa: E402
+ TABLE = "factory/data/secret-patterns.yaml"
+ DOOR = "restore secret-patterns.yaml (C1-5)"
+ KEYS = {"id", "kind", "pattern", "what"}
++SCHEMA = "secret-patterns/2"  # /2 adds the optional row field `ref` (L-449PGG); the /1 reader refused any extra key
+ KINDS = ("path_glob", "token_regex")
+ KEEP = ("GIT_INDEX_FILE", "GIT_DIR", "GIT_WORK_TREE")  # the repository git is committing (t-1983 F1); no other GIT_*
+ RAW = ("--raw", "-z", "--no-renames", "--no-abbrev", "--diff-filter=ACMRT")
+@@ -50,14 +51,17 @@ def bad(why, row=None):
+ def check_row(r, seen):
+     """One table row: its shape, a unique id, a known kind, a compiling pattern (r gets `rx`); else Cannot."""
+     rid = r.get("id") if isinstance(r, dict) else None
+-    if not isinstance(r, dict) or set(r) != KEYS or not all(isinstance(r[k], str) and r[k] for k in KEYS):
+-        bad("a row needs exactly the non-empty text fields id, kind, pattern, what", rid if isinstance(rid, str) else None)
++    if not isinstance(r, dict) or set(r) not in (KEYS, KEYS | {"ref"}) or not all(isinstance(r[k], str) and r[k] for k in r):
++        bad("a row needs the non-empty text fields id, kind, pattern, what (and optionally ref)", rid if isinstance(rid, str) else None)
+     if r["id"] in seen or r["kind"] not in KINDS:
+         bad("duplicate id or kind outside path_glob|token_regex", r["id"])
+     seen.add(r["id"])
++    if "ref" in r and r["kind"] != "token_regex":
++        bad("ref belongs to a token_regex row", r["id"])
+     if r["kind"] == "token_regex":
+         try:
+             r["rx"] = re.compile(r["pattern"])
++            r["rf"] = re.compile(r["ref"]) if "ref" in r else None
+         except re.error as exc:
+             bad("pattern does not compile: %s" % exc, r["id"])
+ 
+@@ -73,8 +77,8 @@ def load_table(root):
+     except (OSError, ValueError) as exc:
+         bad("unreadable or not JSON syntax (a block-style edit is refused, write JSON): %s" % exc)
+     rows = doc.get("rows") if isinstance(doc, dict) else None
+-    if not isinstance(doc, dict) or doc.get("schema") != "secret-patterns/1" or not isinstance(rows, list) or not rows:
+-        bad('not {"schema": "secret-patterns/1", "rows": [non-empty list]}')
++    if not isinstance(doc, dict) or doc.get("schema") != SCHEMA or not isinstance(rows, list) or not rows:
++        bad('not {"schema": "secret-patterns/2", "rows": [non-empty list]}')
+     seen = set()
+     for r in rows:
+         check_row(r, seen)
+@@ -110,6 +114,15 @@ def walk(root, revs):
+     return commits, ents
+ 
+ 
++def is_ref(r, line):
++    """A row with `ref` spares a match whose value (the text after the first : or =, to the line end) is only a variable reference."""
++    m = r["rx"].search(line)
++    if not m or r["rf"] is None:
++        return False
++    cut = re.search("[:=]", m.group(0))
++    return bool(cut) and bool(r["rf"].match(line[m.start() + cut.end():].strip()))
++
++
+ def scan(root, rows, ents):
+     """ents: (label, path, sha). Return finding lines; one per row and file, the value is never in them."""
+     out, seen = [], set()
+@@ -121,7 +134,7 @@ def scan(root, rows, ents):
+             todo = [r for r in rows if r["kind"] == "token_regex"]
+             text = git(root, "cat-file", "blob", sha).decode("utf-8", "replace")
+             for n, line in enumerate(text.split("\n"), 1):
+-                for r in [r for r in todo if r["rx"].search(line)]:
++                for r in [r for r in todo if r["rx"].search(line) and not is_ref(r, line)]:
+                     todo.remove(r)
+                     hits.append((r, n))
+                 if not todo:
+diff --git a/forge/tests/test_hooks.py b/forge/tests/test_hooks.py
+index d8f91237..5bae4bd9 100644
+--- a/forge/tests/test_hooks.py
++++ b/forge/tests/test_hooks.py
+@@ -63,7 +63,7 @@ def tok():
+     return "ZQX" + "K" + "123456789012"
+ 
+ 
+-def table(rows, schema="secret-patterns/1"):
++def table(rows, schema="secret-patterns/2"):
+     return json.dumps({"schema": schema, "rows": rows})
+ 
+ 
+@@ -221,8 +221,9 @@ def _row(**kw):
+ 
+ 
+ @pytest.mark.parametrize("text,rid", [
+-    (None, ""), ("{not json", ""), ("schema: secret-patterns/1\nrows:\n- id: a\n", ""), ("[]", ""),
+-    (table([]), ""), (table(FIX, "other/1"), ""), (table(FIX + [_row(kind="word", id="k")]), "k"),
++    (None, ""), ("{not json", ""), ("schema: secret-patterns/2\nrows:\n- id: a\n", ""), ("[]", ""),
++    (table([]), ""), (table(FIX, "other/1"), ""), (table(FIX, "secret-patterns/1"), ""), (table(FIX + [_row(id="r", ref="(")]), "r"),
++    (table(FIX + [{"id": "g", "kind": "path_glob", "pattern": "a", "what": "w", "ref": "x"}]), "g"), (table(FIX + [_row(kind="word", id="k")]), "k"),
+     (table(FIX + [dict(_row(id="x"), extra="1")]), "x"), (table(FIX + [{"id": "m", "kind": "path_glob"}]), "m"),
+     (table(FIX + [_row(id="b", pattern="(")]), "b"), (table(FIX + [_row()]), "fixture-key")])
+ def test_table_refused(tmp_path, text, rid):
+@@ -253,6 +254,21 @@ def test_table_real_seed_rows():
+         ss.git = old
+ 
+ 
++# expected from: L-449PGG (the header, bearer and JWT rules moved from secret_rows.go to the table; the Go side proves the same
++# samples in secret_rows_test.go TestRedact, rows "authorization", "bearer", "JWT overlap", "ref header")
++def test_secret_moved_rules_python():
++    rows, v = ss.load_table(ROOT), "z" * 20
++    head = "Author" + "ization"
++    hit = ["%s: Basic %s" % (head, v), "Cookie" + ": a=1; b=" + v, "saw Bear" + "er " + v, "ey" + "J" + "a" * 12 + ".ey" + "J" + "b" * 12 + "." + v]
++    spared = ["%s: Bearer ${TOKEN}" % head, "%s: $TOKEN" % head, "%s: only admins may delete users" % head, "Cookie" + ": consent banner shows twice"]
++    for text, n in [(t, 1) for t in hit] + [(t, 0) for t in spared]:
++        ss.git, old = (lambda *a, t=text: t.encode()), ss.git
++        try:
++            assert len(ss.scan(ROOT, rows, [("x", "f.txt", "sha" + text)])) == n, text
++        finally:
++            ss.git = old
++
++
+ # expected from: the brief's section 3 Pre-push steps and Owner-word edges (fixed order, first refusal stops, ci.py exit
+ # 0 passes, anything else refuses); B8 part4b-2:15, 21 (remote.json, other remote, measure_cleared, W-id refused: F237)
+ def steps(tmp_path, monkeypatch, remote, url="o", ents=(), msg="m", ref="refs/heads/main", ci=0, blob="clean", walk=None, reg=None):
+-- 
+2.43.0
+
+
+From 7b621f489935fd912b0bedcbfb6e5fdb61811a28 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 14:13:43 +0000
+Subject: [PATCH 2/4] t-10490LOQ: walk_test bad secret table mutates
+ secret-patterns/2
+
+tier: builder
+axes: not a mechanism (test literal only)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RoMLu29mPKpzHLLD4zgJD9
+---
+ factory/tools/rows/walk_test.go | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/factory/tools/rows/walk_test.go b/factory/tools/rows/walk_test.go
+index 3a25feb9..50318776 100644
+--- a/factory/tools/rows/walk_test.go
++++ b/factory/tools/rows/walk_test.go
+@@ -105,7 +105,7 @@ var walkCases = []walkCase{
+ 	{name: "blank pending card", file: "knowledge-keys", old: `"ask":"C4-3"`, replacement: `"ask":" "`, want: "knowledge-keys.yaml"},
+ 	{name: "unknown key reader", file: "knowledge-keys", old: `"readers":["journal"]`, replacement: `"readers":["future"]`, want: "unknown reader"},
+ 	{name: "bad knowledge", file: "knowledge-keys", old: `"version":1`, replacement: `"version":0`, want: "knowledge-keys.yaml"},
+-	{name: "bad secret table", file: "secret-patterns", old: `"secret-patterns/1"`, replacement: `"secret-patterns/0"`, want: "secret-patterns.yaml"},
++	{name: "bad secret table", file: "secret-patterns", old: `"secret-patterns/2"`, replacement: `"secret-patterns/0"`, want: "secret-patterns.yaml"},
+ 	{name: "required table gone", file: "secret-patterns", old: "", want: "secret-patterns.yaml (C4-11): expected a regular table", refused: true},
+ 	{name: "no usable page", want: "report: due rule X1 has no usable craft page", do: func(t *testing.T, r string) {
+ 		edit(t, filepath.Join(r, "craft", "report.md"), "", "")
+-- 
+2.43.0
+
+
+From 459c93cacab1e0f4a3f9828eaf91e8d944e0968d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 14:24:40 +0000
+Subject: [PATCH 3/4] t-10490LOQ round 3: secret table, one home for reference
+ forms, readers agree (AR-15, L-449PGG)
+
+F1 refHeader removed; varRef is checked to sit inside the table's auth-header ref (TestRefFormsInTable).
+F2 Go Load refuses ref on a path_glob row, an empty ref, a ref beside a secret group, as Python does.
+F3 Python compiles pattern and ref with re.ASCII (RE2 meaning of \s and \b).
+F4 message says "pattern or ref does not compile"; the schema name comes from SCHEMA.
+F5 doc placeholders (<token>, {token}, session=<value>) are spared by the table ref; a real-looking token is still caught.
+F7 comment keeps the reason, drops the counts.
+
+tier: builder
+axes: not a mechanism change beyond one data row and its two readers (rows tested both sides)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RoMLu29mPKpzHLLD4zgJD9
+---
+ factory/data/secret-patterns.yaml             |  2 +-
+ factory/tools/secret_rows/secret_rows.go      | 30 +++++++++----------
+ factory/tools/secret_rows/secret_rows_test.go | 27 +++++++++++++++++
+ forge/hooks/secret_scan.py                    | 12 ++++----
+ forge/tests/test_hooks.py                     |  7 +++--
+ 5 files changed, 55 insertions(+), 23 deletions(-)
+
+diff --git a/factory/data/secret-patterns.yaml b/factory/data/secret-patterns.yaml
+index 89afbc9e..bf6d14a1 100644
+--- a/factory/data/secret-patterns.yaml
++++ b/factory/data/secret-patterns.yaml
+@@ -16,5 +16,5 @@
+   {"id": "anthropic-key", "kind": "token_regex", "pattern": "sk-ant-[A-Za-z0-9_-]{20,}", "what": "Anthropic API key prefix"},
+   {"id": "slack-token", "kind": "token_regex", "pattern": "xox[abprs]-[A-Za-z0-9-]{10,}", "what": "Slack token prefix"},
+   {"id": "bearer-token", "kind": "token_regex", "pattern": "(?i)\\bbearer[\\t ]+[A-Za-z0-9._~+/=-]{20,}", "what": "a Bearer scheme word and a 20+ char token (moved from secret_rows.go, L-449PGG)"},
+-  {"id": "auth-header", "kind": "token_regex", "pattern": "(?im)^[\\t ]*(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token)[\\t ]*[:=][\\t ]*(?:(?:[a-z][a-z0-9._-]*[\\t ]+)?[^\\s=][^\\s]*[\\t ]*\\r?$|(?:[a-z][a-z0-9._-]*[\\t ]+)?[^\\s=;,]+=[^\\r\\n]*)", "ref": "^(?:[A-Za-z][A-Za-z0-9._-]*[\\t ]+)?[\\\"']?(?:\\$\\{[A-Za-z_][A-Za-z0-9_]*\\}|\\$[A-Za-z_][A-Za-z0-9_]*|%[A-Za-z_][A-Za-z0-9_]*%|(?:os\\.)?environ\\[[^\\]\\r\\n]+\\]|(?:os\\.)?getenv\\([^)\\r\\n]*\\))[\\\"']?[\\t ;,)]*$", "what": "a credential header line (authorization, cookie, x-api-key...) with a shaped value; a value that is only a variable reference is spared by `ref` (moved from secret_rows.go, L-449PGG)"}
++  {"id": "auth-header", "kind": "token_regex", "pattern": "(?im)^[\\t ]*(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token)[\\t ]*[:=][\\t ]*(?:(?:[a-z][a-z0-9._-]*[\\t ]+)?[^\\s=][^\\s]*[\\t ]*\\r?$|(?:[a-z][a-z0-9._-]*[\\t ]+)?[^\\s=;,]+=[^\\r\\n]*)", "ref": "^(?:[A-Za-z][A-Za-z0-9._-]*(?:[\\t ]+|=))?[\\\"']?(?:(?:\\$\\{[A-Za-z_][A-Za-z0-9_]*\\}|\\$[A-Za-z_][A-Za-z0-9_]*|%[A-Za-z_][A-Za-z0-9_]*%|(?:os\\.)?environ\\[[^\\]\\r\\n]+\\]|(?:os\\.)?getenv\\([^)\\r\\n]*\\))|<[A-Za-z_][A-Za-z0-9_ -]*>|\\{[A-Za-z_][A-Za-z0-9_-]*\\})[\\\"']?[\\t ;,)]*$", "what": "a credential header line (authorization, cookie, x-api-key...) with a shaped value; a value that is only a variable reference or a doc placeholder (<token>, {token}) is spared by `ref` (moved from secret_rows.go, L-449PGG)"}
+ ]}
+diff --git a/factory/tools/secret_rows/secret_rows.go b/factory/tools/secret_rows/secret_rows.go
+index 02ef02a9..74bfe4fe 100644
+--- a/factory/tools/secret_rows/secret_rows.go
++++ b/factory/tools/secret_rows/secret_rows.go
+@@ -31,17 +31,15 @@ type rule struct {
+ }
+ 
+ // A reference names where a value lives and holds no value: $X, ${X}, %X%, os.environ[...], getenv(...).
++// The table's auth-header `ref` holds this same text as its core (AR-15, L-449PGG): TestRefFormsInTable fails
++// when the two copies drift.
+ const varRef = `(?:\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*|%[A-Za-z_][A-Za-z0-9_]*%|(?:os\.)?environ\[[^\]\r\n]+\]|(?:os\.)?getenv\([^)\r\n]*\))`
+ 
+-var (
+-	refValue  = regexp.MustCompile(`^["']?` + varRef + `["']?[\t ;,)]*$`)
+-	refHeader = regexp.MustCompile(`^(?:[A-Za-z][A-Za-z0-9._-]*[\t ]+)?["']?` + varRef + `["']?[\t ;,)]*$`)
+-)
++var refValue = regexp.MustCompile(`^["']?` + varRef + `["']?[\t ;,)]*$`)
+ 
+ // These cover the C4-10 extensions the table does not hold. The header, bearer and JWT rules moved to the
+-// table (L-449PGG); these five stay in code because each hit history in t-10490LOQ's measurement over
+-// git log -p --all (private-key block 1, JSON pair 55, name=value 176, URL credentials 52, vendor tokens 12
+-// commit-file hits, in prose and fixtures): as table rows the forge scanner would red that history.
++// table (L-449PGG); these five stay in code because, as table rows, the forge scanner would red prose and
++// fixtures of the repository history that mention them (t-10490LOQ measured it over git log -p --all).
+ var extensions = []rule{
+ 	{regexp.MustCompile(`(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY[A-Z ]*-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY[A-Z ]*-----|\z)`), 0, nil},
+ 	{regexp.MustCompile(`(?i)"[^"\\]*(?:` + secretNames + `|` + headerNames + `)"\s*:\s*"((?:\\.|[^"\\])*)"`), 1, refValue},
+@@ -62,8 +60,8 @@ type tableRow struct {
+ 	Kind    string `json:"kind"`
+ 	Pattern string `json:"pattern"`
+ 	What    string `json:"what"`
+-	// Ref, when set, spares a match whose value is only a variable reference (secret-patterns/2).
+-	Ref string `json:"ref"`
++	// Ref, when present, spares a match whose value is only a reference or a placeholder (secret-patterns/2).
++	Ref *string `json:"ref"`
+ }
+ 
+ type decodeLimits struct {
+@@ -142,17 +140,19 @@ func compileRows(rows []tableRow) ([]rule, error) {
+ }
+ 
+ func compileRow(row tableRow) (rule, bool) {
+-	var err error
+ 	switch row.Kind {
+ 	case "path_glob":
+-		_, err = path.Match(row.Pattern, "")
+-		return rule{}, row.Pattern != "" && err == nil
++		_, err := path.Match(row.Pattern, "")
++		return rule{}, row.Pattern != "" && err == nil && row.Ref == nil
+ 	case "token_regex", "block_regex":
+ 		compiled := textRule(row.Pattern)
+-		if row.Ref != "" {
+-			compiled.ref, err = regexp.Compile(row.Ref)
++		if row.Ref == nil {
++			return compiled, compiled.pattern != nil
+ 		}
+-		return compiled, compiled.pattern != nil && err == nil
++		// Python refuses an empty ref and a ref beside a `secret` group (its meaning of the value differs): one answer.
++		var err error
++		compiled.ref, err = regexp.Compile(*row.Ref)
++		return compiled, compiled.pattern != nil && err == nil && *row.Ref != "" && compiled.group == 0
+ 	default:
+ 		return rule{}, false
+ 	}
+diff --git a/factory/tools/secret_rows/secret_rows_test.go b/factory/tools/secret_rows/secret_rows_test.go
+index 8eec1ecf..a5422dea 100644
+--- a/factory/tools/secret_rows/secret_rows_test.go
++++ b/factory/tools/secret_rows/secret_rows_test.go
+@@ -73,6 +73,11 @@ func TestRedact(t *testing.T) {
+ 		{"ref getenv", `api_` + `key = os.getenv("API_KEY")`, `api_` + `key = os.getenv("API_KEY")`},
+ 		{"ref JSON", `{"pass` + `word":"${DB_PASSWORD}"}`, `{"pass` + `word":"${DB_PASSWORD}"}`},
+ 		{"ref header", "Author" + "ization: Bearer ${TOKEN}", "Author" + "ization: Bearer ${TOKEN}"},
++		// expected from: the old forge scanner passed doc placeholders (t-10490LOQ F5); a real-looking token after one is still masked.
++		{"ref placeholder angle", "Author" + "ization: Bearer <token>", "Author" + "ization: Bearer <token>"},
++		{"ref placeholder brace", "Author" + "ization: Bearer {token}", "Author" + "ization: Bearer {token}"},
++		{"ref placeholder cookie", "Cookie" + ": session=<value>", "Cookie" + ": session=<value>"},
++		{"placeholder then value", "Author" + "ization: Bearer <token>" + value, marker},
+ 		{"ref plus value", "pass" + "word: ${A}" + value, marker},
+ 		{"ref then more", "api_" + "key = $HOME" + value + " x", marker + " x"},
+ 		{"prose authorization", "Author" + "ization: only admins may delete users", "Author" + "ization: only admins may delete users"},
+@@ -109,6 +114,10 @@ func TestLoad(t *testing.T) {
+ 		{"malformed", private, "invalid table"},
+ 		{"unsupported schema", strings.Replace(valid, "/2", "/1", 1), "invalid table"},
+ 		{"invalid ref", strings.Replace(valid, `"id":"key"`, `"id":"key","ref":"["`, 1), "row 1"},
++		// expected from: forge/hooks/secret_scan.py check_row, which refuses each of these three (t-10490LOQ F2): one answer.
++		{"ref on a path glob", strings.Replace(strings.Replace(valid, "token_regex", "path_glob", 1), `"id":"key"`, `"id":"key","ref":"x"`, 1), "row 1"},
++		{"empty ref", strings.Replace(valid, `"id":"key"`, `"id":"key","ref":""`, 1), "row 1"},
++		{"ref beside a secret group", strings.Replace(strings.Replace(valid, "matchthis", "(?P<secret>matchthis)", 1), `"id":"key"`, `"id":"key","ref":"x"`, 1), "row 1"},
+ 		{"empty", `{"schema":"secret-patterns/2","rows":[]}`, "invalid table"},
+ 		{"unknown kind", strings.Replace(valid, "token_regex", private, 1), "row 1"},
+ 		{"empty match", strings.Replace(valid, "matchthis", "z*", 1), "row 1"},
+@@ -153,6 +162,24 @@ func TestLoad(t *testing.T) {
+ 	}
+ }
+ 
++// The code rules' varRef and the table's auth-header ref are two copies of one form list (AR-15); they must not drift.
++func TestRefFormsInTable(t *testing.T) {
++	raw, err := os.ReadFile("../../data/secret-patterns.yaml")
++	if err != nil {
++		t.Fatal(err)
++	}
++	var doc table
++	if err := json.Unmarshal(raw, &doc); err != nil {
++		t.Fatal(err)
++	}
++	for _, row := range doc.Rows {
++		if row.ID == "auth-header" && row.Ref != nil && strings.Contains(*row.Ref, varRef) {
++			return
++		}
++	}
++	t.Fatal("the table's auth-header ref does not hold varRef")
++}
++
+ func TestJSONOutput(t *testing.T) {
+ 	pkg, err := filepath.Abs("../..")
+ 	if err != nil {
+diff --git a/forge/hooks/secret_scan.py b/forge/hooks/secret_scan.py
+index 2d4b75a7..f8dc5799 100644
+--- a/forge/hooks/secret_scan.py
++++ b/forge/hooks/secret_scan.py
+@@ -59,11 +59,13 @@ def check_row(r, seen):
+     if "ref" in r and r["kind"] != "token_regex":
+         bad("ref belongs to a token_regex row", r["id"])
+     if r["kind"] == "token_regex":
+-        try:
+-            r["rx"] = re.compile(r["pattern"])
+-            r["rf"] = re.compile(r["ref"]) if "ref" in r else None
++        try:  # re.ASCII: \s and \b mean what they mean in the Go reader's RE2 (t-10490LOQ F3); (?i) stays as it was
++            r["rx"] = re.compile(r["pattern"], re.ASCII)
++            r["rf"] = re.compile(r["ref"], re.ASCII) if "ref" in r else None
+         except re.error as exc:
+-            bad("pattern does not compile: %s" % exc, r["id"])
++            bad("pattern or ref does not compile: %s" % exc, r["id"])
++        if r["rf"] is not None and "secret" in r["rx"].groupindex:  # the Go reader refuses it too: one meaning of the value
++            bad("ref beside a `secret` group", r["id"])
+ 
+ 
+ def load_table(root):
+@@ -78,7 +80,7 @@ def load_table(root):
+         bad("unreadable or not JSON syntax (a block-style edit is refused, write JSON): %s" % exc)
+     rows = doc.get("rows") if isinstance(doc, dict) else None
+     if not isinstance(doc, dict) or doc.get("schema") != SCHEMA or not isinstance(rows, list) or not rows:
+-        bad('not {"schema": "secret-patterns/2", "rows": [non-empty list]}')
++        bad('not {"schema": "%s", "rows": [non-empty list]}' % SCHEMA)
+     seen = set()
+     for r in rows:
+         check_row(r, seen)
+diff --git a/forge/tests/test_hooks.py b/forge/tests/test_hooks.py
+index 5bae4bd9..ae923119 100644
+--- a/forge/tests/test_hooks.py
++++ b/forge/tests/test_hooks.py
+@@ -223,7 +223,8 @@ def _row(**kw):
+ @pytest.mark.parametrize("text,rid", [
+     (None, ""), ("{not json", ""), ("schema: secret-patterns/2\nrows:\n- id: a\n", ""), ("[]", ""),
+     (table([]), ""), (table(FIX, "other/1"), ""), (table(FIX, "secret-patterns/1"), ""), (table(FIX + [_row(id="r", ref="(")]), "r"),
+-    (table(FIX + [{"id": "g", "kind": "path_glob", "pattern": "a", "what": "w", "ref": "x"}]), "g"), (table(FIX + [_row(kind="word", id="k")]), "k"),
++    (table(FIX + [{"id": "g", "kind": "path_glob", "pattern": "a", "what": "w", "ref": "x"}]), "g"),
++    (table(FIX + [_row(id="e", ref="")]), "e"), (table(FIX + [_row(id="s", pattern="(?P<secret>a)", ref="x")]), "s"),(table(FIX + [_row(kind="word", id="k")]), "k"),
+     (table(FIX + [dict(_row(id="x"), extra="1")]), "x"), (table(FIX + [{"id": "m", "kind": "path_glob"}]), "m"),
+     (table(FIX + [_row(id="b", pattern="(")]), "b"), (table(FIX + [_row()]), "fixture-key")])
+ def test_table_refused(tmp_path, text, rid):
+@@ -260,7 +261,9 @@ def test_secret_moved_rules_python():
+     rows, v = ss.load_table(ROOT), "z" * 20
+     head = "Author" + "ization"
+     hit = ["%s: Basic %s" % (head, v), "Cookie" + ": a=1; b=" + v, "saw Bear" + "er " + v, "ey" + "J" + "a" * 12 + ".ey" + "J" + "b" * 12 + "." + v]
+-    spared = ["%s: Bearer ${TOKEN}" % head, "%s: $TOKEN" % head, "%s: only admins may delete users" % head, "Cookie" + ": consent banner shows twice"]
++    # F5: doc placeholders the old scanner passed; F3: \s and \b are ASCII as in RE2 (a no-break space does not split a header value)
++    hit += ["%s: Basic %s\u00a0%s" % (head, "z" * 10, "z" * 10), "\u00e9bearer " + v, "%s: Bearer <token>%s" % (head, v)]
++    spared = ["%s: Bearer <token>" % head, "%s: Bearer {token}" % head, "Cookie" + ": session=<value>", "%s: Bearer ${TOKEN}" % head, "%s: $TOKEN" % head, "%s: only admins may delete users" % head, "Cookie" + ": consent banner shows twice"]
+     for text, n in [(t, 1) for t in hit] + [(t, 0) for t in spared]:
+         ss.git, old = (lambda *a, t=text: t.encode()), ss.git
+         try:
+-- 
+2.43.0
+
+
+From 32f69906e3ae7fc41b1e706b4e60440ef0894765 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 14:38:46 +0000
+Subject: [PATCH 4/4] t-10490LOQ round 4: secret table, both readers give one
+ answer on the re-review's shapes (AR-15, L-449PGG)
+
+F2 Go Load refuses "ref": null (Ref is decoded raw, so null is present and refused as an empty ref) and any block_regex row (F12), so a ref on block_regex too.
+F8 the auth-header ref spares a placeholder only as a word of letters, _, - and space inside <...> or {...}; a token with a digit in brackets is caught in both readers.
+F9 Go Load refuses an empty, null or absent `what`, beside the empty id check.
+F10 the table writes [\t\n\f\r ] where RE2 means its \s, so VT means the same to both readers; the secret_scan.py comment names the (?i) residual (RE2 folds U+212A and U+017F, Python with re.ASCII does not) as narrower in Python.
+F11 TestRefFormsInTable reads the table through readTable and the row's one ref reader.
+F12 Python refuses a repeated key, a top-level key outside schema/rows/decode and a decode outside the Go bounds, as Go does; block_regex (part3b OB-2) is refused by both until the Python reader scans it; a pattern that matches the empty string is refused by Python as by Go (same class).
+F13 Python is_ref trims only what Go strings.TrimSpace trims (0x1c-0x1f kept), measured over every code point.
+
+project differs: n/a -- package-internal (the package's own secret table and its reader)
+free agent: not worse -- a free agent has no redactor; the table spares fewer bracketed tokens than round 3
+axis 1: covered -- red-before rows: secret_rows_test.go TestLoad (null ref, ref on a block regex, block regex, null what), TestRedact (token in angles, token in braces); test_hooks.py test_table_refused (empty match, extra key, decode, repeated key), test_secret_moved_rules_python (angle, brace, VT, 0x1f)
+tier: builder
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RoMLu29mPKpzHLLD4zgJD9
+---
+ factory/data/secret-patterns.yaml             |  4 +-
+ factory/tools/secret_rows/secret_rows.go      | 28 ++++++++++----
+ factory/tools/secret_rows/secret_rows_test.go | 21 ++++++----
+ forge/hooks/secret_scan.py                    | 38 +++++++++++++++----
+ forge/tests/test_hooks.py                     | 15 +++++++-
+ 5 files changed, 79 insertions(+), 27 deletions(-)
+
+diff --git a/factory/data/secret-patterns.yaml b/factory/data/secret-patterns.yaml
+index bf6d14a1..28035885 100644
+--- a/factory/data/secret-patterns.yaml
++++ b/factory/data/secret-patterns.yaml
+@@ -7,7 +7,7 @@
+   {"id": "pem-file", "kind": "path_glob", "pattern": "*.pem", "what": "frozen package guard_secrets.py default: PEM file"},
+   {"id": "ssh-key-file", "kind": "path_glob", "pattern": "id_rsa*", "what": "frozen package guard_secrets.py default: ssh private key file"},
+   {"id": "private-key-header", "kind": "token_regex", "pattern": "-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----", "what": "frozen package guard_secrets.py default: private key header"},
+-  {"id": "key-assignment", "kind": "token_regex", "pattern": "(?i)(api[_-]?key|secret[_-]?key|access[_-]?token|password)\\s*[=:]\\s*['\"][A-Za-z0-9+/_\\-]{16,}['\"]", "what": "frozen package guard_secrets.py default: key or token assignment of a long literal"},
++  {"id": "key-assignment", "kind": "token_regex", "pattern": "(?i)(api[_-]?key|secret[_-]?key|access[_-]?token|password)[\\t\\n\\f\\r ]*[=:][\\t\\n\\f\\r ]*['\"][A-Za-z0-9+/_\\-]{16,}['\"]", "what": "frozen package guard_secrets.py default: key or token assignment of a long literal"},
+   {"id": "aws-secret-name", "kind": "token_regex", "pattern": "(?i)aws_secret_access_ke[y]", "what": "frozen package guard_secrets.py default: AWS secret key variable name"},
+   {"id": "jwt", "kind": "token_regex", "pattern": "eyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]*", "what": "frozen package guard_secrets.py default: JSON web token (the third part is part of the match, so the mask covers the signature)"},
+   {"id": "aws-key-id", "kind": "token_regex", "pattern": "AKIA[0-9A-Z]{16}", "what": "AWS access key id prefix"},
+@@ -16,5 +16,5 @@
+   {"id": "anthropic-key", "kind": "token_regex", "pattern": "sk-ant-[A-Za-z0-9_-]{20,}", "what": "Anthropic API key prefix"},
+   {"id": "slack-token", "kind": "token_regex", "pattern": "xox[abprs]-[A-Za-z0-9-]{10,}", "what": "Slack token prefix"},
+   {"id": "bearer-token", "kind": "token_regex", "pattern": "(?i)\\bbearer[\\t ]+[A-Za-z0-9._~+/=-]{20,}", "what": "a Bearer scheme word and a 20+ char token (moved from secret_rows.go, L-449PGG)"},
+-  {"id": "auth-header", "kind": "token_regex", "pattern": "(?im)^[\\t ]*(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token)[\\t ]*[:=][\\t ]*(?:(?:[a-z][a-z0-9._-]*[\\t ]+)?[^\\s=][^\\s]*[\\t ]*\\r?$|(?:[a-z][a-z0-9._-]*[\\t ]+)?[^\\s=;,]+=[^\\r\\n]*)", "ref": "^(?:[A-Za-z][A-Za-z0-9._-]*(?:[\\t ]+|=))?[\\\"']?(?:(?:\\$\\{[A-Za-z_][A-Za-z0-9_]*\\}|\\$[A-Za-z_][A-Za-z0-9_]*|%[A-Za-z_][A-Za-z0-9_]*%|(?:os\\.)?environ\\[[^\\]\\r\\n]+\\]|(?:os\\.)?getenv\\([^)\\r\\n]*\\))|<[A-Za-z_][A-Za-z0-9_ -]*>|\\{[A-Za-z_][A-Za-z0-9_-]*\\})[\\\"']?[\\t ;,)]*$", "what": "a credential header line (authorization, cookie, x-api-key...) with a shaped value; a value that is only a variable reference or a doc placeholder (<token>, {token}) is spared by `ref` (moved from secret_rows.go, L-449PGG)"}
++  {"id": "auth-header", "kind": "token_regex", "pattern": "(?im)^[\\t ]*(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token)[\\t ]*[:=][\\t ]*(?:(?:[a-z][a-z0-9._-]*[\\t ]+)?[^\\t\\n\\f\\r =][^\\t\\n\\f\\r ]*[\\t ]*\\r?$|(?:[a-z][a-z0-9._-]*[\\t ]+)?[^\\t\\n\\f\\r =;,]+=[^\\r\\n]*)", "ref": "^(?:[A-Za-z][A-Za-z0-9._-]*(?:[\\t ]+|=))?[\\\"']?(?:(?:\\$\\{[A-Za-z_][A-Za-z0-9_]*\\}|\\$[A-Za-z_][A-Za-z0-9_]*|%[A-Za-z_][A-Za-z0-9_]*%|(?:os\\.)?environ\\[[^\\]\\r\\n]+\\]|(?:os\\.)?getenv\\([^)\\r\\n]*\\))|<[A-Za-z_][A-Za-z_ -]*>|\\{[A-Za-z_][A-Za-z_ -]*\\})[\\\"']?[\\t ;,)]*$", "what": "a credential header line (authorization, cookie, x-api-key...) with a shaped value; a value that is only a variable reference or a doc placeholder word with no digit (<token>, {token}) is spared by `ref` (moved from secret_rows.go, L-449PGG)"}
+ ]}
+diff --git a/factory/tools/secret_rows/secret_rows.go b/factory/tools/secret_rows/secret_rows.go
+index 74bfe4fe..b3274adc 100644
+--- a/factory/tools/secret_rows/secret_rows.go
++++ b/factory/tools/secret_rows/secret_rows.go
+@@ -4,6 +4,7 @@
+ package secretrows
+ 
+ import (
++	"encoding/json"
+ 	"errors"
+ 	"fmt"
+ 	"io/fs"
+@@ -54,14 +55,22 @@ type table struct {
+ 	Decode *decodeLimits `json:"decode"`
+ }
+ 
+-// What is the row's note for a person; no reader uses it.
++// What is the row's note for a person: no redaction reads it, but an empty one is refused as the Python reader refuses it.
+ type tableRow struct {
+ 	ID      string `json:"id"`
+ 	Kind    string `json:"kind"`
+ 	Pattern string `json:"pattern"`
+ 	What    string `json:"what"`
+-	// Ref, when present, spares a match whose value is only a reference or a placeholder (secret-patterns/2).
+-	Ref *string `json:"ref"`
++	// Ref, when present, spares a match whose value is only a reference or a placeholder (secret-patterns/2). It stays
++	// raw so that `"ref": null` is present, not absent: a *string read null as no ref, Python refuses it (t-10490LOQ F2).
++	Ref json.RawMessage `json:"ref"`
++}
++
++// ref is the row's ref text; JSON null decodes to "" and is refused as the empty ref is.
++func (row tableRow) ref() (string, error) {
++	var text string
++	err := json.Unmarshal(row.Ref, &text)
++	return text, err
+ }
+ 
+ type decodeLimits struct {
+@@ -128,7 +137,7 @@ func compileRows(rows []tableRow) ([]rule, error) {
+ 	seen := make(map[string]bool)
+ 	for i, row := range rows {
+ 		compiled, valid := compileRow(row)
+-		if !valid || row.ID == "" || seen[row.ID] {
++		if !valid || row.ID == "" || row.What == "" || seen[row.ID] {
+ 			return nil, fmt.Errorf("secret-patterns.yaml: invalid row %d; restore the installed package", i+1)
+ 		}
+ 		seen[row.ID] = true
+@@ -144,15 +153,18 @@ func compileRow(row tableRow) (rule, bool) {
+ 	case "path_glob":
+ 		_, err := path.Match(row.Pattern, "")
+ 		return rule{}, row.Pattern != "" && err == nil && row.Ref == nil
+-	case "token_regex", "block_regex":
++	// block_regex (part3b OB-2) is refused until the Python reader scans it too: one answer (t-10490LOQ F12).
++	case "token_regex":
+ 		compiled := textRule(row.Pattern)
+ 		if row.Ref == nil {
+ 			return compiled, compiled.pattern != nil
+ 		}
+ 		// Python refuses an empty ref and a ref beside a `secret` group (its meaning of the value differs): one answer.
+-		var err error
+-		compiled.ref, err = regexp.Compile(*row.Ref)
+-		return compiled, compiled.pattern != nil && err == nil && *row.Ref != "" && compiled.group == 0
++		ref, err := row.ref()
++		if err == nil {
++			compiled.ref, err = regexp.Compile(ref)
++		}
++		return compiled, compiled.pattern != nil && err == nil && ref != "" && compiled.group == 0
+ 	default:
+ 		return rule{}, false
+ 	}
+diff --git a/factory/tools/secret_rows/secret_rows_test.go b/factory/tools/secret_rows/secret_rows_test.go
+index a5422dea..fc3bfb0a 100644
+--- a/factory/tools/secret_rows/secret_rows_test.go
++++ b/factory/tools/secret_rows/secret_rows_test.go
+@@ -78,6 +78,9 @@ func TestRedact(t *testing.T) {
+ 		{"ref placeholder brace", "Author" + "ization: Bearer {token}", "Author" + "ization: Bearer {token}"},
+ 		{"ref placeholder cookie", "Cookie" + ": session=<value>", "Cookie" + ": session=<value>"},
+ 		{"placeholder then value", "Author" + "ization: Bearer <token>" + value, marker},
++		// expected from: the F8 verdict, a placeholder is a word without a digit; a token in brackets is masked.
++		{"token in angles", "Author" + "ization: Bearer <" + strings.Repeat("a1b2", 6) + ">", marker},
++		{"token in braces", "Author" + "ization: Bearer {" + strings.Repeat("a1b2", 6) + "}", marker},
+ 		{"ref plus value", "pass" + "word: ${A}" + value, marker},
+ 		{"ref then more", "api_" + "key = $HOME" + value + " x", marker + " x"},
+ 		{"prose authorization", "Author" + "ization: only admins may delete users", "Author" + "ization: only admins may delete users"},
+@@ -107,7 +110,7 @@ func TestLoad(t *testing.T) {
+ 	}
+ 	file := filepath.Join(data, "secret-patterns.yaml")
+ 	private := "private-" + strings.Repeat("z", 24)
+-	valid := `{"schema":"secret-patterns/2","rows":[{"id":"key","kind":"token_regex","pattern":"matchthis"}]}`
++	valid := `{"schema":"secret-patterns/2","rows":[{"id":"key","kind":"token_regex","pattern":"matchthis","what":"w"}]}`
+ 	for _, tc := range []struct{ name, content, errword string }{
+ 		{"missing", "", "cannot read"},
+ 		{"valid", valid, ""},
+@@ -118,6 +121,12 @@ func TestLoad(t *testing.T) {
+ 		{"ref on a path glob", strings.Replace(strings.Replace(valid, "token_regex", "path_glob", 1), `"id":"key"`, `"id":"key","ref":"x"`, 1), "row 1"},
+ 		{"empty ref", strings.Replace(valid, `"id":"key"`, `"id":"key","ref":""`, 1), "row 1"},
+ 		{"ref beside a secret group", strings.Replace(strings.Replace(valid, "matchthis", "(?P<secret>matchthis)", 1), `"id":"key"`, `"id":"key","ref":"x"`, 1), "row 1"},
++		// expected from: secret_scan.py check_row and load_table refuse these too (t-10490LOQ F2, F9, F12): one answer.
++		{"null ref", strings.Replace(valid, `"id":"key"`, `"id":"key","ref":null`, 1), "row 1"},
++		{"ref on a block regex", strings.Replace(strings.Replace(valid, "token_regex", "block_regex", 1), `"id":"key"`, `"id":"key","ref":"x"`, 1), "row 1"},
++		{"block regex", strings.Replace(valid, "token_regex", "block_regex", 1), "row 1"},
++		{"null what", strings.Replace(valid, `"w"`, `null`, 1), "row 1"},
++		{"top-level extra key", valid[:len(valid)-1] + `,"extra":1}`, "invalid table"},
+ 		{"empty", `{"schema":"secret-patterns/2","rows":[]}`, "invalid table"},
+ 		{"unknown kind", strings.Replace(valid, "token_regex", private, 1), "row 1"},
+ 		{"empty match", strings.Replace(valid, "matchthis", "z*", 1), "row 1"},
+@@ -164,16 +173,12 @@ func TestLoad(t *testing.T) {
+ 
+ // The code rules' varRef and the table's auth-header ref are two copies of one form list (AR-15); they must not drift.
+ func TestRefFormsInTable(t *testing.T) {
+-	raw, err := os.ReadFile("../../data/secret-patterns.yaml")
++	value, err := readTable("../..")
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+-	var doc table
+-	if err := json.Unmarshal(raw, &doc); err != nil {
+-		t.Fatal(err)
+-	}
+-	for _, row := range doc.Rows {
+-		if row.ID == "auth-header" && row.Ref != nil && strings.Contains(*row.Ref, varRef) {
++	for _, row := range value.Rows {
++		if ref, err := row.ref(); row.ID == "auth-header" && err == nil && strings.Contains(ref, varRef) {
+ 			return
+ 		}
+ 	}
+diff --git a/forge/hooks/secret_scan.py b/forge/hooks/secret_scan.py
+index f8dc5799..c1bf7eae 100644
+--- a/forge/hooks/secret_scan.py
++++ b/forge/hooks/secret_scan.py
+@@ -21,7 +21,10 @@ TABLE = "factory/data/secret-patterns.yaml"
+ DOOR = "restore secret-patterns.yaml (C1-5)"
+ KEYS = {"id", "kind", "pattern", "what"}
+ SCHEMA = "secret-patterns/2"  # /2 adds the optional row field `ref` (L-449PGG); the /1 reader refused any extra key
+-KINDS = ("path_glob", "token_regex")
++KINDS = ("path_glob", "token_regex")  # block_regex (part3b OB-2) joins both readers at once; the Go reader refuses it too
++LIMITS = {"percent_rounds": 3, "unescape_rounds": 8}  # the Go reader's decode bounds (secret_rows.go LoadWithPatterns)
++# What Go's strings.TrimSpace trims: Python's str.strip() less \x1c-\x1f, measured over every code point (t-10490LOQ F13)
++GO_SPACE = "".join(chr(c) for c in range(0x3001) if chr(c).isspace() and not 0x1c <= c <= 0x1f)
+ KEEP = ("GIT_INDEX_FILE", "GIT_DIR", "GIT_WORK_TREE")  # the repository git is committing (t-1983 F1); no other GIT_*
+ RAW = ("--raw", "-z", "--no-renames", "--no-abbrev", "--diff-filter=ACMRT")
+ 
+@@ -59,13 +62,30 @@ def check_row(r, seen):
+     if "ref" in r and r["kind"] != "token_regex":
+         bad("ref belongs to a token_regex row", r["id"])
+     if r["kind"] == "token_regex":
+-        try:  # re.ASCII: \s and \b mean what they mean in the Go reader's RE2 (t-10490LOQ F3); (?i) stays as it was
++        # re.ASCII: \b is RE2's ASCII \b, and the table writes RE2's \s as [\t\n\f\r ] (Python's ASCII \s adds \v) (t-10490LOQ
++        # F3, F10). Residual, narrower in Python: RE2's (?i) folds U+212A to k and U+017F to s, re.ASCII does not.
++        try:
+             r["rx"] = re.compile(r["pattern"], re.ASCII)
+             r["rf"] = re.compile(r["ref"], re.ASCII) if "ref" in r else None
+         except re.error as exc:
+             bad("pattern or ref does not compile: %s" % exc, r["id"])
+-        if r["rf"] is not None and "secret" in r["rx"].groupindex:  # the Go reader refuses it too: one meaning of the value
+-            bad("ref beside a `secret` group", r["id"])
++        if r["rx"].search("") or r["rf"] is not None and "secret" in r["rx"].groupindex:  # the Go reader refuses both
++            bad("pattern matches the empty string, or ref beside a `secret` group", r["id"])
++
++
++def no_repeat(pairs):
++    """A repeated key is refused, as the Go reader's local.DecodeJSON refuses it (t-10490LOQ F12): one answer."""
++    if len(dict(pairs)) != len(pairs):
++        raise ValueError("a repeated key")
++    return dict(pairs)
++
++
++def check_decode(lim):
++    """`decode` as the Go reader takes it (secret_rows.go LoadWithPatterns): absent or null is its defaults, a field absent
++    or null is 0, each an integer within its limit (t-10490LOQ F12); the forge scanner itself decodes nothing."""
++    if lim is not None and not (isinstance(lim, dict) and all(
++            k in LIMITS and (v is None or type(v) is int and 0 <= v <= LIMITS[k]) for k, v in lim.items())):
++        bad("decode is not {%s} within %s" % (", ".join(LIMITS), LIMITS))
+ 
+ 
+ def load_table(root):
+@@ -75,12 +95,14 @@ def load_table(root):
+         bad("absent")
+     try:
+         with open(p, encoding="utf-8") as fh:
+-            doc = json.loads(fh.read())
++            doc = json.loads(fh.read(), object_pairs_hook=no_repeat)
+     except (OSError, ValueError) as exc:
+         bad("unreadable or not JSON syntax (a block-style edit is refused, write JSON): %s" % exc)
+     rows = doc.get("rows") if isinstance(doc, dict) else None
+-    if not isinstance(doc, dict) or doc.get("schema") != SCHEMA or not isinstance(rows, list) or not rows:
+-        bad('not {"schema": "%s", "rows": [non-empty list]}' % SCHEMA)
++    if not isinstance(doc, dict) or set(doc) - {"schema", "rows", "decode"} or doc.get("schema") != SCHEMA or \
++            not isinstance(rows, list) or not rows:
++        bad('not {"schema": "%s", "rows": [non-empty list], optional "decode"}' % SCHEMA)
++    check_decode(doc.get("decode"))
+     seen = set()
+     for r in rows:
+         check_row(r, seen)
+@@ -122,7 +144,7 @@ def is_ref(r, line):
+     if not m or r["rf"] is None:
+         return False
+     cut = re.search("[:=]", m.group(0))
+-    return bool(cut) and bool(r["rf"].match(line[m.start() + cut.end():].strip()))
++    return bool(cut) and bool(r["rf"].match(line[m.start() + cut.end():].strip(GO_SPACE)))
+ 
+ 
+ def scan(root, rows, ents):
+diff --git a/forge/tests/test_hooks.py b/forge/tests/test_hooks.py
+index ae923119..e9eb8e10 100644
+--- a/forge/tests/test_hooks.py
++++ b/forge/tests/test_hooks.py
+@@ -226,7 +226,12 @@ def _row(**kw):
+     (table(FIX + [{"id": "g", "kind": "path_glob", "pattern": "a", "what": "w", "ref": "x"}]), "g"),
+     (table(FIX + [_row(id="e", ref="")]), "e"), (table(FIX + [_row(id="s", pattern="(?P<secret>a)", ref="x")]), "s"),(table(FIX + [_row(kind="word", id="k")]), "k"),
+     (table(FIX + [dict(_row(id="x"), extra="1")]), "x"), (table(FIX + [{"id": "m", "kind": "path_glob"}]), "m"),
+-    (table(FIX + [_row(id="b", pattern="(")]), "b"), (table(FIX + [_row()]), "fixture-key")])
++    (table(FIX + [_row(id="b", pattern="(")]), "b"), (table(FIX + [_row()]), "fixture-key"),
++    # expected from: secret_rows_test.go TestLoad, whose Go reader refuses each of these (t-10490LOQ F2, F9, F12): one answer
++    (table(FIX + [_row(id="n", ref=None)]), "n"), (table(FIX + [_row(id="w", what="")]), "w"), (table(FIX + [_row(id="z", pattern="z*")]), "z"),
++    (table(FIX + [_row(id="br", kind="block_regex", ref="x")]), "br"), (table(FIX + [_row(id="bk", kind="block_regex")]), "bk"),
++    (table(FIX)[:-1] + ', "extra": 1}', ""), (table(FIX)[:-1] + ', "decode": {"percent_rounds": 4}}', ""),
++    (table(FIX + [_row(id="d")]).replace('"id": "d"', '"id": "d", "id": "o"'), "")])
+ def test_table_refused(tmp_path, text, rid):
+     if text is not None:
+         put(str(tmp_path) + "/" + ss.TABLE, text)
+@@ -235,6 +240,12 @@ def test_table_refused(tmp_path, text, rid):
+     assert ss.TABLE in str(e.value) and "restore secret-patterns.yaml (C1-5)" in str(e.value) and rid in str(e.value)
+ 
+ 
++# expected from: secret_rows_test.go TestLoad "decode disabled", a table the Go reader loads (t-10490LOQ F12): one answer
++def test_table_decode_as_go(tmp_path):
++    put(str(tmp_path) + "/" + ss.TABLE, table(FIX)[:-1] + ', "decode": {"percent_rounds": 0, "unescape_rounds": 0}}')
++    assert [r["id"] for r in ss.load_table(str(tmp_path))] == ["env-file", "fixture-key"]
++
++
+ def test_table_real_seed_rows():
+     rows = ss.load_table(ROOT)
+     blob = {"aws": "AKIA" + "ABCDEFGHIJ012345", "gh": "gh" + "p_" + "a1" * 18, "pat": "github" + "_pat_" + "a" * 22,
+@@ -263,6 +274,8 @@ def test_secret_moved_rules_python():
+     hit = ["%s: Basic %s" % (head, v), "Cookie" + ": a=1; b=" + v, "saw Bear" + "er " + v, "ey" + "J" + "a" * 12 + ".ey" + "J" + "b" * 12 + "." + v]
+     # F5: doc placeholders the old scanner passed; F3: \s and \b are ASCII as in RE2 (a no-break space does not split a header value)
+     hit += ["%s: Basic %s\u00a0%s" % (head, "z" * 10, "z" * 10), "\u00e9bearer " + v, "%s: Bearer <token>%s" % (head, v)]
++    # F8: a token in brackets is no placeholder word; F10: \v does not split a value, as in RE2; F13: Go's TrimSpace keeps \x1f
++    hit += ["%s: Bearer <%s>" % (head, "a1b2" * 6), "%s: Bearer {%s}" % (head, "a1b2" * 6), "%s: Basic %s\x0b%s" % (head, "z" * 10, "z" * 10), "%s: $TOKEN\x1f" % head]
+     spared = ["%s: Bearer <token>" % head, "%s: Bearer {token}" % head, "Cookie" + ": session=<value>", "%s: Bearer ${TOKEN}" % head, "%s: $TOKEN" % head, "%s: only admins may delete users" % head, "Cookie" + ": consent banner shows twice"]
+     for text, n in [(t, 1) for t in hit] + [(t, 0) for t in spared]:
+         ss.git, old = (lambda *a, t=text: t.encode()), ss.git
+-- 
+2.43.0
+

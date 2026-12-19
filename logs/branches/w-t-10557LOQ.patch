@@ -1,0 +1,351 @@
+From 20ac7ab06bfb6b8f022717fc886c8a89ae1567df Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 15:58:12 +0000
+Subject: [PATCH 1/2] Keep the cause in three refusal texts (rereview6 W1-W3)
+
+W1 names data/hosts once, W2 keeps a craft-pages read cause, W3 tells a link or folder from an invalid secret table.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RoMLu29mPKpzHLLD4zgJD9
+---
+ factory/tools/host_adapter/adapter.go         | 14 ++++++++++--
+ factory/tools/host_adapter/adapter_test.go    | 22 +++++++++++++++++++
+ factory/tools/secret_rows/secret_rows.go      |  3 +++
+ factory/tools/secret_rows/secret_rows_test.go | 15 +++++++++++++
+ 4 files changed, 52 insertions(+), 2 deletions(-)
+
+diff --git a/factory/tools/host_adapter/adapter.go b/factory/tools/host_adapter/adapter.go
+index c9ebd9a7..34c89567 100644
+--- a/factory/tools/host_adapter/adapter.go
++++ b/factory/tools/host_adapter/adapter.go
+@@ -11,6 +11,7 @@ import (
+ 	"errors"
+ 	"fmt"
+ 	"io"
++	"io/fs"
+ 	"os"
+ 	"path"
+ 	"path/filepath"
+@@ -648,7 +649,13 @@ func collectIDs(dir string, ids map[string]bool) error {
+ 		return nil
+ 	}
+ 	if err != nil {
+-		return local.PackageDefect("data/hosts: cannot be listed (" + err.Error() + ")")
++		// ReadDir's error already holds the absolute folder; the refusal keeps the relative name once (W1 of rereview6).
++		cause := err
++		var pathErr *fs.PathError
++		if errors.As(err, &pathErr) {
++			cause = pathErr.Err
++		}
++		return local.PackageDefect("data/hosts: cannot be listed (" + cause.Error() + ")")
+ 	}
+ 	for _, e := range entries {
+ 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".yaml") {
+@@ -729,7 +736,10 @@ func register(s local.Store, args []string, out io.Writer) error {
+ 		return err
+ 	}
+ 	index, err := pagescheck.ReadIndex(s.Package)
+-	if err != nil || index.Common.EntryLine == "" {
++	if err != nil {
++		return local.PackageDefect("data/craft-pages.yaml: cannot be read (" + err.Error() + ")")
++	}
++	if index.Common.EntryLine == "" {
+ 		return local.PackageDefect("data/craft-pages.yaml: no entry line")
+ 	}
+ 	// (b1) of t-10294PGG: Verify already refuses a package outside the project (state.go), same act.
+diff --git a/factory/tools/host_adapter/adapter_test.go b/factory/tools/host_adapter/adapter_test.go
+index f24af279..58dc7530 100644
+--- a/factory/tools/host_adapter/adapter_test.go
++++ b/factory/tools/host_adapter/adapter_test.go
+@@ -639,6 +639,28 @@ func TestDoorsAndActs(t *testing.T) {
+ 		}
+ 		if _, e := run(t, s, "list"); e == nil || !strings.Contains(e.Error(), "factory package defect: data/") || !strings.Contains(e.Error(), "install another approved release") {
+ 			t.Errorf("list: %v", e)
++		} else if strings.Count(e.Error(), "data/hosts") != 1 {
++			t.Errorf("W1: the folder is named once: %v", e)
++		}
++	})
++	// W2 of rereview6: a read failure keeps its cause; only an empty entry line says "no entry line".
++	t.Run("pages read error", func(t *testing.T) {
++		if e := os.Remove(filepath.Join(s.Package, "data", "hosts")); e != nil {
++			t.Fatal(e)
++		}
++		if e := os.Mkdir(filepath.Join(s.Package, "data", "hosts"), 0700); e != nil {
++			t.Fatal(e)
++		}
++		pkgProfile(t, s, "fixture-one", `{"id":"fixture-one","origin":"shipped","names":["t"],"registration_place":"p","registration_form":"f","entry_place":"e","session_source":"provided","session_id_from":"env:lower","launch":{"status":"unknown: l"}}`)
++		pages := filepath.Join(s.Package, "data", "craft-pages.yaml")
++		if e := os.Remove(pages); e != nil {
++			t.Fatal(e)
++		}
++		if e := os.Mkdir(pages, 0700); e != nil {
++			t.Fatal(e)
++		}
++		if _, e := run(t, s, "register", "--print", "--profile", "fixture-one"); e == nil || !strings.Contains(e.Error(), "data/craft-pages.yaml: cannot be read (") || strings.Contains(e.Error(), "no entry line") {
++			t.Errorf("pages read error: %v", e)
+ 		}
+ 	})
+ }
+diff --git a/factory/tools/secret_rows/secret_rows.go b/factory/tools/secret_rows/secret_rows.go
+index aaeb87c1..22cfb900 100644
+--- a/factory/tools/secret_rows/secret_rows.go
++++ b/factory/tools/secret_rows/secret_rows.go
+@@ -118,6 +118,9 @@ func readTable(pkg string) (value table, err error) {
+ 	if err == nil && !found || errors.As(err, &pathErr) {
+ 		return value, errors.New("secret-patterns.yaml: cannot read the file; restore the installed package")
+ 	}
++	if errors.Is(err, local.ErrNotRegular) {
++		return value, errors.New("secret-patterns.yaml: must be an ordinary file, not a link or a folder; restore the installed package")
++	}
+ 	if err != nil || value.Schema != "secret-patterns/1" || len(value.Rows) == 0 {
+ 		return value, errors.New("secret-patterns.yaml: invalid table; restore the installed package")
+ 	}
+diff --git a/factory/tools/secret_rows/secret_rows_test.go b/factory/tools/secret_rows/secret_rows_test.go
+index b8f5ce04..dbba9e2c 100644
+--- a/factory/tools/secret_rows/secret_rows_test.go
++++ b/factory/tools/secret_rows/secret_rows_test.go
+@@ -94,6 +94,21 @@ func TestRedact(t *testing.T) {
+ 	}
+ }
+ 
++// W3 of rereview6: a link or a folder at the table path is not an invalid table.
++func TestLoadNotRegular(t *testing.T) {
++	pkg := t.TempDir()
++	if err := os.Mkdir(filepath.Join(pkg, "data"), 0o700); err != nil {
++		t.Fatal(err)
++	}
++	file := filepath.Join(pkg, "data", "secret-patterns.yaml")
++	if err := os.Symlink("elsewhere", file); err != nil {
++		t.Fatal(err)
++	}
++	if _, err := Load(pkg); err == nil || !strings.Contains(err.Error(), "ordinary file") || !strings.Contains(err.Error(), "restore the installed package") {
++		t.Fatalf("link: %v", err)
++	}
++}
++
+ func TestLoad(t *testing.T) {
+ 	pkg := t.TempDir()
+ 	data := filepath.Join(pkg, "data")
+-- 
+2.43.0
+
+
+From a9f4478c52fc9ec3855739974523df2d1f77c903 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 16:10:15 +0000
+Subject: [PATCH 2/2] Fix round of t-10557LOQ: one cause helper, no doubled
+ file name (F1-F7)
+
+F1 the pages read error row uses os.RemoveAll and passes alone. F2 the
+ReadIndex refusal is PackageDefect(err.Error()); only an empty entry line
+says "no entry line". F3 local.Cause is the one unwrap of a PathError;
+collectIDs, secret_rows and free's fault call it. F4 secret_rows readTable
+keeps the cause on the OpenRoot and read failures. F6 the pages row checks
+"no entry line".
+
+Architecture: AR-9 (a refusal names a door: kept), AR-4 (a printed path is
+relative), AR-27/AR-28 (an unreadable index is reported as itself), AR-15
+(only the text of the secret-table reader changes).
+project differs: n/a -- package-internal paths
+free agent: no -- a cause in a refusal only helps an agent
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RoMLu29mPKpzHLLD4zgJD9
+---
+ factory/tools/free/record.go                  |  5 +----
+ factory/tools/host_adapter/adapter.go         | 10 ++--------
+ factory/tools/host_adapter/adapter_test.go    |  6 ++++--
+ factory/tools/local/refusal.go                | 16 +++++++++++++++-
+ factory/tools/local/refusal_test.go           | 16 ++++++++++++++++
+ factory/tools/secret_rows/secret_rows.go      |  7 +++++--
+ factory/tools/secret_rows/secret_rows_test.go |  2 +-
+ 7 files changed, 44 insertions(+), 18 deletions(-)
+
+diff --git a/factory/tools/free/record.go b/factory/tools/free/record.go
+index 5d2c25e4..e9fb6125 100644
+--- a/factory/tools/free/record.go
++++ b/factory/tools/free/record.go
+@@ -93,16 +93,13 @@ func craftFiles(s local.Store, rec Record) (files [][2]string, err error) {
+ // the words a problem line or a brief says after the file's name, never the OS error's absolute path (B-11), and whether
+ // the file was only over the bound.
+ func fault(err error) (words string, big bool) {
+-	var pe *fs.PathError
+ 	switch {
+ 	case errors.Is(err, fs.ErrNotExist):
+ 		return "is missing", false
+ 	case errors.Is(err, local.ErrReadLimit):
+ 		return "is larger than 1 MiB", true
+-	case errors.As(err, &pe):
+-		err = pe.Err
+ 	}
+-	return fmt.Sprintf("cannot be read (%v)", err), false
++	return "cannot be read (" + local.Cause(err) + ")", false
+ }
+ 
+ // rowSlack is what a row of stages.jsonl may take beyond its reply; room is what the file may still take before its bounded read refuses it (F8).
+diff --git a/factory/tools/host_adapter/adapter.go b/factory/tools/host_adapter/adapter.go
+index 34c89567..fb4c49d3 100644
+--- a/factory/tools/host_adapter/adapter.go
++++ b/factory/tools/host_adapter/adapter.go
+@@ -11,7 +11,6 @@ import (
+ 	"errors"
+ 	"fmt"
+ 	"io"
+-	"io/fs"
+ 	"os"
+ 	"path"
+ 	"path/filepath"
+@@ -650,12 +649,7 @@ func collectIDs(dir string, ids map[string]bool) error {
+ 	}
+ 	if err != nil {
+ 		// ReadDir's error already holds the absolute folder; the refusal keeps the relative name once (W1 of rereview6).
+-		cause := err
+-		var pathErr *fs.PathError
+-		if errors.As(err, &pathErr) {
+-			cause = pathErr.Err
+-		}
+-		return local.PackageDefect("data/hosts: cannot be listed (" + cause.Error() + ")")
++		return local.PackageDefect("data/hosts: cannot be listed (" + local.Cause(err) + ")")
+ 	}
+ 	for _, e := range entries {
+ 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".yaml") {
+@@ -737,7 +731,7 @@ func register(s local.Store, args []string, out io.Writer) error {
+ 	}
+ 	index, err := pagescheck.ReadIndex(s.Package)
+ 	if err != nil {
+-		return local.PackageDefect("data/craft-pages.yaml: cannot be read (" + err.Error() + ")")
++		return local.PackageDefect(err.Error())
+ 	}
+ 	if index.Common.EntryLine == "" {
+ 		return local.PackageDefect("data/craft-pages.yaml: no entry line")
+diff --git a/factory/tools/host_adapter/adapter_test.go b/factory/tools/host_adapter/adapter_test.go
+index 58dc7530..03882725 100644
+--- a/factory/tools/host_adapter/adapter_test.go
++++ b/factory/tools/host_adapter/adapter_test.go
+@@ -624,6 +624,8 @@ func TestDoorsAndActs(t *testing.T) {
+ 	}()} {
+ 		if err == nil || !strings.Contains(err.Error(), "factory package defect: data/") || !strings.Contains(err.Error(), "install another approved release") {
+ 			t.Errorf("%s: %v", name, err)
++		} else if name == "pages" && !strings.Contains(err.Error(), "no entry line") { // F6: the empty entry line keeps its own text
++			t.Errorf("pages: %v", err)
+ 		}
+ 	}
+ 	t.Run("list", func(t *testing.T) {
+@@ -645,7 +647,7 @@ func TestDoorsAndActs(t *testing.T) {
+ 	})
+ 	// W2 of rereview6: a read failure keeps its cause; only an empty entry line says "no entry line".
+ 	t.Run("pages read error", func(t *testing.T) {
+-		if e := os.Remove(filepath.Join(s.Package, "data", "hosts")); e != nil {
++		if e := os.RemoveAll(filepath.Join(s.Package, "data", "hosts")); e != nil { // F1: whatever ran before, a folder or an empty file goes
+ 			t.Fatal(e)
+ 		}
+ 		if e := os.Mkdir(filepath.Join(s.Package, "data", "hosts"), 0700); e != nil {
+@@ -659,7 +661,7 @@ func TestDoorsAndActs(t *testing.T) {
+ 		if e := os.Mkdir(pages, 0700); e != nil {
+ 			t.Fatal(e)
+ 		}
+-		if _, e := run(t, s, "register", "--print", "--profile", "fixture-one"); e == nil || !strings.Contains(e.Error(), "data/craft-pages.yaml: cannot be read (") || strings.Contains(e.Error(), "no entry line") {
++		if _, e := run(t, s, "register", "--print", "--profile", "fixture-one"); e == nil || !strings.Contains(e.Error(), "factory package defect: data/craft-pages.yaml: ") || strings.Contains(e.Error(), "no entry line") || strings.Count(e.Error(), "data/craft-pages.yaml") != 1 || !strings.Contains(e.Error(), "expected a regular file") {
+ 			t.Errorf("pages read error: %v", e)
+ 		}
+ 	})
+diff --git a/factory/tools/local/refusal.go b/factory/tools/local/refusal.go
+index 596740bd..a850c583 100644
+--- a/factory/tools/local/refusal.go
++++ b/factory/tools/local/refusal.go
+@@ -2,7 +2,11 @@
+ 
+ package local
+ 
+-import "fmt"
++import (
++	"errors"
++	"fmt"
++	"io/fs"
++)
+ 
+ // usageError is a malformed request: the call's fault, exit 2 (g4 finding 12).
+ type usageError struct{ message string }
+@@ -22,3 +26,13 @@ func Usage(problem, form string) error {
+ func PackageDefect(what string) error {
+ 	return fmt.Errorf("factory package defect: %s; install another approved release (factory install --project <folder> --trust-sha256 <digest>)", what)
+ }
++
++// Cause is an error's words without the path the OS put in front: a refusal names the file once, in its own words
++// (W1 of rereview6; free's fault and the readers of data/ files call it instead of unwrapping again).
++func Cause(err error) string {
++	var pe *fs.PathError
++	if errors.As(err, &pe) {
++		err = pe.Err
++	}
++	return fmt.Sprint(err) // Sprint, not Error(): free's fault passes a nil error and prints <nil>
++}
+diff --git a/factory/tools/local/refusal_test.go b/factory/tools/local/refusal_test.go
+index 23d1671b..59a8a4ce 100644
+--- a/factory/tools/local/refusal_test.go
++++ b/factory/tools/local/refusal_test.go
+@@ -4,9 +4,25 @@ package local
+ 
+ import (
+ 	"errors"
++	"io/fs"
+ 	"testing"
+ )
+ 
++// F3: an OS error's words without its path; any other error is its own text.
++func TestCause(t *testing.T) {
++	for _, tc := range []struct {
++		err  error
++		want string
++	}{
++		{&fs.PathError{Op: "open", Path: "/abs/data/hosts", Err: errors.New("not a directory")}, "not a directory"},
++		{errors.New("plain"), "plain"},
++	} {
++		if got := Cause(tc.err); got != tc.want {
++			t.Errorf("%v: %q, want %q", tc.err, got, tc.want)
++		}
++	}
++}
++
+ // expected from: t-10294PGG I1 (AR-9, g4 finding 12).
+ func TestRefusals(t *testing.T) {
+ 	u := Usage("choose tickets or refile", "journal tickets")
+diff --git a/factory/tools/secret_rows/secret_rows.go b/factory/tools/secret_rows/secret_rows.go
+index 22cfb900..721ea121 100644
+--- a/factory/tools/secret_rows/secret_rows.go
++++ b/factory/tools/secret_rows/secret_rows.go
+@@ -109,13 +109,16 @@ func LoadWithPatterns(pkg string, patterns []string) (func(string) string, error
+ func readTable(pkg string) (value table, err error) {
+ 	root, err := os.OpenRoot(pkg)
+ 	if err != nil {
+-		return value, errors.New("secret-patterns.yaml: cannot read the file; restore the installed package")
++		return value, errors.New("secret-patterns.yaml: cannot read the file (" + local.Cause(err) + "); restore the installed package")
+ 	}
+ 	defer func() { err = errors.Join(err, root.Close()) }()
+ 	found, err := local.PackageData(root, "data/secret-patterns.yaml", &value)
+ 	// PackageData returns a read failure as the *fs.PathError itself and bad JSON as plain text.
+ 	var pathErr *fs.PathError
+-	if err == nil && !found || errors.As(err, &pathErr) {
++	if errors.As(err, &pathErr) {
++		return value, errors.New("secret-patterns.yaml: cannot read the file (" + local.Cause(err) + "); restore the installed package")
++	}
++	if err == nil && !found {
+ 		return value, errors.New("secret-patterns.yaml: cannot read the file; restore the installed package")
+ 	}
+ 	if errors.Is(err, local.ErrNotRegular) {
+diff --git a/factory/tools/secret_rows/secret_rows_test.go b/factory/tools/secret_rows/secret_rows_test.go
+index dbba9e2c..659f8e06 100644
+--- a/factory/tools/secret_rows/secret_rows_test.go
++++ b/factory/tools/secret_rows/secret_rows_test.go
+@@ -156,7 +156,7 @@ func TestLoad(t *testing.T) {
+ 		})
+ 	}
+ 	// A package whose file cannot be read keeps the read message, not the table one.
+-	if _, err := Load(filepath.Join(t.TempDir(), "gone")); err == nil || !strings.Contains(err.Error(), "cannot read the file") {
++	if _, err := Load(filepath.Join(t.TempDir(), "gone")); err == nil || !strings.Contains(err.Error(), "cannot read the file (") || !strings.Contains(err.Error(), "no such file") || strings.Contains(err.Error(), "gone") { // F4: the cause, not the path
+ 		t.Fatalf("missing package: %v", err)
+ 	}
+ 	if _, err := Load("relative"); err == nil {
+-- 
+2.43.0
+
