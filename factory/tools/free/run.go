@@ -42,6 +42,7 @@ type runner struct {
 	items       []rows.Assignment
 	index       []string
 	plan        *Plan
+	onboard     bool // the request's start row is the onboarding's: no planner ran, `plan` is the route alone (W-653LOQ)
 	canResume   bool // the last launch's profile has a resume_argv
 	lastSession string
 	lastReply   string // the last launch's reply: a profile with no resume_argv hands it back in the answer turn
@@ -83,7 +84,26 @@ func newRunner(s local.Store, rec Record, claimID string) (*runner, error) {
 	if why := rows.TiedPagesProblem(r.table, r.index); why != "" {
 		return nil, local.PackageDefect(why)
 	}
-	return r, nil
+	return r, r.onboardPlan(rs)
+}
+
+// onboardPlan gives an onboarding request its plan from the start row itself: the route is the onboarding row's own, read from the
+// table, so no planner and no T1 stand before the executor, and a takeover or a resume never reads a plan file nobody wrote
+// (W-653LOQ: only the executor is called for the onboarding).
+func (r *runner) onboardPlan(rs []Row) error {
+	if !isOnboarding(rs) {
+		return nil
+	}
+	row := onboardRow(r.table)
+	if len(row.RunsOn) != 1 { // the route is the row's only word: a pick among several would be a silent default (F4)
+		return local.PackageDefect("the onboarding row of the stages table must name exactly one route in runs_on, and this request is the onboarding")
+	}
+	// The row's own page is the executor's page, so the saver's path line has its one step as for any route (F1).
+	if row.Page == "" { // no page: no path step, the request would never end and nothing would say so (F5)
+		return local.PackageDefect("the onboarding row " + row.ID + " of the stages table must name its page, and this request is the onboarding")
+	}
+	r.onboard, r.plan = true, &Plan{Route: row.RunsOn[0], ExecutorPages: []string{row.Page}}
+	return nil
 }
 
 // runStages is the runner (`free run --task <id> --claim <c>`): it goes on only while the last `running`
@@ -147,7 +167,7 @@ func (r *runner) stages(from pos) error {
 		return err
 	}
 	for i, st := range r.table {
-		if i < from.idx || i > 0 && !slices.Contains(st.RunsOn, r.plan.Route) {
+		if i < from.idx || i == 0 && r.onboard || i > 0 && !slices.Contains(st.RunsOn, r.plan.Route) {
 			continue
 		}
 		if err := r.stageGroups(i, st, from); err != nil {
@@ -168,7 +188,7 @@ func (r *runner) planBefore(from pos) error {
 			return err
 		}
 	}
-	if from.idx > 0 {
+	if from.idx > 0 && !r.onboard { // no planner, no doubt to save
 		if err := r.doubtOnce(); err != nil { // a takeover right after T1's gate row, before the doubt saver wrote its row
 			return err
 		}
@@ -510,6 +530,9 @@ func (r *runner) goneWithout(i, k int) (pos, error) {
 }
 
 func (r *runner) readPlan() error {
+	if r.onboard {
+		return nil // the route is the start row's; plan.json was never written
+	}
 	pl, problem := readPlan(r.s.Project, r.rec.Dir)
 	if problem != "" {
 		return fmt.Errorf("free: the plan cannot be read after its gate: %s", problem)

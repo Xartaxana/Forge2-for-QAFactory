@@ -158,7 +158,7 @@ func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket stri
 		return err
 	}
 	row := Row{"kind": "start", "mode": mode, "ticket": req.Ticket}
-	if version > 0 { // the onboarding: T1's route check reads onboard; the cap counts only asks of the same onboard_version (W-652LOQ)
+	if version > 0 { // the onboarding: the runner's route and T1's route check read onboard; the cap counts only asks of the same onboard_version (W-652LOQ)
 		row["onboard"], row["onboard_version"] = true, version
 	}
 	if err = appendRow(s, rec, row, ""); err != nil {

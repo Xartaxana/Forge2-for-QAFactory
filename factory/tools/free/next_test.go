@@ -357,3 +357,22 @@ func TestAgentRoadAfterARetryOfAFailingGate(t *testing.T) {
 		t.Errorf("handed: %v", last)
 	}
 }
+
+// Expected from: W-653LOQ, the agent's road: the first `next` of an onboarding request hands the onboarding stage's brief, not the
+// planner's, and a plan file is never asked for.
+func TestNextOnboardingHandsTheExecutorFirst(t *testing.T) {
+	s, _ := bare(t, "happy", "yes")
+	rec, _ := onboarding(t, s, "led")
+	out := testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
+	rs := testpkg.Ok(readRows(s, rec))(t)
+	if got := rs[lastKind(rs, "stage_start")]["stage"]; got != "free_onboard" || !strings.Contains(out, "briefs/1-free_onboard.md") {
+		t.Errorf("first stage %v\n%s", got, out)
+	}
+	// The return: its second `next` reads no plan file either (F2), and the onboarding is done without a planner's stage.
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "onboard.json"), []byte(`{"topics":[{"id":"stands","outcome":"not_applicable","why":"none"}],"knowledge":[]}`), 0o600))
+	out = testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
+	rs = testpkg.Ok(readRows(s, rec))(t)
+	if kindOf(rs[len(rs)-1]) != "done" || slices.ContainsFunc(rs, func(r Row) bool { return kindOf(r) == "stage_start" && r["stage"] == "free_plan" }) {
+		t.Errorf("after the return: %v\n%s", kinds(rs), out)
+	}
+}
