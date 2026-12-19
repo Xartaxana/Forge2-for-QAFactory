@@ -427,7 +427,7 @@ func PlaceProblem(root, ref string) string {
 	switch {
 	case !ok:
 		return "names no place"
-	case slices.Contains(strings.Split(filepath.ToSlash(p), "/"), paths.Marker):
+	case slices.ContainsFunc(strings.Split(filepath.ToSlash(p), "/"), paths.IsMarker):
 		return "is in the factory's records: a report of the work is not a source"
 	}
 	if _, err := os.Stat(p); err != nil {
@@ -549,10 +549,29 @@ func keyRefusal(row keyRule, key, text, source string) error {
 	return notTaken(row, key)
 }
 
+// placed is a found: source as it is stored (F8 of the N4 code review t-10477LOQ; RULES Delivery: a stored path is relative
+// to the project root): an absolute place inside the root becomes the path paths.Rel names, its suffix (#, ::, :<n>) kept.
+// A relative place is already relative to the root, and a sibling repository's place stays as written.
+func placed(root, source string) string {
+	ref, found := strings.CutPrefix(source, "found:")
+	ref = strings.TrimSpace(ref)
+	if !found || !filepath.IsAbs(filepath.FromSlash(ref)) {
+		return source
+	}
+	p, inside, ok := paths.Place(root, ref)
+	rel, _, err := paths.Rel(root, p)
+	rest, cut := strings.CutPrefix(filepath.ToSlash(ref), filepath.ToSlash(p))
+	if !inside || !ok || err != nil || !cut {
+		return source
+	}
+	return "found:" + rel + rest
+}
+
 func add(s local.Store, e Entry) (string, error) {
 	if err := validateNew(s, e); err != nil {
 		return "", err
 	}
+	e.Source = placed(s.Project, e.Source)
 	if err := sessionKeyRefusal(s, e); err != nil {
 		return "", err
 	}

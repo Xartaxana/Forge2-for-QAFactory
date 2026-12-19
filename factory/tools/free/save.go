@@ -39,6 +39,15 @@ type fact struct {
 	text, key, value, source, scope string
 }
 
+// live is the row's text as the store holds it, for the duplicate check: a key row's "<key>: <value>" (r4 F5), which is
+// what Set stores for a key no tool reads; a known key's live text is its bare value, so it never matches by mistake.
+func (f fact) live() string {
+	if f.key != "" {
+		return f.key + ": " + f.value
+	}
+	return f.text
+}
+
 // factOf reads one row of either form; the gates checked its shape, the writer refuses what they could not know.
 func factOf(v any) fact {
 	row := obj(v)
@@ -46,7 +55,9 @@ func factOf(v any) fact {
 }
 
 // save is the runner's savers after the last gate: what outlives the request is written by code from the stages'
-// files, not left to the agent (W-574LOQ duty 7 and 8).
+// files, not left to the agent (W-574LOQ duty 7 and 8). The knowledge rows are one list: work.json `learned` when the
+// route ran T2, then save.json `knowledge` when it ran T4, so the executor's row from her answer survives the checked
+// route (r4 F1 of the N4 code review t-10477LOQ); the answer route ran neither and writes none.
 func (r *runner) save() error {
 	saved, worked, err := r.ran()
 	if err != nil {
@@ -54,28 +65,37 @@ func (r *runner) save() error {
 	}
 	var facts []fact
 	var steps []collect.Step
-	switch {
-	case saved:
-		doc, problem := readObject(r.s.Project, r.rec.Dir, "save.json")
-		if problem != "" {
-			return r.note("save", "save.json cannot be read after its gate, so nothing of it was saved: "+problem)
-		}
-		facts = saveFacts(doc)
-		if steps, err = r.saveSteps(doc); err != nil {
-			return err
-		}
-	case worked:
+	if worked {
 		if facts, steps, err = r.workFacts(); err != nil {
 			return err
 		}
 	}
-	if err = r.knowledge(facts); err != nil {
+	read := true
+	if saved {
+		var more []fact
+		if more, steps, read, err = r.saveFile(); err != nil {
+			return err
+		}
+		facts = append(facts, more...)
+	}
+	if err = r.knowledge(facts); err != nil || !read {
 		return err
 	}
 	if !saved && !worked {
 		return r.closeAnswer()
 	}
 	return r.pathLine(steps)
+}
+
+// saveFile is save.json's knowledge rows and path steps; read is false when it cannot be read after its gate (its note
+// written, the request left open as before), so only work.json's rows are written.
+func (r *runner) saveFile() (facts []fact, steps []collect.Step, read bool, err error) {
+	doc, problem := readObject(r.s.Project, r.rec.Dir, "save.json")
+	if problem != "" {
+		return nil, nil, false, r.note("save", "save.json cannot be read after its gate, so nothing of it was saved: "+problem)
+	}
+	steps, err = r.saveSteps(doc)
+	return saveFacts(doc), steps, true, err
 }
 
 // saveFacts are save.json's knowledge rows.
@@ -187,7 +207,7 @@ func (r *runner) writeFact(i int, f fact, liveText []string) ([]string, error) {
 	if f.key != "" {
 		var keyed bool
 		if id, keyed, err = knowledge.Set(r.s, f.key, f.value, f.source, f.scope); err == nil && !keyed {
-			row["note"] = "no factory tool reads " + f.key
+			row["as_text"] = f.key // endNotes says the key was kept as text, no tool reading it (r4 F3)
 		}
 	} else {
 		id, err = knowledge.Add(r.s, knowledge.Entry{Text: f.text, Source: f.source, By: "session", Applies: "all", Scope: f.scope})
@@ -202,7 +222,7 @@ func (r *runner) writeFact(i int, f fact, liveText []string) ([]string, error) {
 			return liveText, err
 		}
 	}
-	return append(liveText, cmp.Or(f.text, f.value)), appendRow(r.s, r.rec, row, r.claim)
+	return append(liveText, f.live()), appendRow(r.s, r.rec, row, r.claim)
 }
 
 // factReason is why a row is not written ("" when it may be): empty, a secret, a duplicate of a live row. Size, her answer
@@ -216,7 +236,7 @@ func (r *runner) factReason(f fact, liveText []string) string {
 		return "no source"
 	case r.s.Check(text) != nil || r.s.Check(f.key) != nil || r.s.Check(f.source) != nil || r.s.Check(f.scope) != nil:
 		return "a secret or text that is not valid"
-	case f.key == "" && slices.Contains(liveText, f.text):
+	case slices.Contains(liveText, f.live()):
 		return "the same text is a live row of the knowledge store"
 	}
 	return ""

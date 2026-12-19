@@ -82,8 +82,23 @@ func Canon(path string) (string, error) {
 // error from making a path absolute is returned, never read as "outside":
 // the caller refuses with it (C1 of the PR 101 fix round).
 func Rel(root, target string) (string, bool, error) {
-	return rel(root, target, runtime.GOOS == "windows" || runtime.GOOS == "darwin")
+	return rel(root, target, folds)
 }
+
+// folds says whether this system's file names compare without case (Windows and macOS): Rel's and IsMarker's one fold.
+var folds = runtime.GOOS == "windows" || runtime.GOOS == "darwin"
+
+// IsMarker says whether one path segment names the work root, compared as Rel compares names. A trailing dot or space is
+// trimmed first, as Windows drops it from a name: `.LIGHT-FACTORY` and `.light-factory.` reach the same records there
+// (F4 of the N4 code review t-10477LOQ).
+func IsMarker(segment string) bool { return isMarker(segment, folds) }
+
+func isMarker(segment string, fold bool) bool {
+	return same(strings.TrimRight(segment, ". "), Marker, fold)
+}
+
+// same is the one comparison of two names: equal, or equal without case where the file system folds it.
+func same(a, b string, fold bool) bool { return a == b || fold && strings.EqualFold(a, b) }
 
 var lineSuffix = regexp.MustCompile(`:[0-9]+$`)
 
@@ -134,7 +149,7 @@ func rel(root, target string, fold bool) (string, bool, error) {
 		return "", false, nil
 	}
 	for i := range r {
-		if r[i] != t[i] && !(fold && strings.EqualFold(r[i], t[i])) {
+		if !same(r[i], t[i], fold) {
 			return "", false, nil
 		}
 	}

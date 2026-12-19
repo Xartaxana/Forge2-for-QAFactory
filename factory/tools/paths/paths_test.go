@@ -115,6 +115,18 @@ func TestRelAbsError(t *testing.T) {
 	}
 }
 
+// Expected from part B r4 F4: the marker segment compares with Rel's fold, a trailing dot or space trimmed first.
+func TestIsMarker(t *testing.T) {
+	for seg, want := range map[string][2]bool{ // without fold, with fold
+		".light-factory": {true, true}, ".LIGHT-FACTORY": {false, true}, ".light-factory.": {true, true},
+		".Light-Factory. ": {false, true}, "light-factory": {false, false}, ".light-factory2": {false, false},
+	} {
+		if got := [2]bool{isMarker(seg, false), isMarker(seg, true)}; got != want {
+			t.Errorf("isMarker(%q) = %v, want %v", seg, got, want)
+		}
+	}
+}
+
 // Expected from project-knowledge spec N4 item 1: suffix forms are cut, absolute is kept, empty names nothing, outside is not inside.
 func TestPlace(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "Proj")

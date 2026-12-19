@@ -300,7 +300,7 @@ func TestGates(t *testing.T) {
 		{"T4 both forms", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"text":"t","key":"k","value":"v","source":"found:out/answer.md","scope":"project"}`)}, "holds both"},
 		{"T4 key without value", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"key":"stand.name","source":"found:out/answer.md","scope":"project"}`)}, "needs `key` and `value`"},
 		{"T4 source without a form", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"text":"t","source":"README.md","scope":"project"}`)}, "a source is a place"},
-		{"T4 source is the agent's own report", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"text":"t","source":"found:.light-factory/x","scope":"project"}`)}, "a source is a place"},
+		{"T4 source is the agent's own report", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"text":"t","source":"found:.light-factory/x","scope":"project"}`)}, "factory's records"},
 		{"T2 learned fact accepted", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"done":[{"action":"a","evidence":["a_test.go::TestX"]}],"learned":[{"text":"t","source":"found:a_test.go:12","scope":"area:web"}],"targets":[{"target":"the login page","looks":1}]}`, "app/a_test.go": "x"}, ""},
 		{"T2 learned string row", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"not_done":[{"what":"w"}],"learned":["a fact"],"targets":[{"target":"the login page","looks":1}]}`}, "each row is {text, source, scope}"},
 		{"T1 scope one name", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": planScope(`["stand"]`)}, "`scope` entry 'stand'"},
@@ -344,16 +344,5 @@ func TestGateNumberAbsoluteWhy(t *testing.T) {
 	write("plan.json", `{"route_doubt":{"why":"two readings"}}`)
 	if pl, p := readPlan(root, rec); p != "" || pl.Doubt == nil || pl.Doubt.Why != "two readings" {
 		t.Errorf("doubt why: %+v %q", pl.Doubt, p)
-	}
-}
-
-// Expected from N4 edges: a stand renamed after rows were written -> the plan naming the old name is refused at T1 with the known names.
-func TestUnknownScopes(t *testing.T) {
-	got := unknownScopes([]string{"stand:old", "stand:local", "project"}, []string{"area:web", "stand:local"})
-	if len(got) != 1 || !strings.Contains(got[0], "'stand:old'") || !strings.Contains(got[0], "known: area:web, stand:local") {
-		t.Errorf("%q", got)
-	}
-	if got = unknownScopes([]string{"stand:a"}, nil); len(got) != 1 || !strings.Contains(got[0], "known: none") {
-		t.Errorf("%q", got)
 	}
 }

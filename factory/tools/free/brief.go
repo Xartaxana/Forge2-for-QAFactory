@@ -273,7 +273,9 @@ func (f *fill) final() error {
 	if len(said) == 0 {
 		f.out["unmade"] = first(f.out["unmade"])
 	}
-	f.out["minutes"], f.out["checks"] = strconv.Itoa(rows.STAGE_MINUTES), strings.Join(checks, ", ")
+	// task_id: the request id a row from her answer cites, answer:<id>/<n> (r4 F1: the final writes the rows of the answers
+	// the other stages named).
+	f.out["minutes"], f.out["checks"], f.out["task_id"] = strconv.Itoa(rows.STAGE_MINUTES), strings.Join(checks, ", "), f.rec.ID
 	if len(checks) == 0 {
 		f.out["checks"] = "none"
 	}

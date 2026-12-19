@@ -88,8 +88,9 @@ func TestStartRunsStages(t *testing.T) {
 			t.Errorf("row without the claim: %v", r)
 		}
 	}
-	// The saver and the doubt entry run at their points (F4): the fixture's row cites a place of the project and is stored.
-	if n := slices.Index(kinds(rs), "knowledge_written"); n < 0 || n > slices.Index(kinds(rs), "done") || strings.Count(strings.Join(kinds(rs), " "), "knowledge_written") != 1 {
+	// The saver and the doubt entry run at their points (F4): the fixture's rows cite a place of the project and are stored,
+	// the executor's learned row and the final's knowledge row (r4 F1: both closing files on the checked route).
+	if n := slices.Index(kinds(rs), "knowledge_written"); n < 0 || n > slices.Index(kinds(rs), "done") || strings.Count(strings.Join(kinds(rs), " "), "knowledge_written") != 2 {
 		t.Errorf("save did not run before done: %v", kinds(rs))
 	}
 	if n := doubtFiles(t, s); n != 1 {
@@ -534,6 +535,21 @@ func TestOneReturnHoldsBothKinds(t *testing.T) {
 	}
 }
 
+// Expected from: part B N4 edge "a stand renamed after rows were written -> rows still read, plan naming the old name refused
+// at T1 with known names", at its door, the runner's T1 return (r4 F6 c).
+func TestRenamedStandReturnsAtT1(t *testing.T) {
+	s, logFile := host(t, "happy")
+	readme(t, s)
+	for _, args := range [][]string{{"set", "stand.name", "--value", "old"}, {"add", "--text", "old resets nightly", "--scope", "stand:old"}, {"set", "stand.name", "--value", "new"}} {
+		testpkg.Must(t, knowledge.Run(s, append(args, "--source", "found:README.md"), &strings.Builder{}))
+	}
+	patched(t, "happy", `\"risks\":`, `\"scope\": [\"stand:old\"], \"risks\":`)
+	drive(t, s, "live")
+	if ls := launches(t, logFile); len(ls) < 2 || ls[1]["stage"] != "free_plan" || !strings.Contains(str(ls[1]["stdin"]), "`scope` names 'stand:old', which is not a stand or area of this project (known: stand:new)") {
+		t.Errorf("the T1 return:\n%v", ls)
+	}
+}
+
 // Expected from: part B N4a tests M3 and ruling 5: a takeover while stage 1 runs -> A's next row is refused, the runner
 // exits nil, nothing more is launched; a runner spawned with a claim that is no longer the last `running` row exits nil, no row, no launch (F10).
 func TestLostClaimStopsTheRunner(t *testing.T) {
@@ -942,7 +958,7 @@ func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	rec, _ := drive(t, s, "live")
 	// R3: the store was empty at the briefs and this request wrote its one row -> no handed line (part C: none for an empty store)
 	added(t, s, "written by this request")
-	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-2"})) // the happy run's own saver wrote KN-1; writeRow: appendRow refuses a row after `done`
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-3"})) // the happy run's own saver wrote KN-1 and KN-2; writeRow: appendRow refuses a row after `done`
 	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_not_written", "reason": "no text", "row": 0}))
 	testpkg.Must(t, writeRow(s, rec, Row{"kind": "save_note", "what": "path", "reason": "a gap was unknown"}))
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"answer":"out/answer.md","questions_open":["is the account allowed?"]}`), 0o600))
@@ -965,7 +981,7 @@ func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	patched(t, "happy", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"risks\":`)
 	rec, _ = drive(t, s, "live")
 	added(t, s, "written by this request")
-	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-3"})) // finding 3: its own saved row was not handed
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-4"})) // finding 3: its own saved row was not handed (its saver wrote KN-2, KN-3)
 	if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "knowledge handed: 0 of 1 rows; dropped: KN-999\n") {
 		t.Errorf("handed line:\n%s", out)
 	}

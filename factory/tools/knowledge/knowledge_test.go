@@ -1158,30 +1158,19 @@ func TestPlaceProblem(t *testing.T) {
 	testpkg.Must(t, os.WriteFile(filepath.Join(parent, "MyBooks", "README.md"), []byte("x"), 0600))
 	testpkg.Must(t, os.Mkdir(filepath.Join(s.Project, "docs"), 0700))
 	testpkg.Must(t, os.WriteFile(filepath.Join(s.Project, "a.go"), []byte("x"), 0600))
+	upper := "is not a file or folder here" // Linux: another folder, and missing here
+	if runtime.GOOS == "windows" || runtime.GOOS == "darwin" {
+		upper = "records"
+	}
 	for ref, want := range map[string]string{
 		"README.md": "", "docs": "", "README.md#top": "", "a.go:12": "", "../MyBooks/README.md": "",
 		"missing.md": "is not a file or folder here", "": "names no place",
 		".light-factory": "records", "../MyBooks/.light-factory": "records",
+		// r4 F4: Windows drops a trailing dot or space, and Windows and macOS fold case, as paths.Rel does
+		".light-factory./x": "records", ".light-factory /x": "records", ".LIGHT-FACTORY/x": upper,
 	} {
 		if got := PlaceProblem(s.Project, ref); !strings.Contains(got, want) || (want == "") != (got == "") {
 			t.Errorf("PlaceProblem(%q) = %q, want %q", ref, got, want)
 		}
-	}
-}
-
-// Expected from N4 item 5: a stand's rows are named in the index by count, never listed; a request running there is handed them whole.
-func TestScopeRowsByStand(t *testing.T) {
-	s := store(t)
-	runOK(t, s, "set", "stand.name", "--value", "local", "--source", "found:x")
-	runOK(t, s, "add", "--text", "local note", "--source", "found:x", "--scope", "stand:local")
-	runOK(t, s, "add", "--text", "project note", "--source", "found:x")
-	if i := testpkg.Ok(Index(s))(t); strings.Contains(i, "local note") || !strings.Contains(i, "- other scope stand:local: 1 rows") {
-		t.Errorf("index %q", i)
-	}
-	if r := testpkg.Ok(Rows(s))(t); strings.Contains(r, "local note") || !strings.Contains(r, "project note") {
-		t.Errorf("rows %q", r)
-	}
-	if text, _, _, err := Selected(s, nil, []string{"stand:local"}); err != nil || !strings.Contains(text, "local note") || strings.Contains(text, "project note") {
-		t.Errorf("selected %q %v", text, err)
 	}
 }

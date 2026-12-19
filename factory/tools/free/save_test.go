@@ -30,6 +30,9 @@ func saver(t *testing.T, plan string, files map[string]string) (*runner, local.S
 	rec, id := setup(t, s, "live")
 	readme(t, s)
 	files["plan.json"] = plan
+	if _, given := files["work.json"]; !given {
+		files["work.json"] = `{"done":[]}` // T2 passed before the saver on every route that ran the executor
+	}
 	for name, text := range files {
 		if err := os.WriteFile(filepath.Join(rec.Dir, name), []byte(text), 0o600); err != nil {
 			t.Fatal(err)
@@ -115,19 +118,22 @@ func answered(t *testing.T, s local.Store, r *runner, reply string) {
 	saidQ(t, s, r.rec, 1, reply)
 }
 
-// Expected from: part B N4 test TestAnsweredFactSaved: a row citing her answer is stored by the saver; question 9 does not exist -> not written.
+// Expected from: part B N4 test TestAnsweredFactSaved as written (r4 F1): on the checked route, work.json learned citing
+// answer 1 -> knowledge_written; answer 9 -> knowledge_not_written "no question 9"; r4 F1 "the duplicate check across both":
+// save.json repeating the executor's row -> refused as a live row.
 func TestAnsweredFactSaved(t *testing.T) {
 	r, s := saver(t, checked, map[string]string{})
 	answered(t, s, r, "yes, on the local stand")
 	row := func(n int) string {
 		return fmt.Sprintf(`{"text":"the local stand may be reset %d","source":"answer:%s/%d","scope":"project"}`, n, r.rec.ID, n)
 	}
-	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(`{"answer":"final message","path":[],"knowledge":[`+row(1)+`,`+row(9)+`]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(`{"done":[],"learned":[`+row(1)+`,`+row(9)+`]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(`{"answer":"final message","path":[],"knowledge":[`+row(1)+`]}`), 0o600))
 	if err := r.save(); err != nil {
 		t.Fatal(err)
 	}
 	bad := rowsOf(t, r, "knowledge_not_written")
-	if len(rowsOf(t, r, "knowledge_written")) != 1 || len(bad) != 1 || !strings.Contains(str(bad[0]["reason"]), "no question 9") {
+	if len(rowsOf(t, r, "knowledge_written")) != 1 || len(bad) != 2 || !strings.Contains(str(bad[0]["reason"]), "no question 9") || !strings.Contains(str(bad[1]["reason"]), "the same text") {
 		t.Errorf("written %v, refused %v", rowsOf(t, r, "knowledge_written"), bad)
 	}
 }
@@ -136,13 +142,24 @@ func TestAnsweredFactSaved(t *testing.T) {
 // (key first); a rights key with her answer as its source is stored and named in the last print; the same with a found
 // source is refused with the ask door and the store stays as it was; item 8's print line.
 func TestKeyRowsFirst(t *testing.T) {
-	both := `{"answer":"final message","path":[],"knowledge":[{"text":"local resets nightly","source":"found:README.md","scope":"stand:local"},{"key":"stand.name","value":"local","source":"found:README.md","scope":"project"}]}`
+	key := func(k, v string) string {
+		return `{"key":"` + k + `","value":"` + v + `","source":"found:README.md","scope":"project"}`
+	}
+	both := `{"answer":"final message","path":[],"knowledge":[{"text":"local resets nightly","source":"found:README.md","scope":"stand:local"},` + key("stand.name", "local") + `,` + key("deploy.cmd", "make deploy") + `,` + key("deploy.env", "staging") + `]}`
 	r, s := saver(t, checked, map[string]string{"save.json": both})
+	// r4 F5: the store holds the unknown key's row as Set stores it, "deploy.cmd: make deploy"
+	testpkg.Must(t, knowledge.Run(s, []string{"set", "deploy.cmd", "--value", "make deploy", "--source", "found:README.md"}, &strings.Builder{}))
 	if err := r.save(); err != nil {
 		t.Fatal(err)
 	}
-	if w := rowsOf(t, r, "knowledge_written"); len(w) != 2 || str(w[0]["id"]) != "KN-1" || len(rowsOf(t, r, "knowledge_not_written")) != 0 {
-		t.Errorf("key row first: %v", w)
+	w, bad := rowsOf(t, r, "knowledge_written"), rowsOf(t, r, "knowledge_not_written")
+	if len(w) != 3 || str(w[0]["id"]) != "KN-2" || len(bad) != 1 || bad[0]["row"] != 2.0 || !strings.Contains(str(bad[0]["reason"]), "the same text") {
+		t.Errorf("key row first, live key text refused: %v %v", w, bad)
+	}
+	var end strings.Builder // r4 F3: the unknown key is named as kept as text
+	endNotes(testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &end})
+	if !strings.Contains(end.String(), "kept as text: no factory tool reads deploy.env\n") || strings.Contains(end.String(), "reads stand.name") {
+		t.Errorf("end print: %q", end.String())
 	}
 	r, s = saver(t, checked, map[string]string{})
 	answered(t, s, r, "yes")
@@ -160,7 +177,7 @@ func TestKeyRowsFirst(t *testing.T) {
 	if err := r.save(); err != nil {
 		t.Fatal(err)
 	}
-	w := rowsOf(t, r, "knowledge_written")
+	w = rowsOf(t, r, "knowledge_written")
 	if len(w) != 1 || str(w[0]["answer"]) != "answer:"+r.rec.ID+"/1" || !strings.Contains(str(w[0]["line"]), "allowed for reading logs") {
 		t.Fatalf("answered rights key: %v", w)
 	}
@@ -191,6 +208,23 @@ func TestOwnReportRefused(t *testing.T) {
 	}
 	if len(rowsOf(t, r, "knowledge_not_written")) != 1 || len(rowsOf(t, r, "knowledge_written")) != 1 || strings.Contains(testpkg.Ok(knowledge.Rows(s))(t), "a way\n") {
 		t.Errorf("save.json: refused %v", rowsOf(t, r, "knowledge_not_written"))
+	}
+}
+
+// Expected from: part B r4 F8: an absolute found: place inside the root is stored relative, its suffix kept; a sibling
+// repository's place stays as written.
+func TestAbsoluteSourceStoredRelative(t *testing.T) {
+	r, s := saver(t, checked, map[string]string{"save.json": `{"answer":"final message","path":[]}`})
+	sibling := filepath.ToSlash(filepath.Join(filepath.Dir(s.Project), "MyBooks", "README.md"))
+	testpkg.Must(t, os.MkdirAll(filepath.Dir(sibling), 0o700))
+	testpkg.Must(t, os.WriteFile(sibling, []byte("x"), 0o600))
+	inside := filepath.ToSlash(filepath.Join(s.Project, "README.md")) + "#top"
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(`{"done":[],"learned":[{"text":"in","source":"found:`+inside+`","scope":"project"},{"text":"out","source":"found:`+sibling+`","scope":"project"}]}`), 0o600))
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	if b := string(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "knowledge.yaml")))(t)); !strings.Contains(b, `"source": "found:README.md#top"`) || !strings.Contains(b, `"source": "found:`+sibling+`"`) {
+		t.Errorf("stored sources: %s", b)
 	}
 }
 
