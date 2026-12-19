@@ -64,3 +64,35 @@ def test_session_factory_env_is_dropped_and_home_is_inside(monkeypatch):
     env = s.clean_env("/p", DIGEST)
     assert "FACTORY_STORY" not in env and env["USERPROFILE"] == env["HOME"] == "/p"
     assert env["FACTORY_SAFE_COPY"] == "/p" and s.clean_env("/p", DIGEST)["FACTORY_TRUST_SHA256"] == DIGEST
+
+
+def boom(exc):
+    def raiser(*a, **k):
+        raise exc
+    return raiser
+
+
+@pytest.mark.parametrize("hit,code,first", [
+    ("host_target", 2, "cannot judge: no Go"),
+    ("build", 1, "FAIL build"),
+    ("smoke", 1, "FAIL digest: "),
+    (None, 0, "install smoke green")])
+def test_main_exit_codes(monkeypatch, tmp_path, capsys, hit, code, first):
+    """main() is driven from outside: the Go build and the smoke steps are replaced, the package tree is a tmp copy."""
+    root = tmp_path / "root"
+    (root / "factory" / "craft").mkdir(parents=True)
+    (root / "factory" / "data").mkdir()
+    (root / "factory" / "START.md").write_text("s")
+    cfg = tmp_path / "cfg.json"
+    cfg.write_text("{}")
+    monkeypatch.setattr(s.fb, "ROOT", root)
+    monkeypatch.setattr(s.fb, "CONFIG", cfg)
+    monkeypatch.setattr(s.fb, "source_hash", lambda: DIGEST)
+    monkeypatch.setattr(s.fb, "version_line", lambda d: V)
+    target = {"goos": "linux", "goarch": "amd64"}
+    monkeypatch.setattr(s.fb, "host_target", boom(OSError("no go")) if hit == "host_target" else lambda: target)
+    monkeypatch.setattr(s.fb, "build", boom(s.subprocess.CalledProcessError(1, "go")) if hit == "build" else lambda *a: None)
+    monkeypatch.setattr(s, "smoke", boom(s.Failed("digest", "bad")) if hit == "smoke" else lambda *a: None)
+    assert s.main() == code
+    out = capsys.readouterr()
+    assert first in (out.err if code == 2 else out.out)
