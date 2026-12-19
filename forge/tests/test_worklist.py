@@ -70,6 +70,10 @@ def box(tmp_path, monkeypatch, capsys, git_template):
             args = ["--session", "box-session"] + args
         if "add" in args[:3] and "--title-ru" not in args and not cli.notitle:  # N1: add needs the Russian title; the box writes one
             args += ["--title-ru", "заголовок"]
+        if "add" in args[:3] and "--priority" not in args and not cli.noprio:  # W-574MQX: a queue kind needs one; milestones stay without
+            off = {k["id"] for k in json.load(open(os.path.join(root, wl.ROWS)))["kinds"] if k.get("queue") is False}
+            if "--kind" in args and args[args.index("--kind") + 1] not in off:
+                args += ["--priority", "P2"]
         code = wl.main(["--root", root] + args)
         return code, capsys.readouterr().out
 
@@ -80,7 +84,7 @@ def box(tmp_path, monkeypatch, capsys, git_template):
 
     def store():
         return wl.read_store(root)[0]
-    cli.nosess = cli.notitle = False
+    cli.nosess = cli.notitle = cli.noprio = False
     cli.root, cli.add, cli.store, cli.real, cli.tpl = root, add, store, real, git_template
     cli.restore_tags = lambda: monkeypatch.setattr(wl, "newest_tag", real_tags)
     return cli
@@ -130,10 +134,10 @@ def test_owner_value_closed_to_agents(box):  # K12: agent writes a free field, n
     box.add()
     assert box("--session", "s9", "set", "L-1" + TAG, "--priority", "P2")[0] == 0
     assert box.store()["records"][0]["agent_source"] == {"priority": "s9", "number": "box-session"}  # N2: add numbers its record, source the session
-    assert box("owner-set", "L-1" + TAG, "--priority", "none", "--word", "W-1")[0] == 0
+    assert box("owner-set", "L-1" + TAG, "--priority", "P1", "--word", "W-1")[0] == 0  # E7: her `none` on a live queue card is refused now
     code, out = box("--session", "s9", "set", "L-1" + TAG, "--priority", "P3")
     rec = box.store()["records"][0]
-    assert (code, "set by the owner (W-1)" in out, rec.get("priority"), rec["owner_source"]) == (2, True, None, {"priority": "W-1"})
+    assert (code, "set by the owner (W-1)" in out, rec.get("priority"), rec["owner_source"]) == (2, True, "P1", {"priority": "W-1"})
     assert box("set", "L-1" + TAG, "--priority", "P3")[1].startswith("refused: no session id: pass --session")  # K5 of B14
 
 
@@ -159,11 +163,11 @@ def test_list_queue_with_milestone_headers(box):  # expected from: W-469HOU, W-4
     loose, b, a = box.add("loose"), box.add("b", "--milestones", "m2"), box.add("a", "--milestones", "m1,m2")
     done = box.add("done", "--milestones", "m1")
     assert box("--session", "s", "set", done, "--state", "done", "--commit", "abc1234")[0] == 0
-    want = ["== m1 Первая", "1 %s open task gates m1 -: a" % a, "== m2 Вторая", "2 %s open task gates m2 -: b" % b,
-            "== no milestone", "3 %s open task gates - -: loose" % loose]
+    want = ["== m1 Первая", "1 %s open task gates m1 P2: a" % a, "== m2 Вторая", "2 %s open task gates m2 P2: b" % b,
+            "== no milestone", "3 %s open task gates - P2: loose" % loose]
     assert box("list")[1].splitlines() == want
     assert box("list", "--grep", "loose")[1].splitlines() == want[4:]  # the rank stays global under a filter (3, not 1)
-    assert box("list", "--all")[1].splitlines()[:3] == want[:2] + ["- %s done task gates m1 -: done" % done]  # the closed one is last in m1 (idnum)
+    assert box("list", "--all")[1].splitlines()[:3] == want[:2] + ["- %s done task gates m1 P2: done" % done]  # the closed one is last in m1 (idnum)
 
 
 def test_line_top_is_queue_head(box):  # expected from: I6 (200 characters), visible_records (a held record is not visible), W-478JGZ (own rank)
@@ -210,9 +214,9 @@ def test_owner_set_moves(box):  # expected from: section 2 (midpoint, GAP 1024),
     def rewind(d):
         for r, n in zip(d["records"][1:], (10, 20, 11)):
             r.pop("owner_source", None)
-            r.update(number=n, agent_source={"number": "box-session"})
+            r.update(number=n, agent_source={"number": "box-session", "priority": "box-session"})  # the box's default priority keeps its source
         d["records"][3].pop("agent_source")
-        d["records"][3]["owner_source"] = {"number": "pane 2026-12-09T00:00:00Z"}
+        d["records"][3]["owner_source"] = {"number": "pane 2026-12-09T00:00:00Z", "priority": "pane 2026-12-09T00:00:00Z"}
     edit(box, rewind)
     repo(box)
     assert go(b, "--after", a)[0] == 0
@@ -329,7 +333,7 @@ def test_discovery_is_not_a_blocker_or_a_release_mark(box, tmp_path):
     assert parent == before and found["source"] == "session:s1" and set(found) <= set(wl.MERGE_RULES)
     assert found["discovered_from"] == origin and found["state"] == "open" and not found.get("owner_source")
     card = next(c for c in json.loads(box("view", "--json")[1])["top"] if c["id"] == child)
-    assert card["discovered_from"] == origin and card["release"] == "no" and card["priority"] is None
+    assert card["discovered_from"] == origin and card["release"] == "no" and card["priority"] == "P2"  # E5: the child's own value, never the origin's P1
     assert "discovered from " + origin in box("list")[1] and box("check")[0] == 0
     assert f"Discovered while working on {origin} (provenance only)" in box("view")[1]
     assert [c["id"] for c in json.loads(box("view", "--release", "--json")[1])["top"]] == [origin]
@@ -390,7 +394,7 @@ def test_due_date_on_top_and_check_reads_no_clock(box, monkeypatch):  # K4: a da
     h = box.add("held")
     box("set", h, "--state", "held", "--redecide", "2026-11-28")
     edit(box, lambda d: d["records"][1].update(redecide="2026-11-26"))
-    assert "L-2" + TAG + " held - re-decide" in box("view")[1]
+    assert "L-2" + TAG + " held P2 re-decide" in box("view")[1]
     for day in ("2026-12-31", "2026-01-01"):
         monkeypatch.setenv("WORKLIST_TODAY", day)
         assert box("check")[0] == 0
@@ -725,7 +729,7 @@ def put(root, *a, s="sa"):
 
 
 def rec_add(root, text, s="sa"):
-    return put(root, "add", "--kind", "task", "--topic", "gates", "--text", text, "--source", "session:s1", "--new", "--title-ru", "заголовок", s=s)
+    return put(root, "add", "--kind", "task", "--topic", "gates", "--text", text, "--source", "session:s1", "--new", "--title-ru", "заголовок", "--priority", "P2", s=s)
 
 
 def word_add(root, n, s="sa"):
@@ -796,7 +800,7 @@ def test_merge_landing_three(clone, capsys):
         assert sh(clone, "merge", "-q", src, ok=False).returncode == 0
         for parent in ("HEAD^1", "HEAD^2"):
             assert put(clone, "check", "--base", parent) == 0, capsys.readouterr().out
-    notes = [h["note"] for h in json.load(open(os.path.join(clone, STORE)))["records"][0]["history"] if not h["note"].startswith("number by")]
+    notes = [h["note"] for h in json.load(open(os.path.join(clone, STORE)))["records"][0]["history"] if not h["note"].startswith(("number by", "priority by"))]
     assert sorted(notes) == sorted("%s%d" % (b, n) for b in ("main", "theirs") for n in range(3))
 
 
@@ -1255,7 +1259,8 @@ def test_form_before_candidates(box):  # expected from: draft B2 T5, T8 (F3: the
 def test_bare_add_refuses_never_crashes(box):  # expected from: draft B2 T6 (direction b)
     box.notitle = True
     code, out = box("add")
-    assert code == 2 and out.startswith("refused: 5 problems in one call") and "source kind 'None' unknown" in out
+    # the 6th problem: the priority rule names the unknown kind (spec section 1)
+    assert code == 2 and out.startswith("refused: 6 problems in one call") and "source kind 'None' unknown" in out
 
 
 def test_text_problems_together():  # expected from: draft B2 T7
@@ -1285,3 +1290,31 @@ def test_owner_ids_names_every_bad_id(box):  # expected from: draft B2 T10
     code, lines = refused(box, *A, "--owner-ids", "W-9,W-2")
     assert code == 2 and lines[1:] == ["  - cannot link W-9: not in forge/owner-words.yaml or the registry is unreadable",
                                        "  - cannot link W-2: superseded by W-3"]
+
+
+FLAG = wl.PRIORITY_FLAG
+ADD = "add --kind task --topic gates --text x --source session:s1 --new"
+
+
+def rule(door):
+    return wl.PRIORITY_RULE % ("task", door)
+
+
+@pytest.mark.parametrize("setup,args,code,said,stored", [  # expected from: spec section 2 (E1-E10), W-574MQX; rows T1, T2, T4, T5, T7, T9 of its B2 table
+    ("none", ADD, 2, rule(FLAG), "-"),  # T1
+    ("bare", "check", 1, "red: {id}: " + rule("worklist.py set {id} " + FLAG), None),  # T2
+    ("live", "set {id} --priority none", 2, rule(FLAG), "P1"),  # T4
+    ("live", "owner-set {id} --priority none --by pane", 2, rule(FLAG), "P1"),  # T5
+    ("done", "set {id} --state open", 2, rule(FLAG), None),  # T7
+    ("done", "repeat {id} --source session:s2", 2, rule("worklist.py set {id} " + FLAG + ", then the repeat"), None),  # T9
+])
+def test_priority_required(box, setup, args, code, said, stored):
+    box.noprio = True
+    i = box.add("x", "--priority", "P1") if setup != "none" else "-"
+    if setup in ("bare", "done"):  # a hand edit: the priority and its source gone; `done` also closed
+        edit(box, lambda d: (d["records"][0].pop("priority"), d["records"][0]["agent_source"].pop("priority"), d["records"][0].update(state="done", commit="abc1234") if setup == "done" else 0))
+    before = open(os.path.join(box.root, wl.LIST), "rb").read() if setup != "none" else b""
+    got, out = box(*(["--session", "s"] if setup != "none" else []), *args.format(id=i).split())
+    assert (got, said.format(id=i) in out, out.count("red:")) == (code, True, int(code == 1)), out
+    assert setup == "none" or box.store()["records"][0].get("priority") == stored  # a refused add leaves no record to read
+    assert code != 2 or setup == "none" or open(os.path.join(box.root, wl.LIST), "rb").read() == before  # I2
