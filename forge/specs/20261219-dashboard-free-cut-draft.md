@@ -7,7 +7,7 @@ Not in scope: the story flow (owner's word W-656LOQ "Пока флоу стор�
 
 ## Lead's rulings on the forks (decided by the Lead, until the owner's word; the draft was split by the Lead at section 4 for the 40,000-byte cap, text unchanged)
 - Q1 (a) REACH-FORWARD, as recommended. Q2 (a) N2b, as recommended. Q4 (a), as recommended. Q5 (a) N9 deferred. Q6 (a) rename. Q7 (a) line-disjoint, owns re-checked at each dispatch.
-- Q3 (a): the harness cost stays in `requests/journal.jsonl` and `stages.jsonl`. Measured: the work folder ignores itself in git at first install (`factory/tools/install/swap.go::ignoreFile` writes `.gitignore` when the project has git), so neither file reaches the project repository and W-561AMX ("money must not reach the project repository") holds with no exception; N4's grep exempts those two files by path, named. Node NM is not built. The owner is told.
+- Q3: the Lead's ruling (a) is WITHDRAWN (plan review t-10566LOQ F1): its premise was false. `install/swap.go::createIgnore` ignores only `/factory/`, `/factory.*/` and `/install.json*`, so `requests/journal.jsonl` and `free/<id>/stages.jsonl` reach git with their USD cost today, against W-561AMX. That is a defect of built code, put to the owner as its own record; Q3 waits for her word, and node NM is drafted as written in (b), dispatched only on her answer.
 - Part B of this draft: `forge/specs/20261219-dashboard-free-cut-draft-b.md` (sections 4-9).
 
 ## 0. Contradictions found in the brief and its carriers
