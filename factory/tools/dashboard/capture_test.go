@@ -39,17 +39,6 @@ func served(key, hms string) string {
 	return strings.Replace(model(key, hms, ""), `"usage":{`, `"usage":{"server_tool_use":{"web_search_requests":"3"},`, 1)
 }
 
-// profileWith is a package copy whose shipped transcript row is edited by mut (the profile row is the input from outside).
-func profileWith(t *testing.T, mut func(tr map[string]any)) string {
-	pkg := testpkg.Package(t)
-	p := filepath.Join(pkg, "data", "hosts", "claude-code.yaml")
-	var m map[string]any
-	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile(p))(t), &m))
-	mut(m["transcript"].(map[string]any))
-	testpkg.Must(t, os.WriteFile(p, testpkg.Ok(json.Marshal(m))(t), 0o600))
-	return pkg
-}
-
 func line(v any) string {
 	b, err := json.Marshal(v)
 	if err != nil {
@@ -313,7 +302,7 @@ func TestCaptureEdges(t *testing.T) {
 		}},
 		{"main file not read (a string form): never agree (N4)", "second sum: not measured: main file not read, profile names no spawn tools", func() string {
 			s := world(t, []string{stage("10:00:02", "S", "r-00000001", "plan", map[string]int{"in": 1})}, map[string][]string{"S.jsonl": {model("a", "10:00:01", "")}})
-			s.Package = profileWith(t, func(tr map[string]any) { tr["form"] = "unknown: x" })
+			s.Package = testpkg.Profile(t, "claude-code", func(m map[string]any) { m["transcript"].(map[string]any)["form"] = "unknown: x" })
 			return Capture(s, rates(t), "").Recon[0].Verdict
 		}},
 		{"no spawn_tools row: the child cost is named on every launch read; [] is the profile's word (N1)", "2 second sum: not measured: profile names no spawn tools | 0 second sum: agree", func() string {
@@ -322,7 +311,8 @@ func TestCaptureEdges(t *testing.T) {
 			s := world(t, j, map[string][]string{"C.jsonl": {model("c", "10:00:01", "tuZ")}, "S.jsonl": {model("a", "10:00:01", "")}})
 			var out []string
 			for _, empty := range []bool{false, true} {
-				s.Package = profileWith(t, func(tr map[string]any) {
+				s.Package = testpkg.Profile(t, "claude-code", func(m map[string]any) {
+					tr := m["transcript"].(map[string]any)
 					delete(tr["form"].(map[string]any), "spawn_tools")
 					if empty {
 						tr["form"].(map[string]any)["spawn_tools"] = []any{}
@@ -335,6 +325,23 @@ func TestCaptureEdges(t *testing.T) {
 				out = append(out, fmt.Sprint(whys["child cost: not measured: profile names no spawn tools"], " ", c.Recon[0].Verdict))
 			}
 			return strings.Join(out, " | ")
+		}},
+		{"a child with no readable meta: a caller's absent row falls back to the whole (empty) request, one absent row less than spawns (F1)", `1 1 request ""`, func() string {
+			all := map[string]int{"in": 1, "out": 2, "cache_read": 3, "cache_write": 4, "cache_write_1h": 5}
+			j := []string{start("10:00:00", "C", "r-00000001", "QA-1", "named"), stage("10:00:02", "S", "r-00000001", "plan", all)}
+			caller := []string{human("10:00:00"), model("c1", "10:00:01", "tuA"), model("c2", "10:00:02", "tuB")}
+			s := world(t, j, map[string][]string{"C.jsonl": caller, "C/subagents/agent-a.jsonl": {model("a1", "10:00:03", "")}, "S.jsonl": {model("s1", "10:00:01", "")}})
+			absent, nameless, req := 0, 0, ""
+			for _, u := range Capture(s, rates(t), "").Unmeasured {
+				switch {
+				case u.Why == "child: unmeasured: file absent":
+					absent++
+					req = u.Request
+				case strings.HasPrefix(u.Why, "child: unmeasured:") && u.Session == "C":
+					nameless++
+				}
+			}
+			return fmt.Sprintf("%d %d request %q", absent, nameless, req)
 		}},
 	}
 	for _, r := range rows {
