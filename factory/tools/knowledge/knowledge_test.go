@@ -1231,22 +1231,22 @@ func TestSetKeepsUntakenField(t *testing.T) {
 	}
 }
 
-// Expected from: draft-b N4 `Value`: a set value is it with set true; absent is the row's default with set false; an unknown
+// Expected from: draft-b N4 `Value`: a set value is it with set true; absent is the default with set false and the row's absent_means; an unknown
 // key is refused as `get` refuses it; a key holding fields only has no one value (never a guessed one).
 func TestValue(t *testing.T) {
 	s := store(t)
-	if v, set, err := Value(s, "doc_language"); err != nil || set || v != "en" {
-		t.Errorf("absent: %q %v %v", v, set, err)
+	if v, set, means, err := Value(s, "doc_language"); err != nil || set || v != "en" || means != "English, printed" {
+		t.Errorf("absent: %q %v %q %v", v, set, means, err)
 	}
 	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(history(`{"kind":"set","seq":1,"key":"doc_language","value":"ru","by":"person","source":"answer:T1/1"}`)), 0600))
-	if v, set, err := Value(s, "doc_language"); err != nil || !set || v != "ru" {
+	if v, set, _, err := Value(s, "doc_language"); err != nil || !set || v != "ru" {
 		t.Errorf("set: %q %v %v", v, set, err)
 	}
-	if _, _, err := Value(s, "nosuch_key"); err == nil || err.Error() != "unknown key" {
+	if _, _, _, err := Value(s, "nosuch_key"); err == nil || err.Error() != "unknown key" {
 		t.Errorf("unknown key: %v", err)
 	}
 	runOK(t, s, "set", "stand.name", "--value", "local", "--source", "found:x")
-	if _, set, err := Value(s, "stand"); err == nil || set {
+	if _, set, _, err := Value(s, "stand"); err == nil || set {
 		t.Errorf("fields only: %v %v", set, err)
 	}
 }

@@ -284,7 +284,7 @@ type Request struct {
 	Tokens          Tokens `json:"tokens"`
 	CacheWriteTotal *int64 `json:"cache_write_total"` // writes with no 5m/1h split
 	ServerTools     int64  `json:"server_tools"`      // server-tool uses, which no rate prices
-	Incomplete      string `json:"incomplete"`        // a price gap of the request: `<field>=<value>` of a field that is not price-neutral, or `server tool uses unknown: <name>`
+	Incomplete      string `json:"incomplete"`        // the price gaps of the request, joined: `<field>=<value>` of a field that is not price-neutral, `<field>=null` of a null usage, `profile names no <row>`, `server tool uses unknown: <name>`
 }
 
 // Part is one request's money: From..To (equal unless the cache write has no split) in Currency, the known part when Why names a gap.
@@ -365,6 +365,13 @@ func cacheSplit(tok Tokens, total *int64, why *[]string) Tokens {
 		return hi
 	}
 	return nil
+}
+
+// Amount is the one form of a known sum of money on the page and in the second sum: exact decimals with the zeros trimmed, so a
+// known small sum never reads as 0. A rate has at most 12 decimals and a count divides by 10^6, so 18 places are exact.
+func Amount(r *big.Rat) string {
+	text := strings.TrimRight(r.FloatString(18), "0")
+	return strings.TrimSuffix(text, ".")
 }
 
 // Total is a sum of requests: money per currency (never added across currencies), the tariff dates behind it, and every gap named.

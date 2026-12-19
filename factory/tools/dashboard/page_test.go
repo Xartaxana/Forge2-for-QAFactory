@@ -29,10 +29,16 @@ func pageWorld(t *testing.T, extra ...string) local.Store {
 	t.Helper()
 	j := append([]string{start("10:00:01", "C", "r-00000001", "QA-1", "named")}, extra...)
 	j = append(j, end("10:00:30", "C", "r-00000001", "e-00000001"))
-	s := world(t, j, map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", ""),
-		strings.Replace(model("c2", "10:00:05", ""), `"name":"Task"`, `"name":"x"`, 1), rich("c3", "10:00:09", `m"1`, "<script>x</script>"), model("c4", "10:20:00", "")}})
+	return inProject(t, world(t, j, map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", ""),
+		strings.Replace(model("c2", "10:00:05", ""), `"name":"Task"`, `"name":"x"`, 1), rich("c3", "10:00:09", `m"1`, "<script>x</script>"), model("c4", "10:20:00", "")}}))
+}
+
+// inProject moves a world's work root to `.light-factory` of a fresh project folder (the knowledge reader holds the work root to
+// the project's own).
+func inProject(t *testing.T, s local.Store) local.Store {
+	t.Helper()
 	s.Project = t.TempDir()
-	work := filepath.Join(s.Project, ".light-factory") // the knowledge reader holds the work root to the project's own
+	work := filepath.Join(s.Project, ".light-factory")
 	if err := os.Rename(s.Work, work); err != nil {
 		t.Fatal(err)
 	}
@@ -57,10 +63,22 @@ func buildPage(t *testing.T, s local.Store) string {
 	return string(b)
 }
 
-// Expected from: draft-b N4 test 1: every view of the shipped rows, tool and model text escaped, no foreign src or href, the
-// currency sign, and a sum with an unknown part never "agree".
+// section is one view's html.
+func section(t *testing.T, html, id string) string {
+	t.Helper()
+	m := regexp.MustCompile(`(?s)<section id="` + id + `">.*?</section>`).FindString(html)
+	if m == "" {
+		t.Fatalf("view %s absent", id)
+	}
+	return m
+}
+
+// Expected from: draft-b N4 test 1: every view of the shipped rows with its own figure, hand counts of the fixture (5 requests
+// of 1 in, 2 out, 3 cache_read, 4 + 5 writes: in 5, out 10, cache_read 15, cache_write 20, cache_write_1h 25; 3 priced at
+// 0.000055 = $0.000165, the 2 of model m"1 have no rate; the file's gaps 3 + 4 + the 1191 s one capped at active_gap_s 120 =
+// 2m7s; hot share 15 of 65 = 23.0%); tool and model text escaped, no foreign src or href, no wait guessed from idle time (F4).
 func TestPageViews(t *testing.T) {
-	s := pageWorld(t)
+	s := pageWorld(t, start("10:00:40", "D", "r-00000002", "QA-2", "named")) // D: a session with no transcript (F1)
 	if err := os.MkdirAll(filepath.Join(s.Work, folder), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -70,24 +88,70 @@ func TestPageViews(t *testing.T) {
 	if err != nil || len(c.Rows) != 9 {
 		t.Fatalf("shipped rows: %d %v", len(c.Rows), err)
 	}
+	figures := map[string][]string{
+		"summary":           {"<td>Model requests</td><td>5</td>", "<td>2m7s</td>", "in 5, out 10, cache_read 15", "unknown: D: session not found", "$0.000165 (incomplete:", "2026-12-01 (reference list price", "not compared", "unmeasured: the page holds no message times"},
+		"by_ticket":         {"<td>QA-1</td><td></td><td>5</td><td>2m7s</td>", `colspan="7">tail after end: 1 model requests`, "<td>QA-2</td><td></td><td>0</td><td>0s</td><td>unknown: D: session not found</td><td>unmeasured: D: session not found</td><td>incomplete</td>", "r-00000001 C: child: unmeasured: file absent"},
+		"by_agent_launch":   {"<td>caller</td><td>5</td><td>2m7s</td>"},
+		"by_model":          {"<td>m1</td><td>3</td>", "m&#34;1</td><td>2</td>", "$0.000165"},
+		"by_day":            {"<td>2026-12-19</td><td>5</td><td>2m7s</td>"},
+		"token_composition": {"<td>out</td><td>10</td>", "<td>cache_write_1h</td><td>25</td>", "unknown: D: session not found"},
+		"top_tools":         {"<td>Task</td><td>1</td>", "&lt;script&gt;x&lt;/script&gt;</td><td>1</td>"},
+		"human_wait":        {"unmeasured: the page holds no message times of the person", "Idle time between model requests is not shown as waiting"},
+		"warnings":          {"D: session not found"},
+	}
 	for _, r := range c.Rows {
-		if !strings.Contains(html, `id="`+r.ID+`"`) {
-			t.Errorf("view %s absent", r.ID)
+		sec := section(t, html, r.ID)
+		for _, want := range figures[r.ID] {
+			if !strings.Contains(sec, want) {
+				t.Errorf("view %s lacks %q", r.ID, want)
+			}
+		}
+		if len(figures[r.ID]) == 0 {
+			t.Errorf("view %s has no figure in this test", r.ID)
 		}
 	}
-	for _, want := range []string{"&lt;script&gt;x&lt;/script&gt;", "$0.", "built " + built, "not compared"} {
-		if !strings.Contains(html, want) {
-			t.Errorf("page lacks %q", want)
+	for _, bad := range []string{"<script>", `m"1`, "$0.0000<", "Waiting</td><td>0"} {
+		if strings.Contains(html, bad) {
+			t.Errorf("page holds %q", bad)
 		}
 	}
-	if strings.Contains(html, "<script>") || strings.Contains(html, `m"1`) || !strings.Contains(html, "m&#34;1") {
-		t.Error("a tool name or a model id was not escaped to text")
+	if strings.Contains(html, "agree") && !strings.Contains(html, "not compared") || !strings.Contains(html, "m&#34;1") {
+		t.Error("a sum with an unknown part said agree, or a model id was not escaped to text")
 	}
 	if regexp.MustCompile(`(src|href)="[^#]`).MatchString(html) || regexp.MustCompile(`https?:`).MatchString(html) {
 		t.Error("a src or href leaves the page")
 	}
 	if raw := regexp.MustCompile(`>(col|title|sum|tbl)_`).FindString(html); raw != "" {
 		t.Errorf("a label shows as its key: %s", raw)
+	}
+}
+
+// Expected from: the money battery (a known value of any magnitude) and the hot-cache share, on a world with every part measured:
+// a rate of 0.01 per million prices 2 requests of 15 tokens at 2 x 15 x 0.01 / 10^6 = 0.0000003, a known sum that never reads
+// $0.0000 (F7); the share is cache_read 3 of in 1 + cache_read 3 + writes 9 = 13, 23.0% (F5).
+func TestPageKnownSmallSum(t *testing.T) {
+	s := inProject(t, world(t, []string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), end("10:00:30", "C", "r-00000001", "e-00000001")},
+		map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", ""), model("c2", "10:00:05", "")}}))
+	if err := os.MkdirAll(filepath.Join(s.Work, folder), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	testWrite(t, filepath.Join(s.Work, folder, "rates.yaml"), `- {"model": "m1", "in": 0.01, "out": 0.01, "cache_read": 0.01, "cache_write": 0.01, "cache_write_1h": 0.01, "currency": "USD", "tariff_date": "2026-12-01", "source": "s", "basis": "project"}`+"\n")
+	html := buildPage(t, s)
+	if !strings.Contains(html, "<td>$0.0000003</td>") || !strings.Contains(section(t, html, "token_composition"), "23.0%") || !strings.Contains(html, "<td>agree</td>") {
+		t.Error("a complete world: the small sum, the hot share or the agree verdict is wrong")
+	}
+}
+
+// Expected from: the dashboard.yaml limits the page reads: a package with no active_gap_s is refused, never a 0 that counts
+// every gap (F9b).
+func TestLoadConfigLimit(t *testing.T) {
+	pkg := t.TempDir()
+	if err := os.Mkdir(filepath.Join(pkg, "data"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	testWrite(t, filepath.Join(pkg, "data", "dashboard.yaml"), `{"rows": [], "limits": {"human_wait_cap_s": 1800}}`)
+	if _, err := loadConfig(pkg); err == nil || !strings.Contains(err.Error(), "active_gap_s") {
+		t.Errorf("a missing limit: %v", err)
 	}
 }
 
@@ -117,8 +181,8 @@ func snapshot(t *testing.T, roots ...string) map[string]string {
 }
 
 // Expected from: draft-b N4 test 1 and success 7: after the command no file outside <work_root>/dashboard/ is created or
-// changed, so the key-and-sign grep finds nothing in what changed; the page holds a hit (control); one .gitignore, a deleted one
-// stays deleted. The two journal files that already hold `cost` are L-516LOQ's and are unchanged here.
+// changed, so the key-and-sign grep finds nothing in what changed; the page holds a hit (control); one .gitignore whatever the VCS, a deleted
+// one stays deleted. The two journal files that already hold `cost` are L-516LOQ's and are unchanged here.
 func TestPagePlace(t *testing.T) {
 	s := pageWorld(t)
 	before := snapshot(t, s.Project, s.Work)
@@ -149,13 +213,13 @@ func TestPagePlace(t *testing.T) {
 	if _, err := os.Lstat(ignore); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("a deleted .gitignore was made again: %v", err)
 	}
-	other := pageWorld(t) // no VCS marker: nothing is written for it
+	other := pageWorld(t) // a project with no .git here (it may sit below a git top level): the page still ignores itself (F2)
 	if err := os.Remove(filepath.Join(other.Project, ".git")); err != nil {
 		t.Fatal(err)
 	}
 	buildPage(t, other)
-	if _, err := os.Lstat(filepath.Join(other.Work, folder, ".gitignore")); err == nil {
-		t.Error("a .gitignore for a project with no VCS")
+	if b, err := os.ReadFile(filepath.Join(other.Work, folder, ".gitignore")); err != nil || string(b) != "*\n" {
+		t.Errorf("no .gitignore beside the page of a project with no .git: %q %v", b, err)
 	}
 }
 
@@ -176,6 +240,9 @@ func TestPageNotBuilt(t *testing.T) {
 		if err == nil || !strings.HasPrefix(err.Error(), "dashboard: not built: ") || !strings.Contains(err.Error(), "free the folder or set `work_root`") {
 			t.Errorf("%s: %v", kind, err)
 		}
+		if _, err := Build(s, at); err == nil { // a caller that skips place (F11)
+			t.Errorf("%s: Build read through the folder", kind)
+		}
 		if left, _ := os.ReadDir(target); len(left) != 0 {
 			t.Errorf("%s: a file was written through the link", kind)
 		}
@@ -186,14 +253,9 @@ func TestPageNotBuilt(t *testing.T) {
 }
 
 // Expected from: draft-b N4 test 2 (axis 10): ru -> English and one line naming it; en -> no line; absent -> English and the
-// row's own absent_means, read from the shipped key table.
+// row's own absent_means (the shipped key table says "English, printed").
 func TestPageLanguage(t *testing.T) {
-	keys, err := os.ReadFile("../../data/knowledge-keys.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	means := regexp.MustCompile(`"key":"doc_language"[^}]*"absent_means":"([^"]*)"`).FindSubmatch(keys)
-	for _, tc := range []struct{ value, want string }{{"ru", "doc_language is ru"}, {"en", ""}, {"", "doc_language is not set: " + string(means[1])}} {
+	for _, tc := range []struct{ value, want string }{{"ru", "doc_language is ru"}, {"en", ""}, {"", "doc_language is not set: English, printed"}} {
 		s := pageWorld(t)
 		if tc.value != "" {
 			testWrite(t, filepath.Join(s.Work, "knowledge.yaml"), `{"version":1,"events":[{"kind":"set","seq":1,"key":"doc_language","value":"`+tc.value+`","by":"person","source":"answer:T1/1"}]}`)

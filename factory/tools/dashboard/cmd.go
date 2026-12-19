@@ -31,10 +31,7 @@ func Run(s local.Store, args []string, out io.Writer) error {
 // page builds the page into `<work_root>/dashboard/index.html` by rename; no other file is made. A folder it cannot write is
 // `dashboard: not built: <why>` with the door, exit 1.
 func page(s local.Store, now time.Time, out io.Writer) error {
-	c, err := loadConfig(s.Package)
-	if err == nil {
-		err = place(s, c)
-	}
+	err := place(s)
 	var html []byte
 	if err == nil {
 		html, err = Build(s, now)
