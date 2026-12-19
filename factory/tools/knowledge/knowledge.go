@@ -904,7 +904,7 @@ func modelView(text string) string {
 // character is one key when it is redacted (F2, R3; the Lead's edges of fix round 3). Its callers: Outside, field, rowText.
 func view(s local.Store, text string) string { return s.RedactText(modelView(text)) }
 
-// field is a one-line field in the view (a scope name, a row of the index, Line): a line end in it is a space, after the
+// field is a one-line field in the view (a scope name, a row of the index, Line, the `knowledge get` print): a line end in it is a space, after the
 // redaction so a line-anchored secret pattern still sees its line; it never starts a row line (R1).
 func field(s local.Store, text string) string { return flat(view(s, text)) }
 

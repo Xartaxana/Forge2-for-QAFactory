@@ -1292,7 +1292,7 @@ func TestFenceForgedLabelAndRanges(t *testing.T) {
 // Expected from: the Lead's edges of fix round 3 (one view, one order: model view, redaction, fence, at every door) and the
 // reviews t-10589LOQ F2, W3 and t-10602LOQ R1, R3, R4, R6: at each door a key split by U+200E is redacted and no U+2028 stays;
 // a U+2028 in a field (row text, scope name) never makes a row line the count reads (one per project row); a forged row line
-// behind a lead is quoted in the copy and the slot. "outside" is the door with raw text: it guards the order itself (R4).
+// behind a lead is quoted in the copy and the slot; `knowledge get` and `list --all` print it too. "outside" is the door with raw text: it guards the order itself (R4).
 func TestEveryDoorOneView(t *testing.T) {
 	s := store(t)
 	key := regexp.MustCompile(`AKIA[0-9A-Z]{16}`)
@@ -1304,12 +1304,16 @@ func TestEveryDoorOneView(t *testing.T) {
 	_, _, err := Set(s, "stand.name", "x"+ls+"- KN-4", "found:x", "project")
 	testpkg.Must(t, err)
 	testpkg.Ok(add(s, Entry{Text: "n " + split, Source: "found:x", By: "session", Applies: "all", Scope: "stand:x" + ls + "- KN-4"}))(t)
+	_, _, err = Set(s, "commands.test", "run "+split+ls+"z", "found:x", "project")
+	testpkg.Must(t, err)
+	var get, all strings.Builder // the `knowledge get` value and `list --all` reach the agent too (the Lead's word, round 3)
+	testpkg.Must(t, errors.Join(Run(s, []string{"get", "commands.test"}, &get), Run(s, []string{"list", "--all"}, &all)))
 	slot, _, _, err := Selected(s, []string{"KN-1"}, nil)
 	ctx, _, err2 := ContextWithIDs(s)
 	line, err3 := Line(s, "KN-1")
 	copied := testpkg.Ok(Rows(s))(t)
-	doors := map[string]string{"outside": Outside(s, "l", text), "slot": slot, "index": testpkg.Ok(Index(s))(t), "copy": copied, "context": ctx, "line": line}
-	rowsOf := map[string]int{"slot": 1, "index": 2, "copy": 2, "context": 0, "line": 0} // KN-1 named; KN-2 the stand.name row
+	doors := map[string]string{"outside": Outside(s, "l", text), "slot": slot, "index": testpkg.Ok(Index(s))(t), "copy": copied, "context": ctx, "line": line, "get": get.String(), "all": all.String()}
+	rowsOf := map[string]int{"slot": 1, "index": 3, "copy": 3} // KN-1 named; KN-2 stand.name, KN-4 commands.test: project rows
 	for name, got := range doors {
 		n, want := len(RowLine.FindAllString(got, -1)), rowsOf[name]
 		if err != nil || err2 != nil || err3 != nil || strings.Contains(got, "QQQQ") || strings.Contains(got, ls) || name != "outside" && n != want {

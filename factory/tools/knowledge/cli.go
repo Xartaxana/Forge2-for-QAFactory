@@ -147,7 +147,7 @@ func listAll(s local.Store, out io.Writer) error {
 		return err
 	}
 	value := string(b)
-	_, err = fmt.Fprintln(out, s.RedactText(value))
+	_, err = fmt.Fprintln(out, field(s, value)) // the agent reads it: the one view, on one line (the Lead's word, round 3)
 	return err
 }
 
@@ -198,7 +198,7 @@ func runGet(s local.Store, key string, m map[string]string, out io.Writer) error
 		return err
 	}
 	value := renderValue(d, row, key, m["--scope"])
-	_, err = fmt.Fprintln(out, s.RedactText(value))
+	_, err = fmt.Fprintln(out, field(s, value)) // the agent reads it: the one view, on one line (the Lead's word, round 3)
 	return err
 }
 

@@ -147,14 +147,12 @@ func askedText(s local.Store, qs []Q) string {
 
 // news is `wait`'s branch (a): the open questions beyond --seen as one list, verbatim, with the door that answers and the
 // next command, which carries the highest number shown (QC10: the caller holds it, no row).
-func news(qs []Q, seen int, id string) string {
+func news(s local.Store, qs []Q, seen int, id string) string {
 	var b strings.Builder
 	high := seen
 	for _, q := range qs {
 		if q.open() && q.N > seen {
-			// remains: no store reaches news, so no secret table here; its caller wait (free.go, outside this change's owns)
-			// passes the store once the signature takes it (R2, named in the hand-back)
-			fmt.Fprintf(&b, "%d.\n%s", q.N, stageWords(local.Store{}, q.N, q.Text))
+			fmt.Fprintf(&b, "%d.\n%s", q.N, stageWords(s, q.N, q.Text))
 			high = q.N
 		}
 	}
