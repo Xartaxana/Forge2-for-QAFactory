@@ -128,7 +128,7 @@ func onboardRow(table []rows.FreeStage) rows.FreeStage {
 	return row
 }
 
-// isOnboarding: the request's start row is the onboarding's (T1's route check and the question cap read this one field).
+// isOnboarding: the request's start row is the onboarding's (the runner's route, T1's route check and the question cap read this one field).
 func isOnboarding(rs []Row) bool {
 	i := lastKind(rs, "start")
 	return i >= 0 && rs[i]["onboard"] == true
@@ -185,7 +185,7 @@ type asked struct {
 
 // onboardingAsked is the questions asked over the whole onboarding: every request of the project started as the onboarding under
 // this version, this one included; every question that can be read of an intact request counts. A damaged record of another request
-// means an onboarding that did not happen (the owner's word, t-10484LOQ): it counts 0 and is named in `unread`, which the ask says
+// counts 0 and is named in `unread` as one sentence per request (unreadLine says which of its two kinds it is), which the ask says
 // aloud, so the default is never silent (W-651LOQ, RULES Universality).
 func onboardingAsked(s local.Store, rec Record, version int) (asked, error) {
 	var out asked
@@ -230,7 +230,7 @@ func requestAsked(s local.Store, id, cur string, version int) (unread string, n 
 
 // unreadLine is the one sentence for another request's damaged record, "" for the current request (its damage is an error). A
 // request whose rows cannot be read has an unknown kind (it may never have been an onboarding), so it only counts 0; one whose
-// questions cannot be read is a same-version onboarding that did not happen (the owner's word, t-10484LOQ).
+// questions cannot be read is a same-version onboarding that did not happen (the owner's word, W-654LOQ).
 func unreadLine(id, cur string, onboarding bool) string {
 	switch {
 	case id == cur:

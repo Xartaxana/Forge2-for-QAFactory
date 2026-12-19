@@ -1364,3 +1364,36 @@ func TestOnboardRouteCheck(t *testing.T) {
 		}
 	}
 }
+
+// onboarding starts an onboarding request over a store, as `free start --onboard` leaves it (the start row says it; no plan file).
+func onboarding(t *testing.T, s local.Store, road string) (Record, string) {
+	t.Helper()
+	req := testpkg.Ok(journal.Start(s, "QA-1"))(t)
+	rec := testpkg.Ok(Open(s, Request{ID: req.ID, Text: "get to know the project"}))(t)
+	for _, r := range []Row{{"kind": "start", "mode": "live", "onboard": true, "onboard_version": 1}, {"kind": "road", "road": road}} {
+		testpkg.Must(t, appendRow(s, rec, r, ""))
+	}
+	return rec, testpkg.Ok(claim(s, rec, "running", nil, Row{}))(t)
+}
+
+// Expected from: W-653LOQ (the owner's word: only the executor is called for the onboarding, no checkers) and its follow-up
+// (the planner goes when the free request's flow stays whole): an onboarding request launches free_onboard alone, writes no gate
+// row of the planner's exit, and ends done; the ordinary request of TestStartRunsStages still launches free_plan first.
+func TestOnboardingRunsOnlyTheExecutor(t *testing.T) {
+	s, logFile := host(t, "happy")
+	script := `{"stages":{"free_plan":[{"op":"read"},{"op":"result","reply":"planned","session":"s-plan","cost":0.1,"ms":5}],"free_onboard":[{"op":"read"},{"op":"write","to":"%TASK%/onboard.json","text":"{\"topics\":[{\"id\":\"stands\",\"outcome\":\"not_applicable\",\"why\":\"the project has none\"}],\"knowledge\":[]}"},{"op":"result","reply":"learned","session":"s-onb","cost":0.1,"ms":5}]}}`
+	f := filepath.Join(t.TempDir(), "onboard.json")
+	testpkg.Must(t, os.WriteFile(f, []byte(script), 0o600))
+	t.Setenv("FREE_STUB", f)
+	rec, id := onboarding(t, s, "launched")
+	testpkg.Must(t, runStages(s, rec.ID, id))
+	rs := testpkg.Ok(readRows(s, rec))(t)
+	var stages []string
+	for _, l := range launches(t, logFile) {
+		stages = append(stages, str(l["stage"]))
+	}
+	gated := slices.IndexFunc(rs, func(r Row) bool { return kindOf(r) == "gate" && r["stage"] == "free_plan" })
+	if !slices.Equal(stages, []string{"free_onboard"}) || gated >= 0 || kindOf(rs[len(rs)-1]) != "done" {
+		t.Errorf("launches %v, planner gate at %d, rows %v", stages, gated, kinds(rs))
+	}
+}

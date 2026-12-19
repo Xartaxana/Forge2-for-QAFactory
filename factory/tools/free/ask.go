@@ -219,7 +219,7 @@ func numbersIn(text string) (distinct int, repeats bool) {
 // numbered questions, and the whole onboarding of the project to the onboarding row's `questions_max` over every request of the same
 // version (W-651LOQ: run onboard-20261219-4 put 10 questions in one file and a file-count cap let it through; free_plan asked
 // uncapped and a new `--onboard` request got 10 more). An ordinary request has no cap. The door is the topic's outcome. It returns
-// the requests it could not read, each counted as an onboarding that did not happen (the owner's word, t-10484LOQ).
+// one sentence per request it could not read (onboardingAsked's `unread`), already worded: print them as they are, never as ids.
 func questionCap(s local.Store, rec Record, rs []Row, text string) (unread []string, err error) {
 	if !isOnboarding(rs) {
 		return nil, nil
@@ -250,12 +250,12 @@ func questionCap(s local.Store, rec Record, rs []Row, text string) (unread []str
 	return had.unread, nil
 }
 
-// unreadNote names the requests the cap could not read, for a refusal's end.
-func unreadNote(ids []string) string {
-	if len(ids) == 0 {
+// unreadNote is the cap's unread sentences (unreadLine's) joined for a refusal's end.
+func unreadNote(lines []string) string {
+	if len(lines) == 0 {
 		return ""
 	}
-	return "; " + strings.Join(ids, "; ")
+	return "; " + strings.Join(lines, "; ")
 }
 
 // writeQuestion creates questions/<n>.json under the lowest free n and returns n; a helper so ask stays under the
