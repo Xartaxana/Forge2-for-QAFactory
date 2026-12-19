@@ -27,9 +27,7 @@ func (r *runner) ran() (forms map[string]rows.FreeStage, err error) {
 		if err != nil {
 			return nil, err
 		}
-		if _, seen := forms[p]; !seen {
-			forms[p] = st
-		}
+		forms[p] = st
 	}
 	return forms, nil
 }
@@ -66,13 +64,13 @@ func (f fact) live() string {
 // factOf reads one row of either form; the gates checked its shape, the writer refuses what they could not know.
 func factOf(v any) fact {
 	row := obj(v)
-	return fact{str(row["text"]), strings.TrimSpace(str(row["key"])), str(row["value"]), strings.TrimSpace(str(row["source"])), strings.TrimSpace(str(row["scope"])), rows.FreeStage{}, "", false}
+	return fact{text: str(row["text"]), key: strings.TrimSpace(str(row["key"])), value: str(row["value"]), source: strings.TrimSpace(str(row["source"])), scope: strings.TrimSpace(str(row["scope"]))}
 }
 
 // save is the runner's savers after the last gate: what outlives the request is written by code from the stages'
-// files, not left to the agent (W-574LOQ duty 7 and 8). The knowledge rows are one list: work.json `learned` when the
-// route ran T2, then save.json `knowledge` when it ran T4, so the executor's row from her answer survives the checked
-// route (r4 F1 of the N4 code review t-10477LOQ); the answer route ran neither and writes none.
+// files, not left to the agent (W-574LOQ duty 7 and 8). The knowledge rows come from up to two lists, work.json `learned` when the
+// route ran T2 and save.json `knowledge` when it ran T4; owners gives each row to one list, so a row is written once
+// (N1, W-659LOQ); the answer route ran neither and writes none.
 func (r *runner) save() error {
 	forms, err := r.ran()
 	if err != nil {
@@ -99,7 +97,7 @@ func (r *runner) save() error {
 		}
 		stamp(more, save)
 		facts = append(facts, more...)
-		if read && has || !worked {
+		if has || !worked {
 			last = save // save.json read with its `knowledge` is the last list; else work.json's rows stay the last (existingNotes's rule)
 		}
 	}
@@ -154,39 +152,46 @@ func stamp(facts []fact, st rows.FreeStage) {
 // the first list holding one; every other row, by the last list, which keeps what lasts. A last-list row it does not own is refused naming
 // the owner; an earlier list's unowned row is a candidate, and no row.
 func (r *runner) owners(facts []fact, last string) error {
-	rs, err := readRows(r.s, r.rec)
-	if err != nil {
-		return err
-	}
-	qs, err := questionsOf(r.s, r.rec, rs)
-	if err != nil {
-		return err
-	}
-	asked := map[int]string{}
-	for _, q := range qs {
-		asked[q.N] = q.Stage
+	mine := make([]int, len(facts)) // the question number of this request's answer a row cites, else 0
+	cites := false
+	for i, f := range facts {
+		if task, n, ok := knowledge.Cited(f.source); ok && task == r.rec.ID {
+			mine[i], cites = n, true
+		}
 	}
 	owner := map[int]rows.FreeStage{}
-	for _, byAsker := range []bool{true, false} {
-		for _, f := range facts {
-			task, n, ok := knowledge.Cited(f.source)
-			if _, got := owner[n]; ok && task == r.rec.ID && !got && (!byAsker || f.st.ID == asked[n]) {
-				owner[n] = f.st
+	if cites { // no row of this request's answers: the questions are not read, so an unreadable one cannot stop a route that has none
+		rs, err := readRows(r.s, r.rec)
+		if err != nil {
+			return err
+		}
+		qs, err := questionsOf(r.s, r.rec, rs)
+		if err != nil {
+			return err
+		}
+		asked := map[int]string{}
+		for _, q := range qs {
+			asked[q.N] = q.Stage
+		}
+		for _, byAsker := range []bool{true, false} {
+			for i, f := range facts {
+				if _, got := owner[mine[i]]; mine[i] > 0 && !got && (!byAsker || f.st.ID == asked[mine[i]]) {
+					owner[mine[i]] = f.st
+				}
 			}
 		}
 	}
 	for i, f := range facts {
-		task, n, ok := knowledge.Cited(f.source)
 		own := last
-		if ok && task == r.rec.ID {
-			own = owner[n].ID
+		if mine[i] > 0 {
+			own = owner[mine[i]].ID
 		}
 		switch {
 		case f.st.ID == own:
 		case f.st.ID != last:
 			facts[i].silent = true
 		default:
-			facts[i].why = fmt.Sprintf("answer %d already has its rows from %s; they are kept as that stage wrote them", n, owner[n].Label)
+			facts[i].why = fmt.Sprintf("answer %d already has its rows from %s; they are kept as that stage wrote them", mine[i], owner[mine[i]].Label)
 		}
 	}
 	return nil

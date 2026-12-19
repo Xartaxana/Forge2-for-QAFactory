@@ -97,7 +97,7 @@ func TestStartRunsStages(t *testing.T) {
 		}
 	}
 	// The saver and the doubt entry run at their points (F4): the fixture's rows cite a place of the project and are stored,
-	// the executor's learned row and the final's knowledge row (r4 F1: both closing files on the checked route).
+	// one row of the two lists is stored (N1: a found row of the executor's list is a candidate, the final's list owns it).
 	if n := slices.Index(kinds(rs), "knowledge_written"); n < 0 || n > slices.Index(kinds(rs), "done") || strings.Count(strings.Join(kinds(rs), " "), "knowledge_written") != 1 {
 		t.Errorf("save did not run before done: %v", kinds(rs))
 	}

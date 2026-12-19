@@ -180,7 +180,10 @@ func Cited(source string) (task string, n int, ok bool) {
 	if m == nil {
 		return "", 0, false
 	}
-	n, _ = strconv.Atoi(m[2]) // a number too big to parse is n 0, which Answers refuses
+	n, err := strconv.Atoi(m[2]) // on overflow Atoi returns the largest int with an error: such a source is no answer, as n 0 was
+	if err != nil {
+		return "", 0, false
+	}
 	return m[1], n, true
 }
 

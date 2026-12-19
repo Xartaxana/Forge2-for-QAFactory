@@ -163,8 +163,8 @@ func TestOneWriterPerRow(t *testing.T) {
 }
 
 // Expected from: part B N4 test TestAnsweredFactSaved as written (r4 F1): on the checked route, work.json learned citing
-// answer 1 -> knowledge_written; answer 9 -> knowledge_not_written "no question 9"; r4 F1 "the duplicate check across both":
-// save.json repeating the executor's row -> refused as a live row.
+// answer 1 -> knowledge_written; answer 9 -> knowledge_not_written "no question 9"; save.json repeating the executor's row ->
+// refused: answer 1 already has its rows from the executor's list (N1: one writer per row).
 func TestAnsweredFactSaved(t *testing.T) {
 	r, s := saver(t, checked, map[string]string{})
 	answered(t, s, r, "yes, on the local stand")
@@ -179,6 +179,52 @@ func TestAnsweredFactSaved(t *testing.T) {
 	bad := rowsOf(t, r, "knowledge_not_written")
 	if len(rowsOf(t, r, "knowledge_written")) != 1 || len(bad) != 2 || !strings.Contains(str(bad[0]["reason"]), "no question 9") || !strings.Contains(str(bad[1]["reason"]), "already has its rows from") {
 		t.Errorf("written %v, refused %v", rowsOf(t, r, "knowledge_written"), bad)
+	}
+}
+
+// Expected from: review t-10651LOQ F5a and F2, spec N1 edge "another request's answer": a save.json row citing another request's
+// answer is not this request's owner conflict (written, though this request's answer 1 is the executor's); a source whose number
+// overflows an int is refused like n 0.
+func TestOtherRequestAndOverflowSources(t *testing.T) {
+	r, s := saver(t, checked, map[string]string{})
+	other, _ := setup(t, s, "live")
+	askedBy(t, s, &runner{rec: other}, "free_plan", 1, "yes")
+	askedBy(t, s, r, r.table[1].ID, 1, "yes")
+	row := func(text, source string) string {
+		return fmt.Sprintf(`{"text":%q,"source":%q,"scope":"project"}`, text, source)
+	}
+	mine := "answer:" + r.rec.ID + "/1"
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(`{"done":[],"learned":[`+row("W mine", mine)+`]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(`{"answer":"x","path":[],"knowledge":[`+row("O theirs", "answer:"+other.ID+"/1")+","+row("V huge", "answer:"+r.rec.ID+"/99999999999999999999999")+`]}`), 0o600))
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	stored := testpkg.Ok(knowledge.Rows(s))(t)
+	bad := rowsOf(t, r, "knowledge_not_written")
+	if !strings.Contains(stored, "O theirs") || strings.Contains(stored, "V huge") || len(bad) != 1 || strings.Contains(str(bad[0]["reason"]), "9223372036854775807") {
+		t.Errorf("store %s, refused %v", stored, bad)
+	}
+}
+
+// Expected from: review t-10651LOQ F4a: the answer route reads no question file, so an unreadable one does not stop its saver.
+func TestAnswerRouteIgnoresQuestions(t *testing.T) {
+	r, _ := saver(t, `{"goal":"g","route":"answer","route_why":"w"}`, map[string]string{"save.json": `{"answer":"x","knowledge":[],"path":[]}`})
+	testpkg.Must(t, os.MkdirAll(filepath.Join(r.rec.Dir, "questions"), 0o700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "questions", "1.json"), []byte("{"), 0o600))
+	if err := r.save(); err != nil {
+		t.Errorf("the saver stopped on a question file: %v", err)
+	}
+}
+
+// Expected from: review t-10651LOQ F5b (battery "a key null"): save.json with `knowledge: null` carries the key, so it is the last
+// list and work.json's found row is dropped. The reading of null is the Lead's decision, not the spec's; this pins what the code does.
+func TestNullKnowledgeIsCarried(t *testing.T) {
+	r, s := saver(t, checked, map[string]string{"work.json": `{"done":[],"learned":[{"text":"W kept","source":"found:README.md","scope":"project"}]}`, "save.json": `{"answer":"x","path":[],"knowledge":null}`})
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	if stored := testpkg.Ok(knowledge.Rows(s))(t); strings.Contains(stored, "W kept") {
+		t.Errorf("store %s", stored)
 	}
 }
 
