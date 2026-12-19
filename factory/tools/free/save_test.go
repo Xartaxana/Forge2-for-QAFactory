@@ -248,8 +248,12 @@ func TestWorkLearnedAndAnswerRoute(t *testing.T) {
 		t.Errorf("work route path files %v %s", files, b)
 	}
 	// Expected from: re-review t-10387LOQ S4: a takeover rerun of the work route writes no second path file or path_end.
+	notes := len(rowsOf(t, r, "save_note"))
 	err := r.save()
 	again := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*.json")))(t)
+	if n := len(rowsOf(t, r, "save_note")); n != notes { // Expected from R2' (Q7, F1): the saver's own file-bearing end is no ending before the savers
+		t.Errorf("the work route rerun wrote %d save_note rows more", n-notes)
+	}
 	if j := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")))(t); err != nil || len(again) != 1 || strings.Count(string(j), `"path_end"`) != 1 {
 		t.Errorf("work route rerun: %v, path files %v\n%s", err, again, j)
 	}
