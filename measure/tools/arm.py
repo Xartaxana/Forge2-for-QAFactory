@@ -762,14 +762,15 @@ def factory_build():
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
         except Exception as e:  # any load failure is the same refusal (AR-27: an unknown never passes)
-            raise Refuse("cannot load forge/tools/factory_build.py: %s" % e)
+            raise Refuse("cannot load forge/tools/factory_build.py: %s; door: restore forge/tools/factory_build.py" % e)
         _FB.append(mod)
     return _FB[0]
 
 
 def package_exe(exe):
-    """The card's executable must lie in an assembled package, <pkg>/bin/<os>-<arch>/<name>; a source tree measures what no person gets (L-393JGZ)."""
-    p = Path(os.path.abspath(exe))
+    """The card's executable must lie in an assembled package, <pkg>/bin/<os>-<arch>/<name>; a source tree measures what no person gets (L-393JGZ).
+    The path is resolved as the Go binary resolves its own (EvalSymlinks): a bin or a parent linked into a source tree is that tree (review F1)."""
+    p = Path(os.path.realpath(exe))
     if p.parent.parent.name != "bin":
         raise Refuse("card factory: %s is not <package>/bin/<os>-<arch>/<name>; door: build a package with factory_build.py package and name its bin/<os>-<arch>/factory" % exe)
     fb = factory_build()
@@ -785,17 +786,17 @@ def package_exe(exe):
 
 def installed_exe(exe, work):
     """The card's target inside the installed package."""
-    p = Path(os.path.abspath(exe))
+    p = Path(os.path.realpath(exe))
     t = Path(work, PKG, "factory", "bin", p.parent.name, p.name)
     if not t.is_file():
-        raise Refuse("installed package lacks bin/%s/%s" % (p.parent.name, p.name))
+        raise Refuse("installed package lacks bin/%s/%s; door: rebuild <copies_root>/packages/<label> with factory_build.py package" % (p.parent.name, p.name))
     return str(t)
 
 
 def install_factory(card, work, arm_dir, rec, base):
     """free+factory: install, the entry line into the entry place, the card's knowledge store copied in; returns the cells.
     Every factory run here gets the filtered env (plan decision 4); `env_dropped` names what that env really lost."""
-    exe = card["factory"]
+    exe = os.path.realpath(card["factory"])  # one resolved path for every run below, as the gate saw it (review F1)
     base_env, rec["env_dropped"] = arm_env(os.environ)
     code, out = sh([exe, "install", "--digest"], work, base_env)
     fb = factory_build()
@@ -804,7 +805,7 @@ def install_factory(card, work, arm_dir, rec, base):
             raise ValueError("exit %d" % code)
         digest = fb.parse_digest(out)
     except ValueError as e:
-        raise Refuse("factory install --digest gave no digest: %s" % e)
+        raise Refuse("factory install --digest gave no digest: %s; door: rebuild <copies_root>/packages/<label> with factory_build.py package" % e)
     if sh([exe, "install", "--project", work, "--trust-sha256", digest], work, base_env)[0]:
         raise Refuse("factory install refused")
     cells = {"package": tree_sha(os.path.join(work, PKG))}

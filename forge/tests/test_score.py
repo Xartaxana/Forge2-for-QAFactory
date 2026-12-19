@@ -455,6 +455,7 @@ def test_spec_refusals_from_collect_and_launch(cx, tmp_path, capsys, spec, why):
 # --- arm.py prepare, thin pass (card C0-4; spec 20261212-c04-new-arms-spec sections 2, 4; plan 20261215 decisions 3, 4, 6). Fixture factory, no harness, stand or network.
 FAKE = """#!/bin/bash
 echo "$* GH_TOKEN=${GH_TOKEN-unset}" >> "$FAKE_LOG"
+echo "$0" >> "$FAKE_LOG.ran"
 [ "$FAKE_FAIL" = "$1" ] && exit 1
 [ -n "$FAKE_FAIL" ] && [ "$FAKE_FAIL" = "$1 $2" ] && exit 1
 case "$1 $2" in
@@ -614,12 +615,40 @@ def test_prepare_installs_the_card_target_of_a_package(world, monkeypatch, env, 
     code, out = world(**edit)
     if frag is None:
         assert code == 0 and (world.tmp / "copies" / "r1" / "free+factory").is_dir()
+        ran = (world.tmp / "log.ran").read_text().splitlines()[1:]  # the first line is the card's own exe; the rest are installed copies
+        assert ran and all(r.endswith("/bin/linux-amd64/factory") for r in ran)  # F2: the card's target, not the first-sorted one
         return
     assert code == 2 and frag in out
     assert not (world.tmp / "copies" / "r1" / "free+factory").exists()
     if pre or edit:
         assert "door:" in out
         assert not (world.tmp / "log").exists() or (world.tmp / "log").read_text() == ""
+
+
+@pytest.mark.parametrize("kind, frag", [("bin", "is not an assembled package"), ("file", "is not an assembled package"), ("parent", None)])
+def test_package_gate_resolves_links_as_go_does(world, kind, frag):
+    # expected from: review t-10623LOQ F1 / N4 section 1: Go runs EvalSymlinks(os.Executable()), so a bin or a file linked into a source tree is that tree; a link to a real package passes
+    t = world.tmp
+    (t / "srcbin" / "bin" / "linux-amd64").mkdir(parents=True)
+    (t / "srcbin" / "go.mod").write_text("module x\n")
+    (t / "srcbin" / "bin" / "linux-amd64" / "factory").write_text(FAKE)
+    (t / "srcbin" / "bin" / "linux-amd64" / "factory").chmod(0o755)
+    if kind == "bin":
+        (t / "lpkg").mkdir()
+        (t / "lpkg" / "bin").symlink_to(t / "srcbin" / "bin")
+        exe = t / "lpkg" / "bin" / "linux-amd64" / "factory"
+    elif kind == "file":
+        (t / "lpkg" / "bin" / "linux-amd64").mkdir(parents=True)
+        (t / "lpkg" / "bin" / "linux-amd64" / "factory").symlink_to(t / "srcbin" / "bin" / "linux-amd64" / "factory")
+        exe = t / "lpkg" / "bin" / "linux-amd64" / "factory"
+    else:
+        (t / "alias").symlink_to(t / "pkg")
+        exe = t / "alias" / "bin" / "linux-amd64" / "factory"
+    code, out = world(factory=str(exe))
+    if frag is None:
+        assert code == 0
+        return
+    assert code == 2 and frag in out and "door:" in out and not (t / "copies" / "r1" / "free+factory").exists()
 
 
 def test_free_factory_positive_path(world):
