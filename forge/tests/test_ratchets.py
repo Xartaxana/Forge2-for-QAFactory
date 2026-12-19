@@ -683,3 +683,9 @@ def test_ci_check_and_matrix_default(tmp_path, ci_repo, monkeypatch):
     gh = os.path.join(str(tmp_path), "gh.txt")
     c, o = go(tmp_path, OLD, ["matrix", "--github-output", gh], ci_repo)
     assert c == 0 and "base:" not in o and "\nbase=\n" in open(gh).read()
+
+
+# expected from: L-444PGG (forge/board is a C1-3 root: crap, clone and lint read ROOTS, so its Python must be in the walked scope)
+def test_roots_hold_board_and_scope_walks_it():
+    assert "forge/board" in ratchets.ROOTS
+    assert "forge/board/serve.py" in ratchets.scope(ratchets.ROOT, ratchets.ROOTS)

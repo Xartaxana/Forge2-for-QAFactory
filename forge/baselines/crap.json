@@ -1,0 +1,41 @@
+{
+  "basis": {
+    "tool": "crap/1",
+    "python": "3.12",
+    "constants": {
+      "nodes": [
+        "If",
+        "For",
+        "AsyncFor",
+        "While",
+        "ExceptHandler",
+        "IfExp",
+        "comprehension",
+        "Assert",
+        "match_case"
+      ],
+      "boolop": "values-1"
+    },
+    "roots": [
+      "factory",
+      "forge/tools",
+      "forge/hooks",
+      "forge/board",
+      "measure/tools"
+    ]
+  },
+  "rows": [
+    {
+      "id": "forge/board/check_coverage.py::verify",
+      "reason": "L-444PGG: complexity 46, measured when forge/board joined ROOTS; a long checker of the board's coverage rules, split is a later card"
+    },
+    {
+      "id": "forge/board/serve.py::snapshot",
+      "reason": "L-444PGG: complexity 24, measured when forge/board joined ROOTS; the board's one read-everything snapshot, split is a later card"
+    },
+    {
+      "id": "forge/board/serve.py::answer_question",
+      "reason": "L-444PGG: complexity 27, measured when forge/board joined ROOTS; the board's answer writer with many refusal branches, split is a later card"
+    }
+  ]
+}
