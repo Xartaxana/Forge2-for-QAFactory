@@ -244,6 +244,32 @@ func renderValue(d document, row keyRule, key, w string) string {
 	return strings.Join(clauses, "; ")
 }
 
+// Value is the project's value of one key as `get` reads it (the same selectValues): set is false when the project holds
+// none, and value is then the row's default, so the caller names the row's absent_means. An unknown key is the refusal `get`
+// gives; a key that holds only fields has no one value and is refused too (t-10656LOQ, the dashboard's doc_language read).
+func Value(s local.Store, key string) (value string, set bool, err error) {
+	rs, err := loadRules(s)
+	if err != nil {
+		return "", false, err
+	}
+	row := rs.lookup(key)
+	if row.Key == "" {
+		return "", false, errors.New("unknown key")
+	}
+	d, err := read(s)
+	if err != nil {
+		return "", false, err
+	}
+	values := selectValues(d, key, "")
+	if len(values) == 0 {
+		return row.Default, false, nil
+	}
+	if e, ok := values[key]; ok {
+		return e.Text, true, nil
+	}
+	return "", false, fmt.Errorf("%s holds fields only: read it with get", inline(key))
+}
+
 func staleTarget(d document, id, scope string) (Entry, error) {
 	w := scope
 	if w == "" {

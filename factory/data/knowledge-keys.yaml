@@ -18,7 +18,7 @@
 {"key":"who_answers","default":"session person","absent_means":"default","asked_when":"a different answerer named","source_must_be":"person","since":1,"readers":["ask"]},
 {"key":"stops_waived","default":"none","absent_means":"every stop is asked","asked_when":"never","source_must_be":"person","since":1,"readers":["run_stage"]},
 {"key":"accept_target","default":"md","absent_means":"markdown and preview","asked_when":"per result kind","source_must_be":"any","since":1,"readers":["free","docs_build"],"place_prefix":"md:"},
-{"key":"doc_language","default":"en","absent_means":"English, printed","asked_when":"never","source_must_be":"person","since":1,"readers":["free","ask"]},
+{"key":"doc_language","default":"en","absent_means":"English, printed","asked_when":"never","source_must_be":"person","since":1,"readers":["free","ask","dashboard"]},
 {"key":"marathon_minutes","default":"20","absent_means":"default","asked_when":"never","source_must_be":"any","since":1,"readers":["factory_tab"]},
 {"key":"publish_commands","default":"none","absent_means":"factory rows alone","asked_when":"never","source_must_be":"any","since":1,"readers":["outward_write"]},
 {"key":"case_id_form","default":"none","absent_means":"no case id written into tests","asked_when":"never","source_must_be":"any","since":1,"readers":["case_ids"]},
