@@ -1190,3 +1190,22 @@ func TestPlaceProblem(t *testing.T) {
 		}
 	}
 }
+
+// t-10481LOQ: a field a known key does not take is kept as text by Set (found: or her answer), while the CLI still refuses it.
+func TestSetKeepsUntakenField(t *testing.T) {
+	fake(t, map[string]AnsweredQuestion{"T1/1": {Replies: []string{"npm ci"}}})
+	for _, source := range []string{"found:package.json", "answer:T1/1"} {
+		s := store(t)
+		testpkg.Must(t, os.WriteFile(filepath.Join(s.Project, "package.json"), []byte("{}"), 0600))
+		id, keyed, err := Set(s, "commands.install", "npm ci", source, ScopeProject)
+		if err != nil || keyed || id == "" {
+			t.Fatalf("%s: id %q keyed %v err %v", source, id, keyed, err)
+		}
+		if got := testpkg.Ok(Texts(s))(t); len(got) != 1 || got[0] != "commands.install: npm ci" {
+			t.Errorf("%s: stored %q", source, got)
+		}
+		if _, err := runOut(t, s, "set", "commands.install", "--value", "npm ci", "--source", source); err == nil {
+			t.Errorf("%s: the CLI accepted a field commands does not take", source)
+		}
+	}
+}

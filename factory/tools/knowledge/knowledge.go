@@ -624,7 +624,13 @@ func keyedRow(d document, e *Entry) (event, error) {
 
 // Set is the one keyed write, for the command line and the runner's saver alike: the key table's row, keyRefusal's one rule,
 // then add. keyed is false for a key no factory tool reads, stored as the text "<key>: <value>" (the caller says so).
+// A field the key does not take is kept as text like an unknown key (MyBooks 19.12.2026: nine command facts were lost);
+// what is stored is knowledge, never a right. The operator CLI keeps the refusal (strict).
 func Set(s local.Store, key, value, source, scope string) (id string, keyed bool, err error) {
+	return set(s, key, value, source, scope, false)
+}
+
+func set(s local.Store, key, value, source, scope string, strict bool) (id string, keyed bool, err error) {
 	rs, err := loadRules(s)
 	if err != nil {
 		return "", false, err
@@ -632,8 +638,10 @@ func Set(s local.Store, key, value, source, scope string) (id string, keyed bool
 	e := Entry{Text: value, Source: source, By: "session", Applies: "all", Scope: scope}
 	if row := rs.lookup(key); row.Key == "" {
 		e.Text = key + ": " + value
-	} else if err = keyRefusal(row, key, value, source); err != nil {
+	} else if err = keyRefusal(row, key, value, source); err != nil && (strict || !errors.Is(err, errNotTaken)) {
 		return "", false, err
+	} else if err != nil {
+		e.Text = key + ": " + value
 	} else {
 		e.Key = key
 	}

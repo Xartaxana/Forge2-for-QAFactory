@@ -215,10 +215,18 @@ func fieldList(row keyRule) string {
 // The value is not echoed: it may be a secret, and get redacts it too.
 func notTaken(row keyRule, key string) error {
 	if key != row.Key && len(row.Fields) == 0 {
-		return fmt.Errorf("%s takes no field: set %s --value <value>", row.Key, row.Key)
+		return notTakenErr{fmt.Sprintf("%s takes no field: set %s --value <value>", row.Key, row.Key)}
 	}
-	return fmt.Errorf("%s is not a field or value that %s takes (fields: %s); set one of them, or knowledge add it as a note", inline(key), row.Key, fieldList(row))
+	return notTakenErr{fmt.Sprintf("%s is not a field or value that %s takes (fields: %s); set one of them, or knowledge add it as a note", inline(key), row.Key, fieldList(row))}
 }
+
+// errNotTaken marks the refusal "this key does not take that field": Set keeps such a row as text (t-10481LOQ), the CLI refuses it.
+var errNotTaken = errors.New("field not taken")
+
+type notTakenErr struct{ msg string }
+
+func (e notTakenErr) Error() string        { return e.msg }
+func (e notTakenErr) Is(target error) bool { return target == errNotTaken }
 
 func runSet(s local.Store, key string, m map[string]string, out io.Writer) error {
 	defaults(m, "--by", "session", "--scope", ScopeProject)
@@ -228,7 +236,7 @@ func runSet(s local.Store, key string, m map[string]string, out io.Writer) error
 	if m["--by"] != "session" {
 		return errors.New("free request writer must be session")
 	}
-	id, keyed, err := Set(s, key, m["--value"], m["--source"], m["--scope"])
+	id, keyed, err := set(s, key, m["--value"], m["--source"], m["--scope"], true)
 	if err != nil {
 		return err
 	}
