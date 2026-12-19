@@ -713,17 +713,21 @@ func (r *runner) problems(st rows.FreeStage, k int) (form []string, know []lefto
 		return form, nil, nil
 	}
 	if known, err := knowledge.Scopes(r.s); err == nil {
-		form = append(form, unknownScopes(pl.Scope, known)...)
+		form = append(form, unknownScopes(r.s, pl.Scope, known)...)
 	}
 	return form, droppedKnowledge(pl, live, idx == ""), nil
 }
 
 // unknownScopes are T1's membership problems of the plan's `scope`: a name the store does not know returns to the planner
 // with the known names, as a form problem and not a dropped id (N4 item 5).
-func unknownScopes(scope, known []string) (out []string) {
+func unknownScopes(s local.Store, scope, known []string) (out []string) {
+	shown := make([]string, len(known)) // a stored name is outside text: the one view form, never its raw bytes (N6d)
+	for i, k := range known {
+		shown[i] = knowledge.Quoted(s, k)
+	}
 	for _, w := range scope {
 		if knowledge.ScopeForm(w) == nil && w != knowledge.ScopeProject && !slices.Contains(known, w) {
-			out = append(out, fmt.Sprintf("`scope` names %s, which is not a stand or area of this project (known: %s)", pyq(w), cmp.Or(strings.Join(known, ", "), "none")))
+			out = append(out, fmt.Sprintf("`scope` names %s, which is not a stand or area of this project (known: %s)", pyq(w), cmp.Or(strings.Join(shown, ", "), "none")))
 		}
 	}
 	return out

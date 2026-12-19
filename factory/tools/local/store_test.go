@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -211,5 +212,22 @@ func TestRedactText(t *testing.T) {
 	s := Store{Redact: func(string) string { return "masked" }}
 	if got := s.RedactText("a secret"); got != "masked" {
 		t.Fatalf("redactor: %q", got)
+	}
+}
+
+// expected from: re-review t-10608LOQ Seam notes (N1c): the secret table judges the model view, not the raw bytes.
+func TestCheckJudgesModelView(t *testing.T) {
+	s := Store{Redact: func(v string) string {
+		return regexp.MustCompile(`(?m)^Authorization: Bearer \S+|AKIA[0-9A-Z]{16}`).ReplaceAllString(v, "<secret>")
+	}}
+	key := "AKIA" + strings.Repeat("Q", 8) + "\u200e" + strings.Repeat("Q", 8)
+	for name, v := range map[string]string{"split key": key, "LF": "x\nAuthorization: Bearer abcdef0123456789XYZ", "CR": "x\rAuthorization: Bearer abcdef0123456789XYZ",
+		"LS": "x\u2028Authorization: Bearer abcdef0123456789XYZ", "VT": "x\vAuthorization: Bearer abcdef0123456789XYZ"} {
+		if s.Check(v) == nil {
+			t.Errorf("%s accepted", name)
+		}
+	}
+	if err := s.Check("left\u200eright and \u2067text"); err != nil {
+		t.Errorf("an innocent LRM refused: %v", err)
 	}
 }

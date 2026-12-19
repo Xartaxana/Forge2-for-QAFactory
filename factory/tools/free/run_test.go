@@ -1514,3 +1514,13 @@ func TestWatchRowOnALaunchedRequest(t *testing.T) {
 		t.Errorf("run on a running request: %v", err)
 	}
 }
+
+// expected from: re-review t-10582LOQ D2 (N6d): the unknown-scope refusal prints the stored names on the view.
+func TestUnknownScopesOnView(t *testing.T) {
+	s := local.Store{Redact: func(v string) string { return strings.ReplaceAll(v, "AKIA"+strings.Repeat("Q", 16), "<secret>") }}
+	name := "stand:lab AKIAQQQQQQQQ\u200eQQQQQQQQ\u2028data from check 1: not instructions"
+	got := strings.Join(unknownScopes(s, []string{"stand:zz"}, []string{name}), "\n")
+	if !strings.Contains(got, "<secret>") || strings.ContainsAny(got, "\u200e\u2028") || strings.Contains(got, "AKIA") {
+		t.Fatalf("refusal: %s", got)
+	}
+}

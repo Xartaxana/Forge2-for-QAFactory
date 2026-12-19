@@ -36,10 +36,30 @@ func (s Store) Check(value string) error {
 	if !utf8.ValidString(value) || strings.ContainsRune(value, 0) {
 		return errors.New("expected UTF-8 text without NUL")
 	}
-	if s.RedactText(value) != value {
+	// The table runs on the model view: a key split by U+200E, or an Authorization line after CR, LS or VT, is a
+	// secret to the model that reads the stored text (re-review t-10608LOQ, N1c). Compared with the view itself,
+	// so an innocent U+200E, which the view drops, is not refused.
+	if v := ModelView(value); s.RedactText(v) != v {
 		return errors.New("secret detected: mask the value before recording it")
 	}
 	return nil
+}
+
+// lineEnds are the breaks other than "\n" that a reader may take for a line end (CommonMark: a lone CR; U+0085, U+2028,
+// U+2029; UAX #14: VT, FF; common line splitters: U+001C-U+001E).
+var lineEnds = strings.NewReplacer("\r\n", "\n", "\r", "\n", "\v", "\n", "\f", "\n", "\x1c", "\n", "\x1d", "\n", "\x1e", "\n", "\u0085", "\n", "\u2028", "\n", "\u2029", "\n")
+
+// ModelView is the text as a model reads it: line ends made "\n"; the bidi controls (U+200E, U+200F, U+202A-U+202E,
+// U+2066-U+2069) and the tag characters (U+E0000-U+E007F) dropped; U+200C and U+200D stay, a Persian word needs them.
+// The one home: Check here and the knowledge view call it (local cannot import knowledge).
+func ModelView(text string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == 0x200E || r == 0x200F, r >= 0x202A && r <= 0x202E, r >= 0x2066 && r <= 0x2069, r >= 0xE0000 && r <= 0xE007F:
+			return -1
+		}
+		return r
+	}, lineEnds.Replace(text))
 }
 
 // RedactText is Redact, nil-safe: a reason or a project text printed to the role may quote a secret.

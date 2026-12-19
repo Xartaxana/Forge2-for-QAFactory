@@ -485,3 +485,17 @@ func TestDoubt(t *testing.T) {
 		t.Fatal("a refused Doubt wrote files", err)
 	}
 }
+
+// expected from: re-review t-10608LOQ Seam notes (N1c): Doubt joins the model-view gate.
+func TestDoubtJudgesModelView(t *testing.T) {
+	doubt := func(why string) error {
+		_, err := Doubt(fixture(t), "a", why, "request")
+		return err
+	}
+	if doubt("key sensitive-\u200evalue") == nil {
+		t.Error("a split key reached the doubt file")
+	}
+	if err := doubt("an innocent \u200e mark"); err != nil {
+		t.Errorf("innocent LRM refused: %v", err)
+	}
+}

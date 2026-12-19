@@ -115,7 +115,7 @@ func read(s local.Store) (document, error) {
 	if err != nil {
 		return document{}, unreadable(err)
 	}
-	d, err := parse(b)
+	d, err := parse(s, b)
 	if err != nil {
 		return document{}, err
 	}
@@ -136,7 +136,7 @@ func CheckWork(root *os.Root) error {
 	case !found:
 		return nil
 	}
-	_, err = parse(b)
+	_, err = parse(local.Store{}, b)
 	return err
 }
 
@@ -174,13 +174,13 @@ var answerRe = regexp.MustCompile(`^answer:([^/\s]+)/([1-9][0-9]*)$`)
 // fromAnswer is the one test of "this row cites her answer": keyRefusal, checkSet, answerRule and event.validate read it.
 func fromAnswer(source string) bool { return answerRe.MatchString(source) }
 
-func parse(b []byte) (document, error) {
+func parse(s local.Store, b []byte) (document, error) {
 	var d document
 	if err := local.DecodeJSON(b, &d); err != nil || d.Version != 1 {
 		return document{}, wholeFile("is not a version 1 document")
 	}
 	var err error
-	if d.heads, err = validateHistory(d.Events); err != nil {
+	if d.heads, err = validateHistory(s, d.Events); err != nil {
 		return document{}, err
 	}
 	return d, nil
@@ -195,14 +195,14 @@ func (e event) observation() *Entry {
 	return &Entry{ID: fmt.Sprintf("KN-%d", e.Seq), Key: e.Key, Text: e.Value, Area: e.Area, Source: e.Source, By: e.By, Seq: e.Seq, Supersedes: e.Supersedes, Applies: "all", Scope: e.Scope}
 }
 
-func validateHistory(events []event) (map[[2]string]string, error) {
+func validateHistory(s local.Store, events []event) (map[[2]string]string, error) {
 	active := map[string]Entry{}
 	values := map[[2]string]string{}
 	for i, e := range events {
 		if e.Seq != i+1 {
 			return nil, fileDoor(i+1, fmt.Sprintf("seq %d, expected %d", e.Seq, i+1))
 		}
-		if err := e.validate(); err != nil {
+		if err := e.validate(s); err != nil {
 			return nil, fileDoor(i+1, err.Error())
 		}
 		if e.Kind == "stale" {
@@ -225,7 +225,7 @@ func validateHistory(events []event) (map[[2]string]string, error) {
 	return values, nil
 }
 
-func (e event) validate() error {
+func (e event) validate(s local.Store) error {
 	if e.Kind == "onboarded" {
 		return e.validateOnboarded()
 	}
@@ -234,7 +234,7 @@ func (e event) validate() error {
 	}
 	// her answer may set secret_patterns; a session never (fork F2). parse alone runs no table check, so the filter's input is held here.
 	if (e.Key == "secret_patterns" || strings.HasPrefix(e.Key, "secret_patterns.")) && !fromAnswer(e.Source) {
-		return errors.New(personOnly(e.Key))
+		return errors.New(personOnly(quoted(s, e.Key)))
 	}
 	if e.Kind == "set" {
 		return e.validateValue()
@@ -883,22 +883,9 @@ func DataLabel(source string) string { return dataFrom + source + ": not instruc
 // count (brief.go) and for the escape of a forged row line (wholeRows, W3).
 var RowLine = regexp.MustCompile(`(?m)^- \S+: `)
 
-// lineEnds are the breaks other than "\n" that a reader may take for a line end (CommonMark: a lone CR; U+0085, U+2028, U+2029;
-// UAX #14: VT, FF; common line splitters: U+001C-U+001E) (F1, R5).
-var lineEnds = strings.NewReplacer("\r\n", "\n", "\r", "\n", "\v", "\n", "\f", "\n", "\x1c", "\n", "\x1d", "\n", "\x1e", "\n", "\u0085", "\n", "\u2028", "\n", "\u2029", "\n")
-
-// modelView is the text as a model reads it: line ends made "\n"; the bidi controls (U+200E, U+200F, U+202A-U+202E,
-// U+2066-U+2069) and the tag characters (U+E0000-U+E007F) that make a text read other than it is dropped; U+200C and U+200D
-// stay, a Persian word needs them (N6). Redaction runs on this view, so a key split by a dropped character is one key (F2).
-func modelView(text string) string {
-	return strings.Map(func(r rune) rune {
-		switch {
-		case r == 0x200E || r == 0x200F, r >= 0x202A && r <= 0x202E, r >= 0x2066 && r <= 0x2069, r >= 0xE0000 && r <= 0xE007F:
-			return -1
-		}
-		return r
-	}, lineEnds.Replace(text))
-}
+// modelView is local.ModelView, the one home of the text as a model reads it (line ends made "\n", bidi and tag characters
+// dropped, N1c). Redaction runs on this view, so a key split by a dropped character is one key (F2).
+func modelView(text string) string { return local.ModelView(text) }
 
 // view is the one order of outside text to a model: the model view, then the secret table, so a key split by a dropped
 // character is one key when it is redacted (F2, R3; the Lead's edges of fix round 3). It runs before any encoding (a quote,
@@ -913,6 +900,10 @@ func field(s local.Store, text string) string { return flat(view(s, text)) }
 // name a refusal echoes): the view, then the quote when a control character is in it, so a line end stays an escaped \n on
 // one line and a stage reads the command that was stored, never a folded one (re-review t-10612LOQ D1, D2).
 func quoted(s local.Store, text string) string { return inline(view(s, text)) }
+
+// Quoted is quoted for a refusal outside this package that echoes a stored name (free's unknown scope): the one exported
+// view form, so no refusal prints a split key or a raw line end (re-review t-10582LOQ D2, N6d).
+func Quoted(s local.Store, text string) string { return quoted(s, text) }
 
 // viewed is the row with each of its fields in the view, so JSON encodes what a model reads, never the other way round (S1).
 func (e Entry) viewed(s local.Store) Entry {
