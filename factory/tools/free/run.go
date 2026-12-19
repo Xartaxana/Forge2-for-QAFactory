@@ -94,11 +94,15 @@ func (r *runner) onboardPlan(rs []Row) error {
 	if !isOnboarding(rs) {
 		return nil
 	}
-	routes := onboardRow(r.table).RunsOn
-	if len(routes) == 0 {
-		return local.PackageDefect("the stages table has no onboarding row with a route, and this request is the onboarding")
+	row := onboardRow(r.table)
+	if len(row.RunsOn) != 1 { // the route is the row's only word: a pick among several would be a silent default (F4)
+		return local.PackageDefect("the onboarding row of the stages table must name exactly one route in runs_on, and this request is the onboarding")
 	}
-	r.onboard, r.plan = true, &Plan{Route: routes[0]}
+	// The row's own page is the executor's page, so the saver's path line has its one step as for any route (F1).
+	r.onboard, r.plan = true, &Plan{Route: row.RunsOn[0]}
+	if row.Page != "" {
+		r.plan.ExecutorPages = []string{row.Page}
+	}
 	return nil
 }
 

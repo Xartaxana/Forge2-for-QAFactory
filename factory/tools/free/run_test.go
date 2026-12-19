@@ -161,15 +161,21 @@ func TestRenamedReorderedTablesSameRuns(t *testing.T) {
 // setup is what `start` does before its spawn, for a runner driven in this process.
 func setup(t *testing.T, s local.Store, mode string) (Record, string) {
 	t.Helper()
+	return setupAs(t, s, Row{"kind": "start", "mode": mode}, "launched", "check the login page")
+}
+
+// setupAs is setup over the start row and the road the caller names (an onboarding's start row carries its own fields).
+func setupAs(t *testing.T, s local.Store, start Row, road, text string) (Record, string) {
+	t.Helper()
 	req, err := journal.Start(s, "QA-1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	rec, err := Open(s, Request{ID: req.ID, Text: "check the login page"})
+	rec, err := Open(s, Request{ID: req.ID, Text: text})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, r := range []Row{{"kind": "start", "mode": mode}, {"kind": "road", "road": "launched"}} {
+	for _, r := range []Row{start, {"kind": "road", "road": road}} {
 		if err = appendRow(s, rec, r, ""); err != nil {
 			t.Fatal(err)
 		}
@@ -1368,12 +1374,7 @@ func TestOnboardRouteCheck(t *testing.T) {
 // onboarding starts an onboarding request over a store, as `free start --onboard` leaves it (the start row says it; no plan file).
 func onboarding(t *testing.T, s local.Store, road string) (Record, string) {
 	t.Helper()
-	req := testpkg.Ok(journal.Start(s, "QA-1"))(t)
-	rec := testpkg.Ok(Open(s, Request{ID: req.ID, Text: "get to know the project"}))(t)
-	for _, r := range []Row{{"kind": "start", "mode": "live", "onboard": true, "onboard_version": 1}, {"kind": "road", "road": road}} {
-		testpkg.Must(t, appendRow(s, rec, r, ""))
-	}
-	return rec, testpkg.Ok(claim(s, rec, "running", nil, Row{}))(t)
+	return setupAs(t, s, Row{"kind": "start", "mode": "live", "onboard": true, "onboard_version": 1}, road, "get to know the project")
 }
 
 // Expected from: W-653LOQ (the owner's word: only the executor is called for the onboarding, no checkers) and its follow-up
@@ -1385,6 +1386,8 @@ func TestOnboardingRunsOnlyTheExecutor(t *testing.T) {
 	f := filepath.Join(t.TempDir(), "onboard.json")
 	testpkg.Must(t, os.WriteFile(f, []byte(script), 0o600))
 	t.Setenv("FREE_STUB", f)
+	s.Session = "onboarding-session" // a real session: the request closes only under one
+	readme(t, s)
 	rec, id := onboarding(t, s, "launched")
 	testpkg.Must(t, runStages(s, rec.ID, id))
 	rs := testpkg.Ok(readRows(s, rec))(t)
@@ -1395,5 +1398,22 @@ func TestOnboardingRunsOnlyTheExecutor(t *testing.T) {
 	gated := slices.IndexFunc(rs, func(r Row) bool { return kindOf(r) == "gate" && r["stage"] == "free_plan" })
 	if !slices.Equal(stages, []string{"free_onboard"}) || gated >= 0 || kindOf(rs[len(rs)-1]) != "done" {
 		t.Errorf("launches %v, planner gate at %d, rows %v", stages, gated, kinds(rs))
+	}
+	// F1: no planner's actions stand, yet the path line is written and the request ends (path_end).
+	if ended, err := journal.Ended(s, rec.ID); err != nil || !ended {
+		t.Errorf("the onboarding request is not ended: %v %v", ended, err)
+	}
+}
+
+// Expected from: review t-10503LOQ F4 and RULES Universality (a default is declared in data): an onboarding row naming two routes
+// is a package defect, never a silent first pick.
+func TestOnboardingRowWithTwoRoutesRefuses(t *testing.T) {
+	s, _ := host(t, "happy")
+	file := filepath.Join(s.Package, "data/free-stages.yaml")
+	b := testpkg.Ok(os.ReadFile(file))(t)
+	testpkg.Must(t, os.WriteFile(file, bytes.Replace(b, []byte(`"runs_on":["onboard"]`), []byte(`"runs_on":["onboard","work"]`), 1), 0o600))
+	rec, id := onboarding(t, s, "launched")
+	if err := runStages(s, rec.ID, id); err == nil || !strings.Contains(err.Error(), "factory package defect") || !strings.Contains(err.Error(), "exactly one route") {
+		t.Errorf("two routes: %v", err)
 	}
 }

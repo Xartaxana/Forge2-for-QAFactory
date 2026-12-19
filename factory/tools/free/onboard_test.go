@@ -13,7 +13,8 @@ import (
 	"factory/tools/testpkg"
 )
 
-const onboardPlan = `{"goal":"g","route":"onboard","route_why":"w","actions":[{"id":"learn-project"}],"targets":[{"name":"about","weight":"main"}]}`
+// onboardPlan is the plan the runner itself gives an onboarding (run.go onboardPlan): a route and the row's page, no planner's actions.
+const onboardPlan = `{"route":"onboard","executor_pages":["onboarding"]}`
 
 // Expected from: spec N3 test list (TestOnboardRouteSaves) and edges: key row first, a fact from her answer, a found fact ->
 // three rows written, the marker holds the request id; an unknown stand is the store's refusal, the marker still written.
