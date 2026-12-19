@@ -760,16 +760,26 @@ func TestEndingBeforeTheSavers(t *testing.T) {
 		if n := len(rs); err != nil || kindOf(rs[n-1]) != c.end || kindOf(rs[n-2]) != "save_note" || !strings.Contains(out, "not saved (path): the request ended before its savers") || journalEnds(t, s) != 1 || !strings.Contains(listed(t, s), " ended") {
 			t.Fatalf("%s: %v %v\n%s", c.choice, err, kinds(rs), out)
 		}
-		if _, err = say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err == nil || journalEnds(t, s) != 1 {
-			t.Errorf("%s: a second stop: %v, path_end rows %d", c.choice, err, journalEnds(t, s))
-		}
-		if _, err = journal.PathEnd(s, "", "p.json", rec.ID); err != nil || journalEnds(t, s) != 2 || count(rs, "save_note") != 1 {
+		if _, err = journal.PathEnd(s, "", "p.json", rec.ID); err != nil || journalEnds(t, s) != 2 {
 			t.Errorf("%s: the saver's own end after the stop: %v, path_end rows %d", c.choice, err, journalEnds(t, s))
 		}
+		if ended, err := journal.Ended(s, rec.ID); err != nil || !ended || count(testpkg.Ok(readRows(s, rec))(t), "save_note") != 1 { // F3: rows re-read after the end
+			t.Errorf("%s: after the file-bearing end: ended %v, %v", c.choice, ended, err)
+		}
 	}
+	// (5b) Expected from F2: a stop after the saver's own file-bearing end adds no note.
 	s, _ := host(t, "happy")
 	s.Session = "ending-session"
 	rec, _ := staged(t, s, "live", "launched", 0, Row{"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "stop"}})
+	if _, err := journal.PathEnd(s, "", "p.json", rec.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || count(testpkg.Ok(readRows(s, rec))(t), "save_note") != 0 {
+		t.Errorf("a stop after the saver's own end: %v", err)
+	}
+	s, _ = host(t, "happy")
+	s.Session = "ending-session"
+	rec, _ = staged(t, s, "live", "launched", 0, Row{"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "stop"}})
 	j := filepath.Join(s.Work, "requests", "journal.jsonl")
 	testpkg.Must(t, os.Remove(j))
 	testpkg.Must(t, os.Mkdir(j, 0o700))

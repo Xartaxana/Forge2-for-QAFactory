@@ -335,6 +335,9 @@ func (r *runner) pathLine(raw []collect.Step) error {
 // stop between a runner's read and write, a takeover) is the window "journal ended, rows not", which errs toward ended (R2); no line is
 // written here, and the rows say so.
 func (r *runner) endedFirst() error {
+	if filed, err := journal.EndedWithFile(r.s, r.rec.ID); err == nil && filed {
+		return nil // the saver's own end: a takeover rerun after its line was written (S4), nothing was lost (R2', F1)
+	}
 	if rs, err := readRows(r.s, r.rec); err == nil && lastKind(rs, "stopped", "done") < 0 {
 		return r.note("path", "the journal already ended the request: no path line was written by this run")
 	}
