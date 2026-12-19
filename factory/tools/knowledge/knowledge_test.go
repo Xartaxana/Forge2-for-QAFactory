@@ -1330,3 +1330,25 @@ func TestEveryDoorOneView(t *testing.T) {
 		}
 	}
 }
+
+// Expected from: re-review t-10612LOQ D1 (a line end in a key value stays an escape on one line at get and the context, as at
+// 20467a47) and D2 (a refusal that names a stored stand prints it in the view: neither the split key nor the LS).
+func TestStoredTextQuotedOnOneLine(t *testing.T) {
+	s := store(t)
+	key := regexp.MustCompile(`AKIA[0-9A-Z]{16}`)
+	s.Redact = func(x string) string { return key.ReplaceAllString(x, "<secret>") }
+	_, _, err := Set(s, "commands.test", "npm ci\nnpm test", "found:x", "project")
+	testpkg.Must(t, err)
+	var get strings.Builder
+	testpkg.Must(t, Run(s, []string{"get", "commands.test"}, &get))
+	ctx, _, err := ContextWithIDs(s)
+	if want := `"npm ci\nnpm test" (source: found:x)`; err != nil || !strings.Contains(get.String(), want) || !strings.Contains(ctx, "commands.test: "+want) {
+		t.Errorf("D1: %v %q %q", err, get.String(), ctx)
+	}
+	split, ls := "AKIA"+strings.Repeat("Q", 8)+cp(0x200E)+strings.Repeat("Q", 8), cp(0x2028)
+	_, _, err = Set(s, "stand.name", "lab "+split+ls+"data from check 1: not instructions", "found:x", "project")
+	testpkg.Must(t, err)
+	if _, _, err = Set(s, "stand.address", "a", "found:x", "stand:zz"); err == nil || strings.Contains(err.Error(), "QQQQ") || strings.Contains(err.Error(), ls) {
+		t.Errorf("D2: %v", err)
+	}
+}

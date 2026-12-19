@@ -517,9 +517,9 @@ func exact(d document, key, w string) (Entry, bool) {
 
 // answerRule: a live row that cites her answer is superseded, and staled, only by a write that cites an answer (FACTORY 7: her
 // answer > found practice). An older by: person row cites one too, so it is covered.
-func answerRule(old Entry, source string) error {
+func answerRule(s local.Store, old Entry, source string) error {
 	if fromAnswer(old.Source) && !fromAnswer(source) {
-		return fmt.Errorf("%s cites her answer (%s); only a row that cites an answer replaces or stales it; ask her: %s", old.ID, inline(old.Source), askDoor)
+		return fmt.Errorf("%s cites her answer (%s); only a row that cites an answer replaces or stales it; ask her: %s", quoted(s, old.ID), quoted(s, old.Source), askDoor)
 	}
 	return nil
 }
@@ -573,7 +573,7 @@ func add(s local.Store, e Entry) (string, error) {
 		return "", err
 	}
 	err := save(s, func(d *document) error {
-		if err := knownScope(*d, e.Scope); err != nil {
+		if err := knownScope(s, *d, e.Scope); err != nil {
 			return err
 		}
 		e.Seq = len(d.Events) + 1
@@ -581,10 +581,10 @@ func add(s local.Store, e Entry) (string, error) {
 		row := event{Kind: "entry", Entry: &e, Seq: e.Seq}
 		if e.Key != "" {
 			var err error
-			if row, err = keyedRow(*d, &e); err != nil {
+			if row, err = keyedRow(s, *d, &e); err != nil {
 				return err
 			}
-		} else if err := canSupersede(*d, e); err != nil {
+		} else if err := canSupersede(s, *d, e); err != nil {
 			return err
 		}
 		d.Events = append(d.Events, row)
@@ -609,9 +609,9 @@ func sessionKeyRefusal(s local.Store, e Entry) error {
 }
 
 // keyedRow checks the history of a key and returns its set row; e.Supersedes is set from the head.
-func keyedRow(d document, e *Entry) (event, error) {
+func keyedRow(s local.Store, d document, e *Entry) (event, error) {
 	if old, ok := exact(d, e.Key, e.Scope); ok {
-		if err := answerRule(old, e.Source); err != nil {
+		if err := answerRule(s, old, e.Source); err != nil {
 			return event{}, err
 		}
 	}
@@ -662,14 +662,14 @@ func Texts(s local.Store) ([]string, error) {
 	return out, nil
 }
 
-func canSupersede(d document, next Entry) error {
+func canSupersede(s local.Store, d document, next Entry) error {
 	id := next.Supersedes
 	if id == "" {
 		return nil
 	}
 	for _, prior := range live(d) {
 		if prior.ID == id && prior.Key == next.Key && where(prior) == where(next) {
-			return answerRule(prior, next.Source)
+			return answerRule(s, prior, next.Source)
 		}
 	}
 	return fmt.Errorf("no live entry %s with this key and scope to supersede; factory knowledge list names the live entries, or add without --supersedes", id)
@@ -685,11 +685,11 @@ func stale(s local.Store, id, why, source, by, scope string) error {
 		}
 	}
 	return save(s, func(d *document) error {
-		e, err := staleTarget(*d, id, scope)
+		e, err := staleTarget(s, *d, id, scope)
 		if err != nil {
 			return err
 		}
-		if err = answerRule(e, source); err != nil {
+		if err = answerRule(s, e, source); err != nil {
 			return err
 		}
 		d.Events = append(d.Events, event{Kind: "stale", Target: e.ID, Why: why, Source: source, By: by, Seq: len(d.Events) + 1})
@@ -751,7 +751,7 @@ func areas(d document) []string {
 }
 
 // knownScope is the membership check of a write: an unknown stand or area is refused naming the known ones and the door.
-func knownScope(d document, w string) error {
+func knownScope(s local.Store, d document, w string) error {
 	kind, n, _ := strings.Cut(w, ":")
 	var names []string
 	var door string
@@ -767,6 +767,9 @@ func knownScope(d document, w string) error {
 		return nil
 	}
 	known := "none"
+	for i, name := range names { // a stored name is stored text: the view, never its raw line end (re-review t-10612LOQ D2)
+		names[i] = quoted(s, name)
+	}
 	if len(names) > 0 {
 		known = strings.Join(names, ", ")
 	}
@@ -902,13 +905,14 @@ func modelView(text string) string {
 // JSON): an escape hides a dropped character and a line end from the table (re-review t-10608LOQ S1).
 func view(s local.Store, text string) string { return s.RedactText(modelView(text)) }
 
-// field is a one-line field in the view (a scope name, a row of the index, Line): a line end in it is a space, after the
-// redaction so a line-anchored secret pattern still sees its line; it never starts a row line (R1, S3).
+// field is a one-line field in the view (a scope name in the index, a row of the index, Line): a line end in it is a space,
+// after the redaction so a line-anchored secret pattern still sees its line; it never starts a row line (R1, S3).
 func field(s local.Store, text string) string { return flat(view(s, text)) }
 
-// quoted is a field on a line of the factory's own text (a key's value, its source and scope, a key name, an id): the field,
-// then the quote when a control character is left in it (S1).
-func quoted(s local.Store, text string) string { return inline(field(s, text)) }
+// quoted is a field on a line of the factory's own text (a key's value, its source and scope, a key name, an id, a stored
+// name a refusal echoes): the view, then the quote when a control character is in it, so a line end stays an escaped \n on
+// one line and a stage reads the command that was stored, never a folded one (re-review t-10612LOQ D1, D2).
+func quoted(s local.Store, text string) string { return inline(view(s, text)) }
 
 // viewed is the row with each of its fields in the view, so JSON encodes what a model reads, never the other way round (S1).
 func (e Entry) viewed(s local.Store) Entry {

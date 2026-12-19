@@ -168,7 +168,7 @@ func checkKeys(s local.Store, d *document) error {
 				return err
 			}
 		}
-		if err := checkSet(d, rs.lookup(ev.Key), ev); err != nil {
+		if err := checkSet(s, d, rs.lookup(ev.Key), ev); err != nil {
 			return err
 		}
 	}
@@ -178,13 +178,13 @@ func checkKeys(s local.Store, d *document) error {
 
 // checkSet is checkKeys for one set event, split out for go-cognitive: a stray key is noted on d, a row its key does not permit
 // refuses the file, whoever wrote it: the same permits as the write, with her answer told by its source (r7 item 3).
-func checkSet(d *document, row keyRule, ev event) error {
+func checkSet(s local.Store, d *document, row keyRule, ev event) error {
 	switch {
 	case row.Key == "":
 		// One stray key must not take the whole file down (G2 finding 6): skip the event, say so in the context.
 		d.skipped = noted(d.skipped, ev.Seq, ev.Key)
 	case !row.permits(ev.Key, ev.Value, fromAnswer(ev.Source)):
-		return fileDoor(ev.Seq, fmt.Sprintf("key %s is protected or its value is not allowed", inline(ev.Key)))
+		return fileDoor(ev.Seq, fmt.Sprintf("key %s is protected or its value is not allowed", quoted(s, ev.Key)))
 	}
 	return nil
 }
@@ -245,7 +245,7 @@ func renderValue(s local.Store, d document, row keyRule, key, w string) string {
 	return strings.Join(clauses, "; ")
 }
 
-func staleTarget(d document, id, scope string) (Entry, error) {
+func staleTarget(s local.Store, d document, id, scope string) (Entry, error) {
 	w := scope
 	if w == "" {
 		w = ScopeProject
@@ -261,7 +261,7 @@ func staleTarget(d document, id, scope string) (Entry, error) {
 		if where(e) == w {
 			return e, nil
 		}
-		levels = append(levels, fmt.Sprintf("%q", where(e)))
+		levels = append(levels, quoted(s, where(e))) // a stored scope: the view (re-review t-10612LOQ D2)
 	}
 	if len(levels) != 0 {
 		return Entry{}, fmt.Errorf("no live value in this scope, available levels: %s", strings.Join(levels, ", "))
