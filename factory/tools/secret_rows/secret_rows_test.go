@@ -156,7 +156,7 @@ func TestLoad(t *testing.T) {
 		})
 	}
 	// A package whose file cannot be read keeps the read message, not the table one.
-	if _, err := Load(filepath.Join(t.TempDir(), "gone")); err == nil || !strings.Contains(err.Error(), "cannot read the file") {
+	if _, err := Load(filepath.Join(t.TempDir(), "gone")); err == nil || !strings.Contains(err.Error(), "cannot read the file (") || !strings.Contains(err.Error(), "no such file") || strings.Contains(err.Error(), "gone") { // F4: the cause, not the path
 		t.Fatalf("missing package: %v", err)
 	}
 	if _, err := Load("relative"); err == nil {

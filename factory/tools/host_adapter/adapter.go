@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -650,12 +649,7 @@ func collectIDs(dir string, ids map[string]bool) error {
 	}
 	if err != nil {
 		// ReadDir's error already holds the absolute folder; the refusal keeps the relative name once (W1 of rereview6).
-		cause := err
-		var pathErr *fs.PathError
-		if errors.As(err, &pathErr) {
-			cause = pathErr.Err
-		}
-		return local.PackageDefect("data/hosts: cannot be listed (" + cause.Error() + ")")
+		return local.PackageDefect("data/hosts: cannot be listed (" + local.Cause(err) + ")")
 	}
 	for _, e := range entries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".yaml") {
@@ -737,7 +731,7 @@ func register(s local.Store, args []string, out io.Writer) error {
 	}
 	index, err := pagescheck.ReadIndex(s.Package)
 	if err != nil {
-		return local.PackageDefect("data/craft-pages.yaml: cannot be read (" + err.Error() + ")")
+		return local.PackageDefect(err.Error())
 	}
 	if index.Common.EntryLine == "" {
 		return local.PackageDefect("data/craft-pages.yaml: no entry line")
