@@ -1,5 +1,15 @@
 # Quality of a free request: the open keys of A47-A50 as nodes (L-432ROH..L-435ROH)
 
+## Lead's rulings on the re-review t-10550LOQ (fit_with_fixes); they override the nodes below where they differ
+- R1 (Q7): widen Q7 by the class. `factory/tools/journal/commands.go::apply`: a `path_end` with a valid request id closes the session entry that holds that id, whatever session writes it; Q7's owns gain `commands.go` and `journal_test.go` (row: start in session "a", end in "b" -> the listing reads `ended`). The runner's `pathLine` and `closeAnswer` after a `retry` from another session are covered by the same change (a test row each, or `not reachable` with the reason).
+- R2 (Q7): the window "journal ended, rows not" is named with its direction toward ended; `pathLine`'s `Ended` skip writes a `save_note` when the rows hold no ending.
+- R3 (Q7, F6): one wording for the note, one site (the row in data), cited by F6 and Q7.
+- R4 (series S): one U3 card per arm; its `factory` is a build of the arm's named commit (before: the commit before Q1; after: the merge of Q1-Q6). Precondition of every comparison: the record's `package` cell differs between the before and after arms; equal cells void the series.
+- R5 (Q5): the row "every index page exists in the opened record" is dropped; in its place one table row in `factory/tools/rows/brief_test.go` (Q5's owns gain it): every `%(task)s/pages/<id>.md` literal in `assignments.yaml` is an index id.
+- R6 (Q5): the sentence reads "the decision stays with the person, as the page's delivery word says" (`report.md` unchanged).
+- R7 (Q9): Q9 takes both cost rows (`assignments.yaml` and `craft-pages.yaml`), after Q6 merges, with the same three-number DoD.
+- R8: readers as the critic ran them stand; `test_score.py` in Q6 is a rerun only. R9: the base is the Lead's branch head at dispatch. R10 (Q1): test (4) is a DoD grep; (3)'s red-before names the refused sub-rows.
+
 ## Revision r2
 
 designer: t-10546LOQ, 19.12.2026, on review t-10541LOQ (`forge/specs/reviews/20261219-t-10539LOQ-free-request-quality-review.md`) and the Lead's calls F1 (a), F2 (a), F3 (a), F4 (b) with Q6 named, F5 (a). Section 1 changes (item 11), so the file is rewritten whole.
