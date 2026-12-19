@@ -410,7 +410,7 @@ Facts added by this draft (read from carriers with Read/Grep; no shell):
 - register.tsx calls `owner-set ... --priority none --by pane` (Grep, 5 hits) and its pane reads `view` (live cards only:
   `visible_records`) -> B5.
 - board.js select holds `none:"Не задан"`; serve.py `snapshot` lists every queue-kind record, closed included -> E17.
-- README.md:38 holds a runnable `add` example without `--priority` -> B4.
+- README.md holds a runnable `add` example (the "Связь указывает происхождение" passage) without `--priority` -> B4.
 - Skill siblings: evidence SKILL "a priority ... is the owner's", idea-goal SKILL "(risk, priority, money, ...)" -> L2, L3.
 - `test_record_problems_arms` row `({}, [])` with GOOD = live task, no priority -> pins I5 with no new line.
 - budgets.json `rules_coordinator` ceiling 62209 over COORDINATOR.md + BOOT.md; 56155 + 6022 = 62177 measured by critic
