@@ -196,8 +196,7 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 // function bound (t-10393LOQ).
 func writeQuestion(s local.Store, rec Record, st Row, blocks, text string) (int, error) {
 	for n := 1; ; n++ {
-		fields := map[string]any{"id": n, "stage": st["stage"], "blocks": blocks, "text": text, "at": time.Now().UTC().Format(time.RFC3339)}
-		doc, err := json.Marshal(fields)
+		doc, err := json.Marshal(map[string]any{"id": n, "stage": st["stage"], "blocks": blocks, "text": text, "at": time.Now().UTC().Format(time.RFC3339)})
 		if err != nil {
 			return 0, err
 		}

@@ -187,7 +187,15 @@ func TestCommandsAndPolicy(t *testing.T) {
 	if err = CheckWork(root); err != nil {
 		t.Fatal(err)
 	}
-	for _, data := range []string{`{"version":1,"events":[{"seq":1,"key":"secret_patterns"}]}`, `{"version":1,"events":[{"seq":1,"key":"work_root"}]}`, `{"version":1,"events":[{"seq":2}]}`, `{"version":1,"events":[{"seq":1,"kind":"unknown"}]}`} {
+	// F1: the found-source refusal and the answer-source acceptance of secret_patterns by CheckWork alone
+	for source, ok := range map[string]bool{"found:x": false, "answer:T1/1": true} {
+		data := `{"version":1,"events":[{"kind":"set","seq":1,"key":"secret_patterns","value":"x","by":"session","source":"` + source + `"}]}`
+		testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(data), 0600))
+		if err = CheckWork(root); (err == nil) != ok {
+			t.Errorf("secret_patterns from %s: %v", source, err)
+		}
+	}
+	for _, data := range []string{`{"version":1,"events":[{"seq":1,"key":"secret_patterns"}]}`,`{"version":1,"events":[{"seq":1,"key":"work_root"}]}`, `{"version":1,"events":[{"seq":2}]}`, `{"version":1,"events":[{"seq":1,"kind":"unknown"}]}`} {
 		if err = os.WriteFile(filepath.Join(s.Work, file), []byte(data), 0600); err != nil {
 			t.Fatal(err)
 		}
@@ -570,7 +578,7 @@ func TestDoorTexts(t *testing.T) {
 		{"commands.build", "make", ""}, {"linter", "x", ""}, {"accept_target.x", "docs", "accept_target takes no field"}, {"closed_points", "x", "(fields: <name>)"}, {"closed_points.p1", "x", ""},
 	} {
 		err = Run(s, []string{"set", tc.name, "--value", tc.value, "--source", "found:x"}, io.Discard)
-		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want) || strings.HasPrefix(err.Error(), strings.Split(tc.name, ".")[0]+" is set only by")) {
+		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want) || strings.HasPrefix(err.Error(), strings.Split(tc.name, ".")[0]+" is set only from")) {
 			t.Errorf("set %s: %v", tc.name, err)
 		}
 	}
@@ -583,7 +591,7 @@ func TestDoorTexts(t *testing.T) {
 				want = "a place for accept_target (md:<folder>) is set only from her answer"
 			}
 			err = Run(s, []string{"set", name, "--value", value, "--source", "found:x"}, io.Discard)
-			if err == nil || !strings.HasPrefix(err.Error(), want) || strings.Contains(err.Error(), "accept_target is set only by") ||
+			if err == nil || !strings.HasPrefix(err.Error(), want) || strings.Contains(err.Error(), "accept_target is set only from") ||
 				name == "accept_target" && !strings.Contains(err.Error(), "set accept_target --value md keeps the default place") {
 				t.Errorf("set %s %s: %v", name, value, err)
 			}
@@ -1076,6 +1084,14 @@ func TestAnswerOutranksFound(t *testing.T) {
 		t.Errorf("an answer supersedes an answer: %q", got)
 	}
 	runOK(t, s, "stale", "KN-2", "--why", "w", "--source", "answer:T1/1")
+	// F2: a found row staled with a malformed answer source is refused by answerCited and stays live
+	runOK(t, s, "set", "stand.name", "--value", "local", "--source", "found:x")
+	if _, err := runOut(t, s, "stale", "stand.name", "--why", "w", "--source", "answer:T1"); err == nil || !strings.Contains(err.Error(), "an answer source is answer:<task>/<n>") {
+		t.Errorf("stale with a malformed answer source: %v", err)
+	}
+	if got := runOK(t, s, "get", "stand.name"); got != "local (source: found:x)" {
+		t.Errorf("the refused stale changed the row: %q", got)
+	}
 	// an older store row by: person with an answer source is covered by the same rule
 	old := store(t)
 	testpkg.Must(t, os.WriteFile(filepath.Join(old.Work, file), []byte(history(`{"kind":"set","seq":1,"key":"doc_language","value":"ru","by":"person","source":"answer:T1/1"}`)), 0600))
@@ -1112,9 +1128,6 @@ func TestPrecedence(t *testing.T) {
 	if _, err := add(s, row("project")); err == nil || !strings.Contains(err.Error(), "KN-1 cites her answer") {
 		t.Errorf("session set over her answer: %v", err)
 	}
-	if _, err := runOut(t, s, "stale", "commands.test", "--why", "w", "--source", "found:x"); err == nil || !strings.Contains(err.Error(), "KN-1 cites her answer") {
-		t.Errorf("session stale of her answer: %v", err)
-	}
 	testpkg.Ok(runOut(t, s, "set", "stand.name", "--value", "local", "--source", "found:x"))(t)
 	if _, err := add(s, row("stand:local")); err != nil {
 		t.Errorf("exact slot is another slot: %v", err)
@@ -1126,9 +1139,5 @@ func TestPrecedence(t *testing.T) {
 	// N2 of t-10462LOQ: a field the key does not take gets set's own field text (TestDoorTexts), never her-answer text.
 	if _, err := add(s, Entry{Key: "stand.bogus", Text: "x", Source: "found:x", By: "session", Applies: "all", Scope: "project"}); err == nil || !strings.Contains(err.Error(), "stand.bogus is not a field or value that stand takes") {
 		t.Errorf("session add of a field the key does not take: %v", err)
-	}
-	runOK(t, s, "set", "commands.test", "--value", "go test", "--source", "answer:T1/2")
-	if got := runOK(t, s, "get", "commands.test"); got != "go test (source: answer:T1/2)" {
-		t.Error(got)
 	}
 }

@@ -235,7 +235,7 @@ func (e event) validate() error {
 		return errors.New(errWorkRoot)
 	}
 	// her answer may set secret_patterns; a session never (fork F2). parse alone runs no table check, so the filter's input is held here.
-	if (e.Key == "secret_patterns" || strings.HasPrefix(e.Key, "secret_patterns.")) && !fromAnswer(e.Source) && e.By != "person" {
+	if (e.Key == "secret_patterns" || strings.HasPrefix(e.Key, "secret_patterns.")) && !fromAnswer(e.Source) {
 		return errors.New(personOnly(e.Key))
 	}
 	if e.Kind == "set" {
