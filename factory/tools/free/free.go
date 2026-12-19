@@ -471,20 +471,29 @@ func answerAt(s local.Store, rec Record, rs []Row, i int, row Row, choice string
 		}
 		return launch(s, rec, id, out)
 	}
+	return endRequest(s, rec, rs, row, choice, again, out)
+}
+
+// endRequest is answerAt's ending: a stop, or a `without` on the last stage; a helper so answerAt stays under the cognitive
+// bound (CI go-cognitive, Q7 ending closure).
+func endRequest(s local.Store, rec Record, rs []Row, row Row, choice string, again func([]Row) error, out io.Writer) error {
 	// stop, or without on the last stage: the request ends here, record paths and debts printed
 	end, kind := endRow(rs, row, choice)
 	// the one check-and-append: a retry answered at the same instant claimed `running`, and this ending then refuses (finding 2); the
 	// launch the ending leaves gets its journal event in the same locked step, on rows no runner can append to any more and before
 	// the ending row: the print below counts it, and a refused write refuses the ending whole, to be retried (t-10444LOQ)
-	ending := func(rows []Row) error {
+	ending := func(rows []Row) ([]Row, error) {
 		if err := again(rows); err != nil {
-			return err
+			return nil, err
 		}
-		return writeOwed(s, rec, rows)
+		if err := writeOwed(s, rec, rows); err != nil {
+			return nil, err
+		}
+		return closeEnded(s, rec, rows), nil // after the owed event, in the same lock order; its note is a row of this claim (Q7)
 	}
-	if _, err = claim(s, rec, kind, ending, end); err != nil {
+	if _, err := claimRows(s, rec, kind, ending, end); err != nil {
 		return err
 	}
-	rs, err = readRows(s, rec)
+	rs, err := readRows(s, rec)
 	return view(s, rec, rs, out, err)
 }

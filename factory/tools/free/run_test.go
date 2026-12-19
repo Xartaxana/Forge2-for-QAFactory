@@ -722,6 +722,7 @@ func TestResumeRetryAndRefusals(t *testing.T) {
 	}
 	// finding 2: a `running` row written while `stop` waits for the rows lock -> stop refused, `running` stays the last state
 	s = fixture(t, "")
+	s.Session = "ending-session" // a real session, or the journal would write no end to count (Q7 (2))
 	rec, _ = staged(t, s, "live", "launched", 0, Row{"kind": "dead_end", "choices": []string{"retry", "stop"}})
 	done := make(chan error, 1)
 	err := s.Locked(rec.lock(), func() error { // re-review R8: a lock not taken fails here, not at go test's 10-minute timeout
@@ -733,8 +734,68 @@ func TestResumeRetryAndRefusals(t *testing.T) {
 		t.Fatal(err)
 	}
 	err = <-done
-	if rs = testpkg.Ok(readRows(s, rec))(t); err == nil || !strings.Contains(err.Error(), "factory free status --task "+rec.ID) || kindOf(rs[lastKind(rs, stateKinds...)]) != "running" {
-		t.Errorf("stop over a newer running row: %v %v", err, kinds(rs))
+	if rs = testpkg.Ok(readRows(s, rec))(t); err == nil || !strings.Contains(err.Error(), "factory free status --task "+rec.ID) || kindOf(rs[lastKind(rs, stateKinds...)]) != "running" || count(rs, "save_note") != 0 || journalEnds(t, s) != 0 {
+		t.Errorf("stop over a newer running row: %v %v", err, kinds(rs)) // Q7 (2): the refused ending wrote no path_end and no note
+	}
+}
+
+func journalEnds(t *testing.T, s local.Store) int {
+	return strings.Count(string(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")))(t)), `"kind":"path_end"`)
+}
+
+func listed(t *testing.T, s local.Store) string {
+	var b strings.Builder
+	testpkg.Must(t, journal.Run(s, []string{"tickets", "--ticket", "QA-1"}, &b))
+	return b.String()
+}
+
+// Expected from A50 K1 (draft Q7 tests 1, 3-6): an ending before the savers closes the journal's request once, noted before the ending row.
+func TestEndingBeforeTheSavers(t *testing.T) {
+	for _, c := range []struct{ stage, choice, end string }{{"free_plan", "stop", "stopped"}, {"free_final", "without", "done"}} {
+		s, _ := host(t, "happy")
+		s.Session = "ending-session" // a real session: a printed one cannot record its end
+		rec, _ := staged(t, s, "live", "launched", 0, Row{"kind": "dead_end", "stage": c.stage, "choices": []string{"retry", "without", "stop"}})
+		out, err := say(t, s, "resume", "--task", rec.ID, "--choice", c.choice)
+		rs := testpkg.Ok(readRows(s, rec))(t)
+		if n := len(rs); err != nil || kindOf(rs[n-1]) != c.end || kindOf(rs[n-2]) != "save_note" || !strings.Contains(out, "not saved (path): the request ended before its savers") || journalEnds(t, s) != 1 || !strings.Contains(listed(t, s), " ended") {
+			t.Fatalf("%s: %v %v\n%s", c.choice, err, kinds(rs), out)
+		}
+		if _, err = journal.PathEnd(s, "", "p.json", rec.ID); err != nil || journalEnds(t, s) != 2 {
+			t.Errorf("%s: the saver's own end after the stop: %v, path_end rows %d", c.choice, err, journalEnds(t, s))
+		}
+		if ended, err := journal.Ended(s, rec.ID); err != nil || !ended || count(testpkg.Ok(readRows(s, rec))(t), "save_note") != 1 { // F3: rows re-read after the end
+			t.Errorf("%s: after the file-bearing end: ended %v, %v", c.choice, ended, err)
+		}
+	}
+	// (5b) Expected from F2: a stop after the saver's own file-bearing end adds no note.
+	s, _ := host(t, "happy")
+	s.Session = "ending-session"
+	rec, _ := staged(t, s, "live", "launched", 0, Row{"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "stop"}})
+	if _, err := journal.PathEnd(s, "", "p.json", rec.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || count(testpkg.Ok(readRows(s, rec))(t), "save_note") != 0 {
+		t.Errorf("a stop after the saver's own end: %v", err)
+	}
+	s, _ = host(t, "happy")
+	s.Session = "ending-session"
+	rec, _ = staged(t, s, "live", "launched", 0, Row{"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "stop"}})
+	j := filepath.Join(s.Work, "requests", "journal.jsonl")
+	testpkg.Must(t, os.Remove(j))
+	testpkg.Must(t, os.Mkdir(j, 0o700))
+	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || !strings.Contains(out, "not saved (path): path end not recorded") {
+		t.Errorf("a stop with an unwritable journal: %v\n%s", err, out)
+	}
+}
+
+// Expected from rulings R1, R2 (Q7): closeAnswer under another session closes the request; pathLine then names the skip.
+func TestSaversCloseAcrossSessions(t *testing.T) {
+	r, s := saver(t, checked, map[string]string{"save.json": `{"answer":"x","path":[]}`})
+	r.s.Session = "retry-session"
+	testpkg.Must(t, r.closeAnswer())
+	testpkg.Must(t, r.pathLine(nil))
+	if n := rowsOf(t, r, "save_note"); !strings.Contains(listed(t, s), " ended") || len(n) != 1 || !strings.Contains(str(n[0]["reason"]), "already ended the request") {
+		t.Errorf("closeAnswer then pathLine: %q %v", listed(t, s), n)
 	}
 }
 

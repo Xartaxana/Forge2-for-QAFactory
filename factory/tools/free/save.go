@@ -11,6 +11,7 @@ import (
 	"factory/tools/collect"
 	"factory/tools/journal"
 	"factory/tools/knowledge"
+	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
 )
 
@@ -31,8 +32,15 @@ func (r *runner) ran() (save, work, onboard bool, err error) {
 
 // note is one `save_note` row: a saver that kept nothing says what and why, never the text it refused.
 func (r *runner) note(what, reason string) error {
-	return appendRow(r.s, r.rec, Row{"kind": "save_note", "what": what, "reason": r.s.RedactText(reason)}, r.claim)
+	return appendRow(r.s, r.rec, noteRow(r.s, what, reason), r.claim)
 }
+
+func noteRow(s local.Store, what, reason string) Row {
+	return Row{"kind": "save_note", "what": what, "reason": s.RedactText(reason)}
+}
+
+// pathEndFailed is the one wording of a journal that would not take a path end (R3: closeAnswer, pathLine and closeEnded say it alike).
+func pathEndFailed(err error) string { return "path end not recorded: " + err.Error() }
 
 // fact is one closing-file knowledge row of either form: a fact {text, source, scope} or a key {key, value, source, scope}.
 type fact struct {
@@ -155,10 +163,29 @@ func (r *runner) story() string {
 	if err != nil {
 		return "" // an unreadable rows file names no story, as it did before (t-10393LOQ)
 	}
+	return storyOf(rs)
+}
+
+// storyOf is the one reader of the story from rows already read (the runner's, and the ending's).
+func storyOf(rs []Row) string {
 	if i := lastKind(rs, "start"); i >= 0 {
 		return str(rs[i]["ticket"])
 	}
 	return ""
+}
+
+// closeEnded closes the journal's request at an ending that no saver reached (a stop, or `without` at the last stage; A50 K1): a
+// path_end with no file, as closeAnswer writes it, so the requests listing no longer reads the request `open`. It errs toward ended;
+// the id PathEnd returns, never a separate Ended read, says whether this call wrote it. A journal that refuses is a note, never a block.
+func closeEnded(s local.Store, rec Record, rs []Row) []Row {
+	id, err := journal.PathEnd(s, storyOf(rs), "", rec.ID)
+	switch {
+	case err != nil:
+		return []Row{noteRow(s, "path", pathEndFailed(err))}
+	case id != "":
+		return []Row{noteRow(s, "path", "the request ended before its savers: no path line was written")}
+	}
+	return nil
 }
 
 // closeAnswer closes the answer route's request under its own id: it writes no path line (declared empty, A 5 item 8)
@@ -168,7 +195,7 @@ func (r *runner) story() string {
 // error) stays open, with its save_note. A path line with no steps closes nothing and notes nothing (F13).
 func (r *runner) closeAnswer() error {
 	if _, err := journal.PathEnd(r.s, r.story(), "", r.rec.ID); err != nil {
-		return r.note("path", "path end not recorded: "+err.Error())
+		return r.note("path", pathEndFailed(err))
 	}
 	return nil
 }
@@ -278,7 +305,7 @@ func (r *runner) reject(row int, reason string) error {
 // An unreadable journal is not skipped here, so PathEnd's note below names it.
 func (r *runner) pathLine(raw []collect.Step) error {
 	if done, err := journal.Ended(r.s, r.rec.ID); err == nil && done {
-		return nil
+		return r.endedFirst()
 	}
 	ix, err := pagescheck.ReadIndex(r.s.Package)
 	if err != nil {
@@ -299,7 +326,21 @@ func (r *runner) pathLine(raw []collect.Step) error {
 	}
 	// collect's own CLI closes the request with path_end; the runner is the only writer of this line now (F6).
 	if _, err = journal.PathEnd(r.s, story, file, r.rec.ID); err != nil {
-		return r.note("path", "path end not recorded: "+err.Error())
+		return r.note("path", pathEndFailed(err))
+	}
+	return nil
+}
+
+// endedFirst is the skip of pathLine when the journal holds the end. No line is written here. The note is written only when the
+// journal's end carries no path file (a stop, or closeAnswer's end, between a runner's read and write) and the rows hold no ending:
+// the window "journal ended, rows not", which errs toward ended (R2). A saver's own file-bearing end (the S4 takeover rerun) writes
+// no note (R2').
+func (r *runner) endedFirst() error {
+	if filed, err := journal.EndedWithFile(r.s, r.rec.ID); err == nil && filed {
+		return nil // the saver's own end: a takeover rerun after its line was written (S4), nothing was lost (R2', F1)
+	}
+	if rs, err := readRows(r.s, r.rec); err == nil && lastKind(rs, "stopped", "done") < 0 {
+		return r.note("path", "the journal already ended the request: no path line was written by this run")
 	}
 	return nil
 }
