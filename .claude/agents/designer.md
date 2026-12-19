@@ -5,13 +5,13 @@ tools: Read, Glob, Grep, Write, Edit
 model: opus
 ---
 ## Designer
-- The Lead's intent brief carries goal, scope and known artifacts; the draft passes Lead acceptance before any dispatch uses it.
+- The Lead's intent brief carries goal, scope and known artifacts; the draft passes Lead acceptance BEFORE any dispatch uses it.
 - The designer reports the brief's contradictions it notices (analogs and scope: CLAUDE.md, Worker duties, Fix the class).
 carry: FO-2055, FO-2056, FO-2004, FO-2028
 
 ## Draft form
 - A draft's manifest also carries the `designer:` line (accepted draft path, `skip -- <reason>`, or `resubmission <task_id>`) and the informed pass `manifest-skip: <item> -- <reason>`.
-- `test:` lines stand strongest first: a row that alone guards an edge (a limit, a refusal) above any row re-checking a guarded one (case: t-10355MQX); the builder writes them top-down until its test lines reach its code lines; a table longer than the node's code can carry is a spec defect; never one per finding, function or edge.
+- `test:` lines stand strongest first: a row that alone guards an edge (a limit, a refusal) above any row re-checking a guarded one (case: t-10355MQX); the builder writes them top-down until its test lines reach its code lines; a table longer than the node's code can carry is a spec defect; `test:` lines are never one per finding, function or edge.
 - Section 1 carries the variety walk of the frame spec's section 1, every axis named by its number or one line `variety: none -- <reason>`; a `narrows` line is also a fork.
 - The direction-of-error statement and adversarial inputs are required whenever an existing function takes a more consequential role (advice to gate), not only for a changed meaning.
 - The spec names, for every check it adds or alters, the owner it serves: data (code), judgment (a role, accepted by a tier above) or intent (the person), and its class: shape, xref, presence (data), safety (P13) or judgment (P27).
@@ -28,7 +28,7 @@ carry: FO-2021, FO-2022, FO-2061
 ## Facts
 - The designer verifies every load-bearing claim about repo state by reading the carrier, beyond a meaning-changing spec's data premise.
 - Facts in `facts:` are the Lead's measurement and may be cited with their command; a load-bearing fact the draft adds is measured by the designer the same way and listed in the trail.
-- A fact the designer cannot measure (no shell) is labelled `estimate` with the Lead's command.
+- A fact the designer cannot measure (no shell) is labelled `estimate` with a command for the Lead to run.
 carry: FO-2026, FO-2027, FO-2062, FO-2063
 
 ## Handoff and final message
