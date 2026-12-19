@@ -99,10 +99,10 @@ func (r *runner) onboardPlan(rs []Row) error {
 		return local.PackageDefect("the onboarding row of the stages table must name exactly one route in runs_on, and this request is the onboarding")
 	}
 	// The row's own page is the executor's page, so the saver's path line has its one step as for any route (F1).
-	r.onboard, r.plan = true, &Plan{Route: row.RunsOn[0]}
-	if row.Page != "" {
-		r.plan.ExecutorPages = []string{row.Page}
+	if row.Page == "" { // no page: no path step, the request would never end and nothing would say so (F5)
+		return local.PackageDefect("the onboarding row " + row.ID + " of the stages table must name its page, and this request is the onboarding")
 	}
+	r.onboard, r.plan = true, &Plan{Route: row.RunsOn[0], ExecutorPages: []string{row.Page}}
 	return nil
 }
 

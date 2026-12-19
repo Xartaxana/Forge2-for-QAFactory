@@ -1417,3 +1417,15 @@ func TestOnboardingRowWithTwoRoutesRefuses(t *testing.T) {
 		t.Errorf("two routes: %v", err)
 	}
 }
+
+// Expected from: re-review F5 (same path as F4): an onboarding row with no page would end nothing in the journal, so it is a package defect naming the row.
+func TestOnboardingRowWithNoPageRefuses(t *testing.T) {
+	s, _ := host(t, "happy")
+	file := filepath.Join(s.Package, "data/free-stages.yaml")
+	b := testpkg.Ok(os.ReadFile(file))(t)
+	testpkg.Must(t, os.WriteFile(file, bytes.Replace(b, []byte(`"exit":"T5","page":"onboarding",`), []byte(`"exit":"T5",`), 1), 0o600))
+	rec, id := onboarding(t, s, "launched")
+	if err := runStages(s, rec.ID, id); err == nil || !strings.Contains(err.Error(), "factory package defect") || !strings.Contains(err.Error(), "free_onboard") {
+		t.Errorf("no page: %v", err)
+	}
+}
