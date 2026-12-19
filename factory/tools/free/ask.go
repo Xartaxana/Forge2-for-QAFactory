@@ -181,7 +181,8 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err = questionCap(s, rec, rs, str(st["stage"]), text); err != nil {
+	unread, err := questionCap(s, rec, rs, text)
+	if err != nil {
 		return err
 	}
 	n, err := writeQuestion(s, rec, st, a["blocks"], text)
@@ -193,42 +194,68 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 	} else {
 		_, err = fmt.Fprintf(out, "question %d recorded; go on with what does not rest on it, mark what does, then end\n", n)
 	}
+	for _, line := range unread { // a default taken is said (RULES Universality)
+		_, werr := fmt.Fprintln(out, line)
+		err = errors.Join(err, werr)
+	}
 	return err
 }
 
 // numberedQ finds a question's number at a line start: `1.`, `**1.`, `### 1.` or `Q1.`.
 var numberedQ = regexp.MustCompile(`(?m)^[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?Q?(\d+)\.`)
 
-// questionCap holds a stage with a `questions_max` (the onboarding) to one ask per request that carries at most that many numbered
-// questions (W-651LOQ: run onboard-20261219-4 put 10 questions in one file and a file-count cap let it through); a stage with none has
-// no cap. The door is the topic's outcome: what is left is left to first need.
-func questionCap(s local.Store, rec Record, rs []Row, stage, text string) error {
-	table, err := freeTable(s)
-	if err != nil {
-		return err
-	}
-	i := slices.IndexFunc(table, func(st rows.FreeStage) bool { return st.ID == stage })
-	if i < 0 || table[i].QuestionsMax == 0 {
-		return nil
-	}
-	qs, err := questionsOf(s, rec, rs)
-	if err != nil {
-		return err
-	}
-	if slices.ContainsFunc(qs, func(q Q) bool { return q.Stage == stage }) {
-		return fmt.Errorf("free: %s asks once, all its questions in one ask, and has asked; leave the rest to first need: give that topic the outcome not_applicable with why first need", table[i].Label)
-	}
+// numbersIn is the count of distinct question numbers at line starts in a question text (an old file with none counts 0), and
+// whether a number repeats (Markdown's `1.` on every line collapses to one and would pass the cap, F5).
+func numbersIn(text string) (distinct int, repeats bool) {
 	seen := map[string]bool{}
-	for _, m := range numberedQ.FindAllStringSubmatch(text, -1) {
+	ms := numberedQ.FindAllStringSubmatch(text, -1)
+	for _, m := range ms {
 		seen[m[1]] = true
 	}
-	switch max := table[i].QuestionsMax; {
-	case len(seen) == 0:
-		return errors.New("free: the question file has no numbered question; start each question's line with its number (1. 2. ...), all in this one ask")
-	case len(seen) > max:
-		return fmt.Errorf("free: %s asks at most %d questions and this ask holds %d; keep what any task of the project needs and leave the rest to first need: give that topic the outcome not_applicable with why first need", table[i].Label, max, len(seen))
+	return len(seen), len(seen) < len(ms)
+}
+
+// questionCap holds an onboarding request (its start row says so, whatever stage asks, free_plan included) to one ask that carries
+// numbered questions, and the whole onboarding of the project to the onboarding row's `questions_max` over every request of the same
+// version (W-651LOQ: run onboard-20261219-4 put 10 questions in one file and a file-count cap let it through; free_plan asked
+// uncapped and a new `--onboard` request got 10 more). An ordinary request has no cap. The door is the topic's outcome. It returns
+// the requests it could not read, each counted as an onboarding that did not happen (the owner's word, t-10484LOQ).
+func questionCap(s local.Store, rec Record, rs []Row, text string) (unread []string, err error) {
+	if !isOnboarding(rs) {
+		return nil, nil
 	}
-	return nil
+	table, err := freeTable(s)
+	if err != nil {
+		return nil, err
+	}
+	row := onboardRow(table)
+	if row.QuestionsMax == 0 {
+		return nil, nil
+	}
+	had, err := onboardingAsked(s, rec, startVersion(rs))
+	if err != nil {
+		return nil, err
+	}
+	door := "leave the rest to first need: give that topic the outcome not_applicable with why first need"
+	switch n, repeats := numbersIn(text); {
+	case had.here:
+		return nil, fmt.Errorf("free: the onboarding asks once, all its questions in one ask, and has asked; %s", door)
+	case n == 0:
+		return nil, errors.New("free: the question file has no numbered question; start each question's line with its number (1. 2. ...), all in this one ask")
+	case repeats:
+		return nil, errors.New("free: a question number repeats in the question file; number each question with its own number (1. 2. 3. ...) and its options with letters (a. b. c.)")
+	case had.n+n > row.QuestionsMax:
+		return nil, fmt.Errorf("free: the onboarding asks at most %d questions in all, over every request and every stage; %d are asked so far and this ask holds %d; keep what any task of the project needs and %s%s", row.QuestionsMax, had.n, n, door, unreadNote(had.unread))
+	}
+	return had.unread, nil
+}
+
+// unreadNote names the requests the cap could not read, for a refusal's end.
+func unreadNote(ids []string) string {
+	if len(ids) == 0 {
+		return ""
+	}
+	return "; " + strings.Join(ids, "; ")
 }
 
 // writeQuestion creates questions/<n>.json under the lowest free n and returns n; a helper so ask stays under the

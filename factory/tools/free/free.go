@@ -117,7 +117,7 @@ func readRequestFile(path string) (text string, err error) {
 // start records the request and, where launch is confirmed, claims it and spawns the runner, returning at once;
 // otherwise it writes road `led` (the host has subagents) or `solo` (it has none, or none is confirmed: said plainly) and names the `next` door.
 func start(s local.Store, a map[string]string, out io.Writer) error {
-	text, onboard, err := startRequest(s, a)
+	text, version, err := startRequest(s, a)
 	if err != nil {
 		return err
 	}
@@ -139,12 +139,12 @@ func start(s local.Store, a map[string]string, out io.Writer) error {
 	}
 	m := &maker{items: items}
 	// N3: one lock from the guard through the road row or claim, so two starts never both see a stand free
-	return s.Locked("free-start", func() error { return startLocked(s, out, m, text, mode, ticket, onboard) })
+	return s.Locked("free-start", func() error { return startLocked(s, out, m, text, mode, ticket, version) })
 }
 
 // startLocked is start under the lock: the guard on other requests, then the record, the front print and the road; a helper so
 // start stays under the function bound (t-10393LOQ).
-func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket string, onboard bool) error {
+func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket string, version int) error {
 	others, err := openOthers(s, m)
 	if err != nil {
 		return err
@@ -158,8 +158,8 @@ func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket stri
 		return err
 	}
 	row := Row{"kind": "start", "mode": mode, "ticket": req.Ticket}
-	if onboard {
-		row["onboard"] = true // T1's route check reads it: this request is the onboarding
+	if version > 0 { // the onboarding: T1's route check reads onboard; the cap counts only asks of the same onboard_version (W-652LOQ)
+		row["onboard"], row["onboard_version"] = true, version
 	}
 	if err = appendRow(s, rec, row, ""); err != nil {
 		return err

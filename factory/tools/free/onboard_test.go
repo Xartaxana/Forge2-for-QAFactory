@@ -98,3 +98,45 @@ func TestGateOnboard(t *testing.T) {
 		}
 	}
 }
+
+// Expected from: owner word W-652LOQ and edges 2-3 of t-10484LOQ: --onboard on a marked store refuses at version 1 with the door; the
+// table at version 2 starts it, the start row records version 2 and the cap counts only version-2 asks; a marker whose request record
+// is gone reads version 1 and opens nothing.
+func TestReonboardingOnlyOnANewVersion(t *testing.T) {
+	s, _ := host(t, "happy")
+	old := newReq(t, s, true, 0, "free_plan") // a version-1 onboarding that asked 9
+	testpkg.Must(t, old.ask(9))
+	testpkg.Must(t, knowledge.MarkOnboarded(s, old.rec.ID))
+	file := filepath.Join(t.TempDir(), "r.md")
+	testpkg.Must(t, os.WriteFile(file, []byte("again"), 0o600))
+	before := folders(t, s)
+	if _, err := say(t, s, "start", "--onboard", "--request-file", file, "--ticket", "QA-1"); err == nil || !strings.Contains(err.Error(), "only when a new factory version asks for it") || !strings.Contains(err.Error(), "factory free start --request-file "+file) || folders(t, s) != before {
+		t.Fatalf("version 1: %v, folders %d -> %d", err, before, folders(t, s))
+	}
+	f := filepath.Join(s.Package, "data/free-stages.yaml")
+	b := testpkg.Ok(os.ReadFile(f))(t)
+	testpkg.Must(t, os.WriteFile(f, []byte(strings.Replace(string(b), `"onboarding_version":1`, `"onboarding_version":2`, 1)), 0o600))
+	out, err := say(t, s, "start", "--onboard", "--request-file", file, "--ticket", "QA-1")
+	if err != nil {
+		t.Fatalf("version 2: %v", err)
+	}
+	rec := testpkg.Ok(lookup(s, strings.Fields(out[strings.Index(out, "request r-"):])[1]))(t)
+	rs := testpkg.Ok(readRows(s, rec))(t)
+	if rs[0]["onboard_version"] != float64(2) {
+		t.Errorf("start row %v", rs[0])
+	}
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "free_onboard", "group": 0, "attempt": 1}, ""))
+	o := onboardingAsk{t, s, rec}
+	if err := o.ask(10); err != nil {
+		t.Errorf("10 under version 2 beside 9 under version 1: %v", err)
+	}
+	// a marker whose request is gone reads version 1, so version 1 of the table refuses and nothing opens by itself
+	if markerVersion(s, "r-gone") != 1 {
+		t.Errorf("a missing marker request does not read 1")
+	}
+	testpkg.Must(t, os.WriteFile(f, b, 0o600))
+	testpkg.Must(t, knowledge.MarkOnboarded(s, "r-gone"))
+	if _, err := say(t, s, "start", "--onboard", "--request-file", file, "--ticket", "QA-1"); err == nil || !strings.Contains(err.Error(), "onboarding version 1") {
+		t.Errorf("marker with no record: %v", err)
+	}
+}
