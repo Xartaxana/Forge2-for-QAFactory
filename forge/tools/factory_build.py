@@ -27,6 +27,11 @@ def detail(exc):
     return str(exc)
 
 
+def flat(exc):
+    # A multi-line stderr would split a one-line refusal (t-10600LOQ review F2).
+    return " ".join(detail(exc).split())
+
+
 def source_hash():
     paths = [ROOT / "factory/go.mod", CONFIG]
     paths += [p for p in (ROOT / "factory").rglob("*.go") if not p.name.endswith("_test.go")]
@@ -66,7 +71,7 @@ def package_parts(cfg):
     parts, why = cfg.get("package"), None
     if not isinstance(parts, list) or not parts:
         why = "is missing, not a list or empty"
-    elif any(not isinstance(p, str) or p in ("", ".", "..", ".git", "bin") or "/" in p or chr(92) in p for p in parts):
+    elif any(not isinstance(p, str) or p.lower() in ("", ".", "..", ".git", "bin") or "/" in p or chr(92) in p for p in parts):
         why = "holds a bad entry (a part is one name under factory/, never bin)"
     elif len(set(parts)) != len(parts):
         why = "holds a duplicate"
@@ -255,7 +260,7 @@ def package(cfg, out):
     try:
         toolchain()
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
-        raise PackageRefused(2, "Go is not the toolchain of factory/go.mod (" + detail(exc) + "); door: install the Go toolchain of factory/go.mod") from exc
+        raise PackageRefused(2, "Go is not the toolchain of factory/go.mod (" + flat(exc) + "); door: install the Go toolchain of factory/go.mod") from exc
     row = host_row(cfg)
     if row is None:
         raise PackageRefused(2, NO_ROW)
@@ -270,7 +275,9 @@ def package(cfg, out):
         try:
             digest = parse_digest(run([str(stage / "bin" / filename(row)), "install", "--digest"], cwd=stage, env=factory_env()).stdout.decode())
         except (OSError, ValueError, subprocess.CalledProcessError) as exc:
-            raise PackageRefused(1, detail(exc)[:300] + "; door: fix what install names above, then rerun") from exc
+            text = flat(exc).split("; install another approved release")[0][:300]  # install's own door is a person's, not the assembler user's
+            door = "replace the link in factory/<part> by a file" if "symbolic links and special files are refused" in text else "fix what install names, then rerun"
+            raise PackageRefused(1, text + "; door: " + door) from exc
         try:
             os.rename(stage, out)
         except OSError as exc:

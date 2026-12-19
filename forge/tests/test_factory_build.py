@@ -24,7 +24,9 @@ import sys
 if os.environ.get("GOFLAGS"):
     sys.exit("inherited GOFLAGS")
 args = sys.argv[1:]
-if args == ["env", "GOVERSION"]:
+if args == ["env", "GOVERSION"] and os.environ.get("FIXTURE_GO_FAIL"):
+    sys.exit("go: a\ngo: b")
+elif args == ["env", "GOVERSION"]:
     print(os.environ["FIXTURE_GO_VERSION"])
 elif args == ["env", "GOHOSTOS", "GOHOSTARCH"]:
     print(os.environ.get("FIXTURE_HOST", "linux amd64").replace(" ", "\n"))
@@ -36,7 +38,9 @@ elif args[0] == "build":
     binary = Path(args[args.index("-o") + 1])
     digest = args[args.index("-ldflags") + 1].split("main.source=")[1]
     ok = '[ -f START.md ] && [ -z "$FACTORY_STORY$FIXTURE_DIGEST_FAIL" ] && [ -z "$(find . -type l)" ]'
-    binary.write_text('#!/bin/sh\nif [ "$1" = install ]; then\n  ' + ok + ' && echo ' + "a" * 64 + ' && exit 0\n  exit 3\nfi\n'
+    link = "package unreadable: craft/link: symbolic links and special files are refused; install another approved release (x)"
+    binary.write_text('#!/bin/sh\nif [ "$1" = install ]; then\n  [ -z "$FIXTURE_DIGEST_JUNK" ] || { echo not-a-digest; exit 0; }\n'
+                      '  [ -z "$(find . -type l)" ] || { echo "' + link + '" >&2; exit 1; }\n  ' + ok + ' && echo ' + "a" * 64 + ' && exit 0\n  exit 3\nfi\n'
                       "echo factory source " + digest + "\n")
     binary.chmod(0o755)
 else:
@@ -226,7 +230,7 @@ class BuildStory(unittest.TestCase):
         self.assertEqual(self.files(out), [".gitattributes", "START.md", "bin/linux-amd64/factory", "craft/a.md", "craft/b.md", "data/x.yaml"])
         self.assertFalse((self.root / "factory/bin").exists())
         (self.root / "factory/craft/a.md").unlink()
-        self.assertEqual((self.call(["package", str(second / "pkg2")]).returncode, (second / "pkg2/craft/a.md").exists()), (0, False))
+        self.assertEqual((self.call(["package", os.path.relpath(second / "pkg2")]).returncode, (second / "pkg2/craft/a.md").exists()), (0, False))
         again = self.call(["package", str(out)])
         self.assertEqual((again.returncode, "exists" in again.err), (1, True))
         self.assertEqual((out / "START.md").read_text(), "START.md")
@@ -235,12 +239,14 @@ class BuildStory(unittest.TestCase):
         # Expected from the draft section 3: every refusal leaves no folder and names its door; exit 2 uses the `cannot build here` form.
         second = self.second()
         (second / "file").write_text("")
-        bad = [None, [], ["bin"], ["."], [".."], [".git"], ["../x"], ["a/b"], ["a\\b"], ["data", "data"], "data"]
+        bad = [None, [], ["bin"], ["."], [".."], [".git"], ["../x"], ["a/b"], ["a\\b"], ["data", "data"], "data", ["Bin"], [".GIT"]]
         fifo = [({}, lambda: os.mkfifo(self.root / "factory/data/f"), {}, 1, "data/f")] if hasattr(os, "mkfifo") else []
         rows = [({}, lambda: shutil.rmtree(self.root / "factory/data"), {}, 1, "factory/data"),
-                ({}, lambda: os.symlink("a.md", self.root / "factory/craft/link"), {}, 1, "install"),
+                ({}, lambda: os.symlink("a.md", self.root / "factory/craft/link"), {}, 1, "replace the link in factory/<part> by a file"),
                 ({}, None, {"FIXTURE_NO_OUTPUT": "1"}, 1, "build failed"),
                 ({}, None, {"FIXTURE_DIGEST_FAIL": "1"}, 1, "fix what install names"),
+                ({}, None, {"FIXTURE_DIGEST_JUNK": "1"}, 1, "expected one 64-digit hex digest"),
+                ({}, None, {"FIXTURE_GO_FAIL": "1"}, 2, "go: a go: b"),
                 ({"targets": [WIN]}, None, {}, 2, "no row"),
                 ({}, None, {"FIXTURE_GO_VERSION": "go1.27.0"}, 2, "toolchain of factory/go.mod")] + fifo
         rows += [({"package": value}, None, {}, 2, "fix key package") for value in bad]
@@ -256,7 +262,7 @@ class BuildStory(unittest.TestCase):
                 result = self.call(["package", str(out)], dict(self.env, **env))
                 self.assertEqual(result.returncode, code, result.err)
                 self.assertTrue(result.err.splitlines()[-1].startswith("refused: " if code == 1 else "cannot build here: "), result.err)
-                self.assertTrue(text in result.err and "door: " in result.err, result.err)
+                self.assertTrue(text in result.err and "door: " in result.err and result.err.count("door: ") == 1, result.err)
                 self.assertFalse(out.exists())
                 self.assertEqual(list(out.parent.glob(".*.incoming-*")), [])
         with mock.patch("tempfile.mkdtemp", side_effect=PermissionError("denied")):
