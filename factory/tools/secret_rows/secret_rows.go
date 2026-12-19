@@ -38,16 +38,15 @@ var (
 	refHeader = regexp.MustCompile(`^(?:[A-Za-z][A-Za-z0-9._-]*[\t ]+)?["']?` + varRef + `["']?[\t ;,)]*$`)
 )
 
-// These cover the C4-10 extensions while the shipped table still serves the existing scanner.
+// These cover the C4-10 extensions the table does not hold. The header, bearer and JWT rules moved to the
+// table (L-449PGG); these five stay in code because each hit history in t-10490LOQ's measurement over
+// git log -p --all (private-key block 1, JSON pair 55, name=value 176, URL credentials 52, vendor tokens 12
+// commit-file hits, in prose and fixtures): as table rows the forge scanner would red that history.
 var extensions = []rule{
 	{regexp.MustCompile(`(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY[A-Z ]*-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY[A-Z ]*-----|\z)`), 0, nil},
-	// A header value is shaped: one token, a scheme word and one token, or k=v pairs. Prose is not (F7).
-	{regexp.MustCompile(`(?im)^[\t ]*(?:` + headerNames + `)[\t ]*[:=][\t ]*(?:(?:[a-z][a-z0-9._-]*[\t ]+)?[^\s=][^\s]*[\t ]*\r?$|(?:[a-z][a-z0-9._-]*[\t ]+)?[^\s=;,]+=[^\r\n]*)`), 0, refHeader},
 	{regexp.MustCompile(`(?i)"[^"\\]*(?:` + secretNames + `|` + headerNames + `)"\s*:\s*"((?:\\.|[^"\\])*)"`), 1, refValue},
 	{regexp.MustCompile(`(?i)(?:` + secretNames + `)[\t ]*[:=][\t ]*(?:"(?:\\.|[^"\\\r\n])+"|'[^'\r\n]+'|[^\s"',;<>]{8,})`), 0, refValue},
-	{regexp.MustCompile(`(?i)\bbearer[\t ]+[A-Za-z0-9._~+/=-]{20,}`), 0, nil},
 	{regexp.MustCompile(`(?i)\b[a-z][a-z0-9+.-]*://[^/\s@:]+:[^/\s@]+@`), 0, nil},
-	{regexp.MustCompile(`eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*`), 0, nil},
 	{regexp.MustCompile(`glpat-[A-Za-z0-9_-]{20,}|ASIA[0-9A-Z]{16}|\bsk-[A-Za-z0-9_-]{20,}|\bAIza[0-9A-Za-z_-]{35}`), 0, nil},
 }
 
@@ -63,6 +62,8 @@ type tableRow struct {
 	Kind    string `json:"kind"`
 	Pattern string `json:"pattern"`
 	What    string `json:"what"`
+	// Ref, when set, spares a match whose value is only a variable reference (secret-patterns/2).
+	Ref string `json:"ref"`
 }
 
 type decodeLimits struct {
@@ -118,7 +119,7 @@ func readTable(pkg string) (value table, err error) {
 	if err == nil && !found || errors.As(err, &pathErr) {
 		return value, errors.New("secret-patterns.yaml: cannot read the file; restore the installed package")
 	}
-	if err != nil || value.Schema != "secret-patterns/1" || len(value.Rows) == 0 {
+	if err != nil || value.Schema != "secret-patterns/2" || len(value.Rows) == 0 {
 		return value, errors.New("secret-patterns.yaml: invalid table; restore the installed package")
 	}
 	return value, nil
@@ -141,13 +142,17 @@ func compileRows(rows []tableRow) ([]rule, error) {
 }
 
 func compileRow(row tableRow) (rule, bool) {
+	var err error
 	switch row.Kind {
 	case "path_glob":
-		_, err := path.Match(row.Pattern, "")
+		_, err = path.Match(row.Pattern, "")
 		return rule{}, row.Pattern != "" && err == nil
 	case "token_regex", "block_regex":
 		compiled := textRule(row.Pattern)
-		return compiled, compiled.pattern != nil
+		if row.Ref != "" {
+			compiled.ref, err = regexp.Compile(row.Ref)
+		}
+		return compiled, compiled.pattern != nil && err == nil
 	default:
 		return rule{}, false
 	}

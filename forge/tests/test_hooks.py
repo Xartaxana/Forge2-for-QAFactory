@@ -63,7 +63,7 @@ def tok():
     return "ZQX" + "K" + "123456789012"
 
 
-def table(rows, schema="secret-patterns/1"):
+def table(rows, schema="secret-patterns/2"):
     return json.dumps({"schema": schema, "rows": rows})
 
 
@@ -221,8 +221,9 @@ def _row(**kw):
 
 
 @pytest.mark.parametrize("text,rid", [
-    (None, ""), ("{not json", ""), ("schema: secret-patterns/1\nrows:\n- id: a\n", ""), ("[]", ""),
-    (table([]), ""), (table(FIX, "other/1"), ""), (table(FIX + [_row(kind="word", id="k")]), "k"),
+    (None, ""), ("{not json", ""), ("schema: secret-patterns/2\nrows:\n- id: a\n", ""), ("[]", ""),
+    (table([]), ""), (table(FIX, "other/1"), ""), (table(FIX, "secret-patterns/1"), ""), (table(FIX + [_row(id="r", ref="(")]), "r"),
+    (table(FIX + [{"id": "g", "kind": "path_glob", "pattern": "a", "what": "w", "ref": "x"}]), "g"), (table(FIX + [_row(kind="word", id="k")]), "k"),
     (table(FIX + [dict(_row(id="x"), extra="1")]), "x"), (table(FIX + [{"id": "m", "kind": "path_glob"}]), "m"),
     (table(FIX + [_row(id="b", pattern="(")]), "b"), (table(FIX + [_row()]), "fixture-key")])
 def test_table_refused(tmp_path, text, rid):
@@ -251,6 +252,21 @@ def test_table_real_seed_rows():
         assert {p: len(ss.scan(ROOT, rows, [("x", p, "s" + p)])) for p in paths} == paths
     finally:
         ss.git = old
+
+
+# expected from: L-449PGG (the header, bearer and JWT rules moved from secret_rows.go to the table; the Go side proves the same
+# samples in secret_rows_test.go TestRedact, rows "authorization", "bearer", "JWT overlap", "ref header")
+def test_secret_moved_rules_python():
+    rows, v = ss.load_table(ROOT), "z" * 20
+    head = "Author" + "ization"
+    hit = ["%s: Basic %s" % (head, v), "Cookie" + ": a=1; b=" + v, "saw Bear" + "er " + v, "ey" + "J" + "a" * 12 + ".ey" + "J" + "b" * 12 + "." + v]
+    spared = ["%s: Bearer ${TOKEN}" % head, "%s: $TOKEN" % head, "%s: only admins may delete users" % head, "Cookie" + ": consent banner shows twice"]
+    for text, n in [(t, 1) for t in hit] + [(t, 0) for t in spared]:
+        ss.git, old = (lambda *a, t=text: t.encode()), ss.git
+        try:
+            assert len(ss.scan(ROOT, rows, [("x", "f.txt", "sha" + text)])) == n, text
+        finally:
+            ss.git = old
 
 
 # expected from: the brief's section 3 Pre-push steps and Owner-word edges (fixed order, first refusal stops, ci.py exit

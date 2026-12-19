@@ -102,13 +102,14 @@ func TestLoad(t *testing.T) {
 	}
 	file := filepath.Join(data, "secret-patterns.yaml")
 	private := "private-" + strings.Repeat("z", 24)
-	valid := `{"schema":"secret-patterns/1","rows":[{"id":"key","kind":"token_regex","pattern":"matchthis"}]}`
+	valid := `{"schema":"secret-patterns/2","rows":[{"id":"key","kind":"token_regex","pattern":"matchthis"}]}`
 	for _, tc := range []struct{ name, content, errword string }{
 		{"missing", "", "cannot read"},
 		{"valid", valid, ""},
 		{"malformed", private, "invalid table"},
-		{"unsupported schema", strings.Replace(valid, "/1", "/2", 1), "invalid table"},
-		{"empty", `{"schema":"secret-patterns/1","rows":[]}`, "invalid table"},
+		{"unsupported schema", strings.Replace(valid, "/2", "/1", 1), "invalid table"},
+		{"invalid ref", strings.Replace(valid, `"id":"key"`, `"id":"key","ref":"["`, 1), "row 1"},
+		{"empty", `{"schema":"secret-patterns/2","rows":[]}`, "invalid table"},
 		{"unknown kind", strings.Replace(valid, "token_regex", private, 1), "row 1"},
 		{"empty match", strings.Replace(valid, "matchthis", "z*", 1), "row 1"},
 		{"invalid regex", strings.Replace(valid, "matchthis", "["+private, 1), "row 1"},
