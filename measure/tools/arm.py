@@ -28,7 +28,8 @@ arm.py prepare --project <project.yaml> --arm free|free+factory --run <id> [--se
   C0-4 prepare, thin pass (plan 20261215 decision 6): clones every card source into <copies_root>/<run>/<arm>/<name>, writes
   prepare.json beside them; --dry-run prints the plan and makes nothing. Exit 0, or 2 refused (no clone left). The other five arms: refused.
   A free+factory card gives `knowledge_store` (a knowledge.yaml file, relative to the card's folder): copied whole to <work>/.light-factory/knowledge.yaml;
-  `knowledge` rows are refused (absent or [] is fine).
+  `knowledge` rows are refused (absent or [] is fine). `factory_mode` (comparison | live, default comparison) is the
+  FACTORY_MODE the arm's factory runs in: live for the onboarding card, whose questions an operator answers.
   A spec holding `prepare` (the record path) makes collect re-read the sources and name `trace: source changed`.
 """
 import argparse
@@ -899,6 +900,15 @@ def launch_fields(card, base):
             "leak_roots": card["leak_roots"], "leak_phrases": card["leak_phrases"], "profile": card.get("profile")}
 
 
+def factory_mode(card):
+    """The factory's mode word in the arm's env: comparison by default; the onboarding card says live, since an operator
+    answers its questions once per measured project (W-642LOQ) and a comparison run carries every question unasked."""
+    mode = card.get("factory_mode", MODE)
+    if mode not in (MODE, "live"):
+        raise Refuse("project card: factory_mode %r is not %s or live" % (mode, MODE))
+    return mode
+
+
 def prepare(a):
     arm = a.arm
     if arm not in ARMS:
@@ -917,7 +927,8 @@ def prepare(a):
         print(json.dumps({"plan": "prepare", "arm": arm, "run": a.run, "clones": {s["name"]: os.path.join(arm_dir, s["name"]) for s in card["sources"]},
                           "cells": cells, "fingerprint": fp, "stand": "precheck skipped in a dry run", "made": "nothing"}, indent=1))
         return 0
-    rec = {"run": a.run, "project": card.get("name"), "arm": arm, "mode": MODE, "stand": stand_row(card, base, stand_as), "stand_as": stand_as,
+    rec = {"run": a.run, "project": card.get("name"), "arm": arm, "mode": MODE, "factory_mode": factory_mode(card),
+           "stand": stand_row(card, base, stand_as), "stand_as": stand_as,
            "skills_removed": [], "env_dropped": [], **stand_paths(card, base), **launch_fields(card, base),
            "sources": {s["name"]: {"path": s["path"], **before[s["name"]]} for s in card["sources"]}}
     try:
@@ -988,7 +999,8 @@ def harness_env(rec):
     for k in ENV_KEEP:
         env.pop(k, None)
     if rec["env_set"]:
-        env.update(FACTORY_SAFE_COPY=rec["work"], FACTORY_TRUST_SHA256=rec.get("install_digest", ""), FACTORY_MODE=MODE)  # the carrier `start` reads (N7)
+        env.update(FACTORY_SAFE_COPY=rec["work"], FACTORY_TRUST_SHA256=rec.get("install_digest", ""),
+                   FACTORY_MODE=rec.get("factory_mode", MODE))  # the carrier `start` reads (N7)
     else:
         env.pop("FACTORY_MODE", None)
     return env, dropped

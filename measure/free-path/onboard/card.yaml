@@ -37,3 +37,6 @@ stand:
   root: /home/user/mybooks-stand
 # The onboarding starts on an empty store: the factory refuses a request before the onboarding (W-640LOQ).
 knowledge_store: empty-knowledge.yaml
+# An operator answers the onboarding's questions (W-642LOQ): the factory runs live, not in the comparison mode that
+# carries every question unasked (run onboard-20261219-3 carried all ten).
+factory_mode: live
