@@ -229,6 +229,7 @@ def _row(**kw):
     (table(FIX + [_row(id="b", pattern="(")]), "b"), (table(FIX + [_row()]), "fixture-key"),
     # expected from: secret_rows_test.go TestLoad, whose Go reader refuses each of these (t-10490LOQ F2, F9, F12): one answer
     (table(FIX + [_row(id="n", ref=None)]), "n"), (table(FIX + [_row(id="w", what="")]), "w"), (table(FIX + [_row(id="z", pattern="z*")]), "z"),
+    # expected from: KINDS; the Go reader accepts block_regex (C4-11), the hook refuses it until the OB-2 switch (C4-10)
     (table(FIX + [_row(id="bk", kind="block_regex")]), "bk"),
     (table(FIX)[:-1] + ', "extra": 1}', ""), (table(FIX)[:-1] + ', "decode": {"percent_rounds": 4}}', ""),
     (table(FIX + [_row(id="d")]).replace('"id": "d"', '"id": "d", "id": "o"'), "")])
