@@ -49,25 +49,9 @@ func questionsOf(s local.Store, rec Record, rs []Row) (out []Q, err error) {
 		} else if !found {
 			return out, nil
 		}
-		var doc map[string]any
-		if err = json.Unmarshal([]byte(text), &doc); err != nil {
-			return nil, fmt.Errorf("free: %s/questions/%d.json is not a JSON object: %v", rec.Rel, n, err)
-		}
-		reply, _, err := rec.read(s, fmt.Sprintf("questions/%d.answer.md", n))
+		q, err := readQuestion(s, rec, n, text)
 		if err != nil {
-			return nil, named(rec, fmt.Sprintf("questions/%d.answer.md", n), err)
-		}
-		q := Q{N: n, Stage: str(doc["stage"]), Blocks: str(doc["blocks"]), Text: str(doc["text"])}
-		if strings.TrimSpace(reply) != "" {
-			q.Reply = strings.TrimRight(reply, "\n")
-		}
-		q.Key, q.Scope = str(doc["key"]), str(doc["scope"])
-		opts, _ := doc["options"].([]any)
-		for _, o := range opts {
-			q.Options = append(q.Options, str(o))
-		}
-		for _, part := range replyHead.Split(reply, -1)[1:] { // the text before the first head is no reply
-			q.Replies = append(q.Replies, strings.TrimSpace(part))
+			return nil, err
 		}
 		for _, c := range kindRows(rs, "carried") {
 			if num(c, "n") == n {
@@ -76,6 +60,31 @@ func questionsOf(s local.Store, rec Record, rs []Row) (out []Q, err error) {
 		}
 		out = append(out, q)
 	}
+}
+
+// readQuestion is questions/<n>.json (its text) with her replies; split out of questionsOf for go-cognitive (a pure split).
+func readQuestion(s local.Store, rec Record, n int, text string) (Q, error) {
+	var doc map[string]any
+	if err := json.Unmarshal([]byte(text), &doc); err != nil {
+		return Q{}, fmt.Errorf("free: %s/questions/%d.json is not a JSON object: %v", rec.Rel, n, err)
+	}
+	reply, _, err := rec.read(s, fmt.Sprintf("questions/%d.answer.md", n))
+	if err != nil {
+		return Q{}, named(rec, fmt.Sprintf("questions/%d.answer.md", n), err)
+	}
+	q := Q{N: n, Stage: str(doc["stage"]), Blocks: str(doc["blocks"]), Text: str(doc["text"])}
+	if strings.TrimSpace(reply) != "" {
+		q.Reply = strings.TrimRight(reply, "\n")
+	}
+	q.Key, q.Scope = str(doc["key"]), str(doc["scope"])
+	opts, _ := doc["options"].([]any)
+	for _, o := range opts {
+		q.Options = append(q.Options, str(o))
+	}
+	for _, part := range replyHead.Split(reply, -1)[1:] { // the text before the first head is no reply
+		q.Replies = append(q.Replies, strings.TrimSpace(part))
+	}
+	return q, nil
 }
 
 // named is a failed record read as its file, then the fault words, as questionsOf's JSON error reads: fault drops the name
@@ -223,14 +232,8 @@ func keyedFields(s local.Store, a map[string]string) (extra map[string]any, note
 	if a["options"] == "" && info.Person {
 		return nil, nil, fmt.Errorf("free: %s is set only by her answer, so offer her answers: --options '<JSON list of 1 to 10 strings>'", key)
 	} else if a["options"] != "" {
-		if err = json.Unmarshal([]byte(a["options"]), &options); err != nil {
-			err = errors.New("--options is a JSON list of strings, for example '[\"true\",\"false\"]'")
-		}
-		for _, o := range options {
-			err = errors.Join(err, s.Check(o))
-		}
-		if err = errors.Join(err, knowledge.CheckOptions(options)); err != nil {
-			return nil, nil, fmt.Errorf("free: %w", err)
+		if options, err = optionsOf(s, a["options"]); err != nil {
+			return nil, nil, err
 		}
 	}
 	extra = map[string]any{"key": key, "scope": scope}
@@ -244,6 +247,20 @@ func keyedFields(s local.Store, a map[string]string) (extra map[string]any, note
 		notes = append(notes, fmt.Sprintf("note: %s already holds her answer %s at %s; asked again", key, info.Answered, scope))
 	}
 	return extra, notes, nil
+}
+
+// optionsOf is --options read and checked, every problem at once; split out of keyedFields for go-cognitive (a pure split).
+func optionsOf(s local.Store, raw string) (options []string, err error) {
+	if err = json.Unmarshal([]byte(raw), &options); err != nil {
+		err = errors.New("--options is a JSON list of strings, for example '[\"true\",\"false\"]'")
+	}
+	for _, o := range options {
+		err = errors.Join(err, s.Check(o))
+	}
+	if err = errors.Join(err, knowledge.CheckOptions(options)); err != nil {
+		return nil, fmt.Errorf("free: %w", err)
+	}
+	return options, nil
 }
 
 // writeQuestion creates questions/<n>.json under the lowest free n and returns n; a helper so ask stays under the
@@ -364,14 +381,25 @@ func answerKey(s local.Store, rec Record, q Q, body string) string {
 }
 
 // keyOutcome is answerKey's outcome as one line for the stage's part_answer, read back from the store: "" when the question names no
-// key, so the stage knows whether her answer set it and what to do when it did not (F2 3).
+// key, so the stage knows whether her answer set it and what to do when it did not (F2 3). Each miss has its own true line:
+// a re-ask helps only the plain miss (re-review N1: no options, an unknown outcome, a refusal, a later answer in the slot).
 func (r *runner) keyOutcome(q Q) string {
 	if q.Key == "" {
 		return ""
+	} else if len(q.Options) == 0 {
+		return fmt.Sprintf("%s offered no options, so her words set nothing.\n", q.Key)
 	}
 	scope := cmp.Or(q.Scope, knowledge.ScopeProject)
-	if info, err := knowledge.KeyInfo(r.s, q.Key, scope); err == nil && info.Source == fmt.Sprintf("answer:%s/%d", r.rec.ID, q.N) {
+	info, err := knowledge.KeyInfo(r.s, q.Key, scope)
+	switch {
+	case err != nil:
+		return fmt.Sprintf("Whether her answer set %s is not known (%v).\n", q.Key, err)
+	case info.Source == fmt.Sprintf("answer:%s/%d", r.rec.ID, q.N):
 		return fmt.Sprintf("Her answer set %s = %s (%s).\n", q.Key, info.Value, scope)
+	case info.Problem != "":
+		return fmt.Sprintf("Her answer could not set %s (%s).\n", q.Key, info.Problem)
+	case info.Source != "":
+		return fmt.Sprintf("%s now holds %s from %s.\n", q.Key, info.Value, info.Source)
 	}
 	return fmt.Sprintf("Her words did not set %s (it stays as it was); to set it, ask again with the options [%s] written out for her, or leave it.\n", q.Key, strings.Join(q.Options, " | "))
 }
@@ -483,6 +511,11 @@ func (r *runner) park(rs []Row, st rows.FreeStage, k int, open []Q) error {
 	return errors.Join(err, werr, errHanded)
 }
 
+// partAnswer is question q with her words and the key's outcome, as the answer turn hands it to the stage (re-review N1: a row renders it).
+func (r *runner) partAnswer(q Q) (string, error) {
+	return r.render("part_answer", "", map[string]string{"n": strconv.Itoa(q.N), "question": q.Text, "reply": q.Reply, "task_id": r.rec.ID, "outcome": r.keyOutcome(q)})
+}
+
 // answerTurn gives the stage her words: its last session resumed with part_answer per question; a profile that cannot resume gets a
 // fresh launch with the brief, the stage's own reply, then the answers. On the agent's road the same text is a brief file for the
 // agent (the record files stand for the stage's reply, part_answer says so); the next `next` gates.
@@ -490,7 +523,7 @@ func (r *runner) answerTurn(st rows.FreeStage, k int, pend []Q) error {
 	var parts []string
 	r.answers = nil
 	for _, q := range pend {
-		text, err := r.render("part_answer", "", map[string]string{"n": strconv.Itoa(q.N), "question": q.Text, "reply": q.Reply, "task_id": r.rec.ID, "outcome": r.keyOutcome(q)})
+		text, err := r.partAnswer(q)
 		if err != nil {
 			return err
 		}

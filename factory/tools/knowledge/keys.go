@@ -163,7 +163,10 @@ type AnsweredQuestion struct {
 // the key and scope are the question's, and its value is her last reply that is an offered option (r2 R2).
 func personProblem(s local.Store, row keyRule, ev event, cache map[string]AnsweredQuestion) string {
 	m := answerRe.FindStringSubmatch(ev.Source)
-	n, _ := strconv.Atoi(m[2])
+	n, err := strconv.Atoi(m[2])
+	if err != nil { // go-errcheck: a number past int names no question, so the row is not her recorded answer
+		return fmt.Sprintf("its question number %s cannot be read (%v)", m[2], err)
+	}
 	if !row.permits(ev.Key, ev.Value, true) {
 		return "its value is not allowed for this key"
 	}
@@ -172,7 +175,6 @@ func personProblem(s local.Store, row keyRule, ev event, cache map[string]Answer
 	}
 	q, ok := cache[ev.Source]
 	if !ok {
-		var err error
 		if q, err = Answers(s, m[1], n); err != nil {
 			return err.Error()
 		}
@@ -201,43 +203,50 @@ func personProblem(s local.Store, row keyRule, ev event, cache map[string]Answer
 
 func checkKeys(s local.Store, d *document) error {
 	var rs rules
-	var err error
 	cache := map[string]AnsweredQuestion{}
 	for _, ev := range d.Events {
 		if ev.Kind != "set" {
 			continue
 		}
 		if rs == nil {
-			rs, err = loadRules(s)
-			if err != nil {
+			var err error
+			if rs, err = loadRules(s); err != nil {
 				return err
 			}
 		}
-		row := rs.lookup(ev.Key)
-		if row.Key == "" {
-			// One stray key must not take the whole file down (G2 finding 6): skip the event, say so in the context.
-			if d.skipped == nil {
-				d.skipped = map[int]string{}
-			}
-			d.skipped[ev.Seq] = ev.Key
-			continue
-		}
-		if ev.By == "person" {
-			// A forged person row never bricks the store: it is skipped and printed (P13, F3).
-			if why := personProblem(s, row, ev, cache); why != "" {
-				if d.unresolved == nil {
-					d.unresolved = map[int]string{}
-				}
-				d.unresolved[ev.Seq] = why
-			}
-			continue
-		}
-		if !row.permits(ev.Key, ev.Value, false) {
-			return fileDoor(ev.Seq, fmt.Sprintf("key %s is protected or its value is not allowed", inline(ev.Key)))
+		if err := checkSet(s, d, rs.lookup(ev.Key), ev, cache); err != nil {
+			return err
 		}
 	}
 	d.rules = rs
 	return nil
+}
+
+// checkSet is checkKeys for one set event, split out for go-cognitive: a stray key and a person row that is not her answer
+// are noted on d, a session row its key does not permit refuses the file.
+func checkSet(s local.Store, d *document, row keyRule, ev event, cache map[string]AnsweredQuestion) error {
+	switch {
+	case row.Key == "":
+		// One stray key must not take the whole file down (G2 finding 6): skip the event, say so in the context.
+		d.skipped = noted(d.skipped, ev.Seq, ev.Key)
+	case ev.By == "person":
+		// A forged person row never bricks the store: it is skipped and printed (P13, F3).
+		if why := personProblem(s, row, ev, cache); why != "" {
+			d.unresolved = noted(d.unresolved, ev.Seq, why)
+		}
+	case !row.permits(ev.Key, ev.Value, false):
+		return fileDoor(ev.Seq, fmt.Sprintf("key %s is protected or its value is not allowed", inline(ev.Key)))
+	}
+	return nil
+}
+
+// noted is m with seq -> text, made on first use.
+func noted(m map[int]string, seq int, text string) map[int]string {
+	if m == nil {
+		m = map[int]string{}
+	}
+	m[seq] = text
+	return m
 }
 
 // No story selects a project's common rows. A requested scope overrides the project's observation separately for
@@ -331,6 +340,22 @@ func PackageReaders(pkg string) (readers map[string]string, named map[string]boo
 	return readers, named, nil
 }
 
+// settable is every name a question may set, sorted: a row with fields is named by its fields alone, since the bare row
+// name is refused (re-review N2); `*` reads `<name>`, as fieldList prints it (Q3 of t-10302PGG).
+func (rs rules) settable() []string {
+	var out []string
+	for _, r := range rs {
+		if len(r.Fields) == 0 {
+			out = append(out, r.Key)
+		}
+		for _, f := range r.Fields {
+			out = append(out, r.Key+"."+strings.ReplaceAll(f, "*", "<name>"))
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
 // KeyState is what `free ask --key` and the answer turn need of a key in one slot: whether only her answer sets it, the live row
 // of hers there (id, source and value; "" when none) and Problem, a reason her answer could not set it here ("" when none).
 type KeyState struct {
@@ -349,12 +374,13 @@ func KeyInfo(s local.Store, key, scope string) (KeyState, error) {
 	}
 	row := rs.lookup(key)
 	if row.Key == "" || !row.permits(key, "", true) {
-		return KeyState{}, fmt.Errorf("%s is not a key the factory knows; the keys are: %s", inline(key), strings.Join(slices.Sorted(maps.Keys(rs)), ", "))
+		return KeyState{}, fmt.Errorf("%s is not a key the factory knows; the keys are: %s", inline(key), strings.Join(rs.settable(), ", "))
 	}
 	st := KeyState{Person: row.Source == "person"}
 	d, err := read(s)
 	if err != nil {
-		st.Problem = fmt.Sprintf("project knowledge unavailable (%v); her answer may not set %s", err, key)
+		why, _, _ := strings.Cut(err.Error(), "; ") // re-review N4: the store's own door (move it aside) is the operator's, not a stage's
+		st.Problem = fmt.Sprintf("project knowledge unavailable (%s); her answer may not set %s", why, key)
 		return st, nil
 	}
 	if err = knownScope(d, scope); err != nil {

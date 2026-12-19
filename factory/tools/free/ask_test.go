@@ -432,7 +432,35 @@ func TestAskKeyNotes(t *testing.T) {
 	}
 	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte("not: [a version 1 document"), 0o600))
 	out = testpkg.Ok(say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key", "raise_permission", "--options", `["true","false"]`))(t)
-	if !strings.Contains(out, "note: project knowledge unavailable") {
+	if !strings.Contains(out, "note: project knowledge unavailable") || strings.Contains(out, "aside") { // re-review N4: not the door that empties the store
 		t.Errorf("store note: %s", out)
+	}
+}
+
+// Expected from the Lead's rulings on re-review N1 (a line per case) and N2 (`--key stand` refused, settable names listed).
+func TestKeyOutcomeLines(t *testing.T) {
+	s, _ := host(t, "happy")
+	rec, _ := staged(t, s, "live", "led", 0, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
+	file, tf := filepath.Join(rec.Dir, "q.md"), `["true","false"]`
+	testpkg.Must(t, os.WriteFile(file, []byte("Raise?"), 0o600))
+	for _, more := range [][]string{{"raise_permission", "--options", tf}, {"who_answers", "--options", `["a","b"]`}, {"raise_permission", "--options", tf},
+		{"raise_permission", "--options", tf, "--scope", "stand:nosuch"}, {"accept_target"}} {
+		testpkg.Ok(say(t, s, append([]string{"ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key"}, more...)...))(t)
+	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "questions/6.json"), []byte(`{"stage":"free_plan","key":"no_such_key","options":["a"]}`), 0o600))
+	for n, words := range []string{"true", "c", "false", "true", "md", "a"} {
+		saidQ(t, s, rec, n+1, words)
+	}
+	r := &runner{s: s, rec: rec, items: testpkg.Ok(rows.ReadAssignments(s.Package))(t)}
+	for i, want := range []string{"raise_permission now holds false from answer:" + rec.ID + "/3.", "to set it, ask again with the options [a | b]",
+		"Her answer set raise_permission = false (project).", "Her answer could not set raise_permission (stand:nosuch is not known yet",
+		"accept_target offered no options, so her words set nothing.", "Whether her answer set no_such_key is not known (no_such_key is not a key"} {
+		if text := testpkg.Ok(r.partAnswer(testpkg.Ok(questionsOf(s, rec, nil))(t)[i]))(t); !strings.Contains(text, want) {
+			t.Errorf("question %d: %s", i+1, text)
+		}
+	}
+	_, err := say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file, "--key", "stand")
+	if _, list, _ := strings.Cut(fmt.Sprint(err), "the keys are: "); !slices.Contains(strings.Split(list, ", "), "stand.name") || slices.Contains(strings.Split(list, ", "), "stand") {
+		t.Errorf("--key stand: %v", err)
 	}
 }
