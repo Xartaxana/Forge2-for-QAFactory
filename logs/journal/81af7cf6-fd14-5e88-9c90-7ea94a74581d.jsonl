@@ -1316,3 +1316,5 @@
 {"ts": "2026-12-19T17:39:00Z", "task": "t-10578LOQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:afa955ec35cd9ed94 node: L-433ROH"}
 {"ts": "2026-12-19T17:42:47Z", "task": "t-10578LOQ", "event": "accept", "by": "lead", "note": "basis: lead read the blind verdict file: 8x3 table with pointers, verdict reads, false-bug list, trail; R7 U-D4 kept incomplete by the Lead; unmasked in notes.md"}
 {"ts": "2026-12-19T17:44:05Z", "task": "", "event": "session_end", "by": "lead", "note": "unseen: nothing; retro logs/retro/81af7cf6-fd14-5e88-9c90-7ea94a74581d.md; open owner questions in worklist (L-509LOQ N2, L-516LOQ money, Architect queue L-343JGZ L-430PKP L-433ROH +4); escalated branches as patches in logs/branches"}
+{"ts": "2026-12-19T20:19:20Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-19T20:19:26Z", "task": "", "event": "ask_owner", "by": "architect", "note": "slug: money-in-git; answered W-658LOQ: (b) tokens in the files, prices on the dashboard page"}
