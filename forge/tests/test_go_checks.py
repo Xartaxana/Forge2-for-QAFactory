@@ -99,6 +99,41 @@ def test_checks(tmp_path, monkeypatch, check, mod, extra, returncode, output, ex
     assert result == expected and has in buf.getvalue(), buf.getvalue()
 
 
+# expected from: L-446PGG edge: both modules judged with the same budgets, one first line 'go-crap: ', helper findings labelled,
+# exit 1 on either, a helper with no test files or a failing helper test refuses with its name
+@pytest.mark.parametrize("fact,helper,test_out,test_rc,expected,has", [
+    ("go-crap: 0 findings\n", "go-crap: 0 findings\n", "ok", 0, 0, "0 findings\n"),
+    ("go-crap: 0 findings\n", "go-crap: 1 findings\nnew: m.go::3:f crap 9\n", "ok", 0, 1, "forge/tools/go_metrics: new: m.go::3:f"),
+    ("go-crap: 1 findings\nnew: x.go::1:g\n", "go-crap: 0 findings\n", "ok", 0, 1, "new: x.go::1:g"),
+    ("go-crap: 0 findings\n", "go-crap: 0 findings\n", "? x [no test files]", 0, 2, "forge/tools/go_metrics has no test files"),
+    ("go-crap: 0 findings\n", "go-crap: 0 findings\n", "FAIL", 1, 2, "go test in factory failed"),
+])
+def test_metrics_judges_both_modules(tmp_path, monkeypatch, fact, helper, test_out, test_rc, expected, has):
+    (tmp_path / "factory").mkdir()
+    (tmp_path / "factory/go.mod").write_text("module x", encoding="utf-8")
+    (tmp_path / "forge/tools/go_metrics").mkdir(parents=True)
+    (tmp_path / "forge/budgets.json").write_text("{}", encoding="utf-8")
+    seen = []
+    def command(a, **k):
+        seen.append((a[0], k["cwd"]))
+        if a[:2] == ["go", "build"]:
+            return subprocess.CompletedProcess(a, 0, "", "")
+        if a[0] == "go":
+            # the factory's own tests may have untested packages; only the helper's "no test files" refuses
+            return subprocess.CompletedProcess(a, test_rc, test_out if k["cwd"].endswith("go_metrics") else "ok", "")
+        return subprocess.CompletedProcess(a, 0 if "0 findings" in (fact if k["cwd"].endswith("factory") else helper) else 1,
+                                           fact if k["cwd"].endswith("factory") else helper, "")
+    monkeypatch.setattr(go_checks.subprocess, "run", command)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        result = go_checks.main(["crap", "--root", str(tmp_path)])
+    out = buf.getvalue()
+    assert result == expected and has in out, out
+    if expected != 2:
+        assert out.startswith("go-crap: ") and out.count("\ngo-crap: ") == 0
+        assert [c for c in seen if c[1].endswith("go_metrics") and c[0] != "go"], seen
+
+
 def test_inherited_goflags_never_reach_go(monkeypatch):
     seen = []
     monkeypatch.setenv("GOFLAGS", "-run=^NONE$")

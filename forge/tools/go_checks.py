@@ -139,15 +139,26 @@ def metrics(root, factory):
     budgets = os.path.join(root, "forge", "budgets.json")
     ratchets.read_json(budgets, "forge/budgets.json")
     with tempfile.TemporaryDirectory() as folder:
-        profile = os.path.join(folder, "cover.out")
-        require_success(["go", "test", "."], helper)
         binary = build_metrics(helper, folder)
-        require_success(["go", "test", "-coverprofile=" + profile, "./..."], factory)
-        proc = execute([binary, "-profile", profile, "-budgets", budgets], factory)
+        # L-446PGG: go_metrics is judged by its own binary with the same budgets; each module has its own profile.
+        # `go test` exits 0 with "[no test files]", which would leave the helper unjudged, so that refuses.
+        judged = [judge(binary, budgets, factory, os.path.join(folder, "factory.out"), "factory")]
+        judged.append(judge(binary, budgets, helper, os.path.join(folder, "helper.out"), OWN))
+    # The first line stays the factory's, the one CI and ci.py parse; the helper's lines carry its module path.
+    print(judged[0][0] + "".join("%s: %s\n" % (OWN, x) for x in judged[1][0].splitlines()), end="")
+    return max(judged[0][1], judged[1][1])
+
+
+def judge(binary, budgets, module, profile, name):
+    test = execute(["go", "test", "-coverprofile=" + profile, "./..."], module)
+    if test.returncode:
+        raise ratchets.Refuse("go test in %s failed: %s%s" % (name, test.stdout, test.stderr))
+    if name == OWN and "no test files" in test.stdout:
+        raise ratchets.Refuse("%s has no test files" % name)
+    proc = execute([binary, "-profile", profile, "-budgets", budgets], module)
     if proc.returncode not in (0, 1) or not proc.stdout.startswith("go-crap: "):
-        raise ratchets.Refuse("invalid metrics result: " + proc.stdout + proc.stderr)
-    print(proc.stdout, end="")
-    return proc.returncode
+        raise ratchets.Refuse("invalid metrics result in %s: %s%s" % (name, proc.stdout, proc.stderr))
+    return proc.stdout, proc.returncode
 
 
 # W-566PGG, W-567PGG: crap4go is a standing cross-check of go_metrics; its own threshold is never the gate.
