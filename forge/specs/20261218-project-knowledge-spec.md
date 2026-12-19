@@ -16,6 +16,7 @@
 - F4: an unresolved person row is left out; an earlier value of the slot, else the default, holds (N1 3 and its edge).
 - Size cut: `AnsweredQuestion` keeps `Replies` only (no `Reply` beside it); readers drop the fallback (N1 3, 7; N2 4).
 - F2: N1 owns `factory/tools/free/brief_test.go::TestEmptyStoreKnowledgeSlot` (the pin of the guidance text).
+- R1 of re-review 2 (N1 item 5, ruled in fix round 2): a session `stale` or keyed `set`/`add` whose slot head is her unresolved person row is refused, nothing written: "<key> (<scope>): KN-n, a row of hers left out (<why>), stands over <id or the default>; ask her: "+askDoor(key) (one helper `underHer`); no session stale ever targets a person row; `runSet` and `add` share one `keyRefusal`.
 
 ## Revision r2 (plan re-review `forge/specs/reviews/20261218-t-project-knowledge-plan-rereview.md`, applied by the Lead 18.12.2026; these lines override the items they name)
 - R1 (N1 items 3-5, 6): the slot head is one rule. `add` and `SetAnswer` take `Supersedes` from the history's slot head (the last `set` event of the slot, the same rule `validateHistory` checks), resolved or not. Precedence checks read the resolved live value. `live()` lets an unresolved person row pass its supersession through: a row that supersedes it also ends what it superseded. Test row (`knowledge_test.go::TestForgedRowThenAnswer`): a hand-written person row over KN-2, then `SetAnswer` -> the store reads, `get` shows her new value, the slot has one live value.
