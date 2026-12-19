@@ -13,21 +13,23 @@ import (
 	"factory/tools/knowledge"
 	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
+	"factory/tools/rows"
 )
 
-// ran tells which exit forms the plan's route runs, by the table's rows and their gate rules (E10), never by name.
-func (r *runner) ran() (save, work, onboard bool, err error) {
+// ran tells which exit forms the plan's route runs and by which stage, by the table's rows and their gate rules (E10), never by name.
+func (r *runner) ran() (forms map[string]rows.FreeStage, err error) {
+	forms = map[string]rows.FreeStage{}
 	for i, st := range r.table {
 		if i == 0 || !slices.Contains(st.RunsOn, r.plan.Route) {
 			continue
 		}
 		p, err := r.predicate(st)
 		if err != nil {
-			return false, false, false, err
+			return nil, err
 		}
-		save, work, onboard = save || p == pagescheck.SaveForm, work || p == pagescheck.WorkForm, onboard || p == pagescheck.OnboardForm
+		forms[p] = st
 	}
-	return save, work, onboard, nil
+	return forms, nil
 }
 
 // note is one `save_note` row: a saver that kept nothing says what and why, never the text it refused.
@@ -45,6 +47,9 @@ func pathEndFailed(err error) string { return "path end not recorded: " + err.Er
 // fact is one closing-file knowledge row of either form: a fact {text, source, scope} or a key {key, value, source, scope}.
 type fact struct {
 	text, key, value, source, scope string
+	st                              rows.FreeStage // the stage whose list holds the row (N1); empty for the onboarding's
+	why                             string         // why the writing list does not own it: refused with this reason, or no row at all when silent
+	silent                          bool
 }
 
 // live is the row's text as the store holds it, for the duplicate check: a key row's "<key>: <value>" (r4 F5), which is
@@ -59,37 +64,47 @@ func (f fact) live() string {
 // factOf reads one row of either form; the gates checked its shape, the writer refuses what they could not know.
 func factOf(v any) fact {
 	row := obj(v)
-	return fact{str(row["text"]), strings.TrimSpace(str(row["key"])), str(row["value"]), strings.TrimSpace(str(row["source"])), strings.TrimSpace(str(row["scope"]))}
+	return fact{text: str(row["text"]), key: strings.TrimSpace(str(row["key"])), value: str(row["value"]), source: strings.TrimSpace(str(row["source"])), scope: strings.TrimSpace(str(row["scope"]))}
 }
 
 // save is the runner's savers after the last gate: what outlives the request is written by code from the stages'
-// files, not left to the agent (W-574LOQ duty 7 and 8). The knowledge rows are one list: work.json `learned` when the
-// route ran T2, then save.json `knowledge` when it ran T4, so the executor's row from her answer survives the checked
-// route (r4 F1 of the N4 code review t-10477LOQ); the answer route ran neither and writes none.
+// files, not left to the agent (W-574LOQ duty 7 and 8). The knowledge rows come from up to two lists, work.json `learned` when the
+// route ran T2 and save.json `knowledge` when it ran T4; owners gives each row to one list, so a row is written once
+// (N1, W-659LOQ); the answer route ran neither and writes none.
 func (r *runner) save() error {
-	saved, worked, onboarded, err := r.ran()
+	forms, err := r.ran()
 	if err != nil {
 		return err
 	}
-	if onboarded {
+	if _, onboarded := forms[pagescheck.OnboardForm]; onboarded {
 		return r.saveOnboard() // N3: the onboarding route runs neither T2 nor T4
 	}
+	work, worked := forms[pagescheck.WorkForm]
+	save, saved := forms[pagescheck.SaveForm]
 	var facts []fact
 	var steps []collect.Step
 	if worked {
 		if facts, steps, err = r.workFacts(); err != nil {
 			return err
 		}
+		stamp(facts, work)
 	}
-	read := true
+	read, has, last := true, false, work
 	if saved {
 		var more []fact
-		if more, steps, read, err = r.saveFile(); err != nil {
+		if more, steps, read, has, err = r.saveFile(); err != nil {
 			return err
 		}
+		stamp(more, save)
 		facts = append(facts, more...)
+		if has || !worked {
+			last = save // save.json whose `knowledge` is a list (null reads as absent, Lead F5b) is the last list; else work.json's rows stay the last
+		}
 	}
-	if err = r.knowledge(facts); err != nil || !read {
+	if err = r.owners(facts, last.ID); err == nil {
+		err = r.knowledge(facts)
+	}
+	if err != nil || !read {
 		return err
 	}
 	if !saved && !worked {
@@ -116,13 +131,81 @@ func (r *runner) saveOnboard() error {
 
 // saveFile is save.json's knowledge rows and path steps; read is false when it cannot be read after its gate (its note
 // written, the request left open as before), so only work.json's rows are written.
-func (r *runner) saveFile() (facts []fact, steps []collect.Step, read bool, err error) {
+func (r *runner) saveFile() (facts []fact, steps []collect.Step, read, has bool, err error) {
 	doc, problem := readObject(r.s.Project, r.rec.Dir, "save.json")
 	if problem != "" {
-		return nil, nil, false, r.note("save", "save.json cannot be read after its gate, so nothing of it was saved: "+problem)
+		return nil, nil, false, false, r.note("save", "save.json cannot be read after its gate, so nothing of it was saved: "+problem)
 	}
+	_, has = doc["knowledge"].([]any) // a null `knowledge` is no list: work.json stays the last list (Lead, review t-10651LOQ F5b)
 	steps, err = r.saveSteps(doc)
-	return closingFacts(doc), steps, true, err
+	return closingFacts(doc), steps, true, has, err
+}
+
+func stamp(facts []fact, st rows.FreeStage) {
+	for i := range facts {
+		facts[i].st = st
+	}
+}
+
+// owners gives each row of a list the one list that writes it (N1; W-659LOQ's duplicates: one answer's rows came from two lists, 8 rows
+// where 6 were written). An answer row of this request is owned by the first list of the stage that asked it holding a row citing it, else
+// the first list holding one; every other row, by the last list, which keeps what lasts. A last-list row it does not own is refused naming
+// the owner; an earlier list's unowned row is a candidate, and no row.
+func (r *runner) owners(facts []fact, last string) error {
+	mine := make([]int, len(facts)) // the question number of this request's answer a row cites, else 0
+	cites := false
+	for i, f := range facts {
+		if task, n, ok := knowledge.Cited(f.source); ok && task == r.rec.ID {
+			mine[i], cites = n, true
+		}
+	}
+	owner := map[int]rows.FreeStage{}
+	if cites { // no row of this request's answers: the questions are not read, so an unreadable one cannot stop a route that has none
+		var err error
+		if owner, err = r.answerOwners(facts, mine); err != nil {
+			return err
+		}
+	}
+	for i, f := range facts {
+		own := last
+		if mine[i] > 0 {
+			own = owner[mine[i]].ID
+		}
+		switch {
+		case f.st.ID == own:
+		case f.st.ID != last:
+			facts[i].silent = true
+		default:
+			facts[i].why = fmt.Sprintf("answer %d already has its rows from %s; they are kept as that stage wrote them", mine[i], owner[mine[i]].Label)
+		}
+	}
+	return nil
+}
+
+// answerOwners reads the questions and makes the two passes of owners: the stage that asked an answer first, then any list holding a row
+// that cites it. A helper so owners stays within the nesting bound (review t-10657LOQ R3).
+func (r *runner) answerOwners(facts []fact, mine []int) (map[int]rows.FreeStage, error) {
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return nil, err
+	}
+	qs, err := questionsOf(r.s, r.rec, rs)
+	if err != nil {
+		return nil, err
+	}
+	asked := map[int]string{}
+	for _, q := range qs {
+		asked[q.N] = q.Stage
+	}
+	owner := map[int]rows.FreeStage{}
+	for _, byAsker := range []bool{true, false} {
+		for i, f := range facts {
+			if _, got := owner[mine[i]]; mine[i] > 0 && !got && (!byAsker || f.st.ID == asked[mine[i]]) {
+				owner[mine[i]] = f.st
+			}
+		}
+	}
+	return owner, nil
 }
 
 // closingFacts are the knowledge rows of a closing file (save.json or onboard.json).
@@ -235,7 +318,13 @@ func (r *runner) knowledge(facts []fact) error {
 	}
 	for _, keyed := range []bool{true, false} {
 		for i, f := range facts {
-			if (f.key != "") != keyed {
+			if (f.key != "") != keyed || f.silent {
+				continue
+			}
+			if f.why != "" {
+				if err = r.reject(i, f.why); err != nil {
+					return err
+				}
 				continue
 			}
 			if liveText, err = r.writeFact(i, f, liveText); err != nil {
