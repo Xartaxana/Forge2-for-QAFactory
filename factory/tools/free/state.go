@@ -412,6 +412,7 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	for _, q := range list(doc["questions_open"]) {
 		p.printf("question open: %v\n", q)
 	}
+	existingNotes(s, rec, doc, p)
 	p.printf("record: %s\n", rec.Rel)
 	endNotes(rs, p)
 	if doc == nil {
@@ -475,6 +476,53 @@ func leftNotes(s local.Store, rec Record, p *printer) {
 				notLooked(p, fmt.Sprintf("checker %d", k+1), blockAccount(b))
 			}
 		}
+	}
+}
+
+// existingNotes are the end print's lines on the existing autotests and test cases the work changed (W-649LOQ: the
+// factory says it in the chat, never asks about it). The list is save.json's `existing` when that file was read and
+// carries the key, else work.json's; absent in both prints nothing. Code never judges whether the list is true, and a
+// field that is present always prints a line: an entry that cannot be read is named, not dropped.
+func existingNotes(s local.Store, rec Record, save map[string]any, p *printer) {
+	file, from := "save.json", save
+	if _, ok := save["existing"]; !ok {
+		file = "work.json"
+		from, _ = readObject(s.Project, rec.Dir, file)
+	}
+	v, ok := from["existing"]
+	if !ok {
+		return
+	}
+	l, isList := v.([]any)
+	switch {
+	case !isList:
+		p.printf("existing tests and test cases: `existing` of %s is not a list\n", file)
+		return
+	case len(l) == 0:
+		p.printf("existing tests and test cases: none changed\n")
+		return
+	}
+	p.printf("existing tests and test cases changed (tell the person in your chat message, not in the report; a text test case in most detail):\n")
+	for i, e := range l {
+		o := obj(e)
+		if o == nil {
+			p.printf("- entry %d is not readable\n", i+1)
+			continue
+		}
+		line := "- " + str(o["action"])
+		if w := str(o["what"]); w != "" {
+			if line != "- " {
+				line += ": "
+			}
+			line += w
+		}
+		if w := str(o["where"]); w != "" {
+			line += " (" + w + ")"
+		}
+		if h := str(o["how"]); h != "" {
+			line += " -- " + h
+		}
+		p.printf("%s\n", line)
 	}
 }
 

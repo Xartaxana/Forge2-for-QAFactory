@@ -279,3 +279,36 @@ func TestClaimEndsAtAnyStateRow(t *testing.T) {
 		}
 	}
 }
+
+// Expected from: owner's word W-649LOQ (the factory says in chat what was done to existing tests and cases): the end print's
+// `existing` lines from save.json, else work.json; a present field never prints nothing, an absent one prints nothing.
+func TestExistingNotes(t *testing.T) {
+	head := "existing tests and test cases changed (tell the person in your chat message, not in the report; a text test case in most detail):\n"
+	two := `{"existing":[{"what":"login_test.go TestLogin","where":"app repo","action":"extended","how":"adds a locked-account case"},{"what":"TC-7 Reset","where":"TMS","action":"deleted","how":""}]}`
+	cases := []struct{ name, save, work, want string }{
+		{"save two entries", two, `{"existing":[{"what":"ignored"}]}`, head + "- extended: login_test.go TestLogin (app repo) -- adds a locked-account case\n- deleted: TC-7 Reset (TMS)\n"},
+		{"save without the field reads work", `{"answer":"a"}`, `{"existing":[{"what":"a_test.go TestA","where":"repo","action":"changed","how":"new data"}]}`, head + "- changed: a_test.go TestA (repo) -- new data\n"},
+		{"empty list", `{"existing":[]}`, ``, "existing tests and test cases: none changed\n"},
+		{"not a list", `{"existing":"none"}`, ``, "existing tests and test cases: `existing` of save.json is not a list\n"},
+		{"work not a list", ``, `{"existing":{}}`, "existing tests and test cases: `existing` of work.json is not a list\n"},
+		{"entry is a number", `{"existing":[5]}`, ``, head + "- entry 1 is not readable\n"},
+		{"no field anywhere", `{"answer":"a"}`, `{"done":[]}`, ""},
+	}
+	for _, c := range cases {
+		files := map[string]string{"work.json": c.work}
+		if c.work == "" {
+			delete(files, "work.json")
+		}
+		r, s := saver(t, checked, files)
+		var save map[string]any
+		if c.save != "" {
+			testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(c.save), 0o600))
+			save, _ = readObject(s.Project, r.rec.Dir, "save.json")
+		}
+		var out strings.Builder
+		existingNotes(s, r.rec, save, &printer{w: &out})
+		if out.String() != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, out.String(), c.want)
+		}
+	}
+}
