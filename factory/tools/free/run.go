@@ -704,18 +704,20 @@ func (r *runner) problems(st rows.FreeStage, k int) (form []string, know []lefto
 	if why != "" {
 		form = append(form, why)
 	}
+	// plan.json `learned` is read from the plan alone, so an unreadable store leaves it standing (N3)
+	know = learnedLeftovers(r.s.Project, pl, shown(r.s.Project, filepath.Join(r.rec.Dir, "plan.json")))
 	idx, err := knowledge.Index(r.s)
 	if err != nil {
-		return form, nil, nil // an unreadable store hinders nothing (the brief says so, F8)
+		return form, know, nil // an unreadable store hinders nothing (the brief says so, F8)
 	}
 	_, live, err := knowledge.ContextWithIDs(r.s)
 	if err != nil {
-		return form, nil, nil
+		return form, know, nil
 	}
 	if known, err := knowledge.Scopes(r.s); err == nil {
 		form = append(form, unknownScopes(r.s, pl.Scope, known)...)
 	}
-	return form, droppedKnowledge(pl, live, idx == ""), nil
+	return form, append(know, droppedKnowledge(pl, live, idx == "")...), nil
 }
 
 // unknownScopes are T1's membership problems of the plan's `scope`: a name the store does not know returns to the planner
@@ -770,7 +772,8 @@ func (r *runner) gate(st rows.FreeStage, k int) error {
 // written in order, so a count tells how many were written (a takeover finishes what a dead runner began, none twice).
 func (r *runner) left(st rows.FreeStage, k int, pred string, form []string, know []leftover, after []Row) error {
 	if pred == pagescheck.PlanForm {
-		return r.planLeft(st, pred, form, know[min(len(know), len(kindRows(after, "knowledge_dropped"))):])
+		written := len(kindRows(after, "knowledge_dropped")) + len(kindRows(after, "debt")) // both kinds of `know`, written in its order (N3)
+		return r.planLeft(st, pred, form, know[min(len(know), written):])
 	}
 	for _, p := range form[min(len(form), len(kindRows(after, "debt"))):] {
 		if err := appendRow(r.s, r.rec, Row{"kind": "debt", "stage": st.ID, "group": k, "problem": p, "line": st.Label + ": " + p}, r.claim); err != nil {
@@ -781,7 +784,7 @@ func (r *runner) left(st rows.FreeStage, k int, pred string, form []string, know
 }
 
 // planLeft is T1's leftovers after its gate row: form problems -> a dead end, else the plan read again and one
-// `knowledge_dropped` row per dropped id; a helper so gate stays under the function bound (t-10393LOQ).
+// `knowledge_dropped` row per dropped id, one `debt` row per `learned` problem; a helper so gate stays under the function bound (t-10393LOQ).
 func (r *runner) planLeft(st rows.FreeStage, pred string, form []string, know []leftover) error {
 	if len(form) > 0 {
 		kind, slots := "part_why_form", map[string]string{"problems": strings.Join(form, "; ")}
@@ -798,7 +801,11 @@ func (r *runner) planLeft(st rows.FreeStage, pred string, form []string, know []
 		return err
 	}
 	for _, l := range know {
-		if err := appendRow(r.s, r.rec, Row{"kind": "knowledge_dropped", "what": l.what, "problem": l.problem}, r.claim); err != nil {
+		row := Row{"kind": "knowledge_dropped", "what": l.what, "problem": l.problem}
+		if l.debt {
+			row = Row{"kind": "debt", "stage": st.ID, "group": 0, "problem": l.problem, "line": st.Label + ": " + l.problem}
+		}
+		if err := appendRow(r.s, r.rec, row, r.claim); err != nil {
 			return err
 		}
 	}

@@ -68,9 +68,9 @@ func factOf(v any) fact {
 }
 
 // save is the runner's savers after the last gate: what outlives the request is written by code from the stages'
-// files, not left to the agent (W-574LOQ duty 7 and 8). The knowledge rows come from up to two lists, work.json `learned` when the
-// route ran T2 and save.json `knowledge` when it ran T4; owners gives each row to one list, so a row is written once
-// (N1, W-659LOQ); the answer route ran neither and writes none.
+// files, not left to the agent (W-574LOQ duty 7 and 8). The knowledge rows come from the lists in order: plan.json `learned`, work.json `learned` when the
+// route ran T2, the checkers' ```learned blocks, save.json `knowledge` when it ran T4; owners gives each row to one list, so a row is written once
+// (N1, W-659LOQ); the answer route's one list is plan.json's.
 func (r *runner) save() error {
 	forms, err := r.ran()
 	if err != nil {
@@ -81,15 +81,23 @@ func (r *runner) save() error {
 	}
 	work, worked := forms[pagescheck.WorkForm]
 	save, saved := forms[pagescheck.SaveForm]
-	var facts []fact
 	var steps []collect.Step
+	last := r.table[0] // the planner's list, the last one only on the answer route (N3): its rows are written before closeAnswer
+	facts := r.planFacts(last)
 	if worked {
-		if facts, steps, err = r.workFacts(); err != nil {
+		var more []fact
+		if more, steps, err = r.workFacts(); err != nil {
 			return err
 		}
-		stamp(facts, work)
+		stamp(more, work)
+		facts, last = append(facts, more...), work
 	}
-	read, has, last := true, false, work
+	if check, checked := forms[pagescheck.CheckForm]; checked {
+		more := r.checkFacts()
+		stamp(more, check)
+		facts = append(facts, more...)
+	}
+	read, has := true, false
 	if saved {
 		var more []fact
 		if more, steps, read, has, err = r.saveFile(); err != nil {
@@ -111,6 +119,29 @@ func (r *runner) save() error {
 		return r.closeAnswer()
 	}
 	return r.pathLine(steps)
+}
+
+// planFacts are plan.json `learned`, the first list; st is the planner's row.
+func (r *runner) planFacts(st rows.FreeStage) (facts []fact) {
+	for _, l := range r.plan.Learned {
+		facts = append(facts, factOf(l))
+	}
+	stamp(facts, st)
+	return facts
+}
+
+// checkFacts are the rows of the checkers' ```learned blocks in group order. A file that cannot be read or a block that is no list gives none: T3
+// judged what it could; a checker gone `without` was never judged, so each row is judged alone by the writer (N3).
+func (r *runner) checkFacts() (facts []fact) {
+	for k := range r.plan.Checks {
+		b, problem, _ := readRecord(r.s.Project, r.rec.Dir, fmt.Sprintf("checks/%d.md", k+1))
+		if v, _ := namedBlock(b, "learned"); problem == "" && v != nil {
+			for _, l := range list(v) {
+				facts = append(facts, factOf(l))
+			}
+		}
+	}
+	return facts
 }
 
 // saveOnboard is the onboarding's saver: its knowledge rows through the one writer (key rows first), then the marker, then the

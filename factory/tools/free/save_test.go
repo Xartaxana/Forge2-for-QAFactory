@@ -513,3 +513,43 @@ func TestDoubtMaskedAgain(t *testing.T) {
 		t.Errorf("%s", b)
 	}
 }
+
+// answerRow is one closing-file row citing her answer n of the saver's request.
+func answerRow(r *runner, text string, n int) string {
+	return fmt.Sprintf(`{"text":%q,"source":"answer:%s/%d","scope":"project"}`, text, r.rec.ID, n)
+}
+
+// Expected from: spec N3 test 1 (L-509LOQ): q3 asked by the CheckForm stage, checker 1's ```learned block and save.json cite 3 -> the
+// checker's row written, the final's refused naming the checker's label. Red-before: on N1's base the block is unread and the final's row is written.
+func TestCheckerAnswerRowOwned(t *testing.T) {
+	r, s := saver(t, checked, map[string]string{})
+	var check rows.FreeStage
+	for _, st := range r.table[1:] {
+		if p, err := r.predicate(st); err == nil && p == pagescheck.CheckForm {
+			check = st
+		}
+	}
+	for n := 1; n <= 3; n++ {
+		askedBy(t, s, r, map[bool]string{true: check.ID, false: "free_plan"}[n == 3], n, "yes")
+	}
+	testpkg.Must(t, os.MkdirAll(filepath.Join(r.rec.Dir, "checks"), 0o700))
+	block := "found nothing\n```learned\n[" + answerRow(r, "C ops reads the reports", 3) + "]\n```\n```targets\n[]\n```\n"
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "checks", "1.md"), []byte(block), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(`{"answer":"x","path":[],"knowledge":[`+answerRow(r, "F2 ops reads reports", 3)+`]}`), 0o600))
+	testpkg.Must(t, r.save())
+	bad := rowsOf(t, r, "knowledge_not_written")
+	if stored := testpkg.Ok(knowledge.Rows(s))(t); !strings.Contains(stored, "C ops") || strings.Contains(stored, "F2 ops") || len(bad) != 1 || !strings.Contains(str(bad[0]["reason"]), "answer 3 already has its rows from "+check.Label) {
+		t.Errorf("refused %v, store %s", bad, stored)
+	}
+}
+
+// Expected from: spec N3 test 5 (route answer): plan.json `learned` citing the planner's answer is written before closeAnswer; today it is lost.
+func TestAnswerRoutePlanLearnedWritten(t *testing.T) {
+	r, s := saver(t, `{"goal":"g","route":"answer","route_why":"w"}`, map[string]string{})
+	answered(t, s, r, "yes")
+	r.plan.Learned = []any{map[string]any{"text": "P logs may be read", "source": "answer:" + r.rec.ID + "/1", "scope": "project"}}
+	testpkg.Must(t, r.save())
+	if stored := testpkg.Ok(knowledge.Rows(s))(t); !strings.Contains(stored, "P logs") || len(rowsOf(t, r, "knowledge_written")) != 1 {
+		t.Errorf("plan learned not written: %s", stored)
+	}
+}

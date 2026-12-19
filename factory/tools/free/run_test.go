@@ -1249,6 +1249,32 @@ func TestTakeoverAtAKnowledgeOnlyGate(t *testing.T) {
 	}
 }
 
+// Expected from: spec N3 test 2 (T1 leftover table): a plan whose `learned` row has no scope is one `debt` row of the planner's stage,
+// planning goes on, no dead end.
+func TestPlanLearnedProblemIsADebt(t *testing.T) {
+	s, _ := host(t, "happy")
+	patched(t, "happy", `\"risks\":`, `\"learned\": [{\"text\": \"a\", \"source\": \"answer:r/1\"}], \"risks\":`)
+	_, rs := drive(t, s, "live")
+	if i := lastKind(rs, "debt"); count(rs, "debt") != 1 || count(rs, "dead_end") != 0 || kindOf(rs[len(rs)-1]) != "done" || rs[i]["stage"] != "free_plan" {
+		t.Errorf("learned debt: %v", kinds(rs))
+	}
+}
+
+// Expected from: spec N3 test 3 (finding H): a plan with a bad `learned` row and a dropped id, cut after the first leftover row -> the takeover
+// writes the dropped row and no second debt.
+func TestTakeoverAtALearnedAndDroppedGate(t *testing.T) {
+	prep := func(s local.Store) {
+		added(t, s, "the login page is slow")
+		patched(t, "happy", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"learned\": [{\"text\": \"a\", \"source\": \"answer:r/1\"}], \"risks\":`)
+	}
+	for _, kept := range []bool{false, true} {
+		after, _ := takenOver(t, "happy", kept, nil, prep)
+		if count(after, "debt") != btoi(!kept) || count(after, "knowledge_dropped") != 1 || count(after, "dead_end") != 0 {
+			t.Errorf("kept %v: %v", kept, kinds(after))
+		}
+	}
+}
+
 // Expected from: spec 20261218 test 3 and F1 (L-492LOQ): a stop during a launch kills the stage process through Call's kill road; the
 // runner exits with no row after `stopped`.
 func TestStopARunningRunner(t *testing.T) {

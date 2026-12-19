@@ -172,7 +172,8 @@ const errWorkRoot = "work_root cannot be set: the store lives in it; only .light
 var answerRe = regexp.MustCompile(`^answer:([^/\s]+)/([1-9][0-9]*)$`)
 
 // fromAnswer is the one test of "this row cites her answer": keyRefusal, checkSet, answerRule and event.validate read it.
-func fromAnswer(source string) bool { return answerRe.MatchString(source) }
+// It asks Cited, so the gate and the writer agree on an overflowed number (answer:<id>/99999999999999999999999 is no answer; re-review t-10657LOQ R2).
+func fromAnswer(source string) bool { _, _, ok := Cited(source); return ok }
 
 // Cited is the one parser of an answer source: the request and the question number it cites (n >= 1; ok false for any other source).
 func Cited(source string) (task string, n int, ok bool) {
