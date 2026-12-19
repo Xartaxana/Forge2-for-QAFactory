@@ -9,11 +9,13 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
 
 	"factory/tools/local"
+	"factory/tools/testpkg"
 )
 
 func store(t *testing.T) local.Store {
@@ -22,7 +24,30 @@ func store(t *testing.T) local.Store {
 	if err := os.Mkdir(filepath.Join(root, ".light-factory"), 0700); err != nil {
 		t.Fatal(err)
 	}
+	for _, f := range []string{"x", "README", "README.md", "guide"} { // the places the tests cite as found:<place>
+		testpkg.Must(t, os.WriteFile(filepath.Join(root, f), []byte("x"), 0600))
+	}
 	return local.Store{Package: "../..", Project: root, Work: filepath.Join(root, ".light-factory")}
+}
+
+// oldArea writes a store of the form before the scope field: one note with the retired area field.
+func oldArea(t *testing.T, s local.Store) {
+	t.Helper()
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(history(entryRow(1, `,"area":"web"`))), 0600))
+}
+
+// fake sets Answers to a map of "task/n" -> question for one test.
+func fake(t *testing.T, m map[string]AnsweredQuestion) {
+	t.Helper()
+	old := Answers
+	Answers = func(_ local.Store, task string, n int) (AnsweredQuestion, error) {
+		q, ok := m[fmt.Sprintf("%s/%d", task, n)]
+		if !ok {
+			return q, errors.New("no such question")
+		}
+		return q, nil
+	}
+	t.Cleanup(func() { Answers = old })
 }
 
 func TestFreeRequest(t *testing.T) {
@@ -32,13 +57,13 @@ func TestFreeRequest(t *testing.T) {
 	if p, err := Prefix(s); err != nil || p != "LOCAL" {
 		t.Fatalf("prefix %q: %v", p, err)
 	}
-	if err := call("add", "--text", "Use the project guide", "--source", "found:README", "--by", "session", "--applies", "all", "--scope", "project", "--area", "web"); err != nil {
+	if err := call("add", "--text", "Use the project guide", "--source", "found:README", "--by", "session", "--applies", "all", "--scope", "project"); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(out.String(), "KN-1") {
 		t.Fatal(out.String())
 	}
-	if err := call("applicable"); err != nil || !strings.Contains(out.String(), "Use the project guide") || !strings.Contains(out.String(), `knowledge_given: ["KN-1"]`) || !strings.Contains(out.String(), "areas:") {
+	if err := call("applicable"); err != nil || !strings.Contains(out.String(), "Use the project guide") || !strings.Contains(out.String(), `knowledge_given: ["KN-1"]`) {
 		t.Fatalf("%s %v", out.String(), err)
 	}
 	if err := call("stale", "KN-1", "--why", "replaced", "--source", "found:README", "--by", "session"); err != nil {
@@ -83,12 +108,10 @@ func TestDefaultPrefix(t *testing.T) {
 	if err := os.Remove(filepath.Join(s.Work, file)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := add(s, Entry{Text: "x", Source: "found:x", By: "session", Applies: "all", Scope: "project", Area: "web"}); err != nil {
-		t.Fatal(err)
-	}
+	oldArea(t, s)
 	text, _, err := ContextWithIDs(s)
 	body, _, _ := strings.Cut(strings.TrimPrefix(text, "```text\n"), "\n```")
-	if err != nil || !strings.Contains(body, `areas: ["web"]; story area: no story`) || strings.Contains(body, "--area <name>") || strings.Contains(body, "verify observations") {
+	if err != nil || !strings.Contains(body, `areas: ["area:web"]; story area: no story`) || strings.Contains(body, "--area <name>") || strings.Contains(body, "verify observations") {
 		t.Fatalf("%v\n%s", err, text)
 	}
 }
@@ -156,9 +179,6 @@ func TestCommandsAndPolicy(t *testing.T) {
 	if _, err := add(s, base); err != nil {
 		t.Fatal(err)
 	}
-	if err := stale(s, "KN-1", "why", "answer:S/Q", "session", ""); err == nil {
-		t.Fatal("accepted unverified answer")
-	}
 	root, err := os.OpenRoot(s.Work)
 	if err != nil {
 		t.Fatal(err)
@@ -170,6 +190,14 @@ func TestCommandsAndPolicy(t *testing.T) {
 	}()
 	if err = CheckWork(root); err != nil {
 		t.Fatal(err)
+	}
+	// F1: the found-source refusal and the answer-source acceptance of secret_patterns by CheckWork alone
+	for source, ok := range map[string]bool{"found:x": false, "answer:T1/1": true} {
+		data := `{"version":1,"events":[{"kind":"set","seq":1,"key":"secret_patterns","value":"x","by":"session","source":"` + source + `"}]}`
+		testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(data), 0600))
+		if err = CheckWork(root); (err == nil) != ok {
+			t.Errorf("secret_patterns from %s: %v", source, err)
+		}
 	}
 	for _, data := range []string{`{"version":1,"events":[{"seq":1,"key":"secret_patterns"}]}`, `{"version":1,"events":[{"seq":1,"key":"work_root"}]}`, `{"version":1,"events":[{"seq":2}]}`, `{"version":1,"events":[{"seq":1,"kind":"unknown"}]}`} {
 		if err = os.WriteFile(filepath.Join(s.Work, file), []byte(data), 0600); err != nil {
@@ -191,13 +219,11 @@ func TestForgedKnowledgeIsRefused(t *testing.T) {
 		`{"version":1,"events":[{"kind":"set","seq":1,"key":"evidence_place","value":"qa/proof","source":"found:x","by":"session"}]}`,
 		`{"version":1,"events":[{"kind":"set","seq":1,"key":"accept_target","value":"md:qa/x","source":"found:x","by":"session"}]}`,
 		`{"version":1,"events":[{"kind":"entry","seq":1,"entry":{"id":"KN-1","seq":1,"key":"raise_permission","text":"true","source":"found:x","by":"session","applies":"all","scope":"project"}}]}`,
-		`{"version":1,"events":[{"kind":"entry","seq":1,"entry":{"id":"KN-1","seq":1,"text":"I approve","source":"answer:S/Q","by":"session","applies":"all","scope":"project"}}]}`,
 		`{"version":1,"events":[],"Events":[]}`,
 		`{"version":1,"work_root":"/tmp","events":[]}`,
 		`{"version":1,"ticket_prefix":"EVIL","events":[]}`,
 		`{"version":1,"events":[],"events":[{"kind":"value","key":"ticket_prefix","seq":1}]}`,
 		`{"version":1,"events":[{"kind":"entry","seq":1,"key":"ticket_prefix","entry":{"id":"KN-1","seq":1}}]}`,
-		`{"version":1,"events":[{"kind":"entry","seq":1,"entry":{"id":"KN-1","seq":1,"text":"keep","source":"answer:S/Q","by":"session","applies":"all","scope":"project"}},{"kind":"stale","seq":2,"target":"KN-1","why":"x","source":"found:x","by":"session"}]}`,
 		`{"version":1,"events":[{"kind":"entry","seq":1,"entry":{"id":"KN-1","seq":1,"text":"x","source":"found:x","by":"session","applies":"all","scope":"project","supersedes":"KN-2"}}]}`,
 	} {
 		if err := os.WriteFile(filepath.Join(s.Work, file), []byte(data), 0600); err != nil {
@@ -239,7 +265,7 @@ func TestScopedValues(t *testing.T) {
 	}
 	for _, item := range [][2]string{{"docs_place", "../external"}, {"accept_target", "md:../outside"}, {"evidence_place", "/absolute"}, {"docs_place", "qa/reports"}, {"evidence_place", "qa/proof"}, {"accept_target", "md:qa/cases"}, {"stand.address", ""}} {
 		// A place key is the person's whatever the value (inside or outside the project); never a field miss.
-		if err := Run(s, []string{"set", item[0], "--value", item[1], "--source", "found:x", "--by", "session"}, &out); err == nil || item[0] != "stand.address" && (!strings.Contains(err.Error(), item[0]) || !strings.Contains(err.Error(), " is set only by the person's authenticated answer, which this version cannot record; ") || !strings.Contains(err.Error(), "; work goes on with the default: ")) {
+		if err := Run(s, []string{"set", item[0], "--value", item[1], "--source", "found:x", "--by", "session"}, &out); err == nil || item[0] != "stand.address" && (!strings.Contains(err.Error(), item[0]) || !strings.Contains(err.Error(), " is set only from her answer: ask her, then write what her answer means as a row with source answer:<task>/<n>: factory free ask --task <id> --blocks ") || !strings.Contains(err.Error(), "; work goes on with the default: ")) {
 			t.Errorf("%v: %v", item, err)
 		}
 	}
@@ -251,34 +277,37 @@ func TestScopedValues(t *testing.T) {
 		t.Fatal(got)
 	}
 	set("stand.address", "common")
-	set("stand.address", "first", "--area", "public")
-	set("stand.address", "second", "--area", "public")
 	set("stand.variants.qa.address", "lab")
-	if got := call("get", "stand.address", "--area", "public"); got != "second (source: found:guide, area: public)" {
+	set("stand.address", "first", "--scope", "stand:qa")
+	set("stand.address", "second", "--scope", "stand:qa")
+	if got := call("get", "stand.address", "--scope", "stand:qa"); got != "second (source: found:guide, scope: stand:qa)" {
 		t.Fatal(got)
 	}
-	if got := call("get", "stand", "--area", "public"); got != "address: second (source: found:guide, area: public); variants.qa.address: lab (source: found:guide)" {
+	if got := call("get", "stand", "--scope", "stand:qa"); got != "address: second (source: found:guide, scope: stand:qa); variants.qa.address: lab (source: found:guide)" {
 		t.Fatal(got)
 	}
 	if got := call("get", "stand.address"); got != "common (source: found:guide)" {
 		t.Fatal(got)
 	}
-	if err := Run(s, []string{"stale", "stand.address", "--area", "other", "--why", "moved", "--source", "found:x", "--by", "session"}, &out); err == nil {
-		t.Fatal("retired another area")
+	if err := Run(s, []string{"stale", "stand.address", "--scope", "stand:other", "--why", "moved", "--source", "found:x", "--by", "session"}, &out); err == nil {
+		t.Fatal("retired another scope")
 	}
-	call("stale", "stand.address", "--area", "public", "--why", "moved", "--source", "found:x", "--by", "session")
-	if got := call("get", "stand.address", "--area", "public"); got != "common (source: found:guide)" {
+	call("stale", "stand.address", "--scope", "stand:qa", "--why", "moved", "--source", "found:x", "--by", "session")
+	if got := call("get", "stand.address", "--scope", "stand:qa"); got != "common (source: found:guide)" {
 		t.Fatal(got)
 	}
 	if got := call("list", "--all"); !strings.Contains(got, "first") || !strings.Contains(got, "second") {
 		t.Fatal(got)
 	}
-	long := strings.Repeat("x", 70000)
+	long := strings.Repeat("x", MaxText)
 	set("commands.test", long)
 	if got := call("get", "commands.test"); got != long+" (source: found:guide)" {
 		t.Fatal("long command truncated")
 	}
-	set("custom", "unrecognized", "--area", "public")
+	if err := Run(s, []string{"set", "commands.test", "--value", long + "x", "--source", "found:guide", "--by", "session"}, &out); err == nil || !strings.Contains(err.Error(), "text is over") {
+		t.Errorf("MaxText+1 on set: %v", err)
+	}
+	set("custom", "unrecognized", "--scope", "stand:qa")
 	if got := call("applicable"); !strings.Contains(got, "custom: unrecognized") || !strings.Contains(got, "commands.test") || strings.Contains(got, "second") {
 		t.Fatal("bad context")
 	}
@@ -320,7 +349,8 @@ func TestRetireStaleValue(t *testing.T) {
 	call("set", "commands.build", "--value", "old-make", "--source", "found:guide", "--by", "session")
 	call("stale", "commands.build", "--why", "moved", "--source", "found:guide", "--by", "session")
 	call("set", "commands.build", "--value", "new-make", "--source", "found:guide", "--by", "session")
-	if got := call("applicable"); !strings.Contains(got, "commands.build: new-make") || strings.Contains(got, "old-make") {
+	if got := call("applicable"); !regexp.MustCompile(`KN-[0-9]+ commands\.build: new-make`).MatchString(got) || // a key line carries its id (N3 F6)
+		strings.Contains(got, "old-make") {
 		t.Fatal(got)
 	}
 	if prefix, err := Prefix(s); prefix != "LOCAL" || err != nil {
@@ -477,7 +507,7 @@ func TestFileDoors(t *testing.T) {
 		{"entry", history(`{"kind":"entry","seq":1}`), "event 1: invalid entry"},
 		{"knowledge entry", history(strings.Replace(entryRow(1, ""), `"by":"session"`, `"by":"person"`, 1)), "event 1: invalid knowledge entry"},
 		{"supersession", history(entryRow(1, `,"supersedes":"KN-7"`)), "event 1: invalid supersession"},
-		{"person only", history(`{"kind":"set","seq":1,"key":"work_root","value":"x","source":"found:x","by":"session"}`), "event 1: work_root is set only by the person's authenticated answer"},
+		{"person only", history(`{"kind":"set","seq":1,"key":"work_root","value":"x","source":"found:x","by":"session"}`), "event 1: work_root cannot be set: the store lives in it"},
 		{"device place", history(`{"kind":"set","seq":1,"key":"docs_place","value":"CON/x","source":"found:x","by":"session"}`), "event 1: key docs_place is protected"},
 		{"not a document", "not a document", "knowledge.yaml in the work root is not a version 1 document"},
 	} {
@@ -539,7 +569,7 @@ func TestCheckWorkUnreadable(t *testing.T) {
 func TestDoorTexts(t *testing.T) {
 	s := store(t)
 	err := Run(s, []string{"set", "work_root", "--value", "x", "--source", "found:x"}, io.Discard)
-	if err == nil || !strings.Contains(err.Error(), "work_root is set only by the person's authenticated answer, which this version cannot record; work goes on with the default: ") {
+	if err == nil || !strings.Contains(err.Error(), "work_root cannot be set: the store lives in it; only .light-factory is supported") {
 		t.Errorf("person only: %v", err)
 	}
 	// F1 of t-10299PGG, G2 of t-10300PGG: a key the session may set is never called person-only; the doors are accepted.
@@ -553,20 +583,20 @@ func TestDoorTexts(t *testing.T) {
 		{"commands.build", "make", ""}, {"linter", "x", ""}, {"accept_target.x", "docs", "accept_target takes no field"}, {"closed_points", "x", "(fields: <name>)"}, {"closed_points.p1", "x", ""},
 	} {
 		err = Run(s, []string{"set", tc.name, "--value", tc.value, "--source", "found:x"}, io.Discard)
-		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want) || strings.HasPrefix(err.Error(), strings.Split(tc.name, ".")[0]+" is set only by")) {
+		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want) || strings.HasPrefix(err.Error(), strings.Split(tc.name, ".")[0]+" is set only from")) {
 			t.Errorf("set %s: %v", tc.name, err)
 		}
 	}
 	// F1 of t-10306PGG: a place is refused with the place as subject; no text calls accept_target itself person-only.
 	for _, name := range []string{"docs_place", "docs_place.x", "evidence_place", "accept_target"} {
 		for _, value := range []string{"afile/sub", "../external", "qa/x"} {
-			want := strings.Split(name, ".")[0] + " is set only by the person's authenticated answer"
+			want := strings.Split(name, ".")[0] + " is set only from her answer"
 			if name == "accept_target" {
 				value = "md:" + value
-				want = "a place for accept_target (md:<folder>) is set only by the person's authenticated answer"
+				want = "a place for accept_target (md:<folder>) is set only from her answer"
 			}
 			err = Run(s, []string{"set", name, "--value", value, "--source", "found:x"}, io.Discard)
-			if err == nil || !strings.HasPrefix(err.Error(), want) || strings.Contains(err.Error(), "accept_target is set only by") ||
+			if err == nil || !strings.HasPrefix(err.Error(), want) || strings.Contains(err.Error(), "accept_target is set only from") ||
 				name == "accept_target" && !strings.Contains(err.Error(), "set accept_target --value md keeps the default place") {
 				t.Errorf("set %s %s: %v", name, value, err)
 			}
@@ -588,17 +618,12 @@ func TestDoorTexts(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "no live entry KN-9") || !strings.Contains(err.Error(), "factory knowledge list") {
 		t.Errorf("supersede: %v", err)
 	}
-	for _, args := range [][]string{{"add", "--text", "x", "--source", "answer:S/Q"}, {"stale", "KN-1", "--why", "x", "--source", "answer:S/Q"}} {
-		if err = Run(s, args, io.Discard); !errors.Is(err, errAnswer) || err.Error() != "answer cannot be authenticated; name a verified source" {
-			t.Errorf("%v: %v", args, err)
-		}
-	}
 }
 
 // expected from: t-10294PGG I2 (AR-9, AR-2): one parser gates cmd and Run, exit 2.
 func TestCheckArgs(t *testing.T) {
 	var coded interface{ ExitCode() int }
-	for _, args := range [][]string{nil, {"bogus"}, {"list", "x"}, {"applicable", "--all"}, {"list", "--all", "x"}, {"get"}, {"get", "k", "extra"}, {"get", "k", "--area"}, {"get", "k", "--area", "a", "--area", "b"},
+	for _, args := range [][]string{nil, {"bogus"}, {"list", "x"}, {"applicable", "--all"}, {"list", "--all", "x"}, {"get"}, {"get", "k", "extra"}, {"get", "k", "--scope"}, {"get", "k", "--scope", "a", "--scope", "b"},
 		{"get", "k", "--bogus", "x"}, {"set"}, {"stale"}, {"add", "--text"}, {"add", "--text", ""}, {"add", "--text", "a", "--text", "b"}, {"add", "x"}, {"add", "--bogus", "x"}} {
 		check, run := CheckArgs(args), Run(local.Store{}, args, io.Discard)
 		if check == nil || run == nil || check.Error() != run.Error() || !errors.As(run, &coded) || coded.ExitCode() != 2 || !strings.Contains(check.Error(), "use factory knowledge") {
@@ -606,8 +631,8 @@ func TestCheckArgs(t *testing.T) {
 		}
 	}
 	// the largest shapes pass the check; `--text -` reads no stdin there.
-	for _, args := range [][]string{{"list", "--all"}, {"applicable"}, {"get", "k", "--area", "a"}, {"set", "k", "--value", "v", "--source", "s", "--by", "session", "--area", "a"},
-		{"stale", "KN-1", "--why", "w", "--source", "s", "--by", "session", "--area", "a"}, {"add", "--text", "-"}} {
+	for _, args := range [][]string{{"list", "--all"}, {"applicable"}, {"get", "k", "--scope", "a"}, {"set", "k", "--value", "v", "--source", "s", "--by", "session", "--scope", "a"},
+		{"stale", "KN-1", "--why", "w", "--source", "s", "--by", "session", "--scope", "a"}, {"add", "--text", "-"}} {
 		if err := CheckArgs(args); err != nil {
 			t.Errorf("%q: %v", args, err)
 		}
@@ -647,9 +672,7 @@ func TestRetiredSourceIsPackageDefect(t *testing.T) {
 // F-h: the guidance lines come from the key table, print once after the fence, and a bad line is a bad release.
 func TestGuidanceFromTable(t *testing.T) {
 	s := store(t)
-	if _, err := add(s, Entry{Text: "x", Source: "found:x", By: "session", Applies: "all", Scope: "project", Area: "web"}); err != nil {
-		t.Fatal(err)
-	}
+	oldArea(t, s)
 	raw, _, err := loadTable(s)
 	if err != nil {
 		t.Fatal(err)
@@ -679,6 +702,510 @@ func TestGuidanceFromTable(t *testing.T) {
 		}
 		if _, err := DefaultPrefix(local.Store{Package: pkg}); err == nil || !strings.Contains(err.Error(), "knowledge-keys.yaml") {
 			t.Errorf("guidance %q accepted: %v", bad, err)
+		}
+	}
+}
+
+// card: NK. Fixture for the chosen-knowledge rows. expected from: part C section 3 card NK tests.
+// A person-sourced key cannot be recorded in a store today (checkKeys refuses it), so the rights rows are
+// tested on a parsed document, which is the same one `live` and `selected` read.
+func nkDoc(t *testing.T, s local.Store) document {
+	t.Helper()
+	d, err := parse([]byte(history(
+		`{"kind":"entry","seq":1,"entry":{"id":"KN-1","seq":1,"text":"staging hangs on report X","source":"found:x","by":"session","applies":"all","scope":"project"}}`,
+		`{"kind":"set","seq":2,"key":"access_scope","value":"staging only","source":"found:x","by":"session"}`,
+		`{"kind":"set","seq":3,"key":"commands","value":"make test","source":"found:x","by":"session"}`,
+		`{"kind":"entry","seq":4,"entry":{"id":"KN-4","seq":4,"text":"web needs a token sk-SECRET1","source":"found:x","by":"session","applies":"all","scope":"project","area":"web"}}`,
+	)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.rules, err = loadRules(s); err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+func TestChosenKnowledge(t *testing.T) {
+	s := store(t)
+	// empty store: every reader is empty and Selected is Context byte for byte (B NB's pinned text).
+	want := testpkg.Ok(Context(s))(t)
+	if i := testpkg.Ok(Index(s))(t); i != "" {
+		t.Error(i)
+	}
+	if r := testpkg.Ok(Rows(s))(t); r != "" {
+		t.Error(r)
+	}
+	if got, _, _, err := Selected(s, nil, nil); err != nil || got != want {
+		t.Errorf("%q %v", got, err)
+	}
+	// the mock's index line for a 25-byte note: "- KN-1: staging hangs on report X (25 bytes)".
+	// written by hand: a long row of the old form (area field) reads although add refuses text over MaxText.
+	row := func(n int, text, extra string) string {
+		return strings.Replace(entryRow(n, extra), `"text":"x"`, fmt.Sprintf(`"text":%q`, text), 1)
+	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(history(row(1, "staging hangs on report X", ""), row(2, strings.Repeat("é", 5000), `,"area":"web"`))), 0600))
+	i, err := Index(s)
+	lines := strings.Split(i, "\n")
+	if err != nil || len(lines) != 2 || lines[0] != "- KN-1: staging hangs on report X (25 bytes)" {
+		t.Fatalf("%q %v", i, err)
+	}
+	if lines[1] != "- other scope area:web: 1 rows, not shown; name it in plan.json `scope` when this request runs there" {
+		t.Errorf("other-scope line %q", lines[1])
+	}
+	if a := testpkg.Ok(Scopes(s))(t); len(a) != 1 || a[0] != "area:web" {
+		t.Error(a)
+	}
+	// secret redacted, stale row neither indexed nor in Rows nor selectable.
+	if _, err := add(s, Entry{Text: "token sk-SECRET1", Source: "found:x", By: "session", Applies: "all", Scope: "project"}); err != nil {
+		t.Fatal(err)
+	}
+	s.Redact = func(x string) string { return strings.ReplaceAll(x, "sk-SECRET1", "[redacted]") }
+	if err := stale(s, "KN-1", "old", "found:x", "session", ""); err != nil {
+		t.Fatal(err)
+	}
+	i = testpkg.Ok(Index(s))(t)
+	r := testpkg.Ok(Rows(s))(t)
+	if strings.Contains(i+r, "sk-SECRET1") || !strings.Contains(r, "- KN-3: token [redacted]") || strings.Contains(i+r, "KN-1") {
+		t.Errorf("redaction or stale: %.60q %.60q", i, r)
+	}
+	if _, _, unknown, err := Selected(s, []string{"KN-1"}, nil); err != nil || len(unknown) != 1 {
+		t.Error("stale row selectable")
+	}
+	// broken and empty store files are the existing errors for every reader.
+	for _, body := range []string{"not a document", ""} {
+		testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(body), 0600))
+		_, e1 := Index(s)
+		_, e2 := Rows(s)
+		_, _, _, e3 := Selected(s, nil, nil)
+		_, e4 := Scopes(s)
+		if e1 == nil || e2 == nil || e3 == nil || e4 == nil {
+			t.Errorf("%q accepted", body)
+		}
+	}
+}
+
+// TestIndexSecretAcrossCut: a secret straddling the 110-char cut leaves no piece of itself (verdict finding 5).
+func TestIndexSecretAcrossCut(t *testing.T) {
+	s := store(t)
+	if _, err := add(s, Entry{Text: strings.Repeat("a", 105) + "sk-SECRET1 tail", Source: "found:x", By: "session", Applies: "all", Scope: "project"}); err != nil {
+		t.Fatal(err)
+	}
+	s.Redact = func(x string) string { return strings.ReplaceAll(x, "sk-SECRET1", "[redacted]") }
+	i, err := Index(s)
+	if err != nil || strings.Contains(i, "sk-") || strings.Contains(i, "SECRET") {
+		t.Errorf("secret piece shows: %q %v", i, err)
+	}
+}
+
+// Expected from: L-476LOQ (the store read has a bound) and the record read bound of part B Common (1 MiB): a file of
+// exactly 1 MiB is read, one byte more is refused with the door out of a store that cannot be read.
+func TestStoreReadBound(t *testing.T) {
+	const head = `{"version":1,"events":[]}`
+	for n, want := range map[int]bool{1 << 20: true, 1<<20 + 1: false} {
+		s := store(t)
+		testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(head+strings.Repeat(" ", n-len(head))), 0600))
+		_, err := Index(s)
+		if (err == nil) != want || !want && !strings.Contains(err.Error(), startOver) {
+			t.Errorf("%d bytes: %v", n, err)
+		}
+	}
+}
+
+// Expected from: review F3 of t-10383LOQ: a write that would pass the read bound is refused with the door, nothing
+// written, and the store stays readable (before: the write passed and every later read refused it).
+func TestWriteRefusedPastReadBound(t *testing.T) {
+	e := func(n int) Entry {
+		return Entry{Text: strings.Repeat("x", n), Source: "found:x", By: "session", Applies: "all", Scope: "project"}
+	}
+	// a store of one hand-written row (add refuses text over MaxText) that stands 100 bytes under the bound.
+	fill := func(n int) string {
+		return history(strings.Replace(entryRow(1, ""), `"text":"x"`, `"text":"`+strings.Repeat("x", n)+`"`, 1))
+	}
+	s := store(t)
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(fill(1+maxStore-100-len(fill(1)))), 0600))
+	before := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, file)))(t)
+	if len(before) != maxStore-100 {
+		t.Fatalf("fixture is %d bytes", len(before))
+	}
+	if _, err := Add(s, e(400)); err == nil || !strings.Contains(err.Error(), startOver) {
+		t.Errorf("crossing row: %v", err)
+	}
+	if after := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, file)))(t); !bytes.Equal(after, before) {
+		t.Error("a refused write changed the store")
+	}
+	if _, err := Index(s); err != nil {
+		t.Errorf("store unreadable after the refusal: %v", err)
+	}
+}
+
+// Expected from: P-NB1 (queued for NS): a note with line breaks is one index line, so the row count is right.
+func TestIndexFoldsLineBreaks(t *testing.T) {
+	s := store(t)
+	testpkg.Ok(add(s, Entry{Text: "first\nsecond\r\nthird", Source: "found:x", By: "session", Applies: "all", Scope: "project"}))(t)
+	testpkg.Ok(add(s, Entry{Text: "- KN-9: fake row", Source: "found:x", By: "session", Applies: "all", Scope: "project"}))(t)
+	if i := testpkg.Ok(Index(s))(t); strings.Count(i, "\n") != 1 || !strings.HasPrefix(i, "- KN-1: first second third (") {
+		t.Errorf("%q", i)
+	}
+}
+
+func TestSelectedRights(t *testing.T) {
+	s := store(t)
+	s.Redact = func(x string) string { return strings.ReplaceAll(x, "sk-SECRET1", "[redacted]") }
+	d := nkDoc(t, s)
+	text, shown, unknown, err := selected(s, d, []string{"KN-4"}, []string{"area:web"})
+	if err != nil || strings.Join(shown, ",") != "KN-2,KN-4" || unknown != nil {
+		t.Fatalf("%v %v %v", shown, unknown, err)
+	}
+	if !strings.Contains(text, "- KN-2: access_scope: staging only") || !strings.Contains(text, "- KN-4: (area:web) web needs a token [redacted]") || strings.Contains(text, "KN-1") || strings.Contains(text, "KN-3") || !strings.Contains(text, `knowledge_given: ["KN-2","KN-4"]`) {
+		t.Error(text)
+	}
+	// a named id of a scope the request does not run in is left out, with one line naming its scope (N4 item 5).
+	if text, shown, _, err = selected(s, d, []string{"KN-4"}, nil); err != nil || strings.Join(shown, ",") != "KN-2" || !strings.Contains(text, "KN-4 not handed: its scope area:web is not this request's") || strings.Contains(text, "web needs") {
+		t.Errorf("%q %v %v", text, shown, err)
+	}
+	if _, shown, unknown, err = selected(s, d, []string{"KN-999"}, nil); err != nil || strings.Join(shown, ",") != "KN-2" || len(unknown) != 1 || unknown[0] != "KN-999" {
+		t.Errorf("%v %v", shown, unknown)
+	}
+	// no rights row and nothing chosen: nothing shown.
+	d.Events = append(d.Events[:1:1], d.Events[2:3]...)
+	if text, shown, _, err = selected(s, d, nil, nil); err != nil || text != "" || len(shown) != 0 {
+		t.Errorf("%q %v", text, shown)
+	}
+	if lines := strings.Split(index(s, nkDoc(t, s)), "\n"); len(lines) != 4 || !strings.HasPrefix(lines[1], "- KN-2: access_scope: staging only") || !strings.HasPrefix(lines[3], "- other scope area:web: 1 rows") {
+		t.Error(lines)
+	}
+}
+
+// The N1 rows of forge/specs/20261218-project-knowledge-spec.md (expected values are the spec's lines, never a run).
+func runOut(t *testing.T, s local.Store, args ...string) (string, error) {
+	t.Helper()
+	var out bytes.Buffer
+	err := Run(s, args, &out)
+	return strings.TrimSpace(out.String()), err
+}
+
+// runOK is runOut for a call that must succeed.
+func runOK(t *testing.T, s local.Store, args ...string) string {
+	t.Helper()
+	got, err := runOut(t, s, args...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return got
+}
+
+func TestScopeFormAndMembership(t *testing.T) {
+	s := store(t)
+	scoped := func(w string) error {
+		_, err := runOut(t, s, "add", "--text", "t "+w, "--source", "found:x", "--scope", w)
+		return err
+	}
+	if err := scoped("stand:local"); err == nil || !strings.Contains(err.Error(), "stand.name") {
+		t.Errorf("stand before its key: %v", err)
+	}
+	if _, err := runOut(t, s, "set", "stand.name", "--value", "local", "--source", "found:x"); err != nil || scoped("stand:local") != nil {
+		t.Errorf("stand after its key: %v", err)
+	}
+	if err := scoped("area:web"); err == nil || !strings.Contains(err.Error(), "factory free ask --task <id> --blocks") {
+		t.Errorf("area before areas: %v", err)
+	}
+	fake(t, map[string]AnsweredQuestion{"T1/1": {Replies: []string{"web, admin"}}})
+	runOK(t, s, "set", "areas", "--value", "web, admin", "--source", "answer:T1/1")
+	if got := testpkg.Ok(Scopes(s))(t); scoped("area:web") != nil || strings.Join(got, " ") != "area:admin area:web stand:local" {
+		t.Errorf("scopes %v", got)
+	}
+	none := store(t)
+	runOK(t, none, "set", "areas", "--value", "none", "--source", "answer:T1/1")
+	if got := testpkg.Ok(Scopes(none))(t); len(got) != 0 {
+		t.Errorf("areas none knows %v", got)
+	}
+	if err := scoped("request"); !errors.Is(err, errRequestOnly) || !errors.Is(ScopeForm("This Request"), errRequestOnly) {
+		t.Errorf("request: %v", err)
+	}
+	if err := ScopeForm("stand:"); err == nil || errors.Is(err, errRequestOnly) || !strings.Contains(err.Error(), "scope is project, stand:<name> or area:<name>") {
+		t.Errorf("empty name: %v", err)
+	}
+}
+
+func TestOldRowsRead(t *testing.T) {
+	s := store(t)
+	noScope := `{"kind":"entry","seq":2,"entry":{"id":"KN-2","seq":2,"text":"y","source":"found:x","by":"session","applies":"all"}}`
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(history(entryRow(1, ""), noScope, entryRow(3, `,"area":"web"`))), 0600))
+	i := testpkg.Ok(Index(s))(t)
+	if lines := strings.Split(i, "\n"); len(lines) != 3 || strings.Contains(lines[0]+lines[1], "(") && strings.Contains(lines[1], "(project)") || !strings.HasPrefix(lines[2], "- other scope area:web: 1 rows") {
+		t.Errorf("%q", i)
+	}
+	if _, err := runOut(t, s, "stale", "KN-3", "--why", "w", "--source", "found:x", "--scope", "area:web"); err != nil {
+		t.Error(err)
+	}
+	// an old area word with a colon read at base: it still reads (F3), as area:<a>.
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(history(entryRow(1, `,"area":"a:b"`))), 0600))
+	if a := testpkg.Ok(Scopes(s))(t); len(a) != 1 || a[0] != "area:a:b" {
+		t.Errorf("old area with a colon: %v", a)
+	}
+}
+
+// TestOnboardedRowReplays keeps the replay of an onboarded row; its writer is removed until node N3 restores it.
+func TestOnboardedRowReplays(t *testing.T) {
+	s := store(t)
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(history(`{"kind":"onboarded","seq":1,"source":"request T9","by":"factory"}`, `{"kind":"set","seq":2,"key":"raise_permission","value":"true","by":"person","source":"answer:T9/1"}`)), 0600))
+	root := testpkg.Ok(os.OpenRoot(s.Work))(t)
+	defer func() { testpkg.Must(t, root.Close()) }()
+	if err := CheckWork(root); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestMarker(t *testing.T) {
+	s := store(t)
+	if task := testpkg.Ok(Onboarded(s))(t); task != "" {
+		t.Fatal(task)
+	}
+	testpkg.Must(t, MarkOnboarded(s, "T9"))
+	if task := testpkg.Ok(Onboarded(s))(t); task != "T9" {
+		t.Error(task)
+	}
+	if got, err := runOut(t, s, "list", "--all"); err != nil || !strings.Contains(got, `"kind":"onboarded"`) {
+		t.Errorf("%q %v", got, err)
+	}
+}
+
+func TestAnswerSource(t *testing.T) {
+	s := store(t)
+	cite := func() error {
+		_, err := add(s, Entry{Text: "fact", Source: "answer:T1/1", By: "session", Applies: "all", Scope: "project"})
+		return err
+	}
+	old := Answers
+	Answers = nil
+	t.Cleanup(func() { Answers = old })
+	if err := cite(); err == nil || !strings.Contains(err.Error(), "cannot be checked") {
+		t.Errorf("nil Answers: %v", err)
+	}
+	fake(t, map[string]AnsweredQuestion{"T1/1": {}})
+	if err := cite(); err == nil || !strings.Contains(err.Error(), "cite it after her answer") {
+		t.Errorf("no reply: %v", err)
+	}
+	fake(t, map[string]AnsweredQuestion{"T1/1": {Replies: []string{"yes"}}})
+	if err := cite(); err != nil {
+		t.Error(err)
+	}
+}
+
+// answered is the fake of one cited answer: the request T1 asked question n and she replied.
+func answered(t *testing.T, ns ...int) {
+	t.Helper()
+	m := map[string]AnsweredQuestion{}
+	for _, n := range ns {
+		m[fmt.Sprintf("T1/%d", n)] = AnsweredQuestion{Replies: []string{"her words"}}
+	}
+	fake(t, m)
+}
+
+// writeCase is one row of TestWriteEqualsRead: a key name, a source and a value.
+type writeCase struct{ name, source, value string }
+
+// writeCases crosses every row of the key table (its name and each of its fields, a wildcard read as a name) with the sources and the
+// values of r7 item 6: a plain value, and the row's place form where it has one.
+func writeCases(table keyTable) (out []writeCase) {
+	for _, row := range table.Keys {
+		names, values := []string{row.Key}, []string{"a plain value"}
+		for _, f := range row.Fields {
+			names = append(names, row.Key+"."+strings.ReplaceAll(f, "*", "x"))
+		}
+		if row.PlacePrefix != "" {
+			values = append(values, row.PlacePrefix+"folder")
+		}
+		out = append(out, crossed(names, []string{"answer:T1/1", "found:README.md"}, values)...)
+	}
+	return out
+}
+
+func crossed(names, sources, values []string) (out []writeCase) {
+	for _, name := range names {
+		for _, source := range sources {
+			for _, value := range values {
+				out = append(out, writeCase{name, source, value})
+			}
+		}
+	}
+	return out
+}
+
+// TestWriteEqualsRead is r7 item 6, the strongest row: for every row of knowledge-keys.yaml read from the file, `set` stores the
+// row exactly when the same row written into a fresh store by hand reads without the file door. The one rule of a rights key
+// (permits) is then one rule for the write and the read, whoever wrote the row.
+func TestWriteEqualsRead(t *testing.T) {
+	var table keyTable
+	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile("../../data/knowledge-keys.yaml"))(t), &table))
+	answered(t, 1)
+	stored := 0
+	for _, c := range writeCases(table) {
+		s, hand := store(t), store(t)
+		_, setErr := runOut(t, s, "set", c.name, "--value", c.value, "--source", c.source)
+		ev := fmt.Sprintf(`{"kind":"set","seq":1,"key":%q,"value":%q,"by":"session","source":%q}`, c.name, c.value, c.source)
+		testpkg.Must(t, os.WriteFile(filepath.Join(hand.Work, file), []byte(history(ev)), 0600))
+		_, readErr := read(hand)
+		if (setErr == nil) != (readErr == nil) || c.name == "work_root" && (setErr == nil || readErr == nil) {
+			t.Errorf("%+v: set %v, read %v", c, setErr, readErr)
+		}
+		if setErr == nil {
+			stored++
+		}
+	}
+	if stored < len(table.Keys) { // positive control: the table stores rows at all, else the equality above is two refusals
+		t.Errorf("only %d rows stored of %d keys", stored, len(table.Keys))
+	}
+}
+
+func TestRightsKeyFromAnswer(t *testing.T) {
+	s := store(t)
+	answered(t, 1)
+	set := func(key, source string) error {
+		_, err := runOut(t, s, "set", key, "--value", "allowed for reading logs", "--source", source)
+		return err
+	}
+	if err := set("raise_permission", "answer:T1/1"); err != nil {
+		t.Fatal(err)
+	}
+	if got := runOK(t, s, "get", "raise_permission"); got != "allowed for reading logs (source: answer:T1/1)" {
+		t.Errorf("get: %q", got)
+	}
+	err := set("raise_permission", "found:README.md")
+	if err == nil || !strings.Contains(err.Error(), "factory free ask") || strings.Contains(err.Error(), "--key") {
+		t.Errorf("found source: %v", err)
+	}
+	if err = set("raise_permission", "answer:T1/9"); err == nil || !strings.Contains(err.Error(), "no answer to cite") {
+		t.Errorf("answer that does not exist: %v", err)
+	}
+	if err = set("secret_patterns", "found:README.md"); err == nil {
+		t.Error("secret_patterns from a found source was stored")
+	}
+	if err = set("secret_patterns", "answer:T1/1"); err != nil {
+		t.Errorf("secret_patterns from her answer: %v", err)
+	}
+}
+
+func TestAnswerOutranksFound(t *testing.T) {
+	s := store(t)
+	answered(t, 1, 2)
+	runOK(t, s, "set", "commands.test", "--value", "make test", "--source", "answer:T1/1")
+	if _, err := runOut(t, s, "set", "commands.test", "--value", "go test", "--source", "found:x"); err == nil || !strings.Contains(err.Error(), "cites her answer") {
+		t.Errorf("found set over her answer: %v", err)
+	}
+	for _, source := range []string{"found:x", "answer:T1", "answer:T1/9"} {
+		if _, err := runOut(t, s, "stale", "KN-1", "--why", "w", "--source", source); err == nil {
+			t.Errorf("stale from %s was accepted", source)
+		}
+	}
+	if got := runOK(t, s, "get", "commands.test"); got != "make test (source: answer:T1/1)" {
+		t.Errorf("the refused writes changed the row: %q", got)
+	}
+	runOK(t, s, "set", "commands.test", "--value", "go test", "--source", "answer:T1/2")
+	if got := runOK(t, s, "get", "commands.test"); got != "go test (source: answer:T1/2)" {
+		t.Errorf("an answer supersedes an answer: %q", got)
+	}
+	runOK(t, s, "stale", "KN-2", "--why", "w", "--source", "answer:T1/1")
+	// F2: a found row staled with a malformed answer source is refused by answerCited and stays live
+	runOK(t, s, "set", "stand.name", "--value", "local", "--source", "found:x")
+	if _, err := runOut(t, s, "stale", "stand.name", "--why", "w", "--source", "answer:T1"); err == nil || !strings.Contains(err.Error(), "an answer source is answer:<task>/<n>") {
+		t.Errorf("stale with a malformed answer source: %v", err)
+	}
+	if got := runOK(t, s, "get", "stand.name"); got != "local (source: found:x)" {
+		t.Errorf("the refused stale changed the row: %q", got)
+	}
+	// an older store row by: person with an answer source is covered by the same rule
+	old := store(t)
+	testpkg.Must(t, os.WriteFile(filepath.Join(old.Work, file), []byte(history(`{"kind":"set","seq":1,"key":"doc_language","value":"ru","by":"person","source":"answer:T1/1"}`)), 0600))
+	if _, err := runOut(t, old, "set", "doc_language", "--value", "en", "--source", "found:x"); err == nil {
+		t.Error("a found row superseded an older row of hers")
+	}
+	runOK(t, old, "set", "doc_language", "--value", "en", "--source", "answer:T1/2")
+}
+
+func TestHerRowReadsAlone(t *testing.T) {
+	s := store(t) // no request record beside the store: nothing resolves her row
+	fake(t, map[string]AnsweredQuestion{})
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(history(`{"kind":"set","seq":1,"key":"raise_permission","value":"true","by":"person","source":"answer:T9/1"}`)), 0600))
+	if got := runOK(t, s, "get", "raise_permission"); got != "true (source: answer:T9/1)" {
+		t.Errorf("get: %q", got)
+	}
+	if text, shown, _, err := Selected(s, nil, nil); err != nil || len(shown) != 1 || !strings.Contains(text, "raise_permission: true") {
+		t.Errorf("selected: %v %v %q", err, shown, text)
+	}
+	bad := `{"kind":"set","seq":1,"key":"raise_permission.x","value":"true","by":"person","source":"answer:T9/1"}`
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(history(bad)), 0600))
+	if _, err := Context(s); err == nil || !strings.Contains(err.Error(), "event 1: key raise_permission.x is protected or its value is not allowed") {
+		t.Errorf("a field the key's row does not allow: %v", err)
+	}
+}
+
+func TestPrecedence(t *testing.T) {
+	s := store(t)
+	answered(t, 1, 2)
+	runOK(t, s, "set", "commands.test", "--value", "make test", "--source", "answer:T1/1")
+	row := func(w string) Entry {
+		return Entry{Key: "commands.test", Text: "found", Source: "found:x", By: "session", Applies: "all", Scope: w}
+	}
+	if _, err := add(s, row("project")); err == nil || !strings.Contains(err.Error(), "KN-1 cites her answer") {
+		t.Errorf("session set over her answer: %v", err)
+	}
+	testpkg.Ok(runOut(t, s, "set", "stand.name", "--value", "local", "--source", "found:x"))(t)
+	if _, err := add(s, row("stand:local")); err != nil {
+		t.Errorf("exact slot is another slot: %v", err)
+	}
+	// F6: a session row on a person-only key is refused before it is saved (it would brick the store).
+	if _, err := add(s, Entry{Key: "raise_permission", Text: "true", Source: "found:x", By: "session", Applies: "all", Scope: "project"}); err == nil || !strings.Contains(err.Error(), "is set only from her answer") {
+		t.Errorf("session add on a person key: %v", err)
+	}
+	// N2 of t-10462LOQ: a field the key does not take gets set's own field text (TestDoorTexts), never her-answer text.
+	if _, err := add(s, Entry{Key: "stand.bogus", Text: "x", Source: "found:x", By: "session", Applies: "all", Scope: "project"}); err == nil || !strings.Contains(err.Error(), "stand.bogus is not a field or value that stand takes") {
+		t.Errorf("session add of a field the key does not take: %v", err)
+	}
+}
+
+// Expected from project-knowledge spec N4 item 1 (test list): inside file and folder, missing, a sibling repository, the
+// factory's records refused, suffix forms read.
+func TestPlaceProblem(t *testing.T) {
+	s := store(t)
+	parent := filepath.Dir(s.Project)
+	testpkg.Must(t, os.MkdirAll(filepath.Join(parent, "MyBooks", ".light-factory"), 0700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(parent, "MyBooks", "README.md"), []byte("x"), 0600))
+	testpkg.Must(t, os.Mkdir(filepath.Join(s.Project, "docs"), 0700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Project, "a.go"), []byte("x"), 0600))
+	upper := "is not a file or folder here" // Linux: another folder, and missing here
+	if runtime.GOOS == "windows" || runtime.GOOS == "darwin" {
+		upper = "records"
+	}
+	for ref, want := range map[string]string{
+		"README.md": "", "docs": "", "README.md#top": "", "a.go:12": "", "../MyBooks/README.md": "",
+		"missing.md": "is not a file or folder here", "": "names no place",
+		".light-factory": "records", "../MyBooks/.light-factory": "records",
+		// r4 F4: Windows drops a trailing dot or space, and Windows and macOS fold case, as paths.Rel does
+		".light-factory./x": "records", ".light-factory /x": "records", ".LIGHT-FACTORY/x": upper,
+	} {
+		if got := PlaceProblem(s.Project, ref); !strings.Contains(got, want) || (want == "") != (got == "") {
+			t.Errorf("PlaceProblem(%q) = %q, want %q", ref, got, want)
+		}
+	}
+}
+
+// t-10481LOQ: a field a known key does not take is kept as text by Set (found: or her answer), while the CLI still refuses it.
+func TestSetKeepsUntakenField(t *testing.T) {
+	fake(t, map[string]AnsweredQuestion{"T1/1": {Replies: []string{"npm ci"}}})
+	for _, source := range []string{"found:package.json", "answer:T1/1"} {
+		s := store(t)
+		testpkg.Must(t, os.WriteFile(filepath.Join(s.Project, "package.json"), []byte("{}"), 0600))
+		id, keyed, err := Set(s, "commands.install", "npm ci", source, ScopeProject)
+		if err != nil || keyed || id == "" {
+			t.Fatalf("%s: id %q keyed %v err %v", source, id, keyed, err)
+		}
+		if got := testpkg.Ok(Texts(s))(t); len(got) != 1 || got[0] != "commands.install: npm ci" {
+			t.Errorf("%s: stored %q", source, got)
+		}
+		if _, err := runOut(t, s, "set", "commands.install", "--value", "npm ci", "--source", source); err == nil {
+			t.Errorf("%s: the CLI accepted a field commands does not take", source)
 		}
 	}
 }

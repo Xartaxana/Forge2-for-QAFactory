@@ -1,0 +1,10 @@
+{
+  "schema": "free-stages/1",
+  "rows": [
+    {"id":"free_plan","label":"planning","runs_on":["answer","work","work_checked","onboard"],"exit":"T1","test_page":"deep-look","view_page":"manual-pass"},
+    {"id":"free_onboard","label":"getting to know the project","runs_on":["onboard"],"exit":"T5","page":"onboarding","onboarding":true,"questions_max":10},
+    {"id":"free_execute","label":"doing the work","runs_on":["work","work_checked"],"exit":"T2"},
+    {"id":"free_check","label":"checking","runs_on":["work_checked"],"exit":"T3","groups_max":2},
+    {"id":"free_final","label":"the final answer","runs_on":["work_checked"],"exit":"T4"}
+  ]
+}

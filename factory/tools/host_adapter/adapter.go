@@ -1,4 +1,4 @@
-// card: C4-5, C4-13
+// card: C4-5, C4-13, L-467LOQ (node NP)
 
 // Package hostadapter manages host profiles and conservative probe receipts.
 package hostadapter
@@ -12,10 +12,14 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
+	"runtime"
+	"slices"
 	"sort"
 	"strings"
+	"time"
 	"unicode"
 
 	"factory/tools/local"
@@ -24,41 +28,109 @@ import (
 )
 
 // Usage is the command's form, read by cmd's table and every shape refusal.
-const Usage = "host_adapter list | probe [--profile <id>] | probe_state | register --print [--profile <id>]"
+const Usage = "host_adapter list | probe [--profile <id>] | probe_state | register --print [--profile <id>] [--name <name>] | grant --answer grant|none [--tool-config <path>] [--replace]"
 
 // CheckArgs refuses a mistyped argument list with no store, stdin or file. It
 // is the one parser of the shape: Run calls it first (t-10294PGG I2). The
 // no-profile form of probe and register reads the receipt, which stays in Run.
 func CheckArgs(args []string) error {
-	bad := func(problem string) error { return local.Usage(problem, Usage) }
 	if len(args) == 0 {
-		return bad("expected list, probe, probe_state or register")
+		return usage("expected list, probe, probe_state, register or grant")
 	}
 	switch args[0] {
 	case "list", "probe_state":
 		if len(args) != 1 {
-			return bad(args[0] + " takes no arguments")
+			return usage(args[0] + " takes no arguments")
 		}
 	case "probe":
 		return checkProfile(args[1:])
+	case "grant":
+		return checkGrant(args)
 	case "register":
-		if len(args) == 1 || (args[1] != "--print" && args[1] != "--write") {
-			return bad("expected --print or --write")
-		}
-		if args[1] == "--print" {
-			return checkProfile(args[2:])
-		}
+		return checkRegister(args)
 	default:
-		return bad("unknown host_adapter command")
+		return usage("unknown host_adapter command")
 	}
 	return nil
+}
+
+// usage is every shape refusal of CheckArgs: the problem, then the command's form.
+func usage(problem string) error { return local.Usage(problem, Usage) }
+
+// checkGrant: offered tokens only, a free word never passes (P13); a tool config goes with `grant` alone.
+func checkGrant(args []string) error {
+	_, err := grantArgs(args)
+	return err
+}
+
+// grantOpts is a checked `grant` command line.
+type grantOpts struct {
+	answer, toolConfig string
+	replace            bool
+}
+
+// grantArgs is the one parser of `grant --answer <grant|none> [--tool-config <path>] [--replace]`, for checkGrant and
+// grantCmd: no positional reads; `--tool-config` with `grant` only; `--replace` last only (F11 A, entry command spec N7).
+func grantArgs(args []string) (o grantOpts, err error) {
+	if len(args) < 3 || args[1] != "--answer" || args[2] != "grant" && args[2] != "none" {
+		return o, usage("--answer takes grant or none")
+	}
+	o.answer = args[2]
+	rest := args[3:]
+	if len(rest) >= 2 && rest[0] == "--tool-config" && rest[1] != "" && o.answer == "grant" {
+		o.toolConfig, rest = rest[1], rest[2:]
+	}
+	if len(rest) == 1 && rest[0] == "--replace" {
+		o.replace, rest = true, nil
+	}
+	if len(rest) != 0 {
+		return o, usage("expected --answer grant|none [--tool-config <path>] [--replace] (a tool config goes with grant; --replace last)")
+	}
+	return o, nil
+}
+
+func checkRegister(args []string) error {
+	_, err := registerArgs(args[1:])
+	return err
+}
+
+// registerOpts is what `register` was asked for: --write (refused later), or --print with its optional flags.
+type registerOpts struct {
+	write         bool
+	profile, name string
+}
+
+// registerArgs is the one parser of `register`'s flags, for CheckArgs and register: each flag at most once, a name
+// matching validID, an absent name = the command_name of the index (entry command spec N2).
+func registerArgs(args []string) (o registerOpts, err error) {
+	if len(args) == 0 || args[0] != "--print" && args[0] != "--write" {
+		return o, usage("expected --print or --write")
+	}
+	if args[0] == "--write" {
+		o.write = true
+		return o, nil
+	}
+	for rest := args[1:]; len(rest) > 0; rest = rest[2:] {
+		if len(rest) < 2 {
+			return o, usage("expected --profile <id> [--name <name>]")
+		}
+		switch {
+		case rest[0] == "--profile" && o.profile == "" && checkProfile(rest[:2]) == nil:
+			o.profile = rest[1]
+		case rest[0] == "--name" && o.name == "" && validID.MatchString(rest[1]):
+			o.name = rest[1]
+		default:
+			return o, usage("expected --profile <id> [--name <name>], each once, an id of lowercase letters, digits and -")
+		}
+	}
+	return o, nil
 }
 
 func checkProfile(args []string) error {
 	if len(args) == 0 || len(args) == 2 && args[0] == "--profile" && validID.MatchString(args[1]) {
 		return nil
 	}
-	return local.Usage("expected --profile <id>", Usage)
+	return usage("expected --profile <id>")
 }
 
 // notShipped is a profile id with no shipped file; it still reads as os.ErrNotExist.
@@ -81,7 +153,10 @@ type profile struct {
 	EntryPlace        string   `json:"entry_place"`
 	SessionSource     string   `json:"session_source"`
 	SessionIDFrom     string   `json:"session_id_from"`
-	Launch            string   `json:"launch"`
+	Launch            Launch   `json:"launch"`
+	Subagents         string   `json:"subagents"`
+	// Command is how this host shows the factory's command; absent -> the index's command_default (axis 8).
+	Command *pagescheck.CommandForm `json:"command"`
 }
 type point struct {
 	State string `json:"state"`
@@ -95,6 +170,16 @@ type receipt struct {
 	Profile       string `json:"profile"`
 	SHA256        string `json:"sha256"`
 	Marker        string `json:"marker"`
+	// Launch is the test launch's outcome on this machine; absent in a receipt made before NP.
+	Launch *launchReceipt `json:"launch,omitempty"`
+}
+
+type launchReceipt struct {
+	State          string `json:"state"` // confirmed | UNPROVEN
+	Why            string `json:"why"`
+	HarnessVersion string `json:"harness_version"`
+	Cost           string `json:"cost"`
+	Session        string `json:"session"`
 }
 
 // report is the probe_state answer, always built fresh and never read from disk.
@@ -122,13 +207,73 @@ func load(s local.Store, id string) (profile, string, error) {
 	}
 	var p profile
 	if err = local.DecodeJSON(data, &p); err != nil {
+		// A launch written as a string (the old form) is named, so the fix is one field (E6).
+		var bad *json.UnmarshalTypeError
+		if errors.As(err, &bad) && strings.HasPrefix(bad.Field, "launch") {
+			return p, "", local.PackageDefect(hostFile(id) + ": launch must be an object")
+		}
 		return p, "", local.PackageDefect(hostFile(id) + ": not a profile")
 	}
-	if p.ID != id || p.Origin != "shipped" || len(p.Names) == 0 || p.RegistrationPlace == "" || p.RegistrationForm == "" || p.EntryPlace == "" || p.SessionSource != "provided" || p.Launch == "" {
-		return p, "", local.PackageDefect(hostFile(id) + ": missing or invalid required field")
+	if err = p.check(id); err != nil {
+		return p, "", err
 	}
 	sum := sha256.Sum256(data)
 	return p, hex.EncodeToString(sum[:]), nil
+}
+
+// check is a decoded profile's shape, its first defect named with its file; an absent subagents word
+// becomes the default `unknown` (AR-1): a host that says nothing has not confirmed it.
+func (p *profile) check(id string) error {
+	if p.ID != id || p.Origin != "shipped" || len(p.Names) == 0 || p.RegistrationPlace == "" || p.RegistrationForm == "" || p.EntryPlace == "" || p.SessionSource != "provided" {
+		return local.PackageDefect(hostFile(id) + ": missing or invalid required field")
+	}
+	if err := p.Launch.valid(); err != nil {
+		return local.PackageDefect(hostFile(id) + ": " + err.Error())
+	}
+	if p.Command != nil {
+		if why := commandFormProblem(*p.Command, p.EntryPlace); why != "" {
+			return local.PackageDefect(hostFile(id) + ": command " + why)
+		}
+	}
+	if p.Subagents == "" {
+		p.Subagents = "unknown"
+	} else if !slices.Contains(subagentWords, p.Subagents) {
+		return local.PackageDefect(hostFile(id) + ": subagents must be one of yes|no|unknown")
+	}
+	return nil
+}
+
+// Slots of a command form, each filled by expand one at a time (launch.go), so a slot nothing names stays a refusal.
+const (
+	nameSlot, aboutSlot, workSlot, requestSlot = "%(name)s", "%(about)s", "<work>", "<request>"
+)
+
+// commandFormProblem is the first shape defect of a command form, "" when none: the place relative with no `..`,
+// head lines one line holding only the two slots, a call holding `<request>` (entry command spec 1.5).
+func commandFormProblem(f pagescheck.CommandForm, entryPlace string) string {
+	oneLine := func(v string) bool { return !strings.ContainsAny(v, "\r\n") }
+	place := strings.ReplaceAll(f.Place, workSlot, "w")
+	if f.Place == "" || !oneLine(f.Place) || strings.ContainsAny(place, "\\:") || strings.HasPrefix(place, "/") || slices.Contains(strings.Split(place, "/"), "..") {
+		return "place must be a relative slash path with no .."
+	}
+	// The entry place holds the entry line, the command place holds the command text: one file cannot be both (E10);
+	// cleaned, so ./E.md is E.md (re-review A finding 5); case-folded, since e.md is E.md on a case-insensitive file
+	// system (re-review A2 finding 2).
+	if strings.EqualFold(path.Clean(f.Place), path.Clean(entryPlace)) {
+		return "place must differ from the entry place"
+	}
+	for _, line := range f.Head {
+		if pagescheck.HeldMark(line) != "" {
+			return "head lines must hold no block mark"
+		}
+		if !oneLine(line) || strings.Contains(strings.ReplaceAll(strings.ReplaceAll(line, nameSlot, ""), aboutSlot, ""), "%(") {
+			return "head lines must be one line holding no slot but " + nameSlot + " and " + aboutSlot
+		}
+	}
+	if !oneLine(f.Call) || !strings.Contains(f.Call, requestSlot) {
+		return "call must be one line holding " + requestSlot
+	}
+	return ""
 }
 
 // readHost reads a profile through the package root: a link or a directory is refused (E4),
@@ -287,38 +432,45 @@ func sameHost(profile string) error {
 
 // Checked checks local receipt consistency, not host security or authenticity.
 func Checked(s local.Store) error {
+	_, err := checkedReceipt(s)
+	return err
+}
+
+// checkedReceipt is Checked's one read of host-probe.json; Confirmed takes the receipt from it
+// (a second reader of the same bytes could disagree with the check).
+func checkedReceipt(s local.Store) (receipt, error) {
 	data, err := s.Read("host-probe.json")
 	if errors.Is(err, os.ErrNotExist) {
-		return withProbeDoor(errNoReceipt, "")
+		return receipt{}, withProbeDoor(errNoReceipt, "")
 	}
 	if err != nil {
-		return unreadableReceipt(err)
+		return receipt{}, unreadableReceipt(err)
 	}
 	var r receipt
 	if err = local.DecodeJSON(data, &r); err != nil || !validID.MatchString(r.Profile) {
-		return withProbeDoor(errBadReceipt, "")
+		return receipt{}, withProbeDoor(errBadReceipt, "")
 	}
 	if err = sameHost(r.Profile); err != nil {
-		return err
+		return receipt{}, err
 	}
 	if !markerName.MatchString(r.Marker) {
-		return withProbeDoor(errors.New("local probe marker not recorded"), "")
+		return receipt{}, withProbeDoor(errors.New("local probe marker not recorded"), "")
 	}
 	hash, err := receiptProfile(s, r.Profile)
 	if err != nil {
-		return err
+		return receipt{}, err
 	}
 	if hash != r.SHA256 || r.PackageDigest != s.ApprovedDigest {
-		return withProbeDoor(errors.New("local probe profile or package changed"), "")
+		return receipt{}, withProbeDoor(errors.New("local probe profile or package changed"), "")
 	}
 	data, err = s.Read(r.Marker)
 	if err != nil {
-		return withProbeDoor(errors.New("local probe marker unavailable"), "")
+		return receipt{}, withProbeDoor(errors.New("local probe marker unavailable"), "")
 	}
 	if string(data) != markerText {
-		return withProbeDoor(errors.New("local probe marker mismatch"), "")
+		return receipt{}, withProbeDoor(errors.New("local probe marker mismatch"), "")
 	}
-	return nil
+	return r, nil
 }
 
 var channels = []string{"native_read", "native_write", "shell", "children", "browser", "mcp", "hooks", "network", "model", "background_sends"}
@@ -343,19 +495,79 @@ func unknownBindings() map[string]string {
 	return result
 }
 
-func probe(s local.Store, id string) error {
-	_, hash, err := load(s, id)
+// probe writes the receipt; the returned text is what the person is shown after the status line
+// (the grant question, or the test launch's line).
+func probe(s local.Store, id string) (string, error) {
+	p, hash, err := load(s, id)
 	if err != nil {
-		return err
+		return "", err
 	}
 	marker, err := synthetic(s)
 	if err != nil {
-		return withProbeDoor(fmt.Errorf("synthetic probe unavailable: %w", err), "check that the work root is writable")
+		return "", withProbeDoor(fmt.Errorf("synthetic probe unavailable: %w", err), "check that the work root is writable")
 	}
 	r := receipt{Profile: id, SHA256: hash, PackageDigest: s.ApprovedDigest, Marker: marker}
-	return s.Locked("host-probe", func() error {
+	var shown string
+	r.Launch, shown, err = probeLaunch(s, p, hash)
+	if err != nil {
+		return "", err
+	}
+	return shown, s.Locked("host-probe", func() error {
 		return writeJSON(s, "host-probe.json", r)
 	})
+}
+
+// probeLaunch is the launch point: one hello launch through Launch.Call, only with the person's grant.
+func probeLaunch(s local.Store, p profile, hash string) (*launchReceipt, string, error) {
+	l := p.Launch
+	no := func(why string) (*launchReceipt, string, error) {
+		return &launchReceipt{State: "UNPROVEN", Why: why, Cost: unknownCost}, "launch: not confirmed: " + why + "\n", nil
+	}
+	if len(l.Argv) == 0 {
+		return no("profile has no launch")
+	}
+	g, ok := readGrant(s, p, hash)
+	if !ok {
+		ask, err := grantAsk(s, p, hash)
+		if err != nil {
+			return nil, "", err
+		}
+		r, shown, err := no("no grant from the person")
+		return r, ask + shown, err
+	}
+	if g.Answer != "grant" {
+		return no("the person chose no launch")
+	}
+	version := l.version()
+	if version == "" || l.Hello == "" || l.HelloWallS <= 0 {
+		return no("the profile gives no readable harness version or hello")
+	}
+	var token [8]byte
+	if _, err := rand.Read(token[:]); err != nil {
+		return nil, "", err
+	}
+	stamp, marker := hex.EncodeToString(token[:]), "probe-"+hex.EncodeToString(token[:])
+	l.Dir = filepath.Join(s.Work, "probe", stamp)
+	if err := os.Mkdir(l.Dir, 0o700); err != nil { // new and empty: Mkdir fails on any existing folder
+		return nil, "", withProbeDoor(fmt.Errorf("test launch folder unavailable: %w", err), "check that the work root is writable")
+	}
+	// the hello launch is a granted copy too, so it carries deny_argv and Call cannot run a launch without a grant (NP F5)
+	// no tools in the hello: the person's tool config (stored absolute or relative) is not passed either (NP F11)
+	h := g
+	h.ToolConfig = ""
+	l, err := l.Granted(h, nil, nil)
+	if err != nil {
+		return no(err.Error())
+	}
+	res, err := l.Call(strings.NewReader(expand(l.Hello, markerSlot, marker)[0]), "", time.Duration(l.HelloWallS)*time.Second)
+	if err != nil {
+		return no("the test launch failed: " + err.Error())
+	}
+	if !strings.Contains(res.Reply, marker) || res.Session == "" {
+		return no("the test launch did not answer with its marker and a session id")
+	}
+	return &launchReceipt{State: "confirmed", HarnessVersion: version, Cost: res.Cost, Session: res.Session},
+		fmt.Sprintf("launch: confirmed; harness %s; test launch cost %s\n", version, res.Cost), nil
 }
 
 func state(s local.Store) (report, error) {
@@ -384,7 +596,8 @@ func state(s local.Store) (report, error) {
 	} else if r.PackageDigest != s.ApprovedDigest {
 		why = "package changed"
 	}
-	// Local receipts are not an authenticated host proof and can never grant authority.
+	// A local receipt confirms only that a launch works on this machine; it grants no authority: the right
+	// to launch with tools is the person's grant alone (launch-grant.json; AR-5 stays the host condition).
 	rep := report{Points: map[string]point{}, HarnessVersion: "unknown: not probed", Registration: "unknown: not inspected", Bindings: unknownBindings(), Channels: unprovenChannels(why)}
 	for _, p := range table {
 		rep.Points[p.ID] = point{"UNPROVEN", why, p.Floor}
@@ -496,10 +709,18 @@ func profileArg(s local.Store, args []string) (string, error) {
 }
 
 func register(s local.Store, args []string, out io.Writer) error {
-	if args[0] == "--write" {
+	o, err := registerArgs(args)
+	if err != nil {
+		return err
+	}
+	if o.write {
 		return errors.New("registration refused: verified person consent is unavailable; use --print")
 	}
-	id, err := profileArg(s, args[1:])
+	var profileArgs []string
+	if o.profile != "" {
+		profileArgs = []string{"--profile", o.profile}
+	}
+	id, err := profileArg(s, profileArgs)
 	if err != nil {
 		return err
 	}
@@ -516,15 +737,85 @@ func register(s local.Store, args []string, out io.Writer) error {
 	if err != nil || !in {
 		return errors.New("the package is outside the project; run the installed factory copy")
 	}
-	entry := strings.ReplaceAll(index.Common.EntryLine, "<package>", rel)
+	text, err := commandBlock(s, index.Common, p, o.name, rel)
+	if err != nil {
+		return err
+	}
+	entry := expand(expand(expand(index.Common.EntryLine, "<package>", rel)[0], "<call>", text.call)[0], "<command place>", text.place)[0]
 	if err = s.Check(entry); err != nil {
 		return err
 	}
 	line := fmt.Sprintf("hooks: UNPROVEN; registration unavailable until independently proved; profile registration place: %s\nentry place: %s\n%s\n", p.RegistrationPlace, p.EntryPlace, entry)
+	form := "host row"
+	if p.Command == nil {
+		form = "default: this host has no measured command form; the text goes to " + text.place + " and the call is plain words"
+	}
+	line += "command place: " + text.place + "\ncommand call: " + text.call + "\ncommand form: " + form + "\n>>> command file\n" + text.block + "<<< command file\n"
 	if err = s.Check(line); err != nil {
 		return err
 	}
 	return output(out, line)
+}
+
+type commandPrint struct{ place, call, block string }
+
+// commandBlock fills the host's command form (or the index's default) and the command text: head lines, place and
+// call by expand, one slot per call as grant.go does, no form name known here; the text's slots are the project's
+// own paths through paths.Rel and paths.WorkRel, the one resolver (entry command spec N2, R1).
+func commandBlock(s local.Store, c pagescheck.Common, p profile, name, pkgRel string) (commandPrint, error) {
+	// A refusal of the form names the file the form came from, so the owner edits that file (re-review A2 finding 1:
+	// a host's head was refused as craft-pages.yaml's command_default).
+	form, carrier := c.CommandDefault, "data/craft-pages.yaml: command_default "
+	if p.Command != nil {
+		form, carrier = *p.Command, hostFile(p.ID)+": command "
+	}
+	if name == "" {
+		name = c.CommandName
+	}
+	if !validID.MatchString(name) || len(c.CommandText) == 0 {
+		return commandPrint{}, local.PackageDefect("data/craft-pages.yaml: no command name or text")
+	}
+	if why := commandFormProblem(form, p.EntryPlace); why != "" {
+		return commandPrint{}, local.PackageDefect(carrier + why)
+	}
+	work, err := paths.WorkRel(s.Project, s.Work, "")
+	if err != nil {
+		return commandPrint{}, err
+	}
+	request, err := paths.WorkRel(s.Project, s.Work, "request.md")
+	if err != nil {
+		return commandPrint{}, err
+	}
+	reply, err := paths.WorkRel(s.Project, s.Work, "reply.md")
+	if err != nil {
+		return commandPrint{}, err
+	}
+	suffix := ""
+	if runtime.GOOS == "windows" {
+		suffix = ".exe"
+	}
+	factory := path.Join(pkgRel, "bin", runtime.GOOS+"-"+runtime.GOARCH, "factory"+suffix)
+	fill := func(v string) string {
+		v = expand(v, workSlot, work)[0]
+		v = expand(v, nameSlot, name)[0]
+		return expand(v, aboutSlot, c.CommandAbout)[0]
+	}
+	var block strings.Builder
+	for _, line := range form.Head {
+		// a slot can fill a mark the unfilled line does not hold: (light-factory %(about)s) (re-review A finding 5)
+		line = fill(line)
+		if pagescheck.HeldMark(line) != "" {
+			return commandPrint{}, local.PackageDefect(carrier + "head lines must hold no block mark")
+		}
+		block.WriteString(line + "\n")
+	}
+	for _, line := range c.CommandText {
+		line = expand(line, "<factory>", factory)[0]
+		line = expand(line, "<request file>", request)[0]
+		block.WriteString(expand(line, "<reply file>", reply)[0] + "\n")
+	}
+	block.WriteString("(light-factory command)\n")
+	return commandPrint{place: fill(form.Place), call: fill(form.Call), block: block.String()}, nil
 }
 
 // Run handles the free-path profile commands without launching project code.
@@ -545,10 +836,11 @@ func runCommand(s local.Store, args []string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
-		if err = probe(s, id); err != nil {
+		shown, err := probe(s, id)
+		if err != nil {
 			return err
 		}
-		return output(out, Status(s)+"\n")
+		return output(out, Status(s)+"\n"+shown)
 	case "probe_state":
 		r, err := state(s)
 		if err != nil {
@@ -559,6 +851,8 @@ func runCommand(s local.Store, args []string, out io.Writer) error {
 			return err
 		}
 		return output(out, string(data)+"\n")
+	case "grant":
+		return grantCmd(s, args, out)
 	default: // register: CheckArgs has refused every other word
 		return register(s, args[1:], out)
 	}

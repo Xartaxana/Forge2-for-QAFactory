@@ -1,0 +1,4 @@
+[
+ "The application's API is described in ../MyBooks/docs/openapi.json and its sign-in, account and token rules in ../MyBooks/docs/AUTH.md (source: MyBooks docs folder).",
+ "What the application does today is summed up in ../MyBooks/README.md, section What it does (source: MyBooks README.md)."
+]

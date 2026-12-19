@@ -1,7 +1,6 @@
 {
   "schema": "record/1",
-  "header": {"story": "text", "schema": "record/1", "route": "a routes.yaml id or free_route", "follows": "story", "mode": "live|comparison|night", "stages": "stage states", "seq": "integer", "approved_plan_seq": "integer|null", "local_checkpoints": "optional integer", "package_sha256": "sha256", "content_sha256": "sha256"},
-  "free_route": "none",
+  "header": {"story": "text", "schema": "record/1", "route": "a routes.yaml id", "follows": "story", "mode": "live|comparison|night", "stages": "stage states", "seq": "integer", "approved_plan_seq": "integer|null", "local_checkpoints": "optional integer", "package_sha256": "sha256", "content_sha256": "sha256"},
   "levels": ["unit", "api", "integration", "e2e_ui", "manual", "exploratory"], "default_of": "entry:project-test-levels",
   "sections": {
     "sources": {
@@ -16,7 +15,7 @@
       "prefix": "UND",
       "fields": {
         "text": {"type": "text", "readers": ["docs_build"], "from_stage": "sources"},
-        "goal": {"type": "text", "readers": ["docs_build", "context"], "from_stage": "sources"},
+        "goal": {"type": "text", "readers": ["docs_build", "record"], "from_stage": "sources"},
         "depth": {"type": "text", "readers": ["docs_build"], "from_stage": "sources"},
         "checking": {"type": "refs:requirements", "readers": ["docs_build", "exit_check", "record"], "from_stage": "sources"},
         "affected": {"type": "list", "readers": ["docs_build", "record"], "from_stage": "sources"},
@@ -26,7 +25,7 @@
     "requirements": {
       "prefix": "REQ",
       "fields": {
-        "text": {"type": "text", "readers": ["docs_build", "record", "context"], "from_stage": "sources"},
+        "text": {"type": "text", "readers": ["docs_build", "record"], "from_stage": "sources"},
         "source": {"type": "ref:sources", "readers": ["docs_build", "exit_check", "record"], "from_stage": "sources"},
         "placement": {"type": "text", "readers": ["docs_build"], "from_stage": "sources"},
         "found_while": {"type": "text", "readers": ["docs_build", "record"], "from_stage": "sources"}
@@ -131,7 +130,7 @@
         "mode": {"type": "text", "enum": ["auto", "manual", "person", "none"], "readers": ["docs_build"], "from_stage": "plan"},
         "variant": {"type": "text", "readers": ["docs_build", "exit_check"], "from_stage": "plan"},
         "executable_where": {"type": "text", "readers": ["docs_build"], "from_stage": "plan"},
-        "then": {"type": "list", "readers": ["docs_build", "exit_check", "record", "context", "grounding"], "from_stage": "plan"},
+        "then": {"type": "list", "readers": ["docs_build", "exit_check", "record", "grounding"], "from_stage": "plan"},
         "breaks": {"type": "text", "readers": ["docs_build"], "from_stage": "plan"},
         "impact": {"type": "text", "readers": ["docs_build"], "from_stage": "plan"},
         "technique": {"type": "text", "readers": ["docs_build"], "from_stage": "plan"}
@@ -191,14 +190,6 @@
         "run": {"type": "ref:runs", "readers": ["docs_build", "record"], "from_stage": "tests"},
         "bug": {"type": "ref:bugs", "readers": ["docs_build", "exit_check", "record"], "from_stage": "tests"},
         "text": {"type": "text", "readers": ["docs_build"], "from_stage": "tests"}
-      }
-    },
-    "notes": {
-      "prefix": "NOTE",
-      "fields": {
-        "kind": {"type": "text", "enum": ["plan", "evidence", "change", "question", "next_step"], "readers": ["record"], "from_stage": "none"},
-        "text": {"type": "text", "readers": ["record"], "from_stage": "none"},
-        "path": {"type": "path", "readers": ["record"], "from_stage": "none"}
       }
     },
     "bugs": {

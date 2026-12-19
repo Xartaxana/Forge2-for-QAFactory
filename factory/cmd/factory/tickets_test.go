@@ -4,6 +4,7 @@ package main
 
 import (
 	"io"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -12,7 +13,7 @@ import (
 )
 
 // Expected from C4-6 K10 and C3-2 K20. A validated live goal wins over
-// the request description. An unattached route-none record is not a task.
+// the request description; a refile moves the words onto the story's own line.
 func TestTicketGoals(t *testing.T) {
 	root, _ := fixture(t)
 	s, err := approvedStore(root)
@@ -26,7 +27,7 @@ func TestTicketGoals(t *testing.T) {
 	if err = record.Init(s, id, "story", "", "comparison"); err != nil {
 		t.Fatal(err)
 	}
-	if err = record.Init(s, "OTHER", "none", "", "comparison"); err != nil {
+	if err = record.Init(s, "OTHER", "story", "", "comparison"); err != nil {
 		t.Fatal(err)
 	}
 	setGoal := func(value string) {
@@ -37,9 +38,8 @@ func TestTicketGoals(t *testing.T) {
 		}
 	}
 	setGoal("Check the catalog")
-	context := invoke(t, root, 0, "context", "--free")
-	if !strings.Contains(context, "Check the catalog") || strings.Contains(context, "OTHER") {
-		t.Fatalf("expected the single story goal: %s", context)
+	if got := invoke(t, root, 0, "journal", "tickets"); !strings.Contains(got, "Check the catalog") {
+		t.Fatalf("expected the single story goal: %s", got)
 	}
 	r, err := journal.Start(s, id)
 	if err != nil {
@@ -56,7 +56,7 @@ func TestTicketGoals(t *testing.T) {
 		t.Fatal(list)
 	}
 	invoke(t, root, 0, "journal", "refile", "--request", r.ID, "--to", "other")
-	if next := invoke(t, root, 0, "journal", "tickets"); !strings.Contains(next, "OTHER ") || !strings.Contains(next, "fallback") {
+	if next := invoke(t, root, 0, "journal", "tickets"); !regexp.MustCompile("OTHER [^\n]*: fallback").MatchString(next) {
 		t.Fatal(next)
 	}
 }

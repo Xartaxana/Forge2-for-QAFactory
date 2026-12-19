@@ -62,14 +62,9 @@ func (d Story) enter(stage string) error {
 
 var errOffRoute = errors.New("unknown stage; use a stage of this record's route in routes.yaml")
 
-var errFreePause = errors.New("a free record has no stage to pause; leave a notes row with kind next_step; factory record load reads it the next day")
-
 // Pause and Resume change no row, approval or exit decision.
 func Pause(s local.Store, story, stage, reason string) error {
 	return change(s, story, func(d *Story) error {
-		if d.Free() {
-			return errFreePause
-		}
 		if err := d.enter(stage); err != nil {
 			return err
 		}
@@ -85,9 +80,6 @@ func Pause(s local.Store, story, stage, reason string) error {
 
 func Resume(s local.Store, story, stage string) error {
 	return change(s, story, func(d *Story) error {
-		if d.Free() {
-			return errFreePause
-		}
 		state := d.Stages[stage]
 		if state.State != "stopped" {
 			return errors.New("resume only the stage paused manually in this story")

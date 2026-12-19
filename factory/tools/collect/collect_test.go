@@ -177,7 +177,7 @@ func TestPageResolution(t *testing.T) {
 			}
 		})
 	}
-	if err := checkStep(fixture(t), step{Read: []string{"sensitive-value"}}); err == nil {
+	if err := checkStep(fixture(t), Step{Read: []string{"sensitive-value"}}); err == nil {
 		t.Fatal("accepted sensitive page")
 	}
 }
@@ -430,5 +430,58 @@ func TestSessionTicket(t *testing.T) {
 	t.Setenv("FACTORY_STORY", "")
 	if err := path(s, "", noRead{t}, &bytes.Buffer{}); err == nil {
 		t.Fatal("accepted an empty ticket variable")
+	}
+}
+
+// Expected from card NC tests: doubt masks e-mail, redacts secrets, refuses empty, broken and oversized input.
+// F6: the backstop masks non-Latin addresses; the Latin row stays in TestDoubt.
+func TestEmailReNonLatin(t *testing.T) {
+	// Built from runes: factory/ files carry no Cyrillic (C1-2).
+	cy := string([]rune{0x430, 0x43d, 0x43d, 0x430}) // a Cyrillic word
+	for _, c := range []string{cy + "@" + cy + ".rf", "anna@" + cy + ".rf", cy + "@acme.io"} {
+		if got := emailRe.ReplaceAllString("to "+c+" now", "[masked]"); got != "to [masked] now" {
+			t.Fatalf("%q -> %q", c, got)
+		}
+	}
+}
+
+func TestDoubt(t *testing.T) {
+	read := func(s local.Store, out string) string {
+		b, err := os.ReadFile(filepath.Join(s.Project, strings.TrimSpace(out)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	s := fixture(t)
+	var out bytes.Buffer
+	in := `{"between":"a or b","why":"key sensitive-value","request_masked":"write to anna@acme.io"}`
+	if err := doubt(s, strings.NewReader(in), &out); err != nil {
+		t.Fatal(err)
+	}
+	got := read(s, out.String())
+	if !strings.Contains(got, "write to [masked]") || strings.Contains(got, "anna") || strings.Contains(got, "sensitive-value") || !strings.Contains(got, "u003csecret") {
+		t.Fatalf("doubt file: %s", got)
+	}
+	big := `{"between":"a","why":"b","request_masked":"` + strings.Repeat("x", maxInput) + `"}`
+	for _, bad := range []string{`{"between":"a","why":"b","request_masked":" "}`, `{"between":"a","why":"b"}`, ``, `x`, `{"request_masked":"x"} {}`, big} {
+		s = fixture(t)
+		if err := doubt(s, strings.NewReader(bad), &bytes.Buffer{}); err == nil {
+			t.Fatalf("accepted %.30q", bad)
+		}
+		if _, err := os.Stat(filepath.Join(s.Work, "collect")); !errors.Is(err, os.ErrNotExist) {
+			t.Fatal("a refusal wrote files", err)
+		}
+	}
+	if CheckArgs([]string{"doubt"}) != nil || CheckArgs([]string{"doubt", "x"}) == nil {
+		t.Fatal("doubt takes no arguments")
+	}
+	// Expected from review t-10383LOQ N1: the exported writer refuses what its CLI refuses, nothing written.
+	s = fixture(t)
+	if _, err := Doubt(s, "a", "b", " "); err == nil {
+		t.Fatal("Doubt accepted a blank request_masked")
+	}
+	if _, err := os.Stat(filepath.Join(s.Work, "collect", "doubt")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("a refused Doubt wrote files", err)
 	}
 }

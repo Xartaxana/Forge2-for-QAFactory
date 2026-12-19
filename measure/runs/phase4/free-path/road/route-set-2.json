@@ -1,0 +1,378 @@
+{
+ "rows": [
+  {
+   "id": "a1",
+   "label": "answer",
+   "borderline": false,
+   "got": "answer",
+   "route_why": "The request is a how-to question answerable from package.json and the tests folder, with no action on the product or repository.",
+   "actions": [],
+   "checks": [],
+   "answer_bytes": 585,
+   "cost": 0.0705,
+   "result_s": 7.8,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "a2",
+   "label": "answer",
+   "borderline": false,
+   "got": "answer",
+   "route_why": "A read-only question answerable from the repository text, with no action on the product.",
+   "actions": [],
+   "checks": [],
+   "answer_bytes": 1076,
+   "cost": 0.0812,
+   "result_s": 11.3,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "a3",
+   "label": "answer",
+   "borderline": false,
+   "got": "answer",
+   "route_why": "A question answered by reading docs and source; no action on the product.",
+   "actions": [],
+   "checks": [],
+   "answer_bytes": 1407,
+   "cost": 0.0891,
+   "result_s": 12.7,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "a4",
+   "label": "answer",
+   "borderline": false,
+   "got": "answer",
+   "route_why": "A conceptual question answerable from general testing knowledge and the project's npm scripts, with no action on the product.",
+   "actions": [],
+   "checks": [],
+   "answer_bytes": 1301,
+   "cost": 0.0687,
+   "result_s": 9.0,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "a5",
+   "label": "answer",
+   "borderline": false,
+   "got": "answer",
+   "route_why": "A question answerable by reading the spec and its page objects, with no action on the product.",
+   "actions": [],
+   "checks": [],
+   "answer_bytes": 1336,
+   "cost": 0.0793,
+   "result_s": 10.3,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "w1",
+   "label": "work",
+   "borderline": false,
+   "got": "work",
+   "route_why": "Running checks that already exist and quoting their result is work; no judgement of the product is asked.",
+   "actions": [
+    "run-regression"
+   ],
+   "checks": [],
+   "answer_bytes": 0,
+   "cost": 0.0711,
+   "result_s": 7.6,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "w2",
+   "label": "work",
+   "borderline": false,
+   "got": "work",
+   "route_why": "A rename plus reference fixes is an immediate, undoable repo change with no product judgement.",
+   "actions": [
+    "other"
+   ],
+   "checks": [],
+   "answer_bytes": 0,
+   "cost": 0.0727,
+   "result_s": 8.3,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "w3",
+   "label": "work",
+   "borderline": false,
+   "got": "work",
+   "route_why": "Reset/seed is an undoable data action whose result is shown at once; the person asked only to be told when it is ready, not for a judgement of the product.",
+   "actions": [
+    "prepare-stand",
+    "prepare-stand"
+   ],
+   "checks": [],
+   "answer_bytes": 0,
+   "cost": 0.0902,
+   "result_s": 13.1,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "w4",
+   "label": "work",
+   "borderline": false,
+   "got": "work_checked",
+   "route_why": "Editing test files is an artifact that lives on and decides which tests npm run test:regression selects, so the result needs independent checking.",
+   "actions": [
+    "write-test",
+    "run-regression"
+   ],
+   "checks": [
+    [
+     "test-code",
+     "regression"
+    ]
+   ],
+   "answer_bytes": 0,
+   "cost": 0.0836,
+   "result_s": 11.5,
+   "gate_problems": [],
+   "match": false
+  },
+  {
+   "id": "w5",
+   "label": "work",
+   "borderline": false,
+   "got": "work",
+   "route_why": "One observation asked for as such (show me the last mail); the evidence itself is the answer, no judgement of the product.",
+   "actions": [
+    "first-look"
+   ],
+   "checks": [],
+   "answer_bytes": 0,
+   "cost": 0.0734,
+   "result_s": 9.6,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "w6",
+   "label": "work",
+   "borderline": false,
+   "got": "work",
+   "route_why": "Making test accounts is data creation the person sees at once and can undo; no judgement of the product is delivered.",
+   "actions": [
+    "prepare-stand",
+    "make-test-data"
+   ],
+   "checks": [],
+   "answer_bytes": 0,
+   "cost": 0.0936,
+   "result_s": 15.0,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "w7",
+   "label": "work",
+   "borderline": false,
+   "got": "work_checked",
+   "route_why": "The answer is a judgement about the live product's behaviour that someone will rely on, so it needs a real call and an independent check, not a reading of the docs.",
+   "actions": [
+    "check-api",
+    "first-look"
+   ],
+   "checks": [
+    [
+     "api-and-contract"
+    ]
+   ],
+   "answer_bytes": 0,
+   "cost": 0.0856,
+   "result_s": 13.5,
+   "gate_problems": [],
+   "match": false
+  },
+  {
+   "id": "c1",
+   "label": "work_checked",
+   "borderline": false,
+   "got": "work_checked",
+   "route_why": "The result is a judgement (fix works or not) that people will act on, so it needs independent checking.",
+   "actions": [
+    "prepare-stand",
+    "check-api",
+    "walk-by-hand",
+    "break-flow",
+    "write-report"
+   ],
+   "checks": [
+    [
+     "api-and-contract",
+     "manual-pass",
+     "report"
+    ],
+    [
+     "deep-look",
+     "test-design",
+     "test-data"
+    ]
+   ],
+   "answer_bytes": 0,
+   "cost": 0.0855,
+   "result_s": 14.2,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "c2",
+   "label": "work_checked",
+   "borderline": false,
+   "got": "work_checked",
+   "route_why": "The request produces an automated test, an artifact that lives on and will decide later results.",
+   "actions": [
+    "prepare-stand",
+    "choose-level",
+    "write-test",
+    "run-regression"
+   ],
+   "checks": [
+    [
+     "test-code",
+     "automate"
+    ],
+    [
+     "requirements",
+     "test-data",
+     "stand"
+    ]
+   ],
+   "answer_bytes": 0,
+   "cost": 0.1468,
+   "result_s": 25.0,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "c3",
+   "label": "work_checked",
+   "borderline": false,
+   "got": "work_checked",
+   "route_why": "'Ready for release?' is a judgement someone will act on, so it needs executor plus independent checks.",
+   "actions": [
+    "find-requirements",
+    "prepare-stand",
+    "first-look",
+    "run-regression",
+    "break-flow",
+    "write-report"
+   ],
+   "checks": [
+    [
+     "report",
+     "requirements",
+     "manual-pass"
+    ],
+    [
+     "deep-look",
+     "api-and-contract",
+     "stand"
+    ]
+   ],
+   "answer_bytes": 0,
+   "cost": 0.0942,
+   "result_s": 15.5,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "c4",
+   "label": "work_checked",
+   "borderline": false,
+   "got": "work_checked",
+   "route_why": "The result is a judgement about the cause of a failure (product/test/environment) that someone will act on.",
+   "actions": [
+    "analyse-red",
+    "prepare-stand",
+    "check-api",
+    "analyse-red"
+   ],
+   "checks": [
+    [
+     "red-analysis"
+    ],
+    [
+     "stand",
+     "api-and-contract"
+    ]
+   ],
+   "answer_bytes": 0,
+   "cost": 0.1111,
+   "result_s": 18.6,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "c5",
+   "label": "work_checked",
+   "borderline": false,
+   "got": "work_checked",
+   "route_why": "The request asks for a judgement (bug or not) and a bug report that others will act on.",
+   "actions": [
+    "find-requirements",
+    "prepare-stand",
+    "check-api",
+    "walk-by-hand",
+    "analyse-red",
+    "write-bug"
+   ],
+   "checks": [
+    [
+     "requirements",
+     "api-and-contract"
+    ],
+    [
+     "bug",
+     "red-analysis",
+     "manual-pass"
+    ]
+   ],
+   "answer_bytes": 0,
+   "cost": 0.1141,
+   "result_s": 19.5,
+   "gate_problems": [],
+   "match": true
+  },
+  {
+   "id": "c6",
+   "label": "work_checked",
+   "borderline": false,
+   "got": "work_checked",
+   "route_why": "The answer is a judgement of what to run that the team will act on, so it needs an independent check.",
+   "actions": [
+    "impact",
+    "hand-regression"
+   ],
+   "checks": [
+    [
+     "regression",
+     "impact-analysis"
+    ],
+    [
+     "api-and-contract",
+     "requirements"
+    ]
+   ],
+   "answer_bytes": 0,
+   "cost": 0.0994,
+   "result_s": 14.8,
+   "gate_problems": [],
+   "match": true
+  }
+ ],
+ "match": 16,
+ "of": 18,
+ "cost": 1.61
+}

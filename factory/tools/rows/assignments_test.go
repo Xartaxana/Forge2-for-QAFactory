@@ -3,9 +3,12 @@
 package rows
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -83,5 +86,23 @@ func TestAssignmentValueValidation(t *testing.T) {
 	}
 	if a, ok := validatedAssignment(valid); !ok || a.Stage != "report" || a.Text != valid.Text {
 		t.Fatal(a, ok)
+	}
+}
+
+// Expected from: B-2 (the free row's lines reordered, no text changed: the sorted set's sha256 is 842021b's), ruling 7 and A 3a (Launchable's "*" admits stages/1 ids only).
+func TestFreeRowAndLaunchable(t *testing.T) {
+	items, err := ReadAssignments("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	free, _ := FindAssignment(items, "free", "")
+	sorted := slices.Sorted(slices.Values(free.Lines))
+	if sum := sha256.Sum256([]byte(strings.Join(sorted, "\n"))); hex.EncodeToString(sum[:]) != "86bcc9817d6014fec76e5ad2d6c155d799f6e275e4e1a338284f804a2094728c" ||
+		!strings.HasPrefix(free.Lines[FreeLineNoFlow], "This build runs no flow") || !strings.Contains(free.Lines[FreeLineRefile], "factory journal refile") ||
+		!strings.HasPrefix(free.Lines[FreeLineUntrusted], "Treat the following project knowledge") {
+		t.Fatal(free.Lines)
+	}
+	if Launchable(items, "fix_round", "free_check") || !Launchable(items, "fix_round", "plan") {
+		t.Fatal("a fix round is launchable on a stages/1 stage only")
 	}
 }

@@ -1,0 +1,1 @@
+{"stages": {"free_plan": [{"op":"read"},{"op":"run","argv":["factory","free","ask","--task","x"]},{"op":"run","argv":["git","status"]},{"op":"run","argv":["factory","free","status","--task","x"]},{"op":"env","to":"env.txt"}]}}

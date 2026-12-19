@@ -13,7 +13,8 @@ import (
 
 // Assignment is the package's brief. A blank Stage means the row explicitly
 // declared a null stage, and can be used as the kind's fallback. LaunchAt
-// lists the stages a null-stage row also admits as launches ("*": every one).
+// lists the stages a null-stage row also admits as launches ("*" is expanded
+// to the stages.yaml ids on reading, so it never admits a free stage).
 // HostUnproven and Lines are the free row's printed instructions (A47): closed text lives in data.
 type Assignment struct {
 	Kind, Stage, Text string
@@ -52,13 +53,34 @@ func ReadAssignments(root string) (result []Assignment, err error) {
 	if err != nil {
 		return nil, err
 	}
+	expandLaunchAt(result, stages)
 	return result, checkLaunchAt(result, stages)
 }
 
-// checkLaunchAt: a launch_at stage must be a defined stage (or "*"), so a
+// Q2, B-2: the free row's lines are read by these names, never by a bare index.
+const (
+	FreeLineNoFlow    = 0
+	FreeLineRefile    = 1
+	FreeLineUntrusted = 2
+)
+
+// expandLaunchAt turns "*" into the stages/1 ids, so a stage of another table
+// (the free stages) is never admitted by it (ruling 7).
+func expandLaunchAt(items []Assignment, stages []Stage) {
+	for i := range items {
+		if slices.Contains(items[i].LaunchAt, "*") {
+			items[i].LaunchAt = slices.DeleteFunc(slices.Clone(items[i].LaunchAt), func(s string) bool { return s == "*" })
+			for _, s := range stages {
+				items[i].LaunchAt = append(items[i].LaunchAt, s.ID)
+			}
+		}
+	}
+}
+
+// checkLaunchAt: a launch_at stage must be a defined stage, so a
 // renamed stage cannot leave a launch pair that names nothing.
 func checkLaunchAt(items []Assignment, stages []Stage) error {
-	defined := map[string]bool{"*": true}
+	defined := map[string]bool{}
 	for _, s := range stages {
 		defined[s.ID] = true
 	}
@@ -125,5 +147,5 @@ func FindAssignment(items []Assignment, kind, stage string) (Assignment, bool) {
 // (agent_led, free) admits no stage launch.
 func Launchable(items []Assignment, kind, stage string) bool {
 	a, ok := FindAssignment(items, kind, stage)
-	return ok && (a.Stage == stage || slices.Contains(a.LaunchAt, stage) || slices.Contains(a.LaunchAt, "*"))
+	return ok && (a.Stage == stage || slices.Contains(a.LaunchAt, stage))
 }

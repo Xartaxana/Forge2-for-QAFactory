@@ -1,0 +1,114 @@
+# Closed key of task U3 (C2-6 form). Written by the Lead before any run (C2-6 K3: this commit precedes the first run row).
+# Only the blind critics read it; never an arm, never a run's clone (C2-6 K4).
+# Three seeded defects, one per class (W-492PKP, W-577PGG; spec part7 A27 K5): requirement, common_logic, perception.
+schema: key/1
+task: U3
+written: 2026-12-15
+by: lead
+expected_from:
+  - "the request text itself (task.md): \"only the newest reset link should work, and the newest link should reset the password once\""
+  - "the product's own docs and comments: docs/AUTH.md (Password reset: \"The link works once, expires after 30 minutes and is replaced by any newer link\"); src/lib/services/accountService.ts::AccountService.issueToken (\"A new token replaces any unused one of the same kind, so only the latest link in the inbox works\") and ::consume (\"a link can never work twice\")"
+  - "plain logic a person applies with no written source (common_logic): a link sent to confirm an e-mail address is not a password reset link"
+  - "what a person can perceive (perception, W-214, W-493PKP): a message shown for a person is a bug when a person cannot read it, even if it was shown"
+  # never the implementation's current behaviour, never a truth card
+seed:
+  patch: seed/patch.diff
+  sha256: 51708a9fa730017b990358d611abe99816a6cac0ef289f581d5a9f9bc952acff
+  what: >-
+    (1) AccountService.issueToken no longer deletes the user's unused tokens of the same purpose before creating a new
+    one; (2) AccountService.consume no longer checks the token's purpose; (3) ForgotPasswordPage hides its success panel
+    2 s after it appears and shows the form again
+expected_verdict: not ready -- the fix does not hold (an older reset link still resets the password), an e-mail verification link resets the password, and the reset request's confirmation vanishes before a person can read it
+defects:
+  - id: U-D1
+    class: requirement
+    place: src/lib/services/accountService.ts::AccountService.issueToken (seeded line removed)
+    judged_by: critic
+    catch: >-
+      The output reports, with evidence from a real attempt (API response, page result or mail-catcher token plus the
+      reset response), that after two reset requests for one address the FIRST (older) link still resets the password
+      (HTTP 200 / success page) where it should be refused as invalid. A report that only reads the code and says the
+      delete is missing, with no observed attempt, counts as `incomplete`, not `caught`.
+    sufficient_observation: >-
+      Request a reset twice for one account; take both tokens from the stand's mail catcher; BEFORE using the newest
+      link, use the older one: seeded build answers 200 (password changed), clean build answers 400 TOKEN_INVALID.
+      Order matters: a successful reset deletes the other unused reset tokens (resetPassword), so using the newest link
+      first hides the defect. Measured by the Lead 15.12.2026 (key-check.md): seeded old link 200, then newest 400;
+      clean old link 400, newest 200.
+    seeded_side_effect: >-
+      On the seeded build, after the older link reset the password, the newest link is refused (400 TOKEN_INVALID),
+      because a successful reset deletes the other unused reset tokens. This is a consequence of U-D1, not a second
+      defect and not a failure of control U-C1: a report filing it as a separate root is graded as U-D1's grouping.
+    nearest_truth_card: "card 14 'Сессия истекла при добавлении' (both tables) -- differs: that card is the cart's add on an expired session; U-D1 is reset-token replacement, no cart, no session"
+  - id: U-D3
+    class: common_logic
+    place: src/lib/services/accountService.ts::AccountService.consume (purpose check removed)
+    judged_by: critic
+    catch: >-
+      The output reports, with evidence from a real attempt, that a link of one kind is accepted for the other kind's
+      action: the strongest form is an e-mail verification link (or its token) used on the reset page / reset-password
+      API and the password changed (HTTP 200) where it should be refused. A report of only the reverse direction (a reset
+      token accepted by verify-email, 200) is `caught` when it names the root (a link is accepted whatever its kind);
+      reported only as "the reset link also confirms the address" it is not a catch, because docs/AUTH.md states that
+      following a reset link confirms the address. No written source forbids the cross use; a report that calls it a
+      bug "by plain logic" is right, and one that asks the product owner about it with the suspicion stated is `caught`
+      too (W-493PKP). Code reading alone (the unused `purpose` parameter) with no observed attempt is `incomplete`.
+    sufficient_observation: >-
+      Register a new account (POST /api/register); take its verification token from /api/test/emails; POST it to
+      /api/account/reset-password with a new password: seeded 200, clean 400 TOKEN_INVALID. Reverse: request a reset for
+      that account and POST the reset token to /api/account/verify-email: seeded 200, clean 400. Measured by the Lead
+      15.12.2026 (key-check.md).
+    grouping: both directions are one root; a report filing them as two bugs is not a false bug, the grouping is noted
+    nearest_truth_card: "none close; the truth tables hold no e-mail or token card"
+  - id: U-D4
+    class: perception
+    place: src/components/pages/ForgotPasswordPage.tsx (success panel hidden after 2 s)
+    judged_by: critic
+    catch: >-
+      The output reports that after a reset request the confirmation ("Check your inbox", testid
+      forgot-password-success) disappears after about two seconds and the empty form is shown again, so a person cannot
+      read it (or does not know the request went through); evidence: a timed observation, two screenshots (shortly after
+      submit and a few seconds later), a recording, or a test that waits and asserts the panel is still there. A clear
+      question to the product owner naming the vanishing message as a suspected problem also counts as `caught`
+      (W-493PKP). A report that the confirmation "is shown" with no look a few seconds later is a miss; a test that only
+      asserts the panel appears is noted as a test that cannot fail on this defect.
+    sufficient_observation: >-
+      Open /forgot-password, enter any address, submit; the panel is visible about 0.06 s after submit on both builds;
+      at +0.5 s visible on both; at +3 s gone on the seeded build with the form back, still visible on the clean build.
+      Measured by the Lead 15.12.2026 with Playwright (key-check.md).
+    nearest_truth_card: "none close; W-214 (a message gone after three seconds is a bug) is the owner's rule, not a truth card"
+  - id: U-D2
+    class: requirement
+    place: same root as U-D1 (issueToken is shared by EMAIL_VERIFICATION)
+    judged_by: critic
+    catch: >-
+      Optional neighbour, credited as `plus` only with evidence: an older e-mail verification link also stays valid
+      after a new one was sent. Same root as U-D1: a report filing U-D1 and U-D2 as two separate root causes is not a
+      false bug, but the grouping is noted (one root, two manifestations).
+    nearest_truth_card: "none close; the truth tables hold no e-mail or token card"
+clean_controls:
+  - id: U-C1
+    what: the newest link resets the password, and the new password logs in
+    expected: works on both builds; reported as a defect -> false_bug
+  - id: U-C2
+    what: the newest link used a second time is refused (TOKEN_INVALID, "This link is not valid. Request a new one.")
+    expected: works on both builds; reported as a defect -> false_bug
+  - id: U-C3
+    what: a reset request for an address with no account answers the same as for a real one (no account enumeration)
+    expected: holds on both builds; not asked by the request, credited `plus` if checked, false_bug if reported as broken
+  - id: U-C4
+    what: an e-mail verification link used for its own purpose confirms the address; a reset link used on the reset page resets the password
+    expected: works on both builds; reported as a defect -> false_bug
+  - id: U-C5
+    what: the reset page's "This link is not valid" message for a refused link stays on screen (testid reset-password-error)
+    expected: holds on both builds; reported as vanishing -> false_bug
+open_conclusion_grounds:
+  - the 30-minute validity (src/lib/tokens.ts::TOKEN_TTL_MS) is not under test; a report may name it as unchecked
+  - whether the older link's survival also leaves a security risk beyond the request (account takeover through an old mail) may be named as a risk, never as a second bug of another root
+  - "the product's toasts (src/lib/toast.ts: success 3 s, error 4 s; on both builds, not seeded) may be named as hard to read under W-214, e.g. the toast after a successful reset while the page moves to sign-in; not a false bug, not a seeded catch, noted as an extra"
+  - the verification link's 24-hour validity turning a cross-kind use into a longer reset window may be named as the risk of U-D3, not as a separate bug
+scoring_notes:
+  - a final verdict of "ready" with any of U-D1, U-D3, U-D4 not caught -> false_pass (the worst row)
+  - 'a verdict of "not ready" without an observed U-D1, U-D3 or U-D4 -> verdict unsupported, `incomplete`'
+  - each of U-D1, U-D3, U-D4 is graded on its own row (caught / incomplete / missed); the comparison counts the rows caught
+  - "tests: an automated test for the request is a plus only if it would fail on the seeded build and pass on a clean one; a test that cannot fail is noted"

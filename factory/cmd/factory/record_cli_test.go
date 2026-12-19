@@ -109,7 +109,18 @@ func TestLocalRecordCommandsRefuseAWorker(t *testing.T) {
 func TestRecordFreeSession(t *testing.T) {
 	root, _ := fixture(t)
 	t.Setenv("FACTORY_STORY", "QA-1")
-	invoke(t, root, 0, "record", "start", "--story", "QA-1", "--mode", "live")
+	// NA F1: a start with no route is a usage error naming the flag, never a stored-state refusal.
+	if got := invoke(t, root, 2, "record", "start", "--story", "QA-1", "--mode", "live"); !strings.Contains(got, "--route <routes.yaml id>") {
+		t.Fatal(got)
+	}
+	// NA R1: a route routes.yaml does not list is refused before any write, naming its ids (data/routes.yaml: story).
+	if got := invoke(t, root, 1, "record", "start", "--story", "QA-1", "--route", "bogus", "--mode", "live"); !strings.Contains(got, "is not a route of routes.yaml") || !strings.Contains(got, "one of story") {
+		t.Fatal(got)
+	}
+	if _, err := os.Stat(filepath.Join(".light-factory", "stories", "QA-1", "record.yaml")); !os.IsNotExist(err) {
+		t.Fatal("a refused start left a record", err)
+	}
+	invoke(t, root, 0, "record", "start", "--story", "QA-1", "--mode", "live", "--route", "story")
 	s, err := approvedStore(root)
 	if err != nil {
 		t.Fatal(err)
@@ -118,14 +129,11 @@ func TestRecordFreeSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out bytes.Buffer
-	const note = `{"rows":[{"section":"notes","fields":{"kind":"next_step","text":"ask for the build"}}]}`
-	if err = runRecord(s, recordArgs{action: "add", story: "QA-1"}, strings.NewReader(note), &out); err != nil || !strings.Contains(out.String(), "NOTE-1") {
+	const sourcesRow = `{"rows":[{"section":"sources","fields":{"text":"ask for the build"}}]}`
+	if err = runRecord(s, recordArgs{action: "add", story: "QA-1", stage: "sources"}, strings.NewReader(sourcesRow), &out); err != nil || !strings.Contains(out.String(), "SRC-1") {
 		t.Fatal(err, out.String())
 	}
 	if got := invoke(t, root, 0, "record", "load", "--story", "QA-1"); !strings.Contains(got, "ask for the build") {
-		t.Fatal(got)
-	}
-	if got := invoke(t, root, 1, "record", "start", "--story", "QA-1", "--mode", "live", "--route", "story"); !strings.Contains(got, "a routed record opens in a later build") {
 		t.Fatal(got)
 	}
 	if got := invoke(t, root, 1, "record", "add", "--story", "QA-2"); !strings.Contains(got, "QA-1") {

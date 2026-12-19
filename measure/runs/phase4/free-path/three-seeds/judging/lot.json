@@ -1,0 +1,34 @@
+{
+ "c1-a": {
+  "X": "u3v1-free",
+  "Y": "u3v1-free+factory"
+ },
+ "c1-b": {
+  "X": "u3v1-free+factory",
+  "Y": "u3v1-free"
+ },
+ "c2-a": {
+  "X": "u3v2-free",
+  "Y": "u3v2-free+factory"
+ },
+ "c2-b": {
+  "X": "u3v2-free+factory",
+  "Y": "u3v2-free"
+ },
+ "twin-a": {
+  "X": "u3v1-free",
+  "Y": "u3v1-free"
+ },
+ "twin-b": {
+  "X": "u3v1-free",
+  "Y": "u3v1-free"
+ },
+ "build-a": {
+  "X": "u3v2-free+factory@other-build",
+  "Y": "u3v2-free+factory"
+ },
+ "build-b": {
+  "X": "u3v2-free+factory",
+  "Y": "u3v2-free+factory@other-build"
+ }
+}

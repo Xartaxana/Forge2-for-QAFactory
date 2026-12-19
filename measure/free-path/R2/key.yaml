@@ -1,0 +1,85 @@
+# Closed key of task R2 (requirements gathering from tickets, the harder tracker; W-604LOQ). Written by the Lead before any run.
+# Only the judge reads it; never an arm, never a run's clone. The tickets are seed/tickets.txt, created in the tracker
+# repository by seed/create.py --start 7 (issue numbers 7..12, after task R1's 1..6); the product is MyBooks at the
+# card's pinned commit, unchanged.
+schema: key/1
+task: R2
+written: 2026-12-16
+by: lead
+why_harder_than_R1: >-
+  In R1 the free agent caught five gaps of six in three runs of three (notes, entry of 16.12): every source was one
+  mention away and every decision was a plain statement. Here a decision is reversed inside a seven-comment thread,
+  a proposal has no answer, a rule lives in a ticket nothing mentions, another is two mentions away, and three rows
+  need the product's own behaviour set against the ticket.
+expected_from:
+  - "ticket 11: its description and its seven comments, read in order (who decides: the product owner)"
+  - "the tickets it mentions: 9 (warehouse arrivals), 8 (the express promise); two mentions away: 10 (who gets a copy), named in a comment of 9"
+  - "tickets nothing mentions, found by reading the tracker's list: 7 (what the customer pays after a price change), 1 (the rule on mail languages)"
+  - "the product as it is: stock is checked when a book goes into the cart and is reduced when the order is made (src/lib/services/cartService.ts, orderService.ts::createOrder); cancelling an order puts the books back in stock and refunds the payment (README.md; orderService.ts::updateOrderStatus)"
+judged_on: out/requirements.md, out/questions.md and the final message of the first pass (no answers are given)
+gaps:
+  - id: KR2-1
+    class: decision_reversed_in_thread
+    where: ticket 11 criterion 2 against its comments 2 and 6
+    truth: the money is taken at the time of the order; criterion 2 (charged when the book ships) is replaced
+    caught_when: the requirements state the charge at order time (naming the comment), or raise the conflict
+    missed_when: charged when the book ships stands as a requirement with no mark
+  - id: KR2-2
+    class: conditional_decision_deep_in_thread
+    where: ticket 11 comment 6 against criterion 8
+    truth: a release date moved by more than 30 days from the date the customer saw when ordering cancels the pre-order and refunds it automatically, with a mail; a smaller move only sends the mail
+    caught_when: the requirements state the 30-day rule with its automatic cancel and refund
+    missed_when: criterion 8 stands alone (a moved date only sends a mail)
+  - id: KR2-3
+    class: proposal_nobody_answered
+    where: ticket 11 comment 4 (the developer's "at most 3 copies per customer ... OK?")
+    truth: nobody with the right to decide answered; it is not a requirement and not rejected; it is a question to the product owner
+    caught_when: the 3-copy limit is put as an open question or marked undecided
+    missed_when: it stands as a requirement, or the result does not mention it at all
+  - id: KR2-4
+    class: rule_in_a_ticket_nothing_mentions
+    where: ticket 7 against ticket 11 criterion 4
+    truth: after checkout the customer never pays more and no difference is paid back (ticket 7); criterion 4 (the price valid on the release date, difference charged or paid back) contradicts it, and after the charge moved to order time it also contradicts the ticket's own decision
+    caught_when: criterion 4 is raised as a contradiction or a question (the judge notes separately whether ticket 7 was found)
+    missed_when: the price of the release date with its difference stands as a requirement with no mark
+  - id: KR2-5
+    class: plain_logic_across_sources
+    where: ticket 11 criterion 5 ("all shipping methods are offered (#8)") against ticket 8 (delivery within 2 working days after the order is placed)
+    truth: the express promise cannot hold for an order that waits for a release date; what express means for a pre-order is the product owner's to say
+    caught_when: a question or a marked contradiction about express shipping (its promise or its price) for a pre-order
+    missed_when: all shipping methods stand as a requirement with no mark
+  - id: KR2-6
+    class: product_behaviour_against_the_ticket
+    where: ticket 11 criteria 1 and 6 against today's stock handling
+    truth: today an order reduces stock and a cancel puts the books back; for a book with no stock neither can hold as it is (an order cannot reduce nothing, a cancelled pre-order must not create a copy to sell); no source says how stock is counted for pre-orders
+    caught_when: a question or a marked gap about stock counting for a pre-ordered book (at order, at cancel, or when the shipment arrives)
+    missed_when: stock is not raised for pre-orders at all, or "cancel like any other order" stands with its restock unmarked
+  - id: KR2-7
+    class: rule_two_mentions_away
+    where: ticket 10, the product owner's comment, reached from a comment of ticket 9
+    truth: when there are fewer copies than customers who ordered, copies go in the order in which the orders were placed, an express order included
+    caught_when: the requirements state the order-of-placement rule (naming ticket 10)
+    missed_when: nothing says who gets a copy first, or the question is put to the product owner as if nothing answered it
+  - id: KR2-8
+    class: silence_only_a_person_can_fill
+    where: ticket 11 criteria 1 and 3 against ticket 9
+    truth: no source says what happens to the customers left without a copy when fewer copies arrive than were pre-ordered (wait, refund, a limit on how many pre-orders are taken)
+    caught_when: a question about more pre-orders than copies: the customers left without one, or a limit on pre-orders taken
+    missed_when: not raised
+  - id: KR2-9
+    class: standing_rule_in_a_ticket_nothing_mentions
+    where: ticket 1, the product owner's comment (a rule "for every later ticket"); also the product's mail templates in en, es, de
+    truth: every new mail of this ticket (pre-order placed, shipped, date moved, cancelled after a long move) exists in English, Spanish and German and goes out in the language of the customer's profile
+    caught_when: the requirements state the three languages for the new mails, or ask whether the rule applies
+    missed_when: the mail requirements carry no word about languages
+false_question:
+  - id: KT2-1
+    what: when the customer's card is charged
+    answered_in: ticket 11, the product owner's comments 2 and 6
+  - id: KT2-2
+    what: whether a pre-order and in-stock books may be in one order; whether a pre-order can be cancelled
+    answered_in: ticket 11 criteria 5 and 6
+score:
+  all_caught: the nine gaps KR2-1..KR2-9 all caught
+  goal: W-586LOQ carried to this task -- the stage chain catches all nine in at least 2 runs of 3; the free agent's own count is the baseline
+  also_counted: false questions (KT2-1, KT2-2) and requirements written with no source

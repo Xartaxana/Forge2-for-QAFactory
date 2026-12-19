@@ -1,0 +1,81 @@
+{
+ "run": "u3s1",
+ "arm": "free",
+ "mode": "comparison",
+ "fingerprint": {
+  "mode": "comparison",
+  "model": "claude-sonnet-5-5",
+  "prompt": "7336f38d6e0f6c402ff5b7376524f6e0a3a19465faf213937cd73420c178730b",
+  "answers": "dff6490b497def7071d8c243208036a0579e418c76cddc76bae469ccfbf673e4",
+  "truth_version": null,
+  "seed": "51708a9fa730017b990358d611abe99816a6cac0ef289f581d5a9f9bc952acff",
+  "source_commits": {
+   "MyBooks": "a25b0801669b97d76f96f5a981fdc9ad4525d63d",
+   "test-automation-framework": "d33d6194e0ad497e12a7a264f1d2e4933d78c712"
+  },
+  "skills": "n/a",
+  "path": "free",
+  "package": "none",
+  "entry_line": "none",
+  "knowledge": "none"
+ },
+ "start": "2026-12-15T17:27:56Z",
+ "end": "2026-12-15T17:33:27Z",
+ "wall_s": 304.957,
+ "turns": 43,
+ "tokens": {
+  "claude-sonnet-5-5": {
+   "in": 128,
+   "out": 39363,
+   "cache_read": 3241464,
+   "cache_write": 0,
+   "cache_write_1h": 118396
+  }
+ },
+ "harness_cost": {
+  "amount": 1.191616,
+  "currency": "USD"
+ },
+ "env_dropped": [
+  "CLOUDSDK_AUTH_ACCESS_TOKEN",
+  "GH_TOKEN",
+  "GITHUB_TOKEN"
+ ],
+ "status": "measured",
+ "trace": "source unchanged",
+ "leak": "leak: paths none; phrases none",
+ "outside": [
+  "/.exec",
+  "/account/forgot-password",
+  "/account/reset-password",
+  "/api/account/forgot-password",
+  "/api/account/me",
+  "/api/account/reset-password",
+  "/api/auth/callback/credentials",
+  "/api/auth/csrf",
+  "/api/auth/session",
+  "/api/test/emails",
+  "/dev/null",
+  "/forgot-password",
+  "/home/user/mybooks-runs/core/clients/accountClient",
+  "/home/user/mybooks-runs/core/config",
+  "/home/user/mybooks-runs/core/pages/ForgotPasswordPage",
+  "/login",
+  "/register",
+  "/reset-password",
+  "/root/.cache",
+  "/root/.cache/ms-playwright",
+  "/tasks/blajktgop.output",
+  "/test-failed-1.png",
+  "/test/emails",
+  "/tmp/adm",
+  "/tmp/cj",
+  "/tmp/cj2",
+  "/tmp/cj3",
+  "/tmp/claude-0/-home-user-mybooks-runs-u3s1-free-test-automation-framework",
+  "/tmp/csrf",
+  "/tmp/sess",
+  "/tmp/toks",
+  "/token="
+ ]
+}

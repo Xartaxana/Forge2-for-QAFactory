@@ -3,5 +3,10 @@ forge/worklist.yaml merge=forge-store
 forge/owner-words.yaml merge=forge-store
 factory/bin/** binary
 factory/**/*.go text eol=lf
+factory/**/testdata/**/*.md text eol=lf
+factory/**/testdata/**/*.json text eol=lf
+factory/**/testdata/**/*.txt text eol=lf
+factory/**/testdata/**/*.golden text eol=lf
+factory/data/**/*.yaml text eol=lf
 factory/go.mod text eol=lf
 forge/factory-build.json text eol=lf

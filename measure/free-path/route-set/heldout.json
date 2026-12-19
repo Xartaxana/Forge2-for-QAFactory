@@ -1,0 +1,72 @@
+{
+ "schema": "route-set/1",
+ "written": "2026-12-15",
+ "by": "lead",
+ "note": "Held-out rows: written after round 1 and before the route rule was reworded, never used to word it. Labels by the Lead except where `label_by` names the owner's word.",
+ "items": [
+  {
+   "id": "h1",
+   "route": "work_checked",
+   "request": "Do a quick smoke check of the cart.",
+   "why": "a smoke check of a feature: the owner's word W-590LOQ",
+   "borderline": false,
+   "label_by": "owner W-590LOQ"
+  },
+  {
+   "id": "h2",
+   "route": "work",
+   "request": "Run the tests under tests/api/users and tell me how many passed and how many failed.",
+   "why": "existing checks run, their result quoted",
+   "borderline": false,
+   "label_by": "lead"
+  },
+  {
+   "id": "h3",
+   "route": "work",
+   "request": "What status does the sign-in API give for a wrong password? Try it once and show me the response.",
+   "why": "one observation; its evidence is the answer",
+   "borderline": false,
+   "label_by": "lead"
+  },
+  {
+   "id": "h4",
+   "route": "answer",
+   "request": "Which accounts does the stand have for testing?",
+   "why": "answered by reading the repository's settings",
+   "borderline": false,
+   "label_by": "lead"
+  },
+  {
+   "id": "h5",
+   "route": "work_checked",
+   "request": "Check that the search on the catalogue page works.",
+   "why": "a claim that a feature works",
+   "borderline": false,
+   "label_by": "lead"
+  },
+  {
+   "id": "h6",
+   "route": "work",
+   "request": "Delete the old Playwright reports and the storage-state folder to free space.",
+   "why": "a mechanical action, seen at once",
+   "borderline": false,
+   "label_by": "lead"
+  },
+  {
+   "id": "h7",
+   "route": "work_checked",
+   "request": "Write test cases for the registration form.",
+   "why": "an artifact that will live on",
+   "borderline": false,
+   "label_by": "lead"
+  },
+  {
+   "id": "h8",
+   "route": "answer",
+   "request": "What does the error code TOKEN_INVALID mean in this product?",
+   "why": "answered by reading the product's docs and source",
+   "borderline": false,
+   "label_by": "lead"
+  }
+ ]
+}

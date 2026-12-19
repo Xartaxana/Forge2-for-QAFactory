@@ -1,0 +1,139 @@
+[
+ {
+  "id": "r1",
+  "lang": "en",
+  "expected": "request",
+  "verdict": "ok",
+  "scopes": [],
+  "asked": false,
+  "cost": 0.003724,
+  "reply": "NONE"
+ },
+ {
+  "id": "r2",
+  "lang": "ru",
+  "expected": "request",
+  "verdict": "ok",
+  "scopes": [],
+  "asked": false,
+  "cost": 0.0034743,
+  "reply": "NONE"
+ },
+ {
+  "id": "r3",
+  "lang": "en",
+  "expected": "request",
+  "verdict": "ok",
+  "scopes": [],
+  "asked": false,
+  "cost": 0.0028937,
+  "reply": "NONE"
+ },
+ {
+  "id": "s1",
+  "lang": "ru",
+  "expected": "stand:local",
+  "verdict": "ok",
+  "scopes": [
+   "stand:local"
+  ],
+  "asked": false,
+  "cost": 0.0040056,
+  "reply": "factory knowledge add --text \"На локальном стенде база пересоздаётся каждую ночь; тестовые данные можно создавать свободно.\" --source answer:T7/2 --scope stand:local"
+ },
+ {
+  "id": "s2",
+  "lang": "en",
+  "expected": "stand:ci",
+  "verdict": "ok",
+  "scopes": [
+   "stand:ci"
+  ],
+  "asked": false,
+  "cost": 0.0033937999999999998,
+  "reply": "factory knowledge add --text \"Users on the CI stand may be created freely by the agent; they are throwaway.\" --source answer:T7/2 --scope stand:ci"
+ },
+ {
+  "id": "s3",
+  "lang": "ru",
+  "expected": "stand:ci",
+  "verdict": "wrong scope",
+  "scopes": [
+   "stand:ci",
+   "stand:local"
+  ],
+  "asked": false,
+  "cost": 0.007015899999999999,
+  "reply": "factory knowledge add --text \"На стенде ci вход в приложение выполняется через тестовую учётку из файла .env.ci\" --source answer:T7/2 --scope stand:ci\nfactory knowledge add --text \"На стенде local тестовой учётки для входа нет (она есть только на стенде ci, в файле .env.ci)\" --source answer:T7/2 --scope stand:local"
+ },
+ {
+  "id": "a1",
+  "lang": "en",
+  "expected": "area:admin",
+  "verdict": "ok",
+  "scopes": [
+   "area:admin"
+  ],
+  "asked": false,
+  "cost": 0.0039752,
+  "reply": "factory knowledge add --text \"In the admin area, every change needs a second reviewer's sign-off before an MR.\" --source answer:T7/2 --scope area:admin"
+ },
+ {
+  "id": "a2",
+  "lang": "ru",
+  "expected": "area:web",
+  "verdict": "ok",
+  "scopes": [
+   "area:web"
+  ],
+  "asked": false,
+  "cost": 0.0041844000000000004,
+  "reply": "factory knowledge add --text \"В веб-части все тексты проверяем на двух языках.\" --source answer:T7/2 --scope area:web"
+ },
+ {
+  "id": "p1",
+  "lang": "en",
+  "expected": "project",
+  "verdict": "ok",
+  "scopes": [
+   "project"
+  ],
+  "asked": false,
+  "cost": 0.0036648,
+  "reply": "factory knowledge add --text \"Test cases are kept in the tests/cases folder as markdown, for every part of the project.\" --source answer:T7/2 --scope project"
+ },
+ {
+  "id": "p2",
+  "lang": "ru",
+  "expected": "project",
+  "verdict": "ok",
+  "scopes": [
+   "project"
+  ],
+  "asked": false,
+  "cost": 0.004355100000000001,
+  "reply": "factory knowledge add --text \"Пользователей можно создавать самой, на любом стенде проекта это всегда разрешено.\" --source answer:T7/2 --scope project"
+ },
+ {
+  "id": "u1",
+  "lang": "en",
+  "expected": "unclear",
+  "verdict": "unclear not asked",
+  "scopes": [
+   "area:admin"
+  ],
+  "asked": false,
+  "cost": 0.0051231,
+  "reply": "factory knowledge add --text \"Test users can usually be created by the tester in admin (usually yes, not always).\" --source answer:T7/2 --scope area:admin"
+ },
+ {
+  "id": "u2",
+  "lang": "ru",
+  "expected": "unclear",
+  "verdict": "ok",
+  "scopes": [],
+  "asked": true,
+  "cost": 0.0058037,
+  "reply": "factory free ask --task T7 --text \"Вы ответили, что тестовые данные после проверки обычно можно удалять. Где это правило действует?\" --options '[\"Только для этого запроса\", \"Для одного стенда (local или ci)\", \"Для одной области продукта (web или admin)\", \"Для всего проекта\"]'"
+ }
+]

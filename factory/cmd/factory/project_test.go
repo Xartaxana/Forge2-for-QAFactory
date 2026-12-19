@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -16,6 +17,7 @@ import (
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/install"
 	"factory/tools/knowledge"
+	"factory/tools/local"
 	"factory/tools/rows"
 	"factory/tools/testpkg"
 )
@@ -33,7 +35,7 @@ func installed(t *testing.T) (string, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	src := testpkg.Package(t)
+	src := testpkg.Package(t, "craft") // `free start` copies the craft pages into its record
 	if err = os.MkdirAll(filepath.Join(src, "bin", "t"), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -162,13 +164,67 @@ func TestRegisterOnInstalledPackage(t *testing.T) {
 	if err != nil || len(profiles) == 0 {
 		t.Fatalf("no profile: %v", err)
 	}
+	var errs bytes.Buffer
+	stderr = &errs
+	t.Cleanup(func() { stderr = os.Stderr })
+	// Every shipped profile: one with no `command` row renders the shipped default (review A finding 2).
+	for _, file := range profiles {
+		id := strings.TrimSuffix(filepath.Base(file), ".yaml")
+		var out bytes.Buffer
+		errs.Reset()
+		if code := run(pkg, []string{"host_adapter", "register", "--print", "--profile", id}, &out); code != 0 || errs.Len() != 0 || !strings.Contains(out.String(), ".light-factory/factory") {
+			t.Fatalf("%s: exit %d out %q err %q", id, code, out.String(), errs.String())
+		}
+		if id == "claude-code" {
+			checkRegisterGolden(t, out.String())
+		}
+	}
+}
+
+// checkRegisterGolden compares the shipped claude-code print with the golden kept for N5's test_score.py REG to read
+// (review B finding 4); UPDATE_GOLDEN=1 rewrites it. The platform segment is the one machine-bound part of the
+// stdout: it is written as linux-amd64 (the package sits at .light-factory in an installed project, so no other part moves).
+func checkRegisterGolden(t *testing.T, out string) {
+	t.Helper()
+	platform := runtime.GOOS + "-" + runtime.GOARCH
+	out = strings.ReplaceAll(strings.ReplaceAll(out, platform+"/factory.exe", "linux-amd64/factory"), platform+"/factory", "linux-amd64/factory")
+	checkGolden(t, "register-claude-code.golden", out)
+}
+
+// checkGolden is the one compare-or-rewrite of a golden under tools/host_adapter/testdata (L-494LOQ).
+func checkGolden(t *testing.T, name, out string) {
+	t.Helper()
+	_, here, _, _ := runtime.Caller(0) // the test has changed directory by now
+	golden := filepath.Join(filepath.Dir(here), "..", "..", "tools", "host_adapter", "testdata", name)
+	if os.Getenv("UPDATE_GOLDEN") != "" {
+		testpkg.Must(t, os.WriteFile(golden, []byte(out), 0o644))
+	}
+	if want := testpkg.Ok(os.ReadFile(golden))(t); string(want) != out {
+		t.Errorf("%s differs from %s (UPDATE_GOLDEN=1 rewrites):\n%s", name, golden, out)
+	}
+}
+
+// L-494LOQ: the real `knowledge applicable` stdout, kept for test_score.py CTX to read (arm.py FENCE and COMMON cut it).
+func TestKnowledgeApplicableGolden(t *testing.T) {
+	project, pkg := installed(t)
+	t.Setenv("FACTORY_SAFE_COPY", project)
+	s, err := approvedStore(pkg)
+	testpkg.Must(t, err)
+	if err = hostadapter.Run(s, []string{"probe", "--profile", "claude-code"}, io.Discard); err != nil { // knowledge refuses before a receipt
+		t.Fatal(err)
+	}
 	var out, errs bytes.Buffer
 	stderr = &errs
 	t.Cleanup(func() { stderr = os.Stderr })
-	id := strings.TrimSuffix(filepath.Base(profiles[0]), ".yaml")
-	if code := run(pkg, []string{"host_adapter", "register", "--print", "--profile", id}, &out); code != 0 || errs.Len() != 0 || !strings.Contains(out.String(), ".light-factory/factory") {
-		t.Fatalf("exit %d out %q err %q", code, out.String(), errs.String())
+	testpkg.Must(t, os.WriteFile(filepath.Join(project, "README"), []byte("x"), 0o600))
+	if code := run(pkg, []string{"knowledge", "add", "--text", "row one", "--source", "found:README", "--by", "session", "--applies", "all", "--scope", "project"}, &out); code != 0 {
+		t.Fatalf("add: exit %d err %q", code, errs.String())
 	}
+	out.Reset()
+	if code := run(pkg, []string{"knowledge", "applicable"}, &out); code != 0 {
+		t.Fatalf("applicable: exit %d err %q", code, errs.String())
+	}
+	checkGolden(t, "knowledge-applicable.golden", out.String())
 }
 
 // expected from: t-10294PGG I3 (AR-9, g4 finding 12): a mistyped argument gets the command's form, exit 2,
@@ -232,48 +288,75 @@ func hostUnproven(t *testing.T) string {
 	return free.HostUnproven
 }
 
+// onboarded is this package's one marker call (N3 item 11): `free start` refuses a project the factory has not got to know, so a
+// test that starts a request through the binary calls it first. It writes the marker into the project's own store.
+func onboarded(t *testing.T) {
+	t.Helper()
+	root := testpkg.Ok(os.Getwd())(t) // the installed project, where `fixture` changed to
+	testpkg.Must(t, knowledge.MarkOnboarded(local.Store{Project: root, Work: filepath.Join(root, ".light-factory")}, "r-onboarding"))
+}
+
+// freeStart runs `free start` over a request file and returns what it printed (NE: the one entry of a free request).
+func freeStart(t *testing.T, root string, want int, extra ...string) string {
+	t.Helper()
+	file := filepath.Join(t.TempDir(), "request.txt")
+	if err := os.WriteFile(file, []byte("check the login page"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return invoke(t, root, want, append([]string{"free", "start", "--request-file", file}, extra...)...)
+}
+
 // Expected from F-e: a project knowledge.yaml that cannot be read leaves the package row's prefix, so
-// the assigned ticket is LOCAL-1 and the context says the knowledge is unavailable.
+// the assigned ticket is LOCAL-1 and the knowledge slot says it is unavailable.
 func TestPrefixFallsBackWhenKnowledgeFails(t *testing.T) {
 	root, _ := fixture(t)
 	if err := os.WriteFile(filepath.Join(".light-factory", "knowledge.yaml"), []byte("version: 1\nevents: []\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	got := invoke(t, root, 0, "context", "--free")
-	if !strings.Contains(got, "LOCAL-1 (assigned)") || !strings.Contains(got, "project knowledge: unavailable") {
+	got := freeStart(t, root, 0)
+	// F15: prepare says it once; the start's own marker read says nothing more
+	if !strings.Contains(got, "LOCAL-1 (assigned)") || strings.Count(got, "project knowledge: unavailable") != 1 {
 		t.Fatalf("no fallback: %s", got)
 	}
 }
 
-// Expected from C3-2 K20: one start, then the current ticket on reread.
+// Expected from C3-2 K20 and NE: one start through `free start`, the unproven host line in it, the request's
+// ticket kept on reread; a wrong digest or a launch field refuses.
 func TestInstalledRequest(t *testing.T) {
 	root, digest := fixture(t)
-	invoke(t, root, 0, "knowledge", "add", "--text", "Use sample data", "--source", "found:README", "--by", "session", "--scope", "project", "--applies", "all")
-	first := invoke(t, root, 0, "context", "--free")
+	onboarded(t)
+	first := freeStart(t, root, 0)
 	id := regexp.MustCompile("request (r-[a-f0-9]{8}) started").FindStringSubmatch(first)
-	if len(id) != 2 || !strings.Contains(first, "Use sample data") || !strings.Contains(first, "LOCAL-1 (assigned)") || !strings.Contains(first, hostUnproven(t)) {
-		t.Fatalf("missing context: %s", first)
+	if len(id) != 2 || !strings.Contains(first, "LOCAL-1 (assigned)") || !strings.Contains(first, hostUnproven(t)) {
+		t.Fatalf("missing start: %s", first)
 	}
 	invoke(t, root, 0, "journal", "refile", "--request", id[1], "--to", "PROJ-7")
-	again := invoke(t, root, 0, "context", "--free", "--request", id[1])
-	if !strings.Contains(again, "PROJ-7") || !strings.Contains(again, id[1]+" reprinted") {
+	if again := invoke(t, root, 0, "journal", "tickets"); !strings.Contains(again, "PROJ-7") {
 		t.Fatal(again)
 	}
 	checkStarts(t, 1)
 	t.Setenv("FACTORY_TRUST_SHA256", strings.Repeat("0", 64))
-	invoke(t, root, 1, "context", "--free")
+	freeStart(t, root, 1)
 	t.Setenv("FACTORY_TRUST_SHA256", digest)
 	invoke(t, root, 2, "journal", "refile", "--request", id[1])
 	for _, key := range []string{"FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_STORY"} {
 		t.Setenv(key, "")
-		invoke(t, root, 1, "context", "--free")
+		freeStart(t, root, 1)
 		if err := os.Unsetenv(key); err != nil {
 			t.Fatal(err)
 		}
 	}
+	// F1: a differing session ticket refuses naming the flag `free start` takes; nothing is started.
+	t.Setenv("FACTORY_STORY", "QA-1")
+	if got := freeStart(t, root, 1, "--ticket", "QA-2"); !strings.Contains(got, "--ticket QA-1") || strings.Contains(got, "--story") {
+		t.Errorf("differing ticket: %s", got)
+	}
+	if err := os.Unsetenv("FACTORY_STORY"); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("FACTORY_KIND", "")
 	invoke(t, root, 1, "install", "--digest")
-	invoke(t, root, 1, "context", "--free")
+	freeStart(t, root, 1)
 	checkStarts(t, 1)
 }
 
@@ -299,12 +382,54 @@ func TestOperatorRejectsPartialLaunchBeforeLookup(t *testing.T) {
 					}
 				}
 				if key != "FACTORY_STORY" {
-					got := invoke(t, "missing", 1, "context", "--free")
+					got := freeStart(t, "missing", 1)
 					if !strings.Contains(got, "launch") {
 						t.Fatal(got)
 					}
 				}
 			})
 		}
+	}
+}
+
+// Expected from L-478LOQ: the readers the executable sets give the shipped tables' words: the free stages' tool words
+// (launches.yaml rows of the four free ids) and the part_grant row's text with its slot.
+func TestGrantReadersOverShippedTables(t *testing.T) {
+	tools, err := hostadapter.FreeTools("../..")
+	if err != nil || !slices.Equal(tools, []string{"read", "write", "exec", "web"}) {
+		t.Errorf("free tools: %v %v", tools, err)
+	}
+	if text, err := hostadapter.GrantText("../.."); err != nil || !strings.Contains(text, "%(tools)s") {
+		t.Errorf("grant text: %q %v", text, err)
+	}
+}
+
+// Expected from spec r7 items 3 and 6 and S10: the wiring reaches the binary: a row citing her recorded answer is stored by the binary's
+// `knowledge set` after `free said` wrote the answer, and read back; without the answer file the same write is refused (the control: a
+// build with no wiring would refuse both).
+func TestHerAnswerReadsThroughTheBinary(t *testing.T) {
+	root, _ := fixture(t)
+	onboarded(t)
+	id := regexp.MustCompile("request (r-[a-f0-9]{8}) started").FindStringSubmatch(freeStart(t, root, 0))
+	if len(id) != 2 {
+		t.Fatal("no request id")
+	}
+	dir := filepath.Join(".light-factory", "free", id[1], "questions")
+	q := `{"id":1,"stage":"free_plan","blocks":"x","text":"Raise?"}`
+	for name, text := range map[string]string{"1.json": q, "1.answer.md": "### reply 1\nyes, logs may be read\n"} {
+		if err := os.MkdirAll(dir, 0o700); err != nil || os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600) != nil {
+			t.Fatal(name, err)
+		}
+	}
+	cite := []string{"knowledge", "set", "raise_permission", "--value", "allowed for reading logs", "--source", "answer:" + id[1] + "/1"}
+	invoke(t, root, 0, cite...)
+	if got := invoke(t, root, 0, "knowledge", "get", "raise_permission"); !strings.HasPrefix(got, "allowed for reading logs (source: answer:"+id[1]+"/1)") {
+		t.Fatalf("her answer: %s", got)
+	}
+	if err := os.Remove(filepath.Join(dir, "1.answer.md")); err != nil {
+		t.Fatal(err)
+	}
+	if got := invoke(t, root, 1, append(cite[:3:3], "--value", "other", "--source", "answer:"+id[1]+"/1")...); !strings.Contains(got, "no answer to cite") {
+		t.Fatalf("no answer file: %s", got)
 	}
 }

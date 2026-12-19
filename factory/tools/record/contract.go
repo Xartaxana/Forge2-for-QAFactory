@@ -6,7 +6,8 @@ import (
 )
 
 // contract is the one reading of the record language: rows.ReadSchema for
-// sections, empty outcomes and the free route, rows.Routes for the stages.
+// sections and empty outcomes, rows.Routes for the routes and their stages;
+// no free route exists, a record off routes.yaml is refused (NA).
 type contract struct {
 	*rows.Schema
 	stages map[string]rows.Stage

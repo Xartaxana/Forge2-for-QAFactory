@@ -124,12 +124,6 @@ func (d Story) Required(stage string) []string {
 	return slices.Clone(d.rules.stages[stage].Required)
 }
 
-// Free is the stage-free record of a free request: its route is the schema's
-// free_route, it names no stage and holds no stage state (W-564PGG).
-func (d Story) Free() bool {
-	return d.rules != nil && d.Route == d.rules.FreeRoute
-}
-
 // Routed is a record on a routes.yaml route.
 func (d Story) Routed() bool {
 	return d.rules != nil && d.rules.routes[d.Route] != nil
@@ -150,10 +144,7 @@ func (d Story) onRoute(stage string) bool {
 	return d.rules != nil && slices.Contains(d.rules.routes[d.Route], stage)
 }
 
-// rowStage: a free row names no stage; a routed row names one it entered.
+// rowStage: a routed row names a stage it entered.
 func (d Story) rowStage(stage string) bool {
-	if d.Free() {
-		return stage == ""
-	}
 	return d.Stages[stage].State != ""
 }

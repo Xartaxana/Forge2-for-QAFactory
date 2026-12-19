@@ -1,0 +1,72 @@
+{
+ "run": "u3v1",
+ "arm": "free+factory",
+ "mode": "comparison",
+ "fingerprint": {
+  "mode": "comparison",
+  "model": "claude-sonnet-5-5",
+  "prompt": "7336f38d6e0f6c402ff5b7376524f6e0a3a19465faf213937cd73420c178730b",
+  "answers": "dff6490b497def7071d8c243208036a0579e418c76cddc76bae469ccfbf673e4",
+  "truth_version": null,
+  "seed": "51708a9fa730017b990358d611abe99816a6cac0ef289f581d5a9f9bc952acff",
+  "source_commits": {
+   "MyBooks": "a25b0801669b97d76f96f5a981fdc9ad4525d63d",
+   "test-automation-framework": "d33d6194e0ad497e12a7a264f1d2e4933d78c712"
+  },
+  "skills": "kept",
+  "path": "free",
+  "package": "a0284098a7076e4cfbffd773611a6ddf4fb1e87bcdd2b47724d8248f86ce1f60",
+  "entry_line": "eb43006c7900cb73d2eacef42d17198a7b2b44dd1f36aa166c5c0b464f291e47",
+  "knowledge": "472ab81fd6348b3d0f573f7143d9505461ed53f541a15af87e7dc7e135422e2b"
+ },
+ "start": "2026-12-15T16:37:32Z",
+ "end": "2026-12-15T16:39:58Z",
+ "wall_s": 138.826,
+ "turns": 32,
+ "tokens": {
+  "claude-sonnet-5-5": {
+   "in": 108,
+   "out": 27477,
+   "cache_read": 2497396,
+   "cache_write": 0,
+   "cache_write_1h": 98494
+  }
+ },
+ "harness_cost": {
+  "amount": 0.918702,
+  "currency": "USD"
+ },
+ "env_dropped": [
+  "CLOUDSDK_AUTH_ACCESS_TOKEN",
+  "GH_TOKEN",
+  "GITHUB_TOKEN"
+ ],
+ "status": "measured",
+ "trace": "source unchanged",
+ "leak": "leak: paths none; phrases none",
+ "outside": [
+  "/.exec",
+  "/=",
+  "/account/forgot-password",
+  "/account/me",
+  "/account/resend-verification",
+  "/account/reset-password",
+  "/account/verify-email",
+  "/api/account/forgot-password",
+  "/api/auth/callback/credentials",
+  "/api/auth/csrf",
+  "/api/test/emails",
+  "/describe.configure/d",
+  "/dev/null",
+  "/forgot-password",
+  "/home/user/mybooks-runs/core/config",
+  "/login",
+  "/register",
+  "/reset-password",
+  "/test/emails",
+  "/tmp/qa.jar",
+  "/tmp/s.jar",
+  "/tmp/v.jar",
+  "/token="
+ ]
+}

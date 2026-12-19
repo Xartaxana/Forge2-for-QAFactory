@@ -35,7 +35,7 @@ func (v validation) checkItem(row Item, seq int) error {
 	if row.By != localAuthor || row.Group != "" || row.ObtainedBy != "agent_word" {
 		return errors.New("unverified writer, group or provenance")
 	}
-	// A free record names no stage; a routed row names an entered one.
+	// A routed row names an entered stage.
 	if !v.doc.rowStage(row.Stage) {
 		return errors.New("missing or unknown row stage")
 	}

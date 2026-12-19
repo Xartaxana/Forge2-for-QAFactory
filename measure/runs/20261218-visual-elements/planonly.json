@@ -1,0 +1,257 @@
+[
+ {
+  "id": "v-c3",
+  "label": "work_checked",
+  "start_exit": 0,
+  "start_tail": " craft and this project's own facts.\nticket: LOCAL-1 (assigned); request r-8898b365 started; record .light-factory/free/r-8898b365\nthe runner works in the background on .light-factory/free/r-8898b365\n",
+  "seconds": 20,
+  "gates": [
+   null
+  ],
+  "plan_cost": 0.114,
+  "route": "work_checked",
+  "tests_product": true,
+  "executor_pages": [
+   "deep-look",
+   "manual-pass"
+  ],
+  "groups": [
+   [
+    "deep-look",
+    "manual-pass",
+    "exploration"
+   ],
+   [
+    "api-and-contract",
+    "requirements"
+   ]
+  ],
+  "person_sees": true
+ },
+ {
+  "id": "v-c3x2",
+  "label": "work_checked",
+  "start_exit": 0,
+  "start_tail": " craft and this project's own facts.\nticket: LOCAL-1 (assigned); request r-e7bce315 started; record .light-factory/free/r-e7bce315\nthe runner works in the background on .light-factory/free/r-e7bce315\n",
+  "seconds": 25,
+  "gates": [
+   null
+  ],
+  "plan_cost": 0.129,
+  "route": "work_checked",
+  "tests_product": true,
+  "executor_pages": [
+   "deep-look",
+   "manual-pass",
+   "report"
+  ],
+  "groups": [
+   [
+    "deep-look",
+    "manual-pass",
+    "exploration"
+   ],
+   [
+    "api-and-contract",
+    "test-design"
+   ]
+  ],
+  "person_sees": true
+ },
+ {
+  "id": "v-c3x3",
+  "label": "work_checked",
+  "start_exit": 0,
+  "start_tail": " craft and this project's own facts.\nticket: LOCAL-1 (assigned); request r-6e45a01e started; record .light-factory/free/r-6e45a01e\nthe runner works in the background on .light-factory/free/r-6e45a01e\n",
+  "seconds": 20,
+  "gates": [
+   null
+  ],
+  "plan_cost": 0.116,
+  "route": "work_checked",
+  "tests_product": true,
+  "executor_pages": [
+   "deep-look",
+   "manual-pass"
+  ],
+  "groups": [
+   [
+    "deep-look",
+    "manual-pass",
+    "test-design"
+   ],
+   [
+    "api-and-contract",
+    "requirements"
+   ]
+  ],
+  "person_sees": true
+ },
+ {
+  "id": "v-c1",
+  "label": "work_checked",
+  "start_exit": 0,
+  "start_tail": " craft and this project's own facts.\nticket: LOCAL-1 (assigned); request r-6da4c1e3 started; record .light-factory/free/r-6da4c1e3\nthe runner works in the background on .light-factory/free/r-6da4c1e3\n",
+  "seconds": 30,
+  "gates": [
+   null
+  ],
+  "plan_cost": 0.13,
+  "route": "work_checked",
+  "tests_product": true,
+  "executor_pages": [
+   "deep-look",
+   "manual-pass"
+  ],
+  "groups": [
+   [
+    "deep-look",
+    "manual-pass",
+    "test-design"
+   ],
+   [
+    "api-and-contract",
+    "stand"
+   ]
+  ],
+  "person_sees": true
+ },
+ {
+  "id": "v-c5",
+  "label": "work_checked",
+  "start_exit": 0,
+  "start_tail": " craft and this project's own facts.\nticket: LOCAL-1 (assigned); request r-47db0bd8 started; record .light-factory/free/r-47db0bd8\nthe runner works in the background on .light-factory/free/r-47db0bd8\n",
+  "seconds": 25,
+  "gates": [
+   null
+  ],
+  "plan_cost": 0.116,
+  "route": "work_checked",
+  "tests_product": true,
+  "executor_pages": [
+   "deep-look",
+   "manual-pass",
+   "bug"
+  ],
+  "groups": [
+   [
+    "deep-look",
+    "manual-pass",
+    "exploration"
+   ],
+   [
+    "api-and-contract",
+    "red-analysis",
+    "bug"
+   ]
+  ],
+  "person_sees": true
+ },
+ {
+  "id": "v-w7",
+  "label": "work",
+  "start_exit": 0,
+  "start_tail": " craft and this project's own facts.\nticket: LOCAL-1 (assigned); request r-cafaa08c started; record .light-factory/free/r-cafaa08c\nthe runner works in the background on .light-factory/free/r-cafaa08c\n",
+  "seconds": 25,
+  "gates": [
+   null
+  ],
+  "plan_cost": 0.118,
+  "route": "work_checked",
+  "tests_product": true,
+  "executor_pages": [
+   "deep-look",
+   "api-and-contract"
+  ],
+  "groups": [
+   [
+    "deep-look",
+    "api-and-contract",
+    "test-design"
+   ]
+  ],
+  "person_sees": false
+ },
+ {
+  "id": "v-c2",
+  "label": "work_checked",
+  "start_exit": 0,
+  "start_tail": " craft and this project's own facts.\nticket: LOCAL-1 (assigned); request r-3367ae45 started; record .light-factory/free/r-3367ae45\nthe runner works in the background on .light-factory/free/r-3367ae45\n",
+  "seconds": 30,
+  "gates": [
+   null
+  ],
+  "plan_cost": 0.15,
+  "route": "work_checked",
+  "tests_product": false,
+  "executor_pages": [
+   "test-code",
+   "test-data"
+  ],
+  "groups": [
+   [
+    "test-code",
+    "test-data",
+    "deep-look"
+   ]
+  ],
+  "person_sees": false
+ },
+ {
+  "id": "v-mix",
+  "label": "work_checked",
+  "start_exit": 0,
+  "start_tail": " craft and this project's own facts.\nticket: LOCAL-1 (assigned); request r-375429b8 started; record .light-factory/free/r-375429b8\nthe runner works in the background on .light-factory/free/r-375429b8\n",
+  "seconds": 25,
+  "gates": [
+   null
+  ],
+  "plan_cost": 0.133,
+  "route": "work_checked",
+  "tests_product": true,
+  "executor_pages": [
+   "deep-look",
+   "manual-pass",
+   "test-code",
+   "api-and-contract"
+  ],
+  "groups": [
+   [
+    "deep-look",
+    "manual-pass",
+    "api-and-contract"
+   ],
+   [
+    "test-code",
+    "test-data",
+    "levels"
+   ]
+  ],
+  "person_sees": true
+ },
+ {
+  "id": "v-bugtest1",
+  "label": "work_checked",
+  "start_exit": 0,
+  "start_tail": " craft and this project's own facts.\nticket: LOCAL-1 (assigned); request r-1cd82486 started; record .light-factory/free/r-1cd82486\nthe runner works in the background on .light-factory/free/r-1cd82486\n",
+  "seconds": 25,
+  "gates": [
+   null
+  ],
+  "plan_cost": 0.135,
+  "route": "work_checked",
+  "tests_product": false,
+  "executor_pages": [
+   "test-code",
+   "test-data"
+  ],
+  "groups": [
+   [
+    "test-code",
+    "test-data",
+    "api-and-contract"
+   ]
+  ],
+  "person_sees": false
+ }
+]

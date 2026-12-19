@@ -1,0 +1,1 @@
+There is no tracker and no ticket for this beyond the request itself. Take the requirement from the request and from what the product and its code state. Anything that does not work, or works illogically, may be a bug; if in doubt, say what you saw and why it matters.
