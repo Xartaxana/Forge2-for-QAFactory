@@ -1,8 +1,11 @@
 # Priority required on every live queue card -- spec (t-10353MQX)
 
-designer: t-10353MQX, draft for Lead acceptance. Base read: the working tree at HEAD 2e80440 (the Lead's `facts:`).
+## Revision r1
+Plan review t-10354MQX (fit_with_fixes) and W-578MQX, W-579MQX: one line per finding in section 10 (Review fixes).
+
+designer: t-10353MQX. Base: 2e80440, an ancestor of origin/main 611c852e (one journal file apart; F10).
 Nodes: **B** (builder: worklist.py, its tests, mechanisms.json, README.md, register.tsx) and **L** (Lead: rule texts,
-calibration row). The spec runs on the recommendations of section 7; each fork names the node it changes.
+calibration row). Forks: all closed (section 7).
 
 ## 0. Owner's words (verbatim, carrier `forge/owner-words.yaml`)
 
@@ -13,9 +16,10 @@ calibration row). The spec runs on the recommendations of section 7; each fork n
   P3 -- desirable; a deadline or milestone does not change priority. Its `open`: "add refuses a card without a priority,
   check red on a live card without one".
 - W-577MQX: the 169 priorities written (commit 2e80440); `open` repeats the tool rule and the COORDINATOR line.
-- The chat line the brief quotes ("Я не говорила что у всех карточек один приоритет. Он разный. Но он должен быть у всех")
-  is not a record in owner-words.yaml (Grep `один приоритет` over forge/owner-words.yaml: 0 hits; control: Grep `важность`
-  same file: 1 hit, W-575MQX). Cited here as the brief's quote, not as a record.
+- W-579MQX: "Я не говорила что у всех карточек один приоритет. Он разный. Но он должен быть у всех".
+- W-578MQX: "Ок, по всем пунктам" -- Q1, Q6 and the PR1 row (Q5) as recommended.
+- "Все карточки" = the live queue cards: W-577MQX (she accepted "the three closed cards get none") and
+  serve.py::snapshot (skips `queue: false` kinds: milestones are not cards on her board).
 
 ## 1. Frame
 
@@ -43,7 +47,7 @@ agent:` do not apply (factory/RULES.md Universality across projects covers `fact
   refused by reseal's "changed by hand": no exit). The existing row `test_record_problems_arms` `({}, [])` (GOOD is a live
   task with no priority -> no problem) already pins it.
 - I6 out of the rule: `queue: false` kinds (20 live milestones) and closed records (177 without priority) are never
-  judged; a closed card may still take or drop a priority by set / owner-set.
+  judged; a closed card may still take or drop a priority by set / owner-set. Premise: section 0, "Все карточки".
 
 **Owners and classes of the checks added:**
 - add refusal, set/owner-set/repeat refusals, check red line: owner = intent (the person, W-574MQX); class = presence
@@ -133,8 +137,7 @@ estimate: about 35 nonblank code lines in worklist.py
 3. `add_checks`: after `owner_field_problems`, append the gap of
    `{"id": None, "kind": a.kind, "state": "open"}` with `prio = None if a.priority in (None, "none") else a.priority`,
    door `PRIORITY_FLAG`. A `--priority ""` or `P9` keeps only `field_value`'s problem (prio is not None).
-4. `cmd_add`: no change. (Its `any(getattr(a, f) ...)` guard still writes the agent's value; with E1/E2 refused, every
-   queue-kind add reaches `agent_fields` with a priority.)
+4. `cmd_add`: no change (every queue-kind add that passes reaches `agent_fields` with a priority).
 5. `set_checks`: after `owner_field_problems`, when `a.state in (None,) + STATES` (an illegal state is `state_fields`'
    problem alone):
    `after = dict(rec, state=a.state or rec["state"])`; `prio = rec.get("priority") if a.priority is None else (None if a.priority == "none" else a.priority)`;
@@ -144,20 +147,25 @@ estimate: about 35 nonblank code lines in worklist.py
    `a.priority == "none"`, append `priority_gap(rec, rows, None, PRIORITY_FLAG, owner=True)` when not None.
 7. `cmd_repeat`: collect `bad = [source_problem(...)]` (when not None) plus, when `rec["state"] in words.CLOSED`, the gap
    of `dict(rec, state="open")` with `rec.get("priority")` and door
-   `"worklist.py set %s --priority P1|P2|P3, then the repeat" % rec["id"]`; `refuse_all(bad)` before any change (I2).
+   `"worklist.py set %s %s, then the repeat" % (rec["id"], PRIORITY_FLAG)`; `refuse_all(bad)` before any change (I2;
+   today `repeats` is written before any check: every check moves before the write).
    The source problem keeps its text; with one problem the refusal text is the problem as today (`words.refusal_text`).
 8. `cmd_check`: inside the records loop, beside `record_problems`:
-   `gap = priority_gap(r, rows, r.get("priority"), "worklist.py set %s --priority P1|P2|P3" % r["id"])`;
+   `gap = priority_gap(r, rows, r.get("priority"), "worklist.py set %s %s" % (r["id"], PRIORITY_FLAG))`;
    `red += ["%s: %s" % (r["id"], gap)] if gap else []`. A stored illegal value (`P9`) gives no gap line (prio is not None):
-   `field_problems` already names it -- one line per card.
+   `field_problems` already names it -- one line per card. The predicate `is_queued and state not in CLOSED` repeats
+   `queue_rank`'s and `duplicate_numbers`' filter: one shared helper is the builder's to propose, not required (F9).
 9. Module docstring: line `[--priority P] [--release R] ...` of `add` becomes `--priority P1|P2|P3 (required for a queue
    kind) [--release R] ...`; the card line `Card B11 (amended by B12, B14, B15, B21)` adds `W-574MQX`.
 
 ### B2. `forge/tests/test_worklist.py`
 
-Fixture (`box`): `cli` adds `["--priority", "P2"]` to an `add` call when `"--priority"` is not among its args and
-`cli.noprio` is false (beside the `--title-ru` default; `cli.nosess = cli.notitle = cli.noprio = False`). Expected from:
-this spec (the box's default priority).
+Fixture (`box`): `cli` adds `["--priority", "P2"]` to an add call detected as the title default detects it
+(`"add" in args[:3]`, so `box("--session", "s", "add", ...)` calls get it too) when `"--priority"` is not among its args,
+`cli.noprio` is false, and the `--kind` value is not a kind whose row in the box's rows file says `"queue": false` (read
+from that file, no kind name: box milestones stay without priority, as the 20 live ones). `cli.nosess = cli.notitle =
+cli.noprio = False`. Helper `rec_add` (calls `wl.main` through `put`, not `cli`; used by the merge rows) gains
+`"--priority", "P2"`. Expected from: this spec (the box's default priority).
 
 Rows whose expected value changes only by that default or by E7 (update the expectation, `expected from:` this spec):
 - `test_owner_value_closed_to_agents`: `owner-set --priority none --word W-1` on a live card becomes
@@ -191,46 +199,55 @@ history entry `{"field": "priority"}`), `held-dead` (bare, then state in_work, `
 | T8 | done-bare | set {id} --state open --priority P2 (session s) | 0 | `set {id}` | P2 (state open) |
 | T9 | done-bare | repeat {id} --source session:s2 | 2 | R % ("task", "worklist.py set {id} --priority P1|P2|P3, then the repeat") | None, no repeat entry |
 | T10 | done-hers | repeat {id} --source session:s2 | 2 | `her value stands (pane ` and `owner-set {id}` | None |
+| T10b | held-dead | check | 1 | `red: {id}: ` + R % ("task", "worklist.py set {id} --priority P1|P2|P3") (live state beyond `open`; E16) | -- |
 | T11 | none, noprio | add --kind task --priority none ... | 2 | R % ("task", PRIORITY_FLAG) | no record |
-| T12 | none, noprio | add --kind milestone --topic milestones --key m ... | 0 | the id | None |
+| T12 | none | add --kind milestone --topic milestones --key m ... (weaker than T14: cut first over budget) | 0 | the id | None |
 | T13 | new-kind, noprio | add --kind chore ... | 2 | R % ("chore", PRIORITY_FLAG) | no record |
 | T14 | off-kind, noprio | add --kind note ... | 0 | the id | None |
 | T15 | live (origin P1), noprio | add ... --discovered-from {id} | 2 | R % ("bug-forge", PRIORITY_FLAG) | no new record |
-| T16 | live (origin P1) | add ... --discovered-from {id} --priority P3 | 0 | the id | new card P3 |
 | T17 | bare | set {id} --note x (session s) | 0 | `set {id}` | None (I4) |
 | T18 | bare, then repo(box) | check --base HEAD | 1 | the T2 line (the base excuses nothing) | -- |
 | T19 | held-dead | set {id} --priority P2 (session s) | 2 | `held in_work by dead-1` | None |
 | T20 | held-dead | set {id} --priority P2 --take-over --reason gone (session s) | 0 | `set {id}` | P2 |
 | T21 | done-bare | set {id} --priority none (session s) | 0 | `set {id}` | None (closed: BEYOND) |
 
-AT / BEYOND map: the rule's limit is (queue kind) x (live state) x (priority present). AT: T1, T2, T4, T5, T7, T11, T13,
-T15, T19 (in the rule, missing). BEYOND: T3, T6, T12, T14, T21 (out of the rule), T8, T16, T20 (present), T17 (no
-creation). Value limits (`""`, `P9`) stay the existing L-458WAS rows; the pane's P1/P3 road stays the existing rows of
+AT / BEYOND map: the rule's limit is (queue kind) x (live state) x (priority present). AT: T1, T2, T4, T5, T7, T10b,
+T11, T13, T15, T19 (in the rule, missing; T10b is the live state beyond `open`). BEYOND: T3, T6, T12, T14, T21 (out of
+the rule), T8, T20 (present), T17 (no creation). E5's "never inherited" is the updated
+`test_discovery_is_not_a_blocker_or_a_release_mark` (no row of its own). Value limits (`""`, `P9`) stay the existing L-458WAS rows; the pane's P1/P3 road stays the existing rows of
 `test_check_sources_and_owner_change` and `test_queue_milestone_then_number`.
 
-### B3. `forge/mechanisms.json` (amend two existing rows; a new id would name no item and be "ignored" by
+### B3. `forge/mechanisms.json` (amend three existing rows; a new id would name no item and be "ignored" by
 `size_ratchet.py::owed`, so no new row)
 
-Row `forge/tools/worklist.py` -- append to each key (keep the existing text first; the detector keeps its leading
-`none -- ...` because the PR1 row reads only the priority part):
+Row `forge/tools/worklist.py` -- append to each key (keep the existing text first). The detector keeps its leading
+`none` (size_ratchet.py::answered still counts it a wish: no new gap), but its clause "no calibration row reads the work
+list" becomes false once PR1 lands: reword it to "none -- no calibration row reads the seal, schema or merge", then the
+existing rest, then the appended clause below.
 - protects: `; every live queue-kind card carries a priority (W-574MQX): add, set, owner-set and repeat refuse to create one without, check is red on one that exists (priority_gap, the one judge)`
-- origin: `; W-574MQX, W-575MQX, W-576MQX, W-577MQX (19.12.2026: 190 live queue cards given P1 44, P2 80, P3 66; commit 2e80440), spec forge/specs/20261219-priority-required.md`
+- origin: `; W-574MQX, W-575MQX, W-576MQX, W-577MQX, W-579MQX (19.12.2026: 169 given in commit 2e80440; 190 live queue cards carry P1 44, P2 80, P3 66), spec forge/specs/20261219-priority-required.md`
 - cost: `; the priority rule: about 35 lines and one test table (estimate); per use, one --priority argument on add and a priority before a reopen`
 - pays: `; the agent that adds or reopens a card judges its importance (P1-P3) at that moment`
 - detector: `; the priority rule: calibration row PR1 (forge/calibration.md), the owner's moves of agents' priorities`
 - skip: `; the priority rule sits in add_checks, set_checks, owner_checks, cmd_repeat and cmd_check: every write road and the worklist job`
 
-Row `ci:worklist` -- protects: append `; and that no live queue-kind card is without a priority (W-574MQX)`.
+Row `ci:worklist` -- protects: append `; and that no live queue-kind card is without a priority (W-574MQX)`; detector:
+the same reword ("none -- no calibration row reads the seal, schema or merge; ...") and the appended clause
+`; the priority rule: calibration row PR1 (forge/calibration.md)`.
+
+Row `forge/worklist.yaml` (the same class, added by the Lead after r1: its detector carries the same clause) -- detector:
+the same reword and the same appended clause; no other key changes.
 
 ### B4. `README.md` (Russian, forge text) -- the example command gains the flag:
 `python -B forge/tools/worklist.py add --kind bug-forge --topic T --text X --source S --title-ru T --priority P2 --discovered-from L-10`.
 The next line ("Связь указывает происхождение, а не блокировку, приоритет ...") stays: it is about the link, still true.
 
 ### B5. `forge/mods/worklist/hooks/register.tsx` -- drop the `—` button (`key={`${r.id}-none`}`, owner-set `--priority
-none`): the pane lists only live queue cards (`view` -> `visible_records`), where E7 always refuses it (fork Q6).
+none`): the pane lists only live queue cards (`view` -> `visible_records`), where E7 always refuses it (Q6, decided by
+the owner, W-578MQX).
 
 ### B DoD
-1. `python -m pytest forge/tests/test_worklist.py -q` green; T1-T21 written top-down to the line budget, the rest named
+1. `python -m pytest forge/tests/test_worklist.py -q` green; T1-T21 (with T10b, without T16) written top-down to the line budget, the rest named
    in the report as not written.
 2. `python -B forge/tools/worklist.py check --base origin/main` exit 0 on the live store (the premise: 0 live queue cards
    without priority, W-577MQX); its pre-existing `commit not found locally` info lines are not this change's.
@@ -242,10 +259,13 @@ none`): the pane lists only live queue cards (`view` -> `visible_records`), wher
 owns: forge/COORDINATOR.md, .claude/skills/evidence/SKILL.md, .claude/skills/idea-goal/SKILL.md, forge/calibration.md.
 Lands after or with node B (the texts name the tool behaviour of B).
 
-L1. `forge/COORDINATOR.md`, Owner's words and questions, the bullet "Purely technical decisions ..." -- new wording
-(replaces the whole bullet):
+L1. `forge/COORDINATOR.md`, Owner's words and questions, the bullet "Purely technical decisions ..." -- only its second
+sentence changes (+22 bytes, critic t-10354MQX F1; `rules_coordinator` 62177 of 62209 measured by the critic, so no raise):
 
-> - Purely technical decisions are taken and executed without a question, each highlighted in the answer ("decided myself: ...") so that the owner can stop or roll it back. Only what the owner alone knows goes to her as a decision: product and process risks, money, outward communications, business context and team agreements. Priorities are the agents' judgment: every card gets P1, P2 or P3 by importance, never by urgency or a milestone (P1 -- without it the goal is not reached; P2 -- noticeably better, the factory works without it; P3 -- desirable); the owner's own priority wins over an agent's and moves only by her word or her pane; she is asked only when the agent cannot judge, and the card carries the agent's best judgment meanwhile. (tool: `worklist.py` add, set, owner-set, repeat, check) (case: old rule 2074; W-574MQX, W-575MQX, W-576MQX)
+> Only what the owner alone knows goes to her as a decision: product and process risks, money, outward communications, business context and team agreements; agents set priorities (W-574MQX). (case: old rule 2074)
+
+The rest of DoD (5) reaches agents elsewhere: importance, P1-P3 and "cannot judge" in PRIORITY_RULE (B1.1) and L2, L3;
+"hers wins" in agent_fields' refusal.
 
 L2. `.claude/skills/evidence/SKILL.md`, At an unresolved fork, item 1: "A product preference, a priority, a release ..."
 becomes "A product preference, a priority the agent cannot judge by importance (W-576MQX's questions), a release ...".
@@ -254,16 +274,15 @@ Sibling of L1 (same meaning: a priority is the owner's); left as is it contradic
 L3. `.claude/skills/idea-goal/SKILL.md`, rule 14: "(risk, priority, money, outside communication)" becomes "(risk, a
 priority the agent cannot judge, money, outside communication)". Same sibling.
 
-L4. `forge/calibration.md`, a row after K17 (id PR1; Grep `^\| PR1 ` first, 0 hits expected):
-`| PR1 | owner's words W-574MQX, W-575MQX, W-576MQX (19.12.2026); none caught yet | an agent's priority does not match the owner's judgment of importance (the tool demands a priority, not a right one) | weekly reading: the window's history entries with field priority whose note names her word or the pane, on a record whose earlier priority entry was an agent's: the count, the share of the window's agent priorities, and the moves (P3->P1 ...); a share above 1 in 5, or a move across two steps, is a finding against the W-576MQX questions (tool: none yet) |`
+L4. `forge/calibration.md`, a row after K17 (id PR1, W-578MQX; Grep `^\| PR1 ` first, 0 hits expected):
+`| PR1 | owner's words W-574MQX, W-575MQX, W-576MQX, W-579MQX (19.12.2026); none caught yet | an agent's priority does not match the owner's judgment of importance (the tool demands a priority, not a right one) | first catcher: her moves of agents' priorities in the pane or by her word, read by the Lead; weekly reading: the window's history entries with field priority whose note names her word or the pane, on a record whose earlier priority entry was an agent's: the count, the share of the window's agent priorities, and the moves (P3->P1 ...); a share above 1 in 5, or a move across two steps, is a finding against the W-576MQX questions; when she moved none: the share of the window's agent priorities holding one value, above 4 in 5 a finding (tool: none yet) |`
+The note under the table ("K15, K16 and K17 are new rows ...") becomes "K15, K16, K17 and PR1 are new rows ..." with
+`W-578MQX` beside `W-573WAS`.
 
 L DoD: `python -B forge/tools/rule_cuts.py --base origin/main` green, or the commit carries the line it names (expected:
-`rule-reworded: "priorities, money" -- "Priorities are the agents' judgment"` for L1, and the same form for L2, L3);
-`python -B forge/tools/size_ratchet.py --base origin/main` within `rules_coordinator` (ceiling 62209 bytes over
-COORDINATOR.md + BOOT.md; L1 adds about 430 bytes: estimate, not verified -- `wc -c forge/COORDINATOR.md forge/BOOT.md`);
-over the ceiling, the raise waits for the owner (COORDINATOR Owner's words and questions) and L1 is shortened by moving
-the P1-P3 parenthesis to a pointer `(W-576MQX)`; `python -B forge/tools/words.py check` green (the W- ids cited are scope
-forge, in forge paths).
+`rule-reworded: "priorities, money" -- "agents set priorities"` for L1, and the same form for L2, L3);
+`python -B forge/tools/size_ratchet.py --base origin/main` green within `rules_coordinator` (ceiling 62209; L1 +22 bytes);
+`python -B forge/tools/words.py check` green (the W- ids cited are scope forge, in forge paths).
 
 ## 5. Mechanism answers and siblings
 
@@ -279,9 +298,8 @@ Store-writing siblings of worklist.py:
   priority; it only reads forge/worklist.yaml (citations, words.py `WORKLIST`).
 - `forge/tools/journal.py`: class n/a -- it writes journal events, none of which is a card or carries a priority.
 
-Similar (reported, not widened): `title_ru` is required at add (`add_checks`) but only an info count in check ("open
-records without title_ru: N"); the same presence pair as priority, judged the other way. A Lead's call whether to make it
-red; not in this spec's scope (no owner word for it).
+Similar (reported, not widened): `title_ru` is required at add but only an info count in check; making it red is the
+Lead's call (no owner word for it).
 
 ## 6. Readers
 
@@ -296,7 +314,7 @@ forge/tools/worklist.py:
   forge/tools/worklist.py, 9 hits).
 - forge/baselines/suppress.json, forge/baselines/vulture.json -- unchanged: B adds no `noqa` and no unused name.
 - forge/board/board.js -- unchanged: its select keeps "Не задан" (the pane lists closed cards too, where `none` is legal);
-  on a live card the refusal text shows (E17; fork Q6).
+  on a live card the refusal text shows (E17; Q6, W-578MQX).
 - forge/board/serve.py -- unchanged: `owner_set` passes a refusal through; its legal list keeps `none`.
 - forge/board/check_coverage.py (reads `is_queued`; not on the Lead's list, found by Grep `is_queued\(`) -- unchanged.
 - forge/carriers.json, forge/ci-jobs.json -- unchanged: the `worklist` job runs the same command, now stricter.
@@ -309,6 +327,9 @@ forge/tools/worklist.py:
   `refuse (worklist.py)`; the new refusals count there as intended.
 - forge/worklist-rows.yaml -- unchanged: its `queue` key is the rule's capability key.
 - README.md (not on the Lead's list: a root text outside READER_ROOTS) -- changes in node B (B4).
+- forge/mods/.claude-plugin/marketplace.json -- unchanged: "the owner's priority and release controls" stays true
+  without `—`. forge/mods/worklist/types/index.d.ts -- unchanged (types of the view). forge/board/answers.py::print_view
+  -- unchanged (prints the view's priority or `-`). (Added by critic t-10354MQX, F10.)
 
 forge/tests/test_worklist.py: no reader outside itself.
 
@@ -321,7 +342,7 @@ forge/tests/test_seeded.py -- unchanged (no test pins the bullet: Grep `prioriti
 logs: 1 live hit, COORDINATOR.md itself; the others are specs, reviews and measure/seeded keys, records).
 
 forge/mechanisms.json: .claude/agents/builder.md, factory/RULES.md, forge/tests/test_budgets.py,
-forge/tools/size_ratchet.py -- unchanged (two rows' text grows; ids and keys unchanged).
+forge/tools/size_ratchet.py -- unchanged (three rows' text grows; ids and keys unchanged).
 
 Blind spots of the readers search (critic.md, Review form and plan gate):
 - Grep over READER_ROOTS less RECORDS (glob excluding forge/specs, owner-words.yaml, worklist.yaml, logs, archive), pattern
@@ -335,44 +356,45 @@ Blind spots of the readers search (critic.md, Review form and plan gate):
 - short stem: `priority` common; the stem `priorit` over .claude, AGENTS.md, CLAUDE.md, BOOT.md, PRINCIPLES.md,
   FACTORY.md, factory/RULES.md found the two skill siblings (L2, L3) and BOOT.md's `state:` pointer (unchanged).
 - prose out of scope: forge/specs and reviews cite the old COORDINATOR wording (records, unchanged).
-- stale base: base 2e80440 is origin/main: estimate, not verified (no shell; `git rev-parse --short origin/main`).
+- stale base: `base is origin/main: yes` -- 2e80440 is an ancestor of origin/main 611c852e and `git diff --stat
+  2e80440..611c852e` touches one journal file (critic t-10354MQX, measured).
 
-## 7. Forks (questions, each with the recommendation the spec runs on)
+## 7. Forks (all closed: Q1, Q5, Q6 by the owner, W-578MQX "Ок, по всем пунктам"; Q2-Q4, Q7, Q8 decided by the Lead as recommended)
 
-- Q1 (E7) `owner-set --priority none` on a live queue card. (a) refuse with the rule line -- recommended: her own words
-  say every card has one (W-574MQX, "он должен быть у всех"); precedence is untouched, only an empty value is not taken;
+- Q1 (E7) `owner-set --priority none` on a live queue card. DECIDED (a), owner W-578MQX. (a) refuse with the rule line:
+  her own words say every card has one (W-574MQX; W-579MQX "Но он должен быть у всех"); precedence is untouched;
   (b) accept, check goes red and blocks every push until an agent sets one over her source (it cannot: agent_fields
   refuses) -- a deadlock only she can break; (c) read `none` as "hand back to the agents" (drop her source, keep the
   value) -- a new meaning of owner-set, a non-goal. Node B.
-- Q2 (E6) `set --priority none` by an agent on a live queue card. (a) refuse -- recommended (the agent's own road to the
-  violation); (b) accept and leave it to check -- the red lands on the next pusher, not the agent. Node B.
-- Q3 (E10) `repeat` on a closed card without a priority. (a) refuse with the door `set L-n --priority ..., then the
-  repeat` -- recommended: no new flag, repeat keeps needing no session; (b) give `repeat` its own `--priority` (one call,
-  but repeat then needs a session for an owned field, a new interface); (c) reopen and leave it to check. Node B.
-- Q4 (E9) `set --state <live>` on a closed card without a priority. (a) refuse unless `--priority` rides in the same
-  call -- recommended; (b) accept and leave it to check. Node B.
-- Q5 detector. (a) calibration row PR1 (node L, L4) reading her moves of agents' priorities -- recommended: the failure
-  that matters is a wrong value, which no code check sees; (b) `none -- ...` in the detector key (a wish by COORDINATOR,
-  Cost of a mechanism). Node L.
-- Q6 the panes' `none` control. (a) drop register.tsx's `—` button (live cards only: always refused) and keep board.js's
-  select (it serves closed cards too) -- recommended; (b) leave both and let the refusal show; (c) also filter board.js's
-  option for live cards (a UI branch with no test surface). Node B (B5).
-- Q7 E11, a closed card whose priority SHE removed. (a) the door names her road (the Lead asks her) -- recommended:
-  precedence unchanged; (b) let an agent's reopen override her `none` -- changes precedence, a non-goal. How many closed
-  records carry `owner_source.priority` with no value: estimate, not verified -- the Lead runs
-  `python -B -c "import json;d=json.load(open('forge/worklist.yaml',encoding='utf-8'));print(sum(1 for r in d['records'] if r.get('owner_source',{}).get('priority') and 'priority' not in r))"`.
-- Q8 node L's two skill lines (L2, L3). (a) reword in the same landing -- recommended (Fix the class: same meaning as
-  the COORDINATOR line); (b) leave them -- the skills would send priority questions to her that L1 gives to agents.
+- Q2 (E6) `set --priority none` by an agent on a live queue card. DECIDED (a), the Lead. (a) refuse (the agent's own
+  road to the violation); (b) accept and leave it to check -- the red lands on the next pusher, not the agent. Node B.
+- Q3 (E10) `repeat` on a closed card without a priority. DECIDED (a), the Lead. (a) refuse with the door `set L-n
+  --priority ..., then the repeat`: no new flag, repeat keeps needing no session; (b) give `repeat` its own `--priority`
+  (one call, but repeat then needs a session for an owned field, a new interface); (c) reopen, leave it to check. Node B.
+- Q4 (E9) `set --state <live>` on a closed card without a priority. DECIDED (a), the Lead. (a) refuse unless
+  `--priority` rides in the same call; (b) accept and leave it to check. Node B.
+- Q5 detector. DECIDED (a), owner W-578MQX. (a) calibration row PR1 (node L, L4) reading her moves of agents'
+  priorities: the failure that matters is a wrong value, which no code check sees; (b) `none -- ...` in the detector key
+  (a wish by COORDINATOR, Cost of a mechanism). Node L.
+- Q6 the panes' `none` control. DECIDED (a), owner W-578MQX. (a) drop register.tsx's `—` button (live cards only:
+  always refused) and keep board.js's select (it serves closed cards too); (b) leave both and let the refusal show;
+  (c) also filter board.js's option for live cards (a UI branch with no test surface). Node B (B5).
+- Q7 E11, a closed card whose priority SHE removed. DECIDED (a), the Lead. (a) the door names her road (the Lead asks
+  her): precedence unchanged; (b) let an agent's reopen override her `none` -- changes precedence, a non-goal. Measured
+  by the Lead and the critic: 0 closed records carry `owner_source.priority` with no value; E11 stays, since E7 lets her
+  set `none` on a closed card and a later reopen meets it.
+- Q8 node L's two skill lines (L2, L3). DECIDED (a), the Lead. (a) reword in the same landing (Fix the class: same
+  meaning as the COORDINATOR line); (b) leave them -- the skills would send priority questions to her that L1 gives to
+  agents.
 
 ## 8. Small choices closed by the designer
 
-- The rule line is one constant with a door slot; the door differs per road (flag, set, set-then-repeat, her road).
-- `add --priority none` on a `queue: false` kind keeps today's behaviour (an agent source with no value; harmless, out of
-  the rule).
-- `set` with an illegal `--state` computes no gap (the state's own problem is enough).
-- The check line repeats the id (`L-n: ... set L-n ...`) so the door is copyable.
-- The owner-set refusal keeps the tail "cannot judge: ... the Lead" (one text for all roads; she may ignore it).
-- Box default priority is P2 (the middle value: no test reads a default as "important").
+- One rule constant with a door slot per road (flag, set, set-then-repeat, her road).
+- `add --priority none` on a `queue: false` kind keeps today's behaviour (out of the rule).
+- `set` with an illegal `--state` computes no gap (its own problem suffices).
+- The check line repeats the id so the door is copyable.
+- The owner-set refusal keeps the "cannot judge" tail (one text for all roads).
+- Box default P2 (the middle value).
 
 ## 9. Facts and trail
 
@@ -391,7 +413,9 @@ Facts added by this draft (read from carriers with Read/Grep; no shell):
 - README.md:38 holds a runnable `add` example without `--priority` -> B4.
 - Skill siblings: evidence SKILL "a priority ... is the owner's", idea-goal SKILL "(risk, priority, money, ...)" -> L2, L3.
 - `test_record_problems_arms` row `({}, [])` with GOOD = live task, no priority -> pins I5 with no new line.
-- budgets.json `rules_coordinator` ceiling 62209 over COORDINATOR.md + BOOT.md; current size: estimate, not verified.
+- budgets.json `rules_coordinator` ceiling 62209 over COORDINATOR.md + BOOT.md; 56155 + 6022 = 62177 measured by critic
+  t-10354MQX (`wc -c`), so L1 is the +22-byte wording (F1).
+- r1 facts from the Lead: W-578MQX, W-579MQX recorded; Q7 count 0; origin/main 611c852e with 2e80440 its ancestor.
 
 Trail (read): worklist.py (docstring, constants, refuse_all, attempt, read_store, sealed_store, writable, is_queued,
 queue_rank, change_field, field_value, agent_fields, add_checks, owner_field_problems, cmd_add, cmd_repeat, state rules,
@@ -403,4 +427,19 @@ mechanisms.json (rows mechanisms, ci:worklist, worklist.py, worklist-rows, workl
 (items, gaps, owed); serve.py (snapshot, owner_set, change); board.js (priorities, select); register.tsx (ownerSet,
 buttons); session_start.py (work list line); TESTING.md; evidence SKILL.md; idea-goal SKILL.md; README.md; calibration.md
 (row ids); budgets.json (rules_coordinator); words.py (refusal_text, CLOSED); rule_cuts.py (docstring); dispatch.py
-(READER_ROOTS, RECORDS); critic.md (readers lines).
+(READER_ROOTS, RECORDS); critic.md (readers lines). r1: the plan review t-10354MQX whole; test_worklist.py `put`,
+`rec_add`; calibration.md's note under the table.
+
+## 10. Review fixes (r1: critic t-10354MQX, `Fn -> change -> section`)
+
+- F1 -> L1 = the critic's +22-byte sentence; fallback and estimate gone; no raise -> 4 (L1, L DoD), 9.
+- F2 -> `rec_add` gains `--priority P2`; default detected by `"add" in args[:3]` -> 3 (B2 fixture).
+- F3 -> row T10b: held-dead, check, exit 1 (state beyond `open`; E16) -> 3 (B2 table, map).
+- F4 -> T16 cut (the discovery row holds E5); T12 "cut first" -> 3 (B2 table, map).
+- F5 -> no box default for a `"queue": false` kind, read from the rows file -> 3 (B2 fixture).
+- F6 -> detectors reworded (seal, schema or merge) in both rows, PR1 clause in both; origin 169 vs 190 -> 3 (B3).
+- F7 -> PR1 first catcher, one-value reading; table note names PR1, W-578MQX -> 4 (L4).
+- F8 -> W-579MQX cited; premise W-577MQX + serve.py::snapshot; Q1, Q5, Q6 owner W-578MQX, the rest the Lead -> 0, 1, 3
+  (B5), 7.
+- F9 -> set doors from PRIORITY_FLAG; shared predicate optional -> 3 (B1.7, B1.8).
+- F10 -> base yes (611c852e); three unchanged readers added -> header, 6.
