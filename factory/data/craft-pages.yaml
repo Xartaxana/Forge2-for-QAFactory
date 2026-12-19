@@ -132,6 +132,10 @@
     {
       "id": "reproduce-report",
       "text": "reproduce a report from outside or re-check stale open bugs"
+    },
+    {
+      "id": "learn-project",
+      "text": "get to know how the project builds, tests and delivers, once, before its first request"
     }
   ],
   "pages": [
@@ -560,6 +564,24 @@
         "a report from outside that did not reproduce names the conditions tried, the build and what stayed untried; a stale bug gone on a build is a proposal to close, never a confirmed fix"
       ],
       "seeded_set": null
+    },
+    {
+      "id": "onboarding",
+      "file": "factory/craft/onboarding.md",
+      "read_when": [
+        "learn-project"
+      ],
+      "title": "Onboarding: get to know the project once",
+      "statements": [
+        "refs:A36"
+      ],
+      "critic_criteria": [
+        "each topic has an outcome, and a covered topic names its rows instead of asking again",
+        "each fact is general and lasting, with a source that is a place or her answer, and a scope",
+        "nothing was asked that the project shows; questions went in one turn, within the limit",
+        "no value of an access secret is written, only its variable name"
+      ],
+      "seeded_set": null
     }
   ],
   "not_carried": [
@@ -582,10 +604,6 @@
     {
       "id": "slices:A19",
       "reason": "retro, F3 (a)"
-    },
-    {
-      "id": "refs:A36",
-      "reason": "onboarding: card C4-12"
     },
     {
       "id": "refs:A37",

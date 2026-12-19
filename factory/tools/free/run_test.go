@@ -26,8 +26,16 @@ import (
 	"factory/tools/testpkg"
 )
 
+// onboarded is the one marker call of this package's worlds (N3 item 11): `free start` refuses a store the factory has not got to
+// know, so every world that starts a request calls it first.
+func onboarded(t *testing.T, s local.Store) {
+	t.Helper()
+	testpkg.Must(t, knowledge.MarkOnboarded(s, "r-onboarding"))
+}
+
 func begin(t *testing.T, s local.Store, args ...string) (rec Record, out string) {
 	t.Helper()
+	onboarded(t, s)
 	file := filepath.Join(t.TempDir(), "request.txt")
 	if err := os.WriteFile(file, []byte("check the login page"), 0o600); err != nil {
 		t.Fatal(err)
@@ -298,6 +306,7 @@ func TestDeadEndsAndEntry(t *testing.T) {
 func TestStartRefusalsLedAndStubSteps(t *testing.T) {
 	t.Setenv("FACTORY_HOST_PROFILE", subagentProfile(t)) // N4c: a store with no confirmed launch leads by `led` on the shipped profile (subagents yes)
 	s := fixture(t, "")
+	onboarded(t, s)
 	for name, text := range map[string]string{"empty": " \n", "over 1 MiB": strings.Repeat("x", maxRecord+1)} {
 		file := filepath.Join(t.TempDir(), "r.txt")
 		testpkg.Must(t, os.WriteFile(file, []byte(text), 0o600))
@@ -458,7 +467,7 @@ func TestLeftoversAreDebtsAndDroppedRows(t *testing.T) {
 		}
 	}
 	// F2: the attempt counts the launches of the same stage and group, so the return is the second, not the n-th of the request
-	if i < 0 || rs[i]["stage"] != "free_execute" || !strings.HasPrefix(str(rs[i]["line"]), shipped(t)[1].Label+": ") || !slices.Equal(exec, []any{"free_execute/0/1", "free_execute/0/2"}) || kindOf(rs[len(rs)-1]) != "done" {
+	if i < 0 || rs[i]["stage"] != "free_execute" || !strings.HasPrefix(str(rs[i]["line"]), stageOf(t, "free_execute").Label+": ") || !slices.Equal(exec, []any{"free_execute/0/1", "free_execute/0/2"}) || kindOf(rs[len(rs)-1]) != "done" {
 		t.Errorf("debt: %v, executor launches %d", kinds(rs), exec)
 	}
 	for _, c := range []struct {
@@ -1324,5 +1333,34 @@ func TestTakeoverKeepsTheDeadRunnersRetry(t *testing.T) {
 	}
 	if rs := testpkg.Ok(readRows(s, rec))(t); count(rs, "dead") != 0 || count(rs, "stage_start") != 1 {
 		t.Errorf("a takeover lost the without: %v", kinds(rs))
+	}
+}
+
+// Expected from: spec N3 item 3 (the route check at T1, the onboarding's routes read from the table's `onboarding` row): the
+// onboarding request refuses a plan on route work, an ordinary request refuses route onboard.
+func TestOnboardRouteCheck(t *testing.T) {
+	plan := func(route string) string {
+		return `{"goal":"g","route":"` + route + `","route_why":"w","risks":["r"],"actions":[{"id":"a"}],"targets":[{"name":"t","weight":"main"}]}`
+	}
+	for _, c := range []struct {
+		onboarding  bool
+		route, want string
+	}{
+		{true, "work", "this request is the onboarding: its route is onboard"},
+		{false, "onboard", "route onboard is only the onboarding's"},
+		{true, "onboard", ""},
+		{false, "work", ""},
+	} {
+		s, _ := host(t, "happy")
+		rec, id := setup(t, s, "live")
+		if c.onboarding {
+			testpkg.Must(t, appendRow(s, rec, Row{"kind": "start", "mode": "live", "onboard": true}, ""))
+		}
+		testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "plan.json"), []byte(plan(c.route)), 0o600))
+		r := testpkg.Ok(newRunner(s, rec, id))(t)
+		form, _, err := r.problems(stageOf(t, "free_plan"), 0)
+		if got := strings.Join(form, "\n"); err != nil || c.want == "" && strings.Contains(got, "onboarding") || !strings.Contains(got, c.want) {
+			t.Errorf("onboarding %v route %s: %v %v", c.onboarding, c.route, form, err)
+		}
 	}
 }

@@ -316,7 +316,7 @@ func TestGateRules(t *testing.T) {
 				"class": "presence", "debt": "d", "door": "d", "protects": "p", "origin": "o", "on_unknown": "ask"})
 		}
 	}
-	if rules, err := edit(t, func(r rows) rows { return r }); err != nil || len(rules) != 7 || !rules[0].Implied || rules[2].Implied {
+	if rules, err := edit(t, func(r rows) rows { return r }); err != nil || len(rules) != 8 || rules[7].Predicate != OnboardForm || !rules[0].Implied || rules[2].Implied {
 		t.Fatal("shipped table refused or implied wrong", rules, err)
 	}
 	renamed := func(r rows) rows { r[0]["id"], r[1]["id"] = "L1", "L7"; return r }

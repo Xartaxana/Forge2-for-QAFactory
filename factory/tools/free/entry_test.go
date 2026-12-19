@@ -22,6 +22,7 @@ func try(t *testing.T, s local.Store, text string) (string, error) {
 	t.Helper()
 	file := filepath.Join(t.TempDir(), "r.md")
 	testpkg.Must(t, os.WriteFile(file, []byte(text), 0o600))
+	onboarded(t, s)
 	return say(t, s, "start", "--request-file", file, "--ticket", "QA-1")
 }
 

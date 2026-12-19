@@ -32,7 +32,7 @@ type Gate func(root, record string, n int, index []string, table []rows.FreeStag
 // Gates is keyed by the exit predicate (E10), never by a stage id.
 var Gates = map[string]Gate{
 	pagescheck.PlanForm: gatePlan, pagescheck.WorkForm: gateWork,
-	pagescheck.CheckForm: gateCheck, pagescheck.SaveForm: gateSave,
+	pagescheck.CheckForm: gateCheck, pagescheck.SaveForm: gateSave, pagescheck.OnboardForm: gateOnboard,
 }
 
 // Plan is the one parsed form of plan.json (NB's slots and the runner read it

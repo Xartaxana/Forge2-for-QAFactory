@@ -96,12 +96,13 @@ func CheckSlots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n i
 // fill is one brief in the making: the per-role fillers write into out.
 type fill struct {
 	*maker
-	s       local.Store
-	rec     Record
-	id      string
-	plan    *Plan
-	out     map[string]string
-	indexed bool
+	s         local.Store
+	rec       Record
+	id        string
+	plan      *Plan
+	out       map[string]string
+	indexed   bool
+	stagePage string // the stage row's own page, handed whole (N3)
 }
 
 func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (map[string]string, error) {
@@ -121,8 +122,8 @@ func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (
 	if err != nil || !found {
 		return nil, fmt.Errorf("brief: request.md of %s: %v", rec.Rel, cmpErr(err, "is missing"))
 	}
-	f := &fill{maker: &maker{items: items}, s: s, rec: rec, id: stage.ID, plan: plan}
-	know, indexed, err := f.knowledge(r)
+	f := &fill{maker: &maker{items: items}, s: s, rec: rec, id: stage.ID, plan: plan, stagePage: stage.Page}
+	know, indexed, err := f.knowledge(r, stage.Onboarding)
 	if err != nil {
 		return nil, err
 	}
@@ -195,7 +196,11 @@ func (f *fill) planner(table []rows.FreeStage) error {
 
 func (f *fill) executor() error {
 	var parts []string // the pages whole, each under its heading
-	for _, pg := range f.plan.ExecutorPages {
+	named := slices.Clone(f.plan.ExecutorPages)
+	if f.stagePage != "" && !slices.Contains(named, f.stagePage) {
+		named = append(named, f.stagePage)
+	}
+	for _, pg := range named {
 		t, err := f.page(pg)
 		if err != nil {
 			return err
@@ -337,17 +342,20 @@ func Unavailable(reason string) string { return "project knowledge: unavailable 
 // unproven, the untrusted line, then what the stage gets of the store (C NB). A store
 // that cannot be read is printed "unavailable" with its door and the work goes on, as
 // the free entry did (acting is never hindered, F8).
-func (f *fill) knowledge(r role) (text string, indexed bool, err error) {
-	row, err := freeRow(f.items)
+func (f *fill) knowledge(r role, onboarding bool) (text string, indexed bool, err error) {
+	prefix, err := f.knowledgePrefix()
 	if err != nil {
 		return "", false, err
 	}
-	prefix := row.Lines[rows.FreeLineUntrusted] + "\n"
-	if !proven(f.s) {
-		prefix = row.HostUnproven + "\n" + prefix
-	}
 	unavailable := func(err error) (string, bool, error) {
 		return prefix + Unavailable(f.s.RedactText(err.Error())), false, nil
+	}
+	if onboarding { // a repeat onboarding sees every row of every scope, so it asks nothing known (F4)
+		ctx, _, err := knowledge.ContextWithIDs(f.s)
+		if err != nil {
+			return unavailable(err)
+		}
+		return prefix + ctx, false, nil
 	}
 	idx, err := knowledge.Index(f.s)
 	if err != nil {
@@ -390,6 +398,20 @@ func (f *fill) knowledge(r role) (text string, indexed bool, err error) {
 		body += "\n\n" + index
 	}
 	return prefix + body, true, nil
+}
+
+// knowledgePrefix is the slot's first lines: the host_unproven line while the host is unproven, then the untrusted line; a
+// helper so knowledge stays under the function bound (N3 review F2).
+func (f *fill) knowledgePrefix() (string, error) {
+	row, err := freeRow(f.items)
+	if err != nil {
+		return "", err
+	}
+	prefix := row.Lines[rows.FreeLineUntrusted] + "\n"
+	if !proven(f.s) {
+		prefix = row.HostUnproven + "\n" + prefix
+	}
+	return prefix, nil
 }
 
 // copyState says whether the record holds a copy of the store's rows the agent can open, and

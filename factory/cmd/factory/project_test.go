@@ -17,6 +17,7 @@ import (
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/install"
 	"factory/tools/knowledge"
+	"factory/tools/local"
 	"factory/tools/rows"
 	"factory/tools/testpkg"
 )
@@ -287,6 +288,14 @@ func hostUnproven(t *testing.T) string {
 	return free.HostUnproven
 }
 
+// onboarded is this package's one marker call (N3 item 11): `free start` refuses a project the factory has not got to know, so a
+// test that starts a request through the binary calls it first. It writes the marker into the project's own store.
+func onboarded(t *testing.T) {
+	t.Helper()
+	root := testpkg.Ok(os.Getwd())(t) // the installed project, where `fixture` changed to
+	testpkg.Must(t, knowledge.MarkOnboarded(local.Store{Project: root, Work: filepath.Join(root, ".light-factory")}, "r-onboarding"))
+}
+
 // freeStart runs `free start` over a request file and returns what it printed (NE: the one entry of a free request).
 func freeStart(t *testing.T, root string, want int, extra ...string) string {
 	t.Helper()
@@ -305,7 +314,8 @@ func TestPrefixFallsBackWhenKnowledgeFails(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := freeStart(t, root, 0)
-	if !strings.Contains(got, "LOCAL-1 (assigned)") || !strings.Contains(got, "project knowledge: unavailable") {
+	// F15: prepare says it once; the start's own marker read says nothing more
+	if !strings.Contains(got, "LOCAL-1 (assigned)") || strings.Count(got, "project knowledge: unavailable") != 1 {
 		t.Fatalf("no fallback: %s", got)
 	}
 }
@@ -314,6 +324,7 @@ func TestPrefixFallsBackWhenKnowledgeFails(t *testing.T) {
 // ticket kept on reread; a wrong digest or a launch field refuses.
 func TestInstalledRequest(t *testing.T) {
 	root, digest := fixture(t)
+	onboarded(t)
 	first := freeStart(t, root, 0)
 	id := regexp.MustCompile("request (r-[a-f0-9]{8}) started").FindStringSubmatch(first)
 	if len(id) != 2 || !strings.Contains(first, "LOCAL-1 (assigned)") || !strings.Contains(first, hostUnproven(t)) {
@@ -398,6 +409,7 @@ func TestGrantReadersOverShippedTables(t *testing.T) {
 // build with no wiring would refuse both).
 func TestHerAnswerReadsThroughTheBinary(t *testing.T) {
 	root, _ := fixture(t)
+	onboarded(t)
 	id := regexp.MustCompile("request (r-[a-f0-9]{8}) started").FindStringSubmatch(freeStart(t, root, 0))
 	if len(id) != 2 {
 		t.Fatal("no request id")

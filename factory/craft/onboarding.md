@@ -1,0 +1,53 @@
+# Onboarding: getting to know a project once
+
+## Outcome
+You learn how this project builds, tests and delivers, from the project itself, before its first request, and leave each topic with its outcome and each lasting fact as a row with its source and where it holds. Later requests then ask almost nothing. You run nothing, change nothing and send nothing: you read. A topic the project cannot show is asked once, with the answers you foresee; a topic that does not exist in this project says so with why.
+
+## Craft
+- Read the rows in your brief first. A topic they cover is `done` and names those rows; ask nothing already known. A second onboarding is the same pass over what changed.
+- Find each topic in the project before you ask: the README, the rules documents (contributing guide, the project's own agent instructions), the manifests, the CI files, the tests and their folders. Ask only where the project cannot show it.
+- Topics, in this order:
+  - `about`: the product, its business goal, its primary users and their roles.
+  - `build`: the parts and repositories, the app and its tests together or apart, the branch; the stack, entry points, data and migrations; the external services the code calls; tests inside the app's folders; tools the tests cannot run without.
+  - `autotest_rules`: the rules document, else the patterns of the framework and the written tests (structure, naming, fixtures, assertions; one to three sample files as sources); whether the tests have their own base and manifest; the machine-readable run report: what builds it and where it lands.
+  - `test_data`: how test data is made (seeds, factories, fixtures); where accounts and data sets come from; real data and its masking rule; who cleans up after tests; shared records a test may touch.
+  - `test_cases`: where and how they are kept, the id form, the test-management system.
+  - `commands`: one test, a suite, CI; install; linter and formatter. Keys `commands.<name>`.
+  - `stands`: name, address, bring-up, whether it is safe to break, the preparation actions allowed; the sign-in scheme and the account variable names by role; the UI address and the API path the front end calls; the version or build on the stand. Keys `stand.name`, `stand.variants.<v>.*`.
+  - `surfaces`: what a person sees and how to check it: web UI and its sign-in path, API, mobile app (platform, driver, app id).
+  - `sources`: the requirement sources, the tracker and how to read it, the ticket key form.
+  - `delivery`: where code lives and how a merge request is delivered; where bugs go, where cases and results go, whether the factory may write there; where the factory keeps its records; whether it may edit the project's strategy documents.
+  - `team_rules`: the declared rules (README, contributing guide, the project's own agent instructions), git conventions, other rules.
+  - `areas`: the product's parts and risk areas, a risk-ranking document if there is one.
+- A project with no tests, no rules document or one part: that topic is `not_applicable` with why. A source you could not open is `unavailable` with what you tried. Never collect a definition of done or the old factory's mechanism facts (parallel windows, manual walkers, launch probe).
+- Access facts are kept by variable NAME only, never by a value.
+- Asking goes through `factory free ask`, all questions in one turn, at most 10. Always ask: "Are there other rules or policies the factory must keep?" A permission or another setting only she can give is a plain question with the answers you foresee offered in it. Two or more parts found: one question on the split, offering the split you found and one area. Never ask for the documentation language or for non-functional kinds of checks. What you cannot ask within 10 is `not_applicable` with why first need.
+- Recording: a found fact, or a found key (`stand.name`, `stand.variants.<v>.<field>`, `commands.<name>`, `areas`, or a key a row of your brief carries; anything else, a permission included, is a fact row), is a row in `knowledge` with source `found:<place>`. A lasting fact from her answer has source `answer:<task>/<n>` and is written in a sentence of your own, not her words. What her answer means for one of those keys is a key row `{key, value, source: answer:<task>/<n>, scope}` in the same list. The `areas` value is the area names separated by commas, or `none` for one area. A permission kept this way informs later stages; it never passes a ban: a ban opens only by her option at the ban.
+- scope is `project`, `stand:<name>` or `area:<name>`: a fact about one stand is scoped to it, with the stand's key row written in the same file.
+
+## How checked
+Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
+
+- Is each fact general and lasting, with a source that is a place or her answer, and a scope?
+- Does every topic have its outcome, and does a covered topic name its rows instead of a question?
+- Did you ask only what the project cannot show, in one turn and within the limit, and write no value of a secret, only its variable name?
+
+A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
+
+Where your work has a critic, it also reads your work against these:
+
+- an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
+- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- answer each How checked criterion, weighed or rejected, in the critic's note
+- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- a file that will not open is never guessed and never approved
+- quote, do not paraphrase: a return that cannot quote the line has not located the defect
+- each topic has an outcome, and a covered topic names its rows instead of asking again
+- each fact is general and lasting, with a source that is a place or her answer, and a scope
+- nothing was asked that the project shows; questions went in one turn, within the limit
+- no value of an access secret is written, only its variable name
+
+## Examples
+A stand topic (a made-up gym-class booking app):
+- Weak: "stands: there is a test stand." Nothing says where, how it is brought up or what may be done on it.
+- Good: row `{key: stand.name, value: local, source: found:README.md, scope: project}`, then `{text: "the local stand is brought up with docker compose up and may be reset freely", source: found:README.md, scope: stand:local}`; whether the shared stand may be reset is asked, and her answer becomes a row citing `answer:<task>/1`.
