@@ -195,7 +195,7 @@ func TestCommandsAndPolicy(t *testing.T) {
 			t.Errorf("secret_patterns from %s: %v", source, err)
 		}
 	}
-	for _, data := range []string{`{"version":1,"events":[{"seq":1,"key":"secret_patterns"}]}`,`{"version":1,"events":[{"seq":1,"key":"work_root"}]}`, `{"version":1,"events":[{"seq":2}]}`, `{"version":1,"events":[{"seq":1,"kind":"unknown"}]}`} {
+	for _, data := range []string{`{"version":1,"events":[{"seq":1,"key":"secret_patterns"}]}`, `{"version":1,"events":[{"seq":1,"key":"work_root"}]}`, `{"version":1,"events":[{"seq":2}]}`, `{"version":1,"events":[{"seq":1,"kind":"unknown"}]}`} {
 		if err = os.WriteFile(filepath.Join(s.Work, file), []byte(data), 0600); err != nil {
 			t.Fatal(err)
 		}
