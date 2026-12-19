@@ -36,10 +36,106 @@ func (s Store) Check(value string) error {
 	if !utf8.ValidString(value) || strings.ContainsRune(value, 0) {
 		return errors.New("expected UTF-8 text without NUL")
 	}
-	if s.RedactText(value) != value {
-		return errors.New("secret detected: mask the value before recording it")
+	// The table runs on the raw text AND on the model view: a key split by U+200E is one key to the model, yet dropping
+	// that character can also remove a match the raw text had (`\bbearer` after it), so neither form alone is enough
+	// (review t-10622LOQ, finding 1). The third form also drops the zero-width splitters, for this judgment only (N1d).
+	// An innocent U+200E is in no match on any form, so it is not refused. A form equal to the one before it is not judged
+	// again: plain text costs one table run, as before the three forms (re-review t-10632LOQ R2, 2.5x on 1 MiB).
+	v := ModelView(value)
+	for i, form := range [...]string{value, v, joined(v)} {
+		if i == 1 && form == value || i == 2 && form == v {
+			continue
+		}
+		if s.RedactText(form) != form {
+			return errors.New("secret detected: mask the value before recording it")
+		}
 	}
 	return nil
+}
+
+// RedactJoined is the table on shown text with its zero-width characters dropped, each hit mapped back to the shown text, so
+// a key split by U+200B is redacted and an innocent U+200B outside every hit stays shown (Thai text unchanged; N1e). The hits
+// are the one changed run between the common head and tail of the joined text and its redaction (the table is a function, its
+// spans are not given): a zero-width character between two hits goes with them. The doors that print stored text call it
+// after their own redaction: the knowledge view and the install report.
+func (s Store) RedactJoined(shown string) string {
+	j := joined(shown)
+	if s.Redact == nil || j == shown {
+		return shown
+	}
+	out := s.Redact(j)
+	if out == j {
+		return shown
+	}
+	head, tail := 0, 0
+	for head < len(j) && head < len(out) && j[head] == out[head] {
+		head++
+	}
+	for tail < len(j)-head && tail < len(out)-head && j[len(j)-1-tail] == out[len(out)-1-tail] {
+		tail++
+	}
+	from, to := shownAt(shown, head, len(j)-tail)
+	return shown[:from] + out[head:len(out)-tail] + shown[to:]
+}
+
+// shownAt maps the joined run [from, to) back to shown: from lands after the zero-width characters before its first byte, to
+// right after its last byte, so the zero-width characters around the run stay shown; an empty run is an empty run at from.
+func shownAt(shown string, from, to int) (f, t int) {
+	f, n := len(shown), 0
+	for i := 0; i < len(shown); {
+		r, w := utf8.DecodeRuneInString(shown[i:])
+		if !zeroWidth(r) {
+			if from >= n && from < n+w && f == len(shown) {
+				f = i + from - n
+			}
+			if to > n && to <= n+w {
+				t = i + to - n
+			}
+			n += w
+		}
+		i += w
+	}
+	if to <= from {
+		t = f
+	}
+	return f, t
+}
+
+// joined is text without the characters a model reads through as nothing, every other byte kept as it is (an invalid one too,
+// so shownAt maps it back byte for byte). Check judges this form; shown text keeps them outside a hit (RedactJoined).
+func joined(text string) string {
+	if strings.IndexFunc(text, zeroWidth) < 0 {
+		return text
+	}
+	var b strings.Builder
+	for i := 0; i < len(text); {
+		r, w := utf8.DecodeRuneInString(text[i:])
+		if !zeroWidth(r) {
+			b.WriteString(text[i : i+w])
+		}
+		i += w
+	}
+	return b.String()
+}
+
+// zeroWidth is U+00AD, U+200B, U+2060 or U+FEFF: a splitter of a key to a model, and a word break in Thai and Khmer (U+200B).
+func zeroWidth(r rune) bool { return r == 0xAD || r == 0x200B || r == 0x2060 || r == 0xFEFF }
+
+// lineEnds are the breaks other than "\n" that a reader may take for a line end (CommonMark: a lone CR; U+0085, U+2028,
+// U+2029; UAX #14: VT, FF; common line splitters: U+001C-U+001E).
+var lineEnds = strings.NewReplacer("\r\n", "\n", "\r", "\n", "\v", "\n", "\f", "\n", "\x1c", "\n", "\x1d", "\n", "\x1e", "\n", "\u0085", "\n", "\u2028", "\n", "\u2029", "\n")
+
+// ModelView is the text as a model reads it: line ends made "\n"; the bidi controls (U+200E, U+200F, U+202A-U+202E,
+// U+2066-U+2069) and the tag characters (U+E0000-U+E007F) dropped; U+200C and U+200D stay, a Persian word needs them.
+// The one home: Check here and the knowledge view call it (local cannot import knowledge).
+func ModelView(text string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == 0x200E || r == 0x200F, r >= 0x202A && r <= 0x202E, r >= 0x2066 && r <= 0x2069, r >= 0xE0000 && r <= 0xE007F:
+			return -1
+		}
+		return r
+	}, lineEnds.Replace(text))
 }
 
 // RedactText is Redact, nil-safe: a reason or a project text printed to the role may quote a secret.
