@@ -4,9 +4,12 @@ package secretrows
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -176,8 +179,25 @@ func TestLoad(t *testing.T) {
 		})
 	}
 	// A package whose file cannot be read keeps the read message, not the table one.
-	if _, err := Load(filepath.Join(t.TempDir(), "gone")); err == nil || !strings.Contains(err.Error(), "cannot read the file (") || !strings.Contains(err.Error(), "no such file") || strings.Contains(err.Error(), "gone") { // F4: the cause, not the path
+	// F4: the cause, not the path. The words come from the OS (N1: Windows words differ from Linux ones).
+	missing := filepath.Join(t.TempDir(), "gone")
+	_, osErr := os.Open(missing)
+	var osPath *fs.PathError
+	if !errors.As(osErr, &osPath) {
+		t.Fatal("the OS gave no PathError for a missing folder")
+	}
+	if _, err := Load(missing); err == nil || !strings.Contains(err.Error(), "cannot read the file ("+osPath.Err.Error()+")") || strings.Contains(err.Error(), "gone") {
 		t.Fatalf("missing package: %v", err)
+	}
+	// N2: `data` as a regular file reaches readTable's PathError branch (not-a-directory, not ErrNotExist); Windows reports not-exist.
+	if runtime.GOOS != "windows" {
+		blocked := t.TempDir()
+		if err := os.WriteFile(filepath.Join(blocked, "data"), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Load(blocked); err == nil || !strings.Contains(err.Error(), "cannot read the file (not a directory)") || strings.Contains(err.Error(), "data/") {
+			t.Fatalf("data as a file: %v", err)
+		}
 	}
 	if _, err := Load("relative"); err == nil {
 		t.Fatal("relative package path accepted")
