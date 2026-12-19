@@ -1,0 +1,58 @@
+# Re-review 2 t-10647LOQ: dashboard N2 CAPTURE fix round 3 (t-10619LOQ, 6557f8b0 over 8e50dbbc)
+
+Prior re-review: `forge/specs/reviews/20261219-t-10619LOQ-dashboard-capture-rereview.md` (N1-N6). Builder's hand-back: `scratchpad/pk-1/dn2c.handback.md` (read whole). Tier: this round ran on the Lead's model.
+
+## Verdict lines
+
+- N2 CAPTURE fix round 3 (6557f8b0): fit_with_fixes -- 0 blocking findings, 3 non-blocking (F1-F3, fix before merge); failure_class: n/a.
+- N1 (absent spawn_tools): fixed -- `Form.SpawnTools` decodes with encoding/json (profile is JSON in `claude-code.yaml`), so a missing key is nil and `[]` a non-nil empty slice; nil -> `child cost: not measured: profile names no spawn tools` on every caller and launch read (`capture.go` `children`, the first `named` call) and `profile names no spawn tools` in `tallyOf.unknown` (non-kind, so `unknownCompared` keeps it -> `not measured`); `[]` -> no word, `agree`. Row: `2 second sum: not measured: ... | 0 second sum: agree`. `"spawn_tools": null` also decodes to nil -> named (safe side). Mutant 2 killed.
+- N2 (one server count, non-number -> gap): fixed -- `serverUses` (capture.go:423-436) is the one read; `priceRequest` and `tally.add` both call it; a non-OK count appends `server tool uses unknown: <name>`, never 0; `tallyOf` is back to 3 levels (for/for/call). Rows: TestCaptureEdges (Money Why) and TestReconcile S12 (`money from unmeasured to unmeasured`). Mutant 1 killed.
+- N3 (no model): fixed -- `money`: 0 models -> `unmeasured: no model`, more than 1 -> `models mixed`. Row S11.
+- N4 (rows): fixed -- (a) main file not read, (b) `SumTokens` naming both write kinds, (c) `Captured.Unmatched` `[none]`; each a table row in TestCaptureEdges.
+- N4a divergence (string form instead of a directory as witness): accepted, it proves the same edge -- `Transcripts` checks the main candidate with `inside` (transcript.go:566), which requires `IsRegular` (transcript.go:578-587), so a directory is refused before any recon (refusal text at transcript.go:571): the re-review's witness could not reach the code (its own `estimate, not verified`). A string form passes `Transcripts` (`check` allows a string form, R5), `ReadTranscript` returns `Unmeasured` (transcript.go:319-320), `read` skips the path, so `reads[f.Main]` is missing: the exact condition `tallyOf` tests for `main file not read`. Any cause of a missing main read goes through the same `continue` (err and Unmeasured alike). The row's verdict also carries `profile names no spawn tools` (a string form has no spawn_tools), but the want is the exact string, so dropping the word fails it (builder: killed).
+- N5 (request labels): fixed -- `read` returns the absent spawn ids; `children` labels each `file absent` row by `spawned(id, "")` (the spawn's time on the main timeline, or the parent child's label), else `whole` (the launch's request; "" for a caller). The `spawn not found` and `child: <Why>` rows keep `whole`: checked, no time exists for them (Why-children have an empty `ToolUseID` per `readMeta`; `spawn not found` means the id is in no `ToolAt`). Row: `r-00000003 child: unmeasured: file absent`. The nameless-child branch is new and has no row (F1).
+- tests (Q5): fit_with_fixes -- 2 of 3 mutants killed, 1 survived in new behaviour (F1); new rows are one per behaviour, no duplicate (checked against S7-S9 and the existing TestCaptureEdges rows); no subprocess; no new file; the only cost is two package copies in the N1 row (TestCaptureEdges 0.03-0.04 s in the probe control).
+- DUPLICATION AND CONSISTENCY: fit_with_fixes -- the server-count copy of N2 is gone (`grep -rn -i "\.Server\b\|\.Server\[" --include=*.go factory`, non-test: producer transcript.go:413/415 and `serverUses` only; control: `ServerTools` 7 non-test hits). A new second implementation in tests: F2 (`profileWith` copies `pkgWith`).
+- CODE QUALITY: fit_with_fixes -- `children` 289-333 (45 lines), `read` 176-211, `serverUses` 423-436, `tally.add` 597-607: none over 60 lines or 3 nesting levels; F3 (a field comment now lies).
+- one road: fit -- the spawn check stays a data row read by key; `"Task"`/`"Agent"` in non-test Go of dashboard and host_adapter: 0 (case-insensitive grep over `tools`: 26 non-test hits, all in `tools/free` JSON keys; control: 37 with tests); the diff adds 0.
+- factory node (`project differs:` / `free agent:`): fit -- the fix diff opens no new node; the answers stay the spec's for N2, unchanged here.
+- VARIETY: fit -- every unknown of the round is named and stops nothing: absent/null spawn_tools, a non-number server count, no model, a nameless child (request ""); no silent default added.
+- architecture (AR-5, AR-27, AR-28): fit -- the commit names all three. AR-27 walked both ways for the server count: producer `serverUses` gap -> readers `Price` (`Why`, price.go:303-304) and `money` (`Incomplete: t.incomplete`); positive control: mutant 1 flips S12 to a known price. AR-5: capture opens no file in the diff (the new file I/O is in `profileWith`, a test). AR-28: no reader turns the new unknowns into an empty or zero figure.
+- ratchets: none touched; CI run not read here (none named in the dispatch).
+- class completeness: walked every sum or comparison in dashboard with an unknown part touched by the fix: `serverUses` in both callers, `tally.add`/`tallyOf` (unread, main, child, absent, noSpawnTools), `unknownCompared`, `verdict`, `money` (0/1/many models, model "" -> one model priced by the rate table: a missing rate, safe), `Price` Why; the profile-key axis (absent, `null`, `[]` of spawn_tools); the label axis (absent with id, absent with nameless child, spawn not found, Why child, caller vs launch `whole`); the count-encoding axis (string, float, negative, over `maxTokens` -> `count` not OK -> gap). One neighbour left: the server object itself in a non-object form (seam note 1).
+
+## Findings
+
+F1 (fix before merge, not blocking; tests, Q5). `capture.go:207` `if nameless > 0 { absent = make([]string, ...) }` is new behaviour (the absent rows lose their ids and fall back to `whole` when a child with no readable meta exists) and no fixture holds a child without a readable meta (`grep -n "meta.json\|subagents" *_test.go`: only `tuA`/`tuB` metas, control: the 3 meta fixtures hit). Mutant 3 (`nameless > 0` -> `nameless < 0`) survived TestCaptureWorld: the absent rows would then count `len(owed)` (one more `file absent` per nameless child, the double naming `max(0, len(owed)-nameless)` prevents) and carry a spawn's request the nameless child may have answered. Row to add (TestCaptureEdges): a main file with two spawn calls, one child file with no meta, no other child -> one `child: unmeasured: file absent` with the launch's request and one `child: unmeasured: <meta why>`. The hand-back's `tests not written` reason ("no spawn time") does not cover this branch: the ids exist, the builder chose to drop them.
+
+F2 (fix before merge, not blocking; duplication, fr:A22). `dashboard/capture_test.go:43 profileWith` re-implements `host_adapter/transcript_test.go:94 pkgWith` (copy the package, unmarshal the shipped claude-code JSON, mutate, write back). Reuse was not possible (unexported, another package's test file); the convergence is one exported helper in `factory/tools/testpkg` (outside this node's owns). Proposed node `t-10647LOQ-n1`: `testpkg` gains the profile-edit helper and both tests call it; owner: the Lead opens it.
+
+F3 (fix before merge, not blocking; quality, lying comment). `price.go:287` says `Incomplete` is "`<field>=<value>` of a field that is not price-neutral"; since `priceRequest` now sets it from `serverUses` (capture.go:416), it also carries `server tool uses unknown: <name>`. Input: a string server count -> `Request.Incomplete = "server tool uses unknown: web_search_requests"`, which the comment says cannot be. Fix: the comment names both forms (a price gap of the request).
+
+## Seam and class notes
+
+1. Neighbour of N2's surface (battery: a string where an object is expected): `transcript.go:412` reads `server_tool_use` only as an object; a string, number or array there leaves `q.Server` nil, so `serverUses` returns 0 uses and no gap -> a known price. Trace: `get` returns `"3"`, the `map[string]any` assertion fails, `Server` stays nil. This is the same state as the builder's open sibling "a record with no server_tool_use is Server nil but priced as 0 uses" -- the dispatch's named seam, so not a finding of this round; it belongs on the builder's snag card (nil-vs-empty profile rows), with the producer telling "absent" from "present but not an object". Row to add to `forge/batteries.json`: `transcript: a count object in another form (server_tool_use as a string) -> unknown, never 0 uses`.
+2. `profile names no spawn tools` on a caller lands with `Request ""` (no spawn time can be told without spawn_tools): honest, but a caller's per-request totals then carry the gap only on the session. Same shape as N5's untimed rows; no action.
+3. `money` applies `t.incomplete` and `t.server` to the event side too (`from unmeasured to unmeasured` in S12): unchanged from 8e50dbbc, named so a reader does not read the left side as the launch's own gap.
+4. Battery map for the fix diff: absent token kind -> S8 and the new SumTokens row; sum with one part unknown -> S7-S9, S12, N1 row; comparison with an unknown side -> S7-S9, main-not-read row, N1 row; null usage -> S7; string for object -> S12 for a count, seam note 1 for the object; missing rate -> existing bare row; tier edge, correction path, origin rows, harness markers, quoted path, two sessions one file -> not applicable to this diff (price.go tiers, host_adapter reader rows and the F2 row are untouched).
+
+## Spot-checks
+
+- Builder's `similar:` grep reproduced: same hits (above). `models mixed` / `len(t.models)`: capture.go only.
+- Hygiene: CR count 0 in all 4 files at base and head (`git show <rev>:<f> | grep -c $'\r'`); Cyrillic in the diff 0 (control: 10,878 Latin letters, python count).
+- The builder's DoD tail shows 2 of the 3 package lines (journal's is missing); my run shows all 3 green.
+- N1 decode: the profile is JSON (`head -5 claude-code.yaml` prints `{`), decoded by `strictObject` with encoding/json, so nil vs `[]` holds.
+
+## Probe
+
+- control: `git status --porcelain` empty before at 6557f8b0; the DoD run green in the same tree; each mutant run printed its own green control.
+- mutant 1 `serverUses`: `why = append(why, "server tool uses unknown: "+name)` -> `_ = name`, TestReconcile: killed (S12 `money from USD 0.00005 to USD 0.000055`, want `from unmeasured to unmeasured`).
+- mutant 2 `tallyOf`: `if f.Form.SpawnTools == nil {` (tally line) -> `if len(f.Form.SpawnTools) == 0 {`, TestCaptureEdges: killed (`[]` half reads `not measured`, want `agree`).
+- mutant 3 `read`: `if nameless > 0 {` -> `if nameless < 0 {`, TestCaptureWorld: survived (F1).
+- `git status --porcelain` empty after.
+
+## Trail
+
+- Read: crdn2c.brief.md, dn2c.handback.md, the prior re-review; `git diff 8e50dbbc..6557f8b0` (4 files); capture.go 170-340, 395-440, 540-680; transcript.go 78-135, 150-175, 383-425, 495-530, 575-590, 630-650; price.go 280-310; transcript_test.go 90-106; testpkg function list; commit message of 6557f8b0.
+- `cd factory && go test -count=1 ./tools/dashboard/ ./tools/journal/ ./tools/host_adapter/ 2>&1 | tail -4` -> `ok factory/tools/dashboard 0.288s`, `ok factory/tools/journal 2.291s`, `ok factory/tools/host_adapter 1.252s`.
+- `python -B forge/tools/mutate_once.py --root /home/user/wt/t-10619LOQ --target factory/tools/dashboard/capture.go ... --package tools/dashboard --test <T>` x3 -> `outcome: killed`, `outcome: killed`, `outcome: survived`.
