@@ -978,8 +978,11 @@ func TestStaleUnderForgedRow(t *testing.T) {
 			Answers = nil
 		}
 		before, got := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, file)))(t), testpkg.Ok(runOut(t, s, "get", "stand.name"))(t)
-		if _, err := runOut(t, s, "stale", "KN-1", "--why", "w", "--source", "found:x"); err == nil || !strings.Contains(err.Error(), want) || !strings.Contains(err.Error(), door) {
-			t.Errorf("genuine %v: %v", genuine, err)
+		// the Lead's ruling on the add sibling: a session set over her left-out row is refused with the same text.
+		for _, write := range [][]string{{"stale", "KN-1", "--why", "w", "--source", "found:x"}, {"set", "stand.name", "--value", "mine", "--source", "found:y"}} {
+			if _, err := runOut(t, s, write...); err == nil || !strings.Contains(err.Error(), want) || !strings.Contains(err.Error(), door) {
+				t.Errorf("genuine %v, %s: %v", genuine, write[0], err)
+			}
 		}
 		if after, again := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, file)))(t), testpkg.Ok(runOut(t, s, "get", "stand.name"))(t); !bytes.Equal(after, before) || again != got {
 			t.Errorf("genuine %v: the refused stale changed the store: %q", genuine, again)

@@ -482,6 +482,17 @@ func herAnswer(old Entry) error {
 	return fmt.Errorf("%s (%s) is her answer %s; found practice does not replace it; ask her again: %s", inline(old.Key), where(old), old.ID, askDoor(old.Key))
 }
 
+// underHer refuses a session write (stale, keyed add) whose slot head is a row of hers left out of live: the write would
+// end her row for good, and a later build that reads her answer would find it gone (N1 of t-10462LOQ; spec N1 item 5).
+// under is what stands below her row in the slot: the live row, else the default.
+func underHer(d document, key, w, under string) error {
+	var seq int
+	if _, err := fmt.Sscanf(d.heads[[2]string{key, w}], "KN-%d", &seq); err != nil || d.unresolved[seq] == "" {
+		return nil
+	}
+	return fmt.Errorf("%s (%s): KN-%d, a row of hers left out (%s), stands over %s; ask her: %s", inline(key), w, seq, d.unresolved[seq], under, askDoor(key))
+}
+
 // answerRule: an entry with an answer source is superseded only by another answer entry.
 func answerRule(old Entry, source string) error {
 	if strings.HasPrefix(old.Source, "answer:") && !strings.HasPrefix(source, "answer:") {
@@ -531,10 +542,15 @@ func add(s local.Store, e Entry) (string, error) {
 		e.ID = fmt.Sprintf("KN-%d", e.Seq)
 		row := event{Kind: "entry", Entry: &e, Seq: e.Seq}
 		if e.Key != "" {
+			under := "the default"
 			if old, ok := exact(*d, e.Key, e.Scope); ok {
 				if err := errors.Join(herAnswer(old), answerRule(old, e.Source)); err != nil {
 					return err
 				}
+				under = old.ID
+			}
+			if err := underHer(*d, e.Key, e.Scope, under); err != nil {
+				return err
 			}
 			e.Supersedes = d.heads[[2]string{e.Key, e.Scope}]
 			row = event{Kind: "set", Key: e.Key, Value: e.Text, By: e.By, Source: e.Source, Scope: e.Scope, Seq: e.Seq, Supersedes: e.Supersedes}
@@ -588,12 +604,8 @@ func stale(s local.Store, id, why, source, by, scope string) error {
 		if err = herAnswer(e); err != nil {
 			return err
 		}
-		// A live keyed row under another slot head lies under a row of hers left out of live (only those end nothing).
-		// A stale of either would end her row for good, so it is refused (N1 of t-10462LOQ; spec N1 item 5).
-		if head := d.heads[[2]string{e.Key, where(e)}]; e.Key != "" && head != e.ID {
-			var seq int
-			_, _ = fmt.Sscanf(head, "KN-%d", &seq)
-			return fmt.Errorf("%s (%s): %s, a row of hers left out (%s), stands over %s; ask her: %s", inline(e.Key), where(e), head, d.unresolved[seq], e.ID, askDoor(e.Key))
+		if err = underHer(*d, e.Key, where(e), e.ID); err != nil {
+			return err
 		}
 		d.Events = append(d.Events, event{Kind: "stale", Target: e.ID, Why: why, Source: source, By: by, Seq: len(d.Events) + 1})
 		return nil
