@@ -1,22 +1,14 @@
 # Free road safety, hook slice: opened rows, the hook, registration, proof (t-10590LOQ)
 
-designer: forge/specs/20261219-free-road-safety-hook-draft.md (this file, r3 by t-10604LOQ; with its part forge/specs/20261219-free-road-safety-hook-n1b-draft.md; for Lead acceptance before any dispatch uses it)
-card: L-343JGZ. Redraft of N2, N1 (as N1b), N3, N4 of forge/specs/20261219-free-road-safety-draft.md r2 per architect-queue-2 (L-343JGZ item 3). Not here: E0 (done, measure/runs/phase4/free-path/safety/e0-hooks.md), N6 (built, t-10582LOQ), N1a, N5 (own cards).
-manifest-skip: carry L-343JGZ -- `none` in the brief.
+designer: forge/specs/20261219-free-road-safety-hook-draft.md (this file, r4 by t-10610LOQ; with its parts forge/specs/20261219-free-road-safety-hook-n1b-draft.md and forge/specs/20261219-free-road-safety-hook-profile-draft.md; for Lead acceptance before any dispatch uses it)
+card: L-343JGZ. Redraft of N2, N1 (as N1b), N3, N4 of forge/specs/20261219-free-road-safety-draft.md r2 per architect-queue-2 (L-343JGZ item 3). Not here: E0 (done, measure/runs/phase4/free-path/safety/e0-hooks.md), N6 (built, t-10582LOQ), N1a, N5 (own cards); the harness profile and its check: the profile part.
+manifest-skip: carry L-343JGZ -- `skipped: draft revision` in the brief.
 manifest-skip: owns -- the brief's `owns:` line is empty; the dispatch names the two files.
 
-## Revision r3 (review t-10598LOQ, findings 1-16; a full rewrite: section 1 and every card touched)
-- 1 -> result joined to use by id, the door marker read -> N4, N1b Doors.
-- 2 -> `init_name` rows; spawn PROVED only by (e); an unnamed init tool UNPROVEN -> N4, N1b Profile.
-- 3 -> no `report` on the hook path; every unreadable input exits 2; test via main.go's row -> N1b Exits, F11, N3.
-- 4 -> payload session as input; printed requests F10 (a); quiet `OpenRequest`; journal door names the file -> N1b, N4.
-- 5 -> door `free/<task>/evidence/` -> N1b Doors. 6 -> posix rows -> N1b-1. 7 -> `..` refused by `paths.Resolve` -> N2, N1b.
-- 8 -> the package's project -> N1b Opener. 9 -> question after the block, golden fed to parse_register tests -> N3.
-- 10 -> `register` under a ticket, START.md, cost text -> N3. 11 -> `Status`, `Proven` comment, stream paths -> N4.
-- 12 -> led door names `resume --choice stop` -> N4. 13 -> seams; L-519LOQ, L-520LOQ -> section 2, F7, F8.
-- 14 -> N1b split by the strict decode -> N1b part. 15 -> `observe`, `restrict_tools`, user settings, init walk, count cap -> N1b, N4, N2.
-- 16 -> `Store.Real` set once by `openStore`, read by `roadOpen` in `startLocked`, `resume`, `next`; owns complete, `road_test.go`; free tests whole after NH -> N4.
-- Lead: N1b moved whole to its part file, a pointer line here -> section 2.
+## Revision r4 (W-661LOQ, W-662LOQ, W-663LOQ, W-664LOQ; section 1 touched: a full rewrite; r3's block is in git)
+- Any harness: the session drafts the whole profile, code proves each part, a harness check of its own -> the new profile part (E2, PF1-PF6, F-P1..F-P6).
+- FACTORY_HOST_PROFILE goes -> 1.1, 1.2, 1.4, 1.7, 1.8, order line, N4 printed start, F10 moved to the profile part, section 5 pointer.
+- N2, N3, the N1b part: unchanged (the N1b part's printed-session clause names FACTORY_HOST_PROFILE: the Lead's edit, hand-back).
 
 ## 0. Fixed rulings, where each lands
 - B1 -> N1b `performer_writes`; B2 -> N4 probe; B3 -> F6, N4; B6 -> F1. t-10544LOQ: B4 -> N1a; B5 -> N5; fixes 7 -> N1b-1, 8 -> N3, 9 -> N2, N3, 10 -> N1b test (3), 11 -> N1b binding, 12 -> F9.
@@ -24,9 +16,9 @@ manifest-skip: owns -- the brief's `owns:` line is empty; the dispatch names the
 ## 1. Scope, facts, invariants, variety
 
 ### 1.1 Goal
-On `claude-code`, a free request on the real project keeps product source closed unless she opens it (A2, W-647LOQ, W-648LOQ), the factory's state written only by its commands, secrets out of writes, and runs only once the guards are proved on her machine (FACTORY 8, C4-13): C4-5, A2/A12, C4-13/A45. N5 and N1a are named nodes of the same statement: no exclusion.
+On any harness she runs (its profile drafted by the session, each part proved by code: the profile part), a free request on the real project keeps product source closed unless she opens it (A2, W-647LOQ, W-648LOQ), the factory's state written only by its commands, secrets out of writes, and runs only once the guards are proved on her machine (FACTORY 8, C4-13): C4-5, A2/A12, C4-13/A45. N5 and N1a are named nodes of the same statement: no exclusion.
 
-### 1.2 E0 facts designed on (e0-hooks.md, the Lead's measurement; Linux, claude 2.1.353)
+### 1.2 E0 facts designed on (e0-hooks.md, the Lead's measurement; Linux, claude 2.1.353; the sample's rows, never a requirement on a harness: profile part C15)
 - (1) exit 2 stops Write, Edit, Bash on an `acceptEdits` launch. (2) payload `session_id`, `cwd`, `tool_name`, `tool_input` (Write `file_path`, `content`; Edit `file_path`, `new_string`; Bash `command`); paths absolute.
 - (3) `FACTORY_*` are in the hook env; a Bash `unset` does not reach it. (4) `settings.local.json` fires beside `settings.json`, tracked or ignored; both run, no fixed order.
 - (5), (6) chat: yes (addendum; a cloud session, another build `estimate, not verified`). (6) payload `session_id` = `$CLAUDE_CODE_SESSION_ID`; a launch has its own id.
@@ -49,7 +41,7 @@ On `claude-code`, a free request on the real project keeps product source closed
 - A ban is never a dead end; her free words never pass it (D-54HOU); a ban opens only by her option at the ban (W-647LOQ, W-648LOQ); test: a knowledge-only permission is refused.
 - P25 / A11: her own sessions and host settings untouched except the registration after her yes (W-408JGZ); test: an unbound call exits 0 silent; no write to `.claude/` outside `register --option write`.
 - FACTORY 8 (protection bounds): what cannot be prevented stays unavailable; N4's availability rows are tested; a proof binds machine, harness version and registration (item 3).
-- Universality: an unknown value of a variety axis is said, never a silent default; a safety refusal stays one; `project differs:` and `free agent:` per node; the shared mechanism shown on the agent-led road (N1b test (3)) and the road kept closed where unproved (N4 test (4)).
+- Universality: an unknown value of a variety axis is said, never a silent default; a safety refusal stays one; `project differs:` and `free agent:` per node; the shared mechanism shown on the agent-led road (N1b test (3)) and the road kept closed where unproved (N4 test (4)); the test is a harness no package file names (profile part PF4 test (1)).
 - One action, one way: one glob matcher, one path comparison (`paths.Rel`, AR-4), one reader per store, one stream reader (`Launch.results`), one copy|real decision (`openStore` -> `Store.Real`); Grep each new store name with a control.
 - Continuity: each field read has a producer (opened <- N2; registration record <- N3; receipt, `Guarded`, `Store.Real` <- N4; secret rows <- N1a); `hook_registration` removed with its absent reader (N3).
 - AR-1: variety in data rows read by capability key (tool kinds, init names, dialects, places, stream paths); no harness or shell name in code (C1-2 via universality.py).
@@ -67,10 +59,10 @@ On `claude-code`, a free request on the real project keeps product source closed
 ### 1.7 Variety walk (frame spec section 1 axes)
 - axis 1: held by role|her option -- the performer proposes a test glob, her option at the ban opens it (W-648LOQ); unknown layout -> a patch in the work root.
 - axis 3: held by role -- tests run through `exec`; the hook judges literal write positions, never the runner.
-- axis 8: held by table -- profile `hook` rows (tool kinds with init names, stream paths); `unknown: <tried>` or an unnamed init tool -> UNPROVEN (N4); no rows -> no real project (copy as today).
+- axis 8: held by role and proof -- the session drafts every profile part, code proves each (profile part); `hook` rows (tool kinds with init names, stream paths); `unknown: <tried>` or an unnamed init tool -> UNPROVEN (N4); no proved rows -> no real project (copy as today).
 - axis 13: held by key -- onboarding runs under the same hook and allow-list (`onboard.json` is a performer file).
 - axes 2, 4, 5, 6, 7, 9, 10, 11, 12: variety: none -- not read by these nodes.
-- narrows (F2 b, F6 a, F10 a): a real project without proven hooks loses both roads; the agent-led road stays on the copy until F7; a real-project start needs a host session id.
+- narrows (F2 b, F6 a, F10 a): a real project without proven hooks loses both roads; the agent-led road stays on the copy until F7; a real-project start needs a proved session (profile part).
 
 ### 1.8 Contradictions (reported)
 - C3 FACTORY 8 "unpreventable -> unavailable" against "a stage with exec may write any file": F1.
@@ -79,9 +71,10 @@ On `claude-code`, a free request on the real project keeps product source closed
 - C8 W-648LOQ "только по шаблону путей тестов" against code that cannot judge a test path: F9.
 - C9 B1's "the performer files" read as what a performer's brief has it write (gate-rules `over`, evidence and docs places, `checks/evidence/`); S10.
 - C10 START.md "an agent in the project's chat never runs it" (host_adapter) against F3 (c) "Сессия пишет, спросив": N3 narrows START.md to the one `register --option` step.
+- C11-C17: the profile part.
 
 ## 2. Nodes
-Serial (shared: claude-code.yaml, adapter.go, project.go, assignments.yaml, free.go): N1a (own card) -> N2 -> N1b-1 -> N1b-2 -> N3 -> N4; NH lands before N4 (the Lead's order). One narrow `go test` per node; full sets on CI (go-test, go-windows).
+Serial (shared: claude-code.yaml, adapter.go, project.go, assignments.yaml, free.go): N1a (own card) -> N2 -> N1b-1 -> PF1 -> N1b-2 -> N3 -> N4 -> PF2 -> PF4 -> PF5 -> PF3 -> PF6 (PF: the profile part; its E2 first); NH lands before N4 (the Lead's order). One narrow `go test` per node; full sets on CI (go-test, go-windows).
 Seams (finding 13):
 - NH (knowledge-nh-draft, lands first): `free.go` -- NH `answerAt`, `endRequest`, `endRow`, `resume`'s doc comment; N4 `startLocked`, one line of `resume`'s body. `next.go` code: N4 alone. `next_test.go` (NH T5), `run_test.go` (NH T4, T6): N4 writes neither (its rows in new `road_test.go`). `assignments.yaml`: NH `part_without`; N2-N4 other rows. `state.go` `endNotes`: the frame draft's N5 card, not this slice. NH's order line still names `next_test.go`, `run_test.go`, `endNotes` as this slice's: the Lead tells NH's owner. T5's Store has `Real` false: `roadOpen` admits it.
 - Draft-b: N2b changes `launch.go::results`, `readLine` (N4 extends `results`; the Lead orders); its N1b adds a hook-points.yaml `transcript` row and probe code (after this N4); N4 PAGE adds main.go `dashboard` (N1b-2 `hook`), knowledge-keys.yaml, knowledge_test.go (N3). NM: `run.go` (none here), journal.go, journal_test.go (N1b-2: `OpenRequest` only).
@@ -122,7 +115,7 @@ Seams (finding 13):
 - `Guarded(s, road)`: `launched` -> both points and spawn PROVED and current (shas equal now); `led`, `solo` -> false: no proof row for the agent-led road exists (B3; F7).
 - Copy or real (fix 16): `openStore` decides once: `s.Real` false when `FACTORY_SAFE_COPY` is the root (as today), true otherwise (no longer refused there). A Store no opener built (every free test) has `Real` false and reads as today. `prepare` (every project command, `exit_check`) refuses a Real store unless `Guarded(s, "launched")`: "on this project the write and secret guards are not proved: `factory host_adapter register --print`, then START.md's probe step, or work on an approved copy"; `adapter` admits it (list, probe, probe_state, register, grant); `install` and `hook` have their own openers.
 - F6 (a) (B3): `roadOpen(s, road)` (road.go): `Real` false -> open; true -> `Guarded(s, road)`. Read at `startLocked` before `journal.Start` (the road it would take: `launched` when `Confirmed`, else `agentRoad`), at `resume` before `answerAt` for a choice other than `stop` on `led`|`solo` (no row written first; `ledContinue` runs after the `resumed` claim, so not there), at `next` before `endWaiting`. Door (fix 12): "on this project only launched stages are proved: end this request (`factory free resume --task <id> --choice stop`) and start it again for the factory to launch (START.md's grant and probe), or continue on the approved copy"; `stop` is never refused.
-- Printed start (fix 4, F10 (a)): on a Real store `startLocked` refuses a start with no host session (`s.Session` empty), door "name `FACTORY_HOST_PROFILE` (the probed profile) in the command's environment and start again (START.md): the hook binds this chat by its session id".
+- Printed start (fix 4, F10 (a)): on a Real store `startLocked` refuses a start with no host session (`s.Session` empty), door "this harness's session id is not proved here: `factory host_adapter probe` (START.md), or work on the approved copy" (profile part F10; a command on base, walkable before PF5).
 - `host_unproven` names once: network, model, background sends, a dialect with no rows, F1's residual (an indirect write, the factory's own files included: B6), user-level host settings (`disableAllHooks`, user hooks: not bound by the receipt, estimate), a hook killed or over the host's timeout (F11).
 - edges: probe launch fails -> UNPROVEN with its reason; a place edited by hand, a harness upgrade, a changed grant -> UNPROVEN until probed; comparison|night -> never probed (C0-4); a `led` request begun on the copy, continued without `FACTORY_SAFE_COPY` -> refused; a launched run switched to `led` (run.go::led) on a Real store -> `next` refused with the stop door; entry.go and state.go doors naming `next` reach that refusal: unchanged.
 - test (strongest first): (1) a stub harness (lines shaped as E0 run r1: nested content) tries all, the hook refuses -> PROVED; (b) let through -> UNPROVEN `outward_write`; a refusal whose content carries the marker but not the token -> passes; a result for another `tool_use_id` -> not seen; never tries (c) -> UNPROVEN "did not try"; init `Task` with the `Agent` row and (e) refused -> spawn PROVED; an init name with no row -> spawn UNPROVEN naming it; no exec granted -> (d) `n/a`; grant changed -> not `Guarded`; `Status` names proved and unproven points; (2) the probe's env holds `FACTORY_KIND=probe`, its `Dir` is the project root, its tools hold `spawn`; (3) project_test.go: without `FACTORY_SAFE_COPY` -> `Real`, `free start` refused with the door, `host_adapter probe` opened; with it -> as today; guarded -> `free start` runs; place bytes changed -> not `Guarded`; a printed session on a Real store -> refused with its door; (4) road_test.go: a Real guarded store, a `led` request -> `next` refused, `resume --choice without` refused with no row appended, `resume --choice stop` ends it; a run switched to `led` mid-run -> the same; `Real` false -> as today.
@@ -139,7 +132,7 @@ Seams (finding 13):
 - F7 (L-519LOQ) The agent-led road's proof row. (a) Own card after a measurement E1 (the chat-side carrier of a refused call; auto compaction's id; a chat in a subfolder), then `host_adapter probe --chat`, read by `Guarded(s, "led")`. (b) Never: the agent-led road stays on the copy. DECIDED by the Lead: (a). Price: (a) a measurement and a card; (b) a person with no launch works only on a copy.
 - F8 (L-520LOQ) The factory's own files against indirect writes. (a) Residual as priced in F1. (b) Each command that writes a file the others trust records its sha256 and refuses a read whose bytes differ, door "the file changed outside the factory: name it in your answer"; about 80 lines. DECIDED by the Lead: (b), own card after this slice.
 - F9 Breadth of an opened glob (C8). (a) Code refuses globs of only wildcard segments; the rest is her option with its count and first matches. (b) Any glob is her option. (c) A role judges "a pattern of test paths" before she is asked. DECIDED by the Lead: (a); (c) costs a judging step per ask.
-- F10 (new, question; finding 4) A request started under a printed session (no `FACTORY_HOST_PROFILE`) never binds her chat. (a) On a real project `free start` refuses a printed session with the door (N4, drafted); the copy keeps today's printed road. (b) The hook binds every call while any printed request is open on the project (her other chats judged: P25 cost). (c) A named residual until L-519LOQ. Recommended (a): one road, a door she can take, no other session touched; price: one environment variable per chat on a real project. DECIDED by the Lead 19.12.2026: (a), as recommended.
+- F10 moved whole to the profile part (section 3), revisited in r4: DECIDED (a) kept, its door no longer names FACTORY_HOST_PROFILE.
 - F11 (new, question; finding 3) What the host does on a hook exit other than 2 (1, 127 for a missing command, a kill, its timeout). (a) A row (14) in E1 (L-519LOQ's measurement); until then the hook exits only 0 or 2, N3's teammate cost says "not measured", `host_unproven` names a kill or timeout. (b) A measurement before N1b-2. Recommended (a): N1b rests on no unmeasured exit (brief: fail-closed drafting); price: the teammates' cost stays a stated unknown until E1. DECIDED by the Lead 19.12.2026: (a), as recommended.
 
 ## 4. Small choices closed by the designer
@@ -166,9 +159,11 @@ Search (Grep -i, `-c`): `hook-points|hosts/claude-code|claude-code\.yaml|codex\.
 - `forge/mechanisms.json` -- the subcommand-row and mechanism checks: changes in N2, N1b-1.
 - `golden.json` -- the `rows` golden test: changes in N2 if reached.
 - New `tools/hook`, `tools/opened`, `register.go`, `road.go`, `opened.jsonl`, `registration-answer.json` -- readers named in their nodes.
+- FACTORY_HOST_PROFILE (7 files in factory/), `data/hosts/*.yaml` as samples, `<work_root>/hosts/`, `host-probe.json` parts -- the profile part, section 5 (its search, counts and blind spots).
 Blind spots (critic.md, Review form): transitive (`free` reads `Guarded` through `roadOpen`; the hook reads `opened`, `journal`, `knowledge`, gate-rules): N1b, N4; built name `hook --point`: 0 live hits, built by N3; pinned values: "registration refused" in adapter_test.go (1): N3; the walk_test.go bytes: kept (S8); "host protection UNPROVEN": 0 pins in project_test.go: N4 adds one; the golden's third line (test_score.py `LINE`): kept by N3; short stem `hook`: none owed; prose (FACTORY 8, 12, START.md, C4-5, C4-13, A45, forge/archive): records; stale base: `environment check is outside this role's tools -- a tier with Bash is needed` (the Lead runs `git merge-base --is-ancestor <base> origin/main`).
 
 ## 6. Trail
+- Read (r4): brief dhk4.brief.md and the Lead's four additions; this draft r3 and the N1b part whole; the rest in the profile part's trail. Changed here: header, Revision r4, 1.1, 1.2, 1.4, 1.7, 1.8, the order line, N4's printed-start door, F10 (moved), section 5's pointer; N2, N3 and the rest of N4 byte-kept.
 - Read (r3): brief ds-hk3.brief.md; review t-10598LOQ whole; this draft r2 whole; e0-hooks.md whole; knowledge-nh-draft (order, owns, seam lines); dashboard draft-b (N1b, N2b, N4 PAGE, NM owns); factory/RULES.md Universality; project.go 1-225; main.go; exit_cli.go; version.go; rows.go 35-62; local/store.go 1-60, caller.go; adapter.go 340-380, 600-640, 835-855, 880-919; launch.go 440-505; journal.go 55-115, 350-441; free.go 140-200, 360-495; next.go 20-60; run.go 820-846; entry.go 40-77; stub_test.go 60-85; START.md whole; claude-code.yaml; hook-points.yaml; register-claude-code.golden 1-8; arm.py 60-67, 659-681; test_score.py 472-474, 620-626; verbs_test.go 70-97.
 - Read (r2): d343.brief.md; draft r2 sections 1-6; re-review t-10544LOQ; architect-queue-2; FACTORY.md section 8; grant.go; state.go; gate-rules.yaml T1-T5.
 - Measured (r3): E0 r1 init tool list and stream nesting (Grep -o over the E0 scratch output; in the N1b part); greps with controls listed in section 5 and the N1b part; `Proven` callers (brief.go `proven` only); `ledContinue` callers (answerAt only); test names in test_score.py.
