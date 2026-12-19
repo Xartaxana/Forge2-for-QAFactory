@@ -8,7 +8,7 @@ journal.py [--root D] rejects <task>                                            
 B18: `--event accept --run "<cmd>"` runs cmd in the task's tree before the lock and stores the witness (required when a builder or
 unread-role dispatch is in the window since the last accept); `--event reject --cause spec|capability|recon|tooling` is required.
 An accept also prints one `owns check ...` line: the paths of branch w/<task> beyond the owns of its prepare lines, against the
-commit the branch was cut from (its oldest reflog entry), else against origin/main with the reason in that line (a warning only).
+commit the branch was cut from (its reflog's creation entry), else against origin/main with the reason in that line (a warning only).
 
 Exit: 0 done, 1 journal busy / an unparsable line (never skipped), 2 refused input (event, task, note, session).
 The closed event list lives here and nowhere else; hooks of later cards import load() and open_tasks().
@@ -515,26 +515,32 @@ def prepared_owns(task, entries):
 
 
 def cut_point(root, task):
-    """(sha, why) L-445PGG: the commit w/<task> was cut from, read from the branch's own reflog (its oldest entry, `branch: Created
-    from <ref>`), when the branch still contains it; else (None, why) in one line. The spec's first form took the HEAD of the issuing
-    checkout, which is not where a fix round is cut from (critic t-10493LOQ F1): a round cut from a piece branch was listed whole."""
+    """(sha, why) L-445PGG: the commit w/<task> was cut from, read from the branch's own reflog: its oldest entry only when that is
+    the creation (`branch: Created from <ref>`, <ref> not the branch's own tip on a remote) and the branch still contains it; else
+    (None, why) in one line. The spec's first form took the HEAD of the issuing checkout, which is not where a fix round is cut from
+    (critic t-10493LOQ F1); taking the oldest line whatever it said turned a pruned creation entry, one git skips for a missing
+    object, or a branch made from origin/w/<task> into a silent `no changed path` (re-review t-10501LOQ N1)."""
     ref = "refs/heads/w/" + task
-    rc, out, why = git_rc(root, ["reflog", "show", "--format=%H", ref])
+    rc, out, why = git_rc(root, ["reflog", "show", "--format=%H%x09%gs", ref])
     if rc is None:
         return None, "cannot say: %s" % ((why.splitlines() or ["git failed"])[0])
-    shas = out.split()
-    if not shas:
-        return None, "no reflog for w/%s" % task
-    rc, _, why = git_rc(root, ["merge-base", "--is-ancestor", shas[-1], ref], ok=(0, 1))
+    sha, _, subject = (out.splitlines() or [""])[-1].partition("\t")
+    if not subject.startswith("branch: Created from "):
+        return None, "no creation entry in the reflog of w/%s" % task
+    if subject.endswith("/w/" + task):
+        return None, "w/%s was created from its own tip %s, not cut" % (task, subject[len("branch: Created from "):])
+    rc, _, why = git_rc(root, ["merge-base", "--is-ancestor", sha, ref], ok=(0, 1))
     if rc is None:
         return None, "cannot say: %s" % ((why.splitlines() or ["git failed"])[0])
-    return (shas[-1], "") if rc == 0 else (None, "w/%s does not contain its cut point %s" % (task, shas[-1][:9]))
+    return (sha, "") if rc == 0 else (None, "w/%s does not contain its cut point %s" % (task, sha[:9]))
 
 
 def changed(root, task):
     """(label, out) of the branch diff, or (None, the warning line) when the branch is absent or git cannot say. The base is the
-    branch's cut point (cut_point) when that is not in origin/main already (the plain case keeps the plain label), else origin/main
-    with the reason in the label, so one owns line says both (F5). Run once per accept; owns_line and mechanism_line take it."""
+    branch's cut point (cut_point) when that is not in origin/main already, else origin/main: with the reason in the label when
+    there is no cut point, so one owns line says both (F5); with the plain label when the cut point is in origin/main, harmless as
+    the re-review t-10501LOQ found (W3): it never lists a path that is not the task's, it only misses task paths already landed.
+    Run once per accept; owns_line and mechanism_line take it."""
     ref = "refs/heads/w/" + task
     (br, why), (orig, _) = (git_text(root, ["rev-parse", "--verify", "-q", r], ok=(0, 1)) for r in (ref, "refs/remotes/origin/main"))
     if br is None or not br.strip():
@@ -706,10 +712,11 @@ def write(a, held=False, issued=None):
         print(words.refusal_text(bad))
         return 2
     try:
-        loaded = load(a.root)  # once: the witness, the owns line and the mechanism line read this one journal (critic t-10493LOQ F4)
-        proof = witness(a, loaded) if a.event == "accept" else None  # before the lock: a long run holds no one
-        if a.event == "accept":
-            diff = changed(a.root, a.task)  # one ancestry run per accept
+        proof = None
+        if a.event == "accept":  # the one event that reads the journal here: no other event pays a load (re-review t-10501LOQ N2)
+            loaded = load(a.root)  # once: the witness and the owns line read this one journal (critic t-10493LOQ F4)
+            proof = witness(a, loaded)  # before the lock: a long run holds no one
+            diff = changed(a.root, a.task)  # one changed() per accept (its two ancestry runs), shared by both lines below
             print(owns_line(a.root, a.task, loaded, diff))  # a warning after a passing witness; never changes the exit code or the line
             print(mechanism_line(a.root, a.task, diff))
     except Refused as exc:

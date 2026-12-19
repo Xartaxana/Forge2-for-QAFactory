@@ -3,6 +3,8 @@ import json
 import os
 import sys
 
+import pytest
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 
 
@@ -42,23 +44,38 @@ def cut_repo(tmp_path):
     (r / "logs" / "journal").mkdir(parents=True)
     line = {"ts": "2026-11-25T10:00:00Z", "task": "t-1", "event": "prepare", "note": "p", "role": "builder", "owns": ["fix.py"]}
     (r / "logs" / "journal" / "o.jsonl").write_text(json.dumps(line) + "\n")
-    return str(r), git("rev-parse", "w/t-A")
+    return str(r), git("rev-parse", "w/t-A"), git
 
 
 # expected from: L-445PGG as re-specified (accept diffs the branch against the commit it was cut from, read from its own reflog)
 def test_fix_round_cut_from_a_piece_branch_lists_none_of_the_piece(tmp_path):
     import journal
-    root, piece = cut_repo(tmp_path)
+    root, piece, _ = cut_repo(tmp_path)
     assert journal.owns_line(root, "t-1") == "owns check against its cut point %s: nothing beyond the owns" % piece[:9]
     assert "piece.py" not in journal.mechanism_line(root, "t-1")
 
 
-def test_branch_with_no_reflog_falls_back_in_one_line(tmp_path):
+NOT_CUT = "no creation entry in the reflog of w/t-1"
+
+
+# expected from: brief t-10486LOQ r3 edge N1 (the cut point only from a `branch: Created from` entry, else origin/main naming why)
+@pytest.mark.parametrize("shape, why", [
+    ("expired", NOT_CUT),  # the whole reflog is gone
+    ("pruned", NOT_CUT),  # W7: the creation line is gone, `commit: fix.py` stays
+    ("skipped", NOT_CUT),  # W8: the creation line names a missing object; git skips it with exit 0
+    ("own tip", "w/t-1 was created from its own tip refs/remotes/origin/w/t-1, not cut")])  # W5: a fetched task branch
+def test_no_cut_in_the_reflog_falls_back_to_origin_main_in_one_line(tmp_path, shape, why):
     import journal
-    root, _ = cut_repo(tmp_path)
-    os.remove(os.path.join(root, ".git", "logs", "refs", "heads", "w", "t-1"))
+    root, _, git = cut_repo(tmp_path)
+    log = os.path.join(root, ".git", "logs", "refs", "heads", "w", "t-1")
+    first, *rest = open(log).read().splitlines(True)
+    if shape == "own tip":
+        for args in (("update-ref", "refs/remotes/origin/w/t-1", "w/t-1"), ("checkout", "-q", "--detach"), ("branch", "-D", "w/t-1"), ("branch", "w/t-1", "refs/remotes/origin/w/t-1")):
+            git(*args)
+    else:
+        open(log, "w").write({"expired": "", "pruned": "", "skipped": first.replace(first.split()[1], "1" * 40)}[shape] + "".join(rest) * (shape != "expired"))
     got = journal.owns_line(root, "t-1")
-    assert got.startswith("owns check against origin/main (no reflog for w/t-1): beyond the owns of t-1") and "piece.py" in got and "\n" not in got
+    assert got.startswith("owns check against origin/main (%s): beyond the owns of t-1" % why) and "piece.py" in got and "\n" not in got
 
 
 # expected from: L-464WAS (every form problem of one call, one line each under the count head of words.refusal_text)
